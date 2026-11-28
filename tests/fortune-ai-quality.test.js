@@ -79,3 +79,9 @@ test("P0 prompt requests chart evidence, signal interactions and observable exam
  assert.match(prompt,/現實可觀察的情境/);
  assert.match(prompt,/如何支持、限制或與其拉扯/);
 });
+test("fortune generation and repair use separate total text budgets",()=>{
+ const page=read("web-spa/src/fortune/ReadingPage.tsx");
+ assert.match(page,/timeoutMs:25000,textBudgetMs:25000/);
+ assert.match(page,/const AI_REPAIR_TIMEOUT_MS=12000/);
+ assert.match(page,/timeoutMs:AI_REPAIR_TIMEOUT_MS,textBudgetMs:AI_REPAIR_TIMEOUT_MS/);
+});

@@ -204,9 +204,15 @@
     opt=opt||{};if(!key())throw modelError("key","尚未設定 Gemini API key");
     var errs=[],lastFailure=null,quotaFailure=null,networkFailure=null;
     if(opt.preferLive!==false){for(var i=0;i<LIVE.length;i++){try{return await liveCall(LIVE[i],prompt,opt)}catch(e){errs.push(LIVE[i]+": "+e.message)}}}
-    var found=opt.strictModels?[]:await discover(),seen={},preferred=Array.isArray(opt.models)&&opt.models.length?opt.models:TEXT,models=(Array.isArray(opt.models)&&opt.models.length?preferred:TEXT.concat(found)).filter(function(m){if(!m||seen[m])return false;seen[m]=1;return true});
+    // An opt-in text budget covers every fallback, not each model separately.
+    // Bounded callers use the built-in order plus any cached discovery; never wait on model discovery.
+    var deadline=Number.isFinite(opt.textBudgetMs)&&opt.textBudgetMs>0?Date.now()+opt.textBudgetMs:0;
+    var found=opt.strictModels?[]:deadline?(Array.isArray(discovered)?discovered:[]):await discover(),seen={},preferred=Array.isArray(opt.models)&&opt.models.length?opt.models:TEXT,models=(Array.isArray(opt.models)&&opt.models.length?preferred:TEXT.concat(found)).filter(function(m){if(!m||seen[m])return false;seen[m]=1;return true});
     for(var j=0;j<models.length;j++){
-      try{return await textCall(models[j],prompt,opt)}
+      var remaining=deadline?deadline-Date.now():0;
+      if(deadline&&remaining<=0)throw modelError("network","Gemini text budget exceeded");
+      var attemptOpt=deadline?Object.assign({},opt,{timeoutMs:Math.min(remaining,Number.isFinite(opt.timeoutMs)&&opt.timeoutMs>0?opt.timeoutMs:15000)}):opt;
+      try{return await textCall(models[j],prompt,attemptOpt)}
       catch(e){
         var failure=e&&e.kind?e:modelError("network",models[j]+" request timeout");
         if(failure.kind==="key")throw failure; // A bad key is not repaired by another model.
