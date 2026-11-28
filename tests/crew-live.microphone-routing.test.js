@@ -244,3 +244,66 @@ test("stopping during startup fallback waits for context cleanup without reopeni
   await Promise.all([startup,stopping]);
   assert.deepEqual(contexts.map(context=>context.closeCount),[1,1]);
 });
+
+
+test("direct voice teardown closes output before stopping the mic and blocks the next session",async()=>{
+ const events=[];
+ let releaseClose,notifyClose;
+ const closeStarted=new Promise(resolve=>{notifyClose=resolve});
+ const closing=new Promise(resolve=>{releaseClose=resolve});
+ const makeSession=(id)=>new CrewLive.Session({models:["mock"],deps:{
+  isAndroid:false,
+  getUserMedia:async()=>{
+   events.push("mic-"+id);
+   return {getTracks:()=>[{stop(){events.push("stop-"+id)}}]};
+  },
+  createAudioContext:()=>{
+   events.push("context-"+id);
+   return {...createContext(),async close(){
+    events.push("close-start-"+id);
+    if(id===1){notifyClose();await closing;}
+    events.push("close-end-"+id);
+   }};
+  }
+ }});
+ const first=makeSession(1),second=makeSession(2);
+ first.running=true;second.running=true;
+ await first._openMedia();
+ assert.equal(first.inputContext,first.outputContext);
+ const stopping=first.stop();
+ await closeStarted;
+ const starting=second._openMedia();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(events,["mic-1","context-1","close-start-1"]);
+ releaseClose();
+ await Promise.all([stopping,starting]);
+ assert.deepEqual(events,["mic-1","context-1","close-start-1","close-end-1","stop-1","mic-2","context-2"]);
+ assert.equal(second.getHealthSnapshot().playbackGraph,"direct");
+ await second.stop();
+});
+
+test("Android rapid redial waits for route settling and a canceled redial never opens a mic",async()=>{
+ let settleStarted,finishSettle;
+ const waiting=new Promise(resolve=>{settleStarted=resolve});
+ const events=[];
+ const makeSession=(id)=>new CrewLive.Session({models:["mock"],deps:{
+  isAndroid:true,
+  getUserMedia:async()=>{events.push(id);return {getTracks:()=>[{stop(){}}]};},
+  createAudioContext:createContext,
+  setTimeout(fn,ms){
+   if(id===2&&ms<=200){settleStarted(ms);finishSettle=fn;return 123;}
+   return setTimeout(fn,ms);
+  }
+ }});
+ const first=makeSession(1);first.running=true;
+ await first._openMedia();await first.stop();
+ const second=makeSession(2);second.running=true;
+ const startup=assert.rejects(second._openMedia(),/麥克風請求已取消/);
+ const delay=await waiting;
+ assert.ok(delay>0&&delay<=200);
+ assert.deepEqual(events,[1]);
+ await second.stop();
+ finishSettle();
+ await startup;
+ assert.deepEqual(events,[1]);
+});
