@@ -28,3 +28,5 @@ export function liveCourseCopy(locale:string){
  if(locale.startsWith("ja"))return {recommended:"おすすめレッスン",start:"先生とレッスン",browse:"すべてのコース",roleplay:"ロールプレイ",outline:"レッスン概要",stages:["導入","表現","発話練習","ロールプレイ","振り返り"],repeat:"もう一度説明",examples:"例文を追加",skip:"次の段階",teacher:"AI 講師のレッスン"};
  return {recommended:"Suggested lesson",start:"Start guided lesson",browse:"All courses",roleplay:"Practice the scenario",outline:"Lesson outline",stages:["Introduction","Useful phrases","Speaking practice","Roleplay","Recap"],repeat:"Explain again",examples:"More examples",skip:"Next stage",teacher:"AI-guided lesson"};
 }
+
+export function liveCourseOpening(course:CourseLesson){return "[COURSE OPENING] Begin the selected lesson NOW: "+course.titleEn+". Briefly introduce its practical goal, model one useful phrase, then invite a short learner response. Do not ask what topic to study."}

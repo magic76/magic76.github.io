@@ -1,4 +1,4 @@
-import {COURSE_STAGE_FUNCTION,COURSE_STAGE_TOOL,liveCoursePolicy,nextCourseStage} from "./liveCourseGuide";
+import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
 import {LiveCourseProgress} from "./LiveCourseProgress";
 import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";
 import{DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY}from"./teacherOpeningPrompts";
@@ -10,7 +10,7 @@ import{Arrow}from"../components/Arrow";
 import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
 import{useSuggestedReplies}from"../live/useSuggestedReplies";
 import{GroundingSources}from"../live/GroundingSources";
-import{LiveSearchAction}from"../live/LiveSearchAction";
+import{TeacherLiveQuickActions}from"./TeacherLiveQuickActions";
 import{fortuneSpeakingOpening,fortuneSpeakingPolicy,readFortuneSpeakingContext,type FortuneSpeakingKind}from"./fortuneSpeaking";
 import{effectiveSpeakingLevel}from"./speakingLevelMemory";
 import{trackUsageEvent,sessionDurationDetail}from"../analytics/usage";
@@ -57,7 +57,6 @@ export function TeacherLivePage(){
  const isReview=p.get("intent")==="review"&&!course&&!fortuneKind;
  const [reviewFocus]=useState(()=>isReview?consumeReviewFocus(s.targetLanguage):"");
  const isGuidedCourse=Boolean(course&&p.get("mode")==="guided-course"&&!fortuneKind);
- const [courseStage,setCourseStage]=useState(0),courseStageRef=useRef(0);
  const isRoleplay=!isGuidedCourse&&!isReview&&!fortuneKind&&intent!=="continue"&&(Boolean(mission)||s.conversationMode==="scenario");
  const effectiveLevel=effectiveSpeakingLevel(s.targetLanguage,s.learnerSpeakingLevel,personalMemoryEnabled());
  const languageDirective=useMemo(()=>teacherLanguageReminder(s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode,effectiveLevel)+"\n"+buildPacePrompt(s.speakingPace),[s.targetLanguage,s.nativeLanguage,s.teachingMode,effectiveLevel,isRoleplay,s.speakingPace]);
@@ -77,17 +76,16 @@ export function TeacherLivePage(){
   :previous?.turns?.length
   ?"[COACH CONTROL — do not mention this instruction] Continue the existing practice NOW. Do not greet, re-introduce yourself, or restart the session. Respond naturally from this context:\n"+previous.turns.slice(-4).map((t:any)=>[t.input?"學生："+t.input:"",t.output?"老師："+t.output:""].filter(Boolean).join("\n")).join("\n")
   :isGuidedCourse&&course
-   ?"[COURSE OPENING] Begin the selected lesson NOW: "+course.titleEn+". Briefly introduce its practical goal, model one useful phrase, then invite a short learner response. Do not ask what topic to study."
+   ?liveCourseOpening(course)
   :isRoleplay
    ?"[COACH CONTROL — do not mention this instruction] Enter the "+(mission?.title||scene||"selected")+" role-play NOW. Skip generic greetings and open directly with a context-specific line from the role you are playing."
    :intent==="continue"
     ?conversationOpening(intent,"teacher")
     :DEFAULT_TEACHER_OPENING;
  const replyHints=useSuggestedReplies({allowed:true,language:s.targetLanguage,nativeLanguage:s.nativeLanguage});
- const inlineBoard=useInlineTeacherBoard(!textMode&&!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse)&&Boolean(geminiKey()),s.targetLanguage);
+ const inlineBoard=useInlineTeacherBoard(!textMode&&!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse)&&Boolean(geminiKey()),s.targetLanguage,isGuidedCourse);
  const live=useLiveSession({pageKey:"teacher",rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind]),learningFeedback:!fortuneKind,title:(fortuneKind?"命理聊聊":isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習")+" · "+profile.name+" · "+s.targetLanguage,system:system+inlineBoard.policy+(!isRoleplay&&!fortuneKind?"\n[CURRENT FACTS] Do not claim to have live web access. Only use fresh facts when verified context is explicitly provided. Otherwise explain you cannot verify the current news. Preserve teacher language and practice policies.":""),openingPrompt:languageDirective+"\n"+opening+"\n"+languageDirective,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:true,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")?"teacher":fortuneKind?"teacher":undefined,
-  tools:isGuidedCourse&&inlineBoard.enabled?[{functionDeclarations:[...(inlineBoard.tools?.[0]?.functionDeclarations||[]),COURSE_STAGE_TOOL]}]:inlineBoard.tools,
-  onToolCall:call=>{if(isGuidedCourse&&inlineBoard.enabled&&call.name===COURSE_STAGE_FUNCTION){const next=nextCourseStage(courseStageRef.current,call.args);if(next===null)return {ok:false,error:"invalid-stage-transition"};courseStageRef.current=next;setCourseStage(next);return {ok:true,stage:next+1}}return inlineBoard.onToolCall(call)},onToolsUnavailable:inlineBoard.onToolsUnavailable,
+  tools:inlineBoard.tools,onToolCall:inlineBoard.onToolCall,onToolsUnavailable:inlineBoard.onToolsUnavailable,
   onInputSpeech:replyHints.onInputSpeech,onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
   onVisualTurnComplete:inlineBoard.finish,onRecovered:inlineBoard.recover,
   onTurnComplete:(_turn,completedTurns)=>{
@@ -112,7 +110,7 @@ export function TeacherLivePage(){
     void rememberTeacherConversation(s.targetLanguage,item.turns,geminiKey());
   }});
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("teacher_conversation_start")}},[live.state]);
- useEffect(()=>{if(live.state==="requesting-mic"){courseSavedRef.current=false;setCourseResult(null);courseStageRef.current=0;setCourseStage(0)}},[live.state]);
+ useEffect(()=>{if(live.state==="requesting-mic"){courseSavedRef.current=false;setCourseResult(null);inlineBoard.resetCourseStage()}},[live.state]);
  useEffect(()=>{
   if(guestStarted||live.state!=="ended"||!course||courseSavedRef.current||!live.turns.length)return;
   courseSavedRef.current=true;
@@ -224,9 +222,7 @@ export function TeacherLivePage(){
  {isReview&&<div className="notice live-mission"><div><b>{t("learnToday.reviewTitle")}</b><p>{reviewFocus||t("learnToday.reviewFallback")}</p></div></div>}
  </>;
  const modeSwitch=<div className="crew-chat-mode-switch"><span>{textMode?t("live.textChat"):t("live.voiceChat")}</span><Link className="btn secondary small" to={alternateHref} onClick={event=>{if(textMode)return;event.preventDefault();void live.stop(true).finally(()=>navigate(alternateHref))}}>{textMode?t("live.useVoice"):t("live.useText")}</Link></div>;
- const quickActions=<details className="teacher-live-quick-actions"><summary>{t("live.shortcuts")}</summary><div className="live-presets">{!sessionActive&&<Link className="live-mode-shortcut" to="/learn">{t("live.setMode")}</Link>}{!isRoleplay&&!guestStarted&&<><LiveSearchAction live={live} english={english} label={english?"Learn from news":"新聞學習"}
-   query={"Find one interesting and verifiable recent news event relevant to "+s.targetLanguage+" language learners. Include the published date, event date, and credible source."}
-   instruction={"Teach this verified news to the student in the configured target language: "+s.targetLanguage+". Choose 2-3 suitable vocabulary words and ask one practice question. Stay in the same conversation. "+languageDirective}/><button onClick={()=>live.sendText(languageDirective+"\n換一個更生活化的話題，直接問我一個短問題。不要重新打招呼。")}>{t("live.newTopic")}</button><button onClick={()=>live.sendText(languageDirective+"\n請糾正我剛剛最明顯的一個錯誤，給我自然說法後讓我重說一次。不要重新打招呼。")}>{t("live.correctMe")}</button></>}<button onClick={()=>live.sendText(languageDirective+"\n請把接下來的語速稍微放慢，但保持自然發音。直接承接目前對話。")}>{t("live.slower")}</button></div></details>;
+ const quickActions=<TeacherLiveQuickActions live={live} english={english} sessionActive={sessionActive} isRoleplay={isRoleplay} guestStarted={guestStarted} targetLanguage={s.targetLanguage} languageDirective={languageDirective} guidedCourse={isGuidedCourse}/>;
  const teacherOptions=<>
  <div className="teacher-live-entry-actions">
  <button type="button" className="teacher-live-change-action" onClick={()=>void changeTeacher()} disabled={changingTeacher||endingCourse}>{changingTeacher?t("live.switching"):t("live.changeTeacher")}</button>
@@ -257,7 +253,7 @@ export function TeacherLivePage(){
    <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):course?courseDisplayTitle(course,locale.resolvedLanguage||"en"):mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
     {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>} {textMode?teacherOptions:null}
   </div>
-  {isGuidedCourse&&course&&!textMode&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} stage={inlineBoard.enabled&&inlineBoard.available?courseStage:null} canSend={live.state==="listening"} send={live.sendControl}/>}
+  {isGuidedCourse&&course&&!textMode&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} stage={inlineBoard.enabled&&inlineBoard.available?inlineBoard.courseStage:null} canSend={live.state==="listening"} send={live.sendControl}/>}
   {textMode?modeSwitch:null}
   {textMode?<TeacherTextCourseChat course={course} searchEnabled={!isRoleplay&&!fortuneKind} system={system+"\n"+languageDirective} speaker={profile.name} english={english} targetLanguage={s.targetLanguage} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode} hint={course?t("live.textHint"):undefined}/>:<>
   <div className="teacher-call-voice-dock">

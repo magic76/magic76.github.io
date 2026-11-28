@@ -1,3 +1,4 @@
+import {COURSE_STAGE_FUNCTION,COURSE_STAGE_TOOL,nextCourseStage} from "./liveCourseGuide";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {TeachingCard} from "./TeachingCard";
 import {LiveCaptionText,LiveReplyLayout,PassiveTeachingMaterial} from "./PassiveTeacherReply";
@@ -15,8 +16,10 @@ import "./teachingBoard.css";
 import "./inlineTeacherBoard.css";
 
 type Send=(text:string)=>boolean;
-export function useInlineTeacherBoard(eligible:boolean,target="英文"){
+export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTeaching=false){
  const enabled=INLINE_TEACHER_BOARD_ENABLED&&eligible;
+ const [courseStage,setCourseStage]=useState(0),courseStageRef=useRef(0);
+ function resetCourseStage(){courseStageRef.current=0;setCourseStage(0)}
  const gate=useRef(newInlineGate());
  const [focus,setFocus]=useState(-1);
  const [guided,setGuided]=useState<GuidedSession|null>(null);
@@ -79,6 +82,12 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文"){
  function show(next:BoardCard){clearCard();const id=++entryRef.current;activeEntry.current=id;publish(appendVisualReply(journalRef.current,id,next));cardRef.current=next;setCard(next);setDelivery("idle")}
  function tool(call:{name:string;args?:unknown}){
   if(!enabled)return {ok:false,error:"disabled"};
+  if(courseTeaching&&call.name===COURSE_STAGE_FUNCTION){
+   const next=nextCourseStage(courseStageRef.current,call.args);
+   if(next===null)return {ok:false,error:"invalid-stage-transition"};
+   courseStageRef.current=next;setCourseStage(next);
+   return {ok:true,stage:next+1};
+  }
   if(call.name===RENDER_REPLY_FUNCTION){
    const stats=directStats.current;stats.received++;
    const reject=(reason:string)=>{stats.rejected++;stats.lastReason=reason;recordInlineEvent(gate.current,"render-reply-rejected",reason);return {ok:false,error:reason}};
@@ -171,7 +180,8 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文"){
  return {
   enabled,available,delivery,missingTurn,recover,focus,card,journal,directReplies,latestReplyTurn,activeEntry:activeEntry.current,answers,quizIndex,navigate,reset,markRendered,request,answer,finish,observe,report,diagnostics,guided,lessons,beginLesson,endLesson,nextLesson,submitPractice,
   policy:enabled?LIVE_RENDER_POLICY+"\nTeach "+target+"; use examples in this target language, not English unless English is the target. A guided lesson control from the app supersedes automatic board generation; focus calls remain available.":"",
-  tools:enabled?[{functionDeclarations:[RENDER_REPLY_DECLARATION,...INLINE_BOARD_TOOLS[0].functionDeclarations.filter(tool=>tool.name===INLINE_FOCUS_FUNCTION)]}]:undefined,
+  courseStage,resetCourseStage,
+  tools:enabled?[{functionDeclarations:[RENDER_REPLY_DECLARATION,...INLINE_BOARD_TOOLS[0].functionDeclarations.filter(tool=>tool.name===INLINE_FOCUS_FUNCTION),...(courseTeaching?[COURSE_STAGE_TOOL]:[])]}]:undefined,
   onToolCall:tool,
   onToolsUnavailable:unavailable
  };
