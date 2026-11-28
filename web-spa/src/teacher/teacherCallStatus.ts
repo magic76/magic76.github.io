@@ -1,14 +1,16 @@
 import type {ReturnTypeOfLive} from "../live/types";
 
-type TeacherCallStatus=Pick<ReturnTypeOfLive,"state"|"errorKind"|"voicePhase">&Partial<Pick<ReturnTypeOfLive,"openingProtected">>;
+type TeacherCallStatus=Pick<ReturnTypeOfLive,"state"|"errorKind"|"voicePhase">&Partial<Pick<ReturnTypeOfLive,"openingProtected"|"muted">>;
 
-export function teacherCallStatusKey({state,errorKind,voicePhase,openingProtected}:TeacherCallStatus){
+export function teacherCallStatusKey({state,errorKind,voicePhase,openingProtected,muted}:TeacherCallStatus){
  if(state==="error"&&errorKind==="key")return "common:gemini.keyNeeded";
  if(state==="listening"){
   if(openingProtected)return "live.status.processing";
   if(voicePhase==="no-transcript")return "live.status.noTranscript";
   if(voicePhase==="no-reply")return "live.status.noReply";
-  if(voicePhase==="processing"||voicePhase==="recovering")return "live.status.processing";
+  if(voicePhase==="recovering")return "live.status.connecting";
+  if(voicePhase==="processing")return "live.status.processing";
+  if(muted)return "voice:controls.mute";
   return "live.status.listening";
  }
  if(state==="connecting"||state==="requesting-mic")return "voice:controls.connectingTo";
@@ -19,7 +21,7 @@ export function teacherCallStatusKey({state,errorKind,voicePhase,openingProtecte
 export function teacherPresenceState(live:TeacherCallStatus){
  const awaitingReply=live.openingProtected||["processing","recovering","no-transcript","no-reply"].includes(live.voicePhase);
  if(live.state==="speaking")return "speaking";
- if(live.state==="listening")return awaitingReply?"waiting":"listening";
+ if(live.state==="listening")return awaitingReply?"waiting":live.muted?"idle":"listening";
  if(live.state==="connecting"||live.state==="requesting-mic")return "connecting";
  if(live.state==="reporting")return "waiting";
  if(live.state==="error"&&live.errorKind!=="key")return "error";
