@@ -274,7 +274,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
       {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,!live.micEnabled,true))}>{t("controls.reconnect")}</button>:null}
      </div>:null}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
-    {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
+    {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
      speaking={live.state==="speaking"} suggestions={replyHints.groups.at(-1)||[]} suggestionsEnabled={replyHints.enabled}/>:null}
     {/* Keep the sticky keyboard out of voice pre-call; its two gate buttons need the full width and height. */}

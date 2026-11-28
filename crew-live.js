@@ -214,6 +214,7 @@
     this.learnerListeningPhase="";
     this.localVoicedFrames=0;
     this.lastAudioSentAt=0;
+    this.lastAudioStreamEndAt=0;
     this.lastServerEventAt=0;
     this.lastInputTranscriptAt=0;
     this.lastModelOutputAt=0;
@@ -273,7 +274,11 @@
       lastTranscriptAgoMs:age(this.lastInputTranscriptAt),
       lastModelOutputAgoMs:age(this.lastModelOutputAt),
       openingDecision:this.openingDecision,
-      firstAudioPlayback:this.firstAudioPlayback
+      firstAudioPlayback:this.firstAudioPlayback,
+      micMuted:this.micMuted,resumeAttempts:this.resumeAttempts,
+      pendingReplyAgoMs:age(this.activeAttempt&&this.activeAttempt.turnWaitAt),
+      lastAudioStreamEndAgoMs:age(this.lastAudioStreamEndAt),
+      online:global.navigator&&typeof global.navigator.onLine==="boolean"?global.navigator.onLine:null
     };
   };
 
@@ -290,8 +295,24 @@
   };
 
   LiveSession.prototype.setMicMuted=function(muted){
+    var changed=this.micMuted!==!!muted;
     this.micMuted=!!muted;
-    if(this.micMuted){this.preSetupFrames=[];this.preSetupSamples=0;}
+    if(this.micMuted){
+      this.preSetupFrames=[];this.preSetupSamples=0;
+      var attempt=this.activeAttempt;
+      // End the audio stream on explicit mute, not on ordinary local VAD pauses.
+      if(changed&&this.ready&&this._isActiveAttempt(attempt)&&attempt.audioStreamOpen){
+        attempt.audioStreamOpen=false;
+        try{
+          attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));
+          this.lastAudioStreamEndAt=this._deps.now();
+          if(this.localVoicedFrames>=8||this.inputTurn)this._armTurnWatchdog(attempt);
+        }catch(error){this._beginRecovery(attempt,"audio-stream-end",error);}
+      }
+      this.localVoicedFrames=0;
+      this.lastLearnerVoiceAt=0;
+      this.learnerListeningPhase="";
+    }
     // Keep the capture device/session active. The PCM callback drops frames in
     // software so muting does not stop/reopen the microphone or change routes.
     if(this.options.onMicMuted)this.options.onMicMuted(this.micMuted);
@@ -338,6 +359,7 @@
     if(!attempt.openingProtected&&!this.modelSpeaking&&!this.hasPendingPlayback())return false;
     if(attempt.openingProtected&&this.options.requireOpeningAudio)this.openingSettled=true;
     this._releaseOpeningProtection(attempt);
+    this._clearTurnWatchdog(attempt);
     this.interruptPending=true;
     this.interruptStopSeen=false;
     this.interruptInputSeen=false;
@@ -392,6 +414,7 @@
 
   LiveSession.prototype._clearAttemptTimers=function(attempt){
     if(!attempt)return;
+    this._clearTurnWatchdog(attempt);
     if(attempt.setupTimer){
       this._deps.clearTimeout(attempt.setupTimer);
       attempt.setupTimer=null;
@@ -611,6 +634,7 @@
 
   LiveSession.prototype._markValidOutput=function(attempt,isAudio){
     if(!this._isActiveAttempt(attempt))return;
+    this._clearTurnWatchdog(attempt);
     attempt.validOutputSeen=true;
     this.lastModelOutputAt=this._deps.now();
     this.validOutputSeen=true;
@@ -832,6 +856,7 @@
     attempt.socket.send(JSON.stringify({realtimeInput:{audio:{
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
     }}}));
+    attempt.audioStreamOpen=true;
     this.lastAudioSentAt=this._deps.now();
   };
 
@@ -881,6 +906,7 @@
       this.lastLearnerVoiceAt=now;
       if(this.ready&&this.learnerListeningPhase!=="speaking"){
         this.learnerListeningPhase="speaking";
+        this._clearTurnWatchdog(this.activeAttempt);
         if(this.options.onListeningPhase)this.options.onListeningPhase("speaking");
       }
     }else if(this.ready&&this.lastLearnerVoiceAt>0&&now-this.lastLearnerVoiceAt>=350
@@ -889,9 +915,10 @@
       if(this.options.onListeningPhase){var self=this;self.options.onListeningPhase("waiting");}
       // Only sustained real microphone activity can drive UI recovery hints.
       // Gemini server VAD remains responsible for turn completion.
-      if(this.localVoicedFrames>=8&&this.options.onLocalUtteranceEnd){
-        try{this.options.onLocalUtteranceEnd();}catch(_){}
-      }
+      if(this.localVoicedFrames>=8){
+        if(this.options.onLocalUtteranceEnd){try{this.options.onLocalUtteranceEnd();}catch(_){}}
+        this._armTurnWatchdog(this.activeAttempt);
+      }else if(this.inputTurn){this._armTurnWatchdog(this.activeAttempt);}
       this.localVoicedFrames=0;
     }
     if(this.options.onMicHealth&&now-this.lastMicHealthAt>=750){
@@ -961,6 +988,51 @@
     };
   };
 
+  // Interactive voice only. Idle silence is not an unanswered turn.
+  LiveSession.prototype._clearTurnWatchdog=function(attempt){
+    if(!attempt)return;
+    if(attempt.turnWatchdogTimer!=null)this._deps.clearTimeout(attempt.turnWatchdogTimer);
+    attempt.turnWatchdogTimer=null;
+    attempt.turnWaitAt=0;
+  };
+  LiveSession.prototype._canResumeTransport=function(){
+    return !this.guestMode&&!!this.resumptionHandle&&this.resumeAttempts<this.maxResumeAttempts;
+  };
+  LiveSession.prototype._armTurnWatchdog=function(attempt){
+    if(!this.options.turnWatchdog||this.textOnly||!this.ready||!this._isActiveAttempt(attempt)||
+       attempt.openingProtected||this.modelSpeaking||attempt.turnWatchdogTimer!=null)return;
+    var self=this;
+    attempt.turnWaitAt=this._deps.now();
+    function active(){return self.ready&&self._isActiveAttempt(attempt)&&!self.modelSpeaking;}
+    attempt.turnWatchdogTimer=this._deps.setTimeout(function(){
+      if(!active()){self._clearTurnWatchdog(attempt);return;}
+      // A server that is still sending events without ASR may have heard noise.
+      // Give retry guidance rather than reconnecting a healthy socket.
+      if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
+        self._clearTurnWatchdog(attempt);
+        if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
+        return;
+      }
+      if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("checking");
+      attempt.turnWatchdogTimer=self._deps.setTimeout(function(){
+        if(!active()){self._clearTurnWatchdog(attempt);return;}
+        if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
+          self._clearTurnWatchdog(attempt);
+          if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
+          return;
+        }
+        var logger=self._deps.logger;
+        if(logger&&logger.info)logger.info("[CrewLive stalled turn]",self.getHealthSnapshot());
+        self._clearTurnWatchdog(attempt);
+        // Resume only with a real server handle. Guest tokens are single-use.
+        if(!attempt.watchdogResumed&&self._canResumeTransport()){
+          self._resumeAfterGoAway(attempt,null,true);
+        }else{
+          self._terminal("error",new Error("Live reply timeout"),"語音回覆逾時，請重新連線");
+        }
+      },7000);
+    },8000);
+  };
   LiveSession.prototype._armReplyTimeout=function(attempt){
     if(!this.replyTimeoutMs||!this._isActiveAttempt(attempt)||attempt.validOutputSeen)return;
     var self=this;
@@ -997,6 +1069,7 @@
       this.lastInputTranscriptAt=this._deps.now();
       this.inputTurn=mergeTranscript(this.inputTurn,input.text);
       if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
+      if(this.micMuted||this.learnerListeningPhase!=="speaking")this._armTurnWatchdog(attempt);
       if(this.interruptPending)this.interruptInputSeen=true;
     }
 
@@ -1378,6 +1451,10 @@
           failBeforeSetup(new Error(model+" WebSocket error"),"socket-error");
           return;
         }
+        if(self.options.turnWatchdog&&!self.textOnly&&self._canResumeTransport()){
+          self._resumeAfterGoAway(attempt,null,!!attempt.turnWaitAt||!!self.inputTurn);
+          return;
+        }
         self._beginRecovery(attempt,"socket-error",new Error(model+" WebSocket error"));
       };
 
@@ -1385,6 +1462,7 @@
         self._logClose(attempt,event);
         if(!self._isActiveAttempt(attempt))return;
 
+        var pendingReply=!!attempt.turnWaitAt||!!self.inputTurn;
         self._clearAttemptTimers(attempt);
 
         if(!attempt.setupComplete){
@@ -1415,6 +1493,10 @@
           return;
         }
 
+        if(event.code!==1000&&self.options.turnWatchdog&&!self.textOnly&&self._canResumeTransport()){
+          self._resumeAfterGoAway(attempt,null,pendingReply);
+          return;
+        }
         if(event.code===1000){
           self._terminal(
             "stopped",
@@ -1465,7 +1547,7 @@
     if(this.recoveryStarted){this.recoveryStarted=false;if(this.options.onRecovered)this.options.onRecovered({model:this.model,resumed:!!attempt.resumed});}
   };
 
-  LiveSession.prototype._resumeAfterGoAway=function(attempt,goAway){
+  LiveSession.prototype._resumeAfterGoAway=function(attempt,goAway,watchdog){
     if(!this._isActiveAttempt(attempt)||this.stopping||this.recovering)return;
 
     if(this._canRetryOpeningConnection()){
@@ -1494,12 +1576,14 @@
     var index=attempt.index;
     var handle=this.resumptionHandle;
     var shouldClose=attempt.socket&&attempt.socket.readyState===1;
-    this._abandonAttempt(attempt,"goaway-resume",shouldClose);
+    this._abandonAttempt(attempt,watchdog?"turn-timeout-resume":"goaway-resume",shouldClose);
 
     var self=this;
     this._connectCandidate(model,index,{resumeHandle:handle,countAttempt:false}).then(function(nextAttempt){
+      nextAttempt.watchdogResumed=!!watchdog;
       self._activateAttempt(nextAttempt);
       self.recovering=false;
+      if(watchdog)self._armTurnWatchdog(nextAttempt);
       self._status("Live 已延續，可以繼續說");
       if(self.options.onResumed)self.options.onResumed({
         model:model,
@@ -1985,6 +2069,7 @@
     this.firstAudioPlayback="none";
     this.startedAt=this._deps.now();
     this.lastAudioSentAt=0;
+    this.lastAudioStreamEndAt=0;
     this.lastServerEventAt=0;
     this.lastInputTranscriptAt=0;
     this.lastModelOutputAt=0;
