@@ -18,7 +18,7 @@ function harness(reply){
   const match=url.split("/models/")[1]?.split(":")[0];
   assert.ok(match,"Expected a Gemini text-generation request");
   const model=decodeURIComponent(match);calls.push(model);
-  const result=reply(model,calls.length);
+  const result=await reply(model,calls.length);
   if(typeof result==="string")return{ok:true,status:200,json:async()=>({
    candidates:[{content:{parts:[{text:result}]}}]
   })};
@@ -60,4 +60,14 @@ test("Crew Friend and Teacher memory do not bypass the shared fallback",()=>{
   assert.ok(source.includes("window.CrewAI.call"),file+" must use CrewAI");
   assert.ok(!source.includes("models/gemini-2.5-flash:generateContent"),file+" must not hardcode one model");
  }
+});
+test("opt-in text budget stops fallback after a hanging model",async()=>{
+ const {calls,ai}=harness(()=>new Promise(()=>{}));
+ await assert.rejects(ai.call("Report",{preferLive:false,timeoutMs:1000,textBudgetMs:25}),err=>err.kind==="network");
+ assert.deepEqual(calls,[expected[0]]);
+});
+test("opt-in text budget still allows a fast fallback",async()=>{
+ const {calls,ai}=harness((model,n)=>n===1?{status:404}:"complete");
+ assert.equal(await ai.call("Report",{preferLive:false,timeoutMs:1000,textBudgetMs:1000}),"complete");
+ assert.deepEqual(calls,expected.slice(0,2));
 });
