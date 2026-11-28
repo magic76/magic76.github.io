@@ -121,3 +121,17 @@ body.teacher-theme.session-page .friend-call-menu-panel .live-more .live-config 
 .teacher-call-page .teacher-live-stage.friend-phone-stage .teacher-call-voice-dock>.notice b{color:#202124}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .teacher-call-voice-dock>.notice p{color:#5f6368}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .teacher-call-voice-dock>.notice .btn.secondary{background:#fff;color:#202124;border-color:#b8bdc5}
+
+/* Compact, display-only course navigation; the existing caption thread owns scrolling. */
+.teacher-call-page .teacher-live-course-progress{flex:0 0 auto;min-width:0;width:100%;max-width:560px;align-self:center;color:#f5f5f5;padding:8px 12px;background:#171719;border:1px solid #38383c;border-radius:12px;box-sizing:border-box}
+.teacher-live-course-stage{font-size:13px;line-height:1.4;margin-bottom:6px}
+.teacher-live-course-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.teacher-live-course-track span{height:4px;border-radius:4px;background:#555}
+.teacher-live-course-track span[data-active="true"]{background:#8ed6bb}
+.teacher-live-course-progress summary{font-size:12px;color:#d1d1d5;min-height:30px;display:flex;align-items:center;cursor:pointer}
+.teacher-live-course-progress summary::after{content:"+";margin-inline-start:auto}.teacher-live-course-progress details[open] summary::after{content:"−"}
+.teacher-live-course-progress ol{font-size:12px;line-height:1.5;padding-inline-start:20px;margin:0 0 8px;max-height:88px;overflow:auto}
+.teacher-live-course-actions{display:flex;gap:6px;flex-wrap:wrap}
+.teacher-live-course-actions button{background:#29292c;color:#f5f5f5;border:1px solid #555;border-radius:10px;padding:7px 10px;min-height:36px;font:inherit;font-size:12px}
+.teacher-live-course-actions button:disabled{opacity:.5}
+.teacher-live-course-progress :is(button,summary):focus-visible{outline:2px solid #8ed6bb;outline-offset:2px}

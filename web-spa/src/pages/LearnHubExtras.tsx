@@ -1,3 +1,8 @@
+import {useClientReady} from "../lib/useClientReady";
+import {useTeacherStore} from "../store/teacherStore";
+import {bestNextLesson} from "../teacher/courseProgress";
+import {courseDisplayTitle,courseDisplayDescription} from "../teacher/courseLocale";
+import {liveCourseCopy,liveCourseHref} from "../teacher/liveCourseGuide";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon,type IconName} from "../components/Icon";
@@ -6,14 +11,18 @@ import {useRouteNamespace} from "../i18n/useRouteNamespace";
 type Tool={to:string;title:string;desc:string;icon:IconName};
 export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:string}){
  const {t}=useTranslation("lesson");
- const {t:tTeacher}=useTranslation("teacher");
+ const {t:tTeacher,i18n}=useTranslation("teacher");
+ const clientReady=useClientReady(),target=useTeacherStore(s=>s.targetLanguage);
+ const locale=i18n.resolvedLanguage||"en",copy=liveCourseCopy(locale);
+ const lesson=clientReady&&target==="英文"?bestNextLesson():null;
  const ready=useRouteNamespace("lesson");
  if(!ready)return null;
  return <section className="crew-learn-tools" aria-label={tTeacher("learn.method")}>
-  <Link className="crew-section-card crew-learn-scenario" to="/teacher/course">
+  {lesson&&<div className="crew-live-course-recommendation"><Link className="crew-section-card crew-learn-scenario" to={liveCourseHref(lesson.id)}><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><small>{copy.recommended} · {copy.start}</small><strong>{courseDisplayTitle(lesson,locale)}</strong><small>{courseDisplayDescription(lesson,locale)}</small></span></Link><Link className="crew-live-course-browse" to="/teacher/course">{copy.browse}</Link></div>}
+  {!lesson&&<Link className="crew-section-card crew-learn-scenario" to="/teacher/course">
    <span className="crew-section-card-icon"><Icon name="scene"/></span>
    <span className="crew-section-card-copy"><strong>{tTeacher("learn.course")}</strong><small>{tTeacher("learn.courseDesc")}</small></span>
-  </Link>
+  </Link>}
   <div className="crew-section-grid crew-learn-tool-grid">
    {tools.map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}>
     <span className="crew-section-card-icon"><Icon name={tool.icon}/></span>
