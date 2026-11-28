@@ -135,3 +135,15 @@ body.teacher-theme.session-page .friend-call-menu-panel .live-more .live-config 
 .teacher-live-course-actions button{background:#29292c;color:#f5f5f5;border:1px solid #555;border-radius:10px;padding:7px 10px;min-height:36px;font:inherit;font-size:12px}
 .teacher-live-course-actions button:disabled{opacity:.5}
 .teacher-live-course-progress :is(button,summary):focus-visible{outline:2px solid #8ed6bb;outline-offset:2px}
+
+/* Course completion is a result page, not an empty ongoing call. Keep the
+   hidden stage in the DOM so the shared full-screen dark theme stays active. */
+.teacher-call-page[data-course-ended="true"]>.teacher-desktop-workspace{display:none}
+body.teacher-theme.session-page main.teacher-call-page[data-course-ended="true"]{justify-content:flex-start;gap:12px;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+.teacher-call-page[data-course-ended="true"]>:is(.report-card,.notice){width:100%;max-width:560px;box-sizing:border-box;margin:0 auto;padding:16px;border-radius:16px}
+.teacher-call-page:has(.friend-phone-stage)>.course-evaluation-notice .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.teacher-call-page:has(.friend-phone-stage)>.course-evaluation-notice .actions .btn{min-height:44px;white-space:normal;opacity:1}
+.teacher-call-page:has(.friend-phone-stage)>.course-evaluation-notice .actions .btn.primary{background:#6254e8;color:#fff;border:1px solid #6254e8}
+.teacher-call-page:has(.friend-phone-stage)>.course-evaluation-notice .actions .btn.secondary{background:#242424;color:#f5f5f5;border:1px solid #777}
+.teacher-call-page:has(.friend-phone-stage)>.course-evaluation-notice .actions .btn:focus-visible{outline:3px solid #b8adff;outline-offset:2px}
+body:has(.teacher-call-page[data-course-ended="true"]) .app-header .status .status-dot{background:#aaa}

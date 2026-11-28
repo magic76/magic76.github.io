@@ -112,9 +112,10 @@ export function TeacherLivePage(){
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("teacher_conversation_start")}},[live.state]);
  useEffect(()=>{if(live.state==="requesting-mic"){courseSavedRef.current=false;setCourseResult(null);inlineBoard.resetCourseStage()}},[live.state]);
  useEffect(()=>{
-  if(guestStarted||live.state!=="ended"||!course||courseSavedRef.current||!live.turns.length)return;
+  if(guestStarted||live.state!=="ended"||!course||courseSavedRef.current)return;
   courseSavedRef.current=true;
   setEndingCourse(true);
+  if(!live.turns.some(t=>t.input?.trim())){setEvaluationError(t("live.noSpeech"));setEvaluating(false);return}
   let cancelled=false;setEvaluating(true);setEvaluationError("");
   void evaluateCourseSession(course,live.turns,live.report).then(result=>{
    if(cancelled)return;
@@ -216,7 +217,7 @@ export function TeacherLivePage(){
  const voiceConnected=!textMode&&live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const stage=useRef<HTMLElement>(null);
  useFriendTextViewport(!textMode,stage);
- const voiceStatus=t(teacherCallStatusKey(live),{name:profile.name});
+ const voiceStatus=t(endingCourse?"live.endingTitle":teacherCallStatusKey(live),{name:profile.name});
  const missionNotes=<>
  {mission&&<div className="notice live-mission"><div><b>{t("live.missionGoal")}</b><p>{(course&&!zh?course.missions.map(m=>m.titleEn):mission.goals).join(" · ")}</p></div></div>}
  {isReview&&<div className="notice live-mission"><div><b>{t("learnToday.reviewTitle")}</b><p>{reviewFocus||t("learnToday.reviewFallback")}</p></div></div>}
@@ -234,7 +235,7 @@ export function TeacherLivePage(){
     zh?s.targetLanguage:friendSpokenLanguage(s.targetLanguage),english,locale.resolvedLanguage||"en")}</p>}
  </>;
  return <><header className="app-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={fortuneKind?"/teacher/fortune":"/learn"} onClick={e=>{e.preventDefault();void endAndReturn()}} aria-label={t("voice:friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link><div className="app-title"><strong>{profile.name}</strong><small>Crew Teacher · {s.targetLanguage}</small></div></div><div className="friend-call-header-actions"><span className="status connected" data-setup={live.state==="error"&&live.errorKind==="key"||undefined} data-state={presenceState} role="status" aria-live="polite"><i className="status-dot"/><span>{voiceStatus}</span></span><FriendCallMenuTrigger active={!textMode||!fortuneKind} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/></div></div></header>
- <main className="session-shell teacher-call-page friend-live-page">
+ <main className="session-shell teacher-call-page friend-live-page" data-course-ended={endingCourse||undefined}>
  {textMode?missionNotes:null}
 
  <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className={"live-stage teacher-live-stage"+(!textMode?" friend-phone-stage":"")} data-state={live.state} aria-label={t("live.status.idle")}>
@@ -257,8 +258,7 @@ export function TeacherLivePage(){
   {textMode?modeSwitch:null}
   {textMode?<TeacherTextCourseChat course={course} searchEnabled={!isRoleplay&&!fortuneKind} system={system+"\n"+languageDirective} speaker={profile.name} english={english} targetLanguage={s.targetLanguage} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode} hint={course?t("live.textHint"):undefined}/>:<>
   <div className="teacher-call-voice-dock">
-  {endingCourse
-   ?<div className="notice" role="status"><div><b>{evaluating?t("live.endingTitleBusy"):t("live.endingTitle")}</b><p>{evaluating?t("live.endingBodyBusy"):t("live.endingBody")}</p>{!evaluating&&(courseResult||evaluationError)&&<button type="button" className="btn secondary small" onClick={()=>void endAndReturn()}>{t("learnToday.backToLearn")}</button>}</div></div>
+  {endingCourse?null
    :!geminiKey()&&!guestStarted?<GuestLiveStarter role="teacher" learningFeedback={!fortuneKind} textFallback={p.has("fortune")?undefined:{href:alternateHref,name:profile.name}} onGrant={async grant=>{setGuestStarted(true);await live.start(grant)}}/>
     :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>setGuestStarted(false)} textFallback={fortuneKind?undefined:alternateHref} onUseText={()=>setGuestStarted(false)}/>
     :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn}/>:<LiveControls live={live} textFallback={fortuneKind?undefined:alternateHref} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}
