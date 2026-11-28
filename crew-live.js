@@ -6,6 +6,12 @@
 })(typeof window!=="undefined"?window:globalThis,function(global){
   "use strict";
 
+  // A route transition can outlive a React screen. Share teardown barriers
+  // across Session instances in this document, not just inside one hook.
+  var pendingMediaReleases=new Set();
+  var lastAndroidMediaReleaseAt=0;
+  var ANDROID_ROUTE_SETTLE_MS=200;
+
   var DEFAULT_MODELS=["gemini-3.8-live","gemini-3.1-flash-live-preview"];
 
   function sanitizeDetail(value){
@@ -125,6 +131,7 @@
     var deps=this.options.deps||{};
     this._deps={
       WebSocket:deps.WebSocket||global.WebSocket,
+      isAndroid:typeof deps.isAndroid==="boolean"?deps.isAndroid:/Android/i.test(global.navigator?.userAgent||""),
       now:deps.now||function(){return Date.now();},
       setTimeout:deps.setTimeout||global.setTimeout.bind(global),
       clearTimeout:deps.clearTimeout||global.clearTimeout.bind(global),
@@ -267,6 +274,10 @@
     return {
       socketState:this.ws?this.ws.readyState:null,
       audioContextState:this.inputContext?this.inputContext.state||"unknown":null,
+      outputContextState:this.outputContext?this.outputContext.state||"unknown":null,
+      playbackGraph:this.outputContext?(this.playbackRoute?"element":this.inputContext===this.outputContext?"direct":"separate"):null,
+      pendingMediaReleases:pendingMediaReleases.size,
+      mediaReleaseAgoMs:lastAndroidMediaReleaseAt?Math.max(0,Date.now()-lastAndroidMediaReleaseAt):null,
       micTrackState:audioTrack?audioTrack.readyState||"unknown":null,
       bufferedBytes:this.ws&&Number.isFinite(this.ws.bufferedAmount)?this.ws.bufferedAmount:0,
       lastAudioSentAgoMs:age(this.lastAudioSentAt),
@@ -1739,6 +1750,27 @@
     this._state("requesting-mic");
     this._status("正在開啟麥克風…");
 
+    // A different screen may still be closing the previous call. Never acquire
+    // a new input while its output graph or capture stream is being released.
+    while(pendingMediaReleases.size){
+      await Promise.all(Array.from(pendingMediaReleases));
+      if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
+    }
+    // Android may finish restoring its hardware audio mode after close resolves.
+    if(this._deps.isAndroid&&lastAndroidMediaReleaseAt){
+      var remaining=ANDROID_ROUTE_SETTLE_MS-(Date.now()-lastAndroidMediaReleaseAt);
+      if(remaining>0){
+        var deps=this._deps;
+        await new Promise(function(resolve){deps.setTimeout(resolve,remaining);});
+        if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
+        // A separate teardown could have started during the settling window.
+        while(pendingMediaReleases.size){
+          await Promise.all(Array.from(pendingMediaReleases));
+          if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
+        }
+      }
+    }
+
     // Android Chrome/WebView can switch into a communication audio route when
     // getUserMedia opens. Acquire the mic first, then build the output graph so
     // the speaker route is already stable before Gemini sends its first audio.
@@ -1910,7 +1942,25 @@
     try{if(route)route.close();}catch(_){}
   };
 
-  LiveSession.prototype._cleanupMedia=async function(keepMicrophone){
+  LiveSession.prototype._cleanupMedia=function(keepMicrophone){
+    var self=this;
+    var hadMedia=!!(this.mediaStream||this.inputContext||this.outputContext||this.audioContextsClosing);
+    var release=this._cleanupMediaInternal(keepMicrophone);
+    if(keepMicrophone||!hadMedia)return release;
+    var barrier=release.catch(function(){});
+    pendingMediaReleases.add(barrier);
+    return release.finally(function(){
+      if(self._deps.isAndroid)lastAndroidMediaReleaseAt=Date.now();
+      pendingMediaReleases.delete(barrier);
+    });
+  };
+
+  LiveSession.prototype._cleanupMediaInternal=async function(keepMicrophone){
+    var direct=!!this.inputContext&&this.inputContext===this.outputContext&&!this.playbackRoute;
+    var streamToStop=null;
+    function stopStream(stream){
+      try{if(stream)stream.getTracks().forEach(function(track){track.stop();});}catch(_){}
+    }
     this._closePlaybackRoute();
     if(this.inputWorkletNode){
       try{this.inputWorkletNode.port.onmessage=null;this.inputWorkletNode.disconnect();}catch(_){}
@@ -1935,10 +1985,12 @@
       this.silentGain=null;
     }
     if(!keepMicrophone&&this.mediaStream){
-      try{
-        this.mediaStream.getTracks().forEach(function(track){track.stop();});
-      }catch(_){}
+      var stream=this.mediaStream;
       this.mediaStream=null;
+      // Direct graph: keep the communication input alive until output is closed.
+      // Stop the tracks after detaching capture, so no PCM can be transmitted.
+      // Separate-route fallback keeps its existing immediate release behavior.
+      if(direct)streamToStop=stream;else stopStream(stream);
     }
 
     this._clearPlayback();
@@ -1974,7 +2026,8 @@
     this.nextPlayTime=0;
 
     if(!inputContext&&!outputContext){
-      if(this.audioContextsClosing)await this.audioContextsClosing;
+      try{if(this.audioContextsClosing)await this.audioContextsClosing;}
+      finally{stopStream(streamToStop);}
       return;
     }
     var closing=(async function(){
@@ -1982,8 +2035,10 @@
       try{if(outputContext!==inputContext&&outputContext?.close)await outputContext.close();}catch(_){}
     })();
     this.audioContextsClosing=closing;
-    await closing;
-    if(this.audioContextsClosing===closing)this.audioContextsClosing=null;
+    try{await closing;}finally{
+      stopStream(streamToStop);
+      if(this.audioContextsClosing===closing)this.audioContextsClosing=null;
+    }
   };
 
   LiveSession.prototype._shutdown=async function(options){
