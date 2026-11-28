@@ -78,9 +78,14 @@
 
   function mergeTranscript(base,chunk){
     base=(base||"").trim();
-    chunk=(chunk||"").trim();
+    var raw=chunk||"";
+    var explicitSpace=/^\s/.test(raw);
+    chunk=raw.trim();
     if(!chunk)return base;
     if(!base)return chunk;
+    // An explicit whitespace prefix is a delta boundary, not a repeated
+    // cumulative snapshot. Preserve repeated words instead of deduplicating them.
+    if(explicitSpace)return base+" "+chunk;
     if(chunk.indexOf(base)===0)return chunk;
     if(base.indexOf(chunk)===0)return base;
     if(base.endsWith(chunk))return base;
@@ -90,7 +95,13 @@
     }
     var tail=chunk.slice(overlap);
     if(!tail)return base;
-    var needsSpace=/[A-Za-z0-9]$/.test(base)&&/^[A-Za-z0-9]/.test(tail);
+    // A single shared letter between two distinct words is not a reliable overlap.
+    if(overlap===1&&/[A-Za-z0-9]$/.test(base)&&/^[A-Za-z0-9]/.test(chunk)){
+      tail=chunk;
+    }
+    var needsSpace=(/[A-Za-z0-9]$/.test(base)&&/^[A-Za-z0-9]/.test(tail))||
+      (/[!?]$/.test(base)&&/^[A-Za-z]/.test(tail))||
+      (/\.$/.test(base)&&/^[A-Z]/.test(tail));
     return base+(needsSpace?" ":"")+tail;
   }
 

@@ -1409,3 +1409,13 @@ test("teacher BYOK recovery retries same selected model once before opening audi
   assert.equal(session.openingSettled,true);
   await session.stop({silentStatus:true,emitTerminal:false});
 });
+
+test("stream transcript preserves explicit word boundaries and English sentence spacing",()=>{
+ const merge=CrewLive.__test.mergeTranscript;
+ assert.equal(merge("That's great!","Notice how"),"That's great! Notice how");
+ assert.equal(merge("a /t/ sound.","Did you"),"a /t/ sound. Did you");
+ assert.equal(merge("I really"," really"),"I really really");
+ assert.equal(merge("we worked","during the day"),"we worked during the day");
+ assert.equal(merge("Hello","Hello there"),"Hello there");
+ assert.equal(merge("你好","世界"),"你好世界");
+});
