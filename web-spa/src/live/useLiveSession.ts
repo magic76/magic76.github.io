@@ -25,7 +25,7 @@ type Config={
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
  resolveSessionContext?:()=>{system:string;openingPrompt:string};
  protectOpening?:boolean;
- language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
+ language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
  onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
  onInputSpeech?:()=>void;
@@ -431,7 +431,7 @@ export function useLiveSession(config:Config){
        return;
       }
       recoveryRequestRef.current=true;
-      const roleplay=!!configRef.current.missions?.length||/NOT a language tutor/.test(configRef.current.system);
+      const roleplay=(!configRef.current.courseTeaching&&!!configRef.current.missions?.length)||/NOT a language tutor/.test(configRef.current.system);
       const prompt=configRef.current.sessionKind==="timeline"
        ?"[TIMELINE CONTINUITY — silent recovery] Continue the unfinished answer as the SAME fictional Mira at her selected age. Never become a tutor, switch age, reveal future life events or restart."
        :configRef.current.sessionKind==="friend"

@@ -1,3 +1,4 @@
+import {liveCourseCopy,liveCourseHref} from "./liveCourseGuide";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
 import {Link} from "react-router-dom";
@@ -25,9 +26,10 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    <span className="kicker">{t("briefing.roleplay")}</span>
    <h1 id="crew-briefing-title">{title}</h1>
    <p className="crew-course-briefing-description">{courseDisplayDescription(lesson,locale)}</p>
-   <Link className="btn primary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>
-    {t("briefing.start")} <Arrow/>
+   <Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>
+    {liveCourseCopy(locale).start} <Arrow/>
    </Link>
+   <Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
    <h2>{t("briefing.goals",{count:lesson.missions.length})}</h2>
    <ol className="crew-course-briefing-missions">
