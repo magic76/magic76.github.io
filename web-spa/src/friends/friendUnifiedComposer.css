@@ -90,3 +90,68 @@
 @media(prefers-reduced-motion:reduce){
  .friend-text-first-stage>.guest-live-entry{scroll-behavior:auto}
 }
+
+/* Compact connected mobile calls: preserve the existing flex transcript, voice
+   controls and viewport hook. Do not change pre-call, text-first or Shorts. */
+@media(max-width:640px){
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls){
+  gap:6px;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px))
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls):not(:has(>.friend-unified-composer textarea:focus))>.live-identity{
+  position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;justify-items:start;align-self:center;flex:none;box-sizing:border-box;width:100%;max-width:560px;min-width:0;min-height:64px;margin:0;padding:4px 0;gap:0 10px;text-align:start;overflow:visible
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity:has(.friend-voice-volume){
+  padding-inline-end:56px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity>.friend-voice-avatar-anchor{
+  position:static;grid-column:1;grid-row:1/span 2;justify-self:center;align-self:center;min-width:0
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity :is(.teacher-presence-shell,.teacher-live-avatar,.friend-live-avatar){
+  box-sizing:border-box;flex:none;width:56px;height:56px;min-height:0;margin:0
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity>h1{
+  display:block;grid-column:2;grid-row:1;min-width:0;max-width:100%;margin:0;font-size:16px;line-height:1.25;text-align:start;overflow-wrap:anywhere
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity:not(:has(>.crew-conversation-summary))>h1{
+  grid-row:1/span 2
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity>.crew-conversation-summary{
+  grid-column:2;grid-row:2;justify-content:flex-start;box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;margin:0;padding:4px 8px;gap:5px;font-size:12px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity .friend-voice-avatar-anchor>.friend-voice-volume{
+  position:absolute;inset-inline-start:auto;inset-inline-end:0;top:4px;transform:none
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.friend-phone-captions{
+  flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:auto
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-controls{
+  gap:2px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-duration{
+  font-size:12px;line-height:1.2
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-buttons{
+  align-items:flex-start;gap:8px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-button{
+  min-width:64px;min-height:64px;gap:3px;padding:0 2px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-button svg{
+  width:48px;height:48px;padding:12px;flex:none
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-button small{
+  font-size:12px;line-height:1.25;overflow-wrap:anywhere
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.friend-unified-composer{
+  padding:0;gap:4px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-unified-input-row textarea{
+  height:44px;min-height:44px;padding:9px 12px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-unified-input-row button{
+  height:44px;min-height:44px;min-width:44px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.friend-shorts-controls{
+  padding-top:0
+ }
+}
