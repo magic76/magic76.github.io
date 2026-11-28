@@ -314,6 +314,7 @@ export function useLiveSession(config:Config){
      :"\n[TABOO GAME SPEECH OVERRIDE] All game speech must be in "+tabooTongue+". After a verified game cue, answer once and wait for the learner. Do not generate your own clue questions or repeat the same question. Raw player speech is processed by the game engine, not by you."): ""),
     openingPrompt:sessionContext.openingPrompt,voice:configRef.current.voice,volume:volumeRef.current,
     protectOpening:configRef.current.protectOpening,
+    requireOpeningAudio:configRef.current.pageKey==="teacher",
     onOpeningProtectionChange:value=>{if(isActive())setOpeningProtected(value)},
     // Native Live Google Search is disabled: a server-side 1011 can close the audio session.
     // Grounding is fetched separately on explicit user actions, never in WebSocket setup.

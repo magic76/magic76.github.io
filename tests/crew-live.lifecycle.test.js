@@ -1357,3 +1357,55 @@ test("opt-in Gemini native ASR hints stay on the existing socket and do not chan
   await session.stop({silentStatus:true,emitTerminal:false});
  }
 });
+
+
+test("teacher protected opening retries one completed silent turn and waits for audio drain",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+    openingPrompt:"Welcome",protectOpening:true,requireOpeningAudio:true});
+  const starting=session.start();
+  const socket=await waitForSocket(0);
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const openings=()=>socket.sent.filter(item=>item.clientContent?.turns?.[0]?.parts?.[0]?.text==="Welcome").length;
+  assert.equal(openings(),1);
+  socket.message({serverContent:{turnComplete:true}});
+  assert.equal(openings(),2);
+  assert.equal(session.activeAttempt.openingProtected,true);
+  session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(0.2)}});
+  assert.equal(socket.sent.filter(item=>item.realtimeInput?.audio).length,0);
+  socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(2400).toString("base64")}}]},turnComplete:true}});
+  assert.equal(session.openingSettled,true);
+  assert.equal(openings(),2);
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
+test("teacher silent opening retry is bounded and unlocks after the second empty turn",async()=>{
+  resetSockets();const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+    openingPrompt:"Welcome",protectOpening:true,requireOpeningAudio:true});
+  const starting=session.start();const socket=await waitForSocket(0);
+  socket.open();socket.message({setupComplete:{}});await starting;
+  socket.message({serverContent:{turnComplete:true}});
+  socket.message({serverContent:{turnComplete:true}});
+  assert.equal(socket.sent.filter(item=>item.clientContent?.turns?.[0]?.parts?.[0]?.text==="Welcome").length,2);
+  assert.equal(session.activeAttempt.openingProtected,false);
+  assert.equal(session.getHealthSnapshot().openingDecision,"no-audio");
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
+test("teacher BYOK recovery retries same selected model once before opening audio",async()=>{
+  resetSockets();const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+    openingPrompt:"Welcome",protectOpening:true,requireOpeningAudio:true});
+  const starting=session.start();const first=await waitForSocket(0);
+  first.open();first.message({setupComplete:{}});await starting;
+  first.message({error:{code:500,status:"INTERNAL",message:"retry opening"}});
+  const second=await waitForSocket(1);second.open();second.message({setupComplete:{}});await wait(10);
+  assert.equal(second.sent.filter(item=>item.clientContent?.turns?.[0]?.parts?.[0]?.text==="Welcome").length,1);
+  assert.equal(session.activeAttempt.openingProtected,true);
+  assert.equal(session.openingAttempts,2);
+  assert.equal(session.interrupt(),true);
+  assert.equal(session.openingSettled,true);
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
