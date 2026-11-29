@@ -50,3 +50,14 @@ test("every topic has one substantive offline bilingual material with exercise a
  assert.equal(materials.topicCourseMaterial("unknown"),null);
  assert.doesNotMatch(read("teacher/TopicCourseMaterial.tsx"),/fetch\(|CrewAI|geminiKey|useLiveSession/);
 });
+
+test("opening an article resets scroll even when only the lesson query changes, while explicit material links reach the material heading",()=>{
+ const page=read("teacher/CoursePage.tsx"),briefing=read("teacher/CourseBriefing.tsx"),material=read("teacher/TopicCourseMaterial.tsx"),css=read("teacher/learningFlow.css");
+ assert.match(page,/if\(briefing&&lessonUnlocked\(briefing.id\)\)return <CourseBriefing lesson=\{briefing\}\/>/);
+ assert.match(briefing,/useLayoutEffect\(\(\)=>\{[\s\S]*?else window\.scrollTo\(\{top:0,left:0,behavior:"instant"\}\);\s*\},\[lesson\.id,lesson\.specialty,location\.key,location\.hash\]\)/);
+ assert.match(briefing,/if\(location\.hash==="#teaching-material"&&lesson\.specialty\)/);
+ assert.match(briefing,/getElementById\("teaching-material"\)\?\.scrollIntoView\(\{block:"start",behavior:"instant"\}\)/);
+ assert.match(briefing,/to=\{\{pathname:location\.pathname,search:location\.search,hash:"#teaching-material"\}\}/);
+ assert.match(material,/id="teaching-material"/);
+ assert.match(css,/\.crew-topic-material\{scroll-margin-top:80px/);
+});
