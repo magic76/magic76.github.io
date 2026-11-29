@@ -32,7 +32,7 @@
  .kdh-hero-visual:before{content:"";position:absolute;inset:14% -34% 0 0;border-radius:50%;background:radial-gradient(circle,#fef5fb 0%,#c7c4ef88 50%,transparent 74%)}
  .kdh-orbit{position:absolute;border:1px solid #ffffffa6;top:11%;right:-12%;width:min(29vw,360px);aspect-ratio:1;border-radius:50%;transform:rotate(-12deg)}
  .kdh-orbit-b{top:22%;right:-3%;width:min(22vw,272px);border-color:#ffffff6b}
- .kdh-hero-visual .kdh-hero-portrait{position:relative;z-index:2;width:min(95%,330px);height:92%;object-fit:cover;object-position:center 16%;border-radius:48% 48% 20% 20% / 31% 31% 11% 11%;mask-image:linear-gradient(to bottom,#000 0%,#000 83%,transparent 100%);filter:drop-shadow(0 16px 18px #86527234)}
+ .kdh-hero-visual .kdh-hero-portrait{position:relative;z-index:2;width:auto;max-width:min(95%,330px);height:92%;aspect-ratio:312/350;object-fit:cover;object-position:center 16%;border-radius:48% 48% 20% 20% / 31% 31% 11% 11%;mask-image:linear-gradient(to bottom,#000 0%,#000 83%,transparent 100%);filter:drop-shadow(0 16px 18px #86527234)}
  .kdh-feature-column{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:13px;min-width:0}
  .kdh-feature{position:relative;isolation:isolate;display:flex;align-items:center;min-width:0;min-height:125px;overflow:hidden;border-radius:23px;padding:17px 24px;color:#354257;transition:transform 180ms ease,box-shadow 180ms ease}
  .kdh-feature:hover{transform:translateY(-2px);box-shadow:0 10px 24px #3f3a581b}
