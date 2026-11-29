@@ -39,11 +39,12 @@ test("topic assessment requires exact ordered evidence and a separate writing re
  assert.equal(assess(writing,[{...rows[0],draft_turn_index:2,draft_quote:"I go home"},rows[1]]).stars,0);
 });
 
-const materials={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/topicCourseMaterials.ts"),{mode:"strip"}).replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(this,{topicCourseMaterial,TOPIC_MATERIAL_IDS})",materials);
+const materials={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/topicCourseMaterials.ts"),{mode:"strip"}).replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(this,{topicCourseMaterial,TOPIC_MATERIAL_IDS,FREE_GRAMMAR_TOPICS})",materials);
 test("every topic has one substantive offline bilingual material with exercise and sample answer",()=>{
- assert.equal(materials.TOPIC_MATERIAL_IDS.length,36);
- assert.equal(new Set(materials.TOPIC_MATERIAL_IDS).size,36);
- for(const lesson of ctx.TOPIC_LESSONS){
+ assert.equal(materials.TOPIC_MATERIAL_IDS.length,52);
+ assert.equal(new Set(materials.TOPIC_MATERIAL_IDS).size,52);
+ assert.equal(materials.FREE_GRAMMAR_TOPICS.length,16);
+ for(const lesson of [...ctx.TOPIC_LESSONS,...materials.FREE_GRAMMAR_TOPICS]){
   const item=materials.topicCourseMaterial(lesson.id);assert.ok(item,lesson.id);
   for(const field of ["ruleZh","ruleEn","contrast","exerciseZh","exerciseEn","answer"])assert.ok(item[field]?.length>10,lesson.id+" "+field);
  }
@@ -60,4 +61,8 @@ test("opening an article resets scroll even when only the lesson query changes, 
  assert.match(briefing,/to=\{\{pathname:location\.pathname,search:location\.search,hash:"#teaching-material"\}\}/);
  assert.match(material,/id="teaching-material"/);
  assert.match(css,/\.crew-topic-material\{scroll-margin-top:80px/);
+});
+
+test("free grammar extension is independent of guided courses",()=>{
+ const ui=read("teacher/FreeGrammarPanel.tsx");assert.match(ui,/topicCourseMaterial\(topic.id\)/);assert.match(ui,/topicCourseQuiz\(topic.id\)/);assert.doesNotMatch(ui,/CrewAI|fetch\(|useLiveSession|saveLessonProgress/);assert.match(read("teacher/CoursePage.tsx"),/params.has\("study"\)/);
 });

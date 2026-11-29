@@ -5,6 +5,7 @@ import {Link,Navigate,useLocation,useNavigate,useParams,useSearchParams} from "r
 import {COURSE_TRACKS,COURSE_UNITS,COURSE_LESSONS,courseLesson,lessonsForUnit,unitsForTrack,type CourseLesson,type CourseTrack,type CourseUnit} from "./courseCatalog";
 import {courseDisplayTitle,courseDisplayDescription,courseDisplayMission} from "./courseLocale";
 import {CourseBriefing} from "./CourseBriefing";
+import {FreeGrammarPanel} from "./FreeGrammarPanel";
 import {COURSE_SEO_TITLES} from "./courseSeoTitles";
 import {bestNextLesson,completedLessons,lessonCompleted,lessonProgress,lessonUnlocked,nextUnlockedLesson,textLessonCompleted,totalStars} from "./courseProgress";
 import {useTeacherStore} from "../store/teacherStore";
@@ -71,6 +72,7 @@ export function CoursePage(){
  if(slug&&!pathTrack)return <Navigate to={"/teacher/course"+location.search} replace/>;
  // Locked deep links must not bypass the Android-style sequential unlock.
  if(briefing&&lessonUnlocked(briefing.id))return <CourseBriefing lesson={briefing}/>;
+ if(slug==="grammar"&&params.has("study"))return <FreeGrammarPanel locale={locale} selectedId={params.get("study")||""}/>;
 
  return <div className="crew-learning-focus crew-course-focus">
   <header className="crew-learning-page-heading">
@@ -79,6 +81,7 @@ export function CoursePage(){
    <p>{t("course.intro",{tracks:visibleTracks.length,units:COURSE_UNITS.filter(u=>visibleTracks.some(track=>track.id===u.trackId)).length,lessons:COURSE_LESSONS.filter(l=>visibleTracks.some(track=>track.id===l.trackId)).length})}</p>
    {otherLanguage&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:learnerName,native:localizedNativeName(native,locale)})}</p>}
   </header>
+  {track.id==="grammar"&&!otherLanguage&&<FreeGrammarPanel locale={locale}/>}
   <section className="crew-course-resume" aria-label={t("course.nextLesson")}>
    <span className="kicker">{next?t("course.nextLesson"):t("course.trackComplete")}</span>
    <div className="crew-course-resume-header">
