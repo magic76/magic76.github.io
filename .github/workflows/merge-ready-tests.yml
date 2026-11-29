@@ -1,0 +1,27 @@
+name: Merge readiness policy tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/merge-ready-shadow.yml'
+      - '.github/workflows/merge-ready-tests.yml'
+      - 'scripts/merge-ready.cjs'
+      - 'tests/merge-ready.test.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/merge-ready.test.js
