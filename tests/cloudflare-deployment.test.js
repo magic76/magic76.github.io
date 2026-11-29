@@ -701,7 +701,7 @@ check("free confusing-word lessons publish real bilingual React SSG with unique 
    assert.ok(urls.includes(url),url);
    inspectPublicPage(html,url);links.set(url,alternateLinks(html));
    assert.ok(html.includes('data-crew-ssg-path="'+route.slice(0,-1)+'"'));
-   const title=html.match(/<title>([^<]+)<\\/title>/)?.[1],description=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+   const title=html.match(/<title>([^<]+)<\/title>/)?.[1],description=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
    assert.ok(title&&!titles.has(title),url);titles.add(title);
    assert.ok(description&&!descriptions.has(description),url);descriptions.add(description);
    assert.ok(html.includes('class="crew-learning-focus crew-confusing-words"'));
