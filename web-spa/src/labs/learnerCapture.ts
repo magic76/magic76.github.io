@@ -10,7 +10,7 @@ export async function captureLearner(ctx:AudioContext,signal:AbortSignal):Promis
  function stop(){
   if(stopped)return;stopped=true;
   signal.removeEventListener("abort",stop);
-  if(node instanceof ScriptProcessorNode)node.onaudioprocess=null;
+  if(node&&"onaudioprocess" in node)node.onaudioprocess=null;
   else if(node&&"port" in node){node.port.onmessage=null;node.port.close()}
   source?.disconnect();node?.disconnect();silent?.disconnect();tracks();
  }
