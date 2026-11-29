@@ -1,0 +1,9 @@
+.crew-writing-practice{display:grid;gap:10px;margin:12px 0}
+.crew-writing-comparison{display:grid;gap:8px;margin-top:8px}
+.crew-writing-comparison .crew-topic-example{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.crew-writing-label,.crew-writing-checklist legend{font-weight:650;font-size:14px}
+.crew-writing-practice textarea{width:100%;box-sizing:border-box;min-width:0;min-height:120px;resize:vertical;padding:12px;border:1px solid var(--line,#d9d6e1);border-radius:10px;font:inherit;line-height:1.6;color:inherit;background:var(--surface,#fff)}
+.crew-writing-checklist{display:grid;gap:8px;padding:10px;border:1px solid var(--line,#d9d6e1);border-radius:10px;min-width:0;margin:0}
+.crew-writing-checklist label{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;min-height:28px}
+.crew-writing-checklist input{flex:none;margin-top:3px;accent-color:var(--accent,#635bba)}
+.crew-writing-checklist:disabled{opacity:.65}
