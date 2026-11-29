@@ -155,3 +155,18 @@
   padding-top:0
  }
 }
+
+/* Voice-only dock: keep the composer in the stage for viewport sizing and draft
+   retention, but remove its flex item completely when there is nothing to show. */
+.friend-unified-composer[data-collapsed="true"],
+.friend-unified-composer .friend-unified-input-row[hidden]{display:none!important}
+.friend-phone-keyboard[aria-expanded="true"] svg{outline:2px solid #9bc7ff;outline-offset:2px}
+.friend-phone-keyboard:focus-visible{outline:2px solid #9bc7ff;outline-offset:2px;border-radius:12px}
+@media(max-width:640px){
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage .friend-phone-buttons:has(>.friend-phone-keyboard){
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;align-items:start;gap:4px
+ }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage .friend-phone-buttons:has(>.friend-phone-keyboard)>.friend-phone-button{
+  min-width:0;width:100%;max-width:80px;box-sizing:border-box
+ }
+}

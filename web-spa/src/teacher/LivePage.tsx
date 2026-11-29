@@ -3,7 +3,7 @@ import {LiveCourseProgress} from "./LiveCourseProgress";
 import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";
 import{DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY}from"./teacherOpeningPrompts";
 import{useInlineTeacherBoard,visualReplyProps,InlineTeacherBoardMenu}from"./InlineTeacherBoard";
-import{FriendUnifiedComposer}from"../friends/FriendUnifiedComposer";
+import{FriendUnifiedComposer,useCallComposerDock}from"../friends/FriendUnifiedComposer";
 import{useFriendTextViewport}from"../friends/useFriendTextViewport";
 import {teacherCallStatusKey,teacherPresenceState} from "./teacherCallStatus";
 import{Arrow}from"../components/Arrow";
@@ -215,6 +215,7 @@ export function TeacherLivePage(){
   const alternateHref="/teacher/live?"+alternateParams.toString();
  const presenceState=teacherPresenceState(live);
  const voiceConnected=!textMode&&live.micEnabled&&(live.state==="listening"||live.state==="speaking");
+ const composerDock=useCallComposerDock(voiceConnected&&!endingCourse);
  const stage=useRef<HTMLElement>(null);
  useFriendTextViewport(!textMode,stage);
  const voiceStatus=t(endingCourse?"live.endingTitle":teacherCallStatusKey(live),{name:profile.name});
@@ -261,11 +262,11 @@ export function TeacherLivePage(){
   {endingCourse?null
    :!geminiKey()&&!guestStarted?<GuestLiveStarter role="teacher" learningFeedback={!fortuneKind} textFallback={p.has("fortune")?undefined:{href:alternateHref,name:profile.name}} onGrant={async grant=>{setGuestStarted(true);await live.start(grant)}}/>
     :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>setGuestStarted(false)} textFallback={fortuneKind?undefined:alternateHref} onUseText={()=>setGuestStarted(false)}/>
-    :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn}/>:<LiveControls live={live} textFallback={fortuneKind?undefined:alternateHref} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}
+    :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button}/>:<LiveControls live={live} textFallback={fortuneKind?undefined:alternateHref} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}
    {guestStarted&&!sessionActive&&live.state!=="ended"&&live.state!=="error"&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
   </div>
   {sessionActive||interruptedCaptions?<FriendCallCaptions recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} suggestions={replyHints.groups.at(-1)||[]} suggestionsEnabled={replyHints.enabled} translationEnabled={fortuneKind?undefined:display.enabled} waitingText={t("voice:callCaptions.waitingForTeacher")} headerAccessory={guestStarted&&live.state!=="ended"&&live.state!=="error"?<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>:null} visualReply={visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true)} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
-  {(sessionActive||interruptedCaptions)&&!endingCourse&&<FriendUnifiedComposer live={live} connectedOnly/>}
+  {(sessionActive||interruptedCaptions)&&!endingCourse&&<FriendUnifiedComposer live={live} connectedOnly {...composerDock.composerProps}/>}
   </>}
  </section>{!textMode&&<DesktopLivePanel kind="teacher" label={profile.name} language={s.targetLanguage} turns={live.captionTurns} input={live.input} output={live.output} state={live.state} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode}/>}</div>
  <TeacherLiveResults guidedCourse={isGuidedCourse} report={live.report} course={course} evaluating={evaluating} evaluationError={evaluationError} courseResult={courseResult} onRetry={()=>{courseSavedRef.current=false;setEvaluationError("");setCourseResult(null);setEvaluating(true);setAssessmentRetry(x=>x+1)}}/>
