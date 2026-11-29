@@ -5,7 +5,7 @@ import {clearGuestChallengeHandoff,offerGuestChallengeToken} from "./guestTextCh
 import {useTranslation} from "react-i18next";
 import {ensureLive} from "../lib/runtime";
 import {trackUsageEvent} from "../analytics/usage";
-import {fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant} from "../lib/guestTrial";
+import {fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode} from "../lib/guestTrial";
 
 type WidgetApi={
  render:(el:HTMLElement,options:{sitekey:string;action:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
@@ -13,7 +13,7 @@ type WidgetApi={
 };
 const turnstile=()=> (window as Window&{turnstile?:WidgetApi}).turnstile;
 /** Guest start gate in the normal Teacher/Friend UI. Never persists credentials. */
-export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusStartOnVerified=false,textEntry=false,autoTextOnVerified=false,onVerificationChange,textFallback,linksInNewTab=false,friendMemory=false,learningFeedback=false}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;onTextGrant?:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;textEntry?:boolean;autoTextOnVerified?:boolean;onVerificationChange?:(verified:boolean)=>void;textFallback?:{href:string;name:string};linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean}){
+export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusStartOnVerified=false,textEntry=false,autoTextOnVerified=false,onVerificationChange,textFallback,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;onTextGrant?:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;textEntry?:boolean;autoTextOnVerified?:boolean;onVerificationChange?:(verified:boolean)=>void;textFallback?:{href:string;name:string};linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode}){
  const {t}=useTranslation(["common","voice"]);
  const location=useLocation();
  const keySetupTo="/account?returnTo="+encodeURIComponent(location.pathname+location.search)+"#settings-gemini";
@@ -171,7 +171,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
    stage="token";setStartStage(stage);tokenRequested=true;
    const {res,data}=await guestStartRequest(async signal=>{
     const res=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,
-     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(role==="friend"&&friendMemory?{role:"friend",friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(authTicket?{authTicket}:{})})});
+     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(role==="friend"&&friendMemory?{role:"friend",friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&!textOnly&&teacherVisual?{role,teacherVisual}:{}),...(authTicket?{authTicket}:{})})});
     if(!res.headers.get("content-type")?.includes("application/json"))throw Error("invalid response");
     const data=await res.json() as GuestTrialGrant&{code?:string;error?:string};
     return {res,data};
