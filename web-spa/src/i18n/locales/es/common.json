@@ -51,10 +51,10 @@
   "seo": {
     "home": "Koolo | Practica inglés con IA en tiempo real",
     "teacher": "Practicar inglés con IA | Profesor de inglés y conversación | Koolo",
-    "story": "Crew Story — Historias interactivas con IA",
-    "fortune": "Crew Fortune — Explora tu carta",
-    "settings": "Crew — Ajustes",
-    "briefing": "Crew Briefing — Investigación diaria de IA"
+    "story": "Koolo Story — Historias interactivas con IA",
+    "fortune": "Koolo Fortune — Explora tu carta",
+    "settings": "Koolo — Ajustes",
+    "briefing": "Koolo Briefing — Investigación diaria de IA"
   },
   "loading": "Cargando…",
   "guestTrial": {
