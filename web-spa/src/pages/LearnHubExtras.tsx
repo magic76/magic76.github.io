@@ -10,6 +10,7 @@ import {dueDeckItems,learningDeck} from "../teacher/learningDeck";
 import {learningLanguageCode} from "../teacher/learningLanguages";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {AiTalkLabEntry} from "../labs/AiTalkLabEntry";
+import {DailySelfStudyPanel} from "../teacher/DailySelfStudyPanel";
 
 type Tool={to:string;title:string;desc:string;icon:IconName};
 export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:string}){
@@ -34,8 +35,9 @@ export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:s
   </Link>}
  </>;
  return <section className="crew-learn-tools" aria-label={tTeacher("learn.method")}>
+  {englishSelfStudy&&<DailySelfStudyPanel locale={locale}/>}
   {!englishSelfStudy&&structuredCourses}
-  {englishSelfStudy&&<section aria-label={topicHeading}><h2>{topicHeading}</h2><div className="crew-section-grid crew-learn-tool-grid">{debateEntry}{[{id:"grammar",icon:"book" as IconName,zh:"英文文法",ja:"英文法",en:"Grammar",count:24},{id:"writing",icon:"chat" as IconName,zh:"寫作與發文",ja:"ライティング・投稿",en:"Writing & posts",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{zh?topic.zh:ja?topic.ja:topic.en}</strong><small>A1–B2 · {topic.count} {zh?"堂課":ja?"レッスン":"lessons"}</small></span></Link>)}</div></section>}
+  {englishSelfStudy&&<section aria-label={topicHeading}><h2>{topicHeading}</h2><div className="crew-section-grid crew-learn-tool-grid">{debateEntry}{[{id:"grammar",icon:"book" as IconName,zh:"英文文法",ja:"英文法",en:"Grammar",count:40},{id:"writing",icon:"chat" as IconName,zh:"寫作與發文",ja:"ライティング・投稿",en:"Writing & posts",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{zh?topic.zh:ja?topic.ja:topic.en}</strong><small>A1–B2 · {topic.count} {zh?"堂課":ja?"レッスン":"lessons"}</small></span></Link>)}</div></section>}
   <h2>{zh?"自主練習":ja?"自主学習":"Self-study"}</h2>
   <div className="crew-section-grid crew-learn-tool-grid">
    {!englishSelfStudy&&debateEntry}

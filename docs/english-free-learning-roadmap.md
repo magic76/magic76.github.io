@@ -66,8 +66,10 @@
 
 - [ ] EN-10 英文易混淆詞：首批 10 主題（say/tell、speak/talk、borrow/lend、bring/take、look/see/watch、make/do、affect/effect、since/for、much/many、job/work）；每篇至少 4 例句、5 題及逐題解析，擴充到 30，再視搜尋需求到 100。
   - EN-10a 已合併（#1087 / `1e6fcab7`）：10 組、42 個雙語例句及 50 題本地測驗，沿用 SelfStudyQuiz；英文 /learn 有入口，`/teacher/confusing-words` 及各 slug 可直接開啟，非英文學習設定不主動推薦但可直接讀取英文教材，不改設定。CI 46236556664 通過；未完成正式站、瀏覽器、Network、獨立內容驗收或 EN-03 靜態 SEO／canonical／sitemap，不勾選整體 EN-10。
+  - EN-10b 候選（`chatgpt/seo-en-10-confusing-words-20261130`）：新增 20 組原創易混淆詞、80 個雙語例句、100 題逐題解析，累計 30 組／122 例句／150 題；保留既有 slug 與題目 ID，沿用免費頁面和中英 SSG；擴充 SEO sitemap／canonical／hreflang 回歸預期。資料靜態檢查通過，exact-head CI、正式站與人工內容驗收待確認。
 - [ ] EN-11 文法自學：先稽核既有 24 堂；補 A1–B2 文法文章與互動題，每堂至少 5 題及解析。首批完成既有課堂免費動線；再補至 40，之後視需求到 80 主題（時態、冠詞、介系詞、假設語氣、關係子句等）。
   - EN-11a 已合併（#1086 / `4f6478bd`）：保留 #1081 的 15 題，補上 21 堂各 5 題，共 A1/A2/B1/B2 各 30 題、24 堂／120 題；原創英文三選一、唯一預期正解及繁中／英文解析。共用既有引擎、教材 ID 與 UI，無新增 API、課程進度或路由。資料對應及計分回歸新增；CI 46238137162 通過；Cloudflare Worker preview 仍失敗，瀏覽器、Network 與教材品質驗收未完成，不勾選整體 EN-11。
+  - EN-11b 候選（`chatgpt/en-11-grammar-expansion-20261130`）：新增 16 個 Web 免費文法主題（每級 4），共 40 主題、200 題；共用既有教材、題庫及 SelfStudyQuiz；新增教材與 80 題完成靜態資料驗證，原 24 堂老師引導課、Android 契約、課程進度分母保持不變。CI、瀏覽器、Network、內容驗收待確認。
 - [ ] EN-12 情境英文：重用旅遊、職場、日常課程；首批 10 個獨立可讀主題，每篇 1 組原創對話、至少 5 個實用表達、3 題及語音播放；擴至 30，之後視需求到 100。
   - EN-12a 候選（`chatgpt/seo-english-scenario-study-20261129`）：10 個獨立情境（旅遊 5、日常 2、職場 3），60 句雙語對話、50 個實用表達、30 題理解測驗；沿用既有課程 track 連結、SelfStudyQuiz、裝置語音（整段／逐句／片語、正常／慢速、中文顯示切換）。不呼叫 AI、不啟動錄音、不寫課程進度。已知路徑輸出 noindex SPA shell；SEO 預渲染另案，CI／實際 HTTP／語音、Network、內容驗收未完成，不勾選整體 EN-12。
 - [ ] EN-13 寫作與發文：稽核既有 12 堂；首批完成職場 email、會議摘要、英文社群貼文、旅遊訊息等 12 堂的免費文章、範例、改寫前後比較、可確定答案的練習及自我檢查表；不假裝本地規則能評估任意文章。
@@ -77,13 +79,16 @@
 ### P2：讓使用者每天回來（重用 P0/P1 共用資料與進度）
 
 - [ ] EN-20 每日學習：5/10/15 分鐘可選任務，結合一篇教材、單字及錯題；完成後展示進度，跨日及時區測試，不強制登入。
+  - EN-20a 候選（`chatgpt/en-20-daily-self-study-20261130`）：`/learn` 英文自學優先每日 5／10／15 分鐘計畫，3 個可執行任務（輪替既有文法教材、單字、弱項／收藏複習），顯示真實既有單字答錯及 deck 到期／訂正狀態，無紀錄時明確回退。每種時長各自保存手動勾選、裝置當地日期跨日重設；不虛報練習分鐘或 AI 成績。EN-25 將接續共用題庫錯題及自動完成紀錄。新增日期、持久化及 UI 邊界回歸；CI、真實瀏覽器、Network 待驗收，未勾選整體 EN-20。
 - [ ] EN-21 單字、片語與間隔複習：整合既有 vocabulary/phrasebook/deck；首批稽核並建立 300 個有效英文項目（依現有數量決定新增），支援收藏、到期複習、易錯項、重複去除；資料本地持久化。
   - EN-21a 候選（`chatgpt/en-21-vocabulary-review-20261130`）：稽核 Android seed 520 筆＋核心 30 筆去重為 536 個現有 ID；補 330 個原創例句，360 個單字具例句（Pre-A1 217、A2 118、B1 9、B2 8、C1 8；原 seed 無獨立 A1 band，不重標 Android difficulty），另驗證 100 個既有英文片語。保留原 ID、gloss、topic、difficulty 與 localStorage key。`/teacher/vocabulary?review=due|weak` 可直接複習到期／易錯單字，完成一輪不無限重複；收藏例句共用 SaveStudyItem，避免容量上限時無聲淘汰。靜態檢查 360 個例句與 100 片語；新增資料／複習／持久化回歸，CI、瀏覽器、Network、獨立教材審查未完成，不勾選 EN-21。
 - [ ] EN-22 聽力：重用 learningSpeech 與片語聽力，首批 10 組（每組 5 題），可重播、調速或可替代控制、作答後逐字稿和解釋；TTS 不可用時可切換閱讀，不請求 AI。
   - EN-22a 候選（`chatgpt/en-22-listening-20261130`，2026-11-30）：A1–B2 共 10 組原創語篇、50 題唯一正解與繁中／英文解析；既有 `/teacher/phrasebook?view=listening&set=station-notice` 題組深連結，英文先顯示分級聽力、保留既有片語辨識及其他語言。重用 learningSpeech、SelfStudyQuiz，答題後可展開完整逐字稿，正常／慢速重播，語音失敗轉閱讀；不需登入、Key、mic 或 AI。靜態資料檢查 10 組／50 題，新增回歸測試；exact-head CI、裝置、Network 與內容獨立驗收尚待完成，未勾選 EN-22；正式進度持久化由 EN-25 負責。
 - [ ] EN-23 閱讀理解：重用閱讀素材庫，新增至少 10 篇 A1–B2 原創/授權短文，每篇 5 題含主旨、細節、推論，附難詞及答案依據；可選語音但不必開啟 AI 糾音。
+  - EN-23a 候選（`chatgpt/en-23-reading-20261130`，2026-11-30）：既有閱讀素材庫前置 A1–B2 十篇原創短文，每篇四個難詞、五題（主旨 1／細節 3／推論 1）及繁中、英文答案依據；沿用 SelfStudyQuiz、ReadingPassage、learningSpeech，`/teacher/reading-library?study=reading-lost-key` 深連結。原經典素材與 AI 朗讀入口保留為選用。靜態檢查十篇／50 題，新增回歸；CI、本機 hooks、瀏覽器、Network、內容獨立審核待完成，未勾選 EN-23。
 - [ ] EN-24 發音自主練習：音標、最小音對、重音及跟讀；至少 20 組本地播放/對照素材。可選本機錄音需明確授權，不用麥克風亦可完成；不宣稱未實測的自動評分。
 - [ ] EN-25 錯題與學習進度：共用紀錄、弱項分類、錯題重做、收藏和完成紀錄；測試重新載入及清除資料，避免覆寫既有進度。
+  - EN-25a 候選（`chatgpt/en-25-study-history-20261130`）：共用 SelfStudyQuiz 每次有效作答記錄題目 ID、對錯、分類、完成題組及最佳分數；獨立 versioned localStorage，不覆寫 AI 課程、單字、收藏。`/teacher/phrasebook?view=review` 前置弱項與錯題，答對解除待重做、保留歷史，聽力／閱讀／情境回原教材避免缺少語篇；收藏沿用 SaveStudyItem/learningDeck，確認後僅清除自學紀錄。EN-20 #1124 尚未合併，日任務自動同步待兩支整合；新增持久化、壞資料、清除及回歸測試，CI／瀏覽器／Network 待驗收，未勾選整體 EN-25。
 
 ### P3：拓展流量入口與完整學習範圍
 

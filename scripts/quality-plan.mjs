@@ -15,8 +15,10 @@ export const groups = {
   i18n: ['web-i18n.test.js','ui-catalog-audit.test.js','ui-language-detection.test.js'],
   shared: ['crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','crew-chunk-recovery.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js'],
 };
+groups.teacher.push('english-reading-comprehension.test.js');
 const source = 'web-spa/src/';
 export const isLintSource = p => /\.(?:[cm]?js|jsx|tsx?)$/.test(p) && !/(?:^|\/)(?:vendor|node_modules|dist|generated)(?:\/|$)|\.min\.js$|\.d\.ts$/.test(p) && (/^(?:web-spa\/src|functions|workers|features|scripts|tests|tools\/quality)\//.test(p) || /^(?:crew[^/]*\.js|vite\.web\.config\.ts)$/.test(p));
+groups.teacher.push('english-daily-self-study.test.js');
 export function plan(paths, available) {
   const selected = new Set(), names = new Set(), missing = [];
   const add = (...keys) => keys.forEach(k => names.add(k));
@@ -40,6 +42,10 @@ export function plan(paths, available) {
     if (/^contracts\//.test(p)) add('live','teacher','friends');
     if (p.startsWith(source) && !/^web-spa\/src\/(?:live|teacher|friends|fortune|games|story|timeline|guides|i18n)\//.test(p)) add('shared','live','teacher','friends');
     if (/^(?:crew\.js|crew\.css|crew-live-ui\.js|features\/)/.test(p)) add('shared','live');
+  }
+  if (names.has('teacher')) {
+    if (!available.has('english-self-study-history.test.js')) missing.push('english-self-study-history.test.js');
+    else selected.add('tests/english-self-study-history.test.js');
   }
   if (paths.some(p=>/^web-spa\/src\/teacher\/(?:vocabulary|VocabularyPage|androidVocabularySeed)/.test(p))) {
     if (!available.has('english-vocabulary-review.test.js')) missing.push('english-vocabulary-review.test.js');

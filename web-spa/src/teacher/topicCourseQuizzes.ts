@@ -171,6 +171,118 @@ const grammarRows:Record<string,QuestionRow[]>={
   ["Choose the grammatical cleft emphasizing the date.",["It was on Monday what we met.","It was on Monday who we met.","It was on Monday that we met."],2,"It was + 強調焦點 + that 構成強調句。","Use it was plus the focus plus that in a cleft sentence."],
   ["Choose the grammatical sentence emphasizing reliability.",["What matters are reliability.","What matters is reliability.","What matters reliability."],1,"What matters is... 可用於強調核心重點。","What matters is introduces the key point."],
   ["A small survey cannot justify a universal claim. Choose the most appropriate statement.",["Everyone prefers remote work.","Some respondents appear to prefer remote work.","Remote work is always best."],1,"Some respondents 限定範圍，appear to 保留證據不確定性。","Some respondents limits the claim and appear to acknowledges uncertainty."]
+ ],
+ "grammar_a1_pronouns":[
+  ["___ works at a bank.",["Her","She","Him"],1,"She 是主格，可作 works 的主詞。","She is the subject of works."],
+  ["I met ___ at the station. (Tom)",["him","he","his"],0,"met 後要用受格 him。","Use the object pronoun him after met."],
+  ["Please wait for ___. (we)",["we","our","us"],2,"介系詞 for 後使用受格 us。","A preposition takes the object pronoun us."],
+  ["___ are ready. (Ben and May)",["Them","They","Their"],1,"複數主詞用 They，不用 Them。","They is the plural subject pronoun."],
+  ["Choose the correct subject in '___ like coffee'.",["Me","I","My"],1,"I 是第一人稱單數主格。","I is the first-person singular subject pronoun."]
+ ],
+ "grammar_a1_possessives":[
+  ["This is ___ jacket. (I)",["mine","me","my"],2,"名詞 jacket 前使用 my。","Use my before the noun jacket."],
+  ["That seat is ___. (we)",["ours","our","us"],0,"ours 可獨立表示我們的座位。","Ours replaces our seat."],
+  ["The red bag belongs to Anna. It is ___.",["her","hers","she"],1,"hers 取代 her bag，不需再接名詞。","Hers stands alone in place of her bag."],
+  ["Which means the bicycle belongs to Max?",["Max bicycle","Max is bicycle","Max's bicycle"],2,"單數人名 Max 加 's 表示所有。","Apostrophe-s marks Max as the possessor."],
+  ["They brought ___ lunch.",["their","theirs","them"],0,"their 後可直接接名詞 lunch。","Their is the determiner before lunch."]
+ ],
+ "grammar_a1_demonstratives":[
+  ["___ is the cup in my hand.",["These","This","Those"],1,"手中單數 cup 用近指 This。","This points to one nearby object."],
+  ["___ are the mountains over there.",["Those","That","This"],0,"遠處複數 mountains 用 Those。","Those points to distant plural objects."],
+  ["___ apples beside me are fresh.",["That","This","These"],2,"近處複數 apples 使用 These。","These modifies nearby plural apples."],
+  ["That building ___ tall.",["are","is","am"],1,"That building 是單數主詞，搭配 is。","A singular building takes is."],
+  ["These tickets ___ for tonight.",["are","is","am"],0,"These tickets 為複數，搭配 are。","Plural tickets take are."]
+ ],
+ "grammar_a1_there-be":[
+  ["There ___ some milk in the fridge.",["are","am","is"],2,"milk 不可數，使用 there is。","Milk is uncountable, so use is."],
+  ["There ___ four students outside.",["are","is","has"],0,"four students 為複數，使用 are。","Four students requires are."],
+  ["___ there a restroom nearby?",["Are","Is","Have"],1,"a restroom 為單數，問句用 Is there。","Is there introduces a singular question."],
+  ["There ___ any buses today. (negative)",["isn't","doesn't","aren't"],2,"buses 為複數，否定使用 aren't。","Plural buses take the negative aren't."],
+  ["Choose the standard plural existential question.",["Are there any seats?","There are any seats?","Is there any seats?"],0,"複數 seats 的標準問句為 Are there。","Are there agrees with plural seats."]
+ ],
+ "grammar_a2_adverbs":[
+  ["Choose the natural position of often.",["I often read at night.","I read at often night.","I read often at night every."],0,"often 一般放主要動詞 read 前。","Often normally precedes the main verb."],
+  ["He is ___ friendly.",["friendly always","always","always is"],1,"be 動詞 is 後放 always。","Always follows the verb be."],
+  ["She has ___ visited Japan. (never)",["never has","visited never","never"],2,"has 與 visited 之間放 never。","Never follows the auxiliary has."],
+  ["Which indicates zero frequency?",["usually","never","often"],1,"never 表示從不，頻率為零。","Never indicates zero frequency."],
+  ["Choose the natural sentence with sometimes.",["Sometimes we eat out.","We eat sometimes out always.","Sometimes eat we out."],0,"Sometimes 可以自然地放在句首。","Sometimes can naturally appear initially."]
+ ],
+ "grammar_a2_past-continuous":[
+  ["At eight yesterday, I ___ dinner. (ongoing)",["was cooking","am cooking","were cook"],0,"過去特定時間正在做，用 was cooking。","Was cooking expresses past ongoing activity."],
+  ["They ___ walking when it began to rain.",["was","were","are"],1,"They 是複數，過去進行式用 were。","They takes were in the past continuous."],
+  ["While I was sleeping, the alarm ___.",["ring","was ring","rang"],2,"短暫完成事件使用簡單過去式 rang。","The interrupting event takes simple past."],
+  ["Which action was already in progress? I was driving when she called.",["Her call","My driving","Neither"],1,"was driving 表示電話來時已在進行。","Was driving identifies the ongoing background."],
+  ["Choose the past continuous question.",["Were you working at noon?","Did you were working at noon?","Was you work at noon?"],0,"問句把 were 移到 you 前面。","Invert were and you for a question."]
+ ],
+ "grammar_a2_too-enough":[
+  ["The tea is ___ hot to drink.",["enough","too","many"],1,"too hot to drink 表示太燙而不能喝。","Too hot to drink indicates excessive heat."],
+  ["The room is big ___ for six people.",["enough","too","many"],0,"enough 放在形容詞 big 後。","Enough follows the adjective big."],
+  ["We have ___ chairs for everyone.",["chairs enough","too enough","enough"],2,"enough 放在名詞 chairs 前。","Enough precedes the noun chairs."],
+  ["Which indicates a price above my budget?",["It is cheap enough.","It is too expensive for me.","It is expensive enough."],1,"too expensive 表價格高到不可接受。","Too expensive signals an unacceptable price."],
+  ["Choose the correct enough construction.",["He is tall enough to reach it.","He is enough tall to reach it.","He enough tall reaches it."],0,"形容詞 tall 後放 enough，再接 to。","Use adjective plus enough plus infinitive."]
+ ],
+ "grammar_a2_imperatives":[
+  ["___ the door, please.",["Opening","Open","Opens"],1,"祈使句直接使用原形 Open。","Use the base verb in an imperative."],
+  ["___ run in the hall.",["Don't","Doesn't","Not to"],0,"否定祈使句用 Don't 加原形。","Don't plus base verb forms a prohibition."],
+  ["Let's ___ a short break.",["taking","takes","take"],2,"Let's 後接原形 take。","Let's takes a base verb."],
+  ["Which is a polite instruction to sign?",["Please sign here.","Please signing here.","Please signs here."],0,"Please 搭配原形 sign 表禮貌指令。","Please followed by the base verb is polite."],
+  ["Choose the warning for wet paint.",["Touches the wall.","Don't touch the wall.","Not touching you wall."],1,"Don't touch 是清楚的禁止指令。","Don't touch is a clear negative imperative."]
+ ],
+ "grammar_b1_past-perfect":[
+  ["By the time I arrived, the film had ___.",["begin","began","begun"],2,"had 後使用過去分詞 begun。","Begun is the past participle after had."],
+  ["Choose the past perfect form of eat.",["had eaten","has ate","had ate"],0,"eat 的過去分詞是 eaten。","Eaten is the past participle of eat."],
+  ["She realized she ___ her keys at home. (past perfect)",["has left","had left","was leave"],1,"遺留鑰匙先於發現，使用 had left。","The earlier action takes had left."],
+  ["In 'I had finished before he called', what happened first?",["He called.","Both happened together.","I finished."],2,"had finished 表示完成先於來電。","Had finished marks the earlier event."],
+  ["They hadn't ___ the form before the deadline.",["submitted","submit","submitting"],0,"hadn't 後接過去分詞 submitted。","Hadn't takes a past participle."]
+ ],
+ "grammar_b1_question-tags":[
+  ["She is ready, ___? (standard negative tag)",["is she","isn't she","doesn't she"],1,"肯定 is 配否定 isn't she。","Positive is takes a negative is tag."],
+  ["You didn't call, ___?",["did you","didn't you","do you"],0,"否定 didn't 配肯定 did you。","A negative did clause takes positive did."],
+  ["They work here, ___? (standard negative tag)",["aren't they","didn't they","don't they"],2,"一般現在式 work 使用 don't they。","Simple present lexical verbs take do-support."],
+  ["I'm next, ___? (standard negative tag)",["amn't I","aren't I","isn't I"],1,"I am 常用附加問句 aren't I。","Aren't I is the standard negative tag."],
+  ["We can leave now, ___? (standard negative tag)",["can't we","don't we","can we"],0,"can 的肯定句搭配 can't we。","The modal can takes a negative can tag."]
+ ],
+ "grammar_b1_indirect-questions":[
+  ["Could you tell me where ___?",["is the station","the station is","does the station is"],1,"嵌入問句使用 the station is 語序。","Embedded questions use statement word order."],
+  ["Do you know ___ the store is open?",["if","what","where does"],0,"是非問句使用 if 或 whether。","If introduces an embedded yes/no question."],
+  ["I wonder when ___ yesterday.",["did he arrive","he did arrived","he arrived"],2,"移除 did 倒裝，保留過去式 arrived。","Remove interrogative did and use past arrived."],
+  ["Choose a polite embedded price question.",["Could you tell me how much it costs?","Could you tell me how much does it cost?","Could you tell me how much cost it?"],0,"how much 後使用 it costs 陳述語序。","The embedded clause uses it costs."],
+  ["Do you know who ___ the email? (sender)",["did sent","sent","does sent"],1,"who 作主詞時直接接過去式 sent。","Subject who directly takes the verb sent."]
+ ],
+ "grammar_b1_used-to":[
+  ["I used to ___ in Taipei.",["living","live","lived"],1,"used to 表過去習慣，後接原形。","Used to takes the base verb."],
+  ["She is used to ___ late.",["working","work","worked"],0,"be used to 後使用名詞或 V-ing。","Be used to takes a gerund here."],
+  ["I'm getting used to the new schedule. What does this mean?",["I had this schedule years ago.","I will never adapt.","I'm gradually adapting."],2,"getting used to 表正在逐漸適應。","Getting used to means gradually adapting."],
+  ["He didn't ___ to drink coffee. (standard written form)",["used","use","using"],1,"didn't 後標準書面形式用 use to。","After didn't, the standard form is use to."],
+  ["Choose a sentence describing a former walking habit.",["I used to walk home.","I'm used to walking home.","I'm getting used to walking home."],0,"used to walk 指過去的習慣。","Used to walk describes a past habit."]
+ ],
+ "grammar_b2_inversion":[
+  ["Never ___ such a clear explanation.",["I have heard","have I heard","I heard have"],1,"Never 句首使 have 與 I 倒裝。","Fronted Never triggers auxiliary inversion."],
+  ["Rarely ___ this error occur.",["does","is","has"],0,"一般現在式 occur 需要 do-support。","Lexical occur requires do-support."],
+  ["Only after the meeting ___ the problem.",["we understood","we did understood","did we understand"],2,"Only after 引發主句倒裝 did we understand。","Only after triggers inversion in the main clause."],
+  ["Under no circumstances ___ the password.",["you should share","should you share","you share should"],1,"否定限制片語置首，should 置於主詞前。","The fronted restrictive phrase inverts should and you."],
+  ["Choose the formal inverted sentence with seldom.",["Seldom do they complain.","Seldom they do complain.","Seldom complain do they."],0,"Seldom 置首使用 do they complain。","Seldom triggers do-subject inversion."]
+ ],
+ "grammar_b2_wish":[
+  ["I wish I ___ more free time now.",["have","had","had had"],1,"現在不符合事實的願望使用過去式 had。","Use a past form for an unreal present wish."],
+  ["If only I ___ the ticket yesterday.",["had bought","buy","would buy"],0,"昨天未買的遺憾使用過去完成式。","Past regret uses the past perfect."],
+  ["I wish the neighbors ___ making noise. (desired change)",["stop yesterday","had stop","would stop"],2,"希望對方改變行為可用 would stop。","Would stop expresses a desired behavioral change."],
+  ["Choose a wish about a past deletion.",["I hope I fix it tomorrow.","I wish I hadn't deleted it.","I wish I have a copy."],1,"hadn't deleted 表示對過去刪除的遺憾。","Past perfect marks regret about a past action."],
+  ["Which expresses an achievable future hope?",["I hope you pass tomorrow.","I wish you had passed yesterday.","I wish I were taller."],0,"可能實現的未來期待使用 hope。","Hope suits a possible future outcome."]
+ ],
+ "grammar_b2_causative":[
+  ["I had my car ___ yesterday.",["repair","repaired","repairing"],1,"車子接受維修，用過去分詞 repaired。","The car receives the action, so use repaired."],
+  ["She got him ___ the printer.",["to fix","fix","fixed"],0,"get + 人 + to V 表請人執行。","Get someone takes a to-infinitive."],
+  ["The coach made us ___ again.",["to run","ran","run"],2,"主動 make + 人後接原形 run。","Active make someone takes a bare infinitive."],
+  ["We were made ___ outside.",["wait","to wait","waiting"],1,"make 的被動形式保留 to。","Passive made takes a to-infinitive."],
+  ["Which means someone cut my hair for me?",["I had my hair cut.","I had my hair cutting.","I had my hair to cut."],0,"have + 物 + 過去分詞表示安排服務。","Have something done describes a service."]
+ ],
+ "grammar_b2_reduced-relative":[
+  ["The man who is standing there → The man ___ there.",["stood","standing","stands"],1,"主動持續動作用 standing 簡化。","An active ongoing relative reduces to standing."],
+  ["The report that was written yesterday → The report ___ yesterday.",["written","writing","wrote"],0,"報告是被寫的，用過去分詞 written。","The passive relative reduces to written."],
+  ["The students ___ for the exam look tired.",["prepared by","prepares","preparing"],2,"學生主動準備，用 preparing 修飾。","Preparing modifies the students actively."],
+  ["Choose the equivalent of 'documents that were signed'.",["documents signing","documents signed","documents sign"],1,"文件是被簽署的，用 signed。","Signed preserves the passive meaning."],
+  ["Which phrase retains the active meaning of 'people who are working remotely'?",["people working remotely","people worked remotely","people to worked remotely"],0,"working remotely 保留主動進行語意。","Working remotely preserves the active meaning."]
  ]
 };
 const grammarQuizzes:Record<string,readonly SelfStudyQuestion[]> = Object.fromEntries(Object.entries(grammarRows).map(([topic,items])=>[topic,items.map(([prompt,options,correctIndex,explanationZh,explanationEn],index)=>({id:topic+"-"+(index+1),prompt,options,correctIndex,explanationZh,explanationEn}))]));
