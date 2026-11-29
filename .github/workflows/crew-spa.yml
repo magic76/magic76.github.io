@@ -112,8 +112,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags --unshallow origin || git fetch --no-tags origin
-          git fetch --no-tags origin "$BASE_SHA"
+          # The exact base/history was already fetched by the classifier.
+          git cat-file -e "$BASE_SHA^{commit}"
           node scripts/quality.mjs ci "$BASE_SHA"
       # This blocking fix needs case-by-case full-suite parity with the exact
       # PR base, before either worktree generates build-version timestamps.
