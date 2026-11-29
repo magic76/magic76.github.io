@@ -6,9 +6,9 @@ import {useTranslation} from "react-i18next";
 type Product="teacher"|"story"|"fortune";
 
 const APPS:Record<Product,{name:string;url:string|null}>={
- teacher:{name:"Crew",url:"https://play.google.com/store/apps/details?id=com.crewpocket.teacher"},
- story:{name:"Crew Story",url:"https://play.google.com/store/apps/details?id=com.crewpocket.story"},
- fortune:{name:"Crew Fortune",url:null}
+ teacher:{name:"Koolo",url:"https://play.google.com/store/apps/details?id=com.crewpocket.teacher"},
+ story:{name:"Koolo Story",url:"https://play.google.com/store/apps/details?id=com.crewpocket.story"},
+ fortune:{name:"Koolo Fortune",url:null}
 };
 
 export function PlayStoreLink({product,compact=false,onClick}:{product:Product;compact?:boolean;onClick?:MouseEventHandler<HTMLAnchorElement>}){

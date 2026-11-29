@@ -51,10 +51,10 @@
   "seo": {
     "home": "Koolo | AI英会話・リアルタイムで英語を話す練習",
     "teacher": "AI英会話の練習 | 日本語で質問できるAI英語講師 | Koolo",
-    "story": "Crew Story — AI と楽しむ物語",
-    "fortune": "Crew Fortune — 命式を探る",
-    "settings": "Crew — 設定",
-    "briefing": "Crew Briefing — 毎日の AI 研究"
+    "story": "Koolo Story — AI と楽しむ物語",
+    "fortune": "Koolo Fortune — 命式を探る",
+    "settings": "Koolo — 設定",
+    "briefing": "Koolo Briefing — 毎日の AI 研究"
   },
   "loading": "読み込み中…",
   "guestTrial": {

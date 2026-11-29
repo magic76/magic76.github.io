@@ -32,7 +32,7 @@ export function TimelineLivePage(){
  const system=useMemo(()=>timelineBuildSystem(age,language,characterId)+buildTimelineAgeVoicePrompt(age,voiceMode,characterId),[age,language,voiceMode,characterId]);
  const opening=useMemo(()=>timelineNextOpening(age,characterId),[age,characterId]);
  const live=useLiveSession({
-  pageKey:"timeline-"+characterId+"-"+age,title:"Crew Timeline · "+person.name+" · "+age,
+  pageKey:"timeline-"+characterId+"-"+age,title:"Koolo Timeline · "+person.name+" · "+age,
   system,language,nativeLanguage,voice:normalizeLiveVoice(characterId==="ethan"?"Orus":characterId==="hana"?"Leda":MIRA_LIVE_VOICE),
   openingPrompt:opening,
   persistHistory:false,teacherReport:false,trackSpeakingLevel:false,sessionKind:"timeline",

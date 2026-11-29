@@ -143,6 +143,16 @@ test("homepage teacher portraits crop the square sprite inside a tall frame",()=
  const portrait=read("web-spa/src/teacher/TeacherAvatar.tsx");
  const desktop=read("web-spa/src/pages/DesktopHomePage.tsx");
  assert.match(jsx,/<TeacherAvatar profile=\{teacher\.profile\} decorative portrait\/>/);
- assert.match(desktop,/<TeacherAvatar className="kdh-teacher-image" profile=\{teacher\.profile\} decorative portrait\/>/);
+ assert.match(desktop,/<TeacherAvatar className="kdh-hero-portrait" profile=\{teacher\.profile\} decorative portrait\/>/);
+ assert.match(desktop,/<img className="kdh-hero-portrait" src=\{oliviaPhoto\} width="312" height="350"[^>]*\/>/);
+ // The sprite is scaled by height, and the frame must stay narrower than its
+ // height even when the desktop hero is shorter at tablet widths.
+ const css=read("web-spa/src/pages/desktopHome.css");
+ const frame=css.match(/\.kdh-hero-visual \.kdh-hero-portrait\{([^}]+)\}/)?.[1];
+ assert.ok(frame,"desktop hero portrait frame exists");
+ assert.match(frame,/width:auto;max-width:min\(95%,330px\);height:92%/);
+ const ratio=frame.match(/aspect-ratio:(\d+)\/(\d+)/);
+ assert.ok(ratio&&Number(ratio[1])<Number(ratio[2]),"portrait frame must be taller than wide");
+ assert.match(frame,/object-fit:cover/);
  assert.ok(portrait.includes('portrait?"auto 100%":"600% 100%"'));
 });

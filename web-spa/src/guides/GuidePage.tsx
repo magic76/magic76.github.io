@@ -17,7 +17,7 @@ export function GuidePage(){
  const locale=getLocale(i18n.language),english=locale==="en";
  const guide=getGuide(slug,locale);
  useEffect(()=>{if(guide)document.title=guide.title},[guide]);
- if(!guide)return <section className="guide-error section"><h1>{english?"Guide not found":"找不到這篇指南"}</h1><Link to="/teacher">{english?"Back to Koolo Teacher":"返回 Crew Teacher"}</Link></section>;
+ if(!guide)return <section className="guide-error section"><h1>{english?"Guide not found":"找不到這篇指南"}</h1><Link to="/teacher">{english?"Back to Koolo Teacher":"返回 Koolo Teacher"}</Link></section>;
  const related=guideSlugs.filter(other=>other!==slug).slice(0,4);
  return <article className="crew-guide">
   <nav className="crew-guide-breadcrumbs" aria-label={english?"Breadcrumb":"麵包屑導覽"}>

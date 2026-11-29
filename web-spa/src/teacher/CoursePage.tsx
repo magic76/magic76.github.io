@@ -34,7 +34,7 @@ export function CoursePage(){
  const visibleTracks=COURSE_TRACKS.filter(item=>!item.englishOnly||!otherLanguage);
  const track=visibleTracks.find(item=>item.id===trackId)||visibleTracks[0];
  useEffect(()=>{if(pathTrack?.id)setTrackId(current=>current===pathTrack.id?current:pathTrack.id)},[pathTrack?.id]);
- useEffect(()=>{if(pathTrack){const entry=COURSE_SEO_TITLES[pathTrack.id];document.title=neutralCourseCopy(locale.startsWith("ja")?courseDisplayTitle(pathTrack,locale):entry?(english?entry.en:entry.zh):courseDisplayTitle(pathTrack,locale),locale,target)+" | Crew Teacher"}},[pathTrack?.id,locale,target]);
+ useEffect(()=>{if(pathTrack){const entry=COURSE_SEO_TITLES[pathTrack.id];document.title=neutralCourseCopy(locale.startsWith("ja")?courseDisplayTitle(pathTrack,locale):entry?(english?entry.en:entry.zh):courseDisplayTitle(pathTrack,locale),locale,target)+" | Koolo Teacher"}},[pathTrack?.id,locale,target]);
  const units=useMemo(()=>unitsForTrack(track.id),[track.id]);
  const next=nextUnlockedLesson(track.id);
  const completed=completedLessons(track.id);

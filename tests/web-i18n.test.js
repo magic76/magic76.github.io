@@ -258,3 +258,10 @@ test("learnToday loading and SRS plural keys exist in all 11 locale catalogs",()
  assert.equal(load("en","lesson").learnToday.due_one,"Review {{count}} word due");
  assert.equal(load("en","lesson").learnToday.due_other,"Review {{count}} words due");
 });
+
+test("published locale page titles use Koolo instead of Crew",()=>{
+ for(const locale of ["zh-TW","en","ja","es","pt-BR","id","ko","fr","de","vi","th"]){
+  const seo=load(locale,"common").seo;
+  for(const [page,title] of Object.entries(seo))assert.doesNotMatch(title,/\bCrew\b/,locale+":"+page);
+ }
+});

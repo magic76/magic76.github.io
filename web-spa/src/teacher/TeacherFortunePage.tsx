@@ -132,7 +132,7 @@ export function TeacherFortunePage(){
    <button type="button" className="text-button" onClick={()=>phase==="home"?nativeHost?window.location.assign("crewteacher://fortune/back"):navigate("/teacher/practice"):setPhase("home")}><Arrow direction="left" className="crew-arrow--plain"/> {english?"Back":"返回"}</button>
    <span className="kicker">CREW FORTUNE · FRIEND EXPLAINER</span>
    <h1>{english?"Fortune with a friend":"朋友陪你聊命理"}</h1>
-   <p>{english?"A Crew Friend explains your reading first; interrupt or ask anything naturally.":"Crew Friend 會先幫你解釋命盤重點，有問題隨時問，不是外語口說課。"}</p>
+   <p>{english?"A Koolo Friend explains your reading first; interrupt or ask anything naturally.":"AI 朋友會先幫你解釋命盤重點，有問題隨時問，不是外語口說課。"}</p>
    <small>命理屬文化與自我探索，不代表確定的事件預測。</small>
   </div>
   {loading&&<div className="spa-loading" role="status">正在讀取你在這個裝置的命盤…</div>}
@@ -158,7 +158,7 @@ export function TeacherFortunePage(){
    <div className="teacher-fortune-card">
     <span className="teacher-fortune-eyebrow">{readings.length?"想探索新的命盤？":"第一次使用"}</span>
     <h2>{readings.length?"重新建立命盤":"先建立你的命盤"}</h2>
-    <p>依照選擇的命理系統輸入資料，計算完成就由 Crew Friend 幫你逐步講解。</p>
+    <p>依照選擇的命理系統輸入資料，計算完成就由 AI 朋友幫你逐步講解。</p>
     <button type="button" className="btn secondary teacher-fortune-primary" onClick={beginNew}>
      {readings.length?"建立另一份命盤":"建立命盤"} <Arrow/>
     </button>
@@ -200,7 +200,7 @@ export function TeacherFortunePage(){
     </button>
     <button type="button" className="text-button" onClick={()=>setPhase("home")}>取消</button>
    </div>
-   <p className="teacher-fortune-privacy">使用既有 Crew Fortune 的固定計算器；此步驟不呼叫 Gemini，也不需要先設定 API Key。</p>
+   <p className="teacher-fortune-privacy">使用既有 Koolo Fortune 的固定計算器；此步驟不呼叫 Gemini，也不需要先設定 API Key。</p>
   </div>}
   {!loading&&phase==="result"&&reading&&<div className="teacher-fortune-card teacher-fortune-result">
    <span className="teacher-fortune-eyebrow">STEP 2 · 你的命盤已準備好</span>
@@ -217,7 +217,7 @@ export function TeacherFortunePage(){
    </div>
    <button type="button" className="btn teacher-fortune-primary" onClick={()=>start("reading")}>讓朋友講解這份命盤 <Arrow/></button>
    <small className="teacher-fortune-footnote">
-     {nativeHost?"對話將切換至 Android 原生語音，由選定的 Crew Friend 講解命盤。":
+     {nativeHost?"對話將切換至 Android 原生語音，由選定的 AI 朋友 講解命盤。":
        "朋友將用 "+targetLanguage+" 自然介紹命盤，你可以隨時插話。"}
    </small>
    <details className="teacher-fortune-full"><summary>繼續看完整命盤重點</summary>
@@ -226,7 +226,7 @@ export function TeacherFortunePage(){
     </article>)}
    </details>
    <button type="button" className="text-button" onClick={beginNew}>重新建立另一份命盤</button>
-   {!nativeHost&&<Link to={"/fortune/reading?history="+encodeURIComponent(reading.id)} className="text-button">進入 Crew Fortune 完整分析 <Arrow direction="right"/></Link>}
+   {!nativeHost&&<Link to={"/fortune/reading?history="+encodeURIComponent(reading.id)} className="text-button">進入 Koolo Fortune 完整分析 <Arrow direction="right"/></Link>}
   </div>}
  </section>;
 }
