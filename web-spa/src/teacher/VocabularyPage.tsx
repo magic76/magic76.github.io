@@ -2,19 +2,18 @@ import {learningLanguageCode} from "./learningLanguages";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
-import {Link} from "react-router-dom";
+import {Link,useSearchParams} from "react-router-dom";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {vocabularyTopicGroup} from "./vocabularyTopics";
 import {useTeacherStore} from "../store/teacherStore";
 import {teacherText} from "./teacherLocale";
 import {localizedVocabulary} from "./vocabularyContent";
 import {type VocabularyWord} from "./vocabularyCatalog";
-import {chooseVocabulary,vocabularyChoices,nativeVocabularyChoicesReady} from "./vocabularyQueue";
+import {chooseVocabulary,vocabularyChoices,nativeVocabularyChoicesReady,chooseReviewVocabulary,reviewVocabularyPool,type VocabularyReviewMode} from "./vocabularyQueue";
 import {placementState,placementLabel,recordPlacement} from "./adaptivePlacement";
 import {incrementTodayVocabulary,recordVocab,todayVocabulary,vocabStats} from "./vocabularyProgress";
 import {trackUsageEvent} from "../analytics/usage";
 import {speakLearningText} from "./learningSpeech";
-import {addDeckItem} from "./learningDeck";
 import {LearningStudyNav,SaveStudyItem} from "./LearningStudyNav";
 import "./learningFlow.css";
 
@@ -23,29 +22,35 @@ const DAILY_GOAL=20;
 
 export function VocabularyPage(){
  const target=useTeacherStore(s=>s.targetLanguage),language=learningLanguageCode(target)||"en";
- return <VocabularySession key={language} language={language}/>;
+ const [params]=useSearchParams(),value=params.get("review"),reviewMode=value==="due"||value==="weak"?value:undefined;
+ return <VocabularySession key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}/>;
 }
-function VocabularySession({language}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>}){
- const {t}=useTranslation("teacher");
+function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>;reviewMode?:VocabularyReviewMode}){
+ const {t,i18n}=useTranslation("teacher");
+ const zh=(i18n.resolvedLanguage||"en").startsWith("zh"),ja=(i18n.resolvedLanguage||"en").startsWith("ja");
  const {t:tToday}=useTranslation("lesson");
  const stringsReady=useRouteNamespace("lesson");
  const native=useTeacherStore(s=>s.nativeLanguage);
- const[speechError,setSpeechError]=useState(""),[savedExample,setSavedExample]=useState("");
+ const[speechError,setSpeechError]=useState("");
+ const reviewed=useRef(new Set<string>());
+ const[initialReview]=useState(()=>reviewMode?chooseReviewVocabulary(reviewMode,native,language):undefined);
+ const[reviewEmpty,setReviewEmpty]=useState(Boolean(reviewMode&&!initialReview));
  const answerLockRef=useRef(false); // Synchronous guard against rapid double taps before React re-renders.
  const autoNextTimeoutRef=useRef<ReturnType<typeof setTimeout>|null>(null);
  const[score,setScore]=useState(()=>placementState(language).score);
  const[done,setDone]=useState(()=>todayVocabulary(language));
  const[streak,setStreak]=useState(0);
- const[word,setWord]=useState<VocabularyWord>(()=>chooseVocabulary(placementState(language).score,undefined,0,native,language));
+ const[word,setWord]=useState<VocabularyWord>(()=>initialReview||chooseVocabulary(placementState(language).score,undefined,0,native,language));
  const[revealed,setRevealed]=useState(false);
  const[picked,setPicked]=useState("");
  const[feedback,setFeedback]=useState(()=>teacherText(native,"vocabQuestion"));
- const[showCompletion,setShowCompletion]=useState(()=>todayVocabulary(language)>=DAILY_GOAL);
+ const[showCompletion,setShowCompletion]=useState(()=>!reviewMode&&todayVocabulary(language)>=DAILY_GOAL);
  const[continueAfterGoal,setContinueAfterGoal]=useState(false);
  // Keep the choices stable while the learner reads or selects an answer.
  const options=useMemo(()=>vocabularyChoices(word,native,language),[word,native,language]);
  const usingFallback=native!=="zh-TW"&&!nativeVocabularyChoicesReady(native,language);
  const stats=vocabStats(localizedVocabulary(native,language).map(x=>x[0]),language);
+ const weakCount=reviewVocabularyPool("weak",native,language).length;
 
  // A pending auto-advance must never update a quiz after navigation away.
  useEffect(()=>()=>{if(autoNextTimeoutRef.current!==null)clearTimeout(autoNextTimeoutRef.current)},[]);
@@ -67,6 +72,7 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
   const nextPlacement=recordPlacement(word,correct,language);
   const nextDone=incrementTodayVocabulary(language);
   recordVocab(word[0],correct,language);
+  if(reviewMode)reviewed.current.add(word[0]);
   setScore(nextPlacement.score);
   setDone(nextDone);
   setStreak(previous=>correct?previous+1:0);
@@ -85,8 +91,8 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
   answerLockRef.current=false;
   setRevealed(false);
   setPicked("");
-  setSavedExample("");
   setFeedback(teacherText(native,"vocabQuestion"));
+  if(reviewMode){const next=chooseReviewVocabulary(reviewMode,native,language,reviewed.current);if(next)setWord(next);else setReviewEmpty(true);return}
   if(nextDone>=DAILY_GOAL&&!continueAfterGoal){
    setShowCompletion(true);
    return;
@@ -103,7 +109,6 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
   setShowCompletion(false);
   setRevealed(false);
   setPicked("");
-  setSavedExample("");
   setFeedback(teacherText(native,"vocabQuestion"));
   setWord(previous=>chooseVocabulary(score,previous,done,native,language));
  }
@@ -111,6 +116,11 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
  return <div className="crew-learning-focus">
   {stringsReady&&<Link className="crew-learn-back-small" to="/learn"><Arrow direction="left"/> {tToday("learnToday.backToLearn")}</Link>}
   <LearningStudyNav active="vocabulary"/>
+  <nav className="actions" aria-label={zh?"單字複習模式":ja?"単語の復習モード":"Vocabulary practice mode"}>
+   <Link className={"btn small "+(!reviewMode?"primary":"secondary")} to="/teacher/vocabulary" aria-current={!reviewMode?"page":undefined}>{zh?"一般練習":ja?"通常練習":"Practice"}</Link>
+   <Link className={"btn small "+(reviewMode==="due"?"primary":"secondary")} to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} ({stats.due})</Link>
+   <Link className={"btn small "+(reviewMode==="weak"?"primary":"secondary")} to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} ({weakCount})</Link>
+  </nav>
   <section className="crew-learning-quiz" aria-label={t("vocabulary.title")}>
    <div className="crew-learning-quiz-top">
     <div><span className="kicker">{t("vocabulary.kicker")}</span><h1>{t("vocabulary.title")}</h1></div>
@@ -123,7 +133,7 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
    <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={DAILY_GOAL} aria-valuenow={Math.min(done,DAILY_GOAL)} aria-label={t("vocabulary.progress")}>
     <div className="progress-fill" style={{width:Math.min(100,done/DAILY_GOAL*100)+"%"}}/>
    </div>
-   {showCompletion?<div className="crew-learning-complete" role="status">
+   {reviewEmpty?<div className="crew-learning-complete" role="status"><h2>{initialReview?(zh?"本輪複習完成":ja?"今回の復習が完了":"Review round complete"):(zh?"目前沒有待複習項目":ja?"対象の単語はありません":"No words to review")}</h2><p>{zh?"答錯的單字仍會保留在易錯清單。":ja?"間違えた単語は苦手リストに残ります。":"Incorrect words remain in the weak-word list."}</p><Link className="btn secondary small" to="/teacher/vocabulary">{zh?"回一般練習":ja?"通常練習へ":"Back to practice"}</Link></div>:showCompletion?<div className="crew-learning-complete" role="status">
     <span aria-hidden="true" className="crew-learning-complete-mark">✓</span>
     <h2>{t("vocabulary.goalComplete")}</h2>
     <p>{t("vocabulary.goalCompleteDesc",{count:done})}</p>
@@ -151,7 +161,7 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
      <SaveStudyItem key={word[0]} text={word[0]} translation={word[1]} language={language} category="vocab"/>
      {word[2]&&<p>{word[2]}</p>}{word[2]&&<div className="crew-vocab-example-actions">
       <button className="btn secondary small" type="button" onClick={()=>pronounce(word[2])}>🔊 {t("vocabulary.listenExample")}</button>
-      <button className="btn secondary small" type="button" disabled={savedExample===word[2]} onClick={()=>{addDeckItem({category:"phrase",originalText:word[2],translation:"",notes:t("vocabulary.fromWord",{word:word[0]}),language});setSavedExample(word[2])}}>{savedExample===word[2]?t("vocabulary.saved"):t("vocabulary.saveExample")}</button>
+      <SaveStudyItem key={word[0]+"-example"} text={word[2]} notes={t("vocabulary.fromWord",{word:word[0]})} language={language} category="phrase" label={t("vocabulary.saveExample")}/>
      </div>}
     </div>}
     {revealed&&picked!==word[1]&&<button className="btn primary crew-learning-full-cta" onClick={nextQuestion}>{t("vocabulary.nextQuestion")} <Arrow/></button>}
