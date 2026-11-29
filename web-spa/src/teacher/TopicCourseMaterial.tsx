@@ -14,7 +14,7 @@ export function TopicCourseMaterial({lesson,locale}:{lesson:CourseLesson;locale:
  const writing=writingPractice(lesson.id);
  if(!material)return null;
  return <article id="teaching-material" className="crew-topic-material" aria-labelledby="topic-material-heading">
-  <span className="kicker">{lesson.level} · {zh?"免費自學教材":"Free study material"}</span>
+  <span className="kicker">{lesson.level} · {zh?"自學教材":"Study material"}</span>
   <h2 id="topic-material-heading">{zh?"教學文件":"Teaching material"}</h2>
   <section><h3>{zh?"觀念與規則":"Concept & rule"}</h3><p>{zh?material.ruleZh:material.ruleEn}</p></section>
   <section><h3>{zh?"常見問題與改寫":"Common mistakes & revision"}</h3><p className="crew-topic-example" lang="en">{material.contrast}</p></section>

@@ -33,7 +33,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
   return <button type="button" className="btn secondary small" disabled={active!==null} aria-label={label} onClick={()=>void listen(text,id)}>{active===id?(zh?"播放中":"Playing…"):(zh?"播放":"Play")}</button>;
  }
  return <article className="crew-course-briefing-card crew-topic-material crew-scenario-detail">
-  <span className="kicker">{scenario.level} · {zh?"免費自學":"Free self-study"}</span>
+  <span className="kicker">{scenario.level} · {zh?"自主學習":"Self-study"}</span>
   <h2>{zh?"情境對話":"Dialogue"}</h2>
   <div className="crew-scenario-controls">
    <button type="button" className="btn secondary small" disabled={active!==null} onClick={()=>void listen(scenario.lines.map(line=>line[1]).join(" "),"all")}>{active==="all"?(zh?"播放中":"Playing…"):(zh?"播放完整對話":"Play full dialogue")}</button>
@@ -58,7 +58,7 @@ export function EnglishScenariosPage(){
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
  return <div className="crew-learning-focus crew-scenarios">
   <div><Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部情境":"All scenarios"):(zh?"返回學習":"Back to learning")}</Link></div>
-  <header className="crew-learning-page-heading"><span className="kicker">{zh?"免費英文自學":"Free English self-study"}</span><h1>{scenario?(zh?scenario.titleZh:scenario.titleEn):(zh?"情境英文":"English in everyday situations")}</h1><p>{zh?"先聽或讀對話，學習實用表達，再做理解測驗。":"Listen or read, study useful expressions, then check your understanding."}</p></header>
+  <header className="crew-learning-page-heading"><span className="kicker">{zh?"英文自主學習":"English self-study"}</span><h1>{scenario?(zh?scenario.titleZh:scenario.titleEn):(zh?"情境英文":"English in everyday situations")}</h1><p>{zh?"先聽或讀對話，學習實用表達，再做理解測驗。":"Listen or read, study useful expressions, then check your understanding."}</p></header>
   {slug&&!scenario?<section role="status"><p>{zh?"找不到這個情境":"Scenario not found"}</p><Link to={root}>{zh?"瀏覽全部情境":"Browse all scenarios"}</Link></section>:scenario?<ScenarioDetail key={scenario.slug} scenario={scenario} locale={locale}/>:<div className="crew-scenario-groups">
    {(["daily","travel","business"] as const).map(track=><section key={track}><h2>{zh?{daily:"日常生活",travel:"旅遊",business:"職場"}[track]:{daily:"Everyday life",travel:"Travel",business:"Work"}[track]}</h2><div className="crew-scenario-grid">{ENGLISH_SCENARIOS.filter(item=>item.track===track).map(item=><Link className="crew-section-card crew-scenario-card" key={item.slug} to={root+"/"+item.slug}><span className="crew-section-card-copy"><small>{item.level} · {zh?"6 句對話・3 題":"6 lines · 3 questions"}</small><strong>{zh?item.titleZh:item.titleEn}</strong>{zh&&<small lang="en">{item.titleEn}</small>}</span><Arrow/></Link>)}</div></section>)}
   </div>}
