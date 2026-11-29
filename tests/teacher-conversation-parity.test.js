@@ -91,7 +91,7 @@ test("teacher natural coaching respects all language modes and does not inject c
  assert.match(live,/conversationOpening\(intent,"teacher"\)/);
  assert.match(live,/Enter the.*role-play NOW/);
  assert.match(live,/Continue the existing practice NOW/);
- assert.match(live,/COACH CONTROL — review mode/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/COACH CONTROL — review mode/);
  assert.match(live,/TeacherTextCourseChat.*system=\{system\+/);
 });
 
