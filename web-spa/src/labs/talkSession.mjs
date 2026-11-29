@@ -32,7 +32,7 @@ export class RelayResampler {
   }
   reset() { this.carry = []; }
 }
-export function setupFor(model, role, partner, topic, mode) {
+export function setupFor(model, role, partner, topic) {
   return {setup:{
     model: "models/" + model,
     generationConfig:{responseModalities:["AUDIO"], speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:role.voice}}}},
@@ -58,7 +58,6 @@ export class TalkSession {
   start() {
     if (this.running) return;
     this.running = true;
-    this.startedAt = this.deps.now();
     this.deps.state("connecting", -1);
     this.limit = this.deps.timer(()=>this.stop("180-second limit"), LIMIT_MS);
     this.watch("Setup timeout", 15000);
@@ -66,7 +65,7 @@ export class TalkSession {
       for (let i=0;i<2;i++) {
         const socket = this.deps.socket(this.options.key, this.options.model);
         this.sockets.push(socket);
-        socket.onopen = () => this.guard(()=>this.send(i,setupFor(this.options.model,this.options.roles[i],this.options.roles[1-i],this.options.topic,this.options.mode)));
+        socket.onopen = () => this.guard(()=>this.send(i,setupFor(this.options.model,this.options.roles[i],this.options.roles[1-i],this.options.topic)));
         socket.onmessage = event => this.guard(()=>this.receive(i,JSON.parse(typeof event.data==="string"?event.data:new TextDecoder().decode(event.data))));
         socket.onerror = () => this.stop("WS "+(i+1)+" connection error");
         socket.onclose = event => this.stop("WS "+(i+1)+" closed ("+event.code+")");
