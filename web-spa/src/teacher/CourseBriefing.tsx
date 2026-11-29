@@ -28,7 +28,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
  const chinese=locale==="zh-TW";
  const zh=locale.startsWith("zh");
  const ja=locale.startsWith("ja");
- const optionalTitle=zh?"AI 老師延伸練習（選用）":ja?"AI 講師との追加練習（任意）":"Optional AI teacher practice";
+ const optionalTitle=zh?"AI 老師指導":ja?"AI 講師の指導":"AI teacher guidance";
  const ready=useClientReady(),target=useTeacherStore(s=>s.targetLanguage),native=useTeacherStore(s=>s.nativeLanguage);
  return <div className="crew-learning-focus crew-course-briefing">
   <div className="crew-course-briefing-top">
@@ -36,13 +36,14 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    <span className="kicker">{t("briefing.kicker")}</span>
   </div>
   <section className="crew-course-briefing-card" aria-labelledby="crew-briefing-title">
-   <span className="kicker">{lesson.specialty?lesson.level+" · "+(zh?"免費自學":ja?"無料の自習教材":"Free self-study"):t("briefing.roleplay")}</span>
+   <span className="kicker">{lesson.specialty?lesson.level+" · "+(zh?"自主學習":ja?"自習教材":"Self-study"):t("briefing.roleplay")}</span>
    <h1 id="crew-briefing-title">{title}</h1>
    <p className="crew-course-briefing-description">{courseDisplayDescription(lesson,locale)}</p>
    {!lesson.specialty&&<Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>
     {liveCourseCopy(locale).start} <Arrow/>
    </Link>}
    {lesson.specialty?<Link className="btn secondary crew-learning-full-cta" to={{pathname:location.pathname,search:location.search,hash:"#teaching-material"}}>{chinese?"閱讀教學文件":"Read teaching material"}</Link>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
+   {lesson.specialty&&<Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>{liveCourseCopy(locale).teacher} <Arrow/></Link>}
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
    {lesson.specialty&&<TopicCourseMaterial lesson={lesson} locale={locale}/>}
    <h2>{t("briefing.goals",{count:lesson.missions.length})}</h2>
