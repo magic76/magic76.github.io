@@ -53,7 +53,9 @@ test("Exhausted Live entry hides the offer and uses no retry for consumed grants
  assert.match(render,/guestTrial.usedUpTitle/);
  assert.match(render,/to="\/games\/1a2b"/);
  assert.match(render,/phase==="error"&&<button/);
- assert.match(render,/\(phase==="error"\|\|phase==="unavailable"\)&&<Link/);
+ assert.match(render,/phase==="error"&&textFallback&&!onTextGrant&&<Link/);
+ assert.match(render,/phase==="unavailable"&&<button className="btn secondary"/);
+ assert.doesNotMatch(render,/phase==="exhausted"&&<button/);
  assert.equal((render.match(/t\("guestTrial.continueKey"\)/g)||[]).length,1);
  assert.match(starter.slice(starter.indexOf('async function begin(textOnly=false)')),/getUserMedia\(\{audio:true\}\)/);
  assert.match(starter.slice(starter.indexOf('callback:token=>'),starter.indexOf('async function begin(textOnly=false)')),/void ensureLive\(\)\.catch/);
