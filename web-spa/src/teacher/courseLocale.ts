@@ -774,7 +774,7 @@ export function courseDisplayDescription(item:CourseTrack|CourseUnit|CourseLesso
 export function courseDisplayMission(lesson:CourseLesson,index:number,locale:string):string {
  const mission:CourseMission|undefined=lesson.missions[index];
  if(!mission)return "";
- if(locale.startsWith("ja"))return ja.lessons[lesson.id]?.[2][index]||lesson.descEn;
+ if(locale.startsWith("ja"))return ja.lessons[lesson.id]?.[2][index]||(lesson.specialty?mission.titleEn:lesson.descEn);
  return locale==="zh-TW"?mission.titleZh:mission.titleEn;
 }
 export function hasJapaneseCourseCopy(lesson:CourseLesson):boolean {

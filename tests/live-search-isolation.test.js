@@ -21,7 +21,7 @@ test("Teacher and Friends use opt-in separate grounded requests",()=>{
  assert.match(action,/live\.presentGrounding\(/);
  for(const path of ["web-spa/src/teacher/LivePage.tsx","web-spa/src/friends/FriendLiveConversation.tsx"]){
   const code=read(path);
-  assert.match(code,/LiveSearchAction/);
+  assert.match(path.includes("/teacher/")?code+read("web-spa/src/teacher/TeacherLiveQuickActions.tsx"):code,/LiveSearchAction/);
   assert.doesNotMatch(code,/webSearch:/);
  }
 });

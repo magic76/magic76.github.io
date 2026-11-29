@@ -24,8 +24,10 @@ test("Recovered Live transport continues only unanswered student reply",()=>{
 });
 test("Vocabulary localized glosses and semantic course evidence",()=>{
  const content=read("web-spa/src/teacher/vocabularyContent.ts"),page=read("web-spa/src/teacher/VocabularyPage.tsx"),score=read("web-spa/src/teacher/courseEvaluation.ts"),report=read("features/teacher/reports/session-report.js");
- assert.ok(content.includes("nativeLanguageName")&&content.includes("updatedAt"));
- assert.ok(page.includes("needsContent")&&page.includes("ensureVocabularyContent"));
+ assert.ok(content.includes("learningStorageKey")&&content.includes("localizedVocabulary")&&content.includes("hasLocalizedGloss"));
+ assert.ok(page.includes("usingFallback")&&page.includes("vocabulary.fallbackNotice"));
+ assert.doesNotMatch(content,/CrewAI|ensureCore|ensureVocabularyContent/);
+ assert.doesNotMatch(page,/ensureVocabularyContent/);
  assert.ok(score.includes("evidence_quote")&&score.includes("text.includes(quoted)")&&score.includes("inFlight"));
  assert.ok(report.includes("evidence_quote")&&report.includes("priorMemory"));
 });

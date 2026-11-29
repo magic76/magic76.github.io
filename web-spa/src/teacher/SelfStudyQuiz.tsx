@@ -1,0 +1,38 @@
+import {useState} from "react";
+import {answerQuiz,advanceQuiz,createQuizState,quizResult,validateQuiz,type SelfStudyQuestion} from "./selfStudyQuiz";
+
+export function SelfStudyQuiz({questions,locale}:{questions:readonly SelfStudyQuestion[];locale:string}){
+ const zh=locale.startsWith("zh");
+ const [state,setState]=useState(createQuizState);
+ if(!validateQuiz(questions))return null;
+ const question=questions[state.index],result=quizResult(state,questions);
+ const restart=()=>setState(createQuizState());
+ return <section aria-label={zh?"互動測驗":"Interactive quiz"}>
+  <h3>{zh?"互動測驗":"Interactive quiz"}</h3>
+  {!question?<div className="crew-learning-answer-feedback">
+   <strong role="status">{zh?"答對":"Correct"} {result.correct} / {result.total}</strong>
+   <p>{zh?"本次自學結果，不計入 AI 課程評分。":"Self-study result only; not an AI course grade."}</p>
+   <button type="button" className="btn secondary small" onClick={restart}>{zh?"重新練習":"Try again"}</button>
+  </div>:<>
+   <p className="meta">{state.index+1} / {questions.length}</p>
+   <progress max={questions.length} value={result.answered} aria-label={zh?"答題進度":"Quiz progress"}/>
+   <p lang="en" className="crew-topic-example">{question.prompt}</p>
+   <div className="crew-listening-choices" role="group" aria-label={zh?"選擇答案":"Choose an answer"}>
+    {question.options.map((option,index)=>{
+     const picked=state.answers[question.id];
+     const revealed=picked!==undefined;
+     const correct=revealed&&index===question.correctIndex,wrong=revealed&&index===picked&&!correct;
+     return <button type="button" key={option} lang="en" className={"quiz-choice"+(correct?" correct":wrong?" wrong":"")} disabled={revealed}
+      onClick={()=>setState(current=>answerQuiz(current,questions,question.id,index))}>{option}{correct?" ✓":wrong?" ✕":""}</button>;
+    })}
+   </div>
+   {state.answers[question.id]!==undefined&&<div className="crew-learning-answer-feedback">
+    <div role="status">
+     <strong>{state.answers[question.id]===question.correctIndex?(zh?"答對了":"Correct"):(zh?"正確答案":"Correct answer")} · <span lang="en">{question.options[question.correctIndex]}</span></strong>
+     <p>{zh?question.explanationZh:question.explanationEn}</p>
+    </div>
+    <button type="button" className="btn secondary small" onClick={()=>setState(current=>advanceQuiz(current,questions,question.id))}>{state.index+1===questions.length?(zh?"查看結果":"See result"):(zh?"下一題":"Next")}</button>
+   </div>}
+  </>}
+ </section>;
+}

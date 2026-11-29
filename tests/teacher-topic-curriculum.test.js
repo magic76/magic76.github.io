@@ -1,0 +1,63 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const {stripTypeScriptTypes}=require("node:module");
+const read=p=>fs.readFileSync(require("node:path").join(__dirname,"..","web-spa/src",p),"utf8");
+const ctx={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/topicCourseCatalog.ts"),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=const)/g,"")+"\nObject.assign(this,{TOPIC_TRACKS,TOPIC_UNITS,TOPIC_LESSONS})",ctx);
+test("English-only original topic catalog has 36 unique lessons, 8 units and explicit evidence goals",()=>{
+ assert.equal(ctx.TOPIC_TRACKS.length,2);assert.ok(ctx.TOPIC_TRACKS.every(t=>t.englishOnly));
+ assert.equal(ctx.TOPIC_UNITS.length,8);assert.equal(ctx.TOPIC_LESSONS.length,36);
+ assert.equal(new Set(ctx.TOPIC_LESSONS.map(l=>l.id)).size,36);
+ for(const level of ["A1","A2","B1","B2"]){
+  assert.equal(ctx.TOPIC_LESSONS.filter(l=>l.specialty==="grammar"&&l.level===level).length,6);
+  assert.equal(ctx.TOPIC_LESSONS.filter(l=>l.specialty==="writing"&&l.level===level).length,3);
+ }
+ for(const l of ctx.TOPIC_LESSONS){assert.equal(l.missions.length,2);assert.match(l.scene,/independent task:/);assert.ok(ctx.TOPIC_UNITS.some(u=>u.id===l.unitId));assert.ok(l.missions.every(m=>m.titleEn&&m.titleZh&&!m.keywords.length));}
+});
+test("topic routes use guided voice teaching, static materials, and English-only gating",()=>{
+ assert.match(read("teacher/courseCatalog.ts"),/TOPIC_LESSONS/);
+ assert.match(read("teacher/courseProgress.ts"),/if\(lesson.specialty\)return true/);
+ assert.match(read("teacher/TopicCourseGate.tsx"),/lesson\?\.specialty&&target!=="英文"/);
+ assert.match(read("teacher/liveCourseGuide.ts"),/roleplay = independent transfer/);
+ assert.match(read("teacher/TopicCourseGate.tsx"),/#teaching-material/);
+ assert.doesNotMatch(read("teacher/liveCourseGuide.ts"),/chat=text/);
+ assert.match(read("teacher/CourseBriefing.tsx"),/閱讀教學文件/);
+ assert.match(read("teacher/LivePage.tsx"),/course\?\.specialty==="writing"/);
+ assert.match(read("teacher/courseEvaluation.ts"),/not keyword presence/);
+ assert.match(read("pages/LearnHubExtras.tsx"),/專題教室/);
+});
+const grading={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/courseEvaluation.ts"),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=(?:async )?function)/g,"")+"\nthis.parseTopicAssessment=parseTopicAssessment",grading);
+test("topic assessment requires exact ordered evidence and a separate writing revision",()=>{
+ const grammar=ctx.TOPIC_LESSONS.find(l=>l.specialty==="grammar"),writing=ctx.TOPIC_LESSONS.find(l=>l.specialty==="writing");
+ const turns=[{input:"Start lesson",output:"Task"},{input:"I goes home",output:"Correct the verb"},{input:"I go home",output:"New task"},{input:"She works here",output:"Feedback"}];
+ const rows=[{completed:true,evidence_quote:"I go home",turn_index:2},{completed:true,evidence_quote:"She works here",turn_index:3}];
+ const assess=(l,rs)=>grading.parseTopicAssessment({mission_results:rs},l,turns);
+ assert.equal(assess(grammar,rows).stars,3);
+ assert.equal(assess(grammar,[rows[1],rows[0]]).stars,0);
+ assert.equal(assess(grammar,[rows[0],{...rows[1],turn_index:2}]).stars,0);
+ assert.equal(assess(grammar,[rows[0],{...rows[1],evidence_quote:"New task"}]).stars,0);
+ assert.equal(assess(writing,rows).stars,0);
+ assert.equal(assess(writing,[{...rows[0],draft_turn_index:1,draft_quote:"I goes home"},rows[1]]).stars,3);
+ assert.equal(assess(writing,[{...rows[0],draft_turn_index:2,draft_quote:"I go home"},rows[1]]).stars,0);
+});
+
+const materials={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/topicCourseMaterials.ts"),{mode:"strip"}).replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(this,{topicCourseMaterial,TOPIC_MATERIAL_IDS})",materials);
+test("every topic has one substantive offline bilingual material with exercise and sample answer",()=>{
+ assert.equal(materials.TOPIC_MATERIAL_IDS.length,36);
+ assert.equal(new Set(materials.TOPIC_MATERIAL_IDS).size,36);
+ for(const lesson of ctx.TOPIC_LESSONS){
+  const item=materials.topicCourseMaterial(lesson.id);assert.ok(item,lesson.id);
+  for(const field of ["ruleZh","ruleEn","contrast","exerciseZh","exerciseEn","answer"])assert.ok(item[field]?.length>10,lesson.id+" "+field);
+ }
+ assert.equal(materials.topicCourseMaterial("unknown"),null);
+ assert.doesNotMatch(read("teacher/TopicCourseMaterial.tsx"),/fetch\(|CrewAI|geminiKey|useLiveSession/);
+});
+
+test("opening an article resets scroll even when only the lesson query changes, while explicit material links reach the material heading",()=>{
+ const page=read("teacher/CoursePage.tsx"),briefing=read("teacher/CourseBriefing.tsx"),material=read("teacher/TopicCourseMaterial.tsx"),css=read("teacher/learningFlow.css");
+ assert.match(page,/if\(briefing&&lessonUnlocked\(briefing.id\)\)return <CourseBriefing lesson=\{briefing\}\/>/);
+ assert.match(briefing,/useLayoutEffect\(\(\)=>\{[\s\S]*?else window\.scrollTo\(\{top:0,left:0,behavior:"instant"\}\);\s*\},\[lesson\.id,lesson\.specialty,location\.key,location\.hash\]\)/);
+ assert.match(briefing,/if\(location\.hash==="#teaching-material"&&lesson\.specialty\)/);
+ assert.match(briefing,/getElementById\("teaching-material"\)\?\.scrollIntoView\(\{block:"start",behavior:"instant"\}\)/);
+ assert.match(briefing,/to=\{\{pathname:location\.pathname,search:location\.search,hash:"#teaching-material"\}\}/);
+ assert.match(material,/id="teaching-material"/);
+ assert.match(css,/\.crew-topic-material\{scroll-margin-top:80px/);
+});

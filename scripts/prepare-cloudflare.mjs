@@ -1,5 +1,6 @@
 import {COURSE_SEO} from "./course-seo.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
+import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
 import {articleHead,articlePath,escapeHtml,safeJson,indexableArticle,decodeHtmlText} from "./research-seo.mjs";
 import {GAME_SEO_PAGES,GAME_SEO_SLUGS} from "./game-seo.mjs";
 import {writeBaziSeoPages,baziSitemapEntries} from "./bazi-seo.mjs";
@@ -96,7 +97,8 @@ function routeCssLinks(route){
   for(const dependency of entry.imports||[])visit(dependency);
   for(const asset of entry.css||[])cssFiles.add(asset);
  }
- for(const entry of ssgRouteEntries[route]||[])visit(entry);
+ const entries=route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/ConfusingWordsPage.tsx"]:ssgRouteEntries[route]||[];
+ for(const entry of entries)visit(entry);
  let links="";
  for(const asset of cssFiles){
   if(linkedCssAssets.has(asset))continue; // Entry CSS is already linked for every public route.
@@ -137,7 +139,7 @@ cpSync(briefing,join(out,"briefings"),{recursive:true});
 // The actual React App is rendered at build time for public routes. Vite handles
 // TSX/assets; we reuse the old SEO files ONLY for their head metadata (title,
 // canonical, hreflang, social images and JSON-LD). No marketing HTML is shipped.
-const {pages:prerendered,articles,research,related,guides}=await prerenderPublicRoutes(root);
+const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages}=await prerenderPublicRoutes(root);
 // Static 1200x630 OG PNGs, emitted at build time only.
 writeStaticPreviews(out,{
  courseSlugs:COURSE_SEO.map(c=>c.slug),
@@ -149,7 +151,7 @@ writeFileSync(join(out,"briefings","discovery.json"),JSON.stringify(related));
 // Head fragments must be separated by real whitespace. A literal backslash-n
 // between tags makes the browser close <head> early and visibly render "\\n".
 const newline=String.fromCharCode(10);
-const routes=["","teacher","story","fortune","research","games"];
+const routes=CORE_SEO_ROUTES.map(path=>path.slice(1));
 const normalizePath=path=>path.replace(/\/+$/,"")||"/";
 // Fallback deep routes receive /index.html from Pages. If its SSG route differs
 // from the real URL, hide the wrong screen before first paint until React mounts.
@@ -268,6 +270,10 @@ for(const prefix of ["","/en"]){
 // Use two exact-depth placeholder rules; /en/research/ hub remains untouched.
 // Cloudflare Pages _redirects supports these dynamic placeholder 301 rules.
 const rules=[
+ "/pricing /purchase-info 301",
+ "/pricing/ /purchase-info 301",
+ "/en/pricing /en/purchase-info 301",
+ "/en/pricing/ /en/purchase-info 301",
  "/discover /explore 301",
  "/discover/ /explore 301",
  "/en/discover /en/explore 301",
@@ -306,7 +312,7 @@ const rules=[
  "/crew-app/crew-creature-lab/* /explore 301",
  "/en/research/:date/:article/ /research/:date/:article/ 301",
  "/en/research/:date/:article /research/:date/:article/ 301",
- ...previewLocales.map(({code})=>"/"+code+"/* /"+code+"/ 200")
+ ...internationalRedirectRules(previewLocales,internationalPages)
 ];
 for(const prefix of ["","/en"]){
  for(const path of privatePatterns)rules.push(prefix+path+" /_app-noindex 200");
@@ -370,7 +376,7 @@ for(const locale of ["zh","en"])for(const slug of GAME_SEO_SLUGS){
 }
 
 
-for(const locale of ["zh-TW","en"])for(const course of COURSE_SEO){
+for(const locale of BASE_SEO_LOCALES)for(const course of COURSE_SEO){
  const slug=course.slug,meta=locale==="en"?course.en:course.zh;
  const route="/teacher/course/"+slug,canonical="https://koolo.app"+(locale==="en"?"/en":"")+route+"/";
  const zhHref="https://koolo.app"+route+"/",enHref="https://koolo.app/en"+route+"/";
@@ -513,7 +519,25 @@ writeNumerologySeoPages(out);
 writeIntentSeoPages(out);
 const editorialItems=readEditorial(root);
 writeEditorialPages(root,out);
-writeFileSync(join(out,"sitemap.xml"),sitemap.replace("</urlset>",guideSitemapEntries+newline+baziSitemapEntries(seoLastmod)+newline+numerologySitemapEntries(seoLastmod)+newline+intentSitemapEntries(seoLastmod)+newline+editorialSitemapEntries(editorialItems)+newline+sitemapEntries+newline+"</urlset>"));
+const fullSitemap=sitemap.replace("</urlset>",guideSitemapEntries+newline+baziSitemapEntries(seoLastmod)+newline+numerologySitemapEntries(seoLastmod)+newline+intentSitemapEntries(seoLastmod)+newline+editorialSitemapEntries(editorialItems)+newline+sitemapEntries+newline+"</urlset>");
+const makeLocalizedHtml=(entry,body,htmlLinks)=>{
+ const path=entry.path,ssgPath=normalizePath(publicPath(entry.locale,path));
+ const page=body.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
+ const theme=path.startsWith("/teacher")||path==="/learn"?"teacher-theme":path==="/story"?"story-theme":path==="/fortune"?"fortune-theme":"";
+ const head=viteHtml.slice(0,viteHtml.indexOf("</head>"))
+  .replace(/<html lang="[^"]*">/,'<html lang="'+htmlLanguage(entry.locale)+'">')
+  .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="index,follow">')
+  .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
+ return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
+};
+// The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
+const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
+writeFileSync(join(out,"sitemap.xml"),publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml}));
+// Scope unknown word slugs to a real noindex 404, never the indexable homepage fallback.
+for(const prefix of ["","en/"]){
+ const folder=join(out,prefix+"teacher/confusing-words");
+ writeFileSync(join(folder,"404.html"),'<!doctype html><html lang="'+(prefix?"en":"zh-Hant")+'"><meta charset="utf-8"><meta name="robots" content="noindex,follow"><title>404 | Koolo</title><body><h1>404</h1><p><a href="/'+prefix+'teacher/confusing-words/">'+(prefix?"Browse all word topics":"瀏覽全部單字主題")+'</a></p></body></html>'+newline);
+}
 
 // Preserve bookmarks shared from GitHub Pages, including HashRouter query string.
 // Cloudflare deploys a redirect-only compatibility document, not a second app.
@@ -526,8 +550,7 @@ writeFileSync(join(oldPath,"index.html"),`<!doctype html>
  var old=(location.hash||"").replace(/^#/,"")||"/";
  if(!/^\\/(?!\\/)/.test(old)||old.includes(".."))old="/";
  var parsed;try{parsed=new URL(old,location.origin)}catch(e){parsed=new URL("/",location.origin)}
- var preferred="";try{preferred=localStorage.getItem("crew_ui_locale_v1")==="en"?"/en":""}catch(e){}
- location.replace(preferred+parsed.pathname+parsed.search+parsed.hash)
+ location.replace(parsed.pathname+parsed.search+parsed.hash)
 })();
 </script></body></html>`);
 if(existsSync(join(out,"404.html")))rmSync(join(out,"404.html"));
@@ -556,6 +579,8 @@ const pwaHead=[
  '<meta name="apple-mobile-web-app-title" content="Koolo">'
 ].join(newline);
 function addPwaHeadToHtml(directory){
+ // The standalone TV diagnostic must remain byte-identical and independent of PWA metadata.
+ if(directory===join(out,"tv"))return;
  for(const entry of readdirSync(directory,{withFileTypes:true})){
   const file=join(directory,entry.name);
   if(entry.isDirectory()){addPwaHeadToHtml(file);continue;}

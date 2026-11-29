@@ -25,9 +25,11 @@ type Config={
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
  resolveSessionContext?:()=>{system:string;openingPrompt:string};
  protectOpening?:boolean;
- language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
+ language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
+ onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
  onInputSpeech?:()=>void;
+ onLearnerTranscript?:(text:string)=>void;
  onConfirmedTranscript?:(turn:LiveTurn)=>void; // optional board observer, read-only; no transport changes
  // Opt-in observer for a completed two-sided exchange, including guest trials.
  onObservedExchange?:(turn:LiveTurn)=>void;
@@ -40,6 +42,7 @@ type Config={
  tools?:Array<{functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>}>;
  onToolCall?:(call:{id?:string;name:string;args?:unknown})=>Record<string,unknown>;
  onToolsUnavailable?:()=>void;
+ onToolDiagnostics?:LiveSessionOptions["onToolDiagnostics"];
  onRecovered?:()=>void;
  onOutputLevel?:(level:number)=>void;
  persistHistory?:boolean;sessionKind?:"teacher"|"friend"|"timeline";conversationFlow?:ConversationFlowKind;onSessionFinished?:(item:{turns:LiveTurn[];durationMs:number}|null)=>void;
@@ -242,6 +245,7 @@ export function useLiveSession(config:Config){
    };
    // Local voice does not imply Gemini accepted a turn: show retry instead of
    // inventing speech or forcing activityEnd in server-VAD mode.
+   const sharedVoiceWatchdog=configRef.current.pageKey==="teacher"||configRef.current.sessionKind==="friend";
    const scheduleUnrecognizedSpeechCheck=()=>{
     cancelUnrecognizedSpeechTimer();
     if(configRef.current.sessionKind!=="friend")return;
@@ -254,10 +258,10 @@ export function useLiveSession(config:Config){
      logFriendHealth("local-speech-no-transcript");
     },8000);
    };
-   // Friend-only watchdog: one silent recovery, never a fabricated learner turn.
+   // Friend-only watchdog: one silent recovery for keyboard-only Live; voice uses the transport watchdog.
    const scheduleFriendReplyCheck=(delayMs=11000)=>{
     cancelFriendReplyTimer();
-    if(configRef.current.sessionKind!=="friend")return;
+    if(configRef.current.sessionKind!=="friend"||!session.textOnly)return;
     friendReplyTimerRef.current=window.setTimeout(()=>{
      friendReplyTimerRef.current=null;
      if(sessionRef.current!==session||!session.ready||!session.running
@@ -306,11 +310,14 @@ export function useLiveSession(config:Config){
     textOnly:textOnly&&configRef.current.sessionKind==="friend",
     allowMicUpgrade:configRef.current.sessionKind==="friend",
     trackTextTurns:configRef.current.sessionKind==="friend",
+    turnWatchdog:sharedVoiceWatchdog,
+    onTurnWatchdog:phase=>{if(isActive()){cancelRescue();setFriendPhase(phase==="no-transcript"?"no-transcript":"recovering")}},
     system:sessionContext.system+(feedbackAllowed?LEARNING_FEEDBACK_POLICY+" Learning language: "+(memoryConfig.language||"")+"; explanation language: "+(memoryConfig.nativeLanguage||"en")+".":"")+(tabooSession?(tabooDirectGuess
      ?"\n[TABOO DIRECT GUESS] Speak "+tabooTongue+" only. For raw learner descriptions, make ONE clear, concise guess in varied natural "+tabooTongue+". No reaction before the guess, no second sentence, and never announce correctness. On verified cues follow the game result."
      :"\n[TABOO GAME SPEECH OVERRIDE] All game speech must be in "+tabooTongue+". After a verified game cue, answer once and wait for the learner. Do not generate your own clue questions or repeat the same question. Raw player speech is processed by the game engine, not by you."): ""),
     openingPrompt:sessionContext.openingPrompt,voice:configRef.current.voice,volume:volumeRef.current,
     protectOpening:configRef.current.protectOpening,
+    requireOpeningAudio:configRef.current.pageKey==="teacher",
     onOpeningProtectionChange:value=>{if(isActive())setOpeningProtected(value)},
     // Native Live Google Search is disabled: a server-side 1011 can close the audio session.
     // Grounding is fetched separately on explicit user actions, never in WebSocket setup.
@@ -319,6 +326,7 @@ export function useLiveSession(config:Config){
       onSearchUnavailable:()=>{if(isActive())setSearchUnavailable(true)},
       onToolCall:call=>!isActive()?{ok:false,error:"session-ended"}:call.name===LEARNING_FEEDBACK_FUNCTION?(feedbackAllowed?feedbackQueue.current.propose(call):{ok:false,error:"feedback-disabled"}):!grant?configRef.current.onToolCall?.(call)||{ok:false,error:"not-handled"}:guestMemoryAllowed&&call.name==="save_friend_memory"?memoryConfig.onToolCall?.(call)||{ok:false,error:"not-handled"}:{ok:false,error:"guest-tools-disabled"},
      onToolsUnavailable:()=>{if(isActive())configRef.current.onToolsUnavailable?.()},
+     onToolDiagnostics:configRef.current.onToolDiagnostics?event=>{if(isActive())configRef.current.onToolDiagnostics?.(event)}:undefined,
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
     turnTiming:teacherVoiceSession?turnTimingForLevel(speakingLevel):undefined,
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
@@ -341,20 +349,20 @@ export function useLiveSession(config:Config){
      setState(v?"speaking":"listening");
      if(v){
       cancelRescue();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
-      if(configRef.current.sessionKind==="friend"){awaitingTutorRef.current=false;cancelFriendReplyTimer()}
+      if(sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer()}
      }else scheduleRescue();
     },
     // UI microphone heuristics never finish Gemini's server-managed audio turn.
     onListeningPhase:phase=>setStatus((()=>{
      if(!isActive())return (previous:string)=>previous;
-     if(configRef.current.sessionKind==="friend"){
+     if(sharedVoiceWatchdog){
       if(phase==="speaking"){
        cancelRescue();cancelUnrecognizedSpeechTimer();
        if(voicePhaseRef.current==="no-reply"||voicePhaseRef.current==="no-transcript"){
         awaitingTutorRef.current=false;friendReplyRescueSentRef.current=false;cancelFriendReplyTimer();
        }
-       if(!awaitingTutorRef.current)setFriendPhase("hearing");
-      }else if(!awaitingTutorRef.current)setFriendPhase("pause");
+       setFriendPhase("hearing");
+      }else setFriendPhase(awaitingTutorRef.current?"processing":"pause");
      }
      const shouldUpdate=!awaitingTutorRef.current;
      return (previous:string)=>isActive()&&shouldUpdate
@@ -363,24 +371,26 @@ export function useLiveSession(config:Config){
     })()),
     onLocalUtteranceEnd:()=>{
       if(!isActive())return;
-     if(configRef.current.sessionKind!=="friend"||awaitingTutorRef.current)return;
-     cancelRescue();setFriendPhase("pause");scheduleUnrecognizedSpeechCheck();
+     if(!sharedVoiceWatchdog)return;
+     cancelRescue();setFriendPhase(awaitingTutorRef.current?"processing":"pause");scheduleUnrecognizedSpeechCheck();
     },
     onMicHealth:health=>{
        if(!isActive())return;
       if(health.trackState!=="live"&&health.trackState!=="missing"&&!health.muted)
        setStatus("麥克風已停止收音，請重新開始語音對話。");
     },
-     onMicMuted:()=>{if(isActive())setMuted(Boolean(sessionRef.current?.micMuted))},
+     onMicMuted:()=>{if(isActive()){const muted=Boolean(sessionRef.current?.micMuted);setMuted(muted);if(muted&&sharedVoiceWatchdog&&awaitingTutorRef.current)setFriendPhase("processing");else if(muted&&voicePhaseRef.current==="hearing")setFriendPhase("idle")}},
     onInputTranscript:v=>{
       if(!isActive())return;
      if(v.trim()){
       configRef.current.onInputSpeech?.();
+      configRef.current.onLearnerTranscript?.(v);
       const firstFragment=!awaitingTutorRef.current;
       cancelRescue();cancelUnrecognizedSpeechTimer();
       rescueCountRef.current=0;languageRepairRef.current=false;awaitingTutorRef.current=true;
-      if(configRef.current.sessionKind==="friend"){
-       setFriendPhase("processing");setStatus("朋友正在準備回答…");
+      if(sharedVoiceWatchdog){
+       setFriendPhase("processing");
+       if(configRef.current.sessionKind==="friend")setStatus("朋友正在準備回答…");
        if(firstFragment)friendReplyRescueSentRef.current=false;
        if(!friendReplyRescueSentRef.current)scheduleFriendReplyCheck();
       }
@@ -394,14 +404,14 @@ export function useLiveSession(config:Config){
     onOutputTranscript:v=>{
       if(!isActive())return;
      cancelRescue();
-     if(v.trim()&&configRef.current.sessionKind==="friend"){awaitingTutorRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
+     if(v.trim()&&sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(chatKind&&learnerSpoke&&!aiReplied&&v.trim()){
       aiReplied=true;
       trackUsageEvent(chatKind==="teacher"?"teacher_ai_replied":chatKind==="friend"?"friend_ai_replied":"timeline_ai_replied");
      }
      pendingCaption.current.output=v;setOutput(v);
     },
-    onRecovered:()=>{
+    onRecovered:event=>{
        if(!isActive())return;
       feedbackQueue.current.clear();configRef.current.onRecovered?.();
       cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();
@@ -411,13 +421,17 @@ export function useLiveSession(config:Config){
       if(tabooSession)session.sendControl?.(tabooDirectGuess?"[TABOO DIRECT GUESS] Continue in "+tabooTongue+" only. Make one short, natural guess with one candidate per learner description; vary the wording; no preamble, reaction or follow-up.":"[TABOO LANGUAGE] Continue in "+tabooTongue+" only. Wait for verified game prompts before offering guesses or asking follow-up questions.");
       else if(configRef.current.sessionKind==="friend"&&configRef.current.languageDirective)
         session.sendControl?.("[FRIEND RECONNECT MODE — latest user setting wins]\\n"+configRef.current.languageDirective);
+      else if(configRef.current.pageKey==="teacher"&&configRef.current.languageDirective)
+        session.sendControl?.("[TEACHER RECONNECT MODE — latest user setting supersedes earlier language rules; stay on topic, do not greet or restart]\\n"+configRef.current.languageDirective);
+      // A resumed session owns the unfinished turn. Do not inject a duplicate learner message.
+      if(sharedVoiceWatchdog&&event.resumed&&!session.textOnly)return;
       if(!awaitingTutorRef.current)return;
       if(recoveryRequestRef.current){
        if(configRef.current.sessionKind==="friend")scheduleFriendReplyCheck();
        return;
       }
       recoveryRequestRef.current=true;
-      const roleplay=!!configRef.current.missions?.length||/NOT a language tutor/.test(configRef.current.system);
+      const roleplay=(!configRef.current.courseTeaching&&!!configRef.current.missions?.length)||/NOT a language tutor/.test(configRef.current.system);
       const prompt=configRef.current.sessionKind==="timeline"
        ?"[TIMELINE CONTINUITY — silent recovery] Continue the unfinished answer as the SAME fictional Mira at her selected age. Never become a tutor, switch age, reveal future life events or restart."
        :configRef.current.sessionKind==="friend"
@@ -462,6 +476,7 @@ export function useLiveSession(config:Config){
       if(guestMemoryAllowed&&turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()){
         try{memoryConfig.onGuestMemoryTurn?.(turnsRef.current.slice())}catch{/* Keep guest conversation alive on local storage failure. */}
        }
+       if(!guestModeRef.current)configRef.current.onVisualTurnComplete?.(turn,(turn.input||turn.output)&&turnsRef.current.length?attempt.captionOffset+turnsRef.current.length-1:null);
        if(!guestModeRef.current)configRef.current.onTurnComplete?.(turn,turnsRef.current.slice());
      },
      onError:e=>{if(!isActive())return;recordGuestFailure();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");const kind=classifyError(e.message);if(kind==="key"&&!guestModeRef.current)setGeminiVerified(false);clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setErrorKind(kind);setStatus(uiMessage(e.message))},

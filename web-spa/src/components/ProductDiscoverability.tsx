@@ -1,6 +1,7 @@
 import {Arrow} from "./Arrow";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
+import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 
 type Product="teacher"|"story"|"fortune";
 const content={
@@ -18,14 +19,15 @@ const content={
  }
 } as const;
 const links:Record<Product,[string,string]>={
- teacher:["/teacher/roles?mode=teacher","/teacher/roles?mode=friends"],
+ teacher:["/learn","/chat"],
  story:["/story/create","/story/physical"],
  fortune:["/fortune/reading?mode=bazi","/fortune/reading?mode=vedic"]
 };
 export function ProductDiscoverability({product}:{product:Product}){
  const {i18n}=useTranslation();
  const locale=i18n.resolvedLanguage==="en"?"en":"zh";
- const text=content[product][locale];
+ const market=internationalLearningCopy(i18n.resolvedLanguage||i18n.language);
+ const text=product==="teacher"&&market?market.about:content[product][locale];
  return <section className="section crew-product-about" aria-label={text.heading}>
   <div className="section-head"><h2>{text.heading}</h2></div>
   <p>{text.intro}</p>

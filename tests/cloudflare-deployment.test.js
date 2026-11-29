@@ -486,6 +486,9 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
  for(const slug of ["numerology",...Array.from({length:9},(_,i)=>"numerology/"+(i+1))]){expected.push(domain+"/fortune/"+slug+"/",domain+"/en/fortune/"+slug+"/")}
  for(const slug of ["free-english-speaking","ai-english-conversation","english-interview-practice","2027-bazi-luck","2027-personal-year","2027-goat-zodiac"]){expected.push(domain+"/guides/"+slug+"/",domain+"/en/guides/"+slug+"/")}
  for(const slug of ["travel","business","daily","teamwork","tickets","services"]){expected.push(domain+"/teacher/course/"+slug+"/",domain+"/en/teacher/course/"+slug+"/")}
+ for(const slug of ["","say-tell","speak-talk","borrow-lend","bring-take","look-see-watch","make-do","affect-effect","since-for","much-many","job-work"])for(const prefix of ["","en/"]){
+  expected.push(domain+"/"+prefix+"teacher/confusing-words/"+(slug?slug+"/":""));
+ }
  // Published editorial entries must be represented by actual HTML documents, not SPA fallbacks.
  const {readEditorial}=await import("../scripts/editorial-articles.mjs");
  const editorial=readEditorial(ROOT);
@@ -502,6 +505,8 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
   expected.push(domain+route);
   assert.ok(read(locale+"articles/index.html").includes('data-editorial-ssg-path="'+route+'"'),"editorial index missing: "+route);
  }
+ const {readInternationalPages,canonicalUrl}=await import("../scripts/seo-publication.mjs");
+ for(const entry of readInternationalPages(ROOT))expected.push(canonicalUrl(entry.locale,entry.path));
  assert.equal(urls.length,expected.length,"sitemap should enumerate all public and playable game routes");
  assert.deepEqual([...urls].sort(),expected.sort(),"sitemap URLs do not match SSG routes");
  assert.ok(headers.includes("https://magic76-github-io.pages.dev/*"),"preview host missing noindex");
@@ -532,7 +537,7 @@ check("old HashRouter links resolve to clean URLs with query strings",()=>{
  assert.ok(html.includes("location.hash"));
  assert.ok(html.includes("location.replace("));
  assert.ok(html.includes("parsed.search"));
- assert.ok(html.includes("crew_ui_locale_v1"));
+ assert.ok(!html.includes("crew_ui_locale_v1"));
 });
 
 
@@ -557,21 +562,52 @@ check("home SSG omits Gemini header status badges and false setup banners",()=>{
  }
 });
 
-check("preview language routes serve noindex HTML and are excluded from the sitemap",()=>{
+check("international locale routes only index explicitly reviewed pages; other paths remain noindex",async()=>{
+ const {readInternationalPages,publicPath,canonicalUrl,htmlLanguage,internationalRedirectRules,alternatesFor,BASE_SEO_LOCALES}=await import("../scripts/seo-publication.mjs");
  const locales=JSON.parse(fs.readFileSync(path.join(ROOT,"config/ui-locales.json"),"utf8")).locales;
+ const approved=readInternationalPages(ROOT);
  const sitemap=read("sitemap.xml");
- const rewrites=read("_redirects");
- for(const {code,stage} of locales){
-  if(stage==="published")continue;
-  const preview=read(code+"/index.html");
-  assert.ok(preview.includes('<html lang="'+(code==="zh-CN"?"zh-Hans":code)+'">'));
-  assert.ok(preview.includes('name="robots" content="noindex,follow"'));
-  assert.ok(preview.includes('name="crew-i18n-stage" content="'+stage+'"'));
-  assert.ok(!preview.includes('rel="canonical"'));
-  assert.ok(!sitemap.includes("https://koolo.app/"+code+"/"));
-  assert.ok(rewrites.includes("/"+code+"/* /"+code+"/ 200"),"preview locale must use its canonical directory URL");;
+ const urls=new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]));
+ const rewrites=read("_redirects").split(/\r?\n/);
+ const previewLocales=locales.filter(locale=>locale.stage!=="published");
+ for(const rule of internationalRedirectRules(previewLocales,approved))assert.ok(rewrites.includes(rule),rule);
+ for(const {code,stage} of previewLocales){
+  const entries=approved.filter(entry=>entry.locale===code);
+  const allowed=new Set(entries.map(entry=>canonicalUrl(code,entry.path)));
+  const actual=[...urls].filter(url=>url.startsWith("https://koolo.app/"+code+"/"));
+  assert.deepEqual(actual.sort(),[...allowed].sort(),code+" only approved routes in sitemap");
+  if(!entries.some(entry=>entry.path==="/")){
+   const preview=read(code+"/index.html");
+   assert.ok(preview.includes('<html lang="'+htmlLanguage(code)+'">'));
+   assert.ok(preview.includes('name="robots" content="noindex,follow"'));
+   assert.ok(preview.includes('name="crew-i18n-stage" content="'+stage+'"'));
+   assert.ok(!preview.includes('rel="canonical"'));
+  }
+  for(const entry of entries){
+   const canonical=canonicalUrl(code,entry.path);
+   const html=read(publicPath(code,entry.path).slice(1)+"index.html");
+   assert.ok(html.includes('<html lang="'+htmlLanguage(code)+'">'));
+   assert.ok(html.includes('name="robots" content="index,follow"'));
+   assert.ok(html.includes('rel="canonical" href="'+canonical+'"'));
+   assert.ok(html.includes("<h1")&&html.includes('class="app-header"'));
+   const marketCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/internationalLearningData.json"),"utf8"))[code];
+   if(marketCopy&&(entry.path==="/"||entry.path==="/teacher")){
+    const body=html.slice(html.indexOf("<body"));
+    assert.ok(body.includes(marketCopy.guides.heading),code+" localized practice heading");
+    for(const example of marketCopy.guides.examples)assert.ok(body.includes(example.meaning),code+" localized exercise");
+    if(entry.path==="/teacher")assert.ok(body.includes(marketCopy.teacherHeading),code+" localized teacher heading");
+    assert.ok(html.includes("<title>"+entry.title+"</title>"),code+" localized title");
+   }
+   const counterparts=[...BASE_SEO_LOCALES.filter(locale=>urls.has(canonicalUrl(locale,entry.path))),...approved.filter(other=>other.path===entry.path).map(other=>other.locale)];
+   for(const locale of counterparts){
+    const otherHtml=read(publicPath(locale,entry.path).slice(1)+"index.html");
+    for(const alt of alternatesFor(entry.path,counterparts))assert.ok(otherHtml.includes('hreflang="'+alt.language+'" href="'+alt.href+'"'),locale+" reciprocal "+alt.language);
+   }
+   assert.ok(rewrites.indexOf(publicPath(code,entry.path)+" "+publicPath(code,entry.path)+" 200")<rewrites.indexOf("/"+code+"/* /_app-noindex 200"));
+  }
  }
- assert.ok(!rewrites.includes("/en/*"),"published English routes must retain SSG");
+ assert.ok(!rewrites.some(rule=>rule.startsWith("/en/*")),"published English routes must retain SSG");
+ assert.ok(read("_app-noindex.html").includes('name="robots" content="noindex,follow"'));
 });
 
 
@@ -587,6 +623,8 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
  const {readPublishedResearch}=await import("../scripts/research-seo.mjs");
  const {days}=readPublishedResearch(ROOT);
  for(const [date,day] of days)for(const item of day.items)push("research/"+date+"/"+item.id+"/");
+ const {readInternationalPages,publicPath}=await import("../scripts/seo-publication.mjs");
+ for(const entry of readInternationalPages(ROOT))if(entry.path==="/"||entry.path==="/teacher")push(publicPath(entry.locale,entry.path).slice(1));
  for(const page of paths){
   const html=read(page);
   const meta=tag=>html.match(new RegExp('<meta '+tag+' content="([^"]+)">'))?.[1];
@@ -628,4 +666,50 @@ check("Fortune challenge URL is readable by link preview crawlers without runnin
   assert.ok(!head.includes("birthDate")&&!head.includes("dayMaster"),"Never expose a personal chart in public OG");
   assert.ok(head.includes('name="robots" content="noindex,follow"'),"Private reading must not become indexable");
  }
+});
+
+check("every generated sitemap URL has indexable content and reciprocal HTML alternates",async()=>{
+ const {sitemapUrls,inspectPublicPage,alternateLinks,checkReciprocalAlternates}=await import("../scripts/check-live-seo.mjs");
+ const urls=sitemapUrls(read("sitemap.xml"));
+ const pages=new Map();
+ for(const url of urls){
+  const relative=new URL(url).pathname.slice(1)+"index.html";
+  const html=read(relative);
+  try{
+   inspectPublicPage(html,url);
+   pages.set(url,alternateLinks(html));
+  }catch(error){throw new Error(url+": "+error.message);}
+ }
+ checkReciprocalAlternates(pages,urls);
+});
+
+check("TV diagnostic is copied as an isolated static asset",()=>{
+ const source=fs.readFileSync(path.join(ROOT,"web-spa/public/tv/index.html"),"utf8");
+ assert.equal(read("tv/index.html"),source);
+ assert.match(source,/name="robots" content="noindex,nofollow"/);
+ assert.doesNotMatch(source,/<script[^>]+src=|assets\/build\//);
+});
+
+check("free confusing-word lessons publish real bilingual React SSG with unique metadata and crawlable links",async()=>{
+ const {sitemapUrls,inspectPublicPage,alternateLinks,checkReciprocalAlternates}=await import("../scripts/check-live-seo.mjs");
+ const slugs=["say-tell","speak-talk","borrow-lend","bring-take","look-see-watch","make-do","affect-effect","since-for","much-many","job-work"],origin="https://koolo.app",urls=sitemapUrls(read("sitemap.xml")),links=new Map(),titles=new Set(),descriptions=new Set();
+ for(const prefix of ["","en/"]){
+  const root="/"+prefix+"teacher/confusing-words/";
+  assert.ok(read(prefix+"teacher/index.html").includes('href="'+root+'"'));
+  for(const slug of ["",...slugs]){
+   const route=root+(slug?slug+"/":""),url=origin+route,html=read(route.slice(1)+"index.html");
+   assert.ok(urls.includes(url),url);
+   inspectPublicPage(html,url);links.set(url,alternateLinks(html));
+   assert.ok(html.includes('data-crew-ssg-path="'+route.slice(0,-1)+'"'));
+   const title=html.match(/<title>([^<]+)<\/title>/)?.[1],description=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+   assert.ok(title&&!titles.has(title),url);titles.add(title);
+   assert.ok(description&&!descriptions.has(description),url);descriptions.add(description);
+   assert.ok(html.includes('class="crew-learning-focus crew-confusing-words"'));
+   if(slug){assert.ok(html.includes('crew-confusing-detail'));assert.ok((html.match(/class="crew-confusing-examples"/g)||[]).length>=2);assert.ok(html.includes('crew-listening-choices'));assert.ok(html.includes('href="'+root+'"'));}
+   else for(const key of slugs)assert.ok(html.includes('href="'+root+key+'/"'),key);
+  }
+  const invalid=read(root.slice(1)+"404.html");assert.match(invalid,/name="robots" content="noindex,follow"/);assert.doesNotMatch(invalid,/rel="canonical"/);
+  assert.ok(!urls.includes(origin+root+"404.html"));
+ }
+ assert.equal(titles.size,22);assert.equal(descriptions.size,22);checkReciprocalAlternates(links,urls);
 });

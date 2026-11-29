@@ -1,9 +1,10 @@
+import {ConversationSummary,LanguageModePicker,LivePacePicker,liveSettingLocked} from "../components/ConversationPreferences";
 import {Arrow} from "../components/Arrow";
 import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
 import {useSuggestedReplies,replyHintsLocked} from "../live/useSuggestedReplies";
 import {GroundingSources} from "../live/GroundingSources";
 import {LiveSearchAction} from "../live/LiveSearchAction";
-import {buildAccentPrompt} from "../teacher/teacherAccent";
+import {buildAccentPrompt,buildPacePrompt} from "../teacher/teacherAccent";
 import {trackUsageEvent,sessionDurationDetail} from "../analytics/usage";
 import {advanceHomeFriendJourney} from "../analytics/homeFriendJourney";
 import {normalizeLiveVoice} from "../live/voiceIdentity";
@@ -30,7 +31,7 @@ import {useCallTranslationPreference} from "./useCallTranslationPreference";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import{GuestTrialCountdown,GuestTrialFinish}from"../live/GuestTrialExperience";
 import {geminiKey} from "../lib/runtime";
-import {FriendUnifiedComposer} from "./FriendUnifiedComposer";
+import {FriendUnifiedComposer,useCallComposerDock} from "./FriendUnifiedComposer";
 import {gameRoundStarter,gameRoundContext} from "../live/gameRoundHandoff";
 import{useTranslation}from"react-i18next";
 import {FriendAvatar} from "./FriendAvatar";
@@ -111,14 +112,15 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
  const friendNativeLanguage=dailyEntry?detectNativeLanguage(locale.language):nativeLanguage;
  const [friendChatMode,setActiveFriendChatMode]=useState<FriendChatLanguageMode>(()=>{const saved=useTeacherStore.getState().friendChatMode;return dailyEntry?"natural":(intent==="speak"&&saved==="natural"?"bilingual":saved)});
  const [modeNote,setModeNote]=useState("");
- const region=useTeacherStore(s=>s.languageStyle),accentStrength=useTeacherStore(s=>s.accentStrength),customAccent=useTeacherStore(s=>s.customAccent);
+ const pace=useTeacherStore(s=>s.friendSpeakingPace);
+ const region=useTeacherStore(s=>s.friendLanguageStyle),accentStrength=useTeacherStore(s=>s.friendAccentStrength),customAccent=useTeacherStore(s=>s.friendCustomAccent);
  const sessionId=friend.id;
  const liveMemory=useMemo(()=>createFriendLiveMemory(sessionId,language),[sessionId,language]);
  const [lifeOpening]=useState(()=>!shortsPost&&!intent?nextFriendLifeOpening(friend.id):"");
- const languageDirective=useMemo(()=>friendLanguageReminder(language,friendNativeLanguage,friendChatMode),[language,friendNativeLanguage,friendChatMode]);
+ const languageDirective=useMemo(()=>friendLanguageReminder(language,friendNativeLanguage,friendChatMode)+"\n"+buildPacePrompt(pace),[language,friendNativeLanguage,friendChatMode,pace]);
  const resolveSessionContext=()=>{
   const openingRecall=friendVoiceOpeningRecall(friend.id,language);
-  const system=buildFriendSystem(friend,language,friendNativeLanguage,friendChatMode)+"\n"+buildAccentPrompt(language,region,accentStrength,customAccent)+buildShortsFriendContext(shortsPost)
+  const system=buildFriendSystem(friend,language,friendNativeLanguage,friendChatMode)+"\n"+buildAccentPrompt(language,region,accentStrength,customAccent)+"\n"+buildPacePrompt(pace)+buildShortsFriendContext(shortsPost)
    +(replyPrompt?"\nThe friend asked the learner this app-provided question about the post: "+replyPrompt+" Respond to their answer in the context of this story.":"");
   const scopedSystem=gameRoundContext(system,"friend:"+friend.id);
   return {
@@ -180,7 +182,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
  const endAndReturn=async()=>{
   if(closingRef.current)return;
   closingRef.current=true;
-  try{await live.stop(true)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/teacher/roles?mode=friends"))}
+  try{await live.stop(true)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"))}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
  useEffect(()=>{if(textFirst||!geminiKey()||shortsPost)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,textFirst,shortsPost]);
@@ -194,6 +196,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
  const friendVisualState=live.state==="listening"&&["processing","recovering","no-transcript","no-reply"].includes(live.voicePhase)?"waiting":live.state==="requesting-mic"?"connecting":live.state==="reporting"?"waiting":needsKey?"idle":live.state;
  const friendVoiceStatus=t(friendVoiceStatusKey(live.state,live.voicePhase,needsKey,active,live.micEnabled,live.muted),{name:friend.name});
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
+ const composerDock=useCallComposerDock(voiceConnected&&!textFirst&&!shortsPost);
  const voiceMuteProps=voiceConnected
   ?{volume:live.volume,onVolume:live.setVolume}:null;
  useFriendTextViewport(true,textStage);
@@ -220,11 +223,11 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   {!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" learningFeedback precall friendMemory={undefined} textEntry={textFirst} autoTextOnVerified={textFirst&&(pendingTextStart||Boolean(dailyHandoff&&fortuneContinue))}
     onVerificationChange={setGuestVerified} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);await live.start(grant)}} onTextGrant={async grant=>{setGuestStarted(true);setPendingTextStart(false);await live.start(grant,true)}}/>
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} textFallback={textHref} onUseText={reopenGuestGate}/>
-   :textFirst&&!active&&live.state!=="error"?null:<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?(live.micEnabled?<FriendCallControls live={live} onEnd={endAndReturn}/>:<button type="button" className="friend-unified-end" onClick={()=>void endAndReturn()}>{t("callCaptions.hangUp")}</button>):<LiveControls live={live} textFallback={textFirst?undefined:textHref} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}
+   :textFirst&&!active&&live.state!=="error"?null:<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?(live.micEnabled?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button}/>:<button type="button" className="friend-unified-end" onClick={()=>void endAndReturn()}>{t("callCaptions.hangUp")}</button>):<LiveControls live={live} textFallback={textFirst?undefined:textHref} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}
  </>;
  return <>
   <header className="app-header"><div className="shell inner">
-   <div className="app-brand"><Link className="back-btn" to={shortsReturnTo||(intent==="speak"?"/learn":"/teacher/roles?mode=friends")} onClick={e=>{e.preventDefault();void endAndReturn()}} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link>
+   <div className="app-brand"><Link className="back-btn" to={shortsReturnTo||(intent==="speak"?"/learn":"/chat")} onClick={e=>{e.preventDefault();void endAndReturn()}} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link>
     <div className="app-title"><strong>{friend.name}</strong><small>{t("friendLive.brand",{language:t("languages."+language,{defaultValue:language})})}</small></div>
    </div>
    <div className="friend-call-header-actions"><span className="status connected" data-setup={needsKey||undefined} data-state={friendVisualState} role="status" aria-live="polite"><i className="status-dot"/><span>{friendVoiceStatus}</span></span>{shortsPost&&voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps} compact/>}<FriendCallMenuTrigger active={true} open={showCallOptions} label={t("callCaptions.more")} onToggle={()=>setShowCallOptions(v=>!v)}/></div>
@@ -236,7 +239,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
       <div ref={portraitRef} className={"friend-live-avatar "+(live.state==="speaking"?"speaking":"")} data-state={friendVisualState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><FriendAvatar friend={friend}/></div>
       {voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps}/>}
      </div>
-     <h1>{friend.name}</h1><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
+     <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
     </div>
     {textFirst&&!active?<div className="friend-text-first-intro"><h1>{t("friendLive.textChat")}</h1><Link to={"/friend/live?"+voiceParams.toString()}>{t("friendLive.useVoice")}</Link></div>:null}
     {homeFirstAction?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
@@ -251,16 +254,8 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
     {postUnavailable?<p className="friend-live-post-unavailable" role="status">{t("friendLive.postUnavailable")}</p>:null}
     {shortsPost?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
     <FriendCallMenu inCall={true} open={showCallOptions} onClose={()=>setShowCallOptions(false)} title={t("callCaptions.more")} closeLabel={t("callCaptions.closeMenu")}><div className="friend-call-settings">
-    <div className="friend-language-switch" role="group" aria-label={t("chatModeTitle")}>
-     <span className="friend-language-switch-title">{t("chatModeTitle")}</span>
-     <div className="friend-language-options">
-      {([["natural","自然聊天"],["bilingual","輕鬆雙語"],["immersion","完全沉浸"]] as const).map(([value,label])=>
-       <button key={value} type="button" className={friendChatMode===value?"selected":""}
-        aria-pressed={friendChatMode===value} onClick={()=>changeFriendChatMode(value)}>{t(value==="natural"?"chatModeNatural":value==="bilingual"?"chatModeBilingual":"chatModeImmersion")}</button>)}
-     </div>
-     <small className="friend-language-mode-hint" role="note">{t(friendChatMode==="natural"?"chatModeHintNatural":friendChatMode==="bilingual"?"chatModeHintBilingual":"chatModeHintImmersion")}</small>
-     {modeNote&&<small role="status">{modeNote}</small>}
-    </div>
+    <LanguageModePicker role="friend" mode={friendChatMode} labels={{natural:t("chatModeNatural"),bilingual:t("chatModeBilingual"),immersion:t("chatModeImmersion")}} onChange={changeFriendChatMode} disabled={liveSettingLocked(live)} note={modeNote}/>
+    <LivePacePicker role="friend" live={live}/>
     <FriendCallMenuPreferences hintsEnabled={replyHints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={replyHints.toggle} translationEnabled={translationEnabled} onTranslationToggle={toggleTranslation}/>
     </div>
     <div className="live-presets">
@@ -268,7 +263,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
     query="Find one recent, lighthearted, verifiable news or culture story with a publication date and credible source."
     instruction={"As "+friend.name+", discuss this verified story naturally, in our selected language. No tutoring, no generic greeting, no role change. "+languageDirective}/>}
       <button type="button" onClick={()=>live.sendText(languageDirective+"\nSpeak a little more slowly, then continue the same topic.")}>{t("friendLive.slower")}</button>
-</>:<Link className="live-mode-shortcut" to="/teacher/friends">{t("friendLive.otherFriends")}</Link>}
+</>:<Link className="live-mode-shortcut" to="/chat">{t("friendLive.otherFriends")}</Link>}
     </div>
     {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={friend.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>:null}
     </FriendCallMenu>
@@ -280,13 +275,13 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
       {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,!live.micEnabled,true))}>{t("controls.reconnect")}</button>:null}
      </div>:null}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
-    {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
+    {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
      speaking={live.state==="speaking"} suggestions={replyHints.groups.at(-1)||[]} suggestionsEnabled={replyHints.enabled}/>:null}
     {/* Keep the sticky keyboard out of voice pre-call; its two gate buttons need the full width and height. */}
     {(textFirst||active)&&<FriendUnifiedComposer live={live} hasKey={!!geminiKey()} focusOnMount={params.get("chat")==="text"}
      verificationReady={guestVerified} onVerificationNeeded={textFirst?()=>setPendingTextStart(true):undefined}
-     blocked={dailyLookupPending} autoStarter={dailyHandoff&&textFirst?fortuneContinue:undefined}
+     {...composerDock.composerProps} blocked={dailyLookupPending} autoStarter={dailyHandoff&&textFirst?fortuneContinue:undefined}
      starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
     <p className="friend-live-footnote">{t("friendLive.footnote")}</p>
    </section>{active&&live.micEnabled&&<DesktopLivePanel kind="friend" label={friend.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>

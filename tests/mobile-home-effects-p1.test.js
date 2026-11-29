@@ -9,7 +9,7 @@ test("mobile home effects preserve slides, carousel timing, shortcuts and existi
  assert.ok(home.includes('const SLIDES=["learn","zoe","friends","game"]'));
  assert.ok(home.includes("CAROUSEL_INTERVAL_MS=11000"));
  assert.equal((home.slice(home.indexOf("const APPS:"),home.indexOf("/** Mobile-only")).match(/\{id:"/g)||[]).length,6);
- for(const href of ["/friend/live?id=noah&from=home&chat=text","/teacher/roles?mode=friends","/games","/learn","/teacher/roles?mode=teacher","/teacher/shorts"]){
+ for(const href of ["/friend/live?id=noah&from=home&chat=text","/chat","/games","/learn","/learn","/teacher/shorts"]){
   assert.ok(home.includes(href),"missing existing destination: "+href);
  }
  assert.ok(home.includes("onTouchStart={touchBegin} onTouchEnd={touchFinish}"));
@@ -19,7 +19,7 @@ test("mobile home effects preserve slides, carousel timing, shortcuts and existi
  assert.ok(home.includes("if(!homeMotion)return"));
 });
 
-test("no duplicate homepage chat bubble; single unified CTA remains the only Zoe hero entry",()=>{
+test("no duplicate homepage chat bubble; single direct-chat CTA plus a friend directory entry",()=>{
  const home=read("web-spa/src/pages/MobileHomePage.tsx");
  const art=read("web-spa/src/pages/mobileHomeEffects.css");
  const hero=read("web-spa/src/pages/mobileHomeHeroV3.css");
@@ -29,7 +29,11 @@ test("no duplicate homepage chat bubble; single unified CTA remains the only Zoe
  assert.doesNotMatch(hero,/cmh-chat-pop-last/);
  assert.match(home,/const ZOE_VOICE="\/friend\/live\?id=zoe&from=home&entry=bubble"/);
  assert.match(home,/<Link to=\{voiceDestination\} tabIndex=\{activeSlide===1\?0:-1\} className="cmh-zoe-primary"/);
- assert.match(home,/cmh-chat-pop-first/,"retain the distinct non-interactive Hey! decoration");
+ assert.match(home,/cmh-chat-pop-first/,"retain the non-interactive decoration markup");
+ assert.match(home,/to="\/chat" state=\{\{openFriendDirectory:true\}\} tabIndex=\{activeSlide===1\?0:-1\} className="cmh-zoe-secondary"/);
+ assert.match(home,/cmh-scene cmh-zoe-scene cmh-learn-art/);
+ assert.match(home,/<div className="cmh-learn-portrait"><img className="cmh-zoe-photo"/);
+ assert.match(hero,/:is\(\.cmh-slide-learn,\.cmh-zoe\) \.cmh-learn-portrait\{/);
  assert.match(hero,/\.cmh-chat-pop-first/);
 });
 

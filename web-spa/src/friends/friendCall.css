@@ -326,3 +326,30 @@ body.teacher-theme.session-page .friend-live-page .friend-precall-stage .notice.
 
 /* #62: Pre-call text escape hatch remains secondary on the dark canvas. */
 .friend-precall-stage .guest-live-entry .friend-precall-text-fallback{min-width:44px;min-height:44px;background:#202020;color:#f5f5f5;border:1px solid #777;border-radius:10px;font-size:14px;font-weight:700;text-align:center}
+
+/* The call menu is portaled to body: do not rely on route ancestor styles. */
+body .friend-call-menu-panel{color-scheme:dark;background:#111216;border-color:#34363d}
+body .friend-call-menu-panel .friend-call-menu-heading{background:#111216;border-color:#30323a;padding:8px 16px}
+body .friend-call-menu-panel .friend-call-menu-close{appearance:none;-webkit-appearance:none;border:0;border-radius:50%;background:#25272e;color:#f5f5f5;box-shadow:none}
+body .friend-call-menu-panel .friend-call-menu-scroll{background:#111216;padding-top:16px}
+body .friend-call-menu-panel .friend-call-settings{gap:16px}
+body .friend-call-menu-panel .friend-language-switch{align-items:stretch;gap:8px;padding:0;border:0;background:transparent}
+body .friend-call-menu-panel .friend-language-switch-title{font-size:14px;font-weight:650;color:#f5f5f5}
+body .friend-call-menu-panel .friend-language-switch>small{font-size:12px;color:#b8c1ce;text-align:start;line-height:1.45}
+body .friend-call-menu-panel .friend-language-options{box-sizing:border-box;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;max-width:none;padding:4px;border:0;border-radius:14px;background:#24262d}
+body .friend-call-menu-panel .friend-language-options button{appearance:none;-webkit-appearance:none;box-sizing:border-box;min-width:0;min-height:44px;margin:0;padding:6px 4px;border:0;border-radius:10px;background:transparent;color:#cbd2dc;box-shadow:none;font:inherit;font-size:13px;font-weight:550;line-height:1.3;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+body .friend-call-menu-panel .friend-language-options button.selected{background:#3b5276;color:#fff;font-weight:650}
+body .friend-call-menu-panel .friend-language-options button:disabled{opacity:.62;cursor:default}
+body .friend-call-menu-panel .friend-call-menu-preferences{display:grid;gap:0;border-block:1px solid #30323a;padding:4px 0}
+body .friend-call-menu-panel .friend-call-preference-row{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;width:100%;min-height:48px;margin:0;padding:6px 0;border:0;background:transparent;color:#f5f5f5;box-shadow:none;font:inherit;font-size:14px;cursor:pointer}
+body .friend-call-menu-panel .friend-call-preference-label{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+body .friend-call-menu-panel .friend-call-preference-label small{font-size:12px;color:#b8c1ce}
+body .friend-call-menu-panel .friend-call-toggle{position:relative;flex:0 0 42px;height:26px;border-radius:20px;background:#424650}
+body .friend-call-menu-panel .friend-call-toggle::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+body .friend-call-menu-panel .friend-call-preference-row[aria-checked="true"] .friend-call-toggle{background:#5074a8}
+body .friend-call-menu-panel .friend-call-preference-row[aria-checked="true"] .friend-call-toggle::after{inset-inline-start:19px}
+body .friend-call-menu-panel .friend-call-preference-row:disabled{color:#b8c1ce;cursor:default}
+body .friend-call-menu-panel .friend-call-preference-row:disabled .friend-call-toggle{opacity:.55}
+body .friend-call-menu-panel .crew-chat-mode-switch{display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:0;border:0;background:transparent}
+body .friend-call-menu-panel .crew-chat-mode-switch .btn,body .friend-call-menu-panel .teacher-live-change-action{appearance:none;-webkit-appearance:none;background:#25272e;color:#f5f5f5;border:0;border-radius:10px;box-shadow:none;font-size:13px;min-height:44px}
+body .friend-call-menu-panel .teacher-native-help.teacher-live-language-hint{margin:0;padding:0;border:0;background:transparent;color:#b8c1ce;font-size:12px;line-height:1.5}

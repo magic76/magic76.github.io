@@ -107,13 +107,13 @@ test('summary only after 3 user turns or 2 corrections, deduplicated and bounded
  assert.equal(summarizeLearning(msgs,notes.map(n=>({...n,reply:'changed'}))).length,0);
  assert.equal(summarizeLearning(msgs,[]).length,0);
 });
-test('eleven locales have only string leaves, no guestText or followUps alterations; UI interaction sizes',()=>{
+test('eleven locales have only string leaves, complete guestText and followUps; UI interaction sizes',()=>{
+ const {assertVoiceQuotaAndReplies}=require("./helpers/voice-catalog.cjs");
  for(const locale of ['zh-TW','en','ja','ko','es','fr','de','pt-BR','id','vi','th']){
   const data=JSON.parse(read(`web-spa/src/i18n/locales/${locale}/voice.json`));
   assert.deepEqual(Object.keys(data.textChat.learning).sort(),['better','checkButton','checkQuestion','dismiss','listen','modelDownloading','originalPrefix','save','savePhrase','saved','savedNote','savedShort','summaryTitle']);
   assert.ok(Object.values(data.textChat.learning).every(v=>typeof v==='string'&&v.trim()),locale);
-  assert.equal(Object.keys(data.textChat.followUps).length,3);
-  assert.equal(Object.keys(data.guestText).length,25);
+  assertVoiceQuotaAndReplies(data,locale);
  }
  const panel=read('web-spa/src/live/TextChatPanel.tsx');
  const ui=read('web-spa/src/live/TextChatLearning.tsx');

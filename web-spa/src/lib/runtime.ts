@@ -1,6 +1,7 @@
 import {currentBuild} from "../runtime/buildUpdates";
 import type {PlaybackRoute} from "../live/createElementPlayback";
 export type LiveTurn={id?:string;input?:string;output?:string};
+export type LiveToolDiagnostic={event:"setup-ack";model:string;tools:string[]}|{event:"tool-received";model:string;name:string};
 export type LiveSessionOptions={
  createPlaybackRoute?:(context:AudioContext,onLost:()=>void)=>PlaybackRoute;
  separateCaptureContext?:boolean;
@@ -10,7 +11,7 @@ export type LiveSessionOptions={
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
  system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;
- protectOpening?:boolean;onOpeningProtectionChange?:(protectedOpening:boolean)=>void;
+ protectOpening?:boolean;requireOpeningAudio?:boolean;onOpeningProtectionChange?:(protectedOpening:boolean)=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
  tools?:Array<{functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>}>;
@@ -18,7 +19,9 @@ export type LiveSessionOptions={
   onSearchUnavailable?:()=>void;
  onToolCall?:(call:{id?:string;name:string;args?:unknown})=>Record<string,unknown>;
  onToolsUnavailable?:()=>void;
+ onToolDiagnostics?:(event:LiveToolDiagnostic)=>void;
  onStatus?:(value:string)=>void;onState?:(value:string)=>void;onSpeaking?:(value:boolean)=>void;
+ turnWatchdog?:boolean;onTurnWatchdog?:(phase:"checking"|"no-transcript")=>void;
  onListeningPhase?:(phase:"speaking"|"waiting")=>void;onLocalUtteranceEnd?:()=>void;
  onMicHealth?:(status:{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number})=>void;
  onOutputLevel?:(level:number)=>void; // optional output-only PCM envelope
@@ -28,7 +31,7 @@ export type LiveSessionOptions={
  onError?:(error:Error)=>void;onTerminal?:(info?:{status?:string;state?:string})=>void;onRecovered?:(event:{model:string;resumed:boolean})=>void;
 };
 export interface LiveSession{
- ready:boolean;running:boolean;model:string;micMuted:boolean;
+ ready:boolean;running:boolean;model:string;micMuted:boolean;textOnly?:boolean;
  start():Promise<void>;stop(options?:Record<string,unknown>):Promise<void>;setVolume(value:number):void;
  toggleMic():void;enableMicrophone?():Promise<void>;interrupt():boolean;sendText(text:string,trackAsLearnerInput?:boolean):boolean;sendControl?(instruction:string):boolean;sendImage(image:unknown,options?:Record<string,unknown>):boolean;sendVideoFrame?(frame:unknown):boolean;
  getDurationMs():number;
@@ -38,7 +41,7 @@ export interface LiveSession{
 }
 type StoryBook={id:string;title?:string;summary?:string;idea?:string;coverIndex?:number;images?:any[];pages?:any[];currentPage?:number;updatedAt?:string};
 declare global{interface Window{
- CrewAI?:{call:(prompt:string,opt?:{preferLive?:boolean;temperature?:number;maxOutputTokens?:number;timeoutMs?:number;requireComplete?:boolean;thinking?:string;strictModels?:boolean;models?:string[];system?:string;json?:boolean})=>Promise<string>;[key:string]:any} & any;CrewLive?:{Session:new(options:LiveSessionOptions)=>LiveSession};CrewLiveUI?:any;CrewTeacherReport?:any;
+ CrewAI?:{call:(prompt:string,opt?:{preferLive?:boolean;temperature?:number;maxOutputTokens?:number;timeoutMs?:number;textBudgetMs?:number;requireComplete?:boolean;thinking?:string;strictModels?:boolean;models?:string[];system?:string;json?:boolean})=>Promise<string>;[key:string]:any} & any;CrewLive?:{Session:new(options:LiveSessionOptions)=>LiveSession};CrewLiveUI?:any;CrewTeacherReport?:any;
  CrewDB?:any;CrewGeminiVision?:any;CrewTextbookStore?:any;CrewTextbookLesson?:any;
  CrewStoryStore?:{save(book:StoryBook):Promise<StoryBook>;get(id:string):Promise<StoryBook|null>;list():Promise<StoryBook[]>;remove(id:string):Promise<void>;last():Promise<StoryBook|null>};
  CrewStoryGenerator?:any;CrewBookAnalyzer?:any;CrewFortuneProfile?:any;CrewFortuneBaZi?:any;CrewFortuneTarot?:any;CrewFortuneVedic?:any;CrewFortuneVedicEnrich?:any;
@@ -50,7 +53,14 @@ export function loadScript(src:string){
  if(loaded.has(src))return loaded.get(src)!;
  const p=new Promise<void>((resolve,reject)=>{
   const s=document.createElement("script");s.src=src;s.async=false;
-  s.onload=()=>resolve();s.onerror=()=>reject(new Error("無法載入 "+src));document.head.appendChild(s);
+  // A hung PWA/service-worker request must not poison the shared promise cache.
+  const finish=(error?:Error)=>{
+   clearTimeout(timer);s.onload=null;s.onerror=null;
+   if(error){s.remove();reject(error)}else resolve();
+  };
+  const timer=setTimeout(()=>finish(new Error("Script load timeout: "+src)),15_000);
+  s.onload=()=>finish();s.onerror=()=>finish(new Error("無法載入 "+src));
+  try{document.head.appendChild(s)}catch(error){finish(error instanceof Error?error:new Error("Script load failed"))}
  });
  loaded.set(src,p);
  // A failed warm-up should not poison every future retry in this tab.

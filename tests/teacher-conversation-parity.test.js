@@ -93,3 +93,26 @@ test("teacher natural coaching respects all language modes and does not inject c
  assert.match(live,/COACH CONTROL — review mode/);
  assert.match(live,/TeacherTextCourseChat.*system=\{system\+/);
 });
+
+test("all tutor language and conversation modes prioritize specific feedback over praise",()=>{
+ const build=buildPolicy();
+ for(const teachingMode of ["beginner","bilingual","immersion"]){
+  for(const conversationMode of ["natural","practice"]){
+   const prompt=build({...input,teachingMode,conversationMode});
+   assert.match(prompt,/ACTIONABLE TEACHER FEEDBACK/);
+   assert.match(prompt,/For ordinary correct answers, respond to the content or move straight/);
+   assert.match(prompt,/Never praise an incorrect or incomplete answer as correct/);
+   assert.match(prompt,/do not repeat praise on consecutive turns/);
+   assert.match(prompt,/identify the specific issue, model the correct natural expression, and briefly explain why/);
+   assert.match(prompt,/wait for the answer before moving on/);
+   assert.match(prompt,/When the same issue recurs within the session/);
+   assert.match(prompt,/Respect an explicit request for no corrections/);
+   assert.match(prompt,/takes priority over any persona-specific encouragement/);
+  }
+ }
+});
+test("immersive roleplay excludes tutor praise and correction policy",()=>{
+ const prompt=buildPolicy()({...input,mode:"roleplay",conversationMode:"practice"});
+ assert.doesNotMatch(prompt,/ACTIONABLE TEACHER FEEDBACK|PROACTIVE SPEAKING LOOP/);
+ assert.match(prompt,/Never provide unsolicited corrections/);
+});

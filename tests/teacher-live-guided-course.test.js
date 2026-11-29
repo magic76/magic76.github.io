@@ -1,0 +1,49 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const {stripTypeScriptTypes}=require("node:module");
+const read=p=>fs.readFileSync(require("node:path").join(__dirname,"..","web-spa/src",p),"utf8");
+const api={};
+vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{nextCourseStage,liveCourseHref,liveCoursePolicy,COURSE_STAGES})",{api});
+test("guided course stage is sequential and refuses malformed, repeated or skipped stage",()=>{
+ assert.equal(api.nextCourseStage(0,{stage:"model"}),1);
+ assert.equal(api.nextCourseStage(1,{stage:"practice"}),2);
+ for(const input of [null,{}, {stage:"intro"},{stage:"recap"},{stage:4}])assert.equal(api.nextCourseStage(0,input),null);
+ assert.equal(api.nextCourseStage(4,{stage:"recap"}),null);
+});
+test("guided course policy uses native visual tool only when available",()=>{
+ const lesson={titleEn:"Coffee",scene:"Cafe",missions:[{titleEn:"Order coffee"}]};
+ assert.match(api.liveCoursePolicy(lesson,true),/Call render_reply proactively/);
+ assert.doesNotMatch(api.liveCoursePolicy(lesson,false),/Call render_reply proactively/);
+ assert.equal(api.liveCourseHref("a b"),"/teacher/live?mode=guided-course&lesson=a%20b");
+});
+test("guided course is additive and roleplay remains accessible",()=>{
+ const page=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx");
+ assert.match(page,/const isRoleplay=!isGuidedCourse/);
+ assert.match(page,/\(!course\|\|isGuidedCourse\)&&Boolean\(geminiKey\(\)\)/);
+ assert.match(page,/<LiveCourseProgress/);
+ assert.match(brief,/liveCourseHref\(lesson.id\)/);
+ assert.match(brief,/mode=course&lesson=/);
+ assert.match(read("pages/LearnHubExtras.tsx"),/to=\{liveCourseHref\(lesson.id\)\}/);
+});
+
+
+test("specialty briefings prioritize free material and make AI coaching optional without changing scenario routes",()=>{
+ const brief=read("teacher/CourseBriefing.tsx");
+ const top=brief.indexOf('<h1 id="crew-briefing-title">');
+ const primary=brief.indexOf('{!lesson.specialty&&<Link className="btn primary crew-learning-full-cta"');
+ const material=brief.indexOf('{lesson.specialty&&<TopicCourseMaterial');
+ const goals=brief.indexOf('<ol className="crew-course-briefing-missions">');
+ const optional=brief.indexOf('{lesson.specialty?<section className="crew-topic-optional-practice"');
+ assert.ok(top>=0&&primary>top&&material>primary&&goals>material&&optional>goals);
+ assert.equal(brief.match(/<TopicCourseMaterial\b/g)?.length,1);
+ assert.match(brief.slice(optional),/className="btn secondary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
+ assert.match(brief.slice(optional),/閱讀與自行練習不需要 AI/);
+ assert.match(brief.slice(optional),/lesson.specialty==="writing"/);
+ assert.match(brief,/mode=course&lesson=/);
+ assert.match(brief,/閱讀教學文件/);
+ assert.match(brief,/AI 發音練習/);
+ assert.doesNotMatch(brief,/CrewAI|ensureCore|useLiveSession|geminiKey|saveLessonProgress|saveTextLessonProgress/);
+ assert.match(read("teacher/TopicCourseMaterial.tsx"),/id="teaching-material"/);
+});

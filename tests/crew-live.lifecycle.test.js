@@ -1357,3 +1357,99 @@ test("opt-in Gemini native ASR hints stay on the existing socket and do not chan
   await session.stop({silentStatus:true,emitTerminal:false});
  }
 });
+
+
+test("teacher protected opening retries one completed silent turn and waits for audio drain",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+    openingPrompt:"Welcome",protectOpening:true,requireOpeningAudio:true});
+  const starting=session.start();
+  const socket=await waitForSocket(0);
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const openings=()=>socket.sent.filter(item=>item.clientContent?.turns?.[0]?.parts?.[0]?.text==="Welcome").length;
+  assert.equal(openings(),1);
+  socket.message({serverContent:{turnComplete:true}});
+  assert.equal(openings(),2);
+  assert.equal(session.activeAttempt.openingProtected,true);
+  session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(0.2)}});
+  assert.equal(socket.sent.filter(item=>item.realtimeInput?.audio).length,0);
+  socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(2400).toString("base64")}}]},turnComplete:true}});
+  assert.equal(session.openingSettled,true);
+  assert.equal(openings(),2);
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
+test("teacher silent opening retry is bounded and unlocks after the second empty turn",async()=>{
+  resetSockets();const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+    openingPrompt:"Welcome",protectOpening:true,requireOpeningAudio:true});
+  const starting=session.start();const socket=await waitForSocket(0);
+  socket.open();socket.message({setupComplete:{}});await starting;
+  socket.message({serverContent:{turnComplete:true}});
+  socket.message({serverContent:{turnComplete:true}});
+  assert.equal(socket.sent.filter(item=>item.clientContent?.turns?.[0]?.parts?.[0]?.text==="Welcome").length,2);
+  assert.equal(session.activeAttempt.openingProtected,false);
+  assert.equal(session.getHealthSnapshot().openingDecision,"no-audio");
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
+test("teacher BYOK recovery retries same selected model once before opening audio",async()=>{
+  resetSockets();const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+    openingPrompt:"Welcome",protectOpening:true,requireOpeningAudio:true});
+  const starting=session.start();const first=await waitForSocket(0);
+  first.open();first.message({setupComplete:{}});await starting;
+  first.message({error:{code:500,status:"INTERNAL",message:"retry opening"}});
+  const second=await waitForSocket(1);second.open();second.message({setupComplete:{}});await wait(10);
+  assert.equal(second.sent.filter(item=>item.clientContent?.turns?.[0]?.parts?.[0]?.text==="Welcome").length,1);
+  assert.equal(session.activeAttempt.openingProtected,true);
+  assert.equal(session.openingAttempts,2);
+  assert.equal(session.interrupt(),true);
+  assert.equal(session.openingSettled,true);
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
+test("stream transcript preserves explicit word boundaries and English sentence spacing",()=>{
+ const merge=CrewLive.__test.mergeTranscript;
+ assert.equal(merge("That's great!","Notice how"),"That's great! Notice how");
+ assert.equal(merge("a /t/ sound.","Did you"),"a /t/ sound. Did you");
+ assert.equal(merge("I really"," really"),"I really really");
+ assert.equal(merge("we worked","during the day"),"we worked during the day");
+ assert.equal(merge("Hello","Hello there"),"Hello there");
+ assert.equal(merge("你好","世界"),"你好世界");
+});
+
+
+test("explicit mute sends one audioStreamEnd while keeping capture active",async()=>{
+ resetSockets();const {deps,track}=makeDeps([]);
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps});
+ const starting=session.start();const socket=await waitForSocket(0);socket.open();socket.message({setupComplete:{}});await starting;
+ session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(0.1)}});
+ session.setMicMuted(true);session.setMicMuted(true);
+ assert.equal(socket.sent.filter(x=>x.realtimeInput?.audioStreamEnd).length,1);
+ assert.equal(track.enabled,true);assert.equal(track.stopped,false);
+ session.setMicMuted(false);
+ session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(0.1)}});
+ assert.equal(socket.sent.filter(x=>x.realtimeInput?.audio).length,2);
+ await session.stop({silentStatus:true,emitTerminal:false});
+});
+test("stalled voice turn checks at 8s and resumes at 15s without synthetic input",async()=>{
+ resetSockets();const {deps,track}=makeDeps([]),timers=new Map(),phases=[];
+ deps.setTimeout=(fn,ms)=>{if(ms===8000||ms===7000){const id=Symbol();timers.set(id,{fn,ms});return id}return setTimeout(fn,ms)};
+ deps.clearTimeout=id=>{if(typeof id==="symbol")timers.delete(id);else clearTimeout(id)};
+ const fire=ms=>{const entry=[...timers].find(([,v])=>v.ms===ms);assert.ok(entry);timers.delete(entry[0]);entry[1].fn()};
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,maxResumeAttempts:2,connectTimeoutMs:100,turnWatchdog:true,deps,onTurnWatchdog:v=>phases.push(v)});
+ const starting=session.start();const socket=await waitForSocket(0);socket.open();socket.message({setupComplete:{}});await starting;
+ assert.equal(timers.size,0);
+ socket.message({sessionResumptionUpdate:{resumable:true,newHandle:"resume-test"}});
+ socket.message({serverContent:{inputTranscription:{text:"Hello"}}});
+ fire(8000);assert.deepEqual(phases,["checking"]);fire(7000);
+ const resumed=await waitForSocket(1);resumed.open();resumed.message({setupComplete:{}});await wait(5);
+ assert.equal(resumed.sent[0].setup.sessionResumption.handle,"resume-test");
+ assert.equal(track.stopped,false);assert.equal(session.getHealthSnapshot().resumeAttempts,1);
+ resumed.message({serverContent:{outputTranscription:{text:"Hi"},turnComplete:true}});
+ assert.equal(timers.size,0);assert.equal(session.getTranscript()[0].input,"Hello");
+ assert.equal(resumed.sent.some(x=>x.clientContent),false);
+ await session.stop({silentStatus:true,emitTerminal:false});
+});

@@ -5,17 +5,18 @@ import {COURSE_SEO} from "./course-seo.mjs";
 import {GAME_SEO_SLUGS} from "./game-seo.mjs";
 import {seoLastmod} from "./seo-lastmod.mjs";
 import {previewUrl} from "./social-og.mjs";
+import {SEO_ORIGIN,canonicalUrl,alternatesFor,alternateTags,BASE_SEO_LOCALES} from "./seo-publication.mjs";
 // Public static landing pages are separate from the Web App HashRouter.
-const ORIGIN = "https://koolo.app";
+const ORIGIN = SEO_ORIGIN;
 const PAGES = [
   {
     "slug": "",
     "nav": "首頁",
-    "title": "Koolo 酷囉｜AI 英文口說練習與 AI 朋友聊天",
-    "description": "和 AI 老師練英文、與 AI 朋友自然聊天，探索互動遊戲與故事。不用下載，開啟瀏覽器即可免費體驗。",
-    "eyebrow": "ONE SPACE, MANY POSSIBILITIES",
-    "heading": "你的 AI 夥伴，從學習到探索。",
-    "intro": "用 Koolo 老師與朋友練習語言、和故事角色一起閱讀、從不同角度認識自己，再透過每日研發情報發現值得研究的新方向。",
+    "title": "Koolo 酷囉｜即時 AI 語音對話、英文口說練習",
+    "description": "與即時 AI 英文老師自由對話、體驗互動白板教學、和 AI 朋友語音聊天。回應依你當下的問題生成，不用下載即可在瀏覽器體驗。",
+    "eyebrow": "LIVE AI · LEARN, CHAT & PLAY",
+    "heading": "不是照著劇本，而是跟著你互動。",
+    "intro": "和 AI 老師、AI 朋友即時語音對話，依你的問題展開教學或聊天。也能一起創作故事、探索命盤與玩遊戲。",
     "primary": {
       "text": "開啟 Koolo Web",
       "href": "/crew-app/#/"
@@ -33,7 +34,7 @@ const PAGES = [
       {
         "label": "LANGUAGE",
         "title": "Koolo Teacher",
-        "body": "AI 語言老師、Koolo 朋友、口說練習和教材陪讀。",
+        "body": "AI 老師即時口說教學、互動白板與 AI 朋友自由聊天。",
         "href": "/teacher/",
         "link": "認識語言學習"
       },
@@ -88,18 +89,18 @@ const PAGES = [
   {
     "slug": "teacher",
     "nav": "Teacher",
-    "title": "AI 英文口說練習｜和老師、AI 朋友自然對話｜Koolo Teacher",
-    "description": "想練英文卻找不到語伴？和 Koolo Teacher 的 AI 老師練習發音、日常情境，也能和不同個性的 AI 朋友自然聊天。語音提供免費試用。",
+    "title": "AI 英文老師｜即時語音口說練習與互動白板｜Koolo",
+    "description": "和 Koolo AI 英文老師即時語音對話，依你的問題練習口說、文法與發音，透過互動白板呈現教學內容。語音提供免費試用。",
     "eyebrow": "KOOLO LEARN",
-    "heading": "讓語言練習，更像真的在對話。",
-    "intro": "想認真學習時，找 Koolo 老師；想自在聊天時，找有不同個性與背景的 Koolo 朋友。透過語音互動，練習日常與實際情境。",
+    "heading": "跟 AI 老師即時對話，依你的問題學英文。",
+    "intro": "AI 老師會依你當下說的話提供回應，也能在互動白板呈現教材。想自由聊天時，選擇不同個性的 AI 朋友，不必照固定劇本。",
     "primary": {
       "text": "開始語言練習",
       "href": "/crew-app/#/teacher/practice"
     },
     "secondary": {
       "text": "探索 Koolo 朋友",
-      "href": "/crew-app/#/teacher/roles?mode=friends"
+      "href": "/chat"
     },
     "visualLabel": "SPEAK & LEARN",
     "visualTitle": "老師教學 × 朋友聊天",
@@ -110,12 +111,12 @@ const PAGES = [
       {
         "label": "01 / TUTOR",
         "title": "Koolo 老師",
-        "body": "透過語音進行口說練習、發音與語句回饋，適合有明確學習目標的練習。"
+        "body": "透過即時語音練習口說，取得發音與語句回饋；互動白板可依問題展開教學。"
       },
       {
         "label": "02 / FRIENDS",
         "title": "Koolo 朋友",
-        "body": "挑選不同角色，進行偏自然、沉浸式的目標語言聊天。"
+        "body": "挑選不同角色，進行即時生成的目標語言對話，而非固定問答。"
       },
       {
         "label": "03 / PRACTICE",
@@ -152,8 +153,8 @@ const PAGES = [
   {
     "slug": "story",
     "nav": "Story",
-    "title": "Koolo Story｜AI 故事創作、語音朗讀與親子陪讀",
-    "description": "Koolo Story 讓你和 AI 一起創作故事、聆聽語音朗讀，也能用照片搭配手邊的實體書進行陪讀。探索 Web 故事書架與閱讀體驗。",
+    "title": "Koolo Story｜AI 互動故事創作、語音朗讀與陪讀",
+    "description": "和 AI 一起創作故事、透過語音互動討論內容，也能聆聽朗讀或使用實體書照片陪讀。故事創作依你的想法生成。",
     "eyebrow": "KOOLO STORY",
     "heading": "從一個想法，走進一段故事。",
     "intro": "和阿奇一起創作、閱讀，或拿起手邊的故事書。保留故事閱讀的樂趣，把語音互動融入共讀時間。",
@@ -346,11 +347,11 @@ const EN_PAGES = [
   {
     "slug": "",
     "nav": "Home",
-    "title": "Koolo – AI English Speaking Practice & AI Friends",
-    "description": "Practice English with AI tutors, talk naturally with AI friends, and explore interactive games and stories. Start free in your browser.",
-    "eyebrow": "ONE SPACE, MANY POSSIBILITIES",
-    "heading": "Your AI companions for learning and exploring.",
-    "intro": "Practice speaking with a Koolo teacher or friend, read stories together, explore personal charts, and discover useful AI research—all in one place.",
+    "title": "Koolo | Live AI Voice Chat & English Speaking Practice",
+    "description": "Practice English with live AI tutors, explore interactive whiteboard lessons, and talk with AI friends. Responses adapt to what you say, right in your browser.",
+    "eyebrow": "LIVE AI · LEARN, CHAT & PLAY",
+    "heading": "Not a script. A conversation that follows you.",
+    "intro": "Speak with live AI tutors and friends that respond to your questions as you go. Create stories, explore personal charts, and play games together.",
     "primary": {
       "text": "Open Koolo Web",
       "href": "/crew-app/#/"
@@ -368,7 +369,7 @@ const EN_PAGES = [
       {
         "label": "LANGUAGE",
         "title": "Koolo Teacher",
-        "body": "AI tutors and conversational friends for speaking practice, vocabulary, and guided reading.",
+        "body": "Live AI speaking practice, interactive whiteboard lessons, and free-form conversation with AI friends.",
         "href": "/en/teacher/",
         "link": "Explore language learning"
       },
@@ -423,18 +424,18 @@ const EN_PAGES = [
   {
     "slug": "teacher",
     "nav": "Teacher",
-    "title": "AI English Speaking Practice with Tutors & Friends | Koolo Teacher",
-    "description": "Practice spoken English with an AI tutor or talk naturally with Koolo Friends. Build confidence with real-life scenarios and try a free voice session.",
+    "title": "Live AI English Tutor & Interactive Whiteboard | Koolo",
+    "description": "Practice English with a live AI tutor, get speaking and grammar feedback, and explore interactive whiteboard lessons based on your questions. Try a free voice session.",
     "eyebrow": "KOOLO LEARN",
-    "heading": "Language practice that feels like a real conversation.",
-    "intro": "Choose a Koolo teacher when you want guided learning and feedback. Pick a Koolo Friend when you'd rather chat naturally with a character who has their own personality and background.",
+    "heading": "Speak with a live AI tutor and learn from your own questions.",
+    "intro": "A live AI tutor responds to what you say and can present teaching material on an interactive whiteboard. Choose an AI friend for free-form conversation rather than a fixed script.",
     "primary": {
       "text": "Start language practice",
       "href": "/crew-app/#/teacher/practice"
     },
     "secondary": {
       "text": "Meet Koolo Friends",
-      "href": "/crew-app/#/teacher/roles?mode=friends"
+      "href": "/chat"
     },
     "visualLabel": "SPEAK & LEARN",
     "visualTitle": "Learn with teachers. Talk with friends.",
@@ -445,12 +446,12 @@ const EN_PAGES = [
       {
         "label": "01 / TUTOR",
         "title": "Koolo Teachers",
-        "body": "Practice speaking with an AI tutor, receive pronunciation and phrasing feedback, and follow your learning goals."
+        "body": "Practice speaking in real time, receive pronunciation and phrasing feedback, and explore interactive whiteboard lessons driven by your questions."
       },
       {
         "label": "02 / FRIENDS",
         "title": "Koolo Friends",
-        "body": "Meet characters with different personalities and enjoy more immersive conversations in your target language."
+        "body": "Meet characters with different personalities and enjoy conversations generated in response to what you say."
       },
       {
         "label": "03 / PRACTICE",
@@ -487,8 +488,8 @@ const EN_PAGES = [
   {
     "slug": "story",
     "nav": "Story",
-    "title": "Koolo Story | AI Storytelling, Narration and Family Reading",
-    "description": "Create stories, enjoy AI narration, and read together with Koolo Story. You can also photograph pages from a physical book and explore a guided reading experience.",
+    "title": "Koolo Story | Interactive AI Stories, Narration & Reading",
+    "description": "Create AI stories from your ideas, discuss stories through voice interaction, enjoy narration, or photograph pages from a physical book for guided reading.",
     "eyebrow": "KOOLO STORY",
     "heading": "Turn a simple idea into a story worth sharing.",
     "intro": "Create a new story, browse your reading shelf, or pick up a book you already own. Koolo Story brings voice interaction into reading time.",
@@ -680,7 +681,7 @@ const EN_PAGES = [
 const CSS = ":root{color-scheme:light;--ink:#172034;--muted:#687185;--line:#e4e8ef;--paper:#f7f8fb;--accent:#5267eb;--accent2:#8a65dc;--white:#fff}\n*{box-sizing:border-box}html{scroll-behavior:smooth;scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}body{margin:0;background:var(--white);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"Noto Sans TC\",sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:5px}h1,h2,h3,p{margin-top:0}h1,h2,h3{line-height:1.23;letter-spacing:-.045em}p{color:var(--muted)}.shell{width:min(1120px,calc(100% - 48px));margin-inline:auto}\n.skip-link{position:absolute;left:16px;top:-80px;padding:10px 16px;background:var(--ink);color:white;z-index:99}.skip-link:focus{top:10px}\n.site-header{background:rgba(255,255,255,.94);border-bottom:1px solid var(--line)}.header-inner{width:min(1180px,calc(100% - 48px));margin:auto;min-height:84px;display:flex;align-items:center;justify-content:space-between;gap:22px}.brand{display:inline-flex;align-items:center;gap:10px;font-size:23px;font-weight:850;letter-spacing:-.055em;white-space:nowrap}.brand-symbol{display:grid;place-items:center;background:var(--ink);color:white;border-radius:12px;width:36px;height:36px;font-size:25px;font-weight:400;letter-spacing:0}.brand-dot{color:var(--accent)}nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:23px}nav a,.footer-nav a{font-size:13px;color:#5e6778;font-weight:650;transition:color .2s}nav a:hover,nav a[aria-current],.footer-nav a:hover{color:var(--accent)}.header-cta{white-space:nowrap;border:1px solid var(--line);padding:9px 15px;border-radius:999px;font-size:12px;font-weight:750}.header-cta:hover{border-color:var(--accent);color:var(--accent)}\n.hero{display:grid;grid-template-columns:1fr .95fr;gap:62px;align-items:center;min-height:610px;padding-block:80px 90px}.eyebrow,.section-kicker{display:inline-flex;align-items:center;gap:11px;letter-spacing:.15em;font-size:10px;font-weight:850;color:var(--accent)}.eyebrow-line{height:2px;width:26px;background:var(--accent)}.hero h1{font-size:clamp(38px,4.3vw,62px);margin:23px 0}.hero-desc{max-width:580px;font-size:16px;line-height:1.95}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 16px}.button{min-height:48px;display:inline-flex;gap:26px;align-items:center;justify-content:space-between;padding:12px 20px;border-radius:12px;font-weight:760;font-size:13px;transition:transform .2s,box-shadow .2s}.button:hover{transform:translateY(-2px)}.button.primary{background:var(--ink);color:white;box-shadow:0 12px 30px rgba(31,42,70,.13)}.button.secondary{background:#f0f2f8;color:var(--ink)}.hint{font-size:11px;margin:0;line-height:1.8}\n.hero-visual{position:relative;min-height:400px;display:grid;place-items:center;isolation:isolate}.hero-visual:before{content:\"\";position:absolute;inset:2% 0;background:linear-gradient(142deg,#f3f6ff,#f7f2fc 74%);border:1px solid #ebeefa;border-radius:40px;z-index:-2}.visual-orb{position:absolute;border-radius:50%;filter:blur(3px);z-index:-1}.visual-orb.one{width:180px;height:180px;background:#dce6ff;top:4%;right:0}.visual-orb.two{width:120px;height:120px;background:#e8dafa;bottom:4%;left:4%}.visual-card{width:min(340px,82%);min-height:292px;padding:28px;background:rgba(255,255,255,.88);backdrop-filter:blur(9px);border:1px solid white;border-radius:25px;box-shadow:0 32px 66px rgba(72,78,119,.12);display:flex;flex-direction:column;align-items:flex-start}.visual-tag{font-size:10px;letter-spacing:.13em;font-weight:800;color:#5c6980}.status-dot{display:inline-block;width:7px;height:7px;background:#6fcaaa;border-radius:50%;margin-right:7px}.visual-icon{display:grid;place-items:center;width:80px;height:80px;margin-top:30px;border-radius:26px;background:linear-gradient(145deg,#dfe6ff,#f0e8fd);color:#616bdd;font-size:46px}.visual-card strong{font-size:22px;margin-top:18px;letter-spacing:-.035em}.visual-card p{font-size:12px;margin:8px 0 auto}.visual-foot{font-size:9px;letter-spacing:.14em;font-weight:800;color:#8992a4;margin-top:15px}\n.section{padding-block:90px}.section-lead{max-width:720px;margin-bottom:30px}.section h2,.final-cta h2{font-size:clamp(28px,3vw,40px);margin:13px 0}.section-lead p{font-size:14px;line-height:1.85}.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.feature-grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.feature{border:1px solid var(--line);border-radius:20px;background:white;padding:28px 24px;min-height:235px;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}.feature:hover{border-color:#bbc4fa;transform:translateY(-2px)}.feature-label{font-size:10px;letter-spacing:.12em;font-weight:800;color:var(--accent)}.feature h3{font-size:20px;margin:18px 0 10px}.feature p{font-size:13px;line-height:1.85}.text-link{font-size:12px;color:var(--accent);font-weight:800;margin-top:auto;padding-top:12px}.text-link:hover{text-decoration:underline}\n.section-muted{background:var(--paper)}.steps-wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:80px}.steps-intro h2{max-width:400px}.steps-intro p{font-size:13px}.steps{list-style:none;margin:0;padding:0}.steps li{display:flex;gap:22px;padding:21px 0;border-bottom:1px solid #dfe3ec}.steps li:first-child{padding-top:0}.steps li:last-child{border-bottom:0}.step-num{font-size:12px;font-weight:900;letter-spacing:.09em;color:var(--accent);padding-top:3px}.steps h3{font-size:17px;margin:0 0 7px}.steps p{font-size:13px;margin:0;line-height:1.85}.questions{display:grid;grid-template-columns:.7fr 1.3fr;gap:70px}.faq details{border-bottom:1px solid var(--line);padding:19px 0}.faq summary{font-size:15px;font-weight:750;cursor:pointer;list-style-position:outside}.faq p{font-size:13px;line-height:1.9;margin:13px 0 0}.final-cta{background:linear-gradient(125deg,#eff2ff,#f7f1fc);border:1px solid #e8e9fb;border-radius:26px;margin-block:20px 100px;padding:50px;text-align:center}.final-cta p{font-size:13px}.final-cta .button{margin-top:18px}\n.site-footer{background:#f8f9fc;border-top:1px solid var(--line);padding-block:58px 30px}.site-footer .shell{display:flex;justify-content:space-between;gap:22px;flex-wrap:wrap}.site-footer p{font-size:12px;margin-top:9px}.footer-nav{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}.footer-bottom{width:100%;border-top:1px solid var(--line);margin-top:35px;padding-top:18px;display:flex;gap:22px;color:#7f8797;font-size:11px}.footer-bottom a:hover{text-decoration:underline}\n@media(max-width:1040px){.header-inner{flex-wrap:wrap;padding:14px 0}nav{order:3;width:100%;justify-content:flex-start;gap:18px}.hero{gap:30px}.feature-grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media(max-width:700px){.shell,.header-inner{width:min(100% - 32px,1120px)}.header-inner{gap:12px}nav{gap:14px;overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;padding:3px 0 8px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav a{font-size:12px}.brand{font-size:20px}.brand-symbol{width:33px;height:33px}.header-cta{margin-left:auto;font-size:11px}.hero{grid-template-columns:1fr;min-height:0;padding-block:62px 48px;gap:30px}.hero h1{font-size:38px}.hero-desc{font-size:14px}.hero-visual{min-height:315px}.hero-visual:before{border-radius:28px}.visual-card{min-height:240px}.visual-icon{margin-top:18px;width:60px;height:60px;font-size:36px}.section{padding-block:58px}.feature-grid,.feature-grid.four{grid-template-columns:1fr}.feature{min-height:0;padding:22px}.steps-wrap,.questions{grid-template-columns:1fr;gap:24px}.steps-intro h2{max-width:none}.final-cta{margin-block:0 55px;padding:36px 18px}.footer-nav{gap:15px}.site-footer{padding-top:42px}}\n@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button,.feature{transition:none}}\n\n.language-switch{display:inline-flex;gap:5px;padding:4px;background:#f1f3f8;border-radius:999px;white-space:nowrap}\n.language-switch a{padding:4px 9px;border-radius:999px;color:#6b768c;font-weight:800;font-size:11px}\n.language-switch a[aria-current=\"page\"]{background:white;color:#263556;box-shadow:0 2px 8px #23304912}\n@media(max-width:700px){.language-switch{margin-left:auto}.header-cta{margin-left:0}.header-inner{justify-content:space-between}}\n";
 function escapeHTML(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 
-function pageUrl(slug,locale){return ORIGIN+"/"+(locale==="en"?"en/":"")+(slug?slug+"/":"")}
+function pageUrl(slug,locale){return canonicalUrl(locale==="zh"?"zh-TW":locale,"/"+slug)}
 
 function jsonScript(data){return JSON.stringify(data).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026")}
 
@@ -770,7 +771,7 @@ return `<!doctype html>
 }
 
 const GAME_SLUGS=["games",...GAME_SEO_SLUGS.map(slug=>"games/"+slug)];
-function renderSitemap(){const xml=(slug,locale)=>`    <xhtml:link rel="alternate" hreflang="zh-Hant" href="${pageUrl(slug,"zh")}"/>\n    <xhtml:link rel="alternate" hreflang="en" href="${pageUrl(slug,"en")}"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(slug,"zh")}"/>`;
+function renderSitemap(){const xml=slug=>alternateTags(alternatesFor("/"+slug,BASE_SEO_LOCALES),true).map(tag=>"    "+tag).join("\n");
 return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${PAGES.map(p=>p.slug).concat(GAME_SLUGS,COURSE_SEO.map(c=>"teacher/course/"+c.slug)).flatMap(slug=>["zh","en"].map(locale=>`  <url>\n    <loc>${pageUrl(slug,locale)}</loc>\n    <lastmod>${seoLastmod(slug)}</lastmod>\n${xml(slug,locale)}\n  </url>`)).join("\n")}\n</urlset>\n`}
 
 function renderRobots(){return `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`}

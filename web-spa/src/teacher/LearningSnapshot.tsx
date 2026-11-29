@@ -25,7 +25,7 @@ export function LearningSnapshot({compact=false}:{compact?:boolean}={}){
    <div><strong>{lessons===null?"—":`${lessons} / ${COURSE_LESSONS.length}`}</strong><span>{en?"Lessons":"完成課程"}</span></div>
    <div><strong>{due??"—"}</strong><span>{en?"Due for review":"待複習"}</span></div>
   </div>
-  {available&&<Link className="btn secondary small" to="/teacher/phrasebook" style={{minHeight:44,display:"inline-flex",alignItems:"center",justifyContent:"center"}}>{en?"Review phrases":"複習片語"} →</Link>}
+  {available&&<Link className="btn secondary small" to="/teacher/phrasebook?view=review&due=1" style={{minHeight:44,display:"inline-flex",alignItems:"center",justifyContent:"center"}}>{en?"Review saved items":"複習收藏"} →</Link>}
  </section>;
  return <section className="section panel" aria-label={en?"Learning progress":"學習進度"} style={{display:"grid",gap:12}}>
   <div className="section-head"><h2>{en?"Your progress":"你的學習進度"}</h2><small>{en?"Saved on this device":"儲存在這台裝置"}</small></div>
@@ -36,7 +36,7 @@ export function LearningSnapshot({compact=false}:{compact?:boolean}={}){
   </div>
   <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
    <Link className="btn secondary small" to="/teacher/reports">{en?"View reports":"查看報告"} <Arrow/></Link>
-   {available&&<Link className="btn secondary small" to="/teacher/phrasebook">{en?"Review phrases":"複習片語"}{due!==null&&due>0?` (${due})`:""} <Arrow/></Link>}
+   {available&&<Link className="btn secondary small" to="/teacher/phrasebook?view=review&due=1">{en?"Review saved items":"複習收藏"}{due!==null&&due>0?` (${due})`:""} <Arrow/></Link>}
   </div>
  </section>;
 }

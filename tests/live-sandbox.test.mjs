@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import ts from "typescript";
+import {stripTypeScriptTypes} from "node:module";
 const source=readFileSync(new URL("../web-spa/src/sandbox/world.ts",import.meta.url),"utf8");
-const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+// The world module uses erasable TS syntax; Node 22 executes the real source.
+// The app compiler need not expose the legacy TypeScript JS transpiler API.
+const js=stripTypeScriptTypes(source,{mode:"strip"});
 const {fresh,apply,step,observe}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
 const spawn=(id,x=.5,y=.5,more={})=>({op:"spawn",id,shape:"circle",x,y,...more});
 test("sandbox scene operations atomic and bounded",()=>{

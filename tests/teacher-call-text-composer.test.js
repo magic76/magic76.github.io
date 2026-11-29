@@ -6,7 +6,7 @@ const {Session}=require("../crew-live.js");
 test("teacher voice composer uses the current session and stays out of the text-only route",()=>{
  const page=readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
  const composer=readFileSync("web-spa/src/friends/FriendUnifiedComposer.tsx","utf8");
- assert.match(page,/textMode\?<TeacherTextCourseChat[\s\S]*?\(sessionActive\|\|interruptedCaptions\)&&!endingCourse&&<FriendUnifiedComposer live=\{live\} connectedOnly\/>/);
+ assert.match(page,/textMode\?<TeacherTextCourseChat[\s\S]*?\(sessionActive\|\|interruptedCaptions\)&&!endingCourse&&<FriendUnifiedComposer live=\{live\} connectedOnly \{\.\.\.composerDock\.composerProps\}\/>/);
  assert.match(page,/useFriendTextViewport\(!textMode,stage\)/);
  assert.match(composer,/connectedOnly&&!connected/);
  assert.match(composer,/connectedOnly\?live\.sendText\(text,true\)/);

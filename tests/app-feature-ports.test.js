@@ -65,9 +65,9 @@ test("unified React router owns all Crew product surfaces",()=>{
 test("Teacher React mirrors native app feature names",()=>{
  const practice=fs.readFileSync(path.join(root,"web-spa/src/teacher/PracticePage.tsx"),"utf8");
  const learn=fs.readFileSync(path.join(root,"web-spa/src/teacher/LearnPage.tsx"),"utf8");
- const roles=fs.readFileSync(path.join(root,"web-spa/src/teacher/RolesPage.tsx"),"utf8");
+ const hub=fs.readFileSync(path.join(root,"web-spa/src/pages/CrewSectionPage.tsx"),"utf8");
  const tutor=fs.readFileSync(path.join(root,"web-spa/src/teacher/TutorPage.tsx"),"utf8");
- const combined=practice+"\n"+learn+"\n"+roles+"\n"+tutor;
+ const combined=practice+"\n"+learn+"\n"+hub+"\n"+tutor;
  const zh=readUiLocale("teacher");
  for(const label of ["practice.teacher","practice.friend","practice.textbook","practice.vocab","practice.course","practice.pronunciation"]){
   const [section,key]=label.split(".");
@@ -270,8 +270,8 @@ test("Fortune keeps Live as secondary help instead of a primary product surface"
  const tarot=fs.readFileSync(path.join(root,"web-spa/src/fortune/result/TarotTabs.tsx"),"utf8");
  const vedic=fs.readFileSync(path.join(root,"web-spa/src/fortune/result/VedicTabs.tsx"),"utf8");
  assert.ok(!layout.includes("/fortune/live"),"Fortune primary tabs should be data/history only");
- assert.ok(home.includes("readFortuneHistoryPreviews(30)"),"Latest saved chart is central");
- assert.ok(home.includes("prepareFriendExplanation"),"Friend narration is an explicit optional action");
+ assert.ok(home.includes("readFortuneHistoryPreviews(30)"),"Saved charts remain accessible through history");
+ assert.ok(!home.includes("prepareFriendExplanation"),"Duplicate continuation card no longer launches narration from the hub");
  assert.ok(!home.includes("開始對話"),"Fortune home should not lead with teacher chat");
  assert.ok(reading.includes('t("reading.askMore")'),"Live help should stay collapsed behind a follow-up affordance");
  assert.equal(readUiLocale("fortune").reading.askMore,"想再問清楚一點？");
@@ -483,8 +483,8 @@ test("Teacher Web mirrors Android authored course map and daily coordinator",()=
  assert.ok(course.includes("lessonUnlocked"));
  assert.ok(course.includes('t("course.intro",{tracks:COURSE_TRACKS.length,units:COURSE_UNITS.length,lessons:COURSE_LESSONS.length})'));
  assert.ok(readUiLocale("teacher").course.intro.includes("{{lessons}}"));
- assert.ok(live.includes("evaluateCourseSession"));
- assert.ok(live.includes("saveLessonProgress"));
+ assert.ok(!live.includes("evaluateCourseSession"));
+ assert.ok(live.includes("saveVoicePracticeProgress"));
  assert.ok(practice.includes("ContinueLearningCard"));
  assert.ok(!practice.includes("PracticeTutorStrip"));
  const vocabIndex=coordinator.indexOf('action:"vocabulary"');

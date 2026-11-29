@@ -42,3 +42,13 @@ test("#55 labels for closing the call menu exist in all 11 voice locales",()=>{
   assert.ok(voice.callCaptions.closeMenu,lang+" close label");
  }
 });
+
+test("portaled call settings own their segmented controls and accessible toggles",()=>{
+ const prefs=read(root+"FriendCallMenuPreferences.tsx");
+ assert.equal((prefs.match(/role="switch"/g)||[]).length,2);
+ assert.match(prefs,/aria-checked=\{hintsEnabled\}/);
+ assert.match(prefs,/aria-checked=\{translationEnabled\}/);
+ assert.match(prefs,/disabled=\{hintsLocked\}/);
+ assert.match(css,/body \.friend-call-menu-panel \.friend-language-options button\{[^}]*appearance:none[^}]*border:0[^}]*border-radius:10px/);
+ assert.match(css,/\.friend-call-preference-row\[aria-checked="true"\]/);
+});

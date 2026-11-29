@@ -28,7 +28,7 @@ const SLIDES=["learn","zoe","friends","game"] as const;
 const CAROUSEL_INTERVAL_MS=11000;
 type App={id:string;zh:string;en:string;icon:IconName;to:string;event:"friend"|"learn"|"play"|"story"|"fortune"|"shorts"|"timeline"};
 const APPS:readonly App[]=[
- {id:"friends",zh:"AI 朋友",en:"AI Friends",icon:"chat",to:"/teacher/roles?mode=friends",event:"friend"},
+ {id:"friends",zh:"AI 朋友",en:"AI Friends",icon:"chat",to:"/chat",event:"friend"},
  {id:"teacher",zh:"學語言",en:"Learn",icon:"teacher",to:"/learn",event:"learn"},
  {id:"games",zh:"玩遊戲",en:"Games",icon:"play",to:"/games",event:"play"},
  {id:"fortune",zh:"命理",en:"Fortune",icon:"fortune",to:"/fortune",event:"fortune"},
@@ -130,7 +130,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
       </div>
       <div className="cmh-zoe-actions">
        <Link to="/teacher/live" tabIndex={activeSlide===0?0:-1} className="cmh-zoe-primary" onClick={()=>trackUsageEvent("home_entry_click","learn")}><Icon name="teacher"/>{startPractice}</Link>
-       <Link to="/teacher/roles?mode=teacher" state={{openTeacherPicker:true}} tabIndex={activeSlide===0?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","learn")}>{t("showcase29.changeTeacher")}</Link>
+       <Link to="/learn" state={{openTeacherPicker:true}} tabIndex={activeSlide===0?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","learn")}>{t("showcase29.changeTeacher")}</Link>
       </div>
      </section>
      <section className={"cmh-slide cmh-zoe"+(friendResume?" cmh-zoe-return":"")} data-active={activeSlide===1} aria-hidden={activeSlide!==1}
@@ -141,15 +141,15 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
        <h2>{friendResume?t("layout2.resumeTitle",{name:resumeFriend!.name}):t("mobileHero.title")}</h2>
        <p className={resumeTopic?"cmh-return-topic":undefined}>{resumeTopic?t("chatChoices.resume")+": "+resumeTopic:t(friendResume?"chatChoices.returnPrompt":"chatChoices.prompt")}</p>
       </div>
-      <div className="cmh-scene cmh-zoe-scene" aria-hidden="true">
-       <div className="cmh-scene-ring cmh-scene-ring-outer"/><div className="cmh-scene-ring cmh-scene-ring-inner"/>
-       <span className="cmh-zoe-back-note">HELLO<span>✳</span></span>
-       <img className="cmh-zoe-photo" src={resumeFriend?.avatar||zoePhoto} alt="" width="160" height="200" loading="eager" decoding="async"/>
-       <span className="cmh-chat-pop cmh-chat-pop-first">Hey! <span aria-hidden="true">✦</span></span>
-       <span className="cmh-art-sparkle cmh-art-sparkle-one">✦</span>
+      <div className="cmh-scene cmh-zoe-scene cmh-learn-art" aria-hidden="true">
+       <span className="cmh-learn-ring cmh-learn-ring-one"/><span className="cmh-learn-ring cmh-learn-ring-two"/>
+       <div className="cmh-learn-portrait"><img className="cmh-zoe-photo" src={resumeFriend?.avatar||zoePhoto} alt="" width="160" height="200" loading="eager" decoding="async"/></div>
+       <span className="cmh-chat-pop cmh-chat-pop-first cmh-learn-word">Hey! <span aria-hidden="true">✦</span></span>
+       <span className="cmh-learn-wave"><i/><i/><i/><i/><i/></span>
       </div>
       <div className="cmh-zoe-actions">
        <Link to={voiceDestination} tabIndex={activeSlide===1?0:-1} className="cmh-zoe-primary" onClick={event=>{if(!resumeId||resumeId==="zoe")captureZoePortrait(event,event.currentTarget.closest(".cmh-zoe")?.querySelector<HTMLImageElement>(".cmh-zoe-photo"));trackUsageEvent("home_entry_click","friend");beginHomeFriendJourney(resumeId||"zoe",Boolean(friendResume))}}><Icon name="chat"/>{t(friendResume?"chatChoices.resume":"showcase29.voice")}</Link>
+       <Link to="/chat" state={{openFriendDirectory:true}} tabIndex={activeSlide===1?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","friend")}>{t("playHub.changeFriend")}</Link>
       </div>
      </section>
      <section className="cmh-slide cmh-slide-friends" data-active={activeSlide===2} aria-hidden={activeSlide!==2}
@@ -172,7 +172,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
       </div>
       <div className="cmh-zoe-actions">
        <Link to="/friend/live?id=noah&from=home&chat=text" tabIndex={activeSlide===2?0:-1} className="cmh-zoe-primary" onClick={()=>trackUsageEvent("home_entry_click","friend")}><Icon name="chat"/>{t("showcase29.chatNoah")}</Link>
-       <Link to="/teacher/roles?mode=friends" tabIndex={activeSlide===2?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","friend")}>{t("showcase29.allFriends")}</Link>
+       <Link to="/chat" tabIndex={activeSlide===2?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","friend")}>{t("showcase29.allFriends")}</Link>
       </div>
      </section>
      <section className="cmh-slide cmh-slide-game" data-active={activeSlide===3} aria-hidden={activeSlide!==3}

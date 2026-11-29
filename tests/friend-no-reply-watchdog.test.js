@@ -1,6 +1,6 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const source=fs.readFileSync(path.join(__dirname,"../web-spa/src/live/useLiveSession.ts"),"utf8");
-function harness(kind="friend"){
+function harness(kind="friend",textOnly=true){
  const from=source.indexOf("const scheduleFriendReplyCheck=");
  const to=source.indexOf("// Only Crew Teacher/Friends",from);
  assert.ok(from>0&&to>from,"watchdog must be present");
@@ -13,7 +13,7 @@ function harness(kind="friend"){
  const cancelFriendReplyTimer=()=>{if(friendReplyTimerRef.current!==null){window.clearTimeout(friendReplyTimerRef.current);friendReplyTimerRef.current=null}};
  const configRef={current:{sessionKind:kind,languageDirective:"Use Japanese only"}};
  const awaitingTutorRef={current:true},friendReplyRescueSentRef={current:false};
- const session={ready:true,running:true,micMuted:false,sendControl:message=>{requests.push(message);return true}};
+ const session={ready:true,running:true,micMuted:false,textOnly,sendControl:message=>{requests.push(message);return true}};
  const sessionRef={current:session};
  const setStatus=status=>statuses.push(status);
  const phases=[];
@@ -24,7 +24,7 @@ function harness(kind="friend"){
  const fire=()=>{const item=timers.entries().next().value;assert.ok(item,"a timer should be armed");const [id,{callback,ms}]=item;timers.delete(id);callback();return ms};
  return {schedule,fire,timers,requests,statuses,phases,session,sessionRef,awaitingTutorRef,friendReplyRescueSentRef};
 }
-test("friend silence gets exactly one content-free nudge and then user guidance",()=>{
+test("keyboard-only friend silence gets exactly one content-free nudge and then user guidance",()=>{
  const h=harness();
  h.schedule();
  assert.equal(h.fire(),11000);
@@ -39,6 +39,8 @@ test("friend silence gets exactly one content-free nudge and then user guidance"
 test("other session kinds and completed/disconnected turns cannot be rescued",()=>{
  const teacher=harness("teacher");teacher.schedule();
  assert.equal(teacher.timers.size,0);
+ const voice=harness("friend",false);voice.schedule();
+ assert.equal(voice.timers.size,0,"voice uses transport watchdog, not overlapping nudges");
  for(const change of [h=>{h.awaitingTutorRef.current=false},h=>{h.session.running=false},h=>{h.session.ready=false},h=>{h.session.micMuted=true},h=>{h.sessionRef.current=null}]){
   const h=harness();h.schedule();change(h);h.fire();
   assert.equal(h.requests.length,0);

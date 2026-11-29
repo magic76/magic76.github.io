@@ -1,6 +1,10 @@
+import {liveCourseCopy,liveCourseHref} from "./liveCourseGuide";
+import {SaveStudyItem} from "./LearningStudyNav";
+import {TopicCourseMaterial} from "./TopicCourseMaterial";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
-import {Link} from "react-router-dom";
+import {useLayoutEffect} from "react";
+import {Link,useLocation} from "react-router-dom";
 import type {CourseLesson} from "./courseCatalog";
 import {courseDisplayTitle,courseDisplayDescription,courseDisplayMission,courseDisplayWarmupGloss} from "./courseLocale";
 import {useTeacherStore} from "../store/teacherStore";
@@ -11,10 +15,20 @@ import "./learningFlow.css";
 /** UI language never changes the spoken practice target or mission evaluation. */
 export function CourseBriefing({lesson}:{lesson:CourseLesson}){
  const {t,i18n}=useTranslation("teacher");
+ const location=useLocation();
+ // The course list and article can share a pathname; reset on each article navigation.
+ useLayoutEffect(()=>{
+  if(location.hash==="#teaching-material"&&lesson.specialty){
+   document.getElementById("teaching-material")?.scrollIntoView({block:"start",behavior:"instant"});
+  }else window.scrollTo({top:0,left:0,behavior:"instant"});
+ },[lesson.id,lesson.specialty,location.key,location.hash]);
  const locale=i18n.resolvedLanguage||"en";
  const title=courseDisplayTitle(lesson,locale);
  const warmups=lesson.warmupPhrases||[];
  const chinese=locale==="zh-TW";
+ const zh=locale.startsWith("zh");
+ const ja=locale.startsWith("ja");
+ const optionalTitle=zh?"AI 老師延伸練習（選用）":ja?"AI 講師との追加練習（任意）":"Optional AI teacher practice";
  const ready=useClientReady(),target=useTeacherStore(s=>s.targetLanguage),native=useTeacherStore(s=>s.nativeLanguage);
  return <div className="crew-learning-focus crew-course-briefing">
   <div className="crew-course-briefing-top">
@@ -22,13 +36,15 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    <span className="kicker">{t("briefing.kicker")}</span>
   </div>
   <section className="crew-course-briefing-card" aria-labelledby="crew-briefing-title">
-   <span className="kicker">{t("briefing.roleplay")}</span>
+   <span className="kicker">{lesson.specialty?lesson.level+" · "+(zh?"免費自學":ja?"無料の自習教材":"Free self-study"):t("briefing.roleplay")}</span>
    <h1 id="crew-briefing-title">{title}</h1>
    <p className="crew-course-briefing-description">{courseDisplayDescription(lesson,locale)}</p>
-   <Link className="btn primary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>
-    {t("briefing.start")} <Arrow/>
-   </Link>
+   {!lesson.specialty&&<Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>
+    {liveCourseCopy(locale).start} <Arrow/>
+   </Link>}
+   {lesson.specialty?<Link className="btn secondary crew-learning-full-cta" to={{pathname:location.pathname,search:location.search,hash:"#teaching-material"}}>{chinese?"閱讀教學文件":"Read teaching material"}</Link>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
+   {lesson.specialty&&<TopicCourseMaterial lesson={lesson} locale={locale}/>}
    <h2>{t("briefing.goals",{count:lesson.missions.length})}</h2>
    <ol className="crew-course-briefing-missions">
     {lesson.missions.map((mission,index)=><li key={index}>
@@ -46,12 +62,18 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
        {!!phrase.ipa&&<small className="crew-course-ipa">{phrase.ipa}</small>}
        {chinese&&!!phrase.note&&<small className="crew-course-warmup-note">{phrase.note}</small>}
       </div>
+      {ready&&target==="英文"&&<SaveStudyItem key={phrase.en} text={phrase.en} translation={phrase.zh} notes={phrase.note} language="en" category="phrase"/>}
       <Link className="btn secondary small" to={"/teacher/pronunciation?passage="+encodeURIComponent(`course-${lesson.id}-${index}`)}
-       aria-label={t("briefing.practiceAria",{phrase:phrase.en})}>{t("briefing.practice")}</Link>
+       aria-label={lesson.specialty?(zh?"AI 發音練習：":ja?"AI 発音練習：":"AI pronunciation practice: ")+phrase.en:t("briefing.practiceAria",{phrase:phrase.en})}>{lesson.specialty?(zh?"AI 發音練習":ja?"AI 発音練習":"AI pronunciation practice"):t("briefing.practice")}</Link>
      </div>)}
     </div>
    </details>}
-   <p className="crew-course-briefing-footnote">{t("briefing.footnote")}</p>
+   {lesson.specialty?<section className="crew-topic-optional-practice" aria-labelledby="topic-optional-practice-heading">
+    <h2 id="topic-optional-practice-heading">{optionalTitle}</h2>
+    <p>{lesson.specialty==="writing"?(zh?"自學與改寫完成後，可選擇和 AI 老師討論你的草稿並修改；不會自動評定寫作能力。":ja?"自習と書き直しの後、必要に応じて AI 講師と下書きを確認できます。作文能力の自動認定は行いません。":"After studying and revising, optionally discuss your draft with the AI teacher. Writing ability is not automatically certified."):(zh?"讀完教材後，可選擇讓 AI 老師帶你開口練習、解釋與糾錯。":ja?"教材を読んだ後、必要に応じて AI 講師と発話練習や解説、訂正を行えます。":"After studying, optionally practice speaking, ask for explanations and get corrections from the AI teacher.")}</p>
+    <p className="meta">{zh?"閱讀與自行練習不需要 AI；開啟語音課程可能使用 AI 額度。":ja?"教材の閲覧と自習に AI は不要です。音声レッスンでは AI の利用枠を消費する場合があります。":"Reading and self-study do not require AI. Voice lessons may use AI quota."}</p>
+    <Link className="btn secondary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>{liveCourseCopy(locale).teacher} <Arrow/></Link>
+   </section>:<p className="crew-course-briefing-footnote">{t("briefing.footnote")}</p>}
   </section>
  </div>;
 }

@@ -5,7 +5,7 @@ const {stripTypeScriptTypes}=require("node:module");
 const root=path.join(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 
-function browserTracker(start){
+function browserTracker(start,search=""){
  const src=read("web-spa/src/analytics/usage.ts").replace(/^import \{usagePlatform\} from "\.\/usagePlatform";\n/,"");
  const js=stripTypeScriptTypes(src,{mode:"strip"}).replace(/\bexport (function|const)\b/g,"$1");
  const clock={now:Date.parse(start)};
@@ -15,14 +15,23 @@ function browserTracker(start){
   return{getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,String(value)),removeItem:key=>map.delete(key)};
  };
  const localStorage=makeStore(),sessionStorage=makeStore(),events=[];
+ const location={hostname:"koolo.app",pathname:"/",search};
  const fakeFetch=(url,opts)=>{events.push(JSON.parse(opts.body).event);return Promise.resolve(new Response(null,{status:204}))};
  const tracker=new Function("Date","localStorage","sessionStorage","location","navigator","window","document","fetch","crypto","usagePlatform","Event",js+
   "\nreturn {trackAppOpen,trackUsageEvent,taipeiUsageDay,taipeiDayGap};")(
-  FakeDate,localStorage,sessionStorage,{hostname:"koolo.app",pathname:"/",search:""},
-  {doNotTrack:"0"}, {dispatchEvent:()=>{}},{referrer:""},fakeFetch,
+  FakeDate,localStorage,sessionStorage,location,
+  {doNotTrack:"0"}, {location,dispatchEvent:()=>{}},{referrer:""},fakeFetch,
   {randomUUID:()=> "aab11919-1a11-4c99-a011-000000000001"},()=>"web",class Event{});
  return {clock,events,localStorage,...tracker};
 }
+test("QA and workbench preview do not create analytics or retention events",()=>{
+ for(const query of ["?qa=1","?kooloPreview=1"]){
+  const t=browserTracker("2026-11-21T15:59:00.000Z",query);
+  t.trackAppOpen();t.trackUsageEvent("game_completed");
+  assert.deepEqual(t.events,[]);
+  assert.equal(t.localStorage.getItem("crew_usage_visitor_v1"),null);
+ }
+});
 test("Taipei dates roll at 00:00, not UTC midnight nor 24 hours",()=>{
  const t=browserTracker("2026-11-21T15:59:00.000Z");
  assert.equal(t.taipeiUsageDay(t.clock.now),"2026-11-21");

@@ -46,13 +46,13 @@ test("Desktop modes and deep links stay intact; mobile slide actions use origina
  assert.match(desktop,/const link=readHomeDeepLink\(window.location.search\)/);
  for(const name of ["shortsPhotoQuestions","shortsChatUrl","HOME_FRIEND_NAMES","shorts_hook_click","shorts_chat_click"])
   assert.ok(desktop.includes(name),name);
- for(const path of ["/friend/live?id=noah&from=home&chat=text","/teacher/roles?mode=friends","/games","/learn","/teacher/roles?mode=teacher"])
+ for(const path of ["/friend/live?id=noah&from=home&chat=text","/chat","/games","/learn","/learn"])
   assert.ok(mobile.includes(path),path);
  assert.match(mobile,/onTouchStart=\{touchBegin\} onTouchEnd=\{touchFinish\}/);
  assert.match(mobile,/onKeyDown=\{event=>/);
 });
 
-test("Mobile home omits quota, preserves carousel/fortune/apps order and one primary chat action",()=>{
+test("Mobile home omits quota, preserves carousel/fortune/apps order and friend chooser beside the primary chat action",()=>{
  const a=mobile.indexOf('className="cmh-zoe-primary"');
  const dots=mobile.indexOf('className="cmh-carousel-dots"');
  const fortune=mobile.indexOf('<DailyTopicCards variant="mobile"/>');
@@ -64,7 +64,9 @@ test("Mobile home omits quota, preserves carousel/fortune/apps order and one pri
  for(const key of ["full","textOnly","voiceUsed"]){
   assert.ok(desktop.includes("world.freeAllowance."+key));
  }
- assert.doesNotMatch(mobile.slice(mobile.indexOf('className={"cmh-slide cmh-zoe"')).split('className="cmh-zoe-actions"')[1].split("</div>")[0],/cmh-zoe-secondary/);
+ const friendActions=mobile.slice(mobile.indexOf('className={"cmh-slide cmh-zoe"')).split('className="cmh-zoe-actions"')[1].split("</div>")[0];
+ assert.equal((friendActions.match(/className="cmh-zoe-primary"/g)||[]).length,1);
+ assert.match(friendActions,/to="\/chat" state=\{\{openFriendDirectory:true\}\} tabIndex=\{activeSlide===1\?0:-1\} className="cmh-zoe-secondary"/);
  assert.match(mobile,/className="cmh-zoe-primary"/);
   assert.match(mobile,/className="cmh-zoe-primary"[^\n]*showcase29\.voice/);
  assert.match(mobile,/t\(friendResume\?"chatChoices\.resume":"showcase29\.voice"\)/);

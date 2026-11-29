@@ -50,10 +50,57 @@ jobs:
         env:
           CREW_CONTRACT_READ_TOKEN: ${{ secrets.CREW_CONTRACT_READ_TOKEN }}
       - run: npm ci
+      - name: Install isolated quality toolchain
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          npm run quality:setup
+      - name: Install pinned Gitleaks CLI
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=8.24.3
+          dir="$(mktemp -d)"
+          cd "$dir"
+          archive="gitleaks_${version}_linux_x64.tar.gz"
+          checks="gitleaks_${version}_checksums.txt"
+          curl --fail --silent --show-error --location --retry 3 -O "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$archive"
+          curl --fail --silent --show-error --location --retry 3 -O "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$checks"
+          grep -F "  $archive" "$checks" | sha256sum --check
+          tar -xzf "$archive" gitleaks
+          mkdir -p "$RUNNER_TEMP/quality-bin"
+          install -m 0755 gitleaks "$RUNNER_TEMP/quality-bin/gitleaks"
+          echo "$RUNNER_TEMP/quality-bin" >> "$GITHUB_PATH"
+      - name: Incremental lint, secrets and path-selected regressions
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --unshallow origin || git fetch --no-tags origin
+          git fetch --no-tags origin "$BASE_SHA"
+          node scripts/quality.mjs ci "$BASE_SHA"
       # This blocking fix needs case-by-case full-suite parity with the exact
       # PR base, before either worktree generates build-version timestamps.
+      - name: Verify retired role links are not active navigation
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/remove-roles-page-20261128'
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Full repository search (including compatibility tests and generated artifacts):"
+          git grep -l -I -F '/teacher/roles' -- . || true
+          echo "Remaining source references:"
+          git grep -n -I -F '/teacher/roles' -- . ':!crew-app/**' ':!tests/**' ':!docs/**' ':!.github/workflows/crew-spa.yml' > "$RUNNER_TEMP/roles-source.txt" || true
+          cat "$RUNNER_TEMP/roles-source.txt"
+          if grep -vE '^(web-spa/src/App\.tsx|scripts/check-live-seo\.mjs|scripts/prepare-cloudflare\.mjs):' "$RUNNER_TEMP/roles-source.txt"; then
+            echo "::error::Unexpected retired role path in tracked source"
+            exit 1
+          fi
+          test ! -e web-spa/src/teacher/RolesPage.tsx
       - name: Compare npm test failures against master (scoped fixes)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || (contains(github.event.pull_request.head.ref, 'fortune-lab-resumable') || (contains(github.event.pull_request.head.ref, 'fortune-lab-plain') || (contains(github.event.pull_request.head.ref, 'fortune-lab-fast') || (contains(github.event.pull_request.head.ref, 'fortune-report-reader') || contains(github.event.pull_request.head.ref, 'fortune-reader-3d')))))) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/kokoro-lab-en') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll'))
+        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || (contains(github.event.pull_request.head.ref, 'fortune-lab-resumable') || (contains(github.event.pull_request.head.ref, 'fortune-lab-plain') || (contains(github.event.pull_request.head.ref, 'fortune-lab-fast') || (contains(github.event.pull_request.head.ref, 'fortune-report-reader') || contains(github.event.pull_request.head.ref, 'fortune-reader-3d')))))) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/kokoro-lab-en') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll')) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/remove-roles-page-20261128') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/live-turn-watchdog-20261129') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/android-live-audio-route-lifecycle-20261129') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/collapsible-call-composer-20261129')
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -96,6 +143,12 @@ jobs:
       - name: Validate Kokoro learning speech regression tests
         if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/kokoro-lab-en'
         run: node --test tests/chat-recall.test.js tests/text-chat-learning.test.js tests/learning-speech-phrases.test.js tests/learning-speech-multilingual.test.js tests/learning-speech-cache.test.js
+      - name: Validate inline teacher whiteboard delivery and gating
+        if: github.event_name == 'pull_request'
+        run: node --test tests/teacher-inline-board.test.js
+      - name: Validate English topic curriculum and evidence gates
+        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'english-topic-curriculum') || contains(github.event.pull_request.head.ref, 'topic-reading-materials') || github.event.pull_request.head.ref == 'chatgpt/teaching-article-scroll-top-20261129')
+        run: node --test tests/teacher-topic-curriculum.test.js tests/teacher-live-guided-course.test.js tests/teacher-text-course-27.test.mjs tests/teacher-course-expanded-parity.test.js
       - name: Typecheck PR
         if: github.event_name == 'pull_request'
         run: npm run check:web
@@ -221,7 +274,7 @@ jobs:
       # Deployment-adapter fixes require the real Cloudflare build, not only
       # build:web. Keep the heavier gate scoped to this blocking-fix PR.
       - name: Validate Cloudflare Pages deployment adapter (blocking fix)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll'))
+        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || contains(github.event.pull_request.head.ref, 'tv-compat-diagnostics') || (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll'))
         run: |
           npm run build:cloudflare
           npm run test:cloudflare
@@ -240,7 +293,7 @@ jobs:
         if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'seo-') || contains(github.event.pull_request.head.ref, 'editorial-articles'))
         run: |
           node --check scripts/seo-lastmod.mjs
-          node --test tests/seo-lastmod-source.test.js
+          node --test tests/seo-lastmod-source.test.js tests/seo-international-publication.test.mjs tests/seo-market-launch.test.mjs
           npm run build:cloudflare
           npm run test:cloudflare
           node --test tests/intent-seo.test.js

@@ -14,7 +14,7 @@ function values(v,path=[],output=[]){
  return output;
 }
 
-test("Koolo is the visible brand in all 11 languages, without touching SEO or native Android app labels",()=>{
+test("Koolo is the visible Web brand in all 11 languages and the home SEO title",()=>{
  for(const lang of locales)for(const namespace of namespaces){
   const bundle=JSON.parse(read("web-spa/src/i18n/locales/"+lang+"/"+namespace+".json"));
   for(const entry of values(bundle)){
@@ -24,7 +24,11 @@ test("Koolo is the visible brand in all 11 languages, without touching SEO or na
   }
  }
  const zh=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/common.json"));
- assert.match(zh.seo.home,/Crew/,"SEO rebranding is a separate release");
+ assert.match(zh.seo.home,/Koolo/,"SEO branding follows the production brand");
+ assert.doesNotMatch(zh.seo.home,oldName);
+ const en=JSON.parse(read("web-spa/src/i18n/locales/en/common.json"));
+ assert.match(en.seo.home,/Koolo/);
+ assert.doesNotMatch(en.seo.home,oldName);
 });
 
 test("installable app and update prompts use Koolo but retain icon paths and canonical domain",()=>{
@@ -35,7 +39,7 @@ test("installable app and update prompts use Koolo but retain icon paths and can
  const html=read("web-spa/index.html");
  const cloudflare=read("scripts/prepare-cloudflare.mjs");
  for(const s of [html,cloudflare])assert.match(s,/apple-mobile-web-app-title" content="Koolo"/);
- assert.match(html,/<title>Crew<\/title>/,"SEO title stays untouched");
+ assert.match(html,/<title>Koolo<\/title>/,"SPA shell uses the current brand");
  for(const source of [read("web-spa/src/components/crewInstallCopy.ts"),read("web-spa/src/components/CrewUpdateNotice.tsx")]){
   assert.match(source,/Koolo/);
   assert.doesNotMatch(source,oldName);

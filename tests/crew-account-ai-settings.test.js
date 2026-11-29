@@ -45,3 +45,18 @@ test("BYOK is discoverable in My and settings and both quota recovery flows",()=
   for(const key of ["byokTitle","byokBenefit","byokSetup","byokManage","byokFree","byokPending","byokActive","byokPolicy"])assert.ok(auth[key],code+" auth."+key);
  }
 });
+
+test("Gemini Key removal is visible in both configured states, confirmed, and resets local key state",()=>{
+ const panel=read("web-spa/src/pages/GeminiConnectionPanel.tsx");
+ const runtime=read("web-spa/src/lib/runtime.ts");
+ assert.equal((panel.match(/onClick=\{removeKey\}/g)||[]).length,2);
+ assert.match(panel,/!showSetup&&configured\?/);
+ assert.match(panel,/\{configured&&<>[\s\S]*?onClick=\{removeKey\}/);
+ assert.doesNotMatch(panel,/crew-account-key-clear/);
+ const removal=panel.slice(panel.indexOf(" function removeKey(){"),panel.indexOf(" async function checkMicrophone(){"));
+ assert.match(removal,/if\(!geminiKey\(\)\|\|voiceBusy\|\|validating\)return/);
+ assert.match(removal,/if\(!window\.confirm\([\s\S]*?\)\)return;\s*clearGeminiKey\(\)/);
+ assert.match(removal,/setKey\(""\);setRemember\(false\);setVerified\(false\);setKeyStatus\(t\("gemini.clearedKey"\)\);setShowSetup\(true\)/);
+ assert.match(removal,/setVoiceResult\("idle"\)/);
+ assert.match(runtime,/export function clearGeminiKey\(\)\{setGeminiVerified\(false\);localStorage\.removeItem\("crew_gemini_api_key"\);sessionStorage\.removeItem\("crew_gemini_api_key_session"\);emitGeminiKeyChanged\(\)\}/);
+});

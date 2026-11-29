@@ -1,3 +1,4 @@
+import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
 import {Arrow} from "../components/Arrow";
 import {Fragment,useRef,useState} from "react";
@@ -9,6 +10,7 @@ import {captureZoePortrait} from "../friends/zoePortraitTransition";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
 import type {CrewSection} from "./crewNavigation";
 import {LatestBriefingTitle} from "../briefing/LatestBriefingTitle";
+import {AiTalkLabEntry} from "../labs/AiTalkLabEntry";
 import {ExploreArtwork,type ExploreKind} from "./ExploreArtwork";
 import {CurrentTeacherCard} from "../teacher/CurrentTeacherCard";
 import {LearningFocusCard} from "../teacher/LearningFocusCard";
@@ -22,7 +24,6 @@ import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
 import {threeMinuteSpeakingPath} from "../teacher/threeMinuteSpeaking";
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
-import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {localizedNativeName} from "../teacher/teacherLocale";
 import {friendSpokenLanguage} from "../friends/friendLanguage";
 import "./crewExplore.css";
@@ -50,7 +51,7 @@ const copy:{
 }={
  chat:{
   eyebrow:"Koolo FRIENDS",title:"和朋友聊聊",intro:"不是上課，而是從朋友的生活、你的好奇心開始對話。",
-  hero:{title:"找一位 Koolo Friend",desc:"認識 16 位不同個性的朋友，選擇你想說的語言。",to:"/teacher/roles?mode=friends",icon:"chat",tag:"自然聊天"},
+  hero:{title:"找一位 Koolo Friend",desc:"認識 16 位不同個性的朋友，選擇你想說的語言。",to:"/chat",icon:"chat",tag:"自然聊天"},
   items:[
    {title:"朋友動態 Shorts",desc:"先看看今天發生什麼，再決定要不要聊天。",to:"/teacher/shorts",icon:"image"},
    {title:"和朋友玩遊戲",desc:"用互動遊戲找話題，不必先想好要說什麼。",to:"/games",icon:"play"},
@@ -70,7 +71,7 @@ const copy:{
  },
  learn:{
   eyebrow:"Koolo TEACHER",title:"想練外語，找老師",intro:"有明確的學習目標時，再由老師帶你練習、回顧和進步。",
-  hero:{title:"開始口說練習",desc:"選擇你的 Koolo Teacher，直接進入自然語音練習。",to:"/teacher/roles?mode=teacher",icon:"mic",tag:"語音學習"},
+  hero:{title:"開始口說練習",desc:"選擇你的 Koolo Teacher，直接進入自然語音練習。",to:"/learn",icon:"mic",tag:"語音學習"},
   items:[
    {title:"學習中心",desc:"接續進度、單字、課程與發音練習。",to:"/teacher/learn",icon:"teacher"},
    {title:"情境課程",desc:"依照生活場景完成外語對話。",to:"/teacher/course",icon:"scene"},
@@ -96,7 +97,7 @@ const copy:{
 const englishCopy:typeof copy={
  chat:{
   eyebrow:"Koolo FRIENDS",title:"Chat with friends",intro:"This is not a class. Start with a friend's life or something you're curious about.",
-  hero:{title:"Meet your Koolo Friends",desc:"Sixteen personalities. Pick a friend and the language you want to speak.",to:"/teacher/roles?mode=friends",icon:"chat",tag:"Just talk"},
+  hero:{title:"Meet your Koolo Friends",desc:"Sixteen personalities. Pick a friend and the language you want to speak.",to:"/chat",icon:"chat",tag:"Just talk"},
   items:[
    {title:"Friends' Shorts",desc:"See what happened today before you decide whether to chat.",to:"/teacher/shorts",icon:"image"},
    {title:"Play together",desc:"Find conversation starters through interactive games.",to:"/games",icon:"play"},
@@ -116,7 +117,7 @@ const englishCopy:typeof copy={
  },
  learn:{
   eyebrow:"Koolo TEACHER",title:"Practice with a teacher",intro:"When you have a learning goal, your Koolo Teacher can help you practice and improve.",
-  hero:{title:"Start speaking practice",desc:"Choose your Koolo Teacher and start a live speaking session.",to:"/teacher/roles?mode=teacher",icon:"mic",tag:"Speaking"},
+  hero:{title:"Start speaking practice",desc:"Choose your Koolo Teacher and start a live speaking session.",to:"/learn",icon:"mic",tag:"Speaking"},
   items:[
    {title:"Learning center",desc:"Continue lessons, vocabulary and pronunciation.",to:"/teacher/learn",icon:"teacher"},
    {title:"Real-life scenarios",desc:"Speak your way through everyday situations.",to:"/teacher/course",icon:"scene"},
@@ -171,7 +172,6 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
  const targetLanguage=useTeacherStore(s=>s.targetLanguage);
  const nativeLanguage=useTeacherStore(s=>s.nativeLanguage);
  const teachingMode=useTeacherStore(s=>s.teachingMode);
- const setTargetLanguage=useTeacherStore(s=>s.setTargetLanguage);
  // Keep the first hydration render aligned with the SSG default values.
  const shownTarget=clientReady?targetLanguage:"英文",shownNative=clientReady?nativeLanguage:"zh-TW";
  const uiLanguage=i18n.resolvedLanguage||i18n.language;
@@ -206,11 +206,9 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
  })();
 
  const learnTools=[
-  {to:"/teacher/vocabulary",icon:"cards" as IconName,title:tTeacher("learn.vocab"),desc:tTeacher("learn.vocabDesc")},
-  {to:"/teacher/phrasebook",icon:"chat" as IconName,title:tTeacher("learn.phrases"),desc:tTeacher("learn.phrasesDesc")},
+  {to:"/teacher/vocabulary",icon:"cards" as IconName,title:en?"Words & phrases":"單字與片語",desc:en?"Words, useful expressions and listening":"單字、實用片語與聽力"},
   {to:"/teacher/pronunciation",icon:"mic" as IconName,title:tTeacher("learn.pronunciation"),desc:tTeacher("learn.pronunciationDesc")},
-  {to:"/teacher/textbook",icon:"book" as IconName,title:tTeacher("learn.textbook"),desc:tTeacher("learn.textbookDesc")},
-  {to:"/teacher/board",icon:"scene" as IconName,title:tTeacher("board.entryTitle"),desc:tTeacher("board.entryDesc")}
+  {to:"/teacher/textbook",icon:"book" as IconName,title:tTeacher("learn.textbook"),desc:tTeacher("learn.textbookDesc")}
  ];
  const meStats=section==="me"&&clientReady?{sessions:history("teacher").length,lessons:completedLessons(),saved:learningDeck().length}:null;
  const speakingPath=clientReady?threeMinuteSpeakingPath():"/friend/live?id=zoe&intent=speak";
@@ -218,17 +216,10 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
   <header className={"crew-section-heading"+(section==="learn"?" crew-learn-heading":"")}>
    {section==="learn"?
     <>
-    <div className="crew-learn-heading-row">
-     <div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div>
-     <label className="crew-learn-language"><span>{tTeacher("learn.targetLabel")}</span>
-      <select aria-label={tTeacher("learn.targetLabel")} value={shownTarget} onChange={event=>setTargetLanguage(event.target.value)}>
-       {TARGET_LANGUAGES.map(({value})=><option key={value} value={value}>{t("friends:languages."+value,{defaultValue:value})}</option>)}
-      </select>
-     </label>
-    </div>
-     <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
+    <div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div>
     </>
-    :section==="chat"?<><h1>{x.title}</h1><Link className="crew-chat-heading-all" to="/teacher/roles?mode=friends">{t("sectionHubs.chat.allFriends")} <Arrow/></Link></>:<><span className="kicker">{x.eyebrow}</span><h1>{x.title}</h1><p>{x.intro}</p></>}
+    :section==="chat"?<><h1>{x.title}</h1><Link className="crew-chat-heading-all" to="/chat" state={{openFriendDirectory:true}}>{t("sectionHubs.chat.allFriends")} <Arrow/></Link></>:<><span className="kicker">{x.eyebrow}</span><h1>{x.title}</h1><p>{x.intro}</p></>}
+   {(section==="chat"||section==="learn")&&<RolePreferenceSummary role={section==="chat"?"friend":"teacher"}/>}
   </header>
   {section==="explore"?
    <section className="crew-explore-grid" aria-label={t("sectionExplore.destinations")}>
@@ -249,6 +240,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
      <Arrow direction="right" className="crew-explore-arrow"/>
     </Link>
     </Fragment>)}
+    <AiTalkLabEntry/>
    </section>:
    <>
     {section==="chat"?
@@ -256,7 +248,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
       <section className="crew-section-people" aria-label={t("sectionHubs.chat.meetFriends")}>
        <div className="crew-section-row-title"><h2>{t("sectionHubs.chat.meetFriends")}</h2>
         <div className="crew-section-people-toolbar">
-         <Link to="/teacher/roles?mode=friends">{t("sectionHubs.chat.allFriends")} <Arrow/></Link>
+         <Link to="/chat" state={{openFriendDirectory:true}}>{t("sectionHubs.chat.allFriends")} <Arrow/></Link>
          <div className="crew-section-carousel-actions">
           <button type="button" onClick={()=>browseFriends(-1)} disabled={friendsPosition.start} aria-label={t("sectionHubs.chat.previous",{defaultValue:"Previous friends"})}><Arrow direction="left" disabled={friendsPosition.start}/></button>
           <button type="button" onClick={()=>browseFriends(1)} disabled={friendsPosition.end} aria-label={t("sectionHubs.chat.next",{defaultValue:"Next friends"})}><Arrow disabled={friendsPosition.end}/></button>
@@ -295,7 +287,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
         </div>
        </details>
       </>:
-      <>{section==="me"&&<section className="section panel crew-me-summary" aria-label={en?"My learning snapshot":"我的學習摘要"}><div className="teacher-stats"><div><strong>{meStats?.sessions??"—"}</strong><span>{en?"Practices":"練習次數"}</span></div><div><strong>{meStats?.lessons??"—"}</strong><span>{en?"Lessons":"完成課程"}</span></div><div><strong>{meStats?.saved??"—"}</strong><span>{en?"Saved phrases":"收藏片語"}</span></div></div><Link className="btn secondary small" to="/teacher/me">{en?"View learning records":"查看完整學習紀錄"} <Arrow/></Link></section>}<Link to={section==="me"?"/teacher/roles?mode=teacher":x.hero.to} className="crew-section-hero">
+      <>{section==="me"&&<section className="section panel crew-me-summary" aria-label={en?"My learning snapshot":"我的學習摘要"}><div className="teacher-stats"><div><strong>{meStats?.sessions??"—"}</strong><span>{en?"Practices":"練習次數"}</span></div><div><strong>{meStats?.lessons??"—"}</strong><span>{en?"Lessons":"完成課程"}</span></div><div><strong>{meStats?.saved??"—"}</strong><span>{en?"Saved phrases":"收藏片語"}</span></div></div><Link className="btn secondary small" to="/teacher/me">{en?"View learning records":"查看完整學習紀錄"} <Arrow/></Link></section>}<Link to={section==="me"?"/learn":x.hero.to} className="crew-section-hero">
        <span className="crew-section-hero-icon"><Icon name={x.hero.icon}/></span>
        <span className="crew-section-hero-copy"><span className="crew-section-eyebrow">{x.hero.tag}</span>
         <strong>{section==="me"?(en?"Continue learning":"繼續學習"):x.hero.title}</strong><small>{section==="me"?(en?"Pick up a lesson or start another practice.":"回到課程或開始下一次練習。"):x.hero.desc}</small></span>
