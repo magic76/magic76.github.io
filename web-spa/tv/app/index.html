@@ -27,7 +27,7 @@
     var message = document.getElementById('tv-boot-message');
     var detail = document.getElementById('tv-boot-error');
     var probe = document.getElementById('tv-boot-probe');
-    var browser = /Chrome\\/([0-9]+)/.exec(navigator.userAgent || '');
+    var browser = /Chrome\/([0-9]+)/.exec(navigator.userAgent || '');
     var storage = 'OK';
     try { window.localStorage.getItem('koolo-tv-probe'); window.sessionStorage.getItem('koolo-tv-probe'); }
     catch (_) { storage = 'BLOCKED'; }
@@ -40,7 +40,7 @@
       'Storage: ' + storage,
       'MessageChannel: ' + (typeof window.MessageChannel === 'function' ? 'YES' : 'NO')
     ];
-    function showProbe() { probe.textContent = details.join('\\n'); }
+    function showProbe() { probe.textContent = details.join('\n'); }
     showProbe();
     message.textContent = '啟動腳本已執行，正在載入主程式…';
     // Only report a coarse classification of the real parent, never a URL,
@@ -63,7 +63,7 @@
     function error(text) {
       if (mounted()) return;
       message.textContent = '相容版載入失敗，請拍照記錄錯誤。';
-      detail.textContent = String(text || 'Unknown startup error').replace(/([?&](?:lgMic|key|token|api_key)=)[^&\\s]+/gi,'$1[redacted]').replace(/AIza[0-9A-Za-z_-]{16,}/g,'[redacted]').slice(0, 500);
+      detail.textContent = String(text || 'Unknown startup error').replace(/([?&](?:lgMic|key|token|api_key)=)[^&\s]+/gi,'$1[redacted]').replace(/AIza[0-9A-Za-z_-]{16,}/g,'[redacted]').slice(0, 500);
     }
     window.addEventListener('error', function (event) {
       error(event.message || (event.target && event.target.src) || 'Module load failed');
