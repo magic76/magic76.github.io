@@ -22,7 +22,7 @@ export const names:Record<string,string>={
  fortune_identity_shared:"命格卡分享",fortune_identity_feedback:"命格卡回饋",fortune_identity_copy_link:"命格卡邀請連結複製",
  gemini_key_missing:"缺少 Gemini Key",gemini_key_verified:"Gemini Key 驗證成功",
  guest_trial_entry_view:"免費試用入口曝光",guest_trial_unavailable:"免費試用入口不可用",guest_trial_start_click:"點擊開始免費試用",guest_trial_mic_denied:"免費試用麥克風拒絕",guest_trial_setup_failed:"免費試用準備失敗",
- guest_trial_token_issued:"免費試用取得憑證",guest_trial_token_failed:"免費試用憑證失敗",guest_trial_connected:"免費試用連線成功",guest_trial_connect_failed:"免費試用連線失敗",guest_trial_ended:"免費試用結束",
+ guest_trial_token_issued:"免費試用取得憑證",guest_trial_token_failed:"免費試用憑證失敗",guest_trial_connected:"免費試用連線成功",guest_trial_connect_failed:"免費試用連線失敗",guest_trial_ended:"免費試用結束",guest_trial_diagnostic:"免費試用階段診斷",
  home_friend_chat:"首頁開聊進度（舊版）",home_friend_journey:"首頁聊天入口進度",home_entry_click:"首頁入口點擊",explore_entry_click:"探索入口點擊",menu_open:"全部功能選單開啟",menu_item_click:"全部功能選單點擊",
  home_live_bubble_view:"Zoe 聊天泡泡曝光",home_live_bubble_click:"Zoe 聊天泡泡點擊",home_live_bubble_connected:"Zoe 泡泡成功連線",home_live_bubble_conversation:"Zoe 泡泡有效對話",
  home_gift_view:"盲盒曝光",home_gift_open:"盲盒開啟",home_gift_result:"盲盒抽中類別",home_gift_go:"盲盒進入體驗",home_gift_minimize:"盲盒縮小",
@@ -36,7 +36,7 @@ export const names:Record<string,string>={
 };
 export const categories:{id:Category;label:string;events:string[]}[]=[
  {id:"all",label:"所有有效互動",events:["teacher_conversation","friend_conversation","timeline_conversation","game_completed","vocabulary_practice","textbook_study","story_reading","story_narration","story_created","fortune_calculated","fortune_ai_interpreted","town_interaction","mate_briefing_ready","mate_handoff_started","mate_handoff_completed","souls_created","souls_conversation","research_article_completed" ]},
- {id:"guest",label:"免費試用",events:["guest_trial_entry_view","guest_trial_unavailable","guest_trial_start_click","guest_trial_mic_denied","guest_trial_setup_failed","guest_trial_token_issued","guest_trial_token_failed","guest_trial_connected","guest_trial_connect_failed","guest_trial_ended"]},
+ {id:"guest",label:"免費試用",events:["guest_trial_entry_view","guest_trial_unavailable","guest_trial_start_click","guest_trial_mic_denied","guest_trial_setup_failed","guest_trial_token_issued","guest_trial_token_failed","guest_trial_connected","guest_trial_connect_failed","guest_trial_ended","guest_trial_diagnostic"]},
  {id:"chat",label:"老師／朋友／Souls 聊天",events:["teacher_conversation","friend_conversation","timeline_conversation","souls_conversation"]},
  {id:"timeline",label:"Timeline",events:["timeline_view","timeline_conversation_start","timeline_conversation"]},
  {id:"shorts",label:"Shorts",events:["shorts_view","shorts_chat_click","shorts_conversation"]},
