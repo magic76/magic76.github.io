@@ -211,7 +211,10 @@ test('The luminous halo reuses cached radial sprites with bounded draws and comp
    assert.ok(sprite.stops.length>=3,'halo is pre-rendered with a radial falloff');
    assert.ok(e.glows.length>0&&e.glows.length<=180,'sprite overhead is capped independently of point count');
    assert.ok(e.glows.every(call=>call[0]===sprite.surface),'points reuse the same cached bitmap');
-   assert.ok(e.painted.every(point=>point[3]>=1&&point[4]>=1),'complete core points remain visible at normal quality');
+   // The static renderer paints 1500 cores and 12 skinny decorative glint strokes.
+   const cores=e.painted.filter(point=>point[3]!==.7&&point[4]!==.7);
+   assert.equal(cores.length,1500,'all 1500 normal-quality bright cores still render');
+   assert.ok(cores.every(point=>point[3]>=1&&point[4]>=1),'complete core points remain visible at normal quality');
    const firstSprite=sprite.surface;
    field.setMode('fortune'); e.glows.length=0; field.setMode('chat');
    assert.equal(e.spriteSurfaces.length,2,'returning to a hue reuses its cached glow');
@@ -252,7 +255,8 @@ test('CSS stage geometry projects the complete static surface for desktop, portr
   try {
    e.motion.matches=true;
    field=createPortalField(e.canvas,e.host); e.enter();
-   const count=width<600?900:1500, scale=Math.min(width*scaleW,height*scaleH);
+   // Desktop: 1500 primary cores and 12 sparkle strokes (six glints).
+   const count=width<600?900:1512, scale=Math.min(width*scaleW,height*scaleH);
    assert.equal(e.painted.length,count,'larger geometry keeps the existing point count');
    for (const index of [0,47,231,count-1]) {
     const q=portalShape('chat',noise(index)*Math.PI*2,noise(index+count)*2-1,0);
@@ -288,7 +292,7 @@ test('Stage tokens are read only on resize, accept same-size breakpoint changes 
   e.stageStyles['--portal-stage-x']='.7'; e.stageStyles['--portal-stage-y']='.5';
   e.painted.length=0; e.win.dispatch('resize');
   assert.equal(e.styleReads(),beforeResize+1);
-  assert.equal(e.painted.length,1500,'same-size CSS geometry changes redraw a complete static frame');
+  assert.equal(e.painted.length,1512,'same-size CSS redraws 1500 cores and 12 decorative strokes');
   for (const index of [0,47,231,1499]) {
    assert.ok(Math.abs(e.painted[index][0]-original[index][0]-1440*.2)<1e-8);
    assert.ok(Math.abs(e.painted[index][1]-original[index][1]-842*.05)<1e-8);
@@ -337,7 +341,7 @@ test('Tab changes refresh mode-specific CSS scale with one complete static draw 
   e.painted.length=0; e.clears.length=0; field.setMode('learn');
   assert.equal(e.styleReads(),reads+1,'tab selection resolves the current CSS geometry once via resize');
   assert.deepEqual(e.clears,[[0,0,1440,842]],'mode selection draws exactly once');
-  assert.equal(e.painted.length,1500,'the static frame is complete');
+  assert.equal(e.painted.length,1512,'the static frame includes 1500 cores and 12 glint strokes');
   const noise=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n);};
   const q=portalShape('learn',noise(0)*Math.PI*2,noise(1500)*2-1,0),depth=1/(1-q[2]*.32),p=e.painted[0];
   assert.ok(Math.abs(p[0]+p[3]/2-(1440*.7+q[0]*1440*.22*depth))<1e-8,'paint uses the selected mode scale immediately');

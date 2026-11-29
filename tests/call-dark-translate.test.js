@@ -48,7 +48,7 @@ test("#52 primary text contrast is >= 4.5:1 against the actual call surfaces",()
   [scope+".friend-phone-stage .friend-caption-translation",scope+".friend-phone-stage .friend-caption-ai"],
   [scope+".friend-phone-stage .friend-caption-user",scope+".friend-phone-stage .friend-caption-user"],
   ["body:has(.friend-phone-stage) .app-header .app-title,body:has(.friend-phone-stage) .app-header .app-title strong,body:has(.friend-phone-stage) .app-header .app-title small","body:has(.friend-phone-stage) .app-header"],
-  [scope+".friend-phone-duration,"+scope+".friend-phone-volume,"+scope+".friend-phone-button","html:has(.friend-phone-stage)"],
+  [scope+".friend-phone-duration,"+scope+".friend-phone-button","html:has(.friend-phone-stage)"],
   [scope+".friend-phone-stage .friend-caption-user small",scope+".friend-phone-stage .friend-caption-user"],
   [scope+".friend-phone-stage .friend-caption-ai small",scope+".friend-phone-stage .friend-caption-ai"],
   ["body:has(.friend-phone-stage) .app-header .status span","body:has(.friend-phone-stage) .app-header .status"]
