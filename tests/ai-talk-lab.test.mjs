@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {TalkSession,RelayResampler,encodePCM,decodePCM,MAX_TURNS,LIMIT_MS} from "../web-spa/src/labs/talkSession.mjs";
+import {TalkSession,RelayResampler,encodePCM,decodePCM,MAX_TURNS,LIMIT_MS,setupFor} from "../web-spa/src/labs/talkSession.mjs";
 function fixture(mode="audio"){
  const sockets=[],events=[],timers=new Map();let seq=0;
- const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,topic:"Travel in English",roles:[{name:"A",voice:"Leda",personality:"curious"},{name:"B",voice:"Charon",personality:"calm"}]},{
+ const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"}]},{
   now:()=>0,timer:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id},clear:id=>timers.delete(id),
   socket:()=>{const ws={readyState:1,bufferedAmount:0,sent:[],closed:false,send(raw){this.sent.push(JSON.parse(raw))},close(){this.closed=true;this.readyState=3}};sockets.push(ws);return ws},
   state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a])
@@ -74,4 +74,17 @@ test("manual stop removes handlers and is idempotent",()=>{
  old({data:JSON.stringify({serverContent:{turnComplete:true}})});
  assert.ok(f.sockets.every(s=>s.closed&&s.onmessage===null));
  assert.equal(f.events.filter(e=>e[0]==="finished").length,1);
+});
+
+test("teacher and friend roles have independent voice and role-specific system instructions",()=>{
+ const teacher={kind:"teacher",name:"James",voice:"Algieba",personality:"Precise"};
+ const friend={kind:"friend",name:"Zoe",voice:"Leda",personality:"Witty"};
+ const otherTeacher={kind:"teacher",name:"Emma",voice:"Sulafat",personality:"Patient"};
+ const prompt=(a,b)=>setupFor("model",a,b,"English").setup.systemInstruction.parts[0].text;
+ assert.match(prompt(teacher,friend),/language teacher speaking with an AI friend/);
+ assert.match(prompt(friend,teacher),/AI friend, not a teacher/);
+ assert.match(prompt(teacher,otherTeacher),/fellow teacher/);
+ assert.match(prompt(friend,{...friend,name:"Theo"}),/AI friend, not a teacher/);
+ assert.equal(setupFor("model",teacher,friend,"English").setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,"Algieba");
+ assert.equal(setupFor("model",friend,teacher,"English").setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,"Leda");
 });
