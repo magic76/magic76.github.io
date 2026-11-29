@@ -20,7 +20,8 @@ test("study navigation keeps original routes and shares the same collection",()=
  const hub=read("pages/LearnHubExtras.tsx");
  assert.match(hub,/englishSelfStudy=clientReady&&target==="英文"/);
  const rendered=hub.slice(hub.indexOf('return <section className="crew-learn-tools"'));
- assert.match(hub,/const topicHeading=debateAllowed\?\(zh\?"專題教室與口說":ja\?"テーマ別レッスンとスピーキング":"Topic lessons & speaking"\):\(zh\?"專題教室":ja\?"テーマ別レッスン":"Topic lessons"\)/);
+ assert.match(hub,/const topicHeading=zh\?"專題教室與口說":ja\?"テーマ別レッスンとスピーキング":"Topic lessons & speaking";/);
+ assert.doesNotMatch(hub,/debateAllowed|useAiTalkLabAccess|useAiTalkAvailability/);
  const topics=rendered.indexOf("aria-label={topicHeading}"),study=rendered.indexOf("自主練習"),ai=rendered.indexOf("{englishSelfStudy&&structuredCourses}");
  assert.ok(topics>=0&&study>topics&&ai>study);
  assert.doesNotMatch(hub,/免費專題教室|免費自主練習|Free topic lessons|Free self-study/);
