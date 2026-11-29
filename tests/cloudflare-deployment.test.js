@@ -713,3 +713,12 @@ check("free confusing-word lessons publish real bilingual React SSG with unique 
  }
  assert.equal(titles.size,22);assert.equal(descriptions.size,22);checkReciprocalAlternates(links,urls);
 });
+
+check("free scenario routes boot the noindex app without copying homepage canonical",()=>{
+ const shell=read("_app-noindex.html"),sitemap=read("sitemap.xml");
+ for(const prefix of ["","en/"])for(const slug of ["",...["cafe-order","airport-check-in","hotel-check-in","asking-directions","shopping-clothes","weekend-plans","rescheduling","project-update","online-meeting","job-interview"]]){
+  const route=prefix+"teacher/scenarios"+(slug?"/"+slug:"");
+  assert.equal(read(route+".html"),shell,route);
+  assert.ok(!sitemap.includes("<loc>https://koolo.app/"+route+"/</loc>"),route);
+ }
+});
