@@ -51,7 +51,7 @@ test("#36 daily card records only a rendered full card; homepage remains SSG-saf
 test("#36 sharing uses only the public URL and has PNG, text, clipboard and selection fallbacks",async()=>{
  const share=read("web-spa/src/fortune/shareCard.ts");
  const suffix=share.slice(share.indexOf("/** Only a public landing URL"));
- assert.match(suffix,/https:\/\/www\.3sssi\.com\/fortune\?daily=1/);
+ assert.match(suffix,/https:\/\/koolo\.app\/fortune\?daily=1/);
  assert.doesNotMatch(suffix,/chart=|birthDate|birthTime|latitude|longitude|profileHash/);
  assert.match(suffix,/buildDailyShareFile\(card,labels\)/);
  assert.match(suffix,/navigator\.clipboard\?\.writeText/);

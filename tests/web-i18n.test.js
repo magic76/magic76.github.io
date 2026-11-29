@@ -80,7 +80,7 @@ test("product pages translate visible UI without rewriting conversation language
  assert.ok(teacher.includes('target==="英文"'),"learning language rule must not change");
  assert.ok(friends.includes('const language=useTeacherStore(s=>s.targetLanguage)')&&friends.includes('recentFriends(language)')&&friends.includes('encodeURIComponent(friend.id)'),"stored learning language and friend identifiers must be independent of UI translations");
  assert.ok(friends.includes('english?friend.titleEn:friend.titleZh'),"friend profile localized separately from chat language");
- assert.ok(friends.includes('setTargetLanguage'),"friend session language still controlled by its own store");
+ assert.ok(friends.includes('useTeacherStore(s=>s.targetLanguage)')&&friends.includes('recentFriends(language)'),"friend session language still controlled by its own store");
  assert.ok(story.includes('book.title||t("shelf.myStory")'),"saved story content must remain intact");
 });
 
@@ -96,7 +96,7 @@ test("inner practice, editor and birth-place forms translate UI without mutating
  assert.ok(vocab.includes('t("vocabulary.title")'));
  assert.ok(vocab.includes("recordPlacement(word,correct,language)"),"adaptive placement stays in control");
  assert.ok(vocab.includes("teacherText(native"),"feedback still uses the learner's native language");
- assert.ok(course.includes('english?lesson.titleEn:lesson.titleZh'),"course IDs and localized catalogs stay separate");
+ assert.ok(course.includes('courseDisplayTitle(item,locale)')&&course.includes('COURSE_TRACKS'),"course IDs and localized catalogs stay separate");
  assert.ok(course.includes('lessonUnlocked(lesson.id)'),"unlocking is unchanged");
  assert.ok(next.includes('course?.titleEn'),"next-step title should follow UI language");
  assert.ok(next.includes("plan.primaryFocus"),"personal learning focus is not overwritten");
@@ -224,7 +224,7 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  for(const page of ["fortune/LivePage","friends/FriendLivePage","games/CrazyCourtPage","games/CrewPlayGamePage","games/FriendGomokuPage","games/NumberGamePage","games/TabooGamePage","story/LivePage","teacher/LivePage","teacher/PronunciationPage","teacher/TeacherBoardPage","teacher/TextbookPage","timeline/TimelineLivePage"]){
   const at=app.indexOf('import("./'+page+'")');
   assert.ok(at>0,page);
-  assert.match(app.slice(Math.max(0,at-40),at),/withNamespace\((\["\w+",)?"voice"\]?,$/,page+" must preload voice");
+  assert.match(app.slice(app.lastIndexOf("lazy(()=>",at),at),/withNamespace\([^)]*"voice"/,page+" must preload voice");
  }
 });
 

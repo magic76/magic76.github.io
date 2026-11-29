@@ -374,9 +374,9 @@ test("Crew Web hides root and nested scrollbar chrome without disabling scrollin
 test("Google Play cards visibly name the app instead of only the store",()=>{
  const play=fs.readFileSync(path.join(root,"web-spa/src/components/PlayStoreLink.tsx"),"utf8");
  assert.ok(play.includes("<strong>{appName}</strong>")&&play.includes('const appName=product==="teacher"?t("androidApp.name"):app.name'),"visible application name must not become generic store text");
- assert.ok(play.includes("Crew Teacher"));
- assert.ok(play.includes("Crew Story"));
- assert.ok(play.includes("Crew Fortune"));
+ assert.ok(play.includes('teacher:{name:"Koolo"')&&play.includes('t("androidApp.name")'),"Teacher download uses the live Koolo brand");
+ assert.ok(play.includes("Koolo Story"));
+ assert.ok(play.includes("Koolo Fortune"));
  assert.ok(play.includes("COMING SOON"));
  assert.ok(play.includes("GET IT ON Google Play"));
  assert.ok(!play.includes("<strong>Google Play</strong>"),"Google Play should not be the primary card title");

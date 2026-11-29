@@ -211,9 +211,9 @@ test('The luminous halo reuses cached radial sprites with bounded draws and comp
    assert.ok(sprite.stops.length>=3,'halo is pre-rendered with a radial falloff');
    assert.ok(e.glows.length>0&&e.glows.length<=180,'sprite overhead is capped independently of point count');
    assert.ok(e.glows.every(call=>call[0]===sprite.surface),'points reuse the same cached bitmap');
-   // The static renderer paints 1500 cores and 12 skinny decorative glint strokes.
+   // Mobile: 900 actual cores; desktop: 1500. Glint strokes are not cores.
    const cores=e.painted.filter(point=>point[3]!==.7&&point[4]!==.7);
-   assert.equal(cores.length,1500,'all 1500 normal-quality bright cores still render');
+   assert.equal(cores.length,width<600?900:1500,'all mobile/desktop bright cores still render');
    assert.ok(cores.every(point=>point[3]>=1&&point[4]>=1),'complete core points remain visible at normal quality');
    const firstSprite=sprite.surface;
    field.setMode('fortune'); e.glows.length=0; field.setMode('chat');
@@ -256,11 +256,12 @@ test('CSS stage geometry projects the complete static surface for desktop, portr
    e.motion.matches=true;
    field=createPortalField(e.canvas,e.host); e.enter();
    // Desktop: 1500 primary cores and 12 sparkle strokes (six glints).
-   const count=width<600?900:1512, scale=Math.min(width*scaleW,height*scaleH);
-   assert.equal(e.painted.length,count,'larger geometry keeps the existing point count');
+   const count=width<600?900:1500, scale=Math.min(width*scaleW,height*scaleH);
+   const cores=e.painted.filter(point=>point[3]!==.7&&point[4]!==.7);
+   assert.equal(cores.length,count,'geometry retains all primary bright cores');
    for (const index of [0,47,231,count-1]) {
     const q=portalShape('chat',noise(index)*Math.PI*2,noise(index+count)*2-1,0);
-    const depth=1/(1-q[2]*.32), paint=e.painted[index];
+    const depth=1/(1-q[2]*.32), paint=cores[index];
     assert.ok(Math.abs(paint[0]+paint[3]/2-(width*x+q[0]*scale*depth))<1e-8,'horizontal stage centre, scale and depth');
     assert.ok(Math.abs(paint[1]+paint[4]/2-(height*y+q[1]*scale*tall*depth))<1e-8,'vertical stage centre, scale and tall factor');
    }

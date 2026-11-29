@@ -10,7 +10,7 @@ test("PWA install shortcut is in the existing accessible drawer, without adding 
  const app=read("web-spa/src/App.tsx");
  assert.match(menu,/import \{CrewInstallMenuAction\}/);
  assert.match(menu,/<CrewInstallMenuAction\/>/);
- assert.match(app,/pathname==="\/"&&<Suspense fallback=\{null\}><CrewInstallNudge\/>/);
+ assert.match(app,/pathname==="\/"&&<OptionalWidgetBoundary><Suspense fallback=\{null\}><CrewInstallNudge\/>/);
  assert.match(app,/<OnboardingGate pathname=\{pathname\}\/>/);
  const css=read("web-spa/src/components/crewInstallEntry.css");
  assert.match(css,/\.crew-feature-menu-install-btn\{[^}]*min-height:64px/);
@@ -51,7 +51,7 @@ test("every supported locale has install UI and actionable browser-specific guid
  const text=read("web-spa/src/components/crewInstallCopy.ts");
  const locales=JSON.parse(read("config/ui-locales.json")).locales.map(l=>l.code);
  for(const locale of locales){
-  assert.ok(text.includes((locale==="en"?"en":locale==="ko"?"ko":'"'+locale+'"')+":"),locale);
+  assert.ok(text.includes((locale==="en"||locale==="ko"||locale==="ja"?locale:'"'+locale+'"')+":"),locale);
  }
  for(const key of ["install","add","menuDesc","inviteTitle","inviteDesc","ios","external","android","desktop","close","later","never"]){
   assert.ok(text.includes(key+":"),key);
