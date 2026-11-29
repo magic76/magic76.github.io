@@ -19,7 +19,14 @@ test("Koolo desktop home mirrors the mobile product entry points without changin
   assert.ok(desktop.includes(route),"missing existing destination "+route);
  }
  assert.match(desktop,/className="kdh-stage"/);
- assert.match(desktop,/className="kdh-zoe"/);
+ assert.match(desktop,/className="kdh-hero"/);
+ const hero=desktop.slice(desktop.indexOf('className="kdh-hero"'),desktop.indexOf('className="kdh-feature-column"'));
+ assert.match(hero,/<h1>\{title\}<\/h1>/);
+ assert.match(hero,/to="\/teacher\/live"/);
+ assert.match(hero,/openTeacherPicker:true/);
+ assert.match(hero,/<TeacherAvatar className="kdh-hero-portrait"/);
+ assert.doesNotMatch(hero,/voiceTo|beginHomeFriendJourney/);
+ assert.match(desktop,/<Link to=\{voiceTo\} className="kdh-feature kdh-feature-zoe"/);
  assert.match(desktop,/className="kdh-feature-column"/);
  assert.match(desktop,/className="kdh-shortcuts"/);
  assert.match(desktop,/HomeShortsPreview maxPosts=\{10\} sharedFeed=\{shortsFeed\} sharedStatus=\{shortsStatus\}/);
@@ -34,6 +41,7 @@ test("Koolo desktop home mirrors the mobile product entry points without changin
  assert.match(desktop,/to=\{voiceTo\}/);
  const apps=desktop.slice(desktop.indexOf("const SHORTCUTS:"),desktop.indexOf("const FEATURE_FRIENDS="));
  assert.equal((apps.match(/\{id:"/g)||[]).length,6);
+ assert.ok(apps.indexOf('id:"teacher"')<apps.indexOf('id:"friends"'));
  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
 
