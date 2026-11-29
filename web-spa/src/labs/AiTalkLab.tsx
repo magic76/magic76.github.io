@@ -42,7 +42,7 @@ function Playground(){
  const translationEnabled=useRef(true);
  const requestTranslation=useRef<((line:Line)=>void)|null>(null);
  const [scenario,setScenario]=useState("weekend");
- const [prompt,setPrompt]=useState<{round:Round;index:number;total:number}|null>(null);
+ const [prompt,setPrompt]=useState<Round|null>(null);
  const [answer,setAnswer]=useState("");
  const [captureReady,setCaptureReady]=useState(false);
  const [learnerTurns,setLearnerTurns]=useState(0);
@@ -147,7 +147,7 @@ function Playground(){
    if(generation.current.value!==token||document.hidden){if(playback.current===ctx){closePlayback();setStatus("idle")}return}
    if(ctx.state!=="running")throw Error("AudioContext unavailable");
    nextPlay.current=ctx.currentTime;
-   const live=new TalkSession({key,model,mode,topic:isDebate?(debate==="custom"?"Custom discussion in English":selectedDebate?.topic+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:[roles[0],roles[1]]},{
+   const live=new TalkSession({key,model,mode,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:[roles[0],roles[1]]},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
     socket:keyValue=>{
      const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(keyValue));
@@ -168,7 +168,7 @@ function Playground(){
      source.onended=()=>source.disconnect();
     },
     playbackDelay:()=>Math.max(0,(nextPlay.current-ctx.currentTime)*1000)+100,
-    prompt:(round,index,total)=>{if(generation.current.value===token){setPrompt(round?{round,index,total}:null);setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
+    prompt:round=>{if(generation.current.value===token){setPrompt(round);setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
     learner:text=>{if(generation.current.value===token){appendLine("你",text);setLearnerTurns(n=>n+1)}},
     cancelCapture:()=>{
      const recording=capture.current;capture.current=null;
@@ -223,7 +223,7 @@ function Playground(){
   generation.current.value++;closePlayback();setStatus("idle");setSpeaker(-1);setNotice("手動結束");
  }
  function returnToSetup(){
-  stop();closePlayback();requestTranslation.current=null;setScreen("setup");
+  stop();closePlayback();requestTranslation.current=null;setNotice("");setScreen("setup");
  }
  const avatar=(index:number)=>{
   const role=roles[index];
@@ -232,6 +232,7 @@ function Playground(){
  const clock=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
  if(screen==="setup")return <main className="ai-talk-lab ai-talk-setup">
   <header className="ai-talk-setup-head"><Link to="/learn" className="ai-talk-back">‹ 學習</Link><h1>{heading}</h1><p>兩位 AI、不同觀點。先聽他們怎麼說，再分享你的想法。</p></header>
+  {notice&&<p className="ai-talk-key" role="status">{notice}</p>}
   {!hasKey&&<p className="ai-talk-key" role="status">目前需要個人 Gemini API Key。<Link to="/account#settings-gemini">設定 Key</Link></p>}
   <section className="ai-talk-setup-section" aria-label="選擇角色"><h2>今天想跟誰聊？</h2>
    <div className="ai-talk-roles">{roles.map((role,index)=><section key={index}>
@@ -270,9 +271,9 @@ function Playground(){
    {lines.map(line=><article key={line.id} data-learner={line.name==="你"}><strong>{line.name}</strong><div className="ai-talk-bubble"><p>{line.text||"（沒有收到字幕）"}</p>{translation&&line.translation&&<p className="ai-talk-translation">{line.translation}</p>}{translation&&line.translationFailed&&<small>翻譯暫時無法使用</small>}</div></article>)}
    {partial&&speaker>=0&&<article><strong>{roles[speaker].name} · 即時</strong><div className="ai-talk-bubble"><p>{partial}</p></div></article>}
    {guided&&prompt&&<section className="ai-talk-prompt" aria-label="回答提示">
-    {!isDebate&&<p>{prompt.round.question}</p>}
+    {!isDebate&&<p>{prompt.question}</p>}
     <button type="button" className="ai-talk-hint-toggle" aria-expanded={showHints} onClick={()=>{followLatest.current=true;setShowHints(v=>!v)}}>{showHints?"收起回答提示":"不知道怎麼說？看看回答提示"}</button>
-    {showHints&&<div className="ai-talk-hints">{prompt.round.hints.map((hint,index)=><p key={hint}>{hint}{isDebate&&translation&&<small className="ai-talk-translation">{DEBATE_HINT_TRANSLATIONS[index]}</small>}</p>)}</div>}
+    {showHints&&<div className="ai-talk-hints">{prompt.hints.map((hint,index)=><p key={hint}>{hint}{isDebate&&translation&&<small className="ai-talk-translation">{DEBATE_HINT_TRANSLATIONS[index]}</small>}</p>)}</div>}
    </section>}
   </section>
   <section className="ai-talk-dock" aria-label="對談控制">
