@@ -30,7 +30,7 @@ test("guided course is additive and roleplay remains accessible",()=>{
 });
 
 
-test("specialty briefings prioritize free material and make AI coaching optional without changing scenario routes",()=>{
+test("specialty briefings expose material and AI coaching without requiring AI without changing scenario routes",()=>{
  const brief=read("teacher/CourseBriefing.tsx");
  const top=brief.indexOf('<h1 id="crew-briefing-title">');
  const primary=brief.indexOf('{!lesson.specialty&&<Link className="btn primary crew-learning-full-cta"');
@@ -39,6 +39,8 @@ test("specialty briefings prioritize free material and make AI coaching optional
  const optional=brief.indexOf('{lesson.specialty?<section className="crew-topic-optional-practice"');
  assert.ok(top>=0&&primary>top&&material>primary&&goals>material&&optional>goals);
  assert.equal(brief.match(/<TopicCourseMaterial\b/g)?.length,1);
+ assert.match(brief.slice(top,material),/\{lesson\.specialty&&<Link className="btn primary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
+ assert.doesNotMatch(brief,/免費自學|Free self-study|無料の自習教材/);
  assert.match(brief.slice(optional),/className="btn secondary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
  assert.match(brief.slice(optional),/閱讀與自行練習不需要 AI/);
  assert.match(brief.slice(optional),/lesson.specialty==="writing"/);
