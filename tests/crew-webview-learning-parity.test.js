@@ -25,7 +25,8 @@ test("main Learn tab has native-equivalent continue, daily activity and three-mi
  assert.match(focus,/<TodayLearningCard compact\/>/);
  assert.match(hub,/\/friend\/live\?id=zoe&intent=speak/);
  assert.match(hub,/crew-learn-tool-grid/);
- assert.match(hub,/setTargetLanguage\(event\.target\.value\)/);
+ assert.match(hub,/<RolePreferenceSummary/);
+ assert.match(read("web-spa/src/components/RolePreferencesDialog.tsx"),/onChange=\{event=>s\.setTargetLanguage\(event\.target\.value\)\}/);
  assert.doesNotMatch(hub,/<details className="crew-learn-more"/);
  assert.match(hub,/LearnHubExtras/);
  assert.match(hub,/section==="learn"\?/);
