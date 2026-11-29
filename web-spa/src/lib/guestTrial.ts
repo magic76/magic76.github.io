@@ -10,8 +10,10 @@ export const GUEST_TOKEN_ENDPOINT=typeof window!=="undefined"&&
 export function guestTrialDiscoveryEnabled():boolean{
  return typeof window!=="undefined"&&(!isCrewAndroidShell()||["https://koolo.app","https://www.koolo.app"].includes(window.location.origin));
 }
-export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;trial?:{used:number;limit:number}};
+export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;trial?:{used:number;limit:number}};
 export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0}
+export type GuestDiscussionGrant=GuestTrialGrant&{partnerToken:string;translationSession?:string;member?:boolean};
+export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/discussion");
 export type GuestTeacherVisualMode="reply"|"course";
 export type GuestTrialGrant={token:string;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode};
 // Share one in-flight GET across the home guide and Live entry. No token, proof,
@@ -34,6 +36,7 @@ export async function fetchGuestTrialConfig():Promise<GuestTrialConfig>{
    ?{enabled:true,siteKey:value.siteKey,seconds:300,signinRequired:value.signinRequired===true,
      memberMetering:value.memberMetering===true||value.signinRequired===true,
      ...(value.dailyQuota===true?{dailyQuota:true}:{}),
+     ...(value.dailyQuota===true&&value.discussionSeconds===180?{discussionSeconds:180}:{}),
       ...(Number.isInteger(value.trial?.used)&&Number.isInteger(value.trial?.limit)&&value.trial.limit>0&&value.trial.used>=0&&value.trial.used<=value.trial.limit
        ?{trial:{used:value.trial.used,limit:value.trial.limit}}:{})}:{enabled:false};
  }catch{return {enabled:false}}
