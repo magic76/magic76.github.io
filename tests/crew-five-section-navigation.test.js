@@ -57,3 +57,23 @@ test("five global labels exist in both available interface languages",()=>{
   }
  }
 });
+
+test("shared nav and feature directory use semantic vector icons without changing routes",()=>{
+ const chrome=read("web-spa/src/components/AppChrome.tsx");
+ const icons=read("web-spa/src/components/Icon.tsx");
+ const trigger=read("web-spa/src/components/CrewFeatureMenu.tsx");
+ const panel=read("web-spa/src/components/CrewFeatureMenuPanel.tsx");
+ const mobile=read("web-spa/src/components/mobileNavigation.css");
+ const desktop=read("web-spa/src/components/desktopNavigation.css");
+ const menuCss=read("web-spa/src/components/crewFeatureMenu.css");
+ assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","graduation","sparkles","chat-heart","profile"]);
+ for(const [,name] of (chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0]+panel).matchAll(/icon:"([a-z-]+)"/g))assert.ok(icons.includes('"'+name+'"'),name+" is registered");
+ assert.ok(trigger.includes('<Icon name="grid"/>'));
+ assert.ok(panel.includes("<Icon name={group.icon}/>"));
+ assert.ok(panel.includes("<Icon name={item.icon}/>"));
+ assert.ok(mobile.includes("width:24px;height:24px;"));
+ assert.ok(mobile.includes("border-radius:999px"));
+ assert.ok(mobile.includes("prefers-reduced-motion:reduce"));
+ assert.ok(desktop.includes("border-radius:999px"));
+ assert.ok(menuCss.includes("stroke:currentColor;fill:none;stroke-width:1.9"));
+});
