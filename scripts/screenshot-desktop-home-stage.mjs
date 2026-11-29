@@ -77,10 +77,10 @@ try{
  for(const [width,height] of [[1280,800],[1440,900],[1920,1080]]){
   const {page,context,errors}=await newPage(branch.url,width,height);
   await page.locator(".koolo-desktop-home").waitFor({state:"visible"});
-  await page.locator(".kdh-zoe-actions .kdh-primary").waitFor({state:"visible"});
+  await page.locator(".kdh-hero-actions .kdh-primary").waitFor({state:"visible"});
   const m=await page.evaluate(()=>{
    const rect=selector=>{const el=document.querySelector(selector),r=el?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}:null};
-   const nav=rect(".global-nav"),hero=rect(".kdh-stage"),zoe=rect(".kdh-zoe"),primary=rect(".kdh-primary"),voice=rect(".kdh-secondary");
+   const nav=rect(".global-nav"),hero=rect(".kdh-stage"),zoe=rect(".kdh-feature-zoe"),primary=rect(".kdh-primary"),voice=rect(".kdh-secondary");
    const shortcuts=rect(".kdh-shortcuts"),moments=rect(".kdh-moments"),logo=rect(".app-wordmark"),language=rect(".app-header-actions");
    return {nav,hero,zoe,primary,voice,shortcuts,moments,logo,language,
     mobileVisible:getComputedStyle(document.querySelector(".crew-mobile-home")).display!=="none",
@@ -97,8 +97,8 @@ try{
   const fail=reason=>{throw Error(width+" Koolo desktop QA "+reason+": "+JSON.stringify(m))};
   if(errors.length)fail("JavaScript errors "+errors.join(";"));
   if(m.overflow>2||!m.hero||!m.zoe||m.mobileVisible||m.oldVisible)fail("responsive layout or horizontal overflow");
-  if(m.desktopNavCount!==5||m.featureCount!==3||m.shortcutCount!==8)fail("missing navigation or shortcut links");
-  if(!m.primary||m.primary.height<44||!m.voice||m.voice.height<44)fail("chat action touch target");
+  if(m.desktopNavCount!==5||m.featureCount!==3||m.shortcutCount!==6)fail("missing navigation or shortcut links");
+  if(!m.primary||m.primary.height<44||!m.voice||m.voice.height<44)fail("teacher action touch target");
   if(m.hero.top<55||m.hero.width<700||m.hero.height<360)fail("hero shape");
   if(!m.nav||m.nav.top>2||m.nav.bottom>60)fail("desktop top navigation");
   if(!m.logo||m.logo.right>m.nav.left-6||!m.language||m.nav.right>m.language.left-6)fail("top navigation overlaps brand or language controls");
