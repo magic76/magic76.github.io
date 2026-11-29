@@ -35,7 +35,7 @@ test("main Learn tab has native-equivalent continue, daily activity and three-mi
  assert.match(learn,/\/friend\/live\?id=zoe&intent=speak/);
  assert.match(focus,/buildDailyLearningPlan\(\)/);
  assert.match(focus,/getTeacherProfile\(/);
- assert.match(focus,/to=\{plan\.to\}/);
+ assert.match(focus,/to=\{plan\.action==="course"&&lesson&&!otherCourse\?liveCourseHref\(lesson\.id\):plan\.to\}/);
  assert.match(focus,/crew-action-primary/);
  assert.match(focus,/plan\?\.textbook/);
  assert.doesNotMatch(focus,/resume\?plan\.to:/);

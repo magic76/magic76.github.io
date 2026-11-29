@@ -58,9 +58,13 @@ test("Three-minute speaking is a compact secondary link with four secondary dest
  assert.match(css,/\.crew-learn-secondary-links a\{display:inline-flex;align-items:center;gap:6px;min-height:44px/);
  assert.match(css,/\.crew-learn-secondary-links a svg\{display:block;width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none/);
  const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
- for(const [route,icon] of [['vocabulary','cards'],['phrasebook','chat'],['pronunciation','mic'],['textbook','book'],['board','scene']]){
+ // Base learning cards are language-gated; listening/phrasebook and board
+ // now live in dedicated extras rather than duplicate global navigation entries.
+ for(const [route,icon] of [['vocabulary','cards'],['pronunciation','mic'],['textbook','book']]){
   assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
  }
+ assert.match(source,/to="\/teacher\/phrasebook\?view=listening"/);
+ assert.match(hub,/LearnHubExtras tools=\{learnTools\.filter\(tool=>learningRouteAvailable\(tool\.to,shownTarget\)\)\}/);
  assert.match(hub,/<p className="meta crew-learn-native-help" role="note">\{shownHint\}<\/p>/);
 });
 
