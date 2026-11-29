@@ -324,6 +324,150 @@ const rows:MaterialRow[]=[
   "把 Give me the file now because I need it for the meeting 改成禮貌精簡的職場訊息。",
   "Revise Give me the file now because I need it for the meeting into a concise, polite workplace message.",
   "Could you send the file now? I need it for the meeting."
+ ],
+ [
+  "grammar_a1_pronouns",
+  "主格 I/he/she/we/they 作主詞；受格 me/him/her/us/them 放在動詞或介系詞後。you 和 it 兩種形式相同。",
+  "Use subject pronouns as subjects and object pronouns after verbs or prepositions. You and it have identical forms.",
+  "Him likes music. → He likes music. / I called he. → I called him.",
+  "以代名詞改寫 Lisa likes Tom. Tom calls Lisa.",
+  "Replace Lisa with pronouns in Lisa likes Tom. Tom calls Lisa.",
+  "She likes Tom. Tom calls her."
+ ],
+ [
+  "grammar_a1_possessives",
+  "my/your/his/her/our/their 後接名詞；mine/yours/his/hers/ours/theirs 可獨立代替所有格加名詞。單數人名用 's 表所有。",
+  "Possessive determiners precede nouns; possessive pronouns replace noun phrases. Use apostrophe-s for a singular name.",
+  "This is mine book. → This is my book. / This book is my. → This book is mine.",
+  "用兩種方式說這支筆屬於我，再說包包屬於 Amy。",
+  "Describe your pen in two ways and say that a bag belongs to Amy.",
+  "This is my pen. This pen is mine. That is Amy's bag."
+ ],
+ [
+  "grammar_a1_demonstratives",
+  "this/these 指近處，that/those 指遠處；this/that 接單數，these/those 接複數。作主詞時注意 is/are 一致。",
+  "This and these point to nearby items; that and those point farther away. This/that are singular; these/those are plural.",
+  "These is my shoes. → These are my shoes.",
+  "指著手上一本書、遠處兩張椅子，各造一句。",
+  "Point to one book in your hand and two chairs across the room.",
+  "This is my book. Those are chairs."
+ ],
+ [
+  "grammar_a1_there-be",
+  "there is 引介單數或不可數名詞，there are 引介複數。否定加 not；問句把 is/are 移到 there 前。",
+  "Use there is for singular or uncountable nouns and there are for plurals. Invert be for questions.",
+  "There are a lamp. → There is a lamp.",
+  "描述房間有一張桌子、三把椅子，問是否有窗戶。",
+  "Describe one table and three chairs; ask about a window.",
+  "There is a table. There are three chairs. Is there a window?"
+ ],
+ [
+  "grammar_a2_adverbs",
+  "always、usually、often、sometimes、never 通常放一般動詞前、be 動詞後；助動詞後、主要動詞前。sometimes 也可放句首。",
+  "Frequency adverbs usually precede lexical verbs, follow be, and come between an auxiliary and a main verb. Sometimes can also open a clause.",
+  "She always is late. → She is always late.",
+  "用 usually、never 描述兩個日常習慣。",
+  "Describe two habits with usually and never.",
+  "I usually walk to work. I am never late."
+ ],
+ [
+  "grammar_a2_past-continuous",
+  "was/were + V-ing 表示過去某時正在進行的動作；常搭配 when 引入短暫事件，while 引入持續背景。",
+  "Was/were plus -ing describes an action in progress at a past time. When often introduces an interruption and while a continuing background.",
+  "I was cook when the phone rang. → I was cooking when the phone rang.",
+  "描述昨晚八點正在做什麼，以及突然發生的事件。",
+  "Describe an action in progress at eight last night and an interruption.",
+  "I was reading when the lights went out."
+ ],
+ [
+  "grammar_a2_too-enough",
+  "too + 形容詞表示超過可接受程度；形容詞 + enough 表示足夠；enough + 名詞表示數量足夠。too...to 常表示無法做某事。",
+  "Too precedes an adjective and signals excess. Enough follows adjectives but precedes nouns. Too...to often describes a limitation.",
+  "The box is enough light. → The box is light enough.",
+  "用 too 和 enough 描述提起箱子的兩種情況。",
+  "Use too and enough to describe lifting a box.",
+  "The box is too heavy to lift. This box is light enough to carry."
+ ],
+ [
+  "grammar_a2_imperatives",
+  "祈使句省略主詞 you，使用原形動詞；否定用 Don't + 原形。Please 可放句首或句尾，Let's + 原形提出共同建議。",
+  "Imperatives normally omit you and use the base verb. Negative commands use don't. Please softens requests; let's makes a joint suggestion.",
+  "Don't to touch the screen. → Don't touch the screen.",
+  "寫出兩條設備操作指令與一條安全警告。",
+  "Write two device instructions and one safety warning.",
+  "Press the button. Check the light. Don't touch the wire."
+ ],
+ [
+  "grammar_b1_past-perfect",
+  "had + 過去分詞表達在另一個過去時間點之前已完成的事件。若 before/after 已清楚標示順序，簡單過去式有時也自然。",
+  "Had plus past participle places an event before another past reference point. Simple past can also work when order is explicit.",
+  "When I arrived, the train had leave. → When I arrived, the train had left.",
+  "用過去完成式描述到達時商店已關門。",
+  "Use past perfect for a shop already closed on arrival.",
+  "When I arrived, the shop had closed."
+ ],
+ [
+  "grammar_b1_question-tags",
+  "典型附加問句肯定句接否定 tag，否定句接肯定 tag。使用相同助動詞和代名詞，無助動詞用 do/does/did。I am 的常見否定 tag 是 aren't I。",
+  "Typical tags reverse polarity and use the clause's auxiliary and matching pronoun, or do-support. The usual negative tag for I am is aren't I.",
+  "You like tea, isn't it? → You like tea, don't you?",
+  "用附加問句確認朋友會來、沒有買票。",
+  "Use tags to confirm a friend will come and has not bought tickets.",
+  "You'll come, won't you? You haven't bought tickets, have you?"
+ ],
+ [
+  "grammar_b1_indirect-questions",
+  "Could you tell me / Do you know 後的嵌入問句採陳述句語序。是非問句用 if/whether；不保留 do/does/did 倒裝。",
+  "Embedded questions after polite frames use statement order. Use if/whether for yes/no questions and remove interrogative do-support.",
+  "Do you know where is the bank? → Do you know where the bank is?",
+  "把 Where does the bus stop? 和 Is it open? 改成間接問句。",
+  "Turn Where does the bus stop? and Is it open? into polite questions.",
+  "Could you tell me where the bus stops? Do you know if it is open?"
+ ],
+ [
+  "grammar_b1_used-to",
+  "used to + 原形表示過去習慣或狀態；be used to + 名詞/V-ing 表示已習慣；get used to 表逐漸習慣。",
+  "Used to plus base verb describes past habits or states. Be used to plus noun or gerund means accustomed; get used to means become accustomed.",
+  "I am used to wake early. → I am used to waking early.",
+  "說明以前搭車、現在已習慣騎車上班。",
+  "Describe a former commute and being accustomed to cycling now.",
+  "I used to take the bus. I'm used to cycling to work now."
+ ],
+ [
+  "grammar_b2_inversion",
+  "句首 never、rarely 等否定副詞，正式語體通常用助動詞＋主詞；無助動詞加 do/does/did。Only after 的倒裝發生在主句。",
+  "Fronted negative adverbials trigger auxiliary-subject inversion in formal English. With only after, invert the main clause.",
+  "Never I have seen this. → Never have I seen this.",
+  "用 Never 和 Only after 改寫兩句強調句。",
+  "Rewrite two statements using Never and Only after.",
+  "Never have I seen such a delay. Only after the call did I understand."
+ ],
+ [
+  "grammar_b2_wish",
+  "wish + 過去式表現在與事實不同的願望；wish + had + 過去分詞表過去遺憾。wish + would 常希望他人或情況改變。hope 可表可能實現的未來。",
+  "Wish with past forms expresses an unreal present; past perfect expresses past regret. Would often expresses desired change. Hope suits possible futures.",
+  "I wish I have more time. → I wish I had more time.",
+  "表達現在時間不足與昨天沒有備份的遺憾。",
+  "Express a present wish for time and regret about not backing up yesterday.",
+  "I wish I had more time. I wish I had backed up the file."
+ ],
+ [
+  "grammar_b2_causative",
+  "have + 人 + 原形、get + 人 + to V 表請人做事；have/get + 物 + 過去分詞表安排服務。make + 人 + 原形表示迫使；被動為 be made to V。",
+  "Have someone do and get someone to do arrange actions. Have/get something done describes a service. Make someone do expresses compulsion; its passive uses to.",
+  "I had my laptop repair. → I had my laptop repaired.",
+  "用 have something done 描述修手機，再用 get someone to do 描述委託。",
+  "Describe getting a phone repaired and arranging for someone to help.",
+  "I had my phone repaired. I got Lee to check the report."
+ ],
+ [
+  "grammar_b2_reduced-relative",
+  "主格關係子句常可依語意簡化：主動動作使用 V-ing，被動用過去分詞，保留原修飾對象。非每個關係子句都可直接簡化，時態或語意可能改變。",
+  "Subject relative clauses can often reduce to -ing phrases for active meanings or past participles for passive meanings. Preserve meaning; not every relative clause reduces naturally.",
+  "The files which were attached → The files attached. / The people who are waiting → The people waiting.",
+  "簡化 The goods that were delivered 和 The guests who are arriving。",
+  "Reduce The goods that were delivered and The guests who are arriving.",
+  "The goods delivered; the guests arriving."
  ]
 ];
 export function topicCourseMaterial(id:string){
@@ -333,3 +477,102 @@ export function topicCourseMaterial(id:string){
  return {ruleZh,ruleEn,contrast,exerciseZh,exerciseEn,answer};
 }
 export const TOPIC_MATERIAL_IDS=rows.map(r=>r[0]);
+
+export const FREE_GRAMMAR_TOPICS=[
+ {
+  "id": "grammar_a1_pronouns",
+  "level": "A1",
+  "zh": "主格與受格代名詞",
+  "en": "Subject and object pronouns"
+ },
+ {
+  "id": "grammar_a1_possessives",
+  "level": "A1",
+  "zh": "所有格與所有代名詞",
+  "en": "Possessives"
+ },
+ {
+  "id": "grammar_a1_demonstratives",
+  "level": "A1",
+  "zh": "指示詞 this/that/these/those",
+  "en": "Demonstratives"
+ },
+ {
+  "id": "grammar_a1_there-be",
+  "level": "A1",
+  "zh": "There is / There are",
+  "en": "There is / There are"
+ },
+ {
+  "id": "grammar_a2_adverbs",
+  "level": "A2",
+  "zh": "頻率副詞的位置",
+  "en": "Adverbs of frequency"
+ },
+ {
+  "id": "grammar_a2_past-continuous",
+  "level": "A2",
+  "zh": "過去進行式",
+  "en": "Past continuous"
+ },
+ {
+  "id": "grammar_a2_too-enough",
+  "level": "A2",
+  "zh": "too 與 enough",
+  "en": "Too and enough"
+ },
+ {
+  "id": "grammar_a2_imperatives",
+  "level": "A2",
+  "zh": "祈使句與操作指令",
+  "en": "Imperatives"
+ },
+ {
+  "id": "grammar_b1_past-perfect",
+  "level": "B1",
+  "zh": "過去完成式",
+  "en": "Past perfect"
+ },
+ {
+  "id": "grammar_b1_question-tags",
+  "level": "B1",
+  "zh": "附加問句",
+  "en": "Question tags"
+ },
+ {
+  "id": "grammar_b1_indirect-questions",
+  "level": "B1",
+  "zh": "間接問句",
+  "en": "Indirect questions"
+ },
+ {
+  "id": "grammar_b1_used-to",
+  "level": "B1",
+  "zh": "used to / be used to",
+  "en": "Used to and be used to"
+ },
+ {
+  "id": "grammar_b2_inversion",
+  "level": "B2",
+  "zh": "否定副詞與倒裝",
+  "en": "Negative adverbial inversion"
+ },
+ {
+  "id": "grammar_b2_wish",
+  "level": "B2",
+  "zh": "wish / if only",
+  "en": "Wish and if only"
+ },
+ {
+  "id": "grammar_b2_causative",
+  "level": "B2",
+  "zh": "使役與委託結構",
+  "en": "Causative structures"
+ },
+ {
+  "id": "grammar_b2_reduced-relative",
+  "level": "B2",
+  "zh": "關係子句簡化",
+  "en": "Reduced relative clauses"
+ }
+] as const;
