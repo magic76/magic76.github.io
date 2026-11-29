@@ -1,9 +1,9 @@
 /** Build trigger 2026-10-30: verify separate crew-guest-trial TTS Worker deployment. */
 /** Public five-minute Guest Trial Worker. Legacy private QA endpoint retired. */
 import {onRequestGet,onRequestPost,selectGuestGeminiKey,verifyCaptcha} from "../../functions/api/guest/token.js";
-import {onTextRequest} from "./text-chat.mjs";
+import {onTextRequest,issueDiscussionTextSession} from "./text-chat.mjs";
 import {pollVideoTtsQueue,videoTtsResult} from "./video-tts.mjs";
-const ORIGIN="https://www.3sssi.com", NEW_ORIGIN="https://koolo.app", HOSTS=new Set(["crew-guest-trial.shanliyoung.workers.dev","p.koolo.app"]), PATH="/api/guest/token", TEXT_PATH="/api/guest/text";
+const ORIGIN="https://www.3sssi.com", NEW_ORIGIN="https://koolo.app", HOSTS=new Set(["crew-guest-trial.shanliyoung.workers.dev","p.koolo.app"]), PATH="/api/guest/token", TEXT_PATH="/api/guest/text", DISCUSSION_PATH="/api/guest/discussion";
 function response(body,status=200,origin){
  const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
  if(origin){headers["access-control-allow-origin"]=origin;headers["vary"]="Origin"}
@@ -17,7 +17,7 @@ export default {
    if(request.method!=="GET")return response({error:"Method not allowed"},405);
    return videoTtsResult(request,env);
   }
-  if(url.pathname!==PATH&&url.pathname!==TEXT_PATH)return response({error:"Not found"},404);
+  if(url.pathname!==PATH&&url.pathname!==TEXT_PATH&&url.pathname!==DISCUSSION_PATH)return response({error:"Not found"},404);
   const origin=request.headers.get("origin");
   if(origin!==ORIGIN&&origin!==NEW_ORIGIN)return response({error:"Origin rejected"},403);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{
@@ -32,11 +32,12 @@ export default {
   const bindings={...env,
    GUEST_TURNSTILE_SECRET:env.GUEST_TURNSTILE_SECRET||env.TURNSTILE_SECRET_KEY,
    GUEST_TURNSTILE_SITE_KEY:env.GUEST_TURNSTILE_SITE_KEY||"0x4AAAAAAFpJ8ljaQjJq_Aqy"};
+  if(url.pathname===DISCUSSION_PATH&&request.method!=="POST")return response({error:"Method not allowed"},405,origin);
   const result=url.pathname===TEXT_PATH
    ?await onTextRequest(internal,bindings,{verifyCaptcha,selectGuestGeminiKey})
    :request.method==="GET"
     ?await onRequestGet({request:internal,env:bindings})
-    :await onRequestPost({request:internal,env:bindings});
+    :await onRequestPost({request:internal,env:bindings,...(url.pathname===DISCUSSION_PATH?{discussion:true,issueTextSession:member=>issueDiscussionTextSession(internal,bindings,member)}:{})});
   const headers=new Headers(result.headers);
   headers.set("access-control-allow-origin",origin);
   headers.set("vary","Origin");
