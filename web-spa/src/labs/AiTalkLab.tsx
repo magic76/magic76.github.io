@@ -82,7 +82,7 @@ function Playground({admin}:{admin:boolean}){
   const refresh=()=>setHasKey(Boolean(geminiKey()));
   const stop=()=>{translationJob.current?.abort();if(session.current){session.current.stop("頁面離開");return}generation.current.value++;window.clearTimeout(drainTimer.current);const ctx=playback.current;playback.current=null;if(ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});setStatus("idle");};
   const onVisibility=()=>{if(document.hidden)stop()};
-  const keyChange=()=>{refresh();stop()};
+  const keyChange=()=>{refresh();setGuestPreparing(false);stop()};
   window.addEventListener(GEMINI_KEY_CHANGED_EVENT,keyChange);
   window.addEventListener("storage",keyChange);
   window.addEventListener("pagehide",stop);
