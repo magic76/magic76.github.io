@@ -90,12 +90,12 @@ test("SSG placeholder, local midnight + visibility refresh; personalized Zoe CTA
  assert.doesNotMatch(cards,/chatHref|dailyQuote\.chatRead|&zoe=1|daily-quote-date|<time\b|__self__|dailyProfileLabel/);
  assert.match(cards,/label:dailyProfileName\(chart.hash,/);
  assert.match(cards,/<option key=\{chart.hash\} value=\{chart.hash\}>\{chart.label\}<\/option>/);
- assert.match(cards,/dailyQuote\.basisBazi/);
- assert.match(cards,/dailyQuote\.basisNumerology/);
+ // Detailed basis descriptions remain in the fortune page; home is deliberately compact.
+ assert.doesNotMatch(cards,/dailyQuote\.basisBazi|dailyQuote\.basisNumerology/);
  assert.doesNotMatch(cards,/t\("dailyQuote.chat"\)/,"no-chart branch must not advertise Zoe");
  assert.doesNotMatch(cards,/chat=text&quote="\+quote!/,"generic daily quote must not link to Zoe on homepage");
  assert.match(cards,/trackUsageEvent\("home_entry_click","fortune"\)/);
- assert.equal((cards.match(/className="daily-quote-card"/g)||[]).length,1);
+ assert.equal((cards.match(/className=\{"daily-quote-card"\+\(isPersonal\?/g)||[]).length,1,"one personalizable card without duplicate markup");
  assert.match(loader,/import\.meta\.glob\("\.\.\/i18n\/locales\/\*\/dailyQuote\.json"/);
  assert.match(loader,/getDailyQuote\(id\)/);
  assert.doesNotMatch(cards,/fetch\(|window\.location/);
@@ -287,10 +287,10 @@ test("daily profiles: nickname, remove, restore, explicit self and no wrong-pers
 test("daily fortune selector floats independently of heading and text uses 4px vertical rhythm",()=>{
  const home=read(root+"DailyTopicCards.tsx"),css=read(root+"dailyTopicCards.css");
  const body=home.slice(home.indexOf('<div className="daily-quote-body">'),home.indexOf('<div className="daily-quote-actions">'));
- assert.ok(body.indexOf('<select className="daily-quote-chart"')<body.indexOf('<div className="daily-quote-heading">'));
+ assert.ok(body.indexOf('<div className="daily-quote-heading">')<body.indexOf('<select className="daily-quote-chart"')&&body.indexOf('<select className="daily-quote-chart"')<body.indexOf("</div>"),"chart selector shares the heading without obscuring text");
  assert.match(css,/\.daily-quote-body\{[^}]*display:flow-root/);
- assert.match(css,/\.daily-quote-chart\{[^}]*float:right;[^}]*min-height:44px/);
- assert.match(css,/\.daily-quote-body > :not\(\.daily-quote-chart\) \+ :not\(\.daily-quote-chart\)\{margin-block-start:4px\}/);
+ assert.match(css,/\.daily-quote-chart\{[^}]*min-height:44px;height:44px/);
+ assert.match(css,/\.daily-quote-body\{display:grid;gap:4px/);
  assert.match(css,/\.daily-quote--mobile \.daily-quote-card\{[^}]*gap:4px/);
  assert.doesNotMatch(css,/\.daily-quote-heading\{[^}]*min-height/);
  assert.match(css,/\.daily-quote-headline\{display:block/);

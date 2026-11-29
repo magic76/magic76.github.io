@@ -98,7 +98,7 @@ test("Web product analytics reuses privacy and source allowlists, and React Rout
  const usage=fs.readFileSync(path.join(root,"web-spa/src/analytics/usage.ts"),"utf8");
  const app=fs.readFileSync(path.join(root,"web-spa/src/App.tsx"),"utf8");
  const settings=fs.readFileSync(path.join(root,"web-spa/src/pages/SettingsPage.tsx"),"utf8");
- assert.match(usage,/const allowed=\(\)=>production\(\)&&!globalPrivacy\(\)&&!usageDisabled\(\)&&!developerUsageMode\(\)/);
+ assert.match(usage,/const allowed=\(\)=>production\(\)&&!workbenchPreview\(\)&&!qaPreview\(\)&&!globalPrivacy\(\)&&!usageDisabled\(\)&&!developerUsageMode\(\)/);
  assert.match(usage,/if\(!allowed\(\)\)return;[\s\S]*?withGa4\(ga=>ga\.sendGa4Event\(event,detail,pathname\)\)/);
  assert.match(usage,/ga\.setGa4Enabled\(true,landing\?\?undefined\)/);
  assert.match(usage,/ga\.setGa4Enabled\(false\)/);

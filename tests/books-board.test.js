@@ -94,7 +94,7 @@ test("private route has no main nav or indexable SEO page",()=>{
  const routes=JSON.parse(fs.readFileSync(path.join(root,"_routes.json"),"utf8"));
  assert.match(app,/path="\/circle"/);
  assert.doesNotMatch(app,/path="\/books"/);
- assert.match(app,/!pathname\.startsWith\("\/circle"\)/);
+ assert.match(app,/const privateBoardRoute=pathname\.startsWith\("\/circle"\)/);
  assert.ok(routes.include.includes("/api/books")&&routes.include.includes("/api/usage/*"));
  assert.match(build,/writeFileSync\(join\(out,"circle","index\.html"\),circleHtml\)/);
  assert.doesNotMatch(build,/join\(out,"books","index\.html"\)/);

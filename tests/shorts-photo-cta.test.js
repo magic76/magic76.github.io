@@ -71,11 +71,11 @@ test("photo CTA, fixed-in-view return, accessible controls, no microphone autopl
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(live,/shortsReturnTo=shortsPost\?"\/teacher\/shorts\?post="/);
  assert.match(live,/shortsSelectedQuestion/);
- const sourceOrder=[live.indexOf('className="friend-shorts-first-action"'),live.indexOf('className="friend-language-switch"')];
+ const sourceOrder=[live.indexOf('className="friend-shorts-first-action"'),live.indexOf('<LanguageModePicker role="friend"')];
  assert.ok(sourceOrder[0]>=0&&sourceOrder[0]<sourceOrder[1],"Shorts voice entry precedes optional chat mode");
  assert.match(live,/\(textFirst\|\|!shortsPost\)&&!homeFirstAction\?voiceStart:null/);
  assert.match(live,/shortsPost\?<div className="friend-shorts-first-action"/);
- assert.match(live,/if\(textFirst\|\|creatureEmbed/);
+ assert.match(live,/if\(textFirst\|\|!geminiKey\(\)\|\|shortsPost\)return/);
   assert.doesNotMatch(live,/voiceRecapReady/);
  assert.match(chrome,/chrome\.shortsSection/);
  assert.match(chrome,/chrome\.timelineTitle/);

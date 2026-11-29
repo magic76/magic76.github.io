@@ -35,7 +35,7 @@ test("Web Friend canon and first-line selector are separate from learner memory"
 test("teacher biography remains authored but never drives a teaching session opening",()=>{
  const live=read("web-spa/src/teacher/LivePage.tsx");
  assert.doesNotMatch(live,/teacherLifeBookPrompt|nextTeacherLifeOpening|lifeOpening/);
- assert.match(live,/level-appropriate speaking opportunity/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/level-appropriate speaking opportunity/);
  assert.match(read("web-spa/src/characters/lifeBook.ts"),/export function teacherLifeBookPrompt/);
- assert.match(live,/teacherReport:true/);
+ assert.match(live,/teacherReport:false,trackSpeakingLevel:!isRoleplay/);
 });

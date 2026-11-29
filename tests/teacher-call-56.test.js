@@ -2,12 +2,12 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 const read=p=>fs.readFileSync(p,"utf8");
-const page=read("web-spa/src/teacher/LivePage.tsx"),menu=read("web-spa/src/friends/FriendCallMenu.tsx");
+const page=read("web-spa/src/teacher/LivePage.tsx")+"\n"+read("web-spa/src/teacher/TeacherLiveQuickActions.tsx"),menu=read("web-spa/src/friends/FriendCallMenu.tsx");
 const css=read("web-spa/src/friends/friendCall.css")+"\n"+read("web-spa/src/teacher/teacherCall.css");
 test("#56 shared black stage and modal controls",()=>{
  for(const name of ["FriendCallMenu","FriendCallMenuTrigger","FriendCallControls","FriendCallCaptions","FriendChatHistory","friend-phone-stage","friend-live-page","friend-desktop-workspace","teacher-live-quick-actions","TeacherLiveTools"])assert.ok(page.includes(name),name);
  assert.match(page,/inCall open=\{callOptions\}/);
- assert.match(page,/active=\{!textMode\}/);
+ assert.match(page,/\{\(!textMode\|\|!fortuneKind\)&&<FriendCallMenu inCall open=\{callOptions\}/);
  assert.match(css,/background:#000/);
  assert.match(css,/border-radius:0/);
  assert.match(css,/\.friend-call-menu-trigger\{[^}]*width:44px;height:44px/);
