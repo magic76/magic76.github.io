@@ -42,7 +42,7 @@ function Playground(){
  const playback=useRef<AudioContext|null>(null);
  const nextPlay=useRef(0);
  const drainTimer=useRef<number|undefined>(undefined);
- const generation=useRef(0);
+ const generation=useRef({value:0});
  const started=useRef(0);
  const scrollEnd=useRef<HTMLDivElement>(null);
  const active=status!=="idle";
@@ -54,8 +54,9 @@ function Playground(){
   if(ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});
  }
  useEffect(()=>{
+  const epoch=generation.current;
   const refresh=()=>setHasKey(Boolean(geminiKey()));
-  const stop=()=>{if(session.current){session.current.stop("頁面離開");return}generation.current++;window.clearTimeout(drainTimer.current);const ctx=playback.current;playback.current=null;if(ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});setStatus("idle");};
+  const stop=()=>{if(session.current){session.current.stop("頁面離開");return}generation.current.value++;window.clearTimeout(drainTimer.current);const ctx=playback.current;playback.current=null;if(ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});setStatus("idle");};
   const onVisibility=()=>{if(document.hidden)stop()};
   const keyChange=()=>{refresh();stop()};
   window.addEventListener(GEMINI_KEY_CHANGED_EVENT,keyChange);
@@ -67,7 +68,7 @@ function Playground(){
    window.removeEventListener("storage",keyChange);
    window.removeEventListener("pagehide",stop);
    document.removeEventListener("visibilitychange",onVisibility);
-   generation.current++;
+   epoch.value++;
    session.current?.stop("頁面離開");
    session.current=null;
    window.clearTimeout(drainTimer.current);
@@ -85,7 +86,7 @@ function Playground(){
   if(session.current||status!=="idle"||ids[0]===ids[1]||!topic.trim())return;
   const key=geminiKey();
   if(!key){setNotice("請先設定自己的 Gemini API Key。");return}
-  const token=++generation.current;
+  const token=++generation.current.value;
   closePlayback();
   setStatus("connecting");setNotice("");setLines([]);setPartial("");setSpeaker(-1);setSeconds(0);setConnections([false,false]);
   started.current=Date.now();
@@ -93,7 +94,7 @@ function Playground(){
    const ctx=new AudioContext();
    playback.current=ctx;
    await ctx.resume();
-   if(generation.current!==token||document.hidden){if(playback.current===ctx){closePlayback();setStatus("idle")}return}
+   if(generation.current.value!==token||document.hidden){if(playback.current===ctx){closePlayback();setStatus("idle")}return}
    if(ctx.state!=="running")throw Error("AudioContext unavailable");
    nextPlay.current=ctx.currentTime;
    const live=new TalkSession({key,model,mode,topic:topic.trim(),roles:[roles[0],roles[1]]},{
@@ -102,11 +103,11 @@ function Playground(){
      const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(keyValue));
      ws.binaryType="arraybuffer";return ws;
     },
-    state:(value,index)=>{if(generation.current===token){setStatus(value);setSpeaker(index);setPartial("")}},
-    connection:(index,ready)=>{if(generation.current===token)setConnections(old=>old.map((v,i)=>i===index?ready:v))},
-    transcript:(_index,text)=>{if(generation.current===token)setPartial(text)},
+    state:(value,index)=>{if(generation.current.value===token){setStatus(value);setSpeaker(index);setPartial("")}},
+    connection:(index,ready)=>{if(generation.current.value===token)setConnections(old=>old.map((v,i)=>i===index?ready:v))},
+    transcript:(_index,text)=>{if(generation.current.value===token)setPartial(text)},
     play:samples=>{
-     if(generation.current!==token||playback.current!==ctx||ctx.state!=="running")throw Error("Playback stopped");
+     if(generation.current.value!==token||playback.current!==ctx||ctx.state!=="running")throw Error("Playback stopped");
      const buffer=ctx.createBuffer(1,samples.length,24000);
      const floats=buffer.getChannelData(0);
      for(let i=0;i<samples.length;i++)floats[i]=samples[i]/32768;
@@ -116,9 +117,9 @@ function Playground(){
      source.start(time);nextPlay.current=time+buffer.duration;
      source.onended=()=>source.disconnect();
     },
-    turn:(index,text)=>{if(generation.current===token){setLines(old=>[...old,{name:roles[index].name,text}]);setPartial("")}},
+    turn:(index,text)=>{if(generation.current.value===token){setLines(old=>[...old,{name:roles[index].name,text}]);setPartial("")}},
     finished:(reason,drain)=>{
-     if(generation.current!==token)return;
+     if(generation.current.value!==token)return;
      session.current=null;setStatus("idle");setSpeaker(-1);setPartial("");setNotice(reason);
      if(drain&&playback.current===ctx)drainTimer.current=window.setTimeout(()=>{if(playback.current===ctx)closePlayback()},Math.max(0,(nextPlay.current-ctx.currentTime)*1000)+100);
      else closePlayback();
@@ -127,12 +128,12 @@ function Playground(){
    session.current=live;
    live.start();
   }catch{
-   if(generation.current===token){session.current?.stop("無法開始對談");session.current=null;closePlayback();setStatus("idle");setNotice("無法啟動音訊或連線。請確認瀏覽器、網路與 Gemini Key。")}
+   if(generation.current.value===token){session.current?.stop("無法開始對談");session.current=null;closePlayback();setStatus("idle");setNotice("無法啟動音訊或連線。請確認瀏覽器、網路與 Gemini Key。")}
   }
  }
  function stop(){
   if(session.current){session.current.stop("手動結束");return}
-  generation.current++;closePlayback();setStatus("idle");setSpeaker(-1);setNotice("手動結束");
+  generation.current.value++;closePlayback();setStatus("idle");setSpeaker(-1);setNotice("手動結束");
  }
  return <>
   {!hasKey&&<p role="status">此實驗只使用個人 Gemini API Key。<Link to="/account#settings-gemini">設定 Key</Link></p>}
