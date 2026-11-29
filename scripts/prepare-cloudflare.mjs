@@ -97,7 +97,8 @@ function routeCssLinks(route){
   for(const dependency of entry.imports||[])visit(dependency);
   for(const asset of entry.css||[])cssFiles.add(asset);
  }
- for(const entry of ssgRouteEntries[route]||[])visit(entry);
+ const entries=route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/ConfusingWordsPage.tsx"]:ssgRouteEntries[route]||[];
+ for(const entry of entries)visit(entry);
  let links="";
  for(const asset of cssFiles){
   if(linkedCssAssets.has(asset))continue; // Entry CSS is already linked for every public route.
@@ -138,7 +139,7 @@ cpSync(briefing,join(out,"briefings"),{recursive:true});
 // The actual React App is rendered at build time for public routes. Vite handles
 // TSX/assets; we reuse the old SEO files ONLY for their head metadata (title,
 // canonical, hreflang, social images and JSON-LD). No marketing HTML is shipped.
-const {pages:prerendered,articles,research,related,guides,internationalPages}=await prerenderPublicRoutes(root);
+const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages}=await prerenderPublicRoutes(root);
 // Static 1200x630 OG PNGs, emitted at build time only.
 writeStaticPreviews(out,{
  courseSlugs:COURSE_SEO.map(c=>c.slug),
@@ -519,7 +520,7 @@ writeIntentSeoPages(out);
 const editorialItems=readEditorial(root);
 writeEditorialPages(root,out);
 const fullSitemap=sitemap.replace("</urlset>",guideSitemapEntries+newline+baziSitemapEntries(seoLastmod)+newline+numerologySitemapEntries(seoLastmod)+newline+intentSitemapEntries(seoLastmod)+newline+editorialSitemapEntries(editorialItems)+newline+sitemapEntries+newline+"</urlset>");
-writeFileSync(join(out,"sitemap.xml"),publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:fullSitemap,makeHtml:(entry,body,htmlLinks)=>{
+const makeLocalizedHtml=(entry,body,htmlLinks)=>{
  const path=entry.path,ssgPath=normalizePath(publicPath(entry.locale,path));
  const page=body.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
  const theme=path.startsWith("/teacher")||path==="/learn"?"teacher-theme":path==="/story"?"story-theme":path==="/fortune"?"fortune-theme":"";
@@ -528,7 +529,15 @@ writeFileSync(join(out,"sitemap.xml"),publishInternationalPages({out,pages:inter
   .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="index,follow">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
  return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
-}}));
+};
+// The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
+const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
+writeFileSync(join(out,"sitemap.xml"),publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml}));
+// Scope unknown word slugs to a real noindex 404, never the indexable homepage fallback.
+for(const prefix of ["","en/"]){
+ const folder=join(out,prefix+"teacher/confusing-words");
+ writeFileSync(join(folder,"404.html"),'<!doctype html><html lang="'+(prefix?"en":"zh-Hant")+'"><meta charset="utf-8"><meta name="robots" content="noindex,follow"><title>404 | Koolo</title><body><h1>404</h1><p><a href="/'+prefix+'teacher/confusing-words/">'+(prefix?"Browse all word topics":"瀏覽全部單字主題")+'</a></p></body></html>'+newline);
+}
 
 // Preserve bookmarks shared from GitHub Pages, including HashRouter query string.
 // Cloudflare deploys a redirect-only compatibility document, not a second app.
