@@ -59,12 +59,13 @@
   - EN-01b-2 候選（`chatgpt/english-free-material-detail-20261129`，2026-11-29）：共用 CourseBriefing 的 24 文法／12 寫作專題直接展示既有教材、參考答案與自學練習，AI 教師 CTA 移到文章及目標之後、標示選用及可能消耗額度；一般情境課程保持原流程，教材 ID、錨點、收藏與進度契約不變。#1068 仍涉及同檔案的文章捲動與錨點，保留既有錨點行，兩 PR 合併前須重新檢查整合；不修改 #1066/#1081 所動的 CoursePage/TopicCourseMaterial。PR CI、瀏覽器、Network 驗收待確認，未勾選整體 EN-01。
 - [ ] EN-02 共用內容與測驗基礎：穩定 topic ID、slug、level、例句、選項、答案解析、相關主題；共用出題/回饋/重做機制及資料驗證，優先沿用既有結構。
 - [ ] EN-03 SEO 基礎：至少 5 個實質英文公開頁完成直接開啟、靜態/預渲染內容、唯一 title/description、canonical、sitemap、內鏈、正確狀態碼；不讓 SPA shell/noindex 或自動跳語系阻擋公開教材；不製造重複 URL。
+  - EN-03a 候選（`chatgpt/seo-english-confusing-words-20261129`）：10 個易混淆詞主題＋總覽，繁中／英文各 11 頁、共 22 個 canonical URL；React SSG 共用實際教材，獨立 title/description、雙向 hreflang、JSON-LD、生成 sitemap、內容來源 lastmod、公開 Teacher 入口與主題內鏈、不存在 slug 的局部 noindex 404。CI Cloudflare build／產物驗證及正式站 HTTP／瀏覽器／GSC 尚待確認；不勾選整體 EN-03。
 - [ ] EN-04 量測基線：記錄 GSC 28 天曝光/點擊、可索引頁及實際 PV；匿名事件 learning_start/complete、repeat/review 等先查既有事件再重用，排除管理與 QA 流量；區分免費與 AI 使用。資料尚少時明列未知。
 
 ### P1：先做可搜尋、可親自學習的內容（EN-00/01/02 先完成；EN-03 SEO 可平行）
 
 - [ ] EN-10 英文易混淆詞：首批 10 主題（say/tell、speak/talk、borrow/lend、bring/take、look/see/watch、make/do、affect/effect、since/for、much/many、job/work）；每篇至少 4 例句、5 題及逐題解析，擴充到 30，再視搜尋需求到 100。
-  - EN-10a 候選（`chatgpt/english-confusing-words-20261129`）：10 組、42 個雙語例句及 50 題本地測驗，沿用 SelfStudyQuiz；英文 /learn 有入口，`/teacher/confusing-words` 及各 slug 可直接開啟，非英文學習設定不主動推薦但可直接讀取英文教材，不改設定。未完成正式站、瀏覽器、Network、獨立內容驗收或 EN-03 靜態 SEO／canonical／sitemap，不勾選整體 EN-10。
+  - EN-10a 已合併（#1087 / `1e6fcab7`）：10 組、42 個雙語例句及 50 題本地測驗，沿用 SelfStudyQuiz；英文 /learn 有入口，`/teacher/confusing-words` 及各 slug 可直接開啟，非英文學習設定不主動推薦但可直接讀取英文教材，不改設定。CI 46236556664 通過；未完成正式站、瀏覽器、Network、獨立內容驗收或 EN-03 靜態 SEO／canonical／sitemap，不勾選整體 EN-10。
 - [ ] EN-11 文法自學：先稽核既有 24 堂；補 A1–B2 文法文章與互動題，每堂至少 5 題及解析。首批完成既有課堂免費動線；再補至 40，之後視需求到 80 主題（時態、冠詞、介系詞、假設語氣、關係子句等）。
 - [ ] EN-12 情境英文：重用旅遊、職場、日常課程；首批 10 個獨立可讀主題，每篇 1 組原創對話、至少 5 個實用表達、3 題及語音播放；擴至 30，之後視需求到 100。
 - [ ] EN-13 寫作與發文：稽核既有 12 堂；首批完成職場 email、會議摘要、英文社群貼文、旅遊訊息等 12 堂的免費文章、範例、改寫前後比較、可確定答案的練習及自我檢查表；不假裝本地規則能評估任意文章。
