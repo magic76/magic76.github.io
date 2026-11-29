@@ -90,8 +90,8 @@ test("SSG placeholder, local midnight + visibility refresh; personalized Zoe CTA
  assert.doesNotMatch(cards,/chatHref|dailyQuote\.chatRead|&zoe=1|daily-quote-date|<time\b|__self__|dailyProfileLabel/);
  assert.match(cards,/label:dailyProfileName\(chart.hash,/);
  assert.match(cards,/<option key=\{chart.hash\} value=\{chart.hash\}>\{chart.label\}<\/option>/);
- assert.match(cards,/dailyQuote\.basisBazi/);
- assert.match(cards,/dailyQuote\.basisNumerology/);
+ // Detailed basis descriptions remain in the fortune page; home is deliberately compact.
+ assert.doesNotMatch(cards,/dailyQuote\.basisBazi|dailyQuote\.basisNumerology/);
  assert.doesNotMatch(cards,/t\("dailyQuote.chat"\)/,"no-chart branch must not advertise Zoe");
  assert.doesNotMatch(cards,/chat=text&quote="\+quote!/,"generic daily quote must not link to Zoe on homepage");
  assert.match(cards,/trackUsageEvent\("home_entry_click","fortune"\)/);

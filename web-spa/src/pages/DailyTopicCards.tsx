@@ -81,7 +81,6 @@ export function DailyTopicCards({variant}:{variant:"mobile"|"desktop"}){
       {charts.map(chart=><option key={chart.hash} value={chart.hash}>{chart.label}</option>)}
      </select>:null}
     </div>
-    {isPersonal&&<p className="daily-quote-basis">{t(personal!.kind==="bazi"?"dailyQuote.basisBazi":"dailyQuote.basisNumerology")}</p>}
     {isPersonal&&<strong className="daily-quote-headline">{personal!.headline}</strong>}
     {text?<p className="daily-quote-text">{text}</p>:<span className="daily-quote-placeholder" aria-hidden="true"/>}
     {!isPersonal&&!needsChartSelection&&<p className="daily-quote-benefit">{t("dailyQuote.setupHint")}</p>}
