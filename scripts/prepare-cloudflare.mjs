@@ -1,4 +1,5 @@
 import {COURSE_SEO} from "./course-seo.mjs";
+import {buildTvCompat} from "./build-tv-compat.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
 import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
 import {articleHead,articlePath,escapeHtml,safeJson,indexableArticle,decodeHtmlText} from "./research-seo.mjs";
@@ -600,3 +601,5 @@ for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","bran
  if(!existsSync(join(out,name)))throw Error("Missing Crew PWA asset: "+name);
 }
 addPwaHeadToHtml(out);
+// Copy only the isolated TV subtree after the normal site is completely prepared.
+await buildTvCompat(root,out);

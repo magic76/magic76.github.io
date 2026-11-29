@@ -39,6 +39,6 @@ export function resolveInitialUiLocale(options:{
 }):UiLocale {
  const {pathname,storedLocale,isBrowser=true}=options;
  if(!isBrowser)return "zh-TW";
- if(pathname.startsWith("/crew-app/"))return normalizeUiLocale(storedLocale)||"zh-TW";
+ if(pathname.startsWith("/crew-app/")||/^\/tv\/app(?:\/|$)/.test(pathname))return normalizeUiLocale(storedLocale)||"zh-TW";
  return localeFromPublicPath(pathname)||"zh-TW";
 }

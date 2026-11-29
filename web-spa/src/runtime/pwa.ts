@@ -53,7 +53,7 @@ export function isCrewIosSafari(){
 }
 export function canOfferCrewInstall(){
  if(typeof window==="undefined")return false;
- if(window.location.pathname.startsWith("/crew-app/")||isCrewAndroidShell()||isCrewInstalled())return false;
+ if(import.meta.env.MODE==="tv-compat"||window.location.pathname.startsWith("/crew-app/")||isCrewAndroidShell()||isCrewInstalled())return false;
  return window.location.protocol==="https:"||window.location.hostname==="localhost";
 }
 export async function requestCrewInstall(){
@@ -71,7 +71,7 @@ export async function requestCrewInstall(){
 // standalone PWA must still refresh its worker on every visit.
 export function canRegisterCrewPwa(){
  if(typeof window==="undefined")return false;
- if(window.location.pathname.startsWith("/crew-app/")||isCrewAndroidShell())return false;
+ if(import.meta.env.MODE==="tv-compat"||window.location.pathname.startsWith("/crew-app/")||isCrewAndroidShell())return false;
  return window.location.protocol==="https:"||window.location.hostname==="localhost";
 }
 export function registerCrewPwa(){

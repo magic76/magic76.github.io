@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Koolo TV 相容版</title>
+  <style>
+    #tv-boot { padding:24px; font:20px/1.5 Arial,sans-serif; color:#182538; background:#f0f4fa; }
+    #tv-boot pre { white-space:pre-wrap; word-wrap:break-word; }
+    #tv-boot[hidden] { display:none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <section id="tv-boot" role="status">
+    <h1>Koolo TV</h1>
+    <p id="tv-boot-message">正在載入 Chromium 79 相容版…</p>
+    <pre id="tv-boot-error"></pre>
+    <a href="/tv/">返回相容性診斷</a>
+  </section>
+  <script>
+  (function () {
+    var root = document.getElementById('root');
+    var panel = document.getElementById('tv-boot');
+    var message = document.getElementById('tv-boot-message');
+    var detail = document.getElementById('tv-boot-error');
+    function mounted() { return Boolean(root.firstElementChild); }
+    function error(text) {
+      if (mounted()) return;
+      message.textContent = '相容版載入失敗，請拍照記錄錯誤。';
+      detail.textContent = String(text || 'Unknown startup error').slice(0, 500);
+    }
+    window.addEventListener('error', function (event) {
+      error(event.message || (event.target && event.target.src) || 'Module load failed');
+    }, true);
+    window.addEventListener('unhandledrejection', function (event) {
+      error(event.reason && (event.reason.message || event.reason));
+    });
+    var observer = new MutationObserver(function () {
+      if (mounted()) { panel.hidden = true; observer.disconnect(); }
+    });
+    observer.observe(root, {childList:true});
+    window.setTimeout(function () {
+      if (!mounted() && !detail.textContent) error('Startup did not mount within 20 seconds');
+    }, 20000);
+  }());
+  </script>
+  <script type="module" src="/src/tv/entry.ts"></script>
+</body>
+</html>

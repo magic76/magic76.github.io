@@ -8,15 +8,16 @@ const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "web-spa/public/tv/index.html"), "utf8");
 const classic = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function runProbe(major, modern) {
+function runProbe(major, modern, modules = modern) {
   const elements = {
     report: {textContent: ""},
     summary: {textContent: ""},
     retry: {addEventListener() {}},
-    "open-site": {}
+    "open-site": {},
+    "open-compat": {}
   };
   const window = {
-    kooloTvModules: modern,
+    kooloTvModules: modules,
     kooloTvModern: modern,
     addEventListener(name, fn) { if (name === "load") fn(); },
     setTimeout(fn) { fn(); }
@@ -57,4 +58,52 @@ test("modern browser report is not presented as full feature acceptance", () => 
 const checkBuild = process.env.CREW_CLOUDFLARE_TEST === "1" ? test : test.skip;
 checkBuild("Cloudflare output preserves the standalone TV diagnostic", () => {
   assert.equal(fs.readFileSync(path.join(root, "dist/tv/index.html"), "utf8"), html);
+});
+
+test("real TV fixture: Chromium 79 supports modules but not newer syntax", () => {
+  const result = runProbe(79, false, true);
+  assert.match(result.report.textContent, /Chromium: 79/);
+  assert.match(result.report.textContent, /ES modules: YES/);
+  assert.match(result.report.textContent, /Modern syntax .*: NO/);
+  assert.match(html, /id="open-compat" href="\/tv\/app\/"/);
+  assert.match(html, /id="open-site" href="\/"/);
+});
+
+test("TV-only runtime shims support missing Chromium 79 APIs", () => {
+  const source = fs.readFileSync(path.join(root, "web-spa/src/tv/polyfills.mjs"), "utf8");
+  const context = vm.createContext({});
+  vm.runInContext(`
+    delete Object.hasOwn;
+    delete Array.prototype.at;
+    delete String.prototype.replaceAll;
+    var crypto = {getRandomValues: function(bytes) { bytes.fill(255); return bytes; }};
+  `, context);
+  vm.runInContext('"use strict";\n' + source, context);
+  assert.equal(vm.runInContext("Object.hasOwn({a:1}, 'a')", context), true);
+  assert.equal(vm.runInContext("Object.hasOwn({}, 'toString')", context), false);
+  assert.equal(vm.runInContext("[1,2,3].at(-1)", context), 3);
+  assert.equal(vm.runInContext("[1].at(3)", context), undefined);
+  assert.equal(vm.runInContext("'a.b.b'.replaceAll('.', '$&!')", context), "a.!b.!b");
+  assert.equal(vm.runInContext("'aaa'.replaceAll(/a/g, 'b')", context), "bbb");
+  assert.throws(() => vm.runInContext("'a'.replaceAll(/a/, 'b')", context));
+  assert.match(vm.runInContext("crypto.randomUUID()", context), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  const native = vm.createContext({});
+  vm.runInContext("var old = Array.prototype.at;", native);
+  vm.runInContext('"use strict";\n' + source, native);
+  assert.equal(vm.runInContext("Array.prototype.at === old", native), true);
+});
+
+test("TV bundle uses Chromium 79 and the shared entry with no PWA bootstrap", () => {
+  const build = fs.readFileSync(path.join(root, "scripts/build-tv-compat.mjs"), "utf8");
+  assert.match(build, /target:"chrome79"/);
+  assert.match(build, /cssTarget:"chrome79"/);
+  assert.match(build, /mode:"tv-compat"/);
+  assert.match(build, /publicDir:false/);
+  assert.match(build, /base:"\/"/);
+  assert.match(build, /assetsDir:"tv\/app\/assets"/);
+  const entry = fs.readFileSync(path.join(root, "web-spa/src/tv/entry.ts"), "utf8");
+  assert.ok(entry.indexOf('import "./polyfills.mjs"') < entry.indexOf('import "../main"'));
+  const main = fs.readFileSync(path.join(root, "web-spa/src/main.tsx"), "utf8");
+  assert.match(main, /const legacy = [^;]+import\.meta\.env\.MODE==="tv-compat"/);
+  assert.match(main, /if\(import\.meta\.env\.MODE!=="tv-compat"\)/);
 });

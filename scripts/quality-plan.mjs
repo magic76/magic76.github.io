@@ -13,7 +13,7 @@ export const groups = {
   shorts: ['shorts-agent-pipeline.test.js','shorts-daily-generator.test.js','shorts-feed.test.js','shorts-post-starter.test.js'],
   seo: ['seo-pages.test.js','seo-lastmod-source.test.js','seo-international-publication.test.mjs','seo-live.test.js'],
   i18n: ['web-i18n.test.js','ui-catalog-audit.test.js','ui-language-detection.test.js'],
-  shared: ['crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js'],
+  shared: ['crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','crew-chunk-recovery.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js'],
 };
 const source = 'web-spa/src/';
 export const isLintSource = p => /\.(?:[cm]?js|jsx|tsx?)$/.test(p) && !/(?:^|\/)(?:vendor|node_modules|dist|generated)(?:\/|$)|\.min\.js$|\.d\.ts$/.test(p) && (/^(?:web-spa\/src|functions|workers|features|scripts|tests|tools\/quality)\//.test(p) || /^(?:crew[^/]*\.js|vite\.web\.config\.ts)$/.test(p));

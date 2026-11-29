@@ -37,7 +37,7 @@ export function LanguageSwitcher({variant="header"}:{variant?:"header"|"settings
  async function chooseLocale(next:UiLocale){
   if(!UI_LOCALES.includes(next)||changing)return;
   if(next===current){closePicker();return;}
-  if(window.location.pathname.startsWith("/crew-app/")){
+  if(window.location.pathname.startsWith("/crew-app/")||import.meta.env.MODE==="tv-compat"){
    setChanging(true);setFailed(false);
    try{await loadUiLocale(next);await i18n.changeLanguage(next);rememberManualChoice(next);closePicker();}
    catch{setFailed(true);}
