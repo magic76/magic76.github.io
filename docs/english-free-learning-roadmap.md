@@ -56,6 +56,7 @@
 
 - [ ] EN-00 現況與缺口清冊：逐項驗證現有英文路由、題庫/教材數量、guest/no-key/no-mic、網路 API 呼叫、公開頁 SEO、既有 PR；記錄可重用、需補強與缺少的能力。
 - [ ] EN-01 免費學習動線：在 /learn 統整教材、練習、複習、繼續學習；訪客可直接選英文，不受 AI 登入或課程鎖定阻擋公開教材；避免重複導覽。
+  - EN-01b-2 候選（`chatgpt/english-free-material-detail-20261129`，2026-11-29）：共用 CourseBriefing 的 24 文法／12 寫作專題直接展示既有教材、參考答案與自學練習，AI 教師 CTA 移到文章及目標之後、標示選用及可能消耗額度；一般情境課程保持原流程，教材 ID、錨點、收藏與進度契約不變。#1068 仍涉及同檔案的文章捲動與錨點，保留既有錨點行，兩 PR 合併前須重新檢查整合；不修改 #1066/#1081 所動的 CoursePage/TopicCourseMaterial。PR CI、瀏覽器、Network 驗收待確認，未勾選整體 EN-01。
 - [ ] EN-02 共用內容與測驗基礎：穩定 topic ID、slug、level、例句、選項、答案解析、相關主題；共用出題/回饋/重做機制及資料驗證，優先沿用既有結構。
 - [ ] EN-03 SEO 基礎：至少 5 個實質英文公開頁完成直接開啟、靜態/預渲染內容、唯一 title/description、canonical、sitemap、內鏈、正確狀態碼；不讓 SPA shell/noindex 或自動跳語系阻擋公開教材；不製造重複 URL。
 - [ ] EN-04 量測基線：記錄 GSC 28 天曝光/點擊、可索引頁及實際 PV；匿名事件 learning_start/complete、repeat/review 等先查既有事件再重用，排除管理與 QA 流量；區分免費與 AI 使用。資料尚少時明列未知。

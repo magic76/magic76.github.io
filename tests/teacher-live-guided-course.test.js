@@ -27,3 +27,23 @@ test("guided course is additive and roleplay remains accessible",()=>{
  assert.match(brief,/mode=course&lesson=/);
  assert.match(read("pages/LearnHubExtras.tsx"),/to=\{liveCourseHref\(lesson.id\)\}/);
 });
+
+
+test("specialty briefings prioritize free material and make AI coaching optional without changing scenario routes",()=>{
+ const brief=read("teacher/CourseBriefing.tsx");
+ const top=brief.indexOf('<h1 id="crew-briefing-title">');
+ const primary=brief.indexOf('{!lesson.specialty&&<Link className="btn primary crew-learning-full-cta"');
+ const material=brief.indexOf('{lesson.specialty&&<TopicCourseMaterial');
+ const goals=brief.indexOf('<ol className="crew-course-briefing-missions">');
+ const optional=brief.indexOf('{lesson.specialty?<section className="crew-topic-optional-practice"');
+ assert.ok(top>=0&&primary>top&&material>primary&&goals>material&&optional>goals);
+ assert.equal(brief.match(/<TopicCourseMaterial\b/g)?.length,1);
+ assert.match(brief.slice(optional),/className="btn secondary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
+ assert.match(brief.slice(optional),/閱讀與自行練習不需要 AI/);
+ assert.match(brief.slice(optional),/lesson.specialty==="writing"/);
+ assert.match(brief,/mode=course&lesson=/);
+ assert.match(brief,/閱讀教學文件/);
+ assert.match(brief,/AI 發音練習/);
+ assert.doesNotMatch(brief,/CrewAI|ensureCore|useLiveSession|geminiKey|saveLessonProgress|saveTextLessonProgress/);
+ assert.match(read("teacher/TopicCourseMaterial.tsx"),/id="teaching-material"/);
+});
