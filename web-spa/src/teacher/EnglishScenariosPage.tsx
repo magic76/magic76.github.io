@@ -35,7 +35,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
    <button type="button" className="btn secondary small" disabled={active!==null} onClick={()=>void listen(scenario.lines.map(line=>line[1]).join(" "),"all")}>{active==="all"?(zh?"播放中":"Playing…"):(zh?"播放完整對話":"Play full dialogue")}</button>
    <button type="button" className="btn secondary small" disabled={active===null} onClick={stop}>{zh?"停止":"Stop"}</button>
    <label><input type="checkbox" checked={slow} disabled={active!==null} onChange={e=>setSlow(e.target.checked)}/>{zh?"慢速":"Slow"}</label>
-   {zh&&<label><input type="checkbox" checked={translations} onChange={e=>setTranslations(e.target.checked)}/>顯示中文</label>}
+   {zh&&<label><input type="checkbox" checked={translations} onChange={e=>setTranslations(e.target.checked)}/>{zh?"顯示中文":"Show Chinese"}</label>}
   </div>
   {speechError&&<p role="status" className="meta">{zh?"裝置語音暫時無法播放，你仍可以閱讀對話與完成測驗。":"Speech is unavailable. You can still read the dialogue and complete the quiz."}</p>}
   <ol className="crew-scenario-dialogue">{scenario.lines.map(([speaker,en,translation],i)=><li key={i}>
