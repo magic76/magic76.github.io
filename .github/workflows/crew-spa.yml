@@ -12,10 +12,6 @@ on:
   # Feature and fix branches are validated once when opened/updated as PRs.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - 'crew-app/**'
-      - 'docs/**'
-      - '**/*.md'
 
 # Cancel checks for old PR heads, but never interrupt master publishing.
 concurrency:
@@ -37,21 +33,47 @@ jobs:
         with:
           ref: ${{ github.event_name == 'push' && github.ref_name || github.event.pull_request.head.sha }}
           fetch-depth: 2
+      - name: Classify exact PR diff (trusted base)
+        id: route
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --unshallow origin || git fetch --no-tags origin
+          git fetch --no-tags origin "$BASE_SHA"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          mode=full
+          # A PR cannot change its own classification policy. First rollout
+          # or unknown policy defaults to the existing full verification.
+          if git cat-file -e "$BASE_SHA:scripts/ci-fast-path.cjs" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/ci-fast-path.cjs" > "$RUNNER_TEMP/ci-fast-path.cjs"
+            mode="$(node "$RUNNER_TEMP/ci-fast-path.cjs" "$BASE_SHA" "$HEAD_SHA")"
+          fi
+          case "$mode" in full|docs|phrases) ;; *) exit 1 ;; esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "PR verification mode: $mode" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
+        if: steps.route.outputs.mode != 'docs'
         with:
           node-version: "22"
           cache: npm
       - name: Verify Web contract matches Android source of truth
+        if: steps.route.outputs.mode != 'docs'
         run: node scripts/verify-teacher-contract.cjs --upstream
         env:
           CREW_CONTRACT_READ_TOKEN: ${{ secrets.CREW_CONTRACT_READ_TOKEN }}
       - name: Validate shared role, Shorts and event contracts
+        if: steps.route.outputs.mode != 'docs'
         run: node scripts/verify-teacher-interfaces.cjs --upstream
         env:
           CREW_CONTRACT_READ_TOKEN: ${{ secrets.CREW_CONTRACT_READ_TOKEN }}
       - run: npm ci
+        if: steps.route.outputs.mode != 'docs'
       - name: Install isolated quality toolchain
-        if: github.event_name == 'pull_request'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request')
         shell: bash
         run: |
           npm run quality:setup
@@ -72,8 +94,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/quality-bin"
           install -m 0755 gitleaks "$RUNNER_TEMP/quality-bin/gitleaks"
           echo "$RUNNER_TEMP/quality-bin" >> "$GITHUB_PATH"
+      - name: Validate documentation fast path
+        if: github.event_name == 'pull_request' && steps.route.outputs.mode == 'docs'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(git merge-base "$BASE_SHA" HEAD)"
+          git diff --check "$base" HEAD
+          gitleaks git --log-opts="$base..HEAD" --redact --no-banner .
+          echo "Documentation only; application tests and build not applicable."
       - name: Incremental lint, secrets and path-selected regressions
-        if: github.event_name == 'pull_request'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
@@ -85,7 +118,7 @@ jobs:
       # This blocking fix needs case-by-case full-suite parity with the exact
       # PR base, before either worktree generates build-version timestamps.
       - name: Verify retired role links are not active navigation
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/remove-roles-page-20261128'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/remove-roles-page-20261128')
         shell: bash
         run: |
           set -euo pipefail
@@ -100,7 +133,7 @@ jobs:
           fi
           test ! -e web-spa/src/teacher/RolesPage.tsx
       - name: Compare npm test failures against master (scoped fixes)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || (contains(github.event.pull_request.head.ref, 'fortune-lab-resumable') || (contains(github.event.pull_request.head.ref, 'fortune-lab-plain') || (contains(github.event.pull_request.head.ref, 'fortune-lab-fast') || (contains(github.event.pull_request.head.ref, 'fortune-report-reader') || contains(github.event.pull_request.head.ref, 'fortune-reader-3d')))))) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/kokoro-lab-en') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll')) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/remove-roles-page-20261128') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/live-turn-watchdog-20261129') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/android-live-audio-route-lifecycle-20261129') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/collapsible-call-composer-20261129')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || (contains(github.event.pull_request.head.ref, 'fortune-lab-resumable') || (contains(github.event.pull_request.head.ref, 'fortune-lab-plain') || (contains(github.event.pull_request.head.ref, 'fortune-lab-fast') || (contains(github.event.pull_request.head.ref, 'fortune-report-reader') || contains(github.event.pull_request.head.ref, 'fortune-reader-3d')))))) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/kokoro-lab-en') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll')) || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/remove-roles-page-20261128') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/live-turn-watchdog-20261129') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/android-live-audio-route-lifecycle-20261129') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/collapsible-call-composer-20261129'))
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -138,79 +171,81 @@ jobs:
           fi
           echo "PASS: 0 new failing cases vs master; full npm test runs finished before the builds"
       - name: Validate Live-first Friend memory and guest token security
-        if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll'))
         run: node --test tests/friend-memory-failures.test.js tests/friend-memory-provenance.test.js tests/friend-voice-opening.test.js tests/friend-call-chat-bubbles.test.js tests/friend-unified-live.test.js tests/browser-speech-recognition.test.js tests/short-chat-memory.test.js tests/guest-trial.test.js tests/live-search-isolation.test.js tests/mic-denied-text-handoff.test.js tests/crew-live.lifecycle.test.js tests/free-daily-quotas.test.mjs
       - name: Validate Kokoro learning speech regression tests
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/kokoro-lab-en'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'chatgpt/kokoro-lab-en')
         run: node --test tests/chat-recall.test.js tests/text-chat-learning.test.js tests/learning-speech-phrases.test.js tests/learning-speech-multilingual.test.js tests/learning-speech-cache.test.js
       - name: Validate inline teacher whiteboard delivery and gating
-        if: github.event_name == 'pull_request'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request')
         run: node --test tests/teacher-inline-board.test.js
       - name: Validate English topic curriculum and evidence gates
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'english-topic-curriculum') || contains(github.event.pull_request.head.ref, 'topic-reading-materials') || github.event.pull_request.head.ref == 'chatgpt/teaching-article-scroll-top-20261129')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'english-topic-curriculum') || contains(github.event.pull_request.head.ref, 'topic-reading-materials') || github.event.pull_request.head.ref == 'chatgpt/teaching-article-scroll-top-20261129'))
         run: node --test tests/teacher-topic-curriculum.test.js tests/teacher-live-guided-course.test.js tests/teacher-text-course-27.test.mjs tests/teacher-course-expanded-parity.test.js
       - name: Typecheck PR
-        if: github.event_name == 'pull_request'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request')
         run: npm run check:web
       # The default PR lane is intentionally light. Only test-regression repair
       # branches run the full suite before the PR is merged.
       # Keep Japanese-native English learning regression coverage in the light PR lane.
       - name: Validate first-Learn language confirmation
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'learn-language-')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'learn-language-'))
         run: node --test tests/crew-learn-first-language-gate.test.js tests/crew-onboarding.test.js tests/teacher-target-languages.test.js tests/crew-friend-language-lock.test.js
       - name: Validate Japanese English learning flow
-        if: github.event_name == 'pull_request'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request')
         run: node --test tests/teacher-japanese-english-onboarding.test.js
       # Game-end handoffs share the starter UI with daily topics and Shorts;
       # verify these existing opt-in paths when this feature changes.
       - name: Validate game-end and existing starter handoffs
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'game-end-')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'game-end-'))
         run: node --test tests/daily-topic-cards.test.js tests/shorts-post-starter.test.js tests/shorts-text-first-reply.test.js tests/game-end-12.test.js
       - name: Full regressions (test repair PRs only)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'test-regressions') || contains(github.event.pull_request.head.ref, 'fix/reliability-'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'test-regressions') || contains(github.event.pull_request.head.ref, 'fix/reliability-')))
         run: npm test
       # Short, offline-only fixture tests on Shorts PRs; no Gemini calls or full-suite cost.
       - name: Validate Crew Shorts generator and review pipeline (Shorts PRs only)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'shorts-')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'shorts-'))
         run: node --test tests/shorts-daily-generator.test.js tests/shorts-agent-pipeline.test.js
       - name: Validate isolated guest trial backend and existing Live transport (guest PRs only)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'guest-trial') || contains(github.event.pull_request.head.ref, 'guest-qa') || contains(github.event.pull_request.head.ref, 'guest-native') || contains(github.event.pull_request.head.ref, 'guest-multi') || contains(github.event.pull_request.head.ref, 'guest-auth-quota') || contains(github.event.pull_request.head.ref, 'guest-live') || contains(github.event.pull_request.head.ref, 'member-daily'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'guest-trial') || contains(github.event.pull_request.head.ref, 'guest-qa') || contains(github.event.pull_request.head.ref, 'guest-native') || contains(github.event.pull_request.head.ref, 'guest-multi') || contains(github.event.pull_request.head.ref, 'guest-auth-quota') || contains(github.event.pull_request.head.ref, 'guest-live') || contains(github.event.pull_request.head.ref, 'member-daily')))
         run: node --test tests/guest-trial.test.js tests/crew-guest-config-cache.test.js tests/crew-ux-p0-honest-trial.test.js tests/crew-ux-p0b-followup.test.js tests/crew-live.lifecycle.test.js tests/crew-onboarding.test.js
       - name: Validate keyless Teacher/Friend text and legacy guest Live (guest-text PRs only)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'guest-text') || contains(github.event.pull_request.head.ref, 'text-chat-recovery') || contains(github.event.pull_request.head.ref, 'live-keyboard') || contains(github.event.pull_request.head.ref, 'live-text-v1beta') || contains(github.event.pull_request.head.ref, 'false-quota'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'guest-text') || contains(github.event.pull_request.head.ref, 'text-chat-recovery') || contains(github.event.pull_request.head.ref, 'live-keyboard') || contains(github.event.pull_request.head.ref, 'live-text-v1beta') || contains(github.event.pull_request.head.ref, 'false-quota')))
         run: node --test tests/guest-text-chat.test.js tests/guest-trial.test.js tests/short-chat-memory.test.js tests/crew-guest-config-cache.test.js tests/crew-live.lifecycle.test.js tests/crew-live-text-stream.test.js
       - name: Validate daily free quotas (free quota PRs only)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'free-quota')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'free-quota'))
         run: node --test tests/free-daily-quotas.test.mjs tests/guest-text-chat.test.js tests/guest-trial.test.js tests/guest-text-verify-on-send.test.js tests/guest-home-allowance.test.js tests/crew-auth.test.js tests/crew-guest-config-cache.test.js tests/guest-text-error.test.js
       - name: Validate premium reading flow (premium PRs only)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'fortune-premium-')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'fortune-premium-'))
         run: node --test tests/fortune-price-interest.test.js tests/fortune-bazi-free-tier.test.js tests/fortune-history-loading.test.js tests/fortune-unified-navigation.test.js
       - name: Validate Fortune report quality (Fortune PRs only)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'fortune-')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'fortune-'))
         run: node --test tests/fortune-ai-quality.test.js tests/fortune-report-depth.test.js tests/fortune-usefulness-a.test.js tests/fortune-usefulness-b.test.js tests/fortune-identity.test.js tests/fortune-mode-covers.test.js tests/fortune-tarot-artwork.test.js tests/fortune-share-cards.test.js tests/fortune-daily-card.test.js
       - name: Validate private Fortune Lab API, PWA errors and bounded Gemini generation
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'fortune-lab')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'fortune-lab'))
         run: node --test tests/fortune-private-report-lab.test.mjs tests/fortune-lab-incremental.test.mjs
       - name: Verify Cloudflare build for resumable Fortune Lab
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'fortune-lab-resumable') || (contains(github.event.pull_request.head.ref, 'fortune-lab-plain') || (contains(github.event.pull_request.head.ref, 'fortune-lab-fast') || (contains(github.event.pull_request.head.ref, 'fortune-report-reader') || contains(github.event.pull_request.head.ref, 'fortune-reader-3d')))))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'fortune-lab-resumable') || (contains(github.event.pull_request.head.ref, 'fortune-lab-plain') || (contains(github.event.pull_request.head.ref, 'fortune-lab-fast') || (contains(github.event.pull_request.head.ref, 'fortune-report-reader') || contains(github.event.pull_request.head.ref, 'fortune-reader-3d'))))))
         run: |
           npm run build:cloudflare
           npm run test:cloudflare
           npm run check:bundle
       - name: Validate ECPay sandbox order and callback security (ECPay PRs only)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'ecpay-stage')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'ecpay-stage'))
         run: node --test tests/koolo-ecpay-stage.test.mjs tests/fortune-paid-reports.test.mjs
       - name: Validate private ECPay live verification (offline)
+        if: steps.route.outputs.mode != 'docs'
         run: node --test tests/koolo-ecpay-live-test.test.mjs tests/koolo-purchase-status.test.mjs tests/fortune-price-interest.test.js
       # TTS failure diagnostics are part of production publishing reliability.
       # This test is offline and makes no paid Gemini calls.
       - name: Validate Video TTS failure handling
-        if: github.event_name == 'pull_request'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request')
         run: node --test tests/video-tts.test.mjs
       - name: Validate first-party usage analytics contract
+        if: steps.route.outputs.mode != 'docs'
         run: node --test tests/crew-usage.test.js
       - name: Verify usage and retention against current master
-        if: github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'chatgpt/koolo-usage-p0' || github.event.pull_request.head.ref == 'chatgpt/koolo-retention-p1' || github.event.pull_request.head.ref == 'chatgpt/teacher-coaching-identity')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'chatgpt/koolo-usage-p0' || github.event.pull_request.head.ref == 'chatgpt/koolo-retention-p1' || github.event.pull_request.head.ref == 'chatgpt/teacher-coaching-identity'))
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -243,54 +278,64 @@ jobs:
           npm run test:cloudflare
           npm run check:bundle
       - name: Validate secure Cloudflare D1 feedback submission
+        if: steps.route.outputs.mode != 'docs'
         run: node --test tests/crew-feedback.test.js
       - name: Validate Telegram feedback notification safety
+        if: steps.route.outputs.mode != 'docs'
         run: node --test tests/crew-feedback-telegram.test.js
       - name: Validate private feedback inbox authentication and D1 review actions
+        if: steps.route.outputs.mode != 'docs'
         run: node --test tests/crew-feedback-admin.test.js
       # Quick homepage widget contract; always run for PRs and main to prevent regressions.
       - name: Validate home Live bubble
+        if: steps.route.outputs.mode != 'docs'
         run: node --test tests/crew-home-live-bubble.test.js
       - name: Validate OAuth sign-in security (auth PRs only)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'crew-auth') || contains(github.event.pull_request.head.ref, 'guest-auth-quota') || contains(github.event.pull_request.head.ref, 'member-daily'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'crew-auth') || contains(github.event.pull_request.head.ref, 'guest-auth-quota') || contains(github.event.pull_request.head.ref, 'member-daily')))
         run: node --test tests/crew-auth.test.js
       - name: Validate Koolo dual-origin migration safety
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'koolo-domain') || contains(github.event.pull_request.head.ref, 'koolo-trial-worker-domain'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'koolo-domain') || contains(github.event.pull_request.head.ref, 'koolo-trial-worker-domain')))
         run: node --test tests/koolo-domain-ready.test.js tests/crew-auth.test.js tests/guest-trial.test.js tests/guest-text-chat.test.js
       - name: Validate Koolo trial Worker endpoint routing
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'koolo-frontend-guest-api')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'koolo-frontend-guest-api'))
         run: node --test tests/koolo-trial-endpoint.test.js tests/crew-guest-config-cache.test.js tests/guest-text-chat.test.js
       - name: Validate UI translations (offline)
+        if: steps.route.outputs.mode != 'docs'
         run: npm run check:i18n
       - name: Review newly added UI literals (PR only)
-        if: github.event_name == 'pull_request'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request')
         run: |
           git fetch --no-tags --depth=1 origin ${{ github.event.pull_request.base.sha }}
           node scripts/check-ui-locales.mjs --changed-ui
         env:
           UI_I18N_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      - name: Validate phrase-catalog fast path
+        if: github.event_name == 'pull_request' && steps.route.outputs.mode == 'phrases'
+        run: node --test tests/learning-material-language.test.js
       - run: npm run build:web
+        if: steps.route.outputs.mode != 'docs' && steps.route.outputs.mode != 'phrases'
       - run: npm run check:bundle
+        if: steps.route.outputs.mode != 'docs' && steps.route.outputs.mode != 'phrases'
       # Deployment-adapter fixes require the real Cloudflare build, not only
       # build:web. Keep the heavier gate scoped to this blocking-fix PR.
       - name: Validate Cloudflare Pages deployment adapter (blocking fix)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || contains(github.event.pull_request.head.ref, 'tv-compat-diagnostics') || (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || contains(github.event.pull_request.head.ref, 'tv-compat-diagnostics') || (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll')))
         run: |
           npm run build:cloudflare
           npm run test:cloudflare
       - name: Validate Crew PWA safety and Cloudflare artifacts (PWA PRs only)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'pwa-')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'pwa-'))
         run: |
           node --test tests/crew-pwa.test.js
           npm run build:cloudflare
           npm run test:cloudflare
       - name: Validate Fortune share OG output (Fortune sharing PRs only)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'fortune-sharing')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'fortune-sharing'))
         run: |
           npm run build:cloudflare
           npm run test:cloudflare
       - name: Validate Cloudflare prerender and sitemap (SEO PRs only)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'seo-') || contains(github.event.pull_request.head.ref, 'editorial-articles'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'seo-') || contains(github.event.pull_request.head.ref, 'editorial-articles')))
         run: |
           node --check scripts/seo-lastmod.mjs
           node --test tests/seo-lastmod-source.test.js tests/seo-international-publication.test.mjs tests/seo-market-launch.test.mjs
@@ -306,7 +351,7 @@ jobs:
       # Desktop home visual proof. Build master in a separate worktree and verify
       # 390/360 phone screenshots are pixel-identical to the base branch.
       - name: Desktop home alignment screenshots and mobile master parity
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'desktop-home-stage-alignment') || contains(github.event.pull_request.head.ref, 'koolo-desktop-home-alignment'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'desktop-home-stage-alignment') || contains(github.event.pull_request.head.ref, 'koolo-desktop-home-alignment')))
         run: |
           npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1 pngjs@7.0.0
           npx playwright install chromium
@@ -321,7 +366,7 @@ jobs:
           (cd ../crew-master-visual && npm run build:cloudflare)
           node scripts/screenshot-desktop-home-stage.mjs ../crew-master-visual/dist
       - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'desktop-home-stage-alignment')
+        if: steps.route.outputs.mode != 'docs' && (always() && github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'desktop-home-stage-alignment'))
         with:
           name: desktop-home-stage-review
           path: artifacts/desktop-home-stage/*
@@ -329,7 +374,7 @@ jobs:
           if-no-files-found: warn
       # Screenshots are CI artifacts; nothing gets merged or published.
       - name: Browser screenshots for mobile home review
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-phone-phase1') || contains(github.event.pull_request.head.ref, 'mobile-home-timeline-scenarios-shortcuts'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-phone-phase1') || contains(github.event.pull_request.head.ref, 'mobile-home-timeline-scenarios-shortcuts')))
         run: |
           npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1
           npx playwright install chromium
@@ -341,7 +386,7 @@ jobs:
           npm run test:cloudflare
           node scripts/screenshot-mobile-home.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-phone-phase1') || contains(github.event.pull_request.head.ref, 'mobile-home-timeline-scenarios-shortcuts'))
+        if: steps.route.outputs.mode != 'docs' && (always() && github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-phone-phase1') || contains(github.event.pull_request.head.ref, 'mobile-home-timeline-scenarios-shortcuts')))
         with:
           name: mobile-home-phase1-screenshots
           path: artifacts/mobile-home-qa/*
@@ -349,7 +394,7 @@ jobs:
           if-no-files-found: warn
       # Mobile hero v3 design-review proof. The PR is draft; never deploy/merge from this step.
       - name: Mobile hero v3 screenshots and motion video
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-hero-editorial-v3') || contains(github.event.pull_request.head.ref, 'mobile-hero-compact-first-screen'))
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-hero-editorial-v3') || contains(github.event.pull_request.head.ref, 'mobile-hero-compact-first-screen')))
         run: |
           npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1
           npx playwright install chromium
@@ -360,26 +405,26 @@ jobs:
           npm run test:cloudflare
           node scripts/screenshot-mobile-hero-v3.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-hero-editorial-v3') || contains(github.event.pull_request.head.ref, 'mobile-hero-compact-first-screen'))
+        if: steps.route.outputs.mode != 'docs' && (always() && github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-hero-editorial-v3') || contains(github.event.pull_request.head.ref, 'mobile-hero-compact-first-screen')))
         with:
           name: mobile-home-hero-v3-review
           path: artifacts/mobile-home-hero-v3/*
           retention-days: 14
           if-no-files-found: warn
       - name: Browser-render Crew Town 3D (town PRs only)
-        if: github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'town')
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'town'))
         run: |
           node --test tests/crew-town-3d.test.js tests/crew-town-navigation.test.js
           npm run build:cloudflare
           node scripts/smoke-town-browser.mjs
       - uses: actions/upload-artifact@v4
-        if: always() && github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'town')
+        if: steps.route.outputs.mode != 'docs' && (always() && github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'town'))
         with:
           name: town-browser-smoke
           path: artifacts/town-browser.*
           if-no-files-found: ignore
       - name: Commit Crew Pages build
-        if: github.event_name == 'push' && github.ref_name == 'master'
+        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'push' && github.ref_name == 'master')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
