@@ -18,6 +18,7 @@ export const groups = {
 groups.teacher.push('english-reading-comprehension.test.js');
 const source = 'web-spa/src/';
 export const isLintSource = p => /\.(?:[cm]?js|jsx|tsx?)$/.test(p) && !/(?:^|\/)(?:vendor|node_modules|dist|generated)(?:\/|$)|\.min\.js$|\.d\.ts$/.test(p) && (/^(?:web-spa\/src|functions|workers|features|scripts|tests|tools\/quality)\//.test(p) || /^(?:crew[^/]*\.js|vite\.web\.config\.ts)$/.test(p));
+groups.teacher.push('english-daily-self-study.test.js');
 export function plan(paths, available) {
   const selected = new Set(), names = new Set(), missing = [];
   const add = (...keys) => keys.forEach(k => names.add(k));
