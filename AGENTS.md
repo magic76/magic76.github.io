@@ -4,6 +4,8 @@ These rules apply only to Crew Teacher code and related files under `web-spa/src
 
 ## Repository-wide PR verification and follow-up
 
+- Quality gates: read `docs/quality-gates.md`; run `npm run quality:setup` and `npm run hooks:install` in a fresh local clone. Before committing run `npm run verify:commit`; before pushing run `npm run verify:push` (or `npm run verify` for production-build changes). For API-only edits that cannot execute hooks, state that limitation and require the exact-head CI gate. Never bypass failures, add new lint suppressions, or claim skipped checks passed. Report actual commands and results, including pre-existing failures separately. Update `scripts/quality-plan.mjs` when changing test ownership.
+
 This section applies to all changes in this repository, independent of the Crew Teacher-specific rules below.
 
 - After opening a PR or pushing a corrective commit, create a one-time follow-up automation for 10 minutes later when scheduling is available. Include the repository, PR number and intended head SHA; check the latest head at execution. Avoid duplicate scheduled checks for the same PR/head.

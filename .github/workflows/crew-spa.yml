@@ -50,6 +50,38 @@ jobs:
         env:
           CREW_CONTRACT_READ_TOKEN: ${{ secrets.CREW_CONTRACT_READ_TOKEN }}
       - run: npm ci
+      - name: Install isolated quality toolchain
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          npm run quality:setup
+      - name: Install pinned Gitleaks CLI
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=8.24.3
+          dir="$(mktemp -d)"
+          cd "$dir"
+          archive="gitleaks_${version}_linux_x64.tar.gz"
+          checks="gitleaks_${version}_checksums.txt"
+          curl --fail --silent --show-error --location --retry 3 -O "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$archive"
+          curl --fail --silent --show-error --location --retry 3 -O "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$checks"
+          grep -F "  $archive" "$checks" | sha256sum --check
+          tar -xzf "$archive" gitleaks
+          mkdir -p "$RUNNER_TEMP/quality-bin"
+          install -m 0755 gitleaks "$RUNNER_TEMP/quality-bin/gitleaks"
+          echo "$RUNNER_TEMP/quality-bin" >> "$GITHUB_PATH"
+      - name: Incremental lint, secrets and path-selected regressions
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --unshallow origin || git fetch --no-tags origin
+          git fetch --no-tags origin "$BASE_SHA"
+          node scripts/quality.mjs ci "$BASE_SHA"
       # This blocking fix needs case-by-case full-suite parity with the exact
       # PR base, before either worktree generates build-version timestamps.
       - name: Verify retired role links are not active navigation
