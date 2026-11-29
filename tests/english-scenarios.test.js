@@ -10,7 +10,7 @@ function load(name,exports){
 }
 const bank=load("englishScenarios.ts","ENGLISH_SCENARIOS,englishScenario");
 const quiz=load("selfStudyQuiz.ts","validateQuiz,createQuizState,answerQuiz,advanceQuiz,quizResult");
-test("ten free English scenarios contain original bilingual dialogue, five phrases and three validated questions each",()=>{
+test("thirty free English scenarios contain original bilingual dialogue, five phrases and three validated questions each",()=>{
  const slugs=new Set(),ids=new Set(),prompts=new Set(),lines=new Set();
  const tracks={daily:0,travel:0,business:0};
  for(const s of bank.ENGLISH_SCENARIOS){
@@ -42,8 +42,8 @@ test("ten free English scenarios contain original bilingual dialogue, five phras
   assert.equal(quiz.quizResult(state,s.questions).correct,3);
   assert.equal(quiz.quizResult(quiz.createQuizState(),s.questions).answered,0);
  }
- assert.deepEqual(tracks,{daily:2,travel:5,business:3});
- assert.equal(slugs.size,10);assert.equal(lines.size,60);assert.equal(ids.size,30);
+ assert.deepEqual(tracks,{daily:10,travel:11,business:9});
+ assert.equal(slugs.size,30);assert.equal(lines.size,180);assert.equal(ids.size,90);
  for(const id of ["","unknown","__proto__","constructor"])assert.equal(bank.englishScenario(id),undefined);
  const prep=fs.readFileSync("scripts/prepare-cloudflare.mjs","utf8");
  const shellSlugs=JSON.parse(prep.match(/const scenarioSlugs=(\[[^\n]+\]);/)[1]);

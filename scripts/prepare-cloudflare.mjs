@@ -218,13 +218,14 @@ for(const {code,stage} of previewLocales){
 // Known interactive routes get a noindex SPA shell instead of the indexable homepage
 // snapshot (whose canonical would incorrectly point to /). Keep exact public SSG
 // routes out of these rewrites; do not use a broad wildcard over /games or /research.
-const scenarioSlugs=["cafe-order","airport-check-in","hotel-check-in","asking-directions","shopping-clothes","weekend-plans","rescheduling","project-update","online-meeting","job-interview"];
+const scenarioSlugs=["cafe-order","airport-check-in","hotel-check-in","asking-directions","shopping-clothes","weekend-plans","rescheduling","project-update","online-meeting","job-interview","restaurant-booking","train-tickets","lost-suitcase","pharmacy-sunscreen","hotel-checkout","museum-visit","grocery-shopping","booking-haircut","apartment-maintenance","fitness-class","school-open-day","parcel-delivery","neighbor-noise","library-renewal","meeting-feedback","product-demo","support-followup","deadline-discussion","remote-onboarding","invoice-correction"];
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
+ "/teacher/mixed-quiz",
  "/chat","/explore","/mate","/town","/magic","/learn","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
- ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","textbook","phrasebook","reports","memory","reading-library","english-games"].map(s=>"/teacher/"+s),
+ ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check","workplace-english","english-games"].map(s=>"/teacher/"+s),
  ...["shelf","me","create","physical","live"].map(s=>"/story/"+s),
  ...["history","reading","live"].map(s=>"/fortune/"+s),
  ...["gomoku"].map(s=>"/games/"+s),
