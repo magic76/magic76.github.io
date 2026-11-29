@@ -223,8 +223,7 @@ async function mintToken(key,now,friendMemory=false,learningFeedback=false,teach
 // The pair is returned only after both one-use constrained credentials exist.
 async function mintDiscussionGrant(env,issuedAt,issueTextSession,member){
  const key=selectGuestGeminiKey(env);
- const token=await mintToken(key,issuedAt,false,false,undefined,true);
- const partnerToken=await mintToken(key,issuedAt,false,false,undefined,true);
+ const [token,partnerToken]=await Promise.all([mintToken(key,issuedAt,false,false,undefined,true),mintToken(key,issuedAt,false,false,undefined,true)]);
  if(token===partnerToken)throw Error("Duplicate discussion credential");
  // Translation uses the existing text budget. Text provisioning is optional:
  // a depleted or unavailable text service must not consume the voice experience.
