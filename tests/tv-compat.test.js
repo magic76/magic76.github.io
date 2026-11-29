@@ -137,3 +137,24 @@ test("legacy script loader redirects only the three TV runtime scripts and prese
   await load("/crew.js");
   assert.deepEqual(requested,["/tv/app/crew.js","/tv/app/crew-live.js?v=exact","/tv/app/crew-live-ui.js","/features/shared/db.js","https://cdn.example.test/crew-live.js","/crew-live.js?v=exact","/crew.js"]);
 });
+
+test("TV boot diagnostics execute before modules and report blocked storage without exposing pairing credentials",()=>{
+ const source=fs.readFileSync(path.join(root,"web-spa/tv/app/index.html"),"utf8");
+ const script=source.match(/<script data-cfasync="false">([\\s\\S]*?)<\\/script>/)[1];
+ const elements={"root":{},"tv-boot":{},"tv-boot-message":{},"tv-boot-error":{},"tv-boot-probe":{}};
+ const events={},parent={};let timeout;
+ const window={parent,addEventListener:(name,fn)=>{events[name]=fn;},setTimeout:fn=>{timeout=fn},MessageChannel:function(){}};
+ Object.defineProperty(window,"localStorage",{get(){throw Error("storage denied")}});
+ const document={getElementById:id=>elements[id],createElement:()=>({noModule:true}),addEventListener(){}};
+ vm.runInNewContext(script,{window,document,navigator:{userAgent:"Chrome/79.0"},MutationObserver:class{observe(){} disconnect(){}}});
+ assert.match(elements["tv-boot-probe"].textContent,/Classic JS: OK/);
+ assert.match(elements["tv-boot-probe"].textContent,/Chromium: 79/);
+ assert.match(elements["tv-boot-probe"].textContent,/Storage: BLOCKED/);
+ events.message({source:parent,origin:"file://com.example.hellotv",data:{type:"koolo-lg-mic-v1",nonce:"secret-nonce"},ports:[{}]});
+ assert.match(elements["tv-boot-probe"].textContent,/Parent handshake: LG app file origin/);
+ assert.doesNotMatch(elements["tv-boot-probe"].textContent,/secret-nonce/);
+ events.error({message:"error https://koolo.app/tv/app/?lgMic=secret-nonce"});
+ assert.doesNotMatch(elements["tv-boot-error"].textContent,/secret-nonce/);
+ elements["tv-boot-error"].textContent="";timeout();
+ assert.match(elements["tv-boot-error"].textContent,/Startup did not mount/);
+});
