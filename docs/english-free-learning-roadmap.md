@@ -25,6 +25,31 @@
 5. 不必登入、無 Key、無麥克風授權即可完成免費題目。語音使用本機/瀏覽器 TTS 或已授權音檔，失敗時仍可看文字與練習；不承諾所有裝置均有離線語音。若是選用 AI 延伸，須清楚標示且不能隱性呼叫。
 6. 隱私：不將答題文字、語音或個資傳入分析事件；不為廣告追蹤加強制登入或干擾練習。此階段不加廣告 SDK。
 
+## EN-00 靜態稽核證據（2026-11-29）
+
+基準 master：`17ad11c53933817cc35299d72ffd530aa9d32d09`。本輪讀取實際 source 與 sitemap；尚未做 guest/no-key/no-mic 真實瀏覽器、network、SEO HTTP/索引驗證，因此 EN-00 保持未完成。
+
+| 模組 | 已證實的現況 | 缺口與下一步 |
+| --- | --- | --- |
+| 文法、寫作 | `topicCourseMaterials.ts` 有 24 文法、12 寫作，共 36 份原創雙語教材；每份規則、改錯、一道自練與參考答案。 `TopicCourseMaterial.tsx` 不呼叫 AI；`courseProgress.ts:lessonUnlocked` 對 specialty 無條件開放 | `CourseBriefing.tsx` 仍以 AI 上課為主 CTA；教材在 briefing 後段，使用非英文目標會被 CoursePage 導回 /learn。改免費教材優先、可分享深連結；加可確定答案的測驗，不恢復 AI 文字課。EN-01/02/11/13 |
+| 情境課程 | `courseCatalog.ts` 已有 travel/business/daily 等 tracks；一般課程循序解鎖，非 specialty 的 briefing 主要是任務、暖身及 AI CTA | 免費情境教材獨立於 AI 課程完成進度；保留現有語音課程解鎖語意。EN-01/12 |
+| 單字 | `vocabularyCatalog.ts` 30 個核心詞＋`androidVocabularySeed.ts` 520 個 seed，依原始詞小寫去重後共 536 個；核心有例句、seed 例句預設為空 | 不需再為數量新增 300 詞；補例句和難度覆蓋。**P0 成本缺口：VocabularyPage.tsx mount/難度變更 effect 無條件呼叫 ensureVocabularyContent，後者可能因缺例句、題庫不足或非繁中 gloss 呼叫 CrewAI.call。即使繁中也可能觸發，不可標示已零 AI。** 先移除隱性生成，保留靜態題庫/舊快取並處理非繁中 fallback。EN-01/21 |
+| 片語、聽力 | `dailyPhrases.ts` 英文固定 8 句，預設每天輪替 5 句；`PhrasebookPage.tsx` 聽力池為今日片語＋收藏，已有選擇題、重播、翻譯 | 乾淨訪客資料時題庫狹窄；擴充原創情境題庫、題組及學習解析。EN-21/22 |
+| 收藏與複習 | `learningDeck.ts` localStorage、到期複習，保存最多 200 筆 | 先確認收藏上限與 300 詞題庫是不同需求；評估進度、錯題與資料保留，不直接更換 key。EN-21/25 |
+| 發音 | `learningSpeech.ts` 使用 Web Speech 或既有 native bridge，無直接 CrewAI 呼叫；`PronunciationPage.tsx` 使用 useLiveSession，現有糾音屬 AI | 免費發音只依賴播放及文字對照；跟讀錄音可選，不宣稱 AI 糾音免費或全裝置離線。EN-24 |
+| 閱讀 | `readingLibrary.ts` 共 9 篇；`ReadingLibraryPage.tsx` 顯示文章並連到 AI 朗讀糾音 | 加非 AI 理解測驗與解析，保留原文；核對來源及授權。EN-23 |
+| SEO | 根目錄 sitemap.xml 含 /teacher/ 及 travel/business/daily/teamwork/tickets/services 的 zh-Hant/en URL；未見 /learn、grammar、writing 或 36 篇 briefing 獨立 URL | 先查 build 產物、canonical、robots、HTTP 與 GSC；不直接將 query URL 塞 sitemap。EN-03 |
+| 進行中 PR 查重 | open PR 包含 roadmap、教學文章回頁首、P2 Hooks、移除 AI 課後評估、首頁 banner、付款流程 | 先保持與這些變更不重疊；動程式前重新查 PR changed files 與最新 master。 |
+
+### EN-00 剩餘驗收
+
+- [ ] 用新瀏覽器 profile，無登入/Key、拒絕 mic，逐一開啟 /learn、文法/寫作 briefing、單字、片語/聽力、閱讀、收藏，記錄阻塞與 network（區分靜態資源、分析事件、付費 AI）。
+- [ ] 各題庫驗證內容品質、實際可選題目與本機保存；既有詞數不是 536 個都有例句或已驗收。
+- [ ] 驗證公開頁 HTTP、原始 HTML、canonical、robots、sitemap 與 GSC 實況；不把 sitemap 檔案內的 URL 當成 Google 已索引。
+- [ ] 修正前再次確認未合併 PR 與最新 master，避免覆蓋既有 hooks/文章捲動變更。
+
+下一個程式 PR 建議：EN-01a 去除單字自主練習的隱性 CrewAI 生成（不改 AI 老師、不新增設定依賴）；EN-01b 免費教材入口與 AI 選用流程；再共用測驗及 SEO。
+
 ## Checkpoints
 
 ### P0：地基、可發現性與免費流程
@@ -82,4 +107,4 @@
 | --- | --- | --- | --- |
 | 2026-11-29 | Roadmap | 本文件 | 靜態盤點初稿；未驗證使用者端，未實作新功能 |
 
-下一個 checkpoint：EN-00；接著 EN-01/02/03，再交付 EN-10 首批 10 個易混淆單字主題（可重用現有題庫時優先整合）。文法、職場及旅行內容可在共用架構確立後分工。所有數量、優先級和商業化里程碑均為可調整的初始規劃。
+下一個 checkpoint：EN-00（靜態稽核已記錄，瀏覽器/network/SEO 尚待驗證）；接著 EN-01/02/03，再交付 EN-10 首批 10 個易混淆單字主題（可重用現有題庫時優先整合）。文法、職場及旅行內容可在共用架構確立後分工。所有數量、優先級和商業化里程碑均為可調整的初始規劃。
