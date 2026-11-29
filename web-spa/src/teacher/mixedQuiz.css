@@ -1,0 +1,7 @@
+.crew-mixed-quiz{max-width:740px}
+.crew-mixed-filters{display:flex;flex-wrap:wrap;gap:10px}
+.crew-mixed-filters label{display:grid;gap:5px;flex:1;min-width:0}
+.crew-mixed-filters select{max-width:100%;min-width:0;padding:9px;font:inherit;background:var(--surface,#fff);color:inherit;border:1px solid var(--line,#ddd);border-radius:8px}
+.crew-mixed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.crew-mixed-grid .crew-section-card{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.crew-mixed-grid{grid-template-columns:minmax(0,1fr)}}

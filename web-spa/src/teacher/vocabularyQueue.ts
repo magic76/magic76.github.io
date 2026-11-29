@@ -1,6 +1,6 @@
 import{vocabProgress}from"./vocabularyProgress";import type{LearningLanguageCode}from"./learningLanguages";
 import{vocabularyCatalog,type VocabularyWord}from"./vocabularyCatalog";import{localizedVocabulary,hasLocalizedGloss}from"./vocabularyContent";import type{NativeLanguage}from"./teacherLocale";
-import{dueVocabulary}from"./vocabularyProgress";
+import{dueVocabulary,vocabProgressSnapshot}from"./vocabularyProgress";
 import{placementState,nextBandFloor}from"./adaptivePlacement";
 const shuffle=<T,>(items:T[])=>items.map(item=>({item,order:Math.random()})).sort((a,b)=>a.order-b.order).map(v=>v.item);
 export function flowRecovery(){return placementState().recovery}
@@ -56,4 +56,16 @@ export function vocabularyChoices(word:VocabularyWord,native:NativeLanguage="zh-
  const nearby=[...unique.values()].sort((a,b)=>Math.abs(a[5]-word[5])-Math.abs(b[5]-word[5]));
  const distractors=shuffle(nearby.slice(0,30)).slice(0,2).map(w=>w[1].trim());
  return shuffle([word[1],...distractors]);
+}
+
+export type VocabularyReviewMode="due"|"weak";
+export function reviewVocabularyPool(mode:VocabularyReviewMode,native:NativeLanguage="zh-TW",language:LearningLanguageCode="en",now=Date.now()):VocabularyWord[]{
+ const snapshot=vocabProgressSnapshot(language);
+ return vocabularyPool(native,language).flatMap(word=>{
+  const p=Object.hasOwn(snapshot,word[0])?snapshot[word[0]]:undefined;
+  return p&&(mode==="due"?p.seen>0&&p.nextReviewAt<=now:p.seen>p.correct&&p.correctStreak===0)?[{word,progress:p}]:[];
+ }).sort((a,b)=>mode==="due"?a.progress.nextReviewAt-b.progress.nextReviewAt:b.progress.lastSeenAt-a.progress.lastSeenAt).map(item=>item.word);
+}
+export function chooseReviewVocabulary(mode:VocabularyReviewMode,native:NativeLanguage="zh-TW",language:LearningLanguageCode="en",excluded:ReadonlySet<string>=new Set()){
+ return reviewVocabularyPool(mode,native,language).find(word=>!excluded.has(word[0]));
 }
