@@ -3,7 +3,7 @@ import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 import {RESEARCH_AXES,classify as classifyResearch,matchingAxes,researchScore,selectResearch} from "./briefing-research-axes.mjs";
-import {officialSources} from "./briefing-public-sources.mjs";
+import {officialSources,fetchPublicSource,settleDiscovery} from "./briefing-public-sources.mjs";
 import {assessResearchQuality} from "./research-quality.mjs";
 const root=join(dirname(fileURLToPath(import.meta.url)),"..");
 const out=join(root,"web-spa/public/briefings");
@@ -49,9 +49,9 @@ export function abstractPreview(inverted,limit=320){
  return clean(tokens.filter(Boolean).join(" "),limit);
 }
 const req=async(url)=>{const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),15000);
- try {const r=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"CrewBriefing/1.0 (+https://koolo.app/research/)"},signal:ctrl.signal});if(!r.ok)throw Error(String(r.status));return await r.json()}finally{clearTimeout(timer)}};
+ try {const r=await fetchPublicSource(url,{headers:{"Accept":"application/json","User-Agent":"CrewBriefing/1.0 (+https://koolo.app/research/)"},signal:ctrl.signal});return await r.json()}finally{clearTimeout(timer)}};
 async function hackerNews(){
- const results=await Promise.allSettled(topics.map(async cfg=>{
+ return settleDiscovery("HN",topics.map(cfg=>({name:cfg.query,promise:(async()=>{
   const url="https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=12&query="+encodeURIComponent(cfg.query);
   const data=await req(url);
   return (data.hits||[]).filter(h=>h.title&&fresh(h.created_at)).map(h=>({
@@ -59,11 +59,10 @@ async function hackerNews(){
    publishedAt:h.created_at,abstract:"Hacker News 社群近期討論："+h.title+"。社群熱度不等於技術已經驗證。",
    projects:cfg.projects,topic:cfg.topic,kind:"社群觀察",points:Number(h.points||0)
   }));
- }));
- return results.flatMap(v=>v.status==="fulfilled"?v.value:[]);
+ })()})));
 }
 async function openAlex(){
- const results=await Promise.allSettled(topics.map(async cfg=>{
+ return settleDiscovery("OpenAlex",topics.map(cfg=>({name:cfg.query,promise:(async()=>{
   const since=new Date(Date.now()-20*86400000).toISOString().slice(0,10);
   const data=await req("https://api.openalex.org/works?search="+encodeURIComponent(cfg.query)+"&filter=from_publication_date:"+since+"&sort=publication_date:desc&per-page=12");
   return (data.results||[]).filter(w=>w.title&&w.publication_date&&fresh(w.publication_date+"T00:00:00Z")).map(w=>({
@@ -72,8 +71,7 @@ async function openAlex(){
    abstract:abstractPreview(w.abstract_inverted_index,320)||("研究論文索引："+w.title+"。詳細方法及結果請閱讀原文。"),
    kind:"研究論文索引",score:70+Math.min(12,Number(w.cited_by_count||0))
   }));
- }));
- return results.flatMap(v=>v.status==="fulfilled"?v.value:[]);
+ })()})));
 }
 export function select(candidates,history=[]){
  return selectResearch(candidates.filter(c=>c&&https(c.url)&&fresh(c.publishedAt)),history,12)
@@ -135,29 +133,42 @@ export function composeEdition(candidates,reviewed,maxItems=6){
  return {items,deepCount:deep.filter(item=>items.some(x=>x.id===item.id)).length};
 }
 
-export async function run(){
- await mkdir(out,{recursive:true});
+export async function run({outputDir=out}={}){
  const date=today();
- let index={days:[]};try{index=JSON.parse(await readFile(join(out,"index.json"),"utf8"))}catch{}
+ let index={days:[]};
+ try{index=JSON.parse(await readFile(join(outputDir,"index.json"),"utf8"))}
+ catch(error){if(error?.code!=="ENOENT")throw error}
  const history=[];
  for(const previous of (index.days||[]).filter(d=>d<date).slice(0,7)){
-  try{history.push(JSON.parse(await readFile(join(out,previous+".json"),"utf8")))}catch{}
+  history.push(JSON.parse(await readFile(join(outputDir,previous+".json"),"utf8")));
  }
- const discovered=await Promise.allSettled([hackerNews(),openAlex(),officialSources()]);
- const raw=discovered.flatMap(x=>x.status==="fulfilled"?x.value:[]);
+ const raw=await settleDiscovery("Briefing discovery",[
+  {name:"HN",promise:hackerNews()},
+  {name:"OpenAlex",promise:openAlex()},
+  {name:"officialSources",promise:officialSources()}
+ ],true);
  const candidates=select(raw,history);
- if(!candidates.length)throw Error("No fresh verifiable sources: keeping the existing report unchanged");
+ const recent=new Set(history.flatMap(day=>(day.items||[]).flatMap(item=>[item.sources?.[0]?.url,item.title].filter(Boolean))));
+ // Count qualifying source records before history/deduplication and editorial limits.
+ const qualifying=raw.filter(c=>normalizeCandidate(c));
+ const alreadyPublished=qualifying.filter(c=>recent.has(c.url||c.title)).length;
+ console.log("Briefing selection: "+qualifying.length+" qualifying; "+alreadyPublished+" already published; "+candidates.length+" selected");
+ if(!candidates.length){
+  console.warn("No fresh verifiable sources: keeping the existing report unchanged");
+  return;
+ }
+ await mkdir(outputDir,{recursive:true});
  // Limit editorial effort to three likely analyses; don't inflate short source excerpts.
  const reviewed=await enhance(candidates.slice(0,3));
  const {items,deepCount}=composeEdition(candidates,reviewed);
  if(items.length<4)console.warn("Below editorial target (4-6): only",items.length,"verifiable topics available");
  const briefCount=items.length-deepCount;
  const edition={date,generatedAt:new Date().toISOString(),edition:"public",notes:"今日從公開研究與官方更新挑選主題，包含 "+deepCount+" 篇繁中研究分析與 "+briefCount+" 則來源快訊。研究分析仍需核對原文；快訊僅供選題、不可視為 Crew 已實測的結論。",items};
- await writeFile(join(out,date+".json"),JSON.stringify(edition,null,2)+"\n");
+ await writeFile(join(outputDir,date+".json"),JSON.stringify(edition,null,2)+"\n");
  index={days:unique([date,...(index.days||[])]).sort().reverse().slice(0,90),updatedAt:edition.generatedAt};
- await writeFile(join(out,"index.json"),JSON.stringify(index,null,2)+"\n");
+ await writeFile(join(outputDir,"index.json"),JSON.stringify(index,null,2)+"\n");
  const records=[edition,...history].slice(0,7).flatMap(x=>(x.items||[]).map(item=>({date:x.date,item}))).slice(0,35);
- await writeFile(join(out,"feed.xml"),renderRssFeed(records));
+ await writeFile(join(outputDir,"feed.xml"),renderRssFeed(records));
 
  console.log("Crew Briefing",date,":",items.length,"published;",deepCount,"editorially enriched,",briefCount,"source briefs; candidates:",candidates.length);
 }
