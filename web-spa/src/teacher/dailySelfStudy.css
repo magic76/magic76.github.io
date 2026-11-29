@@ -1,0 +1,9 @@
+.crew-daily-self-study{display:grid;gap:10px;padding:12px;border:1px solid var(--line,#e7e5ee);border-radius:14px;margin-bottom:12px}
+.crew-daily-study-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.crew-daily-study-head h2{margin:0}
+.crew-daily-self-study progress{width:100%}
+.crew-daily-self-study ol{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+.crew-daily-self-study li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line,#e7e5ee)}
+.crew-daily-self-study li>div{min-width:0}
+.crew-daily-self-study li a{display:grid;gap:3px;overflow-wrap:anywhere}
+.crew-daily-self-study li label{display:flex;align-items:center;gap:5px;flex:none;min-height:44px}
