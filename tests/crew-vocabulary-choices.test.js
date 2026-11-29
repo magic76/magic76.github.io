@@ -62,11 +62,13 @@ test("native-language choices activate when three distinct translations are avai
   assert.notEqual(selected[1],base.find(w=>w[0]===selected[0])[1]);
  }
 });
-test("the page does not lock answers while AI content is pending or failed",()=>{
+test("free vocabulary answers remain usable without generated content",()=>{
  const page=fs.readFileSync("web-spa/src/teacher/VocabularyPage.tsx","utf8");
  assert.match(page,/if\(answerLockRef\.current\|\|revealed\|\|showCompletion\)return/);
  assert.match(page,/disabled=\{revealed\}/);
  assert.doesNotMatch(page,/disabled=\{revealed\|\|needsContent\}/);
+ assert.doesNotMatch(page,/ensureVocabularyContent|CrewAI|vocabulary\.partialNotice|vocabulary\.retry/);
+ assert.match(page,/usingFallback&&<p[^>]*role="status"/);
  assert.match(page,/recordVocab\(word\[0\],correct,language\)/);
  assert.match(page,/setWord\(previous=>chooseVocabulary\(score,previous,done,native,language\)\)/);
  assert.doesNotMatch(page,/setTimeout\s*\(\s*\(\)\s*=>\s*\{\s*setWord/,"Answer reveal must wait for explicit next");
@@ -78,4 +80,26 @@ test("the page does not lock answers while AI content is pending or failed",()=>
   assert.ok(translations.vocabulary.fallbackNotice);
   assert.ok(translations.vocabulary.partialNotice);
  }
+});
+
+
+test("vocabulary content is read-only, preserves legacy localized examples, and never requests AI",()=>{
+ const raw=fs.readFileSync("web-spa/src/teacher/vocabularyContent.ts","utf8");
+ assert.doesNotMatch(raw,/CrewAI|ensureCore|ensureVocabularyContent|fetch\s*\(|\.setItem\s*\(/);
+ const js=stripTypeScriptTypes(raw.replace(/^import[^\n]*\n/gm,"").replace(/\bexport\s+(?=function\b)/g,""),{mode:"strip"});
+ const cache={translations:{apple:"りんご"},examples:{apple:"I bought an apple."},generated:[["pear","洋梨","A ripe pear.","A1","food",42]],updatedAt:1};
+ const keys=[];
+ const context={vocabularyCatalog:()=>base,learningStorageKey:(key,lang)=>lang==="en"?key:key+"_"+lang,
+ localStorage:{getItem:key=>{keys.push(key);return key==="crew_teacher_vocab_content_v2_ja"?JSON.stringify(cache):null},setItem:()=>assert.fail("free vocabulary must not write generated cache")},
+ fetch:()=>assert.fail("free vocabulary must not fetch"),window:{CrewAI:{call:()=>assert.fail("free vocabulary must not call AI")}}};
+ vm.runInNewContext(js+"\nthis.api={localizedVocabulary,hasLocalizedGloss}",context);
+ const {localizedVocabulary,hasLocalizedGloss}=context.api;
+ assert.equal(localizedVocabulary("zh-TW","en").length,base.length);
+ assert.equal(localizedVocabulary("zh-TW","en")[0][1],"蘋果");
+ assert.equal(localizedVocabulary("ja","en")[0][1],"りんご");
+ assert.equal(localizedVocabulary("ja","en")[0][2],"I bought an apple.");
+ assert.equal(localizedVocabulary("ja","en").length,base.length+1);
+ assert.equal(hasLocalizedGloss("ja","apple","en"),true);
+ assert.equal(hasLocalizedGloss("ja","book","en"),false);
+ assert.ok(keys.includes("crew_teacher_vocab_content_v2_ja"));
 });
