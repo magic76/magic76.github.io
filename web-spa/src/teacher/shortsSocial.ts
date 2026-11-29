@@ -51,13 +51,24 @@ const TOPIC_CUES:readonly {topic:ShortsTopic;pattern:RegExp}[]=[
  {topic:"travel",pattern:/\b(?:took the ferry|ferry (?:back|ride)|(?:bus|train) (?:seat|ride|window)|took (?:the |a )?(?:train|bus)|hillside tram|(?:hiked|hiking) (?:up|down|along|through)|(?:walked|walking) (?:the |a )?(?:trail|route)|(?:boat|ferry) (?:journey|crossing))\b/i},
  {topic:"nature",pattern:/\b(?:stone turns? (?:almost )?(?:black|dark) when wet|(?:tiny|new) roots|(?:plant|soil) had (?:finished )?draining|(?:trees?|bark) (?:without|looked|made|has)|(?:spotted|watched|observed) (?:a |the )?(?:bird|birds|clouds|waves|moon)|(?:notic(?:ed|ing)|watch(?:ed|ing)) (?:the |a )?(?:clouds|leaves|moon|sunlight|breeze|waves))\b/i}
 ];
+// Additional clear, caption-grounded actions seen in published photo stories.
+// These are intentionally narrow: a generic coffee, bus, object or mood is not a
+// sufficient cue to claim a specific activity. Reuse localized topic questions.
+const CLEAR_CAPTION_ACTIVITIES:readonly {topic:ShortsTopic;pattern:RegExp}[]=[
+ {topic:"craft",pattern:/\b(?:made this little model|cut felt pads|shaped a scrap of foil|untangling decorative ribbon|threaded fallen seed pods|leaf rubbing|fabric scraps matched|coat shadow became my after-work film project|gave a paper triangle)\b/i},
+ {topic:"food",pattern:/\b(?:best croissant|last spoonful of soup|made enough porridge|made noodles|roasted chestnuts|shelled peas|lunch bread froze|packed my sandwich|pickles to lunch|soft persimmon|pastry came with a fork)\b/i},
+ {topic:"sport",pattern:/\b(?:morning run done|gentle stretch|rebound shot|Saturday sprints|skipping rope after work|balance practice)\b/i},
+ {topic:"home",pattern:/\b(?:thin mat under my keyboard|tiny switch makes the keyboard|sanded one rough edge|new key cut|rain gauge|drawer dividers are done|adjusted the deckchair|cable clip works|opened the bicycle bell)\b/i},
+ {topic:"travel",pattern:/\b(?:mountain was steep|boots brought half the trail|reservoir path)\b/i},
+ {topic:"nature",pattern:/\b(?:moon is out early|spotted mushrooms beside the trail|cleared the leaves from the garden drain)\b/i}
+];
 export function shortsPhotoQuestions(post:ShortPost,translate:ShortsQuestionTranslator):ShortsPhotoQuestion[]{
  if(post.openers?.length)return post.openers.slice(0,3).map((label,index)=>({index,label}));
  const caption=post.caption?.trim()||"";
  if(caption.length<24)return [];
  // imageAlt and storyContext can contain location props, meals and other side details;
  // the approved caption is the only evidence for the post's principal activity.
- const topic=TOPIC_CUES.find(({topic,pattern})=>pattern.test(caption)&&(topic!=="repair"||hasRepairActionOnObject(caption)))?.topic;
+ const topic=TOPIC_CUES.find(({topic,pattern})=>pattern.test(caption)&&(topic!=="repair"||hasRepairActionOnObject(caption)))?.topic\n  ||CLEAR_CAPTION_ACTIVITIES.find(({pattern})=>pattern.test(caption))?.topic;
  if(!topic)return [];
  return (["first","second"] as const).map((variant,index)=>({
   index,label:translate(`photoTopics.${topic}.${variant}`)
