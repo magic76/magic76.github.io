@@ -1,6 +1,7 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
+import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {Arrow} from "../components/Arrow";
 import {Icon,type IconName} from "../components/Icon";
 import {KooloAdminEntry} from "./KooloAdminEntry";
@@ -90,7 +91,7 @@ function PaidAccountRows(){
  </>;
 }
 export function MyAccountGroups({items}:{items:RowItem[]}){
- const {t}=useTranslation("home");
+ const {t,i18n}=useTranslation("home");
  const label=(key:string)=>t("sectionHubs.me.groups."+key);
  function row(item:RowItem){return <AccountRow key={item.to} {...item}/>}
  return <>
@@ -102,7 +103,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   <section className="koolo-account-group"><h2>{label("support")}</h2><div className="koolo-account-list">
    <AccountRow to="/account" icon="teacher" title={t("common:auth.account")}/>
    {items.filter(item=>item.to==="/settings").map(row)}
-   <AccountRow to="/purchase-info" icon="book" title={label("payments")}/>
+   <AccountRow to="/purchase-info" icon="book" title={internationalLearningCopy(i18n.resolvedLanguage||i18n.language)?.pricing??(/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language)?"服務與收費":"Services & pricing")}/>
   </div></section>
   {PAID_ACCOUNT_FEATURES_PUBLIC&&<section className="koolo-account-group"><h2>{label("payments")}</h2><div className="koolo-account-list"><PaidAccountRows/></div></section>}
   <KooloAdminEntry>{!PAID_ACCOUNT_FEATURES_PUBLIC&&<PaidAccountRows/>}</KooloAdminEntry>
