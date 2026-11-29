@@ -40,10 +40,10 @@ const grammarRows:Record<string,QuestionRow[]>={
   ["Which phrase is standard English?",["many informations","some information","an information"],1,"Information 一般不可數，可用 some information。","Information is normally uncountable; use some information."]
  ],
  "grammar_a1_prepositions":[
-  ["The meeting starts ___ 9:30.",["on","at","in"],1,"時刻前用 at。","Use at for a clock time."],
-  ["My birthday is ___ June 12.",["on","at","in"],0,"特定日期前用 on。","Use on for a specific date."],
-  ["The course begins ___ September.",["on","at","in"],2,"月份前用 in。","Use in for a month."],
-  ["The keys are ___ the table's surface.",["in","on","at"],1,"在表面上用 on。","Use on for contact with a surface."],
+  ["The meeting starts ___ 9:30.",["on","at","in"],1,"9:30 是一天中的具體時刻，時刻前使用 at。","Use at for a clock time."],
+  ["My birthday is ___ June 12.",["on","at","in"],0,"June 12 是特定日期，日期與星期前通常使用 on。","Use on for a specific date."],
+  ["The course begins ___ September.",["on","at","in"],2,"September 是月份，月份前使用 in，而非 on 或 at。","Use in for a month."],
+  ["The keys are ___ the table's surface.",["in","on","at"],1,"鑰匙接觸桌子的表面，因此用 on 表示位於表面上。","Use on for contact with a surface."],
   ["The milk is ___ the closed fridge.",["in","at","on"],0,"位於冰箱內部用 in。","Use in for something inside a space."]
  ],
  "grammar_a2_past":[

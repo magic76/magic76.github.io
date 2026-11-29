@@ -486,6 +486,9 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
  for(const slug of ["numerology",...Array.from({length:9},(_,i)=>"numerology/"+(i+1))]){expected.push(domain+"/fortune/"+slug+"/",domain+"/en/fortune/"+slug+"/")}
  for(const slug of ["free-english-speaking","ai-english-conversation","english-interview-practice","2027-bazi-luck","2027-personal-year","2027-goat-zodiac"]){expected.push(domain+"/guides/"+slug+"/",domain+"/en/guides/"+slug+"/")}
  for(const slug of ["travel","business","daily","teamwork","tickets","services"]){expected.push(domain+"/teacher/course/"+slug+"/",domain+"/en/teacher/course/"+slug+"/")}
+ for(const slug of ["","say-tell","speak-talk","borrow-lend","bring-take","look-see-watch","make-do","affect-effect","since-for","much-many","job-work"])for(const prefix of ["","en/"]){
+  expected.push(domain+"/"+prefix+"teacher/confusing-words/"+(slug?slug+"/":""));
+ }
  // Published editorial entries must be represented by actual HTML documents, not SPA fallbacks.
  const {readEditorial}=await import("../scripts/editorial-articles.mjs");
  const editorial=readEditorial(ROOT);
@@ -678,4 +681,35 @@ check("every generated sitemap URL has indexable content and reciprocal HTML alt
   }catch(error){throw new Error(url+": "+error.message);}
  }
  checkReciprocalAlternates(pages,urls);
+});
+
+check("TV diagnostic is copied as an isolated static asset",()=>{
+ const source=fs.readFileSync(path.join(ROOT,"web-spa/public/tv/index.html"),"utf8");
+ assert.equal(read("tv/index.html"),source);
+ assert.match(source,/name="robots" content="noindex,nofollow"/);
+ assert.doesNotMatch(source,/<script[^>]+src=|assets\/build\//);
+});
+
+check("free confusing-word lessons publish real bilingual React SSG with unique metadata and crawlable links",async()=>{
+ const {sitemapUrls,inspectPublicPage,alternateLinks,checkReciprocalAlternates}=await import("../scripts/check-live-seo.mjs");
+ const slugs=["say-tell","speak-talk","borrow-lend","bring-take","look-see-watch","make-do","affect-effect","since-for","much-many","job-work"],origin="https://koolo.app",urls=sitemapUrls(read("sitemap.xml")),links=new Map(),titles=new Set(),descriptions=new Set();
+ for(const prefix of ["","en/"]){
+  const root="/"+prefix+"teacher/confusing-words/";
+  assert.ok(read(prefix+"teacher/index.html").includes('href="'+root+'"'));
+  for(const slug of ["",...slugs]){
+   const route=root+(slug?slug+"/":""),url=origin+route,html=read(route.slice(1)+"index.html");
+   assert.ok(urls.includes(url),url);
+   inspectPublicPage(html,url);links.set(url,alternateLinks(html));
+   assert.ok(html.includes('data-crew-ssg-path="'+route.slice(0,-1)+'"'));
+   const title=html.match(/<title>([^<]+)<\/title>/)?.[1],description=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+   assert.ok(title&&!titles.has(title),url);titles.add(title);
+   assert.ok(description&&!descriptions.has(description),url);descriptions.add(description);
+   assert.ok(html.includes('class="crew-learning-focus crew-confusing-words"'));
+   if(slug){assert.ok(html.includes('crew-confusing-detail'));assert.ok((html.match(/class="crew-confusing-examples"/g)||[]).length>=2);assert.ok(html.includes('crew-listening-choices'));assert.ok(html.includes('href="'+root+'"'));}
+   else for(const key of slugs)assert.ok(html.includes('href="'+root+key+'/"'),key);
+  }
+  const invalid=read(root.slice(1)+"404.html");assert.match(invalid,/name="robots" content="noindex,follow"/);assert.doesNotMatch(invalid,/rel="canonical"/);
+  assert.ok(!urls.includes(origin+root+"404.html"));
+ }
+ assert.equal(titles.size,22);assert.equal(descriptions.size,22);checkReciprocalAlternates(links,urls);
 });

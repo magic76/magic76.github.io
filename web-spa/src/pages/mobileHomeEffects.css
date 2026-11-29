@@ -52,7 +52,7 @@
 
 /* Keep the teacher slide readable while its portrait opens inside the existing frame. */
 @media(max-width:767px){
- .crew-mobile-home .cmh-slide-learn[data-active="true"] :is(.cmh-slide-copy,.cmh-learn-art,.cmh-learn-portrait,.cmh-zoe-actions){
+ .crew-mobile-home :is(.cmh-slide-learn,.cmh-zoe)[data-active="true"] :is(.cmh-slide-copy,.cmh-learn-art,.cmh-learn-portrait,.cmh-zoe-actions){
   animation:none;
  }
 }

@@ -141,15 +141,15 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
        <h2>{friendResume?t("layout2.resumeTitle",{name:resumeFriend!.name}):t("mobileHero.title")}</h2>
        <p className={resumeTopic?"cmh-return-topic":undefined}>{resumeTopic?t("chatChoices.resume")+": "+resumeTopic:t(friendResume?"chatChoices.returnPrompt":"chatChoices.prompt")}</p>
       </div>
-      <div className="cmh-scene cmh-zoe-scene" aria-hidden="true">
-       <div className="cmh-scene-ring cmh-scene-ring-outer"/><div className="cmh-scene-ring cmh-scene-ring-inner"/>
-       <span className="cmh-zoe-back-note">HELLO<span>✳</span></span>
-       <img className="cmh-zoe-photo" src={resumeFriend?.avatar||zoePhoto} alt="" width="160" height="200" loading="eager" decoding="async"/>
-       <span className="cmh-chat-pop cmh-chat-pop-first">Hey! <span aria-hidden="true">✦</span></span>
-       <span className="cmh-art-sparkle cmh-art-sparkle-one">✦</span>
+      <div className="cmh-scene cmh-zoe-scene cmh-learn-art" aria-hidden="true">
+       <span className="cmh-learn-ring cmh-learn-ring-one"/><span className="cmh-learn-ring cmh-learn-ring-two"/>
+       <div className="cmh-learn-portrait"><img className="cmh-zoe-photo" src={resumeFriend?.avatar||zoePhoto} alt="" width="160" height="200" loading="eager" decoding="async"/></div>
+       <span className="cmh-chat-pop cmh-chat-pop-first cmh-learn-word">Hey! <span aria-hidden="true">✦</span></span>
+       <span className="cmh-learn-wave"><i/><i/><i/><i/><i/></span>
       </div>
       <div className="cmh-zoe-actions">
        <Link to={voiceDestination} tabIndex={activeSlide===1?0:-1} className="cmh-zoe-primary" onClick={event=>{if(!resumeId||resumeId==="zoe")captureZoePortrait(event,event.currentTarget.closest(".cmh-zoe")?.querySelector<HTMLImageElement>(".cmh-zoe-photo"));trackUsageEvent("home_entry_click","friend");beginHomeFriendJourney(resumeId||"zoe",Boolean(friendResume))}}><Icon name="chat"/>{t(friendResume?"chatChoices.resume":"showcase29.voice")}</Link>
+       <Link to="/chat" state={{openFriendDirectory:true}} tabIndex={activeSlide===1?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","friend")}>{t("playHub.changeFriend")}</Link>
       </div>
      </section>
      <section className="cmh-slide cmh-slide-friends" data-active={activeSlide===2} aria-hidden={activeSlide!==2}

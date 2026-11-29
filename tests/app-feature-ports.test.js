@@ -483,8 +483,8 @@ test("Teacher Web mirrors Android authored course map and daily coordinator",()=
  assert.ok(course.includes("lessonUnlocked"));
  assert.ok(course.includes('t("course.intro",{tracks:COURSE_TRACKS.length,units:COURSE_UNITS.length,lessons:COURSE_LESSONS.length})'));
  assert.ok(readUiLocale("teacher").course.intro.includes("{{lessons}}"));
- assert.ok(live.includes("evaluateCourseSession"));
- assert.ok(live.includes("saveLessonProgress"));
+ assert.ok(!live.includes("evaluateCourseSession"));
+ assert.ok(live.includes("saveVoicePracticeProgress"));
  assert.ok(practice.includes("ContinueLearningCard"));
  assert.ok(!practice.includes("PracticeTutorStrip"));
  const vocabIndex=coordinator.indexOf('action:"vocabulary"');

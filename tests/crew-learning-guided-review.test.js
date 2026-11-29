@@ -42,7 +42,8 @@ test("visible learning goals and feedback lead to working retry entry points",()
  assert.match(reports,/queueReviewFocus\(targetLanguage/);
  assert.match(reports,/const sameLanguage=!sessionLanguage\|\|sessionLanguage===targetLanguage/);
  assert.match(reports,/to="\/teacher\/live\?intent=review"/);
- assert.match(live,/reloadDocument className="btn secondary small" to=\{"\/teacher\/live\?mode=course&lesson="/);
+ assert.match(live,/reloadDocument className="btn secondary small" to=\{retryHref\}/);
+ assert.match(live,/"\/teacher\/live\?mode=course&lesson="\+encodeURIComponent\(course\.id\)/);
  const css=read("web-spa/src/pages/crewSections.css");
  assert.match(css,/\.crew-section-focus-card \.crew-learn-review-link\{[^}]*min-height:44px/);
  for(const lang of ["zh-TW","en"]){
