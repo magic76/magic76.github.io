@@ -42,7 +42,16 @@ test("Usage journey consists only of private, per-period distinct browser aggreg
  assert.match(ui,/<UsageJourneySection days=\{days\} journey=\{data\.journey\} rows=\{rows\}\/>/);
  assert.match(ui,/journey\?:JourneyCounts/);
  assert.doesNotMatch(api,/SELECT\s+blob2\s+AS\s+/);
- assert.doesNotMatch(api,/JOIN |INSERT INTO|CREATE TABLE/);
+ // Authentication and feedback have separate D1 tables and legitimate joins.
+ // The anonymous Analytics Engine path must remain read-only and unjoined.
+ const start=api.indexOf('if(view!==null)return respond({error:"Invalid report view"},400);');
+ const end=api.indexOf("export async function onRequestPost(",start);
+ assert.ok(start>=0&&end>start,"anonymous report branch must exist");
+ const aggregate=api.slice(start,end);
+ assert.match(aggregate,/sql\(env,"SELECT COUNT\(DISTINCT blob2\) AS users FROM crew_usage WHERE /);
+ assert.doesNotMatch(aggregate,/\b(?:JOIN|INSERT\s+INTO|CREATE\s+TABLE|UPDATE|DELETE\s+FROM)\b/i);
+ assert.doesNotMatch(aggregate,/\.prepare\s*\(/,"no D1 query in anonymous aggregate path");
+ assert.doesNotMatch(aggregate,/SELECT\s+blob2\s+AS\s+/i);
  const home=read("web-spa/src/pages/HomePortal.tsx");
  assert.match(home,/trackUsageEvent\("home_entry_click",exhausted&&\(next==="chat"\|\|next==="learn"\)\?"settings":next==="chat"\?"friend":next\)/);
  assert.match(home,/trackUsageEvent\("home_entry_click",exhausted\?"settings":"friend"\)/);
