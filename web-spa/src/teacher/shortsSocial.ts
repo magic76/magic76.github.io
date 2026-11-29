@@ -68,7 +68,8 @@ export function shortsPhotoQuestions(post:ShortPost,translate:ShortsQuestionTran
  if(caption.length<24)return [];
  // imageAlt and storyContext can contain location props, meals and other side details;
  // the approved caption is the only evidence for the post's principal activity.
- const topic=TOPIC_CUES.find(({topic,pattern})=>pattern.test(caption)&&(topic!=="repair"||hasRepairActionOnObject(caption)))?.topic\n  ||CLEAR_CAPTION_ACTIVITIES.find(({pattern})=>pattern.test(caption))?.topic;
+ const topic=TOPIC_CUES.find(({topic,pattern})=>pattern.test(caption)&&(topic!=="repair"||hasRepairActionOnObject(caption)))?.topic
+  ||CLEAR_CAPTION_ACTIVITIES.find(({pattern})=>pattern.test(caption))?.topic;
  if(!topic)return [];
  return (["first","second"] as const).map((variant,index)=>({
   index,label:translate(`photoTopics.${topic}.${variant}`)
