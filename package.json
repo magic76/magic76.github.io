@@ -14,7 +14,15 @@
     "shorts:generate": "node scripts/generate-shorts-daily.mjs --mode preview",
     "shorts:review": "node scripts/shorts-review.mjs",
     "shorts:submit": "node scripts/shorts-submit.mjs",
-    "check:i18n": "node scripts/check-ui-locales.mjs"
+    "check:i18n": "node scripts/check-ui-locales.mjs",
+    "quality:setup": "npm --prefix tools/quality ci --ignore-scripts --no-audit --no-fund",
+    "hooks:install": "node scripts/quality.mjs install-hooks",
+    "lint": "node scripts/quality.mjs lint",
+    "lint:fix": "node scripts/quality.mjs fix",
+    "verify:commit": "node scripts/quality.mjs commit",
+    "verify:push": "node scripts/quality.mjs push",
+    "verify": "node scripts/quality.mjs verify",
+    "test:quality": "node --test tests/quality-gates.test.mjs"
   },
   "dependencies": {
     "i18next": "^25.0.0",
