@@ -1,0 +1,16 @@
+import type {CourseLesson} from "./courseTypes";
+import {topicCourseMaterial} from "./topicCourseMaterials";
+export function TopicCourseMaterial({lesson,locale}:{lesson:CourseLesson;locale:string}){
+ const material=topicCourseMaterial(lesson.id),zh=locale.startsWith("zh");
+ if(!material)return null;
+ return <article id="teaching-material" className="crew-topic-material" aria-labelledby="topic-material-heading">
+  <span className="kicker">{lesson.level} · {zh?"免費自學教材":"Free study material"}</span>
+  <h2 id="topic-material-heading">{zh?"教學文件":"Teaching material"}</h2>
+  <section><h3>{zh?"觀念與規則":"Concept & rule"}</h3><p>{zh?material.ruleZh:material.ruleEn}</p></section>
+  <section><h3>{zh?"常見問題與改寫":"Common mistakes & revision"}</h3><p className="crew-topic-example" lang="en">{material.contrast}</p></section>
+  <section><h3>{zh?"自己練習":"Try it yourself"}</h3><p>{zh?material.exerciseZh:material.exerciseEn}</p>
+   <details><summary>{zh?"查看參考答案":"Show sample answer"}</summary><p className="crew-topic-example" lang="en">{material.answer}</p></details>
+  </section>
+  <p className="meta">{zh?"參考答案並非唯一正解。閱讀教材不會消耗 AI 額度，也不會自動判定課程完成。":"Sample answers are not the only valid answers. Reading uses no AI quota and does not award course completion."}</p>
+ </article>;
+}

@@ -162,3 +162,14 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
  .crew-learning-quiz-top h1,.crew-learning-page-heading h1{font-size:27px;line-height:1.2;margin:0}
  .crew-learning-page-heading>.kicker,.crew-learning-quiz-top>div>.kicker{display:none}
 }
+
+/* Original topic notes: readable without a key, mic, or AI session. */
+.crew-topic-material{scroll-margin-top:80px;border-top:1px solid var(--line,#e7e5ee);padding-top:20px;margin-top:22px;overflow-wrap:anywhere}
+.crew-topic-material h2{font-size:20px;line-height:1.35;margin:6px 0 16px}
+.crew-topic-material section{margin:0 0 16px}
+.crew-topic-material h3{font-size:15px;line-height:1.4;margin:0 0 8px}
+.crew-topic-material p{font-size:14px;line-height:1.7;margin:0 0 8px}
+.crew-topic-material .crew-topic-example{background:var(--surface-alt,#f8f7fa);border:1px solid var(--line,#e7e5ee);border-radius:12px;padding:12px;white-space:pre-wrap}
+.crew-topic-material details{border:1px solid var(--line,#e7e5ee);border-radius:12px;padding:10px 12px}
+.crew-topic-material summary{cursor:pointer;min-height:28px;font-weight:600}
+.crew-topic-material details .crew-topic-example{margin-top:8px;margin-bottom:0}
