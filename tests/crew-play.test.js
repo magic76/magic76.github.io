@@ -54,7 +54,7 @@ test("Reversi opens with four legal moves and flips only captured discs",()=>{
 });
 
 test("Crew Play is navigable, keeps old Gomoku and does not require voice to play",()=>{
- const app=read("web-spa/src/App.tsx"),home=read("web-spa/src/pages/HomePage.tsx"),friend=read("web-spa/src/friends/FriendsPage.tsx");
+ const app=read("web-spa/src/App.tsx"),home=read("web-spa/src/pages/HomePage.tsx");
  const game=read("web-spa/src/games/CrewPlayGamePage.tsx");
  assert.match(app,/path="\/games" /);
  assert.match(app,/path="\/games\/:gameId" /);
