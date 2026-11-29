@@ -126,7 +126,9 @@ test("guided lesson launch uses local card independent of tool result and tools 
  assert.match(ui,/syncGuided\(next\);show\(guidedCard\(next\)\)/);
  assert.match(ui,/if\(guidedRef\.current\).*guided-curriculum/);
  assert.match(ui,/guidedCanAdvance\(board\.guided\)/);
- assert.match(live,/Boolean\(geminiKey\(\)\),s\.targetLanguage/);
+ assert.match(live,/useInlineTeacherBoard\(!textMode&&!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\),s\.targetLanguage/);
+ assert.match(live,/const showVisual=inlineBoard\.enabled&&\(Boolean\(geminiKey\(\)\)\|\|guestStarted&&guestVisualGranted\)/);
+ assert.match(live,/setGuestVisualGranted\(grant\.teacherVisual===visualMode\)/);
  assert.match(ui,/schema:4,renderReply:\{\.\.\.directStats\.current,entries:directRef\.current\.length\},model:wire\.current\.model/);
  assert.match(live,/onToolDiagnostics:inlineBoard\.diagnostics/);
 });
@@ -150,8 +152,8 @@ test("visual replies stay in caption thread, no mode or button is required",()=>
  assert.match(ui,/if\(!board\.enabled\)return undefined/);
  assert.doesNotMatch(live,/<InlineTeacherBoard board=/);
  assert.match(live,/onVisualTurnComplete:inlineBoard\.finish/);
- assert.match(hook,/if\(!guestModeRef\.current\)configRef\.current\.onVisualTurnComplete\?\.\(turn,/);
- assert.match(live,/visualReply=\{visualReplyProps/);
+ assert.match(hook,/if\(!guestModeRef\.current\|\|guestVisualAllowed\)configRef\.current\.onVisualTurnComplete\?\.\(turn,/);
+ assert.match(live,/visualReply=\{showVisual\?visualReplyProps/);
  assert.match(hook,/attempt\.captionOffset\+turnsRef\.current\.length-1/);
  assert.match(bubble,/visualReply\?\.render\(turn\.index\)/);
  assert.match(bubble,/visualReply\?\.render\("stream"\)/);

@@ -9,7 +9,7 @@ import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,ty
 import {ConversationFlowState,type ConversationFlowKind} from "./conversationFlow";
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
 
-import type {GuestTrialGrant} from "../lib/guestTrial";
+import type {GuestTrialGrant,GuestTeacherVisualMode} from "../lib/guestTrial";
 
 export type LiveState="idle"|"requesting-mic"|"connecting"|"listening"|"speaking"|"ending"|"reporting"|"ended"|"error";
 export type FriendVoicePhase="idle"|"hearing"|"pause"|"processing"|"recovering"|"no-transcript"|"no-reply";
@@ -35,6 +35,7 @@ type Config={
  onObservedExchange?:(turn:LiveTurn)=>void;
  // Explicit, local-only Friend memory observer; not the general guest page callbacks.
  learningFeedback?:boolean;
+ teacherVisual?:{mode:GuestTeacherVisualMode;policy:string;fallbackPolicy:string};
  guestFriendMemory?:boolean;
  guestMemoryTools?:Array<{functionDeclarations:Array<Record<string,unknown>>}>;
  onMemorySessionStart?:()=>void;
@@ -210,7 +211,12 @@ export function useLiveSession(config:Config){
   const guestMemoryTools=memoryConfig.guestMemoryTools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>tool.name==="save_friend_memory"):[]);
   const guestMemoryAllowed=guestMemory&&guestMemoryTools?.length===1;
   const feedbackAllowed=Boolean(memoryConfig.learningFeedback&&(!grant||grant.learningFeedback===true));
-   const baseTools=grant?(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:undefined):memoryConfig.tools;
+   const visualMode=memoryConfig.teacherVisual?.mode;
+   const guestVisualNames=visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:["render_reply","focus_teaching_board"];
+   const guestVisualTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>guestVisualNames.includes(String(tool.name))):[])??[];
+   const guestVisualAllowed=Boolean(grant&&memoryConfig.pageKey==="teacher"&&visualMode&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
+   const baseTools=grant?(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:undefined):memoryConfig.tools;
+   const visualPolicy=memoryConfig.teacherVisual?(!grant||guestVisualAllowed?memoryConfig.teacherVisual.policy:memoryConfig.teacherVisual.fallbackPolicy):"";
    feedbackQueue.current=createLearningFeedbackQueue();
    memoryConfig.onMemorySessionStart?.();
   try{
@@ -312,7 +318,7 @@ export function useLiveSession(config:Config){
     trackTextTurns:configRef.current.sessionKind==="friend",
     turnWatchdog:sharedVoiceWatchdog,
     onTurnWatchdog:phase=>{if(isActive()){cancelRescue();setFriendPhase(phase==="no-transcript"?"no-transcript":"recovering")}},
-    system:sessionContext.system+(feedbackAllowed?LEARNING_FEEDBACK_POLICY+" Learning language: "+(memoryConfig.language||"")+"; explanation language: "+(memoryConfig.nativeLanguage||"en")+".":"")+(tabooSession?(tabooDirectGuess
+    system:sessionContext.system+visualPolicy+(feedbackAllowed?LEARNING_FEEDBACK_POLICY+" Learning language: "+(memoryConfig.language||"")+"; explanation language: "+(memoryConfig.nativeLanguage||"en")+".":"")+(tabooSession?(tabooDirectGuess
      ?"\n[TABOO DIRECT GUESS] Speak "+tabooTongue+" only. For raw learner descriptions, make ONE clear, concise guess in varied natural "+tabooTongue+". No reaction before the guess, no second sentence, and never announce correctness. On verified cues follow the game result."
      :"\n[TABOO GAME SPEECH OVERRIDE] All game speech must be in "+tabooTongue+". After a verified game cue, answer once and wait for the learner. Do not generate your own clue questions or repeat the same question. Raw player speech is processed by the game engine, not by you."): ""),
     openingPrompt:sessionContext.openingPrompt,voice:configRef.current.voice,volume:volumeRef.current,
@@ -324,7 +330,7 @@ export function useLiveSession(config:Config){
     tools:feedbackAllowed?appendLearningFeedbackTool(baseTools):baseTools,
       onGrounding:metadata=>{if(!isActive())return;setSearchSources(previous=>mergeGroundingSources(previous,extractGroundingSources(metadata)));const html=extractSearchSuggestions(metadata);if(html)setSearchSuggestions(html)},
       onSearchUnavailable:()=>{if(isActive())setSearchUnavailable(true)},
-      onToolCall:call=>!isActive()?{ok:false,error:"session-ended"}:call.name===LEARNING_FEEDBACK_FUNCTION?(feedbackAllowed?feedbackQueue.current.propose(call):{ok:false,error:"feedback-disabled"}):!grant?configRef.current.onToolCall?.(call)||{ok:false,error:"not-handled"}:guestMemoryAllowed&&call.name==="save_friend_memory"?memoryConfig.onToolCall?.(call)||{ok:false,error:"not-handled"}:{ok:false,error:"guest-tools-disabled"},
+      onToolCall:call=>!isActive()?{ok:false,error:"session-ended"}:call.name===LEARNING_FEEDBACK_FUNCTION?(feedbackAllowed?feedbackQueue.current.propose(call):{ok:false,error:"feedback-disabled"}):!grant?configRef.current.onToolCall?.(call)||{ok:false,error:"not-handled"}:(guestMemoryAllowed&&call.name==="save_friend_memory"||guestVisualAllowed&&guestVisualNames.includes(call.name))?memoryConfig.onToolCall?.(call)||{ok:false,error:"not-handled"}:{ok:false,error:"guest-tools-disabled"},
      onToolsUnavailable:()=>{if(isActive())configRef.current.onToolsUnavailable?.()},
      onToolDiagnostics:configRef.current.onToolDiagnostics?event=>{if(isActive())configRef.current.onToolDiagnostics?.(event)}:undefined,
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
@@ -476,7 +482,7 @@ export function useLiveSession(config:Config){
       if(guestMemoryAllowed&&turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()){
         try{memoryConfig.onGuestMemoryTurn?.(turnsRef.current.slice())}catch{/* Keep guest conversation alive on local storage failure. */}
        }
-       if(!guestModeRef.current)configRef.current.onVisualTurnComplete?.(turn,(turn.input||turn.output)&&turnsRef.current.length?attempt.captionOffset+turnsRef.current.length-1:null);
+       if(!guestModeRef.current||guestVisualAllowed)configRef.current.onVisualTurnComplete?.(turn,(turn.input||turn.output)&&turnsRef.current.length?attempt.captionOffset+turnsRef.current.length-1:null);
        if(!guestModeRef.current)configRef.current.onTurnComplete?.(turn,turnsRef.current.slice());
      },
      onError:e=>{if(!isActive())return;recordGuestFailure();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");const kind=classifyError(e.message);if(kind==="key"&&!guestModeRef.current)setGeminiVerified(false);clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setErrorKind(kind);setStatus(uiMessage(e.message))},
