@@ -1,8 +1,7 @@
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {Icon} from "../components/Icon";
-import {Arrow} from "../components/Arrow";
-export function AiTalkLabEntry({en=false}:{en?:boolean}){
+export function useAiTalkLabAccess(){
  const [allowed,setAllowed]=useState(false);
  useEffect(()=>{
   const controller=new AbortController();
@@ -12,9 +11,12 @@ export function AiTalkLabEntry({en=false}:{en?:boolean}){
    .catch(()=>{if(!controller.signal.aborted)setAllowed(false)});
   return()=>controller.abort();
  },[]);
- return allowed?<Link className="crew-section-card ai-talk-learn-entry" to="/lab/ai-talk">
+ return allowed;
+}
+export function AiTalkLabEntry({allowed,locale}:{allowed:boolean;locale:string}){
+ const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
+ return allowed?<Link className="crew-section-card crew-learn-tool" to="/lab/ai-talk">
   <span className="crew-section-card-icon"><Icon name="chat"/></span>
-  <span className="crew-section-card-copy"><strong>{en?"What do you think?":"你來評評理"}</strong><small>{en?"Two AI voices, different opinions. Join the English conversation.":"兩位 AI、不同觀點。聽完他們的意見，再用英文分享你的想法。"}</small></span>
-  <Arrow className="crew-section-arrow"/>
+  <span className="crew-section-card-copy"><strong>{zh?"你來評評理":ja?"あなたはどう思う？":"What do you think?"}</strong><small>{zh?"雙 AI 討論 · 英文口說":ja?"2人のAIと英語で意見交換":"Discuss different opinions in English"}</small></span>
  </Link>:null;
 }
