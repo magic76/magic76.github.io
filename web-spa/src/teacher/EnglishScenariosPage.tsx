@@ -5,6 +5,7 @@ import {Arrow} from "../components/Arrow";
 import {ENGLISH_SCENARIOS,englishScenario,type EnglishScenario} from "./englishScenarios";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
+import {getDeviceCapabilities} from "../lib/deviceCapabilities";
 import "./learningFlow.css";
 import "./englishScenarios.css";
 
@@ -15,11 +16,14 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
  const [slow,setSlow]=useState(false);
  const [active,setActive]=useState<string|null>(null);
  const [speechError,setSpeechError]=useState(false);
+ const [canStop,setCanStop]=useState(false);
  const run=useRef(0),ownedSpeech=useRef(false);
  useEffect(()=>()=>{run.current++;if(ownedSpeech.current)stopLearningSpeech()},[]);
  async function listen(text:string,id:string){
   const token=++run.current;
-  setActive(id);setSpeechError(false);ownedSpeech.current=true;
+  setActive(id);setSpeechError(false);
+  // Native bridge promises acknowledge dispatch, not playback completion; only browser speech is cancellable here.
+  ownedSpeech.current=getDeviceCapabilities().tts==="browser";setCanStop(ownedSpeech.current);
   try{await speakLearningText(text,"en",{speed:slow?"slow":"normal"})}
   catch{if(run.current===token)setSpeechError(true)}
   finally{if(run.current===token){setActive(null);ownedSpeech.current=false}}
@@ -33,7 +37,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
   <h2>{zh?"情境對話":"Dialogue"}</h2>
   <div className="crew-scenario-controls">
    <button type="button" className="btn secondary small" disabled={active!==null} onClick={()=>void listen(scenario.lines.map(line=>line[1]).join(" "),"all")}>{active==="all"?(zh?"播放中":"Playing…"):(zh?"播放完整對話":"Play full dialogue")}</button>
-   <button type="button" className="btn secondary small" disabled={active===null} onClick={stop}>{zh?"停止":"Stop"}</button>
+   {canStop&&<button type="button" className="btn secondary small" disabled={active===null} onClick={stop}>{zh?"停止":"Stop"}</button>}
    <label><input type="checkbox" checked={slow} disabled={active!==null} onChange={e=>setSlow(e.target.checked)}/>{zh?"慢速":"Slow"}</label>
    {zh&&<label><input type="checkbox" checked={translations} onChange={e=>setTranslations(e.target.checked)}/>{zh?"顯示中文":"Show Chinese"}</label>}
   </div>
