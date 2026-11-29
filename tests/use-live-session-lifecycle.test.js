@@ -33,7 +33,14 @@ function harness({
       if (!(index in slots)) slots[index] = typeof initial === "function" ? initial() : initial;
       return [slots[index], value => { slots[index] = typeof value === "function" ? value(slots[index]) : value; }];
     },
-    useCallback(fn) { return fn; },
+    useCallback(fn, deps) {
+      const index = cursor++;
+      const previous = slots[index];
+      if (deps && previous && previous.deps && deps.length === previous.deps.length &&
+          deps.every((value, i) => Object.is(value, previous.deps[i]))) return previous.fn;
+      slots[index] = { fn, deps };
+      return fn;
+    },
     useMemo(fn) { return fn(); },
     useEffect(fn) {
       const index = effects++;
@@ -261,4 +268,22 @@ test("manual retry keeps confirmed and unfinished captions on screen without rep
   await app.render({ recoveryCaptionScope: "friend-noah" }).start();
   assert.equal(app.render().captionTurns.length, 0);
   await app.render().stop();
+});
+
+// React memoizes callbacks according to their dependencies. A new config object
+// must not recreate start/stop and accidentally retrigger a caller's effect.
+test("Live start and stop remain stable across rerenders and do not reopen the active session", async () => {
+  const app = harness();
+  const first = app.render({ sessionKind: "friend" });
+  const next = app.render({ title: "Updated display label" });
+  assert.equal(next.start, first.start);
+  assert.equal(next.stop, first.stop);
+  await next.start();
+  const active = app.render({ title: "Updated while connected" });
+  assert.equal(active.start, first.start);
+  assert.equal(active.stop, first.stop);
+  await active.start();
+  assert.equal(app.sessions.length, 1);
+  await active.stop();
+  assert.deepEqual(app.sessions[0].stops, ["user-stop"]);
 });

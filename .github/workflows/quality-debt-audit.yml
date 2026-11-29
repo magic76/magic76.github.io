@@ -38,6 +38,12 @@ jobs:
       - name: Strict repaired tests (batches 1 and 2)
         if: ${{ !cancelled() }}
         run: node --test tests/quality-debt-audit.test.mjs tests/crew-retention.test.js tests/chat-recall.test.js tests/text-chat-learning.test.js tests/koolo-brand-copy.test.js tests/shorts-content-5-39.test.js tests/shorts-topic-precision.test.js tests/live-sandbox.test.mjs tests/crew-safe-update-journey.test.js
+      - name: Strict Hooks and Live lifecycle regressions
+        if: ${{ !cancelled() }}
+        run: node --test tests/use-live-session-lifecycle.test.js tests/crew-feature-menu.test.js tests/desktop-workspace.test.js
+      - name: Verify targeted Hooks diagnostics are gone
+        if: ${{ !cancelled() }}
+        run: node scripts/check-p2-hooks.mjs artifacts/quality-debt/static.json
       - name: Full test baseline comparison
         if: ${{ !cancelled() }}
         env:

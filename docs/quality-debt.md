@@ -28,3 +28,12 @@ Phase 1 exact-base audit (PR #1070, run 46216499102): 1,937 → 1,941 tests; 98 
 - Expose lint rule histogram and React Hooks diagnostic locations in CI logs to prioritize subsequent safety fixes. Retain full static report and exact-base regression comparison, and strictly run both batches.
 
 No production app logic changes, test skips, or lint-rule relaxations. Other failed assertions remain until their original contracts and current behavior are individually verified.
+
+## Batch 3 (2026-11-29): Hooks stability
+
+Batch 2 exact-base CI (PR #1071, run 46218137568): 1,942 → 1,945 tests, 94 → 87 failures, 0 new failure events; strict 37/37 pass. Historical lint snapshot: 394 errors, 2 warnings; 113 exhaustive-deps and 3 rules-of-hooks findings. Other changes on master can alter the baseline.
+
+- Rename three ordinary event handlers (Books preview, fortune reading generation, Werewolf quick line). They do not call React Hooks; preserve their logic, triggers and gating. No lint suppressions.
+- Memoize ref-only Live guest-connect/failure callbacks and their role accessor so start's explicit dependencies stay stable across rerenders. Existing session guards and telemetry stay intact. Exercise React-style callback identity in the lifecycle harness.
+- Fix memo dependencies in the Desktop transcript, Usage chart and Briefing list, preserve the Free Quota load callback, and capture the menu's opening trigger for focus restoration on cleanup (only if still connected).
+- Audit targeted Hooks diagnostics and run strict Live lifecycle, menu and desktop regression suites. Retain the full exact-base comparison and previous strict repaired suites. Remaining Hooks warnings/errors are not mass-autofixed.
