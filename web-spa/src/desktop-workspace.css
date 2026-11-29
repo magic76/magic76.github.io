@@ -21,9 +21,9 @@
  .workspace-tabs button:focus-visible,.workspace-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
  .workspace-dialogue{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 23px 18px;scrollbar-width:thin}
  .workspace-turn{display:grid;gap:9px;margin-bottom:14px}
- .workspace-bubble{margin:0;display:grid;gap:5px;padding:12px 14px;border-radius:16px;border-top-left-radius:5px;background:var(--surface-alt);font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+ .workspace-bubble{margin:0;display:grid;gap:5px;padding:12px 14px;border-radius:16px;border-top-left-radius:5px;background:var(--surface-alt);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
  .workspace-bubble.from-user{margin-left:12%;background:var(--accent-soft);border-top-left-radius:16px;border-top-right-radius:5px}
- .workspace-bubble small{font-size:11px;font-weight:800;color:var(--muted)}
+ .workspace-bubble small{font-size:12px;font-weight:800;color:var(--muted)}
  .workspace-turn.current .workspace-bubble{border:1px solid var(--line)}
  .workspace-empty{display:grid;gap:4px;text-align:center;color:var(--muted);padding:48px 16px}
  .workspace-empty strong{color:var(--text);font-size:15px}
@@ -34,7 +34,7 @@
  .workspace-actions button:disabled{opacity:.42;cursor:not-allowed}
  .workspace-feedback{color:var(--muted);font-size:11px}.workspace-feedback.error{color:var(--danger)}
  .workspace-translation{max-height:140px;overflow:auto;padding:10px 12px;border-radius:11px;background:var(--accent-soft)}
- .workspace-translation strong{font-size:12px}.workspace-translation p{font-size:13px;line-height:1.6;margin:5px 0 0;white-space:pre-wrap}
+ .workspace-translation strong{font-size:12px}.workspace-translation p{font-size:12px;line-height:1.6;margin:5px 0 0;white-space:pre-wrap}
  .workspace-note-area{display:flex;flex:1;min-height:0;flex-direction:column;gap:10px;padding:6px 22px 22px}
  .workspace-note-area label{font-size:13px;font-weight:800}
  .workspace-note-area textarea{flex:1;min-height:140px;width:100%;resize:none;border:1px solid var(--line);background:var(--surface-alt);border-radius:14px;padding:15px;font:inherit;line-height:1.8;color:var(--text)}
