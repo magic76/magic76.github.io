@@ -54,13 +54,7 @@ jobs:
         if: github.event_name == 'pull_request'
         shell: bash
         run: |
-          if [ -f tools/quality/package-lock.json ]; then
-            npm run quality:setup
-          else
-            # Bootstrap lockfile once; commit the exact generated lock before merging.
-            npm --prefix tools/quality install --ignore-scripts --no-audit --no-fund
-            base64 -w0 tools/quality/package-lock.json | fold -w 800 | while IFS= read -r chunk || [ -n "$chunk" ]; do printf 'QUALITY_LOCK_CHUNK:%s\\n' "$chunk"; done
-          fi
+          npm run quality:setup
       - name: Install pinned Gitleaks CLI
         if: github.event_name == 'pull_request'
         shell: bash
