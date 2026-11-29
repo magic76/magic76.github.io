@@ -3,6 +3,9 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {build,transformWithOxc} from "vite";
 import {Script} from "node:vm";
+import {createHash} from "node:crypto";
+// esbuild is already pinned in the existing Vite peer dependency lockfile.
+import {build as buildClassic} from "esbuild";
 import react from "@vitejs/plugin-react";
 
 /** Build the same React source for Chromium 79 without modifying the normal
@@ -40,7 +43,21 @@ export async function buildTvCompat(root,out){
   // classic error reporter. Vite generates the module tag after HTML input.
   const htmlFile=join(source,"index.html");
   const tvHtml=readFileSync(htmlFile,"utf8").replace(/<script(?=\s|>)(?![^>]*\bdata-cfasync=)/gi,'<script data-cfasync="false"');
-  writeFileSync(htmlFile,tvHtml);
+  // The packaged LG web app uses Chromium 53, even when the TV browser is
+  // Chromium 79. Generate a small standalone classic-script teacher fallback.
+  // A blocking nomodule tag installs the shared bridge before iframe load.
+  const classic=await buildClassic({
+   entryPoints:[join(webRoot,"src/tv/legacy53.ts")],
+   bundle:true,format:"iife",platform:"browser",target:"chrome53",
+   write:false,minify:true,legalComments:"inline"
+  });
+  if(classic.outputFiles.length!==1)throw Error("Unexpected Chromium 53 output");
+  const legacyCode=classic.outputFiles[0].text;
+  new Script(legacyCode,{filename:"legacy53.js"});
+  const legacyName="legacy53-"+createHash("sha256").update(legacyCode).digest("hex").slice(0,12)+".js";
+  writeFileSync(join(source,"assets",legacyName),legacyCode,{flag:"wx"});
+  if(!tvHtml.includes("</body>"))throw Error("Missing TV HTML body");
+  writeFileSync(htmlFile,tvHtml.replace("</body>",'<script data-cfasync="false" nomodule src="/tv/app/assets/'+legacyName+'"></script>\n</body>'));
   // The legacy globals are loaded as classic scripts, outside the React module
   // graph. Compile isolated copies too; relative AudioWorklet URLs then resolve
   // beside the TV document without changing the original site's runtime.

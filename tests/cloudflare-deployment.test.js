@@ -695,6 +695,10 @@ check("Chromium 79 TV app has isolated hashed module assets and no PWA metadata"
  }
  const scripts=[...html.matchAll(/<script[^>]+src="(\/tv\/app\/assets\/[^"]+\.js)"/g)];
  assert.ok(scripts.length>0,"TV entry module missing");
+ const legacy=html.match(/<script data-cfasync="false" nomodule src="(\/tv\/app\/assets\/legacy53-[a-f0-9]{12}\.js)">/);
+ assert.ok(legacy,"Chromium 53 classic fallback missing");
+ new vm.Script(read(legacy[1].slice(1)));
+ assert.doesNotMatch(read("index.html"),/legacy53-/);
  for(const script of scripts)assert.ok(fs.existsSync(path.join(DIST,script[1].slice(1))),script[1]);
  assert.ok(fs.readdirSync(path.join(DIST,"tv/app/assets")).filter(f=>f.endsWith(".js")).length>1,"TV routes must retain code splitting");
  assert.ok(fs.existsSync(path.join(DIST,"tv/app/assets/404.html")));
