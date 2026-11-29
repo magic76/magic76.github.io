@@ -31,7 +31,7 @@ export async function retryFailedChunkOnce(error:unknown,nonce:string):Promise<b
  * can repair poisoned static dependencies on the next navigation. */
 export async function prepareChunkRecoveryWorker():Promise<void>{
  if(!(typeof navigator!=="undefined"&&"serviceWorker" in navigator))return;
- if(import.meta.env.MODE==="tv-compat"||window.location.pathname.startsWith("/crew-app/")||
+ if(/^\/tv(?:\/|$)/.test(window.location.pathname)||window.location.pathname.startsWith("/crew-app/")||
   !(window.location.protocol==="https:"||window.location.hostname==="localhost"))return;
  try{
   const sw=navigator.serviceWorker;
