@@ -1,8 +1,22 @@
 import type { ReactNode } from "react";
 
-export type IconName = "home"|"teacher"|"story"|"fortune"|"play"|"settings"|"chat"|"book"|"cards"|"scene"|"mic"|"sparkles"|"plus"|"history"|"image"|"eye"|"eye-off";
+export type IconName = "home"|"teacher"|"story"|"fortune"|"play"|"settings"|"chat"|"book"|"cards"|"scene"|"mic"|"sparkles"|"plus"|"history"|"image"|"eye"|"eye-off"|"nav-home"|"graduation"|"chat-heart"|"profile"|"grid"|"gamepad"|"brain"|"volume"|"chart"|"mail"|"bulb"|"number"|"disc"|"bomb";
 
 const paths:Record<IconName,ReactNode>={
+ "nav-home":<><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-8h6v8"/></>,
+ graduation:<><path d="m2 10 10-5 10 5-10 5zM6 12v5c3 3 9 3 12 0v-5M22 10v7"/></>,
+ "chat-heart":<><path d="M21 11a8 8 0 0 1-8 8H9l-6 2 2-6a8 8 0 1 1 16-4Z"/><path d="M8 10c0-3 4-3 4-1 0-2 4-2 4 1 0 2-4 4-4 4s-4-2-4-4Z"/></>,
+ profile:<><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 18c1-3 3-4 6-4s5 1 6 4"/></>,
+ grid:<><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
+ gamepad:<><path d="M7 8h10c3 0 4 3 4.5 7l.3 2c.3 2-2 3-3.5 1.5L15 15H9l-3.3 3.5C4.2 20 1.9 19 2.2 17l.3-2C3 11 4 8 7 8Z"/><path d="M7 10v4m-2-2h4M16 11h.01M19 13h.01"/></>,
+ brain:<><path d="M12 5a4 4 0 0 0-7 3 4 4 0 0 0-1 7 4 4 0 0 0 8 3m0-13a4 4 0 0 1 7 3 4 4 0 0 1 1 7 4 4 0 0 1-8 3V5M7 10l2 2m8-2-2 2"/></>,
+ volume:<><path d="M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></>,
+ chart:<><path d="M4 3v17h17M9 16v-5m5 5V7m5 9V4"/></>,
+ mail:<><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></>,
+ bulb:<><path d="M9 18h6m-5 3h4M8 15a7 7 0 1 1 8 0l-1 3H9z"/></>,
+ number:<><path d="m10 3-4 18M18 3l-4 18M4 9h16M3 15h16"/></>,
+ disc:<><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></>,
+ bomb:<><circle cx="10" cy="14" r="7"/><path d="m15 9 3-3m0 0 3 1m-3-1 1-3"/></>,
  home:<><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></>,
  teacher:<><circle cx="12" cy="8" r="3.5"/><path d="M5 21c.6-4 3-6 7-6s6.4 2 7 6"/><path d="M18 5.5 20.5 3"/></>,
  story:<><path d="M4 5.5c2.8-1 5.5-.7 8 1v13c-2.5-1.7-5.2-2-8-1z"/><path d="M20 5.5c-2.8-1-5.5-.7-8 1v13c2.5-1.7 5.2-2 8-1z"/></>,
