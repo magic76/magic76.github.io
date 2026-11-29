@@ -43,3 +43,13 @@ The existing `.github/workflows/crew-spa.yml` has a single `build` job. Typechec
 The first incremental CI architecture change introduces `.github/workflows/koolo-full-regression.yml`, scheduled nightly at 19:17 UTC and available via `workflow_dispatch`. It runs the entire existing Node test suite, TypeScript and locale checks, and Cloudflare build/deployment/bundle checks in three independent parallel jobs. This preserves the existing PR-required `build` check without modifying branch protection or silently changing its meaning.
 
 This is **not yet** changed-area PR selection or an optimized PR fast lane. Do not mark those tasks complete until path/dependency analysis and required-check migration are validated. Full regression durations and test counts must be recorded from actual Actions runs after this workflow is enabled.
+
+## 2026-11-29 regression repair evidence (PR #1114)
+
+The current **19:38 Taipei** full regression from run [46258164550](https://github.com/magic76/magic76.github.io/actions/runs/46258164550), based on master `5a436bca`, reported **89 failed, 1,907 passed, 28 skipped (2,024 tests)**. Earlier morning failures on `c4f8ff29` are not a valid comparator.
+
+This repair branch distinguishes **actual safety/routing defects** (oversized TeacherBoardPage, non-application English BaZi CTA, potential native-search WebSocket tool leakage) from **stale source-shape assertions** (extracted teacher prompts, stored-language friend IDs, updated marketing SEO titles, route-loaded feedback catalogs, activity-based home resume, story interrupt and Fortune follow-up). Tests must retain behavioral invariants; tests are not deleted or skipped, and the TypeScript/first-load/contrast/particle budgets stay unchanged.
+
+The particle renderer still emits **1,500 primary cores** on desktop. Six glints use two additional narrow `fillRect` calls each, so full context calls total 1,512. The revised test checks the 1,500 primary rectangles separately and does not raise the rendering budget.
+
+**Verification remains pending on the exact PR head until CI jobs complete.** This documentation change intentionally triggers the existing `Koolo full regression` pull-request workflow so that all 2,024 tests, TypeScript/i18n checks and Cloudflare bundle/deployment contracts run against this proposed fix before any merge.

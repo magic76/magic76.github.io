@@ -1,8 +1,9 @@
 /* A second, optional discovery path; the five primary tabs remain unchanged. */
 .crew-feature-menu-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;flex:none;padding:0 11px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:800;white-space:nowrap;touch-action:manipulation}
 .crew-feature-menu-trigger:hover,.crew-feature-menu-trigger[aria-expanded="true"]{background:var(--surface-alt)}
-.crew-feature-menu-hamburger{width:18px;height:16px;display:flex;flex-direction:column;justify-content:space-between;flex:none}
-.crew-feature-menu-hamburger i{height:2px;width:18px;display:block;background:currentColor;border-radius:99px}
+.crew-feature-menu-grid{width:20px;height:20px;display:grid;place-items:center;flex:none}
+.crew-feature-menu-grid svg,.crew-feature-menu-group-icon svg,.crew-feature-menu-icon svg{display:block;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.crew-feature-menu-group-icon svg{width:24px;height:24px}
 .crew-feature-menu-label-short{display:none}
 .crew-feature-menu-layer{position:fixed;inset:0;z-index:2100;isolation:isolate}
 .crew-feature-menu-backdrop{position:absolute;inset:0;background:rgba(14,18,24,.52)}

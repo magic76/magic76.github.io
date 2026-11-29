@@ -278,7 +278,7 @@
       playbackGraph:this.outputContext?(this.playbackRoute?"element":this.inputContext===this.outputContext?"direct":"separate"):null,
       pendingMediaReleases:pendingMediaReleases.size,
       mediaReleaseAgoMs:lastAndroidMediaReleaseAt?Math.max(0,Date.now()-lastAndroidMediaReleaseAt):null,
-      micTrackState:audioTrack?audioTrack.readyState||"unknown":null,
+      micTrackState:this.captureMode==="remote"?"live":audioTrack?audioTrack.readyState||"unknown":null,
       bufferedBytes:this.ws&&Number.isFinite(this.ws.bufferedAmount)?this.ws.bufferedAmount:0,
       lastAudioSentAgoMs:age(this.lastAudioSentAt),
       lastServerEventAgoMs:age(this.lastServerEventAt),
@@ -855,7 +855,7 @@
     var track=this.mediaStream&&this.mediaStream.getAudioTracks&&this.mediaStream.getAudioTracks()[0];
     var dbfs=this.lastMicRms>0?20*Math.log10(this.lastMicRms):-100;
     return {
-      captureMode:this.captureMode,trackState:track?(track.readyState||"live"):"missing",
+      captureMode:this.captureMode,trackState:this.captureMode==="remote"?"live":track?(track.readyState||"live"):"missing",
       muted:this.micMuted,rms:this.lastMicRms,dbfs:Math.max(-100,Math.round(dbfs)),
       lastFrameAt:this.lastMicFrameAt,lastVoiceAt:this.lastMicVoiceAt,
       setupBufferedMs:Math.round(this.preSetupSamples/16)
@@ -952,6 +952,21 @@
     }
     try{this._sendMicFrame(attempt,frame);}
     catch(error){this._beginRecovery(attempt,"audio-send",error);}
+  };
+
+  LiveSession.prototype._endRemoteMicTurn=function(){
+    var attempt=this.activeAttempt;
+    if(!this.running||this.stopping||!this.ready||!this._isActiveAttempt(attempt)||!attempt.audioStreamOpen)return;
+    attempt.audioStreamOpen=false;
+    try{
+      attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));
+      this.lastAudioStreamEndAt=this._deps.now();
+      if(this.localVoicedFrames>=8||this.inputTurn)this._armTurnWatchdog(attempt);
+    }catch(error){this._beginRecovery(attempt,"audio-stream-end",error);}
+    this.localVoicedFrames=0;
+    this.lastLearnerVoiceAt=0;
+    this.learnerListeningPhase="waiting";
+    if(this.options.onListeningPhase)this.options.onListeningPhase("waiting");
   };
 
   LiveSession.prototype._startCapture=function(){
@@ -1771,6 +1786,31 @@
       }
     }
 
+    // Explicit LG companion source: no local microphone permission or capture
+    // graph. The same Live socket, output graph and PCM/VAD path are retained.
+    if(this.options.remoteMic){
+      await this._openAudioGraph(false);
+      if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
+      await this._initOutputWorklet();
+      if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
+      var self=this;
+      this.captureMode="remote";
+      this.remoteMicRelease=this.options.remoteMic.subscribe({
+        start:function(){
+          return !!(self.running&&self.ready&&!self.stopping&&!self.micMuted&&
+            !self.modelSpeaking&&!self.hasPendingPlayback()&&
+            self.activeAttempt&&!self.activeAttempt.openingProtected);
+        },
+        frame:function(samples){
+          if(self.ready&&!self.modelSpeaking&&!self.hasPendingPlayback()){
+            self._handleMicFrame(samples,16000,NaN);
+          }
+        },
+        end:function(){self._endRemoteMicTurn();}
+      });
+      return;
+    }
+
     // Android Chrome/WebView can switch into a communication audio route when
     // getUserMedia opens. Acquire the mic first, then build the output graph so
     // the speaker route is already stable before Gemini sends its first audio.
@@ -1960,6 +2000,11 @@
     var streamToStop=null;
     function stopStream(stream){
       try{if(stream)stream.getTracks().forEach(function(track){track.stop();});}catch(_){}
+    }
+    if(this.remoteMicRelease){
+      var releaseRemote=this.remoteMicRelease;
+      this.remoteMicRelease=null;
+      try{releaseRemote();}catch(_){}
     }
     this._closePlaybackRoute();
     if(this.inputWorkletNode){

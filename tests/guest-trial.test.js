@@ -288,8 +288,8 @@ test("public voice uses original Teacher and Friend UI; QA endpoint is gone",asy
 test("Guest mode skips BYOK-only teacher grading and friend reconnect",()=>{
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
- assert.match(teacher,/if\(guestStarted\|\|live\.state!=="ended"/);
- assert.match(teacher,/if\(guestStarted\)\{await live\.stop\(true\);navigate\("\/learn"\)/);
+ assert.match(teacher,/if\(textMode\|\|guestStarted\|\|live\.state!=="ended"/);
+ assert.match(teacher,/if\(guestStarted\|\|course\?\.specialty==="writing"\)\{await live\.stop\(true\);navigate\("\/learn"\)/);
  assert.match(friend,/live\.voicePhase==="no-reply"&&!guestStarted/);
 });
 
@@ -736,10 +736,10 @@ test("five-minute free-trial offer is localized without changing lesson practice
  const generator=fs.readFileSync(path.join(root,"scripts/generate-seo.mjs"),"utf8");
  const zhHome=fs.readFileSync(path.join(root,"index.html"),"utf8");
  const enHome=fs.readFileSync(path.join(root,"en/index.html"),"utf8");
- assert.match(generator,/AI 朋友聊天、英文口說練習與互動遊戲/);
- assert.match(zhHome,/<title>AI 朋友聊天、英文口說練習與互動遊戲/);
- assert.match(generator,/Chat with AI Friends, Practice Speaking/);
- assert.match(enHome,/<title>Chat with AI Friends, Practice Speaking/);
+ assert.match(generator,/Koolo 酷囉｜即時 AI 語音對話、英文口說練習/);
+ assert.match(zhHome,/<title>Koolo 酷囉｜即時 AI 語音對話、英文口說練習/);
+ assert.match(generator,/Koolo \| Live AI Voice Chat & English Speaking Practice/);
+ assert.match(enHome,/<title>Koolo \| Live AI Voice Chat/);
  for(const [locale,html] of [["zh-TW",zhHome],["en",enHome]]){
   const head=html.split(/<\/head>/i,1)[0];
   assert.doesNotMatch(head,/\bGemini\b|\bKey\b/i,locale+": homepage head must not mention Gemini or Key");

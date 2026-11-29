@@ -30,7 +30,7 @@ test("telephone route keeps its components and splits its overlarge page",()=>{
  assert.match(read(root+"FriendChatHistory.tsx"),/friend-chat-history-scroll/);
 });
 test("call transcript toggle and volume have at least 44px touch dimensions",()=>{
- for(const selector of [".friend-phone-stage .friend-caption-toggle",".friend-phone-stage .friend-phone-volume summary"]){
+ for(const selector of [".friend-phone-stage .friend-caption-toggle",".friend-phone-button"]){
   const declaration=rule(selector);
   assert.ok(numeric(declaration,"min-height")>=44,selector+" height");
   assert.ok(numeric(declaration,"min-width")>=44,selector+" width");

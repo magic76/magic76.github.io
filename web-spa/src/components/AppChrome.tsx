@@ -53,11 +53,11 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  * supply their own bottom tabs. One data source prevents the phone and desktop
  * destinations from drifting apart. */
 const NAV_SECTIONS=[
- {id:"home",to:"/",icon:"home"},
- {id:"learn",to:"/learn",icon:"teacher"},
+ {id:"home",to:"/",icon:"nav-home"},
+ {id:"learn",to:"/learn",icon:"graduation"},
  {id:"explore",to:"/explore",icon:"sparkles"},
- {id:"chat",to:"/chat",icon:"chat"},
- {id:"me",to:"/me",icon:"settings"}
+ {id:"chat",to:"/chat",icon:"chat-heart"},
+ {id:"me",to:"/me",icon:"profile"}
 ] as const;
 
 /** Single mobile dock on every regular Crew page, independent of product themes. */

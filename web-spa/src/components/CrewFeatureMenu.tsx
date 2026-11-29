@@ -1,6 +1,7 @@
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {useLocation} from "react-router-dom";
 import {useTranslation} from "react-i18next";
+import {Icon} from "./Icon";
 import {trackUsageEvent} from "../analytics/usage";
 import "./crewFeatureMenu.css";
 
@@ -22,7 +23,7 @@ export function CrewFeatureMenu(){
   <button ref={triggerRef} type="button" className="crew-feature-menu-trigger" onClick={toggle}
    aria-haspopup="dialog" aria-expanded={open} aria-controls={open?"crew-feature-menu-dialog":undefined}
    aria-label={t("featureMenu.trigger")}>
-   <span className="crew-feature-menu-hamburger" aria-hidden="true"><i/><i/><i/></span>
+   <span className="crew-feature-menu-grid" aria-hidden="true"><Icon name="grid"/></span>
    <span className="crew-feature-menu-label-full">{t("featureMenu.trigger")}</span>
    <span className="crew-feature-menu-label-short">{t("featureMenu.shortTrigger")}</span>
   </button>

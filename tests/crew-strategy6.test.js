@@ -60,8 +60,11 @@ test("strategy #6 presents truthful free and Key-required actions with the share
  const notice=read("web-spa/src/components/GeminiSetupNotice.tsx");
  const account=read("web-spa/src/pages/GeminiConnectionPanel.tsx");
  assert.match(notice,/GUEST_TEXT_DAILY_TURNS/);
- assert.match(account,/GUEST_TEXT_DAILY_TURNS/);
- for(const src of [notice,account])assert.match(src,/t\("gemini.keyCapabilities",\{count:GUEST_TEXT_DAILY_TURNS\}\)/);
+ assert.match(notice,/t\("gemini.keyCapabilities",\{count:GUEST_TEXT_DAILY_TURNS\}\)/);
+ // The account panel now displays live guest availability, not a hardcoded daily count.
+ assert.match(account,/guestTrialDiscoveryEnabled\(\)/);
+ assert.match(account,/!configured&&guestAvailable&&/);
+ assert.match(account,/t\("gemini.freeDesc"\)/);
  for(const lang of locales){
   const value=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/settings.json`)).gemini.keyCapabilities;
   assert.match(value,/\{\{count\}\}/,lang);

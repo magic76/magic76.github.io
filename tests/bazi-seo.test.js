@@ -23,7 +23,7 @@ test("BaZi SEO generator emits 14 bilingual public pages and reciprocal language
    assert.ok(html.includes('<link rel="canonical" href="'+canonical+'">'),part);
    assert.ok(html.includes('hreflang="zh-Hant" href="https://koolo.app/fortune/'+slug+'/">'),part);
    assert.ok(html.includes('hreflang="en" href="https://koolo.app/en/fortune/'+slug+'/">'),part);
-   assert.ok(html.includes('href="'+(locale==="en"?"/en":"")+'/fortune/reading?mode=bazi"'),part);
+   assert.ok(html.includes('href="/fortune/reading?mode=bazi"'),part);
    assert.ok(html.includes('name="robots" content="index,follow"'),part);
    assert.ok(!html.includes("birthDate")&&!html.includes("birthTime")&&!html.includes("chartHash"),part);
    assert.ok(html.includes('application/ld+json'),part);
