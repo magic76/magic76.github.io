@@ -22,7 +22,8 @@
   <h1>Koolo TV</h1>
   <p>電視瀏覽器相容性測試</p>
   <p id="summary" role="status">正在檢查瀏覽器。如果這行沒有更新，可能是 JavaScript 未執行。</p>
-  <a id="open-site" href="/">開啟 Koolo 完整網站</a>
+  <a id="open-compat" href="/tv/app/">開啟 Chromium 79 相容版</a>
+  <a id="open-site" href="/">開啟 Koolo 原版網站</a>
   <button id="retry" type="button">重新檢查</button>
   <pre id="report" aria-label="瀏覽器測試結果">等待測試結果…</pre>
   <p class="note">請拍照記錄結果。此頁不登入、不要求麥克風權限、不傳送診斷資料。功能存在不代表實際語音或完整網站可正常執行。</p>
@@ -69,7 +70,7 @@
   document.getElementById('retry').addEventListener('click', function () { window.location.reload(); });
   window.addEventListener('load', check);
   window.setTimeout(check, 1500);
-  var links = [document.getElementById('open-site'), document.getElementById('retry')];
+  var links = [document.getElementById('open-compat'), document.getElementById('open-site'), document.getElementById('retry')];
   document.addEventListener('keydown', function (event) {
     var code = event.keyCode;
     if (code < 37 || code > 40) return;
