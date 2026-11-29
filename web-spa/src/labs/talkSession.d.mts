@@ -1,7 +1,7 @@
 export const LIMIT_MS:number;
 export const MAX_TURNS:number;
 export const MODELS:readonly string[];
-export type Role={name:string;voice:string;personality:string};
+export type Role={kind:"teacher"|"friend";name:string;voice:string;personality:string};
 export type Mode="audio"|"text";
 export class TalkSession {
  constructor(options:{key:string;model:string;roles:[Role,Role];topic:string;mode:Mode},deps:{
