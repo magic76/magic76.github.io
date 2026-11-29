@@ -9,7 +9,7 @@ import {Icon,type IconName} from "../components/Icon";
 import {dueDeckItems,learningDeck} from "../teacher/learningDeck";
 import {learningLanguageCode} from "../teacher/learningLanguages";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
-import {AiTalkLabEntry,useAiTalkLabAccess} from "../labs/AiTalkLabEntry";
+import {AiTalkLabEntry} from "../labs/AiTalkLabEntry";
 
 type Tool={to:string;title:string;desc:string;icon:IconName};
 export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:string}){
@@ -19,13 +19,12 @@ export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:s
  const locale=i18n.resolvedLanguage||"en",copy=liveCourseCopy(locale);
  const lesson=clientReady&&target==="英文"?bestNextLesson():null;
  const ready=useRouteNamespace("lesson");
- const debateAllowed=useAiTalkLabAccess();
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),hasVocabulary=tools.some(tool=>tool.to==="/teacher/vocabulary");
  const due=clientReady&&hasVocabulary?dueDeckItems(learningDeck().filter(item=>(item.language?learningLanguageCode(item.language):"en")===learningLanguageCode(target))).length:0;
  if(!ready)return null;
  const englishSelfStudy=clientReady&&target==="英文";
- const debateEntry=<AiTalkLabEntry allowed={debateAllowed} locale={locale}/>;
- const topicHeading=debateAllowed?(zh?"專題教室與口說":ja?"テーマ別レッスンとスピーキング":"Topic lessons & speaking"):(zh?"專題教室":ja?"テーマ別レッスン":"Topic lessons");
+ const debateEntry=<AiTalkLabEntry locale={locale}/>;
+ const topicHeading=zh?"專題教室與口說":ja?"テーマ別レッスンとスピーキング":"Topic lessons & speaking";
  const structuredCourses=<>
   <h2>{englishSelfStudy?(zh?"AI 老師課程":ja?"AI講師のコース":"AI-guided courses"):(zh?"系統化課程":ja?"体系的なコース":"Structured courses")}</h2>
   {lesson&&<div className="crew-live-course-recommendation"><Link className="crew-section-card crew-learn-scenario" to={liveCourseHref(lesson.id)}><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><small>{copy.recommended} · {copy.start}</small><strong>{courseDisplayTitle(lesson,locale)}</strong><small>{courseDisplayDescription(lesson,locale)}</small></span></Link><Link className="crew-live-course-browse" to="/teacher/course">{copy.browse}</Link></div>}
