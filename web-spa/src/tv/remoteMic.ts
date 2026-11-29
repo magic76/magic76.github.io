@@ -43,11 +43,12 @@ function receive(event:MessageEvent){
 }
 if(optedIn){
  window.addEventListener("message",event=>{
-  // Packaged webOS pages may have an opaque file origin. Require the actual
+  // Packaged webOS pages may have an opaque file origin or the exact App ID.
+  // Require the actual
   // parent, an explicit per-iframe nonce and one transferred MessagePort.
   // Never accept audio directly from the ambient window message channel.
   if(event.source!==window.parent||
-   !(event.origin==="null"||event.origin==="file://")||
+   !(event.origin==="null"||event.origin==="file://"||event.origin==="file://com.example.hellotv")||
    event.data?.type!=="koolo-lg-mic-v1"||event.data.nonce!==nonce||
    event.ports.length!==1)return;
   end();port?.close();
