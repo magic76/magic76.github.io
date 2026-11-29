@@ -6,6 +6,7 @@ const json=(value,status=200)=>new Response(JSON.stringify(value),{
 });
 const LIVE_MODEL="gemini-3.8-live";
 const SESSION_SECONDS=300;
+const DISCUSSION_SECONDS=180;
 const MEMBER_TRIAL_LIMIT=3;
 // Asia/Taipei is UTC+08:00 year-round; use server time, never browser time.
 const TAIPEI_OFFSET_SECONDS=8*3600;
@@ -125,9 +126,9 @@ export async function onRequestGet({request,env}){
    if(env[MEMBER_SIGNIN_FLAG]!=="1"&&ip&&agent){
     const hash=await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
     const claim=await env.CREW_AUTH_DB.prepare("SELECT used FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(hash,freeQuotaDay()).first();
-    return json({...config,dailyQuota:true,trial:{used:Math.min(1,Number(claim?.used)||0),limit:1}});
+    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,trial:{used:Math.min(1,Number(claim?.used)||0),limit:1}});
    }
-   return json({...config,dailyQuota:true});
+   return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS});
   }catch{return disabled()}
  }
  // Anonymous D1 claims are one use per rolling window. Never guess when the
@@ -194,11 +195,11 @@ export function guestTeacherVisualTools(mode){
 function guestTeacherVisualRequested(input,env){
  return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
-async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual){
+async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false){
  const baseTools=friendMemory===true?GUEST_FRIEND_MEMORY_TOOLS:guestTeacherVisualTools(teacherVisual);
  const body={
   uses:1,
-  expireTime:new Date(now+310000).toISOString(),
+  expireTime:discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
   newSessionExpireTime:new Date(now+30000).toISOString(),
   // Official AuthToken wire fields. Mask only these fields: client owns role, voice
   // and transcription, but cannot select a different model or paid tools.
@@ -219,6 +220,21 @@ async function mintToken(key,now,friendMemory=false,learningFeedback=false,teach
  return result.name;
 }
 
+// The pair is returned only after both one-use constrained credentials exist.
+async function mintDiscussionGrant(env,issuedAt,issueTextSession,member){
+ const key=selectGuestGeminiKey(env);
+ const token=await mintToken(key,issuedAt,false,false,undefined,true);
+ const partnerToken=await mintToken(key,issuedAt,false,false,undefined,true);
+ if(token===partnerToken)throw Error("Duplicate discussion credential");
+ // Translation uses the existing text budget. Text provisioning is optional:
+ // a depleted or unavailable text service must not consume the voice experience.
+ let translationSession;
+ try{translationSession=await issueTextSession?.(member)}catch{/* voice still available */}
+ return {token,partnerToken,model:LIVE_MODEL,seconds:DISCUSSION_SECONDS,
+  issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+DISCUSSION_SECONDS*1000+10000).toISOString(),
+  ...(translationSession?{translationSession}:{}),...(member?{member:true}:{})};
+}
+
 /** Only Pages can mint this HMAC assertion from a valid HttpOnly member session. */
 export async function memberTicket(raw,secret){
  if(typeof secret!=="string"||secret.length<32||typeof raw!=="string"||raw.length>1024)return null;
@@ -237,7 +253,7 @@ export async function memberTicket(raw,secret){
   return {userId:body.sub,nonce:body.nonce};
  }catch{return null}
 }
-async function issueMemberTrial(input,env){
+async function issueMemberTrial(input,env,discussion=false,issueTextSession){
  const friendMemory=guestFriendMemoryRequested(input,env),learningFeedback=guestLearningFeedbackRequested(input,env),teacherVisual=guestTeacherVisualRequested(input,env);
  const member=await memberTicket(input.authTicket,env.CREW_GUEST_TICKET_SECRET);
  if(!member)return json({error:"Sign-in required",code:"SIGNIN_REQUIRED"},401);
@@ -262,6 +278,7 @@ async function issueMemberTrial(input,env){
   if(quota.meta?.changes!==1)return json({error:"Trial already used",code:"ALREADY_USED"},429);
   reserved=true;
   const issuedAt=Date.now();
+  if(discussion){const grant=await mintDiscussionGrant(env,issuedAt,issueTextSession,member);minted=true;return json(grant);}
   const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual);
   minted=true;
   return json({token,model:LIVE_MODEL,seconds:SESSION_SECONDS,...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{}),
@@ -277,7 +294,7 @@ async function issueMemberTrial(input,env){
  }
 }
 
-async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learningFeedback=false,teacherVisual){
+async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,issueTextSession){
  const db=env.CREW_AUTH_DB;
  const hash=await fingerprint(request.headers.get("cf-connecting-ip"),request.headers.get("user-agent"),env.GUEST_TURNSTILE_SECRET);
  let claimed=false,minted=false;
@@ -287,7 +304,9 @@ async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learn
   claimed=true;
   const limit=await env.GUEST_TRIAL_RATE_LIMITER.limit({key:"crew-public-guest"});
   if(limit?.success!==true)return json({code:"DAILY_LIMIT"},429);
-  const issuedAt=Date.now(),token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual);
+  const issuedAt=Date.now();
+  if(discussion){const grant=await mintDiscussionGrant(env,issuedAt,issueTextSession,null);minted=true;return json(grant);}
+  const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual);
   minted=true;
   return json({token,model:LIVE_MODEL,seconds:SESSION_SECONDS,...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{}),issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+310000).toISOString()});
  }catch{return json({error:"Guest trial temporarily unavailable"},503)}
@@ -295,7 +314,7 @@ async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learn
   if(claimed&&!minted)try{await releaseGuestVoice(db,hash,day)}catch{}
  }
 }
-async function issueV2Trial(request,input,env){
+async function issueV2Trial(request,input,env,discussion=false,issueTextSession){
  const db=env.CREW_AUTH_DB,day=freeQuotaDay();
  let reserved=false,issued=false;
  try{
@@ -303,21 +322,21 @@ async function issueV2Trial(request,input,env){
   if(!policy.enabled)return json({error:"Guest trial unavailable"},503);
   const isMember=env[MEMBER_SIGNIN_FLAG]==="1"||Object.prototype.hasOwnProperty.call(input,"authTicket");
   if(isMember&&!await memberTicket(input.authTicket,env.CREW_GUEST_TICKET_SECRET))return json({code:"SIGNIN_REQUIRED"},401);
-  if(!await reserveVoiceCapacity(db,day,policy.voiceCap))return json({code:"DAILY_LIMIT"},429);
+  if(!await reserveVoiceCapacity(db,day,policy.voiceCap,discussion?2:1))return json({code:"DAILY_LIMIT"},429);
   reserved=true;
-  const result=isMember?await issueMemberTrial(input,env):await issueDailyAnonymousTrial(request,env,day,guestFriendMemoryRequested(input,env),guestLearningFeedbackRequested(input,env),guestTeacherVisualRequested(input,env));
+  const result=isMember?await issueMemberTrial(input,env,discussion,issueTextSession):await issueDailyAnonymousTrial(request,env,day,guestFriendMemoryRequested(input,env),guestLearningFeedbackRequested(input,env),guestTeacherVisualRequested(input,env),discussion,issueTextSession);
   issued=result.ok;
   return result;
  }catch{return json({error:"Guest trial temporarily unavailable"},503)}
  finally{
-  if(reserved&&!issued)try{await releaseVoiceCapacity(db,day)}catch{}
+  if(reserved&&!issued)try{await releaseVoiceCapacity(db,day,discussion?2:1)}catch{}
  }
 }
 
-export async function onRequestPost({request,env}){
+export async function onRequestPost({request,env,discussion=false,issueTextSession}){
  const url=new URL(request.url);
  if(!validHost(url,env))return json({error:"Not found"},404);
- if(!configured(env))return json({error:"Guest trial unavailable"},503);
+ if(!configured(env)||discussion&&!quotaV2(env))return json({error:"Guest trial unavailable"},503);
  if(!validOrigin(request,url))return json({error:"Origin rejected"},403);
  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type")||""))
   return json({error:"JSON required"},415);
@@ -339,7 +358,7 @@ export async function onRequestPost({request,env}){
    return json({error:"Verification failed"},403);
  }catch{return json({error:"Verification temporarily unavailable"},503)}
  const friendMemory=guestFriendMemoryRequested(input,env),learningFeedback=guestLearningFeedbackRequested(input,env),teacherVisual=guestTeacherVisualRequested(input,env);
- if(quotaV2(env))return issueV2Trial(request,input,env);
+ if(quotaV2(env))return issueV2Trial(request,input,env,discussion,issueTextSession);
  // In meter-only mode, signed-in visitors receive account-counted trials,
  // while unsigned visitors retain the existing anonymous flow.
  if(env[MEMBER_SIGNIN_FLAG]==="1"||
