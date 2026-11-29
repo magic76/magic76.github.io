@@ -31,7 +31,7 @@ import{buildPacePrompt}from"./teacherAccent";
 import{buildTeacherSessionPolicy}from"./teacherPolicy";
 import{teacherLanguageLiveHint}from"./teacherLanguageUx";
 import{TeacherLiveTools}from"./TeacherLiveTools";
-import{TeacherLiveResults}from"./TeacherLiveResults";
+import{TeacherLiveResults, type VoicePracticeResult}from"./TeacherLiveResults";
 import{legacyMissionsJa,legacyMissions}from"./legacyMissions";
 import{FriendCallMenu,FriendCallMenuTrigger}from"../friends/FriendCallMenu";
 import{FriendCallControls}from"../friends/FriendCallControls";
@@ -42,7 +42,7 @@ import"../friends/friendCall.css";import"./teacherCall.css";
 import{nativeLanguageName}from"./teacherLocale";
 import{friendSpokenLanguage}from"../friends/friendLanguage";
 import{useTranslation}from"react-i18next";import"./boardEntry.css";import{teacherLanguageReminder,unexpectedTeacherKorean}from"./teacherLanguage";import{TeacherAvatar}from"./TeacherAvatar";import{TeacherProfilePicker}from"./TeacherProfilePicker";import{courseLesson}from"./courseCatalog";import{courseDisplayTitle,courseDisplayMission}from"./courseLocale";
-import{teacherProfileDisplay}from"./teacherProfileLocale";import{completedVoiceExchanges,saveVoicePracticeProgress}from"./courseProgress";import type{VoicePracticeResult}from"./TeacherLiveResults";
+import{teacherProfileDisplay}from"./teacherProfileLocale";import{completedVoiceExchanges,saveVoicePracticeProgress}from"./courseProgress";
 export function TeacherLivePage(){return <TopicCourseGate><TeacherLiveSession/></TopicCourseGate>}
 function TeacherLiveSession(){
  const [guestStarted,setGuestStarted]=useState(false);
@@ -118,7 +118,7 @@ function TeacherLiveSession(){
   courseSavedRef.current=true;
   setEndingCourse(true);
   setCourseResult({durationMs:live.durationMs,exchanges:completedVoiceExchanges(live.turns),recorded:false});
- },[course?.id,live.state,live.durationMs,live.turns,guestStarted,textMode]);
+ },[course,live.state,live.durationMs,live.turns,guestStarted,textMode]);
  useEffect(()=>{if(textMode||!geminiKey())return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,textMode]);
  const tutorHistoryRecorded=useRef(false);
  useEffect(()=>{
