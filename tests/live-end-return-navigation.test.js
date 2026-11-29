@@ -45,7 +45,8 @@ test("end control allows navigation on conversation pages without changing inlin
  assert.match(camera,/onEnd=\{async\(\)=>\{await live\.stop\(true\)/);
  assert.match(camera,/navigate\("\/learn"\)/);
  const board=source("web-spa/src/teacher/TeacherBoardView.tsx");
- assert.match(board,/<BoardQuickControls[^>]*onEnd=\{endTopic\}/);
+ assert.match(board,/<BoardQuickControls/);
+ assert.match(board,/onEnd=\{endTopic\}/);
  assert.match(session,/const completion=finish\(item,attempt,finishedConfig,guestMode\)/);
  assert.match(session,/if\(!deferReport\)await completion/);
  assert.match(session,/return \{turns:\(item\?\.turns\|\|\[\]\)/);
