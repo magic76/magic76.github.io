@@ -35,6 +35,12 @@ export async function buildTvCompat(root,out){
   if(!existsSync(join(source,"index.html"))||!existsSync(join(source,"assets"))||existsSync(destination)){
    throw Error("Unexpected isolated TV build output");
   }
+  // Rocket Loader is enabled on the production zone. Keep only the TV
+  // document's scripts in their original execution order, including the
+  // classic error reporter. Vite generates the module tag after HTML input.
+  const htmlFile=join(source,"index.html");
+  const tvHtml=readFileSync(htmlFile,"utf8").replace(/<script(?=\\s|>)(?![^>]*\\bdata-cfasync=)/gi,'<script data-cfasync="false"');
+  writeFileSync(htmlFile,tvHtml);
   // The legacy globals are loaded as classic scripts, outside the React module
   // graph. Compile isolated copies too; relative AudioWorklet URLs then resolve
   // beside the TV document without changing the original site's runtime.
