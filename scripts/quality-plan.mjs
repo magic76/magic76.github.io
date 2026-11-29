@@ -3,7 +3,7 @@ export const groups = {
   release: ['merge-ready.test.js','ci-fast-path.test.js','crew-spa-publish-race.test.js'],
   labs: ['ai-talk-lab.test.mjs'],
   live: ['crew-live.lifecycle.test.js','crew-live.microphone-routing.test.js','tv-phone-mic.test.js','tv-chromium53.test.js','use-live-session-lifecycle.test.js','live-mobile-volume.test.js','mic-denied-text-handoff.test.js','crew-live-text-stream.test.js','collapsible-call-composer.test.js','live-learning-feedback.test.mjs'],
-  teacher: ['teacher-inline-board.test.js','teacher-opening-protection.test.js','teacher-teaching-director.test.js','teacher-live-guided-course.test.js','teacher-live-language-mode.test.js','teacher-target-languages.test.js','crew-learn-first-language-gate.test.js','teacher-japanese-english-onboarding.test.js','crew-vocabulary-choices.test.js','teacher-parity-v21.test.js','learning-hub-integration.test.js','english-self-study-quiz.test.js','english-confusing-words.test.js','english-writing-practice.test.js','english-scenarios.test.js','english-listening.test.js'],
+  teacher: ['teacher-inline-board.test.js','teacher-opening-protection.test.js','teacher-teaching-director.test.js','teacher-live-guided-course.test.js','teacher-live-language-mode.test.js','teacher-target-languages.test.js','crew-learn-first-language-gate.test.js','teacher-japanese-english-onboarding.test.js','crew-vocabulary-choices.test.js','teacher-parity-v21.test.js','learning-hub-integration.test.js','english-self-study-quiz.test.js','english-confusing-words.test.js','english-writing-practice.test.js','english-scenarios.test.js','english-listening.test.js','english-mixed-quiz.test.js'],
   friends: ['friend-unified-live.test.js','friend-memory-failures.test.js','friend-memory-provenance.test.js','friend-voice-opening.test.js','friend-call-chat-bubbles.test.js','friend-no-reply-watchdog.test.js','crew-friend-language-lock.test.js'],
   backend: ['crew-auth.test.js','guest-trial.test.js','guest-text-chat.test.js','free-daily-quotas.test.mjs','koolo-membership.test.mjs','koolo-voice-credits.test.mjs','crew-feedback-admin.test.js','crew-usage.test.js'],
   fortune: ['fortune-ai-quality.test.js','fortune-report-depth.test.js','fortune-bazi-free-tier.test.js','fortune-history-loading.test.js','fortune-paid-reports.test.mjs','koolo-purchase-status.test.mjs','koolo-ecpay-live-test.test.mjs'],
@@ -28,7 +28,6 @@ export function plan(paths, available) {
     if (/^(?:scripts\/(?:merge-ready|ci-fast-path)\.cjs|\.github\/workflows\/(?:merge-ready-(?:shadow|tests)|crew-spa)\.yml)$/.test(p)) add('release');
     if (p.startsWith(source+'labs/')) add('labs');
     if (p.startsWith(source+'teacher/')) add('teacher','live');
-    if (p.startsWith(source+'teacher/')&&available.has('english-mixed-quiz.test.js')) selected.add('tests/english-mixed-quiz.test.js');
     if (p.startsWith(source+'friends/')) add('friends','live');
     if (/^(?:functions|workers|server|migrations)\//.test(p)) add('backend');
     if (/ecpay|purchase|membership|payment|fortune/i.test(p) && /^(?:web-spa\/src|functions|workers|server|migrations|features)\//.test(p)) add('fortune','backend');
