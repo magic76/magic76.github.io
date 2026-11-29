@@ -95,7 +95,7 @@ test("SSG placeholder, local midnight + visibility refresh; personalized Zoe CTA
  assert.doesNotMatch(cards,/t\("dailyQuote.chat"\)/,"no-chart branch must not advertise Zoe");
  assert.doesNotMatch(cards,/chat=text&quote="\+quote!/,"generic daily quote must not link to Zoe on homepage");
  assert.match(cards,/trackUsageEvent\("home_entry_click","fortune"\)/);
- assert.equal((cards.match(/className="daily-quote-card"/g)||[]).length,1);
+ assert.equal((cards.match(/className=\{"daily-quote-card"\+\(isPersonal\?/g)||[]).length,1,"one personalizable card without duplicate markup");
  assert.match(loader,/import\.meta\.glob\("\.\.\/i18n\/locales\/\*\/dailyQuote\.json"/);
  assert.match(loader,/getDailyQuote\(id\)/);
  assert.doesNotMatch(cards,/fetch\(|window\.location/);
