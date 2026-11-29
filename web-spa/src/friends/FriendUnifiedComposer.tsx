@@ -1,4 +1,5 @@
-import {useEffect,useRef,useState,type FormEvent,type KeyboardEvent} from "react";
+import {useEffect,useId,useRef,useState,type FormEvent,type KeyboardEvent} from "react";
+import {flushSync} from "react-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
 import type {ReturnTypeOfLive} from "../live/types";
@@ -14,10 +15,38 @@ type Props={
  autoStarter?:string;
  verificationReady?:boolean;
  onVerificationNeeded?:()=>void;
+ collapsed?:boolean;
+ inputId?:string;
+ onClose?:()=>void;
 };
 
+/** Keep the composer mounted so closing the keyboard never discards a draft. */
+export function useCallComposerDock(enabled:boolean){
+ const {t}=useTranslation("voice");
+ const inputId=useId();
+ const buttonRef=useRef<HTMLButtonElement>(null);
+ const [expanded,setExpanded]=useState(false);
+ useEffect(()=>{if(!enabled)setExpanded(false)},[enabled]);
+ const close=()=>{
+  if(!enabled||!expanded)return;
+  setExpanded(false);
+  buttonRef.current?.focus({preventScroll:true});
+ };
+ const toggle=()=>{
+  if(expanded){close();return}
+  // Commit the visible textarea within the click gesture for mobile keyboards.
+  flushSync(()=>setExpanded(true));
+  document.getElementById(inputId)?.querySelector("textarea")?.focus({preventScroll:true});
+ };
+ const button=enabled?<button ref={buttonRef} type="button" className="friend-phone-button friend-phone-keyboard" aria-label={t("textChat.ui.message")} aria-expanded={expanded} aria-controls={inputId} onClick={toggle}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg>
+  <small>{t("textChat.ui.message")}</small>
+ </button>:undefined;
+ return {button,composerProps:{collapsed:enabled&&!expanded,inputId,onClose:enabled?close:undefined}};
+}
+
 /** One keyboard for the voice and text-first paths. Both call live.sendText. */
-export function FriendUnifiedComposer({live,hasKey=false,focusOnMount,connectedOnly=false,blocked=false,starters=[],autoStarter,verificationReady=false,onVerificationNeeded}:Props){
+export function FriendUnifiedComposer({live,hasKey=false,focusOnMount,connectedOnly=false,blocked=false,starters=[],autoStarter,verificationReady=false,onVerificationNeeded,collapsed=false,inputId,onClose}:Props){
  const {t}=useTranslation("voice");
  const inputRef=useRef<HTMLTextAreaElement>(null);
  const autoSent=useRef(false);
@@ -47,7 +76,7 @@ export function FriendUnifiedComposer({live,hasKey=false,focusOnMount,connectedO
    if(!connected)await live.start(undefined,true);
    if(!(connectedOnly?live.sendText(text,true):live.sendText(text)))throw Error("Live unavailable");
    setDraft(current=>current.trim()===text?"":current);
-   inputRef.current?.focus({preventScroll:true});
+   if(onClose)onClose();else inputRef.current?.focus({preventScroll:true});
   }catch{
    setDraft(current=>current||text);
    setNotice(t("guestTrial.serviceUnavailable",{ns:"common"}));
@@ -63,6 +92,7 @@ export function FriendUnifiedComposer({live,hasKey=false,focusOnMount,connectedO
  },[verificationReady,t]);
  const submit=(event:FormEvent)=>{event.preventDefault();void send(draft)};
  const keyDown=(event:KeyboardEvent<HTMLTextAreaElement>)=>{
+  if(event.key==="Escape"&&onClose){event.preventDefault();onClose();return}
   if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing){
    event.preventDefault();void send(draft);
   }
@@ -81,12 +111,12 @@ export function FriendUnifiedComposer({live,hasKey=false,focusOnMount,connectedO
   autoSent.current=true;void send(autoStarter);
  },[autoStarter,blocked,connected,hasKey,busy,live.turns.length]);
  const quick=[...new Set(starters.map(v=>v.trim()).filter(Boolean))].slice(0,2);
- return <div className="friend-unified-composer" data-live-input="unified">
+ return <div className="friend-unified-composer" data-live-input="unified" data-collapsed={collapsed&&!notice&&!(quick.length>0&&live.turns.length===0)||undefined}>
   {quick.length>0&&live.turns.length===0&&<div className="friend-unified-starters" aria-label={t("friendLive.stageAria",{name:""})}>
    {quick.map(value=><button type="button" key={value} onClick={()=>void send(value)} disabled={busy||connecting||blocked}>{value}</button>)}
   </div>}
   {connected&&!live.micEnabled&&<button className="friend-unified-enable-mic" type="button" disabled={micBusy} onClick={()=>void enableMic()}>{t("friendLive.useVoice")}</button>}
-  <form className="friend-unified-input-row" onSubmit={submit}>
+  <form id={inputId} className="friend-unified-input-row" hidden={collapsed} onSubmit={submit}>
    <textarea ref={inputRef} rows={1} value={draft} onChange={event=>setDraft(event.target.value)} onKeyDown={keyDown}
     aria-label={t("textChat.ui.message")} placeholder={t("textChat.ui.placeholder")} disabled={live.state==="ending"||live.state==="reporting"}
     maxLength={2000}/>
