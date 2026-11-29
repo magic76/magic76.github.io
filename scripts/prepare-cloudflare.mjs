@@ -217,7 +217,9 @@ for(const {code,stage} of previewLocales){
 // Known interactive routes get a noindex SPA shell instead of the indexable homepage
 // snapshot (whose canonical would incorrectly point to /). Keep exact public SSG
 // routes out of these rewrites; do not use a broad wildcard over /games or /research.
+const scenarioSlugs=["cafe-order","airport-check-in","hotel-check-in","asking-directions","shopping-clothes","weekend-plans","rescheduling","project-update","online-meeting","job-interview"];
 const privatePaths=[
+ "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/chat","/explore","/mate","/town","/magic","/learn","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
