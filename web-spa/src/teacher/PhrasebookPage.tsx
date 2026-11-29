@@ -1,6 +1,7 @@
 import {learningLanguageCode} from "./learningLanguages";
 import{useEffect,useMemo,useState}from"react";
 import{PhraseRecording}from"./PhraseRecording";
+import{EnglishListeningPractice}from"./EnglishListeningPractice";
 import{useTranslation}from"react-i18next";
 import{Link,useSearchParams}from"react-router-dom";
 import{LearningStudyNav}from"./LearningStudyNav";
@@ -72,6 +73,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
    </article>)}</div>
   </section>}
 
+  {view==="listening"&&code==="en"&&<EnglishListeningPractice locale={i18n.resolvedLanguage||"en"}/>}
   {view==="listening"&&current&&choices.length>=3&&<section className="crew-learning-quiz crew-listening-game">
    <div className="section-head"><div><span className="kicker">{t("phrasebook.listeningKicker")}</span><h2>{t("phrasebook.listeningTitle")}</h2></div><small>{t("phrasebook.questionNumber",{count:quizIndex%pool.length+1})}</small></div>
    <p>{t("phrasebook.listeningPrompt")}</p>
