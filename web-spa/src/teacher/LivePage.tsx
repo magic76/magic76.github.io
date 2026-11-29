@@ -20,7 +20,7 @@ import{voiceIdentityPrompt,normalizeLiveVoice}from"../live/voiceIdentity";
 import{hasMeaningfulLearnerSpeech,rememberTeacherConversation}from"./studentMemory";
 import{recordCompletedTutorSession}from"./teacherPracticeHistory";
 import{consumeReviewFocus,markReviewPracticed}from"./learningReview";
-import{useEffect,useMemo,useRef,useState}from"react";import{Link,useNavigate,useSearchParams}from"react-router-dom";
+import{useEffect,useMemo,useRef,useState}from"react";import{Link,Navigate,useNavigate,useSearchParams}from"react-router-dom";
 import{LiveControls}from"../live/LiveControls";import{GuestLiveStarter}from"../live/GuestLiveStarter";import{GuestTrialCountdown,GuestTrialFinish}from"../live/GuestTrialExperience";import{TeacherTextCourseChat}from"./TeacherTextCourseChat";
 import{PinyinHint}from"./PinyinHint";
 import{DesktopLivePanel}from"../components/DesktopLivePanel";import{useLiveSession}from"../live/useLiveSession";
@@ -43,6 +43,12 @@ import{friendSpokenLanguage}from"../friends/friendLanguage";
 import{useTranslation}from"react-i18next";import"./boardEntry.css";import{teacherLanguageReminder,unexpectedTeacherKorean}from"./teacherLanguage";import{TeacherAvatar}from"./TeacherAvatar";import{TeacherProfilePicker}from"./TeacherProfilePicker";import{courseLesson}from"./courseCatalog";import{courseDisplayTitle,courseDisplayMission}from"./courseLocale";
 import{teacherProfileDisplay}from"./teacherProfileLocale";import{evaluateCourseSession}from"./courseEvaluation";import{saveLessonProgress,nextUnlockedLesson}from"./courseProgress";
 export function TeacherLivePage(){
+ const [params]=useSearchParams();const target=useTeacherStore(s=>s.targetLanguage);const lesson=courseLesson(params.get("lesson")||"");
+ if(lesson?.specialty&&target!=="英文")return <Navigate to="/learn" replace/>;
+ if(lesson?.specialty==="writing"&&params.get("chat")!=="text"){const next=new URLSearchParams(params);next.set("chat","text");return <Navigate to={"/teacher/live?"+next.toString()} replace/>;}
+ return <TeacherLiveSession/>;
+}
+function TeacherLiveSession(){
  const [guestStarted,setGuestStarted]=useState(false);
  const {t,i18n:locale}=useTranslation(["lesson","teacher"]);const english=locale.language==="en",zh=locale.language==="zh-TW";
  const navigate=useNavigate(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
@@ -56,7 +62,7 @@ export function TeacherLivePage(){
  const intent=conversationIntent(p.get("intent"),"teacher");
  const isReview=p.get("intent")==="review"&&!course&&!fortuneKind;
  const [reviewFocus]=useState(()=>isReview?consumeReviewFocus(s.targetLanguage):"");
- const isGuidedCourse=Boolean(course&&p.get("mode")==="guided-course"&&!fortuneKind);
+ const isGuidedCourse=Boolean(course&&(p.get("mode")==="guided-course"||course.specialty)&&!fortuneKind);
  const isRoleplay=!isGuidedCourse&&!isReview&&!fortuneKind&&intent!=="continue"&&(Boolean(mission)||s.conversationMode==="scenario");
  const effectiveLevel=effectiveSpeakingLevel(s.targetLanguage,s.learnerSpeakingLevel,personalMemoryEnabled());
  const languageDirective=useMemo(()=>teacherLanguageReminder(s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode,effectiveLevel)+"\n"+buildPacePrompt(s.speakingPace),[s.targetLanguage,s.nativeLanguage,s.teachingMode,effectiveLevel,isRoleplay,s.speakingPace]);
@@ -256,7 +262,7 @@ export function TeacherLivePage(){
     {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>} {textMode?teacherOptions:null}
   </div>
   {isGuidedCourse&&course&&!textMode&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} stage={inlineBoard.enabled&&inlineBoard.available?inlineBoard.courseStage:null} canSend={live.state==="listening"} send={live.sendControl}/>}
-  {textMode?modeSwitch:null}
+  {textMode&&course?.specialty!=="writing"?modeSwitch:null}
   {textMode?<TeacherTextCourseChat course={course} searchEnabled={!isRoleplay&&!fortuneKind} system={system+"\n"+languageDirective} speaker={profile.name} english={english} targetLanguage={s.targetLanguage} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode} hint={course?t("live.textHint"):undefined}/>:<>
   <div className="teacher-call-voice-dock">
   {endingCourse?null
