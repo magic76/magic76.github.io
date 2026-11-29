@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Koolo TV｜瀏覽器相容性測試</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #101827; color: #f4f7fb; font: 20px/1.55 Arial, sans-serif; }
+    main { max-width: 1000px; margin: 0 auto; padding: 32px; }
+    h1 { font-size: 36px; margin: 0 0 12px; }
+    p { margin: 12px 0; }
+    a, button { display: inline-block; border: 2px solid #7188aa; background: #253954; color: #fff; padding: 12px 18px; border-radius: 8px; margin: 8px 8px 8px 0; font: inherit; text-decoration: none; cursor: pointer; }
+    a:focus, button:focus { outline: 4px solid #ffdc73; outline-offset: 3px; }
+    pre { white-space: pre-wrap; word-wrap: break-word; background: #1e293b; padding: 16px; border-radius: 8px; font: 17px/1.5 monospace; }
+    .note { color: #c9d5e7; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Koolo TV</h1>
+  <p>電視瀏覽器相容性測試</p>
+  <p id="summary" role="status">正在檢查瀏覽器。如果這行沒有更新，可能是 JavaScript 未執行。</p>
+  <a id="open-site" href="/">開啟 Koolo 完整網站</a>
+  <button id="retry" type="button">重新檢查</button>
+  <pre id="report" aria-label="瀏覽器測試結果">等待測試結果…</pre>
+  <p class="note">請拍照記錄結果。此頁不登入、不要求麥克風權限、不傳送診斷資料。功能存在不代表實際語音或完整網站可正常執行。</p>
+  <noscript>JavaScript 已停用；仍可使用上方連結測試完整網站。</noscript>
+</main>
+<script type="module">window.kooloTvModules = true;</script>
+<script type="module">
+  window.kooloTvModern = ({ feature: true })?.feature ?? false;
+</script>
+<script>
+(function () {
+  'use strict';
+  var report = document.getElementById('report');
+  var summary = document.getElementById('summary');
+  function probe(fn) {
+    try { return fn() ? 'YES' : 'NO'; } catch (error) { return 'ERROR'; }
+  }
+  function check() {
+    var ua = navigator.userAgent || '';
+    var match = /(?:Chrome|Chromium)\/([0-9]+)/.exec(ua);
+    var version = match ? Number(match[1]) : null;
+    var rows = [
+      'User-Agent: ' + ua,
+      'Chromium: ' + (version === null ? 'UNKNOWN' : version),
+      'JavaScript (ES5): YES',
+      'ES modules: ' + probe(function () { return window.kooloTvModules === true; }),
+      'Modern syntax (?. / ??): ' + probe(function () { return window.kooloTvModern === true; }),
+      'Promise: ' + probe(function () { return typeof window.Promise === 'function'; }),
+      'fetch: ' + probe(function () { return typeof window.fetch === 'function'; }),
+      'URL: ' + probe(function () { return typeof window.URL === 'function'; }),
+      'CSS grid: ' + probe(function () { return window.CSS && CSS.supports('display', 'grid'); }),
+      'WebSocket: ' + probe(function () { return typeof window.WebSocket === 'function'; }),
+      'Web Audio: ' + probe(function () { return window.AudioContext || window.webkitAudioContext; }),
+      'AudioWorklet: ' + probe(function () { return typeof window.AudioWorkletNode === 'function'; }),
+      'Microphone API: ' + probe(function () { return navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'; }),
+      'Secure context: ' + probe(function () { return window.isSecureContext === true; }),
+      'Local storage: ' + probe(function () { return typeof window.localStorage !== 'undefined'; })
+    ];
+    report.textContent = rows.join('\n');
+    summary.textContent = !window.kooloTvModules || !window.kooloTvModern || (version !== null && version < 111)
+      ? '偵測到可能的舊版瀏覽器限制。請記錄下方結果，再測試完整網站。'
+      : '基本語法檢查通過；仍需實際測試完整網站和語音功能。';
+  }
+  document.getElementById('retry').addEventListener('click', function () { window.location.reload(); });
+  window.addEventListener('load', check);
+  window.setTimeout(check, 1500);
+  var links = [document.getElementById('open-site'), document.getElementById('retry')];
+  document.addEventListener('keydown', function (event) {
+    var code = event.keyCode;
+    if (code < 37 || code > 40) return;
+    var current = links.indexOf(document.activeElement);
+    var next = current < 0 ? 0 : (current + (code === 37 || code === 38 ? -1 : 1) + links.length) % links.length;
+    links[next].focus();
+    event.preventDefault();
+  });
+}());
+</script>
+</body>
+</html>
