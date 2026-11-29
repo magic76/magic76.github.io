@@ -56,7 +56,7 @@ const TOPIC_CUES:readonly {topic:ShortsTopic;pattern:RegExp}[]=[
 // sufficient cue to claim a specific activity. Reuse localized topic questions.
 const CLEAR_CAPTION_ACTIVITIES:readonly {topic:ShortsTopic;pattern:RegExp}[]=[
  {topic:"craft",pattern:/\b(?:made this little model|cut felt pads|shaped a scrap of foil|untangling decorative ribbon|threaded fallen seed pods|leaf rubbing|fabric scraps matched|coat shadow became my after-work film project|gave a paper triangle)\b/i},
- {topic:"food",pattern:/\b(?:best croissant|last spoonful of soup|made enough porridge|made noodles|roasted chestnuts|shelled peas|lunch bread froze|packed my sandwich|pickles to lunch|soft persimmon|pastry came with a fork)\b/i},
+ {topic:"food",pattern:/\b(?:best croissant|last spoonful of soup|made enough porridge|made noodles|roasted chestnuts|shelled peas|lunch bread froze|packed my sandwich|soft persimmon|pastry came with a fork)\b/i},
  {topic:"sport",pattern:/\b(?:morning run done|gentle stretch|rebound shot|Saturday sprints|skipping rope after work|balance practice)\b/i},
  {topic:"home",pattern:/\b(?:thin mat under my keyboard|tiny switch makes the keyboard|sanded one rough edge|new key cut|rain gauge|drawer dividers are done|adjusted the deckchair|cable clip works|opened the bicycle bell)\b/i},
  {topic:"travel",pattern:/\b(?:mountain was steep|boots brought half the trail|reservoir path)\b/i},
