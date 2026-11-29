@@ -15,3 +15,16 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.ok(read("teacher/LearningSnapshot.tsx").includes("view=review&due=1"));
  assert.ok(read("teacher/MyPage.tsx").includes("view=review"));
 });
+
+ test("English learning hub prioritizes free material and separates AI pronunciation from self-study",()=>{
+ const hub=read("pages/LearnHubExtras.tsx");
+ assert.match(hub,/englishSelfStudy=clientReady&&target==="英文"/);
+ const rendered=hub.slice(hub.indexOf('return <section className="crew-learn-tools"'));
+ const topics=rendered.indexOf("免費專題教室"),study=rendered.indexOf("免費自主練習"),ai=rendered.indexOf("{englishSelfStudy&&structuredCourses}");
+ assert.ok(topics>=0&&study>topics&&ai>study);
+ assert.match(rendered,/\{!englishSelfStudy&&structuredCourses\}/);
+ assert.match(rendered,/tool\.to!=="\/teacher\/textbook"&&\(!englishSelfStudy\|\|tool\.to!=="\/teacher\/pronunciation"\)/);
+ assert.match(rendered,/tool\.to==="\/teacher\/textbook"\|\|\(englishSelfStudy&&tool\.to==="\/teacher\/pronunciation"\)/);
+ assert.match(hub,/to=\{liveCourseHref\(lesson\.id\)\}/);
+ assert.match(rendered,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
+ });
