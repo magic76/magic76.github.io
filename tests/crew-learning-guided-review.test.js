@@ -25,9 +25,9 @@ test("retry context is local, language scoped, expires and is never falsely mark
  assert.match(review,/Date.now\(\)-Number\(data.at\)<15\*60\*1000/);
  assert.match(review,/m.type==="weakness"\|\|m.type==="focus"/);
  assert.match(review,/m.active&&m.confidence>=0.5/);
- assert.match(live,/const isRoleplay=!isReview&&/);
- assert.match(live,/conversationMode:isReview\?"practice"/);
- assert.match(live,/Never claim improvement, mastery or pronunciation quality without observable evidence/);
+ assert.match(live,/const isRoleplay=!isGuidedCourse&&!isReview&&!fortuneKind&&intent!=="continue"/);
+ assert.match(live,/conversationMode:isGuidedCourse\|\|isReview\?"practice"/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/Never claim improvement, mastery or pronunciation quality without observable evidence/);
  assert.match(live,/if\(isReview&&item.turns.filter/);
  assert.match(live,/markReviewPracticed\(s.targetLanguage,reviewFocus\)/);
  assert.match(live,/isReview&&<div className="notice live-mission"/);

@@ -3,6 +3,7 @@ import type {PlaybackRoute} from "../live/createElementPlayback";
 export type LiveTurn={id?:string;input?:string;output?:string};
 export type LiveToolDiagnostic={event:"setup-ack";model:string;tools:string[]}|{event:"tool-received";model:string;name:string};
 export type LiveSessionOptions={
+ remoteMic?:import("../tv/remoteMic").RemoteMicSource;
  createPlaybackRoute?:(context:AudioContext,onLost:()=>void)=>PlaybackRoute;
  separateCaptureContext?:boolean;
  guestAccessToken?:string; // one-use, memory-only v1beta credential

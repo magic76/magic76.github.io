@@ -18,6 +18,7 @@ export class TalkSession {
   finished:(reason:string,drain:boolean)=>void;
   playbackDelay?:()=>number;
   cutPlayback?:()=>void;
+  interruptedTranscript?:(speaker:number,text:string)=>void;
   prompt?:(round:Round|null,index:number,total:number)=>void;
   learner?:(text:string)=>void;
   cancelCapture?:()=>void;
@@ -27,6 +28,7 @@ export class TalkSession {
  cancelLearner():void;
  skipLearner():void;
  submitText(text:string):boolean;
+ submitInterruptionText(text:string):boolean;
  submitAudio(samples:Int16Array):boolean;
  stop(reason?:string,drain?:boolean):void;
 }

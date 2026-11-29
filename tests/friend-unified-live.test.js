@@ -84,7 +84,7 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  assert.match(composer,/live\.enableMicrophone\(\)/);
  assert.match(bubble,/friend-bubble-user/);
  assert.match(bubble,/friend-bubble-ai/);
- assert.match(bubble,/\{renderTranslation\(turn\.output\.trim\(\),/);
+ assert.match(bubble,/\{renderTranslation\(turn\.output\?\.trim\(\)\|\|"",/);
  assert.match(bubble,/\{renderSuggestions\(turn\.index\)\}/);
  assert.match(style,/min-height:44px/);
  assert.match(style,/--crew-friend-viewport-height/);
@@ -101,7 +101,7 @@ test("last AI friend tracks verified Live exchanges, including guest and text-fi
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const live=read("web-spa/src/live/useLiveSession.ts");
  const history=read("web-spa/src/live/sessionTranscript.ts");
- const callback=friend.match(/onObservedExchange:turn=>\{([\s\S]*?)\n  \},/);
+ const callback=friend.match(/onObservedExchange:\(\)=>\{([\s\S]*?)\n  \},/);
  assert.ok(callback,"friend conversation must observe real completed exchanges");
  assert.match(callback[1],/recordFriendActivity\(sessionId,"voice"\)/);
  assert.match(live,/if\(turn\.hasValidOutput&&turn\.input\?\.trim\(\)&&turn\.output\?\.trim\(\)&&observed\)\{/);

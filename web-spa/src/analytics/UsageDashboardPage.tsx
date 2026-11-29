@@ -74,6 +74,7 @@ return Array.from({length:days},(_,i)=>{
  error?<section className="panel section" role="alert"><strong>無法讀取使用資料</strong><p>{error}</p><p className="meta">請確認 Cloudflare Access、Analytics Engine Binding 與唯讀 Token，參考 docs/CREW_USAGE.md。</p></section>:
  data&&<>
   <UsageOverviewCards data={data} rows={rows}/>
+  <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers}/>
   <AccountStatsPanel/>
   <RetentionUsagePanel retention={data.retention} returned={data.journey?.returned||0} engagedReturned={unique("user_returned_engaged")} days={days}/>
   <section className="panel section">

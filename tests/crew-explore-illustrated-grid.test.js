@@ -58,12 +58,12 @@ test("All eight non-Timeline cards use local 3:2 Explore illustrations",()=>{
   const url=`/assets/explore/${kind}.webp`;
   assert.equal("/assets/explore/"+kind+".webp",url);
   assert.ok(art.includes(`"${kind}"`),`missing kind for ${url}`);
-  if(kind==="magic")assert.match(page,new RegExp(`data-kind="${kind}"`));
+  if(kind==="magic")assert.match(page,/data-kind=\{kind\}/);
   else if(["mate","town"].includes(kind))assert.doesNotMatch(page,new RegExp(`data-kind="${kind}"`));
   else assert.match(page,/data-kind=\{kind\}/);
  }
  assert.doesNotMatch(page,/<ExploreArtwork kind="town"\/>/);
- assert.match(page,/<ExploreArtwork kind="magic"\/>/);
+ assert.match(page,/<ExploreArtwork kind=\{kind\}\/>/);
  assert.doesNotMatch(page,/crew-explore-town-mini|crew-explore-magic-preview/);
  assert.match(art,/width=\{1200\} height=\{800\}/);
  assert.match(art,/loading=\{kind==="fortune"\?"eager":"lazy"\}/);

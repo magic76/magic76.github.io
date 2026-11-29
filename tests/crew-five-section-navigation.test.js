@@ -33,7 +33,7 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
  assert.doesNotMatch(model,/\/teacher\/roles/);
  assert.match(model,/\["chat","explore","learn","me"\]\.includes\(root\)/);
  assert.match(model,/\["fortune","timeline","games","story","research"/);
- assert.match(model,/\["settings","account","privacy","usage"\]/);
+ assert.match(model,/\["settings","account","privacy","usage","feedback"\]/);
 });
 
 test("new sections link to existing real screens and preserve the main Shorts feed",()=>{

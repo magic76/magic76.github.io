@@ -59,7 +59,7 @@ test("lesson completion requires both a quiz pass and an oral practice goal",()=
 test("teacher board can access confirmed speech before completed model turn and reset review for retry",()=>{
  const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8");
  const live=fs.readFileSync(root+"/web-spa/src/live/useLiveSession.ts","utf8");
- assert.match(page,/onConfirmedTranscript:turn=>processConfirmedSpeech\(turn.input\|\|""\)/);
+ assert.match(page,/onConfirmedTranscript:turn=>\{record\("confirmed-input",\{\},turn.input\|\|""\);processConfirmedSpeech\(turn.input\|\|""\)\}/);
  assert.match(live,/configRef\.current\.onConfirmedTranscript\?\.\(turn\)/);
  assert.match(page,/function returnToQuestion\(\)/);
  assert.match(page,/delete next\[key\]/);

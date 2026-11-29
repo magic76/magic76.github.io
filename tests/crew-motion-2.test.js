@@ -47,7 +47,7 @@ test("Live presence shows actual listening, speaking, waiting and errors without
 });
 
 test("Teacher board only animates real card changes and confirmed quiz feedback",()=>{
- const board=read("web-spa/src/teacher/TeacherBoardPage.tsx");
+ const board=read("web-spa/src/teacher/TeacherBoardPage.tsx")+"\n"+read("web-spa/src/teacher/TeacherBoardView.tsx");
  const card=read("web-spa/src/teacher/TeachingCard.tsx");
  const css=read("web-spa/src/teacher/teachingBoard.css");
  assert.match(board,/data-following=\{following\}/);
