@@ -31,7 +31,7 @@ export function saveLessonProgress(id:string,stars:number,score:number){
  const data=all(),old=lessonProgress(id);data[id]={lessonId:id,stars:Math.max(old.stars,stars),bestScore:Math.max(old.bestScore,score),completed:old.completed||stars>=1,lastCompletedTime:Date.now()};write(data);return data[id]
 }
 export function lessonUnlocked(id:string){
- const lesson=courseLesson(id);if(!lesson)return false;const list=lessonsForTrack(lesson.trackId),i=list.findIndex(x=>x.id===id);if(i<=0)return true;return lessonCompleted(list[i-1].id)
+ const lesson=courseLesson(id);if(!lesson)return false;if(lesson.specialty)return true;const list=lessonsForTrack(lesson.trackId),i=list.findIndex(x=>x.id===id);if(i<=0)return true;return lessonCompleted(list[i-1].id)
 }
 export function nextUnlockedLesson(trackId:string){return lessonsForTrack(trackId).find(x=>!lessonCompleted(x.id)&&lessonUnlocked(x.id))||null}
 export function completedLessons(trackId?:string){return COURSE_LESSONS.filter(x=>(!trackId||x.trackId===trackId)&&lessonCompleted(x.id)).length}

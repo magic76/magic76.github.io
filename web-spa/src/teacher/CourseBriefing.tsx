@@ -23,13 +23,13 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    <span className="kicker">{t("briefing.kicker")}</span>
   </div>
   <section className="crew-course-briefing-card" aria-labelledby="crew-briefing-title">
-   <span className="kicker">{t("briefing.roleplay")}</span>
+   <span className="kicker">{lesson.specialty?lesson.level+" · "+(chinese?"專題教學":"Topic lesson"):t("briefing.roleplay")}</span>
    <h1 id="crew-briefing-title">{title}</h1>
    <p className="crew-course-briefing-description">{courseDisplayDescription(lesson,locale)}</p>
    <Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>
-    {liveCourseCopy(locale).start} <Arrow/>
+    {lesson.specialty==="writing"?(chinese?"開始寫作課":"Start writing lesson"):liveCourseCopy(locale).start} <Arrow/>
    </Link>
-   <Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>
+   {lesson.specialty==="grammar"?<Link className="btn secondary crew-learning-full-cta" to={liveCourseHref(lesson.id)+"&chat=text"}>{chinese?"文字上課":"Learn by text"}</Link>:!lesson.specialty&&<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
    <h2>{t("briefing.goals",{count:lesson.missions.length})}</h2>
    <ol className="crew-course-briefing-missions">
@@ -53,7 +53,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
      </div>)}
     </div>
    </details>}
-   <p className="crew-course-briefing-footnote">{t("briefing.footnote")}</p>
+   <p className="crew-course-briefing-footnote">{lesson.specialty?(chinese?"老師先診斷、講解，再帶你練習與糾錯，最後用新題驗證。寫作課需要提交自己的文字。":"Diagnose, learn, practice, correct and independently apply the skill. Writing requires your own written work."):t("briefing.footnote")}</p>
   </section>
  </div>;
 }

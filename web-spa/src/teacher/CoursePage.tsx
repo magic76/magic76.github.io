@@ -31,7 +31,8 @@ export function CoursePage(){
  const requested=courseLesson(params.get("lesson")||"");
  const briefing=courseLesson(params.get("briefing")||"");
  const[trackId,setTrackId]=useState(()=>requested?.trackId||briefing?.trackId||pathTrack?.id||storedTrack());
- const track=COURSE_TRACKS.find(item=>item.id===trackId)||COURSE_TRACKS[0];
+ const visibleTracks=COURSE_TRACKS.filter(item=>!item.englishOnly||!otherLanguage);
+ const track=visibleTracks.find(item=>item.id===trackId)||visibleTracks[0];
  useEffect(()=>{if(pathTrack?.id)setTrackId(current=>current===pathTrack.id?current:pathTrack.id)},[pathTrack?.id]);
  useEffect(()=>{if(pathTrack){const entry=COURSE_SEO_TITLES[pathTrack.id];document.title=neutralCourseCopy(locale.startsWith("ja")?courseDisplayTitle(pathTrack,locale):entry?(english?entry.en:entry.zh):courseDisplayTitle(pathTrack,locale),locale,target)+" | Crew Teacher"}},[pathTrack?.id,locale,target]);
  const units=useMemo(()=>unitsForTrack(track.id),[track.id]);
@@ -66,6 +67,7 @@ export function CoursePage(){
  const description=(item:CourseTrack|CourseUnit|CourseLesson)=>neutralCourseCopy(courseDisplayDescription(item,locale),locale,target);
  const route=(id:string)=>"/teacher/course/"+track.id+"?briefing="+encodeURIComponent(id);
  // Unknown course URLs must not silently show a previously stored track.
+ if(ready&&otherLanguage&&(pathTrack?.englishOnly||requested?.specialty||briefing?.specialty))return <Navigate to="/learn" replace/>;
  if(slug&&!pathTrack)return <Navigate to={"/teacher/course"+location.search} replace/>;
  // Locked deep links must not bypass the Android-style sequential unlock.
  if(briefing&&lessonUnlocked(briefing.id))return <CourseBriefing lesson={briefing}/>;
@@ -74,7 +76,7 @@ export function CoursePage(){
   <header className="crew-learning-page-heading">
    <span className="kicker">{t("course.kicker")}</span>
    <h1>{pathTrack?title(track):t("course.title")}</h1>
-   <p>{t("course.intro",{tracks:COURSE_TRACKS.length,units:COURSE_UNITS.length,lessons:COURSE_LESSONS.length})}</p>
+   <p>{t("course.intro",{tracks:visibleTracks.length,units:COURSE_UNITS.filter(u=>visibleTracks.some(track=>track.id===u.trackId)).length,lessons:COURSE_LESSONS.filter(l=>visibleTracks.some(track=>track.id===l.trackId)).length})}</p>
    {otherLanguage&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:learnerName,native:localizedNativeName(native,locale)})}</p>}
   </header>
   <section className="crew-course-resume" aria-label={t("course.nextLesson")}>
@@ -97,7 +99,7 @@ export function CoursePage(){
   <section className="crew-course-selector" aria-label={t("course.selectTrack")}>
    <h2>{t("course.selectTrack")}</h2>
    <div className="crew-course-track-tabs" role="group" aria-label={t("course.selectTrack")}>
-    {COURSE_TRACKS.map(item=><button key={item.id} type="button" onClick={()=>chooseTrack(item.id)}
+    {visibleTracks.map(item=><button key={item.id} type="button" onClick={()=>chooseTrack(item.id)}
      className={item.id===track.id?"active":""} aria-pressed={item.id===track.id}>
      <span aria-hidden="true">{item.emoji}</span>
      <strong>{title(item)}</strong>
