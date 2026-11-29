@@ -20,7 +20,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
  const{t,i18n}=useTranslation("teacher");
  const [params]=useSearchParams();
  const view=params.get("view")==="review"?"review":params.get("view")==="listening"?"listening":"phrasebook";
- const dueOnly=params.get("due")==="1",zh=(i18n.resolvedLanguage||"en").startsWith("zh");
+ const dueOnly=params.get("due")==="1",zh=(i18n.resolvedLanguage||"en").startsWith("zh"),ja=(i18n.resolvedLanguage||"en").startsWith("ja");
  const[items,setItems]=useState<DeckItem[]>([]);
  const[deckState,setDeckState]=useState<"loading"|"ready"|"error">("loading");
  const[speechStatus,setSpeechStatus]=useState(""),[activePhrase,setActivePhrase]=useState<string|null>(null),[quizIndex,setQuizIndex]=useState(0),[quizAnswer,setQuizAnswer]=useState("");
@@ -60,7 +60,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
  },[current,pool,quizIndex]);
  return <div className="crew-learning-focus crew-phrase-learning">
   <LearningStudyNav active={view}/>
-  <section className="hero crew-learning-page-heading"><span className="kicker">{t("phrasebook.kicker")}</span><h1>{view==="review"?(zh?"學習收藏與複習":"Saved learning & review"):view==="listening"?t("phrasebook.listeningTitle"):t("phrasebook.title")}</h1>{view==="phrasebook"&&<p>{t("phrasebook.intro")}</p>}</section>
+  <section className="hero crew-learning-page-heading"><span className="kicker">{t("phrasebook.kicker")}</span><h1>{view==="review"?(zh?"學習收藏與複習":ja?"保存した教材と復習":"Saved learning & review"):view==="listening"?t("phrasebook.listeningTitle"):t("phrasebook.title")}</h1>{view==="phrasebook"&&<p>{t("phrasebook.intro")}</p>}</section>
   {speechStatus&&<p className="crew-learning-secondary-meta crew-phrase-speech-status" role="status">{speechStatus}</p>}
 
   {view==="phrasebook"&&<section className="crew-learning-quiz crew-phrase-daily">
@@ -81,7 +81,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
   </section>}
 
   {view==="review"&&<section className="section"><div className="section-head"><h2>{t("phrasebook.mySaved")}</h2>{deckState==="ready"&&<small>{t("phrasebook.savedCount",{count:items.length,due})}</small>}</div>
-   <div className="actions"><Link className={"btn small "+(dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review&due=1">{zh?"待複習":"Due"} ({due})</Link><Link className={"btn small "+(!dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review">{zh?"全部收藏":"All saved"} ({items.length})</Link></div>
+   <div className="actions"><Link className={"btn small "+(dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review&due=1">{zh?"待複習":ja?"復習対象":"Due"} ({due})</Link><Link className={"btn small "+(!dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review">{zh?"全部收藏":ja?"すべての保存項目":"All saved"} ({items.length})</Link></div>
    <div className="learning-deck-list" aria-busy={deckState==="loading"}>
     {deckState==="loading"?<div className="learning-deck-card crew-learning-placeholder" role="status" aria-label={t("common:loading")}/>:
      deckState==="error"?<div className="notice" role="alert"><span>{t("phrasebook.readFailed")}</span><button className="btn secondary small" onClick={refresh}>{t("vocabulary.retry")}</button></div>:
@@ -91,7 +91,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
     <div className="crew-phrase-card-actions"><button className="btn secondary small" disabled={activePhrase!==null} onClick={()=>void listen(x.originalText,legacyLanguage(x))}>🔊 {t("phrasebook.listen")}</button><button className="btn secondary small" disabled={activePhrase!==null} onClick={()=>void listen(x.originalText,legacyLanguage(x),true)}>🐢 {t("phrasebook.slow")}</button>{practiceButton("saved:"+x.id)}</div>
     {practicePanel("saved:"+x.id,x.originalText,legacyLanguage(x))}
     <div className="actions"><button className="btn secondary small" onClick={()=>{reviewDeckItem(x.id);refresh()}}>{t("phrasebook.reviewed")}</button>{x.nextReviewAt&&<small className="meta">{t("phrasebook.nextReview",{date:new Date(x.nextReviewAt).toLocaleDateString()})}</small>}</div>
-   </article>):<div className="notice"><div><b>{dueOnly&&items.length?(zh?"今日已無待複習項目":"No items due today"):t("phrasebook.emptyTitle")}</b><p>{dueOnly&&items.length?(zh?"你可以查看全部收藏。":"You can still browse all saved items."):t("phrasebook.emptyDesc")}</p></div></div>}</div>
+   </article>):<div className="notice"><div><b>{dueOnly&&items.length?(zh?"今日已無待複習項目":ja?"今日の復習項目はありません":"No items due today"):t("phrasebook.emptyTitle")}</b><p>{dueOnly&&items.length?(zh?"你可以查看全部收藏。":ja?"すべての保存項目を確認できます。":"You can still browse all saved items."):t("phrasebook.emptyDesc")}</p></div></div>}</div>
   </section>}
  </div>;
 }
