@@ -522,7 +522,7 @@ export function useLiveSession(config:Config){
    if(kind==="key"&&!guestModeRef.current)setGeminiVerified(false);
    setErrorKind(kind);setState("error");setStatus(uiMessage(message));
   }
- },[closeSession,finish,snapshot,recordGuestConnect,recordGuestFailure]);
+ },[closeSession,finish,snapshot,recordGuestConnect,recordGuestFailure,guestRole]);
  const stop=useCallback(async(deferReport=false)=>{
   const closing=closingRef.current;
   if(closing){await closing.done;return null}
