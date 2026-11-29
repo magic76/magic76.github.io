@@ -5,7 +5,7 @@
 const OWNER = 'magic76';
 const CONTEXT = 'merge-ready';
 const RULES = {
-  'crew-spa.yml': { ignore: ['crew-app/**', 'docs/**', '**/*.md'], jobs: ['build'], steps: [
+  'crew-spa.yml': { ignore: [], jobs: ['build'], steps: [
     'Verify Web contract matches Android source of truth',
     'Validate shared role, Shorts and event contracts',
     'Install isolated quality toolchain', 'Install pinned Gitleaks CLI',
@@ -17,7 +17,7 @@ const RULES = {
   'quality-debt-audit.yml': { paths: ['scripts/quality-debt-*.mjs','scripts/debt-*.mjs','tests/quality-debt-audit.test.mjs','tests/helpers/shorts-archive.cjs','tests/shorts-content-5-39.test.js','tests/shorts-topic-precision.test.js','tests/live-sandbox.test.mjs','tests/crew-safe-update-journey.test.js','docs/quality-debt.md','.github/workflows/quality-debt-audit.yml'], jobs: ['audit'] },
   'koolo-full-regression.yml': { paths: ['docs/test-audit.md','.github/workflows/koolo-full-regression.yml'], jobs: ['full-regression'] },
   'crew-souls-native-tracker.yml': { paths: ['labs/crew-souls-native-tracker/**','.github/workflows/crew-souls-native-tracker.yml'], jobs: ['Test and build isolated Android tracking lab'] },
-  'merge-ready-tests.yml': { paths: ['.github/workflows/merge-ready-shadow.yml','.github/workflows/merge-ready-tests.yml','scripts/merge-ready.cjs','tests/merge-ready.test.js'], jobs: ['policy-tests'] }
+  'merge-ready-tests.yml': { paths: ['.github/workflows/merge-ready-shadow.yml','.github/workflows/merge-ready-tests.yml','scripts/merge-ready.cjs','tests/merge-ready.test.js','scripts/ci-fast-path.cjs','tests/ci-fast-path.test.js','.github/workflows/crew-spa.yml'], jobs: ['policy-tests'] }
 };
 
 function match(path, pattern) {
@@ -76,7 +76,7 @@ function policy({pr,files,comments,reviews,threads,moreThreads,headRepositoryId}
     return verdict('pending','Mergeability or protections unresolved');
   return verdict('success','Policy checks passed');
 }
-function assessRun(pr, rule, runs, jobs) {
+function assessRun(pr, rule, runs, jobs, files=[]) {
   const current=runs.filter(r=>r.event==='pull_request' && r.head_sha===pr.head.sha &&
     r.head_repository?.id===pr.head.repo.id && r.pull_requests?.some(p=>p.number===pr.number &&
       p.head?.sha===pr.head.sha && p.base?.ref===pr.base.ref && p.base?.sha===pr.base.sha))
@@ -87,7 +87,25 @@ function assessRun(pr, rule, runs, jobs) {
     return verdict('failure','Missing or non-successful workflow jobs');
   for(const name of rule.jobs||[]) if(!jobs.some(j=>j.name===name))
     return verdict('failure','Missing required job '+name);
-  for(const name of rule.steps||[]) if(!jobs.some(j=>j.steps?.some(s=>s.name===name && s.conclusion==='success')))
+  let required=rule.steps||[];
+  if(rule===RULES['crew-spa.yml']){
+    const step=name=>jobs.find(j=>j.name==='build')?.steps?.find(s=>s.name===name)?.conclusion;
+    if(step('Classify exact PR diff (trusted base)')!=='success')
+      return verdict('failure','Missing successful trusted-base classification');
+    const docs=step('Validate documentation fast path')==='success';
+    const phrases=step('Validate phrase-catalog fast path')==='success';
+    if(docs&&phrases)return verdict('failure','Conflicting fast-path evidence');
+    if(docs||phrases){
+      const expected=docs
+        ? files.length>0&&files.every(f=>['added','modified'].includes(f.status)&&/^docs\/[a-zA-Z0-9_./-]+\.md$/.test(f.filename))
+        : files.length===1&&files[0].status==='modified'&&files[0].filename==='web-spa/src/teacher/dailyPhrases.ts';
+      if(!expected||step('Run npm run build:web')!=='skipped'||step('Run npm run check:bundle')!=='skipped')
+        return verdict('failure','Unexpected fast-path scope or build evidence');
+      required=docs?['Install pinned Gitleaks CLI','Validate documentation fast path']
+        :required.filter(n=>!['Run npm run build:web','Run npm run check:bundle'].includes(n)).concat('Validate phrase-catalog fast path');
+    }
+  }
+  for(const name of required) if(!jobs.some(j=>j.steps?.some(s=>s.name===name && s.conclusion==='success')))
     return verdict('failure','Missing successful step '+name);
   return verdict('success','Exact-head/base workflow passed');
 }
@@ -197,7 +215,7 @@ async function execute({github,context,core}) {
           const runs=await list(api.actions.listWorkflowRuns,{workflow_id:name,event:'pull_request',head_sha:head});
           const current=latestRun(pr,runs);
           const jobs=current?.conclusion==='success' ? await list(api.actions.listJobsForWorkflowRunAttempt,{run_id:current.id,attempt_number:current.run_attempt}):[];
-          result=assessRun(pr,RULES[name],runs,jobs);
+          result=assessRun(pr,RULES[name],runs,jobs,files);
           if(result.state!=='success'){result.reason=name+': '+result.reason;break;}
         }
         if(result.state==='success'){
