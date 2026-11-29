@@ -7,7 +7,7 @@ import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {vocabularyTopicGroup} from "./vocabularyTopics";
 import {useTeacherStore} from "../store/teacherStore";
 import {teacherText} from "./teacherLocale";
-import {contentReady,ensureVocabularyContent,localizedVocabulary} from "./vocabularyContent";
+import {localizedVocabulary} from "./vocabularyContent";
 import {type VocabularyWord} from "./vocabularyCatalog";
 import {chooseVocabulary,vocabularyChoices,nativeVocabularyChoicesReady} from "./vocabularyQueue";
 import {placementState,placementLabel,recordPlacement} from "./adaptivePlacement";
@@ -33,8 +33,6 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
  const[speechError,setSpeechError]=useState(""),[savedExample,setSavedExample]=useState("");
  const answerLockRef=useRef(false); // Synchronous guard against rapid double taps before React re-renders.
  const autoNextTimeoutRef=useRef<ReturnType<typeof setTimeout>|null>(null);
- const[refresh,setRefresh]=useState(0);
- const[contentError,setContentError]=useState("");
  const[score,setScore]=useState(()=>placementState(language).score);
  const[done,setDone]=useState(()=>todayVocabulary(language));
  const[streak,setStreak]=useState(0);
@@ -44,10 +42,8 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
  const[feedback,setFeedback]=useState(()=>teacherText(native,"vocabQuestion"));
  const[showCompletion,setShowCompletion]=useState(()=>todayVocabulary(language)>=DAILY_GOAL);
  const[continueAfterGoal,setContinueAfterGoal]=useState(false);
- // Keep the choices stable for the entire question, even if translation finishes
- // while the learner is reading or selecting an answer.
+ // Keep the choices stable while the learner reads or selects an answer.
  const options=useMemo(()=>vocabularyChoices(word,native,language),[word,native,language]);
- const needsContent=useMemo(()=>!contentReady(native,score,language),[native,score,refresh,language]);
  const usingFallback=native!=="zh-TW"&&!nativeVocabularyChoicesReady(native,language);
  const stats=vocabStats(localizedVocabulary(native,language).map(x=>x[0]),language);
 
@@ -60,16 +56,6 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
    .catch(error=>{console.warn("[learning-speech]",error);setSpeechError(t("vocabulary.speechFailed"))});
  }
 
- useEffect(()=>{
-  let cancelled=false;
-  setContentError("");
-  void ensureVocabularyContent(native,score,language).then(()=>{
-   if(!cancelled)setRefresh(v=>v+1);
-  }).catch(e=>{
-   if(!cancelled)setContentError(e instanceof Error?e.message:t("vocabulary.contentError"));
-  });
-  return()=>{cancelled=true};
- },[native,Math.floor(score/20),language]);
 
  function answer(choice:string){
   if(answerLockRef.current||revealed||showCompletion)return;
@@ -152,9 +138,7 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
      <button className="btn secondary small" type="button" onClick={()=>pronounce(word[0],true)}>{t("vocabulary.listenSlow")}</button>
     </div>
     {speechError&&<p className="crew-vocab-voice-error" role="alert">{speechError}</p>}
-    {needsContent&&<p className="crew-learning-translation-note" role="status">{usingFallback?t("vocabulary.fallbackNotice"):t("vocabulary.partialNotice")}
-     {contentError&&<button className="btn secondary small" onClick={()=>{setContentError("");void ensureVocabularyContent(native,score,language).then(()=>setRefresh(v=>v+1)).catch(e=>setContentError(String(e)))}}>{t("vocabulary.retry")}</button>}
-    </p>}
+    {usingFallback&&<p className="crew-learning-translation-note" role="status">{t("vocabulary.fallbackNotice")}</p>}
     <div className="quiz-list" role="group" aria-label={t("vocabulary.pickMeaning")}>
      {options.map((choice,index)=><button key={choice} className={"quiz-choice "+(revealed?(choice===word[1]?"correct":choice===picked?"wrong":""):"")} disabled={revealed} onClick={()=>answer(choice)} aria-label={String.fromCharCode(65+index)+". "+choice}>
       <span className="crew-learning-choice-letter" aria-hidden="true">{String.fromCharCode(65+index)}</span>
