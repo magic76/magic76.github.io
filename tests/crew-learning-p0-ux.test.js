@@ -48,24 +48,21 @@ test("course track has featured next lesson and accessible expandable units inst
  assert.match(css,/\.crew-learning-question \.quiz-choice\{[^}]*min-height:96px/);
 });
 
-test("course grading is visible before returning and saved before unlocking the next lesson",()=>{
+test("course completion uses local practice and keeps prior scores without generating new ones",()=>{
  const live=read("web-spa/src/teacher/LivePage.tsx")+"\n"+read("web-spa/src/teacher/TeacherLiveResults.tsx");
  const method=live.slice(live.indexOf(" const endAndReturn=async()=>{"),live.indexOf(" const sessionActive="));
  const stop=method.indexOf("await live.stop(true)");
- const assess=method.indexOf("evaluateCourseSession(course,done.turns,done.report)");
- const save=method.indexOf("saveLessonProgress(course.id,result.stars,result.score)");
- const finished=method.indexOf("setCourseResult({done:result.done");
- assert.ok(stop>=0&&assess>stop&&save>assess&&finished>save);
+ const save=method.indexOf("saveVoicePracticeProgress(course.id,saved.turns)");
+ const finished=method.indexOf("setCourseResult({durationMs:");
+ assert.ok(stop>=0&&save>stop&&finished>save);
  assert.match(method,/setEndingCourse\(true\)/);
- assert.match(method,/setEvaluating\(true\)/);
- assert.match(method,/Promise\.race\(\[/);
- assert.match(method,/if\(course\)setEvaluating\(false\)/);
- assert.match(method,/if\(course&&!evaluating&&\(courseResult\|\|evaluationError\)\)navigate/);
+ assert.doesNotMatch(live,/evaluateCourseSession|live\.evaluating|live\.course\.score|overall_score/);
  assert.match(live,/nextUnlockedLesson\(course\.trackId\)/);
  assert.match(live,/role="alert"/);
  const progress=read("web-spa/src/teacher/courseProgress.ts");
  assert.match(progress,/Math\.max\(old\.stars,stars\)/);
  assert.match(progress,/old\.completed\|\|stars>=1/);
+ assert.match(progress,/data\[id\]=\{\.\.\.old,completed:true,lastCompletedTime:Date\.now\(\)\}/);
 });
 
 test("the new learning UI is localized in both existing languages",()=>{

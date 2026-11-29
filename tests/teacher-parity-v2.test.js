@@ -66,7 +66,7 @@ test("Web roleplay and camera parity remain enforced",()=>{
  const socket=read("crew-live.js");
  assert.ok(policy.includes("Never provide unsolicited corrections"));
  assert.ok(policy.includes("buildRoleplayMemoryContext"));
- assert.ok(live.includes("evaluateCourseSession"));
+ assert.ok(live.includes("saveVoicePracticeProgress")&&!live.includes("evaluateCourseSession"));
  assert.ok(!live.includes("scoreCourseSession"));
  assert.ok(service.includes("mission_results"));
  assert.ok(cam.includes("visibilitychange")&&cam.includes("FRAME_INTERVAL_MS=3500"));
