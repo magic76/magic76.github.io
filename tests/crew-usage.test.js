@@ -358,3 +358,16 @@ test("home friend journey accepts only the six fixed stages",async()=>{
  }
  assert.equal(points.length,6);
 });
+
+
+test("guest startup diagnostics accept only bounded codes and remain distinct from legacy totals",async()=>{
+ const {onRequestPost}=compile("functions/api/usage/event.ts");
+ const points=[],env={ANALYTICS_ENGINE:{writeDataPoint:p=>points.push(p)}};
+ for(const detail of ["guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start"])assert.equal((await onRequestPost({request:request({...payload,event:"guest_trial_diagnostic",detail}),env})).status,204,detail);
+ for(const detail of ["teacher","private-token","https://example.test/private"])assert.equal((await onRequestPost({request:request({...payload,event:"guest_trial_diagnostic",detail}),env})).status,400);
+ assert.equal((await onRequestPost({request:request({...payload,event:"app_opened",detail:"guest_voice_start"}),env})).status,400);
+ assert.equal(points.length,15);
+ const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
+ assert.ok(starter.includes('else if(stage!=="session")trackUsageEvent'));
+ assert.ok(starter.includes('invalidateGuestTrialConfig();setChallenge("")'));
+});

@@ -22,7 +22,7 @@ const events=new Set([
   "fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_identity_shared","fortune_identity_feedback","fortune_identity_copy_link",
   "gemini_key_missing","gemini_key_verified",
   "guest_trial_entry_view","guest_trial_unavailable","guest_trial_start_click","guest_trial_mic_denied","guest_trial_setup_failed",
-  "guest_trial_token_issued","guest_trial_token_failed","guest_trial_connected","guest_trial_connect_failed","guest_trial_ended",
+  "guest_trial_token_issued","guest_trial_token_failed","guest_trial_connected","guest_trial_connect_failed","guest_trial_ended","guest_trial_diagnostic",
   "home_friend_chat","home_friend_journey","home_entry_click","explore_entry_click","menu_open","menu_item_click","route_load_error","route_asset_error_context",
   "pwa_install_view","pwa_install_click","pwa_install_dismiss","pwa_install_success",
   "home_live_bubble_view","home_live_bubble_click","home_live_bubble_connected","home_live_bubble_conversation",
@@ -35,7 +35,7 @@ const events=new Set([
   "research_article_open","research_article_saved","research_article_completed","research_source_open",
   "circle_thread_open","circle_post_published","circle_comment_posted"
 ]);
-const details=new Set(["","ed_ending","travel_english","bazi","tarot","vedic","bazi_yes","bazi_partly","bazi_no","tarot_yes","tarot_partly","tarot_no","vedic_yes","vedic_partly","vedic_no","shorts_home","shorts_feed",
+const details=new Set(["","guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start","ed_ending","travel_english","bazi","tarot","vedic","bazi_yes","bazi_partly","bazi_no","tarot_yes","tarot_partly","tarot_no","vedic_yes","vedic_partly","vedic_no","shorts_home","shorts_feed",
   "under_1m","from_1_to_3m","from_3_to_10m","over_10m",
   "under_1s","from_1_to_3s","from_3_to_8s","over_8s",
   "teacher","friend","under_15s","from_15_to_45s","from_45_to_60s","from_60_to_120s","from_120_to_180s","from_180_to_300s",
@@ -44,6 +44,7 @@ const details=new Set(["","ed_ending","travel_english","bazi","tarot","vedic","b
   "android_app_google_play",
   "voice","demo","live","person","object","place","manual","render_error","unsupported",
   "nonsense","crazy-court","taboo","1a2b","number-bomb","memory","gomoku","connect4","reversi","twenty-questions","mystery","werewolf"]);
+const guestDiagnostics=new Set(["guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start"]);
 const routeAssetContexts=new Set(["home","friend","teacher","learn","play","fortune","explore","other"]);
 const homeFriendJourney=/^(fresh|resume)_(pick|verify|reply)$/;
 const homeFriendStage=/^(funny|casual|resume|fresh)_(pick|verify|reply|second)$/;
@@ -76,7 +77,7 @@ export async function onRequestPost({request,env}:Context):Promise<Response>{
   if(typeof value.event!=="string"||!events.has(value.event)||
      typeof value.visitorId!=="string"||!identifier.test(value.visitorId)||
      typeof value.sessionId!=="string"||!identifier.test(value.sessionId)||
-     typeof value.detail!=="string"||!(value.event==="home_friend_chat"?homeFriendStage.test(value.detail):value.event==="home_friend_journey"?homeFriendJourney.test(value.detail):value.event==="route_asset_error_context"?routeAssetContexts.has(value.detail):details.has(value.detail))||
+     typeof value.detail!=="string"||!(value.event==="home_friend_chat"?homeFriendStage.test(value.detail):value.event==="home_friend_journey"?homeFriendJourney.test(value.detail):value.event==="route_asset_error_context"?routeAssetContexts.has(value.detail):value.event==="guest_trial_diagnostic"?guestDiagnostics.has(value.detail):details.has(value.detail)&&!guestDiagnostics.has(value.detail))||
      (value.platform!==undefined&&(typeof value.platform!=="string"||!platforms.has(value.platform)))){
     return json({error:"Invalid event"},400);
   }
