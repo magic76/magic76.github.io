@@ -205,8 +205,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
  })();
 
  const learnTools=[
-  {to:"/teacher/vocabulary",icon:"cards" as IconName,title:tTeacher("learn.vocab"),desc:tTeacher("learn.vocabDesc")},
-  {to:"/teacher/phrasebook",icon:"chat" as IconName,title:tTeacher("learn.phrases"),desc:tTeacher("learn.phrasesDesc")},
+  {to:"/teacher/vocabulary",icon:"cards" as IconName,title:en?"Words & phrases":"單字與片語",desc:en?"Words, useful expressions and listening":"單字、實用片語與聽力"},
   {to:"/teacher/pronunciation",icon:"mic" as IconName,title:tTeacher("learn.pronunciation"),desc:tTeacher("learn.pronunciationDesc")},
   {to:"/teacher/textbook",icon:"book" as IconName,title:tTeacher("learn.textbook"),desc:tTeacher("learn.textbookDesc")}
  ];

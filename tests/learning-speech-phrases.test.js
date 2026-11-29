@@ -49,7 +49,8 @@ test("phrasebook is an audio learning loop with daily phrases, shadowing, listen
  assert.match(phrases,/Sounds good to me\./);
  assert.match(deck,/language\?:string/);
  assert.match(deck,/language\+"\|"\+input\.originalText/);
- assert.match(hub,/to:"\/teacher\/phrasebook"/);
+ assert.match(hub,/to:"\/teacher\/vocabulary"/);
+ assert.match(read("web-spa/src/teacher/LearningStudyNav.tsx"),/to:"\/teacher\/phrasebook"/);
 });
 
 test("Zoe replies can be listened to and deliberately saved into the same phrase deck",()=>{

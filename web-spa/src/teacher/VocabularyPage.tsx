@@ -15,6 +15,7 @@ import {incrementTodayVocabulary,recordVocab,todayVocabulary,vocabStats} from ".
 import {trackUsageEvent} from "../analytics/usage";
 import {speakLearningText} from "./learningSpeech";
 import {addDeckItem} from "./learningDeck";
+import {LearningStudyNav,SaveStudyItem} from "./LearningStudyNav";
 import "./learningFlow.css";
 
 const DAILY_GOAL=20;
@@ -123,6 +124,7 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
 
  return <div className="crew-learning-focus">
   {stringsReady&&<Link className="crew-learn-back-small" to="/learn"><Arrow direction="left"/> {tToday("learnToday.backToLearn")}</Link>}
+  <LearningStudyNav active="vocabulary"/>
   <section className="crew-learning-quiz" aria-label={t("vocabulary.title")}>
    <div className="crew-learning-quiz-top">
     <div><span className="kicker">{t("vocabulary.kicker")}</span><h1>{t("vocabulary.title")}</h1></div>
@@ -162,6 +164,7 @@ function VocabularySession({language}:{language:NonNullable<ReturnType<typeof le
     </div>
     {revealed&&<div className="crew-learning-answer-feedback" role="status">
      <strong>{feedback} {picked!==word[1]&&" · "+word[1]}</strong>
+     <SaveStudyItem key={word[0]} text={word[0]} translation={word[1]} language={language} category="vocab"/>
      {word[2]&&<p>{word[2]}</p>}{word[2]&&<div className="crew-vocab-example-actions">
       <button className="btn secondary small" type="button" onClick={()=>pronounce(word[2])}>🔊 {t("vocabulary.listenExample")}</button>
       <button className="btn secondary small" type="button" disabled={savedExample===word[2]} onClick={()=>{addDeckItem({category:"phrase",originalText:word[2],translation:"",notes:t("vocabulary.fromWord",{word:word[0]}),language});setSavedExample(word[2])}}>{savedExample===word[2]?t("vocabulary.saved"):t("vocabulary.saveExample")}</button>

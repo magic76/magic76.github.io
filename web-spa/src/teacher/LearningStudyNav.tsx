@@ -1,0 +1,33 @@
+import {useState} from "react";
+import {Link} from "react-router-dom";
+import {useTranslation} from "react-i18next";
+import {learningLanguageCode} from "./learningLanguages";
+import {addDeckItem,readLearningDeck,type DeckCategory} from "./learningDeck";
+type StudyView="vocabulary"|"phrasebook"|"listening"|"review";
+export function LearningStudyNav({active}:{active:StudyView}){
+ const {t,i18n}=useTranslation("teacher"),zh=(i18n.resolvedLanguage||"en").startsWith("zh");
+ const tabs:{id:StudyView;to:string;label:string}[]=[
+  {id:"vocabulary",to:"/teacher/vocabulary",label:t("learn.vocab")},
+  {id:"phrasebook",to:"/teacher/phrasebook",label:t("learn.phrases")},
+  {id:"listening",to:"/teacher/phrasebook?view=listening",label:zh?"聽力":"Listening"},
+  {id:"review",to:"/teacher/phrasebook?view=review",label:zh?"收藏複習":"Saved review"}
+ ];
+ return <nav aria-label={zh?"自主練習":"Self-study"} className="actions" style={{display:"flex",flexWrap:"wrap",gap:8}}>{tabs.map(tab=><Link key={tab.id} to={tab.to} className={"btn small "+(active===tab.id?"primary":"secondary")} aria-current={active===tab.id?"page":undefined}>{tab.label}</Link>)}</nav>;
+}
+export function SaveStudyItem({text,translation="",notes="",language,category,label}:{text:string;translation?:string;notes?:string;language:string;category:DeckCategory;label?:string}){
+ const {t,i18n}=useTranslation("teacher"),zh=(i18n.resolvedLanguage||"en").startsWith("zh");
+ const [status,setStatus]=useState<"idle"|"saved"|"error">("idle");
+ function save(){
+  try{
+   const existing=readLearningDeck();
+   const code=learningLanguageCode(language),normalized=text.trim().toLowerCase();
+   if(!existing.some(item=>(item.language?learningLanguageCode(item.language):"en")===code&&item.originalText.trim().toLowerCase()===normalized)){
+    // Keep existing review history and notes intact; do not evict old cards at capacity.
+    if(existing.length>=200)throw new Error("Collection is full");
+    addDeckItem({category,originalText:text,translation,notes,language});
+   }
+   setStatus("saved");
+  }catch{setStatus("error")}
+ }
+ return <span><button type="button" className="btn secondary small" disabled={status==="saved"} onClick={save}>{status==="saved"?t("vocabulary.saved"):label||t("phrasebook.save")}</button>{status==="error"&&<small role="alert">{zh?"收藏失敗，請重試。":"Could not save. Please retry."}</small>}</span>;
+}
