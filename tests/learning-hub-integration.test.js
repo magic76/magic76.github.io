@@ -11,4 +11,7 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.ok(read("teacher/CourseBriefing.tsx").includes("SaveStudyItem"));
  assert.ok(read("teacher/TopicCourseMaterial.tsx").includes("SaveStudyItem"));
  assert.ok(nav.includes("readLearningDeck();"));
+ assert.ok(nav.includes("existing.some("));
+ assert.ok(read("teacher/LearningSnapshot.tsx").includes("view=review&due=1"));
+ assert.ok(read("teacher/MyPage.tsx").includes("view=review"));
 });

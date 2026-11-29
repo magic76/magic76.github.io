@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
+import {learningLanguageCode} from "./learningLanguages";
 import {addDeckItem,readLearningDeck,type DeckCategory} from "./learningDeck";
 type StudyView="vocabulary"|"phrasebook"|"listening"|"review";
 export function LearningStudyNav({active}:{active:StudyView}){
@@ -18,8 +19,13 @@ export function SaveStudyItem({text,translation="",notes="",language,category,la
  const [status,setStatus]=useState<"idle"|"saved"|"error">("idle");
  function save(){
   try{
-   readLearningDeck();
-   addDeckItem({category,originalText:text,translation,notes,language});
+   const existing=readLearningDeck();
+   const code=learningLanguageCode(language),normalized=text.trim().toLowerCase();
+   if(!existing.some(item=>(item.language?learningLanguageCode(item.language):"en")===code&&item.originalText.trim().toLowerCase()===normalized)){
+    // Keep existing review history and notes intact; do not evict old cards at capacity.
+    if(existing.length>=200)throw new Error("Collection is full");
+    addDeckItem({category,originalText:text,translation,notes,language});
+   }
    setStatus("saved");
   }catch{setStatus("error")}
  }
