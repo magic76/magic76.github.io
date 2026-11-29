@@ -39,6 +39,7 @@ export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:s
     <span className="crew-section-card-icon"><Icon name={tool.icon}/></span>
     <span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{tool.desc}</small></span>
    </Link>)}
+   {englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/teacher/confusing-words"><span className="crew-section-card-icon"><Icon name="book"/></span><span className="crew-section-card-copy"><strong>{zh?"易混淆單字":"Confusing English words"}</strong><small>{zh?"用法比較、例句與互動測驗":"Usage, examples and quizzes"}</small></span></Link>}
    {hasVocabulary&&<Link className="crew-section-card crew-learn-tool" to="/teacher/phrasebook?view=listening"><span className="crew-section-card-icon"><Icon name="mic"/></span><span className="crew-section-card-copy"><strong>{zh?"聽力練習":"Listening practice"}</strong><small>{zh?"聽音辨識實用表達":"Recognize useful expressions by ear"}</small></span></Link>}
    <Link className="crew-section-card crew-learn-tool" to="/teacher/reading-library"><span className="crew-section-card-icon"><Icon name="book"/></span><span className="crew-section-card-copy"><strong>{tTeacher("learn.library")}</strong><small>{zh?"閱讀與自主學習":"Read and study independently"}</small></span></Link>
   </div>
