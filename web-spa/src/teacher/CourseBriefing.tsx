@@ -2,7 +2,8 @@ import {liveCourseCopy,liveCourseHref} from "./liveCourseGuide";
 import {TopicCourseMaterial} from "./TopicCourseMaterial";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
-import {Link} from "react-router-dom";
+import {useLayoutEffect} from "react";
+import {Link,useLocation} from "react-router-dom";
 import type {CourseLesson} from "./courseCatalog";
 import {courseDisplayTitle,courseDisplayDescription,courseDisplayMission,courseDisplayWarmupGloss} from "./courseLocale";
 import {useTeacherStore} from "../store/teacherStore";
@@ -13,6 +14,13 @@ import "./learningFlow.css";
 /** UI language never changes the spoken practice target or mission evaluation. */
 export function CourseBriefing({lesson}:{lesson:CourseLesson}){
  const {t,i18n}=useTranslation("teacher");
+ const location=useLocation();
+ // The course list and article can share a pathname; reset on each article navigation.
+ useLayoutEffect(()=>{
+  if(location.hash==="#teaching-material"&&lesson.specialty){
+   document.getElementById("teaching-material")?.scrollIntoView({block:"start",behavior:"instant"});
+  }else window.scrollTo({top:0,left:0,behavior:"instant"});
+ },[lesson.id,lesson.specialty,location.key,location.hash]);
  const locale=i18n.resolvedLanguage||"en";
  const title=courseDisplayTitle(lesson,locale);
  const warmups=lesson.warmupPhrases||[];
@@ -30,7 +38,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    <Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>
     {liveCourseCopy(locale).start} <Arrow/>
    </Link>
-   {lesson.specialty?<a className="btn secondary crew-learning-full-cta" href="#teaching-material">{chinese?"閱讀教學文件":"Read teaching material"}</a>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
+   {lesson.specialty?<Link className="btn secondary crew-learning-full-cta" to={{pathname:location.pathname,search:location.search,hash:"#teaching-material"}}>{chinese?"閱讀教學文件":"Read teaching material"}</Link>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
    <h2>{t("briefing.goals",{count:lesson.missions.length})}</h2>
    <ol className="crew-course-briefing-missions">
