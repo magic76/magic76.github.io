@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {TalkSession,RelayResampler,encodePCM,decodePCM,MAX_TURNS,LIMIT_MS,setupFor} from "../web-spa/src/labs/talkSession.mjs";
 import {SCENARIOS,WAIT_MS,RECORD_MS,toPcm16} from "../web-spa/src/labs/guidedTalk.mjs";
-function fixture(mode="audio",guided=false){
+import {DEBATES,invitationHeard,debateInstruction} from "../web-spa/src/labs/debateTalk.mjs";
+function fixture(mode="audio",guided=false,debate){
  const sockets=[],events=[],timers=new Map();let seq=0;
- const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"}]},{
+ const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"}]},{
   now:()=>0,timer:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id},clear:id=>timers.delete(id),
   socket:()=>{const ws={readyState:1,bufferedAmount:0,sent:[],closed:false,send(raw){this.sent.push(JSON.parse(raw))},close(){this.closed=true;this.readyState=3}};sockets.push(ws);return ws},
   state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"])
@@ -164,4 +165,58 @@ test("all four scenarios provide three distinct questions and three optional exa
  for(const scenario of SCENARIOS){assert.equal(scenario.rounds.length,3);assert.equal(new Set(scenario.rounds.map(r=>r.question)).size,3);assert.ok(scenario.rounds.every(r=>r.hints.length===3))}
  assert.deepEqual([...toPcm16(new Float32Array([1,1,1,-1,-1,-1]),48000)],[32767,-32768]);
  assert.equal(toPcm16(new Float32Array(16000*21),16000).length,320000);
+});
+
+function speak(f,i,text){f.frame(i,text);f.complete(i)}
+const lastPrompt=(f,i)=>f.sockets[i].sent.at(-1).clientContent.turns[0].parts[0].text;
+test("debate starts from different opinions and invites only after context",()=>{
+ const f=fixture("audio",true,"late");f.setup();
+ assert.match(lastPrompt(f,0),/Being flexible/);
+ speak(f,0,"Things happen. What do you think?");
+ assert.match(lastPrompt(f,1),/Being on time/);
+ assert.match(lastPrompt(f,1),/Things happen/);
+ speak(f,1,"Time is valuable. What do you think?");
+ assert.equal(f.s.submitText("early"),false);
+ fire(f,700);
+ const p=f.events.filter(e=>e[0]==="prompt").at(-1);
+ assert.match(p[1].question,/Time is valuable/);assert.equal(p[2],0);
+ assert.equal(f.s.submitText("It depends on whether they texted."),true);
+ assert.match(lastPrompt(f,1),/whether they texted/);
+ speak(f,1,"That's a good distinction.");
+ assert.match(lastPrompt(f,0),/whether they texted/);
+ assert.match(lastPrompt(f,0),/React to the actual learner reply/);
+ f.s.stop();
+});
+test("debate allows up to four AI contributions, skips naturally without fabricating an answer",()=>{
+ const f=fixture("audio",true,"late");f.setup();
+ speak(f,0,"Sometimes buses are delayed.");speak(f,1,"People should send a message.");
+ speak(f,0,"Emergencies are different.");
+ assert.match(lastPrompt(f,1),/End with a natural, direct invitation/);
+ speak(f,1,"I still prefer punctuality.");
+ fire(f,700);fire(f,WAIT_MS);
+ assert.match(lastPrompt(f,0),/new example or angle/);
+ assert.equal(f.events.filter(e=>e[0]==="learner").length,0);
+ assert.equal(f.sockets[0].sent.some(m=>m.realtimeInput),false);
+ f.s.stop();assert.equal(f.timers.size,0);
+});
+test("debate voice response goes to inviter, then other actor sees actual transcript",()=>{
+ const f=fixture("audio",true,"phone");f.setup();
+ speak(f,0,"A quick message is fine.");speak(f,1,"Do you agree?");
+ fire(f,700);assert.equal(f.s.holdLearner(),true);
+ assert.equal(f.s.submitAudio(new Int16Array(6400).fill(1000)),true);
+ assert.ok(f.sockets[1].sent.some(m=>m.realtimeInput?.activityStart));
+ assert.equal(f.sockets[0].sent.some(m=>m.realtimeInput),false);
+ f.message(1,{serverContent:{inputTranscription:{text:"I put my phone away."}}});
+ speak(f,1,"That's considerate.");
+ assert.match(lastPrompt(f,0),/I put my phone away/);f.s.stop();
+});
+test("debate invitation detection is bounded and all topics have distinct initial stances",()=>{
+ assert.equal(invitationHeard("What do you think?"),true);
+ assert.equal(invitationHeard("I think it depends."),false);
+ assert.equal(invitationHeard("I wonder why."),false);
+ assert.equal(DEBATES.length,5);
+ for(const debate of DEBATES){
+  assert.notEqual(debate.sides[0],debate.sides[1]);
+  assert.match(debateInstruction({debate,index:0,history:[],count:0}),/do not invite/);
+ }
 });
