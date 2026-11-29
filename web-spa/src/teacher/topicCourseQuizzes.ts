@@ -6,7 +6,7 @@ const be:readonly SelfStudyQuestion[]=[
  {id:"be-2",prompt:"My sister ___ at home.",options:["am","are","is"],correctIndex:2,explanationZh:"My sister 是第三人稱單數，搭配 is。",explanationEn:"My sister is third-person singular, so use is."},
  {id:"be-3",prompt:"They ___ not tired.",options:["is","are","am"],correctIndex:1,explanationZh:"They 搭配 are，否定詞 not 放在 are 後。",explanationEn:"Use are with they and put not after are."},
  {id:"be-4",prompt:"___ you a new student?",options:["Is","Am","Are"],correctIndex:2,explanationZh:"You 搭配 are，疑問句把 Are 放在主詞前。",explanationEn:"Use are with you and place it before the subject in a question."},
- {id:"be-5",prompt:"The two books ___ on the desk.",options:["is","are","am"],correctIndex:1,explanationZh:"The two books 是複數主詞，搭配 are。",explanationEn:"The two books is a plural subject, so use are."}
+ {id:"be-5",prompt:"The two books ___ on the desk.",options:["is","are","am"],correctIndex:1,explanationZh:"The two books 是複數主詞，搭配 are。",explanationEn:"The subject refers to two books, so use plural are."}
 ];
 const present:readonly SelfStudyQuestion[]=[
  {id:"present-1",prompt:"He ___ coffee every morning.",options:["drink","drinks","drinking"],correctIndex:1,explanationZh:"Every morning 表示習慣，第三人稱單數 he 的動詞加 -s。",explanationEn:"Every morning signals a routine; add -s with third-person singular he."},
@@ -17,7 +17,7 @@ const present:readonly SelfStudyQuestion[]=[
 ];
 const articles:readonly SelfStudyQuestion[]=[
  {id:"articles-1",prompt:"She bought ___ umbrella. (First mention.)",options:["a","an","the"],correctIndex:1,explanationZh:"Umbrella 以母音音素開頭，首次提到的單數可數名詞使用 an。",explanationEn:"Umbrella begins with a vowel sound; use an for the first mention."},
- {id:"articles-2",prompt:"He is ___ university student.",options:["an","the","a"],correctIndex:2,explanationZh:"University 雖以 u 開頭，但發音先是 /j/ 子音，因此用 a。",explanationEn:"University starts with a /j/ consonant sound, so use a."},
+ {id:"articles-2",prompt:"He is ___ university student. (Use an indefinite article.)",options:["an","the","a"],correctIndex:2,explanationZh:"University 雖以 u 開頭，但發音先是 /j/ 子音，因此用 a。",explanationEn:"University starts with a /j/ consonant sound, so use a."},
  {id:"articles-3",prompt:"I found a key. ___ key was under the sofa.",options:["The","A","An"],correctIndex:0,explanationZh:"第二次提到前句的同一把鑰匙，使用定冠詞 the。",explanationEn:"The second sentence refers to the same key, so use the."},
  {id:"articles-4",prompt:"Choose the natural phrase: ___ honest person.",options:["a","an","no article"],correctIndex:1,explanationZh:"Honest 的 h 不發音，開頭是母音音素，因此使用 an。",explanationEn:"The h in honest is silent, so the word starts with a vowel sound and takes an."},
  {id:"articles-5",prompt:"___ water is essential for life. (Water in general.)",options:["A","The","No article"],correctIndex:2,explanationZh:"泛指不可數名詞 water 時通常不加冠詞。",explanationEn:"Use no article for the mass noun water when speaking generally."}
@@ -27,4 +27,4 @@ export const TOPIC_COURSE_QUIZZES:Readonly<Record<string,readonly SelfStudyQuest
  grammar_a1_present:present,
  grammar_a1_articles:articles
 };
-export function topicCourseQuiz(id:string):readonly SelfStudyQuestion[]{return TOPIC_COURSE_QUIZZES[id]||[]}
+export function topicCourseQuiz(id:string):readonly SelfStudyQuestion[]{return Object.hasOwn(TOPIC_COURSE_QUIZZES,id)?TOPIC_COURSE_QUIZZES[id]:[]}
