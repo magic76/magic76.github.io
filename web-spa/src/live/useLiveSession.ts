@@ -6,6 +6,7 @@ import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelM
 import{turnTimingForLevel}from"./turnTiming";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,type LiveSession,type LiveSessionOptions,type LiveTurn} from "../lib/runtime";
+import {getLgRemoteMic} from "../tv/remoteMic";
 import {ConversationFlowState,type ConversationFlowKind} from "./conversationFlow";
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
 
@@ -309,6 +310,7 @@ export function useLiveSession(config:Config){
    let learnerSpoke=false,aiReplied=false;
    const sessionContext=configRef.current.resolveSessionContext?.()||configRef.current;
    const session=new window.CrewLive.Session({
+    remoteMic:configRef.current.pageKey==="teacher"?getLgRemoteMic():undefined,
     createPlaybackRoute:configRef.current.createPlaybackRoute,
     separateCaptureContext:configRef.current.separateCaptureContext,
     guestAccessToken:grant?.token,
