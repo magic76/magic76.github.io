@@ -22,7 +22,9 @@
     "verify:commit": "node scripts/quality.mjs commit",
     "verify:push": "node scripts/quality.mjs push",
     "verify": "node scripts/quality.mjs verify",
-    "test:quality": "node --test tests/quality-gates.test.mjs"
+    "test:quality": "node --test tests/quality-gates.test.mjs",
+    "audit:debt:static": "node scripts/quality-debt-audit.mjs",
+    "audit:debt:tests": "node scripts/quality-debt-tests.mjs"
   },
   "dependencies": {
     "i18next": "^25.0.0",
