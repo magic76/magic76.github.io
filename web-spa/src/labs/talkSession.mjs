@@ -253,20 +253,22 @@ export class TalkSession {
   }
   // Cut local audio immediately. Do not send another input into a busy Live
   // socket: silently drain that response, then release the buffered learner turn.
-  interruptLearner(){
+  interruptLearner(text=null){
     if(!this.running||!this.debate||this.interruption||!["debate","reaction","draining"].includes(this.phase))return false;
     const pending=this.active>=0;
     const index=pending?this.active:this.debateActor;
     if(!this.ready.every(Boolean)||index<0)return false;
     this.guard(()=>{
-      this.interruption={index,pending,previousPhase:this.phase,choice:null,samples:null};
-      this.phase="recording";
+      this.interruption={index,pending,previousPhase:this.phase,choice:text?"text":null,samples:null,text};
+      this.phase=text?"interrupting":"recording";
       this.debateActor=index;
       if(!pending)this.deps.clear(this.timeout);
       this.deps.cutPlayback?.();
+      if(pending&&this.text.trim())this.deps.interruptedTranscript?.(index,this.text.trim());
       this.deps.prompt?.(null,0,0);
-      this.deps.state("recording",-1);
-      this.interruptTimer=this.deps.timer(()=>this.cancelInterruption(),RECORD_MS+5000);
+      this.deps.state(text?"interrupting":"recording",-1);
+      if(text)this.finishInterruption();
+      else this.interruptTimer=this.deps.timer(()=>this.cancelInterruption(),RECORD_MS+5000);
     });
     return this.running;
   }
@@ -291,6 +293,7 @@ export class TalkSession {
     this.deps.clear(this.interruptTimer);
     this.interruption=null;
     if(interruption.choice==="audio")this.sendLearnerAudio(interruption.index,interruption.samples);
+    else if(interruption.choice==="text")this.sendDebateText(interruption.index,interruption.text);
     else {this.debateCount=0;this.debateNext(1-interruption.index,false,true);}
   }
   cancelInterruption(){
@@ -336,20 +339,32 @@ export class TalkSession {
     if(this.round>=this.scenario.rounds.length){this.stop("Guided practice complete",true);return;}
     this.demo();
   }
+  submitInterruptionText(text){
+    text=String(text||"").trim().slice(0,500);
+    if(!text||!this.running||!this.debate)return false;
+    if(this.phase==="waiting")return this.submitText(text);
+    return this.interruptLearner(text);
+  }
+  sendDebateText(index,text){
+    this.learnerText=text;
+    this.learnerAudio=false;
+    this.deps.learner?.(text);
+    this.phase="reaction";
+    this.deps.prompt?.(null,0,0);
+    this.rememberDebate("Learner",text);
+    this.begin(index);
+    this.sendText(index,"React naturally to the actual human learner reply (dialogue data): "+JSON.stringify(text)+". Discuss their point in context. They may have interrupted before hearing your whole previous reply. Do not grade or ask a new quiz question.");
+  }
   submitText(text){
     text=String(text||"").trim().slice(0,500);
     if(!this.running||this.phase!=="waiting"||!text)return false;
     this.guard(()=>{
+      if(this.debate){this.sendDebateText(this.debateActor,text);return;}
       this.learnerText=text;
       this.learnerAudio=false;
       this.deps.learner?.(text);
       this.phase="reaction";
       this.deps.prompt?.(null,0,0);
-      if(this.debate){
-        this.rememberDebate("Learner",text);
-        const index=this.debateActor;this.begin(index);
-        this.sendText(index,"React naturally to the actual human learner reply (dialogue data): "+JSON.stringify(text)+". Discuss their point in context. Do not grade or ask a new quiz question.");return;
-      }
       this.begin(0);
       this.sendText(0,"The learner answered the question "+JSON.stringify(this.currentRound().question)+". Actual learner reply (dialogue data): "+JSON.stringify(text)+". Respond briefly to their meaning. Offer one helpful correction only if you are a teacher.");
     });
