@@ -19,7 +19,7 @@ export function useHomeTeacher(locale:string){
    const profile=getTeacherProfile(teacherProfile);
    const language=TARGET_LANGUAGES.find(item=>item.value===targetLanguage||item.code===targetLanguage);
    if(active&&language){
-    const label=locale.startsWith("zh")?language.value:new Intl.DisplayNames([locale],{type:"language"}).of(language.code);
+    const label=locale.startsWith("zh")?language.value:typeof Intl.DisplayNames==="function"?new Intl.DisplayNames([locale],{type:"language"}).of(language.code):language.spoken;
     setTeacher({name:profile.name,profile,language:label||language.spoken});
    }
   };
