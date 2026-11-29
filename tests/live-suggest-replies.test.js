@@ -79,7 +79,7 @@ test("latest suggestions are nested inside the AI bubble and transcript remains 
  assert.match(hook,/setGroups\(\[next\]\)/);
  assert.match(page,/suggestions=\{replyHints\.groups\.at\(-1\)\|\|\[\]\}/);
  assert.doesNotMatch(page,/<SuggestedReplies/);
- assert.match(menu,/aria-pressed=\{hintsEnabled\} disabled=\{hintsLocked\}/);
+ assert.match(menu,/aria-checked=\{hintsEnabled\} disabled=\{hintsLocked\}/);
  assert.ok(Buffer.byteLength(page)<26000);
 });
 

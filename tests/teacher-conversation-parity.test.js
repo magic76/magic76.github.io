@@ -84,7 +84,7 @@ test("teacher natural coaching respects all language modes and does not inject c
   assert.match(prompt,/Do not turn personal anecdotes into the center/);
  }
  const live=read("web-spa/src/teacher/LivePage.tsx");
- assert.match(live,/simple, level-appropriate speaking opportunity/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/simple, level-appropriate speaking opportunity/);
  assert.match(live,/not a fictional personal-life anecdote/);
  assert.doesNotMatch(live,/nextTeacherLifeOpening|teacherLifeBookPrompt/);
  assert.match(live,/fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);

@@ -76,7 +76,7 @@ test("Only teacher board uses director tools and quiz gate; no persistence added
  assert.match(page,/onNavigate=\{index=>navigateCard\(focusedCard\.id,index\)\}/);
  assert.doesNotMatch(page,/localStorage\.setItem|saveLive\(/);
  assert.match(card,/revealCount/);
- assert.match(card,/disabled=\{!answered\|\|index===card\.questions\.length-1\}/);
+ assert.match(card,/disabled=\{\(!answered&&!readOnly\)\|\|index===card\.questions\.length-1\}/);
 });
 
 test("The teacher may give a bounded clue while waiting, without advancing a quiz",()=>{

@@ -27,8 +27,8 @@ test("Teacher main and advanced selector and Friend selector share 12 real targe
  const friends=read("web-spa/src/friends/FriendsPage.tsx");
  // Tutor now shares one real 12-choice selector across main and advanced settings.
  assert.equal((tutor.match(/TARGET_LANGUAGES\.map\(x=>x\.value\)/g)||[]).length,1);
- assert.equal((friends.match(/TARGET_LANGUAGES\.map\(x=>x\.value\)/g)||[]).length,1);
- for(const source of [tutor,friends]){
+ // Friend conversations inherit the same target language selected from the 12-choice tutor selector.\n assert.match(friends,/const language=useTeacherStore\(s=>s\.targetLanguage\)/);
+ for(const source of [tutor]){
   assert.match(source,/import \{TARGET_LANGUAGES\} from "\.\.\/teacher\/targetLanguages"/);
   assert.doesNotMatch(source,/\["英文","日文","韓文","西班牙文","法文"\]/);
  }
