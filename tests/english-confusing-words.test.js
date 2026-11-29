@@ -51,7 +51,7 @@ test("confusing words has English discovery, stable direct routes, navigation an
  assert.match(hub,/englishSelfStudy&&<Link[^>]+to="\/teacher\/confusing-words"/);
  assert.match(page,/confusingWordsTopic\(slug\)/);
  assert.match(page,/slug&&!topic/);
- assert.match(page,/to=\{root\+"\/"\+item.slug\}/);
+ assert.match(page,/to=\{root\+"\/"\+item.slug\+"\/"\}/);
  assert.match(page,/<SelfStudyQuiz key=\{topic.slug\} questions=\{topic.questions\}/);
  assert.match(page,/window.scrollTo\(0,0\)/);
  for(const name of ["confusingWords.ts","ConfusingWordsPage.tsx"]){
