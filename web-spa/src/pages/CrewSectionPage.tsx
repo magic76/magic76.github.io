@@ -10,7 +10,6 @@ import {captureZoePortrait} from "../friends/zoePortraitTransition";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
 import type {CrewSection} from "./crewNavigation";
 import {LatestBriefingTitle} from "../briefing/LatestBriefingTitle";
-import {AiTalkLabEntry} from "../labs/AiTalkLabEntry";
 import {ExploreArtwork,type ExploreKind} from "./ExploreArtwork";
 import {CurrentTeacherCard} from "../teacher/CurrentTeacherCard";
 import {LearningFocusCard} from "../teacher/LearningFocusCard";
@@ -276,7 +275,6 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
      section==="learn"?
       <>
        <CurrentTeacherCard/>
-       <AiTalkLabEntry en={en}/>
        <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
        <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))} speakingPath={speakingPath}/></div>
        <details className="crew-learn-progress-details">
