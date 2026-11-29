@@ -31,15 +31,17 @@ function ensureCrewPwaUpdates(){
   // The PWA helper is optional; it must never stop React mounting.
  });
 }
-if(document.readyState==="complete")ensureCrewPwaUpdates();
-else window.addEventListener("load",ensureCrewPwaUpdates,{once:true});
+if(import.meta.env.MODE!=="tv-compat"){
+ if(document.readyState==="complete")ensureCrewPwaUpdates();
+ else window.addEventListener("load",ensureCrewPwaUpdates,{once:true});
+}
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Crew root not found");
 
 // Dual deployment during migration: GitHub Pages retains legacy links;
 // Cloudflare serves clean BrowserRouter URLs from the website root.
-const legacy = window.location.pathname.startsWith("/crew-app/");
+const legacy = window.location.pathname.startsWith("/crew-app/") || import.meta.env.MODE==="tv-compat";
 const languagePrefix = !legacy ? (localePrefix(localeFromPublicPath(window.location.pathname)||"zh-TW")||undefined) : undefined;
 
 // Only deep links with no dedicated SSG snapshot require a temporary hide.
