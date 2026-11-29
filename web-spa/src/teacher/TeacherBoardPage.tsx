@@ -1,5 +1,4 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {useNavigate} from "react-router-dom";
 import {createBoardDiagnostics} from "./boardDiagnostics.mjs";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
@@ -28,7 +27,6 @@ import {TeacherBoardView} from "./TeacherBoardView";
 const speakingStates=["requesting-mic","connecting","listening","speaking","ending","reporting"];
 export function TeacherBoardPage(){
  const {t,i18n}=useTranslation("teacher");
- const navigate=useNavigate();
  const journal=useRef<ReturnType<typeof createBoardDiagnostics>|null>(null);
  if(!journal.current)journal.current=createBoardDiagnostics();
  const [includeDiagnosticText,setIncludeDiagnosticText]=useState(false);
