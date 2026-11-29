@@ -50,6 +50,10 @@ declare global{interface Window{
 }}
 const loaded=new Map<string,Promise<void>>();
 export function loadScript(src:string){
+ // Only the known same-origin legacy runtime files have isolated TV copies.
+ // Preserve the build-version query and never rewrite third-party scripts.
+ if(typeof window!=="undefined"&&/^\/tv\/app(?:\/|$)/.test(window.location.pathname)&&
+  /^\/(?:crew|crew-live|crew-live-ui)\.js(?:\?|$)/.test(src))src="/tv/app"+src;
  if(loaded.has(src))return loaded.get(src)!;
  const p=new Promise<void>((resolve,reject)=>{
   const s=document.createElement("script");s.src=src;s.async=false;

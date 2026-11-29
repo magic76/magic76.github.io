@@ -107,3 +107,33 @@ test("TV bundle uses Chromium 79 and the shared entry with no PWA bootstrap", ()
   assert.match(main, /const legacy = [^;]+import\.meta\.env\.MODE==="tv-compat"/);
   assert.match(main, /if\(import\.meta\.env\.MODE!=="tv-compat"\)/);
 });
+
+test("legacy script loader redirects only the three TV runtime scripts and preserves versions", async () => {
+  const {stripTypeScriptTypes} = require("node:module");
+  const runtime = fs.readFileSync(path.join(root, "web-spa/src/lib/runtime.ts"), "utf8");
+  const start = runtime.indexOf("const loaded=new Map");
+  const end = runtime.indexOf("/** Validate the legacy global contract", start);
+  assert.ok(start >= 0 && end > start);
+  const code = stripTypeScriptTypes(runtime.slice(start,end), {mode:"strip"}).replace(/\bexport\s+/g,"");
+  const requested = [];
+  const context = {
+    window: {location:{pathname:"/tv/app/"}},
+    document: {
+      createElement() { return {}; },
+      head: {appendChild(script) { requested.push(script.src); script.onload(); }}
+    },
+    setTimeout() { return 1; },
+    clearTimeout() {}
+  };
+  const load = vm.runInNewContext(code+"\nloadScript",context);
+  await load("/crew.js");
+  await load("/crew-live.js?v=exact");
+  await load("/crew-live-ui.js");
+  await load("/features/shared/db.js");
+  await load("https://cdn.example.test/crew-live.js");
+  context.window.location.pathname="/learn";
+  await load("/crew-live.js?v=exact");
+  context.window.location.pathname="/tv/app-other";
+  await load("/crew.js");
+  assert.deepEqual(requested,["/tv/app/crew.js","/tv/app/crew-live.js?v=exact","/tv/app/crew-live-ui.js","/features/shared/db.js","https://cdn.example.test/crew-live.js","/crew-live.js?v=exact","/crew.js"]);
+});

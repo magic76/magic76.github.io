@@ -1,7 +1,8 @@
 import {existsSync,mkdtempSync,readFileSync,cpSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
-import {build} from "vite";
+import {build,transformWithOxc} from "vite";
+import {Script} from "node:vm";
 import react from "@vitejs/plugin-react";
 
 /** Build the same React source for Chromium 79 without modifying the normal
@@ -33,6 +34,16 @@ export async function buildTvCompat(root,out){
   const destination=join(out,"tv/app");
   if(!existsSync(join(source,"index.html"))||!existsSync(join(source,"assets"))||existsSync(destination)){
    throw Error("Unexpected isolated TV build output");
+  }
+  // The legacy globals are loaded as classic scripts, outside the React module
+  // graph. Compile isolated copies too; relative AudioWorklet URLs then resolve
+  // beside the TV document without changing the original site's runtime.
+  for(const filename of ["crew.js","crew-live.js","crew-live-ui.js","crew-live-input-worklet.js","crew-live-output-worklet.js"]){
+   const original=readFileSync(join(root,filename),"utf8");
+   const {code}=await transformWithOxc(original,filename,{target:"chrome79"});
+   // Fail the build if a transform introduces module-only syntax into a classic script.
+   new Script(code,{filename});
+   writeFileSync(join(source,filename),code,{flag:"wx"});
   }
   // A removed TV chunk must not return the root app HTML as a JavaScript module.
   writeFileSync(join(source,"assets/404.html"),'<!doctype html><title>404</title><p>Not Found</p>\n',{flag:"wx"});
