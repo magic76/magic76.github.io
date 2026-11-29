@@ -1,0 +1,59 @@
+name: Koolo quality debt audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/quality-debt-*.mjs'
+      - 'scripts/debt-*.mjs'
+      - 'tests/quality-debt-audit.test.mjs'
+      - 'docs/quality-debt.md'
+      - '.github/workflows/quality-debt-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: koolo-quality-debt-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run quality:setup
+      - name: Static lint and dependency review inventory
+        run: npm run audit:debt:static
+      - name: Strict first-batch repaired tests
+        if: ${{ !cancelled() }}
+        run: node --test tests/quality-debt-audit.test.mjs tests/crew-retention.test.js tests/chat-recall.test.js tests/text-chat-learning.test.js tests/koolo-brand-copy.test.js
+      - name: Full test baseline comparison
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE_SHA" ]; then npm run audit:debt:tests; exit; fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          dir="$RUNNER_TEMP/quality-debt-base"
+          git worktree add --detach "$dir" "$BASE_SHA"
+          if cmp -s package-lock.json "$dir/package-lock.json"; then
+            ln -s "$GITHUB_WORKSPACE/node_modules" "$dir/node_modules"
+          else
+            (cd "$dir" && npm ci)
+          fi
+          npm run audit:debt:tests -- artifacts/quality-debt/tests.json "$dir"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-debt-audit-${{ github.run_id }}
+          path: artifacts/quality-debt/*.json
+          if-no-files-found: error
+          retention-days: 7

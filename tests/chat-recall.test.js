@@ -5,6 +5,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 const transcript=read("web-spa/src/live/sessionTranscript.ts");
 const panel=read("web-spa/src/live/TextChatPanel.tsx");
 const page=read("web-spa/src/friends/FriendLiveConversation.tsx");
+const {assertVoiceQuotaAndReplies}=require("./helpers/voice-catalog.cjs");
 const locales=["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"];
 function store(){
  const data=new Map();
@@ -77,8 +78,7 @@ test("all 11 locale groups are string-only, complete and use matching interpolat
  const groups=["ui","byok"],baseline={};
  for(const lang of locales){
   const voice=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/voice.json`));
-  assert.equal(Object.keys(voice.guestText).length,25,lang+": guest quota keys");
-  assert.equal(Object.keys(voice.textChat.followUps).length,3);
+  assertVoiceQuotaAndReplies(voice,lang);
   assert.deepEqual(Object.keys(voice.textChat.learning).sort(),["better","checkButton","checkQuestion","dismiss","listen","modelDownloading","originalPrefix","save","savePhrase","saved","savedNote","savedShort","summaryTitle"]);
   for(const group of groups){
    const values=voice.textChat[group];assert.ok(values,lang+"."+group);
@@ -92,7 +92,7 @@ test("all 11 locale groups are string-only, complete and use matching interpolat
  }
  assert.doesNotMatch(panel,/english\s*\?\s*["'`]/);
  assert.match(panel,/t\("textChat\.ui\.notSent"\)/);
- assert.match(panel,/t\("textChat\.ui\.freeDaily",\{count:GUEST_TEXT_DAILY_TURNS\}\)/);
+ assert.match(panel,/t\("textChat\.ui\.freeDaily",\{count:dailyLimit\}\)/);
  assert.match(panel,/textChatByokMessage\(category,type,t\)/);
  assert.ok(Buffer.byteLength(panel)<26000);
  
