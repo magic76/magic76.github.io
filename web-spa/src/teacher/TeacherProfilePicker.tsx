@@ -45,7 +45,7 @@ export function TeacherProfilePicker({onClose}:{onClose:()=>void}){
  return createPortal(<div className="teacher-picker-backdrop" role="presentation" onClick={()=>onCloseRef.current()}>
   <section className="teacher-picker teacher-gallery-dialog" role="dialog" aria-modal="true" aria-labelledby="teacher-picker-title" onClick={event=>event.stopPropagation()}>
    <header className="teacher-gallery-header"><div>
-    <span className="kicker">Crew Teacher</span>
+    <span className="kicker">Koolo Teacher</span>
     <h2 id="teacher-picker-title">{detail?detail.name:t("picker.choose")}</h2>
     {!detail&&<p className="meta">{t("picker.intro")}</p>}
    </div><button ref={closeButton} className="teacher-picker-close" onClick={()=>onCloseRef.current()} aria-label={t("picker.close")}>×</button></header>

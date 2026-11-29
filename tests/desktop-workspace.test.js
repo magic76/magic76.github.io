@@ -53,3 +53,11 @@ test("compact game voice dock follows the UI locale instead of a zh/en switch",(
  assert.doesNotMatch(controls,/english\?\s*["'`]/);
  assert.match(controls,/t\("compact\.aria"\)/);
 });
+
+test("desktop and call headers use Koolo branding",()=>{
+ const panel=read("web-spa/src/components/DesktopLivePanel.tsx");
+ for(const name of ["Koolo Teacher","Koolo Friends","Koolo Story"])assert.ok(panel.includes(name),name);
+ assert.doesNotMatch(panel,/\bCrew (?:Teacher|Friends|Story)\b/);
+ assert.match(read("web-spa/src/teacher/LivePage.tsx"),/<small>Koolo Teacher ·/);
+ assert.match(read("web-spa/src/story/LivePage.tsx"),/<small>Koolo Story<\/small>/);
+});

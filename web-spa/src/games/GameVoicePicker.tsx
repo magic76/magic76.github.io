@@ -32,6 +32,6 @@ export function GameVoicePicker({value,onChange,disabled=false,english=false,def
    <option value="auto">{english?"Default":"跟隨角色／預設"} · {normalizeLiveVoice(defaultVoice)}</option>
    {LIVE_VOICES.map(v=><option value={v} key={v}>{v}</option>)}
   </select>
-  <small>{disabled?(english?"Reconnect to change voice.":"變更音色請先結束語音連線。"):(english?"Saved for all Crew Play games.":"所有 Crew Play 遊戲共用此音色偏好。")}</small>
+  <small>{disabled?(english?"Reconnect to change voice.":"變更音色請先結束語音連線。"):(english?"Saved for all Koolo Play games.":"所有 Koolo 遊戲共用此音色偏好。")}</small>
  </label>;
 }

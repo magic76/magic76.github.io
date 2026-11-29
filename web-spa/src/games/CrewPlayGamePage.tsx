@@ -301,14 +301,14 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
   <LiveControls live={live} interruptLabel={t("friendLive.interrupt")} prominentInterrupt compact english={english}/>;
  return <div className={"crew-play-session"+(isWord?" crew-play-session--word":"")+(twenty?" crew-play-session--twenty":"")}>
   <div className="crew-play-voice-pref"><GamePanel label={english?"Voice settings":"語音設定"} title={english?"Game voice settings":"遊戲語音設定"}><GameVoicePicker value={gameVoice} onChange={setGameVoice} defaultVoice={normalizeLiveVoice(friend.voice)} english={english} disabled={voiceActive}/></GamePanel></div>
-  {isWord?<section className="crew-play-voice-presence" aria-label={english?"Your Crew Friend and latest reply":"Crew 朋友與最新回覆"}>
+  {isWord?<section className="crew-play-voice-presence" aria-label={english?"Your Koolo Friend and latest reply":"AI 朋友與最新回覆"}>
    <div className="crew-play-voice-presence-header">
     <FriendAvatar friend={friend} className={live.state==="speaking"?"is-speaking":""}/>
     <div className="crew-play-voice-presence-name"><strong>{friend.name}</strong>
      <small className={"crew-play-voice-presence-state"+(voiceActive?" active":"")} aria-live="polite">{voiceStatus}</small>
     </div>
     <GamePanel label={english?"Settings":"設定"} title={english?"Game settings":"遊戲設定"}>
-     <label className="crew-play-friend-select">{english?"Crew Friend":"Crew 朋友"}
+     <label className="crew-play-friend-select">{english?"Koolo Friend":"AI 朋友"}
       <select value={friend.id} onChange={e=>onChangeFriend(e.target.value)}>{CREW_FRIENDS.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select>
      </label>
      <p>{english?"Changing your friend restarts the conversation for this game.":"變更朋友會重新開始本局對話。"}</p>
@@ -332,7 +332,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
       <button type="button" className="crew-play-voice-start" disabled={!wordCanStart}
        onClick={()=>void live.start()}>{english?"Start voice game with "+friend.name:"開始與 "+friend.name+" 語音遊戲"}</button>}
    </div>:null}
-   {wordStarting?<p className="crew-play-voice-connecting" role="status">{english?"Connecting the microphone and your friend…":"正在連接麥克風與 Crew 朋友…"}</p>:null}
+   {wordStarting?<p className="crew-play-voice-connecting" role="status">{english?"Connecting the microphone and your friend…":"正在連接麥克風與 AI 朋友…"}</p>:null}
   </section>:null}
   {isWord&&voiceActive?<section className="crew-play-voice-dock-shell" aria-label={english?"Voice controls":"語音控制"}>
    {voiceActions}

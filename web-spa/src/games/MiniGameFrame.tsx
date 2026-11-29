@@ -48,7 +48,7 @@ export function MiniShell({kind,friend,onChange,children}:{kind:MiniKind;friend:
   <div className="crew-play-frame">
    <section className="crew-play-friend-bar crew-mini-friend-bar">
     <div className="crew-play-friend-name"><FriendAvatar friend={friend}/><div><strong>{friend.name}</strong><small>{t("playHub.yourFriend")}</small></div></div>
-    <GamePanel title="選擇 Crew 朋友" label={t("playHub.changeFriend")}>
+    <GamePanel title="選擇 AI 朋友" label={t("playHub.changeFriend")}>
      <label className="crew-play-friend-select">{t("playHub.mini.friendSelect")}
       <select value={friend.id} onChange={e=>onChange(e.target.value)}>{CREW_FRIENDS.map(f=><option value={f.id} key={f.id}>{f.name}</option>)}</select>
      </label>
