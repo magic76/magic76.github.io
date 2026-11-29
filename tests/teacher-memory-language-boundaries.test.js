@@ -104,7 +104,7 @@ test("teacher startup, reconnect, silence and quick actions all retain spoken la
  assert.ok((policy.match(/teacherLanguageRule\(/g)||[]).length>=3);
  assert.match(livePage,/openingPrompt:languageDirective/);
  assert.match(livePage,/languageDriftGuard:/);
- assert.match(livePage,/live\.sendText\(languageDirective/);
+ assert.match(read("web-spa/src/teacher/TeacherLiveQuickActions.tsx"),/live\.sendText\(languageDirective/);
  assert.match(live,/session\.sendText\(prompt\+reminder\)/);
  assert.match(live,/session\.sendControl\?\.\(rule\+/);
  assert.match(live,/const directive=configRef\.current\.languageDirective/);

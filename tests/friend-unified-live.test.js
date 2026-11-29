@@ -84,7 +84,7 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  assert.match(composer,/live\.enableMicrophone\(\)/);
  assert.match(bubble,/friend-bubble-user/);
  assert.match(bubble,/friend-bubble-ai/);
- assert.match(bubble,/\{renderTranslation\(turn\.output\.trim\(\),/);
+ assert.match(bubble,/\{renderTranslation\(turn\.output\?\.trim\(\)\|\|"",/);
  assert.match(bubble,/\{renderSuggestions\(turn\.index\)\}/);
  assert.match(style,/min-height:44px/);
  assert.match(style,/--crew-friend-viewport-height/);

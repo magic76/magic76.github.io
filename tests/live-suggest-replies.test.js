@@ -72,7 +72,7 @@ test("latest suggestions are nested inside the AI bubble and transcript remains 
  assert.match(bubbles,/friend-bubble-suggestions/);
  assert.match(bubbles,/latestAiKey===key/);
  assert.match(bubbles,/suggestions\.slice\(0,3\)/);
- assert.match(bubbles,/renderTranslation\(turn\.output\.trim\(\)/);
+ assert.match(bubbles,/renderTranslation\(turn\.output\?\.trim\(\)\|\|""/);
  assert.match(bubbles,/renderSuggestions\(turn\.index\)/);
  assert.match(css,/overflow-y:auto/);
  assert.match(css,/overflow-x:hidden/);

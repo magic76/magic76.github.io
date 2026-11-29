@@ -25,7 +25,8 @@ test("Web target choices match Android MainActivity.showTutorLanguageDialog in o
 test("Teacher main and advanced selector and Friend selector share 12 real target choices",()=>{
  const tutor=read("web-spa/src/teacher/TutorPage.tsx");
  const friends=read("web-spa/src/friends/FriendsPage.tsx");
- assert.equal((tutor.match(/TARGET_LANGUAGES\.map\(x=>x\.value\)/g)||[]).length,2);
+ // Tutor now shares one real 12-choice selector across main and advanced settings.
+ assert.equal((tutor.match(/TARGET_LANGUAGES\.map\(x=>x\.value\)/g)||[]).length,1);
  assert.equal((friends.match(/TARGET_LANGUAGES\.map\(x=>x\.value\)/g)||[]).length,1);
  for(const source of [tutor,friends]){
   assert.match(source,/import \{TARGET_LANGUAGES\} from "\.\.\/teacher\/targetLanguages"/);

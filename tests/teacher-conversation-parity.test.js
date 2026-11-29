@@ -63,11 +63,12 @@ test("web selectors mirror Android teaching modes, and bilingual is the default"
  const live=read("web-spa/src/teacher/LivePage.tsx");
  const liveTools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
  const tutor=read("web-spa/src/teacher/TutorPage.tsx");
+ const modes=read("web-spa/src/components/ConversationPreferences.tsx");
  assert.match(store,/read\("teachingMode","bilingual"\)/);
  assert.ok(live.includes("<TeacherLiveTools "),"Teacher Live must mount the session config");
- for(const view of [live+liveTools,tutor]){
+ for(const view of [live+liveTools+modes,tutor+modes]){
   assert.match(view,/s\.teachingMode/);
-  for(const option of ['value="beginner"','value="bilingual"','value="immersion"'])
+  for(const option of ['"beginner"','"bilingual"','"immersion"'])
    assert.ok(view.includes(option),option+" missing");
   assert.doesNotMatch(view,/練習方式/);
  }
