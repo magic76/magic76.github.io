@@ -7,6 +7,9 @@ on:
       - '.github/workflows/merge-ready-tests.yml'
       - 'scripts/merge-ready.cjs'
       - 'tests/merge-ready.test.js'
+      - 'scripts/ci-fast-path.cjs'
+      - 'tests/ci-fast-path.test.js'
+      - '.github/workflows/crew-spa.yml'
   workflow_dispatch:
 
 permissions:
@@ -24,4 +27,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/merge-ready.test.js
+      - run: node --test tests/merge-ready.test.js tests/ci-fast-path.test.js

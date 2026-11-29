@@ -15,8 +15,8 @@ test('workflow path semantics: markdown only, mixed changes, targeted audits, re
   assert.equal(match('AGENTS.md','**/*.md'),true);
   assert.equal(match('nested/AGENTS.md','**/*.md'),true);
   assert.equal(match('scripts/sub/quality-debt-x.mjs','scripts/quality-debt-*.mjs'),false);
-  assert.deepEqual(plan([{filename:'docs/example.md'}]),[]);
-  assert.deepEqual(plan([{filename:'docs/test-audit.md'}]),['koolo-full-regression.yml']);
+  assert.deepEqual(plan([{filename:'docs/example.md'}]),['crew-spa.yml']);
+  assert.deepEqual(plan([{filename:'docs/test-audit.md'}]),['crew-spa.yml','koolo-full-regression.yml']);
   assert.deepEqual(plan([{filename:'scripts/quality-debt-x.mjs'}]),['crew-spa.yml','quality-debt-audit.yml']);
   assert.deepEqual(plan([{filename:'docs/x.md',previous_filename:'web-spa/src/pages/X.tsx'}]),['crew-spa.yml']);
   assert.deepEqual(plan([{filename:'tests/merge-ready.test.js'}]),['crew-spa.yml','merge-ready-tests.yml']);
@@ -57,11 +57,29 @@ test('workflow success requires same PR, exact head/base, latest attempt and exe
   assert.equal(assessRun(pr,rule,[run],[{...jobs[0],steps:[{name:'verify',conclusion:'skipped'}]}]).state,'failure');
 });
 test('unknown PR workflows and changed path filters fail closed',()=>{
-  const spa="on:\n  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n    paths-ignore:\n      - 'crew-app/**'\n      - 'docs/**'\n      - '**/*.md'\n  push:\n    branches: [master]\njobs:\n";
+  const spa="on:\n  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n  push:\n    branches: [master]\njobs:\n";
   assert.deepEqual(prTrigger(spa),{paths:[],ignore:RULES['crew-spa.yml'].ignore});
   assert.doesNotThrow(()=>verifyTrigger('crew-spa.yml',spa));
-  assert.throws(()=>verifyTrigger('crew-spa.yml',spa.replace('docs/**','docs/foo/**')),/Unreviewed/);
+  assert.throws(()=>verifyTrigger('crew-spa.yml',spa.replace('  push:',"    paths-ignore:\n      - 'docs/**'\n  push:")),/Unreviewed/);
   assert.throws(()=>verifyTrigger('new.yml','on:\n  pull_request:\njobs:\n'),/Unreviewed/);
   assert.throws(()=>prTrigger('on: [pull_request, push]'),/Unsupported/);
   assert.equal(prTrigger('on:\n  pull_request_target:\n    types: [opened]\njobs:\n'),null);
+});
+
+test('shadow requires real fast-path proof and retains full-path build requirements',()=>{
+  const spa=RULES['crew-spa.yml'];
+  const steps=(names,skipped=[])=>[...names.map(name=>({name,conclusion:'success'})),...skipped.map(name=>({name,conclusion:'skipped'}))];
+  const build=['Run npm run build:web','Run npm run check:bundle'];
+  const classify='Classify exact PR diff (trusted base)';
+  const evidence=s=>[{name:'build',conclusion:'success',steps:s}];
+  const docs=[{filename:'docs/tutorial.md',status:'modified'}];
+  const phrases=[{filename:'web-spa/src/teacher/dailyPhrases.ts',status:'modified'}];
+  const docSteps=steps([classify,'Install pinned Gitleaks CLI','Validate documentation fast path'],build);
+  assert.equal(assessRun(pr,spa,[run],evidence(docSteps),docs).state,'success');
+  assert.equal(assessRun(pr,spa,[run],evidence(docSteps),files).state,'failure');
+  const phraseSteps=steps([classify,...spa.steps.filter(n=>!build.includes(n)),'Validate phrase-catalog fast path'],build);
+  assert.equal(assessRun(pr,spa,[run],evidence(phraseSteps),phrases).state,'success');
+  assert.equal(assessRun(pr,spa,[run],evidence(phraseSteps),files).state,'failure');
+  assert.equal(assessRun(pr,spa,[run],evidence(steps([classify,...spa.steps])),files).state,'success');
+  assert.equal(assessRun(pr,spa,[run],evidence(steps(spa.steps)),files).state,'failure');
 });
