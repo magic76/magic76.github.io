@@ -19,7 +19,7 @@ import {LearnHubExtras} from "./LearnHubExtras";
 import {readLatestFriendActivity} from "../live/sessionTranscript";
 import {useHomeFriendTopic} from "./useHomeFriendTopic";
 import {FriendIntentCards} from "../friends/FriendIntentCards";
-import {FriendDailyTopics} from "../friends/FriendDailyTopics";
+import {FriendDailyTopics} from "../friends/FriendDailyTopicCards";
 import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
 import {threeMinuteSpeakingPath} from "../teacher/threeMinuteSpeaking";
 import {useClientReady} from "../lib/useClientReady";

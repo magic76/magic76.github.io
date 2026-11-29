@@ -123,7 +123,8 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   ?resolveFriendDailyTopic(friend.id,params.get("scene")):undefined;
  const scenePrompt=selectedScene?friendDailyTopicPrompt(selectedScene):"";
  const sceneZh=lifeBookLocale(locale.resolvedLanguage||locale.language)==="zh-TW";
- const [lifeOpening]=useState(()=>!shortsPost&&!intent&&!selectedScene?nextFriendLifeOpening(friend.id):"");
+ const [defaultLifeOpening]=useState(()=>!shortsPost&&!intent&&!selectedScene?nextFriendLifeOpening(friend.id):"");
+ const lifeOpening=selectedScene?"":defaultLifeOpening;
  const languageDirective=useMemo(()=>friendLanguageReminder(language,friendNativeLanguage,friendChatMode)+"\n"+buildPacePrompt(pace),[language,friendNativeLanguage,friendChatMode,pace]);
  const resolveSessionContext=()=>{
   const openingRecall=friendVoiceOpeningRecall(friend.id,language);
@@ -133,7 +134,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   return {
    system:scopedSystem+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
   openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,languageDirective,shortsPost:!!shortsPost,
-   shortsHook,selectedQuestion,lifeOpening:selectedScene||openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||conversationOpening(intent,"friend"),
+   shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall}),
   };
  };

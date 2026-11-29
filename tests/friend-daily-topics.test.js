@@ -35,7 +35,8 @@ test("chat hub surfaces daily topics and voice uses the same gated Live session 
  assert.match(hub,/<FriendDailyTopics\/>/);
  assert.match(live,/resolveFriendDailyTopic\(friend.id,params.get\("scene"\)\)/);
  assert.match(live,/gameRoundStarter\(language,friend.name,window.location.search\)\|\|scenePrompt\|\|conversationOpening/);
- assert.match(live,/lifeOpening:selectedScene\|\|openingRecall.returning/);
+ assert.match(live,/const lifeOpening=selectedScene\?"":defaultLifeOpening/);
+ assert.match(live,/lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic/);
  assert.match(live,/<GuestLiveStarter role="friend"/);
  assert.match(live,/live.start\(grant\)/);
  assert.match(live,/voice:normalizeLiveVoice\(friend.voice\)/);
