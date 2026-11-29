@@ -140,7 +140,7 @@ test("legacy script loader redirects only the three TV runtime scripts and prese
 
 test("TV boot diagnostics execute before modules and report blocked storage without exposing pairing credentials",()=>{
  const source=fs.readFileSync(path.join(root,"web-spa/tv/app/index.html"),"utf8");
- const script=source.match(/<script data-cfasync="false">([\\s\\S]*?)<\\/script>/)[1];
+ const script=source.match(/<script data-cfasync="false">([\s\S]*?)<\/script>/)[1];
  const elements={"root":{},"tv-boot":{},"tv-boot-message":{},"tv-boot-error":{},"tv-boot-probe":{}};
  const events={},parent={};let timeout;
  const window={parent,addEventListener:(name,fn)=>{events[name]=fn;},setTimeout:fn=>{timeout=fn},MessageChannel:function(){}};
