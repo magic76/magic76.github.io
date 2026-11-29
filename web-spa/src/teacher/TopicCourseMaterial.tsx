@@ -3,9 +3,12 @@ import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
 import type {CourseLesson} from "./courseTypes";
 import {topicCourseMaterial} from "./topicCourseMaterials";
+import {topicCourseQuiz} from "./topicCourseQuizzes";
+import {SelfStudyQuiz} from "./SelfStudyQuiz";
 export function TopicCourseMaterial({lesson,locale}:{lesson:CourseLesson;locale:string}){
  const target=useTeacherStore(s=>s.targetLanguage),ready=useClientReady();
  const material=topicCourseMaterial(lesson.id),zh=locale.startsWith("zh");
+ const questions=topicCourseQuiz(lesson.id);
  if(!material)return null;
  return <article id="teaching-material" className="crew-topic-material" aria-labelledby="topic-material-heading">
   <span className="kicker">{lesson.level} · {zh?"免費自學教材":"Free study material"}</span>
@@ -15,6 +18,7 @@ export function TopicCourseMaterial({lesson,locale}:{lesson:CourseLesson;locale:
   <section><h3>{zh?"自己練習":"Try it yourself"}</h3><p>{zh?material.exerciseZh:material.exerciseEn}</p>
    <details><summary>{zh?"查看參考答案":"Show sample answer"}</summary><p className="crew-topic-example" lang="en">{material.answer}</p>{ready&&target==="英文"&&<SaveStudyItem key={lesson.id} text={material.answer} notes={zh?lesson.titleZh:lesson.titleEn} language="en" category="phrase" label={zh?"收藏參考答案":"Save sample answer"}/>}</details>
   </section>
+  {questions.length>0&&<SelfStudyQuiz key={lesson.id} questions={questions} locale={locale}/>}
   <p className="meta">{zh?"參考答案並非唯一正解。閱讀教材不會消耗 AI 額度，也不會自動判定課程完成。":"Sample answers are not the only valid answers. Reading uses no AI quota and does not award course completion."}</p>
  </article>;
 }

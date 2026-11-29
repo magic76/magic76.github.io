@@ -147,7 +147,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node --test tests/teacher-inline-board.test.js
       - name: Validate English topic curriculum and evidence gates
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'english-topic-curriculum') || contains(github.event.pull_request.head.ref, 'topic-reading-materials'))
+        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'english-topic-curriculum') || contains(github.event.pull_request.head.ref, 'topic-reading-materials') || github.event.pull_request.head.ref == 'chatgpt/teaching-article-scroll-top-20261129')
         run: node --test tests/teacher-topic-curriculum.test.js tests/teacher-live-guided-course.test.js tests/teacher-text-course-27.test.mjs tests/teacher-course-expanded-parity.test.js
       - name: Typecheck PR
         if: github.event_name == 'pull_request'

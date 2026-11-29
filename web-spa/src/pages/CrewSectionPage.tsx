@@ -10,6 +10,7 @@ import {captureZoePortrait} from "../friends/zoePortraitTransition";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
 import type {CrewSection} from "./crewNavigation";
 import {LatestBriefingTitle} from "../briefing/LatestBriefingTitle";
+import {AiTalkLabEntry} from "../labs/AiTalkLabEntry";
 import {ExploreArtwork,type ExploreKind} from "./ExploreArtwork";
 import {CurrentTeacherCard} from "../teacher/CurrentTeacherCard";
 import {LearningFocusCard} from "../teacher/LearningFocusCard";
@@ -239,6 +240,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
      <Arrow direction="right" className="crew-explore-arrow"/>
     </Link>
     </Fragment>)}
+    <AiTalkLabEntry/>
    </section>:
    <>
     {section==="chat"?
