@@ -697,6 +697,27 @@ check("Chromium 79 TV app has isolated hashed module assets and no PWA metadata"
  assert.doesNotMatch(read("sitemap.xml"),/\/tv\/app\//);
 });
 
+check("TV classic Live runtime initializes and both worklets register without modern syntax",()=>{
+ const files=["crew.js","crew-live.js","crew-live-ui.js","crew-live-input-worklet.js","crew-live-output-worklet.js"];
+ for(const file of files){
+  const original=fs.readFileSync(path.join(ROOT,file),"utf8");
+  assert.equal(read(file),original,"original runtime must remain byte-identical: "+file);
+  const compatible=read("tv/app/"+file);
+  assert.doesNotMatch(compatible,/\?\.|\?\?|&&=|\|\|=/,file+" contains unsupported syntax");
+  new vm.Script(compatible,{filename:file});
+ }
+ const browser={window:{}};
+ vm.runInNewContext(read("tv/app/crew-live.js"),browser);
+ vm.runInNewContext(read("tv/app/crew-live-ui.js"),browser);
+ assert.equal(typeof browser.window.CrewLive.Session,"function");
+ assert.equal(typeof browser.window.CrewLiveUI.bind,"function");
+ const processors=[];
+ for(const file of files.slice(3)){
+  vm.runInNewContext(read("tv/app/"+file),{AudioWorkletProcessor:class {},registerProcessor:(name,processor)=>{assert.equal(typeof processor,"function");processors.push(name)}});
+ }
+ assert.deepEqual(processors,["crew-live-input","crew-live-output"]);
+});
+
 check("TV diagnostic is copied as an isolated static asset",()=>{
  const source=fs.readFileSync(path.join(ROOT,"web-spa/public/tv/index.html"),"utf8");
  assert.equal(read("tv/index.html"),source);
