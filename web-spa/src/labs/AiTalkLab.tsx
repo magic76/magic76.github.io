@@ -5,18 +5,6 @@ import {geminiKey,GEMINI_KEY_CHANGED_EVENT} from "../lib/runtime";
 import {TalkSession,MODELS,MAX_TURNS,LIMIT_MS,type Mode} from "./talkSession.mjs";
 import "./aiTalk.css";
 
-export function AiTalkLabEntry(){
- const [allowed,setAllowed]=useState(false);
- useEffect(()=>{
-  const controller=new AbortController();
-  void fetch("/api/usage/admin",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
-   .then(async r=>r.ok?(await r.json() as {admin?:boolean}):null)
-   .then(data=>{if(!controller.signal.aborted)setAllowed(data?.admin===true)})
-   .catch(()=>{if(!controller.signal.aborted)setAllowed(false)});
-  return()=>controller.abort();
- },[]);
- return allowed?<Link className="btn secondary" to="/lab/ai-talk">AI 雙人對談實驗室 · BYOK</Link>:null;
-}
 export function AiTalkLab(){
  const [access,setAccess]=useState<"checking"|"allowed"|"denied">("checking");
  useEffect(()=>{
@@ -30,7 +18,7 @@ export function AiTalkLab(){
  return <main className="ai-talk-lab"><Link to="/explore">‹ 探索</Link><header><small>KOOLO / LIVE LAB</small><h1>AI 雙人對談</h1><p>兩個獨立 Live Session，真正互相聽見對方。</p></header>
  {access==="allowed"?<Playground/>:<p role="status">{access==="checking"?"確認管理員權限…":"需要管理員權限。請先登入管理員帳號。"}</p>}</main>;
 }
-type Line={speaker:number;text:string};
+type Line={name:string;text:string};
 function Playground(){
  const [ids,setIds]=useState(["zoe","theo"]);
  const [topic,setTopic]=useState("用英文討論 AI 對日常生活的影響");
@@ -61,9 +49,9 @@ function Playground(){
  }
  useEffect(()=>{
   const refresh=()=>setHasKey(Boolean(geminiKey()));
-  const stop=()=>{session.current?.stop("頁面離開");};
+  const stop=()=>{if(session.current){session.current.stop("頁面離開");return}generation.current++;window.clearTimeout(drainTimer.current);const ctx=playback.current;playback.current=null;if(ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});setStatus("idle");};
   const onVisibility=()=>{if(document.hidden)stop()};
-  const keyChange=()=>{refresh();session.current?.stop("Gemini Key 已變更")};
+  const keyChange=()=>{refresh();stop()};
   window.addEventListener(GEMINI_KEY_CHANGED_EVENT,keyChange);
   window.addEventListener("storage",keyChange);
   window.addEventListener("pagehide",stop);
@@ -122,7 +110,7 @@ function Playground(){
      source.start(time);nextPlay.current=time+buffer.duration;
      source.onended=()=>source.disconnect();
     },
-    turn:(index,text)=>{if(generation.current===token){setLines(old=>[...old,{speaker:index,text}]);setPartial("")}},
+    turn:(index,text)=>{if(generation.current===token){setLines(old=>[...old,{name:roles[index].name,text}]);setPartial("")}},
     finished:(reason,drain)=>{
      if(generation.current!==token)return;
      session.current=null;setStatus("idle");setSpeaker(-1);setPartial("");setNotice(reason);
@@ -155,7 +143,7 @@ function Playground(){
   <div className="ai-talk-actions"><button className="btn" disabled={active||!hasKey||!topic.trim()||ids[0]===ids[1]} onClick={()=>void start()}>開始對談</button><button className="btn secondary" onClick={stop}>停止</button><span role="status">{status==="connecting"?"連線中":status==="talking"?"對談中":"待機"} · {seconds}s · {lines.length}/{MAX_TURNS} 次</span></div>
   {notice&&<p role="status">{notice}</p>}
   <section className="ai-talk-transcript" aria-label="對談字幕"><h2>即時字幕</h2>{!lines.length&&!partial&&<p>開始後，兩個 AI 將輪流發言。</p>}
-   {lines.map((line,index)=><article key={index}><strong>{roles[line.speaker].name}</strong><p>{line.text||"（沒有收到字幕）"}</p></article>)}
+   {lines.map((line,index)=><article key={index}><strong>{line.name}</strong><p>{line.text||"（沒有收到字幕）"}</p></article>)}
    {partial&&speaker>=0&&<article><strong>{roles[speaker].name} · 即時</strong><p>{partial}</p></article>}<div ref={scrollEnd}/>
   </section>
   <p className="ai-talk-note">管理員 BYOK 實驗，最多 180 秒或 20 次發言。不使用免費語音票券、麥克風或額外後端。切到背景或任一 WS 出錯會結束。兩條連線各自使用 Gemini API 額度；字幕不儲存。</p>
