@@ -142,7 +142,7 @@ export function CoursePage(){
         <span className="crew-course-lesson-copy">
          <strong>{title(lesson)}</strong>
          <small>{description(lesson)}</small>
-         {progress.completed&&<em>★ {progress.stars} · {t("course.best",{score:progress.bestScore})}</em>}
+         {progress.completed&&(progress.stars>0?<em>★ {progress.stars} · {t("course.best",{score:progress.bestScore})}</em>:<em className="crew-course-text-badge">{tLesson("live.practiceBadge",{defaultValue:"Speaking practice completed"})}</em>)}
           {textDone&&<em className="crew-course-text-badge">{tLesson("live.textCourseBadge")}</em>}
         </span>
         <span className="crew-course-lesson-action" aria-hidden="true">{unlocked?<Arrow/>:"·"}</span>

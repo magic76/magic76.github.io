@@ -16,18 +16,17 @@ test("friend End and toolbar Back both close after saving conversation",()=>{
  assert.match(live,/recordFriendChat\(sessionId,language,item\.turns,item\.durationMs\)/);
 });
 
-test("teacher End exits after locally ending voice and preserves report and course completion",()=>{
+test("teacher End uses local practice data without requesting a report or assessment",()=>{
  const live=source("web-spa/src/teacher/LivePage.tsx");
  assert.match(live,/const endAndReturn=async\(\)=>/);
  assert.match(live,/await live\.stop\(true\)/);
  assert.match(live,/recordCompletedTutorSession\(profile\.id/);
- assert.match(live,/saved\.completion\s*\.then\(done=>evaluateCourseSession/);
- assert.match(live,/saveLessonProgress\(course\.id,result\.stars,result\.score\)/);
+ assert.match(live,/teacherReport:false/);
+ assert.match(live,/saveVoicePracticeProgress\(course\.id,saved\.turns\)/);
  assert.match(live,/onEnd=\{endAndReturn\}/);
- assert.match(live,/if\(course\)setEvaluating\(false\)/);
- assert.match(live,/else navigate\(fortuneKind\?/);
+ assert.match(live,/if\(!course\)navigate\(fortuneKind\?/);
  assert.match(live,/setEndingCourse\(true\)/);
- assert.match(live,/Promise\.race\(\[/);
+ assert.doesNotMatch(live,/evaluateCourseSession|saved\.completion|Promise\.race\(\[/);
 });
 
 test("end control allows navigation on conversation pages without changing inline reading",()=>{
