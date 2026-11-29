@@ -67,7 +67,7 @@ test("Tap answers give deterministic feedback, review the previous concept on er
  assert.equal(director.directorAfterAnswer(good,quiz,1,0,cards),null);
 });
 test("Only teacher board uses director tools and quiz gate; no persistence added",()=>{
- const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8");
+ const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8")+"\n"+fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardView.tsx","utf8");
  const card=fs.readFileSync(root+"/web-spa/src/teacher/TeachingCard.tsx","utf8");
  assert.match(page,/DIRECTOR_TOOL\.functionDeclarations/);
  assert.match(page,/learner-answer-pending/);

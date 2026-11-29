@@ -37,5 +37,5 @@ test("teacher biography remains authored but never drives a teaching session ope
  assert.doesNotMatch(live,/teacherLifeBookPrompt|nextTeacherLifeOpening|lifeOpening/);
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/level-appropriate speaking opportunity/);
  assert.match(read("web-spa/src/characters/lifeBook.ts"),/export function teacherLifeBookPrompt/);
- assert.match(live,/teacherReport:true/);
+ assert.match(live,/teacherReport:false,trackSpeakingLevel:!isRoleplay/);
 });
