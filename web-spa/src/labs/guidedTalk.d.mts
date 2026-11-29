@@ -1,0 +1,9 @@
+export type Round={question:string;hints:string[]};
+export type Scenario={id:string;title:string;topic:string;rounds:Round[]};
+export const SCENARIOS:Scenario[];
+export const WAIT_MS:number;
+export const RECORD_MS:number;
+export const MAX_MIC_SAMPLES:number;
+export function scenarioFor(id:string):Scenario;
+export function promptFor(round:Round,stage:"first"|"second",partnerText?:string,repeated?:boolean):string;
+export function toPcm16(samples:Float32Array,rate:number):Int16Array;
