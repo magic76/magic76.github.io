@@ -377,7 +377,7 @@ test("typed interruptions are debate-only and stop discards unsent text safely",
  f.s.stop();assert.equal(f.events.filter(e=>e[0]==="learner").length,0);
  assert.equal(f.timers.size,0);assert.ok(f.sockets.every(ws=>ws.closed));
  const ui=readFileSync(new URL("../web-spa/src/labs/AiTalkLab.tsx",import.meta.url),"utf8");
- assert.match(ui,/setPrompt\(round\);if\(!isDebate\)setAnswer\("")/);
+ assert.match(ui,/setPrompt\(round\);if\(!isDebate\)setAnswer\(""\)/);
  assert.match(ui,/live\.submitInterruptionText\(answer\)/);
  assert.match(ui,/已打斷（部分字幕）/);
 });
