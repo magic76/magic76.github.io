@@ -24,8 +24,8 @@ const ZOE_VOICE="/friend/live?id=zoe&from=home&entry=bubble";
 type Recent={key:string;kind:"teacher"|"story"|"fortune"|"play"|"friend";title:string;description:string;to:string;cover?:string};
 type Shortcut={id:string;zh:string;en:string;icon:IconName;to:string;event:"friend"|"learn"|"play"|"story"|"fortune"|"shorts"|"timeline"};
 const SHORTCUTS:readonly Shortcut[]=[
- {id:"friends",zh:"AI 朋友",en:"AI Friends",icon:"chat",to:"/chat",event:"friend"},
  {id:"teacher",zh:"學語言",en:"Learn",icon:"teacher",to:"/learn",event:"learn"},
+ {id:"friends",zh:"AI 朋友",en:"AI Friends",icon:"chat",to:"/chat",event:"friend"},
  {id:"games",zh:"玩遊戲",en:"Games",icon:"play",to:"/games",event:"play"},
  {id:"fortune",zh:"命理",en:"Fortune",icon:"fortune",to:"/fortune",event:"fortune"},
  {id:"shorts",zh:"朋友動態",en:"Moments",icon:"image",to:"/teacher/shorts",event:"shorts"},
@@ -54,20 +54,19 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
  const track=(detail:Shortcut["event"])=>trackUsageEvent("home_entry_click",detail);
  return <div className="koolo-desktop-home">
   <section className="kdh-stage" aria-label={t("showcase29.desktop.stage")}>
-   <div className="kdh-zoe">
-    <div className="kdh-zoe-content">
-     <span className="kdh-eyebrow"><span className="kdh-status-dot"/> {friend?friend.name.toUpperCase():"ZOE"} · {t("showcase29.badgeFriend")}</span>
-     <h1>{friend?t("layout2.resumeTitle",{name:friend.name}):t("mobileHero.title")}</h1>
-     <p className={resumeTopic?"kdh-return-topic":undefined}>{resumeTopic?t("chatChoices.resume")+": "+resumeTopic:t(friend?"chatChoices.returnPrompt":"chatChoices.prompt")}</p>
-     <div className="kdh-zoe-actions">
-      <Link className="kdh-primary" to={voiceTo} onClick={event=>{if(!id||id==="zoe")captureZoePortrait(event,event.currentTarget.closest(".kdh-zoe")?.querySelector<HTMLImageElement>(".kdh-zoe-visual img"));track("friend");beginHomeFriendJourney(id||"zoe",Boolean(friend))}}><Icon name="chat"/>{t(friend?"chatChoices.resume":"showcase29.desktop.voice")}</Link>
+   <div className="kdh-hero">
+    <div className="kdh-hero-content">
+     <span className="kdh-eyebrow"><span className="kdh-status-dot"/> {t("showcase29.desktop.learnBadge")}</span>
+     <h1>{title}</h1>
+     <p>{t("showcase29.learnDesc")}</p>
+     <div className="kdh-hero-actions">
+      <Link className="kdh-primary" to="/teacher/live" onClick={()=>track("learn")}><Icon name="teacher"/>{startPractice}</Link>
+      <Link className="kdh-secondary" to="/learn" state={{openTeacherPicker:true}} onClick={()=>track("learn")}>{t("showcase29.changeTeacher")}</Link>
      </div>
     </div>
-    <div className="kdh-zoe-visual" aria-hidden="true">
+    <div className="kdh-hero-visual" aria-hidden="true">
      <div className="kdh-orbit kdh-orbit-a"/><div className="kdh-orbit kdh-orbit-b"/>
-     <span className="kdh-floating-hello">HELLO ✳</span>
-     <img src={friend?.avatar||zoePhoto} width="312" height="350" alt="" loading="eager" decoding="async"/>
-     <span className="kdh-chat-bubble">Hey! ✦</span>
+     {teacher?<TeacherAvatar className="kdh-hero-portrait" profile={teacher.profile} decorative portrait/>:<img className="kdh-hero-portrait" src={oliviaPhoto} width="312" height="350" alt="" loading="eager" decoding="async"/>}
     </div>
    </div>
    <div className="kdh-feature-column">
@@ -81,9 +80,9 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
      <span className="kdh-game-art" aria-hidden="true"><b>1</b><b>A</b><b>2</b><b>B</b></span>
      <Arrow direction="right" className="kdh-feature-arrow"/>
     </Link>
-    <Link to="/teacher/live" className="kdh-feature kdh-feature-learn" onClick={()=>track("learn")}>
-     <span className="kdh-feature-copy"><small>{t("showcase29.desktop.learnBadge")}</small><strong>{title}</strong><span>{startPractice}</span></span>
-     {teacher?<TeacherAvatar className="kdh-teacher-image" profile={teacher.profile} decorative portrait/>:<img className="kdh-teacher-image" src={oliviaPhoto} width="85" height="110" alt="" loading="lazy" decoding="async"/>}
+    <Link to={voiceTo} className="kdh-feature kdh-feature-zoe" onClick={event=>{if(!id||id==="zoe")captureZoePortrait(event,event.currentTarget.querySelector<HTMLImageElement>(".kdh-friend-image"));track("friend");beginHomeFriendJourney(id||"zoe",Boolean(friend))}}>
+     <span className="kdh-feature-copy"><small>{friend?friend.name.toUpperCase():"ZOE"} · {t("showcase29.badgeFriend")}</small><strong>{friend?t("layout2.resumeTitle",{name:friend.name}):t("mobileHero.title")}</strong><span className={resumeTopic?"kdh-return-topic":undefined}>{resumeTopic?t("chatChoices.resume")+": "+resumeTopic:t(friend?"chatChoices.resume":"showcase29.desktop.voice")}</span></span>
+     <img className="kdh-friend-image" src={friend?.avatar||zoePhoto} width="105" height="124" alt="" loading="lazy" decoding="async"/>
      <Arrow direction="right" className="kdh-feature-arrow"/>
     </Link>
    </div>
