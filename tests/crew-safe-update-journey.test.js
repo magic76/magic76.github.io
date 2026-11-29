@@ -39,7 +39,7 @@ test("Usage journey consists only of private, per-period distinct browser aggreg
   assert.match(journey,new RegExp('key:"'+stage+'"'));
  }
  assert.match(journey,/不是同一批人的精準轉換漏斗或次日留存率/);
- assert.match(ui,/<UsageJourneySection days=\{days\} journey=\{data\.journey\}\/>/);
+ assert.match(ui,/<UsageJourneySection days=\{days\} journey=\{data\.journey\} rows=\{rows\}\/>/);
  assert.match(ui,/journey\?:JourneyCounts/);
  assert.doesNotMatch(api,/SELECT\s+blob2\s+AS\s+/);
  assert.doesNotMatch(api,/JOIN |INSERT INTO|CREATE TABLE/);

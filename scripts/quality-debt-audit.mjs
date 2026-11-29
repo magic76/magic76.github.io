@@ -56,3 +56,9 @@ const output=path.resolve(process.argv[2]||'artifacts/quality-debt/static.json')
 fs.mkdirSync(path.dirname(output),{recursive:true});
 fs.writeFileSync(output,JSON.stringify({schemaVersion:1,head,generatedAt:new Date().toISOString(),lint,dependency},null,2)+'\n');
 console.log(JSON.stringify({head,lintFiles:lint.files,lintErrors:lint.errors,lintWarnings:lint.warnings,unusedCandidates:lint.unusedCandidates.length,cycleComponents:dependency.cycles.length,noInboundCandidates:dependency.noInboundCandidates.length,unresolved:dependency.unresolved.length}));
+// Compact diagnostic output allows the next repair batch to prioritize Hook
+// correctness without requiring manual download of the full JSON artifact.
+console.log('LINT_RULE_COUNTS '+JSON.stringify(lint.rules));
+for(const item of lint.findings.filter(item=>item.rule.startsWith('react-hooks/'))){
+ console.log('HOOK_DIAGNOSTIC '+JSON.stringify(item));
+}

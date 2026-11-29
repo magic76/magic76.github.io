@@ -6,7 +6,7 @@ const path=require("node:path");
 const root=path.resolve(__dirname,"..");
 const read=file=>readFileSync(path.join(root,file),"utf8");
 const posts=JSON.parse(read("features/teacher/shorts/posts.json")).posts;
-const byId=new Map(posts.map(post=>[post.id,post]));
+const {archivedPost}=require("./helpers/shorts-archive.cjs");
 const key=label=>label.match(/^photoTopics\.(\w+)\.(first|second)$/)?.[1];
 const translate=label=>label;
 async function social(){
@@ -30,7 +30,7 @@ test("Incidental meals, backdrop words and previous post topics do not select fo
   "isla-20261108":null       // looking at an old map is not a journey
  };
  for(const [id,topic] of Object.entries(expected)){
-  const post=byId.get(id); assert.ok(post,"missing audited post "+id);
+  const post=archivedPost(id); assert.ok(post,"missing audited post "+id);
   const questions=shortsPhotoQuestions(post,translate);
   assert.equal(questions.length,topic?2:0,id);
   assert.equal(key(questions[0]?.label||"")??null,topic,id);
@@ -42,12 +42,8 @@ test("Actual food-photo prompts are food or neutral, never unrelated topics",asy
  const {shortsPhotoQuestions}=await social();
  // posts.json only holds the 100 newest cards. These food stories are still
  // published in the v2 archive, so resolve the actual published posts by ID.
- const index=JSON.parse(read("features/teacher/shorts/v2/index.json"));
  for(const id of ["hugo-20261109","luna-20261110","hugo-20261107","luna-20261107"]){
-  const pagePath=index.lookup[id];
-  assert.match(pagePath,/^\/features\/teacher\/shorts\/v2\/pages\/[0-9]{5}\.json$/,id);
-  const archive=JSON.parse(read(pagePath.slice(1)));
-  const post=archive.posts.find(item=>item.id===id);
+  const post=archivedPost(id);
   assert.ok(post,"missing archived food post "+id);
   const questions=shortsPhotoQuestions(post,translate);
   assert.equal(key(questions[0]?.label||""),"food",id);
@@ -65,7 +61,7 @@ test("Every published post is safe, and scenery/meal cues never override an edit
    assert.equal(shortsSelectedQuestion(post,String(i),translate),question.label,post.id);
   }
  }
- const base=byId.get("ada-20261107");assert.ok(base);
+ const base=archivedPost("ada-20261107");assert.ok(base);
  assert.equal(key(shortsPhotoQuestions({...base,caption:"A small scene outside.",imageAlt:"Dumplings for breakfast at a train window, a baking class in the distance."},translate)[0]?.label||""),undefined);
  assert.deepEqual(shortsPhotoQuestions({...base,openers:["What part did you sew?","Did it fit?"]},translate).map(q=>q.label),["What part did you sew?","Did it fit?"]);
 });

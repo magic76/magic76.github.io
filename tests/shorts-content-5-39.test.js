@@ -5,8 +5,7 @@ const {stripTypeScriptTypes}=require("node:module");
 const path=require("node:path");
 const root=path.resolve(__dirname,"..");
 const read=file=>readFileSync(path.join(root,file),"utf8");
-const posts=JSON.parse(read("features/teacher/shorts/posts.json")).posts;
-const byId=new Map(posts.map(post=>[post.id,post]));
+const {archivedPost}=require("./helpers/shorts-archive.cjs");
 const translate=key=>key;
 async function social(){
  const source=stripTypeScriptTypes(read("web-spa/src/teacher/shortsSocial.ts"),{mode:"strip"});
@@ -14,7 +13,7 @@ async function social(){
 }
 test("#5: Ryan's 11/11 library return is not a repair",async()=>{
  const {shortsPhotoQuestions,shortsSelectedQuestion,SHORTS_HOOKS}=await social();
- const post=byId.get("ryan-20261111");
+ const post=archivedPost("ryan-20261111");
  assert.ok(post,"Ryan's published 11/11 story must exist");
  assert.match(post.caption,/repair manual/i);
  assert.deepEqual(shortsPhotoQuestions(post,translate),[]);
@@ -24,7 +23,7 @@ test("#5: Ryan's 11/11 library return is not a repair",async()=>{
 });
 test("#5: bare repair terms never override the story, real fixes still qualify",async()=>{
  const {shortsPhotoQuestions}=await social();
- const base=byId.get("ryan-20261111");assert.ok(base);
+ const base=archivedPost("ryan-20261111");assert.ok(base);
  const topic=caption=>shortsPhotoQuestions({...base,caption},translate)[0]?.label||"";
  for(const caption of [
   "I bought a repair manual for my bike.",
@@ -46,7 +45,7 @@ test("#5: bare repair terms never override the story, real fixes still qualify",
 });
 test("#5: a short errand is not a journey, but actual travel remains travel",async()=>{
  const {shortsPhotoQuestions}=await social();
- const base=byId.get("ryan-20261111");assert.ok(base);
+ const base=archivedPost("ryan-20261111");assert.ok(base);
  const topic=caption=>shortsPhotoQuestions({...base,caption},translate)[0]?.label||"";
  for(const caption of [
   "One more trip to the desk, then.",
