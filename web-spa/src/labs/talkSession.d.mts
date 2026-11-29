@@ -10,13 +10,14 @@ export class TalkSession {
   timer:(fn:()=>void,ms:number)=>number;
   clear:(id:number|undefined)=>void;
   socket:(key:string,model:string)=>WebSocket;
-  state:(state:"connecting"|"talking"|"waiting"|"recording",speaker:number)=>void;
+  state:(state:"connecting"|"talking"|"waiting"|"recording"|"interrupting",speaker:number)=>void;
   connection:(index:number,ready:boolean)=>void;
   transcript:(speaker:number,text:string)=>void;
   play:(samples:Int16Array)=>void;
   turn:(speaker:number,text:string,count:number)=>void;
   finished:(reason:string,drain:boolean)=>void;
   playbackDelay?:()=>number;
+  cutPlayback?:()=>void;
   prompt?:(round:Round|null,index:number,total:number)=>void;
   learner?:(text:string)=>void;
   cancelCapture?:()=>void;
