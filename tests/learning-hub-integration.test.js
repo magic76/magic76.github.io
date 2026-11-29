@@ -29,3 +29,11 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.match(hub,/to=\{liveCourseHref\(lesson\.id\)\}/);
  assert.match(rendered,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
  });
+
+test("learning hub exposes Japanese UI copy without changing study routes",()=>{
+ const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/CrewSectionPage.tsx");
+ assert.match(hub,/ja=locale\.startsWith\("ja"\)/);
+ for(const label of ["テーマ別レッスン","英文法","ライティング・投稿","自主学習","シーン別英会話","間違えやすい英単語","リスニング練習","保存した教材と復習"])assert.ok(hub.includes(label),label);
+ assert.ok(section.includes("単語・フレーズ"));
+ for(const [file,label] of [["TopicCourseMaterial.tsx","解答例を見る"],["EnglishScenariosPage.tsx","会話をすべて再生"],["ConfusingWordsPage.tsx","使い分け"],["SelfStudyQuiz.tsx","次の問題"],["WritingPracticePanel.tsx","セルフチェック"],["ReadingLibraryPage.tsx","この教材で音読する"]])assert.ok(read("teacher/"+file).includes(label),file);
+});

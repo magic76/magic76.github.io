@@ -18,12 +18,12 @@ export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:s
  const locale=i18n.resolvedLanguage||"en",copy=liveCourseCopy(locale);
  const lesson=clientReady&&target==="英文"?bestNextLesson():null;
  const ready=useRouteNamespace("lesson");
- const zh=locale.startsWith("zh"),hasVocabulary=tools.some(tool=>tool.to==="/teacher/vocabulary");
+ const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),hasVocabulary=tools.some(tool=>tool.to==="/teacher/vocabulary");
  const due=clientReady&&hasVocabulary?dueDeckItems(learningDeck().filter(item=>(item.language?learningLanguageCode(item.language):"en")===learningLanguageCode(target))).length:0;
  if(!ready)return null;
  const englishSelfStudy=clientReady&&target==="英文";
  const structuredCourses=<>
-  <h2>{englishSelfStudy?(zh?"AI 老師課程":"AI-guided courses"):(zh?"系統化課程":"Structured courses")}</h2>
+  <h2>{englishSelfStudy?(zh?"AI 老師課程":ja?"AI講師のコース":"AI-guided courses"):(zh?"系統化課程":ja?"体系的なコース":"Structured courses")}</h2>
   {lesson&&<div className="crew-live-course-recommendation"><Link className="crew-section-card crew-learn-scenario" to={liveCourseHref(lesson.id)}><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><small>{copy.recommended} · {copy.start}</small><strong>{courseDisplayTitle(lesson,locale)}</strong><small>{courseDisplayDescription(lesson,locale)}</small></span></Link><Link className="crew-live-course-browse" to="/teacher/course">{copy.browse}</Link></div>}
   {!lesson&&<Link className="crew-section-card crew-learn-scenario" to="/teacher/course">
    <span className="crew-section-card-icon"><Icon name="scene"/></span>
@@ -32,21 +32,21 @@ export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:s
  </>;
  return <section className="crew-learn-tools" aria-label={tTeacher("learn.method")}>
   {!englishSelfStudy&&structuredCourses}
-  {englishSelfStudy&&<section aria-label={locale.startsWith("zh")?"專題教室":"Topic lessons"}><h2>{locale.startsWith("zh")?"專題教室":"Topic lessons"}</h2><div className="crew-section-grid crew-learn-tool-grid">{[{id:"grammar",icon:"book" as IconName,zh:"英文文法",en:"Grammar",count:24},{id:"writing",icon:"chat" as IconName,zh:"寫作與發文",en:"Writing & posts",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{locale.startsWith("zh")?topic.zh:topic.en}</strong><small>A1–B2 · {topic.count} {locale.startsWith("zh")?"堂課":"lessons"}</small></span></Link>)}</div></section>}
-  <h2>{zh?"自主練習":"Self-study"}</h2>
+  {englishSelfStudy&&<section aria-label={zh?"專題教室":ja?"テーマ別レッスン":"Topic lessons"}><h2>{zh?"專題教室":ja?"テーマ別レッスン":"Topic lessons"}</h2><div className="crew-section-grid crew-learn-tool-grid">{[{id:"grammar",icon:"book" as IconName,zh:"英文文法",ja:"英文法",en:"Grammar",count:24},{id:"writing",icon:"chat" as IconName,zh:"寫作與發文",ja:"ライティング・投稿",en:"Writing & posts",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{zh?topic.zh:ja?topic.ja:topic.en}</strong><small>A1–B2 · {topic.count} {zh?"堂課":ja?"レッスン":"lessons"}</small></span></Link>)}</div></section>}
+  <h2>{zh?"自主練習":ja?"自主学習":"Self-study"}</h2>
   <div className="crew-section-grid crew-learn-tool-grid">
    {tools.filter(tool=>tool.to!=="/teacher/textbook"&&(!englishSelfStudy||tool.to!=="/teacher/pronunciation")).map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}>
     <span className="crew-section-card-icon"><Icon name={tool.icon}/></span>
     <span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{tool.desc}</small></span>
    </Link>)}
-   {englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/teacher/scenarios"><span className="crew-section-card-icon"><Icon name="chat"/></span><span className="crew-section-card-copy"><strong>{zh?"情境英文":"English scenarios"}</strong><small>{zh?"生活、旅遊、職場對話與測驗":"Daily, travel and work dialogues and quizzes"}</small></span></Link>}
-   {englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/teacher/confusing-words/"><span className="crew-section-card-icon"><Icon name="book"/></span><span className="crew-section-card-copy"><strong>{zh?"易混淆單字":"Confusing English words"}</strong><small>{zh?"用法比較、例句與互動測驗":"Usage, examples and quizzes"}</small></span></Link>}
-   {hasVocabulary&&<Link className="crew-section-card crew-learn-tool" to="/teacher/phrasebook?view=listening"><span className="crew-section-card-icon"><Icon name="mic"/></span><span className="crew-section-card-copy"><strong>{zh?"聽力練習":"Listening practice"}</strong><small>{zh?"聽音辨識實用表達":"Recognize useful expressions by ear"}</small></span></Link>}
-   <Link className="crew-section-card crew-learn-tool" to="/teacher/reading-library"><span className="crew-section-card-icon"><Icon name="book"/></span><span className="crew-section-card-copy"><strong>{tTeacher("learn.library")}</strong><small>{zh?"閱讀與自主學習":"Read and study independently"}</small></span></Link>
+   {englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/teacher/scenarios"><span className="crew-section-card-icon"><Icon name="chat"/></span><span className="crew-section-card-copy"><strong>{zh?"情境英文":ja?"シーン別英会話":"English scenarios"}</strong><small>{zh?"生活、旅遊、職場對話與測驗":ja?"日常・旅行・仕事の会話とクイズ":"Daily, travel and work dialogues and quizzes"}</small></span></Link>}
+   {englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/teacher/confusing-words/"><span className="crew-section-card-icon"><Icon name="book"/></span><span className="crew-section-card-copy"><strong>{zh?"易混淆單字":ja?"間違えやすい英単語":"Confusing English words"}</strong><small>{zh?"用法比較、例句與互動測驗":ja?"使い分け・例文・クイズ":"Usage, examples and quizzes"}</small></span></Link>}
+   {hasVocabulary&&<Link className="crew-section-card crew-learn-tool" to="/teacher/phrasebook?view=listening"><span className="crew-section-card-icon"><Icon name="mic"/></span><span className="crew-section-card-copy"><strong>{zh?"聽力練習":ja?"リスニング練習":"Listening practice"}</strong><small>{zh?"聽音辨識實用表達":ja?"聞いて実用表現を身につける":"Recognize useful expressions by ear"}</small></span></Link>}
+   <Link className="crew-section-card crew-learn-tool" to="/teacher/reading-library"><span className="crew-section-card-icon"><Icon name="book"/></span><span className="crew-section-card-copy"><strong>{tTeacher("learn.library")}</strong><small>{zh?"閱讀與自主學習":ja?"読解と自主学習":"Read and study independently"}</small></span></Link>
   </div>
-  {hasVocabulary&&<><h2>{zh?"我的學習":"My learning"}</h2><Link className="crew-section-card crew-learn-tool" to="/teacher/phrasebook?view=review&due=1"><span className="crew-section-card-icon"><Icon name="cards"/></span><span className="crew-section-card-copy"><strong>{zh?"學習收藏與複習":"Saved learning & review"}</strong><small>{zh?`今日待複習 ${due} 個項目`:`${due} items due for review`}</small></span></Link></>}
+  {hasVocabulary&&<><h2>{zh?"我的學習":ja?"マイ学習":"My learning"}</h2><Link className="crew-section-card crew-learn-tool" to="/teacher/phrasebook?view=review&due=1"><span className="crew-section-card-icon"><Icon name="cards"/></span><span className="crew-section-card-copy"><strong>{zh?"學習收藏與複習":ja?"保存した教材と復習":"Saved learning & review"}</strong><small>{zh?`今日待複習 ${due} 個項目`:ja?`今日の復習：${due}件`:`${due} items due for review`}</small></span></Link></>}
   {englishSelfStudy&&structuredCourses}
-  <h2>{zh?"其他老師練習":"More teacher practice"}</h2>
+  <h2>{zh?"其他老師練習":ja?"その他の講師との練習":"More teacher practice"}</h2>
   <nav className="crew-learn-secondary-links" aria-label={t("learnToday.more")}>
    <Link to={speakingPath}><Icon name="mic"/><span>{t("learnToday.threeMinute")}</span></Link>
    {tools.filter(tool=>tool.to==="/teacher/textbook"||(englishSelfStudy&&tool.to==="/teacher/pronunciation")).map(tool=><Link key={tool.to} to={tool.to}><Icon name={tool.icon}/><span>{tool.title}</span></Link>)}
