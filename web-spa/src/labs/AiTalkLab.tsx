@@ -11,25 +11,21 @@ import {captureLearner,type LearnerCapture} from "./learnerCapture";
 import {DEBATES,debateFor,DEBATE_HINT_TRANSLATIONS,CUSTOM_TOPIC_LIMIT} from "./debateTalk.mjs";
 import {translateCallSentence} from "../friends/callTranslate";
 import {useTeacherStore} from "../store/teacherStore";
+import {useAiTalkAvailability} from "./AiTalkLabEntry";
+import {GuestDiscussionStarter} from "./GuestDiscussionStarter";
+import {discussionTranslator} from "./guestDiscussionTranslation";
+import type {GuestDiscussionGrant} from "../lib/guestTrial";
 import "./aiTalk.css";
 
 export function AiTalkLab(){
- const [access,setAccess]=useState<"checking"|"allowed"|"denied">("checking");
- useEffect(()=>{
-  const controller=new AbortController();
-  void fetch("/api/usage/admin",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
-   .then(async r=>r.ok?(await r.json() as {admin?:boolean}):null)
-   .then(data=>{if(!controller.signal.aborted)setAccess(data?.admin===true?"allowed":"denied")})
-   .catch(()=>{if(!controller.signal.aborted)setAccess("denied")});
-  return()=>controller.abort();
- },[]);
- return access==="allowed"?<Playground/>:<main className="ai-talk-lab ai-talk-setup"><Link to="/learn">‹ 學習</Link><h1>你來評評理</h1><p role="status">{access==="checking"?"確認管理員權限…":"需要管理員權限。請先登入管理員帳號。"}</p></main>;
+ const access=useAiTalkAvailability();
+ return access.allowed?<Playground admin={access.admin}/>:<main className="ai-talk-lab ai-talk-setup"><Link to="/learn">‹ 學習</Link><h1>你來評評理</h1><p role="status">{access.checking?"確認可用服務…":"免費試用目前無法使用。你可以設定自己的 Gemini API Key。"}</p>{!access.checking&&<Link to="/account?returnTo=%2Flab%2Fai-talk#settings-gemini">設定 Key</Link>}</main>;
 }
 const teacherRoles=TEACHER_PROFILES.map(profile=>({key:"teacher:"+profile.id,kind:"teacher" as const,name:profile.name,title:profile.title,voice:defaultActorVoice("teacher",profile),personality:profile.personaPrompt,avatar:profile.avatar,profile}));
 const friendRoles=CREW_FRIENDS.map(profile=>({key:"friend:"+profile.id,kind:"friend" as const,name:profile.name,title:profile.titleZh,voice:defaultActorVoice("friend",profile),personality:profile.personality+" "+profile.interaction,avatar:profile.avatar,profile}));
 const allRoles=[...teacherRoles,...friendRoles];
 type Line={id:number;name:string;text:string;translation?:string;translationFailed?:boolean;interrupted?:boolean};
-function Playground(){
+function Playground({admin}:{admin:boolean}){
  const [ids,setIds]=useState(["teacher:james","friend:zoe"]);
  const [practice,setPractice]=useState<"debate"|"guided"|"free">("debate");
  const guided=practice!=="free";
@@ -58,6 +54,8 @@ function Playground(){
  const [notice,setNotice]=useState("");
  const [seconds,setSeconds]=useState(0);
  const [hasKey,setHasKey]=useState(()=>Boolean(geminiKey()));
+ const [guestPreparing,setGuestPreparing]=useState(false);
+ const [guestSession,setGuestSession]=useState(false);
  const session=useRef<TalkSession|null>(null);
  const playback=useRef<AudioContext|null>(null);
  const nextPlay=useRef(0);
@@ -71,7 +69,8 @@ function Playground(){
  const selectedDebate=debateFor(debate,customTopic);
  const heading=isDebate?"你來評評理":guided?"引導式英文口說":"雙 AI 自由對談";
  const subject=isDebate?selectedDebate?.title||"自訂話題":guided?SCENARIOS.find(item=>item.id===scenario)?.title||"英文口說":topic;
- const readyToStart=hasKey&&!active&&ids[0]!==ids[1]&&(isDebate?Boolean(selectedDebate):guided||Boolean(topic.trim()));
+ const validSelection=!active&&ids[0]!==ids[1]&&(isDebate?Boolean(selectedDebate):admin&&(guided||Boolean(topic.trim())));
+ const readyToStart=hasKey&&validSelection&&!guestPreparing;
  function closePlayback(){
   window.clearTimeout(drainTimer.current);
   const ctx=playback.current;
@@ -83,7 +82,7 @@ function Playground(){
   const refresh=()=>setHasKey(Boolean(geminiKey()));
   const stop=()=>{translationJob.current?.abort();if(session.current){session.current.stop("頁面離開");return}generation.current.value++;window.clearTimeout(drainTimer.current);const ctx=playback.current;playback.current=null;if(ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});setStatus("idle");};
   const onVisibility=()=>{if(document.hidden)stop()};
-  const keyChange=()=>{refresh();stop()};
+  const keyChange=()=>{refresh();setGuestPreparing(false);stop()};
   window.addEventListener(GEMINI_KEY_CHANGED_EVENT,keyChange);
   window.addEventListener("storage",keyChange);
   window.addEventListener("pagehide",stop);
@@ -113,22 +112,26 @@ function Playground(){
   const next=!translationEnabled.current;translationEnabled.current=next;setTranslation(next);
   if(next&&screen==="call")for(const line of lines)requestTranslation.current?.(line);
  }
- async function start(){
-  if(session.current||!readyToStart)return;
-  const key=geminiKey();
-  if(!key){setNotice("請先設定自己的 Gemini API Key。");return}
+ async function start(grant?:GuestDiscussionGrant,preparedContext?:AudioContext){
+  setGuestPreparing(false);
+  if(session.current||!validSelection||(grant&&!isDebate)||document.hidden){if(preparedContext&&preparedContext.state!=="closed")void preparedContext.close().catch(()=>{});return}
+  const key=grant?"":geminiKey();
+  if(!grant&&!key){setNotice("請先設定自己的 Gemini API Key。");return}
+  if(grant&&Date.parse(grant.expiresAt)<=Date.now()){if(preparedContext&&preparedContext.state!=="closed")void preparedContext.close().catch(()=>{});setNotice("免費憑證已過期，請重新檢查額度。");return}
+  setGuestSession(Boolean(grant));
   const token=++generation.current.value;
   closePlayback();
   translationJob.current?.abort();
   const translations=new AbortController();translationJob.current=translations;
   let lineId=0;
   const requested=new Set<number>();
+  const guestTranslate=grant?discussionTranslator(grant,translations.signal):null;
   function translateLine(line:Line){
    const {id,name,text}=line;
    if(translations.signal.aborted||generation.current.value!==token||!guided||!text.trim()||name==="你"||requested.has(id)||line.translation)return;
    requested.add(id);
    const apply=(patch:Partial<Line>)=>{if(!translations.signal.aborted&&generation.current.value===token)setLines(old=>old.map(item=>item.id===id?{...item,...patch}:item))};
-   void translateCallSentence(text,"English","zh-TW",()=>{},translations.signal).then(value=>apply({translation:value})).catch(()=>apply({translationFailed:true}));
+   void (guestTranslate?guestTranslate(text):translateCallSentence(text,"English","zh-TW",()=>{},translations.signal)).then(value=>apply({translation:value})).catch(()=>apply({translationFailed:true}));
   }
   requestTranslation.current=translateLine;
   function appendLine(name:string,text:string,interrupted=false){
@@ -141,18 +144,22 @@ function Playground(){
   setStatus("connecting");setNotice("");setLines([]);setPartial("");setSpeaker(-1);setSeconds(0);setConnections([false,false]);setPrompt(null);setAnswer("");setLearnerTurns(0);setCaptureReady(false);
   started.current=Date.now();
   try{
-   const ctx=new AudioContext();
+   const ctx=preparedContext??new AudioContext();
    playback.current=ctx;
    await ctx.resume();
    if(generation.current.value!==token||document.hidden){if(playback.current===ctx){closePlayback();setStatus("idle")}return}
    if(ctx.state!=="running")throw Error("AudioContext unavailable");
    nextPlay.current=ctx.currentTime;
-   const model=useTeacherStore.getState().liveModel;
+   const model=grant?.model??useTeacherStore.getState().liveModel;
+   const limitMs=grant?Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now()):LIMIT_MS;
+   if(!Number.isFinite(limitMs)||limitMs<=0)throw Error("Expired discussion grant");
    const scheduledSources=new Set<AudioBufferSourceNode>();
-   const live=new TalkSession({key,model,mode,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:[roles[0],roles[1]]},{
+   const live=new TalkSession({key,model,mode,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:[roles[0],roles[1]]},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
-    socket:keyValue=>{
-     const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(keyValue));
+    socket:(keyValue,_model,index)=>{
+     const credential=grant?(index===0?grant.token:grant.partnerToken):keyValue;
+     const url=grant?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=":"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key=";
+     const ws=new WebSocket(url+encodeURIComponent(credential));
      ws.binaryType="arraybuffer";return ws;
     },
     state:(value,index)=>{if(generation.current.value===token){setStatus(value);setSpeaker(index);setPartial("")}},
@@ -194,7 +201,7 @@ function Playground(){
    session.current=live;
    live.start();
   }catch{
-   if(generation.current.value===token){session.current?.stop("無法開始對談");session.current=null;closePlayback();setStatus("idle");setNotice("無法啟動音訊或連線。請確認瀏覽器、網路與 Gemini Key。")}
+   if(generation.current.value===token){session.current?.stop("無法開始對談");session.current=null;closePlayback();setStatus("idle");setNotice(grant?"免費討論連線失敗，請確認網路。":"無法啟動音訊或連線。請確認瀏覽器、網路與 Gemini Key。")}
   }
  }
  function finishRecording(){
@@ -231,7 +238,7 @@ function Playground(){
   generation.current.value++;closePlayback();setStatus("idle");setSpeaker(-1);setNotice("手動結束");
  }
  function returnToSetup(){
-  stop();closePlayback();requestTranslation.current=null;setNotice("");setScreen("setup");
+  stop();closePlayback();requestTranslation.current=null;setNotice("");setGuestPreparing(false);setScreen("setup");
  }
  const avatar=(index:number)=>{
   const role=roles[index];
@@ -241,7 +248,7 @@ function Playground(){
  if(screen==="setup")return <main className="ai-talk-lab ai-talk-setup">
   <header className="ai-talk-setup-head"><Link to="/learn" className="ai-talk-back">‹ 學習</Link><h1>{heading}</h1><p>兩位 AI、不同觀點。先聽他們怎麼說，再分享你的想法。</p></header>
   {notice&&<p className="ai-talk-key" role="status">{notice}</p>}
-  {!hasKey&&<p className="ai-talk-key" role="status">目前需要個人 Gemini API Key。<Link to="/account#settings-gemini">設定 Key</Link></p>}
+  <fieldset className="ai-talk-setup-fields" disabled={guestPreparing}>
   <section className="ai-talk-setup-section" aria-label="選擇角色"><h2>今天想跟誰聊？</h2>
    <div className="ai-talk-roles">{roles.map((role,index)=><section key={index}>
     {avatar(index)}<strong>{role.name}</strong><small>{role.kind==="teacher"?"AI 老師":"AI 朋友"} · {role.title}</small>
@@ -258,12 +265,13 @@ function Playground(){
    </div>{debate==="custom"&&<label className="ai-talk-custom"><span>你想討論什麼？（中文或英文）</span><textarea value={customTopic} maxLength={CUSTOM_TOPIC_LIMIT} rows={2} onChange={e=>setCustomTopic(e.target.value)} placeholder="例如：AI 會不會取代人類的工作？"/><small>{customTopic.length}/{CUSTOM_TOPIC_LIMIT}</small></label>}</>:guided?<label>練習情境<select value={scenario} onChange={e=>setScenario(e.target.value)}>{SCENARIOS.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>:<label>主題與語言<textarea value={topic} maxLength={500} onChange={e=>setTopic(e.target.value)} rows={2}/></label>}
   </section>
   {guided&&<label className="ai-talk-translation-toggle"><input type="checkbox" checked={translation} onChange={toggleTranslation}/> 顯示繁體中文翻譯</label>}
-  <details className="ai-talk-advanced"><summary>進階設定</summary><div className="ai-talk-options">
+  {admin&&hasKey&&<details className="ai-talk-advanced"><summary>進階設定</summary><div className="ai-talk-options">
    <label>練習模式<select value={practice} onChange={e=>setPractice(e.target.value as typeof practice)}><option value="debate">你來評評理</option><option value="guided">引導式英文口說</option><option value="free">雙 AI 自由對談</option></select></label>
    {!guided&&<label>轉送模式<select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="audio">PCM 音訊 → 音訊（實驗）</option><option value="text">字幕 → 語音（對照）</option></select></label>}
    <p className="ai-talk-note">管理員 BYOK 測試：最多 {LIMIT_MS/1000} 秒或 {MAX_TURNS} 次 AI 發言。兩條連線使用 Gemini API 額度；翻譯另使用文字 API。不使用免費額度，字幕不儲存。離開頁面或切到背景會停止。</p>
-  </div></details>
-  <button className="btn ai-talk-start" disabled={!readyToStart} onClick={()=>void start()}>{isDebate?"加入討論":guided?"開始練習":"開始對談"}</button>
+  </div></details>}
+  </fieldset>
+  {hasKey?<button className="btn ai-talk-start" disabled={!readyToStart} onClick={()=>void start()}>{isDebate?"加入討論":guided?"開始練習":"開始對談"}</button>:isDebate?<GuestDiscussionStarter disabled={!validSelection} onBusy={setGuestPreparing} onGrant={start}/>:<p role="status">這個實驗模式需要個人 Key。<button type="button" className="btn secondary" onClick={()=>setPractice("debate")}>返回評評理</button></p>}
  </main>;
  return <main className="ai-talk-lab ai-talk-call">
   <header className="ai-talk-call-head">
@@ -275,7 +283,7 @@ function Playground(){
   </section>)}</div>
   <section className="ai-talk-transcript" aria-label="對談字幕" ref={scrollArea} onScroll={e=>{const area=e.currentTarget;followLatest.current=area.scrollHeight-area.scrollTop-area.clientHeight<80}}>
    {!lines.length&&!partial&&<p className="ai-talk-empty" role="status">{status==="connecting"?"正在連線，準備加入討論…":active?"等待 AI 開口…":"沒有收到字幕"}</p>}
-   {lines.map(line=><article key={line.id} data-learner={line.name==="你"}><strong>{line.name}{line.interrupted?" · 已打斷（部分字幕）":""}</strong><div className="ai-talk-bubble"><p>{line.text||"（沒有收到字幕）"}</p>{translation&&line.translation&&<p className="ai-talk-translation">{line.translation}</p>}{translation&&line.translationFailed&&<small>翻譯暫時無法使用</small>}</div></article>)}
+   {lines.map(line=><article key={line.id} data-learner={line.name==="你"}><strong>{line.name}{line.interrupted?" · 已打斷（部分字幕）":""}</strong><div className="ai-talk-bubble"><p>{line.text||"（沒有收到字幕）"}</p>{translation&&line.translation&&<p className="ai-talk-translation">{line.translation}</p>}{translation&&line.translationFailed&&<small>{guestSession?"文字額度不足或翻譯暫時無法使用":"翻譯暫時無法使用"}</small>}</div></article>)}
    {partial&&speaker>=0&&<article><strong>{roles[speaker].name} · 即時</strong><div className="ai-talk-bubble"><p>{partial}</p></div></article>}
    {guided&&prompt&&<section className="ai-talk-prompt" aria-label="回答提示">
     {!isDebate&&<p>{prompt.question}</p>}

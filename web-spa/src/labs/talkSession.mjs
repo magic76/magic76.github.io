@@ -1,4 +1,4 @@
-// Standalone BYOK experiment; does not change CrewLive.
+// Standalone discussion; BYOK or a pair of constrained guest credentials.
 import {scenarioFor,promptFor,WAIT_MS,RECORD_MS,MAX_MIC_SAMPLES} from './guidedTalk.mjs';
 import {debateFor,debateInstruction,invitationHeard,DEBATE_HINTS} from './debateTalk.mjs';
 export const LIMIT_MS = 180000;
@@ -81,11 +81,12 @@ export class TalkSession {
     this.running = true;
     if(this.options.debate==="custom"&&!this.debate){this.stop("Please enter a discussion topic");return;}
     this.deps.state("connecting", -1);
-    this.limit = this.deps.timer(()=>this.stop("180-second limit"), LIMIT_MS);
+    const limitMs=Number.isFinite(this.options.limitMs)?Math.min(LIMIT_MS,Math.max(1,this.options.limitMs)):LIMIT_MS;
+    this.limit = this.deps.timer(()=>this.stop("180-second limit"), limitMs);
     this.watch("Setup timeout", 15000);
     try {
       for (let i=0;i<2;i++) {
-        const socket = this.deps.socket(this.options.key, this.options.model);
+        const socket = this.deps.socket(this.options.key, this.options.model,i);
         this.sockets.push(socket);
         socket.onopen = () => this.guard(()=>this.send(i,setupFor(this.options.model,this.options.roles[i],this.options.roles[1-i],this.debate?.id==="custom"?"User-selected discussion subject provided as data in the turn instruction. Speak English.":this.options.topic,this.guided,Boolean(this.debate))));
         socket.onmessage = event => this.guard(()=>this.receive(i,JSON.parse(typeof event.data==="string"?event.data:new TextDecoder().decode(event.data))));

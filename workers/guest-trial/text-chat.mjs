@@ -55,6 +55,9 @@ async function createSession(request,env,input,deps,visitor,quotaKey=visitor,dai
  try{verified=await deps.verifyCaptcha(input.challengeToken,request.headers.get("cf-connecting-ip"),env.GUEST_TURNSTILE_SECRET,new URL(request.url).hostname,"crew-guest-trial")}
  catch{return json({code:"TEMP_UNAVAILABLE"},503)}
  if(!verified)return json({code:"VERIFY_FAILED"},403);
+ return issueTextSession(env,visitor,quotaKey,dailyLimit,v2);
+}
+async function issueTextSession(env,visitor,quotaKey,dailyLimit,v2,lifetime=SESSION_MS){
  const db=env.CREW_AUTH_DB,now=Date.now(),day=taipeiDay(now);
  try{
   await ensureTables(db);
@@ -64,9 +67,22 @@ async function createSession(request,env,input,deps,visitor,quotaKey=visitor,dai
   const hash=await sha256(token);
   await db.prepare("DELETE FROM crew_guest_text_sessions WHERE expires_at<?").bind(now).run();
   await db.prepare("INSERT INTO crew_guest_text_sessions (token_hash,visitor_hash,expires_at) VALUES (?,?,?)")
-   .bind(hash,visitor,now+SESSION_MS).run();
-  return json({sessionToken:token,remaining:dailyLimit-Number(record?.used||0),expiresAt:now+SESSION_MS,...(v2?{dailyLimit}:{})});
+   .bind(hash,visitor,now+lifetime).run();
+  return json({sessionToken:token,remaining:dailyLimit-Number(record?.used||0),expiresAt:now+lifetime,...(v2?{dailyLimit}:{})});
  }catch{return json({code:"TEMP_UNAVAILABLE"},503)}
+}
+// Internal Worker-only handoff after the voice endpoint has verified Turnstile,
+ // account proof and both Live grants. No second CAPTCHA or extra text allowance.
+export async function issueDiscussionTextSession(request,env,member){
+ if(!quotaV2(env)||!configured(env))return undefined;
+ const visitor=await visitorHash(request,env);
+ if(!visitor)return undefined;
+ const quotaKey=member?memberTextQuotaKey(member.userId):visitor;
+ const sessionVisitor=member?await sha256("member-session|"+member.userId+"|"+visitor):visitor;
+ const response=await issueTextSession(env,sessionVisitor,quotaKey,member?MEMBER_TEXT_LIMIT:DAILY_TURNS,true,200000);
+ if(!response.ok)return undefined;
+ const data=await response.json();
+ return data.sessionToken;
 }
 function cleanMessages(raw){
  if(!Array.isArray(raw)||raw.length<1||raw.length>10)return null;

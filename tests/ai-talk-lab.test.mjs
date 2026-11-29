@@ -245,7 +245,7 @@ test("blank custom subject fails closed before opening either socket",()=>{
  assert.equal(f.sockets.length,0);assert.equal(f.timers.size,0);
  assert.deepEqual(f.events.at(-1),["finished","Please enter a discussion topic",false]);
 });
-test("discussion entry remains admin-gated and moves to learning; call screen hides setup and exposes live translation",()=>{
+test("discussion entry uses server capability or BYOK and remains in learning; call screen hides setup and exposes live translation",()=>{
  const source=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
  const entry=source("web-spa/src/labs/AiTalkLabEntry.tsx");
  const hub=source("web-spa/src/pages/CrewSectionPage.tsx");
@@ -253,6 +253,8 @@ test("discussion entry remains admin-gated and moves to learning; call screen hi
  const app=source("web-spa/src/App.tsx");
  const ui=source("web-spa/src/labs/AiTalkLab.tsx");
  assert.match(entry,/data\?\.admin===true/);assert.match(entry,/allowed\?<Link/);
+ assert.match(entry,/guest:config.enabled&&config.discussionSeconds===180/);
+ assert.match(entry,/allowed:state.admin\|\|state.guest\|\|state.key/);
  assert.doesNotMatch(hub,/<AiTalkLabEntry/);
  assert.match(entry,/className="crew-section-card crew-learn-tool"/);
  assert.doesNotMatch(entry,/<Arrow|ai-talk-learn-entry/);
@@ -387,4 +389,30 @@ test("typed interruptions are debate-only and stop discards unsent text safely",
  assert.match(ui,/setPrompt\(round\);if\(!isDebate\)setAnswer\(""\)/);
  assert.match(ui,/live\.submitInterruptionText\(answer\)/);
  assert.match(ui,/已打斷（部分字幕）/);
+});
+
+test("free discussion uses two distinct constrained credentials and same text quota; no guest BYOK fallback",()=>{
+ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+ const ui=read("web-spa/src/labs/AiTalkLab.tsx"),starter=read("web-spa/src/labs/GuestDiscussionStarter.tsx"),translation=read("web-spa/src/labs/guestDiscussionTranslation.ts");
+ assert.match(ui,/const model=grant\?\.model\?\?useTeacherStore\.getState\(\)\.liveModel/);
+ assert.match(ui,/index===0\?grant\.token:grant\.partnerToken/);
+ assert.match(ui,/BidiGenerateContentConstrained\?access_token=/);
+ assert.match(ui,/const key=grant\?"":geminiKey\(\)/);
+ assert.match(ui,/grant&&!isDebate/);
+ assert.match(ui,/admin&&hasKey&&<details/);
+ assert.match(ui,/discussionTranslator\(grant,translations.signal\)/);
+ assert.match(starter,/GUEST_DISCUSSION_ENDPOINT/);
+ assert.match(starter,/waitForChallenge\(\)/);
+ assert.match(starter,/data\.token===data\.partnerToken/);
+ assert.match(starter,/config.discussionSeconds!==180/);
+ assert.match(starter,/Date.parse\(data.expiresAt\)-Date.parse\(data.issuedAt\)!==190000/);
+ assert.match(translation,/sessionToken:grant.translationSession/);
+ assert.match(translation,/data.code==="DAILY_LIMIT"/);
+ assert.doesNotMatch(starter+translation,/localStorage|sessionStorage|console\./);
+});
+test("shortened trial uses the existing deadline without changing normal limits",()=>{
+ const f=fixture("audio",true,"late");f.s.options.limitMs=90000;f.setup();
+ assert.ok([...f.timers.values()].some(timer=>timer.ms===90000));
+ fire(f,90000);
+ assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
 });

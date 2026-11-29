@@ -5,11 +5,11 @@ export const MODELS:readonly string[];
 export type Role={kind:"teacher"|"friend";name:string;voice:string;personality:string};
 export type Mode="audio"|"text";
 export class TalkSession {
- constructor(options:{key:string;model:string;roles:[Role,Role];topic:string;mode:Mode;guided?:boolean;scenario?:string;debate?:string;customTopic?:string},deps:{
+ constructor(options:{key:string;model:string;roles:[Role,Role];topic:string;mode:Mode;guided?:boolean;scenario?:string;debate?:string;customTopic?:string;limitMs?:number},deps:{
   now:()=>number;
   timer:(fn:()=>void,ms:number)=>number;
   clear:(id:number|undefined)=>void;
-  socket:(key:string,model:string)=>WebSocket;
+  socket:(key:string,model:string,index:number)=>WebSocket;
   state:(state:"connecting"|"talking"|"waiting"|"recording"|"interrupting",speaker:number)=>void;
   connection:(index:number,ready:boolean)=>void;
   transcript:(speaker:number,text:string)=>void;

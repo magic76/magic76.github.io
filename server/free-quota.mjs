@@ -25,12 +25,15 @@ export async function readFreeQuotaPolicy(env){
  if(!row||![0,1].includes(row.enabled)||!Number.isInteger(row.text_cap)||row.text_cap<1||row.text_cap>10000||!Number.isInteger(row.voice_cap)||row.voice_cap<1||row.voice_cap>1000)throw Error("Invalid quota policy");
  return {enabled:row.enabled===1,textCap:row.text_cap,voiceCap:row.voice_cap};
 }
-export async function reserveVoiceCapacity(db,day,cap){
+export async function reserveVoiceCapacity(db,day,cap,count=1){
+ if(count!==1&&count!==2)throw Error("Invalid voice reservation");
  await db.prepare("INSERT OR IGNORE INTO crew_guest_voice_daily (day,used) VALUES (?,0)").bind(day).run();
- const result=await db.prepare("UPDATE crew_guest_voice_daily SET used=used+1 WHERE day=? AND used<?").bind(day,cap).run();
+ const result=count===1?await db.prepare("UPDATE crew_guest_voice_daily SET used=used+1 WHERE day=? AND used<?").bind(day,cap).run():await db.prepare("UPDATE crew_guest_voice_daily SET used=used+2 WHERE day=? AND used<=?").bind(day,cap-2).run();
  return result.meta?.changes===1;
 }
-export async function releaseVoiceCapacity(db,day){
+export async function releaseVoiceCapacity(db,day,count=1){
+ if(count!==1&&count!==2)throw Error("Invalid voice reservation");
+ if(count===2){await db.prepare("UPDATE crew_guest_voice_daily SET used=MAX(0,used-2) WHERE day=?").bind(day).run();return;}
  await db.prepare("UPDATE crew_guest_voice_daily SET used=MAX(0,used-1) WHERE day=?").bind(day).run();
 }
 export async function reserveGuestVoice(db,visitor,day){
