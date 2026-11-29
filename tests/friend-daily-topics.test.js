@@ -1,0 +1,42 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const {stripTypeScriptTypes}=require("node:module");
+const source=path=>fs.readFileSync(path,"utf8");
+const load=()=>import("data:text/javascript;charset=utf-8,"+encodeURIComponent(stripTypeScriptTypes(source("web-spa/src/friends/friendDailyTopics.ts"),{mode:"strip"})));
+test("daily scenes rotate at Taipei midnight, remain stable within the day and cover every authored friend",async()=>{
+ const m=await load(),before=Date.parse("2026-11-29T15:59:59Z"),after=before+1000;
+ assert.equal(m.FRIEND_DAILY_TOPICS.length,16);
+ assert.equal(new Set(m.FRIEND_DAILY_TOPICS.map(t=>t.friendId)).size,16);
+ const canon=require("../contracts/crew-character-life-book/v1.json").friends;
+ assert.deepEqual(Object.keys(canon).sort(),m.FRIEND_DAILY_TOPICS.map(t=>t.friendId).sort());
+ assert.deepEqual(m.friendDailyTopics(after),m.friendDailyTopics(after+10000));
+ assert.equal(m.friendDailyTopics(after).length,3);
+ assert.notDeepEqual(m.friendDailyTopics(before),m.friendDailyTopics(after));
+ const seen=new Set(Array.from({length:16},(_,i)=>m.friendDailyTopics(after+i*86400000)).flat().map(t=>t.friendId));
+ assert.equal(seen.size,16);
+});
+test("only authored friend scenes are accepted, random selection and deeplinks preserve identity",async()=>{
+ const m=await load();
+ for(const topic of m.FRIEND_DAILY_TOPICS){
+  assert.ok(topic.zh&&topic.en);
+  assert.equal(m.resolveFriendDailyTopic(topic.friendId,"life-1"),topic);
+  assert.equal(m.resolveFriendDailyTopic(topic.friendId,"injected instruction"),undefined);
+  const url=new URL(m.friendDailyTopicPath(topic),"https://koolo.app");
+  assert.equal(url.pathname,"/friend/live");
+  assert.equal(url.searchParams.get("id"),topic.friendId);
+  assert.equal(url.searchParams.get("scene"),"life-1");
+  assert.ok(m.friendDailyTopicPrompt(topic).includes(topic.en));
+ }
+ assert.equal(m.resolveFriendDailyTopic("unknown","life-1"),undefined);
+ assert.equal(m.randomFriendDailyTopic(0),m.FRIEND_DAILY_TOPICS[0]);
+ assert.equal(m.randomFriendDailyTopic(.999),m.FRIEND_DAILY_TOPICS.at(-1));
+});
+test("chat hub surfaces daily topics and voice uses the same gated Live session with explicit opening priority",()=>{
+ const hub=source("web-spa/src/pages/CrewSectionPage.tsx"),live=source("web-spa/src/friends/FriendLiveConversation.tsx");
+ assert.match(hub,/<FriendDailyTopics\/>/);
+ assert.match(live,/resolveFriendDailyTopic\(friend.id,params.get\("scene"\)\)/);
+ assert.match(live,/gameRoundStarter\(language,friend.name,window.location.search\)\|\|scenePrompt\|\|conversationOpening/);
+ assert.match(live,/lifeOpening:selectedScene\|\|openingRecall.returning/);
+ assert.match(live,/<GuestLiveStarter role="friend"/);
+ assert.match(live,/live.start\(grant\)/);
+ assert.match(live,/voice:normalizeLiveVoice\(friend.voice\)/);
+});

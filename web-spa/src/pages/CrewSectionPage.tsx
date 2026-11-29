@@ -19,6 +19,7 @@ import {LearnHubExtras} from "./LearnHubExtras";
 import {readLatestFriendActivity} from "../live/sessionTranscript";
 import {useHomeFriendTopic} from "./useHomeFriendTopic";
 import {FriendIntentCards} from "../friends/FriendIntentCards";
+import {FriendDailyTopics} from "../friends/FriendDailyTopics";
 import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
 import {threeMinuteSpeakingPath} from "../teacher/threeMinuteSpeaking";
 import {useClientReady} from "../lib/useClientReady";
@@ -243,6 +244,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
    <>
     {section==="chat"?
      <>
+      <FriendDailyTopics/>
       <section className="crew-section-people" aria-label={t("sectionHubs.chat.meetFriends")}>
        <div className="crew-section-row-title"><h2>{t("sectionHubs.chat.meetFriends")}</h2>
         <div className="crew-section-people-toolbar">
