@@ -225,7 +225,7 @@ const privatePaths=[
  "/chat","/explore","/mate","/town","/magic","/learn","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
- ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check"].map(s=>"/teacher/"+s),
+ ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check","workplace-english"].map(s=>"/teacher/"+s),
  ...["shelf","me","create","physical","live"].map(s=>"/story/"+s),
  ...["history","reading","live"].map(s=>"/fortune/"+s),
  ...["gomoku"].map(s=>"/games/"+s),
