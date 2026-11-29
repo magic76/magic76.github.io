@@ -136,6 +136,14 @@ export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"a
   if(returnTo)navigate(returnTo,{replace:true});
  }
 
+ function removeKey(){
+  if(!geminiKey()||voiceBusy||validating)return;
+  if(!window.confirm(t("gemini.clearKey")+"?\n\n"+t("gemini.privacy")))return;
+  clearGeminiKey();
+  setKey("");setRemember(false);setVerified(false);setKeyStatus(t("gemini.clearedKey"));setShowSetup(true);
+  setVoiceResult("idle");setVoiceStatus(t("gemini.initialVoice"));
+ }
+
  async function checkMicrophone(){
   if(micChecking||voiceBusy||validating)return;
   setMicChecking(true);setMicStatus(t("gemini.micChecking"));
@@ -228,7 +236,7 @@ export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"a
     <div className="settings-connected-main"><span className="settings-connected-mark">{verified?"✓":"!"}</span>
      <span><strong>{verified?t("gemini.configured"):t("gemini.unverified")}</strong>
       <small>{verified?t("gemini.verifiedDesc"):t("gemini.unverifiedDesc")}</small></span></div>
-    <div className="actions"><button className="btn secondary" disabled={validating||voiceBusy} onClick={()=>setShowSetup(true)}>{t("gemini.reconfigure")}</button></div>
+    <div className="actions settings-key-actions"><button className="btn secondary" disabled={validating||voiceBusy} onClick={()=>setShowSetup(true)}>{t("gemini.reconfigure")}</button><button className="btn secondary settings-remove-key" disabled={validating||voiceBusy} onClick={removeKey}>{t("gemini.clearKey")}</button></div>
     <div className={"result settings-connection-result "+(verified?"success":"")} role="status">{keyStatus}</div>
    </section>:
    <section id="settings-gemini" className="section panel">
@@ -251,18 +259,11 @@ export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"a
     <label className="row" style={{marginTop:10}}><input type="checkbox" checked={remember} onChange={event=>setRemember(event.target.checked)}/><span className="meta">{t("gemini.remember")}</span></label>
     <div className="actions settings-primary-action">
      <button className="btn" disabled={validating||voiceBusy} onClick={()=>void saveAndVerify()}>{validating?t("gemini.saving"):t("gemini.save")}</button>
-     {configured&&<button className="btn secondary" disabled={validating} onClick={()=>{setKey(geminiKey());setShowSetup(false)}}>{t("gemini.cancel")}</button>}
+     {configured&&<><button className="btn secondary" disabled={validating} onClick={()=>{setKey(geminiKey());setShowSetup(false)}}>{t("gemini.cancel")}</button><button className="btn secondary settings-remove-key" disabled={validating||voiceBusy} onClick={removeKey}>{t("gemini.clearKey")}</button></>}
     </div>
     <div className={"result settings-connection-result "+(verified?"success":"")} role="status">{keyStatus}</div>
    </section>
   )}
-  {section!=="voice"&&<details className="settings-danger-zone crew-account-key-clear">
-   <summary>{t("gemini.advanced")}</summary>
-   <button className="btn secondary" disabled={voiceBusy||validating} onClick={()=>{
-    clearGeminiKey();setKey("");setRemember(false);setVerified(false);setKeyStatus(t("gemini.clearedKey"));setShowSetup(true);
-    setVoiceResult("idle");setVoiceStatus(t("gemini.initialVoice"));
-   }}>{t("gemini.clearKey")}</button>
-  </details>}
   {section!=="key"&&<section className="section panel settings-voice-check">
    <div className="section-head"><h2>{t("gemini.voiceTitle")}</h2><small>{t("gemini.voiceTagline")}</small></div>
    <p className="meta">{t("gemini.voiceIntro")}</p>
