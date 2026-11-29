@@ -42,13 +42,13 @@ import"../friends/friendCall.css";import"./teacherCall.css";
 import{nativeLanguageName}from"./teacherLocale";
 import{friendSpokenLanguage}from"../friends/friendLanguage";
 import{useTranslation}from"react-i18next";import"./boardEntry.css";import{teacherLanguageReminder,unexpectedTeacherKorean}from"./teacherLanguage";import{TeacherAvatar}from"./TeacherAvatar";import{TeacherProfilePicker}from"./TeacherProfilePicker";import{courseLesson}from"./courseCatalog";import{courseDisplayTitle,courseDisplayMission}from"./courseLocale";
-import{teacherProfileDisplay}from"./teacherProfileLocale";import{evaluateCourseSession}from"./courseEvaluation";import{saveLessonProgress,nextUnlockedLesson}from"./courseProgress";
+import{teacherProfileDisplay}from"./teacherProfileLocale";import{completedVoiceExchanges,saveVoicePracticeProgress}from"./courseProgress";import type{VoicePracticeResult}from"./TeacherLiveResults";
 export function TeacherLivePage(){return <TopicCourseGate><TeacherLiveSession/></TopicCourseGate>}
 function TeacherLiveSession(){
  const [guestStarted,setGuestStarted]=useState(false);
  const {t,i18n:locale}=useTranslation(["lesson","teacher"]);const english=locale.language==="en",zh=locale.language==="zh-TW";
  const navigate=useNavigate(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
- const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[picker,setPicker]=useState(false),[assessmentRetry,setAssessmentRetry]=useState(0),[courseResult,setCourseResult]=useState<{done:number;total:number;score:number;stars:number}|null>(null),[evaluating,setEvaluating]=useState(false),[evaluationError,setEvaluationError]=useState("");
+ const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[picker,setPicker]=useState(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
  const[endingCourse,setEndingCourse]=useState(false),[changingTeacher,setChangingTeacher]=useState(false),[teacherSwitchError,setTeacherSwitchError]=useState("");
  const textMode=p.get("chat")==="text";const [callOptions,setCallOptions]=useState(false);
  const profile=getTeacherProfile(s.teacherProfile),course=courseLesson(p.get("lesson")||""),legacyMission=(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?{title:courseDisplayTitle(course,locale.resolvedLanguage||"en"),scene:course.scene,goals:course.missions.map((_,i)=>courseDisplayMission(course,i,locale.resolvedLanguage||"en")),rolePrompt:course.rolePrompt}:legacyMission,scene=p.get("scene")||mission?.scene||"",historyId=p.get("history"),previous=historyId?history("teacher").find((x:any)=>String(x.id)===historyId)||null:p.get("resume")==="1"?lastLive("teacher"):null;
@@ -86,7 +86,7 @@ function TeacherLiveSession(){
     :DEFAULT_TEACHER_OPENING;
  const replyHints=useSuggestedReplies({allowed:true,language:s.targetLanguage,nativeLanguage:s.nativeLanguage});
  const inlineBoard=useInlineTeacherBoard(!textMode&&!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse)&&Boolean(geminiKey()),s.targetLanguage,isGuidedCourse);
- const live=useLiveSession({pageKey:"teacher",rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind]),learningFeedback:!fortuneKind,title:(fortuneKind?"命理聊聊":isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習")+" · "+profile.name+" · "+s.targetLanguage,system:system+inlineBoard.policy+(!isRoleplay&&!fortuneKind?"\n[CURRENT FACTS] Do not claim to have live web access. Only use fresh facts when verified context is explicitly provided. Otherwise explain you cannot verify the current news. Preserve teacher language and practice policies.":""),openingPrompt:languageDirective+"\n"+opening+"\n"+languageDirective,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:true,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")?"teacher":fortuneKind?"teacher":undefined,
+ const live=useLiveSession({pageKey:"teacher",rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind]),learningFeedback:!fortuneKind,title:(fortuneKind?"命理聊聊":isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習")+" · "+profile.name+" · "+s.targetLanguage,system:system+inlineBoard.policy+(!isRoleplay&&!fortuneKind?"\n[CURRENT FACTS] Do not claim to have live web access. Only use fresh facts when verified context is explicitly provided. Otherwise explain you cannot verify the current news. Preserve teacher language and practice policies.":""),openingPrompt:languageDirective+"\n"+opening+"\n"+languageDirective,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:false,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")?"teacher":fortuneKind?"teacher":undefined,
   tools:inlineBoard.tools,onToolCall:inlineBoard.onToolCall,onToolsUnavailable:inlineBoard.onToolsUnavailable,
   onInputSpeech:replyHints.onInputSpeech,onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
   onVisualTurnComplete:inlineBoard.finish,onRecovered:inlineBoard.recover,
@@ -114,19 +114,11 @@ function TeacherLiveSession(){
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("teacher_conversation_start")}},[live.state]);
  useEffect(()=>{if(live.state==="requesting-mic"){courseSavedRef.current=false;setCourseResult(null);inlineBoard.resetCourseStage()}},[live.state]);
  useEffect(()=>{
-  if(guestStarted||live.state!=="ended"||!course||courseSavedRef.current)return;
+  if(textMode||guestStarted||live.state!=="ended"||!course||courseSavedRef.current)return;
   courseSavedRef.current=true;
   setEndingCourse(true);
-  if(!live.turns.some(t=>t.input?.trim())){setEvaluationError(t("live.noSpeech"));setEvaluating(false);return}
-  let cancelled=false;setEvaluating(true);setEvaluationError("");
-  void evaluateCourseSession(course,live.turns,live.report).then(result=>{
-   if(cancelled)return;
-   if(result.stars>0)saveLessonProgress(course.id,result.stars,result.score);
-   setCourseResult({done:result.done,total:result.total,score:result.score,stars:result.stars});
-  }).catch(error=>{if(!cancelled)setEvaluationError(error instanceof Error?error.message:t("live.evalFailed"))})
-  .finally(()=>{if(!cancelled)setEvaluating(false)});
-  return()=>{cancelled=true};
- },[course?.id,live.state,live.report,live.turns,assessmentRetry,guestStarted]);
+  setCourseResult({durationMs:live.durationMs,exchanges:completedVoiceExchanges(live.turns),recorded:false});
+ },[course?.id,live.state,live.durationMs,live.turns,guestStarted,textMode]);
  useEffect(()=>{if(textMode||!geminiKey())return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,textMode]);
  const tutorHistoryRecorded=useRef(false);
  useEffect(()=>{
@@ -138,9 +130,10 @@ function TeacherLiveSession(){
    live.turns.filter(turn=>Boolean(turn.input?.trim())).length,isRoleplay);
  },[live.state,live.durationMs,live.turns,profile.id,s.targetLanguage,isRoleplay,guestStarted]);
  const endAndReturn=async()=>{
+  if(textMode){navigate(fortuneKind?"/teacher/fortune":"/learn");return}
   if(guestStarted){await live.stop(true);navigate("/learn");return}
   if(endRequestedRef.current||endingCourse){
-   if(course&&!evaluating&&(courseResult||evaluationError))navigate("/learn");
+   if(course&&(courseResult||finishError))navigate("/learn");
    return;
   }
   endRequestedRef.current=true;
@@ -148,8 +141,7 @@ function TeacherLiveSession(){
   if(course){
    courseSavedRef.current=true;
    setEndingCourse(true);
-   setEvaluating(true);
-   setEvaluationError("");
+   setFinishError(false);
    setCourseResult(null);
   }
   try{
@@ -158,37 +150,14 @@ function TeacherLiveSession(){
     recordCompletedTutorSession(profile.id,s.targetLanguage,saved.durationMs,
      saved.turns.filter(t=>Boolean(t.input?.trim())).length,isRoleplay);
    }
-   if(!course)return;
-   if(!saved||!saved.turns.some(t=>Boolean(t.input?.trim()))){
-    setEvaluationError(t("live.noSpeech"));
-    return;
+   if(course){
+    const recorded=Boolean(saved&&saveVoicePracticeProgress(course.id,saved.turns));
+    setCourseResult({durationMs:saved?.durationMs||0,exchanges:completedVoiceExchanges(saved?.turns||[]),recorded});
    }
-   const grading=saved.completion
-    .then(done=>evaluateCourseSession(course,done.turns,done.report))
-    .then(result=>{
-     if(result.stars>0)saveLessonProgress(course.id,result.stars,result.score);
-     setCourseResult({done:result.done,total:result.total,score:result.score,stars:result.stars});
-     setEvaluationError("");
-     return result;
-    });
-   let timer:ReturnType<typeof setTimeout>|undefined;
-   try{
-    await Promise.race([
-     grading,
-     new Promise<never>((_,reject)=>{
-      timer=window.setTimeout(()=>reject(new Error(t("live.evalSlow"))),30000);
-     })
-    ]);
-   }catch(error){
-    setEvaluationError(error instanceof Error?error.message:t("live.evalRetry"));
-   }finally{
-    if(timer!==undefined)window.clearTimeout(timer);
-   }
-  }catch(error){
-   if(course)setEvaluationError(error instanceof Error?error.message:t("live.endFailed"));
+  }catch{
+   if(course)setFinishError(true);
   }finally{
-   if(course)setEvaluating(false);
-   else navigate(fortuneKind?"/teacher/fortune":"/learn");
+   if(!course)navigate(fortuneKind?"/teacher/fortune":"/learn");
   }
  };
  const sessionActive=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
@@ -271,6 +240,6 @@ function TeacherLiveSession(){
   {(sessionActive||interruptedCaptions)&&!endingCourse&&<FriendUnifiedComposer live={live} connectedOnly {...composerDock.composerProps}/>}
   </>}
  </section>{!textMode&&<DesktopLivePanel kind="teacher" label={profile.name} language={s.targetLanguage} turns={live.captionTurns} input={live.input} output={live.output} state={live.state} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode}/>}</div>
- <TeacherLiveResults guidedCourse={isGuidedCourse} report={live.report} course={course} evaluating={evaluating} evaluationError={evaluationError} courseResult={courseResult} onRetry={()=>{courseSavedRef.current=false;setEvaluationError("");setCourseResult(null);setEvaluating(true);setAssessmentRetry(x=>x+1)}}/>
+ {endingCourse&&course&&<TeacherLiveResults guidedCourse={isGuidedCourse} course={course} result={courseResult} finishError={finishError}/>}
  </main>{picker&&<TeacherProfilePicker onClose={()=>setPicker(false)}/>}</>
 }

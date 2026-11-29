@@ -2,15 +2,29 @@ import {liveCourseHref} from "./liveCourseGuide";
 import {useTranslation} from "react-i18next";
 import {Link} from "react-router-dom";
 import {nextUnlockedLesson} from "./courseProgress";
+import {courseDisplayTitle} from "./courseLocale";
 import type {CourseLesson} from "./courseCatalog";
-import type {ReturnTypeOfLive} from "../live/types";
-type Score={done:number;total:number;score:number;stars:number};
-export function TeacherLiveResults({guidedCourse=false,report,course,evaluating,evaluationError,courseResult,onRetry}:{guidedCourse?:boolean;report:ReturnTypeOfLive["report"];course:CourseLesson|null;evaluating:boolean;evaluationError:string;courseResult:Score|null;onRetry:()=>void}){
- const {t,i18n}=useTranslation(["lesson","teacher"]),zh=i18n.language==="zh-TW";
- const noSpeech=evaluationError===t("live.noSpeech");
- const retryHref=course?(guidedCourse?liveCourseHref(course.id):"/teacher/live?mode=course&lesson="+encodeURIComponent(course.id)):"/learn";
- return <>
- {report&&!noSpeech&&<section className="report-card"><div className="row" style={{justifyContent:"space-between"}}><div><span className="kicker">{t("live.report.kicker")}</span><h3>{t("live.report.title")}</h3></div><div className="report-score">{String(report.overall_score??"--")}</div></div><div className="report-grid"><div className="report-stat"><b>{String(report.fluency_score??"--")}</b><span>{t("live.report.fluency")}</span></div><div className="report-stat"><b>{String(report.vocab_score??"--")}</b><span>{t("live.report.vocab")}</span></div><div className="report-stat"><b>{String(report.grammar_score??"--")}</b><span>{t("live.report.grammar")}</span></div></div><div className="report-body">{String(report.summary??"")}</div></section>}
- {course&&evaluating&&<div className="notice"><div><b>{t("live.evaluating")}</b><p>{t("live.evaluatingBody")}</p></div></div>}{course&&!evaluating&&evaluationError&&!courseResult&&<div className="notice course-evaluation-notice" role="alert"><div><b>{t(noSpeech?"live.endingTitle":"live.evalPending")}</b><p>{evaluationError}</p><div className="actions">{noSpeech?<Link reloadDocument className="btn primary small" to={retryHref}>{t("learnToday.retryLesson")}</Link>:<button className="btn primary small" onClick={onRetry}>{t("live.reevaluate")}</button>}<Link className="btn secondary small" to={"/teacher/course?lesson="+encodeURIComponent(course.id)}>{t("live.backToMap")}</Link></div></div></div>}{course&&courseResult&&<section className="report-card course-complete-card"><div className="row" style={{justifyContent:"space-between"}}><div><span className="kicker">{t("live.course.kicker")}</span><h3>{(zh?course.titleZh:course.titleEn)}</h3></div><div className="report-score">{courseResult.stars?"★".repeat(courseResult.stars):"—"}</div></div><div className="report-grid"><div className="report-stat"><b>{courseResult.done}/{courseResult.total}</b><span>{t("live.course.tasks")}</span></div><div className="report-stat"><b>{courseResult.score}</b><span>{t("live.course.score")}</span></div><div className="report-stat"><b>{courseResult.stars}</b><span>{t("live.course.stars")}</span></div></div><div className="report-body">{courseResult.stars?t("live.course.done"):t("live.course.notDone")}</div><div className="actions"><Link className="btn secondary small" to="/learn">{t("lesson:learnToday.backToLearn")}</Link><Link className="btn secondary small" to={"/teacher/course?lesson="+encodeURIComponent(course.id)}>{t("live.course.map")}</Link><Link reloadDocument className="btn secondary small" to={retryHref}>{t("learnToday.retryLesson")}</Link>{courseResult.stars>0&&<Link className="btn primary small" to={"/teacher/course?lesson="+encodeURIComponent(nextUnlockedLesson(course.trackId)?.id||course.id)}>{t("live.course.next")}</Link>}</div></section>}
- </>;
+export type VoicePracticeResult={durationMs:number;exchanges:number;recorded:boolean};
+export function TeacherLiveResults({guidedCourse=false,course,result,finishError}:{guidedCourse?:boolean;course:CourseLesson;result:VoicePracticeResult|null;finishError:boolean}){
+ const {t,i18n}=useTranslation(["lesson","teacher"]);
+ const retryHref=guidedCourse?liveCourseHref(course.id):"/teacher/live?mode=course&lesson="+encodeURIComponent(course.id);
+ const seconds=Math.max(0,Math.floor((result?.durationMs||0)/1000));
+ const elapsed=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+ const next=result?.recorded?nextUnlockedLesson(course.trackId):null;
+ return <section className="report-card course-complete-card" aria-label={t("live.endingTitle")}>
+  <div><h3>{t("live.endingTitle")}</h3><p>{courseDisplayTitle(course,i18n.resolvedLanguage||"en")}</p></div>
+  {finishError?<p role="alert">{t("live.endFailed")}</p>:result&&<>
+   <div className="report-grid" style={{gridTemplateColumns:"repeat(2,minmax(0,1fr))"}}>
+    <div className="report-stat"><b>{elapsed}</b><span>{t("live.practiceDuration",{defaultValue:"Practice time"})}</span></div>
+    <div className="report-stat"><b>{result.exchanges}</b><span>{t("live.practiceExchanges",{defaultValue:"Completed exchanges"})}</span></div>
+   </div>
+   <div className="report-body" role="status">{result.recorded?t("live.practiceRecorded",{defaultValue:"Your speaking practice is recorded (no score)."}):t("live.practiceNotRecorded",{defaultValue:"This session was not recorded as lesson completion."})}</div>
+  </>}
+  <div className="actions">
+   {next&&<Link className="btn primary small" to={"/teacher/course?lesson="+encodeURIComponent(next.id)}>{t("live.course.next")}</Link>}
+   {result&&<Link reloadDocument className="btn secondary small" to={retryHref}>{t("learnToday.retryLesson")}</Link>}
+   <Link className="btn secondary small" to={"/teacher/course?lesson="+encodeURIComponent(course.id)}>{t("live.course.map")}</Link>
+   <Link className="btn secondary small" to="/learn">{t("lesson:learnToday.backToLearn")}</Link>
+  </div>
+ </section>;
 }

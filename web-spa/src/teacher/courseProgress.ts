@@ -30,6 +30,19 @@ export function lessonProgress(id:string):CourseProgress{return all()[id]||{less
 export function saveLessonProgress(id:string,stars:number,score:number){
  const data=all(),old=lessonProgress(id);data[id]={lessonId:id,stars:Math.max(old.stars,stars),bestScore:Math.max(old.bestScore,score),completed:old.completed||stars>=1,lastCompletedTime:Date.now()};write(data);return data[id]
 }
+/** Count completed exchanges without judging language accuracy. */
+export function completedVoiceExchanges(turns:Array<{input?:string;output?:string}>):number{
+ return turns.filter(t=>Boolean(t.input?.trim()&&t.output?.trim())).length;
+}
+/** Local speaking practice completion, not a mastery score. */
+export function saveVoicePracticeProgress(id:string,turns:Array<{input?:string;output?:string}>):boolean{
+ if(!courseLesson(id)||!lessonUnlocked(id)||completedVoiceExchanges(turns)<1)return false;
+ try{
+  const data=all(),old=lessonProgress(id);
+  data[id]={...old,completed:true,lastCompletedTime:Date.now()};
+  write(data);return true;
+ }catch{return false}
+}
 export function lessonUnlocked(id:string){
  const lesson=courseLesson(id);if(!lesson)return false;if(lesson.specialty)return true;const list=lessonsForTrack(lesson.trackId),i=list.findIndex(x=>x.id===id);if(i<=0)return true;return lessonCompleted(list[i-1].id)
 }
