@@ -335,7 +335,7 @@ const OFFLINE_EXAMPLES:Readonly<Record<string,string>>={
  "dinner":"I will cook dinner when I get home.",
  "hungry":"I am hungry after the long walk."
 };
-export const VOCABULARY_WORDS:VocabularyWord[]=[...CORE_VOCABULARY_WORDS,...ANDROID_VOCABULARY_SEED.filter(x=>!CORE_VOCABULARY_WORDS.some(a=>a[0].toLowerCase()===x[0].toLowerCase()))].filter((x,i,all)=>all.findIndex(y=>y[0].toLowerCase()===x[0].toLowerCase())===i).map(row=>row[2]||!Object.hasOwn(OFFLINE_EXAMPLES,row[0].toLowerCase())?row:[row[0],row[1],OFFLINE_EXAMPLES[row[0].toLowerCase()],row[3],row[4],row[5]]);
+export const VOCABULARY_WORDS:VocabularyWord[]=[...CORE_VOCABULARY_WORDS,...ANDROID_VOCABULARY_SEED.filter(x=>!CORE_VOCABULARY_WORDS.some(a=>a[0].toLowerCase()===x[0].toLowerCase()))].filter((x,i,all)=>all.findIndex(y=>y[0].toLowerCase()===x[0].toLowerCase())===i).map(row=>row[2]||!Object.hasOwn(OFFLINE_EXAMPLES,row[0].toLowerCase())?row:[row[0],row[1],OFFLINE_EXAMPLES[row[0].toLowerCase()],row[3],row[4],row[5]] as VocabularyWord);
 export const vocabularyIds=()=>VOCABULARY_WORDS.map(x=>x[0]);
 export function cefrForScore(score:number){return score<=20?"Pre-A1":score<=40?"A1":score<=60?"A2":score<=80?"B1":"B2+"}
 

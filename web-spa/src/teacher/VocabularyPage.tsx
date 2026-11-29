@@ -50,7 +50,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
  const options=useMemo(()=>vocabularyChoices(word,native,language),[word,native,language]);
  const usingFallback=native!=="zh-TW"&&!nativeVocabularyChoicesReady(native,language);
  const stats=vocabStats(localizedVocabulary(native,language).map(x=>x[0]),language);
- const weakCount=reviewVocabularyPool("weak",native,language).length;
+ const weakCount=reviewVocabularyPool("weak",native,language).length,dueCount=reviewVocabularyPool("due",native,language).length;
 
  // A pending auto-advance must never update a quiz after navigation away.
  useEffect(()=>()=>{if(autoNextTimeoutRef.current!==null)clearTimeout(autoNextTimeoutRef.current)},[]);
@@ -118,7 +118,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
   <LearningStudyNav active="vocabulary"/>
   <nav className="actions" aria-label={zh?"單字複習模式":ja?"単語の復習モード":"Vocabulary practice mode"}>
    <Link className={"btn small "+(!reviewMode?"primary":"secondary")} to="/teacher/vocabulary" aria-current={!reviewMode?"page":undefined}>{zh?"一般練習":ja?"通常練習":"Practice"}</Link>
-   <Link className={"btn small "+(reviewMode==="due"?"primary":"secondary")} to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} ({stats.due})</Link>
+   <Link className={"btn small "+(reviewMode==="due"?"primary":"secondary")} to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} ({dueCount})</Link>
    <Link className={"btn small "+(reviewMode==="weak"?"primary":"secondary")} to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} ({weakCount})</Link>
   </nav>
   <section className="crew-learning-quiz" aria-label={t("vocabulary.title")}>
@@ -126,13 +126,13 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
     <div><span className="kicker">{t("vocabulary.kicker")}</span><h1>{t("vocabulary.title")}</h1></div>
     <span className="pill">{placementState(language).attempts<8?t("vocabulary.placementEstimating"):placementLabel({...placementState(language),score})}</span>
    </div>
-   <div className="crew-learning-quiz-progress">
+   {reviewMode?<p className="meta">{zh?"本輪已作答":ja?"今回の回答数":"Answered this round"} {reviewed.current.size}</p>:<><div className="crew-learning-quiz-progress">
     <span>{t("vocabulary.progress")}</span>
     <strong>{Math.min(done,DAILY_GOAL)} / {DAILY_GOAL}</strong>
    </div>
    <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={DAILY_GOAL} aria-valuenow={Math.min(done,DAILY_GOAL)} aria-label={t("vocabulary.progress")}>
     <div className="progress-fill" style={{width:Math.min(100,done/DAILY_GOAL*100)+"%"}}/>
-   </div>
+   </div></>}
    {reviewEmpty?<div className="crew-learning-complete" role="status"><h2>{initialReview?(zh?"本輪複習完成":ja?"今回の復習が完了":"Review round complete"):(zh?"目前沒有待複習項目":ja?"対象の単語はありません":"No words to review")}</h2><p>{zh?"答錯的單字仍會保留在易錯清單。":ja?"間違えた単語は苦手リストに残ります。":"Incorrect words remain in the weak-word list."}</p><Link className="btn secondary small" to="/teacher/vocabulary">{zh?"回一般練習":ja?"通常練習へ":"Back to practice"}</Link></div>:showCompletion?<div className="crew-learning-complete" role="status">
     <span aria-hidden="true" className="crew-learning-complete-mark">✓</span>
     <h2>{t("vocabulary.goalComplete")}</h2>
