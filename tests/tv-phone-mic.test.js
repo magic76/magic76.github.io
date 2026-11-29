@@ -28,7 +28,7 @@ test("bridge is opt-in, verifies parent/nonce/origin, and never accepts ambient 
  b.handshake({origin:"file://com.example.other"});
  b.handshake({data:{type:"koolo-lg-mic-v1",nonce:"wrong"}});
  assert.deepEqual(b.sent,[]);
- b.handshake({origin:"file://com.example.hellotv"});
+ b.handshake();
  assert.deepEqual(b.sent,["bridge_ready"]);
  let frames=0,ends=0,allow=false;
  const stop=b.get().subscribe({start:()=>allow,frame:s=>{frames++;assert.deepEqual(Array.from(s),[-1,0.5]);},end:()=>ends++});
@@ -46,6 +46,13 @@ test("bridge is opt-in, verifies parent/nonce/origin, and never accepts ambient 
  deliver({type:"audio_end"});deliver({type:"audio_frame",buffer});
  assert.equal(frames,1);assert.equal(ends,1);
  stop();assert.equal(b.sent.at(-1),"session_closed");
+});
+test("exact packaged LG origin is accepted but another app origin is not",()=>{
+ const b=bridge();
+ b.handshake({origin:"file://com.example.other"});
+ assert.deepEqual(b.sent,[]);
+ b.handshake({origin:"file://com.example.hellotv"});
+ assert.deepEqual(b.sent,["bridge_ready"]);
 });
 test("external PCM uses existing Live transport without local capture and releases subscription",async()=>{
  let handlers,released=0,localRequests=0,closed=0;
