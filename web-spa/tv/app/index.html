@@ -17,19 +17,53 @@
     <h1>Koolo TV</h1>
     <p id="tv-boot-message">正在載入 Chromium 79 相容版…</p>
     <pre id="tv-boot-error"></pre>
+    <pre id="tv-boot-probe">Classic JS: waiting</pre>
     <a href="/tv/">返回相容性診斷</a>
   </section>
-  <script>
+  <script data-cfasync="false">
   (function () {
     var root = document.getElementById('root');
     var panel = document.getElementById('tv-boot');
     var message = document.getElementById('tv-boot-message');
     var detail = document.getElementById('tv-boot-error');
+    var probe = document.getElementById('tv-boot-probe');
+    var browser = /Chrome\\/([0-9]+)/.exec(navigator.userAgent || '');
+    var storage = 'OK';
+    try { window.localStorage.getItem('koolo-tv-probe'); window.sessionStorage.getItem('koolo-tv-probe'); }
+    catch (_) { storage = 'BLOCKED'; }
+    var embedded = window.parent !== window;
+    var details = [
+      'Classic JS: OK',
+      'Chromium: ' + (browser ? browser[1] : 'unknown'),
+      'Embedded: ' + (embedded ? 'YES' : 'NO'),
+      'Module support: ' + ('noModule' in document.createElement('script') ? 'YES' : 'NO'),
+      'Storage: ' + storage,
+      'MessageChannel: ' + (typeof window.MessageChannel === 'function' ? 'YES' : 'NO')
+    ];
+    function showProbe() { probe.textContent = details.join('\\n'); }
+    showProbe();
+    message.textContent = '啟動腳本已執行，正在載入主程式…';
+    // Only report a coarse classification of the real parent, never a URL,
+    // nonce, token, key, or payload. This is diagnostic only, not acceptance.
+    window.addEventListener('message', function(event) {
+      if (!embedded || event.source !== window.parent || !event.data ||
+          event.data.type !== 'koolo-lg-mic-v1') return;
+      var origin = event.origin === 'null' ? 'opaque' :
+        event.origin === 'file://' ? 'file' :
+        event.origin === 'file://com.example.hellotv' ? 'LG app file origin' : 'other';
+      details[6] = 'Parent handshake: ' + origin + ' / ports: ' + (event.ports ? event.ports.length : 0);
+      showProbe();
+    });
+    document.addEventListener('load', function(event) {
+      if (event.target && event.target.tagName === 'SCRIPT' && event.target.type === 'module') {
+        details[7] = 'Entry module: loaded'; showProbe();
+      }
+    }, true);
     function mounted() { return Boolean(root.firstElementChild); }
     function error(text) {
       if (mounted()) return;
       message.textContent = '相容版載入失敗，請拍照記錄錯誤。';
-      detail.textContent = String(text || 'Unknown startup error').slice(0, 500);
+      detail.textContent = String(text || 'Unknown startup error').replace(/([?&](?:lgMic|key|token|api_key)=)[^&\\s]+/gi,'$1[redacted]').replace(/AIza[0-9A-Za-z_-]{16,}/g,'[redacted]').slice(0, 500);
     }
     window.addEventListener('error', function (event) {
       error(event.message || (event.target && event.target.src) || 'Module load failed');
@@ -46,6 +80,6 @@
     }, 20000);
   }());
   </script>
-  <script type="module" src="/src/tv/entry.ts"></script>
+  <script data-cfasync="false" type="module" src="/src/tv/entry.ts"></script>
 </body>
 </html>
