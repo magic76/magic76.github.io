@@ -6,6 +6,6 @@ import{courseLesson}from"./courseCatalog";
 export function TopicCourseGate({children}:{children:ReactNode}){
  const [params]=useSearchParams(),target=useTeacherStore(s=>s.targetLanguage),lesson=courseLesson(params.get("lesson")||"");
  if(lesson?.specialty&&target!=="英文")return <Navigate to="/learn" replace/>;
- if(lesson?.specialty==="writing"&&params.get("chat")!=="text"){const next=new URLSearchParams(params);next.set("chat","text");return <Navigate to={"/teacher/live?"+next.toString()} replace/>;}
+ if(lesson?.specialty&&params.get("chat")==="text")return <Navigate to={"/teacher/course/"+lesson.trackId+"?briefing="+encodeURIComponent(lesson.id)+"#teaching-material"} replace/>;
  return <>{children}</>;
 }

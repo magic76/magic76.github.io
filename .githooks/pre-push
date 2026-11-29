@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+head=$(git rev-parse HEAD)
+verify=false
+while read -r local_ref local_oid remote_ref remote_oid; do
+  case "$local_oid" in 0000000000000000000000000000000000000000) continue;; esac
+  if [ "$local_oid" != "$head" ]; then
+    echo "Quality gate: push each branch from its checked-out HEAD." >&2
+    exit 1
+  fi
+  verify=true
+done
+if [ "$verify" = true ]; then npm run verify:push; fi

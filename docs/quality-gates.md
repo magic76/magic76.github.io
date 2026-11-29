@@ -1,0 +1,23 @@
+# Koolo incremental quality gates (P0/P1)
+
+Node 22, Git and Gitleaks CLI v8.24.3 or newer compatible v8 are required.
+Install Gitleaks from https://github.com/gitleaks/gitleaks/releases (or `brew install gitleaks`).
+Do not paste secret values into logs. Gitleaks output is redacted.
+
+```sh
+npm ci
+npm run quality:setup
+npm run hooks:install
+```
+
+The explicit hook setup uses repository-native Git hooks (no Husky/lint-staged dependency). It refuses to replace an existing hook configuration; integrate the commands manually if needed. No changes to production dependency versions or app TypeScript compiler. The isolated ESLint toolchain uses TS 5.9 solely for syntax lint; app typechecking uses its own compiler.
+
+- Stage changes, then `npm run verify:commit`: inspect the index, not unstaged edits; check whitespace/conflict markers, incremental ESLint diagnostics (including React hooks), and staged secrets. No auto-fix or mass format.
+- `npm run lint`: incremental check of committed branch vs merge base with origin/master (optional explicit base SHA). `npm run lint:fix -- path` only fixes explicit files; inspect/stage changes.
+- `npm run verify:push`: clean committed tree, incremental lint and secret history, typecheck, i18n, local contracts for Live/Teacher/Friend, path-selected regressions. Fetch master first; optional explicit base SHA.
+- `npm run verify`: push checks plus production build and bundle check.
+- PR CI also runs independent of local hooks and compares exact checked-out head with PR base merge-base. Existing PR gates and publishing remain unchanged.
+
+Existing lint findings are counted by file/rule/message/severity, not line number. New occurrences block; identical diagnostics moved within a file can be indistinguishable. New parse errors always block. No new inline rule suppressions are honored. Test failures are compared as a multiset of file/name/nesting/failure type against an actual baseline worktree if selected head tests fail; missing mapped test files fail closed. Existing failures are reported, never described as a clean full suite. P2 will remove baseline debt. Dependency/config changes run full test selection (scripts-only package changes excluded); broad shared UI changes select multiple critical groups. Existing branch-name-specific gates remain as additional coverage during migration. This is an explicit mapping, not a complete import-graph analysis. Keep the mapping updated when adding or deleting tests.
+
+API-only agents cannot trigger local hooks. They must disclose if they cannot run local commands; exact-head CI is still required before merge. Never bypass a failing gate via --no-verify or configuration changes. Browser/device acceptance is separate.
