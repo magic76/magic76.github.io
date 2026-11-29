@@ -1,0 +1,67 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger}=require('../scripts/merge-ready.cjs');
+const sha='a'.repeat(40),base='b'.repeat(40);
+const files=[{filename:'web-spa/src/pages/Example.tsx',status:'modified'}];
+const ownerCommand=(body,id=1,login='magic76')=>({id,body,user:{login,type:'User'},author_association:'OWNER',created_at:'2026-11-29T01:00:00Z'});
+const pr={number:10,state:'open',draft:false,head:{sha,repo:{id:42}},base:{sha:base,ref:'master',repo:{id:42}},labels:[{name:'auto-merge'}],changed_files:1,mergeable:true,mergeable_state:'clean',requested_reviewers:[],requested_teams:[]};
+const inputs={pr,files,comments:[ownerCommand('/merge-ready '+sha)],reviews:[],threads:[],moreThreads:false,headRepositoryId:42};
+const run={id:123,event:'pull_request',head_sha:sha,head_repository:{id:42},pull_requests:[{number:10,head:{sha},base:{ref:'master',sha:base}}],status:'completed',conclusion:'success',run_number:1,run_attempt:1};
+const rule={jobs:['build'],steps:['verify','build']};
+const jobs=[{name:'build',conclusion:'success',steps:[{name:'verify',conclusion:'success'},{name:'build',conclusion:'success'}]}];
+
+test('workflow path semantics: markdown only, mixed changes, targeted audits, rename',()=>{
+  assert.equal(match('AGENTS.md','**/*.md'),true);
+  assert.equal(match('nested/AGENTS.md','**/*.md'),true);
+  assert.equal(match('scripts/sub/quality-debt-x.mjs','scripts/quality-debt-*.mjs'),false);
+  assert.deepEqual(plan([{filename:'docs/example.md'}]),[]);
+  assert.deepEqual(plan([{filename:'docs/test-audit.md'}]),['koolo-full-regression.yml']);
+  assert.deepEqual(plan([{filename:'scripts/quality-debt-x.mjs'}]),['crew-spa.yml','quality-debt-audit.yml']);
+  assert.deepEqual(plan([{filename:'docs/x.md',previous_filename:'web-spa/src/pages/X.tsx'}]),['crew-spa.yml']);
+  assert.deepEqual(plan([{filename:'tests/merge-ready.test.js'}]),['crew-spa.yml','merge-ready-tests.yml']);
+});
+test('pilot excludes generated assets, sensitive paths, workflow changes, renames and unknown files',()=>{
+  assert.equal(pilotScope(files),true);
+  for(const filename of ['crew-app/foo.js','web-spa/src/teacher/LivePage.tsx','web-spa/src/pages/Payment.tsx','.github/workflows/crew-spa.yml','workers/foo.ts','scripts/foo.mjs','AGENTS.md']){
+    assert.equal(pilotScope([{filename}]),false,filename);
+  }
+  assert.equal(pilotScope([{filename:files[0].filename,status:'renamed'}]),false);
+});
+test('owner exact-head command required; old, foreign, and revoked approvals fail',()=>{
+  assert.equal(authorization([ownerCommand('/merge-ready '+sha)],sha),true);
+  assert.equal(authorization([ownerCommand('/merge-ready '+base)],sha),false);
+  assert.equal(authorization([ownerCommand('/merge-ready '+sha,1,'other')],sha),false);
+  assert.equal(authorization([{...ownerCommand('/merge-ready '+sha),author_association:'CONTRIBUTOR'}],sha),false);
+  assert.equal(authorization([ownerCommand('/merge-ready '+sha),ownerCommand('/merge-hold '+sha,2)],sha),false);
+  assert.equal(authorization([ownerCommand('/merge-ready '+sha),ownerCommand('/merge-hold '+base,2)],sha),false);
+});
+test('policy rejects missing authorization, blocked labels, draft, fork, incomplete files or review',()=>{
+  assert.equal(policy(inputs).state,'success');
+  for(const label of ['hold','needs-review','needs-fix'])assert.equal(policy({...inputs,pr:{...pr,labels:[...pr.labels,{name:label}]}}).state,'failure');
+  for(const changes of [{labels:[]},{draft:true},{head:{...pr.head,repo:{id:43}}},{changed_files:2},{mergeable:false},{requested_reviewers:[{}]}])assert.equal(policy({...inputs,pr:{...pr,...changes}}).state,'failure');
+  assert.equal(policy({...inputs,comments:[]}).state,'failure');
+  assert.equal(policy({...inputs,threads:[{isResolved:false}]}).state,'failure');
+  assert.equal(policy({...inputs,moreThreads:true}).state,'failure');
+  assert.equal(policy({...inputs,reviews:[{state:'CHANGES_REQUESTED',user:{login:'reviewer'}}]}).state,'failure');
+  assert.equal(policy({...inputs,pr:{...pr,mergeable:null}}).state,'pending');
+});
+test('workflow success requires same PR, exact head/base, latest attempt and executed required steps',()=>{
+  assert.equal(assessRun(pr,rule,[run],jobs).state,'success');
+  assert.equal(assessRun(pr,rule,[{...run,head_sha:base}],jobs).state,'pending');
+  assert.equal(assessRun(pr,rule,[{...run,pull_requests:[]}],jobs).state,'pending');
+  assert.equal(assessRun(pr,rule,[{...run,pull_requests:[{...run.pull_requests[0],base:{ref:'master',sha:sha}}]}],jobs).state,'pending');
+  assert.equal(assessRun(pr,rule,[run,{...run,run_attempt:2,conclusion:'failure'}],jobs).state,'failure');
+  assert.equal(assessRun(pr,rule,[run,{...run,run_number:2,status:'in_progress'}],jobs).state,'pending');
+  assert.equal(assessRun(pr,rule,[run],[]).state,'failure');
+  assert.equal(assessRun(pr,rule,[run],[{...jobs[0],steps:[{name:'verify',conclusion:'skipped'}]}]).state,'failure');
+});
+test('unknown PR workflows and changed path filters fail closed',()=>{
+  const spa="on:\n  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n    paths-ignore:\n      - 'crew-app/**'\n      - 'docs/**'\n      - '**/*.md'\n  push:\n    branches: [master]\njobs:\n";
+  assert.deepEqual(prTrigger(spa),{paths:[],ignore:RULES['crew-spa.yml'].ignore});
+  assert.doesNotThrow(()=>verifyTrigger('crew-spa.yml',spa));
+  assert.throws(()=>verifyTrigger('crew-spa.yml',spa.replace('docs/**','docs/foo/**')),/Unreviewed/);
+  assert.throws(()=>verifyTrigger('new.yml','on:\n  pull_request:\njobs:\n'),/Unreviewed/);
+  assert.throws(()=>prTrigger('on: [pull_request, push]'),/Unsupported/);
+  assert.equal(prTrigger('on:\n  pull_request_target:\n    types: [opened]\njobs:\n'),null);
+});
