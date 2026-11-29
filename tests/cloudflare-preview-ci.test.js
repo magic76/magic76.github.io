@@ -41,7 +41,7 @@ test("regular preview still checks Cloudflare deployment contracts", () => {
     "node --test tests/research-editorial.test.js",
     "node scripts/research-quality-report.mjs"
   ]) assert.ok(workflow.includes(check), "Missing validation: " + check);
-  assert.match(workflow, /- uses: actions\/upload-artifact@v4\n\s+if: github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'issue_comment'/);
+  assert.match(workflow, /- uses: actions\/upload-artifact@v6\n\s+if: github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'issue_comment'/);
   assert.match(workflow, /retention-days: 2/);
 });
 

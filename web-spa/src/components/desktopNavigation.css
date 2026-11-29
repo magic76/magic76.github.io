@@ -6,10 +6,11 @@
  .global-nav .inner{height:100%;max-width:none;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
  .global-nav .navitem{min-height:44px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;padding:4px 7px;font-size:13px;font-weight:760;text-align:center;white-space:nowrap;border-radius:13px}
  .global-nav .navitem span:not(.nav-icon){font-size:13px;line-height:1.2;white-space:nowrap;text-align:center}
- .global-nav .navitem .nav-icon{height:25px;width:23px;display:grid;place-items:center}
- .global-nav .navitem.active .nav-icon{transform:none}
+ .global-nav .navitem .nav-icon{height:30px;width:36px;display:grid;place-items:center;border-radius:999px;flex:none}
+ .global-nav .navitem .nav-icon svg{width:22px;height:22px;stroke-width:1.9}
+ .global-nav .navitem.active .nav-icon{transform:none;background:rgba(128,56,76,.10);border-radius:999px}
  .global-nav .nav-indicator{display:none}
- .global-nav .navitem.active{background:#f4e9f2;border-radius:13px;color:#744b74}
+ .global-nav .navitem.active{background:transparent;border-radius:13px;color:#80384c}
 }
 @media(min-width:768px) and (max-width:1099px){
  body:not(.session-page){padding-top:53px}

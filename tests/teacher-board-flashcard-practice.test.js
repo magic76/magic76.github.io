@@ -24,7 +24,7 @@ test("flashcards are two-sided real 180-degree 3D turns, no fake two-degree flip
 
 test("learner ratings are self-reported and request teacher practice explicitly",()=>{
  const card=read("web-spa/src/teacher/BoardFlashcards.tsx");
- const page=read("web-spa/src/teacher/TeacherBoardPage.tsx");
+ const page=read("web-spa/src/teacher/TeacherBoardPage.tsx")+"\n"+read("web-spa/src/teacher/TeacherBoardView.tsx");
  const policy=read("web-spa/src/teacher/boardVisualPolicy.ts");
  assert.match(card,/ratings\[index\]/);
  assert.match(card,/rate\("again"\)/);

@@ -4,51 +4,52 @@ import {Link,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {trackUsageEvent} from "../analytics/usage";
 import {loadCrewFeatureMenuLocale} from "./crewFeatureMenuLocale";
+import {Icon,type IconName} from "./Icon";
 import {CrewInstallMenuAction} from "./CrewInstallEntry";
 export {loadCrewFeatureMenuLocale};
 
 type MenuDetail=Parameters<typeof trackUsageEvent>[1];
-type MenuItem={id:string;to:string;icon:string;detail:MenuDetail};
-type MenuGroup={id:string;icon:string;items:readonly MenuItem[]};
+type MenuItem={id:string;to:string;icon:IconName;detail:MenuDetail};
+type MenuGroup={id:string;icon:IconName;items:readonly MenuItem[]};
 
 /** Lazy-loaded catalog: every destination goes directly to a real Crew page. */
 export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
- {id:"chat",icon:"💬",items:[
-  {id:"friends",to:"/chat",icon:"💬",detail:"friend"},
-  {id:"shorts",to:"/teacher/shorts",icon:"📸",detail:"shorts"},
-  {id:"friendMemory",to:"/settings#memory-settings",icon:"🧠",detail:"settings"}
+ {id:"chat",icon:"chat-heart",items:[
+  {id:"friends",to:"/chat",icon:"chat-heart",detail:"friend"},
+  {id:"shorts",to:"/teacher/shorts",icon:"image",detail:"shorts"},
+  {id:"friendMemory",to:"/settings#memory-settings",icon:"brain",detail:"settings"}
  ]},
- {id:"learn",icon:"🎓",items:[
-  {id:"teacher",to:"/learn",icon:"🎤",detail:"learn"},
-  {id:"courses",to:"/teacher/course",icon:"🗣️",detail:"learn"},
-  {id:"vocabulary",to:"/teacher/vocabulary",icon:"📝",detail:"learn"},
-  {id:"pronunciation",to:"/teacher/pronunciation",icon:"🔊",detail:"learn"},
-  {id:"textbook",to:"/teacher/textbook",icon:"📷",detail:"learn"},
-  {id:"phrasebook",to:"/teacher/phrasebook",icon:"💡",detail:"learn"},
-  {id:"reading",to:"/teacher/reading-library",icon:"📖",detail:"learn"}
+ {id:"learn",icon:"graduation",items:[
+  {id:"teacher",to:"/learn",icon:"mic",detail:"learn"},
+  {id:"courses",to:"/teacher/course",icon:"chat",detail:"learn"},
+  {id:"vocabulary",to:"/teacher/vocabulary",icon:"book",detail:"learn"},
+  {id:"pronunciation",to:"/teacher/pronunciation",icon:"volume",detail:"learn"},
+  {id:"textbook",to:"/teacher/textbook",icon:"image",detail:"learn"},
+  {id:"phrasebook",to:"/teacher/phrasebook",icon:"bulb",detail:"learn"},
+  {id:"reading",to:"/teacher/reading-library",icon:"story",detail:"learn"}
  ]},
- {id:"games",icon:"🎮",items:[
-  {id:"games",to:"/games",icon:"🕹️",detail:"play"},
-  {id:"gomoku",to:"/games/gomoku",icon:"⚫",detail:"play"},
-  {id:"onea2b",to:"/games/1a2b",icon:"🔢",detail:"play"},
-  {id:"connect4",to:"/games/connect4",icon:"🔴",detail:"play"},
-  {id:"reversi",to:"/games/reversi",icon:"⚪",detail:"play"},
-  {id:"numberBomb",to:"/games/number-bomb",icon:"💣",detail:"play"},
-  {id:"memoryGame",to:"/games/memory",icon:"🃏",detail:"play"}
+ {id:"games",icon:"gamepad",items:[
+  {id:"games",to:"/games",icon:"gamepad",detail:"play"},
+  {id:"gomoku",to:"/games/gomoku",icon:"disc",detail:"play"},
+  {id:"onea2b",to:"/games/1a2b",icon:"number",detail:"play"},
+  {id:"connect4",to:"/games/connect4",icon:"play",detail:"play"},
+  {id:"reversi",to:"/games/reversi",icon:"disc",detail:"play"},
+  {id:"numberBomb",to:"/games/number-bomb",icon:"bomb",detail:"play"},
+  {id:"memoryGame",to:"/games/memory",icon:"cards",detail:"play"}
  ]},
- {id:"explore",icon:"✨",items:[
-  {id:"souls",to:"/souls",icon:"✨",detail:"souls"},
-  {id:"fortune",to:"/fortune",icon:"🔮",detail:"fortune"},
-  {id:"research",to:"/research",icon:"📚",detail:"briefing"}
+ {id:"explore",icon:"sparkles",items:[
+  {id:"souls",to:"/souls",icon:"sparkles",detail:"souls"},
+  {id:"fortune",to:"/fortune",icon:"fortune",detail:"fortune"},
+  {id:"research",to:"/research",icon:"story",detail:"briefing"}
  ]},
- {id:"me",icon:"👤",items:[
-  {id:"records",to:"/me",icon:"👤",detail:"me"},
-  {id:"reports",to:"/teacher/reports",icon:"📊",detail:"me"},
-  {id:"personalMemory",to:"/teacher/memory",icon:"🧠",detail:"me"},
-  {id:"myStories",to:"/story/me",icon:"📚",detail:"story"},
-  {id:"fortuneHistory",to:"/fortune/history",icon:"🔮",detail:"fortune"},
-  {id:"settings",to:"/settings",icon:"⚙️",detail:"settings"},
-  {id:"feedback",to:"/feedback",icon:"💌",detail:"settings"}
+ {id:"me",icon:"profile",items:[
+  {id:"records",to:"/me",icon:"profile",detail:"me"},
+  {id:"reports",to:"/teacher/reports",icon:"chart",detail:"me"},
+  {id:"personalMemory",to:"/teacher/memory",icon:"brain",detail:"me"},
+  {id:"myStories",to:"/story/me",icon:"story",detail:"story"},
+  {id:"fortuneHistory",to:"/fortune/history",icon:"fortune",detail:"fortune"},
+  {id:"settings",to:"/settings",icon:"settings",detail:"settings"},
+  {id:"feedback",to:"/feedback",icon:"mail",detail:"settings"}
  ]}
 ];
 
@@ -133,7 +134,7 @@ export default function CrewFeatureMenuPanel({onClose,triggerRef}:{onClose:()=>v
         <button id={"crew-menu-group-"+group.id} type="button" className="crew-feature-menu-group-trigger"
          aria-expanded={expanded} aria-controls={listId}
          onClick={()=>setExpandedGroup(current=>current===group.id?null:group.id)}>
-         <span className="crew-feature-menu-group-icon" aria-hidden="true">{group.icon}</span>
+         <span className="crew-feature-menu-group-icon" aria-hidden="true"><Icon name={group.icon}/></span>
          <span className="crew-feature-menu-group-label">
           <strong>{t("groups."+group.id)}</strong>
           <small>{group.items.length} {t("featureCount")}</small>
@@ -160,7 +161,7 @@ export default function CrewFeatureMenuPanel({onClose,triggerRef}:{onClose:()=>v
             beginClose(item.to);
            }}>
            <span className="crew-feature-menu-branch-mark" aria-hidden="true">↳</span>
-           <span className="crew-feature-menu-icon" aria-hidden="true">{item.icon}</span>
+           <span className="crew-feature-menu-icon" aria-hidden="true"><Icon name={item.icon}/></span>
            <span className="crew-feature-menu-card-copy">
             <strong>{t("items."+item.id+".title")}</strong>
             <small>{t("items."+item.id+".desc")}</small>

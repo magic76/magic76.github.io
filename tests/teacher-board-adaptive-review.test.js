@@ -82,9 +82,9 @@ test("adaptive quiz branching never advances unanswered or wrong answers",()=>{
 });
 
 test("adaptive triggering waits for real transcript plus completed teacher feedback, and honors lesson locks",()=>{
- const p=read("web-spa/src/teacher/TeacherBoardPage.tsx");
+ const p=read("web-spa/src/teacher/TeacherBoardPage.tsx")+"\n"+read("web-spa/src/teacher/TeacherBoardView.tsx");
  assert.match(p,/pendingQuizRef\.current=\{cardId:card\.id,index,correct:next\.result==="correct"\}/);
- assert.match(p,/if\(pending&&turn\.output\?\.trim\(\)&&d\.phase==="feedback"/);
+ assert.match(p,/if\(pending&&!lessonRef\.current&&turn\.output\?\.trim\(\)&&d\.phase==="feedback"/);
  assert.match(p,/pendingQuizRef\.current=null;/);
  assert.match(p,/if\(next\.kind==="review"\)reviewCard\(\)/);
  assert.match(p,/else if\(next\.kind==="next-question"\)navigateCard\(card\.id,next\.index\)/);

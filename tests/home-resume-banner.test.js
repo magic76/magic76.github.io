@@ -54,7 +54,7 @@ test("desktop uses last friend but never overrides Shorts or explicit friend lin
  assert.match(desktop,/const canResume=Boolean\(resumeId&&!selectedPost&&\(!deepLink.friend\|\|deepLink.friend===resumeId\)\)/);
  assert.match(desktop,/friendId=deepLink.tab==="chat"&&deepLink.friend\?deepLink.friend:canResume&&resumeId\?resumeId:"zoe"/);
  assert.match(desktop,/canResume\?t\("layout2.resumeTitle",\{name:friendName\}\)/);
- assert.match(desktop,/formatResumePreview\(resume\?\.preview\|\|""\)/);
+ assert.match(read("web-spa/src/pages/HomePage.tsx"),/formatResumePreview\(friend\.resume\.preview\)/);
  assert.match(desktop,/\(selectedPost\?\.friendId\|\|friendId\)/);
  assert.match(desktop,/const target=destination/);
  assert.match(desktop,/const HOME_ZOE=ZOE\+"&from=home&chat=text"/);

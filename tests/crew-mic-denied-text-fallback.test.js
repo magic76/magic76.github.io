@@ -21,7 +21,7 @@ test("teacher lesson error prefers same-teacher text practice, except Fortune",(
  assert.match(teacher,/const alternateParams=new URLSearchParams\(p\)/);
  assert.match(teacher,/alternateParams\.set\("chat","text"\)/);
  assert.match(teacher,/const alternateHref="\/teacher\/live\?"\+alternateParams\.toString\(\)/);
- assert.match(teacher,/<GuestLiveStarter role="teacher" textFallback=\{p\.has\("fortune"\)\?undefined:\{href:alternateHref,name:profile\.name\}\}/);
+ assert.match(teacher,/<GuestLiveStarter role="teacher"[^>]*textFallback=\{p\.has\("fortune"\)\|\|course\?\.specialty\?undefined:\{href:alternateHref,name:profile\.name\}\}/);
  assert.match(teacher,/const fortuneKind:FortuneSpeakingKind\|null=p\.get\("fortune"\)/);
  assert.match(guest,/role==="teacher"\?"guestTrial\.practiceByText":"guestTrial\.chatByText"/);
  assert.doesNotMatch(teacher,/textFallback=\{fortuneKind\?/);

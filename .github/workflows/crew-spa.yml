@@ -29,7 +29,7 @@ jobs:
     runs-on: ${{ github.event_name == 'pull_request' && ((contains(github.event.pull_request.head.ref, 'mobile-home-phone-phase1') || contains(github.event.pull_request.head.ref, 'mobile-home-timeline-scenarios-shortcuts')) || (contains(github.event.pull_request.head.ref, 'mobile-home-hero-editorial-v3') || contains(github.event.pull_request.head.ref, 'mobile-hero-compact-first-screen') || (contains(github.event.pull_request.head.ref, 'desktop-home-stage-alignment') || contains(github.event.pull_request.head.ref, 'koolo-desktop-home-alignment')))) && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event_name == 'push' && github.ref_name || github.event.pull_request.head.sha }}
           fetch-depth: 2
@@ -55,7 +55,7 @@ jobs:
           case "$mode" in full|docs|phrases) ;; *) exit 1 ;; esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "PR verification mode: $mode" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: steps.route.outputs.mode != 'docs'
         with:
           node-version: "22"
@@ -365,7 +365,7 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/node_modules" ../crew-master-visual/node_modules
           (cd ../crew-master-visual && npm run build:cloudflare)
           node scripts/screenshot-desktop-home-stage.mjs ../crew-master-visual/dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.route.outputs.mode != 'docs' && (always() && github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'desktop-home-stage-alignment'))
         with:
           name: desktop-home-stage-review
@@ -385,7 +385,7 @@ jobs:
           npm run build:cloudflare
           npm run test:cloudflare
           node scripts/screenshot-mobile-home.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.route.outputs.mode != 'docs' && (always() && github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-phone-phase1') || contains(github.event.pull_request.head.ref, 'mobile-home-timeline-scenarios-shortcuts')))
         with:
           name: mobile-home-phase1-screenshots
@@ -404,7 +404,7 @@ jobs:
           npm run build:cloudflare
           npm run test:cloudflare
           node scripts/screenshot-mobile-hero-v3.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.route.outputs.mode != 'docs' && (always() && github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'mobile-home-hero-editorial-v3') || contains(github.event.pull_request.head.ref, 'mobile-hero-compact-first-screen')))
         with:
           name: mobile-home-hero-v3-review
@@ -417,7 +417,7 @@ jobs:
           node --test tests/crew-town-3d.test.js tests/crew-town-navigation.test.js
           npm run build:cloudflare
           node scripts/smoke-town-browser.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.route.outputs.mode != 'docs' && (always() && github.event_name == 'pull_request' && contains(github.event.pull_request.head.ref, 'town'))
         with:
           name: town-browser-smoke

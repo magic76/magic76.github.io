@@ -1,8 +1,16 @@
-# Native auto-merge rollout: P0 shadow observer
+# Native auto-merge rollout: conditional low-risk policy
 
 ## Current state
 
 The repository owner enabled Allow auto-merge and squash merges. That setting does not protect master or enable native auto-merge on a particular PR. The existing AGENTS.md rules, quality gates, and master push/publishing workflow remain authoritative. This PR does not change any of them, enable native auto-merge on a PR, create production resources, or merge anything.
+
+## Owner setup and current blocker (2026-11-29)
+
+The owner approved the low-risk rollout. API inspection reports master `protected: false`, no required status checks and no repository rulesets; the installation gets HTTP 403 on the branch-protection endpoint and cannot write repository protection settings. PR #1109 has no per-PR auto-merge request. Native automation remains disabled until protections are actually validated.
+
+The existing master publishers (`crew-spa.yml`, `crew-shorts-pages.yml`, `crew-briefing-daily.yml`, `crew-shorts-daily-generate.yml`) directly push generated commits. Do not turn on a blanket require-PR or non-bypass status policy without a tested publisher migration or tightly scoped trusted publishing bypass. Do not grant a blanket administrator/agent bypass as a substitute.
+
+The intended required baseline is the always-running Crew SPA build / build check from GitHub Actions, with full and fast-path behavior confirmed. This alone does not cover every conditional workflow or protect against edits to the gate. Before native activation, verify trusted enforcement of all applicable checks for eligible PRs and review freshness, the squash method, and a safe cancellation path. Keep the shadow observer informational until the acceptance criteria below are met. The owner must configure repository settings with appropriate administration access, then the agent must re-read the effective protection and verify a pilot PR. While blocked, newly authorized low-risk work may be merged by the originating agent after exact-head verification using the existing SHA-guarded method; no extra confirmation is needed for qualifying new tasks under AGENTS.md. Existing PRs are not retroactively authorized by this document.
 
 ## Shadow behavior
 

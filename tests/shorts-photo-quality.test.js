@@ -38,23 +38,34 @@ test("Current published Shorts use compact contextual zh-TW questions and safe f
  // Conservative coverage is deliberate: an irrelevant first question is worse than
  // falling back to the existing neutral hooks for an ambiguous caption.
  assert.ok(specific>=20,"expected some unambiguous real-photo prompts; got "+specific);
+ // Audit records from the *currently published* 100-post feed, not retired archive IDs.
+ // Every asserted question is grounded in an explicit activity named in that post.
  const representative={
-  "ada-20261107":"做的時候順利嗎？",
-  "hugo-20261109":"這次味道怎麼樣？",
-  "luna-20261110":"這次味道怎麼樣？",
-  "finn-20261109":"這次練得怎麼樣？",
-  "maya-20261109":"怎麼想到這個改法？",
-  "ryan-20261109":"你怎麼找到問題的？",
-  "yuna-20261109":"怎麼注意到這一幕的？",
-  "noah-20261105":"路上最意外的是什麼？",
-  "ryan-20261105":"做的時候順利嗎？"
+  "ada-20261121":"做的時候順利嗎？",
+  "hugo-20261121":"這次味道怎麼樣？",
+  "finn-20261121":"這次練得怎麼樣？",
+  "theo-20261121":"怎麼想到這個改法？",
+  "max-20261121":"路上最意外的是什麼？",
+  "luna-20261121":"怎麼注意到這一幕的？",
+  "iris-20261114":"做的時候順利嗎？",
+  "ryan-20261116":"這次味道怎麼樣？",
+  "yuna-20261115":"做的時候順利嗎？"
  };
  for(const [id,expected] of Object.entries(representative)){
   const post=records.find(post=>post.id===id);
-  assert.ok(post,"missing audited post "+id);
+  assert.ok(post,"missing current audited post "+id);
   assert.equal(shortsPhotoQuestions(post,translate)[0]?.label,expected,id);
  }
- for(const id of ["max-20261110","felix-20261109","isla-20261109","oscar-20261109"]){
+ // Repair and find are protected by explicit action+object cues even when the
+ // current feed has no representative of those categories.
+ for(const [topic,caption,expected] of [
+  ["repair","Today I fixed my bicycle tyre after finding a hole in it.","你怎麼找到問題的？"],
+  ["find","I lost my keys yesterday, then found them behind the shelf.","最後在哪裡找到的？"]
+ ]){
+  assert.equal(shortsPhotoQuestions({id:"audit-"+topic,caption},translate)[0]?.label,expected,topic);
+ }
+ // Intentionally ambiguous real posts must keep the neutral fallback.
+ for(const id of ["felix-20261121","isla-20261121","oscar-20261121","zoe-20261121"]){
   const post=records.find(post=>post.id===id);
   assert.ok(post,id);
   assert.deepEqual(shortsPhotoQuestions(post,translate),[],id);
