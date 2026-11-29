@@ -59,7 +59,7 @@
   - EN-01b-2 已合併（#1083 / `901b85e3`）：36 堂專題教材優先展示原有免費自學內容，AI 老師移至選用延伸練習；保留 #1068 捲動修正與 #1081 測驗。CI 46234338562 通過；Cloudflare Worker preview 失敗原因及正式站、瀏覽器、Network 驗收尚未確認，整體 EN-01 不勾選。
 - [ ] EN-02 共用內容與測驗基礎：穩定 topic ID、slug、level、例句、選項、答案解析、相關主題；共用出題/回饋/重做機制及資料驗證，優先沿用既有結構。
 - [ ] EN-03 SEO 基礎：至少 5 個實質英文公開頁完成直接開啟、靜態/預渲染內容、唯一 title/description、canonical、sitemap、內鏈、正確狀態碼；不讓 SPA shell/noindex 或自動跳語系阻擋公開教材；不製造重複 URL。
-  - EN-03a 候選（`chatgpt/seo-english-confusing-words-20261129`）：10 個易混淆詞主題＋總覽，繁中／英文各 11 頁、共 22 個 canonical URL；React SSG 共用實際教材，獨立 title/description、雙向 hreflang、JSON-LD、生成 sitemap、內容來源 lastmod、公開 Teacher 入口與主題內鏈、不存在 slug 的局部 noindex 404。CI Cloudflare build／產物驗證及正式站 HTTP／瀏覽器／GSC 尚待確認；不勾選整體 EN-03。
+  - EN-03a 已合併（#1088 / `a7d48e7c`）：10 個易混淆詞主題＋總覽，繁中／英文各 11 頁、共 22 個 canonical URL；React SSG 共用實際教材，獨立 title/description、雙向 hreflang、JSON-LD、生成 sitemap、內容來源 lastmod、公開 Teacher 入口與主題內鏈、不存在 slug 的局部 noindex 404。CI 46237435362 Cloudflare build／產物驗證通過；正式站 HTTP／瀏覽器／GSC 尚待確認；不勾選整體 EN-03。
 - [ ] EN-04 量測基線：記錄 GSC 28 天曝光/點擊、可索引頁及實際 PV；匿名事件 learning_start/complete、repeat/review 等先查既有事件再重用，排除管理與 QA 流量；區分免費與 AI 使用。資料尚少時明列未知。
 
 ### P1：先做可搜尋、可親自學習的內容（EN-00/01/02 先完成；EN-03 SEO 可平行）
@@ -67,9 +67,10 @@
 - [ ] EN-10 英文易混淆詞：首批 10 主題（say/tell、speak/talk、borrow/lend、bring/take、look/see/watch、make/do、affect/effect、since/for、much/many、job/work）；每篇至少 4 例句、5 題及逐題解析，擴充到 30，再視搜尋需求到 100。
   - EN-10a 已合併（#1087 / `1e6fcab7`）：10 組、42 個雙語例句及 50 題本地測驗，沿用 SelfStudyQuiz；英文 /learn 有入口，`/teacher/confusing-words` 及各 slug 可直接開啟，非英文學習設定不主動推薦但可直接讀取英文教材，不改設定。CI 46236556664 通過；未完成正式站、瀏覽器、Network、獨立內容驗收或 EN-03 靜態 SEO／canonical／sitemap，不勾選整體 EN-10。
 - [ ] EN-11 文法自學：先稽核既有 24 堂；補 A1–B2 文法文章與互動題，每堂至少 5 題及解析。首批完成既有課堂免費動線；再補至 40，之後視需求到 80 主題（時態、冠詞、介系詞、假設語氣、關係子句等）。
-  - EN-11a 候選（`chatgpt/english-grammar-quiz-coverage-20261129`）：保留 #1081 的 15 題，補上 21 堂各 5 題，共 A1/A2/B1/B2 各 30 題、24 堂／120 題；原創英文三選一、唯一預期正解及繁中／英文解析。共用既有引擎、教材 ID 與 UI，無新增 API、課程進度或路由。資料對應及計分回歸新增；CI、瀏覽器、Network 與教材品質驗收未完成，不勾選整體 EN-11。
+  - EN-11a 已合併（#1086 / `4f6478bd`）：保留 #1081 的 15 題，補上 21 堂各 5 題，共 A1/A2/B1/B2 各 30 題、24 堂／120 題；原創英文三選一、唯一預期正解及繁中／英文解析。共用既有引擎、教材 ID 與 UI，無新增 API、課程進度或路由。資料對應及計分回歸新增；CI 46238137162 通過；Cloudflare Worker preview 仍失敗，瀏覽器、Network 與教材品質驗收未完成，不勾選整體 EN-11。
 - [ ] EN-12 情境英文：重用旅遊、職場、日常課程；首批 10 個獨立可讀主題，每篇 1 組原創對話、至少 5 個實用表達、3 題及語音播放；擴至 30，之後視需求到 100。
 - [ ] EN-13 寫作與發文：稽核既有 12 堂；首批完成職場 email、會議摘要、英文社群貼文、旅遊訊息等 12 堂的免費文章、範例、改寫前後比較、可確定答案的練習及自我檢查表；不假裝本地規則能評估任意文章。
+  - EN-13a 候選（`chatgpt/english-writing-practice-20261129`）：12 堂既有寫作教材各加一組原創改寫前後對照與雙語解析、3 個主題自評項目、3 道明確答案測驗（共 36 題）；沿用既有自由寫作題目與參考答案，頁面記憶體草稿、手動自評，不送 AI、不評定任意文章、不寫課程成績；離開或重新整理清除草稿。既有 120 文法題庫不變。CI／實際瀏覽器、Network、教材審核待完成，不勾選整體 EN-13。
 - [ ] EN-14 文法/單字混合測驗：至少 10 組，每組 10 題，依主題/難度可選、作答後解析、重做錯題；避免只包裝同一題組成大量索引頁。擴充至 30 組。
 
 ### P2：讓使用者每天回來（重用 P0/P1 共用資料與進度）
