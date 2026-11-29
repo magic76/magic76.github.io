@@ -73,7 +73,7 @@ function mockedServices(options={}){
    assert.equal(body.uses,1);
    assert.equal(body.bidiGenerateContentSetup.model,"models/gemini-3.8-live");
    assert.deepEqual(body.bidiGenerateContentSetup.generationConfig.responseModalities,["AUDIO"]);
-   assert.deepEqual(body.bidiGenerateContentSetup.tools,options.friendMemory?(await backend).GUEST_FRIEND_MEMORY_TOOLS:[]);
+   assert.deepEqual(body.bidiGenerateContentSetup.tools,options.friendMemory?(await backend).GUEST_FRIEND_MEMORY_TOOLS:(await backend).guestTeacherVisualTools(options.teacherVisual));
    assert.equal(body.fieldMask,"model,generationConfig.responseModalities,tools");
    assert.equal(body.liveConnectConstraints,undefined);
    const expiry=Date.parse(body.expireTime)-Date.now();
@@ -777,4 +777,33 @@ test("guest Live routes only the fixed memory call and never enables general pag
  assert.match(hook,/guestMemoryAllowed&&call\.name==="save_friend_memory"/);
  assert.match(hook,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete/);
  assert.match(hook,/memoryConfig\.onGuestMemoryTurn\?\.\(turnsRef\.current\.slice\(\)\)/);
+});
+
+test("guest Teacher visual tool set matches the web and cannot be expanded by the client",async()=>{
+ const {onRequestPost,guestTeacherVisualTools}=await backend;
+ const read=p=>fs.readFileSync(path.join(root,"web-spa/src/teacher",p),"utf8");
+ const layout=read("liveReplyLayout.ts"),gate=read("inlineBoardGate.ts"),course=read("liveCourseGuide.ts");
+ const render=new Function("RENDER_REPLY_FUNCTION","REPLY_KINDS","return "+layout.match(/export const RENDER_REPLY_DECLARATION=(\{[\s\S]*?\n\});/)[1])("render_reply",["paragraph","heading","list","table","quote","steps","dialogue","formula"]);
+ const focus=new Function("INLINE_FOCUS_FUNCTION","inlineString","return "+gate.match(/\{name:INLINE_FOCUS_FUNCTION,description:[^\n]+?(?=\]\}\];)/)[0])("focus_teaching_board",{type:"STRING"});
+ const stage=new Function("COURSE_STAGE_FUNCTION","COURSE_STAGES","return "+course.match(/export const COURSE_STAGE_TOOL=(\{[\s\S]*?\n\});/)[1])("advance_course_stage",["intro","model","practice","roleplay","recap"]);
+ assert.deepEqual(guestTeacherVisualTools("reply"),[{functionDeclarations:[render,focus]}]);
+ assert.deepEqual(guestTeacherVisualTools("course"),[{functionDeclarations:[render,focus,stage]}]);
+ for(const [role,mode,enabled,expected] of [["teacher","reply",true,"reply"],["teacher","course",true,"course"],["friend","course",true,undefined],["teacher","unknown",true,undefined],["teacher","reply",false,undefined]]){
+  const services=mockedServices({teacherVisual:expected});
+  try{
+   const request=new Request("https://www.3sssi.com/api/guest/token",{method:"POST",headers:{"origin":"https://www.3sssi.com","content-type":"application/json","user-agent":"Crew-Test/1.0","cf-connecting-ip":"203.0.113.9"},body:JSON.stringify({challengeToken:"turnstile-valid-test-token",role,teacherVisual:mode,tools:[{googleSearch:{}}]})});
+   const response=await onRequestPost({request,env:env(fakeDb(),enabled?{}:{GUEST_TEACHER_VISUAL_ENABLED:"0"})});
+   assert.equal(response.status,200);
+   assert.equal((await response.json()).teacherVisual,expected);
+  }finally{services.restore()}
+ }
+});
+test("guest teacher visual completion is opt-in without enabling history or arbitrary tools",()=>{
+ const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
+ assert.match(hook,/grant\.teacherVisual===visualMode/);
+ assert.match(hook,/guestVisualAllowed&&guestVisualNames\.includes\(call\.name\)/);
+ assert.match(hook,/if\(!guestModeRef\.current\|\|guestVisualAllowed\)configRef\.current\.onVisualTurnComplete/);
+ assert.match(hook,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete/);
+ assert.match(hook,/if\(!guestMode\)finishedConfig\.onSessionFinished/);
+ assert.match(hook,/memoryConfig\.teacherVisual\.fallbackPolicy/);
 });
