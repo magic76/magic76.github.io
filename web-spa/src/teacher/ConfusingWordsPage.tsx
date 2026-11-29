@@ -15,7 +15,7 @@ export function ConfusingWordsPage(){
  const title=topic?topic.words.map(word=>word[0]).join(" / "):zh?"英文易混淆單字":"Commonly confused English words";
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
  const back=<Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部單字主題":"All word topics"):(zh?"返回學習":"Back to learning")}</Link>;
- return <main className="crew-learning-focus crew-confusing-words">
+ return <div className="crew-learning-focus crew-confusing-words">
   <div>{back}</div>
   <header className="crew-learning-page-heading">
    <span className="kicker">{zh?"免費英文自學":"Free English self-study"}</span>
@@ -40,5 +40,5 @@ export function ConfusingWordsPage(){
     <span className="crew-section-card-copy"><small>{item.level} · {zh?"5 題":"5 questions"}</small><strong lang="en">{item.words.map(word=>word[0]).join(" / ")}</strong><small>{zh?item.summaryZh:item.summaryEn}</small></span><Arrow/>
    </Link>)}
   </section>}
- </main>;
+ </div>;
 }
