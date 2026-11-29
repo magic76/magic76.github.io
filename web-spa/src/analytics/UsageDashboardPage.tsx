@@ -17,7 +17,8 @@ type Report={
  days:number;activeUsers:number;chatUsers:number;platformBreakdown?:PlatformUsage[];
  previousActiveUsers:number;previousChatUsers:number;
  eventUsers:EventUsers[];rows:Row[];generatedAt:string;
- journey?:JourneyCounts;retention?:RetentionSummary
+ journey?:JourneyCounts;retention?:RetentionSummary;
+ wal?:{start:string;end:string;users:number}|null
 };
 export function UsageDashboardPage(){
  const[days,setDays]=useState<7|30>(7),[category,setCategory]=useState<Category>("all");
@@ -74,6 +75,11 @@ return Array.from({length:days},(_,i)=>{
  error?<section className="panel section" role="alert"><strong>無法讀取使用資料</strong><p>{error}</p><p className="meta">請確認 Cloudflare Access、Analytics Engine Binding 與唯讀 Token，參考 docs/CREW_USAGE.md。</p></section>:
  data&&<>
   <UsageOverviewCards data={data} rows={rows}/>
+  <section className="panel section" aria-label="每週有效學習瀏覽器">
+   <div className="section-head"><h2>每週有效學習瀏覽器（WAL）</h2><small>最近 7 個完整台灣日期 · 不受上方期間切換影響</small></div>
+   <p><strong>{data.wal?num(data.wal.users):"暫無資料"}</strong>{data.wal?` · ${data.wal.start} ～ ${data.wal.end}`:""}</p>
+   <p className="usage-explain">老師雙向對話、單字作答及指定英文測驗完成的跨日去重瀏覽器數；不等同真人數或學習成果，未涵蓋所有教材及文字對話。</p>
+  </section>
   <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers}/>
   <AccountStatsPanel/>
   <RetentionUsagePanel retention={data.retention} returned={data.journey?.returned||0} engagedReturned={unique("user_returned_engaged")} days={days}/>
