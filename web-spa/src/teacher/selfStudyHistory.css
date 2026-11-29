@@ -1,0 +1,11 @@
+.crew-self-study-history{display:grid;gap:10px;margin:12px 0}
+.crew-study-history-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.crew-study-history-stats>div{border:1px solid var(--line,#ddd);border-radius:10px;padding:8px;min-width:0;display:grid;gap:4px}
+.crew-study-history-stats strong{font-size:20px}
+.crew-study-history-stats small{overflow-wrap:anywhere}
+.crew-self-study-history>label{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.crew-self-study-history select{max-width:100%;padding:8px;font:inherit;color:inherit;background:var(--surface,#fff)}
+.crew-study-mistake-list{display:grid;gap:8px}
+.crew-study-mistake-list article,.crew-study-retry{border:1px solid var(--line,#ddd);border-radius:10px;padding:10px;min-width:0;overflow-wrap:anywhere}
+.crew-study-mistake-list p{margin:6px 0}
+.crew-study-mistake-list .actions{display:flex;flex-wrap:wrap;gap:6px}

@@ -85,6 +85,7 @@
   - EN-23a 候選（`chatgpt/en-23-reading-20261130`，2026-11-30）：既有閱讀素材庫前置 A1–B2 十篇原創短文，每篇四個難詞、五題（主旨 1／細節 3／推論 1）及繁中、英文答案依據；沿用 SelfStudyQuiz、ReadingPassage、learningSpeech，`/teacher/reading-library?study=reading-lost-key` 深連結。原經典素材與 AI 朗讀入口保留為選用。靜態檢查十篇／50 題，新增回歸；CI、本機 hooks、瀏覽器、Network、內容獨立審核待完成，未勾選 EN-23。
 - [ ] EN-24 發音自主練習：音標、最小音對、重音及跟讀；至少 20 組本地播放/對照素材。可選本機錄音需明確授權，不用麥克風亦可完成；不宣稱未實測的自動評分。
 - [ ] EN-25 錯題與學習進度：共用紀錄、弱項分類、錯題重做、收藏和完成紀錄；測試重新載入及清除資料，避免覆寫既有進度。
+  - EN-25a 候選（`chatgpt/en-25-study-history-20261130`）：共用 SelfStudyQuiz 每次有效作答記錄題目 ID、對錯、分類、完成題組及最佳分數；獨立 versioned localStorage，不覆寫 AI 課程、單字、收藏。`/teacher/phrasebook?view=review` 前置弱項與錯題，答對解除待重做、保留歷史，聽力／閱讀／情境回原教材避免缺少語篇；收藏沿用 SaveStudyItem/learningDeck，確認後僅清除自學紀錄。EN-20 #1124 尚未合併，日任務自動同步待兩支整合；新增持久化、壞資料、清除及回歸測試，CI／瀏覽器／Network 待驗收，未勾選整體 EN-25。
 
 ### P3：拓展流量入口與完整學習範圍
 
