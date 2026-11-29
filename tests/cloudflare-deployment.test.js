@@ -683,6 +683,20 @@ check("every generated sitemap URL has indexable content and reciprocal HTML alt
  checkReciprocalAlternates(pages,urls);
 });
 
+check("Chromium 79 TV app has isolated hashed module assets and no PWA metadata",()=>{
+ const html=read("tv/app/index.html");
+ assert.match(html,/name="robots" content="noindex,nofollow"/);
+ assert.doesNotMatch(html,/rel="manifest"|apple-mobile-web-app|\/assets\/build\//);
+ assert.match(html,/tv-boot-error/);
+ const scripts=[...html.matchAll(/<script[^>]+src="(\/tv\/app\/assets\/[^"]+\.js)"/g)];
+ assert.ok(scripts.length>0,"TV entry module missing");
+ for(const script of scripts)assert.ok(fs.existsSync(path.join(DIST,script[1].slice(1))),script[1]);
+ assert.ok(fs.readdirSync(path.join(DIST,"tv/app/assets")).filter(f=>f.endsWith(".js")).length>1,"TV routes must retain code splitting");
+ assert.ok(fs.existsSync(path.join(DIST,"tv/app/assets/404.html")));
+ assert.doesNotMatch(read("index.html"),/\/tv\/app\/assets\//);
+ assert.doesNotMatch(read("sitemap.xml"),/\/tv\/app\//);
+});
+
 check("TV diagnostic is copied as an isolated static asset",()=>{
  const source=fs.readFileSync(path.join(ROOT,"web-spa/public/tv/index.html"),"utf8");
  assert.equal(read("tv/index.html"),source);
@@ -712,18 +726,4 @@ check("free confusing-word lessons publish real bilingual React SSG with unique 
   assert.ok(!urls.includes(origin+root+"404.html"));
  }
  assert.equal(titles.size,22);assert.equal(descriptions.size,22);checkReciprocalAlternates(links,urls);
-});
-
-check("Chromium 79 TV app has isolated hashed module assets and no PWA metadata",()=>{
- const html=read("tv/app/index.html");
- assert.match(html,/name="robots" content="noindex,nofollow"/);
- assert.doesNotMatch(html,/rel="manifest"|apple-mobile-web-app|\/assets\/build\//);
- assert.match(html,/tv-boot-error/);
- const scripts=[...html.matchAll(/<script[^>]+src="(\/tv\/app\/assets\/[^"]+\.js)"/g)];
- assert.ok(scripts.length>0,"TV entry module missing");
- for(const script of scripts)assert.ok(fs.existsSync(path.join(DIST,script[1].slice(1))),script[1]);
- assert.ok(fs.readdirSync(path.join(DIST,"tv/app/assets")).filter(f=>f.endsWith(".js")).length>1,"TV routes must retain code splitting");
- assert.ok(fs.existsSync(path.join(DIST,"tv/app/assets/404.html")));
- assert.doesNotMatch(read("index.html"),/\/tv\/app\/assets\//);
- assert.doesNotMatch(read("sitemap.xml"),/\/tv\/app\//);
 });
