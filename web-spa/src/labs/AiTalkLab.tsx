@@ -1,6 +1,9 @@
 import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
+import {TEACHER_PROFILES} from "../teacher/teacherProfiles";
+import {TeacherAvatar} from "../teacher/TeacherAvatar";
+import {defaultActorVoice} from "../live/voiceIdentity";
 import {geminiKey,GEMINI_KEY_CHANGED_EVENT} from "../lib/runtime";
 import {TalkSession,MODELS,MAX_TURNS,LIMIT_MS,type Mode} from "./talkSession.mjs";
 import "./aiTalk.css";
@@ -18,9 +21,12 @@ export function AiTalkLab(){
  return <main className="ai-talk-lab"><Link to="/explore">‹ 探索</Link><header><small>KOOLO / LIVE LAB</small><h1>AI 雙人對談</h1><p>兩個獨立 Live Session，真正互相聽見對方。</p></header>
  {access==="allowed"?<Playground/>:<p role="status">{access==="checking"?"確認管理員權限…":"需要管理員權限。請先登入管理員帳號。"}</p>}</main>;
 }
+const teacherRoles=TEACHER_PROFILES.map(profile=>({key:"teacher:"+profile.id,kind:"teacher" as const,name:profile.name,title:profile.title,voice:defaultActorVoice("teacher",profile),personality:profile.personaPrompt,avatar:profile.avatar,profile}));
+const friendRoles=CREW_FRIENDS.map(profile=>({key:"friend:"+profile.id,kind:"friend" as const,name:profile.name,title:profile.titleZh,voice:defaultActorVoice("friend",profile),personality:profile.personality+" "+profile.interaction,avatar:profile.avatar,profile}));
+const allRoles=[...teacherRoles,...friendRoles];
 type Line={name:string;text:string};
 function Playground(){
- const [ids,setIds]=useState(["zoe","theo"]);
+ const [ids,setIds]=useState(["teacher:james","friend:zoe"]);
  const [topic,setTopic]=useState("用英文討論 AI 對日常生活的影響");
  const [model,setModel]=useState(MODELS[0]);
  const [mode,setMode]=useState<Mode>("audio");
@@ -40,7 +46,7 @@ function Playground(){
  const started=useRef(0);
  const scrollEnd=useRef<HTMLDivElement>(null);
  const active=status!=="idle";
- const roles=ids.map(id=>CREW_FRIENDS.find(f=>f.id===id)??CREW_FRIENDS[0]);
+ const roles=ids.map(id=>allRoles.find(role=>role.key===id)??teacherRoles[0]);
  function closePlayback(){
   window.clearTimeout(drainTimer.current);
   const ctx=playback.current;
@@ -131,8 +137,11 @@ function Playground(){
  return <>
   {!hasKey&&<p role="status">此實驗只使用個人 Gemini API Key。<Link to="/account#settings-gemini">設定 Key</Link></p>}
   <div className="ai-talk-roles">{roles.map((role,index)=><section key={index} data-speaking={speaker===index}>
-   <img src={role.avatar} alt="" width="100" height="100"/>
-   <label>AI {index+1}<select value={ids[index]} disabled={active} onChange={e=>setIds(old=>old.map((v,i)=>i===index?e.target.value:v))}>{CREW_FRIENDS.map(f=><option key={f.id} value={f.id} disabled={f.id===ids[1-index]}>{f.name} · {f.titleZh}</option>)}</select></label>
+   {role.kind==="teacher"?<TeacherAvatar profile={role.profile} className="ai-talk-teacher-avatar" decorative/>:<img src={role.avatar} alt="" width="100" height="100"/>}
+   <label>AI {index+1} · {role.kind==="teacher"?"老師":"朋友"}<select value={ids[index]} disabled={active} onChange={e=>setIds(old=>old.map((v,i)=>i===index?e.target.value:v))}>
+    <optgroup label="AI 老師">{teacherRoles.map(r=><option key={r.key} value={r.key} disabled={r.key===ids[1-index]}>{r.name} · {r.title}</option>)}</optgroup>
+    <optgroup label="AI 朋友">{friendRoles.map(r=><option key={r.key} value={r.key} disabled={r.key===ids[1-index]}>{r.name} · {r.title}</option>)}</optgroup>
+   </select></label>
    <small>WS {index+1} · {connections[index]?"已連線":"未連線"}{speaker===index?" · 發言中":active&&connections[index]?" · 聆聽中":""}</small>
   </section>)}</div>
   <div className="ai-talk-options">
