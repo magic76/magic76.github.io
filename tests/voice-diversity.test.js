@@ -43,3 +43,24 @@ test("Live and audition select normalized speaker without changing tutoring or m
  assert.match(prompt,/accent must never change the language/);
  assert.match(prompt,/english&&voiceAccent!==/);
 });
+
+test("all teacher recommended voice labels agree with the canonical roster and speaker gender",()=>{
+ // Mirrors Android TeacherProfile and VoicePersonaDialog's speaker catalog.
+ // These are fictional character defaults, not restrictions on user-selected voices.
+ const expected={
+  emma:["Sulafat","女"],alex:["Sadachbia","男"],james:["Algieba","男"],mia:["Leda","女"],
+  sophie:["Gacrux","女"],lina:["Callirrhoe","女"],oliver:["Orus","男"],victor:["Fenrir","男"],
+  aria:["Pulcherrima","女"],ruby:["Despina","女"],leo:["Puck","男"],nora:["Erinome","女"],
+  kai:["Achird","男"],olivia:["Zephyr","女"],ethan:["Charon","男"],chloe:["Autonoe","女"]
+ };
+ const source=read("web-spa/src/teacher/teacherProfiles.ts");
+ const rows=[...source.matchAll(/\{id:"([a-z]+)"[^\n]*?recommendedVoice:"([A-Za-z]+)"[^\n]*?voiceLabel:"([^"]+)"/g)];
+ assert.equal(rows.length,Object.keys(expected).length);
+ assert.deepEqual(rows.map(row=>row[1]).sort(),Object.keys(expected).sort());
+ for(const [,id,voice,label] of rows){
+  const [expectedVoice,gender]=expected[id];
+  assert.equal(voice,expectedVoice,id+" recommended voice");
+  assert.ok(label.endsWith(gender+"聲"),id+" label "+label+" disagrees with "+voice);
+  assert.ok(label.length>2,id+" missing voice style");
+ }
+});
