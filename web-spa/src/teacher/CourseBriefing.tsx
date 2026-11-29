@@ -42,7 +42,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    {!lesson.specialty&&<Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>
     {liveCourseCopy(locale).start} <Arrow/>
    </Link>}
-   {lesson.specialty?<Link className="btn secondary crew-learning-full-cta" to={{pathname:location.pathname,search:location.search,hash:"#teaching-material"}}>{chinese?"閱讀教學文件":"Read teaching material"}</Link>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
+   {lesson.specialty?<Link className="btn secondary crew-learning-full-cta" to={{pathname:location.pathname,search:location.search,hash:"#teaching-material"}}>{chinese?"閱讀教學文件":ja?"解説教材を読む":"Read teaching material"}</Link>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
    {lesson.specialty&&<Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>{liveCourseCopy(locale).teacher} <Arrow/></Link>}
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
    {lesson.specialty&&<TopicCourseMaterial lesson={lesson} locale={locale}/>}
