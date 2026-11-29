@@ -1,7 +1,9 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");const {stripTypeScriptTypes}=require("node:module");const read=p=>fs.readFileSync(p,"utf8");
 function script(path){return stripTypeScriptTypes(read("web-spa/src/teacher/"+path),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")}
-const context={};vm.runInNewContext(script("confusingWords.ts")+"\nObject.assign(globalThis,{CONFUSING_WORDS_TOPICS})",context);vm.runInNewContext(script("englishScenarios.ts")+"\nObject.assign(globalThis,{ENGLISH_SCENARIOS})",context);
-vm.runInNewContext(script("englishSelfStudyGames.ts")+"\nObject.assign(globalThis,{SPELLING_CHALLENGES,SENTENCE_CHALLENGES,scrambleWord,scrambledSentenceTiles,checkSpelling,checkSentenceOrder})",context);
+function load(name,exports,dependencies={}){const api={};vm.runInNewContext(script(name)+"\nObject.assign(api,{"+exports+"})",{api,...dependencies});return api}
+const words=load("confusingWords.ts","CONFUSING_WORDS_TOPICS");
+const scenarios=load("englishScenarios.ts","ENGLISH_SCENARIOS");
+const context=load("englishSelfStudyGames.ts","SPELLING_CHALLENGES,SENTENCE_CHALLENGES,scrambleWord,scrambledSentenceTiles,checkSpelling,checkSentenceOrder",{...words,...scenarios});
 test("EN-33 spelling reuses original confusing words with distinct correct answers",()=>{
  const a=context.SPELLING_CHALLENGES;assert.ok(a.length>=20);assert.equal(new Set(a.map(x=>x.id)).size,a.length);
  for(const item of a){assert.ok(item.hintZh&&item.exampleZh);assert.ok(context.checkSpelling(item.word,item));assert.ok(context.checkSpelling(item.word.toUpperCase(),item));assert.ok(!context.checkSpelling(item.word+"x",item));assert.notEqual(context.scrambleWord(item.word),item.word)}
