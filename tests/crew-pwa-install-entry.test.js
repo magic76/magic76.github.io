@@ -51,7 +51,7 @@ test("every supported locale has install UI and actionable browser-specific guid
  const text=read("web-spa/src/components/crewInstallCopy.ts");
  const locales=JSON.parse(read("config/ui-locales.json")).locales.map(l=>l.code);
  for(const locale of locales){
-  assert.ok(text.includes((locale==="en"||locale==="ko"||locale==="ja"?locale:'"'+locale+'"')+":"),locale);
+  assert.ok(text.includes((locale.includes("-")?'"'+locale+'"':locale)+":"),locale);
  }
  for(const key of ["install","add","menuDesc","inviteTitle","inviteDesc","ios","external","android","desktop","close","later","never"]){
   assert.ok(text.includes(key+":"),key);

@@ -119,7 +119,7 @@ test("#50 v3: four failed sentences show one error; successful translations stay
 test("#50 v3: Zoe original, translation and speaker remain visible in scrollable chat bubbles",()=>{
  assert.match(captions,/FriendCallBubbleList/);
  assert.match(bubbleList,/\{turn\.output\.trim\(\)\}<\/p>/);
- assert.match(bubbleList,/renderTranslation\(turn\.output\.trim\(\)/);
+ assert.match(bubbleList,/renderTranslation\(turn\.output\?\.trim\(\)\|\|""/);
  assert.match(bubbleList,/speakerAvatar\?<div className="friend-caption-speaker"/);
  assert.match(bubbleList,/pane\.scrollTop=pane\.scrollHeight/);
  assert.match(bubbleCss,/overflow-y:auto/);
@@ -179,7 +179,7 @@ test("call transcript heading removed; translation preference lives in call menu
  const menu=read(root+"FriendCallMenuPreferences.tsx");
  const page=read(root+"FriendLiveConversation.tsx");
  assert.doesNotMatch(captions,/className="friend-caption-heading"|className="friend-caption-toggle"/);
- assert.match(menu,/callCaptions\.hideTranslation/);
- assert.match(menu,/aria-pressed=\{translationEnabled\}/);
+ assert.match(menu,/callCaptions\.showTranslation/);
+ assert.match(menu,/aria-checked=\{translationEnabled\}/);
  assert.match(page,/translationEnabled=\{translationEnabled\}/);
 });
