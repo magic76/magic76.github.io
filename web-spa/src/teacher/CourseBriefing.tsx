@@ -1,4 +1,5 @@
 import {liveCourseCopy,liveCourseHref} from "./liveCourseGuide";
+import {TopicCourseMaterial} from "./TopicCourseMaterial";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
 import {Link} from "react-router-dom";
@@ -27,9 +28,9 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    <h1 id="crew-briefing-title">{title}</h1>
    <p className="crew-course-briefing-description">{courseDisplayDescription(lesson,locale)}</p>
    <Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>
-    {lesson.specialty==="writing"?(chinese?"開始寫作課":"Start writing lesson"):liveCourseCopy(locale).start} <Arrow/>
+    {liveCourseCopy(locale).start} <Arrow/>
    </Link>
-   {lesson.specialty==="grammar"?<Link className="btn secondary crew-learning-full-cta" to={liveCourseHref(lesson.id)+"&chat=text"}>{chinese?"文字上課":"Learn by text"}</Link>:!lesson.specialty&&<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
+   {lesson.specialty?<a className="btn secondary crew-learning-full-cta" href="#teaching-material">{chinese?"閱讀教學文件":"Read teaching material"}</a>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)}>{t("briefing.start")}</Link>}
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
    <h2>{t("briefing.goals",{count:lesson.missions.length})}</h2>
    <ol className="crew-course-briefing-missions">
@@ -53,7 +54,8 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
      </div>)}
     </div>
    </details>}
-   <p className="crew-course-briefing-footnote">{lesson.specialty?(chinese?"老師先診斷、講解，再帶你練習與糾錯，最後用新題驗證。寫作課需要提交自己的文字。":"Diagnose, learn, practice, correct and independently apply the skill. Writing requires your own written work."):t("briefing.footnote")}</p>
+   {lesson.specialty&&<TopicCourseMaterial lesson={lesson} locale={locale}/>}
+   <p className="crew-course-briefing-footnote">{lesson.specialty?(chinese?"老師先診斷、講解，再帶你練習與糾錯，最後用新題驗證。寫作課可先在紙上或筆記中完成，再於語音課討論與修改；暫不自動評定寫作能力。":"Diagnose, learn, practice, correct and independently apply the skill. For writing, draft on paper or in your notes, then discuss and revise with the voice teacher; automated writing certification is not available."):t("briefing.footnote")}</p>
   </section>
  </div>;
 }
