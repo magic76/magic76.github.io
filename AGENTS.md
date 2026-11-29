@@ -21,6 +21,12 @@ This section applies to all changes in this repository, independent of the Crew 
 - In every handoff or final response, report the PR link, head SHA, checks performed/pending, merge policy, and merge/deployment status. Do not merge without explicit user authorization; a manager run or follow-up check is not authorization.
 
 
+### Native auto-merge rollout (shadow only)
+
+- Repository Auto-merge is enabled, but do not enable it on individual PRs until the trusted-base `merge-ready` observer, required-check source, branch protections, approval revocation and existing master publishing compatibility have been independently validated. Existing SHA-guarded merges and Crew PR Manager remain the release path.
+- The observer is informational and cannot merge. It evaluates explicitly scoped low-risk same-repo UI/docs changes and exact-head owner commands, checks applicable CI, and fails closed on unsupported workflow triggers, unknown external checks, and missing evidence. Do not add it as a required check during the shadow pilot; out-of-scope PRs are still handled under the existing policy.
+- A machine-readable owner comment `/merge-ready <40-character head SHA>` is permitted only after actual user authorization and any required acceptance; `/merge-hold <head SHA>` revokes the pilot approval. Never fabricate authorization or assume an old comment covers a new head. See `docs/merge-ready-rollout.md`.
+
 ## Crew Teacher-specific maintenance
 
 - Android `magic76/crew-teacher` is the behavioral contract owner: `contracts/crew-teacher/v1.json` on Android `main`.
