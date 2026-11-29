@@ -1,0 +1,44 @@
+import {useEffect} from "react";
+import {Link,useParams} from "react-router-dom";
+import {useTranslation} from "react-i18next";
+import {Arrow} from "../components/Arrow";
+import {CONFUSING_WORDS_TOPICS,confusingWordsTopic} from "./confusingWords";
+import {SelfStudyQuiz} from "./SelfStudyQuiz";
+import "./learningFlow.css";
+import "./confusingWords.css";
+
+const root="/teacher/confusing-words";
+export function ConfusingWordsPage(){
+ const {slug}=useParams(),{i18n}=useTranslation("teacher");
+ const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh");
+ const topic=slug?confusingWordsTopic(slug):undefined;
+ const title=topic?topic.words.map(word=>word[0]).join(" / "):zh?"英文易混淆單字":"Commonly confused English words";
+ useEffect(()=>{window.scrollTo(0,0)},[slug]);
+ const back=<Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部單字主題":"All word topics"):(zh?"返回學習":"Back to learning")}</Link>;
+ return <main className="crew-learning-focus crew-confusing-words">
+  <div>{back}</div>
+  <header className="crew-learning-page-heading">
+   <span className="kicker">{zh?"免費英文自學":"Free English self-study"}</span>
+   <h1>{title}</h1>
+   <p>{topic?(zh?topic.summaryZh:topic.summaryEn):(zh?"分清相似單字的意思和常見搭配，先看例句，再做 5 題互動測驗。":"Compare similar words and common collocations, study examples, then try five quiz questions.")}</p>
+  </header>
+  {slug&&!topic?<section className="crew-learning-quiz" role="status"><h2>{zh?"找不到這個主題":"Topic not found"}</h2><Link to={root}>{zh?"瀏覽全部主題":"Browse all topics"}</Link></section>:topic?<article key={topic.slug} className="crew-course-briefing-card crew-confusing-detail">
+   <span className="kicker">{topic.level} · {zh?"用法比較":"Usage comparison"}</span>
+   {topic.words.map(([word,ruleZh,ruleEn,examples])=><section key={word} className="crew-confusing-word">
+    <h2 lang="en">{word}</h2><p>{zh?ruleZh:ruleEn}</p>
+    <ul className="crew-confusing-examples">{examples.map(([en,translation])=><li key={en}><strong lang="en">{en}</strong>{zh&&<small lang="zh-Hant">{translation}</small>}</li>)}</ul>
+   </section>)}
+   <section className="crew-topic-material">
+    <SelfStudyQuiz key={topic.slug} questions={topic.questions} locale={locale}/>
+   </section>
+   <nav className="crew-confusing-related" aria-label={zh?"其他單字主題":"Other word topics"}>
+    <h2>{zh?"繼續學習":"Keep learning"}</h2>
+    {CONFUSING_WORDS_TOPICS.filter(item=>item.slug!==topic.slug).map(item=><Link key={item.slug} to={root+"/"+item.slug}>{item.words.map(word=>word[0]).join(" / ")} <Arrow/></Link>)}
+   </nav>
+  </article>:<section className="crew-confusing-grid" aria-label={zh?"單字主題":"Word topics"}>
+   {CONFUSING_WORDS_TOPICS.map(item=><Link key={item.slug} className="crew-section-card crew-confusing-card" to={root+"/"+item.slug}>
+    <span className="crew-section-card-copy"><small>{item.level} · {zh?"5 題":"5 questions"}</small><strong lang="en">{item.words.map(word=>word[0]).join(" / ")}</strong><small>{zh?item.summaryZh:item.summaryEn}</small></span><Arrow/>
+   </Link>)}
+  </section>}
+ </main>;
+}
