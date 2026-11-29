@@ -58,14 +58,14 @@
 
 /* Generic semantic layout; no content-specific styles or nested scroll areas. */
 .teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-live-caption p{font-weight:400;white-space:pre-wrap;line-height:1.55}
-.teacher-live-caption h4{font-size:16px;line-height:1.4;margin:4px 0 0;font-weight:700}
-.teacher-live-caption ul,.teacher-live-caption ol{margin:2px 0;padding-inline-start:1.4em;display:grid;gap:6px;font-size:15px;line-height:1.55}
-.teacher-live-caption blockquote,.teacher-semantic-formula{margin:0;padding:9px 11px;border-inline-start:3px solid #79ba99;background:#e9f4ed;color:#264536;border-radius:6px;line-height:1.55;white-space:pre-wrap;font-size:15px}
+.teacher-live-caption h4{font-size:12px;line-height:1.4;margin:4px 0 0;font-weight:700}
+.teacher-live-caption ul,.teacher-live-caption ol{margin:2px 0;padding-inline-start:1.4em;display:grid;gap:6px;font-size:12px;line-height:1.55}
+.teacher-live-caption blockquote,.teacher-semantic-formula{margin:0;padding:9px 11px;border-inline-start:3px solid #79ba99;background:#e9f4ed;color:#264536;border-radius:6px;line-height:1.55;white-space:pre-wrap;font-size:12px}
 .teacher-semantic-table-wrap{min-width:0}
-.teacher-semantic-table-wrap table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.45}
+.teacher-semantic-table-wrap table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;line-height:1.45}
 .teacher-semantic-table-wrap td{border:1px solid #d7e2da;padding:7px;vertical-align:top;overflow-wrap:anywhere}
 .teacher-semantic-table-wrap tr:nth-child(odd){background:#edf4ef}
-.teacher-semantic-dialogue{margin:0;display:grid;gap:7px;font-size:14px}
+.teacher-semantic-dialogue{margin:0;display:grid;gap:7px;font-size:12px}
 .teacher-semantic-dialogue div{padding:8px 10px;background:#edf4ef;border-radius:8px}
 .teacher-semantic-dialogue dt{font-weight:700}
 .teacher-semantic-dialogue dd{margin:3px 0 0;line-height:1.5}
@@ -73,7 +73,7 @@
 /* A Live tool reply is the primary content; spoken text remains available. */
 .teacher-call-page .teacher-native-reply{gap:9px;padding:2px 0}
 .teacher-call-page .teacher-live-spoken{margin-top:8px;border-top:1px solid #d7e2da;padding-top:7px;color:#43564c}
-.teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-live-spoken p{font-size:14px;font-weight:400}
-.teacher-reply-transcript{margin-top:7px;border-top:1px solid #d7e2da;padding-top:5px;font-size:13px;color:#43564c}
+.teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-live-spoken p{font-size:12px;font-weight:400}
+.teacher-reply-transcript{margin-top:7px;border-top:1px solid #d7e2da;padding-top:5px;font-size:12px;color:#43564c}
 .teacher-reply-transcript summary{cursor:pointer;min-height:32px;display:list-item;padding:6px 0}
-.teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-reply-transcript p{font-size:14px;font-weight:400;line-height:1.55;white-space:pre-wrap}
+.teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-reply-transcript p{font-size:12px;font-weight:400;line-height:1.55;white-space:pre-wrap}

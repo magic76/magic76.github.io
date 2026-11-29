@@ -90,3 +90,14 @@ test("completed voice replies resume bottom follow once, after playback and touc
  touch.current=null;settle();assert.equal(writes,2);assert.equal(top,600);
  settle();assert.equal(writes,2,"deferred scroll is consumed once");
 });
+
+ test("voice conversation, translation and teacher spoken transcript use compact 12px text",()=>{
+ const board=read("web-spa/src/teacher/inlineTeacherBoard.css");
+ const desktop=read("web-spa/src/desktop-workspace.css");
+ for(const [css,selectors] of [[style,[".friend-chat-bubbles .friend-bubble p",".friend-chat-bubbles .friend-bubble-translation",".friend-chat-bubbles .friend-bubble-suggestion"]],[board,[".teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-live-spoken p",".teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-reply-transcript p",".teacher-semantic-table-wrap table"]],[desktop,[".workspace-bubble",".workspace-bubble small",".workspace-translation p"]]]){
+  for(const selector of selectors){
+   const rule=css.slice(css.indexOf(selector+"{")+selector.length+1).split("}")[0];
+   assert.ok(css.includes(selector+"{")&&rule.includes("font-size:12px"),selector);
+  }
+ }
+});
