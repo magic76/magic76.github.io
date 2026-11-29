@@ -84,6 +84,7 @@ export default function CrewFeatureMenuPanel({onClose,triggerRef}:{onClose:()=>v
   return()=>window.clearTimeout(timeout);
  },[closing,finishClose]);
  useEffect(()=>{
+  const openingTrigger=triggerRef.current;
   const oldOverflow=document.body.style.overflow;
   document.body.style.overflow="hidden";
   closeRef.current?.focus();
@@ -108,7 +109,7 @@ export default function CrewFeatureMenuPanel({onClose,triggerRef}:{onClose:()=>v
    document.body.style.overflow=oldOverflow;
    document.removeEventListener("keydown",onKeyDown);
    window.removeEventListener("popstate",onBack);
-   triggerRef.current?.focus();
+   if(openingTrigger?.isConnected)openingTrigger.focus();
   };
  },[beginClose,triggerRef]);
  return createPortal(

@@ -1,12 +1,12 @@
-import {useEffect,useState} from "react";
+import {useCallback,useEffect,useState} from "react";
 type Report={day:string;enabled:boolean;textCap:number;voiceCap:number;voiceUsed:number;textUsed:number;guestVoiceUsed:number;memberVoiceUsed:number};
 const endpoint="/api/usage/report?view=free-quota";
 export function FreeQuotaPanel(){
  const [data,setData]=useState<Report|null>(null),[enabled,setEnabled]=useState(true);
  const [textCap,setTextCap]=useState("1500"),[voiceCap,setVoiceCap]=useState("100");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
- function apply(value:Report){setData(value);setEnabled(value.enabled);setTextCap(String(value.textCap));setVoiceCap(String(value.voiceCap))}
- async function load(){
+ const apply=useCallback((value:Report)=>{setData(value);setEnabled(value.enabled);setTextCap(String(value.textCap));setVoiceCap(String(value.voiceCap))},[]);
+ const load=useCallback(async()=>{
   setBusy(true);setMessage("");
   try{
    const res=await fetch(endpoint,{credentials:"same-origin",cache:"no-store"});
@@ -14,8 +14,8 @@ export function FreeQuotaPanel(){
    apply(await res.json());
   }catch(e){setData(null);setMessage(e instanceof Error?e.message:"無法讀取額度")}
   finally{setBusy(false)}
- }
- useEffect(()=>{void load()},[]);
+ },[apply]);
+ useEffect(()=>{void load()},[load]);
  async function save(){
   if(!data||busy)return;
   if(!window.confirm("確定更新全站免費額度？調低上限可能立即停止今日新請求。"))return;

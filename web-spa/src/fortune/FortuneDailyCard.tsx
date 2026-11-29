@@ -122,7 +122,7 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
   const updated=new URLSearchParams(searchParams);updated.set("kind",next);
   setSearchParams(updated,{replace:true});
  }
- async function useGemini(current:DailyCard){
+ async function generateGeminiReading(current:DailyCard){
   if(aiBusy||!window.CrewAI?.call||!geminiKey())return;
   const token=activeKey;setAiBusy(true);setAiError("");
   const result=await generateDailyAi(current,profileHash,locale,(prompt,options)=>window.CrewAI!.call(prompt,options));
@@ -196,7 +196,7 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
     {aiError&&<p role="alert" className="fortune-daily-help">{t("ai."+aiError)}</p>}
     {loadFailure&&<p role="alert" className="fortune-daily-help">{t("loadFailed")}</p>}
     <div className="fortune-daily-actions">
-     {!!geminiKey()&&<button className="btn secondary small" type="button" disabled={aiBusy||Boolean(aiText)||aiUsedOther} onClick={()=>void useGemini(full)}>{aiBusy?t("ai.loading"):aiText||aiUsedOther?t("ai.used"):t("ai.generate")}</button>}
+     {!!geminiKey()&&<button className="btn secondary small" type="button" disabled={aiBusy||Boolean(aiText)||aiUsedOther} onClick={()=>void generateGeminiReading(full)}>{aiBusy?t("ai.loading"):aiText||aiUsedOther?t("ai.used"):t("ai.generate")}</button>}
      <Link className="btn small" to={full.deepLink}>{t("fullReading")} <Arrow/></Link>
     </div>
    </div>}

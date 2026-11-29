@@ -29,8 +29,8 @@ export function DesktopLivePanel({kind,label,language,state,turns,input,output,p
  const[translateError,setTranslateError]=useState("");
  useEffect(()=>{try{localStorage.setItem(noteKey,notes)}catch{/* storage may be disabled */}},[noteKey,notes]);
  const text=useMemo(()=>turns.map(turn=>[
-  turn.input?line(you,turn.input):"",
-  turn.output?line(label,turn.output):""
+  turn.input?t("workspace.line",{who:you,text:turn.input}):"",
+  turn.output?t("workspace.line",{who:label,text:turn.output}):""
  ].filter(Boolean).join("\n")).filter(Boolean).join("\n\n"),[turns,label,you,t]);
  const last=turns[turns.length-1];
  const pendingInput=input.trim()&&input.trim()!==last?.input?.trim()?input.trim():"";

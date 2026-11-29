@@ -185,7 +185,7 @@ export function WerewolfPage(){
   "Why do you suspect someone else?",
   "Who can back up your story?"
  ];
- const useQuickLine=(line:string)=>{
+ const insertQuickLine=(line:string)=>{
   setDraft(current=>current.trim()?current.trim()+" "+line:line);
   composeRef.current?.focus();
  };
@@ -275,7 +275,7 @@ export function WerewolfPage(){
       <p>{localEvent(latestNpc,isZh)}</p>
      </div>:null}
      <div className="wolf-quick-lines" role="group" aria-label={L(isZh,"發言靈感","Conversation starters")}>
-      {quickLines.map(line=><button type="button" key={line} disabled={busy} onClick={()=>useQuickLine(line)}>{line}</button>)}
+      {quickLines.map(line=><button type="button" key={line} disabled={busy} onClick={()=>insertQuickLine(line)}>{line}</button>)}
      </div>
      <label htmlFor="wolf-address">{L(isZh,"想指定誰回答？","Ask a specific NPC")}</label>
      <select id="wolf-address" value={addressed} onChange={e=>setAddressed(e.target.value)}><option value="">{L(isZh,"自由發言，由角色接話","Open discussion")}</option>{pickTargets.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>

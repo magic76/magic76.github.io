@@ -1,5 +1,5 @@
 import {Arrow} from "../components/Arrow";
-import {useEffect,useMemo,useState} from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
 import {Link} from "react-router-dom";
 import {fetchDay,fetchIndex} from "./data";
 import {downloadText,getStatus,importReviews,readReviews,updateReview} from "./storage";
@@ -21,11 +21,11 @@ export function BriefingBoardPage(){
   window.addEventListener("crew-briefing-updated",onChange);
   return()=>{active=false;window.removeEventListener("crew-briefing-updated",onChange)};
  },[]);
- const matches=(entry:Entry,view:Tab)=>{
+ const matches=useCallback((entry:Entry,view:Tab)=>{
   const review=reviews[entry.item.id];const status=getStatus(review);
   return view==="saved"?!!review?.saved:view==="reading"?["reading","researching","delegated"].includes(status):["finished","adopted"].includes(status);
- };
- const items=useMemo(()=>entries.filter(entry=>matches(entry,tab)),[entries,reviews,tab]);
+ },[reviews]);
+ const items=useMemo(()=>entries.filter(entry=>matches(entry,tab)),[entries,matches,tab]);
  const counts=({saved:entries.filter(x=>matches(x,"saved")).length,reading:entries.filter(x=>matches(x,"reading")).length,finished:entries.filter(x=>matches(x,"finished")).length});
  const exportReviews=()=>downloadText("crew-briefing-reviews.json",JSON.stringify({version:1,exportedAt:new Date().toISOString(),reviews},null,2),"application/json");
  return <div className="briefing briefing-reading-list">

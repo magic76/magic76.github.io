@@ -148,7 +148,7 @@ export default function BooksPage(){
   catch(e){setError(e instanceof Error?e.message:"無法加入");}
   finally{setLoading(false)}
  }
- function usePreview(){setDemo(true);setAccess(false);setInvite("");setError("");setNotice("目前是示範模式，資料只會留在這台裝置");setSelected(null);
+ function enterPreviewMode(){setDemo(true);setAccess(false);setInvite("");setError("");setNotice("目前是示範模式，資料只會留在這台裝置");setSelected(null);
   try{sessionStorage.removeItem(INVITE_STORAGE)}catch{/* optional */}
   const data=readPreview();setPosts(data.posts);setComments(data.comments);
  }
@@ -210,7 +210,7 @@ export default function BooksPage(){
    </section>
    <div className={"books-mode "+(demo?"is-demo":"is-live")} role="status">
     <div><strong>{demo?"互動示範模式":"群組共用模式"}</strong><span>{demo?"貼文與留言只儲存在這台裝置，不會分享給其他人":"已通過邀請碼，刊登與留言會同步給同群組的朋友"}</span></div>
-    <button type="button" onClick={()=>{if(demo){setAccess(true);setNotice("");}else usePreview()}}>{demo?"輸入邀請碼":"返回示範"} {demo&&<Arrow/>}</button>
+    <button type="button" onClick={()=>{if(demo){setAccess(true);setNotice("");}else enterPreviewMode()}}>{demo?"輸入邀請碼":"返回示範"} {demo&&<Arrow/>}</button>
    </div>
    {access&&demo&&<form className="books-join" onSubmit={join}><label htmlFor="books-invite">群組邀請碼</label><div><input id="books-invite" type="password" value={inviteInput} onChange={e=>setInviteInput(e.target.value)} placeholder="請向群組管理員索取" autoComplete="off"/><button className="books-primary" disabled={loading}>{loading?"連線中":"加入群組"}</button></div><small>僅邀請的朋友能看到正式貼文，不會公開索引。</small>{error&&<p role="alert">{error}</p>}</form>}
    {!access&&error&&<p className="books-error" role="alert">{error}</p>}

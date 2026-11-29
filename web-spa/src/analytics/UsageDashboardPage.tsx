@@ -46,7 +46,7 @@ return Array.from({length:days},(_,i)=>{
  const day=date.toISOString().slice(0,10);
  return{day,count:(data?.rows||[]).filter(row=>row.day===day&&selected.events.includes(row.event)).reduce((n,row)=>n+row.count,0)};
 });
- },[data,days,category]);
+ },[data,days,selected.events]);
  const max=Math.max(1,...bars.map(item=>item.count));
  const stats=[
 {name:"老師",start:"teacher_conversation_start",spoke:"teacher_user_spoke",reply:"teacher_ai_replied",success:"teacher_conversation"},

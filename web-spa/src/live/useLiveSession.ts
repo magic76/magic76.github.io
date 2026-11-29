@@ -90,17 +90,17 @@ export function useLiveSession(config:Config){
  const guestConnectedAtRef=useRef(0),guestEndedReportedRef=useRef(false),guestConnectFailedReportedRef=useRef(false);
  const guestEffectiveReportedRef=useRef(false);
  const clearGuestTimer=()=>{if(guestTimerRef.current!==null){clearTimeout(guestTimerRef.current);guestTimerRef.current=null}};
- const guestRole=()=>configRef.current.sessionKind==="friend"?"friend":"teacher";
- const recordGuestConnect=()=>{
+ const guestRole=useCallback(()=>configRef.current.sessionKind==="friend"?"friend":"teacher",[]);
+ const recordGuestConnect=useCallback(()=>{
   if(!guestModeRef.current||guestConnectedAtRef.current>0)return;
   guestConnectedAtRef.current=performance.now();
   trackUsageEvent("guest_trial_connected",guestRole());
- };
- const recordGuestFailure=()=>{
+ },[guestRole]);
+ const recordGuestFailure=useCallback(()=>{
   if(!guestModeRef.current||guestConnectedAtRef.current>0||guestConnectFailedReportedRef.current)return;
   guestConnectFailedReportedRef.current=true;
   trackUsageEvent("guest_trial_connect_failed",guestRole());
- };
+ },[guestRole]);
  const recordGuestEnd=()=>{
   if(!guestModeRef.current||guestConnectedAtRef.current<=0||guestEndedReportedRef.current)return;
   guestEndedReportedRef.current=true;
@@ -522,7 +522,7 @@ export function useLiveSession(config:Config){
    if(kind==="key"&&!guestModeRef.current)setGeminiVerified(false);
    setErrorKind(kind);setState("error");setStatus(uiMessage(message));
   }
- },[closeSession,finish,snapshot]);
+ },[closeSession,finish,snapshot,recordGuestConnect,recordGuestFailure]);
  const stop=useCallback(async(deferReport=false)=>{
   const closing=closingRef.current;
   if(closing){await closing.done;return null}
