@@ -1,5 +1,5 @@
 // Narrow no-module fallback for the LG companion only. Reuse CrewLive and
-// the existing authenticated parent/nonce/MessagePort checks, not a new relay.
+// the existing parent/nonce/MessagePort checks, not a new relay.
 import "./legacy53-polyfills.mjs";
 import {getLgRemoteMic} from "./remoteMic";
 import "../../../crew-live.js";
@@ -10,7 +10,7 @@ function readExistingKey(){
 }
 function mountLegacyTeacher(){
  const root=document.getElementById("root");
- if(!root||window.parent===window||!/^\/?tv\/app\/?$/.test(window.location.pathname)||
+ if(!root||"noModule" in document.createElement("script")||window.parent===window||!/^\/?tv\/app\/?$/.test(window.location.pathname)||
   !/^[a-f0-9]{32}$/.test(new URLSearchParams(window.location.search).get("lgMic")||""))return;
  root.innerHTML=`<style>
   #tv53-teacher{font:20px/1.5 Arial,sans-serif;background:#111827;color:#f8fafc;min-height:90vh;padding:28px;box-sizing:border-box}
