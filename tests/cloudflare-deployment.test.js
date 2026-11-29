@@ -689,7 +689,7 @@ check("Chromium 79 TV app has isolated hashed module assets and no PWA metadata"
  assert.doesNotMatch(html,/rel="manifest"|apple-mobile-web-app|\/assets\/build\//);
  assert.match(html,/tv-boot-error/);
  assert.match(html,/tv-boot-probe/);
- for(const tag of html.matchAll(/<script(?:\\s[^>]*)?>/gi)){
+ for(const tag of html.matchAll(/<script(?:\s[^>]*)?>/gi)){
   assert.match(tag[0],/data-cfasync="false"/,"TV startup scripts must bypass Rocket Loader");
   if(tag[0].includes("src="))assert.ok(tag[0].indexOf("data-cfasync=")<tag[0].indexOf("src="));
  }
