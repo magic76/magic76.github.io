@@ -66,6 +66,7 @@
 
 - [ ] EN-10 英文易混淆詞：首批 10 主題（say/tell、speak/talk、borrow/lend、bring/take、look/see/watch、make/do、affect/effect、since/for、much/many、job/work）；每篇至少 4 例句、5 題及逐題解析，擴充到 30，再視搜尋需求到 100。
   - EN-10a 已合併（#1087 / `1e6fcab7`）：10 組、42 個雙語例句及 50 題本地測驗，沿用 SelfStudyQuiz；英文 /learn 有入口，`/teacher/confusing-words` 及各 slug 可直接開啟，非英文學習設定不主動推薦但可直接讀取英文教材，不改設定。CI 46236556664 通過；未完成正式站、瀏覽器、Network、獨立內容驗收或 EN-03 靜態 SEO／canonical／sitemap，不勾選整體 EN-10。
+  - EN-10b 候選（`chatgpt/seo-en-10-confusing-words-20261130`）：新增 20 組原創易混淆詞、80 個雙語例句、100 題逐題解析，累計 30 組／122 例句／150 題；保留既有 slug 與題目 ID，沿用免費頁面和中英 SSG；擴充 SEO sitemap／canonical／hreflang 回歸預期。資料靜態檢查通過，exact-head CI、正式站與人工內容驗收待確認。
 - [ ] EN-11 文法自學：先稽核既有 24 堂；補 A1–B2 文法文章與互動題，每堂至少 5 題及解析。首批完成既有課堂免費動線；再補至 40，之後視需求到 80 主題（時態、冠詞、介系詞、假設語氣、關係子句等）。
   - EN-11a 已合併（#1086 / `4f6478bd`）：保留 #1081 的 15 題，補上 21 堂各 5 題，共 A1/A2/B1/B2 各 30 題、24 堂／120 題；原創英文三選一、唯一預期正解及繁中／英文解析。共用既有引擎、教材 ID 與 UI，無新增 API、課程進度或路由。資料對應及計分回歸新增；CI 46238137162 通過；Cloudflare Worker preview 仍失敗，瀏覽器、Network 與教材品質驗收未完成，不勾選整體 EN-11。
 - [ ] EN-12 情境英文：重用旅遊、職場、日常課程；首批 10 個獨立可讀主題，每篇 1 組原創對話、至少 5 個實用表達、3 題及語音播放；擴至 30，之後視需求到 100。

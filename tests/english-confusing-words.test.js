@@ -10,8 +10,8 @@ function load(name,exports){
 }
 const bank=load("confusingWords.ts","CONFUSING_WORDS_TOPICS,confusingWordsTopic");
 const quiz=load("selfStudyQuiz.ts","validateQuiz,createQuizState,answerQuiz,advanceQuiz,quizResult");
-test("all ten confusing-word lessons contain distinct bilingual examples and five validated questions",()=>{
- const expected=["say-tell","speak-talk","borrow-lend","bring-take","look-see-watch","make-do","affect-effect","since-for","much-many","job-work"];
+test("all thirty confusing-word lessons contain distinct bilingual examples and five validated questions",()=>{
+ const expected=["say-tell","speak-talk","borrow-lend","bring-take","look-see-watch","make-do","affect-effect","since-for","much-many","job-work","accept-except","advice-advise","lose-loose","quiet-quite","weather-whether","personal-personnel","principal-principle","dessert-desert","rise-raise","lie-lay","hear-listen","fun-funny","hope-wish","remember-remind","travel-trip","learn-teach","win-beat","wear-put-on","another-other","fewer-less"];
  assert.deepEqual(Array.from(bank.CONFUSING_WORDS_TOPICS,t=>t.slug),expected);
  const ids=new Set(),prompts=new Set(),examples=new Set();
  for(const topic of bank.CONFUSING_WORDS_TOPICS){
@@ -41,7 +41,7 @@ test("all ten confusing-word lessons contain distinct bilingual examples and fiv
   }
   assert.equal(quiz.quizResult(state,topic.questions).correct,5);
  }
- assert.equal(ids.size,50);assert.equal(examples.size,42);
+ assert.equal(ids.size,150);assert.equal(examples.size,122);
  for(const missing of ["","unknown","constructor","__proto__"])assert.equal(bank.confusingWordsTopic(missing),undefined);
 });
 test("confusing words has English discovery, stable direct routes, navigation and offline quiz integration",()=>{
