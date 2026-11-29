@@ -173,3 +173,9 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-topic-material details{border:1px solid var(--line,#e7e5ee);border-radius:12px;padding:10px 12px}
 .crew-topic-material summary{cursor:pointer;min-height:28px;font-weight:600}
 .crew-topic-material details .crew-topic-example{margin-top:8px;margin-bottom:0}
+
+/* Free topic lessons keep voice practice visually secondary and below the article. */
+.crew-topic-optional-practice{margin-top:20px;padding-top:16px;border-top:1px solid var(--line,#e7e5ee);overflow-wrap:anywhere}
+.crew-topic-optional-practice h2{font-size:16px;line-height:1.4;margin:0 0 8px}
+.crew-topic-optional-practice p{font-size:14px;line-height:1.65;margin:0 0 10px}
+.crew-topic-optional-practice .meta{color:var(--muted,#667085);font-size:12px}
