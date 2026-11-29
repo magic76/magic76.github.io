@@ -1,4 +1,5 @@
 import {liveCourseCopy,liveCourseHref} from "./liveCourseGuide";
+import {SaveStudyItem} from "./LearningStudyNav";
 import {TopicCourseMaterial} from "./TopicCourseMaterial";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
@@ -49,6 +50,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
        {!!phrase.ipa&&<small className="crew-course-ipa">{phrase.ipa}</small>}
        {chinese&&!!phrase.note&&<small className="crew-course-warmup-note">{phrase.note}</small>}
       </div>
+      {ready&&target==="英文"&&<SaveStudyItem key={phrase.en} text={phrase.en} translation={phrase.zh} notes={phrase.note} language="en" category="phrase"/>}
       <Link className="btn secondary small" to={"/teacher/pronunciation?passage="+encodeURIComponent(`course-${lesson.id}-${index}`)}
        aria-label={t("briefing.practiceAria",{phrase:phrase.en})}>{t("briefing.practice")}</Link>
      </div>)}
