@@ -28,7 +28,7 @@ export function AiTalkLab(){
 const teacherRoles=TEACHER_PROFILES.map(profile=>({key:"teacher:"+profile.id,kind:"teacher" as const,name:profile.name,title:profile.title,voice:defaultActorVoice("teacher",profile),personality:profile.personaPrompt,avatar:profile.avatar,profile}));
 const friendRoles=CREW_FRIENDS.map(profile=>({key:"friend:"+profile.id,kind:"friend" as const,name:profile.name,title:profile.titleZh,voice:defaultActorVoice("friend",profile),personality:profile.personality+" "+profile.interaction,avatar:profile.avatar,profile}));
 const allRoles=[...teacherRoles,...friendRoles];
-type Line={id:number;name:string;text:string;translation?:string;translationFailed?:boolean};
+type Line={id:number;name:string;text:string;translation?:string;translationFailed?:boolean;interrupted?:boolean};
 function Playground(){
  const [ids,setIds]=useState(["teacher:james","friend:zoe"]);
  const [practice,setPractice]=useState<"debate"|"guided"|"free">("debate");
@@ -131,9 +131,9 @@ function Playground(){
    void translateCallSentence(text,"English","zh-TW",()=>{},translations.signal).then(value=>apply({translation:value})).catch(()=>apply({translationFailed:true}));
   }
   requestTranslation.current=translateLine;
-  function appendLine(name:string,text:string){
+  function appendLine(name:string,text:string,interrupted=false){
    if(generation.current.value!==token)return;
-   const line={id:++lineId,name,text};
+   const line={id:++lineId,name,text,interrupted};
    setLines(old=>[...old,line]);
    if(translationEnabled.current)translateLine(line);
   }
@@ -175,13 +175,14 @@ function Playground(){
      scheduledSources.clear();nextPlay.current=ctx.currentTime;
     },
     playbackDelay:()=>Math.max(0,(nextPlay.current-ctx.currentTime)*1000)+100,
-    prompt:round=>{if(generation.current.value===token){setPrompt(round);setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
+    prompt:round=>{if(generation.current.value===token){setPrompt(round);if(!isDebate)setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
     learner:text=>{if(generation.current.value===token){appendLine("你",text);setLearnerTurns(n=>n+1)}},
     cancelCapture:()=>{
      const recording=capture.current;capture.current=null;
      if(recording){window.clearTimeout(recording.timer);recording.controller.abort()}
      if(generation.current.value===token)setCaptureReady(false);
     },
+    interruptedTranscript:(index,text)=>{if(generation.current.value===token)appendLine(roles[index].name,text,true)},
     turn:(index,text)=>{if(generation.current.value===token){appendLine(roles[index].name,text);setPartial("")}},
     finished:(reason,drain)=>{
      if(generation.current.value!==token)return;
@@ -274,7 +275,7 @@ function Playground(){
   </section>)}</div>
   <section className="ai-talk-transcript" aria-label="對談字幕" ref={scrollArea} onScroll={e=>{const area=e.currentTarget;followLatest.current=area.scrollHeight-area.scrollTop-area.clientHeight<80}}>
    {!lines.length&&!partial&&<p className="ai-talk-empty" role="status">{status==="connecting"?"正在連線，準備加入討論…":active?"等待 AI 開口…":"沒有收到字幕"}</p>}
-   {lines.map(line=><article key={line.id} data-learner={line.name==="你"}><strong>{line.name}</strong><div className="ai-talk-bubble"><p>{line.text||"（沒有收到字幕）"}</p>{translation&&line.translation&&<p className="ai-talk-translation">{line.translation}</p>}{translation&&line.translationFailed&&<small>翻譯暫時無法使用</small>}</div></article>)}
+   {lines.map(line=><article key={line.id} data-learner={line.name==="你"}><strong>{line.name}{line.interrupted?" · 已打斷（部分字幕）":""}</strong><div className="ai-talk-bubble"><p>{line.text||"（沒有收到字幕）"}</p>{translation&&line.translation&&<p className="ai-talk-translation">{line.translation}</p>}{translation&&line.translationFailed&&<small>翻譯暫時無法使用</small>}</div></article>)}
    {partial&&speaker>=0&&<article><strong>{roles[speaker].name} · 即時</strong><div className="ai-talk-bubble"><p>{partial}</p></div></article>}
    {guided&&prompt&&<section className="ai-talk-prompt" aria-label="回答提示">
     {!isDebate&&<p>{prompt.question}</p>}
@@ -285,7 +286,7 @@ function Playground(){
   <section className="ai-talk-dock" aria-label="對談控制">
    {notice&&<p className="ai-talk-notice" role="status">{notice==="手動結束"?"對談已結束":notice==="180-second limit"||notice==="20-turn limit"||notice==="Guided practice complete"?"本次練習已完成":notice}</p>}
    <div className="ai-talk-call-status" role="status">{status==="connecting"?"正在連線":status==="talking"?(isDebate?"聽聽兩位 AI 怎麼說，也可以隨時插話":"聽聽兩位 AI 怎麼說"):status==="interrupting"?"等待 AI 接續對談":status==="waiting"?"輪到你分享想法":status==="recording"?(captureReady?"錄音中，說完後送出":"正在開啟麥克風"):`已結束 · 你回答了 ${learnerTurns} 次`}</div>
-   {status==="waiting"&&guided&&<form className="ai-talk-answer" onSubmit={e=>{e.preventDefault();if(session.current?.submitText(answer))setAnswer("")}}><input aria-label="文字回答" placeholder="或輸入你的想法…" value={answer} maxLength={500} onChange={e=>setAnswer(e.target.value)}/><button type="submit" disabled={!answer.trim()}>送出</button></form>}
+   {guided&&(isDebate?active&&status!=="connecting":status==="waiting")&&<form className="ai-talk-answer" onSubmit={e=>{e.preventDefault();const live=session.current;if(live&&(isDebate?live.submitInterruptionText(answer):live.submitText(answer)))setAnswer("")}}><input aria-label="文字回答" placeholder={isDebate?"輸入想法，隨時加入討論…":"或輸入你的想法…"} value={answer} maxLength={500} onChange={e=>setAnswer(e.target.value)} disabled={status==="recording"||status==="interrupting"}/><button type="submit" disabled={!answer.trim()||(status!=="waiting"&&!(isDebate&&status==="talking"))}>送出</button></form>}
    <div className="ai-talk-controls">
     {guided&&<button type="button" className="ai-talk-control" aria-pressed={translation} onClick={toggleTranslation}><span aria-hidden="true">譯</span><small>{translation?"翻譯開":"翻譯關"}</small></button>}
     {guided&&active&&<button type="button" className="ai-talk-control ai-talk-mic" disabled={status!=="waiting"&&!(isDebate&&status==="talking")&&(status!=="recording"||!captureReady)} onClick={()=>status==="recording"?finishRecording():void record()}><span aria-hidden="true">{status==="recording"?"✓":<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg>}</span><small>{status==="recording"?"說完送出":isDebate&&status==="talking"?"插話":"開口回答"}</small></button>}
