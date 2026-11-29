@@ -25,9 +25,10 @@ test("bridge is opt-in, verifies parent/nonce/origin, and never accepts ambient 
  assert.throws(b.get,/尚未連線/);
  b.handshake({source:{}});
  b.handshake({origin:"https://other.example"});
+ b.handshake({origin:"file://com.example.other"});
  b.handshake({data:{type:"koolo-lg-mic-v1",nonce:"wrong"}});
  assert.deepEqual(b.sent,[]);
- b.handshake();
+ b.handshake({origin:"file://com.example.hellotv"});
  assert.deepEqual(b.sent,["bridge_ready"]);
  let frames=0,ends=0,allow=false;
  const stop=b.get().subscribe({start:()=>allow,frame:s=>{frames++;assert.deepEqual(Array.from(s),[-1,0.5]);},end:()=>ends++});
