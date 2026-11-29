@@ -47,6 +47,10 @@ export function plan(paths, available) {
     if (!available.has('english-self-study-history.test.js')) missing.push('english-self-study-history.test.js');
     else selected.add('tests/english-self-study-history.test.js');
   }
+  if (paths.some(p=>/^web-spa\/src\/teacher\/(?:vocabulary|VocabularyPage|androidVocabularySeed)/.test(p))) {
+    if (!available.has('english-vocabulary-review.test.js')) missing.push('english-vocabulary-review.test.js');
+    else selected.add('tests/english-vocabulary-review.test.js');
+  }
   if (paths.includes('web-spa/src/teacher/dailyPhrases.ts')) {
     if (!available.has('learning-material-language.test.js')) missing.push('learning-material-language.test.js');
     else selected.add('tests/learning-material-language.test.js');
