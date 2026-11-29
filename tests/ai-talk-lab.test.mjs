@@ -245,21 +245,26 @@ test("blank custom subject fails closed before opening either socket",()=>{
  assert.equal(f.sockets.length,0);assert.equal(f.timers.size,0);
  assert.deepEqual(f.events.at(-1),["finished","Please enter a discussion topic",false]);
 });
-test("discussion entry uses server capability or BYOK and remains in learning; call screen hides setup and exposes live translation",()=>{
+test("public discussion entry renders without capability checks; session page retains availability gating",()=>{
  const source=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
  const entry=source("web-spa/src/labs/AiTalkLabEntry.tsx");
  const hub=source("web-spa/src/pages/CrewSectionPage.tsx");
  const extras=source("web-spa/src/pages/LearnHubExtras.tsx");
  const app=source("web-spa/src/App.tsx");
  const ui=source("web-spa/src/labs/AiTalkLab.tsx");
- assert.match(entry,/data\?\.admin===true/);assert.match(entry,/allowed\?<Link/);
+ assert.match(entry,/data\?\.admin===true/);
+ const card=entry.slice(entry.indexOf("export function AiTalkLabEntry("));
+ assert.match(card,/return <Link className="crew-section-card crew-learn-tool" to="\/lab\/ai-talk">/);
+ assert.doesNotMatch(card,/\ballowed\b|useAiTalkAvailability|fetch\(|useEffect\(|useState\(/);
+ assert.match(ui,/const access=useAiTalkAvailability\(\)/);
+ assert.match(ui,/return access\.allowed\?<Playground/);
  assert.match(entry,/guest:config.enabled&&config.discussionSeconds===180/);
  assert.match(entry,/allowed:state.admin\|\|state.guest\|\|state.key/);
  assert.doesNotMatch(hub,/<AiTalkLabEntry/);
  assert.match(entry,/className="crew-section-card crew-learn-tool"/);
  assert.doesNotMatch(entry,/<Arrow|ai-talk-learn-entry/);
- assert.match(extras,/const debateAllowed=useAiTalkLabAccess\(\)/);
- assert.match(extras,/<AiTalkLabEntry allowed=\{debateAllowed\} locale=\{locale\}\/>/);
+ assert.doesNotMatch(extras,/debateAllowed|useAiTalkLabAccess|useAiTalkAvailability|fetchGuestTrialConfig/);
+ assert.match(extras,/<AiTalkLabEntry locale=\{locale\}\/>/);
  assert.match(extras,/crew-section-grid crew-learn-tool-grid">\{debateEntry\}\{\[\{id:"grammar"/);
  assert.match(extras,/\{!englishSelfStudy&&debateEntry\}/);
  assert.equal((extras.match(/<AiTalkLabEntry/g)||[]).length,1);
