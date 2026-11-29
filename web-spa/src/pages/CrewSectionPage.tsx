@@ -206,7 +206,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
  })();
 
  const learnTools=[
-  {to:"/teacher/vocabulary",icon:"cards" as IconName,title:en?"Words & phrases":"單字與片語",desc:en?"Words, useful expressions and listening":"單字、實用片語與聽力"},
+  {to:"/teacher/vocabulary",icon:"cards" as IconName,title:uiLanguage.startsWith("ja")?"単語・フレーズ":en?"Words & phrases":"單字與片語",desc:uiLanguage.startsWith("ja")?"単語・実用表現・リスニング":en?"Words, useful expressions and listening":"單字、實用片語與聽力"},
   {to:"/teacher/pronunciation",icon:"mic" as IconName,title:tTeacher("learn.pronunciation"),desc:tTeacher("learn.pronunciationDesc")},
   {to:"/teacher/textbook",icon:"book" as IconName,title:tTeacher("learn.textbook"),desc:tTeacher("learn.textbookDesc")}
  ];
