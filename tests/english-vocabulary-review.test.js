@@ -2,7 +2,7 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const {stripTypeScriptTypes}=require("node:module");
 const read=name=>fs.readFileSync("web-spa/src/teacher/"+name,"utf8");
 function load(name,exports,ctx={}){
- const js=stripTypeScriptTypes(read(name).replace(/\bimport[^;\n]*(?:;|\n)/g,"").replace(/\bexport\s+(?=(?:function|const|type)\b)/g,""),{mode:"strip"});
+ const js=stripTypeScriptTypes(read(name).replace(/import\s*(?:type\s+)?(?:\{[^}]*\}|\w+)\s*from\s*["\x27][^"\x27]*["\x27]\s*;?/g,"").replace(/\bexport\s+(?=(?:function|const|type)\b)/g,""),{mode:"strip"});
  return vm.runInNewContext("(function("+Object.keys(ctx).join(",")+"){"+js+"\nreturn {"+exports+"};})")(...Object.values(ctx));
 }
 const seed=load("androidVocabularySeed.ts","ANDROID_VOCABULARY_SEED");
