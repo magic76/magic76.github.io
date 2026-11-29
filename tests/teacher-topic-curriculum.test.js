@@ -15,9 +15,23 @@ test("English-only original topic catalog has 36 unique lessons, 8 units and exp
 test("topic routes use guided teaching, writing text, and English-only gating",()=>{
  assert.match(read("teacher/courseCatalog.ts"),/TOPIC_LESSONS/);
  assert.match(read("teacher/courseProgress.ts"),/if\(lesson.specialty\)return true/);
- assert.match(read("teacher/LivePage.tsx"),/lesson\?\.specialty&&target!=="英文"/);
+ assert.match(read("teacher/TopicCourseGate.tsx"),/lesson\?\.specialty&&target!=="英文"/);
  assert.match(read("teacher/liveCourseGuide.ts"),/roleplay = independent transfer/);
  assert.match(read("teacher/TeacherTextCourseChat.tsx"),/result.stars===3/);
  assert.match(read("teacher/courseEvaluation.ts"),/not keyword presence/);
  assert.match(read("pages/LearnHubExtras.tsx"),/專題教室/);
+});
+const grading={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/courseEvaluation.ts"),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=(?:async )?function)/g,"")+"\nthis.parseTopicAssessment=parseTopicAssessment",grading);
+test("topic assessment requires exact ordered evidence and a separate writing revision",()=>{
+ const grammar=ctx.TOPIC_LESSONS.find(l=>l.specialty==="grammar"),writing=ctx.TOPIC_LESSONS.find(l=>l.specialty==="writing");
+ const turns=[{input:"Start lesson",output:"Task"},{input:"I goes home",output:"Correct the verb"},{input:"I go home",output:"New task"},{input:"She works here",output:"Feedback"}];
+ const rows=[{completed:true,evidence_quote:"I go home",turn_index:2},{completed:true,evidence_quote:"She works here",turn_index:3}];
+ const assess=(l,rs)=>grading.parseTopicAssessment({mission_results:rs},l,turns);
+ assert.equal(assess(grammar,rows).stars,3);
+ assert.equal(assess(grammar,[rows[1],rows[0]]).stars,0);
+ assert.equal(assess(grammar,[rows[0],{...rows[1],turn_index:2}]).stars,0);
+ assert.equal(assess(grammar,[rows[0],{...rows[1],evidence_quote:"New task"}]).stars,0);
+ assert.equal(assess(writing,rows).stars,0);
+ assert.equal(assess(writing,[{...rows[0],draft_turn_index:1,draft_quote:"I goes home"},rows[1]]).stars,3);
+ assert.equal(assess(writing,[{...rows[0],draft_turn_index:2,draft_quote:"I go home"},rows[1]]).stars,0);
 });

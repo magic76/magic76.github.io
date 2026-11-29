@@ -24,6 +24,13 @@ export function liveCoursePolicy(lesson:CourseLesson,visual:boolean){
   visual?"Call render_reply proactively before or during spoken examples, using heading, list, table, quote, formula or dialogue when helpful. Do not use a second model or wait for the transcript. Call advance_course_stage with the next stage only when actually beginning it; never skip a stage or retry a rejected call. The stage indicator is navigation, not evidence of mastery.":"Teach entirely through voice or text; do not claim to display a visual or update a stage indicator."
  ].join("\n");
 }
+/** Keep the essential topic instructions in the guest text system's retained suffix. */
+export function topicTextPolicy(course:CourseLesson){
+ return "[ENGLISH TOPIC LESSON] "+course.titleEn+" ("+course.level+"). "+course.scene+
+  ". Start with a diagnostic task, teach one rule at a time, then guided practice and specific corrections. "+
+  (course.specialty==="writing"?"Require the learner's own typed draft, feedback, a revised draft, then a different independent written task. Never write their answer.":"Require a corrected attempt, then a fresh independent task.")+
+  " Wait for each answer. Never give the independent task answer in advance. Recap observed errors and tell the learner to check their work. Do not claim mastery. Avoid generic praise.";
+}
 export function liveCourseCopy(locale:string){
  if(locale==="zh-TW"||locale.startsWith("zh"))return {recommended:"推薦課程",start:"跟老師上課",browse:"全部課程",roleplay:"直接情境演練",outline:"課程大綱",stages:["主題介紹","句型教學","開口練習","情境對話","複習回饋"],repeat:"再解釋一次",examples:"更多例句",skip:"下一階段",teacher:"AI 老師帶領"};
  if(locale.startsWith("ja"))return {recommended:"おすすめレッスン",start:"先生とレッスン",browse:"すべてのコース",roleplay:"ロールプレイ",outline:"レッスン概要",stages:["導入","表現","発話練習","ロールプレイ","振り返り"],repeat:"もう一度説明",examples:"例文を追加",skip:"次の段階",teacher:"AI 講師のレッスン"};
