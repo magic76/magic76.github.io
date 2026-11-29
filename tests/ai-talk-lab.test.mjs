@@ -9,7 +9,7 @@ function fixture(mode="audio",guided=false,debate,customTopic){
  const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,customTopic,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"}]},{
   now:()=>0,timer:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id},clear:id=>timers.delete(id),
   socket:()=>{const ws={readyState:1,bufferedAmount:0,sent:[],closed:false,send(raw){this.sent.push(JSON.parse(raw))},close(){this.closed=true;this.readyState=3}};sockets.push(ws);return ws},
-  state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"]),cutPlayback:()=>events.push(["cutPlayback"])
+  state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"]),cutPlayback:()=>events.push(["cutPlayback"]),interruptedTranscript:(...a)=>events.push(["interruptedTranscript",...a])
  });
  const message=(i,m)=>sockets[i].onmessage?.({data:JSON.stringify(m)});
  const setup=()=>{s.start();sockets.forEach(ws=>ws.onopen());message(0,{setupComplete:{}});message(1,{setupComplete:{}})};
@@ -331,4 +331,53 @@ test("legacy modes keep wait-only recording and shared settings supply the model
  assert.doesNotMatch(ui,/setModel\(|<label>模型<select/);
  assert.match(ui,/scheduledSources\.clear\(\);nextPlay\.current=ctx\.currentTime/);
  assert.match(ui,/isDebate&&status==="talking"\?"插話"/);
+});
+
+test("typed interruption cuts playback, preserves only the observed partial, and sends once after completion",()=>{
+ const f=fixture("audio",true,"late");f.setup();f.frame(0,"I think punctuality");
+ assert.equal(f.s.submitInterruptionText("   "),false);
+ assert.equal(f.s.submitInterruptionText("  It depends on the reason.  "),true);
+ assert.equal(f.s.submitInterruptionText("duplicate"),false);
+ assert.equal(f.s.holdLearner(),false);
+ assert.deepEqual(f.events.filter(e=>e[0]==="interruptedTranscript"),[["interruptedTranscript",0,"I think punctuality"]]);
+ assert.equal(f.events.filter(e=>e[0]==="cutPlayback").length,1);
+ assert.equal(f.events.filter(e=>e[0]==="learner").length,0);
+ f.frame(0," is always necessary.");
+ assert.equal(f.events.filter(e=>e[0]==="play").length,1);
+ f.complete(0);
+ assert.deepEqual(f.events.filter(e=>e[0]==="learner"),[["learner","It depends on the reason."]]);
+ assert.match(lastPrompt(f,0),/It depends on the reason/);
+ assert.match(lastPrompt(f,0),/before hearing your whole previous reply/);
+ assert.equal(f.sockets[1].sent.length,1);
+ speak(f,0,"That is fair.");
+ assert.match(lastPrompt(f,1),/It depends on the reason/);
+ assert.equal(f.sockets.every(ws=>ws.sent.every(m=>!m.realtimeInput)),true);
+ f.s.stop();assert.equal(f.timers.size,0);
+});
+test("typed interruption during playback drain starts promptly; normal waiting uses existing text answer",()=>{
+ const f=fixture("audio",true,"late");f.setup();
+ speak(f,0,"Things happen.");speak(f,1,"What do you think?");
+ assert.equal(f.s.submitInterruptionText("I disagree."),true);
+ assert.match(lastPrompt(f,1),/I disagree/);
+ assert.equal(f.events.filter(e=>e[0]==="interruptedTranscript").length,0);
+ assert.equal([...f.timers.values()].some(t=>t.ms===700),false);
+ f.s.stop();
+ const g=fixture("audio",true,"late");g.setup();
+ speak(g,0,"Things happen.");speak(g,1,"What do you think?");fire(g,700);
+ assert.equal(g.s.submitInterruptionText("Maybe."),true);
+ assert.equal(g.events.filter(e=>e[0]==="cutPlayback").length,0);
+ g.s.stop();
+});
+test("typed interruptions are debate-only and stop discards unsent text safely",()=>{
+ for(const guided of [false,true]){
+  const f=fixture("audio",guided);f.setup();assert.equal(f.s.submitInterruptionText("Hello"),false);f.s.stop();
+ }
+ const f=fixture("audio",true,"late");f.setup();
+ assert.equal(f.s.submitInterruptionText("My answer"),true);
+ f.s.stop();assert.equal(f.events.filter(e=>e[0]==="learner").length,0);
+ assert.equal(f.timers.size,0);assert.ok(f.sockets.every(ws=>ws.closed));
+ const ui=readFileSync(new URL("../web-spa/src/labs/AiTalkLab.tsx",import.meta.url),"utf8");
+ assert.match(ui,/setPrompt\(round\);if\(!isDebate\)setAnswer\("")/);
+ assert.match(ui,/live\.submitInterruptionText\(answer\)/);
+ assert.match(ui,/已打斷（部分字幕）/);
 });
