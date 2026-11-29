@@ -6,7 +6,7 @@
 
 - 2026-11-18 至 11-24 全站 Google 網頁搜尋：**132 曝光、3 點擊**（總計列）。
 - GSC 可見查詢僅 **9 項**；包含品牌 `koolo`（53 曝光）、`english conversation practice with ai`（1 曝光）、`a i conversation partner`（1 曝光），其餘可見多為生命靈數相關。Google 可能隱藏匿名查詢，因此 9 項不是全站查詢總數。
-- 可見查詢 **沒有** `preposition`、`grammar mistake`、`collocation` 或對應繁中詞的有效曝光／點擊。不能說三個工具是由 GSC 轉換率或需求排名選出。
+- 可見查詢 **沒有** `preposition`、`grammar mistake`、`collocation` 或對應繁中詞的有效曝光／點擊。目前資料不足，不能說三個工具是由 GSC 轉換率或需求排名選出。
 - GSC 的 `/en/guides/english-interview-practice/` 頁面已被抽樣查到 indexed，僅證明索引狀態，不是工具搜尋需求證據。現有 AI 會話查詢僅能支持英文學習方向，不能支持細分工具優先級。
 - 此報告截至 11/24，且 SEO Agent 本身說明查詢可匿名、省略、排序非實時、頁面抽樣不代表完整覆蓋；不得以目前缺少查詢認定市場沒有需求。
 
