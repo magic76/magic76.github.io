@@ -133,7 +133,7 @@ test('AI photo generator is manual-only while preserving preview, QA and artifac
  assert.doesNotMatch(s,/CREW_SHORTS_AUTO_GENERATE_ENABLED/);
  assert.match(s,/RUN_MODE: \$\{\{ inputs\.mode \}\}/);
  assert.match(s,/GEMINI_API_KEY/);
- assert.match(s,/upload-artifact@v4/);
+ assert.match(s,/upload-artifact@v6/);
  assert.match(s,/crew-shorts-pages-publish/);
 });
 test('Bella approved-story private preview only calls image and QA once without publication',async t=>{
