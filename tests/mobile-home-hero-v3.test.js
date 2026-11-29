@@ -8,8 +8,8 @@ test("four illustrated slides put the teacher first and real destinations",()=>{
  const jsx=read("web-spa/src/pages/MobileHomePage.tsx");
  assert.match(jsx,/SLIDES=\["learn","zoe","friends","game"\]/);
  assert.match(jsx,/CAROUSEL_INTERVAL_MS=11000/);
- assert.match(jsx,/const resumeFriend=resume\?CREW_FRIENDS.find/);
- assert.match(jsx,/const friendResume=resumeFriend\?resume:null/);
+ assert.match(jsx,/const resumeFriend=activity\?CREW_FRIENDS.find/);
+ assert.match(jsx,/const friendResume=resumeFriend\?activity:null/);
  assert.match(jsx,/cmh-zoe-scene/);
  assert.match(jsx,/cmh-chat-pop-first/);
  assert.doesNotMatch(jsx,/cmh-chat-pop-last/,"removed caption cannot reappear during slide transitions");

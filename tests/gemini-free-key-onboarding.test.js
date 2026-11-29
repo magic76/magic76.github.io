@@ -40,7 +40,7 @@ test("Teacher, Story, Fortune and Live share one key setup notice without duplic
  }
  const fortune=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.ok(fortune.includes('"/fortune/reading?history="+encodeURIComponent(reading!.id)'),"return to existing saved reading");
- assert.ok(fortune.includes('t("reading.generateAI")'),"allow AI interpretation after returning");
+ assert.ok(fortune.includes('t("reading.aiCtaGenerate")')&&fortune.includes("setShowAiSetup(true)"),"allow AI interpretation after returning");
 });
 
 test("both UI locales describe free key application without claiming unlimited free usage",()=>{

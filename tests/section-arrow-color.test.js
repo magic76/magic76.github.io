@@ -35,7 +35,7 @@ test("shared plain arrows keep a 20px centered glyph and stable card slots",()=>
 
 test("internal destination cards use a right arrow while external links may point up-right",()=>{
  const cards=read("web-spa/src/pages/CrewSectionPage.tsx");
- assert.equal((cards.match(/<Arrow direction="right" className="crew-explore-arrow"\/>/g)||[]).length,5);
+ assert.equal((cards.match(/<Arrow direction="right" className="crew-explore-arrow"\/>/g)||[]).length,2);
  for(const file of [
   "web-spa/src/games/CrewPlayHubPage.tsx",
   "web-spa/src/pages/DesktopHomePage.tsx",
@@ -66,7 +66,7 @@ test("settings chevrons, disabled arrows and accessible parent controls remain d
  assert.match(source,/size=20/);
  assert.match(source,/aria-hidden="true"/);
  assert.match(source,/focusable="false"/);
- assert.equal((settings.match(/<Arrow direction="chevron-right"\/>/g)||[]).length,6);
+ assert.equal((settings.match(/<Arrow direction="chevron-right"\/>/g)||[]).length,7);
  assert.match(css,/\.crew-arrow\.is-disabled,[^}]*opacity:\.5/);
  assert.match(css,/a:focus-visible \.crew-arrow,button:focus-visible \.crew-arrow/);
  assert.match(shorts,/aria-label=\{en\?"Previous Shorts"/);

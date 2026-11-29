@@ -53,13 +53,16 @@ test("Exhausted Live entry hides the offer and uses no retry for consumed grants
  assert.match(render,/guestTrial.usedUpTitle/);
  assert.match(render,/to="\/games\/1a2b"/);
  assert.match(render,/phase==="error"&&<button/);
- assert.match(render,/\(phase==="error"\|\|phase==="unavailable"\)&&<Link/);
- assert.equal((render.match(/t\("guestTrial.continueKey"\)/g)||[]).length,1);
+ assert.match(render,/phase==="error"&&textFallback&&!onTextGrant&&<Link/);
+ assert.match(render,/phase==="unavailable"&&<button className="btn secondary"/);
+ assert.doesNotMatch(render,/phase==="exhausted"&&<button/);
+ assert.equal((render.match(/t\("guestTrial.continueKey"\)/g)||[]).length,0,"exhausted grants never re-offer a key-required voice session");
+ assert.match(render,/phase==="exhausted"&&dailyQuota&&!memberSignedIn&&<Link className="btn" to="\/account"/);
  assert.match(starter.slice(starter.indexOf('async function begin(textOnly=false)')),/getUserMedia\(\{audio:true\}\)/);
  assert.match(starter.slice(starter.indexOf('callback:token=>'),starter.indexOf('async function begin(textOnly=false)')),/void ensureLive\(\)\.catch/);
  const quota=read("web-spa/src/lib/useGuestTrialQuota.ts");
  assert.match(quota,/resolved:boolean/);
- assert.match(quota,/if\(data\?\.user\?\.id\)\{trial=data.trial;member=true\}/);
+ assert.match(quota,/if\(data\?\.user\?\.id\)\{trial=data\.trial;member=true;if\(config\.dailyQuota&&data\.textTrial\?\.limit===50\)memberTextLimit=data\.textTrial\.limit\}/);
  assert.match(quota,/remaining:valid\?trial!\.limit-trial!\.used:null/);
 });
 

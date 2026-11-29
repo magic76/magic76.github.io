@@ -11,6 +11,7 @@ import {PlayStoreLink} from "../components/PlayStoreLink";
 import {isCrewAndroidShell} from "../lib/platform";
 import {probeNativeDeviceCapabilities} from "../lib/deviceCapabilities";
 import {HomePortal} from "./HomePortal";
+import {formatResumePreview} from "./formatResumePreview";
 import {HomeLiveBubble} from "./HomeLiveBubble";
 import {MobileHomePage} from "./MobileHomePage";
 import {DesktopHomePage} from "./DesktopHomePage";
@@ -108,7 +109,7 @@ function activities(book:Book|null):Recent[]{
   returning.push({key:"resume-friend:"+friend.friendId,kind:"friend",timestamp:friend.at,
    to:"/friend/live?id="+encodeURIComponent(friend.friendId)+"&from=home&chat=text",
    title:i18n.t("home:resume.friend",{name}),description:friend.resume?.preview
-    ?previewHidden?i18n.t("home:layout2.previewHidden"):i18n.t("home:resume.lastLine",{name,line:friend.resume.preview})
+    ?previewHidden?i18n.t("home:layout2.previewHidden"):i18n.t("home:resume.lastLine",{name,line:formatResumePreview(friend.resume.preview)})
     :i18n.t("home:recent.friendDesc")});
  }else{
   const voice=items.find(item=>item.kind==="friend");

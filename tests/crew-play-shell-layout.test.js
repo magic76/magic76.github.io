@@ -18,7 +18,7 @@ test("mini-games keep Live mounted outside settings and restrict destructive cha
  const shell=game("MiniGameFrame.tsx");
  const taboo=game("TabooGamePage.tsx");
  const number=game("NumberGamePage.tsx");
- assert.match(shell,/<GamePanel title="選擇 Crew 朋友"/);
+ assert.match(shell,/<GamePanel title="選擇 AI 朋友"/);
  assert.match(taboo,/disabled=\{phase==="playing"\}/);
  assert.match(taboo,/<GamePanel label=\{t\("playHub\.number\.howTo"\)\}/);
  assert.match(taboo,/<MiniGameVoice/);

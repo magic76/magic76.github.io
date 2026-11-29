@@ -19,7 +19,7 @@ test("explicit content export redacts common credential formats and fields",()=>
  assert.match(JSON.stringify(j.exportReport(true)),/redacted/);
 });
 test("board uses shared measured dock and explicit follow mode",()=>{
- const page=read("TeacherBoardPage.tsx"),quick=read("BoardQuickControls.tsx"),css=read("teachingBoard.css");
+ const page=read("TeacherBoardPage.tsx")+"\n"+read("TeacherBoardView.tsx"),quick=read("BoardQuickControls.tsx"),css=read("teachingBoard.css");
  assert.match(page,/commitPatch\(patch,"live"\)/);assert.match(page,/commitPatch\(patch,"fallback"\)/);
  assert.match(page,/if\(changedId&&followingRef.current\)\{setFocusedId\(null\)\}/);
  assert.match(page,/record\("card-selected".*setFollowing\(false\)/);

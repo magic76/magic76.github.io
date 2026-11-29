@@ -63,11 +63,12 @@ test("web selectors mirror Android teaching modes, and bilingual is the default"
  const live=read("web-spa/src/teacher/LivePage.tsx");
  const liveTools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
  const tutor=read("web-spa/src/teacher/TutorPage.tsx");
+ const modes=read("web-spa/src/components/ConversationPreferences.tsx");
  assert.match(store,/read\("teachingMode","bilingual"\)/);
  assert.ok(live.includes("<TeacherLiveTools "),"Teacher Live must mount the session config");
- for(const view of [live+liveTools,tutor]){
+ for(const view of [live+liveTools+modes,tutor+modes]){
   assert.match(view,/s\.teachingMode/);
-  for(const option of ['value="beginner"','value="bilingual"','value="immersion"'])
+  for(const option of ['"beginner"','"bilingual"','"immersion"'])
    assert.ok(view.includes(option),option+" missing");
   assert.doesNotMatch(view,/練習方式/);
  }
@@ -83,14 +84,14 @@ test("teacher natural coaching respects all language modes and does not inject c
   assert.match(prompt,/Do not turn personal anecdotes into the center/);
  }
  const live=read("web-spa/src/teacher/LivePage.tsx");
- assert.match(live,/simple, level-appropriate speaking opportunity/);
- assert.match(live,/not a fictional personal-life anecdote/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/simple, level-appropriate speaking opportunity/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/not a fictional personal-life anecdote/);
  assert.doesNotMatch(live,/nextTeacherLifeOpening|teacherLifeBookPrompt/);
  assert.match(live,/fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);
  assert.match(live,/conversationOpening\(intent,"teacher"\)/);
  assert.match(live,/Enter the.*role-play NOW/);
  assert.match(live,/Continue the existing practice NOW/);
- assert.match(live,/COACH CONTROL — review mode/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/COACH CONTROL — review mode/);
  assert.match(live,/TeacherTextCourseChat.*system=\{system\+/);
 });
 

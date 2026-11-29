@@ -127,7 +127,8 @@ function render(slug,lang){
  const sections=d.body.map(p=>'<p>'+esc(p)+'</p>').join("");
  const extraFaq=faqFor(slug,lang,stem).map(({q,a})=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join("");
  const label=en?"Start your free BaZi chart":"開始免費八字排盤";
- const readingHref=(en?"/en":"")+"/fortune/reading?mode=bazi";
+ // Locale-prefixed guides are static; both languages open the actual SPA chart.
+ const readingHref="/fortune/reading?mode=bazi";
  const cta=(location)=>'<a class="cta" href="'+readingHref+'" data-seo-cta="'+location+'">'+label+' →</a>';
  const diagram=diagramPath(slug),image=diagram||imageFor(slug),heroLabel=en?d.heading+" explanatory illustration":d.heading+"主題示意圖";
  const lead=en?"Learn the basics, then explore your own chart.":"先了解命理觀念，再探索自己的命盤。";

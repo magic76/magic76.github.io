@@ -176,9 +176,10 @@ test("Teacher session openings stay natural across new sessions and reconnects",
  const pronunciation=fs.readFileSync(path.join(root,"web-spa/src/teacher/PronunciationPage.tsx"),"utf8");
  const textbook=fs.readFileSync(path.join(root,"web-spa/src/teacher/TextbookPage.tsx"),"utf8");
  const core=fs.readFileSync(path.join(root,"crew-live.js"),"utf8");
+ const opening=fs.readFileSync(path.join(root,"web-spa/src/teacher/teacherOpeningPrompts.ts"),"utf8");
  assert.ok(profiles.includes("Hi there"));
  assert.ok(profiles.includes("after an interruption, reconnect, session resumption, or topic transition"));
- assert.ok(live.includes("This is the only proactive opening for this session"));
+ assert.ok(live.includes("DEFAULT_TEACHER_OPENING")&&opening.includes("This is the only proactive opening for this session"));
  assert.ok(live.includes("Do not greet, re-introduce yourself, or restart the session"));
  assert.ok(live.includes("Skip generic greetings"));
  assert.ok(pronunciation.includes("Do not greet"));
@@ -208,7 +209,8 @@ test("Story React mirrors native shelf editor player and physical-book flows",()
  assert.equal(storyEditorLabels.title,"編輯繪本");
  assert.equal(storyEditorLabels.deletePage,"刪除此頁");
  assert.ok(reader.includes("StoryPlayerView"));
- for(const label of ["播放","story-page-progress","跟阿奇說話","暫停","繼續","再聽一次","更多"])assert.ok(player.includes(label));
+ for(const label of ["播放","story-page-progress","story-talk-btn","暫停","繼續","再聽一次","更多"])assert.ok(player.includes(label));
+ assert.ok(player.includes("onClick={live.interrupt}"),"story player retains interrupt-the-narrator action");
  assert.ok(!player.includes("繼續本頁"));
  for(const label of ["拍故事書封面","拍第一頁","拍下一頁"])assert.ok(physical.includes(label));
  for(const key of ["my.narrationLanguage","my.voice","my.preferences"])assert.ok(mine.includes('t("'+key+'")'));
@@ -244,7 +246,7 @@ test("Fortune React exposes APK-style result tabs and deterministic evidence",()
  assert.match(dialog,/onClick=\{download\}/,"explicit PNG download must be wired");
  assert.match(canvas,/canvas.width=1080;canvas.height=1350/,"share PNG dimensions must be preserved");
  assert.match(invites,/new URLSearchParams\(\{m:mode,a:archetype,theme:"identity",src:"card"\}\)/,"share URL only carries public identifiers");
- for(const key of ["reading.tab.key","reading.tab.time","reading.tab.life"])assert.ok(bazi.includes(key));assert.ok(!bazi.includes('["full","完整解讀"]'));
+ for(const key of ["reading.tab.key","reading.tab.time"])assert.ok(bazi.includes(key));assert.ok(bazi.includes("luckPillars"),"timeline still shows the real BaZi luck cycles");assert.ok(!bazi.includes('["full","完整解讀"]'));
  for(const key of ["reading.tab.key","reading.tab.time","reading.tab.life"])assert.ok(tarot.includes(key));assert.ok(!tarot.includes('["full","完整解讀"]'));
  for(const key of ["reading.tab.key","reading.tab.life","reading.tab.details"])assert.ok(vedic.includes(key));assert.ok(!vedic.includes('["full","完整解讀"]'));
  for(const key of ["annualTimeline","wealthProfile","careerProfile","relationshipProfile"])assert.ok(bzCalc.includes(key));
@@ -273,7 +275,7 @@ test("Fortune keeps Live as secondary help instead of a primary product surface"
  assert.ok(home.includes("readFortuneHistoryPreviews(30)"),"Saved charts remain accessible through history");
  assert.ok(!home.includes("prepareFriendExplanation"),"Duplicate continuation card no longer launches narration from the hub");
  assert.ok(!home.includes("開始對話"),"Fortune home should not lead with teacher chat");
- assert.ok(reading.includes('t("reading.askMore")'),"Live help should stay collapsed behind a follow-up affordance");
+ assert.ok(reading.includes('<details className="fortune-reading-extra">')&&reading.includes('t("reading.followup.title")')&&reading.includes("<FortuneFollowUp"),"Live help stays behind a collapsed reading follow-up");
  assert.equal(readUiLocale("fortune").reading.askMore,"想再問清楚一點？");
  assert.ok(reading.includes("/fortune/live?from=reading"),"the optional result follow-up should still exist");
  assert.ok(!common.includes("問老師"),"topic evidence cards should remain data-only");
@@ -371,10 +373,10 @@ test("Crew Web hides root and nested scrollbar chrome without disabling scrollin
 
 test("Google Play cards visibly name the app instead of only the store",()=>{
  const play=fs.readFileSync(path.join(root,"web-spa/src/components/PlayStoreLink.tsx"),"utf8");
- assert.ok(play.includes("<strong>{app.name}</strong>"));
- assert.ok(play.includes("Crew Teacher"));
- assert.ok(play.includes("Crew Story"));
- assert.ok(play.includes("Crew Fortune"));
+ assert.ok(play.includes("<strong>{appName}</strong>")&&play.includes('const appName=product==="teacher"?t("androidApp.name"):app.name'),"visible application name must not become generic store text");
+ assert.ok(play.includes('teacher:{name:"Koolo"')&&play.includes('t("androidApp.name")'),"Teacher download uses the live Koolo brand");
+ assert.ok(play.includes("Koolo Story"));
+ assert.ok(play.includes("Koolo Fortune"));
  assert.ok(play.includes("COMING SOON"));
  assert.ok(play.includes("GET IT ON Google Play"));
  assert.ok(!play.includes("<strong>Google Play</strong>"),"Google Play should not be the primary card title");
@@ -481,7 +483,7 @@ test("Teacher Web mirrors Android authored course map and daily coordinator",()=
  assert.ok(catalog.includes("TRAVEL_COURSE_LESSONS"));
  assert.ok(course.includes("COURSE_TRACKS"));
  assert.ok(course.includes("lessonUnlocked"));
- assert.ok(course.includes('t("course.intro",{tracks:COURSE_TRACKS.length,units:COURSE_UNITS.length,lessons:COURSE_LESSONS.length})'));
+ assert.ok(course.includes('t("course.kicker")')&&course.includes("COURSE_TRACKS")&&course.includes("COURSE_UNITS")&&course.includes("COURSE_LESSONS"),"current guided course map retains track, unit and lesson catalogs");
  assert.ok(readUiLocale("teacher").course.intro.includes("{{lessons}}"));
  assert.ok(!live.includes("evaluateCourseSession"));
  assert.ok(live.includes("saveVoicePracticeProgress"));
@@ -529,7 +531,7 @@ test("Teacher Live follows latest Android tutor portrait hierarchy",()=>{
  assert.ok(live.includes("presenceState"));
  assert.ok(strip.includes("profile.bestFor"));
  assert.match(strip,/<b>更換\s*<Arrow\s*\/><\/b>/);
- assert.ok(picker.includes("detail.bestFor"));
+ assert.ok(picker.includes("copy(detail).bestFor")&&picker.includes('t("picker.bestFor")'),"localized best-for explanation remains in tutor details");
  assert.ok(styles.includes("teacher-presence-speaking"));
  assert.ok(styles.includes(".teacher-profile-option img,.teacher-profile-image{width:68px;height:68px;object-fit:cover;border-radius:50%}"));
 });
@@ -662,7 +664,7 @@ test("Crew home keeps primary routes while collapsing Android downloads",()=>{
  assert.ok(home.includes('to="/story"'));
  assert.ok(home.includes('to="/fortune"'));
  assert.ok(home.includes('<details className="crew-home-android">'));
- assert.ok(home.includes('product="fortune"'));
+ assert.ok(home.includes('<PlayStoreLink product="teacher"'),"collapsed Android download advertises the standalone teacher app; Fortune remains in the primary routes");
  assert.ok(!home.includes("一個 App 搞定"));
  assert.ok(play.includes("Google Play 準備中"));
  assert.ok(play.includes("url:null"));
@@ -676,7 +678,7 @@ test("Story Web mirrors Android playback state UX",()=>{
  assert.ok(player.includes('if(finished)return"再聽一次"'));
  assert.ok(player.includes('if(paused)return"繼續"'));
  assert.ok(player.includes('if(state==="speaking"||state==="listening")return"暫停"'));
- assert.ok(player.includes("想插話時按一下，阿奇會停下來聽你說。"));
+ assert.ok(player.includes("想插話可按打斷")&&player.includes("onClick={live.interrupt}"),"live story narrator can still be interrupted");
  assert.ok(player.includes("story-player-more-controls"));
  assert.ok(!player.includes("▶ 繼續本頁"));
  assert.ok(narrator.includes('if(live.state!=="listening"||pausedRef.current)return'));

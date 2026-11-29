@@ -78,9 +78,9 @@ test("product pages translate visible UI without rewriting conversation language
  for(const page of [teacher,hub,friends,story,create,fortune])
   assert.ok(page.includes("useTranslation"),"product entry page must use i18n");
  assert.ok(teacher.includes('target==="英文"'),"learning language rule must not change");
- assert.ok(friends.includes('value={v}'),"option value must stay in original learning language");
+ assert.ok(friends.includes('const language=useTeacherStore(s=>s.targetLanguage)')&&friends.includes('recentFriends(language)')&&friends.includes('encodeURIComponent(friend.id)'),"stored learning language and friend identifiers must be independent of UI translations");
  assert.ok(friends.includes('english?friend.titleEn:friend.titleZh'),"friend profile localized separately from chat language");
- assert.ok(friends.includes('setTargetLanguage'),"friend session language still controlled by its own store");
+ assert.ok(friends.includes('useTeacherStore(s=>s.targetLanguage)')&&friends.includes('recentFriends(language)'),"friend session language still controlled by its own store");
  assert.ok(story.includes('book.title||t("shelf.myStory")'),"saved story content must remain intact");
 });
 
@@ -94,9 +94,9 @@ test("inner practice, editor and birth-place forms translate UI without mutating
  const reader=read("web-spa/src/story/ReaderPage.tsx");
  for(const source of [vocab,course,next,editor,profile,reader])assert.ok(source.includes("useTranslation"));
  assert.ok(vocab.includes('t("vocabulary.title")'));
- assert.ok(vocab.includes("recordPlacement(word,correct)"),"adaptive placement stays in control");
+ assert.ok(vocab.includes("recordPlacement(word,correct,language)"),"adaptive placement stays in control");
  assert.ok(vocab.includes("teacherText(native"),"feedback still uses the learner's native language");
- assert.ok(course.includes('english?lesson.titleEn:lesson.titleZh'),"course IDs and localized catalogs stay separate");
+ assert.ok(course.includes('courseDisplayTitle(item,locale)')&&course.includes('COURSE_TRACKS'),"course IDs and localized catalogs stay separate");
  assert.ok(course.includes('lessonUnlocked(lesson.id)'),"unlocking is unchanged");
  assert.ok(next.includes('course?.titleEn'),"next-step title should follow UI language");
  assert.ok(next.includes("plan.primaryFocus"),"personal learning focus is not overwritten");
@@ -209,7 +209,7 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  const app=read("web-spa/src/App.tsx");
  assert.match(index,/react:\{useSuspense:false,nsMode:"fallback"\}/,"multi-namespace useTranslation must fall back across namespaces");
  assert.doesNotMatch(index,/import \w+ from "\.\/locales\/[^"]+\/(games|mate|lesson|voice|magic)\.json"/);
- assert.match(index,/import\.meta\.glob\("\.\/locales\/\*\/\{games,mate,lesson,voice,magic,fortuneReport,fortuneDaily\}\.json"/);
+ assert.match(index,/import\.meta\.glob\("\.\/locales\/\*\/\{games,mate,lesson,voice,magic,fortuneReport,fortuneDaily,feedback\}\.json"/);
  // Magic is a route namespace, not an eager entry dependency.
  assert.doesNotMatch(index,/import\s+\w+\s+from\s+["'][^"']*\/magic\.json["']/);
  assert.doesNotMatch(app,/import\s+\w+\s+from\s+["'][^"']*\/magic\.json["']/);
@@ -224,7 +224,7 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  for(const page of ["fortune/LivePage","friends/FriendLivePage","games/CrazyCourtPage","games/CrewPlayGamePage","games/FriendGomokuPage","games/NumberGamePage","games/TabooGamePage","story/LivePage","teacher/LivePage","teacher/PronunciationPage","teacher/TeacherBoardPage","teacher/TextbookPage","timeline/TimelineLivePage"]){
   const at=app.indexOf('import("./'+page+'")');
   assert.ok(at>0,page);
-  assert.match(app.slice(Math.max(0,at-40),at),/withNamespace\((\["\w+",)?"voice"\]?,$/,page+" must preload voice");
+  assert.match(app.slice(app.lastIndexOf("lazy(()=>",at),at),/withNamespace\([^)]*"voice"/,page+" must preload voice");
  }
 });
 
