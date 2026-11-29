@@ -9,7 +9,7 @@ function fixture(mode="audio",guided=false,debate,customTopic){
  const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,customTopic,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"}]},{
   now:()=>0,timer:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id},clear:id=>timers.delete(id),
   socket:()=>{const ws={readyState:1,bufferedAmount:0,sent:[],closed:false,send(raw){this.sent.push(JSON.parse(raw))},close(){this.closed=true;this.readyState=3}};sockets.push(ws);return ws},
-  state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"])
+  state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"]),cutPlayback:()=>events.push(["cutPlayback"])
  });
  const message=(i,m)=>sockets[i].onmessage?.({data:JSON.stringify(m)});
  const setup=()=>{s.start();sockets.forEach(ws=>ws.onopen());message(0,{setupComplete:{}});message(1,{setupComplete:{}})};
@@ -262,4 +262,73 @@ test("discussion entry remains admin-gated and moves to learning; call screen hi
  assert.match(ui,/requestTranslation\.current\?\.\(line\)/);
  assert.match(ui,/maxLength=\{CUSTOM_TOPIC_LIMIT\}/);
  assert.match(ui,/aria-expanded=\{showHints\}/);
+});
+
+test("mid-turn interruption mutes old output and queues actual learner audio until the socket is idle",()=>{
+ const f=fixture("audio",true,"late");f.setup();f.frame(0,"first words");
+ assert.equal(f.s.holdLearner(),true);
+ assert.equal(f.events.filter(e=>e[0]==="cutPlayback").length,1);
+ assert.equal(f.s.holdLearner(),false);
+ f.frame(0,"discarded audio");
+ assert.equal(f.events.filter(e=>e[0]==="play").length,1);
+ assert.equal(f.s.submitAudio(new Int16Array(6400).fill(1000)),true);
+ assert.equal(f.sockets[0].sent.some(m=>m.realtimeInput),false);
+ assert.equal(f.sockets[1].sent.length,1);
+ f.complete(0);
+ assert.ok(f.sockets[0].sent.some(m=>m.realtimeInput?.activityStart));
+ assert.equal(f.sockets[1].sent.length,1);
+ assert.equal(f.events.filter(e=>e[0]==="turn").length,0);
+ f.message(0,{serverContent:{inputTranscription:{text:"I disagree."}}});
+ speak(f,0,"Tell me more.");
+ assert.deepEqual(f.events.filter(e=>e[0]==="learner"),[["learner","I disagree."]]);
+ assert.match(lastPrompt(f,1),/I disagree/);
+ f.s.stop();assert.equal(f.timers.size,0);
+});
+test("interruption can begin during playback drain and cancel without inventing learner speech",()=>{
+ const f=fixture("audio",true,"late");f.setup();
+ speak(f,0,"Things happen.");speak(f,1,"What do you think?");
+ assert.equal(f.s.holdLearner(),true);
+ assert.equal(f.events.filter(e=>e[0]==="cutPlayback").length,1);
+ f.s.cancelLearner();
+ assert.match(lastPrompt(f,0),/new example or angle/);
+ assert.equal(f.events.filter(e=>e[0]==="learner").length,0);
+ assert.equal([...f.timers.values()].some(t=>t.ms===700),false);
+ f.s.stop();assert.equal(f.timers.size,0);
+});
+test("cancel during active generation waits for completion; recording timeout and stop clean up",()=>{
+ const f=fixture("audio",true,"late");f.setup();
+ assert.equal(f.s.holdLearner(),true);
+ fire(f,RECORD_MS+5000);
+ assert.equal(f.sockets[1].sent.length,1);
+ f.complete(0);
+ assert.match(lastPrompt(f,1),/new example or angle/);
+ assert.equal(f.events.filter(e=>e[0]==="learner").length,0);
+ assert.equal(f.s.holdLearner(),true);
+ f.s.stop();assert.equal(f.timers.size,0);
+ assert.ok(f.sockets.every(s=>s.closed));
+});
+test("earlier real learner transcript survives interruption of AI reaction",()=>{
+ const f=fixture("audio",true,"late");f.setup();
+ speak(f,0,"Things happen.");speak(f,1,"What do you think?");
+ fire(f,700);assert.equal(f.s.holdLearner(),true);
+ assert.equal(f.s.submitAudio(new Int16Array(6400).fill(1000)),true);
+ f.message(1,{serverContent:{inputTranscription:{text:"I think "}}});
+ assert.equal(f.s.holdLearner(),true);
+ f.message(1,{serverContent:{inputTranscription:{text:"it depends."}}});
+ f.complete(1);
+ assert.deepEqual(f.events.filter(e=>e[0]==="learner"),[["learner","I think it depends."]]);
+ f.s.cancelLearner();
+ assert.match(lastPrompt(f,0),/I think it depends/);
+ f.s.stop();
+});
+test("legacy modes keep wait-only recording and shared settings supply the model",()=>{
+ for(const guided of [false,true]){
+  const f=fixture("audio",guided);f.setup();
+  assert.equal(f.s.holdLearner(),false);f.s.stop();
+ }
+ const ui=readFileSync(new URL("../web-spa/src/labs/AiTalkLab.tsx",import.meta.url),"utf8");
+ assert.match(ui,/useTeacherStore\.getState\(\)\.liveModel/);
+ assert.doesNotMatch(ui,/setModel\(|<label>模型<select/);
+ assert.match(ui,/scheduledSources\.clear\(\);nextPlay\.current=ctx\.currentTime/);
+ assert.match(ui,/isDebate&&status==="talking"\?"插話"/);
 });
