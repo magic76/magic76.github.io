@@ -18,3 +18,13 @@ npm run audit:debt:tests
 Static inventory uses the existing isolated ESLint rules; emits rule/file diagnostics and unused variable/import candidates, plus literal relative runtime import graph SCCs, zero inbound candidates and unresolved imports. Dynamic paths, plugin discovery, HTML/SSG/legacy entrypoints, external packages and type-only relationships are not a complete reachability analysis. Never automatically delete candidates. Cycles require runtime analysis before refactoring. Reports are JSON artifacts with exact head SHA; static findings are report-only. PR audit compares actual full test failure multisets against the PR base, fails on new failure events, and strictly runs repaired tests. Nightly full regression stays unchanged and blocking for actual failures. No new runtime dependencies or paid API calls.
 
 Next batches: classify actual behavioral regressions first, repair obsolete source assertions with behavioral coverage, replace dated feed dependencies with deterministic fixtures, then progressively reduce lint errors, verify dead exports/files, and refactor confirmed problematic import cycles. P2 is not complete until current counts and actual reductions are measured.
+
+## Batch 2 (2026-11-29)
+Phase 1 exact-base audit (PR #1070, run 46216499102): 1,937 → 1,941 tests; 98 → 92 failures, zero added failure events; 394 lint errors, 2 warnings, 108 unused candidates, 34 no-inbound candidates and zero detected SCC cycles. This is a prior PR snapshot, not a claim about today's master.
+
+- Resolve dated Shorts classifier regression cases through v2 archive lookup, asserting the real historical record still exists exactly once. Continue checking all current published posts and archival invariants; no changes to content or classifier.
+- Restore the four sandbox tests previously prevented from executing by legacy TypeScript compiler API incompatibility. Use Node's erasable-type stripping against the real world source; preserve all physics, atomicity and admin-access assertions.
+- Keep private usage journey aggregation/security assertions and update the component wiring check for its now-required rows prop.
+- Expose lint rule histogram and React Hooks diagnostic locations in CI logs to prioritize subsequent safety fixes. Retain full static report and exact-base regression comparison, and strictly run both batches.
+
+No production app logic changes, test skips, or lint-rule relaxations. Other failed assertions remain until their original contracts and current behavior are individually verified.
