@@ -766,3 +766,8 @@ check("free scenario routes boot the noindex app without copying homepage canoni
   assert.ok(!sitemap.includes("<loc>https://koolo.app/"+route+"/</loc>"),route);
  }
 });
+
+check("mixed quiz route uses the noindex app shell",()=>{
+ const shell=read("_app-noindex.html");
+ for(const prefix of ["","en/"]){const path=prefix+"teacher/mixed-quiz";assert.equal(read(path+".html"),shell);assert.ok(!read("sitemap.xml").includes("<loc>https://koolo.app/"+path+"/</loc>"));}
+});

@@ -28,6 +28,7 @@ export function plan(paths, available) {
     if (/^(?:scripts\/(?:merge-ready|ci-fast-path)\.cjs|\.github\/workflows\/(?:merge-ready-(?:shadow|tests)|crew-spa)\.yml)$/.test(p)) add('release');
     if (p.startsWith(source+'labs/')) add('labs');
     if (p.startsWith(source+'teacher/')) add('teacher','live');
+    if (p.startsWith(source+'teacher/')&&available.has('english-mixed-quiz.test.js')) selected.add('tests/english-mixed-quiz.test.js');
     if (p.startsWith(source+'friends/')) add('friends','live');
     if (/^(?:functions|workers|server|migrations)\//.test(p)) add('backend');
     if (/ecpay|purchase|membership|payment|fortune/i.test(p) && /^(?:web-spa\/src|functions|workers|server|migrations|features)\//.test(p)) add('fortune','backend');

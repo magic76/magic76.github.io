@@ -221,6 +221,7 @@ for(const {code,stage} of previewLocales){
 const scenarioSlugs=["cafe-order","airport-check-in","hotel-check-in","asking-directions","shopping-clothes","weekend-plans","rescheduling","project-update","online-meeting","job-interview"];
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
+ "/teacher/mixed-quiz",
  "/chat","/explore","/mate","/town","/magic","/learn","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
