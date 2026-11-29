@@ -66,26 +66,54 @@ export function parseReleaseNotes(releases,name){
  return output;
 }
 
+// Only known upstream availability failures are recoverable. Parsing and programming
+// errors must not be mistaken for an empty source pool.
+export class SourceUnavailableError extends Error{}
+export async function fetchPublicSource(url,options){
+ let response;
+ try{response=await fetch(url,options)}
+ catch(error){
+  if(error?.name==="AbortError")throw new SourceUnavailableError("request timed out");
+  if(error instanceof TypeError&&error.message==="fetch failed")throw new SourceUnavailableError("network fetch failed");
+  throw error;
+ }
+ if(!response.ok)throw new SourceUnavailableError("HTTP "+response.status);
+ return response;
+}
+export async function settleDiscovery(label,requests,reportCounts=false){
+ const results=await Promise.allSettled(requests.map(request=>request.promise));
+ const items=[];
+ let successes=0;
+ for(const [i,result] of results.entries()){
+  const name=requests[i].name;
+  if(result.status==="fulfilled"){
+   successes++;
+   if(reportCounts)console.log(label+": "+name+" raw items: "+result.value.length);
+   items.push(...result.value);
+  }else{
+   if(!(result.reason instanceof SourceUnavailableError))throw result.reason;
+   if(reportCounts)console.log(label+": "+name+" raw items: 0 (unavailable)");
+   console.warn(label+": "+name+" unavailable ("+result.reason.message+")");
+  }
+ }
+ if(!successes)throw new SourceUnavailableError(label+": all requests failed");
+ return items;
+}
+
 async function request(url,headers={}){
  const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),12000);
  try{
-  const response=await fetch(url,{headers:{"User-Agent":"CrewResearch/2.0",...headers},signal:abort.signal});
-  if(!response.ok)throw Error(String(response.status));
-  return response;
+  return await fetchPublicSource(url,{headers:{"User-Agent":"CrewResearch/2.0",...headers},signal:abort.signal});
  }finally{clearTimeout(timer)}
 }
 export async function officialSources(){
- const results=await Promise.allSettled([
-  ...OFFICIAL_FEEDS.map(async url=>parsePublicFeed(await (await request(url)).text())),
-  ...RELEASE_REPOS.map(async ({repo,name})=>{
+ return settleDiscovery("officialSources",[
+  ...OFFICIAL_FEEDS.map(url=>({name:url,promise:(async()=>parsePublicFeed(await (await request(url)).text()))()})),
+  ...RELEASE_REPOS.map(({repo,name})=>({name:repo,promise:(async()=>{
    const token=process.env.CREW_BRIEFING_GITHUB_TOKEN;
    const headers={"Accept":"application/vnd.github+json",...(token?{"Authorization":"Bearer "+token}:{})};
    const api="https://api.github.com/repos/"+repo+"/releases?per_page=6";
    return parseReleaseNotes(await (await request(api,headers)).json(),name);
-  })
+  })()}))
  ]);
- const valid=results.filter(r=>r.status==="fulfilled").flatMap(r=>r.value);
- const failures=results.filter(r=>r.status==="rejected");
- if(failures.length)console.warn("Additional research sources unavailable:",failures.length);
- return valid;
 }

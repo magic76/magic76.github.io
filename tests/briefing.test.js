@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {abstractPreview,normalizeCandidate,select,unique,classify,composeEdition,renderRssFeed} from "../scripts/generate-briefing.mjs";
+import {mkdtemp,writeFile,readFile,readdir,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {abstractPreview,normalizeCandidate,select,unique,classify,composeEdition,renderRssFeed,run} from "../scripts/generate-briefing.mjs";
 import {RESEARCH_AXES,matchingAxes,researchScore,selectResearch} from "../scripts/briefing-research-axes.mjs";
 import {parsePublicFeed,parseReleaseNotes} from "../scripts/briefing-public-sources.mjs";
 import {assessResearchQuality} from "../scripts/research-quality.mjs";
@@ -113,4 +116,58 @@ test("published RSS and future generated article links use the canonical Koolo d
   assert.equal(links[0],expectedOrigin+"/research/");
   assert.ok(links.slice(1).every(link=>link.startsWith(expectedOrigin+"/research/")),"article links must use canonical production URLs: "+file);
  }
+});
+
+async function briefingScratch(t){
+ const outputDir=await mkdtemp(join(tmpdir(),"crew-briefing-"));
+ t.after(()=>rm(outputDir,{recursive:true,force:true}));
+ const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const previous=new Date(Date.parse(date+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+ const files={
+  "index.json":JSON.stringify({days:[previous],updatedAt:"original"}),
+  "feed.xml":"<rss>original</rss>",
+  [previous+".json"]:JSON.stringify({date:previous,items:select([sample])})
+ };
+ await Promise.all(Object.entries(files).map(([name,content])=>writeFile(join(outputDir,name),content)));
+ return {outputDir,files,date};
+}
+function mockBriefingSources(t,{duplicate=false,allUnavailable=false,invalidJson=false}={}){
+ t.mock.method(globalThis,"fetch",async url=>{
+  if(allUnavailable||url.includes("api.openalex.org"))return new Response("",{status:429});
+  if(url.includes("hn.algolia.com")){
+   if(invalidJson)return new Response("not JSON");
+   return Response.json({hits:duplicate?[{title:sample.title,url:sample.url,created_at:sample.publishedAt,points:20}]:[]});
+  }
+  if(url.includes("api.github.com"))return Response.json([]);
+  return new Response("<rss><channel></channel></rss>");
+ });
+}
+for(const duplicate of [false,true]){
+ test("quiet briefing is a successful no-op ("+(duplicate?"already published":"zero qualifying")+")",async t=>{
+  const {outputDir,files,date}=await briefingScratch(t);
+  mockBriefingSources(t,{duplicate});
+  const warn=t.mock.method(console,"warn",()=>{});
+  const log=t.mock.method(console,"log",()=>{});
+  await run({outputDir});
+  assert.ok(warn.mock.calls.some(call=>String(call.arguments[0]).includes("No fresh verifiable sources: keeping the existing report unchanged")));
+  assert.ok(warn.mock.calls.some(call=>String(call.arguments[0]).includes("HTTP 429")));
+  assert.ok(log.mock.calls.some(call=>String(call.arguments[0]).includes(duplicate?"8 qualifying; 8 already published; 0 selected":"0 qualifying; 0 already published; 0 selected")));
+  assert.deepEqual((await readdir(outputDir)).sort(),Object.keys(files).sort());
+  await assert.rejects(readFile(join(outputDir,date+".json")), {code:"ENOENT"});
+  for(const [name,content] of Object.entries(files))assert.equal(await readFile(join(outputDir,name),"utf8"),content);
+ });
+}
+test("all discovery requests failing is not a successful quiet day",async t=>{
+ const {outputDir}=await briefingScratch(t);
+ mockBriefingSources(t,{allUnavailable:true});
+ t.mock.method(console,"warn",()=>{});
+ t.mock.method(console,"log",()=>{});
+ await assert.rejects(run({outputDir}),/all requests failed/);
+});
+test("unexpected source parse errors and corrupt history still fail",async t=>{
+ const {outputDir}=await briefingScratch(t);
+ mockBriefingSources(t,{invalidJson:true});
+ await assert.rejects(run({outputDir}),SyntaxError);
+ await writeFile(join(outputDir,"index.json"),"not JSON");
+ await assert.rejects(run({outputDir}),SyntaxError);
 });
