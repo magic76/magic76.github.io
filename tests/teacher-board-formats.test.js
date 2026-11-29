@@ -59,12 +59,12 @@ test("prior dedicated have-been quiz remains stable; ordinary transcript has saf
  assert.ok(["steps","explanation"].includes(format({input:"Explain a general topic",output:"Only one sentence."}).cards[0].type));
 });
 test("3.8 model gets same first-party tools and cannot falsely mark demo as Live",()=>{
- const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8");
+ const page=(fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8")+"\n"+fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardView.tsx","utf8"));
  const zh=JSON.parse(fs.readFileSync(root+"/web-spa/src/i18n/locales/zh-TW/teacher.json","utf8"));
  assert.match(page,/tools:\[\{functionDeclarations:\[\.\.\.BOARD_TOOLS\[0\]\.functionDeclarations/);
  assert.doesNotMatch(page,/tools:liveEnabled\?/);
  assert.doesNotMatch(page,/s\.liveModel==="gemini-3\.1-flash-live-preview"/);
- assert.match(page,/onToolsUnavailable:\(\)=>setToolsUnavailable\(true\)/);
+ assert.match(page,/onToolsUnavailable:\(\)=>\{record\("tools-unavailable"\);setToolsUnavailable\(true\)\}/);
  assert.match(page,/className="teaching-board-formats-button" onClick=\{showFormats\}/);
  assert.match(page,/setShowingDemo\(true\)/);
  assert.ok(zh.board.demoHint.includes("並非即時 AI"));
@@ -86,7 +86,7 @@ test("natural term-definition pairs become vocabulary, but comparison requests s
  assert.equal(comparison.cards[0].type,"comparison");
 });
 test("single page scroll places the lesson navigator before the card and exposes context tools",()=>{
- const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8");
+ const page=(fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8")+"\n"+fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardView.tsx","utf8"));
  const styles=fs.readFileSync(root+"/web-spa/src/teacher/teachingBoard.css","utf8");
  const picker=fs.readFileSync(root+"/web-spa/src/teacher/GuidedLessonPanel.tsx","utf8");
  const controls=fs.readFileSync(root+"/web-spa/src/teacher/BoardPresentationBar.tsx","utf8");
@@ -103,7 +103,7 @@ test("single page scroll places the lesson navigator before the card and exposes
 });
 
 test("whiteboard prep exposes a category catalog and queued topic; active teaching hides the picker",()=>{
- const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8");
+ const page=(fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8")+"\n"+fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardView.tsx","utf8"));
  const picker=fs.readFileSync(root+"/web-spa/src/teacher/GuidedLessonPanel.tsx","utf8");
  const quick=fs.readFileSync(root+"/web-spa/src/teacher/BoardQuickControls.tsx","utf8");
  assert.match(picker,/!active&&\(!selected\|\|expanded\)/);

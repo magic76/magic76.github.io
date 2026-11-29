@@ -93,7 +93,7 @@ test("all Today entry points use the shared priority and do not invent duration"
  assert.match(next,/buildDailyLearningPlan\(\)/);
  assert.match(course,/bestNextLesson\(\)\?\.trackId/);
  assert.match(focus,/className="crew-action-primary"/);
- assert.match(focus,/plan\?<Link className="crew-action-primary" to=\{plan\.to\}/);
+ assert.match(focus,/plan\?<Link className="crew-action-primary" to=\{plan\.action==="course"&&lesson&&!otherCourse\?liveCourseHref\(lesson\.id\):plan\.to\}/);
  assert.match(focus,/<button className="crew-action-primary"[^>]*disabled/);
  assert.doesNotMatch(focus,/to=\{plan\?\.to\|\|"\/teacher\/live"\}/);
  assert.match(focus,/<TodayLearningCard compact\/>/);

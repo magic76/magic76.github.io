@@ -49,7 +49,7 @@ test("deterministic no-second-model fallback provides timelines, simpler explana
 test("runtime and feature boundaries preserve ordinary Teacher/Friend without tools or board memory persistence",()=>{
  const runtime=fs.readFileSync(root+"/crew-live.js","utf8");
  const hook=fs.readFileSync(root+"/web-spa/src/live/useLiveSession.ts","utf8");
- const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8");
+ const page=(fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8")+"\n"+fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardView.tsx","utf8"));
  const app=fs.readFileSync(root+"/web-spa/src/App.tsx","utf8");
  assert.match(runtime,/self\.options\.tools&&self\.options\.tools\.length/);
  assert.match(runtime,/toolResponse:\{functionResponses:responses\}/);
@@ -135,7 +135,7 @@ test("generic fallback can show real spoken sentences as steps without making up
  assert.ok(patch.cards[0].points.every(x=>speech.includes(x.note)));
 });
 test("teacher board shows one focused stage with explicit lesson tabs and follow-latest control",()=>{
- const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8");
+ const page=(fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8")+"\n"+fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardView.tsx","utf8"));
  const cards=fs.readFileSync(root+"/web-spa/src/teacher/TeachingCard.tsx","utf8");
  const styles=fs.readFileSync(root+"/web-spa/src/teacher/teachingBoard.css","utf8");
  assert.match(page,/className=\{"teaching-board-stage"/);
@@ -152,8 +152,8 @@ test("teacher board shows one focused stage with explicit lesson tabs and follow
 });
 
 test("new or revised teaching cards resume live focus after manual browsing",()=>{
- const page=fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8");
- const commit=page.split("function commitPatch(patch:BoardPatch):boolean{")[1]?.split("\n const live=useLiveSession({")[0]||"";
+ const page=(fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardPage.tsx","utf8")+"\n"+fs.readFileSync(root+"/web-spa/src/teacher/TeacherBoardView.tsx","utf8"));
+ const commit=page.match(/function commitPatch\(patch:BoardPatch,[^)]*\):boolean\{([\s\S]*?)\n function selectAnswer/)?.[1]||"";
  assert.ok(commit,"Board patch handler must exist");
  assert.match(commit,/if\(changedId&&followingRef\.current\)\{setFocusedId\(null\)\}/);
  assert.match(commit,/setLatestId\(changedId\)/);

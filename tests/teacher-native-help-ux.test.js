@@ -23,7 +23,7 @@ test("teacher explanations and Friend mode stay separate",()=>{
  assert.match(read("web-spa/src/teacher/teacherLanguageGuidance.ts"),/what a sentence means/);
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(friend,/friendLanguageTransition\(language,friendNativeLanguage,chosen\)/);
- assert.match(friend,/aria-pressed=\{friendChatMode===value\}/);
+ assert.match(friend,/<LanguageModePicker role="friend"/);assert.match(read("web-spa/src/components/ConversationPreferences.tsx"),/aria-pressed=\{mode===value\}/);
  assert.doesNotMatch(friend,/teacherLanguageHomeHint|learnerSpeakingLevel/);
 });
 test("localized role promises and Android canonical contract revision",()=>{

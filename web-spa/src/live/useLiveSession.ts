@@ -6,6 +6,7 @@ import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelM
 import{turnTimingForLevel}from"./turnTiming";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,type LiveSession,type LiveSessionOptions,type LiveTurn} from "../lib/runtime";
+import {getLgRemoteMic} from "../tv/remoteMic";
 import {ConversationFlowState,type ConversationFlowKind} from "./conversationFlow";
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
 
@@ -215,7 +216,7 @@ export function useLiveSession(config:Config){
    const guestVisualNames=visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:["render_reply","focus_teaching_board"];
    const guestVisualTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>guestVisualNames.includes(String(tool.name))):[])??[];
    const guestVisualAllowed=Boolean(grant&&memoryConfig.pageKey==="teacher"&&visualMode&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
-   const baseTools=grant?(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:undefined):memoryConfig.tools;
+   const baseTools=grant?(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:undefined):memoryConfig.tools?.filter(group=>"functionDeclarations" in group);
    const visualPolicy=memoryConfig.teacherVisual?(!grant||guestVisualAllowed?memoryConfig.teacherVisual.policy:memoryConfig.teacherVisual.fallbackPolicy):"";
    feedbackQueue.current=createLearningFeedbackQueue();
    memoryConfig.onMemorySessionStart?.();
@@ -309,6 +310,7 @@ export function useLiveSession(config:Config){
    let learnerSpoke=false,aiReplied=false;
    const sessionContext=configRef.current.resolveSessionContext?.()||configRef.current;
    const session=new window.CrewLive.Session({
+    remoteMic:configRef.current.pageKey==="teacher"?getLgRemoteMic():undefined,
     createPlaybackRoute:configRef.current.createPlaybackRoute,
     separateCaptureContext:configRef.current.separateCaptureContext,
     guestAccessToken:grant?.token,

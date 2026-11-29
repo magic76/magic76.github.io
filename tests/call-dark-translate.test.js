@@ -48,7 +48,7 @@ test("#52 primary text contrast is >= 4.5:1 against the actual call surfaces",()
   [scope+".friend-phone-stage .friend-caption-translation",scope+".friend-phone-stage .friend-caption-ai"],
   [scope+".friend-phone-stage .friend-caption-user",scope+".friend-phone-stage .friend-caption-user"],
   ["body:has(.friend-phone-stage) .app-header .app-title,body:has(.friend-phone-stage) .app-header .app-title strong,body:has(.friend-phone-stage) .app-header .app-title small","body:has(.friend-phone-stage) .app-header"],
-  [scope+".friend-phone-duration,"+scope+".friend-phone-volume,"+scope+".friend-phone-button","html:has(.friend-phone-stage)"],
+  [scope+".friend-phone-duration,"+scope+".friend-phone-button","html:has(.friend-phone-stage)"],
   [scope+".friend-phone-stage .friend-caption-user small",scope+".friend-phone-stage .friend-caption-user"],
   [scope+".friend-phone-stage .friend-caption-ai small",scope+".friend-phone-stage .friend-caption-ai"],
   ["body:has(.friend-phone-stage) .app-header .status span","body:has(.friend-phone-stage) .app-header .status"]
@@ -119,7 +119,7 @@ test("#50 v3: four failed sentences show one error; successful translations stay
 test("#50 v3: Zoe original, translation and speaker remain visible in scrollable chat bubbles",()=>{
  assert.match(captions,/FriendCallBubbleList/);
  assert.match(bubbleList,/\{turn\.output\.trim\(\)\}<\/p>/);
- assert.match(bubbleList,/renderTranslation\(turn\.output\.trim\(\)/);
+ assert.match(bubbleList,/renderTranslation\(turn\.output\?\.trim\(\)\|\|""/);
  assert.match(bubbleList,/speakerAvatar\?<div className="friend-caption-speaker"/);
  assert.match(bubbleList,/pane\.scrollTop=pane\.scrollHeight/);
  assert.match(bubbleCss,/overflow-y:auto/);
@@ -179,7 +179,7 @@ test("call transcript heading removed; translation preference lives in call menu
  const menu=read(root+"FriendCallMenuPreferences.tsx");
  const page=read(root+"FriendLiveConversation.tsx");
  assert.doesNotMatch(captions,/className="friend-caption-heading"|className="friend-caption-toggle"/);
- assert.match(menu,/callCaptions\.hideTranslation/);
- assert.match(menu,/aria-pressed=\{translationEnabled\}/);
+ assert.match(menu,/callCaptions\.showTranslation/);
+ assert.match(menu,/aria-checked=\{translationEnabled\}/);
  assert.match(page,/translationEnabled=\{translationEnabled\}/);
 });

@@ -26,7 +26,7 @@ test("Souls is a visible Explore tile, with a working existing route and entry c
  assert.match(css,/\.crew-explore-tile\[data-kind="souls"\]/);
  assert.match(nav,/,"souls"\]\.includes\(root\)/);
  assert.ok(hub.indexOf('data-kind="creature"')<hub.indexOf('data-kind="souls"'));
- assert.ok(hub.indexOf('data-kind="souls"')<hub.indexOf('data-kind="magic"'));
+ assert.ok(hub.indexOf('data-kind="souls"')<hub.indexOf('data-kind={kind}'),"Souls tile remains before the regular category artwork tiles");
 });
 
 test("Souls lifecycle events are emitted only for meaningful browser actions",()=>{

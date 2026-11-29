@@ -12,7 +12,7 @@ test("#55 moves call settings, presets and history to the header bottom sheet",(
  assert.match(page,/FriendCallMenuTrigger active=\{true\}/);
  assert.match(page,/<FriendCallMenu inCall=\{true\}/);
  assert.doesNotMatch(page,/friend-call-options-toggle/);
- assert.match(page,/className="friend-language-switch"/);
+ assert.match(page,/<LanguageModePicker role="friend"/);
  assert.doesNotMatch(page,/crew-chat-mode-switch/);
  assert.match(page,/className="live-presets"/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);

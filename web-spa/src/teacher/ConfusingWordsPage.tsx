@@ -20,7 +20,7 @@ export function ConfusingWordsPage(){
  return <div className="crew-learning-focus crew-confusing-words">
   <div>{back}</div>
   <header className="crew-learning-page-heading">
-   <span className="kicker">{zh?"免費英文自學":"Free English self-study"}</span>
+   <span className="kicker">{zh?"英文自主學習":"English self-study"}</span>
    <h1>{title}</h1>
    <p>{topic?(zh?topic.summaryZh:topic.summaryEn):(zh?"分清相似單字的意思和常見搭配，先看例句，再做 5 題互動測驗。":"Compare similar words and common collocations, study examples, then try five quiz questions.")}</p>
   </header>

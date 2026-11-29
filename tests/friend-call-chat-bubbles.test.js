@@ -13,7 +13,8 @@ test("AI bubble is left, learner bubble is right using existing call colors",()=
  assert.match(list,/friend-bubble-user/);
 });
 test("translation and 2-3 suggestions are nested below their AI utterance",()=>{
- assert.ok(list.includes("{turn.output.trim()}</p>")&&list.includes("{renderTranslation(turn.output.trim()"),"translation follows AI text");
+ const original=list.indexOf("{turn.output.trim()}</p>"),translation=list.indexOf('{renderTranslation(turn.output?.trim()||""');
+ assert.ok(original>=0&&translation>original,"translation follows AI text");
  assert.match(list,/\{renderSuggestions\(turn\.index\)\}/);
  assert.match(list,/suggestions\.slice\(0,3\)/);
  assert.match(list,/latestAiKey===key/);
@@ -89,4 +90,15 @@ test("completed voice replies resume bottom follow once, after playback and touc
  touch.current=20;const settle=run(second,false);assert.equal(writes,1,"defer while touching");
  touch.current=null;settle();assert.equal(writes,2);assert.equal(top,600);
  settle();assert.equal(writes,2,"deferred scroll is consumed once");
+});
+
+ test("voice conversation, translation and teacher spoken transcript use compact 12px text",()=>{
+ const board=read("web-spa/src/teacher/inlineTeacherBoard.css");
+ const desktop=read("web-spa/src/desktop-workspace.css");
+ for(const [css,selectors] of [[style,[".friend-chat-bubbles .friend-bubble p",".friend-chat-bubbles .friend-bubble-translation",".friend-chat-bubbles .friend-bubble-suggestion"]],[board,[".teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-live-spoken p",".teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-reply-transcript p",".teacher-semantic-table-wrap table"]],[desktop,[".workspace-bubble",".workspace-bubble small",".workspace-translation p"]]]){
+  for(const selector of selectors){
+   const rule=css.slice(css.indexOf(selector+"{")+selector.length+1).split("}")[0];
+   assert.ok(css.includes(selector+"{")&&rule.includes("font-size:12px"),selector);
+  }
+ }
 });

@@ -20,7 +20,7 @@ test("Live session offers a direct teacher-change entry with an explicit session
 });
 
 test("Mobile live controls keep only conversation actions visible until options are expanded",()=>{
- assert.match(page,/<details className="teacher-live-quick-actions">/);
+ assert.match(read("web-spa/src/teacher/TeacherLiveQuickActions.tsx"),/<details className="teacher-live-quick-actions">/);
  assert.doesNotMatch(controls,/live-audio-settings|volumeSummary|type="range"|live\.setVolume/);
  assert.equal(voiceZh.controls.volumeSummary,"AI 音量 · {{v}}%");
  assert.match(controls,/<button type="button" className="live-btn end crew-voice-end"/);
