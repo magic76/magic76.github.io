@@ -36,3 +36,9 @@ export function quizResult(state:SelfStudyQuizState,questions:readonly SelfStudy
  return {total:questions.length,answered:answered.length,correct:answered.filter(q=>state.answers[q.id]===q.correctIndex).length,
   incorrect:answered.filter(q=>state.answers[q.id]!==q.correctIndex).map(q=>q.id)};
 }
+
+/** Retry only questions answered incorrectly; preserve original IDs and explanations. */
+export function incorrectQuizQuestions(state:SelfStudyQuizState,questions:readonly SelfStudyQuestion[]){
+ const ids=new Set(quizResult(state,questions).incorrect);
+ return questions.filter(question=>ids.has(question.id));
+}
