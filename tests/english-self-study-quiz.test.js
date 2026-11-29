@@ -12,15 +12,20 @@ const engine=load("selfStudyQuiz.ts","createQuizState,validateQuiz,answerQuiz,ad
 const bank=load("topicCourseQuizzes.ts","topicCourseQuiz,TOPIC_COURSE_QUIZZES");
 const materials=load("topicCourseMaterials.ts","TOPIC_MATERIAL_IDS");
 const questions=bank.topicCourseQuiz("grammar_a1_be");
-test("the three pilot lessons each contain five valid original questions",()=>{
- assert.equal(Object.keys(bank.TOPIC_COURSE_QUIZZES).length,3);
+test("all 24 grammar lessons each contain five valid original questions",()=>{
+ const grammarIds=materials.TOPIC_MATERIAL_IDS.filter(id=>id.startsWith("grammar_"));
+ assert.equal(grammarIds.length,24);
+ assert.deepEqual(Object.keys(bank.TOPIC_COURSE_QUIZZES).sort(),Array.from(grammarIds).sort());
+ assert.equal(Object.keys(bank.TOPIC_COURSE_QUIZZES).length,24);
  const ids=new Set();
  for(const [topic,items] of Object.entries(bank.TOPIC_COURSE_QUIZZES)){
   assert.ok(materials.TOPIC_MATERIAL_IDS.includes(topic));
   assert.equal(items.length,5);assert.ok(engine.validateQuiz(items));
   for(const question of items){assert.ok(!ids.has(question.id));ids.add(question.id);}
  }
- assert.equal(ids.size,15);
+ assert.equal(ids.size,120);
+ for(const level of ["a1","a2","b1","b2"])assert.equal(grammarIds.filter(id=>id.startsWith("grammar_"+level+"_")).length,6);
+ for(const id of materials.TOPIC_MATERIAL_IDS.filter(id=>id.startsWith("writing_")))assert.equal(bank.topicCourseQuiz(id).length,0);
  for(const unknown of ["","unknown","constructor","__proto__"])assert.equal(bank.topicCourseQuiz(unknown).length,0);
 });
 test("quiz validation rejects duplicate options, IDs, missing explanations and invalid keys",()=>{
@@ -61,3 +66,21 @@ test("the existing free material renders local quiz with lesson-key reset and no
   assert.doesNotMatch(read(name),/CrewAI|ensureCore|fetch\s*\(|useLiveSession|saveLessonProgress|saveTextLessonProgress|localStorage/);
  }
 });
+
+ test("every grammar lesson scores all five answers without leaking state across attempts",()=>{
+ const prompts=new Set();
+ for(const items of Object.values(bank.TOPIC_COURSE_QUIZZES)){
+  let state=engine.createQuizState();
+  for(const q of items){
+   assert.ok(!prompts.has(q.prompt),q.id);prompts.add(q.prompt);
+   assert.equal(q.options.length,3,q.id);
+   assert.ok(q.explanationZh.length>10&&q.explanationEn.length>10,q.id);
+   state=engine.answerQuiz(state,items,q.id,q.correctIndex);
+   state=engine.advanceQuiz(state,items,q.id);
+  }
+  assert.equal(engine.quizResult(state,items).correct,5);
+  assert.equal(engine.quizResult(state,items).answered,5);
+  assert.equal(engine.quizResult(engine.createQuizState(),items).answered,0);
+ }
+ assert.equal(prompts.size,120);
+ });
