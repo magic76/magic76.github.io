@@ -570,6 +570,8 @@ const pwaHead=[
  '<meta name="apple-mobile-web-app-title" content="Koolo">'
 ].join(newline);
 function addPwaHeadToHtml(directory){
+ // The standalone TV diagnostic must remain byte-identical and independent of PWA metadata.
+ if(directory===join(out,"tv"))return;
  for(const entry of readdirSync(directory,{withFileTypes:true})){
   const file=join(directory,entry.name);
   if(entry.isDirectory()){addPwaHeadToHtml(file);continue;}

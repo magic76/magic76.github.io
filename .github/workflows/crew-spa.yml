@@ -274,7 +274,7 @@ jobs:
       # Deployment-adapter fixes require the real Cloudflare build, not only
       # build:web. Keep the heavier gate scoped to this blocking-fix PR.
       - name: Validate Cloudflare Pages deployment adapter (blocking fix)
-        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll'))
+        if: github.event_name == 'pull_request' && (contains(github.event.pull_request.head.ref, 'cloudflare-two-stylesheets') || contains(github.event.pull_request.head.ref, 'tv-compat-diagnostics') || (github.event.pull_request.head.ref == 'chatgpt/live-first-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/live-only-friend-memory' || github.event.pull_request.head.ref == 'chatgpt/friend-memory-recall-scroll'))
         run: |
           npm run build:cloudflare
           npm run test:cloudflare

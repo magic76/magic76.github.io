@@ -679,3 +679,10 @@ check("every generated sitemap URL has indexable content and reciprocal HTML alt
  }
  checkReciprocalAlternates(pages,urls);
 });
+
+check("TV diagnostic is copied as an isolated static asset",()=>{
+ const source=fs.readFileSync(path.join(ROOT,"web-spa/public/tv/index.html"),"utf8");
+ assert.equal(read("tv/index.html"),source);
+ assert.match(source,/name="robots" content="noindex,nofollow"/);
+ assert.doesNotMatch(source,/<script[^>]+src=|assets\/build\//);
+});
