@@ -63,7 +63,7 @@ test("identical rerenders leave manual scroll intact; streaming follows only wit
 test("manual upward scroll never resumes follow, even near bottom; downwards return does",()=>{
  const fragment=list.slice(list.indexOf(" function onScroll("),list.indexOf(" return <div ref={scrollRef}")).replace("pane:HTMLDivElement","pane");
  const follow={current:true},last={current:600},auto={current:600},touch={current:100};
- const {onScroll,finishTouch}=Function("followRef","lastTop","autoTop","touchStart",fragment+";return {onScroll,finishTouch}")(follow,last,auto,touch);
+ const {onScroll,finishTouch}=Function("followRef","lastTop","autoTop","touchStart","settleCompletionScroll",fragment+";return {onScroll,finishTouch}")(follow,last,auto,touch,()=>{});
  const pane={scrollHeight:900,clientHeight:300,scrollTop:600};
  onScroll(pane);assert.equal(follow.current,true,"ignore programmatic scroll");
  pane.scrollTop=590;onScroll(pane);assert.equal(follow.current,false);
@@ -73,4 +73,20 @@ test("manual upward scroll never resumes follow, even near bottom; downwards ret
  assert.match(list,/onTouchCancel=\{finishTouch\}/);
  assert.doesNotMatch(list,/teacher-visual-follow|跟隨老師|Follow teacher|lastFocus|latestMaterial/);
  assert.doesNotMatch(read("web-spa/src/teacher/inlineTeacherBoard.css"),/teacher-visual-follow/);
+});
+
+test("completed voice replies resume bottom follow once, after playback and touch finish",()=>{
+ const fragment=list.slice(list.indexOf(" const lastCompletedReply="),list.indexOf(" // Compare visible content"));
+ const render=Function("completed","speaking","useRef","useEffect","scrollRef","touchStart","followRef","autoTop","lastTop",fragment+";return settleCompletionScroll");
+ const refs=[];let cursor=0,prior,writes=0,top=100;
+ const pane={scrollHeight:900,clientHeight:300,get scrollTop(){return top},set scrollTop(value){top=Math.min(value,600);writes++}};
+ const touch={current:null},follow={current:false},auto={current:null},last={current:0};
+ const run=(completed,speaking)=>{cursor=0;return render(completed,speaking,value=>refs[cursor++]??(refs[cursor-1]={current:value}),(effect,deps)=>{const key=JSON.stringify(deps);if(key!==prior){prior=key;effect()}},{current:pane},touch,follow,auto,last)};
+ const first=[{index:0,output:"Hello"}],second=[...first,{index:1,output:"Again"}];
+ run([],false);run(first,true);assert.equal(writes,0,"wait for playback");
+ run(first,false);assert.equal(top,600);assert.equal(writes,1);assert.equal(follow.current,true);
+ top=100;follow.current=false;run(first,false);assert.equal(writes,1,"same reply does not interrupt reading");
+ touch.current=20;const settle=run(second,false);assert.equal(writes,1,"defer while touching");
+ touch.current=null;settle();assert.equal(writes,2);assert.equal(top,600);
+ settle();assert.equal(writes,2,"deferred scroll is consumed once");
 });
