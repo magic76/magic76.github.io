@@ -27,6 +27,25 @@ export function FriendCallBubbleList({name,turns,learningFeedback={},learningLan
  const renderTranslation=(key:string,latest:boolean)=>!translationEnabled||!needTranslation?null:latest&&translationRows.length?
   <div className="friend-bubble-translation" lang={nativeLanguage}>{translationRows.map((row,index)=><span key={index}>{row.kind==="text"?row.value:translateStatus(row.value)}</span>)}</div>:
   historicalTranslations.has(key)?<div className="friend-bubble-translation" lang={nativeLanguage}>{historicalTranslations.get(key)?.map((text,index)=><span key={index}>{text}</span>)}</div>:null;
+ // Follow a completed reply once, after speech finishes, even if streaming follow was paused.
+ const lastCompletedReply=completed.filter(turn=>turn.output?.trim()).at(-1);
+ const completionKey=lastCompletedReply?JSON.stringify([lastCompletedReply.index,lastCompletedReply.output?.trim()]):"";
+ const settledCompletion=useRef(completionKey),pendingCompletionScroll=useRef(false);
+ function settleCompletionScroll(){
+  const pane=scrollRef.current;
+  if(!pendingCompletionScroll.current||!pane||touchStart.current!==null)return;
+  pendingCompletionScroll.current=false;
+  followRef.current=true;
+  pane.scrollTop=pane.scrollHeight;
+  autoTop.current=lastTop.current=pane.scrollTop;
+ }
+ useEffect(()=>{
+  if(!completionKey){settledCompletion.current="";pendingCompletionScroll.current=false;return}
+  if(speaking||settledCompletion.current===completionKey)return;
+  settledCompletion.current=completionKey;
+  pendingCompletionScroll.current=true;
+  settleCompletionScroll();
+ },[completionKey,speaking]);
  // Compare visible content, not newly allocated arrays or unrelated Live state.
  const contentKey=JSON.stringify([
   completed.map(turn=>[turn.input?.trim()||"",turn.output?.trim()||""]),
@@ -56,7 +75,7 @@ export function FriendCallBubbleList({name,turns,learningFeedback={},learningLan
   if(top<previous)followRef.current=false;
   else if(top>previous)followRef.current=pane.scrollHeight-pane.clientHeight-pane.scrollTop<=48;
  }
- function finishTouch(){touchStart.current=null}
+ function finishTouch(){touchStart.current=null;settleCompletionScroll()}
  return <div ref={scrollRef} onWheel={e=>{
   if(e.deltaY<0)followRef.current=false;
   else if(e.deltaY>0&&e.currentTarget.scrollHeight-e.currentTarget.clientHeight-e.currentTarget.scrollTop<=48)followRef.current=true;
