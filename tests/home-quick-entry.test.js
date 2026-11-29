@@ -66,7 +66,8 @@ test("eleven localized hero/title/quick-entry strings; keep returning-friend pat
 test("homepage has one chat action and suggestions are optional inside text chat",()=>{
  const desktopHome=read(base+"DesktopHomePage.tsx");
  const mobileHero=mobile.slice(mobile.indexOf('cmh-slide cmh-zoe'),mobile.indexOf('cmh-slide cmh-slide-friends'));
- const desktopHero=desktopHome.slice(desktopHome.indexOf('className="kdh-zoe-content"'),desktopHome.indexOf('className="kdh-zoe-visual"'));
+ const desktopHero=desktopHome.slice(desktopHome.indexOf('className="kdh-hero-content"'),desktopHome.indexOf('className="kdh-hero-visual"'));
+ const desktopFriend=desktopHome.slice(desktopHome.indexOf('<Link to={voiceTo}'),desktopHome.indexOf('</section>'));
  // One direct chat action; the second link may only open the friend directory.
  const mobileLinks=mobileHero.match(/<Link [^\n]*?<\/Link>/g)||[];
  assert.equal((mobileHero.match(/<Link\b/g)||[]).length,2);
@@ -78,8 +79,12 @@ test("homepage has one chat action and suggestions are optional inside text chat
  assert.match(primary[0],/<Link to=\{voiceDestination\}[^>]*className="cmh-zoe-primary"/);
  assert.match(mobile,/const voiceDestination=resumeId\?"\/friend\/live\?id="\+encodeURIComponent\(resumeId\)/);
  assert.match(secondary[0],/<Link to="\/chat" state=\{\{openFriendDirectory:true\}\}[^>]*className="cmh-zoe-secondary"/);
- assert.equal((desktopHero.match(/<Link /g)||[]).length,1);
- for(const hero of [mobileHero,desktopHero]) {
+ assert.equal((desktopHero.match(/<Link /g)||[]).length,2);
+ assert.match(desktopHero,/<Link className="kdh-primary" to="\/teacher\/live"/);
+ assert.match(desktopHero,/<Link className="kdh-secondary" to="\/learn" state=\{\{openTeacherPicker:true\}\}/);
+ assert.equal((desktopFriend.match(/<Link /g)||[]).length,1);
+ assert.match(desktopFriend,/className="kdh-feature kdh-feature-zoe"/);
+ for(const hero of [mobileHero,desktopHero,desktopFriend]) {
   assert.doesNotMatch(hero,/HomeChatChoices|home-chat-choices/);
  }
  const conversation=read("web-spa/src/friends/FriendLiveConversation.tsx");
