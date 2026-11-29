@@ -39,7 +39,7 @@ export async function buildTvCompat(root,out){
   // document's scripts in their original execution order, including the
   // classic error reporter. Vite generates the module tag after HTML input.
   const htmlFile=join(source,"index.html");
-  const tvHtml=readFileSync(htmlFile,"utf8").replace(/<script(?=\\s|>)(?![^>]*\\bdata-cfasync=)/gi,'<script data-cfasync="false"');
+  const tvHtml=readFileSync(htmlFile,"utf8").replace(/<script(?=\s|>)(?![^>]*\bdata-cfasync=)/gi,'<script data-cfasync="false"');
   writeFileSync(htmlFile,tvHtml);
   // The legacy globals are loaded as classic scripts, outside the React module
   // graph. Compile isolated copies too; relative AudioWorklet URLs then resolve
