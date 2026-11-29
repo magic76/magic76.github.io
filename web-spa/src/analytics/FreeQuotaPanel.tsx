@@ -30,22 +30,22 @@ export function FreeQuotaPanel(){
  const valid=Number.isInteger(Number(textCap))&&Number(textCap)>=1&&Number(textCap)<=10000&&Number.isInteger(Number(voiceCap))&&Number(voiceCap)>=1&&Number(voiceCap)<=1000;
  return <section id="free-quota" className="panel section" aria-label="免費額度管理">
   <div className="section-head"><h2>免費額度管理</h2><small>台灣時間每日 00:00 恢復</small></div>
-  <p className="usage-explain">訪客每日 12 則文字／1 次五分鐘語音；免費會員每日 50 則文字／3 次五分鐘語音。全站上限包含兩者，不影響自備 Key、已核發憑證或命書。</p>
+  <p className="usage-explain">訪客每日 12 則文字 API／1 次五分鐘 Live；免費會員每日 50 則文字 API／3 次五分鐘 Live。朋友純文字聊天目前也使用 Live 額度。全站上限包含訪客與會員，不影響自備 Key、已核發憑證或命書。</p>
   {data&&<>
    <div className="usage-feature-list">
-    <div className="usage-feature"><span>{data.day} 全站文字</span><strong>{data.textUsed} / {data.textCap} 則</strong></div>
-    <div className="usage-feature"><span>全站語音核發（新機制）</span><strong>{data.voiceUsed} / {data.voiceCap} 次</strong></div>
-    <div className="usage-feature"><span>訪客／會員語音今日已用（含舊機制）</span><strong>{data.guestVoiceUsed} / {data.memberVoiceUsed} 次</strong></div>
+    <div className="usage-feature"><span>{data.day} 免費文字 API</span><strong>{data.textUsed} / {data.textCap} 則</strong></div>
+    <div className="usage-feature"><span>全站免費 Live 憑證核發（含朋友純文字）</span><strong>{data.voiceUsed} / {data.voiceCap} 次</strong></div>
+    <div className="usage-feature"><span>今日 Live 已用（含舊機制）</span><strong>訪客 {data.guestVoiceUsed} 次／會員 {data.memberVoiceUsed} 次</strong></div>
    </div>
    <form onSubmit={e=>{e.preventDefault();void save()}} style={{display:"grid",gap:12,maxWidth:480}}>
     <label><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)} disabled={busy}/> 開放全站免費聊天</label>
-    <label>全站每日文字上限（則）<input type="number" min="1" max="10000" step="1" value={textCap} onChange={e=>setTextCap(e.target.value)} required disabled={busy}/></label>
-    <label>全站每日語音上限（次）<input type="number" min="1" max="1000" step="1" value={voiceCap} onChange={e=>setVoiceCap(e.target.value)} required disabled={busy}/></label>
+    <label>全站每日免費文字 API 上限（則）<input type="number" min="1" max="10000" step="1" value={textCap} onChange={e=>setTextCap(e.target.value)} required disabled={busy}/></label>
+    <label>全站每日免費 Live 核發上限（次）<input type="number" min="1" max="1000" step="1" value={voiceCap} onChange={e=>setVoiceCap(e.target.value)} required disabled={busy}/></label>
     <button type="submit" className="btn" disabled={busy||!valid}>儲存設定</button>
    </form>
   </>}
   {message&&<p role="status">{message}</p>}
   <button type="button" className="btn secondary" onClick={()=>void load()} disabled={busy}>{busy?"處理中…":"重新整理"}</button>
-  <p className="usage-explain">這是核發／生成次數，不是實際聊天分鐘或金額硬上限。暫停只限制新免費請求；已建立的語音連線仍可使用至原到期時間。</p>
+  <p className="usage-explain">這是免費額度的核發／生成次數，不是全站訊息數、實際聊天分鐘或金額硬上限。暫停只限制新免費請求；已建立的 Live 連線仍可使用至原到期時間。</p>
  </section>
 }

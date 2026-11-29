@@ -28,6 +28,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
  const [phase,setPhase]=useState<"checking"|"ready"|"login"|"exhausted"|"full"|"unavailable"|"starting"|"error">("checking");
  const [startStage,setStartStage]=useState<"microphone"|"runtime"|"ticket"|"token"|"session">("microphone");
  const [challenge,setChallenge]=useState("");
+ const [verificationFailed,setVerificationFailed]=useState(false);
  const [message,setMessage]=useState("");
  const [remaining,setRemaining]=useState<number|null>(null);
  const [quotaLimit,setQuotaLimit]=useState<number|null>(null);
@@ -95,14 +96,14 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
    widget.current=api.render(host.current,{
     sitekey:siteKey,action:"crew-guest-trial",
     callback:token=>{
-     if(!active.current)return;
-     setChallenge(token);onVerificationChange?.(true);
+     if(cancelled||!active.current)return;
+     setVerificationFailed(false);setChallenge(token);onVerificationChange?.(true);
      // Preload code only after human verification. A token is issued only
      // after an explicit Start or a previously submitted text message.
      void ensureLive().catch(()=>{/* begin() surfaces retryable load errors. */});
     },
-    "expired-callback":()=>{if(active.current){setChallenge("");onVerificationChange?.(false)}},
-    "error-callback":()=>{if(active.current){trackUsageEvent("guest_trial_diagnostic","guest_verification_error");setChallenge("");onVerificationChange?.(false)}}
+    "expired-callback":()=>{if(!cancelled&&active.current){setChallenge("");onVerificationChange?.(false)}},
+    "error-callback":()=>{if(!cancelled&&active.current){trackUsageEvent("guest_trial_diagnostic","guest_verification_error");setVerificationFailed(true);setChallenge("");onVerificationChange?.(false)}}
    });
   };
   let script=document.getElementById("crew-guest-turnstile");
@@ -240,7 +241,8 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
    {(phase==="error"||phase==="unavailable")&&<p role={phase==="error"&&micPermissionDenied?"alert":"status"}>{message||t("guestTrial.unavailable")}</p>}
    {phase==="error"&&textFallback&&!onTextGrant&&<Link className={precall&&!micUnavailable?"btn secondary friend-precall-text-fallback":"btn"} to={textFallback.href} onClick={()=>offerGuestChallengeToken(challenge)}>{precall&&!micUnavailable?t("voice:friendLive.preCallTextFallback",{name:textFallback.name}):t(role==="teacher"?"guestTrial.practiceByText":"guestTrial.chatByText",{name:textFallback.name})}</Link>}
    {phase==="error"&&role==="friend"&&onTextGrant&&challenge&&<button className="btn" type="button" onClick={()=>void begin(true)}>{t("voice:friendLive.useText")}</button>}
-   {phase==="unavailable"&&<button className="btn secondary" type="button" onClick={()=>{invalidateGuestTrialConfig();setChallenge("");onVerificationChange?.(false);setPhase("checking");setQuotaRefresh(count=>count+1)}}>{t("guestTrial.retry")}</button>}
+   {phase==="ready"&&verificationFailed&&!challenge&&<p role="status">{t("guestTrial.tempUnavailable")}</p>}
+   {(phase==="unavailable"||(phase==="ready"&&verificationFailed&&!challenge))&&<button className="btn secondary" type="button" onClick={()=>{invalidateGuestTrialConfig();setChallenge("");setVerificationFailed(false);onVerificationChange?.(false);setPhase("checking");setQuotaRefresh(count=>count+1)}}>{t("guestTrial.retry")}</button>}
    {phase==="error"&&<button className="btn secondary" type="button" onClick={()=>{
     if(canRetryGuestMicrophone(phase,micUnavailable,challenge)){void begin();return}
     clearGuestChallengeHandoff();setChallenge("");onVerificationChange?.(false);setMicPermissionDenied(false);setMicUnavailable(false);setPhase("ready");
