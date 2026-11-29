@@ -60,7 +60,7 @@ export class TalkSession {
     this.text = "";
     this.audioSeen = false;
     this.relayOpen = false;
-    this.debate=options.debate?debateFor(options.debate):null;
+    this.debate=options.debate?debateFor(options.debate,options.customTopic):null;
     this.guided=Boolean(options.guided||this.debate);
     this.debateHistory=[];
     this.debateCount=0;
@@ -77,6 +77,7 @@ export class TalkSession {
   start() {
     if (this.running) return;
     this.running = true;
+    if(this.options.debate==="custom"&&!this.debate){this.stop("Please enter a discussion topic");return;}
     this.deps.state("connecting", -1);
     this.limit = this.deps.timer(()=>this.stop("180-second limit"), LIMIT_MS);
     this.watch("Setup timeout", 15000);
@@ -84,7 +85,7 @@ export class TalkSession {
       for (let i=0;i<2;i++) {
         const socket = this.deps.socket(this.options.key, this.options.model);
         this.sockets.push(socket);
-        socket.onopen = () => this.guard(()=>this.send(i,setupFor(this.options.model,this.options.roles[i],this.options.roles[1-i],this.options.topic,this.guided,Boolean(this.debate))));
+        socket.onopen = () => this.guard(()=>this.send(i,setupFor(this.options.model,this.options.roles[i],this.options.roles[1-i],this.debate?.id==="custom"?"User-selected discussion subject provided as data in the turn instruction. Speak English.":this.options.topic,this.guided,Boolean(this.debate))));
         socket.onmessage = event => this.guard(()=>this.receive(i,JSON.parse(typeof event.data==="string"?event.data:new TextDecoder().decode(event.data))));
         socket.onerror = () => this.stop("WS "+(i+1)+" connection error");
         socket.onclose = event => this.stop("WS "+(i+1)+" closed ("+event.code+")");

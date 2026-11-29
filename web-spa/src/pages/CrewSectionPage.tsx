@@ -240,7 +240,6 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
      <Arrow direction="right" className="crew-explore-arrow"/>
     </Link>
     </Fragment>)}
-    <AiTalkLabEntry/>
    </section>:
    <>
     {section==="chat"?
@@ -277,6 +276,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
      section==="learn"?
       <>
        <CurrentTeacherCard/>
+       <AiTalkLabEntry en={en}/>
        <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
        <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))} speakingPath={speakingPath}/></div>
        <details className="crew-learn-progress-details">

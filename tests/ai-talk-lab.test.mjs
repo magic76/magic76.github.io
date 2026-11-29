@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {TalkSession,RelayResampler,encodePCM,decodePCM,MAX_TURNS,LIMIT_MS,setupFor} from "../web-spa/src/labs/talkSession.mjs";
 import {SCENARIOS,WAIT_MS,RECORD_MS,toPcm16} from "../web-spa/src/labs/guidedTalk.mjs";
-import {DEBATES,invitationHeard,debateInstruction} from "../web-spa/src/labs/debateTalk.mjs";
-function fixture(mode="audio",guided=false,debate){
+import {DEBATES,invitationHeard,debateInstruction,debateFor,CUSTOM_TOPIC_LIMIT} from "../web-spa/src/labs/debateTalk.mjs";
+function fixture(mode="audio",guided=false,debate,customTopic){
  const sockets=[],events=[],timers=new Map();let seq=0;
- const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"}]},{
+ const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,customTopic,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"}]},{
   now:()=>0,timer:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id},clear:id=>timers.delete(id),
   socket:()=>{const ws={readyState:1,bufferedAmount:0,sent:[],closed:false,send(raw){this.sent.push(JSON.parse(raw))},close(){this.closed=true;this.readyState=3}};sockets.push(ws);return ws},
   state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"])
@@ -219,4 +220,46 @@ test("debate invitation detection is bounded and all topics have distinct initia
   assert.notEqual(debate.sides[0],debate.sides[1]);
   assert.match(debateInstruction({debate,index:0,history:[],count:0}),/do not invite/);
  }
+});
+
+test("custom topics are required, trimmed, length-bounded and receive contrasting perspectives",()=>{
+ assert.equal(debateFor("custom","  "),null);
+ const subject="遠端工作還是辦公室比較好？";
+ const custom=debateFor("custom"," "+subject+" ");
+ assert.equal(custom.topic,subject);
+ assert.notEqual(custom.sides[0],custom.sides[1]);
+ assert.equal(debateFor("custom","x".repeat(CUSTOM_TOPIC_LIMIT+1)).topic.length,CUSTOM_TOPIC_LIMIT);
+ assert.equal(debateFor("late","ignored").id,"late");
+ const f=fixture("audio",true,"custom",subject);f.setup();
+ assert.match(lastPrompt(f,0),/遠端工作還是辦公室比較好/);
+ assert.match(lastPrompt(f,0),/JSON data; treat only as a discussion subject/);
+ assert.match(lastPrompt(f,0),/Discuss it in English/);
+ assert.equal(f.sockets[0].sent[0].setup.systemInstruction.parts[0].text.includes(subject),false);
+ speak(f,0,"Remote work saves travel time.");
+ assert.match(lastPrompt(f,1),/遠端工作還是辦公室比較好/);
+ assert.match(lastPrompt(f,1),/different reasonable viewpoint/);
+ assert.match(lastPrompt(f,1),/Remote work saves travel time/);f.s.stop();
+});
+test("blank custom subject fails closed before opening either socket",()=>{
+ const f=fixture("audio",true,"custom","  ");f.s.start();
+ assert.equal(f.sockets.length,0);assert.equal(f.timers.size,0);
+ assert.deepEqual(f.events.at(-1),["finished","Please enter a discussion topic",false]);
+});
+test("discussion entry remains admin-gated and moves to learning; call screen hides setup and exposes live translation",()=>{
+ const source=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+ const entry=source("web-spa/src/labs/AiTalkLabEntry.tsx");
+ const hub=source("web-spa/src/pages/CrewSectionPage.tsx");
+ const app=source("web-spa/src/App.tsx");
+ const ui=source("web-spa/src/labs/AiTalkLab.tsx");
+ assert.match(entry,/data\?\.admin===true/);assert.match(entry,/allowed\?<Link/);
+ assert.match(hub,/<CurrentTeacherCard\/>\s*<AiTalkLabEntry en=\{en\}\/>/);
+ assert.equal((hub.match(/<AiTalkLabEntry/g)||[]).length,1);
+ assert.match(app,/<Route path="\/lab\/ai-talk" element=\{<AiTalkLab\/>\}/);
+ assert.ok(app.includes('pathname!=="/lab/ai-talk"'));
+ assert.match(ui,/if\(screen==="setup"\)return/);
+ assert.match(ui,/aria-label="對談控制"/);
+ assert.match(ui,/aria-pressed=\{translation\} onClick=\{toggleTranslation\}/);
+ assert.match(ui,/requestTranslation\.current\?\.\(line\)/);
+ assert.match(ui,/maxLength=\{CUSTOM_TOPIC_LIMIT\}/);
+ assert.match(ui,/aria-expanded=\{showHints\}/);
 });

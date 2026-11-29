@@ -5,7 +5,7 @@ export const MODELS:readonly string[];
 export type Role={kind:"teacher"|"friend";name:string;voice:string;personality:string};
 export type Mode="audio"|"text";
 export class TalkSession {
- constructor(options:{key:string;model:string;roles:[Role,Role];topic:string;mode:Mode;guided?:boolean;scenario?:string;debate?:string},deps:{
+ constructor(options:{key:string;model:string;roles:[Role,Role];topic:string;mode:Mode;guided?:boolean;scenario?:string;debate?:string;customTopic?:string},deps:{
   now:()=>number;
   timer:(fn:()=>void,ms:number)=>number;
   clear:(id:number|undefined)=>void;
