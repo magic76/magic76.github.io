@@ -2,14 +2,14 @@ import {useRef,useState,type ReactNode} from "react";
 import {answerQuiz,advanceQuiz,createQuizState,quizResult,validateQuiz,type SelfStudyQuestion} from "./selfStudyQuiz";
 import {saveCurrentStudyAnswer} from "./selfStudyHistory";
 
-export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange}:{questions:readonly SelfStudyQuestion[];locale:string;answerContext?:ReactNode;onHistoryChange?:()=>void}){
+export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,onComplete,onRestart}:{questions:readonly SelfStudyQuestion[];locale:string;answerContext?:ReactNode;onHistoryChange?:()=>void;onComplete?:(result:ReturnType<typeof quizResult>)=>void;onRestart?:()=>void}){
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const [state,setState]=useState(createQuizState),currentState=useRef(state);
  const [historyFailed,setHistoryFailed]=useState(false);
  if(!validateQuiz(questions))return null;
  const question=questions[state.index],result=quizResult(state,questions);
  function update(next:typeof state){currentState.current=next;setState(next)}
- const restart=()=>update(createQuizState());
+ const restart=()=>{update(createQuizState());onRestart?.()};
  function submit(id:string,index:number){
   const before=currentState.current,next=answerQuiz(before,questions,id,index);
   if(next===before)return;
@@ -44,7 +44,7 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange}:{
      <p>{zh?question.explanationZh:question.explanationEn}</p>
     </div>
     {answerContext}
-    <button type="button" className="btn secondary small" onClick={()=>update(advanceQuiz(currentState.current,questions,question.id))}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>
+    <button type="button" className="btn secondary small" onClick={()=>{const next=advanceQuiz(currentState.current,questions,question.id);update(next);if(next.index===questions.length)onComplete?.(quizResult(next,questions))}}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>
    </div>}
   </>}
  </section>;
