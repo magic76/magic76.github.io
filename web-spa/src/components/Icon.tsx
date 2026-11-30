@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type IconName = "home"|"teacher"|"story"|"fortune"|"play"|"settings"|"chat"|"book"|"cards"|"scene"|"mic"|"sparkles"|"plus"|"history"|"image"|"eye"|"eye-off"|"nav-home"|"graduation"|"chat-heart"|"profile"|"grid"|"gamepad"|"brain"|"volume"|"chart"|"mail"|"bulb"|"number"|"disc"|"bomb";
+export type IconName = "home"|"teacher"|"story"|"fortune"|"play"|"settings"|"chat"|"book"|"cards"|"scene"|"mic"|"sparkles"|"plus"|"history"|"image"|"eye"|"eye-off"|"nav-home"|"graduation"|"chat-heart"|"profile"|"grid"|"gamepad"|"brain"|"volume"|"chart"|"mail"|"bulb"|"number"|"disc"|"bomb"|"messages-square"|"audio-lines"|"book-open";
 
 const paths:Record<IconName,ReactNode>={
  "nav-home":<><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-8h6v8"/></>,
@@ -27,6 +27,9 @@ const paths:Record<IconName,ReactNode>={
  book:<><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/></>,
  cards:<><rect x="5" y="4" width="10" height="14" rx="2"/><path d="m9 8 2 2 2-2"/><path d="M15 7h2a2 2 0 0 1 2 2v10H9"/></>,
  scene:<><path d="M4 18V6h16v12z"/><path d="M4 9h16M9 9v9"/></>,
+ "messages-square":<><path d="M14 9h4a3 3 0 0 1 3 3v7l-4-3h-5a3 3 0 0 1-3-3"/><path d="M3 5h10a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H7l-4 3z"/></>,
+ "audio-lines":<path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/>,
+ "book-open":<><path d="M12 7v14M12 7C9 4 6 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 2Z"/></>,
  mic:<><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></>,
  sparkles:<><path d="m12 3 1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2z"/><path d="m18.5 14 .7 2.3 2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7z"/></>,
  plus:<path d="M12 5v14M5 12h14"/>,
