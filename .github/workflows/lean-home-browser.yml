@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
-      - run: npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1 esbuild@0.27.2
       - run: npx playwright install --with-deps chromium
       - name: Build exact candidate and base
         env:
