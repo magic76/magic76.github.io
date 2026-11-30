@@ -66,3 +66,14 @@ test("opening an article resets scroll even when only the lesson query changes, 
 test("free grammar extension is independent of guided courses",()=>{
  const ui=read("teacher/FreeGrammarPanel.tsx");assert.match(ui,/topicCourseMaterial\(topic.id\)/);assert.match(ui,/topicCourseQuiz\(topic.id\)/);assert.doesNotMatch(ui,/CrewAI|fetch\(|useLiveSession|saveLessonProgress/);assert.match(read("teacher/CoursePage.tsx"),/params.has\("study"\)/);
 });
+
+test("grammar overview prioritizes the next lesson and uses complete compact grid rows",()=>{
+ const page=read("teacher/CoursePage.tsx"),ui=read("teacher/FreeGrammarPanel.tsx"),css=read("teacher/learningFlow.css");
+ assert.ok(page.indexOf('className="crew-course-resume"')<page.indexOf('className="crew-course-map"'));
+ assert.ok(page.indexOf('className="crew-course-map"')<page.indexOf('<FreeGrammarPanel locale={locale}/>'));
+ assert.match(ui,/<summary>\s*<span className="crew-course-unit-number">\{level\}<\/span>\s*<span className="crew-course-unit-title">/);
+ assert.match(ui,/crew-course-unit-chevron/);
+ assert.match(ui,/crew-course-lesson-index[\s\S]*crew-course-lesson-copy[\s\S]*crew-course-lesson-action/);
+ for(const label of ["入門","基礎","中級","中高級"])assert.ok(ui.includes(label));
+ assert.match(css,/\.crew-grammar-extension \.crew-course-unit>summary\{min-height:48px;[^}]*minmax\(0,1fr\)/);
+});
