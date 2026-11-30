@@ -367,7 +367,18 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
   for(const prefix of ["","/en"]){
    const publicPath=prefix+route;
    const file=publicPath.slice(1)+".html";
-   assert.equal(read(file),v2?privateShareHead(shell,publicPath):shell,"missing private SPA shell at "+publicPath);
+   // PWA tags are appended in a final pass, after per-route share metadata.
+   // Ignore only their ordering while retaining exact checks for the shell and OG tags.
+   const pwaTags=[
+    '<link rel="manifest" href="/site.webmanifest">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/icons/koolo-v2-180.png">',
+    '<meta name="apple-mobile-web-app-capable" content="yes">',
+    '<meta name="apple-mobile-web-app-title" content="Koolo">'
+   ];
+   const actual=read(file);
+   for(const tag of pwaTags)assert.ok(actual.includes(tag),"missing PWA tag at "+publicPath);
+   const withoutPwaTags=html=>pwaTags.reduce((value,tag)=>value.replace(tag+"\n",""),html);
+   assert.equal(withoutPwaTags(actual),withoutPwaTags(v2?privateShareHead(shell,publicPath):shell),"missing private SPA shell at "+publicPath);
    assert.ok(!redirects.split("\n").some(line=>line.startsWith(publicPath+" ")),"private route unexpectedly redirected: "+publicPath);
   }
  }
