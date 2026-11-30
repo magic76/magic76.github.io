@@ -25,7 +25,7 @@ async function social(){
 }
 const generic={id:"hugo-20261112",friendId:"hugo",caption:"I brought yesterday's pickles to lunch. The one I liked least turns out to be excellent with a very boring egg."};
 const craft={id:"ada-20261107",friendId:"ada",caption:"Those sharpened scissors have their first job: a padded pouch. I've cut the lining slightly bigger so it can stop escaping."};
-function renderStarter({post=generic,query="q=0",lang="zh-TW",dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,fortuneContinue},module){
+function renderStarter({post=generic,query="q=0",lang="zh-TW",dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,fortuneContinue,sceneStarter},module){
  const params=new URLSearchParams(query);
  const ui=home(lang),catalog=voice(lang);
  const t=(key)=>{
@@ -37,7 +37,7 @@ function renderStarter({post=generic,query="q=0",lang="zh-TW",dailyFortuneStarte
   throw Error("unexpected translation: "+key);
  };
  const scope={shortsPost:post,params,urlHook:params.get("hook"),isShortsHook:module.isShortsHook,
-  shortsReplyPromptKey:module.shortsReplyPromptKey,shortsSelectedQuestion:module.shortsSelectedQuestion,t,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,fortuneContinue};
+  shortsReplyPromptKey:module.shortsReplyPromptKey,shortsSelectedQuestion:module.shortsSelectedQuestion,t,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,fortuneContinue,sceneStarter};
  script.runInNewContext(scope);
  return scope.result;
 }
@@ -131,4 +131,10 @@ test("replying to the friend's question does not suggest sending that question b
  const module=await social();
  const result=renderStarter({query:"entry=reply"},module);
  assert.equal(result.firstStarter,undefined);
+});
+
+test("explicit daily scenes remain opt-in and cannot outrank a Shorts starter",async()=>{
+ const module=await social();
+ assert.equal(renderStarter({post:null,sceneStarter:"SCENE"},module).firstStarter,"SCENE");
+ assert.equal(renderStarter({post:generic,sceneStarter:"SCENE"},module).firstStarter,voice("zh-TW").friendLive.postStarter);
 });
