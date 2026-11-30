@@ -1535,3 +1535,36 @@ test("reading opening tool completion does not send a second welcome",async()=>{
   assert.equal(session.beginReading(),false);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("Gemini 3.8 reading submits original PCM as one complete Live turn without realtime activity",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),phases=[];
+ const session=new CrewLive.Session({models:["gemini-3.8-live"],maxLiveAttempts:1,manualReading:true,turnWatchdog:true,deps,onReadingPhase:p=>phases.push(p)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.beginReading(),true);
+  session._handleMicFrame(new Float32Array(960).fill(.25),48000,.25);
+  session.lastLearnerVoiceAt=Date.now()-5000;
+  session._handleMicFrame(new Float32Array(960),48000,0);
+  session._handleMicFrame(new Float32Array(960).fill(-.25),48000,.25);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput||m.clientContent).length,0);
+  assert.equal(session.finishReading(),true);
+  const message=socket.sent.at(-1);
+  assert.equal(message.clientContent.turnComplete,true);
+  const audio=message.clientContent.turns[0].parts[0].inlineData;
+  assert.equal(audio.mimeType,"audio/pcm;rate=16000");
+  const pcm=Buffer.from(audio.data,"base64");
+  assert.equal(pcm.length,3*320*2);
+  assert.ok(pcm.readInt16LE(0)>0);
+  assert.equal(pcm.readInt16LE(640),0);
+  assert.ok(pcm.readInt16LE(1280)<0);
+  assert.equal(session.beginReading(),false);
+  socket.message({serverContent:{outputTranscription:{text:"Try the stressed syllable again."},turnComplete:true}});
+  await wait(30);
+  assert.deepEqual(phases,["ready","reading","reviewing","ready"]);
+  assert.equal(session.beginReading(),true);
+  assert.equal(session.finishReading(),false,"empty recording never submits audio");
+  assert.equal(socket.sent.filter(m=>m.clientContent).length,1);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
