@@ -2,6 +2,17 @@
 
 These rules apply only to Crew Teacher code and related files under `web-spa/src/teacher/`, `web-spa/src/friends/`, `web-spa/src/live/`, `crew-live.js`, `features/teacher/`, and `contracts/crew-teacher/`. They do not change the release behavior for Crew Story, Crew Fortune, or the shared site.
 
+## Koolo Lean Architecture (repository-wide, mandatory)
+
+Read `docs/LEAN_ARCHITECTURE.md` before implementing or reviewing changes in any feature. Apply these principles to human and agent changes, including UX, SEO, learning and maintenance work.
+
+- Performance first: eliminate unnecessary rendering, computation, network requests and startup work; measure before and after.
+- Less code first: prefer deleting or replacing proven redundant code and reusing existing modules over adding parallel implementations or override layers.
+- Preserve behavior, accessibility, security, data, translations, SEO, public URLs, device compatibility and cross-repo contracts. Never remove tests, content or safety checks to achieve a reduction target.
+- Load on demand, keep one source of truth for business logic, and do not mount hidden retired UI. Preserve SSG/hydration and verify legacy/native consumers before removal.
+- Track the exact head, production source LOC/bytes, bundle closures, browser metrics and regression evidence. A 100x hotspot improvement and 50% production source reduction are stretch goals, not claims or mandatory per-PR thresholds.
+- Use small independent PRs, evidence-based removal candidates, explicit rollback plans, and the existing release authorization and quality gates. Do not lower a budget or weaken a test to pass.
+
 ## Repository-wide PR verification and follow-up
 
 - Quality gates: read `docs/quality-gates.md`; run `npm run quality:setup` and `npm run hooks:install` in a fresh local clone. Before committing run `npm run verify:commit`; before pushing run `npm run verify:push` (or `npm run verify` for production-build changes). For API-only edits that cannot execute hooks, state that limitation and require the exact-head CI gate. Never bypass failures, add new lint suppressions, or claim skipped checks passed. Report actual commands and results, including pre-existing failures separately. Update `scripts/quality-plan.mjs` when changing test ownership.
