@@ -37,7 +37,7 @@ export function BriefingPage(){
    <section className="briefing-main" aria-label="研究精選">
     {busy?<div className="briefing-empty">正在讀取最新研究…</div>:error?<div className="briefing-empty" role="alert">{error}，請重整再試。</div>:!day?<div className="briefing-empty"><h2>新一期研究正在準備中</h2><p>這裡只刊登有公開來源的研究，不會顯示虛構內容。</p></div>:<>
      <div className="briefing-edition"><div><span className="briefing-edition-label">DAILY EDITION</span><h2>{dateLabel(day.date)} · 今日精選</h2></div><small>{day.items.length} 篇研究 · {editionDate(day.generatedAt)} 整理</small></div>
-     {day.notes&&<div className="briefing-editor-note"><strong>本期導讀</strong><p>{day.notes}</p></div>}
+     {day.notes&&<div className="briefing-editor-note"><strong>本期導讀</strong><p>{day.notes.startsWith("今日從公開研究與官方更新挑選主題")?"每日精選公開 AI 研究與官方最新消息。內容僅供學習與參考，詳細資訊請以原始來源為準。":day.notes}</p></div>}
      <div className="briefing-toolbar">
       <label className="briefing-search"><span aria-hidden="true">⌕</span><input aria-label="搜尋文章" value={query} onChange={e=>setQuery(e.target.value)} placeholder="搜尋研究主題或關鍵字"/></label>
       <select aria-label="依研究主題篩選" value={topic} onChange={e=>setTopic(e.target.value)}><option value="all">所有研究主題</option>{topics.map(value=><option key={value} value={value}>{value}</option>)}</select>
@@ -48,7 +48,7 @@ export function BriefingPage(){
       <h3><Link to={"/research/"+day.date+"/"+encodeURIComponent(item.id)}>{item.title}</Link></h3><p>{item.summary}</p>
       <div className="briefing-card-bottom"><Link to={"/research/"+day.date+"/"+encodeURIComponent(item.id)} className="briefing-read">閱讀研究 <Arrow/></Link><button className="briefing-icon-button" aria-label={reviews[item.id]?.saved?"取消收藏":"收藏文章"} aria-pressed={!!reviews[item.id]?.saved} onClick={()=>setReviews(updateReview(item.id,{saved:!reviews[item.id]?.saved}))}>{reviews[item.id]?.saved?"★ 已收藏":"☆ 收藏"}</button></div>
      </article>):<div className="briefing-empty"><h2>找不到符合的文章</h2><p>可以換個搜尋詞或取消篩選。</p></div>}
-     <p className="briefing-disclaimer">研究摘要是閱讀線索，不代表研究成果已經被 Crew 實測；引用時請以原始來源為準。</p>
+     <p className="briefing-disclaimer">研究摘要不代表已完成獨立驗證。</p>
     </>}
    </section>
   </div>
