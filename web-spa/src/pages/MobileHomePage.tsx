@@ -1,7 +1,8 @@
 import {useEffect,useRef,useState,type TouchEvent} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {Icon,type IconName} from "../components/Icon";
+import {Icon} from "../components/Icon";
+import {HOME_SHORTCUTS as APPS,type HomeShortcut} from "./homeShortcuts";
 import {trackUsageEvent} from "../analytics/usage";
 import {beginHomeFriendJourney} from "../analytics/homeFriendJourney";
 import {useHomeFriendTopic} from "./useHomeFriendTopic";
@@ -26,15 +27,6 @@ const ZOE_VOICE="/friend/live?id=zoe&from=home&entry=bubble";
 const GAMES=["1a2b","connect4","reversi"] as const;
 const SLIDES=["learn","zoe","friends","game"] as const;
 const CAROUSEL_INTERVAL_MS=11000;
-type App={id:string;zh:string;en:string;icon:IconName;to:string;event:"friend"|"learn"|"play"|"story"|"fortune"|"shorts"|"timeline"};
-const APPS:readonly App[]=[
- {id:"friends",zh:"AI 朋友",en:"AI Friends",icon:"chat",to:"/chat",event:"friend"},
- {id:"teacher",zh:"學語言",en:"Learn",icon:"teacher",to:"/learn",event:"learn"},
- {id:"games",zh:"玩遊戲",en:"Games",icon:"play",to:"/games",event:"play"},
- {id:"fortune",zh:"命理",en:"Fortune",icon:"fortune",to:"/fortune",event:"fortune"},
- {id:"shorts",zh:"朋友動態",en:"Moments",icon:"image",to:"/teacher/shorts",event:"shorts"},
- {id:"scenarios",zh:"情境課程",en:"Scenarios",icon:"scene",to:"/teacher/course",event:"learn"}
-];
 
 /** Mobile-only, first-party home. Client state loads after hydration; SSG has a stable first-visit card. */
 export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|null;shortsStatus:"loading"|"ready"|"error"}){
@@ -97,7 +89,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
  const resumeId=friendResume?.friendId;
  const resumeTopic=useHomeFriendTopic(resumeId);
  const voiceDestination=resumeId?"/friend/live?id="+encodeURIComponent(resumeId)+"&from=home&entry=bubble":ZOE_VOICE;
- const track=(detail:App["event"])=>trackUsageEvent("home_entry_click",detail);
+ const track=(detail:HomeShortcut["event"])=>trackUsageEvent("home_entry_click",detail);
  const todayLink="/games/"+featured;
  return <div className="crew-mobile-home" data-home-motion={homeMotion?"on":"off"}>
   <div ref={carouselRef} className="cmh-carousel" data-scene={SLIDES[activeSlide]} role="region" aria-roledescription="carousel"

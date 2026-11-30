@@ -43,7 +43,7 @@ import {loadQuoteText} from "../pages/quoteCatalog";
 import {useFriendDailyFortuneContext} from "./useFriendDailyFortuneContext";
 import {nextFriendLifeOpening} from "../characters/lifeBook";
 import {lifeBookLocale} from "../characters/lifeBookLocale";
-import {resolveFriendDailyTopic,friendDailyTopicPrompt} from "./friendDailyTopics";
+import {friendDailyScene} from "./friendDailyTopics";
 import "./friendDailyTopics.css";
 import {friendLanguageReminder,friendLanguageTransition,type FriendChatLanguageMode} from "./friendLanguage";
 import {buildFriendSystem,recordFriendChat,recordFriendVoiceExchange,friendVoiceOpeningRecall,getHomeChatTopic,friendMemoryEnabled,friendLiveMemoryConfig,createFriendLiveMemory} from "./friendMemory";
@@ -119,10 +119,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
  const region=useTeacherStore(s=>s.friendLanguageStyle),accentStrength=useTeacherStore(s=>s.friendAccentStrength),customAccent=useTeacherStore(s=>s.friendCustomAccent);
  const sessionId=friend.id;
  const liveMemory=useMemo(()=>createFriendLiveMemory(sessionId,language),[sessionId,language]);
- const selectedScene=!shortsPost&&!postUnavailable&&!intent&&!dailyTopic&&!selectedQuote&&!dailyEntry&&params.get("id")===friend.id
-  ?resolveFriendDailyTopic(friend.id,params.get("scene")):undefined;
- const scenePrompt=selectedScene?friendDailyTopicPrompt(selectedScene):"";
- const sceneZh=lifeBookLocale(locale.resolvedLanguage||locale.language)==="zh-TW";
+ const {selectedScene,scenePrompt,sceneLabel,sceneStarter}=friendDailyScene(friend.id,params,Boolean(shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||dailyEntry),lifeBookLocale(dailyLocale)==="zh-TW");
  const [defaultLifeOpening]=useState(()=>!shortsPost&&!intent&&!selectedScene?nextFriendLifeOpening(friend.id):"");
  const lifeOpening=selectedScene?"":defaultLifeOpening;
  const languageDirective=useMemo(()=>friendLanguageReminder(language,friendNativeLanguage,friendChatMode)+"\n"+buildPacePrompt(pace),[language,friendNativeLanguage,friendChatMode,pace]);
@@ -249,7 +246,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
      </div>
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
     </div>
-    {selectedScene&&!active?<p className="crew-friend-daily-preview">{sceneZh?selectedScene.zh:selectedScene.en}</p>:null}
+    {sceneLabel&&!active?<p className="crew-friend-daily-preview">{sceneLabel}</p>:null}
     {textFirst&&!active?<div className="friend-text-first-intro"><h1>{t("friendLive.textChat")}</h1><Link to={"/friend/live?"+voiceParams.toString()}>{t("friendLive.useVoice")}</Link></div>:null}
     {homeFirstAction?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
     {shortsPost?<section className="friend-live-post" aria-label="Koolo Shorts">
@@ -291,7 +288,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
     {(textFirst||active)&&<FriendUnifiedComposer live={live} hasKey={!!geminiKey()} focusOnMount={params.get("chat")==="text"}
      verificationReady={guestVerified} onVerificationNeeded={textFirst?()=>setPendingTextStart(true):undefined}
      {...composerDock.composerProps} blocked={dailyLookupPending} autoStarter={dailyHandoff&&textFirst?fortuneContinue:undefined}
-     starters={[gameRoundStarter(language,friend.name,window.location.search),selectedScene?(sceneZh?"跟我說說這件事吧。":"Tell me more about this."):undefined,shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
+     starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,sceneStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
     <p className="friend-live-footnote">{t("friendLive.footnote")}</p>
    </section>{active&&live.micEnabled&&<DesktopLivePanel kind="friend" label={friend.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>
   </main>

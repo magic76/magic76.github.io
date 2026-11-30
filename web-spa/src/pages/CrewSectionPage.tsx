@@ -245,7 +245,7 @@ export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">})
     {section==="chat"?
      <>
       <FriendDailyTopics/>
-      <section className="crew-section-people" aria-label={t("sectionHubs.chat.meetFriends")}>
+       <section className="crew-section-people" aria-label={t("sectionHubs.chat.meetFriends")}>
        <div className="crew-section-row-title"><h2>{t("sectionHubs.chat.meetFriends")}</h2>
         <div className="crew-section-people-toolbar">
          <Link to="/chat" state={{openFriendDirectory:true}}>{t("sectionHubs.chat.allFriends")} <Arrow/></Link>

@@ -1,17 +1,34 @@
-import {useState} from "react";
-import {answerQuiz,advanceQuiz,createQuizState,quizResult,validateQuiz,type SelfStudyQuestion} from "./selfStudyQuiz";
+import {useRef,useState,type ReactNode} from "react";
+import {answerQuiz,advanceQuiz,createQuizState,quizResult,validateQuiz,incorrectQuizQuestions,type SelfStudyQuestion} from "./selfStudyQuiz";
+import {saveCurrentStudyAnswer} from "./selfStudyHistory";
+import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
 
-export function SelfStudyQuiz({questions,locale}:{questions:readonly SelfStudyQuestion[];locale:string}){
+export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,onComplete,onRestart,teacherTopic}:{questions:readonly SelfStudyQuestion[];locale:string;answerContext?:ReactNode;onHistoryChange?:()=>void;onComplete?:(result:ReturnType<typeof quizResult>)=>void;onRestart?:()=>void;teacherTopic?:string}){
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
- const [state,setState]=useState(createQuizState);
+ const [retryQuestions,setRetryQuestions]=useState<readonly SelfStudyQuestion[]|null>(null);
+ const [state,setState]=useState(createQuizState),currentState=useRef(state);
+ const [historyFailed,setHistoryFailed]=useState(false);
  if(!validateQuiz(questions))return null;
  const question=questions[state.index],result=quizResult(state,questions);
- const restart=()=>setState(createQuizState());
+ function update(next:typeof state){currentState.current=next;setState(next)}
+ const restart=()=>{update(createQuizState());onRestart?.()};
+ function submit(id:string,index:number){
+  const before=currentState.current,next=answerQuiz(before,questions,id,index);
+  if(next===before)return;
+  update(next);
+  const item=questions[before.index];
+  if(item){setHistoryFailed(!saveCurrentStudyAnswer(item,index,questions,next));onHistoryChange?.()}
+ }
+ if(retryQuestions)return <section><SelfStudyQuiz key={retryQuestions.map(q=>q.id).join("|")} questions={retryQuestions} locale={locale} answerContext={answerContext} onHistoryChange={onHistoryChange} teacherTopic={teacherTopic}/><button type="button" className="btn secondary small" onClick={()=>setRetryQuestions(null)}>{zh?"返回原題組結果":ja?"元の結果へ戻る":"Back to original results"}</button></section>;
  return <section aria-label={zh?"互動測驗":ja?"理解度クイズ":"Interactive quiz"}>
   <h3>{zh?"互動測驗":ja?"理解度クイズ":"Interactive quiz"}</h3>
+  {historyFailed&&<p role="status" className="meta">{zh?"此題未能保存紀錄，仍可繼續練習。":ja?"記録を保存できませんでした。練習は続けられます。":"Could not save this answer. You can continue practicing."}</p>}
   {!question?<div className="crew-learning-answer-feedback">
    <strong role="status">{zh?"答對":ja?"正解":"Correct"} {result.correct} / {result.total}</strong>
+   {answerContext}
    <p>{zh?"本次自學結果，不計入 AI 課程評分。":ja?"自主学習の結果です。AIコースの評価には反映されません。":"Self-study result only; not an AI course grade."}</p>
+   {teacherTopic&&<StudyTeacherFollowUp topic={teacherTopic} locale={locale} mistake={questions.find(item=>result.incorrect.includes(item.id))}/>}
+   {result.incorrect.length>0&&<button type="button" className="btn secondary small" onClick={()=>setRetryQuestions(incorrectQuizQuestions(state,questions))}>{zh?"只重做錯題":ja?"間違えた問題だけ復習":"Retry mistakes"} ({result.incorrect.length})</button>}
    <button type="button" className="btn secondary small" onClick={restart}>{zh?"重新練習":ja?"もう一度練習":"Try again"}</button>
   </div>:<>
    <p className="meta">{state.index+1} / {questions.length}</p>
@@ -23,7 +40,7 @@ export function SelfStudyQuiz({questions,locale}:{questions:readonly SelfStudyQu
      const revealed=picked!==undefined;
      const correct=revealed&&index===question.correctIndex,wrong=revealed&&index===picked&&!correct;
      return <button type="button" key={option} lang="en" className={"quiz-choice"+(correct?" correct":wrong?" wrong":"")} disabled={revealed}
-      onClick={()=>setState(current=>answerQuiz(current,questions,question.id,index))}>{option}{correct?" ✓":wrong?" ✕":""}</button>;
+      onClick={()=>submit(question.id,index)}>{option}{correct?" ✓":wrong?" ✕":""}</button>;
     })}
    </div>
    {state.answers[question.id]!==undefined&&<div className="crew-learning-answer-feedback">
@@ -31,7 +48,8 @@ export function SelfStudyQuiz({questions,locale}:{questions:readonly SelfStudyQu
      <strong>{state.answers[question.id]===question.correctIndex?(zh?"答對了":ja?"正解です":"Correct"):(zh?"正確答案":ja?"正しい答え":"Correct answer")} · <span lang="en">{question.options[question.correctIndex]}</span></strong>
      <p>{zh?question.explanationZh:question.explanationEn}</p>
     </div>
-    <button type="button" className="btn secondary small" onClick={()=>setState(current=>advanceQuiz(current,questions,question.id))}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>
+    {answerContext}
+    <button type="button" className="btn secondary small" onClick={()=>{const next=advanceQuiz(currentState.current,questions,question.id);update(next);if(next.index===questions.length)onComplete?.(quizResult(next,questions))}}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>
    </div>}
   </>}
  </section>;

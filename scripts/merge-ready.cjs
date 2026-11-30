@@ -1,9 +1,12 @@
 'use strict';
 
-// Trusted-base, read-only assessment. Never merges, enables auto-merge, or executes PR code.
-// The only write in the adapter is a commit status on the assessed PR head.
+// Trusted-base assessment; observation is read-only except informational statuses.
+// The separately opted-in handoff may request a SHA-guarded squash using a dedicated token.
+// Never executes PR code.
 const OWNER = 'magic76';
 const CONTEXT = 'merge-ready';
+const CI_CONTEXT = 'merge-ci-ready';
+const ownStatus = name => name === CONTEXT || name === CI_CONTEXT;
 const RULES = {
   'crew-spa.yml': { ignore: [], jobs: ['build'], steps: [
     'Verify Web contract matches Android source of truth',
@@ -13,10 +16,11 @@ const RULES = {
     'Validate UI translations (offline)', 'Review newly added UI literals (PR only)',
     'Run npm run build:web', 'Run npm run check:bundle'
   ] },
-  'crew-shorts-pages.yml': { paths: ['content/crew-shorts/approved/**','content/schemas/**','scripts/publish-shorts-pages.mjs','scripts/shorts-v2.mjs','scripts/content-hub.mjs','scripts/check-content-hub.mjs','tests/content-hub.test.js','web-spa/src/teacher/shortsFeed.ts','web-spa/src/teacher/ShortsPage.tsx','.github/workflows/crew-shorts-pages.yml'] },
+  'crew-shorts-pages.yml': { paths: ['content/crew-shorts/approved/**','content/schemas/**','scripts/publish-shorts-pages.mjs','scripts/shorts-v2.mjs','scripts/content-hub.mjs','scripts/check-content-hub.mjs','tests/content-hub.test.js','web-spa/src/teacher/shortsFeed.ts','web-spa/src/teacher/ShortsPage.tsx','.github/workflows/crew-shorts-pages.yml'], jobs: ['validate'], skippedJobs: ['publish'] },
   'quality-debt-audit.yml': { paths: ['scripts/quality-debt-*.mjs','scripts/debt-*.mjs','tests/quality-debt-audit.test.mjs','tests/helpers/shorts-archive.cjs','tests/shorts-content-5-39.test.js','tests/shorts-topic-precision.test.js','tests/live-sandbox.test.mjs','tests/crew-safe-update-journey.test.js','docs/quality-debt.md','.github/workflows/quality-debt-audit.yml'], jobs: ['audit'] },
   'koolo-full-regression.yml': { paths: ['docs/test-audit.md','.github/workflows/koolo-full-regression.yml'], jobs: ['full-regression'] },
   'crew-souls-native-tracker.yml': { paths: ['labs/crew-souls-native-tracker/**','.github/workflows/crew-souls-native-tracker.yml'], jobs: ['Test and build isolated Android tracking lab'] },
+  'lean-home-browser.yml': { paths: ['web-spa/src/pages/HomePage.tsx','scripts/lean-home-browser.mjs','.github/workflows/lean-home-browser.yml'], jobs: ['browser'], steps: ['Build exact candidate and base','Compare browser and SSG behavior'], branchPrefix: 'chatgpt/perf-01-legacy-home-mount' },
   'merge-ready-tests.yml': { paths: ['.github/workflows/merge-ready-shadow.yml','.github/workflows/merge-ready-tests.yml','scripts/merge-ready.cjs','tests/merge-ready.test.js','scripts/ci-fast-path.cjs','tests/ci-fast-path.test.js','.github/workflows/crew-spa.yml'], jobs: ['policy-tests'] }
 };
 
@@ -83,7 +87,15 @@ function assessRun(pr, rule, runs, jobs, files=[]) {
     .sort((a,b)=>b.run_number-a.run_number || b.run_attempt-a.run_attempt || b.id-a.id)[0];
   if(!current || current.status!=='completed') return verdict('pending','Missing or pending exact-head/base PR run');
   if(current.conclusion!=='success') return verdict('failure','PR workflow '+current.conclusion);
-  if(!Array.isArray(jobs) || !jobs.length || jobs.some(j=>j.conclusion!=='success'))
+  if(rule.branchPrefix){
+    if(typeof pr.head.ref!=='string')return verdict('failure','Missing PR branch identity');
+    if(!pr.head.ref.startsWith(rule.branchPrefix)){
+      if(Array.isArray(jobs)&&jobs.length===1&&jobs[0].name===rule.jobs[0]&&jobs[0].conclusion==='skipped')
+        return verdict('success','Reviewed branch-conditional job skipped');
+      // A successful run is also acceptable, but unexpected jobs or missing steps are not.
+    }
+  }
+  if(!Array.isArray(jobs) || !jobs.length || jobs.some(j=>j.conclusion!=='success' && !(j.conclusion==='skipped' && (rule.skippedJobs||[]).includes(j.name))))
     return verdict('failure','Missing or non-successful workflow jobs');
   for(const name of rule.jobs||[]) if(!jobs.some(j=>j.name===name))
     return verdict('failure','Missing required job '+name);
@@ -153,11 +165,68 @@ function prTrigger(source) {
 function sameList(a,b) {return JSON.stringify([...a].sort())===JSON.stringify([...b].sort());}
 function verifyTrigger(name,source) {
   const parsed=prTrigger(source), rule=RULES[name];
+  if(rule?.branchPrefix&&!source.includes("    if: startsWith(github.head_ref, '"+rule.branchPrefix+"')\n"))
+    throw Error('Unreviewed branch condition: '+name);
   if(!parsed&&!rule)return;
   if(!parsed||!rule||!sameList(parsed.paths,rule.paths||[])||!sameList(parsed.ignore,rule.ignore||[]))
     throw Error('Unreviewed PR workflow trigger: '+name);
 }
-async function execute({github,context,core}) {
+// CI evidence is independent of release authorization: manual/high-risk PRs
+// must not be blocked solely because they have no auto-merge label or command.
+function ciCandidate(pr, files, repositoryId, sameHeadPrs) {
+  if(pr.state!=='open'||pr.base.ref!=='master'||pr.head.repo?.id!==repositoryId||pr.base.repo?.id!==repositoryId)
+    return verdict('failure','Not an open same-repository master PR');
+  if(files.length!==pr.changed_files||!files.length||files.length>=3000)
+    return verdict('failure','Incomplete changed files');
+  if(sameHeadPrs.length!==1||sameHeadPrs[0].number!==pr.number)
+    return verdict('failure','Commit status cannot distinguish multiple PRs sharing a head');
+  return verdict('success','CI candidate identified');
+}
+function additionalChecks(otherRuns,statuses,checks) {
+  const latestStatus=new Map();
+  for(const s of statuses)if(!ownStatus(s.context)&&!latestStatus.has(s.context))latestStatus.set(s.context,s.state);
+  const unexpectedRun=otherRuns.find(r=>!Object.keys(RULES).some(n=>r.path?.split('@')[0]==='.github/workflows/'+n));
+  const unknownCheck=checks.find(c=>c.app?.slug!=='github-actions'||(c.status!=='completed'||!['success','skipped','neutral'].includes(c.conclusion)));
+  if(unexpectedRun||unknownCheck||[...latestStatus.values()].some(s=>s!=='success'))
+    return verdict('failure','Additional/unknown check or status needs manual classification');
+  return verdict('success','Applicable CI and additional checks passed');
+}
+// Only an explicit pilot PR or a separately approved rollout can request a merge.
+function handoffSelected(selection, number) {
+  return selection==='on'||selection==='pilot:'+number;
+}
+function handoffScope(files) {
+  return pilotScope(files)&&files.every(f=>['added','modified'].includes(f.status)&&!f.previous_filename&&
+    !/(?:release|rollout|security|policy|audit|privacy|credential|api[-_]?key|config|runtime|store|session|deploy|merge-ready|publisher)/i.test(f.filename));
+}
+function handoffBlocker({selection,pr,files,result,ciResult,baseRef,allowSquash}) {
+  if(!handoffSelected(selection,pr.number))return 'Pilot selection does not match';
+  if(pr.base.sha!==baseRef)return 'Base changed';
+  if(result.state!=='success')return 'Policy: '+result.reason;
+  if(ciResult.state!=='success')return 'CI: '+ciResult.reason;
+  if(!handoffScope(files))return 'Outside handoff scope';
+  // Read-only Actions metadata may omit merge settings. Explicitly disabled or
+  // malformed settings block; omitted settings defer to GitHub's merge endpoint,
+  // which enforces the enabled merge methods. Never try a different method.
+  if(allowSquash!==undefined&&allowSquash!==true)return 'Squash merge disabled or invalid setting';
+  return null;
+}
+function handoffGate(input) {return handoffBlocker(input)===null;}
+async function squashWithToken({token,number,head,request=fetch}) {
+  if(!token||!Number.isSafeInteger(number)||number<1||!/^[a-f0-9]{40}$/.test(head))
+    throw Error('Missing merge credential or invalid candidate');
+  const response=await request('https://api.github.com/repos/magic76/magic76.github.io/pulls/'+number+'/merge',{
+    method:'PUT',redirect:'error',headers:{
+      Authorization:'Bearer '+token,Accept:'application/vnd.github+json',
+      'Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'
+    },body:JSON.stringify({sha:head,merge_method:'squash'})
+  });
+  if(!response.ok)throw Error('GitHub merge rejected (HTTP '+response.status+')');
+  const data=await response.json();
+  if(data.merged!==true||!/^[a-f0-9]{40}$/.test(data.sha||''))throw Error('Merge not confirmed');
+  return data.sha;
+}
+async function execute({github,context,core,handoff=null}) {
   const {owner,repo}=context.repo, api=github.rest, e=context.payload;
   if(owner!==OWNER||repo!=='magic76.github.io')throw Error('Unexpected repository');
   const repository=(await api.repos.get({owner,repo})).data;
@@ -176,6 +245,7 @@ async function execute({github,context,core}) {
     if(!Number.isSafeInteger(number)||number<1)throw Error('Specify a PR number');
     numbers=[number];
   }
+  if(handoff)numbers=numbers.filter(n=>handoffSelected(handoff.selection,n));
   if(!numbers.length)return;
   const baseRef=(await api.repos.getBranch({owner,repo,branch:'master'})).data.commit.sha;
   // The workflow and this script must come from the trusted master commit, not
@@ -196,29 +266,39 @@ async function execute({github,context,core}) {
     const pr=await getPr();
     if(pr.state!=='open'||pr.base.ref!=='master'||pr.head.repo?.id!==repository.id)continue;
     const head=pr.head.sha;
-    const status=(state,description)=>api.repos.createCommitStatus({owner,repo,sha:head,state,
-      context:CONTEXT,description:description.slice(0,140),
+    const status=(name,state,description)=>api.repos.createCommitStatus({owner,repo,sha:head,state,
+      context:name,description:description.slice(0,140),
       target_url:'https://github.com/'+owner+'/'+repo+'/actions/runs/'+context.runId});
-    await status('pending','Shadow assessment running (not auto-merge)');
-    let result;
-    try{
-      if(triggerError)throw Error(triggerError);
-      const [files,comments,reviews,threads]=await Promise.all([
+    if(!handoff){
+      await status(CONTEXT,'pending','Shadow assessment running (not auto-merge)');
+      await status(CI_CONTEXT,'pending','CI evidence assessment running (informational)');
+    }
+    let result,ciResult,files;
+    const readPolicy=async()=>{
+      const [currentFiles,comments,reviews,threads,openPrs]=await Promise.all([
         list(api.pulls.listFiles,{pull_number}),list(api.issues.listComments,{issue_number:pull_number}),
         list(api.pulls.listReviews,{pull_number}),
-        github.graphql('query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved}pageInfo{hasNextPage}}}}}',{owner,repo,number:pull_number})
+        github.graphql('query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved}pageInfo{hasNextPage}}}}}',{owner,repo,number:pull_number}),
+        list(api.pulls.list,{state:'open'})
       ]);
       const t=threads.repository.pullRequest.reviewThreads;
-      result=policy({pr,files,comments,reviews,threads:t.nodes,moreThreads:t.pageInfo.hasNextPage,headRepositoryId:repository.id});
-      if(result.state==='success'){
+      return {files:currentFiles,comments,reviews,threads:t.nodes,moreThreads:t.pageInfo.hasNextPage,openPrs};
+    };
+    try{
+      if(triggerError)throw Error(triggerError);
+      const evidence=await readPolicy();
+      files=evidence.files;
+      result=policy({pr,...evidence,headRepositoryId:repository.id});
+      ciResult=ciCandidate(pr,files,repository.id,evidence.openPrs.filter(p=>p.head.sha===head));
+      if(ciResult.state==='success'){
         for(const name of plan(files)){
           const runs=await list(api.actions.listWorkflowRuns,{workflow_id:name,event:'pull_request',head_sha:head});
           const current=latestRun(pr,runs);
           const jobs=current?.conclusion==='success' ? await list(api.actions.listJobsForWorkflowRunAttempt,{run_id:current.id,attempt_number:current.run_attempt}):[];
-          result=assessRun(pr,RULES[name],runs,jobs,files);
-          if(result.state!=='success'){result.reason=name+': '+result.reason;break;}
+          ciResult=assessRun(pr,RULES[name],runs,jobs,files);
+          if(ciResult.state!=='success'){ciResult.reason=name+': '+ciResult.reason;break;}
         }
-        if(result.state==='success'){
+        if(ciResult.state==='success'){
           // Any failed extra PR workflow or external status remains unresolved,
           // except our own status; do not infer an external preview is optional.
           const [otherRuns,statuses,checks]=await Promise.all([
@@ -226,15 +306,14 @@ async function execute({github,context,core}) {
             list(api.repos.listCommitStatusesForRef,{ref:head}),
             list(api.checks.listForRef,{ref:head,filter:'latest'})
           ]);
-          const latestStatus=new Map();
-          for(const s of statuses)if(s.context!==CONTEXT&&!latestStatus.has(s.context))latestStatus.set(s.context,s.state);
-          const unexpectedRun=otherRuns.find(r=>!Object.keys(RULES).some(n=>r.path?.split('@')[0]==='.github/workflows/'+n));
-          const unknownCheck=checks.find(c=>c.app?.slug!=='github-actions'||(c.status!=='completed'||!['success','skipped','neutral'].includes(c.conclusion)));
-          if(unexpectedRun||unknownCheck||[...latestStatus.values()].some(s=>s!=='success'))
-            result=verdict('failure','Additional/unknown check or status needs manual classification');
+          ciResult=additionalChecks(otherRuns,statuses,checks);
         }
       }
-      const fresh=await getPr();
+      const [fresh,freshOpen]=await Promise.all([getPr(),list(api.pulls.list,{state:'open'})]);
+      if(fresh.head.sha!==head||fresh.base.sha!==pr.base.sha||fresh.state!==pr.state||
+        ciCandidate(fresh,files,repository.id,freshOpen.filter(p=>p.head.sha===head)).state!=='success')
+        ciResult=verdict('pending','PR or shared head changed during assessment; re-run');
+      if(result.state==='success'&&ciResult.state!=='success')result={...ciResult};
       if(fresh.head.sha!==head||fresh.base.sha!==pr.base.sha||fresh.state!==pr.state||fresh.draft!==pr.draft||
         JSON.stringify(fresh.labels.map(l=>l.name).sort())!==JSON.stringify(pr.labels.map(l=>l.name).sort()))
         result=verdict('pending','PR changed during assessment; re-run');
@@ -242,9 +321,50 @@ async function execute({github,context,core}) {
     }catch(err){
       core.warning(String(err.message||err));
       result=verdict('failure','Assessment incomplete; manual verification required');
+      ciResult=verdict('failure','CI assessment incomplete; manual verification required');
     }
-    await status(result.state,result.reason);
-    core.notice('#'+pull_number+' '+head+' '+result.state+': '+result.reason);
+    if(!handoff){
+      await status(CI_CONTEXT,ciResult.state,ciResult.reason);
+      await status(CONTEXT,result.state,result.reason);
+      core.notice('#'+pull_number+' '+head+' '+result.state+': '+result.reason);
+      continue;
+    }
+    const blocker=handoffBlocker({selection:handoff.selection,pr,files,result,ciResult,baseRef,allowSquash:repository.allow_squash_merge});
+    if(blocker){core.notice('#'+pull_number+' retained: '+blocker);continue;}
+    if(repository.allow_squash_merge===undefined)core.notice('Squash setting omitted by read-only API; GitHub will enforce the explicit squash request');
+    // Read authorization, reviews, current workflow attempts, and master again.
+    // A status published by another run is never sufficient evidence to merge.
+    const latest=await getPr(), evidence=await readPolicy();
+    const freshPolicy=policy({pr:latest,...evidence,headRepositoryId:repository.id});
+    if(latest.head.sha!==head||latest.base.sha!==baseRef||
+      !handoffScope(evidence.files)||freshPolicy.state!=='success'||
+      ciCandidate(latest,evidence.files,repository.id,evidence.openPrs.filter(p=>p.head.sha===head)).state!=='success'){
+      core.notice('#'+pull_number+' retained: authorization, review, head or base changed');continue;
+    }
+    let currentCI=verdict('success','All current attempts passed');
+    for(const name of plan(evidence.files)){
+      const runs=await list(api.actions.listWorkflowRuns,{workflow_id:name,event:'pull_request',head_sha:head});
+      const current=latestRun(latest,runs);
+      const jobs=current?.conclusion==='success'?await list(api.actions.listJobsForWorkflowRunAttempt,{run_id:current.id,attempt_number:current.run_attempt}):[];
+      currentCI=assessRun(latest,RULES[name],runs,jobs,evidence.files);
+      if(currentCI.state!=='success')break;
+    }
+    const [otherRuns,statuses,checks,finalPr,finalBase,finalComments]=await Promise.all([
+      list(api.actions.listWorkflowRunsForRepo,{event:'pull_request',head_sha:head}),
+      list(api.repos.listCommitStatusesForRef,{ref:head}),
+      list(api.checks.listForRef,{ref:head,filter:'latest'}),
+      getPr(),api.repos.getBranch({owner,repo,branch:'master'}),
+      list(api.issues.listComments,{issue_number:pull_number})
+    ]);
+    const finalPolicy=policy({pr:finalPr,...evidence,comments:finalComments,headRepositoryId:repository.id});
+    if(finalPr.head.sha!==head||finalPr.base.sha!==baseRef||finalBase.data.commit.sha!==baseRef||
+      finalPolicy.state!=='success'||currentCI.state!=='success'||additionalChecks(otherRuns,statuses,checks).state!=='success'){
+      core.notice('#'+pull_number+' retained: final evidence changed');continue;
+    }
+    const merged=await squashWithToken({token:handoff.token,number:pull_number,head});
+    const confirmed=await getPr();
+    if(!confirmed.merged||confirmed.merge_commit_sha!==merged)throw Error('Merged result could not be independently confirmed');
+    core.notice('#'+pull_number+' squash merged at '+merged+'; deployment verification remains separate');
   }
 }
-module.exports={RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,execute};
+module.exports={RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,ciCandidate,additionalChecks,handoffSelected,handoffScope,handoffGate,squashWithToken,execute};

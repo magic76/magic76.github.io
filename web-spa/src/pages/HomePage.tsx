@@ -1,5 +1,5 @@
 import {Arrow} from "../components/Arrow";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {Link} from "react-router-dom";
 import {trackUsageEvent} from "../analytics/usage";
 import {useTranslation} from "react-i18next";
@@ -123,7 +123,31 @@ function activities(book:Book|null):Recent[]{
  return items.slice(0,1);
 }
 
+// Match the two active home stylesheets exactly. Keep the legacy fallback
+// for native/TV shells, older browsers and the fractional-width media gap.
+// SSR and hydration intentionally use the same original markup.
+const ACTIVE_HOME_MEDIA="(max-width:767px), (min-width:768px)";
+function activeHomeMedia():MediaQueryList|null{
+ if(typeof window==="undefined"||typeof window.matchMedia!=="function"||
+    import.meta.env.MODE==="tv-compat"||/^\/tv\/app(?:\/|$)/.test(window.location.pathname)||
+    isCrewAndroidShell())return null;
+ return window.matchMedia(ACTIVE_HOME_MEDIA);
+}
+function legacyHomeSnapshot(){return !activeHomeMedia()?.matches}
+function legacyHomeServerSnapshot(){return true}
+function subscribeLegacyHome(notify:()=>void){
+ const media=activeHomeMedia();
+ if(!media)return ()=>{};
+ if(typeof media.addEventListener==="function"){
+  media.addEventListener("change",notify);
+  return ()=>media.removeEventListener("change",notify);
+ }
+ media.addListener(notify);
+ return ()=>media.removeListener(notify);
+}
+
 export function HomePage(){
+ const renderLegacy=useSyncExternalStore(subscribeLegacyHome,legacyHomeSnapshot,legacyHomeServerSnapshot);
  const {t,i18n:locale}=useTranslation("home");
  const market=internationalLearningCopy(locale.resolvedLanguage||locale.language);
  const ready=useClientReady();
@@ -171,7 +195,7 @@ export function HomePage(){
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
  },[]);
- return <><DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/><div className="crew-home-legacy" aria-hidden="true" inert><div className="crew-home">
+ return <><DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/><div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -249,7 +273,7 @@ export function HomePage(){
   </details>}
   </div>
   <HomeLiveBubble/>
- </div></div>
+ </div>}</div>
  <MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>
  </>;
 }

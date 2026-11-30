@@ -1,9 +1,11 @@
 import {learningLanguageCode} from "./learningLanguages";
 import{useEffect,useMemo,useState}from"react";
 import{PhraseRecording}from"./PhraseRecording";
+import{EnglishListeningPractice}from"./EnglishListeningPractice";
 import{useTranslation}from"react-i18next";
 import{Link,useSearchParams}from"react-router-dom";
 import{LearningStudyNav}from"./LearningStudyNav";
+import{SelfStudyHistoryPanel}from"./SelfStudyHistoryPanel";
 import{addDeckItem,dueDeckItems,readLearningDeck,removeDeckItem,reviewDeckItem,type DeckItem}from"./learningDeck";
 import{dailyPhrases}from"./dailyPhrases";
 import{normalizeLearningLanguage,speakLearningText}from"./learningSpeech";
@@ -72,6 +74,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
    </article>)}</div>
   </section>}
 
+  {view==="listening"&&code==="en"&&<EnglishListeningPractice locale={i18n.resolvedLanguage||"en"}/>}
   {view==="listening"&&current&&choices.length>=3&&<section className="crew-learning-quiz crew-listening-game">
    <div className="section-head"><div><span className="kicker">{t("phrasebook.listeningKicker")}</span><h2>{t("phrasebook.listeningTitle")}</h2></div><small>{t("phrasebook.questionNumber",{count:quizIndex%pool.length+1})}</small></div>
    <p>{t("phrasebook.listeningPrompt")}</p>
@@ -80,6 +83,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
    {quizAnswer&&<div className="crew-learning-answer-feedback" role="status"><strong>{quizAnswer===current.text?t("phrasebook.correct"):t("phrasebook.tryAgain")}</strong><p>{current.text} · {current.translation}</p><button className="btn secondary small" onClick={()=>{setQuizAnswer("");setQuizIndex(value=>value+1)}}>{t("phrasebook.next")}</button></div>}
   </section>}
 
+  {view==="review"&&code==="en"&&<SelfStudyHistoryPanel locale={i18n.resolvedLanguage||"en"}/>}
   {view==="review"&&<section className="section"><div className="section-head"><h2>{t("phrasebook.mySaved")}</h2>{deckState==="ready"&&<small>{t("phrasebook.savedCount",{count:items.length,due})}</small>}</div>
    <div className="actions"><Link className={"btn small "+(dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review&due=1">{zh?"待複習":ja?"復習対象":"Due"} ({due})</Link><Link className={"btn small "+(!dueOnly?"primary":"secondary")} to="/teacher/phrasebook?view=review">{zh?"全部收藏":ja?"すべての保存項目":"All saved"} ({items.length})</Link></div>
    <div className="learning-deck-list" aria-busy={deckState==="loading"}>

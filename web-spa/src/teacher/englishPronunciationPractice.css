@@ -1,0 +1,31 @@
+/* Compact, page-scoped practice layout; retain accessible 44px controls. */
+.crew-learning-focus.crew-pronunciation-practice{gap:8px;padding-top:4px}
+.crew-pronunciation-practice .crew-pronunciation-heading{display:grid;gap:2px;padding:0;margin:0}
+.crew-pronunciation-title-row{display:flex;align-items:center;gap:6px;min-width:0}
+.crew-pronunciation-practice .crew-pronunciation-title-row h1{font-size:clamp(19px,4.5vw,26px);line-height:1.25;margin:0;min-width:0;overflow-wrap:anywhere}
+.crew-pronunciation-back{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;min-height:44px;border-radius:10px;color:var(--text);font-size:22px;text-decoration:none}
+.crew-pronunciation-practice .crew-pronunciation-heading p{margin:0;font-size:13px;line-height:1.4}
+.crew-pronunciation-actions{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.crew-pronunciation-practice .crew-pronunciation-actions .btn{min-height:44px;min-width:0;width:auto;margin:0;padding:5px 8px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.crew-pronunciation-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.crew-pronunciation-practice .crew-pronunciation-actions button[aria-pressed=true]{border-color:var(--accent,currentColor);background:var(--accent-soft,var(--surface-alt));color:var(--text);outline:1px solid var(--accent,currentColor);outline-offset:-1px;font-weight:700}
+.crew-pronunciation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.crew-pronunciation-card,.crew-pronunciation-progress{display:grid;gap:6px;min-width:0;border:1px solid var(--line,#e7e5ee);border-radius:14px;padding:10px 12px;background:var(--surface,#fff)}
+.crew-pronunciation-card h2{font-size:16px;margin:0;overflow-wrap:anywhere}
+.crew-pronunciation-card p{margin:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.crew-pronunciation-examples{display:grid;gap:2px}
+.crew-pronunciation-examples>div{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.crew-pronunciation-examples strong{min-width:0;overflow-wrap:anywhere;font-size:16px}
+.crew-pronunciation-practice .crew-pronunciation-examples .btn{flex:0 0 auto;width:auto;min-width:60px;min-height:44px;margin:0;padding:5px 10px;font-size:13px}
+.crew-pronunciation-done{display:flex;align-items:center;gap:6px;min-height:44px;font-size:13px}
+.crew-pronunciation-progress-line{display:flex;align-items:center;gap:8px;min-width:0}
+.crew-pronunciation-progress-line label{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;flex-wrap:wrap;min-width:0}
+.crew-pronunciation-progress-line strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.crew-pronunciation-progress-line progress{flex:1 1 36px;width:0;min-width:30px;height:7px}
+.crew-pronunciation-reset{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 6px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
+.crew-pronunciation-playback{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.crew-pronunciation-progress p,.crew-pronunciation-notes p{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+.crew-pronunciation-notes summary{min-height:44px;padding:10px 2px;box-sizing:border-box;cursor:pointer;color:var(--muted);font-size:13px}
+.crew-pronunciation-back:focus-visible,.crew-pronunciation-reset:focus-visible,.crew-pronunciation-notes summary:focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}
+@media(max-width:600px){.crew-pronunciation-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:340px){.crew-pronunciation-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.crew-pronunciation-progress-line{gap:4px}}

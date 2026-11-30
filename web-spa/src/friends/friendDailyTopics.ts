@@ -39,3 +39,14 @@ export function friendDailyTopicPrompt(topic:FriendDailyTopic):string{
  return "[EXPLICIT FRIEND SCENE — FICTIONAL, NOT REAL LIFE] The learner selected this authored opening: "+topic.en+
   " Start directly with this situation in your own voice and the configured spoken language. Do not greet, resume an unrelated topic, or treat this as an event in the learner's life. Keep it short; invite a natural response without interviewing. If the learner changes topic, follow their lead.";
 }
+
+/** Resolve an explicit scene only when no higher-priority entry owns the session. */
+export function friendDailyScene(friendId:string,params:URLSearchParams,blocked:boolean,zh:boolean){
+ const selectedScene=!blocked&&params.get("id")===friendId?resolveFriendDailyTopic(friendId,params.get("scene")):undefined;
+ return {
+  selectedScene,
+  scenePrompt:selectedScene?friendDailyTopicPrompt(selectedScene):"",
+  sceneLabel:selectedScene?(zh?selectedScene.zh:selectedScene.en):undefined,
+  sceneStarter:selectedScene?(zh?"跟我說說這件事吧。":"Tell me more about this."):undefined,
+ };
+}

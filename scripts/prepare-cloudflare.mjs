@@ -10,6 +10,8 @@ import {writeIntentSeoPages,intentSitemapEntries} from "./intent-seo.mjs";
 import {readEditorial,writeEditorialPages,editorialSitemapEntries} from "./editorial-articles.mjs";
 import {seoLastmod} from "./seo-lastmod.mjs";
 import {previewUrl,writePreview,writeStaticPreviews,replacePreviewMeta} from "./social-og.mjs";
+import {normalizePublicSeoImages} from "./seo-image-metadata.mjs";
+import {v2BundleReady,privateShareHead} from "./seo-image-v2.mjs";
 import {readFileSync, writeFileSync, cpSync, existsSync, mkdirSync, rmSync, readdirSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -72,6 +74,7 @@ const appTags=viteAssetTags.filter(tag=>!tag.includes('rel="stylesheet"')).join(
 const viteManifest=JSON.parse(readFileSync(join(out,".vite","manifest.json"),"utf8"));
 const ssgRouteEntries={
  "/":["src/pages/HomePage.tsx"],
+ "/research":["src/briefing/BriefingPage.tsx"],
  "/games":["src/games/CrewPlayHubPage.tsx"],
  "/games/friend-gomoku":["src/games/FriendGomokuPage.tsx"],
  "/games/1a2b":["src/games/NumberGamePage.tsx"],
@@ -98,7 +101,7 @@ function routeCssLinks(route){
   for(const dependency of entry.imports||[])visit(dependency);
   for(const asset of entry.css||[])cssFiles.add(asset);
  }
- const entries=route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/ConfusingWordsPage.tsx"]:ssgRouteEntries[route]||[];
+ const entries=/^\/research\/[^/]+\/[^/]+$/.test(route)?["src/briefing/BriefingDetailPage.tsx"]:route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/ConfusingWordsPage.tsx"]:ssgRouteEntries[route]||[];
  for(const entry of entries)visit(entry);
  let links="";
  for(const asset of cssFiles){
@@ -218,13 +221,15 @@ for(const {code,stage} of previewLocales){
 // Known interactive routes get a noindex SPA shell instead of the indexable homepage
 // snapshot (whose canonical would incorrectly point to /). Keep exact public SSG
 // routes out of these rewrites; do not use a broad wildcard over /games or /research.
-const scenarioSlugs=["cafe-order","airport-check-in","hotel-check-in","asking-directions","shopping-clothes","weekend-plans","rescheduling","project-update","online-meeting","job-interview"];
+const scenarioSlugs=["cafe-order","airport-check-in","hotel-check-in","asking-directions","shopping-clothes","weekend-plans","rescheduling","project-update","online-meeting","job-interview","restaurant-booking","train-tickets","lost-suitcase","pharmacy-sunscreen","hotel-checkout","museum-visit","grocery-shopping","booking-haircut","apartment-maintenance","fitness-class","school-open-day","parcel-delivery","neighbor-noise","library-renewal","meeting-feedback","product-demo","support-followup","deadline-discussion","remote-onboarding","invoice-correction"];
+const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
- "/chat","/explore","/mate","/town","/magic","/learn","/me","/orb",
+ "/teacher/mixed-quiz",
+ "/chat","/explore","/mate","/town","/magic","/learn","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
- ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","textbook","phrasebook","reports","memory","reading-library"].map(s=>"/teacher/"+s),
+ ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","pronunciation-practice","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check","workplace-english","english-games","english-tools"].map(s=>"/teacher/"+s),
  ...["shelf","me","create","physical","live"].map(s=>"/story/"+s),
  ...["history","reading","live"].map(s=>"/fortune/"+s),
  ...["gomoku"].map(s=>"/games/"+s),
@@ -265,7 +270,8 @@ for(const prefix of ["","/en"]){
   const target=join(out,relative);
   if(existsSync(target))throw Error("Private route conflicts with published file: "+relative);
   mkdirSync(dirname(target),{recursive:true});
-  writeFileSync(target,route==="/fortune/reading"?privateShell.replace("</head>",readingShareMeta+newline+"</head>"):privateShell);
+  const shell=route==="/fortune/reading"?privateShell.replace("</head>",readingShareMeta+newline+"</head>"):seoV2Ready?privateShareHead(privateShell,prefix+route):privateShell;
+  writeFileSync(target,shell);
  }
 }
 // Research detail pages are currently SSG only in zh-TW. Untranslated /en/
@@ -492,7 +498,7 @@ for(const [route,{day,item,seed}] of articles){
  if(!rendered||!rendered.includes('<article class="briefing briefing-detail">'))throw Error("SSG article missing actual detail: "+route);
  const page=rendered.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
  const seedTag='<script id="crew-research-seed" type="application/json">'+safeJson(seed)+'</script>';
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+newline+"  "+appTags);
+ head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
  head=head.replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>");
  const html=researchTemplate.replace(/<head>[\s\S]*?<\/head>/,head)
   .replace(/<body>[\s\S]*?<\/body>/,
@@ -535,7 +541,9 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
-writeFileSync(join(out,"sitemap.xml"),publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml}));
+const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
+writeFileSync(join(out,"sitemap.xml"),publishedSitemap);
+normalizePublicSeoImages(out,publishedSitemap,seoV2Ready);
 // Scope unknown word slugs to a real noindex 404, never the indexable homepage fallback.
 for(const prefix of ["","en/"]){
  const folder=join(out,prefix+"teacher/confusing-words");

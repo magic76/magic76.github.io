@@ -33,11 +33,26 @@ test("only authored friend scenes are accepted, random selection and deeplinks p
 test("chat hub surfaces daily topics and voice uses the same gated Live session with explicit opening priority",()=>{
  const hub=source("web-spa/src/pages/CrewSectionPage.tsx"),live=source("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(hub,/<FriendDailyTopics\/>/);
- assert.match(live,/resolveFriendDailyTopic\(friend.id,params.get\("scene"\)\)/);
+ assert.match(live,/friendDailyScene\(friend.id,params,Boolean\(shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|dailyEntry\)/);
  assert.match(live,/gameRoundStarter\(language,friend.name,window.location.search\)\|\|scenePrompt\|\|conversationOpening/);
  assert.match(live,/const lifeOpening=selectedScene\?"":defaultLifeOpening/);
  assert.match(live,/lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic/);
  assert.match(live,/<GuestLiveStarter role="friend"/);
  assert.match(live,/live.start\(grant\)/);
  assert.match(live,/voice:normalizeLiveVoice\(friend.voice\)/);
+});
+
+test("scene resolution respects identity, entry priority and UI locale",async()=>{
+ const m=await load(),params=new URLSearchParams("id=zoe&scene=life-1");
+ const scene=m.friendDailyScene("zoe",params,false,true);
+ assert.equal(scene.selectedScene.friendId,"zoe");
+ assert.equal(scene.sceneLabel,scene.selectedScene.zh);
+ assert.equal(scene.sceneStarter,"跟我說說這件事吧。");
+ assert.ok(scene.scenePrompt.includes(scene.selectedScene.en));
+ assert.equal(m.friendDailyScene("zoe",params,false,false).sceneLabel,scene.selectedScene.en);
+ for(const invalid of [m.friendDailyScene("zoe",params,true,true),m.friendDailyScene("noah",params,false,true),m.friendDailyScene("zoe",new URLSearchParams("id=zoe&scene=bad"),false,true)]){
+  assert.equal(invalid.selectedScene,undefined);
+  assert.equal(invalid.sceneStarter,undefined);
+  assert.equal(invalid.scenePrompt,"");
+ }
 });

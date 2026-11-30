@@ -215,7 +215,7 @@ export function useLiveSession(config:Config){
    const visualMode=memoryConfig.teacherVisual?.mode;
    const guestVisualNames=visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:["render_reply","focus_teaching_board"];
    const guestVisualTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>guestVisualNames.includes(String(tool.name))):[])??[];
-   const guestVisualAllowed=Boolean(grant&&memoryConfig.pageKey==="teacher"&&visualMode&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
+   const guestVisualAllowed=Boolean(grant&&(memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_pronunciation"&&visualMode==="reply")&&visualMode&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
    const baseTools=grant?(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:undefined):memoryConfig.tools?.filter(group=>"functionDeclarations" in group);
    const visualPolicy=memoryConfig.teacherVisual?(!grant||guestVisualAllowed?memoryConfig.teacherVisual.policy:memoryConfig.teacherVisual.fallbackPolicy):"";
    feedbackQueue.current=createLearningFeedbackQueue();

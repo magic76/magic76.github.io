@@ -2,7 +2,8 @@ import {Arrow} from "../components/Arrow";
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {Icon,type IconName} from "../components/Icon";
+import {Icon} from "../components/Icon";
+import {DESKTOP_HOME_SHORTCUTS as SHORTCUTS,type HomeShortcut} from "./homeShortcuts";
 import {trackUsageEvent} from "../analytics/usage";
 import {beginHomeFriendJourney} from "../analytics/homeFriendJourney";
 import {useHomeFriendTopic} from "./useHomeFriendTopic";
@@ -22,15 +23,6 @@ import "./desktopHome.css";
 
 const ZOE_VOICE="/friend/live?id=zoe&from=home&entry=bubble";
 type Recent={key:string;kind:"teacher"|"story"|"fortune"|"play"|"friend";title:string;description:string;to:string;cover?:string};
-type Shortcut={id:string;zh:string;en:string;icon:IconName;to:string;event:"friend"|"learn"|"play"|"story"|"fortune"|"shorts"|"timeline"};
-const SHORTCUTS:readonly Shortcut[]=[
- {id:"teacher",zh:"學語言",en:"Learn",icon:"teacher",to:"/learn",event:"learn"},
- {id:"friends",zh:"AI 朋友",en:"AI Friends",icon:"chat",to:"/chat",event:"friend"},
- {id:"games",zh:"玩遊戲",en:"Games",icon:"play",to:"/games",event:"play"},
- {id:"fortune",zh:"命理",en:"Fortune",icon:"fortune",to:"/fortune",event:"fortune"},
- {id:"shorts",zh:"朋友動態",en:"Moments",icon:"image",to:"/teacher/shorts",event:"shorts"},
- {id:"scenarios",zh:"情境課程",en:"Scenarios",icon:"scene",to:"/teacher/course",event:"learn"}
-];
 const FEATURE_FRIENDS=["noah","iris","bella"] as const;
 
 export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
@@ -51,7 +43,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
  const id=friend?.id;
  const resumeTopic=useHomeFriendTopic(id);
  const voiceTo=id?"/friend/live?id="+encodeURIComponent(id)+"&from=home&entry=bubble":ZOE_VOICE;
- const track=(detail:Shortcut["event"])=>trackUsageEvent("home_entry_click",detail);
+ const track=(detail:HomeShortcut["event"])=>trackUsageEvent("home_entry_click",detail);
  return <div className="koolo-desktop-home">
   <section className="kdh-stage" aria-label={t("showcase29.desktop.stage")}>
    <div className="kdh-hero">
