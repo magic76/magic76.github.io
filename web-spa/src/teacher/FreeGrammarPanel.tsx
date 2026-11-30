@@ -22,7 +22,7 @@ export function FreeGrammarPanel({locale,selectedId}:{locale:string;selectedId?:
  ];
  return <section className="crew-course-map crew-grammar-extension">
   <div className="crew-course-map-heading"><div>
-   <h2>{zh?"延伸文法練習":ja?"文法の追加練習":"Extra grammar practice"} · {FREE_GRAMMAR_TOPICS.length}</h2>
+   <h2>{zh?"延伸文法練習":ja?"文法の追加練習":"Extra grammar practice"} · {FREE_GRAMMAR_TOPICS.length} {zh?"主題":ja?"テーマ":"topics"}</h2>
    <p>{zh?"依程度自由選擇主題，閱讀觀念、範例與練習題。":ja?"レベルを選び、解説・例文・練習問題で復習できます。":"Choose your level and review rules, examples and practice questions."}</p>
   </div></div>
   {levels.map(([level,label])=>{
