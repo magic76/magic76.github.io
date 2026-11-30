@@ -1,19 +1,20 @@
-// Explicit offline regression groups. Preserve existing CI gates during rollout.
+// Explicit offline regression groups, selected by changed files rather than branch names.
 export const groups = {
   release: ['lean-bundle-profile.test.js','publisher-staging.test.js','merge-ready.test.js','ci-fast-path.test.js','crew-spa-publish-race.test.js'],
   labs: ['ai-talk-lab.test.mjs'],
+  video: ['video-tts.test.mjs'],
   live: ['crew-live.lifecycle.test.js','crew-live.microphone-routing.test.js','tv-phone-mic.test.js','tv-chromium53.test.js','use-live-session-lifecycle.test.js','live-mobile-volume.test.js','mic-denied-text-handoff.test.js','crew-live-text-stream.test.js','collapsible-call-composer.test.js','live-learning-feedback.test.mjs'],
-  teacher: ['teacher-inline-board.test.js','teacher-opening-protection.test.js','teacher-teaching-director.test.js','teacher-live-guided-course.test.js','teacher-live-language-mode.test.js','teacher-target-languages.test.js','crew-learn-first-language-gate.test.js','teacher-japanese-english-onboarding.test.js','crew-vocabulary-choices.test.js','teacher-parity-v21.test.js','learning-hub-integration.test.js','english-self-study-quiz.test.js','english-confusing-words.test.js','english-writing-practice.test.js','english-scenarios.test.js','english-lookup-tools.test.js','english-pronunciation-practice.test.js','manual-study-marks.test.js','english-free-games.test.js','english-workplace-practice.test.js','english-irregular-verbs.test.js','english-level-check.test.js','english-listening.test.js','english-mixed-quiz.test.js'],
-  friends: ['friend-unified-live.test.js','friend-memory-failures.test.js','friend-memory-provenance.test.js','friend-voice-opening.test.js','friend-call-chat-bubbles.test.js','friend-no-reply-watchdog.test.js','crew-friend-language-lock.test.js'],
-  backend: ['crew-auth.test.js','guest-trial.test.js','guest-text-chat.test.js','free-daily-quotas.test.mjs','koolo-membership.test.mjs','koolo-voice-credits.test.mjs','crew-feedback-admin.test.js','crew-usage.test.js'],
-  fortune: ['fortune-ai-quality.test.js','fortune-report-depth.test.js','fortune-bazi-free-tier.test.js','fortune-history-loading.test.js','fortune-paid-reports.test.mjs','koolo-purchase-status.test.mjs','koolo-ecpay-live-test.test.mjs'],
-  games: ['crew-mini-games.test.js','crew-play.test.js','game-voice-picker.test.js','game-end-12.test.js'],
+  teacher: ['teacher-inline-board.test.js','teacher-opening-protection.test.js','teacher-teaching-director.test.js','teacher-live-guided-course.test.js','teacher-live-language-mode.test.js','teacher-target-languages.test.js','crew-learn-first-language-gate.test.js','teacher-japanese-english-onboarding.test.js','crew-vocabulary-choices.test.js','teacher-parity-v21.test.js','learning-hub-integration.test.js','english-self-study-quiz.test.js','english-confusing-words.test.js','english-writing-practice.test.js','english-scenarios.test.js','english-lookup-tools.test.js','english-pronunciation-practice.test.js','manual-study-marks.test.js','english-free-games.test.js','english-workplace-practice.test.js','english-irregular-verbs.test.js','english-level-check.test.js','english-listening.test.js','english-mixed-quiz.test.js','teacher-topic-curriculum.test.js','teacher-text-course-27.test.mjs','teacher-course-expanded-parity.test.js','learning-speech-phrases.test.js','learning-speech-multilingual.test.js','learning-speech-cache.test.js','text-chat-learning.test.js'],
+  friends: ['friend-unified-live.test.js','friend-memory-failures.test.js','friend-memory-provenance.test.js','friend-voice-opening.test.js','friend-call-chat-bubbles.test.js','friend-no-reply-watchdog.test.js','crew-friend-language-lock.test.js','chat-recall.test.js','short-chat-memory.test.js','browser-speech-recognition.test.js','live-search-isolation.test.js'],
+  backend: ['crew-auth.test.js','guest-trial.test.js','guest-text-chat.test.js','free-daily-quotas.test.mjs','koolo-membership.test.mjs','koolo-voice-credits.test.mjs','crew-feedback-admin.test.js','crew-usage.test.js','crew-guest-config-cache.test.js','crew-ux-p0-honest-trial.test.js','crew-ux-p0b-followup.test.js','guest-text-verify-on-send.test.js','guest-home-allowance.test.js','guest-text-error.test.js','crew-feedback.test.js','crew-feedback-telegram.test.js','koolo-trial-endpoint.test.js','koolo-domain-ready.test.js'],
+  fortune: ['fortune-ai-quality.test.js','fortune-report-depth.test.js','fortune-bazi-free-tier.test.js','fortune-history-loading.test.js','fortune-paid-reports.test.mjs','koolo-purchase-status.test.mjs','koolo-ecpay-live-test.test.mjs','fortune-price-interest.test.js','fortune-unified-navigation.test.js','fortune-usefulness-a.test.js','fortune-identity.test.js','fortune-mode-covers.test.js','fortune-tarot-artwork.test.js','fortune-share-cards.test.js','fortune-daily-card.test.js','fortune-private-report-lab.test.mjs','fortune-lab-incremental.test.mjs','koolo-ecpay-stage.test.mjs'],
+  games: ['crew-mini-games.test.js','crew-play.test.js','game-voice-picker.test.js','game-end-12.test.js','daily-topic-cards.test.js','shorts-post-starter.test.js','shorts-text-first-reply.test.js'],
   story: ['story-experience.test.js'],
   timeline: ['timeline-contract.test.js','timeline-experiences.test.js','timeline-echo-isolation.test.js'],
   shorts: ['shorts-agent-pipeline.test.js','shorts-daily-generator.test.js','shorts-feed.test.js','shorts-post-starter.test.js'],
-  seo: ['seo-pages.test.js','seo-lastmod-source.test.js','seo-international-publication.test.mjs','seo-live.test.js'],
+  seo: ['seo-pages.test.js','seo-lastmod-source.test.js','seo-international-publication.test.mjs','seo-live.test.js','seo-market-launch.test.mjs','intent-seo.test.js','editorial-articles.test.js','seo-ctr.test.js','koolo-seo-cutover.test.js'],
   i18n: ['web-i18n.test.js','ui-catalog-audit.test.js','ui-language-detection.test.js'],
-  shared: ['crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','crew-chunk-recovery.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js'],
+  shared: ['crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','crew-chunk-recovery.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js','desktop-home-stage.test.js','crew-home-interaction-first.test.js','crew-town-3d.test.js','crew-town-navigation.test.js'],
 };
 groups.teacher.push('english-reading-comprehension.test.js');
 groups.shared.push('koolo-desktop-home.test.js','mobile-home-phase1.test.js','mobile-home-hero-v3.test.js','home-frost-cards.test.js','mobile-home-effects-p1.test.js','mobile-home-first-screen.test.js','lean-home-shortcuts.test.js');
@@ -33,6 +34,13 @@ export function plan(paths, available) {
     if (p.startsWith(source+'teacher/')) add('teacher','live');
     if (p.startsWith(source+'friends/')) add('friends','live');
     if (/^(?:functions|workers|server|migrations)\//.test(p)) add('backend');
+    // Frontend quota, auth, feedback, analytics and billing clients share backend contracts.
+    if (/^(?:web-spa\/src\/|features\/|crew[^/]*\.js$)/.test(p) && /auth|guest|quota|feedback|usage|analytics|retention|membership|credit|payment|purchase|ecpay|account|session/i.test(p)) add('backend');
+    if (/video|tts/i.test(p)) add('video');
+    if (/^web-spa\/src\/fortune\//.test(p)) add('fortune','backend');
+    if (/^(?:social\/|assets\/|web-spa\/public\/|web-spa\/index\.html$|tv\/|manifest|favicon|sw\.js$|service-worker)/i.test(p)) add('shared');
+    if (/^(?:social\/|scripts\/prepare-cloudflare\.mjs$|config\/seo|_headers$|_redirects$|_routes\.json$)/.test(p)) add('seo');
+    if (/^scripts\/(?:quality(?:-plan|-reporter)?\.mjs|verify-teacher-.*\.cjs)$/.test(p)) add('release');
     if (/ecpay|purchase|membership|payment|fortune/i.test(p) && /^(?:web-spa\/src|functions|workers|server|migrations|features)\//.test(p)) add('fortune','backend');
     if (p.startsWith(source+'games/') || p.startsWith('games/')) add('games','live');
     if (p.startsWith(source+'story/') || p.startsWith('story/')) add('story');
