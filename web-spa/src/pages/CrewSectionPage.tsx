@@ -1,7 +1,8 @@
 import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
 import {Arrow} from "../components/Arrow";
-import {Fragment,useRef,useState} from "react";
+import {Fragment,useEffect,useRef,useState} from "react";
+import {observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import {Link} from "react-router-dom";
 import {trackUsageEvent} from "../analytics/usage";
 import {useTranslation} from "react-i18next";
@@ -150,6 +151,10 @@ const sectionItemKeys={
 } as const;
 
 export function CrewSectionPage({section}:{section:Exclude<CrewSection,"home">}){
+ useEffect(()=>{
+  observePrimaryNavigation();
+  finishPrimaryNavigation("/"+section);
+ },[section]);
  const friendsSliderRef=useRef<HTMLDivElement|null>(null);
  const [friendsPosition,setFriendsPosition]=useState({start:true,end:false});
  const syncFriends=()=>{

@@ -68,3 +68,27 @@ export function finishPrimaryNavigation(path:string,end=performance.now()){
   }));
  }
 }
+
+/** Capture global dock/rail clicks once per document after a primary page mounts.
+ * The listener stays active across SPA route changes; no entry-bundle hook needed.
+ */
+let observing=false;
+export function observePrimaryNavigation(){
+ if(observing)return;
+ observing=true;
+ document.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>(".crew-mobile-dock a, .global-nav a"):null;
+  if(!link){pending=undefined;sequence++;return}
+  const target=new URL(link.href,window.location.href);
+  const current=new URL(window.location.href);
+  if(target.origin!==current.origin)return;
+  const path=(url:URL)=>normalize(url.hash.startsWith("#/")?url.hash.slice(1).split("?")[0]:url.pathname);
+  if(path(target)===path(current))return;
+  // Only the five fixed navigation links match the selector; locale prefixes
+  // and legacy HashRouter paths are reduced to the final tab segment.
+  const tab="/"+path(target).split("/").pop();
+  beginPrimaryNavigation(current.href,isPrimaryRoute(tab)?tab:"/");
+ },true);
+ window.addEventListener("popstate",()=>{pending=undefined;sequence++});
+}

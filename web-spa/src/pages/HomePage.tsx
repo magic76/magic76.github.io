@@ -3,7 +3,8 @@ import {useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {Link} from "react-router-dom";
 import {trackUsageEvent} from "../analytics/usage";
 import {useTranslation} from "react-i18next";
-import i18n from "../i18n";
+import i18n,{loadUiNamespace} from "../i18n";
+import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import {Icon} from "../components/Icon";
 import {GuideHub} from "../guides/GuideHub";
 import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
@@ -147,6 +148,12 @@ function subscribeLegacyHome(notify:()=>void){
 }
 
 export function HomePage(){
+ useEffect(()=>{
+  observePrimaryNavigation();
+  finishPrimaryNavigation("/");
+  if(import.meta.env.MODE==="tv-compat")return;
+  return schedulePrimaryRouteWarmup(()=>Promise.all([import("./CrewSectionPage"),loadUiNamespace("lesson")]));
+ },[]);
  const renderLegacy=useSyncExternalStore(subscribeLegacyHome,legacyHomeSnapshot,legacyHomeServerSnapshot);
  const {t,i18n:locale}=useTranslation("home");
  const market=internationalLearningCopy(locale.resolvedLanguage||locale.language);

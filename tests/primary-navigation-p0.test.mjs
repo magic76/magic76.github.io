@@ -54,16 +54,15 @@ test("measures only matching primary tab clicks and next-frame estimate",async t
  assert.equal(performance.getEntriesByName(paint).length,1);
  assert.equal(m.isPrimaryRoute("/learn/"),true);assert.equal(m.isPrimaryRoute("/teacher/live"),false);
 });
-test("shared lazy loader, primary-only motion and desktop/mobile timing are wired",()=>{
+test("lazy pages own warmup and diagnostics, and primary-only motion stays scoped",()=>{
  const app=read("web-spa/src/App.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),css=read("web-spa/src/motion.css");
- assert.match(app,/CrewSectionPage=lazy\(loadPrimarySections\)/);
- assert.match(app,/schedulePrimaryRouteWarmup\(loadPrimarySections\)/);
- assert.match(app,/<HomePage\/><WarmPrimaryRoutes\/>/);
- assert.match(app,/import\("\.\/runtime\/primaryNavigation"\)/);
- assert.match(chrome,/import\("\.\.\/runtime\/primaryNavigation"\)/);
- assert.doesNotMatch(app+chrome,/from\s*"[^"]*primaryNavigation"/);
- assert.match(chrome,/event\.ctrlKey/);
- assert.equal((chrome.match(/beginPrimaryNavigation\(event,pathname,item.to\)/g)||[]).length,2);
- assert.match(chrome,/finishPrimaryNavigation\(location.pathname\)/);
+ const home=read("web-spa/src/pages/HomePage.tsx"),section=read("web-spa/src/pages/CrewSectionPage.tsx");
+ assert.match(app,/CrewSectionPage=lazy\(\(\)=>withNamespace\("lesson",import\("\.\/pages\/CrewSectionPage"\)/);
+ assert.match(home,/schedulePrimaryRouteWarmup\(\(\)=>Promise.all\(\[import\("\.\/CrewSectionPage"\),loadUiNamespace\("lesson"\)\]\)\)/);
+ assert.match(home,/finishPrimaryNavigation\("\/"\)/);
+ assert.match(section,/finishPrimaryNavigation\("\/"\+section\)/);
+ assert.match(source,/\.crew-mobile-dock a, \.global-nav a/);
+ assert.doesNotMatch(app+chrome,/primaryNavigation/);
+ assert.match(chrome,/data-primary-route=/);
  assert.match(css,/data-primary-route="true"\].*animation:none/);
 });
