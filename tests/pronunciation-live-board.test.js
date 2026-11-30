@@ -133,7 +133,7 @@ test("teacher generated reading never exposes unrelated hardcoded content or sta
  assert.match(page,/selected\.id==="auto"\?"":selected\.text/);
  assert.match(page,/canSend=canControl&&\(selected\.id!=="auto"\|\|Boolean\(quote\)\)/);
  assert.match(page,/Requested topic: "\+JSON\.stringify\(topic\.trim\(\)\|\|"teacher choice"\)/);
- assert.match(page,/requestedPassage\.current=true;live\.sendControl/);
+ assert.match(page,/requestedPassage\.current=true;sendReadingControl/);
  assert.match(page,/重新出題/);
  assert.doesNotMatch(page,/Fallback paragraph:|level\.starter|目前使用備援短文/);
 });
