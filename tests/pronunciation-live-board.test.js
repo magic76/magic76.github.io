@@ -21,7 +21,7 @@ test("shared board assigns a visible quote and keeps it through feedback",()=>{
  assert.match(page,/block\.kind!=="quote"/);
  assert.match(page,/data-testid="pronunciation-reading-target"/);
  assert.match(page,/Never advance to a new reading target unless render_reply accepted its quote/);
- assert.match(page,/listen to the actual audio, not the transcript alone/);
+ assert.match(page,/listen to the actual audio, not the transcript alone/i);
  assert.match(page,/never invent an error, numeric pronunciation score/i);
 });
 test("guest pronunciation uses only the existing reply grant and allowlist",()=>{
@@ -42,7 +42,7 @@ test("selected CEFR level controls the visible first prompt and generated diffic
  assert.match(page,/value=\{levelId\}/);
  assert.match(page,/quote\|\|text/);
 });
-test("pronunciation-specific policy replaces generic board speech and asks for precise evidence",()=>{
+test("pronunciation-specific policy extends shared teacher and board policy with precise evidence",()=>{
  assert.match(page,/policy:board\.policy\+"\\n"\+coachPolicy/);
  assert.match(page,/buildTeacherSessionPolicy\(/);
  assert.match(page,/before speaking/);
@@ -52,7 +52,7 @@ test("pronunciation-specific policy replaces generic board speech and asks for p
  assert.match(page,/Do not read the board aloud/);
  assert.match(page,/exact word or short phrase/);
  assert.match(page,/all materially useful clearly audible issues/);
- assert.match(page,/change the teaching technique rather than repeating/);
+ assert.match(page,/change the teaching technique rather than repeating/i);
  assert.match(page,/Do not assign unseen text/);
 });
 
@@ -61,7 +61,6 @@ test("whiteboard has a permanent visible region during calls and honestly labels
  assert.doesNotMatch(page,/\{feedback\.length>0&&<section className="section pronunciation-coach-feedback"/);
  assert.match(page,/動態糾音白板/);
  assert.match(page,/老師語音字幕 · 尚無白板教材/);
- assert.match(page,/include at least one non-quote feedback block/);
  assert.match(page,/include at least one non-quote feedback block/);
  assert.ok(page.indexOf('className="section live-stage pronunciation-coach-live"')<page.indexOf('data-testid="pronunciation-feedback"'));
 });
