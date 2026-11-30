@@ -2,6 +2,7 @@ import {existsSync,readFileSync} from "node:fs";
 import {join} from "node:path";
 
 const ORIGIN="https://koolo.app";
+const LOCALES=new Set(JSON.parse(readFileSync(new URL("../config/ui-locales.json",import.meta.url),"utf8")).locales.map(entry=>entry.code));
 export const V2_DIRECTORY="social/og/v2";
 const routes={
  "/":{id:"home",zh:"Koolo｜AI 語音對話與英文學習",en:"Koolo | AI voice chat and English learning"},
@@ -49,7 +50,7 @@ export function v2ShareFor(pathname){
  // English fallback is intentional for other locale variants until local art is approved.
  const parts=pathname.split("/").filter(Boolean);
  const first=parts[0]||"";
- const localized=/^[a-z]{2}(?:-[A-Za-z]{2,4})?$/.test(first);
+ const localized=LOCALES.has(first);
  const locale=localized&&first!=="zh-TW"?"en":"zh-TW";
  const route="/"+(localized?parts.slice(1):parts).join("/");
  const item=routes[route];
