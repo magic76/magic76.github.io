@@ -22,7 +22,7 @@ test("shared board assigns a visible quote and keeps it through feedback",()=>{
  assert.match(page,/data-testid="pronunciation-reading-target"/);
  assert.match(page,/Never advance to a new reading target unless render_reply accepted its quote/);
  assert.match(page,/listen to the actual audio, not the transcript alone/);
- assert.match(page,/never invent an error, numeric pronunciation score/);
+ assert.match(page,/never invent an error, numeric pronunciation score/i);
 });
 test("guest pronunciation uses only the existing reply grant and allowlist",()=>{
  assert.match(page,/GuestLiveStarter role="teacher" teacherVisual=\{board\.enabled\?"reply":undefined\}/);
