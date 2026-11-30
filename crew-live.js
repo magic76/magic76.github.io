@@ -306,12 +306,19 @@
   };
 
   // Explicit reading activity: one user-controlled audio turn, regardless of pauses.
+  // Gemini 3.8 Live has reported stalls on realtime audio; a complete
+  // clientContent audio turn preserves the original PCM without VAD splitting.
+  LiveSession.prototype._usesBufferedReading=function(attempt){
+    return this.options.manualReading&&attempt&&attempt.model==="gemini-3.8-live";
+  };
   LiveSession.prototype.beginReading=function(){
     var attempt=this.activeAttempt;
     if(!this.options.manualReading||!this.ready||!this._isActiveAttempt(attempt)||attempt.openingProtected||
        this.modelSpeaking||this.hasPendingPlayback()||this.micMuted||attempt.readingOpen||attempt.readingPending)return false;
     try{
-      attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
+      if(this._usesBufferedReading(attempt)){
+        attempt.readingFrames=[];attempt.readingBytes=0;
+      }else attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
       attempt.readingOpen=true;
       if(this.options.onReadingPhase)this.options.onReadingPhase("reading");
       return true;
@@ -321,7 +328,21 @@
     var attempt=this.activeAttempt;
     if(!this.options.manualReading||!this.ready||!this._isActiveAttempt(attempt)||!attempt.readingOpen)return false;
     try{
-      attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
+      if(this._usesBufferedReading(attempt)){
+        if(!attempt.readingBytes){
+          attempt.readingOpen=false;attempt.readingFrames=[];
+          if(this.options.onReadingPhase)this.options.onReadingPhase("ready");
+          this._status("未收到朗讀音訊，請重新開始朗讀");
+          return false;
+        }
+        var bytes=new Uint8Array(attempt.readingBytes),offset=0;
+        for(var i=0;i<attempt.readingFrames.length;i++){
+          var chunk=attempt.readingFrames[i];bytes.set(chunk,offset);offset+=chunk.length;
+        }
+        attempt.readingFrames=[];attempt.readingBytes=0;
+        attempt.socket.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{inlineData:{mimeType:"audio/pcm;rate=16000",data:bytesToBase64(bytes)}}]}],turnComplete:true}}));
+        this.lastAudioSentAt=this._deps.now();
+      }else attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
       attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
@@ -495,6 +516,7 @@
 
   LiveSession.prototype._abandonAttempt=function(attempt,reason,closeSocket){
     if(!attempt)return;
+    attempt.readingFrames=[];attempt.readingBytes=0;
     this._clearAttemptTimers(attempt);
     if(reason)attempt.closedByClient=reason;
     if(this.activeAttempt===attempt){
@@ -899,6 +921,13 @@
   LiveSession.prototype._sendMicFrame=function(attempt,frame){
     if(!this._isActiveAttempt(attempt)||!this.ready||!attempt.socket||attempt.socket.readyState!==1)return;
     if(this.options.manualReading&&!attempt.readingOpen)return;
+    if(this._usesBufferedReading(attempt)){
+      var bytes=base64ToBytes(frame.audio);
+      attempt.readingFrames.push(bytes);attempt.readingBytes+=bytes.length;
+      // Bound transient memory to 120 seconds of 16-kHz mono PCM.
+      if(attempt.readingBytes>=16000*2*120)this.finishReading();
+      return;
+    }
     attempt.socket.send(JSON.stringify({realtimeInput:{audio:{
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
     }}}));
@@ -2164,6 +2193,7 @@
     this.preSetupSamples=0;
 
     if(attempt){
+      attempt.readingFrames=[];attempt.readingBytes=0;
       attempt.closedByClient=reason;
       this._clearAttemptTimers(attempt);
       this.activeAttempt=null;
