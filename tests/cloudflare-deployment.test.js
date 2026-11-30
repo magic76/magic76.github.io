@@ -352,7 +352,9 @@ check("English research detail deep links redirect to zh articles rather than th
  assert.ok(fs.existsSync(path.join(DIST,"research","index.html")),"Chinese research hub must remain published");
 });
 
-check("deep interactive routes keep their URLs and noindex SPA shell, including query strings",()=>{
+check("deep interactive routes keep their URLs and noindex SPA shell, including query strings",async()=>{
+ const {v2BundleReady,privateShareHead}=await import("../scripts/seo-image-v2.mjs");
+ const v2=v2BundleReady(DIST);
  const shell=read("_app-noindex.html");
  const redirects=read("_redirects");
  assert.ok(shell.includes('name="robots" content="noindex,follow"'));
@@ -365,7 +367,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
   for(const prefix of ["","/en"]){
    const publicPath=prefix+route;
    const file=publicPath.slice(1)+".html";
-   assert.equal(read(file),shell,"missing private SPA shell at "+publicPath);
+   assert.equal(read(file),v2?privateShareHead(shell,publicPath):shell,"missing private SPA shell at "+publicPath);
    assert.ok(!redirects.split("\n").some(line=>line.startsWith(publicPath+" ")),"private route unexpectedly redirected: "+publicPath);
   }
  }
