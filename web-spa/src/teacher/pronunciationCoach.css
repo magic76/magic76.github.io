@@ -4,6 +4,8 @@
 
 .pronunciation-coach-target .pronunciation-coach-feedback{border-top:1px solid currentColor;padding-top:12px;margin:12px 0 0}.pronunciation-coach-feedback h3{font-size:14px;margin:0 0 8px}.pronunciation-coach-feedback .meta{margin-block:6px}.pronunciation-coach-note{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;font-size:14px;line-height:1.5}
 
-.pronunciation-reading-action{display:grid;gap:6px;margin-block:12px}.pronunciation-reading-action .btn{width:100%;min-height:44px}.pronunciation-reading-action .meta{margin:0}
 
-.pronunciation-coach-source,.pronunciation-coach-live{padding:14px 16px}.pronunciation-coach-source .meta{margin:6px 0 0}.pronunciation-coach-topic{display:grid;gap:6px;margin-block:10px 0}.pronunciation-coach-topic .field{width:100%;min-width:0;box-sizing:border-box}.pronunciation-start-call{width:100%;min-height:44px}.pronunciation-coach-live .live-presets{margin-top:8px}.pronunciation-reading-action{margin-block:8px}.pronunciation-coach-heading .kicker{display:none}
+
+.pronunciation-coach-source,.pronunciation-coach-live{padding:14px 16px}.pronunciation-coach-source .meta{margin:6px 0 0}.pronunciation-coach-topic{display:grid;gap:6px;margin-block:10px 0}.pronunciation-coach-topic .field{width:100%;min-width:0;box-sizing:border-box}.pronunciation-start-call{width:100%;min-height:44px}.pronunciation-coach-live .live-presets{margin-top:8px}.pronunciation-coach-heading .kicker{display:none}
+
+.pronunciation-coach-heading h1{font-size:clamp(20px,4.8vw,28px);line-height:1.25}.pronunciation-coach-live{padding:10px 12px}.pronunciation-coach-live .live-presets button{min-height:36px;padding:6px 10px}.pronunciation-passage-retry{display:grid;gap:8px}.pronunciation-coach-target{padding:14px 16px}

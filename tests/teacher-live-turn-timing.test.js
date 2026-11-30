@@ -14,7 +14,8 @@ test("more speaking time for A1 and A2; same values as Android policy",()=>{
   ["A2",1400,"END_SENSITIVITY_LOW"],
   ["B1",1000,"END_SENSITIVITY_HIGH"],
   ["B2",800,"END_SENSITIVITY_HIGH"],
-  ["auto",1200,"END_SENSITIVITY_HIGH"]]){
+  ["auto",1200,"END_SENSITIVITY_HIGH"],
+  ["reading",2500,"END_SENSITIVITY_LOW"]]){
   const value=subject.turnTimingForLevel(level);
   assert.equal(value.silenceDurationMs,ms);
   assert.equal(value.endOfSpeechSensitivity,sensitivity);

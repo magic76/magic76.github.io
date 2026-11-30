@@ -253,7 +253,7 @@ export function useLiveSession(config:Config){
    };
    // Local voice does not imply Gemini accepted a turn: show retry instead of
    // inventing speech or forcing activityEnd in server-VAD mode.
-   const sharedVoiceWatchdog=configRef.current.pageKey==="teacher"||configRef.current.sessionKind==="friend";
+   const sharedVoiceWatchdog=configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.sessionKind==="friend";
    const scheduleUnrecognizedSpeechCheck=()=>{
     cancelUnrecognizedSpeechTimer();
     if(configRef.current.sessionKind!=="friend")return;
@@ -328,7 +328,7 @@ export function useLiveSession(config:Config){
      :"\n[TABOO GAME SPEECH OVERRIDE] All game speech must be in "+tabooTongue+". After a verified game cue, answer once and wait for the learner. Do not generate your own clue questions or repeat the same question. Raw player speech is processed by the game engine, not by you."): ""),
     openingPrompt:sessionContext.openingPrompt,voice:configRef.current.voice,volume:volumeRef.current,
     protectOpening:configRef.current.protectOpening,
-    requireOpeningAudio:configRef.current.pageKey==="teacher"||configRef.current.manualReading===true,
+    requireOpeningAudio:configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.manualReading===true,
     onOpeningProtectionChange:value=>{if(isActive())setOpeningProtected(value)},
     // Native Live Google Search is disabled: a server-side 1011 can close the audio session.
     // Grounding is fetched separately on explicit user actions, never in WebSocket setup.
@@ -339,7 +339,7 @@ export function useLiveSession(config:Config){
      onToolsUnavailable:()=>{if(isActive())configRef.current.onToolsUnavailable?.()},
      onToolDiagnostics:configRef.current.onToolDiagnostics?event=>{if(isActive())configRef.current.onToolDiagnostics?.(event)}:undefined,
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
-    turnTiming:teacherVoiceSession&&!configRef.current.manualReading?turnTimingForLevel(speakingLevel):undefined,
+    turnTiming:teacherVoiceSession&&!configRef.current.manualReading?(configRef.current.pageKey==="teacher_pronunciation"?turnTimingForLevel("reading"):turnTimingForLevel(speakingLevel)):undefined,
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
     manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
@@ -432,7 +432,7 @@ export function useLiveSession(config:Config){
       if(tabooSession)session.sendControl?.(tabooDirectGuess?"[TABOO DIRECT GUESS] Continue in "+tabooTongue+" only. Make one short, natural guess with one candidate per learner description; vary the wording; no preamble, reaction or follow-up.":"[TABOO LANGUAGE] Continue in "+tabooTongue+" only. Wait for verified game prompts before offering guesses or asking follow-up questions.");
       else if(configRef.current.sessionKind==="friend"&&configRef.current.languageDirective)
         session.sendControl?.("[FRIEND RECONNECT MODE — latest user setting wins]\\n"+configRef.current.languageDirective);
-      else if(configRef.current.pageKey==="teacher"&&configRef.current.languageDirective)
+      else if((configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation")&&configRef.current.languageDirective)
         session.sendControl?.("[TEACHER RECONNECT MODE — latest user setting supersedes earlier language rules; stay on topic, do not greet or restart]\\n"+configRef.current.languageDirective);
       // A resumed session owns the unfinished turn. Do not inject a duplicate learner message.
       if(configRef.current.manualReading){awaitingTutorRef.current=false;return;}
