@@ -20,6 +20,8 @@ test("the vocabulary learner auto-advances correct answers but lets learners rev
  assert.match(src,/if\(correct\)\{/);
  assert.match(src,/autoNextTimeoutRef\.current=setTimeout/);
  assert.match(src,/advanceToQuestion\(nextPlacement\.score,nextDone\)/);
+ assert.match(src,/advanceToQuestion\(nextPlacement\.score,nextDone\);\s*\},350\);/,"Correct answers advance after a brief 350ms confirmation");
+ assert.match(src,/clearTimeout\(autoNextTimeoutRef\.current\)/);
  assert.match(src,/revealed&&picked!==word\[1\]&&<button/);
  assert.match(src,/\{revealed&&<div className="crew-learning-answer-feedback"/);
  assert.match(src,/\{word\[2\]&&<p>\{word\[2\]\}<\/p>\}/);
