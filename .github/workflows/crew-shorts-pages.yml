@@ -124,6 +124,8 @@ jobs:
       - name: Commit to Git-connected Cloudflare Pages source
         if: github.event_name != 'workflow_dispatch' || inputs.dry_run == false
         shell: bash
+        env:
+          KOOLO_PUBLISH_STAGE: ${{ vars.KOOLO_PUBLISH_STAGE }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -136,5 +138,11 @@ jobs:
           git commit -m "content(shorts): publish approved daily photo stories"
           # Only new content paths are staged; fail on conflicts instead of overwriting work.
           git pull --rebase origin master
+          if bash scripts/stage-publisher.sh shorts-pages; then
+            exit 0
+          else
+            stage_status=$?
+            [[ "$stage_status" == 3 ]] || exit "$stage_status"
+          fi
           git push origin HEAD:master
           echo "Published content commit. Cloudflare Pages Git integration should deploy this push."

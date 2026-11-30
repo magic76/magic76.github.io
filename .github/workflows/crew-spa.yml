@@ -425,6 +425,8 @@ jobs:
           if-no-files-found: ignore
       - name: Commit Crew Pages build
         if: steps.route.outputs.mode != 'docs' && (github.event_name == 'push' && github.ref_name == 'master')
+        env:
+          KOOLO_PUBLISH_STAGE: ${{ vars.KOOLO_PUBLISH_STAGE }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -441,6 +443,12 @@ jobs:
             echo "Crew build already current"
           else
             git commit -m "build: update Crew SPA"
+            if bash scripts/stage-publisher.sh spa; then
+              exit 0
+            else
+              stage_status=$?
+              [[ "$stage_status" == 3 ]] || exit "$stage_status"
+            fi
             if ! git push origin HEAD:master; then
               git fetch origin master
               if git merge-base --is-ancestor "$source_head" origin/master &&
