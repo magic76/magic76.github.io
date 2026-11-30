@@ -35,7 +35,7 @@ test("guest pronunciation uses only the existing reply grant and allowlist",()=>
 test("selected CEFR level controls the visible first prompt and generated difficulty",()=>{
  for(const id of ["A1","A2","B1","B2","C1","C2"])assert.match(page,new RegExp('id:"'+id+'"'));
  assert.match(page,/useState<\(typeof levels\)\[number\]\["id"\]>\("B1"\)/);
- assert.match(page,/selected\.id==="auto"\?level\.starter:selected\.text/);
+ assert.match(page,/selected\.id==="auto"\?"":selected\.text/);
  assert.match(page,/Difficulty specification: "\+level\.guide/);
  assert.match(page,/do not silently downgrade/);
  assert.match(page,/value=\{levelId\}/);
@@ -66,14 +66,14 @@ test("whiteboard has a permanent visible region during calls and honestly labels
 });
 
 test("teacher-generated reading uses complete level-specific paragraphs within board limits",()=>{
- const entries=[...page.matchAll(/\{id:"(A1|A2|B1|B2|C1|C2)",[^\n]*?starter:"([^"]*)",guide:"(\d+)–(\d+) words/g)];
+ const entries=[...page.matchAll(/\{id:"(A1|A2|B1|B2|C1|C2)",[^\n]*?guide:"(\d+)–(\d+) words in (\d+)–(\d+)/g)];
  assert.equal(entries.length,6);
- for(const [,id,text,min,max] of entries){
-  const count=text.trim().split(/\s+/).length;
-  assert.ok(count>=Number(min)&&count<=Number(max),id+" paragraph word count");
-  assert.ok((text.match(/[.!?](?:\s|$)/g)||[]).length>=3,id+" must have multiple sentences");
-  assert.ok(text.length<=700,id+" fits the quote block");
+ for(const [,id,min,max,minSent,maxSent] of entries){
+  assert.ok(Number(min)>=18&&Number(max)>=Number(min),id+" paragraph word range");
+  assert.ok(Number(minSent)>=3&&Number(maxSent)>=Number(minSent),id+" paragraph sentence range");
  }
+ assert.doesNotMatch(page,/starter:/);
+ assert.match(page,/Keep every quote within 700 characters/);
  assert.match(page,/always display one coherent paragraph/);
  assert.match(page,/never assign an isolated sentence/);
  assert.match(page,/Wait for the learner to finish the entire passage/);
@@ -93,13 +93,13 @@ test("manual reading has a clear start, finish, and next practice instruction",(
  assert.match(hook,/manualReading:configRef\.current\.manualReading/);
 });
 
-test("a new reading session starts with a fresh AI passage and spoken welcome, with an explicit fallback",()=>{
+test("a new reading session starts with a fresh AI passage and spoken welcome, without a fixed fallback",()=>{
  assert.match(page,/Generate a fresh original multi-sentence paragraph/);
- assert.match(page,/Never reuse the fixed example unless/);
+ assert.match(page,/Never use a fixed example/);
  assert.match(page,/warm, brief welcome/);
  assert.match(page,/preparingPassage/);
  assert.match(page,/AI 老師出題/);
- assert.match(page,/目前使用備援短文/);
+ assert.doesNotMatch(page,/目前使用備援短文/);
  assert.match(hook,/requireOpeningAudio:configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.manualReading===true/);
  assert.match(page,/live\.state==="error"&&<p className="meta" role="alert">\{live\.status\}/);
 });
@@ -127,4 +127,13 @@ test("precall hides passages and feedback, accepts an optional topic and places 
  const read=page.indexOf('data-testid="pronunciation-reading-action"');
  const passage=page.indexOf('data-testid="pronunciation-reading-target"');
  assert.ok(call>=0&&call<read&&read<passage);
+});
+
+test("teacher generated reading never exposes unrelated hardcoded content or starts without a generated quote",()=>{
+ assert.match(page,/selected\.id==="auto"\?"":selected\.text/);
+ assert.match(page,/canSend=canControl&&\(selected\.id!=="auto"\|\|Boolean\(quote\)\)/);
+ assert.match(page,/Requested topic: "\+JSON\.stringify\(topic\.trim\(\)\|\|"teacher choice"\)/);
+ assert.match(page,/requestedPassage\.current=true;live\.sendControl/);
+ assert.match(page,/重新出題/);
+ assert.doesNotMatch(page,/Fallback paragraph:|level\.starter|目前使用備援短文/);
 });
