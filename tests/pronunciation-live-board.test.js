@@ -80,7 +80,7 @@ test("teacher-generated reading uses complete level-specific paragraphs within b
 test("natural reading shares the teacher audio lifecycle and uses a longer automatic pause",()=>{
  assert.doesNotMatch(page,/manualReading:true|live\.beginReading\(|live\.finishReading\(|live\.readingPhase/);
  assert.match(page,/protectOpening:true/);
- assert.match(hook,/turnTimingForLevel\(configRef\.current\.pageKey==="teacher_pronunciation"\?"reading":speakingLevel\)/);
+ assert.match(hook,/configRef\.current\.pageKey==="teacher_pronunciation"\?turnTimingForLevel\("reading"\):turnTimingForLevel\(speakingLevel\)/);
  assert.match(hook,/sharedVoiceWatchdog=configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"/);
  assert.match(page,/Keep a queue of the remaining audible issues/);
  assert.match(page,/explicitly assign the next word or phrase/);

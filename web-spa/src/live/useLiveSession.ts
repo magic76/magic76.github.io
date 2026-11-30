@@ -339,7 +339,7 @@ export function useLiveSession(config:Config){
      onToolsUnavailable:()=>{if(isActive())configRef.current.onToolsUnavailable?.()},
      onToolDiagnostics:configRef.current.onToolDiagnostics?event=>{if(isActive())configRef.current.onToolDiagnostics?.(event)}:undefined,
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
-    turnTiming:teacherVoiceSession&&!configRef.current.manualReading?turnTimingForLevel(configRef.current.pageKey==="teacher_pronunciation"?"reading":speakingLevel):undefined,
+    turnTiming:teacherVoiceSession&&!configRef.current.manualReading?(configRef.current.pageKey==="teacher_pronunciation"?turnTimingForLevel("reading"):turnTimingForLevel(speakingLevel)):undefined,
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
     manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
