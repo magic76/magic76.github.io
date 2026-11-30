@@ -1,6 +1,6 @@
 // Explicit offline regression groups. Preserve existing CI gates during rollout.
 export const groups = {
-  release: ['merge-ready.test.js','ci-fast-path.test.js','crew-spa-publish-race.test.js'],
+  release: ['publisher-staging.test.js','merge-ready.test.js','ci-fast-path.test.js','crew-spa-publish-race.test.js'],
   labs: ['ai-talk-lab.test.mjs'],
   live: ['crew-live.lifecycle.test.js','crew-live.microphone-routing.test.js','tv-phone-mic.test.js','tv-chromium53.test.js','use-live-session-lifecycle.test.js','live-mobile-volume.test.js','mic-denied-text-handoff.test.js','crew-live-text-stream.test.js','collapsible-call-composer.test.js','live-learning-feedback.test.mjs'],
   teacher: ['teacher-inline-board.test.js','teacher-opening-protection.test.js','teacher-teaching-director.test.js','teacher-live-guided-course.test.js','teacher-live-language-mode.test.js','teacher-target-languages.test.js','crew-learn-first-language-gate.test.js','teacher-japanese-english-onboarding.test.js','crew-vocabulary-choices.test.js','teacher-parity-v21.test.js','learning-hub-integration.test.js','english-self-study-quiz.test.js','english-confusing-words.test.js','english-writing-practice.test.js','english-scenarios.test.js','english-lookup-tools.test.js','english-pronunciation-practice.test.js','english-free-games.test.js','english-workplace-practice.test.js','english-irregular-verbs.test.js','english-level-check.test.js','english-listening.test.js','english-mixed-quiz.test.js'],
@@ -28,7 +28,7 @@ export function plan(paths, available) {
     if (/^tests\/[^/]+\.test\.(?:js|mjs)$/.test(p)) { if (available.has(p.slice(6))) selected.add(p); continue; }
     if (/^(?:package(?:-lock)?\.json|vite\.web\.config\.ts|web-spa\/tsconfig\.json)$/.test(p)) full = true;
     if (/^crew-live|^web-spa\/src\/live\/|^features\/(?:live|teacher)\//.test(p)) add('live','teacher','friends');
-    if (/^(?:scripts\/(?:merge-ready|ci-fast-path)\.cjs|\.github\/workflows\/(?:merge-ready-(?:shadow|tests)|crew-spa)\.yml)$/.test(p)) add('release');
+    if (/^(?:scripts\/(?:merge-ready|ci-fast-path)\.cjs|scripts\/stage-publisher\.sh|\.github\/workflows\/(?:merge-ready-(?:shadow|tests)|crew-spa|crew-shorts-pages|crew-briefing-daily|crew-shorts-daily-generate)\.yml)$/.test(p)) add('release');
     if (p.startsWith(source+'labs/')) add('labs');
     if (p.startsWith(source+'teacher/')) add('teacher','live');
     if (p.startsWith(source+'friends/')) add('friends','live');

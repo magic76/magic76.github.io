@@ -41,6 +41,8 @@ jobs:
       - name: Report research SEO eligibility
         run: node scripts/research-quality-report.mjs
       - name: Commit the report and compiled site
+        env:
+          KOOLO_PUBLISH_STAGE: ${{ vars.KOOLO_PUBLISH_STAGE }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -55,5 +57,11 @@ jobs:
             git restore --worktree -- crew-app
             git clean -fd -- crew-app/assets
             git pull --rebase origin master
+            if bash scripts/stage-publisher.sh briefing; then
+              exit 0
+            else
+              stage_status=$?
+              [[ "$stage_status" == 3 ]] || exit "$stage_status"
+            fi
             git push origin HEAD:master
           fi
