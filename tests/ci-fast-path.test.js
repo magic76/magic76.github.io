@@ -51,3 +51,12 @@ test('workflow keeps stable build job and master publishing; only fast paths ski
   }
   assert.match(y,/Commit Crew Pages build\n        if: steps.route.outputs.mode != 'docs' && \(github.event_name == 'push' && github.ref_name == 'master'\)/);
 });
+
+test('ordinary PR CI has no historical branch-name gates or remote Android dependency',()=>{
+  const y=fs.readFileSync('.github/workflows/crew-spa.yml','utf8');
+  assert.doesNotMatch(y,/github\.event\.pull_request\.head\.ref|--upstream|CREW_CONTRACT_READ_TOKEN/);
+  assert.match(y,/node scripts\/verify-teacher-contract\.cjs\n\s+node scripts\/verify-teacher-interfaces\.cjs/);
+  assert.match(y,/node scripts\/quality\.mjs ci "\$BASE_SHA"/);
+  assert.match(y,/Validate Cloudflare deployment when relevant[\s\S]*?steps\.route\.outputs\.cloudflare == 'true'[\s\S]*?npm run build:cloudflare[\s\S]*?npm run test:cloudflare/);
+  assert.match(y,/git diff --name-only --no-renames "\$base" HEAD/);
+});

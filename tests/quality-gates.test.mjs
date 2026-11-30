@@ -10,3 +10,15 @@ test('changed tests run directly and generated files are not linted',()=>{assert
 test('shared changes and dependency changes broaden coverage',()=>{assert.ok(plan(['web-spa/src/components/Button.tsx'],available).groups.includes('live'));assert.equal(plan(['package-lock.json'],available).full,true);});
 test('baseline comparison preserves duplicates and blocks new identities',()=>{assert.deepEqual(additions(['a','a','b'],['a','a','a','c']),['a','c']);assert.deepEqual(additions(['a'],['a']),[]);});
 test('docs only does not launch unrelated suites',()=>assert.deepEqual(plan(['docs/quality-gates.md'],available).tests,[]));
+
+test('scoped checks do not depend on PR naming',()=>{
+  for(const [file,required] of [
+    ['functions/api/feedback/index.js','crew-feedback-telegram.test.js'],
+    ['web-spa/src/analytics/usageExport.ts','crew-usage.test.js'],
+    ['web-spa/src/fortune/FortunePage.tsx','koolo-ecpay-stage.test.mjs'],
+    ['scripts/video-tts.mjs','video-tts.test.mjs'],
+    ['web-spa/public/manifest.json','crew-pwa.test.js'],
+    ['social/og/v2/home.jpg','seo-live.test.js'],
+    ['web-spa/src/teacher/LivePage.tsx','teacher-inline-board.test.js']
+  ]) assert.ok(plan([file],available).tests.includes('tests/'+required),file);
+});
