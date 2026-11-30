@@ -89,6 +89,8 @@ jobs:
       - name: Commit approved photos and due public feed
         if: inputs.mode == 'publish'
         shell: bash
+        env:
+          KOOLO_PUBLISH_STAGE: ${{ vars.KOOLO_PUBLISH_STAGE }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
@@ -100,6 +102,12 @@ jobs:
           fi
           git commit -m 'content(shorts): generate verified daily AI photo stories'
           git pull --rebase origin master
+          if bash scripts/stage-publisher.sh shorts-ai; then
+            exit 0
+          else
+            stage_status=$?
+            [[ "$stage_status" == 3 ]] || exit "$stage_status"
+          fi
           git push origin HEAD:master
       - name: Upload generated stories, images and QA manifest
         if: always()
