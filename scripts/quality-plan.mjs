@@ -28,7 +28,7 @@ export function plan(paths, available) {
     if (/^tests\/[^/]+\.test\.(?:js|mjs)$/.test(p)) { if (available.has(p.slice(6))) selected.add(p); continue; }
     if (/^(?:package(?:-lock)?\.json|vite\.web\.config\.ts|web-spa\/tsconfig\.json)$/.test(p)) full = true;
     if (/^crew-live|^web-spa\/src\/live\/|^features\/(?:live|teacher)\//.test(p)) add('live','teacher','friends');
-    if (/^(?:scripts\/(?:merge-ready|ci-fast-path)\.cjs|scripts\/stage-publisher\.sh|scripts\/check-bundle\.mjs|\.github\/workflows\/(?:merge-ready-(?:shadow|tests)|crew-spa|crew-shorts-pages|crew-briefing-daily|crew-shorts-daily-generate)\.yml)$/.test(p)) add('release');
+    if (/^(?:scripts\/(?:merge-ready|ci-fast-path)\.cjs|scripts\/stage-publisher\.sh|scripts\/check-bundle\.mjs|\.github\/workflows\/(?:merge-ready-shadow|crew-spa|crew-shorts-pages|crew-briefing-daily|crew-shorts-daily-generate)\.yml)$/.test(p)) add('release');
     if (p.startsWith(source+'labs/')) add('labs');
     if (p.startsWith(source+'teacher/')) add('teacher','live');
     if (p.startsWith(source+'friends/')) add('friends','live');

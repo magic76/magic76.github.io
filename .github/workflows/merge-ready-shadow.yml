@@ -1,20 +1,16 @@
-name: Merge readiness shadow
-
-# Informational observer plus separately opted-in trusted handoff. Native auto-merge remains off.
-# Never check out PR code or execute PR-controlled strings in this workflow.
+name: Merge after successful build
+# Only trusted master code receives the existing environment merge token.
 on:
+  workflow_run:
+    workflows: [Crew SPA build]
+    types: [completed]
   pull_request_target:
     branches: [master]
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, edited, review_requested, review_request_removed]
-  issue_comment:
-    types: [created, edited, deleted]
-  workflow_run:
-    workflows: [Crew SPA build, Crew Shorts Pages publish, Koolo quality debt audit, Koolo full regression, Crew Souls Native Vision Lab APK, Merge readiness policy tests, Lean home browser parity]
-    types: [completed]
+    types: [labeled, unlabeled, ready_for_review, reopened]
   workflow_dispatch:
     inputs:
       pr_number:
-        description: Open master PR number to assess
+        description: Open master PR number to retry
         required: true
         type: number
 
@@ -22,54 +18,24 @@ permissions:
   contents: read
   actions: read
   pull-requests: read
-  statuses: write
 
 jobs:
-  observe:
-    if: >-
-      github.ref == 'refs/heads/master' &&
-      (github.event_name != 'issue_comment' ||
-       (github.event.issue.pull_request && github.event.comment.user.login == github.repository_owner &&
-        (startsWith(github.event.comment.body, '/merge-ready ') || startsWith(github.event.comment.body, '/merge-hold ')))) &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/github-script@v8
-        with:
-          script: |
-            await require('./scripts/merge-ready.cjs').execute({github, context, core});
-
   handoff:
-    needs: observe
     if: >-
       github.ref == 'refs/heads/master' &&
       (vars.KOOLO_EVENT_MERGE == 'on' || startsWith(vars.KOOLO_EVENT_MERGE, 'pilot:')) &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.conclusion == 'success') ||
-       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-        github.event.action != 'deleted' && github.event.comment.user.login == github.repository_owner &&
-        startsWith(github.event.comment.body, '/merge-ready ')))
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
       group: koolo-event-squash-master
       queue: max
     environment: koolo-merge
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
-      statuses: read
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.sha }}
+          ref: master
           persist-credentials: false
       - uses: actions/github-script@v8
         env:
@@ -77,9 +43,5 @@ jobs:
           KOOLO_EVENT_MERGE: ${{ vars.KOOLO_EVENT_MERGE }}
         with:
           script: |
-            if (!process.env.KOOLO_MERGE_TOKEN) {
-              core.setFailed('Dedicated environment merge token missing; no merge attempted');
-              return;
-            }
             await require('./scripts/merge-ready.cjs').execute({github, context, core,
-              handoff:{selection:process.env.KOOLO_EVENT_MERGE,token:process.env.KOOLO_MERGE_TOKEN}});
+              selection:process.env.KOOLO_EVENT_MERGE, token:process.env.KOOLO_MERGE_TOKEN});
