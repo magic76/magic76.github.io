@@ -163,7 +163,7 @@ export async function run({outputDir=out}={}){
  const {items,deepCount}=composeEdition(candidates,reviewed);
  if(items.length<4)console.warn("Below editorial target (4-6): only",items.length,"verifiable topics available");
  const briefCount=items.length-deepCount;
- const edition={date,generatedAt:new Date().toISOString(),edition:"public",notes:"今日從公開研究與官方更新挑選主題，包含 "+deepCount+" 篇繁中研究分析與 "+briefCount+" 則來源快訊。研究分析仍需核對原文；快訊僅供選題、不可視為 Crew 已實測的結論。",items};
+ const edition={date,generatedAt:new Date().toISOString(),edition:"public",notes:"每日精選公開 AI 研究與官方最新消息。內容僅供學習與參考，詳細資訊請以原始來源為準。",items};
  await writeFile(join(outputDir,date+".json"),JSON.stringify(edition,null,2)+"\n");
  index={days:unique([date,...(index.days||[])]).sort().reverse().slice(0,90),updatedAt:edition.generatedAt};
  await writeFile(join(outputDir,"index.json"),JSON.stringify(index,null,2)+"\n");
