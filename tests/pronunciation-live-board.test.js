@@ -54,3 +54,13 @@ test("pronunciation-specific policy replaces generic board speech and asks for p
  assert.match(page,/change the teaching technique rather than repeating/);
  assert.match(page,/fallbackPolicy=coachRules/);
 });
+
+test("whiteboard has a permanent visible region and honestly labels missing material",()=>{
+ assert.match(page,/<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
+ assert.doesNotMatch(page,/\{feedback\.length>0&&<section className="section pronunciation-coach-feedback"/);
+ assert.match(page,/動態糾音白板/);
+ assert.match(page,/老師語音字幕 · 尚無白板教材/);
+ assert.match(page,/quote alone is insufficient/);
+ assert.match(page,/include at least one non-quote feedback block/);
+ assert.ok(page.indexOf('data-testid="pronunciation-feedback"')<page.indexOf('className="section live-stage pronunciation-coach-live"'));
+});
