@@ -51,6 +51,6 @@ export function DailySelfStudyPanel({locale}:{locale:string}){
   <ol>{DAILY_STUDY_TASKS.map((id,i)=><li key={id}><div><Link to={tasks[i].to}><strong>{tasks[i].label}</strong><small>{minutes[i]} {zh?"分鐘":ja?"分":"min"} · {tasks[i].note}</small></Link></div><label><input type="checkbox" checked={state.completed[state.minutes].includes(id)} onChange={e=>{const checked=e.target.checked;update(current=>checkDailyTask(current,id,checked))}}/><span>{zh?"完成":ja?"完了":"Done"}</span></label></li>)}</ol>
   {progress.done===progress.total&&<p role="status">{zh?"今日計畫已完成！":ja?"今日の学習が完了しました！":"Today's plan is complete!"}</p>}
   {!available&&<p role="status" className="meta">{zh?"無法儲存，重載可能遺失今日進度。":ja?"保存できないため、再読み込みで進捗が失われる場合があります。":"Storage unavailable. Reloading may clear today's progress."}</p>}
-  <p className="meta">{zh?"分鐘為建議時間；完成後自行勾選，不會自動計為 AI 課程成績。":ja?"時間は目安です。終了後に自分でチェックしてください。":"Times are suggestions. Mark tasks yourself; this is not an AI course grade."}</p>
+  <p className="meta">{zh?"時間僅供參考，完成後自行勾選。":ja?"時間は目安です。終了後に自分でチェックしてください。":"Times are suggestions. Mark tasks yourself."}</p>
  </section>;
 }

@@ -78,7 +78,7 @@ export function PracticePage(){
  <section className="section crew-practice-shortcuts"><div className="section-head"><h2>{t("practice.quick")}</h2><small>{t("practice.choose")}</small></div><div className="grid two-col">
   <Link className="feature-card teacher-material" to="/teacher/textbook"><span className="feature-icon"><Icon name="book"/></span><strong>{t("practice.textbook")}</strong><span>{t("practice.textbookDesc")}</span></Link>
   {target==="英文"&&<Link className="feature-card teacher-vocab" to="/teacher/vocabulary"><span className="feature-icon"><Icon name="cards"/></span><strong>{t("practice.vocab")}</strong><span>{t("practice.vocabDesc")}</span></Link>}
-  {target==="英文"&&<Link className="feature-card teacher-vocab" to="/teacher/confusing-words/"><span className="feature-icon"><Icon name="book"/></span><strong>{chinese?"易混淆單字":"Confusing English words"}</strong><span>{chinese?"免費用法比較與互動測驗":"Free usage comparisons and quizzes"}</span></Link>}
+  {target==="英文"&&<Link className="feature-card teacher-vocab" to="/teacher/confusing-words/"><span className="feature-icon"><Icon name="book"/></span><strong>{chinese?"易混淆單字":"Confusing English words"}</strong><span>{chinese?"用法比較與互動測驗":"Usage comparisons and quizzes"}</span></Link>}
   {target==="英文"&&<Link className="feature-card teacher-scene" to="/teacher/course"><span className="feature-icon"><Icon name="scene"/></span><strong>{t("practice.course")}</strong><span>{t("practice.courseDesc")}</span></Link>}
   <Link className="feature-card" to="/teacher/pronunciation"><span className="feature-icon"><Icon name="mic"/></span><strong>{t("practice.pronunciation")}</strong><span>{t("practice.pronunciationDesc")}</span></Link>
  </div></section>

@@ -17,14 +17,14 @@ export function EnglishSelfStudyGamesPage(){
  function submit(){if(done||result!==null)return;const correct=spelling?checkSpelling(typed,spelling):sentence?checkSentenceOrder(selected,sentence):false;setResult(correct);if(correct)setScore(v=>v+1)}
  function next(){setIndex(v=>v+1);setTyped("");setSelected([]);setResult(null);setSaveStatus("");setSpeechError(false)}
  function save(){if(!target)return;try{const list=learningDeck(),exists=list.some(x=>x.originalText.trim().toLowerCase()===target.toLowerCase()&&(x.language||"en")==="en");if(!exists&&list.length>=200){setSaveStatus(zh?"收藏已達 200 筆上限；不會覆蓋舊資料。":"Saved items reached the 200-item limit; nothing was overwritten.");return}
-  if(!exists)addDeckItem({category:spelling?"vocab":"phrase",originalText:target,translation,notes:"免費英文自學遊戲",language:"en"});
+  if(!exists)addDeckItem({category:spelling?"vocab":"phrase",originalText:target,translation,notes:"英文自學遊戲",language:"en"});
   setSaveStatus(zh?"已收藏到既有複習清單。":"Saved to the existing review deck.");
  }catch{setSaveStatus(zh?"目前無法保存，仍可繼續練習。":"Could not save; you can keep playing.")}}
  async function play(){try{setSpeechError(false);await speakLearningText(target,"en")}catch{setSpeechError(true)}}
  return <main className="crew-learning-focus crew-english-games">
   <Link className="btn secondary small" to="/learn">{zh?"← 返回學習":"← Back to learning"}</Link>
-  <header className="crew-learning-page-heading"><span className="kicker">A1–B2 · {zh?"免費英文遊戲":"Free English games"}</span><h1>{zh?"拼字與句子重組":"Spelling & sentence builder"}</h1>
-  <p>{zh?"使用既有易混淆詞與情境對話題庫；免費重玩，不用 AI、登入、Key 或麥克風。":"Replay games from existing vocabulary and dialogue banks without AI, sign-in, key or microphone."}</p></header>
+  <header className="crew-learning-page-heading"><span className="kicker">A1–B2 · {zh?"英文遊戲":"English games"}</span><h1>{zh?"拼字與句子重組":"Spelling & sentence builder"}</h1>
+  <p>{zh?"透過拼字與句子重組，練習常用單字與情境對話。":"Practice common words and everyday dialogues through spelling and sentence-building games."}</p></header>
   <div className="crew-english-game-tabs" role="group" aria-label={zh?"遊戲模式":"Game mode"}>
    <button className="btn secondary small" type="button" aria-pressed={mode==="spelling"} onClick={()=>restart("spelling")}>{zh?"單字拼字":"Spelling"}</button>
    <button className="btn secondary small" type="button" aria-pressed={mode==="sentence"} onClick={()=>restart("sentence")}>{zh?"句子重組":"Sentence builder"}</button>

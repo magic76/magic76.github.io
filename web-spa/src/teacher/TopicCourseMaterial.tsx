@@ -24,6 +24,6 @@ export function TopicCourseMaterial({lesson,locale}:{lesson:CourseLesson;locale:
   </section>
   {questions.length>0&&<SelfStudyQuiz key={lesson.id} questions={questions} locale={locale} teacherTopic={lesson.titleEn}/>}
   {writing&&<SelfStudyQuiz key={lesson.id+"-writing"} questions={writing.questions} locale={locale} teacherTopic={lesson.titleEn}/> }
-  <p className="meta">{zh?"參考答案並非唯一正解。閱讀教材不會消耗 AI 額度，也不會自動判定課程完成。":ja?"解答例は唯一の正解ではありません。教材の閲覧ではAI利用枠を消費せず、コース完了にもなりません。":"Sample answers are not the only valid answers. Reading uses no AI quota and does not award course completion."}</p>
+  <p className="meta">{zh?"參考答案並非唯一正解。":ja?"解答例は唯一の正解ではありません。":"Sample answers are not the only valid answers."}</p>
  </article>;
 }

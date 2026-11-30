@@ -26,7 +26,6 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
   {!question?<div className="crew-learning-answer-feedback">
    <strong role="status">{zh?"答對":ja?"正解":"Correct"} {result.correct} / {result.total}</strong>
    {answerContext}
-   <p>{zh?"本次自學結果，不計入 AI 課程評分。":ja?"自主学習の結果です。AIコースの評価には反映されません。":"Self-study result only; not an AI course grade."}</p>
    {teacherTopic&&<StudyTeacherFollowUp topic={teacherTopic} locale={locale} mistake={questions.find(item=>result.incorrect.includes(item.id))}/>}
    {result.incorrect.length>0&&<button type="button" className="btn secondary small" onClick={()=>setRetryQuestions(incorrectQuizQuestions(state,questions))}>{zh?"只重做錯題":ja?"間違えた問題だけ復習":"Retry mistakes"} ({result.incorrect.length})</button>}
    <button type="button" className="btn secondary small" onClick={restart}>{zh?"重新練習":ja?"もう一度練習":"Try again"}</button>
