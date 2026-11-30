@@ -38,8 +38,8 @@ export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:s
   {structuredCourses}
   <nav className="crew-learn-teacher-shortcuts" aria-label={zh?"跟老師一起學":ja?"講師と学ぶ":"Learn with your teacher"}>
    <Link to="/teacher/live"><Icon name="mic"/><span>{zh?"自由口說":ja?"自由会話":"Free conversation"}</span></Link>
-   <Link to="/teacher/course"><Icon name="scene"/><span>{zh?"情境課程":ja?"シーン別レッスン":"Scenario lessons"}</span></Link>
-   {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link key={tool.to} to={tool.to}><Icon name={tool.icon}/><span>{tool.title}</span></Link>)}
+   <Link to="/teacher/course"><Icon name="messages-square"/><span>{zh?"情境課程":ja?"シーン別レッスン":"Scenario lessons"}</span></Link>
+   {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link key={tool.to} to={tool.to}><Icon name={tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"}/><span>{tool.title}</span></Link>)}
   </nav>
   {englishSelfStudy&&<DailySelfStudyPanel locale={locale}/>}
   {englishSelfStudy&&<Link className="crew-learn-daily-speaking" to="/teacher/live?intent=review"><Icon name="mic"/><span><strong>{zh?"加練：跟老師口說":ja?"追加練習：講師と会話":"Optional: speaking with your teacher"}</strong><small>{zh?"把學過的內容用在對話中（不影響自學完成）":ja?"学んだ内容を会話で活用（自主学習の進捗とは別）":"Use what you learned in conversation (separate from self-study progress)"}</small></span></Link>}
