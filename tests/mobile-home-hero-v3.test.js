@@ -99,8 +99,10 @@ test("compact phone hero keeps all four scenes and fits a 16:11 first-screen car
  assert.match(art,/@keyframes cmh-v4-scene/);
  assert.match(art,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(jsx,/teacher-olivia\.jpg/);
- assert.doesNotMatch(jsx,/\{id:"timeline",zh:"時光機"/);
- assert.match(jsx,/\{id:"scenarios",zh:"情境課程"/);
+ const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
+ assert.match(jsx,/HOME_SHORTCUTS as APPS/);
+ assert.doesNotMatch(shortcuts,/\{id:"timeline",zh:"時光機"/);
+ assert.match(shortcuts,/\{id:"scenarios",zh:"情境課程"/);
 });
 
 test("four tonal particle palettes and compact title breathing room preserve reduced motion",()=>{
