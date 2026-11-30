@@ -25,7 +25,7 @@ test("EN-24 is reachable, optional device playback and self-marking only; origin
  assert.match(app,/path="pronunciation" element=\{<PronunciationPage/);
  assert.match(hub,/to="\/teacher\/pronunciation-practice"/);
  assert.match(page,/speakLearningText\(text,"en-US",\{speed\}\)/);
- assert.match(page,/type="checkbox"/);assert.match(page,/no automatic pronunciation score/);
+ assert.match(page,/<ManualStudyMark/);assert.match(read(base+"ManualStudyMarks.tsx"),/type="checkbox"/);assert.match(page,/no automatic pronunciation score/);
  assert.doesNotMatch(page,/useLiveSession|CrewAI|getUserMedia|MediaRecorder|mediaDevices|fetch\s*\(/);
  assert.match(read("scripts/prepare-cloudflare.mjs"),/"pronunciation-practice"/);
  assert.match(read("scripts/quality-plan.mjs"),/english-pronunciation-practice\.test\.js/);
