@@ -1453,3 +1453,45 @@ test("stalled voice turn checks at 8s and resumes at 15s without synthetic input
  assert.equal(resumed.sent.some(x=>x.clientContent),false);
  await session.stop({silentStatus:true,emitTerminal:false});
 });
+
+test("manual reading holds one activity through pauses and submits only on explicit finish",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),phases=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualReading:true,deps,onReadingPhase:p=>phases.push(p)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();
+  assert.deepEqual(socket.sent[0].setup.realtimeInputConfig,{automaticActivityDetection:{disabled:true}});
+  socket.message({setupComplete:{}});await starting;
+  const voiced=new Float32Array(960).fill(.05),silence=new Float32Array(960);
+  session._handleMicFrame(voiced,48000,.05);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.audio).length,0);
+  assert.equal(session.beginReading(),true);
+  assert.equal(session.beginReading(),false);
+  session._handleMicFrame(voiced,48000,.05);
+  session.lastLearnerVoiceAt=Date.now()-5000;
+  session._handleMicFrame(silence,48000,0);
+  session.setMicMuted(true);
+  session.setMicMuted(false);
+  session._handleMicFrame(voiced,48000,.05);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.activityStart).length,1);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.activityEnd||m.realtimeInput?.audioStreamEnd).length,0);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.audio).length,3);
+  assert.equal(session.sendControl("next"),false);
+  assert.equal(session.finishReading(),true);
+  assert.equal(session.finishReading(),false);
+  assert.equal(session.beginReading(),false);
+  session._handleMicFrame(voiced,48000,.05);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.audio).length,3);
+  assert.deepEqual(socket.sent.at(-1),{realtimeInput:{activityEnd:{}}});
+  socket.message({serverContent:{turnComplete:true}});
+  await wait(15);
+  assert.equal(session.beginReading(),false,"tool-only completion must not reopen microphone");
+  socket.message({serverContent:{outputTranscription:{text:"Try the word again."},turnComplete:true}});
+  await wait(30);
+  assert.deepEqual(phases,["ready","reading","reviewing","ready"]);
+  assert.equal(session.sendControl("Next passage"),true);
+  assert.equal(socket.sent.at(-1).clientContent.turnComplete,true);
+  assert.equal(session.beginReading(),false);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
