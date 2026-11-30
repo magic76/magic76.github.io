@@ -103,3 +103,13 @@ test("a new reading session starts with a fresh AI passage and spoken welcome, w
  assert.match(hook,/requireOpeningAudio:configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.manualReading===true/);
  assert.match(page,/live\.state==="error"&&<p className="meta" role="alert">\{live\.status\}/);
 });
+
+test("pronunciation uses the selected teacher Live model, while guest grants remain authoritative",()=>{
+ const scope=hook.slice(hook.indexOf("const teacherVoiceSession="),hook.indexOf("const levelSetting="));
+ assert.match(scope,/pageKey==="teacher_pronunciation"/);
+ assert.match(hook,/models:teacherVoiceSession\?\[useTeacherStore\.getState\(\)\.liveModel\]:undefined/);
+ assert.match(hook,/maxLiveAttempts:teacherVoiceSession\?1:2/);
+ assert.match(hook,/grant\?\{models:\[grant\.model\]/);
+ assert.match(hook,/turnTiming:teacherVoiceSession&&!configRef\.current\.manualReading\?/);
+ assert.match(page,/Generate a fresh paragraph at the selected difficulty and display it as a quote in render_reply/);
+});
