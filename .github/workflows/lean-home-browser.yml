@@ -1,0 +1,35 @@
+name: Lean home browser parity
+on:
+  pull_request:
+    paths:
+      - 'web-spa/src/pages/HomePage.tsx'
+      - 'scripts/lean-home-browser.mjs'
+      - '.github/workflows/lean-home-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: startsWith(github.head_ref, 'chatgpt/perf-01-legacy-home-mount')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1 esbuild@0.27.2
+      - run: npx playwright install --with-deps chromium
+      - name: Build exact candidate and base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach ../lean-base "$BASE_SHA"
+          (cd ../lean-base && npm ci && npm run build:cloudflare)
+          npm run build:cloudflare
+          npm run test:cloudflare
+      - name: Compare browser and SSG behavior
+        run: node scripts/lean-home-browser.mjs ../lean-base/dist
