@@ -1495,3 +1495,43 @@ test("manual reading holds one activity through pauses and submits only on expli
   assert.equal(session.beginReading(),false);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("reading review allows a full analysis deadline and preserves input through board tool-only completion",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),timers=new Map(),turns=[];
+ deps.setTimeout=(fn,ms)=>{if([8000,7000,45000].includes(ms)){const id=Symbol();timers.set(id,{fn,ms});return id}return setTimeout(fn,ms)};
+ deps.clearTimeout=id=>{if(typeof id==="symbol")timers.delete(id);else clearTimeout(id)};
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualReading:true,turnWatchdog:true,deps,onToolCall:()=>({ok:true}),onTurnComplete:t=>turns.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.beginReading(),true);
+  session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
+  assert.equal(session.finishReading(),true);
+  assert.deepEqual([...timers.values()].map(t=>t.ms),[45000]);
+  socket.message({serverContent:{inputTranscription:{text:"I read the whole paragraph."}}});
+  socket.message({toolCall:{functionCalls:[{id:"board",name:"render_reply",args:{}}]},serverContent:{turnComplete:true}});
+  assert.equal(turns.length,0);
+  assert.equal(session.beginReading(),false);
+  assert.deepEqual([...timers.values()].map(t=>t.ms),[45000]);
+  socket.message({serverContent:{outputTranscription:{text:"Try the last word."},turnComplete:true}});
+  await wait(20);
+  assert.equal(turns.length,1);
+  assert.equal(turns[0].input,"I read the whole paragraph.");
+  assert.equal(timers.size,0);
+  assert.equal(session.beginReading(),true);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+test("reading opening tool completion does not send a second welcome",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]);
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualReading:true,protectOpening:true,requireOpeningAudio:true,openingPrompt:"Welcome and create a paragraph",deps,onToolCall:()=>({ok:true})});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.beginReading(),false);
+  socket.message({toolCall:{functionCalls:[{id:"opening",name:"render_reply",args:{}}]},serverContent:{turnComplete:true}});
+  assert.equal(socket.sent.filter(m=>m.clientContent).length,1);
+  assert.equal(session.beginReading(),false);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
