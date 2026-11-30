@@ -42,13 +42,14 @@ test("save-data and slow networks do not warm",async t=>{
 });
 test("measures only matching primary tab clicks and next-frame estimate",async t=>{
  const b=browser(t),m=await fresh();
- const click={button:0,altKey:false,ctrlKey:false,metaKey:false,shiftKey:false,defaultPrevented:false};
  const commit="koolo:primary:commit:learn",paint="koolo:primary:paint-estimate:learn";
  t.after(()=>{performance.clearMeasures(commit);performance.clearMeasures(paint)});
- m.beginPrimaryNavigation({...click,ctrlKey:true},"/","/learn");m.finishPrimaryNavigation("/learn");
+ m.beginPrimaryNavigation("/","/teacher/live");m.finishPrimaryNavigation("/learn");
  assert.equal(performance.getEntriesByName(commit).length,0);
- m.beginPrimaryNavigation(click,"/","/learn");m.finishPrimaryNavigation("/learn");
+ const start=performance.now();
+ m.beginPrimaryNavigation("/","/learn",start);m.finishPrimaryNavigation("/learn",start+5);
  assert.equal(performance.getEntriesByName(commit).length,1);
+ assert.equal(performance.getEntriesByName(commit)[0].duration,5);
  b.frames.shift()();b.frames.shift()();
  assert.equal(performance.getEntriesByName(paint).length,1);
  assert.equal(m.isPrimaryRoute("/learn/"),true);assert.equal(m.isPrimaryRoute("/teacher/live"),false);
@@ -58,6 +59,10 @@ test("shared lazy loader, primary-only motion and desktop/mobile timing are wire
  assert.match(app,/CrewSectionPage=lazy\(loadPrimarySections\)/);
  assert.match(app,/schedulePrimaryRouteWarmup\(loadPrimarySections\)/);
  assert.match(app,/<HomePage\/><WarmPrimaryRoutes\/>/);
+ assert.match(app,/import\("\.\/runtime\/primaryNavigation"\)/);
+ assert.match(chrome,/import\("\.\.\/runtime\/primaryNavigation"\)/);
+ assert.doesNotMatch(app+chrome,/from\s*"[^"]*primaryNavigation"/);
+ assert.match(chrome,/event\.ctrlKey/);
  assert.equal((chrome.match(/beginPrimaryNavigation\(event,pathname,item.to\)/g)||[]).length,2);
  assert.match(chrome,/finishPrimaryNavigation\(location.pathname\)/);
  assert.match(css,/data-primary-route="true"\].*animation:none/);

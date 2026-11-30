@@ -12,7 +12,6 @@ import{RouteErrorBoundary}from"./components/RouteErrorBoundary";
 import{OptionalWidgetBoundary}from"./components/OptionalWidgetBoundary";
 import{GameRouteMonitor,GameRouteReady}from"./analytics/gameRouteDiagnostics";
 import{AppChrome}from"./components/AppChrome";
-import{schedulePrimaryRouteWarmup}from"./runtime/primaryNavigation";
 
 
 const CrewUpdateNotice=lazy(()=>import("./components/CrewUpdateNotice").then(m=>({default:m.CrewUpdateNotice})));
@@ -75,7 +74,12 @@ const CrewSectionPage=lazy(loadPrimarySections);
 function WarmPrimaryRoutes(){
  useEffect(()=>{
   if(import.meta.env.MODE==="tv-compat")return;
-  return schedulePrimaryRouteWarmup(loadPrimarySections);
+  let cancelled=false;
+  let cleanup:(()=>void)|undefined;
+  void import("./runtime/primaryNavigation").then(module=>{
+   if(!cancelled)cleanup=module.schedulePrimaryRouteWarmup(loadPrimarySections);
+  }).catch(()=>{});
+  return()=>{cancelled=true;cleanup?.()};
  },[]);
  return null;
 }

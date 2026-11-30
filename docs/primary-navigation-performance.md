@@ -4,7 +4,7 @@ Scope: home, chat, learn, explore, me. No new runtime dependency, no change to d
 
 - Homepage commits first. After window load, an idle callback (or 1.5s fallback) warms the **single** shared tab lazy import and its existing lesson namespace. No preloading on hidden pages, save-data, 2G or TV compatibility mode. Failed warming is optional.
 - Main tabs have no entry/card fade; detailed feature pages keep their motion.
-- Both nav bars record local User Timing measures; no telemetry or storage.
+- Both nav bars record local User Timing measures; no telemetry or storage. The optional helper is dynamically imported, not in the initial static bundle. Click and commit timestamps are captured synchronously before the helper resolves.
 
 ## Reproducible baseline / comparison
 
@@ -18,4 +18,4 @@ performance.getEntriesByType("measure")
   .map(({name,duration}) => ({name,ms:Math.round(duration)}))
 ```
 
-Commit is click to the destination effect (not all content/images ready); paint-estimate is two animation frames after commit, not a guaranteed paint metric. Latest sample per route/phase, so collect every round. Back/forward and links outside the global nav are not instrumented in P0. Use the browser trace to verify actual paint and long tasks. Goal: warm main-tab switch around 100ms, no unnecessary loader; do not enforce brittle timing on shared CI runners. Run `npm run check:web`, `npm run build:web`, `npm run check:bundle`, and `node --test tests/primary-navigation-p0.test.mjs`. The historical browser baseline is not yet measured.
+Commit is click to the destination effect (not all content/images ready); paint-estimate is two animation frames after the diagnostic helper processes the commit, not a guaranteed paint metric (the first cold diagnostic import can add delay). Latest sample per route/phase, so collect every round. Back/forward and links outside the global nav are not instrumented in P0. Use the browser trace to verify actual paint and long tasks. Goal: warm main-tab switch around 100ms, no unnecessary loader; do not enforce brittle timing on shared CI runners. Run `npm run check:web`, `npm run build:web`, `npm run check:bundle`, and `node --test tests/primary-navigation-p0.test.mjs`. The historical browser baseline is not yet measured.

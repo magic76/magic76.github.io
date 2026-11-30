@@ -35,33 +35,31 @@ export function schedulePrimaryRouteWarmup(load:()=>Promise<unknown>){
  };
 }
 
-type NavClick={button:number;altKey:boolean;ctrlKey:boolean;metaKey:boolean;shiftKey:boolean;defaultPrevented:boolean};
 type Pending={to:string;start:number;sequence:number};
 let sequence=0;
 let committedPath="";
 let pending:Pending|undefined;
-export function beginPrimaryNavigation(event:NavClick,from:string,to:string){
- if(event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+export function beginPrimaryNavigation(from:string,to:string,start=performance.now()){
  pending=undefined;
  sequence++;
  const target=normalize(to);
  if(normalize(from)===target||!isPrimaryRoute(target))return;
- pending={to:target,start:performance.now(),sequence};
+ pending={to:target,start,sequence};
 }
-function measure(phase:string,entry:Pending){
+function measure(phase:string,entry:Pending,end=performance.now()){
  const name="koolo:primary:"+phase+":"+(entry.to==="/"?"home":entry.to.slice(1));
  // Bound the timeline to the latest sample per route and phase; never send or persist.
  try{
   performance.clearMeasures(name);
-  performance.measure(name,{start:entry.start,end:performance.now()});
+  performance.measure(name,{start:entry.start,end});
  }catch{/* Older browsers may lack User Timing options. */}
 }
-export function finishPrimaryNavigation(path:string){
+export function finishPrimaryNavigation(path:string,end=performance.now()){
  committedPath=normalize(path);
  const entry=pending;
  if(!entry)return;
  if(committedPath!==entry.to){pending=undefined;return}
- measure("commit",entry);
+ measure("commit",entry,end);
  pending=undefined;
  // Two frames approximate the first painted destination; not a guaranteed paint timestamp.
  if(typeof window.requestAnimationFrame==="function"){
