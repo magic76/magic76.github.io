@@ -104,5 +104,13 @@ test("friend display and watchdog cleanup are separate from actual Gemini VAD",(
  assert.match(source,/cancelUnrecognizedSpeechTimer\(\);setFriendPhase\("idle"\)/);
  assert.match(source,/if\(configRef\.current\.sessionKind==="friend"\)scheduleFriendReplyCheck\(\)/,
   "reconnected unfinished friend utterances must be watched again");
- assert.doesNotMatch(transport,/realtimeInput:\{\s*activityEnd/);
+ // Manual reading is an explicit opt-in; ordinary Friend VAD must never be ended by the local watchdog.
+ const start=transport.indexOf("LiveSession.prototype.finishReading=function");
+ const end=transport.indexOf("LiveSession.prototype.setMicMuted=function",start);
+ assert.ok(start>=0&&end>start);
+ const reading=transport.slice(start,end);
+ assert.match(reading,/if\(!this\.options\.manualReading\|\|/);
+ assert.match(reading,/realtimeInput:\{\s*activityEnd/);
+ assert.doesNotMatch(transport.slice(0,start)+transport.slice(end),/realtimeInput:\{\s*activityEnd/);
+ assert.doesNotMatch(friend,/manualReading\s*:/);
 });

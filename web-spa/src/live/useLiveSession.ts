@@ -25,7 +25,7 @@ type Config={
  inputLanguageCodes?:LiveSessionOptions["inputLanguageCodes"];
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
  resolveSessionContext?:()=>{system:string;openingPrompt:string};
- protectOpening?:boolean;
+ protectOpening?:boolean;manualReading?:boolean;
  language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
  onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
@@ -109,6 +109,7 @@ export function useLiveSession(config:Config){
   const elapsed=Math.max(0,performance.now()-guestConnectedAtRef.current);
   trackUsageEvent("guest_trial_ended",elapsed<15000?"under_15s":elapsed<45000?"from_15_to_45s":elapsed<60000?"from_45_to_60s":elapsed<120000?"from_60_to_120s":elapsed<180000?"from_120_to_180s":"from_180_to_300s");
  };
+ const [readingPhase,setReadingPhase]=useState<"ready"|"reading"|"reviewing">("ready");
  const [state,setState]=useState<LiveState>("idle"),[status,setStatus]=useState("按開始後就可以直接說話。");
  const [voicePhase,setVoicePhase]=useState<FriendVoicePhase>("idle");
  const voicePhaseRef=useRef<FriendVoicePhase>("idle");
@@ -224,7 +225,7 @@ export function useLiveSession(config:Config){
    await ensureLive();
    if(!isActive())return;
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
-   guestModeRef.current=Boolean(grant);setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
+   setReadingPhase("ready");guestModeRef.current=Boolean(grant);setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
    guestWrapUpSentRef.current=false;setGuestExpired(false);
    guestConnectedAtRef.current=0;guestEndedReportedRef.current=false;guestConnectFailedReportedRef.current=false;guestEffectiveReportedRef.current=false;
    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();friendReplyRescueSentRef.current=false;setFriendPhase("idle");
@@ -318,7 +319,9 @@ export function useLiveSession(config:Config){
     textOnly:textOnly&&configRef.current.sessionKind==="friend",
     allowMicUpgrade:configRef.current.sessionKind==="friend",
     trackTextTurns:configRef.current.sessionKind==="friend",
-    turnWatchdog:sharedVoiceWatchdog,
+    turnWatchdog:sharedVoiceWatchdog||configRef.current.manualReading===true,
+    manualReading:configRef.current.manualReading,
+    onReadingPhase:phase=>{if(isActive())setReadingPhase(phase)},
     onTurnWatchdog:phase=>{if(isActive()){cancelRescue();setFriendPhase(phase==="no-transcript"?"no-transcript":"recovering")}},
     system:sessionContext.system+visualPolicy+(feedbackAllowed?LEARNING_FEEDBACK_POLICY+" Learning language: "+(memoryConfig.language||"")+"; explanation language: "+(memoryConfig.nativeLanguage||"en")+".":"")+(tabooSession?(tabooDirectGuess
      ?"\n[TABOO DIRECT GUESS] Speak "+tabooTongue+" only. For raw learner descriptions, make ONE clear, concise guess in varied natural "+tabooTongue+". No reaction before the guess, no second sentence, and never announce correctness. On verified cues follow the game result."
@@ -348,7 +351,7 @@ export function useLiveSession(config:Config){
       if(!isActive())return;
      if(v==="connecting"||v==="error"){cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(v==="requesting-mic")setState("requesting-mic");
-     else if(v==="connecting"){setOpeningProtected(false);setState("connecting")}
+     else if(v==="connecting"){setReadingPhase("ready");setOpeningProtected(false);setState("connecting")}
      else if(v==="ready"){recordGuestConnect();setState("listening");setFriendPhase("idle")}
      else if(v==="error"){recordGuestFailure();setState("ending")}
     },
@@ -432,6 +435,7 @@ export function useLiveSession(config:Config){
       else if(configRef.current.pageKey==="teacher"&&configRef.current.languageDirective)
         session.sendControl?.("[TEACHER RECONNECT MODE — latest user setting supersedes earlier language rules; stay on topic, do not greet or restart]\\n"+configRef.current.languageDirective);
       // A resumed session owns the unfinished turn. Do not inject a duplicate learner message.
+      if(configRef.current.manualReading){awaitingTutorRef.current=false;return;}
       if(sharedVoiceWatchdog&&event.resumed&&!session.textOnly)return;
       if(!awaitingTutorRef.current)return;
       if(recoveryRequestRef.current){
@@ -558,6 +562,8 @@ export function useLiveSession(config:Config){
    setSearchSources(previous=>mergeGroundingSources(previous,answer.sources));
    if(answer.searchSuggestions)setSearchSuggestions(answer.searchSuggestions);
   },[]);
+ const beginReading=useCallback(()=>sessionRef.current?.beginReading?.()??false,[]);
+ const finishReading=useCallback(()=>sessionRef.current?.finishReading?.()??false,[]);
  const sendControl=useCallback((text:string)=>sessionRef.current?.sendControl?.(text)??false,[]);
  const sendPreparedImage=useCallback((image:unknown,prompt:string)=>{const s=sessionRef.current;if(!s?.ready)return false;return s.sendImage(image,{prompt,statusText:"最新照片已送出"})},[]);
  const sendImageFile=useCallback(async(file:File,prompt:string)=>{
@@ -602,7 +608,7 @@ export function useLiveSession(config:Config){
    void closeSession(session,"page-leave");
   };
  },[closeSession,snapshot]);
- return{state,status,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
 
 

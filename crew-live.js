@@ -305,6 +305,31 @@
     return percent;
   };
 
+  // Explicit reading activity: one user-controlled audio turn, regardless of pauses.
+  LiveSession.prototype.beginReading=function(){
+    var attempt=this.activeAttempt;
+    if(!this.options.manualReading||!this.ready||!this._isActiveAttempt(attempt)||attempt.openingProtected||
+       this.modelSpeaking||this.hasPendingPlayback()||this.micMuted||attempt.readingOpen||attempt.readingPending)return false;
+    try{
+      attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
+      attempt.readingOpen=true;
+      if(this.options.onReadingPhase)this.options.onReadingPhase("reading");
+      return true;
+    }catch(error){this._beginRecovery(attempt,"reading-start",error);return false;}
+  };
+  LiveSession.prototype.finishReading=function(){
+    var attempt=this.activeAttempt;
+    if(!this.options.manualReading||!this.ready||!this._isActiveAttempt(attempt)||!attempt.readingOpen)return false;
+    try{
+      attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
+      attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;
+      this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
+      if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
+      this._armTurnWatchdog(attempt);
+      return true;
+    }catch(error){this._beginRecovery(attempt,"reading-end",error);return false;}
+  };
+
   LiveSession.prototype.setMicMuted=function(muted){
     var changed=this.micMuted!==!!muted;
     this.micMuted=!!muted;
@@ -312,7 +337,7 @@
       this.preSetupFrames=[];this.preSetupSamples=0;
       var attempt=this.activeAttempt;
       // End the audio stream on explicit mute, not on ordinary local VAD pauses.
-      if(changed&&this.ready&&this._isActiveAttempt(attempt)&&attempt.audioStreamOpen){
+      if(!this.options.manualReading&&changed&&this.ready&&this._isActiveAttempt(attempt)&&attempt.audioStreamOpen){
         attempt.audioStreamOpen=false;
         try{
           attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));
@@ -760,6 +785,15 @@
     instruction=String(instruction||"").trim();
     var attempt=this.activeAttempt;
     if(!instruction||!this.ready||!this._isActiveAttempt(attempt))return false;
+    if(this.options.manualReading){
+      if(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback())return false;
+      // A completed clientContent turn is required with automatic VAD disabled.
+      if(!this.sendText(instruction,false))return false;
+      attempt.readingPending=true;
+      if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
+      this._armTurnWatchdog(attempt);
+      return true;
+    }
     try{
       attempt.socket.send(JSON.stringify({realtimeInput:{text:instruction}}));
       return true;
@@ -864,6 +898,7 @@
 
   LiveSession.prototype._sendMicFrame=function(attempt,frame){
     if(!this._isActiveAttempt(attempt)||!this.ready||!attempt.socket||attempt.socket.readyState!==1)return;
+    if(this.options.manualReading&&!attempt.readingOpen)return;
     attempt.socket.send(JSON.stringify({realtimeInput:{audio:{
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
     }}}));
@@ -899,6 +934,7 @@
 
   LiveSession.prototype._handleMicFrame=function(samples,rate,rms){
     if(!this.running||this.stopping||this.micMuted)return;
+    if(this.options.manualReading&&(!this.ready||!this.activeAttempt||!this.activeAttempt.readingOpen))return;
     if((this.activeAttempt&&this.activeAttempt.openingProtected)||
        (!this.ready&&this._wantsProtectedOpening()))return;
     if(this.manualInterruptOnly&&this.modelSpeaking)return;
@@ -955,6 +991,7 @@
   };
 
   LiveSession.prototype._endRemoteMicTurn=function(){
+    if(this.options.manualReading)return;
     var attempt=this.activeAttempt;
     if(!this.running||this.stopping||!this.ready||!this._isActiveAttempt(attempt)||!attempt.audioStreamOpen)return;
     attempt.audioStreamOpen=false;
@@ -1025,6 +1062,7 @@
     return !this.guestMode&&!!this.resumptionHandle&&this.resumeAttempts<this.maxResumeAttempts;
   };
   LiveSession.prototype._armTurnWatchdog=function(attempt){
+    if(this.options.manualReading&&(!attempt||!attempt.readingPending))return;
     if(!this.options.turnWatchdog||this.textOnly||!this.ready||!this._isActiveAttempt(attempt)||
        attempt.openingProtected||this.modelSpeaking||attempt.turnWatchdogTimer!=null)return;
     var self=this;
@@ -1036,6 +1074,7 @@
       // Give retry guidance rather than reconnecting a healthy socket.
       if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
         self._clearTurnWatchdog(attempt);
+        if(self.options.manualReading){self._terminal("error",new Error("Live reading reply timeout"),"朗讀回覆逾時，請重新連線後重念");return;}
         if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
         return;
       }
@@ -1044,7 +1083,8 @@
         if(!active()){self._clearTurnWatchdog(attempt);return;}
         if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
           self._clearTurnWatchdog(attempt);
-          if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
+          if(self.options.manualReading){self._terminal("error",new Error("Live reading reply timeout"),"朗讀回覆逾時，請重新連線後重念");return;}
+        if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
           return;
         }
         var logger=self._deps.logger;
@@ -1207,10 +1247,13 @@
       this.currentTurnHadAudio=false;
       this.currentTurnHadValidOutput=false;
 
+      var readingReviewed=!!(attempt.readingPending&&result.hasValidOutput);
       var playbackEpoch=this.playbackEpoch;
       this.waitForPlaybackDrain().then(function(){
         if(!self._isActiveAttempt(attempt)||self.interruptPending||self.playbackEpoch!==playbackEpoch)return;
         self.modelSpeaking=false;
+        if(readingReviewed){attempt.readingPending=false;if(self.options.onReadingPhase)self.options.onReadingPhase("ready");}
+        else if(attempt.readingPending)self._armTurnWatchdog(attempt);
         self._releaseOpeningProtection(attempt);
         if(self.options.onSpeaking)self.options.onSpeaking(false);
         self._status(self.textOnly?"可以繼續輸入訊息":"你可以直接繼續說");
@@ -1380,7 +1423,7 @@
               sessionResumption:connectOptions.resumeHandle?{handle:connectOptions.resumeHandle}:{},
               // Only teacher/friend sessions opt into level-aware VAD. Story and
               // Fortune keep their previous server defaults.
-              ...(self.options.turnTiming?{
+              ...(self.options.manualReading?{realtimeInputConfig:{automaticActivityDetection:{disabled:true}}}:self.options.turnTiming?{
                 realtimeInputConfig:{automaticActivityDetection:{
                   disabled:false,
                   endOfSpeechSensitivity:self.options.turnTiming.endOfSpeechSensitivity,
@@ -1544,6 +1587,7 @@
   LiveSession.prototype._activateAttempt=function(attempt){
     if(!this._isActiveAttempt(attempt))throw new Error("Live attempt is no longer active");
     this.ready=true;
+    if(this.options.manualReading&&this.options.onReadingPhase)this.options.onReadingPhase("ready");
     this.localVoicedFrames=0;
     this.model=attempt.model;
     this.activeModelIndex=attempt.index;
@@ -1575,6 +1619,9 @@
 
   LiveSession.prototype._resumeAfterGoAway=function(attempt,goAway,watchdog){
     if(!this._isActiveAttempt(attempt)||this.stopping||this.recovering)return;
+    if(this.options.manualReading&&(attempt.readingOpen||attempt.readingPending)){
+      this._terminal("error",new Error("Live reading interrupted"),"朗讀連線中斷，請重新連線後重念");return;
+    }
 
     if(this._canRetryOpeningConnection()){
       this._beginRecovery(attempt,"opening-goaway",new Error("Live ended before teacher opening audio"));
@@ -1592,6 +1639,7 @@
 
     this.recovering=true;
     this.ready=false;
+    if(this.options.manualReading&&this.options.onReadingPhase)this.options.onReadingPhase("ready");
     this.recoveryStarted=true;
     this.interruptPending=false;
     this.resumeAttempts++;
@@ -2107,7 +2155,7 @@
 
       try{
         if(attempt.socket&&attempt.socket.readyState===1){
-          if(!this.textOnly){
+          if(!this.textOnly&&!this.options.manualReading){
             try{attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));}catch(_){}
           }
           attempt.socket.close(1000,reason.slice(0,80));
