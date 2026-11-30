@@ -10,6 +10,7 @@ import {writeIntentSeoPages,intentSitemapEntries} from "./intent-seo.mjs";
 import {readEditorial,writeEditorialPages,editorialSitemapEntries} from "./editorial-articles.mjs";
 import {seoLastmod} from "./seo-lastmod.mjs";
 import {previewUrl,writePreview,writeStaticPreviews,replacePreviewMeta} from "./social-og.mjs";
+import {normalizePublicSeoImages} from "./seo-image-metadata.mjs";
 import {readFileSync, writeFileSync, cpSync, existsSync, mkdirSync, rmSync, readdirSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -536,7 +537,9 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
-writeFileSync(join(out,"sitemap.xml"),publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml}));
+const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
+writeFileSync(join(out,"sitemap.xml"),publishedSitemap);
+normalizePublicSeoImages(out,publishedSitemap);
 // Scope unknown word slugs to a real noindex 404, never the indexable homepage fallback.
 for(const prefix of ["","en/"]){
  const folder=join(out,prefix+"teacher/confusing-words");
