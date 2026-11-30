@@ -10,6 +10,7 @@ const CrewInstallEntry=lazy(()=>import("./CrewInstallEntry").then(module=>({defa
 import "./mobileNavigation.css";
 import "./desktopNavigation.css";
 import {CREW_SECTIONS,type CrewSection} from "../pages/crewNavigation";
+import {isPrimaryRoute,beginPrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 
 export type Product="home"|"teacher"|"story"|"fortune"|"settings"|"briefing";
 const meta={
@@ -27,6 +28,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  const homeLogo=product==="home"&&location.pathname==="/";
  const homeMotion=useHomeAmbientMotion(homeLogo);
  const [logoTap,setLogoTap]=useState(0);
+ useEffect(()=>{finishPrimaryNavigation(location.pathname)},[location.pathname]);
  const headerContext=location.pathname==="/teacher/shorts"||location.pathname==="/teacher/shorts/"
   ?[t("chrome.shortsSection"),t("chrome.shortsTitle")]
   :location.pathname==="/timeline"||location.pathname.startsWith("/timeline/")
@@ -40,7 +42,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  useEffect(()=>{if(!location.pathname.startsWith("/guides/")&&!/^\/teacher\/course\/[^/]+\/?$/.test(location.pathname)&&!/^\/teacher\/confusing-words(?:\/|$)/.test(location.pathname))document.title=t("seo."+product)},[product,t,i18n.resolvedLanguage,location.pathname]);
  return <>
   <header className="app-header"><div className="shell inner"><CrewFeatureMenu/><Link className="app-brand" to={product==="teacher"?"/teacher":"/"} aria-label={t("brand.homeLink",{name:"Koolo"+(productName?" "+productName:"")})} data-home-blink={homeMotion?"on":"off"} data-logo-tapped={logoTap>0?"true":"false"} onClick={event=>{if(homeLogo&&homeMotion){event.preventDefault();setLogoTap(count=>count+1)}}}><span className="koolo-wordmark-frame"><img className="app-wordmark" src="/brand/koolo-wordmark-koo-v2.svg" alt="" aria-hidden="true" width="160" height="48"/>{homeLogo&&<svg key={logoTap} className="koolo-home-blink" viewBox="0 0 160 48" focusable="false" aria-hidden="true"><g fill="#fcf9f9"><ellipse cx="55" cy="22.7" rx="4.8" ry="4"/><ellipse cx="81" cy="22.7" rx="4.8" ry="4"/></g><g fill="none" stroke="#153A35" strokeLinecap="round" strokeWidth="2.2"><path d="M51 23q4 3 8 0"/><path d="M77 23q4 3 8 0"/></g></svg>}</span><span className="app-title">{(headerContext||productName)&&<strong>{headerContext?.[0]||productName}</strong>}<small>{headerContext?.[1]||t("brand."+product)}</small></span></Link><div className="app-header-actions"><LanguageSwitcher/>{headerAction} </div></div></header>
-  <main key={location.pathname} className="shell page page-enter">{children||<Outlet/>}</main>
+  <main key={location.pathname} className="shell page page-enter" data-primary-route={isPrimaryRoute(location.pathname)? "true":undefined}>{children||<Outlet/>}</main>
   <footer className="crew-contact-footer shell" aria-label={t("contact.region")}>
    <span>{t("contact.label")}</span>
    <a href="mailto:cs@koolo.app">cs@koolo.app</a>
@@ -63,10 +65,11 @@ const NAV_SECTIONS=[
 /** Single mobile dock on every regular Crew page, independent of product themes. */
 export function MobileBottomNav({active,hiddenOnMobile=false}:{active:CrewSection;hiddenOnMobile?:boolean}){
  const {t}=useTranslation("common");
+ const {pathname}=useLocation();
  return <nav className={"crew-mobile-dock"+(hiddenOnMobile?" crew-mobile-dock--immersive":"")}
   aria-label={t("nav.label")} data-active={active}>
   <div className="crew-mobile-dock-inner">
-   {NAV_SECTIONS.map(item=><Link key={item.id} to={item.to}
+   {NAV_SECTIONS.map(item=><Link key={item.id} to={item.to} onClick={event=>beginPrimaryNavigation(event,pathname,item.to)}
     className={"crew-mobile-dock-item "+(active===item.id?"active":"")}
     aria-current={active===item.id?"page":undefined}>
     <span className="crew-mobile-dock-icon"><Icon name={item.icon}/></span>
@@ -79,12 +82,13 @@ export function MobileBottomNav({active,hiddenOnMobile=false}:{active:CrewSectio
 export function GlobalNav({active,mobileImmersive=false}:{active:CrewSection;mobileImmersive?:boolean}){
  const {t}=useTranslation("common");
  const index=CREW_SECTIONS.indexOf(active);
+ const {pathname}=useLocation();
  return <>
   <nav className="global-nav" aria-label={t("nav.label")}>
    <div className="inner">
     <span className="nav-indicator" aria-hidden="true" data-inactive={index<0?"true":"false"}
      style={{"--nav-index":Math.max(0,index)} as React.CSSProperties}/>
-    {NAV_SECTIONS.map(item=><NavLink key={item.id} to={item.to} end
+    {NAV_SECTIONS.map(item=><NavLink key={item.id} to={item.to} end onClick={event=>beginPrimaryNavigation(event,pathname,item.to)}
      className={"navitem "+(active===item.id?"active":"")}
      aria-current={active===item.id?"page":undefined}>
      <span className="nav-icon"><Icon name={item.icon}/></span><span>{t("nav."+item.id)}</span>

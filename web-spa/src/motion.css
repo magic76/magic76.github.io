@@ -7,6 +7,8 @@
 .hub-grid .hub-card:nth-child(2){animation-delay:45ms}
 .hub-grid .hub-card:nth-child(3){animation-delay:90ms}
 @keyframes crew-card-in{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+/* Primary tabs should display immediately; keep feature-page motion intact. */
+.page.page-enter[data-primary-route="true"],.page[data-primary-route="true"] .hub-grid .hub-card{animation:none}
 .hub-card,.feature-card,.story-book-open,.story-action-tile,.recent-item,.story-continue-card,.teacher-profile-option,.btn,.vision-btn,.live-presets button{transition:transform 150ms ease,box-shadow 240ms ease,border-color 240ms ease,background-color 240ms ease}
 @media(hover:hover) and (pointer:fine){
  .hub-card:hover,.feature-card:hover,.story-book-open:hover,a.story-action-tile:hover,.recent-item:hover,a.story-continue-card:hover{transform:translateY(-3px);box-shadow:0 10px 25px rgba(25,25,30,.07)}

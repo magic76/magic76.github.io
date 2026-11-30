@@ -12,6 +12,7 @@ import{RouteErrorBoundary}from"./components/RouteErrorBoundary";
 import{OptionalWidgetBoundary}from"./components/OptionalWidgetBoundary";
 import{GameRouteMonitor,GameRouteReady}from"./analytics/gameRouteDiagnostics";
 import{AppChrome}from"./components/AppChrome";
+import{schedulePrimaryRouteWarmup}from"./runtime/primaryNavigation";
 
 
 const CrewUpdateNotice=lazy(()=>import("./components/CrewUpdateNotice").then(m=>({default:m.CrewUpdateNotice})));
@@ -68,7 +69,16 @@ const EnglishScenariosPage=lazy(()=>import("./teacher/EnglishScenariosPage").the
 const ConfusingWordsPage=lazy(()=>import("./teacher/ConfusingWordsPage").then(m=>({default:m.ConfusingWordsPage})));
 const LearningMaterialGate=lazy(()=>import("./teacher/LearningMaterialGate").then(m=>({default:m.LearningMaterialGate})));
 const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate").then(m=>({default:m.LearningLanguageGate})));
-const CrewSectionPage=lazy(()=>withNamespace("lesson",import("./pages/CrewSectionPage")).then(m=>({default:m.CrewSectionPage})));
+// All four secondary tabs share one chunk; warm exactly that existing loader.
+const loadPrimarySections=()=>withNamespace("lesson",import("./pages/CrewSectionPage")).then(m=>({default:m.CrewSectionPage}));
+const CrewSectionPage=lazy(loadPrimarySections);
+function WarmPrimaryRoutes(){
+ useEffect(()=>{
+  if(import.meta.env.MODE==="tv-compat")return;
+  return schedulePrimaryRouteWarmup(loadPrimarySections);
+ },[]);
+ return null;
+}
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
 // zh-TW is the canonical *unprefixed* locale; old prefixed bookmarks still work.
 function ZhTwCanonicalRedirect(){
@@ -97,7 +107,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
   if(!game&&!(friendId&&/^[a-z0-9-]{1,32}$/.test(friendId)))return;
   try{localStorage.setItem("crew_home_last_activity_v1",JSON.stringify({path:pathname,friendId:friendId||undefined,at:Date.now()}))}catch{/* Optional navigation history. */}
  },[pathname,search]);const active=sectionForRoute(pathname,search);const privateBoardRoute=pathname.startsWith("/circle");return <>{uiLocaleFailedToLoad&&<div className="crew-locale-error" role="alert">{t("language.loadError")}</div>}<RouteErrorBoundary key={pathname}><GameRouteMonitor pathname={pathname}><Suspense fallback={<KooloLoader label={t("loading")}/>}><Routes>
-<Route path="/" element={<AppChrome product="home"><HomePage/></AppChrome>}/>
+<Route path="/" element={<AppChrome product="home"><HomePage/><WarmPrimaryRoutes/></AppChrome>}/>
 <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
 <Route path="/explore" element={<AppChrome product="home"><CrewSectionPage section="explore"/></AppChrome>}/>
 <Route path="/discover" element={<Navigate to="/explore" replace/>}/>
