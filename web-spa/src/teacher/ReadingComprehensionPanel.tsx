@@ -29,7 +29,7 @@ function ReadingExercise({passage,locale}:{passage:ReadingComprehension;locale:s
   <p className="crew-reading-passage" lang="en">{passage.text}</p>
   {zh&&<details><summary>難詞與片語</summary><dl>{passage.vocabulary.map(([word,meaning])=><div key={word}><dt lang="en">{word}</dt><dd>{meaning}</dd></div>)}</dl></details>}
   <p className="meta">{zh?"五題包含主旨、細節與推論，作答後查看答案依據。":ja?"主旨・詳細・推論の5問。回答後に解説を確認できます。":"Five questions on main idea, details and inference, with evidence after each answer."}</p>
-  <SelfStudyQuiz key={passage.id} questions={passage.questions} locale={locale}/>
+  <SelfStudyQuiz key={passage.id} questions={passage.questions} locale={locale} teacherTopic={passage.title}/>
  </article>;
 }
 export function ReadingComprehensionPanel({locale}:{locale:string}){

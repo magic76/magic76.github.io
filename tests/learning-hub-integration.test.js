@@ -16,16 +16,19 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.ok(read("teacher/MyPage.tsx").includes("view=review"));
 });
 
- test("English learning hub prioritizes topic materials and separates AI pronunciation from self-study",()=>{
+ test("English learning hub prioritizes teacher interaction and groups self-study materials",()=>{
  const hub=read("pages/LearnHubExtras.tsx");
  assert.match(hub,/englishSelfStudy=clientReady&&target==="英文"/);
  const rendered=hub.slice(hub.indexOf('return <section className="crew-learn-tools"'));
  assert.match(hub,/const topicHeading=zh\?"專題教室與口說":ja\?"テーマ別レッスンとスピーキング":"Topic lessons & speaking";/);
  assert.doesNotMatch(hub,/debateAllowed|useAiTalkLabAccess|useAiTalkAvailability/);
- const topics=rendered.indexOf("aria-label={topicHeading}"),study=rendered.indexOf("自主練習"),ai=rendered.indexOf("{englishSelfStudy&&structuredCourses}");
- assert.ok(topics>=0&&study>topics&&ai>study);
+ const ai=rendered.indexOf("{structuredCourses}"),daily=rendered.indexOf("<DailySelfStudyPanel"),topics=rendered.indexOf("aria-label={topicHeading}"),study=rendered.indexOf("自主練習");
+ assert.ok(ai>=0&&daily>ai&&topics>daily&&study>topics);
+ assert.match(rendered,/crew-learn-teacher-shortcuts/);
+ assert.match(rendered,/crew-learn-daily-speaking/);
+ for(const heading of ["語言基本功","情境與職場","測驗、遊戲與工具"])assert.ok(rendered.includes(heading));
  assert.doesNotMatch(hub,/免費專題教室|免費自主練習|Free topic lessons|Free self-study/);
- assert.match(rendered,/\{!englishSelfStudy&&structuredCourses\}/);
+ assert.match(rendered,/\{structuredCourses\}/);
  assert.match(rendered,/tool\.to!=="\/teacher\/textbook"&&\(!englishSelfStudy\|\|tool\.to!=="\/teacher\/pronunciation"\)/);
  assert.match(rendered,/tool\.to==="\/teacher\/textbook"\|\|\(englishSelfStudy&&tool\.to==="\/teacher\/pronunciation"\)/);
  assert.match(hub,/to=\{liveCourseHref\(lesson\.id\)\}/);
@@ -40,4 +43,16 @@ test("learning hub exposes Japanese UI copy without changing study routes",()=>{
  const debate=read("labs/AiTalkLabEntry.tsx");
  for(const label of ["あなたはどう思う？","2人のAIと英語で意見交換"])assert.ok(debate.includes(label),label);
  for(const [file,label] of [["TopicCourseMaterial.tsx","解答例を見る"],["EnglishScenariosPage.tsx","会話をすべて再生"],["ConfusingWordsPage.tsx","使い分け"],["SelfStudyQuiz.tsx","次の問題"],["WritingPracticePanel.tsx","セルフチェック"],["ReadingLibraryPage.tsx","この教材で音読する"]])assert.ok(read("teacher/"+file).includes(label),file);
+});
+
+test("optional teacher follow-up uses the existing review entry and only curated topics or actual mistakes",()=>{
+ const quiz=read("teacher/SelfStudyQuiz.tsx"),follow=read("teacher/StudyTeacherFollowUp.tsx");
+ assert.match(quiz,/teacherTopic&&<StudyTeacherFollowUp/);
+ assert.match(quiz,/result\.incorrect\.includes\(item\.id\)/);
+ assert.match(follow,/target!=="英文"/);
+ assert.match(follow,/queueReviewFocus\(target,note\)/);
+ assert.match(follow,/navigate\("\/teacher\/live\?intent=review"\)/);
+ assert.match(follow,/onClick=\{start\}/);
+ assert.doesNotMatch(follow,/fetch\s*\(|useLiveSession|getUserMedia|trackUsageEvent/);
+ for(const file of ["TopicCourseMaterial.tsx","EnglishScenariosPage.tsx","ReadingComprehensionPanel.tsx","MixedQuizPage.tsx"])assert.match(read("teacher/"+file),/teacherTopic=\{/);
 });
