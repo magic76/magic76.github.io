@@ -72,7 +72,6 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    {lesson.specialty?<section className="crew-topic-optional-practice" aria-labelledby="topic-optional-practice-heading">
     <h2 id="topic-optional-practice-heading">{optionalTitle}</h2>
     <p>{lesson.specialty==="writing"?(zh?"自學與改寫完成後，可選擇和 AI 老師討論你的草稿並修改；不會自動評定寫作能力。":ja?"自習と書き直しの後、必要に応じて AI 講師と下書きを確認できます。作文能力の自動認定は行いません。":"After studying and revising, optionally discuss your draft with the AI teacher. Writing ability is not automatically certified."):(zh?"讀完教材後，可選擇讓 AI 老師帶你開口練習、解釋與糾錯。":ja?"教材を読んだ後、必要に応じて AI 講師と発話練習や解説、訂正を行えます。":"After studying, optionally practice speaking, ask for explanations and get corrections from the AI teacher.")}</p>
-    <p className="meta">{zh?"閱讀與自行練習不需要 AI；開啟語音課程可能使用 AI 額度。":ja?"教材の閲覧と自習に AI は不要です。音声レッスンでは AI の利用枠を消費する場合があります。":"Reading and self-study do not require AI. Voice lessons may use AI quota."}</p>
     <Link className="btn secondary crew-learning-full-cta" to={liveCourseHref(lesson.id)}>{liveCourseCopy(locale).teacher} <Arrow/></Link>
    </section>:<p className="crew-course-briefing-footnote">{t("briefing.footnote")}</p>}
   </section>

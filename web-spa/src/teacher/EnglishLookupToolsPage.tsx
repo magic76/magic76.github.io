@@ -31,9 +31,9 @@ export function EnglishLookupToolsPage(){
  return <main className="crew-learning-focus crew-english-lookup">
   <Link to="/learn" className="btn secondary small">{zh?"← 返回學習":"← Back to learning"}</Link>
   <header className="crew-learning-page-heading">
-   <span className="kicker">A1–B2 · {zh?"免費英文參考工具":"Free English reference tools"}</span>
+   <span className="kicker">A1–B2 · {zh?"英文參考工具":"English reference tools"}</span>
    <h1>{zh?"實用英文查詢工具":"English usage lookup"}</h1>
-   <p>{zh?"只搜尋已審校的固定教材，不會自動翻譯或檢查任意文字。無需登入、Gemini Key、麥克風或 AI。":"Search curated English lessons only. This is not a free-text translator or grammar checker; no AI, sign-in, key or microphone required."}</p>
+   <p>{zh?"查詢已審校的英文用法與例句，不支援任意文字翻譯或文法檢查。":"Search curated English lessons and examples. This is not a free-text translator or grammar checker."}</p>
   </header>
   <div className="crew-english-lookup-tabs" role="group" aria-label={zh?"查詢工具":"Lookup tool"}>
    {ENGLISH_LOOKUP_GROUPS.map(id=><button key={id} type="button" className="btn secondary small" aria-pressed={group===id} onClick={()=>choose(id)}>{zh?names[id].zh:names[id].en}</button>)}

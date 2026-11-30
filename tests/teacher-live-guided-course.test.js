@@ -42,7 +42,11 @@ test("specialty briefings expose material and AI coaching without requiring AI w
  assert.match(brief.slice(top,material),/\{lesson\.specialty&&<Link className="btn primary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
  assert.doesNotMatch(brief,/免費自學|Free self-study|無料の自習教材/);
  assert.match(brief.slice(optional),/className="btn secondary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
- assert.match(brief.slice(optional),/閱讀與自行練習不需要 AI/);
+ assert.doesNotMatch(brief,/閱讀與自行練習不需要 AI|Reading and self-study do not require AI/);
+ assert.match(brief.slice(primary,material),/hash:"#teaching-material"/);
+ assert.match(brief.slice(primary,material),/閱讀教學文件/);
+ assert.match(brief.slice(material,goals),/<TopicCourseMaterial lesson=\{lesson\} locale=\{locale\}/);
+ assert.doesNotMatch(brief.slice(primary,goals),/geminiKey|useLiveSession|ensureCore|requestLiveToken/);
  assert.match(brief.slice(optional),/lesson.specialty==="writing"/);
  assert.match(brief,/mode=course&lesson=/);
  assert.match(brief,/閱讀教學文件/);
