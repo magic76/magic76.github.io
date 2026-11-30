@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger}=require('../scripts/merge-ready.cjs');
+const {RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,ciCandidate,additionalChecks}=require('../scripts/merge-ready.cjs');
 const sha='a'.repeat(40),base='b'.repeat(40);
 const files=[{filename:'web-spa/src/pages/Example.tsx',status:'modified'}];
 const ownerCommand=(body,id=1,login='magic76')=>({id,body,user:{login,type:'User'},author_association:'OWNER',created_at:'2026-11-29T01:00:00Z'});
@@ -82,4 +82,29 @@ test('shadow requires real fast-path proof and retains full-path build requireme
   assert.equal(assessRun(pr,spa,[run],evidence(phraseSteps),files).state,'failure');
   assert.equal(assessRun(pr,spa,[run],evidence(steps([classify,...spa.steps])),files).state,'success');
   assert.equal(assessRun(pr,spa,[run],evidence(steps(spa.steps)),files).state,'failure');
+});
+
+test('CI candidate is independent of authorization, but rejects shared or incomplete heads',()=>{
+  const manual={...pr,labels:[{name:'needs-review'}],mergeable_state:'blocked'};
+  assert.equal(ciCandidate(manual,files,42,[manual]).state,'success');
+  assert.equal(policy({...inputs,pr:manual}).state,'failure');
+  assert.equal(ciCandidate(manual,files,42,[manual,{...manual,number:11}]).state,'failure');
+  assert.equal(ciCandidate({...manual,changed_files:2},files,42,[manual]).state,'failure');
+  assert.equal(ciCandidate({...manual,head:{sha,repo:{id:43}}},files,42,[manual]).state,'failure');
+});
+test('CI check ignores only its own informational status contexts',()=>{
+  const status=(context,state)=>({context,state});
+  assert.equal(additionalChecks([], [status('merge-ready','failure'),status('merge-ci-ready','pending')], []).state,'success');
+  assert.equal(additionalChecks([], [status('external-preview','pending')], []).state,'failure');
+  assert.equal(additionalChecks([{path:'.github/workflows/unreviewed.yml'}],[],[]).state,'failure');
+  assert.equal(additionalChecks([],[],[{app:{slug:'github-actions'},status:'completed',conclusion:'failure'}]).state,'failure');
+});
+test('Shorts PR requires validate; only its master-only publish job may be skipped',()=>{
+  const shorts=RULES['crew-shorts-pages.yml'];
+  const validate={name:'validate',conclusion:'success'};
+  const publish={name:'publish',conclusion:'skipped'};
+  assert.equal(assessRun(pr,shorts,[run],[validate,publish]).state,'success');
+  assert.equal(assessRun(pr,shorts,[run],[publish]).state,'failure');
+  assert.equal(assessRun(pr,shorts,[run],[validate,{name:'other',conclusion:'skipped'}]).state,'failure');
+  assert.equal(assessRun(pr,shorts,[run],[validate,{...publish,conclusion:'failure'}]).state,'failure');
 });

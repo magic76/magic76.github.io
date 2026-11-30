@@ -36,3 +36,17 @@ The intended required baseline is the always-running Crew SPA build / build chec
 6. After the above are proven, activate a single low-risk pilot PR. Preserve a documented way to disable pending native auto-merge before revoking authorization or changing scope; a delayed status update alone is insufficient. Use exact-head verified, authorized squash merges in the originating development session until the pilot is successful; no hourly PR Manager dependency.
 
 P0 is an implementation and observation phase, not a claim that autonomous merging is production-ready. No Cloudflare preview configuration is changed.
+
+## Stage 2: separate CI evidence from release approval (2026-11-30)
+
+The observer additionally emits **merge-ci-ready** for an open same-repository master PR, irrespective of auto-merge labels or owner approval. This is an informational CI evidence status, not a merge authorization. The existing **merge-ready** status retains its narrow authorization and acceptance checks. Neither status is a required check yet. Explicitly recognize the Shorts PR validate job and its intentionally skipped push-only publish job; other unexpected skipped jobs still fail closed. Shared open PR head SHAs cannot receive a successful CI evidence verdict.
+
+Owner setup sequence (do not activate protection prematurely):
+
+1. Keep Allow auto-merge and Allow squash merging enabled in Settings > General > Pull Requests. The connector currently cannot select the native merge method explicitly; before pilot verify the actual method is SQUASH, or make squash the only allowed merge method after confirming compatibility with other workflows.
+2. After this PR is reviewed and merged, observe both statuses on a manual PR and a narrowly authorized test PR. Verify actual base/head, workflow inventory, missing/skipped checks, shared heads, scope changes and status revocation. A CI-green manual PR must not require auto-merge authorization to obtain CI evidence.
+3. Before activating a master ruleset, migrate the four direct-push publishers to a separately reviewed publishing architecture or a narrowly scoped dedicated publisher identity with verified bypass. Do not allow the general Actions/agent identity to bypass branch protection. Test publication and rollback first.
+4. In Settings > Rules > Rulesets, configure master protection with PR required, strict up-to-date trusted checks, and no general bypass only after publisher compatibility and real CI evidence are proven. Do not select either informational context as required until its source, freshness, review/revocation behavior and all-path coverage are proven. Do not replace existing safeguards.
+5. Verify the effective rules and native per-PR squash handoff on one authorized low-risk PR; ensure the master push deployment actually runs. If any check cannot be verified, keep native auto-merge off and retain the existing manual/exact-head path. No polling task is introduced.
+
+The observer still has known rollout blockers (base advancement, event delivery, commit-status freshness, external checks and authorization revocation races). Separating the contexts does not resolve them or make native auto-merge safe today.

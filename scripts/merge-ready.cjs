@@ -4,6 +4,8 @@
 // The only write in the adapter is a commit status on the assessed PR head.
 const OWNER = 'magic76';
 const CONTEXT = 'merge-ready';
+const CI_CONTEXT = 'merge-ci-ready';
+const ownStatus = name => name === CONTEXT || name === CI_CONTEXT;
 const RULES = {
   'crew-spa.yml': { ignore: [], jobs: ['build'], steps: [
     'Verify Web contract matches Android source of truth',
@@ -13,7 +15,7 @@ const RULES = {
     'Validate UI translations (offline)', 'Review newly added UI literals (PR only)',
     'Run npm run build:web', 'Run npm run check:bundle'
   ] },
-  'crew-shorts-pages.yml': { paths: ['content/crew-shorts/approved/**','content/schemas/**','scripts/publish-shorts-pages.mjs','scripts/shorts-v2.mjs','scripts/content-hub.mjs','scripts/check-content-hub.mjs','tests/content-hub.test.js','web-spa/src/teacher/shortsFeed.ts','web-spa/src/teacher/ShortsPage.tsx','.github/workflows/crew-shorts-pages.yml'] },
+  'crew-shorts-pages.yml': { paths: ['content/crew-shorts/approved/**','content/schemas/**','scripts/publish-shorts-pages.mjs','scripts/shorts-v2.mjs','scripts/content-hub.mjs','scripts/check-content-hub.mjs','tests/content-hub.test.js','web-spa/src/teacher/shortsFeed.ts','web-spa/src/teacher/ShortsPage.tsx','.github/workflows/crew-shorts-pages.yml'], jobs: ['validate'], skippedJobs: ['publish'] },
   'quality-debt-audit.yml': { paths: ['scripts/quality-debt-*.mjs','scripts/debt-*.mjs','tests/quality-debt-audit.test.mjs','tests/helpers/shorts-archive.cjs','tests/shorts-content-5-39.test.js','tests/shorts-topic-precision.test.js','tests/live-sandbox.test.mjs','tests/crew-safe-update-journey.test.js','docs/quality-debt.md','.github/workflows/quality-debt-audit.yml'], jobs: ['audit'] },
   'koolo-full-regression.yml': { paths: ['docs/test-audit.md','.github/workflows/koolo-full-regression.yml'], jobs: ['full-regression'] },
   'crew-souls-native-tracker.yml': { paths: ['labs/crew-souls-native-tracker/**','.github/workflows/crew-souls-native-tracker.yml'], jobs: ['Test and build isolated Android tracking lab'] },
@@ -83,7 +85,7 @@ function assessRun(pr, rule, runs, jobs, files=[]) {
     .sort((a,b)=>b.run_number-a.run_number || b.run_attempt-a.run_attempt || b.id-a.id)[0];
   if(!current || current.status!=='completed') return verdict('pending','Missing or pending exact-head/base PR run');
   if(current.conclusion!=='success') return verdict('failure','PR workflow '+current.conclusion);
-  if(!Array.isArray(jobs) || !jobs.length || jobs.some(j=>j.conclusion!=='success'))
+  if(!Array.isArray(jobs) || !jobs.length || jobs.some(j=>j.conclusion!=='success' && !(j.conclusion==='skipped' && (rule.skippedJobs||[]).includes(j.name))))
     return verdict('failure','Missing or non-successful workflow jobs');
   for(const name of rule.jobs||[]) if(!jobs.some(j=>j.name===name))
     return verdict('failure','Missing required job '+name);
@@ -157,6 +159,26 @@ function verifyTrigger(name,source) {
   if(!parsed||!rule||!sameList(parsed.paths,rule.paths||[])||!sameList(parsed.ignore,rule.ignore||[]))
     throw Error('Unreviewed PR workflow trigger: '+name);
 }
+// CI evidence is independent of release authorization: manual/high-risk PRs
+// must not be blocked solely because they have no auto-merge label or command.
+function ciCandidate(pr, files, repositoryId, sameHeadPrs) {
+  if(pr.state!=='open'||pr.base.ref!=='master'||pr.head.repo?.id!==repositoryId||pr.base.repo?.id!==repositoryId)
+    return verdict('failure','Not an open same-repository master PR');
+  if(files.length!==pr.changed_files||!files.length||files.length>=3000)
+    return verdict('failure','Incomplete changed files');
+  if(sameHeadPrs.length!==1||sameHeadPrs[0].number!==pr.number)
+    return verdict('failure','Commit status cannot distinguish multiple PRs sharing a head');
+  return verdict('success','CI candidate identified');
+}
+function additionalChecks(otherRuns,statuses,checks) {
+  const latestStatus=new Map();
+  for(const s of statuses)if(!ownStatus(s.context)&&!latestStatus.has(s.context))latestStatus.set(s.context,s.state);
+  const unexpectedRun=otherRuns.find(r=>!Object.keys(RULES).some(n=>r.path?.split('@')[0]==='.github/workflows/'+n));
+  const unknownCheck=checks.find(c=>c.app?.slug!=='github-actions'||(c.status!=='completed'||!['success','skipped','neutral'].includes(c.conclusion)));
+  if(unexpectedRun||unknownCheck||[...latestStatus.values()].some(s=>s!=='success'))
+    return verdict('failure','Additional/unknown check or status needs manual classification');
+  return verdict('success','Applicable CI and additional checks passed');
+}
 async function execute({github,context,core}) {
   const {owner,repo}=context.repo, api=github.rest, e=context.payload;
   if(owner!==OWNER||repo!=='magic76.github.io')throw Error('Unexpected repository');
@@ -196,29 +218,32 @@ async function execute({github,context,core}) {
     const pr=await getPr();
     if(pr.state!=='open'||pr.base.ref!=='master'||pr.head.repo?.id!==repository.id)continue;
     const head=pr.head.sha;
-    const status=(state,description)=>api.repos.createCommitStatus({owner,repo,sha:head,state,
-      context:CONTEXT,description:description.slice(0,140),
+    const status=(name,state,description)=>api.repos.createCommitStatus({owner,repo,sha:head,state,
+      context:name,description:description.slice(0,140),
       target_url:'https://github.com/'+owner+'/'+repo+'/actions/runs/'+context.runId});
-    await status('pending','Shadow assessment running (not auto-merge)');
-    let result;
+    await status(CONTEXT,'pending','Shadow assessment running (not auto-merge)');
+    await status(CI_CONTEXT,'pending','CI evidence assessment running (informational)');
+    let result,ciResult;
     try{
       if(triggerError)throw Error(triggerError);
-      const [files,comments,reviews,threads]=await Promise.all([
+      const [files,comments,reviews,threads,openPrs]=await Promise.all([
         list(api.pulls.listFiles,{pull_number}),list(api.issues.listComments,{issue_number:pull_number}),
         list(api.pulls.listReviews,{pull_number}),
-        github.graphql('query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved}pageInfo{hasNextPage}}}}}',{owner,repo,number:pull_number})
+        github.graphql('query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved}pageInfo{hasNextPage}}}}}',{owner,repo,number:pull_number}),
+        list(api.pulls.list,{state:'open'})
       ]);
       const t=threads.repository.pullRequest.reviewThreads;
       result=policy({pr,files,comments,reviews,threads:t.nodes,moreThreads:t.pageInfo.hasNextPage,headRepositoryId:repository.id});
-      if(result.state==='success'){
+      ciResult=ciCandidate(pr,files,repository.id,openPrs.filter(p=>p.head.sha===head));
+      if(ciResult.state==='success'){
         for(const name of plan(files)){
           const runs=await list(api.actions.listWorkflowRuns,{workflow_id:name,event:'pull_request',head_sha:head});
           const current=latestRun(pr,runs);
           const jobs=current?.conclusion==='success' ? await list(api.actions.listJobsForWorkflowRunAttempt,{run_id:current.id,attempt_number:current.run_attempt}):[];
-          result=assessRun(pr,RULES[name],runs,jobs,files);
-          if(result.state!=='success'){result.reason=name+': '+result.reason;break;}
+          ciResult=assessRun(pr,RULES[name],runs,jobs,files);
+          if(ciResult.state!=='success'){ciResult.reason=name+': '+ciResult.reason;break;}
         }
-        if(result.state==='success'){
+        if(ciResult.state==='success'){
           // Any failed extra PR workflow or external status remains unresolved,
           // except our own status; do not infer an external preview is optional.
           const [otherRuns,statuses,checks]=await Promise.all([
@@ -226,15 +251,14 @@ async function execute({github,context,core}) {
             list(api.repos.listCommitStatusesForRef,{ref:head}),
             list(api.checks.listForRef,{ref:head,filter:'latest'})
           ]);
-          const latestStatus=new Map();
-          for(const s of statuses)if(s.context!==CONTEXT&&!latestStatus.has(s.context))latestStatus.set(s.context,s.state);
-          const unexpectedRun=otherRuns.find(r=>!Object.keys(RULES).some(n=>r.path?.split('@')[0]==='.github/workflows/'+n));
-          const unknownCheck=checks.find(c=>c.app?.slug!=='github-actions'||(c.status!=='completed'||!['success','skipped','neutral'].includes(c.conclusion)));
-          if(unexpectedRun||unknownCheck||[...latestStatus.values()].some(s=>s!=='success'))
-            result=verdict('failure','Additional/unknown check or status needs manual classification');
+          ciResult=additionalChecks(otherRuns,statuses,checks);
         }
       }
-      const fresh=await getPr();
+      const [fresh,freshOpen]=await Promise.all([getPr(),list(api.pulls.list,{state:'open'})]);
+      if(fresh.head.sha!==head||fresh.base.sha!==pr.base.sha||fresh.state!==pr.state||
+        ciCandidate(fresh,files,repository.id,freshOpen.filter(p=>p.head.sha===head)).state!=='success')
+        ciResult=verdict('pending','PR or shared head changed during assessment; re-run');
+      if(result.state==='success'&&ciResult.state!=='success')result={...ciResult};
       if(fresh.head.sha!==head||fresh.base.sha!==pr.base.sha||fresh.state!==pr.state||fresh.draft!==pr.draft||
         JSON.stringify(fresh.labels.map(l=>l.name).sort())!==JSON.stringify(pr.labels.map(l=>l.name).sort()))
         result=verdict('pending','PR changed during assessment; re-run');
@@ -242,9 +266,11 @@ async function execute({github,context,core}) {
     }catch(err){
       core.warning(String(err.message||err));
       result=verdict('failure','Assessment incomplete; manual verification required');
+      ciResult=verdict('failure','CI assessment incomplete; manual verification required');
     }
-    await status(result.state,result.reason);
+    await status(CI_CONTEXT,ciResult.state,ciResult.reason);
+    await status(CONTEXT,result.state,result.reason);
     core.notice('#'+pull_number+' '+head+' '+result.state+': '+result.reason);
   }
 }
-module.exports={RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,execute};
+module.exports={RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,ciCandidate,additionalChecks,execute};
