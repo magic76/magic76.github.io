@@ -92,3 +92,14 @@ test("manual reading has a clear start, finish, and next practice instruction",(
  assert.match(page,/ask the learner to reread the full paragraph/);
  assert.match(hook,/manualReading:configRef\.current\.manualReading/);
 });
+
+test("a new reading session starts with a fresh AI passage and spoken welcome, with an explicit fallback",()=>{
+ assert.match(page,/Generate a fresh original multi-sentence paragraph/);
+ assert.match(page,/Never reuse the fixed example unless/);
+ assert.match(page,/warm, brief welcome/);
+ assert.match(page,/preparingPassage/);
+ assert.match(page,/AI 老師出題/);
+ assert.match(page,/目前使用備援短文/);
+ assert.match(hook,/requireOpeningAudio:configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.manualReading===true/);
+ assert.match(page,/live\.state==="error"&&<p className="meta" role="alert">\{live\.status\}/);
+});
