@@ -82,6 +82,7 @@ test("natural reading shares the teacher audio lifecycle and uses a longer autom
  assert.match(page,/protectOpening:true/);
  assert.match(hook,/configRef\.current\.pageKey==="teacher_pronunciation"\?turnTimingForLevel\("reading"\):turnTimingForLevel\(speakingLevel\)/);
  assert.match(hook,/sharedVoiceWatchdog=configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"/);
+ assert.match(hook,/\(configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"\)&&configRef\.current\.languageDirective/);
  assert.match(page,/Keep a queue of the remaining audible issues/);
  assert.match(page,/explicitly assign the next word or phrase/);
  assert.match(page,/reread the full paragraph/);
