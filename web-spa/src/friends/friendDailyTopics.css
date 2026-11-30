@@ -1,0 +1,12 @@
+.crew-friend-daily{display:grid;gap:8px;margin-block:8px 16px;min-width:0}
+.crew-friend-daily-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.crew-friend-daily-heading h2{font-size:16px;margin:0;line-height:1.35}
+.crew-friend-daily-heading button{font:inherit;font-size:13px;min-height:44px;padding:4px 10px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.crew-friend-daily-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.crew-friend-daily-card{display:flex;align-items:center;gap:10px;min-width:0;min-height:68px;padding:10px;border:1px solid var(--line,#80808033);border-radius:12px;color:inherit;text-decoration:none}
+.crew-friend-daily-card .crew-friend-avatar{width:46px;height:46px;flex:0 0 46px;object-fit:cover;border-radius:50%}
+.crew-friend-daily-copy{display:grid;gap:3px;min-width:0;flex:1;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.crew-friend-daily-copy strong{font-size:13px}
+.crew-friend-daily-note{font-size:11px;opacity:.76}
+.crew-friend-daily-preview{font-size:13px;text-align:center;margin:8px auto;max-width:34ch}
+@media(max-width:760px){.crew-friend-daily-list{grid-template-columns:minmax(0,1fr)}.crew-friend-daily-card{min-height:60px;padding:8px}}
