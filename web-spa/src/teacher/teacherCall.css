@@ -124,7 +124,11 @@ body.teacher-theme.session-page .friend-call-menu-panel .live-more .live-config 
 
 /* Compact, display-only course navigation; the existing caption thread owns scrolling. */
 .teacher-call-page .teacher-live-course-progress{flex:0 0 auto;min-width:0;width:100%;max-width:560px;align-self:center;color:#f5f5f5;padding:8px 12px;background:#171719;border:1px solid #38383c;border-radius:12px;box-sizing:border-box}
-.teacher-live-course-stage{font-size:13px;line-height:1.4;margin-bottom:6px}
+.teacher-live-course-stage{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;line-height:1.4;margin-bottom:4px}
+.teacher-live-course-stage strong{min-width:0}
+.teacher-live-course-stage .teacher-live-course-actions{flex-shrink:0}
+.teacher-live-course-stage .teacher-live-course-actions button{min-height:44px;white-space:nowrap}
+.teacher-live-course-steps li[aria-current="step"]{color:#8ed6bb;font-weight:600}
 .teacher-live-course-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .teacher-live-course-track span{height:4px;border-radius:4px;background:#555}
 .teacher-live-course-track span[data-active="true"]{background:#8ed6bb}

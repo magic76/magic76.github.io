@@ -54,3 +54,23 @@ test("specialty briefings expose material and AI coaching without requiring AI w
  assert.doesNotMatch(brief,/CrewAI|ensureCore|useLiveSession|geminiKey|saveLessonProgress|saveTextLessonProgress/);
  assert.match(read("teacher/TopicCourseMaterial.tsx"),/id="teaching-material"/);
 });
+
+test("course next stage is visible without expanding the outline and uses the existing control path",()=>{
+ const panel=read("teacher/LiveCourseProgress.tsx"),page=read("teacher/LivePage.tsx");
+ const outline=panel.indexOf("<details>"),next=panel.indexOf("{copy.skip}");
+ assert.ok(next>=0&&next<outline);
+ assert.match(panel,/aria-current=\{i===stage\?"step":undefined\}/);
+ assert.match(panel,/disabled=\{!canSend\}/);
+ assert.match(page,/send=\{live.sendControl\}/);
+});
+test("teacher leads the course and honors an explicit spoken or typed next-stage request",()=>{
+ const lesson={titleEn:"Be verbs",scene:"Grammar",missions:[{titleEn:"Use am/is/are"}],specialty:"grammar"};
+ for(const visual of [true,false]){
+  const policy=api.liveCoursePolicy(lesson,visual);
+  assert.match(policy,/can we move to the next chapter\?/);
+  assert.match(policy,/advance exactly one stage/);
+  assert.match(policy,/Do not ask what to practice next/);
+ }
+ assert.match(api.liveCoursePolicy(lesson,true),/Wait for its successful acknowledgement/);
+ assert.doesNotMatch(api.liveCoursePolicy(lesson,false),/Call advance_course_stage exactly once/);
+});
