@@ -785,7 +785,15 @@
     instruction=String(instruction||"").trim();
     var attempt=this.activeAttempt;
     if(!instruction||!this.ready||!this._isActiveAttempt(attempt))return false;
-    if(this.options.manualReading&&(attempt.readingOpen||attempt.readingPending))return false;
+    if(this.options.manualReading){
+      if(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback())return false;
+      // A completed clientContent turn is required with automatic VAD disabled.
+      if(!this.sendText(instruction,false))return false;
+      attempt.readingPending=true;
+      if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
+      this._armTurnWatchdog(attempt);
+      return true;
+    }
     try{
       attempt.socket.send(JSON.stringify({realtimeInput:{text:instruction}}));
       return true;
@@ -983,6 +991,7 @@
   };
 
   LiveSession.prototype._endRemoteMicTurn=function(){
+    if(this.options.manualReading)return;
     var attempt=this.activeAttempt;
     if(!this.running||this.stopping||!this.ready||!this._isActiveAttempt(attempt)||!attempt.audioStreamOpen)return;
     attempt.audioStreamOpen=false;
@@ -1065,6 +1074,7 @@
       // Give retry guidance rather than reconnecting a healthy socket.
       if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
         self._clearTurnWatchdog(attempt);
+        if(self.options.manualReading){self._terminal("error",new Error("Live reading reply timeout"),"朗讀回覆逾時，請重新連線後重念");return;}
         if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
         return;
       }
@@ -1073,7 +1083,8 @@
         if(!active()){self._clearTurnWatchdog(attempt);return;}
         if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
           self._clearTurnWatchdog(attempt);
-          if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
+          if(self.options.manualReading){self._terminal("error",new Error("Live reading reply timeout"),"朗讀回覆逾時，請重新連線後重念");return;}
+        if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
           return;
         }
         var logger=self._deps.logger;
@@ -1242,6 +1253,7 @@
         if(!self._isActiveAttempt(attempt)||self.interruptPending||self.playbackEpoch!==playbackEpoch)return;
         self.modelSpeaking=false;
         if(readingReviewed){attempt.readingPending=false;if(self.options.onReadingPhase)self.options.onReadingPhase("ready");}
+        else if(attempt.readingPending)self._armTurnWatchdog(attempt);
         self._releaseOpeningProtection(attempt);
         if(self.options.onSpeaking)self.options.onSpeaking(false);
         self._status(self.textOnly?"可以繼續輸入訊息":"你可以直接繼續說");
@@ -1607,6 +1619,9 @@
 
   LiveSession.prototype._resumeAfterGoAway=function(attempt,goAway,watchdog){
     if(!this._isActiveAttempt(attempt)||this.stopping||this.recovering)return;
+    if(this.options.manualReading&&(attempt.readingOpen||attempt.readingPending)){
+      this._terminal("error",new Error("Live reading interrupted"),"朗讀連線中斷，請重新連線後重念");return;
+    }
 
     if(this._canRetryOpeningConnection()){
       this._beginRecovery(attempt,"opening-goaway",new Error("Live ended before teacher opening audio"));
