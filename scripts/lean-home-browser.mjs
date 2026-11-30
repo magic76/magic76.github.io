@@ -27,7 +27,13 @@ async function inspect(origin,path,width,{native=false,staticOnly=false,pr=false
  const page=await context.newPage(),errors=[];
  page.on("pageerror",error=>errors.push(error.message));
  await page.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
- if(!staticOnly)await page.addInitScript(()=>{localStorage.setItem("crew_onboarding_web_v1","completed")});
+ if(!staticOnly)await page.addInitScript(()=>{
+  // Compare the same randomized feed and Taiwan-local daily recommendation.
+  let seed=244948974;
+  Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
+  Date.now=()=>Date.parse("2026-11-30T04:00:00Z");
+  localStorage.setItem("crew_onboarding_web_v1","completed");
+ });
  await page.goto(origin+path,{waitUntil:"load"});
  const visible=width<=767?".crew-mobile-home":".koolo-desktop-home";
  await page.locator(visible).waitFor({state:"visible"});
