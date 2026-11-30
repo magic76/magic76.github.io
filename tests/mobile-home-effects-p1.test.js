@@ -8,9 +8,11 @@ test("mobile home effects preserve slides, carousel timing, shortcuts and existi
  const home=read("web-spa/src/pages/MobileHomePage.tsx");
  assert.ok(home.includes('const SLIDES=["learn","zoe","friends","game"]'));
  assert.ok(home.includes("CAROUSEL_INTERVAL_MS=11000"));
- assert.equal((home.slice(home.indexOf("const APPS:"),home.indexOf("/** Mobile-only")).match(/\{id:"/g)||[]).length,6);
+ const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
+ assert.match(home,/HOME_SHORTCUTS as APPS/);
+ assert.equal((shortcuts.match(/\{id:"/g)||[]).length,6);
  for(const href of ["/friend/live?id=noah&from=home&chat=text","/chat","/games","/learn","/learn","/teacher/shorts"]){
-  assert.ok(home.includes(href),"missing existing destination: "+href);
+  assert.ok(home.includes(href)||shortcuts.includes('to:"'+href+'"'),"missing existing destination: "+href);
  }
  assert.ok(home.includes("onTouchStart={touchBegin} onTouchEnd={touchFinish}"));
  assert.ok(home.includes("setCarouselPaused(true)"));
