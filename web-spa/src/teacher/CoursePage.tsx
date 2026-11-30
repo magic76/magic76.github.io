@@ -23,7 +23,7 @@ export function CoursePage(){
  const {t,i18n}=useTranslation("teacher");
  const {t:tLesson}=useTranslation("lesson");
  const locale=i18n.resolvedLanguage||"en";
- const english=locale==="en";
+ const english=locale==="en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const ready=useClientReady(),storedTarget=useTeacherStore(s=>s.targetLanguage),native=useTeacherStore(s=>s.nativeLanguage);
  const target=ready?storedTarget:"英文",otherLanguage=target!=="英文";
  const learnerName=t("friends:languages."+target,{defaultValue:target});
@@ -78,10 +78,9 @@ export function CoursePage(){
   <header className="crew-learning-page-heading">
    <span className="kicker">{t("course.kicker")}</span>
    <h1>{pathTrack?title(track):t("course.title")}</h1>
-   <p>{t("course.intro",{tracks:visibleTracks.length,units:COURSE_UNITS.filter(u=>visibleTracks.some(track=>track.id===u.trackId)).length,lessons:COURSE_LESSONS.filter(l=>visibleTracks.some(track=>track.id===l.trackId)).length})}</p>
+   <p>{track.id==="grammar"&&!otherLanguage?(zh?"從下一堂開始，或自行選課。下方另有依程度分類的延伸練習。":ja?"次のレッスンから始めるか、好きなレッスンを選べます。レベル別の追加練習もあります。":"Start with the next lesson or choose your own. Extra practice is grouped by level below."):t("course.intro",{tracks:visibleTracks.length,units:COURSE_UNITS.filter(u=>visibleTracks.some(track=>track.id===u.trackId)).length,lessons:COURSE_LESSONS.filter(l=>visibleTracks.some(track=>track.id===l.trackId)).length})}</p>
    {otherLanguage&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:learnerName,native:localizedNativeName(native,locale)})}</p>}
   </header>
-  {track.id==="grammar"&&!otherLanguage&&<FreeGrammarPanel locale={locale}/>}
   <section className="crew-course-resume" aria-label={t("course.nextLesson")}>
    <span className="kicker">{next?t("course.nextLesson"):t("course.trackComplete")}</span>
    <div className="crew-course-resume-header">
@@ -113,7 +112,7 @@ export function CoursePage(){
 
   <section className="crew-course-map" aria-label={t("course.courseMap")}>
    <div className="crew-course-map-heading">
-    <div><h2>{title(track)}</h2><p>{description(track)}</p></div>
+    <div><h2>{track.id==="grammar"&&!otherLanguage?(zh?"文法課程":ja?"文法レッスン":"Grammar lessons")+" · "+total:title(track)}</h2><p>{description(track)}</p></div>
     <span>★ {totalStars()}</span>
    </div>
    <div className="progress-track" role="progressbar" aria-label={t("course.progress")}
@@ -159,5 +158,6 @@ export function CoursePage(){
     </details>;
    })}
   </section>
+  {track.id==="grammar"&&!otherLanguage&&<FreeGrammarPanel locale={locale}/>}
  </div>;
 }
