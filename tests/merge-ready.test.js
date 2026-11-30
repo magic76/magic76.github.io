@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,ciCandidate,additionalChecks}=require('../scripts/merge-ready.cjs');
+const {RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,ciCandidate,additionalChecks,handoffSelected,handoffScope,handoffGate,squashWithToken}=require('../scripts/merge-ready.cjs');
 const sha='a'.repeat(40),base='b'.repeat(40);
 const files=[{filename:'web-spa/src/pages/Example.tsx',status:'modified'}];
 const ownerCommand=(body,id=1,login='magic76')=>({id,body,user:{login,type:'User'},author_association:'OWNER',created_at:'2026-11-29T01:00:00Z'});
@@ -107,4 +107,48 @@ test('Shorts PR requires validate; only its master-only publish job may be skipp
   assert.equal(assessRun(pr,shorts,[run],[publish]).state,'failure');
   assert.equal(assessRun(pr,shorts,[run],[validate,{name:'other',conclusion:'skipped'}]).state,'failure');
   assert.equal(assessRun(pr,shorts,[run],[validate,{...publish,conclusion:'failure'}]).state,'failure');
+});
+
+test('event handoff requires exact opt-in, low-risk scope, both successful verdicts and current base',()=>{
+  const ok={selection:'pilot:10',pr,files,result:{state:'success'},ciResult:{state:'success'},baseRef:base,allowSquash:true};
+  assert.equal(handoffGate(ok),true);
+  assert.equal(handoffSelected('on',10),true);
+  for(const selection of ['',undefined,'off','pilot:11','pilot:010','true'])assert.equal(handoffGate({...ok,selection}),false);
+  for(const changes of [{allowSquash:false},{baseRef:sha},{result:{state:'failure'}},{ciResult:{state:'pending'}},{files:[{...files[0],status:'removed'}]},{files:[{filename:'docs/merge-ready-rollout.md',status:'modified'}]},{files:[{filename:'web-spa/src/pages/PrivacyPage.tsx',status:'modified'}]}])assert.equal(handoffGate({...ok,...changes}),false);
+  assert.equal(handoffScope([{filename:'docs/tutorial.md',status:'modified'}]),true);
+});
+test('event squash sends only an exact-head squash request, rejects missing token, HTTP error and unconfirmed merge',async()=>{
+  const token='fake-token',number=10,head=sha;
+  let calls=0;
+  const request=async(url,options)=>{
+    calls++;
+    assert.equal(url,'https://api.github.com/repos/magic76/magic76.github.io/pulls/10/merge');
+    assert.equal(options.method,'PUT');
+    assert.equal(options.redirect,'error');
+    assert.deepEqual(JSON.parse(options.body),{sha:head,merge_method:'squash'});
+    return {ok:true,json:async()=>({merged:true,sha:base})};
+  };
+  assert.equal(await squashWithToken({token,number,head,request}),base);
+  await assert.rejects(squashWithToken({token:'',number,head,request}),/Missing/);
+  await assert.rejects(squashWithToken({token,number,head:'bad',request}),/Missing/);
+  assert.equal(calls,1);
+  await assert.rejects(squashWithToken({token,number,head,request:async()=>({ok:false,status:409})}),/409/);
+  await assert.rejects(squashWithToken({token,number,head,request:async()=>({ok:true,json:async()=>({merged:false})})}),/not confirmed/);
+});
+
+test('lean home workflow has exact path inventory and only reviewed non-pilot skip is permitted',()=>{
+  const rule=RULES['lean-home-browser.yml'];
+  assert.ok(plan([{filename:'web-spa/src/pages/HomePage.tsx'}]).includes('lean-home-browser.yml'));
+  const normal={...pr,head:{...pr.head,ref:'chatgpt/ui-fix'}};
+  const perf={...pr,head:{...pr.head,ref:'chatgpt/perf-01-legacy-home-mount-test'}};
+  const skipped=[{name:'browser',conclusion:'skipped'}];
+  const passed=[{name:'browser',conclusion:'success',steps:rule.steps.map(name=>({name,conclusion:'success'}))}];
+  assert.equal(assessRun(normal,rule,[run],skipped).state,'success');
+  assert.equal(assessRun(perf,rule,[run],skipped).state,'failure');
+  assert.equal(assessRun(perf,rule,[run],passed).state,'success');
+  assert.equal(assessRun(perf,rule,[run],[{name:'browser',conclusion:'success'}]).state,'failure');
+  assert.equal(assessRun(pr,rule,[run],skipped).state,'failure');
+  const source="on:\n  pull_request:\n    paths:\n"+rule.paths.map(p=>"      - '"+p+"'").join("\n")+"\njobs:\n  browser:\n    if: startsWith(github.head_ref, '"+rule.branchPrefix+"')\n";
+  assert.doesNotThrow(()=>verifyTrigger('lean-home-browser.yml',source));
+  assert.throws(()=>verifyTrigger('lean-home-browser.yml',source.replace(rule.branchPrefix,'other')), /Unreviewed branch condition/);
 });
