@@ -79,7 +79,7 @@ For a meaningful Android product change:
 The Crew Teacher cross-platform contract is maintained on Android `main` at `contracts/crew-teacher/v1.json` and mirrored at the same path in this Web repository.
 
 - Run `node scripts/verify-teacher-contract.cjs --upstream` to validate Web behavior anchors and compare the snapshot to Android `main`.
-- Web `crew-spa.yml` enforces the check in PR/build CI. The scheduled `teacher-cross-repo-parity.yml` detects changes in Android even without a new Web commit.
+- Web `crew-spa.yml` enforces offline validation of the local contract and interfaces in PR/build CI. The scheduled and manually dispatched `teacher-cross-repo-parity.yml` detects changes in Android even without a new Web commit; shared contract changes also require explicit upstream verification.
 - The contract includes the current feature matrix, scoped behavior invariants, and manual voice acceptance scenarios. It does **not** claim UI/Java/TypeScript implementation identity.
 - When a shared behavior changes, merge the updated Android canonical contract first, then its Web port. Preserve platform-only exceptions for native floating services, Play updates, and Web SEO.
 - Full policy, statuses, and release procedure: https://github.com/magic76/crew-teacher/blob/main/docs/TEACHER_MAINTENANCE.md
