@@ -199,10 +199,19 @@ function handoffScope(files) {
   return pilotScope(files)&&files.every(f=>['added','modified'].includes(f.status)&&!f.previous_filename&&
     !/(?:release|rollout|security|policy|audit|privacy|credential|api[-_]?key|config|runtime|store|session|deploy|merge-ready|publisher)/i.test(f.filename));
 }
-function handoffGate({selection,pr,files,result,ciResult,baseRef,allowSquash}) {
-  return handoffSelected(selection,pr.number)&&allowSquash===true&&pr.base.sha===baseRef&&
-    result.state==='success'&&ciResult.state==='success'&&handoffScope(files);
+function handoffBlocker({selection,pr,files,result,ciResult,baseRef,allowSquash}) {
+  if(!handoffSelected(selection,pr.number))return 'Pilot selection does not match';
+  if(pr.base.sha!==baseRef)return 'Base changed';
+  if(result.state!=='success')return 'Policy: '+result.reason;
+  if(ciResult.state!=='success')return 'CI: '+ciResult.reason;
+  if(!handoffScope(files))return 'Outside handoff scope';
+  // Read-only Actions metadata may omit merge settings. Explicitly disabled or
+  // malformed settings block; omitted settings defer to GitHub's merge endpoint,
+  // which enforces the enabled merge methods. Never try a different method.
+  if(allowSquash!==undefined&&allowSquash!==true)return 'Squash merge disabled or invalid setting';
+  return null;
 }
+function handoffGate(input) {return handoffBlocker(input)===null;}
 async function squashWithToken({token,number,head,request=fetch}) {
   if(!token||!Number.isSafeInteger(number)||number<1||!/^[a-f0-9]{40}$/.test(head))
     throw Error('Missing merge credential or invalid candidate');
@@ -320,9 +329,9 @@ async function execute({github,context,core,handoff=null}) {
       core.notice('#'+pull_number+' '+head+' '+result.state+': '+result.reason);
       continue;
     }
-    if(!handoffGate({selection:handoff.selection,pr,files,result,ciResult,baseRef,allowSquash:repository.allow_squash_merge})){
-      core.notice('#'+pull_number+' retained: '+result.reason+' / '+ciResult.reason);continue;
-    }
+    const blocker=handoffBlocker({selection:handoff.selection,pr,files,result,ciResult,baseRef,allowSquash:repository.allow_squash_merge});
+    if(blocker){core.notice('#'+pull_number+' retained: '+blocker);continue;}
+    if(repository.allow_squash_merge===undefined)core.notice('Squash setting omitted by read-only API; GitHub will enforce the explicit squash request');
     // Read authorization, reviews, current workflow attempts, and master again.
     // A status published by another run is never sufficient evidence to merge.
     const latest=await getPr(), evidence=await readPolicy();

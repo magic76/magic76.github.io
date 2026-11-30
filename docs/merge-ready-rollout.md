@@ -73,3 +73,5 @@ Activation (owner only, after this PR is reviewed and merged):
 This is an optional event-driven implementation, not GitHub native auto-merge or a claim of live rollout. The opt-in defaults to off. A pilot cannot be declared complete until the real token, environment policy, CI, merge and deployment are verified.
 
 The trusted workflow inventory also recognizes Lean home browser parity. Its reviewed branch-specific browser job must pass with both build and parity steps on the PERF-01 branch prefix; the explicit skipped job is permitted on other branches only. Unknown trigger or branch-condition changes still fail closed.
+
+Pilot diagnostics: when the read-only repository response omits `allow_squash_merge`, all authorization, scope, head/base and CI checks still apply. The explicit SHA-guarded `squash` merge request is authoritative; GitHub rejects disallowed merge methods. A visible false or malformed setting blocks locally, and no alternative merge method is attempted. Handoff logs name the specific blocking condition without logging credentials.
