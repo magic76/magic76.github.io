@@ -1,6 +1,6 @@
 name: Merge readiness shadow
 
-# A trusted-base observer only. It does not merge or enable auto-merge.
+# Informational observer plus separately opted-in trusted handoff. Native auto-merge remains off.
 # Never check out PR code or execute PR-controlled strings in this workflow.
 on:
   pull_request_target:
@@ -43,3 +43,43 @@ jobs:
         with:
           script: |
             await require('./scripts/merge-ready.cjs').execute({github, context, core});
+
+  handoff:
+    needs: observe
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (vars.KOOLO_EVENT_MERGE == 'on' || startsWith(vars.KOOLO_EVENT_MERGE, 'pilot:')) &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success') ||
+       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+        github.event.action != 'deleted' && github.event.comment.user.login == github.repository_owner &&
+        startsWith(github.event.comment.body, '/merge-ready ')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: koolo-event-squash-master
+      queue: max
+    environment: koolo-merge
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/github-script@v8
+        env:
+          KOOLO_MERGE_TOKEN: ${{ secrets.KOOLO_MERGE_TOKEN }}
+          KOOLO_EVENT_MERGE: ${{ vars.KOOLO_EVENT_MERGE }}
+        with:
+          script: |
+            if (!process.env.KOOLO_MERGE_TOKEN) {
+              core.setFailed('Dedicated environment merge token missing; no merge attempted');
+              return;
+            }
+            await require('./scripts/merge-ready.cjs').execute({github, context, core,
+              handoff:{selection:process.env.KOOLO_EVENT_MERGE,token:process.env.KOOLO_MERGE_TOKEN}});

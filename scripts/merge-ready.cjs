@@ -1,7 +1,8 @@
 'use strict';
 
-// Trusted-base, read-only assessment. Never merges, enables auto-merge, or executes PR code.
-// The only write in the adapter is a commit status on the assessed PR head.
+// Trusted-base assessment; observation is read-only except informational statuses.
+// The separately opted-in handoff may request a SHA-guarded squash using a dedicated token.
+// Never executes PR code.
 const OWNER = 'magic76';
 const CONTEXT = 'merge-ready';
 const CI_CONTEXT = 'merge-ci-ready';
@@ -179,7 +180,33 @@ function additionalChecks(otherRuns,statuses,checks) {
     return verdict('failure','Additional/unknown check or status needs manual classification');
   return verdict('success','Applicable CI and additional checks passed');
 }
-async function execute({github,context,core}) {
+// Only an explicit pilot PR or a separately approved rollout can request a merge.
+function handoffSelected(selection, number) {
+  return selection==='on'||selection==='pilot:'+number;
+}
+function handoffScope(files) {
+  return pilotScope(files)&&files.every(f=>['added','modified'].includes(f.status)&&!f.previous_filename&&
+    !/(?:release|rollout|security|policy|audit|privacy|credential|api[-_]?key|config|runtime|store|session|deploy|merge-ready|publisher)/i.test(f.filename));
+}
+function handoffGate({selection,pr,files,result,ciResult,baseRef,allowSquash}) {
+  return handoffSelected(selection,pr.number)&&allowSquash===true&&pr.base.sha===baseRef&&
+    result.state==='success'&&ciResult.state==='success'&&handoffScope(files);
+}
+async function squashWithToken({token,number,head,request=fetch}) {
+  if(!token||!Number.isSafeInteger(number)||number<1||!/^[a-f0-9]{40}$/.test(head))
+    throw Error('Missing merge credential or invalid candidate');
+  const response=await request('https://api.github.com/repos/magic76/magic76.github.io/pulls/'+number+'/merge',{
+    method:'PUT',redirect:'error',headers:{
+      Authorization:'Bearer '+token,Accept:'application/vnd.github+json',
+      'Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'
+    },body:JSON.stringify({sha:head,merge_method:'squash'})
+  });
+  if(!response.ok)throw Error('GitHub merge rejected (HTTP '+response.status+')');
+  const data=await response.json();
+  if(data.merged!==true||!/^[a-f0-9]{40}$/.test(data.sha||''))throw Error('Merge not confirmed');
+  return data.sha;
+}
+async function execute({github,context,core,handoff=null}) {
   const {owner,repo}=context.repo, api=github.rest, e=context.payload;
   if(owner!==OWNER||repo!=='magic76.github.io')throw Error('Unexpected repository');
   const repository=(await api.repos.get({owner,repo})).data;
@@ -198,6 +225,7 @@ async function execute({github,context,core}) {
     if(!Number.isSafeInteger(number)||number<1)throw Error('Specify a PR number');
     numbers=[number];
   }
+  if(handoff)numbers=numbers.filter(n=>handoffSelected(handoff.selection,n));
   if(!numbers.length)return;
   const baseRef=(await api.repos.getBranch({owner,repo,branch:'master'})).data.commit.sha;
   // The workflow and this script must come from the trusted master commit, not
@@ -221,20 +249,27 @@ async function execute({github,context,core}) {
     const status=(name,state,description)=>api.repos.createCommitStatus({owner,repo,sha:head,state,
       context:name,description:description.slice(0,140),
       target_url:'https://github.com/'+owner+'/'+repo+'/actions/runs/'+context.runId});
-    await status(CONTEXT,'pending','Shadow assessment running (not auto-merge)');
-    await status(CI_CONTEXT,'pending','CI evidence assessment running (informational)');
-    let result,ciResult;
-    try{
-      if(triggerError)throw Error(triggerError);
-      const [files,comments,reviews,threads,openPrs]=await Promise.all([
+    if(!handoff){
+      await status(CONTEXT,'pending','Shadow assessment running (not auto-merge)');
+      await status(CI_CONTEXT,'pending','CI evidence assessment running (informational)');
+    }
+    let result,ciResult,files;
+    const readPolicy=async()=>{
+      const [currentFiles,comments,reviews,threads,openPrs]=await Promise.all([
         list(api.pulls.listFiles,{pull_number}),list(api.issues.listComments,{issue_number:pull_number}),
         list(api.pulls.listReviews,{pull_number}),
         github.graphql('query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved}pageInfo{hasNextPage}}}}}',{owner,repo,number:pull_number}),
         list(api.pulls.list,{state:'open'})
       ]);
       const t=threads.repository.pullRequest.reviewThreads;
-      result=policy({pr,files,comments,reviews,threads:t.nodes,moreThreads:t.pageInfo.hasNextPage,headRepositoryId:repository.id});
-      ciResult=ciCandidate(pr,files,repository.id,openPrs.filter(p=>p.head.sha===head));
+      return {files:currentFiles,comments,reviews,threads:t.nodes,moreThreads:t.pageInfo.hasNextPage,openPrs};
+    };
+    try{
+      if(triggerError)throw Error(triggerError);
+      const evidence=await readPolicy();
+      files=evidence.files;
+      result=policy({pr,...evidence,headRepositoryId:repository.id});
+      ciResult=ciCandidate(pr,files,repository.id,evidence.openPrs.filter(p=>p.head.sha===head));
       if(ciResult.state==='success'){
         for(const name of plan(files)){
           const runs=await list(api.actions.listWorkflowRuns,{workflow_id:name,event:'pull_request',head_sha:head});
@@ -268,9 +303,48 @@ async function execute({github,context,core}) {
       result=verdict('failure','Assessment incomplete; manual verification required');
       ciResult=verdict('failure','CI assessment incomplete; manual verification required');
     }
-    await status(CI_CONTEXT,ciResult.state,ciResult.reason);
-    await status(CONTEXT,result.state,result.reason);
-    core.notice('#'+pull_number+' '+head+' '+result.state+': '+result.reason);
+    if(!handoff){
+      await status(CI_CONTEXT,ciResult.state,ciResult.reason);
+      await status(CONTEXT,result.state,result.reason);
+      core.notice('#'+pull_number+' '+head+' '+result.state+': '+result.reason);
+      continue;
+    }
+    if(!handoffGate({selection:handoff.selection,pr,files,result,ciResult,baseRef,allowSquash:repository.allow_squash_merge})){
+      core.notice('#'+pull_number+' retained: '+result.reason+' / '+ciResult.reason);continue;
+    }
+    // Read authorization, reviews, current workflow attempts, and master again.
+    // A status published by another run is never sufficient evidence to merge.
+    const latest=await getPr(), evidence=await readPolicy();
+    const freshPolicy=policy({pr:latest,...evidence,headRepositoryId:repository.id});
+    if(latest.head.sha!==head||latest.base.sha!==baseRef||
+      !handoffScope(evidence.files)||freshPolicy.state!=='success'||
+      ciCandidate(latest,evidence.files,repository.id,evidence.openPrs.filter(p=>p.head.sha===head)).state!=='success'){
+      core.notice('#'+pull_number+' retained: authorization, review, head or base changed');continue;
+    }
+    let currentCI=verdict('success','All current attempts passed');
+    for(const name of plan(evidence.files)){
+      const runs=await list(api.actions.listWorkflowRuns,{workflow_id:name,event:'pull_request',head_sha:head});
+      const current=latestRun(latest,runs);
+      const jobs=current?.conclusion==='success'?await list(api.actions.listJobsForWorkflowRunAttempt,{run_id:current.id,attempt_number:current.run_attempt}):[];
+      currentCI=assessRun(latest,RULES[name],runs,jobs,evidence.files);
+      if(currentCI.state!=='success')break;
+    }
+    const [otherRuns,statuses,checks,finalPr,finalBase,finalComments]=await Promise.all([
+      list(api.actions.listWorkflowRunsForRepo,{event:'pull_request',head_sha:head}),
+      list(api.repos.listCommitStatusesForRef,{ref:head}),
+      list(api.checks.listForRef,{ref:head,filter:'latest'}),
+      getPr(),api.repos.getBranch({owner,repo,branch:'master'}),
+      list(api.issues.listComments,{issue_number:pull_number})
+    ]);
+    const finalPolicy=policy({pr:finalPr,...evidence,comments:finalComments,headRepositoryId:repository.id});
+    if(finalPr.head.sha!==head||finalPr.base.sha!==baseRef||finalBase.data.commit.sha!==baseRef||
+      finalPolicy.state!=='success'||currentCI.state!=='success'||additionalChecks(otherRuns,statuses,checks).state!=='success'){
+      core.notice('#'+pull_number+' retained: final evidence changed');continue;
+    }
+    const merged=await squashWithToken({token:handoff.token,number:pull_number,head});
+    const confirmed=await getPr();
+    if(!confirmed.merged||confirmed.merge_commit_sha!==merged)throw Error('Merged result could not be independently confirmed');
+    core.notice('#'+pull_number+' squash merged at '+merged+'; deployment verification remains separate');
   }
 }
-module.exports={RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,ciCandidate,additionalChecks,execute};
+module.exports={RULES,match,plan,pilotScope,authorization,policy,assessRun,prTrigger,verifyTrigger,ciCandidate,additionalChecks,handoffSelected,handoffScope,handoffGate,squashWithToken,execute};
