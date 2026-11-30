@@ -64,3 +64,21 @@ test("whiteboard has a permanent visible region and honestly labels missing mate
  assert.match(page,/include at least one non-quote feedback block/);
  assert.ok(page.indexOf('data-testid="pronunciation-feedback"')<page.indexOf('className="section live-stage pronunciation-coach-live"'));
 });
+
+test("teacher-generated reading uses complete level-specific paragraphs within board limits",()=>{
+ const entries=[...page.matchAll(/\{id:"(A1|A2|B1|B2|C1|C2)",[^\n]*?starter:"([^"]*)",guide:"(\d+)–(\d+) words/g)];
+ assert.equal(entries.length,6);
+ for(const [,id,text,min,max] of entries){
+  const count=text.trim().split(/\s+/).length;
+  assert.ok(count>=Number(min)&&count<=Number(max),id+" paragraph word count");
+  assert.ok((text.match(/[.!?](?:\s|$)/g)||[]).length>=3,id+" must have multiple sentences");
+  assert.ok(text.length<=700,id+" fits the quote block");
+ }
+ assert.match(page,/always display one coherent paragraph/);
+ assert.match(page,/never assign an isolated sentence/);
+ assert.match(page,/Wait for the learner to finish the entire passage/);
+ assert.match(page,/do not correct at ordinary sentence boundaries/);
+ assert.match(page,/Keep the full paragraph quote unchanged/);
+ assert.match(page,/preserve single-phrase exercises as supplied/);
+ assert.match(page,/下一段/);
+});
