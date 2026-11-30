@@ -13,6 +13,11 @@ on:
         description: Open master PR number to retry
         required: true
         type: number
+      test_notification:
+        description: Send a test notification only (never merge)
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -23,6 +28,7 @@ jobs:
   handoff:
     if: >-
       github.ref == 'refs/heads/master' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.test_notification) &&
       (vars.KOOLO_EVENT_MERGE == 'on' || startsWith(vars.KOOLO_EVENT_MERGE, 'pilot:')) &&
       (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))
@@ -45,3 +51,61 @@ jobs:
           script: |
             await require('./scripts/merge-ready.cjs').execute({github, context, core,
               selection:process.env.KOOLO_EVENT_MERGE, token:process.env.KOOLO_MERGE_TOKEN});
+
+  # Notification is independent of the merge decision and does not use the merge token.
+  notify-failure:
+    needs: handoff
+    if: >-
+      always() && github.ref == 'refs/heads/master' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.test_notification) ||
+       needs.handoff.result == 'failure' || needs.handoff.result == 'cancelled' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        contains(fromJSON('["failure","timed_out","action_required"]'), github.event.workflow_run.conclusion)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v8
+        env:
+          HANDOFF_RESULT: ${{ needs.handoff.result }}
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const api = github.rest;
+            const e = context.payload;
+            const test = context.eventName === 'workflow_dispatch' && e.inputs?.test_notification === 'true';
+            const run = e.workflow_run;
+            const buildFailed = run && run.conclusion !== 'success';
+            const repository = (await api.repos.get({owner, repo})).data;
+            let numbers;
+            if (run) {
+              if (run.head_repository?.id !== repository.id) return;
+              const open = await github.paginate(api.pulls.list, {
+                owner, repo, state: 'open', base: 'master', head: owner + ':' + run.head_branch, per_page: 100
+              });
+              numbers = open.filter(p => p.head.sha === run.head_sha).map(p => p.number);
+            } else {
+              numbers = [e.pull_request?.number ?? Number(e.inputs?.pr_number)];
+            }
+            for (const issue_number of new Set(numbers)) {
+              if (!Number.isSafeInteger(issue_number) || issue_number < 1) continue;
+              const pr = (await api.pulls.get({owner, repo, pull_number: issue_number})).data;
+              if (pr.state !== 'open' || pr.base.ref !== 'master' || pr.head.repo?.id !== repository.id ||
+                  (run && pr.head.sha !== run.head_sha) ||
+                  (e.pull_request && pr.head.sha !== e.pull_request.head.sha)) continue;
+              if (!test && (pr.draft || pr.labels.some(l => ['hold','needs-review'].includes(l.name)))) continue;
+              const kind = test ? 'test' : buildFailed ? 'build' : 'merge';
+              const marker = '<!-- koolo-merge-notify:' + kind + ':' + (test ? context.runId : pr.head.sha) + ' -->';
+              const comments = await github.paginate(api.issues.listComments, {owner, repo, issue_number, per_page: 100});
+              if (comments.some(c => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker))) continue;
+              const reason = test ? '通知測試（沒有執行合併）' : buildFailed ?
+                'Build 未通過：' + run.conclusion : '自動合併異常：' + process.env.HANDOFF_RESULT;
+              const url = 'https://github.com/' + owner + '/' + repo + '/actions/runs/';
+              const body = '@magic76 **Koolo PR #' + issue_number + ' — ' + reason + '**\n\n' +
+                'Head: ' + pr.head.sha.slice(0, 12) + '\n\n' +
+                '[查看執行紀錄](' + url + (buildFailed && !test ? run.id : context.runId) + ')\n\n' + marker;
+              await api.issues.createComment({owner, repo, issue_number, body});
+            }
