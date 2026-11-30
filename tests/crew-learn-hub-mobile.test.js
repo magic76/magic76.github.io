@@ -141,9 +141,22 @@ test("Scenario lessons have one independent full-width entry before the practice
  const structured=source.slice(source.indexOf("const structuredCourses="),source.indexOf("return <section"));
  assert.equal((structured.match(/to="\/teacher\/course"/g)||[]).length,2);
  assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,3);
- assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<Link to="\/teacher\/course"><Icon name="scene"\/>[\s\S]*?<\/nav>/);
+ assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<Link to="\/teacher\/course"><Icon name="messages-square"\/>[\s\S]*?<\/nav>/);
  assert.match(source,/\{lesson&&<div className="crew-live-course-recommendation"/);
  assert.match(source,/\{!lesson&&<Link className="crew-section-card crew-learn-scenario"/);
  assert.ok(source.indexOf("crew-learn-scenario")<source.indexOf("crew-learn-tool-grid"));
  assert.match(css,/\.crew-section-learn \.crew-learn-scenario\{grid-template-columns:40px minmax\(0,1fr\)/);
+});
+
+test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
+ const source=read("web-spa/src/pages/LearnHubExtras.tsx");
+ const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
+ assert.ok(nav.includes('<Icon name="mic"/>'));
+ assert.ok(nav.includes('<Icon name="messages-square"/>'));
+ assert.ok(nav.includes('tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"'));
+ const icons=read("web-spa/src/components/Icon.tsx");
+ for(const name of ["messages-square","audio-lines","book-open"])assert.ok(icons.includes('"'+name+'":<'));
+ const css=read("web-spa/src/pages/crewSections.css");
+ const rule=css.match(/\.crew-learn-teacher-shortcuts a svg,\.crew-learn-daily-speaking svg\{([^}]+)\}/)[1];
+ for(const style of ["fill:none","stroke:currentColor","stroke-width:1.8","stroke-linecap:round","stroke-linejoin:round","background:var(--accent-soft)"])assert.ok(rule.includes(style),style);
 });
