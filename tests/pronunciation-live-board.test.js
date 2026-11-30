@@ -22,7 +22,7 @@ test("shared board assigns a visible quote and keeps it through feedback",()=>{
  assert.match(page,/data-testid="pronunciation-reading-target"/);
  assert.match(page,/Never advance to a new reading target unless render_reply accepted its quote/);
  assert.match(page,/listen to the actual audio, not the transcript alone/);
- assert.match(page,/never invent an error, numeric pronunciation score/);
+ assert.match(page,/never invent an error, numeric pronunciation score/i);
 });
 test("guest pronunciation uses only the existing reply grant and allowlist",()=>{
  assert.match(page,/GuestLiveStarter role="teacher" teacherVisual=\{board\.enabled\?"reply":undefined\}/);
@@ -30,4 +30,55 @@ test("guest pronunciation uses only the existing reply grant and allowlist",()=>
  assert.match(hook,/grant\.teacherVisual===visualMode/);
  assert.match(hook,/guestVisualAllowed&&guestVisualNames\.includes\(call\.name\)/);
  assert.match(page,/GuestTrialCountdown secondsLeft=\{live\.guestSecondsLeft\}/);
+});
+
+test("selected CEFR level controls the visible first prompt and generated difficulty",()=>{
+ for(const id of ["A1","A2","B1","B2","C1","C2"])assert.match(page,new RegExp('id:"'+id+'"'));
+ assert.match(page,/useState<\(typeof levels\)\[number\]\["id"\]>\("B1"\)/);
+ assert.match(page,/selected\.id==="auto"\?level\.starter:selected\.text/);
+ assert.match(page,/Difficulty specification: "\+level\.guide/);
+ assert.match(page,/do not silently downgrade/);
+ assert.match(page,/value=\{levelId\}/);
+ assert.match(page,/quote\|\|text/);
+});
+test("pronunciation-specific policy replaces generic board speech and asks for precise evidence",()=>{
+ assert.match(page,/policy:coachPolicy,fallbackPolicy/);
+ assert.doesNotMatch(page,/policy:board\.policy/);
+ assert.match(page,/BEFORE producing any spoken audio/);
+ assert.match(page,/silent reference notes/);
+ assert.match(page,/Give ONE concise spoken correction/);
+ assert.match(page,/demonstrate the difficult word or short phrase ONCE/);
+ assert.match(page,/Do not read the board aloud/);
+ assert.match(page,/exact word or short phrase/);
+ assert.match(page,/two or three clearly audible issues/);
+ assert.match(page,/change the teaching technique rather than repeating/);
+ assert.match(page,/fallbackPolicy=coachRules/);
+});
+
+test("whiteboard has a permanent visible region and honestly labels missing material",()=>{
+ assert.match(page,/<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
+ assert.doesNotMatch(page,/\{feedback\.length>0&&<section className="section pronunciation-coach-feedback"/);
+ assert.match(page,/動態糾音白板/);
+ assert.match(page,/老師語音字幕 · 尚無白板教材/);
+ assert.match(page,/quote alone is insufficient/);
+ assert.match(page,/include at least one non-quote feedback block/);
+ assert.ok(page.indexOf('data-testid="pronunciation-feedback"')<page.indexOf('className="section live-stage pronunciation-coach-live"'));
+});
+
+test("teacher-generated reading uses complete level-specific paragraphs within board limits",()=>{
+ const entries=[...page.matchAll(/\{id:"(A1|A2|B1|B2|C1|C2)",[^\n]*?starter:"([^"]*)",guide:"(\d+)–(\d+) words/g)];
+ assert.equal(entries.length,6);
+ for(const [,id,text,min,max] of entries){
+  const count=text.trim().split(/\s+/).length;
+  assert.ok(count>=Number(min)&&count<=Number(max),id+" paragraph word count");
+  assert.ok((text.match(/[.!?](?:\s|$)/g)||[]).length>=3,id+" must have multiple sentences");
+  assert.ok(text.length<=700,id+" fits the quote block");
+ }
+ assert.match(page,/always display one coherent paragraph/);
+ assert.match(page,/never assign an isolated sentence/);
+ assert.match(page,/Wait for the learner to finish the entire passage/);
+ assert.match(page,/do not correct at ordinary sentence boundaries/);
+ assert.match(page,/Keep the full paragraph quote unchanged/);
+ assert.match(page,/preserve single-phrase exercises as supplied/);
+ assert.match(page,/下一段/);
 });
