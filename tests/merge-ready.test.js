@@ -135,3 +135,20 @@ test('event squash sends only an exact-head squash request, rejects missing toke
   await assert.rejects(squashWithToken({token,number,head,request:async()=>({ok:false,status:409})}),/409/);
   await assert.rejects(squashWithToken({token,number,head,request:async()=>({ok:true,json:async()=>({merged:false})})}),/not confirmed/);
 });
+
+test('lean home workflow has exact path inventory and only reviewed non-pilot skip is permitted',()=>{
+  const rule=RULES['lean-home-browser.yml'];
+  assert.ok(plan([{filename:'web-spa/src/pages/HomePage.tsx'}]).includes('lean-home-browser.yml'));
+  const normal={...pr,head:{...pr.head,ref:'chatgpt/ui-fix'}};
+  const perf={...pr,head:{...pr.head,ref:'chatgpt/perf-01-legacy-home-mount-test'}};
+  const skipped=[{name:'browser',conclusion:'skipped'}];
+  const passed=[{name:'browser',conclusion:'success',steps:rule.steps.map(name=>({name,conclusion:'success'}))}];
+  assert.equal(assessRun(normal,rule,[run],skipped).state,'success');
+  assert.equal(assessRun(perf,rule,[run],skipped).state,'failure');
+  assert.equal(assessRun(perf,rule,[run],passed).state,'success');
+  assert.equal(assessRun(perf,rule,[run],[{name:'browser',conclusion:'success'}]).state,'failure');
+  assert.equal(assessRun(pr,rule,[run],skipped).state,'failure');
+  const source="on:\n  pull_request:\n    paths:\n"+rule.paths.map(p=>"      - '"+p+"'").join("\n")+"\njobs:\n  browser:\n    if: startsWith(github.head_ref, '"+rule.branchPrefix+"')\n";
+  assert.doesNotThrow(()=>verifyTrigger('lean-home-browser.yml',source));
+  assert.throws(()=>verifyTrigger('lean-home-browser.yml',source.replace(rule.branchPrefix,'other')), /Unreviewed branch condition/);
+});

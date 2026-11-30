@@ -1,3 +1,4 @@
+import {useManualStudyMarks,ManualStudyFilter,ManualStudyMark,ManualStudyStatus} from "./ManualStudyMarks";
 import {useEffect} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -13,6 +14,7 @@ export function ConfusingWordsPage(){
  const {slug}=useParams(),{i18n}=useTranslation("teacher");
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const topic=slug?confusingWordsTopic(slug):undefined;
+ const marks=useManualStudyMarks("en-confusing-words");
  const title=topic?topic.words.map(word=>word[0]).join(" / "):zh?"英文易混淆單字":ja?"間違えやすい英単語":"Commonly confused English words";
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
  useEffect(()=>{document.title=confusingWordsSeo(topic,locale).title},[topic,locale]);
@@ -33,14 +35,17 @@ export function ConfusingWordsPage(){
    <section className="crew-topic-material">
     <SelfStudyQuiz key={topic.slug} questions={topic.questions} locale={locale}/>
    </section>
+   <ManualStudyMark marks={marks} id={topic.slug} locale={locale}/>
    <nav className="crew-confusing-related" aria-label={zh?"其他單字主題":ja?"その他の単語テーマ":"Other word topics"}>
     <h2>{zh?"繼續學習":ja?"学習を続ける":"Keep learning"}</h2>
     {CONFUSING_WORDS_TOPICS.filter(item=>item.slug!==topic.slug).map(item=><Link key={item.slug} to={root+"/"+item.slug+"/"}>{item.words.map(word=>word[0]).join(" / ")} <Arrow/></Link>)}
    </nav>
   </article>:<section className="crew-confusing-grid" aria-label={zh?"單字主題":ja?"単語テーマ":"Word topics"}>
-   {CONFUSING_WORDS_TOPICS.map(item=><Link key={item.slug} className="crew-section-card crew-confusing-card" to={root+"/"+item.slug+"/"}>
-    <span className="crew-section-card-copy"><small>{item.level} · {zh?"5 題":ja?"5問":"5 questions"}</small><strong lang="en">{item.words.map(word=>word[0]).join(" / ")}</strong><small>{zh?item.summaryZh:item.summaryEn}</small></span><Arrow/>
+   <ManualStudyFilter marks={marks} locale={locale}/>
+   {CONFUSING_WORDS_TOPICS.filter(item=>marks.visible(item.slug)).map(item=><Link key={item.slug} className="crew-section-card crew-confusing-card" to={root+"/"+item.slug+"/"}>
+    <span className="crew-section-card-copy"><small>{item.level} · {zh?"5 題":ja?"5問":"5 questions"}</small><strong lang="en">{item.words.map(word=>word[0]).join(" / ")}</strong><small>{zh?item.summaryZh:item.summaryEn}</small><ManualStudyStatus marks={marks} id={item.slug} locale={locale}/></span><Arrow/>
    </Link>)}
+   {!CONFUSING_WORDS_TOPICS.some(item=>marks.visible(item.slug))&&<p role="status" className="meta">{zh?"此篩選沒有教材。":ja?"表示する教材がありません。":"No matching materials."}</p>}
   </section>}
  </div>;
 }

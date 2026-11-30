@@ -1,3 +1,4 @@
+import "./briefing.css";
 import {Arrow} from "../components/Arrow";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {Link} from "react-router-dom";

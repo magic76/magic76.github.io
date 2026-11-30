@@ -71,3 +71,5 @@ Activation (owner only, after this PR is reviewed and merged):
 4. Stale bases or conflicts remain blocked; agents synchronize safely, re-run CI and renew exact-head authorization for the unchanged approved scope. Do not auto-rebase, auto-approve a changed head, or merge an old head against new base. No existing PR receives retroactive approval. Publisher staging remains off, and normal publishing remains unchanged.
 
 This is an optional event-driven implementation, not GitHub native auto-merge or a claim of live rollout. The opt-in defaults to off. A pilot cannot be declared complete until the real token, environment policy, CI, merge and deployment are verified.
+
+The trusted workflow inventory also recognizes Lean home browser parity. Its reviewed branch-specific browser job must pass with both build and parity steps on the PERF-01 branch prefix; the explicit skipped job is permitted on other branches only. Unknown trigger or branch-condition changes still fail closed.

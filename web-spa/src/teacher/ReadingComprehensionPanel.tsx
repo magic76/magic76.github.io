@@ -1,3 +1,4 @@
+import {useManualStudyMarks,ManualStudyFilter,ManualStudyMark,ManualStudyStatus} from "./ManualStudyMarks";
 import {useEffect,useRef,useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {ENGLISH_READING,englishReading,type ReadingComprehension} from "./englishReading";
@@ -35,10 +36,11 @@ function ReadingExercise({passage,locale}:{passage:ReadingComprehension;locale:s
 export function ReadingComprehensionPanel({locale}:{locale:string}){
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),[params,setParams]=useSearchParams();
  const id=params.get("study"),passage=id?englishReading(id):undefined;
+ const marks=useManualStudyMarks("en-reading");
  useEffect(()=>{if(id)window.scrollTo(0,0)},[id]);
  return <section className="crew-learning-focus crew-reading-comprehension" aria-labelledby="reading-comprehension-heading">
-  <h2 id="reading-comprehension-heading">{zh?"免費英文閱讀理解":ja?"英語読解・自主学習":"Free English reading comprehension"}</h2>
+  <h2 id="reading-comprehension-heading">{zh?"英文閱讀理解":ja?"英語読解・自主学習":"English reading comprehension"}</h2>
   {id&&!passage&&<p role="status">{zh?"找不到這篇教材，請選擇其他文章。":ja?"教材が見つかりません。別の文章を選んでください。":"Passage not found. Choose another."}</p>}
-  {passage?<><button type="button" className="btn secondary small" onClick={()=>{const next=new URLSearchParams(params);next.delete("study");setParams(next)}}>{zh?"返回全部閱讀":ja?"教材一覧へ":"All passages"}</button><ReadingExercise key={passage.id} passage={passage} locale={locale}/></>:<div className="crew-reading-grid">{ENGLISH_READING.map(item=><Link className="crew-section-card" key={item.id} to={"/teacher/reading-library?study="+item.id}><span className="crew-section-card-copy"><small>{item.level} · {zh?"5 題":ja?"5問":"5 questions"}</small><strong>{zh?item.titleZh:item.title}</strong>{zh&&<small lang="en">{item.title}</small>}</span></Link>)}</div>}
+  {passage?<><button type="button" className="btn secondary small" onClick={()=>{const next=new URLSearchParams(params);next.delete("study");setParams(next)}}>{zh?"返回全部閱讀":ja?"教材一覧へ":"All passages"}</button><ManualStudyMark marks={marks} id={passage.id} locale={locale}/><ReadingExercise key={passage.id} passage={passage} locale={locale}/></>:<><ManualStudyFilter marks={marks} locale={locale}/><div className="crew-reading-grid">{ENGLISH_READING.filter(item=>marks.visible(item.id)).map(item=><Link className="crew-section-card" key={item.id} to={"/teacher/reading-library?study="+item.id}><span className="crew-section-card-copy"><small>{item.level} · {zh?"5 題":ja?"5問":"5 questions"}</small><strong>{zh?item.titleZh:item.title}</strong>{zh&&<small lang="en">{item.title}</small>}<ManualStudyStatus marks={marks} id={item.id} locale={locale}/></span></Link>)}{!ENGLISH_READING.some(item=>marks.visible(item.id))&&<p role="status" className="meta">{zh?"此篩選沒有教材。":ja?"表示する教材がありません。":"No matching materials."}</p>}</div></>}
  </section>;
 }

@@ -20,6 +20,7 @@ const RULES = {
   'quality-debt-audit.yml': { paths: ['scripts/quality-debt-*.mjs','scripts/debt-*.mjs','tests/quality-debt-audit.test.mjs','tests/helpers/shorts-archive.cjs','tests/shorts-content-5-39.test.js','tests/shorts-topic-precision.test.js','tests/live-sandbox.test.mjs','tests/crew-safe-update-journey.test.js','docs/quality-debt.md','.github/workflows/quality-debt-audit.yml'], jobs: ['audit'] },
   'koolo-full-regression.yml': { paths: ['docs/test-audit.md','.github/workflows/koolo-full-regression.yml'], jobs: ['full-regression'] },
   'crew-souls-native-tracker.yml': { paths: ['labs/crew-souls-native-tracker/**','.github/workflows/crew-souls-native-tracker.yml'], jobs: ['Test and build isolated Android tracking lab'] },
+  'lean-home-browser.yml': { paths: ['web-spa/src/pages/HomePage.tsx','scripts/lean-home-browser.mjs','.github/workflows/lean-home-browser.yml'], jobs: ['browser'], steps: ['Build exact candidate and base','Compare browser and SSG behavior'], branchPrefix: 'chatgpt/perf-01-legacy-home-mount' },
   'merge-ready-tests.yml': { paths: ['.github/workflows/merge-ready-shadow.yml','.github/workflows/merge-ready-tests.yml','scripts/merge-ready.cjs','tests/merge-ready.test.js','scripts/ci-fast-path.cjs','tests/ci-fast-path.test.js','.github/workflows/crew-spa.yml'], jobs: ['policy-tests'] }
 };
 
@@ -86,6 +87,14 @@ function assessRun(pr, rule, runs, jobs, files=[]) {
     .sort((a,b)=>b.run_number-a.run_number || b.run_attempt-a.run_attempt || b.id-a.id)[0];
   if(!current || current.status!=='completed') return verdict('pending','Missing or pending exact-head/base PR run');
   if(current.conclusion!=='success') return verdict('failure','PR workflow '+current.conclusion);
+  if(rule.branchPrefix){
+    if(typeof pr.head.ref!=='string')return verdict('failure','Missing PR branch identity');
+    if(!pr.head.ref.startsWith(rule.branchPrefix)){
+      if(Array.isArray(jobs)&&jobs.length===1&&jobs[0].name===rule.jobs[0]&&jobs[0].conclusion==='skipped')
+        return verdict('success','Reviewed branch-conditional job skipped');
+      // A successful run is also acceptable, but unexpected jobs or missing steps are not.
+    }
+  }
   if(!Array.isArray(jobs) || !jobs.length || jobs.some(j=>j.conclusion!=='success' && !(j.conclusion==='skipped' && (rule.skippedJobs||[]).includes(j.name))))
     return verdict('failure','Missing or non-successful workflow jobs');
   for(const name of rule.jobs||[]) if(!jobs.some(j=>j.name===name))
@@ -156,6 +165,8 @@ function prTrigger(source) {
 function sameList(a,b) {return JSON.stringify([...a].sort())===JSON.stringify([...b].sort());}
 function verifyTrigger(name,source) {
   const parsed=prTrigger(source), rule=RULES[name];
+  if(rule?.branchPrefix&&!source.includes("    if: startsWith(github.head_ref, '"+rule.branchPrefix+"')\n"))
+    throw Error('Unreviewed branch condition: '+name);
   if(!parsed&&!rule)return;
   if(!parsed||!rule||!sameList(parsed.paths,rule.paths||[])||!sameList(parsed.ignore,rule.ignore||[]))
     throw Error('Unreviewed PR workflow trigger: '+name);

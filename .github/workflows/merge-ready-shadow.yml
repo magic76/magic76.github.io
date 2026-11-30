@@ -9,7 +9,7 @@ on:
   issue_comment:
     types: [created, edited, deleted]
   workflow_run:
-    workflows: [Crew SPA build, Crew Shorts Pages publish, Koolo quality debt audit, Koolo full regression, Crew Souls Native Vision Lab APK, Merge readiness policy tests]
+    workflows: [Crew SPA build, Crew Shorts Pages publish, Koolo quality debt audit, Koolo full regression, Crew Souls Native Vision Lab APK, Merge readiness policy tests, Lean home browser parity]
     types: [completed]
   workflow_dispatch:
     inputs:

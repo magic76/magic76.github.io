@@ -1,5 +1,6 @@
 import {readFileSync, writeFileSync, existsSync} from "node:fs";
 import {join} from "node:path";
+import {jpegDimensions,v2ShareFor} from "./seo-image-v2.mjs";
 
 const ORIGIN="https://koolo.app";
 const feature=slug=>ORIGIN+"/social/og/"+slug+"-koolo-v1.png";
@@ -39,19 +40,20 @@ function inspectLocalImage(out,url){
   return {type:"image/png",width,height};
  }
  if(data.length>=12&&data.toString("ascii",0,4)==="RIFF"&&data.toString("ascii",8,12)==="WEBP")return {type:"image/webp"};
- if(data.length>=3&&data[0]===255&&data[1]===216&&data[2]===255)return {type:"image/jpeg"};
+ if(data.length>=3&&data[0]===255&&data[1]===216&&data[2]===255)return {type:"image/jpeg",...(parsed.pathname.startsWith("/social/og/v2/")?jpegDimensions(data):{})};
  throw Error("Unsupported or corrupt public SEO image: "+url);
 }
 
-export function normalizeSeoImage(html,pathname,inspect){
+export function normalizeSeoImage(html,pathname,inspect,selected=null){
  const split=html.indexOf("</head>");
  if(split<0)throw Error("Missing public SEO head: "+pathname);
  let head=html.slice(0,split);
  const robots=metaValue(head,"name","robots");
  if(!robots.split(",").map(s=>s.trim()).includes("index")||robots.includes("noindex"))throw Error("Expected indexable SEO page: "+pathname);
- const image=metaValue(head,"property","og:image")||fallbackSeoImage(pathname);
+ const image=selected?.url||metaValue(head,"property","og:image")||fallbackSeoImage(pathname);
  const info=inspect(image);
- const alt=metaValue(head,"property","og:image:alt")||metaValue(head,"property","og:title")||"Koolo";
+ const title=metaValue(head,"property","og:title");
+ const alt=selected?(title||selected.title):(metaValue(head,"property","og:image:alt")||title||"Koolo");
  for(const [key,name,value] of [
   ["property","og:image",image],["property","og:image:secure_url",image],
   ["property","og:image:type",info.type],["property","og:image:alt",alt],
@@ -70,7 +72,7 @@ export function normalizeSeoImage(html,pathname,inspect){
 }
 
 /** Only final sitemap URLs are eligible: never modify private, preview or TV HTML. */
-export function normalizePublicSeoImages(out,sitemap){
+export function normalizePublicSeoImages(out,sitemap,v2Ready=false){
  const urls=new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]));
  const cache=new Map();
  const inspect=url=>{
@@ -82,7 +84,7 @@ export function normalizePublicSeoImages(out,sitemap){
   if(parsed.origin!==ORIGIN||!parsed.pathname.endsWith("/")||parsed.search||parsed.hash)throw Error("Unexpected sitemap URL: "+url);
   const file=join(out,parsed.pathname.slice(1),"index.html");
   const original=readFileSync(file,"utf8");
-  const updated=normalizeSeoImage(original,parsed.pathname,inspect);
+  const updated=normalizeSeoImage(original,parsed.pathname,inspect,v2Ready?v2ShareFor(parsed.pathname):null);
   if(updated!==original)writeFileSync(file,updated);
  }
  return urls.size;
