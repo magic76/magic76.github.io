@@ -112,7 +112,7 @@ export function CoursePage(){
 
   <section className="crew-course-map" aria-label={t("course.courseMap")}>
    <div className="crew-course-map-heading">
-    <div><h2>{track.id==="grammar"&&!otherLanguage?(zh?"文法課程":ja?"文法レッスン":"Grammar lessons")+" · "+total:title(track)}</h2><p>{description(track)}</p></div>
+    <div><h2>{track.id==="grammar"&&!otherLanguage?(zh?"文法課程 · "+total+" 堂":ja?"文法レッスン · "+total+" 課":"Grammar · "+total+" lessons"):title(track)}</h2><p>{description(track)}</p></div>
     <span>★ {totalStars()}</span>
    </div>
    <div className="progress-track" role="progressbar" aria-label={t("course.progress")}
