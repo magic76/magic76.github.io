@@ -718,7 +718,7 @@
         self.openingDecision="no-audio";
       }
       self.interrupt();
-    },15000);
+    },this.options.manualReading?30000:15000);
     if(this.options.onOpeningProtectionChange)this.options.onOpeningProtectionChange(true);
     this._status(this.options.requireOpeningAudio?"老師正在準備開場…":"朋友正在準備開場…");
   };
@@ -1068,13 +1068,21 @@
     var self=this;
     attempt.turnWaitAt=this._deps.now();
     function active(){return self.ready&&self._isActiveAttempt(attempt)&&!self.modelSpeaking;}
+    if(this.options.manualReading){
+      attempt.turnWatchdogTimer=this._deps.setTimeout(function(){
+        self._clearTurnWatchdog(attempt);
+        if(!active()||!attempt.readingPending)return;
+        // A long passage may require multiple tool events before the spoken review.
+        self._terminal("error",new Error("朗讀分析逾時，請重新連線後重念"),"朗讀分析逾時，請重新連線後重念");
+      },45000);
+      return;
+    }
     attempt.turnWatchdogTimer=this._deps.setTimeout(function(){
       if(!active()){self._clearTurnWatchdog(attempt);return;}
       // A server that is still sending events without ASR may have heard noise.
       // Give retry guidance rather than reconnecting a healthy socket.
       if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
         self._clearTurnWatchdog(attempt);
-        if(self.options.manualReading){self._terminal("error",new Error("Live reading reply timeout"),"朗讀回覆逾時，請重新連線後重念");return;}
         if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
         return;
       }
@@ -1083,8 +1091,7 @@
         if(!active()){self._clearTurnWatchdog(attempt);return;}
         if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
           self._clearTurnWatchdog(attempt);
-          if(self.options.manualReading){self._terminal("error",new Error("Live reading reply timeout"),"朗讀回覆逾時，請重新連線後重念");return;}
-        if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
+          if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("no-transcript");
           return;
         }
         var logger=self._deps.logger;
@@ -1186,6 +1193,14 @@
       this.options.onGenerationComplete(this.outputTurn);
     }
     if(turnComplete){
+      if(this.options.manualReading&&attempt.readingToolPending&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
+        // Tool acknowledgment is not the end of a reading or opening response.
+        // Retain input and wait for the audio that follows the board update.
+        attempt.readingToolPending=false;
+        if(attempt.readingPending)this._armTurnWatchdog(attempt);
+        return;
+      }
+      attempt.readingToolPending=false;
       // A tool-only, transcript-only or empty opening is not spoken audio.
       // Retry only after the server has ended that turn, never overlap replies.
       if(attempt.openingProtected&&this.options.requireOpeningAudio&&!this.openingSettled&&!this.interruptPending){
@@ -1317,6 +1332,7 @@
         responses.push({id:call.id,name:call.name,response:result});
       });
       if(responses.length){
+        if(this.options.manualReading)attempt.readingToolPending=true;
         try{attempt.socket.send(JSON.stringify({toolResponse:{functionResponses:responses}}));}
         catch(error){this._beginRecovery(attempt,"tool-response-send",error);}
       }
@@ -1620,7 +1636,7 @@
   LiveSession.prototype._resumeAfterGoAway=function(attempt,goAway,watchdog){
     if(!this._isActiveAttempt(attempt)||this.stopping||this.recovering)return;
     if(this.options.manualReading&&(attempt.readingOpen||attempt.readingPending)){
-      this._terminal("error",new Error("Live reading interrupted"),"朗讀連線中斷，請重新連線後重念");return;
+      this._terminal("error",new Error("朗讀連線中斷，請重新連線後重念"),"朗讀連線中斷，請重新連線後重念");return;
     }
 
     if(this._canRetryOpeningConnection()){
