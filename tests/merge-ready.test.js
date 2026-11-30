@@ -5,13 +5,15 @@ const {eligible,latestBuild,hasChangeRequest,squashWithToken}=require('../script
 const sha='a'.repeat(40),base='b'.repeat(40);
 const pr={number:10,state:'open',draft:false,head:{sha,repo:{id:42}},base:{sha:base,ref:'master',repo:{id:42}},labels:[{name:'auto-merge'}],mergeable:true,requested_reviewers:[],requested_teams:[]};
 const run={id:123,event:'pull_request',head_sha:sha,head_repository:{id:42},pull_requests:[{number:10,head:{sha},base:{ref:'master',sha:base}}],status:'completed',conclusion:'success',run_number:1,run_attempt:1};
-test('ordinary authorized PRs need no owner command, base sync, or scope whitelist',()=>{
+test('ordinary PRs merge by default without an opt-in label, owner command, or base sync',()=>{
   assert.equal(eligible(pr,42,'on'),true);
+  assert.equal(eligible({...pr,labels:[]},42,'on'),true);
+  assert.equal(eligible({...pr,labels:[{name:'needs-fix'}]},42,'on'),true);
   assert.equal(eligible(pr,42,'pilot:10'),true);
   assert.equal(eligible({...pr,base:{...pr.base,sha:'c'.repeat(40)}},42,'on'),true);
   assert.equal(eligible({...pr,labels:[...pr.labels,{name:'needs-fix'}]},42,'on'),true);
   for(const selection of ['off','pilot:11','',undefined])assert.equal(eligible(pr,42,selection),false);
-  for(const changes of [{labels:[]},{labels:[...pr.labels,{name:'hold'}]},{labels:[...pr.labels,{name:'needs-review'}]},{draft:true},{state:'closed'},{mergeable:false},{mergeable_state:'dirty'},{requested_reviewers:[{}]},{requested_teams:[{}]},{head:{sha,repo:{id:43}}},{base:{...pr.base,ref:'other'}}])assert.equal(eligible({...pr,...changes},42,'on'),false);
+  for(const changes of [{labels:[{name:'hold'}]},{labels:[{name:'needs-review'}]},{labels:[...pr.labels,{name:'hold'}]},{labels:[...pr.labels,{name:'needs-review'}]},{draft:true},{state:'closed'},{mergeable:false},{mergeable_state:'dirty'},{requested_reviewers:[{}]},{requested_teams:[{}]},{head:{sha,repo:{id:43}}},{base:{...pr.base,ref:'other'}}])assert.equal(eligible({...pr,...changes},42,'on'),false);
 });
 test('only latest exact-head associated SPA build counts; no forced latest-base requirement',()=>{
   assert.equal(latestBuild(pr,[run]),run);
