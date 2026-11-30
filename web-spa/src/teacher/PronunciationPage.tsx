@@ -42,7 +42,7 @@ const coachRules=[
  "On subsequent attempts, listen again for the previously corrected sound and state whether the change is audible; if still problematic, change the teaching technique rather than repeating the same explanation. Skip generic praise and greetings."
 ].join("\n");
 const coachPolicy=coachRules+"\n"+[
- "[PRONUNCIATION COACH DISPLAY — overrides generic conversation and persona style] Call render_reply exactly once, BEFORE producing any spoken audio, on each new reading assignment or substantive correction. Never call it after starting the spoken explanation. The quote is the exact visible reading target, with no annotations. Other blocks are silent reference notes, not a script to read aloud. Do not use quote blocks for other content.",
+ "[PRONUNCIATION COACH DISPLAY — overrides generic conversation and persona style] Call render_reply exactly once, BEFORE producing any spoken audio, on each new reading assignment or substantive correction. Never call it after starting the spoken explanation. The quote is the exact visible reading target, with no annotations. Other blocks are silent reference notes, not a script to read aloud. Do not use quote blocks for other content. On every response to learner audio, a quote alone is insufficient: include at least one non-quote feedback block with the specific audible finding and correction, a concrete strength if no error is supported, or a request to repeat if audio is unclear. Prefer a compact table or list for corrections. Keep the reading target visible.",
  "After the single tool acknowledgement, deliver the spoken correction once, then wait. If the tool fails, provide one concise spoken response without retrying the tool.",
  "Keep the same quote while correcting or retrying. Never advance to a new reading target unless render_reply accepted its quote. If no correction is warranted, display the next level-appropriate target and simply invite the learner to read it; do not read the target aloud first."
 ].join("\n");
@@ -81,6 +81,8 @@ export function PronunciationPage(){
  const latest=showBoard?board.directReplies.at(-1):undefined;
  const quote=showBoard?board.directReplies.slice().reverse().flatMap(reply=>reply.blocks.filter(block=>block.kind==="quote").map(block=>block.parts[0]))[0]:undefined;
  const feedback=latest?.blocks.filter(block=>block.kind!=="quote")||[];
+ const voiceNote=live.output.trim();
+ const visualUnavailable=active&&(!showBoard||!board.available);
  const canSend=live.state==="listening";
  const valid=selected.id!=="custom"||text.length>0;
  const visiblePassages=selected.id==="phrasebook"||selected.id.startsWith("course-")?[selected,...passages.slice(0,5)]:passages.slice(0,6);
@@ -98,7 +100,11 @@ export function PronunciationPage(){
  <section className="section reading-board pronunciation-coach-target" aria-live="polite">
   <h2>{label("請朗讀這一句","この文を音読","Read aloud")}{selected.id==="auto"&&<span className="pill">{levelId}</span>}</h2>
   <div className="reading-text" data-testid="pronunciation-reading-target">{quote||text||label("請先輸入教材","教材を入力してください","Enter reading text first")}</div>
-  {active&&(!showBoard||!board.available)&&<p className="meta">{label("目前使用固定教材，老師仍可用語音糾音。","固定教材で音声指導を続けます。","The teacher can still coach you by voice using the visible text.")}</p>}
+  <div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback" data-board-state={feedback.length?"material":visualUnavailable?"unavailable":voiceNote?"voice-only":"waiting"}>
+   <h3>{label("動態糾音白板","発音指導ボード","Pronunciation whiteboard")}</h3>
+   {feedback.length>0?<LiveReplyLayout blocks={feedback}/>:voiceNote?<><p className="meta">{label("老師語音字幕 · 尚無白板教材","講師の字幕・ボード教材なし","Teacher transcript · No board material yet")}</p><p className="pronunciation-coach-note">{voiceNote}</p></>:<p className="meta" role="status">{visualUnavailable?label("此連線未提供動態白板，仍可語音糾音。","この接続ではボードを使用できません。音声指導は利用できます。","Dynamic board unavailable; voice coaching remains available."):active?label("朗讀後，老師的糾音重點會顯示在這裡。","音読後、指導内容がここに表示されます。","Read aloud to receive feedback here."):label("開始朗讀後，這裡會顯示老師的發音指導。","音読を始めると、ここに発音指導が表示されます。","Start reading to see your teacher's pronunciation guidance here.")}</p>}
+   {visualUnavailable&&voiceNote&&<small className="meta">{label("動態白板未啟用，目前顯示語音字幕。","ボードは無効です。音声字幕を表示しています。","Board unavailable; showing voice transcript.")}</small>}
+  </div>
  </section>
  <section className="section live-stage pronunciation-coach-live" data-state={live.state}>
   {!valid?<p role="status">{label("輸入內容後即可開始。","入力後に開始できます。","Enter text to start.")}</p>:!geminiKey()&&!active&&!guestStarted?<GuestLiveStarter role="teacher" teacherVisual={board.enabled?"reply":undefined} onGrant={async grant=>{board.reset();setGuestVisualGranted(grant.teacherVisual==="reply");setGuestStarted(true);await live.start(grant)}}/>:guestStarted&&!active?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>{setGuestStarted(false);setGuestVisualGranted(false);board.reset()}}/>:<LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true);navigate("/learn")}}/>}
@@ -109,7 +115,6 @@ export function PronunciationPage(){
    <button type="button" disabled={!canSend} onClick={()=>live.sendControl("Advance to the next reading target at the selected difficulty only if you can display it. Do not read the new target aloud. Do not assess a text request as spoken audio.")}>{label("下一句","次の文","Next sentence")}</button>
   </div>}
  </section>
- {feedback.length>0&&<section className="section pronunciation-coach-feedback" data-testid="pronunciation-feedback"><h2>{label("老師指導","講師のアドバイス","Coach feedback")}</h2><LiveReplyLayout blocks={feedback}/></section>}
- <section className="section live-transcript"><div className={"live-line user "+(live.input?"show":"")}><small>{t("pronunciation.youRead")}</small><span>{live.input}</span></div><div className={"live-line "+(live.output?"show":"")}><small>{profile.name}</small><span>{live.output}</span></div></section>
+ <section className="section live-transcript"><div className={"live-line user "+(live.input?"show":"")}><small>{t("pronunciation.youRead")}</small><span>{live.input}</span></div>{feedback.length>0&&<div className={"live-line "+(live.output?"show":"")}><small>{profile.name}</small><span>{live.output}</span></div>}</section>
  </>
 }
