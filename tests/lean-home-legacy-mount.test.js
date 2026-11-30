@@ -1,0 +1,23 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
+const {resolve}=require("node:path");
+const read=path=>readFileSync(resolve(path),"utf8");
+test("legacy home uses matching media coverage and a deterministic SSG snapshot",()=>{
+ const home=read("web-spa/src/pages/HomePage.tsx");
+ const mobile=read("web-spa/src/pages/mobileHome.css");
+ const desktop=read("web-spa/src/pages/desktopHome.css");
+ assert.ok(home.includes('const ACTIVE_HOME_MEDIA="(max-width:767px), (min-width:768px)"'));
+ assert.ok(mobile.includes("@media(max-width:767px)"));
+ assert.ok(desktop.includes("@media(min-width:768px)"));
+ for(const css of [mobile,desktop])assert.ok(css.includes(".crew-home-legacy{display:none!important}"));
+ assert.ok(home.includes("function legacyHomeServerSnapshot(){return true}"));
+ assert.ok(home.includes("function legacyHomeSnapshot(){return !activeHomeMedia()?.matches}"));
+ assert.ok(home.includes("useSyncExternalStore(subscribeLegacyHome,legacyHomeSnapshot,legacyHomeServerSnapshot)"));
+ assert.ok(home.includes('import.meta.env.MODE==="tv-compat"'));
+ assert.ok(home.includes("isCrewAndroidShell())return null"));
+ assert.ok(home.includes('aria-hidden="true" inert>{renderLegacy&&<div'));
+ assert.ok(home.includes('media.removeEventListener("change",notify)'));
+ assert.ok(home.includes("media.removeListener(notify)"));
+ assert.ok(home.includes("<HomeLiveBubble/>\n </div>}</div>"));
+});

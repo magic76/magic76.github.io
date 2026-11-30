@@ -11,6 +11,7 @@ import {readEditorial,writeEditorialPages,editorialSitemapEntries} from "./edito
 import {seoLastmod} from "./seo-lastmod.mjs";
 import {previewUrl,writePreview,writeStaticPreviews,replacePreviewMeta} from "./social-og.mjs";
 import {normalizePublicSeoImages} from "./seo-image-metadata.mjs";
+import {v2BundleReady,privateShareHead} from "./seo-image-v2.mjs";
 import {readFileSync, writeFileSync, cpSync, existsSync, mkdirSync, rmSync, readdirSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -221,10 +222,11 @@ for(const {code,stage} of previewLocales){
 // snapshot (whose canonical would incorrectly point to /). Keep exact public SSG
 // routes out of these rewrites; do not use a broad wildcard over /games or /research.
 const scenarioSlugs=["cafe-order","airport-check-in","hotel-check-in","asking-directions","shopping-clothes","weekend-plans","rescheduling","project-update","online-meeting","job-interview","restaurant-booking","train-tickets","lost-suitcase","pharmacy-sunscreen","hotel-checkout","museum-visit","grocery-shopping","booking-haircut","apartment-maintenance","fitness-class","school-open-day","parcel-delivery","neighbor-noise","library-renewal","meeting-feedback","product-demo","support-followup","deadline-discussion","remote-onboarding","invoice-correction"];
+const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz",
- "/chat","/explore","/mate","/town","/magic","/learn","/me","/orb",
+ "/chat","/explore","/mate","/town","/magic","/learn","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
  ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","pronunciation-practice","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check","workplace-english","english-games","english-tools"].map(s=>"/teacher/"+s),
@@ -268,7 +270,8 @@ for(const prefix of ["","/en"]){
   const target=join(out,relative);
   if(existsSync(target))throw Error("Private route conflicts with published file: "+relative);
   mkdirSync(dirname(target),{recursive:true});
-  writeFileSync(target,route==="/fortune/reading"?privateShell.replace("</head>",readingShareMeta+newline+"</head>"):privateShell);
+  const shell=route==="/fortune/reading"?privateShell.replace("</head>",readingShareMeta+newline+"</head>"):seoV2Ready?privateShareHead(privateShell,prefix+route):privateShell;
+  writeFileSync(target,shell);
  }
 }
 // Research detail pages are currently SSG only in zh-TW. Untranslated /en/
@@ -540,7 +543,7 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
 const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
 writeFileSync(join(out,"sitemap.xml"),publishedSitemap);
-normalizePublicSeoImages(out,publishedSitemap);
+normalizePublicSeoImages(out,publishedSitemap,seoV2Ready);
 // Scope unknown word slugs to a real noindex 404, never the indexable homepage fallback.
 for(const prefix of ["","en/"]){
  const folder=join(out,prefix+"teacher/confusing-words");
