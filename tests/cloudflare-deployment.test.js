@@ -625,6 +625,8 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
  for(const [date,day] of days)for(const item of day.items)push("research/"+date+"/"+item.id+"/");
  const {readInternationalPages,publicPath}=await import("../scripts/seo-publication.mjs");
  for(const entry of readInternationalPages(ROOT))if(entry.path==="/"||entry.path==="/teacher")push(publicPath(entry.locale,entry.path).slice(1));
+ const {v2BundleReady,v2ShareFor,jpegDimensions}=await import("../scripts/seo-image-v2.mjs");
+ const v2=v2BundleReady(DIST);
  for(const page of paths){
   const html=read(page);
   const meta=tag=>html.match(new RegExp('<meta '+tag+' content="([^"]+)">'))?.[1];
@@ -634,16 +636,26 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
   assert.equal(twitter,og,"Twitter preview must match "+page);
   const imagePath=new URL(og).pathname.slice(1);
   assert.ok(!imagePath.includes("..")&&imagePath.startsWith("social/"),"unsafe OG path "+page);
-  const png=fs.readFileSync(path.join(DIST,imagePath));
-  assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10],"bad PNG "+page);
-  assert.equal(png.readUInt32BE(16),1200,"wrong width "+page);
-  assert.equal(png.readUInt32BE(20),630,"wrong height "+page);
+  const data=fs.readFileSync(path.join(DIST,imagePath));
+  const selected=v2?v2ShareFor("/"+page.replace(/index\.html$/,"")):null;
+  if(selected){
+   assert.equal(og,selected.url,"wrong V2 image "+page);
+   assert.deepEqual(jpegDimensions(data),{width:1200,height:630});
+   assert.equal(meta('property="og:image:type"'),"image/jpeg");
+  }else{
+   assert.deepEqual([...data.subarray(0,8)],[137,80,78,71,13,10,26,10],"bad PNG "+page);
+   assert.equal(data.readUInt32BE(16),1200,"wrong width "+page);
+   assert.equal(data.readUInt32BE(20),630,"wrong height "+page);
+   if(page==="index.html"||page==="en/index.html")assert.equal(og,origin+"/social/koolo-shared-v1.png");
+  }
   assert.ok(meta('property="og:image:alt"'),"missing accessible OG alt "+page);
-  if(/^en\/?$|^index\.html$/.test(page))assert.equal(og,origin+"/social/koolo-shared-v1.png");
  }
  for(const slug of ["teacher","story","fortune","research","games"]){
   const url=origin+"/social/og/"+slug+"-koolo-v1.png";
-  for(const lang of ["","en/"])assert.ok(read(lang+slug+"/index.html").includes('<meta property="og:image" content="'+url+'">'));
+  for(const lang of ["","en/"]){
+   const selected=v2?v2ShareFor("/"+lang+slug):null;
+   assert.ok(read(lang+slug+"/index.html").includes('<meta property="og:image" content="'+(selected?.url||url)+'">'));
+  }
  }
  for(const slug of ["travel","business","daily","teamwork","tickets","services"]){
   for(const lang of ["zh","en"]){
@@ -653,6 +665,17 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
  }
 });
 
+
+check("V2 interactive share shells remain noindex and out of sitemap",async()=>{
+ const {v2BundleReady,v2ShareFor}=await import("../scripts/seo-image-v2.mjs");
+ const v2=v2BundleReady(DIST),sitemap=read("sitemap.xml");
+ for(const lang of ["","en/"])for(const route of ["chat","learn","lab/ai-talk"]){
+  const pathname="/"+lang+route,html=read(lang+route+".html");
+  assert.ok(html.includes('name="robots" content="noindex,follow"'),pathname);
+  assert.ok(!sitemap.includes("<loc>https://koolo.app"+pathname+"/</loc>"),pathname);
+  if(v2)assert.ok(html.includes('<meta property="og:image" content="'+v2ShareFor(pathname).url+'">'),pathname);
+ }
+});
 
 check("Fortune challenge URL is readable by link preview crawlers without running React",()=>{
  for(const relative of ["fortune/reading.html","en/fortune/reading.html"]){
