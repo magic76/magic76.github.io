@@ -83,7 +83,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
    autoNextTimeoutRef.current=setTimeout(()=>{
     autoNextTimeoutRef.current=null;
     advanceToQuestion(nextPlacement.score,nextDone);
-   },1400);
+   },350);
   }
  }
 
