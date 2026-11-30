@@ -1,13 +1,13 @@
 'use strict';
 
 // Build is the single CI decision; no custom commit statuses or owner SHA commands.
-// The label records the agent's authorized handoff. Explicit review/hold wins.
+// Same-repository PRs merge by default. Explicit review/hold wins.
 function eligible(pr, repoId, selection) {
   const labels=pr.labels.map(l=>l.name);
   return (selection==='on'||selection==='pilot:'+pr.number) &&
     pr.state==='open' && !pr.draft && pr.base.ref==='master' &&
     pr.head.repo?.id===repoId && pr.base.repo?.id===repoId &&
-    labels.includes('auto-merge') && !labels.some(l=>['hold','needs-review'].includes(l)) &&
+    !labels.some(l=>['hold','needs-review'].includes(l)) &&
     !pr.requested_reviewers?.length && !pr.requested_teams?.length &&
     pr.mergeable!==false && pr.mergeable_state!=='dirty';
 }
