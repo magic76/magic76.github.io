@@ -50,7 +50,7 @@ test("pronunciation-specific policy replaces generic board speech and asks for p
  assert.match(page,/demonstrate the difficult word or short phrase ONCE/);
  assert.match(page,/Do not read the board aloud/);
  assert.match(page,/exact word or short phrase/);
- assert.match(page,/two or three clearly audible issues/);
+ assert.match(page,/all materially useful clearly audible issues/);
  assert.match(page,/change the teaching technique rather than repeating/);
  assert.match(page,/fallbackPolicy=coachRules/);
 });
@@ -81,4 +81,14 @@ test("teacher-generated reading uses complete level-specific paragraphs within b
  assert.match(page,/Keep the full paragraph quote unchanged/);
  assert.match(page,/preserve single-phrase exercises as supplied/);
  assert.match(page,/下一段/);
+});
+
+test("manual reading has a clear start, finish, and next practice instruction",()=>{
+ assert.match(page,/manualReading:true,protectOpening:true/);
+ assert.match(page,/live\.finishReading\(\):live\.beginReading\(\)/);
+ assert.match(page,/live\.readingPhase==="ready"/);
+ assert.match(page,/Keep a queue of the remaining audible issues/);
+ assert.match(page,/explicitly assign the next word or phrase/);
+ assert.match(page,/ask the learner to reread the full paragraph/);
+ assert.match(hook,/manualReading:configRef\.current\.manualReading/);
 });
