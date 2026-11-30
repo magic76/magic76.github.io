@@ -28,24 +28,26 @@ export function EnglishPronunciationPracticePage(){
  function choose(next:PronunciationGroup){stop();setSpeechError(false);setGroup(next)}
  function toggle(id:string){setDone(previous=>{const next=new Set(previous);if(next.has(id))next.delete(id);else next.add(id);return next})}
  return <main className="crew-learning-focus crew-pronunciation-practice">
-  <Link to="/learn" className="btn secondary small">{zh?"← 返回學習":ja?"← 学習に戻る":"← Back to learning"}</Link>
-  <header className="crew-learning-page-heading">
-   <span className="kicker">{zh?"英文自主學習":ja?"英語の自主学習":"English self-study"} · 24</span>
-   <h1>{zh?"發音自主練習":ja?"英語の発音練習":"English pronunciation practice"}</h1>
-   <p>{zh?"先看音標與提示，聽示範，再自行跟讀與對照。完全不需要麥克風、登入或 AI；不提供自動發音評分。":ja?"発音記号とヒントを読み、音声を聞いて声に出して練習します。マイク・ログイン・AIは不要で、自動採点はありません。":"Read the IPA and tips, listen, then repeat and compare yourself. No microphone, sign-in or AI required. There is no automatic pronunciation score."}</p>
-   <p>{zh?"音標採廣義美式發音；示範使用裝置語音，實際口音及離線能力依裝置而異。若無法播放，仍可閱讀並完成練習。":ja?"発音記号は一般米語の目安です。音声やオフライン対応は端末によって異なります。音声なしでも練習できます。":"IPA uses broad General American pronunciation. Device voices and offline availability vary; all exercises can also be completed without audio."}</p>
+  <header className="crew-learning-page-heading crew-pronunciation-heading">
+   <div className="crew-pronunciation-title-row">
+    <Link to="/learn" className="crew-pronunciation-back" aria-label={zh?"返回學習":ja?"学習に戻る":"Back to learning"}><span aria-hidden="true">←</span></Link>
+    <h1>{zh?"發音自主練習":ja?"英語の発音練習":"English pronunciation practice"}</h1>
+   </div>
+   <p>{zh?"聽示範、看音標，再跟讀對照。":ja?"音声を聞き、発音記号を見て、声に出して練習しましょう。":"Listen, read the IPA, then repeat."}</p>
   </header>
-  <div className="crew-pronunciation-actions" role="group" aria-label={zh?"練習類別":ja?"練習の種類":"Practice category"}>
+  <div className="crew-pronunciation-actions crew-pronunciation-tabs" role="group" aria-label={zh?"練習類別":ja?"練習の種類":"Practice category"}>
    {PRONUNCIATION_GROUPS.map(id=><button key={id} type="button" className="btn secondary small" aria-pressed={id===group} onClick={()=>choose(id)}>{zh?names[id].zh:ja?names[id].ja:names[id].en}</button>)}
   </div>
   <section className="crew-pronunciation-progress">
-   <label htmlFor="pronunciation-practice-progress">{zh?"本次自行練習進度（非評分）":ja?"今回の練習進捗（採点ではありません）":"This session's self-marked progress (not a score)"} · {done.size}/{PRONUNCIATION_DRILLS.length}</label>
-   <progress id="pronunciation-practice-progress" max={PRONUNCIATION_DRILLS.length} value={done.size}/>
-   <div className="crew-pronunciation-actions">
-    <button type="button" className="btn secondary small" aria-pressed={speed==="normal"} onClick={()=>setSpeed("normal")}>{zh?"正常速度":ja?"通常速度":"Normal speed"}</button>
-    <button type="button" className="btn secondary small" aria-pressed={speed==="slow"} onClick={()=>setSpeed("slow")}>{zh?"慢速":ja?"ゆっくり":"Slow speed"}</button>
+   <div className="crew-pronunciation-progress-line">
+    <label htmlFor="pronunciation-practice-progress">{zh?"本次進度":ja?"今回の進捗":"Session progress"} <strong>{done.size}/{PRONUNCIATION_DRILLS.length}</strong></label>
+    <progress id="pronunciation-practice-progress" max={PRONUNCIATION_DRILLS.length} value={done.size}/>
+    <button type="button" className="crew-pronunciation-reset" onClick={()=>setDone(new Set())} aria-label={zh?"重置本次進度":ja?"進捗をリセット":"Reset session"}>{zh?"重置":ja?"リセット":"Reset"}</button>
+   </div>
+   <div className="crew-pronunciation-actions crew-pronunciation-playback" role="group" aria-label={zh?"播放控制":ja?"再生コントロール":"Playback controls"}>
+    <button type="button" className="btn secondary small" aria-pressed={speed==="normal"} onClick={()=>setSpeed("normal")}>{zh?"正常":ja?"通常":"Normal"}</button>
+    <button type="button" className="btn secondary small" aria-pressed={speed==="slow"} onClick={()=>setSpeed("slow")}>{zh?"慢速":ja?"ゆっくり":"Slow"}</button>
     <button type="button" className="btn secondary small" onClick={stop}>{zh?"停止":ja?"停止":"Stop"}</button>
-    <button type="button" className="btn secondary small" onClick={()=>setDone(new Set())}>{zh?"重置本次進度":ja?"進捗をリセット":"Reset session"}</button>
    </div>
    {speechError&&<p role="status">{zh?"裝置語音無法播放，仍可使用文字提示練習。":ja?"音声を再生できません。文字のヒントで練習できます。":"Device speech unavailable. Continue using the written tips."}</p>}
   </section>
@@ -56,9 +58,13 @@ export function EnglishPronunciationPracticePage(){
      {[[drill.firstLabel,drill.firstText],[drill.secondLabel,drill.secondText]].map(([label,text],index)=><div key={index}><strong lang="en">{label}</strong><button type="button" className="btn secondary small" aria-label={(zh?"播放 ":ja?"再生 ":"Play ")+label} onClick={()=>void play(text)}>{zh?"播放":ja?"再生":"Play"}</button></div>)}
     </div>
     <p>{zh?drill.tipZh:drill.tipEn}</p>
-    <label className="crew-pronunciation-done"><input type="checkbox" checked={done.has(drill.id)} onChange={()=>toggle(drill.id)}/>{zh?"我已完成對照或跟讀":ja?"比較・音読を完了":"I finished comparing or repeating"}</label>
+    <label className="crew-pronunciation-done"><input type="checkbox" checked={done.has(drill.id)} onChange={()=>toggle(drill.id)}/>{zh?"已完成練習":ja?"練習済み":"Practice complete"}</label>
    </article>)}
   </section>
-  <Link to="/teacher/pronunciation" className="inline-link">{zh?"需要 AI 老師朗讀糾音？前往原有課程":ja?"AI講師による発音指導へ":"Optional AI-guided pronunciation lesson"}</Link>
+  <Link to="/teacher/pronunciation" className="btn secondary crew-pronunciation-teacher">{zh?"跟老師練發音":ja?"講師と発音練習":"Practice pronunciation with a teacher"}</Link>
+  <details className="crew-pronunciation-notes">
+   <summary>{zh?"發音與進度說明":ja?"発音と進捗について":"Pronunciation and progress notes"}</summary>
+   <p>{zh?"音標採廣義美式發音；示範口音與播放能力依裝置而異。進度由自己勾選，不是自動發音評分。":ja?"発音記号は一般米語の目安です。音声は端末によって異なります。進捗は自己記録で、自動採点ではありません。":"IPA follows broad General American pronunciation. Playback and accent vary by device. Progress is self-marked; there is no automatic pronunciation score."}</p>
+  </details>
  </main>;
 }

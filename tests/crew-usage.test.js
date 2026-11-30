@@ -5,14 +5,14 @@ const path=require("node:path");
 const {stripTypeScriptTypes}=require("node:module");
 const root=path.resolve(__dirname,"..");
 
-function compile(file){
+function compile(file,fetchImpl=fetch){
  const source=fs.readFileSync(path.join(root,file),"utf8");
  const stripped=stripTypeScriptTypes(source,{mode:"strip"});
  const exports=[...source.matchAll(/export async function (\w+)/g)].map(match=>match[1]);
  const js=stripped.replace(/export async function /g,"async function ")+"\nmodule.exports={"+exports.join(",")+"};";
  const mod={exports:{}};
  const load=new Function("module","exports","require","Response","Request","fetch","crypto","atob","TextEncoder","TextDecoder",js);
- load(mod,mod.exports,require,Response,Request,fetch,globalThis.crypto,atob,TextEncoder,TextDecoder);
+ load(mod,mod.exports,require,Response,Request,fetchImpl,globalThis.crypto,atob,TextEncoder,TextDecoder);
  return mod.exports;
 }
 const payload={event:"friend_conversation",detail:"",visitorId:"aab11919-1a11-4c99-a011-000000000001",sessionId:"aab11919-1a11-4c99-a011-000000000002"};
@@ -370,4 +370,29 @@ test("guest startup diagnostics accept only bounded codes and remain distinct fr
  const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
  assert.ok(starter.includes('else if(stage!=="session")trackUsageEvent'));
  assert.ok(starter.includes('invalidateGuestTrialConfig();setChallenge("")'));
+});
+
+test("WAL uses one distinct-browser count over seven complete Taipei dates and explicit learning events",async()=>{
+ const queries=[];
+ const {weeklyActiveLearners}=compile("functions/api/usage/report.ts",async(_url,options)=>{
+  queries.push(options.body);
+  return Response.json({data:[{users:"12"}]});
+ });
+ const wal=await weeklyActiveLearners({},"2026-12-02");
+ assert.deepEqual(wal,{start:"2026-11-25",end:"2026-12-01",users:12});
+ assert.equal(queries.length,1);
+ assert.match(queries[0],/COUNT\(DISTINCT blob2\)/);
+ assert.ok(queries[0].includes("formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') >= '2026-11-25'"));
+ assert.ok(queries[0].includes("formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') < '2026-12-02'"));
+ assert.ok(queries[0].includes("blob1 IN ('teacher_conversation','vocabulary_practice')"));
+ assert.ok(queries[0].includes("blob1 = 'seo_quiz_completed' AND blob3 IN ('ed_ending','travel_english')"));
+ assert.doesNotMatch(queries[0],/friend_conversation|textbook_study|guest_trial_connected|app_opened|GROUP BY/);
+});
+test("WAL distinguishes a measured zero from missing or failed data",async()=>{
+ for(const [rows,expected] of [[[{users:0}],{start:"2026-11-25",end:"2026-12-01",users:0}],[[],null],[[{users:""}],null],[[{users:-1}],null],[[{users:"1.5"}],null]]){
+  const {weeklyActiveLearners}=compile("functions/api/usage/report.ts",async()=>Response.json({data:rows}));
+  assert.deepEqual(await weeklyActiveLearners({},"2026-12-02"),expected);
+ }
+ const {weeklyActiveLearners}=compile("functions/api/usage/report.ts",async()=>new Response(null,{status:503}));
+ assert.equal(await weeklyActiveLearners({},"2026-12-02"),null);
 });

@@ -92,6 +92,21 @@ async function sql(env:Context["env"],query:string){
  return result.data;
 }
 
+/** WAL is independent of the dashboard's rolling 7/30-day filter. */
+export async function weeklyActiveLearners(env:Context["env"],today=taipeiReportDay()){
+ const start=offsetReportDay(today,-7),end=offsetReportDay(today,-1);
+ const localDay="formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei')";
+ // Only verified learning proxies; the teacher event requires a two-sided exchange.
+ // Explicit quiz details prevent future non-learning quizzes from silently entering WAL.
+ const learning="(blob1 IN ('teacher_conversation','vocabulary_practice') OR (blob1 = 'seo_quiz_completed' AND blob3 IN ('ed_ending','travel_english')))";
+ try{
+  const rows=await sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+localDay+" >= '"+start+"' AND "+localDay+" < '"+today+"' AND "+learning);
+  const raw=rows[0]?.users;
+  if((typeof raw!=="number"&&(typeof raw!=="string"||!/^\d+$/.test(raw)))||!Number.isSafeInteger(Number(raw))||Number(raw)<0)return null;
+  return {start,end,users:Number(raw)};
+ }catch{return null}
+}
+
 /** Owner inbox shares this EXACT Cloudflare Access-protected report path and JWT verifier.
  * Avoid a new public /api/* data endpoint or a second Zero Trust application/AUD.
  */
@@ -237,7 +252,7 @@ export async function onRequestGet({request,env}:Context){
  try{
   // Browser identity is deduplicated ACROSS the entire reporting period by SQL.
   // Never sum the per-day distinct counts to infer unique browsers.
-  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows]=await Promise.all([
+  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal]=await Promise.all([
    sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, blob3 AS detail, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY day, event, detail ORDER BY day ASC, event ASC LIMIT 5000"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 IN ("+activeEvents+")"),
    sql(env,"SELECT blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY event LIMIT 100"),
@@ -252,7 +267,8 @@ export async function onRequestGet({request,env}:Context){
    sql(env,"SELECT blob5 AS platform, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+platformBound+" AND blob1 IN ("+chatEvents+") GROUP BY platform LIMIT 10"),
    sql(env,"SELECT blob5 AS platform, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+platformBound+" AND blob1 = 'user_returned' GROUP BY platform LIMIT 10"),
    sql(env,"SELECT blob5 AS platform, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+platformBound+" AND blob1 = 'game_completed' GROUP BY platform LIMIT 10"),
-   sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE timestamp >= NOW() - INTERVAL '"+(days+9)+"' DAY AND blob1 IN ('retention_cohort_started','retention_d1_returned','retention_d7_returned') GROUP BY day, event ORDER BY day ASC LIMIT 300")
+   sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE timestamp >= NOW() - INTERVAL '"+(days+9)+"' DAY AND blob1 IN ('retention_cohort_started','retention_d1_returned','retention_d7_returned') GROUP BY day, event ORDER BY day ASC LIMIT 300"),
+   weeklyActiveLearners(env)
   ]);
   const rows=daily.map(row=>({day:String(row.day||""),event:String(row.event||""),detail:String(row.detail||""),
     count:Number(row.count||0),users:Number(row.users||0)}));
@@ -261,6 +277,7 @@ export async function onRequestGet({request,env}:Context){
    previousActiveUsers:Number(previousActive[0]?.users||0),
    previousChatUsers:Number(previousChat[0]?.users||0),
    retention:retentionSummary(retentionRows,days),
+   wal,
    eventUsers:eventUsers.map(row=>({event:String(row.event||""),users:Number(row.users||0)})),
    journey:{
     opened:Number(eventUsers.find(row=>row.event==="app_opened")?.users||0),

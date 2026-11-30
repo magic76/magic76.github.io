@@ -30,3 +30,16 @@ test("EN-24 is reachable, optional device playback and self-marking only; origin
  assert.match(read("scripts/prepare-cloudflare.mjs"),/"pronunciation-practice"/);
  assert.match(read("scripts/quality-plan.mjs"),/english-pronunciation-practice\.test\.js/);
 });
+test("pronunciation practice uses a compact header and keeps explanations outside the primary practice area",()=>{
+ const page=read(base+"EnglishPronunciationPracticePage.tsx"),css=read(base+"englishPronunciationPractice.css");
+ assert.match(page,/crew-pronunciation-title-row/);
+ assert.match(page,/crew-pronunciation-back/);
+ assert.match(page,/crew-pronunciation-progress-line/);
+ assert.match(page,/crew-pronunciation-playback/);
+ assert.match(page,/crew-pronunciation-reset/);
+ assert.ok(page.indexOf("crew-pronunciation-notes")>page.indexOf("crew-pronunciation-grid"));
+ assert.doesNotMatch(page,/No microphone, sign-in or AI required|完全不需要麥克風、登入或 AI|Free English|免費/);
+ assert.match(page,/no automatic pronunciation score/);
+ assert.match(css,/\.crew-pronunciation-tabs\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(css,/min-height:44px/);
+});

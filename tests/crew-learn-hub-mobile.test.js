@@ -42,16 +42,18 @@ test("Existing Learn center deep link redirects to the canonical dashboard",()=>
 });
 
 
-test("Three-minute speaking is a compact secondary link with four secondary destinations and bounded icons",()=>{
+test("Friend speaking remains a compact secondary link with language-gated destinations and bounded icons",()=>{
  const source=read("web-spa/src/pages/LearnHubExtras.tsx");
  const css=read("web-spa/src/pages/crewSections.css");
  const nav=source.match(/<nav className="crew-learn-secondary-links"[\s\S]*?<\/nav>/);
  assert.ok(nav);
- for(const [destination,icon] of [['to={speakingPath}','mic'],['to="/teacher/reports"','history'],['to="/settings#settings-learning"','settings']]){
+ for(const [destination,icon] of [['to={speakingPath}','chat'],['to="/teacher/reports"','history'],['to="/settings#settings-learning"','settings']]){
   assert.ok(nav[0].includes(destination+'><Icon name="'+icon+'"/><span>'));
  }
- // The fourth entry is a language-dependent textbook/pronunciation link.
+ // Three static entries plus up to two language-dependent tool links.
  assert.equal((nav[0].match(/<Link /g)||[]).length,4);
+ assert.match(nav[0],/tools\.filter\(tool=>tool\.to==="\/teacher\/textbook"\|\|\(englishSelfStudy&&tool\.to==="\/teacher\/pronunciation"\)\)\.map\(tool=><Link key=\{tool\.to\} to=\{tool\.to\}/);
+ assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?to="\/teacher\/course"[\s\S]*?<\/nav>/);
  assert.match(source,/<Link className="crew-section-card crew-learn-tool" to="\/teacher\/reading-library"><span className="crew-section-card-icon"><Icon name="book"/);
  assert.doesNotMatch(nav[0],/\/teacher\/course/);
  assert.doesNotMatch(source,/className="crew-learn-three-minute"/);
@@ -123,7 +125,7 @@ test("Vertical Learn tool cards override horizontal tracks and omit decorative a
  assert.match(css,/\.crew-learn-tool \.crew-section-card-copy\{gap:2px;overflow-wrap:anywhere\}/);
  assert.doesNotMatch(css,/\.crew-section-learn \.crew-learn-tool\{padding-bottom:34px\}/);
  assert.doesNotMatch(css,/crew-learn-tool-arrow/);
- const card=source.match(/tools\.filter\([^\n]*?\.map\(tool=><Link\b[\s\S]*?<\/Link>/);
+ const card=source.match(/tools\.filter\([^\n]*?\.map\(tool=><Link className="crew-section-card crew-learn-tool"[\s\S]*?<\/Link>/);
  assert.ok(card);
  assert.match(card[0],/crew-section-card-icon[\s\S]*crew-section-card-copy/);
  assert.doesNotMatch(source,/<Arrow\b|crew-learn-tool-arrow/);
@@ -134,8 +136,12 @@ test("Scenario lessons have one independent full-width entry before the practice
  const source=read("web-spa/src/pages/LearnHubExtras.tsx");
  const css=read("web-spa/src/pages/crewSections.css");
  assert.match(source,/<Link className="crew-section-card crew-learn-scenario" to="\/teacher\/course">[\s\S]*?learn\.courseDesc[\s\S]*?<\/Link>/);
- // One static browse link and one mutually exclusive fallback; lesson links use liveCourseHref.
- assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,2);
+ // One browse link and one mutually exclusive fallback in structured courses;
+ // the teacher shortcut is a separate deliberate navigation entry.
+ const structured=source.slice(source.indexOf("const structuredCourses="),source.indexOf("return <section"));
+ assert.equal((structured.match(/to="\/teacher\/course"/g)||[]).length,2);
+ assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,3);
+ assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<Link to="\/teacher\/course"><Icon name="scene"\/>[\s\S]*?<\/nav>/);
  assert.match(source,/\{lesson&&<div className="crew-live-course-recommendation"/);
  assert.match(source,/\{!lesson&&<Link className="crew-section-card crew-learn-scenario"/);
  assert.ok(source.indexOf("crew-learn-scenario")<source.indexOf("crew-learn-tool-grid"));
