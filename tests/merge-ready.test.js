@@ -112,6 +112,11 @@ test('Shorts PR requires validate; only its master-only publish job may be skipp
 test('event handoff requires exact opt-in, low-risk scope, both successful verdicts and current base',()=>{
   const ok={selection:'pilot:10',pr,files,result:{state:'success'},ciResult:{state:'success'},baseRef:base,allowSquash:true};
   assert.equal(handoffGate(ok),true);
+  assert.equal(handoffGate({...ok,allowSquash:undefined}),true);
+  for(const allowSquash of [false,null,'true',1])assert.equal(handoffGate({...ok,allowSquash}),false);
+  assert.equal(handoffGate({...ok,allowSquash:undefined,result:{state:'failure'}}),false);
+  assert.equal(handoffGate({...ok,allowSquash:undefined,baseRef:sha}),false);
+  assert.equal(handoffGate({...ok,allowSquash:undefined,selection:'off'}),false);
   assert.equal(handoffSelected('on',10),true);
   for(const selection of ['',undefined,'off','pilot:11','pilot:010','true'])assert.equal(handoffGate({...ok,selection}),false);
   for(const changes of [{allowSquash:false},{baseRef:sha},{result:{state:'failure'}},{ciResult:{state:'pending'}},{files:[{...files[0],status:'removed'}]},{files:[{filename:'docs/merge-ready-rollout.md',status:'modified'}]},{files:[{filename:'web-spa/src/pages/PrivacyPage.tsx',status:'modified'}]}])assert.equal(handoffGate({...ok,...changes}),false);
@@ -133,6 +138,7 @@ test('event squash sends only an exact-head squash request, rejects missing toke
   await assert.rejects(squashWithToken({token,number,head:'bad',request}),/Missing/);
   assert.equal(calls,1);
   await assert.rejects(squashWithToken({token,number,head,request:async()=>({ok:false,status:409})}),/409/);
+  await assert.rejects(squashWithToken({token,number,head,request:async()=>({ok:false,status:405})}),/405/);
   await assert.rejects(squashWithToken({token,number,head,request:async()=>({ok:true,json:async()=>({merged:false})})}),/not confirmed/);
 });
 
