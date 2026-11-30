@@ -16,6 +16,7 @@ export const groups = {
   shared: ['crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','crew-chunk-recovery.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js'],
 };
 groups.teacher.push('english-reading-comprehension.test.js');
+groups.shared.push('koolo-desktop-home.test.js','mobile-home-phase1.test.js','mobile-home-hero-v3.test.js','home-frost-cards.test.js','mobile-home-effects-p1.test.js','mobile-home-first-screen.test.js','lean-home-shortcuts.test.js');
 const source = 'web-spa/src/';
 export const isLintSource = p => /\.(?:[cm]?js|jsx|tsx?)$/.test(p) && !/(?:^|\/)(?:vendor|node_modules|dist|generated)(?:\/|$)|\.min\.js$|\.d\.ts$/.test(p) && (/^(?:web-spa\/src|functions|workers|features|scripts|tests|tools\/quality)\//.test(p) || /^(?:crew[^/]*\.js|vite\.web\.config\.ts)$/.test(p));
 groups.teacher.push('english-daily-self-study.test.js');

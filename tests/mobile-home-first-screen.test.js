@@ -12,7 +12,8 @@ test("mobile first screen prioritizes daily fortune and six shortcuts",()=>{
  const shorts=page.indexOf('<div className="cmh-shorts">');
  assert.ok(carousel>=0&&carousel<fortune&&fortune<apps&&apps<shorts,
   "Zoe carousel → daily fortune → 6 apps → Moments");
- const items=page.slice(page.indexOf("const APPS:"),page.indexOf("/** Mobile-only"));
+ const items=read("web-spa/src/pages/homeShortcuts.ts");
+ assert.match(page,/HOME_SHORTCUTS as APPS/);
  assert.equal((items.match(/\{id:"/g)||[]).length,6);
  assert.match(page,/className="cmh-app-grid">\{APPS.map/);
 });
