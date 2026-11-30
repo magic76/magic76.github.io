@@ -1,3 +1,4 @@
+import "./briefing.css";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useState} from "react";
 import {trackUsageEvent} from "../analytics/usage";
