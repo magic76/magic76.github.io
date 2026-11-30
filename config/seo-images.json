@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "gemini": {"max_images": 2, "max_cost_usd": 0.10, "cost_per_image_usd": 0.04},
+  "images": []
+}

@@ -3,7 +3,8 @@
 Requirements: python3 + numpy + pillow; Noto Sans CJK and DejaVu Sans fonts.
 Source is kept in git to make the branded social cards reproducible.
 """
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
+from social_fonts import social_font
 from pathlib import Path
 import numpy as np
 import math, random
@@ -19,8 +20,7 @@ random.seed(76)
 
 def c(rgb,a=255): return (*rgb,a)
 def font(sz,bold=False,en=False):
-    path=FONT_EN if en else FONT
-    return ImageFont.truetype(path,sz*S,index=0)
+    return social_font(sz,scale=S,en=en)
 
 def line(d,points,fill,width=1,joint='curve'):
     d.line([(int(x*S),int(y*S)) for x,y in points],fill=fill,width=int(width*S),joint=joint)
