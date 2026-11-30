@@ -1,3 +1,4 @@
+import {useManualStudyMarks,ManualStudyFilter,ManualStudyMark,ManualStudyStatus} from "./ManualStudyMarks";
 import {useEffect,useRef,useState} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -55,12 +56,15 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
 export function EnglishScenariosPage(){
  const {slug}=useParams(),{i18n}=useTranslation("teacher");
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),scenario=slug?englishScenario(slug):undefined;
+ const marks=useManualStudyMarks("en-scenarios");
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
  return <div className="crew-learning-focus crew-scenarios">
   <div><Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部情境":ja?"すべてのシーン":"All scenarios"):(zh?"返回學習":ja?"学習に戻る":"Back to learning")}</Link></div>
   <header className="crew-learning-page-heading"><span className="kicker">{zh?"英文自主學習":ja?"英語の自主学習":"English self-study"}</span><h1>{scenario?(zh?scenario.titleZh:scenario.titleEn):(zh?"情境英文":ja?"シーン別英会話":"English in everyday situations")}</h1><p>{zh?"先聽或讀對話，學習實用表達，再做理解測驗。":ja?"会話を聞いたり読んだりして、役立つ表現を学び、理解度クイズに挑戦しましょう。":"Listen or read, study useful expressions, then check your understanding."}</p></header>
-  {slug&&!scenario?<section role="status"><p>{zh?"找不到這個情境":ja?"シーンが見つかりません":"Scenario not found"}</p><Link to={root}>{zh?"瀏覽全部情境":ja?"すべてのシーンを見る":"Browse all scenarios"}</Link></section>:scenario?<ScenarioDetail key={scenario.slug} scenario={scenario} locale={locale}/>:<div className="crew-scenario-groups">
-   {(["daily","travel","business"] as const).map(track=><section key={track}><h2>{zh?{daily:"日常生活",travel:"旅遊",business:"職場"}[track]:ja?{daily:"日常生活",travel:"旅行",business:"仕事"}[track]:{daily:"Everyday life",travel:"Travel",business:"Work"}[track]}</h2><div className="crew-scenario-grid">{ENGLISH_SCENARIOS.filter(item=>item.track===track).map(item=><Link className="crew-section-card crew-scenario-card" key={item.slug} to={root+"/"+item.slug}><span className="crew-section-card-copy"><small>{item.level} · {zh?"6 句對話・3 題":ja?"会話6文・3問":"6 lines · 3 questions"}</small><strong>{zh?item.titleZh:item.titleEn}</strong>{zh&&<small lang="en">{item.titleEn}</small>}</span><Arrow/></Link>)}</div></section>)}
+  {slug&&!scenario?<section role="status"><p>{zh?"找不到這個情境":ja?"シーンが見つかりません":"Scenario not found"}</p><Link to={root}>{zh?"瀏覽全部情境":ja?"すべてのシーンを見る":"Browse all scenarios"}</Link></section>:scenario?<><ManualStudyMark marks={marks} id={scenario.slug} locale={locale}/><ScenarioDetail key={scenario.slug} scenario={scenario} locale={locale}/></>:<div className="crew-scenario-groups">
+   <ManualStudyFilter marks={marks} locale={locale}/>
+   {!ENGLISH_SCENARIOS.some(item=>marks.visible(item.slug))&&<p role="status" className="meta">{zh?"此篩選沒有教材。":ja?"表示する教材がありません。":"No matching materials."}</p>}
+   {(["daily","travel","business"] as const).map(track=><section key={track}><h2>{zh?{daily:"日常生活",travel:"旅遊",business:"職場"}[track]:ja?{daily:"日常生活",travel:"旅行",business:"仕事"}[track]:{daily:"Everyday life",travel:"Travel",business:"Work"}[track]}</h2><div className="crew-scenario-grid">{ENGLISH_SCENARIOS.filter(item=>item.track===track&&marks.visible(item.slug)).map(item=><Link className="crew-section-card crew-scenario-card" key={item.slug} to={root+"/"+item.slug}><span className="crew-section-card-copy"><small>{item.level} · {zh?"6 句對話・3 題":ja?"会話6文・3問":"6 lines · 3 questions"}</small><strong>{zh?item.titleZh:item.titleEn}</strong>{zh&&<small lang="en">{item.titleEn}</small>}<ManualStudyStatus marks={marks} id={item.slug} locale={locale}/></span><Arrow/></Link>)}</div></section>)}
   </div>}
  </div>;
 }
