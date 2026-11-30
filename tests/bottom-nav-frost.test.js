@@ -58,7 +58,10 @@ test("non-blur browsers use a more opaque fallback and focused tabs stay visible
  assert.match(rule(".crew-mobile-dock-item"),/font-size:\.75rem/);
  assert.match(css,/\.crew-mobile-dock-item:focus-visible\{outline:3px solid/);
  assert.match(rule(".crew-mobile-dock-item"),/min-height:54px/);
- assert.ok(!/transition\s*:|animation\s*:/.test(css),"new dock must not animate without a reduced-motion override");
+ assert.match(css,/\.crew-mobile-dock-icon\s*\{[^}]*transition:background-color \.15s ease,transform \.15s ease/);
+ assert.match(css,/\.crew-mobile-dock-item:active \.crew-mobile-dock-icon\{transform:scale\(\.94\)\}/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.crew-mobile-dock-icon\{transition:none\}\.crew-mobile-dock-item:active \.crew-mobile-dock-icon\{transform:none\}\}/);
+ assert.doesNotMatch(css,/animation\s*:/,"dock must not introduce unreviewed keyframe animation");
 });
 
 test("idle and active ink meet WCAG AA on the darkest translucent surface",()=>{
