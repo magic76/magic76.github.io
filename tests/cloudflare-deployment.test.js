@@ -175,10 +175,21 @@ check("twelve static SEO entry points boot the same functional React bundle",()=
  }
  const pageStyles={
   "":expectedRouteCss("src/pages/HomePage.tsx"),
-  games:expectedRouteCss("src/games/CrewPlayHubPage.tsx")
+  games:expectedRouteCss("src/games/CrewPlayHubPage.tsx"),
+  research:expectedRouteCss("src/briefing/BriefingPage.tsx")
  };
  assert.ok(pageStyles[""].size>=2,"homepage must include its own and imported preview CSS");
  assert.ok(pageStyles.games.size>=1,"games page must include route CSS");
+ assert.ok(pageStyles.research.size>=1,"research must include route CSS");
+ const researchCss=[...pageStyles.research].filter(asset=>read(asset).includes(".briefing-reader"));
+ assert.ok(researchCss.length>0,"missing lazy briefing stylesheet");
+ for(const asset of researchCss){
+  assert.ok(!entryCssAssets.has(asset),"briefing CSS must not be an entry dependency");
+  assert.ok(!pageStyles[""].has(asset),"homepage must not load briefing CSS");
+  for(const locale of ["","en/"])assert.ok(read(locale+"research/index.html").includes('href="/'+asset+'"'),"research hub must preload "+asset);
+ }
+ const detailCss=expectedRouteCss("src/briefing/BriefingDetailPage.tsx");
+ assert.ok([...detailCss].some(asset=>read(asset).includes(".briefing-detail")),"article CSS must be reachable");
 
  assert.ok(script,"missing app JS");assert.ok(root.includes(coreCssTag),"missing hashed, cacheable app CSS link");
  assert.ok(compiledCss.length>10000&&compiledCss.includes(".global-nav"));

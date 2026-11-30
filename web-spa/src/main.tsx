@@ -11,7 +11,6 @@ import "./styles.css";
 import "./motion.css";
 import "./desktop-workspace.css";
 import "./teacher/parity.css";
-import "./briefing/briefing.css";
 import "./guides/guides.css";
 import "./uxReadability.css";
 import "./uxPass2.css";

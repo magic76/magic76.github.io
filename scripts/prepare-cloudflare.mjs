@@ -74,6 +74,7 @@ const appTags=viteAssetTags.filter(tag=>!tag.includes('rel="stylesheet"')).join(
 const viteManifest=JSON.parse(readFileSync(join(out,".vite","manifest.json"),"utf8"));
 const ssgRouteEntries={
  "/":["src/pages/HomePage.tsx"],
+ "/research":["src/briefing/BriefingPage.tsx"],
  "/games":["src/games/CrewPlayHubPage.tsx"],
  "/games/friend-gomoku":["src/games/FriendGomokuPage.tsx"],
  "/games/1a2b":["src/games/NumberGamePage.tsx"],
@@ -100,7 +101,7 @@ function routeCssLinks(route){
   for(const dependency of entry.imports||[])visit(dependency);
   for(const asset of entry.css||[])cssFiles.add(asset);
  }
- const entries=route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/ConfusingWordsPage.tsx"]:ssgRouteEntries[route]||[];
+ const entries=/^\/research\/[^/]+\/[^/]+$/.test(route)?["src/briefing/BriefingDetailPage.tsx"]:route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/ConfusingWordsPage.tsx"]:ssgRouteEntries[route]||[];
  for(const entry of entries)visit(entry);
  let links="";
  for(const asset of cssFiles){
@@ -497,7 +498,7 @@ for(const [route,{day,item,seed}] of articles){
  if(!rendered||!rendered.includes('<article class="briefing briefing-detail">'))throw Error("SSG article missing actual detail: "+route);
  const page=rendered.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
  const seedTag='<script id="crew-research-seed" type="application/json">'+safeJson(seed)+'</script>';
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+newline+"  "+appTags);
+ head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
  head=head.replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>");
  const html=researchTemplate.replace(/<head>[\s\S]*?<\/head>/,head)
   .replace(/<body>[\s\S]*?<\/body>/,
