@@ -602,7 +602,7 @@ function addPwaHeadToHtml(directory){
   if(missing.length)writeFileSync(file,original.replace("</head>",missing.join(newline)+newline+"</head>"));
  }
 }
-for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","brand/koolo-wordmark-C.svg","brand/koolo-wordmark-C-dark.svg","brand/koolo-icon-C.svg","brand/koolo-icon-C-dark.svg","brand/koolo-wordmark-koo-v2.svg","brand/koolo-wordmark-koo-v2-dark.svg","brand/koolo-icon-koo-v2.svg","brand/koolo-icon-koo-v2-dark.svg","icons/koolo-v2-180.png","icons/koolo-v2-192.png","icons/koolo-v2-512.png","icons/koolo-v2-maskable-512.png",
+for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","brand/koolo-wordmark-C.svg","brand/koolo-wordmark-C-dark.svg","brand/koolo-icon-C.svg","brand/koolo-icon-C-dark.svg","brand/koolo-wordmark-koo-v2.svg","brand/koolo-wordmark-koo-v2-dark.svg","brand/koolo-icon-koo-v2.svg","brand/koolo-icon-koo-v2-dark.svg","icons/koolo-v2-180.png","icons/koolo-v2-192.png","icons/koolo-v2-512.png","icons/koolo-v3-maskable-512.png",
  "icons/shortcut-chat-96.png","icons/shortcut-chat-192.png",
  "icons/shortcut-learn-96.png","icons/shortcut-learn-192.png",
  "icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){

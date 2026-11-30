@@ -100,7 +100,8 @@ function sample(x,y){
 }
 function renderNative(size,maskable){
  const image=Buffer.alloc(size*size*4);
- const area=maskable?0.72:1;
+ // Match the larger Android launcher mark while retaining the maskable safe zone.
+ const area=maskable?0.90:1;
  // RGB pre-multiplied bilinear resampling avoids dark fringes around the
  // alpha edges of the approved Koolo icon.
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){

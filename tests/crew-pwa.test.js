@@ -15,7 +15,7 @@ test("PWA manifest uses Koolo app name on the canonical domain with installable 
  assert.equal(m.short_name,"Koolo");
  assert.match(m.name,/Koolo/);
  assert.ok(m.icons.some(x=>x.sizes==="192x192"&&x.type==="image/png"));
- assert.deepEqual(m.icons.map(icon=>icon.src),["/icons/koolo-v2-192.png","/icons/koolo-v2-512.png","/icons/koolo-v2-maskable-512.png"],"change icon URLs so Chrome 144+ re-fetches updated logo");
+ assert.deepEqual(m.icons.map(icon=>icon.src),["/icons/koolo-v2-192.png","/icons/koolo-v2-512.png","/icons/koolo-v3-maskable-512.png"],"change icon URLs so Chrome 144+ re-fetches updated logo");
  assert.ok(m.icons.some(x=>x.sizes==="512x512"&&x.purpose==="maskable"));
  const html=read("web-spa/index.html");
  assert.match(html,/rel="manifest"/);
@@ -59,6 +59,29 @@ test("PWA icon renderer emits a valid PNG for required device sizes",async()=>{
   assert.ok(png.length>1000);
  }
 });
+test("Maskable Koolo launcher mark is enlarged without clipping its safe zone",async()=>{
+ const {createCrewPwaIcon}=await import("../scripts/pwa-icons.mjs");
+ const size=512,png=createCrewPwaIcon(size,true),parts=[];
+ for(let offset=8;offset+12<=png.length;){
+  const length=png.readUInt32BE(offset);
+  if(png.toString("ascii",offset+4,offset+8)==="IDAT")parts.push(png.subarray(offset+8,offset+8+length));
+  offset+=length+12;
+ }
+ const raw=require("node:zlib").inflateSync(Buffer.concat(parts));
+ const stride=size*4+1;
+ let left=size,right=-1;
+ for(let y=0;y<size;y++){
+  assert.equal(raw[y*stride],0);
+  for(let x=0;x<size;x++){
+   const p=y*stride+1+x*4;
+   assert.equal(raw[p+3],255,"maskable background must be opaque");
+   if(Math.max(raw[p],raw[p+1],raw[p+2])<128)continue;
+   left=Math.min(left,x);right=Math.max(right,x);
+   assert.ok(Math.hypot(x+.5-size/2,y+.5-size/2)<=size*.4,"logo must fit inside the maskable safe circle");
+  }
+ }
+ assert.ok((right-left+1)/size>=.64,"logo must use at least 64% of the canvas width");
+});
 test("Android shortcuts use distinct real PNG icons, not text/emoji placeholders",async()=>{
  const m=JSON.parse(read("web-spa/public/site.webmanifest"));
  const {createCrewShortcutIcon}=await import("../scripts/pwa-icons.mjs");
@@ -95,7 +118,7 @@ test("PWA is opt-in, excluded from Android WebView and keeps existing build upda
 test("Cloudflare build publishes PWA assets and metadata on SSG and private pages",()=>{
  if(process.env.CREW_CLOUDFLARE_TEST!=="1")return;
  const dist=path.join(ROOT,"dist");
- for(const file of ["site.webmanifest","sw.js","offline.html","favicon.svg","brand/koolo-wordmark-koo-v2.svg","icons/koolo-v2-180.png","icons/koolo-v2-192.png","icons/koolo-v2-512.png","icons/koolo-v2-maskable-512.png","icons/shortcut-chat-96.png","icons/shortcut-chat-192.png","icons/shortcut-learn-96.png","icons/shortcut-learn-192.png","icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){
+ for(const file of ["site.webmanifest","sw.js","offline.html","favicon.svg","brand/koolo-wordmark-koo-v2.svg","icons/koolo-v2-180.png","icons/koolo-v2-192.png","icons/koolo-v2-512.png","icons/koolo-v3-maskable-512.png","icons/shortcut-chat-96.png","icons/shortcut-chat-192.png","icons/shortcut-learn-96.png","icons/shortcut-learn-192.png","icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){
   assert.ok(fs.existsSync(path.join(dist,file)),file);
  }
  for(const shortcut of JSON.parse(read("web-spa/public/site.webmanifest")).shortcuts){
