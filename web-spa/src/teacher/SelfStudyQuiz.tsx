@@ -1,8 +1,9 @@
 import {useRef,useState,type ReactNode} from "react";
 import {answerQuiz,advanceQuiz,createQuizState,quizResult,validateQuiz,incorrectQuizQuestions,type SelfStudyQuestion} from "./selfStudyQuiz";
 import {saveCurrentStudyAnswer} from "./selfStudyHistory";
+import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
 
-export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,onComplete,onRestart}:{questions:readonly SelfStudyQuestion[];locale:string;answerContext?:ReactNode;onHistoryChange?:()=>void;onComplete?:(result:ReturnType<typeof quizResult>)=>void;onRestart?:()=>void}){
+export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,onComplete,onRestart,teacherTopic}:{questions:readonly SelfStudyQuestion[];locale:string;answerContext?:ReactNode;onHistoryChange?:()=>void;onComplete?:(result:ReturnType<typeof quizResult>)=>void;onRestart?:()=>void;teacherTopic?:string}){
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const [retryQuestions,setRetryQuestions]=useState<readonly SelfStudyQuestion[]|null>(null);
  const [state,setState]=useState(createQuizState),currentState=useRef(state);
@@ -18,7 +19,7 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
   const item=questions[before.index];
   if(item){setHistoryFailed(!saveCurrentStudyAnswer(item,index,questions,next));onHistoryChange?.()}
  }
- if(retryQuestions)return <section><SelfStudyQuiz key={retryQuestions.map(q=>q.id).join("|")} questions={retryQuestions} locale={locale} answerContext={answerContext} onHistoryChange={onHistoryChange}/><button type="button" className="btn secondary small" onClick={()=>setRetryQuestions(null)}>{zh?"返回原題組結果":ja?"元の結果へ戻る":"Back to original results"}</button></section>;
+ if(retryQuestions)return <section><SelfStudyQuiz key={retryQuestions.map(q=>q.id).join("|")} questions={retryQuestions} locale={locale} answerContext={answerContext} onHistoryChange={onHistoryChange} teacherTopic={teacherTopic}/><button type="button" className="btn secondary small" onClick={()=>setRetryQuestions(null)}>{zh?"返回原題組結果":ja?"元の結果へ戻る":"Back to original results"}</button></section>;
  return <section aria-label={zh?"互動測驗":ja?"理解度クイズ":"Interactive quiz"}>
   <h3>{zh?"互動測驗":ja?"理解度クイズ":"Interactive quiz"}</h3>
   {historyFailed&&<p role="status" className="meta">{zh?"此題未能保存紀錄，仍可繼續練習。":ja?"記録を保存できませんでした。練習は続けられます。":"Could not save this answer. You can continue practicing."}</p>}
@@ -26,6 +27,7 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
    <strong role="status">{zh?"答對":ja?"正解":"Correct"} {result.correct} / {result.total}</strong>
    {answerContext}
    <p>{zh?"本次自學結果，不計入 AI 課程評分。":ja?"自主学習の結果です。AIコースの評価には反映されません。":"Self-study result only; not an AI course grade."}</p>
+   {teacherTopic&&<StudyTeacherFollowUp topic={teacherTopic} locale={locale} mistake={questions.find(item=>result.incorrect.includes(item.id))}/>}
    {result.incorrect.length>0&&<button type="button" className="btn secondary small" onClick={()=>setRetryQuestions(incorrectQuizQuestions(state,questions))}>{zh?"只重做錯題":ja?"間違えた問題だけ復習":"Retry mistakes"} ({result.incorrect.length})</button>}
    <button type="button" className="btn secondary small" onClick={restart}>{zh?"重新練習":ja?"もう一度練習":"Try again"}</button>
   </div>:<>

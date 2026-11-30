@@ -47,7 +47,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
   </li>)}</ol>
   <h2>{zh?"實用表達":ja?"役立つ表現":"Useful expressions"}</h2>
   <ul className="crew-scenario-phrases">{scenario.phrases.map(([en,translation],i)=><li key={en}><div><strong lang="en">{en}</strong>{zh&&translations&&<p className="meta">{translation}</p>}</div>{play(en,"phrase-"+i,(zh?"播放 ":ja?"再生：":"Play ")+en)}</li>)}</ul>
-  <SelfStudyQuiz key={scenario.slug} questions={scenario.questions} locale={locale}/>
+  <SelfStudyQuiz key={scenario.slug} questions={scenario.questions} locale={locale} teacherTopic={scenario.titleEn}/>
   <p className="meta">{zh?"語音播放使用裝置語音功能，不需 Gemini 額度。測驗為對話理解，不評定口說程度。":ja?"音声再生は端末の読み上げ機能を使い、Geminiの利用枠を消費しません。クイズは会話の理解度を確認するもので、スピーキング力の評価ではありません。":"Audio uses device speech, not Gemini quota. The quiz checks dialogue comprehension, not speaking proficiency."}</p>
   <Link className="btn secondary crew-learning-full-cta" to={"/teacher/course/"+scenario.track}>{zh?"延伸學習：相關課程":ja?"関連コースで学ぶ":"Explore related courses"} <Arrow/></Link>
  </article>;
