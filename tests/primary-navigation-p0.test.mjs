@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import ts from "typescript";
+import {stripTypeScriptTypes} from "node:module";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const source=read("web-spa/src/runtime/primaryNavigation.ts");
-const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+const compiled=stripTypeScriptTypes(source);
 const fresh=async()=>import("data:text/javascript;base64,"+Buffer.from(compiled).toString("base64")+"#"+(++serial));
 let serial=0;
 function browser(t,{saveData=false,effectiveType="4g",readyState="complete",visibilityState="visible"}={}){
@@ -33,8 +33,10 @@ test("primary tabs warm only after load and idle; cancellation is safe",async t=
  m.schedulePrimaryRouteWarmup(load);assert.equal(b.idle.size,0);
 });
 test("save-data and slow networks do not warm",async t=>{
- for(const connection of [{saveData:true,effectiveType:"4g"},{saveData:false,effectiveType:"2g"}]){
-  const b=browser(t,connection),m=await fresh();
+ const b=browser(t,{saveData:true});
+ for(const connection of [{saveData:true,effectiveType:"4g"},{saveData:false,effectiveType:"2g"},{saveData:false,effectiveType:"slow-2g"}]){
+  Object.assign(navigator.connection,connection);
+  const m=await fresh();
   m.schedulePrimaryRouteWarmup(()=>{throw Error("must not load")});assert.equal(b.idle.size,0);
  }
 });
