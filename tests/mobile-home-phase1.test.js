@@ -36,13 +36,14 @@ test("mobile hero follows last active friend identity without storing any transc
 test("six one-tap app destinations, one Shorts strip and one daily recommendation",()=>{
  const page=read("web-spa/src/pages/MobileHomePage.tsx");
  const css=read("web-spa/src/pages/mobileHome.css");
+ const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
+ assert.match(page,/HOME_SHORTCUTS as APPS/);
  for(const route of ["/chat","/learn","/games","/fortune","/teacher/shorts","/teacher/course"]){
-  assert.ok(page.includes('to:"'+route+'"'),"missing direct app "+route);
+  assert.ok(shortcuts.includes('to:"'+route+'"'),"missing direct app "+route);
  }
  assert.match(page,/className="cmh-app-grid"\>\{APPS\.map/);
- assert.doesNotMatch(page,/\{id:"(?:story|timeline)",/);
- assert.ok(page.includes('id:"scenarios",zh:"情境課程",en:"Scenarios",icon:"scene",to:"/teacher/course",event:"learn"'));
- const shortcuts=page.slice(page.indexOf("const APPS:"),page.indexOf("/** Mobile-only"));
+ assert.doesNotMatch(shortcuts,/\{id:"(?:story|timeline)",/);
+ assert.ok(shortcuts.includes('id:"scenarios",zh:"情境課程",en:"Scenarios",icon:"scene",to:"/teacher/course",event:"learn"'));
  assert.equal((shortcuts.match(/\{id:"/g)||[]).length,6,"exactly six shortcuts");
  assert.ok(!shortcuts.includes('to:"/magic"'),"Magic must not be added");
  assert.match(page,/HomeShortsPreview maxPosts=\{6\} sharedFeed=\{shortsFeed\}/);
