@@ -122,7 +122,15 @@ export function useLiveSession(config:Config){
  // the current session's turns, so retrying never submits a previous message again.
  const [earlierCaptions,setEarlierCaptions]=useState<LiveTurn[]>([]);
  const pendingCaption=useRef<LiveTurn>({});
- const captionTurns=useMemo(()=>earlierCaptions.length?[...earlierCaptions,...turns]:turns,[earlierCaptions,turns]);
+ // The visible caption timeline also includes user-interrupted partial turns.
+ // Keep them out of confirmed turns used by reports, memory and usage tracking.
+ const currentCaptionsRef=useRef<LiveTurn[]>([]);
+ const [currentCaptions,setCurrentCaptions]=useState<LiveTurn[]>([]);
+ const appendCaption=useCallback((turn:LiveTurn)=>{
+  currentCaptionsRef.current=[...currentCaptionsRef.current,turn];
+  setCurrentCaptions(currentCaptionsRef.current);
+ },[]);
+ const captionTurns=useMemo(()=>earlierCaptions.length?[...earlierCaptions,...currentCaptions]:currentCaptions,[earlierCaptions,currentCaptions]);
  const [searchSources,setSearchSources]=useState<GroundingSource[]>([]),[searchUnavailable,setSearchUnavailable]=useState(false),[searchSuggestions,setSearchSuggestions]=useState("");
  const [micEnabled,setMicEnabled]=useState(false);
  const [openingProtected,setOpeningProtected]=useState(false);
@@ -199,12 +207,12 @@ export function useLiveSession(config:Config){
   const previous=attemptRef.current;
   const keepCaptions=Boolean(captionScope&&previous?.captionScope===captionScope&&(previous.failed||continueCaptions));
 
-  const completed=turnsRef.current;
+  const completed=currentCaptionsRef.current;
   const partial=pendingCaption.current;
   const retained=partial.input||partial.output?[...completed,partial]:completed;
   const attempt:LiveAttempt={active:true,captionScope,captionOffset:keepCaptions?(previous?.captionOffset||0)+retained.length:0};
   setEarlierCaptions(previous=>keepCaptions?[...previous,...retained]:[]);
-  pendingCaption.current={};
+  pendingCaption.current={};currentCaptionsRef.current=[];setCurrentCaptions([]);
   turnsRef.current=[];setTurns([]);setInput("");setOutput("");
   if(!keepCaptions)setLearningFeedback({});
   setErrorKind(null);setState(textOnly?"connecting":"requesting-mic");
@@ -474,7 +482,7 @@ export function useLiveSession(config:Config){
        if(configRef.current.sessionKind==="friend")scheduleFriendReplyCheck();
       }else recoveryRequestRef.current=false;
     },
-     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};cadenceRef.current.observe(turn);turnsRef.current=all.slice();setTurns(all.slice());if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+all.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn)},
+     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=all.slice();setTurns(all.slice());if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn)},
     onTurnComplete:turn=>{
        if(!isActive())return;
        feedbackQueue.current.clear();
@@ -506,7 +514,7 @@ export function useLiveSession(config:Config){
       if(guestMemoryAllowed&&turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()){
         try{memoryConfig.onGuestMemoryTurn?.(turnsRef.current.slice())}catch{/* Keep guest conversation alive on local storage failure. */}
        }
-       if(!guestModeRef.current||guestVisualAllowed)configRef.current.onVisualTurnComplete?.(turn,(turn.input||turn.output)&&turnsRef.current.length?attempt.captionOffset+turnsRef.current.length-1:null);
+       if(!guestModeRef.current||guestVisualAllowed)configRef.current.onVisualTurnComplete?.(turn,(turn.input||turn.output)&&currentCaptionsRef.current.length?attempt.captionOffset+currentCaptionsRef.current.length-1:null);
        if(!guestModeRef.current)configRef.current.onTurnComplete?.(turn,turnsRef.current.slice());
      },
      onError:e=>{if(!isActive())return;recordGuestFailure();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");const kind=classifyError(e.message);if(kind==="key"&&!guestModeRef.current)setGeminiVerified(false);clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setErrorKind(kind);setStatus(uiMessage(e.message))},
@@ -552,7 +560,7 @@ export function useLiveSession(config:Config){
    if(kind==="key"&&!guestModeRef.current)setGeminiVerified(false);
    setErrorKind(kind);setState("error");setStatus(uiMessage(message));
   }
- },[closeSession,finish,snapshot,recordGuestConnect,recordGuestFailure,guestRole]);
+ },[closeSession,finish,snapshot,recordGuestConnect,recordGuestFailure,guestRole,appendCaption]);
  const stop=useCallback(async(deferReport=false)=>{
   const closing=closingRef.current;
   if(closing){await closing.done;return null}
@@ -572,7 +580,16 @@ export function useLiveSession(config:Config){
   if(!deferReport)await completion;
   return {turns:(item?.turns||[]) as LiveTurn[],durationMs:Number(item?.durationMs||0),completion};
  },[closeSession,finish,snapshot]);
- const interrupt=useCallback(()=>{feedbackQueue.current.clear();awaitingTutorRef.current=false;recoveryRequestRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");return sessionRef.current?.interrupt()??false},[]);
+ const interrupt=useCallback(()=>{
+  feedbackQueue.current.clear();awaitingTutorRef.current=false;recoveryRequestRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
+  if(!sessionRef.current?.interrupt())return false;
+  // The transport discards the canceled generation; freeze its visible draft
+  // before opening an empty caption stream for the next real learner turn.
+  const partial=pendingCaption.current;
+  if(partial.input?.trim()||partial.output?.trim())appendCaption({...partial});
+  pendingCaption.current={};setInput("");setOutput("");
+  return true;
+ },[appendCaption]);
  const toggleMute=useCallback(()=>{const s=sessionRef.current;if(!s?.ready)return;s.toggleMic();setMuted(s.micMuted)},[]);
  const enableMicrophone=useCallback(async()=>{const session=sessionRef.current;if(!session?.ready||!session.enableMicrophone)throw new Error("Live 尚未連線");await session.enableMicrophone();if(sessionRef.current===session)setMicEnabled(true)},[]);
  const sendText=useCallback((text:string,trackAsLearnerInput?:boolean)=>sessionRef.current?.sendText(text,trackAsLearnerInput)??false,[]);
