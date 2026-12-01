@@ -9,7 +9,8 @@
     "/fortune/report-lab",
     "/admin/payment-test",
     "/api/voice/*",
-    "/api/books"
+    "/api/books",
+    "/api/ops/pages-deployment"
   ],
   "exclude": [
     "/api/guest/*"
