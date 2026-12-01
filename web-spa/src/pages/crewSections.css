@@ -310,6 +310,11 @@
 .crew-learn-group-heading{font-size:13px;color:var(--muted);font-weight:650;margin:4px 0 0}
 @media(max-width:700px){.crew-learn-teacher-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* Featured AI read-aloud entry: static theme-aware frame on existing cards. */
+/* Featured AI read-aloud entry: breathe only the decorative border, never the content. */
 .crew-section-learn .crew-learn-teacher-shortcuts a[href$="/teacher/pronunciation"],
-.crew-section-learn .crew-learn-tool[href$="/teacher/pronunciation"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft);opacity:1;font-weight:700}
+.crew-section-learn .crew-learn-tool[href$="/teacher/pronunciation"]{border-color:var(--accent);position:relative;opacity:1}
+.crew-section-learn :is(.crew-learn-teacher-shortcuts a,.crew-learn-tool)[href$="/teacher/pronunciation"]::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:1px solid var(--accent);box-shadow:0 0 6px 2px var(--accent);opacity:.15;pointer-events:none;animation:crew-pronunciation-breathe 3s ease-in-out infinite}
+@keyframes crew-pronunciation-breathe{0%,100%{opacity:.15}50%{opacity:.75}}
+@media(prefers-reduced-motion:reduce){
+ .crew-section-learn :is(.crew-learn-teacher-shortcuts a,.crew-learn-tool)[href$="/teacher/pronunciation"]::after{animation:none;opacity:.35}
+}
