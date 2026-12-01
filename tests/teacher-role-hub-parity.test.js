@@ -18,12 +18,12 @@ test("Crew Teacher home shows the selected people while preserving neutral globa
  assert.doesNotMatch(home,/今天想學點什麼/);
  assert.ok(!layout.includes("<ProductTabs"),"Teacher uses only Crew's global navigation");
  const chrome=read("web-spa/src/components/AppChrome.tsx");
- const learn=read("web-spa/src/pages/CrewSectionPage.tsx");
+ assert.match(read("web-spa/src/pages/LearnSectionPage.tsx"),/<CurrentTeacherCard\/>/);
  assert.ok(chrome.includes("GlobalNav"),"Crew keeps its main navigation");
- assert.ok(learn.includes('to:"/learn"'),"teacher picker stays directly reachable");
+ assert.match(app,/path="\/learn"/,"teacher picker stays directly reachable");
  assert.ok(!layout.includes('"/teacher/friends","朋友"'));
  assert.doesNotMatch(app,/RolesPage|crew-role-switcher/);
- assert.match(app,/return directory\?<FriendsPage\/>:<CrewSectionPage section="chat"\/>/);
+ assert.match(app,/return directory\?<FriendsPage\/>:<ChatSectionPage\/>/);
 });
 test("old tutor/friend urls redirect and relationship starts remain separate",()=>{
  const app=read("web-spa/src/App.tsx");

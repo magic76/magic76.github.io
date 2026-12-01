@@ -34,7 +34,7 @@ test("teacher continuation is evidence-based with an empty-memory fallback",()=>
 });
 test("home entry and session overrides are wired and cannot overwrite saved mode",()=>{
  const home=fs.readFileSync("web-spa/src/teacher/PracticePage.tsx","utf8");
- const chat=fs.readFileSync("web-spa/src/pages/CrewSectionPage.tsx","utf8");
+ const chat=fs.readFileSync("web-spa/src/pages/ChatSectionPage.tsx","utf8");
  const friendCards=fs.readFileSync("web-spa/src/friends/FriendIntentCards.tsx","utf8");
  const friend=fs.readFileSync("web-spa/src/friends/FriendLiveConversation.tsx","utf8");
  const teacher=fs.readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");

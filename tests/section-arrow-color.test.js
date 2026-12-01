@@ -8,7 +8,7 @@ const read=file=>fs.readFileSync(path.resolve(__dirname,"..",file),"utf8");
 test("section card arrows inherit the foreground without a circular background",()=>{
  const section=read("web-spa/src/pages/crewSections.css");
  const arrow=read("web-spa/src/components/Arrow.css");
- const component=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const component=read("web-spa/src/pages/MeSectionPage.tsx");
  assert.match(section,/\.crew-section-arrow\{[^}]*color:inherit;/);
  assert.match(arrow,/\.crew-arrow\{[^}]*background:transparent;[^}]*color:inherit;/);
  assert.doesNotMatch(arrow,/border-radius:|box-shadow:|background:#/);
@@ -34,7 +34,7 @@ test("shared plain arrows keep a 20px centered glyph and stable card slots",()=>
 });
 
 test("internal destination cards use a right arrow while external links may point up-right",()=>{
- const cards=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const cards=read("web-spa/src/pages/ExploreSectionPage.tsx");
  assert.equal((cards.match(/<Arrow direction="right" className="crew-explore-arrow"\/>/g)||[]).length,2);
  for(const file of [
   "web-spa/src/games/CrewPlayHubPage.tsx",

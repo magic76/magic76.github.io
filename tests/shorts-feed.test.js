@@ -85,7 +85,7 @@ test("Crew Shorts source feed has valid images and identities",()=>{
 });
 test("Crew Shorts remains lazy and is previewed in Chat",()=>{
  const app=load("web-spa/src/App.tsx");
- const chat=load("web-spa/src/pages/CrewSectionPage.tsx");
+ const chat=load("web-spa/src/pages/ChatSectionPage.tsx");
  const home=load("web-spa/src/teacher/PracticePage.tsx");
  assert.match(app,/ShortsPage=lazy/);
  assert.match(app,/path="shorts"/);

@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
 const path=require("node:path");
 const read=file=>readFileSync(path.join(__dirname,"..",file),"utf8");
-const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+const hub=read("web-spa/src/pages/ExploreSectionPage.tsx");
 const artwork=read("web-spa/src/pages/ExploreArtwork.tsx");
 const css=read("web-spa/src/pages/crewExplore.css");
 const nav=read("web-spa/src/pages/crewNavigation.ts");

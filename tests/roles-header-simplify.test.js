@@ -16,6 +16,6 @@ test("retired role page and tabs are absent, while the friend directory remains 
  assert.doesNotMatch(friends,/<span className="kicker">\{t\("kicker"\)\}<\/span>/);
  assert.doesNotMatch(tutor,/CREW TEACHER/);
  assert.match(friends,/t\("all"\)/);
- assert.match(app,/return directory\?<FriendsPage\/>:<CrewSectionPage section="chat"\/>/);
+ assert.match(app,/return directory\?<FriendsPage\/>:<ChatSectionPage\/>/);
  for(const page of [friends,tutor])assert.ok(Buffer.byteLength(page)<26000);
 });

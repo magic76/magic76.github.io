@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const root=path.resolve(__dirname,"..");
 const artwork=fs.readFileSync(path.join(root,"web-spa/src/pages/ExploreArtwork.tsx"),"utf8");
-const section=fs.readFileSync(path.join(root,"web-spa/src/pages/CrewSectionPage.tsx"),"utf8");
+const section=fs.readFileSync(path.join(root,"web-spa/src/pages/ExploreSectionPage.tsx"),"utf8");
 const css=fs.readFileSync(path.join(root,"web-spa/src/pages/crewExplore.css"),"utf8");
 
 test("Crew Mate hides its Explore entry but keeps local photo assets and direct route",()=>{

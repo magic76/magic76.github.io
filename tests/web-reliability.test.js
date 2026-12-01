@@ -57,7 +57,7 @@ test("Backup omits keys and restores only nonexisting records",()=>{
 
 test("global navigation exposes all five intent tabs and keeps Settings reachable",()=>{
  const app=read("App.tsx"),chrome=read("components/AppChrome.tsx"),styles=read("styles.css"),motion=read("motion.css");
- const hub=read("pages/CrewSectionPage.tsx");
+ const hub=read("pages/MeSectionPage.tsx");
  assert.ok(app.includes('path="/settings"'));
  for(const id of ["home","chat","explore","learn","me"])assert.ok(chrome.includes('id:"'+id+'"'),"missing tab "+id);
  for(const route of ['to:"/"','to:"/chat"','to:"/explore"','to:"/learn"','to:"/me"'])assert.ok(chrome.includes(route),"missing "+route);

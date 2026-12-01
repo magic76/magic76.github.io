@@ -56,11 +56,12 @@ test("measures only matching primary tab clicks and next-frame estimate",async t
 });
 test("lazy pages own warmup and diagnostics, and primary-only motion stays scoped",()=>{
  const app=read("web-spa/src/App.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),css=read("web-spa/src/motion.css");
- const home=read("web-spa/src/pages/HomePage.tsx"),section=read("web-spa/src/pages/CrewSectionPage.tsx");
- assert.match(app,/CrewSectionPage=lazy\(\(\)=>withNamespace\("lesson",import\("\.\/pages\/CrewSectionPage"\)/);
- assert.match(home,/schedulePrimaryRouteWarmup\(\(\)=>Promise.all\(\[import\("\.\/CrewSectionPage"\),loadUiNamespace\("lesson"\),warmProductCatalogs\(\)\]\)\)/);
+ const home=read("web-spa/src/pages/HomePage.tsx"),section=read("web-spa/src/pages/SectionFrame.tsx");
+ for(const name of ["Chat","Learn","Explore","Me"])assert.match(app,new RegExp(name+"SectionPage=lazy\\("));
+ assert.match(home,/schedulePrimaryRouteWarmup\(\(\)=>warmAdjacentPrimaryRoutes\("\/"\),"\/"\)/);
  assert.match(home,/finishPrimaryNavigation\("\/"\)/);
  assert.match(section,/finishPrimaryNavigation\("\/"\+section\)/);
+ assert.match(section,/schedulePrimaryRouteWarmup\(\(\)=>warmAdjacentPrimaryRoutes/);
  assert.match(source,/\.crew-mobile-dock a, \.global-nav a/);
  assert.doesNotMatch(app+chrome,/primaryNavigation/);
  assert.match(chrome,/data-primary-route=/);

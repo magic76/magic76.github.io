@@ -70,7 +70,7 @@ test("English switches the shell, dashboard and settings without changing the Ha
 
 test("product pages translate visible UI without rewriting conversation language",()=>{
  const teacher=read("web-spa/src/teacher/PracticePage.tsx");
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  const friends=read("web-spa/src/friends/FriendsPage.tsx");
  const story=read("web-spa/src/story/ShelfPage.tsx");
  const create=read("web-spa/src/story/CreatePage.tsx");
@@ -154,7 +154,7 @@ test("locale dialog fits mobile viewports without beta badges beside language na
 
 
 test("Explore uses translations for all six cards and all 11 selectable UI languages",()=>{
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  assert.ok(hub.includes('useTranslation("home")'));
  assert.ok(hub.includes('t("sectionExplore.title")'));
  assert.ok(hub.includes('const kinds=["timeline","games","story","research","circle"]'));
@@ -171,10 +171,10 @@ test("Explore uses translations for all six cards and all 11 selectable UI langu
 
 
 test("Chat, Learn, Me hubs and progress card translate every visible UI field in 11 locales",()=>{
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  const progress=read("web-spa/src/teacher/TodayLearningCard.tsx");
  const resume=read("web-spa/src/teacher/ContinueLearningCard.tsx");
- assert.ok(hub.includes('sectionItemKeys'));
+ assert.ok(hub.includes('const itemKeys='));
  assert.ok(hub.includes('t(prefix+"hero.title")'));
  assert.ok(hub.includes('t("sectionHubs.chat.friendBios."+friend.id'));
  assert.ok(progress.includes('useTranslation("home")'));

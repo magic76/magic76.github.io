@@ -23,7 +23,7 @@ test("Pinyin preference is shared across Settings, pre-call and Live tools",()=>
 });
 
 test("My settings and Learn shortcuts reach the correct settings section",()=>{
- assert.match(read("web-spa/src/pages/CrewSectionPage.tsx"),/to:"\/settings"/);
+ assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/settings"/);
  assert.match(read("web-spa/src/pages/LearnHubExtras.tsx"),/to="\/settings#settings-learning"/);
  assert.match(read("web-spa/src/pages/SettingsPage.tsx"),/id="settings-learning"/);
  assert.match(read("web-spa/src/pages/SettingsPage.tsx"),/\["#settings-learning"/);

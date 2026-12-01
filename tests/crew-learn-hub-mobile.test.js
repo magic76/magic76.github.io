@@ -5,16 +5,16 @@ const path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 
 test("Learn tab has exactly one primary recommendation and compact progress",()=>{
- const source=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const source=read("web-spa/src/pages/LearnSectionPage.tsx");
  assert.match(source,/<LearningFocusCard\/>/);
  assert.match(read("web-spa/src/teacher/LearningFocusCard.tsx"),/<TodayLearningCard compact\/>/);
  assert.match(source,/crew-learn-tool-grid/);
- assert.match(source,/section==="chat"&&<section className="crew-section-discover"/);
+ assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
  assert.doesNotMatch(source,/section==="learn"&&<Link className="crew-section-card" to="\/teacher\/board"/);
 });
 
 test("Learning language changes the same teacher preference used by live",()=>{
- const source=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const source=read("web-spa/src/pages/LearnSectionPage.tsx");
  assert.match(source,/useTeacherStore\(s=>s\.targetLanguage\)/);
  const dialog=read("web-spa/src/components/RolePreferencesDialog.tsx");
  assert.match(source,/<RolePreferenceSummary/);
@@ -59,7 +59,7 @@ test("Friend speaking remains a compact secondary link with language-gated desti
  assert.doesNotMatch(source,/className="crew-learn-three-minute"/);
  assert.match(css,/\.crew-learn-secondary-links a\{display:inline-flex;align-items:center;gap:6px;min-height:44px/);
  assert.match(css,/\.crew-learn-secondary-links a svg\{display:block;width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none/);
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  // Base learning cards are language-gated; listening/phrasebook and board
  // now live in dedicated extras rather than duplicate global navigation entries.
  for(const [route,icon] of [['vocabulary','cards'],['pronunciation','mic'],['textbook','book']]){
@@ -72,7 +72,7 @@ test("Friend speaking remains a compact secondary link with language-gated desti
 
 
 test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed",()=>{
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const picker=read("web-spa/src/teacher/CurrentTeacherCard.tsx");
  const tutor=read("web-spa/src/teacher/TutorPage.tsx");
  const focus=read("web-spa/src/teacher/LearningFocusCard.tsx");
@@ -106,7 +106,7 @@ test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed
 
 
 test("Issue 811 reuses the existing plan and shows compact lesson/review counts",()=>{
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const snapshot=read("web-spa/src/teacher/LearningSnapshot.tsx");
  assert.match(hub,/<details className="crew-learn-progress-details">[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>[\s\S]*?<\/details>/);
  assert.match(snapshot,/COURSE_LESSONS\.length/);

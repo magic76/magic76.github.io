@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,"..");
 const read=file=>fs.readFileSync(path.join(root,file),"utf8");
 
 test("standalone board hidden from learning and live entry, legacy route retained for rollback",()=>{
- const page=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const page=read("web-spa/src/pages/LearnSectionPage.tsx");
  const learn=read("web-spa/src/teacher/LearnPage.tsx");
  const live=read("web-spa/src/teacher/LivePage.tsx");
  assert.doesNotMatch(page,/to:"\/teacher\/board"/);

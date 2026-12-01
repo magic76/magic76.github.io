@@ -74,6 +74,10 @@ const appTags=viteAssetTags.filter(tag=>!tag.includes('rel="stylesheet"')).join(
 const viteManifest=JSON.parse(readFileSync(join(out,".vite","manifest.json"),"utf8"));
 const ssgRouteEntries={
  "/":["src/pages/HomePage.tsx"],
+ "/chat":["src/pages/ChatSectionPage.tsx"],
+ "/learn":["src/pages/LearnSectionPage.tsx"],
+ "/explore":["src/pages/ExploreSectionPage.tsx"],
+ "/me":["src/pages/MeSectionPage.tsx"],
  "/research":["src/briefing/BriefingPage.tsx"],
  "/games":["src/games/CrewPlayHubPage.tsx"],
  "/games/friend-gomoku":["src/games/FriendGomokuPage.tsx"],
