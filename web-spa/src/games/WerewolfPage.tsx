@@ -12,6 +12,8 @@ import {GameVoicePicker,useGameVoice,resolveGameVoice} from "./GameVoicePicker";
 import {makeWolfGame,takeNightAction,recordSpeech,startWolfVote,castWolfVote,expectedNightActions,humanRole,
  type WolfGame,type WolfRole,type WolfLanguage,type WolfAction} from "./werewolfEngine";
 import {TR,L,localEvent,openingSpeeches} from "./werewolfPresentation";
+import {RoleScene} from "./RoleScene";
+import {makeWolfDebate,recordWolfDebateLine,type WolfDebate} from "./wolfDebatePlan";
 import "./crewPlay.css";
 import "./werewolf.css";
 
@@ -22,6 +24,8 @@ export function WerewolfPage(){
  const [roleChoice,setRoleChoice]=useState<WolfRole|"random">("random");
  const [game,setGame]=useState<WolfGame|null>(null);
  const currentRef=useRef<WolfGame|null>(null);
+ const [debate,setDebate]=useState<WolfDebate|null>(null);
+ const debateRef=useRef<WolfDebate|null>(null);
  const [selected,setSelected]=useState("");
  const [addressed,setAddressed]=useState("");
  const [draft,setDraft]=useState("");
@@ -75,7 +79,7 @@ export function WerewolfPage(){
   voiceGenerationRef.current++;
   liveRef.current?.stop();liveRef.current=null;setVoiceStatus("off");setSpeaking(false);setMuted(false);setLiveCaption("");setHostSpeech("");setMicPhase("waiting");setAudioIssue("");
  };
- const reset=()=>{requestRef.current++;endVoice();currentRef.current=null;setGame(null);setDraft("");setSelected("");setAddressed("");setNotice("");setError("");busyRef.current=false;setBusy(false)};
+ const reset=()=>{requestRef.current++;debateRef.current=null;setDebate(null);endVoice();currentRef.current=null;setGame(null);setDraft("");setSelected("");setAddressed("");setNotice("");setError("");busyRef.current=false;setBusy(false)};
  const start=()=>{
   reset();
   const next=makeWolfGame(Math.random,roleChoice);
@@ -93,9 +97,23 @@ export function WerewolfPage(){
    return {ok:true};
   }catch(err){const message=err instanceof Error?err.message:"Invalid night action";setError(message);return {ok:false,error:message}}
  };
+ const closeDebate=()=>{debateRef.current=null;setDebate(null)};
+ const openDebate=()=>{
+  const current=currentRef.current;
+  if(!current||busyRef.current||debateRef.current||!geminiKey())return;
+  const plan=makeWolfDebate(current,language);
+  if(!plan)return;
+  endVoice();debateRef.current=plan;setDebate(plan);setError("");setNotice("");
+ };
+ const commitDebateLine=(plan:WolfDebate,index:number,text:string)=>{
+  const current=currentRef.current;
+  if(!mountedRef.current||!current||debateRef.current!==plan)return;
+  const next=recordWolfDebateLine(current,plan,index,text);
+  if(next!==current)commit(next);
+ };
  const openVote=()=>{
   const current=currentRef.current;
-  if(!current||current.phase!=="day"||busyRef.current)return {ok:false,error:"Finish the discussion first"};
+  if(!current||current.phase!=="day"||busyRef.current||debateRef.current)return {ok:false,error:"Finish the discussion first"};
   const next=startWolfVote(current);setSelected("");setError("");commit(next,L(isZh,"開始公投，請選擇一位存活玩家。","Voting has begun. Choose a living player."));return {ok:true};
  };
  const vote=(id:string|null)=>{
@@ -110,7 +128,7 @@ export function WerewolfPage(){
  };
  const speak=(spoken:string,to?:string)=>{
   const current=currentRef.current;
-  if(!current||current.phase!=="day"||!current.players[0].alive||busyRef.current)return {ok:false,error:"Discussion is unavailable"};
+  if(!current||current.phase!=="day"||!current.players[0].alive||busyRef.current||debateRef.current)return {ok:false,error:"Discussion is unavailable"};
   const text=spoken.trim();
   if(!text)return {ok:false,error:"Please say something"};
   busyRef.current=true;setBusy(true);setError("");setNotice("");
@@ -145,7 +163,7 @@ export function WerewolfPage(){
  };
  const connectVoice=async()=>{
   const current=currentRef.current;
-  if(!current||voiceStatus!=="off")return;
+  if(!current||voiceStatus!=="off"||debateRef.current)return;
   if(!geminiKey()){setError(L(isZh,"請先在設定填入 Gemini Key。","Add a Gemini Key in Settings to enable Live."));return}
   const stamp=++voiceGenerationRef.current;
   setVoiceStatus("connecting");setError("");setAudioIssue("");setMicPhase("waiting");
@@ -225,7 +243,7 @@ export function WerewolfPage(){
    {lastNotes.length?<section className="wolf-secret" aria-label={L(isZh,"只有你知道的夜間情報","Your private information")}><strong>◉ {L(isZh,"你的秘密情報","Your private notes")}</strong>
     {lastNotes.map((note,i)=><p key={i}>{isZh?note.replace(" is a wolf."," 是狼人。").replace(" is not a wolf."," 不是狼人。").replace("You saved tonight's target.","你成功救下昨晚的目標。").replace("You used your poison.","你已使用毒藥。"):note}</p>)}
    </section>:null}
-   <section className={"wolf-voice"+(voiceStatus==="ready"?" is-connected":"")}>
+   {!debate&&<section className={"wolf-voice"+(voiceStatus==="ready"?" is-connected":"")}>
     <div><strong>🎙 {L(isZh,"Gemini Live 語音對話","Gemini Live voice chat")}</strong><small>{voiceStatus==="ready"?(speaking?L(isZh,"主持人正在說話","Host is speaking"):muted?L(isZh,"麥克風已靜音","Mic muted"):micPhase==="speaking"?L(isZh,"正在收音…","Hearing your voice…"):L(isZh,"正在聆聽，可直接與 NPC 對話或投票","Listening — talk directly to an NPC or vote")):voiceStatus==="connecting"?L(isZh,"正在連接語音模型與麥克風…","Connecting voice and microphone…"):L(isZh,"點開始後直接說話，AI 將念出 NPC 的回覆","Start Live to speak and hear NPC replies.")}</small></div>
     {voiceStatus==="off"?<button type="button" className="wolf-secondary" disabled={!keyReady||game.phase==="finished"} onClick={()=>{void connectVoice()}}>{L(isZh,"開啟語音對話","Start voice chat")}</button>:
      voiceStatus==="connecting"?<button type="button" className="wolf-secondary" onClick={endVoice}>{L(isZh,"取消連線","Cancel")}</button>:
@@ -242,7 +260,7 @@ export function WerewolfPage(){
      {!liveCaption&&!hostSpeech?<p>{L(isZh,"例如：「Zoe，妳為什麼懷疑 Max？」","Try: Zoe, why are you suspicious of Max?")}</p>:null}
      {audioIssue?<p className="wolf-audio-issue" role="status">{audioIssue}</p>:null}
     </div>:null}
-   </section>
+   </section>}
    <section className="wolf-history">
     <button type="button" className="wolf-history-toggle" aria-expanded={showHistory} onClick={toggleHistory}><strong>{L(isZh,"最新對話","Latest conversation")} · {game.entries.length}</strong><Arrow direction={showHistory?"up":"down"} className="crew-arrow--plain"/></button>
     {showHistory?<div className="wolf-log" role="log" aria-label={L(isZh,"最新對話","Latest conversation")} ref={transcriptRef} onScroll={handleHistoryScroll}>{game.entries.slice(-24).map((entry,index)=><div key={game.entries.length-24+index} className={"wolf-log-entry kind-"+entry.kind}>
@@ -267,7 +285,10 @@ export function WerewolfPage(){
     </div>
    </section>:null}
    {game.phase==="day"?<section className="wolf-control">
-    <div className="wolf-control-title"><h2>{L(isZh,"村莊討論","Village debate")}</h2><button type="button" className="wolf-secondary" disabled={busy} onClick={openVote}>{L(isZh,"結束討論，投票","Start voting")} <Arrow/></button></div>
+    <div className="wolf-control-title"><h2>{L(isZh,"村莊討論","Village debate")}</h2><button type="button" className="wolf-secondary" disabled={busy||Boolean(debate)} onClick={openVote}>{L(isZh,"結束討論，投票","Start voting")} <Arrow/></button></div>
+    {debate?<RoleScene {...debate.spec} zh={isZh} game="werewolf" allowJoin={human!.alive} onLine={(index,text)=>commitDebateLine(debate,index,text)} onBack={closeDebate}/>:<>
+     <button type="button" className="wolf-primary" disabled={!keyReady||busy||pickTargets.length<2} onClick={openDebate}>{L(isZh,"🎙 AI 玩家自由辯論","🎙 AI player debate")}</button>
+     <p>{L(isZh,"每次由 2～3 位存活 AI 玩家直接交鋒。可旁聽、插話，或多聽一輪再投票。","Two or three living AI players debate directly. Listen, join in, or hear another round before voting.")}</p>
     {human!.alive?<form onSubmit={submit} className="wolf-compose">
      {latestNpc?<div className="wolf-latest-reply" role="status" aria-live="polite">
       <div className="wolf-latest-reply-top"><strong>{latestNpcName} · {L(isZh,"最新回覆","Latest reply")}</strong>
@@ -283,6 +304,7 @@ export function WerewolfPage(){
      <textarea ref={composeRef} id="wolf-text" maxLength={260} rows={3} value={draft} onChange={e=>setDraft(e.target.value)} placeholder={L(isZh,"例如：Zoe，為什麼妳一直替 Max 說話？","Zoe, why do you keep defending Max?")} />
      <button type="submit" className="wolf-primary" disabled={!draft.trim()||busy}>{busy?L(isZh,"AI 正在思考…","NPC is thinking…"):L(isZh,"發言／質疑","Speak / challenge")}</button>
     </form>:<p>{L(isZh,"你已出局，可以觀戰並等待下一回合。","You're eliminated. You can watch the debate.")}</p>}
+    </>}
    </section>:null}
    {game.phase==="vote"?<section className="wolf-control">
     <h2>{L(isZh,"你要投給誰？","Who gets your vote?")}</h2>
