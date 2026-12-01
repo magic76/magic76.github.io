@@ -1,4 +1,4 @@
-// Cloudflare Notifications -> owner-only Telegram. No frontend or CI dependency.
+// Cloudflare Notifications -> fixed owner Telegram destination. Public event intake; no source authentication.
 const PROJECT = "4463b8ef-5ea3-45db-9320-044e9d924e47";
 const PROJECT_NAME = "magic76-github-io";
 const EVENTS = {
@@ -6,15 +6,8 @@ const EVENTS = {
   EVENT_DEPLOYMENT_FAILED: "❌ Koolo｜正式站部署失敗",
 };
 const response = (status) => new Response(null, {status, headers: {"Cache-Control": "no-store"}});
-function matchesSecret(expected, supplied) {
-  if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected) || !/^[a-f0-9]{64}$/.test(supplied || "")) return false;
-  let diff = 0;
-  for (let i = 0; i < 64; i++) diff |= expected.charCodeAt(i) ^ supplied.charCodeAt(i);
-  return diff === 0;
-}
 export async function onRequest({request, env}) {
   if (request.method !== "POST") return response(405);
-  if (!matchesSecret(env.KOOLO_PAGES_ALERT_SECRET, request.headers.get("cf-webhook-auth"))) return response(403);
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) return response(415);
   if (Number(request.headers.get("content-length") || 0) > 32768) return response(413);
   let body;
