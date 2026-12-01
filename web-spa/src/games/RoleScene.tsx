@@ -138,11 +138,12 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
   }
  }
  const canJoin=status==="talking"||status==="waiting";
- return <section className="role-scene" aria-label={L("多角色 AI 演出","Multi-role AI scene")}>
-  <button type="button" className="role-scene-back" onClick={()=>{stop();onBack()}}>‹ {L("返回案件","Back to setup")}</button>
+ return <section className={"role-scene"+(game==="nonsense"?" role-scene-news":"")} aria-label={L("多角色 AI 演出","Multi-role AI scene")}>
+  <button type="button" className="role-scene-back" onClick={()=>{stop();onBack()}}>‹ {game==="nonsense"?L("返回新聞","Back to news"):L("返回案件","Back to setup")}</button>
+  {game==="nonsense"&&<p className="role-scene-news-label">{L("虛構新聞 · 即興娛樂","FICTIONAL NEWS · IMPROV")}</p>}
   <h2>{title}</h2>
   <p>{L("AI 自動演出，你可以只聽，或隨時用語音、文字加入。單場最多 3 分鐘。","The cast performs automatically. Listen or join by voice or text. Up to three minutes per scene.")}</p>
-  <div className="role-scene-cast">{roles.map((role,index)=><div key={role.name} className={speaker===index?"is-speaking":""}><span aria-hidden="true">{["◉","◆","▲"][index]}</span><strong>{role.name}</strong><small>{speaker===index?L("發言中","Speaking"):L("角色","Cast")}</small></div>)}</div>
+  <div className="role-scene-cast">{roles.map((role,index)=><div key={role.name} className={speaker===index?"is-speaking":""}><span aria-hidden="true">{(game==="nonsense"?["🎙","🎥"]:["◉","◆","▲"])[index]}</span><strong>{role.name}</strong><small>{speaker===index?L("發言中","Speaking"):L("角色","Cast")}</small></div>)}</div>
   <div ref={transcript} className="role-scene-lines" aria-live="polite">
    {lines.map((line,i)=><p key={i}><strong>{line.speaker}</strong> {line.text}{line.cut?" …":""}</p>)}
    {partial&&speaker>=0&&<p><strong>{roles[speaker].name}</strong> {partial}</p>}
@@ -156,7 +157,7 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
   </label>
   {status==="idle"?<>
    {!hasKey?<p>{L("多角色演出目前使用自己的 Gemini Key。","Multi-role scenes currently require your own Gemini key.")} <Link to="/settings">{L("設定","Settings")}</Link></p>:null}
-   <button className="role-scene-primary" type="button" disabled={!hasKey} onClick={()=>void start()}>{L("開始演出","Start scene")}</button>
+   <button className="role-scene-primary" type="button" disabled={!hasKey} onClick={()=>void start()}>{game==="nonsense"?L("開始直播","Go live"):L("開始演出","Start scene")}</button>
   </>:<>
    <form className="role-scene-input" onSubmit={e=>{e.preventDefault();if(run.current?.live?.submitInterruptionText(answer)){setAnswer("");setNotice("")}}}>
     <input value={answer} maxLength={500} disabled={!canJoin} onChange={e=>setAnswer(e.target.value)} placeholder={L("想說什麼？","Join the conversation")} aria-label={L("文字插話","Text interruption")}/>

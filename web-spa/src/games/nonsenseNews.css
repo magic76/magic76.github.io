@@ -171,3 +171,9 @@
  .news-photo-tile figcaption{font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){.news-photo-wall{animation:none}}
+
+.news-improv-premise{padding:14px;border:1px solid #d7c5b6;border-radius:12px;background:#fffaf2;color:#614f46;display:grid;gap:7px;overflow-wrap:anywhere}
+.news-improv-premise small{font-size:11px;font-weight:800;letter-spacing:.06em;color:#a75e49}
+.news-improv-premise h2,.news-improv-premise p{margin:0}
+.news-improv-premise h2{font-size:19px;line-height:1.4}
+.news-improv-premise p{font-size:13px;line-height:1.55}

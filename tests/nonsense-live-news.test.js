@@ -84,3 +84,26 @@ test("new stage supports mobile and reduced motion",()=>{
   assert.ok(Buffer.byteLength(read("web-spa/src/games/"+name),"utf8")<26000,name+" should stay below bundle limit");
  }
 });
+
+test("improv news uses the same role scene with two voices, fictional context and no forced player turns",()=>{
+ const src=read("web-spa/src/games/roleScenePlans.ts").replace(/^import .*$/gm,"");
+ const js=stripTypeScriptTypes(src).replace(/^export /gm,"");
+ const plan=new Function(js+"\nreturn newsScene;")();
+ for(const language of ["zh","en"]){
+  const spec=plan(topic,language);
+  assert.equal(spec.title,topic[language]);
+  assert.equal(spec.roles.length,2);
+  assert.equal(new Set(spec.roles.map(role=>role.voice)).size,2);
+  assert.equal(JSON.parse(spec.scene.context).fiction,true);
+  assert.equal(JSON.parse(spec.scene.context).headline,topic[language]);
+  assert.deepEqual(spec.scene.steps.map(step=>step.actor),[0,1,0,1,0,1,0]);
+  assert.match(spec.scene.steps.at(-1).instruction,/sign-off/);
+ }
+ const page=read("web-spa/src/games/NonsenseLiveNewsPage.tsx");
+ assert.match(page,/useState<"improv"\|"challenge">\("improv"\)/);
+ assert.match(page,/newsScene\(liveTopic,zh\?"zh":"en"\)/);
+ assert.match(page,/game="nonsense"/);
+ assert.match(page,/disabled=\{!validCustom\}/);
+ assert.match(page,/onClick=\{\(\)=>setPlayStyle\("challenge"\)\}/);
+ assert.match(page,/onClick=\{\(\)=>void start\(\)\}/);
+});
