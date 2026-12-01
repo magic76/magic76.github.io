@@ -471,3 +471,24 @@ test("scene third socket disconnect and invalid actor plan close safely",()=>{
  const bad=fixture("text",false,undefined,undefined,{...courtPlan,steps:[{actor:0,instruction:"Open"},{actor:3,instruction:"Invalid"}]});
  bad.s.start();assert.equal(bad.sockets.length,0);assert.equal(bad.timers.size,0);
 });
+
+test("scene language is a local setting and every role speaks the selected language",()=>{
+ for(const language of ["Traditional Chinese (Taiwan)","Japanese","Korean","Vietnamese","Spanish"]){
+  const f=fixture("text",false,undefined,undefined,courtPlan);
+  f.s.options.topic=language;
+  openScene(f);
+  for(const socket of f.sockets){
+   const instruction=socket.sent[0].setup.systemInstruction.parts[0].text;
+   assert.ok(instruction.includes("Requested language: "+language+". Speak only that language."));
+  }
+  f.s.stop();
+ }
+ const ui=readFileSync(new URL("../web-spa/src/games/RoleScene.tsx",import.meta.url),"utf8");
+ const court=readFileSync(new URL("../web-spa/src/games/CrazyCourtPage.tsx",import.meta.url),"utf8");
+ assert.match(ui,/TARGET_LANGUAGES/);
+ assert.match(ui,/useState\(\(\)=>initialSceneLanguage\(language\)\)/);
+ assert.match(ui,/topic:spokenLanguage/);
+ assert.match(ui,/disabled=\{status!=="idle"\}/);
+ assert.doesNotMatch(ui,/\b(?:targetLanguage|setTargetLanguage)\b/);
+ assert.match(court,/courtScene\(court,language\)/);
+});
