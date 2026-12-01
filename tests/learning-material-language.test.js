@@ -34,7 +34,7 @@ test("existing English keys remain compatible and progress is language scoped",(
 test("direct routes and hub share the availability gate; saved phrases are filtered without deleting",()=>{
  assert.match(read("App.tsx"),/LearningMaterialGate material="vocabulary"/);
  assert.match(read("App.tsx"),/LearningMaterialGate material="phrasebook"/);
- assert.match(read("pages/CrewSectionPage.tsx"),/learningRouteAvailable\(tool.to,shownTarget\)/);
+ assert.match(read("pages/LearnSectionPage.tsx"),/learningRouteAvailable\(tool.to,shownTarget\)/);
  assert.match(read("teacher/PhrasebookPage.tsx"),/readLearningDeck\(\)\.filter/);
  assert.match(read("teacher/dailyPhrases.ts"),/if\(!items.length\)return \[\]/);
 });

@@ -38,7 +38,7 @@ test("phrasebook is an audio learning loop with daily phrases, shadowing, listen
  const page=read("web-spa/src/teacher/PhrasebookPage.tsx");
  const phrases=read("web-spa/src/teacher/dailyPhrases.ts");
  const deck=read("web-spa/src/teacher/learningDeck.ts");
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  assert.match(page,/dailyPhrases\(code\)/);
  assert.match(page,/phrasebook\.todayTitle/);
  assert.match(page,/phrasebook\.listeningTitle/);

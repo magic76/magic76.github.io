@@ -7,10 +7,10 @@ const read=file=>readFileSync(path.join(root,file),"utf8");
 
 test("Photo Shorts and friend intents live in Chat; teacher hub stays focused",()=>{
  const home=read("web-spa/src/teacher/PracticePage.tsx");
- const chat=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const chat=read("web-spa/src/pages/ChatSectionPage.tsx");
  const friendCards=read("web-spa/src/friends/FriendIntentCards.tsx");
  assert.doesNotMatch(home,/HomeShortsPreview|crew-daily-intents|crew-role-entry friend/);
- assert.match(chat,/section==="chat"/);
+ assert.match(chat,/<SectionFrame section="chat">/);
  assert.match(chat,/<FriendIntentCards\/>/);
  assert.match(chat,/<HomeShortsPreview maxPosts=\{3\}/);
  assert.match(friendCards,/intent=share/);

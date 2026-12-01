@@ -16,7 +16,7 @@ test("retired Town, Magic and Creature Lab are no longer exposed",()=>{
  }
  assert.ok(pkg.dependencies["pinyin-pro"],"Mandarin learning stays available");
  assert.match(app,/<Route path="\/magic" element={<Navigate to="\/explore" replace\/>}\/>/);
- for(const file of ["CrewSectionPage.tsx","HomePage.tsx","DesktopHomePage.tsx","MobileHomePage.tsx"]){
+ for(const file of ["ChatSectionPage.tsx","LearnSectionPage.tsx","ExploreSectionPage.tsx","MeSectionPage.tsx","HomePage.tsx","DesktopHomePage.tsx","MobileHomePage.tsx"]){
   assert.doesNotMatch(read("web-spa/src/pages/"+file),/creatureLabHref|CreatureLabResume|creatureProgress|to="\/magic"|to:"\/magic"/);
  }
  assert.doesNotMatch(read("web-spa/src/components/CrewFeatureMenuPanel.tsx"),/to:"\/magic"/);

@@ -18,7 +18,7 @@ test("Android Crew shell is detected by an explicit marker, not by generic Andro
 });
 
 test("main Learn tab has native-equivalent continue, daily activity and three-minute speaking",()=>{
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const learn=read("web-spa/src/teacher/LearnPage.tsx");
  assert.match(hub,/<LearningFocusCard\/>/);
  const focus=read("web-spa/src/teacher/LearningFocusCard.tsx");
@@ -29,7 +29,7 @@ test("main Learn tab has native-equivalent continue, daily activity and three-mi
  assert.match(read("web-spa/src/components/RolePreferencesDialog.tsx"),/onChange=\{event=>s\.setTargetLanguage\(event\.target\.value\)\}/);
  assert.doesNotMatch(hub,/<details className="crew-learn-more"/);
  assert.match(hub,/LearnHubExtras/);
- assert.match(hub,/section==="learn"\?/);
+ assert.match(hub,/<SectionFrame section="learn">/);
  assert.match(learn,/<TodayLearningCard\/>/);
  assert.match(learn,/<ContinueLearningCard compact\/>/);
  assert.match(learn,/\/friend\/live\?id=zoe&intent=speak/);
