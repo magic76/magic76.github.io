@@ -1235,7 +1235,7 @@
         this._releaseOpeningProtection(attempt);
         this.modelSpeaking=false;
         if(this.options.onSpeaking)this.options.onSpeaking(false);
-        this._status("老師未能開場，你可以直接說話");
+        this._status(this._expectsOpeningQuote(attempt)&&!attempt.openingQuoteAccepted?"老師尚未顯示短文，請重新出題":"老師未能開場，你可以直接說話");
         return;
       }
       if(suppressOutput){
