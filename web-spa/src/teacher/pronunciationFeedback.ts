@@ -6,7 +6,7 @@ export type PronunciationFinding={word:string;syllables:{text:string;stress:bool
 export const PRONUNCIATION_DISPLAY_POLICY=[
  "For English pronunciation findings, use a render_reply table with columns:3 and these exact first three cells: Word, Syllables / IPA, Assessment / guidance. Each subsequent row is exactly three strings.",
  "Cell 1 is the exact word or short phrase assessed. Cell 2 contains the syllables separated by ·, with the PRIMARY stressed syllable enclosed in square brackets, then an actual newline (not literal backslash-n text) and the target IPA enclosed in slashes. Cell 3 starts with RETRY or UNCERTAIN on its own line, then a concise specific audible observation and actionable guidance in the chosen explanation language.",
- "RETRY is reserved for a clearly audible problem, including an audible linking, stress, timing or intonation refinement even when the words are intelligible. UNCERTAIN means the audio was insufficient and needs a short repeat. Never emit CORRECT rows or praise-only cards: confirm a resolved correction briefly in speech, not a table. Do not manufacture faults or use RETRY for an optional challenge. Never mark a word wrong because of an inaccurate transcript. Do not guess IPA or use IPA to represent what you heard unless confident. Use ordinary blocks for an optional pronunciation drill or non-phonetic explanations.",
+ "RETRY is reserved for a clearly audible problem, including an audible linking, stress, timing or intonation refinement even when the words are intelligible. UNCERTAIN means the audio was insufficient and needs a short repeat. Never emit CORRECT rows or praise-only cards: confirm a resolved correction briefly in speech, not a table. Do not manufacture faults or use RETRY for an optional challenge. Never mark a word wrong because of an inaccurate transcript. A substantial unresolved mismatch in an attempted span needs a focused repeat, not a guessed phonetic diagnosis. For a phrase whose sounds or IPA cannot be established, use a short ordinary diagnostic note instead of fabricating notation. Do not guess IPA or use IPA to represent what you heard unless confident. Use ordinary blocks for an optional pronunciation drill or non-phonetic explanations.",
  "Example of the table FORMAT ONLY, not a finding about this learner: "+JSON.stringify({kind:"table",columns:3,parts:[...HEADERS,"abilities","a·[bil]·i·ties\n/əˈbɪlətiz/","RETRY\nDescribe the actual audible difference and adjustment here."]})+". Never copy the example as an assessment unless supported by the current audio."
 ].join("\n");
 
@@ -73,4 +73,36 @@ export function unexpectedReadingScript(text:string,codes:readonly string[]){
  const letters=(text.match(/\p{L}/gu)||[]).length;
  const unexpected=scripts.reduce((sum,[script,allowed])=>sum+(allowed.some(code=>languages.has(code))?0:(text.match(script)||[]).length),0);
  return unexpected>=2&&letters>0&&unexpected/letters>=.5;
+}
+
+
+/** Conservative English ASR alignment hint, not an acoustic assessment.
+ * Only suggest a substantial internal replacement bounded by matched words.
+ * Never flag unread prefixes/suffixes or a single missing/extra word. */
+export function readingRecognitionGap(passage:string,transcript:string):string|null{
+ if(!passage||!transcript||/[?？]/.test(transcript)||/^\s*(?:what|how|why|could|can|would|please|tell me|explain|next passage)\b/i.test(transcript))return null;
+ const tokens=(value:string)=>Array.from(value.matchAll(/[a-z]+(?:['’][a-z]+)*/gi),m=>({word:m[0].toLowerCase().replace(/’/g,"'"),index:m.index??0,length:m[0].length}));
+ const a=tokens(passage),b=tokens(transcript);
+ if(a.length>320||b.length>320||b.length<10||a.length<10)return null;
+ const n=a.length,m=b.length,dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=a[i].word===b[j].word?1+dp[i+1][j+1]:Math.max(dp[i+1][j],dp[i][j+1]);
+ if(dp[0][0]<7||dp[0][0]*2<m)return null;
+ const pairs:{a:number;b:number}[]=[];
+ for(let i=0,j=0;i<n&&j<m;){
+  if(a[i].word===b[j].word){pairs.push({a:i++,b:j++});}
+  else if(dp[i+1][j]>=dp[i][j+1])i++;
+  else j++;
+ }
+ if(pairs[0].b>1||m-1-pairs[pairs.length-1].b>1)return null;
+ // Require a strong exact anchor, not merely scattered common words.
+ if(!pairs.some((p,i)=>i>=3&&p.a-pairs[i-3].a===3&&p.b-pairs[i-3].b===3))return null;
+ let best:{start:number;end:number;size:number}|null=null;
+ for(let i=1;i<pairs.length;i++){
+  const prev=pairs[i-1],next=pairs[i],size=next.a-prev.a-1,heard=next.b-prev.b-1;
+  if(size<3||heard<3||size>12)continue;
+  if(!best||size>best.size)best={start:prev.a+1,end:next.a-1,size};
+ }
+ if(!best)return null;
+ const phrase=passage.slice(a[best.start].index,a[best.end].index+a[best.end].length);
+ return phrase.length<=160?phrase:null;
 }

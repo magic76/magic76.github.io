@@ -15,9 +15,10 @@ test("AI reading is the default while selected course and phrase links survive",
 });
 test("dedicated reading tool assigns a visible passage and keeps feedback separate",()=>{
  assert.match(page,/useInlineTeacherBoard\(true,spoken\)/);
- assert.match(page,/onVisualTurnComplete:board\.finish/);
+ assert.match(page,/onVisualTurnComplete:finishReadingTurn/);
+ assert.match(page,/board\.finish\(turn,captionIndex\)/);
  assert.match(page,/const quote=showBoard\?passage\?\.text:undefined/);
- assert.match(page,/if\(call\.name!==READING_PASSAGE_TOOL\.name\)return board\.onToolCall\(call\)/);
+ assert.match(page,/if\(call\.name!==READING_PASSAGE_TOOL\.name\)\{\s*const result=board\.onToolCall\(call\)/);
  assert.match(page,/if\(!next\)return \{ok:false,error:"invalid-passage"\}/);
  assert.match(page,/if\(next===passageRef\.current\)return \{ok:false,error:"duplicate-passage"\}/);
  assert.match(page,/latest\.id>\(passage\?\.afterReplyId\?\?0\)/);
@@ -388,4 +389,36 @@ test("debug download controls are visible before expandable details and wrap ins
  assert.match(visible,/debug\.setConsent\(e\.target\.checked\)/);
  assert.match(css,/\.pronunciation-debug-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/\.pronunciation-debug-actions button\{[^}]*min-height:44px[^}]*white-space:normal/);
+});
+
+
+test("strict reading audits all attempted phrases and treats substantial transcript mismatch only as uncertain",()=>{
+ assert.match(page,/audit it in short consecutive phrases of roughly 5–10 words/);
+ assert.match(page,/do not assess unread words/);
+ assert.match(page,/A limit on spoken feedback is not a limit/);
+ assert.match(page,/do not silently skip that span/);
+ assert.match(page,/never as proof of a pronunciation mistake/);
+ assert.match(page,/request a short repeat if uncertain/);
+ assert.match(page,/if\(call\.name==="render_reply"&&result\.ok===true\)/);
+ assert.match(page,/readingRecognitionHint:\{targetPhrase:gap/);
+ assert.match(page,/if\(turn\.input\?\.trim\(\)\)setRecognitionGap\(readingGap\(turn\.input\)\)/);
+ assert.match(page,/data-testid="pronunciation-recognition-gap"/);
+ assert.match(page,/不代表你發音錯誤/);
+ assert.match(page,/target==="英文"\?readingRecognitionGap/);
+ assert.match(page,/readingInput\.current="";setRecognitionGap\(null\)/);
+ assert.match(page,/recognitionGap,latestInput:live\.input/);
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/pronunciationFeedback.ts"),{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
+ const ctx={};vm.runInNewContext(source+"\nthis.gap=readingRecognitionGap;",ctx);
+ const gap=ctx.gap;
+ // Synthetic substitute for a large initial clause mismatch followed by anchored text.
+ const article="Although remote working offers more flexibility, many employees find that maintaining clear communication with their team is essential. Colleagues share updates daily.";
+ assert.equal(gap(article,"Although walking improves our health every day. Many employee find the maintaining clear communication with their team is essential."),"remote working offers more flexibility");
+ assert.equal(gap(article,"Many employees find that maintaining clear communication with their team is essential."),null,"partial reading is not an error");
+ assert.equal(gap(article,"Although remote working offers more flexibility, many employee find that maintaining clear communication with their team is essential."),null,"isolated word mismatch is not an alignment gap");
+ assert.equal(gap(article,"What does maintaining clear communication with their team mean?"),null);
+ assert.equal(gap(article,"Many employees find that maintaining clear communication"),null,"unread ending stays unassessed");
+ assert.equal(gap(article,"Completely different sentences about a weekend at the beach"),null);
+ assert.equal(gap(article,""),null);
+ assert.equal(gap(article,"word ".repeat(321)),null,"bounded analysis");
 });
