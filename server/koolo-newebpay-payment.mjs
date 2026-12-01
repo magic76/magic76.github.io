@@ -36,12 +36,9 @@ function equalDigest(a, b) {
   for (let i = 0; i < 64; i++) diff |= upper.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-// Always authenticate before decrypting. Only return the allowlisted receipt fields.
-// This does not declare an order paid: callers still need atomic DB reconciliation.
-export async function verifyPaymentReceipt(fields, config, expected) {
-  if (!config.ready || !expected || typeof expected.orderNo !== "string" ||
-      !Number.isSafeInteger(expected.amount) || expected.amount <= 0 ||
-      fields?.MerchantID !== config.merchant || !validCipher(fields.TradeInfo)) return null;
+// Authenticate before decrypting; never return card or customer data.
+export async function readPaymentReceipt(fields, config) {
+  if (!config.ready || fields?.MerchantID !== config.merchant || !validCipher(fields.TradeInfo)) return null;
   try {
     if (!equalDigest(fields.TradeSha, await tradeSha(fields.TradeInfo, config))) return null;
     const cipher = Uint8Array.from(fields.TradeInfo.match(/../g), byte => parseInt(byte, 16));
@@ -50,10 +47,31 @@ export async function verifyPaymentReceipt(fields, config, expected) {
     const payload = JSON.parse(decoder.decode(clear));
     const result = payload?.Result;
     if (fields.Status !== "SUCCESS" || payload?.Status !== "SUCCESS" ||
-        result?.MerchantID !== config.merchant || result.MerchantOrderNo !== expected.orderNo ||
-        ![expected.amount, String(expected.amount)].includes(result.Amt) ||
+        result?.MerchantID !== config.merchant ||
+        !/^[A-Za-z0-9_]{1,30}$/.test(result.MerchantOrderNo || "") ||
+        !/^[1-9][0-9]{0,9}$/.test(String(result.Amt)) ||
         typeof result.TradeNo !== "string" || !/^[A-Za-z0-9]{1,32}$/.test(result.TradeNo) ||
-        typeof result.PaymentType !== "string" || !expected.paymentTypes?.includes(result.PaymentType)) return null;
-    return { orderNo: result.MerchantOrderNo, amount: expected.amount, tradeNo: result.TradeNo, paymentType: result.PaymentType };
+        typeof result.PaymentType !== "string") return null;
+    return { orderNo: result.MerchantOrderNo, amount: Number(result.Amt), tradeNo: result.TradeNo, paymentType: result.PaymentType };
   } catch { return null; }
+}
+export async function verifyPaymentReceipt(fields, config, expected) {
+  const receipt = await readPaymentReceipt(fields, config);
+  return receipt && expected && receipt.orderNo === expected.orderNo &&
+    receipt.amount === expected.amount && expected.paymentTypes?.includes(receipt.paymentType) ? receipt : null;
+}
+export async function queryCheckValue(config, orderNo, amount) {
+  if (!config.ready) throw new Error("NEWEBPAY_NOT_CONFIGURED");
+  const fields = new URLSearchParams({ Amt: String(amount), MerchantID: config.merchant, MerchantOrderNo: orderNo });
+  return hex(await crypto.subtle.digest("SHA-256", encoder.encode("IV=" + config.iv + "&" + fields + "&Key=" + config.key))).toUpperCase();
+}
+export async function verifyQueryResult(payload, config, expected) {
+  const v = payload?.Result;
+  if (!config.ready || payload?.Status !== "SUCCESS" || v?.MerchantID !== config.merchant ||
+      v.MerchantOrderNo !== expected.orderNo || ![expected.amount, String(expected.amount)].includes(v.Amt) ||
+      typeof v.TradeNo !== "string" || !/^[A-Za-z0-9]{1,32}$/.test(v.TradeNo)) return null;
+  const fields = new URLSearchParams({ Amt: String(v.Amt), MerchantID: v.MerchantID, MerchantOrderNo: v.MerchantOrderNo, TradeNo: v.TradeNo });
+  const digest = hex(await crypto.subtle.digest("SHA-256", encoder.encode("HashIV=" + config.iv + "&" + fields + "&HashKey=" + config.key))).toUpperCase();
+  if (!equalDigest(v.CheckCode, digest)) return null;
+  return { tradeNo: v.TradeNo, status: String(v.TradeStatus), paymentType: v.PaymentType };
 }
