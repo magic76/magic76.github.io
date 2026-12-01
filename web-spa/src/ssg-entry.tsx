@@ -8,7 +8,7 @@ import {PublicResearchProvider,type PublicResearchSeed} from "./briefing/PublicR
 
 /** Render the actual React Router screen, not a second marketing template. */
 export async function renderStaticRoute(path:string,locale:UiLocale,seed:PublicResearchSeed|null=null):Promise<string>{
- await loadUiLocale(locale);
+ await loadUiLocale(locale,path==="/");
  await i18n.changeLanguage(locale);
  const prefix=localePrefix(locale);
  const location=prefix+(path==="/"?"/":path);

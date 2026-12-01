@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {Link} from "react-router-dom";
 import {trackUsageEvent} from "../analytics/usage";
 import {useTranslation} from "react-i18next";
-import i18n,{loadUiNamespace} from "../i18n";
+import i18n,{loadUiNamespace,warmProductCatalogs} from "../i18n";
 import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import {Icon} from "../components/Icon";
 import {GuideHub} from "../guides/GuideHub";
@@ -152,7 +152,7 @@ export function HomePage(){
   observePrimaryNavigation();
   finishPrimaryNavigation("/");
   if(import.meta.env.MODE==="tv-compat")return;
-  return schedulePrimaryRouteWarmup(()=>Promise.all([import("./CrewSectionPage"),loadUiNamespace("lesson")]));
+  return schedulePrimaryRouteWarmup(()=>Promise.all([import("./CrewSectionPage"),loadUiNamespace("lesson"),warmProductCatalogs()]));
  },[]);
  const renderLegacy=useSyncExternalStore(subscribeLegacyHome,legacyHomeSnapshot,legacyHomeServerSnapshot);
  const {t,i18n:locale}=useTranslation("home");
