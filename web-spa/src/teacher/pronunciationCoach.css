@@ -51,3 +51,21 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 .pronunciation-call-dock .guest-trial-countdown-copy{flex-direction:row;align-items:center;gap:6px}
 @media(max-width:360px){.pronunciation-call-header .teacher-presence-shell,.pronunciation-call-header .teacher-live-avatar{width:48px;height:48px}.pronunciation-call-header .pronunciation-coach-heading h1{font-size:16px}.pronunciation-call-scroll .section{padding:12px}}
 @media(max-height:430px) and (orientation:landscape){.pronunciation-call-header .teacher-presence-shell,.pronunciation-call-header .teacher-live-avatar{width:40px;height:40px}.pronunciation-call-screen.friend-live-page .friend-phone-stage.pronunciation-call-stage{gap:4px}.pronunciation-call-dock{gap:2px;padding-top:2px}.pronunciation-call-dock .friend-phone-button{min-height:48px}.pronunciation-call-dock .friend-phone-button svg{width:36px;height:36px;padding:8px}}
+
+/* Reading-only visual feedback: color is reinforced with text, weight and underline. */
+.pronunciation-call-scroll .pronunciation-reading-mark{color:#ffabab;background:#47272a;border-radius:3px;padding:0;text-decoration:underline;text-decoration-color:#f87171;text-underline-offset:.16em;text-decoration-thickness:2px;font-weight:650}
+.pronunciation-mark-legend{font-size:12px;line-height:1.4;color:#ffabab;margin:8px 0 0}
+.pronunciation-feedback-layout,.pronunciation-finding-list{display:grid;gap:8px;min-width:0}
+.pronunciation-finding{padding:12px;border:1px solid #454545;border-radius:12px;background:#222;min-width:0}
+.pronunciation-finding header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pronunciation-finding header strong{font-size:18px;color:#f5f5f5}
+.pronunciation-assessment{font-size:12px;color:#d4d4d4}
+.pronunciation-finding[data-assessment="RETRY"] .pronunciation-assessment{color:#ffabab}
+.pronunciation-finding[data-assessment="CORRECT"] .pronunciation-assessment{color:#6ee7b7}
+.pronunciation-finding[data-assessment="UNCERTAIN"] .pronunciation-assessment{color:#fcd34d}
+.pronunciation-syllables{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:8px 0 4px;font-size:20px;line-height:1.4;color:#bdbdbd}
+.pronunciation-syllables span+span:before{content:"·";color:#777;margin-right:6px;font-weight:400}
+.pronunciation-syllables .pronunciation-stressed{color:#fcd34d;font-weight:800;font-size:1.13em;text-decoration:underline;text-underline-offset:.15em}
+.pronunciation-ipa{margin:0 0 8px;color:#6ee7b7;font-size:16px;line-height:1.4}
+.pronunciation-guidance{font-size:14px;line-height:1.55;margin:0;color:#f1f1f1;white-space:pre-wrap}
+.pronunciation-asr-warning{margin:6px 0 0;font-size:12px;line-height:1.5;color:#fcd34d}
