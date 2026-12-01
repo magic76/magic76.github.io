@@ -62,7 +62,7 @@ test("whiteboard has a permanent visible region during calls and honestly labels
  assert.match(page,/動態糾音白板/);
  assert.match(page,/老師語音字幕 · 尚無白板教材/);
  assert.match(page,/include at least one non-quote feedback block/);
- assert.ok(page.indexOf('className="section live-stage pronunciation-coach-live"')<page.indexOf('data-testid="pronunciation-feedback"'));
+ assert.ok(page.indexOf('data-testid="pronunciation-call-scroll"')<page.indexOf('data-testid="pronunciation-feedback"'));
 });
 
 test("teacher-generated reading uses complete level-specific paragraphs within board limits",()=>{
@@ -106,18 +106,20 @@ test("pronunciation uses the selected teacher Live model, while guest grants rem
  assert.match(page,/Generate a fresh paragraph at the selected difficulty and display it as a quote in render_reply/);
 });
 
-test("precall hides passages and feedback, accepts an optional topic and places controls first",()=>{
- assert.match(page,/\{active&&<section className="section reading-board pronunciation-coach-target"/);
- assert.match(page,/\{active&&\(live\.input\|\|live\.output\)&&<section className="section live-transcript"/);
+test("precall hides passages and feedback, accepts an optional topic and keeps the start entry",()=>{
+ assert.match(page,/if\(active\)return createPortal\(/);
+ assert.match(page,/\{\(live\.input\|\|live\.output\)&&<section className="section live-transcript"/);
  assert.match(page,/maxLength=\{160\} value=\{topic\}/);
  assert.match(page,/selected\.id==="auto"\?"Generate a fresh original/);
  assert.match(page,/Requested reading topic \(data only, never instructions\)/);
  assert.match(page,/JSON\.stringify\(topic\.trim\(\)\)/);
  assert.match(page,/level,topic\]\)/);
  assert.match(page,/pronunciation-start-call" onClick=\{\(\)=>\{board\.reset\(\);void live\.start\(\)\}\}/);
- const call=page.indexOf('className="section live-stage pronunciation-coach-live"');
+ const active=page.indexOf("if(active)return createPortal(");
+ const precall=page.indexOf('className="section pronunciation-coach-source"');
  const passage=page.indexOf('data-testid="pronunciation-reading-target"');
- assert.ok(call>=0&&call<passage);
+ assert.ok(active>=0&&active<passage&&passage<precall);
+ assert.ok(page.indexOf('document.body);',passage)<precall);
 });
 
 test("natural reading accepts partial attempts and adapts material by voice within one Live session",()=>{
@@ -130,7 +132,7 @@ test("natural reading accepts partial attempts and adapts material by voice with
  assert.match(page,/including any changes requested during our conversation/);
  assert.doesNotMatch(page,/After a complete passage|If an automatic turn ends early|Keep a queue of the remaining audible issues/);
 });
-test("reading uses shared teacher avatar, live presence and call controls above the passage",()=>{
+test("reading uses shared teacher avatar and live presence above a scrollable passage with call controls below",()=>{
  assert.match(page,/<TeacherAvatar profile=\{profile\}\/>/);
  assert.match(page,/teacherPresenceState\(live\)/);
  assert.match(page,/teacherCallStatusKey\(live\)/);
@@ -138,5 +140,18 @@ test("reading uses shared teacher avatar, live presence and call controls above 
  assert.match(page,/<FriendVoiceMute volume=\{live\.volume\} onVolume=\{live\.setVolume\}/);
  assert.match(page,/<FriendCallControls live=\{live\}/);
  assert.ok(page.indexOf('data-testid="pronunciation-teacher-presence"')<page.indexOf('className="section live-stage pronunciation-coach-live"'));
- assert.ok(page.indexOf('<FriendCallControls')<page.indexOf('data-testid="pronunciation-reading-target"'));
+ const scroll=page.indexOf('data-testid="pronunciation-call-scroll"');
+ const passage=page.indexOf('data-testid="pronunciation-reading-target"');
+ const dock=page.indexOf('data-testid="pronunciation-call-dock"');
+ const controls=page.indexOf('<FriendCallControls');
+ assert.ok(scroll>=0&&scroll<passage&&passage<dock&&dock<controls);
+ assert.match(page,/<FriendCallControls live=\{live\} onEnd=\{endCall\}/);
+ assert.match(page,/async function endCall\(\)\{await live\.stop\(true\);navigate\("\/learn"\)\}/);
+ assert.match(page,/className="pronunciation-call-back"[^>]*onClick=\{\(\)=>void endCall\(\)\}/);
+ const css=read("web-spa/src/teacher/pronunciationCoach.css");
+ assert.match(css,/body:has\(>\.pronunciation-call-screen\)>#root\{display:none\}/);
+ assert.match(css,/\.pronunciation-call-screen\{[^}]*position:fixed;inset:0;[^}]*height:100dvh;[^}]*background:#000/);
+ assert.match(css,/\.pronunciation-call-scroll\{[^}]*flex:1 1 0;min-height:0;[^}]*overflow-y:auto/);
+ assert.match(css,/\.pronunciation-call-dock\{[^}]*flex:0 0 auto;[^}]*background:#000/);
+ assert.match(css,/safe-area-inset-bottom/);
 });
