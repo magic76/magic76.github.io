@@ -1,5 +1,6 @@
 import type {Role,ScenePlan} from "../labs/talkSession.mjs";
 import type {CourtCase,CourtLanguage} from "./crazyCourtEngine";
+import type {NonsenseTopic,NonsenseLanguage} from "./nonsenseTopics";
 
 export type RoleSceneSpec={title:string;language:string;roles:[Role,Role]|[Role,Role,Role];scene:ScenePlan};
 
@@ -23,6 +24,31 @@ export function courtScene(court:CourtCase,language:CourtLanguage):RoleSceneSpec
     {actor:1,instruction:"Respond to the latest argument or actual witness contribution."},
     {actor:2,instruction:"Give a playful, specific closing defense."},
     {actor:0,instruction:"Close this fictional trial with a balanced, humorous verdict and remedy based on the evidence and debate. Do not assign any numerical score."}
+   ]
+  }
+ };
+}
+
+/** A fictional broadcast, not the scored news challenge. No mandatory human turns. */
+export function newsScene(topic:NonsenseTopic,language:NonsenseLanguage):RoleSceneSpec{
+ const zh=language==="zh";
+ return {
+  title:topic[language],
+  language:zh?"Traditional Chinese (Taiwan)":"English",
+  roles:[
+   {kind:"friend",name:zh?"棚內主播":"News anchor",voice:"Charon",personality:"Deadpan comedy anchor in an explicitly fictional news sketch. Take the ridiculous premise very seriously, ask precise, surprising follow-up questions to the field reporter, and deliver the sign-off. Do not impersonate a real broadcaster or claim the events are real."},
+   {kind:"friend",name:zh?"現場記者":"Field reporter",voice:"Puck",personality:"Energetic fictional field reporter who reacts to the anchor, adds playful imaginary on-location details clearly within the sketch, and treats unexpected developments with exaggerated seriousness. Never invent actual witness testimony or verified evidence."}
+  ],
+  scene:{
+   context:JSON.stringify({fiction:true,headline:topic[language],format:"Fictional absurd comedy broadcast; all developments are imaginary, not evidence or verified news."}),
+   steps:[
+    {actor:0,instruction:"Introduce this as a fictional comedy news broadcast, announce the absurd headline and hand over to the field reporter."},
+    {actor:1,instruction:"Report a funny imaginary on-location detail arising from the premise and directly answer the anchor."},
+    {actor:0,instruction:"Ask the reporter a short deadpan follow-up about their most surprising detail, not the listener."},
+    {actor:1,instruction:"Answer that exact question with an unexpected comic complication inside the fictional sketch. If a human witness actually contributed, react to their words."},
+    {actor:0,instruction:"React with understated disbelief and ask how this imaginary situation might be resolved."},
+    {actor:1,instruction:"Suggest a ridiculous but coherent fictional resolution. Never imply the listener said anything they did not say."},
+    {actor:0,instruction:"Recap the funniest development, conclude the fictional story with a witty sign-off. No quiz, score, or further question."}
    ]
   }
  };

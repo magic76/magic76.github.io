@@ -11,6 +11,8 @@ import type {DirectorEvent} from "./nonsenseDirector";
 import {openingNewsScene,nextNewsScene,type NewsScene,type NewsTurn} from "./nonsenseNewsEngine";
 import {renderNewsEndingCard,shareNewsEnding} from "./nonsenseNewsShare";
 import {nonsenseCategories,pickNonsenseTopic,nextNonsenseTopic,customNonsenseTopic,type NonsenseLanguage,type NonsenseTopic} from "./nonsenseTopics";
+import {RoleScene} from "./RoleScene";
+import {newsScene} from "./roleScenePlans";
 import "./crewPlay.css";
 import "./nonsenseNews.css";
 
@@ -27,6 +29,8 @@ export function NonsenseLiveNewsPage(){
  const [roundCount,setRoundCount]=useState<5|7>(5);
  const [topic,setTopic]=useState<NonsenseTopic>(()=>pickNonsenseTopic("all"));
  const [mode,setMode]=useState<Mode>("voice");
+ const [playStyle,setPlayStyle]=useState<"improv"|"challenge">("improv");
+ const [sceneOpen,setSceneOpen]=useState(false);
  const {gameVoice,setGameVoice}=useGameVoice();
  const [status,setStatus]=useState<Status>("setup");
  const [scene,setScene]=useState<NewsScene>(()=>openingNewsScene(topic,language));
@@ -211,17 +215,22 @@ export function NonsenseLiveNewsPage(){
    <Link to="/games" className="crew-play-back"><Arrow direction="left"/> {L(zh,"全部遊戲","All games")}</Link>
    <span className="crew-play-eyebrow">CREW PLAY · AI IMPROV</span>
    <h1>{L(zh,"荒謬新聞直播","Absurd News Live")}</h1>
-   <p>{L(zh,"你說一句，AI 就讓新聞現場更失控。自選 5 或 7 回合，最後依你的決策決定救場或翻車。","One reply changes the whole broadcast. Play 5 or 7 rounds with a good or bad ending based on your decisions.")}</p>
+   <p>{L(zh,"AI 主播與記者一本正經地播報荒謬事件。你可以旁聽、插話，或挑戰原本的互動玩法。","An anchor and reporter take absurd stories seriously. Listen, jump in, or play the original interactive challenge.")}</p>
   </header>
   <div className="news-game-shell">
+   {sceneOpen?<RoleScene {...newsScene(liveTopic,zh?"zh":"en")} zh={zh} game="nonsense" onBack={()=>setSceneOpen(false)}/>:<>
    {status==="setup"&&<section className="news-setup" aria-label={L(zh,"遊戲設定","Game setup")}>
+    <div className="news-mode-picker" role="group" aria-label={L(zh,"直播玩法","Broadcast style")}>
+     <button type="button" className={playStyle==="improv"?"selected":""} aria-pressed={playStyle==="improv"} onClick={()=>setPlayStyle("improv")}>{L(zh,"雙人即興直播","Two-role live improv")}</button>
+     <button type="button" className={playStyle==="challenge"?"selected":""} aria-pressed={playStyle==="challenge"} onClick={()=>setPlayStyle("challenge")}>{L(zh,"互動挑戰","Interactive challenge")}</button>
+    </div>
     <div className="news-setup-fields">
      <label>{L(zh,"荒謬新聞分類","News category")}<select value={category} onChange={e=>{
       const next=e.target.value;setCategory(next);
       if(next==="custom"){setDirectorEvents([]);setError("");setBroadcast(openingNewsScene(customTopic.trim()?customNonsenseTopic(customTopic):topic,language));}
       else chooseTopic(next);
      }}><option value="all">{L(zh,"全部 150 題","All 150 topics")}</option>{nonsenseCategories.map(c=><option key={c.id} value={c.id}>{zh?c.zh:c.en}</option>)}<option value="custom">{L(zh,"自己寫新聞題目","Custom headline")}</option></select></label>
-     <label>{L(zh,"互動語言","Game language")}<select value={language} onChange={e=>chooseLanguage(e.target.value as NonsenseLanguage)}><option value="zh">繁體中文</option><option value="en">English</option></select></label>
+     {playStyle==="challenge"&&<label>{L(zh,"互動語言","Game language")}<select value={language} onChange={e=>chooseLanguage(e.target.value as NonsenseLanguage)}><option value="zh">繁體中文</option><option value="en">English</option></select></label>}
     </div>
     {category==="custom"&&<label className="news-custom-topic">{L(zh,"你的虛構新聞題目","Your fictional breaking-news headline")}
      <textarea value={customTopic} maxLength={140} rows={2} onChange={e=>{
@@ -230,6 +239,10 @@ export function NonsenseLiveNewsPage(){
      }} placeholder={L(zh,"例如：全台灣的電梯宣布罷工，要求週休三日","For example: Every elevator is on strike demanding three-day weekends")}/>
      <small>{L(zh,"至少 6 字元，最多 140 字元。這是虛構劇情，不會發布真正新聞。","6–140 characters. This is fiction, not a real news report.")}</small>
     </label>}
+    {playStyle==="improv"?<>
+     <div className="news-improv-premise"><small>{L(zh,"虛構頭條","FICTIONAL HEADLINE")}</small><h2>{liveTopic[zh?"zh":"en"]}</h2><p>{L(zh,"主播與現場記者會自動接力。你可以當目擊者插話，也可以一路聽到結局，不用回答問題。","The anchor and field reporter take turns automatically. Join as a witness or listen through the ending; no answer is required.")}</p></div>
+     <div className="news-setup-actions">{category!=="custom"&&<button type="button" onClick={()=>chooseTopic()}>{L(zh,"換一則新聞","Shuffle premise")}</button>}<button type="button" className="news-primary" disabled={!validCustom} onClick={()=>setSceneOpen(true)}>{L(zh,"進入即興直播","Enter improv broadcast")} <Arrow/></button></div>
+    </>:<>
     <fieldset className="news-length-picker"><legend>{L(zh,"直播長度","Broadcast length")}</legend>
      <div>{([5,7] as const).map(count=><button key={count} type="button" aria-pressed={roundCount===count} className={roundCount===count?"selected":""} onClick={()=>setRoundCount(count)}>{count} {L(zh,"回合","rounds")}{count===5?L(zh," · 標準"," · Standard"):L(zh," · 長篇"," · Extended")}</button>)}</div>
     </fieldset>
@@ -240,8 +253,9 @@ export function NonsenseLiveNewsPage(){
     </div>
     <div className="news-setup-actions">{category!=="custom"&&<button type="button" onClick={()=>chooseTopic()}>{L(zh,"換一則新聞","Shuffle premise")}</button>}<button type="button" className="news-primary" onClick={()=>void start()} disabled={!keyReady||!validCustom}>{L(zh,"進入直播間","Go live")} <Arrow/></button></div>
     {!keyReady&&<p className="news-key-note">{L(zh,"需要先到設定加入 Gemini API Key。此模式每回合都會呼叫 AI；沒有 Key 時不會產生假新聞回應。","Add a Gemini API Key in settings first. Each turn uses AI; without a Key, no fake AI replies are generated.")}</p>}
+    </>}
    </section>}
-   <NonsenseNewsStage scene={scene} zh={zh} round={round} totalRounds={roundCount} playing={status==="playing"&&mode==="voice"} hostDraft={hostDraft} playerDraft={playerDraft} aiSpeaking={aiSpeaking} directorEvents={directorEvents} choiceDisabled={status!=="playing"||(mode==="voice"&&!introReady)||choiceBusy||aiSpeaking||turns.length>=roundCount} onChoice={pickChoice}/>
+   {(playStyle==="challenge"||status!=="setup")&&<NonsenseNewsStage scene={scene} zh={zh} round={round} totalRounds={roundCount} playing={status==="playing"&&mode==="voice"} hostDraft={hostDraft} playerDraft={playerDraft} aiSpeaking={aiSpeaking} directorEvents={directorEvents} choiceDisabled={status!=="playing"||(mode==="voice"&&!introReady)||choiceBusy||aiSpeaking||turns.length>=roundCount} onChoice={pickChoice}/>}
    {status!=="setup"&&<section className="news-control-panel">
     {status==="connecting"&&<p role="status">{L(zh,"Gemini Live 連線與麥克風啟動中…","Connecting Gemini Live and opening the microphone…")}</p>}
     {status==="generating"&&<p role="status">{L(zh,"AI 導演正在改寫下一幕…","The AI director is rewriting the next scene…")}</p>}
@@ -263,7 +277,8 @@ export function NonsenseLiveNewsPage(){
     {error&&<p className="news-error" role="alert">{error}</p>}
    </section>}
    {turns.length>0&&<details className="news-history"><summary>{L(zh,"查看本局精彩對話","Replay your replies")} ({turns.length}/{roundCount})</summary><ol>{turns.map((turn,i)=><li key={i}><strong>{turn.headline}</strong><p>{L(zh,"你說：","You: ")}{turn.player}</p></li>)}</ol></details>}
-   <p className="news-disclaimer">{L(zh,"節目中的新聞、證人、民調及危機皆為 AI 虛構娛樂內容。語音模式由 Gemini Live 同時管理麥克風與主播，失敗可切換文字繼續。","All news, witnesses, polls and crises are fictional AI entertainment. Gemini Live owns both audio directions; text fallback preserves progress.")}</p>
+   <p className="news-disclaimer">{L(zh,"節目中的新聞、證人、民調及危機皆為 AI 虛構娛樂內容。","All news, witnesses, polls and crises are fictional AI entertainment.")}</p>
+   </>}
   </div>
   {preview&&<div className="news-preview-backdrop" role="presentation" onClick={()=>setPreview("")}><section role="dialog" aria-modal="true" aria-label={L(zh,"結局圖片預覽","Ending image preview")} onClick={e=>e.stopPropagation()}><div><strong>{L(zh,"分享圖預覽","Share preview")}</strong><button type="button" autoFocus onClick={()=>setPreview("")} aria-label={L(zh,"關閉","Close")}>✕</button></div><img src={preview} alt={scene.ending}/><a href={preview} download="crew-news-ending.png">{L(zh,"儲存圖片","Save image")}</a></section></div>}
  </div>;

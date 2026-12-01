@@ -4,9 +4,9 @@ import {readFileSync} from "node:fs";
 import {TalkSession,RelayResampler,encodePCM,decodePCM,MAX_TURNS,LIMIT_MS,setupFor} from "../web-spa/src/labs/talkSession.mjs";
 import {SCENARIOS,WAIT_MS,RECORD_MS,toPcm16} from "../web-spa/src/labs/guidedTalk.mjs";
 import {DEBATES,invitationHeard,debateInstruction,debateFor,CUSTOM_TOPIC_LIMIT} from "../web-spa/src/labs/debateTalk.mjs";
-function fixture(mode="audio",guided=false,debate,customTopic,scene){
+function fixture(mode="audio",guided=false,debate,customTopic,scene,actorCount=scene?3:2){
  const sockets=[],events=[],timers=new Map();let seq=0;
- const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,customTopic,scene,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"},...(scene?[{kind:"friend",name:"C",voice:"Kore",personality:"skeptical"}]:[])]},{
+ const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,customTopic,scene,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"},...(actorCount===3?[{kind:"friend",name:"C",voice:"Kore",personality:"skeptical"}]:[])]},{
   now:()=>0,timer:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id},clear:id=>timers.delete(id),
   socket:()=>{const ws={readyState:1,bufferedAmount:0,sent:[],closed:false,send(raw){this.sent.push(JSON.parse(raw))},close(){this.closed=true;this.readyState=3}};sockets.push(ws);return ws},
   state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"]),cutPlayback:()=>events.push(["cutPlayback"]),interruptedTranscript:(...a)=>events.push(["interruptedTranscript",...a])
@@ -491,4 +491,22 @@ test("scene language is a local setting and every role speaks the selected langu
  assert.match(ui,/disabled=\{status!=="idle"\}/);
  assert.doesNotMatch(ui,/\b(?:targetLanguage|setTargetLanguage)\b/);
  assert.match(court,/courtScene\(court,language\)/);
+});
+
+test("two-role news scene runs without a human response and signs off",()=>{
+ const plan={context:"Fictional news: moon strike",steps:[{actor:0,instruction:"Headline"},{actor:1,instruction:"Report"},{actor:0,instruction:"Follow-up"},{actor:1,instruction:"Resolution"},{actor:0,instruction:"Sign off"}]};
+ const f=fixture("text",false,undefined,undefined,plan,2);
+ f.s.options.topic="Traditional Chinese (Taiwan)";
+ openScene(f);
+ assert.equal(f.sockets.length,2);
+ for(let i=0;i<plan.steps.length;i++){
+  const actor=plan.steps[i].actor;
+  assert.ok(f.sockets[actor].sent.at(-1).clientContent.turns[0].parts[0].text.includes(plan.steps[i].instruction));
+  f.frame(actor,"Line "+i);f.complete(actor);
+  if(i+1<plan.steps.length)fire(f,1050);
+ }
+ assert.deepEqual(f.events.filter(e=>e[0]==="turn").map(e=>e[1]),[0,1,0,1,0]);
+ assert.ok(!f.events.some(e=>e[0]==="learner"));
+ assert.deepEqual(f.events.at(-1),["finished","Scene complete",true]);
+ assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
 });

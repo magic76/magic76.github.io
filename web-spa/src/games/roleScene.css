@@ -19,3 +19,8 @@
 
 .role-scene-language{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#c0c1cc}
 .role-scene-language select{flex:1;min-width:0;max-width:65%}
+
+.role-scene-news .role-scene-news-label{font-weight:800;letter-spacing:.08em;color:#ffb3a7}
+.role-scene-news .role-scene-cast>div.is-speaking{border-color:#ff9d8e;background:#512e32}
+.role-scene-news .role-scene-lines strong,.role-scene-news .role-scene-cast span{color:#ffb3a7}
+.role-scene-news .role-scene-primary{background:#a43c37;border-color:#dc7771}
