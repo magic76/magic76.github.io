@@ -12,5 +12,6 @@ test("homepage entry excludes inactive English and product-only base catalogs",(
  assert.match(source,/locale==="en"\?\["en","zh-TW"\]/);
  assert.match(read("web-spa/src/App.tsx"),/pendingProductCatalogs\(\)/);
  assert.match(read("web-spa/src/ssg-entry.tsx"),/loadUiLocale\(locale,path==="\/"\)/);
- assert.match(read("web-spa/src/pages/HomePage.tsx"),/warmProductCatalogs\(\)/);
+ assert.match(read("web-spa/src/pages/HomePage.tsx"),/warmAdjacentPrimaryRoutes\("\/"\)/);
+ assert.doesNotMatch(read("web-spa/src/pages/primaryRouteWarmup.ts"),/warmProductCatalogs\(\)/);
 });
