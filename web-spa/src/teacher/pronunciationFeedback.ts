@@ -7,7 +7,7 @@ export const PRONUNCIATION_DISPLAY_POLICY=[
  "For English pronunciation findings, use a render_reply table with columns:3 and these exact first three cells: Word, Syllables / IPA, Assessment / guidance. Each subsequent row is exactly three strings.",
  "Cell 1 is the exact word or short phrase assessed. Cell 2 contains the syllables separated by ·, with the PRIMARY stressed syllable enclosed in square brackets, then a newline and the target IPA enclosed in slashes. Cell 3 starts with RETRY, CORRECT, or UNCERTAIN on its own line, then a concise specific audible observation and actionable guidance in the chosen explanation language.",
  "RETRY is reserved for a clearly audible problem; CORRECT means a specific sound was actually verified; UNCERTAIN means the audio was insufficient and needs a short repeat. Never mark a word wrong because of an inaccurate transcript. Do not guess IPA or use IPA to represent what you heard unless confident. Use ordinary blocks for non-phonetic explanations.",
- "Example of the table FORMAT ONLY, not a finding about this learner: [Word, Syllables / IPA, Assessment / guidance, abilities, a·[bil]·i·ties followed by newline and /əˈbɪlətiz/, RETRY followed by newline and a concrete observation plus adjustment]. Never copy the example as an assessment unless supported by the current audio."
+ "Example of the table FORMAT ONLY, not a finding about this learner: "+JSON.stringify({kind:"table",columns:3,parts:[...HEADERS,"abilities","a·[bil]·i·ties\n/əˈbɪlətiz/","RETRY\nDescribe the actual audible difference and adjustment here."]})+". Never copy the example as an assessment unless supported by the current audio."
 ].join("\n");
 
 export function pronunciationFindings(block:ReplyBlock):PronunciationFinding[]|null{
