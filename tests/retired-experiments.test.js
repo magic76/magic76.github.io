@@ -45,3 +45,14 @@ test("retired 3D locale chunks and artwork are absent",()=>{
   assert.equal(fs.existsSync(path.join(__dirname,"..",file)),false,file);
  }
 });
+
+test("retired standalone apps retain redirects but no longer ship their source",()=>{
+ for(const file of ["assets/js/classie.js","assets/js/custom.js","assets/js/modernizr.custom.js","assets/plugins/bootstrap.js","assets/plugins/jquery-1.10.2.js","assets/plugins/vegas/images/loading.html","assets/plugins/vegas/jquery.vegas.min.css","assets/plugins/vegas/jquery.vegas.min.js","web-spa/public/crew-creature-lab/creature-sfx.js","web-spa/public/crew-creature-lab/creature-v6.js","web-spa/public/crew-creature-lab/creature.css","web-spa/public/crew-creature-lab/creature.js","web-spa/public/crew-creature-lab/index.html","web-spa/public/crew-creature-lab/voice-bridge.js","web-spa/src/pages/CreatureLabResume.tsx","web-spa/src/pages/creatureLabProgress.ts"])assert.equal(fs.existsSync(path.join(__dirname,"..",file)),false,file);
+ assert.equal(fs.existsSync(path.join(__dirname,"../web-spa/public/crew-creature-lab")),false);
+ assert.match(read("temp.html"),/crew-app\/#\//);
+ assert.match(read("legacy-connect4.html"),/crew-app\/#\/games\/connect4/);
+ for(const file of ["temp.html","legacy-connect4.html"])assert.doesNotMatch(read(file),/<script[^>]+src=/);
+ const deploy=read("scripts/prepare-cloudflare.mjs");
+ assert.ok(deploy.includes("/temp.html / 301"));
+ assert.ok(deploy.includes("/legacy-connect4.html /games/connect4 301"));
+});
