@@ -33,8 +33,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
   ?[t("chrome.timelineSection"),t("chrome.timelineTitle")]:null;
  // Apply the theme class before first paint so themed chrome (e.g. the role switcher) does not shift layout.
  const theme=product==="teacher"||product==="story"||product==="fortune"?product+"-theme":"";
- useLayoutEffect(()=>{document.body.className=theme},[theme]);
- useEffect(()=>{
+ useLayoutEffect(()=>{
   document.body.className=theme;
   return()=>{document.body.className=""};
  },[theme]);
