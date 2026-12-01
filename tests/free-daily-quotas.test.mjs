@@ -24,16 +24,16 @@ function setup(){
 test("daily anonymous and member voice quotas, shared cap, refunds and Taipei reset",async()=>{
  const {db,env,sql,request,ticket}=setup();
  const oldFetch=globalThis.fetch,oldNow=Date.now;
- let now=Date.parse("2026-11-24T15:59:00Z"),fail=false;
+ let now=Date.parse("2026-11-24T12:00:00Z"),fail=false;
  Date.now=()=>now;
  globalThis.fetch=async url=>String(url).includes("siteverify")?Response.json({success:true,hostname:"www.3sssi.com",action:"crew-guest-trial"}):fail?new Response("",{status:503}):Response.json({name:"ephemeral-test-token"});
  const voice=(body={},ip)=>onRequestPost({request:request({challengeToken:"test-challenge-token",...body},ip),env});
  try{
   await ensureFreeQuotaTables(db);
   assert.equal(freeQuotaDay(),"2026-11-24");
-  for(let i=0;i<3;i++)assert.equal((await voice()).status,200);
+  for(let i=0;i<3;i++){assert.equal((await voice()).status,200);now+=301000}
   assert.equal((await (await voice()).json()).code,"ALREADY_USED");
-  for(let i=0;i<5;i++)assert.equal((await voice({authTicket:await ticket()})).status,200);
+  for(let i=0;i<5;i++){assert.equal((await voice({authTicket:await ticket()})).status,200);now+=301000}
   assert.equal((await (await voice({authTicket:await ticket()})).json()).code,"ALREADY_USED");
   sql.exec("UPDATE crew_free_quota_policy SET voice_cap=8");
   assert.equal((await (await voice({},"203.0.113.2")).json()).code,"DAILY_LIMIT");
@@ -150,4 +150,44 @@ test("discussion pair shares personal and global voice allowance, refunds failur
   assert.equal((await voice("discussion",{},"203.0.113.7")).status,503);
   assert.equal((await post("text",{...memberSend,authTicket:await ticket()})).status,503);
  }finally{globalThis.fetch=oldFetch;sql.close()}
+});
+
+test("voice restart keeps one personal grant, fixed deadline and global credential cap",async()=>{
+ const {env,sql,request,ticket}=setup();
+ const oldFetch=globalThis.fetch,oldNow=Date.now;
+ let now=Date.parse("2026-11-24T12:00:00Z"),minted=0,issued=[];
+ Date.now=()=>now;
+ globalThis.fetch=async(url,options)=>{
+  if(String(url).includes("siteverify"))return Response.json({success:true,hostname:"www.3sssi.com",action:"crew-guest-trial"});
+  issued.push(JSON.parse(options.body));
+  return Response.json({name:"ephemeral-resume-"+(++minted)});
+ };
+ const voice=(body={},ip)=>onRequestPost({request:request({challengeToken:"test-challenge-token",...body},ip),env});
+ const used=()=>sql.prepare("SELECT used FROM crew_guest_voice_usage").get().used;
+ try{
+  const first=await (await voice()).json();
+  assert.equal(first.seconds,300);assert.equal(used(),1);
+  now+=12000;
+  const config=await (await onRequestGet({request:request(),env})).json();
+  assert.equal(config.trial.limit,3);assert.equal(config.trial.resumeUntil,first.resumeUntil);
+  const second=await (await voice()).json();
+  assert.equal(second.seconds,288);assert.equal(second.resumeUntil,first.resumeUntil);
+  assert.equal(second.expiresAt,first.expiresAt);assert.equal(used(),1);
+  assert.equal(issued[1].uses,1);assert.equal(issued[1].expireTime,issued[0].expireTime);
+  sql.exec("UPDATE crew_free_quota_policy SET voice_cap=2");
+  assert.equal((await (await voice()).json()).code,"DAILY_LIMIT");
+  sql.exec("UPDATE crew_free_quota_policy SET voice_cap=100");
+  now+=1000;
+  const third=await (await voice()).json();assert.equal(third.seconds,287);assert.equal(used(),1);
+  assert.equal(sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,3);
+  now=first.resumeUntil+1;
+  assert.equal((await (await voice()).json()).seconds,300);assert.equal(used(),2);
+  const proof=await ticket();
+  const member=await (await voice({authTicket:proof})).json();
+  assert.equal((await voice({authTicket:proof})).status,429);
+  now+=20000;
+  const retry=await (await voice({authTicket:await ticket()},"203.0.113.8")).json();
+  assert.equal(retry.resumeUntil,member.resumeUntil);assert.equal(retry.seconds,280);
+  assert.equal(sql.prepare("SELECT used FROM crew_guest_usage WHERE user_id=?").get(uid).used,1);
+ }finally{globalThis.fetch=oldFetch;Date.now=oldNow;sql.close()}
 });

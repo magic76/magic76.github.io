@@ -1,6 +1,7 @@
 import {appendLearningFeedbackTool} from "../../../web-spa/src/live/learningFeedback.mjs";
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
 import {quotaV2,readFreeQuotaPolicy,freeQuotaDay,reserveVoiceCapacity,releaseVoiceCapacity,reserveGuestVoice,releaseGuestVoice,GUEST_VOICE_LIMIT} from "../../../server/free-quota.mjs";
+import {ensureVoiceWindows,readVoiceWindow,resumableUntil,beginVoiceWindow,publishVoiceWindow,abandonVoiceWindow,reserveVoiceReissue} from "../../../server/voice-trial-window.mjs";
 const json=(value,status=200)=>new Response(JSON.stringify(value),{
  status,headers:{"content-type":"application/json;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}
 });
@@ -126,7 +127,9 @@ export async function onRequestGet({request,env}){
    if(env[MEMBER_SIGNIN_FLAG]!=="1"&&ip&&agent){
     const hash=await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
     const claim=await env.CREW_AUTH_DB.prepare("SELECT used FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(hash,freeQuotaDay()).first();
-    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,trial:{used:Math.min(GUEST_VOICE_LIMIT,Number(claim?.used)||0),limit:GUEST_VOICE_LIMIT}});
+    await ensureVoiceWindows(env.CREW_AUTH_DB);
+    const resumeUntil=resumableUntil(await readVoiceWindow(env.CREW_AUTH_DB,"guest:"+hash));
+    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,trial:{used:Math.min(GUEST_VOICE_LIMIT,Number(claim?.used)||0),limit:GUEST_VOICE_LIMIT,...(resumeUntil?{resumeUntil}:{})}});
    }
    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS});
   }catch{return disabled()}
@@ -196,12 +199,12 @@ export function guestTeacherVisualTools(mode){
 function guestTeacherVisualRequested(input,env){
  return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course","reading"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
-async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false){
+async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline){
  const baseTools=friendMemory===true?GUEST_FRIEND_MEMORY_TOOLS:guestTeacherVisualTools(teacherVisual);
  const body={
   uses:1,
-  expireTime:discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
-  newSessionExpireTime:new Date(now+30000).toISOString(),
+  expireTime:deadline?new Date(deadline+10000).toISOString():discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
+  newSessionExpireTime:deadline?new Date(Math.min(now+30000,deadline)).toISOString():new Date(now+30000).toISOString(),
   // Official AuthToken wire fields. Mask only these fields: client owns role, voice
   // and transcription, but cannot select a different model or paid tools.
   bidiGenerateContentSetup:{
@@ -316,19 +319,47 @@ async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learn
 }
 async function issueV2Trial(request,input,env,discussion=false,issueTextSession){
  const db=env.CREW_AUTH_DB,day=freeQuotaDay();
- let reserved=false,issued=false;
+ let reserved=false,issued=false,identity,windowId;
  try{
   const policy=await readFreeQuotaPolicy(env);
   if(!policy.enabled)return json({error:"Guest trial unavailable"},503);
   const isMember=env[MEMBER_SIGNIN_FLAG]==="1"||Object.prototype.hasOwnProperty.call(input,"authTicket");
-  if(isMember&&!await memberTicket(input.authTicket,env.CREW_GUEST_TICKET_SECRET))return json({code:"SIGNIN_REQUIRED"},401);
+  const member=isMember?await memberTicket(input.authTicket,env.CREW_GUEST_TICKET_SECRET):null;
+  if(isMember&&!member)return json({code:"SIGNIN_REQUIRED"},401);
   if(!await reserveVoiceCapacity(db,day,policy.voiceCap,discussion?2:1))return json({code:"DAILY_LIMIT"},429);
   reserved=true;
+  if(!discussion){
+   await ensureVoiceWindows(db);
+   identity=member?"member:"+member.userId:"guest:"+await fingerprint(request.headers.get("cf-connecting-ip"),request.headers.get("user-agent"),env.GUEST_TURNSTILE_SECRET);
+   const row=await readVoiceWindow(db,identity),deadline=resumableUntil(row);
+   if(deadline){
+    if(member){
+     const claim=await db.prepare("INSERT OR IGNORE INTO crew_guest_ticket_claims (nonce,user_id,claimed_at) VALUES (?,?,?)").bind(member.nonce,member.userId,Math.floor(Date.now()/1000)).run();
+     if(claim.meta?.changes!==1)return json({code:"ALREADY_USED"},429);
+    }
+    if(!await reserveVoiceReissue(db,identity,row))return json({code:"TEMP_UNAVAILABLE"},503);
+    const issuedAt=Date.now();
+    if(deadline<=issuedAt+1000)return json({code:"TEMP_UNAVAILABLE"},503);
+    const friendMemory=guestFriendMemoryRequested(input,env),learningFeedback=guestLearningFeedbackRequested(input,env),teacherVisual=guestTeacherVisualRequested(input,env);
+    const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual,false,deadline);
+    issued=true;
+    return json({token,model:LIVE_MODEL,seconds:Math.max(1,Math.floor((deadline-issuedAt)/1000)),issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(deadline+10000).toISOString(),resumeUntil:deadline,...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{})});
+   }
+   windowId=await beginVoiceWindow(db,identity);
+   if(!windowId)return json({code:"TEMP_UNAVAILABLE"},503);
+  }
   const result=isMember?await issueMemberTrial(input,env,discussion,issueTextSession):await issueDailyAnonymousTrial(request,env,day,guestFriendMemoryRequested(input,env),guestLearningFeedbackRequested(input,env),guestTeacherVisualRequested(input,env),discussion,issueTextSession);
   issued=result.ok;
+  if(issued&&windowId){
+   const data=await result.json(),deadline=Date.parse(data.issuedAt)+SESSION_SECONDS*1000;
+   // A D1 publication failure must not discard an already paid-for credential.
+   try{if(await publishVoiceWindow(db,identity,windowId,deadline))return json({...data,resumeUntil:deadline})}catch{}
+   return json(data);
+  }
   return result;
  }catch{return json({error:"Guest trial temporarily unavailable"},503)}
  finally{
+  if(windowId&&!issued)try{await abandonVoiceWindow(db,identity,windowId)}catch{}
   if(reserved&&!issued)try{await releaseVoiceCapacity(db,day,discussion?2:1)}catch{}
  }
 }
