@@ -160,3 +160,9 @@ test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const rule=css.match(/\.crew-learn-teacher-shortcuts a svg,\.crew-learn-daily-speaking svg\{([^}]+)\}/)[1];
  for(const style of ["fill:none","stroke:currentColor","stroke-width:1.8","stroke-linecap:round","stroke-linejoin:round","background:var(--accent-soft)"])assert.ok(rule.includes(style),style);
 });
+
+test("only the existing AI pronunciation entry receives the featured frame",()=>{
+ const css=read("web-spa/src/pages/crewSections.css");
+ assert.match(css,/\.crew-learn-teacher-shortcuts a\[href\$="\/teacher\/pronunciation"\]/);
+ assert.match(css,/\.crew-learn-tool\[href\$="\/teacher\/pronunciation"\]\{[^}]*border-color:var\(--accent\)/);
+});

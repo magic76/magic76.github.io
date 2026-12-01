@@ -9,6 +9,7 @@
  .cmh-carousel[data-scene="friends"]{--cmh-ambient:#5baabd;--cmh-scene-dot:#317f92}
  .cmh-carousel[data-scene="game"]{--cmh-ambient:#d79b67;--cmh-scene-dot:#9b6b8f}
  .cmh-carousel[data-scene="learn"]{--cmh-ambient:#8b9bdf;--cmh-scene-dot:#667ec5}
+ .cmh-carousel[data-scene="pronunciation"]{--cmh-ambient:#65a99b;--cmh-scene-dot:#237b70}
  .cmh-carousel::before{
   content:"";pointer-events:none;position:absolute;z-index:0;
   left:-9px;right:-9px;bottom:4px;height:70px;border-radius:50%;
