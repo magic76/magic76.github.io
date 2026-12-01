@@ -151,7 +151,7 @@ export function HomePage(){
   observePrimaryNavigation();
   finishPrimaryNavigation("/");
   if(import.meta.env.MODE==="tv-compat")return;
-  return schedulePrimaryRouteWarmup(()=>warmAdjacentPrimaryRoutes("/"));
+  return schedulePrimaryRouteWarmup(()=>warmAdjacentPrimaryRoutes("/"),"/");
  },[]);
  const renderLegacy=useSyncExternalStore(subscribeLegacyHome,legacyHomeSnapshot,legacyHomeServerSnapshot);
  const {t,i18n:locale}=useTranslation("home");

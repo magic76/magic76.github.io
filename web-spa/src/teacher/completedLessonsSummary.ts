@@ -11,5 +11,5 @@ function localObject(key:string):Record<string,any>{
 export function completedLessonsSummary(trackId?:string):number{
  const voice=localObject(KEY),text=localObject(TEXT_KEY);
  return COURSE_PROGRESS_IDS.filter(([id,track])=>(!trackId||track===trackId)&&
-  (voice[id]?.completed===true||(typeof text[id]==="number"&&Number.isFinite(text[id])&&text[id]>0))).length;
+  (Boolean(voice[id]?.completed)||(typeof text[id]==="number"&&Number.isFinite(text[id])&&text[id]>0))).length;
 }

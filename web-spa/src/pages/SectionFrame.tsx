@@ -9,7 +9,7 @@ export function SectionFrame({section,children}:{section:"chat"|"learn"|"explore
   observePrimaryNavigation();
   finishPrimaryNavigation("/"+section);
   if(import.meta.env.MODE==="tv-compat")return;
-  return schedulePrimaryRouteWarmup(()=>warmAdjacentPrimaryRoutes(("/"+section) as PrimaryTab));
+  return schedulePrimaryRouteWarmup(()=>warmAdjacentPrimaryRoutes(("/"+section) as PrimaryTab),"/"+section);
  },[section]);
  return <div className={"crew-section-hub crew-section-"+section}>{children}</div>;
 }
