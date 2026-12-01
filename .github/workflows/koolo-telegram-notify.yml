@@ -63,7 +63,8 @@ jobs:
               numbers = [p["number"] for p in prs]
               label = " / ".join(f"#{n}" for n in numbers) or run["head_branch"][:180]
               links = "\n".join(f"{root}/pull/{n}" for n in numbers[:5])
-              message = f"❌ Koolo｜PR Build 失敗\n{label}\nCommit: {run['head_sha'][:8]}\n{root}/actions/runs/{run['id']}"
+              title = " ".join((run.get("display_title") or run.get("head_branch") or "未提供功能名稱").split())[:300]
+              message = f"❌ Koolo｜PR Build 失敗 {label}\n功能：{title}\nCommit: {run['head_sha'][:8]}\n{root}/actions/runs/{run['id']}"
               if links:
                   message += "\n" + links
           else:
