@@ -56,6 +56,7 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 .pronunciation-call-scroll .pronunciation-reading-mark{color:#ffabab;background:#47272a;border-radius:3px;padding:0;text-decoration:underline;text-decoration-color:#f87171;text-underline-offset:.16em;text-decoration-thickness:2px;font-weight:650}
 .pronunciation-mark-legend{font-size:12px;line-height:1.4;color:#ffabab;margin:8px 0 0}
 .pronunciation-feedback-layout,.pronunciation-finding-list{display:grid;gap:8px;min-width:0}
+.pronunciation-feedback-layout .teacher-semantic-table-wrap td{white-space:pre-wrap;overflow-wrap:anywhere}
 .pronunciation-finding{padding:12px;border:1px solid #454545;border-radius:12px;background:#222;min-width:0}
 .pronunciation-finding header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pronunciation-finding header strong{font-size:18px;color:#f5f5f5}

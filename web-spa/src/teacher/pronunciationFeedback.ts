@@ -15,6 +15,10 @@ export const PRONUNCIATION_DISPLAY_POLICY=[
 function pronunciationCell(value:string){
  return value.replace(/\\r\\n|\\n|\\r|\r\n?/g,"\n").trim();
 }
+/** Normalize the visual fallback too, without changing source blocks or reading quotes. */
+export function pronunciationFeedbackBlock(block:ReplyBlock):ReplyBlock{
+ return block.kind==="table"?{...block,parts:block.parts.map(pronunciationCell)}:block;
+}
 export function pronunciationFindings(block:ReplyBlock):PronunciationFinding[]|null{
  if(block.kind!=="table"||block.columns!==3||!HEADERS.every((h,i)=>block.parts[i]===h)||block.parts.length<6)return null;
  const findings:PronunciationFinding[]=[];
@@ -27,7 +31,8 @@ export function pronunciationFindings(block:ReplyBlock):PronunciationFinding[]|n
   const guidance=guidanceLines.join("\n").trim();
   if(lines.length!==2||!syllableLine||!ipa||!/^\/[^/\n]+\/$/u.test(ipa)||!guidance||!(status==="RETRY"||status==="CORRECT"||status==="UNCERTAIN"))return null;
   const syllables=syllableLine.split("·").map(s=>s.trim()).map(s=>({text:s.replace(/^\[|\]$/g,""),stress:/^\[[^\[\]]+\]$/u.test(s)}));
-  if(!syllables.length||syllables.some(s=>!s.text||/[\[\]]/.test(s.text))||syllables.filter(s=>s.stress).length!==1)return null;
+  if(!syllables.length||syllables.some(s=>!s.text||/[\[\]]/.test(s.text))||syllables.filter(s=>s.stress).length>1)return null;
+  // Missing stress markup is not evidence of a stress error. Display without emphasis.
   findings.push({word,syllables,ipa,status,guidance});
  }
  return findings;
