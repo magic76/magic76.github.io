@@ -843,3 +843,12 @@ test("Tutor picker keeps provider voice IDs internal",()=>{
  assert.ok(picker.includes("detail.id===active?activeVoice:detail.recommendedVoice"));
  for(const id of ["Kore","Hyperion","Prospero","Callisto","Europa"])assert.ok(!picker.includes(id));
 });
+
+test("React owns feature pages; retired DOM controllers and renderers cannot be deployed",()=>{
+ const retired=["features/fortune/bazi/render.js","features/fortune/home/page.js","features/fortune/live/page.js","features/fortune/reading/page.js","features/fortune/tarot/render.js","features/fortune/vedic/render.js","features/shared/icons.js","features/story/create/page.js","features/story/home/page.js","features/story/live/page.js","features/story/reader/page.js","features/story/shelf/page.js","features/teacher/live/page.js","features/teacher/pronunciation/page.js","features/teacher/textbook/page.js","features/teacher/vocabulary/page.js"];
+ for(const file of retired)assert.equal(fs.existsSync(path.join(root,file)),false,file);
+ const runtime=fs.readFileSync(path.join(root,"web-spa/src/lib/runtime.ts"),"utf8");
+ assert.doesNotMatch(runtime,/CrewFortune(?:BaZi|Tarot|Vedic)Render|\/features\/fortune\/(?:bazi|tarot|vedic)\/render\.js/);
+ for(const mode of ["bazi","tarot","vedic"])assert.ok(runtime.includes("/features/fortune/"+mode+"/calculator.js"),mode+" calculator stays available");
+ for(const file of ["crew.js","crew-live.js","crew-live-ui.js","crew-live-input-worklet.js","crew-live-output-worklet.js","features/shared/db.js","features/shared/gemini-vision.js","features/teacher/reports/session-report.js","features/story/shelf/store.js"])assert.ok(fs.existsSync(path.join(root,file)),file+" stays available");
+});
