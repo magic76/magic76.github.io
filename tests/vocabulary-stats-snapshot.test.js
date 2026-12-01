@@ -64,7 +64,9 @@ test("536-word statistics preserve previous totals with one storage read instead
 
 test("vocabulary stats memo depends on the current language and answer progress",()=>{
  const page=read("VocabularyPage.tsx");
- assert.match(page,/useMemo\(\(\)=>vocabStats\(localizedVocabulary\(native,language\)\.map\(x=>x\[0\]\),language\),\[native,language,done\]\)/);
+ assert.match(page,/useMemo\(\(\)=>\(\{\.\.\.vocabStats\(/);
+ assert.match(page,/\}\),\[native,language,done\]\)/);
+ assert.match(page,/progressStats",\{done:stats\.done/);
  assert.match(page,/recordVocab\(word\[0\],correct,language\)/);
  assert.match(page,/setDone\(nextDone\)/);
 });
