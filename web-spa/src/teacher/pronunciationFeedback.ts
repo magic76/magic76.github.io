@@ -5,19 +5,25 @@ type Assessment="RETRY"|"CORRECT"|"UNCERTAIN";
 export type PronunciationFinding={word:string;syllables:{text:string;stress:boolean}[];ipa:string;status:Assessment;guidance:string};
 export const PRONUNCIATION_DISPLAY_POLICY=[
  "For English pronunciation findings, use a render_reply table with columns:3 and these exact first three cells: Word, Syllables / IPA, Assessment / guidance. Each subsequent row is exactly three strings.",
- "Cell 1 is the exact word or short phrase assessed. Cell 2 contains the syllables separated by ·, with the PRIMARY stressed syllable enclosed in square brackets, then a newline and the target IPA enclosed in slashes. Cell 3 starts with RETRY, CORRECT, or UNCERTAIN on its own line, then a concise specific audible observation and actionable guidance in the chosen explanation language.",
+ "Cell 1 is the exact word or short phrase assessed. Cell 2 contains the syllables separated by ·, with the PRIMARY stressed syllable enclosed in square brackets, then an actual newline (not literal backslash-n text) and the target IPA enclosed in slashes. Cell 3 starts with RETRY, CORRECT, or UNCERTAIN on its own line, then a concise specific audible observation and actionable guidance in the chosen explanation language.",
  "RETRY is reserved for a clearly audible problem; CORRECT means a specific sound was actually verified; UNCERTAIN means the audio was insufficient and needs a short repeat. Never mark a word wrong because of an inaccurate transcript. Do not guess IPA or use IPA to represent what you heard unless confident. Use ordinary blocks for non-phonetic explanations.",
  "Example of the table FORMAT ONLY, not a finding about this learner: "+JSON.stringify({kind:"table",columns:3,parts:[...HEADERS,"abilities","a·[bil]·i·ties\n/əˈbɪlətiz/","RETRY\nDescribe the actual audible difference and adjustment here."]})+". Never copy the example as an assessment unless supported by the current audio."
 ].join("\n");
 
+/** Live may return a literal backslash-n inside an already decoded JSON cell.
+ * Normalize only the pronunciation table fields, not learner text or quotes. */
+function pronunciationCell(value:string){
+ return value.replace(/\\r\\n|\\n|\\r|\r\n?/g,"\n").trim();
+}
 export function pronunciationFindings(block:ReplyBlock):PronunciationFinding[]|null{
  if(block.kind!=="table"||block.columns!==3||!HEADERS.every((h,i)=>block.parts[i]===h)||block.parts.length<6)return null;
  const findings:PronunciationFinding[]=[];
  for(let i=3;i<block.parts.length;i+=3){
   const [word,notation,assessment]=block.parts.slice(i,i+3);
   if(!word||!notation||!assessment||word.length>100)return null;
-  const lines=notation.split("\n"),[syllableLine,ipa]=lines.map(s=>s.trim());
-  const [status,...guidanceLines]=assessment.split("\n");
+  const lines=pronunciationCell(notation).split("\n").filter(line=>line.trim()),[syllableLine,ipa]=lines.map(s=>s.trim());
+  const [statusLine,...guidanceLines]=pronunciationCell(assessment).split("\n");
+  const status=statusLine.trim();
   const guidance=guidanceLines.join("\n").trim();
   if(lines.length!==2||!syllableLine||!ipa||!/^\/[^/\n]+\/$/u.test(ipa)||!guidance||!(status==="RETRY"||status==="CORRECT"||status==="UNCERTAIN"))return null;
   const syllables=syllableLine.split("·").map(s=>s.trim()).map(s=>({text:s.replace(/^\[|\]$/g,""),stress:/^\[[^\[\]]+\]$/u.test(s)}));
