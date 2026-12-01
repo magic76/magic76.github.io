@@ -1535,3 +1535,51 @@ test("reading opening tool completion does not send a second welcome",async()=>{
   assert.equal(session.beginReading(),false);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("AI reading opening keeps microphone protected until an accepted article and welcome",async()=>{
+ resetSockets();const {deps}=makeDeps([]);
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+  openingPrompt:"Welcome and generate an article",protectOpening:true,requireOpeningAudio:true,openingRequiresQuote:true,
+  tools:[{functionDeclarations:[{name:"render_reply",description:"Display article",parameters:{type:"OBJECT",properties:{}}}]}],
+  onToolCall:()=>({ok:true,displayed:true})});
+ const starting=session.start(),socket=await waitForSocket(0);
+ const noise=()=>session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(.2)}});
+ const openings=()=>socket.sent.filter(m=>m.clientContent);
+ const audio=()=>socket.sent.filter(m=>m.realtimeInput?.audio);
+ const pcm=Buffer.alloc(2400).toString("base64");
+ const spoken=()=>socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:pcm}}]},turnComplete:true}});
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  noise();assert.equal(audio().length,0);
+  spoken();await session.waitForPlaybackDrain(1000);await wait(50);
+  assert.equal(openings().length,2,"a welcome alone is not a complete reading opening");
+  assert.match(openings()[1].clientContent.turns[0].parts[0].text,/initial reading article has not been displayed/);
+  noise();assert.equal(audio().length,0);
+  socket.message({toolCall:{functionCalls:[{id:"article",name:"render_reply",args:{blocks:[{kind:"quote",parts:["A fresh paragraph."]}]}}]},serverContent:{turnComplete:true}});
+  assert.equal(openings().length,2);
+  assert.equal(session.activeAttempt.openingProtected,true);
+  noise();assert.equal(audio().length,0);
+  spoken();await session.waitForPlaybackDrain(1000);await wait(50);
+  assert.equal(session.activeAttempt.openingProtected,false);
+  noise();assert.equal(audio().length,1);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("AI reading opening timeout never tells the teacher to wait silently for learner speech",async()=>{
+ resetSockets();const {deps}=makeDeps([]);
+ let expire;
+ deps.setTimeout=(fn,ms)=>{if(ms===30000){expire=fn;return -1;}return setTimeout(fn,ms);};
+ deps.clearTimeout=id=>{if(id!==-1)clearTimeout(id);};
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+  openingPrompt:"Generate article",protectOpening:true,requireOpeningAudio:true,openingRequiresQuote:true,
+  tools:[{functionDeclarations:[{name:"render_reply",description:"Display article",parameters:{type:"OBJECT",properties:{}}}]}]});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(typeof expire,"function");expire();
+  assert.equal(session.activeAttempt.openingProtected,false);
+  assert.equal(session.interruptPending,false);
+  assert.equal(session.getHealthSnapshot().openingDecision,"article-timeout");
+  assert.equal(socket.sent.filter(m=>m.clientContent).length,1);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
