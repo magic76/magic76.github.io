@@ -227,7 +227,8 @@ export class TalkSession {
     if(!text){this.stop("No output transcription; cannot continue scene");return;}
     this.rememberScene(this.options.roles[index].name,text);
     this.debateActor=index;
-    if(this.sceneStep>=this.scene.steps.length){this.stop("Scene complete",true);return;}
+    // Keep the last speaker interruptible until the final queued audio has played.
+    // sceneNext closes the session after that drain if no further step remains.
     this.phase="draining";
     this.active=-2;
     this.deps.clear(this.timeout);

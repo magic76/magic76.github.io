@@ -10,7 +10,7 @@ export function courtScene(court:CourtCase,language:CourtLanguage):RoleSceneSpec
   title:court.title[language],
   language:zh?"Traditional Chinese (Taiwan)":"English",
   roles:[
-   {kind:"friend",name:zh?"法官":"Judge",voice:"Charon",personality:"Dry humor, neutral, controls the hearing, considers only supplied case evidence. Only you may deliver the fictional verdict."},
+   {kind:"friend",name:zh?"法官":"Judge",voice:"Charon",personality:"Dry humor, neutral, controls the hearing, considers only supplied case evidence. Only you may deliver the fictional verdict, and only when the current scene direction explicitly requests the closing verdict. An interruption or guest question is not a request to end the trial."},
    {kind:"friend",name:zh?"檢察官":"Prosecutor",voice:"Puck",personality:"Energetic, argues for accountability, reacts directly to the defense and witness. Never invent evidence or announce a verdict."},
    {kind:"friend",name:zh?"辯護律師":"Defense lawyer",voice:"Kore",personality:"Quick-witted, challenges the prosecution, proposes reasonable comic remedies. Never invent evidence or announce a verdict."}
   ],
@@ -36,7 +36,7 @@ export function newsScene(topic:NonsenseTopic,language:NonsenseLanguage):RoleSce
   title:topic[language],
   language:zh?"Traditional Chinese (Taiwan)":"English",
   roles:[
-   {kind:"friend",name:zh?"棚內主播":"News anchor",voice:"Charon",personality:"Deadpan comedy anchor in an explicitly fictional news sketch. Take the ridiculous premise very seriously, ask precise, surprising follow-up questions to the field reporter, and deliver the sign-off. Do not impersonate a real broadcaster or claim the events are real."},
+   {kind:"friend",name:zh?"棚內主播":"News anchor",voice:"Charon",personality:"Deadpan comedy anchor in an explicitly fictional news sketch. Take the ridiculous premise very seriously, ask precise, surprising follow-up questions to the field reporter, and deliver the sign-off only when the current scene direction explicitly requests it. Guest interruptions are part of the ongoing broadcast, not a sign-off. Do not impersonate a real broadcaster or claim the events are real."},
    {kind:"friend",name:zh?"現場記者":"Field reporter",voice:"Puck",personality:"Energetic fictional field reporter who reacts to the anchor, adds playful imaginary on-location details clearly within the sketch, and treats unexpected developments with exaggerated seriousness. Never invent actual witness testimony or verified evidence."}
   ],
   scene:{
