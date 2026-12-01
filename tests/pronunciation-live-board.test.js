@@ -174,3 +174,26 @@ test("pronunciation coach checks fine-grained audible contrasts and explains spe
  assert.match(page,/proactively call render_reply once before or during the spoken feedback/);
  assert.match(page,/Casual questions and greetings do not require a board/);
 });
+
+test("strict pronunciation has its own teaching strategy and demands a specific audio assessment",()=>{
+ const policy=read("web-spa/src/teacher/teacherPolicy.ts");
+ assert.match(page,/conversationMode:"practice",focus:"pronunciation"/);
+ const start=policy.indexOf('if(input.focus==="pronunciation")return [');
+ const end=policy.indexOf(" const teaching=",start);
+ assert.ok(start>=0&&end>start);
+ const specialized=policy.slice(start,end);
+ assert.match(specialized,/teacherIdentityPrompt\(\{\.\.\.input\.profile,personality:/);
+ assert.match(specialized,/Strict evidence-based correction is the priority/);
+ assert.match(specialized,/teacherLanguageRule/);
+ assert.match(specialized,/buildPacePrompt/);
+ assert.match(specialized,/teacherLanguageGuidance/);
+ assert.doesNotMatch(specialized,/at most ONE|teacherNaturalRhythmPrompt|input\.profile\.teachingStrategy/);
+ assert.match(page,/Every actual reading or pronunciation retry requires a specific evidence-based pronunciation assessment/);
+ assert.match(page,/Start with the assessment, never with compliments or approval filler/);
+ assert.match(page,/A comprehensible utterance is not proof/);
+ assert.match(page,/If you hear no definite error, name a particular word or phrase you could actually assess/);
+ assert.match(page,/If audio evidence is insufficient, say so directly and ask for a short repeat/);
+ assert.match(page,/ask for a short targeted retry before suggesting a new article/);
+ assert.match(page,/Do not keep inviting the learner to choose another passage or ask questions instead of correcting/);
+ assert.match(page,/If the learner wants to continue reading, change the topic, or move on, respect that choice/);
+});

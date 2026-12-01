@@ -42,10 +42,19 @@ export function roleplayInstruction(input:{language:string;scene:string;goals:st
 /** Android App parity: teachingMode controls language scaffolding; conversationMode controls correction cadence. */
 export function buildTeacherSessionPolicy(input:{language:string;scene:string;goals:string[];rolePrompt?:string;
  mode:TeacherSessionMode;profile:TeacherProfile;teachingMode:TeachingMode;
- conversationMode:ConversationMode;languageStyle:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;level:string;nativeLanguage:NativeLanguage;learnerSpeakingLevel:LearnerSpeakingLevel}){
+ conversationMode:ConversationMode;focus?:"pronunciation";languageStyle:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;level:string;nativeLanguage:NativeLanguage;learnerSpeakingLevel:LearnerSpeakingLevel}){
  if(input.mode==="roleplay")return [teacherLanguageRule(input.language,input.nativeLanguage,"immersion"),roleplayInstruction({...input,memory:buildRoleplayMemoryContext(input.language)}),buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent),buildPacePrompt(input.speakingPace)].filter(Boolean).join("\n");
  const nativeLang=nativeLanguageName(input.nativeLanguage);
  const locale=buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent);
+ // Dedicated reading instruction: do not inherit generic conversation
+ // correction limits or the persona's casual-chat teaching strategy.
+ if(input.focus==="pronunciation")return [
+  teacherLanguageRule(input.language,input.nativeLanguage,input.teachingMode,input.learnerSpeakingLevel),
+  teacherIdentityPrompt({...input.profile,personality:"Attentive, exacting, direct and respectful.",teachingStrategy:"Listen closely to actual learner audio and teach precise pronunciation. Strict evidence-based correction is the priority, not casual chat or encouragement."}),
+  "Target language: "+input.language+". Native language: "+nativeLang+". Initial reading difficulty: "+input.level+".",
+  locale,buildPacePrompt(input.speakingPace),
+  teacherLanguageGuidance(input.learnerSpeakingLevel,input.nativeLanguage,input.language,input.teachingMode)
+ ].filter(Boolean).join("\n");
  const teaching=input.teachingMode==="beginner"?[
   "[TEACHING MODE: BEGINNER — native-language step-by-step support]",
   "Lead with brief explanations in "+nativeLang+" and model one very short, useful sentence in "+input.language+".",
