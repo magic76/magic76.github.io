@@ -6,8 +6,8 @@ const read=file=>readFileSync(resolve(__dirname,"..",file),"utf8");
 
 test("mobile home effects preserve slides, carousel timing, shortcuts and existing entry links",()=>{
  const home=read("web-spa/src/pages/MobileHomePage.tsx");
- assert.ok(home.includes('const SLIDES=["learn","zoe","friends","game","pronunciation"]'));
- assert.ok(home.includes("CAROUSEL_INTERVAL_MS=11000"));
+ assert.ok(home.includes('const SLIDES=["learn","pronunciation","zoe","friends","game"]'));
+ assert.ok(home.includes("CAROUSEL_INTERVAL_MS=5000"));
  const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
  assert.match(home,/HOME_SHORTCUTS as APPS/);
  assert.equal((shortcuts.match(/\{id:"/g)||[]).length,6);
@@ -30,9 +30,9 @@ test("no duplicate homepage chat bubble; single direct-chat CTA plus a friend di
  assert.doesNotMatch(art,/cmh-friend-invite|cmh-friend-pop|cmh-chat-pop-last/);
  assert.doesNotMatch(hero,/cmh-chat-pop-last/);
  assert.match(home,/const ZOE_VOICE="\/friend\/live\?id=zoe&from=home&entry=bubble"/);
- assert.match(home,/<Link to=\{voiceDestination\} tabIndex=\{activeSlide===1\?0:-1\} className="cmh-zoe-primary"/);
+ assert.match(home,/<Link to=\{voiceDestination\} tabIndex=\{activeSlide===2\?0:-1\} className="cmh-zoe-primary"/);
  assert.match(home,/cmh-chat-pop-first/,"retain the non-interactive decoration markup");
- assert.match(home,/to="\/chat" state=\{\{openFriendDirectory:true\}\} tabIndex=\{activeSlide===1\?0:-1\} className="cmh-zoe-secondary"/);
+ assert.match(home,/to="\/chat" state=\{\{openFriendDirectory:true\}\} tabIndex=\{activeSlide===2\?0:-1\} className="cmh-zoe-secondary"/);
  assert.match(home,/cmh-scene cmh-zoe-scene cmh-learn-art/);
  assert.match(home,/<div className="cmh-learn-portrait"><img className="cmh-zoe-photo"/);
  assert.match(hero,/:is\(\.cmh-slide-learn,\.cmh-zoe\) \.cmh-learn-portrait\{/);
