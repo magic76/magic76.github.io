@@ -22,6 +22,7 @@ const events=new Set([
   "fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_identity_shared","fortune_identity_feedback","fortune_identity_copy_link",
   "gemini_key_missing","gemini_key_verified",
   "guest_trial_entry_view","guest_trial_unavailable","guest_trial_start_click","guest_trial_mic_denied","guest_trial_setup_failed",
+  "guest_trial_voice_ready","guest_trial_voice_audio","guest_trial_voice_spoke","guest_trial_voice_exchange",
   "guest_trial_token_issued","guest_trial_token_failed","guest_trial_connected","guest_trial_connect_failed","guest_trial_ended","guest_trial_diagnostic",
   "home_friend_chat","home_friend_journey","home_entry_click","explore_entry_click","menu_open","menu_item_click","route_load_error","route_asset_error_context",
   "pwa_install_view","pwa_install_click","pwa_install_dismiss","pwa_install_success",
@@ -77,7 +78,7 @@ export async function onRequestPost({request,env}:Context):Promise<Response>{
   if(typeof value.event!=="string"||!events.has(value.event)||
      typeof value.visitorId!=="string"||!identifier.test(value.visitorId)||
      typeof value.sessionId!=="string"||!identifier.test(value.sessionId)||
-     typeof value.detail!=="string"||!(value.event==="home_friend_chat"?homeFriendStage.test(value.detail):value.event==="home_friend_journey"?homeFriendJourney.test(value.detail):value.event==="route_asset_error_context"?routeAssetContexts.has(value.detail):value.event==="guest_trial_diagnostic"?guestDiagnostics.has(value.detail):details.has(value.detail)&&!guestDiagnostics.has(value.detail))||
+     typeof value.detail!=="string"||!(value.event==="home_friend_chat"?homeFriendStage.test(value.detail):value.event==="home_friend_journey"?homeFriendJourney.test(value.detail):value.event==="route_asset_error_context"?routeAssetContexts.has(value.detail):value.event==="guest_trial_diagnostic"?guestDiagnostics.has(value.detail):value.event.startsWith("guest_trial_voice_")?["teacher","friend"].includes(value.detail):details.has(value.detail)&&!guestDiagnostics.has(value.detail))||
      (value.platform!==undefined&&(typeof value.platform!=="string"||!platforms.has(value.platform)))){
     return json({error:"Invalid event"},400);
   }

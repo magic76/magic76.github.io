@@ -46,7 +46,7 @@ test("export uses a strict aggregate allowlist and strips sensitive keys and poi
  const payload=buildUsageExport(data,7,{id:"chat",label:"老師／朋友／Souls 聊天"},[
   {day:"2026-11-11",count:2,token:"LEAK_BARS"},{day:"2026-11-12",count:10}
  ],12,new Date("2026-11-13T05:00:00.000Z"));
- assert.deepEqual(Object.keys(payload),["exportedAt","source","days","category","generatedAt","headlines","journey","platforms","chatFunnel","entryClicks","categoryBars","categoryEventTotal","eventUsers","rows","caveats"]);
+ assert.deepEqual(Object.keys(payload),["exportedAt","source","days","category","generatedAt","headlines","journey","retention","platforms","chatFunnel","entryClicks","categoryBars","categoryEventTotal","eventUsers","rows","caveats"]);
  assert.deepEqual(Object.keys(payload.headlines),["activeUsers","previousActiveUsers","chatUsers","previousChatUsers","effectiveConversations","appOpened"]);
  assert.deepEqual(Object.keys(payload.rows[0]),["day","event","detail","count","users"]);
  assert.deepEqual(Object.keys(payload.categoryBars[0]),["day","count"]);
@@ -166,3 +166,18 @@ test("homepage journey export accepts only ordered stage enums, never a conversa
  assert.deepEqual(payload.rows.filter(row=>row.event==="home_friend_journey").map(row=>row.detail),details);
  assert.doesNotMatch(usageExportCsv(payload),/private topic|resume_second/);
 });
+
+ test("mature retention is projected without exposing source objects or fabricating a zero rate",()=>{
+ const {data,secrets}=fixture();
+ data.retention={d1:{eligible:100,returned:12,...secrets},d7:{eligible:0,returned:0,...secrets}};
+ const payload=buildUsageExport(data,7,{id:"all",label:"所有有效互動"},[],0);
+ assert.deepEqual(payload.retention,{d1:{eligible:100,returned:12,rate:12},d7:null});
+ assert.match(usageExportSummary(payload),/D1 12\/100 \(12%\)/);
+ for(const leak of Object.values(secrets))assert.ok(!JSON.stringify(payload.retention).includes(leak));
+ });
+ test("new voice stages accept only role enums",()=>{
+ const {data}=fixture();
+ for(const event of ["guest_trial_voice_ready","guest_trial_voice_audio","guest_trial_voice_spoke","guest_trial_voice_exchange"])for(const detail of ["teacher","friend","private topic",""])data.rows.push({day:"2026-11-12",event,detail,count:1,users:1});
+ const payload=buildUsageExport(data,7,{id:"guest",label:"免費試用"},[],0);
+ assert.equal(payload.rows.filter(row=>row.event.startsWith("guest_trial_voice_")).length,8);
+ });

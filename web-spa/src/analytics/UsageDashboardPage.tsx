@@ -158,6 +158,10 @@ return Array.from({length:days},(_,i)=>{
     ].map(x=><article key={x.event} className="usage-guest-metric"><small>{x.label}</small><strong>{num(total(rows,x.event))}</strong><span>{x.hint}</span></article>)}
    </div>
    <p className="usage-explain">以上百分比只比較事件總次數，不是同一批訪客的精準轉換率；瀏覽器停用統計、重試或遺失事件都會影響結果。</p>
+   <div className="usage-guest-overview" aria-label="新版純語音體驗">
+    {["guest_trial_voice_ready","guest_trial_voice_audio","guest_trial_voice_spoke","guest_trial_voice_exchange"].map((event,i)=><article key={event} className="usage-guest-metric"><small>{["語音已就緒","AI 開始播放","使用者語音已辨識","有效雙向回合"][i]}</small><strong>{num(total(rows,event))}</strong><span>新版純語音事件</span></article>)}
+   </div>
+   <p className="usage-explain">新版階段只計語音、不含文字，每次工作階段各計一次；不是逐人漏斗，無歷史回填。AI 播放開始不保證裝置有聲，朗讀等模式也不必先由 AI 開口。</p>
    <details className="usage-fold usage-inline-fold"><summary>角色、失敗原因與對話時長</summary>
    <div className="usage-feature-list">
     {(["teacher","friend"] as const).map(role=><div className="usage-feature" key={role}>
