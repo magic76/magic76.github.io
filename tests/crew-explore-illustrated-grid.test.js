@@ -48,18 +48,17 @@ test("Illustrations reuse official timeline portraits without decorative network
  assert.match(css,/focus-visible/);
 });
 
-test("All eight non-Timeline cards use local 3:2 Explore illustrations",()=>{
+test("Remaining non-Timeline cards use local 3:2 Explore illustrations",()=>{
  const page=read("web-spa/src/pages/CrewSectionPage.tsx");
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");
- const photoKinds=["fortune","games","story","research","circle","mate","town","magic"];
+ const photoKinds=["fortune","games","story","research","circle","mate","souls"];
  assert.match(art,/src=\{"\/assets\/explore\/"\+kind\+"\.webp"\}/);
  for(const kind of photoKinds){
   const url=`/assets/explore/${kind}.webp`;
   assert.equal("/assets/explore/"+kind+".webp",url);
   assert.ok(art.includes(`"${kind}"`),`missing kind for ${url}`);
-  if(kind==="magic")assert.match(page,/data-kind=\{kind\}/);
-  else if(["mate","town"].includes(kind))assert.doesNotMatch(page,new RegExp(`data-kind="${kind}"`));
+  if(kind==="mate")assert.doesNotMatch(page,new RegExp(`data-kind="${kind}"`));
   else assert.match(page,/data-kind=\{kind\}/);
  }
  assert.doesNotMatch(page,/<ExploreArtwork kind="town"\/>/);

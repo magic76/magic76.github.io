@@ -51,7 +51,7 @@ const BriefingBoardPage=lazy(()=>import("./briefing/BriefingBoardPage").then(m=>
 const ShortsProfilePage=lazy(()=>import("./teacher/ShortsProfilePage").then(m=>({default:m.ShortsProfilePage})));
 const ShortsPage=lazy(()=>import("./teacher/ShortsPage").then(m=>({default:m.ShortsPage})));
 const MatePage=lazy(()=>withNamespace("mate",import("./mate/MatePage")).then(m=>({default:m.MatePage})));
-const CrewTownPage=lazy(()=>import("./town/Town3DPage").then(m=>({default:m.Town3DPage})));
+
 const AiTalkLab=lazy(()=>import("./labs/AiTalkLab").then(m=>({default:m.AiTalkLab})));
 const SandboxLab=lazy(()=>import("./sandbox/SandboxLab").then(m=>({default:m.SandboxLab})));
 const SoulsPage=lazy(()=>withNamespace("voice",import("./souls/SoulsPage")).then(m=>({default:m.SoulsPage})));
@@ -102,7 +102,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/explore" element={<AppChrome product="home"><CrewSectionPage section="explore"/></AppChrome>}/>
 <Route path="/discover" element={<Navigate to="/explore" replace/>}/>
  <Route path="/mate" element={<AppChrome product="home"><MatePage/></AppChrome>}/>
-<Route path="/town" element={<AppChrome product="home"><CrewTownPage/></AppChrome>}/>
+<Route path="/town" element={<Navigate to="/explore" replace/>}/>
 <Route path="/magic" element={<Navigate to="/explore" replace/>}/>
  <Route path="/souls" element={<AppChrome product="home"><SoulsPage/></AppChrome>}/>
 <Route path="/learn" element={<AppChrome product="teacher"><CrewSectionPage section="learn"/></AppChrome>}/>

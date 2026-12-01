@@ -38,7 +38,7 @@ function recordExploreEntry(to:string){
  const root=to.split(/[?#]/,1)[0].split("/")[1];
  const category={
   fortune:"fortune",timeline:"timeline",games:"play",story:"story",research:"briefing",
-  circle:"circle",town:"town",magic:"magic",mate:"mate",teacher:"learn"
+  circle:"circle",mate:"mate",teacher:"learn"
  } as const;
  const detail=category[root as keyof typeof category];
  if(detail)trackUsageEvent("explore_entry_click",detail);

@@ -4,9 +4,17 @@ const fs=require("node:fs");
 const path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 
-test("retired Magic and Creature Lab are no longer exposed",()=>{
+test("retired Town, Magic and Creature Lab are no longer exposed",()=>{
  const app=read("web-spa/src/App.tsx");
- assert.doesNotMatch(app,/import\("\.\/magic\/MagicPage"\)/);
+ assert.doesNotMatch(app,/import\("\.\/(?:magic|town)\//);
+ assert.match(app,/<Route path="\/town" element={<Navigate to="\/explore" replace\/>}\/>/);
+ for(const name of ["town","magic"])assert.equal(fs.existsSync(path.join(__dirname,"../web-spa/src",name)),false,name+" source removed");
+ const pkg=JSON.parse(read("package.json")),lock=JSON.parse(read("package-lock.json"));
+ for(const dep of ["three","@react-three/fiber","@react-three/drei","@types/three"]){
+  assert.ok(!pkg.dependencies?.[dep]&&!pkg.devDependencies?.[dep]);
+  assert.ok(!Object.keys(lock.packages).some(key=>key.endsWith("/node_modules/"+dep)||key==="node_modules/"+dep));
+ }
+ assert.ok(pkg.dependencies["pinyin-pro"],"Mandarin learning stays available");
  assert.match(app,/<Route path="\/magic" element={<Navigate to="\/explore" replace\/>}\/>/);
  for(const file of ["CrewSectionPage.tsx","HomePage.tsx","DesktopHomePage.tsx","MobileHomePage.tsx"]){
   assert.doesNotMatch(read("web-spa/src/pages/"+file),/creatureLabHref|CreatureLabResume|creatureProgress|to="\/magic"|to:"\/magic"/);

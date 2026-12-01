@@ -2,7 +2,7 @@
  * Local, build-copied Explore illustrations. Timeline retains its original
  * portraits; the other destinations share static 3:2 public assets (not JS imports).
  */
-export type ExploreKind="fortune"|"timeline"|"games"|"story"|"research"|"circle"|"mate"|"town"|"magic"|"souls";
+export type ExploreKind="fortune"|"timeline"|"games"|"story"|"research"|"circle"|"mate"|"souls";
 export function ExploreArtwork({kind}:{kind:ExploreKind}){
  if(kind==="timeline")return <div className="crew-explore-life" aria-hidden="true">
   <div className="crew-explore-life-track"/>
