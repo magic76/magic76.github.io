@@ -703,13 +703,28 @@
     if(this.options.onOpeningProtectionChange)this.options.onOpeningProtectionChange(false);
   };
 
+  LiveSession.prototype._expectsOpeningQuote=function(attempt){
+    return this.options.openingRequiresQuote===true&&!!attempt&&
+      (attempt.toolNames||[]).indexOf("render_reply")!==-1;
+  };
+
   LiveSession.prototype._protectOpening=function(attempt){
+    if(attempt.openingTimer!=null)this._deps.clearTimeout(attempt.openingTimer);
     attempt.openingProtected=true;
     this.preSetupFrames=[];
     this.preSetupSamples=0;
     var self=this;
     attempt.openingTimer=this._deps.setTimeout(function(){
       if(!self._isActiveAttempt(attempt)||!attempt.openingProtected)return;
+      if(self._expectsOpeningQuote(attempt)){
+        // Do not send a silent interrupt that tells the tutor to wait for speech
+        // when the opening article is still being generated.
+        self.openingSettled=true;
+        self.openingDecision=attempt.openingQuoteAccepted?"opening-audio-timeout":"article-timeout";
+        self._releaseOpeningProtection(attempt);
+        self._status(attempt.openingQuoteAccepted?"老師開場逾時，可以直接朗讀":"老師尚未顯示短文，請重新出題");
+        return;
+      }
       if(self.options.requireOpeningAudio&&!self.openingSettled){
         if(self._canRetryOpeningConnection()){
           self._beginRecovery(attempt,"opening-audio-timeout",new Error("Teacher opening did not produce audio"));
@@ -718,14 +733,14 @@
         self.openingDecision="no-audio";
       }
       self.interrupt();
-    },this.options.manualReading?30000:15000);
+    },this.options.manualReading||this._expectsOpeningQuote(attempt)?30000:15000);
     if(this.options.onOpeningProtectionChange)this.options.onOpeningProtectionChange(true);
     this._status(this.options.requireOpeningAudio?"老師正在準備開場…":"朋友正在準備開場…");
   };
 
-  LiveSession.prototype._sendOpening=function(attempt){
+  LiveSession.prototype._sendOpening=function(attempt,overridePrompt){
     if(!this._isActiveAttempt(attempt)||this.openingSent)return;
-    var prompt=(this.options.openingPrompt||"").trim();
+    var prompt=(overridePrompt||this.options.openingPrompt||"").trim();
     if(!prompt){this.openingDecision="not-requested";return;}
     this.openingAttempts++;
     try{
@@ -1193,14 +1208,14 @@
       this.options.onGenerationComplete(this.outputTurn);
     }
     if(turnComplete){
-      if(this.options.manualReading&&attempt.readingToolPending&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
+      if((this.options.manualReading&&attempt.readingToolPending||attempt.openingProtected&&this._expectsOpeningQuote(attempt)&&attempt.openingToolPending)&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
         // Tool acknowledgment is not the end of a reading or opening response.
         // Retain input and wait for the audio that follows the board update.
-        attempt.readingToolPending=false;
+        attempt.readingToolPending=false;attempt.openingToolPending=false;
         if(attempt.readingPending)this._armTurnWatchdog(attempt);
         return;
       }
-      attempt.readingToolPending=false;
+      attempt.readingToolPending=false;attempt.openingToolPending=false;
       // A tool-only, transcript-only or empty opening is not spoken audio.
       // Retry only after the server has ended that turn, never overlap replies.
       if(attempt.openingProtected&&this.options.requireOpeningAudio&&!this.openingSettled&&!this.interruptPending){
@@ -1211,7 +1226,8 @@
         if(this.options.onOutputTranscript)this.options.onOutputTranscript("");
         if(this.openingAttempts<2){
           this.openingSent=false;
-          this._sendOpening(attempt);
+          if(this._expectsOpeningQuote(attempt))this._protectOpening(attempt);
+          this._sendOpening(attempt,this._expectsOpeningQuote(attempt)&&attempt.openingQuoteAccepted?"Give the brief spoken welcome for the article already displayed. Do not generate another article. Then listen.":undefined);
           return;
         }
         this.openingSettled=true;
@@ -1269,6 +1285,13 @@
         self.modelSpeaking=false;
         if(readingReviewed){attempt.readingPending=false;if(self.options.onReadingPhase)self.options.onReadingPhase("ready");}
         else if(attempt.readingPending)self._armTurnWatchdog(attempt);
+        if(attempt.openingProtected&&self._expectsOpeningQuote(attempt)&&!attempt.openingQuoteAccepted&&self.openingAttempts<2){
+          self.openingSent=false;
+          self.openingSettled=false;
+          self._protectOpening(attempt);
+          self._sendOpening(attempt,"The initial reading article has not been displayed. Now call render_reply with exactly one quote containing the full fresh paragraph for the requested topic and initial difficulty. Do not repeat the welcome. Briefly invite the learner to read after the tool succeeds.");
+          return;
+        }
         self._releaseOpeningProtection(attempt);
         if(self.options.onSpeaking)self.options.onSpeaking(false);
         self._status(self.textOnly?"可以繼續輸入訊息":"你可以直接繼續說");
@@ -1329,6 +1352,13 @@
         var result;
         try{result=self.options.onToolCall(call)||{ok:true};}
         catch(_){result={ok:false,error:"tool-rejected"};}
+        if(attempt.openingProtected&&self._expectsOpeningQuote(attempt)){
+          attempt.openingToolPending=true;
+          if(call.name==="render_reply"&&result.ok===true&&result.displayed===true&&
+             call.args&&Array.isArray(call.args.blocks)&&call.args.blocks.some(function(block){
+               return block&&block.kind==="quote"&&Array.isArray(block.parts)&&typeof block.parts[0]==="string"&&block.parts[0].trim();
+             }))attempt.openingQuoteAccepted=true;
+        }
         responses.push({id:call.id,name:call.name,response:result});
       });
       if(responses.length){
@@ -1615,10 +1645,10 @@
       if(this.recoveryStarted){this.recoveryStarted=false;if(this.options.onRecovered)this.options.onRecovered({model:this.model,resumed:!!attempt.resumed});}
       return;
     }
-    this._startCapture();
     // Other products retain the existing early-learner-speech priority.
     var protectedOpening=!attempt.resumed&&this._wantsProtectedOpening();
     if(protectedOpening)this._protectOpening(attempt);
+    this._startCapture();
     var hadBufferedSpeech=!protectedOpening&&this._flushPreSetupAudio(attempt);
     if(hadBufferedSpeech&&!this.openingSent){
       this.openingSent=true;
