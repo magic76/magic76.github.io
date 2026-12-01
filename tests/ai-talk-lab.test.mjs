@@ -510,3 +510,18 @@ test("two-role news scene runs without a human response and signs off",()=>{
  assert.deepEqual(f.events.at(-1),["finished","Scene complete",true]);
  assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
 });
+
+test("scene socket setup never includes other actors' private personality context",()=>{
+ const f=fixture("text",false,undefined,undefined,courtPlan);
+ f.s.options.roles.forEach((role,i)=>role.personality="PRIVATE_ACTOR_"+i);
+ openScene(f);
+ f.sockets.forEach((socket,i)=>{
+  const prompt=socket.sent[0].setup.systemInstruction.parts[0].text;
+  assert.ok(prompt.includes("PRIVATE_ACTOR_"+i));
+  for(let j=0;j<f.sockets.length;j++)if(j!==i)assert.ok(!prompt.includes("PRIVATE_ACTOR_"+j));
+ });
+ f.frame(0,"Public accusation");f.complete(0);fire(f,1050);
+ const relay=JSON.stringify(f.sockets[1].sent.at(-1));
+ assert.ok(relay.includes("Public accusation"));assert.doesNotMatch(relay,/PRIVATE_ACTOR_/);
+ f.s.stop();
+});

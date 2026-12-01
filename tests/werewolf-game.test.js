@@ -209,3 +209,55 @@ test("Live referee does not echo the human, and hides non-speech token artifacts
  assert.match(source,/NEVER repeat, paraphrase, quote or read back/);
  assert.match(source,/voice:normalizeLiveVoice\(voiceChoice\)/);
 });
+
+function loadDebate(){
+ const raw=fs.readFileSync(path.resolve(__dirname,"../web-spa/src/games/wolfDebatePlan.ts"),"utf8");
+ const code=stripTypeScriptTypes(raw.replace(/^import .*$/gm,""),{mode:"strip"}).replace(/^export /gm,"");
+ return new Function("npcWolfView","recordSpeech",code+"\nreturn {makeWolfDebate,recordWolfDebateLine};")(G.npcWolfView,G.recordSpeech);
+}
+test("multi-role wolf debate selects only living NPCs, isolates role knowledge and rotates cast",()=>{
+ const D=loadDebate();
+ const day=G.takeNightAction(G.makeWolfGame(rng,"seer"),{kind:"check",target:"zoe"},rng);
+ assert.equal(day.phase,"day");
+ day.privateNotes=["HUMAN_PRIVATE_SENTINEL"];
+ for(const p of day.players)if(!p.human)day.seerFindings[p.id]=["PRIVATE_"+p.id];
+ const plan=D.makeWolfDebate(day,"zh");
+ assert.ok(plan.actorIds.length>=2&&plan.actorIds.length<=3);
+ assert.equal(plan.spec.roles.length,plan.actorIds.length);
+ assert.equal(new Set(plan.spec.roles.map(r=>r.voice)).size,plan.actorIds.length);
+ const context=JSON.parse(plan.spec.scene.context);
+ assert.ok(context.players.every(p=>!Object.hasOwn(p,"role")));
+ assert.doesNotMatch(plan.spec.scene.context,/PRIVATE_|humanRole|seerFindings|privateNotes/);
+ plan.actorIds.forEach((id,i)=>{
+  assert.ok(day.players.some(p=>p.id===id&&p.alive&&!p.human));
+  const prompt=plan.spec.roles[i].personality;
+  assert.ok(prompt.includes("PRIVATE_"+id));
+  for(const other of day.players.filter(p=>p.id!==id))assert.ok(!prompt.includes("PRIVATE_"+other.id));
+  assert.ok(!prompt.includes("HUMAN_PRIVATE_SENTINEL"));
+ });
+ let next=day;
+ for(let i=0;i<plan.actorIds.length;i++)next=D.recordWolfDebateLine(next,plan,i,"I suspect someone.");
+ assert.equal(next.entries.length,day.entries.length+plan.actorIds.length);
+ const rotated=D.makeWolfDebate(next,"zh");
+ if(day.players.filter(p=>p.alive&&!p.human).length>plan.actorIds.length)assert.ok(rotated.actorIds.some(id=>!plan.actorIds.includes(id)));
+ assert.equal(D.recordWolfDebateLine(next,plan,999,"fake"),next);
+ assert.equal(D.recordWolfDebateLine(next,plan,-1,"（語音回答，未收到字幕）"),next);
+ const eliminated={...next,players:next.players.map(p=>p.human?{...p,alive:false}:p)};
+ assert.equal(D.recordWolfDebateLine(eliminated,plan,-1,"spectator"),eliminated);
+ const vote=G.startWolfVote(next);
+ assert.equal(D.makeWolfDebate(vote,"en"),null);
+ assert.equal(D.recordWolfDebateLine(vote,plan,0,"late"),vote);
+ const later={...next,day:next.day+1};
+ assert.equal(D.recordWolfDebateLine(later,plan,0,"stale"),later);
+});
+test("wolf debate integrates verified lines without simultaneous narrator or voting",()=>{
+ const page=fs.readFileSync(path.resolve(__dirname,"../web-spa/src/games/WerewolfPage.tsx"),"utf8");
+ const scene=fs.readFileSync(path.resolve(__dirname,"../web-spa/src/games/RoleScene.tsx"),"utf8");
+ assert.match(page,/endVoice\(\);debateRef.current=plan/);
+ assert.match(page,/recordWolfDebateLine\(current,plan,index,text\)/);
+ assert.match(page,/game="werewolf" allowJoin=\{human!.alive\}/);
+ assert.match(page,/disabled=\{busy\|\|Boolean\(debate\)\}/);
+ assert.match(scene,/onLine\?\.\(index,text\)/);
+ assert.match(scene,/allowJoin&&run.current===current/);
+ assert.match(scene,/complete&&game!=="werewolf"/);
+});
