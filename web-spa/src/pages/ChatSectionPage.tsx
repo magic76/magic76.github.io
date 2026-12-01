@@ -109,3 +109,4 @@ export function ChatSectionPage(){
   </section>
  </SectionFrame>;
 }
+export default ChatSectionPage;

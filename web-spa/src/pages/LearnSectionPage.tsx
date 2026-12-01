@@ -50,3 +50,4 @@ export function LearnSectionPage(){
   </details>
  </SectionFrame>;
 }
+export default LearnSectionPage;

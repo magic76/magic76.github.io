@@ -67,10 +67,10 @@ const EnglishScenariosPage=lazy(()=>import("./teacher/EnglishScenariosPage").the
 const ConfusingWordsPage=lazy(()=>import("./teacher/ConfusingWordsPage").then(m=>({default:m.ConfusingWordsPage})));
 const LearningMaterialGate=lazy(()=>import("./teacher/LearningMaterialGate").then(m=>({default:m.LearningMaterialGate})));
 const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate").then(m=>({default:m.LearningLanguageGate})));
-const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage").then(m=>({default:m.ChatSectionPage})));
-const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")).then(m=>({default:m.LearnSectionPage})));
-const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage").then(m=>({default:m.ExploreSectionPage})));
-const MeSectionPage=lazy(()=>import("./pages/MeSectionPage").then(m=>({default:m.MeSectionPage})));
+const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage"));
+const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")));
+const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
+const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
 // zh-TW is the canonical *unprefixed* locale; old prefixed bookmarks still work.
 function ZhTwCanonicalRedirect(){

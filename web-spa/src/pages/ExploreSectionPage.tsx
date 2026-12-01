@@ -77,3 +77,4 @@ export function ExploreSectionPage(){
   </section>
  </SectionFrame>;
 }
+export default ExploreSectionPage;

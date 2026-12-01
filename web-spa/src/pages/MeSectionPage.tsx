@@ -70,3 +70,4 @@ export function MeSectionPage(){
   <p className="crew-section-footnote">{t("sectionHubs.me.footnote")}</p>
  </SectionFrame>;
 }
+export default MeSectionPage;
