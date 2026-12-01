@@ -60,7 +60,7 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(app,/path="\/games\/:gameId" /);
  assert.match(app,/path="\/games\/friend-gomoku" /);
  assert.match(home,/to="\/games"/);
- assert.match(read("web-spa/src/pages/CrewSectionPage.tsx"),/to:"\/games"/,"Explore must link directly to Games");
+ assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/to:"\/games"/,"Explore must link directly to Games");
  assert.match(game,/persistHistory:false/);
  assert.match(game,/sessionKind:"friend"/);
  assert.doesNotMatch(game,/conversationFlow:"friend"/);

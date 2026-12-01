@@ -37,7 +37,7 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
 });
 
 test("new sections link to existing real screens and preserve the main Shorts feed",()=>{
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  const home=read("web-spa/src/pages/HomePage.tsx");
  for(const url of ["/teacher/shorts","/chat","/friend/live?id=",
                    "/fortune","/timeline","/games","/story",

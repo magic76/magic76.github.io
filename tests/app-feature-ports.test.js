@@ -65,7 +65,7 @@ test("unified React router owns all Crew product surfaces",()=>{
 test("Teacher React mirrors native app feature names",()=>{
  const practice=fs.readFileSync(path.join(root,"web-spa/src/teacher/PracticePage.tsx"),"utf8");
  const learn=fs.readFileSync(path.join(root,"web-spa/src/teacher/LearnPage.tsx"),"utf8");
- const hub=fs.readFileSync(path.join(root,"web-spa/src/pages/CrewSectionPage.tsx"),"utf8");
+ const hub=fs.readFileSync(path.join(root,"web-spa/src/pages/LearnSectionPage.tsx"),"utf8");
  const tutor=fs.readFileSync(path.join(root,"web-spa/src/teacher/TutorPage.tsx"),"utf8");
  const combined=practice+"\n"+learn+"\n"+hub+"\n"+tutor;
  const zh=readUiLocale("teacher");
@@ -700,7 +700,7 @@ test("Crew Web resumes a single recent activity across Live, Story Shelf and For
  assert.ok(home.includes("sort((a,b)=>b.timestamp-a.timestamp)"));
  assert.ok(home.indexOf('t("continue")')<home.indexOf('t("android")'));
  assert.ok(chrome.includes('id:"me",to:"/me",icon:"profile"'),"My Crew must be visible in primary navigation");
- assert.ok(fs.readFileSync(path.join(root,"web-spa/src/pages/CrewSectionPage.tsx"),"utf8").includes('to:"/settings"'),"Settings must remain reachable via My Crew");
+ assert.ok(fs.readFileSync(path.join(root,"web-spa/src/pages/MeSectionPage.tsx"),"utf8").includes('to:"/settings"'),"Settings must remain reachable via My Crew");
  assert.ok(player.includes("story-page-progress"));
  assert.ok(player.includes("<summary>更多</summary>"));
  assert.ok(!player.includes("story-page-slider"));

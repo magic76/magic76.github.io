@@ -82,7 +82,7 @@ test("all Today entry points use the shared priority and do not invent duration"
  const next=read("web-spa/src/teacher/ContinueLearningCard.tsx");
  const planner=read("web-spa/src/teacher/learningCoordinator.ts");
  const course=read("web-spa/src/teacher/CoursePage.tsx");
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  assert.match(planner,/export function todayStep/);
  assert.match(planner,/learningMaterialAvailable\("vocabulary",targetLanguage\)&&dueVocabulary>0/);
  assert.match(planner,/if\(reviewFocus\)/);

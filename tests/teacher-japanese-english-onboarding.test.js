@@ -96,7 +96,7 @@ test("Japanese curriculum copy is used in the course map, briefing, daily focus 
 });
 test("teacher selection and study entry disclose Japanese native help without rewriting target language",()=>{
  const picker=fromTeacher("TeacherProfilePicker.tsx"),tutor=fromTeacher("TutorPage.tsx");
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const profileSource=fromTeacher("teacherProfileLocale.ts");
  const roster="emma alex james mia sophie lina oliver victor aria ruby leo nora kai olivia ethan chloe".split(" ");
  for(const id of roster)assert.match(profileSource,new RegExp('"'+id+'"\\s*:\\s*\\['),id+" Japanese teacher description");
