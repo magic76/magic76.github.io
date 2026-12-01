@@ -43,7 +43,7 @@ export function HomePortal({shortsFeed}:{shortsFeed?:ShortFeed|null}={}){
  const ready=useClientReady();
  const hasKey=ready&&Boolean(geminiKey());
  const trial=useGuestTrialQuota(!ready||hasKey);
- const exhausted=ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0;
+ const exhausted=ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0&&!(Number(trial.resumeUntil)>Date.now());
  const [deepLink,setDeepLink]=useState<ReturnType<typeof readHomeDeepLink>>({tab:null,friend:null,game:null,short:null});
  // A Shorts ID is active only when it matches a post from the validated network feed.
  const selectedPost=deepLink.short?shortsFeed?.posts.find(post=>post.id===deepLink.short)||null:null;

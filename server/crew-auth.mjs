@@ -1,6 +1,7 @@
+import {readVoiceWindow,resumableUntil} from "./voice-trial-window.mjs";
 /** Minimal server-side OAuth for Cloudflare Pages. Provider tokens are never stored. */
 const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",OAUTH="__Host-crew_oauth",SESSION="__Host-crew_session";
-const MEMBER_TRIAL_LIMIT=3;
+const MEMBER_TRIAL_LIMIT=5;
 const TAIPEI_OFFSET_SECONDS=8*3600;
 const taipeiDayStart=now=>Math.floor((now+TAIPEI_OFFSET_SECONDS)/86400)*86400-TAIPEI_OFFSET_SECONDS;
 const TTL=30*86400,PROVIDERS=["google","github"],COOKIE="Path=/; Secure; HttpOnly; SameSite=Lax";
@@ -177,6 +178,7 @@ export async function sessionInfo({request,env}){
     limit:MEMBER_TRIAL_LIMIT,
     ...(currentDay&&Number(usage?.used)>0?{lastUsedAt:updatedAt}:{})};
   }catch{/* Phase 3 migration is optional until rollout; never break existing login. */}
+  if(trial)try{const resumeUntil=resumableUntil(await readVoiceWindow(env.CREW_AUTH_DB,"member:"+user.id));if(resumeUntil)trial.resumeUntil=resumeUntil}catch{/* Worker may not be deployed yet. */}
  }
  let textTrial=null;
  if(user){

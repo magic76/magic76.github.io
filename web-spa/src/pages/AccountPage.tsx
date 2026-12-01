@@ -4,7 +4,7 @@ import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
 type User={id:string;name:string;provider:"google"|"github"};
-type Session={enabled:boolean;providers:{google:boolean;github:boolean};user:User|null;trial?:{used:number;limit:number;lastUsedAt?:number};textTrial?:{used:number;limit:number}};
+type Session={enabled:boolean;providers:{google:boolean;github:boolean};user:User|null;trial?:{used:number;limit:number;lastUsedAt?:number;resumeUntil?:number};textTrial?:{used:number;limit:number}};
 export function AccountPage(){
  const {t,i18n}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
@@ -46,7 +46,7 @@ export function AccountPage(){
     {state.trial&&<section className="crew-account-trial" aria-label={t("guestTrial.homeTitle")}>
       <strong>{t("guestTrial.homeTitle")}</strong>
       <p role="status">{t("auth.trialCount",{used:state.trial.used,limit:state.trial.limit})}</p>
-      {state.trial.used<state.trial.limit
+      {(state.trial.used<state.trial.limit||Number(state.trial.resumeUntil)>Date.now())
        ?<Link className="btn secondary small" to="/learn">{t("guestTrial.start")}</Link>
        :<p role="status">{t("guestTrial.usedMemberNoCount")}</p>}
      </section>}

@@ -505,11 +505,11 @@ test("five-minute trial stays consistent across Worker grants and client hard de
  const usage=fs.readFileSync(path.join(root,"web-spa/src/analytics/usage.ts"),"utf8");
  const config=fs.readFileSync(path.join(root,"web-spa/src/lib/guestTrial.ts"),"utf8");
  assert.match(backend,/const SESSION_SECONDS=300;/);
- assert.match(backend,/const MEMBER_TRIAL_LIMIT=3;/);
- assert.match(backend,/expireTime:discussion\?new Date\(now\+DISCUSSION_SECONDS\*1000\+10000\)\.toISOString\(\):new Date\(now\+310000\)/);
- assert.match(backend,/newSessionExpireTime:new Date\(now\+30000\)/);
+ assert.match(backend,/const MEMBER_TRIAL_LIMIT=5;/);
+ assert.match(backend,/expireTime:deadline\?new Date\(deadline\+10000\)\.toISOString\(\):discussion\?new Date\(now\+DISCUSSION_SECONDS\*1000\+10000\)\.toISOString\(\):new Date\(now\+310000\)/);
+ assert.match(backend,/newSessionExpireTime:deadline\?new Date\(Math\.min\(now\+30000,deadline\)\)\.toISOString\(\):new Date\(now\+30000\)/);
  assert.match(worker,/five-minute Guest Trial Worker/);
- assert.match(starter,/data\.seconds!==300/);
+ assert.match(starter,/data\.seconds>300/);
  assert.match(hook,/Math\.min\(300000/);
  assert.match(hook,/Math\.min\(300,grant\.seconds\|\|300\)/);
  assert.match(hook,/left>0&&left<=10/);
@@ -518,7 +518,7 @@ test("five-minute trial stays consistent across Worker grants and client hard de
  assert.match(config,/Number\(value\.seconds\)===300/);
 });
 
-test("member mode rejects replayed tickets and enforces three trials per Taipei day",async()=>{
+test("member mode rejects replayed tickets and enforces five trials per Taipei day",async()=>{
  const {createGuestTicket}=await import("../server/crew-guest-ticket.mjs");
  const {onRequestGet,onRequestPost}=await backend;
  const secret="testing-only-account-guest-secret-at-least-32-bytes";
@@ -565,7 +565,7 @@ test("member mode rejects replayed tickets and enforces three trials per Taipei 
   assert.equal(first.status,200);
   assert.equal((await first.json()).seconds,300);
   assert.equal((await onRequestPost({request:request(ticket),env:settings})).status,429);
-  for(let attempt=2;attempt<=3;attempt++){
+  for(let attempt=2;attempt<=5;attempt++){
    const next=await createGuestTicket(uid,secret);
    assert.equal((await onRequestPost({request:request(next),env:settings})).status,200,
     "account must allow trial "+attempt);
@@ -575,13 +575,13 @@ test("member mode rejects replayed tickets and enforces three trials per Taipei 
   const exhausted=await onRequestPost({request:request(exhaustedTicket),env:settings});
   assert.equal(exhausted.status,429);
   assert.equal((await exhausted.json()).code,"ALREADY_USED");
-  assert.equal(mock.counts().minted,3);
-  assert.equal(users.get(uid),3);
+  assert.equal(mock.counts().minted,5);
+  assert.equal(users.get(uid),5);
   clock=Date.parse("2026-11-07T16:00:01.000Z"); // Taipei 00:00:01
   const tomorrow=await createGuestTicket(uid,secret);
   assert.equal((await onRequestPost({request:request(tomorrow),env:settings})).status,200);
   assert.equal(users.get(uid),1,"a new Taipei calendar day resets member quota");
-  assert.equal(mock.counts().minted,4);
+  assert.equal(mock.counts().minted,6);
  }finally{Date.now=originalNow;mock.restore()}
 });
 test("member trial requires a secure database and shared signing secret",async()=>{

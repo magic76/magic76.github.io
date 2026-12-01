@@ -31,6 +31,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
  const [verificationFailed,setVerificationFailed]=useState(false);
  const [message,setMessage]=useState("");
  const [remaining,setRemaining]=useState<number|null>(null);
+ const [resumeUntil,setResumeUntil]=useState(0);
  const [quotaLimit,setQuotaLimit]=useState<number|null>(null);
  const [quotaRefresh,setQuotaRefresh]=useState(0);
  const host=useRef<HTMLDivElement|null>(null);
@@ -54,7 +55,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
    }
    setSigninRequired(Boolean(config.signinRequired));setDailyQuota(Boolean(config.dailyQuota));
    let signedIn=false;
-   if(config.trial){setRemaining(config.trial.limit-config.trial.used);setQuotaLimit(config.trial.limit)}
+   if(config.trial){setRemaining(config.trial.limit-config.trial.used);setQuotaLimit(config.trial.limit);setResumeUntil(config.trial.resumeUntil||0)}
    if(config.memberMetering||config.signinRequired){
     try{
      const r=await fetch("/api/auth/session",{credentials:"same-origin",cache:"no-store"});
@@ -64,15 +65,16 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
      const isSignedIn=typeof session?.user?.id==="string"&&Boolean(session.user.id);
      signedIn=isSignedIn;setMemberSignedIn(isSignedIn);
      // A signed-in member must never inherit the anonymous device quota count.
-     if(isSignedIn){setRemaining(null);setQuotaLimit(null)}
+     if(isSignedIn){setRemaining(null);setQuotaLimit(null);setResumeUntil(0)}
      if(config.signinRequired&&!isSignedIn){trackUsageEvent("guest_trial_diagnostic","guest_login_required");setPhase("login");return}
      // Only a hint to spare users another Turnstile. The Worker remains the
      // authority and rejects concurrent or already-consumed account grants.
-     const quota=session?.trial as {used?:unknown;limit?:unknown}|undefined;
+     const quota=session?.trial as {used?:unknown;limit?:unknown;resumeUntil?:number}|undefined;
+     if(isSignedIn)setResumeUntil(quota?.resumeUntil||0);
      const used=quota?.used,limit=quota?.limit;
      if(isSignedIn&&typeof used==="number"&&typeof limit==="number"&&Number.isFinite(used)&&Number.isFinite(limit)&&limit>0&&used>=0&&used<=limit){setRemaining(limit-used);setQuotaLimit(limit)}
      if(isSignedIn&&typeof used==="number"&&typeof limit==="number"
-        &&Number.isFinite(used)&&Number.isFinite(limit)&&limit>0&&used>=limit){
+        &&Number.isFinite(used)&&Number.isFinite(limit)&&limit>0&&used>=limit&&!(Number(quota?.resumeUntil)>Date.now())){
       trackUsageEvent("guest_trial_diagnostic","guest_quota_exhausted");setPhase("exhausted");return;
      }
     }catch{
@@ -82,7 +84,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
    }
    if(!active.current)return;
    // Anonymous GET claims are authoritative even with optional member metering.
-   if(!signedIn&&!config.signinRequired&&config.trial&&config.trial.used>=config.trial.limit){trackUsageEvent("guest_trial_diagnostic","guest_quota_exhausted");setPhase("exhausted");return}
+   if(!signedIn&&!config.signinRequired&&config.trial&&config.trial.used>=config.trial.limit&&!(Number(config.trial.resumeUntil)>Date.now())){trackUsageEvent("guest_trial_diagnostic","guest_quota_exhausted");setPhase("exhausted");return}
    trackUsageEvent("guest_trial_entry_view",role);setSiteKey(config.siteKey);setPhase("ready");
   }).catch(()=>{if(active.current){if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}setPhase("unavailable")}});
   return()=>{active.current=false};
@@ -178,7 +180,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
     return {res,data};
    },stage);
    if(!active.current)return;
-   if(!res.ok||!data.token||!data.model||data.seconds!==300){
+   if(!res.ok||!data.token||!data.model||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>300){
     trackUsageEvent("guest_trial_token_failed",role);
     trackUsageEvent("guest_trial_diagnostic",isGuestVoiceVerificationExpired(res.status,data)?"guest_verification_expired":data.code==="SIGNIN_REQUIRED"?"guest_login_required":data.code==="ALREADY_USED"?"guest_quota_exhausted":data.code==="DAILY_LIMIT"?"guest_capacity_limited":"guest_token_rejected");
     if(active.current){
@@ -190,7 +192,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
     }
     return;
    }
-   if(active.current){stage="session";setStartStage(stage);trackUsageEvent("guest_trial_token_issued",role);window.dispatchEvent(new Event("crew:guest-trial-used"));await (textOnly&&onTextGrant?onTextGrant:onGrant)(data)}
+   if(active.current){invalidateGuestTrialConfig();stage="session";setStartStage(stage);trackUsageEvent("guest_trial_token_issued",role);window.dispatchEvent(new Event("crew:guest-trial-used"));await (textOnly&&onTextGrant?onTextGrant:onGrant)(data)}
   }catch(error){
    if(!active.current)return;
    // Diagnostic metadata only; never log the challenge, token, or raw errors.
@@ -221,7 +223,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
   <div style={{display:"grid",gap:10,width:"100%"}}>
    {!textEntry&&phase!=="exhausted"&&phase!=="full"&&<><strong>{phase==="error"&&micUnavailable&&textFallback?t("guestTrial.micTextTitle"):t("guestTrial.homeTitle")}</strong>
     <p>{phase==="error"&&micUnavailable&&textFallback?t("guestTrial.micTextDesc"):t("guestTrial.homeDesc")}</p>
-    {remaining!==null&&remaining<=1&&<p role="status">{t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
+    {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
    {phase==="checking"&&<p role="status">{t("guestTrial.checking")}</p>}
    {phase==="ready"&&<><div ref={host} aria-label="Turnstile verification"/>
     {precall&&<p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p>}

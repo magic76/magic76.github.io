@@ -1,5 +1,5 @@
 /** Shared free-service policy; no provider keys or personal data stored here. */
-export const GUEST_TEXT_LIMIT=12, MEMBER_TEXT_LIMIT=50, GUEST_VOICE_LIMIT=1;
+export const GUEST_TEXT_LIMIT=12, MEMBER_TEXT_LIMIT=50, GUEST_VOICE_LIMIT=3;
 export const DEFAULT_TEXT_CAP=1500, DEFAULT_VOICE_CAP=100;
 export const quotaV2=env=>env.GUEST_DAILY_QUOTAS_V2==="1";
 export const freeQuotaDay=(now=Date.now())=>new Date(now+8*3600000).toISOString().slice(0,10);

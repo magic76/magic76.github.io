@@ -1,6 +1,6 @@
 import {useSyncExternalStore} from "react";
 import {fetchGuestTrialConfig,guestTrialDiscoveryEnabled,invalidateGuestTrialConfig} from "./guestTrial";
-export type GuestTrialQuota={enabled:boolean;remaining:number|null;limit:number|null;seconds:number|null;signinRequired:boolean;member:boolean;memberTextLimit:number|null;resolved:boolean};
+export type GuestTrialQuota={enabled:boolean;remaining:number|null;limit:number|null;seconds:number|null;signinRequired:boolean;member:boolean;memberTextLimit:number|null;resolved:boolean;resumeUntil?:number};
 const EMPTY:GuestTrialQuota={enabled:false,remaining:null,limit:null,seconds:null,signinRequired:false,member:false,memberTextLimit:null,resolved:false};
 
 // The homepage and portal share one request, snapshot and trial-used listener.
@@ -32,7 +32,7 @@ async function loadQuota():Promise<GuestTrialQuota>{
  const valid=Number.isInteger(trial?.used)&&Number.isInteger(trial?.limit)&&
   trial!.limit>0&&trial!.used>=0&&trial!.used<=trial!.limit;
  return {enabled:true,remaining:valid?trial!.limit-trial!.used:null,
-  limit:valid?trial!.limit:null,seconds:typeof config.seconds==="number"&&config.seconds>0?config.seconds:null,signinRequired:Boolean(config.signinRequired),member,memberTextLimit,resolved:true};
+  limit:valid?trial!.limit:null,resumeUntil:trial?.resumeUntil,seconds:typeof config.seconds==="number"&&config.seconds>0?config.seconds:null,signinRequired:Boolean(config.signinRequired),member,memberTextLimit,resolved:true};
 }
 function refresh(force=false){
  if(!guestTrialDiscoveryEnabled())return;

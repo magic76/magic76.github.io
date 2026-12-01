@@ -205,7 +205,7 @@
     "dailyLimit": "Today’s free messages have been used.",
     "tooFast": "Messages are coming too quickly. Wait a few seconds and try again.",
     "capacity": "Today's site-wide free text capacity is full. Your personal allowance may still be available. Come back tomorrow.",
-    "memberUpgrade": "Join free: 50 messages and 3 voice sessions daily",
+    "memberUpgrade": "Join free: 50 messages and 5 voice sessions daily",
     "backend": "The free chat backend or model could not complete this request. This is not a security verification failure. Try again.",
     "network": "The connection or response could not be read. Check your network and try again.",
     "badRequest": "This text request could not be sent. Check or edit your message and retry.",

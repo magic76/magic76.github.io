@@ -205,7 +205,7 @@
     "dailyLimit": "Pesan gratis hari ini sudah habis.",
     "tooFast": "Pesan dikirim terlalu cepat. Tunggu beberapa detik lalu coba lagi.",
     "capacity": "Kapasitas teks gratis situs hari ini sudah penuh. Jatah pribadi Anda mungkin masih tersedia. Kembali besok.",
-    "memberUpgrade": "Daftar gratis: 50 pesan dan 3 sesi suara per hari",
+    "memberUpgrade": "Daftar gratis: 50 pesan dan 5 sesi suara per hari",
     "backend": "Server atau model chat gratis belum dapat memproses permintaan ini. Ini bukan kegagalan verifikasi keamanan. Coba lagi.",
     "network": "Koneksi atau pembacaan respons gagal. Periksa jaringan lalu coba lagi.",
     "badRequest": "Permintaan teks ini gagal dikirim. Periksa atau ubah pesan lalu coba lagi.",
