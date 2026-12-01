@@ -725,10 +725,10 @@
 
   var OPENING_ARTICLE_RETRY="The initial reading article has not been displayed. Now call render_reply with exactly one quote containing the full fresh paragraph for the requested topic and initial difficulty. Do not repeat the welcome. Briefly invite the learner to read after the tool succeeds.";
 
-  var NEXT_PASSAGE_PROMPT="Generate a fresh reading passage using our current topic and difficulty, including any changes requested during our conversation. Call show_reading_passage with the complete text before speaking. Do not read it aloud or assess this request. Briefly invite the learner to read after success.";
+  var NEXT_PASSAGE_PROMPT="Generate a fresh reading passage using our current topic and difficulty, including any changes requested during our conversation. Follow the current word and sentence count preference, using the short reading default unless the learner has requested a different length. Call show_reading_passage with the complete text before speaking. Do not read it aloud or assess this request. Briefly invite the learner to read after success.";
   LiveSession.prototype._readingRetryPrompt=function(attempt){
     if(attempt.nextPassagePending)return NEXT_PASSAGE_PROMPT;
-    return this._hasReadingPassageTool(attempt)?"Call show_reading_passage now with a fresh complete paragraph for the requested topic and initial difficulty. Briefly invite the learner to read after success.":OPENING_ARTICLE_RETRY;
+    return this._hasReadingPassageTool(attempt)?"Call show_reading_passage now with a fresh complete reading matching the requested topic, initial difficulty and specified total word and sentence count. Briefly invite the learner to read after success.":OPENING_ARTICLE_RETRY;
   };
   LiveSession.prototype.requestNextPassage=function(){
     var attempt=this.activeAttempt;
