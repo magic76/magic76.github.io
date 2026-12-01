@@ -115,7 +115,7 @@ test("new controls meet 44px and 12px requirements; dashboard does not grow",()=
  assert.ok(Buffer.byteLength(controlSource,"utf8")<26000);
 });
 
-test("export event/detail vocabulary equals existing event tracker, not additional events",()=>{
+test("export event/detail vocabulary equals existing event tracker",()=>{
  const usage=read("web-spa/src/analytics/usage.ts");
  const existingEvents=(usage.split("export type UsageEvent=")[1]||"").split(";")[0].match(/"[^"]+"/g)||[];
  const safeEvents=(utilSource.split("const SAFE_EVENTS=new Set<string>(")[1]||"").split(");")[0].match(/"[^"]+"/g)||[];

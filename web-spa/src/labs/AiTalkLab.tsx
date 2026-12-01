@@ -1,3 +1,4 @@
+import {trackUsageEvent} from "../analytics/usage";
 import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
@@ -124,6 +125,9 @@ function Playground({admin}:{admin:boolean}){
   translationJob.current?.abort();
   const translations=new AbortController();translationJob.current=translations;
   let lineId=0;
+  const responded=new Set<number>();
+  let joined=false;
+  trackUsageEvent("ai_talk_started");
   const requested=new Set<number>();
   const guestTranslate=grant?discussionTranslator(grant,translations.signal):null;
   function translateLine(line:Line){
@@ -183,14 +187,14 @@ function Playground({admin}:{admin:boolean}){
     },
     playbackDelay:()=>Math.max(0,(nextPlay.current-ctx.currentTime)*1000)+100,
     prompt:round=>{if(generation.current.value===token){setPrompt(round);if(!isDebate)setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
-    learner:text=>{if(generation.current.value===token){appendLine("你",text);setLearnerTurns(n=>n+1)}},
+    learner:text=>{if(generation.current.value===token){if(text.trim()&&!joined){joined=true;trackUsageEvent("ai_talk_learner_joined")}appendLine("你",text);setLearnerTurns(n=>n+1)}},
     cancelCapture:()=>{
      const recording=capture.current;capture.current=null;
      if(recording){window.clearTimeout(recording.timer);recording.controller.abort()}
      if(generation.current.value===token)setCaptureReady(false);
     },
     interruptedTranscript:(index,text)=>{if(generation.current.value===token)appendLine(roles[index].name,text,true)},
-    turn:(index,text)=>{if(generation.current.value===token){appendLine(roles[index].name,text);setPartial("")}},
+    turn:(index,text)=>{if(generation.current.value===token){if(text.trim()&&!responded.has(index)){responded.add(index);if(responded.size===2)trackUsageEvent("ai_talk_exchange")}appendLine(roles[index].name,text);setPartial("")}},
     finished:(reason,drain)=>{
      if(generation.current.value!==token)return;
      session.current=null;setStatus("idle");setSpeaker(-1);setPartial("");setNotice(reason);

@@ -1,3 +1,4 @@
+import {trackUsageEvent as recordTextExchange} from "../analytics/usage";
 import {LiveTextConversation,easyFriendTextReplyRule} from "./liveTextChat";
 import {GUEST_TOKEN_ENDPOINT} from "../lib/guestTrial";
 import {GuestKeyRecovery} from "./GuestKeyRecovery";
@@ -50,6 +51,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",english
  const [draft,setDraft]=useState("");
  const [historyReady,setHistoryReady]=useState(false);
  const latestMessages=useRef<Message[]>([]);
+ const usageExchangeScope=useRef<string|null>(null);
  const [busy,setBusy]=useState(false);
  const [requestSent,setRequestSent]=useState(false);
  const pendingSend=useRef<{before:Message[];value:string;sent:boolean}|null>(null);
@@ -283,6 +285,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",english
     clearPendingTextDraft(sessionScope);
     pendingSend.current=null;
     setMessages(complete);
+    if(usageExchangeScope.current!==sessionScope){usageExchangeScope.current=sessionScope;try{recordTextExchange("text_chat_exchange")}catch{/* Analytics must not roll back a reply. */}}
     setNextReplies(isFriend?(replyFallback||parsed?.replies||"fallback"):null);
     try{onExchange?.()}catch{/* Usage tracking must not roll back a successful reply. */}
    }

@@ -1,3 +1,4 @@
+import {trackUsageEvent} from "../analytics/usage";
 import {useRef,useState,type ReactNode} from "react";
 import {answerQuiz,advanceQuiz,createQuizState,quizResult,validateQuiz,incorrectQuizQuestions,type SelfStudyQuestion} from "./selfStudyQuiz";
 import {saveCurrentStudyAnswer} from "./selfStudyHistory";
@@ -15,6 +16,7 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
  function submit(id:string,index:number){
   const before=currentState.current,next=answerQuiz(before,questions,id,index);
   if(next===before)return;
+  if(before.index===0)trackUsageEvent("self_study_started");
   update(next);
   const item=questions[before.index];
   if(item){setHistoryFailed(!saveCurrentStudyAnswer(item,index,questions,next));onHistoryChange?.()}
@@ -48,7 +50,7 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
      <p>{zh?question.explanationZh:question.explanationEn}</p>
     </div>
     {answerContext}
-    <button type="button" className="btn secondary small" onClick={()=>{const next=advanceQuiz(currentState.current,questions,question.id);update(next);if(next.index===questions.length)onComplete?.(quizResult(next,questions))}}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>
+    <button type="button" className="btn secondary small" onClick={()=>{const next=advanceQuiz(currentState.current,questions,question.id);update(next);if(next.index===questions.length){trackUsageEvent("self_study_completed");onComplete?.(quizResult(next,questions))}}}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>
    </div>}
   </>}
  </section>;
