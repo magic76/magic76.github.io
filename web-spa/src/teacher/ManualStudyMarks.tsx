@@ -1,3 +1,4 @@
+import {trackUsageEvent} from "../analytics/usage";
 import {useEffect,useRef,useState} from "react";
 import {decodeManualStudyState,emptyManualStudyState,manualStudyStorageKey,manualStudyVisible,setManualStudyMark,type ManualStudyFilterValue,type ManualStudyState} from "./manualStudyState";
 import "./manualStudyMarks.css";
@@ -17,7 +18,7 @@ export function useManualStudyMarks(scope:string){
   current.current=next;setState(next);
  }
  return {ready,available,filter:state.filter,view:state.view,isMarked:(id:string)=>state.marked.includes(id),visible:(id:string)=>!ready||manualStudyVisible(state,id),
-  mark:(id:string,checked:boolean)=>update(old=>setManualStudyMark(old,id,checked)),
+  mark:(id:string,checked:boolean)=>{if(!ready)return;const wasMarked=current.current.marked.includes(id);update(old=>setManualStudyMark(old,id,checked));if(checked&&!wasMarked&&current.current.marked.includes(id))trackUsageEvent("self_study_marked")},
   setFilter:(filter:ManualStudyFilterValue)=>update(old=>({...old,filter})),
   setView:(view:string)=>update(old=>({...old,view})),
   clear:()=>update(old=>({...old,marked:[]}))};

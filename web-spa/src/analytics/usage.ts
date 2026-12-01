@@ -33,6 +33,7 @@ export type UsageEvent=
   |"magic_enter"|"magic_spell"|"magic_challenge_answer"|"magic_panel_choice"|"magic_voice_connected"|"magic_voice_failed"|"magic_3d_fallback"|"magic_world_reset"
   |"mate_open"|"mate_briefing_ready"|"mate_handoff_started"|"mate_handoff_completed"|"mate_handoff_failed"
   |"research_article_open"|"research_article_saved"|"research_article_completed"|"research_source_open"
+  |"pronunciation_started"|"pronunciation_exchange"|"pronunciation_failed"|"ai_talk_started"|"ai_talk_exchange"|"ai_talk_learner_joined"|"text_chat_exchange"|"self_study_started"|"self_study_completed"|"self_study_marked"
   |"circle_thread_open"|"circle_post_published"|"circle_comment_posted";
 type HomeFriendStage = `${"funny"|"casual"|"resume"|"fresh"}_${"pick"|"verify"|"reply"|"second"}`;
 type Detail=HomeFriendStage|"ed_ending"|"travel_english"|""|"bazi"|"tarot"|"vedic"|"bazi_yes"|"bazi_partly"|"bazi_no"|"tarot_yes"|"tarot_partly"|"tarot_no"|"vedic_yes"|"vedic_partly"|"vedic_no"|"shorts_home"|"shorts_feed"
@@ -136,14 +137,10 @@ export function taipeiDayGap(first:string,next:string){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(first)||!/^\d{4}-\d{2}-\d{2}$/.test(next))return -1;
  return Math.round((Date.parse(next+"T00:00:00Z")-Date.parse(first+"T00:00:00Z"))/86400000);
 }
-const effectiveEvents=new Set<UsageEvent>([
- "teacher_conversation","friend_conversation","timeline_conversation","souls_conversation",
- "game_completed","vocabulary_practice","textbook_study","story_reading","story_narration",
- "story_created","fortune_calculated","fortune_ai_interpreted","town_interaction","magic_spell",
- "magic_challenge_answer","magic_panel_choice","magic_voice_connected","mate_briefing_ready",
- "mate_handoff_started","mate_handoff_completed","souls_created","research_article_completed",
- "circle_post_published","circle_comment_posted"
-]);
+// Kept in sync with the report and dashboard by the analytics contract test.
+const effectiveEvents=new Set<UsageEvent>(["teacher_conversation","friend_conversation","timeline_conversation","game_completed","vocabulary_practice","textbook_study","story_reading","story_narration","story_created","fortune_calculated","fortune_ai_interpreted","town_interaction","mate_briefing_ready","mate_handoff_completed","souls_created","souls_conversation","research_article_completed","text_chat_exchange","pronunciation_exchange","ai_talk_exchange","ai_talk_learner_joined","self_study_completed","self_study_marked","seo_quiz_completed"]);
+// Preserve the historical schema and exports; stop low-value or retired emissions.
+const retiredEvents=new Set<UsageEvent>(["home_friend_chat","home_gift_view","home_gift_open","home_gift_result","home_gift_go","home_gift_minimize","town_enter","town_interaction","town_chat_click","town_3d_fallback","magic_enter","magic_spell","magic_challenge_answer","magic_panel_choice","magic_voice_connected","magic_voice_failed","magic_3d_fallback","magic_world_reset","menu_open","pwa_install_dismiss"]);
 /** Authorized emitter. Does not call day synchronization, avoiding recursive events. */
 function sendUsageEvent(event:UsageEvent,detail:Detail=""){
  const key=event+":"+detail,now=Date.now();
@@ -186,7 +183,7 @@ export function trackUsageEvent(event:UsageEvent,detail:Detail=""){
    }
   }catch{/* Optional local-only state. */}
  }
- if(!allowed())return;
+ if(retiredEvents.has(event)||!allowed())return;
  syncVisitDay();
  sendUsageEvent(event,detail);
  const today=taipeiUsageDay();

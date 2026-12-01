@@ -1,3 +1,4 @@
+import {trackUsageEvent} from "../analytics/usage";
 import{useEffect,useMemo,useRef,useState}from"react";
 import{createPortal}from"react-dom";
 import{Link,useLocation,useNavigate,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
@@ -88,9 +89,13 @@ export function PronunciationPage(){
  const [passage,setPassage]=useState<{text:string;afterReplyId:number}|null>(null);
  const passageRef=useRef<string>("");
  const readingInput=useRef("");
+ const usageAttempt=useRef({started:false,exchange:false,failed:false});
+ function noteReadingStart(){if(!debugEnabled&&!usageAttempt.current.started){usageAttempt.current.started=true;trackUsageEvent("pronunciation_started")}}
+ function noteReadingExchange(){if(!debugEnabled&&!usageAttempt.current.exchange){noteReadingStart();usageAttempt.current.exchange=true;trackUsageEvent("pronunciation_exchange")}}
  const [recognitionGap,setRecognitionGap]=useState<string|null>(null);
  const readingGap=(input:string)=>target==="英文"?readingRecognitionGap(passageRef.current||text,input):null;
  function observeReading(input:string){
+  if(input.trim())noteReadingStart();
   if(!readingInput.current)setRecognitionGap(null);
   readingInput.current=input;
   board.observe(input);
@@ -131,12 +136,12 @@ export function PronunciationPage(){
  const opening=selected.id==="auto"?"Call show_reading_passage now with a fresh short reading matching the selected difficulty, total word count, sentence count and topic. After it succeeds, briefly invite the learner to read. Never read the passage aloud first.":"Briefly invite the learner to read the supplied visible text. Never read it aloud first.";
  const live=useLiveSession({pageKey:"teacher_pronunciation",title:"朗讀糾音 · "+profile.name+" · "+selected.title,system,openingPrompt:opening+"\n"+languageDirective,languageDirective,languageDriftGuard:output=>unexpectedTeacherKorean(output,target,s.nativeLanguage,s.teachingMode),voice:normalizeLiveVoice(s.voice),language:target,nativeLanguage:s.nativeLanguage,inputLanguageCodes,rememberPlaybackVolume:true,protectOpening:true,openingRequiresQuote:selected.id==="auto",teacherReport:false,
   teacherVisual:board.enabled?{mode:"reading",policy:board.policy+"\n"+coachPolicy,fallbackPolicy}:undefined,
-  tools:board.tools?.map(group=>({functionDeclarations:[...group.functionDeclarations,READING_PASSAGE_TOOL]})),onToolCall:handleReadingTool,onToolsUnavailable:board.onToolsUnavailable,onLearnerTranscript:observeReading,onToolDiagnostics:board.diagnostics,onReadingDebug:debug?.observe,onVisualTurnComplete:finishReadingTurn,onRecovered:()=>{readingInput.current="";board.recover()}});
+  tools:board.tools?.map(group=>({functionDeclarations:[...group.functionDeclarations,READING_PASSAGE_TOOL]})),onToolCall:handleReadingTool,onToolsUnavailable:board.onToolsUnavailable,onLearnerTranscript:observeReading,onObservedExchange:noteReadingExchange,onToolDiagnostics:board.diagnostics,onReadingDebug:debug?.observe,onVisualTurnComplete:finishReadingTurn,onRecovered:()=>{readingInput.current="";board.recover()}});
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const callScreen=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(active)callScreen.current?.focus({preventScroll:true})},[active]);
  const resetBoard=useRef(board.reset);resetBoard.current=()=>{board.reset();passageRef.current="";readingInput.current="";setRecognitionGap(null);setPassage(null)};
- useEffect(()=>{if(live.state==="requesting-mic")resetBoard.current()},[live.state]);
+ useEffect(()=>{if(live.state==="requesting-mic"){usageAttempt.current={started:false,exchange:false,failed:false};resetBoard.current()}else if(live.state==="error"&&!debugEnabled&&!usageAttempt.current.failed){usageAttempt.current.failed=true;trackUsageEvent("pronunciation_failed")}},[live.state,debugEnabled]);
  const showBoard=board.enabled&&(Boolean(geminiKey())||guestStarted&&guestVisualGranted);
  const lastCaption=live.captionTurns.at(-1);
  const voiceNote=live.output.trim()||lastCaption?.output?.trim()||"";
