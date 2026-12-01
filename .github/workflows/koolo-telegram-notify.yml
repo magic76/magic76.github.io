@@ -55,7 +55,11 @@ jobs:
                   sys.exit(0)
               number = pr["number"]
               title = " ".join((pr.get("title") or "未提供功能名稱").split())[:300]
-              message = f"✅ {title}\nPR #{number} 已合併｜Koolo\n{root}/pull/{number}\n尚未確認正式站部署"
+              message = f"✅ {title}\nPR #{number} 已合併｜Koolo"
+              merge_sha = pr.get("merge_commit_sha") or ""
+              if re.fullmatch(r"[0-9a-f]{40}", merge_sha, re.IGNORECASE):
+                  message += f"\nCommit: {merge_sha[:12]}"
+              message += f"\n{root}/pull/{number}\n尚未確認正式站部署"
           elif event == "workflow_run":
               run = data["workflow_run"]
               if run["conclusion"] != "failure" or run["event"] != "pull_request" or (run.get("head_repository") or {}).get("full_name") != repo:
