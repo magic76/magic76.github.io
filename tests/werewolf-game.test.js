@@ -261,3 +261,13 @@ test("wolf debate integrates verified lines without simultaneous narrator or vot
  assert.match(scene,/allowJoin&&run.current===current/);
  assert.match(scene,/complete&&game!=="werewolf"/);
 });
+
+test("werewolf role selection is admin-only; ordinary players always start randomly",()=>{
+ const page=fs.readFileSync(path.resolve(__dirname,"../web-spa/src/games/WerewolfPage.tsx"),"utf8");
+ assert.match(page,/const \[admin,setAdmin\]=useState\(false\)/);
+ assert.match(page,/fetch\("\/api\/usage\/admin",\{credentials:"same-origin",cache:"no-store"/);
+ assert.match(page,/setAdmin\(value\?\.admin===true\)/);
+ assert.match(page,/\{admin&&<div className="wolf-field"><label htmlFor="wolf-role">/);
+ assert.match(page,/makeWolfGame\(Math.random,admin\?roleChoice:"random"\)/);
+ assert.doesNotMatch(page,/你的角色（測試版可指定）/);
+});

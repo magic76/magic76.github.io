@@ -22,6 +22,15 @@ export function WerewolfPage(){
  const zh=i18n.resolvedLanguage?.startsWith("zh")??true;
  const [language,setLanguage]=useState<WolfLanguage>(zh?"zh":"en");
  const [roleChoice,setRoleChoice]=useState<WolfRole|"random">("random");
+ const [admin,setAdmin]=useState(false);
+ useEffect(()=>{
+  const controller=new AbortController();
+  void fetch("/api/usage/admin",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
+   .then(async response=>response.ok?await response.json() as {admin?:boolean}:null)
+   .then(value=>{if(!controller.signal.aborted)setAdmin(value?.admin===true)})
+   .catch(()=>{if(!controller.signal.aborted)setAdmin(false)});
+  return()=>controller.abort();
+ },[]);
  const [game,setGame]=useState<WolfGame|null>(null);
  const currentRef=useRef<WolfGame|null>(null);
  const [debate,setDebate]=useState<WolfDebate|null>(null);
@@ -82,7 +91,7 @@ export function WerewolfPage(){
  const reset=()=>{requestRef.current++;debateRef.current=null;setDebate(null);endVoice();currentRef.current=null;setGame(null);setDraft("");setSelected("");setAddressed("");setNotice("");setError("");busyRef.current=false;setBusy(false)};
  const start=()=>{
   reset();
-  const next=makeWolfGame(Math.random,roleChoice);
+  const next=makeWolfGame(Math.random,admin?roleChoice:"random");
   currentRef.current=next;setGame(next);
   trackUsageEvent("game_started","werewolf");
  };
@@ -217,7 +226,7 @@ export function WerewolfPage(){
   {!game?<section className="wolf-setup">
    <div className="wolf-setup-stage"><span className="wolf-moon">☾</span><div><strong>{L(zh,"迷霧村莊正在等你","The village is waiting")}</strong><small>{L(zh,"6 人快速局 · 1 狼人、1 預言家、1 女巫、3 村民","6 seats · 1 wolf, 1 seer, 1 witch, 3 villagers")}</small></div></div>
    <div className="wolf-field"><label htmlFor="wolf-language">{L(zh,"遊戲對話語言","Game language")}</label><select id="wolf-language" value={language} onChange={e=>setLanguage(e.target.value as WolfLanguage)}><option value="zh">繁體中文</option><option value="en">English</option></select></div>
-   <div className="wolf-field"><label htmlFor="wolf-role">{L(zh,"你的角色（測試版可指定）","Your role (test edition)")}</label><select id="wolf-role" value={roleChoice} onChange={e=>setRoleChoice(e.target.value as WolfRole|"random")}><option value="random">{L(isZh,"隨機身分 · 推薦","Random · recommended")}</option>{Object.entries(TR).map(([id,r])=><option key={id} value={id}>{r[language]}</option>)}</select></div>
+   {admin&&<div className="wolf-field"><label htmlFor="wolf-role">{L(zh,"指定角色（管理員測試）","Choose role (admin test)")}</label><select id="wolf-role" value={roleChoice} onChange={e=>setRoleChoice(e.target.value as WolfRole|"random")}><option value="random">{L(isZh,"隨機身分","Random role")}</option>{Object.entries(TR).map(([id,r])=><option key={id} value={id}>{r[language]}</option>)}</select></div>}
    <div className="wolf-rules"><strong>{L(isZh,"遊戲規則","Rules")}</strong><p>{L(isZh,"黑夜由狼人襲擊、預言家查驗、女巫用藥；白天自由討論後公投。狼人全部出局則村民勝；狼人達到存活人數的一半則狼勝。","At night, the wolf attacks, the seer checks, and the witch can use a potion. Discuss and vote by day. The village wins when the wolf dies; the wolf wins at parity.")}</p></div>
    <button type="button" className="wolf-primary" onClick={start}>{L(isZh,"開始第一晚","Start night one")} <Arrow/></button>
    <p className="wolf-footnote">{L(isZh,"免 Key 是情境台詞的文字單機演練，不具自由理解能力。Gemini Key 才有真正的 AI 角色回應與 Live 語音。","Without a key, text replies are scripted for each situation. Use a Gemini Key for real AI replies and Live voice.")}</p>
