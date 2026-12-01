@@ -1453,7 +1453,7 @@
           // Older models and ordinary sessions preserve the exact original handshake.
           var inputLanguageCodes=model==="gemini-3.8-live"&&Array.isArray(self.options.inputLanguageCodes)
             ?Array.from(new Set(self.options.inputLanguageCodes.filter(function(code){return typeof code==="string"&&/^[a-z]{2}-[A-Z]{2}$/.test(code);}))).slice(0,2):[];
-          if(self.options.onToolDiagnostics){
+          if(self.options.onToolDiagnostics||self.options.openingRequiresQuote===true){
             attempt.toolNames=(self.options.tools||[]).flatMap(function(group){return (group.functionDeclarations||group.function_declarations||[]).map(function(tool){return tool.name;}).filter(function(name){return typeof name==="string";});});
           }
           socket.send(JSON.stringify({
