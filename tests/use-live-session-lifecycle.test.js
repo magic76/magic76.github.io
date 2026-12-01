@@ -59,6 +59,7 @@ function harness({
       await stopSession(this);
       this.running = this.ready = false;
     }
+    interrupt() { return this.interruptAccepted !== false; }
     setVolume(value) { this.volume = value; }
     getDurationMs() { return 1000; }
   }
@@ -289,4 +290,41 @@ test("Live start and stop remain stable across rerenders and do not reopen the a
   assert.equal(app.sessions.length, 1);
   await active.stop();
   assert.deepEqual(app.sessions[0].stops, ["user-stop"]);
+});
+
+test("manual interrupt freezes the visible partial turn and opens a separate caption stream", async () => {
+  const app = harness();
+  const live = app.render();
+  await live.start();
+  const session = app.sessions[0], callbacks = session.options;
+  const first = { input: "Hello", output: "Hi" };
+  callbacks.onTranscriptTurn(first, [first]);
+  callbacks.onInputTranscript("What was the book about?");
+  callbacks.onOutputTranscript("It was a science fiction book");
+  session.interruptAccepted = false;
+  assert.equal(live.interrupt(), false);
+  assert.equal(app.render().output, "It was a science fiction book");
+  assert.equal(app.render().captionTurns.length, 1);
+  session.interruptAccepted = true;
+  assert.equal(live.interrupt(), true);
+  assert.equal(live.interrupt(), true);
+  assert.equal(app.render().input, "");
+  assert.equal(app.render().output, "");
+  assert.equal(app.render().turns.length, 1);
+  assert.deepEqual(Array.from(app.render().captionTurns, t => [t.input, t.output]), [
+    ["Hello", "Hi"], ["What was the book about?", "It was a science fiction book"],
+  ]);
+  callbacks.onInputTranscript("Okay, I got it.");
+  assert.equal(app.render().output, "");
+  callbacks.onOutputTranscript("What else do you do?");
+  const next = { input: "Okay, I got it.", output: "What else do you do?" };
+  callbacks.onTranscriptTurn(next, [first, next]);
+  assert.deepEqual(Array.from(app.render().captionTurns, t => [t.input, t.output]), [
+    ["Hello", "Hi"], ["What was the book about?", "It was a science fiction book"],
+    ["Okay, I got it.", "What else do you do?"],
+  ]);
+  assert.equal(live.interrupt(), true, "interrupting playback after server completion must not duplicate the completed turn");
+  assert.equal(app.render().captionTurns.length, 3);
+  await live.stop();
+  assert.deepEqual(Array.from(app.saved.at(-1).item.turns, t => t.input), ["Hello", "Okay, I got it."]);
 });
