@@ -213,8 +213,8 @@ test("phonetic board validates explicit status and stress markers, preserves exa
  const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
  const source=stripTypeScriptTypes(read("web-spa/src/teacher/pronunciationFeedback.ts"),{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
  const ctx={};
- vm.runInNewContext(source+"\nthis.api={pronunciationFindings,markedReadingParts,unexpectedReadingScript};",ctx);
- const {pronunciationFindings,markedReadingParts,unexpectedReadingScript}=ctx.api;
+ vm.runInNewContext(source+"\nthis.api={pronunciationFindings,pronunciationFeedbackBlock,markedReadingParts,unexpectedReadingScript};",ctx);
+ const {pronunciationFindings,pronunciationFeedbackBlock,markedReadingParts,unexpectedReadingScript}=ctx.api;
  const asPlain=value=>JSON.parse(JSON.stringify(value));
  const block={kind:"table",columns:3,parts:["Word","Syllables / IPA","Assessment / guidance","abilities","a·[bil]·i·ties\n/əˈbɪlətiz/","RETRY\nStress BIL","utilizing","[u]·ti·liz·ing\n/ˈjuːtɪlaɪzɪŋ/","UNCERTAIN\nPlease repeat"]};
  const findings=pronunciationFindings(block);
@@ -247,5 +247,25 @@ test("phonetic board validates explicit status and stress markers, preserves exa
  const renderer=read("web-spa/src/teacher/PronunciationFeedbackCards.tsx");
  assert.match(renderer,/pronunciationFindings\(block\)/);
  assert.match(renderer,/syllable\.stress\?"pronunciation-stressed"/);
- assert.match(renderer,/<LiveReplyLayout key=\{i\} blocks=\{\[block\]\}/);
+ assert.match(renderer,/<LiveReplyLayout key=\{i\} blocks=\{\[pronunciationFeedbackBlock\(block\)\]\}/);
+ // Screenshot regression: Gemini supplies a phrase without bracketed stress.
+ const phrase={kind:"table",columns:3,parts:["Word","Syllables / IPA","Assessment / guidance","collaborating with","col·lab·o·rat·ing with\\n/kəˈlæbəreɪtɪŋ wɪð/","CORRECT\\nThe words were clear, but avoid pausing after collaborating."]};
+ const phraseFindings=pronunciationFindings(phrase);
+ assert.equal(phraseFindings.length,1);
+ assert.equal(phraseFindings[0].word,"collaborating with");
+ assert.equal(phraseFindings[0].ipa,"/kəˈlæbəreɪtɪŋ wɪð/");
+ assert.equal(phraseFindings[0].status,"CORRECT");
+ assert.equal(phraseFindings[0].syllables.some(part=>part.stress),false,"never invent missing stress");
+ assert.equal(phraseFindings[0].guidance,"The words were clear, but avoid pausing after collaborating.");
+ assert.equal(markedReadingParts("We are collaborating with others.",phraseFindings).some(part=>part.marked),false);
+ // Invalid structured content still keeps readable line breaks in the generic table.
+ const invalid={...phrase,parts:phrase.parts.map((part,i)=>i===5?"MAYBE\\nPlease repeat.":part)};
+ assert.equal(pronunciationFindings(invalid),null);
+ const fallback=pronunciationFeedbackBlock(invalid);
+ assert.equal(fallback.parts[4],"col·lab·o·rat·ing with\n/kəˈlæbəreɪtɪŋ wɪð/");
+ assert.equal(fallback.parts[5],"MAYBE\nPlease repeat.");
+ assert.equal(invalid.parts[5],"MAYBE\\nPlease repeat.","do not mutate the source");
+ const quote={kind:"quote",parts:["Literal \\n remains in supplied reading text."]};
+ assert.equal(pronunciationFeedbackBlock(quote),quote);
+ assert.match(read("web-spa/src/teacher/pronunciationCoach.css"),/\.pronunciation-feedback-layout \.teacher-semantic-table-wrap td\{[^}]*white-space:pre-wrap/);
 });
