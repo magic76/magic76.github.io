@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-01",
+  "generatedAt": "2026-12-01T11:16:17.095Z",
+  "edition": "public",
+  "notes": "每日精選公開 AI 研究與官方最新消息。內容僅供學習與參考，詳細資訊請以原始來源為準。",
+  "items": [
+    {
+      "id": "2ead72fc8855807b",
+      "title": "Deep transformer architectures for real-time e-payment fraud detection under class imbalance",
+      "summary": "E-commerce has become a rapidly expanding channel, leading to more e-commerce payment transactions and an increased threat for advanced fraudulent activities. New frauds include cross-channel attacks, adversarial behavior and synthetic identities, which are challenging to rule-based detection. In this paper, a deep lea",
+      "publishedAt": "2026-12-01T00:00:00Z",
+      "topic": "Realtime Multimodal",
+      "projects": [
+        "Crew Teacher",
+        "Crew Story"
+      ],
+      "relevance": "這個議題涉及 Crew Teacher、Crew Story 的實作方向。可先評估現有做法，再決定是否安排小型實驗。",
+      "actions": [
+        "閱讀原文，確認它解決的問題、實驗方法及適用限制",
+        "檢查相關功能現有做法，找出可比較的差異",
+        "用小型 PoC 驗證成功率、品質、延遲和實際成本"
+      ],
+      "sources": [
+        {
+          "title": "Deep transformer architectures for real-time e-payment fraud detection under class imbalance",
+          "url": "https://doi.org/10.11591/ijict.v15i4.pp1768-1776",
+          "publishedAt": "2026-12-01T00:00:00Z",
+          "kind": "研究論文索引"
+        }
+      ],
+      "score": 89,
+      "body": "E-commerce has become a rapidly expanding channel, leading to more e-commerce payment transactions and an increased threat for advanced fraudulent activities. New frauds include cross-channel attacks, adversarial behavior and synthetic identities, which are challenging to rule-based detection. In this paper, a deep lea"
+    },
+    {
+      "id": "d8ce1ccdf4ac4fcb",
+      "title": "Granite Docling V2: Compact Vision-Language Models for End-to-End Document Conversion",
+      "summary": "近期公開研究線索：Granite Docling V2: Compact Vision-Language Models for End-to-End Document Conversion。需先閱讀原文核實方法及結果。",
+      "publishedAt": "2026-11-30T15:10:01.000Z",
+      "topic": "Realtime Multimodal",
+      "projects": [
+        "Crew Teacher",
+        "Crew Story"
+      ],
+      "relevance": "這個議題涉及 Crew Teacher、Crew Story 的實作方向。可先評估現有做法，再決定是否安排小型實驗。",
+      "actions": [
+        "閱讀原文，確認它解決的問題、實驗方法及適用限制",
+        "檢查相關功能現有做法，找出可比較的差異",
+        "用小型 PoC 驗證成功率、品質、延遲和實際成本"
+      ],
+      "sources": [
+        {
+          "title": "Granite Docling V2: Compact Vision-Language Models for End-to-End Document Conversion",
+          "url": "https://huggingface.co/blog/ibm-granite/granite-docling-v2-compact-vision-language-models",
+          "publishedAt": "2026-11-30T15:10:01.000Z",
+          "kind": "官方技術文章"
+        }
+      ],
+      "score": 82
+    }
+  ]
+}
