@@ -1,7 +1,7 @@
 {
   "pronunciation": {
     "kicker": "Pronunciation coach",
-    "title": "Read a passage — {{name}} will pick out what matters most",
+    "title": "AI Pronunciation Coach",
     "intro": "Feedback is based only on your actual audio. Background noise won't interrupt the teacher — tap “Interrupt” if you want to cut in.",
     "pick": "Choose a passage",
     "openLibrary": "Open the full library →",

@@ -1,7 +1,7 @@
 {
   "pronunciation": {
     "kicker": "Pronunciación",
-    "title": "Lee un fragmento y {{name}} señalará solo lo más importante",
+    "title": "Pronunciación con IA",
     "intro": "La evaluación se basa solo en tu audio real. El ruido de fondo no interrumpe al profesor; pulsa «Interrumpir» si quieres intervenir.",
     "pick": "Elige un texto",
     "openLibrary": "Abrir la biblioteca completa →",
