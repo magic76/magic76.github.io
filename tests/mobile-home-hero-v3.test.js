@@ -6,8 +6,15 @@ const read=path=>readFileSync(resolve(path),"utf8");
 
 test("five illustrated slides put the teacher first and real destinations",()=>{
  const jsx=read("web-spa/src/pages/MobileHomePage.tsx");
- assert.match(jsx,/SLIDES=\["learn","zoe","friends","game","pronunciation"\]/);
- assert.match(jsx,/CAROUSEL_INTERVAL_MS=11000/);
+ assert.match(jsx,/SLIDES=\["learn","pronunciation","zoe","friends","game"\]/);
+ assert.match(jsx,/CAROUSEL_INTERVAL_MS=5000/);
+ const sections=[...jsx.matchAll(/<section className=(?:"cmh-slide cmh-slide-([^"]+)"|\{"cmh-slide cmh-(zoe)"[^}]+\}) data-active=\{activeSlide===(\d)\} aria-hidden=\{activeSlide!==(\d)\}[\s\S]*?<\/section>/g)];
+ assert.deepEqual(sections.map(match=>match[1]||match[2]),["learn","pronunciation","zoe","friends","game"]);
+ sections.forEach((match,index)=>{
+  assert.equal(Number(match[3]),index);
+  assert.equal(Number(match[4]),index);
+  for(const link of match[0].matchAll(/tabIndex=\{activeSlide===(\d)\?0:-1\}/g))assert.equal(Number(link[1]),index);
+ });
  assert.match(jsx,/const resumeFriend=activity\?CREW_FRIENDS.find/);
  assert.match(jsx,/const friendResume=resumeFriend\?activity:null/);
  assert.match(jsx,/cmh-zoe-scene/);
@@ -122,9 +129,9 @@ test("four tonal particle palettes and compact title breathing room preserve red
  assert.doesNotMatch(art,/filter:\s*blur\(/,"Particle layer should not trigger blur repaints");
 });
 
-test("autoplay waits 11 seconds and only advances when visible, mobile and motion-allowed",()=>{
+test("autoplay waits 5 seconds and only advances when visible, mobile and motion-allowed",()=>{
  const page=read("web-spa/src/pages/MobileHomePage.tsx");
- assert.match(page,/const CAROUSEL_INTERVAL_MS=11000/);
+ assert.match(page,/const CAROUSEL_INTERVAL_MS=5000/);
  assert.match(page,/window\.setInterval\(\(\)=>\{/);
  assert.match(page,/\},CAROUSEL_INTERVAL_MS\)/);
  assert.match(page,/window\.matchMedia\("\(max-width:767px\)"\)/);
@@ -163,8 +170,8 @@ test("read-aloud slide has a real destination and is focusable only when active"
  const page=read("web-spa/src/pages/MobileHomePage.tsx");
  const slide=page.match(/<section className="cmh-slide cmh-slide-pronunciation"[\s\S]*?<\/section>/)?.[0];
  assert.ok(slide);
- assert.match(slide,/data-active=\{activeSlide===4\} aria-hidden=\{activeSlide!==4\}/);
- assert.match(slide,/<Link to="\/teacher\/pronunciation" tabIndex=\{activeSlide===4\?0:-1\}/);
+ assert.match(slide,/data-active=\{activeSlide===1\} aria-hidden=\{activeSlide!==1\}/);
+ assert.match(slide,/<Link to="\/teacher\/pronunciation" tabIndex=\{activeSlide===1\?0:-1\}/);
  assert.equal((slide.match(/<Link /g)||[]).length,1);
  assert.match(read("web-spa/src/pages/mobileHomeHeroV3.css"),/\.cmh-slide\.cmh-slide-pronunciation\{/);
  for(const locale of ["zh-TW","en","ja","ko","vi","es","de","fr","id","pt-BR","th"]){
