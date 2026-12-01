@@ -6,6 +6,7 @@ import type{AccentStrength,ConversationMode,SpeakingPace,TeachingMode,LearnerSpe
 import{teacherLanguageGuidance}from"./teacherLanguageGuidance";
 import{buildAccentPrompt,buildPacePrompt}from"./teacherAccent";
 import {teacherLanguageRule} from "./teacherLanguage";
+import {naturalSpeechDelivery} from "../live/naturalSpeechDelivery.mjs";
 export type TeacherSessionMode="tutor"|"roleplay";
 
 /** A conversational lesson, not the Friend persona or a continuous correction drill. */
@@ -43,7 +44,7 @@ export function roleplayInstruction(input:{language:string;scene:string;goals:st
 export function buildTeacherSessionPolicy(input:{language:string;scene:string;goals:string[];rolePrompt?:string;
  mode:TeacherSessionMode;profile:TeacherProfile;teachingMode:TeachingMode;
  conversationMode:ConversationMode;focus?:"pronunciation";languageStyle:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;level:string;nativeLanguage:NativeLanguage;learnerSpeakingLevel:LearnerSpeakingLevel}){
- if(input.mode==="roleplay")return [teacherLanguageRule(input.language,input.nativeLanguage,"immersion"),roleplayInstruction({...input,memory:buildRoleplayMemoryContext(input.language)}),buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent),buildPacePrompt(input.speakingPace)].filter(Boolean).join("\n");
+ if(input.mode==="roleplay")return [teacherLanguageRule(input.language,input.nativeLanguage,"immersion"),roleplayInstruction({...input,memory:buildRoleplayMemoryContext(input.language)}),buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent),buildPacePrompt(input.speakingPace),naturalSpeechDelivery("scene")].filter(Boolean).join("\n");
  const nativeLang=nativeLanguageName(input.nativeLanguage);
  const locale=buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent);
  // Dedicated reading instruction: do not inherit generic conversation

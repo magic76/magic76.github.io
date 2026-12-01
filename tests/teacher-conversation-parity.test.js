@@ -17,6 +17,7 @@ function buildPolicy(){
   nativeLanguageName:()=>"Traditional Chinese",
   buildAccentPrompt:()=>"",
   buildPacePrompt:()=>"",
+  naturalSpeechDelivery:mode=>"[speech delivery: "+mode+"]",
   teacherLanguageRule:()=>"[CREW TEACHER SPOKEN LANGUAGE] Speak English unless support is needed.",
   teacherLanguageGuidance:()=>"[CREW TEACHER LANGUAGE SCAFFOLDING] Use native language for explanation."
  };
@@ -56,6 +57,7 @@ test("teaching mode changes language scaffold, not correction cadence",()=>{
 test("roleplay cannot fall back into tutoring or grammar corrections",()=>{
  const prompt=buildPolicy()({...input,mode:"roleplay",conversationMode:"practice"});
  assert.match(prompt,/Never provide unsolicited corrections/);
+ assert.match(prompt,/\[speech delivery: scene\]/);
  assert.doesNotMatch(prompt,/ACTIVE SPEAKING COACH|TEACHER CONVERSATION RHYTHM/);
 });
 test("web selectors mirror Android teaching modes, and bilingual is the default",()=>{
