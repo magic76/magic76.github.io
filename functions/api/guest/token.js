@@ -189,11 +189,12 @@ const GUEST_COURSE_STAGE={
  description:"Advance the visible teaching stage by exactly one after the current stage is sufficiently covered. This is not an assessment or completion claim.",
  parameters:{type:"OBJECT",properties:{stage:{type:"STRING",enum:["intro","model","practice","roleplay","recap"]}},required:["stage"]}
 };
+const GUEST_READING_PASSAGE={name:"show_reading_passage",description:"Display one complete fresh reading passage before inviting the learner to read. Only use for a new reading assignment, never for corrections. Do not read it aloud.",parameters:{type:"OBJECT",properties:{text:{type:"STRING",description:"Complete reading text, maximum 1200 characters."}},required:["text"]}};
 export function guestTeacherVisualTools(mode){
- return mode==="reply"||mode==="course"?[{functionDeclarations:[GUEST_RENDER_REPLY,GUEST_FOCUS,...(mode==="course"?[GUEST_COURSE_STAGE]:[])]}]:[];
+ return ["reply","course","reading"].includes(mode)?[{functionDeclarations:[GUEST_RENDER_REPLY,GUEST_FOCUS,...(mode==="course"?[GUEST_COURSE_STAGE]:mode==="reading"?[GUEST_READING_PASSAGE]:[])]}]:[];
 }
 function guestTeacherVisualRequested(input,env){
- return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
+ return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course","reading"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
 async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false){
  const baseTools=friendMemory===true?GUEST_FRIEND_MEMORY_TOOLS:guestTeacherVisualTools(teacherVisual);

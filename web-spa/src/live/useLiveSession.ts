@@ -125,6 +125,7 @@ export function useLiveSession(config:Config){
  const [searchSources,setSearchSources]=useState<GroundingSource[]>([]),[searchUnavailable,setSearchUnavailable]=useState(false),[searchSuggestions,setSearchSuggestions]=useState("");
  const [micEnabled,setMicEnabled]=useState(false);
  const [openingProtected,setOpeningProtected]=useState(false);
+ const [passageRequest,setPassageRequest]=useState<"idle"|"pending"|"ready"|"failed">("idle");
  const [muted,setMuted]=useState(false),[durationMs,setDurationMs]=useState(0),[report,setReport]=useState<Record<string,unknown>|null>(null);
  const [errorKind,setErrorKind]=useState<LiveErrorKind>(null),[visionSending,setVisionSending]=useState(false),[lastImage,setLastImage]=useState<LiveImage|null>(null),[visionError,setVisionError]=useState("");
  const visionSendingRef=useRef(false),awaitingTutorRef=useRef(false),recoveryRequestRef=useRef(false);
@@ -191,6 +192,7 @@ export function useLiveSession(config:Config){
  },[]);
  const start=useCallback(async(grant?:GuestTrialGrant,textOnly=false,continueCaptions=false)=>{
   if(!mountedRef.current||attemptRef.current?.active||sessionRef.current)return;
+  setPassageRequest("idle");
   if(!geminiKey()&&!grant){trackUsageEvent("gemini_key_missing");setErrorKind("key");setState("error");setStatus("尚未設定 Gemini API key。");return}
   const captionScope=configRef.current.recoveryCaptionScope;
   const previous=attemptRef.current;
@@ -214,9 +216,9 @@ export function useLiveSession(config:Config){
   const guestMemoryAllowed=guestMemory&&guestMemoryTools?.length===1;
   const feedbackAllowed=Boolean(memoryConfig.learningFeedback&&(!grant||grant.learningFeedback===true));
    const visualMode=memoryConfig.teacherVisual?.mode;
-   const guestVisualNames=visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:["render_reply","focus_teaching_board"];
+   const guestVisualNames=visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:visualMode==="reading"?["render_reply","focus_teaching_board","show_reading_passage"]:["render_reply","focus_teaching_board"];
    const guestVisualTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>guestVisualNames.includes(String(tool.name))):[])??[];
-   const guestVisualAllowed=Boolean(grant&&(memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_pronunciation"&&visualMode==="reply")&&visualMode&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
+   const guestVisualAllowed=Boolean(grant&&(memoryConfig.pageKey==="teacher"&&visualMode!=="reading"||memoryConfig.pageKey==="teacher_pronunciation"&&visualMode==="reading")&&visualMode&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
    const baseTools=grant?(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:undefined):memoryConfig.tools?.filter(group=>"functionDeclarations" in group);
    const visualPolicy=memoryConfig.teacherVisual?(!grant||guestVisualAllowed?memoryConfig.teacherVisual.policy:memoryConfig.teacherVisual.fallbackPolicy):"";
    feedbackQueue.current=createLearningFeedbackQueue();
@@ -331,6 +333,7 @@ export function useLiveSession(config:Config){
     openingRequiresQuote:configRef.current.openingRequiresQuote,
     requireOpeningAudio:configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.manualReading===true,
     onOpeningProtectionChange:value=>{if(isActive())setOpeningProtected(value)},
+    onPassageRequestChange:value=>{if(isActive())setPassageRequest(value)},
     // Native Live Google Search is disabled: a server-side 1011 can close the audio session.
     // Grounding is fetched separately on explicit user actions, never in WebSocket setup.
     tools:feedbackAllowed?appendLearningFeedbackTool(baseTools):baseTools,
@@ -567,6 +570,11 @@ export function useLiveSession(config:Config){
  const finishReading=useCallback(()=>sessionRef.current?.finishReading?.()??false,[]);
  const sendControl=useCallback((text:string)=>sessionRef.current?.sendControl?.(text)??false,[]);
  const retryOpeningArticle=useCallback(()=>sessionRef.current?.retryOpeningArticle?.()??false,[]);
+ const requestNextPassage=useCallback(()=>{
+  const sent=sessionRef.current?.requestNextPassage?.()??false;
+  if(!sent)setPassageRequest(previous=>previous==="pending"?previous:"failed");
+  return sent;
+ },[]);
  const sendPreparedImage=useCallback((image:unknown,prompt:string)=>{const s=sessionRef.current;if(!s?.ready)return false;return s.sendImage(image,{prompt,statusText:"最新照片已送出"})},[]);
  const sendImageFile=useCallback(async(file:File,prompt:string)=>{
   const s=sessionRef.current;if(!s?.ready||visionSendingRef.current)return false;
@@ -610,7 +618,7 @@ export function useLiveSession(config:Config){
    void closeSession(session,"page-leave");
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
 
 
