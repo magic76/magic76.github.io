@@ -422,3 +422,33 @@ test("strict reading audits all attempted phrases and treats substantial transcr
  assert.equal(gap(article,""),null);
  assert.equal(gap(article,"word ".repeat(321)),null,"bounded analysis");
 });
+
+
+test("debug mode permits diagnostic voice questions and explicitly sends bounded observations only on request",()=>{
+ const debug=read("web-spa/src/teacher/pronunciationDebug.ts"),panel=read("web-spa/src/teacher/PronunciationDebugPanel.tsx");
+ assert.match(page,/debugEnabled\?PRONUNCIATION_DEBUG_POLICY:""/);
+ assert.match(page,/\[debugEnabled,profile,target,spoken/);
+ assert.match(page,/canAsk=\{canSend&&!missingPassage&&debug\.summary\(\)\.transcribedTurns>0\}/);
+ assert.match(page,/onAsk=\{\(\)=>live\.sendText\(debug\.analysisRequest\(quote\|\|text,feedback\),false\)\}/);
+ assert.match(panel,/disabled=\{!canAsk\} onClick=\{\(\)=>setStatus\(onAsk\(\)\?/);
+ assert.match(panel,/請老師分析上一回合/);
+ assert.match(debug,/Treat spoken questions about what you heard/);
+ assert.match(debug,/Normal actual reading still follows the strict coach policy/);
+ assert.match(debug,/Do not claim access to raw server logs, packet receipt/);
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(debug,{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
+ const ctx={atob};vm.runInNewContext(source+"\nthis.create=createPronunciationDebug;",ctx);
+ const d=ctx.create(()=>1000);
+ d.observe({kind:"session-start"});d.setConsent(true);
+ const pcm=Buffer.from([1,0,255,127]).toString("base64");
+ d.observe({kind:"sent",ms:.125,pcm,voiced:true});
+ d.observe({kind:"server-turn",input:"desk and plant",output:"",hadAudio:false,interrupted:false});
+ d.observe({kind:"server-turn",input:"",output:"Repeat plant.",hadAudio:true,interrupted:false});
+ const request=d.analysisRequest("desk and plant",[{kind:"paragraph",parts:["Repeat plant."]}]);
+ assert.match(request,/\[DEBUG DIAGNOSTIC REQUEST\]/);
+ assert.match(request,/"input":"desk and plant"/);
+ assert.match(request,/not proof of server receipt/);
+ assert.ok(!request.includes(pcm),"no audio is resent");
+ assert.ok(!request.includes("Repeat plant.")||request.includes("visibleFeedback"));
+ assert.ok(d.analysisRequest("a".repeat(2000),["b".repeat(10000)]).length<10000);
+});
