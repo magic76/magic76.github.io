@@ -281,6 +281,8 @@ for(const prefix of ["","/en"]){
 // Use two exact-depth placeholder rules; /en/research/ hub remains untouched.
 // Cloudflare Pages _redirects supports these dynamic placeholder 301 rules.
 const rules=[
+ "/temp.html / 301",
+ "/legacy-connect4.html /games/connect4 301",
  "/pricing /purchase-info 301",
  "/pricing/ /purchase-info 301",
  "/en/pricing /en/purchase-info 301",
