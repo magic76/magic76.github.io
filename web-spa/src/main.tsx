@@ -60,11 +60,11 @@ function FinishSsgMount() {
 // Only a published public research seed is ever embedded into SSG HTML.
 let researchSeed:PublicResearchSeed|null=null;
 try{const element=document.getElementById("crew-research-seed");if(element?.textContent)researchSeed=JSON.parse(element.textContent) as PublicResearchSeed}catch{/* Invalid or absent seed falls back to the public JSON feed. */}
+const Router=legacy?HashRouter:BrowserRouter;
 const app = (
   <React.StrictMode>
     <PublicResearchProvider seed={researchSeed}>
-      {legacy ? <HashRouter><App/><FinishSsgMount/></HashRouter> :
-        <BrowserRouter basename={languagePrefix}><App/><FinishSsgMount/></BrowserRouter>}
+      <Router basename={languagePrefix}><App/><FinishSsgMount/></Router>
     </PublicResearchProvider>
   </React.StrictMode>
 );

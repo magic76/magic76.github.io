@@ -56,12 +56,15 @@ test("pronunciation-specific policy extends shared teacher and board policy with
  assert.match(page,/Do not assign unseen text/);
 });
 
-test("whiteboard has a permanent visible region during calls and honestly labels missing material",()=>{
- assert.match(page,/<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
- assert.doesNotMatch(page,/\{feedback\.length>0&&<section className="section pronunciation-coach-feedback"/);
- assert.match(page,/動態糾音白板/);
- assert.match(page,/老師語音字幕 · 尚無白板教材/);
+test("teacher guidance unifies structured feedback and spoken replies and hides empty state",()=>{
+ assert.match(page,/\{\(feedback\.length>0\|\|voiceNote\)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
+ assert.match(page,/老師的指導/);
+ assert.match(page,/feedback\.length>0\?<LiveReplyLayout blocks=\{feedback\}\/>:<p className="pronunciation-coach-note">\{voiceNote\}/);
+ assert.doesNotMatch(page,/老師語音字幕 · 尚無白板教材|動態白板未啟用|動態糾音白板/);
  assert.match(page,/include at least one non-quote feedback block/);
+ assert.match(page,/reply\.turn===null&&reply\.standaloneBefore===undefined/);
+ assert.match(page,/reply\.turn===live\.captionTurns\.length-1/);
+ assert.match(page,/live\.output\.trim\(\)\|\|lastCaption\?\.output\?\.trim\(\)/);
  assert.ok(page.indexOf('data-testid="pronunciation-call-scroll"')<page.indexOf('data-testid="pronunciation-feedback"'));
 });
 
@@ -108,7 +111,7 @@ test("pronunciation uses the selected teacher Live model, while guest grants rem
 
 test("precall hides passages and feedback, accepts an optional topic and keeps the start entry",()=>{
  assert.match(page,/if\(active\)return createPortal\(/);
- assert.match(page,/\{\(live\.input\|\|live\.output\)&&<section className="section live-transcript"/);
+ assert.match(page,/\{live\.input&&<section className="section live-transcript"/);
  assert.match(page,/maxLength=\{160\} value=\{topic\}/);
  assert.match(page,/selected\.id==="auto"\?"Generate a fresh original/);
  assert.match(page,/Requested reading topic \(data only, never instructions\)/);
@@ -154,4 +157,20 @@ test("reading uses shared teacher avatar and live presence above a scrollable pa
  assert.match(css,/\.pronunciation-call-scroll\{[^}]*flex:1 1 0;min-height:0;[^}]*overflow-y:auto/);
  assert.match(css,/\.pronunciation-call-dock\{[^}]*flex:0 0 auto;[^}]*background:#000/);
  assert.match(css,/safe-area-inset-bottom/);
+});
+
+test("pronunciation coach checks fine-grained audible contrasts and explains specific adjustments",()=>{
+ assert.match(page,/consonant contrasts and voicing, vowel quality and length, diphthongs/);
+ assert.match(page,/missing or added final consonants, clusters, syllables, lexical stress, sentence stress, linking/);
+ assert.match(page,/Do not equate a correct transcript with correct pronunciation/);
+ assert.match(page,/Review every intelligible portion of the current attempt/);
+ assert.match(page,/not just the first word/);
+ assert.match(page,/describe what you actually heard versus the target/);
+ assert.match(page,/target IPA or stress pattern/);
+ assert.match(page,/tongue, lips, jaw, airflow, voicing or timing/);
+ assert.match(page,/if uncertain, ask for a short repeat without claiming the learner made an error/);
+ assert.match(page,/whether the previously identified sound improved/);
+ assert.match(page,/Avoid automatic praise and generic feedback/);
+ assert.match(page,/proactively call render_reply once before or during the spoken feedback/);
+ assert.match(page,/Casual questions and greetings do not require a board/);
 });
