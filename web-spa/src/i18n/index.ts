@@ -1,24 +1,15 @@
 import i18n from "i18next";
 import {initReactI18next} from "react-i18next";
 import {loadInternationalLearningCopy} from "./internationalLearningCopy";
-import {normalizeUiLocale,resolveInitialUiLocale,UI_LOCALES,UI_LOCALE_KEY} from "./localeCatalog";
+import {normalizeUiLocale,resolveInitialUiLocale,UI_LOCALES,UI_LOCALE_KEY,localeFromPublicPath} from "./localeCatalog";
 export {normalizeUiLocale,UI_LOCALES,UI_LOCALE_KEY,SEO_PRIORITY_LOCALES,PUBLISHED_SEO_LOCALES} from "./localeCatalog";
 export type {UiLocale} from "./localeCatalog";
 
 import zhCommon from "./locales/zh-TW/common.json";
 import zhHome from "./locales/zh-TW/home.json";
 import zhSettings from "./locales/zh-TW/settings.json";
-import zhFortune from "./locales/zh-TW/fortune.json";
-import zhStory from "./locales/zh-TW/story.json";
 import zhFriends from "./locales/zh-TW/friends.json";
 import zhTeacher from "./locales/zh-TW/teacher.json";
-import enCommon from "./locales/en/common.json";
-import enHome from "./locales/en/home.json";
-import enSettings from "./locales/en/settings.json";
-import enFortune from "./locales/en/fortune.json";
-import enStory from "./locales/en/story.json";
-import enFriends from "./locales/en/friends.json";
-import enTeacher from "./locales/en/teacher.json";
 
 function initialLocale(){
  if(typeof window==="undefined")return "zh-TW";
@@ -29,11 +20,48 @@ function initialLocale(){
   storedLocale:saved
  });
 }
-// Keep beta base catalogs out of the entry bundle. Vite puts each JSON
-// into its own on-demand chunk, and only the active locale is fetched.
-const localeImports=import.meta.glob("./locales/{ja,es,pt-BR,id,ko,fr,de,vi,th}/*.json",{import:"default"});
-const namespaceNames=["common","home","settings","teacher","friends","story","fortune"] as const;
+// Keep only the home/shared Traditional Chinese catalogs in the entry.
+// Other languages and product catalogs use the same cached dynamic loader.
+const localeImports=import.meta.glob("./locales/*/{common,home,settings,teacher,friends,story,fortune}.json",{import:"default"});
+const homeNamespaces=["common","home","settings","teacher","friends"] as const;
+const namespaceNames=[...homeNamespaces,"story","fortune"] as const;
+type BaseNamespace=typeof namespaceNames[number];
 const loadingLocales=new Map<string,Promise<void>>();
+const fullBaseLoads=new Map<string,Promise<void>>();
+function baseLocales(locale:string){return locale==="zh-TW"?["zh-TW"]:locale==="en"?["en","zh-TW"]:[locale,"en","zh-TW"]}
+function loadBaseBundle(locale:string,namespace:BaseNamespace):Promise<void>{
+ if(i18n.hasResourceBundle(locale,namespace))return Promise.resolve();
+ const id=locale+"/"+namespace;
+ const cached=loadingLocales.get(id);
+ if(cached)return cached;
+ const load=localeImports["./locales/"+id+".json"];
+ if(!load)return Promise.reject(new Error("Missing locale resource: "+id));
+ const pending=load().then(bundle=>{i18n.addResourceBundle(locale,namespace,bundle,true,true)}).catch(error=>{loadingLocales.delete(id);throw error});
+ loadingLocales.set(id,pending);
+ return pending;
+}
+function loadBaseLocale(locale:string,homeOnly:boolean):Promise<void>{
+ const namespaces=homeOnly?homeNamespaces:namespaceNames;
+ return Promise.all(baseLocales(locale).flatMap(language=>namespaces.map(namespace=>loadBaseBundle(language,namespace)))).then(()=>{});
+}
+/** Stable promise for Suspense; normal primary navigation is warmed after home paint. */
+export function pendingProductCatalogs():Promise<void>|undefined{
+ const locale=normalizeUiLocale(i18n.language)||"zh-TW";
+ if(baseLocales(locale).every(language=>namespaceNames.every(ns=>i18n.hasResourceBundle(language,ns))))return;
+ const cached=fullBaseLoads.get(locale);
+ if(cached)return cached;
+ const pending=loadBaseLocale(locale,false).catch(error=>{fullBaseLoads.delete(locale);throw error});
+ fullBaseLoads.set(locale,pending);
+ return pending;
+}
+export function warmProductCatalogs(){return pendingProductCatalogs()??Promise.resolve()}
+function initialHomeRoute(){
+ if(typeof window==="undefined")return true;
+ const pathname=window.location.pathname;
+ if(pathname.startsWith("/crew-app/")||/^\/tv\/app(?:\/|$)/.test(pathname)||import.meta.env.MODE==="tv-compat")return !window.location.hash||/^#\/?(?:\?|$)/.test(window.location.hash);
+ const path=localeFromPublicPath(pathname)?pathname.replace(/^\/[^/]+/,""):pathname;
+ return !path||path==="/";
+}
 // Route-scoped catalogs (every locale, zh-TW and en included) stay out of the
 // entry bundle. Routes await loadUiNamespace() inside their lazy() import, so
 // the strings exist before the first render and raw keys never flash.
@@ -65,26 +93,9 @@ export function loadUiNamespace(namespace:RouteNamespace):Promise<void>{
  wantedRouteNamespaces.add(namespace);
  return loadRouteNamespaces(normalizeUiLocale(i18n.language)||"zh-TW",[namespace]);
 }
-export function loadUiLocale(locale:string):Promise<void>{
+export function loadUiLocale(locale:string,homeOnly=false):Promise<void>{
  if(!UI_LOCALES.includes(locale as (typeof UI_LOCALES)[number]))return Promise.resolve();
- return Promise.all([loadBaseLocale(locale),loadRouteNamespaces(locale,wantedRouteNamespaces),loadInternationalLearningCopy(locale)]).then(()=>{});
-}
-function loadBaseLocale(locale:string):Promise<void>{
- // Base locales are bundled eagerly; only Beta locales need dynamic JSON chunks.
- if(locale==="zh-TW"||locale==="en")return Promise.resolve();
- const match=namespaceNames.map(namespace=>{
-  const filename="./locales/"+locale+"/"+namespace+".json";
-  return [namespace,localeImports[filename]] as const;
- }).filter((pair):pair is readonly [typeof namespaceNames[number],()=>Promise<unknown>]=>Boolean(pair[1]));
- if(match.length!==namespaceNames.length)return Promise.reject(new Error("Missing locale resources: "+locale));
- const cached=loadingLocales.get(locale);
- if(cached)return cached;
- const promise=Promise.all(match.map(async ([namespace,load])=>{
-  const bundle=await load();
-  i18n.addResourceBundle(locale,namespace,bundle,true,true);
- })).then(()=>{});
- loadingLocales.set(locale,promise);
- return promise.catch(error=>{loadingLocales.delete(locale);throw error});
+ return Promise.all([loadBaseLocale(locale,homeOnly),loadRouteNamespaces(locale,wantedRouteNamespaces),loadInternationalLearningCopy(locale)]).then(()=>{});
 }
 const activeLocale=initialLocale();
 void i18n.use(initReactI18next).init({
@@ -95,8 +106,7 @@ void i18n.use(initReactI18next).init({
  ns:["common","home","settings","teacher","friends","story","fortune"],
  defaultNS:"common",
  resources:{
-  "zh-TW":{common:zhCommon,home:zhHome,settings:zhSettings,teacher:zhTeacher,friends:zhFriends,story:zhStory,fortune:zhFortune},
-  en:{common:enCommon,home:enHome,settings:enSettings,teacher:enTeacher,friends:enFriends,story:enStory,fortune:enFortune}
+  "zh-TW":{common:zhCommon,home:zhHome,settings:zhSettings,teacher:zhTeacher,friends:zhFriends}
  },
  interpolation:{escapeValue:false},
  // Route pages call useTranslation(["lesson","teacher"]) etc.; look keys up in every listed namespace.
@@ -113,10 +123,10 @@ applyLocale(i18n.language);
 // Browser entry waits for the selected locale before mounting, preventing
 // an English flash while keeping all other locales out of the initial JS.
 export let uiLocaleFailedToLoad=false;
-export const localeResourcesReady=loadUiLocale(activeLocale).catch(error=>{
+export const localeResourcesReady=loadUiLocale(activeLocale,initialHomeRoute()).catch(error=>{
  uiLocaleFailedToLoad=true;
  console.warn("Crew UI locale could not load; falling back to English",error);
- return i18n.changeLanguage("en").then(()=>{});
+ return loadUiLocale("en",initialHomeRoute()).then(()=>i18n.changeLanguage("en")).catch(()=>i18n.changeLanguage("zh-TW")).then(()=>{});
 });
 if(typeof window!=="undefined"){
  window.addEventListener("storage",event=>{
