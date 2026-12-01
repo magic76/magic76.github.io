@@ -479,3 +479,59 @@ test("reading correction coverage is not limited by pedagogical prioritization o
  assert.match(prompt,/never as proof of a pronunciation mistake/);
  assert.match(prompt,/Never require an ordered correction queue or a full paragraph reread/);
 });
+
+
+test("independent debug sample requires complete consented single-reading PCM and excludes multiple passages",()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/pronunciationDebug.ts"),{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
+ const ctx={atob};vm.runInNewContext(source+"\nthis.create=createPronunciationDebug;",ctx);
+ const d=ctx.create(()=>1000),pcm=Buffer.alloc(32000).toString("base64");
+ d.observe({kind:"session-start"});d.setConsent(true);
+ d.observe({kind:"tool",name:"show_reading_passage",ok:true,displayed:true,args:{text:"Desk and plant."}});
+ d.observe({kind:"sent",ms:1000,pcm,voiced:true});
+ assert.equal(d.comparisonSample(""),null);
+ d.observe({kind:"tool",name:"render_reply",ok:true,displayed:true,args:{blocks:[{kind:"paragraph",parts:["Retry plant."]}]}});
+ d.observe({kind:"server-turn",input:"desk and plant",output:"",hadAudio:false,interrupted:false});
+ const sample=d.comparisonSample("");
+ assert.equal(sample.passage,"Desk and plant.");
+ assert.equal(sample.liveTranscript,"desk and plant");
+ assert.equal(sample.liveFeedback.length,1);
+ assert.equal(d.wav().byteLength,32044);
+ d.saveIndependentAnalysis({model:"test"},sample);
+ assert.equal(d.report({}).independentAnalysis.result.model,"test");
+ d.setConsent(false);assert.equal(d.comparisonSample(""),null);assert.equal(d.getIndependentAnalysis(),null);
+ d.observe({kind:"session-start"});d.setConsent(false);d.observe({kind:"sent",ms:1000,pcm,voiced:true});d.setConsent(true);d.observe({kind:"sent",ms:1000,pcm,voiced:true});
+ d.observe({kind:"server-turn",input:"desk and plant",output:"",hadAudio:false,interrupted:false});
+ assert.equal(d.comparisonSample("Desk and plant."),null,"late consent is not a matched recording");
+ d.observe({kind:"session-start"});d.setConsent(true);d.observe({kind:"sent",ms:1000,pcm,voiced:true});
+ for(const text of ["First passage","Second passage"])d.observe({kind:"tool",name:"show_reading_passage",ok:true,displayed:true,args:{text}});
+ d.observe({kind:"server-turn",input:"second passage",output:"",hadAudio:false,interrupted:false});
+ assert.equal(d.comparisonSample(""),null);
+});
+
+test("independent analysis uses identical WAV and reference without Live findings or a guest credential",async()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/pronunciationIndependentAnalysis.ts"),{mode:"strip"}).replace(/^export /gm,"");
+ let request;
+ const response={heard:"desk and plant",attemptedSpan:"desk and plant",findings:[{target:"plant",observation:"possible final consonant",adjustment:"release it"}],uncertain:[],recommendations:[]};
+ const ctx={btoa,AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{request={url,options};return {ok:true,json:async()=>({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify(response)}]}}]})}}};
+ vm.runInNewContext(source+"\nthis.analyze=analyzePronunciationAudio;",ctx);
+ const wav=new ArrayBuffer(76),bytes=new Uint8Array(wav);bytes[45]=123;
+ const signal=new AbortController().signal;
+ const result=await ctx.analyze("test-key",wav,"Desk and plant.","English",signal);
+ assert.match(request.url,/gemini-3\.8-flash:generateContent$/);
+ assert.equal(request.options.headers["x-goog-api-key"],"test-key");
+ const body=JSON.parse(request.options.body),parts=body.contents[0].parts;
+ assert.deepEqual(JSON.parse(parts[0].text),{reference:"Desk and plant.",explanationLanguage:"English"});
+ assert.equal(parts[1].inlineData.mimeType,"audio/wav");
+ assert.deepEqual(Buffer.from(parts[1].inlineData.data,"base64"),Buffer.from(wav));
+ assert.equal(result.findings.length,1);
+ await assert.rejects(ctx.analyze("",wav,"Desk","English",signal),/Invalid sample/);
+ const panel=read("web-spa/src/teacher/PronunciationDebugPanel.tsx");
+ assert.match(panel,/const sample=active\?null:debug\.comparisonSample/);
+ assert.match(panel,/if\(active\|\|analysisRun\.current\|\|!sample\)return/);
+ assert.match(panel,/disabled=\{active\|\|!sample\|\|!geminiKey\(\)\|\|analyzing\}/);
+ assert.match(panel,/await import\("\.\/pronunciationIndependentAnalysis"\)/);
+ assert.match(panel,/debug\.saveIndependentAnalysis\(result,sample\)/);
+ assert.match(panel,/可能額外計費/);
+});
