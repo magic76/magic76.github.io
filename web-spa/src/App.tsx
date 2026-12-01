@@ -67,7 +67,10 @@ const EnglishScenariosPage=lazy(()=>import("./teacher/EnglishScenariosPage").the
 const ConfusingWordsPage=lazy(()=>import("./teacher/ConfusingWordsPage").then(m=>({default:m.ConfusingWordsPage})));
 const LearningMaterialGate=lazy(()=>import("./teacher/LearningMaterialGate").then(m=>({default:m.LearningMaterialGate})));
 const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate").then(m=>({default:m.LearningLanguageGate})));
-const CrewSectionPage=lazy(()=>withNamespace("lesson",import("./pages/CrewSectionPage")).then(m=>({default:m.CrewSectionPage})));
+const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage").then(m=>({default:m.ChatSectionPage})));
+const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")).then(m=>({default:m.LearnSectionPage})));
+const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage").then(m=>({default:m.ExploreSectionPage})));
+const MeSectionPage=lazy(()=>import("./pages/MeSectionPage").then(m=>({default:m.MeSectionPage})));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
 // zh-TW is the canonical *unprefixed* locale; old prefixed bookmarks still work.
 function ZhTwCanonicalRedirect(){
@@ -85,7 +88,7 @@ function ChatPage(){
  const location=useLocation();
  const directory=Boolean((location.state as {openFriendDirectory?:boolean}|null)?.openFriendDirectory);
  useEffect(()=>{if(directory)window.scrollTo(0,0)},[directory]);
- return directory?<FriendsPage/>:<CrewSectionPage section="chat"/>;
+ return directory?<FriendsPage/>:<ChatSectionPage/>;
 }
 function BriefingLegacyRedirect(){const {date="",id=""}=useParams();return <Navigate to={"/research/"+encodeURIComponent(date)+"/"+encodeURIComponent(id)} replace/>}
 // Home/shared catalogs are ready before mount; other product catalogs are
@@ -108,14 +111,14 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
  },[pathname,search]);const active=sectionForRoute(pathname,search);const privateBoardRoute=pathname.startsWith("/circle");return <>{uiLocaleFailedToLoad&&<div className="crew-locale-error" role="alert">{t("language.loadError")}</div>}<RouteErrorBoundary key={pathname}><GameRouteMonitor pathname={pathname}><Suspense fallback={<KooloLoader label={t("loading")}/>}><ProductCatalogGateForPath pathname={pathname}><Routes>
 <Route path="/" element={<AppChrome product="home"><HomePage/></AppChrome>}/>
 <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
-<Route path="/explore" element={<AppChrome product="home"><CrewSectionPage section="explore"/></AppChrome>}/>
+<Route path="/explore" element={<AppChrome product="home"><ExploreSectionPage/></AppChrome>}/>
 <Route path="/discover" element={<Navigate to="/explore" replace/>}/>
  <Route path="/mate" element={<AppChrome product="home"><MatePage/></AppChrome>}/>
 <Route path="/town" element={<Navigate to="/explore" replace/>}/>
 <Route path="/magic" element={<Navigate to="/explore" replace/>}/>
  <Route path="/souls" element={<AppChrome product="home"><SoulsPage/></AppChrome>}/>
-<Route path="/learn" element={<AppChrome product="teacher"><CrewSectionPage section="learn"/></AppChrome>}/>
-<Route path="/me" element={<AppChrome product="settings"><CrewSectionPage section="me"/></AppChrome>}/>
+<Route path="/learn" element={<AppChrome product="teacher"><LearnSectionPage/></AppChrome>}/>
+<Route path="/me" element={<AppChrome product="settings"><MeSectionPage/></AppChrome>}/>
 <Route path="/research" element={<AppChrome product="briefing"><BriefingPage/></AppChrome>}/>
 <Route path="/research/board" element={<AppChrome product="briefing"><BriefingBoardPage/></AppChrome>}/>
 <Route path="/research/:date/:id" element={<AppChrome product="briefing"><BriefingDetailPage/></AppChrome>}/>
