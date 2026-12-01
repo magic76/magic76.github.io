@@ -59,7 +59,7 @@ export function ChatSectionPage(){
  const browseFriends=(direction:-1|1)=>{
   const el=friendsSliderRef.current;if(!el)return;
   const card=el.querySelector<HTMLElement>(".crew-section-friend");
-  el.scrollBy({left:((card?.getBoundingClientRect().width||250)+13)*direction,behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  el.scrollBy({left:((card?.getBoundingClientRect().width||250)+13)*direction,behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"instant":"smooth"});
  };
  return <SectionFrame section="chat">
   <header className="crew-section-heading">

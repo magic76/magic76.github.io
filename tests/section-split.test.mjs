@@ -19,9 +19,9 @@ test("primary tab entries are independent lazy routes with a small shared frame"
  }
  assert.equal(existsSync(new URL("../"+root+"CrewSectionPage.tsx",import.meta.url)),false);
  assert.doesNotMatch(frame,/courseCatalog|courseProgress|FriendDailyTopics|ExploreArtwork|LearningSnapshot|MyAccountGroups/);
- assert.match(frame,/import "\\.\/crewSections.css"/);
+ assert.ok(frame.includes('import "./crewSections.css"'));
  assert.match(app,/Suspense fallback=\{<KooloLoader/);
- assert.match(pages.Explore,/import "\\.\/crewExplore.css"/);
+ assert.ok(pages.Explore.includes('import "./crewExplore.css"'));
  for(const name of ["Chat","Learn","Me"])assert.doesNotMatch(pages[name],/crewExplore.css/);
 });
 
@@ -103,7 +103,7 @@ test("warmup targets are neighbors rather than all pages; network and TV guards 
  assert.match(nav,/requestIdleCallback/);
  assert.match(nav,/1500/);
  assert.match(nav,/saveData/);
- assert.match(nav,/slow-\)?2g/);
+ assert.ok(nav.includes("slow-)?2g"));
  assert.match(nav,/warmed=new Set<string>/);
  assert.match(frame,/schedulePrimaryRouteWarmup\(\(\)=>warmAdjacentPrimaryRoutes/);
  assert.doesNotMatch(warm,/manualChunks|warmProductCatalogs/);
