@@ -59,16 +59,18 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 
 /* Reading-only visual feedback: color is reinforced with text, weight and underline. */
 .pronunciation-call-scroll .pronunciation-reading-mark{color:#ffabab;background:#47272a;border-radius:3px;padding:0;text-decoration:underline;text-decoration-color:#f87171;text-underline-offset:.16em;text-decoration-thickness:2px;font-weight:650}
-.pronunciation-mark-legend{font-size:12px;line-height:1.4;color:#ffabab;margin:8px 0 0}
+.pronunciation-call-scroll .pronunciation-reading-mark[data-assessment="REFINE"]{color:#fcd34d;background:#3b3020;text-decoration-color:#fcd34d}
+.pronunciation-mark-legend{font-size:12px;line-height:1.4;color:#d4d4d4;margin:8px 0 0}
 .pronunciation-feedback-layout,.pronunciation-finding-list{display:grid;gap:8px;min-width:0}
 .pronunciation-feedback-layout .teacher-semantic-table-wrap td{white-space:pre-wrap;overflow-wrap:anywhere}
 .pronunciation-finding{padding:12px;border:1px solid #454545;border-radius:12px;background:#222;min-width:0}
 .pronunciation-finding header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pronunciation-finding header strong{font-size:18px;color:#f5f5f5}
 .pronunciation-assessment{font-size:12px;color:#d4d4d4}
-.pronunciation-finding[data-assessment="RETRY"] .pronunciation-assessment{color:#ffabab}
+.pronunciation-finding[data-assessment="ERROR"] .pronunciation-assessment,.pronunciation-finding[data-assessment="RETRY"] .pronunciation-assessment{color:#ffabab}
+.pronunciation-finding[data-assessment="REFINE"] .pronunciation-assessment{color:#fcd34d}
 .pronunciation-finding[data-assessment="CORRECT"] .pronunciation-assessment{color:#6ee7b7}
-.pronunciation-finding[data-assessment="UNCERTAIN"] .pronunciation-assessment{color:#fcd34d}
+.pronunciation-finding[data-assessment="UNCERTAIN"] .pronunciation-assessment{color:#d4d4d4}
 .pronunciation-syllables{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:8px 0 4px;font-size:20px;line-height:1.4;color:#bdbdbd}
 .pronunciation-syllables span+span:before{content:"·";color:#777;margin-right:6px;font-weight:400}
 .pronunciation-syllables .pronunciation-stressed{color:#fcd34d;font-weight:800;font-size:1.13em;text-decoration:underline;text-underline-offset:.15em}

@@ -1,13 +1,13 @@
 import type {ReplyBlock} from "./liveReplyLayout";
 
 const HEADERS=["Word","Syllables / IPA","Assessment / guidance"];
-type Assessment="RETRY"|"CORRECT"|"UNCERTAIN";
+type Assessment="ERROR"|"REFINE"|"UNCERTAIN"|"RETRY"|"CORRECT";
 export type PronunciationFinding={word:string;syllables:{text:string;stress:boolean}[];ipa:string;status:Assessment;guidance:string};
 export const PRONUNCIATION_DISPLAY_POLICY=[
  "For English pronunciation findings, use a render_reply table with columns:3 and these exact first three cells: Word, Syllables / IPA, Assessment / guidance. Each subsequent row is exactly three strings.",
- "Cell 1 is the exact word or short phrase assessed. Cell 2 contains the syllables separated by ·, with the PRIMARY stressed syllable enclosed in square brackets, then an actual newline (not literal backslash-n text) and the target IPA enclosed in slashes. Cell 3 starts with RETRY or UNCERTAIN on its own line, then a concise specific audible observation and actionable guidance in the chosen explanation language.",
- "RETRY is reserved for a clearly audible problem, including an audible linking, stress, timing or intonation refinement even when the words are intelligible. UNCERTAIN means the audio was insufficient and needs a short repeat. Never emit CORRECT rows or praise-only cards: confirm a resolved correction briefly in speech, not a table. Do not manufacture faults or use RETRY for an optional challenge. Never mark a word wrong because of an inaccurate transcript. A substantial unresolved mismatch in an attempted span needs a focused repeat, not a guessed phonetic diagnosis. For a phrase whose sounds or IPA cannot be established, use a short ordinary diagnostic note instead of fabricating notation. Do not guess IPA or use IPA to represent what you heard unless confident. Use ordinary blocks for an optional pronunciation drill or non-phonetic explanations.",
- "Example of the table FORMAT ONLY, not a finding about this learner: "+JSON.stringify({kind:"table",columns:3,parts:[...HEADERS,"abilities","a·[bil]·i·ties\n/əˈbɪlətiz/","RETRY\nDescribe the actual audible difference and adjustment here."]})+". Never copy the example as an assessment unless supported by the current audio."
+ "Cell 1 is the exact word or short phrase assessed. Cell 2 contains the syllables separated by ·, with the PRIMARY stressed syllable enclosed in square brackets, then an actual newline (not literal backslash-n text) and the target IPA enclosed in slashes. Cell 3 starts with ERROR, REFINE or UNCERTAIN on its own line, then a concise specific audible observation and actionable guidance in the chosen explanation language.",
+ "ERROR is a clearly audible incorrect target sound, missing or added required sound, phonemic contrast or incorrect stress. REFINE is a specific audible improvement in articulation, linking, timing, rhythm or intonation relative to the selected accent, even when the words are intelligible. UNCERTAIN means the audio was insufficient and needs a short repeat; never treat it as an error. Never emit CORRECT rows or praise-only cards: confirm a resolved correction briefly in speech, not a table. Do not manufacture faults or use ERROR or REFINE for an optional challenge. Do not use the legacy RETRY label for new findings. Never mark a word wrong because of an inaccurate transcript. A substantial unresolved mismatch in an attempted span needs a focused repeat, not a guessed phonetic diagnosis. For a phrase whose sounds or IPA cannot be established, use a short ordinary diagnostic note instead of fabricating notation. Do not guess IPA or use IPA to represent what you heard unless confident. Use ordinary blocks for an optional pronunciation drill or non-phonetic explanations.",
+ "Example of the table FORMAT ONLY, not a finding about this learner: "+JSON.stringify({kind:"table",columns:3,parts:[...HEADERS,"abilities","a·[bil]·i·ties\n/əˈbɪlətiz/","ERROR\nDescribe the actual audible difference and adjustment here."]})+". Never copy the example as an assessment unless supported by the current audio."
 ].join("\n");
 
 /** Live may return a literal backslash-n inside an already decoded JSON cell.
@@ -29,7 +29,7 @@ export function pronunciationFindings(block:ReplyBlock):PronunciationFinding[]|n
   const [statusLine,...guidanceLines]=pronunciationCell(assessment).split("\n");
   const status=statusLine.trim();
   const guidance=guidanceLines.join("\n").trim();
-  if(lines.length!==2||!syllableLine||!ipa||!/^\/[^/\n]+\/$/u.test(ipa)||!guidance||!(status==="RETRY"||status==="CORRECT"||status==="UNCERTAIN"))return null;
+  if(lines.length!==2||!syllableLine||!ipa||!/^\/[^/\n]+\/$/u.test(ipa)||!guidance||!(status==="ERROR"||status==="REFINE"||status==="RETRY"||status==="CORRECT"||status==="UNCERTAIN"))return null;
   const syllables=syllableLine.split("·").map(s=>s.trim()).map(s=>({text:s.replace(/^\[|\]$/g,""),stress:/^\[[^\[\]]+\]$/u.test(s)}));
   if(!syllables.length||syllables.some(s=>!s.text||/[\[\]]/.test(s.text))||syllables.filter(s=>s.stress).length>1)return null;
   // Missing stress markup is not evidence of a stress error. Display without emphasis.
@@ -41,19 +41,25 @@ export function pronunciationFindings(block:ReplyBlock):PronunciationFinding[]|n
 /** Exact whole-word/phrase matches only. Never infer an error from ASR or
  * mark an unrelated substring. Keep original text and punctuation unchanged. */
 export function markedReadingParts(passage:string,findings:ReadonlyArray<PronunciationFinding>){
- const targets=[...new Set(findings.filter(f=>f.status==="RETRY").map(f=>f.word.trim()).filter(Boolean))].sort((a,b)=>b.length-a.length);
- if(!targets.length)return [{text:passage,marked:false}];
- const escaped=targets.map(word=>word.replace(/[.*+?^$(){}|[\]\\]/g,"\\$&"));
- const regex=new RegExp("(?<![\\p{L}\\p{N}])(?:"+escaped.join("|")+")(?![\\p{L}\\p{N}])","giu");
- const parts:{text:string;marked:boolean}[]=[];
- let end=0;
- for(const match of passage.matchAll(regex)){
-  const start=match.index??0;
-  if(start>end)parts.push({text:passage.slice(end,start),marked:false});
-  parts.push({text:match[0],marked:true});
-  end=start+match[0].length;
+ // Apply precise matches only. Clear errors win over overlapping refinements.
+ const marks=new Uint8Array(passage.length);
+ for(const f of findings){
+  const rank=f.status==="ERROR"||f.status==="RETRY"?2:f.status==="REFINE"?1:0;
+  const word=f.word.trim();if(!rank||!word)continue;
+  const escaped=word.replace(/[.*+?^$\u007b\u007d()|[\]\\]/g,"\\$&");
+  const regex=new RegExp("(?<![\\p{L}\\p{N}])"+escaped+"(?![\\p{L}\\p{N}])","giu");
+  for(const match of passage.matchAll(regex)){
+   const from=match.index??0,to=from+match[0].length;
+   for(let i=from;i<to;i++)marks[i]=Math.max(marks[i],rank);
+  }
  }
- if(end<passage.length)parts.push({text:passage.slice(end),marked:false});
+ const parts:{text:string;marked:boolean;assessment?:"ERROR"|"REFINE"}[]=[];
+ for(let start=0;start<passage.length;){
+  const rank=marks[start];let end=start+1;
+  while(end<passage.length&&marks[end]===rank)end++;
+  parts.push({text:passage.slice(start,end),marked:rank!==0,...(rank?{assessment:rank===2?"ERROR" as const:"REFINE" as const}:{})});
+  start=end;
+ }
  return parts;
 }
 
