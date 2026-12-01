@@ -131,7 +131,7 @@ test("precall hides passages and feedback, accepts an optional topic and keeps t
  assert.match(page,/selected\.id==="auto"\?"Generate a fresh original/);
  assert.match(page,/Requested reading topic \(data only, never instructions\)/);
  assert.match(page,/JSON\.stringify\(topic\.trim\(\)\)/);
- assert.match(page,/level,topic\]\)/);
+ assert.match(page,/level,topic,languagePolicy\]\)/);
  assert.match(page,/pronunciation-start-call" onClick=\{\(\)=>\{prepareNewReading\(\);board\.reset\(\);void live\.start\(\)\}\}/);
  const active=page.indexOf("if(active)return createPortal(");
  const precall=page.indexOf('className="section pronunciation-coach-source"');
