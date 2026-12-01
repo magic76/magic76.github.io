@@ -58,7 +58,7 @@ test("lazy pages own warmup and diagnostics, and primary-only motion stays scope
  const app=read("web-spa/src/App.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),css=read("web-spa/src/motion.css");
  const home=read("web-spa/src/pages/HomePage.tsx"),section=read("web-spa/src/pages/CrewSectionPage.tsx");
  assert.match(app,/CrewSectionPage=lazy\(\(\)=>withNamespace\("lesson",import\("\.\/pages\/CrewSectionPage"\)/);
- assert.match(home,/schedulePrimaryRouteWarmup\(\(\)=>Promise.all\(\[import\("\.\/CrewSectionPage"\),loadUiNamespace\("lesson"\)\]\)\)/);
+ assert.match(home,/schedulePrimaryRouteWarmup\(\(\)=>Promise.all\(\[import\("\.\/CrewSectionPage"\),loadUiNamespace\("lesson"\),warmProductCatalogs\(\)\]\)\)/);
  assert.match(home,/finishPrimaryNavigation\("\/"\)/);
  assert.match(section,/finishPrimaryNavigation\("\/"\+section\)/);
  assert.match(source,/\.crew-mobile-dock a, \.global-nav a/);
