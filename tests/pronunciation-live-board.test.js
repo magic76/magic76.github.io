@@ -368,6 +368,13 @@ test("pronunciation debug is opt-in, bounded, local and exports only consented s
  assert.doesNotMatch(panel,/\bfetch\(|localStorage|sessionStorage|indexedDB/);
 });
 
+test("reading call volume panel stays inside the safe-area-padded header",()=>{
+ const css=read("web-spa/src/teacher/pronunciationCoach.css");
+ assert.match(css,/\.pronunciation-call-header\{position:relative;z-index:1\}/);
+ assert.match(css,/\.pronunciation-call-header \.pronunciation-coach-heading,\.pronunciation-call-header \.friend-voice-avatar-anchor,\.pronunciation-call-header \.friend-voice-avatar-anchor>\.friend-voice-volume\{position:static\}/);
+ assert.match(css,/\.pronunciation-call-header \.friend-voice-volume\.is-compact \.friend-voice-volume-panel\{inset-inline-start:0;inset-inline-end:auto;top:calc\(100% \+ 4px\);max-width:100%\}/);
+ assert.match(page,/<FriendVoiceMute volume=\{live\.volume\} onVolume=\{live\.setVolume\} compact\/>/);
+});
 test("debug download controls are visible before expandable details and wrap inside the mobile call",()=>{
  const panel=read("web-spa/src/teacher/PronunciationDebugPanel.tsx");
  const css=read("web-spa/src/teacher/pronunciationCoach.css");

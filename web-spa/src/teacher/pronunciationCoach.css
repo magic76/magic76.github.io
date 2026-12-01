@@ -26,6 +26,11 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 .pronunciation-call-header .teacher-presence-shell,.pronunciation-call-header .teacher-live-avatar{width:56px;height:56px}
 .pronunciation-call-header .friend-voice-avatar-anchor{flex:none}
 .pronunciation-call-header .friend-voice-avatar-anchor>.friend-voice-volume{display:block}
+/* The reading call places the speaker on the left, unlike the shared avatar control.
+   Anchor its popover to the safe-area-padded header instead of the narrow trigger. */
+.pronunciation-call-header{position:relative;z-index:1}
+.pronunciation-call-header .pronunciation-coach-heading,.pronunciation-call-header .friend-voice-avatar-anchor,.pronunciation-call-header .friend-voice-avatar-anchor>.friend-voice-volume{position:static}
+.pronunciation-call-header .friend-voice-volume.is-compact .friend-voice-volume-panel{inset-inline-start:0;inset-inline-end:auto;top:calc(100% + 4px);max-width:100%}
 .pronunciation-call-header .pronunciation-coach-identity .status{background:#171717;color:#f5f5f5;border-color:#484848;font-size:12px}
 .pronunciation-call-scroll{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 .pronunciation-call-scroll .section{box-sizing:border-box;width:100%;min-width:0;margin:0 0 8px;padding:14px 16px;background:#181818;color:#f5f5f5;border:1px solid #383838;border-radius:16px;box-shadow:none}
@@ -70,7 +75,6 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 .pronunciation-ipa{margin:0 0 8px;color:#6ee7b7;font-size:16px;line-height:1.4}
 .pronunciation-guidance{font-size:14px;line-height:1.55;margin:0;color:#f1f1f1;white-space:pre-wrap}
 .pronunciation-asr-warning{margin:6px 0 0;font-size:12px;line-height:1.5;color:#fcd34d}
-
 /* Debug exports must be visible without opening details or horizontal scrolling. */
 .pronunciation-debug-panel h2{font-size:14px;margin:0 0 8px}
 .pronunciation-debug-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
