@@ -2,7 +2,6 @@ import {Arrow} from "../components/Arrow";
 import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {useTeacherStore} from "../store/teacherStore";
 import {trackUsageEvent} from "../analytics/usage";
 import {geminiKey} from "../lib/runtime";
 import {NonsenseNewsStage} from "./NonsenseNewsStage";
@@ -22,8 +21,7 @@ const L=(zh:boolean,a:string,b:string)=>zh?a:b;
 export function NonsenseLiveNewsPage(){
  const {i18n}=useTranslation("home");
  const zh=Boolean(i18n.resolvedLanguage?.startsWith("zh"));
- const target=useTeacherStore(s=>s.targetLanguage);
- const [language,setLanguage]=useState<NonsenseLanguage>(/(中文|華語|國語|chinese|mandarin|^zh)/i.test(target)?"zh":"en");
+ const [language,setLanguage]=useState<NonsenseLanguage>(zh?"zh":"en");
  const [category,setCategory]=useState("all");
  const [customTopic,setCustomTopic]=useState("");
  const [roundCount,setRoundCount]=useState<5|7>(5);

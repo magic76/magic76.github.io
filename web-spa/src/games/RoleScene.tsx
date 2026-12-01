@@ -5,9 +5,13 @@ import {RECORD_MS} from "../labs/guidedTalk.mjs";
 import {captureLearner,type LearnerCapture} from "../labs/learnerCapture";
 import {geminiKey} from "../lib/runtime";
 import {useTeacherStore} from "../store/teacherStore";
+import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {trackUsageEvent} from "../analytics/usage";
 import type {RoleSceneSpec} from "./roleScenePlans";
 import "./roleScene.css";
+
+const sceneLanguages=TARGET_LANGUAGES.map(item=>({...item,spoken:item.code==="zh"?"Traditional Chinese (Taiwan)":item.spoken}));
+const initialSceneLanguage=(language:string)=>sceneLanguages.find(item=>item.spoken===language)?.code??"en";
 
 type Status="idle"|"connecting"|"talking"|"waiting"|"recording"|"interrupting"|"ending";
 type Recording={controller:AbortController;handle?:LearnerCapture;timer?:number};
@@ -29,6 +33,8 @@ function release(r:Run){
 
 export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneSpec&{zh:boolean;game:"crazy-court"|"nonsense";onBack:()=>void}){
  const [status,setStatus]=useState<Status>("idle");
+ const [languageCode,setLanguageCode]=useState(()=>initialSceneLanguage(language));
+ const spokenLanguage=sceneLanguages.find(item=>item.code===languageCode)?.spoken??"English";
  const [speaker,setSpeaker]=useState(-1);
  const [partial,setPartial]=useState("");
  const [lines,setLines]=useState<Line[]>([]);
@@ -66,7 +72,7 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
    if(run.current!==current)return;
    if(ctx.state!=="running"||document.hidden)throw Error("Audio unavailable");
    const append=(name:string,text:string,cut=false)=>{if(run.current===current&&text.trim())setLines(old=>[...old,{speaker:name,text,cut}])};
-   const live=new TalkSession({key,model:useTeacherStore.getState().liveModel,mode:"text",topic:language,roles,scene,limitMs:LIMIT_MS},{
+   const live=new TalkSession({key,model:useTeacherStore.getState().liveModel,mode:"text",topic:spokenLanguage,roles,scene,limitMs:LIMIT_MS},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
     socket:credential=>{
      const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(credential));
@@ -143,6 +149,11 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
    {!lines.length&&!partial&&<p>{status==="connecting"?L("正在連線各角色…","Connecting the cast…"):L("準備開始","Ready to begin")}</p>}
   </div>
   {notice&&<p role="status">{notice}</p>}
+  <label className="role-scene-language">{L("演出語言","Scene language")}
+   <select value={languageCode} disabled={status!=="idle"} onChange={e=>{const chosen=sceneLanguages.find(item=>item.code===e.target.value);if(chosen)setLanguageCode(chosen.code)}}>
+    {sceneLanguages.map(item=><option key={item.code} value={item.code}>{item.code==="zh"?L("繁體中文","Traditional Chinese"):L(item.value,item.spoken)}</option>)}
+   </select>
+  </label>
   {status==="idle"?<>
    {!hasKey?<p>{L("多角色演出目前使用自己的 Gemini Key。","Multi-role scenes currently require your own Gemini key.")} <Link to="/settings">{L("設定","Settings")}</Link></p>:null}
    <button className="role-scene-primary" type="button" disabled={!hasKey} onClick={()=>void start()}>{L("開始演出","Start scene")}</button>

@@ -188,7 +188,7 @@ export function CrazyCourtPage(){
    <h1>{choice(zh,"荒謬法庭","Crazy Court")}</h1>
    <p>{choice(zh,"認真辯論最荒謬的小事，和 AI 朋友一起把法庭鬧翻。","Debate the silliest cases with your AI friend.")}</p>
   </header>
-  {sceneOpen?<RoleScene {...courtScene(court,conversationLanguage)} zh={zh} game="crazy-court" onBack={()=>setSceneOpen(false)}/>:phase==="setup"?<section className="court-setup">
+  {sceneOpen?<RoleScene {...courtScene(court,language)} zh={zh} game="crazy-court" onBack={()=>setSceneOpen(false)}/>:phase==="setup"?<section className="court-setup">
    <div className="court-setup-art" aria-hidden="true"><div className="court-arch"><span>⚖</span><i/><i/><i/></div><span className="court-setup-art-label">THE COURT IS READY</span></div>
    <div className="court-paper">
     <span className="court-stamp">CASE / {caseNumber} · {courtCases.length} {choice(zh,"件案件","cases")}</span>
