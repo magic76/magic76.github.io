@@ -621,8 +621,8 @@ export function useLiveSession(config:Config){
    try{snapshot("page-leave")}
    finally{void closeSession(session,"page-leave")}
   };
-  window.addEventListener("pagehide",leave);
-  return ()=>{window.removeEventListener("pagehide",leave);leave()};
+  window.addEventListener?.("pagehide",leave);
+  return ()=>{window.removeEventListener?.("pagehide",leave);leave()};
  },[closeSession,snapshot]);
  return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
