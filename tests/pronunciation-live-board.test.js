@@ -219,6 +219,17 @@ test("phonetic board validates explicit status and stress markers, preserves exa
  const block={kind:"table",columns:3,parts:["Word","Syllables / IPA","Assessment / guidance","abilities","a·[bil]·i·ties\n/əˈbɪlətiz/","RETRY\nStress BIL","utilizing","[u]·ti·liz·ing\n/ˈjuːtɪlaɪzɪŋ/","UNCERTAIN\nPlease repeat"]};
  const findings=pronunciationFindings(block);
  assert.equal(findings.length,2);
+ // Real Live response: decoded JSON contains literal "\n", not a line feed.
+ const escaped={kind:"table",columns:3,parts:["Word","Syllables / IPA","Assessment / guidance","boosts","[boosts]\\n/buːsts/","RETRY\\nAvoid an extra syllable.","distractions","dis·[trac]·tions\\n/dɪˈstrækʃənz/","RETRY\\nKeep the consonant cluster tight."]};
+ const decoded=pronunciationFindings(escaped);
+ assert.equal(decoded.length,2);
+ assert.equal(decoded[0].ipa,"/buːsts/");
+ assert.equal(decoded[0].guidance,"Avoid an extra syllable.");
+ assert.equal(decoded[1].syllables[1].stress,true);
+ assert.equal(decoded[1].status,"RETRY");
+ assert.deepEqual(asPlain(markedReadingParts("It boosts focus and reduces distractions.",decoded).filter(p=>p.marked).map(p=>p.text)),["boosts","distractions"]);
+ assert.deepEqual(asPlain(pronunciationFindings({...escaped,parts:escaped.parts.map(p=>p.replace(/\\n/g,"\r\n"))})),asPlain(decoded));
+ assert.deepEqual(asPlain(pronunciationFindings({...escaped,parts:escaped.parts.map(p=>p.replace(/\\n/g,"\\r\\n"))})),asPlain(decoded));
  assert.deepEqual(asPlain(findings[0].syllables),[{text:"a",stress:false},{text:"bil",stress:true},{text:"i",stress:false},{text:"ties",stress:false}]);
  const passage="Abilities, abilities! Inabilities and utilizing.";
  const parts=markedReadingParts(passage,findings);
