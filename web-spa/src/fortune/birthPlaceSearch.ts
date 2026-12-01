@@ -1,10 +1,22 @@
 export type BirthPlaceResult={name:string;admin1:string;country:string;countryCode:string;latitude:number;longitude:number;timezone:string;displayName:string};
 
-// Open-Meteo's "zh" locale may return Simplified Chinese even when the Crew
-// interface is zh-TW. Load the converter only for Chinese searches.
+// Geocoder labels are place names, not prose. Use OpenCC's small character
+// and Taiwanese variant tables, without the large bidirectional phrase corpus.
+// A few ambiguous place names need their established spelling. Unknown names
+// still receive character conversion; latitude/longitude/timezone stay untouched.
+const placeSpellings=[["沈阳","瀋陽"],["台州","台州"],["台东","臺東"],["台中","臺中"]] as const;
 let traditionalConverter:Promise<(value:string)=>string>|null=null;
 function getTraditionalConverter(){
- return traditionalConverter??=import("opencc-js").then(m=>m.default.Converter({from:"cn",to:"tw"}));
+ return traditionalConverter??=Promise.all([
+  import("opencc-js/core"),
+  import("opencc-js/dict/STCharacters"),
+  import("opencc-js/dict/TWVariantsPhrases"),
+  import("opencc-js/dict/TWVariants")
+ ]).then(([core,characters,phrases,variants])=>{
+  const convert=core.ConverterFactory([characters.default],[phrases.default,variants.default]);
+  const known=new Map<string,string>(placeSpellings);
+  return (value:string)=>known.get(value)||convert(value);
+ }).catch(error=>{traditionalConverter=null;throw error});
 }
 const identity=(value:string)=>value;
 function normalizePlacePart(value:unknown,convert:(value:string)=>string,taiwan:boolean):string{

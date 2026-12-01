@@ -20,7 +20,7 @@ test("i18n provides matching translation keys for all published UI locales",()=>
   assert.deepEqual(keys(zh),keys(en),ns+" translation keys must match");
   for(const value of [zh,en]){
    for(const key of keys(value)){
-    // The magic namespace is flat with sentence keys that may contain dots.
+    // Flat keys may contain dots.
     const translated=Object.hasOwn(value,key)?value[key]:key.split(".").reduce((obj,k)=>obj[k],value);
     assert.equal(typeof translated,"string");
     // Mode headings are assembled from semantic fragments; the trailing suffix is
@@ -209,14 +209,14 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  const app=read("web-spa/src/App.tsx");
  assert.match(index,/react:\{useSuspense:false,nsMode:"fallback"\}/,"multi-namespace useTranslation must fall back across namespaces");
  assert.doesNotMatch(index,/import \w+ from "\.\/locales\/[^"]+\/(games|mate|lesson|voice|magic)\.json"/);
- assert.match(index,/import\.meta\.glob\("\.\/locales\/\*\/\{games,mate,lesson,voice,magic,fortuneReport,fortuneDaily,feedback\}\.json"/);
- // Magic is a route namespace, not an eager entry dependency.
+ assert.match(index,/import\.meta\.glob\("\.\/locales\/\*\/\{games,mate,lesson,voice,fortuneReport,fortuneDaily,feedback\}\.json"/);
+ // Retired Magic must not ship as a route namespace.
  assert.doesNotMatch(index,/import\s+\w+\s+from\s+["'][^"']*\/magic\.json["']/);
  assert.doesNotMatch(app,/import\s+\w+\s+from\s+["'][^"']*\/magic\.json["']/);
  assert.doesNotMatch(index,/\bmagic\s*:\s*(?:zhMagic|enMagic)\b/);
  assert.doesNotMatch(index,/namespaceNames=\[[^\]]*["']magic["']/);
  assert.doesNotMatch(index,/\bns:\[[^\]]*["']magic["']/);
- assert.match(index,/export type RouteNamespace=[^;]*"magic"/);
+ assert.doesNotMatch(index,/export type RouteNamespace=[^;]*"magic"/);
  assert.match(app,/withNamespace\(\["games","voice"\],import\("\.\/games\/TabooGamePage"\)\)/);
  assert.match(app,/withNamespace\("mate",import\("\.\/mate\/MatePage"\)\)/);
  assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/LivePage"\)\)/);

@@ -86,7 +86,7 @@ test("B3 lazy fortuneReport namespace has exactly the same keys across all eleve
   for(const val of Object.values(obj[i].chapter))assert.match(val,/\{\{facts\}\}/,"chapter missing fact placeholder in "+langs[i]);
  }
  const index=fs.readFileSync(path.join(root,"web-spa/src/i18n/index.ts"),"utf8");
- assert.match(index,/games,mate,lesson,voice,magic,fortuneReport/);
+ assert.match(index,/games,mate,lesson,voice,fortuneReport/);
  assert.match(index,/\|"fortuneReport"/);
  assert.doesNotMatch(index,/const eagerNamespaces[^\n]*fortuneReport/);
 });

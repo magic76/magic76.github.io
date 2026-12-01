@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,"..");
 const folder=path.join(root,"web-spa/src/i18n/locales");
 const locales=["ja","es","pt-BR","id","ko","fr","de","vi","th"];
 const namespaces=["common","home","settings","teacher","friends","story","fortune"];
-const routeNamespaces=["magic"];
+const routeNamespaces=[];
 const vars=value=>[...value.matchAll(/\{\{[^{}]+\}\}/g)].map(m=>m[0]).sort();
 const flat=(obj,prefix="",out={})=>{
  for(const [key,value] of Object.entries(obj)){
@@ -34,18 +34,7 @@ test("all nine beta languages have complete translation catalogs",()=>{
   }
  }
 });
-test("all nine beta Magic catalogs use flat sentence keys",()=>{
- const source=JSON.parse(fs.readFileSync(path.join(folder,"en","magic.json"),"utf8"));
- assert.ok(Object.keys(source).length>0);
- for(const lang of locales){
-  const target=JSON.parse(fs.readFileSync(path.join(folder,lang,"magic.json"),"utf8"));
-  assert.deepEqual(Object.keys(target).sort(),Object.keys(source).sort(),lang+"/magic key parity");
-  for(const [key,value] of Object.entries(target)){
-   assert.equal(typeof value,"string",lang+"/magic is flat: "+key);
-   assert.ok(value.trim(),lang+"/magic is not blank: "+key);
-  }
- }
-});
+
 
 test("beta localization does not change Teacher's learning language or indexed SEO locales",()=>{
  const catalog=JSON.parse(fs.readFileSync(path.join(root,"config/ui-locales.json"),"utf8")).locales;

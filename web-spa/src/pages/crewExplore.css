@@ -1,7 +1,6 @@
 
 /* Shared plain arrow, with a reserved right edge independent of artwork. */
 .crew-explore-tile .crew-arrow.crew-explore-arrow{width:20px;height:20px;bottom:14px;right:12px;color:inherit;font-size:inherit}
-.crew-explore-tile[data-kind="town"] .crew-arrow.crew-explore-arrow,.crew-explore-tile[data-kind="magic"] .crew-arrow.crew-explore-arrow{bottom:14px}
 /* Crew Explore — nine destinations with image-backed illustrations and unchanged Timeline portraits. */
 .crew-section-explore{max-width:1120px;gap:23px}
 .crew-section-explore .crew-section-heading{padding:8px 2px 0}
@@ -100,14 +99,7 @@
 
 
 /* Crew Town is a single preview destination; keep existing Explore cards intact. */
-.crew-explore-tile[data-kind="town"]{--art:#e3f1dc;--art-2:#cfe3df;--art-ink:#477a6e;--art-border:#cbdfd0;grid-column:span 2;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:164px}
-.crew-explore-tile[data-kind="town"] .crew-explore-art{height:100%;min-height:164px}
-.crew-explore-tile[data-kind="town"] .crew-explore-text{min-height:0;align-content:center;padding:20px 54px 20px 19px}
-@media(max-width:700px){
- .crew-explore-tile[data-kind="town"]{grid-template-columns:1fr}
- .crew-explore-tile[data-kind="town"] .crew-explore-art{height:150px;min-height:0}
- .crew-explore-tile[data-kind="town"] .crew-explore-text{padding:13px 48px 16px 16px}
-}
+
 
 /* Mate uses the shared full-bleed photo treatment. */
 .crew-explore-tile[data-kind="mate"]{--art:#e4f5ec;--art-2:#d1ebe3;--art-ink:#387a67;--art-border:#cbe7d8}
@@ -136,14 +128,7 @@
 }
 
 /* Crew Magic — a floating-island preview using existing Explore styling. */
-.crew-explore-tile[data-kind="magic"]{--art:#c7d5f0;--art-2:#edd3ec;--art-ink:#686da4;--art-border:#d6d5ef;grid-column:span 2;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:170px}
-.crew-explore-tile[data-kind="magic"] .crew-explore-art{height:100%;min-height:170px}
-.crew-explore-tile[data-kind="magic"] .crew-explore-text{min-height:0;align-content:center;padding:20px 54px 20px 19px}
-@media(max-width:700px){
- .crew-explore-tile[data-kind="magic"]{grid-template-columns:1fr}
- .crew-explore-tile[data-kind="magic"] .crew-explore-art{height:150px;min-height:0}
- .crew-explore-tile[data-kind="magic"] .crew-explore-text{padding:13px 48px 16px 16px}
-}
+
 
 
 /* Crew Souls shares the same full-bleed picture treatment as Mate and other destinations. */
