@@ -45,6 +45,7 @@ type Config={
  onToolCall?:(call:{id?:string;name:string;args?:unknown})=>Record<string,unknown>;
  onToolsUnavailable?:()=>void;
  onToolDiagnostics?:LiveSessionOptions["onToolDiagnostics"];
+ onReadingDebug?:LiveSessionOptions["onReadingDebug"];
  onRecovered?:()=>void;
  onOutputLevel?:(level:number)=>void;
  persistHistory?:boolean;sessionKind?:"teacher"|"friend"|"timeline";conversationFlow?:ConversationFlowKind;onSessionFinished?:(item:{turns:LiveTurn[];durationMs:number}|null)=>void;
@@ -211,6 +212,7 @@ export function useLiveSession(config:Config){
   attemptRef.current=attempt;
   const isActive=()=>attempt.active&&attemptRef.current===attempt;
   const memoryConfig=configRef.current;
+  if(memoryConfig.pageKey==="teacher_pronunciation"&&memoryConfig.onReadingDebug){try{memoryConfig.onReadingDebug({kind:"session-start"})}catch{/* local observer */}}
   const guestMemory=Boolean(grant?.friendMemory===true&&memoryConfig.sessionKind==="friend"&&memoryConfig.guestFriendMemory);
   const guestMemoryTools=memoryConfig.guestMemoryTools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>tool.name==="save_friend_memory"):[]);
   const guestMemoryAllowed=guestMemory&&guestMemoryTools?.length===1;
@@ -341,7 +343,8 @@ export function useLiveSession(config:Config){
       onSearchUnavailable:()=>{if(isActive())setSearchUnavailable(true)},
       onToolCall:call=>!isActive()?{ok:false,error:"session-ended"}:call.name===LEARNING_FEEDBACK_FUNCTION?(feedbackAllowed?feedbackQueue.current.propose(call):{ok:false,error:"feedback-disabled"}):!grant?configRef.current.onToolCall?.(call)||{ok:false,error:"not-handled"}:(guestMemoryAllowed&&call.name==="save_friend_memory"||guestVisualAllowed&&guestVisualNames.includes(call.name))?memoryConfig.onToolCall?.(call)||{ok:false,error:"not-handled"}:{ok:false,error:"guest-tools-disabled"},
      onToolsUnavailable:()=>{if(isActive())configRef.current.onToolsUnavailable?.()},
-     onToolDiagnostics:configRef.current.onToolDiagnostics?event=>{if(isActive())configRef.current.onToolDiagnostics?.(event)}:undefined,
+     onReadingDebug:memoryConfig.pageKey==="teacher_pronunciation"&&memoryConfig.onReadingDebug?event=>{if(isActive())memoryConfig.onReadingDebug?.(event)}:undefined,
+      onToolDiagnostics:configRef.current.onToolDiagnostics?event=>{if(isActive())configRef.current.onToolDiagnostics?.(event)}:undefined,
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
     turnTiming:teacherVoiceSession&&!configRef.current.manualReading?(configRef.current.pageKey==="teacher_pronunciation"?turnTimingForLevel("reading"):turnTimingForLevel(speakingLevel)):undefined,
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,

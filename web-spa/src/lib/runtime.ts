@@ -2,7 +2,17 @@ import {currentBuild} from "../runtime/buildUpdates";
 import type {PlaybackRoute} from "../live/createElementPlayback";
 export type LiveTurn={id?:string;input?:string;output?:string};
 export type LiveToolDiagnostic={event:"setup-ack";model:string;tools:string[]}|{event:"tool-received";model:string;name:string};
+export type LiveReadingDebugEvent=
+ |{kind:"session-start"}
+ |{kind:"capture";ms:number}
+ |{kind:"sent";ms:number;voiced:boolean;pcm:string}
+ |{kind:"local-pause"|"interrupted"}
+ |{kind:"server-turn";input:string;output:string;hadAudio:boolean;interrupted:boolean}
+ |{kind:"setup";model:string;tools:string[];silenceMs:number|null}
+ |{kind:"tool";name:string;args?:unknown;ok:boolean;displayed:boolean;error?:string}
+ |{kind:"state";state:string};
 export type LiveSessionOptions={
+ onReadingDebug?:(event:LiveReadingDebugEvent)=>void;
  remoteMic?:import("../tv/remoteMic").RemoteMicSource;
  createPlaybackRoute?:(context:AudioContext,onLost:()=>void)=>PlaybackRoute;
  separateCaptureContext?:boolean;

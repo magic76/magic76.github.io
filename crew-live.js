@@ -255,6 +255,7 @@
   };
 
   LiveSession.prototype._state=function(value){
+    if(this.options.onReadingDebug)this._readingDebug({kind:"state",state:value});
     if(this.options.onState)this.options.onState(value);
   };
 
@@ -959,6 +960,11 @@
     };
   };
 
+  // Optional local-only observer; diagnostics cannot change transport.
+  LiveSession.prototype._readingDebug=function(event){
+    if(this.options.onReadingDebug){try{this.options.onReadingDebug(event);}catch(_){/* read-only observer */}}
+  };
+
   LiveSession.prototype._sendMicFrame=function(attempt,frame){
     if(!this._isActiveAttempt(attempt)||!this.ready||!attempt.socket||attempt.socket.readyState!==1)return;
     if(this._awaitsOpeningArticle()||this.options.manualReading&&!attempt.readingOpen)return;
@@ -967,6 +973,10 @@
     }}}));
     attempt.audioStreamOpen=true;
     this.lastAudioSentAt=this._deps.now();
+    if(this.options.onReadingDebug){
+      var bytes=frame.audio.length/4*3-(frame.audio.endsWith("==")?2:frame.audio.endsWith("=")?1:0);
+      this._readingDebug({kind:"sent",ms:bytes/32,voiced:!!frame.voiced,pcm:frame.audio});
+    }
   };
 
   LiveSession.prototype._flushPreSetupAudio=function(attempt){
@@ -997,6 +1007,7 @@
 
   LiveSession.prototype._handleMicFrame=function(samples,rate,rms){
     if(!this.running||this.stopping||this.micMuted)return;
+    if(this.options.onReadingDebug&&samples&&samples.length&&rate>0)this._readingDebug({kind:"capture",ms:samples.length*1000/rate});
     if(this.options.manualReading&&(!this.ready||!this.activeAttempt||!this.activeAttempt.readingOpen))return;
     if(this._awaitsOpeningArticle()||(this.activeAttempt&&this.activeAttempt.openingProtected)||
        (!this.ready&&this._wantsProtectedOpening()))return;
@@ -1026,6 +1037,7 @@
       // Only sustained real microphone activity can drive UI recovery hints.
       // Gemini server VAD remains responsible for turn completion.
       if(this.localVoicedFrames>=8){
+        if(this.options.onReadingDebug)this._readingDebug({kind:"local-pause"});
         if(this.options.onLocalUtteranceEnd){try{this.options.onLocalUtteranceEnd();}catch(_){}}
         this._armTurnWatchdog(this.activeAttempt);
       }else if(this.inputTurn){this._armTurnWatchdog(this.activeAttempt);}
@@ -1192,6 +1204,7 @@
     var interrupted=!!server.interrupted;
 
     if(interrupted){
+      if(this.options.onReadingDebug)this._readingDebug({kind:"interrupted"});
       if(!(attempt.openingProtected&&this.options.requireOpeningAudio&&!this.openingSettled))this._releaseOpeningProtection(attempt);
       this._clearPlayback();
       if(this.options.onSpeaking)this.options.onSpeaking(false);
@@ -1256,6 +1269,7 @@
       this.options.onGenerationComplete(this.outputTurn);
     }
     if(turnComplete){
+      if(this.options.onReadingDebug)this._readingDebug({kind:"server-turn",input:this.inputTurn,output:this.outputTurn,hadAudio:this.currentTurnHadAudio,interrupted:interrupted});
       if((this.options.manualReading&&attempt.readingToolPending||attempt.openingProtected&&this._expectsOpeningQuote(attempt)&&attempt.openingToolPending)&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
         // Tool acknowledgment is not the end of a reading or opening response.
         // Retain input and wait for the audio that follows the board update.
@@ -1388,6 +1402,7 @@
       if(attempt.setupComplete)return;
       attempt.setupComplete=true;
       attempt.setupCompletedAt=this._deps.now();
+      if(this.options.onReadingDebug)this._readingDebug({kind:"setup",model:attempt.model,tools:attempt.toolNames||[],silenceMs:this.options.turnTiming?this.options.turnTiming.silenceDurationMs:null});
       if(this.options.onToolDiagnostics){try{this.options.onToolDiagnostics({event:"setup-ack",model:attempt.model,tools:attempt.toolNames||[]});}catch(_){/* read-only observer */}}
       this._clearAttemptTimers(attempt);
       resolveSetup(attempt);
@@ -1418,6 +1433,9 @@
              call.args&&Array.isArray(call.args.blocks)&&call.args.blocks.some(function(block){
                return block&&block.kind==="quote"&&Array.isArray(block.parts)&&typeof block.parts[0]==="string"&&block.parts[0].trim();
              }))self.openingQuoteAccepted=true;
+        if(self.options.onReadingDebug&&(call.name==="render_reply"||call.name==="show_reading_passage")){
+          self._readingDebug({kind:"tool",name:call.name,args:call.args,ok:result.ok===true,displayed:result.displayed===true,error:typeof result.error==="string"?result.error:undefined});
+        }
         responses.push({id:call.id,name:call.name,response:result});
       });
       if(responses.length){

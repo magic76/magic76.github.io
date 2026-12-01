@@ -17,6 +17,8 @@ const coursePhrases=COURSE_LESSONS.flatMap(lesson=>(lesson.warmupPhrases||[]).ma
 const passages=[...quick,...CLASSIC_READING_LIBRARY,...coursePhrases];
 
 import {useInlineTeacherBoard} from "./InlineTeacherBoard";
+import {createPronunciationDebug} from "./pronunciationDebug";
+import {PronunciationDebugPanel} from "./PronunciationDebugPanel";
 import {READING_PASSAGE_TOOL,parseReadingPassage} from "./readingPassage";
 import {PronunciationFeedback} from "./PronunciationFeedbackCards";
 import {PRONUNCIATION_DISPLAY_POLICY,pronunciationFindings,markedReadingParts,unexpectedReadingScript} from "./pronunciationFeedback";
@@ -68,6 +70,8 @@ export function PronunciationPage(){
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const label=(a:string,b:string,c:string)=>zh?a:ja?b:c;
  const [params]=useSearchParams(),requested=params.get("passage");
+ const debugEnabled=params.get("debug")==="1";
+ const debug=useMemo(()=>debugEnabled?createPronunciationDebug():null,[debugEnabled]);
  const initial=typeof practice?.phrase==="string"&&practice.phrase.trim()?{...automatic,id:"phrasebook",title:practice.phrase,source:"Phrasebook",category:"Phrase",text:practice.phrase}:passages.find(x=>x.id===requested)||automatic;
  const [selected,setSelected]=useState(initial),[draft,setDraft]=useState(""),[topic,setTopic]=useState("");
  const [levelId,setLevelId]=useState<(typeof levels)[number]["id"]>("B1");
@@ -104,7 +108,7 @@ export function PronunciationPage(){
  const opening=selected.id==="auto"?"Call show_reading_passage now with a fresh paragraph at the selected difficulty and topic. After it succeeds, briefly invite the learner to read. Never read the passage aloud first.":"Briefly invite the learner to read the supplied visible text. Never read it aloud first.";
  const live=useLiveSession({pageKey:"teacher_pronunciation",title:"朗讀糾音 · "+profile.name+" · "+selected.title,system,openingPrompt:opening+"\n"+languageDirective,languageDirective,languageDriftGuard:output=>unexpectedTeacherKorean(output,target,s.nativeLanguage,s.teachingMode),voice:normalizeLiveVoice(s.voice),language:target,nativeLanguage:s.nativeLanguage,inputLanguageCodes,rememberPlaybackVolume:true,protectOpening:true,openingRequiresQuote:selected.id==="auto",teacherReport:false,
   teacherVisual:board.enabled?{mode:"reading",policy:board.policy+"\n"+coachPolicy,fallbackPolicy}:undefined,
-  tools:board.tools?.map(group=>({functionDeclarations:[...group.functionDeclarations,READING_PASSAGE_TOOL]})),onToolCall:handleReadingTool,onToolsUnavailable:board.onToolsUnavailable,onLearnerTranscript:board.observe,onToolDiagnostics:board.diagnostics,onVisualTurnComplete:board.finish,onRecovered:board.recover});
+  tools:board.tools?.map(group=>({functionDeclarations:[...group.functionDeclarations,READING_PASSAGE_TOOL]})),onToolCall:handleReadingTool,onToolsUnavailable:board.onToolsUnavailable,onLearnerTranscript:board.observe,onToolDiagnostics:board.diagnostics,onReadingDebug:debug?.observe,onVisualTurnComplete:board.finish,onRecovered:board.recover});
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const callScreen=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(active)callScreen.current?.focus({preventScroll:true})},[active]);
@@ -131,7 +135,8 @@ export function PronunciationPage(){
  const valid=selected.id!=="custom"||text.length>0;
  const visiblePassages=selected.id==="phrasebook"||selected.id.startsWith("course-")?[selected,...passages.slice(0,5)]:passages.slice(0,6);
  function choose(next:typeof selected){if(active)return;board.reset();setSelected(next)}
- async function endCall(){await live.stop(true);navigate("/learn")}
+ async function endCall(){await live.stop(true);if(!debug)navigate("/learn")}
+ const debugPanel=debug?<PronunciationDebugPanel debug={debug} active={active} label={label} context={()=>({passage:quote||text,level:levelId,language:target,selectedSource:selected.id,visibleFeedback:feedback,visibleFindings:findings,latestInput:live.input,latestOutput:voiceNote,board:board.report()})}/>:null;
  const identity=(
  <section className="hero pronunciation-coach-heading" data-testid="pronunciation-teacher-presence">
   <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={presenceState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+presenceState}><TeacherAvatar profile={profile}/></div></div>{voiceConnected&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}</div>
@@ -146,6 +151,7 @@ export function PronunciationPage(){
      {identity}
     </div>
     <div className="pronunciation-call-scroll" data-testid="pronunciation-call-scroll" role="region" aria-label={label("朗讀與糾音","音読と発音指導","Reading and feedback")} tabIndex={0}>
+     {debugPanel}
  <section className="section reading-board pronunciation-coach-target" aria-live="polite">
   <h2>{label("朗讀內容","音読する文章","Read aloud")}{selected.id==="auto"&&<span className="pill" title={label("初始難度","最初のレベル","Starting level")}>{label("初始","初期","Initial")} {levelId}</span>}</h2>
   <div className="reading-text" data-testid="pronunciation-reading-target">{preparingPassage?label("老師正在準備新的朗讀短文…","講師が新しい音読文章を準備しています…","Your teacher is preparing a new passage…"):(quote||text)?readingParts.map((part,i)=>part.marked?<mark key={i} className="pronunciation-reading-mark" title={label("老師指出需修正的發音","発音の修正箇所","Pronunciation to practice")}>{part.text}</mark>:part.text):label("老師尚未顯示短文","講師がまだ文章を表示していません","Your teacher has not displayed a passage yet")}</div>
@@ -174,6 +180,7 @@ export function PronunciationPage(){
   </div>,document.body);
  return <>
  {identity}
+ {debugPanel}
  <section className="section pronunciation-coach-source">
   <div className="live-presets" role="group" aria-label={label("朗讀來源","音読教材","Reading source")}>
    <button type="button" aria-pressed={selected.id==="auto"} onClick={()=>choose(automatic)}>{label("老師出題","講師が出題","Teacher's choice")}</button>
