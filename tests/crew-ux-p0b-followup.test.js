@@ -9,7 +9,7 @@ test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
  assert.match(src,/data\.code==="ALREADY_USED"\)setPhase\("exhausted"\)/);
  assert.match(src,/data\.code==="DAILY_LIMIT"\)setPhase\("full"\)/);
  assert.doesNotMatch(src,/data\.code==="ALREADY_USED"\|\|data\.code==="DAILY_LIMIT"/);
- assert.match(src,/!signedIn&&!config\.signinRequired&&config\.trial&&config\.trial\.used>=config\.trial\.limit\)\{trackUsageEvent\("guest_trial_diagnostic","guest_quota_exhausted"\);setPhase\("exhausted"\);return\}/);
+ assert.match(src,/!signedIn&&!config\.signinRequired&&config\.trial&&config\.trial\.used>=config\.trial\.limit&&!\(Number\(config\.trial\.resumeUntil\)>Date\.now\(\)\)\)\{trackUsageEvent\("guest_trial_diagnostic","guest_quota_exhausted"\);setPhase\("exhausted"\);return\}/);
  const render=src.slice(src.indexOf('return <div className="notice guest-live-entry"'));
  assert.match(render,/aria-label=\{textEntry\?t\("voice:friendLive.textChat"\):phase==="full"\?t\("guestTrial.limit"\):phase==="exhausted"\?t\("guestTrial.usedUpTitle"\):t\("guestTrial.homeTitle"\)\}/);
  assert.match(render,/phase!=="exhausted"&&phase!=="full"&&<>/);
@@ -28,14 +28,14 @@ test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
  assert.match(retryButton,/micUnavailable\?"guestTrial\.retryMic":"guestTrial\.retry"/,
   "microphone denial says retry microphone permission rather than reverify");
  assert.doesNotMatch(render,/phase==="full"&&<button/);
- assert.match(src,/data\.seconds!==300/);
+ assert.match(src,/!Number\.isInteger\(data\.seconds\)\|\|data\.seconds<1\|\|data\.seconds>300/);
  assert.match(src.slice(src.indexOf("async function begin(textOnly=false)")),/getUserMedia\(\{audio:true\}\)/);
  assert.match(src.slice(src.indexOf("callback:token=>"),src.indexOf("async function begin(textOnly=false)")),/void ensureLive\(\)\.catch/);
 });
 
 test("members receive account quota copy; anonymous users get device copy",()=>{
  const src=read("web-spa/src/live/GuestLiveStarter.tsx");
- assert.match(src,/if\(isSignedIn\)\{setRemaining\(null\);setQuotaLimit\(null\)\}/);
+ assert.match(src,/if\(isSignedIn\)\{setRemaining\(null\);setQuotaLimit\(null\);setResumeUntil\(0\)\}/);
  assert.match(src,/if\(isSignedIn&&typeof used==="number"&&typeof limit==="number"/);
  assert.match(src,/\(memberSignedIn\|\|dailyQuota\)\?\(quotaLimit!==null\?t\("guestTrial.usedMember",\{limit:quotaLimit\}\):t\("guestTrial.usedMemberNoCount"\)\):t\("guestTrial.used"\)/);
  for(const lang of locales){

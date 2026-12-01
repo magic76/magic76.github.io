@@ -7,7 +7,7 @@ test("Home tabs retain one SSR-safe, honest chat CTA and trial gates",()=>{
  assert.match(portal,/const ZOE="\/friend\/live\?id=zoe"/);
  assert.equal((portal.match(/className="crew-portal-cta"/g)||[]).length,1);
  assert.match(portal,/const hasKey=ready&&Boolean\(geminiKey\(\)\)/);
- assert.match(portal,/const exhausted=ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0/);
+ assert.match(portal,/const exhausted=ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0&&!\(Number\(trial.resumeUntil\)>Date.now\(\)\)/);
  assert.match(portal,/const destination=exhausted\?"\/account#settings-gemini":shortsDestination\|\|/);
  assert.match(portal,/world\.freeAllowance\.voiceUsed/);
  assert.match(portal,/t\("world\.chatStableWith",\{name:friendName\}\)/);
@@ -24,7 +24,7 @@ test("Home tabs retain one SSR-safe, honest chat CTA and trial gates",()=>{
  assert.match(css,/\.crew-portal-remaining\{font-size:12px/);
  assert.match(portal,/requestIdleCallback/);assert.match(portal,/IntersectionObserver/);
  assert.match(portal,/visibilitychange/);assert.match(portal,/saveData/);
- assert.match(home,/ready&&!configured&&trial.resolved&&\(!trial.enabled\|\|trial.remaining===0\)/);
+ assert.match(home,/ready&&!configured&&trial.resolved&&\(!trial.enabled\|\|trial.remaining===0&&!\(Number\(trial.resumeUntil\)>Date.now\(\)\)\)/);
  assert.doesNotMatch(home,/guest_trial_start_click|setup\.pricing|crew-home-start-trial/);
  assert.match(home,/to="\/fortune"/);
 });
@@ -41,12 +41,12 @@ test("Account prioritizes and scrolls to Gemini only for a deep link",()=>{
 test("Exhausted Live entry hides the offer and uses no retry for consumed grants",()=>{
  const starter=read("web-spa/src/live/GuestLiveStarter.tsx");
  const render=starter.slice(starter.indexOf('return <div className="notice guest-live-entry"'));
- assert.match(starter,/!signedIn&&!config.signinRequired&&config.trial&&config.trial.used>=config.trial.limit/);
+ assert.match(starter,/!signedIn&&!config.signinRequired&&config.trial&&config.trial.used>=config.trial.limit&&!\(Number\(config.trial.resumeUntil\)>Date.now\(\)\)/);
  assert.ok(starter.indexOf('config.trial.used>=config.trial.limit')<starter.indexOf('setSiteKey(config.siteKey)'));
  assert.match(starter,/data.code==="ALREADY_USED"\)setPhase\("exhausted"\)/);
  assert.match(starter,/data.code==="DAILY_LIMIT"\)setPhase\("full"\)/);
  assert.doesNotMatch(starter,/data.code==="ALREADY_USED"\|\|data.code==="DAILY_LIMIT"/);
- assert.match(starter,/data.seconds!==300/);
+ assert.match(starter,/!Number\.isInteger\(data\.seconds\)\|\|data\.seconds<1\|\|data\.seconds>300/);
  assert.match(render,/phase!=="exhausted"&&phase!=="full"&&<>/);
  assert.match(render,/phase==="exhausted"&&<>/);
  assert.match(render,/phase==="full"&&<p role="status">\{t\("guestTrial.limit"\)\}<\/p>/);

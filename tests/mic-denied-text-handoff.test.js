@@ -16,7 +16,7 @@ vm.runInNewContext(stripTypeScriptTypes(retrySource,{mode:'strip'}).replace(/^ex
 const locales=['zh-TW','en','de','es','fr','id','ja','ko','pt-BR','th','vi'];
 
 // Execute the real begin() body, not a reimplementation, with mocked browser I/O.
-function trial(errorName,withFallback=true,afterToken=false){
+function trial(errorName,withFallback=true,afterToken=false,seconds=300){
  const actions=[],events=[],messages=[];
  const fallback=withFallback?{href:'/friend/live?id=zoe&post=short01&quote=daily&chat=text',name:'Zoe'}:undefined;
  const beginSource=starter.slice(starter.indexOf('async function begin(textOnly=false){'),starter.indexOf('\n return <div className="notice guest-live-entry"'));
@@ -32,7 +32,7 @@ function trial(errorName,withFallback=true,afterToken=false){
   busy:{current:false},phase:'ready',challenge:'unused-challenge',micUnavailable:false,role:'friend',friendMemory:false,learningFeedback:false,active:{current:true},
   ...retryApi.rules,
   signinRequired:false,memberSignedIn:false,textFallback:fallback,
-  ensureLive:async()=>{},trackUsageEvent:(name)=>events.push(name),
+  ensureLive:async()=>{},invalidateGuestTrialConfig:()=>actions.push(['invalidate']),trackUsageEvent:(name)=>events.push(name),
   offerGuestChallengeToken:token=>actions.push(['offer',token]),
   navigate:(href,options)=>actions.push(['navigate',href,options]),
   setMicPermissionDenied:value=>actions.push(['micDenied',value]),
@@ -40,7 +40,7 @@ function trial(errorName,withFallback=true,afterToken=false){
   setChallenge:value=>{ctx.challenge=value;actions.push(['challenge',value])},
   setPhase:value=>{ctx.phase=value;actions.push(['phase',value])},
   setMessage:value=>messages.push(value),setStartStage:value=>actions.push(['stage',value]),
-  t:(key)=>key,fetch:async()=>{if(afterToken)throw new DOMException('token failed','NotAllowedError');return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>({token:'token-one',model:'gemini-3.8-live',seconds:300})}},
+  t:(key)=>key,fetch:async()=>{if(afterToken)throw new DOMException('token failed','NotAllowedError');return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>({token:'token-one',model:'gemini-3.8-live',seconds})}},
   GUEST_TOKEN_ENDPOINT:'/guest/token',onGrant:async grant=>actions.push(['grant',grant]),
  };
  vm.runInNewContext(body+'\nthis.begin=begin',ctx);
@@ -179,4 +179,18 @@ test('startup deadlines reject stuck requests and clean up a microphone resolvin
  let aborted=false;
  await assert.rejects(retryApi.rules.guestStartDeadline(new Promise(()=>{}),5,'token',undefined,()=>{aborted=true}),{name:'GuestStartTimeoutError'});
  assert.equal(aborted,true);
+});
+
+test('recovered voice grant accepts remaining seconds and refreshes quota without weakening validation',async()=>{
+ for(const seconds of [1,288,300]){
+  const h=trial(null,true,false,seconds);await h.begin();
+  assert.equal(h.actions.filter(x=>x[0]==='grant').length,1);
+  assert.equal(h.actions.find(x=>x[0]==='grant')[1].seconds,seconds);
+  assert.equal(h.actions.filter(x=>x[0]==='invalidate').length,1);
+ }
+ for(const seconds of [0,-1,301,12.5,'300']){
+  const h=trial(null,true,false,seconds);await h.begin();
+  assert.equal(h.actions.filter(x=>x[0]==='grant').length,0);
+  assert.equal(h.phase,'error');
+ }
 });
