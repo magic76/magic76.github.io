@@ -50,12 +50,12 @@ test("pronunciation-specific policy extends shared teacher and board policy with
  assert.match(page,/policy:board\.policy\+"\\n"\+coachPolicy/);
  assert.match(page,/buildTeacherSessionPolicy\(/);
  assert.match(page,/before speaking/);
- assert.match(page,/silent reference notes/);
- assert.match(page,/Give ONE concise spoken correction/);
- assert.match(page,/demonstrate the difficult word or short phrase ONCE/);
- assert.match(page,/Do not read the board aloud/);
+ assert.match(page,/board is a complete reference for every supported finding and unresolved portion/);
+ assert.match(page,/Speak through every supported correction individually/);
+ assert.match(page,/Demonstrate each difficult word or short phrase when helpful/);
+ assert.match(page,/without reading JSON, table headings or duplicating the same explanation/);
  assert.match(page,/exact word or short phrase/);
- assert.match(page,/all materially useful clearly audible issues/);
+ assert.match(page,/every clearly audible pronunciation issue/);
  assert.match(page,/change the teaching technique rather than repeating/i);
  assert.match(page,/Do not assign unseen text/);
 });
@@ -395,7 +395,7 @@ test("debug download controls are visible before expandable details and wrap ins
 test("strict reading audits all attempted phrases and treats substantial transcript mismatch only as uncertain",()=>{
  assert.match(page,/audit it in short consecutive phrases of roughly 5–10 words/);
  assert.match(page,/do not assess unread words/);
- assert.match(page,/A limit on spoken feedback is not a limit/);
+ assert.match(page,/Report every supported finding in passage order, both aloud and on the board/);
  assert.match(page,/do not silently skip that span/);
  assert.match(page,/never as proof of a pronunciation mistake/);
  assert.match(page,/request a short repeat if uncertain/);
@@ -451,4 +451,31 @@ test("debug mode permits diagnostic voice questions and explicitly sends bounded
  assert.ok(!request.includes(pcm),"no audio is resent");
  assert.ok(!request.includes("Repeat plant.")||request.includes("visibleFeedback"));
  assert.ok(d.analysisRequest("a".repeat(2000),["b".repeat(10000)]).length<10000);
+});
+
+
+test("reading correction coverage is not limited by pedagogical prioritization or brevity",()=>{
+ const policy=read("web-spa/src/teacher/teacherPolicy.ts");
+ const profiles=read("web-spa/src/teacher/teacherProfiles.ts");
+ const start=policy.indexOf('if(input.focus==="pronunciation")return [');
+ const end=policy.indexOf(" const teaching=",start);
+ const specialized=policy.slice(start,end);
+ const prompt=page.slice(page.indexOf("const coachRules="),page.indexOf("export function PronunciationPage"));
+ assert.match(specialized,/without a pedagogical count limit\."\},false\)/);
+ assert.match(profiles,/teacherIdentityPrompt\(profile:TeacherProfile,conciseReplies=true\)/);
+ assert.match(profiles,/\(conciseReplies\?"Keep spoken replies concise; ":""\)/);
+ assert.match(policy,/teacherIdentityPrompt\(input\.profile\)/,"other teacher modes keep their default");
+ assert.match(prompt,/Complete diagnostic coverage takes priority over brevity/);
+ assert.match(prompt,/Do not impose a pedagogical limit on the number of corrections/);
+ assert.match(prompt,/Do not suppress a finding because it is less important/);
+ assert.match(prompt,/If multiple distinct audible issues occur in one word, describe each issue/);
+ assert.match(prompt,/Use multiple tables in the same render_reply call when needed/);
+ assert.match(prompt,/The learner chooses which to practice first/);
+ assert.match(prompt,/If a correction tool fails, still speak all supported findings/);
+ assert.match(prompt,/A longer spoken response is appropriate when there are many findings/);
+ assert.doesNotMatch(prompt,/Prioritize the most helpful two or three|Give ONE concise spoken correction|the most important supported findings|silent reference notes|Speak naturally and briefly once|all materially useful/);
+ assert.match(prompt,/Never invent an error, numeric pronunciation score/);
+ assert.match(prompt,/do not assess unread words/);
+ assert.match(prompt,/never as proof of a pronunciation mistake/);
+ assert.match(prompt,/Never require an ordered correction queue or a full paragraph reread/);
 });
