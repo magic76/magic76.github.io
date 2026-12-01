@@ -40,10 +40,6 @@ export const GAME_SEO_PAGES={
   zh:{"name":"AI 狼人殺","title":"AI 狼人殺｜和五位 AI 玩家推理投票｜Koolo","description":"一位真人與五位 AI 角色一起玩狼人殺。經歷夜晚行動、白天質疑、推理與投票；提供文字體驗與可選語音。"},
   en:{"name":"AI Werewolf","title":"AI Werewolf Game: Debate, Deduce and Vote | Koolo","description":"Join five AI characters in a Werewolf social deduction game. Investigate night actions, debate suspects and vote using text or optional voice."}
  },
- "truth-news":{
-  zh:{"name":"新聞真假猜猜看","title":"新聞真假猜猜看｜辨識真實與虛構新聞｜Koolo","description":"閱讀新聞標題與來源，在真假新聞猜題中找出真實報導。與 Koolo 一起練習觀察新聞線索和判斷資訊。"},
-  en:{"name":"Real or Fiction News","title":"Real or Fiction? News Guessing Game | Koolo","description":"Read news headlines, inspect source clues and guess which report is real in Koolo's interactive news quiz."}
- },
  "nonsense":{
   zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從荒謬新聞題材出發，和 AI 主播展開即興新聞現場。體驗不同回合的劇情發展，使用文字或語音參與互動。"},
   en:{"name":"Absurd News Live","title":"Absurd News Live: Improvise AI News Stories | Koolo","description":"Join an AI news presenter in absurd improvised news scenarios. Shape the unfolding story through interactive text or voice rounds."}

@@ -83,7 +83,6 @@ const ssgRouteEntries={
  "/games/memory":["src/games/QuickPlayGamePage.tsx"],
  "/games/crazy-court":["src/games/CrazyCourtPage.tsx"],
  "/games/werewolf":["src/games/WerewolfPage.tsx"],
- "/games/truth-news":["src/games/TruthNewsPage.tsx"],
  "/games/nonsense":["src/games/NonsenseLiveNewsPage.tsx"],
  "/games/connect4":["src/games/CrewPlayGamePage.tsx"],
  "/games/twenty-questions":["src/games/CrewPlayGamePage.tsx"],
@@ -283,6 +282,10 @@ for(const prefix of ["","/en"]){
 const rules=[
  "/temp.html / 301",
  "/legacy-connect4.html /games/connect4 301",
+ "/games/truth-news /games/ 301",
+ "/games/truth-news/ /games/ 301",
+ "/en/games/truth-news /en/games/ 301",
+ "/en/games/truth-news/ /en/games/ 301",
  "/pricing /purchase-info 301",
  "/pricing/ /purchase-info 301",
  "/en/pricing /en/purchase-info 301",

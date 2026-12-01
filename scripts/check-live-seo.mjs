@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 // Production HTTP audit, not an index-coverage claim: only Google Search Console
 // can report Google's actual crawl/index state.
 export const ORIGIN='https://koolo.app';
-const games=['friend-gomoku','connect4','twenty-questions','reversi','mystery','1a2b','taboo','number-bomb','memory','crazy-court','werewolf','truth-news','nonsense'];
+const games=['friend-gomoku','connect4','twenty-questions','reversi','mystery','1a2b','taboo','number-bomb','memory','crazy-court','werewolf','nonsense'];
 const guides=['ai-english-speaking','ai-conversation-partner','travel-english-dialogues','english-pronunciation','gemini-key-for-ai-practice'];
 const hubs=['','teacher','story','fortune','research','games'];
 const privatePaths=['/magic','/chat','/teacher/live','/en/teacher/roles','/en/magic'];
