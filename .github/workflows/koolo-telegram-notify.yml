@@ -183,7 +183,7 @@ jobs:
               pr = candidates[0]
               if pr.get("draft") or any(x.get("name") in ("hold", "needs-review") for x in pr.get("labels", [])):
                   skip("PR is paused for acceptance.")
-              markers = re.findall(r"(?m)^Muse-Conversation: (" + marker_pattern + r")[ \\t]*\\r?$", pr.get("body") or "")
+              markers = re.findall(r"(?m)^Muse-Conversation: (" + marker_pattern + r")[ \t]*\r?$", pr.get("body") or "")
               if len(markers) != 1:
                   skip("PR has no unique Muse conversation identifier.")
               marker = markers[0]
@@ -195,14 +195,21 @@ jobs:
                   skip("Automatic repair budget exhausted; owner Telegram remains active.")
               number = int(pr["number"])
               run_id = int(run["id"])
+              current = get(f"/actions/runs/{run_id}")
+              if current.get("status") != "completed" or current.get("conclusion") != "failure" or current.get("run_attempt") != 1:
+                  skip("The failed run is no longer current.")
+              latest = get(f"/actions/workflows/{int(run['workflow_id'])}/runs",
+                           branch=branch, event="pull_request", head_sha=sha, per_page=1)
+              if not latest.get("workflow_runs") or latest["workflow_runs"][0].get("id") != run_id:
+                  skip("A newer build exists for this head.")
               subject = f"Koolo Build Fail PR #{number} {marker}"
               body = (
-                  f"Search ChatGPT history for the exact identifier {marker}.\\n"
+                  f"Search ChatGPT history for the exact identifier {marker}.\n"
                   "Open the original development conversation and send the following repair request. "
-                  "If no unique conversation is found, report the blocker; do not create a new task.\\n\\n"
-                  f"PR: {root}/pull/{number}\\n"
-                  f"Failed CI: {root}/actions/runs/{run_id}\\n"
-                  f"Expected head: {sha}\\n"
+                  "If no unique conversation is found, report the blocker; do not create a new task.\n\n"
+                  f"PR: {root}/pull/{number}\n"
+                  f"Failed CI: {root}/actions/runs/{run_id}\n"
+                  f"Expected head: {sha}\n"
                   "Verify the PR is still open, not paused, and this exact head still fails. "
                   "Diagnose CI logs, fix only the original scope, run relevant tests and push to the same PR. "
                   "Do not weaken checks or bypass merge policy. Do not process stale heads. "
@@ -212,7 +219,7 @@ jobs:
           sender = os.environ.get("MUSE_SMTP_FROM", "").strip()
           recipient = os.environ.get("MUSE_EMAIL", "").strip()
           password = os.environ.get("MUSE_SMTP_PASSWORD", "").strip()
-          address = r"[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+"
+          address = r"[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+"
           if not password or not re.fullmatch(address, sender) or not re.fullmatch(address, recipient):
               print("::warning::Muse SMTP configuration missing or invalid.")
               sys.exit(1 if manual else 0)
