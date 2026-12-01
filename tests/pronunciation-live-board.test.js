@@ -70,8 +70,8 @@ test("teacher-generated reading uses complete level-specific paragraphs within b
  assert.doesNotMatch(page,/starter:/);
  assert.match(page,/always display one coherent paragraph/i);
  assert.match(page,/never assign an isolated sentence/);
- assert.match(page,/Let the learner finish the current passage/);
- assert.match(page,/do not correct at ordinary sentence boundaries/);
+ assert.match(page,/Give feedback on whatever the learner has read/);
+ assert.match(page,/Never require completion of the whole passage before helping/);
  assert.match(page,/Keep the full paragraph quote unchanged/);
  assert.match(page,/preserve single-phrase exercises as supplied/);
  assert.match(page,/下一段/);
@@ -83,9 +83,9 @@ test("natural reading shares the teacher audio lifecycle and uses a longer autom
  assert.match(hook,/configRef\.current\.pageKey==="teacher_pronunciation"\?turnTimingForLevel\("reading"\):turnTimingForLevel\(speakingLevel\)/);
  assert.match(hook,/sharedVoiceWatchdog=configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"/);
  assert.match(hook,/\(configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"\)&&configRef\.current\.languageDirective/);
- assert.match(page,/Keep a queue of the remaining audible issues/);
- assert.match(page,/explicitly assign the next word or phrase/);
- assert.match(page,/reread the full paragraph/);
+ assert.match(page,/Treat questions and requests as normal conversation/);
+ assert.match(page,/continue from where the learner stopped/);
+ assert.match(page,/Never require an ordered correction queue or a full paragraph reread/);
 });
 test("AI reading has no silent fixed fallback and exposes an explicit retry",()=>{
  assert.match(page,/Generate a fresh original multi-sentence paragraph/);
@@ -118,4 +118,25 @@ test("precall hides passages and feedback, accepts an optional topic and places 
  const call=page.indexOf('className="section live-stage pronunciation-coach-live"');
  const passage=page.indexOf('data-testid="pronunciation-reading-target"');
  assert.ok(call>=0&&call<passage);
+});
+
+test("natural reading accepts partial attempts and adapts material by voice within one Live session",()=>{
+ assert.match(page,/even one word, one sentence or part of a paragraph/);
+ assert.match(page,/Never require completion of the whole passage before helping/);
+ assert.match(page,/Answer questions about pronunciation, vocabulary, meaning or grammar directly/);
+ assert.match(page,/different topic, easier or harder material, shorter or longer text/);
+ assert.match(page,/starting preferences, not permanent constraints/);
+ assert.match(page,/generate a fresh passage in the same Live session/);
+ assert.match(page,/including any changes requested during our conversation/);
+ assert.doesNotMatch(page,/After a complete passage|If an automatic turn ends early|Keep a queue of the remaining audible issues/);
+});
+test("reading uses shared teacher avatar, live presence and call controls above the passage",()=>{
+ assert.match(page,/<TeacherAvatar profile=\{profile\}\/>/);
+ assert.match(page,/teacherPresenceState\(live\)/);
+ assert.match(page,/teacherCallStatusKey\(live\)/);
+ assert.match(page,/data-state=\{presenceState\}/);
+ assert.match(page,/<FriendVoiceMute volume=\{live\.volume\} onVolume=\{live\.setVolume\}/);
+ assert.match(page,/<FriendCallControls live=\{live\}/);
+ assert.ok(page.indexOf('data-testid="pronunciation-teacher-presence"')<page.indexOf('className="section live-stage pronunciation-coach-live"'));
+ assert.ok(page.indexOf('<FriendCallControls')<page.indexOf('data-testid="pronunciation-reading-target"'));
 });
