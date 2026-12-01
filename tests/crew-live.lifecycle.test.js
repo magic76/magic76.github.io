@@ -1666,3 +1666,32 @@ test("dedicated reading tool gates opening and serializes next passage with comp
   assert.equal(MockWebSocket.instances.length,1);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+
+test("reading debug observes capture and only successfully sent PCM without modifying the socket payload",async()=>{
+ resetSockets();const {deps}=makeDeps([]);
+ const events=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+  onReadingDebug:event=>{events.push(event);if(event.kind==="capture")throw Error("observer failure must not disrupt audio")}});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(.2)}});
+  const frame=socket.sent.find(m=>m.realtimeInput?.audio)?.realtimeInput.audio;
+  assert.ok(frame);
+  const sent=events.find(e=>e.kind==="sent");
+  assert.equal(sent.pcm,frame.data);
+  assert.equal(sent.ms,Buffer.from(frame.data,"base64").length/32);
+  assert.ok(events.find(e=>e.kind==="capture").ms>0);
+  assert.equal(events.filter(e=>e.kind==="setup").length,1);
+  const count=events.length;
+  session.toggleMic();
+  session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(.2)}});
+  assert.equal(events.slice(count).filter(e=>e.kind==="capture"||e.kind==="sent").length,0,"muted frames not retained");
+  socket.message({serverContent:{inputTranscription:{text:"desk and plant"},outputTranscription:{text:"Retry plant"},turnComplete:true}});
+  await wait(20);
+  const turn=events.find(e=>e.kind==="server-turn");
+  assert.equal(turn.input,"desk and plant");
+  assert.equal(turn.output,"Retry plant");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
