@@ -788,7 +788,9 @@ test("guest Teacher visual tool set matches the web and cannot be expanded by th
  const stage=new Function("COURSE_STAGE_FUNCTION","COURSE_STAGES","return "+course.match(/export const COURSE_STAGE_TOOL=(\{[\s\S]*?\n\});/)[1])("advance_course_stage",["intro","model","practice","roleplay","recap"]);
  assert.deepEqual(guestTeacherVisualTools("reply"),[{functionDeclarations:[render,focus]}]);
  assert.deepEqual(guestTeacherVisualTools("course"),[{functionDeclarations:[render,focus,stage]}]);
- for(const [role,mode,enabled,expected] of [["teacher","reply",true,"reply"],["teacher","course",true,"course"],["friend","course",true,undefined],["teacher","unknown",true,undefined],["teacher","reply",false,undefined]]){
+ const reading=new Function("return "+read("readingPassage.ts").match(/export const READING_PASSAGE_TOOL=(\{[^\n]+\});/)[1])();
+ assert.deepEqual(guestTeacherVisualTools("reading"),[{functionDeclarations:[render,focus,reading]}]);
+ for(const [role,mode,enabled,expected] of [["teacher","reply",true,"reply"],["teacher","course",true,"course"],["teacher","reading",true,"reading"],["friend","reading",true,undefined],["teacher","reading",false,undefined],["friend","course",true,undefined],["teacher","unknown",true,undefined],["teacher","reply",false,undefined]]){
   const services=mockedServices({teacherVisual:expected});
   try{
    const request=new Request("https://www.3sssi.com/api/guest/token",{method:"POST",headers:{"origin":"https://www.3sssi.com","content-type":"application/json","user-agent":"Crew-Test/1.0","cf-connecting-ip":"203.0.113.9"},body:JSON.stringify({challengeToken:"turnstile-valid-test-token",role,teacherVisual:mode,tools:[{googleSearch:{}}]})});

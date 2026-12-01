@@ -697,6 +697,10 @@
   LiveSession.prototype._releaseOpeningProtection=function(attempt){
     if(!attempt||!attempt.openingProtected)return;
     attempt.openingProtected=false;
+    if(attempt.nextPassagePending){
+      attempt.nextPassagePending=false;
+      if(this.options.onPassageRequestChange)this.options.onPassageRequestChange(attempt.nextPassageAccepted?"ready":"failed");
+    }
     if(attempt.openingTimer!=null){
       this._deps.clearTimeout(attempt.openingTimer);
       attempt.openingTimer=null;
@@ -704,9 +708,12 @@
     if(this.options.onOpeningProtectionChange)this.options.onOpeningProtectionChange(false);
   };
 
+  LiveSession.prototype._hasReadingPassageTool=function(attempt){
+    return !!attempt&&(attempt.toolNames||[]).indexOf("show_reading_passage")!==-1;
+  };
   LiveSession.prototype._expectsOpeningQuote=function(attempt){
-    return this.options.openingRequiresQuote===true&&!!attempt&&
-      (attempt.toolNames||[]).indexOf("render_reply")!==-1;
+    return !!attempt&&(this.options.openingRequiresQuote===true||attempt.nextPassagePending)&&
+      (this._hasReadingPassageTool(attempt)||(attempt.toolNames||[]).indexOf("render_reply")!==-1);
   };
 
   // Keep microphone frames out of Live until the first article is accepted,
@@ -717,6 +724,24 @@
 
   var OPENING_ARTICLE_RETRY="The initial reading article has not been displayed. Now call render_reply with exactly one quote containing the full fresh paragraph for the requested topic and initial difficulty. Do not repeat the welcome. Briefly invite the learner to read after the tool succeeds.";
 
+  var NEXT_PASSAGE_PROMPT="Generate a fresh reading passage using our current topic and difficulty, including any changes requested during our conversation. Call show_reading_passage with the complete text before speaking. Do not read it aloud or assess this request. Briefly invite the learner to read after success.";
+  LiveSession.prototype._readingRetryPrompt=function(attempt){
+    if(attempt.nextPassagePending)return NEXT_PASSAGE_PROMPT;
+    return this._hasReadingPassageTool(attempt)?"Call show_reading_passage now with a fresh complete paragraph for the requested topic and initial difficulty. Briefly invite the learner to read after success.":OPENING_ARTICLE_RETRY;
+  };
+  LiveSession.prototype.requestNextPassage=function(){
+    var attempt=this.activeAttempt;
+    if(!this.ready||!this._isActiveAttempt(attempt)||!this._hasReadingPassageTool(attempt)||
+       attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||this.interruptPending||this._awaitsOpeningArticle())return false;
+    attempt.nextPassagePending=true;
+    attempt.nextPassageAccepted=false;
+    if(this.options.onPassageRequestChange)this.options.onPassageRequestChange("pending");
+    this.openingSent=false;
+    this.openingAttempts=0;
+    this._protectOpening(attempt);
+    this._sendOpening(attempt,NEXT_PASSAGE_PROMPT);
+    return this.openingSent;
+  };
   LiveSession.prototype.retryOpeningArticle=function(){
     var attempt=this.activeAttempt;
     if(!this.ready||!this._isActiveAttempt(attempt)||!this._expectsOpeningQuote(attempt)||
@@ -726,7 +751,7 @@
     this.openingSettled=false;
     this.openingAttempts=0;
     this._protectOpening(attempt);
-    this._sendOpening(attempt,OPENING_ARTICLE_RETRY);
+    this._sendOpening(attempt,this._readingRetryPrompt(attempt));
     return this.openingSent;
   };
 
@@ -742,10 +767,10 @@
         // Do not send a silent interrupt that tells the tutor to wait for speech
         // when the opening article is still being generated.
         self.openingSettled=true;
-        self.openingDecision=self.openingQuoteAccepted?"opening-audio-timeout":"article-timeout";
+        self.openingDecision=(attempt.nextPassagePending?attempt.nextPassageAccepted:self.openingQuoteAccepted)?"opening-audio-timeout":"article-timeout";
         self._releaseOpeningProtection(attempt);
         if(!self.modelSpeaking&&!self.hasPendingPlayback()&&self.options.onSpeaking)self.options.onSpeaking(false);
-        self._status(self.openingQuoteAccepted?"老師開場逾時，可以直接朗讀":"老師尚未顯示短文，請重新出題");
+        self._status(self.openingDecision==="opening-audio-timeout"?"老師開場逾時，可以直接朗讀":"老師尚未顯示短文，請重新出題");
         return;
       }
       if(self.options.requireOpeningAudio&&!self.openingSettled){
@@ -1241,7 +1266,7 @@
       attempt.readingToolPending=false;attempt.openingToolPending=false;
       // A tool-only, transcript-only or empty opening is not spoken audio.
       // Retry only after the server has ended that turn, never overlap replies.
-      if(attempt.openingProtected&&this.options.requireOpeningAudio&&!this.openingSettled&&!this.interruptPending){
+      if(attempt.openingProtected&&!attempt.nextPassagePending&&this.options.requireOpeningAudio&&!this.openingSettled&&!this.interruptPending){
         this.inputTurn="";
         this.outputTurn="";
         this.currentTurnHadAudio=false;
@@ -1250,7 +1275,7 @@
         if(this.openingAttempts<(this._expectsOpeningQuote(attempt)&&!this.openingQuoteAccepted?3:2)){
           this.openingSent=false;
           if(this._expectsOpeningQuote(attempt))this._protectOpening(attempt);
-          this._sendOpening(attempt,this._expectsOpeningQuote(attempt)?(this.openingQuoteAccepted?"Give the brief spoken welcome for the article already displayed. Do not generate another article. Then listen.":OPENING_ARTICLE_RETRY):undefined);
+          this._sendOpening(attempt,this._expectsOpeningQuote(attempt)?(this.openingQuoteAccepted?"Give the brief spoken welcome for the article already displayed. Do not generate another article. Then listen.":this._readingRetryPrompt(attempt)):undefined);
           return;
         }
         this.openingSettled=true;
@@ -1308,11 +1333,17 @@
         self.modelSpeaking=false;
         if(readingReviewed){attempt.readingPending=false;if(self.options.onReadingPhase)self.options.onReadingPhase("ready");}
         else if(attempt.readingPending)self._armTurnWatchdog(attempt);
-        if(attempt.openingProtected&&self._expectsOpeningQuote(attempt)&&!self.openingQuoteAccepted&&self.openingAttempts<3){
+        if(attempt.openingProtected&&attempt.nextPassagePending&&!attempt.nextPassageAccepted&&self.openingAttempts<2){
+          self.openingSent=false;
+          self._protectOpening(attempt);
+          self._sendOpening(attempt,NEXT_PASSAGE_PROMPT);
+          return;
+        }
+        if(attempt.openingProtected&&!attempt.nextPassagePending&&self._expectsOpeningQuote(attempt)&&!self.openingQuoteAccepted&&self.openingAttempts<3){
           self.openingSent=false;
           self.openingSettled=false;
           self._protectOpening(attempt);
-          self._sendOpening(attempt,OPENING_ARTICLE_RETRY);
+          self._sendOpening(attempt,self._readingRetryPrompt(attempt));
           return;
         }
         var articleMissing=self._awaitsOpeningArticle();
@@ -1379,11 +1410,14 @@
         catch(_){result={ok:false,error:"tool-rejected"};}
         if(self._expectsOpeningQuote(attempt)){
           if(attempt.openingProtected)attempt.openingToolPending=true;
-          if(call.name==="render_reply"&&result.ok===true&&result.displayed===true&&
+        }
+        if(self._hasReadingPassageTool(attempt)&&call.name==="show_reading_passage"&&result.ok===true&&result.displayed===true){
+          self.openingQuoteAccepted=true;
+          if(attempt.nextPassagePending)attempt.nextPassageAccepted=true;
+        }else if(!self._hasReadingPassageTool(attempt)&&self._expectsOpeningQuote(attempt)&&call.name==="render_reply"&&result.ok===true&&result.displayed===true&&
              call.args&&Array.isArray(call.args.blocks)&&call.args.blocks.some(function(block){
                return block&&block.kind==="quote"&&Array.isArray(block.parts)&&typeof block.parts[0]==="string"&&block.parts[0].trim();
              }))self.openingQuoteAccepted=true;
-        }
         responses.push({id:call.id,name:call.name,response:result});
       });
       if(responses.length){

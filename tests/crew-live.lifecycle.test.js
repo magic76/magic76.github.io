@@ -1619,3 +1619,50 @@ test("AI reading never sends microphone frames without a quote and can retry in 
   assert.equal(MockWebSocket.instances.length,1,"no additional session or guest grant");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+
+test("dedicated reading tool gates opening and serializes next passage with completion feedback",async()=>{
+ resetSockets();const {deps}=makeDeps([]);
+ const states=[],passages=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+  openingPrompt:"Generate an article",protectOpening:true,requireOpeningAudio:true,openingRequiresQuote:true,
+  tools:[{functionDeclarations:[{name:"render_reply"},{name:"show_reading_passage"}]}],
+  onPassageRequestChange:state=>states.push(state),
+  onToolCall:call=>{
+   if(call.name==="show_reading_passage"&&typeof call.args?.text==="string"&&call.args.text.trim()){
+    passages.push(call.args.text);return {ok:true,displayed:true};
+   }
+   return {ok:true,displayed:true};
+  }});
+ const starting=session.start(),socket=await waitForSocket(0);
+ const requests=()=>socket.sent.filter(m=>m.clientContent);
+ const noise=()=>session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(.2)}});
+ const audio=()=>socket.sent.filter(m=>m.realtimeInput?.audio);
+ const spoken=async()=>{socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(2400).toString("base64")}}]},turnComplete:true}});await session.waitForPlaybackDrain(1000);await wait(50);};
+ const tool=(name,args)=>socket.message({toolCall:{functionCalls:[{id:"article-"+requests().length,name,args}]}});
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  tool("render_reply",{blocks:[{kind:"quote",parts:["Not a reading assignment"]}]});
+  await spoken();assert.equal(requests().length,2);
+  assert.match(requests()[1].clientContent.turns[0].parts[0].text,/show_reading_passage/);
+  noise();assert.equal(audio().length,0,"generic feedback cannot unlock first passage");
+  tool("show_reading_passage",{text:"First actual passage."});
+  await spoken();assert.equal(session.activeAttempt.openingProtected,false);
+  assert.equal(session.requestNextPassage(),true);
+  assert.equal(session.requestNextPassage(),false,"no duplicate request");
+  assert.equal(states.at(-1),"pending");assert.equal(requests().length,3);
+  const before=audio().length;noise();assert.equal(audio().length,before);
+  socket.message({serverContent:{turnComplete:true}});await wait(20);
+  assert.equal(requests().length,4,"a completed empty next-passage turn retries once");
+  tool("show_reading_passage",{text:"Second actual passage."});
+  await spoken();assert.deepEqual(passages,["First actual passage.","Second actual passage."]);
+  assert.deepEqual(states,["pending","ready"]);
+  assert.equal(session.requestNextPassage(),true);
+  socket.message({serverContent:{turnComplete:true}});await wait(20);
+  socket.message({serverContent:{turnComplete:true}});await wait(20);
+  assert.equal(states.at(-1),"failed");
+  assert.equal(session.activeAttempt.openingProtected,false);
+  noise();assert.equal(audio().length,before+1,"the previous passage remains readable after a failed replacement");
+  assert.equal(MockWebSocket.instances.length,1);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});

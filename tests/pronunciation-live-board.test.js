@@ -13,20 +13,23 @@ test("AI reading is the default while selected course and phrase links survive",
  assert.match(page,/maxLength=\{1600\}/);
  assert.match(page,/if\(active\)return;board\.reset\(\);setSelected/);
 });
-test("shared board assigns a visible quote and keeps it through feedback",()=>{
+test("dedicated reading tool assigns a visible passage and keeps feedback separate",()=>{
  assert.match(page,/useInlineTeacherBoard\(true,spoken\)/);
  assert.match(page,/onVisualTurnComplete:board\.finish/);
- assert.match(page,/directReplies\.slice\(\)\.reverse\(\)\.flatMap/);
- assert.match(page,/block\.kind==="quote"/);
+ assert.match(page,/const quote=showBoard\?passage\?\.text:undefined/);
+ assert.match(page,/if\(call\.name!==READING_PASSAGE_TOOL\.name\)return board\.onToolCall\(call\)/);
+ assert.match(page,/if\(!next\)return \{ok:false,error:"invalid-passage"\}/);
+ assert.match(page,/if\(next===passageRef\.current\)return \{ok:false,error:"duplicate-passage"\}/);
+ assert.match(page,/latest\.id>\(passage\?\.afterReplyId\?\?0\)/);
  assert.match(page,/block\.kind!=="quote"/);
  assert.match(page,/data-testid="pronunciation-reading-target"/);
- assert.match(page,/Never advance to a new reading target unless render_reply accepted its quote/);
+ assert.match(page,/Never advance to a new reading target unless show_reading_passage accepted its text/);
  assert.match(page,/listen to the actual audio, not the transcript alone/i);
  assert.match(page,/never invent an error, numeric pronunciation score/i);
 });
-test("guest pronunciation uses only the existing reply grant and allowlist",()=>{
- assert.match(page,/GuestLiveStarter role="teacher" teacherVisual=\{board\.enabled\?"reply":undefined\}/);
- assert.match(hook,/memoryConfig\.pageKey==="teacher_pronunciation"&&visualMode==="reply"/);
+test("guest pronunciation uses the fixed reading grant and allowlist",()=>{
+ assert.match(page,/GuestLiveStarter role="teacher" teacherVisual=\{board\.enabled\?"reading":undefined\}/);
+ assert.match(hook,/memoryConfig\.pageKey==="teacher_pronunciation"&&visualMode==="reading"/);
  assert.match(hook,/grant\.teacherVisual===visualMode/);
  assert.match(hook,/guestVisualAllowed&&guestVisualNames\.includes\(call\.name\)/);
  assert.match(page,/GuestTrialCountdown secondsLeft=\{live\.guestSecondsLeft\}/);
@@ -106,7 +109,7 @@ test("pronunciation uses the selected teacher Live model, while guest grants rem
  assert.match(hook,/maxLiveAttempts:teacherVoiceSession\?1:2/);
  assert.match(hook,/grant\?\{models:\[grant\.model\]/);
  assert.match(hook,/turnTiming:teacherVoiceSession&&!configRef\.current\.manualReading\?/);
- assert.match(page,/Generate a fresh paragraph at the selected difficulty and display it as a quote in render_reply/);
+ assert.match(page,/Call show_reading_passage now with a fresh paragraph at the selected difficulty and topic/);
 });
 
 test("precall hides passages and feedback, accepts an optional topic and keeps the start entry",()=>{
@@ -132,7 +135,7 @@ test("natural reading accepts partial attempts and adapts material by voice with
  assert.match(page,/different topic, easier or harder material, shorter or longer text/);
  assert.match(page,/starting preferences, not permanent constraints/);
  assert.match(page,/generate a fresh passage in the same Live session/);
- assert.match(page,/including any changes requested during our conversation/);
+ assert.match(read("crew-live.js"),/including any changes requested during our conversation/);
  assert.doesNotMatch(page,/After a complete passage|If an automatic turn ends early|Keep a queue of the remaining audible issues/);
 });
 test("reading uses shared teacher avatar and live presence above a scrollable passage with call controls below",()=>{
@@ -273,11 +276,31 @@ test("phonetic board validates explicit status and stress markers, preserves exa
 
 test("first article is required before the pronunciation page shows listening or allows reading controls",()=>{
  assert.match(page,/const missingPassage=selected\.id==="auto"&&!quote/);
- assert.match(page,/missingPassage&&live\.state==="listening"\?"waiting":teacherPresenceState\(live\)/);
+ assert.match(page,/\(missingPassage\|\|nextPending\)&&live\.state==="listening"\?"waiting":teacherPresenceState\(live\)/);
  assert.match(page,/waitingForPassage\?\(preparingPassage\?label\("老師正在出題"/);
  assert.match(page,/尚未出題，請重試/);
  assert.match(page,/onClick=\{\(\)=>live\.retryOpeningArticle\(\)\}/);
- assert.match(page,/disabled=\{!canSend\|\|missingPassage\}/);
+ assert.match(page,/disabled=\{!canSend\|\|missingPassage\|\|visualUnavailable\}/);
  assert.match(hook,/retryOpeningArticle=useCallback\(\(\)=>sessionRef\.current\?\.retryOpeningArticle\?\.\(\)\?\?false/);
  assert.match(read("web-spa/src/friends/FriendCallControls.tsx"),/disabled=\{disableInterrupt\|\|!ready\|\|/);
+});
+
+
+test("reading passage validation is independent of the generic board schema",()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/readingPassage.ts"),{mode:"strip"}).replace(/^export /gm,"");
+ const ctx={};vm.runInNewContext(source+"\nthis.api={parseReadingPassage,READING_PASSAGE_TOOL};",ctx);
+ const {parseReadingPassage,READING_PASSAGE_TOOL}=ctx.api;
+ assert.equal(READING_PASSAGE_TOOL.name,"show_reading_passage");
+ assert.deepEqual(JSON.parse(JSON.stringify(READING_PASSAGE_TOOL.parameters.required)),["text"]);
+ assert.equal(parseReadingPassage({text:"  A new paragraph.\nAnother sentence.  "}),"A new paragraph.\nAnother sentence.");
+ assert.equal(parseReadingPassage({text:"a".repeat(1200)}).length,1200);
+ for(const invalid of [null,{},[],{text:42},{text:" "},{text:"a".repeat(1201)},{blocks:[{kind:"quote",parts:["Wrong tool"]}]}])assert.equal(parseReadingPassage(invalid),null);
+ assert.match(page,/onClick=\{\(\)=>live\.requestNextPassage\(\)\}/);
+ assert.match(page,/const nextPending=live\.passageRequest==="pending"/);
+ assert.match(page,/!live\.openingProtected&&!nextPending/);
+ assert.match(page,/nextPending\?label\("出題中…"/);
+ assert.match(page,/live\.passageRequest==="failed"&&!missingPassage/);
+ assert.match(page,/disableInterrupt=\{missingPassage\|\|nextPending\}/);
+ assert.doesNotMatch(page,/live\.sendControl\("Generate a fresh reading passage/);
 });
