@@ -236,6 +236,14 @@ export function useLiveSession(config:Config){
    cadenceRef.current=new ConversationFlowState();rescueCountRef.current=0;
    awaitingTutorRef.current=false;recoveryRequestRef.current=false;languageRepairRef.current=false;savedRef.current=false;setSearchSources([]);setSearchUnavailable(false);setSearchSuggestions("");setMuted(false);setReport(null);setDurationMs(0);setErrorKind(null);setLastImage(null);setVisionError("");
 
+   // One event per stage of this voice attempt; reconnects share the same tracker.
+   const guestVoiceStages=new Set<"ready"|"audio"|"spoke"|"exchange">();
+   const recordGuestVoiceStage=(stage:"ready"|"audio"|"spoke"|"exchange")=>{
+    if(!grant||textOnly||guestVoiceStages.has(stage))return;
+    guestVoiceStages.add(stage);
+    trackUsageEvent(stage==="ready"?"guest_trial_voice_ready":stage==="audio"?"guest_trial_voice_audio":stage==="spoke"?"guest_trial_voice_spoke":"guest_trial_voice_exchange",guestRole());
+   };
+
    // Maximum two nudges per pause; never synthesize a transcript "user" turn.
    // The timeout starts only AFTER the model has finished speaking.
    const scheduleRescue=()=>{
@@ -359,13 +367,14 @@ export function useLiveSession(config:Config){
      if(v==="connecting"||v==="error"){cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(v==="requesting-mic")setState("requesting-mic");
      else if(v==="connecting"){setReadingPhase("ready");setOpeningProtected(false);setState("connecting")}
-     else if(v==="ready"){recordGuestConnect();setState("listening");setFriendPhase("idle")}
+     else if(v==="ready"){recordGuestConnect();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
      else if(v==="error"){recordGuestFailure();setState("ending")}
     },
     onSpeaking:v=>{
       if(!isActive())return;
      setState(v?"speaking":"listening");
      if(v){
+      recordGuestVoiceStage("audio");
       cancelRescue();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
       if(sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer()}
      }else scheduleRescue();
@@ -401,6 +410,7 @@ export function useLiveSession(config:Config){
     onInputTranscript:v=>{
       if(!isActive())return;
      if(v.trim()){
+      recordGuestVoiceStage("spoke");
       configRef.current.onInputSpeech?.();
       configRef.current.onLearnerTranscript?.(v);
       const firstFragment=!awaitingTutorRef.current;
@@ -480,6 +490,7 @@ export function useLiveSession(config:Config){
       }else if(turn.hasValidOutput&&!drift){
        languageRepairRef.current=false;
       }
+      if(turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim())recordGuestVoiceStage("exchange");
       // Guest sessions suppress page callbacks because they can save personal memory/history.
       // Only report one verified two-sided turn per trial, without sending any speech text.
       // onTranscriptTurn updates the synchronous ref before onTurnComplete fires.
@@ -530,7 +541,7 @@ export function useLiveSession(config:Config){
    }
    await session.start();
    if(!isActive()||!session.running)return;
-   if(grant&&session.ready)recordGuestConnect();
+   if(grant&&session.ready){recordGuestConnect();recordGuestVoiceStage("ready")}
    session.setVolume(volumeRef.current);setState("listening");setMicEnabled(!textOnly);
   }catch(e){
    if(!isActive())return;

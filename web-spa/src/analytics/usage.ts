@@ -22,6 +22,7 @@ export type UsageEvent=
   |"fortune_calculated"|"fortune_ai_interpreted"|"fortune_price_view"|"fortune_price_interest"|"fortune_identity_shared"|"fortune_identity_feedback"|"fortune_identity_copy_link"
   |"gemini_key_missing"|"gemini_key_verified"
   |"guest_trial_entry_view"|"guest_trial_unavailable"|"guest_trial_start_click"|"guest_trial_mic_denied"|"guest_trial_setup_failed"
+  |"guest_trial_voice_ready"|"guest_trial_voice_audio"|"guest_trial_voice_spoke"|"guest_trial_voice_exchange"
   |"guest_trial_token_issued"|"guest_trial_token_failed"|"guest_trial_connected"|"guest_trial_connect_failed"|"guest_trial_ended"|"guest_trial_diagnostic"
   |"home_friend_chat"|"home_friend_journey"|"home_entry_click"|"explore_entry_click"|"menu_open"|"menu_item_click"|"route_load_error"|"route_asset_error_context"
   |"pwa_install_view"|"pwa_install_click"|"pwa_install_dismiss"|"pwa_install_success"
