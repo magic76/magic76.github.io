@@ -239,6 +239,7 @@
     this.openingSent=false;
     this.openingAttempts=0;
     this.openingSettled=false;
+    this.openingQuoteAccepted=false;
     this.openingDecision="pending";
     // "received" means model PCM arrived; "started" is confirmed by the
     // output worklet. ScriptProcessor fallback can only confirm scheduling.
@@ -708,6 +709,27 @@
       (attempt.toolNames||[]).indexOf("render_reply")!==-1;
   };
 
+  // Keep microphone frames out of Live until the first article is accepted,
+  // even after the opening timer ends or the transport reconnects.
+  LiveSession.prototype._awaitsOpeningArticle=function(){
+    return !this.textOnly&&this.options.openingRequiresQuote===true&&!this.openingQuoteAccepted;
+  };
+
+  var OPENING_ARTICLE_RETRY="The initial reading article has not been displayed. Now call render_reply with exactly one quote containing the full fresh paragraph for the requested topic and initial difficulty. Do not repeat the welcome. Briefly invite the learner to read after the tool succeeds.";
+
+  LiveSession.prototype.retryOpeningArticle=function(){
+    var attempt=this.activeAttempt;
+    if(!this.ready||!this._isActiveAttempt(attempt)||!this._expectsOpeningQuote(attempt)||
+       attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||this.interruptPending)return false;
+    this.openingQuoteAccepted=false;
+    this.openingSent=false;
+    this.openingSettled=false;
+    this.openingAttempts=0;
+    this._protectOpening(attempt);
+    this._sendOpening(attempt,OPENING_ARTICLE_RETRY);
+    return this.openingSent;
+  };
+
   LiveSession.prototype._protectOpening=function(attempt){
     if(attempt.openingTimer!=null)this._deps.clearTimeout(attempt.openingTimer);
     attempt.openingProtected=true;
@@ -720,10 +742,10 @@
         // Do not send a silent interrupt that tells the tutor to wait for speech
         // when the opening article is still being generated.
         self.openingSettled=true;
-        self.openingDecision=attempt.openingQuoteAccepted?"opening-audio-timeout":"article-timeout";
+        self.openingDecision=self.openingQuoteAccepted?"opening-audio-timeout":"article-timeout";
         self._releaseOpeningProtection(attempt);
         if(!self.modelSpeaking&&!self.hasPendingPlayback()&&self.options.onSpeaking)self.options.onSpeaking(false);
-        self._status(attempt.openingQuoteAccepted?"老師開場逾時，可以直接朗讀":"老師尚未顯示短文，請重新出題");
+        self._status(self.openingQuoteAccepted?"老師開場逾時，可以直接朗讀":"老師尚未顯示短文，請重新出題");
         return;
       }
       if(self.options.requireOpeningAudio&&!self.openingSettled){
@@ -914,7 +936,7 @@
 
   LiveSession.prototype._sendMicFrame=function(attempt,frame){
     if(!this._isActiveAttempt(attempt)||!this.ready||!attempt.socket||attempt.socket.readyState!==1)return;
-    if(this.options.manualReading&&!attempt.readingOpen)return;
+    if(this._awaitsOpeningArticle()||this.options.manualReading&&!attempt.readingOpen)return;
     attempt.socket.send(JSON.stringify({realtimeInput:{audio:{
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
     }}}));
@@ -951,7 +973,7 @@
   LiveSession.prototype._handleMicFrame=function(samples,rate,rms){
     if(!this.running||this.stopping||this.micMuted)return;
     if(this.options.manualReading&&(!this.ready||!this.activeAttempt||!this.activeAttempt.readingOpen))return;
-    if((this.activeAttempt&&this.activeAttempt.openingProtected)||
+    if(this._awaitsOpeningArticle()||(this.activeAttempt&&this.activeAttempt.openingProtected)||
        (!this.ready&&this._wantsProtectedOpening()))return;
     if(this.manualInterruptOnly&&this.modelSpeaking)return;
     if(!samples||!samples.length)return;
@@ -1225,18 +1247,18 @@
         this.currentTurnHadAudio=false;
         this.currentTurnHadValidOutput=false;
         if(this.options.onOutputTranscript)this.options.onOutputTranscript("");
-        if(this.openingAttempts<2){
+        if(this.openingAttempts<(this._expectsOpeningQuote(attempt)&&!this.openingQuoteAccepted?3:2)){
           this.openingSent=false;
           if(this._expectsOpeningQuote(attempt))this._protectOpening(attempt);
-          this._sendOpening(attempt,this._expectsOpeningQuote(attempt)&&attempt.openingQuoteAccepted?"Give the brief spoken welcome for the article already displayed. Do not generate another article. Then listen.":undefined);
+          this._sendOpening(attempt,this._expectsOpeningQuote(attempt)?(this.openingQuoteAccepted?"Give the brief spoken welcome for the article already displayed. Do not generate another article. Then listen.":OPENING_ARTICLE_RETRY):undefined);
           return;
         }
         this.openingSettled=true;
-        this.openingDecision="no-audio";
+        this.openingDecision=this._awaitsOpeningArticle()?"article-missing":"no-audio";
         this._releaseOpeningProtection(attempt);
         this.modelSpeaking=false;
         if(this.options.onSpeaking)this.options.onSpeaking(false);
-        this._status(this._expectsOpeningQuote(attempt)&&!attempt.openingQuoteAccepted?"老師尚未顯示短文，請重新出題":"老師未能開場，你可以直接說話");
+        this._status(this._awaitsOpeningArticle()?"老師尚未顯示短文，請重新出題":"老師未能開場，你可以直接說話");
         return;
       }
       if(suppressOutput){
@@ -1286,14 +1308,14 @@
         self.modelSpeaking=false;
         if(readingReviewed){attempt.readingPending=false;if(self.options.onReadingPhase)self.options.onReadingPhase("ready");}
         else if(attempt.readingPending)self._armTurnWatchdog(attempt);
-        if(attempt.openingProtected&&self._expectsOpeningQuote(attempt)&&!attempt.openingQuoteAccepted&&self.openingAttempts<2){
+        if(attempt.openingProtected&&self._expectsOpeningQuote(attempt)&&!self.openingQuoteAccepted&&self.openingAttempts<3){
           self.openingSent=false;
           self.openingSettled=false;
           self._protectOpening(attempt);
-          self._sendOpening(attempt,"The initial reading article has not been displayed. Now call render_reply with exactly one quote containing the full fresh paragraph for the requested topic and initial difficulty. Do not repeat the welcome. Briefly invite the learner to read after the tool succeeds.");
+          self._sendOpening(attempt,OPENING_ARTICLE_RETRY);
           return;
         }
-        var articleMissing=attempt.openingProtected&&self._expectsOpeningQuote(attempt)&&!attempt.openingQuoteAccepted;
+        var articleMissing=self._awaitsOpeningArticle();
         if(articleMissing)self.openingDecision="article-missing";
         self._releaseOpeningProtection(attempt);
         if(self.options.onSpeaking)self.options.onSpeaking(false);
@@ -1355,12 +1377,12 @@
         var result;
         try{result=self.options.onToolCall(call)||{ok:true};}
         catch(_){result={ok:false,error:"tool-rejected"};}
-        if(attempt.openingProtected&&self._expectsOpeningQuote(attempt)){
-          attempt.openingToolPending=true;
+        if(self._expectsOpeningQuote(attempt)){
+          if(attempt.openingProtected)attempt.openingToolPending=true;
           if(call.name==="render_reply"&&result.ok===true&&result.displayed===true&&
              call.args&&Array.isArray(call.args.blocks)&&call.args.blocks.some(function(block){
                return block&&block.kind==="quote"&&Array.isArray(block.parts)&&typeof block.parts[0]==="string"&&block.parts[0].trim();
-             }))attempt.openingQuoteAccepted=true;
+             }))self.openingQuoteAccepted=true;
         }
         responses.push({id:call.id,name:call.name,response:result});
       });
@@ -1896,7 +1918,7 @@
         start:function(){
           return !!(self.running&&self.ready&&!self.stopping&&!self.micMuted&&
             !self.modelSpeaking&&!self.hasPendingPlayback()&&
-            self.activeAttempt&&!self.activeAttempt.openingProtected);
+            self.activeAttempt&&!self.activeAttempt.openingProtected&&!self._awaitsOpeningArticle());
         },
         frame:function(samples){
           if(self.ready&&!self.modelSpeaking&&!self.hasPendingPlayback()){
@@ -2262,6 +2284,7 @@
     this.openingSent=false;
     this.openingAttempts=0;
     this.openingSettled=false;
+    this.openingQuoteAccepted=false;
     this.openingDecision="pending";
     this.firstAudioPlayback="none";
     this.startedAt=this._deps.now();

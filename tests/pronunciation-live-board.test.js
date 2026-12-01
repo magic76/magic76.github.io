@@ -269,3 +269,15 @@ test("phonetic board validates explicit status and stress markers, preserves exa
  assert.equal(pronunciationFeedbackBlock(quote),quote);
  assert.match(read("web-spa/src/teacher/pronunciationCoach.css"),/\.pronunciation-feedback-layout \.teacher-semantic-table-wrap td\{[^}]*white-space:pre-wrap/);
 });
+
+
+test("first article is required before the pronunciation page shows listening or allows reading controls",()=>{
+ assert.match(page,/const missingPassage=selected\.id==="auto"&&!quote/);
+ assert.match(page,/missingPassage&&live\.state==="listening"\?"waiting":teacherPresenceState\(live\)/);
+ assert.match(page,/waitingForPassage\?\(preparingPassage\?label\("老師正在出題"/);
+ assert.match(page,/尚未出題，請重試/);
+ assert.match(page,/onClick=\{\(\)=>live\.retryOpeningArticle\(\)\}/);
+ assert.match(page,/disabled=\{!canSend\|\|missingPassage\}/);
+ assert.match(hook,/retryOpeningArticle=useCallback\(\(\)=>sessionRef\.current\?\.retryOpeningArticle\?\.\(\)\?\?false/);
+ assert.match(read("web-spa/src/friends/FriendCallControls.tsx"),/disabled=\{disableInterrupt\|\|!ready\|\|/);
+});
