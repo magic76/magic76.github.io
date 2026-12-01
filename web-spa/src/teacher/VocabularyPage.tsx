@@ -49,7 +49,8 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
  // Keep the choices stable while the learner reads or selects an answer.
  const options=useMemo(()=>vocabularyChoices(word,native,language),[word,native,language]);
  const usingFallback=native!=="zh-TW"&&!nativeVocabularyChoicesReady(native,language);
- const stats=vocabStats(localizedVocabulary(native,language).map(x=>x[0]),language);
+ // An answer increments done after recordVocab, so stats refresh on actual progress changes.
+ const stats=useMemo(()=>vocabStats(localizedVocabulary(native,language).map(x=>x[0]),language),[native,language,done]);
  const weakCount=reviewVocabularyPool("weak",native,language).length,dueCount=reviewVocabularyPool("due",native,language).length;
 
  // A pending auto-advance must never update a quiz after navigation away.
