@@ -150,3 +150,34 @@ test("query checks independent request and response signature; status is diagnos
   assert.equal(await verifyQueryResult({Status:"SUCCESS",Result:{...v,CheckCode:"0".repeat(64)}},liveConfig,exp),null);
   assert.equal(await verifyQueryResult({Status:"SUCCESS",Result:{...v,Amt:11}},liveConfig,exp),null);
 });
+
+test("sandbox uses distinct order prefix, callback paths and credit only",async()=>{
+  const stageNo=orderNo.replace(/^KN/,"KS");
+  const fields=await checkoutFields(config,stageNo,1234567890,true);
+  const decipher=createDecipheriv("aes-256-cbc",config.key,config.iv);
+  const data=new URLSearchParams(decipher.update(fields.TradeInfo,"hex","utf8")+decipher.final("utf8"));
+  assert.equal(data.get("NotifyURL"),host+"/api/fortune/newebpay/stage-test-notify");
+  assert.equal(data.get("ReturnURL"),host+"/api/fortune/newebpay/stage-test-return");
+  assert.equal(data.get("CREDIT"),"1");
+  for(const name of ["APPLEPAY","ANDROIDPAY","LINEPAY"]) assert.equal(data.get(name),"0");
+  await assert.rejects(checkoutFields(liveConfig,stageNo,1234567890,true));
+  await assert.rejects(checkoutFields(config,orderNo,1234567890,true));
+});
+test("sandbox never falls back to production credentials and uses isolated table and gateway",async()=>{
+  const db=fakeDB(), sql=[];
+  const prepare=db.prepare;
+  db.prepare=q=>{sql.push(q);return prepare(q)};
+  const stageEnv={...env,NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true",CREW_AUTH_DB:db};
+  const stageUrl=page+"&environment=stage";
+  const post=e=>newebpayTestPost({request:new Request(stageUrl,{method:"POST",headers:{Cookie:cookie,Origin:host},body:new URLSearchParams({action:"create",id,confirm:"yes"})}),env:e,verifyAdmin:async()=>true},true);
+  assert.equal((await post(stageEnv)).status,503);
+  const configured={...stageEnv,NEWEBPAY_STAGE_MERCHANT_ID:"ST123",NEWEBPAY_STAGE_HASH_KEY:"c".repeat(32),NEWEBPAY_STAGE_HASH_IV:"d".repeat(16),NEWEBPAY_STAGE_ENABLED:"true"};
+  const res=await post(configured);
+  assert.equal(res.status,201);
+  assert.match(await res.text(),/https:\/\/ccore\.newebpay\.com\/MPG\/mpg_gateway/);
+  assert.ok(sql.some(q=>q.includes("INSERT INTO koolo_newebpay_stage_test_orders")));
+  assert.ok(!sql.some(q=>q.includes("koolo_newebpay_live_test_orders")));
+  const callback=await newebpayTestNotify({request:new Request(host+"/api/fortune/newebpay/stage-test-notify",{method:"POST",body:new URLSearchParams(receipt())}),env:configured},true);
+  assert.equal(callback.status,422);
+  assert.equal(db.counts().writes,0);
+});
