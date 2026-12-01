@@ -1,13 +1,13 @@
 import {appendLearningFeedbackTool} from "../../../web-spa/src/live/learningFeedback.mjs";
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
-import {quotaV2,readFreeQuotaPolicy,freeQuotaDay,reserveVoiceCapacity,releaseVoiceCapacity,reserveGuestVoice,releaseGuestVoice} from "../../../server/free-quota.mjs";
+import {quotaV2,readFreeQuotaPolicy,freeQuotaDay,reserveVoiceCapacity,releaseVoiceCapacity,reserveGuestVoice,releaseGuestVoice,GUEST_VOICE_LIMIT} from "../../../server/free-quota.mjs";
 const json=(value,status=200)=>new Response(JSON.stringify(value),{
  status,headers:{"content-type":"application/json;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}
 });
 const LIVE_MODEL="gemini-3.8-live";
 const SESSION_SECONDS=300;
 const DISCUSSION_SECONDS=180;
-const MEMBER_TRIAL_LIMIT=3;
+const MEMBER_TRIAL_LIMIT=5;
 // Asia/Taipei is UTC+08:00 year-round; use server time, never browser time.
 const TAIPEI_OFFSET_SECONDS=8*3600;
 const taipeiDayStart=now=>Math.floor((now+TAIPEI_OFFSET_SECONDS)/86400)*86400-TAIPEI_OFFSET_SECONDS;
@@ -126,7 +126,7 @@ export async function onRequestGet({request,env}){
    if(env[MEMBER_SIGNIN_FLAG]!=="1"&&ip&&agent){
     const hash=await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
     const claim=await env.CREW_AUTH_DB.prepare("SELECT used FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(hash,freeQuotaDay()).first();
-    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,trial:{used:Math.min(1,Number(claim?.used)||0),limit:1}});
+    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,trial:{used:Math.min(GUEST_VOICE_LIMIT,Number(claim?.used)||0),limit:GUEST_VOICE_LIMIT}});
    }
    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS});
   }catch{return disabled()}

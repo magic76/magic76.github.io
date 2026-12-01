@@ -349,7 +349,7 @@ test("authenticated session exposes member trial count but never leaks account o
  assert.equal(res.status,200);
  const data=await res.json();
  assert.equal(data.user.id,uid);
- assert.deepEqual(data.trial,{used:3,limit:3,lastUsedAt:latest});
+ assert.deepEqual(data.trial,{used:3,limit:5,lastUsedAt:latest});
  // The same persisted row is reset logically when its timestamp crosses a
  // Taipei midnight, including an old lifetime-exhausted account.
  const nextBoundary=Math.floor((latest+28800)/86400+1)*86400-28800;
@@ -358,7 +358,7 @@ test("authenticated session exposes member trial count but never leaks account o
  Date.now=()=>1000*(nextBoundary+1);
  try{
   const reset=await sessionInfo({request:req("/api/auth/session",{Cookie:"__Host-crew_session="+token}),env});
-  assert.deepEqual((await reset.json()).trial,{used:0,limit:3});
+  assert.deepEqual((await reset.json()).trial,{used:0,limit:5});
  }finally{Date.now=oldNow}
  assert.ok(!JSON.stringify(data).includes("private-guest-secret"));
  const anonymous=await sessionInfo({request:req("/api/auth/session"),env});
