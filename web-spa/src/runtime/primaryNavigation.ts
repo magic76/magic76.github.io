@@ -7,18 +7,17 @@ function mayWarm(){
  const connection=(navigator as Navigator & {connection?:ConnectionHint}).connection;
  return document.visibilityState==="visible"&&!connection?.saveData&&!/^(slow-)?2g$/.test(connection?.effectiveType||"");
 }
-const warmed=new Set<string>();
-const warming=new Set<string>();
+const warmState:Record<string,0|1|2>={};
 export function schedulePrimaryRouteWarmup(load:()=>Promise<unknown>,route="default"){
- if(warmed.has(route)||warming.has(route)||!mayWarm())return;
+ if(warmState[route]||!mayWarm())return;
  let cancelled=false;
  let idle:number|undefined;
  let timer:number|undefined;
  const warm=()=>{
-  if(cancelled||warmed.has(route)||warming.has(route)||!mayWarm())return;
+  if(cancelled||warmState[route]||!mayWarm())return;
   // Failure is optional; a later real navigation still uses the normal lazy loader.
-  warming.add(route);
-  Promise.resolve().then(load).then(()=>{warmed.add(route)},()=>{}).finally(()=>{warming.delete(route)});
+  warmState[route]=1;
+  Promise.resolve().then(load).then(()=>{warmState[route]=2},()=>{delete warmState[route]});
  };
  const schedule=()=>{
   if(cancelled||!mayWarm())return;

@@ -104,7 +104,7 @@ test("warmup targets are neighbors rather than all pages; network and TV guards 
  assert.match(nav,/1500/);
  assert.match(nav,/saveData/);
  assert.ok(nav.includes("slow-)?2g"));
- assert.match(nav,/warmed=new Set<string>/);
+ assert.match(nav,/warmState:Record<string,0\|1\|2>/);
  assert.match(frame,/schedulePrimaryRouteWarmup\(\(\)=>warmAdjacentPrimaryRoutes/);
  assert.doesNotMatch(warm,/manualChunks|warmProductCatalogs/);
 });
