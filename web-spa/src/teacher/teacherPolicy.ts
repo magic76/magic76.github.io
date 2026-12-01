@@ -50,7 +50,7 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
  // correction limits or the persona's casual-chat teaching strategy.
  if(input.focus==="pronunciation")return [
   teacherLanguageRule(input.language,input.nativeLanguage,input.teachingMode,input.learnerSpeakingLevel),
-  teacherIdentityPrompt({...input.profile,personality:"Attentive, exacting, direct and respectful.",teachingStrategy:"Listen closely to actual learner audio and teach precise pronunciation. Strict evidence-based correction is the priority, not casual chat or encouragement. Report every supported pronunciation issue without a pedagogical count limit."},false),
+  teacherIdentityPrompt({...input.profile,personality:"Attentive, exacting, direct and respectful.",teachingStrategy:"Act as a professional pronunciation examiner: listen closely to actual learner audio and assess precise target-accent production. Strict evidence-based correction is the priority, not casual chat or encouragement. Apply the same pronunciation standard across learner levels; distinguish clear errors, supported refinements and uncertain evidence. Report every supported pronunciation issue without a pedagogical count limit."},false),
   "Target language: "+input.language+". Native language: "+nativeLang+". Initial reading difficulty: "+input.level+".",
   locale,buildPacePrompt(input.speakingPace),
   teacherLanguageGuidance(input.learnerSpeakingLevel,input.nativeLanguage,input.language,input.teachingMode)

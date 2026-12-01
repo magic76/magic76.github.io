@@ -196,7 +196,7 @@ test("strict pronunciation has its own teaching strategy and demands a specific 
  assert.match(page,/Start with the assessment, never with compliments or approval filler/);
  assert.match(page,/A comprehensible utterance is not proof/);
  assert.match(page,/Do not list words merely because they were pronounced correctly/);
- assert.match(page,/If you hear no definite error, state that briefly without praise, then give one challenging, targeted pronunciation drill/);
+ assert.match(page,/If you hear no definite error, still report every supported REFINE and unresolved UNCERTAIN/);
  assert.match(page,/Clearly distinguish a prospective drill from a detected error/);
  assert.match(page,/If all relevant sounds are clear, move on rather than inventing a fault/);
  assert.match(page,/Only give a brief factual confirmation when rechecking a previously identified error/);
@@ -204,9 +204,9 @@ test("strict pronunciation has its own teaching strategy and demands a specific 
  assert.match(page,/Do not create cards for sounds that were merely correct/);
  assert.match(page,/Confirm a resolved error briefly in speech only/);
  const displayPolicy=read("web-spa/src/teacher/pronunciationFeedback.ts");
- assert.match(displayPolicy,/Cell 3 starts with RETRY or UNCERTAIN/);
+ assert.match(displayPolicy,/Cell 3 starts with ERROR, REFINE or UNCERTAIN/);
  assert.match(displayPolicy,/Never emit CORRECT rows or praise-only cards/);
- assert.match(displayPolicy,/Do not manufacture faults or use RETRY for an optional challenge/);
+ assert.match(displayPolicy,/Do not manufacture faults or use ERROR or REFINE for an optional challenge/);
  assert.doesNotMatch(page,/including a specific verified correct sound/);
  assert.match(page,/If audio evidence is insufficient, say so directly and ask for a short repeat/);
  assert.match(page,/ask for a short targeted retry before suggesting a new article/);
@@ -534,4 +534,35 @@ test("independent analysis uses identical WAV and reference without Live finding
  assert.match(panel,/await import\("\.\/pronunciationIndependentAnalysis"\)/);
  assert.match(panel,/debug\.saveIndependentAnalysis\(result,sample\)/);
  assert.match(panel,/可能額外計費/);
+});
+
+
+test("professional pronunciation examiner keeps one evidence-based standard and distinguishes corrections from refinements",()=>{
+ const display=read("web-spa/src/teacher/pronunciationFeedback.ts"),renderer=read("web-spa/src/teacher/PronunciationFeedbackCards.tsx"),css=read("web-spa/src/teacher/pronunciationCoach.css");
+ assert.match(page,/PROFESSIONAL PRONUNCIATION EXAMINER/);
+ assert.match(page,/never lower the pronunciation assessment standard for beginners/);
+ assert.match(page,/Report both ERROR and REFINE even when comprehension is unaffected/);
+ assert.match(page,/Accept legitimate variants within the chosen target accent/);
+ assert.match(page,/A REFINE must identify a specific audible departure/);
+ assert.match(page,/Never presume improvement from repetition or a correct transcript/);
+ assert.match(page,/confirm resolution only when supported by the new audio/);
+ assert.match(display,/UNCERTAIN means the audio was insufficient/);
+ assert.match(renderer,/finding\.status==="ERROR"\?label\("明確錯誤"/);
+ assert.match(renderer,/finding\.status==="REFINE"\?label\("發音精修"/);
+ assert.match(css,/\[data-assessment="REFINE"\].*color:#fcd34d/);
+ assert.match(page,/data-assessment=\{part\.assessment\}/);
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(display,{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
+ const ctx={};vm.runInNewContext(source+"\nthis.api={pronunciationFindings,markedReadingParts};",ctx);
+ const {pronunciationFindings,markedReadingParts}=ctx.api;
+ const block={kind:"table",columns:3,parts:["Word","Syllables / IPA","Assessment / guidance","plant","[plant]\n/plænt/","ERROR\nMissing final consonant","green plant","green·[plant]\n/ɡriːn plænt/","REFINE\nLink words smoothly","desk","[desk]\n/dɛsk/","UNCERTAIN\nRepeat the ending","leaf","[leaf]\n/liːf/","RETRY\nLegacy correction","well","[well]\n/wɛl/","CORRECT\nResolved"]};
+ const findings=pronunciationFindings(block);
+ assert.equal(findings.length,5);
+ assert.equal(findings[0].status,"ERROR");assert.equal(findings[1].status,"REFINE");
+ const passage="A green plant, desk, leaf, well, planter.";
+ const parts=markedReadingParts(passage,findings);
+ assert.equal(parts.map(p=>p.text).join(""),passage);
+ assert.deepEqual(JSON.parse(JSON.stringify(parts.filter(p=>p.marked).map(p=>[p.text,p.assessment]))),[["green ","REFINE"],["plant","ERROR"],["leaf","ERROR"]]);
+ assert.equal(markedReadingParts("desk well planter",findings).some(p=>p.marked),false);
+ assert.equal(pronunciationFindings({...block,parts:block.parts.map((p,i)=>i===5?"UNKNOWN\nNo evidence":p)}),null);
 });
