@@ -126,7 +126,7 @@ export let uiLocaleFailedToLoad=false;
 export const localeResourcesReady=loadUiLocale(activeLocale,initialHomeRoute()).catch(error=>{
  uiLocaleFailedToLoad=true;
  console.warn("Crew UI locale could not load; falling back to English",error);
- return loadUiLocale("en",initialHomeRoute()).then(()=>i18n.changeLanguage("en")).then(()=>{});
+ return loadUiLocale("en",initialHomeRoute()).then(()=>i18n.changeLanguage("en")).catch(()=>i18n.changeLanguage("zh-TW")).then(()=>{});
 });
 if(typeof window!=="undefined"){
  window.addEventListener("storage",event=>{
