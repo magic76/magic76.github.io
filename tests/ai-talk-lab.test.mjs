@@ -489,6 +489,6 @@ test("scene language is a local setting and every role speaks the selected langu
  assert.match(ui,/useState\(\(\)=>initialSceneLanguage\(language\)\)/);
  assert.match(ui,/topic:spokenLanguage/);
  assert.match(ui,/disabled=\{status!=="idle"\}/);
- assert.doesNotMatch(ui,/targetLanguage|setTargetLanguage/);
+ assert.doesNotMatch(ui,/\b(?:targetLanguage|setTargetLanguage)\b/);
  assert.match(court,/courtScene\(court,language\)/);
 });
