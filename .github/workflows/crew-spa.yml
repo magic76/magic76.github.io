@@ -81,18 +81,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version=8.24.3
-          dir="$(mktemp -d)"
-          cd "$dir"
-          archive="gitleaks_${version}_linux_x64.tar.gz"
-          checks="gitleaks_${version}_checksums.txt"
-          curl --fail --silent --show-error --location --retry 3 -O "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$archive"
-          curl --fail --silent --show-error --location --retry 3 -O "https://github.com/gitleaks/gitleaks/releases/download/v${version}/$checks"
-          grep -F "  $archive" "$checks" | sha256sum --check
-          tar -xzf "$archive" gitleaks
-          mkdir -p "$RUNNER_TEMP/quality-bin"
-          install -m 0755 gitleaks "$RUNNER_TEMP/quality-bin/gitleaks"
-          echo "$RUNNER_TEMP/quality-bin" >> "$GITHUB_PATH"
+          # Use the pinned Go module and public checksum database instead of
+          # GitHub release asset redirects (which can return HTTP 618).
+          version=v8.24.3
+          export GOBIN="$RUNNER_TEMP/quality-bin"
+          export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+          export GOPRIVATE= GONOSUMDB= GONOPROXY=
+          mkdir -p "$GOBIN"
+          go install -ldflags "-X=github.com/zricethezav/gitleaks/v8/cmd.Version=$version" "github.com/zricethezav/gitleaks/v8@$version"
+          go version -m "$GOBIN/gitleaks" | grep -E "^[[:space:]]+mod[[:space:]]+github.com/zricethezav/gitleaks/v8[[:space:]]+$version[[:space:]]"
+          "$GOBIN/gitleaks" version
+          echo "$GOBIN" >> "$GITHUB_PATH"
       - name: Validate documentation fast path
         if: github.event_name == 'pull_request' && steps.route.outputs.mode == 'docs'
         env:

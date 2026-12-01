@@ -1,0 +1,160 @@
+import {useCallback,useEffect,useRef,useState} from "react";
+import {Link} from "react-router-dom";
+import {TalkSession,LIMIT_MS} from "../labs/talkSession.mjs";
+import {RECORD_MS} from "../labs/guidedTalk.mjs";
+import {captureLearner,type LearnerCapture} from "../labs/learnerCapture";
+import {geminiKey} from "../lib/runtime";
+import {useTeacherStore} from "../store/teacherStore";
+import {trackUsageEvent} from "../analytics/usage";
+import type {RoleSceneSpec} from "./roleScenePlans";
+import "./roleScene.css";
+
+type Status="idle"|"connecting"|"talking"|"waiting"|"recording"|"interrupting"|"ending";
+type Recording={controller:AbortController;handle?:LearnerCapture;timer?:number};
+type Run={ctx:AudioContext;live?:TalkSession;next:number;sources:Set<AudioBufferSourceNode>;recording?:Recording;drain?:number};
+type Line={speaker:string;text:string;cut?:boolean};
+
+function cancelRecording(r:Run){
+ const recording=r.recording;r.recording=undefined;
+ if(recording){window.clearTimeout(recording.timer);recording.controller.abort()}
+}
+function cutPlayback(r:Run){
+ for(const source of r.sources){try{source.stop()}catch{/* ended */}source.disconnect()}
+ r.sources.clear();r.next=r.ctx.currentTime;
+}
+function release(r:Run){
+ window.clearTimeout(r.drain);cancelRecording(r);cutPlayback(r);
+ if(r.ctx.state!=="closed")void r.ctx.close().catch(()=>{});
+}
+
+export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneSpec&{zh:boolean;game:"crazy-court"|"nonsense";onBack:()=>void}){
+ const [status,setStatus]=useState<Status>("idle");
+ const [speaker,setSpeaker]=useState(-1);
+ const [partial,setPartial]=useState("");
+ const [lines,setLines]=useState<Line[]>([]);
+ const [answer,setAnswer]=useState("");
+ const [notice,setNotice]=useState("");
+ const [captureReady,setCaptureReady]=useState(false);
+ const [hasKey,setHasKey]=useState(()=>Boolean(geminiKey()));
+ const run=useRef<Run|null>(null),transcript=useRef<HTMLDivElement>(null);
+ const L=(a:string,b:string)=>zh?a:b;
+ const stop=useCallback(()=>{
+  const r=run.current;run.current=null;
+  if(r){r.live?.stop();release(r)}
+  setStatus("idle");setSpeaker(-1);setPartial("");setCaptureReady(false);
+ },[]);
+ useEffect(()=>{
+  const hide=()=>{if(document.hidden)stop()};
+  const pageHide=()=>stop();
+  const refresh=()=>setHasKey(Boolean(geminiKey()));
+  document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",pageHide);
+  window.addEventListener("focus",refresh);
+  return()=>{
+   document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",pageHide);window.removeEventListener("focus",refresh);
+   const r=run.current;run.current=null;if(r){r.live?.stop();release(r)}
+  };
+ },[stop]);
+ useEffect(()=>{const el=transcript.current;if(el)el.scrollTop=el.scrollHeight},[lines,partial]);
+ async function start(){
+  const key=geminiKey();
+  if(run.current||!key||document.hidden)return;
+  setStatus("connecting");setNotice("");setLines([]);setAnswer("");setPartial("");setSpeaker(-1);
+  let r:Run|undefined;
+  try{
+   const ctx=new AudioContext();const current:Run={ctx,next:ctx.currentTime,sources:new Set()};r=current;run.current=current;
+   await ctx.resume();
+   if(run.current!==current)return;
+   if(ctx.state!=="running"||document.hidden)throw Error("Audio unavailable");
+   const append=(name:string,text:string,cut=false)=>{if(run.current===current&&text.trim())setLines(old=>[...old,{speaker:name,text,cut}])};
+   const live=new TalkSession({key,model:useTeacherStore.getState().liveModel,mode:"text",topic:language,roles,scene,limitMs:LIMIT_MS},{
+    now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
+    socket:credential=>{
+     const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(credential));
+     ws.binaryType="arraybuffer";return ws;
+    },
+    state:(value,index)=>{if(run.current===current){setStatus(value);setSpeaker(index);setPartial("")}},
+    connection:()=>{},
+    transcript:(_index,text)=>{if(run.current===current)setPartial(text)},
+    play:samples=>{
+     if(run.current!==current||ctx.state!=="running")throw Error("Playback stopped");
+     const buffer=ctx.createBuffer(1,samples.length,24000),output=buffer.getChannelData(0);
+     for(let i=0;i<samples.length;i++)output[i]=samples[i]/32768;
+     const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);
+     const time=Math.max(ctx.currentTime+.025,current.next);
+     if(time-ctx.currentTime>30){source.disconnect();throw Error("Playback queue limit")}
+     current.sources.add(source);source.onended=()=>{current.sources.delete(source);source.disconnect()};
+     source.start(time);current.next=time+buffer.duration;
+    },
+    cutPlayback:()=>cutPlayback(current),
+    playbackDelay:()=>Math.max(0,(current.next-ctx.currentTime)*1000)+100,
+    interruptedTranscript:(index,text)=>append(roles[index].name,text,true),
+    learner:text=>append(L("你","You"),text),
+    cancelCapture:()=>{cancelRecording(current);if(run.current===current)setCaptureReady(false)},
+    turn:(index,text)=>{append(roles[index].name,text);if(run.current===current)setPartial("")},
+    finished:(reason,drain)=>{
+     if(run.current!==current)return;
+     const complete=reason==="Scene complete";
+     setNotice(complete?L("本場演出結束","Scene complete"):L("演出已結束或連線中斷，可重新開始。","Scene ended or disconnected. You can restart."));
+     if(complete)trackUsageEvent("game_completed",game);
+     setSpeaker(-1);setPartial("");
+     const finish=()=>{if(run.current===current){run.current=null;release(current);setStatus("idle")}};
+     if(drain){setStatus("ending");current.drain=window.setTimeout(finish,Math.min(31000,Math.max(0,(current.next-ctx.currentTime)*1000)+100))}
+     else finish();
+    }
+   });
+   current.live=live;trackUsageEvent("game_started",game);live.start();
+  }catch{
+   if(r&&run.current!==r)return;
+   if(r){run.current=null;r.live?.stop();release(r)}
+   setStatus("idle");setNotice(L("無法啟動音訊或連線，請檢查瀏覽器、網路和 Gemini Key。","Audio or connection unavailable. Check your browser, network and Gemini key."));
+  }
+ }
+ function finishRecording(){
+  const r=run.current,recording=r?.recording;
+  if(!r||!recording?.handle)return;
+  r.recording=undefined;window.clearTimeout(recording.timer);setCaptureReady(false);
+  try{
+   const pcm=recording.handle.finish();
+   if(!pcm||!r.live?.submitAudio(pcm)){setNotice(L("未收到足夠語音，可再試或先聽。","No usable speech detected. Try again or keep listening."));r.live?.cancelLearner()}
+  }catch{r.live?.cancelLearner()}finally{recording.controller.abort()}
+ }
+ async function record(){
+  const r=run.current;
+  if(!r?.live||r.recording||!r.live.holdLearner())return;
+  const recording:Recording={controller:new AbortController()};r.recording=recording;setCaptureReady(false);
+  try{
+   const handle=await captureLearner(r.ctx,recording.controller.signal);
+   if(run.current!==r||r.recording!==recording){handle.stop();return}
+   recording.handle=handle;setCaptureReady(true);recording.timer=window.setTimeout(finishRecording,RECORD_MS-1000);
+  }catch{
+   if(run.current!==r||r.recording!==recording)return;
+   cancelRecording(r);r.live.cancelLearner();setNotice(L("麥克風無法使用，仍可用文字插話。","Microphone unavailable. You can still join by text."));
+  }
+ }
+ const canJoin=status==="talking"||status==="waiting";
+ return <section className="role-scene" aria-label={L("多角色 AI 演出","Multi-role AI scene")}>
+  <button type="button" className="role-scene-back" onClick={()=>{stop();onBack()}}>‹ {L("返回案件","Back to setup")}</button>
+  <h2>{title}</h2>
+  <p>{L("AI 自動演出，你可以只聽，或隨時用語音、文字加入。單場最多 3 分鐘。","The cast performs automatically. Listen or join by voice or text. Up to three minutes per scene.")}</p>
+  <div className="role-scene-cast">{roles.map((role,index)=><div key={role.name} className={speaker===index?"is-speaking":""}><span aria-hidden="true">{["◉","◆","▲"][index]}</span><strong>{role.name}</strong><small>{speaker===index?L("發言中","Speaking"):L("角色","Cast")}</small></div>)}</div>
+  <div ref={transcript} className="role-scene-lines" aria-live="polite">
+   {lines.map((line,i)=><p key={i}><strong>{line.speaker}</strong> {line.text}{line.cut?" …":""}</p>)}
+   {partial&&speaker>=0&&<p><strong>{roles[speaker].name}</strong> {partial}</p>}
+   {!lines.length&&!partial&&<p>{status==="connecting"?L("正在連線各角色…","Connecting the cast…"):L("準備開始","Ready to begin")}</p>}
+  </div>
+  {notice&&<p role="status">{notice}</p>}
+  {status==="idle"?<>
+   {!hasKey?<p>{L("多角色演出目前使用自己的 Gemini Key。","Multi-role scenes currently require your own Gemini key.")} <Link to="/settings">{L("設定","Settings")}</Link></p>:null}
+   <button className="role-scene-primary" type="button" disabled={!hasKey} onClick={()=>void start()}>{L("開始演出","Start scene")}</button>
+  </>:<>
+   <form className="role-scene-input" onSubmit={e=>{e.preventDefault();if(run.current?.live?.submitInterruptionText(answer)){setAnswer("");setNotice("")}}}>
+    <input value={answer} maxLength={500} disabled={!canJoin} onChange={e=>setAnswer(e.target.value)} placeholder={L("想說什麼？","Join the conversation")} aria-label={L("文字插話","Text interruption")}/>
+    <button type="submit" disabled={!canJoin||!answer.trim()}>{L("送出","Send")}</button>
+   </form>
+   <div className="role-scene-controls">
+    {status==="recording"?<><button type="button" disabled={!captureReady} onClick={finishRecording}>{L("說完了","Done speaking")}</button><button type="button" onClick={()=>run.current?.live?.cancelLearner()}>{L("取消","Cancel")}</button></>:<button type="button" disabled={!canJoin} onClick={()=>void record()}>{L("🎙 語音插話","🎙 Speak")}</button>}
+    <button type="button" onClick={stop}>{L("結束","End")}</button>
+   </div>
+  </>}
+ </section>;
+}

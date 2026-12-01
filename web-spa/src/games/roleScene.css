@@ -1,0 +1,18 @@
+.role-scene{width:min(100%,700px);margin:0 auto;padding:16px;display:grid;gap:12px;border-radius:20px;background:#15161c;color:#f6f5fa;color-scheme:dark}
+.role-scene h2,.role-scene p{margin:0;overflow-wrap:anywhere}
+.role-scene>p{font-size:13px;color:#c0c1cc;line-height:1.55}
+.role-scene button,.role-scene input{font:inherit;min-height:42px;border-radius:10px;border:1px solid #444652;background:#252731;color:#fff;padding:8px 12px}
+.role-scene button:disabled{opacity:.45}
+.role-scene .role-scene-back{justify-self:start}
+.role-scene .role-scene-primary{background:#7145c5;border-color:#956ee9;font-weight:700}
+.role-scene-cast{display:flex;gap:8px}
+.role-scene-cast>div{flex:1;min-width:0;display:grid;gap:4px;justify-items:center;text-align:center;padding:12px 4px;border:1px solid #444652;border-radius:12px}
+.role-scene-cast>div.is-speaking{border-color:#b99bff;background:#362653}
+.role-scene-cast span{font-size:24px;color:#c9adff}
+.role-scene-cast small{font-size:11px;color:#c0c1cc}
+.role-scene-lines{height:clamp(180px,35dvh,360px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#0c0e13;border-radius:12px}
+.role-scene-lines p{font-size:12px;line-height:1.65}
+.role-scene-lines strong{display:block;color:#d0b7ff}
+.role-scene-input,.role-scene-controls{display:flex;gap:8px}
+.role-scene-input input{flex:1;min-width:0}
+.role-scene-controls>button{flex:1}
