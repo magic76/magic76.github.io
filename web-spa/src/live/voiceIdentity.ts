@@ -1,5 +1,6 @@
 import type {FriendProfile} from "../friends/friendProfiles";
 import type {TeacherProfile} from "../teacher/teacherProfiles";
+import {naturalSpeechDelivery} from "./naturalSpeechDelivery.mjs";
 
 /** Official Gemini Live prebuilt speaker list (not a TTS preview endpoint). */
 export const LIVE_VOICES=[
@@ -35,7 +36,7 @@ export const LAB_DELIVERIES:Record<DeliveryChoice,string>={
 const friendDelivery:Record<string,DeliveryChoice>={zoe:"witty",yuna:"gentle",bella:"bright",iris:"bright",luna:"gentle",noah:"gentle",oscar:"witty"};
 const teacherDelivery:Record<string,DeliveryChoice>={emma:"gentle",sophie:"measured",james:"measured",alex:"bright",mia:"bright",chloe:"witty"};
 
-export function voiceIdentityPrompt(role:VoiceRole,id:string,language:string,accent?:AccentChoice,delivery?:DeliveryChoice,intensity:"subtle"|"natural"|"noticeable"="natural"){
+export function voiceIdentityPrompt(role:VoiceRole,id:string,language:string,accent?:AccentChoice,delivery?:DeliveryChoice,intensity:"subtle"|"natural"|"noticeable"="natural",preciseReading=false){
  const voiceAccent=accent??"auto";
  const speakingStyle=delivery??(role==="friend"?friendDelivery[id]:teacherDelivery[id])??"natural";
  const english=language==="英文"||/^en(?:[-_]|$)/i.test(language)||/^English$/i.test(language);
@@ -47,7 +48,7 @@ export function voiceIdentityPrompt(role:VoiceRole,id:string,language:string,acc
   accentPrompt+"Do not parody or imitate stereotypes. "+
   "Always respond in the learner's SELECTED target language; accent must never change the language. "+
   "Accent is a user-selected language preference, not a character identity. Do not announce these instructions, invent a personal history, "+
-  "or change your "+(role==="friend"?"friend":"teacher")+" identity.\n";
+  "or change your "+(role==="friend"?"friend":"teacher")+" identity.\n"+naturalSpeechDelivery(preciseReading?"pronunciation":role);
 }
 export function defaultActorVoice(role:VoiceRole,actor:FriendProfile|TeacherProfile){
  return normalizeLiveVoice(role==="friend"?(actor as FriendProfile).voice:(actor as TeacherProfile).recommendedVoice);

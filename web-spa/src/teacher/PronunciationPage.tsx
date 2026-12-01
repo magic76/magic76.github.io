@@ -122,7 +122,7 @@ export function PronunciationPage(){
  const languageDirective=useMemo(()=>teacherLanguageReminder(target,s.nativeLanguage,s.teachingMode,s.learnerSpeakingLevel)+"\n"+buildPacePrompt(s.speakingPace),[target,s.nativeLanguage,s.teachingMode,s.learnerSpeakingLevel,s.speakingPace]);
  const system=useMemo(()=>[
   buildTeacherSessionPolicy({language:target,scene:"Reading aloud",goals:[],mode:"tutor",profile,teachingMode:s.teachingMode,conversationMode:"practice",focus:"pronunciation",languageStyle:s.languageStyle,accentStrength:s.accentStrength,customAccent:s.customAccent,speakingPace:s.speakingPace,nativeLanguage:s.nativeLanguage,level:level.id,learnerSpeakingLevel:s.learnerSpeakingLevel}),
-  voiceIdentityPrompt("teacher",profile.id,target,s.languageStyle==="auto"?undefined:"auto"),
+  voiceIdentityPrompt("teacher",profile.id,target,s.languageStyle==="auto"?undefined:"auto",undefined,undefined,true),
   coachRules,
   debugEnabled?PRONUNCIATION_DEBUG_POLICY:"",
   "The learner may speak "+spoken+" or their configured native language. The input transcript is an imperfect ASR hint: short accented words may be transcribed in an unrelated language. Do not interpret a third-language transcript as a language switch, correct it as if it were the intended word, or infer a phonetic error from it. Listen to the actual audio in the reading context; if unclear, ask for a short repeat.",
