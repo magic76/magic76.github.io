@@ -375,3 +375,17 @@ test("reading call volume panel stays inside the safe-area-padded header",()=>{
  assert.match(css,/\.pronunciation-call-header \.friend-voice-volume\.is-compact \.friend-voice-volume-panel\{inset-inline-start:0;inset-inline-end:auto;top:calc\(100% \+ 4px\);max-width:100%\}/);
  assert.match(page,/<FriendVoiceMute volume=\{live\.volume\} onVolume=\{live\.setVolume\} compact\/>/);
 });
+test("debug download controls are visible before expandable details and wrap inside the mobile call",()=>{
+ const panel=read("web-spa/src/teacher/PronunciationDebugPanel.tsx");
+ const css=read("web-spa/src/teacher/pronunciationCoach.css");
+ const actions=panel.indexOf('data-testid="pronunciation-debug-actions"');
+ const details=panel.indexOf("<details>");
+ assert.ok(actions>=0&&actions<details);
+ const visible=panel.slice(actions,details);
+ assert.match(visible,/下載 JSON/);
+ assert.match(visible,/下載 WAV/);
+ assert.match(visible,/disabled=\{!state\.consent\|\|!state\.audioMs\}/);
+ assert.match(visible,/debug\.setConsent\(e\.target\.checked\)/);
+ assert.match(css,/\.pronunciation-debug-actions\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.pronunciation-debug-actions button\{[^}]*min-height:44px[^}]*white-space:normal/);
+});
