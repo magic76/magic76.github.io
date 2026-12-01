@@ -78,34 +78,21 @@ export function setDeveloperUsageMode(value:boolean){
 }
 // The page gallery marks previews explicitly; sessionStorage keeps suppression
 // across navigation and reloads in this tab without changing normal visitors.
-const PREVIEW_SESSION="koolo_workbench_preview_v1";
-let previewInMemory=false;
-function workbenchPreview(){
- if(typeof window==="undefined")return false;
- const mode=new URLSearchParams(window.location.search).get("kooloPreview");
- if(mode==="1"){
-  previewInMemory=true;
-  try{sessionStorage.setItem(PREVIEW_SESSION,"1")}catch{/* storage blocked */}
- }else if(mode==="0"){
-  previewInMemory=false;
-  try{sessionStorage.removeItem(PREVIEW_SESSION)}catch{/* storage blocked */}
- }else if(!previewInMemory){
-  try{previewInMemory=sessionStorage.getItem(PREVIEW_SESSION)==="1"}catch{/* storage blocked */}
- }
- return previewInMemory;
+function tabPreviewFlag(param:string,key:string){
+ let enabled=false;
+ return ()=>{
+  if(typeof window==="undefined")return false;
+  const mode=new URLSearchParams(window.location.search).get(param);
+  if(mode==="1"||mode==="0"){
+   enabled=mode==="1";
+   try{if(enabled)sessionStorage.setItem(key,"1");else sessionStorage.removeItem(key)}catch{/* storage blocked */}
+  }else if(!enabled){try{enabled=sessionStorage.getItem(key)==="1"}catch{/* storage blocked */}}
+  return enabled;
+ };
 }
+const workbenchPreview=tabPreviewFlag("kooloPreview","koolo_workbench_preview_v1");
 // QA is tab-scoped; explicit ?qa=0 clears it without changing user consent.
-const QA_SESSION="koolo_usage_qa_v1";
-let qaInMemory=false;
-function qaPreview(){
- if(typeof window==="undefined")return false;
- const mode=new URLSearchParams(window.location.search).get("qa");
- if(mode==="1"||mode==="0"){
-  qaInMemory=mode==="1";
-  try{if(qaInMemory)sessionStorage.setItem(QA_SESSION,"1");else sessionStorage.removeItem(QA_SESSION)}catch{/* storage blocked */}
- }else if(!qaInMemory){try{qaInMemory=sessionStorage.getItem(QA_SESSION)==="1"}catch{/* storage blocked */}}
- return qaInMemory;
-}
+const qaPreview=tabPreviewFlag("qa","koolo_usage_qa_v1");
 const allowed=()=>production()&&!workbenchPreview()&&!qaPreview()&&!globalPrivacy()&&!usageDisabled()&&!developerUsageMode();
 // Third-party analytics is optional: load its code only when collection is allowed.
 // Capture the original landing URL before the async chunk can finish loading.

@@ -59,7 +59,7 @@ test("pronunciation-specific policy extends shared teacher and board policy with
 test("teacher guidance unifies structured feedback and spoken replies and hides empty state",()=>{
  assert.match(page,/\{\(feedback\.length>0\|\|voiceNote\)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
  assert.match(page,/老師的指導/);
- assert.match(page,/feedback\.length>0\?<LiveReplyLayout blocks=\{feedback\}\/>:<p className="pronunciation-coach-note">\{voiceNote\}/);
+ assert.match(page,/feedback\.length>0\?<PronunciationFeedback blocks=\{feedback\} label=\{label\}\/>:<p className="pronunciation-coach-note">\{voiceNote\}/);
  assert.doesNotMatch(page,/老師語音字幕 · 尚無白板教材|動態白板未啟用|動態糾音白板/);
  assert.match(page,/include at least one non-quote feedback block/);
  assert.match(page,/reply\.turn===null&&reply\.standaloneBefore===undefined/);
@@ -196,4 +196,45 @@ test("strict pronunciation has its own teaching strategy and demands a specific 
  assert.match(page,/ask for a short targeted retry before suggesting a new article/);
  assert.match(page,/Do not keep inviting the learner to choose another passage or ask questions instead of correcting/);
  assert.match(page,/If the learner wants to continue reading, change the topic, or move on, respect that choice/);
+});
+
+test("reading opts into existing native ASR hints without treating mismatched subtitles as errors",()=>{
+ assert.match(page,/inputTranscriptionLanguageCodes\(target,s\.nativeLanguage\)/);
+ assert.match(page,/nativeLanguage:s\.nativeLanguage,inputLanguageCodes/);
+ assert.match(page,/unexpectedReadingScript\(live\.input,inputLanguageCodes\)/);
+ assert.match(page,/Do not interpret a third-language transcript as a language switch/);
+ assert.match(page,/語音辨識不確定/);
+ assert.match(page,/\{live\.input\}<\/span>/);
+ assert.match(page,/PRONUNCIATION_DISPLAY_POLICY/);
+ assert.match(page,/markedReadingParts\(quote\|\|text,findings\)/);
+ assert.match(page,/className="pronunciation-reading-mark"/);
+});
+test("phonetic board validates explicit status and stress markers, preserves exact article text",()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/pronunciationFeedback.ts"),{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
+ const ctx={};
+ vm.runInNewContext(source+"\nthis.api={pronunciationFindings,markedReadingParts,unexpectedReadingScript};",ctx);
+ const {pronunciationFindings,markedReadingParts,unexpectedReadingScript}=ctx.api;
+ const asPlain=value=>JSON.parse(JSON.stringify(value));
+ const block={kind:"table",columns:3,parts:["Word","Syllables / IPA","Assessment / guidance","abilities","a·[bil]·i·ties\n/əˈbɪlətiz/","RETRY\nStress BIL","utilizing","[u]·ti·liz·ing\n/ˈjuːtɪlaɪzɪŋ/","UNCERTAIN\nPlease repeat"]};
+ const findings=pronunciationFindings(block);
+ assert.equal(findings.length,2);
+ assert.deepEqual(asPlain(findings[0].syllables),[{text:"a",stress:false},{text:"bil",stress:true},{text:"i",stress:false},{text:"ties",stress:false}]);
+ const passage="Abilities, abilities! Inabilities and utilizing.";
+ const parts=markedReadingParts(passage,findings);
+ assert.equal(parts.map(part=>part.text).join(""),passage);
+ assert.deepEqual(asPlain(parts.filter(part=>part.marked).map(part=>part.text)),["Abilities","abilities"]);
+ assert.equal(pronunciationFindings({...block,parts:block.parts.map((p,i)=>i===5?"MAYBE\nUnknown":p)}),null);
+ assert.equal(pronunciationFindings({...block,parts:block.parts.map((p,i)=>i===4?"[a]·[bil]·i·ties\n/əˈbɪlətiz/":p)}),null);
+ assert.equal(pronunciationFindings({kind:"table",columns:2,parts:["Word","Advice","abilities","stress"]}),null);
+ assert.equal(unexpectedReadingScript("오버 후회민",["zh-TW","en-US"]),true);
+ assert.equal(unexpectedReadingScript("overwhelming",["zh-TW","en-US"]),false);
+ assert.equal(unexpectedReadingScript("我想問 overwhelming",["zh-TW","en-US"]),false);
+ assert.equal(unexpectedReadingScript("안녕하세요",["ko-KR","en-US"]),false);
+ assert.equal(unexpectedReadingScript("日本語",["ja-JP","en-US"]),false);
+ assert.equal(unexpectedReadingScript("오버",[]),false);
+ const renderer=read("web-spa/src/teacher/PronunciationFeedbackCards.tsx");
+ assert.match(renderer,/pronunciationFindings\(block\)/);
+ assert.match(renderer,/syllable\.stress\?"pronunciation-stressed"/);
+ assert.match(renderer,/<LiveReplyLayout key=\{i\} blocks=\{\[block\]\}/);
 });
