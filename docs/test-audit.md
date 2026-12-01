@@ -53,3 +53,9 @@ This repair branch distinguishes **actual safety/routing defects** (oversized Te
 The particle renderer still emits **1,500 primary cores** on desktop. Six glints use two additional narrow `fillRect` calls each, so full context calls total 1,512. The revised test checks the 1,500 primary rectangles separately and does not raise the rendering budget.
 
 **Verification remains pending on the exact PR head until CI jobs complete.** This documentation change intentionally triggers the existing `Koolo full regression` pull-request workflow so that all 2,024 tests, TypeScript/i18n checks and Cloudflare bundle/deployment contracts run against this proposed fix before any merge.
+
+## 2026-12-01 — Primary section lazy-loading regression (#1216)
+
+The four top-level destination pages now have independent route entrypoints (Chat, Learn, Explore, Me), with a shared lightweight frame. `tests/section-split.test.mjs` checks their import isolation, My's catalog-free lesson completion summary against the complete source ID list and representative progress states, adjacent-route warmup targets, and SSG route CSS manifest coverage. Existing behavioral test fixtures were migrated to their owning pages rather than preserved as a heavyweight compatibility module. The original source `CrewSectionPage.tsx` is retired.
+
+This change intentionally invokes the repository's existing **Koolo full regression** PR workflow. Confirm any test failures against the current master baseline instead of silently lowering assertions; production build and first-load/route gzip measurements are reported separately from unit-test counts.
