@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p
 test("Selected Teacher card keeps the approved avatar while the learning focus avoids a duplicate portrait",()=>{
  const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx");
  const focus=read("web-spa/src/teacher/LearningFocusCard.tsx");
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const avatar=read("web-spa/src/teacher/TeacherAvatar.tsx");
  assert.match(card,/import \{TeacherAvatar\} from "\.\/TeacherAvatar";/);
  assert.match(card,/<TeacherAvatar profile=\{teacher\} decorative\/>/);

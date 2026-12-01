@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 test("Explore exposes one Fortune destination including records, rather than a second Teacher hub",()=>{
- const sections=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const sections=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const teacher=read("web-spa/src/teacher/PracticePage.tsx");
  const legacy=read("web-spa/src/teacher/TeacherFortunePage.tsx");
  assert.match(sections,/title:"命理探索 Fortune"/);

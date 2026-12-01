@@ -5,10 +5,10 @@ const path=require("node:path");
 const read=filename=>readFileSync(path.resolve(__dirname,"..",filename),"utf8");
 
 test("Explore preserves its illustrated destinations and hides Circle from navigation",()=>{
- const page=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");
- assert.match(page,/section==="explore"\?/);
+ assert.match(page,/<SectionFrame section="explore">/);
  assert.match(page,/className="crew-explore-grid"/);
  assert.match(page,/\[x.hero,\.\.\.x.items\]\.map/);
  assert.match(page,/const showCircleInExplore=false;/);
@@ -18,8 +18,8 @@ test("Explore preserves its illustrated destinations and hides Circle from navig
  assert.match(page,/<ExploreArtwork kind=\{kind\}\/>/);
  assert.match(page,/map\(\(item,i\)=>\(\{item,kind:exploreKinds\[i\]\}\)\)\.filter\(\(\{kind\}\)=>kind!=="timeline"&&kind!=="story"\)/);
  // Other top-level sections still use their original hero + link list.
- assert.match(page,/className="crew-section-hero"/);
- assert.match(page,/className="crew-section-discover"/);
+ assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/className="crew-section-hero"/);
+ assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/prefers-reduced-motion:reduce/);
@@ -30,9 +30,9 @@ test("Explore preserves its illustrated destinations and hides Circle from navig
  }
 });
 test("Explore keeps Circle configuration for later re-enabling without duplicate Fortune or Shorts",()=>{
- const page=read("web-spa/src/pages/CrewSectionPage.tsx");
- const zh=page.slice(page.indexOf(" explore:{"),page.indexOf(" learn:{"));
- const en=page.slice(page.indexOf(" explore:{",page.indexOf("const englishCopy")),page.indexOf(" learn:{",page.indexOf("const englishCopy")));
+ const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
+ const zh=page.slice(page.indexOf("const copy:PageCopy="),page.indexOf("const englishCopy:PageCopy="));
+ const en=page.slice(page.indexOf("const englishCopy:PageCopy="));
  for(const copy of [zh,en]){
   const items=[...copy.matchAll(/to:"(\/[^"]+)",icon:/g)].map(x=>x[1]);
   assert.deepEqual(items,["/fortune","/timeline","/games","/story","/research","/circle"]);
@@ -49,7 +49,7 @@ test("Illustrations reuse official timeline portraits without decorative network
 });
 
 test("Remaining non-Timeline cards use local 3:2 Explore illustrations",()=>{
- const page=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");
  const photoKinds=["fortune","games","story","research","circle","mate","souls"];
@@ -76,8 +76,8 @@ test("Remaining non-Timeline cards use local 3:2 Explore illustrations",()=>{
 });
 
 test("Explore renders the talking photo tile immediately before research in DOM order",()=>{
- const page=read("web-spa/src/pages/CrewSectionPage.tsx");
- const grid=page.slice(page.indexOf('<section className="crew-explore-grid"'),page.indexOf('</section>:',page.indexOf('<section className="crew-explore-grid"')));
+ const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
+ const grid=page.slice(page.indexOf('<section className="crew-explore-grid"'),page.indexOf('</section>',page.indexOf('<section className="crew-explore-grid"')));
  assert.match(grid,/map\(\(\{item,kind\}\)=>\s*<Fragment key=\{item.to\}>\s*\{kind==="research"&&\s*<Link[^>]*data-kind="souls" to="\/souls"[\s\S]*?<\/Link>\s*\}\s*<Link className="crew-explore-tile"[^>]*to=\{item.to\}/);
  assert.equal((grid.match(/data-kind="souls"/g)||[]).length,1);
 });

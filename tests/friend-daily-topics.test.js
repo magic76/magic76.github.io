@@ -31,7 +31,7 @@ test("only authored friend scenes are accepted, random selection and deeplinks p
  assert.equal(m.randomFriendDailyTopic(.999),m.FRIEND_DAILY_TOPICS.at(-1));
 });
 test("chat hub surfaces daily topics and voice uses the same gated Live session with explicit opening priority",()=>{
- const hub=source("web-spa/src/pages/CrewSectionPage.tsx"),live=source("web-spa/src/friends/FriendLiveConversation.tsx");
+ const hub=source("web-spa/src/pages/ChatSectionPage.tsx"),live=source("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(hub,/<FriendDailyTopics\/>/);
  assert.match(live,/friendDailyScene\(friend.id,params,Boolean\(shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|dailyEntry\)/);
  assert.match(live,/gameRoundStarter\(language,friend.name,window.location.search\)\|\|scenePrompt\|\|conversationOpening/);

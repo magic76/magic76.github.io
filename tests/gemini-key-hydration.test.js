@@ -18,9 +18,9 @@ test("SSG and initial hydration never mistake an unread client key for a missing
  assert.match(home,/ready&&configured&&!verified\?<Link to="\/account#settings-gemini" className="crew-home-start-verify"/);
 
  // Account entry belongs to My, not the shared page header.
- const hub=read("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=read("web-spa/src/pages/MeSectionPage.tsx");
  assert.doesNotMatch(chrome,/crew-account-entry|to="\/account"/);
- assert.match(hub,/section==="me"&&<MyAccountGroups/);
+ assert.match(hub,/<MyAccountGroups items=\{x.items\}\/>/);
  const groups=read("web-spa/src/pages/MyAccountGroups.tsx");
  assert.match(groups,/<AccountRow to="\/account"/);
  assert.match(groups,/t\("common:auth.account"\)/);

@@ -20,11 +20,11 @@ test("Japanese learner names are localized in Learn, tutor, hub and onboarding",
  const hint=ux.teacherLanguageHomeHint("bilingual","A1",native,target,false,"zh-TW",key=>
   zh.languageHint[key].replace(/{{native}}/g,native).replace(/{{target}}/g,target));
  assert.match(hint,/日文/);assert.doesNotMatch(hint,/Japanese/);
- for(const file of ["web-spa/src/pages/CrewSectionPage.tsx","web-spa/src/teacher/TutorPage.tsx"]){
+ for(const file of ["web-spa/src/pages/LearnSectionPage.tsx","web-spa/src/teacher/TutorPage.tsx"]){
   const src=read(file);
   assert.match(src,/t\("friends:languages\."\+/);
   assert.match(src,/localizedNativeName\(/);
-  if(file.endsWith("CrewSectionPage.tsx")){
+  if(file.endsWith("LearnSectionPage.tsx")){
    assert.match(src,/t\("teacher:languageHint\."\+/);
    assert.match(src,/\{native:shownNativeName,target:shownTargetName\}/);
    assert.match(src,/role="note">\{shownHint\}<\/p>/);
