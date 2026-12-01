@@ -14,6 +14,8 @@ import {courtCases,courtPhases,courtReasons,evaluateCourtAction,
  type CourtAction,type CourtRole,type CourtLanguage,type CourtCase} from "./crazyCourtEngine";
 import {judgeCourtTurn,judgeCourtFinal,courtOpponentReply,courtDynamicHints,type CourtJudgeFinal} from "./courtJudge";
 import {courtDossier,courtQuestion,courtSuggestedLines,courtRoleMission,courtRiffIdeas} from "./courtGuidance";
+import {RoleScene} from "./RoleScene";
+import {courtScene} from "./roleScenePlans";
 import "./crazyCourt.css";
 
 type Phase="setup"|"trial"|"verdict";
@@ -34,6 +36,7 @@ export function CrazyCourtPage(){
  const [caseId,setCaseId]=useState("pizza");
  const [role,setRole]=useState<CourtRole>("defense");
  const [phase,setPhase]=useState<Phase>("setup");
+ const [sceneOpen,setSceneOpen]=useState(false);
  const [turn,setTurn]=useState(0),[score,setScore]=useState(0),[objections,setObjections]=useState(3);
  const [usedIds,setUsedIds]=useState<string[]>([]);
  const [roundPoints,setRoundPoints]=useState<number[]>([]);
@@ -185,7 +188,7 @@ export function CrazyCourtPage(){
    <h1>{choice(zh,"荒謬法庭","Crazy Court")}</h1>
    <p>{choice(zh,"認真辯論最荒謬的小事，和 AI 朋友一起把法庭鬧翻。","Debate the silliest cases with your AI friend.")}</p>
   </header>
-  {phase==="setup"?<section className="court-setup">
+  {sceneOpen?<RoleScene {...courtScene(court,conversationLanguage)} zh={zh} game="crazy-court" onBack={()=>setSceneOpen(false)}/>:phase==="setup"?<section className="court-setup">
    <div className="court-setup-art" aria-hidden="true"><div className="court-arch"><span>⚖</span><i/><i/><i/></div><span className="court-setup-art-label">THE COURT IS READY</span></div>
    <div className="court-paper">
     <span className="court-stamp">CASE / {caseNumber} · {courtCases.length} {choice(zh,"件案件","cases")}</span>
@@ -230,6 +233,8 @@ export function CrazyCourtPage(){
     <p className="court-rules">{choice(zh,"四個庭審階段 · 可自由追問和出示證據 · 準備好再進下一階段","Four stages · Debate and file evidence freely · Advance when ready")}</p>
     {!hasKey?<div className="court-key-notice" role="status"><strong>{choice(zh,"開庭需要 Gemini Key","Gemini Key required")}</strong><p>{choice(zh,"可以先查看案件和選擇角色。請到設定填入 Key，才能和 AI 對手辯論並由 AI 法官判決。","You can preview cases and roles. Add your Gemini Key in Settings to debate and receive an AI verdict.")}</p><Link to="/settings">{choice(zh,"前往設定 Gemini Key","Set up Gemini Key")} <Arrow/></Link></div>:null}
     {notice&&phase==="setup"?<p className="court-notice" role="status">{notice}</p>:null}
+    <button className="court-primary" type="button" onClick={()=>setSceneOpen(true)}>{choice(zh,"AI 即興法庭 · 三人語音","AI improv court · Three voices")} <Arrow/></button>
+    <p className="court-rules">{choice(zh,"AI 法官、檢察官與律師自動辯論，你可旁聽或隨時插話。原本的計分挑戰也能繼續玩。","A judge and two lawyers debate automatically. Listen or join in; the original scored challenge is still available.")}</p>
     <button className="court-primary" type="button" disabled={!hasKey} onClick={openTrial}>{choice(zh,"開庭！","Open court!")} <Arrow/></button>
    </div>
   </section>:phase==="verdict"?<section className="court-verdict" aria-live="polite">

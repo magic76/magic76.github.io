@@ -4,9 +4,9 @@ import {readFileSync} from "node:fs";
 import {TalkSession,RelayResampler,encodePCM,decodePCM,MAX_TURNS,LIMIT_MS,setupFor} from "../web-spa/src/labs/talkSession.mjs";
 import {SCENARIOS,WAIT_MS,RECORD_MS,toPcm16} from "../web-spa/src/labs/guidedTalk.mjs";
 import {DEBATES,invitationHeard,debateInstruction,debateFor,CUSTOM_TOPIC_LIMIT} from "../web-spa/src/labs/debateTalk.mjs";
-function fixture(mode="audio",guided=false,debate,customTopic){
+function fixture(mode="audio",guided=false,debate,customTopic,scene){
  const sockets=[],events=[],timers=new Map();let seq=0;
- const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,customTopic,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"}]},{
+ const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,customTopic,scene,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"},...(scene?[{kind:"friend",name:"C",voice:"Kore",personality:"skeptical"}]:[])]},{
   now:()=>0,timer:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id},clear:id=>timers.delete(id),
   socket:()=>{const ws={readyState:1,bufferedAmount:0,sent:[],closed:false,send(raw){this.sent.push(JSON.parse(raw))},close(){this.closed=true;this.readyState=3}};sockets.push(ws);return ws},
   state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"]),cutPlayback:()=>events.push(["cutPlayback"]),interruptedTranscript:(...a)=>events.push(["interruptedTranscript",...a])
@@ -420,4 +420,54 @@ test("shortened trial uses the existing deadline without changing normal limits"
  assert.ok([...f.timers.values()].some(timer=>timer.ms===90000));
  fire(f,90000);
  assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
+});
+
+const courtPlan={context:"Evidence: a fridge note",steps:[{actor:0,instruction:"Open"},{actor:1,instruction:"Argue"},{actor:2,instruction:"Rebut"},{actor:0,instruction:"Deliver the fictional verdict"}]};
+function openScene(f){
+ f.s.start();f.sockets.forEach(ws=>ws.onopen());
+ f.sockets.forEach((_,i)=>f.message(i,{setupComplete:{}}));
+}
+test("three-role scene waits for every socket and relays only bounded dialogue in order",()=>{
+ const f=fixture("text",false,undefined,undefined,courtPlan);f.s.start();f.sockets.forEach(ws=>ws.onopen());
+ assert.equal(f.sockets.length,3);
+ assert.deepEqual(f.sockets.map(ws=>ws.sent[0].setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName),["Leda","Charon","Kore"]);
+ f.message(0,{setupComplete:{}});f.message(1,{setupComplete:{}});assert.equal(f.sockets[0].sent.length,1);
+ f.message(2,{setupComplete:{}});assert.equal(f.sockets[0].sent.length,2);
+ f.frame(0,"Court opens");f.complete(0);fire(f,1050);
+ assert.match(f.sockets[1].sent.at(-1).clientContent.turns[0].parts[0].text,/Court opens/);
+ f.frame(1,"Prosecution");f.complete(1);fire(f,1050);
+ f.frame(2,"Defense");f.complete(2);fire(f,1050);
+ f.frame(0,"Verdict");f.complete(0);
+ assert.deepEqual(f.events.filter(e=>e[0]==="turn").map(e=>e[1]),[0,1,2,0]);
+ assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
+ assert.deepEqual(f.events.at(-1),["finished","Scene complete",true]);
+ assert.ok(f.sockets.every(ws=>!ws.sent.some(m=>m.realtimeInput)));
+});
+test("scene interruption cuts audio, drains the old response and resumes the interrupted step",()=>{
+ const f=fixture("text",false,undefined,undefined,courtPlan);openScene(f);
+ f.frame(0,"Opening");assert.equal(f.s.submitInterruptionText("Objection!"),true);
+ assert.ok(f.events.some(e=>e[0]==="cutPlayback"));f.complete(0);
+ assert.match(f.sockets[0].sent.at(-1).clientContent.turns[0].parts[0].text,/Objection!/);
+ f.frame(0,"Objection noted");f.complete(0);fire(f,1050);
+ assert.match(f.sockets[0].sent.at(-1).clientContent.turns[0].parts[0].text,/Scene direction: Open/);
+ f.s.stop();assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
+});
+test("scene mic insertion is sent to only the addressed role, then resumes",()=>{
+ const f=fixture("text",false,undefined,undefined,courtPlan);openScene(f);
+ f.frame(0,"Open");f.complete(0);fire(f,1050);
+ assert.equal(f.s.holdLearner(),true);
+ assert.equal(f.s.submitAudio(new Int16Array(6400).fill(1000)),true);
+ f.complete(1);
+ assert.ok(f.sockets[1].sent.some(m=>m.realtimeInput?.audio));
+ assert.ok(!f.sockets[0].sent.some(m=>m.realtimeInput));assert.ok(!f.sockets[2].sent.some(m=>m.realtimeInput));
+ f.message(1,{serverContent:{inputTranscription:{text:"My evidence"}}});f.frame(1,"Answer");f.complete(1);fire(f,1050);
+ assert.ok(f.events.some(e=>e[0]==="learner"&&e[1]==="My evidence"));
+ assert.match(f.sockets[1].sent.at(-1).clientContent.turns[0].parts[0].text,/Scene direction: Argue/);
+ f.s.stop();
+});
+test("scene third socket disconnect and invalid actor plan close safely",()=>{
+ const f=fixture("text",false,undefined,undefined,courtPlan);openScene(f);f.sockets[2].onclose({code:1011});
+ assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
+ const bad=fixture("text",false,undefined,undefined,{...courtPlan,steps:[{actor:0,instruction:"Open"},{actor:3,instruction:"Invalid"}]});
+ bad.s.start();assert.equal(bad.sockets.length,0);assert.equal(bad.timers.size,0);
 });
