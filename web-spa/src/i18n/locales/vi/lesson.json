@@ -1,7 +1,7 @@
 {
   "pronunciation": {
     "kicker": "Luyện phát âm",
-    "title": "Đọc một đoạn, {{name}} chỉ chỉ ra điểm cần sửa nhất",
+    "title": "Luyện phát âm với AI",
     "intro": "Đánh giá chỉ dựa trên âm thanh thực của bạn. Tiếng ồn xung quanh không ngắt lời giáo viên; nhấn “Ngắt lời” nếu muốn chen vào.",
     "pick": "Chọn một đoạn văn",
     "openLibrary": "Mở toàn bộ thư viện →",
