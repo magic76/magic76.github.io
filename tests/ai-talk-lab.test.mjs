@@ -483,8 +483,8 @@ test("scene language is a local setting and every role speaks the selected langu
   }
   f.s.stop();
  }
- const ui=source("web-spa/src/games/RoleScene.tsx");
- const court=source("web-spa/src/games/CrazyCourtPage.tsx");
+ const ui=readFileSync(new URL("../web-spa/src/games/RoleScene.tsx",import.meta.url),"utf8");
+ const court=readFileSync(new URL("../web-spa/src/games/CrazyCourtPage.tsx",import.meta.url),"utf8");
  assert.match(ui,/TARGET_LANGUAGES/);
  assert.match(ui,/useState\(\(\)=>initialSceneLanguage\(language\)\)/);
  assert.match(ui,/topic:spokenLanguage/);
