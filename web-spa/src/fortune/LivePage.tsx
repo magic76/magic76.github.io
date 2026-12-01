@@ -1,3 +1,4 @@
+import "../../../features/fortune/styles.css";
 import {Arrow} from "../components/Arrow";
 import{useEffect,useMemo,useRef,useState}from"react";import{useTranslation}from"react-i18next";import{UI_LOCALE_CATALOG}from"../i18n/localeCatalog";import{buildFortuneQuestionPrompt,parseAiReading,formatFortuneLocalDate}from"./aiReading";import{Link,useSearchParams}from"react-router-dom";import{CREW_FRIENDS,getCrewFriend}from"../friends/friendProfiles";import{readFortuneSpeakingContext,dailyFortuneTopic}from"../teacher/fortuneSpeaking";import{TARGET_LANGUAGES}from"../teacher/targetLanguages";import{ensureCore}from"../lib/runtime";import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";
 const read=(k:string,f:string)=>localStorage.getItem("crew_fortune_"+k)||f;

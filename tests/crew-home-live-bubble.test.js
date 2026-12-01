@@ -3,7 +3,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 const bubble=read("web-spa/src/pages/HomeLiveBubble.tsx"),css=read("web-spa/src/pages/homeLiveBubble.css");
 test("home corner is a chart-aware content entry, not a Live/microphone prompt",()=>{
  const home=read("web-spa/src/pages/HomePage.tsx");
- assert.match(home,/import \{HomeLiveBubble\} from "\.\/HomeLiveBubble"/);
+ assert.match(home,/HomeLiveBubble=lazy\(\(\)=>import\("\.\/HomeLiveBubble"\)/);
  assert.match(home,/<HomeLiveBubble\/>/);
  assert.doesNotMatch(home,/HomeMysteryGift/);
  assert.match(bubble,/createPortal\(/);

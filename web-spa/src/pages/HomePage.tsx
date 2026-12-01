@@ -1,5 +1,5 @@
 import {Arrow} from "../components/Arrow";
-import {useEffect,useMemo,useState,useSyncExternalStore} from "react";
+import {lazy,Suspense,useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {Link} from "react-router-dom";
 import {trackUsageEvent} from "../analytics/usage";
 import {useTranslation} from "react-i18next";
@@ -11,9 +11,9 @@ import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {PlayStoreLink} from "../components/PlayStoreLink";
 import {isCrewAndroidShell} from "../lib/platform";
 import {probeNativeDeviceCapabilities} from "../lib/deviceCapabilities";
-import {HomePortal} from "./HomePortal";
+const HomePortal=lazy(()=>import("./HomePortal").then(m=>({default:m.HomePortal})));
 import {formatResumePreview} from "./formatResumePreview";
-import {HomeLiveBubble} from "./HomeLiveBubble";
+const HomeLiveBubble=lazy(()=>import("./HomeLiveBubble").then(m=>({default:m.HomeLiveBubble})));
 import {MobileHomePage} from "./MobileHomePage";
 import {DesktopHomePage} from "./DesktopHomePage";
 import {DailyTopicCards} from "./DailyTopicCards";
@@ -25,10 +25,7 @@ import {geminiKey,geminiVerified,history,loadScript} from "../lib/runtime";
 import {useClientReady} from "../lib/useClientReady";
 import {useGuestTrialQuota} from "../lib/useGuestTrialQuota";
 import "./home.css";
-import "./homePortal.css";
-import "./homeWorld.css";
 import "./homeDesktopLayout.css";
-import "./homeLayout2.css";
 
 type Kind="teacher"|"story"|"fortune"|"play"|"friend";
 type Recent={key:string;kind:Kind;title:string;description:string;to:string;timestamp:number;cover?:string};
@@ -135,7 +132,8 @@ function activeHomeMedia():MediaQueryList|null{
  return window.matchMedia(ACTIVE_HOME_MEDIA);
 }
 function legacyHomeSnapshot(){return !activeHomeMedia()?.matches}
-function legacyHomeServerSnapshot(){return true}
+// The active desktop/mobile home is already pre-rendered; never hydrate hidden legacy content.
+function legacyHomeServerSnapshot(){return false}
 function subscribeLegacyHome(notify:()=>void){
  const media=activeHomeMedia();
  if(!media)return ()=>{};
@@ -202,7 +200,7 @@ export function HomePage(){
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
  },[]);
- return <><DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/><div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<div className="crew-home">
+ return <><DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/><div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -280,7 +278,7 @@ export function HomePage(){
   </details>}
   </div>
   <HomeLiveBubble/>
- </div>}</div>
+ </div></Suspense>}</div>
  <MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>
  </>;
 }

@@ -1,3 +1,4 @@
+import "../../../features/story/styles.css";
 import {Arrow} from "../components/Arrow";
 import{useEffect,useMemo,useRef,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{Link,useSearchParams}from"react-router-dom";import{LiveControls}from"../live/LiveControls";import{DesktopLivePanel}from"../components/DesktopLivePanel";import{useLiveSession}from"../live/useLiveSession";import{history}from"../lib/runtime";import{useTranslation}from"react-i18next";
 const read=(k:string,f:string)=>localStorage.getItem("crew_story_"+k)||f;
