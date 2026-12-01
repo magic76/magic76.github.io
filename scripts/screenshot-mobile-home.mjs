@@ -103,7 +103,7 @@ try{
   motionEnabled:getComputedStyle(document.querySelector(".cmh-zoe-photo")).animationName!=="none"
  }));
  if(!otherFriendState.zoeGeneric||!otherFriendState.noahLink||!otherFriendState.motionEnabled)throw Error("Other-friend resume or motion-enabled regression");
- await interactionPage.locator(".cmh-carousel-dots button").nth(3).click();
+ await interactionPage.locator(".cmh-carousel-dots button").nth(4).click();
  await interactionPage.waitForFunction(()=>document.querySelector(".cmh-slide-game")?.getAttribute("data-active")==="true");
  await interactionPage.waitForTimeout(5450);
  if(await interactionPage.locator(".cmh-slide-game").getAttribute("data-active")!=="true")throw Error("Carousel autoplay did not pause after user interaction");
@@ -117,7 +117,7 @@ try{
  const videoPage=await videoContext.newPage();
  await videoPage.goto("http://127.0.0.1:"+port+"/",{waitUntil:"domcontentloaded"});
  await videoPage.locator(".cmh-zoe").waitFor({state:"visible"});
- await videoPage.waitForFunction(()=>document.querySelector(".cmh-carousel-dots button:nth-child(2)")?.classList.contains("is-active"),null,{timeout:15000});
+ await videoPage.waitForFunction(()=>document.querySelector(".cmh-slide-pronunciation")?.getAttribute("data-active")==="true",null,{timeout:15000});
  await videoPage.waitForTimeout(850);
  // Synthetic TouchEvents exercise the same React touch handlers as a physical swipe.
  await videoPage.locator(".cmh-carousel-viewport").evaluate(element=>{
@@ -126,9 +126,9 @@ try{
   element.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[start],targetTouches:[start],changedTouches:[start]}));
   element.dispatchEvent(new TouchEvent("touchend",{bubbles:true,touches:[],targetTouches:[],changedTouches:[end]}));
  });
- await videoPage.waitForFunction(()=>document.querySelector(".cmh-slide-friends")?.getAttribute("data-active")==="true",null,{timeout:3000});
+ await videoPage.waitForFunction(()=>document.querySelector(".cmh-slide.cmh-zoe")?.getAttribute("data-active")==="true",null,{timeout:3000});
  await videoPage.waitForTimeout(1600);
- await videoPage.locator(".cmh-carousel-dots button").nth(3).click();
+ await videoPage.locator(".cmh-carousel-dots button").nth(4).click();
  await videoPage.waitForFunction(()=>document.querySelector(".cmh-slide-game")?.getAttribute("data-active")==="true",null,{timeout:3000});
  await videoPage.waitForTimeout(1650);
  await videoPage.locator(".cmh-carousel-dots button").first().click();
@@ -147,7 +147,7 @@ try{
  }
  unlinkSync(webmPath);
  stats.push({name:"carousel-motion-demo.mp4",kind:"video",bytes:statSync(moviePath).size,
-  interaction:"5.2s autoplay then swipe to game, dots to Learn and Zoe",otherFriendState});
+  interaction:"5s autoplay to pronunciation, swipe to Zoe, dots to game and Learn",otherFriendState});
 
  // Cross-page dock audit is run with actual browser navigation and CSS computation.
  // The same component must look and behave identically on every general Crew page.
