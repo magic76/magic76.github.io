@@ -62,7 +62,7 @@ test("export uses a strict aggregate allowlist and strips sensitive keys and poi
  assert.equal(payload.headlines.effectiveConversations,12);
  assert.equal(payload.headlines.appOpened,70);
  assert.deepEqual(payload.journey,{opened:50,clicked:35,started:25,engaged:30,returned:11});
- assert.deepEqual(payload.category,{id:"chat",label:"老師／朋友／Souls 聊天"});
+ assert.deepEqual(payload.category,{id:"chat",label:"語音／文字聊天"});
  assert.equal(payload.categoryEventTotal,12);
  assert.deepEqual(payload.categoryBars,[{day:"2026-11-11",count:2},{day:"2026-11-12",count:10}]);
 });
@@ -181,3 +181,12 @@ test("homepage journey export accepts only ordered stage enums, never a conversa
  const payload=buildUsageExport(data,7,{id:"guest",label:"免費試用"},[],0);
  assert.equal(payload.rows.filter(row=>row.event.startsWith("guest_trial_voice_")).length,8);
  });
+
+ test("text exchange is counted in chat total without inflating the voice funnel",()=>{
+ const {data}=fixture();
+ data.rows.push({day:"2026-11-12",event:"text_chat_exchange",detail:"",count:4,users:3});
+ const payload=buildUsageExport(data,7,{id:"chat",label:"語音／文字聊天"},[],0);
+ assert.equal(payload.headlines.effectiveConversations,16);
+ assert.equal(payload.chatFunnel.find(stage=>stage.label==="完成有效雙向對話").count,12);
+ assert.ok(payload.rows.some(row=>row.event==="text_chat_exchange"));
+});
