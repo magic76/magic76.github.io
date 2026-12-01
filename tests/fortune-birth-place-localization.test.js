@@ -3,12 +3,11 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {stripTypeScriptTypes}=require("node:module");
-const OpenCC=require("opencc-js");
 
 const source=stripTypeScriptTypes(
  fs.readFileSync(path.join(__dirname,"../web-spa/src/fortune/birthPlaceSearch.ts"),"utf8"),
  {mode:"strip"}
-).replace(/^import OpenCC from "opencc-js";\s*$/m,"").replace(/^export\s+/gm,"");
+).replace(/^export\s+/gm,"");
 
 function harness(rows){
  const calls=[];
@@ -16,7 +15,7 @@ function harness(rows){
   calls.push(url);
   return{ok:true,json:async()=>({results:rows})};
  };
- const {searchBirthPlaces}=Function("OpenCC","fetch","navigator",source+"\nreturn {searchBirthPlaces};")(OpenCC,mockFetch,{language:"en-US"});
+ const {searchBirthPlaces}=Function("fetch","navigator",source+"\nreturn {searchBirthPlaces};")(mockFetch,{language:"en-US"});
  return{searchBirthPlaces,calls};
 }
 const place=(overrides={})=>({name:"新北市",admin1:"中國",country:"中國台北台灣",country_code:"TW",latitude:25.012,longitude:121.46,timezone:"Asia/Taipei",...overrides});
@@ -60,4 +59,18 @@ test("concatenated Taipei Taiwan labels and conflicting country codes are normal
  assert.equal(result.countryCode,"TW");
  assert.match(result.displayName,/^[臺台]北, 台灣$/);
  assert.doesNotMatch(result.displayName,/中國|中国/);
+});
+
+test("lightweight geographic conversion handles names and preserves coordinates",async()=>{
+ const h=harness([
+  place({name:"沈阳",admin1:"辽宁省",country:"中国",country_code:"CN",latitude:41.8,longitude:123.4,timezone:"Asia/Shanghai"}),
+  place({name:"广州市",admin1:"广东省",country:"中国",country_code:"CN",latitude:23.13,longitude:113.26,timezone:"Asia/Shanghai"}),
+  place({name:"Québec",admin1:"魁北克省",country:"加拿大",country_code:"CA",latitude:46.81,longitude:-71.21,timezone:"America/Toronto"})
+ ]);
+ const rows=await h.searchBirthPlaces("广州","zh-TW");
+ assert.equal(rows[0].displayName,"瀋陽, 遼寧省, 中國");
+ assert.equal(rows[1].displayName,"廣州市, 廣東省, 中國");
+ assert.equal(rows[2].displayName,"Québec, 魁北克省, 加拿大");
+ assert.deepEqual(rows.map(row=>[row.latitude,row.longitude,row.timezone]),[[41.8,123.4,"Asia/Shanghai"],[23.13,113.26,"Asia/Shanghai"],[46.81,-71.21,"America/Toronto"]]);
+ assert.doesNotMatch(source,/import\("opencc-js"\)|STPhrases|TSPhrases|preset\/full/);
 });

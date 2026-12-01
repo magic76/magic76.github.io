@@ -33,3 +33,15 @@ test("build replaces Creature Lab with a legacy redirect",()=>{
  assert.match(config,/rmSync\(retiredLab, \{ recursive: true, force: true \}\)/);
  assert.match(read("scripts/prepare-cloudflare.mjs"),/\/crew-creature-lab\/\* \/explore 301/);
 });
+
+test("retired 3D locale chunks and artwork are absent",()=>{
+ const index=read("web-spa/src/i18n/index.ts");
+ assert.doesNotMatch(index,/export type RouteNamespace=[^;]*"magic"/);
+ assert.doesNotMatch(index,/voice,magic,fortuneReport/);
+ for(const lang of fs.readdirSync(path.join(__dirname,"../web-spa/src/i18n/locales"))){
+  assert.equal(fs.existsSync(path.join(__dirname,"../web-spa/src/i18n/locales",lang,"magic.json")),false);
+ }
+ for(const file of ["assets/explore/town.webp","assets/explore/magic.webp","assets/town/crew-town-art-kit.glb"]){
+  assert.equal(fs.existsSync(path.join(__dirname,"..",file)),false,file);
+ }
+});
