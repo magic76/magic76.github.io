@@ -72,14 +72,25 @@ test("teacher guidance unifies structured feedback and spoken replies and hides 
  assert.ok(page.indexOf('data-testid="pronunciation-call-scroll"')<page.indexOf('data-testid="pronunciation-feedback"'));
 });
 
-test("teacher-generated reading uses complete level-specific paragraphs within board limits",()=>{
+test("teacher-generated reading uses short level-specific assignments within board limits",()=>{
  for(const id of ["A1","A2","B1","B2","C1","C2"])assert.match(page,new RegExp('id:"'+id+'".*guide:'));
  assert.doesNotMatch(page,/starter:/);
- assert.match(page,/always display one coherent paragraph/i);
- assert.match(page,/never assign an isolated sentence/);
+ for(const [id,range,sentences] of [["A1","5–8","one short sentence"],["A2","8–12","one sentence"],["B1","12–18","1–2 sentences"],["B2","15–22","1–2 sentences"],["C1","18–25","1–2 sentences"],["C2","20–30","1–2 sentences"]]){
+  const row=page.split("\n").find(line=>line.includes('id:"'+id+'"'));
+  assert.ok(row&&row.includes(range+" words")&&row.includes(sentences),id+" short reading range");
+ }
+ assert.match(page,/Count the words across the entire assignment, not per sentence/);
+ assert.match(page,/Keep the current topic, difficulty and length preference for subsequent assignments/);
+ assert.match(page,/Honor explicit requests for longer passages or shorter phrases/);
+ assert.match(page,/do not force the default length on supplied material/);
+ assert.match(page,/Keep the passage under 1200 characters/);
+ assert.doesNotMatch(page,/always display one coherent paragraph|never assign an isolated sentence|multi-sentence paragraph/i);
+ const runtime=read("crew-live.js");
+ assert.match(runtime,/Follow the current word and sentence count preference/);
+ assert.match(runtime,/show_reading_passage now with a fresh complete reading matching the requested topic, initial difficulty and specified total word and sentence count/);
  assert.match(page,/Give feedback on whatever the learner has read/);
  assert.match(page,/Never require completion of the whole passage before helping/);
- assert.match(page,/Keep the full paragraph quote unchanged/);
+ assert.match(page,/Keep the full reading text unchanged/);
  assert.match(page,/preserve single-phrase exercises as supplied/);
  assert.match(page,/下一段/);
 });
@@ -95,8 +106,8 @@ test("natural reading shares the teacher audio lifecycle and uses a longer autom
  assert.match(page,/Never require an ordered correction queue or a full paragraph reread/);
 });
 test("AI reading has no silent fixed fallback and exposes an explicit retry",()=>{
- assert.match(page,/Generate a fresh original multi-sentence paragraph/);
- assert.match(page,/There is no fixed fallback paragraph/);
+ assert.match(page,/Generate a fresh original short reading for CEFR/);
+ assert.match(page,/There is no fixed fallback passage/);
  assert.match(page,/preparingPassage/);
  assert.match(page,/請老師出題/);
  assert.match(page,/老師尚未顯示短文/);
@@ -110,7 +121,7 @@ test("pronunciation uses the selected teacher Live model, while guest grants rem
  assert.match(hook,/maxLiveAttempts:teacherVoiceSession\?1:2/);
  assert.match(hook,/grant\?\{models:\[grant\.model\]/);
  assert.match(hook,/turnTiming:teacherVoiceSession&&!configRef\.current\.manualReading\?/);
- assert.match(page,/Call show_reading_passage now with a fresh paragraph at the selected difficulty and topic/);
+ assert.match(page,/Call show_reading_passage now with a fresh short reading matching the selected difficulty, total word count, sentence count and topic/);
 });
 
 test("precall hides passages and feedback, accepts an optional topic and keeps the start entry",()=>{
