@@ -600,3 +600,41 @@ test("random reading topics are language-neutral, diverse and never immediately 
  assert.match(hook,/const sessionContext=configRef\.current\.resolveSessionContext\?\.\(\)\|\|configRef\.current/);
  assert.doesNotMatch(page,/If blank, choose a varied topic/);
 });
+
+test("AI and custom pronunciation share all global target languages without reinterpreting fixed reading material",()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
+ const load=(file,names)=>{
+  const source=stripTypeScriptTypes(read(file),{mode:"strip"}).replace(/^export /gm,"");
+  const ctx={};
+  vm.runInNewContext(source+"\nthis.api={"+names+"};",ctx);
+  return ctx.api;
+ };
+ const {TARGET_LANGUAGES}=load("web-spa/src/teacher/targetLanguages.ts","TARGET_LANGUAGES");
+ const {readingSourceLanguage,readingLanguagePolicy}=load("web-spa/src/teacher/readingLanguagePolicy.ts","readingSourceLanguage,readingLanguagePolicy");
+ assert.equal(TARGET_LANGUAGES.length,12);
+ for(const {code,value,spoken} of TARGET_LANGUAGES){
+  assert.equal(readingSourceLanguage("auto",value),value);
+  assert.equal(readingSourceLanguage("custom",value),value);
+  assert.equal(readingSourceLanguage("phrasebook","en",code),code);
+  assert.equal(readingSourceLanguage("london",value),"en");
+  assert.equal(readingSourceLanguage("course-1-0",value),"en");
+  const policy=readingLanguagePolicy(code,spoken);
+  assert.ok(policy.includes("entirely in "+spoken));
+  if(code!=="en"){
+   assert.match(policy,/Never impose English phonology/);
+   assert.match(policy,/Maintain the same evidence standard/);
+   assert.doesNotMatch(policy,/the target language's phonemic contrasts and prosody/);
+  }
+  if(["ja","zh","th"].includes(code))assert.match(policy,/not whitespace tokens or characters/);
+ }
+ assert.match(readingLanguagePolicy("ja","Japanese"),/mora timing/);
+ assert.match(readingLanguagePolicy("vi","Vietnamese"),/lexical tones/);
+ assert.match(readingLanguagePolicy("ko","Korean"),/batchim/);
+ assert.match(page,/readingSourceLanguage\(selected\.id,s\.targetLanguage,practice\?\.language\)/);
+ assert.match(page,/readingLanguagePolicy\(targetInfo\.code,targetInfo\.spoken\)/);
+ assert.match(page,/targetInfo\.code==="en"\?"\\n"\+PRONUNCIATION_DISPLAY_POLICY/);
+ assert.match(page,/s\.setTargetLanguage\(e\.target\.value\)/);
+ assert.match(page,/disabled=\{selected\.id!=="auto"&&selected\.id!=="custom"\}/);
+ assert.match(page,/language:target,nativeLanguage:s\.nativeLanguage,inputLanguageCodes/);
+ assert.doesNotMatch(page,/English text to practice/);
+});
