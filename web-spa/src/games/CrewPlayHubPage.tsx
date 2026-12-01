@@ -19,7 +19,7 @@ export const crewGames=[
 type HubFilter="all"|"no-key"|"ai";
 const recentGameKey="crew_play_recent_game_v1";
 const noKeyGames=new Set<string>(["friend-gomoku","connect4","reversi","1a2b","number-bomb","memory","taboo"]);
-const extraGames=["nonsense","werewolf","crazy-court","truth-news"];
+const extraGames=["nonsense","werewolf","crazy-court"];
 const knownGames=new Set<string>([...crewGames.map(game=>game.id),...extraGames]);
 
 export function CrewPlayHubPage(){
@@ -49,7 +49,6 @@ export function CrewPlayHubPage(){
   nonsense:zh?["荒謬新聞直播","荒謬新聞題材、AI 主播與動態新聞現場。"]:["Absurd News Live","Improvised AI news scenes."],
   werewolf:zh?["AI 狼人殺","夜晚行動、質疑、推理與投票。"]:["AI Werewolf","Debate, bluff and vote."],
   "crazy-court":zh?["荒謬法庭","和 AI 朋友辯論荒謬案件。"]:["Crazy Court","Debate silly cases with an AI friend."],
-  "truth-news":zh?["新聞真假猜猜看","從最新新聞中猜出哪則是真的。"]:["Real or Fiction News","Find the one real news headline."],
  } as Record<string,string[]>;
  const titleFor=(id:string)=>id==="number-bomb"?(zh?"終極密碼":"Number Bomb"):id==="memory"?(zh?"翻牌記憶":"Memory Match"):t("playHub.games."+id+".title");
  const descFor=(id:string)=>id==="number-bomb"?(zh?"你來猜數字，AI 朋友當主持人公布提示。":"Guess a secret number while your Koolo friend hosts."):
@@ -102,9 +101,6 @@ export function CrewPlayHubPage(){
     <div className="crew-play-game-art werewolf-hub-art" aria-hidden="true"><span>☾</span></div>
     <div className="crew-play-game-info"><strong>{zh?"AI 狼人殺":"AI Werewolf"}</strong><small>{zh?"1 真人 + 5 AI。夜晚行動、自由質疑、角色推理與投票。":"One human plus five AI suspects. Investigate, debate, bluff and vote."}</small><span className="crew-play-game-voice-tag">{zh?"免費情境文字 · 可用 AI 語音":"Free text demo · Optional AI voice"}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
-   </Link>
-   <Link className="crew-play-game-card" to="/games/truth-news" hidden={!visible("truth-news",extraLabels["truth-news"][0],extraLabels["truth-news"][1])} onClick={()=>remember("truth-news")}>
-    <div className="crew-play-game-art" aria-hidden="true"><span>?</span></div><div className="crew-play-game-info"><strong>{extraLabels["truth-news"][0]}</strong><small>{extraLabels["truth-news"][1]}</small><span className="crew-play-game-voice-tag">{zh?"AI 互動 · 附新聞來源":"AI play · News sources"}</span></div><Arrow direction="right" className="crew-play-open"/>
    </Link>
    <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!visible("crazy-court",extraLabels["crazy-court"][0],extraLabels["crazy-court"][1])} onClick={()=>remember("crazy-court")}>
     <div className="crew-play-game-art court-hub-art" aria-hidden="true"><span>⚖</span></div>

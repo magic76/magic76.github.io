@@ -15,7 +15,7 @@ test("game route diagnostics observe successful mounts without adding any reload
  const diag=read("web-spa/src/analytics/gameRouteDiagnostics.tsx");
  const boundary=read("web-spa/src/components/RouteErrorBoundary.tsx");
  assert.match(app,/<GameRouteMonitor pathname=\{pathname\}>/);
- for(const name of ["CrewPlayHubPage","FriendGomokuPage","NumberGamePage","TabooGamePage","CrazyCourtPage","WerewolfPage","TruthNewsPage","NonsenseChampionshipPage","CrewPlayGamePage"]){
+ for(const name of ["CrewPlayHubPage","FriendGomokuPage","NumberGamePage","TabooGamePage","CrazyCourtPage","WerewolfPage","NonsenseChampionshipPage","CrewPlayGamePage"]){
   assert.ok(app.includes("<GameRouteReady/><"+name+"/>"),name);
  }
  assert.match(diag,/setTimeout\([\s\S]*"stalled"/);
@@ -30,4 +30,13 @@ test("game diagnostics store only allowlisted path and build locally; analytics 
  assert.match(diag,/currentBuild\.commit\?\.slice\(0,8\)/);
  assert.match(diag,/gameLoadBucket\(elapsedMs\?\?0\)/);
  assert.doesNotMatch(diag,/fetch\(/);
+});
+
+test("retired truth news game has no hub entry or lazy component and old route redirects",()=>{
+ const app=read("web-spa/src/App.tsx");
+ assert.doesNotMatch(read("web-spa/src/games/CrewPlayHubPage.tsx"),/truth-news/);
+ assert.doesNotMatch(app,/TruthNewsPage/);
+ assert.ok(app.includes('<Route path="/games/truth-news" element={<Navigate to="/games" replace/>}/>'));
+ assert.equal(fs.existsSync("web-spa/src/games/TruthNewsPage.tsx"),false);
+ assert.equal(fs.existsSync("web-spa/src/games/truth-news.css"),false);
 });

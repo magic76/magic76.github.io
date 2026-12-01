@@ -225,20 +225,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/werewolf/"/>
   </url>
   <url>
-    <loc>https://koolo.app/games/truth-news/</loc>
-    <lastmod>2026-11-21</lastmod>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/truth-news/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/truth-news/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/truth-news/"/>
-  </url>
-  <url>
-    <loc>https://koolo.app/en/games/truth-news/</loc>
-    <lastmod>2026-11-21</lastmod>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/truth-news/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/truth-news/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/truth-news/"/>
-  </url>
-  <url>
     <loc>https://koolo.app/games/nonsense/</loc>
     <lastmod>2026-11-21</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/nonsense/"/>
