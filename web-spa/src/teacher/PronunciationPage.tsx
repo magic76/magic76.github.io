@@ -1,4 +1,5 @@
 import{useEffect,useMemo,useRef,useState}from"react";
+import{createPortal}from"react-dom";
 import{Link,useLocation,useNavigate,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
 import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";
 import{getTeacherProfile}from"./teacherProfiles";import{CLASSIC_READING_LIBRARY}from"./readingLibrary";import{COURSE_LESSONS}from"./courseCatalog";
@@ -26,6 +27,7 @@ import {teacherLanguageReminder,unexpectedTeacherKorean} from "./teacherLanguage
 import {buildPacePrompt} from "./teacherAccent";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import {TeacherAvatar} from "./TeacherAvatar";
+import {Arrow} from "../components/Arrow";
 import {teacherCallStatusKey,teacherPresenceState} from "./teacherCallStatus";
 import {FriendCallControls} from "../friends/FriendCallControls";
 import {FriendVoiceMute} from "../friends/FriendVoiceMute";
@@ -85,6 +87,8 @@ export function PronunciationPage(){
   teacherVisual:board.enabled?{mode:"reply",policy:board.policy+"\n"+coachPolicy,fallbackPolicy}:undefined,
   tools:board.tools,onToolCall:board.onToolCall,onToolsUnavailable:board.onToolsUnavailable,onLearnerTranscript:board.observe,onToolDiagnostics:board.diagnostics,onVisualTurnComplete:board.finish,onRecovered:board.recover});
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
+ const callScreen=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(active)callScreen.current?.focus({preventScroll:true})},[active]);
  const resetBoard=useRef(board.reset);resetBoard.current=board.reset;
  useEffect(()=>{if(live.state==="requesting-mic")resetBoard.current()},[live.state]);
  const showBoard=board.enabled&&(Boolean(geminiKey())||guestStarted&&guestVisualGranted);
@@ -100,30 +104,22 @@ export function PronunciationPage(){
  const valid=selected.id!=="custom"||text.length>0;
  const visiblePassages=selected.id==="phrasebook"||selected.id.startsWith("course-")?[selected,...passages.slice(0,5)]:passages.slice(0,6);
  function choose(next:typeof selected){if(active)return;board.reset();setSelected(next)}
- return <>
+ async function endCall(){await live.stop(true);navigate("/learn")}
+ const identity=(
  <section className="hero pronunciation-coach-heading" data-testid="pronunciation-teacher-presence">
   <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={presenceState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+presenceState}><TeacherAvatar profile={profile}/></div></div>{voiceConnected&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}</div>
-  <div className="pronunciation-coach-identity"><h1>{t("pronunciation.title",{name:profile.name})}</h1><span className="status connected" data-state={presenceState} role="status" aria-live="polite"><i className="status-dot"/><span>{t(teacherCallStatusKey(live),{name:profile.name})}</span></span></div>
+  <div className="pronunciation-coach-identity"><h1 id="pronunciation-call-title">{t("pronunciation.title",{name:profile.name})}</h1><span className="status connected" data-state={presenceState} role="status" aria-live="polite"><i className="status-dot"/><span>{t(teacherCallStatusKey(live),{name:profile.name})}</span></span></div>
  </section>
- {!active&&<section className="section pronunciation-coach-source">
-  <div className="live-presets" role="group" aria-label={label("朗讀來源","音読教材","Reading source")}>
-   <button type="button" aria-pressed={selected.id==="auto"} onClick={()=>choose(automatic)}>{label("老師出題","講師が出題","Teacher's choice")}</button>
-   <button type="button" aria-pressed={selected.id!=="auto"&&selected.id!=="custom"} onClick={()=>choose(passages[0])}>{label("指定教材","教材を選ぶ","Choose material")}</button>
-   <button type="button" aria-pressed={selected.id==="custom"} onClick={()=>choose(custom)}>{label("自訂朗讀","自由入力","Custom text")}</button>
-  </div>
-  {selected.id==="auto"?<><label className="label pronunciation-coach-level">{label("朗讀難度","音読レベル","Reading difficulty")}<select className="field" value={levelId} onChange={e=>{const next=levels.find(item=>item.id===e.target.value);if(next){board.reset();setLevelId(next.id)}}}>{levels.map(item=><option key={item.id} value={item.id}>{item.id} · {label(item.zh,item.ja,item.en)}</option>)}</select></label><label className="label pronunciation-coach-topic">{label("想讀的主題（選填）","希望のテーマ（任意）","Reading topic (optional)")}<input type="text" className="field" maxLength={160} value={topic} onChange={e=>setTopic(e.target.value)} placeholder={label("例如：旅遊、科技、職場","例：旅行、テクノロジー、仕事","e.g. travel, technology, work")}/></label><p className="meta">{label("不填也可以，老師會在通話開始後出題。","未入力でも講師が通話開始後に出題します。","Leave blank and your teacher will choose a topic after connecting.")}</p></>:selected.id==="custom"?<label className="label">{label("想練習的英文","練習する英文","English text to practice")}<textarea className="field" rows={4} maxLength={1600} value={draft} onChange={e=>setDraft(e.target.value)}/></label>:<details><summary>{selected.title}</summary><Link className="inline-link" to="/teacher/reading-library">{t("pronunciation.openLibrary")}</Link><div className="reading-library">{visiblePassages.map(p=><button type="button" className={"reading-card "+(p.id===selected.id?"active":"")} key={p.id} aria-pressed={p.id===selected.id} onClick={()=>choose(p)}><strong>{p.title}</strong><small>{p.level} · {p.category}</small></button>)}</div></details>}
- </section>}
- <section className="section live-stage pronunciation-coach-live" data-state={live.state}>
-  {live.state==="error"&&<p className="meta" role="alert">{live.status}</p>}
-  {!valid?<p role="status">{label("輸入內容後即可開始。","入力後に開始できます。","Enter text to start.")}</p>:!geminiKey()&&!active&&!guestStarted?<GuestLiveStarter role="teacher" teacherVisual={board.enabled?"reply":undefined} onGrant={async grant=>{board.reset();setGuestVisualGranted(grant.teacherVisual==="reply");setGuestStarted(true);await live.start(grant)}}/>:guestStarted&&!active?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>{setGuestStarted(false);setGuestVisualGranted(false);board.reset()}}/>:!active&&live.state!=="error"?<button type="button" className="btn pronunciation-start-call" onClick={()=>{board.reset();void live.start()}}>{label("開始與老師通話","講師と通話を開始","Start call with teacher")}</button>:active?<FriendCallControls live={live} onEnd={async()=>{await live.stop(true);navigate("/learn")}}/>:<LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true);navigate("/learn")}}/>}
-  {active&&guestStarted&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
-  {active&&<div className="live-presets">
-   <button type="button" disabled={!canSend||!(quote||text)} onClick={()=>live.sendControl("Demonstrate the current visible reading passage slowly ONCE, without explanation or recap, then stop and wait for my reading.")}>{t("pronunciation.model")}</button>
-   <button type="button" disabled={!canSend||!(quote||text)} onClick={()=>live.sendControl("Keep the current passage visible. Help me retry the part I just practiced, or suggest a short useful fragment. Let me decide when to continue.")}>{t("pronunciation.again")}</button>
-   <button type="button" disabled={!canSend} onClick={()=>live.sendControl("Generate a fresh reading passage using our current topic and difficulty preferences, including any changes requested during our conversation, only if you can display it. Do not read the new passage aloud. Do not assess a text request as spoken audio.")}>{label("下一段","次の段落","Next passage")}</button>
-  </div>}
- </section>
- {active&&<section className="section reading-board pronunciation-coach-target" aria-live="polite">
+ );
+ if(active)return createPortal(
+  <div ref={callScreen} className="pronunciation-call-screen friend-live-page" role="dialog" aria-modal="true" aria-labelledby="pronunciation-call-title" tabIndex={-1}>
+   <section className="friend-phone-stage pronunciation-call-stage" data-state={live.state}>
+    <div className="pronunciation-call-header">
+     <button type="button" className="pronunciation-call-back" aria-label={t("voice:friendLive.backAria")} disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void endCall()}><Arrow direction="left" className="crew-arrow--plain"/></button>
+     {identity}
+    </div>
+    <div className="pronunciation-call-scroll" data-testid="pronunciation-call-scroll" role="region" aria-label={label("朗讀與糾音","音読と発音指導","Reading and feedback")} tabIndex={0}>
+ <section className="section reading-board pronunciation-coach-target" aria-live="polite">
   <h2>{label("朗讀內容","音読する文章","Read aloud")}{selected.id==="auto"&&<span className="pill" title={label("初始難度","最初のレベル","Starting level")}>{label("初始","初期","Initial")} {levelId}</span>}</h2>
   <div className="reading-text" data-testid="pronunciation-reading-target">{preparingPassage?label("老師正在準備新的朗讀短文…","講師が新しい音読文章を準備しています…","Your teacher is preparing a new passage…"):quote||text||label("老師尚未顯示短文","講師がまだ文章を表示していません","Your teacher has not displayed a passage yet")}</div>
   {selected.id==="auto"&&!quote&&canSend&&<div className="pronunciation-passage-retry"><p className="meta">{visualUnavailable?label("此連線無法顯示 AI 文章，請重新連線或選擇教材。","文章を表示できません。再接続するか教材を選んでください。","This connection cannot display AI passages. Reconnect or choose material."):label("老師還沒顯示文章，可以請老師再出一次。","文章の作成をもう一度依頼できます。","Ask your teacher to generate the passage again.")}</p>{!visualUnavailable&&<button type="button" className="btn secondary" onClick={()=>live.sendControl("Generate the requested fresh reading paragraph now. Display its exact text with render_reply, then invite me to read.")}>{label("請老師出題","文章を作成","Generate passage")}</button>}</div>}
@@ -133,7 +129,34 @@ export function PronunciationPage(){
    {feedback.length>0?<LiveReplyLayout blocks={feedback}/>:voiceNote?<><p className="meta">{label("老師語音字幕 · 尚無白板教材","講師の字幕・ボード教材なし","Teacher transcript · No board material yet")}</p><p className="pronunciation-coach-note">{voiceNote}</p></>:<p className="meta" role="status">{visualUnavailable?label("此連線未提供動態白板，仍可語音糾音。","この接続ではボードを使用できません。音声指導は利用できます。","Dynamic board unavailable; voice coaching remains available."):active?label("朗讀後，老師的糾音重點會顯示在這裡。","音読後、指導内容がここに表示されます。","Read aloud to receive feedback here."):label("開始朗讀後，這裡會顯示老師的發音指導。","音読を始めると、ここに発音指導が表示されます。","Start reading to see your teacher's pronunciation guidance here.")}</p>}
    {visualUnavailable&&voiceNote&&<small className="meta">{label("動態白板未啟用，目前顯示語音字幕。","ボードは無効です。音声字幕を表示しています。","Board unavailable; showing voice transcript.")}</small>}
   </div>
- </section>}
- {active&&(live.input||live.output)&&<section className="section live-transcript"><div className={"live-line user "+(live.input?"show":"")}><small>{t("pronunciation.youRead")}</small><span>{live.input}</span></div>{feedback.length>0&&<div className={"live-line "+(live.output?"show":"")}><small>{profile.name}</small><span>{live.output}</span></div>}</section>}
+ </section>
+ {(live.input||live.output)&&<section className="section live-transcript"><div className={"live-line user "+(live.input?"show":"")}><small>{t("pronunciation.youRead")}</small><span>{live.input}</span></div>{feedback.length>0&&<div className={"live-line "+(live.output?"show":"")}><small>{profile.name}</small><span>{live.output}</span></div>}</section>}
+    </div>
+    <footer className="pronunciation-call-dock" data-testid="pronunciation-call-dock">
+  <div className="live-presets pronunciation-call-shortcuts">
+   <button type="button" disabled={!canSend||!(quote||text)} onClick={()=>live.sendControl("Demonstrate the current visible reading passage slowly ONCE, without explanation or recap, then stop and wait for my reading.")}>{t("pronunciation.model")}</button>
+   <button type="button" disabled={!canSend||!(quote||text)} onClick={()=>live.sendControl("Keep the current passage visible. Help me retry the part I just practiced, or suggest a short useful fragment. Let me decide when to continue.")}>{t("pronunciation.again")}</button>
+   <button type="button" disabled={!canSend} onClick={()=>live.sendControl("Generate a fresh reading passage using our current topic and difficulty preferences, including any changes requested during our conversation, only if you can display it. Do not read the new passage aloud. Do not assess a text request as spoken audio.")}>{label("下一段","次の段落","Next passage")}</button>
+  </div>
+
+     {guestStarted&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
+     <FriendCallControls live={live} onEnd={endCall}/>
+    </footer>
+   </section>
+  </div>,document.body);
+ return <>
+ {identity}
+ <section className="section pronunciation-coach-source">
+  <div className="live-presets" role="group" aria-label={label("朗讀來源","音読教材","Reading source")}>
+   <button type="button" aria-pressed={selected.id==="auto"} onClick={()=>choose(automatic)}>{label("老師出題","講師が出題","Teacher's choice")}</button>
+   <button type="button" aria-pressed={selected.id!=="auto"&&selected.id!=="custom"} onClick={()=>choose(passages[0])}>{label("指定教材","教材を選ぶ","Choose material")}</button>
+   <button type="button" aria-pressed={selected.id==="custom"} onClick={()=>choose(custom)}>{label("自訂朗讀","自由入力","Custom text")}</button>
+  </div>
+  {selected.id==="auto"?<><label className="label pronunciation-coach-level">{label("朗讀難度","音読レベル","Reading difficulty")}<select className="field" value={levelId} onChange={e=>{const next=levels.find(item=>item.id===e.target.value);if(next){board.reset();setLevelId(next.id)}}}>{levels.map(item=><option key={item.id} value={item.id}>{item.id} · {label(item.zh,item.ja,item.en)}</option>)}</select></label><label className="label pronunciation-coach-topic">{label("想讀的主題（選填）","希望のテーマ（任意）","Reading topic (optional)")}<input type="text" className="field" maxLength={160} value={topic} onChange={e=>setTopic(e.target.value)} placeholder={label("例如：旅遊、科技、職場","例：旅行、テクノロジー、仕事","e.g. travel, technology, work")}/></label><p className="meta">{label("不填也可以，老師會在通話開始後出題。","未入力でも講師が通話開始後に出題します。","Leave blank and your teacher will choose a topic after connecting.")}</p></>:selected.id==="custom"?<label className="label">{label("想練習的英文","練習する英文","English text to practice")}<textarea className="field" rows={4} maxLength={1600} value={draft} onChange={e=>setDraft(e.target.value)}/></label>:<details><summary>{selected.title}</summary><Link className="inline-link" to="/teacher/reading-library">{t("pronunciation.openLibrary")}</Link><div className="reading-library">{visiblePassages.map(p=><button type="button" className={"reading-card "+(p.id===selected.id?"active":"")} key={p.id} aria-pressed={p.id===selected.id} onClick={()=>choose(p)}><strong>{p.title}</strong><small>{p.level} · {p.category}</small></button>)}</div></details>}
+ </section>
+ <section className="section live-stage pronunciation-coach-live" data-state={live.state}>
+  {live.state==="error"&&<p className="meta" role="alert">{live.status}</p>}
+  {!valid?<p role="status">{label("輸入內容後即可開始。","入力後に開始できます。","Enter text to start.")}</p>:!geminiKey()&&!guestStarted?<GuestLiveStarter role="teacher" teacherVisual={board.enabled?"reply":undefined} onGrant={async grant=>{board.reset();setGuestVisualGranted(grant.teacherVisual==="reply");setGuestStarted(true);await live.start(grant)}}/>:guestStarted?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>{setGuestStarted(false);setGuestVisualGranted(false);board.reset()}}/>:live.state!=="error"?<button type="button" className="btn pronunciation-start-call" onClick={()=>{board.reset();void live.start()}}>{label("開始與老師通話","講師と通話を開始","Start call with teacher")}</button>:<LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true);navigate("/learn")}}/>}
+ </section>
  </>
 }
