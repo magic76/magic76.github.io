@@ -248,7 +248,7 @@ test("blank custom subject fails closed before opening either socket",()=>{
 test("public discussion entry renders without capability checks; session page retains availability gating",()=>{
  const source=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
  const entry=source("web-spa/src/labs/AiTalkLabEntry.tsx");
- const hub=source("web-spa/src/pages/CrewSectionPage.tsx");
+ const hub=source("web-spa/src/pages/LearnSectionPage.tsx");
  const extras=source("web-spa/src/pages/LearnHubExtras.tsx");
  const app=source("web-spa/src/App.tsx");
  const ui=source("web-spa/src/labs/AiTalkLab.tsx");
