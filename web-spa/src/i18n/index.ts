@@ -123,7 +123,12 @@ applyLocale(i18n.language);
 // Browser entry waits for the selected locale before mounting, preventing
 // an English flash while keeping all other locales out of the initial JS.
 export let uiLocaleFailedToLoad=false;
-export const localeResourcesReady=loadUiLocale(activeLocale,initialHomeRoute()).catch(error=>{
+// The first i18next init contains only zh-TW. Adding async bundles does not
+// refresh resolvedLanguage, so select the loaded locale before hydrateRoot,
+// exactly as ssg-entry does before prerendering.
+export const localeResourcesReady=loadUiLocale(activeLocale,initialHomeRoute()).then(async()=>{
+ await i18n.changeLanguage(activeLocale);
+}).catch(error=>{
  uiLocaleFailedToLoad=true;
  console.warn("Crew UI locale could not load; falling back to English",error);
  return loadUiLocale("en",initialHomeRoute()).then(()=>i18n.changeLanguage("en")).catch(()=>i18n.changeLanguage("zh-TW")).then(()=>{});

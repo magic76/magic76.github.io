@@ -11,7 +11,7 @@ import {chromium} from "playwright";
 import {approvedPortrait} from "../web-spa/src/timeline/portraitAssetPolicy.mjs";
 
 const origin="http://127.0.0.1:4179";
-const routes=["/","/teacher/","/story/","/fortune/","/research/","/games/","/en/","/en/teacher/","/en/story/","/en/fortune/","/en/research/","/en/games/"];
+const routes=["/","/teacher/","/story/","/fortune/","/research/","/games/","/en/","/en/teacher/","/en/story/","/en/fortune/","/en/research/","/en/games/","/ja/","/ja/teacher/"];
 
 // Read the actual composited screenshot, rather than the declared background:
 // a sibling copy scrim once darkened this CTA even though CSS still said #f5eee6.
@@ -315,7 +315,7 @@ async function waitForPreview(child){
 function checkConsole(page,errors){
  page.on("pageerror",error=>errors.push("Uncaught: "+error.message));
  page.on("console",message=>{
-  if(message.type()==="error"&&/hydration|hydrating|server rendered|content does not match|error occurred during hydration/i.test(message.text())){
+  if(message.type()==="error"&&/hydration|hydrating|server rendered|content does not match|error occurred during hydration|Minified React error #(?:418|423|425)/i.test(message.text())){
    errors.push("Hydration: "+message.text());
   }
  });
@@ -404,7 +404,7 @@ async function run(){
    assert.ok(computed.height>20&&computed.display!=="none","Crew CSS missing: "+route);
    const bodyStart=await page.locator("body").evaluate(el=>el.textContent?.trim().slice(0,5)||"");
    assert.ok(!bodyStart.startsWith("\\n"),"literal escaped newline visible: "+route);
-   await page.waitForTimeout(120);
+   await page.waitForTimeout(300);
    assert.deepEqual(errors,[],"Browser hydration error on "+route);
    await page.close();
     process.stdout.write("PASS prerender + hydrate "+route+"\n");
