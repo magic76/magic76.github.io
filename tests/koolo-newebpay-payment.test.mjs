@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCipheriv, createHash } from "node:crypto";
-import { newebpayConfig, encryptTradeInfo, tradeSha, verifyPaymentReceipt } from "../server/koolo-newebpay-payment.mjs";
+import { createCipheriv, createDecipheriv, createHash } from "node:crypto";
+import { newebpayConfig, encryptTradeInfo, tradeSha, verifyPaymentReceipt, queryCheckValue, verifyQueryResult } from "../server/koolo-newebpay-payment.mjs";
+import { checkoutFields, newebpayTestPage, newebpayTestPost, newebpayTestNotify, newebpayTestReturn } from "../server/koolo-newebpay-live-test.mjs";
 
 const env = {
   NEWEBPAY_MERCHANT_ID: "MS_TEST".replace("_", ""),
@@ -66,9 +67,6 @@ test("rejects forged or mismatched receipts and never treats unrelated status as
   assert.equal(await verifyPaymentReceipt({ ...valid, TradeInfo: malformed, TradeSha: independentSha(malformed) }, config, expected), null);
 });
 
-import { createDecipheriv } from "node:crypto";
-import { checkoutFields, newebpayTestPage, newebpayTestPost, newebpayTestNotify, newebpayTestReturn } from "../server/koolo-newebpay-live-test.mjs";
-import { queryCheckValue, verifyQueryResult } from "../server/koolo-newebpay-payment.mjs";
 
 const host = "https://koolo.app", page = host + "/admin/payment-test?provider=newebpay";
 const id = "12345678-1234-1234-1234-123456789012";
