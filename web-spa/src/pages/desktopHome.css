@@ -103,3 +103,13 @@
 @media(prefers-reduced-motion:reduce){.koolo-desktop-home :is(a,button){transition:none!important}}
 
 .kdh-feature-zoe .kdh-return-topic{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+
+@media(min-width:768px){
+ .kdh-pronunciation-banner{display:flex;align-items:center;gap:16px;min-width:0;padding:14px 22px;border:1px solid #abd9cc;border-radius:20px;background:linear-gradient(120deg,#e2f5ef,#d2ebe5);color:#185b50}
+ .kdh-pronunciation-icon{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:#fff9}
+ .kdh-pronunciation-icon svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .kdh-pronunciation-copy{display:grid;flex:1;gap:4px;min-width:0;overflow-wrap:anywhere}
+ .kdh-pronunciation-copy strong{font-size:20px;line-height:1.25}
+ .kdh-pronunciation-copy>span{font-size:13px;line-height:1.4}
+ .kdh-pronunciation-cta{display:flex;align-items:center;gap:6px;max-width:35%;font-size:14px;font-weight:750;overflow-wrap:anywhere}
+}

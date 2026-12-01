@@ -25,7 +25,7 @@ const url="http://127.0.0.1:"+server.address().port+"/";
 const bin=["chromium","chromium-browser","google-chrome"].find(name=>spawnSync("which",[name],{encoding:"utf8"}).status===0);
 const executablePath=bin?spawnSync("which",[bin],{encoding:"utf8"}).stdout.trim():undefined;
 const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:["--no-sandbox","--disable-dev-shm-usage"]});
-const labels=["learn","zoe","friends","game"];
+const labels=["learn","zoe","friends","game","pronunciation"];
 const report=[];
 try{
  for(const width of [390,360]){
@@ -51,8 +51,8 @@ try{
    await page.waitForFunction(()=>document.querySelector(".cmh-zoe h2")?.textContent?.includes("一起聊聊"),null,{timeout:7000});
   }
   const dots=page.locator(".cmh-carousel-dots button");
-  if(await dots.count()!==4)throw Error("Expected 4 slide dots");
-  for(let i=0;i<4;i++){
+  if(await dots.count()!==labels.length)throw Error("Unexpected slide dot count");
+  for(let i=0;i<labels.length;i++){
    await dots.nth(i).click();
    await page.waitForFunction(index=>document.querySelectorAll(".cmh-slide")[index]?.getAttribute("data-active")==="true",i);
    await page.waitForTimeout(100);

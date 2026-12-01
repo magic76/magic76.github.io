@@ -79,6 +79,11 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
     </Link>
    </div>
   </section>
+  <Link className="kdh-pronunciation-banner" to="/teacher/pronunciation" onClick={()=>track("learn")}>
+   <span className="kdh-pronunciation-icon" aria-hidden="true"><Icon name="audio-lines"/></span>
+   <span className="kdh-pronunciation-copy"><strong>{t("showcase29.slidePronunciation")}</strong><span>{t("showcase29.pronunciationDesc")}</span></span>
+   <span className="kdh-pronunciation-cta">{t("showcase29.pronunciationStart")} <Arrow/></span>
+  </Link>
   <HomeGeminiVerify variant="desktop"/>
   {(recents.length>0)&&<section className="kdh-resume-section" aria-label={t("continue")}>
    <div className="kdh-section-title"><h2>{t("continue")}</h2><span>{t("localOnly")}</span></div>

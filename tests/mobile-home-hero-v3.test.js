@@ -4,9 +4,9 @@ const {readFileSync}=require("node:fs");
 const {resolve}=require("node:path");
 const read=path=>readFileSync(resolve(path),"utf8");
 
-test("four illustrated slides put the teacher first and real destinations",()=>{
+test("five illustrated slides put the teacher first and real destinations",()=>{
  const jsx=read("web-spa/src/pages/MobileHomePage.tsx");
- assert.match(jsx,/SLIDES=\["learn","zoe","friends","game"\]/);
+ assert.match(jsx,/SLIDES=\["learn","zoe","friends","game","pronunciation"\]/);
  assert.match(jsx,/CAROUSEL_INTERVAL_MS=11000/);
  assert.match(jsx,/const resumeFriend=activity\?CREW_FRIENDS.find/);
  assert.match(jsx,/const friendResume=resumeFriend\?activity:null/);
@@ -157,4 +157,18 @@ test("homepage teacher portraits crop the square sprite inside a tall frame",()=
  assert.ok(ratio&&Number(ratio[1])<Number(ratio[2]),"portrait frame must be taller than wide");
  assert.match(frame,/object-fit:cover/);
  assert.ok(portrait.includes('portrait?"auto 100%":"600% 100%"'));
+});
+
+test("read-aloud slide has a real destination and is focusable only when active",()=>{
+ const page=read("web-spa/src/pages/MobileHomePage.tsx");
+ const slide=page.match(/<section className="cmh-slide cmh-slide-pronunciation"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(slide);
+ assert.match(slide,/data-active=\{activeSlide===4\} aria-hidden=\{activeSlide!==4\}/);
+ assert.match(slide,/<Link to="\/teacher\/pronunciation" tabIndex=\{activeSlide===4\?0:-1\}/);
+ assert.equal((slide.match(/<Link /g)||[]).length,1);
+ assert.match(read("web-spa/src/pages/mobileHomeHeroV3.css"),/\.cmh-slide\.cmh-slide-pronunciation\{/);
+ for(const locale of ["zh-TW","en","ja","ko","vi","es","de","fr","id","pt-BR","th"]){
+  const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json")).showcase29;
+  for(const key of ["slidePronunciation","pronunciationDesc","pronunciationStart"])assert.ok(copy[key]?.trim(),locale+key);
+ }
 });

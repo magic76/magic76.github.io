@@ -25,7 +25,7 @@ import "./mobileHomeEffects.css";
 
 const ZOE_VOICE="/friend/live?id=zoe&from=home&entry=bubble";
 const GAMES=["1a2b","connect4","reversi"] as const;
-const SLIDES=["learn","zoe","friends","game"] as const;
+const SLIDES=["learn","zoe","friends","game","pronunciation"] as const;
 const CAROUSEL_INTERVAL_MS=11000;
 
 /** Mobile-only, first-party home. Client state loads after hydration; SSG has a stable first-visit card. */
@@ -188,6 +188,18 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
       <div className="cmh-zoe-actions">
        <Link to={todayLink} tabIndex={activeSlide===3?0:-1} className="cmh-zoe-primary" onClick={()=>trackUsageEvent("home_entry_click","play")}><Icon name="play"/>{t("showcase29.playNow")}</Link>
        <Link to="/games" tabIndex={activeSlide===3?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","play")}>{t("showcase29.allGames")}</Link>
+      </div>
+     </section>
+     <section className="cmh-slide cmh-slide-pronunciation" data-active={activeSlide===4} aria-hidden={activeSlide!==4} aria-label={t("showcase29.slidePronunciation")}>
+      <div className="cmh-slide-glow" aria-hidden="true"/><div className="cmh-art-texture" aria-hidden="true"/><div className="cmh-sparks" aria-hidden="true"><i/><i/><i/><i/></div>
+      <div className="cmh-slide-copy">
+       <span className="cmh-zoe-eyebrow">✦ AI</span>
+       <h2>{t("showcase29.slidePronunciation")}</h2>
+       <p>{t("showcase29.pronunciationDesc")}</p>
+      </div>
+      <div className="cmh-scene cmh-pronunciation-art" aria-hidden="true"><Icon name="audio-lines"/></div>
+      <div className="cmh-zoe-actions">
+       <Link to="/teacher/pronunciation" tabIndex={activeSlide===4?0:-1} className="cmh-zoe-primary" onClick={()=>track("learn")}><Icon name="mic"/>{t("showcase29.pronunciationStart")}</Link>
       </div>
      </section>
     </div>

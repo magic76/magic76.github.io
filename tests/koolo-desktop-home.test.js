@@ -14,7 +14,7 @@ test("Koolo desktop home mirrors the mobile product entry points without changin
  assert.match(css,/\.koolo-desktop-home\{display:none\}/);
  assert.match(css,/@media\(min-width:768px\)/);
  assert.match(css,/\.crew-home-legacy\{display:none!important\}/);
- assert.match(mobile,/const SLIDES=\["learn","zoe","friends","game"\]/);
+ assert.match(mobile,/const SLIDES=\["learn","zoe","friends","game","pronunciation"\]/);
  for(const route of ["/chat","/learn","/chat","/games","/fortune","/teacher/shorts","/teacher/course"]){
   assert.ok(read("web-spa/src/pages/homeShortcuts.ts").includes('to:"'+route+'"'),"missing existing destination "+route);
  }
@@ -68,4 +68,10 @@ test("Desktop Shorts strip scrolls within its grid item without stretching the v
  assert.match(desktop,/\.kdh-moments\{min-width:0;max-width:100%\}/);
  assert.match(desktop,/\.kdh-moments \.crew-home-shorts-grid,\.kdh-moments \.crew-home-shorts-loading\{max-width:100%\}/);
  assert.match(shorts,/\.crew-home-shorts-grid,\.crew-home-shorts-loading\{[^}]*overflow-x:auto/);
+});
+
+test("desktop read-aloud banner links directly to existing practice",()=>{
+ const desktop=read("web-spa/src/pages/DesktopHomePage.tsx");
+ assert.match(desktop,/<Link className="kdh-pronunciation-banner" to="\/teacher\/pronunciation"/);
+ assert.match(read("web-spa/src/pages/desktopHome.css"),/\.kdh-pronunciation-banner\{/);
 });

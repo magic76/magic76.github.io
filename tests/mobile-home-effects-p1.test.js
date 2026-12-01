@@ -6,7 +6,7 @@ const read=file=>readFileSync(resolve(__dirname,"..",file),"utf8");
 
 test("mobile home effects preserve slides, carousel timing, shortcuts and existing entry links",()=>{
  const home=read("web-spa/src/pages/MobileHomePage.tsx");
- assert.ok(home.includes('const SLIDES=["learn","zoe","friends","game"]'));
+ assert.ok(home.includes('const SLIDES=["learn","zoe","friends","game","pronunciation"]'));
  assert.ok(home.includes("CAROUSEL_INTERVAL_MS=11000"));
  const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
  assert.match(home,/HOME_SHORTCUTS as APPS/);
