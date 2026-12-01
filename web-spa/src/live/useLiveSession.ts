@@ -562,9 +562,10 @@ export function useLiveSession(config:Config){
   const s=sessionRef.current;if(!s){if(!attempt.failed)setState("ended");return null}
   clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);
   cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");setState("ending");setStatus("正在結束…");
-  const item=snapshot("user-stop");
+  let item:ReturnType<typeof snapshot>=null;
+  try{item=snapshot("user-stop")}
+  finally{await closeSession(s,"user-stop")}
   const finishedConfig=configRef.current,guestMode=guestModeRef.current;
-  await closeSession(s,"user-stop");
   // A conversation page can close as soon as the voice transport and local
   // transcript are saved; AI reports and memory updates continue without
   // holding the user on the ended conversation screen.
@@ -620,17 +621,19 @@ export function useLiveSession(config:Config){
  },[]);
  useEffect(()=>{
   mountedRef.current=true;
-  return ()=>{
+  const leave=()=>{
    mountedRef.current=false;
    if(attemptRef.current)attemptRef.current.active=false;
    const session=sessionRef.current;
    clearGuestTimer();guestDeadlineRef.current=0;
    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();
    if(!session)return;
-   // Preserve the final completed transcript before closing the active transport.
-   snapshot("page-leave");
-   void closeSession(session,"page-leave");
+   // Storage failures must never prevent releasing the microphone or connection.
+   try{snapshot("page-leave")}
+   finally{void closeSession(session,"page-leave")}
   };
+  window.addEventListener?.("pagehide",leave);
+  return ()=>{window.removeEventListener?.("pagehide",leave);leave()};
  },[closeSession,snapshot]);
  return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }

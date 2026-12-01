@@ -11,8 +11,8 @@ export function recordVocab(id:string,correct:boolean,language:LearningLanguageC
  data[id]={seen:old.seen+1,correct:old.correct+(correct?1:0),correctStreak:streak,lastSeenAt:now,nextReviewAt:now+(correct?reviewIntervalDays(streak):1)*86400000};write(data,language);return data[id]
 }
 export function vocabStats(ids:string[],language:LearningLanguageCode="en"){
- const now=Date.now();let due=0,newCount=0,learning=0,mastered=0;
- ids.forEach(id=>{const p=vocabProgress(id,language);if(!p.seen)newCount++;else{if(p.correctStreak>=3)mastered++;else learning++;if(p.nextReviewAt<=now)due++}});
+ const now=Date.now(),snapshot=vocabProgressSnapshot(language);let due=0,newCount=0,learning=0,mastered=0;
+ ids.forEach(id=>{const p=snapshot[id]||{seen:0,correct:0,correctStreak:0,lastSeenAt:0,nextReviewAt:0};if(!p.seen)newCount++;else{if(p.correctStreak>=3)mastered++;else learning++;if(p.nextReviewAt<=now)due++}});
  return{total:ids.length,due,newCount,learning,mastered}
 }
 export function dueVocabulary(ids:string[],language:LearningLanguageCode="en"){const now=Date.now();return ids.filter(id=>{const p=vocabProgress(id,language);return p.seen>0&&p.nextReviewAt<=now})}

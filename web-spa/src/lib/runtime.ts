@@ -118,8 +118,8 @@ export function setGeminiVerified(value:boolean){if(value)localStorage.setItem("
 export function saveGeminiKey(value:string,remember:boolean){setGeminiVerified(false);localStorage.removeItem("crew_gemini_api_key");sessionStorage.removeItem("crew_gemini_api_key_session");(remember?localStorage:sessionStorage).setItem(remember?"crew_gemini_api_key":"crew_gemini_api_key_session",value.trim());emitGeminiKeyChanged()}
 export function clearGeminiKey(){setGeminiVerified(false);localStorage.removeItem("crew_gemini_api_key");sessionStorage.removeItem("crew_gemini_api_key_session");emitGeminiKeyChanged()}
 export function history(name:string){try{return JSON.parse(localStorage.getItem("crew_history_"+name)||"[]")}catch{return[]}}
-export function addHistory(name:string,item:any){const id=item.id||Date.now(),list=history(name).filter((x:any)=>String(x?.id)!==String(id));list.unshift({...item,id,ts:item.ts||new Date().toISOString()});localStorage.setItem("crew_history_"+name,JSON.stringify(list.slice(0,30)));return list}
+export function addHistory(name:string,item:any){const id=item.id||Date.now(),list=history(name).filter((x:any)=>String(x?.id)!==String(id));list.unshift({...item,id,ts:item.ts||new Date().toISOString()});try{localStorage.setItem("crew_history_"+name,JSON.stringify(list.slice(0,30)))}catch{/* Storage is best effort. */}return list}
 export function lastLive(name:string){try{return JSON.parse(localStorage.getItem("crew_live_last_"+name)||"null")}catch{return null}}
-export function saveLive(name:string,item:any){localStorage.setItem("crew_live_last_"+name,JSON.stringify(item));addHistory(name,item)}
+export function saveLive(name:string,item:any){try{localStorage.setItem("crew_live_last_"+name,JSON.stringify(item))}catch{/* Storage is best effort. */}addHistory(name,item)}
 export function vocabularyLevel(){const s=Number(localStorage.getItem("crew_vocab_score")||50);return s<=20?"Pre-A1":s<=40?"A1":s<=60?"A2":s<=80?"B1":"B2+"}
 
