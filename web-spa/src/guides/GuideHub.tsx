@@ -1,3 +1,4 @@
+import "./guides.css";
 import {Arrow} from "../components/Arrow";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";

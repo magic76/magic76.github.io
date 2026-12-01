@@ -89,7 +89,9 @@ const ssgRouteEntries={
  "/games/twenty-questions":["src/games/CrewPlayGamePage.tsx"],
  "/games/reversi":["src/games/CrewPlayGamePage.tsx"],
  "/games/mystery":["src/games/CrewPlayGamePage.tsx"],
- "/teacher":["src/teacher/PracticePage.tsx"]
+ "/teacher":["src/teacher/TeacherLayout.tsx","src/teacher/PracticePage.tsx"],
+ "/story":["src/story/StoryLayout.tsx","src/story/ShelfPage.tsx"],
+ "/fortune":["src/fortune/FortuneLayout.tsx","src/fortune/HomePage.tsx"]
 };
 function routeCssLinks(route){
  const visited=new Set(),cssFiles=new Set();
@@ -101,7 +103,7 @@ function routeCssLinks(route){
   for(const dependency of entry.imports||[])visit(dependency);
   for(const asset of entry.css||[])cssFiles.add(asset);
  }
- const entries=/^\/research\/[^/]+\/[^/]+$/.test(route)?["src/briefing/BriefingDetailPage.tsx"]:route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/ConfusingWordsPage.tsx"]:ssgRouteEntries[route]||[];
+ const entries=/^\/research\/[^/]+\/[^/]+$/.test(route)?["src/briefing/BriefingDetailPage.tsx"]:route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/TeacherLayout.tsx","src/teacher/ConfusingWordsPage.tsx"]:route.startsWith("/teacher/course/")?["src/teacher/TeacherLayout.tsx","src/teacher/CoursePage.tsx"]:route.startsWith("/guides/")?["src/guides/GuidePage.tsx"]:ssgRouteEntries[route]||[];
  for(const entry of entries)visit(entry);
  let links="";
  for(const asset of cssFiles){

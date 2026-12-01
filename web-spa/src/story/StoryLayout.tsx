@@ -1,3 +1,4 @@
+import "../../../features/story/styles.css";
 import {Outlet,useMatch} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {AppChrome} from "../components/AppChrome";

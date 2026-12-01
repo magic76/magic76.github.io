@@ -1,3 +1,4 @@
+import "./guides.css";
 import {Arrow} from "../components/Arrow";
 import {useEffect} from "react";
 import {Link,useParams} from "react-router-dom";
