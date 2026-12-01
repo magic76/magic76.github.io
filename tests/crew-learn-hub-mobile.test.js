@@ -166,3 +166,12 @@ test("only the existing AI pronunciation entry receives the featured frame",()=>
  assert.match(css,/\.crew-learn-teacher-shortcuts a\[href\$="\/teacher\/pronunciation"\]/);
  assert.match(css,/\.crew-learn-tool\[href\$="\/teacher\/pronunciation"\]\{[^}]*border-color:var\(--accent\)/);
 });
+
+test("AI pronunciation breathes only its decorative border and respects reduced motion",()=>{
+ const css=read("web-spa/src/pages/crewSections.css");
+ const frame=css.match(/\.crew-section-learn :is\(\.crew-learn-teacher-shortcuts a,\.crew-learn-tool\)\[href\$="\/teacher\/pronunciation"\]::after\{([^}]+)\}/)?.[1];
+ assert.ok(frame);
+ for(const declaration of ["position:absolute","border-radius:inherit","pointer-events:none","animation:crew-pronunciation-breathe 3s ease-in-out infinite"])assert.ok(frame.includes(declaration),declaration);
+ assert.match(css,/@keyframes crew-pronunciation-breathe\{0%,100%\{opacity:\.15\}50%\{opacity:\.75\}\}/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\s*\.crew-section-learn :is\(\.crew-learn-teacher-shortcuts a,\.crew-learn-tool\)\[href\$="\/teacher\/pronunciation"\]::after\{animation:none;opacity:\.35\}/);
+});
