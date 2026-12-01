@@ -154,7 +154,7 @@ test("visual replies stay in caption thread, no mode or button is required",()=>
  assert.match(live,/onVisualTurnComplete:inlineBoard\.finish/);
  assert.match(hook,/if\(!guestModeRef\.current\|\|guestVisualAllowed\)configRef\.current\.onVisualTurnComplete\?\.\(turn,/);
  assert.match(live,/visualReply=\{showVisual\?visualReplyProps/);
- assert.match(hook,/attempt\.captionOffset\+turnsRef\.current\.length-1/);
+ assert.match(hook,/attempt\.captionOffset\+currentCaptionsRef\.current\.length-1/);
  assert.match(bubble,/visualReply\?\.render\(turn\.index\)/);
  assert.match(bubble,/visualReply\?\.render\("stream"\)/);
  assert.match(bubble,/if\(!followRef\.current\)return/);
