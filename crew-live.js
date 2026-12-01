@@ -722,6 +722,7 @@
         self.openingSettled=true;
         self.openingDecision=attempt.openingQuoteAccepted?"opening-audio-timeout":"article-timeout";
         self._releaseOpeningProtection(attempt);
+        if(!self.modelSpeaking&&!self.hasPendingPlayback()&&self.options.onSpeaking)self.options.onSpeaking(false);
         self._status(attempt.openingQuoteAccepted?"老師開場逾時，可以直接朗讀":"老師尚未顯示短文，請重新出題");
         return;
       }
@@ -1292,9 +1293,11 @@
           self._sendOpening(attempt,"The initial reading article has not been displayed. Now call render_reply with exactly one quote containing the full fresh paragraph for the requested topic and initial difficulty. Do not repeat the welcome. Briefly invite the learner to read after the tool succeeds.");
           return;
         }
+        var articleMissing=attempt.openingProtected&&self._expectsOpeningQuote(attempt)&&!attempt.openingQuoteAccepted;
+        if(articleMissing)self.openingDecision="article-missing";
         self._releaseOpeningProtection(attempt);
         if(self.options.onSpeaking)self.options.onSpeaking(false);
-        self._status(self.textOnly?"可以繼續輸入訊息":"你可以直接繼續說");
+        self._status(articleMissing?"老師尚未顯示短文，請重新出題":self.textOnly?"可以繼續輸入訊息":"你可以直接繼續說");
       });
     }
   };
