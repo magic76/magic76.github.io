@@ -506,10 +506,10 @@ test("five-minute trial stays consistent across Worker grants and client hard de
  const config=fs.readFileSync(path.join(root,"web-spa/src/lib/guestTrial.ts"),"utf8");
  assert.match(backend,/const SESSION_SECONDS=300;/);
  assert.match(backend,/const MEMBER_TRIAL_LIMIT=5;/);
- assert.match(backend,/expireTime:discussion\?new Date\(now\+DISCUSSION_SECONDS\*1000\+10000\)\.toISOString\(\):new Date\(now\+310000\)/);
- assert.match(backend,/newSessionExpireTime:new Date\(now\+30000\)/);
+ assert.match(backend,/expireTime:deadline\?new Date\(deadline\+10000\)\.toISOString\(\):discussion\?new Date\(now\+DISCUSSION_SECONDS\*1000\+10000\)\.toISOString\(\):new Date\(now\+310000\)/);
+ assert.match(backend,/newSessionExpireTime:deadline\?new Date\(Math\.min\(now\+30000,deadline\)\)\.toISOString\(\):new Date\(now\+30000\)/);
  assert.match(worker,/five-minute Guest Trial Worker/);
- assert.match(starter,/data\.seconds!==300/);
+ assert.match(starter,/data\.seconds>300/);
  assert.match(hook,/Math\.min\(300000/);
  assert.match(hook,/Math\.min\(300,grant\.seconds\|\|300\)/);
  assert.match(hook,/left>0&&left<=10/);

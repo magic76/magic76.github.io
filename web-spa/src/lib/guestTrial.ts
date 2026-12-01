@@ -10,12 +10,12 @@ export const GUEST_TOKEN_ENDPOINT=typeof window!=="undefined"&&
 export function guestTrialDiscoveryEnabled():boolean{
  return typeof window!=="undefined"&&(!isCrewAndroidShell()||["https://koolo.app","https://www.koolo.app"].includes(window.location.origin));
 }
-export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;trial?:{used:number;limit:number}};
+export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;trial?:{used:number;limit:number;resumeUntil?:number}};
 export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0}
 export type GuestDiscussionGrant=GuestTrialGrant&{partnerToken:string;translationSession?:string;member?:boolean};
 export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/discussion");
 export type GuestTeacherVisualMode="reply"|"course"|"reading";
-export type GuestTrialGrant={token:string;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode};
+export type GuestTrialGrant={token:string;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number};
 // Share one in-flight GET across the home guide and Live entry. No token, proof,
  // account data or POST response is cached. Short TTL keeps operator disable responsive.
 let pendingConfig:Promise<GuestTrialConfig>|null=null;
@@ -38,7 +38,7 @@ export async function fetchGuestTrialConfig():Promise<GuestTrialConfig>{
      ...(value.dailyQuota===true?{dailyQuota:true}:{}),
      ...(value.dailyQuota===true&&value.discussionSeconds===180?{discussionSeconds:180}:{}),
       ...(Number.isInteger(value.trial?.used)&&Number.isInteger(value.trial?.limit)&&value.trial.limit>0&&value.trial.used>=0&&value.trial.used<=value.trial.limit
-       ?{trial:{used:value.trial.used,limit:value.trial.limit}}:{})}:{enabled:false};
+       ?{trial:{used:value.trial.used,limit:value.trial.limit,...(Number.isFinite(value.trial.resumeUntil)&&value.trial.resumeUntil>Date.now()?{resumeUntil:value.trial.resumeUntil}:{})}}:{})}:{enabled:false};
  }catch{return {enabled:false}}
  })().then(config=>{cachedConfig=config;cachedAt=Date.now();return config}).finally(()=>{pendingConfig=null});
  return pendingConfig;

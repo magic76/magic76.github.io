@@ -210,7 +210,7 @@ export function HomePage(){
    <HomePortal shortsFeed={shortsFeed}/>
    <div className="crew-home-world-inner">
     <DailyTopicCards variant="desktop"/>
-    {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0)?<section className="crew-home-start" aria-label={t("start")}>
+    {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0&&!(Number(trial.resumeUntil)>Date.now()))?<section className="crew-home-start" aria-label={t("start")}>
      <Link to="/account#settings-gemini" className="crew-home-start-option crew-home-start-byok" onClick={()=>trackUsageEvent("home_entry_click","settings")}>
       <span className="crew-home-start-symbol" aria-hidden="true"><Icon name="sparkles"/></span>
       <span className="crew-home-start-copy"><strong>{t("setup.title")}</strong><small>{t("setup.shortDesc")}</small></span>
