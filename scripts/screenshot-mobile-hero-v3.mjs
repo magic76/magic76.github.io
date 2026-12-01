@@ -25,7 +25,7 @@ const url="http://127.0.0.1:"+server.address().port+"/";
 const bin=["chromium","chromium-browser","google-chrome"].find(name=>spawnSync("which",[name],{encoding:"utf8"}).status===0);
 const executablePath=bin?spawnSync("which",[bin],{encoding:"utf8"}).stdout.trim():undefined;
 const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:["--no-sandbox","--disable-dev-shm-usage"]});
-const labels=["learn","zoe","friends","game","pronunciation"];
+const labels=["learn","pronunciation","zoe","friends","game"];
 const report=[];
 try{
  for(const width of [390,360]){
@@ -149,7 +149,7 @@ try{
  await desktop.screenshot({path:join(output,"1440-desktop-unchanged.png"),animations:"disabled"});
  await desktop.close();
 
- // Actual Chromium motion record: auto advance Learn->Zoe, then dot navigation,
+ // Actual Chromium motion record: auto advance Learn->Pronunciation, then dot navigation,
  // touch swipe and return to Learn. All recorded with animation enabled.
  const movieContext=await browser.newContext({
   viewport:{width:390,height:844},deviceScaleFactor:1,locale:"zh-TW",hasTouch:true,
@@ -162,10 +162,10 @@ try{
  if(firstArt==="none")throw Error("Hero entrance animation absent with reduced motion off");
  const nearDrift=await moviePage.evaluate(()=>getComputedStyle(document.querySelector(".cmh-slide-learn .cmh-sparks"),"::before").animationName);
  if(!nearDrift.includes("cmh-dust-near"))throw Error("Colored motes do not drift on motion-enabled pages: "+nearDrift);
- await moviePage.waitForFunction(()=>document.querySelector(".cmh-slide.cmh-zoe")?.getAttribute("data-active")==="true",null,{timeout:12500});
+ await moviePage.waitForFunction(()=>document.querySelector(".cmh-slide-pronunciation")?.getAttribute("data-active")==="true",null,{timeout:7500});
  await moviePage.waitForTimeout(1100);
  const movieDots=moviePage.locator(".cmh-carousel-dots button");
- await movieDots.nth(2).click();
+ await movieDots.nth(labels.indexOf("friends")).click();
  await moviePage.waitForFunction(()=>document.querySelector(".cmh-slide-friends")?.getAttribute("data-active")==="true");
  await moviePage.waitForTimeout(1550);
  await moviePage.locator(".cmh-carousel-viewport").evaluate(node=>{
@@ -192,7 +192,7 @@ try{
  // Check that manual selection remains stopped after > one auto interval.
  const pauseContext=await browser.newContext({viewport:{width:390,height:844},locale:"zh-TW",reducedMotion:"no-preference"});
  const pausePage=await pauseContext.newPage();await pausePage.goto(url,{waitUntil:"domcontentloaded"});
- await pausePage.locator(".cmh-carousel-dots button").nth(3).click();
+ await pausePage.locator(".cmh-carousel-dots button").nth(labels.indexOf("game")).click();
  await pausePage.waitForTimeout(5600);
  if(await pausePage.locator(".cmh-slide-game").getAttribute("data-active")!=="true")throw Error("Manual slide failed to pause autoplay");
  await pauseContext.close();

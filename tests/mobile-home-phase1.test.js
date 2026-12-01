@@ -58,9 +58,12 @@ test("six one-tap app destinations, one Shorts strip and one daily recommendatio
 test("the phone hero is five real one-tap slides with the teacher in the first slot",()=>{
  const page=read("web-spa/src/pages/MobileHomePage.tsx");
  const css=read("web-spa/src/pages/mobileHome.css");
- assert.match(page,/SLIDES=\["learn","zoe","friends","game","pronunciation"\]/);
- assert.match(page,/CAROUSEL_INTERVAL_MS=11000/);
- assert.ok(page.indexOf('<section className="cmh-slide cmh-slide-learn"')<page.indexOf('<section className={"cmh-slide cmh-zoe"'));
+ assert.match(page,/SLIDES=\["learn","pronunciation","zoe","friends","game"\]/);
+ assert.match(page,/CAROUSEL_INTERVAL_MS=5000/);
+ const teacher=page.indexOf('<section className="cmh-slide cmh-slide-learn"');
+ const pronunciation=page.indexOf('<section className="cmh-slide cmh-slide-pronunciation"');
+ const zoe=page.indexOf('<section className={"cmh-slide cmh-zoe"');
+ assert.ok(teacher>=0&&teacher<pronunciation&&pronunciation<zoe);
  assert.match(page,/className="cmh-slide cmh-slide-learn" data-active=\{activeSlide===0\} aria-hidden=\{activeSlide!==0\}/);
  assert.match(page,/<Link to="\/teacher\/live" tabIndex=\{activeSlide===0\?0:-1\}/);
  assert.match(page,/cmh-carousel-track/);

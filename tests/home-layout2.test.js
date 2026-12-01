@@ -9,8 +9,8 @@ const rail=read("web-spa/src/pages/HomeModeRail.tsx");
 const css=read("web-spa/src/pages/homeLayout2.css");
 
 test("Desktop Layout 2 stays fixed while mobile restores the five-slide carousel",()=>{
- assert.match(mobile,/const SLIDES=\["learn","zoe","friends","game","pronunciation"\]/);
- assert.match(mobile,/const CAROUSEL_INTERVAL_MS=11000/);
+ assert.match(mobile,/const SLIDES=\["learn","pronunciation","zoe","friends","game"\]/);
+ assert.match(mobile,/const CAROUSEL_INTERVAL_MS=5000/);
  assert.match(mobile,/className="cmh-carousel"/);
  assert.match(mobile,/className="cmh-carousel-dots"/);
  assert.doesNotMatch(mobile,/cmh-layout2-hero|cmh-layout2-other|cmh-layout2-primary/);
@@ -66,7 +66,7 @@ test("Mobile home omits quota, preserves carousel/fortune/apps order and friend 
  }
  const friendActions=mobile.slice(mobile.indexOf('className={"cmh-slide cmh-zoe"')).split('className="cmh-zoe-actions"')[1].split("</div>")[0];
  assert.equal((friendActions.match(/className="cmh-zoe-primary"/g)||[]).length,1);
- assert.match(friendActions,/to="\/chat" state=\{\{openFriendDirectory:true\}\} tabIndex=\{activeSlide===1\?0:-1\} className="cmh-zoe-secondary"/);
+ assert.match(friendActions,/to="\/chat" state=\{\{openFriendDirectory:true\}\} tabIndex=\{activeSlide===2\?0:-1\} className="cmh-zoe-secondary"/);
  assert.match(mobile,/className="cmh-zoe-primary"/);
   assert.match(mobile,/className="cmh-zoe-primary"[^\n]*showcase29\.voice/);
  assert.match(mobile,/t\(friendResume\?"chatChoices\.resume":"showcase29\.voice"\)/);
