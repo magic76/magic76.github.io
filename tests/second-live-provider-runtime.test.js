@@ -93,6 +93,39 @@ test("6.5-second silent WS request times out into HTTP fallback",async()=>{
  assert.equal(h.stats().httpTranslations,1);
  h.api.stopAuxiliarySession();
 });
+test("queued translation ignores late output and close events from its timed-out socket",async t=>{
+ const sent=[];
+ const h=harness({clock:true,send:(session,prompt)=>sent.push({session,sentence:JSON.parse(prompt).sentence})});
+ const shown=[];
+ const translate=sentence=>h.api.translateWithProvider(sentence,"en","zh-TW",value=>shown.push(value),new AbortController().signal);
+ h.api.startAuxiliarySession();
+ t.after(()=>h.api.stopAuxiliarySession());
+ const first=translate("first sentence");
+ const second=translate("second sentence");
+ await settle();
+ assert.deepEqual(sent.map(call=>call.sentence),["first sentence"]);
+ const oldSession=sent[0].session;
+ const deadline=[...h.timeouts.values()].find(timer=>timer.delay===6500);
+ assert.ok(deadline,"first request has a deadline");
+ deadline.fn();
+ assert.equal(await first,"HTTP translation");
+ await settle();
+ assert.deepEqual(sent.map(call=>call.sentence),["first sentence","second sentence"]);
+ const current=sent[1].session;
+ assert.notEqual(current,oldSession,"queued request must use a fresh connection");
+ assert.ok(oldSession.stops>0,"timed-out connection is closed");
+
+ oldSession.options.onGenerationComplete(JSON.stringify({translation:"舊譯文"}));
+ oldSession.options.onState("stopped");
+ oldSession.options.onError(new Error("late connection error"));
+ oldSession.options.onTerminal();
+ current.options.onGenerationComplete(JSON.stringify({translation:"新譯文"}));
+ assert.equal(await second,"新譯文");
+ assert.deepEqual(shown,["HTTP translation","新譯文"]);
+ assert.equal(await translate("second sentence"),"新譯文","only the matching translation is cached");
+ assert.equal(sent.length,2);
+ assert.equal(h.stats().httpTranslations,1,"only the timed-out request needs HTTP fallback");
+});
 for(const payload of ["not json",'{"missing":"translation"}','{"translation":"这个"}']){
  test("malformed or unsafe translation "+payload+" falls back without displaying garbage",async()=>{
   const h=harness({send:session=>session.options.onGenerationComplete(payload)});

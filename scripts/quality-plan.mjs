@@ -53,6 +53,12 @@ export function plan(paths, available) {
     if (p.startsWith(source) && !/^web-spa\/src\/(?:live|teacher|friends|fortune|games|story|timeline|guides|i18n)\//.test(p)) add('shared','live','teacher','friends');
     if (/^(?:crew\.js|crew\.css|crew-live-ui\.js|features\/)/.test(p)) add('shared','live');
   }
+  if (paths.includes('web-spa/src/live/secondLiveProvider.ts')) {
+    for (const name of ['second-live-provider.test.js','second-live-provider-runtime.test.js']) {
+      if (available.has(name)) selected.add('tests/'+name);
+      else missing.push(name);
+    }
+  }
   if (names.has('teacher')) {
     if (!available.has('english-self-study-history.test.js')) missing.push('english-self-study-history.test.js');
     else selected.add('tests/english-self-study-history.test.js');
