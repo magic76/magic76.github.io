@@ -1581,5 +1581,41 @@ test("AI reading opening timeout never tells the teacher to wait silently for le
   assert.equal(session.interruptPending,false);
   assert.equal(session.getHealthSnapshot().openingDecision,"article-timeout");
   assert.equal(socket.sent.filter(m=>m.clientContent).length,1);
+  session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(.2)}});
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.audio).length,0,"timeout must not expose the microphone before a passage");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+
+test("AI reading never sends microphone frames without a quote and can retry in the same session",async()=>{
+ resetSockets();const {deps}=makeDeps([]);
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,
+  openingPrompt:"Generate an article",protectOpening:true,requireOpeningAudio:true,openingRequiresQuote:true,
+  tools:[{functionDeclarations:[{name:"render_reply",description:"Display article",parameters:{type:"OBJECT",properties:{}}}]}],
+  onToolCall:call=>({ok:true,displayed:call.args.blocks[0].kind==="quote"})});
+ const starting=session.start(),socket=await waitForSocket(0);
+ const openings=()=>socket.sent.filter(m=>m.clientContent);
+ const noise=()=>session.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(.2)}});
+ const audio=()=>socket.sent.filter(m=>m.realtimeInput?.audio);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  for(let i=0;i<3;i++){
+   socket.message({serverContent:{turnComplete:true}});await wait(10);
+  }
+  assert.equal(openings().length,3,"bounded automatic retry after completed empty turns");
+  assert.equal(session.activeAttempt.openingProtected,false,"explicit retry remains available");
+  assert.equal(session.getHealthSnapshot().openingDecision,"article-missing");
+  noise();assert.equal(audio().length,0);
+  assert.equal(session.retryOpeningArticle(),true);
+  assert.equal(session.retryOpeningArticle(),false,"do not overlap retry turns");
+  assert.equal(openings().length,4);
+  assert.equal(session.activeAttempt.openingProtected,true);
+  socket.message({toolCall:{functionCalls:[{id:"article",name:"render_reply",args:{blocks:[{kind:"quote",parts:["A fresh paragraph."]}]}}]},serverContent:{turnComplete:true}});
+  await wait(10);noise();assert.equal(audio().length,0,"wait for the spoken invitation too");
+  socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(2400).toString("base64")}}]},turnComplete:true}});
+  await session.waitForPlaybackDrain(1000);await wait(50);
+  assert.equal(session.activeAttempt.openingProtected,false);
+  noise();assert.equal(audio().length,1);
+  assert.equal(MockWebSocket.instances.length,1,"no additional session or guest grant");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
