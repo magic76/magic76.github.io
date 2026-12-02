@@ -54,7 +54,7 @@ export function markedReadingParts(passage:string,findings:ReadonlyArray<Pronunc
   }
  }
  const words=new Map<number,string>();
- if(selectWords)for(const match of passage.matchAll(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g))words.set(match.index,match[0]);
+ if(selectWords)for(const match of passage.matchAll(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g))words.set(match.index??0,match[0]);
  const parts:{text:string;marked:boolean;assessment?:"ERROR"|"REFINE";word?:string}[]=[];
  for(let start=0;start<passage.length;){
   const word=words.get(start);
