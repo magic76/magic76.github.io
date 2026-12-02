@@ -638,3 +638,26 @@ test("AI and custom pronunciation share all global target languages without rein
  assert.match(page,/language:target,nativeLanguage:s\.nativeLanguage,inputLanguageCodes/);
  assert.doesNotMatch(page,/English text to practice/);
 });
+
+test("English reading words preserve punctuation, contractions and diagnostic markings",()=>{
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/pronunciationFeedback.ts"),{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
+ const ctx={};vm.runInNewContext(source+"\nthis.api={markedReadingParts,selectedReadingWordLesson};",ctx);
+ const {markedReadingParts,selectedReadingWordLesson}=ctx.api;
+ const passage="I'm re-reading this, this time.";
+ const findings=[{word:"reading",status:"ERROR"},{word:"this",status:"REFINE"}];
+ const parts=markedReadingParts(passage,findings,true);
+ assert.equal(parts.map(part=>part.text).join(""),passage);
+ assert.equal(JSON.stringify(parts.filter(part=>part.word).map(part=>part.word)),JSON.stringify(["I'm","re-reading","this","this","time"]));
+ assert.equal(parts.find(part=>part.word==="re-reading").assessment,"ERROR");
+ assert.equal(parts.filter(part=>part.word==="this").every(part=>part.assessment==="REFINE"),true);
+ assert.equal(markedReadingParts(passage,findings).some(part=>part.word),false);
+ const lesson=selectedReadingWordLesson(passage,["re-reading","this"]);
+ assert.match(lesson,/even if it was pronounced correctly or not read yet/);
+ assert.match(lesson,/not ERROR, REFINE or UNCERTAIN assessment rows/);
+ assert.ok(lesson.endsWith(JSON.stringify({passage,words:["re-reading","this"]})));
+ assert.match(page,/aria-pressed=\{selectedWords\.includes\(word\.toLowerCase\(\)\)\}/);
+ assert.match(page,/if\(!canSend\|\|!marks\.pending\|\|!visibleReading\)return/);
+ assert.match(page,/if\(sendWordLesson\(selectedReadingWordLesson\(visibleReading,words\)\)\)/);
+ assert.match(page,/words\.forEach\(word=>marks\.requested\.add\(word\)\)/);
+ assert.match(page,/passageRef\.current=next;\s*resetWordMarks\(\)/);
+});
