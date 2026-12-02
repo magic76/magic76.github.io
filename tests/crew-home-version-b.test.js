@@ -6,7 +6,7 @@ const locales=["zh-TW","en","de","es","fr","id","ja","ko","pt-BR","th","vi"];
 test("B: the one CTA has a Zoe portrait, honest per-role text and direct destinations",()=>{
  const src=read("web-spa/src/pages/HomePortal.tsx"),rail=read("web-spa/src/pages/HomeModeRail.tsx");
  assert.equal((src.match(/className="crew-portal-cta"/g)||[]).length,1);
- assert.match(src,/const HOME_ZOE=ZOE\+"&from=home&chat=text"/);
+ assert.match(src,/const HOME_ZOE=ZOE\+"&from=home"/);
  assert.match(src,/const destination=exhausted\?"\/account#settings-gemini":shortsDestination/);
  assert.match(src,/friendId==="zoe"\?HOME_ZOE/);
  assert.match(src,/const teacherDestination=exhausted\?"\/account#settings-gemini"/);
@@ -41,15 +41,15 @@ test("B: intent warming and feedback are only UI/network hint, not privilege esc
 test("B: homepage referrals frontload the existing manual guest gate, focus only after validation",()=>{
  const live=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const starter=read("web-spa/src/live/GuestLiveStarter.tsx");
- assert.match(live,/params.get\("from"\)==="home"&&HOME_FRIEND_IDS.includes\(params.get\("id"\)\|\|""\)&&!shortsPost&&!textFirst&&!geminiKey\(\)/);
+ assert.match(live,/params.get\("from"\)==="home"&&HOME_FRIEND_IDS.includes\(params.get\("id"\)\|\|""\)&&!shortsPost&&!geminiKey\(\)/);
  const identity=live.indexOf('className={"friend-live-avatar "'),first=live.indexOf('homeFirstAction?<div className="friend-shorts-first-action"'),switcher=live.indexOf('<LanguageModePicker role="friend"');
  assert.ok(identity>=0&&identity<first&&first<switcher);
- assert.match(live,/\(textFirst\|\|!shortsPost\)&&!homeFirstAction\?voiceStart:null/);
+ assert.match(live,/!shortsPost&&!homeFirstAction\?voiceStart:null/);
  assert.match(live,/\{homeFirstAction\?<div className="friend-shorts-first-action"[^\n]*\{voiceStart\}<\/div>:null\}/);
  assert.match(live,/focusStartOnVerified=\{homeFirstAction\}/);
  assert.match(starter,/phase==="ready"&&challenge\)startButton.current\?\.focus\(\{preventScroll:true\}\)/);
  assert.match(starter,/<button ref=\{startButton\} type="button" className="btn" disabled=\{!challenge\} onClick=\{\(\)=>void begin\(\)\}\>/);
- assert.match(starter,/async function begin\(textOnly=false\)/);
+ assert.match(starter,/async function begin\(\)/);
  assert.match(starter,/getUserMedia\(\{audio:true\}\)/);
 });
 

@@ -63,7 +63,7 @@ test("eleven localized hero/title/quick-entry strings; keep returning-friend pat
  }
 });
 
-test("homepage has one chat action and suggestions are optional inside text chat",()=>{
+test("homepage has one chat action and suggestions are optional inside voice calls",()=>{
  const desktopHome=read(base+"DesktopHomePage.tsx");
  const mobileHero=mobile.slice(mobile.indexOf('cmh-slide cmh-zoe'),mobile.indexOf('cmh-slide cmh-slide-friends'));
  const desktopHero=desktopHome.slice(desktopHome.indexOf('className="kdh-hero-content"'),desktopHome.indexOf('className="kdh-hero-visual"'));
@@ -89,7 +89,7 @@ test("homepage has one chat action and suggestions are optional inside text chat
  }
  const conversation=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const composer=read("web-spa/src/friends/FriendUnifiedComposer.tsx");
- assert.match(conversation,/showHomeStarters=fromHome&&!live\.micEnabled&&\(textFirst\|\|active\)&&live\.turns\.length===0/);
+ assert.match(conversation,/showHomeStarters=fromHome&&voiceConnected&&live\.turns\.length===0/);
  assert.match(conversation,/\.\.\.homeStarters\]\.filter/);
  assert.match(composer,/quick\.map\(value=>.*onClick=\{\(\)=>void send\(value\)\}/);
 });

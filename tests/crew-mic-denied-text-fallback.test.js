@@ -3,37 +3,28 @@ const root=path.join(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 const locales=["zh-TW","en","ja","es","pt-BR","id","ko","fr","de","vi","th"];
 
-test("friend guest can use verified text-first Live without microphone; error controls retain the same-friend text link",()=>{
+test("friend guest requires microphone verification before Live and has no pure text branch",()=>{
  const guest=read("web-spa/src/live/GuestLiveStarter.tsx");
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
- assert.match(friend,/onTextGrant=\{async grant=>/);
- assert.match(friend,/textFallback=\{textFirst\?undefined:textHref\}/);
- assert.match(guest,/onTextGrant\?:\(grant:GuestTrialGrant\)=>Promise<void>/);
- assert.match(guest,/if\(!textOnly\)\{/);
- assert.match(guest,/await \(textOnly&&onTextGrant\?onTextGrant:onGrant\)\(data\)/);
- assert.match(guest,/phase==="error"&&role==="friend"&&onTextGrant&&challenge/);
+ assert.match(friend,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
+ assert.doesNotMatch(friend,/onTextGrant|textFallback|textFirst/);
+ assert.doesNotMatch(guest,/textOnly|onTextGrant|textFallback|begin\(true\)/);
+ assert.ok(guest.indexOf('navigator.mediaDevices.getUserMedia({audio:true})')<guest.indexOf('fetch(GUEST_TOKEN_ENDPOINT'));
+ assert.match(guest,/await onGrant\(data\)/);
  assert.match(guest,/disabled=\{!challenge\}/);
 });
-
-test("teacher lesson error prefers same-teacher text practice, except Fortune",()=>{
+test("teacher lesson and fortune use voice recovery without alternate text routes",()=>{
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  const guest=read("web-spa/src/live/GuestLiveStarter.tsx");
- assert.match(teacher,/const alternateParams=new URLSearchParams\(p\)/);
- assert.match(teacher,/alternateParams\.set\("chat","text"\)/);
- assert.match(teacher,/const alternateHref="\/teacher\/live\?"\+alternateParams\.toString\(\)/);
- assert.match(teacher,/<GuestLiveStarter role="teacher"[^>]*textFallback=\{p\.has\("fortune"\)\|\|course\?\.specialty\?undefined:\{href:alternateHref,name:profile\.name\}\}/);
+ assert.doesNotMatch(teacher,/alternateParams|alternateHref|textFallback|TeacherTextCourseChat/);
  assert.match(teacher,/const fortuneKind:FortuneSpeakingKind\|null=p\.get\("fortune"\)/);
- assert.match(guest,/role==="teacher"\?"guestTrial\.practiceByText":"guestTrial\.chatByText"/);
- assert.doesNotMatch(teacher,/textFallback=\{fortuneKind\?/);
- const query=new URLSearchParams("mode=course&lesson=daily_u1_l1&teacher=emma&fortune=other");
- query.set("chat","text");
- assert.equal("/teacher/live?"+query.toString(),"/teacher/live?mode=course&lesson=daily_u1_l1&teacher=emma&fortune=other&chat=text");
+ assert.match(teacher,/<GuestLiveStarter role="teacher"/);
+ assert.match(guest,/guestTrial\.retryMic/);
 });
-
 test("microphone guidance appears only after denied getUserMedia; other callers need no text fallback",()=>{
  const guest=read("web-spa/src/live/GuestLiveStarter.tsx");
- const before=guest.slice(0,guest.indexOf("async function begin(textOnly=false)"));
- const after=guest.slice(guest.indexOf("async function begin(textOnly=false)"));
+ const before=guest.slice(0,guest.indexOf("async function begin()"));
+ const after=guest.slice(guest.indexOf("async function begin()"));
  assert.doesNotMatch(before,/getUserMedia\(/);
  assert.doesNotMatch(before,/navigator\.permissions/);
  assert.match(after,/navigator\.mediaDevices\.getUserMedia\(\{audio:true\}\)/);

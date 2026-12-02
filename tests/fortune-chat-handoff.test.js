@@ -38,17 +38,18 @@ test("failed card lookup still uses the correct cached reading or gives explicit
  assert.match(missing,/TODAY fortune/);
  assert.doesNotMatch(missing,/1985-07-06|04:10/);
 });
-test("only the explicit fortune route auto-sends a follow-up; restored and ordinary conversations stay opt-in",()=>{
+test("explicit fortune route provides the follow-up as a voice opening, not an auto-sent text message",()=>{
  const page=read("web-spa/src/friends/FriendLiveConversation.tsx"),panel=read("web-spa/src/live/TextChatPanel.tsx");
  assert.match(page,/const dailyHandoff=Boolean\(dailyEntry&&params\.get\("from"\)==="fortune"\)/);
- assert.match(page,/autoStarter=\{dailyHandoff&&textFirst\?fortuneContinue:undefined\}/);
+ assert.match(page,/conversationHint:fortuneContinue\|\|gameRoundStarter/);
+ assert.doesNotMatch(page,/autoStarter=|textFirst/);
  assert.match(page,/dailyHandoff=Boolean\(dailyEntry/);
  assert.match(page,/<FriendUnifiedComposer live=\{live\}/);
  assert.match(panel,/if\(!historyReady\|\|!autoStarter\|\|autoSent\.current===sessionScope\|\|messages\.length\|\|draft\.trim\(\)\|\|readPendingTextDraft\(sessionScope\)\)return/);
  assert.match(panel,/autoSent\.current=sessionScope;void sendMessage\(autoStarter\)/);
  assert.match(panel,/setNextReplies\(isFriend\?\(replyFallback\|\|parsed\?\.replies\|\|"fallback"\):null\)/);
  const urls=read("web-spa/src/fortune/FortuneZoeReading.tsx");
- assert.match(urls,/from=fortune&chat=text&quote=daily&chart=/);
+ assert.match(urls,/from=fortune&quote=daily&chart=/);
  assert.match(urls,/"&kind="\+card\.kind/);
  assert.doesNotMatch(urls,/friendHref=.*(?:birthDate|birthTime|city|gender)/);
 });
