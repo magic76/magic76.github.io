@@ -10,7 +10,8 @@ export function grammarExplanation(id:string){
  const titleEn=extra?.en||lesson?.titleEn||"",titleZh=extra?.zh||lesson?.titleZh||titleEn;
  const level=extra?.level||lesson?.level||"";
  const returnHref="/teacher/course/grammar?"+(extra?"study=":"briefing=")+encodeURIComponent(id);
- return {titleEn,titleZh,level,material,returnHref,note:grammarReaderNote(id)};
+ const opening="[GRAMMAR OPENING] Explain "+titleEn+" now using a short concrete example. No greeting or diagnostic question; invite the learner to ask about the rule.";
+ return {titleEn,titleZh,level,material,returnHref,note:grammarReaderNote(id),opening};
 }
 export function grammarExplainHref(id:string,scroll:number){
  return "/teacher/live?intent=review&grammar="+encodeURIComponent(id)+"&scroll="+Math.max(0,Math.round(scroll));
