@@ -66,6 +66,10 @@ const linkedCssAssets=new Set(viteStylesheets.map(({href})=>href.slice(1)));
 const linkedAppStylesheet=[coreStylesheets[0],...viteStylesheets.filter(item=>item!==coreStylesheets[0])]
  .map(({href})=>'<link rel="stylesheet" href="'+href+'">').join("\n  ");
 const appTags=viteAssetTags.filter(tag=>!tag.includes('rel="stylesheet"')).join("\n  ");
+const linkedJsAssets=new Set(viteAssetTags.flatMap(tag=>{
+ const file=tag.match(/\b(?:href|src)="\/([^"]+\.js)"/)?.[1];
+ return file?[file]:[];
+}));
 
 // SSG sends fully rendered React.lazy markup, but Vite extracts each lazy
 // page's CSS to a separate chunk loaded only after hydration (FOUC).
@@ -96,7 +100,7 @@ const ssgRouteEntries={
  "/fortune":["src/fortune/FortuneLayout.tsx","src/fortune/HomePage.tsx"]
 };
 function routeCssLinks(route){
- const visited=new Set(),cssFiles=new Set();
+ const visited=new Set(),cssFiles=new Set(),jsFiles=new Set();
  function visit(name){
   if(visited.has(name))return;
   visited.add(name);
@@ -104,6 +108,7 @@ function routeCssLinks(route){
   if(!entry)throw Error("Vite manifest is missing "+name+" for "+route);
   for(const dependency of entry.imports||[])visit(dependency);
   for(const asset of entry.css||[])cssFiles.add(asset);
+  if(entry.file?.endsWith(".js"))jsFiles.add(entry.file);
  }
  const entries=/^\/research\/[^/]+\/[^/]+$/.test(route)?["src/briefing/BriefingDetailPage.tsx"]:route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/TeacherLayout.tsx","src/teacher/ConfusingWordsPage.tsx"]:route.startsWith("/teacher/course/")?["src/teacher/TeacherLayout.tsx","src/teacher/CoursePage.tsx"]:route.startsWith("/guides/")?["src/guides/GuidePage.tsx"]:ssgRouteEntries[route]||[];
  for(const entry of entries)visit(entry);
@@ -114,6 +119,14 @@ function routeCssLinks(route){
   const file=join(out,asset);
   if(!existsSync(file))throw Error("Missing route CSS: "+asset);
   links+=String.fromCharCode(10)+'<link rel="stylesheet" href="/'+asset+'">';
+ }
+ // Only the two critical first-visit destinations need early module discovery.
+ // Preload static dependencies, never dynamicImports or other route chunks.
+ if(route==="/"||route==="/learn")for(const asset of jsFiles){
+  if(linkedJsAssets.has(asset))continue;
+  if(!asset.startsWith("assets/")||asset.includes("..")||asset.includes("\\")||asset.includes("?"))throw Error("Invalid Vite JS asset "+asset);
+  if(!existsSync(join(out,asset)))throw Error("Missing route JS: "+asset);
+  links+=String.fromCharCode(10)+'<link rel="modulepreload" crossorigin href="/'+asset+'">';
  }
  return links;
 }
