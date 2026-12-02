@@ -2,7 +2,6 @@ import React from "react";
 import {createRoot,hydrateRoot} from "react-dom/client";
 import { BrowserRouter, HashRouter } from "react-router-dom";
 import "../../features/shared/design-system.css";
-import "../../features/teacher/styles.css";
 import "../../features/teacher/practice/styles.css";
 import "./styles.css";
 import "./motion.css";
