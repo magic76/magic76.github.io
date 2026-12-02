@@ -60,7 +60,7 @@ test("11 UI translations have accessible instructions and all topical meaning st
 test("Easy friend prompt is short, first-three-turn capped, isolated from other modes and worker budgeted",()=>{
  const live=read("web-spa/src/live/liveTextChat.ts");
  const start=live.indexOf("export function easyFriendTextReplyRule");
- const end=live.indexOf("\n\nexport type LiveTextAnswer",start);
+ const end=live.indexOf("\n\n/** Preserve the existing Worker budget",start);
  assert.ok(start>0&&end>start);
  const fn=stripTypeScriptTypes(live.slice(start,end),{mode:"strip"}).replace(/^export /,"");
  const scope={};
