@@ -788,6 +788,12 @@
   };
   LiveSession.prototype._fastOpeningFinish=function(attempt){
     if(!this._isActiveAttempt(attempt)||!attempt.openingProtected)return;
+    if(attempt.fastOpeningAudioSeen){
+      this.openingSettled=true;
+      this.openingDecision="spoken";
+      this._releaseOpeningProtection(attempt);
+      return;
+    }
     var hasPassage=this._fastOpeningHasPassage(attempt);
     this.openingSettled=true;
     this.openingDecision=hasPassage?"opening-audio-timeout":"article-timeout";
