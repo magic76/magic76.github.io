@@ -8,7 +8,7 @@ export function FreeGrammarPanel({locale,selectedId}:{locale:string;selectedId?:
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const topic=FREE_GRAMMAR_TOPICS.find(t=>t.id===selectedId);
  const location=useLocation();
- useLayoutEffect(()=>{if(selectedId){const top=grammarScroll(location.state?.grammarScroll);window.scrollTo({top:top??0,left:0,behavior:"instant"});if(top!==null){const frame=requestAnimationFrame(()=>window.scrollTo({top,left:0,behavior:"instant"}));return()=>cancelAnimationFrame(frame)}}},[selectedId,location.key]);
+ useLayoutEffect(()=>{if(selectedId){const top=grammarScroll(location.state?.grammarScroll);window.scrollTo({top:top??0,left:0,behavior:"instant"});if(top!==null){const frame=requestAnimationFrame(()=>window.scrollTo({top,left:0,behavior:"instant"}));return()=>cancelAnimationFrame(frame)}}},[selectedId,location.key,location.state?.grammarScroll]);
  if(selectedId){
   if(!topic)return <section className="crew-topic-material"><p>{zh?"找不到教材":ja?"教材が見つかりません":"Material not found"}</p><Link to="/teacher/course/grammar">{zh?"返回文法":ja?"文法へ戻る":"Back to grammar"}</Link></section>;
   return <div className="crew-learning-focus crew-course-focus crew-grammar-page"><Link className="btn secondary small crew-grammar-back" to="/teacher/course/grammar"><Arrow direction="left"/> {zh?"返回文法":ja?"文法へ戻る":"Back to grammar"}</Link><section className="crew-course-briefing-card"><span className="kicker">{topic.level}</span><h1>{zh?topic.zh:topic.en}</h1>{zh&&<p className="crew-grammar-subtitle" lang="en">{topic.en}</p>}<TopicCourseMaterial key={topic.id} lesson={{id:topic.id,level:topic.level,titleZh:topic.zh,titleEn:topic.en,specialty:"grammar"}} locale={locale}/></section></div>;
