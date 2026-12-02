@@ -24,7 +24,7 @@ import {READING_PASSAGE_TOOL,parseReadingPassage} from "./readingPassage";
 import {pickReadingTopic} from "./readingTopics";
 import {readingSourceLanguage,readingLanguagePolicy} from "./readingLanguagePolicy";
 import {PronunciationFeedback} from "./PronunciationFeedbackCards";
-import {PRONUNCIATION_DISPLAY_POLICY,pronunciationFindings,markedReadingParts,unexpectedReadingScript,readingRecognitionGap} from "./pronunciationFeedback";
+import {PRONUNCIATION_DISPLAY_POLICY,pronunciationFindings,markedReadingParts,selectedReadingWordLesson,unexpectedReadingScript,readingRecognitionGap} from "./pronunciationFeedback";
 import {inputTranscriptionLanguageCodes} from "../live/inputTranscriptionLanguageCodes";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import {GuestTrialCountdown,GuestTrialFinish} from "../live/GuestTrialExperience";
@@ -94,10 +94,32 @@ export function PronunciationPage(){
  const board=useInlineTeacherBoard(true,spoken);
  const [passage,setPassage]=useState<{text:string;afterReplyId:number}|null>(null);
  const passageRef=useRef<string>("");
+ const [selectedWords,setSelectedWords]=useState<string[]>([]);
+ const wordMarks=useRef({selected:[] as string[],requested:new Set<string>(),pending:false});
+ const [wordLessonTurn,setWordLessonTurn]=useState(0);
+ function resetWordMarks(){
+  wordMarks.current={selected:[],requested:new Set<string>(),pending:false};
+  setSelectedWords([]);
+ }
+ function toggleReadingWord(word:string){
+  const key=word.toLowerCase(),marks=wordMarks.current;
+  if(marks.selected.includes(key)){
+   marks.selected=marks.selected.filter(item=>item!==key);
+   marks.requested.delete(key);
+  }else marks.selected=[...marks.selected,key];
+  setSelectedWords(marks.selected);
+ }
  const readingInput=useRef("");
  const usageAttempt=useRef({started:false,exchange:false,failed:false});
  function noteReadingStart(){if(!debugEnabled&&!usageAttempt.current.started){usageAttempt.current.started=true;trackUsageEvent("pronunciation_started")}}
- function noteReadingExchange(){if(!debugEnabled&&!usageAttempt.current.exchange){noteReadingStart();usageAttempt.current.exchange=true;trackUsageEvent("pronunciation_exchange")}}
+ function noteReadingExchange(){
+  if(!debugEnabled&&!usageAttempt.current.exchange){noteReadingStart();usageAttempt.current.exchange=true;trackUsageEvent("pronunciation_exchange")}
+  const marks=wordMarks.current;
+  if(targetInfo.code==="en"&&marks.selected.some(word=>!marks.requested.has(word))){
+   marks.pending=true;
+   setWordLessonTurn(turn=>turn+1);
+  }
+ }
  const [recognitionGap,setRecognitionGap]=useState<string|null>(null);
  const readingGap=(input:string)=>target==="英文"?readingRecognitionGap(passageRef.current||text,input):null;
  function observeReading(input:string){
@@ -126,6 +148,7 @@ export function PronunciationPage(){
   if(!next)return {ok:false,error:"invalid-passage"};
   if(next===passageRef.current)return {ok:false,error:"duplicate-passage"};
   passageRef.current=next;
+  resetWordMarks();
   readingInput.current="";setRecognitionGap(null);
   setPassage({text:next,afterReplyId:latestReplyId.current});
   return {ok:true,displayed:true};
@@ -154,7 +177,7 @@ export function PronunciationPage(){
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const callScreen=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(active)callScreen.current?.focus({preventScroll:true})},[active]);
- const resetBoard=useRef(board.reset);resetBoard.current=()=>{board.reset();passageRef.current="";readingInput.current="";setRecognitionGap(null);setPassage(null)};
+ const resetBoard=useRef(board.reset);resetBoard.current=()=>{board.reset();passageRef.current="";readingInput.current="";setRecognitionGap(null);setPassage(null);resetWordMarks()};
  useEffect(()=>{if(live.state==="requesting-mic"){usageAttempt.current={started:false,exchange:false,failed:false};resetBoard.current()}else if(live.state==="error"&&!debugEnabled&&!usageAttempt.current.failed){usageAttempt.current.failed=true;trackUsageEvent("pronunciation_failed")}},[live.state,debugEnabled]);
  const showBoard=board.enabled&&(Boolean(geminiKey())||guestStarted&&guestVisualGranted);
  const lastCaption=live.captionTurns.at(-1);
@@ -164,11 +187,23 @@ export function PronunciationPage(){
  const quote=showBoard?passage?.text:undefined;
  const feedback=latest&&latest.id>(passage?.afterReplyId??0)?latest.blocks.filter(block=>block.kind!=="quote"):[];
  const findings=feedback.flatMap(block=>pronunciationFindings(block)||[]);
- const readingParts=markedReadingParts(quote||text,findings);
+ const readingParts=targetInfo.code==="en"?markedReadingParts(quote||text,findings,true):markedReadingParts(quote||text,findings);
  const uncertainTranscript=unexpectedReadingScript(live.input,inputLanguageCodes);
  const visualUnavailable=active&&(!showBoard||!board.available);
  const nextPending=live.passageRequest==="pending";
  const canSend=live.state==="listening"&&!live.openingProtected&&!nextPending;
+ const visibleReading=quote||text;
+ const sendWordLesson=live.sendControl;
+ useEffect(()=>{
+  const marks=wordMarks.current;
+  if(!canSend||!marks.pending||!visibleReading)return;
+  const words=marks.selected.filter(word=>!marks.requested.has(word));
+  if(!words.length){marks.pending=false;return}
+  if(sendWordLesson(selectedReadingWordLesson(visibleReading,words))){
+   marks.pending=false;
+   words.forEach(word=>marks.requested.add(word));
+  }
+ },[canSend,wordLessonTurn,visibleReading,sendWordLesson]);
  const missingPassage=selected.id==="auto"&&!quote;
  const presenceState=(missingPassage||nextPending)&&live.state==="listening"?"waiting":teacherPresenceState(live);
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
@@ -196,9 +231,14 @@ export function PronunciationPage(){
      {debugPanel}
  <section className="section reading-board pronunciation-coach-target" aria-live="polite">
   <h2>{label("朗讀內容","音読する文章","Read aloud")}{selected.id==="auto"&&<span className="pill" title={label("初始難度","最初のレベル","Starting level")}>{label("初始","初期","Initial")} {levelId}</span>}</h2>
-  <div className="reading-text" data-testid="pronunciation-reading-target">{preparingPassage?label("老師正在準備新的朗讀短文…","講師が新しい音読文章を準備しています…","Your teacher is preparing a new passage…"):(quote||text)?readingParts.map((part,i)=>part.marked?<mark key={i} className="pronunciation-reading-mark" data-assessment={part.assessment} title={part.assessment==="REFINE"?label("發音精修","発音の改善","Pronunciation refinement"):label("老師指出需修正的發音","発音の修正箇所","Pronunciation to practice")}>{part.text}</mark>:part.text):label("老師尚未顯示短文","講師がまだ文章を表示していません","Your teacher has not displayed a passage yet")}</div>
+  <div className="reading-text" data-testid="pronunciation-reading-target">{preparingPassage?label("老師正在準備新的朗讀短文…","講師が新しい音読文章を準備しています…","Your teacher is preparing a new passage…"):(quote||text)?readingParts.map((part,i)=>{
+   const content=part.marked?<mark className="pronunciation-reading-mark" data-assessment={part.assessment} title={part.assessment==="REFINE"?label("發音精修","発音の改善","Pronunciation refinement"):label("老師指出需修正的發音","発音の修正箇所","Pronunciation to practice")}>{part.text}</mark>:part.text;
+   const word=part.word;
+   return word?<button key={i} type="button" className="pronunciation-word-select" aria-pressed={selectedWords.includes(word.toLowerCase())} onClick={()=>toggleReadingWord(word)}>{content}</button>:<span key={i}>{content}</span>;
+  }):label("老師尚未顯示短文","講師がまだ文章を表示していません","Your teacher has not displayed a passage yet")}</div>
   {selected.id==="auto"&&!quote&&canSend&&<div className="pronunciation-passage-retry"><p className="meta">{visualUnavailable?label("此連線無法顯示 AI 文章，請重新連線或選擇教材。","文章を表示できません。再接続するか教材を選んでください。","This connection cannot display AI passages. Reconnect or choose material."):label("老師還沒顯示文章，可以請老師再出一次。","文章の作成をもう一度依頼できます。","Ask your teacher to generate the passage again.")}</p>{!visualUnavailable&&<button type="button" className="btn secondary" onClick={()=>live.retryOpeningArticle()}>{label("請老師出題","文章を作成","Generate passage")}</button>}</div>}
   {live.passageRequest==="failed"&&!missingPassage&&<p className="meta" role="status">{label("新文章未成功產生，請再按下一段。","新しい文章を作成できませんでした。もう一度お試しください。","No new passage was received. Tap Next passage to retry.")}</p>}
+  {targetInfo.code==="en"&&visibleReading&&<p className="pronunciation-word-legend">{label("點選單字，老師會在本輪朗讀後教你。","単語をタップすると、音読後に講師が解説します。","Tap words for teaching after your reading.")}{selectedWords.length>0&&<span> · {selectedWords.length} {label("已標記","選択済み","selected")}</span>}</p>}
   {readingParts.some(part=>part.marked)&&<p className="pronunciation-mark-legend">{label("紅色：需修正 · 黃色：發音精修","赤：要修正・黄：発音の改善","Red: correction · Yellow: refinement")}</p>}
   {(quote||text)&&<p className="meta">{label("老師說完後，想念多少就念多少，也可以直接提問或請老師換文章。","講師の話が終わったら、好きな箇所を音読したり質問したりできます。","Read any part aloud, ask a question, or request a new passage.")}</p>}
   {recognitionGap&&<div className="pronunciation-asr-warning" data-testid="pronunciation-recognition-gap" role="status"><strong>{label("建議局部重念","部分的な再音読がおすすめ","Suggested short repeat")}</strong><p>{recognitionGap}</p><span>{label("這段字幕與原文差異較大，需再確認；不代表你發音錯誤。","字幕と原文に大きな差があります。発音の誤りとは限りません。","The transcript differs from the passage here. This is not proof of a pronunciation error.")}</span></div>}
