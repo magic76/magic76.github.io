@@ -1,6 +1,7 @@
 import {Arrow} from "../components/Arrow";
 import {lazy,Suspense,useEffect,useMemo,useState,useSyncExternalStore} from "react";
-import {Link} from "react-router-dom";
+import {Link,useLocation} from "react-router-dom";
+import {readHomeDeepLink} from "./homeDeepLink.mjs";
 import {trackUsageEvent} from "../analytics/usage";
 import {useTranslation} from "react-i18next";
 import i18n from "../i18n";
@@ -169,13 +170,28 @@ export function HomePage(){
  const [orbAvailable,setOrbAvailable]=useState(false);
  const [shortsFeed,setShortsFeed]=useState<ShortFeed|null>(null);
  const [shortsStatus,setShortsStatus]=useState<"loading"|"ready"|"error">("loading");
+ const [shortsNear,setShortsNear]=useState(false);
+ const {search}=useLocation();
+ const sharedShort=Boolean(readHomeDeepLink(search).short);
  useEffect(()=>{
+  if(shortsNear||sharedShort||renderLegacy)return;
+  // Keep the SSG preview and its reserved space; only defer the network work.
+  if(typeof IntersectionObserver==="undefined"){setShortsNear(true);return;}
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)){setShortsNear(true);observer.disconnect();}
+  },{rootMargin:"200px 0px"});
+  document.querySelectorAll(".crew-home-shorts").forEach(section=>observer.observe(section));
+  return()=>observer.disconnect();
+ },[layout,shortsNear,sharedShort,renderLegacy]);
+ const shouldLoadShorts=shortsNear||sharedShort||renderLegacy;
+ useEffect(()=>{
+  if(!shouldLoadShorts)return;
   const controller=new AbortController();
   fetchShortsFeed(controller.signal).then(value=>{
    if(!controller.signal.aborted){setShortsFeed({...value,posts:shuffleShortsPosts(value.posts)});setShortsStatus("ready")}
   }).catch(()=>{if(!controller.signal.aborted)setShortsStatus("error")});
   return()=>controller.abort();
- },[]);
+ },[shouldLoadShorts]);
  const configured=ready&&Boolean(geminiKey()),verified=ready&&geminiVerified();
  const trial=useGuestTrialQuota(!renderLegacy||!ready||configured);
  const [featuredGame,setFeaturedGame]=useState<(typeof DAILY_GAMES)[number]>("1a2b");
