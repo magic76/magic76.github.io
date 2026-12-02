@@ -55,11 +55,11 @@ export function pendingProductCatalogs():Promise<void>|undefined{
  return pending;
 }
 export function warmProductCatalogs(){return pendingProductCatalogs()??Promise.resolve()}
-/** Primary hubs only use the shared base namespaces. Other routes retain their
+/** Primary hubs and Teacher voice entry routes use the shared base namespaces. Other routes retain their
  * existing product coverage until their cross-product dependencies are audited. */
 export function usesSharedBaseCatalogs(pathname:string):boolean{
  const path=pathname.replace(/\/+$/,"")||"/";
- return path==="/"||path==="/learn"||path==="/chat"||path==="/explore"||path==="/me";
+ return path==="/"||path==="/learn"||path==="/chat"||path==="/explore"||path==="/me"||path==="/teacher/live"||path==="/teacher/pronunciation";
 }
 function initialHomeRoute(){
  if(typeof window==="undefined")return true;
