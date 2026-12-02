@@ -229,6 +229,7 @@ return Array.from({length:days},(_,i)=>{
   <summary>進階開發工具</summary>
   <div className="usage-toolbar" aria-label="開發工具">
    {data&&<a href="/sandbox-lab" className="usage-jump">即時互動沙盒</a>}
+   {data&&<a href="/usage/prompts" className="usage-jump">Prompt Inspector</a>}
    <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>
    <a href="https://koolo.app/admin/payment-test" className="usage-jump">正式金流驗證</a>
   </div>
