@@ -10,9 +10,9 @@ body{min-height:100vh;padding-bottom:0}
 .live-stage .technical-copy{display:none}
 .spa-loading{padding:28px;text-align:center;color:var(--muted);font-size:12px}
 .koolo-loader{display:grid;place-items:center;box-sizing:border-box}
-.koolo-loader:not(.koolo-loader--inline){position:fixed;inset:0;pointer-events:none}
+.koolo-loader:not(.koolo-loader--inline){position:fixed;inset:0;pointer-events:none;background:#f7f8f6}
 .koolo-loader--inline{min-height:0;padding:12px}
-.koolo-loader-content{display:grid;justify-items:center;gap:8px;animation:koolo-loader-reveal .15s steps(1,end) both}
+.koolo-loader-content{display:grid;justify-items:center;animation:koolo-loader-reveal .15s steps(1,end) both}
 .koolo-loader-content img{display:block;max-width:100%;height:auto}
 @keyframes koolo-loader-reveal{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.koolo-loader-content{animation:none}}
