@@ -1,11 +1,12 @@
 import {liveCourseHref} from "./liveCourseGuide";
 import {useTranslation} from "react-i18next";
 import {Link} from "react-router-dom";
-import {nextUnlockedLesson} from "./courseProgress";
-import {courseDisplayTitle} from "./courseLocale";
-import type {CourseLesson} from "./courseCatalog";
+import {use} from "react";
+import {loadTeacherCourse} from "./teacherCallMaterials";
+import type {CourseLesson} from "./courseTypes";
 export type VoicePracticeResult={durationMs:number;exchanges:number;recorded:boolean};
 export function TeacherLiveResults({guidedCourse=false,course,result,finishError}:{guidedCourse?:boolean;course:CourseLesson;result:VoicePracticeResult|null;finishError:boolean}){
+ const {nextUnlockedLesson,courseDisplayTitle}=use(loadTeacherCourse());
  const {t,i18n}=useTranslation(["lesson","teacher"]);
  const retryHref=guidedCourse?liveCourseHref(course.id):"/teacher/live?mode=course&lesson="+encodeURIComponent(course.id);
  const seconds=Math.max(0,Math.floor((result?.durationMs||0)/1000));
