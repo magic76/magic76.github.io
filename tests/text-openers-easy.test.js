@@ -71,6 +71,8 @@ test("Easy friend prompt is short, first-three-turn capped, isolated from other 
  assert.match(rule,/No slang, idioms/);
  assert.match(rule,/ONE simple question/);
  assert.match(rule,/FIRST 3 assistant replies/);
+ assert.match(rule,/After the first three replies, adapt vocabulary and complexity gradually to demonstrated comprehension/);
+ assert.doesNotMatch(rule,/Every reply must be 1-2 short sentences/);
  assert.match(rule,/no more than 20 English words/);
  for(const other of ["natural","immersion","[FRIEND LANGUAGE CONTROL — TARGET CHAT WITH NATIVE HELP, silent instruction]"]){
   assert.equal(scope.make(other,true),"",other);

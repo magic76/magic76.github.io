@@ -37,6 +37,7 @@ test("natural chat reacts first and does not turn every utterance into a correct
  assert.match(prompt,/FIRST respond to the learner's meaning/);
  assert.match(prompt,/Do NOT automatically correct, rewrite, grade/);
  assert.match(prompt,/offer ONE brief natural recast or model/);
+ assert.match(prompt,/use it for unsolicited corrections instead of speaking them/);
  assert.match(prompt,/TEACHER CONVERSATION RHYTHM/);
  assert.match(prompt,/NOT a casual friend/);
  assert.match(prompt,/do not wait for a serious misunderstanding/);
@@ -49,6 +50,8 @@ test("practice chat enables focused recasts without fabricating mistakes",()=>{
  const prompt=buildPolicy()({...input,conversationMode:"practice"});
  assert.match(prompt,/ACTIVE SPEAKING COACH/);
  assert.match(prompt,/do not invent an error/);
+ assert.match(prompt,/Teach the correction aloud in focused practice/);
+ assert.doesNotMatch(prompt,/local learning-feedback tool is enabled/);
  assert.doesNotMatch(prompt,/NATURAL CHAT/);
 });
 test("teaching mode changes language scaffold, not correction cadence",()=>{
@@ -114,6 +117,8 @@ test("all tutor language and conversation modes prioritize specific feedback ove
    assert.match(prompt,/When the same issue recurs within the session/);
    assert.match(prompt,/Respect an explicit request for no corrections/);
    assert.match(prompt,/takes priority over any persona-specific encouragement/);
+   assert.match(prompt,/Use the configured correction channel/);
+   assert.match(prompt,/Do not infer pronunciation quality from a transcript/);
   }
  }
 });
