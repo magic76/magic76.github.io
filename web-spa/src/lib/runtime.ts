@@ -61,11 +61,31 @@ declare global{interface Window{
  Astronomy?:any;Lunar?:any;
 }}
 const loaded=new Map<string,Promise<void>>();
-export function loadScript(src:string){
+function runtimeScriptUrl(src:string){
  // Only the known same-origin legacy runtime files have isolated TV copies.
  // Preserve the build-version query and never rewrite third-party scripts.
  if(typeof window!=="undefined"&&/^\/tv\/app(?:\/|$)/.test(window.location.pathname)&&
-  /^\/(?:crew|crew-live|crew-live-ui)\.js(?:\?|$)/.test(src))src="/tv/app"+src;
+  /^\/(?:crew|crew-live|crew-live-ui)\.js(?:\?|$)/.test(src))return "/tv/app"+src;
+ return src;
+}
+const liveScriptPath=()=>"/crew-live.js?v="+encodeURIComponent(currentBuild.buildId||"dev");
+const preloadedLiveScripts=new Set<string>();
+/** Fetch only. No script execution, microphone, token request or socket. */
+export function preloadLiveResources(){
+ if(typeof document==="undefined")return;
+ for(const path of ["/crew.js",liveScriptPath(),"/crew-live-ui.js"]){
+  const src=runtimeScriptUrl(path);
+  if(loaded.has(src)||preloadedLiveScripts.has(src))continue;
+  const link=document.createElement("link");
+  link.rel="preload";link.as="script";link.href=src;
+  link.setAttribute("fetchpriority","low");
+  link.onerror=()=>{preloadedLiveScripts.delete(src);link.remove()};
+  preloadedLiveScripts.add(src);
+  document.head.appendChild(link);
+ }
+}
+export function loadScript(src:string){
+ src=runtimeScriptUrl(src);
  if(loaded.has(src))return loaded.get(src)!;
  const p=new Promise<void>((resolve,reject)=>{
   const s=document.createElement("script");s.src=src;s.async=false;
@@ -93,8 +113,9 @@ async function requireLegacyGlobal<T>(name:string,load:()=>Promise<void>,read:()
 }
 export async function ensureCore(){await requireLegacyGlobal("CrewAI",()=>loadScript("/crew.js"),()=>window.CrewAI)}
 export async function ensureLive(){
+ preloadLiveResources();
  await ensureCore();
- await requireLegacyGlobal("CrewLive",()=>loadScript("/crew-live.js?v="+encodeURIComponent(currentBuild.buildId||"dev")),()=>window.CrewLive);
+ await requireLegacyGlobal("CrewLive",()=>loadScript(liveScriptPath()),()=>window.CrewLive);
  await requireLegacyGlobal("CrewLiveUI",()=>loadScript("/crew-live-ui.js"),()=>window.CrewLiveUI);
 }
 export async function ensureVision(){await ensureLive();if(!window.CrewDB)await loadScript("/features/shared/db.js");if(!window.CrewGeminiVision)await loadScript("/features/shared/gemini-vision.js")}
