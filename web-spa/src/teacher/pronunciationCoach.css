@@ -91,3 +91,5 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 .pronunciation-call-scroll .pronunciation-word-select[aria-pressed=true]{outline:2px solid #60a5fa;outline-offset:1px;background:#1e3a5f}
 .pronunciation-call-scroll .pronunciation-word-select:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
 .pronunciation-call-scroll .pronunciation-word-legend{font-size:12px;line-height:1.4;color:#93c5fd;margin:8px 0 0}
+.pronunciation-call-scroll .pronunciation-word-legend p{margin:0 0 6px}
+.pronunciation-call-scroll .pronunciation-word-teach{min-height:40px;font-size:13px;color:#93c5fd}
