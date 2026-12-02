@@ -64,3 +64,12 @@ test("admin page is lazy and verifies access; setup observer is local and option
  assert.match(runtime,/if\(self\.options\.onPromptSetup\)\{try\{self\.options\.onPromptSetup/);
  assert.doesNotMatch(source,/localStorage|sessionStorage|fetch\(|console\.|window\./);
 });
+test("dynamic candidate builders receive only allowlisted metadata",()=>{
+ api.clearPromptInspection();
+ let received;
+ api.armPromptInspection({...catalog,blocksFor:(...args)=>{received=args;return [{id:"extra",source:"policy.ts",text:"SAFE DYNAMIC RULE"}]}});
+ api.promptSetupObserver("teacher",undefined,"unknown-person","natural","en","unknown-native")({...setup,system:"private SAFE DYNAMIC RULE"});
+ assert.deepEqual(received,["teacher","[masked]","en","[masked]"]);
+ assert.equal(api.promptInspectionState().report.system.segments.at(-1).text,"SAFE DYNAMIC RULE");
+ api.clearPromptInspection();
+});

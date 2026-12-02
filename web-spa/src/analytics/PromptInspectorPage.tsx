@@ -1,15 +1,18 @@
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {armPromptInspection,clearPromptInspection,promptInspectionState} from "../live/promptInspection";
-import {coachRules,coachPolicy,fallbackPolicy} from "../teacher/pronunciationPolicy";
+import {coachRules,coachPolicy,fallbackPolicy,READING_AUTO_OPENING,READING_SELECTED_OPENING} from "../teacher/pronunciationPolicy";
 import {PRONUNCIATION_DISPLAY_POLICY} from "../teacher/pronunciationFeedback";
-import {DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY} from "../teacher/teacherOpeningPrompts";
+import {DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY,TEACHER_CURRENT_FACTS} from "../teacher/teacherOpeningPrompts";
 import {teacherNaturalRhythmPrompt} from "../teacher/teacherPolicy";
-import {NATURAL_SESSION_OPENING_RULES,TEACHER_PROFILES} from "../teacher/teacherProfiles";
+import {NATURAL_SESSION_OPENING_RULES,TEACHER_PROFILES,teacherIdentityPrompt} from "../teacher/teacherProfiles";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
 import {LIVE_VOICES} from "../live/voiceIdentity";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {NATIVE_LANGUAGES} from "../teacher/teacherLocale";
+import {teacherLanguageRule,teacherLanguageReminder} from "../teacher/teacherLanguage";
+import {friendLanguageRule,friendLanguageReminder} from "../friends/friendLanguage";
+import {readingLanguagePolicy} from "../teacher/readingLanguagePolicy";
 import {naturalSpeechDelivery} from "../live/naturalSpeechDelivery.mjs";
 import {LEARNING_FEEDBACK_POLICY} from "../live/learningFeedback.mjs";
 import {LIVE_RENDER_POLICY} from "../teacher/liveReplyLayout";
@@ -25,12 +28,13 @@ const catalog={
   {id:"teacher.opening.default",source:"teacher/teacherOpeningPrompts.ts",text:DEFAULT_TEACHER_OPENING},
   {id:"teacher.opening.review",source:"teacher/teacherOpeningPrompts.ts",text:REVIEW_TEACHER_OPENING},
   {id:"teacher.review",source:"teacher/teacherOpeningPrompts.ts",text:REVIEW_TEACHER_POLICY},
+  {id:"teacher.current-facts",source:"teacher/teacherOpeningPrompts.ts",text:TEACHER_CURRENT_FACTS},
   {id:"reading.assessment",source:"teacher/pronunciationPolicy.ts",text:coachRules},
   {id:"reading.display",source:"teacher/pronunciationPolicy.ts",text:coachPolicy},
   {id:"reading.fallback",source:"teacher/pronunciationPolicy.ts",text:fallbackPolicy},
   {id:"reading.feedback",source:"teacher/pronunciationFeedback.ts",text:PRONUNCIATION_DISPLAY_POLICY},
-  {id:"reading.opening.auto",source:"teacher/PronunciationPage.tsx",text:"Call show_reading_passage now with a fresh short reading matching the selected difficulty, total word count, sentence count and topic. After it succeeds, briefly invite the learner to read. Never read the passage aloud first."},
-  {id:"reading.opening.selected",source:"teacher/PronunciationPage.tsx",text:"Briefly invite the learner to read the supplied visible text. Never read it aloud first."},
+  {id:"reading.opening.auto",source:"teacher/pronunciationPolicy.ts",text:READING_AUTO_OPENING},
+  {id:"reading.opening.selected",source:"teacher/pronunciationPolicy.ts",text:READING_SELECTED_OPENING},
   {id:"shared.board",source:"teacher/liveReplyLayout.ts",text:LIVE_RENDER_POLICY},
   {id:"shared.feedback",source:"live/learningFeedback.mjs",text:LEARNING_FEEDBACK_POLICY},
   ...(["teacher","friend","scene","pronunciation"] as const).map(mode=>({id:"voice."+mode,source:"live/naturalSpeechDelivery.mjs",text:naturalSpeechDelivery(mode)}))
@@ -38,8 +42,25 @@ const catalog={
  roles:[...TEACHER_PROFILES.map(p=>p.id),...CREW_FRIENDS.map(p=>p.id)],
  languages:[...TARGET_LANGUAGES.flatMap(p=>[p.code,p.value,p.spoken]),...NATIVE_LANGUAGES.map(p=>p[0])],
  voices:LIVE_VOICES,
- models:["gemini-3.8-live","gemini-2.5-flash-native-audio-preview-12-2025","gemini-2.5-flash-native-audio-preview-09-2025","gemini-2.0-flash-live-001"],
- tools:["render_reply","focus_teaching_board","advance_course_stage","show_reading_passage","show_learning_feedback","save_friend_memory"]
+ models:["gemini-3.8-live","gemini-3.1-flash-live-preview","gemini-2.5-flash-native-audio-preview-12-2025","gemini-2.5-flash-native-audio-preview-09-2025","gemini-2.0-flash-live-001"],
+ tools:["render_reply","focus_teaching_board","advance_course_stage","show_reading_passage","show_learning_feedback","save_friend_memory"],
+ blocksFor:(feature:string,role:string,language:string,nativeLanguage:string)=>{
+  const target=TARGET_LANGUAGES.find(p=>p.code===language||p.value===language||p.spoken===language);
+  const native=NATIVE_LANGUAGES.find(p=>p[0]===nativeLanguage)?.[0];
+  if(!target||!native)return [];
+  if(feature==="friend")return (["natural","bilingual","immersion"] as const).flatMap(mode=>[
+   {id:"friend.language.rule",source:"friends/friendLanguage.ts",text:friendLanguageRule(target.value,native,mode)},
+   {id:"friend.language.reminder",source:"friends/friendLanguage.ts",text:friendLanguageReminder(target.value,native,mode)}
+  ]);
+  const languageBlocks=(["beginner","bilingual","immersion"] as const).flatMap(mode=>(["auto","A1","A2","B1","B2"] as const).flatMap(level=>[
+   {id:"teacher.language.rule",source:"teacher/teacherLanguage.ts",text:teacherLanguageRule(target.value,native,mode,level)},
+   {id:"teacher.language.reminder",source:"teacher/teacherLanguage.ts",text:teacherLanguageReminder(target.value,native,mode,level)}
+  ]));
+  const profile=TEACHER_PROFILES.find(p=>p.id===role);
+  if(profile)languageBlocks.push({id:"teacher.identity",source:"teacher/teacherProfiles.ts",text:teacherIdentityPrompt(profile)});
+  if(feature==="reading")languageBlocks.push({id:"reading.language",source:"teacher/readingLanguagePolicy.ts",text:readingLanguagePolicy(target.code,target.spoken)});
+  return languageBlocks;
+ }
 };
 type Capture=NonNullable<ReturnType<typeof promptInspectionState>["report"]>;
 function Channel({label,channel}:{label:string;channel:Capture["system"]}){

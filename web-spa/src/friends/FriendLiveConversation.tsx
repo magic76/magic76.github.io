@@ -142,7 +142,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   createPlaybackRoute:separatePlayback?createElementPlayback:undefined,
   separateCaptureContext:separatePlayback,
   rememberPlaybackVolume:true,recoveryCaptionScope:JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language]),
-  pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,title:"Koolo 朋友 · "+friend.name,
+  pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
   ...resolveSessionContext(),resolveSessionContext,languageDirective,
   voice:normalizeLiveVoice(friend.voice),language,nativeLanguage,teacherReport:false,
   // URL-scoped comparison: the existing voice WS, never a second ASR request.

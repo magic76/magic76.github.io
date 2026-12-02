@@ -1,6 +1,6 @@
 /** Opt-in, same-tab diagnostics. No browser storage, network, raw prompt retention or global hook. */
 type Block={id:string;source:string;text:string};
-type Catalog={blocks:readonly Block[];roles:readonly string[];languages:readonly string[];voices:readonly string[];models:readonly string[];tools:readonly string[]};
+type Catalog={blocks:readonly Block[];roles:readonly string[];languages:readonly string[];voices:readonly string[];models:readonly string[];tools:readonly string[];blocksFor?:(feature:string,role:string,language:string,nativeLanguage:string)=>readonly Block[]};
 type Segment={id?:string;source?:string;text?:string;chars:number};
 type Channel={chars:number;redactedChars:number;segments:Segment[];duplicates:string[]};
 type Setup={model:string;voice:string;system:string;opening:string;tools:string[]};
@@ -52,6 +52,8 @@ export function promptSetupObserver(pageKey:string,sessionKind:string|undefined,
   if(armed!==capture||Date.now()>=capture.expires)return;
   const c=capture.catalog;
   armed=null;reportExpires=Date.now()+ttl;
-  latest={feature,role:safe(role,c.roles),mode:safe(mode,modes),language:safe(language,c.languages),nativeLanguage:safe(nativeLanguage,c.languages),model:safe(setup.model,c.models),voice:safe(setup.voice,c.voices),tools:setup.tools.map(name=>safe(name,c.tools)),system:redactPrompt(setup.system,c.blocks),opening:redactPrompt(setup.opening,c.blocks),capturedAt:Date.now()};
+  const safeRole=safe(role,c.roles),safeLanguage=safe(language,c.languages),safeNative=safe(nativeLanguage,c.languages);
+  const blocks=[...c.blocks,...(c.blocksFor?.(feature,safeRole,safeLanguage,safeNative)??[])];
+  latest={feature,role:safeRole,mode:safe(mode,modes),language:safeLanguage,nativeLanguage:safeNative,model:safe(setup.model,c.models),voice:safe(setup.voice,c.voices),tools:setup.tools.map(name=>safe(name,c.tools)),system:redactPrompt(setup.system,blocks),opening:redactPrompt(setup.opening,blocks),capturedAt:Date.now()};
  };
 }
