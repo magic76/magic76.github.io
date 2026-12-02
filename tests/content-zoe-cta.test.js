@@ -23,7 +23,7 @@ test("#46 daily fortune: chat is first, Gemini help is collapsed, and self-link 
  assert.match(panel,/<summary>\{t\("zoeReading.keyMore"\)\}<\/summary>/);
  assert.match(panel,/<GeminiSetupNotice returnTo=\{returnTo\}/);
  assert.match(panel,/hasKey&&error==="key"&&<GeminiSetupNotice force returnTo=\{returnTo\}/);
- assert.match(panel,/friend\/live\?id=zoe&from=fortune&chat=text&quote=daily&chart=/);
+ assert.match(panel,/friend\/live\?id=zoe&from=fortune&quote=daily&chart=/);
  assert.match(card,/searchParams\.get\("zoe"\)!=="1"&&<Link className="fortune-daily-zoe"/);
  assert.match(card,/searchParams\.get\("zoe"\)==="1"&&<FortuneZoeReading/);
  assert.match(css,/\.fortune-zoe-reading-chat\{[^}]*min-height:44px[^}]*background:#563c91/);
@@ -47,15 +47,15 @@ test("game dock keeps voice reachable as the primary action, without text chat",
  assert.match(css,/\.game-voice-dock\.is-collapsed \.crew-mini-key-link\{flex:1 1 0/);
 });
 
-test("#37 guide and research end with text chat and today's fortune, SSR-safe",()=>{
+test("#37 guide and research end with voice chat and today's fortune, SSR-safe",()=>{
  const guide=src("guides/GuidePage.tsx"),research=src("briefing/BriefingDetailPage.tsx");
  const guideEnd=guide.slice(guide.indexOf('className="crew-guide-end"'),guide.indexOf('className="crew-guide-aside"'));
- assert.match(guideEnd,/"\/friend\/live\?id=zoe&chat=text&topic=guide-"\+slug/);
+ assert.match(guideEnd,/"\/friend\/live\?id=zoe&topic=guide-"\+slug/);
  assert.match(guideEnd,/to="\/fortune\?daily=1"/);
  assert.match(guideEnd,/to=\{guide.target\}/,"keep original guide CTA");
  assert.match(guideEnd,/contentChat.articleText/);
  const researchEnd=research.slice(research.indexOf('className="briefing-section briefing-content-chat"'),research.indexOf('<ResearchDiscovery'));
- assert.match(researchEnd,/to="\/friend\/live\?id=zoe&chat=text&topic=research-article"/);
+ assert.match(researchEnd,/to="\/friend\/live\?id=zoe&topic=research-article"/);
  assert.match(researchEnd,/to="\/fortune\?daily=1"/);
  assert.match(researchEnd,/contentChat.articleText/);
  assert.doesNotMatch(guideEnd+researchEnd,/(?:window|localStorage|sessionStorage|item\.title|item\.summary|guide\.headline|encodeURIComponent)/);
