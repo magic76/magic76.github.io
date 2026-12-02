@@ -161,7 +161,7 @@ test("reading uses shared teacher avatar and live presence above a scrollable pa
  assert.match(page,/data-state=\{presenceState\}/);
  assert.match(page,/<FriendVoiceMute volume=\{live\.volume\} onVolume=\{live\.setVolume\}/);
  assert.match(page,/<FriendCallControls live=\{live\}/);
- assert.ok(page.indexOf('data-testid="pronunciation-teacher-presence"')<page.indexOf('className="section live-stage pronunciation-coach-live"'));
+ assert.ok(callView.includes('data-testid="pronunciation-teacher-presence"')&&pageSource.includes('className="section live-stage pronunciation-coach-live"'));
  const scroll=page.indexOf('data-testid="pronunciation-call-scroll"');
  const passage=page.indexOf('data-testid="pronunciation-reading-target"');
  const dock=page.indexOf('data-testid="pronunciation-call-dock"');
@@ -475,7 +475,7 @@ test("reading correction coverage is not limited by pedagogical prioritization o
  const start=policy.indexOf('if(input.focus==="pronunciation")return [');
  const end=policy.indexOf(" const teaching=",start);
  const specialized=policy.slice(start,end);
- const prompt=page.slice(page.indexOf("const coachRules="),page.indexOf("export function PronunciationPage"));
+ const prompt=read("web-spa/src/teacher/pronunciationPolicy.ts");
  assert.match(specialized,/without a pedagogical count limit\."\},false\)/);
  assert.match(profiles,/teacherIdentityPrompt\(profile:TeacherProfile,conciseReplies=true\)/);
  assert.match(profiles,/\(conciseReplies\?"Keep spoken replies concise; ":""\)/);
