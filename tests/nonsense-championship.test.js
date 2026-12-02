@@ -34,4 +34,3 @@ test("drawing respects category and excludes the previous topic",()=>{
  assert.equal(second.category,"science");
  assert.equal(topics.pickNonsenseTopic("all",first.id,()=>0).id,topics.nonsenseTopics[1].id);
 });
-
