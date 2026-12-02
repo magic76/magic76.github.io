@@ -122,28 +122,35 @@ function activities(book:Book|null):Recent[]{
  return items.slice(0,1);
 }
 
-// Match the two active home stylesheets exactly. Keep the legacy fallback
-// for native/TV shells, older browsers and the fractional-width media gap.
-// SSR and hydration intentionally use the same original markup.
-const ACTIVE_HOME_MEDIA="(max-width:767px), (min-width:768px)";
-function activeHomeMedia():MediaQueryList|null{
+// Keep both responsive layouts in SSG markup for CSS-selected first paint.
+// After hydration, retain only the matching layout on normal web browsers.
+const MOBILE_HOME_MEDIA="(max-width:767px)";
+const DESKTOP_HOME_MEDIA="(min-width:768px)";
+type HomeLayout="ssg"|"mobile"|"desktop"|"legacy";
+function homeMedia(query:string):MediaQueryList|null{
  if(typeof window==="undefined"||typeof window.matchMedia!=="function"||
     import.meta.env.MODE==="tv-compat"||/^\/tv\/app(?:\/|$)/.test(window.location.pathname)||
     isCrewAndroidShell())return null;
- return window.matchMedia(ACTIVE_HOME_MEDIA);
+ return window.matchMedia(query);
 }
-function legacyHomeSnapshot(){return !activeHomeMedia()?.matches}
-// The active desktop/mobile home is already pre-rendered; never hydrate hidden legacy content.
-function legacyHomeServerSnapshot(){return false}
-function subscribeLegacyHome(notify:()=>void){
- const media=activeHomeMedia();
- if(!media)return ()=>{};
- if(typeof media.addEventListener==="function"){
-  media.addEventListener("change",notify);
-  return ()=>media.removeEventListener("change",notify);
+function homeLayoutSnapshot():HomeLayout{
+ if(homeMedia(MOBILE_HOME_MEDIA)?.matches)return "mobile";
+ if(homeMedia(DESKTOP_HOME_MEDIA)?.matches)return "desktop";
+ return "legacy";
+}
+function homeLayoutServerSnapshot():HomeLayout{return "ssg"}
+function subscribeHomeLayout(notify:()=>void){
+ const queries=[homeMedia(MOBILE_HOME_MEDIA),homeMedia(DESKTOP_HOME_MEDIA)].filter((media):media is MediaQueryList=>media!==null);
+ for(const media of queries){
+  if(typeof media.addEventListener==="function")media.addEventListener("change",notify);
+  else media.addListener(notify);
  }
- media.addListener(notify);
- return ()=>media.removeListener(notify);
+ return ()=>{
+  for(const media of queries){
+   if(typeof media.removeEventListener==="function")media.removeEventListener("change",notify);
+   else media.removeListener(notify);
+  }
+ };
 }
 
 export function HomePage(){
@@ -153,7 +160,9 @@ export function HomePage(){
   if(import.meta.env.MODE==="tv-compat")return;
   return schedulePrimaryRouteWarmup(()=>warmAdjacentPrimaryRoutes("/"),"/");
  },[]);
- const renderLegacy=useSyncExternalStore(subscribeLegacyHome,legacyHomeSnapshot,legacyHomeServerSnapshot);
+ const layout=useSyncExternalStore(subscribeHomeLayout,homeLayoutSnapshot,homeLayoutServerSnapshot);
+ const renderLegacy=layout==="legacy";
+ const renderDesktop=layout!=="mobile",renderMobile=layout!=="desktop";
  const {t,i18n:locale}=useTranslation("home");
  const market=internationalLearningCopy(locale.resolvedLanguage||locale.language);
  const ready=useClientReady();
@@ -168,7 +177,7 @@ export function HomePage(){
   return()=>controller.abort();
  },[]);
  const configured=ready&&Boolean(geminiKey()),verified=ready&&geminiVerified();
- const trial=useGuestTrialQuota(!ready||configured);
+ const trial=useGuestTrialQuota(!renderLegacy||!ready||configured);
  const [featuredGame,setFeaturedGame]=useState<(typeof DAILY_GAMES)[number]>("1a2b");
  useEffect(()=>{
   const taipeiDay=Math.floor((Date.now()+8*60*60*1000)/86400000);
@@ -187,10 +196,10 @@ export function HomePage(){
   window.addEventListener("crew-home-preview-visibility-changed",update);
   return()=>window.removeEventListener("crew-home-preview-visibility-changed",update);
  },[]);
- const recents=useMemo(()=>ready?activities(book):[],[ready,book,locale.resolvedLanguage,previewRevision]);
+ const recents=useMemo(()=>ready&&renderDesktop?activities(book):[],[ready,renderDesktop,book,locale.resolvedLanguage,previewRevision]);
 
  useEffect(()=>{
-  if(!localStorage.getItem("crew_story_last_book_id"))return;
+  if(!renderDesktop||!localStorage.getItem("crew_story_last_book_id"))return;
   let live=true;
   // Only the small IndexedDB and shelf modules are loaded; no Live AI runtime.
   void (async()=>{
@@ -200,8 +209,8 @@ export function HomePage(){
    if(live&&last)setBook(last);
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
- },[]);
- return <><DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/><div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
+ },[renderDesktop]);
+ return <>{renderDesktop&&<DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -280,6 +289,6 @@ export function HomePage(){
   </div>
   <HomeLiveBubble/>
  </div></Suspense>}</div>
- <MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>
+ {renderMobile&&<MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>}
  </>;
 }
