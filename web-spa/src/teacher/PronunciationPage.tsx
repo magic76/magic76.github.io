@@ -1,25 +1,19 @@
 import {trackUsageEvent} from "../analytics/usage";
-import{useEffect,useMemo,useRef,useState}from"react";
+import{lazy,Suspense,use,useEffect,useMemo,useRef,useState}from"react";
 import{createPortal}from"react-dom";
 import{Link,useLocation,useNavigate,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
 import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";
-import{getTeacherProfile}from"./teacherProfiles";import{CLASSIC_READING_LIBRARY}from"./readingLibrary";import{COURSE_LESSONS}from"./courseCatalog";
+import{getTeacherProfile}from"./teacherProfiles";
 
-const quick=[
- {id:"london",title:"Getting around London",source:"Koolo Teacher",level:"B1",seconds:35,focus:"question rhythm · linking",category:"Travel",text:"Excuse me, could you tell me which platform I need for the train to Paddington? I just want to make sure I'm getting on the right train."},
- {id:"meeting",title:"A smaller rollout",source:"Koolo Teacher",level:"B2",seconds:35,focus:"contrast stress · linking",category:"Work",text:"I think a smaller rollout would reduce the risk. We can validate the main assumptions first, then expand once the results are stable."},
- {id:"hotel",title:"Late checkout",source:"Koolo Teacher",level:"B1",seconds:35,focus:"polite intonation · weak forms",category:"Travel",text:"Hi, I was wondering whether a late checkout would be possible tomorrow. If there is an extra fee, could you let me know how much it is?"}
-];
-// A course phrase opens the existing pronunciation drill; it does not start or grade a scenario lesson.
-const coursePhrases=COURSE_LESSONS.flatMap(lesson=>(lesson.warmupPhrases||[]).map((phrase,index)=>({
- id:"course-"+lesson.id+"-"+index,title:phrase.note||lesson.titleZh,source:lesson.titleZh,
- level:"Practice",seconds:20,focus:phrase.ipa||"pronunciation · rhythm",category:"Scenario",text:phrase.en
-})));
-const passages=[...quick,...CLASSIC_READING_LIBRARY,...coursePhrases];
+import {readingPassages} from "./readingPassages";
+let coursePassages:Promise<typeof readingPassages>|undefined;
+function loadCoursePassages(){
+ return coursePassages??=import("./courseReadingPassages").then(m=>m.courseReadingPassages).catch(error=>{coursePassages=undefined;throw error});
+}
 
 import {useInlineTeacherBoard} from "./InlineTeacherBoard";
 import {createPronunciationDebug,PRONUNCIATION_DEBUG_POLICY} from "./pronunciationDebug";
-import {PronunciationDebugPanel} from "./PronunciationDebugPanel";
+const PronunciationDebugPanel=lazy(()=>import("./PronunciationDebugPanel").then(m=>({default:m.PronunciationDebugPanel})));
 import {READING_PASSAGE_TOOL,parseReadingPassage} from "./readingPassage";
 import {pickReadingTopic} from "./readingTopics";
 import {readingSourceLanguage,readingLanguagePolicy} from "./readingLanguagePolicy";
@@ -75,6 +69,7 @@ export function PronunciationPage(){
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const label=(a:string,b:string,c:string)=>zh?a:ja?b:c;
  const [params]=useSearchParams(),requested=params.get("passage");
+ const passages=requested?.startsWith("course-")&&!(typeof practice?.phrase==="string"&&practice.phrase.trim())?use(loadCoursePassages()):readingPassages;
  const debugEnabled=params.get("debug")==="1";
  const debug=useMemo(()=>debugEnabled?createPronunciationDebug():null,[debugEnabled]);
  const initial=typeof practice?.phrase==="string"&&practice.phrase.trim()?{...automatic,id:"phrasebook",title:practice.phrase,source:"Phrasebook",category:"Phrase",text:practice.phrase}:passages.find(x=>x.id===requested)||automatic;
@@ -268,7 +263,7 @@ export function PronunciationPage(){
  const visiblePassages=selected.id==="phrasebook"||selected.id.startsWith("course-")?[selected,...passages.slice(0,5)]:passages.slice(0,6);
  function choose(next:typeof selected){if(active)return;board.reset();setSelected(next)}
  async function endCall(){await live.stop(true);if(!debug)navigate("/learn")}
- const debugPanel=debug?<PronunciationDebugPanel debug={debug} active={active} label={label} canAsk={canSend&&!missingPassage&&debug.summary().transcribedTurns>0} onAsk={()=>live.sendText(debug.analysisRequest(quote||text,feedback),false)} context={()=>({passage:quote||text,level:levelId,language:target,selectedSource:selected.id,visibleFeedback:feedback,visibleFindings:findings,recognitionGap,latestInput:live.input,latestOutput:voiceNote,board:board.report()})}/>:null;
+ const debugPanel=debug?<Suspense fallback={null}><PronunciationDebugPanel debug={debug} active={active} label={label} canAsk={canSend&&!missingPassage&&debug.summary().transcribedTurns>0} onAsk={()=>live.sendText(debug.analysisRequest(quote||text,feedback),false)} context={()=>({passage:quote||text,level:levelId,language:target,selectedSource:selected.id,visibleFeedback:feedback,visibleFindings:findings,recognitionGap,latestInput:live.input,latestOutput:voiceNote,board:board.report()})}/></Suspense>:null;
  const identity=(
  <section className="hero pronunciation-coach-heading" data-testid="pronunciation-teacher-presence">
   <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={presenceState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+presenceState}><TeacherAvatar profile={profile}/></div></div>{voiceConnected&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}</div>
