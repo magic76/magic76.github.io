@@ -487,5 +487,16 @@
       "familiar": "Đã quen"
     },
     "readFailed": "Chưa đọc được các cụm từ đã lưu."
+  },
+  "pronOpening": {
+    "preparingVoice": "Giáo viên đang chuẩn bị lời mở đầu…",
+    "slow": "Giáo viên phản hồi chậm. Vẫn đang chờ…",
+    "articleSlow": "Đoạn văn chưa xuất hiện. Hệ thống đang tự thử lại một lần; bạn cũng có thể thử lại.",
+    "articleTimeout": "Chưa có đoạn văn sau 25 giây. Hãy thử lại. Không có âm thanh thì không chấm điểm.",
+    "audioTimeout": "Giáo viên chưa lên tiếng. Bạn có thể đọc ngay. Không có âm thanh thì không chấm điểm.",
+    "retry": "Thử lại phần mở đầu",
+    "startReading": "Bắt đầu đọc ngay",
+    "retrying": "Đã yêu cầu mở đầu lại. Vẫn đang chờ…",
+    "skipped": "Đã bỏ qua mở đầu. Bạn có thể đọc ngay."
   }
 }

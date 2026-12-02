@@ -134,6 +134,7 @@ export function useLiveSession(config:Config){
  const [searchSources,setSearchSources]=useState<GroundingSource[]>([]),[searchUnavailable,setSearchUnavailable]=useState(false),[searchSuggestions,setSearchSuggestions]=useState("");
  const [micEnabled,setMicEnabled]=useState(false);
  const [openingProtected,setOpeningProtected]=useState(false);
+ const [openingProgress,setOpeningProgress]=useState<"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying">("idle");
  const [passageRequest,setPassageRequest]=useState<"idle"|"pending"|"ready"|"failed">("idle");
  const [muted,setMuted]=useState(false),[durationMs,setDurationMs]=useState(0),[report,setReport]=useState<Record<string,unknown>|null>(null);
  const [errorKind,setErrorKind]=useState<LiveErrorKind>(null),[visionSending,setVisionSending]=useState(false),[lastImage,setLastImage]=useState<LiveImage|null>(null),[visionError,setVisionError]=useState("");
@@ -366,9 +367,11 @@ export function useLiveSession(config:Config){
      :"\n[TABOO GAME SPEECH OVERRIDE] All game speech must be in "+tabooTongue+". After a verified game cue, answer once and wait for the learner. Do not generate your own clue questions or repeat the same question. Raw player speech is processed by the game engine, not by you."): ""),
     openingPrompt:sessionContext.openingPrompt,voice:configRef.current.voice,volume:volumeRef.current,
     protectOpening:configRef.current.protectOpening,
+    fastReadingOpening:configRef.current.pageKey==="teacher_pronunciation",
     openingRequiresQuote:configRef.current.openingRequiresQuote,
     requireOpeningAudio:configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.manualReading===true,
     onOpeningProtectionChange:value=>{if(isActive())setOpeningProtected(value)},
+    onOpeningProgress:(value:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>{if(isActive())setOpeningProgress(value)},
     onPassageRequestChange:value=>{if(isActive())setPassageRequest(value)},
     // Native Live Google Search is disabled: a server-side 1011 can close the audio session.
     // Grounding is fetched separately on explicit user actions, never in WebSocket setup.
@@ -392,7 +395,7 @@ export function useLiveSession(config:Config){
       if(!isActive())return;
      if(v==="connecting"||v==="error"){cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(v==="requesting-mic")setState("requesting-mic");
-     else if(v==="connecting"){if(connectingAt===undefined&&readyAt===undefined)connectingAt=clock();setReadingPhase("ready");setOpeningProtected(false);setState("connecting")}
+     else if(v==="connecting"){if(connectingAt===undefined&&readyAt===undefined)connectingAt=clock();setReadingPhase("ready");setOpeningProtected(false);setOpeningProgress("idle");setState("connecting")}
      else if(v==="ready"){markReady();recordGuestConnect();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
      else if(v==="error"){recordGuestFailure();setState("ending")}
     },
@@ -622,6 +625,8 @@ export function useLiveSession(config:Config){
  const finishReading=useCallback(()=>sessionRef.current?.finishReading?.()??false,[]);
  const sendControl=useCallback((text:string)=>sessionRef.current?.sendControl?.(text)??false,[]);
  const retryOpeningArticle=useCallback(()=>sessionRef.current?.retryOpeningArticle?.()??false,[]);
+ const retryOpening=useCallback(()=>sessionRef.current?.retryFastReadingOpening?.()??false,[]);
+ const skipOpening=useCallback(()=>sessionRef.current?.skipFastReadingOpening?.()??false,[]);
  const requestNextPassage=useCallback(()=>{
   const sent=sessionRef.current?.requestNextPassage?.()??false;
   if(!sent)setPassageRequest(previous=>previous==="pending"?previous:"failed");
@@ -694,7 +699,7 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
 
 

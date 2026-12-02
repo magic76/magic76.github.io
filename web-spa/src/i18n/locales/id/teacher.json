@@ -487,5 +487,16 @@
       "familiar": "Sudah akrab"
     },
     "readFailed": "Frasa tersimpan tidak dapat dimuat."
+  },
+  "pronOpening": {
+    "preparingVoice": "Guru sedang menyiapkan pembukaan…",
+    "slow": "Respons guru lebih lambat. Masih menunggu…",
+    "articleSlow": "Teks belum muncul. Sistem mencoba lagi sekali; Anda juga bisa mencoba manual.",
+    "articleTimeout": "Teks belum diterima setelah 25 detik. Coba lagi. Tanpa audio, tidak ada nilai.",
+    "audioTimeout": "Guru belum berbicara. Anda bisa langsung membaca. Tanpa audio, tidak ada nilai.",
+    "retry": "Coba pembukaan lagi",
+    "startReading": "Mulai membaca",
+    "retrying": "Pembukaan diminta ulang. Masih menunggu…",
+    "skipped": "Pembukaan dilewati. Silakan mulai membaca."
   }
 }

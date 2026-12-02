@@ -4,7 +4,11 @@ const fs=require("node:fs");
 const path=require("node:path");
 const root=path.resolve(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
-const page=read("web-spa/src/teacher/PronunciationPage.tsx");
+const pageSource=read("web-spa/src/teacher/PronunciationPage.tsx");
+const callView=read("web-spa/src/teacher/PronunciationCallView.tsx");
+const policy=read("web-spa/src/teacher/pronunciationPolicy.ts");
+// The call view and policy were extracted without altering the behavior being tested.
+const page=pageSource+"\n"+callView+"\n"+policy;
 const hook=read("web-spa/src/live/useLiveSession.ts");
 test("AI reading is the default while selected course and phrase links survive",()=>{
  assert.match(page,/passages\.find\(x=>x\.id===requested\)\|\|automatic/);
@@ -125,7 +129,7 @@ test("pronunciation uses the selected teacher Live model, while guest grants rem
 });
 
 test("precall hides passages and feedback, accepts an optional topic and keeps the start entry",()=>{
- assert.match(page,/if\(active\)return createPortal\(/);
+ assert.match(page,/if\(active\)return <PronunciationCallView/);
  assert.match(page,/\{live\.input&&<section className="section live-transcript"/);
  assert.match(page,/maxLength=\{160\} value=\{topic\}/);
  assert.match(page,/selected\.id==="auto"\?"Generate a fresh original/);
@@ -133,11 +137,11 @@ test("precall hides passages and feedback, accepts an optional topic and keeps t
  assert.match(page,/JSON\.stringify\(topic\.trim\(\)\)/);
  assert.match(page,/level,topic,languagePolicy\]\)/);
  assert.match(page,/pronunciation-start-call" onClick=\{\(\)=>\{prepareNewReading\(\);board\.reset\(\);void live\.start\(\)\}\}/);
- const active=page.indexOf("if(active)return createPortal(");
- const precall=page.indexOf('className="section pronunciation-coach-source"');
- const passage=page.indexOf('data-testid="pronunciation-reading-target"');
- assert.ok(active>=0&&active<passage&&passage<precall);
- assert.ok(page.indexOf('document.body);',passage)<precall);
+ const active=pageSource.indexOf("if(active)return <PronunciationCallView");
+ const precall=pageSource.indexOf('className="section pronunciation-coach-source"');
+ const passage=callView.indexOf('data-testid="pronunciation-reading-target"');
+ assert.ok(active>=0&&active<precall&&passage>=0);
+ assert.ok(callView.indexOf("document.body);",passage)>passage);
 });
 
 test("natural reading accepts partial attempts and adapts material by voice within one Live session",()=>{
@@ -157,7 +161,7 @@ test("reading uses shared teacher avatar and live presence above a scrollable pa
  assert.match(page,/data-state=\{presenceState\}/);
  assert.match(page,/<FriendVoiceMute volume=\{live\.volume\} onVolume=\{live\.setVolume\}/);
  assert.match(page,/<FriendCallControls live=\{live\}/);
- assert.ok(page.indexOf('data-testid="pronunciation-teacher-presence"')<page.indexOf('className="section live-stage pronunciation-coach-live"'));
+ assert.ok(callView.includes('data-testid="pronunciation-teacher-presence"')&&pageSource.includes('className="section live-stage pronunciation-coach-live"'));
  const scroll=page.indexOf('data-testid="pronunciation-call-scroll"');
  const passage=page.indexOf('data-testid="pronunciation-reading-target"');
  const dock=page.indexOf('data-testid="pronunciation-call-dock"');
@@ -471,7 +475,7 @@ test("reading correction coverage is not limited by pedagogical prioritization o
  const start=policy.indexOf('if(input.focus==="pronunciation")return [');
  const end=policy.indexOf(" const teaching=",start);
  const specialized=policy.slice(start,end);
- const prompt=page.slice(page.indexOf("const coachRules="),page.indexOf("export function PronunciationPage"));
+ const prompt=read("web-spa/src/teacher/pronunciationPolicy.ts");
  assert.match(specialized,/without a pedagogical count limit\."\},false\)/);
  assert.match(profiles,/teacherIdentityPrompt\(profile:TeacherProfile,conciseReplies=true\)/);
  assert.match(profiles,/\(conciseReplies\?"Keep spoken replies concise; ":""\)/);

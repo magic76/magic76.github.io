@@ -22,7 +22,9 @@ export type LiveSessionOptions={
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
  system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;
- protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
+ protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;fastReadingOpening?:boolean;
+ onOpeningProgress?:(phase:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>void;
+ onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  manualReading?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
@@ -46,7 +48,7 @@ export interface LiveSession{
  ready:boolean;running:boolean;model:string;micMuted:boolean;textOnly?:boolean;
  start():Promise<void>;stop(options?:Record<string,unknown>):Promise<void>;setVolume(value:number):void;
  beginReading?():boolean;finishReading?():boolean;
- toggleMic():void;enableMicrophone?():Promise<void>;interrupt():boolean;sendText(text:string,trackAsLearnerInput?:boolean):boolean;sendControl?(instruction:string):boolean;retryOpeningArticle?():boolean;requestNextPassage?():boolean;sendImage(image:unknown,options?:Record<string,unknown>):boolean;sendVideoFrame?(frame:unknown):boolean;
+ toggleMic():void;enableMicrophone?():Promise<void>;interrupt():boolean;sendText(text:string,trackAsLearnerInput?:boolean):boolean;sendControl?(instruction:string):boolean;retryOpeningArticle?():boolean;retryFastReadingOpening?():boolean;skipFastReadingOpening?():boolean;requestNextPassage?():boolean;sendImage(image:unknown,options?:Record<string,unknown>):boolean;sendVideoFrame?(frame:unknown):boolean;
  getDurationMs():number;
  getMicHealth?():{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number};
  getHealthSnapshot?():{socketState:number|null;audioContextState:string|null;micTrackState:string|null;bufferedBytes:number;lastAudioSentAgoMs:number|null;lastServerEventAgoMs:number|null;lastTranscriptAgoMs:number|null;lastModelOutputAgoMs:number|null};
