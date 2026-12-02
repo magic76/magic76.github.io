@@ -102,7 +102,8 @@ test("teacher natural coaching respects all language modes and does not inject c
  assert.match(live,/Enter the.*role-play NOW/);
  assert.match(live,/Continue the existing practice NOW/);
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/COACH CONTROL — review mode/);
- assert.match(live,/const system=useMemo\(\(\)=>\(buildTeacherSessionPolicy\(/);\n assert.match(live,/const live=useLiveSession\(\{[\s\S]*?system:system\+/);\n assert.doesNotMatch(live,/TeacherTextCourseChat|textMode|textFirst/);
+ assert.match(live,/const system=useMemo\(\(\)=>\(buildTeacherSessionPolicy\(/);
+ assert.match(live,/const live=useLiveSession\(\{[\s\S]*?system:system\+/);\n assert.doesNotMatch(live,/TeacherTextCourseChat|textMode|textFirst/);
 });
 
 test("all tutor language and conversation modes prioritize specific feedback over praise",()=>{
