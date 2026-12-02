@@ -59,5 +59,3 @@ The particle renderer still emits **1,500 primary cores** on desktop. Six glints
 The four top-level destination pages now have independent route entrypoints (Chat, Learn, Explore, Me), with a shared lightweight frame. `tests/section-split.test.mjs` checks their import isolation, My's catalog-free lesson completion summary against the complete source ID list and representative progress states, adjacent-route warmup targets, and SSG route CSS manifest coverage. Existing behavioral test fixtures were migrated to their owning pages rather than preserved as a heavyweight compatibility module. The original source `CrewSectionPage.tsx` is retired.
 
 This change intentionally invokes the repository's existing **Koolo full regression** PR workflow. Confirm any test failures against the current master baseline instead of silently lowering assertions; production build and first-load/route gzip measurements are reported separately from unit-test counts.
-
-<!-- temporary master-baseline verification; removed in the final PR tree -->

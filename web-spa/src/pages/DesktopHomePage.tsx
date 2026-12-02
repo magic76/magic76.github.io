@@ -89,7 +89,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
    <div className="kdh-section-title"><h2>{t("continue")}</h2><span>{t("localOnly")}</span></div>
    <div className="kdh-resume-grid">
     {recents.map(recent=><Link key={recent.key} className="kdh-resume-card" to={recent.to}>
-     <span className="kdh-resume-icon">{recent.cover?<img src={recent.cover} alt=""/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
+     <span className="kdh-resume-icon">{recent.cover?<img src={recent.cover} alt="" width="50" height="50" loading="lazy"/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
      <span className="kdh-resume-copy"><strong>{recent.title}</strong><small>{recent.description}</small></span>
      <Arrow/>
     </Link>)}
