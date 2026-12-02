@@ -61,9 +61,9 @@ test("pronunciation-specific policy extends shared teacher and board policy with
 });
 
 test("teacher guidance unifies structured feedback and spoken replies and hides empty state",()=>{
- assert.match(page,/\{\(feedback\.length>0\|\|voiceNote\)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
+ assert.match(page,/\{\(feedback\.length>0\|\|diagnosticVoiceNote\)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
  assert.match(page,/老師的指導/);
- assert.match(page,/feedback\.length>0\?<PronunciationFeedback blocks=\{feedback\} label=\{label\}\/>:<p className="pronunciation-coach-note">\{voiceNote\}/);
+ assert.match(page,/feedback\.length>0\?<PronunciationFeedback blocks=\{feedback\} label=\{label\}\/>:<p className="pronunciation-coach-note">\{diagnosticVoiceNote\}/);
  assert.doesNotMatch(page,/老師語音字幕 · 尚無白板教材|動態白板未啟用|動態糾音白板/);
  assert.match(page,/include at least one non-quote feedback block/);
  assert.match(page,/reply\.turn===null&&reply\.standaloneBefore===undefined/);
