@@ -483,7 +483,7 @@ test("reading correction coverage is not limited by pedagogical prioritization o
  const start=policy.indexOf('if(input.focus==="pronunciation")return [');
  const end=policy.indexOf(" const teaching=",start);
  const specialized=policy.slice(start,end);
- const prompt=page.slice(page.indexOf("const coachRules="),page.indexOf("export function PronunciationPage"));
+ const prompt=read("web-spa/src/teacher/pronunciationCoachPolicy.ts");
  assert.match(specialized,/without a pedagogical count limit\."\},false\)/);
  assert.match(profiles,/teacherIdentityPrompt\(profile:TeacherProfile,conciseReplies=true\)/);
  assert.match(profiles,/\(conciseReplies\?"Keep spoken replies concise; ":""\)/);

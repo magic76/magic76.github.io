@@ -24,7 +24,14 @@ test("Home tabs retain one SSR-safe, honest chat CTA and trial gates",()=>{
  assert.match(css,/\.crew-portal-remaining\{font-size:12px/);
  assert.match(portal,/requestIdleCallback/);assert.match(portal,/IntersectionObserver/);
  assert.match(portal,/visibilitychange/);assert.match(portal,/saveData/);
- assert.match(home,/ready&&!configured&&trial.resolved&&\(!trial.enabled\|\|trial.remaining===0&&!\(Number\(trial.resumeUntil\)>Date.now\(\)\)\)/);
+ assert.match(home,/ready&&!configured&&trial\.resolved&&\(!trial\.enabled\|\|trial\.remaining===0\)&&\(!trial\.enabled\|\|!\(Number\(trial\.resumeUntil\)>Date\.now\(\)\)\)/);
+ const gate=home.match(/\{(ready&&!configured&&trial\.resolved[^?]+)\?<section className="crew-home-start"/)?.[1];
+ assert.ok(gate,"evaluate the actual rendered setup gate");
+ const vm=require("node:vm");
+ for(const ready of [false,true])for(const configured of [false,true])for(const resolved of [false,true])for(const enabled of [false,true])for(const remaining of [null,0,1])for(const resumeUntil of [undefined,0,1000,2000]){
+  const expected=ready&&!configured&&resolved&&(!enabled||(remaining===0&&!(Number(resumeUntil)>1000)));
+  assert.equal(vm.runInNewContext(gate,{ready,configured,trial:{resolved,enabled,remaining,resumeUntil},Date:{now:()=>1000}}),expected,"setup must respect active resumable grants and hydration");
+ }
  assert.doesNotMatch(home,/guest_trial_start_click|setup\.pricing|crew-home-start-trial/);
  assert.match(home,/to="\/fortune"/);
 });
