@@ -60,7 +60,7 @@ function TeacherLiveSession(){
  const isReview=p.get("intent")==="review"&&!course&&!fortuneKind;
  const grammarId=p.get("grammar")||"";
  const grammarContext=useMemo(()=>isReview&&s.targetLanguage==="英文"?grammarExplanation(grammarId):null,[isReview,s.targetLanguage,grammarId]);
- const grammarReturn=grammarContext?.returnHref;
+ const grammarReturn=grammarContext?.returnHref,grammarTitle=zh?grammarContext?.titleZh:grammarContext?.titleEn;
  const returnFromGrammar=()=>navigate(grammarReturn||"/learn",{replace:true,state:{grammarScroll:grammarScroll(p.get("scroll"))}});
  const [reviewFocus]=useState(()=>grammarContext?grammarContext.titleEn:isReview?consumeReviewFocus(s.targetLanguage):"");
  const isGuidedCourse=Boolean(course&&(p.get("mode")==="guided-course"||course.specialty)&&!fortuneKind);
@@ -79,7 +79,7 @@ function TeacherLiveSession(){
  const opening=fortuneKind
   ?fortuneSpeakingOpening(fortuneKind,fortuneContext)
   :grammarContext
-  ?"[GRAMMAR OPENING] Explain "+grammarContext.titleEn+" now using a short concrete example. No greeting or diagnostic question; invite the learner to ask about the rule."
+  ?grammarContext.opening
   :isReview
   ?REVIEW_TEACHER_OPENING
   :previous?.turns?.length
@@ -97,7 +97,7 @@ function TeacherLiveSession(){
  const visualFallback=isGuidedCourse&&course?"\n"+liveCoursePolicy(course,false):"";
  const visualPolicy=inlineBoard.policy+(isGuidedCourse&&course?"\n"+liveCoursePolicy(course,true):"");
  const showVisual=inlineBoard.enabled&&(Boolean(geminiKey())||guestStarted&&guestVisualGranted);
- const live=useLiveSession({pageKey:"teacher",rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind,grammarId]),learningFeedback:!fortuneKind,title:(fortuneKind?"命理聊聊":grammarContext?(zh?grammarContext.titleZh:grammarContext.titleEn):isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習")+" · "+profile.name+" · "+s.targetLanguage,system:system+(inlineBoard.enabled?"":visualFallback)+(!isRoleplay&&!fortuneKind?"\n[CURRENT FACTS] Do not claim to have live web access. Only use fresh facts when verified context is explicitly provided. Otherwise explain you cannot verify the current news. Preserve teacher language and practice policies.":""),openingPrompt:languageDirective+"\n"+opening+"\n"+languageDirective,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")?"teacher":fortuneKind?"teacher":undefined,
+ const live=useLiveSession({pageKey:"teacher",rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind,grammarId]),learningFeedback:!fortuneKind,title:(fortuneKind?"命理聊聊":grammarTitle||(isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習"))+" · "+profile.name+" · "+s.targetLanguage,system:system+(inlineBoard.enabled?"":visualFallback)+(!isRoleplay&&!fortuneKind?"\n[CURRENT FACTS] Do not claim to have live web access. Only use fresh facts when verified context is explicitly provided. Otherwise explain you cannot verify the current news. Preserve teacher language and practice policies.":""),openingPrompt:languageDirective+"\n"+opening+"\n"+languageDirective,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")?"teacher":fortuneKind?"teacher":undefined,
   teacherVisual:inlineBoard.enabled?{mode:visualMode,policy:visualPolicy,fallbackPolicy:visualFallback}:undefined,
   tools:inlineBoard.tools,onToolCall:inlineBoard.onToolCall,onToolsUnavailable:inlineBoard.onToolsUnavailable,
   onInputSpeech:replyHints.onInputSpeech,onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
@@ -236,7 +236,7 @@ function TeacherLiveSession(){
  </FriendCallMenu>}
 <div className="live-identity">
    <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={presenceState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+presenceState}><TeacherAvatar profile={profile}/></div></div>{!textMode&&live.micEnabled&&(live.state==="listening"||live.state==="speaking")&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}</div>
-   <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarContext?(zh?grammarContext.titleZh:grammarContext.titleEn):course?courseDisplayTitle(course,locale.resolvedLanguage||"en"):mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
+   <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:course?courseDisplayTitle(course,locale.resolvedLanguage||"en"):mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
     {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>} {textMode?teacherOptions:null}
   </div>
   {isGuidedCourse&&course&&!textMode&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} stage={showVisual&&inlineBoard.available?inlineBoard.courseStage:null} canSend={live.state==="listening"} send={live.sendControl}/>}
