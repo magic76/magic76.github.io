@@ -33,8 +33,8 @@ export const GAME_SEO_PAGES={
   en:{"name":"Memory Match","title":"Free Memory Match Card Game Online | Koolo","description":"Flip cards to uncover matching pairs and test your memory in Koolo's browser card game. Try to outscore your AI friend."}
  },
  "crazy-court":{
-  zh:{"name":"荒謬法庭","title":"荒謬法庭｜和 AI 辯論奇想案件｜Koolo","description":"選擇立場、提出證據，和 Koolo AI 朋友一起辯論各種荒謬案件。在互動法庭中練習表達與說服。"},
-  en:{"name":"Crazy Court","title":"Crazy Court: Debate Absurd Cases with AI | Koolo","description":"Pick a side, present arguments and debate silly courtroom cases with a Koolo AI friend in this interactive game."}
+  zh:{"name":"荒謬法庭","title":"荒謬法庭｜和 AI 辯論奇想案件｜Koolo","description":"選擇荒謬案件與演出語言，AI 法官、檢察官和辯護律師即興開庭。可旁聽或用文字、語音插話。"},
+  en:{"name":"Crazy Court","title":"Crazy Court: Debate Absurd Cases with AI | Koolo","description":"Choose a silly case and spoken language. Three AI roles debate live; listen or join by text or voice."}
  },
  "nonsense":{
   zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從荒謬新聞題材出發，和 AI 主播展開即興新聞現場。體驗不同回合的劇情發展，使用文字或語音參與互動。"},

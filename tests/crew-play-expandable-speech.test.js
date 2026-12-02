@@ -29,12 +29,12 @@ test("all Crew Play voice families share the expandable transcript without chang
  const mini=src("web-spa/src/games/MiniGameFrame.tsx");
  const play=src("web-spa/src/games/CrewPlayGamePage.tsx");
  const gomoku=src("web-spa/src/games/FriendGomokuPage.tsx");
- const court=src("web-spa/src/games/CrazyCourtPage.tsx");
+ const scene=src("web-spa/src/games/RoleScene.tsx");
  assert.match(mini,/<GameSpeechBubble text=\{live\.output\}/);
  assert.match(play,/<GameSpeechBubble className="crew-play-voice-presence-reply"/);
  assert.match(play,/<GameSpeechBubble text=\{live\.output\|\|/);
  assert.match(gomoku,/<GameSpeechBubble english=\{english\} text=\{live\.output/);
- assert.match(court,/<GameSpeechBubble key=\{turn\}/);
+ assert.match(scene,/className="role-scene-lines" role="log" tabIndex=\{0\}/);
  const bubble=src("web-spa/src/games/GameSpeechBubble.tsx");
  assert.doesNotMatch(bubble,/live\.(start|stop|sendText|interrupt)/);
 });

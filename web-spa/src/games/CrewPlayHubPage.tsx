@@ -47,7 +47,7 @@ export function CrewPlayHubPage(){
  };
  const extraLabels={
   nonsense:zh?["荒謬新聞直播","AI 主播與現場記者即興播報，可旁聽或插話。"]:["Absurd News Live","Improvised AI news scenes."],
-  "crazy-court":zh?["荒謬法庭","和 AI 朋友辯論荒謬案件。"]:["Crazy Court","Debate silly cases with an AI friend."],
+  "crazy-court":zh?["荒謬法庭","AI 法官與雙方律師即興辯論。"]:["Crazy Court","Three AI roles debate silly cases."],
  } as Record<string,string[]>;
  const titleFor=(id:string)=>id==="number-bomb"?(zh?"終極密碼":"Number Bomb"):id==="memory"?(zh?"翻牌記憶":"Memory Match"):t("playHub.games."+id+".title");
  const descFor=(id:string)=>id==="number-bomb"?(zh?"你來猜數字，AI 朋友當主持人公布提示。":"Guess a secret number while your Koolo friend hosts."):
@@ -98,7 +98,7 @@ export function CrewPlayHubPage(){
    </Link>
    <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!visible("crazy-court",extraLabels["crazy-court"][0],extraLabels["crazy-court"][1])} onClick={()=>remember("crazy-court")}>
     <div className="crew-play-game-art court-hub-art" aria-hidden="true"><span>⚖</span></div>
-    <div className="crew-play-game-info"><strong>{zh?"荒謬法庭":"Crazy Court"}</strong><small>{zh?"選擇立場、提出證據，和 AI 朋友辯論荒謬案件。":"Take a side, present evidence and debate silly cases with an AI friend."}</small><span className="crew-play-game-voice-tag">{zh?"AI 互動 · 語音選用":"AI play · Optional voice"}</span></div>
+    <div className="crew-play-game-info"><strong>{zh?"荒謬法庭":"Crazy Court"}</strong><small>{zh?"選擇立場、提出證據，AI 法官與雙方律師即興辯論。":"Three AI roles in a fictional trial. Listen or jump in."}</small><span className="crew-play-game-voice-tag">{zh?"Live 語音 · 文字或語音插話":"Live voice · Text or voice input"}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
   </div>

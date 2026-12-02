@@ -18,7 +18,7 @@ import {GameVoiceDock} from "./GameVoiceDock";
 import "./crewPlay.css";
 import "./miniGames.css";
 
-export type MiniKind="1a2b"|"taboo"|"court"|"number-bomb"|"memory";
+export type MiniKind="1a2b"|"taboo"|"number-bomb"|"memory";
 export type MiniFriend=ReturnType<typeof getCrewFriend>;
 const FRIEND_KEY="crew_web_selected_friend_v1";
 function initialFriend(){
@@ -42,8 +42,8 @@ export function MiniShell({kind,friend,onChange,children}:{kind:MiniKind;friend:
   <header className="crew-play-game-header crew-play-game-header--compact">
    <Link to="/games" className="crew-play-back"><Arrow direction="left"/> {t("playHub.allGames")}</Link>
    <span className="crew-play-eyebrow">{t("playHub.eyebrow")}</span>
-   <h1>{taboo?t("playHub.games.taboo.title"):kind==="court"?t("playHub.mini.courtTitle"):t("playHub.games.1a2b.title")}</h1>
-   <p>{taboo?(geminiKey()?(chinese?t("playHub.mini.tabooDescChinese"):t("playHub.mini.tabooDescEnglish")):t("playHub.mini.tabooDescNoKey")):kind==="court"?t("playHub.mini.courtDesc"):t("playHub.mini.numberDesc")}</p>
+   <h1>{taboo?t("playHub.games.taboo.title"):t("playHub.games.1a2b.title")}</h1>
+   <p>{taboo?(geminiKey()?(chinese?t("playHub.mini.tabooDescChinese"):t("playHub.mini.tabooDescEnglish")):t("playHub.mini.tabooDescNoKey")):t("playHub.mini.numberDesc")}</p>
   </header>
   <div className="crew-play-frame">
    <section className="crew-play-friend-bar crew-mini-friend-bar">
@@ -61,8 +61,8 @@ export function MiniShell({kind,friend,onChange,children}:{kind:MiniKind;friend:
 }
 
 export type VoiceCue={id:number;text:string};
-export function MiniGameVoice({kind,friend,onSpeech,onReply,cue,tabooMode,courtRole,onVoiceActiveChange,onCueSettled}:{
- kind:MiniKind;friend:MiniFriend;onSpeech:(text:string,liveReply?:string)=>void;onReply?:(text:string)=>void;cue:VoiceCue;tabooMode?:"describe"|"guess";courtRole?:"defense"|"prosecution";
+export function MiniGameVoice({kind,friend,onSpeech,onReply,cue,tabooMode,onVoiceActiveChange,onCueSettled}:{
+ kind:MiniKind;friend:MiniFriend;onSpeech:(text:string,liveReply?:string)=>void;onReply?:(text:string)=>void;cue:VoiceCue;tabooMode?:"describe"|"guess";
  onVoiceActiveChange?:(active:boolean)=>void;onCueSettled?:(id:number)=>void;
 }){
  const targetLanguage=useTeacherStore(s=>s.targetLanguage);
@@ -75,19 +75,16 @@ export function MiniGameVoice({kind,friend,onSpeech,onReply,cue,tabooMode,courtR
  const directGuess=kind==="taboo"&&tabooMode==="describe";
  const chinese=/(中文|華語|國語|chinese|mandarin|^zh)/i.test(targetLanguage);
  const gameTongue=chinese?"Traditional Chinese":"English";
- const court=kind==="court";
  const quick=kind==="number-bomb"||kind==="memory";
- const counsel=courtRole==="prosecution"?"defense attorney":"prosecutor";
  const system=buildFriendSystem(friend,targetLanguage,nativeLanguage,friendMode)+
   (directGuess
     ?"\n[CREW PLAY TABOO: DIRECT VOICE GUESSER] You are a quick, expressive friend playing Taboo, not a conversational tutor. After each description, immediately reply with ONE short, natural sentence in "+gameTongue+" containing exactly ONE concrete single-word guess. Keep your personality and vary the wording and intonation naturally. Examples (not a script): "+(chinese?"「會不會是雨傘？」、「我猜是貓咪！」、「可能是披薩？」":"Could it be a banana? Sounds like a banana! Maybe an apple?")+" Do NOT use the same opening every turn or always say 'I guess'. No acknowledgement before the guess, no paraphrase, explanation, praise, extra question, second candidate or second sentence. Do not repeat an earlier incorrect guess. You cannot see the hidden answer and must never claim verification or announce scoring. The game UI alone checks correctness and forbidden words. For a [VERIFIED GAME] cue, follow that result with a single brief natural reply. Never persist memories."
-   :court?"\n[CREW PLAY CRAZY COURT] You are "+friend.name+", acting as the player\'s opposing "+counsel+" in a fictional comedy trial. Keep your personality and selected spoken language. The game UI owns evidence, legal rulings, objections, score and verdict. NEVER invent a new fact or evidence or claim to alter the outcome. When the user speaks, listen but do not offer a ruling; wait until a [VERIFIED GAME] cue. On a verified cue, deliver one short playful lawyer response, then listen. Be respectful and do not treat this as real legal advice. Do not persist conversation memory."
    :quick?"\n[CREW PLAY TURN-VERIFIED VOICE: "+kind+"] You are "+friend.name+". "+(kind==="number-bomb"?"You are the HOST of Number Bomb, NEVER a contestant. The player alone submits guesses and the offline game engine determines higher, lower, or correct; you do not choose or submit numbers.":"You are the opposing friend in Memory Match. You cannot see face-down cards and must not invent their contents. A successful pair gives that player another turn.")+" GAMEPLAY PACING IS MANDATORY: A number on the wheel, a spoken guess, a card-flip request, or a player intention is NOT a confirmed outcome. Do NOT speak, acknowledge, guess, judge, narrate or react to a gameplay intention. Wait silently for the authoritative [VERIFIED GAME] update after the player commits a number or after BOTH cards are flipped, the match resolved, and the board updated. Only THEN say ONE short natural, expressive sentence in "+gameTongue+" based exclusively on verified public results, and stop without follow-up questions. Do not speak while cards are being revealed or while the wheel is moving. For unrelated conversation you may answer normally, but never reveal an unrevealed number/card, invent results or persist friend memories."
    :"\n[CREW PLAY GAME: "+kind+"] This is a self-contained game, not a normal friend conversation. Respond as "+friend.name+" with short witty remarks in "+gameTongue+". No tutoring until the final feedback. Gameplay is fully decided by the offline UI engine. Never claim an answer is correct or wrong without a [VERIFIED GAME] event. A voice input can contain digits or xAyB, or a short description in the selected learning language. If numbers are unclear, ask the player to repeat slowly in "+gameTongue+". React only to [VERIFIED GAME] updates for scoring and never reveal the secret. In Taboo guess mode, read the safe clue exactly without forbidden words. Never persist these conversations as friend memories.");
  const live=useLiveSession({
   pageKey:directGuess?"crew-play-mini-taboo-direct-"+friend.id:"crew-play-mini-"+kind+"-"+friend.id,
-  title:(kind==="1a2b"?"1A2B":court?"Crazy Court":kind==="number-bomb"?"Number Bomb":kind==="memory"?"Memory Match":"Taboo")+" · "+friend.name,
-  system,openingPrompt:directGuess?"Invite the player briefly to describe something in "+gameTongue+". Use your own friendly wording once, then listen.":court?"As opposing counsel, give a short, friendly in-character courtroom greeting. Do not claim any verdict or change the rules.":quick?"Welcome the player briefly as "+(kind==="number-bomb"?"the Number Bomb host. Only the player guesses; announce higher/lower exclusively after they CONFIRM a number":"a Memory Match friend. Wait until BOTH cards finish revealing and the pair is resolved before commenting")+" in "+gameTongue+". After the greeting, wait quietly for confirmed [VERIFIED GAME] updates and do not speak about tentative moves.":"Say one short welcome in "+gameTongue+" to the game. Do not invent a score or answer.",
+  title:(kind==="1a2b"?"1A2B":kind==="number-bomb"?"Number Bomb":kind==="memory"?"Memory Match":"Taboo")+" · "+friend.name,
+  system,openingPrompt:directGuess?"Invite the player briefly to describe something in "+gameTongue+". Use your own friendly wording once, then listen.":quick?"Welcome the player briefly as "+(kind==="number-bomb"?"the Number Bomb host. Only the player guesses; announce higher/lower exclusively after they CONFIRM a number":"a Memory Match friend. Wait until BOTH cards finish revealing and the pair is resolved before commenting")+" in "+gameTongue+". After the greeting, wait quietly for confirmed [VERIFIED GAME] updates and do not speak about tentative moves.":"Say one short welcome in "+gameTongue+" to the game. Do not invent a score or answer.",
   voice:resolveGameVoice(gameVoice,normalizeLiveVoice(friend.voice)),language:targetLanguage,nativeLanguage,
   sessionKind:"friend",persistHistory:false,teacherReport:false,
   onTurnComplete:(turn,completed)=>{
@@ -144,7 +141,7 @@ export function MiniGameVoice({kind,friend,onSpeech,onReply,cue,tabooMode,courtR
   <div className="crew-mini-voice-settings"><GamePanel label={t("playHub.mini.voiceSettings")} title={t("playHub.mini.voiceSettings")}><GameVoicePicker value={gameVoice} onChange={setGameVoice} defaultVoice={normalizeLiveVoice(friend.voice)} english={english} disabled={active}/></GamePanel></div>
   <div className="crew-mini-voice-header">
    <FriendAvatar friend={friend} className={live.state==="speaking"?"is-speaking":""}/>
-   <div className="crew-mini-voice-copy"><strong>{friend.name} · {directGuess?t("playHub.mini.modeDirect"):court?t("playHub.mini.modeCourt"):t("playHub.mini.modeCompanion")}</strong>
+   <div className="crew-mini-voice-copy"><strong>{friend.name} · {directGuess?t("playHub.mini.modeDirect"):t("playHub.mini.modeCompanion")}</strong>
     <small aria-live="polite">{active?live.state==="speaking"?t("playHub.mini.statusSpeaking"):live.state==="listening"?(directGuess?t("playHub.mini.statusDescribe"):t("playHub.mini.statusListening")):t("playHub.mini.statusConnecting"):hasKey?t("playHub.mini.hintTyping"):kind==="taboo"?t("playHub.mini.hintTabooNoKey"):t("playHub.mini.hintNoKey")}</small>
    </div>
   </div>

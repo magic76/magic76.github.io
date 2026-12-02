@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import {Link} from "react-router-dom";
 import {TalkSession,LIMIT_MS} from "../labs/talkSession.mjs";
 import {RECORD_MS} from "../labs/guidedTalk.mjs";
@@ -13,7 +13,7 @@ import "./roleScene.css";
 const sceneLanguages=TARGET_LANGUAGES.map(item=>({...item,spoken:item.code==="zh"?"Traditional Chinese (Taiwan)":item.spoken}));
 const initialSceneLanguage=(language:string)=>sceneLanguages.find(item=>item.spoken===language)?.code??"en";
 
-type Status="idle"|"connecting"|"talking"|"waiting"|"recording"|"interrupting"|"ending";
+type Status="finished"|"idle"|"connecting"|"talking"|"waiting"|"recording"|"interrupting"|"ending";
 type Recording={controller:AbortController;handle?:LearnerCapture;timer?:number};
 type Run={ctx:AudioContext;live?:TalkSession;next:number;sources:Set<AudioBufferSourceNode>;recording?:Recording;drain?:number};
 type Line={speaker:string;text:string;cut?:boolean};
@@ -31,7 +31,7 @@ function release(r:Run){
  if(r.ctx.state!=="closed")void r.ctx.close().catch(()=>{});
 }
 
-export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneSpec&{zh:boolean;game:"crazy-court"|"nonsense";onBack:()=>void}){
+export function RoleScene({title,language,roles,scene,zh,game,onBack,setup,startDisabled=false}:RoleSceneSpec&{zh:boolean;game:"crazy-court"|"nonsense";onBack?:()=>void;setup?:ReactNode;startDisabled?:boolean}){
  const [status,setStatus]=useState<Status>("idle");
  const [languageCode,setLanguageCode]=useState(()=>initialSceneLanguage(language));
  const spokenLanguage=sceneLanguages.find(item=>item.code===languageCode)?.spoken??"English";
@@ -47,11 +47,11 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
  const stop=useCallback(()=>{
   const r=run.current;run.current=null;
   if(r){r.live?.stop();release(r)}
-  setStatus("idle");setSpeaker(-1);setPartial("");setCaptureReady(false);
+  if(r)setStatus("finished");setSpeaker(-1);setPartial("");setCaptureReady(false);
  },[]);
  useEffect(()=>{
-  const hide=()=>{if(document.hidden)stop()};
-  const pageHide=()=>stop();
+  const pageHide=()=>{if(run.current){stop();setNotice(zh?"已離開畫面，演出已停止。":"You left the page; the scene was stopped.")}};
+  const hide=()=>{if(document.hidden)pageHide()};
   const refresh=()=>setHasKey(Boolean(geminiKey()));
   document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",pageHide);
   window.addEventListener("focus",refresh);
@@ -59,11 +59,11 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
    document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",pageHide);window.removeEventListener("focus",refresh);
    const r=run.current;run.current=null;if(r){r.live?.stop();release(r)}
   };
- },[stop]);
+ },[stop,zh]);
  useEffect(()=>{const el=transcript.current;if(el)el.scrollTop=el.scrollHeight},[lines,partial]);
  async function start(){
   const key=geminiKey();
-  if(run.current||!key||document.hidden)return;
+  if(run.current||!key||document.hidden||startDisabled)return;
   setStatus("connecting");setNotice("");setLines([]);setAnswer("");setPartial("");setSpeaker(-1);
   let r:Run|undefined;
   try{
@@ -103,7 +103,7 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
      setNotice(complete?L("本場演出結束","Scene complete"):L("演出已結束或連線中斷，可重新開始。","Scene ended or disconnected. You can restart."));
      if(complete)trackUsageEvent("game_completed",game);
      setSpeaker(-1);setPartial("");
-     const finish=()=>{if(run.current===current){run.current=null;release(current);setStatus("idle")}};
+     const finish=()=>{if(run.current===current){run.current=null;release(current);setStatus("finished")}};
      if(drain){setStatus("ending");current.drain=window.setTimeout(finish,Math.min(31000,Math.max(0,(current.next-ctx.currentTime)*1000)+100))}
      else finish();
     }
@@ -112,7 +112,7 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
   }catch{
    if(r&&run.current!==r)return;
    if(r){run.current=null;r.live?.stop();release(r)}
-   setStatus("idle");setNotice(L("無法啟動音訊或連線，請檢查瀏覽器、網路和 Gemini Key。","Audio or connection unavailable. Check your browser, network and Gemini key."));
+   setStatus("finished");setNotice(L("無法啟動音訊或連線，請檢查瀏覽器、網路和 Gemini Key。","Audio or connection unavailable. Check your browser, network and Gemini key."));
   }
  }
  function finishRecording(){
@@ -138,34 +138,38 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneS
   }
  }
  const canJoin=status==="talking"||status==="waiting";
+ const backToSetup=()=>{stop();if(onBack)onBack();else{setStatus("idle");setLines([]);setNotice("");setAnswer("")}};
+ const startLabel=game==="nonsense"?L("開始直播","Go live"):L("開庭","Open court");
  return <section className={"role-scene"+(game==="nonsense"?" role-scene-news":"")} aria-label={L("多角色 AI 演出","Multi-role AI scene")}>
-  <button type="button" className="role-scene-back" onClick={()=>{stop();onBack()}}>‹ {game==="nonsense"?L("返回新聞","Back to news"):L("返回案件","Back to setup")}</button>
+  {onBack&&<button type="button" className="role-scene-back" onClick={backToSetup}>‹ {L("返回設定","Back to setup")}</button>}
   {game==="nonsense"&&<p className="role-scene-news-label">{L("虛構新聞 · 即興娛樂","FICTIONAL NEWS · IMPROV")}</p>}
-  <h2>{title}</h2>
+  {status==="idle"&&setup?<div className="role-scene-setup">{setup}</div>:<h2>{title}</h2>}
   <p>{L("AI 自動演出，你可以只聽，或隨時用語音、文字加入。單場最多 3 分鐘。","The cast performs automatically. Listen or join by voice or text. Up to three minutes per scene.")}</p>
+  {(status!=="idle"||!setup)&&<>
   <div className="role-scene-cast">{roles.map((role,index)=><div key={role.name} className={speaker===index?"is-speaking":""}><span aria-hidden="true">{(game==="nonsense"?["🎙","🎥"]:["◉","◆","▲"])[index]}</span><strong>{role.name}</strong><small>{speaker===index?L("發言中","Speaking"):L("角色","Cast")}</small></div>)}</div>
-  <div ref={transcript} className="role-scene-lines" aria-live="polite">
+  <div ref={transcript} className="role-scene-lines" role="log" tabIndex={0} aria-live="polite">
    {lines.map((line,i)=><p key={i}><strong>{line.speaker}</strong> {line.text}{line.cut?" …":""}</p>)}
    {partial&&speaker>=0&&<p><strong>{roles[speaker].name}</strong> {partial}</p>}
    {!lines.length&&!partial&&<p>{status==="connecting"?L("正在連線各角色…","Connecting the cast…"):L("準備開始","Ready to begin")}</p>}
   </div>
+  </>}
   {notice&&<p role="status">{notice}</p>}
-  <label className="role-scene-language">{L("演出語言","Scene language")}
+  {status==="idle"&&<label className="role-scene-language">{L("演出語言","Scene language")}
    <select value={languageCode} disabled={status!=="idle"} onChange={e=>{const chosen=sceneLanguages.find(item=>item.code===e.target.value);if(chosen)setLanguageCode(chosen.code)}}>
     {sceneLanguages.map(item=><option key={item.code} value={item.code}>{item.code==="zh"?L("繁體中文","Traditional Chinese"):L(item.value,item.spoken)}</option>)}
    </select>
-  </label>
+  </label>}
   {status==="idle"?<>
    {!hasKey?<p>{L("多角色演出目前使用自己的 Gemini Key。","Multi-role scenes currently require your own Gemini key.")} <Link to="/settings">{L("設定","Settings")}</Link></p>:null}
-   <button className="role-scene-primary" type="button" disabled={!hasKey} onClick={()=>void start()}>{game==="nonsense"?L("開始直播","Go live"):L("開始演出","Start scene")}</button>
-  </>:<>
+   <button className="role-scene-primary" type="button" disabled={!hasKey||startDisabled} onClick={()=>void start()}>{startLabel}</button>
+  </>:status==="finished"?<div className="role-scene-controls"><button type="button" className="role-scene-primary" disabled={!hasKey||startDisabled} onClick={()=>void start()}>{L("再演一次","Play again")}</button><button type="button" onClick={backToSetup}>{L("返回設定","Change setup")}</button></div>:<>
    <form className="role-scene-input" onSubmit={e=>{e.preventDefault();if(run.current?.live?.submitInterruptionText(answer)){setAnswer("");setNotice("")}}}>
     <input value={answer} maxLength={500} disabled={!canJoin} onChange={e=>setAnswer(e.target.value)} placeholder={L("想說什麼？","Join the conversation")} aria-label={L("文字插話","Text interruption")}/>
     <button type="submit" disabled={!canJoin||!answer.trim()}>{L("送出","Send")}</button>
    </form>
    <div className="role-scene-controls">
     {status==="recording"?<><button type="button" disabled={!captureReady} onClick={finishRecording}>{L("說完了","Done speaking")}</button><button type="button" onClick={()=>run.current?.live?.cancelLearner()}>{L("取消","Cancel")}</button></>:<button type="button" disabled={!canJoin} onClick={()=>void record()}>{L("🎙 語音插話","🎙 Speak")}</button>}
-    <button type="button" onClick={stop}>{L("結束","End")}</button>
+    <button type="button" onClick={()=>{stop();setNotice(L("演出已結束","Scene stopped"))}}>{status==="connecting"?L("取消連線","Cancel connection"):L("結束","End")}</button>
    </div>
   </>}
  </section>;
