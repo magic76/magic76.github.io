@@ -22,7 +22,9 @@ export type LiveSessionOptions={
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
  system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;
- protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
+ protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;fastReadingOpening?:boolean;
+ onOpeningProgress?:(phase:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>void;
+ onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  manualReading?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};

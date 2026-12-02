@@ -879,6 +879,7 @@
 
   LiveSession.prototype._protectOpening=function(attempt){
     if(this.options.fastReadingOpening){
+      attempt.fastOpeningUnblocked=false;
       attempt.openingProtected=true;
       this.preSetupFrames=[];this.preSetupSamples=0;
       this._fastOpeningStart(attempt);
