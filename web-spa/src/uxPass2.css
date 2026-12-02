@@ -48,6 +48,4 @@
 @media(max-width:560px){
  :root .crew-play-game-header .crew-play-back{position:static;display:inline-flex;align-self:flex-start;padding:0}
  :root .crew-play-game-header{display:flex;flex-direction:column;align-items:center;padding-top:0}
- /* werewolf.css puts the link on its own row, but pass 1's higher-specificity inline-flex undid that. */
- :root .wolf-page .wolf-header a.crew-play-back{display:flex;width:max-content}
 }

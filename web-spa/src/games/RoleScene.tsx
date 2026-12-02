@@ -31,9 +31,8 @@ function release(r:Run){
  if(r.ctx.state!=="closed")void r.ctx.close().catch(()=>{});
 }
 
-export function RoleScene({title,language,roles,scene,zh,game,onBack,allowJoin=true,onLine}:RoleSceneSpec&{zh:boolean;game:"crazy-court"|"nonsense"|"werewolf";onBack:()=>void;allowJoin?:boolean;onLine?:(index:number,text:string)=>void}){
+export function RoleScene({title,language,roles,scene,zh,game,onBack}:RoleSceneSpec&{zh:boolean;game:"crazy-court"|"nonsense";onBack:()=>void}){
  const [status,setStatus]=useState<Status>("idle");
- const [started,setStarted]=useState(false);
  const [languageCode,setLanguageCode]=useState(()=>initialSceneLanguage(language));
  const spokenLanguage=sceneLanguages.find(item=>item.code===languageCode)?.spoken??"English";
  const [speaker,setSpeaker]=useState(-1);
@@ -64,7 +63,7 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack,allowJoin=t
  useEffect(()=>{const el=transcript.current;if(el)el.scrollTop=el.scrollHeight},[lines,partial]);
  async function start(){
   const key=geminiKey();
-  if(run.current||!key||document.hidden||(game==="werewolf"&&started))return;
+  if(run.current||!key||document.hidden)return;
   setStatus("connecting");setNotice("");setLines([]);setAnswer("");setPartial("");setSpeaker(-1);
   let r:Run|undefined;
   try{
@@ -95,21 +94,21 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack,allowJoin=t
     cutPlayback:()=>cutPlayback(current),
     playbackDelay:()=>Math.max(0,(current.next-ctx.currentTime)*1000)+100,
     interruptedTranscript:(index,text)=>append(roles[index].name,text,true),
-    learner:text=>{append(L("你","You"),text);if(allowJoin&&run.current===current)onLine?.(-1,text)},
+    learner:text=>append(L("你","You"),text),
     cancelCapture:()=>{cancelRecording(current);if(run.current===current)setCaptureReady(false)},
-    turn:(index,text)=>{append(roles[index].name,text);if(run.current===current){setPartial("");onLine?.(index,text)}},
+    turn:(index,text)=>{append(roles[index].name,text);if(run.current===current)setPartial("")},
     finished:(reason,drain)=>{
      if(run.current!==current)return;
      const complete=reason==="Scene complete";
      setNotice(complete?L("本場演出結束","Scene complete"):L("演出已結束或連線中斷，可重新開始。","Scene ended or disconnected. You can restart."));
-     if(complete&&game!=="werewolf")trackUsageEvent("game_completed",game);
+     if(complete)trackUsageEvent("game_completed",game);
      setSpeaker(-1);setPartial("");
      const finish=()=>{if(run.current===current){run.current=null;release(current);setStatus("idle")}};
      if(drain){setStatus("ending");current.drain=window.setTimeout(finish,Math.min(31000,Math.max(0,(current.next-ctx.currentTime)*1000)+100))}
      else finish();
     }
    });
-   current.live=live;setStarted(true);if(game!=="werewolf")trackUsageEvent("game_started",game);live.start();
+   current.live=live;trackUsageEvent("game_started",game);live.start();
   }catch{
    if(r&&run.current!==r)return;
    if(r){run.current=null;r.live?.stop();release(r)}
@@ -127,7 +126,7 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack,allowJoin=t
  }
  async function record(){
   const r=run.current;
-  if(!allowJoin||!r?.live||r.recording||!r.live.holdLearner())return;
+  if(!r?.live||r.recording||!r.live.holdLearner())return;
   const recording:Recording={controller:new AbortController()};r.recording=recording;setCaptureReady(false);
   try{
    const handle=await captureLearner(r.ctx,recording.controller.signal);
@@ -138,12 +137,12 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack,allowJoin=t
    cancelRecording(r);r.live.cancelLearner();setNotice(L("麥克風無法使用，仍可用文字插話。","Microphone unavailable. You can still join by text."));
   }
  }
- const canJoin=allowJoin&&(status==="talking"||status==="waiting");
+ const canJoin=status==="talking"||status==="waiting";
  return <section className={"role-scene"+(game==="nonsense"?" role-scene-news":"")} aria-label={L("多角色 AI 演出","Multi-role AI scene")}>
-  <button type="button" className="role-scene-back" onClick={()=>{stop();onBack()}}>‹ {game==="werewolf"?L("返回村莊討論","Back to village"):game==="nonsense"?L("返回新聞","Back to news"):L("返回案件","Back to setup")}</button>
+  <button type="button" className="role-scene-back" onClick={()=>{stop();onBack()}}>‹ {game==="nonsense"?L("返回新聞","Back to news"):L("返回案件","Back to setup")}</button>
   {game==="nonsense"&&<p className="role-scene-news-label">{L("虛構新聞 · 即興娛樂","FICTIONAL NEWS · IMPROV")}</p>}
   <h2>{title}</h2>
-  <p>{game==="werewolf"?(allowJoin?L("存活玩家自由辯論，可語音或文字插話。結束後回村莊繼續投票。","Living players debate. Join by voice or text, then return to vote."):L("你已出局，可以旁聽存活玩家辯論。","You are eliminated. Listen to the living players debate.")):L("AI 自動演出，你可以只聽，或隨時用語音、文字加入。單場最多 3 分鐘。","The cast performs automatically. Listen or join by voice or text. Up to three minutes per scene.")}</p>
+  <p>{L("AI 自動演出，你可以只聽，或隨時用語音、文字加入。單場最多 3 分鐘。","The cast performs automatically. Listen or join by voice or text. Up to three minutes per scene.")}</p>
   <div className="role-scene-cast">{roles.map((role,index)=><div key={role.name} className={speaker===index?"is-speaking":""}><span aria-hidden="true">{(game==="nonsense"?["🎙","🎥"]:["◉","◆","▲"])[index]}</span><strong>{role.name}</strong><small>{speaker===index?L("發言中","Speaking"):L("角色","Cast")}</small></div>)}</div>
   <div ref={transcript} className="role-scene-lines" aria-live="polite">
    {lines.map((line,i)=><p key={i}><strong>{line.speaker}</strong> {line.text}{line.cut?" …":""}</p>)}
@@ -158,14 +157,14 @@ export function RoleScene({title,language,roles,scene,zh,game,onBack,allowJoin=t
   </label>
   {status==="idle"?<>
    {!hasKey?<p>{L("多角色演出目前使用自己的 Gemini Key。","Multi-role scenes currently require your own Gemini key.")} <Link to="/settings">{L("設定","Settings")}</Link></p>:null}
-   {game==="werewolf"&&started?<button className="role-scene-primary" type="button" onClick={()=>{stop();onBack()}}>{L("返回村莊討論","Back to village")}</button>:<button className="role-scene-primary" type="button" disabled={!hasKey} onClick={()=>void start()}>{game==="werewolf"?L("開始辯論","Start debate"):game==="nonsense"?L("開始直播","Go live"):L("開始演出","Start scene")}</button>}
+   <button className="role-scene-primary" type="button" disabled={!hasKey} onClick={()=>void start()}>{game==="nonsense"?L("開始直播","Go live"):L("開始演出","Start scene")}</button>
   </>:<>
-   {allowJoin&&<form className="role-scene-input" onSubmit={e=>{e.preventDefault();if(run.current?.live?.submitInterruptionText(answer)){setAnswer("");setNotice("")}}}>
+   <form className="role-scene-input" onSubmit={e=>{e.preventDefault();if(run.current?.live?.submitInterruptionText(answer)){setAnswer("");setNotice("")}}}>
     <input value={answer} maxLength={500} disabled={!canJoin} onChange={e=>setAnswer(e.target.value)} placeholder={L("想說什麼？","Join the conversation")} aria-label={L("文字插話","Text interruption")}/>
     <button type="submit" disabled={!canJoin||!answer.trim()}>{L("送出","Send")}</button>
-   </form>}
+   </form>
    <div className="role-scene-controls">
-    {allowJoin&&(status==="recording"?<><button type="button" disabled={!captureReady} onClick={finishRecording}>{L("說完了","Done speaking")}</button><button type="button" onClick={()=>run.current?.live?.cancelLearner()}>{L("取消","Cancel")}</button></>:<button type="button" disabled={!canJoin} onClick={()=>void record()}>{L("🎙 語音插話","🎙 Speak")}</button>)}
+    {status==="recording"?<><button type="button" disabled={!captureReady} onClick={finishRecording}>{L("說完了","Done speaking")}</button><button type="button" onClick={()=>run.current?.live?.cancelLearner()}>{L("取消","Cancel")}</button></>:<button type="button" disabled={!canJoin} onClick={()=>void record()}>{L("🎙 語音插話","🎙 Speak")}</button>}
     <button type="button" onClick={stop}>{L("結束","End")}</button>
    </div>
   </>}
