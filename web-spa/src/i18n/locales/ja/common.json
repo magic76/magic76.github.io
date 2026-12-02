@@ -1,10 +1,4 @@
 {
-  "quickWins": {
-    "skipMain": "メインコンテンツへ移動",
-    "pauseCarousel": "カルーセルを一時停止",
-    "playCarousel": "カルーセルを再生",
-    "verifyFirst": "チャットを始める前に上の認証を完了してください。"
-  },
   "language": {
     "label": "表示言語",
     "zh": "繁體中文",

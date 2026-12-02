@@ -1,10 +1,4 @@
 {
-  "quickWins": {
-    "skipMain": "Lewati ke konten utama",
-    "pauseCarousel": "Jeda karusel",
-    "playCarousel": "Putar karusel",
-    "verifyFirst": "Selesaikan verifikasi di atas sebelum mulai mengobrol."
-  },
   "language": {
     "label": "Bahasa antarmuka",
     "zh": "繁體中文",

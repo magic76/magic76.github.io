@@ -2,7 +2,6 @@ import {Arrow} from "../components/Arrow";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon} from "../components/Icon";
-import {CourseTrackIcon} from "./CourseTrackIcon";
 import {geminiKey} from "../lib/runtime";
 import {GeminiSetupNotice} from "../components/GeminiSetupNotice";
 import {ContinueLearningCard} from "./ContinueLearningCard";
@@ -62,7 +61,7 @@ export function PracticePage(){
    const done=ready?completedLessons(track.id):0,total=lessonsForTrack(track.id).length;
    return <Link key={track.id} to={"/teacher/course/"+track.id} className="feature-card crew-course-track-card" onClick={()=>{
     try{localStorage.setItem("crew_teacher_course_track",track.id)}catch{/* Optional preference. */}
-   }}><strong><CourseTrackIcon id={track.id}/> {internationalTrackTitle(i18n.resolvedLanguage||i18n.language,track.id)??(chinese?track.titleZh:track.titleEn)}</strong><span>{tToday("learnToday.trackProgress",{done,total})}</span></Link>;
+   }}><strong>{track.emoji} {internationalTrackTitle(i18n.resolvedLanguage||i18n.language,track.id)??(chinese?track.titleZh:track.titleEn)}</strong><span>{tToday("learnToday.trackProgress",{done,total})}</span></Link>;
   })}</div>
  </section>}
  {/* Secondary escape hatch only: /chat owns primary Friend entry and Shorts.

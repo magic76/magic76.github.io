@@ -156,7 +156,7 @@ test("Home hero balances the first screen and reserves no bottom nav on desktop"
 test("Home stage layout is selected by CSS before hydration without reordering the invitation",()=>{
  const portal=read("web-spa/src/pages/HomePortal.tsx"),css=read("web-spa/src/pages/homeLayout2.css");
  assert.ok(portal.indexOf('className="crew-portal-layout2-rail"')<portal.indexOf('className="crew-portal-layout2-main"'));
- const tokens=['className="crew-portal-intro"','className="crew-portal-kicker"',"<h2>",'className="crew-portal-description"','className="crew-portal-cta"','className="crew-portal-status-slot"'];
+ const tokens=['className="crew-portal-intro"','className="crew-portal-kicker"',"<h1>",'className="crew-portal-description"','className="crew-portal-cta"','className="crew-portal-status-slot"'];
  const positions=tokens.map(v=>portal.indexOf(v));assert.ok(positions.every((v,i)=>v>=0&&(!i||v>positions[i-1])));
  assert.match(css,/@media\(min-width:768px\)/);assert.match(css,/grid-template-columns:minmax\(120px,156px\)/);
  assert.doesNotMatch(portal,/getBoundingClientRect|window\.innerWidth/);

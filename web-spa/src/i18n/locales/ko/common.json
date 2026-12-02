@@ -1,10 +1,4 @@
 {
-  "quickWins": {
-    "skipMain": "본문으로 건너뛰기",
-    "pauseCarousel": "캐러셀 일시 정지",
-    "playCarousel": "캐러셀 재생",
-    "verifyFirst": "채팅을 시작하려면 위의 인증을 완료하세요."
-  },
   "language": {
     "label": "인터페이스 언어",
     "zh": "繁體中文",

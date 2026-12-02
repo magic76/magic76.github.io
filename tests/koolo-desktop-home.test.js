@@ -21,7 +21,7 @@ test("Koolo desktop home mirrors the mobile product entry points without changin
  assert.match(desktop,/className="kdh-stage"/);
  assert.match(desktop,/className="kdh-hero"/);
  const hero=desktop.slice(desktop.indexOf('className="kdh-hero"'),desktop.indexOf('className="kdh-feature-column"'));
- assert.match(hero,/<h2>\{title\}<\/h2>/);
+ assert.match(hero,/<h1>\{title\}<\/h1>/);
  assert.match(hero,/to="\/teacher\/live"/);
  assert.match(hero,/openTeacherPicker:true/);
  assert.match(hero,/<TeacherAvatar className="kdh-hero-portrait"/);

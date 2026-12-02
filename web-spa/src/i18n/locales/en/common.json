@@ -1,10 +1,4 @@
 {
-  "quickWins": {
-    "skipMain": "Skip to main content",
-    "pauseCarousel": "Pause carousel",
-    "playCarousel": "Play carousel",
-    "verifyFirst": "Complete the verification above before starting the chat."
-  },
   "language": {
     "label": "Interface language",
     "zh": "繁體中文",

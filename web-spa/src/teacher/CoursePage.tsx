@@ -1,5 +1,4 @@
 import {Arrow} from "../components/Arrow";
-import {CourseTrackIcon} from "./CourseTrackIcon";
 import {useEffect,useMemo,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Link,Navigate,useLocation,useNavigate,useParams,useSearchParams} from "react-router-dom";
@@ -104,7 +103,7 @@ export function CoursePage(){
    <div className="crew-course-track-tabs" role="group" aria-label={t("course.selectTrack")}>
     {visibleTracks.map(item=><button key={item.id} type="button" onClick={()=>chooseTrack(item.id)}
      className={item.id===track.id?"active":""} aria-pressed={item.id===track.id}>
-     <span aria-hidden="true"><CourseTrackIcon id={item.id}/></span>
+     <span aria-hidden="true">{item.emoji}</span>
      <strong>{title(item)}</strong>
      <small>{tLesson("learnToday.trackProgress",{done:completedLessons(item.id),total:unitsForTrack(item.id).reduce((n,u)=>n+lessonsForUnit(u.id).length,0)})}</small>
     </button>)}

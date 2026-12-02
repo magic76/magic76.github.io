@@ -20,40 +20,7 @@
 :root :is(.crew-play-game-voice-tag,.crew-play-eyebrow,.crew-section-eyebrow,.briefing-topic,.briefing-edition small,.crew-town-3d-hint,.crew-town-3d-landmark,.crew-town-3d-status,.crew-town-3d-districts button){
  font-size:12px
 }
-/* Fortune landing copy also meets the 12px floor. */
-:root .fortune-home-mode span{font-size:12px}
+/* Fortune remains intentionally outside the shared 12px readability floor. */
+:root .fortune-home-mode span{font-size:11px}
 :root .books-card-content p{font-size:12px}
 :root .books-card-meta span{font-size:12px}
-
-/* Quick Wins: scoped readability, predictable hit boxes and image reservation. */
-:root .crew-skip-link{position:fixed;top:8px;left:8px;z-index:10000;display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:8px 16px;background:var(--surface,#fff);color:#40317c;border:2px solid currentColor;border-radius:12px;transform:translateY(calc(-100% - 16px))}
-:root .crew-skip-link:focus{transform:none;outline:3px solid #6352b7;outline-offset:2px}
-:root #crew-main-content{scroll-margin-top:76px}
-:root :is(.crew-mobile-home,.koolo-desktop-home,.crew-course-focus,.crew-shorts-page) :is(h1,h2){text-wrap:balance}
-:root .crew-shorts-hero .hero-context{display:block}
-:root .crew-course-track-card.feature-card{min-height:0;height:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;padding:16px}
-:root .crew-course-track-card strong{display:flex;align-items:center;gap:8px;line-height:1.4}
-:root .crew-course-track-card strong svg,:root .crew-course-track-tabs svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-:root .crew-play-game-art svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-:root :is(.crew-course-track-card>span,.crew-course-track-tabs small,.crew-learn-native-help){color:#575363;opacity:1}
-:root :is(.crew-home-shorts-all,.crew-chat-heading-all,.crew-section-people-toolbar>a,.crew-short-meta>a,.crew-practice-friend-links .section-head>a,.crew-practice-friend-links .crew-learn-focus-secondary a,.crew-guide-breadcrumbs a,.kdh-section-title>a){align-items:center;min-height:44px;min-width:44px;box-sizing:border-box}
-:root :is(.crew-short-meta>a,.crew-practice-friend-links .section-head>a,.crew-practice-friend-links .crew-learn-focus-secondary a,.crew-guide-breadcrumbs a,.kdh-section-title>a){display:inline-flex}
-:root .crew-practice-friend-links .section-head>a::after{content:none}
-:root .crew-home-shorts-controls button{min-height:44px;min-width:44px}
-:root body.teacher-theme .crew-home-shorts-controls button{min-height:44px;min-width:44px}
-:root .crew-short-meta>a{gap:4px}
-:root .crew-home-short-photo img{aspect-ratio:3/4}
-:root .cmh-shorts .crew-home-short-photo img{aspect-ratio:4/5}
-:root .crew-section-friend-photo .crew-friend-avatar{aspect-ratio:2/3}
-:root .crew-me-summary .teacher-stats span{font-size:.75rem}
-:root .kdh-feature-copy small{font-size:.75rem}
-:root .crew-friend-daily-note{font-size:.8125rem;opacity:1;color:var(--muted)}
-:root .pronunciation-coach-live{margin-bottom:calc(var(--nav-h,64px) + env(safe-area-inset-bottom) + 12px)}
-:root .pronunciation-coach-live .crew-verification-hint{margin:8px 0;color:var(--text);font-size:.875rem;line-height:1.5}
-:root .pronunciation-coach-live .guest-live-entry button.btn:disabled{opacity:1;background:#e6e0f4;color:#564773}
-@media(max-width:767px){
- :root :is(.cmh-slide-copy p,.daily-quote-basis,.daily-quote-benefit,.crew-section-card-copy small,.crew-section-hero-copy small,.crew-explore-text small,.crew-learn-teacher-copy small,.crew-learn-native-help,.crew-section-footnote,.crew-section-chat .crew-intent-card small,.crew-course-map-heading p,.crew-course-unit-title small,.crew-course-lesson-copy small,.crew-course-track-tabs small,.crew-course-mission-summary span){font-size:.8125rem}
- :root .crew-course-track-tabs strong{font-size:.8125rem;white-space:normal;overflow-wrap:anywhere}
- :root .crew-mobile-home .cmh-carousel-dots{gap:8px;flex-wrap:wrap}
- :root .crew-mobile-home .cmh-carousel-dots button{width:44px;min-width:44px;min-height:44px;padding:0}
-}

@@ -1,10 +1,4 @@
 {
-  "quickWins": {
-    "skipMain": "跳到主要內容",
-    "pauseCarousel": "暫停輪播",
-    "playCarousel": "播放輪播",
-    "verifyFirst": "請先完成上方驗證，才能開始聊天。"
-  },
   "language": {
     "label": "介面語言",
     "zh": "繁體中文",

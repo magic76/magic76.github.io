@@ -3,8 +3,6 @@ import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./crewPlay.css";
-import {Icon,type IconName} from "../components/Icon";
-const gameIcons:Record<string,IconName>={"friend-gomoku":"disc",connect4:"grid","twenty-questions":"chat",reversi:"disc",mystery:"sparkles","1a2b":"number","number-bomb":"bomb",memory:"cards",taboo:"messages-square"};
 
 export const crewGames=[
  {id:"friend-gomoku",icon:"●"},
@@ -89,17 +87,17 @@ export function CrewPlayHubPage(){
   </div>
   <div className="crew-play-catalog">
    {crewGames.map((game,index)=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
-    <div className={`crew-play-game-art game-${index}`} aria-hidden="true"><Icon name={gameIcons[game.id]}/></div>
+    <div className={`crew-play-game-art game-${index}`} aria-hidden="true"><span>{game.icon}</span></div>
     <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{game.id==="twenty-questions"||game.id==="mystery"?t("playHub.voiceRequired"):game.id==="taboo"?(zh?"打字練習 · 可開 AI 猜詞":"Typing practice · Optional AI guessing"):game.id==="1a2b"?(zh?"免費遊玩 · 每日同題":"Free · Daily challenge"):game.id==="number-bomb"||game.id==="memory"?(zh?"免費玩 · 語音陪玩可選":"Free play · Optional voice"):t("playHub.offlineOptional")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>)}
    <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",extraLabels.nonsense[0],extraLabels.nonsense[1])} onClick={()=>remember("nonsense")}>
-    <div className="crew-play-game-art nonsense-hub-art" aria-hidden="true"><Icon name="mic"/></div>
+    <div className="crew-play-game-art nonsense-hub-art" aria-hidden="true"><span>🎙</span></div>
     <div className="crew-play-game-info"><strong>{zh?"荒謬新聞直播":"Absurd News Live"}</strong><small>{zh?"AI 主播與現場記者即興播報，可旁聽或插話。":"150 fictional premises, two AI voices, listen or join in."}</small><span className="crew-play-game-voice-tag">{zh?"Live 語音 · 文字或語音插話":"Live voice · Text or voice input"}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
    <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!visible("crazy-court",extraLabels["crazy-court"][0],extraLabels["crazy-court"][1])} onClick={()=>remember("crazy-court")}>
-    <div className="crew-play-game-art court-hub-art" aria-hidden="true"><Icon name="chart"/></div>
+    <div className="crew-play-game-art court-hub-art" aria-hidden="true"><span>⚖</span></div>
     <div className="crew-play-game-info"><strong>{zh?"荒謬法庭":"Crazy Court"}</strong><small>{zh?"選擇立場、提出證據，AI 法官與雙方律師即興辯論。":"Three AI roles in a fictional trial. Listen or jump in."}</small><span className="crew-play-game-voice-tag">{zh?"Live 語音 · 文字或語音插話":"Live voice · Text or voice input"}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>

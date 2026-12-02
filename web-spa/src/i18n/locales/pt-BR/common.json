@@ -1,10 +1,4 @@
 {
-  "quickWins": {
-    "skipMain": "Ir para o conteúdo principal",
-    "pauseCarousel": "Pausar carrossel",
-    "playCarousel": "Reproduzir carrossel",
-    "verifyFirst": "Conclua a verificação acima antes de iniciar a conversa."
-  },
   "language": {
     "label": "Idioma da interface",
     "zh": "繁體中文",
