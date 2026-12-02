@@ -166,7 +166,7 @@
   },
   "contentChat": {
     "gameText": "Zoeと文字で話す",
-    "articleText": "この記事をZoeと話す",
+    "articleText": "Zoe と音声で話す",
     "todayFortune": "今日の運勢を見る"
   }
 }
