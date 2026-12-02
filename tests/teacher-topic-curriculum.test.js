@@ -55,7 +55,7 @@ test("every topic has one substantive offline bilingual material with exercise a
 test("opening an article resets scroll even when only the lesson query changes, while explicit material links reach the material heading",()=>{
  const page=read("teacher/CoursePage.tsx"),briefing=read("teacher/CourseBriefing.tsx"),material=read("teacher/TopicCourseMaterial.tsx"),css=read("teacher/learningFlow.css");
  assert.match(page,/if\(briefing&&lessonUnlocked\(briefing.id\)\)return <CourseBriefing lesson=\{briefing\}\/>/);
- assert.match(briefing,/useLayoutEffect\(\(\)=>\{[\s\S]*?else window\.scrollTo\(\{top:0,left:0,behavior:"instant"\}\);\s*\},\[lesson\.id,lesson\.specialty,location\.key,location\.hash\]\)/);
+ assert.match(briefing,/useLayoutEffect\(\(\)=>\{[\s\S]*?else window\.scrollTo\(\{top:0,left:0,behavior:"instant"\}\);\s*\},\[lesson\.id,lesson\.specialty,location\.key,location\.hash,location\.state\?\.grammarScroll\]\)/);
  assert.match(briefing,/if\(location\.hash==="#teaching-material"&&lesson\.specialty\)/);
  assert.match(briefing,/getElementById\("teaching-material"\)\?\.scrollIntoView\(\{block:"start",behavior:"instant"\}\)/);
  assert.match(briefing,/to=\{\{pathname:location\.pathname,search:location\.search,hash:"#teaching-material"\}\}/);
@@ -106,5 +106,6 @@ test("grammar reader keeps its dedicated teacher action and restores the source 
  assert.match(live,/grammarReturn\)\{[\s\S]*?live.stop\(true\)[\s\S]*?returnFromGrammar\(\)/);
  assert.match(live,/!grammarContext\)markReviewPracticed/);
  for(const source of [brief,extra])assert.match(source,/grammarScroll\(location.state\?\.grammarScroll\)/);
+ assert.match(extra,/\[selectedId,location\.key,location\.state\?\.grammarScroll\]\)/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/params.has\("grammar"\)&&target!=="英文"/);
 });
