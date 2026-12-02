@@ -60,6 +60,11 @@ function measure(phase:string,entry:Pending,end=performance.now()){
 }
 export function finishPrimaryNavigation(path:string,end=performance.now()){
  committedPath=normalize(path);
+ // Local-only readiness sample, including a cold direct entry with no dock click.
+ if(isPrimaryRoute(committedPath))try{
+  const name="koolo:primary:mounted:"+(committedPath==="/"?"home":committedPath.slice(1));
+  performance.clearMarks(name);performance.mark(name);
+ }catch{/* User Timing is optional. */}
  const entry=pending;
  if(!entry)return;
  if(committedPath!==entry.to){pending=undefined;return}

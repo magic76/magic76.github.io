@@ -1,0 +1,39 @@
+name: Cold start browser measurements
+on:
+  pull_request:
+    paths:
+      - 'scripts/measure-cold-start.mjs'
+      - '.github/workflows/cold-start-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:cloudflare
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Measure cold mobile entry against exact built candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          CREW_DEPLOY_TARGET=cloudflare node node_modules/vite/bin/vite.js preview --config vite.web.config.ts --host 127.0.0.1 --port 4179 --strictPort > /tmp/koolo-cold-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4179/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4179/ >/dev/null
+          node scripts/measure-cold-start.mjs http://127.0.0.1:4179 | tee /tmp/koolo-cold-results.log
+          grep '^COLD_PROFILE ' /tmp/koolo-cold-results.log >> "$GITHUB_STEP_SUMMARY"
