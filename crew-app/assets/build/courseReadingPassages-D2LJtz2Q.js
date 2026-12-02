@@ -1,0 +1,1 @@
+import{t as e}from"./courseCatalog-B5s9j-57.js";import{n as t}from"./PronunciationPage-DtHZt0BI.js";var n=e.flatMap(e=>(e.warmupPhrases||[]).map((t,n)=>({id:`course-`+e.id+`-`+n,title:t.note||e.titleZh,source:e.titleZh,level:`Practice`,seconds:20,focus:t.ipa||`pronunciation · rhythm`,category:`Scenario`,text:t.en}))),r=[...t,...n];export{r as courseReadingPassages};
