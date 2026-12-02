@@ -36,10 +36,6 @@ export const GAME_SEO_PAGES={
   zh:{"name":"荒謬法庭","title":"荒謬法庭｜和 AI 辯論奇想案件｜Koolo","description":"選擇立場、提出證據，和 Koolo AI 朋友一起辯論各種荒謬案件。在互動法庭中練習表達與說服。"},
   en:{"name":"Crazy Court","title":"Crazy Court: Debate Absurd Cases with AI | Koolo","description":"Pick a side, present arguments and debate silly courtroom cases with a Koolo AI friend in this interactive game."}
  },
- "werewolf":{
-  zh:{"name":"AI 狼人殺","title":"AI 狼人殺｜和五位 AI 玩家推理投票｜Koolo","description":"一位真人與五位 AI 角色一起玩狼人殺。經歷夜晚行動、白天質疑、推理與投票；提供文字體驗與可選語音。"},
-  en:{"name":"AI Werewolf","title":"AI Werewolf Game: Debate, Deduce and Vote | Koolo","description":"Join five AI characters in a Werewolf social deduction game. Investigate night actions, debate suspects and vote using text or optional voice."}
- },
  "nonsense":{
   zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從荒謬新聞題材出發，和 AI 主播展開即興新聞現場。體驗不同回合的劇情發展，使用文字或語音參與互動。"},
   en:{"name":"Absurd News Live","title":"Absurd News Live: Improvise AI News Stories | Koolo","description":"Join an AI news presenter in absurd improvised news scenarios. Shape the unfolding story through interactive text or voice rounds."}

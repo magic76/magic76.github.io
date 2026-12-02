@@ -42,7 +42,6 @@ const NumberGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/Nu
 const QuickPlayGamePage=lazy(()=>import("./games/QuickPlayGamePage").then(m=>({default:m.QuickPlayGamePage})));
 const TabooGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/TabooGamePage")).then(m=>({default:m.TabooGamePage})));
 const CrazyCourtPage=lazy(()=>withNamespace("voice",import("./games/CrazyCourtPage")).then(m=>({default:m.CrazyCourtPage})));
-const WerewolfPage=lazy(()=>import("./games/WerewolfPage").then(m=>({default:m.WerewolfPage})));
 const NonsenseChampionshipPage=lazy(()=>import("./games/NonsenseLiveNewsPage").then(m=>({default:m.NonsenseLiveNewsPage})));
 const BriefingPage=lazy(()=>import("./briefing/BriefingPage").then(m=>({default:m.BriefingPage})));
 const BriefingDetailPage=lazy(()=>import("./briefing/BriefingDetailPage").then(m=>({default:m.BriefingDetailPage})));
@@ -104,7 +103,7 @@ function ProductCatalogGateForPath({pathname,children}:{pathname:string;children
 export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);
  useEffect(()=>{
   // Remember the last opened play/friend destination locally; never persist speech or messages.
-  const game=/^\/games\/(friend-gomoku|connect4|twenty-questions|reversi|mystery|1a2b|number-bomb|memory|taboo|crazy-court|werewolf)$/.test(pathname);
+  const game=/^\/games\/(friend-gomoku|connect4|twenty-questions|reversi|mystery|1a2b|number-bomb|memory|taboo|crazy-court)$/.test(pathname);
   const friendId=pathname==="/friend/live"?new URLSearchParams(search).get("id"):null;
   if(!game&&!(friendId&&/^[a-z0-9-]{1,32}$/.test(friendId)))return;
   try{localStorage.setItem("crew_home_last_activity_v1",JSON.stringify({path:pathname,friendId:friendId||undefined,at:Date.now()}))}catch{/* Optional navigation history. */}
@@ -153,7 +152,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/games/memory" element={<AppChrome product="home"><GameRouteReady/><QuickPlayGamePage kind="memory"/></AppChrome>}/>
 <Route path="/games/taboo" element={<AppChrome product="home"><GameRouteReady/><TabooGamePage/></AppChrome>}/>
 <Route path="/games/crazy-court" element={<AppChrome product="home"><GameRouteReady/><CrazyCourtPage/></AppChrome>}/>
-<Route path="/games/werewolf" element={<AppChrome product="home"><GameRouteReady/><WerewolfPage/></AppChrome>}/>
+<Route path="/games/werewolf" element={<Navigate to="/games" replace/>}/>
 <Route path="/games/truth-news" element={<Navigate to="/games" replace/>}/>
  <Route path="/games/nonsense" element={<AppChrome product="home"><GameRouteReady/><NonsenseChampionshipPage/></AppChrome>}/>
 <Route path="/games/:gameId" element={<AppChrome product="home"><GameRouteReady/><CrewPlayGamePage/></AppChrome>}/>

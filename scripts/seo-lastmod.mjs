@@ -23,7 +23,6 @@ const SOURCE_PATHS={
  "games/twenty-questions":"web-spa/src/games/CrewPlayGamePage.tsx",
  "games/mystery":"web-spa/src/games/CrewPlayGamePage.tsx",
  "games/crazy-court":"web-spa/src/games/CrazyCourtPage.tsx",
- "games/werewolf":"web-spa/src/games/WerewolfPage.tsx",
  "games/nonsense":"web-spa/src/games/NonsenseLiveNewsPage.tsx"
 };
 const cache=new Map();
