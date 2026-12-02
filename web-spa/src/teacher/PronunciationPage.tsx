@@ -95,10 +95,10 @@ export function PronunciationPage(){
  const [passage,setPassage]=useState<{text:string;afterReplyId:number}|null>(null);
  const passageRef=useRef<string>("");
  const [selectedWords,setSelectedWords]=useState<string[]>([]);
- const wordMarks=useRef({selected:[] as string[],requested:new Set<string>(),pending:false});
+ const wordMarks=useRef({selected:[] as string[],requested:new Set<string>(),pending:false,retainedReplyId:null as number|null});
  const [wordLessonTurn,setWordLessonTurn]=useState(0);
  function resetWordMarks(){
-  wordMarks.current={selected:[],requested:new Set<string>(),pending:false};
+  wordMarks.current={selected:[],requested:new Set<string>(),pending:false,retainedReplyId:null as number|null};
   setSelectedWords([]);
  }
  function toggleReadingWord(word:string){
@@ -124,7 +124,7 @@ export function PronunciationPage(){
  const readingGap=(input:string)=>target==="英文"?readingRecognitionGap(passageRef.current||text,input):null;
  function observeReading(input:string){
   if(input.trim())noteReadingStart();
-  if(!readingInput.current)setRecognitionGap(null);
+  if(!readingInput.current){setRecognitionGap(null);wordMarks.current.retainedReplyId=null}
   readingInput.current=input;
   board.observe(input);
  }
@@ -185,7 +185,9 @@ export function PronunciationPage(){
  const currentCaption=live.captionTurns.length>0&&(!live.output.trim()||live.output.trim()===lastCaption?.output?.trim());
  const latest=showBoard?board.directReplies.find(reply=>reply.turn===null&&reply.standaloneBefore===undefined)||(currentCaption?board.directReplies.find(reply=>reply.turn===live.captionTurns.length-1&&reply.standaloneBefore===undefined):undefined):undefined;
  const quote=showBoard?passage?.text:undefined;
- const feedback=latest&&latest.id>(passage?.afterReplyId??0)?latest.blocks.filter(block=>block.kind!=="quote"):[];
+ const currentFeedback=latest&&latest.id>(passage?.afterReplyId??0)?latest.blocks.filter(block=>block.kind!=="quote"):[];
+ const retainedReply=showBoard?board.directReplies.find(reply=>reply.id===wordMarks.current.retainedReplyId&&reply.id!==latest?.id):undefined;
+ const feedback=[...(retainedReply?.blocks.filter(block=>block.kind!=="quote")||[]),...currentFeedback];
  const findings=feedback.flatMap(block=>pronunciationFindings(block)||[]);
  const readingParts=targetInfo.code==="en"?markedReadingParts(quote||text,findings,true):markedReadingParts(quote||text,findings);
  const uncertainTranscript=unexpectedReadingScript(live.input,inputLanguageCodes);
@@ -194,6 +196,7 @@ export function PronunciationPage(){
  const canSend=live.state==="listening"&&!live.openingProtected&&!nextPending;
  const visibleReading=quote||text;
  const sendWordLesson=live.sendControl;
+ const currentReplyId=latest?.id??null;
  useEffect(()=>{
   const marks=wordMarks.current;
   if(!canSend||!marks.pending||!visibleReading)return;
@@ -201,9 +204,10 @@ export function PronunciationPage(){
   if(!words.length){marks.pending=false;return}
   if(sendWordLesson(selectedReadingWordLesson(visibleReading,words))){
    marks.pending=false;
+   marks.retainedReplyId=currentReplyId;
    words.forEach(word=>marks.requested.add(word));
   }
- },[canSend,wordLessonTurn,visibleReading,sendWordLesson]);
+ },[canSend,wordLessonTurn,visibleReading,sendWordLesson,currentReplyId]);
  const missingPassage=selected.id==="auto"&&!quote;
  const presenceState=(missingPassage||nextPending)&&live.state==="listening"?"waiting":teacherPresenceState(live);
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
