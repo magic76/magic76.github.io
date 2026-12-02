@@ -16,7 +16,7 @@ export function CrazyCourtPage(){
  const [caseId,setCaseId]=useState(courtCases[0].id);
  const court=courtCases.find(item=>item.id===caseId)||courtCases[0];
  useEffect(()=>{trackUsageEvent("game_open","crazy-court");document.body.classList.add("teacher-theme");return()=>document.body.classList.remove("teacher-theme")},[]);
- return <div className="crew-play-page">
+ return <div className="crew-play-page role-scene-page">
   <header className="crew-play-game-header">
    <Link to="/games" className="crew-play-back"><Arrow direction="left"/> {L("全部遊戲","All games")}</Link>
    <h1>{L("荒謬法庭","Crazy Court")}</h1>

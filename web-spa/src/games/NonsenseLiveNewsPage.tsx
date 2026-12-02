@@ -28,7 +28,7 @@ export function NonsenseLiveNewsPage(){
   setCategory(next.category);setTopic(next.topic);
   return newsScene(next.topic,language);
  };
- return <div className="crew-play-page">
+ return <div className="crew-play-page role-scene-page">
   <header className="crew-play-game-header">
    <Link to="/games" className="crew-play-back"><Arrow direction="left"/> {L("全部遊戲","All games")}</Link>
    <h1>{L("荒謬新聞直播","Absurd News Live")}</h1>

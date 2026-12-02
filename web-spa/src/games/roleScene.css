@@ -1,18 +1,37 @@
-.role-scene{width:min(100%,700px);margin:0 auto;padding:16px;display:grid;gap:12px;border-radius:20px;background:#15161c;color:#f6f5fa;color-scheme:dark}
+.role-scene{width:min(100%,700px);margin:0 auto;padding:12px;display:grid;gap:10px;border-radius:16px;background:#15161c;color:#f6f5fa;color-scheme:dark;box-sizing:border-box;min-width:0;--scene-accent:#c9adff}
+.role-scene--stage{display:flex;flex-direction:column;gap:8px;height:clamp(340px,calc(100vh - 212px),780px);height:clamp(340px,calc(100dvh - 212px - env(safe-area-inset-bottom,0px)),780px)}
+.role-scene-heading{display:flex;align-items:center;gap:8px;flex-shrink:0;min-width:0}
+.role-scene-heading h2{font-size:clamp(16px,3.6vw,21px);line-height:1.3;min-width:0;flex:1}
+.role-scene-fiction{color:#ffb3a7;font-size:11px;white-space:nowrap;border:1px solid #8f514b;border-radius:5px;padding:2px 5px;flex-shrink:0}
+.role-scene-notice{flex-shrink:0;font-size:12px!important}
+.role-scene-page:has(.role-scene--stage){padding-top:4px;padding-inline:8px}
+.role-scene-page:has(.role-scene--stage) .crew-play-game-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0;margin:0 auto 4px;max-width:700px;text-align:left;min-height:0}
+.role-scene-page:has(.role-scene--stage) .crew-play-game-header>.crew-play-back{position:static;display:inline-flex;align-items:center;gap:4px;padding:3px 0;min-height:32px;font-size:12px;flex-shrink:0}
+.role-scene-page:has(.role-scene--stage) .crew-play-game-header>h1{font-size:13px;margin:0;font-weight:600}
+.role-scene-page:has(.role-scene--stage) .crew-play-game-header>p{display:none}
 .role-scene h2,.role-scene p{margin:0;overflow-wrap:anywhere}
 .role-scene>p{font-size:13px;color:#c0c1cc;line-height:1.55}
 .role-scene button,.role-scene input,.role-scene select{font:inherit;min-height:42px;border-radius:10px;border:1px solid #444652;background:#252731;color:#fff;padding:8px 12px}
 .role-scene button:disabled{opacity:.45}
 .role-scene .role-scene-primary{background:#7145c5;border-color:#956ee9;font-weight:700}
-.role-scene-cast{display:flex;gap:8px}
-.role-scene-cast>div{flex:1;min-width:0;display:grid;gap:4px;justify-items:center;text-align:center;padding:12px 4px;border:1px solid #444652;border-radius:12px}
-.role-scene-cast>div.is-speaking{border-color:#b99bff;background:#362653}
-.role-scene-cast span{font-size:24px;color:#c9adff}
-.role-scene-cast small{font-size:11px;color:#c0c1cc}
-.role-scene-lines{height:clamp(180px,35dvh,360px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:#0c0e13;border-radius:12px}
-.role-scene-lines p{font-size:12px;line-height:1.65}
-.role-scene-lines strong{display:block;color:#d0b7ff}
-.role-scene-input,.role-scene-controls{display:flex;gap:8px}
+.role-scene-cast{display:flex;gap:5px;flex-shrink:0;min-width:0}
+.role-scene-actor{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;position:relative;padding:7px 4px;border:1px solid #393b46;border-radius:9px;background:#20212a;color:#c8c8d2}
+.role-scene-actor strong{font-size:clamp(11px,2.8vw,13px);line-height:1.25;overflow-wrap:anywhere;min-width:0}
+.role-scene-actor--0{--actor-color:#d4b5ff}
+.role-scene-actor--1{--actor-color:#f0c087}
+.role-scene-actor--2{--actor-color:#8fd0bf}
+.role-scene-icon{display:block;width:22px;height:22px;flex:0 0 22px;color:var(--actor-color)}
+.role-scene-actor.is-speaking{border-color:var(--actor-color);color:#fff;background:#30303d}
+.role-scene-speaking{position:absolute;right:3px;top:3px;display:flex;align-items:center;gap:2px;pointer-events:none;color:var(--actor-color)}
+.role-scene-speaking>span{width:2px;height:5px;border-radius:2px;background:currentColor;animation:scene-speech .8s ease-in-out infinite alternate}
+.role-scene-speaking>span:nth-child(2){height:8px;animation-delay:.22s}
+.role-scene-speaking>span:nth-child(3){animation-delay:.4s}
+@keyframes scene-speech{to{transform:scaleY(.35)}}
+@media(prefers-reduced-motion:reduce){.role-scene-speaking>span{animation:none}}
+.role-scene-lines{flex:1 1 auto;min-height:112px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:9px;background:#0c0e13;border-radius:10px}
+.role-scene-lines p{font-size:13px;line-height:1.55}
+.role-scene-lines strong{display:block;color:var(--scene-accent);font-size:11px;margin-bottom:2px}
+.role-scene-input,.role-scene-controls{display:flex;gap:6px;flex-shrink:0}
 .role-scene-input input{flex:1;min-width:0}
 .role-scene-controls>button{flex:1}
 
@@ -20,11 +39,11 @@
 .role-scene-language select{flex:1;min-width:0;max-width:65%}
 
 .role-scene-news .role-scene-news-label{font-weight:800;letter-spacing:.08em;color:#ffb3a7}
-.role-scene-news .role-scene-cast>div.is-speaking{border-color:#ff9d8e;background:#512e32}
-.role-scene-news .role-scene-lines strong,.role-scene-news .role-scene-cast span{color:#ffb3a7}
+.role-scene-news{--scene-accent:#ffb3a7}
+.role-scene-news .role-scene-actor--0{--actor-color:#ffb3a7}
+.role-scene-news .role-scene-actor--1{--actor-color:#8dcde9}
 .role-scene-news .role-scene-primary{background:#a43c37;border-color:#dc7771}
 
-.role-scene{box-sizing:border-box;min-width:0}
 .role-scene-setup{display:grid;gap:12px;min-width:0}
 .role-scene-setup label{display:grid;gap:6px;color:#d5d5df;font-size:13px;min-width:0}
 .role-scene-setup select,.role-scene-setup textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
@@ -39,3 +58,10 @@
 
 .role-scene-controls{flex-wrap:wrap}
 .role-scene-controls>button{flex:1 1 auto}
+@media(max-width:380px){
+ .role-scene{padding:9px;border-radius:12px}
+ .role-scene-cast{gap:4px}
+ .role-scene-actor{gap:3px;padding:6px 3px}
+ .role-scene-icon{width:18px;height:18px;flex-basis:18px}
+ .role-scene button{padding-inline:8px}
+}
