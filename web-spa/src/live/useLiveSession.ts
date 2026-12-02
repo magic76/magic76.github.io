@@ -220,6 +220,22 @@ export function useLiveSession(config:Config){
   attemptRef.current=attempt;
   const isActive=()=>attempt.active&&attemptRef.current===attempt;
   const memoryConfig=configRef.current;
+  const timingRole=textOnly?null:memoryConfig.pageKey==="teacher"?"teacher":memoryConfig.pageKey==="teacher_pronunciation"?"reading":null;
+  const clock=()=>{try{return timingRole?performance.now():undefined}catch{return undefined}};
+  const startAt=clock();
+  let connectingAt:number|undefined,readyAt:number|undefined;
+  let firstAudio=false;
+  const timing=(stage:string,from:number|undefined)=>{
+   if(!timingRole||from===undefined)return;
+   try{
+    const name="koolo:voice:"+timingRole+":"+stage;
+    performance.clearMeasures(name);performance.measure(name,{start:from,end:performance.now()});
+   }catch{/* User Timing is optional and never blocks the session. */}
+  };
+  const markReady=()=>{
+   if(readyAt!==undefined)return;
+   readyAt=clock();timing("connect",connectingAt);timing("start-to-ready",startAt);
+  };
   if(memoryConfig.pageKey==="teacher_pronunciation"&&memoryConfig.onReadingDebug){try{memoryConfig.onReadingDebug({kind:"session-start"})}catch{/* local observer */}}
   const guestMemory=Boolean(grant?.friendMemory===true&&memoryConfig.sessionKind==="friend"&&memoryConfig.guestFriendMemory);
   const guestMemoryTools=memoryConfig.guestMemoryTools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>tool.name==="save_friend_memory"):[]);
@@ -234,8 +250,10 @@ export function useLiveSession(config:Config){
    feedbackQueue.current=createLearningFeedbackQueue();
    memoryConfig.onMemorySessionStart?.();
   try{
+   const runtimeAt=clock();
    await ensureLive();
    if(!isActive())return;
+   timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
    setReadingPhase("ready");guestModeRef.current=Boolean(grant);setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
    guestWrapUpSentRef.current=false;setGuestExpired(false);
@@ -374,14 +392,15 @@ export function useLiveSession(config:Config){
       if(!isActive())return;
      if(v==="connecting"||v==="error"){cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(v==="requesting-mic")setState("requesting-mic");
-     else if(v==="connecting"){setReadingPhase("ready");setOpeningProtected(false);setState("connecting")}
-     else if(v==="ready"){recordGuestConnect();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
+     else if(v==="connecting"){if(connectingAt===undefined&&readyAt===undefined)connectingAt=clock();setReadingPhase("ready");setOpeningProtected(false);setState("connecting")}
+     else if(v==="ready"){markReady();recordGuestConnect();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
      else if(v==="error"){recordGuestFailure();setState("ending")}
     },
     onSpeaking:v=>{
       if(!isActive())return;
      setState(v?"speaking":"listening");
      if(v){
+      if(!firstAudio){firstAudio=true;timing("ready-to-first-speaking",readyAt);timing("start-to-first-speaking",startAt);}
       recordGuestVoiceStage("audio");
       cancelRescue();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
       if(sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer()}
@@ -549,6 +568,7 @@ export function useLiveSession(config:Config){
    }
    await session.start();
    if(!isActive()||!session.running)return;
+   if(session.ready)markReady();
    if(grant&&session.ready){recordGuestConnect();recordGuestVoiceStage("ready")}
    session.setVolume(volumeRef.current);setState("listening");setMicEnabled(!textOnly);
   }catch(e){
