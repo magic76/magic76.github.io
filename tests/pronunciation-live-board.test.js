@@ -657,8 +657,14 @@ test("English reading words preserve punctuation, contractions and diagnostic ma
  assert.match(lesson,/not ERROR, REFINE or UNCERTAIN assessment rows/);
  assert.ok(lesson.endsWith(JSON.stringify({passage,words:["re-reading","this"]})));
  assert.match(page,/aria-pressed=\{selectedWords\.includes\(word\.toLowerCase\(\)\)\}/);
- assert.match(page,/if\(!canSend\|\|!marks\.pending\|\|!visibleReading\)return/);
- assert.match(page,/if\(sendWordLesson\(selectedReadingWordLesson\(visibleReading,words\)\)\)/);
+ assert.match(page,/if\(!canSend\|\|!visibleReading\|\|!selectedWords\.length\)return/);
+ assert.match(page,/const sendWordLesson=live\.sendText/);
+ assert.match(page,/window\.setTimeout\(\(\)=>\{/);
+ assert.match(page,/\},500\);\s*return\(\)=>window\.clearTimeout\(timer\)/);
+ assert.match(page,/\[canSend,selectedWords,visibleReading,sendWordLesson,currentReplyId\]/);
+ assert.doesNotMatch(page,/wordLessonTurn|marks\.pending/);
+ assert.match(lesson,/do not wait for a reading attempt/);
+ assert.match(page,/if\(sendWordLesson\(selectedReadingWordLesson\(visibleReading,words\),false\)\)/);
  assert.match(page,/words\.forEach\(word=>marks\.requested\.add\(word\)\)/);
  assert.match(page,/passageRef\.current=next;\s*resetWordMarks\(\)/);
 });
