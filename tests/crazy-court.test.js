@@ -33,7 +33,7 @@ test("court has one Live setup, no scored trial or secondary call",()=>{
  assert.match(page,/courtCases.map/);
  assert.match(page,/court.evidence.map/);
  assert.doesNotMatch(page,/MiniGameVoice|courtJudge|courtGuidance|openTrial|sceneOpen|setRole|targetLanguage/);
- assert.match(ui,/status==="idle"&&setup/);
+ assert.match(ui,/status==="idle"\?<div className="role-scene-setup"/);
  assert.match(ui,/status==="idle"&&<label/);
  assert.match(ui,/disabled=\{!hasKey\|\|startDisabled\} onClick=\{\(\)=>void start\(\)\}/);
  assert.match(ui,/new AudioContext\(\)/);

@@ -234,18 +234,3 @@ export function nextNonsenseTopic(current:NonsenseTopic,category:string,random=M
  const nextCategory=category==="custom"?"all":category;
  return {category:nextCategory,topic:pickNonsenseTopic(nextCategory,current.id,random)};
 }
-export const nonsenseHints:Record<string,{zh:string[];en:string[]}>={
- science:{zh:["奇怪的科學原理","生活中的荒謬證據","令人意外的好處"],en:["An impossible scientific theory","Absurd everyday evidence","A surprising benefit"]},
- work:{zh:["公司的隱藏成本","員工的幸福指數","主管最怕的結果"],en:["Hidden company costs","Employee happiness","The boss's greatest fear"]},
- animals:{zh:["動物的特殊能力","為什麼人類不如牠","改革的第一步"],en:["An animal's superpower","Why humans can't compete","The first reform"]},
- laws:{zh:["先定義違法行為","設計搞笑的罰則","為什麼社會會更好"],en:["Define the offense","Invent a silly penalty","How society improves"]},
- love:{zh:["一個尷尬的例子","你的荒謬理論","帶來的奇妙改變"],en:["An awkward example","Your wild theory","An unexpected change"]},
- apocalypse:{zh:["末日第一天","你的瘋狂求生策略","最後的反轉"],en:["The first day","Your absurd survival plan","The final twist"]}
-};
-export const nonsenseJudges=[
- {id:"stern",zh:"鐵面法官",en:"Stern Judge",icon:"⚖"},
- {id:"roast",zh:"毒舌主持人",en:"Roast Host",icon:"🎤"},
- {id:"scientist",zh:"瘋狂科學家",en:"Mad Scientist",icon:"⚗"},
- {id:"queen",zh:"傲嬌女王",en:"Proud Queen",icon:"♛"}
-] as const;
-export type NonsenseJudgeId=typeof nonsenseJudges[number]["id"];

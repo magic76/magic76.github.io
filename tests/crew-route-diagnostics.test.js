@@ -15,7 +15,7 @@ test("game route diagnostics observe successful mounts without adding any reload
  const diag=read("web-spa/src/analytics/gameRouteDiagnostics.tsx");
  const boundary=read("web-spa/src/components/RouteErrorBoundary.tsx");
  assert.match(app,/<GameRouteMonitor pathname=\{pathname\}>/);
- for(const name of ["CrewPlayHubPage","FriendGomokuPage","NumberGamePage","TabooGamePage","CrazyCourtPage","NonsenseChampionshipPage","CrewPlayGamePage"]){
+ for(const name of ["CrewPlayHubPage","FriendGomokuPage","NumberGamePage","TabooGamePage","CrazyCourtPage","NonsenseLiveNewsPage","CrewPlayGamePage"]){
   assert.ok(app.includes("<GameRouteReady/><"+name+"/>"),name);
  }
  assert.match(diag,/setTimeout\([\s\S]*"stalled"/);

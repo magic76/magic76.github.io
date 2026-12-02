@@ -32,19 +32,15 @@ test("after a custom topic the next news story comes from the full 150-topic lib
  assert.notEqual(result.topic.id,custom.id);
 });
 
-test("finished news offers a one-tap next broadcast and pins its selected topic across voice/text/fallback/share",()=>{
+test("next news launches the selected new scene directly in the user gesture, not stale props",()=>{
  const page=read("web-spa/src/games/NonsenseLiveNewsPage.tsx");
- assert.match(page,/const nextBroadcast=\(\)=>/);
- assert.match(page,/if\(status!=="finished"\)return;/);
- assert.match(page,/nextNonsenseTopic\(activeTopicRef.current,category\)/);
- assert.match(page,/setCategory\(next.category\);setTopic\(next.topic\);/);
- assert.match(page,/void start\(next.topic\)/);
- assert.match(page,/const start=async\(playTopic:NonsenseTopic=liveTopic\)=>/);
- assert.match(page,/activeTopicRef.current=playTopic/);
- assert.match(page,/startNonsenseNewsLive\(playTopic,language/);
- assert.match(page,/nextNewsScene\(activeTopicRef.current,language/);
- assert.match(page,/topic:activeTopicRef.current\[language\]/);
- assert.match(page,/onClick=\{nextBroadcast\}/);
- assert.match(page,/onClick=\{reset\}>\{L\(zh,"重新設定","Change settings"\)\}/);
- assert.doesNotMatch(page,/onClick=\{reset\}>\{L\(zh,"再玩一局","Play again"\)\}/);
+ const ui=read("web-spa/src/games/RoleScene.tsx");
+ assert.match(page,/nextNonsenseTopic\(liveTopic,category\)/);
+ assert.match(page,/setCategory\(next.category\);setTopic\(next.topic\)/);
+ assert.match(page,/return newsScene\(next.topic,language\)/);
+ assert.match(page,/nextScene=\{nextBroadcast\}/);
+ assert.match(ui,/if\(!run.current&&hasKey&&!startDisabled&&nextScene\)void start\(nextScene\(\)\)/);
+ assert.match(ui,/async function start\(spec:RoleSceneSpec=/);
+ assert.match(ui,/roles:spec.roles,scene:spec.scene/);
+ assert.match(ui,/onClick=\{playNext\}/);
 });

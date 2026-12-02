@@ -3,7 +3,6 @@
 .role-scene>p{font-size:13px;color:#c0c1cc;line-height:1.55}
 .role-scene button,.role-scene input,.role-scene select{font:inherit;min-height:42px;border-radius:10px;border:1px solid #444652;background:#252731;color:#fff;padding:8px 12px}
 .role-scene button:disabled{opacity:.45}
-.role-scene .role-scene-back{justify-self:start}
 .role-scene .role-scene-primary{background:#7145c5;border-color:#956ee9;font-weight:700}
 .role-scene-cast{display:flex;gap:8px}
 .role-scene-cast>div{flex:1;min-width:0;display:grid;gap:4px;justify-items:center;text-align:center;padding:12px 4px;border:1px solid #444652;border-radius:12px}
@@ -37,3 +36,6 @@
 .role-scene-setup summary{cursor:pointer;color:#e5e1f0}
 .role-scene-setup-actions{display:flex;gap:8px;flex-wrap:wrap}
 .role-scene button:focus-visible,.role-scene select:focus-visible,.role-scene input:focus-visible,.role-scene textarea:focus-visible,.role-scene summary:focus-visible,.role-scene-lines:focus-visible{outline:2px solid #c9adff;outline-offset:2px}
+
+.role-scene-controls{flex-wrap:wrap}
+.role-scene-controls>button{flex:1 1 auto}

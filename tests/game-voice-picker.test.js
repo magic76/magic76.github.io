@@ -13,15 +13,17 @@ test("all Crew Play Gemini Live entry points expose persistent selected voice",(
  assert.match(picker,/localStorage.setItem/);
  assert.match(picker,/select aria-label/);
  assert.match(identity,/export const LIVE_VOICES/);
- for(const name of ["MiniGameFrame.tsx","CrewPlayGamePage.tsx","NonsenseLiveNewsPage.tsx","NonsenseChampionshipPage.tsx"]){
+ for(const name of ["MiniGameFrame.tsx","CrewPlayGamePage.tsx"]){
   const page=read(name);
   assert.match(page,/useGameVoice\(/,name);
   assert.match(page,/<GameVoicePicker\b/,name);
   assert.match(page,/resolveGameVoice\(/,name);
  }
- for(const name of ["nonsenseNewsLive.ts","nonsenseHost.ts"]){
-  assert.match(read(name),/normalizeLiveVoice/,name);
- }
+ const scene=read("roleScenePlans.ts");
+ assert.match(scene,/voice:"Charon"/);
+ assert.match(scene,/voice:"Puck"/);
+ assert.match(scene,/voice:"Kore"/);
+ assert.match(read("RoleScene.tsx"),/roles:spec.roles/);
 });
 test("game voice selections do not modify teacher or friend voice identity",()=>{
  const picker=read("GameVoicePicker.tsx");
