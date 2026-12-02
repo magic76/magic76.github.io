@@ -110,6 +110,7 @@ test("last AI friend tracks verified Live exchanges, including guest and text-fi
  assert.match(history,/const LAST_FRIEND_KEY="crew_friend_last_exchange_v1"/);
 });
 
+// Legacy transport compatibility is tested separately; the public guest route now starts voice only.
 test("guest 300 seconds require microphone permission before the one-use voice grant",()=>{
  const starter=read("web-spa/src/live/GuestLiveStarter.tsx");
  const hook=read("web-spa/src/live/useLiveSession.ts");
