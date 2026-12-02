@@ -638,9 +638,13 @@ export function useLiveSession(config:Config){
  },[]);
  useEffect(()=>{
   mountedRef.current=true;
-  const leave=()=>{
+  let cachedPage:{endedCall:boolean}|null=null;
+  const leave=(event?:PageTransitionEvent)=>{
    mountedRef.current=false;
-   if(attemptRef.current)attemptRef.current.active=false;
+   const attempt=attemptRef.current;
+   cachedPage=event?.persisted?{endedCall:Boolean(attempt&&!attempt.failed)||Boolean(cachedPage?.endedCall)}:null;
+   if(attempt)attempt.active=false;
+   attemptRef.current=null;
    const session=sessionRef.current;
    clearGuestTimer();guestDeadlineRef.current=0;
    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();
@@ -649,8 +653,26 @@ export function useLiveSession(config:Config){
    try{snapshot("page-leave")}
    finally{void closeSession(session,"page-leave")}
   };
+  const restore=async(event:PageTransitionEvent)=>{
+   const page=cachedPage;
+   if(!event.persisted||!page)return;
+   const closing=closingRef.current;
+   if(closing){setState("ending");await closing.done}
+   if(cachedPage!==page)return; // A newer hide or unmount superseded this restore.
+   cachedPage=null;
+   mountedRef.current=true;
+   if(page.endedCall){
+    setMicEnabled(false);setOpeningProtected(false);setGuestSecondsLeft(0);setFriendPhase("idle");
+    setStatus("已結束。");setState("ended");
+   }
+  };
   window.addEventListener?.("pagehide",leave);
-  return ()=>{window.removeEventListener?.("pagehide",leave);leave()};
+  window.addEventListener?.("pageshow",restore);
+  return ()=>{
+   window.removeEventListener?.("pagehide",leave);
+   window.removeEventListener?.("pageshow",restore);
+   leave();
+  };
  },[closeSession,snapshot]);
  return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
