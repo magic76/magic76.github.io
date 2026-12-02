@@ -1,0 +1,1 @@
+import{i as e,t}from"./react-DB-4Zxce.js";import{t as n}from"./jsx-runtime-BtH0gOTJ.js";import{i as r,n as i,r as a,t as o}from"./primaryRouteWarmup-BLa0Fpjp.js";var s=e(t()),c=n();function l({section:e,children:t}){return(0,s.useEffect)(()=>(a(),i(`/`+e),r(()=>o(`/`+e),`/`+e)),[e]),(0,c.jsx)(`div`,{className:`crew-section-hub crew-section-`+e,children:t})}export{l as t};

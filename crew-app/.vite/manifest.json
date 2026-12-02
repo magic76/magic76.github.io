@@ -175,15 +175,15 @@
     "file": "assets/build/AccountListLoading-BSlH1sNi.css",
     "src": "_AccountListLoading-BSlH1sNi.css"
   },
-  "_AiTalkLabEntry-C9OWp-jG.js": {
-    "file": "assets/build/AiTalkLabEntry-C9OWp-jG.js",
+  "_AiTalkLabEntry-BPx-0V19.js": {
+    "file": "assets/build/AiTalkLabEntry-BPx-0V19.js",
     "name": "AiTalkLabEntry",
     "imports": [
       "_react-DB-4Zxce.js",
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_guestTrial-Cgu7FaAN.js"
     ]
   },
@@ -201,8 +201,8 @@
     "file": "assets/build/Arrow-lGGvZ6po.css",
     "src": "_Arrow-lGGvZ6po.css"
   },
-  "_ContinueLearningCard-Bi0aWMZX.js": {
-    "file": "assets/build/ContinueLearningCard-Bi0aWMZX.js",
+  "_ContinueLearningCard-Dsjf421m.js": {
+    "file": "assets/build/ContinueLearningCard-Dsjf421m.js",
     "name": "ContinueLearningCard",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -216,18 +216,18 @@
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
       "_courseCatalog-B5s9j-57.js",
-      "_learningCoordinator-DDqI-ZUA.js"
+      "_learningCoordinator-wzgt8pyB.js"
     ]
   },
-  "_ConversationPreferences-C1FbLSdk.js": {
-    "file": "assets/build/ConversationPreferences-C1FbLSdk.js",
+  "_ConversationPreferences-DAuMauLI.js": {
+    "file": "assets/build/ConversationPreferences-DAuMauLI.js",
     "name": "ConversationPreferences",
     "imports": [
       "_react-DB-4Zxce.js",
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_targetLanguages-DYFOJwMn.js",
       "_teacherStore-Blmhb5hs.js",
@@ -244,8 +244,8 @@
     "file": "assets/build/ConversationPreferences-DwLAdT--.css",
     "src": "_ConversationPreferences-DwLAdT--.css"
   },
-  "_CrewInstallEntry-DTSmrEh4.js": {
-    "file": "assets/build/CrewInstallEntry-DTSmrEh4.js",
+  "_CrewInstallEntry-DNEXuXdT.js": {
+    "file": "assets/build/CrewInstallEntry-DNEXuXdT.js",
     "name": "CrewInstallEntry",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -254,7 +254,7 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_pwa-OgXxOu3B.js"
+      "_pwa-DANQXPrI.js"
     ],
     "css": [
       "assets/build/CrewInstallEntry-DrDFG28L.css"
@@ -264,14 +264,14 @@
     "file": "assets/build/CrewInstallEntry-DrDFG28L.css",
     "src": "_CrewInstallEntry-DrDFG28L.css"
   },
-  "_DesktopLivePanel-BLO-8X1H.js": {
-    "file": "assets/build/DesktopLivePanel-BLO-8X1H.js",
+  "_DesktopLivePanel-iVF5F-UM.js": {
+    "file": "assets/build/DesktopLivePanel-iVF5F-UM.js",
     "name": "DesktopLivePanel",
     "imports": [
       "_react-DB-4Zxce.js",
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useRouteNamespace-Cu9hQV33.js",
       "_PinyinHint-C9q5Eu-l.js"
     ]
@@ -283,12 +283,8 @@
       "_jsx-runtime-BtH0gOTJ.js"
     ]
   },
-  "_GameVoiceDock-Cy_97P47.css": {
-    "file": "assets/build/GameVoiceDock-Cy_97P47.css",
-    "src": "_GameVoiceDock-Cy_97P47.css"
-  },
-  "_GameVoiceDock-D2z-16uu.js": {
-    "file": "assets/build/GameVoiceDock-D2z-16uu.js",
+  "_GameVoiceDock-CZDB1KG3.js": {
+    "file": "assets/build/GameVoiceDock-CZDB1KG3.js",
     "name": "GameVoiceDock",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -300,6 +296,10 @@
     "css": [
       "assets/build/GameVoiceDock-Cy_97P47.css"
     ]
+  },
+  "_GameVoiceDock-Cy_97P47.css": {
+    "file": "assets/build/GameVoiceDock-Cy_97P47.css",
+    "src": "_GameVoiceDock-Cy_97P47.css"
   },
   "_GameVoicePicker-CSsSrKq6.js": {
     "file": "assets/build/GameVoicePicker-CSsSrKq6.js",
@@ -317,8 +317,8 @@
     "file": "assets/build/GameVoicePicker-DHLYLMiz.css",
     "src": "_GameVoicePicker-DHLYLMiz.css"
   },
-  "_GeminiConnectionPanel-BhZGLcs5.js": {
-    "file": "assets/build/GeminiConnectionPanel-BhZGLcs5.js",
+  "_GeminiConnectionPanel-CoQcLvpE.js": {
+    "file": "assets/build/GeminiConnectionPanel-CoQcLvpE.js",
     "name": "GeminiConnectionPanel",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -327,22 +327,22 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_guestTrial-Cgu7FaAN.js"
     ]
   },
-  "_GeminiSetupNotice-d4E4PHtS.js": {
-    "file": "assets/build/GeminiSetupNotice-d4E4PHtS.js",
+  "_GeminiSetupNotice-DyLKQr7X.js": {
+    "file": "assets/build/GeminiSetupNotice-DyLKQr7X.js",
     "name": "GeminiSetupNotice",
     "imports": [
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_runtime-RlrkgQ1A.js"
+      "_runtime-BTHRXT-E.js"
     ]
   },
-  "_GuestTrialExperience-Dq78kXTv.js": {
-    "file": "assets/build/GuestTrialExperience-Dq78kXTv.js",
+  "_GuestTrialExperience-CDfL6Vtr.js": {
+    "file": "assets/build/GuestTrialExperience-CDfL6Vtr.js",
     "name": "GuestTrialExperience",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -350,7 +350,7 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_friendProfiles-PQoFeS2H.js",
       "_guestTextChallenge-CIh_rcpd.js",
       "_guestTrial-Cgu7FaAN.js"
@@ -407,8 +407,8 @@
       "_learningLanguages-BC3Fnjgx.js"
     ]
   },
-  "_LiveControls-B_7B1Sab.js": {
-    "file": "assets/build/LiveControls-B_7B1Sab.js",
+  "_LiveControls-DqfNuY0H.js": {
+    "file": "assets/build/LiveControls-DqfNuY0H.js",
     "name": "LiveControls",
     "imports": [
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
@@ -416,7 +416,7 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_useRouteNamespace-Cu9hQV33.js",
-      "_GeminiSetupNotice-d4E4PHtS.js"
+      "_GeminiSetupNotice-DyLKQr7X.js"
     ],
     "css": [
       "assets/build/LiveControls-DzS6YDhT.css"
@@ -426,12 +426,8 @@
     "file": "assets/build/LiveControls-DzS6YDhT.css",
     "src": "_LiveControls-DzS6YDhT.css"
   },
-  "_ManualStudyMarks-C12CaKbi.css": {
-    "file": "assets/build/ManualStudyMarks-C12CaKbi.css",
-    "src": "_ManualStudyMarks-C12CaKbi.css"
-  },
-  "_ManualStudyMarks-DDhMgAQV.js": {
-    "file": "assets/build/ManualStudyMarks-DDhMgAQV.js",
+  "_ManualStudyMarks-B8GL41Qm.js": {
+    "file": "assets/build/ManualStudyMarks-B8GL41Qm.js",
     "name": "ManualStudyMarks",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -442,12 +438,16 @@
       "assets/build/ManualStudyMarks-C12CaKbi.css"
     ]
   },
+  "_ManualStudyMarks-C12CaKbi.css": {
+    "file": "assets/build/ManualStudyMarks-C12CaKbi.css",
+    "src": "_ManualStudyMarks-C12CaKbi.css"
+  },
   "_MiniGameFrame-BwzZfcsw.css": {
     "file": "assets/build/MiniGameFrame-BwzZfcsw.css",
     "src": "_MiniGameFrame-BwzZfcsw.css"
   },
-  "_MiniGameFrame-DGFKxEHJ.js": {
-    "file": "assets/build/MiniGameFrame-DGFKxEHJ.js",
+  "_MiniGameFrame-DuPxFGc2.js": {
+    "file": "assets/build/MiniGameFrame-DuPxFGc2.js",
     "name": "MiniGameFrame",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -455,16 +455,16 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_friendProfiles-PQoFeS2H.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_voiceIdentity-BT7sn7Lr.js",
       "_FriendAvatar-CbXXKNZV.js",
-      "_friendMemory-CwFbNOgE.js",
+      "_friendMemory-BJzNR7vK.js",
       "_GameVoicePicker-CSsSrKq6.js",
-      "_GameVoiceDock-D2z-16uu.js"
+      "_GameVoiceDock-CZDB1KG3.js"
     ],
     "css": [
       "assets/build/MiniGameFrame-BwzZfcsw.css",
@@ -525,28 +525,28 @@
       "../node_modules/opencc-js/dist/esm-lib/dict/TWVariants.js"
     ]
   },
-  "_SectionFrame-CvBKs1Re.js": {
-    "file": "assets/build/SectionFrame-CvBKs1Re.js",
+  "_SectionFrame-DllkFSW9.css": {
+    "file": "assets/build/SectionFrame-DllkFSW9.css",
+    "src": "_SectionFrame-DllkFSW9.css"
+  },
+  "_SectionFrame-rFgeD0S6.js": {
+    "file": "assets/build/SectionFrame-rFgeD0S6.js",
     "name": "SectionFrame",
     "imports": [
       "_react-DB-4Zxce.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_primaryRouteWarmup-DPAXrFZn.js"
+      "_primaryRouteWarmup-BLa0Fpjp.js"
     ],
     "css": [
       "assets/build/SectionFrame-DllkFSW9.css"
     ]
   },
-  "_SectionFrame-DllkFSW9.css": {
-    "file": "assets/build/SectionFrame-DllkFSW9.css",
-    "src": "_SectionFrame-DllkFSW9.css"
-  },
   "_SelfStudyQuiz-B-pmWSBU.css": {
     "file": "assets/build/SelfStudyQuiz-B-pmWSBU.css",
     "src": "_SelfStudyQuiz-B-pmWSBU.css"
   },
-  "_SelfStudyQuiz-BmjeT4HW.js": {
-    "file": "assets/build/SelfStudyQuiz-BmjeT4HW.js",
+  "_SelfStudyQuiz-Dw7PK6hG.js": {
+    "file": "assets/build/SelfStudyQuiz-Dw7PK6hG.js",
     "name": "SelfStudyQuiz",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -571,8 +571,8 @@
       "assets/build/teacher-portraits-hq-CF59A7To.webp"
     ]
   },
-  "_TeacherProfilePicker-DJnoEVam.js": {
-    "file": "assets/build/TeacherProfilePicker-DJnoEVam.js",
+  "_TeacherProfilePicker-BKTCX6Hq.js": {
+    "file": "assets/build/TeacherProfilePicker-BKTCX6Hq.js",
     "name": "TeacherProfilePicker",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -581,7 +581,7 @@
       "index.html",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
-      "_ConversationPreferences-C1FbLSdk.js",
+      "_ConversationPreferences-DAuMauLI.js",
       "_lifeBookLocale-D9cXqz-d.js",
       "_TeacherAvatar-Bgjy4KEG.js",
       "_teacherPracticeHistory-Bj5QRWrt.js"
@@ -603,11 +603,11 @@
       "assets/build/boardVoiceTurn-B7OOgMwX.css"
     ]
   },
-  "_callTranslate-DvkjsHP9.js": {
-    "file": "assets/build/callTranslate-DvkjsHP9.js",
+  "_callTranslate-Xyz7cj85.js": {
+    "file": "assets/build/callTranslate-Xyz7cj85.js",
     "name": "callTranslate",
     "imports": [
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_teacherStore-Blmhb5hs.js"
     ]
   },
@@ -638,8 +638,8 @@
     "file": "assets/build/conversationFlow-XSeQSF8t.js",
     "name": "conversationFlow"
   },
-  "_conversationIntent-CwlVanSp.js": {
-    "file": "assets/build/conversationIntent-CwlVanSp.js",
+  "_conversationIntent-DEk-pAZw.js": {
+    "file": "assets/build/conversationIntent-DEk-pAZw.js",
     "name": "conversationIntent",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -647,10 +647,10 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_targetLanguages-DYFOJwMn.js",
-      "_useLiveSession-48fY_EcU.js",
-      "_callTranslate-DvkjsHP9.js",
+      "_useLiveSession-NpqgTQEY.js",
+      "_callTranslate-Xyz7cj85.js",
       "_LearningFeedbackCard-C8uzCf7B.js"
     ],
     "css": [
@@ -762,12 +762,12 @@
       "_targetLanguages-DYFOJwMn.js"
     ]
   },
-  "_friendMemory-CwFbNOgE.js": {
-    "file": "assets/build/friendMemory-CwFbNOgE.js",
+  "_friendMemory-BJzNR7vK.js": {
+    "file": "assets/build/friendMemory-BJzNR7vK.js",
     "name": "friendMemory",
     "imports": [
       "_react-DB-4Zxce.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_friendProfiles-PQoFeS2H.js",
       "_studentMemory-BrPvaYAT.js",
       "_conversationFlow-XSeQSF8t.js",
@@ -1062,11 +1062,11 @@
       "_naturalSpeechDelivery-C5j-91hq.js"
     ]
   },
-  "_learningCoordinator-DDqI-ZUA.js": {
-    "file": "assets/build/learningCoordinator-DDqI-ZUA.js",
+  "_learningCoordinator-wzgt8pyB.js": {
+    "file": "assets/build/learningCoordinator-wzgt8pyB.js",
     "name": "learningCoordinator",
     "imports": [
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
       "_studentMemory-BrPvaYAT.js",
@@ -1107,11 +1107,11 @@
       "_deviceCapabilities-BIpUC_Qz.js"
     ]
   },
-  "_learningToday-Dx-GKfd0.js": {
-    "file": "assets/build/learningToday-Dx-GKfd0.js",
+  "_learningToday-Do8g04Ee.js": {
+    "file": "assets/build/learningToday-Do8g04Ee.js",
     "name": "learningToday",
     "imports": [
-      "_runtime-RlrkgQ1A.js"
+      "_runtime-BTHRXT-E.js"
     ]
   },
   "_lifeBookLocale-D9cXqz-d.js": {
@@ -1152,13 +1152,13 @@
     "file": "assets/build/premiumStore-CJLtxZAD.js",
     "name": "premiumStore"
   },
-  "_primaryRouteWarmup-DPAXrFZn.js": {
-    "file": "assets/build/primaryRouteWarmup-DPAXrFZn.js",
+  "_primaryRouteWarmup-BLa0Fpjp.js": {
+    "file": "assets/build/primaryRouteWarmup-BLa0Fpjp.js",
     "name": "primaryRouteWarmup",
     "imports": [
       "_preload-helper-BaNbYf_w.js",
       "_i18n-qKkjom0s.js",
-      "_runtime-RlrkgQ1A.js"
+      "_runtime-BTHRXT-E.js"
     ],
     "dynamicImports": [
       "src/pages/HomePage.tsx",
@@ -1168,8 +1168,8 @@
       "src/pages/MeSectionPage.tsx"
     ]
   },
-  "_pwa-OgXxOu3B.js": {
-    "file": "assets/build/pwa-OgXxOu3B.js",
+  "_pwa-DANQXPrI.js": {
+    "file": "assets/build/pwa-DANQXPrI.js",
     "name": "pwa",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -1177,8 +1177,8 @@
       "index.html"
     ]
   },
-  "_quoteCatalog-nubuEzzF.js": {
-    "file": "assets/build/quoteCatalog-nubuEzzF.js",
+  "_quoteCatalog-CvWZVkFY.js": {
+    "file": "assets/build/quoteCatalog-CvWZVkFY.js",
     "name": "quoteCatalog",
     "imports": [
       "_preload-helper-BaNbYf_w.js",
@@ -1214,15 +1214,15 @@
     "file": "assets/build/roleScenePlans-7YqvPeVg.css",
     "src": "_roleScenePlans-7YqvPeVg.css"
   },
-  "_roleScenePlans-CCWFqG35.js": {
-    "file": "assets/build/roleScenePlans-CCWFqG35.js",
+  "_roleScenePlans-K9aSxeWl.js": {
+    "file": "assets/build/roleScenePlans-K9aSxeWl.js",
     "name": "roleScenePlans",
     "imports": [
       "_react-DB-4Zxce.js",
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_targetLanguages-DYFOJwMn.js",
       "_teacherStore-Blmhb5hs.js",
       "_learnerCapture-CFjxGhCE.js"
@@ -1231,8 +1231,8 @@
       "assets/build/roleScenePlans-7YqvPeVg.css"
     ]
   },
-  "_runtime-RlrkgQ1A.js": {
-    "file": "assets/build/runtime-RlrkgQ1A.js",
+  "_runtime-BTHRXT-E.js": {
+    "file": "assets/build/runtime-BTHRXT-E.js",
     "name": "runtime",
     "imports": [
       "index.html"
@@ -1291,8 +1291,8 @@
     "file": "assets/build/teacherCallStatus-C-VZMuoy.css",
     "src": "_teacherCallStatus-C-VZMuoy.css"
   },
-  "_teacherCallStatus-DhAtLmMn.js": {
-    "file": "assets/build/teacherCallStatus-DhAtLmMn.js",
+  "_teacherCallStatus-DuWLpY0x.js": {
+    "file": "assets/build/teacherCallStatus-DuWLpY0x.js",
     "name": "teacherCallStatus",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -1302,7 +1302,7 @@
       "_liveCourseGuide-BM-sm8jN.js",
       "_teacherPolicy-B1ywbVRP.js",
       "_teachingBoard-BjnylGWw.js",
-      "_teacherReplyComposer-traZndvU.js"
+      "_teacherReplyComposer-BVD8_5U8.js"
     ],
     "css": [
       "assets/build/teacherCallStatus-C-VZMuoy.css"
@@ -1353,11 +1353,11 @@
       "assets/build/teacher-chloe-aWoUNiBp.jpg"
     ]
   },
-  "_teacherReplyComposer-traZndvU.js": {
-    "file": "assets/build/teacherReplyComposer-traZndvU.js",
+  "_teacherReplyComposer-BVD8_5U8.js": {
+    "file": "assets/build/teacherReplyComposer-BVD8_5U8.js",
     "name": "teacherReplyComposer",
     "imports": [
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_teachingBoard-BjnylGWw.js"
     ]
   },
@@ -1391,27 +1391,27 @@
     "file": "assets/build/teachingBoard-Bmay6I4F.css",
     "src": "_teachingBoard-Bmay6I4F.css"
   },
-  "_timeline-Bh9lvGr3.js": {
-    "file": "assets/build/timeline-Bh9lvGr3.js",
+  "_timeline-D8Vw9C93.css": {
+    "file": "assets/build/timeline-D8Vw9C93.css",
+    "src": "_timeline-D8Vw9C93.css"
+  },
+  "_timeline-DuH1cluh.js": {
+    "file": "assets/build/timeline-DuH1cluh.js",
     "name": "timeline",
     "imports": [
       "_react-DB-4Zxce.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_friendMemory-CwFbNOgE.js"
+      "_friendMemory-BJzNR7vK.js"
     ],
     "css": [
       "assets/build/timeline-D8Vw9C93.css"
     ]
   },
-  "_timeline-D8Vw9C93.css": {
-    "file": "assets/build/timeline-D8Vw9C93.css",
-    "src": "_timeline-D8Vw9C93.css"
-  },
-  "_timelineEcho-BaOOwlTG.js": {
-    "file": "assets/build/timelineEcho-BaOOwlTG.js",
+  "_timelineEcho-DF4jsrqf.js": {
+    "file": "assets/build/timelineEcho-DF4jsrqf.js",
     "name": "timelineEcho",
     "imports": [
-      "_friendMemory-CwFbNOgE.js"
+      "_friendMemory-BJzNR7vK.js"
     ]
   },
   "_timelineExperience-ciaVH8Fm.css": {
@@ -1433,8 +1433,8 @@
       "_react-DB-4Zxce.js"
     ]
   },
-  "_useHomeFriendTopic-CxL8_je7.js": {
-    "file": "assets/build/useHomeFriendTopic-CxL8_je7.js",
+  "_useHomeFriendTopic-D2D4ocn0.js": {
+    "file": "assets/build/useHomeFriendTopic-D2D4ocn0.js",
     "name": "useHomeFriendTopic",
     "imports": [
       "_react-DB-4Zxce.js",
@@ -1448,7 +1448,7 @@
       "_shortsSocial-g3AV2lRq.js"
     ],
     "dynamicImports": [
-      "_friendMemory-CwFbNOgE.js"
+      "_friendMemory-BJzNR7vK.js"
     ],
     "css": [
       "assets/build/useHomeFriendTopic-qfjNS8k7.css"
@@ -1458,13 +1458,13 @@
     "file": "assets/build/useHomeFriendTopic-qfjNS8k7.css",
     "src": "_useHomeFriendTopic-qfjNS8k7.css"
   },
-  "_useLiveSession-48fY_EcU.js": {
-    "file": "assets/build/useLiveSession-48fY_EcU.js",
+  "_useLiveSession-NpqgTQEY.js": {
+    "file": "assets/build/useLiveSession-NpqgTQEY.js",
     "name": "useLiveSession",
     "imports": [
       "_react-DB-4Zxce.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_teacherStore-Blmhb5hs.js",
       "_studentMemory-BrPvaYAT.js",
       "_conversationFlow-XSeQSF8t.js"
@@ -1514,7 +1514,7 @@
     "name": "zoePortraitTransition"
   },
   "index.html": {
-    "file": "assets/build/index-C7DC8U9z.js",
+    "file": "assets/build/index-Bb-QFQ47.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -1531,7 +1531,7 @@
     "dynamicImports": [
       "src/analytics/ga4.ts",
       "src/components/CrewFeatureMenuPanel.tsx",
-      "_CrewInstallEntry-DTSmrEh4.js",
+      "_CrewInstallEntry-DNEXuXdT.js",
       "src/components/CrewUpdateNotice.tsx",
       "src/pages/CyberOrbPage.tsx",
       "src/pages/FeedbackPage.tsx",
@@ -1615,7 +1615,7 @@
       "src/pages/ExploreSectionPage.tsx",
       "src/pages/MeSectionPage.tsx",
       "src/guides/GuidePage.tsx",
-      "_pwa-OgXxOu3B.js"
+      "_pwa-DANQXPrI.js"
     ],
     "css": [
       "assets/build/index-0p5hfKYP.css"
@@ -1655,7 +1655,7 @@
     "isDynamicEntry": true
   },
   "src/books/BooksPage.tsx": {
-    "file": "assets/build/BooksPage-wrrYrXYI.js",
+    "file": "assets/build/BooksPage-DGV7ZKRo.js",
     "name": "BooksPage",
     "src": "src/books/BooksPage.tsx",
     "isDynamicEntry": true,
@@ -1684,7 +1684,7 @@
     ]
   },
   "src/briefing/BriefingDetailPage.tsx": {
-    "file": "assets/build/BriefingDetailPage-C2V4NPWd.js",
+    "file": "assets/build/BriefingDetailPage-DYRP-lEc.js",
     "name": "BriefingDetailPage",
     "src": "src/briefing/BriefingDetailPage.tsx",
     "isDynamicEntry": true,
@@ -1700,7 +1700,7 @@
     ]
   },
   "src/briefing/BriefingPage.tsx": {
-    "file": "assets/build/BriefingPage-DwZ7q5Hf.js",
+    "file": "assets/build/BriefingPage-C8fTRqrU.js",
     "name": "BriefingPage",
     "src": "src/briefing/BriefingPage.tsx",
     "isDynamicEntry": true,
@@ -1715,7 +1715,7 @@
     ]
   },
   "src/components/CrewFeatureMenuPanel.tsx": {
-    "file": "assets/build/CrewFeatureMenuPanel-61kzWjIH.js",
+    "file": "assets/build/CrewFeatureMenuPanel-CuQlIe6l.js",
     "name": "CrewFeatureMenuPanel",
     "src": "src/components/CrewFeatureMenuPanel.tsx",
     "isDynamicEntry": true,
@@ -1727,7 +1727,7 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_CrewInstallEntry-DTSmrEh4.js"
+      "_CrewInstallEntry-DNEXuXdT.js"
     ],
     "dynamicImports": [
       "src/i18n/locales/de/featureMenu.json",
@@ -1744,7 +1744,7 @@
     ]
   },
   "src/components/CrewUpdateNotice.tsx": {
-    "file": "assets/build/CrewUpdateNotice-CilaPSxd.js",
+    "file": "assets/build/CrewUpdateNotice-XBeWoCQL.js",
     "name": "CrewUpdateNotice",
     "src": "src/components/CrewUpdateNotice.tsx",
     "isDynamicEntry": true,
@@ -1776,7 +1776,7 @@
     ]
   },
   "src/fortune/FortuneLayout.tsx": {
-    "file": "assets/build/FortuneLayout-C6zDlivv.js",
+    "file": "assets/build/FortuneLayout-dKlMUDXs.js",
     "name": "FortuneLayout",
     "src": "src/fortune/FortuneLayout.tsx",
     "isDynamicEntry": true,
@@ -1823,7 +1823,7 @@
     ]
   },
   "src/fortune/HomePage.tsx": {
-    "file": "assets/build/HomePage-Ck_VC281.js",
+    "file": "assets/build/HomePage-B6PS7101.js",
     "name": "HomePage",
     "src": "src/fortune/HomePage.tsx",
     "isDynamicEntry": true,
@@ -1833,17 +1833,17 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_CrewInstallEntry-DTSmrEh4.js",
+      "_CrewInstallEntry-DNEXuXdT.js",
       "_dailyCard-CVi599E3.js",
       "src/fortune/dailyProfileSelection.ts",
       "_fortuneCardModel-C5SbTmqs.js",
       "_readingHistory-Bi8wZAtN.js",
       "_ProductDiscoverability-C0F6PaXx.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_useRouteNamespace-Cu9hQV33.js",
       "_dailyStore-CXYhn0fU.js",
-      "_GeminiSetupNotice-d4E4PHtS.js",
+      "_GeminiSetupNotice-DyLKQr7X.js",
       "_identityCard-CxXh7q5o.js",
       "_zoeDailyReading-eKK96dR_.js"
     ],
@@ -1852,7 +1852,7 @@
     ]
   },
   "src/fortune/LivePage.tsx": {
-    "file": "assets/build/LivePage-BI9NF4fZ.js",
+    "file": "assets/build/LivePage-CZhZ5V_u.js",
     "name": "LivePage",
     "src": "src/fortune/LivePage.tsx",
     "isDynamicEntry": true,
@@ -1863,13 +1863,13 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_currentPhase-SYpMyBq5.js",
       "_friendProfiles-PQoFeS2H.js",
       "_fortuneSpeaking-BV8KBy0r.js",
       "_targetLanguages-DYFOJwMn.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js"
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js"
     ],
     "css": [
       "assets/build/styles-CYWU60FM.css"
@@ -1892,7 +1892,7 @@
     ]
   },
   "src/fortune/ReadingPage.tsx": {
-    "file": "assets/build/ReadingPage-I88IoQDs.js",
+    "file": "assets/build/ReadingPage-B_PiIYJM.js",
     "name": "ReadingPage",
     "src": "src/fortune/ReadingPage.tsx",
     "isDynamicEntry": true,
@@ -1907,10 +1907,10 @@
       "_dailyCard-CVi599E3.js",
       "_fortuneCardModel-C5SbTmqs.js",
       "_premiumStore-CJLtxZAD.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useRouteNamespace-Cu9hQV33.js",
       "_dailyStore-CXYhn0fU.js",
-      "_GeminiSetupNotice-d4E4PHtS.js",
+      "_GeminiSetupNotice-DyLKQr7X.js",
       "_identityCard-CxXh7q5o.js",
       "_currentPhase-SYpMyBq5.js",
       "_ProfileTools-CMxNTxuS.js"
@@ -1940,7 +1940,7 @@
     ]
   },
   "src/friends/FriendLivePage.tsx": {
-    "file": "assets/build/FriendLivePage-COlz6d95.js",
+    "file": "assets/build/FriendLivePage-C88X1ud9.js",
     "name": "FriendLivePage",
     "src": "src/friends/FriendLivePage.tsx",
     "isDynamicEntry": true,
@@ -1952,24 +1952,24 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_friendProfiles-PQoFeS2H.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_shortsSocial-g3AV2lRq.js",
       "_voiceIdentity-BT7sn7Lr.js",
-      "_ConversationPreferences-C1FbLSdk.js",
+      "_ConversationPreferences-DAuMauLI.js",
       "_friendLanguage-C6_bUFnr.js",
-      "_conversationIntent-CwlVanSp.js",
-      "_quoteCatalog-nubuEzzF.js",
+      "_conversationIntent-DEk-pAZw.js",
+      "_quoteCatalog-CvWZVkFY.js",
       "_zoePortraitTransition-CbODi5nq.js",
-      "_DesktopLivePanel-BLO-8X1H.js",
+      "_DesktopLivePanel-iVF5F-UM.js",
       "_inputTranscriptionLanguageCodes-CLyDw5UA.js",
       "_friendCall-g0v7miUo.js",
-      "_GuestTrialExperience-Dq78kXTv.js",
+      "_GuestTrialExperience-CDfL6Vtr.js",
       "_FriendAvatar-CbXXKNZV.js",
-      "_friendMemory-CwFbNOgE.js",
+      "_friendMemory-BJzNR7vK.js",
       "_lifeBookLocale-D9cXqz-d.js",
       "_friendDailyTopics-CD1KijBP.js",
       "_sessionTranscript-DJCZFTnP.js"
@@ -1985,7 +1985,7 @@
     ]
   },
   "src/friends/FriendsPage.tsx": {
-    "file": "assets/build/FriendsPage-DiS0PTNv.js",
+    "file": "assets/build/FriendsPage-B_-aAZNd.js",
     "name": "FriendsPage",
     "src": "src/friends/FriendsPage.tsx",
     "isDynamicEntry": true,
@@ -2000,7 +2000,7 @@
       "_friendProfiles-PQoFeS2H.js",
       "_teacherStore-Blmhb5hs.js",
       "_FriendAvatar-CbXXKNZV.js",
-      "_friendMemory-CwFbNOgE.js",
+      "_friendMemory-BJzNR7vK.js",
       "_lifeBookLocale-D9cXqz-d.js"
     ],
     "css": [
@@ -2008,7 +2008,7 @@
     ]
   },
   "src/games/CrazyCourtPage.tsx": {
-    "file": "assets/build/CrazyCourtPage-B56lWZgX.js",
+    "file": "assets/build/CrazyCourtPage-DS0YLbGL.js",
     "name": "CrazyCourtPage",
     "src": "src/games/CrazyCourtPage.tsx",
     "isDynamicEntry": true,
@@ -2019,14 +2019,14 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_roleScenePlans-CCWFqG35.js"
+      "_roleScenePlans-K9aSxeWl.js"
     ],
     "css": [
       "assets/build/crewPlay-DZYnn22f.css"
     ]
   },
   "src/games/CrewPlayGamePage.tsx": {
-    "file": "assets/build/CrewPlayGamePage-CAGQb0Vw.js",
+    "file": "assets/build/CrewPlayGamePage-CPHtYpSG.js",
     "name": "CrewPlayGamePage",
     "src": "src/games/CrewPlayGamePage.tsx",
     "isDynamicEntry": true,
@@ -2037,20 +2037,20 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
-      "_GeminiSetupNotice-d4E4PHtS.js",
+      "_runtime-BTHRXT-E.js",
+      "_GeminiSetupNotice-DyLKQr7X.js",
       "_friendProfiles-PQoFeS2H.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_voiceIdentity-BT7sn7Lr.js",
       "_friendLanguage-C6_bUFnr.js",
       "_FriendAvatar-CbXXKNZV.js",
-      "_friendMemory-CwFbNOgE.js",
+      "_friendMemory-BJzNR7vK.js",
       "_GameVoicePicker-CSsSrKq6.js",
       "_boardVoiceTurn-SsuLgkO4.js",
       "src/games/CrewPlayHubPage.tsx",
-      "_GameVoiceDock-D2z-16uu.js"
+      "_GameVoiceDock-CZDB1KG3.js"
     ],
     "css": [
       "assets/build/crewPlay-DZYnn22f.css"
@@ -2073,7 +2073,7 @@
     ]
   },
   "src/games/FriendGomokuPage.tsx": {
-    "file": "assets/build/FriendGomokuPage-0k9aPJrg.js",
+    "file": "assets/build/FriendGomokuPage-DTT46ewA.js",
     "name": "FriendGomokuPage",
     "src": "src/games/FriendGomokuPage.tsx",
     "isDynamicEntry": true,
@@ -2084,24 +2084,24 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_friendProfiles-PQoFeS2H.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_voiceIdentity-BT7sn7Lr.js",
       "_friendLanguage-C6_bUFnr.js",
       "_FriendAvatar-CbXXKNZV.js",
-      "_friendMemory-CwFbNOgE.js",
+      "_friendMemory-BJzNR7vK.js",
       "_boardVoiceTurn-SsuLgkO4.js",
-      "_GameVoiceDock-D2z-16uu.js"
+      "_GameVoiceDock-CZDB1KG3.js"
     ],
     "css": [
       "assets/build/FriendGomokuPage-DriKC4EN.css"
     ]
   },
   "src/games/NonsenseLiveNewsPage.tsx": {
-    "file": "assets/build/NonsenseLiveNewsPage-BFQXP4N4.js",
+    "file": "assets/build/NonsenseLiveNewsPage-C-9HK1aM.js",
     "name": "NonsenseLiveNewsPage",
     "src": "src/games/NonsenseLiveNewsPage.tsx",
     "isDynamicEntry": true,
@@ -2112,14 +2112,14 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_roleScenePlans-CCWFqG35.js"
+      "_roleScenePlans-K9aSxeWl.js"
     ],
     "css": [
       "assets/build/crewPlay-DZYnn22f.css"
     ]
   },
   "src/games/NumberGamePage.tsx": {
-    "file": "assets/build/NumberGamePage-Coxi29Xy.js",
+    "file": "assets/build/NumberGamePage-DsaMRdwV.js",
     "name": "NumberGamePage",
     "src": "src/games/NumberGamePage.tsx",
     "isDynamicEntry": true,
@@ -2128,13 +2128,13 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_GameVoiceDock-D2z-16uu.js",
-      "_MiniGameFrame-DGFKxEHJ.js",
+      "_GameVoiceDock-CZDB1KG3.js",
+      "_MiniGameFrame-DuPxFGc2.js",
       "_unfinishedNumberRound-COS0MOWd.js"
     ]
   },
   "src/games/QuickPlayGamePage.tsx": {
-    "file": "assets/build/QuickPlayGamePage-DmLK2tRi.js",
+    "file": "assets/build/QuickPlayGamePage-B2Wcn8RE.js",
     "name": "QuickPlayGamePage",
     "src": "src/games/QuickPlayGamePage.tsx",
     "isDynamicEntry": true,
@@ -2147,8 +2147,8 @@
       "index.html",
       "_friendProfiles-PQoFeS2H.js",
       "_FriendAvatar-CbXXKNZV.js",
-      "_GameVoiceDock-D2z-16uu.js",
-      "_MiniGameFrame-DGFKxEHJ.js"
+      "_GameVoiceDock-CZDB1KG3.js",
+      "_MiniGameFrame-DuPxFGc2.js"
     ],
     "css": [
       "assets/build/QuickPlayGamePage-WgHvSFcm.css",
@@ -2156,7 +2156,7 @@
     ]
   },
   "src/games/TabooGamePage.tsx": {
-    "file": "assets/build/TabooGamePage-CphKRZgA.js",
+    "file": "assets/build/TabooGamePage-D6TdFdM_.js",
     "name": "TabooGamePage",
     "src": "src/games/TabooGamePage.tsx",
     "isDynamicEntry": true,
@@ -2165,14 +2165,14 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_teacherStore-Blmhb5hs.js",
-      "_GameVoiceDock-D2z-16uu.js",
-      "_MiniGameFrame-DGFKxEHJ.js"
+      "_GameVoiceDock-CZDB1KG3.js",
+      "_MiniGameFrame-DuPxFGc2.js"
     ]
   },
   "src/guides/GuidePage.tsx": {
-    "file": "assets/build/GuidePage-BSFn76g5.js",
+    "file": "assets/build/GuidePage--XcbINJH.js",
     "name": "GuidePage",
     "src": "src/guides/GuidePage.tsx",
     "isDynamicEntry": true,
@@ -3222,7 +3222,7 @@
     "isDynamicEntry": true
   },
   "src/labs/AiTalkLab.tsx": {
-    "file": "assets/build/AiTalkLab-DwXasOZr.js",
+    "file": "assets/build/AiTalkLab-BXzgNYHZ.js",
     "name": "AiTalkLab",
     "src": "src/labs/AiTalkLab.tsx",
     "isDynamicEntry": true,
@@ -3231,24 +3231,24 @@
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_friendProfiles-PQoFeS2H.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
       "_voiceIdentity-BT7sn7Lr.js",
-      "_callTranslate-DvkjsHP9.js",
+      "_callTranslate-Xyz7cj85.js",
       "_guestTextChallenge-CIh_rcpd.js",
       "_guestTrial-Cgu7FaAN.js",
       "_learnerCapture-CFjxGhCE.js",
       "_TeacherAvatar-Bgjy4KEG.js",
-      "_AiTalkLabEntry-C9OWp-jG.js"
+      "_AiTalkLabEntry-BPx-0V19.js"
     ],
     "css": [
       "assets/build/AiTalkLab-DeUxPfAp.css"
     ]
   },
   "src/mate/MatePage.tsx": {
-    "file": "assets/build/MatePage-CmUgnhIj.js",
+    "file": "assets/build/MatePage-0wsCs1vn.js",
     "name": "MatePage",
     "src": "src/mate/MatePage.tsx",
     "isDynamicEntry": true,
@@ -3259,7 +3259,7 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js"
+      "_runtime-BTHRXT-E.js"
     ],
     "css": [
       "assets/build/MatePage-CdGTSGc0.css"
@@ -3286,7 +3286,7 @@
     ]
   },
   "src/onboarding/OnboardingGate.tsx": {
-    "file": "assets/build/OnboardingGate-hR9f4P8e.js",
+    "file": "assets/build/OnboardingGate-CnS68oxf.js",
     "name": "OnboardingGate",
     "src": "src/onboarding/OnboardingGate.tsx",
     "isDynamicEntry": true,
@@ -3304,7 +3304,7 @@
     ]
   },
   "src/pages/AccountPage.tsx": {
-    "file": "assets/build/AccountPage-Bfdl02f8.js",
+    "file": "assets/build/AccountPage-x6Mi6DDG.js",
     "name": "AccountPage",
     "src": "src/pages/AccountPage.tsx",
     "isDynamicEntry": true,
@@ -3313,14 +3313,14 @@
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_GeminiConnectionPanel-BhZGLcs5.js"
+      "_GeminiConnectionPanel-CoQcLvpE.js"
     ],
     "css": [
       "assets/build/AccountPage-B987VZoM.css"
     ]
   },
   "src/pages/ChatSectionPage.tsx": {
-    "file": "assets/build/ChatSectionPage-Bqi1OJM1.js",
+    "file": "assets/build/ChatSectionPage-BFylmxUL.js",
     "name": "ChatSectionPage",
     "src": "src/pages/ChatSectionPage.tsx",
     "isDynamicEntry": true,
@@ -3334,18 +3334,18 @@
       "_useClientReady-DnzFLI3Z.js",
       "_useRouteNamespace-Cu9hQV33.js",
       "_friendProfiles-PQoFeS2H.js",
-      "_ConversationPreferences-C1FbLSdk.js",
+      "_ConversationPreferences-DAuMauLI.js",
       "_zoePortraitTransition-CbODi5nq.js",
       "_FriendAvatar-CbXXKNZV.js",
       "_lifeBookLocale-D9cXqz-d.js",
       "_friendDailyTopics-CD1KijBP.js",
       "_sessionTranscript-DJCZFTnP.js",
-      "_useHomeFriendTopic-CxL8_je7.js",
-      "_SectionFrame-CvBKs1Re.js"
+      "_useHomeFriendTopic-D2D4ocn0.js",
+      "_SectionFrame-rFgeD0S6.js"
     ]
   },
   "src/pages/CyberOrbPage.tsx": {
-    "file": "assets/build/CyberOrbPage-BVJOx5Lq.js",
+    "file": "assets/build/CyberOrbPage-Cmyc1P2b.js",
     "name": "CyberOrbPage",
     "src": "src/pages/CyberOrbPage.tsx",
     "isDynamicEntry": true,
@@ -3355,7 +3355,7 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_friendProfiles-PQoFeS2H.js",
       "_targetLanguages-DYFOJwMn.js",
       "_teacherProfiles-BM-dfE-j.js",
@@ -3367,7 +3367,7 @@
     ]
   },
   "src/pages/ExploreSectionPage.tsx": {
-    "file": "assets/build/ExploreSectionPage-D-qC4t4K.js",
+    "file": "assets/build/ExploreSectionPage-CTr-QT7w.js",
     "name": "ExploreSectionPage",
     "src": "src/pages/ExploreSectionPage.tsx",
     "isDynamicEntry": true,
@@ -3379,7 +3379,7 @@
       "_Arrow-B1hpHiP-.js",
       "index.html",
       "_data-Duy1zIOg.js",
-      "_SectionFrame-CvBKs1Re.js"
+      "_SectionFrame-rFgeD0S6.js"
     ],
     "css": [
       "assets/build/ExploreSectionPage-Fwem_Lea.css"
@@ -3401,7 +3401,7 @@
     ]
   },
   "src/pages/HomeLiveBubble.tsx": {
-    "file": "assets/build/HomeLiveBubble-B4I9pqaC.js",
+    "file": "assets/build/HomeLiveBubble-CTkqonU1.js",
     "name": "HomeLiveBubble",
     "src": "src/pages/HomeLiveBubble.tsx",
     "isDynamicEntry": true,
@@ -3423,7 +3423,7 @@
     ]
   },
   "src/pages/HomePage.tsx": {
-    "file": "assets/build/HomePage-D6-0bBiU.js",
+    "file": "assets/build/HomePage-BfBKKYKS.js",
     "name": "HomePage",
     "src": "src/pages/HomePage.tsx",
     "isDynamicEntry": true,
@@ -3438,21 +3438,21 @@
       "_platform-BF2fwmrM.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_friendProfiles-PQoFeS2H.js",
       "_targetLanguages-DYFOJwMn.js",
       "_teacherProfiles-BM-dfE-j.js",
       "_shortsSocial-g3AV2lRq.js",
-      "_quoteCatalog-nubuEzzF.js",
+      "_quoteCatalog-CvWZVkFY.js",
       "_zoePortraitTransition-CbODi5nq.js",
       "_deviceCapabilities-BIpUC_Qz.js",
       "_guestTrial-Cgu7FaAN.js",
       "_sessionTranscript-DJCZFTnP.js",
       "_unfinishedNumberRound-COS0MOWd.js",
       "_TeacherAvatar-Bgjy4KEG.js",
-      "_useHomeFriendTopic-CxL8_je7.js",
-      "_primaryRouteWarmup-DPAXrFZn.js",
+      "_useHomeFriendTopic-D2D4ocn0.js",
+      "_primaryRouteWarmup-BLa0Fpjp.js",
       "_GuideHub-CYxuEKK7.js",
       "_PlayStoreLink-C0bI4IFt.js"
     ],
@@ -3469,7 +3469,7 @@
     ]
   },
   "src/pages/HomePortal.tsx": {
-    "file": "assets/build/HomePortal-BF_4niyj.js",
+    "file": "assets/build/HomePortal-BYCJ02RQ.js",
     "name": "HomePortal",
     "src": "src/pages/HomePortal.tsx",
     "isDynamicEntry": true,
@@ -3481,10 +3481,10 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_shortsSocial-g3AV2lRq.js",
-      "_quoteCatalog-nubuEzzF.js",
+      "_quoteCatalog-CvWZVkFY.js",
       "_sessionTranscript-DJCZFTnP.js",
       "src/pages/HomePage.tsx"
     ],
@@ -3509,7 +3509,7 @@
     ]
   },
   "src/pages/LearnSectionPage.tsx": {
-    "file": "assets/build/LearnSectionPage-DHBpDOsW.js",
+    "file": "assets/build/LearnSectionPage-BJbIFsID.js",
     "name": "LearnSectionPage",
     "src": "src/pages/LearnSectionPage.tsx",
     "isDynamicEntry": true,
@@ -3526,14 +3526,14 @@
       "_friendProfiles-PQoFeS2H.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
-      "_ConversationPreferences-C1FbLSdk.js",
+      "_ConversationPreferences-DAuMauLI.js",
       "_friendLanguage-C6_bUFnr.js",
       "_learningDeck-Dn9_pSH7.js",
       "_TeacherAvatar-Bgjy4KEG.js",
-      "_AiTalkLabEntry-C9OWp-jG.js",
-      "_SectionFrame-CvBKs1Re.js",
+      "_AiTalkLabEntry-BPx-0V19.js",
+      "_SectionFrame-rFgeD0S6.js",
       "_learningLanguages-BC3Fnjgx.js",
-      "_TeacherProfilePicker-DJnoEVam.js",
+      "_TeacherProfilePicker-BKTCX6Hq.js",
       "_courseLocale-B_q-JjSQ.js",
       "_liveCourseGuide-BM-sm8jN.js"
     ],
@@ -3544,7 +3544,7 @@
     ]
   },
   "src/pages/MeSectionPage.tsx": {
-    "file": "assets/build/MeSectionPage-DZsYp28k.js",
+    "file": "assets/build/MeSectionPage-Cx6MUtFR.js",
     "name": "MeSectionPage",
     "src": "src/pages/MeSectionPage.tsx",
     "isDynamicEntry": true,
@@ -3556,17 +3556,17 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_learningDeck-Dn9_pSH7.js",
-      "_SectionFrame-CvBKs1Re.js"
+      "_SectionFrame-rFgeD0S6.js"
     ],
     "css": [
       "assets/build/MeSectionPage-C8CaHB5M.css"
     ]
   },
   "src/pages/PrivacyPage.tsx": {
-    "file": "assets/build/PrivacyPage-ivxB5BRA.js",
+    "file": "assets/build/PrivacyPage-DEuIF4jV.js",
     "name": "PrivacyPage",
     "src": "src/pages/PrivacyPage.tsx",
     "isDynamicEntry": true,
@@ -3596,7 +3596,7 @@
     ]
   },
   "src/pages/SettingsPage.tsx": {
-    "file": "assets/build/SettingsPage-CXtbyKC7.js",
+    "file": "assets/build/SettingsPage-DUUFYL0m.js",
     "name": "SettingsPage",
     "src": "src/pages/SettingsPage.tsx",
     "isDynamicEntry": true,
@@ -3608,17 +3608,17 @@
       "_platform-BF2fwmrM.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_targetLanguages-DYFOJwMn.js",
       "_teacherStore-Blmhb5hs.js",
       "_studentMemory-BrPvaYAT.js",
-      "_ConversationPreferences-C1FbLSdk.js",
+      "_ConversationPreferences-DAuMauLI.js",
       "_deviceCapabilities-BIpUC_Qz.js",
-      "_friendMemory-CwFbNOgE.js",
+      "_friendMemory-BJzNR7vK.js",
       "src/onboarding/OnboardingGate.tsx",
-      "_GeminiConnectionPanel-BhZGLcs5.js",
-      "_learningToday-Dx-GKfd0.js"
+      "_GeminiConnectionPanel-CoQcLvpE.js",
+      "_learningToday-Do8g04Ee.js"
     ],
     "css": [
       "assets/build/SettingsPage-CfMTUgru.css"
@@ -3659,7 +3659,7 @@
     ]
   },
   "src/sandbox/SandboxLab.tsx": {
-    "file": "assets/build/SandboxLab-rt_nANXM.js",
+    "file": "assets/build/SandboxLab-Cr6vvaj0.js",
     "name": "SandboxLab",
     "src": "src/sandbox/SandboxLab.tsx",
     "isDynamicEntry": true,
@@ -3667,14 +3667,14 @@
       "_react-DB-4Zxce.js",
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_runtime-RlrkgQ1A.js"
+      "_runtime-BTHRXT-E.js"
     ],
     "css": [
       "assets/build/SandboxLab-Dwjt_9es.css"
     ]
   },
   "src/souls/SoulsPage.tsx": {
-    "file": "assets/build/SoulsPage-D1c4PIcT.js",
+    "file": "assets/build/SoulsPage-DRrUGmUI.js",
     "name": "SoulsPage",
     "src": "src/souls/SoulsPage.tsx",
     "isDynamicEntry": true,
@@ -3686,11 +3686,11 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_runtime-BTHRXT-E.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_voiceIdentity-BT7sn7Lr.js",
-      "_GuestTrialExperience-Dq78kXTv.js"
+      "_GuestTrialExperience-CDfL6Vtr.js"
     ],
     "css": [
       "assets/build/SoulsPage-BL0yJ7oL.css"
@@ -3700,7 +3700,7 @@
     ]
   },
   "src/story/CreatePage.tsx": {
-    "file": "assets/build/CreatePage-gYgr-7Pv.js",
+    "file": "assets/build/CreatePage-DvkR6MvH.js",
     "name": "CreatePage",
     "src": "src/story/CreatePage.tsx",
     "isDynamicEntry": true,
@@ -3710,12 +3710,12 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
-      "_GeminiSetupNotice-d4E4PHtS.js"
+      "_runtime-BTHRXT-E.js",
+      "_GeminiSetupNotice-DyLKQr7X.js"
     ]
   },
   "src/story/EditorPage.tsx": {
-    "file": "assets/build/EditorPage-DSR0GMiL.js",
+    "file": "assets/build/EditorPage-BkcKfuwd.js",
     "name": "EditorPage",
     "src": "src/story/EditorPage.tsx",
     "isDynamicEntry": true,
@@ -3724,12 +3724,12 @@
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_catalog-Cn45KLvM.js"
     ]
   },
   "src/story/LivePage.tsx": {
-    "file": "assets/build/LivePage-BSadDiMu.js",
+    "file": "assets/build/LivePage-CHi0wnsj.js",
     "name": "LivePage",
     "src": "src/story/LivePage.tsx",
     "isDynamicEntry": true,
@@ -3740,17 +3740,17 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
-      "_DesktopLivePanel-BLO-8X1H.js"
+      "_runtime-BTHRXT-E.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
+      "_DesktopLivePanel-iVF5F-UM.js"
     ],
     "css": [
       "assets/build/styles-96-tlo92.css"
     ]
   },
   "src/story/MyPage.tsx": {
-    "file": "assets/build/MyPage-BxqcSpig.js",
+    "file": "assets/build/MyPage-85JRmBnY.js",
     "name": "MyPage",
     "src": "src/story/MyPage.tsx",
     "isDynamicEntry": true,
@@ -3760,13 +3760,13 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_PlayStoreLink-C0bI4IFt.js",
       "_catalog-Cn45KLvM.js"
     ]
   },
   "src/story/PhysicalBookPage.tsx": {
-    "file": "assets/build/PhysicalBookPage-CmeEtd0N.js",
+    "file": "assets/build/PhysicalBookPage-DQKg379h.js",
     "name": "PhysicalBookPage",
     "src": "src/story/PhysicalBookPage.tsx",
     "isDynamicEntry": true,
@@ -3774,12 +3774,12 @@
       "_react-DB-4Zxce.js",
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_runtime-RlrkgQ1A.js",
-      "_GeminiSetupNotice-d4E4PHtS.js"
+      "_runtime-BTHRXT-E.js",
+      "_GeminiSetupNotice-DyLKQr7X.js"
     ]
   },
   "src/story/ReaderPage.tsx": {
-    "file": "assets/build/ReaderPage-C1_5ZVcw.js",
+    "file": "assets/build/ReaderPage-HPGuGNmf.js",
     "name": "ReaderPage",
     "src": "src/story/ReaderPage.tsx",
     "isDynamicEntry": true,
@@ -3790,13 +3790,13 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_runtime-BTHRXT-E.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_catalog-Cn45KLvM.js"
     ]
   },
   "src/story/ShelfPage.tsx": {
-    "file": "assets/build/ShelfPage-iB79CXPV.js",
+    "file": "assets/build/ShelfPage-CFC-RBfg.js",
     "name": "ShelfPage",
     "src": "src/story/ShelfPage.tsx",
     "isDynamicEntry": true,
@@ -3807,12 +3807,12 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "_ProductDiscoverability-C0F6PaXx.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_catalog-Cn45KLvM.js"
     ]
   },
   "src/story/StoryLayout.tsx": {
-    "file": "assets/build/StoryLayout-DkYargae.js",
+    "file": "assets/build/StoryLayout-CIpAAiMe.js",
     "name": "StoryLayout",
     "src": "src/story/StoryLayout.tsx",
     "isDynamicEntry": true,
@@ -3828,7 +3828,7 @@
     ]
   },
   "src/teacher/ConfusingWordsPage.tsx": {
-    "file": "assets/build/ConfusingWordsPage-CkkVwSjG.js",
+    "file": "assets/build/ConfusingWordsPage-DB5LWiFv.js",
     "name": "ConfusingWordsPage",
     "src": "src/teacher/ConfusingWordsPage.tsx",
     "isDynamicEntry": true,
@@ -3838,9 +3838,9 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_ManualStudyMarks-DDhMgAQV.js",
+      "_ManualStudyMarks-B8GL41Qm.js",
       "_confusingWords-CglMQIgF.js",
-      "_SelfStudyQuiz-BmjeT4HW.js"
+      "_SelfStudyQuiz-Dw7PK6hG.js"
     ],
     "css": [
       "assets/build/ConfusingWordsPage-D-d3-qyg.css",
@@ -3848,7 +3848,7 @@
     ]
   },
   "src/teacher/CoursePage.tsx": {
-    "file": "assets/build/CoursePage-C1vuZsYl.js",
+    "file": "assets/build/CoursePage-wJUhzsEz.js",
     "name": "CoursePage",
     "src": "src/teacher/CoursePage.tsx",
     "isDynamicEntry": true,
@@ -3864,7 +3864,7 @@
       "_teacherLanguageUx-BmU9H54J.js",
       "_courseLocale-B_q-JjSQ.js",
       "_liveCourseGuide-BM-sm8jN.js",
-      "_SelfStudyQuiz-BmjeT4HW.js",
+      "_SelfStudyQuiz-Dw7PK6hG.js",
       "_courseCatalog-B5s9j-57.js",
       "_LearningStudyNav-CcnR8F1h.js",
       "_grammarExplanation-BY-Y9myd.js",
@@ -3877,7 +3877,7 @@
     ]
   },
   "src/teacher/EnglishLevelCheckPage.tsx": {
-    "file": "assets/build/EnglishLevelCheckPage-B6yMD1BK.js",
+    "file": "assets/build/EnglishLevelCheckPage-DsIauyri.js",
     "name": "EnglishLevelCheckPage",
     "src": "src/teacher/EnglishLevelCheckPage.tsx",
     "isDynamicEntry": true,
@@ -3886,7 +3886,7 @@
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_SelfStudyQuiz-BmjeT4HW.js"
+      "_SelfStudyQuiz-Dw7PK6hG.js"
     ],
     "css": [
       "assets/build/EnglishLevelCheckPage-D2kaMAn4.css",
@@ -3894,7 +3894,7 @@
     ]
   },
   "src/teacher/EnglishLookupToolsPage.tsx": {
-    "file": "assets/build/EnglishLookupToolsPage-DY8qJfJQ.js",
+    "file": "assets/build/EnglishLookupToolsPage-LC5tvgZI.js",
     "name": "EnglishLookupToolsPage",
     "src": "src/teacher/EnglishLookupToolsPage.tsx",
     "isDynamicEntry": true,
@@ -3905,7 +3905,7 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_learningDeck-Dn9_pSH7.js",
       "_learningSpeech-C5s2eXjF.js",
-      "_SelfStudyQuiz-BmjeT4HW.js"
+      "_SelfStudyQuiz-Dw7PK6hG.js"
     ],
     "css": [
       "assets/build/EnglishLookupToolsPage-C00IZIDA.css",
@@ -3913,7 +3913,7 @@
     ]
   },
   "src/teacher/EnglishPronunciationPracticePage.tsx": {
-    "file": "assets/build/EnglishPronunciationPracticePage-CnV8Aog9.js",
+    "file": "assets/build/EnglishPronunciationPracticePage-D1yXJW_C.js",
     "name": "EnglishPronunciationPracticePage",
     "src": "src/teacher/EnglishPronunciationPracticePage.tsx",
     "isDynamicEntry": true,
@@ -3923,7 +3923,7 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_learningSpeech-C5s2eXjF.js",
-      "_ManualStudyMarks-DDhMgAQV.js"
+      "_ManualStudyMarks-B8GL41Qm.js"
     ],
     "css": [
       "assets/build/EnglishPronunciationPracticePage-mCv-HYau.css",
@@ -3931,7 +3931,7 @@
     ]
   },
   "src/teacher/EnglishScenariosPage.tsx": {
-    "file": "assets/build/EnglishScenariosPage-DGt3Yf0W.js",
+    "file": "assets/build/EnglishScenariosPage-BIqtAhCJ.js",
     "name": "EnglishScenariosPage",
     "src": "src/teacher/EnglishScenariosPage.tsx",
     "isDynamicEntry": true,
@@ -3943,8 +3943,8 @@
       "_Arrow-B1hpHiP-.js",
       "_deviceCapabilities-BIpUC_Qz.js",
       "_learningSpeech-C5s2eXjF.js",
-      "_ManualStudyMarks-DDhMgAQV.js",
-      "_SelfStudyQuiz-BmjeT4HW.js",
+      "_ManualStudyMarks-B8GL41Qm.js",
+      "_SelfStudyQuiz-Dw7PK6hG.js",
       "_englishScenarios-BgdeD2z6.js"
     ],
     "css": [
@@ -3973,7 +3973,7 @@
     ]
   },
   "src/teacher/IrregularVerbsPage.tsx": {
-    "file": "assets/build/IrregularVerbsPage-Dcz2F5Zh.js",
+    "file": "assets/build/IrregularVerbsPage-Bh9ncxvb.js",
     "name": "IrregularVerbsPage",
     "src": "src/teacher/IrregularVerbsPage.tsx",
     "isDynamicEntry": true,
@@ -3983,8 +3983,8 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_learningSpeech-C5s2eXjF.js",
-      "_ManualStudyMarks-DDhMgAQV.js",
-      "_SelfStudyQuiz-BmjeT4HW.js"
+      "_ManualStudyMarks-B8GL41Qm.js",
+      "_SelfStudyQuiz-Dw7PK6hG.js"
     ],
     "css": [
       "assets/build/IrregularVerbsPage-DKWcLozx.css",
@@ -3992,7 +3992,7 @@
     ]
   },
   "src/teacher/LearningFocusCard.tsx": {
-    "file": "assets/build/LearningFocusCard-v9VPvMln.js",
+    "file": "assets/build/LearningFocusCard-bUEBdlfO.js",
     "name": "LearningFocusCard",
     "src": "src/teacher/LearningFocusCard.tsx",
     "isDynamicEntry": true,
@@ -4009,11 +4009,11 @@
       "_learningLanguages-BC3Fnjgx.js",
       "_courseLocale-B_q-JjSQ.js",
       "_liveCourseGuide-BM-sm8jN.js",
-      "_learningToday-Dx-GKfd0.js",
+      "_learningToday-Do8g04Ee.js",
       "_courseCatalog-B5s9j-57.js",
       "_courseProgress-DOoXgtbW.js",
       "_vocabularyProgress-2uYVw9QS.js",
-      "_learningCoordinator-DDqI-ZUA.js"
+      "_learningCoordinator-wzgt8pyB.js"
     ],
     "css": [
       "assets/build/LearningFocusCard-CC9pyRVf.css"
@@ -4033,7 +4033,7 @@
     ]
   },
   "src/teacher/LearningSnapshot.tsx": {
-    "file": "assets/build/LearningSnapshot-Ccjhuw38.js",
+    "file": "assets/build/LearningSnapshot-DicSo_cw.js",
     "name": "LearningSnapshot",
     "src": "src/teacher/LearningSnapshot.tsx",
     "isDynamicEntry": true,
@@ -4042,7 +4042,7 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_teacherStore-Blmhb5hs.js",
       "_learningDeck-Dn9_pSH7.js",
@@ -4052,7 +4052,7 @@
     ]
   },
   "src/teacher/LivePage.tsx": {
-    "file": "assets/build/LivePage-DPn5CkI4.js",
+    "file": "assets/build/LivePage-BGavO4hi.js",
     "name": "LivePage",
     "src": "src/teacher/LivePage.tsx",
     "isDynamicEntry": true,
@@ -4064,37 +4064,37 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_friendProfiles-PQoFeS2H.js",
       "_fortuneSpeaking-BV8KBy0r.js",
       "_targetLanguages-DYFOJwMn.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
       "_studentMemory-BrPvaYAT.js",
       "_voiceIdentity-BT7sn7Lr.js",
-      "_ConversationPreferences-C1FbLSdk.js",
+      "_ConversationPreferences-DAuMauLI.js",
       "_teacherLanguageUx-BmU9H54J.js",
       "_friendLanguage-C6_bUFnr.js",
-      "_conversationIntent-CwlVanSp.js",
+      "_conversationIntent-DEk-pAZw.js",
       "_PinyinHint-C9q5Eu-l.js",
-      "_DesktopLivePanel-BLO-8X1H.js",
+      "_DesktopLivePanel-iVF5F-UM.js",
       "_friendCall-g0v7miUo.js",
       "_learningDeck-Dn9_pSH7.js",
       "_learningSpeech-C5s2eXjF.js",
       "_guestTextChallenge-CIh_rcpd.js",
       "_guestTrial-Cgu7FaAN.js",
-      "_GuestTrialExperience-Dq78kXTv.js",
+      "_GuestTrialExperience-CDfL6Vtr.js",
       "_FriendAvatar-CbXXKNZV.js",
       "_sessionTranscript-DJCZFTnP.js",
       "_TeacherAvatar-Bgjy4KEG.js",
-      "_TeacherProfilePicker-DJnoEVam.js",
+      "_TeacherProfilePicker-BKTCX6Hq.js",
       "_teacherPracticeHistory-Bj5QRWrt.js",
       "_liveCourseGuide-BM-sm8jN.js",
       "_learningReview-rPVfauYw.js",
       "_teacherPolicy-B1ywbVRP.js",
-      "_teacherCallStatus-DhAtLmMn.js"
+      "_teacherCallStatus-DuWLpY0x.js"
     ],
     "dynamicImports": [
       "_courseCatalog-B5s9j-57.js",
@@ -4108,7 +4108,7 @@
     ]
   },
   "src/teacher/MixedQuizPage.tsx": {
-    "file": "assets/build/MixedQuizPage-C1Behb0Z.js",
+    "file": "assets/build/MixedQuizPage-Cq_6mLLF.js",
     "name": "MixedQuizPage",
     "src": "src/teacher/MixedQuizPage.tsx",
     "isDynamicEntry": true,
@@ -4118,9 +4118,9 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_ManualStudyMarks-DDhMgAQV.js",
+      "_ManualStudyMarks-B8GL41Qm.js",
       "_confusingWords-CglMQIgF.js",
-      "_SelfStudyQuiz-BmjeT4HW.js",
+      "_SelfStudyQuiz-Dw7PK6hG.js",
       "_topicCourseQuizzes-FCJc94qv.js"
     ],
     "css": [
@@ -4129,7 +4129,7 @@
     ]
   },
   "src/teacher/MyPage.tsx": {
-    "file": "assets/build/MyPage-CBI4Zd2T.js",
+    "file": "assets/build/MyPage-BMhXVaD7.js",
     "name": "MyPage",
     "src": "src/teacher/MyPage.tsx",
     "isDynamicEntry": true,
@@ -4139,17 +4139,17 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_platform-BF2fwmrM.js",
       "_Arrow-B1hpHiP-.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_learningDeck-Dn9_pSH7.js",
       "_PlayStoreLink-C0bI4IFt.js",
       "_courseProgress-DOoXgtbW.js",
       "_vocabularyProgress-2uYVw9QS.js",
-      "_learningCoordinator-DDqI-ZUA.js"
+      "_learningCoordinator-wzgt8pyB.js"
     ]
   },
   "src/teacher/PhrasebookPage.tsx": {
-    "file": "assets/build/PhrasebookPage-CAlvIEcG.js",
+    "file": "assets/build/PhrasebookPage-CGhG3i0U.js",
     "name": "PhrasebookPage",
     "src": "src/teacher/PhrasebookPage.tsx",
     "isDynamicEntry": true,
@@ -4163,7 +4163,7 @@
       "_deviceCapabilities-BIpUC_Qz.js",
       "_learningSpeech-C5s2eXjF.js",
       "_learningLanguages-BC3Fnjgx.js",
-      "_SelfStudyQuiz-BmjeT4HW.js",
+      "_SelfStudyQuiz-Dw7PK6hG.js",
       "_LearningStudyNav-CcnR8F1h.js"
     ],
     "css": [
@@ -4172,7 +4172,7 @@
     ]
   },
   "src/teacher/PracticePage.tsx": {
-    "file": "assets/build/PracticePage-DML7fmH5.js",
+    "file": "assets/build/PracticePage-qmn9UWYr.js",
     "name": "PracticePage",
     "src": "src/teacher/PracticePage.tsx",
     "isDynamicEntry": true,
@@ -4185,10 +4185,10 @@
       "_Arrow-B1hpHiP-.js",
       "index.html",
       "_ProductDiscoverability-C0F6PaXx.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_useClientReady-DnzFLI3Z.js",
       "_useRouteNamespace-Cu9hQV33.js",
-      "_GeminiSetupNotice-d4E4PHtS.js",
+      "_GeminiSetupNotice-DyLKQr7X.js",
       "_friendProfiles-PQoFeS2H.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
@@ -4199,11 +4199,11 @@
       "_learningReview-rPVfauYw.js",
       "_courseCatalog-B5s9j-57.js",
       "_courseProgress-DOoXgtbW.js",
-      "_ContinueLearningCard-Bi0aWMZX.js"
+      "_ContinueLearningCard-Dsjf421m.js"
     ]
   },
   "src/teacher/PronunciationDebugPanel.tsx": {
-    "file": "assets/build/PronunciationDebugPanel-CnwL-lpf.js",
+    "file": "assets/build/PronunciationDebugPanel-DzpCCfP6.js",
     "name": "PronunciationDebugPanel",
     "src": "src/teacher/PronunciationDebugPanel.tsx",
     "isDynamicEntry": true,
@@ -4212,14 +4212,14 @@
       "_preload-helper-BaNbYf_w.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js"
+      "_runtime-BTHRXT-E.js"
     ],
     "dynamicImports": [
       "src/teacher/pronunciationIndependentAnalysis.ts"
     ]
   },
   "src/teacher/PronunciationPage.tsx": {
-    "file": "assets/build/PronunciationPage-BC7xrh5m.js",
+    "file": "assets/build/PronunciationPage-CuJaeOgk.js",
     "name": "PronunciationPage",
     "src": "src/teacher/PronunciationPage.tsx",
     "isDynamicEntry": true,
@@ -4231,19 +4231,19 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_targetLanguages-DYFOJwMn.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
       "_voiceIdentity-BT7sn7Lr.js",
       "_inputTranscriptionLanguageCodes-CLyDw5UA.js",
       "_friendCall-g0v7miUo.js",
-      "_GuestTrialExperience-Dq78kXTv.js",
+      "_GuestTrialExperience-CDfL6Vtr.js",
       "_TeacherAvatar-Bgjy4KEG.js",
       "_teacherPolicy-B1ywbVRP.js",
-      "_teacherCallStatus-DhAtLmMn.js",
+      "_teacherCallStatus-DuWLpY0x.js",
       "_readingLibrary-CQZ7E3I4.js"
     ],
     "dynamicImports": [
@@ -4255,7 +4255,7 @@
     ]
   },
   "src/teacher/ReadingLibraryPage.tsx": {
-    "file": "assets/build/ReadingLibraryPage-Cie3r2PD.js",
+    "file": "assets/build/ReadingLibraryPage-DrgL97xo.js",
     "name": "ReadingLibraryPage",
     "src": "src/teacher/ReadingLibraryPage.tsx",
     "isDynamicEntry": true,
@@ -4266,8 +4266,8 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_deviceCapabilities-BIpUC_Qz.js",
       "_learningSpeech-C5s2eXjF.js",
-      "_ManualStudyMarks-DDhMgAQV.js",
-      "_SelfStudyQuiz-BmjeT4HW.js",
+      "_ManualStudyMarks-B8GL41Qm.js",
+      "_SelfStudyQuiz-Dw7PK6hG.js",
       "_readingLibrary-CQZ7E3I4.js"
     ],
     "css": [
@@ -4275,7 +4275,7 @@
     ]
   },
   "src/teacher/ReportsPage.tsx": {
-    "file": "assets/build/ReportsPage-NNMmvXkY.js",
+    "file": "assets/build/ReportsPage-lzOrHUbt.js",
     "name": "ReportsPage",
     "src": "src/teacher/ReportsPage.tsx",
     "isDynamicEntry": true,
@@ -4285,16 +4285,16 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_teacherStore-Blmhb5hs.js",
       "_learningDeck-Dn9_pSH7.js",
       "_learningSpeech-C5s2eXjF.js",
       "_learningReview-rPVfauYw.js",
-      "_ContinueLearningCard-Bi0aWMZX.js"
+      "_ContinueLearningCard-Dsjf421m.js"
     ]
   },
   "src/teacher/ShortsPage.tsx": {
-    "file": "assets/build/ShortsPage-ShFuoBH2.js",
+    "file": "assets/build/ShortsPage-CRt2Bxf6.js",
     "name": "ShortsPage",
     "src": "src/teacher/ShortsPage.tsx",
     "isDynamicEntry": true,
@@ -4343,7 +4343,7 @@
     ]
   },
   "src/teacher/SyncTeacherPage.tsx": {
-    "file": "assets/build/SyncTeacherPage-D8Hb9xnD.js",
+    "file": "assets/build/SyncTeacherPage-B4NBra5g.js",
     "name": "SyncTeacherPage",
     "src": "src/teacher/SyncTeacherPage.tsx",
     "isDynamicEntry": true,
@@ -4352,20 +4352,20 @@
       "_chunk-OB3PAWPO-CHOH7HWQ.js",
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
       "_learningSpeech-C5s2eXjF.js",
       "_TeacherAvatar-Bgjy4KEG.js",
       "_teachingBoard-BjnylGWw.js",
-      "_teacherReplyComposer-traZndvU.js"
+      "_teacherReplyComposer-BVD8_5U8.js"
     ],
     "css": [
       "assets/build/SyncTeacherPage-Dj6YsT9z.css"
     ]
   },
   "src/teacher/TeacherBoardPage.tsx": {
-    "file": "assets/build/TeacherBoardPage-CW73rr34.js",
+    "file": "assets/build/TeacherBoardPage-BhE6pwrL.js",
     "name": "TeacherBoardPage",
     "src": "src/teacher/TeacherBoardPage.tsx",
     "isDynamicEntry": true,
@@ -4375,10 +4375,10 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_runtime-RlrkgQ1A.js",
-      "_GeminiSetupNotice-d4E4PHtS.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_runtime-BTHRXT-E.js",
+      "_GeminiSetupNotice-DyLKQr7X.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
       "_studentMemory-BrPvaYAT.js",
@@ -4394,7 +4394,7 @@
     ]
   },
   "src/teacher/TeacherFortunePage.tsx": {
-    "file": "assets/build/TeacherFortunePage-CtFu9_GF.js",
+    "file": "assets/build/TeacherFortunePage-CxbywNcJ.js",
     "name": "TeacherFortunePage",
     "src": "src/teacher/TeacherFortunePage.tsx",
     "isDynamicEntry": true,
@@ -4405,7 +4405,7 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "_readingHistory-Bi8wZAtN.js",
-      "_runtime-RlrkgQ1A.js",
+      "_runtime-BTHRXT-E.js",
       "_currentPhase-SYpMyBq5.js",
       "_fortuneSpeaking-BV8KBy0r.js",
       "_teacherStore-Blmhb5hs.js",
@@ -4416,7 +4416,7 @@
     ]
   },
   "src/teacher/TeacherLayout.tsx": {
-    "file": "assets/build/TeacherLayout-D9jlPd80.js",
+    "file": "assets/build/TeacherLayout-DtLrcZPA.js",
     "name": "TeacherLayout",
     "src": "src/teacher/TeacherLayout.tsx",
     "isDynamicEntry": true,
@@ -4430,7 +4430,7 @@
     ]
   },
   "src/teacher/TextbookPage.tsx": {
-    "file": "assets/build/TextbookPage-Ss6rzvPl.js",
+    "file": "assets/build/TextbookPage-Cq5n0d-b.js",
     "name": "TextbookPage",
     "src": "src/teacher/TextbookPage.tsx",
     "isDynamicEntry": true,
@@ -4441,9 +4441,9 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_runtime-BTHRXT-E.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js"
     ],
@@ -4452,7 +4452,7 @@
     ]
   },
   "src/teacher/TutorPage.tsx": {
-    "file": "assets/build/TutorPage-paRPQKdH.js",
+    "file": "assets/build/TutorPage-Cq-QHR2P.js",
     "name": "TutorPage",
     "src": "src/teacher/TutorPage.tsx",
     "isDynamicEntry": true,
@@ -4466,15 +4466,15 @@
       "_targetLanguages-DYFOJwMn.js",
       "_teacherStore-Blmhb5hs.js",
       "_teacherProfiles-BM-dfE-j.js",
-      "_ConversationPreferences-C1FbLSdk.js",
+      "_ConversationPreferences-DAuMauLI.js",
       "_teacherLanguageUx-BmU9H54J.js",
       "_friendLanguage-C6_bUFnr.js",
       "_TeacherAvatar-Bgjy4KEG.js",
-      "_TeacherProfilePicker-DJnoEVam.js"
+      "_TeacherProfilePicker-BKTCX6Hq.js"
     ]
   },
   "src/teacher/VocabularyPage.tsx": {
-    "file": "assets/build/VocabularyPage-Dahe4hXE.js",
+    "file": "assets/build/VocabularyPage-3pJJ09jH.js",
     "name": "VocabularyPage",
     "src": "src/teacher/VocabularyPage.tsx",
     "isDynamicEntry": true,
@@ -4497,7 +4497,7 @@
     ]
   },
   "src/teacher/WorkplaceEnglishPage.tsx": {
-    "file": "assets/build/WorkplaceEnglishPage-DU6BNT3o.js",
+    "file": "assets/build/WorkplaceEnglishPage-3dBh6eCu.js",
     "name": "WorkplaceEnglishPage",
     "src": "src/teacher/WorkplaceEnglishPage.tsx",
     "isDynamicEntry": true,
@@ -4507,7 +4507,7 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_learningSpeech-C5s2eXjF.js",
-      "_SelfStudyQuiz-BmjeT4HW.js"
+      "_SelfStudyQuiz-Dw7PK6hG.js"
     ],
     "css": [
       "assets/build/WorkplaceEnglishPage-lqe6Q4mn.css",
@@ -4515,7 +4515,7 @@
     ]
   },
   "src/teacher/courseReadingPassages.ts": {
-    "file": "assets/build/courseReadingPassages-DrtHbzQ-.js",
+    "file": "assets/build/courseReadingPassages-BzCgUfzp.js",
     "name": "courseReadingPassages",
     "src": "src/teacher/courseReadingPassages.ts",
     "isDynamicEntry": true,
@@ -4531,7 +4531,7 @@
     "isDynamicEntry": true
   },
   "src/timeline/TimelineComparePage.tsx": {
-    "file": "assets/build/TimelineComparePage-DTBw-L1i.js",
+    "file": "assets/build/TimelineComparePage-DqPKokz5.js",
     "name": "TimelineComparePage",
     "src": "src/timeline/TimelineComparePage.tsx",
     "isDynamicEntry": true,
@@ -4541,14 +4541,14 @@
       "_useTranslation-C32JVUrt.js",
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
-      "_timeline-Bh9lvGr3.js"
+      "_timeline-DuH1cluh.js"
     ],
     "css": [
       "assets/build/timelineExperience-ciaVH8Fm.css"
     ]
   },
   "src/timeline/TimelineLivePage.tsx": {
-    "file": "assets/build/TimelineLivePage-DZBF0Ryz.js",
+    "file": "assets/build/TimelineLivePage-lzkU4_Nj.js",
     "name": "TimelineLivePage",
     "src": "src/timeline/TimelineLivePage.tsx",
     "isDynamicEntry": true,
@@ -4559,19 +4559,19 @@
       "_jsx-runtime-BtH0gOTJ.js",
       "_Arrow-B1hpHiP-.js",
       "index.html",
-      "_runtime-RlrkgQ1A.js",
-      "_LiveControls-B_7B1Sab.js",
-      "_useLiveSession-48fY_EcU.js",
+      "_runtime-BTHRXT-E.js",
+      "_LiveControls-DqfNuY0H.js",
+      "_useLiveSession-NpqgTQEY.js",
       "_teacherStore-Blmhb5hs.js",
       "_voiceIdentity-BT7sn7Lr.js",
-      "_DesktopLivePanel-BLO-8X1H.js",
-      "_GuestTrialExperience-Dq78kXTv.js",
-      "_timeline-Bh9lvGr3.js",
-      "_timelineEcho-BaOOwlTG.js"
+      "_DesktopLivePanel-iVF5F-UM.js",
+      "_GuestTrialExperience-CDfL6Vtr.js",
+      "_timeline-DuH1cluh.js",
+      "_timelineEcho-DF4jsrqf.js"
     ]
   },
   "src/timeline/TimelinePage.tsx": {
-    "file": "assets/build/TimelinePage-BPB36XEC.js",
+    "file": "assets/build/TimelinePage-C7srwro0.js",
     "name": "TimelinePage",
     "src": "src/timeline/TimelinePage.tsx",
     "isDynamicEntry": true,
@@ -4584,8 +4584,8 @@
       "index.html",
       "_targetLanguages-DYFOJwMn.js",
       "_teacherStore-Blmhb5hs.js",
-      "_timeline-Bh9lvGr3.js",
-      "_timelineEcho-BaOOwlTG.js"
+      "_timeline-DuH1cluh.js",
+      "_timelineEcho-DF4jsrqf.js"
     ],
     "css": [
       "assets/build/timelineExperience-ciaVH8Fm.css"
