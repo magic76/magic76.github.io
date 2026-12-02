@@ -115,7 +115,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
       </div>
       <div className="cmh-scene cmh-learn-art" aria-hidden="true">
        <span className="cmh-learn-ring cmh-learn-ring-one"/><span className="cmh-learn-ring cmh-learn-ring-two"/>
-       <div className="cmh-learn-portrait">{teacher?<TeacherAvatar profile={teacher.profile} decorative portrait/>:<img src={oliviaPhoto} width="154" height="196" alt="" loading="eager" decoding="async"/>}</div>
+       <div className="cmh-learn-portrait">{teacher?<TeacherAvatar profile={teacher.profile} decorative portrait/>:<img src={oliviaPhoto} width="154" height="196" alt="" loading="eager" fetchPriority="high" decoding="async"/>}</div>
        <span className="cmh-learn-word cmh-learn-word-hi">Hello!</span>
        <span className="cmh-learn-word cmh-learn-word-konnichiwa">こんにちは</span>
        <span className="cmh-learn-wave"><i/><i/><i/><i/><i/></span>
@@ -147,7 +147,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
       </div>
       <div className="cmh-scene cmh-zoe-scene cmh-learn-art" aria-hidden="true">
        <span className="cmh-learn-ring cmh-learn-ring-one"/><span className="cmh-learn-ring cmh-learn-ring-two"/>
-       <div className="cmh-learn-portrait"><img className="cmh-zoe-photo" src={resumeFriend?.avatar||zoePhoto} alt="" width="160" height="200" loading="eager" decoding="async"/></div>
+       <div className="cmh-learn-portrait"><img className="cmh-zoe-photo" src={resumeFriend?.avatar||zoePhoto} alt="" width="160" height="200" loading={activeSlide===2?"eager":"lazy"} fetchPriority={activeSlide===2?"auto":"low"} decoding="async"/></div>
        <span className="cmh-chat-pop cmh-chat-pop-first cmh-learn-word">Hey! <span aria-hidden="true">✦</span></span>
        <span className="cmh-learn-wave"><i/><i/><i/><i/><i/></span>
       </div>
@@ -169,7 +169,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
        <div className="cmh-friend-orbit cmh-friend-orbit-front"/>
        {CREW_FRIENDS.filter(friend=>["noah","iris","bella"].includes(friend.id)).map((friend,index)=>
         <div key={friend.id} className={"cmh-friend-portrait cmh-friend-portrait-"+index}>
-         <img src={friend.avatar} width="94" height="108" alt="" loading="lazy" decoding="async"/>
+         <img src={friend.avatar} width="94" height="108" alt="" loading={activeSlide===3?"eager":"lazy"} fetchPriority={activeSlide===3?"auto":"low"} decoding="async"/>
          <span>{friend.name}</span>
         </div>)}
        <span className="cmh-art-sparkle cmh-friend-star">✳</span>
