@@ -95,10 +95,9 @@ export function PronunciationPage(){
  const [passage,setPassage]=useState<{text:string;afterReplyId:number}|null>(null);
  const passageRef=useRef<string>("");
  const [selectedWords,setSelectedWords]=useState<string[]>([]);
- const wordMarks=useRef({selected:[] as string[],requested:new Set<string>(),pending:false,retainedReplyId:null as number|null});
- const [wordLessonTurn,setWordLessonTurn]=useState(0);
+ const wordMarks=useRef({selected:[] as string[],requested:new Set<string>(),retainedReplyId:null as number|null});
  function resetWordMarks(){
-  wordMarks.current={selected:[],requested:new Set<string>(),pending:false,retainedReplyId:null as number|null};
+  wordMarks.current={selected:[],requested:new Set<string>(),retainedReplyId:null as number|null};
   setSelectedWords([]);
  }
  function toggleReadingWord(word:string){
@@ -114,11 +113,6 @@ export function PronunciationPage(){
  function noteReadingStart(){if(!debugEnabled&&!usageAttempt.current.started){usageAttempt.current.started=true;trackUsageEvent("pronunciation_started")}}
  function noteReadingExchange(){
   if(!debugEnabled&&!usageAttempt.current.exchange){noteReadingStart();usageAttempt.current.exchange=true;trackUsageEvent("pronunciation_exchange")}
-  const marks=wordMarks.current;
-  if(targetInfo.code==="en"&&marks.selected.some(word=>!marks.requested.has(word))){
-   marks.pending=true;
-   setWordLessonTurn(turn=>turn+1);
-  }
  }
  const [recognitionGap,setRecognitionGap]=useState<string|null>(null);
  const readingGap=(input:string)=>target==="英文"?readingRecognitionGap(passageRef.current||text,input):null;
@@ -195,19 +189,25 @@ export function PronunciationPage(){
  const nextPending=live.passageRequest==="pending";
  const canSend=live.state==="listening"&&!live.openingProtected&&!nextPending;
  const visibleReading=quote||text;
- const sendWordLesson=live.sendControl;
- const currentReplyId=latest?.id??null;
+ const sendWordLesson=live.sendText;
+ const currentReplyId=currentFeedback.some(block=>Boolean(pronunciationFindings(block)?.length))?latest?.id??null:null;
  useEffect(()=>{
+  if(!canSend||!visibleReading||!selectedWords.length)return;
   const marks=wordMarks.current;
-  if(!canSend||!marks.pending||!visibleReading)return;
-  const words=marks.selected.filter(word=>!marks.requested.has(word));
-  if(!words.length){marks.pending=false;return}
-  if(sendWordLesson(selectedReadingWordLesson(visibleReading,words))){
-   marks.pending=false;
-   marks.retainedReplyId=currentReplyId;
-   words.forEach(word=>marks.requested.add(word));
-  }
- },[canSend,wordLessonTurn,visibleReading,sendWordLesson,currentReplyId]);
+  if(!selectedWords.some(word=>!marks.requested.has(word)))return;
+  // A word tap is an explicit teaching request. Do not wait for an ASR exchange.
+  // Briefly group rapid taps; defer while the teacher is still speaking.
+  const timer=window.setTimeout(()=>{
+   if(wordMarks.current!==marks)return;
+   const words=marks.selected.filter(word=>!marks.requested.has(word));
+   if(!words.length)return;
+   if(sendWordLesson(selectedReadingWordLesson(visibleReading,words),false)){
+    if(currentReplyId!==null)marks.retainedReplyId=currentReplyId;
+    words.forEach(word=>marks.requested.add(word));
+   }
+  },500);
+  return()=>window.clearTimeout(timer);
+ },[canSend,selectedWords,visibleReading,sendWordLesson,currentReplyId]);
  const missingPassage=selected.id==="auto"&&!quote;
  const presenceState=(missingPassage||nextPending)&&live.state==="listening"?"waiting":teacherPresenceState(live);
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
@@ -242,7 +242,7 @@ export function PronunciationPage(){
   }):label("老師尚未顯示短文","講師がまだ文章を表示していません","Your teacher has not displayed a passage yet")}</div>
   {selected.id==="auto"&&!quote&&canSend&&<div className="pronunciation-passage-retry"><p className="meta">{visualUnavailable?label("此連線無法顯示 AI 文章，請重新連線或選擇教材。","文章を表示できません。再接続するか教材を選んでください。","This connection cannot display AI passages. Reconnect or choose material."):label("老師還沒顯示文章，可以請老師再出一次。","文章の作成をもう一度依頼できます。","Ask your teacher to generate the passage again.")}</p>{!visualUnavailable&&<button type="button" className="btn secondary" onClick={()=>live.retryOpeningArticle()}>{label("請老師出題","文章を作成","Generate passage")}</button>}</div>}
   {live.passageRequest==="failed"&&!missingPassage&&<p className="meta" role="status">{label("新文章未成功產生，請再按下一段。","新しい文章を作成できませんでした。もう一度お試しください。","No new passage was received. Tap Next passage to retry.")}</p>}
-  {targetInfo.code==="en"&&visibleReading&&<p className="pronunciation-word-legend">{label("點選單字，老師會在本輪朗讀後教你。","単語をタップすると、音読後に講師が解説します。","Tap words for teaching after your reading.")}{selectedWords.length>0&&<span> · {selectedWords.length} {label("已標記","選択済み","selected")}</span>}</p>}
+  {targetInfo.code==="en"&&visibleReading&&<p className="pronunciation-word-legend">{label("點選單字，老師會直接講解；正在說話時會等這輪說完。","単語をタップすると講師が解説します。発話中は話し終わってから解説します。","Tap words for an explanation. If your teacher is speaking, the lesson follows that reply.")}{selectedWords.length>0&&<span> · {selectedWords.length} {label("已標記","選択済み","selected")}</span>}</p>}
   {readingParts.some(part=>part.marked)&&<p className="pronunciation-mark-legend">{label("紅色：需修正 · 黃色：發音精修","赤：要修正・黄：発音の改善","Red: correction · Yellow: refinement")}</p>}
   {(quote||text)&&<p className="meta">{label("老師說完後，想念多少就念多少，也可以直接提問或請老師換文章。","講師の話が終わったら、好きな箇所を音読したり質問したりできます。","Read any part aloud, ask a question, or request a new passage.")}</p>}
   {recognitionGap&&<div className="pronunciation-asr-warning" data-testid="pronunciation-recognition-gap" role="status"><strong>{label("建議局部重念","部分的な再音読がおすすめ","Suggested short repeat")}</strong><p>{recognitionGap}</p><span>{label("這段字幕與原文差異較大，需再確認；不代表你發音錯誤。","字幕と原文に大きな差があります。発音の誤りとは限りません。","The transcript differs from the passage here. This is not proof of a pronunciation error.")}</span></div>}
