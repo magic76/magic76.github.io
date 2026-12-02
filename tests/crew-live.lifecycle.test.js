@@ -97,6 +97,60 @@ async function waitForSocket(index){
   throw new Error("socket "+index+" was not created");
 }
 
+for(const [reason,handshake] of [["user-stop","connecting"],["page-leave","open"],["guest-limit","connecting"]]){
+  test(reason+" during "+handshake+" setup closes the socket and settles start",async()=>{
+    resetSockets();
+    const states=[],errors=[];
+    const {deps,track}=makeDeps([]);
+    const session=new CrewLive.Session({
+      models:["m1","m2"],maxLiveAttempts:2,deps,
+      guestAccessToken:reason==="guest-limit"?"test-grant":undefined,
+      onState:state=>states.push(state),onError:error=>errors.push(error)
+    });
+    let settled=false;
+    const starting=session.start().then(()=>{settled=true});
+    const socket=await waitForSocket(0);
+    if(handshake==="open")socket.open();
+    await session.stop({reason});
+    await wait();
+    assert.deepEqual(socket.clientClose,{code:1000,reason});
+    assert.ok(settled,"cancelled setup settles even without a WebSocket close event");
+    await starting;
+    assert.ok(track.stopped);
+    assert.equal(socket.sent.some(frame=>frame.realtimeInput),false);
+    const sentBeforeLateEvents=socket.sent.length;
+    socket.onopen();socket.message({setupComplete:{}});socket.error();socket.serverClose(1006);
+    await wait();
+    assert.equal(socket.sent.length,sentBeforeLateEvents);
+    assert.deepEqual(states,["requesting-mic","connecting","stopped"]);
+    assert.deepEqual(errors,[]);
+    assert.equal(MockWebSocket.instances.length,1);
+  });
+}
+
+test("leaving during a GoAway resume closes the handshake without recovering again",async()=>{
+  resetSockets();
+  const resumed=[],errors=[];
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1","m2"],maxLiveAttempts:2,maxResumeAttempts:2,
+    deps,onResumed:info=>resumed.push(info),onError:error=>errors.push(error)});
+  const starting=session.start();
+  const first=await waitForSocket(0);
+  first.open();first.message({setupComplete:{}});await starting;
+  first.message({sessionResumptionUpdate:{resumable:true,newHandle:"test-resume"}});
+  first.message({goAway:{timeLeft:"5s"}});
+  const next=await waitForSocket(1);
+  await session.stop({reason:"page-leave"});
+  assert.deepEqual(next.clientClose,{code:1000,reason:"page-leave"});
+  next.onopen();next.message({setupComplete:{}});next.serverClose(1006);
+  await wait();
+  assert.equal(MockWebSocket.instances.length,2);
+  assert.equal(session.ready,false);
+  assert.equal(next.sent.length,0);
+  assert.deepEqual(resumed,[]);
+  assert.deepEqual(errors,[]);
+});
+
 test("old socket late close cannot overwrite active fallback socket",async()=>{
   resetSockets();
   const logs=[],errors=[];
