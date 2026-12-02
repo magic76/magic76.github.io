@@ -132,6 +132,16 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
   trackUsageEvent("guest_trial_start_click",role);
   trackUsageEvent("guest_trial_diagnostic",textOnly?"guest_text_start":"guest_voice_start");
   let tokenRequested=false;
+  const timingRole=role==="teacher"&&!textOnly?(location.pathname.replace(/\/+$/,"")==="/teacher/pronunciation"?"reading":location.pathname.replace(/\/+$/,"")==="/teacher/live"?"teacher":null):null;
+  const clock=()=>{try{return timingRole?performance.now():undefined}catch{return undefined}};
+  let stageAt=clock();
+  const recordStage=(name:string)=>{
+   if(timingRole&&stageAt!==undefined)try{
+    const key="koolo:voice:"+timingRole+":guest-"+name;
+    performance.clearMeasures(key);performance.measure(key,{start:stageAt,end:performance.now()});
+   }catch{/* Local timing must not change verification. */}
+   stageAt=clock();
+  };
   let stage:"microphone"|"runtime"|"ticket"|"token"|"session"=textOnly?"runtime":"microphone";
   setStartStage(stage);
   try{
@@ -144,9 +154,11 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
     stopMic(mic);
    }
    if(!active.current)return;
+   if(!textOnly)recordStage(stage);
    stage="runtime";setStartStage(stage);
    await guestStartDeadline(ensureLive(),45_000,stage);
    if(!active.current)return;
+   recordStage(stage);
    let authTicket="";
    if(signinRequired||memberSignedIn){
     stage="ticket";setStartStage(stage);
@@ -159,6 +171,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
      return {ticketResponse,proof};
     },stage);
     if(!active.current)return;
+    recordStage(stage);
     if(!ticketResponse.ok){
      trackUsageEvent("guest_trial_token_failed",role);
      trackUsageEvent("guest_trial_diagnostic",ticketResponse.status===401?"guest_login_required":"guest_ticket_rejected");
@@ -180,6 +193,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
     return {res,data};
    },stage);
    if(!active.current)return;
+   recordStage(stage);
    if(!res.ok||!data.token||!data.model||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>300){
     trackUsageEvent("guest_trial_token_failed",role);
     trackUsageEvent("guest_trial_diagnostic",isGuestVoiceVerificationExpired(res.status,data)?"guest_verification_expired":data.code==="SIGNIN_REQUIRED"?"guest_login_required":data.code==="ALREADY_USED"?"guest_quota_exhausted":data.code==="DAILY_LIMIT"?"guest_capacity_limited":"guest_token_rejected");
@@ -192,7 +206,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
     }
     return;
    }
-   if(active.current){invalidateGuestTrialConfig();stage="session";setStartStage(stage);trackUsageEvent("guest_trial_token_issued",role);window.dispatchEvent(new Event("crew:guest-trial-used"));await (textOnly&&onTextGrant?onTextGrant:onGrant)(data)}
+   if(active.current){invalidateGuestTrialConfig();stage="session";setStartStage(stage);trackUsageEvent("guest_trial_token_issued",role);window.dispatchEvent(new Event("crew:guest-trial-used"));await (textOnly&&onTextGrant?onTextGrant:onGrant)(data);recordStage(stage)}
   }catch(error){
    if(!active.current)return;
    // Diagnostic metadata only; never log the challenge, token, or raw errors.
