@@ -640,6 +640,7 @@ test("AI and custom pronunciation share all global target languages without rein
 });
 
 test("English reading words preserve punctuation, contractions and diagnostic markings",()=>{
+ const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
  const source=stripTypeScriptTypes(read("web-spa/src/teacher/pronunciationFeedback.ts"),{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
  const ctx={};vm.runInNewContext(source+"\nthis.api={markedReadingParts,selectedReadingWordLesson};",ctx);
  const {markedReadingParts,selectedReadingWordLesson}=ctx.api;
