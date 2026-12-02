@@ -159,7 +159,7 @@ export function HomePortal({shortsFeed}:{shortsFeed?:ShortFeed|null}={}){
     <p className="crew-portal-intro">{t("world.intro")}</p>
     <span className="crew-portal-kicker" aria-hidden="true">{friendName.toUpperCase()} · AI FRIEND</span>
     <div className="crew-portal-copy">
-     <h1>{canResume?t("layout2.resumeTitle",{name:friendName}):t("layout2.title",{name:friendName})}</h1>
+     <h2>{canResume?t("layout2.resumeTitle",{name:friendName}):t("layout2.title",{name:friendName})}</h2>
      <p className="crew-portal-description">{canResume?(resume?(previewHidden?t("layout2.previewHidden"):t("layout2.previewLabel")+" "+formatResumePreview(resume.preview)):t("showcase29.desktop.resumeDesc")):t("layout2.description")}</p>
     </div>
     <Link className="crew-portal-cta" to={target} data-preparing={preparing} aria-busy={preparing}

@@ -49,7 +49,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
    <div className="kdh-hero">
     <div className="kdh-hero-content">
      <span className="kdh-eyebrow"><span className="kdh-status-dot"/> {t("showcase29.desktop.learnBadge")}</span>
-     <h1>{title}</h1>
+     <h2>{title}</h2>
      <p>{t("showcase29.learnDesc")}</p>
      <div className="kdh-hero-actions">
       <Link className="kdh-primary" to="/teacher/live" onClick={()=>track("learn")}><Icon name="teacher"/>{startPractice}</Link>
@@ -89,7 +89,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
    <div className="kdh-section-title"><h2>{t("continue")}</h2><span>{t("localOnly")}</span></div>
    <div className="kdh-resume-grid">
     {recents.map(recent=><Link key={recent.key} className="kdh-resume-card" to={recent.to}>
-     <span className="kdh-resume-icon">{recent.cover?<img src={recent.cover} alt=""/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
+     <span className="kdh-resume-icon">{recent.cover?<img src={recent.cover} alt="" width="50" height="50" loading="lazy"/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
      <span className="kdh-resume-copy"><strong>{recent.title}</strong><small>{recent.description}</small></span>
      <Arrow/>
     </Link>)}

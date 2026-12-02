@@ -134,10 +134,10 @@ test("shared chrome, named route surfaces, and PR #461 home styles keep a 12px f
     "styles.css: required selectors must retain a font-size declaration");
 });
 
-test("readability floor is 12px, with only Fortune's original 11px rule exempt", () => {
+test("readability floor is 12px, including Fortune landing copy", () => {
   const css = stripComments(read("web-spa/src/uxReadability.css"));
-  assert.match(css, /:root\s+\.fortune-home-mode span\{font-size:11px\}/);
-  const withoutFortune = css.replace(/:root\s+\.fortune-home-mode span\{font-size:11px\}/, "");
+  assert.match(css, /:root\s+\.fortune-home-mode span\{font-size:12px\}/);
+  const withoutFortune = css.replace(/:root\s+\.fortune-home-mode span\{font-size:12px\}/, "");
   assert.doesNotMatch(withoutFortune, /font-size\s*:\s*11px\b/);
   assert.match(withoutFortune, /:root\s+\.books-card-meta span\{font-size:12px\}/);
 });
