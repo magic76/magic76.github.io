@@ -4,7 +4,19 @@ const fs=require("node:fs");
 const path=require("node:path");
 const root=path.resolve(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
-const page=read("web-spa/src/teacher/PronunciationPage.tsx");
+const controller=read("web-spa/src/teacher/PronunciationPage.tsx");
+const view=read("web-spa/src/teacher/PronunciationCoachView.tsx");
+const policy=read("web-spa/src/teacher/pronunciationCoachPolicy.ts");
+const page=[controller,view,policy].join("\n");
+test("reading controller connects its extracted view and policies without duplicating behavior",()=>{
+ assert.match(controller,/import \{PronunciationCoachView\} from "\.\/PronunciationCoachView"/);
+ assert.match(controller,/<PronunciationCoachView model=\{model\}\/>/);
+ assert.match(controller,/import \{coachRules,coachPolicy,fallbackPolicy\} from "\.\/pronunciationCoachPolicy"/);
+ assert.match(controller,/coachRules,/);
+ assert.match(controller,/Do not greet again after interruptions, reconnects or topic changes/);
+ assert.match(view,/import type\{PronunciationCoachModel\}/);
+ assert.match(view,/function PronunciationCoachView\(\{model\}/);
+});
 const hook=read("web-spa/src/live/useLiveSession.ts");
 test("AI reading is the default while selected course and phrase links survive",()=>{
  assert.match(page,/passages\.find\(x=>x\.id===requested\)\|\|automatic/);
