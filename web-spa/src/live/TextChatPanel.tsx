@@ -1,5 +1,5 @@
 import {trackUsageEvent as recordTextExchange} from "../analytics/usage";
-import {LiveTextConversation,easyFriendTextReplyRule} from "./liveTextChat";
+import {LiveTextConversation,composeGuestTextSystem} from "./liveTextChat";
 import {GUEST_TOKEN_ENDPOINT} from "../lib/guestTrial";
 import {GuestKeyRecovery} from "./GuestKeyRecovery";
 import {textChatByokMessage} from "./textChatByokMessage";
@@ -15,7 +15,7 @@ import {GroundingSources} from "./GroundingSources";
 import {TextChatStarters} from "./TextChatStarters";
 import {gameRoundContext,isGameRoundLink} from "./gameRoundHandoff";
 import {TextChatNextReplies,useFriendNextReplyFallback} from "./TextChatNextReplies";
-import {parseFriendReply,stripFriendReplyMeta,friendGuestSystem} from "./textChatReplies";
+import {parseFriendReply,stripFriendReplyMeta} from "./textChatReplies";
 import {useTextChatKeyboard} from "./textChatKeyboard";
 import type {GroundingSource} from "./grounding";
 import {useEffect,useRef,useState,type ReactNode} from "react";
@@ -62,8 +62,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
  const {t}=useTranslation("voice");
  const isFriend=sessionScope.startsWith("friend:");
  const chatFriend=isFriend?getCrewFriend(sessionScope.split(":")[1]):null;
- const storedFriendMode=useTeacherStore(state=>state.friendChatMode);
- const activeFriendMode=friendMode??storedFriendMode;
+ const activeFriendMode=useTeacherStore(state=>isFriend?friendMode??state.friendChatMode:"natural");
  const learning=useFriendTextLearning(activeFriendMode,sessionScope);
  const fallbackReplies=useFriendNextReplyFallback(activeFriendMode);
  const [nextReplies,setNextReplies]=useState<string[]|"fallback"|null>(null);
@@ -240,8 +239,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
     });
     reply=answer.text;sources=answer.sources;searchSuggestions=answer.searchSuggestions;
    }else{
-    const guestBase=shortsSystems?.guest??(isFriend?system:system.length>6000?system.slice(0,4800)+"\n"+system.slice(-1100):system);
-    const guestSystem=isFriend?friendGuestSystem(guestBase+easyFriendTextReplyRule(activeFriendMode,isFriend)):guestBase;
+    const guestSystem=composeGuestTextSystem(system,shortsSystems?.guest,isFriend,activeFriendMode);
     const data=await sendGuestTextWithRenewal({
      token:guestPhase==="active"||guestPhase==="checking"?guestToken:"",
      acquire:startGuestText,

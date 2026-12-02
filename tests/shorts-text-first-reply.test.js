@@ -76,8 +76,10 @@ test("Shorts changes are opt-in, other chat and visible user message stay untouc
  assert.match(panel,/shortsContext\?buildShortsTextSystems\(baseSystem,shortsContext\):null/);
  assert.match(panel,/const system=gameRoundContext\(shortsSystems\?\.live\|\|baseSystem,sessionScope\)/);
   assert.match(read("web-spa/src/live/gameRoundHandoff.ts"),/!scope\.startsWith\("friend:zoe"\)/);
- assert.match(panel,/const guestBase=shortsSystems\?\.guest\?\?/);
- assert.match(panel,/const guestSystem=isFriend\?friendGuestSystem\(guestBase\+easyFriendTextReplyRule\(activeFriendMode,isFriend\)\):guestBase/);
+ const adapter=read("web-spa/src/live/liveTextChat.ts");
+ assert.match(adapter,/const guestBase=shortsGuest\?\?/);
+ assert.match(panel,/const guestSystem=composeGuestTextSystem\(system,shortsSystems\?\.guest,isFriend,activeFriendMode\)/);
+ assert.match(adapter,/friendGuestSystem\(guestBase\+easyFriendTextReplyRule\(mode,isFriend\)\)/);
  assert.match(panel,/new LiveTextConversation\(system,searchEnabled/);
   assert.doesNotMatch(panel,/Previous conversation for continuity|returningSystem/);
  assert.match(panel,/const next:Message\[\]=\[\.\.\.messages,\{role:"user",text:value\}\]/);

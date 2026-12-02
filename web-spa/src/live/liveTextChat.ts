@@ -1,5 +1,5 @@
 import {ensureLive,type LiveSession} from "../lib/runtime";
-import {FRIEND_TEXT_INSTRUCTIONS} from "./textChatReplies";
+import {FRIEND_TEXT_INSTRUCTIONS,friendGuestSystem} from "./textChatReplies";
 import type {FriendChatLanguageMode} from "../friends/friendLanguage";
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
 
@@ -7,6 +7,12 @@ import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,t
 export function easyFriendTextReplyRule(mode:FriendChatLanguageMode,friendScope:boolean){
  if(!friendScope||mode!=="bilingual")return "";
  return "\n[FRIEND TEXT CHAT — EASY MODE] Every reply must be 1-2 short sentences, using common everyday words. No slang, idioms, complex metaphors, or long paragraphs. Ask at most ONE simple question per reply; make it easy to answer with a few words. For the FIRST 3 assistant replies, use no more than 20 English words (or an equally short amount in the target language) per reply. Keep the friend's personality warm and natural, but always prioritize beginner clarity.";
+}
+
+/** Preserve the existing Worker budget and Shorts override; mode is explicit. */
+export function composeGuestTextSystem(system:string,shortsGuest:string|undefined,isFriend:boolean,mode:FriendChatLanguageMode){
+ const guestBase=shortsGuest??(isFriend?system:system.length>6000?system.slice(0,4800)+"\n"+system.slice(-1100):system);
+ return isFriend?friendGuestSystem(guestBase+easyFriendTextReplyRule(mode,isFriend)):guestBase;
 }
 
 export type LiveTextAnswer={text:string;sources:GroundingSource[];searchSuggestions?:string};

@@ -78,7 +78,8 @@ test("Easy friend prompt is short, first-three-turn capped, isolated from other 
  assert.equal(scope.make("bilingual",false),"","teacher must not receive friend limitations");
  assert.match(live,/easyFriendTextReplyRule\(this\.friendMode,this\.friendScope\)/);
  const panel=read("web-spa/src/live/TextChatPanel.tsx");
- assert.match(panel,/friendGuestSystem\(guestBase\+easyFriendTextReplyRule\(activeFriendMode,isFriend\)\)/,
+ assert.match(panel,/composeGuestTextSystem\(system,shortsSystems\?\.guest,isFriend,activeFriendMode\)/);
+ assert.match(live,/friendGuestSystem\(guestBase\+easyFriendTextReplyRule\(mode,isFriend\)\)/,
   "guest system is trimmed AFTER Easy is appended, preserving the 6000-char Worker cap");
  assert.ok(Buffer.byteLength(panel)<26000);
 });
