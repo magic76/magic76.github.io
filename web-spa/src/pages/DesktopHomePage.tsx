@@ -58,13 +58,13 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
     </div>
     <div className="kdh-hero-visual" aria-hidden="true">
      <div className="kdh-orbit kdh-orbit-a"/><div className="kdh-orbit kdh-orbit-b"/>
-     {teacher?<TeacherAvatar className="kdh-hero-portrait" profile={teacher.profile} decorative portrait/>:<img className="kdh-hero-portrait" src={oliviaPhoto} width="312" height="350" alt="" loading="eager" decoding="async"/>}
+     {teacher?<TeacherAvatar className="kdh-hero-portrait" profile={teacher.profile} decorative portrait/>:<img className="kdh-hero-portrait" src={oliviaPhoto} width="312" height="350" alt="" loading="eager" fetchPriority="high" decoding="async"/>}
     </div>
    </div>
    <div className="kdh-feature-column">
     <Link to="/chat" className="kdh-feature kdh-feature-friends" onClick={()=>track("friend")}>
      <span className="kdh-feature-copy"><small>{t("showcase29.badgeFriends")}</small><strong>{t("showcase29.friendsTitle")}</strong><span>{t("showcase29.desktop.friendsDesc")}</span></span>
-     <span className="kdh-feature-faces" aria-hidden="true">{FEATURE_FRIENDS.map(id=>{const person=CREW_FRIENDS.find(p=>p.id===id);return person?<img src={person.avatar} width="78" height="94" loading="lazy" decoding="async" alt="" key={id}/>:null})}</span>
+     <span className="kdh-feature-faces" aria-hidden="true">{FEATURE_FRIENDS.map(id=>{const person=CREW_FRIENDS.find(p=>p.id===id);return person?<img src={person.avatar} width="78" height="94" loading="lazy" fetchPriority="low" decoding="async" alt="" key={id}/>:null})}</span>
      <Arrow direction="right" className="kdh-feature-arrow"/>
     </Link>
     <Link to={"/games/"+featuredGame} className="kdh-feature kdh-feature-game" onClick={()=>track("play")}>
