@@ -12,7 +12,7 @@ function browser(t,{saveData=false,effectiveType="4g",readyState="complete",visi
  const globals={navigator:{connection:{saveData,effectiveType}},document:{readyState,visibilityState},window:{
   requestIdleCallback:fn=>{idle.set(++next,fn);return next},cancelIdleCallback:id=>idle.delete(id),
   addEventListener:(name,fn)=>events.set(name,fn),removeEventListener:(name,fn)=>{if(events.get(name)===fn)events.delete(name)},
-  requestAnimationFrame:fn=>{frames.push(fn);return frames.length}
+  requestAnimationFrame:fn=>{frames.push(fn);return frames.length},cancelAnimationFrame:id=>{frames[id-1]=()=>{}}
  }};
  for(const [key,value] of Object.entries(globals)){
   const original=Object.getOwnPropertyDescriptor(globalThis,key);
@@ -21,14 +21,16 @@ function browser(t,{saveData=false,effectiveType="4g",readyState="complete",visi
  }
  return {idle,events,frames,runIdle:()=>{for(const [id,fn] of [...idle]){idle.delete(id);fn()}}};
 }
-test("primary tabs warm only after load and idle; cancellation is safe",async t=>{
+test("primary tabs warm after paint without waiting for window load; cancellation is safe",async t=>{
  const b=browser(t,{readyState:"loading"}),m=await fresh();let calls=0;
  const load=async()=>{calls++};
  const cleanup=m.schedulePrimaryRouteWarmup(load);
  assert.equal(b.idle.size,0);
- cleanup();assert.equal(b.events.size,0);
+ cleanup();b.frames.shift()();assert.equal(b.idle.size,0);
  m.schedulePrimaryRouteWarmup(load);
- b.events.get("load")();assert.equal(calls,0);assert.equal(b.idle.size,1);
+ assert.equal(b.events.has("load"),false);
+ b.frames.shift()();assert.equal(b.idle.size,0);
+ b.frames.shift()();assert.equal(calls,0);assert.equal(b.idle.size,1);
  b.runIdle();await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,1);
  m.schedulePrimaryRouteWarmup(load);assert.equal(b.idle.size,0);
 });

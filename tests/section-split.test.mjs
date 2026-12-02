@@ -85,14 +85,14 @@ test("lightweight completedLessons equals old catalog-filtered calculation",()=>
  assert.equal(context.count(),0);
 });
 
-test("warmup targets are neighbors rather than all pages; network and TV guards stay intact",()=>{
+test("warmup targets prioritize home and learning without loading all pages; network and TV guards stay intact",()=>{
  const warm=read(root+"primaryRouteWarmup.ts"),nav=read("web-spa/src/runtime/primaryNavigation.ts");
  const frame=read(root+"SectionFrame.tsx"),home=read(root+"HomePage.tsx");
  const match=warm.match(/const neighbors=(\{[\s\S]*?\}) as const;/);
  assert.ok(match);
  const neighbors=JSON.parse(match[1]);
  assert.deepEqual(neighbors,{
-  "/":["/chat","/learn"],"/chat":["/","/learn"],"/learn":["/chat","/explore"],
+  "/":["/learn","/chat"],"/chat":["/","/learn"],"/learn":["/","/chat","/explore"],
   "/explore":["/learn","/me"],"/me":["/explore","/"]
  });
  for(const [path,targets] of Object.entries(neighbors)){
@@ -101,7 +101,10 @@ test("warmup targets are neighbors rather than all pages; network and TV guards 
  }
  for(const page of [frame,home])assert.match(page,/MODE==="tv-compat"/);
  assert.match(nav,/requestIdleCallback/);
- assert.match(nav,/1500/);
+ assert.match(nav,/timeout:750/);
+ assert.match(nav,/requestAnimationFrame/);
+ assert.doesNotMatch(nav,/addEventListener\("load",schedule/);
+ assert.match(warm,/await loadRoute\[first\]\(\)/);
  assert.match(nav,/saveData/);
  assert.ok(nav.includes("slow-)?2g"));
  assert.match(nav,/warmState:Record<string,0\|1\|2>/);
