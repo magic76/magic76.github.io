@@ -197,7 +197,7 @@ test("pronunciation coach checks fine-grained audible contrasts and explains spe
 test("strict pronunciation has its own teaching strategy and demands a specific audio assessment",()=>{
  const policy=read("web-spa/src/teacher/teacherPolicy.ts");
  assert.match(page,/conversationMode:"practice",focus:"pronunciation"/);
- const start=policy.indexOf('if(input.focus==="pronunciation")return [');
+ const start=policy.indexOf('if(input.focus==="pronunciation")return composePrompt([');
  const end=policy.indexOf(" const teaching=",start);
  assert.ok(start>=0&&end>start);
  const specialized=policy.slice(start,end);
@@ -472,8 +472,9 @@ test("debug mode permits diagnostic voice questions and explicitly sends bounded
 test("reading correction coverage is not limited by pedagogical prioritization or brevity",()=>{
  const policy=read("web-spa/src/teacher/teacherPolicy.ts");
  const profiles=read("web-spa/src/teacher/teacherProfiles.ts");
- const start=policy.indexOf('if(input.focus==="pronunciation")return [');
+ const start=policy.indexOf('if(input.focus==="pronunciation")return composePrompt([');
  const end=policy.indexOf(" const teaching=",start);
+ assert.ok(start>=0&&end>start);
  const specialized=policy.slice(start,end);
  const prompt=read("web-spa/src/teacher/pronunciationPolicy.ts");
  assert.match(specialized,/without a pedagogical count limit\."\},false\)/);
