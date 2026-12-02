@@ -26,7 +26,7 @@ type Config={
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
  resolveSessionContext?:()=>{system:string;openingPrompt:string};
  protectOpening?:boolean;openingRequiresQuote?:boolean;manualReading?:boolean;
- language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
+ language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;roleplay?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
  onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
  onInputSpeech?:()=>void;
@@ -490,7 +490,7 @@ export function useLiveSession(config:Config){
        return;
       }
       recoveryRequestRef.current=true;
-      const roleplay=(!configRef.current.courseTeaching&&!!configRef.current.missions?.length)||/NOT a language tutor/.test(configRef.current.system);
+      const roleplay=configRef.current.roleplay??(!configRef.current.courseTeaching&&!!configRef.current.missions?.length);
       const prompt=configRef.current.sessionKind==="timeline"
        ?"[TIMELINE CONTINUITY — silent recovery] Continue the unfinished answer as the SAME fictional Mira at her selected age. Never become a tutor, switch age, reveal future life events or restart."
        :configRef.current.sessionKind==="friend"
@@ -701,5 +701,3 @@ export function useLiveSession(config:Config){
  },[closeSession,snapshot]);
  return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
-
-

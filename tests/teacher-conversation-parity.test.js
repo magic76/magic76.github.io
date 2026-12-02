@@ -9,7 +9,9 @@ function buildPolicy(){
  const js=stripTypeScriptTypes(source,{mode:"strip"})
   .replace(/^import.*;\s*$/gm,"")
   .replace(/\bexport\s+(?=function)/g,"");
+ const composePrompt=vm.runInNewContext(stripTypeScriptTypes(read("web-spa/src/live/composePrompt.ts"),{mode:"strip"}).replace(/^export /gm,"")+"\ncomposePrompt;");
  const context={
+  composePrompt,
   teacherIdentityPrompt:()=>"teacher identity",
   buildRoleplayMemoryContext:()=>"roleplay background",
   buildTutorMemoryContext:()=>"learner context",
@@ -30,6 +32,7 @@ const input={language:"英文",scene:"日常生活",goals:[],mode:"tutor",profil
  level:"B1",nativeLanguage:"zh-TW"};
 test("natural chat reacts first and does not turn every utterance into a correction",()=>{
  const prompt=buildPolicy()(input);
+ assert.equal(prompt.split("[CREW TEACHER SPOKEN LANGUAGE]").length-1,1,"exact duplicate language rule is emitted only once");
  assert.match(prompt,/NATURAL CHAT/);
  assert.match(prompt,/FIRST respond to the learner's meaning/);
  assert.match(prompt,/Do NOT automatically correct, rewrite, grade/);
