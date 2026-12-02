@@ -37,8 +37,8 @@ export const GAME_SEO_PAGES={
   en:{"name":"Crazy Court","title":"Crazy Court: Debate Absurd Cases with AI | Koolo","description":"Choose a silly case and spoken language. Three AI roles debate live; listen or join by text or voice."}
  },
  "nonsense":{
-  zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從荒謬新聞題材出發，和 AI 主播展開即興新聞現場。體驗不同回合的劇情發展，使用文字或語音參與互動。"},
-  en:{"name":"Absurd News Live","title":"Absurd News Live: Improvise AI News Stories | Koolo","description":"Join an AI news presenter in absurd improvised news scenarios. Shape the unfolding story through interactive text or voice rounds."}
+  zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從 150 則荒謬題目或自訂虛構頭條出發，AI 主播與現場記者即興直播。選擇演出語言，可旁聽或用文字、語音插話。"},
+  en:{"name":"Absurd News Live","title":"Absurd News Live: Improvise AI News Stories | Koolo","description":"Choose from 150 fictional headlines or write your own. Two AI roles perform live in your selected language; listen or join by text or voice."}
  },
  "taboo":{
   zh:{name:"Taboo 禁忌詞",title:"Taboo 禁忌詞猜題遊戲｜和 Koolo 朋友玩文字挑戰",description:"用線索描述詞語、避開禁忌字，和 Koolo 朋友挑戰 Taboo 猜題。可利用文字模式開始玩，也能探索語音互動。"},

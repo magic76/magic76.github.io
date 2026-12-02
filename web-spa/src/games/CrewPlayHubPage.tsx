@@ -93,7 +93,7 @@ export function CrewPlayHubPage(){
    </Link>)}
    <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",extraLabels.nonsense[0],extraLabels.nonsense[1])} onClick={()=>remember("nonsense")}>
     <div className="crew-play-game-art nonsense-hub-art" aria-hidden="true"><span>🎙</span></div>
-    <div className="crew-play-game-info"><strong>{zh?"荒謬新聞直播":"Absurd News Live"}</strong><small>{zh?"AI 主播與現場記者即興播報，可旁聽或插話。":"150 fictional premises, two AI voices, listen or join in."}</small><span className="crew-play-game-voice-tag">{zh?"AI 互動 · 語音或文字":"AI play · Voice or text"}</span></div>
+    <div className="crew-play-game-info"><strong>{zh?"荒謬新聞直播":"Absurd News Live"}</strong><small>{zh?"AI 主播與現場記者即興播報，可旁聽或插話。":"150 fictional premises, two AI voices, listen or join in."}</small><span className="crew-play-game-voice-tag">{zh?"Live 語音 · 文字或語音插話":"Live voice · Text or voice input"}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
    <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!visible("crazy-court",extraLabels["crazy-court"][0],extraLabels["crazy-court"][1])} onClick={()=>remember("crazy-court")}>
