@@ -130,7 +130,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   const scopedSystem=gameRoundContext(system+(scenePrompt?"\n"+scenePrompt:""),"friend:"+friend.id);
   return {
    system:scopedSystem+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
-  openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,languageDirective,shortsPost:!!shortsPost,
+  openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
    shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall}),
   };

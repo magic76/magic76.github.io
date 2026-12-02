@@ -25,5 +25,7 @@ test("Crew Friend and Crew Teacher persona do not impose British, Taiwanese or o
  assert.doesNotMatch(identity,/const friendAccent:/);
  assert.doesNotMatch(identity,/const teacherAccent:/);
  assert.match(f,/buildAccentPrompt\(language,region,accentStrength,customAccent\)/);
- assert.match(identity,/Always respond in the learner's SELECTED target language/);
+ assert.match(identity,/When speaking the learner's SELECTED target language/);
+ assert.match(identity,/Follow the session language policy, including permitted native-language explanations/);
+ assert.doesNotMatch(identity,/Always respond in the learner's SELECTED target language/);
 });
