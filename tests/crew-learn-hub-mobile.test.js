@@ -158,7 +158,7 @@ test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const icons=read("web-spa/src/components/Icon.tsx");
  for(const name of ["messages-square","audio-lines","book-open"])assert.ok(icons.includes('"'+name+'":<'));
  const css=read("web-spa/src/pages/crewSections.css");
- const rule=css.match(/\.crew-learn-teacher-shortcuts a svg,\.crew-learn-daily-speaking svg\{([^}]+)\}/)[1];
+ const rule=css.match(/\.crew-learn-teacher-shortcuts a svg\{([^}]+)\}/)[1];
  for(const style of ["fill:none","stroke:currentColor","stroke-width:1.8","stroke-linecap:round","stroke-linejoin:round","background:var(--accent-soft)"])assert.ok(rule.includes(style),style);
 });
 
@@ -177,7 +177,7 @@ test("AI pronunciation breathes only its decorative border and respects reduced 
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\s*\.crew-section-learn :is\(\.crew-learn-teacher-shortcuts a,\.crew-learn-tool\)\[href\$="\/teacher\/pronunciation"\]::after\{animation:none;opacity:\.35\}/);
 });
 
-test("learning hub defers heavy progress, course recommendation and daily study modules",()=>{
+test("learning hub defers heavy progress and course recommendation without the retired daily study module",()=>{
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  assert.doesNotMatch(hub,/from "\.\.\/teacher\/(LearningFocusCard|LearningSnapshot)"/);
@@ -185,6 +185,5 @@ test("learning hub defers heavy progress, course recommendation and daily study 
  assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningSnapshot"\)/);
  assert.doesNotMatch(extras,/from "\.\.\/teacher\/(courseProgress|DailySelfStudyPanel)"/);
  assert.match(extras,/useEffect\(\(\)=>\{[\s\S]*?import\("\.\.\/teacher\/courseProgress"\)/);
- assert.match(extras,/lazy\(\(\)=>import\("\.\.\/teacher\/DailySelfStudyPanel"\)/);
- assert.match(extras,/<Suspense fallback=\{[\s\S]*?englishSelfStudy&&<DailySelfStudyPanel/);
+ assert.doesNotMatch(extras,/DailySelfStudyPanel|crew-learn-daily-speaking/);
 });
