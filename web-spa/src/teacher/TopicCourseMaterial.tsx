@@ -4,6 +4,7 @@ import {useClientReady} from "../lib/useClientReady";
 import {createPortal} from "react-dom";
 import {useNavigate} from "react-router-dom";
 import {grammarExplainHref} from "./grammarExplanation";
+import {grammarReaderNote} from "./grammarReaderNotes";
 import type {CourseLesson} from "./courseTypes";
 import {topicCourseMaterial} from "./topicCourseMaterials";
 import {topicCourseQuiz} from "./topicCourseQuizzes";
@@ -16,12 +17,14 @@ export function TopicCourseMaterial({lesson,locale}:{lesson:Pick<CourseLesson,"i
  const material=topicCourseMaterial(lesson.id),zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const questions=topicCourseQuiz(lesson.id);
  const writing=writingPractice(lesson.id),grammar=lesson.specialty==="grammar";
+ const note=grammar?grammarReaderNote(lesson.id):null;
  const revision=["grammar_b2_hedging","grammar_b2_reduced-relative","grammar_a2_adverbs"].includes(lesson.id);
  if(!material)return null;
  return <article id="teaching-material" className={"crew-topic-material"+(grammar?" crew-grammar-reader":"")} aria-labelledby="topic-material-heading">
   {!grammar&&<span className="kicker">{lesson.level} · {zh?"自學教材":ja?"自習教材":"Study material"}</span>}
   <h2 id="topic-material-heading">{grammar?(zh?"文法重點":ja?"文法のポイント":"Grammar essentials"):(zh?"教學文件":ja?"解説教材":"Teaching material")}</h2>
   <section><h3>{zh?"觀念與規則":ja?"ポイントとルール":"Concept & rule"}</h3>{grammar?<ul className="crew-grammar-rules">{(zh?material.ruleZh:material.ruleEn).split(zh?/[；。]/:/;\s*/).map(rule=>rule.trim()).filter(Boolean).map((rule,index)=><li key={index}>{rule}</li>)}</ul>:<p>{zh?material.ruleZh:material.ruleEn}</p>}</section>
+  {note&&<section className="crew-grammar-reference"><h3>{zh?"核心句型":ja?"基本文型":"Key pattern"}</h3><p className="crew-grammar-pattern" lang="en">{note[0]}</p><h3>{zh?"實用例句":ja?"例文":"Example"}</h3><p className="crew-grammar-example" lang="en">{note[1]}</p>{zh&&<p className="crew-grammar-translation" lang="zh-Hant">{note[2]}</p>}</section>}
   <section><h3>{grammar?(revision?(zh?"句型比較":ja?"表現の比較":"Compare forms"):(zh?"常見錯誤":ja?"よくある間違い":"Common mistakes")):(zh?"常見問題與改寫":ja?"よくある間違いと書き換え":"Common mistakes & revision")}</h3>{grammar?<div className="crew-grammar-contrasts">{material.contrast.split(" / ").map((pair,index)=>{const [wrong,correct]=pair.split(" → ");return correct?<div key={index} className="crew-grammar-pair"><p lang="en"><span className={revision?"crew-grammar-before":"crew-grammar-wrong"} aria-label={revision?(zh?"改寫前":ja?"書き換え前":"Before"):(zh?"錯誤":ja?"誤り":"Incorrect")}>{revision?"1.":"✕"}</span> {wrong}</p><p lang="en"><span className={revision?"crew-grammar-after":"crew-grammar-correct"} aria-label={revision?(zh?"改寫後":ja?"書き換え後":"After"):(zh?"正確":ja?"正解":"Correct")}>{revision?"2.":"✓"}</span> {correct}</p></div>:<p key={index} className="crew-topic-example" lang="en">{pair}</p>})}</div>:<p className="crew-topic-example" lang="en">{material.contrast}</p>}</section>
   <section><h3>{zh?"自己練習":ja?"自分で練習":"Try it yourself"}</h3><p>{zh?material.exerciseZh:material.exerciseEn}</p>
    {writing&&<WritingPracticePanel key={lesson.id} practice={writing} locale={locale}/>}
