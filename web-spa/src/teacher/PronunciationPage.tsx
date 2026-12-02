@@ -34,11 +34,11 @@ import {PronunciationCallIdentity,PronunciationCallView} from "./PronunciationCa
 
 const levels=[
  {id:"A1",zh:"入門",ja:"入門",en:"Beginner",guide:"5–8 words in one short sentence, familiar everyday vocabulary and basic vowels, consonants and final sounds."},
- {id:"A2",zh:"基礎",ja:"初級",en:"Elementary",guide:"8–12 words in one sentence, everyday narratives, word stress, consonant clusters and basic linking."},
- {id:"B1",zh:"中級",ja:"中級",en:"Intermediate",guide:"12–18 words total in 1–2 sentences, varied everyday and work topics, dependent clauses, weak forms, linking, contrastive stress and thought groups."},
- {id:"B2",zh:"中高級",ja:"中上級",en:"Upper intermediate",guide:"15–22 words total in 1–2 sentences, multi-clause sentences, natural idiomatic and professional vocabulary, reduction, rhythm and nuanced emphasis."},
- {id:"C1",zh:"高級",ja:"上級",en:"Advanced",guide:"18–25 words total in 1–2 sentences, sophisticated vocabulary and syntax, challenging clusters, discourse stress and intonation."},
- {id:"C2",zh:"精通",ja:"最上級",en:"Proficient",guide:"20–30 words total in 1–2 sentences, demanding rhetorical and technical language, subtle phrasing, connected speech and meaning-driven prosody."}
+ {id:"A2",zh:"基礎",ja:"初級",en:"Elementary",guide:"8–10 words in one sentence, everyday narratives, word stress, consonant clusters and basic linking."},
+ {id:"B1",zh:"中級",ja:"中級",en:"Intermediate",guide:"10–14 words total in 1–2 sentences, varied everyday and work topics, dependent clauses, weak forms, linking, contrastive stress and thought groups."},
+ {id:"B2",zh:"中高級",ja:"中上級",en:"Upper intermediate",guide:"12–18 words total in 1–2 sentences, multi-clause sentences, natural idiomatic and professional vocabulary, reduction, rhythm and nuanced emphasis."},
+ {id:"C1",zh:"高級",ja:"上級",en:"Advanced",guide:"15–20 words total in 1–2 sentences, sophisticated vocabulary and syntax, challenging clusters, discourse stress and intonation."},
+ {id:"C2",zh:"精通",ja:"最上級",en:"Proficient",guide:"15–20 words total in 1–2 sentences, demanding rhetorical and technical language, subtle phrasing, connected speech and meaning-driven prosody."}
 ] as const;
 const automatic={id:"auto",title:"AI pronunciation coach",source:"Koolo",level:"Practice",seconds:20,focus:"pronunciation · rhythm",category:"AI",text:""};
 const custom={...automatic,id:"custom",title:"Custom reading",text:""};

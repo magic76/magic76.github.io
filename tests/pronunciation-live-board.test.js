@@ -79,7 +79,7 @@ test("teacher guidance unifies structured feedback and spoken replies and hides 
 test("teacher-generated reading uses short level-specific assignments within board limits",()=>{
  for(const id of ["A1","A2","B1","B2","C1","C2"])assert.match(page,new RegExp('id:"'+id+'".*guide:'));
  assert.doesNotMatch(page,/starter:/);
- for(const [id,range,sentences] of [["A1","5–8","one short sentence"],["A2","8–12","one sentence"],["B1","12–18","1–2 sentences"],["B2","15–22","1–2 sentences"],["C1","18–25","1–2 sentences"],["C2","20–30","1–2 sentences"]]){
+ for(const [id,range,sentences] of [["A1","5–8","one short sentence"],["A2","8–10","one sentence"],["B1","10–14","1–2 sentences"],["B2","12–18","1–2 sentences"],["C1","15–20","1–2 sentences"],["C2","15–20","1–2 sentences"]]){
   const row=page.split("\n").find(line=>line.includes('id:"'+id+'"'));
   assert.ok(row&&row.includes(range+" words")&&row.includes(sentences),id+" short reading range");
  }
