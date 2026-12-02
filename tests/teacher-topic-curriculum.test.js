@@ -89,6 +89,8 @@ test("all 40 grammar topics resolve curated explanation context and canonical re
   assert.equal(context.material.ruleEn,materials.topicCourseMaterial(topic.id).ruleEn);
   assert.ok(context.note?.every(value=>value.length>0),topic.id);
   assert.match(explain.grammarExplanationPolicy(context),/Pattern:/);
+  assert.ok(context.opening.includes(context.titleEn));
+  assert.match(context.opening,/No greeting or diagnostic question/);
   assert.equal(context.returnHref,"/teacher/course/grammar?"+(topic.specialty?"briefing=":"study=")+topic.id);
   assert.match(explain.grammarExplanationPolicy(context),/Explain the rule immediately/);
  }
