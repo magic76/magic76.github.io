@@ -333,7 +333,7 @@ check("Crew Play SSG has real game cards with correct bilingual canonical and JS
 
 
 check("indexed game URLs each ship route-specific hydrated SSG HTML, metadata and accessible links",()=>{
- const games=["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","werewolf","nonsense"];
+ const games=["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"];
  const sitemap=read("sitemap.xml");
  for(const locale of ["","en/"])for(const game of games){
   const path=locale+"games/"+game+"/";
@@ -503,7 +503,7 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
   expected.push(domain+"/guides/"+slug+"/");
   expected.push(domain+"/en/guides/"+slug+"/");
  }
- for(const slug of ["games/friend-gomoku","games/connect4","games/twenty-questions","games/reversi","games/mystery","games/1a2b","games/taboo","games/number-bomb","games/memory","games/crazy-court","games/werewolf","games/nonsense"]){
+ for(const slug of ["games/friend-gomoku","games/connect4","games/twenty-questions","games/reversi","games/mystery","games/1a2b","games/taboo","games/number-bomb","games/memory","games/crazy-court","games/nonsense"]){
   expected.push(domain+"/"+slug+"/");expected.push(domain+"/en/"+slug+"/");
  }
  for(const slug of ["bazi","bazi/jia-wood","bazi/yi-wood","bazi/bing-fire","bazi/ding-fire","bazi/wu-earth","bazi/ji-earth","bazi/geng-metal","bazi/xin-metal","bazi/ren-water","bazi/gui-water","bazi/five-elements","bazi/ten-gods","bazi/luck-cycles"]){expected.push(domain+"/fortune/"+slug+"/",domain+"/en/fortune/"+slug+"/")}
@@ -642,7 +642,7 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
   for(const slug of pages)push(lang+(slug?slug+"/":""));
   for(const slug of ["travel","business","daily","teamwork","tickets","services"])push(lang+"teacher/course/"+slug+"/");
   for(const slug of ["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice"])push(lang+"guides/"+slug+"/");
-  for(const slug of ["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","werewolf","nonsense"])push(lang+"games/"+slug+"/");
+  for(const slug of ["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"])push(lang+"games/"+slug+"/");
  }
  const {readPublishedResearch}=await import("../scripts/research-seo.mjs");
  const {days}=readPublishedResearch(ROOT);
@@ -825,4 +825,12 @@ check("retired truth news routes redirect to the games hub without published pag
   for(const suffix of ["","/"])assert.ok(redirects.includes(prefix+"/games/truth-news"+suffix+" "+prefix+"/games/ 301"));
  }
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/truth-news\//);
+});
+
+check("retired werewolf routes redirect to the games hub without published pages",()=>{
+ const redirects=read("_redirects").trim().split(/\r?\n/);
+ for(const prefix of ["","/en"]){
+  for(const suffix of ["","/"])assert.ok(redirects.includes(prefix+"/games/werewolf"+suffix+" "+prefix+"/games/ 301"));
+ }
+ assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
