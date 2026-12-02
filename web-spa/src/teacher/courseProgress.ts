@@ -9,11 +9,15 @@ function textRecords():Record<string,number>{
   return data&&typeof data==="object"&&!Array.isArray(data)?data as Record<string,number>:{};
  }catch{return{}}
 }
+function textDone(records:Record<string,number>,id:string):boolean{
+ const at=records[id];return typeof at==="number"&&Number.isFinite(at)&&at>0;
+}
 export function textLessonCompleted(id:string):boolean{
- const at=textRecords()[id];return typeof at==="number"&&Number.isFinite(at)&&at>0;
+ return textDone(textRecords(),id);
 }
 export function textCompletedLessons(trackId?:string):number{
- return COURSE_LESSONS.filter(x=>(!trackId||x.trackId===trackId)&&textLessonCompleted(x.id)).length;
+ const records=textRecords();
+ return COURSE_LESSONS.filter(x=>(!trackId||x.trackId===trackId)&&textDone(records,x.id)).length;
 }
 export function lessonCompleted(id:string):boolean{return lessonProgress(id).completed||textLessonCompleted(id)}
 export function saveTextLessonProgress(id:string):boolean{
@@ -46,12 +50,23 @@ export function saveVoicePracticeProgress(id:string,turns:Array<{input?:string;o
 export function lessonUnlocked(id:string){
  const lesson=courseLesson(id);if(!lesson)return false;if(lesson.specialty)return true;const list=lessonsForTrack(lesson.trackId),i=list.findIndex(x=>x.id===id);if(i<=0)return true;return lessonCompleted(list[i-1].id)
 }
-export function nextUnlockedLesson(trackId:string){return lessonsForTrack(trackId).find(x=>!lessonCompleted(x.id)&&lessonUnlocked(x.id))||null}
-export function completedLessons(trackId?:string){return COURSE_LESSONS.filter(x=>(!trackId||x.trackId===trackId)&&lessonCompleted(x.id)).length}
-export function totalStars(){return COURSE_LESSONS.reduce((n,x)=>n+lessonProgress(x.id).stars,0)}
+// Read each storage record once per calculation; never cache across writes.
+function completionSnapshot(){
+ const scored=all(),text=textRecords();
+ return (id:string)=>Boolean(scored[id]?.completed||textDone(text,id));
+}
+function nextFromTrack(list:CourseLesson[],done:(id:string)=>boolean){
+ return list.find((lesson,i)=>!done(lesson.id)&&(lesson.specialty||i===0||done(list[i-1].id)))||null;
+}
+export function nextUnlockedLesson(trackId:string){return nextFromTrack(lessonsForTrack(trackId),completionSnapshot())}
+export function completedLessons(trackId?:string){
+ const done=completionSnapshot();return COURSE_LESSONS.filter(x=>(!trackId||x.trackId===trackId)&&done(x.id)).length;
+}
+export function totalStars(){const scored=all();return COURSE_LESSONS.reduce((n,x)=>n+(scored[x.id]?.stars??0),0)}
 export function bestNextLesson(){
+ const done=completionSnapshot();
  const trackIds=[...new Set(COURSE_LESSONS.map(x=>x.trackId))];let best:{lesson:CourseLesson;completed:number}|null=null;
- for(const id of trackIds){const lesson=nextUnlockedLesson(id);if(!lesson)continue;const completed=completedLessons(id);if(!best||completed>best.completed)best={lesson,completed}}
+ for(const id of trackIds){const list=lessonsForTrack(id),lesson=nextFromTrack(list,done);if(!lesson)continue;const completed=list.filter(x=>done(x.id)).length;if(!best||completed>best.completed)best={lesson,completed}}
  return best?.lesson||null
 }
 export function scoreCourseSession(lesson:CourseLesson,turns:Array<{input?:string;output?:string}>){
