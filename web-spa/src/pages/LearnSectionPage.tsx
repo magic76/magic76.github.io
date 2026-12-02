@@ -1,9 +1,8 @@
+import {lazy,Suspense,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
 import {CurrentTeacherCard} from "../teacher/CurrentTeacherCard";
-import {LearningFocusCard} from "../teacher/LearningFocusCard";
-import {LearningSnapshot} from "../teacher/LearningSnapshot";
 import {LearnHubExtras} from "./LearnHubExtras";
 import {threeMinuteSpeakingPath} from "../teacher/threeMinuteSpeaking";
 import {useClientReady} from "../lib/useClientReady";
@@ -13,7 +12,11 @@ import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {SectionFrame} from "./SectionFrame";
 import type {IconName} from "../components/Icon";
 
+const LearningFocusCard=lazy(()=>import("../teacher/LearningFocusCard").then(m=>({default:m.LearningFocusCard})));
+const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
+
 export function LearnSectionPage(){
+ const [progressOpen,setProgressOpen]=useState(false);
  const {t,i18n}=useTranslation("home");
  const {t:tTeacher}=useTranslation("teacher");
  const clientReady=useClientReady();
@@ -41,12 +44,14 @@ export function LearnSectionPage(){
   <CurrentTeacherCard/>
   <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
   <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))} speakingPath={speakingPath}/></div>
-  <details className="crew-learn-progress-details">
+  <details className="crew-learn-progress-details" onToggle={event=>setProgressOpen(event.currentTarget.open)}>
    <summary>{tTeacher("my.kicker")}</summary>
-   <div className="crew-learn-progress-content">
-    <LearningFocusCard/>
-    <LearningSnapshot compact/>
-   </div>
+   {progressOpen&&<div className="crew-learn-progress-content">
+    <Suspense fallback={<p className="meta" role="status">{t("common:loading")}</p>}>
+     <LearningFocusCard/>
+     <LearningSnapshot compact/>
+    </Suspense>
+   </div>}
   </details>
  </SectionFrame>;
 }

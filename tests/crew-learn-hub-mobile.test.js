@@ -81,7 +81,8 @@ test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed
  assert.ok(hub.indexOf("<CurrentTeacherCard/>")<hub.indexOf("<LearnHubExtras tools="));
  assert.ok(hub.indexOf("<LearnHubExtras tools=")<hub.indexOf("<LearningFocusCard/>"));
  assert.ok(hub.indexOf("<LearningFocusCard/>")<hub.indexOf("<LearningSnapshot compact/>"));
- assert.match(hub,/<details className="crew-learn-progress-details">/);
+ assert.match(hub,/<details className="crew-learn-progress-details" onToggle=\{event=>setProgressOpen\(event.currentTarget.open\)\}>/);
+ assert.match(hub,/\{progressOpen&&<div className="crew-learn-progress-content">/);
  assert.match(hub,/<summary>\{tTeacher\("my\.kicker"\)\}<\/summary>/);
  assert.match(picker,/<button[^>]+className="crew-learn-teacher-pick"[^>]+onClick=\{\(\)=>setPicker\(true\)\}/);
  assert.match(picker,/<TeacherProfilePicker onClose=\{closePicker\}/);
@@ -108,7 +109,7 @@ test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed
 test("Issue 811 reuses the existing plan and shows compact lesson/review counts",()=>{
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const snapshot=read("web-spa/src/teacher/LearningSnapshot.tsx");
- assert.match(hub,/<details className="crew-learn-progress-details">[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>[\s\S]*?<\/details>/);
+ assert.match(hub,/<details className="crew-learn-progress-details"[^>]*>[\s\S]*?\{progressOpen&&<div[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>[\s\S]*?<\/details>/);
  assert.match(snapshot,/COURSE_LESSONS\.length/);
  assert.match(snapshot,/dueDeckItems\(deck\)/);
  assert.match(snapshot,/to="\/teacher\/phrasebook\?view=review&due=1"/);
@@ -174,4 +175,16 @@ test("AI pronunciation breathes only its decorative border and respects reduced 
  for(const declaration of ["position:absolute","border-radius:inherit","pointer-events:none","animation:crew-pronunciation-breathe 3s ease-in-out infinite"])assert.ok(frame.includes(declaration),declaration);
  assert.match(css,/@keyframes crew-pronunciation-breathe\{0%,100%\{opacity:\.15\}50%\{opacity:\.75\}\}/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\s*\.crew-section-learn :is\(\.crew-learn-teacher-shortcuts a,\.crew-learn-tool\)\[href\$="\/teacher\/pronunciation"\]::after\{animation:none;opacity:\.35\}/);
+});
+
+test("learning hub defers heavy progress, course recommendation and daily study modules",()=>{
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
+ const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
+ assert.doesNotMatch(hub,/from "\.\.\/teacher\/(LearningFocusCard|LearningSnapshot)"/);
+ assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningFocusCard"\)/);
+ assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningSnapshot"\)/);
+ assert.doesNotMatch(extras,/from "\.\.\/teacher\/(courseProgress|DailySelfStudyPanel)"/);
+ assert.match(extras,/useEffect\(\(\)=>\{[\s\S]*?import\("\.\.\/teacher\/courseProgress"\)/);
+ assert.match(extras,/lazy\(\(\)=>import\("\.\.\/teacher\/DailySelfStudyPanel"\)/);
+ assert.match(extras,/<Suspense fallback=\{[\s\S]*?englishSelfStudy&&<DailySelfStudyPanel/);
 });
