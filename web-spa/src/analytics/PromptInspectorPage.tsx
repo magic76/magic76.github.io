@@ -9,10 +9,10 @@ import {NATURAL_SESSION_OPENING_RULES,TEACHER_PROFILES,teacherIdentityPrompt} fr
 import {CREW_FRIENDS} from "../friends/friendProfiles";
 import {LIVE_VOICES} from "../live/voiceIdentity";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
-import {NATIVE_LANGUAGES} from "../teacher/teacherLocale";
+import {NATIVE_LANGUAGES,nativeLanguageName} from "../teacher/teacherLocale";
 import {teacherLanguageRule,teacherLanguageReminder} from "../teacher/teacherLanguage";
 import {friendLanguageRule,friendLanguageReminder} from "../friends/friendLanguage";
-import {readingLanguagePolicy} from "../teacher/readingLanguagePolicy";
+import {readingLanguagePolicy,readingLanguageDirective} from "../teacher/readingLanguagePolicy";
 import {naturalSpeechDelivery} from "../live/naturalSpeechDelivery.mjs";
 import {LEARNING_FEEDBACK_POLICY} from "../live/learningFeedback.mjs";
 import {LIVE_RENDER_POLICY} from "../teacher/liveReplyLayout";
@@ -52,13 +52,16 @@ const catalog={
    {id:"friend.language.rule",source:"friends/friendLanguage.ts",text:friendLanguageRule(target.value,native,mode)},
    {id:"friend.language.reminder",source:"friends/friendLanguage.ts",text:friendLanguageReminder(target.value,native,mode)}
   ]);
+  if(feature==="reading")return [
+   {id:"reading.language",source:"teacher/readingLanguagePolicy.ts",text:readingLanguagePolicy(target.code,target.spoken)},
+   ...(["beginner","bilingual","immersion"] as const).map(mode=>({id:"reading.language.control",source:"teacher/readingLanguagePolicy.ts",text:readingLanguageDirective(target.spoken,nativeLanguageName(native),mode)}))
+  ];
   const languageBlocks=(["beginner","bilingual","immersion"] as const).flatMap(mode=>(["auto","A1","A2","B1","B2"] as const).flatMap(level=>[
    {id:"teacher.language.rule",source:"teacher/teacherLanguage.ts",text:teacherLanguageRule(target.value,native,mode,level)},
    {id:"teacher.language.reminder",source:"teacher/teacherLanguage.ts",text:teacherLanguageReminder(target.value,native,mode,level)}
   ]));
   const profile=TEACHER_PROFILES.find(p=>p.id===role);
   if(profile)languageBlocks.push({id:"teacher.identity",source:"teacher/teacherProfiles.ts",text:teacherIdentityPrompt(profile)});
-  if(feature==="reading")languageBlocks.push({id:"reading.language",source:"teacher/readingLanguagePolicy.ts",text:readingLanguagePolicy(target.code,target.spoken)});
   return languageBlocks;
  }
 };

@@ -15,7 +15,7 @@ import {createPronunciationDebug,PRONUNCIATION_DEBUG_POLICY} from "./pronunciati
 const PronunciationDebugPanel=lazy(()=>import("./PronunciationDebugPanel").then(m=>({default:m.PronunciationDebugPanel})));
 import {READING_PASSAGE_TOOL,parseReadingPassage} from "./readingPassage";
 import {pickReadingTopic} from "./readingTopics";
-import {readingSourceLanguage,readingLanguagePolicy} from "./readingLanguagePolicy";
+import {readingSourceLanguage,readingLanguagePolicy,readingLanguageDirective} from "./readingLanguagePolicy";
 import {PRONUNCIATION_DISPLAY_POLICY,pronunciationFindings,markedReadingParts,unexpectedReadingScript,readingRecognitionGap} from "./pronunciationFeedback";
 import {inputTranscriptionLanguageCodes} from "../live/inputTranscriptionLanguageCodes";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
@@ -24,7 +24,8 @@ import {geminiKey} from "../lib/runtime";
 import {TARGET_LANGUAGES,targetSpokenLanguage} from "./targetLanguages";
 import {buildTeacherSessionPolicy} from "./teacherPolicy";
 import {composePrompt} from "../live/composePrompt";
-import {teacherLanguageReminder,unexpectedTeacherKorean} from "./teacherLanguage";
+import {unexpectedTeacherKorean} from "./teacherLanguage";
+import {nativeLanguageName} from "./teacherLocale";
 import {buildPacePrompt} from "./teacherAccent";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import {teacherPresenceState} from "./teacherCallStatus";
@@ -34,12 +35,12 @@ import {coachRules,coachPolicy,fallbackPolicy,READING_AUTO_OPENING,READING_SELEC
 import {PronunciationCallIdentity,PronunciationCallView} from "./PronunciationCallView";
 
 const levels=[
- {id:"A1",zh:"入門",ja:"入門",en:"Beginner",guide:"5–8 words in one short sentence, familiar everyday vocabulary and basic vowels, consonants and final sounds."},
- {id:"A2",zh:"基礎",ja:"初級",en:"Elementary",guide:"8–10 words in one sentence, everyday narratives, word stress, consonant clusters and basic linking."},
- {id:"B1",zh:"中級",ja:"中級",en:"Intermediate",guide:"10–14 words total in 1–2 sentences, varied everyday and work topics, dependent clauses, weak forms, linking, contrastive stress and thought groups."},
- {id:"B2",zh:"中高級",ja:"中上級",en:"Upper intermediate",guide:"12–18 words total in 1–2 sentences, multi-clause sentences, natural idiomatic and professional vocabulary, reduction, rhythm and nuanced emphasis."},
- {id:"C1",zh:"高級",ja:"上級",en:"Advanced",guide:"15–20 words total in 1–2 sentences, sophisticated vocabulary and syntax, challenging clusters, discourse stress and intonation."},
- {id:"C2",zh:"精通",ja:"最上級",en:"Proficient",guide:"15–20 words total in 1–2 sentences, demanding rhetorical and technical language, subtle phrasing, connected speech and meaning-driven prosody."}
+ {id:"A1",zh:"入門",ja:"入門",en:"Beginner",guide:"5–8 words in one short sentence, familiar everyday vocabulary and simple syntax."},
+ {id:"A2",zh:"基礎",ja:"初級",en:"Elementary",guide:"8–10 words in one sentence, everyday narratives and simple sentence structures."},
+ {id:"B1",zh:"中級",ja:"中級",en:"Intermediate",guide:"10–14 words total in 1–2 sentences, varied everyday and work topics, dependent clauses and natural phrasing."},
+ {id:"B2",zh:"中高級",ja:"中上級",en:"Upper intermediate",guide:"12–18 words total in 1–2 sentences, multi-clause sentences, natural idiomatic and professional vocabulary."},
+ {id:"C1",zh:"高級",ja:"上級",en:"Advanced",guide:"15–20 words total in 1–2 sentences, sophisticated vocabulary and syntax."},
+ {id:"C2",zh:"精通",ja:"最上級",en:"Proficient",guide:"15–20 words total in 1–2 sentences, demanding rhetorical and technical language and subtle phrasing."}
 ] as const;
 const automatic={id:"auto",title:"AI pronunciation coach",source:"Koolo",level:"Practice",seconds:20,focus:"pronunciation · rhythm",category:"AI",text:""};
 const custom={...automatic,id:"custom",title:"Custom reading",text:""};
@@ -109,7 +110,7 @@ export function PronunciationPage(){
   setPassage({text:next,afterReplyId:latestReplyId.current});
   return {ok:true,displayed:true};
  }
- const languageDirective=useMemo(()=>teacherLanguageReminder(target,s.nativeLanguage,s.teachingMode,s.learnerSpeakingLevel)+"\n"+buildPacePrompt(s.speakingPace),[target,s.nativeLanguage,s.teachingMode,s.learnerSpeakingLevel,s.speakingPace]);
+ const languageDirective=useMemo(()=>readingLanguageDirective(spoken,nativeLanguageName(s.nativeLanguage),s.teachingMode)+"\n"+buildPacePrompt(s.speakingPace),[spoken,s.nativeLanguage,s.teachingMode,s.speakingPace]);
  const system=useMemo(()=>composePrompt([
   buildTeacherSessionPolicy({language:target,scene:"Reading aloud",goals:[],mode:"tutor",profile,teachingMode:s.teachingMode,conversationMode:"practice",focus:"pronunciation",languageStyle:s.languageStyle,accentStrength:s.accentStrength,customAccent:s.customAccent,speakingPace:s.speakingPace,nativeLanguage:s.nativeLanguage,level:level.id,learnerSpeakingLevel:s.learnerSpeakingLevel}),
   voiceIdentityPrompt("teacher",profile.id,target,s.languageStyle==="auto"?undefined:"auto",undefined,undefined,true),

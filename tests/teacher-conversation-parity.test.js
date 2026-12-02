@@ -21,6 +21,8 @@ function buildPolicy(){
   buildPacePrompt:()=>"",
   naturalSpeechDelivery:mode=>"[speech delivery: "+mode+"]",
   teacherLanguageRule:()=>"[CREW TEACHER SPOKEN LANGUAGE] Speak English unless support is needed.",
+  readingLanguageDirective:()=>"[READING LANGUAGE CONTROL] Invite reading and wait.",
+  targetSpokenLanguage:()=>"English",
   teacherLanguageGuidance:()=>"[CREW TEACHER LANGUAGE SCAFFOLDING] Use native language for explanation."
  };
  vm.runInNewContext(js+"\nthis.buildTeacherSessionPolicy=buildTeacherSessionPolicy;",context);
@@ -126,4 +128,14 @@ test("immersive roleplay excludes tutor praise and correction policy",()=>{
  const prompt=buildPolicy()({...input,mode:"roleplay",conversationMode:"practice"});
  assert.doesNotMatch(prompt,/ACTIONABLE TEACHER FEEDBACK|PROACTIVE SPEAKING LOOP/);
  assert.match(prompt,/Never provide unsolicited corrections/);
+});
+
+test("reading policy never inherits the tutor's first-turn language scaffolding",()=>{
+ const build=buildPolicy();
+ for(const teachingMode of ["beginner","bilingual","immersion"]){
+  const reading=build({...input,focus:"pronunciation",teachingMode,conversationMode:"practice"});
+  assert.match(reading,/READING LANGUAGE CONTROL/);
+  assert.doesNotMatch(reading,/CREW TEACHER SPOKEN LANGUAGE|CREW TEACHER LANGUAGE SCAFFOLDING|ACTIVE SPEAKING COACH|TEACHER CONVERSATION RHYTHM/);
+  assert.match(build({...input,teachingMode}),/CREW TEACHER SPOKEN LANGUAGE/);
+ }
 });

@@ -6,6 +6,8 @@ import type{AccentStrength,ConversationMode,SpeakingPace,TeachingMode,LearnerSpe
 import{teacherLanguageGuidance}from"./teacherLanguageGuidance";
 import{buildAccentPrompt,buildPacePrompt}from"./teacherAccent";
 import {teacherLanguageRule} from "./teacherLanguage";
+import {readingLanguageDirective} from "./readingLanguagePolicy";
+import {targetSpokenLanguage} from "./targetLanguages";
 import {naturalSpeechDelivery} from "../live/naturalSpeechDelivery.mjs";
 import {composePrompt} from "../live/composePrompt";
 export type TeacherSessionMode="tutor"|"roleplay";
@@ -50,11 +52,10 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
  // Dedicated reading instruction: do not inherit generic conversation
  // correction limits or the persona's casual-chat teaching strategy.
  if(input.focus==="pronunciation")return composePrompt([
-  teacherLanguageRule(input.language,input.nativeLanguage,input.teachingMode,input.learnerSpeakingLevel),
+  readingLanguageDirective(targetSpokenLanguage(input.language),nativeLang,input.teachingMode),
   teacherIdentityPrompt({...input.profile,personality:"Attentive, exacting, direct and respectful.",teachingStrategy:"Act as a professional pronunciation examiner: listen closely to actual learner audio and assess precise target-accent production. Strict evidence-based correction is the priority, not casual chat or encouragement. Apply the same pronunciation standard across learner levels; distinguish clear errors, supported refinements and uncertain evidence. Report every supported pronunciation issue without a pedagogical count limit."},false),
   "Target language: "+input.language+". Native language: "+nativeLang+". Initial reading difficulty: "+input.level+".",
-  locale,buildPacePrompt(input.speakingPace),
-  teacherLanguageGuidance(input.learnerSpeakingLevel,input.nativeLanguage,input.language,input.teachingMode)
+  locale,buildPacePrompt(input.speakingPace)
  ]);
  const teaching=input.teachingMode==="beginner"?[
   "[TEACHING MODE: BEGINNER — native-language step-by-step support]",

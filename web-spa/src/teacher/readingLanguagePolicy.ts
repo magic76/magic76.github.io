@@ -6,6 +6,7 @@ export function readingSourceLanguage(source:string,globalLanguage:string,phrase
 }
 
 const focus:Record<string,string>={
+ en:"consonant contrasts and voicing, vowel quality and length, diphthongs, missing or added final consonants, clusters, syllables, lexical stress, sentence stress, linking, weak forms, aspiration, consonant release, rhythm and intonation",
  ja:"mora timing, long vowels, geminate consonants, moraic nasal, devoicing and regional pitch accent",
  ko:"vowel and consonant contrasts, plain/aspirated/tense consonants, batchim, liaison and contextual sound changes",
  es:"vowel clarity, tap/trill, stress, syllable timing and dialect-appropriate consonants",
@@ -21,9 +22,17 @@ const focus:Record<string,string>={
 
 export function readingLanguagePolicy(code:string,spoken:string):string{
  const base="All new reading assignments must be written entirely in "+spoken+", in its natural script. The explanation language is separate. Preserve supplied reading text exactly.";
- if(code==="en")return base;
+ if(code==="en")return base+" [TARGET-LANGUAGE PRONUNCIATION] Assess all applicable audible contrasts, especially "+focus.en+". Use reliable IPA and stress notation; maintain the same evidence standard.";
  const length=["ja","zh","th"].includes(code)
   ?"For scripts without reliable spaces, interpret word ranges as approximate lexical units, not whitespace tokens or characters; use short natural clauses and equivalent reading effort."
   :"Use the selected word and sentence range as a guide to comparable reading effort.";
- return base+" [TARGET-LANGUAGE PRONUNCIATION — overrides English-specific examples, terminology and difficulty criteria] Apply CEFR-equivalent vocabulary, syntax and reading effort in "+spoken+". "+length+" Assess all applicable audible contrasts, especially "+(focus[code]||"the target language's phonemic contrasts and prosody")+". Never impose English phonology, stress, linking or IPA examples where they do not apply. Use natural target-language notation where useful and explain every supported finding in the configured explanation language. Use a compact ordinary feedback list or table rather than the English stress-card format. Maintain the same evidence standard and never invent an error.";
+ return base+" [TARGET-LANGUAGE PRONUNCIATION] Apply CEFR-equivalent vocabulary, syntax and reading effort in "+spoken+". "+length+" Assess all applicable audible contrasts, especially "+(focus[code]||"the target language's phonemic contrasts and prosody")+". Never impose English phonology, stress, linking or IPA examples where they do not apply. Use natural target-language notation where useful and explain every supported finding in the configured explanation language. Use a compact ordinary feedback list or table rather than the English stress-card format. Maintain the same evidence standard and never invent an error.";
+}
+
+/** Shared by setup, opening and recovery. No generic tutor first-turn model or exercise. */
+export function readingLanguageDirective(spoken:string,native:string,mode:"beginner"|"bilingual"|"immersion"){
+ const support=mode==="immersion"||spoken===native
+  ?"Speak only "+spoken+"; explain in simple "+spoken+" when needed."
+  :"Use "+native+" for clear explanations and "+spoken+" for pronunciation demonstrations. "+(mode==="beginner"?"Use short, simple native-language guidance.":"Adapt explanation detail to the learner's needs.");
+ return "[READING LANGUAGE CONTROL] "+support+" Do not use an unrelated third language. For a new assignment, briefly invite reading and wait; do not demonstrate the assigned text before an attempt unless explicitly requested. During diagnosis or retry, use the target language for exact pronunciation examples and the configured explanation language. After reconnect, continue the current reading without greeting or restarting.";
 }

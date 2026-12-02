@@ -50,3 +50,7 @@ The admin-only `/usage/prompts` page verifies access with the existing `/api/usa
 - Ordinary teacher conversation may use quiet unsolicited correction cards; focused practice, guided lessons, review, fortune and immersive roleplay do not request that optional tool. Guest negotiation uses the same predicate as BYOK. Explicit correction requests remain teachable. Roleplay stays in character.
 - Friend system language control is emitted once at the tail (preserving the existing guest truncation guard). Teacher and friend opening directives are emitted once; reconnect directives are independent. Easy text has a strict beginner opening and adapts gradually after the first three replies.
 - Reading-specific assessment, evidence and board rules are unchanged. No shared Android behavior contract changes; Web-specific correction routing conforms to the existing role boundaries.
+
+## Reading-specific policy
+
+Reading sessions use a dedicated language directive (setup, opening and reconnect), rather than the tutor's first-turn modeling/scaffolding. The coach follows assignment/wait, listen/align, diagnose, display/teach and recheck/continue stages. The language-specific checklist owns phonology; CEFR assignment guides only control vocabulary, syntax and length, not the diagnostic standard. English-only IPA/stress card format remains English-only. All evidence-backed findings and uncertain attempted spans remain eligible for complete visual and spoken feedback, with no correction count limit. No new model calls or tool schema changes.
