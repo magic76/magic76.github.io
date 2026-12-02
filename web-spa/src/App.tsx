@@ -1,7 +1,7 @@
 import{Navigate,Route,Routes,useLocation,useParams}from"react-router-dom";
 import{useEffect,use,lazy,Suspense,type ReactNode}from"react";
 import{useTranslation}from"react-i18next";
-import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,type RouteNamespace}from"./i18n";
+import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,usesSharedBaseCatalogs,type RouteNamespace}from"./i18n";
 // Route catalogs load with the route chunk so the page never renders raw keys.
 const withNamespace=<T,>(namespaces:RouteNamespace|RouteNamespace[],module:Promise<T>)=>Promise.all([module,...[namespaces].flat().map(loadUiNamespace)]).then(([m])=>m as T);
 import{trackAppOpen,trackPageView}from"./analytics/usage";
@@ -98,7 +98,7 @@ function ProductCatalogGate({children}:{children:ReactNode}){
  return children;
 }
 function ProductCatalogGateForPath({pathname,children}:{pathname:string;children:ReactNode}){
- return pathname==="/" ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
+ return usesSharedBaseCatalogs(pathname) ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
 }
 export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);
  useEffect(()=>{
