@@ -503,9 +503,10 @@
       this.activeAttempt=null;
       this.ws=null;
     }
+    if(attempt.cancelSetup)attempt.cancelSetup();
     if(closeSocket&&attempt.socket){
       try{
-        if(attempt.socket.readyState===1){
+        if(attempt.socket.readyState===0||attempt.socket.readyState===1){
           attempt.socket.close(1000,sanitizeDetail(reason||"candidate abandoned").slice(0,80));
         }
       }catch(_){}
@@ -1454,6 +1455,7 @@
   };
 
   LiveSession.prototype._connectCandidate=function(model,index,connectOptions){
+    if(this._startCanceled||this.stopping||!this.running)return Promise.resolve(null);
     connectOptions=connectOptions||{};
     var self=this;
     var WSCtor=this._deps.WebSocket;
@@ -1488,6 +1490,7 @@
     this._state("connecting");
 
     return new Promise(function(resolve,reject){
+      if(self.activeAttempt!==attempt){resolve(null);return;}
       var finished=false;
       var url=self.guestMode
         ?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token="+encodeURIComponent(self._deps.getKey())
@@ -1499,10 +1502,16 @@
       attempt.socket=socket;
       self.ws=socket;
 
+      // Cancellation settles the handshake even when the browser never emits close.
+      attempt.cancelSetup=function(){
+        finished=true;
+        attempt.cancelSetup=null;
+        resolve(null);
+      };
       function failBeforeSetup(error,closeReason){
         if(finished)return;
         finished=true;
-        self._clearAttemptTimers(attempt);
+        attempt.cancelSetup=null;
         self._abandonAttempt(attempt,closeReason||"candidate-failed",true);
         reject(error instanceof Error?error:new Error(String(error)));
       }
@@ -1510,6 +1519,7 @@
       function resolveSetup(activeAttempt){
         if(finished||!self._isActiveAttempt(activeAttempt))return;
         finished=true;
+        attempt.cancelSetup=null;
         self._clearAttemptTimers(activeAttempt);
         resolve(activeAttempt);
       }
@@ -1777,6 +1787,7 @@
 
     var self=this;
     this._connectCandidate(model,index,{resumeHandle:handle,countAttempt:false}).then(function(nextAttempt){
+      if(!self._isActiveAttempt(nextAttempt))return;
       nextAttempt.watchdogResumed=!!watchdog;
       self._activateAttempt(nextAttempt);
       self.recovering=false;
@@ -1822,6 +1833,7 @@
             if(!self.options.tools&&self.options.onToolsUnavailable)self.options.onToolsUnavailable();
             attempt=await self._connectCandidate(self.models[i],i,{countAttempt:false});
           }
+          if(!self._isActiveAttempt(attempt))return null;
           self._activateAttempt(attempt);
           return attempt;
         }catch(error){
@@ -1857,6 +1869,7 @@
       this._status("老師正在重新準備開場…");
       var self=this;
       this._connectCandidate(attempt.model,attempt.index,{countAttempt:false}).then(function(nextAttempt){
+        if(!self._isActiveAttempt(nextAttempt))return;
         self.recovering=false;
         self._activateAttempt(nextAttempt);
       }).catch(function(nextError){
@@ -2262,7 +2275,6 @@
     var reason=options.reason||"user-stop";
     var attempt=this.activeAttempt;
 
-    if(reason==="user-stop"||reason==="page-leave")this._startCanceled=true;
     this.stopping=true;
     if(this.pendingMicRequest)this.pendingMicRequest.reject(new Error("麥克風請求已取消"));
     this.ready=false;
@@ -2271,19 +2283,10 @@
     this.preSetupSamples=0;
 
     if(attempt){
-      attempt.closedByClient=reason;
-      this._clearAttemptTimers(attempt);
-      this.activeAttempt=null;
-      this.ws=null;
-
-      try{
-        if(attempt.socket&&attempt.socket.readyState===1){
-          if(!this.textOnly&&!this.options.manualReading){
-            try{attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));}catch(_){}
-          }
-          attempt.socket.close(1000,reason.slice(0,80));
-        }
-      }catch(_){}
+      if(attempt.setupComplete&&attempt.socket&&attempt.socket.readyState===1&&!this.textOnly&&!this.options.manualReading){
+        try{attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));}catch(_){}
+      }
+      this._abandonAttempt(attempt,reason,true);
     }
 
     await this._cleanupMedia();
@@ -2377,6 +2380,7 @@
   LiveSession.prototype.stop=async function(options){
     options=options||{};
     var reason=options.reason||"user-stop";
+    this._startCanceled=true;
     await this._shutdown({reason:reason});
     if(options.emitState!==false)this._state("stopped");
     if(!options.silentStatus)this._status(reason==="test-complete"?"Live 測試已完成":"已結束 Live 對話");
