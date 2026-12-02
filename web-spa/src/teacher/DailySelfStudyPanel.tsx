@@ -4,7 +4,7 @@ import {DAILY_SELF_STUDY_KEY,DAILY_STUDY_MINUTES,DAILY_STUDY_TASKS,checkDailyTas
 import {learningDeck,dueDeckItems} from "./learningDeck";
 import {learningLanguageCode} from "./learningLanguages";
 import {VOCABULARY_WORDS} from "./vocabularyCatalog";
-import {vocabProgress} from "./vocabularyProgress";
+import {vocabProgressSnapshot} from "./vocabularyProgress";
 import "./dailySelfStudy.css";
 
 function load(){
@@ -15,7 +15,8 @@ function reviewSnapshot(){
  const deck=learningDeck().filter(item=>!item.language||learningLanguageCode(item.language)==="en");
  const corrections=deck.filter(item=>item.category==="correction");
  const due=dueDeckItems(deck);
- const weak=VOCABULARY_WORDS.map(row=>({word:row[0],progress:vocabProgress(row[0],"en")})).filter(x=>x.progress.seen>x.progress.correct&&x.progress.correctStreak===0).sort((a,b)=>b.progress.lastSeenAt-a.progress.lastSeenAt);
+ const snapshot=vocabProgressSnapshot("en");
+ const weak=VOCABULARY_WORDS.flatMap(row=>{const progress=snapshot[row[0]];return progress&&progress.seen>progress.correct&&progress.correctStreak===0?[{word:row[0],progress}]:[]}).sort((a,b)=>b.progress.lastSeenAt-a.progress.lastSeenAt);
  return {due:due.length,corrections:corrections.length,weak:weak.slice(0,3).map(x=>x.word)};
 }
 export function DailySelfStudyPanel({locale}:{locale:string}){

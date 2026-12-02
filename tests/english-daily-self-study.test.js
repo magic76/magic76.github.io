@@ -35,7 +35,7 @@ test("daily panel uses existing free routes, vocabulary progress and deck before
  const hub=read("pages/LearnHubExtras.tsx"),panel=read("teacher/DailySelfStudyPanel.tsx");
  assert.match(hub,/englishSelfStudy&&<DailySelfStudyPanel/);
  assert.ok(hub.indexOf("<DailySelfStudyPanel")<hub.indexOf("aria-label={topicHeading}"));
- assert.match(panel,/vocabProgress\(row\[0\],"en"\)/);assert.match(panel,/dueDeckItems\(deck\)/);
+ assert.match(panel,/vocabProgressSnapshot\("en"\)/);assert.match(panel,/snapshot\[row\[0\]\]/);assert.doesNotMatch(panel,/\bvocabProgress\(/);assert.match(panel,/dueDeckItems\(deck\)/);
  assert.match(panel,/type="checkbox" checked=\{state.completed/);
  assert.doesNotMatch(panel,/CrewAI|geminiKey|ensureTeacherServices|useLiveSession|getUserMedia|fetch\s*\(/);
 });
