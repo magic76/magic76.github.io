@@ -97,10 +97,10 @@ export function PronunciationPage(){
  const passageRef=useRef<string>("");
  const [selectedWords,setSelectedWords]=useState<string[]>([]);
  const [wordLessonRevision,setWordLessonRevision]=useState(0);
- const wordMarks=useRef({selected:[] as string[],taught:new Set<string>(),rows:new Map<string,ReplyBlock>(),inFlight:null as {words:string[];rows:Map<string,ReplyBlock>}|null,queued:false,retries:0,retainedReplyId:null as number|null});
+ const wordMarks=useRef({selected:[] as string[],taught:new Set<string>(),rows:new Map<string,ReplyBlock>(),inFlight:null as {words:string[];rows:Map<string,ReplyBlock>}|null,queued:false,retries:0,lastLesson:false,retainedVoiceNote:"",retainedReplyId:null as number|null});
  function refreshWordLesson(){setWordLessonRevision(revision=>revision+1)}
  function resetWordMarks(){
-  wordMarks.current={selected:[],taught:new Set<string>(),rows:new Map<string,ReplyBlock>(),inFlight:null,queued:false,retries:0,retainedReplyId:null};
+  wordMarks.current={selected:[],taught:new Set<string>(),rows:new Map<string,ReplyBlock>(),inFlight:null,queued:false,retries:0,lastLesson:false,retainedVoiceNote:"",retainedReplyId:null};
   setSelectedWords([]);
   refreshWordLesson();
  }
@@ -109,7 +109,10 @@ export function PronunciationPage(){
   if(marks.selected.includes(key)){
    marks.selected=marks.selected.filter(item=>item!==key);
    marks.taught.delete(key);marks.rows.delete(key);
-  }else marks.selected=[...marks.selected,key];
+  }else{
+   marks.selected=[...marks.selected,key];
+   if(marks.inFlight)marks.queued=true;
+  }
   setSelectedWords(marks.selected);
  }
  function queueWordLesson(){
@@ -133,7 +136,7 @@ export function PronunciationPage(){
   if(!readingInput.current){
    setRecognitionGap(null);
    const marks=wordMarks.current;
-   marks.retainedReplyId=null;
+   marks.retainedReplyId=null;marks.lastLesson=false;marks.retainedVoiceNote="";
    if(marks.inFlight){marks.inFlight=null;marks.queued=false;refreshWordLesson()}
   }
   readingInput.current=input;
@@ -151,6 +154,7 @@ export function PronunciationPage(){
     const missing=lesson.words.some(word=>marks.selected.includes(word)&&!marks.taught.has(word));
     if(missing&&marks.retries>0){marks.retries--;marks.queued=true}
     else if(missing)marks.queued=false;
+    if(!missing&&marks.selected.some(word=>!marks.taught.has(word)))marks.queued=true;
    }
    refreshWordLesson();
   }
@@ -213,9 +217,10 @@ export function PronunciationPage(){
  const currentCaption=live.captionTurns.length>0&&(!live.output.trim()||live.output.trim()===lastCaption?.output?.trim());
  const latest=showBoard?board.directReplies.find(reply=>reply.turn===null&&reply.standaloneBefore===undefined)||(currentCaption?board.directReplies.find(reply=>reply.turn===live.captionTurns.length-1&&reply.standaloneBefore===undefined):undefined):undefined;
  const quote=showBoard?passage?.text:undefined;
- const currentFeedback=latest&&latest.id>(passage?.afterReplyId??0)?latest.blocks.filter(block=>block.kind!=="quote"&&!isReadingWordLessonBlock(block)):[];
+ const currentFeedback=latest&&latest.id>(passage?.afterReplyId??0)&&(!wordMarks.current.lastLesson||latest.id===wordMarks.current.retainedReplyId)?latest.blocks.filter(block=>block.kind!=="quote"&&!isReadingWordLessonBlock(block)):[];
  const retainedReply=showBoard?board.directReplies.find(reply=>reply.id===wordMarks.current.retainedReplyId&&reply.id!==latest?.id):undefined;
  const feedback=[...(retainedReply?.blocks.filter(block=>block.kind!=="quote"&&!isReadingWordLessonBlock(block))||[]),...currentFeedback];
+ const diagnosticVoiceNote=wordMarks.current.lastLesson?wordMarks.current.retainedVoiceNote:voiceNote;
  const vocabularyRows=selectedWords.flatMap(word=>{const row=wordMarks.current.rows.get(word);return row?[row]:[]});
  const wordsRemaining=selectedWords.filter(word=>!wordMarks.current.taught.has(word)).length;
  const wordLessonBusy=Boolean(wordMarks.current.inFlight||wordMarks.current.queued);
@@ -227,7 +232,8 @@ export function PronunciationPage(){
  const canSend=live.state==="listening"&&!live.openingProtected&&!nextPending;
  const visibleReading=quote||text;
  const sendWordLesson=live.sendText;
- const currentReplyId=currentFeedback.some(block=>Boolean(pronunciationFindings(block)?.length))?latest?.id??null:null;
+ const currentReplyId=currentFeedback.length?latest?.id??null:null;
+ const lastWasReading=Boolean(lastCaption?.input?.trim());
  const voicePhase=live.voicePhase;
  useEffect(()=>{
   const marks=wordMarks.current;
@@ -237,10 +243,22 @@ export function PronunciationPage(){
   marks.queued=false;
   if(words.length&&sendWordLesson(selectedReadingWordLesson(visibleReading,words),false)){
    if(currentReplyId!==null)marks.retainedReplyId=currentReplyId;
+   if(!marks.lastLesson&&lastWasReading)marks.retainedVoiceNote=voiceNote;
+   marks.lastLesson=true;
    marks.inFlight={words,rows:new Map()};
   }
   setWordLessonRevision(revision=>revision+1);
- },[canSend,voicePhase,selectedWords,visibleReading,sendWordLesson,currentReplyId,wordLessonRevision]);
+ },[canSend,voicePhase,selectedWords,visibleReading,sendWordLesson,currentReplyId,wordLessonRevision,lastWasReading,voiceNote]);
+ useEffect(()=>{
+  const marks=wordMarks.current,lesson=marks.inFlight;
+  if(!canSend||!lesson)return;
+  const timer=window.setTimeout(()=>{
+   if(wordMarks.current!==marks||marks.inFlight!==lesson)return;
+   marks.inFlight=null;marks.queued=false;
+   setWordLessonRevision(revision=>revision+1);
+  },20000);
+  return()=>window.clearTimeout(timer);
+ },[canSend,wordLessonRevision]);
  const missingPassage=selected.id==="auto"&&!quote;
  const presenceState=(missingPassage||nextPending)&&live.state==="listening"?"waiting":teacherPresenceState(live);
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
@@ -279,9 +297,9 @@ export function PronunciationPage(){
   {readingParts.some(part=>part.marked)&&<p className="pronunciation-mark-legend">{label("紅色：需修正 · 黃色：發音精修","赤：要修正・黄：発音の改善","Red: correction · Yellow: refinement")}</p>}
   {(quote||text)&&<p className="meta">{label("老師說完後，想念多少就念多少，也可以直接提問或請老師換文章。","講師の話が終わったら、好きな箇所を音読したり質問したりできます。","Read any part aloud, ask a question, or request a new passage.")}</p>}
   {recognitionGap&&<div className="pronunciation-asr-warning" data-testid="pronunciation-recognition-gap" role="status"><strong>{label("建議局部重念","部分的な再音読がおすすめ","Suggested short repeat")}</strong><p>{recognitionGap}</p><span>{label("這段字幕與原文差異較大，需再確認；不代表你發音錯誤。","字幕と原文に大きな差があります。発音の誤りとは限りません。","The transcript differs from the passage here. This is not proof of a pronunciation error.")}</span></div>}
-  {(feedback.length>0||voiceNote&&!wordLessonBusy&&!vocabularyRows.length)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback" data-board-state={feedback.length?"material":"voice-only"}>
+  {(feedback.length>0||diagnosticVoiceNote)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback" data-board-state={feedback.length?"material":"voice-only"}>
    <h3>{label("老師的指導","講師からのアドバイス","Teacher guidance")}</h3>
-   {feedback.length>0?<PronunciationFeedback blocks={feedback} label={label}/>:<p className="pronunciation-coach-note">{voiceNote}</p>}
+   {feedback.length>0?<PronunciationFeedback blocks={feedback} label={label}/>:<p className="pronunciation-coach-note">{diagnosticVoiceNote}</p>}
   </div>}
   {vocabularyRows.length>0&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-word-lessons"><h3>{label("單字講解","単語の解説","Word explanations")}</h3><PronunciationFeedback blocks={vocabularyRows} label={label}/></div>}
  </section>
