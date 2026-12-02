@@ -3,13 +3,15 @@ const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
 const {Session}=require("../crew-live.js");
 
-test("teacher voice composer uses the current session and stays out of the text-only route",()=>{
+test("teacher keyboard uses only the current connected voice session",()=>{
  const page=readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
  const composer=readFileSync("web-spa/src/friends/FriendUnifiedComposer.tsx","utf8");
- assert.match(page,/textMode\?<TeacherTextCourseChat[\s\S]*?\(sessionActive\|\|interruptedCaptions\)&&!endingCourse&&<FriendUnifiedComposer live=\{live\} connectedOnly \{\.\.\.composerDock\.composerProps\}\/>/);
- assert.match(page,/useFriendTextViewport\(!textMode,stage\)/);
- assert.match(composer,/connectedOnly&&!connected/);
- assert.match(composer,/connectedOnly\?live\.sendText\(text,true\)/);
+ assert.doesNotMatch(page,/TeacherTextCourseChat|textMode/);
+ assert.match(page,/\(sessionActive\|\|interruptedCaptions\)&&!endingCourse&&<FriendUnifiedComposer live=\{live\} \{\.\.\.composerDock\.composerProps\}\/>/);
+ assert.match(page,/useFriendTextViewport\(true,stage\)/);
+ assert.match(composer,/!connected\|\|!live\.micEnabled/);
+ assert.doesNotMatch(composer,/live\.start\(/);
+ assert.match(composer,/live\.sendText\(text,true\)/);
  assert.match(composer,/!event\.nativeEvent\.isComposing/);
 });
 

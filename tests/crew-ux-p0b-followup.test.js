@@ -11,7 +11,7 @@ test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
  assert.doesNotMatch(src,/data\.code==="ALREADY_USED"\|\|data\.code==="DAILY_LIMIT"/);
  assert.match(src,/!signedIn&&!config\.signinRequired&&config\.trial&&config\.trial\.used>=config\.trial\.limit&&!\(Number\(config\.trial\.resumeUntil\)>Date\.now\(\)\)\)\{trackUsageEvent\("guest_trial_diagnostic","guest_quota_exhausted"\);setPhase\("exhausted"\);return\}/);
  const render=src.slice(src.indexOf('return <div className="notice guest-live-entry"'));
- assert.match(render,/aria-label=\{textEntry\?t\("voice:friendLive.textChat"\):phase==="full"\?t\("guestTrial.limit"\):phase==="exhausted"\?t\("guestTrial.usedUpTitle"\):t\("guestTrial.homeTitle"\)\}/);
+ assert.match(render,/aria-label=\{phase==="full"\?t\("guestTrial.limit"\):phase==="exhausted"\?t\("guestTrial.usedUpTitle"\):t\("guestTrial.homeTitle"\)\}/);
  assert.match(render,/phase!=="exhausted"&&phase!=="full"&&<>/);
  const full=render.match(/\{phase==="full"&&[\s\S]*?\}\n/);
  assert.ok(full,"a distinct full status is rendered");
@@ -29,8 +29,8 @@ test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
   "microphone denial says retry microphone permission rather than reverify");
  assert.doesNotMatch(render,/phase==="full"&&<button/);
  assert.match(src,/!Number\.isInteger\(data\.seconds\)\|\|data\.seconds<1\|\|data\.seconds>300/);
- assert.match(src.slice(src.indexOf("async function begin(textOnly=false)")),/getUserMedia\(\{audio:true\}\)/);
- assert.match(src.slice(src.indexOf("callback:token=>"),src.indexOf("async function begin(textOnly=false)")),/void ensureLive\(\)\.catch/);
+ assert.match(src.slice(src.indexOf("async function begin()")),/getUserMedia\(\{audio:true\}\)/);
+ assert.match(src.slice(src.indexOf("callback:token=>"),src.indexOf("async function begin()")),/void ensureLive\(\)\.catch/);
 });
 
 test("members receive account quota copy; anonymous users get device copy",()=>{
@@ -55,7 +55,7 @@ test("trial finish takes a teacher name and keeps friend ID fallback",()=>{
  const finish=read("web-spa/src/live/GuestTrialExperience.tsx");
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
- assert.match(finish,/GuestTrialFinish\(\{expired,failed,name,onRetry,textFallback,onUseText\}:\{expired:boolean;failed:boolean;name\?:string;/);
+ assert.match(finish,/GuestTrialFinish\(\{expired,failed,name,onRetry\}:\{expired:boolean;failed:boolean;name\?:string;/);
  assert.match(finish,/const displayName=name\|\|\(isFriend&&friendId\?getCrewFriend\(friendId\)\.name:t\("guestTrial.aiFriend"\)\)/);
  assert.match(finish,/completeTitle",\{name:displayName\}/);
  assert.match(teacher,/<GuestTrialFinish expired=\{live\.guestExpired\} failed=\{live\.state==="error"\} name=\{profile\.name\} onRetry=\{\(\)=>setGuestStarted\(false\)\}/);

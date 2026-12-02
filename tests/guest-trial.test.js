@@ -288,7 +288,7 @@ test("public voice uses original Teacher and Friend UI; QA endpoint is gone",asy
 test("Guest mode skips BYOK-only teacher grading and friend reconnect",()=>{
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
- assert.match(teacher,/if\(textMode\|\|guestStarted\|\|live\.state!=="ended"/);
+ assert.match(teacher,/if\(guestStarted\|\|live\.state!=="ended"/);
  assert.match(teacher,/if\(guestStarted\|\|course\?\.specialty==="writing"\)\{await live\.stop\(true\);navigate\("\/learn"\)/);
  assert.match(friend,/live\.voicePhase==="no-reply"&&!guestStarted/);
 });

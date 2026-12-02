@@ -76,12 +76,12 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  assert.doesNotMatch(friend,/TextChatPanel|crew-chat-mode-switch/);
  assert.match(friend,/FriendCallCaptions name=\{friend\.name\} turns=\{live\.captionTurns\}/);
  assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
- assert.match(friend,/focusOnMount=\{params\.get\("chat"\)==="text"\}/);
- assert.match(friend,/onTextGrant=\{async grant=>/);
+ assert.doesNotMatch(friend,/focusOnMount=|textFirst|onTextGrant/);
+ assert.match(friend,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
  assert.match(friend,/useAuxiliaryLiveSession\(active,false\)/);
- assert.match(composer,/live\.start\(undefined,true\)/);
- assert.match(composer,/live\.sendText\(text\)/);
- assert.match(composer,/live\.enableMicrophone\(\)/);
+ assert.doesNotMatch(composer,/live\.start\(/);
+ assert.match(composer,/live\.sendText\(text,true\)/);
+ assert.match(composer,/!connected\|\|!live\.micEnabled/);
  assert.match(bubble,/friend-bubble-user/);
  assert.match(bubble,/friend-bubble-ai/);
  assert.match(bubble,/\{renderTranslation\(turn\.output\?\.trim\(\)\|\|"",/);

@@ -2,10 +2,10 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
 const read=p=>readFileSync("web-spa/src/"+p,"utf8");
-test("only connected voice calls opt into the keyboard dock; pure text and Shorts remain unchanged",()=>{
+test("only connected voice calls opt into the keyboard dock, including Shorts",()=>{
  const teacher=read("teacher/LivePage.tsx"),friend=read("friends/FriendLiveConversation.tsx");
  assert.match(teacher,/useCallComposerDock\(voiceConnected&&!endingCourse\)/);
- assert.match(friend,/useCallComposerDock\(voiceConnected&&!textFirst&&!shortsPost\)/);
+ assert.match(friend,/useCallComposerDock\(voiceConnected\)/);
  for(const page of [teacher,friend]){
   assert.match(page,/keyboard=\{composerDock\.button\}/);
   assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
