@@ -24,7 +24,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
   if(location.hash==="#teaching-material"&&lesson.specialty){
    document.getElementById("teaching-material")?.scrollIntoView({block:"start",behavior:"instant"});
   }else window.scrollTo({top:0,left:0,behavior:"instant"});
- },[lesson.id,lesson.specialty,location.key,location.hash]);
+ },[lesson.id,lesson.specialty,location.key,location.hash,location.state?.grammarScroll]);
  const locale=i18n.resolvedLanguage||"en";
  const title=courseDisplayTitle(lesson,locale);
  const warmups=lesson.warmupPhrases||[];
