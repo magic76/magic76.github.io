@@ -179,13 +179,15 @@ test("reading uses shared teacher avatar and live presence above a scrollable pa
 });
 
 test("pronunciation coach checks fine-grained audible contrasts and explains specific adjustments",()=>{
- assert.match(page,/consonant contrasts and voicing, vowel quality and length, diphthongs/);
- assert.match(page,/missing or added final consonants, clusters, syllables, lexical stress, sentence stress, linking/);
+ const languagePolicy=read("web-spa/src/teacher/readingLanguagePolicy.ts");
+ assert.match(languagePolicy,/en:"consonant contrasts and voicing, vowel quality and length, diphthongs/);
+ assert.match(languagePolicy,/missing or added final consonants, clusters, syllables, lexical stress, sentence stress, linking/);
+ assert.doesNotMatch(policy,/diphthongs|weak forms|consonant release/);
  assert.match(page,/Do not equate a correct transcript with correct pronunciation/);
  assert.match(page,/Review every intelligible portion of the current attempt/);
  assert.match(page,/not just the first word/);
  assert.match(page,/describe what you actually heard versus the target/);
- assert.match(page,/target IPA or stress pattern/);
+ assert.match(page,/reliable target-language pronunciation notation \(IPA, stress, tone or other appropriate notation\)/);
  assert.match(page,/tongue, lips, jaw, airflow, voicing or timing/);
  assert.match(page,/if uncertain, ask for a short repeat without claiming the learner made an error/);
  assert.match(page,/whether the previously identified sound improved/);
@@ -203,9 +205,11 @@ test("strict pronunciation has its own teaching strategy and demands a specific 
  const specialized=policy.slice(start,end);
  assert.match(specialized,/teacherIdentityPrompt\(\{\.\.\.input\.profile,personality:/);
  assert.match(specialized,/Strict evidence-based correction is the priority/);
- assert.match(specialized,/teacherLanguageRule/);
+ assert.match(specialized,/readingLanguageDirective\(targetSpokenLanguage\(input\.language\),nativeLang,input\.teachingMode\)/);
  assert.match(specialized,/buildPacePrompt/);
- assert.match(specialized,/teacherLanguageGuidance/);
+ assert.doesNotMatch(specialized,/teacherLanguageRule|teacherLanguageGuidance/);
+ assert.match(pageSource,/readingLanguageDirective\(spoken,nativeLanguageName\(s\.nativeLanguage\),s\.teachingMode\)/);
+ assert.doesNotMatch(pageSource,/teacherLanguageReminder/);
  assert.doesNotMatch(specialized,/at most ONE|teacherNaturalRhythmPrompt|input\.profile\.teachingStrategy/);
  assert.match(page,/Every actual reading or pronunciation retry requires a specific evidence-based pronunciation assessment/);
  assert.match(page,/Start with the assessment, never with compliments or approval filler/);
@@ -615,7 +619,7 @@ test("AI and custom pronunciation share all global target languages without rein
   return ctx.api;
  };
  const {TARGET_LANGUAGES}=load("web-spa/src/teacher/targetLanguages.ts","TARGET_LANGUAGES");
- const {readingSourceLanguage,readingLanguagePolicy}=load("web-spa/src/teacher/readingLanguagePolicy.ts","readingSourceLanguage,readingLanguagePolicy");
+ const {readingSourceLanguage,readingLanguagePolicy,readingLanguageDirective}=load("web-spa/src/teacher/readingLanguagePolicy.ts","readingSourceLanguage,readingLanguagePolicy,readingLanguageDirective");
  assert.equal(TARGET_LANGUAGES.length,12);
  for(const {code,value,spoken} of TARGET_LANGUAGES){
   assert.equal(readingSourceLanguage("auto",value),value);
@@ -625,8 +629,18 @@ test("AI and custom pronunciation share all global target languages without rein
   assert.equal(readingSourceLanguage("course-1-0",value),"en");
   const policy=readingLanguagePolicy(code,spoken);
   assert.ok(policy.includes("entirely in "+spoken));
+  for(const mode of ["beginner","bilingual","immersion"]){
+   const directive=readingLanguageDirective(spoken,"Traditional Chinese",mode);
+   assert.match(directive,/briefly invite reading and wait/);
+   assert.match(directive,/do not demonstrate the assigned text before an attempt unless explicitly requested/);
+   assert.match(directive,/After reconnect, continue the current reading without greeting or restarting/);
+   assert.doesNotMatch(directive,/A1 SPOKEN NATIVE SUPPORT|first spoken turn|short example before/);
+   if(mode==="immersion")assert.ok(directive.includes("Speak only "+spoken));
+   else assert.ok(directive.includes("Use Traditional Chinese for clear explanations and "+spoken+" for pronunciation demonstrations"));
+  }
   if(code!=="en"){
    assert.match(policy,/Never impose English phonology/);
+   assert.doesNotMatch(policy,/diphthongs, missing or added final consonants|weak forms, aspiration|Use reliable IPA and stress notation/);
    assert.match(policy,/Maintain the same evidence standard/);
    assert.doesNotMatch(policy,/the target language's phonemic contrasts and prosody/);
   }
@@ -663,4 +677,16 @@ test("Reading keeps exact punctuation and diagnostic marks without a competing v
  assert.match(callView,/\{content\}<\/span>/);
  assert.doesNotMatch(page,/queueWordLesson|wordMarks|wordLessonRevision|selectedReadingWordLesson|pronunciation-teach-words|pronunciation-word-select|pronunciation-word-lessons/);
  assert.doesNotMatch(source,/readingWordLessonRows|confirmedReadingWords/);
+});
+
+test("reading stages are explicit, complete and do not require additional turns",()=>{
+ const stages=["[1. ASSIGN AND WAIT]","[2. LISTEN AND ALIGN]","[3. DIAGNOSE]","[4. DISPLAY AND TEACH]","[5. RECHECK OR CONTINUE]"];
+ let previous=-1;
+ for(const stage of stages){const index=policy.indexOf(stage);assert.ok(index>previous,stage);previous=index;}
+ assert.match(policy,/Never model the assigned passage or supply a sample answer before the learner attempts it/);
+ assert.match(policy,/Do not impose a pedagogical limit on the number of corrections/);
+ assert.match(policy,/Report every supported finding in passage order, both aloud and on the board/);
+ assert.match(policy,/Never presume improvement from repetition or a correct transcript/);
+ assert.match(pageSource,/openingPrompt:opening\+"\\n"\+languagePolicy\+"\\n"\+languageDirective/);
+ for(const row of pageSource.split("\n").filter(line=>/id:"[ABC][12]".*guide:/.test(line)))assert.doesNotMatch(row,/weak forms|consonant clusters|word stress|discourse stress/);
 });
