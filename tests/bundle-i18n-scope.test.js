@@ -21,8 +21,8 @@ test("primary hubs skip unrelated product catalogs in SPA and direct entry",()=>
  const predicate=source.match(/export function usesSharedBaseCatalogs\(pathname:string\):boolean\{([\s\S]*?)\n\}/);
  assert.ok(predicate);
  const shared=new Function("pathname",predicate[1]);
- for(const path of ["/","/learn","/learn/","/chat","/explore","/me"])assert.equal(shared(path),true,path);
- for(const path of ["/story","/fortune","/teacher/live","/settings","/account","/learn/other"])assert.equal(shared(path),false,path);
+ for(const path of ["/","/learn","/learn/","/chat","/explore","/me","/teacher/live","/teacher/live/","/teacher/pronunciation"])assert.equal(shared(path),true,path);
+ for(const path of ["/story","/fortune","/teacher/course","/teacher/fortune","/settings","/account","/learn/other"])assert.equal(shared(path),false,path);
  assert.match(source,/return usesSharedBaseCatalogs\(path\)/);
  assert.match(read("web-spa/src/App.tsx"),/usesSharedBaseCatalogs\(pathname\) \? children : <ProductCatalogGate>/);
 });
