@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
@@ -20,6 +20,7 @@ export function DailyTopicCards({variant}:{variant:"mobile"|"desktop"}){
  const [personal,setPersonal]=useState<TodayPersonal|null>(null);
  const [charts,setCharts]=useState<ChartOption[]>([]);
  const [needsChartSelection,setNeedsChartSelection]=useState(false);
+ const sectionRef=useRef<HTMLElement>(null);
  useEffect(()=>{
   let active=true,version=0;
   let timer:ReturnType<typeof setTimeout>;
@@ -55,11 +56,22 @@ export function DailyTopicCards({variant}:{variant:"mobile"|"desktop"}){
    timer=setTimeout(refresh,Math.max(1000,nextMidnight-Date.now()+40));
   };
   const onVisibility=()=>{if(document.visibilityState==="visible")refresh()};
-  refresh();
-  document.addEventListener("visibilitychange",onVisibility);
-  window.addEventListener("storage",refresh);
-  window.addEventListener("crew-daily-profile-change",refresh);
-  return()=>{active=false;version++;clearTimeout(timer);document.removeEventListener("visibilitychange",onVisibility);window.removeEventListener("storage",refresh);window.removeEventListener("crew-daily-profile-change",refresh)};
+  // Do not compute a hidden responsive card or request its quote before it is near view.
+  let started=false;
+  const start=()=>{
+   if(!active||started)return;
+   started=true;
+   refresh();
+   document.addEventListener("visibilitychange",onVisibility);
+   window.addEventListener("storage",refresh);
+   window.addEventListener("crew-daily-profile-change",refresh);
+  };
+  const element=sectionRef.current;
+  const observer=element&&typeof IntersectionObserver!=="undefined"?new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)){observer?.disconnect();start();}
+  },{rootMargin:"100px 0px"}):null;
+  if(observer&&element)observer.observe(element);else start();
+  return()=>{active=false;version++;observer?.disconnect();clearTimeout(timer);document.removeEventListener("visibilitychange",onVisibility);window.removeEventListener("storage",refresh);window.removeEventListener("crew-daily-profile-change",refresh)};
  },[language,t]);
  const isPersonal=personal?.language===language&&Boolean(personal.text);
  const readyQuote=quote?.language===language;
@@ -71,7 +83,7 @@ export function DailyTopicCards({variant}:{variant:"mobile"|"desktop"}){
    void import("../fortune/dailyProfileSelection").then(({saveDailyProfileChoice})=>{saveDailyProfileChoice(value)});
   }
  };
- return <section className={"daily-quote daily-quote--"+variant} aria-labelledby={"daily-quote-title-"+variant}>
+ return <section ref={sectionRef} className={"daily-quote daily-quote--"+variant} aria-labelledby={"daily-quote-title-"+variant}>
   <div className={"daily-quote-card"+(isPersonal?" daily-quote-card--personal":"")}>
    <div className="daily-quote-body">
     <div className="daily-quote-heading">
