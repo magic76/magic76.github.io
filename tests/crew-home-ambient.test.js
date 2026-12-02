@@ -7,7 +7,8 @@ test("Particle field is decorative while the invitation remains semantic HTML",(
  const portal=read("web-spa/src/pages/HomePortal.tsx");
  const field=read("web-spa/src/pages/PortalParticleField.tsx");
  const css=read("web-spa/src/pages/homePortal.css");
- assert.match(portal,/<h1>/);
+ assert.match(portal,/<h2>\{canResume\?t\("layout2.resumeTitle"/);
+ assert.match(read("web-spa/src/pages/HomePage.tsx"),/<h1 className="sr-only">\{t\("showcase29.firstPractice"\)\}<\/h1>/);
  assert.match(portal,/<Link className="crew-portal-cta" to=\{target\}/);
  assert.match(portal,/const target=destination/);
  assert.match(read("web-spa/src/pages/HomeModeRail.tsx"),/role="tabpanel"/);
