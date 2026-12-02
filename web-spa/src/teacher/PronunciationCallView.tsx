@@ -1,9 +1,9 @@
 import type {ReactNode,RefObject} from "react";
 import {createPortal} from "react-dom";
 import type {useTranslation} from "react-i18next";
-import {useLiveSession} from "../live/useLiveSession";
-import {getTeacherProfile} from "./teacherProfiles";
-import {markedReadingParts} from "./pronunciationFeedback";
+import type {useLiveSession} from "../live/useLiveSession";
+import type {getTeacherProfile} from "./teacherProfiles";
+import type {markedReadingParts} from "./pronunciationFeedback";
 import type {ReplyBlock} from "./liveReplyLayout";
 import {PronunciationFeedback} from "./PronunciationFeedbackCards";
 import {GuestTrialCountdown} from "../live/GuestTrialExperience";
@@ -21,7 +21,7 @@ export function PronunciationCallIdentity({live,profile,t,label,presenceState,vo
  return (
  <section className="hero pronunciation-coach-heading" data-testid="pronunciation-teacher-presence">
   <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={presenceState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+presenceState}><TeacherAvatar profile={profile}/></div></div>{voiceConnected&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}</div>
-  <div className="pronunciation-coach-identity"><h1 id="pronunciation-call-title">{t("pronunciation.title")}</h1><span className="status connected" data-state={presenceState} role="status" aria-live="polite"><i className="status-dot"/><span>{nextPending?label("正在準備新文章","新しい文章を準備中","Preparing next passage"):waitingForPassage?(preparingPassage?label("老師正在出題","講師が出題中","Preparing passage"):visualUnavailable?label("無法顯示文章","文章を表示できません","Passage unavailable"):label("尚未出題，請重試","未出題・再試行","Passage missing · retry")):t(teacherCallStatusKey(live),{name:profile.name})}</span></span></div>
+  <div className="pronunciation-coach-identity"><h1 id="pronunciation-call-title">{t("pronunciation.title")}</h1><span className="status connected" data-state={presenceState} role="status" aria-live="polite"><i className="status-dot"/><span>{nextPending?label("正在準備新文章","新しい文章を準備中","Preparing next passage"):waitingForPassage?(preparingPassage?label("老師正在出題","講師が出題中","Preparing passage"):visualUnavailable?label("無法顯示文章","文章を表示できません","Passage unavailable"):label("尚未出題，請重試","未出題・再試行","Passage missing · retry")):(["voice-preparing","slow","article-slow","retrying","article-timeout","audio-timeout","skipped"].includes(live.openingProgress)?t("teacher:pronOpening."+({ "voice-preparing":"preparingVoice",slow:"slow","article-slow":"articleSlow",retrying:"retrying","article-timeout":"articleTimeout","audio-timeout":"audioTimeout",skipped:"skipped"} as Record<string,string>)[live.openingProgress]):t(teacherCallStatusKey(live),{name:profile.name}))}</span></span></div>
  </section>
  );
 }

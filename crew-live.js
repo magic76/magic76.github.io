@@ -779,7 +779,7 @@
     if(this.options.onOpeningProgress)this.options.onOpeningProgress(phase);
   };
   LiveSession.prototype._fastOpeningHasPassage=function(attempt){
-    return attempt.nextPassagePending?!!attempt.nextPassageAccepted:this.openingQuoteAccepted;
+    return attempt.nextPassagePending?!!attempt.nextPassageAccepted:(!this.options.openingRequiresQuote||this.openingQuoteAccepted);
   };
   LiveSession.prototype._fastOpeningClearStage=function(attempt){
     ["fastOpeningSoftTimer","fastOpeningStageTimer"].forEach(function(key){
@@ -872,7 +872,7 @@
   };
 
   LiveSession.prototype._protectOpening=function(attempt){
-    if(this.options.fastReadingOpening&&this._expectsOpeningQuote(attempt)){
+    if(this.options.fastReadingOpening){
       attempt.openingProtected=true;
       this.preSetupFrames=[];this.preSetupSamples=0;
       this._fastOpeningStart(attempt);
