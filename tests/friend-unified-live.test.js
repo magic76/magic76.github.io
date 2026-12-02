@@ -110,13 +110,16 @@ test("last AI friend tracks verified Live exchanges, including guest and text-fi
  assert.match(history,/const LAST_FRIEND_KEY="crew_friend_last_exchange_v1"/);
 });
 
-test("guest 300 seconds remain one grant for either input without a microphone in text-first",()=>{
+test("guest 300 seconds require microphone permission before the one-use voice grant",()=>{
  const starter=read("web-spa/src/live/GuestLiveStarter.tsx");
  const hook=read("web-spa/src/live/useLiveSession.ts");
  const transport=read("crew-live.js");
- assert.match(starter,/if\(!textOnly\)\{/);
- assert.match(starter,/await \(textOnly&&onTextGrant\?onTextGrant:onGrant\)\(data\)/);
- assert.match(hook,/textOnly:textOnly&&configRef\.current\.sessionKind==="friend"/);
+ const microphone=starter.indexOf("navigator.mediaDevices.getUserMedia({audio:true})");
+ const token=starter.indexOf("fetch(GUEST_TOKEN_ENDPOINT");
+ assert.doesNotMatch(starter,/textOnly|onTextGrant|begin\(true\)/);
+ assert.ok(microphone>=0&&token>microphone,"microphone permission must precede trial-token issuance");
+ assert.match(starter,/await onGrant\(data\)/);
+ assert.match(starter,/data\.seconds>300/);
  assert.match(hook,/guestDeadlineRef\.current=performance\.now\(\)\+ms/);
  assert.match(hook,/Math\.min\(300000,/);
  assert.match(transport,/LiveSession\.prototype\.enableMicrophone/);
