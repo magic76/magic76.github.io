@@ -61,9 +61,9 @@ test("pronunciation-specific policy extends shared teacher and board policy with
 });
 
 test("teacher guidance unifies structured feedback and spoken replies and hides empty state",()=>{
- assert.match(page,/\{\(feedback\.length>0\|\|voiceNote\)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
+ assert.match(page,/\{\(feedback\.length>0\|\|diagnosticVoiceNote\)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback"/);
  assert.match(page,/老師的指導/);
- assert.match(page,/feedback\.length>0\?<PronunciationFeedback blocks=\{feedback\} label=\{label\}\/>:<p className="pronunciation-coach-note">\{voiceNote\}/);
+ assert.match(page,/feedback\.length>0\?<PronunciationFeedback blocks=\{feedback\} label=\{label\}\/>:<p className="pronunciation-coach-note">\{diagnosticVoiceNote\}/);
  assert.doesNotMatch(page,/老師語音字幕 · 尚無白板教材|動態白板未啟用|動態糾音白板/);
  assert.match(page,/include at least one non-quote feedback block/);
  assert.match(page,/reply\.turn===null&&reply\.standaloneBefore===undefined/);
@@ -642,8 +642,8 @@ test("AI and custom pronunciation share all global target languages without rein
 test("English reading words preserve punctuation, contractions and diagnostic markings",()=>{
  const vm=require("node:vm"),{stripTypeScriptTypes}=require("node:module");
  const source=stripTypeScriptTypes(read("web-spa/src/teacher/pronunciationFeedback.ts"),{mode:"strip"}).replace(/^import .*\r?\n/gm,"").replace(/^export /gm,"");
- const ctx={};vm.runInNewContext(source+"\nthis.api={markedReadingParts,selectedReadingWordLesson};",ctx);
- const {markedReadingParts,selectedReadingWordLesson}=ctx.api;
+ const ctx={};vm.runInNewContext(source+"\nthis.api={markedReadingParts,selectedReadingWordLesson,readingWordLessonRows,confirmedReadingWords};",ctx);
+ const {markedReadingParts,selectedReadingWordLesson,readingWordLessonRows,confirmedReadingWords}=ctx.api;
  const passage="I'm re-reading this, this time.";
  const findings=[{word:"reading",status:"ERROR"},{word:"this",status:"REFINE"}];
  const parts=markedReadingParts(passage,findings,true);
@@ -655,16 +655,27 @@ test("English reading words preserve punctuation, contractions and diagnostic ma
  const lesson=selectedReadingWordLesson(passage,["re-reading","this"]);
  assert.match(lesson,/even if it was pronounced correctly or not read yet/);
  assert.match(lesson,/not ERROR, REFINE or UNCERTAIN assessment rows/);
+ assert.match(lesson,/Teach ALL 2 selected words/);
+ assert.match(lesson,/never a substitute for, the full evidence-based assessment/);
+ const headers=["Selected word","Meaning","Pronunciation / guidance"];
+ const first={kind:"table",columns:3,parts:[...headers,"re-reading","read again","stress reading"]};
+ const both={kind:"table",columns:3,parts:[...first.parts,"this","nearby thing","voiced th"]};
+ const words=["re-reading","this"];
+ const partial=readingWordLessonRows([first],words);
+ assert.deepEqual(Array.from(confirmedReadingWords(words,partial,"Re-reading.")),["re-reading"]);
+ const complete=readingWordLessonRows([both],words);
+ assert.deepEqual(Array.from(confirmedReadingWords(words,complete,"Re-reading.")),["re-reading"]);
+ assert.deepEqual(Array.from(confirmedReadingWords(words,complete,"Re-reading and this.")),words);
+ assert.equal(readingWordLessonRows([{kind:"list",parts:["this"]}],words).size,0);
  assert.ok(lesson.endsWith(JSON.stringify({passage,words:["re-reading","this"]})));
  assert.match(page,/aria-pressed=\{selectedWords\.includes\(word\.toLowerCase\(\)\)\}/);
- assert.match(page,/if\(!canSend\|\|!visibleReading\|\|!selectedWords\.length\)return/);
+ assert.match(page,/if\(!canSend\|\|voicePhase!=="idle"\|\|readingInput\.current\|\|!visibleReading\|\|!marks\.queued\|\|marks\.inFlight\)return/);
  assert.match(page,/const sendWordLesson=live\.sendText/);
- assert.match(page,/window\.setTimeout\(\(\)=>\{/);
- assert.match(page,/\},500\);\s*return\(\)=>window\.clearTimeout\(timer\)/);
- assert.match(page,/\[canSend,selectedWords,visibleReading,sendWordLesson,currentReplyId\]/);
- assert.doesNotMatch(page,/wordLessonTurn|marks\.pending/);
- assert.match(lesson,/do not wait for a reading attempt/);
- assert.match(page,/if\(sendWordLesson\(selectedReadingWordLesson\(visibleReading,words\),false\)\)/);
- assert.match(page,/words\.forEach\(word=>marks\.requested\.add\(word\)\)/);
+ assert.match(page,/onClick=\{queueWordLesson\}/);
+ assert.match(page,/noteReadingExchange\(\)\{[\s\S]*?queueWordLesson\(\)/);
+ assert.match(page,/confirmedReadingWords\(lesson\.words,lesson\.rows,turn\.output\|\|""\)/);
+ assert.match(page,/marks\.retries--;marks\.queued=true/);
+ assert.match(page,/data-testid="pronunciation-word-lessons"/);
+ assert.doesNotMatch(page,/marks\.requested\.add/);
  assert.match(page,/passageRef\.current=next;\s*resetWordMarks\(\)/);
 });
