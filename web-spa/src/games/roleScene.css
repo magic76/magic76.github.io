@@ -24,3 +24,16 @@
 .role-scene-news .role-scene-cast>div.is-speaking{border-color:#ff9d8e;background:#512e32}
 .role-scene-news .role-scene-lines strong,.role-scene-news .role-scene-cast span{color:#ffb3a7}
 .role-scene-news .role-scene-primary{background:#a43c37;border-color:#dc7771}
+
+.role-scene{box-sizing:border-box;min-width:0}
+.role-scene-setup{display:grid;gap:12px;min-width:0}
+.role-scene-setup label{display:grid;gap:6px;color:#d5d5df;font-size:13px;min-width:0}
+.role-scene-setup select,.role-scene-setup textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+.role-scene-setup textarea{font:inherit;color:inherit;background:#252731;border:1px solid #444652;border-radius:10px;padding:10px;resize:vertical}
+.role-scene-setup p,.role-scene-setup small{color:#c0c1cc;line-height:1.55;font-size:13px}
+.role-scene-preview{padding:14px;background:#252731;border:1px solid #444652;border-radius:12px;display:grid;gap:6px}
+.role-scene-setup details{border:1px solid #444652;border-radius:12px;padding:10px}
+.role-scene-setup details>div{padding:8px 0}
+.role-scene-setup summary{cursor:pointer;color:#e5e1f0}
+.role-scene-setup-actions{display:flex;gap:8px;flex-wrap:wrap}
+.role-scene button:focus-visible,.role-scene select:focus-visible,.role-scene input:focus-visible,.role-scene textarea:focus-visible,.role-scene summary:focus-visible,.role-scene-lines:focus-visible{outline:2px solid #c9adff;outline-offset:2px}
