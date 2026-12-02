@@ -8,6 +8,7 @@ import {useTeacherStore} from "../store/teacherStore";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {trackUsageEvent} from "../analytics/usage";
 import type {RoleSceneSpec} from "./roleScenePlans";
+import {SceneRoleIcon} from "./SceneRoleIcon";
 import "./roleScene.css";
 
 const sceneLanguages=TARGET_LANGUAGES.map(item=>({...item,spoken:item.code==="zh"?"Traditional Chinese (Taiwan)":item.spoken}));
@@ -141,19 +142,26 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
  const backToSetup=()=>{stop();setStatus("idle");setLines([]);setNotice("");setAnswer("")};
  const playNext=()=>{if(!run.current&&hasKey&&!startDisabled&&nextScene)void start(nextScene())};
  const startLabel=game==="nonsense"?L("開始直播","Go live"):L("開庭","Open court");
- return <section className={"role-scene"+(game==="nonsense"?" role-scene-news":"")} aria-label={L("多角色 AI 演出","Multi-role AI scene")}>
-  {game==="nonsense"&&<p className="role-scene-news-label">{L("虛構新聞 · 即興娛樂","FICTIONAL NEWS · IMPROV")}</p>}
-  {status==="idle"?<div className="role-scene-setup">{setup}</div>:<h2>{title}</h2>}
-  <p>{L("AI 自動演出，你可以只聽，或隨時用語音、文字加入。單場最多 3 分鐘。","The cast performs automatically. Listen or join by voice or text. Up to three minutes per scene.")}</p>
+ return <section className={"role-scene"+(game==="nonsense"?" role-scene-news":"")+(status!=="idle"?" role-scene--stage":"")} aria-label={L("多角色 AI 演出","Multi-role AI scene")}>
+  {status==="idle"&&game==="nonsense"&&<p className="role-scene-news-label">{L("虛構新聞 · 即興娛樂","FICTIONAL NEWS · IMPROV")}</p>}
+  {status==="idle"?<div className="role-scene-setup">{setup}</div>:<div className="role-scene-heading"><h2>{title}</h2>{game==="nonsense"&&<span className="role-scene-fiction">{L("虛構","Fiction")}</span>}</div>}
+  {status==="idle"&&<p>{L("旁聽或隨時插話 · 單場最多 3 分鐘","Listen or join in · Up to 3 minutes")}</p>}
   {status!=="idle"&&<>
-  <div className="role-scene-cast">{roles.map((role,index)=><div key={role.name} className={speaker===index?"is-speaking":""}><span aria-hidden="true">{(game==="nonsense"?["🎙","🎥"]:["◉","◆","▲"])[index]}</span><strong>{role.name}</strong><small>{speaker===index?L("發言中","Speaking"):L("角色","Cast")}</small></div>)}</div>
+  <div className="role-scene-cast" role="group" aria-label={L("演出角色","Cast")}>{roles.map((role,index)=>{
+   const speaking=speaker===index&&(status==="talking"||status==="waiting");
+   return <div key={role.name} className={"role-scene-actor role-scene-actor--"+index+(speaking?" is-speaking":"")}>
+    <SceneRoleIcon game={game} index={index}/>
+    <strong>{role.name}</strong>
+    {speaking&&<span className="role-scene-speaking" aria-label={L("發言中","Speaking")}><span/><span/><span/></span>}
+   </div>;
+  })}</div>
   <div ref={transcript} className="role-scene-lines" role="log" tabIndex={0} aria-live="polite">
    {lines.map((line,i)=><p key={i}><strong>{line.speaker}</strong> {line.text}{line.cut?" …":""}</p>)}
    {partial&&speaker>=0&&<p><strong>{roles[speaker].name}</strong> {partial}</p>}
-   {!lines.length&&!partial&&<p>{status==="connecting"?L("正在連線各角色…","Connecting the cast…"):L("準備開始","Ready to begin")}</p>}
+   {!lines.length&&!partial&&<p>{status==="connecting"?L("正在連線各角色…","Connecting the cast…"):status==="finished"?L("本場沒有字幕","No transcript for this scene"):L("等待發言…","Waiting for dialogue…")}</p>}
   </div>
   </>}
-  {notice&&<p role="status">{notice}</p>}
+  {notice&&<p className="role-scene-notice" role="status">{notice}</p>}
   {status==="idle"&&<label className="role-scene-language">{L("演出語言","Scene language")}
    <select value={languageCode} disabled={status!=="idle"} onChange={e=>{const chosen=sceneLanguages.find(item=>item.code===e.target.value);if(chosen)setLanguageCode(chosen.code)}}>
     {sceneLanguages.map(item=><option key={item.code} value={item.code}>{item.code==="zh"?L("繁體中文","Traditional Chinese"):L(item.value,item.spoken)}</option>)}
