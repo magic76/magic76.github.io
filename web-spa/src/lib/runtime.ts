@@ -34,6 +34,7 @@ export type LiveSessionOptions={
  onToolCall?:(call:{id?:string;name:string;args?:unknown})=>Record<string,unknown>;
  onToolsUnavailable?:()=>void;
  onToolDiagnostics?:(event:LiveToolDiagnostic)=>void;
+ onPromptSetup?:(setup:{model:string;voice:string;system:string;opening:string;tools:string[]})=>void;
  onStatus?:(value:string)=>void;onState?:(value:string)=>void;onSpeaking?:(value:boolean)=>void;
  turnWatchdog?:boolean;onTurnWatchdog?:(phase:"checking"|"no-transcript")=>void;
  onListeningPhase?:(phase:"speaking"|"waiting")=>void;onLocalUtteranceEnd?:()=>void;
@@ -145,4 +146,3 @@ export function addHistory(name:string,item:any){const id=item.id||Date.now(),li
 export function lastLive(name:string){try{return JSON.parse(localStorage.getItem("crew_live_last_"+name)||"null")}catch{return null}}
 export function saveLive(name:string,item:any){try{localStorage.setItem("crew_live_last_"+name,JSON.stringify(item))}catch{/* Storage is best effort. */}addHistory(name,item)}
 export function vocabularyLevel(){const s=Number(localStorage.getItem("crew_vocab_score")||50);return s<=20?"Pre-A1":s<=40?"A1":s<=60?"A2":s<=80?"B1":"B2+"}
-

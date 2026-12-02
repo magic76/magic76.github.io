@@ -79,6 +79,7 @@ function harness({
       ingestStudentReport: () => {}, personalMemoryEnabled: () => false,
     },
     "../teacher/speakingLevelMemory": { effectiveSpeakingLevel: () => "beginner" },
+    "./promptInspection": { promptSetupObserver: () => undefined },
     "./turnTiming": { turnTimingForLevel: () => undefined },
     "../lib/runtime": {
       geminiKey: () => "test-key",

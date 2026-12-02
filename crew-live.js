@@ -1680,7 +1680,7 @@
           // Older models and ordinary sessions preserve the exact original handshake.
           var inputLanguageCodes=model==="gemini-3.8-live"&&Array.isArray(self.options.inputLanguageCodes)
             ?Array.from(new Set(self.options.inputLanguageCodes.filter(function(code){return typeof code==="string"&&/^[a-z]{2}-[A-Z]{2}$/.test(code);}))).slice(0,2):[];
-          if(self.options.onToolDiagnostics||self.options.openingRequiresQuote===true){
+          if(self.options.onPromptSetup||self.options.onToolDiagnostics||self.options.openingRequiresQuote===true){
             attempt.toolNames=(self.options.tools||[]).flatMap(function(group){return (group.functionDeclarations||group.function_declarations||[]).map(function(tool){return tool.name;}).filter(function(name){return typeof name==="string";});});
           }
           socket.send(JSON.stringify({
@@ -1713,6 +1713,7 @@
               }
             }
           }));
+          if(self.options.onPromptSetup){try{self.options.onPromptSetup({model:model,voice:self.options.voice||"Kore",system:self.options.system||"你是 Crew 的 Live 助手。自然、簡短地對話。",opening:String(self.options.openingPrompt||""),tools:attempt.toolNames||[]});}catch(_){/* Optional local diagnostics must not affect setup. */}}
         }catch(error){
           failBeforeSetup(error,"setup-send-failed");
         }
