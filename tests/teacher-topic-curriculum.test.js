@@ -78,7 +78,8 @@ test("grammar overview prioritizes the next lesson and uses complete compact gri
  assert.match(css,/\.crew-grammar-extension \.crew-course-unit>summary\{min-height:48px;[^}]*minmax\(0,1fr\)/);
 });
 
-const explain={courseLesson:id=>ctx.TOPIC_LESSONS.find(lesson=>lesson.id===id),FREE_GRAMMAR_TOPICS:materials.FREE_GRAMMAR_TOPICS,topicCourseMaterial:materials.topicCourseMaterial};
+const grammarNotes={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/grammarReaderNotes.ts"),{mode:"strip"}).replace(/\bexport\s+(?=function)/g,"")+"\nthis.grammarReaderNote=grammarReaderNote",grammarNotes);
+const explain={grammarReaderNote:grammarNotes.grammarReaderNote,courseLesson:id=>ctx.TOPIC_LESSONS.find(lesson=>lesson.id===id),FREE_GRAMMAR_TOPICS:materials.FREE_GRAMMAR_TOPICS,topicCourseMaterial:materials.topicCourseMaterial};
 vm.runInNewContext(stripTypeScriptTypes(read("teacher/grammarExplanation.ts"),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=function)/g,"")+"\nObject.assign(this,{grammarExplanation,grammarExplainHref,grammarScroll,grammarExplanationPolicy})",explain);
 test("all 40 grammar topics resolve curated explanation context and canonical return routes",()=>{
  const topics=[...ctx.TOPIC_LESSONS.filter(lesson=>lesson.specialty==="grammar"),...materials.FREE_GRAMMAR_TOPICS];
@@ -86,6 +87,8 @@ test("all 40 grammar topics resolve curated explanation context and canonical re
  for(const topic of topics){
   const context=explain.grammarExplanation(topic.id);assert.ok(context,topic.id);
   assert.equal(context.material.ruleEn,materials.topicCourseMaterial(topic.id).ruleEn);
+  assert.ok(context.note?.every(value=>value.length>0),topic.id);
+  assert.match(explain.grammarExplanationPolicy(context),/Pattern:/);
   assert.equal(context.returnHref,"/teacher/course/grammar?"+(topic.specialty?"briefing=":"study=")+topic.id);
   assert.match(explain.grammarExplanationPolicy(context),/Explain the rule immediately/);
  }
