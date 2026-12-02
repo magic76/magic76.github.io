@@ -125,7 +125,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   return {
    system:scopedSystem+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
   openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
-   shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||conversationOpening(intent,"friend"),
+   shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||(dailyQuoteStarter||dailyTopicStarter? "Start a natural discussion of this app-selected topic, without speaking on behalf of the learner: "+(dailyQuoteStarter||dailyTopicStarter):"")||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall}),
   };
  };
@@ -184,7 +184,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   try{await live.stop(true)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"))}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
- useEffect(()=>{if(!geminiKey()||shortsPost||dailyLookupPending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,shortsPost,dailyLookupPending]);
+ useEffect(()=>{if(!geminiKey()||shortsPost||dailyLookupPending||selectedQuote&&!dailyQuoteStarter)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,shortsPost,dailyLookupPending,selectedQuote,dailyQuoteStarter]);
  useFriendBodyTheme(false);
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  useAuxiliaryLiveSession(active,false);
@@ -217,7 +217,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
  const homeStarters=showHomeStarters?(homeTopic
   ?[t("home:chatChoices.about",{topic:homeTopic.title}),t("home:chatChoices.fresh")]
   :[t("home:chatChoices.funny"),t("home:chatChoices.casual")]):[];
- const voiceStart=dailyLookupPending?<p role="status">{t("friendLive.preparingPost")}</p>:<>
+ const voiceStart=dailyLookupPending||selectedQuote&&!dailyQuoteStarter?<p role="status">{t("friendLive.preparingPost")}</p>:<>
   {shortsPost&&geminiKey()&&live.state==="idle"?<p className="friend-shorts-start-hint" role="status">{t("home:shorts.startVoiceHint",{name:friend.name})}</p>:null}
   {!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" learningFeedback precall friendMemory={undefined} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);await live.start(grant)}}/>
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate}/>

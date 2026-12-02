@@ -169,7 +169,7 @@ export function HomePortal({shortsFeed}:{shortsFeed?:ShortFeed|null}={}){
     <div className="crew-portal-invitation-meta">
      {!hasKey&&<div className="crew-portal-status-slot">
       {ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining!==null&&trial.remaining>0&&trial.seconds!==null&&<p className="crew-portal-remaining" role="status">{t("world.freeAllowance.voiceMinutes",{minutes:trial.remaining*trial.seconds/60})}</p>}
-      {ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0&&<p className="crew-portal-remaining" role="status">{t("world.freeAllowance.voiceExhausted")}</p>}
+      {ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0&&!(Number(trial.resumeUntil)>Date.now())&&<p className="crew-portal-remaining" role="status">{t("world.freeAllowance.voiceExhausted")}</p>}
       {ready&&!hasKey&&(!trial.resolved||!trial.enabled||trial.remaining===null||(trial.remaining>0&&trial.seconds===null))&&<p className="crew-portal-remaining" role="status">{t("world.freeAllowance.voiceCheck")}</p>}
      </div>}
      <div className="crew-portal-practice-holder">
