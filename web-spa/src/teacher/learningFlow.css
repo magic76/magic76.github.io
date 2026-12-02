@@ -203,3 +203,7 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-grammar-teacher-dock{position:fixed;z-index:69;right:20px;bottom:20px;width:min(360px,calc(100% - 32px));box-sizing:border-box}
 .crew-grammar-teacher-dock .btn{width:100%;min-height:48px;background:#171717;color:#fff;border-color:#171717;box-shadow:0 4px 16px #0003}
 @media(max-width:767px){.crew-grammar-teacher-dock{left:16px;right:16px;margin:auto;bottom:calc(var(--nav-h,68px) + 12px + env(safe-area-inset-bottom,0px));width:auto;max-width:620px}}
+.crew-grammar-reader .crew-grammar-pattern{background:var(--surface-alt,#f8f7fa);border:1px solid var(--line,#e7e5ee);border-radius:12px;padding:12px;font-weight:700;line-height:1.6;margin-bottom:18px}
+.crew-grammar-reader .crew-grammar-example{font-weight:600;margin-bottom:2px}
+.crew-grammar-reader .crew-grammar-translation{color:var(--muted,#667085);font-size:15px}
+.crew-grammar-before,.crew-grammar-after{flex:none;font-weight:700;color:var(--muted,#667085)}
