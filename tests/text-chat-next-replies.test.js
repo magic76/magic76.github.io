@@ -74,7 +74,7 @@ test('friend prompts cover Live and free Worker; teacher is not subject to the s
  const panel=read('web-spa/src/live/TextChatPanel.tsx');
  const live=read('web-spa/src/live/liveTextChat.ts');
  assert.match(panel,/sessionScope\.startsWith\("friend:"\)/);
- assert.match(panel,/const guestSystem=isFriend\?friendGuestSystem\(guestBase\+easyFriendTextReplyRule\(guestBase,isFriend\)\):guestBase/);
+ assert.match(panel,/const guestSystem=isFriend\?friendGuestSystem\(guestBase\+easyFriendTextReplyRule\(activeFriendMode,isFriend\)\):guestBase/);
  assert.match(panel,/status=>\{if\(mounted\.current\)setLiveStatus\(status\)\},isFriend/);
  assert.match(live,/this\.friendScope\?FRIEND_TEXT_INSTRUCTIONS:""/);
  assert.match(live,/this\.searchEnabled\?.*FRIEND_TEXT_INSTRUCTIONS/);
@@ -105,11 +105,13 @@ test('typing and safe fallback phrases are localized in all 11 voice namespaces'
  assert.match(css,/prefers-reduced-motion:reduce\)\{\.crew-text-typing-dots i\{animation:none/);
  assert.match(css,/min-height:44px/);
  assert.match(css,/\.crew-text-keyboard-open \.crew-text-next-replies\{display:none\}/);
- assert.match(next,/useTeacherStore\(state=>state\.friendChatMode\)/);
- assert.match(next,/modeFromFriendSystem\(system,storedMode\)/);
+ assert.match(panel,/useTeacherStore\(state=>state\.friendChatMode\)/);
+ assert.match(panel,/const activeFriendMode=friendMode\?\?storedFriendMode/);
+ assert.match(next,/useFriendNextReplyFallback\(mode:FriendReplyMode\)/);
+ assert.doesNotMatch(next,/modeFromFriendSystem/);
  assert.match(next,/friendFallbackPhrases\(code,mode,keys\.map\(key=>t\(key\)\)\)/);
  assert.doesNotMatch(next,/getFixedT\(/);
- assert.match(panel,/useFriendNextReplyFallback\(system\)/);
+ assert.match(panel,/useFriendNextReplyFallback\(activeFriendMode\)/);
  assert.match(panel,/nextReplies==="fallback"\?fallbackReplies:nextReplies/);
  assert.match(next,/onClick=\{\(\)=>onPick\(reply\)\}/);
  assert.ok(Buffer.byteLength(panel)<26000);
@@ -118,7 +120,7 @@ test('typing and safe fallback phrases are localized in all 11 voice namespaces'
 const fallbackSource=read('web-spa/src/live/friendReplyFallback.ts');
 const fallbackContext={};
 vm.runInNewContext(stripTypeScriptTypes(fallbackSource,{mode:'strip'}).replace(/^export /gm,'')+
- '\nObject.assign(this,{modeFromFriendSystem,friendFallbackPhrases});',fallbackContext);
+ '\nObject.assign(this,{friendFallbackPhrases});',fallbackContext);
 const {modeFromFriendSystem,friendFallbackPhrases}=fallbackContext;
 
 test('fallback uses the practiced language even if only the zh-TW voice namespace is loaded',()=>{
@@ -137,20 +139,14 @@ test('fallback uses the practiced language even if only the zh-TW voice namespac
  }
 });
 
-test('page-local mode directive wins over the persisted store and rerenders fallback',()=>{
+test('explicit page-local mode wins over the persisted store without parsing prompt prose',()=>{
  const ui=['多說一點。','為什麼？','換個話題。'];
- const directive=label=>'[CHARACTER] Zoe\n[FRIEND LANGUAGE CONTROL — '+label+', silent instruction] text';
- const native=directive('NATURAL SINGLE LANGUAGE');
- const immersion=directive('FULL IMMERSION');
- const bilingual=directive('TARGET CHAT WITH NATIVE HELP');
- assert.equal(modeFromFriendSystem(native,'immersion'),'natural');
- assert.equal(modeFromFriendSystem(immersion,'natural'),'immersion');
- assert.equal(modeFromFriendSystem(bilingual,'natural'),'bilingual');
- assert.equal(modeFromFriendSystem('no directive','immersion'),'immersion');
- const after=friendFallbackPhrases('en',modeFromFriendSystem(immersion,'natural'),ui);
+ const after=friendFallbackPhrases('en','immersion',ui);
  assert.deepEqual(Array.from(after),['Tell me more.','Why is that?','Let’s talk about something else.']);
- assert.deepEqual(Array.from(friendFallbackPhrases('en',modeFromFriendSystem(native,'immersion'),ui)),ui);
+ assert.deepEqual(Array.from(friendFallbackPhrases('en','natural',ui)),ui);
  const panel=read('web-spa/src/live/TextChatPanel.tsx');
+ assert.match(panel,/const activeFriendMode=friendMode\?\?storedFriendMode/);
+ assert.match(panel,/useFriendTextLearning\(activeFriendMode,sessionScope\)/);
  assert.match(panel,/setNextReplies\(isFriend\?\(replyFallback\|\|parsed\?\.replies\|\|"fallback"\):null\)/);
  assert.match(panel,/latestMessages\.current=saved;\s*setNextReplies\(null\)/);
   assert.doesNotMatch(panel,/saved\.at\(-1\)\?\.role==="assistant"\?\(replyFallback\|\|"fallback"\):null/);

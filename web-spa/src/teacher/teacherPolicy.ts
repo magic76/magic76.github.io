@@ -7,6 +7,7 @@ import{teacherLanguageGuidance}from"./teacherLanguageGuidance";
 import{buildAccentPrompt,buildPacePrompt}from"./teacherAccent";
 import {teacherLanguageRule} from "./teacherLanguage";
 import {naturalSpeechDelivery} from "../live/naturalSpeechDelivery.mjs";
+import {composePrompt} from "../live/composePrompt";
 export type TeacherSessionMode="tutor"|"roleplay";
 
 /** A conversational lesson, not the Friend persona or a continuous correction drill. */
@@ -44,18 +45,18 @@ export function roleplayInstruction(input:{language:string;scene:string;goals:st
 export function buildTeacherSessionPolicy(input:{language:string;scene:string;goals:string[];rolePrompt?:string;
  mode:TeacherSessionMode;profile:TeacherProfile;teachingMode:TeachingMode;
  conversationMode:ConversationMode;focus?:"pronunciation";languageStyle:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;level:string;nativeLanguage:NativeLanguage;learnerSpeakingLevel:LearnerSpeakingLevel}){
- if(input.mode==="roleplay")return [teacherLanguageRule(input.language,input.nativeLanguage,"immersion"),roleplayInstruction({...input,memory:buildRoleplayMemoryContext(input.language)}),buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent),buildPacePrompt(input.speakingPace),naturalSpeechDelivery("scene")].filter(Boolean).join("\n");
+ if(input.mode==="roleplay")return composePrompt([teacherLanguageRule(input.language,input.nativeLanguage,"immersion"),roleplayInstruction({...input,memory:buildRoleplayMemoryContext(input.language)}),buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent),buildPacePrompt(input.speakingPace),naturalSpeechDelivery("scene")]);
  const nativeLang=nativeLanguageName(input.nativeLanguage);
  const locale=buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent);
  // Dedicated reading instruction: do not inherit generic conversation
  // correction limits or the persona's casual-chat teaching strategy.
- if(input.focus==="pronunciation")return [
+ if(input.focus==="pronunciation")return composePrompt([
   teacherLanguageRule(input.language,input.nativeLanguage,input.teachingMode,input.learnerSpeakingLevel),
   teacherIdentityPrompt({...input.profile,personality:"Attentive, exacting, direct and respectful.",teachingStrategy:"Act as a professional pronunciation examiner: listen closely to actual learner audio and assess precise target-accent production. Strict evidence-based correction is the priority, not casual chat or encouragement. Apply the same pronunciation standard across learner levels; distinguish clear errors, supported refinements and uncertain evidence. Report every supported pronunciation issue without a pedagogical count limit."},false),
   "Target language: "+input.language+". Native language: "+nativeLang+". Initial reading difficulty: "+input.level+".",
   locale,buildPacePrompt(input.speakingPace),
   teacherLanguageGuidance(input.learnerSpeakingLevel,input.nativeLanguage,input.language,input.teachingMode)
- ].filter(Boolean).join("\n");
+ ]);
  const teaching=input.teachingMode==="beginner"?[
   "[TEACHING MODE: BEGINNER — native-language step-by-step support]",
   "Lead with brief explanations in "+nativeLang+" and model one very short, useful sentence in "+input.language+".",
@@ -83,7 +84,7 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
   "If the learner explicitly asks for corrections, give them; otherwise use selective teaching moments with plenty of speaking time.",
   teacherNaturalRhythmPrompt()
  ];
- return [
+ return composePrompt([
   teacherLanguageRule(input.language,input.nativeLanguage,input.teachingMode,input.learnerSpeakingLevel),
   "You are a Crew Teacher language tutor.",teacherIdentityPrompt(input.profile),
   "Target language: "+input.language+". Estimated vocabulary level: "+input.level+". Follow demonstrated ability, not a fixed level label.",
@@ -106,5 +107,5 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
   verifiedTutorHistoryContext(input.profile.id,input.language),
   teacherLanguageRule(input.language,input.nativeLanguage,input.teachingMode,input.learnerSpeakingLevel),
   teacherLanguageGuidance(input.learnerSpeakingLevel,input.nativeLanguage,input.language,input.teachingMode)
- ].filter(Boolean).join("\n");
+ ]);
 }

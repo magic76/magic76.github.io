@@ -65,21 +65,20 @@ test("Easy friend prompt is short, first-three-turn capped, isolated from other 
  const fn=stripTypeScriptTypes(live.slice(start,end),{mode:"strip"}).replace(/^export /,"");
  const scope={};
  vm.runInNewContext(fn+"\nthis.make=easyFriendTextReplyRule;",scope);
- const easySystem="[FRIEND LANGUAGE CONTROL — TARGET CHAT WITH NATIVE HELP, silent instruction]";
- const rule=scope.make(easySystem,true);
+ const rule=scope.make("bilingual",true);
  assert.match(rule,/1-2 short sentences/);
  assert.match(rule,/common everyday words/);
  assert.match(rule,/No slang, idioms/);
  assert.match(rule,/ONE simple question/);
  assert.match(rule,/FIRST 3 assistant replies/);
  assert.match(rule,/no more than 20 English words/);
- for(const other of ["[FRIEND LANGUAGE CONTROL — NATURAL SINGLE LANGUAGE]","[FRIEND LANGUAGE CONTROL — FULL IMMERSION]","[TEACHER]"]){
+ for(const other of ["natural","immersion","[FRIEND LANGUAGE CONTROL — TARGET CHAT WITH NATIVE HELP, silent instruction]"]){
   assert.equal(scope.make(other,true),"",other);
  }
- assert.equal(scope.make(easySystem,false),"","teacher must not receive friend limitations");
- assert.match(live,/easyFriendTextReplyRule\(this\.system,this\.friendScope\)/);
+ assert.equal(scope.make("bilingual",false),"","teacher must not receive friend limitations");
+ assert.match(live,/easyFriendTextReplyRule\(this\.friendMode,this\.friendScope\)/);
  const panel=read("web-spa/src/live/TextChatPanel.tsx");
- assert.match(panel,/friendGuestSystem\(guestBase\+easyFriendTextReplyRule\(guestBase,isFriend\)\)/,
+ assert.match(panel,/friendGuestSystem\(guestBase\+easyFriendTextReplyRule\(activeFriendMode,isFriend\)\)/,
   "guest system is trimmed AFTER Easy is appended, preserving the 6000-char Worker cap");
  assert.ok(Buffer.byteLength(panel)<26000);
 });
