@@ -25,9 +25,3 @@ test("course summary and next lesson read each progress record only once",()=>{
  records[scored].b1={completed:true,stars:1};
  once(()=>p.nextUnlockedLesson("b").id,"b2");
 });
-
-test("daily review reads a single vocabulary snapshot",()=>{
- const source=fs.readFileSync("web-spa/src/teacher/DailySelfStudyPanel.tsx","utf8");
- assert.match(source,/const snapshot=vocabProgressSnapshot\("en"\)/);
- assert.doesNotMatch(source,/\bvocabProgress\(/);
-});

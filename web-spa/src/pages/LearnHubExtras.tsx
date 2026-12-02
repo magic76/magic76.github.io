@@ -1,6 +1,6 @@
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
-import {lazy,Suspense,useEffect,useState} from "react";
+import {useEffect,useState} from "react";
 import type {CourseLesson} from "../teacher/courseTypes";
 import {courseDisplayTitle,courseDisplayDescription} from "../teacher/courseLocale";
 import {liveCourseCopy,liveCourseHref} from "../teacher/liveCourseGuide";
@@ -11,7 +11,6 @@ import {dueDeckItems,learningDeck} from "../teacher/learningDeck";
 import {learningLanguageCode} from "../teacher/learningLanguages";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {AiTalkLabEntry} from "../labs/AiTalkLabEntry";
-const DailySelfStudyPanel=lazy(()=>import("../teacher/DailySelfStudyPanel").then(m=>({default:m.DailySelfStudyPanel})));
 
 type Tool={to:string;title:string;desc:string;icon:IconName};
 export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:string}){
@@ -50,10 +49,6 @@ export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:s
    <Link to="/teacher/course"><Icon name="messages-square"/><span>{zh?"情境課程":ja?"シーン別レッスン":"Scenario lessons"}</span></Link>
    {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link key={tool.to} to={tool.to}><Icon name={tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"}/><span>{tool.title}</span></Link>)}
   </nav>
-  <Suspense fallback={<section aria-busy="true" className="section panel"><p className="meta" role="status">{t("common:loading")}</p></section>}>
-   {englishSelfStudy&&<DailySelfStudyPanel locale={locale}/>}
-  </Suspense>
-  {englishSelfStudy&&<Link className="crew-learn-daily-speaking" to="/teacher/live?intent=review"><Icon name="mic"/><span><strong>{zh?"加練：跟老師口說":ja?"追加練習：講師と会話":"Optional: speaking with your teacher"}</strong><small>{zh?"把學過的內容用在對話中（不影響自學完成）":ja?"学んだ内容を会話で活用（自主学習の進捗とは別）":"Use what you learned in conversation (separate from self-study progress)"}</small></span></Link>}
   {englishSelfStudy&&<section aria-label={topicHeading}><h2>{topicHeading}</h2><div className="crew-section-grid crew-learn-tool-grid">{debateEntry}{[{id:"grammar",icon:"book" as IconName,zh:"英文文法",ja:"英文法",en:"Grammar",count:40},{id:"writing",icon:"chat" as IconName,zh:"寫作與發文",ja:"ライティング・投稿",en:"Writing & posts",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{zh?topic.zh:ja?topic.ja:topic.en}</strong><small>A1–B2 · {topic.count} {zh?"堂課":ja?"レッスン":"lessons"}</small></span></Link>)}</div></section>}
   <h2>{zh?"自主練習":ja?"自主学習":"Self-study"}</h2>
   <h3 className="crew-learn-group-heading">{zh?"語言基本功":ja?"基礎スキル":"Core skills"}</h3>
