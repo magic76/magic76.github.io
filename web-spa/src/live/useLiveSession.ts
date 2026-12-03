@@ -1,4 +1,5 @@
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
+import {promptSetupObserver} from "./promptInspection";
 import {useTeacherStore} from "../store/teacherStore";
 import {trackUsageEvent} from "../analytics/usage";
 import{ingestStudentReport,reportMemoryContext,getPersonalMemoryEpoch,personalMemoryEnabled}from"../teacher/studentMemory";
@@ -25,8 +26,9 @@ type Config={
  inputLanguageCodes?:LiveSessionOptions["inputLanguageCodes"];
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
  resolveSessionContext?:()=>{system:string;openingPrompt:string};
+ promptRoleId?:string;promptMode?:string;promptNativeLanguage?:string;
  protectOpening?:boolean;openingRequiresQuote?:boolean;manualReading?:boolean;
- language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
+ language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;roleplay?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
  onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
  onInputSpeech?:()=>void;
@@ -134,6 +136,7 @@ export function useLiveSession(config:Config){
  const [searchSources,setSearchSources]=useState<GroundingSource[]>([]),[searchUnavailable,setSearchUnavailable]=useState(false),[searchSuggestions,setSearchSuggestions]=useState("");
  const [micEnabled,setMicEnabled]=useState(false);
  const [openingProtected,setOpeningProtected]=useState(false);
+ const [openingProgress,setOpeningProgress]=useState<"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying">("idle");
  const [passageRequest,setPassageRequest]=useState<"idle"|"pending"|"ready"|"failed">("idle");
  const [muted,setMuted]=useState(false),[durationMs,setDurationMs]=useState(0),[report,setReport]=useState<Record<string,unknown>|null>(null);
  const [errorKind,setErrorKind]=useState<LiveErrorKind>(null),[visionSending,setVisionSending]=useState(false),[lastImage,setLastImage]=useState<LiveImage|null>(null),[visionError,setVisionError]=useState("");
@@ -220,6 +223,22 @@ export function useLiveSession(config:Config){
   attemptRef.current=attempt;
   const isActive=()=>attempt.active&&attemptRef.current===attempt;
   const memoryConfig=configRef.current;
+  const timingRole=textOnly?null:memoryConfig.pageKey==="teacher"?"teacher":memoryConfig.pageKey==="teacher_pronunciation"?"reading":null;
+  const clock=()=>{try{return timingRole?performance.now():undefined}catch{return undefined}};
+  const startAt=clock();
+  let connectingAt:number|undefined,readyAt:number|undefined;
+  let firstAudio=false;
+  const timing=(stage:string,from:number|undefined)=>{
+   if(!timingRole||from===undefined)return;
+   try{
+    const name="koolo:voice:"+timingRole+":"+stage;
+    performance.clearMeasures(name);performance.measure(name,{start:from,end:performance.now()});
+   }catch{/* User Timing is optional and never blocks the session. */}
+  };
+  const markReady=()=>{
+   if(readyAt!==undefined)return;
+   readyAt=clock();timing("connect",connectingAt);timing("start-to-ready",startAt);
+  };
   if(memoryConfig.pageKey==="teacher_pronunciation"&&memoryConfig.onReadingDebug){try{memoryConfig.onReadingDebug({kind:"session-start"})}catch{/* local observer */}}
   const guestMemory=Boolean(grant?.friendMemory===true&&memoryConfig.sessionKind==="friend"&&memoryConfig.guestFriendMemory);
   const guestMemoryTools=memoryConfig.guestMemoryTools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>tool.name==="save_friend_memory"):[]);
@@ -234,8 +253,10 @@ export function useLiveSession(config:Config){
    feedbackQueue.current=createLearningFeedbackQueue();
    memoryConfig.onMemorySessionStart?.();
   try{
+   const runtimeAt=clock();
    await ensureLive();
    if(!isActive())return;
+   timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
    setReadingPhase("ready");guestModeRef.current=Boolean(grant);setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
    guestWrapUpSentRef.current=false;setGuestExpired(false);
@@ -346,11 +367,14 @@ export function useLiveSession(config:Config){
     system:sessionContext.system+visualPolicy+(feedbackAllowed?LEARNING_FEEDBACK_POLICY+" Learning language: "+(memoryConfig.language||"")+"; explanation language: "+(memoryConfig.nativeLanguage||"en")+".":"")+(tabooSession?(tabooDirectGuess
      ?"\n[TABOO DIRECT GUESS] Speak "+tabooTongue+" only. For raw learner descriptions, make ONE clear, concise guess in varied natural "+tabooTongue+". No reaction before the guess, no second sentence, and never announce correctness. On verified cues follow the game result."
      :"\n[TABOO GAME SPEECH OVERRIDE] All game speech must be in "+tabooTongue+". After a verified game cue, answer once and wait for the learner. Do not generate your own clue questions or repeat the same question. Raw player speech is processed by the game engine, not by you."): ""),
+    onPromptSetup:promptSetupObserver(memoryConfig.pageKey,memoryConfig.sessionKind,memoryConfig.promptRoleId,memoryConfig.promptMode,memoryConfig.language,memoryConfig.promptNativeLanguage??memoryConfig.nativeLanguage),
     openingPrompt:sessionContext.openingPrompt,voice:configRef.current.voice,volume:volumeRef.current,
     protectOpening:configRef.current.protectOpening,
+    fastReadingOpening:configRef.current.pageKey==="teacher_pronunciation",
     openingRequiresQuote:configRef.current.openingRequiresQuote,
     requireOpeningAudio:configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.manualReading===true,
     onOpeningProtectionChange:value=>{if(isActive())setOpeningProtected(value)},
+    onOpeningProgress:(value:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>{if(isActive())setOpeningProgress(value)},
     onPassageRequestChange:value=>{if(isActive())setPassageRequest(value)},
     // Native Live Google Search is disabled: a server-side 1011 can close the audio session.
     // Grounding is fetched separately on explicit user actions, never in WebSocket setup.
@@ -374,14 +398,15 @@ export function useLiveSession(config:Config){
       if(!isActive())return;
      if(v==="connecting"||v==="error"){cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(v==="requesting-mic")setState("requesting-mic");
-     else if(v==="connecting"){setReadingPhase("ready");setOpeningProtected(false);setState("connecting")}
-     else if(v==="ready"){recordGuestConnect();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
+     else if(v==="connecting"){if(connectingAt===undefined&&readyAt===undefined)connectingAt=clock();setReadingPhase("ready");setOpeningProtected(false);setOpeningProgress("idle");setState("connecting")}
+     else if(v==="ready"){markReady();recordGuestConnect();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
      else if(v==="error"){recordGuestFailure();setState("ending")}
     },
     onSpeaking:v=>{
       if(!isActive())return;
      setState(v?"speaking":"listening");
      if(v){
+      if(!firstAudio){firstAudio=true;timing("ready-to-first-speaking",readyAt);timing("start-to-first-speaking",startAt);}
       recordGuestVoiceStage("audio");
       cancelRescue();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
       if(sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer()}
@@ -468,7 +493,7 @@ export function useLiveSession(config:Config){
        return;
       }
       recoveryRequestRef.current=true;
-      const roleplay=(!configRef.current.courseTeaching&&!!configRef.current.missions?.length)||/NOT a language tutor/.test(configRef.current.system);
+      const roleplay=configRef.current.roleplay??(!configRef.current.courseTeaching&&!!configRef.current.missions?.length);
       const prompt=configRef.current.sessionKind==="timeline"
        ?"[TIMELINE CONTINUITY — silent recovery] Continue the unfinished answer as the SAME fictional Mira at her selected age. Never become a tutor, switch age, reveal future life events or restart."
        :configRef.current.sessionKind==="friend"
@@ -549,6 +574,7 @@ export function useLiveSession(config:Config){
    }
    await session.start();
    if(!isActive()||!session.running)return;
+   if(session.ready)markReady();
    if(grant&&session.ready){recordGuestConnect();recordGuestVoiceStage("ready")}
    session.setVolume(volumeRef.current);setState("listening");setMicEnabled(!textOnly);
   }catch(e){
@@ -602,6 +628,8 @@ export function useLiveSession(config:Config){
  const finishReading=useCallback(()=>sessionRef.current?.finishReading?.()??false,[]);
  const sendControl=useCallback((text:string)=>sessionRef.current?.sendControl?.(text)??false,[]);
  const retryOpeningArticle=useCallback(()=>sessionRef.current?.retryOpeningArticle?.()??false,[]);
+ const retryOpening=useCallback(()=>sessionRef.current?.retryFastReadingOpening?.()??false,[]);
+ const skipOpening=useCallback(()=>sessionRef.current?.skipFastReadingOpening?.()??false,[]);
  const requestNextPassage=useCallback(()=>{
   const sent=sessionRef.current?.requestNextPassage?.()??false;
   if(!sent)setPassageRequest(previous=>previous==="pending"?previous:"failed");
@@ -674,7 +702,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
-
-

@@ -1,15 +1,13 @@
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
-import {friendFallbackPhrases,modeFromFriendSystem} from "./friendReplyFallback";
+import {friendFallbackPhrases,type FriendReplyMode} from "./friendReplyFallback";
 
 const keys=["textChat.followUps.more","textChat.followUps.why","textChat.followUps.change"] as const;
 /** In natural mode use the interface; otherwise use the practiced language. */
-export function useFriendNextReplyFallback(system:string):string[]{
+export function useFriendNextReplyFallback(mode:FriendReplyMode):string[]{
  const {t}=useTranslation("voice");
  const language=useTeacherStore(state=>state.targetLanguage);
- const storedMode=useTeacherStore(state=>state.friendChatMode);
- const mode=modeFromFriendSystem(system,storedMode);
  const code=TARGET_LANGUAGES.find(item=>item.value===language||item.code===language)?.code||"en";
  return friendFallbackPhrases(code,mode,keys.map(key=>t(key)));
 }

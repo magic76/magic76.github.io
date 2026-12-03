@@ -4,3 +4,4 @@ export const REVIEW_TEACHER_OPENING="[COACH CONTROL — review mode] Begin with 
 export const REVIEW_TEACHER_POLICY="Help the learner express this one skill in a new realistic situation. Ask a brief question first without giving the answer. "+
   "If they struggle, provide one small hint, then a concise model, then ask for another attempt without hints. "+
   "Never claim improvement, mastery or pronunciation quality without observable evidence. Keep the practice conversational.";
+export const TEACHER_CURRENT_FACTS="\n[CURRENT FACTS] Do not claim to have live web access. Only use fresh facts when verified context is explicitly provided. Otherwise explain you cannot verify the current news. Preserve teacher language and practice policies.";

@@ -9,7 +9,9 @@ function buildPolicy(){
  const js=stripTypeScriptTypes(source,{mode:"strip"})
   .replace(/^import.*;\s*$/gm,"")
   .replace(/\bexport\s+(?=function)/g,"");
+ const composePrompt=vm.runInNewContext(stripTypeScriptTypes(read("web-spa/src/live/composePrompt.ts"),{mode:"strip"}).replace(/^export /gm,"")+"\ncomposePrompt;");
  const context={
+  composePrompt,
   teacherIdentityPrompt:()=>"teacher identity",
   buildRoleplayMemoryContext:()=>"roleplay background",
   buildTutorMemoryContext:()=>"learner context",
@@ -19,6 +21,8 @@ function buildPolicy(){
   buildPacePrompt:()=>"",
   naturalSpeechDelivery:mode=>"[speech delivery: "+mode+"]",
   teacherLanguageRule:()=>"[CREW TEACHER SPOKEN LANGUAGE] Speak English unless support is needed.",
+  readingLanguageDirective:()=>"[READING LANGUAGE CONTROL] Invite reading and wait.",
+  targetSpokenLanguage:()=>"English",
   teacherLanguageGuidance:()=>"[CREW TEACHER LANGUAGE SCAFFOLDING] Use native language for explanation."
  };
  vm.runInNewContext(js+"\nthis.buildTeacherSessionPolicy=buildTeacherSessionPolicy;",context);
@@ -30,10 +34,12 @@ const input={language:"英文",scene:"日常生活",goals:[],mode:"tutor",profil
  level:"B1",nativeLanguage:"zh-TW"};
 test("natural chat reacts first and does not turn every utterance into a correction",()=>{
  const prompt=buildPolicy()(input);
+ assert.equal(prompt.split("[CREW TEACHER SPOKEN LANGUAGE]").length-1,1,"exact duplicate language rule is emitted only once");
  assert.match(prompt,/NATURAL CHAT/);
  assert.match(prompt,/FIRST respond to the learner's meaning/);
  assert.match(prompt,/Do NOT automatically correct, rewrite, grade/);
  assert.match(prompt,/offer ONE brief natural recast or model/);
+ assert.match(prompt,/use it for unsolicited corrections instead of speaking them/);
  assert.match(prompt,/TEACHER CONVERSATION RHYTHM/);
  assert.match(prompt,/NOT a casual friend/);
  assert.match(prompt,/do not wait for a serious misunderstanding/);
@@ -46,6 +52,8 @@ test("practice chat enables focused recasts without fabricating mistakes",()=>{
  const prompt=buildPolicy()({...input,conversationMode:"practice"});
  assert.match(prompt,/ACTIVE SPEAKING COACH/);
  assert.match(prompt,/do not invent an error/);
+ assert.match(prompt,/Teach the correction aloud in focused practice/);
+ assert.doesNotMatch(prompt,/local learning-feedback tool is enabled/);
  assert.doesNotMatch(prompt,/NATURAL CHAT/);
 });
 test("teaching mode changes language scaffold, not correction cadence",()=>{
@@ -111,6 +119,8 @@ test("all tutor language and conversation modes prioritize specific feedback ove
    assert.match(prompt,/When the same issue recurs within the session/);
    assert.match(prompt,/Respect an explicit request for no corrections/);
    assert.match(prompt,/takes priority over any persona-specific encouragement/);
+   assert.match(prompt,/Use the configured correction channel/);
+   assert.match(prompt,/Do not infer pronunciation quality from a transcript/);
   }
  }
 });
@@ -118,4 +128,14 @@ test("immersive roleplay excludes tutor praise and correction policy",()=>{
  const prompt=buildPolicy()({...input,mode:"roleplay",conversationMode:"practice"});
  assert.doesNotMatch(prompt,/ACTIONABLE TEACHER FEEDBACK|PROACTIVE SPEAKING LOOP/);
  assert.match(prompt,/Never provide unsolicited corrections/);
+});
+
+test("reading policy never inherits the tutor's first-turn language scaffolding",()=>{
+ const build=buildPolicy();
+ for(const teachingMode of ["beginner","bilingual","immersion"]){
+  const reading=build({...input,focus:"pronunciation",teachingMode,conversationMode:"practice"});
+  assert.match(reading,/READING LANGUAGE CONTROL/);
+  assert.doesNotMatch(reading,/CREW TEACHER SPOKEN LANGUAGE|CREW TEACHER LANGUAGE SCAFFOLDING|ACTIVE SPEAKING COACH|TEACHER CONVERSATION RHYTHM/);
+  assert.match(build({...input,teachingMode}),/CREW TEACHER SPOKEN LANGUAGE/);
+ }
 });

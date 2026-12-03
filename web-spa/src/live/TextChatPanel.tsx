@@ -1,5 +1,5 @@
 import {trackUsageEvent as recordTextExchange} from "../analytics/usage";
-import {LiveTextConversation,easyFriendTextReplyRule} from "./liveTextChat";
+import {LiveTextConversation,composeGuestTextSystem} from "./liveTextChat";
 import {GUEST_TOKEN_ENDPOINT} from "../lib/guestTrial";
 import {GuestKeyRecovery} from "./GuestKeyRecovery";
 import {textChatByokMessage} from "./textChatByokMessage";
@@ -15,7 +15,7 @@ import {GroundingSources} from "./GroundingSources";
 import {TextChatStarters} from "./TextChatStarters";
 import {gameRoundContext,isGameRoundLink} from "./gameRoundHandoff";
 import {TextChatNextReplies,useFriendNextReplyFallback} from "./TextChatNextReplies";
-import {parseFriendReply,stripFriendReplyMeta,friendGuestSystem} from "./textChatReplies";
+import {parseFriendReply,stripFriendReplyMeta} from "./textChatReplies";
 import {useTextChatKeyboard} from "./textChatKeyboard";
 import type {GroundingSource} from "./grounding";
 import {useEffect,useRef,useState,type ReactNode} from "react";
@@ -27,11 +27,12 @@ import {PinyinHint} from "../teacher/PinyinHint";
 import {FriendAvatar} from "../friends/FriendAvatar";
 import {getCrewFriend} from "../friends/friendProfiles";
 import type {PinyinAidMode} from "../teacher/pinyinAid";
-import type {TeachingMode} from "../store/teacherStore";
+import {useTeacherStore,type TeachingMode} from "../store/teacherStore";
+import type {FriendChatLanguageMode} from "../friends/friendLanguage";
 import "./TextChatPanel.css";
 
 type Message={role:"user"|"assistant";text:string;sources?:GroundingSource[];searchSuggestions?:string};
-type Props={system:string;speaker:string;sessionScope?:string;english?:boolean;searchEnabled?:boolean;hint?:string;targetLanguage?:string;pinyinMode?:PinyinAidMode;teachingMode?:TeachingMode;firstStarter?:string;starters?:string[];showStarterWithHistory?:boolean;autoStarter?:string;replyFallback?:string[];shortsContext?:string;onExchange?:()=>void;completionFeedback?:ReactNode};
+type Props={system:string;speaker:string;sessionScope?:string;friendMode?:FriendChatLanguageMode;english?:boolean;searchEnabled?:boolean;hint?:string;targetLanguage?:string;pinyinMode?:PinyinAidMode;teachingMode?:TeachingMode;firstStarter?:string;starters?:string[];showStarterWithHistory?:boolean;autoStarter?:string;replyFallback?:string[];shortsContext?:string;onExchange?:()=>void;completionFeedback?:ReactNode};
 type GuestPhase="checking"|"ready"|"starting"|"active"|"unavailable"|"error"|"exhausted"|"paused";
 const GUEST_TEXT_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/text");
 const SESSION_STORAGE_KEY="crew_guest_text_session_v1";
@@ -44,7 +45,7 @@ function getSavedGuestSession(){
  try{sessionStorage.removeItem(SESSION_STORAGE_KEY)}catch{}
  return "";
 }
-export function TextChatPanel({system:baseSystem,speaker,sessionScope="",english=false,searchEnabled=false,hint,targetLanguage="",pinyinMode="auto",teachingMode="bilingual",firstStarter,starters,showStarterWithHistory=false,autoStarter,replyFallback,shortsContext,onExchange,completionFeedback}:Props){
+export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendMode,english=false,searchEnabled=false,hint,targetLanguage="",pinyinMode="auto",teachingMode="bilingual",firstStarter,starters,showStarterWithHistory=false,autoStarter,replyFallback,shortsContext,onExchange,completionFeedback}:Props){
  const shortsSystems=shortsContext?buildShortsTextSystems(baseSystem,shortsContext):null;
  const system=gameRoundContext(shortsSystems?.live||baseSystem,sessionScope);
  const [messages,setMessages]=useState<Message[]>([]);
@@ -61,8 +62,9 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",english
  const {t}=useTranslation("voice");
  const isFriend=sessionScope.startsWith("friend:");
  const chatFriend=isFriend?getCrewFriend(sessionScope.split(":")[1]):null;
- const learning=useFriendTextLearning(system,sessionScope);
- const fallbackReplies=useFriendNextReplyFallback(system);
+ const activeFriendMode=useTeacherStore(state=>isFriend?friendMode??state.friendChatMode:"natural");
+ const learning=useFriendTextLearning(activeFriendMode,sessionScope);
+ const fallbackReplies=useFriendNextReplyFallback(activeFriendMode);
  const [nextReplies,setNextReplies]=useState<string[]|"fallback"|null>(null);
  const [liveStatus,setLiveStatus]=useState("");
  const liveChat=useRef<LiveTextConversation|null>(null);
@@ -120,7 +122,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",english
  useEffect(()=>()=>{
   typingRef.current?.cancel();typingRef.current=null;
   liveChat.current?.close();liveChat.current=null;
- },[guestMode,system,searchEnabled]);
+ },[guestMode,system,searchEnabled,activeFriendMode]);
  useEffect(()=>{
   if(messages.length&&history.current)history.current.scrollTop=history.current.scrollHeight;
  },[messages.length,messages.at(-1)?.text.length,historyReady,nextReplies]);
@@ -228,7 +230,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",english
    if(key){
     if(!liveChat.current){
      liveChat.current=new LiveTextConversation(system,searchEnabled,
-     status=>{if(mounted.current)setLiveStatus(status)},isFriend);
+     status=>{if(mounted.current)setLiveStatus(status)},isFriend,activeFriendMode);
     }
     markDispatched();
     const answer=await liveChat.current.send(value,partial=>{
@@ -237,8 +239,7 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",english
     });
     reply=answer.text;sources=answer.sources;searchSuggestions=answer.searchSuggestions;
    }else{
-    const guestBase=shortsSystems?.guest??(isFriend?system:system.length>6000?system.slice(0,4800)+"\n"+system.slice(-1100):system);
-    const guestSystem=isFriend?friendGuestSystem(guestBase+easyFriendTextReplyRule(guestBase,isFriend)):guestBase;
+    const guestSystem=composeGuestTextSystem(system,shortsSystems?.guest,isFriend,activeFriendMode);
     const data=await sendGuestTextWithRenewal({
      token:guestPhase==="active"||guestPhase==="checking"?guestToken:"",
      acquire:startGuestText,

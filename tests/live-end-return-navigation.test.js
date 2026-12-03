@@ -31,7 +31,7 @@ test("teacher End uses local practice data without requesting a report or assess
 
 test("end control allows navigation on conversation pages without changing inline reading",()=>{
  const controls=source("web-spa/src/live/LiveControls.tsx");
- const reading=source("web-spa/src/teacher/PronunciationCoachView.tsx");
+ const reading=source("web-spa/src/teacher/PronunciationPage.tsx");
  const session=source("web-spa/src/live/useLiveSession.ts");
  assert.match(controls,/onEnd\?:\(\)=>void\|Promise<unknown>/);
  assert.match(controls,/onEnd\?onEnd\(\):live\.stop\(\)/);

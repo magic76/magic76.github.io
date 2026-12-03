@@ -487,5 +487,16 @@
       "familiar": "Dominado"
     },
     "readFailed": "No se pudieron leer tus frases guardadas."
+  },
+  "pronOpening": {
+    "preparingVoice": "El profesor está preparando la introducción…",
+    "slow": "El profesor tarda en responder. Seguimos esperando…",
+    "articleSlow": "El texto aún no aparece. Se reintentará una vez; también puedes hacerlo manualmente.",
+    "articleTimeout": "No llegó el texto en 25 segundos. Vuelve a intentarlo. Sin audio no hay puntuación.",
+    "audioTimeout": "El profesor no habló. Puedes leer ahora. Sin audio no hay puntuación.",
+    "retry": "Reintentar inicio",
+    "startReading": "Empezar a leer",
+    "retrying": "Se solicitó otro inicio. Seguimos esperando…",
+    "skipped": "Introducción omitida. Ya puedes leer."
   }
 }

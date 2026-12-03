@@ -1,8 +1,10 @@
 import type {CourseLesson} from "./courseTypes";
-import {courseDisplayMission} from "./courseLocale";
+import {use} from "react";
+import {loadTeacherCourse} from "./teacherCallMaterials";
 import {COURSE_STAGES,liveCourseCopy} from "./liveCourseGuide";
 
 export function LiveCourseProgress({lesson,locale,stage,canSend,send}:{lesson:CourseLesson;locale:string;stage:number|null;canSend:boolean;send:(text:string)=>boolean}){
+ const {courseDisplayMission}=use(loadTeacherCourse());
  const copy=liveCourseCopy(locale);
  if(lesson.specialty)copy.stages=locale.startsWith("zh")?["課前診斷","觀念講解","練習與糾錯","獨立應用","複習回饋"]:locale.startsWith("ja")?["理解度の確認","解説","練習と訂正","応用","振り返り"]:["Diagnosis","Explanation","Practice & correction","Independent application","Recap"];
  return <section className="teacher-live-course-progress" aria-label={copy.outline}>

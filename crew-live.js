@@ -241,6 +241,7 @@
     this.openingSettled=false;
     this.openingQuoteAccepted=false;
     this.openingDecision="pending";
+    this.fastOpeningDeadlineAt=0;
     // "received" means model PCM arrived; "started" is confirmed by the
     // output worklet. ScriptProcessor fallback can only confirm scheduling.
     this.firstAudioPlayback="none";
@@ -679,6 +680,11 @@
     this.validOutputSeen=true;
     this.currentTurnHadValidOutput=true;
     if(isAudio){
+      if(attempt.openingProtected&&this.options.fastReadingOpening){
+        attempt.fastOpeningAudioSeen=true;
+        this._fastOpeningClearStage(attempt);
+        this._fastOpeningProgress("spoken");
+      }
       this.currentTurnHadAudio=true;
       if(attempt.openingProtected&&this.options.requireOpeningAudio)this.openingSettled=true;
       if(this.firstAudioPlayback==="none")this.firstAudioPlayback="received";
@@ -707,6 +713,10 @@
       this._deps.clearTimeout(attempt.openingTimer);
       attempt.openingTimer=null;
     }
+    if(attempt.fastOpeningHardTimer!=null){
+      this._deps.clearTimeout(attempt.fastOpeningHardTimer);attempt.fastOpeningHardTimer=null;
+    }
+    this._fastOpeningClearStage(attempt);
     if(this.options.onOpeningProtectionChange)this.options.onOpeningProtectionChange(false);
   };
 
@@ -721,7 +731,8 @@
   // Keep microphone frames out of Live until the first article is accepted,
   // even after the opening timer ends or the transport reconnects.
   LiveSession.prototype._awaitsOpeningArticle=function(){
-    return !this.textOnly&&this.options.openingRequiresQuote===true&&!this.openingQuoteAccepted;
+    return !this.textOnly&&this.options.openingRequiresQuote===true&&!this.openingQuoteAccepted&&
+      !(this.activeAttempt&&this.activeAttempt.fastOpeningUnblocked);
   };
 
   var OPENING_ARTICLE_RETRY="The initial reading article has not been displayed. Now call render_reply with exactly one quote containing the full fresh paragraph for the requested topic and initial difficulty. Do not repeat the welcome. Briefly invite the learner to read after the tool succeeds.";
@@ -737,6 +748,8 @@
        attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||this.interruptPending||this._awaitsOpeningArticle())return false;
     attempt.nextPassagePending=true;
     attempt.nextPassageAccepted=false;
+    this.fastOpeningDeadlineAt=0;
+    attempt.fastOpeningAutoRetried=false;attempt.fastOpeningManualRetried=false;
     if(this.options.onPassageRequestChange)this.options.onPassageRequestChange("pending");
     this.openingSent=false;
     this.openingAttempts=0;
@@ -752,12 +765,128 @@
     this.openingSent=false;
     this.openingSettled=false;
     this.openingAttempts=0;
+    this.fastOpeningDeadlineAt=0;
+    attempt.fastOpeningAutoRetried=false;attempt.fastOpeningManualRetried=false;
     this._protectOpening(attempt);
     this._sendOpening(attempt,this._readingRetryPrompt(attempt));
     return this.openingSent;
   };
 
+
+  // Reading-only opening watchdog. Uses one absolute 25s deadline even when
+  // a quote arrives or the model needs an additional opening prompt.
+  LiveSession.prototype._fastOpeningProgress=function(phase){
+    if(this.options.onOpeningProgress)this.options.onOpeningProgress(phase);
+  };
+  LiveSession.prototype._fastOpeningHasPassage=function(attempt){
+    return attempt.nextPassagePending?!!attempt.nextPassageAccepted:(!this.options.openingRequiresQuote||this.openingQuoteAccepted);
+  };
+  LiveSession.prototype._fastOpeningClearStage=function(attempt){
+    ["fastOpeningSoftTimer","fastOpeningStageTimer"].forEach(function(key){
+      if(attempt[key]!=null){this._deps.clearTimeout(attempt[key]);attempt[key]=null;}
+    },this);
+  };
+  LiveSession.prototype._fastOpeningFinish=function(attempt){
+    if(!this._isActiveAttempt(attempt)||!attempt.openingProtected)return;
+    if(attempt.fastOpeningAudioSeen){
+      this.openingSettled=true;
+      this.openingDecision="spoken";
+      this._releaseOpeningProtection(attempt);
+      return;
+    }
+    var hasPassage=this._fastOpeningHasPassage(attempt);
+    this.openingSettled=true;
+    this.openingDecision=hasPassage?"opening-audio-timeout":"article-timeout";
+    attempt.fastOpeningUnblocked=true;
+    this._releaseOpeningProtection(attempt);
+    if(!this.currentTurnHadAudio&&!this.hasPendingPlayback()&&this.options.onSpeaking)this.options.onSpeaking(false);
+    this._fastOpeningProgress(hasPassage?"audio-timeout":"article-timeout");
+    this._status(hasPassage?"老師未開口，可以直接朗讀":"老師尚未顯示短文，請重新出題");
+  };
+  LiveSession.prototype._fastOpeningRetry=function(attempt,manual){
+    if(!this.ready||!this._isActiveAttempt(attempt)||!attempt.openingProtected||this.currentTurnHadAudio)return false;
+    var key=manual?"fastOpeningManualRetried":"fastOpeningAutoRetried";
+    if(attempt[key])return false;
+    attempt[key]=true;
+    this.openingSent=false;
+    this._sendOpening(attempt,this._fastOpeningHasPassage(attempt)
+      ?"The reading passage is already visible. Give one brief spoken invitation to read now. Do not generate another passage, assess speech or repeat a welcome."
+      :this._readingRetryPrompt(attempt));
+    if(manual)this._fastOpeningProgress("retrying");
+    return this.openingSent;
+  };
+  LiveSession.prototype.retryFastReadingOpening=function(){
+    var attempt=this.activeAttempt;
+    if(!this.options.fastReadingOpening||!this.ready||!this._isActiveAttempt(attempt))return false;
+    if(!attempt.openingProtected){
+      if(!this._fastOpeningHasPassage(attempt))return this.retryOpeningArticle();
+      this.openingSent=false;this.openingSettled=false;
+      this.fastOpeningDeadlineAt=0;
+      attempt.fastOpeningManualRetried=false;attempt.fastOpeningAutoRetried=false;
+      this._protectOpening(attempt);
+    }
+    return this._fastOpeningRetry(attempt,true);
+  };
+  LiveSession.prototype.skipFastReadingOpening=function(){
+    var attempt=this.activeAttempt;
+    if(!this.options.fastReadingOpening||!this.ready||!this._isActiveAttempt(attempt))return false;
+    if(attempt.openingProtected){
+      attempt.fastOpeningUnblocked=true;
+      this.openingSettled=true;
+      this.openingDecision="skipped";
+      this._releaseOpeningProtection(attempt);
+    }
+    this._fastOpeningProgress("skipped");
+    this._status("老師尚未開口，可直接朗讀；未收到語音不會評分");
+    return true;
+  };
+  LiveSession.prototype._fastOpeningArticleReady=function(attempt){
+    if(!this.options.fastReadingOpening||!attempt.openingProtected||!this._fastOpeningHasPassage(attempt)||attempt.fastOpeningAudioStage)return;
+    attempt.fastOpeningAudioStage=true;
+    this._fastOpeningClearStage(attempt);
+    if(attempt.fastOpeningAudioSeen)return;
+    var self=this,remaining=Math.max(0,this.fastOpeningDeadlineAt-this._deps.now());
+    this._fastOpeningProgress("voice-preparing");
+    attempt.fastOpeningSoftTimer=this._deps.setTimeout(function(){
+      if(self._isActiveAttempt(attempt)&&attempt.openingProtected&&!attempt.fastOpeningAudioSeen)self._fastOpeningProgress("slow");
+    },Math.min(8000,remaining));
+    attempt.fastOpeningStageTimer=this._deps.setTimeout(function(){
+      if(self._isActiveAttempt(attempt)&&attempt.openingProtected&&!attempt.fastOpeningAudioSeen){
+        self._fastOpeningProgress("slow");
+        self._fastOpeningRetry(attempt,false);
+      }
+    },Math.min(10000,remaining));
+  };
+  LiveSession.prototype._fastOpeningStart=function(attempt){
+    var self=this;
+    if(!this.fastOpeningDeadlineAt)this.fastOpeningDeadlineAt=this._deps.now()+25000;
+    var remaining=Math.max(0,this.fastOpeningDeadlineAt-this._deps.now());
+    attempt.fastOpeningAudioStage=false;
+    attempt.fastOpeningAudioSeen=false;
+    this._fastOpeningProgress("article-waiting");
+    attempt.fastOpeningHardTimer=this._deps.setTimeout(function(){self._fastOpeningFinish(attempt);},remaining);
+    if(this._fastOpeningHasPassage(attempt)){this._fastOpeningArticleReady(attempt);return;}
+    attempt.fastOpeningSoftTimer=this._deps.setTimeout(function(){
+      if(self._isActiveAttempt(attempt)&&attempt.openingProtected&&!self._fastOpeningHasPassage(attempt))self._fastOpeningProgress("slow");
+    },Math.min(8000,remaining));
+    attempt.fastOpeningStageTimer=this._deps.setTimeout(function(){
+      if(self._isActiveAttempt(attempt)&&attempt.openingProtected&&!self._fastOpeningHasPassage(attempt)){
+        self._fastOpeningProgress("article-slow");
+        self._fastOpeningRetry(attempt,false);
+      }
+    },Math.min(15000,remaining));
+  };
+
   LiveSession.prototype._protectOpening=function(attempt){
+    if(this.options.fastReadingOpening){
+      attempt.fastOpeningUnblocked=false;
+      attempt.openingProtected=true;
+      this.preSetupFrames=[];this.preSetupSamples=0;
+      this._fastOpeningStart(attempt);
+      if(this.options.onOpeningProtectionChange)this.options.onOpeningProtectionChange(true);
+      this._status("老師正在準備開場…");
+      return;
+    }
     if(attempt.openingTimer!=null)this._deps.clearTimeout(attempt.openingTimer);
     attempt.openingProtected=true;
     this.preSetupFrames=[];
@@ -1279,6 +1408,12 @@
         return;
       }
       attempt.readingToolPending=false;attempt.openingToolPending=false;
+      // Reading fast openings use stage timers, never the old 30s re-arm loops.
+      if(this.options.fastReadingOpening&&attempt.openingProtected&&!this.currentTurnHadAudio){
+        this.modelSpeaking=false;
+        if(this.options.onSpeaking)this.options.onSpeaking(false);
+        return;
+      }
       // A tool-only, transcript-only or empty opening is not spoken audio.
       // Retry only after the server has ended that turn, never overlap replies.
       if(attempt.openingProtected&&!attempt.nextPassagePending&&this.options.requireOpeningAudio&&!this.openingSettled&&!this.interruptPending){
@@ -1348,6 +1483,10 @@
         self.modelSpeaking=false;
         if(readingReviewed){attempt.readingPending=false;if(self.options.onReadingPhase)self.options.onReadingPhase("ready");}
         else if(attempt.readingPending)self._armTurnWatchdog(attempt);
+        if(self.options.fastReadingOpening&&attempt.openingProtected&&!self.openingSettled){
+          if(self.options.onSpeaking)self.options.onSpeaking(false);
+          return;
+        }
         if(attempt.openingProtected&&attempt.nextPassagePending&&!attempt.nextPassageAccepted&&self.openingAttempts<2){
           self.openingSent=false;
           self._protectOpening(attempt);
@@ -1430,10 +1569,14 @@
         if(self._hasReadingPassageTool(attempt)&&call.name==="show_reading_passage"&&result.ok===true&&result.displayed===true){
           self.openingQuoteAccepted=true;
           if(attempt.nextPassagePending)attempt.nextPassageAccepted=true;
+          self._fastOpeningArticleReady(attempt);
         }else if(!self._hasReadingPassageTool(attempt)&&self._expectsOpeningQuote(attempt)&&call.name==="render_reply"&&result.ok===true&&result.displayed===true&&
              call.args&&Array.isArray(call.args.blocks)&&call.args.blocks.some(function(block){
                return block&&block.kind==="quote"&&Array.isArray(block.parts)&&typeof block.parts[0]==="string"&&block.parts[0].trim();
-             }))self.openingQuoteAccepted=true;
+             })){
+               self.openingQuoteAccepted=true;
+               self._fastOpeningArticleReady(attempt);
+             }
         if(self.options.onReadingDebug&&(call.name==="render_reply"||call.name==="show_reading_passage")){
           self._readingDebug({kind:"tool",name:call.name,args:call.args,ok:result.ok===true,displayed:result.displayed===true,error:typeof result.error==="string"?result.error:undefined});
         }
@@ -1537,7 +1680,7 @@
           // Older models and ordinary sessions preserve the exact original handshake.
           var inputLanguageCodes=model==="gemini-3.8-live"&&Array.isArray(self.options.inputLanguageCodes)
             ?Array.from(new Set(self.options.inputLanguageCodes.filter(function(code){return typeof code==="string"&&/^[a-z]{2}-[A-Z]{2}$/.test(code);}))).slice(0,2):[];
-          if(self.options.onToolDiagnostics||self.options.openingRequiresQuote===true){
+          if(self.options.onPromptSetup||self.options.onToolDiagnostics||self.options.openingRequiresQuote===true){
             attempt.toolNames=(self.options.tools||[]).flatMap(function(group){return (group.functionDeclarations||group.function_declarations||[]).map(function(tool){return tool.name;}).filter(function(name){return typeof name==="string";});});
           }
           socket.send(JSON.stringify({
@@ -1570,6 +1713,7 @@
               }
             }
           }));
+          if(self.options.onPromptSetup){try{self.options.onPromptSetup({model:model,voice:self.options.voice||"Kore",system:self.options.system||"你是 Crew 的 Live 助手。自然、簡短地對話。",opening:String(self.options.openingPrompt||""),tools:attempt.toolNames||[]});}catch(_){/* Optional local diagnostics must not affect setup. */}}
         }catch(error){
           failBeforeSetup(error,"setup-send-failed");
         }
@@ -2341,6 +2485,7 @@
     this.openingSettled=false;
     this.openingQuoteAccepted=false;
     this.openingDecision="pending";
+    this.fastOpeningDeadlineAt=0;
     this.firstAudioPlayback="none";
     this.startedAt=this._deps.now();
     this.lastAudioSentAt=0;

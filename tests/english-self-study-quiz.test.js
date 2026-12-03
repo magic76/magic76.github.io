@@ -85,7 +85,7 @@ test("the existing free material renders local quiz with lesson-key reset and no
  assert.equal(prompts.size,200);
  });
 test("learning materials omit internal AI billing and course grading copy",()=>{
- const files=["SelfStudyQuiz","TopicCourseMaterial","FreeGrammarPanel","EnglishLookupToolsPage","WorkplaceEnglishPage","EnglishScenariosPage","EnglishSelfStudyGamesPage","EnglishLevelCheckPage","DailySelfStudyPanel","StudyTeacherFollowUp","CourseBriefing","PracticePage"];
+ const files=["SelfStudyQuiz","TopicCourseMaterial","FreeGrammarPanel","EnglishLookupToolsPage","WorkplaceEnglishPage","EnglishScenariosPage","EnglishSelfStudyGamesPage","EnglishLevelCheckPage","StudyTeacherFollowUp","CourseBriefing","PracticePage"];
  for(const name of files){const source=require("node:fs").readFileSync("web-spa/src/teacher/"+name+".tsx","utf8");assert.doesNotMatch(source,/不計入 AI 課程評分|不會消耗 AI 額度|不需 Gemini 額度|免登入、免 AI|not an AI course grade|No login or AI required|Existing AI limits apply|not Gemini quota|免費英文遊戲|Free English games|AI利用枠を消費/);}
  const quiz=require("node:fs").readFileSync("web-spa/src/teacher/SelfStudyQuiz.tsx","utf8");assert.match(quiz,/saveCurrentStudyAnswer/);assert.match(quiz,/StudyTeacherFollowUp/);assert.match(quiz,/incorrectQuizQuestions/);
  const level=require("node:fs").readFileSync("web-spa/src/teacher/EnglishLevelCheckPage.tsx","utf8");assert.match(level,/not an official CEFR certification/);

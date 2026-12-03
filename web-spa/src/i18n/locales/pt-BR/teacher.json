@@ -487,5 +487,16 @@
       "familiar": "Familiar"
     },
     "readFailed": "Não foi possível ler suas frases salvas."
+  },
+  "pronOpening": {
+    "preparingVoice": "O professor está preparando a abertura…",
+    "slow": "O professor está demorando para responder. Aguardando…",
+    "articleSlow": "O texto ainda não apareceu. Uma tentativa automática será feita; você também pode tentar.",
+    "articleTimeout": "O texto não chegou em 25 segundos. Tente novamente. Sem áudio não há nota.",
+    "audioTimeout": "O professor não falou. Você já pode ler. Sem áudio não há nota.",
+    "retry": "Tentar abertura novamente",
+    "startReading": "Começar a ler",
+    "retrying": "Nova tentativa solicitada. Aguardando…",
+    "skipped": "Abertura ignorada. Você já pode ler."
   }
 }

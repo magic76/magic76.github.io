@@ -22,10 +22,10 @@ test("study navigation keeps original routes and shares the same collection",()=
  const rendered=hub.slice(hub.indexOf('return <section className="crew-learn-tools"'));
  assert.match(hub,/const topicHeading=zh\?"專題教室與口說":ja\?"テーマ別レッスンとスピーキング":"Topic lessons & speaking";/);
  assert.doesNotMatch(hub,/debateAllowed|useAiTalkLabAccess|useAiTalkAvailability/);
- const ai=rendered.indexOf("{structuredCourses}"),daily=rendered.indexOf("<DailySelfStudyPanel"),topics=rendered.indexOf("aria-label={topicHeading}"),study=rendered.indexOf("自主練習");
- assert.ok(ai>=0&&daily>ai&&topics>daily&&study>topics);
+ const ai=rendered.indexOf("{structuredCourses}"),topics=rendered.indexOf("aria-label={topicHeading}"),study=rendered.indexOf("自主練習");
+ assert.ok(ai>=0&&topics>ai&&study>topics);
  assert.match(rendered,/crew-learn-teacher-shortcuts/);
- assert.match(rendered,/crew-learn-daily-speaking/);
+ assert.doesNotMatch(rendered,/DailySelfStudyPanel|crew-learn-daily-speaking/);
  for(const heading of ["語言基本功","情境與職場","測驗、遊戲與工具"])assert.ok(rendered.includes(heading));
  assert.doesNotMatch(hub,/免費專題教室|免費自主練習|Free topic lessons|Free self-study/);
  assert.match(rendered,/\{structuredCourses\}/);

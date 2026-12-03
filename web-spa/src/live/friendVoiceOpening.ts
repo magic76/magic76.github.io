@@ -1,13 +1,13 @@
 import {shortsOpeningHint,shortsQuestionOpeningHint} from "../teacher/shortsSocial";
 
 type Parts={
- name:string;languageDirective:string;shortsPost:boolean;
+ name:string;shortsPost:boolean;
  shortsHook:Parameters<typeof shortsOpeningHint>[0];selectedQuestion:string;
  lifeOpening:string;conversationHint:string;conversationStyle:string;creatureContext:string;
  returning:boolean;verifiedTopic:boolean;crossDay:boolean;
 };
 /** Fresh Live transport, enduring same-character relationship; never replay a raw transcript. */
-export function buildFriendVoiceOpening({name,languageDirective,shortsPost,shortsHook,selectedQuestion,lifeOpening,conversationHint,conversationStyle,creatureContext,returning,verifiedTopic,crossDay}:Parts){
+export function buildFriendVoiceOpening({name,shortsPost,shortsHook,selectedQuestion,lifeOpening,conversationHint,conversationStyle,creatureContext,returning,verifiedTopic,crossDay}:Parts){
  const opening=shortsPost
   ?"[FRIEND POST REACTION] You are continuing your own Crew Shorts fictional photo story. Start with a short, casual comment about the caption from the post context (not a generic greeting). Don't say you saw a real-world photo or claim this happened to the learner. Use one language per reply."+
    shortsOpeningHint(shortsHook)+shortsQuestionOpeningHint(selectedQuestion)
@@ -27,7 +27,7 @@ export function buildFriendVoiceOpening({name,languageDirective,shortsPost,short
    "If an explicit activity or handoff is supplied below, prioritize it over casual catch-up. "+
    "Use just one language throughout this reply.\n"+
    (lifeOpening||"")+"\n"+conversationHint;
- return opening+creatureContext+"\n"+languageDirective;
+ return opening+creatureContext;
 }
 
 export const CURRENT_FACTS="\n[CURRENT FACTS] Never claim to have live search in this audio session. Only discuss recent facts when verified context has been supplied. If none is supplied, say you cannot confirm the latest news. Stay a natural friend, not a tutor.";

@@ -22,16 +22,22 @@ test("HTML and route fallback share the loader without delaying a valid prerende
  assert.ok(cf.includes("const bootStyle=")&&cf.includes("const bootMarkup=")&&cf.includes("${bootStyle}"));
  assert.ok(cf.includes("+'</div>'+bootMarkup+'</body>'"));
  assert.match(app,/Suspense fallback=\{<KooloLoader label=\{t\("loading"\)\}/);
- assert.ok(app.indexOf("</Routes></Suspense>")<app.indexOf("<GlobalNav active="));
+ const routeEnd=app.indexOf("</ProductCatalogGateForPath></Suspense>");
+ assert.ok(routeEnd>app.indexOf("<Routes>")&&routeEnd<app.indexOf("<GlobalNav active="));
  assert.match(loader,/BASE_URL\+"brand\/koolo-loading\.svg"/);
- assert.match(loader,/role="status"/);
+ assert.match(loader,/role="status" aria-label=\{label\}/);
+ assert.doesNotMatch(loader,/<span>\{label\}<\/span>/);
+ assert.match(html,/<img src="\/brand\/koolo-loading\.svg" width="120" height="48" alt=""/);
+ assert.match(html,/\.koolo-boot-loader img \{ display:block; width:120px; height:48px; \}/);
+ assert.match(loader,/width=\{inline\?72:120\} height=\{inline\?29:48\}/);
+ assert.match(html,/\.koolo-boot-loader \{[^}]*background:#f7f8f6/);
  assert.match(css,/koolo-loader-reveal \.15s/);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 test("route loading is viewport centered without intercepting navigation; inline remains in flow",()=>{
  const css=read("web-spa/src/styles.css");
  assert.match(css,/\.koolo-loader\{[^}]*display:grid;place-items:center/);
- assert.match(css,/\.koolo-loader:not\(\.koolo-loader--inline\)\{position:fixed;inset:0;pointer-events:none\}/);
+ assert.match(css,/\.koolo-loader:not\(\.koolo-loader--inline\)\{position:fixed;inset:0;pointer-events:none;background:#f7f8f6\}/);
  assert.match(css,/\.koolo-loader--inline\{min-height:0;padding:12px\}/);
  assert.doesNotMatch(css,/\.koolo-loader\{[^}]*45s?vh/);
 });

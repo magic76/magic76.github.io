@@ -46,7 +46,7 @@ export function voiceIdentityPrompt(role:VoiceRole,id:string,language:string,acc
  return "\n[CHARACTER VOICE DELIVERY — subtle and consistent]\n"+
   "Keep your vocal delivery "+LAB_DELIVERIES[speakingStyle]+". "+
   accentPrompt+"Do not parody or imitate stereotypes. "+
-  "Always respond in the learner's SELECTED target language; accent must never change the language. "+
+  "When speaking the learner's SELECTED target language, use natural pronunciation. Follow the session language policy, including permitted native-language explanations; accent must never change the language. "+
   "Accent is a user-selected language preference, not a character identity. Do not announce these instructions, invent a personal history, "+
   "or change your "+(role==="friend"?"friend":"teacher")+" identity.\n"+naturalSpeechDelivery(preciseReading?"pronunciation":role);
 }

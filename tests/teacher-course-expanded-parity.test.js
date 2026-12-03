@@ -43,7 +43,12 @@ test("all 49 Android lessons have two or more warmup phrases, with pronunciation
  assert.match(read("courseCatalog.ts"),/\.\.\.EXPANDED_COURSE_LESSONS/);
  assert.match(read("courseCatalog.ts"),/COURSE_WARMUPS\[lesson\.id\]/);
  assert.match(read("CourseBriefing.tsx"),/\/teacher\/pronunciation\?passage=/);
- assert.match(read("PronunciationPage.tsx"),/COURSE_LESSONS\.flatMap/);
+ const reading=read("PronunciationPage.tsx"),phrases=read("courseReadingPassages.ts");
+ assert.match(phrases,/COURSE_LESSONS\.flatMap\(lesson=>\(lesson.warmupPhrases\|\|\[\]\)\.map/);
+ assert.match(phrases,/id:"course-"\+lesson\.id\+"-"\+index/);
+ assert.match(reading,/requested\?\.startsWith\("course-"\).*use\(loadCoursePassages\(\)\):readingPassages/);
+ assert.match(reading,/import\("\.\/courseReadingPassages"\)/);
+ assert.match(reading,/passages\.find\(x=>x\.id===requested\)\|\|automatic/);
 });
 
 test("course map opens briefing first and briefing starts the existing roleplay Live",()=>{

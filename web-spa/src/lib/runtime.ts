@@ -22,7 +22,9 @@ export type LiveSessionOptions={
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
  system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;
- protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
+ protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;fastReadingOpening?:boolean;
+ onOpeningProgress?:(phase:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>void;
+ onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  manualReading?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
@@ -32,6 +34,7 @@ export type LiveSessionOptions={
  onToolCall?:(call:{id?:string;name:string;args?:unknown})=>Record<string,unknown>;
  onToolsUnavailable?:()=>void;
  onToolDiagnostics?:(event:LiveToolDiagnostic)=>void;
+ onPromptSetup?:(setup:{model:string;voice:string;system:string;opening:string;tools:string[]})=>void;
  onStatus?:(value:string)=>void;onState?:(value:string)=>void;onSpeaking?:(value:boolean)=>void;
  turnWatchdog?:boolean;onTurnWatchdog?:(phase:"checking"|"no-transcript")=>void;
  onListeningPhase?:(phase:"speaking"|"waiting")=>void;onLocalUtteranceEnd?:()=>void;
@@ -46,7 +49,7 @@ export interface LiveSession{
  ready:boolean;running:boolean;model:string;micMuted:boolean;textOnly?:boolean;
  start():Promise<void>;stop(options?:Record<string,unknown>):Promise<void>;setVolume(value:number):void;
  beginReading?():boolean;finishReading?():boolean;
- toggleMic():void;enableMicrophone?():Promise<void>;interrupt():boolean;sendText(text:string,trackAsLearnerInput?:boolean):boolean;sendControl?(instruction:string):boolean;retryOpeningArticle?():boolean;requestNextPassage?():boolean;sendImage(image:unknown,options?:Record<string,unknown>):boolean;sendVideoFrame?(frame:unknown):boolean;
+ toggleMic():void;enableMicrophone?():Promise<void>;interrupt():boolean;sendText(text:string,trackAsLearnerInput?:boolean):boolean;sendControl?(instruction:string):boolean;retryOpeningArticle?():boolean;retryFastReadingOpening?():boolean;skipFastReadingOpening?():boolean;requestNextPassage?():boolean;sendImage(image:unknown,options?:Record<string,unknown>):boolean;sendVideoFrame?(frame:unknown):boolean;
  getDurationMs():number;
  getMicHealth?():{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number};
  getHealthSnapshot?():{socketState:number|null;audioContextState:string|null;micTrackState:string|null;bufferedBytes:number;lastAudioSentAgoMs:number|null;lastServerEventAgoMs:number|null;lastTranscriptAgoMs:number|null;lastModelOutputAgoMs:number|null};
@@ -61,11 +64,31 @@ declare global{interface Window{
  Astronomy?:any;Lunar?:any;
 }}
 const loaded=new Map<string,Promise<void>>();
-export function loadScript(src:string){
+function runtimeScriptUrl(src:string){
  // Only the known same-origin legacy runtime files have isolated TV copies.
  // Preserve the build-version query and never rewrite third-party scripts.
  if(typeof window!=="undefined"&&/^\/tv\/app(?:\/|$)/.test(window.location.pathname)&&
-  /^\/(?:crew|crew-live|crew-live-ui)\.js(?:\?|$)/.test(src))src="/tv/app"+src;
+  /^\/(?:crew|crew-live|crew-live-ui)\.js(?:\?|$)/.test(src))return "/tv/app"+src;
+ return src;
+}
+const liveScriptPath=()=>"/crew-live.js?v="+encodeURIComponent(currentBuild.buildId||"dev");
+const preloadedLiveScripts=new Set<string>();
+/** Fetch only. No script execution, microphone, token request or socket. */
+export function preloadLiveResources(){
+ if(typeof document==="undefined")return;
+ for(const path of ["/crew.js",liveScriptPath(),"/crew-live-ui.js"]){
+  const src=runtimeScriptUrl(path);
+  if(loaded.has(src)||preloadedLiveScripts.has(src))continue;
+  const link=document.createElement("link");
+  link.rel="preload";link.as="script";link.href=src;
+  link.setAttribute("fetchpriority","low");
+  link.onerror=()=>{preloadedLiveScripts.delete(src);link.remove()};
+  preloadedLiveScripts.add(src);
+  document.head.appendChild(link);
+ }
+}
+export function loadScript(src:string){
+ src=runtimeScriptUrl(src);
  if(loaded.has(src))return loaded.get(src)!;
  const p=new Promise<void>((resolve,reject)=>{
   const s=document.createElement("script");s.src=src;s.async=false;
@@ -93,8 +116,9 @@ async function requireLegacyGlobal<T>(name:string,load:()=>Promise<void>,read:()
 }
 export async function ensureCore(){await requireLegacyGlobal("CrewAI",()=>loadScript("/crew.js"),()=>window.CrewAI)}
 export async function ensureLive(){
+ preloadLiveResources();
  await ensureCore();
- await requireLegacyGlobal("CrewLive",()=>loadScript("/crew-live.js?v="+encodeURIComponent(currentBuild.buildId||"dev")),()=>window.CrewLive);
+ await requireLegacyGlobal("CrewLive",()=>loadScript(liveScriptPath()),()=>window.CrewLive);
  await requireLegacyGlobal("CrewLiveUI",()=>loadScript("/crew-live-ui.js"),()=>window.CrewLiveUI);
 }
 export async function ensureVision(){await ensureLive();if(!window.CrewDB)await loadScript("/features/shared/db.js");if(!window.CrewGeminiVision)await loadScript("/features/shared/gemini-vision.js")}
@@ -122,4 +146,3 @@ export function addHistory(name:string,item:any){const id=item.id||Date.now(),li
 export function lastLive(name:string){try{return JSON.parse(localStorage.getItem("crew_live_last_"+name)||"null")}catch{return null}}
 export function saveLive(name:string,item:any){try{localStorage.setItem("crew_live_last_"+name,JSON.stringify(item))}catch{/* Storage is best effort. */}addHistory(name,item)}
 export function vocabularyLevel(){const s=Number(localStorage.getItem("crew_vocab_score")||50);return s<=20?"Pre-A1":s<=40?"A1":s<=60?"A2":s<=80?"B1":"B2+"}
-

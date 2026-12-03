@@ -49,5 +49,6 @@ test("home entry and session overrides are wired and cannot overwrite saved mode
  assert.match(friend,/intent==="speak"&&saved==="natural"\?"bilingual":saved/);
  assert.match(friend,/conversationOpening\(intent,"friend"\)/);
  assert.match(teacher,/conversationOpening\(intent,"teacher"\)/);
- assert.match(teacher,/conversationMode:isGuidedCourse\|\|isReview\?"practice":intent==="continue"\?"natural":s\.conversationMode/);
+ assert.match(teacher,/const mode=isGuidedCourse\|\|isReview\?"practice":intent==="continue"\?"natural":s\.conversationMode/);
+ assert.match(teacher,/conversationMode:mode,/);
 });

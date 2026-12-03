@@ -8,7 +8,7 @@ function opening(overrides={}){
  const source=stripTypeScriptTypes(opener,{mode:"strip"}).replace(/^import .*;\r?\n/g,"").replace(/^export /gm,"");
  const context={shortsOpeningHint:()=>"[SHORTS HOOK]",shortsQuestionOpeningHint:()=>"[QUESTION]"};
  vm.runInNewContext(source+"\nthis.build=buildFriendVoiceOpening;",context);
- return context.build({name:"Zoe",languageDirective:"Speak Mandarin",shortsPost:false,shortsHook:null,
+ return "Speak Mandarin\n"+context.build({name:"Zoe",shortsPost:false,shortsHook:null,
   selectedQuestion:"",lifeOpening:"A new day",conversationHint:"Let's chat",conversationStyle:"one easy observation",creatureContext:"",
   returning:false,verifiedTopic:false,crossDay:false,...overrides});
 }
@@ -18,7 +18,7 @@ test("first verified visit does not manufacture prior conversations",()=>{
  assert.match(prompt,/no verified earlier two-sided conversation/i);
  assert.match(prompt,/without inventing familiarity/i);
  assert.match(prompt,/A new day/);
- assert.match(prompt,/Speak Mandarin/);
+ assert.equal(prompt.split("Speak Mandarin").length-1,1);
  assert.doesNotMatch(prompt,/Begin a NEW conversation|Introduce yourself naturally|\[PREVIOUS TEXT CHAT\]/);
 });
 test("returning voice learner is recognized without pretending topic recall",()=>{
@@ -45,7 +45,8 @@ test("Shorts and creature prompts still work without any saved transcript",()=>{
 });
 test("unified friend page never mounts recap or delays start waiting for one",()=>{
  assert.match(page,/clearLegacyFriendChats\(\)/);
- assert.match(page,/openingPrompt:languageDirective/);
+ assert.match(page,/openingPrompt:languageDirective\+"\\n"\+buildFriendVoiceOpening\(\{name:friend\.name,shortsPost:/);
+ assert.doesNotMatch(opener,/languageDirective/);
  assert.match(page,/<FriendUnifiedComposer live=\{live\}/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
  assert.doesNotMatch(page,/VoiceTextRecap|useVoiceTextRecap|voiceTextContext|voiceRecapReady/);
