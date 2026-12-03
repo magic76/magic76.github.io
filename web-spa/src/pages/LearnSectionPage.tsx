@@ -4,7 +4,6 @@ import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
 import {CurrentTeacherCard} from "../teacher/CurrentTeacherCard";
 import {LearnHubExtras} from "./LearnHubExtras";
-import {threeMinuteSpeakingPath} from "../teacher/threeMinuteSpeaking";
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
 import {localizedNativeName} from "../teacher/teacherLocale";
@@ -35,7 +34,6 @@ export function LearnSectionPage(){
   {to:"/teacher/pronunciation",icon:"mic" as IconName,title:tTeacher("learn.pronunciation"),desc:tTeacher("learn.pronunciationDesc")},
   {to:"/teacher/textbook",icon:"book" as IconName,title:tTeacher("learn.textbook"),desc:tTeacher("learn.textbookDesc")}
  ];
- const speakingPath=clientReady?threeMinuteSpeakingPath():"/friend/live?id=zoe&intent=speak";
  return <SectionFrame section="learn">
   <header className="crew-section-heading crew-learn-heading">
    <div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div>
@@ -43,7 +41,7 @@ export function LearnSectionPage(){
   </header>
   <CurrentTeacherCard/>
   <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
-  <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))} speakingPath={speakingPath}/></div>
+  <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
   <details className="crew-learn-progress-details" onToggle={event=>setProgressOpen(event.currentTarget.open)}>
    <summary>{tTeacher("my.kicker")}</summary>
    {progressOpen&&<div className="crew-learn-progress-content">

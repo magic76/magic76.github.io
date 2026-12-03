@@ -177,8 +177,8 @@
 .crew-section-learn .crew-section-focus-card{display:flex;flex-direction:column;align-items:stretch;gap:12px}
 .crew-section-learn .crew-section-focus-card .crew-action-primary{align-self:stretch;display:flex;align-items:center;justify-content:center;max-width:none;min-height:46px;margin-top:0}
 .crew-learn-focus-secondary{display:flex;align-items:center;gap:16px;flex-wrap:wrap;grid-column:1/-1}
-.crew-learn-focus-secondary a,.crew-learn-secondary-links a{font-size:13px;color:var(--accent);text-decoration:none;padding:7px 0}
-.crew-learn-focus-secondary a:focus-visible,.crew-learn-secondary-links a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.crew-learn-focus-secondary a{font-size:13px;color:var(--accent);text-decoration:none;padding:7px 0}
+.crew-learn-focus-secondary a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .crew-learn-focus-progress{grid-column:1/-1;min-width:0}
 .crew-learn-focus-progress .crew-today-learning.compact{background:rgba(255,255,255,.55);padding:12px 14px}
 .crew-section-learn .crew-learn-tools{margin-top:0}
@@ -188,14 +188,9 @@
 .crew-learn-scenario .crew-section-card-copy strong{font-size:16px;line-height:1.4}
 .crew-learn-scenario .crew-section-card-copy small{font-size:13px;line-height:1.5}
 .crew-section-learn .crew-learn-tool{background:var(--surface);box-shadow:none;opacity:.94}
-.crew-learn-secondary-links{display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:11px;padding:4px 0}
-.crew-learn-secondary-links a{display:inline-flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;max-width:100%}
-.crew-learn-secondary-links a svg{display:block;width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none}
-.crew-learn-secondary-links a span{min-width:0;overflow-wrap:anywhere}
 .crew-section-chat .crew-daily-intents{margin-top:20px}
 .crew-learn-back-small{display:inline-flex;min-height:40px;align-items:center;color:var(--accent);font-size:13px;text-decoration:none;margin-bottom:10px}
 .crew-course-track-card{gap:10px;justify-content:space-between}
-@media(max-width:600px){.crew-learn-secondary-links{gap:5px 14px}}
 /* Contract-compatible friend shortcuts remain intentionally quiet on /teacher.
    /chat owns the full conversational entry experience. */
 .crew-practice-friend-links{padding-block:8px}
@@ -298,14 +293,13 @@
  .crew-section-learn>.crew-learn-native-help{display:block;margin:0;font-size:12px;line-height:1.4;color:var(--muted)}
 }
 
-.crew-live-course-recommendation{display:grid;gap:2px;min-width:0}.crew-live-course-recommendation .crew-learn-scenario{border-color:var(--accent);min-height:80px}.crew-live-course-browse{display:flex;justify-content:flex-end;align-items:center;min-height:44px;font-size:13px;color:var(--accent);text-decoration:none}.crew-live-course-browse:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.crew-live-course-recommendation{display:grid;gap:2px;min-width:0}.crew-live-course-recommendation .crew-learn-scenario{border-color:var(--accent);min-height:80px}
 
 /* Teacher-first learning hierarchy; no changes to shared app chrome. */
 .crew-learn-teacher-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 6px}
 .crew-learn-teacher-shortcuts a{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none;font-size:13px;overflow-wrap:anywhere}
 .crew-learn-teacher-shortcuts a svg{width:28px;height:28px;box-sizing:border-box;padding:4px;border-radius:8px;background:var(--accent-soft);flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-teacher-shortcuts a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.crew-learn-group-heading{font-size:13px;color:var(--muted);font-weight:650;margin:4px 0 0}
 @media(max-width:700px){.crew-learn-teacher-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Featured AI read-aloud entry: breathe only the decorative border, never the content. */

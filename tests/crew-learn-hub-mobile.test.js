@@ -42,29 +42,14 @@ test("Existing Learn center deep link redirects to the canonical dashboard",()=>
 });
 
 
-test("Friend speaking remains a compact secondary link with language-gated destinations and bounded icons",()=>{
- const source=read("web-spa/src/pages/LearnHubExtras.tsx");
- const css=read("web-spa/src/pages/crewSections.css");
- const nav=source.match(/<nav className="crew-learn-secondary-links"[\s\S]*?<\/nav>/);
- assert.ok(nav);
- for(const [destination,icon] of [['to={speakingPath}','chat'],['to="/teacher/reports"','history'],['to="/settings#settings-learning"','settings']]){
-  assert.ok(nav[0].includes(destination+'><Icon name="'+icon+'"/><span>'));
- }
- // Three static entries plus up to two language-dependent tool links.
- assert.equal((nav[0].match(/<Link /g)||[]).length,4);
- assert.match(nav[0],/tools\.filter\(tool=>tool\.to==="\/teacher\/textbook"\|\|\(englishSelfStudy&&tool\.to==="\/teacher\/pronunciation"\)\)\.map\(tool=><Link key=\{tool\.to\} to=\{tool\.to\}/);
- assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?to="\/teacher\/course"[\s\S]*?<\/nav>/);
- assert.match(source,/<Link className="crew-section-card crew-learn-tool" to="\/teacher\/reading-library"><span className="crew-section-card-icon"><Icon name="book"/);
- assert.doesNotMatch(nav[0],/\/teacher\/course/);
- assert.doesNotMatch(source,/className="crew-learn-three-minute"/);
- assert.match(css,/\.crew-learn-secondary-links a\{display:inline-flex;align-items:center;gap:6px;min-height:44px/);
- assert.match(css,/\.crew-learn-secondary-links a svg\{display:block;width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none/);
- const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
- // Base learning cards are language-gated; listening/phrasebook and board
- // now live in dedicated extras rather than duplicate global navigation entries.
- for(const [route,icon] of [['vocabulary','cards'],['pronunciation','mic'],['textbook','book']]){
-  assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
- }
+test("Learn removes duplicate secondary shortcuts while preserving canonical destinations and language gates",()=>{
+ const source=read("web-spa/src/pages/LearnHubExtras.tsx"),hub=read("web-spa/src/pages/LearnSectionPage.tsx");
+ const me=read("web-spa/src/pages/MeSectionPage.tsx"),snapshot=read("web-spa/src/teacher/LearningSnapshot.tsx");
+ assert.doesNotMatch(source,/crew-learn-secondary-links|speakingPath|crew-learn-three-minute/);
+ assert.match(me,/to:"\/settings"/);assert.match(me,/to:"\/teacher\/reports"/);
+ assert.match(snapshot,/to="\/teacher\/reports"/);
+ assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?<\/nav>/);
+ for(const [route,icon] of [['vocabulary','cards'],['pronunciation','mic'],['textbook','book']])assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
  assert.match(source,/to="\/teacher\/phrasebook\?view=listening"/);
  assert.match(hub,/LearnHubExtras tools=\{learnTools\.filter\(tool=>learningRouteAvailable\(tool\.to,shownTarget\)\)\}/);
  assert.match(hub,/<p className="meta crew-learn-native-help" role="note">\{shownHint\}<\/p>/);
@@ -133,27 +118,22 @@ test("Vertical Learn tool cards override horizontal tracks and omit decorative a
  assert.doesNotMatch(source.slice(0,source.indexOf("export function")),/<Arrow\b/);
 });
 
-test("Scenario lessons have one independent full-width entry before the practice grid",()=>{
- const source=read("web-spa/src/pages/LearnHubExtras.tsx");
- const css=read("web-spa/src/pages/crewSections.css");
- assert.match(source,/<Link className="crew-section-card crew-learn-scenario" to="\/teacher\/course">[\s\S]*?learn\.courseDesc[\s\S]*?<\/Link>/);
- // One browse link and one mutually exclusive fallback in structured courses;
- // the teacher shortcut is a separate deliberate navigation entry.
- const structured=source.slice(source.indexOf("const structuredCourses="),source.indexOf("return <section"));
- assert.equal((structured.match(/to="\/teacher\/course"/g)||[]).length,2);
- assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,3);
- assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<Link to="\/teacher\/course"><Icon name="messages-square"\/>[\s\S]*?<\/nav>/);
+test("English scenarios have one material entry and retain AI course navigation",()=>{
+ const source=read("web-spa/src/pages/LearnHubExtras.tsx"),scenarios=read("web-spa/src/teacher/EnglishScenariosPage.tsx");
+ assert.equal((source.match(/to="\/teacher\/scenarios"/g)||[]).length,1);
+ assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,1);
+ assert.match(source,/\{!englishSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="\/teacher\/course"/);
  assert.match(source,/\{lesson&&<div className="crew-live-course-recommendation"/);
- assert.match(source,/\{!lesson&&<Link className="crew-section-card crew-learn-scenario"/);
- assert.ok(source.indexOf("crew-learn-scenario")<source.indexOf("crew-learn-tool-grid"));
- assert.match(css,/\.crew-section-learn \.crew-learn-scenario\{grid-template-columns:40px minmax\(0,1fr\)/);
+ assert.match(scenarios,/to="\/teacher\/course"/);
+ const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
+ assert.doesNotMatch(nav,/to="\/teacher\/course"/);
 });
 
 test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const source=read("web-spa/src/pages/LearnHubExtras.tsx");
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
  assert.ok(nav.includes('<Icon name="mic"/>'));
- assert.ok(nav.includes('<Icon name="messages-square"/>'));
+ assert.match(source,/to="\/teacher\/scenarios"[^\n]*<Icon name="messages-square"\/>/);
  assert.ok(nav.includes('tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"'));
  const icons=read("web-spa/src/components/Icon.tsx");
  for(const name of ["messages-square","audio-lines","book-open"])assert.ok(icons.includes('"'+name+'":<'));
