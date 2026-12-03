@@ -40,9 +40,9 @@
  .kdh-feature-game{background:linear-gradient(120deg,#fdebd6,#f7d8c7)}
  .kdh-feature-zoe{background:linear-gradient(120deg,#f9e2eb,#f3dfec)}
  .kdh-feature-copy{position:relative;z-index:2;display:flex;flex-direction:column;gap:4px;max-width:65%;min-width:0}
- .kdh-feature-copy small{font-size:.75rem;letter-spacing:.13em;font-weight:850;color:#587483}
+ .kdh-feature-copy small{font-size:.75rem;letter-spacing:.13em;font-weight:850;color:#49616f}
  .kdh-feature strong{font-size:clamp(17px,1.55vw,22px);font-weight:850;line-height:1.25;letter-spacing:-.025em;overflow-wrap:anywhere}
- .kdh-feature-copy>span{font-size:12px;line-height:1.4;color:#56697a}
+ .kdh-feature-copy>span{font-size:12px;line-height:1.4;color:#47596c}
  .kdh-feature .crew-arrow.kdh-feature-arrow{position:absolute;z-index:4;top:14px;right:16px;width:20px;height:20px;color:inherit}
  .kdh-feature-faces{position:absolute;z-index:1;right:15px;bottom:0;width:130px;height:99px}
  .kdh-feature-faces img{position:absolute;bottom:0;right:0;width:77px;height:91px;object-fit:cover;object-position:center top;border:3px solid #f8fbff;border-radius:38% 38% 8px 8px;box-shadow:0 6px 12px #53697722}
@@ -54,7 +54,7 @@
  .kdh-feature-zoe .kdh-friend-image{position:absolute;right:18px;bottom:0;width:105px;height:124px;object-fit:cover;object-position:center top;border-radius:40% 40% 0 0;mask-image:linear-gradient(to bottom,#000 0%,#000 83%,transparent 100%)}
  .kdh-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
  .kdh-section-title h2{font-size:clamp(19px,1.8vw,23px);line-height:1.25;letter-spacing:-.035em;color:#363b51;margin:0}
- .kdh-section-title :is(a,span){color:#857a90;font-size:13px;text-decoration:none}
+ .kdh-section-title :is(a,span){color:#6e617b;font-size:13px;text-decoration:none}
  .kdh-section-title a{min-height:44px;display:inline-flex;align-items:center;color:#765a93;font-weight:750}
  .kdh-resume-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
  .kdh-resume-card{display:grid;grid-template-columns:50px minmax(0,1fr) 22px;align-items:center;gap:13px;min-height:92px;padding:14px;border-radius:19px;border:1px solid #e8e3eb;background:#fff;box-shadow:0 4px 16px #40304d07;color:#4e4f60}
