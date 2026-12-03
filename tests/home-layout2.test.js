@@ -37,7 +37,7 @@ test("Desktop keeps its keyboard-accessible mode rail; mobile no longer renders 
 });
 
 test("Desktop modes and deep links stay intact; mobile slide actions use original destinations",()=>{
- assert.match(desktop,/<h1>\{canResume\?t\("layout2.resumeTitle",\{name:friendName\}\):t\("layout2.title"/);
+ assert.match(desktop,/<h2>\{canResume\?t\("layout2.resumeTitle",\{name:friendName\}\):t\("layout2.title"/);
  assert.match(rail,/const title=mode==="chat"/);
  assert.match(rail,/const description=mode==="chat"/);
  for(const route of ["/teacher/live?lesson=daily_u1_l1","/fortune/reading?mode=tarot","/games/1a2b"])

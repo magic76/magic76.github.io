@@ -14,7 +14,7 @@ test("SSG and initial hydration never mistake an unread client key for a missing
  assert.match(ready,/useState\(false\)/);
  assert.match(ready,/useEffect\(\(\)=>setReady\(true\),\[\]\)/);
  assert.match(home,/const configured=ready&&Boolean\(geminiKey\(\)\)/);
- assert.match(home,/\{ready&&!configured&&trial\.resolved&&\(!trial\.enabled\|\|trial\.remaining===0\)\?<section className="crew-home-start"/);
+ assert.match(home,/\{ready&&!configured&&trial\.resolved&&\(!trial\.enabled\|\|trial\.remaining===0\)&&\(!trial\.enabled\|\|!\(Number\(trial\.resumeUntil\)>Date\.now\(\)\)\)\?<section className="crew-home-start"/);
  assert.match(home,/ready&&configured&&!verified\?<Link to="\/account#settings-gemini" className="crew-home-start-verify"/);
 
  // Account entry belongs to My, not the shared page header.

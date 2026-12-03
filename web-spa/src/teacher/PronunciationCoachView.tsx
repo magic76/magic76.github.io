@@ -32,7 +32,7 @@ type CallViewProps={
  canSend:boolean;missingPassage:boolean;visualUnavailable:boolean;recognitionGap:string|null;feedback:ReplyBlock[];voiceNote:string;
  uncertainTranscript:boolean;nextPending:boolean;guestStarted:boolean;
 };
-export function PronunciationCallView({live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,uncertainTranscript,nextPending,guestStarted}:CallViewProps){
+export function PronunciationCoachView({live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,uncertainTranscript,nextPending,guestStarted}:CallViewProps){
  return createPortal(
   <div ref={callScreen} className="pronunciation-call-screen friend-live-page" role="dialog" aria-modal="true" aria-labelledby="pronunciation-call-title" tabIndex={-1}>
    <section className="friend-phone-stage pronunciation-call-stage" data-state={live.state}>

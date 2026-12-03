@@ -6,7 +6,7 @@ Source inventory baseline: master `e8b1b2352dc17f6cca13f5803012610306fd847f`. St
 | --- | --- |
 | teacher.conversation | `web-spa/src/teacher/teacherPolicy.ts`, `teacherProfiles.ts`, `teacherOpeningPrompts.ts`, `LivePage.tsx` |
 | teacher.language | `web-spa/src/teacher/teacherLanguage.ts`, `teacherLanguageGuidance.ts`, `teacherAccent.ts`, `readingLanguagePolicy.ts` |
-| teacher.reading | `web-spa/src/teacher/pronunciationPolicy.ts`, `PronunciationPage.tsx`, `pronunciationFeedback.ts`, `pronunciationDebug.ts`, `pronunciationIndependentAnalysis.ts` |
+| teacher.reading | `web-spa/src/teacher/pronunciationCoachPolicy.ts`, `PronunciationPage.tsx`, `pronunciationFeedback.ts`, `pronunciationDebug.ts`, `pronunciationIndependentAnalysis.ts` |
 | teacher.board | `web-spa/src/teacher/boardProtocol.ts`, `InlineTeacherBoard.tsx`, `syncTeachingPlan.ts`, `teacherReplyComposer.ts`, `TeacherBoardPage.tsx` |
 | teacher.course | `web-spa/src/teacher/liveCourseGuide.ts`, `inlineLessonEngine.ts`, `grammarExplanation.ts`, `TextbookPage.tsx`, `courseEvaluation.ts` |
 | teacher.memory | `web-spa/src/teacher/studentMemory.ts`, `teacherPracticeHistory.ts`, `features/teacher/reports/session-report.js` |
