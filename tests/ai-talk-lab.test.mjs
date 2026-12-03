@@ -270,7 +270,7 @@ test("public discussion entry renders without capability checks; session page re
  assert.doesNotMatch(entry,/<Arrow|ai-talk-learn-entry/);
  assert.doesNotMatch(extras,/debateAllowed|useAiTalkLabAccess|useAiTalkAvailability|fetchGuestTrialConfig/);
  assert.match(extras,/<AiTalkLabEntry locale=\{locale\}\/>/);
- assert.match(extras,/crew-section-grid crew-learn-tool-grid"><AiTalkLabEntry locale=\{locale\}\/>/);
+ assert.match(extras,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<AiTalkLabEntry locale=\{locale\}\/>\s*<\/nav>/);
  assert.doesNotMatch(extras,/englishSelfStudy&&debateEntry/);
  assert.equal((extras.match(/<AiTalkLabEntry/g)||[]).length,1);
  assert.match(app,/<Route path="\/lab\/ai-talk" element=\{<AiTalkLab\/>\}/);

@@ -32,8 +32,8 @@ test("Daily progress stays accessible in compact mode without duplicating large 
  assert.match(source,/getDailyGoalMinutes\(\)/);
  assert.match(source,/setDailyGoalMinutes\(next\)/);
  const css=read("web-spa/src/pages/crewSections.css");
- assert.match(css,/\.crew-section-learn \.crew-learn-tool-grid\{grid-template-columns:repeat\(4/);
- assert.match(css,/@media\(max-width:700px\)\{\.crew-section-learn \.crew-learn-tool-grid\{grid-template-columns:repeat\(2/);
+ assert.match(css,/\.crew-section-learn \.crew-learn-tool-grid\{grid-template-columns:repeat\(2/);
+ assert.match(css,/@media\(max-width:700px\)\{\.crew-section-learn \.crew-learn-tool-grid\{grid-template-columns:minmax\(0,1fr\)/);
 });
 
 test("Existing Learn center deep link redirects to the canonical dashboard",()=>{
@@ -138,23 +138,19 @@ test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const icons=read("web-spa/src/components/Icon.tsx");
  for(const name of ["messages-square","audio-lines","book-open"])assert.ok(icons.includes('"'+name+'":<'));
  const css=read("web-spa/src/pages/crewSections.css");
- const rule=css.match(/\.crew-learn-teacher-shortcuts a svg\{([^}]+)\}/)[1];
- for(const style of ["fill:none","stroke:currentColor","stroke-width:1.8","stroke-linecap:round","stroke-linejoin:round","background:var(--accent-soft)"])assert.ok(rule.includes(style),style);
+ const rule=css.match(/\.crew-section-card-icon svg\{([^}]+)\}/)[1];
+ for(const style of ["fill:none","stroke:currentColor","stroke-linecap:round","stroke-linejoin:round"])assert.ok(rule.includes(style),style);
 });
 
-test("only the existing AI pronunciation entry receives the featured frame",()=>{
+test("AI activities share one mobile grid and static route-specific colors",()=>{
+ const source=read("web-spa/src/pages/LearnHubExtras.tsx");
  const css=read("web-spa/src/pages/crewSections.css");
- assert.match(css,/\.crew-learn-teacher-shortcuts a\[href\$="\/teacher\/pronunciation"\]/);
- assert.match(css,/\.crew-learn-tool\[href\$="\/teacher\/pronunciation"\]\{[^}]*border-color:var\(--accent\)/);
-});
-
-test("AI pronunciation breathes only its decorative border and respects reduced motion",()=>{
- const css=read("web-spa/src/pages/crewSections.css");
- const frame=css.match(/\.crew-section-learn :is\(\.crew-learn-teacher-shortcuts a,\.crew-learn-tool\)\[href\$="\/teacher\/pronunciation"\]::after\{([^}]+)\}/)?.[1];
- assert.ok(frame);
- for(const declaration of ["position:absolute","border-radius:inherit","pointer-events:none","animation:crew-pronunciation-breathe 3s ease-in-out infinite"])assert.ok(frame.includes(declaration),declaration);
- assert.match(css,/@keyframes crew-pronunciation-breathe\{0%,100%\{opacity:\.15\}50%\{opacity:\.75\}\}/);
- assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\s*\.crew-section-learn :is\(\.crew-learn-teacher-shortcuts a,\.crew-learn-tool\)\[href\$="\/teacher\/pronunciation"\]::after\{animation:none;opacity:\.35\}/);
+ const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
+ assert.match(nav,/<AiTalkLabEntry locale=\{locale\}\/>/);
+ assert.match(css,/@media\(max-width:700px\)\{\.crew-learn-teacher-shortcuts\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ for(const route of ["/teacher/pronunciation","/teacher/textbook","/lab/ai-talk"])assert.ok(css.includes('a[href$="'+route+'"]{--learn-tile:'));
+ assert.doesNotMatch(css,/crew-pronunciation-breathe/);
+ assert.match(css,/\.crew-learn-teacher-shortcuts a:focus-visible/);
 });
 
 test("learning hub defers heavy progress and course recommendation without the retired daily study module",()=>{
