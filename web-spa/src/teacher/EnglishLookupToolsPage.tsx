@@ -23,6 +23,7 @@ export function EnglishLookupToolsPage(){
  const [query,setQuery]=useState(""),[speechError,setSpeechError]=useState(false),[page,setPage]=useState(0);
  const matched=searchEnglishLookup(group,query),pageCount=Math.max(1,Math.ceil(matched.length/10)),currentPage=Math.min(page,pageCount-1);
  const visible=matched.slice(currentPage*10,(currentPage+1)*10),questions=visible.map(item=>item.question);
+ const quizKey=questions.map(item=>item.id).join("|");
  function choose(next:EnglishLookupGroup){const updated=new URLSearchParams(params);updated.set("group",next);setParams(updated,{replace:true});setQuery("");setPage(0);setSpeechError(false)}
  async function pronounce(english:string){setSpeechError(false);try{await speakLearningText(english,"en")}catch{setSpeechError(true)}}
  return <main className="crew-learning-focus crew-english-lookup">
@@ -58,7 +59,7 @@ export function EnglishLookupToolsPage(){
   {questions.length>0&&<section className="crew-english-lookup-practice">
    <h2>{zh?"用法自測":"Usage quiz"}</h2>
    <p>{zh?"練習目前這組教材，作答後顯示解析；可重做。":"Practice the current set with explanations and replay."}</p>
-   <SelfStudyQuiz key={questions.map(item=>item.id).join("|")} questions={questions} locale={locale} teacherTopic={names[group].en}/>
+   <SelfStudyQuiz key={quizKey} questions={questions} locale={locale} teacherTopic={names[group].en}/>
   </section>}
  </main>;
 }
