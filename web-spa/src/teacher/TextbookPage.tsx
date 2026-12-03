@@ -1,14 +1,24 @@
 import "../../../features/teacher/textbook/styles.css";
+import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
+import {buildAccentPrompt,buildPacePrompt,readRegionalPreference} from "./teacherAccent";
+import {teacherLanguageRule,teacherLanguageReminder,unexpectedTeacherKorean} from "./teacherLanguage";
+import{useEffect,useMemo,useRef,useState}from"react";import{useNavigate}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices,geminiKey}from"../lib/runtime";import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
 import {TeacherAvatar} from "./TeacherAvatar";
 import {Arrow} from "../components/Arrow";
-import{useEffect,useMemo,useRef,useState}from"react";import{useNavigate}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices,geminiKey}from"../lib/runtime";import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
 type Img={data:string;mimeType:string;preview:string;width:number;height:number;bytes:number};type LessonSession={id:string;targetLanguage:string;level:string;images:Img[];plan:any;currentPage:number};
 export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslation(["lesson","teacher"]);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"camera"|"photos">("camera");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
  useEffect(()=>{trackUsageEvent("textbook_open")},[]);
  useEffect(()=>{void ensureTeacherServices().then(async()=>{setReady(true);const x=await window.CrewTextbookStore?.last();if(x)setLast(x)}).catch(()=>setReady(false))},[]);
  const page=session?.plan?.pages?.[current]||{},image=session?.images?.[current];
+ const {nativeLanguage,teachingMode,learnerSpeakingLevel,speakingPace,targetLanguage,languageStyle,accentStrength,customAccent}=useTeacherStore();
+ const language=session?.targetLanguage||lang;
+ const languageDirective=teacherLanguageReminder(language,nativeLanguage,teachingMode,learnerSpeakingLevel)+"\n"+buildPacePrompt(speakingPace);
+ const delivery=useMemo(()=>{
+  const region=language===targetLanguage?{region:languageStyle,strength:accentStrength,custom:customAccent}:readRegionalPreference(localStorage,language,"teacher");
+  return [voiceIdentityPrompt("teacher",profile.id,language),buildAccentPrompt(language,region.region,region.strength,region.custom),buildPacePrompt(speakingPace),teacherLanguageRule(language,nativeLanguage,teachingMode,learnerSpeakingLevel)].filter(Boolean).join("\n");
+ },[language,targetLanguage,languageStyle,accentStrength,customAccent,speakingPace,profile.id,nativeLanguage,teachingMode,learnerSpeakingLevel]);
  const system=useMemo(()=>session?"你是 Crew Teacher 的教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生正在閱讀自己上傳的教材圖片。目標語言："+session.targetLanguage+"，程度："+session.level+"。依目前頁面圖片與備課重點教學。一次只教一小段，先問再講，不要假裝看到圖片以外的內容。教材模式直接進活動，不要使用泛用招呼。" :"你是 Crew Teacher 的即時相機教材陪讀老師。"+teacherIdentityPrompt(profile)+" 學生會自行開啟相機，你只能根據實際收到的影格描述眼前內容。目標語言："+lang+"，程度："+level+"。先觀察再詢問，一次只教一小段，不要假裝看見尚未收到的畫面。",[session,profile,lang,level]);
- const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system,openingPrompt:"",voice,language:session?.targetLanguage||lang,nativeLanguage:useTeacherStore.getState().nativeLanguage,teacherReport:true});
+ const live=useLiveSession({pageKey:"teacher_textbook",title:(session?.plan?.title||"教材陪讀")+" · "+profile.name+" · 第 "+(current+1)+" 頁",system:system+"\n"+delivery,openingPrompt:"",voice:normalizeLiveVoice(voice),promptRoleId:profile.id,promptMode:"textbook",rememberPlaybackVolume:true,language,nativeLanguage,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,language,nativeLanguage,teachingMode),teacherReport:true});
  useEffect(()=>{if(live.state==="requesting-mic")sentRef.current=""},[live.state]);
  const usageStartedRef=useRef(false);
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("textbook_study")}},[live.state]);

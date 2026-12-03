@@ -13,7 +13,7 @@ test("teacher live mode sends explicit control before persisting and locks rolep
  assert.match(policy,/latest UI selection supersedes ALL earlier teaching-language rules/);
  assert.match(policy,/teacherLanguageRule\(target,native,mode,level\)\+teacherLanguageReminder/);
  const live=read("web-spa/src/live/useLiveSession.ts");
- assert.match(live,/\(configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"\)&&configRef\.current\.languageDirective/);
+ assert.match(live,/\(configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"\|\|configRef\.current\.pageKey==="teacher_textbook"\)&&configRef\.current\.languageDirective/);
  assert.match(live,/\[TEACHER RECONNECT MODE — latest user setting supersedes earlier language rules; stay on topic, do not greet or restart\]/);
 });
 test("teacher language mode is available before starting and not duplicated in tools",()=>{
