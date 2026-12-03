@@ -176,7 +176,6 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
  };
  const sessionActive=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  useAuxiliaryLiveSession(sessionActive,false,true);
- const display=useTeacherCallDisplay();
  const interruptedCaptions=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  const changeTeacher=async()=>{
   if(changingTeacher)return;
