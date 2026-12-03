@@ -8,43 +8,20 @@ const composer=read(root+"friends/FriendUnifiedComposer.tsx");
 const starter=read(root+"live/GuestLiveStarter.tsx");
 const css=read(root+"friends/friendUnifiedComposer.css");
 
-test("#66: chat=text hides voice trial promotion while keeping verification",()=>{
- assert.match(page,/const textFirst=params\.get\("chat"\)==="text"/);
- assert.match(page,/friend-text-first-stage/);
- assert.match(page,/textEntry=\{textFirst\}/);
- assert.match(starter,/!textEntry&&phase!=="exhausted"/);
- assert.match(starter,/!textEntry&&<button ref=\{startButton\}/);
- assert.match(starter,/role==="friend"&&onTextGrant&&!textEntry&&<button/);
+test("legacy chat=text links cannot select a separate text session",()=>{
+ assert.doesNotMatch(page,/textFirst|textEntry|onTextGrant|voiceParams|friend-text-first-stage/);
+ assert.match(page,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
  assert.match(starter,/phase==="ready"&&<><div ref=\{host\}/);
- assert.match(page,/voiceParams\.delete\("chat"\)/);
- assert.match(page,/textFirst&&!active&&live.state!=="error"\?null/);
+ assert.match(starter,/<button ref=\{startButton\}[^>]*disabled=\{!challenge\}/);
+ assert.doesNotMatch(starter,/textEntry|onTextGrant|begin\(true\)/);
 });
-test("#66: typed message survives verification and uses a text-only Live grant",()=>{
- assert.match(composer,/pendingText\.current=text;autoSent\.current=true/);
- assert.match(composer,/onVerificationNeeded\?\.\(\)/);
- assert.match(composer,/verificationReady\?"friendLive\.connectingText":"friendLive\.verifyBeforeSend"/);
- assert.match(composer,/if\(!connected\|\|busy\|\|blocked\|\|!pendingText\.current\)return/);
- assert.match(composer,/const text=pendingText\.current;pendingText\.current="";void send\(text\)/);
- assert.match(composer,/live\.sendText\(text\)/);
- assert.match(starter,/textEntry&&autoTextOnVerified&&phase==="ready"&&challenge/);
- assert.match(starter,/void begin\(true\)/);
- assert.match(starter,/onVerificationChange\?\.\(true\)/);
- assert.match(starter,/onVerificationChange\?\.\(false\)/);
- assert.match(page,/onTextGrant=\{async grant=>\{setGuestStarted\(true\);setPendingTextStart\(false\);await live\.start\(grant,true\)\}\}/);
- assert.match(page,/pendingTextStart\|\|Boolean\(dailyHandoff&&fortuneContinue\)/);
- assert.match(composer,/if\(pendingText\.current\)setNotice\(t\(verificationReady/);
+test("keyboard never starts a session or spends a guest grant",()=>{
+ assert.match(composer,/if\(!text\|\|busy\|\|!connected\|\|!live\.micEnabled\)return/);
+ assert.match(composer,/live\.sendText\(text,true\)/);
+ assert.doesNotMatch(composer,/live\.start\(|pendingText|onVerificationNeeded|enableMicrophone/);
+ assert.match(page,/useCallComposerDock\(voiceConnected\)/);
 });
-test("#66: non-text voice entry stays on the original guest gate",()=>{
- assert.match(composer,/if\(!onVerificationNeeded\)\{setNotice\(t\("guestTrial\.homeDesc"/);
- assert.match(page,/textEntry=\{textFirst\}/);
- assert.match(starter,/!textEntry&&<button ref=\{startButton\}/);
- assert.match(starter,/onClick=\{\(\)=>void begin\(\)\}/);
-});
-test("#66: 360 and 390 layouts scroll verification separately from the keyboard",()=>{
- assert.match(css,/\.friend-precall-stage\.friend-text-first-stage>\.guest-live-entry\{/);
- assert.match(css,/flex:1 1 auto;min-height:0;overflow-y:auto/);
- assert.match(css,/\.friend-precall-stage\.friend-text-first-stage>\.friend-unified-composer\{/);
- assert.match(css,/position:static;z-index:auto;flex:none/);
+test("voice composer keeps accessible sizing and mobile viewport layout",()=>{
  assert.match(css,/--crew-friend-viewport-height/);
  assert.match(css,/min-height:44px/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);

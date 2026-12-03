@@ -58,8 +58,10 @@ test('scope, stale master, non-master workflow, empty and bad run identity block
   assert.doesNotMatch(valid.refs(),/publish-stage/);
   const empty=fixture(t,[]);assert.equal(empty.run('spa','all').status,1);
 });
-test('publisher workflow calls stage helper before its existing direct push and never falls back on error',()=>{
-  for(const [name,publisher] of [['crew-spa','spa'],['crew-shorts-pages','shorts-pages'],['crew-briefing-daily','briefing'],['crew-shorts-daily-generate','shorts-ai']]){
+test('remaining content publishers call stage helper before direct push and never fall back on error',()=>{
+  const retired=fs.readFileSync(path.join(root,'.github/workflows/crew-spa.yml'),'utf8');
+  assert.doesNotMatch(retired,/stage-publisher\.sh|git push origin HEAD:master/);
+  for(const [name,publisher] of [['crew-shorts-pages','shorts-pages'],['crew-briefing-daily','briefing'],['crew-shorts-daily-generate','shorts-ai']]){
     const yaml=fs.readFileSync(path.join(root,'.github/workflows',name+'.yml'),'utf8');
     assert.ok(yaml.includes('bash scripts/stage-publisher.sh '+publisher));
     assert.ok(yaml.includes('KOOLO_PUBLISH_STAGE:'));

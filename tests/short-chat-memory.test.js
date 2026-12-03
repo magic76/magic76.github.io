@@ -118,19 +118,19 @@ test("Web report respects default-on consent for personal facts",()=>{
  assert.ok(source.includes("facts:[{key,detail,explicit,evidence}]"));
 });
 
-test("Teacher text mode remains unchanged; friend keyboard uses the same Live session without requiring microphone",()=>{
+test("Teacher and friend keyboard use the current voice session without launching a second connection",()=>{
  const fs=require("node:fs"),path=require("node:path");
  const root=path.resolve(__dirname,"..");
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
  const composer=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendUnifiedComposer.tsx"),"utf8");
- assert.match(teacher,/\btextMode\b/);
- assert.match(teacher,/<TeacherTextCourseChat/);
- assert.match(friend,/const textFirst=params\.get\("chat"\)==="text"/);
+ assert.doesNotMatch(teacher,/\btextMode\b|<TeacherTextCourseChat/);
+ assert.doesNotMatch(friend,/textFirst|onTextGrant/);
  assert.doesNotMatch(friend,/<TextChatPanel/);
  assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
  assert.match(hook,/textOnly:textOnly&&configRef\.current\.sessionKind==="friend"/);
- assert.match(composer,/live\.start\(undefined,true\)/);
+ assert.doesNotMatch(composer,/live\.start\(/);
+ assert.match(composer,/live\.sendText\(text,true\)/);
  assert.doesNotMatch(composer,/getUserMedia\(/);
 });

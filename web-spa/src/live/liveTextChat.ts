@@ -67,7 +67,7 @@ export class LiveTextConversation{
     if(this.closed)throw new Error("Live chat closed");
     if(!window.CrewLive?.Session)throw new Error("Gemini Live runtime unavailable");
     const session=new window.CrewLive.Session({
-     textOnly:true,models:["gemini-3.8-live"],maxLiveAttempts:1,
+     textOnly:true,models:["gemini-4-live"],maxLiveAttempts:1,
      system:this.system+"\n[KEYBOARD CHAT] Respond naturally in the configured character and language. The user types messages. Return clear, concise conversational replies."+(this.searchEnabled?"\n[CURRENT FACTS] Do not claim live web search access in ordinary chat; ask the user to use a dedicated search action for current facts.":"")+(this.friendScope?FRIEND_TEXT_INSTRUCTIONS:"")+easyFriendTextReplyRule(this.friendMode,this.friendScope),
      openingPrompt:"",voice:"Kore",volume:0,connectTimeoutMs:12000,
      // Unlike an on-demand search, ordinary teacher/friend conversation must

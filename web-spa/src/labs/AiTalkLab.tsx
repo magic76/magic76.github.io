@@ -12,6 +12,8 @@ import {captureLearner,type LearnerCapture} from "./learnerCapture";
 import {DEBATES,debateFor,DEBATE_HINT_TRANSLATIONS,CUSTOM_TOPIC_LIMIT} from "./debateTalk.mjs";
 import {translateCallSentence} from "../friends/callTranslate";
 import {useTeacherStore} from "../store/teacherStore";
+import {resolveCharacterVoice} from "../live/characterVoices";
+import {resolveAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
 import {useAiTalkAvailability} from "./AiTalkLabEntry";
 import {GuestDiscussionStarter} from "./GuestDiscussionStarter";
 import {discussionTranslator} from "./guestDiscussionTranslation";
@@ -155,14 +157,17 @@ function Playground({admin}:{admin:boolean}){
    if(ctx.state!=="running")throw Error("AudioContext unavailable");
    nextPlay.current=ctx.currentTime;
    const model=grant?.model??useTeacherStore.getState().liveModel;
+   const selectedModel=grant?model:(await resolveAdminLiveModel()||model);
+   const selectedRoles=await Promise.all([roles[0],roles[1]].map(async role=>({...role,voice:await resolveCharacterVoice(role.key,role.voice,selectedModel)}))) as [typeof roles[number],typeof roles[number]];
+   if(generation.current.value!==token||document.hidden){if(playback.current===ctx){closePlayback();setStatus("idle")}return}
    const limitMs=grant?Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now()):LIMIT_MS;
    if(!Number.isFinite(limitMs)||limitMs<=0)throw Error("Expired discussion grant");
    const scheduledSources=new Set<AudioBufferSourceNode>();
-   const live=new TalkSession({key,model,mode,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:[roles[0],roles[1]]},{
+   const live=new TalkSession({key,model:selectedModel,mode,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:selectedRoles},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
-    socket:(keyValue,_model,index)=>{
+    socket:(keyValue,socketModel,index)=>{
      const credential=grant?(index===0?grant.token:grant.partnerToken):keyValue;
-     const url=grant?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=":"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key=";
+     const url=grant?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=":"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(socketModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key=";
      const ws=new WebSocket(url+encodeURIComponent(credential));
      ws.binaryType="arraybuffer";return ws;
     },

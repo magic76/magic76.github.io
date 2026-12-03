@@ -4,7 +4,7 @@ import {debateFor,debateInstruction,invitationHeard,DEBATE_HINTS} from './debate
 import {naturalSpeechDelivery} from '../live/naturalSpeechDelivery.mjs';
 export const LIMIT_MS = 180000;
 export const MAX_TURNS = 20;
-export const MODELS = ["gemini-3.1-flash-live-preview", "gemini-3.8-live"];
+export const MODELS = ["gemini-4-live", "gemini-3.8-live", "gemini-3.1-flash-live-preview"];
 export function decodePCM(data) {
   const raw = atob(data);
   if (raw.length % 2) throw Error("Invalid PCM frame");

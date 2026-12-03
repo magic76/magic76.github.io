@@ -43,7 +43,11 @@ export function PronunciationCoachView({live,callScreen,identity,debugPanel,endC
     <div className="pronunciation-call-scroll" data-testid="pronunciation-call-scroll" role="region" aria-label={label("朗讀與糾音","音読と発音指導","Reading and feedback")} tabIndex={0}>
      {debugPanel}
  <section className="section reading-board pronunciation-coach-target" aria-live="polite">
-  <h2>{label("朗讀內容","音読する文章","Read aloud")}{selected.id==="auto"&&<span className="pill" title={label("初始難度","最初のレベル","Starting level")}>{label("初始","初期","Initial")} {levelId}</span>}</h2>
+  <div className="pronunciation-reading-heading">
+  <h2>{label("朗讀內容","音読する文章","Read aloud")}</h2>
+  {(quote||text)&&<p className="meta pronunciation-reading-hint">{label("自由朗讀、提問或換文","自由に音読・質問・文章変更","Read freely, ask or change passage")}</p>}
+  {selected.id==="auto"&&<span className="pill" title={label("初始難度","最初のレベル","Starting level")}>{label("初始","初期","Initial")} {levelId}</span>}
+  </div>
   <div className="reading-text" data-testid="pronunciation-reading-target">{preparingPassage?label("老師正在準備新的朗讀短文…","講師が新しい音読文章を準備しています…","Your teacher is preparing a new passage…"):(quote||text)?readingParts.map((part,i)=>{
    const content=part.marked?<mark className="pronunciation-reading-mark" data-assessment={part.assessment} title={part.assessment==="REFINE"?label("發音精修","発音の改善","Pronunciation refinement"):label("老師指出需修正的發音","発音の修正箇所","Pronunciation to practice")}>{part.text}</mark>:part.text;
    return <span key={i}>{content}</span>;
@@ -52,7 +56,6 @@ export function PronunciationCoachView({live,callScreen,identity,debugPanel,endC
   {selected.id==="auto"&&!quote&&canSend&&<div className="pronunciation-passage-retry"><p className="meta">{visualUnavailable?label("此連線無法顯示 AI 文章，請重新連線或選擇教材。","文章を表示できません。再接続するか教材を選んでください。","This connection cannot display AI passages. Reconnect or choose material."):label("老師還沒顯示文章，可以請老師再出一次。","文章の作成をもう一度依頼できます。","Ask your teacher to generate the passage again.")}</p>{!visualUnavailable&&<button type="button" className="btn secondary" onClick={()=>live.retryOpeningArticle()}>{label("請老師出題","文章を作成","Generate passage")}</button>}</div>}
   {live.passageRequest==="failed"&&!missingPassage&&<p className="meta" role="status">{label("新文章未成功產生，請再按下一段。","新しい文章を作成できませんでした。もう一度お試しください。","No new passage was received. Tap Next passage to retry.")}</p>}
   {readingParts.some(part=>part.marked)&&<p className="pronunciation-mark-legend">{label("紅色：需修正 · 黃色：發音精修","赤：要修正・黄：発音の改善","Red: correction · Yellow: refinement")}</p>}
-  {(quote||text)&&<p className="meta">{label("老師說完後，想念多少就念多少，也可以直接提問或請老師換文章。","講師の話が終わったら、好きな箇所を音読したり質問したりできます。","Read any part aloud, ask a question, or request a new passage.")}</p>}
   {recognitionGap&&<div className="pronunciation-asr-warning" data-testid="pronunciation-recognition-gap" role="status"><strong>{label("建議局部重念","部分的な再音読がおすすめ","Suggested short repeat")}</strong><p>{recognitionGap}</p><span>{label("這段字幕與原文差異較大，需再確認；不代表你發音錯誤。","字幕と原文に大きな差があります。発音の誤りとは限りません。","The transcript differs from the passage here. This is not proof of a pronunciation error.")}</span></div>}
   {(feedback.length>0||voiceNote)&&<div className="pronunciation-coach-feedback" data-testid="pronunciation-feedback" data-board-state={feedback.length?"material":"voice-only"}>
    <h3>{label("老師的指導","講師からのアドバイス","Teacher guidance")}</h3>

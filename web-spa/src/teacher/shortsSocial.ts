@@ -96,7 +96,7 @@ export function shortsReplyPromptKey(post:ShortPost){
  return "replyEveryday";
 }
 export function shortsChatUrl(post:ShortPost,hook?:ShortsHook,questionIndex?:number):string{
- return "/friend/live?id="+encodeURIComponent(post.friendId)+"&post="+encodeURIComponent(post.id)+"&chat=text"+
+ return "/friend/live?id="+encodeURIComponent(post.friendId)+"&post="+encodeURIComponent(post.id)+
   (hook?"&hook="+hook:"")+(questionIndex!==undefined&&Number.isInteger(questionIndex)&&questionIndex>=0&&questionIndex<=2?"&q="+questionIndex:"");
 }
 export function shortsStoryEpisodes(post:ShortPost,posts:readonly ShortPost[]):ShortPost[]{

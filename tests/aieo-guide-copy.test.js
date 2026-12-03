@@ -10,6 +10,7 @@ test("guide answers preserve free-first policy in both locales",()=>{
  assert.match(source,/有沒有不用下載 App 或申請 API Key 的英文口說練習/);
  assert.match(source,/Can I practice English speaking without installing an app or getting an API key/);
  assert.doesNotMatch(source,/免費試用 5 分鐘 AI 語音|five minutes of free AI voice|your own Gemini API key is needed after the free trial/);
- assert.match(page,/每日免費文字與語音額度，無需自備 API Key/);
- assert.match(page,/daily free AI text or voice without an API key/);
+ assert.match(page,/每日免費語音額度，無需自備 API Key/);
+ assert.match(page,/daily free AI voice without an API key/);
+ assert.doesNotMatch(page,/每日免費文字與語音額度|daily free AI text or voice/);
 });

@@ -1,6 +1,8 @@
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
 import {useTeacherStore} from "../store/teacherStore";
+import {resolveCharacterVoice} from "./characterVoices";
+import {resolveAdminLiveModel} from "./adminLiveModel";
 import {trackUsageEvent} from "../analytics/usage";
 import{ingestStudentReport,reportMemoryContext,getPersonalMemoryEpoch,personalMemoryEnabled}from"../teacher/studentMemory";
 import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelMemory";import type{NativeLanguage}from"../teacher/teacherLocale";
@@ -334,9 +336,15 @@ export function useLiveSession(config:Config){
    // Only Crew Teacher/Friends use this explicit model selection.
    // Crew Story/Fortune keep their existing automatic fallback behavior.
    const teacherVoiceSession=(configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher-board"||configRef.current.pageKey==="teacher_pronunciation")
+     ||configRef.current.pageKey==="teacher_textbook"
      ||configRef.current.pageKey.startsWith("friend-")
       ||configRef.current.pageKey.startsWith("timeline-mira-");
+   const adminModel=teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
+   if(!isActive())return;
    const levelSetting=useTeacherStore.getState();
+   const voiceRoleKey=teacherVoiceSession&&memoryConfig.promptRoleId?(memoryConfig.pageKey.startsWith("friend-")?"friend:":"teacher:")+memoryConfig.promptRoleId:"";
+   const selectedVoice=voiceRoleKey?await resolveCharacterVoice(voiceRoleKey,configRef.current.voice,grant?.model??adminModel??levelSetting.liveModel):configRef.current.voice;
+   if(!isActive())return;
    const speakingLevel=effectiveSpeakingLevel(
     configRef.current.language||levelSetting.targetLanguage,
     levelSetting.learnerSpeakingLevel,personalMemoryEnabled());
@@ -368,7 +376,7 @@ export function useLiveSession(config:Config){
      ?"\n[TABOO DIRECT GUESS] Speak "+tabooTongue+" only. For raw learner descriptions, make ONE clear, concise guess in varied natural "+tabooTongue+". No reaction before the guess, no second sentence, and never announce correctness. On verified cues follow the game result."
      :"\n[TABOO GAME SPEECH OVERRIDE] All game speech must be in "+tabooTongue+". After a verified game cue, answer once and wait for the learner. Do not generate your own clue questions or repeat the same question. Raw player speech is processed by the game engine, not by you."): ""),
     onPromptSetup:promptSetupObserver(memoryConfig.pageKey,memoryConfig.sessionKind,memoryConfig.promptRoleId,memoryConfig.promptMode,memoryConfig.language,memoryConfig.promptNativeLanguage??memoryConfig.nativeLanguage),
-    openingPrompt:sessionContext.openingPrompt,voice:configRef.current.voice,volume:volumeRef.current,
+    openingPrompt:sessionContext.openingPrompt,voice:selectedVoice,volume:volumeRef.current,
     protectOpening:configRef.current.protectOpening,
     fastReadingOpening:configRef.current.pageKey==="teacher_pronunciation",
     openingRequiresQuote:configRef.current.openingRequiresQuote,
@@ -388,6 +396,7 @@ export function useLiveSession(config:Config){
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
     turnTiming:teacherVoiceSession&&!configRef.current.manualReading?(configRef.current.pageKey==="teacher_pronunciation"?turnTimingForLevel("reading"):turnTimingForLevel(speakingLevel)):undefined,
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
+    ...(adminModel?{models:[adminModel]}:{}),
     manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
      onOutputLevel:configRef.current.onOutputLevel?level=>{
@@ -482,7 +491,7 @@ export function useLiveSession(config:Config){
       if(tabooSession)session.sendControl?.(tabooDirectGuess?"[TABOO DIRECT GUESS] Continue in "+tabooTongue+" only. Make one short, natural guess with one candidate per learner description; vary the wording; no preamble, reaction or follow-up.":"[TABOO LANGUAGE] Continue in "+tabooTongue+" only. Wait for verified game prompts before offering guesses or asking follow-up questions.");
       else if(configRef.current.sessionKind==="friend"&&configRef.current.languageDirective)
         session.sendControl?.("[FRIEND RECONNECT MODE — latest user setting wins]\\n"+configRef.current.languageDirective);
-      else if((configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation")&&configRef.current.languageDirective)
+      else if((configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.pageKey==="teacher_textbook")&&configRef.current.languageDirective)
         session.sendControl?.("[TEACHER RECONNECT MODE — latest user setting supersedes earlier language rules; stay on topic, do not greet or restart]\\n"+configRef.current.languageDirective);
       // A resumed session owns the unfinished turn. Do not inject a duplicate learner message.
       if(configRef.current.manualReading){awaitingTutorRef.current=false;return;}

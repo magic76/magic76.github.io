@@ -41,7 +41,7 @@ test("Recent game and friend navigation is recorded without message content",()=
  assert.match(home,/crew_home_last_activity_v1/);
  assert.match(home,/readUnfinishedNumberRound\(\)/);
  assert.match(home,/readLatestFriendActivity\(\)/);
- assert.match(home,/&from=home&chat=text/);
+ assert.match(home,/&from=home/);
  assert.match(home,/resume-1a2b/);
  assert.match(home,/recents\.length\?<section className="crew-home-continue"/);
  assert.ok(home.indexOf('<HomePortal shortsFeed={shortsFeed}/>')<home.indexOf('className="crew-home-continue"'));

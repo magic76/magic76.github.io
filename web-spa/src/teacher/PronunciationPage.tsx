@@ -178,5 +178,6 @@ export function PronunciationPage(){
   {live.state==="error"&&<p className="meta" role="alert">{live.status}</p>}
   {!valid?<p role="status">{label("輸入內容後即可開始。","入力後に開始できます。","Enter text to start.")}</p>:!geminiKey()&&!guestStarted?<GuestLiveStarter role="teacher" teacherVisual={board.enabled?"reading":undefined} onGrant={async grant=>{if(live.state!=="error")prepareNewReading();board.reset();setGuestVisualGranted(grant.teacherVisual==="reading");setGuestStarted(true);await live.start(grant)}}/>:guestStarted?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>{setGuestStarted(false);setGuestVisualGranted(false);board.reset()}}/>:live.state!=="error"?<button type="button" className="btn pronunciation-start-call" onClick={()=>{prepareNewReading();board.reset();void live.start()}}>{label("開始與老師通話","講師と通話を開始","Start call with teacher")}</button>:<LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true);navigate("/learn")}}/>}
  </section>
+ {target==="英文"&&<Link className="btn secondary small" to="/teacher/pronunciation-practice">{label("自主發音練習 · 音標與跟讀","発音練習・発音記号と音読","Self-study pronunciation · IPA and shadowing")}</Link>}
  </>
 }

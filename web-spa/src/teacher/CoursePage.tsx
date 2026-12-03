@@ -36,7 +36,7 @@ export function CoursePage(){
  const visibleTracks=COURSE_TRACKS.filter(item=>!item.englishOnly||!otherLanguage);
  const track=visibleTracks.find(item=>item.id===trackId)||visibleTracks[0];
  useEffect(()=>{if(pathTrack?.id)setTrackId(current=>current===pathTrack.id?current:pathTrack.id)},[pathTrack?.id]);
- useEffect(()=>{if(pathTrack){const entry=COURSE_SEO_TITLES[pathTrack.id];document.title=neutralCourseCopy(locale.startsWith("ja")?courseDisplayTitle(pathTrack,locale):entry?(english?entry.en:entry.zh):courseDisplayTitle(pathTrack,locale),locale,target)+" | Koolo Teacher"}},[pathTrack?.id,locale,target]);
+ useEffect(()=>{if(pathTrack){const entry=COURSE_SEO_TITLES[pathTrack.id];document.title=neutralCourseCopy(locale.startsWith("ja")?courseDisplayTitle(pathTrack,locale)+" | Koolo Teacher":entry?(english?entry.en:entry.zh):courseDisplayTitle(pathTrack,locale)+" | Koolo Teacher",locale,target)}},[pathTrack?.id,locale,target]);
  const units=useMemo(()=>unitsForTrack(track.id),[track.id]);
  const next=nextUnlockedLesson(track.id);
  const completed=completedLessons(track.id);
@@ -159,6 +159,6 @@ export function CoursePage(){
     </details>;
    })}
   </section>
-  {track.id==="grammar"&&!otherLanguage&&<FreeGrammarPanel locale={locale}/>}
+  {track.id==="grammar"&&!otherLanguage&&<><section className="crew-course-map crew-grammar-extension"><h2>{zh?"文法參考與練習":ja?"文法の参考・練習":"Grammar reference and practice"}</h2><div className="actions"><Link className="btn secondary small" to="/teacher/irregular-verbs">{zh?"不規則動詞":ja?"不規則動詞":"Irregular verbs"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=prepositions">{zh?"介系詞":ja?"前置詞":"Prepositions"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=mistakes">{zh?"常見錯誤":ja?"よくある間違い":"Common mistakes"}</Link></div></section><FreeGrammarPanel locale={locale}/></>}
  </div>;
 }

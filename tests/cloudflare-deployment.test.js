@@ -249,7 +249,7 @@ check("twelve static SEO entry points boot the same functional React bundle",()=
    assert.ok(read(asset).length>0,"route CSS file is missing/empty: "+asset);
   }
 
-  assert.ok(html.includes('<h1>'),pathname);
+  assert.match(html,/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/i,pathname);
   assert.ok(html.includes('hreflang="en"'),pathname);
   assert.ok(html.includes('hreflang="zh-Hant"'),pathname);
   assert.ok(!html.includes('data-crew-seo-fallback'),"no redundant SEO stylesheet: "+pathname);
@@ -273,7 +273,7 @@ check("search-intent guides serve real localized SSG HTML and enter the sitemap"
    assert.ok(html.includes('<article class="crew-guide">'),"real article HTML: "+relative);
    assert.ok(html.includes('crew-guide-section'),"substantial guide content: "+relative);
    assert.ok(html.includes('class="global-nav"'),"same Crew shell: "+relative);
-   assert.ok(html.includes('<h1>'),"heading: "+relative);
+   assert.match(html,/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/i,"heading: "+relative);
    assert.ok(html.includes('href="'+domain+"/guides/"+slug+'/"'),"Chinese hreflang: "+relative);
    assert.ok(html.includes('href="'+domain+"/en/guides/"+slug+'/"'),"English hreflang: "+relative);
    assert.ok(!html.includes('/@fs/'),"Vite file system leak: "+relative);
@@ -374,7 +374,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
 
  // Physical files are served by Pages at their clean, extensionless paths.
  // /teacher/roles?mode=friends must never become /_app-noindex?mode=friends.
- for(const route of ["/chat","/learn","/magic","/settings","/teacher/live","/teacher/roles"]){
+ for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles"]){
   for(const prefix of ["","/en"]){
    const publicPath=prefix+route;
    const file=publicPath.slice(1)+".html";
@@ -425,7 +425,7 @@ check("React SSG hydration keeps one app and uses client-side routing for deep l
  assert.ok(!r.includes('data-crew-seo-fallback'),"SSG must not load a separate SEO CSS");
  const en=read("en/teacher/index.html");
  assert.ok(en.includes('data-crew-ssg-path="/en/teacher"'));
- const headline=html=>html.split("<h1>")[1]?.split("</h1>")[0];
+ const headline=html=>html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)?.[1];
  assert.ok(headline(r)&&headline(en),"SSR must include product h1");
  assert.notEqual(headline(r),headline(en),"localized headings must differ");
 });
@@ -509,7 +509,7 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
  for(const slug of ["bazi","bazi/jia-wood","bazi/yi-wood","bazi/bing-fire","bazi/ding-fire","bazi/wu-earth","bazi/ji-earth","bazi/geng-metal","bazi/xin-metal","bazi/ren-water","bazi/gui-water","bazi/five-elements","bazi/ten-gods","bazi/luck-cycles"]){expected.push(domain+"/fortune/"+slug+"/",domain+"/en/fortune/"+slug+"/")}
  for(const slug of ["numerology",...Array.from({length:9},(_,i)=>"numerology/"+(i+1))]){expected.push(domain+"/fortune/"+slug+"/",domain+"/en/fortune/"+slug+"/")}
  for(const slug of ["free-english-speaking","ai-english-conversation","english-interview-practice","2027-bazi-luck","2027-personal-year","2027-goat-zodiac"]){expected.push(domain+"/guides/"+slug+"/",domain+"/en/guides/"+slug+"/")}
- for(const slug of ["travel","business","daily","teamwork","tickets","services"]){expected.push(domain+"/teacher/course/"+slug+"/",domain+"/en/teacher/course/"+slug+"/")}
+ for(const slug of ["travel","business","daily","teamwork","tickets","services","grammar","writing"]){expected.push(domain+"/teacher/course/"+slug+"/",domain+"/en/teacher/course/"+slug+"/")}
  for(const slug of ["","say-tell","speak-talk","borrow-lend","bring-take","look-see-watch","make-do","affect-effect","since-for","much-many","job-work","accept-except","advice-advise","lose-loose","quiet-quite","weather-whether","personal-personnel","principal-principle","dessert-desert","rise-raise","lie-lay","hear-listen","fun-funny","hope-wish","remember-remind","travel-trip","learn-teach","win-beat","wear-put-on","another-other","fewer-less"])for(const prefix of ["","en/"]){
   expected.push(domain+"/"+prefix+"teacher/confusing-words/"+(slug?slug+"/":""));
  }
@@ -529,7 +529,8 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
   expected.push(domain+route);
   assert.ok(read(locale+"articles/index.html").includes('data-editorial-ssg-path="'+route+'"'),"editorial index missing: "+route);
  }
- const {readInternationalPages,canonicalUrl}=await import("../scripts/seo-publication.mjs");
+ const {readInternationalPages,canonicalUrl,PUBLIC_HUB_PAGES}=await import("../scripts/seo-publication.mjs");
+ for(const entry of PUBLIC_HUB_PAGES)expected.push(canonicalUrl(entry.locale,entry.path));
  for(const entry of readInternationalPages(ROOT))expected.push(canonicalUrl(entry.locale,entry.path));
  assert.equal(urls.length,expected.length,"sitemap should enumerate all public and playable game routes");
  assert.deepEqual([...urls].sort(),expected.sort(),"sitemap URLs do not match SSG routes");
@@ -640,7 +641,7 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
  const push=route=>paths.push(route+"index.html");
  for(const lang of ["","en/"]){
   for(const slug of pages)push(lang+(slug?slug+"/":""));
-  for(const slug of ["travel","business","daily","teamwork","tickets","services"])push(lang+"teacher/course/"+slug+"/");
+  for(const slug of ["travel","business","daily","teamwork","tickets","services","grammar","writing"])push(lang+"teacher/course/"+slug+"/");
   for(const slug of ["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice"])push(lang+"guides/"+slug+"/");
   for(const slug of ["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"])push(lang+"games/"+slug+"/");
  }
@@ -681,7 +682,7 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
    assert.ok(read(lang+slug+"/index.html").includes('<meta property="og:image" content="'+(selected?.url||url)+'">'));
   }
  }
- for(const slug of ["travel","business","daily","teamwork","tickets","services"]){
+ for(const slug of ["travel","business","daily","teamwork","tickets","services","grammar","writing"]){
   for(const lang of ["zh","en"]){
    const html=read((lang==="en"?"en/":"")+"teacher/course/"+slug+"/index.html");
    assert.ok(html.includes(origin+"/social/og/course/"+slug+"-"+lang+".png"),slug+" "+lang);
@@ -690,10 +691,33 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
 });
 
 
+check("public product hubs have actual localized SSG, canonical metadata and no private shell",async()=>{
+ const {inspectPublicPage,alternateLinks}=await import("../scripts/check-live-seo.mjs");
+ const {v2BundleReady,v2ShareFor}=await import("../scripts/seo-image-v2.mjs");
+ const sitemap=read("sitemap.xml"),titles=new Set(),v2=v2BundleReady(DIST);
+ for(const lang of ["","en/"])for(const route of ["chat","learn","explore"]){
+  const relative=lang+route,pathname="/"+relative,url="https://koolo.app"+pathname+"/";
+  const html=read(relative+"/index.html");
+  inspectPublicPage(html,url);
+  assert.ok(html.includes('data-crew-ssg-path="'+pathname+'"'),pathname);
+  assert.ok(html.includes("crew-section-"+route),pathname);
+  assert.ok(sitemap.includes("<loc>"+url+"</loc>"),pathname);
+  assert.equal(alternateLinks(html).get("x-default"),"https://koolo.app/"+route+"/");
+  assert.ok(!fs.existsSync(path.join(DIST,relative+".html")),"obsolete private shell "+pathname);
+  const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
+  assert.ok(title&&!titles.has(title),"unique title "+pathname);titles.add(title);
+  if(v2&&v2ShareFor(pathname))assert.ok(html.includes(v2ShareFor(pathname).url),pathname);
+  if(route==="learn"){
+   assert.match(html,/\/teacher\/course\/grammar/);
+   assert.match(html,/\/teacher\/course\/writing/);
+  }
+ }
+});
+
 check("V2 interactive share shells remain noindex and out of sitemap",async()=>{
  const {v2BundleReady,v2ShareFor}=await import("../scripts/seo-image-v2.mjs");
  const v2=v2BundleReady(DIST),sitemap=read("sitemap.xml");
- for(const lang of ["","en/"])for(const route of ["chat","learn","lab/ai-talk"]){
+ for(const lang of ["","en/"])for(const route of ["lab/ai-talk"]){
   const pathname="/"+lang+route,html=read(lang+route+".html");
   assert.ok(html.includes('name="robots" content="noindex,follow"'),pathname);
   assert.ok(!sitemap.includes("<loc>https://koolo.app"+pathname+"/</loc>"),pathname);

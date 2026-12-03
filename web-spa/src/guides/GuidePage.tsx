@@ -35,8 +35,8 @@ export function GuidePage(){
     <Link className="btn secondary" to={canonicalGuideTarget(guide.secondaryTarget)}>{guide.secondary}</Link>
    </div>
    <small className="crew-guide-requirement">{english?
-    "Use daily free AI text or voice without an API key. Check current limits and sign-in options.":
-    "每日免費文字與語音額度，無需自備 API Key；實際用量與登入選項以網站顯示為準。"}</small>
+    "Use daily free AI voice without an API key. Check current limits and sign-in options.":
+    "每日免費語音額度，無需自備 API Key；實際用量與登入選項以網站顯示為準。"}</small>
   </header>
   <div className="crew-guide-layout">
    <div className="crew-guide-main">
@@ -66,7 +66,7 @@ export function GuidePage(){
      <h2>{english?"Ready to try it yourself?":"想自己試試看？"}</h2>
      <p>{english?"Choose the Koolo experience that fits your goal. Sign in for additional allowance where available.":"選擇適合自己的 Koolo 練習方式；登入後可查看額外額度。"}</p>
      <div className="crew-guide-chat-actions">
-      <Link className="crew-guide-chat-primary" to={"/friend/live?id=zoe&chat=text&topic=guide-"+slug}>{t("contentChat.articleText")}</Link>
+      <Link className="crew-guide-chat-primary" to={"/friend/live?id=zoe&topic=guide-"+slug}>{t("contentChat.articleText")}</Link>
       <Link className="crew-guide-chat-secondary" to="/fortune?daily=1">{t("contentChat.todayFortune")}</Link>
      </div>
      <Link className="btn secondary" to={guide.target}>{guide.cta} <Arrow/></Link>

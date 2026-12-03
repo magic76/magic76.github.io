@@ -4,7 +4,7 @@
 - Existing Google/GitHub Koolo accounts stay the identity source; every wallet belongs to one `crew_auth_users.id`.
 - Store future **paid voice time as integer seconds**, not TWD / stored cash value.
 - Allow a per-account wallet with separate **available** and **reserved** seconds, an append-only-by-contract movement ledger, and idempotency keys.
-- Stage a **general one-time checkout order** for `voice_pack` and `fortune_report`; it is NOT connected to the existing `koolo_fortune_orders` yet. Do not create two independently paid orders for one checkout. A later payment PR must explicitly choose the authoritative order, link any existing fortune record and verify reconciliation.
+- A single production order table `koolo_billing_orders` handles `voice_pack` and `fortune_report`; `0092_unify_billing_orders.sql` retires the empty duplicate fortune order/event tables. No checkout or write API is enabled. Sandbox and administrator-only validation orders remain separate.
 - Private `GET /api/voice/credits` returns `availableSeconds`, `reservedSeconds`, `totalSeconds`, and at most 30 account-only events; it always returns `topupsEnabled:false`, `paidVoiceEnabled:false`.
 - A visible `/me/voice-credits` page linked from **My Koolo** shows balances, previous movement history and a clear "not available" notice.
 
@@ -16,7 +16,7 @@
 
 ## Database setup (manual production gate)
 1. Open **Cloudflare D1** for the existing Koolo auth DB bound to Pages as `CREW_AUTH_DB` — not a new database.
-2. Execute **only** `migrations/crew-auth/0008_voice_credit_wallet.sql`. The script uses `CREATE TABLE/INDEX IF NOT EXISTS` and **contains no `CREATE TRIGGER`**, avoiding the earlier Console `incomplete input: SQLITE_ERROR` problem. It can be retried after partial success.
+2. For initial schema only, execute `migrations/crew-auth/0008_voice_credit_wallet.sql` before the unified billing migration 0092. Do not rerun old migrations after consolidation. The script uses `CREATE TABLE/INDEX IF NOT EXISTS` and **contains no `CREATE TRIGGER`**, avoiding the earlier Console `incomplete input: SQLITE_ERROR` problem. It can be retried after partial success.
 3. Verify tables:
    ```sql
    SELECT name FROM sqlite_master
@@ -34,7 +34,7 @@
 - `koolo_voice_wallets.available_seconds` and `reserved_seconds` are nonnegative; projection row optional (new members have no row).
 - `koolo_voice_credit_ledger` defines topup `(+available,0)`, reserve `(-available,+reserved)`, consume `(0,-reserved)`, release `(+available,-reserved)`, refund `(-available,0)` and admin adjustment `(+/-available,0)`.
 - The tuple `(user_id,source_type,source_id,event_type)` is unique for idempotency. A verified order may cause **one** topup grant; the same notification must never credit twice.
-- Never let a client submit deltas. Source IDs, owner and the actual paid/consumed state are server-verified. Legacy `koolo_usage_ledger` is a period usage counter, **not** a wallet balance.
+- Never let a client submit deltas. Source IDs, owner and the actual paid/consumed state are server-verified. The unused legacy period counter `koolo_usage_ledger` is retired by 0091; it was never a wallet balance.
 - The materialized wallet balance + immutable ledger must be updated in a **single, contention-safe D1 transaction**, and settlement/concurrency must be implemented and tested **before any write endpoint is exposed**.
 - Voice calls must reserve seconds before connection, periodically account for consumption, release unused time after hang-up/expiry, prevent double spending across devices/tabs, and handle failures/timeout. If measured seconds are disputed, retain source audit events.
 - No expiry rule has been set yet. Decide expiry/refund/chargeback policy and ledger guards with legal review before selling minutes.
@@ -48,6 +48,6 @@
 
 ## Future billing enablement sequence
 1. Establish stable wallet/session accounting and D1 atomic reservation/settlement; add read+write contract tests simulating simultaneous calls, crash recovery, duplicate notifications, refunds and malicious requests.
-2. Implement a single product catalog and order initiation with explicit prices, verified ECPay checkout/callback, source idempotency and a unified purchase ledger. Bridge the existing fortune orders without charging twice.
+2. Implement a single product catalog and order initiation with explicit prices, verified ECPay checkout/callback, source idempotency and a unified purchase ledger. Use the single billing order table; never create two independently paid orders for one checkout.
 3. Add mobile/platform-specific purchases and explicit Google/GitHub account linking if required; never merge accounts solely on matching email.
 4. Use actual Gemini costs and merchant fees to set sustainable packs; only then enable paid voice requests and a user-facing purchase button.

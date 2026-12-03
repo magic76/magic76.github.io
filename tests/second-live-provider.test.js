@@ -9,16 +9,16 @@ test("auxiliary Live defaults on and can be disabled for HTTP-only fallback",()=
  assert.match(provider,/auxiliaryProvider\(\)==="text-http"/);
  assert.match(provider,/return http\(\)/);
 });
-test("secondary Live is text-only with no microphone, audio or tools and uses shared model defaults",()=>{
+test("secondary Live is text-only with no microphone or tools; teacher mode explicitly pins Live 4",()=>{
  assert.match(provider,/new window\.CrewLive\.Session/);
  assert.match(provider,/textOnly:true/);
- assert.doesNotMatch(provider,/models:\[/);
+ assert.match(provider,/this\.teacherTurnMode\?\{models:\["gemini-4-live"\],maxLiveAttempts:1\}:\{\}/);
  assert.doesNotMatch(provider,/tools:/);
  assert.match(provider,/maxResumeAttempts:2/);
  assert.match(provider,/await session\.start\(\)/);
  assert.match(provider,/await session\.stop\(\)/);
  const live=read("crew-live.js");
- assert.match(live,/DEFAULT_MODELS=\["gemini-3\.8-live"/);
+ assert.match(live,/DEFAULT_MODELS=\["gemini-4-live","gemini-3\.8-live"/);
  assert.match(live,/this\.textOnly=this\.options\.textOnly===true/);
  assert.match(live,/_resumeAfterGoAway/);
 });

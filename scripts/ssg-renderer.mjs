@@ -4,7 +4,7 @@ import {readPublishedResearch,hasArticleHeading,articleHeadingText,decodeHtmlTex
 import {recommendPublishedResearch} from "./research-discovery.mjs";
 import {GAME_SEO_SLUGS} from "./game-seo.mjs";
 import {COURSE_SEO} from "./course-seo.mjs";
-import {BASE_SEO_LOCALES,CORE_SEO_ROUTES,readInternationalPages} from "./seo-publication.mjs";
+import {BASE_SEO_LOCALES,CORE_SEO_ROUTES,PUBLIC_HUB_ROUTES,readInternationalPages} from "./seo-publication.mjs";
 
 /**
  * Build-time only. No Cloudflare Worker, Node server or user data is deployed.
@@ -43,13 +43,14 @@ export async function prerenderPublicRoutes(root){
   const related= recommendPublishedResearch(research.days);
   const latest=research.days.get(research.index.days[0]);
   for(const locale of BASE_SEO_LOCALES){
-   for(const path of CORE_SEO_ROUTES){
+   for(const path of [...CORE_SEO_ROUTES,...PUBLIC_HUB_ROUTES]){
     const seed=path==="/research"&&latest?{index:research.index,day:latest}:null;
     const html=await renderStaticRoute(path,locale,seed);
     if(!html.includes("class=\"app-header\"")||!html.includes("class=\"global-nav\"")){
      throw Error("React SSG output missing app shell: "+locale+" "+path);
     }
     if(!html.includes("<h1"))throw Error("React SSG output missing heading: "+locale+" "+path);
+    if(PUBLIC_HUB_ROUTES.includes(path)&&!html.includes("crew-section-"+path.slice(1)))throw Error("Public hub SSG missing actual page: "+locale+" "+path);
     result.set(locale+":"+path,html);
    }
   }

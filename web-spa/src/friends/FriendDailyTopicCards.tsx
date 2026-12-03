@@ -2,6 +2,7 @@ import {useState} from "react";
 import {Link,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
+import {useClientReady} from "../lib/useClientReady";
 import {FriendAvatar} from "./FriendAvatar";
 import {getCrewFriend} from "./friendProfiles";
 import {lifeBookLocale} from "../characters/lifeBookLocale";
@@ -11,7 +12,10 @@ import "./friendDailyTopics.css";
 export function FriendDailyTopics(){
  const {i18n}=useTranslation("friends");
  const zh=lifeBookLocale(i18n.resolvedLanguage||i18n.language)==="zh-TW";
- const [topics]=useState(()=>friendDailyTopics());
+ const ready=useClientReady();
+ const [dailyTopics]=useState(()=>friendDailyTopics());
+ // The build date may differ from the visitor’s date. Hydrate a stable public sample first.
+ const topics=ready?dailyTopics:friendDailyTopics(0);
  const navigate=useNavigate();
  return <section className="crew-friend-daily" aria-labelledby="friend-daily-heading">
   <div className="crew-friend-daily-heading">

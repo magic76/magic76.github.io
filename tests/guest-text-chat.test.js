@@ -145,19 +145,20 @@ test("text guest enforces cooldown, 12 messages per Taipei day, and refunds mode
   assert.equal([...db2.daily.values()][0],0);
  }finally{globalThis.fetch=oldFetch}
 });
-test("Teacher and Friend retain the same text component and no mic is needed in WebView",()=>{
+test("Legacy text API remains isolated from teacher and friend voice routes",()=>{
  const root=path.join(__dirname,"..");
  const panel=fs.readFileSync(path.join(root,"web-spa/src/live/TextChatPanel.tsx"),"utf8");
  const worker=fs.readFileSync(path.join(root,"workers/guest-trial/worker.mjs"),"utf8");
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
  const courseChat=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherTextCourseChat.tsx"),"utf8");
- // Teacher uses a course-aware wrapper; both modes render the microphone-free panel.
- assert.match(teacher,/<TeacherTextCourseChat\b/);
+ // The legacy text component is no longer mounted by either public conversation route.
+ assert.doesNotMatch(teacher,/<TeacherTextCourseChat\b|textMode/);
  assert.match(courseChat,/<TextChatPanel\b/);
  assert.match(courseChat,/\bsessionScope\s*=\s*\{\s*scope\s*\}/);
  assert.match(courseChat,/teacher:course:/);
  assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
+ assert.doesNotMatch(friend,/onTextGrant|textFirst/);
  assert.match(panel,/GUEST_TEXT_ENDPOINT/);
  assert.doesNotMatch(panel,/getUserMedia\(/);
  assert.doesNotMatch(panel,/guestTrialDiscoveryEnabled\(/); // Android WebView must not be disabled.
@@ -188,7 +189,7 @@ test("BYOK text now uses a persistent Gemini Live keyboard session",()=>{
   assert.match(panel,/if\(!liveChat\.current\)\{/);
  assert.match(panel,/liveChat\.current\.send\(value,partial=>\{/);
  assert.match(panel,/reveal\?\.push\(partial\)/);
- assert.match(adapter,/textOnly:true,models:\["gemini-3\.8-live"\]/);
+ assert.match(adapter,/textOnly:true,models:\["gemini-4-live"\]/);
  assert.match(adapter,/outputAudioTranscription|onOutputTranscript/);
  assert.match(adapter,/onTurnComplete:turn=>/);
  // Standard keyboard practice must not request Search quota on every turn.

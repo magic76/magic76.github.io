@@ -5,6 +5,8 @@ import {RECORD_MS} from "../labs/guidedTalk.mjs";
 import {captureLearner,type LearnerCapture} from "../labs/learnerCapture";
 import {geminiKey} from "../lib/runtime";
 import {useTeacherStore} from "../store/teacherStore";
+import {resolveCharacterVoice} from "../live/characterVoices";
+import {resolveAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {trackUsageEvent} from "../analytics/usage";
 import type {RoleSceneSpec} from "./roleScenePlans";
@@ -73,10 +75,14 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
    if(run.current!==current)return;
    if(ctx.state!=="running"||document.hidden)throw Error("Audio unavailable");
    const append=(name:string,text:string,cut=false)=>{if(run.current===current&&text.trim())setLines(old=>[...old,{speaker:name,text,cut}])};
-   const live=new TalkSession({key,model:useTeacherStore.getState().liveModel,mode:"text",topic:spokenLanguage,roles:spec.roles,scene:spec.scene,limitMs:LIMIT_MS},{
+   const model=await resolveAdminLiveModel()||useTeacherStore.getState().liveModel;
+   const selectedRoles=await Promise.all(spec.roles.map(async(role,index)=>({...role,voice:await resolveCharacterVoice((game==="nonsense"?"news:":"court:")+index,role.voice,model)}))) as typeof spec.roles;
+    if(run.current!==current)return;
+    if(document.hidden)throw Error("Audio unavailable");
+    const live=new TalkSession({key,model,mode:"text",topic:spokenLanguage,roles:selectedRoles,scene:spec.scene,limitMs:LIMIT_MS},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
-    socket:credential=>{
-     const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(credential));
+    socket:(credential,socketModel)=>{
+     const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(socketModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(credential));
      ws.binaryType="arraybuffer";return ws;
     },
     state:(value,index)=>{if(run.current===current){setStatus(value);setSpeaker(index);setPartial("")}},
