@@ -177,16 +177,16 @@ export function SettingsPage(){
   <label style={{display:"grid",gap:8,maxWidth:440}}>
    <span>{t("group.modelIntro")}</span>
    <select value={admin&&experimental?EXPERIMENTAL_LIVE_MODEL:liveModel} onChange={e=>{
-    if(e.target.value===EXPERIMENTAL_LIVE_MODEL){if(admin)setExperimental(writeAdminLiveModel(true));return}
+    if(e.target.value===EXPERIMENTAL_LIVE_MODEL){if(admin)setExperimental(writeAdminLiveModel(false));setLiveModel(e.target.value);return}
     if(admin)setExperimental(writeAdminLiveModel(false));
     setLiveModel(e.target.value as typeof liveModel);
    }} style={{width:"100%",padding:"12px",borderRadius:10,border:"1px solid #cbd5e1",background:"var(--surface,#fff)",color:"inherit"}}>
     <option value="gemini-3.8-live">Gemini 3.8 Live</option>
     <option value="gemini-3.1-flash-live-preview">Gemini 3.1 Flash Live (Preview)</option>
-    {admin&&<option value={EXPERIMENTAL_LIVE_MODEL}>Gemini 4 Live (Admin Preview)</option>}
+    <option value={EXPERIMENTAL_LIVE_MODEL}>Gemini 4 Live (Default)</option>
    </select>
   </label>
-  {admin&&<p className="meta">{english?"Gemini 4 Live is a BYOK-only experiment. Your usual model remains saved; if admin access is unavailable, sessions use the usual model.":"Gemini 4 Live 僅供管理員使用自備 API Key 測試。原本模型設定仍保留，無法確認管理權限時使用原本模型。"}</p>}
+  <p className="meta">{english?"Gemini 4 Live is the default for new sessions, including free trial. Other selections apply to your own API key.":"Gemini 4 Live 為新通話及免費試用的預設模型。其他模型僅適用於自備 API Key。"}</p>
   <p className="meta" style={{marginTop:10}}>{english
    ?"Takes effect in the next voice session and voice preview. No silent fallback to a different model, so comparisons are reliable. Older preview model availability depends on Google and your API key."
    :"下次開啟老師、朋友的語音對話或角色試聽時生效。不會暗中切換其他模型，方便實際 A/B 比較。舊版預覽模型是否可用，取決於 Google 及你的 API Key。"}</p>
