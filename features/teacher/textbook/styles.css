@@ -27,8 +27,20 @@
 .textbook-tutor-copy{min-width:0}
 .textbook-tutor-copy h1{font-size:19px;line-height:1.25;margin:0}
 .textbook-tutor-copy small{display:block;color:var(--muted);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
-.textbook-workspace .teacher-material-tabs{margin:0;padding:4px;gap:4px}
-.textbook-workspace .teacher-material-tabs button{padding:8px;min-height:44px}
+.textbook-source-picker{display:grid;gap:10px}
+.textbook-source-card{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) 20px;align-items:center;gap:12px;width:100%;min-height:88px;box-sizing:border-box;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface,#fff);color:var(--text);text-align:start;font:inherit;cursor:pointer}
+.textbook-source-card:focus-visible,.textbook-source-card:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.textbook-source-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:var(--accent-soft);color:var(--accent)}
+.textbook-source-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.textbook-source-copy{min-width:0;display:grid;gap:5px}
+.textbook-source-copy strong{font-size:16px;line-height:1.3}
+.textbook-source-copy small{color:var(--muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.textbook-source-preferences{padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)}
+.textbook-source-preferences summary{min-height:40px;line-height:40px;font-size:13px;color:var(--muted);cursor:pointer}
+.textbook-source-preferences .two{padding:6px 0 8px}
+.textbook-source-actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.textbook-source-actions .btn{width:100%;min-height:46px}
+.textbook-study:not(:has(.textbook-notes)){grid-template-columns:minmax(0,1fr)}
 .textbook-workspace .material-live-camera:not(.expanded),.textbook-workspace .textbook-panel{margin:0;padding:10px;border-radius:16px}
 .textbook-workspace .textbook-camera-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
 .textbook-camera-heading h2{font-size:15px;margin:0;line-height:1.4}

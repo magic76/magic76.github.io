@@ -48,8 +48,8 @@ test("camera captures exactly the centered cover preview in portrait and landsca
 test("textbook camera and photo share the teacher immersive call workspace and reachable controls",()=>{
  const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),page=read("web-spa/src/teacher/TextbookPage.tsx"),view=read("web-spa/src/teacher/TextbookCallView.tsx");
  assert.match(page,/<MaterialLiveCamera live=\{live\} expanded=\{expanded\} setExpanded=\{setExpanded\}/);
- assert.match(page,/\(mode==="camera"\|\|session\)&&<TextbookCallPanel/);
- assert.match(page,/immersive=active\|\|live.state==="error"\|\|expanded/);
+ assert.match(page,/callRequested&&<TextbookCallPanel/);
+ assert.match(page,/immersive=callRequested\|\|active\|\|live.state==="error"\|\|expanded/);
  assert.match(page,/data-call=\{immersive\?"true":undefined\}/);
  assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\}/);
  assert.match(view,/<LiveControls live=\{live\} onEnd=\{onEnd\}/);
@@ -65,4 +65,21 @@ test("textbook camera and photo share the teacher immersive call workspace and r
  assert.match(css,/\.textbook-workspace\[data-call="true"\]\{position:fixed;inset:0;[^}]*background:#000/);
  assert.match(css,/\.textbook-workspace\[data-call="true"\] \.textbook-call-dock\{[^}]*flex:none;position:static/);
  assert.match(css,/\.material-live-camera.expanded\{position:static/);
+});
+
+test("textbook sources are explicit one-action calls; photo planning is optional",()=>{
+ const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ assert.match(page,/useState<"choose"\|"camera"\|"photos">\("choose"\)/);
+ assert.match(page,/onClick=\{\(\)=>startCall\("camera"\)\}/);
+ assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
+ assert.match(page,/flushSync\(\(\)=>\{setMode\(kind\);setSession\(material\);[^}]*setCallRequested\(true\);/);
+ assert.match(page,/sentRef.current="";\s*void live.start\(\)/);
+ assert.match(page,/const plan=withPlan\?await window.CrewTextbookLesson.prepare\([^;]*:null;/);
+ assert.match(page,/if\(withPlan\)\{setSession\(s\);setCurrent\(0\)\}else startCall\("photos",s\)/);
+ assert.match(page,/onClick=\{\(\)=>void createMaterial\(false\)\}/);
+ assert.match(page,/onClick=\{\(\)=>void createMaterial\(true\)\}/);
+ assert.match(page,/onClick=\{\(\)=>startCall\("photos",last\)\}/);
+ assert.match(page,/session.plan&&<div className="textbook-notes"/);
+ assert.match(camera,/if\(!connected\|\|autoOpened.current\|\|document.hidden\)return;autoOpened.current=true;void openCamera\(\)/);
+ assert.match(camera,/if\(version!==requestVersion.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
 });

@@ -23,6 +23,8 @@ export function MaterialLiveCamera({live,expanded,setExpanded}:{live:ReturnTypeO
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
  const [still,setStill]=useState(""),[error,setError]=useState("");
+ const autoOpened=useRef(false),requestVersion=useRef(0);
+ const connected=live.state==="listening"||live.state==="speaking";
  useEffect(()=>{
   if(!expanded)return;
   const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setExpanded(false)};
@@ -30,7 +32,9 @@ export function MaterialLiveCamera({live,expanded,setExpanded}:{live:ReturnTypeO
   return()=>window.removeEventListener("keydown",onKeyDown);
  },[expanded,setExpanded]);
  const stopCamera=useCallback(()=>{
+  requestVersion.current++;
   streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;
+  setRequesting(false);
   if(videoRef.current)videoRef.current.srcObject=null;
   lockedFrame.current=null;setActive(false);setLocked(false);setPaused(false);setStill("");setExpanded(false);
  },[setExpanded]);
@@ -42,14 +46,18 @@ export function MaterialLiveCamera({live,expanded,setExpanded}:{live:ReturnTypeO
  const openCamera=useCallback(async()=>{
   if(!window.isSecureContext){setError(t("textbook.camera.errSecure"));return}
   if(!navigator.mediaDevices?.getUserMedia){setError(t("textbook.camera.errUnsupported"));return}
+  const version=++requestVersion.current;
   setRequesting(true);setError("");
   try{
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
    if(document.hidden||!videoRef.current){stream.getTracks().forEach(t=>t.stop());return}
+   if(version!==requestVersion.current){stream.getTracks().forEach(t=>t.stop());return}
    streamRef.current=stream;
    if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play()}
+   if(version!==requestVersion.current)return;
    setError("");setActive(true);setPaused(false);setLocked(false);
   }catch(e){
+   if(version!==requestVersion.current)return;
    streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;
    const reason=e instanceof Error?e.name:"";
    setError(reason==="NotAllowedError"||reason==="PermissionDeniedError"
@@ -57,8 +65,12 @@ export function MaterialLiveCamera({live,expanded,setExpanded}:{live:ReturnTypeO
     :reason==="NotFoundError"?t("textbook.camera.errNotFound")
     :reason==="NotReadableError"?t("textbook.camera.errBusy")
     :t("textbook.camera.errGeneric"));
-  }finally{setRequesting(false)}
+  }finally{if(version===requestVersion.current)setRequesting(false)}
  },[t]);
+ // The camera source card is an explicit request to start the call and camera.
+ // Wait for the microphone/Live handshake before requesting the second permission.
+ // A denied or manually closed camera is never automatically reopened.
+ useEffect(()=>{if(!connected||autoOpened.current||document.hidden)return;autoOpened.current=true;void openCamera()},[connected,openCamera]);
  // A video frame is observational data only: never inject a new chat turn or restart tutor speech.
  useEffect(()=>{
   if(!active||paused||locked||!(live.state==="listening"||live.state==="speaking"))return;
@@ -84,7 +96,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded}:{live:ReturnTypeO
    {!active&&<div className="material-camera-placeholder">
     <span className="material-camera-orbit" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect x="9" y="20" width="46" height="34" rx="10" stroke="currentColor" strokeWidth="2.5"/><path d="M22 20l4-7h12l4 7" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><circle cx="32" cy="36.5" r="10" stroke="currentColor" strokeWidth="2.5"/><circle cx="32" cy="36.5" r="4" fill="currentColor" opacity=".32"/></svg></span>
     <strong>{t("textbook.camera.placeholderTitle")}</strong><span className="material-camera-placeholder-copy">{t("textbook.camera.placeholderCopy")}</span>
-    <button type="button" className="material-camera-activate" onClick={()=>void openCamera()} disabled={requesting}>{requesting?t("textbook.camera.starting"):t("textbook.camera.open")} <Arrow direction="right"/></button>
+    <button type="button" className="material-camera-activate" onClick={()=>void openCamera()} disabled={requesting||!connected}>{requesting?t("textbook.camera.starting"):t("textbook.camera.open")} <Arrow direction="right"/></button>
     <small>{t("textbook.camera.consent")}</small>
    </div>}
   </div>
