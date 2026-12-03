@@ -275,7 +275,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
       <span>{live.voicePhase==="no-transcript"?t("friendLive.noTranscript"):t("friendLive.noReply")}</span>
       {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,false,true))}>{t("controls.reconnect")}</button>:null}
      </div>:null}
-    {active&&canvas.view}
+    {active&&canvas.view?.(()=>live.sendText(languageDirective+"\n[CANVAS LAB TEST] Call update_friend_canvas now to actually draw a small house, a cat and a sun. Use action replace and valid coordinates; do not merely describe a picture. Then respond naturally.",false),voiceConnected&&live.state==="listening"&&!live.openingProtected)}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
     {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}

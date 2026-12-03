@@ -33,3 +33,16 @@ test("explicit server-verified admin entry uses own key and never modifies guest
  assert.match(hook,/base.onToolCall\(call\)/);
  assert.doesNotMatch(live,/update_friend_canvas/);
 });
+
+test("admin canvas exposes wire diagnostics and a real model test request, not a sample render",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const hook=read("friends/useFriendCanvas.tsx"),view=read("friends/FriendCanvasView.tsx"),conversation=read("friends/FriendLiveConversation.tsx");
+ assert.match(hook,/event\.tools\.includes\(CANVAS_TOOL\)/);
+ assert.match(hook,/onToolsUnavailable:\(\)=>setConnection\("unavailable"\)/);
+ assert.match(hook,/setReceived\(n=>n\+1\)/);
+ assert.match(hook,/setRejected\(n=>n\+1\)/);
+ assert.match(hook,/applyCanvasPatch\(scene\.current,call\.args\)/);
+ assert.match(view,/onClick=\{onTest\}/);
+ assert.match(conversation,/canvas\.view\?\.\(\(\)=>live\.sendText/);
+ assert.match(conversation,/Call update_friend_canvas now/);
+});

@@ -27,13 +27,20 @@ function Part({node:n}:{node:CanvasNode}){
   default:return null;
  }
 }
-export function FriendCanvasView({scene,updates,english}:{scene:CanvasScene;updates:number;english:boolean}){
+type CanvasViewProps={scene:CanvasScene;updates:number;english:boolean;received:number;rejected:number;connection:"pending"|"ready"|"unavailable";model:string;request:"idle"|"sent"|"failed";canTest:boolean;onTest:()=>void};
+export function FriendCanvasView({scene,updates,english,received,rejected,connection,model,request,canTest,onTest}:CanvasViewProps){
  const name=english?"Live Canvas":"即時創意畫布";
  return <figure className="friend-canvas" aria-label={name}>
-  <figcaption><strong>{name} · LAB</strong><span>{updates}</span></figcaption>
+  <figcaption><strong>{name} · LAB</strong><button type="button" disabled={!canTest} onClick={onTest}>{english?"Test drawing":"測試繪圖"}</button></figcaption>
+  <div className="friend-canvas-diagnostics" role="status">
+   <span>{connection==="ready"?(english?"Tool ready":"工具已註冊"):connection==="unavailable"?(english?"Tool unavailable":"工具未註冊"):(english?"Connecting":"等待工具連線")}</span>
+   <span>{english?"Calls / Draws / Rejected":"呼叫 / 更新 / 拒絕"} {received} / {updates} / {rejected}</span>
+   {model&&<span>{model}</span>}
+   {request!=="idle"&&<span>{request==="sent"?(english?"Request sent; waiting for model":"已送出，等待模型呼叫"):(english?"Send failed; retry when connected":"送出失敗，連線後重試")}</span>}
+  </div>
   <svg viewBox="0 0 320 180" role="img" aria-label={scene.title||name}>
    <rect width="320" height="180" rx="10" fill={backgrounds[scene.background]||backgrounds.paper}/>
-   {scene.nodes.length===0&&<text x="160" y="90" textAnchor="middle" fill="#616575" fontSize="12">{english?"Ask your friend to draw something!":"試試請朋友畫點什麼！"}</text>}
+   {scene.nodes.length===0&&<text x="160" y="90" textAnchor="middle" fill="#616575" fontSize="12">{connection==="unavailable"?(english?"Drawing tool unavailable":"繪圖工具未啟用"):english?"Ask your friend to draw something!":"試試請朋友畫點什麼！"}</text>}
    {scene.nodes.map(n=><g key={n.id} transform={"translate("+n.x+" "+n.y+") rotate("+n.rotation+") scale("+n.size/60+")"}>
     <g className={"friend-canvas-motion-"+n.motion}><Part node={n}/></g>
    </g>)}
