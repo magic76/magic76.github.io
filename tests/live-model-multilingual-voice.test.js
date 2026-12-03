@@ -61,7 +61,8 @@ test("Textbook uses the selected teacher model, mapped voice and delivery prefer
  assert.match(scope,/pageKey==="teacher_textbook"/);
  assert.match(page,/voice:normalizeLiveVoice\(voice\),promptRoleId:profile.id/);
  assert.match(page,/voiceIdentityPrompt\("teacher",profile.id,language\)/);
- assert.match(page,/buildAccentPrompt\(language,region.region,region.strength,region.custom\)/);
+ assert.match(page,/buildAccentPrompt\(language,accentRegion,regionStrength,regionCustom\)/);
+ assert.match(page,/const \{region:accentRegion,strength:regionStrength,custom:regionCustom\}=region/);
  assert.match(page,/buildPacePrompt\(speakingPace\)/);
  assert.match(page,/rememberPlaybackVolume:true/);
  assert.match(page,/openingPrompt:""/);
