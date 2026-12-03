@@ -8,7 +8,7 @@ import {translateWithProvider} from "../live/secondLiveProvider";
 import {FriendCallBubbleList} from "./FriendCallBubbleList";
 import type {SuggestedReply} from "../live/suggestReplies";
 type Turn={input?:string;output?:string};
-type Props={recognitionInterrupted?:boolean;learningFeedback?:LearningFeedbackByTurn;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;learningLanguage:string;nativeLanguage:NativeLanguage;speaking:boolean;speakerAvatar?:ReactNode;waitingText?:string;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode};headerAccessory?:ReactNode;translationEnabled?:boolean;suggestions?:SuggestedReply[];suggestionsEnabled?:boolean};
+type Props={recognitionInterrupted?:boolean;learningFeedback?:LearningFeedbackByTurn;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;learningLanguage:string;nativeLanguage:NativeLanguage;speaking:boolean;speakerAvatar?:ReactNode;waitingText?:string;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode};headerAccessory?:ReactNode;translationEnabled?:boolean;completedTranslations?:ReadonlyMap<string,{kind:string;value:string}[]>;suggestions?:SuggestedReply[];suggestionsEnabled?:boolean};
 type Translator={translate(text:string):Promise<string>;destroy?():void};
 type Factory={availability(v:{sourceLanguage:string;targetLanguage:string}):Promise<"available"|"downloadable"|"downloading"|"unavailable">;create(v:{sourceLanguage:string;targetLanguage:string}):Promise<Translator>};
 type Browser={factory:Factory|null;status:"checking"|"available"|"downloadable"|"downloading"|"unavailable";instance:Translator|null;promise:Promise<void>|null;closed:boolean};
@@ -17,11 +17,11 @@ const PREF="crew_friend_call_translation_v1";
 const LANG:Record<string,string>={"英文":"en","日文":"ja","韓文":"ko","中文":"zh","華語":"zh","繁體中文":"zh","簡體中文":"zh","西班牙文":"es","法文":"fr","德文":"de","義大利文":"it","越南文":"vi","泰文":"th","印尼文":"id","葡萄牙文":"pt"};
 function initial(){try{return localStorage.getItem(PREF)!=="off"}catch{return true}}
 function browserCode(language:string){return language==="zh-TW"?"zh-Hant":language==="zh-CN"?"zh":language.split("-")[0]}
-export function FriendCallCaptions({name,turns,learningFeedback,input,output,recognitionInterrupted,learningLanguage,nativeLanguage,speaking,speakerAvatar,waitingText,replyExtra,visualReply,headerAccessory,translationEnabled,suggestions=[],suggestionsEnabled=false}:Props){
+export function FriendCallCaptions({name,turns,learningFeedback,input,output,recognitionInterrupted,learningLanguage,nativeLanguage,speaking,speakerAvatar,waitingText,replyExtra,visualReply,headerAccessory,translationEnabled,completedTranslations,suggestions=[],suggestionsEnabled=false}:Props){
  const {t}=useTranslation("voice");
  const captionsRef=useRef<HTMLDivElement>(null),replyRef=useRef<HTMLParagraphElement>(null),translationRef=useRef<HTMLDivElement>(null);
  const [localEnabled]=useState(initial);
- const enabled=translationEnabled??localEnabled;
+ const enabled=(translationEnabled??localEnabled)&&!completedTranslations;
  const [parts,setParts]=useState<Part[]>([]);
  const historicalTranslationsRef=useRef(new Map<string,string[]>());
  const partsRef=useRef<Part[]>([]),queueRef=useRef<number[]>([]),activeRef=useRef(new Map<number,AbortController>());
@@ -33,7 +33,8 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  const source=LANG[learningLanguage]||"en";
  const needTranslation=source.split("-")[0]!==nativeLanguage.split("-")[0];
  const currentReply=output.trim();
- const visibleTranslation=callTranslationRows(parts);
+ const visibleTranslation=completedTranslations?completedTranslations.get(currentReply||latestReply)||[]:callTranslationRows(parts);
+ const historicalTranslations=useMemo(()=>completedTranslations?new Map(Array.from(completedTranslations,([key,rows])=>[key,rows.filter(row=>row.kind==="text").map(row=>row.value)] as const)):historicalTranslationsRef.current,[completedTranslations]);
  const publish=()=>setParts([...partsRef.current]);
  const cancel=()=>{epochRef.current++;for(const controller of activeRef.current.values())controller.abort();activeRef.current.clear();queueRef.current=[];partsRef.current=[];publish()};
  const reset=()=>{const previous=streamRef.current.raw||streamRef.current.completed;if(previous){const texts=partsRef.current.filter(part=>part.status==="done"&&part.text.trim()).map(part=>part.text.trim());if(texts.length)historicalTranslationsRef.current.set(previous,texts)}cancel();const s=streamRef.current;s.raw="";s.closed=0;s.completed="";s.final=false;s.suspended=""};
@@ -114,5 +115,5 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  useEffect(()=>{const el=replyRef.current;if(el)el.scrollTop=el.scrollHeight;const pane=captionsRef.current;if(pane)pane.scrollTop=0},[latestReply,currentReply]);
  useEffect(()=>{const el=translationRef.current;if(el)el.scrollTop=el.scrollHeight},[parts]);
  useEffect(()=>{if(enabled){const session=browserRef.current;if(session&&(session.status==="downloadable"||session.status==="downloading"))startBrowser(session)}},[enabled]);
- return <FriendCallBubbleList name={name} turns={turns} learningFeedback={learningFeedback} learningLanguage={learningLanguage} input={input} output={output} source={source} nativeLanguage={nativeLanguage} translationRows={visibleTranslation} historicalTranslations={historicalTranslationsRef.current} suggestions={suggestions} suggestionsEnabled={suggestionsEnabled} translationEnabled={enabled} needTranslation={needTranslation} speaking={speaking} speakerAvatar={speakerAvatar} waitingText={waitingText||t("callCaptions.waitingForFriend")} youLabel={t("friendLive.youSaid")} recognizingLabel={recognitionInterrupted?"":t("callCaptions.recognizing")} recognizedLabel={t("callCaptions.recognized")} translateStatus={value=>t(value==="needsKey"?"callCaptions.needsKey":value==="translateFailed"?"callCaptions.translateFailed":"callCaptions.translating")} headerAccessory={headerAccessory} replyExtra={replyExtra} visualReply={visualReply}/>;
+ return <FriendCallBubbleList name={name} turns={turns} learningFeedback={learningFeedback} learningLanguage={learningLanguage} input={input} output={output} source={source} nativeLanguage={nativeLanguage} translationRows={visibleTranslation} historicalTranslations={historicalTranslations} suggestions={suggestions} suggestionsEnabled={suggestionsEnabled} translationEnabled={translationEnabled??localEnabled} needTranslation={needTranslation} speaking={speaking} speakerAvatar={speakerAvatar} waitingText={waitingText||t("callCaptions.waitingForFriend")} youLabel={t("friendLive.youSaid")} recognizingLabel={recognitionInterrupted?"":t("callCaptions.recognizing")} recognizedLabel={t("callCaptions.recognized")} translateStatus={value=>t(value==="needsKey"?"callCaptions.needsKey":value==="translateFailed"?"callCaptions.translateFailed":"callCaptions.translating")} headerAccessory={headerAccessory} replyExtra={replyExtra} visualReply={visualReply}/>;
 }
