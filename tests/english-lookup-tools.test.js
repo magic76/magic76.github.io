@@ -18,7 +18,7 @@ test("EN-34 has three distinct curated lookup tools and no guessed free-text cor
 });
 test("EN-34 lookup is no-key/no-mic, optional speech and has GSC caveat",()=>{
  const app=read("web-spa/src/App.tsx"),hub=read("web-spa/src/pages/LearnHubExtras.tsx"),page=read("web-spa/src/teacher/EnglishLookupToolsPage.tsx");
- assert.match(app,/path="english-tools"/);assert.match(hub,/to="\/teacher\/english-tools"/);
+ assert.match(app,/path="english-tools"/);assert.doesNotMatch(hub,/to="\/teacher\/english-tools"/);assert.match(read("web-spa/src/teacher/CoursePage.tsx"),/to="\/teacher\/english-tools\?group=prepositions"/);assert.match(read("web-spa/src/teacher/VocabularyPage.tsx"),/to="\/teacher\/english-tools\?group=collocations"/);
  assert.match(page,/not a free-text translator or grammar checker/);assert.match(page,/speakLearningText/);assert.match(page,/<SelfStudyQuiz/);
  assert.doesNotMatch(page,/CrewAI|useLiveSession|mediaDevices|getUserMedia|fetch\s*\(/);
  const evidence=read("docs/english-free-search-tools-evidence.md");

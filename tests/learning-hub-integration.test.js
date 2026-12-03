@@ -26,11 +26,11 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.ok(ai>=0&&topics>ai&&study>topics);
  assert.match(rendered,/crew-learn-teacher-shortcuts/);
  assert.doesNotMatch(rendered,/DailySelfStudyPanel|crew-learn-daily-speaking/);
- for(const heading of ["語言基本功","情境與職場","測驗、遊戲與工具"])assert.ok(rendered.includes(heading));
+ for(const heading of ["語言基本功","情境英文","學習工具"])assert.ok(rendered.includes(heading));
  assert.doesNotMatch(hub,/免費專題教室|免費自主練習|Free topic lessons|Free self-study/);
  assert.match(rendered,/\{structuredCourses\}/);
- assert.match(rendered,/tool\.to!=="\/teacher\/textbook"&&\(!englishSelfStudy\|\|tool\.to!=="\/teacher\/pronunciation"\)/);
- assert.match(rendered,/tool\.to==="\/teacher\/textbook"\|\|\(englishSelfStudy&&tool\.to==="\/teacher\/pronunciation"\)/);
+ assert.match(rendered,/tool\.to!=="\/teacher\/textbook"&&tool\.to!=="\/teacher\/pronunciation"/);
+ assert.doesNotMatch(rendered,/to="\/teacher\/(?:mixed-quiz|english-games|english-tools|irregular-verbs|confusing-words|pronunciation-practice|workplace-english)/);
  assert.match(hub,/to=\{liveCourseHref\(lesson\.id\)\}/);
  assert.match(rendered,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
  });
@@ -38,8 +38,9 @@ test("study navigation keeps original routes and shares the same collection",()=
 test("learning hub exposes Japanese UI copy without changing study routes",()=>{
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
  assert.match(hub,/ja=locale\.startsWith\("ja"\)/);
- for(const label of ["テーマ別レッスン","テーマ別レッスンとスピーキング","英文法","ライティング・投稿","自主学習","シーン別英会話","間違えやすい英単語","リスニング練習","保存した教材と復習"])assert.ok(hub.includes(label),label);
+ for(const label of ["テーマ別レッスン","テーマ別レッスンとスピーキング","英文法","ライティング・投稿","自主学習","シーン別英会話","リスニング練習","保存した教材と復習"])assert.ok(hub.includes(label),label);
  assert.ok(section.includes("単語・フレーズ"));
+ assert.ok(read("teacher/VocabularyPage.tsx").includes("間違えやすい英単語"));
  const debate=read("labs/AiTalkLabEntry.tsx");
  for(const label of ["あなたはどう思う？","2人のAIと英語で意見交換"])assert.ok(debate.includes(label),label);
  for(const [file,label] of [["TopicCourseMaterial.tsx","解答例を見る"],["EnglishScenariosPage.tsx","会話をすべて再生"],["ConfusingWordsPage.tsx","使い分け"],["SelfStudyQuiz.tsx","次の問題"],["WritingPracticePanel.tsx","セルフチェック"],["ReadingLibraryPage.tsx","この教材で音読する"]])assert.ok(read("teacher/"+file).includes(label),file);
@@ -55,4 +56,19 @@ test("optional teacher follow-up uses the existing review entry and only curated
  assert.match(follow,/onClick=\{start\}/);
  assert.doesNotMatch(follow,/fetch\s*\(|useLiveSession|getUserMedia|trackUsageEvent/);
  for(const file of ["TopicCourseMaterial.tsx","EnglishScenariosPage.tsx","ReadingComprehensionPanel.tsx","MixedQuizPage.tsx"])assert.match(read("teacher/"+file),/teacherTopic=\{/);
+});
+
+test("consolidated materials are discoverable by skill without duplicate hub cards",()=>{
+ const grammar=read("teacher/CoursePage.tsx"),vocab=read("teacher/VocabularyPage.tsx"),scenarios=read("teacher/EnglishScenariosPage.tsx");
+ for(const route of ["/teacher/irregular-verbs","/teacher/english-tools?group=prepositions","/teacher/english-tools?group=mistakes"])assert.ok(grammar.includes(route),route);
+ for(const route of ["/teacher/confusing-words/","/teacher/english-tools?group=collocations","/teacher/workplace-english?view=vocabulary"])assert.ok(vocab.includes(route),route);
+ assert.ok(read("teacher/PronunciationPage.tsx").includes("/teacher/pronunciation-practice"));
+ assert.ok(read("teacher/EnglishListeningPractice.tsx").includes("/teacher/workplace-english?view=listening"));
+ assert.ok(read("teacher/ReadingComprehensionPanel.tsx").includes("/teacher/workplace-english?view=reading"));
+ for(const mode of ["vocabulary","reading","listening"])assert.ok(scenarios.includes("/teacher/workplace-english?view="+mode));
+ const workplace=read("teacher/WorkplaceEnglishPage.tsx"),lookup=read("teacher/EnglishLookupToolsPage.tsx");
+ assert.match(workplace,/WORKPLACE_PRACTICE_SETS\.filter\(item=>item\.mode===mode\)/);
+ assert.match(workplace,/\{!mode&&<section>/);assert.match(workplace,/view!=="vocabulary"&&<section/);
+ assert.match(lookup,/ENGLISH_LOOKUP_GROUPS\.find\(id=>id===params\.get\("group"\)\)/);
+ assert.match(read("App.tsx"),/path="mixed-quiz" element=\{<MixedQuizPage\/>\}/);
 });
