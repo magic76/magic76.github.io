@@ -6,20 +6,24 @@ import{LiveControls}from"../live/LiveControls";
 import type{ReturnTypeOfLive}from"../live/types";
 const FRAME_INTERVAL_MS=3500;
 function capture(video:HTMLVideoElement){
- if(!video.videoWidth||!video.videoHeight)return null;
- const scale=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));
+ const sw=video.videoWidth,sh=video.videoHeight,vw=video.clientWidth,vh=video.clientHeight;
+ if(!sw||!sh||!vw||!vh)return null;
+ // Match the centered object-fit: cover preview, not the uncropped sensor frame.
+ const ratio=vw/vh;
+ const cropWidth=Math.min(sw,sh*ratio),cropHeight=Math.min(sh,sw/ratio);
+ const scale=Math.min(1,960/Math.max(cropWidth,cropHeight));
  const canvas=document.createElement("canvas");
- canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
- canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+ canvas.width=Math.max(1,Math.round(cropWidth*scale));
+ canvas.height=Math.max(1,Math.round(cropHeight*scale));
  const ctx=canvas.getContext("2d");if(!ctx)return null;
- ctx.drawImage(video,0,0,canvas.width,canvas.height);
+ ctx.drawImage(video,(sw-cropWidth)/2,(sh-cropHeight)/2,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
  const preview=canvas.toDataURL("image/jpeg",.66);
  return{data:preview.split(",")[1],mimeType:"image/jpeg",preview,width:canvas.width,height:canvas.height};
 }
 export function MaterialLiveCamera({live,withConversation=false}:{live:ReturnTypeOfLive;withConversation?:boolean}){
- const{t}=useTranslation(["lesson","teacher"]);
+ const{t}=useTranslation(["lesson","teacher","voice"]);
  const navigate=useNavigate();
- const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null);
+ const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
  const [still,setStill]=useState(""),[expanded,setExpanded]=useState(false),[error,setError]=useState("");
  useEffect(()=>{
@@ -31,7 +35,7 @@ export function MaterialLiveCamera({live,withConversation=false}:{live:ReturnTyp
  const stopCamera=useCallback(()=>{
   streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;
   if(videoRef.current)videoRef.current.srcObject=null;
-  setActive(false);setLocked(false);setPaused(false);setStill("");setExpanded(false);
+  lockedFrame.current=null;setActive(false);setLocked(false);setPaused(false);setStill("");setExpanded(false);
  },[]);
  useEffect(()=>{
   const hide=()=>{if(document.hidden)stopCamera()};
@@ -68,16 +72,16 @@ export function MaterialLiveCamera({live,withConversation=false}:{live:ReturnTyp
  },[active,paused,locked,live.state,live.sendVideoFrame]);
  const snap=()=>{
   if(!videoRef.current)return;
-  const frame=capture(videoRef.current);if(!frame){setError(t("textbook.camera.errFrame"));return}
+  const frame=lockedFrame.current||capture(videoRef.current);if(!frame){setError(t("textbook.camera.errFrame"));return}
   const ok=live.sendPreparedImage(frame,"請依這張最新教材照片，引導我理解與練習。不要重新打招呼。");
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
-  setError("");setStill(frame.preview);setLocked(true);setPaused(false);
+  setError("");lockedFrame.current=frame;setStill(frame.preview);setLocked(true);setPaused(false);
  };
  return <section className={"section panel material-live-camera "+(expanded?"expanded":"")}>
- <div className="section-head"><div><h2>{t("textbook.modeCamera")}</h2><p className="meta">{t("textbook.camera.intro")}</p></div><small>{active?(locked?t("textbook.camera.locked"):paused?t("textbook.camera.paused"):t("textbook.camera.on")):t("textbook.camera.off")}</small></div>
+ <div className="section-head textbook-camera-heading"><h2>{t("textbook.modeCamera")}</h2><small role="status">{active?(locked?t("textbook.camera.locked"):paused?t("textbook.camera.paused"):t("textbook.camera.on")):t("textbook.camera.off")}</small></div>
  <div className="material-camera-layout">
  <div className="material-camera-visual">
-  <div className={"material-camera-frame "+(active?"is-active":"is-idle")} role={active?"button":undefined} tabIndex={active?0:undefined} aria-label={active?(expanded?t("textbook.camera.restoreView"):t("textbook.camera.enlargeView")):undefined} onClick={()=>{if(active)setExpanded(v=>!v)}} onKeyDown={e=>{if(active&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setExpanded(v=>!v)}}}>
+  <div className={"material-camera-frame "+(active?"is-active":"is-idle")+(locked?" is-locked":"")} role={active?"button":undefined} tabIndex={active?0:undefined} aria-label={active?(expanded?t("textbook.camera.restoreView"):t("textbook.camera.enlargeView")):undefined} onClick={()=>{if(active)setExpanded(v=>!v)}} onKeyDown={e=>{if(active&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setExpanded(v=>!v)}}}>
    <video ref={videoRef} muted playsInline autoPlay aria-label={t("textbook.camera.previewAria")}/>
    {locked&&still&&<img src={still} alt={t("textbook.camera.lockedAlt")}/>}
    {!active&&<div className="material-camera-placeholder">
@@ -89,19 +93,18 @@ export function MaterialLiveCamera({live,withConversation=false}:{live:ReturnTyp
   </div>
   <div className="actions material-camera-actions">
   {!active?null:<>
-   <button className="btn secondary small" onClick={snap} disabled={live.state!=="listening"&&live.state!=="speaking"}>{t("textbook.camera.lookPage")}</button>
-   <button className="btn secondary small" onClick={()=>{
-    if(locked){setLocked(false);setStill("");setError("");return}
-    snap();
-   }} disabled={!locked&&live.state!=="listening"&&live.state!=="speaking"}>{locked?t("textbook.camera.unlock"):t("textbook.camera.lock")}</button>
-   <button className="btn secondary small" onClick={()=>setPaused(v=>!v)}>{paused?t("textbook.camera.resumeSync"):t("textbook.camera.pauseSync")}</button>
-   <button className="btn secondary small" onClick={stopCamera}>{t("textbook.camera.close")}</button>
+   <button className="btn small textbook-look-page" onClick={()=>{snap();}} disabled={live.state!=="listening"&&live.state!=="speaking"}>{t("textbook.camera.lookPage")}</button>
+   {locked&&<button className="btn secondary small" onClick={()=>{lockedFrame.current=null;setLocked(false);setStill("");setError("")}}>{t("textbook.camera.unlock")}</button>}
    <button type="button" className="btn secondary small" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?t("textbook.camera.restore"):t("textbook.camera.enlarge")}</button>
+   <details className="textbook-camera-more"><summary className="btn secondary small" aria-label={t("voice:callCaptions.more")}>⋯</summary><div className="textbook-camera-more-menu">
+    {!locked&&<button className="btn secondary small" onClick={()=>setPaused(v=>!v)}>{paused?t("textbook.camera.resumeSync"):t("textbook.camera.pauseSync")}</button>}
+    <button className="btn secondary small" onClick={stopCamera}>{t("textbook.camera.close")}</button>
+   </div></details>
   </>}</div>
   {error&&<p className="vision-error" role="alert">{error}</p>}
  </div>
- {withConversation&&<div className="material-camera-conversation"><h3>{t("textbook.camera.lookTogether")}</h3>
-  <LiveControls live={live} interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true);stopCamera();navigate("/learn")}}/>
+ {withConversation&&<div className="material-camera-conversation">
+  <div className="textbook-call-dock"><LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{try{await live.stop(true)}finally{stopCamera();navigate("/learn")}}}/></div>
   <div className="live-transcript" role="log" aria-label={t("textbook.camera.transcriptAria")} tabIndex={0}><div className="live-line user show"><small>{t("textbook.you")}</small><span>{live.input||t("textbook.camera.inputPlaceholder")}</span></div><div className="live-line show"><small>{t("textbook.camera.teacher")}</small><span>{live.output||t("textbook.camera.outputPlaceholder")}</span></div>{live.turns.slice(-8).map((turn,i)=><div className="material-camera-turn" key={i}><small>{t("textbook.you")}</small><p>{turn.input}</p><small>{t("textbook.camera.teacher")}</small><p>{turn.output}</p></div>)}</div>
  </div>}
  </div></section>;
