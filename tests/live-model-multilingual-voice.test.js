@@ -54,3 +54,16 @@ test("Crew Friend and Crew Teacher persona do not impose British, Taiwanese or o
  assert.match(identity,/Follow the session language policy, including permitted native-language explanations/);
  assert.doesNotMatch(identity,/Always respond in the learner's SELECTED target language/);
 });
+
+test("Textbook uses the selected teacher model, mapped voice and delivery preferences without a generic opening",()=>{
+ const hook=read("web-spa/src/live/useLiveSession.ts"),page=read("web-spa/src/teacher/TextbookPage.tsx");
+ const scope=hook.slice(hook.indexOf("const teacherVoiceSession="),hook.indexOf("const levelSetting="));
+ assert.match(scope,/pageKey==="teacher_textbook"/);
+ assert.match(page,/voice:normalizeLiveVoice\(voice\),promptRoleId:profile.id/);
+ assert.match(page,/voiceIdentityPrompt\("teacher",profile.id,language\)/);
+ assert.match(page,/buildAccentPrompt\(language,region.region,region.strength,region.custom\)/);
+ assert.match(page,/buildPacePrompt\(speakingPace\)/);
+ assert.match(page,/rememberPlaybackVolume:true/);
+ assert.match(page,/openingPrompt:""/);
+ assert.match(page,/live.sendPreparedImage\(image,prompt\)/);
+});
