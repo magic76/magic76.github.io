@@ -39,7 +39,7 @@ test('raw NUL diff preserves path, status, and mode; malformed records fail',()=
   assert.deepEqual(parseRaw(':100644 100644 abcdef0 1234567 M\0docs/a.md\0'),[modified('docs/a.md')]);
   assert.throws(()=>parseRaw(':100644 100644 abcdef0 1234567 M\0docs/a.md'),/Incomplete/);
 });
-test('workflow keeps stable build job and master publishing; only fast paths skip build',()=>{
+test('workflow keeps stable PR build job; only fast paths skip build',()=>{
   const y=fs.readFileSync('.github/workflows/crew-spa.yml','utf8');
   assert.match(y,/pull_request:\n    types: \[opened, synchronize, reopened, ready_for_review\]\n\n/);
   assert.match(y,/git show "\$BASE_SHA:scripts\/ci-fast-path\.cjs"/);
@@ -49,7 +49,8 @@ test('workflow keeps stable build job and master publishing; only fast paths ski
   for(const command of ['build:web','check:bundle']){
     assert.ok(y.includes("run: npm run "+command+"\n        if: steps.route.outputs.mode != 'docs' && steps.route.outputs.mode != 'phrases'"));
   }
-  assert.match(y,/Commit Crew Pages build\n        if: steps.route.outputs.mode != 'docs' && \(github.event_name == 'push' && github.ref_name == 'master'\)/);
+  assert.doesNotMatch(y,/^\s{2}push:|Commit Crew Pages build|git push origin HEAD:master/m);
+  assert.match(y,/permissions:\n  contents: read/);
 });
 
 test('ordinary PR CI has no historical branch-name gates or remote Android dependency',()=>{
