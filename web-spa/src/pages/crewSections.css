@@ -62,7 +62,7 @@
 .crew-section-people-strip .crew-section-friend{position:relative;display:flex;flex:0 0 calc((100% - 39px)/4);min-width:0;min-height:320px;flex-direction:column;align-items:stretch;justify-content:flex-end;text-align:left;gap:0;overflow:hidden;padding:0;border-radius:var(--crew-card-radius);border:1px solid var(--line);background:#e8e1ee;scroll-snap-align:start;isolation:isolate;transition:transform 240ms var(--crew-motion-ease),box-shadow 240ms var(--crew-motion-ease),border-color 180ms}
 .crew-section-friend-photo{position:absolute;inset:0;z-index:0;display:grid;place-items:center;background:linear-gradient(130deg,#e7dcf2,#cac4d8);font-size:72px;font-weight:800;color:#75678b}
 .crew-section-friend-photo .crew-friend-avatar{position:absolute;inset:0;width:100%;height:100%;border-radius:0;object-fit:cover;object-position:center 19%;transition:transform 240ms var(--crew-motion-ease)}
-.crew-section-friend-copy{display:grid;gap:6px;min-width:0;width:100%;z-index:1;padding:50px 15px 16px;color:#fff;background:linear-gradient(0deg,rgba(23,17,38,.96),rgba(23,17,38,.8) calc(100% - 38px),transparent)}
+.crew-section-friend-copy{display:grid;gap:6px;min-width:0;width:100%;z-index:1;padding:50px 15px 16px;color:#fff;background:linear-gradient(0deg,rgba(23,17,38,.96),rgba(23,17,38,.8) calc(100% - 24px),transparent)}
 .crew-section-people-strip .crew-section-friend strong{font-size:22px;line-height:1.2;color:#fff;overflow-wrap:anywhere}
 .crew-section-people-strip .crew-section-friend small{color:#f4edf9;font-size:14px;line-height:1.4}
 .crew-section-friend-bio{font-size:15px;line-height:1.5;overflow-wrap:anywhere}

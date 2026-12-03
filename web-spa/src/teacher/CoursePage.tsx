@@ -141,7 +141,7 @@ export function CoursePage(){
        const unlocked=lessonUnlocked(lesson.id);
        const isNext=next?.id===lesson.id;
        const inner=<>
-        <span className="crew-course-lesson-index">{finished?"✓":unlocked?li+1:"🔒"}</span>
+        <span className="crew-course-lesson-index">{finished?"✓":unlocked?li+1:<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={zh?"尚未解鎖":ja?"未解放":"Locked"}><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>}</span>
         <span className="crew-course-lesson-copy">
          <strong>{title(lesson)}</strong>
          <small>{description(lesson)}</small>
