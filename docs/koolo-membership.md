@@ -3,15 +3,15 @@
 This first PR is a **read-only** membership foundation. It does not enable paid access, charge users, or grant a plan based on client claims.
 
 ## Deployment
-1. Apply `migrations/crew-auth/0003_membership.sql` and then `migrations/crew-auth/0004_subscription_lifecycle.sql` to the existing `CREW_AUTH_DB` D1 database.
+1. For a fresh database, apply `migrations/crew-auth/0003_membership.sql` and `migrations/crew-auth/0004_subscription_lifecycle.sql` to `CREW_AUTH_DB`, then apply `0091_retire_unused_membership.sql` once using the atomic D1 API batch described below. Do not rerun historical migrations against a retired schema.
 2. Deploy Pages; `GET /api/membership` reads the existing secure session cookie.
 3. Logged-out requests return 401, unavailable D1/schema returns 503. New users without a membership row are Free.
 4. Plus/Pro is active only with a server-recorded eligible status and unexpired period. No public mutation endpoint exists.
 
 ## Data model
-- `koolo_subscriptions` preserves each provider subscription lifecycle; `koolo_memberships` is the current effective entitlement projection.
-- `koolo_voice_sessions` stores reserved/active/settled sessions for future server-authoritative voice accounting. No reservation API is enabled yet.
-- `koolo_account_link_challenges` is only a schema placeholder for an explicit two-account verification flow; never merge identities on email equality.
+- `koolo_memberships` is the current effective entitlement projection and remains required by the API.
+- Six empty placeholder tables from 0003/0004 are retired by 0091: `koolo_account_link_challenges`, `koolo_entitlement_events`, `koolo_purchases`, `koolo_subscriptions`, `koolo_usage_ledger`, `koolo_voice_sessions`. Introduce future subscription, accounting and explicit account-link storage only together with tested runtime writes. Never merge identities on email equality.
+- Production migration: verify the exact deployed code has no references to the retired tables, back up the schema, verify every target has zero rows and no inbound foreign keys, then submit all statements in `0091_retire_unused_membership.sql` as one atomic D1 API batch. A CHECK guard rejects a populated table and rolls back all drops. Do not execute statements individually. After success verify the six tables are absent and `koolo_memberships` is present. Run `node --test tests/koolo-db-retirement.test.mjs`.
 - Run `node --test tests/koolo-membership.test.mjs` for read-only entitlement regression tests.
 
 ## Follow-up gates before enabling payments
@@ -23,16 +23,7 @@ This first PR is a **read-only** membership foundation. It does not enable paid 
 - Protect all entitlement mutations with provider verification or audited administrator actions. Never accept client-supplied plan/status.
 
 ## Owner-only test center (/usage)
-The existing Cloudflare Access-protected `/usage` page includes a read-only membership test center. It checks the 10 expected D1 tables through `GET /api/usage/report?view=membership`, and separately calls `GET /api/membership` with the current browser's Koolo session cookie. No additional Access application is required for this UI; the member API is authenticated with the Koolo session, not the Cloudflare Access identity.
-
-Acceptance checks:
-1. Open `/usage` as the existing Access administrator; expect 10/10 schema checks.
-2. Without a Koolo login, the membership API should return HTTP 401, shown as a normal logged-out state.
-3. Sign in to Koolo on the **same origin and browser** and refresh the test; expect HTTP 200 and `authenticated: true`, `plan: free` for an account without a paid entitlement.
-4. Sign out and retry; expect HTTP 401 again. No database rows or purchases should be changed by these reads.
-5. HTTP 503 indicates missing D1/schema or server failure, not a paid plan or exhausted allowance. The current `voiceSeconds: 0` is a deliberate disabled entitlement placeholder, not actual usage.
-
-The test center cannot simulate payments or subscription lifecycle until verified server-side purchase/usage operations exist. Never add client-side plan mutations to this diagnostic page.
+Use `GET /api/membership` with the current browser's Koolo session cookie. Logged-out requests must return 401; an authenticated account without a paid entitlement must return 200 and plan `free`. Missing D1/schema must return 503, not a paid plan or exhausted allowance. Do not add client-side plan mutations.
 
 ## Koolo administrator allowlist (staged, not activated until configured)
 - Apply `migrations/crew-auth/0005_verified_admin_email.sql` to the **same CREW_AUTH_DB** binding used by Pages before relying on this feature.
