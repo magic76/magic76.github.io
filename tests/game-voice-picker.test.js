@@ -23,7 +23,10 @@ test("all Crew Play Gemini Live entry points expose persistent selected voice",(
  assert.match(scene,/voice:"Charon"/);
  assert.match(scene,/voice:"Puck"/);
  assert.match(scene,/voice:"Kore"/);
- assert.match(read("RoleScene.tsx"),/roles:spec.roles/);
+ const roleScene=read("RoleScene.tsx");
+ assert.match(roleScene,/selectedRoles=await Promise\.all\(spec\.roles\.map\(async\(role,index\)=>\(\{\.\.\.role,voice:await resolveCharacterVoice\(/);
+ assert.match(roleScene,/role\.voice,model\)/);
+ assert.match(roleScene,/roles:selectedRoles,scene:spec\.scene/);
 });
 test("game voice selections do not modify teacher or friend voice identity",()=>{
  const picker=read("GameVoicePicker.tsx");
