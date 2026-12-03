@@ -32,7 +32,13 @@ test("catalog normalization and role assignment preserve actual returned IDs and
 test("published configuration is read-only to public clients and writes require server authorization",()=>{
  const endpoint=readFileSync("functions/api/voice/character-voices.ts","utf8");
  const post=endpoint.slice(endpoint.indexOf("export async function onRequestPost"));
- assert.ok(post.indexOf("await verifyAccess(request,env)")<post.indexOf("CREATE TABLE"));
+ const auth=post.indexOf("await verifyAccess(request,env)");
+ const write=post.indexOf("INSERT INTO crew_character_voice_config");
+ assert.ok(auth>=0&&write>auth);
+ assert.ok(post.indexOf("validateRoleVoiceMap")>auth&&post.indexOf("validateRoleVoiceMap")<write);
+ assert.doesNotMatch(post,/CREATE TABLE/i);
+ const migration=readFileSync("migrations/crew-auth/0093_runtime_schema.sql","utf8");
+ assert.match(migration,/CREATE TABLE IF NOT EXISTS crew_character_voice_config/);
  assert.match(post,/sec-fetch-site/);
  assert.match(post,/validateRoleVoiceMap/);
  const client=readFileSync("web-spa/src/live/characterVoices.ts","utf8");
