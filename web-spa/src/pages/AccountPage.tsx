@@ -1,10 +1,9 @@
+import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
 import{useEffect,useState}from"react";
 import{Link,useLocation,useSearchParams}from"react-router-dom";
 import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
-type User={id:string;name:string;provider:"google"|"github"};
-type Session={enabled:boolean;providers:{google:boolean;github:boolean};user:User|null;trial?:{used:number;limit:number;lastUsedAt?:number;resumeUntil?:number};textTrial?:{used:number;limit:number}};
 export function AccountPage(){
  const {t,i18n}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
@@ -13,7 +12,7 @@ export function AccountPage(){
   const frame=requestAnimationFrame(()=>document.getElementById("settings-gemini")?.scrollIntoView({block:"start",behavior:"auto"}));
   return()=>cancelAnimationFrame(frame);
  },[geminiFirst,location.hash]);
- const [state,setState]=useState<Session|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [state,setState]=useState<AccountSession|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [quotaRefresh,setQuotaRefresh]=useState(0);
  useEffect(()=>{
   const now=Date.now(),dayMs=86400000,offsetMs=8*3600000;
@@ -23,8 +22,7 @@ export function AccountPage(){
  },[quotaRefresh]);
  useEffect(()=>{
   const controller=new AbortController();
-  void fetch("/api/auth/session",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
-   .then(async r=>{if(!r.ok)throw Error("unavailable");return await r.json() as Session})
+  void fetchAccountSession()
    .then(s=>{if(!controller.signal.aborted)setState(s)})
    .catch(()=>{if(!controller.signal.aborted)setError(t("auth.unavailable"))})
    .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
@@ -35,7 +33,8 @@ export function AccountPage(){
   try{
    const r=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});
    if(!r.ok)throw Error("logout");
-   setState(prev=>prev?{...prev,user:null}:prev);
+   invalidateAccountSession();
+   setState(prev=>prev?{...prev,user:null,trial:undefined,textTrial:undefined}:prev);
   }catch{setError(t("auth.failed"))}
   finally{setBusy(false)}
  }

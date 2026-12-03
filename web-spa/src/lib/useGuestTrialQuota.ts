@@ -1,3 +1,4 @@
+import {fetchAccountSession} from "./accountSession";
 import {useSyncExternalStore} from "react";
 import {fetchGuestTrialConfig,guestTrialDiscoveryEnabled,invalidateGuestTrialConfig} from "./guestTrial";
 export type GuestTrialQuota={enabled:boolean;remaining:number|null;limit:number|null;seconds:number|null;signinRequired:boolean;member:boolean;memberTextLimit:number|null;resolved:boolean;resumeUntil?:number};
@@ -21,12 +22,9 @@ async function loadQuota():Promise<GuestTrialQuota>{
  let trial=config.trial,member=false,memberTextLimit:number|null=null;
  if(config.memberMetering||config.signinRequired){
   try{
-   const response=await fetch("/api/auth/session",{credentials:"same-origin",cache:"no-store"});
-   if(response.ok){
-    const data=await response.json();
+   const data=await fetchAccountSession();
     if(data?.user?.id){trial=data.trial;member=true;if(config.dailyQuota&&data.textTrial?.limit===50)memberTextLimit=data.textTrial.limit}
     else if(config.signinRequired)trial=undefined;
-   }else if(config.signinRequired)trial=undefined;
   }catch{if(config.signinRequired)trial=undefined}
  }
  const valid=Number.isInteger(trial?.used)&&Number.isInteger(trial?.limit)&&
