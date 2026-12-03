@@ -16,6 +16,7 @@ export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiv
  const [rejected,setRejected]=useState(0);
  const [connection,setConnection]=useState<"pending"|"ready"|"unavailable">("pending");
  const [model,setModel]=useState("");
+ const [lastRejection,setLastRejection]=useState("");
  const [request,setRequest]=useState<"idle"|"sent"|"failed">("idle");
 
  const cancel=useCallback(()=>{
@@ -49,6 +50,7 @@ export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiv
   onMemorySessionStart:()=>{
    base.onMemorySessionStart();
    reset();
+   setLastRejection("");
    setUpdates(0);setReceived(0);setRejected(0);
   },
   onToolDiagnostics:(event:LiveToolDiagnostic)=>{
@@ -61,8 +63,13 @@ export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiv
   onToolCall:(call:Parameters<typeof base.onToolCall>[0])=>{
    if(call.name!==CANVAS_TOOL)return base.onToolCall(call);
    setReceived(n=>n+1);setRequest("idle");
-   const frames=compileCanvasCommand(scene.current,call.args);
-   if(!frames){setRejected(n=>n+1);return {ok:false,error:"invalid-canvas-command",hint:"Check allowed objects, coordinates, animation targets and sequence limits. Reference objects by stable IDs."}}
+   let hint="Check the action and its allowed fields.";
+   const frames=compileCanvasCommand(scene.current,call.args,issue=>{hint=issue});
+   if(!frames){
+    setRejected(n=>n+1);
+    setLastRejection(hint);
+    return {ok:false,error:"invalid-canvas-command",hint,existingIds:scene.current.nodes.map(node=>node.id)};
+   }
    playback.current??=createCanvasPlayback(frame=>{
     scene.current=frame.scene;
     setVisible(frame);
@@ -75,7 +82,7 @@ export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiv
  return {config,policy:CANVAS_POLICY,cancel,reset,view:(send:(sequence:boolean)=>boolean,ready:boolean)=>
   <Suspense fallback={null}>
    <FriendCanvasView scene={visible.scene} animations={visible.animations} updates={updates} english={english} received={received} rejected={rejected}
-    connection={connection} model={model} request={request} canTest={ready&&connection==="ready"}
+    connection={connection} model={model} lastRejection={lastRejection} request={request} canTest={ready&&connection==="ready"}
     onTest={()=>setRequest(send(false)?"sent":"failed")} onSequenceTest={()=>setRequest(send(true)?"sent":"failed")}/>
   </Suspense>};
 }

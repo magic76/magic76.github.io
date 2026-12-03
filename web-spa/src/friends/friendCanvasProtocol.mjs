@@ -41,28 +41,48 @@ function node(value) {
  return result;
 }
 
-export function applyCanvasPatch(scene, args) {
+const ignoreIssue = () => {};
+function reject(report, message) {
+ report(message);
+ return null;
+}
+
+export function applyCanvasPatch(scene, args, report=ignoreIssue) {
  if (!obj(args) || !patchActions.includes(args.action)) return null;
  const {action,title,background} = args;
  if (title!==undefined && !text(title,80) || background!==undefined && !BACKGROUNDS.includes(background)) return null;
  if (action==="clear") return EMPTY_SCENE;
  let nodes = action==="replace" ? [] : [...scene.nodes];
  if (action==="remove") {
-  if (!Array.isArray(args.ids) || !args.ids.length || args.ids.length>24 || !args.ids.every(id)) return null;
+  if (!Array.isArray(args.ids) || !args.ids.length || args.ids.length>24 || !args.ids.every(id)) return reject(report,"ids: provide 1–24 valid object IDs.");
   nodes=nodes.filter(n => !args.ids.includes(n.id));
  } else {
-  if (!Array.isArray(args.nodes) || !args.nodes.length || args.nodes.length>16) return null;
+  if (!Array.isArray(args.nodes) || !args.nodes.length || args.nodes.length>16) return reject(report,"nodes: provide 1–16 objects.");
   const seen = new Set();
-  for (const raw of args.nodes) {
-   const next = node(raw);
-   if (!next || seen.has(next.id)) return null;
+  for (const [position, raw] of args.nodes.entries()) {
+   const path = "nodes[" + position + "]";
+   if (!obj(raw) || !id(raw.id)) return reject(report,path+".id: use 1–24 letters, digits, underscores or hyphens.");
+   if (seen.has(raw.id)) return reject(report,path+".id: duplicate object ID.");
+   const index = nodes.findIndex(old => old.id===raw.id);
+   const existing = nodes[index];
+   const value = existing && (raw.kind===undefined || raw.kind===existing.kind) ? {...existing,...raw} : raw;
+   if (!KINDS.includes(value.kind)) return reject(report,path+".kind: choose a supported kind; new objects need kind.");
+   if (!xPosition(value.x)) return reject(report,path+".x: provide a number from 0 to 320.");
+   if (!yPosition(value.y)) return reject(report,path+".y: provide a number from 0 to 180.");
+   if (!objectSize(value.size)) return reject(report,path+".size: provide a number from 12 to 120.");
+   for (const [key, allowed] of Object.entries(appearance)) {
+    if (value[key]!==undefined && (value.kind!=="person" || !allowed.includes(value[key]))) {
+     return reject(report,path+"."+key+": choose a supported value; this field is only for person.");
+    }
+   }
+   const next = node(value);
+   if (!next) return reject(report,path+": check color, rotation, motion, text, opacity and person-only appearance fields.");
    seen.add(next.id);
-   const index = nodes.findIndex(old => old.id===next.id);
    if (index<0) nodes.push(next);
    else nodes[index]=next;
   }
  }
- if (nodes.length>24) return null;
+ if (nodes.length>24) return reject(report,"nodes: the scene can hold at most 24 objects.");
  const next = {title:title??(action==="replace"?"":scene.title),background:background??scene.background,nodes};
  if (action!=="replace" && scene.camera) next.camera=scene.camera;
  return next;
@@ -112,23 +132,31 @@ function animate(scene, raw) {
  return {scene:{...scene,nodes:scene.nodes.map(item => item.id===target?next:item)},animation};
 }
 
-function frame(scene, step, sequence) {
- if (!obj(step) || !ownKeys(step,frameKeys)) return null;
+function frame(scene, step, sequence, report) {
+ if (!obj(step) || !ownKeys(step,frameKeys)) return reject(report,"Use only properties declared for this action or sequence step.");
  const {action="animate",animations:inputs=[],duration=sequence?950:0} = step;
- if (!frameActions.includes(action) || !Array.isArray(inputs) || inputs.length>6 || !number(duration,sequence?300:0,2600)) return null;
- if (step.nodes!==undefined && !["replace","upsert"].includes(action) || step.ids!==undefined && action!=="remove") return null;
- if (action==="clear" && (step.title!==undefined || step.background!==undefined || inputs.length)) return null;
- if (action==="animate" && !inputs.length && step.title===undefined && step.background===undefined) return null;
- if (step.title!==undefined && !text(step.title,80) || step.background!==undefined && !BACKGROUNDS.includes(step.background)) return null;
+ if (!frameActions.includes(action)) return reject(report,"action: use replace, upsert, remove, clear or animate.");
+ if (!Array.isArray(inputs) || inputs.length>6) return reject(report,"animations: provide up to 6 effects.");
+ if (!number(duration,sequence?300:0,2600)) return reject(report,"duration: use milliseconds (300–2600 for sequence steps).");
+ if (step.nodes!==undefined && !["replace","upsert"].includes(action)) return reject(report,"nodes: use action replace or upsert.");
+ if (step.ids!==undefined && action!=="remove") return reject(report,"ids: use action remove.");
+ if (action==="clear" && (step.title!==undefined || step.background!==undefined || inputs.length)) return reject(report,"clear: omit title, background and animations.");
+ if (action==="animate" && !inputs.length && step.title===undefined && step.background===undefined) return reject(report,"animate: provide animations, a title or a background.");
+ if (step.title!==undefined && !text(step.title,80)) return reject(report,"title: use up to 80 characters without line breaks.");
+ if (step.background!==undefined && !BACKGROUNDS.includes(step.background)) return reject(report,"background: choose a declared background.");
  let next = action==="animate"
   ? {...scene,title:step.title??scene.title,background:step.background??scene.background}
-  : applyCanvasPatch(scene,step);
+  : applyCanvasPatch(scene,step,report);
  if (!next) return null;
  const animations = [];
  const targets = new Set();
- for (const input of inputs) {
+ for (const [index, input] of inputs.entries()) {
   const result = animate(next,input);
-  if (!result || targets.has(result.animation.id)) return null;
+  if (!result) {
+   const targetMissing = obj(input) && effects.includes(input.effect) && input.effect!=="camera" && !next.nodes.some(node => node.id===input.id);
+   return reject(report,"animations["+index+"]: "+(targetMissing ? "use an ID present in this step." : "check effect fields and duration (100–1800 ms)."));
+  }
+  if (targets.has(result.animation.id)) return reject(report,"animations["+index+"]: apply only one effect per object or camera in each step.");
   const {animation} = result;
   targets.add(animation.id);
   animations.push(animation);
@@ -137,22 +165,25 @@ function frame(scene, step, sequence) {
  return {scene:next,duration:Math.max(duration,...animations.map(animation => animation.duration)),animations};
 }
 
-export function compileCanvasCommand(scene, args) {
- if (!obj(args)) return null;
+export function compileCanvasCommand(scene, args, report=ignoreIssue) {
+ if (!obj(args)) return reject(report,"Send an object with an action.");
  if (args.action!=="sequence") {
-  if (!frameActions.includes(args.action)) return null;
-  const next = frame(scene,args,false);
-  return next && withinSizeLimit(args)?[next]:null;
+  if (!frameActions.includes(args.action)) return reject(report,"action: choose a declared action.");
+  const next = frame(scene,args,false,report);
+  if (!next) return null;
+  return withinSizeLimit(args)?[next]:reject(report,"Keep the command within 16 KiB.");
  }
- if (!ownKeys(args,["action","steps"]) || !Array.isArray(args.steps) || args.steps.length<2 || args.steps.length>4) return null;
+ if (!ownKeys(args,["action","steps"]) || !Array.isArray(args.steps) || args.steps.length<2 || args.steps.length>4) {
+  return reject(report,"For action sequence, send only action and 2–4 steps. Put scene properties inside each step.");
+ }
  const frames = [];
- for (const step of args.steps) {
-  const next = frame(scene,step,true);
+ for (const [index, step] of args.steps.entries()) {
+  const next = frame(scene,step,true,issue=>report("steps["+index+"]. "+issue));
   if (!next) return null;
   frames.push(next);
   scene=next.scene;
  }
- return withinSizeLimit(args)?frames:null;
+ return withinSizeLimit(args)?frames:reject(report,"Keep the command within 16 KiB.");
 }
 
 // Validate shape and bound its arrays and strings before encoding the payload.
@@ -172,20 +203,20 @@ const nodeProperties = {
 const nodeKeys = Object.keys(nodeProperties);
 const frameProperties = {
  action:choice(frameActions),title:str,background:choice(BACKGROUNDS),ids:array(str),
- nodes:array({...object(nodeProperties),required:["id","kind","x","y","size"]}),
+ nodes:array({...object(nodeProperties),required:["id"]}),
  animations:array({...object({effect:choice(effects),id:str,duration:num,x:num,y:num,size:num,opacity:num,expression:choice(EXPRESSIONS),zoom:num}),required:["effect"]}),
  duration:num
 };
 const frameKeys = Object.keys(frameProperties);
 export const CANVAS_TOOLS = [{functionDeclarations:[{
  name:CANVAS_TOOL,
- description:"Create or edit a local SVG illustration. Canvas 320×180; x/y are object centers, size 12–120. Array order is back to front. Use replace for new scenes, upsert with full nodes and stable IDs, remove by IDs, clear, or animate for effects and background changes. Use sequence with 2–4 steps using the same properties. Each step applies its patch, plays up to 6 concurrent effects on distinct targets, and stays visible for at least duration (300–2600 ms, default 950). move/fall use id/x/y (fall must go down), grow id/size (larger), fade id/opacity (0–1), expression id/expression on a person, shake/pulse id, camera x/y/zoom (1–2.5; reset 160/90/1). Effect duration 100–1800 ms. Use short labels; no markup or external media.",
+ description:"Create or edit a local SVG illustration. Canvas 320×180; x/y are object centers, size 12–120. Array order is back to front. Use replace for new scenes, upsert existing IDs with only the fields to change; always give id, kind, x, y and size for new or replacement objects, remove by IDs, clear, or animate for effects and background changes. Use sequence with 2–4 steps using the same properties. Each step applies its patch, plays up to 6 concurrent effects on distinct targets, and stays visible for at least duration (300–2600 ms, default 950). move/fall use id/x/y (fall must go down), grow id/size (larger), fade id/opacity (0–1), expression id/expression on a person, shake/pulse id, camera x/y/zoom (1–2.5; reset 160/90/1). Effect duration 100–1800 ms. Use short labels; no markup or external media.",
  parameters:{...object({...frameProperties,action:choice([...frameActions,"sequence"]),steps:array(object(frameProperties))}),required:["action"]}
 }]}];
 
 export const CANVAS_POLICY = `
 [OPTIONAL CREATIVE CANVAS — ADMIN WEB EXPERIMENT]
 When the user asks to draw, edit, animate, or erase, call update_friend_canvas in that turn before describing the result. Use it on your own when a visual joke or imagined scene fits the conversation. Let your established personality guide the visual style.
-Compose 2–8 objects at varied scales and positions. Try oversized props, expressive faces, playful timing, surprising reversals, or silent reaction shots. Set a person's expression, pose, hair, and outfit as needed. For a short skit use one sequence with 2–4 beats, such as failure, relief, and a new mishap. Use stable IDs to follow spoken edits and preserve the rest of the scene. For a rainy night without losing the current scene, upsert a rain prop with background night.
+Compose 2–8 objects at varied scales and positions. Try oversized props, expressive faces, playful timing, surprising reversals, or silent reaction shots. Set a person's expression, pose, hair, and outfit as needed. For a short skit use one sequence with 2–4 beats, such as failure, relief, and a new mishap. Use stable IDs and action upsert to add or edit objects while preserving the scene. For a dog or tree that is not present yet, send its id, kind, x, y and size. Animal shapes do not accept person-only expression, pose, hair or outfit. For example, a lively dog can use motion bounce or a pulse effect. If a draw fails, follow the returned hint and retry once before describing the result. For a rainy night without losing the current scene, upsert a rain prop with background night.
 Keep the selected chat language for any labels and speech. Continue talking naturally. Do not interrupt the user, turn the conversation into a quiz or fixed game, draw every turn, read tool arguments aloud, or claim a failed call rendered. If unavailable, continue normal voice chat. The canvas is fictional illustration.
 `;

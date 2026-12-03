@@ -42,7 +42,7 @@ test("admin canvas exposes wire diagnostics and a real model test request, not a
  assert.match(hook,/onToolsUnavailable:\(\)=>setConnection\("unavailable"\)/);
  assert.match(hook,/setReceived\(n=>n\+1\)/);
  assert.match(hook,/setRejected\(n=>n\+1\)/);
- assert.match(hook,/compileCanvasCommand\(scene\.current,call\.args\)/);
+ assert.match(hook,/compileCanvasCommand\(scene\.current,call\.args,/);
  assert.match(view,/onClick=\{onTest\}/);
  assert.match(conversation,/canvas\.view\?\.\(sequence=>live\.sendText/);
  assert.match(conversation,/Call update_friend_canvas now/);
@@ -140,4 +140,28 @@ test("playback shows frames in order and discards queued frames on replacement o
  assert.deepEqual(shown,["first","second","replacement"]);
  player.play([frame("new session")]);
  assert.deepEqual(shown,["first","second","replacement","new session"]);
+});
+
+test("canvas adds full nodes and edits existing objects with just the changed fields",()=>{
+ const scene=applyCanvasPatch(EMPTY_SCENE,{action:"replace",nodes:[node("cat")]});
+ const [frame]=compileCanvasCommand(scene,{action:"upsert",nodes:[
+  {id:"cat",x:115},
+  {...node("dog","dog"),motion:"bounce"},
+  node("tree","tree")
+ ]});
+ assert.deepEqual(frame.scene.nodes.map(item=>item.kind),["cat","dog","tree"]);
+ assert.equal(frame.scene.nodes[0].x,115);
+ assert.equal(frame.scene.nodes[0].size,scene.nodes[0].size);
+ assert.equal(scene.nodes[0].x,80);
+});
+
+test("canvas rejections identify the failing sequence step without exposing raw payload",()=>{
+ const issues=[];
+ const frames=compileCanvasCommand(EMPTY_SCENE,{action:"sequence",steps:[
+  {action:"replace",nodes:[node("cat")]},
+  {action:"upsert",nodes:[{id:"dog",kind:"dog",x:100,y:130}]}
+ ]},issue=>issues.push(issue));
+ assert.equal(frames,null);
+ assert.match(issues[0],/^steps\[1\]\. nodes\[0\]\.size:/);
+ assert.equal(EMPTY_SCENE.nodes.length,0);
 });
