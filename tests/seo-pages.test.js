@@ -6,7 +6,7 @@ const {execFileSync}=require("node:child_process");
 const ROOT=path.resolve(__dirname,"..");
 const ORIGIN="https://koolo.app";
 const slugs=["","teacher","story","fortune","research"];
-const courses=["travel","business","daily","teamwork","tickets","services"].map(slug=>"teacher/course/"+slug);
+const courses=["travel","business","daily","teamwork","tickets","services","grammar","writing"].map(slug=>"teacher/course/"+slug);
 const read=p=>fs.readFileSync(path.join(ROOT,p),"utf8");
 const url=(slug,lang)=>ORIGIN+"/"+(lang==="en"?"en/":"")+(slug?slug+"/":"");
 
@@ -78,7 +78,7 @@ test("SPA remains noindex and continues to serve its React app",()=>{
 test("client course titles stay exactly aligned with SSG course SEO titles",async()=>{
  const {COURSE_SEO}=await import("../scripts/course-seo.mjs");
  const client=read("web-spa/src/teacher/courseSeoTitles.ts");
- assert.equal(COURSE_SEO.length,6);
+ assert.equal(COURSE_SEO.length,8);
  for(const item of COURSE_SEO){
   assert.ok(client.includes(JSON.stringify(item.slug)+":{zh:"),item.slug);
   assert.ok(client.includes(JSON.stringify(item.zh.title)),item.slug+" zh");
