@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BtH0gOTJ.js";import{c as t}from"./index-DIEGwE1X.js";var n=e(),r={travel:`scene`,business:`chart`,daily:`chat`,teamwork:`messages-square`,tickets:`cards`,services:`settings`,grammar:`book-open`,writing:`book`};function i({id:e}){return(0,n.jsx)(t,{name:r[e]??`book`})}export{i as t};
