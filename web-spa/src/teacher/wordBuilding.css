@@ -1,0 +1,9 @@
+.crew-word-building{display:grid;gap:12px}
+.crew-word-building h2 small{display:block;font-size:.85em;font-weight:500}
+.crew-word-building-list{display:grid;gap:8px}
+.crew-word-building-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid currentColor;border-radius:12px}
+.crew-word-building-list article>div{min-width:0;overflow-wrap:anywhere}
+.crew-word-building-list strong{font-size:1.35rem;display:block}
+.crew-word-building-list small{display:block}
+.crew-word-part-first{color:inherit;text-decoration:underline;text-decoration-color:#9273ef;text-decoration-thickness:3px;text-underline-offset:4px}
+.crew-word-part-second{color:inherit;text-decoration:underline;text-decoration-color:#2b9eab;text-decoration-thickness:3px;text-underline-offset:4px}

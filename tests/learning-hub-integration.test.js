@@ -2,11 +2,13 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const read=p=>fs.readFileSync(path.join(__dirname,"../web-spa/src",p),"utf8");
 test("study navigation keeps original routes and shares the same collection",()=>{
  const nav=read("teacher/LearningStudyNav.tsx"),hub=read("pages/LearnSectionPage.tsx"),extras=read("pages/LearnHubExtras.tsx"),phrases=read("teacher/PhrasebookPage.tsx");
- for(const route of ["/teacher/vocabulary","/teacher/phrasebook","/teacher/phrasebook?view=listening","/teacher/phrasebook?view=review"])assert.ok(nav.includes(route));
+ for(const route of ["/teacher/vocabulary","/teacher/phrasebook","/teacher/phrasebook?view=word-building","/teacher/phrasebook?view=review"])assert.ok(nav.includes(route));
  assert.ok(!hub.includes('{to:"/teacher/phrasebook",icon:'));
  assert.ok(extras.includes("view=review&due=1"));
  assert.ok(phrases.includes("dueOnly?dueDeckItems(items)"));
- assert.ok(phrases.includes("view===\"listening\""));
+ assert.ok(phrases.includes('view==="word-building"'));
+ assert.ok(phrases.includes('view==="listening"&&!params.get("set")'));
+ assert.ok(!nav.includes("view=listening"));
  assert.ok(read("teacher/VocabularyPage.tsx").includes('category="vocab"'));
  assert.ok(read("teacher/CourseBriefing.tsx").includes("SaveStudyItem"));
  assert.ok(read("teacher/TopicCourseMaterial.tsx").includes("SaveStudyItem"));
@@ -42,7 +44,7 @@ test("study navigation keeps original routes and shares the same collection",()=
 test("learning hub exposes Japanese UI copy without changing study routes",()=>{
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
  assert.match(hub,/ja=locale\.startsWith\("ja"\)/);
- for(const label of ["AI講師と学ぶ","学習教材","英文法","ライティング・投稿","マイ学習","シーン別英会話","リスニング練習","保存した教材と復習"])assert.ok(hub.includes(label),label);
+ for(const label of ["AI講師と学ぶ","学習教材","英文法","ライティング・投稿","マイ学習","シーン別英会話","単語の成り立ち","保存した教材と復習"])assert.ok(hub.includes(label),label);
  assert.ok(section.includes("単語・フレーズ"));
  assert.ok(read("teacher/VocabularyPage.tsx").includes("間違えやすい英単語"));
  const debate=read("labs/AiTalkLabEntry.tsx");

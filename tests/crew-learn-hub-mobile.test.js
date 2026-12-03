@@ -50,7 +50,8 @@ test("Learn removes duplicate secondary shortcuts while preserving canonical des
  assert.match(snapshot,/to="\/teacher\/reports"/);
  assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?<\/nav>/);
  for(const [route,icon] of [['vocabulary','cards'],['pronunciation','mic'],['textbook','book']])assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
- assert.match(source,/to="\/teacher\/phrasebook\?view=listening"/);
+ assert.match(source,/to="\/teacher\/phrasebook\?view=word-building"/);
+ assert.doesNotMatch(source,/to="\/teacher\/phrasebook\?view=listening"/);
  assert.match(hub,/LearnHubExtras tools=\{learnTools\.filter\(tool=>learningRouteAvailable\(tool\.to,shownTarget\)\)\}/);
  assert.match(hub,/<p className="meta crew-learn-native-help" role="note">\{shownHint\}<\/p>/);
 });

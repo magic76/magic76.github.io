@@ -1,9 +1,9 @@
 import {learningLanguageCode} from "./learningLanguages";
-import{useEffect,useMemo,useState}from"react";
+import{lazy,Suspense,useEffect,useMemo,useState}from"react";
 import{PhraseRecording}from"./PhraseRecording";
 import{EnglishListeningPractice}from"./EnglishListeningPractice";
 import{useTranslation}from"react-i18next";
-import{Link,useSearchParams}from"react-router-dom";
+import{Link,Navigate,useSearchParams}from"react-router-dom";
 import{LearningStudyNav}from"./LearningStudyNav";
 import{SelfStudyHistoryPanel}from"./SelfStudyHistoryPanel";
 import{addDeckItem,dueDeckItems,readLearningDeck,removeDeckItem,reviewDeckItem,type DeckItem}from"./learningDeck";
@@ -14,8 +14,17 @@ import"./learningFlow.css";
 
 function unique<T extends{text:string}>(items:T[]){const seen=new Set<string>();return items.filter(item=>{const key=item.text.trim().toLocaleLowerCase();if(seen.has(key))return false;seen.add(key);return true})}
 
+const WordBuildingPractice=lazy(()=>import("./WordBuildingPractice").then(m=>({default:m.WordBuildingPractice})));
 export function PhrasebookPage(){
  const target=useTeacherStore(s=>s.targetLanguage),code=learningLanguageCode(target)||"en";
+ const [params]=useSearchParams(),{t,i18n}=useTranslation("teacher");
+ const view=params.get("view");
+ // Keep saved listening-context URLs working, but retire the generic listening entry.
+ if(view==="listening"&&!params.get("set"))return <Navigate to="/teacher/phrasebook?view=word-building" replace/>;
+ if(view==="word-building")return <div className="crew-learning-focus crew-phrase-learning">
+  <LearningStudyNav active="word-building"/>
+  <Suspense fallback={<p role="status" className="meta">{t("common:loading")}</p>}><WordBuildingPractice locale={i18n.resolvedLanguage||"en"}/></Suspense>
+ </div>;
  return <PhrasebookSession key={code} code={code} target={target}/>;
 }
 function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof learningLanguageCode>>;target:string}){

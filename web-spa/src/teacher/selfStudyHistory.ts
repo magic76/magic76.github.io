@@ -21,6 +21,7 @@ export function decodeStudyHistory(raw:string|null):StudyHistory{
  return value;
 }
 export function categoryForQuestion(id:string,source=""):StudyCategory{
+ if(id.startsWith("word-building-"))return "words";
  if(id.startsWith("grammar_"))return "grammar";
  if(id.startsWith("writing_"))return "writing";
  if(id.startsWith("listening-"))return "listening";
@@ -31,6 +32,7 @@ export function categoryForQuestion(id:string,source=""):StudyCategory{
 }
 export function contextReviewHref(answer:StudyAnswer):string|null{
  const id=answer.question.id.replace(/-\d+$/,"");
+ if(answer.question.id.startsWith("word-building-"))return "/teacher/phrasebook?view=word-building&group="+encodeURIComponent(id.slice("word-building-".length));
  if(answer.category==="listening")return "/teacher/phrasebook?view=listening&set="+encodeURIComponent(id.slice("listening-".length));
  if(answer.category==="reading")return "/teacher/reading-library?study="+encodeURIComponent(id);
  if(answer.category==="scenario")return "/teacher/scenarios/"+encodeURIComponent(id);
