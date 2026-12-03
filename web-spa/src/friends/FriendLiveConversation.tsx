@@ -54,8 +54,9 @@ import {shortsReplyPromptKey,isShortsHook,shortsSelectedQuestion,rememberShortsC
 import "./friends.css";
 import "./friendCall.css";
 import "./friendCallFocus.css";
+import {useFriendCanvas} from "./useFriendCanvas";
 
-export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:ShortPost|null;postUnavailable:boolean}){
+export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled=false}:{shortsPost:ShortPost|null;postUnavailable:boolean;canvasEnabled?:boolean}){
  const [guestStarted,setGuestStarted]=useState(false);
  const [showCallOptions,setShowCallOptions]=useState(false);
  const {enabled:translationEnabled,toggle:toggleTranslation}=useCallTranslationPreference();
@@ -114,6 +115,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
  const region=useTeacherStore(s=>s.friendLanguageStyle),accentStrength=useTeacherStore(s=>s.friendAccentStrength),customAccent=useTeacherStore(s=>s.friendCustomAccent);
  const sessionId=friend.id;
  const liveMemory=useMemo(()=>createFriendLiveMemory(sessionId,language),[sessionId,language]);
+ const canvas=useFriendCanvas(canvasEnabled,friendLiveMemoryConfig(liveMemory,true),english);
  const {selectedScene,scenePrompt,sceneLabel,sceneStarter}=friendDailyScene(friend.id,params,Boolean(shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||dailyEntry),lifeBookLocale(dailyLocale)==="zh-TW");
  const [defaultLifeOpening]=useState(()=>!shortsPost&&!intent&&!selectedScene?nextFriendLifeOpening(friend.id):"");
  const lifeOpening=selectedScene?"":defaultLifeOpening;
@@ -124,7 +126,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
    +(replyPrompt?"\nThe friend asked the learner this app-provided question about the post: "+replyPrompt+" Respond to their answer in the context of this story.":"");
   const scopedSystem=gameRoundContext(system+(scenePrompt?"\n"+scenePrompt:""),"friend:"+friend.id);
   return {
-   system:scopedSystem+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
+   system:scopedSystem+canvas.policy+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
   openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
    shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||(dailyQuoteStarter||dailyTopicStarter? "Start a natural discussion of this app-selected topic, without speaking on behalf of the learner: "+(dailyQuoteStarter||dailyTopicStarter):"")||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall}),
@@ -144,7 +146,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   // All reply modes receive the same mother-tongue + target-language hints.
   inputLanguageCodes:params.get("asrHints")==="1"?inputTranscriptionLanguageCodes(language,friendNativeLanguage):undefined,
   learningFeedback:true,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
-  ...friendLiveMemoryConfig(liveMemory,true),
+  ...canvas.config,
   onInputSpeech:replyHints.onInputSpeech,
   onObservedExchange:()=>{
    // Confirmed two-sided exchange only, including guest Live and keyboard; store no transcript.
@@ -273,6 +275,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
       <span>{live.voicePhase==="no-transcript"?t("friendLive.noTranscript"):t("friendLive.noReply")}</span>
       {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,false,true))}>{t("controls.reconnect")}</button>:null}
      </div>:null}
+    {active&&canvas.view}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
     {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
