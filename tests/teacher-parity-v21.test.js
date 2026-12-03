@@ -13,7 +13,7 @@ test("Teacher has separate camera mode and photo preparation mode",()=>{
  assert.ok(page.includes('mode==="camera"')&&page.includes('mode==="photos"'));
  assert.ok(page.includes("teacherReport:true"));
  assert.ok(camera.includes("visibilitychange")&&camera.includes("sendVideoFrame"));
- assert.ok(camera.includes("snap();")&&camera.includes('role="log"'));
+ assert.ok(camera.includes("snap();")&&read("web-spa/src/teacher/TextbookCallView.tsx").includes('role="log"'));
 });
 test("Recovered Live transport continues only unanswered student reply",()=>{
  const runtime=read("crew-live.js"),hook=read("web-spa/src/live/useLiveSession.ts");

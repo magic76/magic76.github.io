@@ -1,8 +1,6 @@
 import {Arrow} from "../components/Arrow";
-import{useCallback,useEffect,useRef,useState}from"react";
+import{useCallback,useEffect,useRef,useState,type Dispatch,type SetStateAction}from"react";
 import{useTranslation}from"react-i18next";
-import{useNavigate}from"react-router-dom";
-import{LiveControls}from"../live/LiveControls";
 import type{ReturnTypeOfLive}from"../live/types";
 const FRAME_INTERVAL_MS=3500;
 function capture(video:HTMLVideoElement){
@@ -20,23 +18,22 @@ function capture(video:HTMLVideoElement){
  const preview=canvas.toDataURL("image/jpeg",.66);
  return{data:preview.split(",")[1],mimeType:"image/jpeg",preview,width:canvas.width,height:canvas.height};
 }
-export function MaterialLiveCamera({live,withConversation=false}:{live:ReturnTypeOfLive;withConversation?:boolean}){
+export function MaterialLiveCamera({live,expanded,setExpanded}:{live:ReturnTypeOfLive;expanded:boolean;setExpanded:Dispatch<SetStateAction<boolean>>}){
  const{t}=useTranslation(["lesson","teacher","voice"]);
- const navigate=useNavigate();
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
- const [still,setStill]=useState(""),[expanded,setExpanded]=useState(false),[error,setError]=useState("");
+ const [still,setStill]=useState(""),[error,setError]=useState("");
  useEffect(()=>{
   if(!expanded)return;
   const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setExpanded(false)};
   window.addEventListener("keydown",onKeyDown);
   return()=>window.removeEventListener("keydown",onKeyDown);
- },[expanded]);
+ },[expanded,setExpanded]);
  const stopCamera=useCallback(()=>{
   streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;
   if(videoRef.current)videoRef.current.srcObject=null;
   lockedFrame.current=null;setActive(false);setLocked(false);setPaused(false);setStill("");setExpanded(false);
- },[]);
+ },[setExpanded]);
  useEffect(()=>{
   const hide=()=>{if(document.hidden)stopCamera()};
   document.addEventListener("visibilitychange",hide);
@@ -93,19 +90,15 @@ export function MaterialLiveCamera({live,withConversation=false}:{live:ReturnTyp
   </div>
   <div className="actions material-camera-actions">
   {!active?null:<>
-   <button className="btn small textbook-look-page" onClick={()=>{snap();}} disabled={live.state!=="listening"&&live.state!=="speaking"}>{t("textbook.camera.lookPage")}</button>
-   {locked&&<button className="btn secondary small" onClick={()=>{lockedFrame.current=null;setLocked(false);setStill("");setError("")}}>{t("textbook.camera.unlock")}</button>}
+   <button className="btn small textbook-look-page" onClick={()=>{if(locked){lockedFrame.current=null;setLocked(false);setStill("");setError("");return}snap();}} disabled={!locked&&live.state!=="listening"&&live.state!=="speaking"}>{t(locked?"textbook.camera.unlock":"textbook.camera.lookPage")}</button>
    <button type="button" className="btn secondary small" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?t("textbook.camera.restore"):t("textbook.camera.enlarge")}</button>
    <details className="textbook-camera-more"><summary className="btn secondary small" aria-label={t("voice:callCaptions.more")}>⋯</summary><div className="textbook-camera-more-menu">
+    {locked&&<button className="btn secondary small" onClick={snap} disabled={live.state!=="listening"&&live.state!=="speaking"}>{t("textbook.camera.lookPage")}</button>}
     {!locked&&<button className="btn secondary small" onClick={()=>setPaused(v=>!v)}>{paused?t("textbook.camera.resumeSync"):t("textbook.camera.pauseSync")}</button>}
     <button className="btn secondary small" onClick={stopCamera}>{t("textbook.camera.close")}</button>
    </div></details>
   </>}</div>
   {error&&<p className="vision-error" role="alert">{error}</p>}
  </div>
- {withConversation&&<div className="material-camera-conversation">
-  <div className="textbook-call-dock"><LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true).finally(()=>{stopCamera();navigate("/learn")})}}/></div>
-  <div className="live-transcript" role="log" aria-label={t("textbook.camera.transcriptAria")} tabIndex={0}><div className="live-line user show"><small>{t("textbook.you")}</small><span>{live.input||t("textbook.camera.inputPlaceholder")}</span></div><div className="live-line show"><small>{t("textbook.camera.teacher")}</small><span>{live.output||t("textbook.camera.outputPlaceholder")}</span></div>{live.turns.slice(-8).map((turn,i)=><div className="material-camera-turn" key={i}><small>{t("textbook.you")}</small><p>{turn.input}</p><small>{t("textbook.camera.teacher")}</small><p>{turn.output}</p></div>)}</div>
- </div>}
  </div></section>;
 }

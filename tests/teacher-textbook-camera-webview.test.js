@@ -44,11 +44,24 @@ test("camera captures exactly the centered cover preview in portrait and landsca
  assert.match(css,/\.material-camera-frame.is-locked img\{object-fit:contain;object-position:center/);
 });
 
-test("textbook camera and photo share reachable compact voice controls",()=>{
- const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),page=read("web-spa/src/teacher/TextbookPage.tsx");
- for(const source of [camera,page])assert.match(source,/className="textbook-call-dock"><LiveControls live=\{live\} compact prominentInterrupt/);
- assert.match(page,/<TeacherAvatar profile=\{profile\} decorative/);
+test("textbook camera and photo share the teacher immersive call workspace and reachable controls",()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),page=read("web-spa/src/teacher/TextbookPage.tsx"),view=read("web-spa/src/teacher/TextbookCallView.tsx");
+ assert.match(page,/<MaterialLiveCamera live=\{live\} expanded=\{expanded\} setExpanded=\{setExpanded\}/);
+ assert.match(page,/\(mode==="camera"\|\|session\)&&<TextbookCallPanel/);
+ assert.match(page,/immersive=active\|\|live.state==="error"\|\|expanded/);
+ assert.match(page,/data-call=\{immersive\?"true":undefined\}/);
+ assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\}/);
+ assert.match(view,/<LiveControls live=\{live\} onEnd=\{onEnd\}/);
+ assert.match(view,/<FriendCallCaptions/);
+ assert.match(view,/<FriendCallMenu /);
+ assert.match(view,/<FriendVoiceMute volume=\{live.volume\}/);
+ assert.match(view,/<TeacherAvatar profile=\{profile\} decorative/);
+ assert.match(view,/teacherLanguageTransition\(language,s.nativeLanguage,mode/);
  assert.match(page,/<details className="textbook-study-details"/);
+ assert.doesNotMatch(camera,/<LiveControls|<FriendCallControls/);
  const css=read("features/teacher/textbook/styles.css");
- assert.match(css,/\.textbook-call-dock\{position:fixed;[^}]*bottom:calc\(var\(--nav-h,68px\)/);
+ assert.match(css,/\[data-call="true"\]\) :is\(\.app-header,\.global-nav,\.crew-mobile-dock/);
+ assert.match(css,/\.textbook-workspace\[data-call="true"\]\{position:fixed;inset:0;[^}]*background:#000/);
+ assert.match(css,/\.textbook-workspace\[data-call="true"\] \.textbook-call-dock\{[^}]*flex:none;position:static/);
+ assert.match(css,/\.material-live-camera.expanded\{position:static/);
 });
