@@ -12,7 +12,7 @@
   var lastAndroidMediaReleaseAt=0;
   var ANDROID_ROUTE_SETTLE_MS=200;
 
-  var DEFAULT_MODELS=["gemini-3.8-live","gemini-3.1-flash-live-preview"];
+  var DEFAULT_MODELS=["gemini-4-live","gemini-3.8-live","gemini-3.1-flash-live-preview"];
 
   function sanitizeDetail(value){
     var text=String(value==null?"":value);
@@ -1637,9 +1637,9 @@
       var finished=false;
       var url=self.guestMode
         ?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token="+encodeURIComponent(self._deps.getKey())
-        // Current Gemini 3.8 Live keyboard API uses v1beta. Keep the already
-        // validated voice transport on v1alpha until its migration is tested.
-        :"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(self.textOnly?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(self._deps.getKey());
+        // Gemini 4 Live uses the documented v1beta endpoint. Preserve the
+        // existing voice transport for all older models.
+        :"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(self.textOnly||model==="gemini-4-live"?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(self._deps.getKey());
       var socket=new WSCtor(url);
       try{socket.binaryType="arraybuffer";}catch(_){}
       attempt.socket=socket;

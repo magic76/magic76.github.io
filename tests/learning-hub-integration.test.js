@@ -18,7 +18,7 @@ test("study navigation keeps original routes and shares the same collection",()=
 
  test("English learning hub prioritizes teacher interaction and groups self-study materials",()=>{
  const hub=read("pages/LearnHubExtras.tsx");
- assert.match(hub,/englishSelfStudy=clientReady&&target==="英文"/);
+ assert.match(hub,/englishSelfStudy=!clientReady\|\|target==="英文"/);
  const rendered=hub.slice(hub.indexOf('return <section className="crew-learn-tools"'));
  assert.match(hub,/const topicHeading=zh\?"專題教室與口說":ja\?"テーマ別レッスンとスピーキング":"Topic lessons & speaking";/);
  assert.doesNotMatch(hub,/debateAllowed|useAiTalkLabAccess|useAiTalkAvailability/);

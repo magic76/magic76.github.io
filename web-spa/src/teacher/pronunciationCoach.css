@@ -1,6 +1,6 @@
 .pronunciation-coach-heading{padding-block:12px}.pronunciation-coach-heading h1{margin-block:4px}.pronunciation-coach-source,.pronunciation-coach-target,.pronunciation-coach-live,.pronunciation-coach-feedback{margin-block:10px}.pronunciation-coach-source .live-presets{display:flex;flex-wrap:wrap;gap:6px}.pronunciation-coach-source button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}.pronunciation-coach-source textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px}.pronunciation-coach-target h2,.pronunciation-coach-feedback h2{font-size:14px;margin-block:0 8px}.pronunciation-coach-target .reading-text{font-size:clamp(18px,4.5vw,24px);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.pronunciation-coach-live .live-presets{display:flex;flex-wrap:wrap;gap:6px}.pronunciation-coach-feedback{overflow-wrap:anywhere}
 
-.pronunciation-coach-level{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:10px}.pronunciation-coach-level select{width:auto;flex:1;min-width:0;max-width:220px}.pronunciation-coach-target h2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pronunciation-coach-level{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:10px}.pronunciation-coach-level select{width:auto;flex:1;min-width:0;max-width:220px}.pronunciation-reading-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px}.pronunciation-reading-heading h2{flex:none;margin:0}.pronunciation-reading-heading .pill{flex:none;margin-inline-start:auto}
 
 .pronunciation-coach-target .pronunciation-coach-feedback{border-top:1px solid currentColor;padding-top:12px;margin:12px 0 0}.pronunciation-coach-feedback h3{font-size:14px;margin:0 0 8px}.pronunciation-coach-feedback .meta{margin-block:6px}.pronunciation-coach-note{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;font-size:14px;line-height:1.5}
 
@@ -19,18 +19,19 @@ body:has(>.pronunciation-call-screen){overflow:hidden;background:#000}
 body:has(>.pronunciation-call-screen)>#root{display:none}
 .pronunciation-call-screen{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;box-sizing:border-box;height:100vh;height:100dvh;min-width:0;overflow:hidden;background:#000;color:#f5f5f5;color-scheme:dark;outline:none}
 .pronunciation-call-screen.friend-live-page .friend-phone-stage.pronunciation-call-stage{flex:1 1 auto;min-height:0;min-width:0;width:100%;max-width:760px;height:100%;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));gap:8px}
-.pronunciation-call-header{flex:none;display:flex;align-items:center;gap:8px;min-width:0}
+.pronunciation-call-header{flex:none;display:flex;align-items:center;gap:16px;min-width:0}
 .pronunciation-call-back{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #484848;border-radius:14px;background:#1c1c1c;color:#f5f5f5;cursor:pointer}
 .pronunciation-call-header .pronunciation-coach-heading{flex:1 1 auto;min-width:0;flex-wrap:nowrap;justify-content:flex-start;gap:10px;margin:0;padding:4px 0;border:0;box-shadow:none;background:transparent;color:inherit}
 .pronunciation-call-header .pronunciation-coach-heading h1{color:inherit;font-size:18px;line-height:1.3;margin:0 0 4px}
 .pronunciation-call-header .teacher-presence-shell,.pronunciation-call-header .teacher-live-avatar{width:56px;height:56px}
-.pronunciation-call-header .friend-voice-avatar-anchor{flex:none}
+.pronunciation-call-header .friend-voice-avatar-anchor{flex:none;gap:16px}
 .pronunciation-call-header .friend-voice-avatar-anchor>.friend-voice-volume{display:block}
 /* The reading call places the speaker on the left, unlike the shared avatar control.
    Anchor its popover to the safe-area-padded header instead of the narrow trigger. */
 .pronunciation-call-header{position:relative;z-index:1}
 .pronunciation-call-header .pronunciation-coach-heading,.pronunciation-call-header .friend-voice-avatar-anchor,.pronunciation-call-header .friend-voice-avatar-anchor>.friend-voice-volume{position:static}
 .pronunciation-call-header .friend-voice-volume.is-compact .friend-voice-volume-panel{inset-inline-start:0;inset-inline-end:auto;top:calc(100% + 4px);max-width:100%}
+.pronunciation-call-header .pronunciation-coach-identity{text-align:right}
 .pronunciation-call-header .pronunciation-coach-identity .status{background:#171717;color:#f5f5f5;border-color:#484848;font-size:12px}
 .pronunciation-call-scroll{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 .pronunciation-call-scroll .section{box-sizing:border-box;width:100%;min-width:0;margin:0 0 8px;padding:14px 16px;background:#181818;color:#f5f5f5;border:1px solid #383838;border-radius:16px;box-shadow:none}
@@ -54,12 +55,13 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 .pronunciation-call-dock .guest-trial-countdown{width:auto;min-height:0;margin:0 auto;padding:4px 10px;gap:6px}
 .pronunciation-call-dock .guest-trial-countdown-number{min-width:0;font-size:13px}
 .pronunciation-call-dock .guest-trial-countdown-copy{flex-direction:row;align-items:center;gap:6px}
-@media(max-width:360px){.pronunciation-call-header .teacher-presence-shell,.pronunciation-call-header .teacher-live-avatar{width:48px;height:48px}.pronunciation-call-header .pronunciation-coach-heading h1{font-size:16px}.pronunciation-call-scroll .section{padding:12px}}
+@media(max-width:360px){.pronunciation-call-header,.pronunciation-call-header .friend-voice-avatar-anchor{gap:12px}.pronunciation-call-header .teacher-presence-shell,.pronunciation-call-header .teacher-live-avatar{width:48px;height:48px}.pronunciation-call-header .pronunciation-coach-heading h1{font-size:16px}.pronunciation-call-scroll .section{padding:12px}}
 @media(max-height:430px) and (orientation:landscape){.pronunciation-call-header .teacher-presence-shell,.pronunciation-call-header .teacher-live-avatar{width:40px;height:40px}.pronunciation-call-screen.friend-live-page .friend-phone-stage.pronunciation-call-stage{gap:4px}.pronunciation-call-dock{gap:2px;padding-top:2px}.pronunciation-call-dock .friend-phone-button{min-height:48px}.pronunciation-call-dock .friend-phone-button svg{width:36px;height:36px;padding:8px}}
 
 /* Reading-only visual feedback: color is reinforced with text, weight and underline. */
 .pronunciation-call-scroll .pronunciation-reading-mark{color:#ffabab;background:#47272a;border-radius:3px;padding:0;text-decoration:underline;text-decoration-color:#f87171;text-underline-offset:.16em;text-decoration-thickness:2px;font-weight:650}
 .pronunciation-call-scroll .pronunciation-reading-mark[data-assessment="REFINE"]{color:#fcd34d;background:#3b3020;text-decoration-color:#fcd34d}
+.pronunciation-call-scroll .pronunciation-reading-hint{flex:1;min-width:0;font-size:10px;line-height:1.4;margin:0}
 .pronunciation-mark-legend{font-size:12px;line-height:1.4;color:#d4d4d4;margin:8px 0 0}
 .pronunciation-feedback-layout,.pronunciation-finding-list{display:grid;gap:8px;min-width:0}
 .pronunciation-feedback-layout .teacher-semantic-table-wrap td{white-space:pre-wrap;overflow-wrap:anywhere}

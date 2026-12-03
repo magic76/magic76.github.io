@@ -83,7 +83,7 @@ export function ChatSectionPage(){
      <Link key={friend.id} className="crew-section-friend" to={"/friend/live?id="+encodeURIComponent(friend.id)} onClick={friend.id==="zoe"?event=>captureZoePortrait(event,event.currentTarget.querySelector<HTMLImageElement>(".crew-section-friend-photo img")):undefined}>
       <span className="crew-section-friend-photo" aria-hidden="true">
        <span>{friend.name.charAt(0)}</span>
-       <img className="crew-friend-avatar" src={friend.avatar} alt="" loading="lazy" decoding="async" onError={event=>{event.currentTarget.style.display="none"}}/>
+       <img className="crew-friend-avatar" src={friend.avatar} alt="" width="120" height="180" loading="lazy" decoding="async" onError={event=>{event.currentTarget.style.display="none"}}/>
       </span>
       <span className="crew-section-friend-copy">
        <strong>{friend.name}</strong>

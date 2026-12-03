@@ -7,27 +7,36 @@ const hook=read("web-spa/src/live/useAuxiliaryLiveSession.ts");
 const captions=read("web-spa/src/friends/FriendCallCaptions.tsx");
 const provider=read("web-spa/src/live/secondLiveProvider.ts");
 
-test("teacher voice and fortuneKind calls activate auxiliary WS only when active and not text",()=>{
+test("teacher voice and fortuneKind calls activate dedicated Live 4 auxiliary WS only when active and not text",()=>{
  assert.match(page,/import \{useAuxiliaryLiveSession\} from "\.\.\/live\/useAuxiliaryLiveSession"/);
- assert.match(page,/useAuxiliaryLiveSession\(sessionActive,false\)/);
+ assert.match(page,/useAuxiliaryLiveSession\(sessionActive,false,true\)/);
  assert.match(page,/const sessionActive=\["requesting-mic","connecting","listening","speaking","ending","reporting"\]/);
  assert.match(hook,/if\(!active\|\|textMode\|\|!geminiKey\(\)\)return/);
- assert.match(hook,/startAuxiliarySession\(\)/);
+ assert.match(hook,/startAuxiliarySession\(teacherTurnMode\)/);
  assert.match(hook,/return stopAuxiliarySession/);
  assert.match(page,/fortuneKind/);
 });
 
-test("teacher captions use shared Live WS translator and HTTP fallback",()=>{
+test("teacher captions use one completed-turn request; the friend and no-key paths retain their existing translator",()=>{
  assert.match(page,/<FriendCallCaptions\b/);
+ assert.match(page,/completedTranslations=\{replyHints\.translations\}/);
+ assert.match(captions,/const enabled=\(translationEnabled\?\?localEnabled\)&&!completedTranslations/);
+ assert.match(captions,/completedTranslations\.get\(currentReply\|\|latestReply\)/);
  assert.match(captions,/translateWithProvider\(part\.source,source,nativeLanguage/);
- assert.match(provider,/active!\.request\(/);
- assert.match(provider,/\(\)=>translateCallSentence\(sentence,source,target,onText,signal\)/);
+ assert.match(captions,/browser!\.instance!\.translate\(part\.source\)/);
+ const hints=read("web-spa/src/live/useSuggestedReplies.ts");
+ assert.match(hints,/requestTeacherTurnAssist\(turns,language,nativeLanguage,translate,suggest\)/);
+ assert.match(hints,/translations:combinedTranslation!==undefined&&geminiKey\(\)\?translations:undefined/);
+ assert.match(hints,/if\(epoch\.current!==scope\)return/);
+ const combined=provider.slice(provider.indexOf("export async function requestTeacherTurnAssist"));
+ assert.match(combined,/await active\.request\(/);
+ assert.doesNotMatch(combined,/withFallback|translateCallSentence|generateReplyHints/);
  assert.match(provider,/AUX_PROVIDER_FLAG="koolo_aux_live_provider"/);
- assert.match(provider,/if\(auxiliaryProvider\(\)==="text-http"\|\|!geminiKey\(\)\|\|!active\)return http\(\)/);
  assert.match(provider,/catch\{return http\(\)\}/);
 });
 
-test("teacher hints remain disabled and TSX size stays below 26000 bytes",()=>{
- assert.match(page,/useSuggestedReplies\(\{allowed:true,language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage\}\)/);
+test("teacher uses the combined settings, validates the completed output and stays below the TSX budget",()=>{
+ assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage,combinedTranslation:display\.enabled\}\)/);
+ assert.match(page,/if\(_turn\.hasValidOutput&&_turn\.output\?\.trim\(\)\)replyHints\.generate\(completedTurns\)/);
  assert.ok(Buffer.byteLength(page)<=26000,"teacher/LivePage.tsx exceeds 26000 B");
 });

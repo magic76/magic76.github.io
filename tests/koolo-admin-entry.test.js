@@ -8,8 +8,11 @@ test("Mine admin entry is gated by a server-authorized capability",()=>{
  const endpoint=read("functions/api/usage/admin.ts");
  assert.match(page,/<MyAccountGroups items=\{x.items\}\/>/);
  assert.match(read("web-spa/src/pages/MyAccountGroups.tsx"),/<KooloAdminEntry>/);
- assert.match(entry,/fetch\("\/api\/usage\/admin"/);
- assert.match(entry,/value\?\.admin===true/);
+ const shared=read("web-spa/src/lib/adminDisplayAccess.ts");
+ assert.match(entry,/fetchAdminDisplayAccess\(\)/);
+ assert.match(entry,/setAuthorized\(allowed\)/);
+ assert.match(shared,/fetch\("\/api\/usage\/admin"/);
+ assert.match(shared,/typeof value\?\.admin!=="boolean"/);
  assert.match(entry,/if\(!authorized\)return null/);
  assert.match(entry,/to="\/usage"/);
  assert.doesNotMatch(entry,/shanliyoung|KOOLO_ADMIN_EMAILS/);

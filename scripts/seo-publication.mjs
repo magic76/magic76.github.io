@@ -7,7 +7,10 @@ import {previewUrl} from "./social-og.mjs";
 export const SEO_ORIGIN="https://koolo.app";
 export const BASE_SEO_LOCALES=Object.freeze(["zh-TW","en"]);
 export const CORE_SEO_ROUTES=Object.freeze(["/","/teacher","/story","/fortune","/research","/games"]);
-export const INTERNATIONAL_ROUTES=Object.freeze([...CORE_SEO_ROUTES.filter(path=>path!=="/research"),"/chat","/learn",
+// Public product hubs use the same SSG publisher as the reviewed locale pages.
+export const PUBLIC_HUB_PAGES=Object.freeze(JSON.parse(readFileSync(new URL("../web-spa/src/pages/publicHubSeo.json",import.meta.url),"utf8")));
+export const PUBLIC_HUB_ROUTES=Object.freeze([...new Set(PUBLIC_HUB_PAGES.map(page=>page.path))]);
+export const INTERNATIONAL_ROUTES=Object.freeze([...CORE_SEO_ROUTES.filter(path=>path!=="/research"),...PUBLIC_HUB_ROUTES,
  ...GAME_SEO_SLUGS.map(slug=>"/games/"+slug),...COURSE_SEO.map(course=>"/teacher/course/"+course.slug)]);
 export const localePrefix=locale=>locale==="zh-TW"?"":"/"+locale;
 export const htmlLanguage=locale=>locale==="zh-TW"?"zh-Hant":locale;

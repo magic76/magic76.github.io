@@ -30,11 +30,11 @@ export function FreeQuotaPanel(){
  const valid=Number.isInteger(Number(textCap))&&Number(textCap)>=1&&Number(textCap)<=10000&&Number.isInteger(Number(voiceCap))&&Number(voiceCap)>=1&&Number(voiceCap)<=1000;
  return <section id="free-quota" className="panel section" aria-label="免費額度管理">
   <div className="section-head"><h2>免費額度管理</h2><small>台灣時間每日 00:00 恢復</small></div>
-  <p className="usage-explain">訪客每日 12 則文字 API／1 次五分鐘 Live；免費會員每日 50 則文字 API／3 次五分鐘 Live。朋友純文字聊天目前也使用 Live 額度。全站上限包含訪客與會員，不影響自備 Key、已核發憑證或命書。</p>
+  <p className="usage-explain">訪客每日 12 則文字 API／1 次五分鐘 Live；免費會員每日 50 則文字 API／3 次五分鐘 Live。獨立文字聊天已移除；文字 API 額度仍供相容端點使用。全站上限包含訪客與會員，不影響自備 Key、已核發憑證或命書。</p>
   {data&&<>
    <div className="usage-feature-list">
     <div className="usage-feature"><span>{data.day} 免費文字 API</span><strong>{data.textUsed} / {data.textCap} 則</strong></div>
-    <div className="usage-feature"><span>全站免費 Live 憑證核發（含朋友純文字）</span><strong>{data.voiceUsed} / {data.voiceCap} 次</strong></div>
+    <div className="usage-feature"><span>全站免費 Live 憑證核發（朋友與老師語音）</span><strong>{data.voiceUsed} / {data.voiceCap} 次</strong></div>
     <div className="usage-feature"><span>今日 Live 已用（含舊機制）</span><strong>訪客 {data.guestVoiceUsed} 次／會員 {data.memberVoiceUsed} 次</strong></div>
    </div>
    <form onSubmit={e=>{e.preventDefault();void save()}} style={{display:"grid",gap:12,maxWidth:480}}>

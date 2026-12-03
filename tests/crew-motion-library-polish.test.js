@@ -4,7 +4,10 @@ test("homepage keeps one title while ambient effects respect motion preferences"
  const hero=read("web-spa/src/pages/HomePortal.tsx");
  const css=read("web-spa/src/pages/homePortal.css");
  assert.match(hero,/data-paused=\{paused\}/);
- assert.equal((hero.match(/<h1>/g)||[]).length,1);
+ const home=read("web-spa/src/pages/HomePage.tsx"),mobile=read("web-spa/src/pages/MobileHomePage.tsx"),desktop=read("web-spa/src/pages/DesktopHomePage.tsx");
+ assert.equal(([home,hero,mobile,desktop].join("\n").match(/<h1(?:\s|>)/g)||[]).length,1);
+ assert.match(home,/<h1 className="sr-only">/);
+ assert.match(hero,/<h2>\{canResume\?t\("layout2.resumeTitle"/);
  assert.match(hero,/layout2\.title/);
  assert.match(hero,/prefers-reduced-motion: reduce/);
  assert.match(hero,/saveData/);

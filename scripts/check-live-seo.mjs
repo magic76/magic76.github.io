@@ -8,8 +8,8 @@ import {pathToFileURL} from 'node:url';
 export const ORIGIN='https://koolo.app';
 const games=['friend-gomoku','connect4','twenty-questions','reversi','mystery','1a2b','taboo','number-bomb','memory','crazy-court','nonsense'];
 const guides=['ai-english-speaking','ai-conversation-partner','travel-english-dialogues','english-pronunciation','gemini-key-for-ai-practice'];
-const hubs=['','teacher','story','fortune','research','games'];
-const privatePaths=['/magic','/chat','/teacher/live','/en/teacher/roles','/en/magic'];
+const hubs=['','teacher','story','fortune','research','games','chat','learn','explore'];
+const privatePaths=['/magic','/me','/settings','/friend/live','/teacher/live','/en/teacher/roles','/en/magic'];
 const previewPaths=['/fr/'];
 const requiredPaths=['','en/'].flatMap(prefix=>[
  ...hubs.map(slug=>'/'+prefix+slug+(slug?'/':'')),

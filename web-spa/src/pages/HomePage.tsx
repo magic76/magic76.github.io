@@ -226,7 +226,7 @@ export function HomePage(){
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
  },[renderDesktop]);
- return <>{renderDesktop&&<DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
+ return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -236,7 +236,7 @@ export function HomePage(){
    <HomePortal shortsFeed={shortsFeed}/>
    <div className="crew-home-world-inner">
     <DailyTopicCards variant="desktop"/>
-    {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0&&!(Number(trial.resumeUntil)>Date.now()))?<section className="crew-home-start" aria-label={t("start")}>
+    {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0)&&(!trial.enabled||!(Number(trial.resumeUntil)>Date.now()))?<section className="crew-home-start" aria-label={t("start")}>
      <Link to="/account#settings-gemini" className="crew-home-start-option crew-home-start-byok" onClick={()=>trackUsageEvent("home_entry_click","settings")}>
       <span className="crew-home-start-symbol" aria-hidden="true"><Icon name="sparkles"/></span>
       <span className="crew-home-start-copy"><strong>{t("setup.title")}</strong><small>{t("setup.shortDesc")}</small></span>
@@ -248,7 +248,7 @@ export function HomePage(){
     {recents.length?<section className="crew-home-continue" aria-label={t("continue")}>
      <div className="crew-home-section-heading"><h2>{t("continue")}</h2><span>{t("localOnly")}</span></div>
      <div className="crew-home-continue-cards">{recents.map(recent=><Link key={recent.key} to={recent.to} className={"crew-home-recent crew-home-recent-"+recent.kind}>
-      <span className="crew-home-recent-art" aria-hidden="true">{recent.cover?<img src={recent.cover} alt=""/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
+      <span className="crew-home-recent-art" aria-hidden="true">{recent.cover?<img src={recent.cover} alt="" width="48" height="48" loading="lazy"/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
       <span className="crew-home-recent-copy"><span className="crew-home-overline">{recent.kind==="teacher"?"Koolo TEACHER":recent.kind==="story"?"Koolo STORY":recent.kind==="fortune"?"Koolo FORTUNE":recent.kind==="play"?"Koolo PLAY":"Koolo FRIEND"}</span><strong>{recent.title}</strong><small>{recent.description}</small></span>
       <Arrow className="crew-home-recent-arrow"/>
      </Link>)}</div>

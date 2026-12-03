@@ -21,3 +21,93 @@ test("expanded live material camera fills viewport and restores on Escape",()=>{
  assert.match(styles,/\.material-live-camera\.expanded\{position:fixed;inset:0;z-index:10000/);
  assert.match(styles,/\.material-live-camera\.expanded \.material-camera-frame\{width:100%;height:65vh;height:65dvh/);
 });
+
+test("camera captures exactly the centered cover preview in portrait and landscape",()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ const source=camera.slice(camera.indexOf("function capture("),camera.indexOf("export function MaterialLiveCamera"));
+ const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
+ let drawn;
+ const canvas={width:0,height:0,getContext:()=>({drawImage:(...args)=>{drawn=args.slice(1)}}),toDataURL:()=>"data:image/jpeg;base64,abc"};
+ const capture=vm.runInNewContext(stripTypeScriptTypes(source,{mode:"strip"})+";capture",{document:{createElement:()=>canvas}});
+ let frame=capture({videoWidth:720,videoHeight:1280,clientWidth:320,clientHeight:200});
+ assert.deepEqual(drawn,[0,415,720,450,0,0,720,450]);
+ assert.equal(frame.width,720);assert.equal(frame.height,450);
+ frame=capture({videoWidth:1920,videoHeight:1080,clientWidth:300,clientHeight:400});
+ assert.deepEqual(drawn,[555,0,810,1080,0,0,720,960]);
+ assert.equal(frame.width,720);assert.equal(frame.height,960);
+ assert.equal(capture({videoWidth:720,videoHeight:1280,clientWidth:0,clientHeight:200}),null);
+ assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current\)/);
+ assert.match(camera,/lockedFrame.current=frame;setStill\(frame.preview\)/);
+ assert.match(camera,/live.sendPreparedImage\(frame,/);
+ assert.match(camera,/if\(document.hidden\|\|!videoRef.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
+ const css=read("features/teacher/textbook/styles.css");
+ assert.match(css,/\.material-camera-frame.is-active video\{[^}]*object-fit:cover;object-position:center/);
+ assert.match(css,/\.material-camera-frame.is-locked img\{object-fit:contain;object-position:center/);
+});
+
+test("textbook camera and photo share the teacher immersive call workspace and reachable controls",()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),page=read("web-spa/src/teacher/TextbookPage.tsx"),view=read("web-spa/src/teacher/TextbookCallView.tsx");
+ assert.match(page,/<MaterialLiveCamera live=\{live\} expanded=\{expanded\} setExpanded=\{setExpanded\}/);
+ assert.match(page,/callRequested&&<TextbookCallPanel/);
+ assert.match(page,/immersive=callRequested\|\|active\|\|live.state==="error"\|\|expanded/);
+ assert.match(page,/data-call=\{immersive\?"true":undefined\}/);
+ assert.match(view,/<FriendCallControls live=\{live\} onEnd=\{onEnd\}/);
+ assert.match(view,/<LiveControls live=\{live\} onEnd=\{onEnd\}/);
+ assert.match(view,/<FriendCallCaptions/);
+ assert.match(view,/<FriendCallMenu /);
+ assert.match(view,/<FriendVoiceMute volume=\{live.volume\}/);
+ assert.match(view,/<TeacherAvatar profile=\{profile\} decorative/);
+ assert.match(view,/teacherLanguageTransition\(language,s.nativeLanguage,mode/);
+ assert.match(page,/<details className="textbook-study-details"/);
+ assert.doesNotMatch(camera,/<LiveControls|<FriendCallControls/);
+ const css=read("features/teacher/textbook/styles.css");
+ assert.match(css,/\[data-call="true"\]\) :is\(\.app-header,\.global-nav,\.crew-mobile-dock/);
+ assert.match(css,/\.textbook-workspace\[data-call="true"\]\{position:fixed;inset:0;[^}]*background:#000/);
+ assert.match(css,/\.textbook-workspace\[data-call="true"\] \.textbook-call-dock\{[^}]*flex:none;position:static/);
+ assert.match(css,/\.material-live-camera.expanded\{position:static/);
+});
+
+test("textbook sources are explicit one-action calls; new photos start directly without planning",()=>{
+ const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ assert.match(page,/useState<"choose"\|"camera"\|"photos">\("choose"\)/);
+ assert.match(page,/onClick=\{\(\)=>startCall\("camera"\)\}/);
+ assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
+ assert.match(page,/flushSync\(\(\)=>\{setMode\(kind\);setSession\(material\);[^}]*setCallRequested\(true\);/);
+ assert.match(page,/sentRef.current="";\s*void live.start\(\)/);
+ assert.doesNotMatch(page,/CrewTextbookLesson\.prepare|textbook\.prepare"|withPlan|geminiKey/);
+ assert.match(page,/images:draft.slice\(\),plan:null,currentPage:0/);
+ assert.match(page,/await window.CrewTextbookStore.save\(s\);\s*if\(operation.current!==id\)return;\s*setLast\(s\);\s*startCall\("photos",s\)/);
+ assert.match(page,/onClick=\{\(\)=>void createMaterial\(\)\}/);
+ assert.match(page,/onClick=\{\(\)=>startCall\("photos",last\)\}/);
+ assert.match(page,/session.plan&&<div className="textbook-notes"/);
+ assert.match(camera,/if\(!connected\|\|autoOpened.current\|\|document.hidden\)return;autoOpened.current=true;void openCamera\(\)/);
+ assert.match(camera,/if\(version!==requestVersion.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
+});
+
+test("direct photo prompts work without a preparation request and saved plans remain usable",()=>{
+ const vm=require("node:vm"),window={};
+ let requests=0;
+ vm.runInNewContext(read("features/teacher/textbook/lesson.js"),{window,CrewGeminiVision:{generate:()=>{requests++;throw Error("unexpected planning request")}}});
+ const session={images:[{},{}],targetLanguage:"日文",plan:null};
+ const direct=window.CrewTextbookLesson.pagePrompt(session,1);
+ assert.match(direct,/第 2 頁，共 2 頁/);
+ assert.match(direct,/日文/);
+ assert.match(direct,/教材圖片教學/);
+ assert.doesNotMatch(direct,/備課重點：/);
+ const planned=window.CrewTextbookLesson.pagePrompt({...session,plan:{pages:[{}, {summary:"custom summary",keywords:["word"],practice:"custom practice"}]}},1);
+ assert.match(planned,/custom summary/);
+ assert.match(planned,/custom practice/);
+ assert.equal(requests,0);
+});
+
+test("camera actions remain a single accessible toolbar with no overflow menu",()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
+ assert.doesNotMatch(camera,/textbook-camera-more|<details/);
+ assert.match(camera,/aria-pressed=\{expanded\} aria-label=\{t\(expanded\?"textbook.camera.restore":"textbook.camera.enlarge"\)\}/);
+ assert.match(camera,/aria-pressed=\{paused\} aria-label=\{t\(paused\?"textbook.camera.resumeSync":"textbook.camera.pauseSync"\)\}/);
+ assert.match(camera,/aria-label=\{t\("textbook.camera.close"\)\}[^>]*onClick=\{stopCamera\}/);
+ assert.match(camera,/\{locked\?<button[^>]*aria-label=\{t\("textbook.camera.lookPage"\)\}[^>]*onClick=\{snap\}/);
+ assert.match(css,/\.material-camera-actions\{display:grid;grid-template-columns:minmax\(0,1fr\) repeat\(3,44px\)/);
+ assert.match(css,/\.textbook-camera-tool\{[^}]*width:44px;min-width:44px;min-height:44px/);
+ assert.doesNotMatch(css,/textbook-camera-more/);
+});

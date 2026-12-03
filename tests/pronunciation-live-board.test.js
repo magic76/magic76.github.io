@@ -5,11 +5,20 @@ const path=require("node:path");
 const root=path.resolve(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 const pageSource=read("web-spa/src/teacher/PronunciationPage.tsx");
-const callView=read("web-spa/src/teacher/PronunciationCallView.tsx");
-const policy=read("web-spa/src/teacher/pronunciationPolicy.ts");
+const callView=read("web-spa/src/teacher/PronunciationCoachView.tsx");
+const policy=read("web-spa/src/teacher/pronunciationCoachPolicy.ts");
 // The call view and policy were extracted without altering the behavior being tested.
 const page=pageSource+"\n"+callView+"\n"+policy;
 const hook=read("web-spa/src/live/useLiveSession.ts");
+test("reading controller connects its extracted view and policies without duplicating behavior",()=>{
+ assert.match(pageSource,/from "\.\/PronunciationCoachView"/);
+ assert.match(pageSource,/<PronunciationCoachView\b/);
+ assert.match(pageSource,/from "\.\/pronunciationCoachPolicy"/);
+ assert.match(pageSource,/coachRules,/);
+ assert.match(pageSource,/Do not greet again after interruptions, reconnects or topic changes/);
+ assert.match(callView,/export function PronunciationCoachView\(/);
+ assert.match(policy,/export const coachRules=/);
+});
 test("AI reading is the default while selected course and phrase links survive",()=>{
  assert.match(page,/passages\.find\(x=>x\.id===requested\)\|\|automatic/);
  assert.match(page,/practice\?\.phrase/);
@@ -104,7 +113,7 @@ test("natural reading shares the teacher audio lifecycle and uses a longer autom
  assert.match(page,/protectOpening:true/);
  assert.match(hook,/configRef\.current\.pageKey==="teacher_pronunciation"\?turnTimingForLevel\("reading"\):turnTimingForLevel\(speakingLevel\)/);
  assert.match(hook,/sharedVoiceWatchdog=configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"/);
- assert.match(hook,/\(configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"\)&&configRef\.current\.languageDirective/);
+ assert.match(hook,/\(configRef\.current\.pageKey==="teacher"\|\|configRef\.current\.pageKey==="teacher_pronunciation"\|\|configRef\.current\.pageKey==="teacher_textbook"\)&&configRef\.current\.languageDirective/);
  assert.match(page,/Treat questions and requests as normal conversation/);
  assert.match(page,/continue from where the learner stopped/);
  assert.match(page,/Never require an ordered correction queue or a full paragraph reread/);
@@ -129,7 +138,7 @@ test("pronunciation uses the selected teacher Live model, while guest grants rem
 });
 
 test("precall hides passages and feedback, accepts an optional topic and keeps the start entry",()=>{
- assert.match(page,/if\(active\)return <PronunciationCallView/);
+ assert.match(page,/if\(active\)return <PronunciationCoachView/);
  assert.match(page,/\{live\.input&&<section className="section live-transcript"/);
  assert.match(page,/maxLength=\{160\} value=\{topic\}/);
  assert.match(page,/selected\.id==="auto"\?"Generate a fresh original/);
@@ -137,7 +146,7 @@ test("precall hides passages and feedback, accepts an optional topic and keeps t
  assert.match(page,/JSON\.stringify\(topic\.trim\(\)\)/);
  assert.match(page,/level,topic,languagePolicy\]\)/);
  assert.match(page,/pronunciation-start-call" onClick=\{\(\)=>\{prepareNewReading\(\);board\.reset\(\);void live\.start\(\)\}\}/);
- const active=pageSource.indexOf("if(active)return <PronunciationCallView");
+ const active=pageSource.indexOf("if(active)return <PronunciationCoachView");
  const precall=pageSource.indexOf('className="section pronunciation-coach-source"');
  const passage=callView.indexOf('data-testid="pronunciation-reading-target"');
  assert.ok(active>=0&&active<precall&&passage>=0);
@@ -480,7 +489,7 @@ test("reading correction coverage is not limited by pedagogical prioritization o
  const end=policy.indexOf(" const teaching=",start);
  assert.ok(start>=0&&end>start);
  const specialized=policy.slice(start,end);
- const prompt=read("web-spa/src/teacher/pronunciationPolicy.ts");
+ const prompt=read("web-spa/src/teacher/pronunciationCoachPolicy.ts");
  assert.match(specialized,/without a pedagogical count limit\."\},false\)/);
  assert.match(profiles,/teacherIdentityPrompt\(profile:TeacherProfile,conciseReplies=true\)/);
  assert.match(profiles,/\(conciseReplies\?"Keep spoken replies concise; ":""\)/);

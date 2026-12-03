@@ -1,3 +1,4 @@
+import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {Icon} from "../components/Icon";
@@ -11,9 +12,9 @@ export function useAiTalkAvailability(){
   refreshKey();
   window.addEventListener(GEMINI_KEY_CHANGED_EVENT,refreshKey);window.addEventListener("storage",refreshKey);
   void Promise.all([
-   fetch("/api/usage/admin",{credentials:"same-origin",cache:"no-store",signal:controller.signal}).then(async r=>r.ok?(await r.json() as {admin?:boolean}):null).catch(()=>null),
+   fetchAdminDisplayAccess(),
    fetchGuestTrialConfig()
-  ]).then(([data,config])=>{if(!controller.signal.aborted)setState(old=>({...old,admin:data?.admin===true,guest:config.enabled&&config.discussionSeconds===180,checking:false}))})
+  ]).then(([data,config])=>{if(!controller.signal.aborted)setState(old=>({...old,admin:data,guest:config.enabled&&config.discussionSeconds===180,checking:false}))})
    .catch(()=>{if(!controller.signal.aborted)setState(old=>({...old,checking:false}))});
   return()=>{controller.abort();window.removeEventListener(GEMINI_KEY_CHANGED_EVENT,refreshKey);window.removeEventListener("storage",refreshKey)};
  },[]);

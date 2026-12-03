@@ -31,8 +31,8 @@ import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import {teacherPresenceState} from "./teacherCallStatus";
 import "../friends/friendCall.css";
 import "./pronunciationCoach.css";
-import {coachRules,coachPolicy,fallbackPolicy,READING_AUTO_OPENING,READING_SELECTED_OPENING} from "./pronunciationPolicy";
-import {PronunciationCallIdentity,PronunciationCallView} from "./PronunciationCallView";
+import {coachRules,coachPolicy,fallbackPolicy,READING_AUTO_OPENING,READING_SELECTED_OPENING} from "./pronunciationCoachPolicy";
+import {PronunciationCallIdentity,PronunciationCoachView} from "./PronunciationCoachView";
 
 const levels=[
  {id:"A1",zh:"入門",ja:"入門",en:"Beginner",guide:"5–8 words in one short sentence, familiar everyday vocabulary and simple syntax."},
@@ -115,6 +115,7 @@ export function PronunciationPage(){
   buildTeacherSessionPolicy({language:target,scene:"Reading aloud",goals:[],mode:"tutor",profile,teachingMode:s.teachingMode,conversationMode:"practice",focus:"pronunciation",languageStyle:s.languageStyle,accentStrength:s.accentStrength,customAccent:s.customAccent,speakingPace:s.speakingPace,nativeLanguage:s.nativeLanguage,level:level.id,learnerSpeakingLevel:s.learnerSpeakingLevel}),
   voiceIdentityPrompt("teacher",profile.id,target,s.languageStyle==="auto"?undefined:"auto",undefined,undefined,true),
   coachRules,
+  "Do not greet again after interruptions, reconnects or topic changes.",
   languagePolicy,
   debugEnabled?PRONUNCIATION_DEBUG_POLICY:"",
   "The learner may speak "+spoken+" or their configured native language. The input transcript is an imperfect ASR hint: short accented words may be transcribed in an unrelated language. Do not interpret a third-language transcript as a language switch, correct it as if it were the intended word, or infer a phonetic error from it. Listen to the actual audio in the reading context; if unclear, ask for a short repeat.",
@@ -160,7 +161,7 @@ export function PronunciationPage(){
  async function endCall(){await live.stop(true);if(!debug)navigate("/learn")}
  const debugPanel=debug?<Suspense fallback={null}><PronunciationDebugPanel debug={debug} active={active} label={label} canAsk={canSend&&!missingPassage&&debug.summary().transcribedTurns>0} onAsk={()=>live.sendText(debug.analysisRequest(quote||text,feedback),false)} context={()=>({passage:quote||text,level:levelId,language:target,selectedSource:selected.id,visibleFeedback:feedback,visibleFindings:findings,recognitionGap,latestInput:live.input,latestOutput:voiceNote,board:board.report()})}/></Suspense>:null;
  const identity=<PronunciationCallIdentity {...{live,profile,t,label,presenceState,voiceConnected,nextPending,waitingForPassage,preparingPassage,visualUnavailable}}/>;
- if(active)return <PronunciationCallView {...{live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,uncertainTranscript,nextPending,guestStarted}}/>;
+ if(active)return <PronunciationCoachView {...{live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,uncertainTranscript,nextPending,guestStarted}}/>;
  return <>
  {identity}
  {debugPanel}

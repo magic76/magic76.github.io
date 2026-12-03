@@ -1,3 +1,4 @@
+import {fetchAccountSession} from "../lib/accountSession";
 import {useEffect,useRef,useState} from "react";
 import {Link,useLocation} from "react-router-dom";
 import {canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest} from "./guestMicRetry";
@@ -58,9 +59,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    if(config.trial){setRemaining(config.trial.limit-config.trial.used);setQuotaLimit(config.trial.limit);setResumeUntil(config.trial.resumeUntil||0)}
    if(config.memberMetering||config.signinRequired){
     try{
-     const r=await fetch("/api/auth/session",{credentials:"same-origin",cache:"no-store"});
-     if(!r.ok)throw Error("Session unavailable");
-     const session=await r.json();
+     const session=await fetchAccountSession();
      if(!active.current)return;
      const isSignedIn=typeof session?.user?.id==="string"&&Boolean(session.user.id);
      signedIn=isSignedIn;setMemberSignedIn(isSignedIn);
@@ -237,6 +236,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    {phase==="ready"&&<><div ref={host} aria-label="Turnstile verification"/>
     {precall&&<p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p>}
     <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{t("guestTrial.microphoneNotice")}</p>
+    {location.pathname.replace(/\/$/,"")==="/teacher/pronunciation"&&!precall&&!challenge&&<p className="crew-verification-hint" role="status">{t("quickWins.verifyFirst")}</p>}
     <button ref={startButton} type="button" className="btn" disabled={!challenge} onClick={()=>void begin()}>{precall?t("voice:friendLive.preCallStart"):t("guestTrial.start")}</button></>}
    {phase==="starting"&&<p role="status">{t(startStage==="microphone"?"guestTrial.startingMic":startStage==="runtime"?"loading":startStage==="ticket"||startStage==="token"?"guestTrial.checking":"guestTrial.connecting")}</p>}
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>

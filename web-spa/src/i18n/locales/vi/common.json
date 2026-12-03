@@ -1,4 +1,10 @@
 {
+  "quickWins": {
+    "skipMain": "Chuyển đến nội dung chính",
+    "pauseCarousel": "Tạm dừng trình chiếu",
+    "playCarousel": "Phát trình chiếu",
+    "verifyFirst": "Hãy hoàn tất xác minh ở trên trước khi bắt đầu trò chuyện."
+  },
   "language": {
     "label": "Ngôn ngữ giao diện",
     "zh": "繁體中文",

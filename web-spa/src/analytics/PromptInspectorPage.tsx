@@ -1,7 +1,7 @@
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {armPromptInspection,clearPromptInspection,promptInspectionState} from "../live/promptInspection";
-import {coachRules,coachPolicy,fallbackPolicy,READING_AUTO_OPENING,READING_SELECTED_OPENING} from "../teacher/pronunciationPolicy";
+import {coachRules,coachPolicy,fallbackPolicy,READING_AUTO_OPENING,READING_SELECTED_OPENING} from "../teacher/pronunciationCoachPolicy";
 import {PRONUNCIATION_DISPLAY_POLICY} from "../teacher/pronunciationFeedback";
 import {DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY,TEACHER_CURRENT_FACTS} from "../teacher/teacherOpeningPrompts";
 import {teacherNaturalRhythmPrompt} from "../teacher/teacherPolicy";
@@ -29,12 +29,12 @@ const catalog={
   {id:"teacher.opening.review",source:"teacher/teacherOpeningPrompts.ts",text:REVIEW_TEACHER_OPENING},
   {id:"teacher.review",source:"teacher/teacherOpeningPrompts.ts",text:REVIEW_TEACHER_POLICY},
   {id:"teacher.current-facts",source:"teacher/teacherOpeningPrompts.ts",text:TEACHER_CURRENT_FACTS},
-  {id:"reading.assessment",source:"teacher/pronunciationPolicy.ts",text:coachRules},
-  {id:"reading.display",source:"teacher/pronunciationPolicy.ts",text:coachPolicy},
-  {id:"reading.fallback",source:"teacher/pronunciationPolicy.ts",text:fallbackPolicy},
+  {id:"reading.assessment",source:"teacher/pronunciationCoachPolicy.ts",text:coachRules},
+  {id:"reading.display",source:"teacher/pronunciationCoachPolicy.ts",text:coachPolicy},
+  {id:"reading.fallback",source:"teacher/pronunciationCoachPolicy.ts",text:fallbackPolicy},
   {id:"reading.feedback",source:"teacher/pronunciationFeedback.ts",text:PRONUNCIATION_DISPLAY_POLICY},
-  {id:"reading.opening.auto",source:"teacher/pronunciationPolicy.ts",text:READING_AUTO_OPENING},
-  {id:"reading.opening.selected",source:"teacher/pronunciationPolicy.ts",text:READING_SELECTED_OPENING},
+  {id:"reading.opening.auto",source:"teacher/pronunciationCoachPolicy.ts",text:READING_AUTO_OPENING},
+  {id:"reading.opening.selected",source:"teacher/pronunciationCoachPolicy.ts",text:READING_SELECTED_OPENING},
   {id:"shared.board",source:"teacher/liveReplyLayout.ts",text:LIVE_RENDER_POLICY},
   {id:"shared.feedback",source:"live/learningFeedback.mjs",text:LEARNING_FEEDBACK_POLICY},
   ...(["teacher","friend","scene","pronunciation"] as const).map(mode=>({id:"voice."+mode,source:"live/naturalSpeechDelivery.mjs",text:naturalSpeechDelivery(mode)}))
