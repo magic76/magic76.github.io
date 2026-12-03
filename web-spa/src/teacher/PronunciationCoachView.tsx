@@ -45,7 +45,7 @@ export function PronunciationCoachView({live,callScreen,identity,debugPanel,endC
  <section className="section reading-board pronunciation-coach-target" aria-live="polite">
   <div className="pronunciation-reading-heading">
   <h2>{label("朗讀內容","音読する文章","Read aloud")}</h2>
-  {(quote||text)&&<p className="meta pronunciation-reading-hint">{label("老師說完後，可自由朗讀、提問或換文章。","講師の話が終わったら、自由に音読・質問・文章変更ができます。","After your teacher speaks, read freely, ask questions or request a new passage.")}</p>}
+  {(quote||text)&&<p className="meta pronunciation-reading-hint">{label("自由朗讀、提問或換文","自由に音読・質問・文章変更","Read freely, ask or change passage")}</p>}
   {selected.id==="auto"&&<span className="pill" title={label("初始難度","最初のレベル","Starting level")}>{label("初始","初期","Initial")} {levelId}</span>}
   </div>
   <div className="reading-text" data-testid="pronunciation-reading-target">{preparingPassage?label("老師正在準備新的朗讀短文…","講師が新しい音読文章を準備しています…","Your teacher is preparing a new passage…"):(quote||text)?readingParts.map((part,i)=>{
