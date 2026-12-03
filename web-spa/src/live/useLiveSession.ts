@@ -1,6 +1,7 @@
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
 import {useTeacherStore} from "../store/teacherStore";
+import {resolveAdminLiveModel} from "./adminLiveModel";
 import {trackUsageEvent} from "../analytics/usage";
 import{ingestStudentReport,reportMemoryContext,getPersonalMemoryEpoch,personalMemoryEnabled}from"../teacher/studentMemory";
 import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelMemory";import type{NativeLanguage}from"../teacher/teacherLocale";
@@ -336,6 +337,8 @@ export function useLiveSession(config:Config){
    const teacherVoiceSession=(configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher-board"||configRef.current.pageKey==="teacher_pronunciation")
      ||configRef.current.pageKey.startsWith("friend-")
       ||configRef.current.pageKey.startsWith("timeline-mira-");
+   const adminModel=teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
+   if(!isActive())return;
    const levelSetting=useTeacherStore.getState();
    const speakingLevel=effectiveSpeakingLevel(
     configRef.current.language||levelSetting.targetLanguage,
@@ -388,6 +391,7 @@ export function useLiveSession(config:Config){
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
     turnTiming:teacherVoiceSession&&!configRef.current.manualReading?(configRef.current.pageKey==="teacher_pronunciation"?turnTimingForLevel("reading"):turnTimingForLevel(speakingLevel)):undefined,
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
+    ...(adminModel?{models:[adminModel]}:{}),
     manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
      onOutputLevel:configRef.current.onOutputLevel?level=>{

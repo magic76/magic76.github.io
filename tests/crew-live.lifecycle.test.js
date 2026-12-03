@@ -351,6 +351,24 @@ test("fallback second socket keeps its own setup timeout",async()=>{
 });
 
 
+test("explicit Gemini 4 Live voice uses v1beta and preserves AUDIO setup",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["gemini-4-live"],maxLiveAttempts:1,connectTimeoutMs:100,deps});
+  const starting=session.start();
+  const socket=await waitForSocket(0);
+  assert.match(socket.url,/v1beta\.GenerativeService\.BidiGenerateContent\?key=/);
+  socket.open();
+  const setup=socket.sent[0].setup;
+  assert.equal(setup.model,"models/gemini-4-live");
+  assert.deepEqual(setup.generationConfig.responseModalities,["AUDIO"]);
+  assert.equal("thinkingConfig" in setup.generationConfig,false);
+  socket.message({setupComplete:{}});
+  await starting;
+  assert.equal(session.model,"gemini-4-live");
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
 test("default handshake matches Crew Teacher v1alpha path and model priority",async()=>{
   resetSockets();
   const logs=[];

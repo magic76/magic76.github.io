@@ -80,6 +80,7 @@ function harness({
     },
     "../teacher/speakingLevelMemory": { effectiveSpeakingLevel: () => "beginner" },
     "./promptInspection": { promptSetupObserver: () => undefined },
+    "./adminLiveModel": { resolveAdminLiveModel: async () => null },
     "./turnTiming": { turnTimingForLevel: () => undefined },
     "../lib/runtime": {
       geminiKey: () => "test-key",

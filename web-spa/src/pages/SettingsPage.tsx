@@ -1,6 +1,7 @@
 import {Arrow} from "../components/Arrow";
 import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {useTeacherStore} from "../store/teacherStore";
+import {checkAdminLiveAccess,readAdminLiveModel,writeAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
 import{useEffect,useRef,useState}from"react";
 import{useTranslation}from"react-i18next";
 import{LanguageSwitcher}from"../i18n/LanguageSwitcher";
@@ -39,6 +40,13 @@ export function SettingsPage(){
  const[goal,setGoal]=useState(DEFAULT_GOAL_MINUTES);
  useEffect(()=>{if(ready)setGoal(getDailyGoalMinutes())},[ready]);
  const liveModel=useTeacherStore(s=>s.liveModel),setLiveModel=useTeacherStore(s=>s.setLiveModel);
+ const [admin,setAdmin]=useState(false),[experimental,setExperimental]=useState(false);
+ useEffect(()=>{
+  if(!ready||activeCategory!=="settings-advanced")return;
+  const controller=new AbortController();
+  void checkAdminLiveAccess(controller.signal).then(allowed=>{if(!controller.signal.aborted){setAdmin(allowed);setExperimental(allowed&&readAdminLiveModel())}});
+  return()=>controller.abort();
+ },[ready,activeCategory]);
  const[backupBusy,setBackupBusy]=useState(false),[backupStatus,setBackupStatus]=useState("");
  const[personalMemory,setPersonalMemory]=useState(personalMemoryEnabled),[friendTopicsMemory,setFriendTopicsMemory]=useState(friendMemoryEnabled);
  const[orbAvailable,setOrbAvailable]=useState(false);
@@ -168,11 +176,17 @@ export function SettingsPage(){
   <div className="section-head"><h2>{t("group.modelHeading")}</h2><small>{t("group.modelShared")}</small></div>
   <label style={{display:"grid",gap:8,maxWidth:440}}>
    <span>{t("group.modelIntro")}</span>
-   <select value={liveModel} onChange={e=>setLiveModel(e.target.value as typeof liveModel)} style={{width:"100%",padding:"12px",borderRadius:10,border:"1px solid #cbd5e1",background:"var(--surface,#fff)",color:"inherit"}}>
+   <select value={admin&&experimental?EXPERIMENTAL_LIVE_MODEL:liveModel} onChange={e=>{
+    if(e.target.value===EXPERIMENTAL_LIVE_MODEL){if(admin)setExperimental(writeAdminLiveModel(true));return}
+    if(admin)setExperimental(writeAdminLiveModel(false));
+    setLiveModel(e.target.value as typeof liveModel);
+   }} style={{width:"100%",padding:"12px",borderRadius:10,border:"1px solid #cbd5e1",background:"var(--surface,#fff)",color:"inherit"}}>
     <option value="gemini-3.8-live">Gemini 3.8 Live</option>
     <option value="gemini-3.1-flash-live-preview">Gemini 3.1 Flash Live (Preview)</option>
+    {admin&&<option value={EXPERIMENTAL_LIVE_MODEL}>Gemini 4 Live (Admin Preview)</option>}
    </select>
   </label>
+  {admin&&<p className="meta">{english?"Gemini 4 Live is a BYOK-only experiment. Your usual model remains saved; if admin access is unavailable, sessions use the usual model.":"Gemini 4 Live 僅供管理員使用自備 API Key 測試。原本模型設定仍保留，無法確認管理權限時使用原本模型。"}</p>}
   <p className="meta" style={{marginTop:10}}>{english
    ?"Takes effect in the next voice session and voice preview. No silent fallback to a different model, so comparisons are reliable. Older preview model availability depends on Google and your API key."
    :"下次開啟老師、朋友的語音對話或角色試聽時生效。不會暗中切換其他模型，方便實際 A/B 比較。舊版預覽模型是否可用，取決於 Google 及你的 API Key。"}</p>
