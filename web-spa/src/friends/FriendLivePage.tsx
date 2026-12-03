@@ -3,6 +3,7 @@ import {useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {fetchShortsPost,type ShortPost} from "../teacher/shortsFeed";
 import {FriendLiveConversation} from "./FriendLiveConversation";
+import {FriendCanvasGate} from "./FriendCanvasGate";
 export function FriendLivePage(){
  const {t}=useTranslation("voice");const [params]=useSearchParams();
  const postId=params.get("post"),friendId=params.get("id");
@@ -18,5 +19,6 @@ export function FriendLivePage(){
  },[postId,friendId,lookupKey]);
  if(postId&&(!lookup||lookup.key!==lookupKey))
   return <main className="session-shell"><p className="spa-loading" role="status">{t("friendLive.preparingPost")}</p></main>;
+ if(params.get("canvas")==="1"&&!postId)return <FriendCanvasGate key={friendId}><FriendLiveConversation canvasEnabled shortsPost={null} postUnavailable={false}/></FriendCanvasGate>;
  return <FriendLiveConversation shortsPost={postId?lookup?.post||null:null} postUnavailable={Boolean(postId&&!lookup?.post)}/>;
 }
