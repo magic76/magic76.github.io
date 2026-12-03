@@ -17,7 +17,7 @@ test("EN-30 has 100 distinct irregular verbs with bilingual examples and unique-
 });
 test("EN-30 has a free no-key/no-mic route and device-only speech",()=>{
  const app=read("web-spa/src/App.tsx"),hub=read("web-spa/src/pages/LearnHubExtras.tsx"),page=read("web-spa/src/teacher/IrregularVerbsPage.tsx"),prep=read("scripts/prepare-cloudflare.mjs");
- assert.match(app,/path="irregular-verbs"/);assert.match(hub,/to="\/teacher\/irregular-verbs"/);
+ assert.match(app,/path="irregular-verbs"/);assert.doesNotMatch(hub,/to="\/teacher\/irregular-verbs"/);assert.match(read("web-spa/src/teacher/CoursePage.tsx"),/to="\/teacher\/irregular-verbs"/);
  assert.match(page,/type="search"/);assert.match(page,/<SelfStudyQuiz/);assert.match(page,/speakLearningText/);
  assert.match(prep,/"irregular-verbs"/);
  assert.doesNotMatch(page+source,/CrewAI|useLiveSession|mediaDevices|getUserMedia|fetch\s*\(/);

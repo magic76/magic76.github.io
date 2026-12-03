@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Link} from "react-router-dom";
+import {Link,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {ENGLISH_LOOKUP_GROUPS,searchEnglishLookup,questionsForEnglishLookup,type EnglishLookupGroup,type EnglishLookupItem} from "./englishLookupTools";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
@@ -15,10 +15,11 @@ const names:Record<EnglishLookupGroup,{zh:string;en:string}>={
 };
 export function EnglishLookupToolsPage(){
  const {i18n}=useTranslation("teacher"),locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh");
- const [group,setGroup]=useState<EnglishLookupGroup>("prepositions");
+ const [params,setParams]=useSearchParams();
+ const group=ENGLISH_LOOKUP_GROUPS.find(id=>id===params.get("group"))||"prepositions";
  const [query,setQuery]=useState(""),[message,setMessage]=useState(""),[speechError,setSpeechError]=useState(false);
  const matched=searchEnglishLookup(group,query),questions=questionsForEnglishLookup(group);
- function choose(next:EnglishLookupGroup){setGroup(next);setQuery("");setMessage("");setSpeechError(false)}
+ function choose(next:EnglishLookupGroup){const updated=new URLSearchParams(params);updated.set("group",next);setParams(updated,{replace:true});setQuery("");setMessage("");setSpeechError(false)}
  async function pronounce(english:string){setSpeechError(false);try{await speakLearningText(english,"en")}catch{setSpeechError(true)}}
  function save(item:EnglishLookupItem){
   try{
@@ -29,10 +30,10 @@ export function EnglishLookupToolsPage(){
   }catch{setMessage(zh?"儲存失敗，仍可查閱和完成測驗。":"Saving failed; lookup and quizzes still work.")}
  }
  return <main className="crew-learning-focus crew-english-lookup">
-  <Link to="/learn" className="btn secondary small">{zh?"← 返回學習":"← Back to learning"}</Link>
+  <Link to={group==="collocations"?"/teacher/vocabulary":"/teacher/course/grammar"} className="btn secondary small">{zh?"← 返回教材":"← Back to materials"}</Link>
   <header className="crew-learning-page-heading">
    <span className="kicker">A1–B2 · {zh?"英文參考工具":"English reference tools"}</span>
-   <h1>{zh?"實用英文查詢工具":"English usage lookup"}</h1>
+   <h1>{zh?"英文用法參考":"English usage reference"}</h1>
    <p>{zh?"查詢已審校的英文用法與例句，不支援任意文字翻譯或文法檢查。":"Search curated English lessons and examples. This is not a free-text translator or grammar checker."}</p>
   </header>
   <div className="crew-english-lookup-tabs" role="group" aria-label={zh?"查詢工具":"Lookup tool"}>

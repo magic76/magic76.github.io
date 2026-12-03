@@ -15,7 +15,7 @@ test("EN-31 contains 100 bilingual workplace words and ten original reading/list
 });
 test("EN-31 has optional device listening and explicitly disclaims official TOEIC content",()=>{
  const app=read("web-spa/src/App.tsx"),hub=read("web-spa/src/pages/LearnHubExtras.tsx"),page=read("web-spa/src/teacher/WorkplaceEnglishPage.tsx");
- assert.match(app,/path="workplace-english"/);assert.match(hub,/to="\/teacher\/workplace-english"/);
+ assert.match(app,/path="workplace-english"/);assert.doesNotMatch(hub,/to="\/teacher\/workplace-english"/);assert.match(read("web-spa/src/teacher/EnglishScenariosPage.tsx"),/to="\/teacher\/workplace-english\?view=reading"/);
  assert.match(page,/not past exam questions/);assert.match(page,/<SelfStudyQuiz/);assert.match(page,/speakLearningText/);
  assert.doesNotMatch(page,/CrewAI|useLiveSession|mediaDevices|getUserMedia|fetch\s*\(/);
 });
