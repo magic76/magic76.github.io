@@ -8,14 +8,7 @@ export const SEO_ORIGIN="https://koolo.app";
 export const BASE_SEO_LOCALES=Object.freeze(["zh-TW","en"]);
 export const CORE_SEO_ROUTES=Object.freeze(["/","/teacher","/story","/fortune","/research","/games"]);
 // Public product hubs use the same SSG publisher as the reviewed locale pages.
-export const PUBLIC_HUB_PAGES=Object.freeze([
- {path:"/chat",locale:"zh-TW",title:"AI 朋友陪聊｜即時語音聊天 | Koolo",description:"認識不同個性的 AI 朋友，從日常話題、角色生活與互動遊戲開始自然語音聊天。選擇想練習的語言，直接在瀏覽器體驗。"},
- {path:"/chat",locale:"en",title:"AI Friends & Voice Chat | Koolo",description:"Meet AI friends with distinct personalities, explore fictional daily topics and play interactive games. Start a natural voice conversation in your chosen language."},
- {path:"/learn",locale:"zh-TW",title:"免費英文自學｜文法、單字、聽力與發音 | Koolo",description:"依程度學習英文文法、寫作、單字、聽力與發音，利用自學教材和測驗練習，並可選擇 AI 老師延伸口說教學。"},
- {path:"/learn",locale:"en",title:"Free English Self-Study | Grammar, Vocabulary & Pronunciation | Koolo",description:"Study English grammar, writing, vocabulary, listening and pronunciation with learning materials and quizzes. Extend your practice with an AI voice tutor."},
- {path:"/explore",locale:"zh-TW",title:"探索 AI 互動體驗｜命理、遊戲與研究情報 | Koolo",description:"探索 Koolo 的互動遊戲、命理工具、角色體驗及 AI 研究情報，從你感興趣的主題開始體驗。"},
- {path:"/explore",locale:"en",title:"Explore AI Experiences | Games, Fortune & Research | Koolo",description:"Discover Koolo interactive games, fortune tools, character experiences and AI research briefings. Choose a topic that interests you."}
-]);
+export const PUBLIC_HUB_PAGES=Object.freeze(JSON.parse(readFileSync(new URL("../web-spa/src/pages/publicHubSeo.json",import.meta.url),"utf8")));
 export const PUBLIC_HUB_ROUTES=Object.freeze([...new Set(PUBLIC_HUB_PAGES.map(page=>page.path))]);
 export const INTERNATIONAL_ROUTES=Object.freeze([...CORE_SEO_ROUTES.filter(path=>path!=="/research"),...PUBLIC_HUB_ROUTES,
  ...GAME_SEO_SLUGS.map(slug=>"/games/"+slug),...COURSE_SEO.map(course=>"/teacher/course/"+course.slug)]);
