@@ -1,5 +1,7 @@
 # Crew Video TTS — use the existing Crew Web Gemini key pool
 
+**Paused (2026-12-03):** the production Cron is disabled (`crons = []`). No queue polling or synthesis takes place automatically. To resume, explicitly restore `crons = ["*/5 * * * *"]` in `workers/guest-trial/wrangler.toml` and deploy the Worker; review queued jobs and spending limits first. Existing WAV retrieval and data are unchanged. Instructions below describe the enabled mode.
+
 **Purpose:** A trusted coding agent can add a short `main`-branch request to the public `magic76/crew-social-agent` repository, and the existing `crew-guest-trial` Worker produces Gemini 3.8 Flash TTS without seeing or copying the API key. No GitHub Actions, no new Gemini key, no webhook, no dedicated server, no new R2 bucket.
 
 ## Zero-setup authorization
