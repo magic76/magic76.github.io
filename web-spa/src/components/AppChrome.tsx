@@ -39,7 +39,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
   return()=>{document.body.className=""};
  },[theme]);
  useEffect(()=>{if(!location.pathname.startsWith("/guides/")&&!/^\/teacher\/course\/[^/]+\/?$/.test(location.pathname)&&!/^\/teacher\/confusing-words(?:\/|$)/.test(location.pathname)){
-  const path=location.pathname.replace(/\\/+$/,"")||"/";
+  const path=location.pathname.replace(/\/+$/,"")||"/";
   const hub=publicHubSeo.find(entry=>entry.path===path&&entry.locale===i18n.resolvedLanguage);
   document.title=hub?.title??t("seo."+product);
  }},[product,t,i18n.resolvedLanguage,location.pathname]);
