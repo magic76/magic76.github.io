@@ -41,8 +41,8 @@ export async function listFortuneReports(context){
  try{
   const result=await auth.db.prepare(
    "SELECT r.id,r.mode,r.title,r.status,r.version,r.created_at,r.updated_at "+
-   "FROM koolo_fortune_reports r JOIN koolo_fortune_orders o ON o.id=r.order_id AND o.user_id=r.user_id "+
-   "WHERE r.user_id=? AND o.status='paid' AND r.status IN ('ready','generating','failed') "+
+   "FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id "+
+   "WHERE r.user_id=? AND o.status='paid' AND o.product_kind='fortune_report' AND r.status IN ('ready','generating','failed') "+
    "ORDER BY r.created_at DESC LIMIT 100"
   ).bind(auth.userId).all();
   return response({items:(result.results||[]).map(r=>({
@@ -58,8 +58,8 @@ export async function readFortuneReport(context){
  try{
   const report=await auth.db.prepare(
    "SELECT r.id,r.mode,r.title,r.version,r.content_json,r.created_at "+
-   "FROM koolo_fortune_reports r JOIN koolo_fortune_orders o ON o.id=r.order_id AND o.user_id=r.user_id "+
-   "WHERE r.id=? AND r.user_id=? AND r.status='ready' AND o.status='paid' LIMIT 1"
+   "FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id "+
+   "WHERE r.id=? AND r.user_id=? AND r.status='ready' AND o.status='paid' AND o.product_kind='fortune_report' LIMIT 1"
   ).bind(id,auth.userId).first();
   if(!report)return response({error:"REPORT_NOT_FOUND"},404);
   const content=safeReportContent(report.content_json);

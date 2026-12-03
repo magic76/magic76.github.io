@@ -21,6 +21,8 @@ function db({userId="user-1",ownerId="user-1",orderStatus="paid",reportStatus="r
    assert.match(sql,/o\.id=r\.order_id AND o\.user_id=r\.user_id/);
    assert.match(sql,/r\.user_id=\?/);
    assert.match(sql,/o\.status='paid'/);
+   assert.match(sql,/JOIN koolo_billing_orders/);
+   assert.match(sql,/o\.product_kind='fortune_report'/);
    const allowed=userId===ownerId&&orderStatus==="paid";
    return {bind(...values){return {
     async all(){return {results:allowed?[{...report,status:reportStatus}]:[]}},
