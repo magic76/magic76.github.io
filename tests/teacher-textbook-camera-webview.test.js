@@ -39,6 +39,7 @@ test("camera captures exactly the centered cover preview in portrait and landsca
  assert.match(camera,/lockedFrame.current\|\|capture\(videoRef.current\)/);
  assert.match(camera,/lockedFrame.current=frame;setStill\(frame.preview\)/);
  assert.match(camera,/live.sendPreparedImage\(frame,/);
+ assert.match(camera,/if\(document.hidden\|\|!videoRef.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
  const css=read("features/teacher/textbook/styles.css");
  assert.match(css,/\.material-camera-frame.is-active video\{[^}]*object-fit:cover;object-position:center/);
  assert.match(css,/\.material-camera-frame.is-locked img\{object-fit:contain;object-position:center/);

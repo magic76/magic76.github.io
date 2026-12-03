@@ -45,7 +45,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded}:{live:ReturnTypeO
   setRequesting(true);setError("");
   try{
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
-   if(document.hidden){stream.getTracks().forEach(t=>t.stop());return}
+   if(document.hidden||!videoRef.current){stream.getTracks().forEach(t=>t.stop());return}
    streamRef.current=stream;
    if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play()}
    setError("");setActive(true);setPaused(false);setLocked(false);
