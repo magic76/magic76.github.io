@@ -1,15 +1,18 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
 
-test("Settings offers explicit Gemini 3.8 and 3.1 Live models",()=>{
+test("Settings defaults to Gemini 4 Live and preserves older explicit choices",()=>{
  const settings=read("web-spa/src/pages/SettingsPage.tsx"),store=read("web-spa/src/store/teacherStore.ts");
  for(const id of ["gemini-3.8-live","gemini-3.1-flash-live-preview"]){
   assert.match(settings,new RegExp(id));assert.match(store,new RegExp(id));
  }
  assert.match(settings,/setLiveModel/);
  assert.match(store,/liveModel:validateLiveModel/);
+ assert.match(store,/DEFAULT_LIVE_MODEL:LiveModel="gemini-4-live"/);
+ assert.match(store,/read\("liveModelV2",DEFAULT_LIVE_MODEL\)/);
+ assert.match(settings,/<option value=\{EXPERIMENTAL_LIVE_MODEL\}>Gemini 4 Live \(Default\)/);
 });
-test("Gemini 4 Live is opt-in, rechecks admin capability and leaves ordinary models alone",async()=>{
+test("Legacy admin opt-in still rechecks admin capability; public default is independent",async()=>{
  const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
  const source=stripTypeScriptTypes(read("web-spa/src/live/adminLiveModel.ts"),{mode:"strip"}).replace(/\bexport\s+/g,"");
  const data=new Map();
@@ -27,7 +30,7 @@ test("Gemini 4 Live is opt-in, rechecks admin capability and leaves ordinary mod
  assert.equal(api.writeAdminLiveModel(false),false);
  assert.equal(await api.resolveAdminLiveModel(),null);assert.equal(requests,4);
  const settings=read("web-spa/src/pages/SettingsPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts");
- assert.match(settings,/admin&&<option value=\{EXPERIMENTAL_LIVE_MODEL\}/);
+ assert.match(settings,/<option value=\{EXPERIMENTAL_LIVE_MODEL\}>Gemini 4 Live/);
  assert.match(hook,/teacherVoiceSession&&!grant\?await resolveAdminLiveModel\(\):null/);
  assert.match(hook,/grant\?\{models:\[grant\.model\]/);
 });

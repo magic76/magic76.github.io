@@ -1,7 +1,7 @@
 
 (function(global){
   var KEY_LOCAL="crew_gemini_api_key",KEY_SESSION="crew_gemini_api_key_session";
-  var LIVE=["gemini-3.8-live","gemini-3.1-flash-live-preview"];
+  var LIVE=["gemini-4-live","gemini-3.8-live","gemini-3.1-flash-live-preview"];
   // Match the Android GeminiApiClient.CANDIDATE_MODELS order for all text tasks.
   var TEXT=["gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.5-flash","gemini-3.0-flash","gemini-3-flash","gemini-2.5-flash","gemini-2.0-flash","gemini-1.5-flash"];
   var discovered=null,lastModel="",toastTimer;

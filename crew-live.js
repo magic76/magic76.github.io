@@ -12,7 +12,7 @@
   var lastAndroidMediaReleaseAt=0;
   var ANDROID_ROUTE_SETTLE_MS=200;
 
-  var DEFAULT_MODELS=["gemini-3.8-live","gemini-3.1-flash-live-preview"];
+  var DEFAULT_MODELS=["gemini-4-live","gemini-3.8-live","gemini-3.1-flash-live-preview"];
 
   function sanitizeDetail(value){
     var text=String(value==null?"":value);

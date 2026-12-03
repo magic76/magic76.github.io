@@ -5,7 +5,7 @@ import {ensureVoiceWindows,readVoiceWindow,resumableUntil,beginVoiceWindow,publi
 const json=(value,status=200)=>new Response(JSON.stringify(value),{
  status,headers:{"content-type":"application/json;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}
 });
-const LIVE_MODEL="gemini-3.8-live";
+const LIVE_MODEL="gemini-4-live";
 const SESSION_SECONDS=300;
 const DISCUSSION_SECONDS=180;
 const MEMBER_TRIAL_LIMIT=5;

@@ -249,7 +249,7 @@ check("twelve static SEO entry points boot the same functional React bundle",()=
    assert.ok(read(asset).length>0,"route CSS file is missing/empty: "+asset);
   }
 
-  assert.ok(html.includes('<h1>'),pathname);
+  assert.match(html,/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/i,pathname);
   assert.ok(html.includes('hreflang="en"'),pathname);
   assert.ok(html.includes('hreflang="zh-Hant"'),pathname);
   assert.ok(!html.includes('data-crew-seo-fallback'),"no redundant SEO stylesheet: "+pathname);
@@ -273,7 +273,7 @@ check("search-intent guides serve real localized SSG HTML and enter the sitemap"
    assert.ok(html.includes('<article class="crew-guide">'),"real article HTML: "+relative);
    assert.ok(html.includes('crew-guide-section'),"substantial guide content: "+relative);
    assert.ok(html.includes('class="global-nav"'),"same Crew shell: "+relative);
-   assert.ok(html.includes('<h1>'),"heading: "+relative);
+   assert.match(html,/<h1\b[^>]*>[\s\S]*?<\/h1\s*>/i,"heading: "+relative);
    assert.ok(html.includes('href="'+domain+"/guides/"+slug+'/"'),"Chinese hreflang: "+relative);
    assert.ok(html.includes('href="'+domain+"/en/guides/"+slug+'/"'),"English hreflang: "+relative);
    assert.ok(!html.includes('/@fs/'),"Vite file system leak: "+relative);
@@ -425,7 +425,7 @@ check("React SSG hydration keeps one app and uses client-side routing for deep l
  assert.ok(!r.includes('data-crew-seo-fallback'),"SSG must not load a separate SEO CSS");
  const en=read("en/teacher/index.html");
  assert.ok(en.includes('data-crew-ssg-path="/en/teacher"'));
- const headline=html=>html.split("<h1>")[1]?.split("</h1>")[0];
+ const headline=html=>html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)?.[1];
  assert.ok(headline(r)&&headline(en),"SSR must include product h1");
  assert.notEqual(headline(r),headline(en),"localized headings must differ");
 });
