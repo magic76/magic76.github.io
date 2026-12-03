@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-04",
+  "generatedAt": "2026-12-03T21:51:52.377Z",
+  "edition": "public",
+  "notes": "每日精選公開 AI 研究與官方最新消息。內容僅供學習與參考，詳細資訊請以原始來源為準。",
+  "items": [
+    {
+      "id": "97276f5c115fb4da",
+      "title": "Claude Code AI agent update: - Added `/claude-api harness-audit` to find agent harness code written for older models (loop limits, sub-agents, context manageme",
+      "summary": "- Added `/claude-api harness-audit` to find agent harness code written for older models (loop limits, sub-agents, context management, injected reminders, session-start code) and propose fixes as a diff - Fixed starting several worktree-isolated agents at once sometimes failing with \"failed to read commondir\" - Fixed a retried or edited message coming back into a cloud session's context after a fai",
+      "publishedAt": "2026-12-03T00:17:36Z",
+      "topic": "Context & Memory",
+      "projects": [
+        "Crew Pocket",
+        "Crew Deck"
+      ],
+      "relevance": "這個議題涉及 Crew Pocket、Crew Deck 的實作方向。可先評估現有做法，再決定是否安排小型實驗。",
+      "actions": [
+        "閱讀原文，確認它解決的問題、實驗方法及適用限制",
+        "檢查相關功能現有做法，找出可比較的差異",
+        "用小型 PoC 驗證成功率、品質、延遲和實際成本"
+      ],
+      "sources": [
+        {
+          "title": "Claude Code v2.1.335",
+          "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.335",
+          "publishedAt": "2026-12-03T00:17:36Z",
+          "kind": "官方產品更新"
+        }
+      ],
+      "score": 90,
+      "body": "- Added `/claude-api harness-audit` to find agent harness code written for older models (loop limits, sub-agents, context management, injected reminders, session-start code) and propose fixes as a diff - Fixed starting several worktree-isolated agents at once sometimes failing with \"failed to read commondir\" - Fixed a retried or edited message coming back into a cloud session's context after a failed request and a restart - Fixed `/context` listing MCP tools as deferred after the API endpoint had refused tool search"
+    },
+    {
+      "id": "edaed740a3692733",
+      "title": "Evaluating agents entirely on the Hub",
+      "summary": "近期公開研究線索：Evaluating agents entirely on the Hub。需先閱讀原文核實方法及結果。",
+      "publishedAt": "2026-11-28T00:00:00.000Z",
+      "topic": "Agent Reliability",
+      "projects": [
+        "Crew Pocket",
+        "Crew Deck"
+      ],
+      "relevance": "這個議題涉及 Crew Pocket、Crew Deck 的實作方向。可先評估現有做法，再決定是否安排小型實驗。",
+      "actions": [
+        "閱讀原文，確認它解決的問題、實驗方法及適用限制",
+        "檢查相關功能現有做法，找出可比較的差異",
+        "用小型 PoC 驗證成功率、品質、延遲和實際成本"
+      ],
+      "sources": [
+        {
+          "title": "Evaluating agents entirely on the Hub",
+          "url": "https://huggingface.co/blog/agent-evals-on-the-hub",
+          "publishedAt": "2026-11-28T00:00:00.000Z",
+          "kind": "官方技術文章"
+        }
+      ],
+      "score": 88
+    },
+    {
+      "id": "c86dc9c84cf7f490",
+      "title": "Molmo 3: Bringing 3D understanding and grounding to an open vision-language model",
+      "summary": "近期公開研究線索：Molmo 3: Bringing 3D understanding and grounding to an open vision-language model。需先閱讀原文核實方法及結果。",
+      "publishedAt": "2026-12-03T15:55:32.000Z",
+      "topic": "Realtime Multimodal",
+      "projects": [
+        "Crew Teacher",
+        "Crew Story"
+      ],
+      "relevance": "這個議題涉及 Crew Teacher、Crew Story 的實作方向。可先評估現有做法，再決定是否安排小型實驗。",
+      "actions": [
+        "閱讀原文，確認它解決的問題、實驗方法及適用限制",
+        "檢查相關功能現有做法，找出可比較的差異",
+        "用小型 PoC 驗證成功率、品質、延遲和實際成本"
+      ],
+      "sources": [
+        {
+          "title": "Molmo 3: Bringing 3D understanding and grounding to an open vision-language model",
+          "url": "https://huggingface.co/blog/allenai/molmo3",
+          "publishedAt": "2026-12-03T15:55:32.000Z",
+          "kind": "官方技術文章"
+        }
+      ],
+      "score": 82
+    }
+  ]
+}
