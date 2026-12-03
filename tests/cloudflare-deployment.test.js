@@ -374,7 +374,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
 
  // Physical files are served by Pages at their clean, extensionless paths.
  // /teacher/roles?mode=friends must never become /_app-noindex?mode=friends.
- for(const route of ["/chat","/learn","/magic","/settings","/teacher/live","/teacher/roles"]){
+ for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles"]){
   for(const prefix of ["","/en"]){
    const publicPath=prefix+route;
    const file=publicPath.slice(1)+".html";
@@ -529,7 +529,8 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
   expected.push(domain+route);
   assert.ok(read(locale+"articles/index.html").includes('data-editorial-ssg-path="'+route+'"'),"editorial index missing: "+route);
  }
- const {readInternationalPages,canonicalUrl}=await import("../scripts/seo-publication.mjs");
+ const {readInternationalPages,canonicalUrl,PUBLIC_HUB_PAGES}=await import("../scripts/seo-publication.mjs");
+ for(const entry of PUBLIC_HUB_PAGES)expected.push(canonicalUrl(entry.locale,entry.path));
  for(const entry of readInternationalPages(ROOT))expected.push(canonicalUrl(entry.locale,entry.path));
  assert.equal(urls.length,expected.length,"sitemap should enumerate all public and playable game routes");
  assert.deepEqual([...urls].sort(),expected.sort(),"sitemap URLs do not match SSG routes");
@@ -690,10 +691,33 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
 });
 
 
+check("public product hubs have actual localized SSG, canonical metadata and no private shell",async()=>{
+ const {inspectPublicPage,alternateLinks}=await import("../scripts/check-live-seo.mjs");
+ const {v2BundleReady,v2ShareFor}=await import("../scripts/seo-image-v2.mjs");
+ const sitemap=read("sitemap.xml"),titles=new Set(),v2=v2BundleReady(DIST);
+ for(const lang of ["","en/"])for(const route of ["chat","learn","explore"]){
+  const relative=lang+route,pathname="/"+relative,url="https://koolo.app"+pathname+"/";
+  const html=read(relative+"/index.html");
+  inspectPublicPage(html,url);
+  assert.ok(html.includes('data-crew-ssg-path="'+pathname+'"'),pathname);
+  assert.ok(html.includes("crew-section-"+route),pathname);
+  assert.ok(sitemap.includes("<loc>"+url+"</loc>"),pathname);
+  assert.equal(alternateLinks(html).get("x-default"),"https://koolo.app/"+route+"/");
+  assert.ok(!fs.existsSync(path.join(DIST,relative+".html")),"obsolete private shell "+pathname);
+  const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
+  assert.ok(title&&!titles.has(title),"unique title "+pathname);titles.add(title);
+  if(v2&&v2ShareFor(pathname))assert.ok(html.includes(v2ShareFor(pathname).url),pathname);
+  if(route==="learn"){
+   assert.match(html,/\/teacher\/course\/grammar/);
+   assert.match(html,/\/teacher\/course\/writing/);
+  }
+ }
+});
+
 check("V2 interactive share shells remain noindex and out of sitemap",async()=>{
  const {v2BundleReady,v2ShareFor}=await import("../scripts/seo-image-v2.mjs");
  const v2=v2BundleReady(DIST),sitemap=read("sitemap.xml");
- for(const lang of ["","en/"])for(const route of ["chat","learn","lab/ai-talk"]){
+ for(const lang of ["","en/"])for(const route of ["lab/ai-talk"]){
   const pathname="/"+lang+route,html=read(lang+route+".html");
   assert.ok(html.includes('name="robots" content="noindex,follow"'),pathname);
   assert.ok(!sitemap.includes("<loc>https://koolo.app"+pathname+"/</loc>"),pathname);
