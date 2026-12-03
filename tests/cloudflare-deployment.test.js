@@ -249,7 +249,7 @@ check("twelve static SEO entry points boot the same functional React bundle",()=
    assert.ok(read(asset).length>0,"route CSS file is missing/empty: "+asset);
   }
 
-  assert.ok(html.includes('<h1>'),pathname);
+  assert.match(html,/<h1(?:\s|>)/,pathname);
   assert.ok(html.includes('hreflang="en"'),pathname);
   assert.ok(html.includes('hreflang="zh-Hant"'),pathname);
   assert.ok(!html.includes('data-crew-seo-fallback'),"no redundant SEO stylesheet: "+pathname);
