@@ -93,7 +93,8 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
    :intent==="continue"
     ?conversationOpening(intent,"teacher")
     :DEFAULT_TEACHER_OPENING;
- const replyHints=useSuggestedReplies({allowed:true,language:s.targetLanguage,nativeLanguage:s.nativeLanguage});
+ const display=useTeacherCallDisplay();
+ const replyHints=useSuggestedReplies({allowed:true,language:s.targetLanguage,nativeLanguage:s.nativeLanguage,combinedTranslation:display.enabled});
  const inlineBoard=useInlineTeacherBoard(!textMode&&!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse),s.targetLanguage,isGuidedCourse);
  const visualMode=isGuidedCourse?"course":"reply";
  const visualFallback=isGuidedCourse&&course?"\n"+liveCoursePolicy(course,false):"";
@@ -117,7 +118,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
   },
   onSessionFinished:item=>{
    inlineBoard.reset();
-   replyHints.clear();
+   replyHints.reset();
    if(!item)return;
    if(item.durationMs>0)trackUsageEvent("teacher_session_end",sessionDurationDetail(item.durationMs));
    if(isReview&&item.turns.filter(t=>Boolean(t.input?.trim())).length>=2&&!grammarContext)markReviewPracticed(s.targetLanguage,reviewFocus);
@@ -176,8 +177,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
   }
  };
  const sessionActive=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
- useAuxiliaryLiveSession(sessionActive,textMode);
- const display=useTeacherCallDisplay();
+ useAuxiliaryLiveSession(sessionActive,textMode,true);
  const interruptedCaptions=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  const changeTeacher=async()=>{
   if(changingTeacher)return;
@@ -251,7 +251,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
     :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button}/>:<LiveControls live={live} textFallback={fortuneKind||course?.specialty?undefined:alternateHref} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}
    {guestStarted&&!sessionActive&&live.state!=="ended"&&live.state!=="error"&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
   </div>
-  {sessionActive||interruptedCaptions?<FriendCallCaptions recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} suggestions={replyHints.groups.at(-1)||[]} suggestionsEnabled={replyHints.enabled} translationEnabled={fortuneKind?undefined:display.enabled} waitingText={t("voice:callCaptions.waitingForTeacher")} headerAccessory={guestStarted&&live.state!=="ended"&&live.state!=="error"?<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>:null} visualReply={showVisual?visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true):undefined} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
+  {sessionActive||interruptedCaptions?<FriendCallCaptions recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} suggestions={replyHints.groups.at(-1)||[]} suggestionsEnabled={replyHints.enabled} translationEnabled={display.enabled} completedTranslations={geminiKey()?replyHints.translations:undefined} waitingText={t("voice:callCaptions.waitingForTeacher")} headerAccessory={guestStarted&&live.state!=="ended"&&live.state!=="error"?<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>:null} visualReply={showVisual?visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true):undefined} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
   {(sessionActive||interruptedCaptions)&&!endingCourse&&<FriendUnifiedComposer live={live} connectedOnly {...composerDock.composerProps}/>}
   </>}
  </section>{!textMode&&<DesktopLivePanel kind="teacher" label={profile.name} language={s.targetLanguage} turns={live.captionTurns} input={live.input} output={live.output} state={live.state} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode}/>}</div>
