@@ -40,6 +40,7 @@ type CanvasViewProps = {
   rejected: number;
   connection: 'pending' | 'ready' | 'unavailable';
   model: string;
+  lastRejection: string;
   request: 'idle' | 'sent' | 'failed';
   canTest: boolean;
   onTest: () => void;
@@ -47,7 +48,7 @@ type CanvasViewProps = {
 };
 
 export function FriendCanvasView({
-  scene, animations, updates, english, received, rejected, connection, model, request, canTest, onTest, onSequenceTest,
+  scene, animations, updates, english, received, rejected, connection, model, lastRejection, request, canTest, onTest, onSequenceTest,
 }: CanvasViewProps) {
   const ref = useRef<SVGSVGElement>(null);
   useFriendCanvasAnimation(ref, scene, animations);
@@ -87,6 +88,7 @@ export function FriendCanvasView({
           <span>{connectionLabel}</span>
           <span>{english ? 'Calls / Updates / Rejected' : '呼叫 / 更新 / 拒絕'} {received} / {updates} / {rejected}</span>
           {model && <span>{model}</span>}
+          {lastRejection && <span>{english ? "Last rejection" : "最近拒絕"} · {lastRejection}</span>}
         </div>
       </details>
       {requestLabel && <span role="status">{requestLabel}</span>}

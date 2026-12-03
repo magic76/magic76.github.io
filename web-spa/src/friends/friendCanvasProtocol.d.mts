@@ -12,4 +12,4 @@ export const EMPTY_SCENE:CanvasScene;
 export const CANVAS_TOOLS:Array<{functionDeclarations:Array<Record<string,unknown>>}>;
 export const CANVAS_POLICY:string;
 export function applyCanvasPatch(scene:CanvasScene,args:unknown):CanvasScene|null;
-export function compileCanvasCommand(scene:CanvasScene,args:unknown):CanvasFrame[]|null;
+export function compileCanvasCommand(scene:CanvasScene,args:unknown,report?:(issue:string)=>void):CanvasFrame[]|null;
