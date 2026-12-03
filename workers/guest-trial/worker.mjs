@@ -3,6 +3,7 @@
 import {onRequestGet,onRequestPost,selectGuestGeminiKey,verifyCaptcha} from "../../functions/api/guest/token.js";
 import {onTextRequest,issueDiscussionTextSession} from "./text-chat.mjs";
 import {pollVideoTtsQueue,videoTtsResult} from "./video-tts.mjs";
+import {cleanupExpiredAuthData,isAuthCleanupTime} from "./auth-cleanup.mjs";
 const ORIGIN="https://www.3sssi.com", NEW_ORIGIN="https://koolo.app", HOSTS=new Set(["crew-guest-trial.shanliyoung.workers.dev","p.koolo.app"]), PATH="/api/guest/token", TEXT_PATH="/api/guest/text", DISCUSSION_PATH="/api/guest/discussion";
 function response(body,status=200,origin){
  const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
@@ -44,9 +45,13 @@ export default {
   headers.set("cache-control","no-store");
   return new Response(result.body,{status:result.status,headers});
  },
- async scheduled(_controller,env){
+ async scheduled(controller,env){
   // Fail closed: never interfere with existing guest Live Token requests.
   try{await pollVideoTtsQueue(env,{pickKey:selectGuestGeminiKey})}
   catch{console.warn("crew_video_tts_poll_unavailable")}
+  if(isAuthCleanupTime(controller?.scheduledTime)){
+   try{await cleanupExpiredAuthData(env.CREW_AUTH_DB,controller.scheduledTime)}
+   catch{console.warn("crew_auth_cleanup_unavailable")}
+  }
  }
 };
