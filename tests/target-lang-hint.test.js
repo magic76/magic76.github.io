@@ -106,7 +106,8 @@ test("unified friend keeps language policy in the shared Live session, not a sec
  assert.match(friend,/openingPrompt:languageDirective/);
  assert.match(friend,/system:scopedSystem/);
  assert.match(friend,/starters=\{\[gameRoundStarter\(/);
- assert.match(composer,/live\.sendText\(text\)/);
+ assert.match(composer,/live\.sendText\(text,true\)/);
+ assert.match(composer,/if\(!text\|\|busy\|\|!connected\|\|!live\.micEnabled\)return/);
  assert.match(hook,/trackTextTurns:configRef\.current\.sessionKind==="friend"/);
  assert.ok(Buffer.byteLength(friend)<26000);
 });

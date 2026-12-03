@@ -36,7 +36,7 @@ export function AccountPage(){
    if(!r.ok)throw Error("logout");
    invalidateAccountSession();
    invalidateAdminDisplayAccess();
-   setState(prev=>prev?{...prev,user:null,trial:undefined,textTrial:undefined}:prev);
+   setState(prev=>prev?{enabled:prev.enabled,providers:prev.providers,user:null}:prev);
   }catch{setError(t("auth.failed"))}
   finally{setBusy(false)}
  }
@@ -50,10 +50,6 @@ export function AccountPage(){
       {(state.trial.used<state.trial.limit||Number(state.trial.resumeUntil)>Date.now())
        ?<Link className="btn secondary small" to="/learn">{t("guestTrial.start")}</Link>
        :<p role="status">{t("guestTrial.usedMemberNoCount")}</p>}
-     </section>}
-    {state.textTrial&&<section className="crew-account-trial" aria-label={t("voice:textChat.ui.freePractice")}>
-      <strong>{t("voice:textChat.ui.freeDaily",{count:state.textTrial.limit})}</strong>
-      <p role="status">{t("voice:textChat.ui.remaining",{count:Math.max(0,state.textTrial.limit-state.textTrial.used)})}</p>
      </section>}
     <button className="btn secondary" disabled={busy} type="button" onClick={()=>void signOut()}>{t("auth.signOut")}</button></>:
    state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">

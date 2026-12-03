@@ -32,7 +32,8 @@ test("teacher panel has no friend sessionScope and does not render friend avatar
  if(fs.existsSync(path)){
   const teacher=read(path);
   const courseChat=read("web-spa/src/teacher/TeacherTextCourseChat.tsx");
-  assert.match(teacher,/<TeacherTextCourseChat\b/);
+  assert.match(teacher,/<FriendUnifiedComposer live=\{live\}/);
+  assert.doesNotMatch(teacher,/<TeacherTextCourseChat\b|<TextChatPanel\b/);
   assert.match(courseChat,/<TextChatPanel\b/);
   assert.match(courseChat,/\bsessionScope\s*=\s*\{\s*scope\s*\}/);
   assert.match(courseChat,/teacher:course:/);

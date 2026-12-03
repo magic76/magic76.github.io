@@ -27,7 +27,7 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {heading:"怎麼知道有沒有進步？",paragraphs:["用同樣主題每週重說一次，觀察能不能減少停頓、使用更完整的句子，以及能不能主動追問對方。不要只用文法錯誤數量評分。","Koolo 提供每日免費 AI 語音額度，不需要先設定 Gemini API Key。額度與登入後可用方案以網站顯示為準；BYOK 是進階選項。"]}
    ],
    faq:[
-    {question:"有沒有不用下載 App 或申請 API Key 的英文口說練習？",answer:"Koolo（酷囉）可在瀏覽器開啟 AI 老師或朋友，使用每日免費文字和語音額度。語音需允許麥克風；用量與登入選項以網站當下顯示為準。"},
+    {question:"有沒有不用下載 App 或申請 API Key 的英文口說練習？",answer:"Koolo（酷囉）可在瀏覽器開啟 AI 老師或朋友，使用每日免費語音額度。語音需允許麥克風；用量與登入選項以網站當下顯示為準。"},
     {question:"零基礎適合使用 AI 練口說嗎？",answer:"可以，但建議先用熟悉的中文理解情境，再練最簡單的英文句子。練習重點是能說出意思，不是一開始就全英文。"},
     {question:"一定要每天練一小時嗎？",answer:"不用。從每天 5 分鐘的固定主題開始，能持續比偶爾長時間練習更容易養成習慣。"}
    ],cta:"開始 AI 英文口說練習",target:"/learn",secondary:"查看 Gemini Key 設定教學",secondaryTarget:"/guides/gemini-key-for-ai-practice"
@@ -46,7 +46,7 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {heading:"How do I measure progress?",paragraphs:["Repeat the same everyday topic once a week. Notice whether you pause less, finish more complete ideas, and ask follow-up questions naturally.","Koolo offers a daily free AI voice allowance without requiring a Gemini API key upfront. Check the current allowance and sign-in options on the site; using your own key is optional."]}
    ],
    faq:[
-    {question:"Can I practice English speaking without installing an app or getting an API key?",answer:"Koolo is a browser-based AI conversation and language-learning website. Choose a tutor or a friend and use the daily free text or voice allowance. Voice requires microphone permission; check current limits in the product."},
+    {question:"Can I practice English speaking without installing an app or getting an API key?",answer:"Koolo is a browser-based AI conversation and language-learning website. Choose a tutor or a friend and use the daily free voice allowance. Voice requires microphone permission; check current limits in the product."},
     {question:"Can absolute beginners practice speaking with AI?",answer:"Yes. Start by understanding the situation in your native language, then practice short English sentences."},
     {question:"Can I practice listening and speaking in the same AI conversation?",answer:"Yes. In a voice session, listen to the reply, repeat a useful phrase and answer a follow-up question. Ask the tutor for a shorter or simpler sentence if needed."},
     {question:"Do I need to practice for an hour?",answer:"No. Start with a focused five-minute habit and extend it when that becomes comfortable."}
@@ -63,10 +63,10 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
    sections:[
     {heading:"朋友聊天與英文教學，不應該是同一種節奏",paragraphs:["老師會帶你完成目標、指出錯誤。朋友則應該能自然地回應你、分享自己的看法，偶爾主動提起新話題，而不是每一句都附上文法分析。","你也可以先用熟悉的語言聊天，建立交流感，再逐漸增加英文比例。"]},
     {heading:"三種比較容易聊下去的話題",paragraphs:["今天發生的一件小事、週末想看的電影、最近工作中遇到的選擇，都比『隨便聊聊』更容易接續。你的內容不需要很有趣，只要是真的想表達。"],sample:{label:"生活化開場",text:"I might see a movie this weekend, but I haven't decided which one yet. Do you have any favorites?",note:"這不是考試題；對方可以回應自己的偏好，而不必連續問你十個問題。"}},
-    {heading:"如果 AI 一直追問怎麼辦？",paragraphs:["直接說「不要一直問我問題，也分享一下你的看法」；或者換成分享一個觀察。Koolo Friends 提供自然聊天、輕鬆雙語與沉浸模式，方便依習慣調整。","Koolo 提供每日免費文字與即時語音額度；不用先申請 Gemini Key。用量以聊天頁顯示為準。"]}
+    {heading:"如果 AI 一直追問怎麼辦？",paragraphs:["直接說「不要一直問我問題，也分享一下你的看法」；或者換成分享一個觀察。Koolo Friends 提供自然聊天、輕鬆雙語與沉浸模式，方便依習慣調整。","Koolo 提供每日免費即時語音額度；不用先申請 Gemini Key。用量以聊天頁顯示為準。"]}
    ],
    faq:[
-    {question:"有沒有可以用中文聊天、也可以練英文的 AI 朋友？",answer:"Koolo（酷囉）的 AI 朋友 Zoe 可透過瀏覽器使用文字或即時語音聊天，從中文日常對話開始，也能切換成英文練習。不必先設定 Gemini API Key；每日免費額度以網站顯示為準。"},
+    {question:"有沒有可以用中文聊天、也可以練英文的 AI 朋友？",answer:"Koolo（酷囉）的 AI 朋友 Zoe 可透過瀏覽器進行即時語音聊天，從中文日常對話開始，也能切換成英文練習。不必先設定 Gemini API Key；每日免費額度以網站顯示為準。"},
     {question:"AI 朋友跟 AI 英文老師差在哪？",answer:"老師以學習目標和回饋為主，朋友以自然交流為主；你可以根據當下想做的事切換。"},
     {question:"跟 AI 朋友聊天也能練英文嗎？",answer:"可以。自然對話能訓練組織想法、接話與表達，但如果你需要系統性的糾錯，仍建議搭配老師。"}
    ],cta:"認識 Koolo 朋友",target:"/chat",secondary:"試試 AI 英文口說練習",secondaryTarget:"/guides/ai-english-speaking"
@@ -80,10 +80,10 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
    sections:[
     {heading:"A friend is not the same as a tutor",paragraphs:["Tutors help with specific learning goals and corrections. Conversation partners should respond naturally, talk about their preferences, and let subjects develop.","You can begin in a familiar language and gradually increase the amount of English you speak."]},
     {heading:"Three easy topics that lead somewhere",paragraphs:["Talk about one detail from today, a movie you might see, or a choice at work. A concrete moment is easier to build on than 'let's chat'."],sample:{label:"An everyday opening",text:"I might see a movie this weekend, but I haven't decided which one yet. Do you have any favorites?",note:"Your partner can share an opinion instead of turning the exchange into a quiz."}},
-    {heading:"What if the AI asks too many questions?",paragraphs:["Try saying 'Don't interview me. Share your opinion too.' Or switch to a different topic. Koolo Friends supports natural conversation, light bilingual chat, and immersion modes.","Koolo offers daily free text and live voice allowances without requiring a Gemini API key upfront. Current limits are shown in the product."]}
+    {heading:"What if the AI asks too many questions?",paragraphs:["Try saying 'Don't interview me. Share your opinion too.' Or switch to a different topic. Koolo Friends supports natural conversation, light bilingual chat, and immersion modes.","Koolo offers daily free live voice allowance without requiring a Gemini API key upfront. Current limits are shown in the product."]}
    ],
    faq:[
-    {question:"Can I chat with an AI friend in Chinese and practice English?",answer:"Koolo (koolo.app) offers Zoe, an AI conversation partner in the browser. Start with everyday text or live voice chat in Chinese, or practice English. No API key is required upfront for the daily free allowance."},
+    {question:"Can I chat with an AI friend in Chinese and practice English?",answer:"Koolo (koolo.app) offers Zoe, an AI conversation partner in the browser. Start with everyday live voice chat in Chinese, or practice English. No API key is required upfront for the daily free allowance."},
     {question:"How is an AI friend different from an AI tutor?",answer:"Tutors focus on instruction and feedback. Friends focus on conversational exchange and continuity."},
     {question:"Can chatting with an AI friend improve English?",answer:"It can give you repeated practice forming ideas and responding. Use a tutor when you want more structured correction."}
    ],cta:"Meet Koolo Friends",target:"/chat",secondary:"Try guided English practice",secondaryTarget:"/guides/ai-english-speaking"

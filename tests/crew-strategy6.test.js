@@ -56,24 +56,22 @@ test("strategy #6 uses only supplied zh-TW Shorts translations immediately under
  }
 });
 
-test("strategy #6 presents truthful free and Key-required actions with the shared daily quota",()=>{
+test("strategy #6 presents truthful voice-first free and Key-required actions",()=>{
  const notice=read("web-spa/src/components/GeminiSetupNotice.tsx");
  const account=read("web-spa/src/pages/GeminiConnectionPanel.tsx");
- assert.match(notice,/GUEST_TEXT_DAILY_TURNS/);
- assert.match(notice,/t\("gemini.keyCapabilities",\{count:GUEST_TEXT_DAILY_TURNS\}\)/);
- // The account panel now displays live guest availability, not a hardcoded daily count.
+ assert.doesNotMatch(notice,/GUEST_TEXT_DAILY_TURNS|keyCapabilities",\{count:/);
+ assert.match(notice,/t\("gemini.keyCapabilities"\)/);
  assert.match(account,/guestTrialDiscoveryEnabled\(\)/);
  assert.match(account,/!configured&&guestAvailable&&/);
  assert.match(account,/t\("gemini.freeDesc"\)/);
  for(const lang of locales){
-  const value=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/settings.json`)).gemini.keyCapabilities;
-  assert.match(value,/\{\{count\}\}/,lang);
-  assert.ok(value.length>70,lang);
-  assert.doesNotMatch(value,/5 分鐘|five minutes|5 min/);
+  const value=JSON.parse(read("web-spa/src/i18n/locales/"+lang+"/settings.json")).gemini.keyCapabilities;
+  assert.ok(value.trim().length>=20,lang);
+  assert.doesNotMatch(value,/5 分鐘|five minutes|5 min|不用 Key：和 AI 朋友打字聊天/i,lang);
  }
  const text=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/settings.json")).gemini.keyCapabilities;
- assert.match(text,/不用 Key：和 AI 朋友打字聊天/);
- assert.match(text,/需要 Key：語音聊天、老師課程/);
+ assert.match(text,/不用 Key：免費語音體驗/);
+ assert.match(text,/設定 Key/);
  assert.match(read("web-spa/src/styles.css"),/\.crew-gemini-setup-copy small\{font-size:12px/);
 });
 

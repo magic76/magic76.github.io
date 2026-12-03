@@ -57,7 +57,7 @@ test("desktop uses last friend but never overrides Shorts or explicit friend lin
  assert.match(read("web-spa/src/pages/HomePage.tsx"),/formatResumePreview\(friend\.resume\.preview\)/);
  assert.match(desktop,/\(selectedPost\?\.friendId\|\|friendId\)/);
  assert.match(desktop,/const target=destination/);
- assert.match(desktop,/const HOME_ZOE=ZOE\+"&from=home&chat=text"/);
+ assert.match(desktop,/const HOME_ZOE=ZOE\+"&from=home"/);
 });
 
 test("all 11 locales interpolate the resume name and translate preview and privacy controls",()=>{

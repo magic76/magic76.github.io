@@ -5,14 +5,14 @@ async function social(){
  const source=stripTypeScriptTypes(read("web-spa/src/teacher/shortsSocial.ts"),{mode:"strip"});
  return import("data:text/javascript;charset=utf-8,"+encodeURIComponent(source));
 }
-test("Shorts CTA keeps approved post, friend, hook, question and goes to text",async()=>{
+test("Shorts CTA keeps approved post, friend, hook, question and goes to voice",async()=>{
  const {shortsChatUrl}=await social();
  const post={id:"ada-20261110",friendId:"ada"};
  const url=new URL(shortsChatUrl(post,"details",0),"https://example.test");
  assert.equal(url.pathname,"/friend/live");
- for(const [key,value] of Object.entries({id:"ada",post:"ada-20261110",hook:"details",q:"0",chat:"text"}))
+ for(const [key,value] of Object.entries({id:"ada",post:"ada-20261110",hook:"details",q:"0"}))
   assert.equal(url.searchParams.get(key),value,key);
- assert.equal(new URL(shortsChatUrl(post),"https://example.test").searchParams.get("chat"),"text");
+ assert.equal(new URL(shortsChatUrl(post),"https://example.test").searchParams.get("chat"),null);
 });
 test("Validated post question is first suggested text reply; existing composer sends it",()=>{
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
@@ -33,6 +33,6 @@ test("Validated post question is first suggested text reply; existing composer s
  assert.match(read("web-spa/src/pages/MobileHomePage.tsx"),/const ZOE_VOICE="\/friend\/live\?id=zoe&from=home&entry=bubble"/);
  assert.doesNotMatch(friend,/alternateParams|crew-chat-mode-switch/);
  assert.match(friend,/shortsPost\?<div className="friend-shorts-first-action"/);
- assert.match(friend,/if\(textFirst\|\|!geminiKey\(\)\|\|shortsPost\)return/);
+ assert.match(friend,/if\(!geminiKey\(\)\|\|shortsPost\|\|dailyLookupPending/);
   assert.doesNotMatch(friend,/voiceRecapReady/);
 });

@@ -78,7 +78,7 @@ test("the phone hero is five real one-tap slides with the teacher in the first s
  assert.match(page,/Math.abs\(dx\)>45/);
  assert.match(page,/onClickCapture=\{event=>/);
  assert.match(page,/tabIndex=\{activeSlide===0\?0:-1\}/);
- for(const route of ["/friend/live?id=noah&from=home&chat=text","/chat","/games","/learn","/learn"]){
+ for(const route of ["/friend/live?id=noah&from=home","/chat","/games","/learn","/learn"]){
   assert.ok(page.includes(route),"slide action missing: "+route);
  }
  assert.match(css,/\.cmh-carousel-track\{display:flex/);

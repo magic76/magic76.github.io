@@ -4,9 +4,9 @@ import {readFileSync} from "node:fs";
 
 const source=readFileSync(new URL("../web-spa/src/live/GuestTrialExperience.tsx",import.meta.url),"utf8");
 
-test("ended or failed Friend Live guest session offers text chat without restarting grant",()=>{
- assert.match(source,/isFriend\?<Link[^>]+to=\{location\.pathname\+"\?"\+textParams\.toString\(\)\}/);
- assert.match(source,/textParams\.set\("chat","text"\)/);
- assert.match(source,/t\("voice:friendLive\.useText"\)/);
- assert.doesNotMatch(source,/live\.start\(|GUEST_TOKEN_ENDPOINT|onGrant/);
+test("ended or failed Friend Live guest session offers offline free options without restarting a grant",()=>{
+ assert.match(source,/isFriend=location\.pathname\.startsWith\("\/friend\/live"\)/);
+ for(const route of ["/games/1a2b","/teacher/vocabulary","/story"])
+  assert.ok(source.includes('to="'+route+'"'),"free destination "+route);
+ assert.doesNotMatch(source,/textParams|friendLive\.useText|live\.start\(|GUEST_TOKEN_ENDPOINT|onGrant/);
 });

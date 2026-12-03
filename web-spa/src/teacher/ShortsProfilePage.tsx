@@ -55,7 +55,7 @@ export function ShortsProfilePage(){
   {!valid?<p role="alert">Character not found.</p>:<>
    <header className="crew-shorts-profile-header">
     <img src={"/assets/friends/crew_friend_"+friendId+".webp"} alt="" width="92" height="92"/>
-    <div><h1>{name}</h1><p>{name} · Koolo Shorts</p><Link className="crew-shorts-profile-chat" to={"/friend/live?id="+encodeURIComponent(friendId)+"&chat=text"}>{t("shorts.chatThis",{name})} <Arrow direction="right"/></Link></div>
+    <div><h1>{name}</h1><p>{name} · Koolo Shorts</p><Link className="crew-shorts-profile-chat" to={"/friend/live?id="+encodeURIComponent(friendId)}>{t("shorts.chatThis",{name})} <Arrow direction="right"/></Link></div>
    </header>
    <h2>{name} Shorts</h2>
    {busy?<p role="status">{t("shorts.loading")}</p>:null}
