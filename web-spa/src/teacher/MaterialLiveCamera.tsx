@@ -104,7 +104,7 @@ export function MaterialLiveCamera({live,withConversation=false}:{live:ReturnTyp
   {error&&<p className="vision-error" role="alert">{error}</p>}
  </div>
  {withConversation&&<div className="material-camera-conversation">
-  <div className="textbook-call-dock"><LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{try{await live.stop(true)}finally{stopCamera();navigate("/learn")}}}/></div>
+  <div className="textbook-call-dock"><LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true).finally(()=>{stopCamera();navigate("/learn")})}}/></div>
   <div className="live-transcript" role="log" aria-label={t("textbook.camera.transcriptAria")} tabIndex={0}><div className="live-line user show"><small>{t("textbook.you")}</small><span>{live.input||t("textbook.camera.inputPlaceholder")}</span></div><div className="live-line show"><small>{t("textbook.camera.teacher")}</small><span>{live.output||t("textbook.camera.outputPlaceholder")}</span></div>{live.turns.slice(-8).map((turn,i)=><div className="material-camera-turn" key={i}><small>{t("textbook.you")}</small><p>{turn.input}</p><small>{t("textbook.camera.teacher")}</small><p>{turn.output}</p></div>)}</div>
  </div>}
  </div></section>;
