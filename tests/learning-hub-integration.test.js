@@ -76,3 +76,27 @@ test("consolidated materials are discoverable by skill without duplicate hub car
  assert.match(lookup,/ENGLISH_LOOKUP_GROUPS\.find\(id=>id===params\.get\("group"\)\)/);
  assert.match(read("App.tsx"),/path="mixed-quiz" element=\{<MixedQuizPage\/>\}/);
 });
+
+test("curated material pages offer explicit AI topic practice before quizzes and retain mistake follow-up",()=>{
+ const follow=read("teacher/StudyTeacherFollowUp.tsx");
+ assert.match(follow,/if\(compact\)return <button[^>]+onClick=\{start\}/);
+ assert.match(follow,/target!=="英文"/);
+ for(const name of ["EnglishScenariosPage","ReadingComprehensionPanel","EnglishListeningPractice","WorkplaceEnglishPage","ConfusingWordsPage","IrregularVerbsPage","EnglishLookupToolsPage","TopicCourseMaterial"]){
+  const source=read("teacher/"+name+".tsx");
+  assert.match(source,/<StudyTeacherFollowUp[^>]+compact\/>/,name);
+  assert.match(source,/<SelfStudyQuiz[^>]+teacherTopic=/,name);
+  assert.ok(source.indexOf("<StudyTeacherFollowUp")<source.indexOf("<SelfStudyQuiz"),name);
+ }
+ assert.match(read("teacher/TopicCourseMaterial.tsx"),/grammar&&ready&&target==="英文"&&createPortal/);
+ for(const name of ["EnglishScenariosPage","ReadingComprehensionPanel","ConfusingWordsPage","EnglishLookupToolsPage"])assert.match(read("teacher/"+name+".tsx"),/<SaveStudyItem[^>]+language="en"/,name);
+ const lookup=read("teacher/EnglishLookupToolsPage.tsx");
+ assert.doesNotMatch(lookup,/addDeckItem|learningDeck\(/);
+ const save=read("teacher/LearningStudyNav.tsx");
+ assert.match(save,/existing.length>=200\)\{setStatus\("full"\);return\}/);
+ for(const name of ["ReadingComprehensionPanel","EnglishListeningPractice","WorkplaceEnglishPage"]){
+  const source=read("teacher/"+name+".tsx");
+  assert.match(source,/getDeviceCapabilities\(\).tts==="browser"/,name);
+  assert.match(source,/speed:slow\?"slow":"normal"/,name);
+  assert.match(source,/onClick=\{stop\}/,name);
+ }
+});

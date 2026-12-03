@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {ENGLISH_LISTENING_SETS,englishListeningSet,type EnglishListeningSet} from "./englishListening";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
+import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {getDeviceCapabilities} from "../lib/deviceCapabilities";
 import "./englishListening.css";
@@ -24,6 +25,7 @@ function ListeningExercise({set,locale}:{set:EnglishListeningSet;locale:string})
  const evidence=<details><summary>{zh?"查看完整逐字稿":ja?"全文スクリプト":"Full transcript"}</summary>{transcript}</details>;
  return <div className="crew-english-listening-exercise">
   <h3>{zh?set.titleZh:set.titleEn}</h3>
+  <StudyTeacherFollowUp key={set.id} topic={set.titleEn} locale={locale} compact/>
   <div className="crew-listening-controls">
    <button type="button" className="btn primary small" disabled={active} onClick={()=>void play()}>{active?(zh?"播放中":ja?"再生中":"Playing…"):(zh?"播放／重播":ja?"再生・再再生":"Play / replay")}</button>
    {canStop&&<button type="button" className="btn secondary small" disabled={!active} onClick={stop}>{zh?"停止":ja?"停止":"Stop"}</button>}
@@ -32,7 +34,7 @@ function ListeningExercise({set,locale}:{set:EnglishListeningSet;locale:string})
   </div>
   {failed&&<p role="status" className="meta">{zh?"裝置語音無法播放，已顯示逐字稿，可繼續閱讀作答。":ja?"音声を再生できません。スクリプトで続けてください。":"Speech unavailable. Read the transcript and continue."}</p>}
   {reading&&transcript}
-  <SelfStudyQuiz key={set.id} questions={set.questions} locale={locale} answerContext={reading?undefined:evidence}/>
+  <SelfStudyQuiz key={set.id} questions={set.questions} locale={locale} answerContext={reading?undefined:evidence} teacherTopic={set.titleEn}/>
   <p className="meta">{zh?"使用裝置語音，不需登入、Key 或錄音；逐字稿也可在答題後查看。":ja?"端末の読み上げを使用します。ログイン、キー、録音は不要です。":"Device speech only. No sign-in, key or recording. The transcript is available after answering."}</p>
  </div>;
 }
