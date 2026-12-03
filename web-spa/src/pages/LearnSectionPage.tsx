@@ -28,7 +28,7 @@ export function LearnSectionPage(){
  const uiLanguage=i18n.resolvedLanguage||i18n.language;
  const shownTargetName=t("friends:languages."+shownTarget,{defaultValue:friendSpokenLanguage(shownTarget)});
  const shownNativeName=localizedNativeName(shownNative,uiLanguage);
- const shownHint=t("teacher:languageHint."+(teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
+ const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
  const en=i18n.language!=="zh-TW";
  const learnTools=[
   {to:"/teacher/vocabulary",icon:"cards" as IconName,title:uiLanguage.startsWith("ja")?"単語・フレーズ":en?"Words & phrases":"單字與片語",desc:uiLanguage.startsWith("ja")?"単語・実用表現・リスニング":en?"Words, useful expressions and listening":"單字、實用片語與聽力"},

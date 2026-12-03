@@ -9,6 +9,9 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const SOURCE_PATHS={
  "":"web-spa/src/pages/HomePage.tsx",
  teacher:"web-spa/src/teacher/PracticePage.tsx",
+ chat:"web-spa/src/pages/ChatSectionPage.tsx",
+ learn:"web-spa/src/pages/LearnSectionPage.tsx",
+ explore:"web-spa/src/pages/ExploreSectionPage.tsx",
  story:"web-spa/src/story/ShelfPage.tsx",
  fortune:"web-spa/src/fortune/HomePage.tsx",
  research:"web-spa/src/briefing/BriefingPage.tsx",

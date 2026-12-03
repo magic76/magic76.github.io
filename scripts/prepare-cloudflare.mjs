@@ -1,7 +1,7 @@
 import {COURSE_SEO} from "./course-seo.mjs";
 import {buildTvCompat} from "./build-tv-compat.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
-import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
+import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
 import {articleHead,articlePath,escapeHtml,safeJson,indexableArticle,decodeHtmlText} from "./research-seo.mjs";
 import {GAME_SEO_PAGES,GAME_SEO_SLUGS} from "./game-seo.mjs";
 import {writeBaziSeoPages,baziSitemapEntries} from "./bazi-seo.mjs";
@@ -243,7 +243,7 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz",
- "/chat","/explore","/mate","/town","/magic","/learn","/lab/ai-talk","/me","/orb",
+ "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
  ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","pronunciation-practice","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check","workplace-english","english-games","english-tools"].map(s=>"/teacher/"+s),
@@ -568,7 +568,8 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
-const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
+const hubSitemap=publishInternationalPages({out,pages:PUBLIC_HUB_PAGES.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
+const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:hubSitemap,makeHtml:makeLocalizedHtml});
 writeFileSync(join(out,"sitemap.xml"),publishedSitemap);
 normalizePublicSeoImages(out,publishedSitemap,seoV2Ready);
 // Scope unknown word slugs to a real noindex 404, never the indexable homepage fallback.

@@ -77,7 +77,11 @@ if(destination){
  window.location.replace(destination);
 } else {
  void localeResourcesReady.then(()=>{
-  if(!legacy&&prerenderedPath===pathname)hydrateRoot(root,app);
+  // History state can open a different hub screen on reload than the default SSG.
+  const hubState=window.history.state?.usr;
+  const barePath=languagePrefix?pathname.slice(languagePrefix.length):pathname;
+  const alternateHub=(barePath==="/chat"&&hubState?.openFriendDirectory)||(barePath==="/learn"&&hubState?.openTeacherPicker);
+  if(!legacy&&prerenderedPath===pathname&&!alternateHub)hydrateRoot(root,app);
   else createRoot(root).render(app);
  });
 }
