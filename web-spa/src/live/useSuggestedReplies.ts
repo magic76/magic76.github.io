@@ -16,7 +16,8 @@ export function useSuggestedReplies({allowed=true,language,nativeLanguage="zh-TW
  activeRef.current=enabled&&allowed;
  const clear=useCallback(()=>{version.current++;setGroups([])},[]);
  const reset=useCallback(()=>{clear();epoch.current++;setTranslations(new Map())},[clear]);
- useEffect(()=>{reset();return()=>{epoch.current++;version.current++}},[language,nativeLanguage,reset]);
+ const invalidate=useCallback(()=>{epoch.current++;version.current++},[]);
+ useEffect(()=>{reset();return invalidate},[language,nativeLanguage,reset,invalidate]);
  const updateTranslation=useCallback((output:string,row:TranslationRow)=>setTranslations(previous=>new Map(previous).set(output,[row])),[]);
  const toggle=useCallback(()=>{setEnabled(value=>{const next=!value;try{localStorage.setItem(KEY,next?"on":"off")}catch{}if(!next)clear();return next})},[clear]);
  const onInputSpeech=useCallback(()=>{clear()},[clear]);
