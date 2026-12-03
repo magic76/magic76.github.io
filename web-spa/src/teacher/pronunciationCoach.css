@@ -31,6 +31,7 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 .pronunciation-call-header{position:relative;z-index:1}
 .pronunciation-call-header .pronunciation-coach-heading,.pronunciation-call-header .friend-voice-avatar-anchor,.pronunciation-call-header .friend-voice-avatar-anchor>.friend-voice-volume{position:static}
 .pronunciation-call-header .friend-voice-volume.is-compact .friend-voice-volume-panel{inset-inline-start:0;inset-inline-end:auto;top:calc(100% + 4px);max-width:100%}
+.pronunciation-call-header .pronunciation-coach-identity{text-align:right}
 .pronunciation-call-header .pronunciation-coach-identity .status{background:#171717;color:#f5f5f5;border-color:#484848;font-size:12px}
 .pronunciation-call-scroll{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 .pronunciation-call-scroll .section{box-sizing:border-box;width:100%;min-width:0;margin:0 0 8px;padding:14px 16px;background:#181818;color:#f5f5f5;border:1px solid #383838;border-radius:16px;box-shadow:none}
@@ -60,6 +61,7 @@ body:has(>.pronunciation-call-screen)>#root{display:none}
 /* Reading-only visual feedback: color is reinforced with text, weight and underline. */
 .pronunciation-call-scroll .pronunciation-reading-mark{color:#ffabab;background:#47272a;border-radius:3px;padding:0;text-decoration:underline;text-decoration-color:#f87171;text-underline-offset:.16em;text-decoration-thickness:2px;font-weight:650}
 .pronunciation-call-scroll .pronunciation-reading-mark[data-assessment="REFINE"]{color:#fcd34d;background:#3b3020;text-decoration-color:#fcd34d}
+.pronunciation-call-scroll .pronunciation-reading-hint{font-size:12px;line-height:1.4;margin:4px 0 0}
 .pronunciation-mark-legend{font-size:12px;line-height:1.4;color:#d4d4d4;margin:8px 0 0}
 .pronunciation-feedback-layout,.pronunciation-finding-list{display:grid;gap:8px;min-width:0}
 .pronunciation-feedback-layout .teacher-semantic-table-wrap td{white-space:pre-wrap;overflow-wrap:anywhere}
