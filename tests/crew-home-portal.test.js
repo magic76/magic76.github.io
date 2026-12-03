@@ -34,7 +34,7 @@ test("Crew homepage keeps one manual tab portal before Shorts and exploration",(
  const home=read("web-spa/src/pages/HomePage.tsx"),portal=read("web-spa/src/pages/HomePortal.tsx"),rail=read("web-spa/src/pages/HomeModeRail.tsx");
  assert.ok(home.indexOf("<HomePortal shortsFeed={shortsFeed}/>")>=0);
  assert.ok(home.indexOf("<HomeShortsPreview sharedFeed={shortsFeed} sharedStatus={shortsStatus}/>")>home.indexOf("<HomePortal shortsFeed={shortsFeed}/>"));
- assert.match(portal,/const HOME_ZOE=ZOE\+"&from=home&chat=text"/);
+ assert.match(portal,/const HOME_ZOE=ZOE\+"&from=home"/);
  assert.match(portal,/const target=destination/);
  for(const target of ["/teacher/live?lesson=daily_u1_l1","/fortune/reading?mode=tarot","/games/1a2b"])
   assert.ok(rail.includes('to:"'+target+'"'),target);

@@ -15,21 +15,21 @@ export function TeacherConversationSummary({roleplay,onOpen}:{roleplay:boolean;o
  const s=useTeacherStore();
  return <ConversationSummary role="teacher" language={s.targetLanguage} mode={roleplay?"immersion":s.teachingMode} pace={s.speakingPace} onOpen={onOpen}/>;
 }
-export function TeacherConversationSettings({live,textMode,roleplay,level,hints,display}:{live:ReturnType<typeof useLiveSession>;textMode:boolean;roleplay:boolean;level:LearnerSpeakingLevel;hints:ReturnType<typeof useSuggestedReplies>;display:ReturnType<typeof useTeacherCallDisplay>}){
+export function TeacherConversationSettings({live,roleplay,level,hints,display}:{live:ReturnType<typeof useLiveSession>;roleplay:boolean;level:LearnerSpeakingLevel;hints:ReturnType<typeof useSuggestedReplies>;display:ReturnType<typeof useTeacherCallDisplay>}){
  const {t,i18n}=useTranslation(["teacher","friends","settings"]);
  const s=useTeacherStore(),[note,setNote]=useState<"changed"|"saved"|"failed"|"">("");
- const locked=!textMode&&liveSettingLocked(live),mode=roleplay?"immersion":s.teachingMode;
+ const locked=liveSettingLocked(live),mode=roleplay?"immersion":s.teachingMode;
  const change=(chosen:TeachingMode)=>{
   if(roleplay||locked||chosen===s.teachingMode)return;
-  const connected=!textMode&&["listening","speaking"].includes(live.state);
+  const connected=["listening","speaking"].includes(live.state);
   if(connected&&!live.sendControl(teacherLanguageTransition(s.targetLanguage,s.nativeLanguage,chosen,level))){setNote("failed");return;}
   s.setTeachingMode(chosen);
-  setNote(connected||textMode?"changed":"saved");
+  setNote(connected?"changed":"saved");
  };
  const locale=i18n.resolvedLanguage||i18n.language;
  const hint=roleplay?t("teacher:tutor.roleplayLanguageLocked",{defaultValue:"Scenario practice uses full immersion."}):teacherLanguageLiveHint(mode,level,nativeLanguageName(s.nativeLanguage),locale==="zh-TW"?s.targetLanguage:friendSpokenLanguage(s.targetLanguage),locale==="en",locale);
  return <>
   <LanguageModePicker role="teacher" mode={mode} onChange={change} disabled={roleplay||locked} hint={hint} note={note?t(note==="failed"?"teacher:tutor.modeChangeFailed":note==="changed"?"friends:chatModeChanged":"friends:chatModeSavedNext",{defaultValue:note==="failed"?"Could not switch. Please try again.":"Preference saved."}):undefined}/>
-  {!textMode&&<><LivePacePicker role="teacher" live={live}/><FriendCallMenuPreferences hintsEnabled={hints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={hints.toggle} translationEnabled={display.enabled} onTranslationToggle={display.toggle}/></>}
+  <LivePacePicker role="teacher" live={live}/><FriendCallMenuPreferences hintsEnabled={hints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={hints.toggle} translationEnabled={display.enabled} onTranslationToggle={display.toggle}/>
  </>;
 }

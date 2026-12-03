@@ -76,12 +76,12 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  assert.doesNotMatch(friend,/TextChatPanel|crew-chat-mode-switch/);
  assert.match(friend,/FriendCallCaptions name=\{friend\.name\} turns=\{live\.captionTurns\}/);
  assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
- assert.match(friend,/focusOnMount=\{params\.get\("chat"\)==="text"\}/);
- assert.match(friend,/onTextGrant=\{async grant=>/);
+ assert.doesNotMatch(friend,/focusOnMount=|textFirst|onTextGrant/);
+ assert.match(friend,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
  assert.match(friend,/useAuxiliaryLiveSession\(active,false\)/);
- assert.match(composer,/live\.start\(undefined,true\)/);
- assert.match(composer,/live\.sendText\(text\)/);
- assert.match(composer,/live\.enableMicrophone\(\)/);
+ assert.doesNotMatch(composer,/live\.start\(/);
+ assert.match(composer,/live\.sendText\(text,true\)/);
+ assert.match(composer,/!connected\|\|!live\.micEnabled/);
  assert.match(bubble,/friend-bubble-user/);
  assert.match(bubble,/friend-bubble-ai/);
  assert.match(bubble,/\{renderTranslation\(turn\.output\?\.trim\(\)\|\|"",/);
@@ -110,13 +110,17 @@ test("last AI friend tracks verified Live exchanges, including guest and text-fi
  assert.match(history,/const LAST_FRIEND_KEY="crew_friend_last_exchange_v1"/);
 });
 
-test("guest 300 seconds remain one grant for either input without a microphone in text-first",()=>{
+// Legacy transport compatibility is tested separately; the public guest route now starts voice only.
+test("guest 300 seconds require microphone permission before the one-use voice grant",()=>{
  const starter=read("web-spa/src/live/GuestLiveStarter.tsx");
  const hook=read("web-spa/src/live/useLiveSession.ts");
  const transport=read("crew-live.js");
- assert.match(starter,/if\(!textOnly\)\{/);
- assert.match(starter,/await \(textOnly&&onTextGrant\?onTextGrant:onGrant\)\(data\)/);
- assert.match(hook,/textOnly:textOnly&&configRef\.current\.sessionKind==="friend"/);
+ const microphone=starter.indexOf("navigator.mediaDevices.getUserMedia({audio:true})");
+ const token=starter.indexOf("fetch(GUEST_TOKEN_ENDPOINT");
+ assert.doesNotMatch(starter,/textOnly|onTextGrant|begin\(true\)/);
+ assert.ok(microphone>=0&&token>microphone,"microphone permission must precede trial-token issuance");
+ assert.match(starter,/await onGrant\(data\)/);
+ assert.match(starter,/data\.seconds>300/);
  assert.match(hook,/guestDeadlineRef\.current=performance\.now\(\)\+ms/);
  assert.match(hook,/Math\.min\(300000,/);
  assert.match(transport,/LiveSession\.prototype\.enableMicrophone/);

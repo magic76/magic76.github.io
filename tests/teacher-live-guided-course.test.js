@@ -21,7 +21,7 @@ test("guided course policy uses native visual tool only when available",()=>{
 test("guided course is additive and roleplay remains accessible",()=>{
  const page=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx");
  assert.match(page,/const isRoleplay=!isGuidedCourse/);
- assert.match(page,/useInlineTeacherBoard\(!textMode&&!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\)/);
+ assert.match(page,/useInlineTeacherBoard\(!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\)/);
  assert.match(page,/teacherVisual=\{inlineBoard\.enabled\?visualMode:undefined\}/);
  assert.match(page,/<LiveCourseProgress/);
  assert.match(brief,/liveCourseHref\(lesson.id\)/);

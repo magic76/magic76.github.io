@@ -31,7 +31,7 @@ export function LearnSectionPage(){
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
  const en=i18n.language!=="zh-TW";
  const learnTools=[
-  {to:"/teacher/vocabulary",icon:"cards" as IconName,title:uiLanguage.startsWith("ja")?"単語・フレーズ":en?"Words & phrases":"單字與片語",desc:uiLanguage.startsWith("ja")?"単語・実用表現・リスニング":en?"Words, useful expressions and listening":"單字、實用片語與聽力"},
+  {to:"/teacher/vocabulary",icon:"cards" as IconName,title:uiLanguage.startsWith("ja")?"単語・フレーズ":en?"Words & phrases":"單字與片語",desc:uiLanguage.startsWith("ja")?"単語・実用表現・使い分け":en?"Words, phrases and usage":"詞彙、片語與易混淆詞"},
   {to:"/teacher/pronunciation",icon:"mic" as IconName,title:tTeacher("learn.pronunciation"),desc:tTeacher("learn.pronunciationDesc")},
   {to:"/teacher/textbook",icon:"book" as IconName,title:tTeacher("learn.textbook"),desc:tTeacher("learn.textbookDesc")}
  ];

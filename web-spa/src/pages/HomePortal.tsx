@@ -16,14 +16,13 @@ import {formatResumePreview} from "./formatResumePreview";
 import {shortsChatUrl,shortsPhotoQuestions} from "../teacher/shortsSocial";
 import type {ShortFeed} from "../teacher/shortsFeed";
 import {useGuestTrialQuota} from "../lib/useGuestTrialQuota";
-import {GUEST_TEXT_DAILY_TURNS} from "../live/guestAllowance";
 import {useClientReady} from "../lib/useClientReady";
 import {geminiKey} from "../lib/runtime";
 
 const HomeTargetLanguage=lazy(()=>import("./HomeTargetLanguage"));
 
 const ZOE="/friend/live?id=zoe";
-const HOME_ZOE=ZOE+"&from=home&chat=text";
+const HOME_ZOE=ZOE+"&from=home";
 let friendRouteWarmup:Promise<unknown>|null=null;
 function warmFriendStart(){
  if(typeof document==="undefined")return;
@@ -58,7 +57,7 @@ export function HomePortal({shortsFeed}:{shortsFeed?:ShortFeed|null}={}){
  const questions=selectedPost?shortsPhotoQuestions(selectedPost,(key,detail)=>t("shorts."+key,{detail})):[];
  const shortsDestination=selectedPost?shortsChatUrl(selectedPost,undefined,questions.length?0:undefined):null;
  const destination=exhausted?"/account#settings-gemini":shortsDestination||
-  (friendId==="zoe"?HOME_ZOE:"/friend/live?id="+friendId+"&from=home&chat=text");
+  (friendId==="zoe"?HOME_ZOE:"/friend/live?id="+friendId+"&from=home");
  const teacherDestination=exhausted?"/account#settings-gemini":"/teacher/live?lesson=daily_u1_l1";
  const gameId=deepLink.tab==="play"&&deepLink.game?deepLink.game:"1a2b";
  const [preparing,setPreparing]=useState(false);
@@ -169,9 +168,9 @@ export function HomePortal({shortsFeed}:{shortsFeed?:ShortFeed|null}={}){
     </Link>
     <div className="crew-portal-invitation-meta">
      {!hasKey&&<div className="crew-portal-status-slot">
-      {ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining!==null&&trial.remaining>0&&trial.seconds!==null&&<p className="crew-portal-remaining" role="status">{trial.memberTextLimit?t("world.freeAllowance.memberDaily",{count:trial.memberTextLimit,minutes:(trial.remaining??0)*trial.seconds/60}):t("world.freeAllowance.full",{count:GUEST_TEXT_DAILY_TURNS,minutes:trial.seconds/60})}</p>}
-      {ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0&&<p className="crew-portal-remaining" role="status">{trial.memberTextLimit?t("world.freeAllowance.memberDaily",{count:trial.memberTextLimit,minutes:0}):t("world.freeAllowance.voiceUsed",{count:GUEST_TEXT_DAILY_TURNS})}</p>}
-      {ready&&!hasKey&&(!trial.resolved||!trial.enabled||trial.remaining===null||(trial.remaining>0&&trial.seconds===null))&&<p className="crew-portal-remaining" role="status">{trial.memberTextLimit?t("world.freeAllowance.memberTextOnly",{count:trial.memberTextLimit}):t("world.freeAllowance.textOnly",{count:GUEST_TEXT_DAILY_TURNS})}</p>}
+      {ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining!==null&&trial.remaining>0&&trial.seconds!==null&&<p className="crew-portal-remaining" role="status">{t("world.freeAllowance.voiceMinutes",{minutes:trial.remaining*trial.seconds/60})}</p>}
+      {ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0&&!(Number(trial.resumeUntil)>Date.now())&&<p className="crew-portal-remaining" role="status">{t("world.freeAllowance.voiceExhausted")}</p>}
+      {ready&&!hasKey&&(!trial.resolved||!trial.enabled||trial.remaining===null||(trial.remaining>0&&trial.seconds===null))&&<p className="crew-portal-remaining" role="status">{t("world.freeAllowance.voiceCheck")}</p>}
      </div>}
      <div className="crew-portal-practice-holder">
       {ready?<Suspense fallback={<span className="crew-portal-practice-preview" aria-hidden="true">{t("world.practiceLang.label")} {t("friends:languages.英文",{defaultValue:"English"})} <span aria-hidden="true">▾</span></span>}><HomeTargetLanguage/></Suspense>

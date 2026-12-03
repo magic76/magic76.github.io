@@ -9,7 +9,7 @@ const provider=read("web-spa/src/live/secondLiveProvider.ts");
 
 test("teacher voice and fortuneKind calls activate dedicated Live 4 auxiliary WS only when active and not text",()=>{
  assert.match(page,/import \{useAuxiliaryLiveSession\} from "\.\.\/live\/useAuxiliaryLiveSession"/);
- assert.match(page,/useAuxiliaryLiveSession\(sessionActive,textMode,true\)/);
+ assert.match(page,/useAuxiliaryLiveSession\(sessionActive,false,true\)/);
  assert.match(page,/const sessionActive=\["requesting-mic","connecting","listening","speaking","ending","reporting"\]/);
  assert.match(hook,/if\(!active\|\|textMode\|\|!geminiKey\(\)\)return/);
  assert.match(hook,/startAuxiliarySession\(teacherTurnMode\)/);

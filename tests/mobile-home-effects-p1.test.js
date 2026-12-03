@@ -11,7 +11,7 @@ test("mobile home effects preserve slides, carousel timing, shortcuts and existi
  const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
  assert.match(home,/HOME_SHORTCUTS as APPS/);
  assert.equal((shortcuts.match(/\{id:"/g)||[]).length,6);
- for(const href of ["/friend/live?id=noah&from=home&chat=text","/chat","/games","/learn","/learn","/teacher/shorts"]){
+ for(const href of ["/friend/live?id=noah&from=home","/chat","/games","/learn","/learn","/teacher/shorts"]){
   assert.ok(home.includes(href)||shortcuts.includes('to:"'+href+'"'),"missing existing destination: "+href);
  }
  assert.ok(home.includes("onTouchStart={touchBegin} onTouchEnd={touchFinish}"));
