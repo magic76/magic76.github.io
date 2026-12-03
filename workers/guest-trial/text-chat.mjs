@@ -13,23 +13,10 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("");
 const sha256=async text=>hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text))));
 const taipeiDay=now=>new Date(now+8*3600000).toISOString().slice(0,10);
-const dbReady=new WeakMap();
 function configured(env){
  return env.GUEST_TRIAL_ENABLED==="1"&&Boolean(env.CREW_AUTH_DB?.prepare)&&
   Boolean(env.GUEST_TURNSTILE_SITE_KEY)&&Boolean(env.GUEST_TURNSTILE_SECRET)&&
   Boolean(env.GEMINI_GUEST_API_KEYS||env.GEMINI_GUEST_API_KEY);
-}
-async function ensureTables(db){
- if(!dbReady.has(db)){
-  const task=(async()=>{
-   await db.prepare("CREATE TABLE IF NOT EXISTS crew_guest_text_sessions (token_hash TEXT PRIMARY KEY,visitor_hash TEXT NOT NULL,expires_at INTEGER NOT NULL)").run();
-   await db.prepare("CREATE TABLE IF NOT EXISTS crew_guest_text_usage (visitor_hash TEXT NOT NULL,day TEXT NOT NULL,used INTEGER NOT NULL DEFAULT 0,last_at INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(visitor_hash,day))").run();
-   await db.prepare("CREATE TABLE IF NOT EXISTS crew_guest_text_daily (day TEXT PRIMARY KEY,used INTEGER NOT NULL DEFAULT 0)").run();
-  })();
-  dbReady.set(db,task);
-  task.catch(()=>{if(dbReady.get(db)===task)dbReady.delete(db)});
- }
- await dbReady.get(db);
 }
 async function visitorHash(request,env){
  const ip=request.headers.get("cf-connecting-ip"),agent=request.headers.get("user-agent");
@@ -60,7 +47,6 @@ async function createSession(request,env,input,deps,visitor,quotaKey=visitor,dai
 async function issueTextSession(env,visitor,quotaKey,dailyLimit,v2,lifetime=SESSION_MS){
  const db=env.CREW_AUTH_DB,now=Date.now(),day=taipeiDay(now);
  try{
-  await ensureTables(db);
   const record=await db.prepare("SELECT used FROM crew_guest_text_usage WHERE visitor_hash=? AND day=?").bind(quotaKey,day).first();
   if(Number(record?.used||0)>=dailyLimit)return json({code:"DAILY_LIMIT",remaining:0},429);
   const token=hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -109,7 +95,6 @@ async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY
  const db=env.CREW_AUTH_DB,now=Date.now(),day=taipeiDay(now);
  let reservedVisitor=false,reservedGlobal=false;
  try{
-  await ensureTables(db);
   const session=await db.prepare("SELECT visitor_hash,expires_at FROM crew_guest_text_sessions WHERE token_hash=?")
    .bind(await sha256(input.sessionToken)).first();
   if(!session||session.visitor_hash!==visitor||session.expires_at<=now)return json({code:"SESSION_EXPIRED"},401);
@@ -173,7 +158,6 @@ export async function onTextRequest(request,env,deps){
   if(!v2)return json(config);
   try{
    const visitor=await visitorHash(request,env);
-   await ensureTables(env.CREW_AUTH_DB);
    const usage=visitor?await env.CREW_AUTH_DB.prepare("SELECT used FROM crew_guest_text_usage WHERE visitor_hash=? AND day=?").bind(visitor,taipeiDay(Date.now())).first():null;
    return json({...config,memberDailyLimit:MEMBER_TEXT_LIMIT,...(visitor?{remaining:Math.max(0,DAILY_TURNS-Number(usage?.used||0))}:{})});
   }catch{return json({enabled:false})}

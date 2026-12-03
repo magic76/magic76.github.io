@@ -14,8 +14,8 @@ export async function onRequestGet({request,env}:Context){
   if(row&&!voices)return respond({error:"Invalid stored configuration"},503);
   return respond({voices:voices||{}},200,editing?"no-store":"public, max-age=60");
  }catch{
-  // New installations have no table until the first authorized save.
-  return editing?respond({voices:{},uninitialized:true}):respond({voices:{}});
+  // Public callers retain default voices when the DB is unavailable.
+  return editing?respond({error:"Voice configuration unavailable"},503):respond({voices:{}});
  }
 }
 export async function onRequestPost({request,env}:Context){
@@ -27,7 +27,6 @@ export async function onRequestPost({request,env}:Context){
   const raw=await request.text();if(raw.length>16000)return respond({error:"Payload too large"},413);
   const voices=validateRoleVoiceMap(JSON.parse(raw)?.voices);
   if(!voices)return respond({error:"Invalid role or voice ID"},400);
-  await db.prepare("CREATE TABLE IF NOT EXISTS crew_character_voice_config (id INTEGER PRIMARY KEY CHECK(id=1), voices TEXT NOT NULL, updated_at INTEGER NOT NULL)").run();
   await db.prepare("INSERT INTO crew_character_voice_config(id,voices,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET voices=excluded.voices,updated_at=excluded.updated_at").bind(JSON.stringify(voices),Date.now()).run();
   return respond({voices});
  }catch{return respond({error:"Unable to save voice configuration"},503)}

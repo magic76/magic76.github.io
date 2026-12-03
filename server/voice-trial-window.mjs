@@ -1,14 +1,5 @@
 /** Server-owned five-minute window; replacement credentials remain single-use. */
 export const MAX_VOICE_REISSUES=2;
-const initialized=new WeakMap();
-export async function ensureVoiceWindows(db){
- if(!initialized.has(db)){
-  const task=db.prepare("CREATE TABLE IF NOT EXISTS crew_guest_voice_windows (identity TEXT PRIMARY KEY, window_id TEXT NOT NULL, deadline INTEGER NOT NULL, ready INTEGER NOT NULL DEFAULT 0, reissues INTEGER NOT NULL DEFAULT 0)").run();
-  initialized.set(db,task);
-  task.catch(()=>{if(initialized.get(db)===task)initialized.delete(db)});
- }
- await initialized.get(db);
-}
 export async function readVoiceWindow(db,identity,now=Date.now()){
  const row=await db.prepare("SELECT window_id,deadline,ready,reissues FROM crew_guest_voice_windows WHERE identity=?").bind(identity).first();
  return row&&row.deadline>now?row:null;

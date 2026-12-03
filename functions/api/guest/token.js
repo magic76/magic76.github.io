@@ -1,7 +1,7 @@
 import {appendLearningFeedbackTool} from "../../../web-spa/src/live/learningFeedback.mjs";
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
 import {quotaV2,readFreeQuotaPolicy,freeQuotaDay,reserveVoiceCapacity,releaseVoiceCapacity,reserveGuestVoice,releaseGuestVoice,GUEST_VOICE_LIMIT} from "../../../server/free-quota.mjs";
-import {ensureVoiceWindows,readVoiceWindow,resumableUntil,beginVoiceWindow,publishVoiceWindow,abandonVoiceWindow,reserveVoiceReissue} from "../../../server/voice-trial-window.mjs";
+import {readVoiceWindow,resumableUntil,beginVoiceWindow,publishVoiceWindow,abandonVoiceWindow,reserveVoiceReissue} from "../../../server/voice-trial-window.mjs";
 const json=(value,status=200)=>new Response(JSON.stringify(value),{
  status,headers:{"content-type":"application/json;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}
 });
@@ -127,7 +127,6 @@ export async function onRequestGet({request,env}){
    if(env[MEMBER_SIGNIN_FLAG]!=="1"&&ip&&agent){
     const hash=await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
     const claim=await env.CREW_AUTH_DB.prepare("SELECT used FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(hash,freeQuotaDay()).first();
-    await ensureVoiceWindows(env.CREW_AUTH_DB);
     const resumeUntil=resumableUntil(await readVoiceWindow(env.CREW_AUTH_DB,"guest:"+hash));
     return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,trial:{used:Math.min(GUEST_VOICE_LIMIT,Number(claim?.used)||0),limit:GUEST_VOICE_LIMIT,...(resumeUntil?{resumeUntil}:{})}});
    }
@@ -329,7 +328,6 @@ async function issueV2Trial(request,input,env,discussion=false,issueTextSession)
   if(!await reserveVoiceCapacity(db,day,policy.voiceCap,discussion?2:1))return json({code:"DAILY_LIMIT"},429);
   reserved=true;
   if(!discussion){
-   await ensureVoiceWindows(db);
    identity=member?"member:"+member.userId:"guest:"+await fingerprint(request.headers.get("cf-connecting-ip"),request.headers.get("user-agent"),env.GUEST_TURNSTILE_SECRET);
    const row=await readVoiceWindow(db,identity),deadline=resumableUntil(row);
    if(deadline){
