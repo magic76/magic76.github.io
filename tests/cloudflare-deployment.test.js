@@ -509,7 +509,7 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
  for(const slug of ["bazi","bazi/jia-wood","bazi/yi-wood","bazi/bing-fire","bazi/ding-fire","bazi/wu-earth","bazi/ji-earth","bazi/geng-metal","bazi/xin-metal","bazi/ren-water","bazi/gui-water","bazi/five-elements","bazi/ten-gods","bazi/luck-cycles"]){expected.push(domain+"/fortune/"+slug+"/",domain+"/en/fortune/"+slug+"/")}
  for(const slug of ["numerology",...Array.from({length:9},(_,i)=>"numerology/"+(i+1))]){expected.push(domain+"/fortune/"+slug+"/",domain+"/en/fortune/"+slug+"/")}
  for(const slug of ["free-english-speaking","ai-english-conversation","english-interview-practice","2027-bazi-luck","2027-personal-year","2027-goat-zodiac"]){expected.push(domain+"/guides/"+slug+"/",domain+"/en/guides/"+slug+"/")}
- for(const slug of ["travel","business","daily","teamwork","tickets","services"]){expected.push(domain+"/teacher/course/"+slug+"/",domain+"/en/teacher/course/"+slug+"/")}
+ for(const slug of ["travel","business","daily","teamwork","tickets","services","grammar","writing"]){expected.push(domain+"/teacher/course/"+slug+"/",domain+"/en/teacher/course/"+slug+"/")}
  for(const slug of ["","say-tell","speak-talk","borrow-lend","bring-take","look-see-watch","make-do","affect-effect","since-for","much-many","job-work","accept-except","advice-advise","lose-loose","quiet-quite","weather-whether","personal-personnel","principal-principle","dessert-desert","rise-raise","lie-lay","hear-listen","fun-funny","hope-wish","remember-remind","travel-trip","learn-teach","win-beat","wear-put-on","another-other","fewer-less"])for(const prefix of ["","en/"]){
   expected.push(domain+"/"+prefix+"teacher/confusing-words/"+(slug?slug+"/":""));
  }
@@ -641,7 +641,7 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
  const push=route=>paths.push(route+"index.html");
  for(const lang of ["","en/"]){
   for(const slug of pages)push(lang+(slug?slug+"/":""));
-  for(const slug of ["travel","business","daily","teamwork","tickets","services"])push(lang+"teacher/course/"+slug+"/");
+  for(const slug of ["travel","business","daily","teamwork","tickets","services","grammar","writing"])push(lang+"teacher/course/"+slug+"/");
   for(const slug of ["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice"])push(lang+"guides/"+slug+"/");
   for(const slug of ["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"])push(lang+"games/"+slug+"/");
  }
@@ -682,7 +682,7 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
    assert.ok(read(lang+slug+"/index.html").includes('<meta property="og:image" content="'+(selected?.url||url)+'">'));
   }
  }
- for(const slug of ["travel","business","daily","teamwork","tickets","services"]){
+ for(const slug of ["travel","business","daily","teamwork","tickets","services","grammar","writing"]){
   for(const lang of ["zh","en"]){
    const html=read((lang==="en"?"en/":"")+"teacher/course/"+slug+"/index.html");
    assert.ok(html.includes(origin+"/social/og/course/"+slug+"-"+lang+".png"),slug+" "+lang);
