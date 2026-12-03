@@ -2,7 +2,7 @@ import "../../../features/teacher/textbook/styles.css";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import {buildAccentPrompt,buildPacePrompt,readRegionalPreference,writeRegionalPreference,type RegionalPreference} from "./teacherAccent";
 import {teacherLanguageRule,teacherLanguageReminder,unexpectedTeacherKorean} from "./teacherLanguage";
-import{useEffect,useMemo,useRef,useState}from"react";import{useNavigate}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices,geminiKey}from"../lib/runtime";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
+import{useCallback,useEffect,useMemo,useRef,useState}from"react";import{useNavigate}from"react-router-dom";import{useTranslation}from"react-i18next";import{trackUsageEvent}from"../analytics/usage";import{ensureTeacherServices,geminiKey}from"../lib/runtime";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";import{MaterialLiveCamera}from"./MaterialLiveCamera";import{getTeacherProfile,teacherIdentityPrompt}from"./teacherProfiles";
 import {TextbookCallHeader,TextbookCallPanel,textbookCallActive} from "./TextbookCallView";
 import {useTeacherCallDisplay} from "./TeacherConversationSettings";
 import {flushSync} from "react-dom";
@@ -13,7 +13,8 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
  const [callRequested,setCallRequested]=useState(false),[picking,setPicking]=useState(false),[sourceError,setSourceError]=useState("");
  const busy=pendingKind!==null;
  const operation=useRef(0);
- useEffect(()=>{trackUsageEvent("textbook_open");return()=>{operation.current++}},[]);
+ const cancelOperation=useCallback(()=>{operation.current++},[]);
+ useEffect(()=>{trackUsageEvent("textbook_open");return cancelOperation},[cancelOperation]);
  useEffect(()=>{void ensureTeacherServices().then(async()=>{setReady(true);const x=await window.CrewTextbookStore?.last();if(x)setLast(x)}).catch(()=>setReady(false))},[]);
  const page=session?.plan?.pages?.[current]||{},image=session?.images?.[current];
  const {nativeLanguage,teachingMode,learnerSpeakingLevel,speakingPace,targetLanguage,languageStyle,accentStrength,customAccent}=useTeacherStore();
@@ -77,7 +78,7 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
  const active=textbookCallActive(live.state),immersive=callRequested||active||live.state==="error"||expanded;
  const endingRef=useRef(false);
  const endAndReturn=async()=>{if(endingRef.current)return;endingRef.current=true;try{await live.stop(true)}finally{navigate("/learn")}};
- const goBack=()=>{if(immersive||mode==="choose"){void endAndReturn();return}operation.current++;setPendingKind(null);setPicking(false);setSourceError("");setSession(null);setMode("choose")};
+ const goBack=()=>{if(immersive||mode==="choose"){void endAndReturn();return}cancelOperation();setPendingKind(null);setPicking(false);setSourceError("");setSession(null);setMode("choose")};
  if(!ready)return <div className="spa-loading">{t("textbook.loading")}</div>;
  return <div className={"textbook-workspace"+(immersive?" friend-live-page teacher-call-page":"")} data-call={immersive?"true":undefined}>
  <TextbookCallHeader live={live} profile={profile} language={language} level={session?.level||level} region={region} onRegion={changeRegion} translationEnabled={display.enabled} onTranslationToggle={display.toggle} onEnd={goBack} immersive={immersive}/>
