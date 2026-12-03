@@ -78,3 +78,9 @@
 .daily-quote--desktop .daily-quote-card--personal .daily-quote-actions{border-color:rgba(255,255,255,.18)}
 .daily-quote--desktop .daily-quote-color{color:#e8dce9}
 .daily-quote--desktop .daily-quote-card--personal .daily-quote-action.daily-quote-action--fortune{color:#ebd1ff}
+/* The current desktop home is light; keep the legacy dark-world card palette isolated. */
+.kdh-daily .daily-quote--desktop .daily-quote-card{color:#342a40}
+.kdh-daily .daily-quote--desktop .daily-quote-body h2 span{color:#785ba8}
+.kdh-daily .daily-quote--desktop .daily-quote-text{color:#37394b}
+.kdh-daily .daily-quote--desktop :is(.daily-quote-benefit,.daily-quote-basis,.daily-quote-color){color:#62536f}
+.kdh-daily .daily-quote--desktop .daily-quote-card .daily-quote-action{color:#694a98}
