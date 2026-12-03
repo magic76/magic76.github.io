@@ -44,5 +44,10 @@ export function useGuestTextQuota(onNewDay:()=>void){
   setMemberQuota(true);
   return proof.ticket;
  }
- return {remaining,setRemaining,dailyLimit,setDailyLimit,memberQuota,memberQuotaEnabled:enabled.current,applyConfig,textAuthTicket};
+ // Only external updates represent a Worker quota response; discovery does not invalidate itself.
+ function updateRemaining(value:number|null){
+  invalidateAccountSession();
+  setRemaining(value);
+ }
+ return {remaining,setRemaining:updateRemaining,dailyLimit,setDailyLimit,memberQuota,memberQuotaEnabled:enabled.current,applyConfig,textAuthTicket};
 }

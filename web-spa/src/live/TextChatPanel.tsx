@@ -1,4 +1,3 @@
-import {invalidateAccountSession} from "../lib/accountSession";
 import {trackUsageEvent as recordTextExchange} from "../analytics/usage";
 import {LiveTextConversation,composeGuestTextSystem} from "./liveTextChat";
 import {GUEST_TOKEN_ENDPOINT} from "../lib/guestTrial";
@@ -257,7 +256,6 @@ export function TextChatPanel({system:baseSystem,speaker,sessionScope="",friendM
        body:JSON.stringify({action:"send",sessionToken:token,system:guestSystem,...(authTicket?{authTicket}:{}),
         messages:next.slice(-10).map(m=>({role:m.role,text:m.text}))})});
       const data=await response.json() as {reply?:string;remaining?:number;dailyLimit?:number;code?:string};
-      invalidateAccountSession();
       if(data.code==="DAILY_LIMIT"){
        setRemaining(0);setGuestPhase("exhausted");throw guestTextWorkerError(data.code,response.status);
       }

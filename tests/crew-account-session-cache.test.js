@@ -52,3 +52,11 @@ test("all five discovery consumers use shared GET, never cache credential POSTs"
   assert.match(fs.readFileSync(path.join(base,name),"utf8"),/fetch\("\/api\/auth\/guest-ticket"/);
  }
 });
+test("guest text quota updates invalidate shared account display cache outside the large panel",()=>{
+ const hook=fs.readFileSync(path.join(__dirname,"../web-spa/src/live/guestTextQuota.ts"),"utf8");
+ assert.match(hook,/function updateRemaining\(value:number\|null\)\{\s*invalidateAccountSession\(\);\s*setRemaining\(value\);/);
+ assert.match(hook,/setRemaining:updateRemaining/);
+ const panel=fs.readFileSync(path.join(__dirname,"../web-spa/src/live/TextChatPanel.tsx"),"utf8");
+ assert.match(panel,/if\(typeof data\.remaining==="number"\)setRemaining\(data\.remaining\)/);
+ assert.ok(Buffer.byteLength(panel)<26000);
+});
