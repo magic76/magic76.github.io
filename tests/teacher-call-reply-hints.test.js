@@ -11,15 +11,17 @@ test("teacher call removes status dot from teacher avatar",()=>{
  assert.doesNotMatch(page,/className="live-presence-dot"/);
 });
 test("teacher generates two or three suggestions after a valid completed AI reply",()=>{
- assert.match(page,/useSuggestedReplies\(\{allowed:true,language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage\}\)/);
+ assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage,combinedTranslation:display\.enabled\}\)/);
  assert.match(page,/onInputSpeech:replyHints\.onInputSpeech/);
- assert.match(page,/if\(_turn\.hasValidOutput\)replyHints\.generate\(completedTurns\)/);
+ assert.match(page,/if\(_turn\.hasValidOutput&&_turn\.output\?\.trim\(\)\)replyHints\.generate\(completedTurns\)/);
  assert.match(page,/suggestions=\{replyHints\.groups\.at\(-1\)\|\|\[\]\}/);
  assert.match(page,/suggestionsEnabled=\{replyHints\.enabled\}/);
  assert.match(bubbles,/suggestions\.slice\(0,3\)/);
 });
 test("latest-only hints and guest gate stay intact",()=>{
  assert.match(hook,/setGroups\(\[next\]\)/);
+ assert.match(hook,/setGroups\(\[result\.replies\]\)/);
+ assert.match(hook,/version\.current===current&&activeRef\.current/);
  assert.match(hook,/const onInputSpeech=useCallback\(\(\)=>\{clear\(\)\}/);
  assert.match(hook,/if\(!activeRef\.current\)return/);
  assert.match(session,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete\?/);
