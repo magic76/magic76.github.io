@@ -29,7 +29,7 @@ export function useGuestTextQuota(onNewDay:()=>void){
   if(data?.user?.id){
    setMemberQuota(true);setDailyLimit(config.memberDailyLimit!);
    const q=data.textTrial;
-   const left=q?.limit===config.memberDailyLimit&&Number.isInteger(q.used)?Math.max(0,q.limit-q.used):null;
+   const left=q&&q.limit===config.memberDailyLimit&&Number.isInteger(q.used)?Math.max(0,q.limit-q.used):null;
    setRemaining(left);return left===0;
   }
   return config.remaining===0;
