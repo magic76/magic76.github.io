@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import type {LiveTurn} from "../lib/runtime";
+import {geminiKey,type LiveTurn} from "../lib/runtime";
 import {requestTeacherTurnAssist,suggestWithProvider} from "./secondLiveProvider";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import type {SuggestedReply} from "./suggestReplies";
@@ -42,5 +42,5 @@ export function useSuggestedReplies({allowed=true,language,nativeLanguage="zh-TW
    if(version.current===current&&activeRef.current&&next.length>0)setGroups([next]);
   }).catch(()=>{});
  },[language,nativeLanguage,combinedTranslation,clear,updateTranslation]);
- return {enabled:enabled&&allowed,groups,unavailable,clear,reset,onInputSpeech,toggle,generate,translations};
+ return {enabled:enabled&&allowed,groups,unavailable,clear,reset,onInputSpeech,toggle,generate,translations:combinedTranslation!==undefined&&geminiKey()?translations:undefined};
 }
