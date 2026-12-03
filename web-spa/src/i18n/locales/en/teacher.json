@@ -62,7 +62,7 @@
     "course": "Scenario lessons",
     "courseDesc": "Order a meal, ask for directions or practise a job interview.",
     "pronunciation": "Pronunciation practice",
-    "pronunciationDesc": "Read aloud and focus on your biggest improvements",
+    "pronunciationDesc": "Read aloud to refine pronunciation, stress and linking",
     "library": "Reading library",
     "libraryDesc": "Pick a short article, then practice reading aloud",
     "board": "AI Live Teaching Board",
@@ -487,5 +487,16 @@
       "familiar": "Familiar"
     },
     "readFailed": "Couldn’t read your saved phrases."
+  },
+  "pronOpening": {
+    "preparingVoice": "Your teacher is preparing the opening…",
+    "slow": "Your teacher is responding slowly. Still waiting…",
+    "articleSlow": "The passage has not appeared. Retrying once automatically; you can retry manually.",
+    "articleTimeout": "No passage after 25 seconds. Retry the passage; no audio means no pronunciation score.",
+    "audioTimeout": "The teacher did not speak. You can read aloud now; no audio means no score.",
+    "retry": "Retry opening",
+    "startReading": "Start reading now",
+    "retrying": "Opening requested again. Still waiting…",
+    "skipped": "Opening skipped. You can read aloud now."
   }
 }

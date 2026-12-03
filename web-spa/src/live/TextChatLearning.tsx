@@ -2,18 +2,16 @@ import {useEffect,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
-import {modeFromFriendSystem} from "./friendReplyFallback";
+import type {FriendReplyMode} from "./friendReplyFallback";
 import {looksLikePractice,makeLearningCheck,summarizeLearning} from "./textChatLearning";
 import type {LearningNote,LearningMessage} from "./textChatLearning";
 import {addDeckItem} from "../teacher/learningDeck";
 import {normalizeLearningLanguage,speakLearningText} from "../teacher/learningSpeech";
 
 /** Memory belongs to this mounted text chat only: no extra storage of personal sentences. */
-export function useFriendTextLearning(system:string,scope:string){
+export function useFriendTextLearning(mode:FriendReplyMode,scope:string){
  const {t,i18n}=useTranslation("voice");
  const target=useTeacherStore(state=>state.targetLanguage);
- const storedMode=useTeacherStore(state=>state.friendChatMode);
- const mode=modeFromFriendSystem(system,storedMode);
  const code=TARGET_LANGUAGES.find(item=>item.value===target||item.code===target)?.code||"en";
  const [notes,setNotes]=useState<LearningNote[]>([]);
  const [checked,setChecked]=useState<number[]>([]);

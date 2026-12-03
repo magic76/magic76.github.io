@@ -4,7 +4,7 @@ import {debateFor,debateInstruction,invitationHeard,DEBATE_HINTS} from './debate
 import {naturalSpeechDelivery} from '../live/naturalSpeechDelivery.mjs';
 export const LIMIT_MS = 180000;
 export const MAX_TURNS = 20;
-export const MODELS = ["gemini-3.1-flash-live-preview", "gemini-3.8-live"];
+export const MODELS = ["gemini-4-live", "gemini-3.8-live", "gemini-3.1-flash-live-preview"];
 export function decodePCM(data) {
   const raw = atob(data);
   if (raw.length % 2) throw Error("Invalid PCM frame");
@@ -227,7 +227,8 @@ export class TalkSession {
     if(!text){this.stop("No output transcription; cannot continue scene");return;}
     this.rememberScene(this.options.roles[index].name,text);
     this.debateActor=index;
-    if(this.sceneStep>=this.scene.steps.length){this.stop("Scene complete",true);return;}
+    // Keep the last speaker interruptible until the final queued audio has played.
+    // sceneNext closes the session after that drain if no further step remains.
     this.phase="draining";
     this.active=-2;
     this.deps.clear(this.timeout);

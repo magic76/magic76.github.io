@@ -49,7 +49,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
    <div className="kdh-hero">
     <div className="kdh-hero-content">
      <span className="kdh-eyebrow"><span className="kdh-status-dot"/> {t("showcase29.desktop.learnBadge")}</span>
-     <h1>{title}</h1>
+     <h2>{title}</h2>
      <p>{t("showcase29.learnDesc")}</p>
      <div className="kdh-hero-actions">
       <Link className="kdh-primary" to="/teacher/live" onClick={()=>track("learn")}><Icon name="teacher"/>{startPractice}</Link>
@@ -58,13 +58,13 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
     </div>
     <div className="kdh-hero-visual" aria-hidden="true">
      <div className="kdh-orbit kdh-orbit-a"/><div className="kdh-orbit kdh-orbit-b"/>
-     {teacher?<TeacherAvatar className="kdh-hero-portrait" profile={teacher.profile} decorative portrait/>:<img className="kdh-hero-portrait" src={oliviaPhoto} width="312" height="350" alt="" loading="eager" decoding="async"/>}
+     {teacher?<TeacherAvatar className="kdh-hero-portrait" profile={teacher.profile} decorative portrait/>:<img className="kdh-hero-portrait" src={oliviaPhoto} width="312" height="350" alt="" loading="eager" fetchPriority="high" decoding="async"/>}
     </div>
    </div>
    <div className="kdh-feature-column">
     <Link to="/chat" className="kdh-feature kdh-feature-friends" onClick={()=>track("friend")}>
      <span className="kdh-feature-copy"><small>{t("showcase29.badgeFriends")}</small><strong>{t("showcase29.friendsTitle")}</strong><span>{t("showcase29.desktop.friendsDesc")}</span></span>
-     <span className="kdh-feature-faces" aria-hidden="true">{FEATURE_FRIENDS.map(id=>{const person=CREW_FRIENDS.find(p=>p.id===id);return person?<img src={person.avatar} width="78" height="94" loading="lazy" decoding="async" alt="" key={id}/>:null})}</span>
+     <span className="kdh-feature-faces" aria-hidden="true">{FEATURE_FRIENDS.map(id=>{const person=CREW_FRIENDS.find(p=>p.id===id);return person?<img src={person.avatar} width="78" height="94" loading="lazy" fetchPriority="low" decoding="async" alt="" key={id}/>:null})}</span>
      <Arrow direction="right" className="kdh-feature-arrow"/>
     </Link>
     <Link to={"/games/"+featuredGame} className="kdh-feature kdh-feature-game" onClick={()=>track("play")}>
@@ -89,7 +89,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
    <div className="kdh-section-title"><h2>{t("continue")}</h2><span>{t("localOnly")}</span></div>
    <div className="kdh-resume-grid">
     {recents.map(recent=><Link key={recent.key} className="kdh-resume-card" to={recent.to}>
-     <span className="kdh-resume-icon">{recent.cover?<img src={recent.cover} alt=""/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
+     <span className="kdh-resume-icon">{recent.cover?<img src={recent.cover} alt="" width="50" height="50" loading="lazy"/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
      <span className="kdh-resume-copy"><strong>{recent.title}</strong><small>{recent.description}</small></span>
      <Arrow/>
     </Link>)}

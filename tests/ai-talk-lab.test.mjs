@@ -252,10 +252,15 @@ test("public discussion entry renders without capability checks; session page re
  const extras=source("web-spa/src/pages/LearnHubExtras.tsx");
  const app=source("web-spa/src/App.tsx");
  const ui=source("web-spa/src/labs/AiTalkLab.tsx");
- assert.match(entry,/data\?\.admin===true/);
+ const shared=source("web-spa/src/lib/adminDisplayAccess.ts");
+ assert.match(entry,/fetchAdminDisplayAccess\(\)/);
+ assert.match(entry,/admin:data,/);
+ assert.match(shared,/fetch\("\/api\/usage\/admin"/);
+ assert.match(shared,/typeof value\?\.admin!=="boolean"/);
+ assert.match(shared,/return value\.admin/);
  const card=entry.slice(entry.indexOf("export function AiTalkLabEntry("));
  assert.match(card,/return <Link className="crew-section-card crew-learn-tool" to="\/lab\/ai-talk">/);
- assert.doesNotMatch(card,/\ballowed\b|useAiTalkAvailability|fetch\(|useEffect\(|useState\(/);
+ assert.doesNotMatch(card,/\ballowed\b|useAiTalkAvailability|fetchAdminDisplayAccess|fetch\(|useEffect\(|useState\(/);
  assert.match(ui,/const access=useAiTalkAvailability\(\)/);
  assert.match(ui,/return access\.allowed\?<Playground/);
  assert.match(entry,/guest:config.enabled&&config.discussionSeconds===180/);
@@ -438,6 +443,7 @@ test("three-role scene waits for every socket and relays only bounded dialogue i
  f.frame(1,"Prosecution");f.complete(1);fire(f,1050);
  f.frame(2,"Defense");f.complete(2);fire(f,1050);
  f.frame(0,"Verdict");f.complete(0);
+ assert.ok(f.sockets.every(ws=>!ws.closed));fire(f,1050);
  assert.deepEqual(f.events.filter(e=>e[0]==="turn").map(e=>e[1]),[0,1,2,0]);
  assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
  assert.deepEqual(f.events.at(-1),["finished","Scene complete",true]);
@@ -503,10 +509,64 @@ test("two-role news scene runs without a human response and signs off",()=>{
   const actor=plan.steps[i].actor;
   assert.ok(f.sockets[actor].sent.at(-1).clientContent.turns[0].parts[0].text.includes(plan.steps[i].instruction));
   f.frame(actor,"Line "+i);f.complete(actor);
-  if(i+1<plan.steps.length)fire(f,1050);
+  fire(f,1050);
  }
  assert.deepEqual(f.events.filter(e=>e[0]==="turn").map(e=>e[1]),[0,1,0,1,0]);
  assert.ok(!f.events.some(e=>e[0]==="learner"));
  assert.deepEqual(f.events.at(-1),["finished","Scene complete",true]);
  assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
+});
+
+test("scene socket setup never includes other actors' private personality context",()=>{
+ const f=fixture("text",false,undefined,undefined,courtPlan);
+ f.s.options.roles.forEach((role,i)=>role.personality="PRIVATE_ACTOR_"+i);
+ openScene(f);
+ f.sockets.forEach((socket,i)=>{
+  const prompt=socket.sent[0].setup.systemInstruction.parts[0].text;
+  assert.ok(prompt.includes("PRIVATE_ACTOR_"+i));
+  for(let j=0;j<f.sockets.length;j++)if(j!==i)assert.ok(!prompt.includes("PRIVATE_ACTOR_"+j));
+ });
+ f.frame(0,"Public accusation");f.complete(0);fire(f,1050);
+ const relay=JSON.stringify(f.sockets[1].sent.at(-1));
+ assert.ok(relay.includes("Public accusation"));assert.doesNotMatch(relay,/PRIVATE_ACTOR_/);
+ f.s.stop();
+});
+
+test("final scene audio remains interruptible and a guest reaction does not replay the completed finale",()=>{
+ const plan={context:"Finale",steps:[{actor:0,instruction:"Open"},{actor:1,instruction:"Sign off"}]};
+ for(const mode of ["text","audio","cancel"]){
+  const f=fixture("text",false,undefined,undefined,plan,2);openScene(f);
+  f.frame(0,"Opening");f.complete(0);fire(f,1050);
+  f.frame(1,"Final line");f.complete(1);
+  assert.ok(f.sockets.every(ws=>!ws.closed));
+  if(mode==="text"){
+   assert.equal(f.s.submitInterruptionText("One more thing"),true);
+   assert.match(lastPrompt(f,1),/One more thing/);
+  }else{
+   assert.equal(f.s.holdLearner(),true);
+   if(mode==="audio"){
+    assert.equal(f.s.submitAudio(new Int16Array(6400).fill(1000)),true);
+    assert.ok(f.sockets[1].sent.some(m=>m.realtimeInput?.audio));
+    f.message(1,{serverContent:{inputTranscription:{text:"One more thing"}}});
+   }else f.s.cancelLearner();
+  }
+  assert.ok(f.events.some(e=>e[0]==="cutPlayback"));
+  if(mode!=="cancel"){
+   f.frame(1,"Guest acknowledged");f.complete(1);
+   assert.ok(f.sockets.every(ws=>!ws.closed));fire(f,1050);
+   assert.deepEqual(f.events.filter(e=>e[0]==="learner").map(e=>e[1]),["One more thing"]);
+  }else assert.equal(f.events.filter(e=>e[0]==="learner").length,0);
+  assert.equal(f.sockets.flatMap(ws=>ws.sent).filter(m=>m.clientContent?.turns[0].parts[0].text.includes("Scene direction: Sign off")).length,1);
+  assert.ok(f.sockets.every(ws=>ws.closed));
+  assert.equal(f.timers.size,0);
+  assert.deepEqual(f.events.at(-1),["finished","Scene complete",true]);
+ }
+});
+test("stopping during the final playback drain closes every socket without a false completion",()=>{
+ const f=fixture("text",false,undefined,undefined,{context:"Finale",steps:[{actor:0,instruction:"Open"},{actor:1,instruction:"End"}]},2);openScene(f);
+ f.frame(0,"Open");f.complete(0);fire(f,1050);
+ f.frame(1,"Ending");f.complete(1);
+ f.s.stop();
+ assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
+ assert.deepEqual(f.events.at(-1),["finished","Stopped",false]);
 });

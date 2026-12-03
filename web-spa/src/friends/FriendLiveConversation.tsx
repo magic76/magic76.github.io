@@ -57,23 +57,17 @@ import "./friendCallFocus.css";
 
 export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:ShortPost|null;postUnavailable:boolean}){
  const [guestStarted,setGuestStarted]=useState(false);
-  const [pendingTextStart,setPendingTextStart]=useState(false);
-  const [guestVerified,setGuestVerified]=useState(false);
  const [showCallOptions,setShowCallOptions]=useState(false);
  const {enabled:translationEnabled,toggle:toggleTranslation}=useCallTranslationPreference();
  const bubbleEffectiveRef=useRef(false);
  const {t,i18n:locale}=useTranslation(["friends","voice"]);const english=locale.language==="en";
  const [params]=useSearchParams();
- const textFirst=params.get("chat")==="text";
- const textParams=new URLSearchParams(params);textParams.set("chat","text");
- const textHref="/friend/live?"+textParams.toString();
-  const voiceParams=new URLSearchParams(params);voiceParams.delete("chat");
   useEffect(()=>{clearLegacyFriendChats()},[]);
  const textStage=useRef<HTMLElement|null>(null);
  const navigate=useNavigate(),closingRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false);
  const friend=getCrewFriend(params.get("id"));
  const bubbleEntry=params.get("entry")==="bubble"&&params.get("from")==="home";
- const homeFirstAction=params.get("from")==="home"&&HOME_FRIEND_IDS.includes(params.get("id")||"")&&!shortsPost&&!textFirst&&!geminiKey();
+ const homeFirstAction=params.get("from")==="home"&&HOME_FRIEND_IDS.includes(params.get("id")||"")&&!shortsPost&&!geminiKey();
  const intent=shortsPost?null:conversationIntent(params.get("intent"),"friend");
  const urlHook=params.get("hook");
  const shortsHook=shortsPost&&isShortsHook(urlHook)?urlHook:null;
@@ -97,12 +91,13 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   let active=true;
   if(selectedQuote){
    void loadQuoteText(locale.language,selectedQuote.id).then(text=>{
-    if(active)setQuoteText(text?{id:selectedQuote.id,language:locale.language,text}:null);
+    if(active)setQuoteText({id:selectedQuote.id,language:locale.language,text:text||""});
    });
   }
   return()=>{active=false};
  },[selectedQuote?.id,locale.language]);
- const dailyQuoteStarter=selectedQuote&&quoteText?.id===selectedQuote.id&&quoteText.language===locale.language
+ const quotePending=Boolean(selectedQuote&&(quoteText?.id!==selectedQuote.id||quoteText?.language!==locale.language));
+ const dailyQuoteStarter=selectedQuote&&!quotePending&&quoteText?.text
   ?t("dailyQuoteStarter",{quote:quoteText.text}):undefined;
  const dailyFortuneStarter=dailyFortune?t("dailyFortuneStarter"):undefined;
  const fortuneContinue=dailyHandoff?t("dailyFortuneContinue"):undefined;
@@ -130,8 +125,8 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   const scopedSystem=gameRoundContext(system+(scenePrompt?"\n"+scenePrompt:""),"friend:"+friend.id);
   return {
    system:scopedSystem+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
-  openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,languageDirective,shortsPost:!!shortsPost,
-   shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||conversationOpening(intent,"friend"),
+  openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
+   shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||(dailyQuoteStarter||dailyTopicStarter? "Start a natural discussion of this app-selected topic, without speaking on behalf of the learner: "+(dailyQuoteStarter||dailyTopicStarter):"")||conversationOpening(intent,"friend"),
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall}),
   };
  };
@@ -142,7 +137,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   createPlaybackRoute:separatePlayback?createElementPlayback:undefined,
   separateCaptureContext:separatePlayback,
   rememberPlaybackVolume:true,recoveryCaptionScope:JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language]),
-  pageKey:"friend-"+sessionId,title:"Koolo 朋友 · "+friend.name,
+  pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
   ...resolveSessionContext(),resolveSessionContext,languageDirective,
   voice:normalizeLiveVoice(friend.voice),language,nativeLanguage,teacherReport:false,
   // URL-scoped comparison: the existing voice WS, never a second ASR request.
@@ -190,18 +185,18 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   try{await live.stop(true)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"))}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
- useEffect(()=>{if(textFirst||!geminiKey()||shortsPost)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,textFirst,shortsPost]);
+ useEffect(()=>{if(!geminiKey()||shortsPost||dailyLookupPending||quotePending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,shortsPost,dailyLookupPending,quotePending]);
  useFriendBodyTheme(false);
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  useAuxiliaryLiveSession(active,false);
  useFriendVoiceTheme(!active);
  const interruptedCaptions=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
- const reopenGuestGate=()=>{setGuestVerified(false);setGuestStarted(false);setPendingTextStart(false)};
+ const reopenGuestGate=()=>setGuestStarted(false);
  const needsKey=live.state==="error"&&live.errorKind==="key";
  const friendVisualState=live.state==="listening"&&["processing","recovering","no-transcript","no-reply"].includes(live.voicePhase)?"waiting":live.state==="requesting-mic"?"connecting":live.state==="reporting"?"waiting":needsKey?"idle":live.state;
  const friendVoiceStatus=t(friendVoiceStatusKey(live.state,live.voicePhase,needsKey,active,live.micEnabled,live.muted),{name:friend.name});
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
- const composerDock=useCallComposerDock(voiceConnected&&!textFirst&&!shortsPost);
+ const composerDock=useCallComposerDock(voiceConnected);
  const voiceMuteProps=voiceConnected
   ?{volume:live.volume,onVolume:live.setVolume}:null;
  useFriendTextViewport(true,textStage);
@@ -218,17 +213,16 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
   if(applied||(!connected&&!pending))setActiveFriendChatMode(chosen);
   setModeNote(applied?t("chatModeChanged"):t("chatModeSavedNext"));
  };
- const showHomeStarters=fromHome&&!live.micEnabled&&(textFirst||active)&&live.turns.length===0;
+ const showHomeStarters=fromHome&&voiceConnected&&live.turns.length===0;
  const homeTopic=showHomeStarters?getHomeChatTopic(friend.id,language):undefined;
  const homeStarters=showHomeStarters?(homeTopic
   ?[t("home:chatChoices.about",{topic:homeTopic.title}),t("home:chatChoices.fresh")]
   :[t("home:chatChoices.funny"),t("home:chatChoices.casual")]):[];
- const voiceStart=<>
+ const voiceStart=!active&&(dailyLookupPending||quotePending)?<p role="status">{t("friendLive.preparingPost")}</p>:<>
   {shortsPost&&geminiKey()&&live.state==="idle"?<p className="friend-shorts-start-hint" role="status">{t("home:shorts.startVoiceHint",{name:friend.name})}</p>:null}
-  {!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" learningFeedback precall friendMemory={undefined} textEntry={textFirst} autoTextOnVerified={textFirst&&(pendingTextStart||Boolean(dailyHandoff&&fortuneContinue))}
-    onVerificationChange={setGuestVerified} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);await live.start(grant)}} onTextGrant={async grant=>{setGuestStarted(true);setPendingTextStart(false);await live.start(grant,true)}}/>
-   :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} textFallback={textHref} onUseText={reopenGuestGate}/>
-   :textFirst&&!active&&live.state!=="error"?null:<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?(live.micEnabled?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button}/>:<button type="button" className="friend-unified-end" onClick={()=>void endAndReturn()}>{t("callCaptions.hangUp")}</button>):<LiveControls live={live} textFallback={textFirst?undefined:textHref} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}
+  {!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" learningFeedback precall friendMemory={undefined} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);await live.start(grant)}}/>
+   :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate}/>
+   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button}/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}
  </>;
  return <>
   <header className="app-header"><div className="shell inner">
@@ -238,7 +232,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
    <div className="friend-call-header-actions"><span className="status connected" data-setup={needsKey||undefined} data-state={friendVisualState} role="status" aria-live="polite"><i className="status-dot"/><span>{friendVoiceStatus}</span></span>{shortsPost&&voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps} compact/>}<FriendCallMenuTrigger active={true} open={showCallOptions} label={t("callCaptions.more")} onToggle={()=>setShowCallOptions(v=>!v)}/></div>
   </div></header>
   <main className="session-shell friend-live-page">
-   <div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className={"live-stage friend-live-stage"+(active||interruptedCaptions?" friend-phone-stage":" friend-precall-stage")+(active&&shortsPost?" friend-shorts-voice-compact":"")+(textFirst?" friend-text-first-stage":"")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:friend.name})}>
+   <div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className={"live-stage friend-live-stage"+(active||interruptedCaptions?" friend-phone-stage":" friend-precall-stage")+(active&&shortsPost?" friend-shorts-voice-compact":"")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:friend.name})}>
     <div className="live-identity">
      <div className="friend-voice-avatar-anchor">
       <div ref={portraitRef} className={"friend-live-avatar "+(live.state==="speaking"?"speaking":"")} data-state={friendVisualState} data-voice-connected={voiceConnected||undefined} data-output-muted={(voiceConnected&&live.volume===0)||undefined}><FriendAvatar friend={friend}/></div>
@@ -247,7 +241,6 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
      <h1>{friend.name}</h1><ConversationSummary role="friend" language={language} mode={friendChatMode} pace={pace} onOpen={()=>setShowCallOptions(true)}/><p>{english?friend.bioEn:friend.bioZh}</p><p className="friend-live-role-promise">{t("liveRolePromise")}</p>
     </div>
     {sceneLabel&&!active?<p className="crew-friend-daily-preview">{sceneLabel}</p>:null}
-    {textFirst&&!active?<div className="friend-text-first-intro"><h1>{t("friendLive.textChat")}</h1><Link to={"/friend/live?"+voiceParams.toString()}>{t("friendLive.useVoice")}</Link></div>:null}
     {homeFirstAction?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
     {shortsPost?<section className="friend-live-post" aria-label="Koolo Shorts">
       <img src={shortsPost.image} alt={shortsPost.imageAlt} loading="lazy" decoding="async"/>
@@ -273,25 +266,23 @@ export function FriendLiveConversation({shortsPost,postUnavailable}:{shortsPost:
     </div>
     {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={friend.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>:null}
     </FriendCallMenu>
-    {(textFirst||!shortsPost)&&!homeFirstAction?voiceStart:null}
+    {!shortsPost&&!homeFirstAction?voiceStart:null}
     {guestStarted&&live.state!=="ended"&&live.state!=="error"&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
     {live.state==="listening"&&(live.voicePhase==="no-transcript"||live.voicePhase==="no-reply")?
      <div className="live-recovery" role="status">
       <span>{live.voicePhase==="no-transcript"?t("friendLive.noTranscript"):t("friendLive.noReply")}</span>
-      {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,!live.micEnabled,true))}>{t("controls.reconnect")}</button>:null}
+      {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,false,true))}>{t("controls.reconnect")}</button>:null}
      </div>:null}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
     {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
      speaking={live.state==="speaking"} suggestions={replyHints.groups.at(-1)||[]} suggestionsEnabled={replyHints.enabled}/>:null}
-    {/* Keep the sticky keyboard out of voice pre-call; its two gate buttons need the full width and height. */}
-    {(textFirst||active)&&<FriendUnifiedComposer live={live} hasKey={!!geminiKey()} focusOnMount={params.get("chat")==="text"}
-     verificationReady={guestVerified} onVerificationNeeded={textFirst?()=>setPendingTextStart(true):undefined}
-     {...composerDock.composerProps} blocked={dailyLookupPending} autoStarter={dailyHandoff&&textFirst?fortuneContinue:undefined}
+    {/* Keyboard input belongs to the connected voice session only. */}
+    {(active||interruptedCaptions)&&<FriendUnifiedComposer live={live}
+     {...composerDock.composerProps} blocked={dailyLookupPending}
      starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,sceneStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
     <p className="friend-live-footnote">{t("friendLive.footnote")}</p>
    </section>{active&&live.micEnabled&&<DesktopLivePanel kind="friend" label={friend.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>
   </main>
  </>;
 }
-

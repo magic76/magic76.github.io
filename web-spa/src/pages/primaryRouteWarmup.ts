@@ -1,10 +1,11 @@
 import {loadUiNamespace} from "../i18n";
+import {preloadLiveResources} from "../lib/runtime";
 
 // Only adjacent destinations are warmed. Import expressions stay route-local lazy.
 const neighbors={
- "/":["/chat","/learn"],
+ "/":["/learn","/chat"],
  "/chat":["/","/learn"],
- "/learn":["/chat","/explore"],
+ "/learn":["/","/chat","/explore"],
  "/explore":["/learn","/me"],
  "/me":["/explore","/"]
 } as const;
@@ -17,6 +18,21 @@ const loadRoute:Record<string,()=>Promise<unknown>>={
  "/explore":()=>import("./ExploreSectionPage"),
  "/me":()=>import("./MeSectionPage")
 };
-export function warmAdjacentPrimaryRoutes(path:PrimaryTab){
- return Promise.all(primaryRouteWarmupTargets(path).map(target=>loadRoute[target]()));
+export async function warmAdjacentPrimaryRoutes(path:PrimaryTab){
+ const targets=primaryRouteWarmupTargets(path);
+ if(path==="/learn"){
+  // Scheduled by SectionFrame only after the current page paints and network guards pass.
+  preloadLiveResources();
+  // Prepare the shared voice catalog; don't import both large call pages speculatively.
+  void loadUiNamespace("voice").catch(()=>{});
+ }
+ // Prioritize the main learning journey in both directions without blocking other routes on failure.
+ if(path==="/"||path==="/learn"){
+  const [first,...rest]=targets;
+  try{await loadRoute[first]()}catch(error){
+   await Promise.allSettled(rest.map(target=>loadRoute[target]()));throw error;
+  }
+  return Promise.all(rest.map(target=>loadRoute[target]()));
+ }
+ return Promise.all(targets.map(target=>loadRoute[target]()));
 }

@@ -7,7 +7,7 @@ import "./homeLayout2.css";
 
 export type HomeMode="chat"|"learn"|"fortune"|"play";
 export const HOME_MODES:readonly {id:HomeMode;icon:IconName;label:string;to:string;entry:"friend"|"learn"|"fortune"|"play"}[]=[
- {id:"chat",icon:"chat",label:"chat",to:"/friend/live?id=zoe&from=home&chat=text",entry:"friend"},
+ {id:"chat",icon:"chat",label:"chat",to:"/friend/live?id=zoe&from=home",entry:"friend"},
  {id:"learn",icon:"teacher",label:"teacher",to:"/teacher/live?lesson=daily_u1_l1",entry:"learn"},
  {id:"fortune",icon:"fortune",label:"fortune",to:"/fortune/reading?mode=tarot",entry:"fortune"},
  {id:"play",icon:"play",label:"play",to:"/games/1a2b",entry:"play"}

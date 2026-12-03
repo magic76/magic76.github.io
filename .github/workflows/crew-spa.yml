@@ -1,26 +1,17 @@
 name: Crew SPA build
 
 on:
-  push:
-    branches:
-      - master
-    # A generated crew-app-only commit needs no second CI build.
-    paths-ignore:
-      - "crew-app/**"
-      - "docs/**"
-      - "**/AGENTS.md"
-  # Feature and fix branches are validated once when opened/updated as PRs.
+  # Cloudflare Pages builds master directly. GitHub Actions only validates PRs.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
-# Cancel checks for old PR heads, but never interrupt master publishing.
+# Cancel superseded checks for the same PR; never cancel another PR.
 concurrency:
-  # All master pushes share one lane; each PR retains its own independently cancellable lane.
-  group: crew-spa-${{ github.event_name == 'push' && 'master' || github.event.pull_request.number }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: crew-spa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -29,7 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event_name == 'push' && github.ref_name || github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
           fetch-depth: 2
       - name: Classify exact PR diff (trusted base)
         id: route
@@ -134,47 +126,9 @@ jobs:
       - run: npm run check:bundle
         if: steps.route.outputs.mode != 'docs' && steps.route.outputs.mode != 'phrases'
       # Production adapter validation follows the actual changed files, not branch names.
-      # Keep the legacy web build above until the publishing migration is verified.
+      # The web build above is local CI validation only; never publish its output.
       - name: Validate Cloudflare deployment when relevant
         if: github.event_name == 'pull_request' && steps.route.outputs.cloudflare == 'true'
         run: |
           npm run build:cloudflare
           npm run test:cloudflare
-      - name: Commit Crew Pages build
-        if: steps.route.outputs.mode != 'docs' && (github.event_name == 'push' && github.ref_name == 'master')
-        env:
-          KOOLO_PUBLISH_STAGE: ${{ vars.KOOLO_PUBLISH_STAGE }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Generated hashed assets cannot be safely rebased across distinct builds.
-          # A newer master push has its own queued run, so skip stale output.
-          git fetch origin master
-          source_head="$(git rev-parse HEAD)"
-          if [ "$source_head" != "$(git rev-parse origin/master)" ]; then
-            echo "Skipping superseded build: master moved while tests ran"
-            exit 0
-          fi
-          git add -A crew-app package-lock.json
-          if git diff --cached --quiet; then
-            echo "Crew build already current"
-          else
-            git commit -m "build: update Crew SPA"
-            if bash scripts/stage-publisher.sh spa; then
-              exit 0
-            else
-              stage_status=$?
-              [[ "$stage_status" == 3 ]] || exit "$stage_status"
-            fi
-            if ! git push origin HEAD:master; then
-              git fetch origin master
-              if git merge-base --is-ancestor "$source_head" origin/master &&
-                 [ "$source_head" != "$(git rev-parse origin/master)" ]; then
-                echo "Master moved while publishing; latest master run will rebuild"
-              else
-                echo "::error::Publish failed without a superseding master commit"
-                exit 1
-              fi
-            fi
-          fi
-      # Generated Pages output is committed on master. No duplicate CI artifact.

@@ -175,7 +175,7 @@ export function ShortsPage(){
       <Link className="crew-short-image" to={shortsChatUrl(post,undefined,0)}
        aria-label={t("shorts.chatThis",{name:post.friendName})}
        onClick={()=>{trackUsageEvent("shorts_hook_click","shorts_feed");chatClick("shorts_feed")}}>
-       <img src={post.image} alt={post.imageAlt} loading={index>1?"lazy":"eager"} decoding="async"
+       <img src={post.image} alt={post.imageAlt} style={{aspectRatio:"3 / 4"}} loading={index>0?"lazy":"eager"} decoding="async"
         onError={event=>{
          const node=event.currentTarget;
          if(node.dataset.fallback)return;
@@ -183,11 +183,11 @@ export function ShortsPage(){
          node.src="/assets/friends/crew_friend_"+post.friendId+".webp";
         }}/>
        <span className="crew-short-photo-bottom">
-        <span className="crew-short-friend"><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" loading="lazy"/><strong>{post.friendName}</strong></span>
+        <span className="crew-short-friend"><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" width="42" height="42" loading="lazy"/><strong>{post.friendName}</strong></span>
         <span className="crew-short-primary-cta">{t("shorts.chatThis",{name:post.friendName})} <Arrow direction="right"/></span>
        </span>
       </Link>
-      <Link className="crew-short-profile-link" to={"/teacher/shorts/"+post.friendId} aria-label={post.friendName+" profile"} onClick={saveProfileReturn}><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" loading="lazy"/><span>{post.friendName} <Arrow direction="right"/></span></Link>
+      <Link className="crew-short-profile-link" to={"/teacher/shorts/"+post.friendId} aria-label={post.friendName+" profile"} onClick={saveProfileReturn}><img src={"/assets/friends/crew_friend_"+post.friendId+".webp"} alt="" width="42" height="42" loading="lazy"/><span>{post.friendName} <Arrow direction="right"/></span></Link>
       <div className="crew-short-actions">
        <button type="button" className={"crew-short-like"+(celebratingLike===post.id?" is-celebrating":"")}
         aria-label={t("shorts.like")} title={t("shorts.like")}

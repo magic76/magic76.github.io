@@ -81,7 +81,8 @@ test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed
  assert.ok(hub.indexOf("<CurrentTeacherCard/>")<hub.indexOf("<LearnHubExtras tools="));
  assert.ok(hub.indexOf("<LearnHubExtras tools=")<hub.indexOf("<LearningFocusCard/>"));
  assert.ok(hub.indexOf("<LearningFocusCard/>")<hub.indexOf("<LearningSnapshot compact/>"));
- assert.match(hub,/<details className="crew-learn-progress-details">/);
+ assert.match(hub,/<details className="crew-learn-progress-details" onToggle=\{event=>setProgressOpen\(event.currentTarget.open\)\}>/);
+ assert.match(hub,/\{progressOpen&&<div className="crew-learn-progress-content">/);
  assert.match(hub,/<summary>\{tTeacher\("my\.kicker"\)\}<\/summary>/);
  assert.match(picker,/<button[^>]+className="crew-learn-teacher-pick"[^>]+onClick=\{\(\)=>setPicker\(true\)\}/);
  assert.match(picker,/<TeacherProfilePicker onClose=\{closePicker\}/);
@@ -108,7 +109,7 @@ test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed
 test("Issue 811 reuses the existing plan and shows compact lesson/review counts",()=>{
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const snapshot=read("web-spa/src/teacher/LearningSnapshot.tsx");
- assert.match(hub,/<details className="crew-learn-progress-details">[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>[\s\S]*?<\/details>/);
+ assert.match(hub,/<details className="crew-learn-progress-details"[^>]*>[\s\S]*?\{progressOpen&&<div[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>[\s\S]*?<\/details>/);
  assert.match(snapshot,/COURSE_LESSONS\.length/);
  assert.match(snapshot,/dueDeckItems\(deck\)/);
  assert.match(snapshot,/to="\/teacher\/phrasebook\?view=review&due=1"/);
@@ -157,7 +158,7 @@ test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const icons=read("web-spa/src/components/Icon.tsx");
  for(const name of ["messages-square","audio-lines","book-open"])assert.ok(icons.includes('"'+name+'":<'));
  const css=read("web-spa/src/pages/crewSections.css");
- const rule=css.match(/\.crew-learn-teacher-shortcuts a svg,\.crew-learn-daily-speaking svg\{([^}]+)\}/)[1];
+ const rule=css.match(/\.crew-learn-teacher-shortcuts a svg\{([^}]+)\}/)[1];
  for(const style of ["fill:none","stroke:currentColor","stroke-width:1.8","stroke-linecap:round","stroke-linejoin:round","background:var(--accent-soft)"])assert.ok(rule.includes(style),style);
 });
 
@@ -174,4 +175,15 @@ test("AI pronunciation breathes only its decorative border and respects reduced 
  for(const declaration of ["position:absolute","border-radius:inherit","pointer-events:none","animation:crew-pronunciation-breathe 3s ease-in-out infinite"])assert.ok(frame.includes(declaration),declaration);
  assert.match(css,/@keyframes crew-pronunciation-breathe\{0%,100%\{opacity:\.15\}50%\{opacity:\.75\}\}/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\s*\.crew-section-learn :is\(\.crew-learn-teacher-shortcuts a,\.crew-learn-tool\)\[href\$="\/teacher\/pronunciation"\]::after\{animation:none;opacity:\.35\}/);
+});
+
+test("learning hub defers heavy progress and course recommendation without the retired daily study module",()=>{
+ const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
+ const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
+ assert.doesNotMatch(hub,/from "\.\.\/teacher\/(LearningFocusCard|LearningSnapshot)"/);
+ assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningFocusCard"\)/);
+ assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningSnapshot"\)/);
+ assert.doesNotMatch(extras,/from "\.\.\/teacher\/(courseProgress|DailySelfStudyPanel)"/);
+ assert.match(extras,/useEffect\(\(\)=>\{[\s\S]*?import\("\.\.\/teacher\/courseProgress"\)/);
+ assert.doesNotMatch(extras,/DailySelfStudyPanel|crew-learn-daily-speaking/);
 });

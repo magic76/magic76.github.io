@@ -1,16 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
 import {onRequestGet,onRequestPost} from "../functions/api/guest/token.js";
 import {onTextRequest} from "../workers/guest-trial/text-chat.mjs";
 import {createGuestTicket} from "../server/crew-guest-ticket.mjs";
-import {ensureFreeQuotaTables,freeQuotaDay} from "../server/free-quota.mjs";
+import {freeQuotaDay} from "../server/free-quota.mjs";
 
 const origin="https://www.3sssi.com",uid="11111111-1111-4111-8111-111111111111";
 const uid2="22222222-2222-4222-8222-222222222222";
 function setup(){
  const sql=new DatabaseSync(":memory:");
  sql.exec("CREATE TABLE crew_guest_usage(user_id TEXT PRIMARY KEY,used INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL);CREATE TABLE crew_guest_ticket_claims(nonce TEXT PRIMARY KEY,user_id TEXT NOT NULL,claimed_at INTEGER NOT NULL)");
+ for(const name of ["0012_free_daily_quotas.sql","0093_runtime_schema.sql"])sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
  const db={prepare(query){
   const st=sql.prepare(query);
   const bound=(args)=>({async run(){return {meta:{changes:Number(st.run(...args).changes)}}},async first(){return st.get(...args)||null}});
@@ -22,14 +24,13 @@ function setup(){
  return {db,env,sql,request,ticket};
 }
 test("daily anonymous and member voice quotas, shared cap, refunds and Taipei reset",async()=>{
- const {db,env,sql,request,ticket}=setup();
+ const {env,sql,request,ticket}=setup();
  const oldFetch=globalThis.fetch,oldNow=Date.now;
  let now=Date.parse("2026-11-24T12:00:00Z"),fail=false;
  Date.now=()=>now;
  globalThis.fetch=async url=>String(url).includes("siteverify")?Response.json({success:true,hostname:"www.3sssi.com",action:"crew-guest-trial"}):fail?new Response("",{status:503}):Response.json({name:"ephemeral-test-token"});
  const voice=(body={},ip)=>onRequestPost({request:request({challengeToken:"test-challenge-token",...body},ip),env});
  try{
-  await ensureFreeQuotaTables(db);
   assert.equal(freeQuotaDay(),"2026-11-24");
   for(let i=0;i<3;i++){assert.equal((await voice()).status,200);now+=301000}
   assert.equal((await (await voice()).json()).code,"ALREADY_USED");
@@ -52,7 +53,7 @@ test("daily anonymous and member voice quotas, shared cap, refunds and Taipei re
 });
 
 test("text member quota shared across devices, guest separate, forged proof, cap and refund",async()=>{
- const {db,env,sql,request,ticket}=setup();
+ const {env,sql,request,ticket}=setup();
  const oldFetch=globalThis.fetch,oldNow=Date.now;
  let now=Date.parse("2026-11-24T12:00:00Z"),fail=false;
  Date.now=()=>now;
@@ -63,7 +64,6 @@ test("text member quota shared across devices, guest separate, forged proof, cap
  const send=async(sessionToken,ip,id)=>{now+=5000;return call({action:"send",sessionToken,system:"Teach English",messages:[{role:"user",text:"hello"}],...(id?{authTicket:await ticket(id)}:{})},ip)};
  const a="203.0.113.1",b="203.0.113.2";
  try{
-  await ensureFreeQuotaTables(db);
   const x=await (await start(a,uid)).json(),y=await (await start(b,uid)).json();
   assert.equal(x.dailyLimit,50);assert.equal(y.remaining,50);
   assert.equal((await send(x.sessionToken,a,uid2)).status,401);
@@ -90,7 +90,7 @@ test("text member quota shared across devices, guest separate, forged proof, cap
 });
 
 test("discussion pair shares personal and global voice allowance, refunds failure and shares text quota",async()=>{
- const {db,env,sql,request,ticket}=setup();
+ const {env,sql,request,ticket}=setup();
  const worker=(await import("../workers/guest-trial/worker.mjs")).default;
  const oldFetch=globalThis.fetch;
  let minted=0,failAt=0,issued=[];
@@ -107,7 +107,6 @@ test("discussion pair shares personal and global voice allowance, refunds failur
  const voice=(path="discussion",body={},ip,bindings)=>post(path,{challengeToken:"test-challenge-token",...body},ip,bindings);
  const total=()=>sql.prepare("SELECT used FROM crew_guest_voice_daily WHERE day=?").get(freeQuotaDay())?.used||0;
  try{
-  await ensureFreeQuotaTables(db);
   assert.equal((await (await onRequestGet({request:request(),env})).json()).discussionSeconds,180);
   sql.exec("UPDATE crew_free_quota_policy SET voice_cap=1");
   assert.equal((await (await voice()).json()).code,"DAILY_LIMIT");assert.equal(minted,0);assert.equal(total(),0);

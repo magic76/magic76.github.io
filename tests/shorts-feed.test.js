@@ -31,7 +31,7 @@ test("Crew Shorts v1 ships external feed and switchable CDN config",()=>{
  assert.doesNotMatch(page,/onClick=\{\(\)=>setCount\(x=>x\+6\)\}/);
  assert.match(loader,/export function shuffleShortsPosts/);
  assert.match(loader,/const shuffled=\[\.\.\.posts\]/);
- assert.match(page,/loading=\{index>1\?"lazy":"eager"\}/);
+ assert.match(page,/loading=\{index>0\?"lazy":"eager"\}/);
  assert.match(page,/shortsChatUrl\(post,undefined,0\)/);
  assert.match(loader,/fetch\(url,\{signal,cache:"no-cache"\}\)/);
  assert.match(loader,/FIRST_PARTY_PHOTO/);

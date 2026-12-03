@@ -15,7 +15,7 @@ test("game route diagnostics observe successful mounts without adding any reload
  const diag=read("web-spa/src/analytics/gameRouteDiagnostics.tsx");
  const boundary=read("web-spa/src/components/RouteErrorBoundary.tsx");
  assert.match(app,/<GameRouteMonitor pathname=\{pathname\}>/);
- for(const name of ["CrewPlayHubPage","FriendGomokuPage","NumberGamePage","TabooGamePage","CrazyCourtPage","WerewolfPage","NonsenseChampionshipPage","CrewPlayGamePage"]){
+ for(const name of ["CrewPlayHubPage","FriendGomokuPage","NumberGamePage","TabooGamePage","CrazyCourtPage","NonsenseLiveNewsPage","CrewPlayGamePage"]){
   assert.ok(app.includes("<GameRouteReady/><"+name+"/>"),name);
  }
  assert.match(diag,/setTimeout\([\s\S]*"stalled"/);
@@ -39,4 +39,13 @@ test("retired truth news game has no hub entry or lazy component and old route r
  assert.ok(app.includes('<Route path="/games/truth-news" element={<Navigate to="/games" replace/>}/>'));
  assert.equal(fs.existsSync("web-spa/src/games/TruthNewsPage.tsx"),false);
  assert.equal(fs.existsSync("web-spa/src/games/truth-news.css"),false);
+});
+
+test("retired werewolf is redirected and its dedicated source is removed",()=>{
+ const app=read("web-spa/src/App.tsx");
+ assert.doesNotMatch(read("web-spa/src/games/CrewPlayHubPage.tsx"),/werewolf/i);
+ assert.doesNotMatch(app,/WerewolfPage/);
+ assert.ok(app.includes('<Route path="/games/werewolf" element={<Navigate to="/games" replace/>}/>'));
+ for(const name of ["WerewolfPage.tsx","werewolf.css","werewolfAI.ts","werewolfEngine.ts","werewolfLive.ts","werewolfPresentation.ts","wolfDebatePlan.ts"])assert.equal(fs.existsSync("web-spa/src/games/"+name),false,name);
+ assert.doesNotMatch(read("web-spa/src/games/RoleScene.tsx"),/werewolf|allowJoin|onLine/);
 });

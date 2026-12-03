@@ -63,7 +63,9 @@ function harness({
     setVolume(value) { this.volume = value; }
     getDurationMs() { return 1000; }
   }
+  const events = new EventTarget();
   const window = {
+    addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
     CrewLive: { Session }, CrewTeacherReport: teacherReport,
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {},
@@ -77,6 +79,9 @@ function harness({
       ingestStudentReport: () => {}, personalMemoryEnabled: () => false,
     },
     "../teacher/speakingLevelMemory": { effectiveSpeakingLevel: () => "beginner" },
+    "./promptInspection": { promptSetupObserver: () => undefined },
+    "./adminLiveModel": { resolveAdminLiveModel: async () => null },
+    "./characterVoices": { resolveCharacterVoice: async (_role,voice) => voice },
     "./turnTiming": { turnTimingForLevel: () => undefined },
     "../lib/runtime": {
       geminiKey: () => "test-key",
@@ -97,6 +102,10 @@ function harness({
   return {
     sessions, saved, callsToEnsureLive: () => callsToEnsureLive,
     render(changes) { Object.assign(config, changes); cursor = effects = 0; return exports.useLiveSession({ ...config }); },
+    pageEvent(type, persisted = true) {
+      const event = Object.assign(new Event(type), { persisted });
+      events.dispatchEvent(event);
+    },
     unmount() { for (const cleanup of cleanups) cleanup?.(); },
   };
 }
@@ -173,6 +182,63 @@ test("unmount during session startup closes the acquired session exactly once", 
   await start;
   assert.deepEqual(app.sessions[0].stops, ["page-leave"]);
   assert.equal(app.render().state, "requesting-mic");
+});
+
+test("returning to an idle cached page permits a fresh manual call", async () => {
+  const app = harness(), live = app.render();
+  app.pageEvent("pagehide");
+  app.pageEvent("pageshow", false);
+  await live.start();
+  assert.equal(app.callsToEnsureLive(), 0);
+  app.pageEvent("pageshow");
+  assert.equal(app.render().state, "idle");
+  assert.equal(app.callsToEnsureLive(), 0);
+  await live.start();
+  assert.equal(app.render().state, "listening");
+  await live.stop();
+});
+
+test("restoring an active call waits for release and does not resume the old microphone", async () => {
+  const releasing = deferred();
+  const app = harness({ stopSession: () => releasing.promise }), live = app.render();
+  await live.start();
+  const old = app.sessions[0], turn = { input: "hello", output: "hi" };
+  old.options.onTranscriptTurn(turn, [turn]);
+  app.pageEvent("pagehide");
+  app.pageEvent("pageshow");
+  assert.equal(app.render().state, "ending");
+  await live.start();
+  assert.equal(app.sessions.length, 1);
+  releasing.resolve();
+  await new Promise(setImmediate);
+  assert.equal(app.render().state, "ended");
+  assert.equal(app.render().micEnabled, false);
+  assert.deepEqual(old.stops, ["page-leave"]);
+  assert.equal(app.saved.length, 1);
+  await live.start();
+  old.options.onTerminal({ state: "error" });
+  assert.equal(app.render().state, "listening");
+  assert.equal(app.sessions.length, 2);
+  await live.stop();
+});
+
+test("a cached page cannot finish an obsolete startup or revive an unmounted hook", async () => {
+  const runtime = deferred(), app = harness({ ensureLive: () => runtime.promise }), live = app.render();
+  const pending = live.start();
+  app.pageEvent("pagehide");
+  app.pageEvent("pageshow");
+  runtime.resolve();
+  await pending;
+  assert.equal(app.sessions.length, 0);
+  await live.start();
+  app.pageEvent("pagehide");
+  app.pageEvent("pageshow");
+  app.unmount();
+  app.pageEvent("pageshow");
+  await new Promise(setImmediate);
+  await live.start();
+  assert.deepEqual(app.sessions.map(session => session.stops), [["page-leave"]]);
+  assert.equal(app.callsToEnsureLive(), 2);
 });
 
 test("a deferred report retains the ended session's config and leaves the new call UI alone", async () => {

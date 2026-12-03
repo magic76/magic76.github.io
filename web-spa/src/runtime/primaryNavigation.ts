@@ -13,6 +13,7 @@ export function schedulePrimaryRouteWarmup(load:()=>Promise<unknown>,route="defa
  let cancelled=false;
  let idle:number|undefined;
  let timer:number|undefined;
+ let frame:number|undefined;
  const warm=()=>{
   if(cancelled||warmState[route]||!mayWarm())return;
   // Failure is optional; a later real navigation still uses the normal lazy loader.
@@ -22,14 +23,17 @@ export function schedulePrimaryRouteWarmup(load:()=>Promise<unknown>,route="defa
  const schedule=()=>{
   if(cancelled||!mayWarm())return;
   if(typeof window.requestIdleCallback==="function"&&typeof window.cancelIdleCallback==="function"){
-   idle=window.requestIdleCallback(warm);
-  }else timer=window.setTimeout(warm,1500);
+   idle=window.requestIdleCallback(warm,{timeout:750});
+  }else timer=window.setTimeout(warm,150);
  };
- if(document.readyState==="complete")schedule();
- else window.addEventListener("load",schedule,{once:true});
+ // Do not wait for below-the-fold images or other window.load resources.
+ // Two frames let the current page paint before optional network work begins.
+ if(typeof window.requestAnimationFrame==="function"&&typeof window.cancelAnimationFrame==="function"){
+  frame=window.requestAnimationFrame(()=>{if(!cancelled)frame=window.requestAnimationFrame(schedule)});
+ }else schedule();
  return ()=>{
   cancelled=true;
-  window.removeEventListener("load",schedule);
+  if(frame!==undefined)window.cancelAnimationFrame(frame);
   if(idle!==undefined)window.cancelIdleCallback(idle);
   if(timer!==undefined)window.clearTimeout(timer);
  };
@@ -56,6 +60,11 @@ function measure(phase:string,entry:Pending,end=performance.now()){
 }
 export function finishPrimaryNavigation(path:string,end=performance.now()){
  committedPath=normalize(path);
+ // Local-only readiness sample, including a cold direct entry with no dock click.
+ if(isPrimaryRoute(committedPath))try{
+  const name="koolo:primary:mounted:"+(committedPath==="/"?"home":committedPath.slice(1));
+  performance.clearMarks(name);performance.mark(name);
+ }catch{/* User Timing is optional. */}
  const entry=pending;
  if(!entry)return;
  if(committedPath!==entry.to){pending=undefined;return}

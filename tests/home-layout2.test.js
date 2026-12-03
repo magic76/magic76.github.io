@@ -16,7 +16,7 @@ test("Desktop Layout 2 stays fixed while mobile restores the five-slide carousel
  assert.doesNotMatch(mobile,/cmh-layout2-hero|cmh-layout2-other|cmh-layout2-primary/);
  assert.equal((desktop.match(/className="crew-portal-cta"/g)||[]).length,1);
  assert.match(mobile,/const ZOE_VOICE="\/friend\/live\?id=zoe&from=home&entry=bubble"/);
- assert.match(desktop,/const HOME_ZOE=ZOE\+"&from=home&chat=text"/);
+ assert.match(desktop,/const HOME_ZOE=ZOE\+"&from=home"/);
  assert.match(desktop,/const destination=exhausted\?"\/account#settings-gemini"/);
  assert.match(desktop,/const target=destination/);
  assert.match(desktop,/onPointerDown=\{warmFriendStart\}/);
@@ -37,7 +37,7 @@ test("Desktop keeps its keyboard-accessible mode rail; mobile no longer renders 
 });
 
 test("Desktop modes and deep links stay intact; mobile slide actions use original destinations",()=>{
- assert.match(desktop,/<h1>\{canResume\?t\("layout2.resumeTitle",\{name:friendName\}\):t\("layout2.title"/);
+ assert.match(desktop,/<h2>\{canResume\?t\("layout2.resumeTitle",\{name:friendName\}\):t\("layout2.title"/);
  assert.match(rail,/const title=mode==="chat"/);
  assert.match(rail,/const description=mode==="chat"/);
  for(const route of ["/teacher/live?lesson=daily_u1_l1","/fortune/reading?mode=tarot","/games/1a2b"])
@@ -46,7 +46,7 @@ test("Desktop modes and deep links stay intact; mobile slide actions use origina
  assert.match(desktop,/const link=readHomeDeepLink\(window.location.search\)/);
  for(const name of ["shortsPhotoQuestions","shortsChatUrl","HOME_FRIEND_NAMES","shorts_hook_click","shorts_chat_click"])
   assert.ok(desktop.includes(name),name);
- for(const path of ["/friend/live?id=noah&from=home&chat=text","/chat","/games","/learn","/learn"])
+ for(const path of ["/friend/live?id=noah&from=home","/chat","/games","/learn","/learn"])
   assert.ok(mobile.includes(path),path);
  assert.match(mobile,/onTouchStart=\{touchBegin\} onTouchEnd=\{touchFinish\}/);
  assert.match(mobile,/onKeyDown=\{event=>/);
@@ -61,7 +61,7 @@ test("Mobile home omits quota, preserves carousel/fortune/apps order and friend 
  assert.doesNotMatch(mobile,/cmh-allowance-slot|cmh-free-allowance|world\.freeAllowance\./);
  assert.match(desktop,/!hasKey&&<div className="crew-portal-status-slot">/);
  assert.match(desktop,/trial.seconds\/60/);
- for(const key of ["full","textOnly","voiceUsed"]){
+ for(const key of ["voiceMinutes","voiceCheck","voiceExhausted"]){
   assert.ok(desktop.includes("world.freeAllowance."+key));
  }
  const friendActions=mobile.slice(mobile.indexOf('className={"cmh-slide cmh-zoe"')).split('className="cmh-zoe-actions"')[1].split("</div>")[0];
@@ -71,7 +71,7 @@ test("Mobile home omits quota, preserves carousel/fortune/apps order and friend 
   assert.match(mobile,/className="cmh-zoe-primary"[^\n]*showcase29\.voice/);
  assert.match(mobile,/t\(friendResume\?"chatChoices\.resume":"showcase29\.voice"\)/);
  const zh=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/home.json")).showcase29;
- assert.equal(zh.textZoe,"文字聊天");
+ assert.match(zh.voice,/聊天/);
  assert.equal(zh.voice,"開始聊天");
  assert.match(desktop,/className="crew-portal-layout2-voice"/);
 });

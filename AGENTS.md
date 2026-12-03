@@ -42,7 +42,7 @@ This section applies to all changes in this repository, independent of the Crew 
 - Preserve Friend vs Teacher boundaries, language-lock across reconnect, memory opt-out, evidence-based memories, and scenario/roleplay immersion. Do not change these to satisfy snapshot tests.
 - Merge the Android canonical contract PR first, then the Web parity PR; verify upstream parity explicitly for shared contract changes. Ordinary Web CI checks the local versioned snapshot and implementation only; the scheduled cross-repo workflow detects remote drift.
 - There is no cross-repo write token or silent mirroring. The scheduled workflow only detects drift. Never trigger Android Play AAB from a Web change.
-- Web release still goes through existing Crew SPA / Cloudflare Pages workflows.
+- Web PR verification uses Crew SPA build; Cloudflare Pages independently builds and deploys master. Never push generated SPA assets from CI.
 
 Full matrix and coordination process: https://github.com/magic76/crew-teacher/blob/main/docs/TEACHER_MAINTENANCE.md
 Local Web parity background: `docs/APP_PARITY.md`.

@@ -62,7 +62,7 @@
     "course": "Leçons en situation",
     "courseDesc": "Commande un repas, demande ton chemin ou passe un entretien.",
     "pronunciation": "Prononciation",
-    "pronunciationDesc": "Lisez à voix haute et concentrez-vous sur vos principaux progrès",
+    "pronunciationDesc": "Lis à voix haute pour affiner la prononciation, l’accentuation et les enchaînements",
     "library": "Bibliothèque de lecture",
     "libraryDesc": "Choisissez un texte court et entraînez-vous à lire à voix haute",
     "board": "Tableau pédagogique IA en direct",
@@ -487,5 +487,16 @@
       "familiar": "Maîtrisé"
     },
     "readFailed": "Impossible de lire les phrases enregistrées."
+  },
+  "pronOpening": {
+    "preparingVoice": "Votre professeur prépare l'introduction…",
+    "slow": "Votre professeur met du temps à répondre. Nous attendons…",
+    "articleSlow": "Le texte n'est pas encore affiché. Une nouvelle tentative automatique est en cours ; vous pouvez aussi réessayer.",
+    "articleTimeout": "Aucun texte après 25 secondes. Réessayez. Sans audio, aucune note n'est attribuée.",
+    "audioTimeout": "Le professeur n'a pas parlé. Vous pouvez lire maintenant. Sans audio, aucune note.",
+    "retry": "Réessayer l'introduction",
+    "startReading": "Lire maintenant",
+    "retrying": "Nouvelle tentative demandée. En attente…",
+    "skipped": "Introduction ignorée. Vous pouvez commencer à lire."
   }
 }

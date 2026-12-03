@@ -5,7 +5,7 @@ Production canonical: **https://koolo.app** (apex; without www). The old `www.3s
 
 Public static pages have reciprocal `hreflang="zh-Hant"`, `hreflang="en"` and `x-default` tags. The generated sitemap, robots.txt, OG and Twitter images, JSON-LD, game/course/guide/research SSG and RSS should all point to `https://koolo.app`.
 
-The Cloudflare Pages preview domains, preview UI languages and interactive private SPA remain **noindex**. Do not remove that protection.
+The Cloudflare Pages preview domains, unpublished locale pages and interactive private SPA remain **noindex**. Do not remove that protection. The public `/chat/`, `/learn/`, `/explore/` hubs and their English equivalents are indexable SSG pages with distinct search intent; the actual Live sessions, account, settings and progress details remain private. The hubs use the same build-time publisher as the free word lessons; the production sitemap is assembled in `prepare-cloudflare.mjs`.
 
 ## Source of truth / testing
 Modify generators, never just hand-edit generated HTML.

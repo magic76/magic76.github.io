@@ -45,7 +45,9 @@ test("private share metadata does not alter indexability or expose user data",()
  assert.match(share,/name="twitter:card" content="summary_large_image"/);
  assert.doesNotMatch(share,/rel="canonical"|max-image-preview/);
  assert.equal(privateShareHead(shell,"/me"),shell);
- assert.throws(()=>privateShareHead(shell.replace("noindex","index"),"/chat"),/must remain noindex/);
+ assert.equal(privateShareHead(shell,"/chat"),shell);
+ assert.equal(privateShareHead(shell,"/learn"),shell);
+ assert.throws(()=>privateShareHead(shell.replace("noindex","index"),"/lab/ai-talk"),/must remain noindex/);
 });
 test("selected V2 replaces legacy image and keeps localized public metadata",()=>{
  const page='<html><head><meta name="robots" content="index,follow"><meta property="og:title" content="AI Tutor"><meta property="og:image" content="https://koolo.app/social/og/teacher-koolo-v1.png"></head><body>lesson</body></html>';

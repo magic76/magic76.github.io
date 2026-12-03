@@ -65,5 +65,27 @@ export const COURSE_SEO=[
       "title": "Everyday Services English | Koolo Teacher",
       "description": "Practice daily errands and customer service."
     }
+  },
+  {
+    "slug": "grammar",
+    "zh": {
+      "title": "免費英文文法教材與練習｜Koolo Teacher",
+      "description": "A1–B2 英文文法自學：句型、時態、冠詞、介系詞、條件句與延伸練習，提供例句、解說、測驗與選擇性 AI 老師講解。"
+    },
+    "en": {
+      "title": "Free English Grammar Lessons and Exercises | Koolo Teacher",
+      "description": "Study A1–B2 English grammar with explanations, examples and exercises on sentences, tenses, articles, prepositions and more. Optional AI tutor practice."
+    }
+  },
+  {
+    "slug": "writing",
+    "zh": {
+      "title": "免費英文寫作教材與練習｜Koolo Teacher",
+      "description": "A1–B2 英文寫作自學：從基本句子、訊息與段落開始，練習實用寫作、範例與自我檢查，可選 AI 老師延伸練習。"
+    },
+    "en": {
+      "title": "Free English Writing Lessons and Exercises | Koolo Teacher",
+      "description": "Study A1–B2 English writing with practical examples and exercises for sentences, messages and paragraphs, plus self-checks and optional AI tutoring."
+    }
   }
 ];

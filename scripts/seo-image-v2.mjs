@@ -61,7 +61,7 @@ export function v2ShareFor(pathname){
 const esc=value=>String(value).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 export function privateShareHead(html,pathname){
  const share=v2ShareFor(pathname);
- if(!share||!['/chat','/learn','/lab/ai-talk'].includes(pathname.replace(/^\/en(?=\/)/,"")))return html;
+ if(!share||pathname.replace(/^\/en(?=\/)/,"")!=="/lab/ai-talk")return html;
  if(!html.includes('name="robots" content="noindex,follow"'))throw Error("Share route must remain noindex");
  const split=html.indexOf("</head>");
  if(split<0)throw Error("Missing private share head");

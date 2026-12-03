@@ -71,7 +71,7 @@ function mockedServices(options={}){
    if(options.allowedKeys)assert.ok(options.allowedKeys.includes(init.headers["x-goog-api-key"]));
    else assert.equal(init.headers["x-goog-api-key"],"server-secret-never-in-client");
    assert.equal(body.uses,1);
-   assert.equal(body.bidiGenerateContentSetup.model,"models/gemini-3.8-live");
+   assert.equal(body.bidiGenerateContentSetup.model,"models/gemini-4-live");
    assert.deepEqual(body.bidiGenerateContentSetup.generationConfig.responseModalities,["AUDIO"]);
    assert.deepEqual(body.bidiGenerateContentSetup.tools,options.friendMemory?(await backend).GUEST_FRIEND_MEMORY_TOOLS:(await backend).guestTeacherVisualTools(options.teacherVisual));
    assert.equal(body.fieldMask,"model,generationConfig.responseModalities,tools");
@@ -125,7 +125,7 @@ test("one-use fingerprint and server daily reservations block repeat/overflow",a
   const body=await first.json();
   assert.equal(body.token,"ephemeral-test-one-use-token");
   assert.equal(body.seconds,300);
-  assert.equal(body.model,"gemini-3.8-live");
+  assert.equal(body.model,"gemini-4-live");
   assert.match(first.headers.get("cache-control"),/no-store/);
   const repeat=await onRequestPost({request:req(),env:bindings});
   assert.equal(repeat.status,429);
@@ -165,7 +165,7 @@ test("guest transport cannot reuse normal BYOK credential or reconnect one-use t
  const byok=new transport.Session({models:["gemini-3.8-live"]});
  assert.equal(byok.guestMode,false);
  const source=fs.readFileSync(path.join(root,"crew-live.js"),"utf8");
- assert.match(source,/self\.textOnly\?"v1beta":"v1alpha"/);
+ assert.match(source,/self\.textOnly\|\|model==="gemini-4-live"\?"v1beta":"v1alpha"/);
  assert.match(source,/\.GenerativeService\.BidiGenerateContent\?key=/);
  const keyboard=new transport.Session({textOnly:true,models:["gemini-3.8-live"]});
  assert.equal(keyboard.guestMode,false);
@@ -288,7 +288,7 @@ test("public voice uses original Teacher and Friend UI; QA endpoint is gone",asy
 test("Guest mode skips BYOK-only teacher grading and friend reconnect",()=>{
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
- assert.match(teacher,/if\(textMode\|\|guestStarted\|\|live\.state!=="ended"/);
+ assert.match(teacher,/if\(guestStarted\|\|live\.state!=="ended"/);
  assert.match(teacher,/if\(guestStarted\|\|course\?\.specialty==="writing"\)\{await live\.stop\(true\);navigate\("\/learn"\)/);
  assert.match(friend,/live\.voicePhase==="no-reply"&&!guestStarted/);
 });
@@ -484,7 +484,7 @@ test("guest trial 10-second guidance and completion UX preserve hard stop",()=>{
  assert.match(component,/role="timer"/);
  assert.match(component,/role="status"/);
  assert.doesNotMatch(component,/settings-gemini/);
- assert.match(component,/isFriend\?<Link[^\n]*voice:friendLive.useText/);
+ assert.doesNotMatch(component,/voice:friendLive.useText|textFallback|onUseText/);
  for(const destination of ["/games/1a2b","/teacher/vocabulary","/story"])assert.ok(component.includes('to="'+destination+'"'));
  assert.match(teacher,/<GuestTrialFinish expired=\{live\.guestExpired\} failed=\{live\.state==="error"\} name=\{profile\.name\}/);
  assert.match(friend,/<GuestTrialFinish expired=\{live\.guestExpired\}/);

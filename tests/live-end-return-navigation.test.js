@@ -36,14 +36,17 @@ test("end control allows navigation on conversation pages without changing inlin
  assert.match(controls,/onEnd\?:\(\)=>void\|Promise<unknown>/);
  assert.match(controls,/onEnd\?onEnd\(\):live\.stop\(\)/);
  assert.match(reading,/<LiveControls live=\{live\}[^>]*onEnd=\{async\(\)=>\{await live\.stop\(true\);navigate\("\/learn"\)\}\}/);
- // The textbook owns completion and the camera owns its end control;
+ // The textbook owns completion and shared call end control;
  // the presentational board delegates topic ending to the controller.
  const textbook=source("web-spa/src/teacher/TextbookPage.tsx");
  assert.match(textbook,/async function completeMaterial\(\)\{if\(!session\)return;await live\.stop\(true\)/);
  assert.match(textbook,/navigate\("\/learn"\)/);
  const camera=source("web-spa/src/teacher/MaterialLiveCamera.tsx");
- assert.match(camera,/onEnd=\{async\(\)=>\{await live\.stop\(true\)/);
- assert.match(camera,/navigate\("\/learn"\)/);
+ assert.match(textbook,/const endAndReturn=async\(\)=>\{[^\n]*await live\.stop\(true\)\}finally\{navigate\("\/learn"\)\}/);
+ assert.match(textbook,/<TextbookCallPanel[^>]*onEnd=\{endAndReturn\}/);
+ const textbookView=source("web-spa/src/teacher/TextbookCallView.tsx");
+ assert.match(textbookView,/<FriendCallControls live=\{live\} onEnd=\{onEnd\}/);
+ assert.match(camera,/return\(\)=>\{document.removeEventListener\("visibilitychange",hide\);stopCamera\(\)\}/);
  const board=source("web-spa/src/teacher/TeacherBoardView.tsx");
  assert.match(board,/<BoardQuickControls/);
  assert.match(board,/onEnd=\{endTopic\}/);

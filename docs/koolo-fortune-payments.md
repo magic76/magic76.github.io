@@ -11,18 +11,16 @@
 - This is **not** a migration of free/local readings. `crew_fortune_readings_v2` stays local and unchanged.
 
 ## Required deployment step
-1. Apply **only** `migrations/crew-auth/0006_fortune_paid_reports.sql` to the existing D1 database bound to Pages as `CREW_AUTH_DB`. It contains table/index DDL only, and its `IF NOT EXISTS` statements can be safely rerun if the Console partially executed an earlier attempt. **Do not create a new D1 or replace the login database.**
-   - **D1 Console workaround:** Do not paste `CREATE TRIGGER ... BEGIN ... END` together with table statements. The trigger was isolated in `0007_fortune_report_immutable_trigger.sql` because D1 can report `incomplete input: SQLITE_ERROR` when splitting compound trigger SQL. Use `npx wrangler d1 execute <YOUR_EXISTING_DATABASE_NAME> --remote --file=migrations/crew-auth/0007_fortune_report_immutable_trigger.sql` from the repository after confirming the D1 database name; or run the complete trigger **alone** in Console if supported. 0007 is required **before enabling real payments**, but not to display an empty bookshelf. Do not paste the literal placeholder name into Wrangler.
-   - Verify the tables in D1 Console: `SELECT name FROM sqlite_master WHERE type='table' AND name IN ('koolo_fortune_orders','koolo_fortune_reports','koolo_fortune_payment_events') ORDER BY name;` Expect three rows.
-2. Deploy Pages with the existing Functions directory and `/api/fortune/*` in `_routes.json`.
+1. Existing production: deploy the read-only API changes first while all five old production payment tables are empty. Apply `0092_unify_billing_orders.sql` as a single atomic D1 API batch, with the complete `0007_fortune_report_immutable_trigger.sql` appended as one final query (do not split the compound trigger). Never apply a destructive statement separately or bypass the guard. The migration fails if any target or billing-order ledger entry contains data. Verify `koolo_billing_orders`, `koolo_billing_events`, and `koolo_fortune_reports` exist and the old fortune order/event tables are absent. Fresh installations apply 0006 and 0008 before 0092; do not rerun old migrations after consolidation.
+2. Verify the deployed Pages Functions include `/api/fortune/*` in `_routes.json`. Checkout remains disabled.
 3. Validate while signed out: `GET https://koolo.app/api/fortune/reports` => 401. While signed in: => 200 `{"items":[]}` until a verified paid report exists. Missing migration or D1 binding must return 503 (not an empty list).
 4. Open `/me` -> **已購買命理報告** -> `/fortune/purchases`; at 360px and 390px card layouts must not overflow.
 5. Run `node --test tests/fortune-paid-reports.test.mjs tests/fortune-price-interest.test.js tests/crew-usage.test.js`; additionally run `npm run check:web`, `npm run build:web`, and `npm run test:cloudflare` when local environment is available. Do not manually trigger unnecessary private GitHub Actions.
 
 ## Record model (reserved for payment integration)
-- `koolo_fortune_orders`: unique server-generated order ID, authenticated `user_id`, exact `bazi-deep-v1`, 79 TWD, pending/paid/refunded/chargeback status, **hashed** ECPay payment reference. One-time product, not subscription or Plus/Pro allowance.
+- `koolo_billing_orders`: the only production order table; product kind, SKU, TWD amount, provider, status and hashed provider payment reference. All real product orders use this table.
 - `koolo_fortune_reports`: one report per order, same owner, `generating/ready/failed/revoked`, immutable `content_json` snapshot, explicit report `version`; no browser-controlled write endpoint.
-- `koolo_fortune_payment_events`: unique provider-event hash to support idempotent notification processing later.
+- `koolo_billing_events`: unique provider plus event hash for idempotent notification processing. Sandbox and administrator-only real-payment tests remain isolated from customer orders.
 
 The report's stored `content_json` schema is:
 ```json

@@ -21,7 +21,7 @@ test("guided course policy uses native visual tool only when available",()=>{
 test("guided course is additive and roleplay remains accessible",()=>{
  const page=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx");
  assert.match(page,/const isRoleplay=!isGuidedCourse/);
- assert.match(page,/useInlineTeacherBoard\(!textMode&&!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\)/);
+ assert.match(page,/useInlineTeacherBoard\(!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\)/);
  assert.match(page,/teacherVisual=\{inlineBoard\.enabled\?visualMode:undefined\}/);
  assert.match(page,/<LiveCourseProgress/);
  assert.match(brief,/liveCourseHref\(lesson.id\)/);
@@ -36,10 +36,15 @@ test("specialty briefings expose material and AI coaching without requiring AI w
  const primary=brief.indexOf('{!lesson.specialty&&<Link className="btn primary crew-learning-full-cta"');
  const material=brief.indexOf('{lesson.specialty&&<TopicCourseMaterial');
  const goals=brief.indexOf('<ol className="crew-course-briefing-missions">');
- const optional=brief.indexOf('{lesson.specialty?<section className="crew-topic-optional-practice"');
+ const optional=brief.indexOf('{lesson.specialty==="grammar"?null:lesson.specialty?<section className="crew-topic-optional-practice"');
  assert.ok(top>=0&&primary>top&&material>primary&&goals>material&&optional>goals);
  assert.equal(brief.match(/<TopicCourseMaterial\b/g)?.length,1);
- assert.match(brief.slice(top,material),/\{lesson\.specialty&&<Link className="btn primary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
+ assert.match(brief.slice(top,material),/\{lesson\.specialty&&<Link className=\{"btn crew-learning-full-cta "\+\(lesson\.specialty==="grammar"\?"secondary":"primary"\)\} to=\{liveCourseHref\(lesson.id\)\}/);
+ assert.match(brief.slice(top,material),/完整 AI 課程/);
+ assert.match(brief.slice(primary,material),/lesson\.specialty==="grammar"\?null:lesson\.specialty\?<Link/);
+ const reader=read("teacher/TopicCourseMaterial.tsx");
+ assert.match(reader,/grammar&&ready&&target==="英文"&&createPortal/);
+ assert.match(reader,/navigate\(grammarExplainHref\(lesson\.id,window\.scrollY\)\)/);
  assert.doesNotMatch(brief,/免費自學|Free self-study|無料の自習教材/);
  assert.match(brief.slice(optional),/className="btn secondary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
  assert.doesNotMatch(brief,/閱讀與自行練習不需要 AI|Reading and self-study do not require AI/);

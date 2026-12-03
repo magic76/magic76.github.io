@@ -1,7 +1,7 @@
 import{Navigate,Route,Routes,useLocation,useParams}from"react-router-dom";
 import{useEffect,use,lazy,Suspense,type ReactNode}from"react";
 import{useTranslation}from"react-i18next";
-import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,type RouteNamespace}from"./i18n";
+import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,usesSharedBaseCatalogs,type RouteNamespace}from"./i18n";
 // Route catalogs load with the route chunk so the page never renders raw keys.
 const withNamespace=<T,>(namespaces:RouteNamespace|RouteNamespace[],module:Promise<T>)=>Promise.all([module,...[namespaces].flat().map(loadUiNamespace)]).then(([m])=>m as T);
 import{trackAppOpen,trackPageView}from"./analytics/usage";
@@ -10,7 +10,7 @@ import{KooloLoader}from"./components/KooloLoader";
 import{sectionForRoute}from"./pages/crewNavigation";
 import{RouteErrorBoundary}from"./components/RouteErrorBoundary";
 import{OptionalWidgetBoundary}from"./components/OptionalWidgetBoundary";
-import{GameRouteMonitor,GameRouteReady}from"./analytics/gameRouteDiagnostics";
+import{GameRouteMonitor,GameRouteReady,VoiceRouteReady}from"./analytics/gameRouteDiagnostics";
 import{AppChrome}from"./components/AppChrome";
 
 
@@ -27,6 +27,8 @@ const TeacherBoardPage=lazy(()=>withNamespace("voice",import("./teacher/TeacherB
 const StudentMemoryPage=lazy(()=>import("./teacher/StudentMemoryPage").then(m=>({default:m.StudentMemoryPage})));
 const StoryLayout=lazy(()=>import("./story/StoryLayout").then(m=>({default:m.StoryLayout})));const StoryShelfPage=lazy(()=>import("./story/ShelfPage").then(m=>({default:m.StoryShelfPage})));const StoryMyPage=lazy(()=>import("./story/MyPage").then(m=>({default:m.StoryMyPage})));const StoryCreatePage=lazy(()=>import("./story/CreatePage").then(m=>({default:m.StoryCreatePage})));const StoryReaderPage=lazy(()=>import("./story/ReaderPage").then(m=>({default:m.StoryReaderPage})));const StoryEditorPage=lazy(()=>import("./story/EditorPage").then(m=>({default:m.StoryEditorPage})));const PhysicalBookPage=lazy(()=>import("./story/PhysicalBookPage").then(m=>({default:m.PhysicalBookPage})));const StoryLivePage=lazy(()=>withNamespace("voice",import("./story/LivePage")).then(m=>({default:m.StoryLivePage})));
 const FortuneLayout=lazy(()=>import("./fortune/FortuneLayout").then(m=>({default:m.FortuneLayout})));const FortuneHomePage=lazy(()=>import("./fortune/HomePage").then(m=>({default:m.FortuneHomePage})));const FortuneHistoryPage=lazy(()=>import("./fortune/HistoryPage").then(m=>({default:m.FortuneHistoryPage})));const FortunePurchasedReportsPage=lazy(()=>import("./fortune/PurchasedReportsPage").then(m=>({default:m.FortunePurchasedReportsPage})));const FortuneEcpayStagePage=lazy(()=>import("./fortune/EcpayStagePage").then(m=>({default:m.FortuneEcpayStagePage})));const FortunePurchasedReportDetailPage=lazy(()=>import("./fortune/PurchasedReportsPage").then(m=>({default:m.FortunePurchasedReportDetailPage})));const FortunePremiumPage=lazy(()=>import("./fortune/FortunePremiumPage").then(m=>({default:m.FortunePremiumPage})));const FortuneReadingPage=lazy(()=>import("./fortune/ReadingPage").then(m=>({default:m.FortuneReadingPage})));const FortuneLivePage=lazy(()=>withNamespace("voice",import("./fortune/LivePage")).then(m=>({default:m.FortuneLivePage})));
+const PromptInspectorPage=lazy(()=>import("./analytics/PromptInspectorPage").then(m=>({default:m.PromptInspectorPage})));
+const CharacterVoiceAdminPage=lazy(()=>import("./analytics/CharacterVoiceAdminPage").then(m=>({default:m.CharacterVoiceAdminPage})));
 const UsageDashboardPage=lazy(()=>import("./analytics/UsageDashboardPage").then(m=>({default:m.UsageDashboardPage})));
 const FeedbackInboxPage=lazy(()=>import("./analytics/FeedbackInboxPage").then(m=>({default:m.FeedbackInboxPage})));
 const AccountPage=lazy(()=>withNamespace("voice",import("./pages/AccountPage")).then(m=>({default:m.AccountPage})));const VoiceCreditsPage=lazy(()=>import("./pages/VoiceCreditsPage").then(m=>({default:m.VoiceCreditsPage})));
@@ -42,8 +44,7 @@ const NumberGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/Nu
 const QuickPlayGamePage=lazy(()=>import("./games/QuickPlayGamePage").then(m=>({default:m.QuickPlayGamePage})));
 const TabooGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/TabooGamePage")).then(m=>({default:m.TabooGamePage})));
 const CrazyCourtPage=lazy(()=>withNamespace("voice",import("./games/CrazyCourtPage")).then(m=>({default:m.CrazyCourtPage})));
-const WerewolfPage=lazy(()=>import("./games/WerewolfPage").then(m=>({default:m.WerewolfPage})));
-const NonsenseChampionshipPage=lazy(()=>import("./games/NonsenseLiveNewsPage").then(m=>({default:m.NonsenseLiveNewsPage})));
+const NonsenseLiveNewsPage=lazy(()=>import("./games/NonsenseLiveNewsPage").then(m=>({default:m.NonsenseLiveNewsPage})));
 const BriefingPage=lazy(()=>import("./briefing/BriefingPage").then(m=>({default:m.BriefingPage})));
 const BriefingDetailPage=lazy(()=>import("./briefing/BriefingDetailPage").then(m=>({default:m.BriefingDetailPage})));
 const BriefingBoardPage=lazy(()=>import("./briefing/BriefingBoardPage").then(m=>({default:m.BriefingBoardPage})));
@@ -58,7 +59,6 @@ const BooksPage=lazy(()=>import("./books/BooksPage"));
 const OnboardingGate=lazy(()=>import("./onboarding/OnboardingGate").then(m=>({default:m.OnboardingGate})));
 const EnglishPronunciationPracticePage=lazy(()=>import("./teacher/EnglishPronunciationPracticePage").then(m=>({default:m.EnglishPronunciationPracticePage})));
 const EnglishLookupToolsPage=lazy(()=>import("./teacher/EnglishLookupToolsPage").then(m=>({default:m.EnglishLookupToolsPage})));
-const EnglishSelfStudyGamesPage=lazy(()=>import("./teacher/EnglishSelfStudyGamesPage").then(m=>({default:m.EnglishSelfStudyGamesPage})));
 const WorkplaceEnglishPage=lazy(()=>import("./teacher/WorkplaceEnglishPage").then(m=>({default:m.WorkplaceEnglishPage})));
 const EnglishLevelCheckPage=lazy(()=>import("./teacher/EnglishLevelCheckPage").then(m=>({default:m.EnglishLevelCheckPage})));
 const MixedQuizPage=lazy(()=>import("./teacher/MixedQuizPage").then(m=>({default:m.MixedQuizPage})));
@@ -99,12 +99,12 @@ function ProductCatalogGate({children}:{children:ReactNode}){
  return children;
 }
 function ProductCatalogGateForPath({pathname,children}:{pathname:string;children:ReactNode}){
- return pathname==="/" ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
+ return usesSharedBaseCatalogs(pathname) ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
 }
 export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);
  useEffect(()=>{
   // Remember the last opened play/friend destination locally; never persist speech or messages.
-  const game=/^\/games\/(friend-gomoku|connect4|twenty-questions|reversi|mystery|1a2b|number-bomb|memory|taboo|crazy-court|werewolf)$/.test(pathname);
+  const game=/^\/games\/(friend-gomoku|connect4|twenty-questions|reversi|mystery|1a2b|number-bomb|memory|taboo|crazy-court)$/.test(pathname);
   const friendId=pathname==="/friend/live"?new URLSearchParams(search).get("id"):null;
   if(!game&&!(friendId&&/^[a-z0-9-]{1,32}$/.test(friendId)))return;
   try{localStorage.setItem("crew_home_last_activity_v1",JSON.stringify({path:pathname,friendId:friendId||undefined,at:Date.now()}))}catch{/* Optional navigation history. */}
@@ -141,8 +141,10 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/lab/ai-talk" element={<AiTalkLab/>}/>
 <Route path="/sandbox-lab" element={<AppChrome product="briefing"><SandboxLab/></AppChrome>}/>
 <Route path="/usage" element={<AppChrome product="briefing"><UsageDashboardPage/></AppChrome>}/>
+<Route path="/usage/voices" element={<AppChrome product="briefing"><CharacterVoiceAdminPage/></AppChrome>}/>
+ <Route path="/usage/prompts" element={<AppChrome product="briefing"><PromptInspectorPage/></AppChrome>}/>
 <Route path="/usage/feedback" element={<AppChrome product="briefing"><FeedbackInboxPage/></AppChrome>}/>
-<Route path="/teacher" element={<TeacherLayout/>}><Route index element={<PracticePage/>}/><Route path="practice" element={<PracticePage/>}/><Route path="fortune" element={<TeacherFortunePage/>}/><Route path="shorts" element={<ShortsPage/>}/><Route path="shorts/:friendId" element={<ShortsProfilePage/>}/><Route path="friends" element={<LegacyRoleRedirect destination="/chat"/>}/><Route path="learn" element={<Navigate to="/learn" replace/>}/><Route path="tutor" element={<LegacyRoleRedirect destination="/learn"/>}/><Route path="me" element={<MyPage/>}/><Route path="vocabulary" element={<LearningMaterialGate material="vocabulary"><VocabularyPage/></LearningMaterialGate>}/><Route path="course" element={<CoursePage/>}/><Route path="course/:slug" element={<CoursePage/>}/><Route path="pronunciation" element={<PronunciationPage/>}/><Route path="pronunciation-practice" element={<EnglishPronunciationPracticePage/>}/><Route path="textbook" element={<TextbookPage/>}/><Route path="phrasebook" element={<LearningMaterialGate material="phrasebook"><PhrasebookPage/></LearningMaterialGate>}/><Route path="reports" element={<ReportsPage/>}/><Route path="memory" element={<StudentMemoryPage/>}/><Route path="reading-library" element={<ReadingLibraryPage/>}/><Route path="confusing-words" element={<ConfusingWordsPage/>}/><Route path="confusing-words/:slug" element={<ConfusingWordsPage/>}/><Route path="irregular-verbs" element={<IrregularVerbsPage/>}/><Route path="level-check" element={<EnglishLevelCheckPage/>}/><Route path="workplace-english" element={<WorkplaceEnglishPage/>}/><Route path="english-games" element={<EnglishSelfStudyGamesPage/>}/><Route path="english-tools" element={<EnglishLookupToolsPage/>}/><Route path="scenarios" element={<EnglishScenariosPage/>}/><Route path="scenarios/:slug" element={<EnglishScenariosPage/>}/><Route path="mixed-quiz" element={<MixedQuizPage/>}/></Route>
+<Route path="/teacher" element={<TeacherLayout/>}><Route index element={<PracticePage/>}/><Route path="practice" element={<PracticePage/>}/><Route path="fortune" element={<TeacherFortunePage/>}/><Route path="shorts" element={<ShortsPage/>}/><Route path="shorts/:friendId" element={<ShortsProfilePage/>}/><Route path="friends" element={<LegacyRoleRedirect destination="/chat"/>}/><Route path="learn" element={<Navigate to="/learn" replace/>}/><Route path="tutor" element={<LegacyRoleRedirect destination="/learn"/>}/><Route path="me" element={<MyPage/>}/><Route path="vocabulary" element={<LearningMaterialGate material="vocabulary"><VocabularyPage/></LearningMaterialGate>}/><Route path="course" element={<CoursePage/>}/><Route path="course/:slug" element={<CoursePage/>}/><Route path="pronunciation" element={<PronunciationPage/>}/><Route path="pronunciation-practice" element={<EnglishPronunciationPracticePage/>}/><Route path="textbook" element={<TextbookPage/>}/><Route path="phrasebook" element={<LearningMaterialGate material="phrasebook"><PhrasebookPage/></LearningMaterialGate>}/><Route path="reports" element={<ReportsPage/>}/><Route path="memory" element={<StudentMemoryPage/>}/><Route path="reading-library" element={<ReadingLibraryPage/>}/><Route path="confusing-words" element={<ConfusingWordsPage/>}/><Route path="confusing-words/:slug" element={<ConfusingWordsPage/>}/><Route path="irregular-verbs" element={<IrregularVerbsPage/>}/><Route path="level-check" element={<EnglishLevelCheckPage/>}/><Route path="workplace-english" element={<WorkplaceEnglishPage/>}/><Route path="english-games" element={<Navigate to="/teacher/vocabulary" replace/>}/><Route path="english-tools" element={<EnglishLookupToolsPage/>}/><Route path="scenarios" element={<EnglishScenariosPage/>}/><Route path="scenarios/:slug" element={<EnglishScenariosPage/>}/><Route path="mixed-quiz" element={<MixedQuizPage/>}/></Route>
 <Route path="/circle" element={<BooksPage/>}/>
 <Route path="/play" element={<Navigate to="/games" replace/>}/>
 <Route path="/games" element={<AppChrome product="home"><GameRouteReady/><CrewPlayHubPage/></AppChrome>}/>
@@ -153,9 +155,9 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/games/memory" element={<AppChrome product="home"><GameRouteReady/><QuickPlayGamePage kind="memory"/></AppChrome>}/>
 <Route path="/games/taboo" element={<AppChrome product="home"><GameRouteReady/><TabooGamePage/></AppChrome>}/>
 <Route path="/games/crazy-court" element={<AppChrome product="home"><GameRouteReady/><CrazyCourtPage/></AppChrome>}/>
-<Route path="/games/werewolf" element={<AppChrome product="home"><GameRouteReady/><WerewolfPage/></AppChrome>}/>
+<Route path="/games/werewolf" element={<Navigate to="/games" replace/>}/>
 <Route path="/games/truth-news" element={<Navigate to="/games" replace/>}/>
- <Route path="/games/nonsense" element={<AppChrome product="home"><GameRouteReady/><NonsenseChampionshipPage/></AppChrome>}/>
+ <Route path="/games/nonsense" element={<AppChrome product="home"><GameRouteReady/><NonsenseLiveNewsPage/></AppChrome>}/>
 <Route path="/games/:gameId" element={<AppChrome product="home"><GameRouteReady/><CrewPlayGamePage/></AppChrome>}/>
 <Route path="/timeline" element={<AppChrome product="teacher"><TimelinePage/></AppChrome>}/>
 <Route path="/timeline/simulate" element={<Navigate to="/games" replace/>}/>
@@ -171,4 +173,4 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/fortune/live" element={<FortuneLivePage/>}/>
 <Route path="/zh-TW/*" element={<ZhTwCanonicalRedirect/>}/>
 <Route path="*" element={<Navigate to="/" replace/>}/>
-</Routes></ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!privateBoardRoute&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&<GlobalNav active={active} mobileImmersive={false}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{(pathname==="/learn"||pathname==="/teacher"||pathname==="/teacher/practice")&&<OptionalWidgetBoundary><Suspense fallback={null}><LearningLanguageGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}
+</Routes>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!privateBoardRoute&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&<GlobalNav active={active} mobileImmersive={false}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{(pathname==="/learn"||pathname==="/teacher"||pathname==="/teacher/practice")&&<OptionalWidgetBoundary><Suspense fallback={null}><LearningLanguageGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}

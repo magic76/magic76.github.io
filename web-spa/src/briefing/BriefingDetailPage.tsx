@@ -79,7 +79,7 @@ export function BriefingDetailPage(){
    </section>
    <section className="briefing-section briefing-content-chat">
     <div className="briefing-content-chat-actions">
-     <Link className="briefing-content-chat-primary" to="/friend/live?id=zoe&chat=text&topic=research-article">{t("contentChat.articleText")}</Link>
+     <Link className="briefing-content-chat-primary" to="/friend/live?id=zoe&topic=research-article">{t("contentChat.articleText")}</Link>
      <Link className="briefing-content-chat-secondary" to="/fortune?daily=1">{t("contentChat.todayFortune")}</Link>
     </div>
    </section>

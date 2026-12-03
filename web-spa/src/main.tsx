@@ -2,7 +2,6 @@ import React from "react";
 import {createRoot,hydrateRoot} from "react-dom/client";
 import { BrowserRouter, HashRouter } from "react-router-dom";
 import "../../features/shared/design-system.css";
-import "../../features/teacher/styles.css";
 import "../../features/teacher/practice/styles.css";
 import "./styles.css";
 import "./motion.css";
@@ -78,7 +77,22 @@ if(destination){
  window.location.replace(destination);
 } else {
  void localeResourcesReady.then(()=>{
-  if(!legacy&&prerenderedPath===pathname)hydrateRoot(root,app);
+  // History state can open a different hub screen on reload than the default SSG.
+  const hubState=window.history.state?.usr;
+  const barePath=languagePrefix?pathname.slice(languagePrefix.length):pathname;
+  const alternateHub=(barePath==="/chat"&&hubState?.openFriendDirectory)||(barePath==="/learn"&&hubState?.openTeacherPicker);
+  // Course snapshots contain the public default curriculum, not a saved progress view.
+  let alternateCourse=false;
+  if(barePath.startsWith("/teacher/course/")){
+   const query=new URLSearchParams(window.location.search);
+   alternateCourse=["lesson","briefing","study"].some(key=>query.has(key));
+   try{
+    alternateCourse=alternateCourse||Boolean(localStorage.getItem("crew_teacher_course_progress_v1")||
+     localStorage.getItem("crew_teacher_course_text_progress_v1")||
+     (localStorage.getItem("crew_teacher_lang")||"英文")!=="英文");
+   }catch{alternateCourse=true}
+  }
+  if(!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse)hydrateRoot(root,app);
   else createRoot(root).render(app);
  });
 }

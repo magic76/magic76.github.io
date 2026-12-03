@@ -11,7 +11,18 @@ test("homepage entry excludes inactive English and product-only base catalogs",(
  assert.match(source,/loadUiLocale\("en",initialHomeRoute\(\)\)/);
  assert.match(source,/locale==="en"\?\["en","zh-TW"\]/);
  assert.match(read("web-spa/src/App.tsx"),/pendingProductCatalogs\(\)/);
- assert.match(read("web-spa/src/ssg-entry.tsx"),/loadUiLocale\(locale,path==="\/"\)/);
+ assert.match(read("web-spa/src/ssg-entry.tsx"),/loadUiLocale\(locale,usesSharedBaseCatalogs\(path\)\)/);
  assert.match(read("web-spa/src/pages/HomePage.tsx"),/warmAdjacentPrimaryRoutes\("\/"\)/);
  assert.doesNotMatch(read("web-spa/src/pages/primaryRouteWarmup.ts"),/warmProductCatalogs\(\)/);
+});
+
+test("primary hubs skip unrelated product catalogs in SPA and direct entry",()=>{
+ const source=read("web-spa/src/i18n/index.ts");
+ const predicate=source.match(/export function usesSharedBaseCatalogs\(pathname:string\):boolean\{([\s\S]*?)\n\}/);
+ assert.ok(predicate);
+ const shared=new Function("pathname",predicate[1]);
+ for(const path of ["/","/learn","/learn/","/chat","/explore","/me","/teacher/live","/teacher/live/","/teacher/pronunciation"])assert.equal(shared(path),true,path);
+ for(const path of ["/story","/fortune","/teacher/course","/teacher/fortune","/settings","/account","/learn/other"])assert.equal(shared(path),false,path);
+ assert.match(source,/return usesSharedBaseCatalogs\(path\)/);
+ assert.match(read("web-spa/src/App.tsx"),/usesSharedBaseCatalogs\(pathname\) \? children : <ProductCatalogGate>/);
 });

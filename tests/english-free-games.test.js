@@ -12,9 +12,9 @@ test("EN-33 sentence builder reuses original bilingual scenario lines and correc
  const a=context.SENTENCE_CHALLENGES;assert.ok(a.length>=20);assert.equal(new Set(a.map(x=>x.id)).size,a.length);
  for(const item of a){assert.ok(item.chinese);assert.ok(item.tokens.length>=4);const correct=item.tokens.map((_,i)=>i);assert.ok(context.checkSentenceOrder(correct,item));assert.ok(!context.checkSentenceOrder([...correct].reverse(),item));const shuffled=context.scrambledSentenceTiles(item);assert.equal(shuffled.length,item.tokens.length);assert.notEqual(shuffled.map(x=>x.index).join(","),correct.join(","))}
 });
-test("EN-33 games are reachable, phone tap friendly and do not call AI",()=>{
+test("EN-33 retired game URL redirects to vocabulary; legacy game logic remains offline",()=>{
  const app=read("web-spa/src/App.tsx"),hub=read("web-spa/src/pages/LearnHubExtras.tsx"),page=read("web-spa/src/teacher/EnglishSelfStudyGamesPage.tsx");
- assert.match(app,/path="english-games"/);assert.match(hub,/to="\/teacher\/english-games"/);
+ assert.match(app,/path="english-games" element=\{<Navigate to="\/teacher\/vocabulary" replace\/>\}/);assert.doesNotMatch(hub,/to="\/teacher\/english-games"/);assert.doesNotMatch(app,/import\("\.\/teacher\/EnglishSelfStudyGamesPage"\)/);
  assert.match(page,/aria-pressed=/);assert.match(page,/type="text"/);assert.match(page,/onClick=\{\(\)=>setSelected/);assert.match(page,/speakLearningText/);assert.match(page,/learningDeck/);
  assert.doesNotMatch(page,/CrewAI|useLiveSession|mediaDevices|getUserMedia|fetch\s*\(/);
 });

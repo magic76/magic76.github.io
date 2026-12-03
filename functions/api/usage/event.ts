@@ -34,6 +34,7 @@ const events=new Set([
   "magic_voice_connected","magic_voice_failed","magic_3d_fallback","magic_world_reset",
   "mate_open","mate_briefing_ready","mate_handoff_started","mate_handoff_completed","mate_handoff_failed",
   "research_article_open","research_article_saved","research_article_completed","research_source_open",
+  "pronunciation_started","pronunciation_exchange","pronunciation_failed","ai_talk_started","ai_talk_exchange","ai_talk_learner_joined","text_chat_exchange","self_study_started","self_study_completed","self_study_marked",
   "circle_thread_open","circle_post_published","circle_comment_posted"
 ]);
 const details=new Set(["","guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start","ed_ending","travel_english","bazi","tarot","vedic","bazi_yes","bazi_partly","bazi_no","tarot_yes","tarot_partly","tarot_no","vedic_yes","vedic_partly","vedic_no","shorts_home","shorts_feed",

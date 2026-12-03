@@ -15,18 +15,6 @@ const practiced:Record<string,readonly [string,string,string]>={
  "pt":["Me conta mais.","Por quê?","Vamos mudar de assunto."]
 };
 
-/** FriendLivePage owns the active mode locally; its final language directive is authoritative. */
-export function modeFromFriendSystem(system:string,stored:FriendReplyMode):FriendReplyMode{
- const marker="[FRIEND LANGUAGE CONTROL — ";
- const at=system.lastIndexOf(marker);
- if(at<0)return stored;
- const directive=system.slice(at+marker.length);
- if(directive.startsWith("NATURAL SINGLE LANGUAGE,"))return "natural";
- if(directive.startsWith("TARGET CHAT WITH NATIVE HELP,"))return "bilingual";
- if(directive.startsWith("FULL IMMERSION,"))return "immersion";
- return stored;
-}
-
 /** Natural mode follows loaded UI voice.json; practice modes never depend on an unloaded locale. */
 export function friendFallbackPhrases(code:string,mode:FriendReplyMode,uiPhrases:readonly string[]):string[]{
  if(mode==="natural")return [...uiPhrases];

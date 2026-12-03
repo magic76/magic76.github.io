@@ -62,7 +62,7 @@
     "course": "Situationslektionen",
     "courseDesc": "Übe eine Bestellung, eine Wegbeschreibung oder ein Vorstellungsgespräch.",
     "pronunciation": "Aussprachetraining",
-    "pronunciationDesc": "Lies laut vor und konzentriere dich auf deine wichtigsten Verbesserungen",
+    "pronunciationDesc": "Lies laut vor und verbessere Aussprache, Betonung und Lautverbindungen",
     "library": "Lesebibliothek",
     "libraryDesc": "Wähle einen kurzen Text und lies ihn laut vor",
     "board": "KI-Live-Lerntafel",
@@ -487,5 +487,16 @@
       "familiar": "Vertraut"
     },
     "readFailed": "Gespeicherte Sätze konnten nicht geladen werden."
+  },
+  "pronOpening": {
+    "preparingVoice": "Die Lehrkraft bereitet die Begrüßung vor…",
+    "slow": "Die Antwort dauert länger. Wir warten weiter…",
+    "articleSlow": "Der Text ist noch nicht da. Ein automatischer Versuch läuft; du kannst auch selbst neu starten.",
+    "articleTimeout": "Nach 25 Sekunden kein Text. Bitte erneut versuchen. Ohne Audio gibt es keine Bewertung.",
+    "audioTimeout": "Die Lehrkraft hat nicht gesprochen. Du kannst jetzt vorlesen. Ohne Audio keine Bewertung.",
+    "retry": "Begrüßung erneut versuchen",
+    "startReading": "Jetzt vorlesen",
+    "retrying": "Begrüßung erneut angefordert. Warte noch…",
+    "skipped": "Begrüßung übersprungen. Du kannst jetzt vorlesen."
   }
 }

@@ -55,7 +55,7 @@ test("every topic has one substantive offline bilingual material with exercise a
 test("opening an article resets scroll even when only the lesson query changes, while explicit material links reach the material heading",()=>{
  const page=read("teacher/CoursePage.tsx"),briefing=read("teacher/CourseBriefing.tsx"),material=read("teacher/TopicCourseMaterial.tsx"),css=read("teacher/learningFlow.css");
  assert.match(page,/if\(briefing&&lessonUnlocked\(briefing.id\)\)return <CourseBriefing lesson=\{briefing\}\/>/);
- assert.match(briefing,/useLayoutEffect\(\(\)=>\{[\s\S]*?else window\.scrollTo\(\{top:0,left:0,behavior:"instant"\}\);\s*\},\[lesson\.id,lesson\.specialty,location\.key,location\.hash\]\)/);
+ assert.match(briefing,/useLayoutEffect\(\(\)=>\{[\s\S]*?else window\.scrollTo\(\{top:0,left:0,behavior:"instant"\}\);\s*\},\[lesson\.id,lesson\.specialty,location\.key,location\.hash,location\.state\?\.grammarScroll\]\)/);
  assert.match(briefing,/if\(location\.hash==="#teaching-material"&&lesson\.specialty\)/);
  assert.match(briefing,/getElementById\("teaching-material"\)\?\.scrollIntoView\(\{block:"start",behavior:"instant"\}\)/);
  assert.match(briefing,/to=\{\{pathname:location\.pathname,search:location\.search,hash:"#teaching-material"\}\}/);
@@ -64,7 +64,7 @@ test("opening an article resets scroll even when only the lesson query changes, 
 });
 
 test("free grammar extension is independent of guided courses",()=>{
- const ui=read("teacher/FreeGrammarPanel.tsx");assert.match(ui,/topicCourseMaterial\(topic.id\)/);assert.match(ui,/topicCourseQuiz\(topic.id\)/);assert.doesNotMatch(ui,/CrewAI|fetch\(|useLiveSession|saveLessonProgress/);assert.match(read("teacher/CoursePage.tsx"),/params.has\("study"\)/);
+ const ui=read("teacher/FreeGrammarPanel.tsx");const reader=read("teacher/TopicCourseMaterial.tsx");assert.match(ui,/<TopicCourseMaterial key=\{topic.id\}/);assert.match(reader,/topicCourseMaterial\(lesson.id\)/);assert.match(reader,/topicCourseQuiz\(lesson.id\)/);assert.doesNotMatch(ui,/CrewAI|fetch\(|useLiveSession|saveLessonProgress/);assert.match(read("teacher/CoursePage.tsx"),/params.has\("study"\)/);
 });
 
 test("grammar overview prioritizes the next lesson and uses complete compact grid rows",()=>{
@@ -76,4 +76,38 @@ test("grammar overview prioritizes the next lesson and uses complete compact gri
  assert.match(ui,/crew-course-lesson-index[\s\S]*crew-course-lesson-copy[\s\S]*crew-course-lesson-action/);
  for(const label of ["入門","基礎","中級","中高級"])assert.ok(ui.includes(label));
  assert.match(css,/\.crew-grammar-extension \.crew-course-unit>summary\{min-height:48px;[^}]*minmax\(0,1fr\)/);
+});
+
+const grammarNotes={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/grammarReaderNotes.ts"),{mode:"strip"}).replace(/\bexport\s+(?=function)/g,"")+"\nthis.grammarReaderNote=grammarReaderNote",grammarNotes);
+const explain={grammarReaderNote:grammarNotes.grammarReaderNote,courseLesson:id=>ctx.TOPIC_LESSONS.find(lesson=>lesson.id===id),FREE_GRAMMAR_TOPICS:materials.FREE_GRAMMAR_TOPICS,topicCourseMaterial:materials.topicCourseMaterial};
+vm.runInNewContext(stripTypeScriptTypes(read("teacher/grammarExplanation.ts"),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=function)/g,"")+"\nObject.assign(this,{grammarExplanation,grammarExplainHref,grammarScroll,grammarExplanationPolicy})",explain);
+test("all 40 grammar topics resolve curated explanation context and canonical return routes",()=>{
+ const topics=[...ctx.TOPIC_LESSONS.filter(lesson=>lesson.specialty==="grammar"),...materials.FREE_GRAMMAR_TOPICS];
+ assert.equal(topics.length,40);
+ for(const topic of topics){
+  const context=explain.grammarExplanation(topic.id);assert.ok(context,topic.id);
+  assert.equal(context.material.ruleEn,materials.topicCourseMaterial(topic.id).ruleEn);
+  assert.ok(context.note?.every(value=>value.length>0),topic.id);
+  assert.match(explain.grammarExplanationPolicy(context),/Pattern:/);
+  assert.ok(context.opening.includes(context.titleEn));
+  assert.match(context.opening,/No greeting or diagnostic question/);
+  assert.equal(context.returnHref,"/teacher/course/grammar?"+(topic.specialty?"briefing=":"study=")+topic.id);
+  assert.match(explain.grammarExplanationPolicy(context),/Explain the rule immediately/);
+ }
+ assert.equal(explain.grammarExplanation("writing_a1_intro"),null);
+ assert.equal(explain.grammarExplanation("https://example.com"),null);
+ assert.equal(explain.grammarExplainHref("grammar_a1_be",123.6),"/teacher/live?intent=review&grammar=grammar_a1_be&scroll=124");
+ for(const value of [null,"",{},-1,"Infinity","NaN","1.5",1000001])assert.equal(explain.grammarScroll(value),null);
+ assert.equal(explain.grammarScroll("124"),124);
+});
+test("grammar reader keeps its dedicated teacher action and restores the source scroll without grading",()=>{
+ const reader=read("teacher/TopicCourseMaterial.tsx"),live=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx"),extra=read("teacher/FreeGrammarPanel.tsx");
+ assert.match(reader,/grammarExplainHref\(lesson.id,window.scrollY\)/);
+ assert.match(reader,/createPortal\(/);
+ assert.match(live,/grammarExplanationPolicy\(grammarContext\)/);
+ assert.match(live,/grammarReturn\)\{[\s\S]*?live.stop\(true\)[\s\S]*?returnFromGrammar\(\)/);
+ assert.match(live,/!grammarContext\)markReviewPracticed/);
+ for(const source of [brief,extra])assert.match(source,/grammarScroll\(location.state\?\.grammarScroll\)/);
+ assert.match(extra,/\[selectedId,location\.key,location\.state\?\.grammarScroll\]\)/);
+ assert.match(read("teacher/TopicCourseGate.tsx"),/params.has\("grammar"\)&&target!=="英文"/);
 });

@@ -93,6 +93,39 @@ test("6.5-second silent WS request times out into HTTP fallback",async()=>{
  assert.equal(h.stats().httpTranslations,1);
  h.api.stopAuxiliarySession();
 });
+test("queued translation ignores late output and close events from its timed-out socket",async t=>{
+ const sent=[];
+ const h=harness({clock:true,send:(session,prompt)=>sent.push({session,sentence:JSON.parse(prompt).sentence})});
+ const shown=[];
+ const translate=sentence=>h.api.translateWithProvider(sentence,"en","zh-TW",value=>shown.push(value),new AbortController().signal);
+ h.api.startAuxiliarySession();
+ t.after(()=>h.api.stopAuxiliarySession());
+ const first=translate("first sentence");
+ const second=translate("second sentence");
+ await settle();
+ assert.deepEqual(sent.map(call=>call.sentence),["first sentence"]);
+ const oldSession=sent[0].session;
+ const deadline=[...h.timeouts.values()].find(timer=>timer.delay===6500);
+ assert.ok(deadline,"first request has a deadline");
+ deadline.fn();
+ assert.equal(await first,"HTTP translation");
+ await settle();
+ assert.deepEqual(sent.map(call=>call.sentence),["first sentence","second sentence"]);
+ const current=sent[1].session;
+ assert.notEqual(current,oldSession,"queued request must use a fresh connection");
+ assert.ok(oldSession.stops>0,"timed-out connection is closed");
+
+ oldSession.options.onGenerationComplete(JSON.stringify({translation:"舊譯文"}));
+ oldSession.options.onState("stopped");
+ oldSession.options.onError(new Error("late connection error"));
+ oldSession.options.onTerminal();
+ current.options.onGenerationComplete(JSON.stringify({translation:"新譯文"}));
+ assert.equal(await second,"新譯文");
+ assert.deepEqual(shown,["HTTP translation","新譯文"]);
+ assert.equal(await translate("second sentence"),"新譯文","only the matching translation is cached");
+ assert.equal(sent.length,2);
+ assert.equal(h.stats().httpTranslations,1,"only the timed-out request needs HTTP fallback");
+});
 for(const payload of ["not json",'{"missing":"translation"}','{"translation":"这个"}']){
  test("malformed or unsafe translation "+payload+" falls back without displaying garbage",async()=>{
   const h=harness({send:session=>session.options.onGenerationComplete(payload)});
@@ -123,4 +156,65 @@ test("text-http flag never constructs a secondary session",async()=>{
 test("JSON markdown fences are accepted before strict validation",()=>{
  const h=harness();
  assert.equal(h.api.parseAuxiliaryJson("\u0060\u0060\u0060json\n{\"translation\":\"你好\"}\n\u0060\u0060\u0060").translation,"你好");
+});
+
+test("teacher completes translation and hints in one Live 4 request with no HTTP",async t=>{
+ const calls=[];
+ const h=harness({send:(session,prompt)=>{
+  calls.push(JSON.parse(prompt));
+  session.options.onGenerationComplete(JSON.stringify({translation:"你好。你今天好嗎？",replies:[{text:"I'm fine.",translation:"我很好"},{text:"How about you?",translation:"你呢"}]}));
+ }});
+ h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
+ const result=await h.api.requestTeacherTurnAssist([{input:"Hello",output:"Hello. How are you today?"}],"英文","zh-TW",true,true);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].task,"teacher_turn_assist");
+ assert.equal(calls[0].output,"Hello. How are you today?");
+ assert.equal(calls[0].translate,true);assert.equal(calls[0].suggest,true);
+ assert.equal(result.translation,"你好。你今天好嗎？");assert.equal(result.replies.length,2);
+ assert.equal(h.sessions.length,1);
+ assert.equal(h.sessions[0].options.models.join(","),"gemini-4-live");
+ assert.equal(h.sessions[0].options.maxLiveAttempts,1);
+ assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+});
+test("teacher respects independent switches and sends no request when both are off",async t=>{
+ const calls=[];
+ const h=harness({send:(session,prompt)=>{
+  const request=JSON.parse(prompt);calls.push(request);
+  session.options.onGenerationComplete(JSON.stringify({translation:"你好",replies:[{text:"Hi",translation:"你好"},{text:"Good morning",translation:"早安"}]}));
+ }});
+ h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
+ const turns=[{input:"Hi",output:"Hello!"}];
+ const translate=await h.api.requestTeacherTurnAssist(turns,"英文","zh-TW",true,false);
+ const suggest=await h.api.requestTeacherTurnAssist(turns,"英文","zh-TW",false,true);
+ const neither=await h.api.requestTeacherTurnAssist(turns,"英文","zh-TW",false,false);
+ assert.equal(calls.length,2);
+ assert.equal(calls[0].suggest,false);assert.equal(calls[0].recent,undefined);
+ assert.equal(translate.translation,"你好");assert.equal(translate.replies.length,0);
+ assert.equal(calls[1].translate,false);assert.equal(suggest.translation,"");assert.equal(suggest.replies.length,2);
+ assert.equal(neither.translation,"");assert.equal(neither.replies.length,0);
+ assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+});
+test("teacher ignores HTTP-only legacy flag and does not fall back to Flash Lite after timeout",async t=>{
+ const h=harness({mode:"text-http",clock:true});
+ h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
+ const work=h.api.requestTeacherTurnAssist([{output:"Hello"}],"英文","zh-TW",true,true);
+ const rejected=assert.rejects(work,/auxiliary timeout/);
+ await settle();
+ assert.equal(h.sessions.length,1);
+ const deadline=[...h.timeouts.values()].find(timer=>timer.delay===6500);
+ assert.ok(deadline);deadline.fn();await rejected;
+ assert.ok(h.sessions[0].stops>0);
+ assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+});
+test("teacher retains valid suggestions if translation is malformed and vice versa",async t=>{
+ let response={translation:"这个",replies:[{text:"Hi",translation:"嗨"},{text:"Hello",translation:"你好"}]};
+ const h=harness({send:session=>session.options.onGenerationComplete(JSON.stringify(response))});
+ h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
+ const turns=[{output:"Hello!"}];
+ const first=await h.api.requestTeacherTurnAssist(turns,"英文","zh-TW",true,true);
+ assert.equal(first.translation,"");assert.equal(first.replies.length,2);
+ response={translation:"你好",replies:[]};
+ const second=await h.api.requestTeacherTurnAssist(turns,"英文","zh-TW",true,true);
+ assert.equal(second.translation,"你好");assert.equal(second.replies.length,0);
+ assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });

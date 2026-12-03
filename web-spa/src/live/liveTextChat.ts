@@ -1,11 +1,18 @@
 import {ensureLive,type LiveSession} from "../lib/runtime";
-import {FRIEND_TEXT_INSTRUCTIONS} from "./textChatReplies";
+import {FRIEND_TEXT_INSTRUCTIONS,friendGuestSystem} from "./textChatReplies";
+import type {FriendChatLanguageMode} from "../friends/friendLanguage";
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
 
 /** Friend Easy mode only: other levels and voice keep their existing instructions. */
-export function easyFriendTextReplyRule(system:string,friendScope:boolean){
- if(!friendScope||!system.includes("[FRIEND LANGUAGE CONTROL — TARGET CHAT WITH NATIVE HELP"))return "";
- return "\n[FRIEND TEXT CHAT — EASY MODE] Every reply must be 1-2 short sentences, using common everyday words. No slang, idioms, complex metaphors, or long paragraphs. Ask at most ONE simple question per reply; make it easy to answer with a few words. For the FIRST 3 assistant replies, use no more than 20 English words (or an equally short amount in the target language) per reply. Keep the friend's personality warm and natural, but always prioritize beginner clarity.";
+export function easyFriendTextReplyRule(mode:FriendChatLanguageMode,friendScope:boolean){
+ if(!friendScope||mode!=="bilingual")return "";
+ return "\n[FRIEND TEXT CHAT — EASY MODE] For the FIRST 3 assistant replies, use 1-2 short sentences with common everyday words and no more than 20 English words (or an equally short amount in the target language). No slang, idioms or complex metaphors in those first replies. Ask at most ONE simple question per reply; make it easy to answer. After the first three replies, adapt vocabulary and complexity gradually to demonstrated comprehension; keep the friend’s personality natural and replies concise. Simplify again when the learner struggles; do not infer ability from a single reply.";
+}
+
+/** Preserve the existing Worker budget and Shorts override; mode is explicit. */
+export function composeGuestTextSystem(system:string,shortsGuest:string|undefined,isFriend:boolean,mode:FriendChatLanguageMode){
+ const guestBase=shortsGuest??(isFriend?system:system.length>6000?system.slice(0,4800)+"\n"+system.slice(-1100):system);
+ return isFriend?friendGuestSystem(guestBase+easyFriendTextReplyRule(mode,isFriend)):guestBase;
 }
 
 export type LiveTextAnswer={text:string;sources:GroundingSource[];searchSuggestions?:string};
@@ -20,7 +27,7 @@ export class LiveTextConversation{
  private sources:GroundingSource[]=[];
  private suggestions="";
  private closed=false;
- constructor(private system:string,private searchEnabled:boolean,private onStatus?:(message:string)=>void,private friendScope=false){}
+ constructor(private system:string,private searchEnabled:boolean,private onStatus?:(message:string)=>void,private friendScope=false,private friendMode:FriendChatLanguageMode="natural"){}
 
  private settle(error?:Error,answer?:LiveTextAnswer){
   const pending=this.pending;
@@ -60,8 +67,8 @@ export class LiveTextConversation{
     if(this.closed)throw new Error("Live chat closed");
     if(!window.CrewLive?.Session)throw new Error("Gemini Live runtime unavailable");
     const session=new window.CrewLive.Session({
-     textOnly:true,models:["gemini-3.8-live"],maxLiveAttempts:1,
-     system:this.system+"\n[KEYBOARD CHAT] Respond naturally in the configured character and language. The user types messages. Return clear, concise conversational replies."+(this.searchEnabled?"\n[CURRENT FACTS] Do not claim live web search access in ordinary chat; ask the user to use a dedicated search action for current facts.":"")+(this.friendScope?FRIEND_TEXT_INSTRUCTIONS:"")+easyFriendTextReplyRule(this.system,this.friendScope),
+     textOnly:true,models:["gemini-4-live"],maxLiveAttempts:1,
+     system:this.system+"\n[KEYBOARD CHAT] Respond naturally in the configured character and language. The user types messages. Return clear, concise conversational replies."+(this.searchEnabled?"\n[CURRENT FACTS] Do not claim live web search access in ordinary chat; ask the user to use a dedicated search action for current facts.":"")+(this.friendScope?FRIEND_TEXT_INSTRUCTIONS:"")+easyFriendTextReplyRule(this.friendMode,this.friendScope),
      openingPrompt:"",voice:"Kore",volume:0,connectTimeoutMs:12000,
      // Unlike an on-demand search, ordinary teacher/friend conversation must
      // not automatically attach Google Search. That optional tool has separate

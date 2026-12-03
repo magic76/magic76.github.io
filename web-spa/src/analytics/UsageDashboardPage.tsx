@@ -114,7 +114,8 @@ return Array.from({length:days},(_,i)=>{
      </div>;
     })}
    </div>
-   <p className="usage-explain">漏斗並非使用者追蹤：分開統計事件，再比較數量；不同日期、重連或多角色可能影響前後段關係。主要反映語音 Live 與已追蹤對話；一般文字聊天多數未計入。</p>
+   <p className="usage-explain">漏斗並非使用者追蹤：分開統計事件，再比較數量；不同日期、重連或多角色可能影響前後段關係。僅反映語音 Live；文字聊天另列，不混入語音漏斗。</p>
+   <div className="usage-feature"><span>文字有效雙向對話（新版）<small>{num(unique("text_chat_exchange"))} 個瀏覽器</small></span><strong>{num(total(rows,"text_chat_exchange"))} 次</strong></div>
    <div className="usage-feature-list usage-role-list">
     {stats.map(item=><div className="usage-feature" key={item.name}><span><strong>{item.name}</strong><small>有效對話去重瀏覽器 {num(unique(item.success))}</small></span>
      <span>連線 {num(total(rows,item.start))} · 發話 {num(total(rows,item.spoke))} · 回覆 {num(total(rows,item.reply))} · <b>有效 {num(total(rows,item.success))}</b></span></div>)}
@@ -126,10 +127,13 @@ return Array.from({length:days},(_,i)=>{
     {[
      ["老師有效對話","teacher_conversation"],["單字作答","vocabulary_practice"],
      ["教材陪讀開啟","textbook_open"],["教材語音開始","textbook_study"],
-     ["SEO 教材完成","seo_quiz_completed"]
+     ["SEO 教材完成","seo_quiz_completed"],
+      ["朗讀開始","pronunciation_started"],["朗讀雙向回合","pronunciation_exchange"],["朗讀失敗","pronunciation_failed"],
+      ["雙 AI 開始","ai_talk_started"],["雙 AI 互答","ai_talk_exchange"],["使用者加入對談","ai_talk_learner_joined"],
+      ["自學開始","self_study_started"],["自學測驗完成","self_study_completed"],["教材手動完成","self_study_marked"]
     ].map(([label,event])=><div className="usage-feature" key={event}><span>{label}<small>{num(unique(event))} 個瀏覽器</small></span><strong>{num(total(rows,event))} 次</strong></div>)}
    </div>
-   <p className="usage-explain">片語、情境課程與互動白板尚未有獨立統計，不以零次代替缺少的資料。</p>
+   <p className="usage-explain">新版核心學習事件自部署後計算，歷史缺失不回填。朗讀雙向回合表示收到 AI 回應，不代表已驗證糾音品質；手動完成不是測驗評分。</p>
   </section>
   <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers}/>
   <section className="panel section" id="usage-ranking">
@@ -137,11 +141,12 @@ return Array.from({length:days},(_,i)=>{
    <div className="usage-feature-list">
     {[
      ["AI 老師","有效對話","teacher_conversation"],["AI 朋友","有效對話","friend_conversation"],
-     ["語言學習","單字作答","vocabulary_practice"],["教材","語音開始","textbook_study"],
+     ["文字聊天","有效對話","text_chat_exchange"],["朗讀糾音","雙向回合","pronunciation_exchange"],["AI 雙人對談","互答","ai_talk_exchange"],["免費自學","測驗完成","self_study_completed"],
+      ["語言學習","單字作答","vocabulary_practice"],["教材","語音開始","textbook_study"],
      ["命理","命盤計算","fortune_calculated"],["遊戲","完成局數","game_completed"],
      ["故事","閱讀","story_reading"],["Timeline","有效對話","timeline_conversation"],
      ["Shorts","有效聊天","shorts_conversation"],["Souls","有效對話","souls_conversation"],
-     ["研究情報","文章開啟","research_article_open"],["Town 3D","互動","town_interaction"],
+     ["研究情報","文章開啟","research_article_open"],
      ["Mate","完成任務","mate_handoff_completed"]
     ].map(([label,metric,event])=>({label,metric,event,count:total(rows,event)})).sort((a,b)=>b.count-a.count).map(item=><div className="usage-feature" key={item.event}><span>{item.label}<small>{item.metric} · 約 {num(unique(item.event))} 個瀏覽器</small></span><strong>{num(item.count)} 次</strong></div>)}
    </div>
@@ -224,6 +229,8 @@ return Array.from({length:days},(_,i)=>{
   <summary>進階開發工具</summary>
   <div className="usage-toolbar" aria-label="開發工具">
    {data&&<a href="/sandbox-lab" className="usage-jump">即時互動沙盒</a>}
+   {data&&<a href="/usage/prompts" className="usage-jump">Prompt Inspector</a>}
+    {data&&<a href="/usage/voices" className="usage-jump">角色音色管理</a>}
    <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>
    <a href="https://koolo.app/admin/payment-test" className="usage-jump">正式金流驗證</a>
   </div>

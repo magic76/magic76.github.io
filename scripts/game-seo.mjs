@@ -33,16 +33,12 @@ export const GAME_SEO_PAGES={
   en:{"name":"Memory Match","title":"Free Memory Match Card Game Online | Koolo","description":"Flip cards to uncover matching pairs and test your memory in Koolo's browser card game. Try to outscore your AI friend."}
  },
  "crazy-court":{
-  zh:{"name":"荒謬法庭","title":"荒謬法庭｜和 AI 辯論奇想案件｜Koolo","description":"選擇立場、提出證據，和 Koolo AI 朋友一起辯論各種荒謬案件。在互動法庭中練習表達與說服。"},
-  en:{"name":"Crazy Court","title":"Crazy Court: Debate Absurd Cases with AI | Koolo","description":"Pick a side, present arguments and debate silly courtroom cases with a Koolo AI friend in this interactive game."}
- },
- "werewolf":{
-  zh:{"name":"AI 狼人殺","title":"AI 狼人殺｜和五位 AI 玩家推理投票｜Koolo","description":"一位真人與五位 AI 角色一起玩狼人殺。經歷夜晚行動、白天質疑、推理與投票；提供文字體驗與可選語音。"},
-  en:{"name":"AI Werewolf","title":"AI Werewolf Game: Debate, Deduce and Vote | Koolo","description":"Join five AI characters in a Werewolf social deduction game. Investigate night actions, debate suspects and vote using text or optional voice."}
+  zh:{"name":"荒謬法庭","title":"荒謬法庭｜和 AI 辯論奇想案件｜Koolo","description":"選擇荒謬案件與演出語言，AI 法官、檢察官和辯護律師即興開庭。可旁聽或用文字、語音插話。"},
+  en:{"name":"Crazy Court","title":"Crazy Court: Debate Absurd Cases with AI | Koolo","description":"Choose a silly case and spoken language. Three AI roles debate live; listen or join by text or voice."}
  },
  "nonsense":{
-  zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從荒謬新聞題材出發，和 AI 主播展開即興新聞現場。體驗不同回合的劇情發展，使用文字或語音參與互動。"},
-  en:{"name":"Absurd News Live","title":"Absurd News Live: Improvise AI News Stories | Koolo","description":"Join an AI news presenter in absurd improvised news scenarios. Shape the unfolding story through interactive text or voice rounds."}
+  zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從 150 則荒謬題目或自訂虛構頭條出發，AI 主播與現場記者即興直播。選擇演出語言，可旁聽或用文字、語音插話。"},
+  en:{"name":"Absurd News Live","title":"Absurd News Live: Improvise AI News Stories | Koolo","description":"Choose from 150 fictional headlines or write your own. Two AI roles perform live in your selected language; listen or join by text or voice."}
  },
  "taboo":{
   zh:{name:"Taboo 禁忌詞",title:"Taboo 禁忌詞猜題遊戲｜和 Koolo 朋友玩文字挑戰",description:"用線索描述詞語、避開禁忌字，和 Koolo 朋友挑戰 Taboo 猜題。可利用文字模式開始玩，也能探索語音互動。"},

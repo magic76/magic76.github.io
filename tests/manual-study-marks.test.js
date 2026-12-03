@@ -18,7 +18,11 @@ test("manual marks only change through user controls, with independent filters a
  const ui=read("ManualStudyMarks.tsx");
  assert.match(ui,/onChange=\{event=>marks\.mark\(id,event\.target\.checked\)\}/);
  assert.match(ui,/visible:\(id:string\)=>!ready\|\|manualStudyVisible/);
- assert.doesNotMatch(ui,/trackUsageEvent|fetch\s*\(|saveCurrentStudyAnswer|saveVoicePracticeProgress/);
+ // Manual marks remain local progress, never AI grades or direct network requests.
+ assert.doesNotMatch(ui,/fetch\s*\(|saveCurrentStudyAnswer|saveVoicePracticeProgress/);
+ // Only a newly checked, unmarked item emits a fixed anonymous event, with no ID or detail.
+ assert.deepEqual([...ui.matchAll(/trackUsageEvent\(([^)]*)\)/g)].map(m=>m[1]),['"self_study_marked"']);
+ assert.match(ui,/if\(checked&&!wasMarked&&current\.current\.marked\.includes\(id\)\)trackUsageEvent\("self_study_marked"\)/);
  for(const file of ["EnglishPronunciationPracticePage.tsx","EnglishScenariosPage.tsx","ReadingComprehensionPanel.tsx","MixedQuizPage.tsx","IrregularVerbsPage.tsx","ConfusingWordsPage.tsx"]){
   const page=read(file);assert.match(page,/useManualStudyMarks\("en-/);assert.match(page,/<ManualStudyFilter/);assert.match(page,/<ManualStudyMark/);assert.match(page,/marks\.visible\(/);
  }

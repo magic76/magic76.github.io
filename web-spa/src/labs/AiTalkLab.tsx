@@ -1,3 +1,4 @@
+import {trackUsageEvent} from "../analytics/usage";
 import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
@@ -11,6 +12,8 @@ import {captureLearner,type LearnerCapture} from "./learnerCapture";
 import {DEBATES,debateFor,DEBATE_HINT_TRANSLATIONS,CUSTOM_TOPIC_LIMIT} from "./debateTalk.mjs";
 import {translateCallSentence} from "../friends/callTranslate";
 import {useTeacherStore} from "../store/teacherStore";
+import {resolveCharacterVoice} from "../live/characterVoices";
+import {resolveAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
 import {useAiTalkAvailability} from "./AiTalkLabEntry";
 import {GuestDiscussionStarter} from "./GuestDiscussionStarter";
 import {discussionTranslator} from "./guestDiscussionTranslation";
@@ -124,6 +127,9 @@ function Playground({admin}:{admin:boolean}){
   translationJob.current?.abort();
   const translations=new AbortController();translationJob.current=translations;
   let lineId=0;
+  const responded=new Set<number>();
+  let joined=false;
+  trackUsageEvent("ai_talk_started");
   const requested=new Set<number>();
   const guestTranslate=grant?discussionTranslator(grant,translations.signal):null;
   function translateLine(line:Line){
@@ -151,14 +157,17 @@ function Playground({admin}:{admin:boolean}){
    if(ctx.state!=="running")throw Error("AudioContext unavailable");
    nextPlay.current=ctx.currentTime;
    const model=grant?.model??useTeacherStore.getState().liveModel;
+   const selectedModel=grant?model:(await resolveAdminLiveModel()||model);
+   const selectedRoles=await Promise.all([roles[0],roles[1]].map(async role=>({...role,voice:await resolveCharacterVoice(role.key,role.voice,selectedModel)}))) as [typeof roles[number],typeof roles[number]];
+   if(generation.current.value!==token||document.hidden){if(playback.current===ctx){closePlayback();setStatus("idle")}return}
    const limitMs=grant?Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now()):LIMIT_MS;
    if(!Number.isFinite(limitMs)||limitMs<=0)throw Error("Expired discussion grant");
    const scheduledSources=new Set<AudioBufferSourceNode>();
-   const live=new TalkSession({key,model,mode,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:[roles[0],roles[1]]},{
+   const live=new TalkSession({key,model:selectedModel,mode,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:selectedRoles},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
-    socket:(keyValue,_model,index)=>{
+    socket:(keyValue,socketModel,index)=>{
      const credential=grant?(index===0?grant.token:grant.partnerToken):keyValue;
-     const url=grant?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=":"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key=";
+     const url=grant?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=":"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(socketModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key=";
      const ws=new WebSocket(url+encodeURIComponent(credential));
      ws.binaryType="arraybuffer";return ws;
     },
@@ -183,14 +192,14 @@ function Playground({admin}:{admin:boolean}){
     },
     playbackDelay:()=>Math.max(0,(nextPlay.current-ctx.currentTime)*1000)+100,
     prompt:round=>{if(generation.current.value===token){setPrompt(round);if(!isDebate)setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
-    learner:text=>{if(generation.current.value===token){appendLine("你",text);setLearnerTurns(n=>n+1)}},
+    learner:text=>{if(generation.current.value===token){if(text.trim()&&!joined){joined=true;trackUsageEvent("ai_talk_learner_joined")}appendLine("你",text);setLearnerTurns(n=>n+1)}},
     cancelCapture:()=>{
      const recording=capture.current;capture.current=null;
      if(recording){window.clearTimeout(recording.timer);recording.controller.abort()}
      if(generation.current.value===token)setCaptureReady(false);
     },
     interruptedTranscript:(index,text)=>{if(generation.current.value===token)appendLine(roles[index].name,text,true)},
-    turn:(index,text)=>{if(generation.current.value===token){appendLine(roles[index].name,text);setPartial("")}},
+    turn:(index,text)=>{if(generation.current.value===token){if(text.trim()&&!responded.has(index)){responded.add(index);if(responded.size===2)trackUsageEvent("ai_talk_exchange")}appendLine(roles[index].name,text);setPartial("")}},
     finished:(reason,drain)=>{
      if(generation.current.value!==token)return;
      session.current=null;setStatus("idle");setSpeaker(-1);setPartial("");setNotice(reason);

@@ -55,7 +55,8 @@ export function markedReadingParts(passage:string,findings:ReadonlyArray<Pronunc
  }
  const parts:{text:string;marked:boolean;assessment?:"ERROR"|"REFINE"}[]=[];
  for(let start=0;start<passage.length;){
-  const rank=marks[start];let end=start+1;
+  const rank=marks[start];
+  let end=start+1;
   while(end<passage.length&&marks[end]===rank)end++;
   parts.push({text:passage.slice(start,end),marked:rank!==0,...(rank?{assessment:rank===2?"ERROR" as const:"REFINE" as const}:{})});
   start=end;

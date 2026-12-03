@@ -59,7 +59,7 @@ function mountCall({failWrites=false,withTurn=true}={}){
   useTeacherStore:{getState:()=>({liveModel:"test-model",targetLanguage:"English",learnerSpeakingLevel:"A2"})},
   effectiveSpeakingLevel:()=>"A2",personalMemoryEnabled:()=>false,
   getPersonalMemoryEpoch:()=>0,turnTimingForLevel:()=>({}),
-  getLgRemoteMic:()=>null,trackUsageEvent:()=>{}
+  getLgRemoteMic:()=>null,trackUsageEvent:()=>{},promptSetupObserver:()=>undefined
  };
  const hook=vm.runInNewContext("(function(){"+strip(source)+";return useLiveSession;})()",scope)({
   pageKey:"test-call",title:"Test call",system:"",openingPrompt:"",voice:"test"

@@ -7,7 +7,7 @@ import {localeFromPublicPath} from "../i18n/localeCatalog";
 // allowlisted event names and duration buckets, never URLs or identifiers.
 export const GAME_LOAD_DIAGNOSTICS_KEY="crew_game_load_diagnostics_v1";
 const gameRoutes=new Set(["/games","/games/friend-gomoku","/games/gomoku","/games/1a2b",
- "/games/taboo","/games/crazy-court","/games/werewolf",
+ "/games/taboo","/games/crazy-court",
  "/games/nonsense","/games/connect4","/games/twenty-questions","/games/reversi","/games/mystery","/games/number-bomb","/games/memory"]);
 type Status="loaded"|"stalled"|"asset_error";
 type Result={route:string;build:string;status:Status;elapsedMs:number|null;at:string};
@@ -61,7 +61,18 @@ export function GameRouteMonitor({pathname,children}:{pathname:string;children:R
  const finished=useRef(false);
  const slowTimer=useRef<number|null>(null);
  const ready=useCallback(()=>{
-  if(!safeGameRoute(pathname)||finished.current)return;
+  if(finished.current)return;
+  const voicePath=pathname.replace(/\/+$/,"");
+  const voice=voicePath==="/teacher/live"?"teacher":voicePath==="/teacher/pronunciation"?"reading":null;
+  if(voice){
+   finished.current=true;
+   try{
+    const name="koolo:voice:"+voice+":route";
+    performance.clearMeasures(name);performance.measure(name,{start:startedAt.current,end:performance.now()});
+   }catch{/* Local timing only. */}
+   return;
+  }
+  if(!safeGameRoute(pathname))return;
   finished.current=true;
   if(slowTimer.current!==null)window.clearTimeout(slowTimer.current);
   record(pathname,"loaded",performance.now()-startedAt.current);
@@ -81,3 +92,5 @@ export function GameRouteReady(){
  useEffect(()=>{ready?.()},[ready]);
  return null;
 }
+/** Same route boundary, separate local-only timing (no game analytics). */
+export const VoiceRouteReady=GameRouteReady;

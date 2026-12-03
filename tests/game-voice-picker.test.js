@@ -13,15 +13,20 @@ test("all Crew Play Gemini Live entry points expose persistent selected voice",(
  assert.match(picker,/localStorage.setItem/);
  assert.match(picker,/select aria-label/);
  assert.match(identity,/export const LIVE_VOICES/);
- for(const name of ["WerewolfPage.tsx","MiniGameFrame.tsx","CrewPlayGamePage.tsx","NonsenseLiveNewsPage.tsx","NonsenseChampionshipPage.tsx"]){
+ for(const name of ["MiniGameFrame.tsx","CrewPlayGamePage.tsx"]){
   const page=read(name);
   assert.match(page,/useGameVoice\(/,name);
   assert.match(page,/<GameVoicePicker\b/,name);
   assert.match(page,/resolveGameVoice\(/,name);
  }
- for(const name of ["werewolfLive.ts","nonsenseNewsLive.ts","nonsenseHost.ts"]){
-  assert.match(read(name),/normalizeLiveVoice/,name);
- }
+ const scene=read("roleScenePlans.ts");
+ assert.match(scene,/voice:"Charon"/);
+ assert.match(scene,/voice:"Puck"/);
+ assert.match(scene,/voice:"Kore"/);
+ const roleScene=read("RoleScene.tsx");
+ assert.match(roleScene,/selectedRoles=await Promise\.all\(spec\.roles\.map\(async\(role,index\)=>\(\{\.\.\.role,voice:await resolveCharacterVoice\(/);
+ assert.match(roleScene,/role\.voice,model\)/);
+ assert.match(roleScene,/roles:selectedRoles,scene:spec\.scene/);
 });
 test("game voice selections do not modify teacher or friend voice identity",()=>{
  const picker=read("GameVoicePicker.tsx");

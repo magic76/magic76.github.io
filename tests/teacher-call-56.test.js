@@ -7,7 +7,7 @@ const css=read("web-spa/src/friends/friendCall.css")+"\n"+read("web-spa/src/teac
 test("#56 shared black stage and modal controls",()=>{
  for(const name of ["FriendCallMenu","FriendCallMenuTrigger","FriendCallControls","FriendCallCaptions","FriendChatHistory","friend-phone-stage","friend-live-page","friend-desktop-workspace","teacher-live-quick-actions","TeacherLiveTools"])assert.ok(page.includes(name),name);
  assert.match(page,/inCall open=\{callOptions\}/);
- assert.match(page,/\{\(!textMode\|\|!fortuneKind\)&&<FriendCallMenu inCall open=\{callOptions\}/);
+ assert.match(page,/<FriendCallMenu inCall open=\{callOptions\}/);
  assert.match(css,/background:#000/);
  assert.match(css,/border-radius:0/);
  assert.match(css,/\.friend-call-menu-trigger\{[^}]*width:44px;height:44px/);

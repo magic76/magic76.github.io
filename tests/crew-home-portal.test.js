@@ -34,7 +34,7 @@ test("Crew homepage keeps one manual tab portal before Shorts and exploration",(
  const home=read("web-spa/src/pages/HomePage.tsx"),portal=read("web-spa/src/pages/HomePortal.tsx"),rail=read("web-spa/src/pages/HomeModeRail.tsx");
  assert.ok(home.indexOf("<HomePortal shortsFeed={shortsFeed}/>")>=0);
  assert.ok(home.indexOf("<HomeShortsPreview sharedFeed={shortsFeed} sharedStatus={shortsStatus}/>")>home.indexOf("<HomePortal shortsFeed={shortsFeed}/>"));
- assert.match(portal,/const HOME_ZOE=ZOE\+"&from=home&chat=text"/);
+ assert.match(portal,/const HOME_ZOE=ZOE\+"&from=home"/);
  assert.match(portal,/const target=destination/);
  for(const target of ["/teacher/live?lesson=daily_u1_l1","/fortune/reading?mode=tarot","/games/1a2b"])
   assert.ok(rail.includes('to:"'+target+'"'),target);
@@ -156,7 +156,7 @@ test("Home hero balances the first screen and reserves no bottom nav on desktop"
 test("Home stage layout is selected by CSS before hydration without reordering the invitation",()=>{
  const portal=read("web-spa/src/pages/HomePortal.tsx"),css=read("web-spa/src/pages/homeLayout2.css");
  assert.ok(portal.indexOf('className="crew-portal-layout2-rail"')<portal.indexOf('className="crew-portal-layout2-main"'));
- const tokens=['className="crew-portal-intro"','className="crew-portal-kicker"',"<h1>",'className="crew-portal-description"','className="crew-portal-cta"','className="crew-portal-status-slot"'];
+ const tokens=['className="crew-portal-intro"','className="crew-portal-kicker"','<h2>{canResume?t("layout2.resumeTitle"','className="crew-portal-description"','className="crew-portal-cta"','className="crew-portal-status-slot"'];
  const positions=tokens.map(v=>portal.indexOf(v));assert.ok(positions.every((v,i)=>v>=0&&(!i||v>positions[i-1])));
  assert.match(css,/@media\(min-width:768px\)/);assert.match(css,/grid-template-columns:minmax\(120px,156px\)/);
  assert.doesNotMatch(portal,/getBoundingClientRect|window\.innerWidth/);

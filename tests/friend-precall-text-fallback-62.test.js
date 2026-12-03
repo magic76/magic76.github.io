@@ -7,25 +7,20 @@ const starter=read(root+"live/GuestLiveStarter.tsx");
 const friend=read(root+"friends/FriendLiveConversation.tsx");
 const styles=read(root+"friends/friendCall.css");
 
-test("#62: unverified pre-call keeps the gated voice action and exposes same-friend text",()=>{
- assert.match(friend,/focusOnMount=\{params\.get\("chat"\)==="text"\}/);
- assert.match(friend,/onTextGrant=\{async grant=>/);
+test("unverified pre-call exposes only the gated voice action",()=>{
+ assert.doesNotMatch(friend,/focusOnMount=|onTextGrant|textFirst/);
  assert.match(starter,/disabled=\{!challenge\}/);
- assert.match(starter,/role==="friend"&&onTextGrant&&!textEntry&&<button/);
  for(const phase of ["checking","ready","unavailable"])assert.ok(starter.includes('phase==="'+phase+'"'),phase);
- assert.match(starter,/onClick=\{\(\)=>void begin\(true\)\}/);
- assert.match(starter,/if\(!textOnly\)\{/);
- assert.match(starter,/await \(textOnly&&onTextGrant\?onTextGrant:onGrant\)\(data\)/);
+ assert.match(starter,/onClick=\{\(\)=>void begin\(\)\}/);
+ assert.match(starter,/navigator\.mediaDevices\.getUserMedia\(\{audio:true\}\)/);
+ assert.match(starter,/await onGrant\(data\)/);
 });
-
-test("#62: error fallback stays secondary except for the existing microphone recovery",()=>{
- assert.match(starter,/phase==="error"&&role==="friend"&&onTextGrant&&challenge/);
- assert.match(starter,/precall&&!micUnavailable\?"btn secondary friend-precall-text-fallback":"btn"/);
- assert.match(starter,/offerGuestChallengeToken\(challenge\)/);
- assert.match(starter,/voice:friendLive\.preCallTextFallback/);
- assert.match(styles,/\.friend-precall-stage \.guest-live-entry \.friend-precall-text-fallback/);
+test("microphone error exposes recovery, not a new text session",()=>{
+ assert.doesNotMatch(starter,/textFallback|onTextGrant|offerGuestChallengeToken|preCallTextFallback/);
+ assert.match(starter,/canRetryGuestMicrophone\(phase,micUnavailable,challenge\)/);
+ assert.match(starter,/guestTrial\.retryMic/);
+ assert.match(styles,/\.friend-precall-stage \.guest-live-entry \.btn/);
 });
-
 test("#62: all 11 locale labels are string leaves with the friend's name",()=>{
  for(const lang of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"]){
   const voice=JSON.parse(read(root+"i18n/locales/"+lang+"/voice.json"));

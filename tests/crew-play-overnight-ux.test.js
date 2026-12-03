@@ -45,20 +45,6 @@ test("Board games block duplicate fast-tap moves, and report startup clearly",()
  assert.match(board,/Setting up board/);
 });
 
-test("Werewolf keeps NPC replies and safe conversation starters next to the debate composer",()=>{
- const page=game("WerewolfPage.tsx");
- const css=game("werewolf.css");
- assert.match(page,/const latestNpc=game\?\.entries\.slice\(\)\.reverse\(\)\.find/);
- assert.match(page,/latestNpc\?<div className="wolf-latest-reply"/);
- assert.match(page,/className="wolf-quick-lines"/);
- assert.match(page,/setDraft\(current=>current\.trim\(\)\?/);
- assert.match(page,/ref=\{composeRef\}/);
- assert.match(page,/onScroll=\{handleHistoryScroll\}/);
- assert.match(page,/followHistoryRef\.current/);
- assert.match(page,/className="wolf-voice-options"/);
- assert.match(css,/\.wolf-latest-reply\{/);
- assert.match(css,/\.wolf-quick-lines button\{/);
-});
 test("1A2B keypad has familiar numeric order, visible progress and safe finishing",()=>{
  const page=game("NumberGamePage.tsx");
  const css=game("miniGames.css");

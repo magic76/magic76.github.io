@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {useSearchParams} from "react-router-dom";
+import {Link,useSearchParams} from "react-router-dom";
 import {ENGLISH_LISTENING_SETS,englishListeningSet,type EnglishListeningSet} from "./englishListening";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
@@ -41,6 +41,7 @@ export function EnglishListeningPractice({locale}:{locale:string}){
  const selected=englishListeningSet(params.get("set")||"")||ENGLISH_LISTENING_SETS[0];
  return <section className="crew-learning-quiz crew-english-listening" aria-labelledby="english-listening-heading">
   <h2 id="english-listening-heading">{zh?"分級聽力理解":ja?"レベル別リスニング":"Graded listening comprehension"}</h2>
+  <Link className="btn secondary small" to="/teacher/workplace-english?view=listening">{zh?"職場聽力 · 5 組":ja?"職場のリスニング・5セット":"Workplace listening · 5 sets"}</Link>
   <p>{zh?"先聽語篇，再回答五題；可以不限次重播或切換慢速。":ja?"音声を聞いて5問に答えましょう。何度でも再生できます。":"Listen to the passage, then answer five questions. Replay as often as needed."}</p>
   <label>{zh?"選擇題組":ja?"教材を選ぶ":"Choose a set"}<select value={selected.id} onChange={e=>{const next=new URLSearchParams(params);next.set("set",e.target.value);setParams(next,{replace:true})}}>{ENGLISH_LISTENING_SETS.map(set=><option key={set.id} value={set.id}>{set.level} · {zh?set.titleZh:set.titleEn}</option>)}</select></label>
   <ListeningExercise key={selected.id} set={selected} locale={locale}/>

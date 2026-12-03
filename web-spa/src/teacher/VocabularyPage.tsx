@@ -168,6 +168,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
     {revealed&&picked!==word[1]&&<button className="btn primary crew-learning-full-cta" onClick={nextQuestion}>{t("vocabulary.nextQuestion")} <Arrow/></button>}
    </div>}
   </section>
+  {language==="en"&&<section className="section"><h2>{zh?"單字與片語延伸":ja?"単語・表現の追加練習":"More words and phrases"}</h2><div className="actions"><Link className="btn secondary small" to="/teacher/phrasebook">{zh?"實用片語":ja?"実用表現":"Useful phrases"}</Link><Link className="btn secondary small" to="/teacher/confusing-words/">{zh?"易混淆單字":ja?"間違えやすい英単語":"Confusing words"}</Link><Link className="btn secondary small" to="/teacher/english-tools?group=collocations">{zh?"搭配詞與句型":ja?"コロケーション":"Collocations"}</Link><Link className="btn secondary small" to="/teacher/workplace-english?view=vocabulary">{zh?"職場單字":ja?"職場の単語":"Workplace vocabulary"}</Link></div></section>}
   <div className="crew-learning-secondary-meta">{t("vocabulary.progressStats",{done:stats.done,due:stats.due,mastered:stats.mastered})}</div>
  </div>;
 }

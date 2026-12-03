@@ -25,7 +25,7 @@ test("fresh Home never opens or focuses the guide at any viewport width",()=>{
 
 test("guide offers no voice-trial CTA and does not fetch guest-trial config",()=>{
  assert.doesNotMatch(gate,/guestTrial\.onboardingCTA|guestAvailable|guestTrialDiscoveryEnabled|fetchGuestTrialConfig/);
- assert.match(gate,/chat:"\/friend\/live\?id=zoe&from=home&chat=text"/);
+ assert.match(gate,/chat:"\/friend\/live\?id=zoe&from=home"/);
  assert.match(gate,/onClick=\{\(\)=>finish\(true,item\.id\)\}/);
  assert.doesNotMatch(gate,/getUserMedia|requestPermission/);
 });

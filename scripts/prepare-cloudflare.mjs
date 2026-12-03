@@ -1,7 +1,7 @@
 import {COURSE_SEO} from "./course-seo.mjs";
 import {buildTvCompat} from "./build-tv-compat.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
-import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
+import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
 import {articleHead,articlePath,escapeHtml,safeJson,indexableArticle,decodeHtmlText} from "./research-seo.mjs";
 import {GAME_SEO_PAGES,GAME_SEO_SLUGS} from "./game-seo.mjs";
 import {writeBaziSeoPages,baziSitemapEntries} from "./bazi-seo.mjs";
@@ -66,6 +66,10 @@ const linkedCssAssets=new Set(viteStylesheets.map(({href})=>href.slice(1)));
 const linkedAppStylesheet=[coreStylesheets[0],...viteStylesheets.filter(item=>item!==coreStylesheets[0])]
  .map(({href})=>'<link rel="stylesheet" href="'+href+'">').join("\n  ");
 const appTags=viteAssetTags.filter(tag=>!tag.includes('rel="stylesheet"')).join("\n  ");
+const linkedJsAssets=new Set(viteAssetTags.flatMap(tag=>{
+ const file=tag.match(/\b(?:href|src)="\/([^"]+\.js)"/)?.[1];
+ return file?[file]:[];
+}));
 
 // SSG sends fully rendered React.lazy markup, but Vite extracts each lazy
 // page's CSS to a separate chunk loaded only after hydration (FOUC).
@@ -86,7 +90,6 @@ const ssgRouteEntries={
  "/games/number-bomb":["src/games/QuickPlayGamePage.tsx"],
  "/games/memory":["src/games/QuickPlayGamePage.tsx"],
  "/games/crazy-court":["src/games/CrazyCourtPage.tsx"],
- "/games/werewolf":["src/games/WerewolfPage.tsx"],
  "/games/nonsense":["src/games/NonsenseLiveNewsPage.tsx"],
  "/games/connect4":["src/games/CrewPlayGamePage.tsx"],
  "/games/twenty-questions":["src/games/CrewPlayGamePage.tsx"],
@@ -97,7 +100,7 @@ const ssgRouteEntries={
  "/fortune":["src/fortune/FortuneLayout.tsx","src/fortune/HomePage.tsx"]
 };
 function routeCssLinks(route){
- const visited=new Set(),cssFiles=new Set();
+ const visited=new Set(),cssFiles=new Set(),jsFiles=new Set();
  function visit(name){
   if(visited.has(name))return;
   visited.add(name);
@@ -105,6 +108,7 @@ function routeCssLinks(route){
   if(!entry)throw Error("Vite manifest is missing "+name+" for "+route);
   for(const dependency of entry.imports||[])visit(dependency);
   for(const asset of entry.css||[])cssFiles.add(asset);
+  if(entry.file?.endsWith(".js"))jsFiles.add(entry.file);
  }
  const entries=/^\/research\/[^/]+\/[^/]+$/.test(route)?["src/briefing/BriefingDetailPage.tsx"]:route==="/teacher/confusing-words"||route.startsWith("/teacher/confusing-words/")?["src/teacher/TeacherLayout.tsx","src/teacher/ConfusingWordsPage.tsx"]:route.startsWith("/teacher/course/")?["src/teacher/TeacherLayout.tsx","src/teacher/CoursePage.tsx"]:route.startsWith("/guides/")?["src/guides/GuidePage.tsx"]:ssgRouteEntries[route]||[];
  for(const entry of entries)visit(entry);
@@ -115,6 +119,14 @@ function routeCssLinks(route){
   const file=join(out,asset);
   if(!existsSync(file))throw Error("Missing route CSS: "+asset);
   links+=String.fromCharCode(10)+'<link rel="stylesheet" href="/'+asset+'">';
+ }
+ // Only the two critical first-visit destinations need early module discovery.
+ // Preload static dependencies, never dynamicImports or other route chunks.
+ if(route==="/"||route==="/learn")for(const asset of jsFiles){
+  if(linkedJsAssets.has(asset))continue;
+  if(!asset.startsWith("assets/")||asset.includes("..")||asset.includes("\\")||asset.includes("?"))throw Error("Invalid Vite JS asset "+asset);
+  if(!existsSync(join(out,asset)))throw Error("Missing route JS: "+asset);
+  links+=String.fromCharCode(10)+'<link rel="modulepreload" crossorigin href="/'+asset+'">';
  }
  return links;
 }
@@ -231,7 +243,7 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz",
- "/chat","/explore","/mate","/town","/magic","/learn","/lab/ai-talk","/me","/orb",
+ "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
  ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","pronunciation-practice","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check","workplace-english","english-games","english-tools"].map(s=>"/teacher/"+s),
@@ -290,6 +302,10 @@ const rules=[
  "/games/truth-news/ /games/ 301",
  "/en/games/truth-news /en/games/ 301",
  "/en/games/truth-news/ /en/games/ 301",
+ "/games/werewolf /games/ 301",
+ "/games/werewolf/ /games/ 301",
+ "/en/games/werewolf /en/games/ 301",
+ "/en/games/werewolf/ /en/games/ 301",
  "/pricing /purchase-info 301",
  "/pricing/ /purchase-info 301",
  "/en/pricing /en/purchase-info 301",
@@ -552,7 +568,8 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
-const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
+const hubSitemap=publishInternationalPages({out,pages:PUBLIC_HUB_PAGES.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:wordSitemap,makeHtml:makeLocalizedHtml});
+const publishedSitemap=publishInternationalPages({out,pages:internationalPages,rendered:prerendered,sitemap:hubSitemap,makeHtml:makeLocalizedHtml});
 writeFileSync(join(out,"sitemap.xml"),publishedSitemap);
 normalizePublicSeoImages(out,publishedSitemap,seoV2Ready);
 // Scope unknown word slugs to a real noindex 404, never the indexable homepage fallback.

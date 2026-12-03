@@ -10,11 +10,19 @@ Cloudflare Pages (branch `master`):
 - Node.js: 22
 - Root directory: project root
 
-The build first compiles the React client and CSS, then runs `scripts/prepare-cloudflare.mjs`. Its small `scripts/ssg-renderer.mjs` helper asks Vite to render the **real** `<App />` through React `renderToString` and `StaticRouter` for ten public URLs: `/`, `/teacher`, `/story`, `/fortune`, `/research` in zh-Hant and English `/en/`. The pre-existing SEO files supply **head metadata only** (canonical, social cards, hreflang and JSON-LD), not a second homepage. The original pages and assets for GitHub Pages remain available for transition/rollback.
+The build first compiles the React client and CSS, then runs `scripts/prepare-cloudflare.mjs`. Its small `scripts/ssg-renderer.mjs` helper asks Vite to render the **real** `<App />` through React `renderToString` and `StaticRouter` for ten public URLs: `/`, `/teacher`, `/story`, `/fortune`, `/research` in zh-Hant and English `/en/`. The pre-existing SEO files supply **head metadata only** (canonical, social cards, hreflang and JSON-LD), not a second homepage. The legacy GitHub Pages SPA publisher is retired; its checked-in build output is retained for rollback only. Production builds use the source commit directly, with no generated SPA commit on master.
 
 Browser entry uses `hydrateRoot` only if the URL matches the embedded SSG route marker. Personal data (Gemini Key, memory, teacher profile and local records) is never read into build-time HTML; affected parts render an empty/default state and update after hydration. Deep routes, including `/teacher/live`, `/story/read/:id`, `/settings`, use the existing SPA fallback and `createRoot`; an early head guard hides a mismatched public-page snapshot before React takes over.
 
 `dist` still includes runtime scripts, published research JSON, complete app CSS (inlined for reliable delivery), images and `sitemap.xml`. This migration does not change Gemini Live or Android apps.
+
+## GitHub Pages retirement (2026-12-03)
+
+- Cloudflare Pages is the production publisher for `koolo.app`, using the Git-connected master branch and its own `npm run build:cloudflare` build.
+- `Crew SPA build` validates PRs only. It must not run on master pushes or commit generated SPA assets. Retain the existing PR checks, exact-head merge handoff, nightly regression and Cloudflare deployment verification.
+- Keep `crew-app/briefings` and the other content publishers: the research feed is a production build input, not a disposable SPA artifact.
+- Disable the old repository's GitHub Pages source in Settings > Pages (this administrative action is separate from merging code). Old direct `magic76.github.io` site URLs stop working; other repositories' Pages settings must not be modified.
+- Rollback: revert the PR retiring the master SPA publisher, and re-enable the former Pages source if needed. Cloudflare remains independently deployable.
 
 ## Verify
 

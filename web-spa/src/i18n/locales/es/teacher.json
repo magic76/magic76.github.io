@@ -62,7 +62,7 @@
     "course": "Lecciones por situaciones",
     "courseDesc": "Practica cómo pedir comida, preguntar por una dirección o hacer una entrevista.",
     "pronunciation": "Practicar pronunciación",
-    "pronunciationDesc": "Lee en voz alta y céntrate en lo que más necesitas mejorar",
+    "pronunciationDesc": "Lee en voz alta y mejora la pronunciación, la acentuación y el enlace de sonidos",
     "library": "Biblioteca de lectura",
     "libraryDesc": "Elige un texto breve y practica leyendo en voz alta",
     "board": "Pizarra de enseñanza en vivo con IA",
@@ -487,5 +487,16 @@
       "familiar": "Dominado"
     },
     "readFailed": "No se pudieron leer tus frases guardadas."
+  },
+  "pronOpening": {
+    "preparingVoice": "El profesor está preparando la introducción…",
+    "slow": "El profesor tarda en responder. Seguimos esperando…",
+    "articleSlow": "El texto aún no aparece. Se reintentará una vez; también puedes hacerlo manualmente.",
+    "articleTimeout": "No llegó el texto en 25 segundos. Vuelve a intentarlo. Sin audio no hay puntuación.",
+    "audioTimeout": "El profesor no habló. Puedes leer ahora. Sin audio no hay puntuación.",
+    "retry": "Reintentar inicio",
+    "startReading": "Empezar a leer",
+    "retrying": "Se solicitó otro inicio. Seguimos esperando…",
+    "skipped": "Introducción omitida. Ya puedes leer."
   }
 }

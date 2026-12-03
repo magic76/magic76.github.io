@@ -6,7 +6,7 @@ const {execFileSync}=require("node:child_process");
 const ROOT=path.resolve(__dirname,"..");
 const ORIGIN="https://koolo.app";
 const slugs=["","teacher","story","fortune","research"];
-const courses=["travel","business","daily","teamwork","tickets","services"].map(slug=>"teacher/course/"+slug);
+const courses=["travel","business","daily","teamwork","tickets","services","grammar","writing"].map(slug=>"teacher/course/"+slug);
 const read=p=>fs.readFileSync(path.join(ROOT,p),"utf8");
 const url=(slug,lang)=>ORIGIN+"/"+(lang==="en"?"en/":"")+(slug?slug+"/":"");
 
@@ -47,7 +47,7 @@ test("each locale has crawlable content with its own canonical and reciprocal hr
   }}
 });
 test("sitemap enumerates public and game URLs with matching language alternates",()=>{
-  const games=["games","games/friend-gomoku","games/connect4","games/twenty-questions","games/reversi","games/mystery","games/1a2b","games/number-bomb","games/memory","games/crazy-court","games/werewolf","games/nonsense","games/taboo"];
+  const games=["games","games/friend-gomoku","games/connect4","games/twenty-questions","games/reversi","games/mystery","games/1a2b","games/number-bomb","games/memory","games/crazy-court","games/nonsense","games/taboo"];
   const xml=read("sitemap.xml");
   const actual=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
   assert.deepEqual(actual,[...slugs,...games,...courses].flatMap(slug=>[url(slug,"zh"),url(slug,"en")]));
@@ -55,7 +55,7 @@ test("sitemap enumerates public and game URLs with matching language alternates"
   const dates=[...xml.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)];
   assert.equal(dates.length,actual.length,"every indexable URL has lastmod");
   assert.ok(!actual.some(link=>link.endsWith("/games/gomoku/")),"redirect alias must not be indexed");
-  assert.ok(!actual.some(link=>link.includes("/games/truth-news/")),"retired game must not be indexed");
+  assert.ok(!actual.some(link=>/\/games\/(truth-news|werewolf)\//.test(link)),"retired games must not be indexed");
   assert.match(xml,/xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.match(read("robots.txt"),/Sitemap: https:\/\/koolo\.app\/sitemap\.xml/);
 });
@@ -78,7 +78,7 @@ test("SPA remains noindex and continues to serve its React app",()=>{
 test("client course titles stay exactly aligned with SSG course SEO titles",async()=>{
  const {COURSE_SEO}=await import("../scripts/course-seo.mjs");
  const client=read("web-spa/src/teacher/courseSeoTitles.ts");
- assert.equal(COURSE_SEO.length,6);
+ assert.equal(COURSE_SEO.length,8);
  for(const item of COURSE_SEO){
   assert.ok(client.includes(JSON.stringify(item.slug)+":{zh:"),item.slug);
   assert.ok(client.includes(JSON.stringify(item.zh.title)),item.slug+" zh");

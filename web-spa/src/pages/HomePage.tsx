@@ -1,6 +1,7 @@
 import {Arrow} from "../components/Arrow";
 import {lazy,Suspense,useEffect,useMemo,useState,useSyncExternalStore} from "react";
-import {Link} from "react-router-dom";
+import {Link,useLocation} from "react-router-dom";
+import {readHomeDeepLink} from "./homeDeepLink.mjs";
 import {trackUsageEvent} from "../analytics/usage";
 import {useTranslation} from "react-i18next";
 import i18n from "../i18n";
@@ -93,7 +94,7 @@ function activities(book:Book|null):Recent[]{
      title:name,description:i18n.t("home:recent.play")});
    }else if(saved.path==="/friend/live"&&typeof saved.friendId==="string"&&/^[a-z0-9-]{1,32}$/.test(saved.friendId)){
     items.push({key:"friend:"+saved.friendId,kind:"friend",
-     to:"/friend/live?id="+encodeURIComponent(saved.friendId)+"&from=home&chat=text",timestamp:saved.at,
+     to:"/friend/live?id="+encodeURIComponent(saved.friendId)+"&from=home",timestamp:saved.at,
      title:i18n.t("home:recent.friend"),description:i18n.t("home:recent.friendDesc")});
    }
   }
@@ -106,7 +107,7 @@ function activities(book:Book|null):Recent[]{
   let previewHidden=false;
   try{previewHidden=localStorage.getItem("crew_home_hide_message_preview_v1")==="1"}catch{/* Optional privacy preference. */}
   returning.push({key:"resume-friend:"+friend.friendId,kind:"friend",timestamp:friend.at,
-   to:"/friend/live?id="+encodeURIComponent(friend.friendId)+"&from=home&chat=text",
+   to:"/friend/live?id="+encodeURIComponent(friend.friendId)+"&from=home",
    title:i18n.t("home:resume.friend",{name}),description:friend.resume?.preview
     ?previewHidden?i18n.t("home:layout2.previewHidden"):i18n.t("home:resume.lastLine",{name,line:formatResumePreview(friend.resume.preview)})
     :i18n.t("home:recent.friendDesc")});
@@ -122,28 +123,35 @@ function activities(book:Book|null):Recent[]{
  return items.slice(0,1);
 }
 
-// Match the two active home stylesheets exactly. Keep the legacy fallback
-// for native/TV shells, older browsers and the fractional-width media gap.
-// SSR and hydration intentionally use the same original markup.
-const ACTIVE_HOME_MEDIA="(max-width:767px), (min-width:768px)";
-function activeHomeMedia():MediaQueryList|null{
+// Keep both responsive layouts in SSG markup for CSS-selected first paint.
+// After hydration, retain only the matching layout on normal web browsers.
+const MOBILE_HOME_MEDIA="(max-width:767px)";
+const DESKTOP_HOME_MEDIA="(min-width:768px)";
+type HomeLayout="ssg"|"mobile"|"desktop"|"legacy";
+function homeMedia(query:string):MediaQueryList|null{
  if(typeof window==="undefined"||typeof window.matchMedia!=="function"||
     import.meta.env.MODE==="tv-compat"||/^\/tv\/app(?:\/|$)/.test(window.location.pathname)||
     isCrewAndroidShell())return null;
- return window.matchMedia(ACTIVE_HOME_MEDIA);
+ return window.matchMedia(query);
 }
-function legacyHomeSnapshot(){return !activeHomeMedia()?.matches}
-// The active desktop/mobile home is already pre-rendered; never hydrate hidden legacy content.
-function legacyHomeServerSnapshot(){return false}
-function subscribeLegacyHome(notify:()=>void){
- const media=activeHomeMedia();
- if(!media)return ()=>{};
- if(typeof media.addEventListener==="function"){
-  media.addEventListener("change",notify);
-  return ()=>media.removeEventListener("change",notify);
+function homeLayoutSnapshot():HomeLayout{
+ if(homeMedia(MOBILE_HOME_MEDIA)?.matches)return "mobile";
+ if(homeMedia(DESKTOP_HOME_MEDIA)?.matches)return "desktop";
+ return "legacy";
+}
+function homeLayoutServerSnapshot():HomeLayout{return "ssg"}
+function subscribeHomeLayout(notify:()=>void){
+ const queries=[homeMedia(MOBILE_HOME_MEDIA),homeMedia(DESKTOP_HOME_MEDIA)].filter((media):media is MediaQueryList=>media!==null);
+ for(const media of queries){
+  if(typeof media.addEventListener==="function")media.addEventListener("change",notify);
+  else media.addListener(notify);
  }
- media.addListener(notify);
- return ()=>media.removeListener(notify);
+ return ()=>{
+  for(const media of queries){
+   if(typeof media.removeEventListener==="function")media.removeEventListener("change",notify);
+   else media.removeListener(notify);
+  }
+ };
 }
 
 export function HomePage(){
@@ -153,22 +161,39 @@ export function HomePage(){
   if(import.meta.env.MODE==="tv-compat")return;
   return schedulePrimaryRouteWarmup(()=>warmAdjacentPrimaryRoutes("/"),"/");
  },[]);
- const renderLegacy=useSyncExternalStore(subscribeLegacyHome,legacyHomeSnapshot,legacyHomeServerSnapshot);
+ const layout=useSyncExternalStore(subscribeHomeLayout,homeLayoutSnapshot,homeLayoutServerSnapshot);
+ const renderLegacy=layout==="legacy";
+ const renderDesktop=layout!=="mobile",renderMobile=layout!=="desktop";
  const {t,i18n:locale}=useTranslation("home");
  const market=internationalLearningCopy(locale.resolvedLanguage||locale.language);
  const ready=useClientReady();
  const [orbAvailable,setOrbAvailable]=useState(false);
  const [shortsFeed,setShortsFeed]=useState<ShortFeed|null>(null);
  const [shortsStatus,setShortsStatus]=useState<"loading"|"ready"|"error">("loading");
+ const [shortsNear,setShortsNear]=useState(false);
+ const {search}=useLocation();
+ const sharedShort=Boolean(readHomeDeepLink(search).short);
  useEffect(()=>{
+  if(shortsNear||sharedShort||renderLegacy)return;
+  // Keep the SSG preview and its reserved space; only defer the network work.
+  if(typeof IntersectionObserver==="undefined"){setShortsNear(true);return;}
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)){setShortsNear(true);observer.disconnect();}
+  },{rootMargin:"200px 0px"});
+  document.querySelectorAll(".crew-home-shorts").forEach(section=>observer.observe(section));
+  return()=>observer.disconnect();
+ },[layout,shortsNear,sharedShort,renderLegacy]);
+ const shouldLoadShorts=shortsNear||sharedShort||renderLegacy;
+ useEffect(()=>{
+  if(!shouldLoadShorts)return;
   const controller=new AbortController();
   fetchShortsFeed(controller.signal).then(value=>{
    if(!controller.signal.aborted){setShortsFeed({...value,posts:shuffleShortsPosts(value.posts)});setShortsStatus("ready")}
   }).catch(()=>{if(!controller.signal.aborted)setShortsStatus("error")});
   return()=>controller.abort();
- },[]);
+ },[shouldLoadShorts]);
  const configured=ready&&Boolean(geminiKey()),verified=ready&&geminiVerified();
- const trial=useGuestTrialQuota(!ready||configured);
+ const trial=useGuestTrialQuota(!renderLegacy||!ready||configured);
  const [featuredGame,setFeaturedGame]=useState<(typeof DAILY_GAMES)[number]>("1a2b");
  useEffect(()=>{
   const taipeiDay=Math.floor((Date.now()+8*60*60*1000)/86400000);
@@ -187,10 +212,10 @@ export function HomePage(){
   window.addEventListener("crew-home-preview-visibility-changed",update);
   return()=>window.removeEventListener("crew-home-preview-visibility-changed",update);
  },[]);
- const recents=useMemo(()=>ready?activities(book):[],[ready,book,locale.resolvedLanguage,previewRevision]);
+ const recents=useMemo(()=>ready&&renderDesktop?activities(book):[],[ready,renderDesktop,book,locale.resolvedLanguage,previewRevision]);
 
  useEffect(()=>{
-  if(!localStorage.getItem("crew_story_last_book_id"))return;
+  if(!renderDesktop||!localStorage.getItem("crew_story_last_book_id"))return;
   let live=true;
   // Only the small IndexedDB and shelf modules are loaded; no Live AI runtime.
   void (async()=>{
@@ -200,8 +225,8 @@ export function HomePage(){
    if(live&&last)setBook(last);
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
- },[]);
- return <><DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/><div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
+ },[renderDesktop]);
+ return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -211,7 +236,7 @@ export function HomePage(){
    <HomePortal shortsFeed={shortsFeed}/>
    <div className="crew-home-world-inner">
     <DailyTopicCards variant="desktop"/>
-    {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0&&!(Number(trial.resumeUntil)>Date.now()))?<section className="crew-home-start" aria-label={t("start")}>
+    {ready&&!configured&&trial.resolved&&(!trial.enabled||trial.remaining===0)&&(!trial.enabled||!(Number(trial.resumeUntil)>Date.now()))?<section className="crew-home-start" aria-label={t("start")}>
      <Link to="/account#settings-gemini" className="crew-home-start-option crew-home-start-byok" onClick={()=>trackUsageEvent("home_entry_click","settings")}>
       <span className="crew-home-start-symbol" aria-hidden="true"><Icon name="sparkles"/></span>
       <span className="crew-home-start-copy"><strong>{t("setup.title")}</strong><small>{t("setup.shortDesc")}</small></span>
@@ -223,7 +248,7 @@ export function HomePage(){
     {recents.length?<section className="crew-home-continue" aria-label={t("continue")}>
      <div className="crew-home-section-heading"><h2>{t("continue")}</h2><span>{t("localOnly")}</span></div>
      <div className="crew-home-continue-cards">{recents.map(recent=><Link key={recent.key} to={recent.to} className={"crew-home-recent crew-home-recent-"+recent.kind}>
-      <span className="crew-home-recent-art" aria-hidden="true">{recent.cover?<img src={recent.cover} alt=""/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
+      <span className="crew-home-recent-art" aria-hidden="true">{recent.cover?<img src={recent.cover} alt="" width="48" height="48" loading="lazy"/>:<Icon name={recent.kind==="friend"?"chat":recent.kind}/>}</span>
       <span className="crew-home-recent-copy"><span className="crew-home-overline">{recent.kind==="teacher"?"Koolo TEACHER":recent.kind==="story"?"Koolo STORY":recent.kind==="fortune"?"Koolo FORTUNE":recent.kind==="play"?"Koolo PLAY":"Koolo FRIEND"}</span><strong>{recent.title}</strong><small>{recent.description}</small></span>
       <Arrow className="crew-home-recent-arrow"/>
      </Link>)}</div>
@@ -280,6 +305,6 @@ export function HomePage(){
   </div>
   <HomeLiveBubble/>
  </div></Suspense>}</div>
- <MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>
+ {renderMobile&&<MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>}
  </>;
 }

@@ -1,41 +1,19 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
-const vm=require("node:vm");
-const {stripTypeScriptTypes}=require("node:module");
 const read=name=>fs.readFileSync("web-spa/src/"+name,"utf8");
-const source=stripTypeScriptTypes(read("teacher/dailySelfStudy.ts"),{mode:"strip"}).replace(/\bexport\s+(?=(?:const|function)\b)/g,"");
-const api={};vm.runInNewContext(source+"\nObject.assign(api,{DAILY_STUDY_MINUTES,DAILY_MATERIALS,localStudyDay,dailyMaterial,taskDurations,restoreDailyStudy,selectDailyMinutes,checkDailyTask,dailyStudyProgress,readDailyStudy,writeDailyStudy})",{api});
-test("daily study uses local calendar date, real material IDs and 5/10/15 minute suggested plans",()=>{
- const date=new Date(2026,10,30,23,59),next=new Date(2026,11,1,0,1);
- assert.equal(api.localStudyDay(date),"2026-11-30");assert.equal(api.localStudyDay(next),"2026-12-01");
- assert.notEqual(api.dailyMaterial(date).id,api.dailyMaterial(next).id);
- const materials=read("teacher/topicCourseMaterials.ts");
- for(const item of api.DAILY_MATERIALS)assert.ok(materials.includes('"'+item.id+'"'),item.id);
- for(const goal of api.DAILY_STUDY_MINUTES)assert.equal(api.taskDurations(goal).reduce((a,b)=>a+b,0),goal);
+
+test("Learn no longer mounts the retired daily English checklist or its extra speaking entry",()=>{
+ const hub=read("pages/LearnHubExtras.tsx");
+ assert.doesNotMatch(hub,/DailySelfStudyPanel|crew-learn-daily-speaking|今日英文自學/);
+ for(const file of ["DailySelfStudyPanel.tsx","dailySelfStudy.ts","dailySelfStudy.css"])assert.equal(fs.existsSync("web-spa/src/teacher/"+file),false,file);
+ assert.doesNotMatch(read("pages/crewSections.css"),/crew-learn-daily-speaking/);
 });
-test("completion is idempotent, independent by duration, persistent on reload and reset on next day",()=>{
- let state=api.restoreDailyStudy(null,"2026-11-30");
- state=api.checkDailyTask(state,"material",true);state=api.checkDailyTask(state,"material",true);
- assert.equal(api.dailyStudyProgress(state).done,1);
- state=api.selectDailyMinutes(state,10);assert.equal(api.dailyStudyProgress(state).done,0);
- state=api.checkDailyTask(state,"vocabulary",true);state=api.selectDailyMinutes(state,5);
- assert.equal(api.dailyStudyProgress(state).done,1);
- state=api.checkDailyTask(state,"review",true);state=api.checkDailyTask(state,"vocabulary",true);
- assert.equal(api.dailyStudyProgress(state).percent,100);
- let saved=null;const storage={getItem:()=>saved,setItem:(_key,value)=>{saved=value}};
- assert.ok(api.writeDailyStudy(storage,state));
- assert.equal(api.dailyStudyProgress(api.readDailyStudy(storage,"2026-11-30").state).done,3);
- assert.equal(api.dailyStudyProgress(api.readDailyStudy(storage,"2026-12-01").state).done,0);
- assert.equal(api.restoreDailyStudy({day:"2026-11-30",minutes:42,completed:{5:["material","material","invalid"]}},"2026-11-30").minutes,5);
- assert.equal(api.readDailyStudy({getItem:()=>"{bad"},"2026-11-30").available,false);
- assert.equal(api.writeDailyStudy({setItem:()=>{throw Error("quota")}},state),false);
-});
-test("daily panel uses existing free routes, vocabulary progress and deck before topic courses",()=>{
- const hub=read("pages/LearnHubExtras.tsx"),panel=read("teacher/DailySelfStudyPanel.tsx");
- assert.match(hub,/englishSelfStudy&&<DailySelfStudyPanel/);
- assert.ok(hub.indexOf("<DailySelfStudyPanel")<hub.indexOf("aria-label={topicHeading}"));
- assert.match(panel,/vocabProgress\(row\[0\],"en"\)/);assert.match(panel,/dueDeckItems\(deck\)/);
- assert.match(panel,/type="checkbox" checked=\{state.completed/);
- assert.doesNotMatch(panel,/CrewAI|geminiKey|ensureTeacherServices|useLiveSession|getUserMedia|fetch\s*\(/);
+
+test("Removing the checklist preserves direct learning, speaking and review entry points",()=>{
+ const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
+ for(const route of ['/teacher/live','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
+ assert.match(hub,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
+ assert.match(section,/to:"\/teacher\/vocabulary"/);
+ assert.match(section,/<LearningSnapshot compact\/>/);
 });

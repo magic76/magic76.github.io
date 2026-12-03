@@ -55,12 +55,18 @@ export function pendingProductCatalogs():Promise<void>|undefined{
  return pending;
 }
 export function warmProductCatalogs(){return pendingProductCatalogs()??Promise.resolve()}
+/** Primary hubs and Teacher voice entry routes use the shared base namespaces. Other routes retain their
+ * existing product coverage until their cross-product dependencies are audited. */
+export function usesSharedBaseCatalogs(pathname:string):boolean{
+ const path=pathname.replace(/\/+$/,"")||"/";
+ return path==="/"||path==="/learn"||path==="/chat"||path==="/explore"||path==="/me"||path==="/teacher/live"||path==="/teacher/pronunciation";
+}
 function initialHomeRoute(){
  if(typeof window==="undefined")return true;
  const pathname=window.location.pathname;
- if(pathname.startsWith("/crew-app/")||/^\/tv\/app(?:\/|$)/.test(pathname)||import.meta.env.MODE==="tv-compat")return !window.location.hash||/^#\/?(?:\?|$)/.test(window.location.hash);
+ if(pathname.startsWith("/crew-app/")||/^\/tv\/app(?:\/|$)/.test(pathname)||import.meta.env.MODE==="tv-compat")return usesSharedBaseCatalogs(window.location.hash.slice(1).split("?")[0]||"/");
  const path=localeFromPublicPath(pathname)?pathname.replace(/^\/[^/]+/,""):pathname;
- return !path||path==="/";
+ return usesSharedBaseCatalogs(path);
 }
 // Route-scoped catalogs (every locale, zh-TW and en included) stay out of the
 // entry bundle. Routes await loadUiNamespace() inside their lazy() import, so

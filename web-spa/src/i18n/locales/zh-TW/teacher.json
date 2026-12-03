@@ -62,7 +62,7 @@
     "course": "情境課程",
     "courseDesc": "點餐、問路、面試，選一個場景開始練。",
     "pronunciation": "朗讀糾音",
-    "pronunciationDesc": "開口讀一段，老師抓最值得改善的發音",
+    "pronunciationDesc": "開口朗讀，改善發音、重音與連音",
     "library": "閱讀素材庫",
     "libraryDesc": "挑一篇短文閱讀，再接著做朗讀練習",
     "board": "AI 即時教學板",
@@ -487,5 +487,16 @@
       "familiar": "已熟悉"
     },
     "readFailed": "暫時無法讀取收藏。"
+  },
+  "pronOpening": {
+    "preparingVoice": "老師正在準備開場…",
+    "slow": "老師回應較慢，仍在等待…",
+    "articleSlow": "短文尚未產生，正在自動重試一次。你也可以手動重試。",
+    "articleTimeout": "25 秒內未收到短文，請重試出題；沒有語音不會產生評分。",
+    "audioTimeout": "老師未開口，可以直接朗讀；沒有語音不會產生評分。",
+    "retry": "重試開場",
+    "startReading": "直接開始朗讀",
+    "retrying": "已請老師重試，仍在等待…",
+    "skipped": "已略過開場，請直接朗讀。"
   }
 }

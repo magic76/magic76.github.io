@@ -302,11 +302,9 @@
 
 /* Teacher-first learning hierarchy; no changes to shared app chrome. */
 .crew-learn-teacher-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 6px}
-.crew-learn-teacher-shortcuts a,.crew-learn-daily-speaking{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none;font-size:13px;overflow-wrap:anywhere}
-.crew-learn-teacher-shortcuts a svg,.crew-learn-daily-speaking svg{width:28px;height:28px;box-sizing:border-box;padding:4px;border-radius:8px;background:var(--accent-soft);flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.crew-learn-daily-speaking span{display:grid;gap:3px;min-width:0}
-.crew-learn-daily-speaking small{color:var(--muted);font-size:12px}
-.crew-learn-teacher-shortcuts a:focus-visible,.crew-learn-daily-speaking:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.crew-learn-teacher-shortcuts a{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none;font-size:13px;overflow-wrap:anywhere}
+.crew-learn-teacher-shortcuts a svg{width:28px;height:28px;box-sizing:border-box;padding:4px;border-radius:8px;background:var(--accent-soft);flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crew-learn-teacher-shortcuts a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .crew-learn-group-heading{font-size:13px;color:var(--muted);font-weight:650;margin:4px 0 0}
 @media(max-width:700px){.crew-learn-teacher-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
