@@ -1,12 +1,16 @@
-import type {CanvasNode,CanvasScene} from "./friendCanvasProtocol.mjs";
+import { useRef } from 'react';
+import type { CanvasAnimation, CanvasNode, CanvasScene } from './friendCanvasProtocol.mjs';
+import { FriendCanvasIllustration } from './FriendCanvasIllustration';
+import { FriendCanvasPerson } from './FriendCanvasPerson';
+import { cameraTransform, nodeTransform, useFriendCanvasAnimation } from './useFriendCanvasAnimation';
 import "./friendCanvas.css";
 
 const colors:Record<string,string>={rose:"#D66E82",blue:"#5F93C9",mint:"#64A58E",gold:"#E2AD54",purple:"#987AC7",ink:"#42465B",white:"#FFFFFF"};
-const backgrounds:Record<string,string>={paper:"#F8EFE1",sky:"#D6EAF4",night:"#303B60",garden:"#DCEBCF"};
+const backgrounds:Record<string,string>={paper:"#F8EFE1",sky:"#D6EAF4",night:"#303B60",garden:"#DCEBCF",rain:"#C1CDD8",coast:"#E9E5D1"};
 function Part({node:n}:{node:CanvasNode}){
  const c=colors[n.color]||colors.ink;
  switch(n.kind){
-  case "person":return <><circle cy="-14" r="11" fill="#F0C29A"/><path d="M-11 -16Q-12 -30 0 -27Q13 -26 11 -14L5 -20L-5 -18Z" fill="#514350"/><circle cx="-4" cy="-13" r="1.2" fill="#514350"/><circle cx="4" cy="-13" r="1.2" fill="#514350"/><path d="M-3 -7Q0 -4 3 -7" fill="none" stroke="#514350" strokeWidth="1.4"/><path d="M-9 -3L-17 17H17L9 -3Z" fill={c}/><path d="M-10 2L-23 10M10 2L23 10M-7 17L-9 27M7 17L9 27" fill="none" stroke="#514350" strokeWidth="4" strokeLinecap="round"/></>;
+  case "person":return <FriendCanvasPerson node={n} color={c} />;
   case "cat":return <><path d="M-12 15Q-29 18 -25 -2" fill="none" stroke={c} strokeWidth="5" strokeLinecap="round"/><ellipse cx="-5" cy="12" rx="17" ry="12" fill={c}/><path d="M1 -6L2 -23L13 -14L24 -23L25 -5Z" fill={c}/><circle cx="13" cy="-3" r="14" fill={c}/><circle cx="8" cy="-4" r="1.7" fill="#3B3440"/><circle cx="19" cy="-4" r="1.7" fill="#3B3440"/><path d="M11 2L15 2L13 4Z" fill="#3B3440"/></>;
   case "house":return <><rect x="-21" y="-5" width="42" height="31" rx="2" fill="#EAD4AF"/><path d="M-29 -3L0 -28L29 -3Z" fill={c}/><rect x="-5" y="9" width="10" height="17" fill="#866C58"/><rect x="-17" y="1" width="9" height="10" fill="#8CB6CA"/><rect x="8" y="1" width="9" height="10" fill="#8CB6CA"/></>;
   case "tree":return <><rect x="-5" y="1" width="10" height="26" rx="2" fill="#99765B"/><circle cx="-11" cy="-5" r="16" fill={c}/><circle cx="11" cy="-5" r="16" fill={c}/><circle cy="-16" r="17" fill={c}/></>;
@@ -24,27 +28,68 @@ function Part({node:n}:{node:CanvasNode}){
   case "square":return <rect x="-27" y="-27" width="54" height="54" rx="4" fill={c}/>;
   case "line":return <path d="M-29 0H29" stroke={c} strokeWidth="4" strokeLinecap="round"/>;
   case "label":return <text fill={c} fontSize="12" textAnchor="middle" dominantBaseline="central" fontWeight="600">{n.text}</text>;
-  default:return null;
+  default:return <FriendCanvasIllustration kind={n.kind} color={c} />;
  }
 }
-type CanvasViewProps={scene:CanvasScene;updates:number;english:boolean;received:number;rejected:number;connection:"pending"|"ready"|"unavailable";model:string;request:"idle"|"sent"|"failed";canTest:boolean;onTest:()=>void};
-export function FriendCanvasView({scene,updates,english,received,rejected,connection,model,request,canTest,onTest}:CanvasViewProps){
- const name=english?"Live Canvas":"即時創意畫布";
- return <figure className="friend-canvas" aria-label={name}>
-  <figcaption><strong>{name} · LAB</strong><button type="button" disabled={!canTest} onClick={onTest}>{english?"Test drawing":"測試繪圖"}</button></figcaption>
-  <div className="friend-canvas-diagnostics" role="status">
-   <span>{connection==="ready"?(english?"Tool ready":"工具已註冊"):connection==="unavailable"?(english?"Tool unavailable":"工具未註冊"):(english?"Connecting":"等待工具連線")}</span>
-   <span>{english?"Calls / Draws / Rejected":"呼叫 / 更新 / 拒絕"} {received} / {updates} / {rejected}</span>
-   {model&&<span>{model}</span>}
-   {request!=="idle"&&<span>{request==="sent"?(english?"Request sent; waiting for model":"已送出，等待模型呼叫"):(english?"Send failed; retry when connected":"送出失敗，連線後重試")}</span>}
-  </div>
-  <svg viewBox="0 0 320 180" role="img" aria-label={scene.title||name}>
-   <rect width="320" height="180" rx="10" fill={backgrounds[scene.background]||backgrounds.paper}/>
-   {scene.nodes.length===0&&<text x="160" y="90" textAnchor="middle" fill="#616575" fontSize="12">{connection==="unavailable"?(english?"Drawing tool unavailable":"繪圖工具未啟用"):english?"Ask your friend to draw something!":"試試請朋友畫點什麼！"}</text>}
-   {scene.nodes.map(n=><g key={n.id} transform={"translate("+n.x+" "+n.y+") rotate("+n.rotation+") scale("+n.size/60+")"}>
-    <g className={"friend-canvas-motion-"+n.motion}><Part node={n}/></g>
-   </g>)}
-  </svg>
-  {scene.title&&<small>{scene.title}</small>}
- </figure>;
+type CanvasViewProps = {
+  scene: CanvasScene;
+  animations: readonly CanvasAnimation[];
+  updates: number;
+  english: boolean;
+  received: number;
+  rejected: number;
+  connection: 'pending' | 'ready' | 'unavailable';
+  model: string;
+  request: 'idle' | 'sent' | 'failed';
+  canTest: boolean;
+  onTest: () => void;
+  onSequenceTest: () => void;
+};
+
+export function FriendCanvasView({
+  scene, animations, updates, english, received, rejected, connection, model, request, canTest, onTest, onSequenceTest,
+}: CanvasViewProps) {
+  const ref = useRef<SVGSVGElement>(null);
+  useFriendCanvasAnimation(ref, scene, animations);
+  const name = english ? 'Live Canvas' : '即時創意畫布';
+  const connectionLabel = connection === 'ready' ? (english ? 'Tool ready' : '工具已註冊')
+    : connection === 'unavailable' ? (english ? 'Tool unavailable' : '工具未註冊')
+      : (english ? 'Connecting' : '等待工具連線');
+  const requestLabel = request === 'sent' ? (english ? 'Waiting for the model' : '等待模型呼叫')
+    : request === 'failed' ? (english ? 'Send failed. Try again.' : '送出失敗，請重試') : '';
+
+  return <figure className="friend-canvas" aria-label={name}>
+    <figcaption>
+      <strong>{scene.title || name}</strong>
+      <div className="friend-canvas-actions">
+        <button type="button" disabled={!canTest} onClick={onTest}>{english ? 'Test drawing' : '測試繪圖'}</button>
+        <button type="button" disabled={!canTest} onClick={onSequenceTest}>{english ? 'Test sequence' : '測試動畫序列'}</button>
+      </div>
+    </figcaption>
+    <svg ref={ref} viewBox="0 0 320 180" role="img" aria-label={scene.title || name}>
+      <rect width="320" height="180" fill={backgrounds[scene.background] || backgrounds.paper} />
+      {scene.nodes.length === 0 && <text x="160" y="90" textAnchor="middle" fill={scene.background === 'night' ? '#FFF3DF' : '#505568'} fontSize="12">
+        {connection === 'unavailable' ? connectionLabel : english ? 'Ask your friend to draw something!' : '試試請朋友畫點什麼！'}
+      </text>}
+      <g data-canvas-camera="" className="friend-canvas-position" style={{ transform: cameraTransform(scene.camera) }}>
+        {scene.nodes.map(node => <g key={node.id} data-canvas-node={node.id} className="friend-canvas-position"
+          style={{ transform: nodeTransform(node), opacity: node.opacity ?? 1 }}>
+          <g className="friend-canvas-accent">
+            <g className={'friend-canvas-motion-' + node.motion}><Part node={node} /></g>
+          </g>
+        </g>)}
+      </g>
+    </svg>
+    <div className="friend-canvas-status">
+      <details>
+        <summary>{english ? 'Diagnostics' : '診斷資訊'}</summary>
+        <div className="friend-canvas-diagnostics" role="status">
+          <span>{connectionLabel}</span>
+          <span>{english ? 'Calls / Updates / Rejected' : '呼叫 / 更新 / 拒絕'} {received} / {updates} / {rejected}</span>
+          {model && <span>{model}</span>}
+        </div>
+      </details>
+      {requestLabel && <span role="status">{requestLabel}</span>}
+    </div>
+  </figure>;
 }

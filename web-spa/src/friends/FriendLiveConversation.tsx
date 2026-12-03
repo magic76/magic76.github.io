@@ -147,7 +147,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   inputLanguageCodes:params.get("asrHints")==="1"?inputTranscriptionLanguageCodes(language,friendNativeLanguage):undefined,
   learningFeedback:true,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
   ...canvas.config,
-  onInputSpeech:replyHints.onInputSpeech,
+  onInputSpeech:canvasEnabled?()=>{canvas.cancel?.();replyHints.onInputSpeech()}:replyHints.onInputSpeech,
   onObservedExchange:()=>{
    // Confirmed two-sided exchange only, including guest Live and keyboard; store no transcript.
    recordFriendActivity(sessionId,"voice");
@@ -184,6 +184,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const endAndReturn=async()=>{
   if(closingRef.current)return;
   closingRef.current=true;
+  canvas.reset?.();
   try{await live.stop(true)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"))}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
@@ -192,6 +193,10 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  useAuxiliaryLiveSession(active,false);
  useFriendVoiceTheme(!active);
+ const resetCanvas=canvas.reset;
+ useEffect(()=>{
+  if(live.state==="connecting"||live.state==="ending"||live.state==="error"||live.state==="ended")resetCanvas?.();
+ },[live.state,resetCanvas]);
  const interruptedCaptions=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  const reopenGuestGate=()=>setGuestStarted(false);
  const needsKey=live.state==="error"&&live.errorKind==="key";
@@ -275,7 +280,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
       <span>{live.voicePhase==="no-transcript"?t("friendLive.noTranscript"):t("friendLive.noReply")}</span>
       {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,false,true))}>{t("controls.reconnect")}</button>:null}
      </div>:null}
-    {active&&canvas.view?.(()=>live.sendText(languageDirective+"\n[CANVAS LAB TEST] Call update_friend_canvas now to actually draw a small house, a cat and a sun. Use action replace and valid coordinates; do not merely describe a picture. Then respond naturally.",false),voiceConnected&&live.state==="listening"&&!live.openingProtected)}
+    {active&&canvas.view?.(sequence=>live.sendText(languageDirective+"\n[CANVAS LAB TEST] Call update_friend_canvas now. "+(sequence?"Use action sequence with 3 steps to act out a build failing, succeeding, then failing again. Use stable IDs and animate at least one character. Send all steps in one tool call.":"Actually draw a small house, a cat and a sun with action replace.")+" Then respond naturally.",false),voiceConnected&&live.state==="listening"&&!live.openingProtected)}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
     {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
