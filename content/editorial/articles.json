@@ -300,6 +300,11 @@
             "可以請 AI 把句子拆成短語、標出自然停頓，或換成更短、更常見的說法。"
           ],
           [
+            "用 AI 老師做一次朗讀糾音",
+            "開啟 Koolo 朗讀糾音，選擇英文、適合自己的 CEFR 難度與想讀的主題。老師會生成一小段朗讀材料，也可以選指定教材或貼上想練習的文字。",
+            "先朗讀一遍，聽老師指出值得修正的發音，再針對難念的字重讀。語音需要麥克風權限；AI 的回饋可能有誤，不能當作正式發音評分。"
+          ],
+          [
             "用對話驗證是否真的會用",
             "練好一句話後，不要停在單字卡。找 AI 朋友模擬真的聽不懂對方時，你能不能自然接出『Could you say that again?』。",
             "把單句放回真實情境，才會從會跟讀變成敢開口。"
@@ -316,8 +321,8 @@
           ]
         ],
         "cta": [
-          "找 AI 老師練一小段",
-          "/teacher/"
+          "選擇程度，開始 AI 朗讀糾音",
+          "/teacher/pronunciation"
         ]
       },
       "en": {
@@ -341,6 +346,11 @@
             "Ask AI to break a sentence into chunks and suggest a simpler way of expressing it."
           ],
           [
+            "Try an AI pronunciation coach with a reading passage",
+            "Open Koolo pronunciation practice, choose English and a CEFR difficulty, and enter an optional reading topic. The AI tutor can generate a short passage, or you can select reading material or paste your own text.",
+            "Read aloud, listen to the feedback and repeat the words you find difficult. Voice practice requires microphone access and AI feedback can be mistaken; it is not a formal pronunciation assessment."
+          ],
+          [
             "Move from imitation to conversation",
             "After practicing one phrase, use it naturally in a simulated conversation. Ask an AI friend to speak a little too fast, then request repetition.",
             "That turns a pronunciation drill into a practical communication skill."
@@ -357,8 +367,8 @@
           ]
         ],
         "cta": [
-          "Explore speaking practice",
-          "/teacher/"
+          "Choose a level and practice reading aloud with AI",
+          "/en/teacher/pronunciation"
         ]
       }
     },
