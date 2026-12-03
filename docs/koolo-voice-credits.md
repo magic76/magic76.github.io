@@ -34,7 +34,7 @@
 - `koolo_voice_wallets.available_seconds` and `reserved_seconds` are nonnegative; projection row optional (new members have no row).
 - `koolo_voice_credit_ledger` defines topup `(+available,0)`, reserve `(-available,+reserved)`, consume `(0,-reserved)`, release `(+available,-reserved)`, refund `(-available,0)` and admin adjustment `(+/-available,0)`.
 - The tuple `(user_id,source_type,source_id,event_type)` is unique for idempotency. A verified order may cause **one** topup grant; the same notification must never credit twice.
-- Never let a client submit deltas. Source IDs, owner and the actual paid/consumed state are server-verified. Legacy `koolo_usage_ledger` is a period usage counter, **not** a wallet balance.
+- Never let a client submit deltas. Source IDs, owner and the actual paid/consumed state are server-verified. The unused legacy period counter `koolo_usage_ledger` is retired by 0091; it was never a wallet balance.
 - The materialized wallet balance + immutable ledger must be updated in a **single, contention-safe D1 transaction**, and settlement/concurrency must be implemented and tested **before any write endpoint is exposed**.
 - Voice calls must reserve seconds before connection, periodically account for consumption, release unused time after hang-up/expiry, prevent double spending across devices/tabs, and handle failures/timeout. If measured seconds are disputed, retain source audit events.
 - No expiry rule has been set yet. Decide expiry/refund/chargeback policy and ledger guards with legal review before selling minutes.
