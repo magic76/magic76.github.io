@@ -1,5 +1,5 @@
 /** Build trigger 2026-10-30: verify separate crew-guest-trial TTS Worker deployment. */
-/** Public Guest Trial Worker. Legacy private QA endpoint retired. */
+/** Public five-minute Guest Trial Worker. Legacy private QA endpoint retired. */
 import {onRequestGet,onRequestPost,selectGuestGeminiKey,verifyCaptcha} from "../../functions/api/guest/token.js";
 import {onTextRequest,issueDiscussionTextSession} from "./text-chat.mjs";
 import {pollVideoTtsQueue,videoTtsResult} from "./video-tts.mjs";
