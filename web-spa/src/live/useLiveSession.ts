@@ -336,6 +336,7 @@ export function useLiveSession(config:Config){
    // Only Crew Teacher/Friends use this explicit model selection.
    // Crew Story/Fortune keep their existing automatic fallback behavior.
    const teacherVoiceSession=(configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher-board"||configRef.current.pageKey==="teacher_pronunciation")
+     ||configRef.current.pageKey==="teacher_textbook"
      ||configRef.current.pageKey.startsWith("friend-")
       ||configRef.current.pageKey.startsWith("timeline-mira-");
    const adminModel=teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
@@ -490,7 +491,7 @@ export function useLiveSession(config:Config){
       if(tabooSession)session.sendControl?.(tabooDirectGuess?"[TABOO DIRECT GUESS] Continue in "+tabooTongue+" only. Make one short, natural guess with one candidate per learner description; vary the wording; no preamble, reaction or follow-up.":"[TABOO LANGUAGE] Continue in "+tabooTongue+" only. Wait for verified game prompts before offering guesses or asking follow-up questions.");
       else if(configRef.current.sessionKind==="friend"&&configRef.current.languageDirective)
         session.sendControl?.("[FRIEND RECONNECT MODE — latest user setting wins]\\n"+configRef.current.languageDirective);
-      else if((configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation")&&configRef.current.languageDirective)
+      else if((configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.pageKey==="teacher_textbook")&&configRef.current.languageDirective)
         session.sendControl?.("[TEACHER RECONNECT MODE — latest user setting supersedes earlier language rules; stay on topic, do not greet or restart]\\n"+configRef.current.languageDirective);
       // A resumed session owns the unfinished turn. Do not inject a duplicate learner message.
       if(configRef.current.manualReading){awaitingTutorRef.current=false;return;}
