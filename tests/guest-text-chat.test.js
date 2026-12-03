@@ -188,7 +188,7 @@ test("BYOK text now uses a persistent Gemini Live keyboard session",()=>{
   assert.match(panel,/if\(!liveChat\.current\)\{/);
  assert.match(panel,/liveChat\.current\.send\(value,partial=>\{/);
  assert.match(panel,/reveal\?\.push\(partial\)/);
- assert.match(adapter,/textOnly:true,models:\["gemini-3\.8-live"\]/);
+ assert.match(adapter,/textOnly:true,models:\["gemini-4-live"\]/);
  assert.match(adapter,/outputAudioTranscription|onOutputTranscript/);
  assert.match(adapter,/onTurnComplete:turn=>/);
  // Standard keyboard practice must not request Search quota on every turn.
