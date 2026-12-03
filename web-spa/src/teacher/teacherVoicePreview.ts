@@ -1,4 +1,5 @@
 import {useTeacherStore} from "../store/teacherStore";
+import {resolveAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import{geminiKey}from"../lib/runtime";
 import type{TeacherProfile}from"./teacherProfiles";
@@ -80,10 +81,12 @@ export function previewTeacherVoice(profile:TeacherProfile,targetLanguage:string
    await ctx.resume();
    if(closed)return;
    const model=useTeacherStore.getState().liveModel;
-   socket=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key="+encodeURIComponent(key));
+   const selectedModel=await resolveAdminLiveModel()||model;
+   if(closed)return;
+   socket=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(selectedModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(key));
    socket.onopen=()=>{
     if(closed)return;
-    socket?.send(JSON.stringify({setup:{model:"models/"+model,
+    socket?.send(JSON.stringify({setup:{model:"models/"+selectedModel,
      generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:normalizeLiveVoice(opts?.voice||profile.recommendedVoice)}}}},
      systemInstruction:{parts:[{text:"You are "+profile.name+", a fictional Crew Teacher tutor. " + profile.personality + " Teaching strategy: " + profile.teachingStrategy + " "+voiceIdentityPrompt("teacher",profile.id,targetLanguage,(opts?.languageStyle||"auto")==="auto"?undefined:"auto")+" "+buildAccentPrompt(targetLanguage,opts?.languageStyle||"auto",opts?.accentStrength,opts?.customAccent)+" "+buildPacePrompt(opts?.speakingPace)+" Give exactly one natural, short spoken response in the target language. Never claim real credentials or introduce yourself."}]}}}));
    };
