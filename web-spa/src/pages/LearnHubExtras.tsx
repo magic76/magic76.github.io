@@ -43,10 +43,10 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
   <h2>{zh?"跟 AI 老師學習":ja?"AI講師と学ぶ":"Learn with your AI teacher"}</h2>
   {structuredCourses}
   <nav className="crew-learn-teacher-shortcuts" aria-label={zh?"跟老師一起學":ja?"講師と学ぶ":"Learn with your teacher"}>
-   <Link to="/teacher/live"><Icon name="mic"/><span>{zh?"自由口說":ja?"自由会話":"Free conversation"}</span></Link>
-   {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link key={tool.to} to={tool.to}><Icon name={tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"}/><span>{tool.title}</span></Link>)}
+   <Link className="crew-section-card crew-learn-tool" to="/teacher/live"><span className="crew-section-card-icon"><Icon name="mic"/></span><span className="crew-section-card-copy"><strong>{zh?"自由口說":ja?"自由会話":"Free conversation"}</strong><small>{zh?"自然開口聊天":ja?"自然な会話":"Speak naturally"}</small></span></Link>
+   {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}><span className="crew-section-card-icon"><Icon name={tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"}/></span><span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{tool.desc}</small></span></Link>)}
+   <AiTalkLabEntry locale={locale}/>
   </nav>
-  <div className="crew-section-grid crew-learn-tool-grid"><AiTalkLabEntry locale={locale}/></div>
   <h2>{zh?"學習教材":ja?"学習教材":"Learning materials"}</h2>
   <div className="crew-section-grid crew-learn-tool-grid">
    {englishSelfStudy&&[{id:"grammar",icon:"book-open" as IconName,zh:"英文文法",ja:"英文法",en:"Grammar",count:40},{id:"writing",icon:"mail" as IconName,zh:"寫作與發文",ja:"ライティング・投稿",en:"Writing & posts",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{zh?topic.zh:ja?topic.ja:topic.en}</strong><small>A1–B2 · {topic.count} {zh?"堂課":ja?"レッスン":"lessons"}</small></span></Link>)}
