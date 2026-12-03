@@ -141,12 +141,12 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {heading:"從句子重音開始",paragraphs:["比較下面這句話的不同重音：強調「明天」和強調「需要」時，聽起來的意思和語氣會不同。"],sample:{label:"跟讀例句",text:"I need to change my reservation for tomorrow.",note:"先強調 need，再強調 tomorrow；練習說清楚哪一部分才是你最想表達的。"}},
     {heading:"長短母音辨識：ship 和 sheep",paragraphs:["ship /ʃɪp/ 和 sheep /ʃiːp/ 的母音音質不同，不只是長度不同。先聽兩個字，再交替念出，最後放進句子。"],sample:{label:"母音對比練習",text:"ship — sheep; sit — seat; full — fool",note:"一次練一組，注意母音音質與口型，再請老師示範。"}},
     {heading:"英文 ed 結尾的三種發音",paragraphs:["看動詞原形的最後一個音，而不是最後一個字母。規則過去式在 /t/ 或 /d/ 後念 /ɪd/（wanted、needed）；其他清子音後念 /t/（worked、washed）；母音或其他濁子音後念 /d/（played、called）。"],sample:{label:"過去式發音跟讀",text:"I worked yesterday. I played tennis. I wanted a break.",note:"wanted 多一個音節，worked 和 played 不多一個音節。"}},
-    {heading:"如何請 AI 給有效的發音回饋",paragraphs:["不要只問「我發音對不對」，請對方指出最難理解的一個字、示範一次，再讓你重說。這樣比較不會被大量糾錯打亂節奏。","AI 回饋是學習輔助，不是正式發音評量。Koolo Teacher 提供每日免費語音額度，瀏覽器需允許麥克風；自備 Gemini Key 是進階選項。"]}
+    {heading:"如何請 AI 給有效的發音回饋",paragraphs:["不要只問「我發音對不對」，請對方指出最難理解的一個字、示範一次，再讓你重說。這樣比較不會被大量糾錯打亂節奏。","AI 回饋是學習輔助，不是正式發音評量。Koolo 朗讀糾音可選英文程度、輸入主題、朗讀 AI 生成的短文，再依老師的回饋重練；也能選指定教材或輸入自己的文字。每日免費語音額度以網站顯示為準，需允許麥克風。"]}
    ],
    faq:[
     {question:"一定要練成美式或英式口音嗎？",answer:"不一定。先達到清楚、穩定且能被理解的表達；有需要再練習偏好的口音。"},
     {question:"一直跟讀卻沒進步怎麼辦？",answer:"縮短句子、減慢速度，並只選一項可觀察的問題，例如重音或特定母音。"}
-   ],cta:"開始英文發音練習",target:"/teacher/pronunciation",secondary:"改用英文聊天練流暢度",secondaryTarget:"/guides/ai-conversation-partner"
+   ],cta:"開始 AI 朗讀糾音",target:"/teacher/pronunciation",secondary:"改用英文聊天練流暢度",secondaryTarget:"/guides/ai-conversation-partner"
   },
   en:{
    title:"English Pronunciation Practice: Shadowing, Vowels and -ed Endings | Koolo",
@@ -159,12 +159,12 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {heading:"Try changing the sentence stress",paragraphs:["The same sentence conveys a different focus when you emphasize 'need' instead of 'tomorrow'."],sample:{label:"Practice phrase",text:"I need to change my reservation for tomorrow.",note:"Emphasize need first, then tomorrow, and notice what each version communicates."}},
     {heading:"Vowel minimal pairs: ship and sheep",paragraphs:["The vowels in ship /ʃɪp/ and sheep /ʃiːp/ differ in quality as well as typical duration. Listen to both, alternate them, then say them in a sentence."],sample:{label:"Minimal pair drill",text:"ship — sheep; sit — seat; full — fool",note:"Work on one pair at a time; ask a tutor to model the vowel contrast."}},
     {heading:"Three pronunciations of regular past-tense -ed",paragraphs:["Listen to the final sound of the base verb, not its final written letter. After /t/ or /d/, pronounce -ed as /ɪd/ (wanted, needed). After other voiceless consonants, use /t/ (worked, washed). After vowels or other voiced consonants, use /d/ (played, called)."],sample:{label:"Past-tense shadowing",text:"I worked yesterday. I played tennis. I wanted a break.",note:"Wanted has an additional syllable; worked and played do not."}},
-    {heading:"Ask AI for feedback that helps",paragraphs:["Instead of 'Was my pronunciation good?', ask which single word was hardest to understand, request a model pronunciation, and say it again.","Koolo Teacher includes pronunciation practice. AI feedback is a learning aid, not a certified assessment. Allow microphone access; daily free voice usage is subject to the current allowance; BYOK is optional."]}
+    {heading:"Ask AI for feedback that helps",paragraphs:["Instead of 'Was my pronunciation good?', ask which single word was hardest to understand, request a model pronunciation, and say it again.","Koolo includes an AI reading-aloud coach: choose a language and CEFR level, enter an optional topic, then read a generated passage aloud and practice difficult words again. You can also select reading material or paste your own text. AI feedback is a learning aid, not a certified assessment. Microphone access and current voice allowances apply."]}
    ],
    faq:[
     {question:"Do I need a native English accent?",answer:"No. Prioritize clarity and reliable communication before working on a preferred accent."},
     {question:"Why doesn't repeating a whole paragraph help?",answer:"Too many details compete for attention. Shorten the phrase and practice one observable element at a time."}
-   ],cta:"Open pronunciation practice",target:"/teacher/pronunciation",secondary:"Practice casual conversation",secondaryTarget:"/guides/ai-conversation-partner"
+   ],cta:"Practice reading aloud with AI",target:"/teacher/pronunciation",secondary:"Practice casual conversation",secondaryTarget:"/guides/ai-conversation-partner"
   }
  },
  "gemini-key-for-ai-practice":{
