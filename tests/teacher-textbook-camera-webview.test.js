@@ -99,3 +99,15 @@ test("direct photo prompts work without a preparation request and saved plans re
  assert.match(planned,/custom practice/);
  assert.equal(requests,0);
 });
+
+test("camera actions remain a single accessible toolbar with no overflow menu",()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),css=read("features/teacher/textbook/styles.css");
+ assert.doesNotMatch(camera,/textbook-camera-more|<details/);
+ assert.match(camera,/aria-pressed=\{expanded\} aria-label=\{t\(expanded\?"textbook.camera.restore":"textbook.camera.enlarge"\)\}/);
+ assert.match(camera,/aria-pressed=\{paused\} aria-label=\{t\(paused\?"textbook.camera.resumeSync":"textbook.camera.pauseSync"\)\}/);
+ assert.match(camera,/aria-label=\{t\("textbook.camera.close"\)\}[^>]*onClick=\{stopCamera\}/);
+ assert.match(camera,/\{locked\?<button[^>]*aria-label=\{t\("textbook.camera.lookPage"\)\}[^>]*onClick=\{snap\}/);
+ assert.match(css,/\.material-camera-actions\{display:grid;grid-template-columns:minmax\(0,1fr\) repeat\(3,44px\)/);
+ assert.match(css,/\.textbook-camera-tool\{[^}]*width:44px;min-width:44px;min-height:44px/);
+ assert.doesNotMatch(css,/textbook-camera-more/);
+});

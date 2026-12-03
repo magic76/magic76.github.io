@@ -48,13 +48,12 @@
 .textbook-workspace .material-camera-layout{gap:10px;min-width:0}
 .textbook-workspace .material-camera-frame.is-active video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
 .textbook-workspace .material-camera-frame.is-locked img{object-fit:contain;object-position:center}
-.textbook-workspace .material-camera-actions{margin-top:8px;gap:6px}
+.textbook-workspace .material-camera-actions{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,44px);align-items:stretch;gap:6px;margin-top:8px}
 .textbook-workspace .material-camera-actions .btn{min-height:44px;font-size:12px;padding:7px 10px}
-.textbook-look-page{flex:1}
-.textbook-camera-more{position:relative;flex:none}
-.textbook-camera-more summary{display:grid;place-items:center;list-style:none;cursor:pointer;min-width:44px}
-.textbook-camera-more summary::-webkit-details-marker{display:none}
-.textbook-camera-more-menu{position:absolute;inset-inline-end:0;top:calc(100% + 5px);z-index:5;display:grid;gap:6px;width:max-content;max-width:calc(100vw - 48px);padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--text,#171717);box-shadow:0 6px 20px #0002}
+.textbook-workspace .material-camera-actions .textbook-look-page{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.textbook-workspace .material-camera-actions .textbook-camera-tool{display:grid;place-items:center;box-sizing:border-box;width:44px;min-width:44px;min-height:44px;padding:0}
+.textbook-camera-tool svg{display:block;width:20px;height:20px;flex:none}
+.textbook-workspace .material-camera-actions .textbook-camera-tool[aria-pressed="true"]{border-color:#aac7fa;background:#293a55;color:#eaf1ff}
 .textbook-workspace .textbook-study-details{border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
 .textbook-study-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:700}
 .textbook-study-details .textbook-note+.textbook-note{margin-top:6px}
@@ -92,7 +91,6 @@ body:has(.textbook-workspace[data-call="true"]) #crew-main-content{transform:non
 .textbook-workspace[data-call="true"] .material-camera-orbit{width:42px;height:42px;padding:7px}
 .textbook-workspace[data-call="true"] .material-camera-actions .btn,.textbook-workspace[data-call="true"] .textbook-stepnav .btn,.textbook-workspace[data-call="true"] .textbook-plan-head .btn{background:#242424;border:1px solid #555;color:#f5f5f5;box-shadow:none;min-height:44px}
 .textbook-workspace[data-call="true"] .material-camera-actions .textbook-look-page{background:#f5f5f5;color:#171717;border-color:#f5f5f5}
-.textbook-workspace[data-call="true"] .textbook-camera-more-menu{position:static;max-width:100%;box-shadow:none}
 .textbook-workspace[data-call="true"] .textbook-plan-head{display:flex;align-items:center}
 .textbook-workspace[data-call="true"] .textbook-plan-head h2{font-size:15px}
 .textbook-workspace[data-call="true"] .textbook-plan-head .kicker,.textbook-workspace[data-call="true"] .textbook-objective{display:none}
