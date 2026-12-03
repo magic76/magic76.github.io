@@ -36,7 +36,7 @@ export function AccountPage(){
    if(!r.ok)throw Error("logout");
    invalidateAccountSession();
    invalidateAdminDisplayAccess();
-   setState(prev=>prev?{...prev,user:null,trial:undefined,textTrial:undefined}:prev);
+   setState(prev=>prev?{enabled:prev.enabled,providers:prev.providers,user:null}:prev);
   }catch{setError(t("auth.failed"))}
   finally{setBusy(false)}
  }
