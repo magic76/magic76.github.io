@@ -3,13 +3,13 @@ import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {learningLanguageCode} from "./learningLanguages";
 import {addDeckItem,readLearningDeck,type DeckCategory} from "./learningDeck";
-type StudyView="vocabulary"|"phrasebook"|"listening"|"review";
+type StudyView="vocabulary"|"phrasebook"|"listening"|"word-building"|"review";
 export function LearningStudyNav({active}:{active:StudyView}){
  const {t,i18n}=useTranslation("teacher"),zh=(i18n.resolvedLanguage||"en").startsWith("zh"),ja=(i18n.resolvedLanguage||"en").startsWith("ja");
  const tabs:{id:StudyView;to:string;label:string}[]=[
   {id:"vocabulary",to:"/teacher/vocabulary",label:t("learn.vocab")},
   {id:"phrasebook",to:"/teacher/phrasebook",label:t("learn.phrases")},
-  {id:"listening",to:"/teacher/phrasebook?view=listening",label:zh?"聽力":ja?"リスニング":"Listening"},
+  {id:"word-building",to:"/teacher/phrasebook?view=word-building",label:zh?"單字拆解":ja?"単語の成り立ち":"Word building"},
   {id:"review",to:"/teacher/phrasebook?view=review",label:zh?"收藏複習":ja?"保存・復習":"Saved review"}
  ];
  return <nav aria-label={zh?"自主練習":ja?"自主学習":"Self-study"} className="actions" style={{display:"flex",flexWrap:"wrap",gap:8}}>{tabs.map(tab=><Link key={tab.id} to={tab.to} className={"btn small "+(active===tab.id?"primary":"secondary")} aria-current={active===tab.id?"page":undefined}>{tab.label}</Link>)}</nav>;
