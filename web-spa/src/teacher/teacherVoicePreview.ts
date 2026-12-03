@@ -1,5 +1,7 @@
 import {useTeacherStore} from "../store/teacherStore";
-import {resolveAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
+import {resolveCharacterVoice} from "../live/characterVoices";
+import {validVoiceId} from "../live/characterVoicePolicy.mjs";
+import {checkAdminLiveAccess,resolveAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
 import{geminiKey}from"../lib/runtime";
 import type{TeacherProfile}from"./teacherProfiles";
@@ -26,7 +28,7 @@ function previewLine(language:string){
 }
 
 /** One response only, no microphone and no conversation/history side effects. */
-export function previewTeacherVoice(profile:TeacherProfile,targetLanguage:string,onStatus:(status:PreviewStatus)=>void,opts?:{voice?:string;languageStyle?:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;regionalSample?:boolean}):()=>void{
+export function previewTeacherVoice(profile:TeacherProfile,targetLanguage:string,onStatus:(status:PreviewStatus)=>void,opts?:{voice?:string;languageStyle?:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;regionalSample?:boolean;catalogVoiceId?:string}):()=>void{
  const key=geminiKey();
  if(!key){onStatus({state:"error",message:"請先到設定新增 Gemini Key，再使用試聽。"});return()=>{}}
  const AudioCtor=window.AudioContext;
@@ -81,13 +83,16 @@ export function previewTeacherVoice(profile:TeacherProfile,targetLanguage:string
    await ctx.resume();
    if(closed)return;
    const model=useTeacherStore.getState().liveModel;
-   const selectedModel=await resolveAdminLiveModel()||model;
+   const catalogVoice=opts?.catalogVoiceId;
+   if(catalogVoice&&(!validVoiceId(catalogVoice)||!await checkAdminLiveAccess())){fail("聲線試聽需要管理員權限。");return}
+   const selectedModel=catalogVoice?EXPERIMENTAL_LIVE_MODEL:await resolveAdminLiveModel()||model;
+   const selectedVoice=catalogVoice||await resolveCharacterVoice("teacher:"+profile.id,normalizeLiveVoice(opts?.voice||profile.recommendedVoice),selectedModel);
    if(closed)return;
    socket=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(selectedModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(key));
    socket.onopen=()=>{
     if(closed)return;
     socket?.send(JSON.stringify({setup:{model:"models/"+selectedModel,
-     generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:normalizeLiveVoice(opts?.voice||profile.recommendedVoice)}}}},
+     generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:selectedVoice}}}},
      systemInstruction:{parts:[{text:"You are "+profile.name+", a fictional Crew Teacher tutor. " + profile.personality + " Teaching strategy: " + profile.teachingStrategy + " "+voiceIdentityPrompt("teacher",profile.id,targetLanguage,(opts?.languageStyle||"auto")==="auto"?undefined:"auto")+" "+buildAccentPrompt(targetLanguage,opts?.languageStyle||"auto",opts?.accentStrength,opts?.customAccent)+" "+buildPacePrompt(opts?.speakingPace)+" Give exactly one natural, short spoken response in the target language. Never claim real credentials or introduce yourself."}]}}}));
    };
    socket.onmessage=async(event:MessageEvent)=>{
