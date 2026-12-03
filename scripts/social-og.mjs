@@ -19,6 +19,8 @@ const THEMES={
  daily:{bg:[255,247,231],accent:[204,136,49],tag:"DAILY",sub:"ENGLISH PRACTICE",scene:"coffee"},
  teamwork:{bg:[234,249,239],accent:[55,151,105],tag:"TEAMWORK",sub:"ENGLISH PRACTICE",scene:"people"},
  tickets:{bg:[255,238,239],accent:[193,88,108],tag:"TICKETS",sub:"ENGLISH PRACTICE",scene:"ticket"},
+ grammar:{bg:[238,248,241],accent:[49,126,91],tag:"GRAMMAR",sub:"ENGLISH SELF STUDY",scene:"book"},
+ writing:{bg:[255,244,230],accent:[180,111,63],tag:"WRITING",sub:"ENGLISH SELF STUDY",scene:"laptop"},
  services:{bg:[241,240,255],accent:[108,110,191],tag:"SERVICES",sub:"ENGLISH PRACTICE",scene:"phone"},
  "ai-english-speaking":{bg:[239,243,255],accent:[91,104,209],tag:"SPEAKING",sub:"KOOLO STUDY GUIDE",scene:"people"},
  "ai-conversation-partner":{bg:[238,247,255],accent:[53,126,188],tag:"CONVERSATION",sub:"KOOLO STUDY GUIDE",scene:"people"},
