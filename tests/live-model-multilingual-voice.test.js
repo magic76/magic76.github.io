@@ -9,6 +9,28 @@ test("Settings offers explicit Gemini 3.8 and 3.1 Live models",()=>{
  assert.match(settings,/setLiveModel/);
  assert.match(store,/liveModel:validateLiveModel/);
 });
+test("Gemini 4 Live is opt-in, rechecks admin capability and leaves ordinary models alone",async()=>{
+ const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
+ const source=stripTypeScriptTypes(read("web-spa/src/live/adminLiveModel.ts"),{mode:"strip"}).replace(/\bexport\s+/g,"");
+ const data=new Map();
+ let requests=0,admin=true,fail=false;
+ const api=vm.runInNewContext("(function(){"+source+";return {readAdminLiveModel,writeAdminLiveModel,resolveAdminLiveModel};})()",{
+  localStorage:{getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)},
+  fetch:async(url,options)=>{requests++;assert.equal(url,"/api/usage/admin");assert.equal(options.cache,"no-store");assert.equal(options.credentials,"same-origin");if(fail)throw Error("offline");return {ok:true,json:async()=>({admin})}}
+ });
+ assert.equal(await api.resolveAdminLiveModel(),null);assert.equal(requests,0);
+ assert.equal(api.writeAdminLiveModel(true),true);
+ assert.equal(await api.resolveAdminLiveModel(),"gemini-4-live");
+ admin=false;assert.equal(await api.resolveAdminLiveModel(),null);
+ admin=true;fail=true;assert.equal(await api.resolveAdminLiveModel(),null);
+ fail=false;assert.equal(await api.resolveAdminLiveModel(),"gemini-4-live");
+ assert.equal(api.writeAdminLiveModel(false),false);
+ assert.equal(await api.resolveAdminLiveModel(),null);assert.equal(requests,4);
+ const settings=read("web-spa/src/pages/SettingsPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts");
+ assert.match(settings,/admin&&<option value=\{EXPERIMENTAL_LIVE_MODEL\}/);
+ assert.match(hook,/teacherVoiceSession&&!grant\?await resolveAdminLiveModel\(\):null/);
+ assert.match(hook,/grant\?\{models:\[grant\.model\]/);
+});
 test("Live audio and preview use the chosen model, never automatically switch for A-B tests",()=>{
  const hook=read("web-spa/src/live/useLiveSession.ts"),preview=read("web-spa/src/teacher/teacherVoicePreview.ts");
  const types=read("web-spa/src/lib/runtime.ts");
