@@ -11,3 +11,6 @@
 @keyframes friend-canvas-wiggle{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
 @keyframes friend-canvas-pop{from{transform:scale(.45);opacity:.3}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.friend-canvas svg g{animation:none}}
+.friend-canvas figcaption button{min-height:30px;padding:3px 10px;border:1px solid #766a97;border-radius:8px;background:#302941;color:#fff;font-size:12px;cursor:pointer}
+.friend-canvas figcaption button:disabled{opacity:.55;cursor:default}
+.friend-canvas-diagnostics{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:10px;line-height:1.35;color:#d2c6ff;margin-bottom:4px;overflow-wrap:anywhere}
