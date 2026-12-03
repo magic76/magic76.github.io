@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {ENGLISH_LOOKUP_GROUPS,searchEnglishLookup,questionsForEnglishLookup,type EnglishLookupGroup} from "./englishLookupTools";
+import {ENGLISH_LOOKUP_GROUPS,searchEnglishLookup,type EnglishLookupGroup} from "./englishLookupTools";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
 import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
 import {SaveStudyItem} from "./LearningStudyNav";
@@ -12,18 +12,21 @@ import "./englishLookupTools.css";
 const names:Record<EnglishLookupGroup,{zh:string;en:string}>={
  prepositions:{zh:"介系詞用法",en:"Preposition lookup"},
  mistakes:{zh:"英文常見錯誤",en:"Common English mistakes"},
- collocations:{zh:"搭配詞與句型",en:"Collocations and patterns"}
+ collocations:{zh:"搭配詞",en:"Collocations"},
+ "phrasal-verbs":{zh:"片語動詞",en:"Phrasal verbs"},
+ "spoken-patterns":{zh:"萬用口說句型",en:"Spoken patterns"}
 };
 export function EnglishLookupToolsPage(){
  const {i18n}=useTranslation("teacher"),locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh");
  const [params,setParams]=useSearchParams();
  const group=ENGLISH_LOOKUP_GROUPS.find(id=>id===params.get("group"))||"prepositions";
- const [query,setQuery]=useState(""),[speechError,setSpeechError]=useState(false);
- const matched=searchEnglishLookup(group,query),questions=questionsForEnglishLookup(group);
- function choose(next:EnglishLookupGroup){const updated=new URLSearchParams(params);updated.set("group",next);setParams(updated,{replace:true});setQuery("");setSpeechError(false)}
+ const [query,setQuery]=useState(""),[speechError,setSpeechError]=useState(false),[page,setPage]=useState(0);
+ const matched=searchEnglishLookup(group,query),pageCount=Math.max(1,Math.ceil(matched.length/10)),currentPage=Math.min(page,pageCount-1);
+ const visible=matched.slice(currentPage*10,(currentPage+1)*10),questions=visible.map(item=>item.question);
+ function choose(next:EnglishLookupGroup){const updated=new URLSearchParams(params);updated.set("group",next);setParams(updated,{replace:true});setQuery("");setPage(0);setSpeechError(false)}
  async function pronounce(english:string){setSpeechError(false);try{await speakLearningText(english,"en")}catch{setSpeechError(true)}}
  return <main className="crew-learning-focus crew-english-lookup">
-  <Link to={group==="collocations"?"/teacher/vocabulary":"/teacher/course/grammar"} className="btn secondary small">{zh?"← 返回教材":"← Back to materials"}</Link>
+  <Link to={group!=="prepositions"&&group!=="mistakes"?"/teacher/vocabulary":"/teacher/course/grammar"} className="btn secondary small">{zh?"← 返回教材":"← Back to materials"}</Link>
   <header className="crew-learning-page-heading">
    <span className="kicker">A1–B2 · {zh?"英文參考工具":"English reference tools"}</span>
    <h1>{zh?"英文用法參考":"English usage reference"}</h1>
@@ -36,10 +39,10 @@ export function EnglishLookupToolsPage(){
    <h2>{zh?names[group].zh:names[group].en}</h2>
    <StudyTeacherFollowUp key={group} topic={names[group].en} locale={locale} compact/>
    <label htmlFor="english-lookup-query">{zh?"搜尋英文用法或繁中說明":"Search English usage or Chinese notes"}</label>
-   <input id="english-lookup-query" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={zh?"例如 since、討論、截止日":"e.g. since, discuss, deadline"} autoComplete="off"/>
+   <input id="english-lookup-query" type="search" value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}} placeholder={zh?"例如 since、討論、截止日":"e.g. since, discuss, deadline"} autoComplete="off"/>
    <p className="meta" role="status">{zh?`符合 ${matched.length} 個條目`:`${matched.length} curated entries`}</p>
    {matched.length?<div className="crew-english-lookup-grid">
-    {matched.map(item=><article className="crew-english-lookup-card" key={item.id}>
+    {visible.map(item=><article className="crew-english-lookup-card" key={item.id}>
      <h3>{zh?item.titleZh:item.expression}</h3><strong lang="en">{item.expression}</strong>
      <p>{zh?item.ruleZh:item.ruleEn}</p>
      <p lang="en">{item.exampleEn}</p><p>{item.exampleZh}</p>
@@ -49,12 +52,13 @@ export function EnglishLookupToolsPage(){
      </div>
     </article>)}
    </div>:<p role="status">{zh?"沒有找到固定教材，請改用其他詞彙。此工具不會猜測答案。":"No curated entry matched. Try another term; this tool does not guess."}</p>}
+   {pageCount>1&&<nav className="actions" aria-label={zh?"教材分頁":"Material pages"}><button type="button" className="btn secondary small" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>{zh?"上一組":"Previous set"}</button><span className="meta" aria-live="polite">{currentPage+1} / {pageCount}</span><button type="button" className="btn secondary small" disabled={currentPage===pageCount-1} onClick={()=>setPage(currentPage+1)}>{zh?"下一組":"Next set"}</button></nav>}
    {speechError&&<p role="status">{zh?"裝置語音暫時無法播放，仍可閱讀與測驗。":"Device speech is unavailable. Reading and quizzes still work."}</p>}
   </section>
-  <section className="crew-english-lookup-practice">
+  {questions.length>0&&<section className="crew-english-lookup-practice">
    <h2>{zh?"用法自測":"Usage quiz"}</h2>
-   <p>{zh?"每類 10 題，選擇唯一正解，作答後顯示繁中解析；可重做。":"Ten original questions per tool, one correct answer each, explanations and replay."}</p>
-   <SelfStudyQuiz key={group} questions={questions} locale={locale} teacherTopic={names[group].en}/>
-  </section>
+   <p>{zh?"練習目前這組教材，作答後顯示解析；可重做。":"Practice the current set with explanations and replay."}</p>
+   <SelfStudyQuiz key={questions.map(item=>item.id).join("|")} questions={questions} locale={locale} teacherTopic={names[group].en}/>
+  </section>}
  </main>;
 }
