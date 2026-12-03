@@ -83,3 +83,19 @@ test("textbook sources are explicit one-action calls; photo planning is optional
  assert.match(camera,/if\(!connected\|\|autoOpened.current\|\|document.hidden\)return;autoOpened.current=true;void openCamera\(\)/);
  assert.match(camera,/if\(version!==requestVersion.current\)\{stream.getTracks\(\).forEach\(t=>t.stop\(\)\);return\}/);
 });
+
+test("direct photo prompts work without a preparation request and saved plans remain usable",()=>{
+ const vm=require("node:vm"),window={};
+ let requests=0;
+ vm.runInNewContext(read("features/teacher/textbook/lesson.js"),{window,CrewGeminiVision:{generate:()=>{requests++;throw Error("unexpected planning request")}}});
+ const session={images:[{},{}],targetLanguage:"日文",plan:null};
+ const direct=window.CrewTextbookLesson.pagePrompt(session,1);
+ assert.match(direct,/第 2 頁，共 2 頁/);
+ assert.match(direct,/日文/);
+ assert.match(direct,/教材圖片教學/);
+ assert.doesNotMatch(direct,/備課重點：/);
+ const planned=window.CrewTextbookLesson.pagePrompt({...session,plan:{pages:[{}, {summary:"custom summary",keywords:["word"],practice:"custom practice"}]}},1);
+ assert.match(planned,/custom summary/);
+ assert.match(planned,/custom practice/);
+ assert.equal(requests,0);
+});

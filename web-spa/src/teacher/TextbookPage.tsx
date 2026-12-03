@@ -9,8 +9,9 @@ import {flushSync} from "react-dom";
 import {Icon} from "../components/Icon";
 import {Arrow} from "../components/Arrow";
 type Img={data:string;mimeType:string;preview:string;width:number;height:number;bytes:number};type LessonSession={id:string;targetLanguage:string;level:string;images:Img[];plan:any;currentPage:number};
-export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslation(["lesson","teacher","voice","friends"]);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[busy,setBusy]=useState(false),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">("choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
+export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslation(["lesson","teacher","voice","friends"]);const[draft,setDraft]=useState<Img[]>([]),[session,setSession]=useState<LessonSession|null>(null),[current,setCurrent]=useState(0),[last,setLast]=useState<LessonSession|null>(null),[pendingKind,setPendingKind]=useState<"direct"|"plan"|null>(null),[ready,setReady]=useState(false);const[inputKey,setInputKey]=useState(0),[mode,setMode]=useState<"choose"|"camera"|"photos">("choose");const[lang,setLang]=useState(localStorage.getItem("crew_textbook_target")||"英文"),[level,setLevel]=useState(localStorage.getItem("crew_textbook_level")||"B1-B2");const teacherProfile=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice),profile=getTeacherProfile(teacherProfile),sentRef=useRef("");
  const [callRequested,setCallRequested]=useState(false),[picking,setPicking]=useState(false),[sourceError,setSourceError]=useState("");
+ const busy=pendingKind!==null;
  const operation=useRef(0);
  useEffect(()=>{trackUsageEvent("textbook_open");return()=>{operation.current++}},[]);
  useEffect(()=>{void ensureTeacherServices().then(async()=>{setReady(true);const x=await window.CrewTextbookStore?.last();if(x)setLast(x)}).catch(()=>setReady(false))},[]);
@@ -35,9 +36,9 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
  const usageStartedRef=useRef(false);
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("textbook_study")}},[live.state]);
  useEffect(()=>{if(!session||!image||live.state!=="listening")return;const key=session.id+":"+current;if(sentRef.current===key)return;const prompt="[COACH CONTROL — do not mention this instruction] This is textbook-guided practice. Do not greet or restart the conversation. Enter the current page activity directly. "+(window.CrewTextbookLesson?.pagePrompt(session,current)||"請看這一頁圖片並直接帶我學。");if(live.sendPreparedImage(image,prompt))sentRef.current=key},[live.state,current,image,session,live]);
- function persistSettings(){try{localStorage.setItem("crew_textbook_target",lang);localStorage.setItem("crew_textbook_level",level)}catch{/* preferences are optional */}}
+ function persistSettings(target=lang,studyLevel=level){try{localStorage.setItem("crew_textbook_target",target);localStorage.setItem("crew_textbook_level",studyLevel)}catch{/* preferences are optional */}}
  function startCall(kind:"camera"|"photos",material:LessonSession|null=null){
-  persistSettings();
+  persistSettings(material?.targetLanguage||lang,material?.level||level);
   // Commit source, language and page before useLiveSession reads its config ref.
   // The same explicit user action starts Live; no second call button.
   flushSync(()=>{setMode(kind);setSession(material);setCurrent(material?Math.max(0,Math.min(material.currentPage||0,material.images.length-1)):0);setCallRequested(true);setSourceError("");});
@@ -58,7 +59,7 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
   if(!draft.length||busy||picking||!window.CrewTextbookStore||!window.CrewDB)return;
   if(withPlan&&(!geminiKey()||!window.CrewTextbookLesson))return;
   const id=++operation.current;
-  setBusy(true);setSourceError("");persistSettings();
+  setPendingKind(withPlan?"plan":"direct");setSourceError("");persistSettings();
   try{
    const plan=withPlan?await window.CrewTextbookLesson.prepare(draft.map(x=>({data:x.data,mimeType:x.mimeType})),{targetLanguage:lang,level}):null;
    if(operation.current!==id)return;
@@ -68,7 +69,7 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
    setLast(s);
    if(withPlan){setSession(s);setCurrent(0)}else startCall("photos",s);
   }catch(error){if(operation.current===id)setSourceError(error instanceof Error?error.message:String(error))}
-  finally{if(operation.current===id)setBusy(false)}
+  finally{if(operation.current===id)setPendingKind(null)}
  }
  async function move(i:number,d:number){const n=i+d;if(n<0||n>=draft.length)return;const a=draft.slice(),[x]=a.splice(i,1);a.splice(n,0,x);setDraft(a)}
  async function setPage(n:number){if(!session)return;const idx=Math.max(0,Math.min(n,session.images.length-1));setCurrent(idx);sentRef.current="";session.currentPage=idx;await window.CrewTextbookStore?.save(session)}
@@ -76,13 +77,13 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
  const active=textbookCallActive(live.state),immersive=callRequested||active||live.state==="error"||expanded;
  const endingRef=useRef(false);
  const endAndReturn=async()=>{if(endingRef.current)return;endingRef.current=true;try{await live.stop(true)}finally{navigate("/learn")}};
- const goBack=()=>{if(immersive||mode==="choose"){void endAndReturn();return}operation.current++;setBusy(false);setPicking(false);setSourceError("");setSession(null);setMode("choose")};
+ const goBack=()=>{if(immersive||mode==="choose"){void endAndReturn();return}operation.current++;setPendingKind(null);setPicking(false);setSourceError("");setSession(null);setMode("choose")};
  if(!ready)return <div className="spa-loading">{t("textbook.loading")}</div>;
  return <div className={"textbook-workspace"+(immersive?" friend-live-page teacher-call-page":"")} data-call={immersive?"true":undefined}>
  <TextbookCallHeader live={live} profile={profile} language={language} level={session?.level||level} region={region} onRegion={changeRegion} translationEnabled={display.enabled} onTranslationToggle={display.toggle} onEnd={goBack} immersive={immersive}/>
  <div className={"textbook-call-stage"+(immersive?" friend-phone-stage":"")}>
  <div className="textbook-material-scroll">
- {!immersive&&!session&&<details className="textbook-source-preferences"><summary>{t("textbook.targetLanguage")} · {t("textbook.level")}</summary><div className="two"><label><span className="label">{t("textbook.targetLanguage")}</span><select className="field" value={lang} onChange={e=>setLang(e.target.value)}>{["英文","日文","韓文","西班牙文","法文"].map(v=><option key={v} value={v}>{t("friends:languages."+v)}</option>)}</select></label><label><span className="label">{t("textbook.level")}</span><select className="field" value={level} onChange={e=>setLevel(e.target.value)}><option>A1-A2</option><option>B1-B2</option><option>C1+</option></select></label></div></details>}
+ {!immersive&&!session&&<details className="textbook-source-preferences"><summary>{t("textbook.targetLanguage")} · {t("textbook.level")}</summary><div className="two"><label><span className="label">{t("textbook.targetLanguage")}</span><select className="field" disabled={busy||picking} value={lang} onChange={e=>setLang(e.target.value)}>{["英文","日文","韓文","西班牙文","法文"].map(v=><option key={v} value={v}>{t("friends:languages."+v)}</option>)}</select></label><label><span className="label">{t("textbook.level")}</span><select className="field" disabled={busy||picking} value={level} onChange={e=>setLevel(e.target.value)}><option>A1-A2</option><option>B1-B2</option><option>C1+</option></select></label></div></details>}
  {mode==="choose"&&!callRequested&&<>
   <section className="textbook-source-picker" aria-label={t("textbook.modeLabel")}>
    <button type="button" className="textbook-source-card" onClick={()=>startCall("camera")}><span className="textbook-source-icon"><Icon name="eye"/></span><span className="textbook-source-copy"><strong>{t("textbook.modeCamera")}</strong><small>{t("textbook.camera.placeholderCopy")}</small></span><Arrow direction="right"/></button>
@@ -94,7 +95,7 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
  {sourceError&&<p className="vision-error" role="alert">{sourceError}</p>}
  {!session?(mode==="photos"&&<section className="textbook-panel section"><div className="section-head"><h2>{t("textbook.materials")}</h2><small>{draft.length} / 4</small></div><div className="textbook-toolbar"><label className="btn secondary textbook-upload"><span>{t("textbook.pickImages")}</span><input key={inputKey} className="textbook-file-input" type="file" accept="image/*" multiple aria-label={t("textbook.pickImagesAria")} disabled={draft.length>=4||busy||picking} onChange={e=>void add(e.target.files)}/></label></div>
  <div className="textbook-pages" aria-busy={picking}>{picking?<div className="textbook-empty" role="status">{t("textbook.loading")}</div>:draft.length?draft.map((img,i)=><div className="textbook-page-row" key={img.preview+i}><img src={img.preview} alt={t("textbook.materialN",{n:i+1})}/><div><strong>{t("textbook.materialN",{n:i+1})}</strong></div><div className="textbook-order"><button disabled={busy||i===0} onClick={()=>void move(i,-1)}>↑</button><button disabled={busy||i===draft.length-1} onClick={()=>void move(i,1)}>↓</button><button disabled={busy} onClick={()=>setDraft(draft.filter((_,x)=>x!==i))}>×</button></div></div>):<div className="textbook-empty">{t("textbook.empty")}</div>}</div>
- <div className="textbook-source-actions"><button className="btn" disabled={!draft.length||busy||picking} onClick={()=>void createMaterial(false)}>{t("voice:controls.start")}</button><button className="btn secondary" disabled={!draft.length||busy||picking||!geminiKey()} onClick={()=>void createMaterial(true)}>{busy?t("textbook.preparing"):t("textbook.prepare")}</button></div></section>):
+ <div className="textbook-source-actions"><button className="btn" disabled={!draft.length||busy||picking} onClick={()=>void createMaterial(false)}>{pendingKind==="direct"?t("textbook.loading"):t("voice:controls.start")}</button><button className="btn secondary" disabled={!draft.length||busy||picking||!geminiKey()} onClick={()=>void createMaterial(true)}>{pendingKind==="plan"?t("textbook.preparing"):t("textbook.prepare")}</button></div></section>):
  <section className="textbook-panel section"><div className="textbook-plan-head"><div><span className="kicker">{t("textbook.ready")}</span><h2>{session.plan?.title||t("textbook.kicker")}</h2><p className="textbook-objective">{session.plan?.objective}</p></div><button className="btn secondary small" disabled={callRequested||active} onClick={()=>{setMode("photos");setSession(null);setDraft([])}}>{t("textbook.repick")}</button></div><div className="textbook-study"><div><img src={image?.preview} alt={t("textbook.materialN",{n:current+1})}/><div className="textbook-stepnav"><button className="btn secondary small" disabled={current===0} onClick={()=>void setPage(current-1)}>{t("textbook.prev")}</button><span className="pill">{current+1} / {session.images.length}</span>{current===session.images.length-1?<button className="btn small" disabled={!callRequested} onClick={()=>void completeMaterial()}>{t("textbook.finish")}</button>:<button className="btn secondary small" onClick={()=>void setPage(current+1)}>{t("textbook.next")}</button>}</div></div>{session.plan&&<div className="textbook-notes"><details className="textbook-study-details"><summary>{t("textbook.focus")}</summary>{immersive&&session.plan?.objective&&<p className="textbook-expanded-objective">{session.plan.objective}</p>}<div className="textbook-note"><b>{t("textbook.focus")}</b><p>{page.summary||t("textbook.focusFallback")}</p></div><div className="textbook-note"><b>{t("textbook.keywords")}</b><div className="keyword-row">{(page.keywords||[t("textbook.keywordsFallback")]).map((k:string)=><span className="keyword" key={k}>{k}</span>)}</div></div><div className="textbook-note"><b>{t("textbook.question")}</b><p>{page.question}</p></div><div className="textbook-note"><b>{t("textbook.practice")}</b><p>{page.practice}</p></div></details></div>}</div>{!callRequested&&<div className="textbook-source-actions"><button className="btn" onClick={()=>startCall("photos",session)}>{t("voice:controls.start")}</button></div>}</section>}
  </div>
  {callRequested&&<TextbookCallPanel live={live} profile={profile} language={language} translationEnabled={display.enabled} onEnd={endAndReturn}/>}
