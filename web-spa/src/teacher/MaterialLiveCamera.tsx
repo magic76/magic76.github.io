@@ -103,12 +103,17 @@ export function MaterialLiveCamera({live,expanded,setExpanded}:{live:ReturnTypeO
   <div className="actions material-camera-actions">
   {!active?null:<>
    <button className="btn small textbook-look-page" onClick={()=>{if(locked){lockedFrame.current=null;setLocked(false);setStill("");setError("");return}snap();}} disabled={!locked&&live.state!=="listening"&&live.state!=="speaking"}>{t(locked?"textbook.camera.unlock":"textbook.camera.lookPage")}</button>
-   <button type="button" className="btn secondary small" aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?t("textbook.camera.restore"):t("textbook.camera.enlarge")}</button>
-   <details className="textbook-camera-more"><summary className="btn secondary small" aria-label={t("voice:callCaptions.more")}>⋯</summary><div className="textbook-camera-more-menu">
-    {locked&&<button className="btn secondary small" onClick={snap} disabled={live.state!=="listening"&&live.state!=="speaking"}>{t("textbook.camera.lookPage")}</button>}
-    {!locked&&<button className="btn secondary small" onClick={()=>setPaused(v=>!v)}>{paused?t("textbook.camera.resumeSync"):t("textbook.camera.pauseSync")}</button>}
-    <button className="btn secondary small" onClick={stopCamera}>{t("textbook.camera.close")}</button>
-   </div></details>
+   <button type="button" className="btn secondary small textbook-camera-tool" aria-pressed={expanded} aria-label={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} title={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} onClick={()=>setExpanded(v=>!v)}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?"M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6":"M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"}/></svg>
+   </button>
+   {locked?<button type="button" className="btn secondary small textbook-camera-tool" aria-label={t("textbook.camera.lookPage")} title={t("textbook.camera.lookPage")} onClick={snap} disabled={!connected}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>
+   </button>:<button type="button" className="btn secondary small textbook-camera-tool" aria-pressed={paused} aria-label={t(paused?"textbook.camera.resumeSync":"textbook.camera.pauseSync")} title={t(paused?"textbook.camera.resumeSync":"textbook.camera.pauseSync")} onClick={()=>setPaused(v=>!v)}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paused?<path d="m8 5 12 7-12 7z"/>:<><path d="M9 5v14M15 5v14"/></>}</svg>
+   </button>}
+   <button type="button" className="btn secondary small textbook-camera-tool" aria-label={t("textbook.camera.close")} title={t("textbook.camera.close")} onClick={stopCamera}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 3 18 18M10 7h3l2-3h3l2 3h1v10h-3M3 8v9a2 2 0 0 0 2 2h10M9 10a4 4 0 0 0 5 5"/></svg>
+   </button>
   </>}</div>
   {error&&<p className="vision-error" role="alert">{error}</p>}
  </div>
