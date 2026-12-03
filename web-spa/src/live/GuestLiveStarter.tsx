@@ -1,3 +1,4 @@
+import {fetchAccountSession} from "../lib/accountSession";
 import {useEffect,useRef,useState} from "react";
 import {Link,useLocation} from "react-router-dom";
 import {canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest} from "./guestMicRetry";
@@ -58,9 +59,7 @@ export function GuestLiveStarter({onGrant,onTextGrant,role,precall=false,focusSt
    if(config.trial){setRemaining(config.trial.limit-config.trial.used);setQuotaLimit(config.trial.limit);setResumeUntil(config.trial.resumeUntil||0)}
    if(config.memberMetering||config.signinRequired){
     try{
-     const r=await fetch("/api/auth/session",{credentials:"same-origin",cache:"no-store"});
-     if(!r.ok)throw Error("Session unavailable");
-     const session=await r.json();
+     const session=await fetchAccountSession();
      if(!active.current)return;
      const isSignedIn=typeof session?.user?.id==="string"&&Boolean(session.user.id);
      signedIn=isSignedIn;setMemberSignedIn(isSignedIn);

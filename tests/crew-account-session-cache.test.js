@@ -1,0 +1,54 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const {stripTypeScriptTypes}=require("node:module");
+const source=fs.readFileSync(path.join(__dirname,"../web-spa/src/lib/accountSession.ts"),"utf8");
+function compile(fetch,clock){
+ const js=stripTypeScriptTypes(source,{mode:"strip"}).replace(/^export /gm,"");
+ return new Function("fetch","Date",js+"\nreturn {fetchAccountSession,invalidateAccountSession};")(fetch,clock);
+}
+const value={enabled:true,providers:{google:true,github:false},user:{id:"u",name:"User",provider:"google"},trial:{used:1,limit:5}};
+const response=(v=value)=>({ok:true,json:async()=>v});
+test("account discovery shares in-flight GET and short-lived display cache",async()=>{
+ let now=1000,calls=0,release;
+ const gate=new Promise(resolve=>{release=resolve});
+ const {fetchAccountSession:get}=compile(async(url,options)=>{
+  assert.equal(url,"/api/auth/session");assert.deepEqual(options,{credentials:"same-origin",cache:"no-store"});
+  calls++;await gate;return response();
+ },{now:()=>now});
+ const a=get(),b=get();assert.equal(calls,1);release();
+ assert.deepEqual(await a,value);assert.deepEqual(await b,value);
+ await get();assert.equal(calls,1);
+ now+=15000;await get();assert.equal(calls,2);
+});
+test("logout or quota invalidation discards older in-flight response",async()=>{
+ let calls=0,release;
+ const gate=new Promise(resolve=>{release=resolve});
+ const next={...value,user:null};
+ const {fetchAccountSession:get,invalidateAccountSession:invalidate}=compile(async()=>{
+  calls++;if(calls===1){await gate;return response()}return response(next);
+ },{now:()=>1000});
+ const old=get();const rejected=assert.rejects(old,/invalidated/);
+ invalidate();assert.deepEqual(await get(),next);release();await rejected;
+ assert.deepEqual(await get(),next);assert.equal(calls,2);
+});
+test("account cache expires at Taipei midnight and errors are never cached",async()=>{
+ let now=Date.parse("2026-12-03T15:59:59Z"),calls=0;
+ const {fetchAccountSession:get}=compile(async()=>{
+  calls++;return calls===2?{ok:false}:response();
+ },{now:()=>now});
+ await get();now+=2000;
+ await assert.rejects(get(),/unavailable/);
+ await get();assert.equal(calls,3);
+});
+test("all five discovery consumers use shared GET, never cache credential POSTs",()=>{
+ const base=path.join(__dirname,"../web-spa/src");
+ for(const name of ["lib/useGuestTrialQuota.ts","pages/AccountPage.tsx","live/GuestLiveStarter.tsx","labs/GuestDiscussionStarter.tsx","live/guestTextQuota.ts"]){
+  const code=fs.readFileSync(path.join(base,name),"utf8");
+  assert.match(code,/fetchAccountSession\(\)/);assert.doesNotMatch(code,/fetch\("\/api\/auth\/session"/);
+ }
+ for(const name of ["live/GuestLiveStarter.tsx","labs/GuestDiscussionStarter.tsx","live/guestTextQuota.ts"]){
+  assert.match(fs.readFileSync(path.join(base,name),"utf8"),/fetch\("\/api\/auth\/guest-ticket"/);
+ }
+});
