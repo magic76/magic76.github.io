@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {applyCanvasPatch,EMPTY_SCENE,CANVAS_TOOL,CANVAS_TOOLS} from "../web-spa/src/friends/friendCanvasProtocol.mjs";
+import {createCanvasPlayback} from "../web-spa/src/friends/friendCanvasPlayback.mjs";
+import {applyCanvasPatch,compileCanvasCommand,EMPTY_SCENE,KINDS,CANVAS_TOOL,CANVAS_TOOLS} from "../web-spa/src/friends/friendCanvasProtocol.mjs";
 const node=(id,kind="cat",x=80)=>({id,kind,x,y:90,size:45});
 test("canvas composes and edits local objects without mutating the previous scene",()=>{
  const first=applyCanvasPatch(EMPTY_SCENE,{action:"replace",background:"garden",nodes:[node("cat"),node("house","house",160)]});
@@ -41,8 +42,102 @@ test("admin canvas exposes wire diagnostics and a real model test request, not a
  assert.match(hook,/onToolsUnavailable:\(\)=>setConnection\("unavailable"\)/);
  assert.match(hook,/setReceived\(n=>n\+1\)/);
  assert.match(hook,/setRejected\(n=>n\+1\)/);
- assert.match(hook,/applyCanvasPatch\(scene\.current,call\.args\)/);
+ assert.match(hook,/compileCanvasCommand\(scene\.current,call\.args\)/);
  assert.match(view,/onClick=\{onTest\}/);
- assert.match(conversation,/canvas\.view\?\.\(\(\)=>live\.sendText/);
+ assert.match(conversation,/canvas\.view\?\.\(sequence=>live\.sendText/);
  assert.match(conversation,/Call update_friend_canvas now/);
+ assert.match(view,/onClick=\{onSequenceTest\}/);
+ assert.match(conversation,/action sequence/);
+});
+
+test("canvas accepts diverse illustrated parts and independent character attributes",()=>{
+ assert.ok(KINDS.length>=40 && KINDS.length<=60);
+ assert.equal(new Set(KINDS).size,KINDS.length);
+ for (const kind of KINDS) {
+  const part=kind==="label"?{...node("part",kind),text:"已完成"}:node("part",kind);
+  assert.ok(compileCanvasCommand(EMPTY_SCENE,{action:"replace",nodes:[part]}),kind);
+ }
+ const person={...node("friend","person"),pose:"sit",hair:"curly",outfit:"suit",expression:"worried"};
+ const [frame]=compileCanvasCommand(EMPTY_SCENE,{action:"replace",nodes:[person]});
+ assert.equal(frame.scene.nodes[0].expression,"worried");
+ assert.equal(frame.scene.nodes[0].pose,"sit");
+ assert.equal(frame.scene.nodes[0].hair,"curly");
+ assert.equal(frame.scene.nodes[0].outfit,"suit");
+ assert.equal(compileCanvasCommand(EMPTY_SCENE,{action:"replace",nodes:[{...person,pose:"script"}]}),null);
+ assert.equal(compileCanvasCommand(EMPTY_SCENE,{action:"replace",nodes:[{...node("cat"),outfit:"suit"}]}),null);
+});
+
+test("one sequence compiles stable IDs and persistent transforms without mutating earlier beats",()=>{
+ const steps=[
+  {action:"replace",nodes:[{...node("person","person"),expression:"worried"},node("cat")],duration:300},
+  {animations:[{effect:"move",id:"cat",x:135,y:45,duration:450},{effect:"expression",id:"person",expression:"happy"}],duration:350},
+  {background:"night",animations:[{effect:"fall",id:"cat",x:140,y:115},{effect:"camera",x:140,y:95,zoom:2}]},
+  {animations:[{effect:"grow",id:"cat",size:90},{effect:"fade",id:"person",opacity:0.25}]}
+ ];
+ const frames=compileCanvasCommand(EMPTY_SCENE,{action:"sequence",steps});
+ assert.equal(frames.length,4);
+ assert.equal(frames[0].scene.nodes[1].x,80);
+ assert.equal(frames[1].scene.nodes[1].x,135);
+ assert.equal(frames[1].animations[0].from.x,80);
+ assert.equal(frames[1].scene.nodes[0].expression,"happy");
+ assert.equal(frames[1].duration,450);
+ assert.equal(frames[2].scene.nodes[1].y,115);
+ assert.equal(frames[2].scene.background,"night");
+ assert.deepEqual(frames[2].animations[1].fromCamera,{x:160,y:90,zoom:1});
+ assert.deepEqual(frames[3].scene.camera,{x:140,y:95,zoom:2});
+ assert.equal(frames[3].scene.nodes[0].opacity,0.25);
+ assert.equal(frames[3].scene.nodes[1].size,90);
+ assert.equal(frames[3].scene.nodes[1].id,"cat");
+ assert.equal(EMPTY_SCENE.nodes.length,0);
+});
+
+test("invalid sequence beats reject the whole command and all limits apply before playback",()=>{
+ const first={action:"replace",nodes:[node("cat")]};
+ const effects=[
+  {effect:"move",id:"missing",x:100,y:100},
+  {effect:"move",id:"cat",x:-1,y:100},
+  {effect:"camera",x:160,y:90,zoom:10},
+  {effect:"fade",id:"cat",opacity:1.5},
+  {effect:"grow",id:"cat",size:38},
+  {effect:"fall",id:"cat",x:80,y:70},
+  {effect:"expression",id:"cat",expression:"happy"},
+  {effect:"shake",id:"cat",duration:Infinity},
+  {effect:"pulse",id:"cat",svg:"<script/>"}
+ ];
+ for (const animation of effects) {
+  assert.equal(compileCanvasCommand(EMPTY_SCENE,{action:"sequence",steps:[first,{animations:[animation]}]}),null);
+ }
+ const duplicate={animations:[{effect:"shake",id:"cat"},{effect:"pulse",id:"cat"}]};
+ assert.equal(compileCanvasCommand(EMPTY_SCENE,{action:"sequence",steps:[first,duplicate]}),null);
+ assert.equal(compileCanvasCommand(EMPTY_SCENE,{action:"sequence",steps:[first,{...first,duration:2601}]}),null);
+ assert.equal(compileCanvasCommand(EMPTY_SCENE,{action:"sequence",steps:[first]}),null);
+ assert.equal(compileCanvasCommand(EMPTY_SCENE,{action:"sequence",steps:Array(5).fill(first)}),null);
+ const crowded={action:"replace",nodes:Array.from({length:16},(_,i)=>({
+  ...node("multibyte_label_"+i,"label"),
+  text:"𠮷".repeat(30),
+  x:123.1234567,y:123.1234567,size:23.1234567,rotation:123.1234567,
+  opacity:0.7777777,motion:"bounce",color:"purple"
+ }))};
+ assert.equal(compileCanvasCommand(EMPTY_SCENE,{action:"sequence",steps:Array(4).fill(crowded)}),null);
+ assert.equal(EMPTY_SCENE.nodes.length,0);
+});
+
+test("playback shows frames in order and discards queued frames on replacement or cancellation",t=>{
+ t.mock.timers.enable({apis:["setTimeout"]});
+ const shown=[];
+ const player=createCanvasPlayback(frame=>shown.push(frame.scene.title));
+ const frame=title=>({scene:{...EMPTY_SCENE,title},duration:350,animations:[]});
+ player.play([frame("first"),frame("second"),frame("stale")]);
+ assert.deepEqual(shown,["first"]);
+ t.mock.timers.tick(349);
+ assert.deepEqual(shown,["first"]);
+ t.mock.timers.tick(1);
+ assert.deepEqual(shown,["first","second"]);
+ player.play([frame("replacement"),frame("also stale")]);
+ t.mock.timers.tick(200);
+ player.cancel();
+ t.mock.timers.tick(2000);
+ assert.deepEqual(shown,["first","second","replacement"]);
+ player.play([frame("new session")]);
+ assert.deepEqual(shown,["first","second","replacement","new session"]);
 });
