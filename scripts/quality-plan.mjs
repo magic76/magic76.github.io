@@ -16,7 +16,7 @@ export const groups = {
   i18n: ['web-i18n.test.js','ui-catalog-audit.test.js','ui-language-detection.test.js'],
   shared: ['crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','crew-chunk-recovery.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js','desktop-home-stage.test.js','crew-home-interaction-first.test.js','retired-experiments.test.js'],
 };
-groups.teacher.push('english-reading-comprehension.test.js','teacher-conversation-parity.test.js','prompt-composition.test.js');
+groups.teacher.push('english-reading-comprehension.test.js','teacher-conversation-parity.test.js','prompt-composition.test.js','teacher-aux-live-translation.test.js','teacher-call-reply-hints.test.js');
 groups.live.push('text-openers-easy.test.js','text-chat-next-replies.test.js','prompt-inspection.test.mjs');
 groups.shared.push('koolo-desktop-home.test.js','mobile-home-phase1.test.js','mobile-home-hero-v3.test.js','home-frost-cards.test.js','mobile-home-effects-p1.test.js','mobile-home-first-screen.test.js','lean-home-shortcuts.test.js');
 const source = 'web-spa/src/';
