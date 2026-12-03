@@ -31,7 +31,7 @@ export function LearnHubExtras({tools,speakingPath}:{tools:Tool[];speakingPath:s
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),hasVocabulary=tools.some(tool=>tool.to==="/teacher/vocabulary");
  const due=clientReady&&hasVocabulary?dueDeckItems(learningDeck().filter(item=>(item.language?learningLanguageCode(item.language):"en")===learningLanguageCode(target))).length:0;
  if(!ready)return null;
- const englishSelfStudy=clientReady&&target==="英文";
+ const englishSelfStudy=!clientReady||target==="英文";
  const debateEntry=<AiTalkLabEntry locale={locale}/>;
  const topicHeading=zh?"專題教室與口說":ja?"テーマ別レッスンとスピーキング":"Topic lessons & speaking";
  const structuredCourses=<>
