@@ -259,35 +259,20 @@ async function verifyLearningResponsiveLayout(browser){
      const textWidth=await page.locator(".crew-section-focus-card-content").evaluate(el=>el.getBoundingClientRect().width);
      await progress.locator("summary").click();
      assert.ok(textWidth>(width<500?160:280),"Learn heading must remain readable at "+width);
-     // Learn secondary links must remain compact and readable, with bounded SVGs.
-     const secondary=page.locator(".crew-learn-secondary-links a");
-     assert.equal(await secondary.count(),4);
-     const scenario=page.locator(".crew-learn-scenario");
-     assert.equal(await scenario.count(),1);
-     assert.equal(await scenario.getAttribute("href"),"/teacher/course");
-     assert.equal(await page.locator('.crew-learn-secondary-links a[href="/teacher/course"]').count(),0);
-     const scenarioWidth=await scenario.evaluate(el=>el.getBoundingClientRect().width);
-     assert.ok(scenarioWidth>=geometry.shell*.9,"Scenario card must use the full width at "+width);
+     // Three clear groups; one English scenario entry and no duplicate footer.
+     assert.equal(await page.locator(".crew-learn-tools > h2").count(),3);
+     assert.equal(await page.locator(".crew-learn-secondary-links").count(),0);
+     assert.equal(await page.locator('.crew-learn-tool[href$="/teacher/scenarios"]').count(),1);
+     assert.equal(await page.locator('.crew-learn-teacher-shortcuts a[href$="/teacher/course"]').count(),0);
      assert.equal(await page.locator(".crew-learn-three-minute").count(),0);
-     for(const link of await secondary.all()){
-      const item=await link.evaluate(el=>{
-       const svg=el.querySelector("svg"),copy=el.querySelector("span");
-       const bounds=el.getBoundingClientRect(),icon=svg.getBoundingClientRect(),label=copy.getBoundingClientRect(),style=getComputedStyle(svg);
-       return {height:bounds.height,iconWidth:icon.width,iconHeight:icon.height,iconRight:icon.right,textLeft:label.left,textRight:label.right,right:bounds.right,stroke:style.stroke,fill:style.fill};
-      });
-      assert.ok(item.iconWidth>=16&&item.iconWidth<=20&&item.iconHeight>=16&&item.iconHeight<=20,"Secondary icon size at "+width);
-      assert.ok(item.height>=44&&item.iconRight<=item.textLeft+1&&item.textRight<=item.right+1,"Secondary link readable at "+width);
-      assert.equal(item.fill,"none");
-      assert.notEqual(item.stroke,"none");
-     }
      const cards=await page.locator(".crew-learn-tool").evaluateAll(elements=>elements.map(el=>{
       const icon=el.querySelector(".crew-section-card-icon"),copy=el.querySelector(".crew-section-card-copy");
       const a=icon.getBoundingClientRect(),b=copy.getBoundingClientRect(),c=el.getBoundingClientRect();
-      return {iconBottom:a.bottom,copyTop:b.top,copyBottom:b.bottom,cardBottom:c.bottom,svgCount:el.querySelectorAll("svg").length,shape:icon.querySelector("svg").innerHTML};
+      return {iconRight:a.right,copyLeft:b.left,copyRight:b.right,copyBottom:b.bottom,cardRight:c.right,cardBottom:c.bottom,svgCount:el.querySelectorAll("svg").length,shape:icon.querySelector("svg").innerHTML};
      }));
-     assert.equal(cards.length,5);
-     assert.equal(new Set(cards.map(card=>card.shape)).size,5);
-     assert.ok(cards.every(card=>card.iconBottom<=card.copyTop+1&&card.copyBottom<=card.cardBottom+1&&card.svgCount===1),"Vertical cards must not overlap at "+width);
+     assert.equal(cards.length,9);
+     assert.equal(new Set(cards.map(card=>card.shape)).size,9);
+     assert.ok(cards.every(card=>card.iconRight<=card.copyLeft+1&&card.copyRight<=card.cardRight+1&&card.copyBottom<=card.cardBottom+1&&card.svgCount===1),"Material cards must not overlap at "+width);
     }
     if(path==="/teacher/vocabulary/"){
      const positions=await page.locator(".crew-learning-question .quiz-choice").evaluateAll(elements=>elements.map(el=>el.getBoundingClientRect().top));
@@ -1631,4 +1616,3 @@ async function run(){
 }
 
 run().catch(error=>{console.error(error);process.exitCode=1});
-

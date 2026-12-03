@@ -62,5 +62,6 @@ test("free scenario navigation and optional device speech do not call AI or requ
  assert.match(page,/stopLearningSpeech\(\)/);
  assert.match(page,/window.scrollTo\(0,0\)/);
  assert.match(page,/to=\{"\/teacher\/course\/"\+scenario.track\}/);
+ assert.match(page,/to="\/teacher\/course"/);
  for(const name of ["englishScenarios.ts","EnglishScenariosPage.tsx"])assert.doesNotMatch(read("teacher/"+name),/CrewAI|ensureCore|fetch\s*\(|useLiveSession|geminiKey|saveLessonProgress|saveTextLessonProgress|mediaDevices|getUserMedia/);
 });

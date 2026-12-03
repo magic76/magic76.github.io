@@ -12,7 +12,7 @@ test("Learn no longer mounts the retired daily English checklist or its extra sp
 
 test("Removing the checklist preserves direct learning, speaking and review entry points",()=>{
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
- for(const route of ['/teacher/live','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
+ for(const route of ['/teacher/live','/teacher/scenarios','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
  assert.match(hub,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
  assert.match(section,/to:"\/teacher\/vocabulary"/);
  assert.match(section,/<LearningSnapshot compact\/>/);
