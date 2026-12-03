@@ -34,7 +34,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  const needTranslation=source.split("-")[0]!==nativeLanguage.split("-")[0];
  const currentReply=output.trim();
  const visibleTranslation=completedTranslations?completedTranslations.get(currentReply||latestReply)||[]:callTranslationRows(parts);
- const historicalTranslations=useMemo(()=>completedTranslations?new Map(Array.from(completedTranslations,([key,rows])=>[key,rows.filter(row=>row.kind==="text").map(row=>row.value)] as const)):historicalTranslationsRef.current,[completedTranslations]);
+ const historicalTranslations=useMemo(()=>completedTranslations?new Map(Array.from(completedTranslations,([key,rows])=>[key,rows.filter(row=>row.kind==="text").map(row=>row.value)] as const).filter(([,values])=>values.length>0)):historicalTranslationsRef.current,[completedTranslations]);
  const publish=()=>setParts([...partsRef.current]);
  const cancel=()=>{epochRef.current++;for(const controller of activeRef.current.values())controller.abort();activeRef.current.clear();queueRef.current=[];partsRef.current=[];publish()};
  const reset=()=>{const previous=streamRef.current.raw||streamRef.current.completed;if(previous){const texts=partsRef.current.filter(part=>part.status==="done"&&part.text.trim()).map(part=>part.text.trim());if(texts.length)historicalTranslationsRef.current.set(previous,texts)}cancel();const s=streamRef.current;s.raw="";s.closed=0;s.completed="";s.final=false;s.suspended=""};
