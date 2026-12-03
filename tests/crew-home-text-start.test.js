@@ -2,13 +2,13 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 const locales=["zh-TW","en","de","es","fr","id","ja","ko","pt-BR","th","vi"];
 
-test("chat destinations use text mode but retain exhausted quota redirect",()=>{
+test("chat destinations use voice and retain exhausted quota redirect",()=>{
  const portal=read("web-spa/src/pages/HomePortal.tsx");
  const bubble=read("web-spa/src/pages/HomeLiveBubble.tsx");
  const line=read("web-spa/src/pages/HomeDiscoveryLine.tsx");
  const onboarding=read("web-spa/src/onboarding/OnboardingGate.tsx");
- assert.match(portal,/const HOME_ZOE=ZOE\+"&from=home&chat=text"/);
- assert.match(portal,/friendId==="zoe"\?HOME_ZOE:"\/friend\/live\?id="\+friendId\+"&from=home&chat=text"/);
+ assert.match(portal,/const HOME_ZOE=ZOE\+"&from=home"/);
+ assert.match(portal,/friendId==="zoe"\?HOME_ZOE:"\/friend\/live\?id="\+friendId\+"&from=home"/);
  assert.match(portal,/const destination=exhausted\?"\/account#settings-gemini":shortsDestination\|\|/);
  assert.match(portal,/const teacherDestination=exhausted\?"\/account#settings-gemini"/);
  assert.match(portal,/t\("world\.chatStableWith",\{name:friendName\}\)/);
@@ -18,8 +18,8 @@ test("chat destinations use text mode but retain exhausted quota redirect",()=>{
  assert.match(bubble,/const target=storedChart\?fortuneHref:"\/teacher\/shorts"/);
  assert.match(bubble,/trackUsageEvent\("home_entry_click",storedChart\?"fortune":"shorts"\)/);
  assert.doesNotMatch(bubble,/needsSetup|geminiKey|useGuestTrialQuota|entry=bubble/);
- assert.doesNotMatch(line,/to:"\/friend\/live\?id=zoe&from=home&chat=text"/);
- assert.match(onboarding,/chat:"\/friend\/live\?id=zoe&from=home&chat=text"/);
+ assert.doesNotMatch(line,/to:"\/friend\/live\?id=zoe&from=home"/);
+ assert.match(onboarding,/chat:"\/friend\/live\?id=zoe&from=home"/);
 });
 
 test("friend text empty state offers one-tap starters and preserves verification",()=>{
@@ -51,7 +51,7 @@ test("starter click shares sendMessage, pending draft and Turnstile dispatch wit
  assert.match(panel,/markDispatched\(\)/);
 });
 
-test("11 locales offer three string starters and text-first CTAs, teacher voice copy intact",()=>{
+test("11 locales offer three string starters and voice CTAs, teacher voice copy intact",()=>{
  for(const lang of locales){
   const home=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/home.json`));
   const friends=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/friends.json`));

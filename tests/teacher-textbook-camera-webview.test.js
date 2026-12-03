@@ -67,17 +67,17 @@ test("textbook camera and photo share the teacher immersive call workspace and r
  assert.match(css,/\.material-live-camera.expanded\{position:static/);
 });
 
-test("textbook sources are explicit one-action calls; photo planning is optional",()=>{
+test("textbook sources are explicit one-action calls; new photos start directly without planning",()=>{
  const page=read("web-spa/src/teacher/TextbookPage.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
  assert.match(page,/useState<"choose"\|"camera"\|"photos">\("choose"\)/);
  assert.match(page,/onClick=\{\(\)=>startCall\("camera"\)\}/);
  assert.match(page,/callRequested&&mode==="camera"&&<MaterialLiveCamera/);
  assert.match(page,/flushSync\(\(\)=>\{setMode\(kind\);setSession\(material\);[^}]*setCallRequested\(true\);/);
  assert.match(page,/sentRef.current="";\s*void live.start\(\)/);
- assert.match(page,/const plan=withPlan\?await window.CrewTextbookLesson.prepare\([^;]*:null;/);
- assert.match(page,/if\(withPlan\)\{setSession\(s\);setCurrent\(0\)\}else startCall\("photos",s\)/);
- assert.match(page,/onClick=\{\(\)=>void createMaterial\(false\)\}/);
- assert.match(page,/onClick=\{\(\)=>void createMaterial\(true\)\}/);
+ assert.doesNotMatch(page,/CrewTextbookLesson\.prepare|textbook\.prepare"|withPlan|geminiKey/);
+ assert.match(page,/images:draft.slice\(\),plan:null,currentPage:0/);
+ assert.match(page,/await window.CrewTextbookStore.save\(s\);\s*if\(operation.current!==id\)return;\s*setLast\(s\);\s*startCall\("photos",s\)/);
+ assert.match(page,/onClick=\{\(\)=>void createMaterial\(\)\}/);
  assert.match(page,/onClick=\{\(\)=>startCall\("photos",last\)\}/);
  assert.match(page,/session.plan&&<div className="textbook-notes"/);
  assert.match(camera,/if\(!connected\|\|autoOpened.current\|\|document.hidden\)return;autoOpened.current=true;void openCamera\(\)/);

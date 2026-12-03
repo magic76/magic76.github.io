@@ -31,12 +31,12 @@ test("active home surfaces do not advertise quotas; legacy portal remains inert"
 test("all 11 home locales use string leaves and quota interpolation",()=>{
  for(const lang of locales){
   const allowance=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/home.json`)).world.freeAllowance;
-  for(const key of ["full","textOnly","voiceUsed"]){
+  for(const key of ["voiceMinutes","voiceCheck","voiceExhausted"]){
    assert.equal(typeof allowance?.[key],"string",lang+":"+key);
-   assert.match(allowance[key],/\{\{count\}\}/,lang+":"+key);
+   assert.doesNotMatch(allowance[key],/\{\{count\}\}/,lang+":"+key);
    assert.ok(allowance[key].length<180,lang+":"+key+" too long");
   }
-  assert.match(allowance.full,/\{\{minutes\}\}/,lang+":full");
+  assert.match(allowance.voiceMinutes,/\{\{minutes\}\}/,lang+":voiceMinutes");
  }
 });
 

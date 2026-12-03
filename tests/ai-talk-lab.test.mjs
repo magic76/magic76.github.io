@@ -252,10 +252,15 @@ test("public discussion entry renders without capability checks; session page re
  const extras=source("web-spa/src/pages/LearnHubExtras.tsx");
  const app=source("web-spa/src/App.tsx");
  const ui=source("web-spa/src/labs/AiTalkLab.tsx");
- assert.match(entry,/data\?\.admin===true/);
+ const shared=source("web-spa/src/lib/adminDisplayAccess.ts");
+ assert.match(entry,/fetchAdminDisplayAccess\(\)/);
+ assert.match(entry,/admin:data,/);
+ assert.match(shared,/fetch\("\/api\/usage\/admin"/);
+ assert.match(shared,/typeof value\?\.admin!=="boolean"/);
+ assert.match(shared,/return value\.admin/);
  const card=entry.slice(entry.indexOf("export function AiTalkLabEntry("));
  assert.match(card,/return <Link className="crew-section-card crew-learn-tool" to="\/lab\/ai-talk">/);
- assert.doesNotMatch(card,/\ballowed\b|useAiTalkAvailability|fetch\(|useEffect\(|useState\(/);
+ assert.doesNotMatch(card,/\ballowed\b|useAiTalkAvailability|fetchAdminDisplayAccess|fetch\(|useEffect\(|useState\(/);
  assert.match(ui,/const access=useAiTalkAvailability\(\)/);
  assert.match(ui,/return access\.allowed\?<Playground/);
  assert.match(entry,/guest:config.enabled&&config.discussionSeconds===180/);

@@ -53,7 +53,7 @@ test("SSR renders chat, and only mount effect applies sanitized URL hints",()=>{
  assert.match(portal,/friendId==="zoe"\?HOME_ZOE/);
  assert.match(portal,/play:"\/games\/"\+gameId/);
  assert.match(portal,/const destination=exhausted\?"\/account#settings-gemini":shortsDestination\|\|/);
- assert.match(portal,/&from=home&chat=text/);
+ assert.match(portal,/&from=home/);
  assert.doesNotMatch(portal,/pushState|replaceState|setInterval|location.search.*(prompt|system)/);
  assert.match(home,/fetchShortsFeed\(controller.signal\)/);
  assert.equal((home.match(/fetchShortsFeed\(controller.signal\)/g)||[]).length,1);

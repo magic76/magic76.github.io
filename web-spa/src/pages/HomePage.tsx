@@ -94,7 +94,7 @@ function activities(book:Book|null):Recent[]{
      title:name,description:i18n.t("home:recent.play")});
    }else if(saved.path==="/friend/live"&&typeof saved.friendId==="string"&&/^[a-z0-9-]{1,32}$/.test(saved.friendId)){
     items.push({key:"friend:"+saved.friendId,kind:"friend",
-     to:"/friend/live?id="+encodeURIComponent(saved.friendId)+"&from=home&chat=text",timestamp:saved.at,
+     to:"/friend/live?id="+encodeURIComponent(saved.friendId)+"&from=home",timestamp:saved.at,
      title:i18n.t("home:recent.friend"),description:i18n.t("home:recent.friendDesc")});
    }
   }
@@ -107,7 +107,7 @@ function activities(book:Book|null):Recent[]{
   let previewHidden=false;
   try{previewHidden=localStorage.getItem("crew_home_hide_message_preview_v1")==="1"}catch{/* Optional privacy preference. */}
   returning.push({key:"resume-friend:"+friend.friendId,kind:"friend",timestamp:friend.at,
-   to:"/friend/live?id="+encodeURIComponent(friend.friendId)+"&from=home&chat=text",
+   to:"/friend/live?id="+encodeURIComponent(friend.friendId)+"&from=home",
    title:i18n.t("home:resume.friend",{name}),description:friend.resume?.preview
     ?previewHidden?i18n.t("home:layout2.previewHidden"):i18n.t("home:resume.lastLine",{name,line:formatResumePreview(friend.resume.preview)})
     :i18n.t("home:recent.friendDesc")});

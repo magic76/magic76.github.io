@@ -31,7 +31,7 @@ test("optional guide preserves existing-user marker, skip, completion and explic
 
 test("first-run destinations open real experiences, not feature indexes",()=>{
  const routes={
-  chat:"/friend/live?id=zoe&from=home&chat=text",
+  chat:"/friend/live?id=zoe&from=home",
   learn:"/teacher/live?lesson=daily_u1_l1",
   play:"/games/number-bomb",
   explore:"/timeline"

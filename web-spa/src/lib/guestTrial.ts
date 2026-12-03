@@ -1,3 +1,4 @@
+import {invalidateAccountSession} from "./accountSession";
 import {isCrewAndroidShell} from "./platform";
 // Public endpoint only. The Worker must remain disabled until operator smoke QA.
 // Move only the new public website to the verified custom Worker domain.
@@ -11,7 +12,7 @@ export function guestTrialDiscoveryEnabled():boolean{
  return typeof window!=="undefined"&&(!isCrewAndroidShell()||["https://koolo.app","https://www.koolo.app"].includes(window.location.origin));
 }
 export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;trial?:{used:number;limit:number;resumeUntil?:number}};
-export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0}
+export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0;pendingConfig=null;configRevision++;invalidateAccountSession()}
 export type GuestDiscussionGrant=GuestTrialGrant&{partnerToken:string;translationSession?:string;member?:boolean};
 export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/discussion");
 export type GuestTeacherVisualMode="reply"|"course"|"reading";
@@ -21,11 +22,13 @@ export type GuestTrialGrant={token:string;model:string;seconds:number;issuedAt:s
 let pendingConfig:Promise<GuestTrialConfig>|null=null;
 let cachedConfig:GuestTrialConfig|null=null;
 let cachedAt=0;
+let configRevision=0;
 export async function fetchGuestTrialConfig():Promise<GuestTrialConfig>{
  if(!guestTrialDiscoveryEnabled())return {enabled:false};
- if(cachedConfig&&Date.now()-cachedAt<(cachedConfig.enabled?30_000:5_000))return cachedConfig;
+ if(cachedConfig&&Math.floor((Date.now()+8*3600000)/86400000)===Math.floor((cachedAt+8*3600000)/86400000)&&Date.now()-cachedAt<(cachedConfig.enabled?30_000:5_000))return cachedConfig;
  if(pendingConfig)return pendingConfig;
- pendingConfig=(async():Promise<GuestTrialConfig>=>{
+ const version=configRevision;
+ const request=(async():Promise<GuestTrialConfig>=>{
  try{
   const response=await fetch(GUEST_TOKEN_ENDPOINT,{cache:"no-store"});
   if(!response.ok)return {enabled:false};
@@ -40,6 +43,7 @@ export async function fetchGuestTrialConfig():Promise<GuestTrialConfig>{
       ...(Number.isInteger(value.trial?.used)&&Number.isInteger(value.trial?.limit)&&value.trial.limit>0&&value.trial.used>=0&&value.trial.used<=value.trial.limit
        ?{trial:{used:value.trial.used,limit:value.trial.limit,...(Number.isFinite(value.trial.resumeUntil)&&value.trial.resumeUntil>Date.now()?{resumeUntil:value.trial.resumeUntil}:{})}}:{})}:{enabled:false};
  }catch{return {enabled:false}}
- })().then(config=>{cachedConfig=config;cachedAt=Date.now();return config}).finally(()=>{pendingConfig=null});
- return pendingConfig;
+ })().then(config=>{if(version===configRevision){cachedConfig=config;cachedAt=Date.now()}return config}).finally(()=>{if(pendingConfig===request)pendingConfig=null});
+ pendingConfig=request;
+ return request;
 }

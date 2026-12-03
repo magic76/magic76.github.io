@@ -76,7 +76,12 @@ test("integration renders from tool callback, keeps rollback and existing standa
  assert.match(ui,/tools:enabled\?\[\{functionDeclarations:\[RENDER_REPLY_DECLARATION/);
  assert.doesNotMatch(ui,/modeRef|modePending|setModeState/);
  assert.doesNotMatch(live,/navigate\("\/teacher\/board"\)/);
- assert.match(ui,/fetch\("\/api\/usage\/admin"/);assert.match(ui,/v\?\.admin===true/);assert.match(ui,/admin&&/);
+ const shared=fs.readFileSync(root+"/web-spa/src/lib/adminDisplayAccess.ts","utf8");
+ assert.match(ui,/fetchAdminDisplayAccess\(\)\.then\(allowed=>\{if\(!controller\.signal\.aborted\)setAdmin\(allowed\)\}/);
+ assert.match(shared,/fetch\("\/api\/usage\/admin"/);
+ assert.match(shared,/typeof value\?\.admin!=="boolean"/);
+ assert.match(shared,/return value\.admin/);
+ assert.match(ui,/admin&&/);
  assert.ok(Buffer.byteLength(live)<26000);
 });
 
@@ -126,7 +131,7 @@ test("guided lesson launch uses local card independent of tool result and tools 
  assert.match(ui,/syncGuided\(next\);show\(guidedCard\(next\)\)/);
  assert.match(ui,/if\(guidedRef\.current\).*guided-curriculum/);
  assert.match(ui,/guidedCanAdvance\(board\.guided\)/);
- assert.match(live,/useInlineTeacherBoard\(!textMode&&!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\),s\.targetLanguage/);
+ assert.match(live,/useInlineTeacherBoard\(!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\),s\.targetLanguage/);
  assert.match(live,/const showVisual=inlineBoard\.enabled&&\(Boolean\(geminiKey\(\)\)\|\|guestStarted&&guestVisualGranted\)/);
  assert.match(live,/setGuestVisualGranted\(grant\.teacherVisual===visualMode\)/);
  assert.match(ui,/schema:4,renderReply:\{\.\.\.directStats\.current,entries:directRef\.current\.length\},model:wire\.current\.model/);

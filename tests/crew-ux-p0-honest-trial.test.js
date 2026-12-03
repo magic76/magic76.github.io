@@ -9,7 +9,7 @@ test("Home tabs retain one SSR-safe, honest chat CTA and trial gates",()=>{
  assert.match(portal,/const hasKey=ready&&Boolean\(geminiKey\(\)\)/);
  assert.match(portal,/const exhausted=ready&&!hasKey&&trial.resolved&&trial.enabled&&trial.remaining===0&&!\(Number\(trial.resumeUntil\)>Date.now\(\)\)/);
  assert.match(portal,/const destination=exhausted\?"\/account#settings-gemini":shortsDestination\|\|/);
- assert.match(portal,/world\.freeAllowance\.voiceUsed/);
+ assert.match(portal,/world\.freeAllowance\.voiceExhausted/);
  assert.match(portal,/t\("world\.chatStableWith",\{name:friendName\}\)/);
  assert.match(portal,/to=\{target\}/);
  const rail=read("web-spa/src/pages/HomeModeRail.tsx");
@@ -60,13 +60,13 @@ test("Exhausted Live entry hides the offer and uses no retry for consumed grants
  assert.match(render,/guestTrial.usedUpTitle/);
  assert.match(render,/to="\/games\/1a2b"/);
  assert.match(render,/phase==="error"&&<button/);
- assert.match(render,/phase==="error"&&textFallback&&!onTextGrant&&<Link/);
- assert.match(render,/\(phase==="unavailable"\|\|\(phase==="ready"&&verificationFailed&&!challenge\)\)&&<button className="btn secondary" type="button" onClick=\{\(\)=>\{invalidateGuestTrialConfig\(\);setChallenge\(""\);setVerificationFailed\(false\);onVerificationChange\?\.\(false\);setPhase\("checking"\);setQuotaRefresh\(count=>count\+1\)\}\}>\{t\("guestTrial.retry"\)\}/);
+ assert.doesNotMatch(render,/textFallback|onTextGrant|friendLive.useText/);
+ assert.match(render,/\(phase==="unavailable"\|\|\(phase==="ready"&&verificationFailed&&!challenge\)\)&&<button className="btn secondary" type="button" onClick=\{\(\)=>\{invalidateGuestTrialConfig\(\);setChallenge\(""\);setVerificationFailed\(false\);setPhase\("checking"\);setQuotaRefresh\(count=>count\+1\)\}\}>\{t\("guestTrial.retry"\)\}/);
  assert.doesNotMatch(render,/phase==="exhausted"&&<button/);
  assert.equal((render.match(/t\("guestTrial.continueKey"\)/g)||[]).length,0,"exhausted grants never re-offer a key-required voice session");
  assert.match(render,/phase==="exhausted"&&dailyQuota&&!memberSignedIn&&<Link className="btn" to="\/account"/);
- assert.match(starter.slice(starter.indexOf('async function begin(textOnly=false)')),/getUserMedia\(\{audio:true\}\)/);
- assert.match(starter.slice(starter.indexOf('callback:token=>'),starter.indexOf('async function begin(textOnly=false)')),/void ensureLive\(\)\.catch/);
+ assert.match(starter.slice(starter.indexOf('async function begin()')),/getUserMedia\(\{audio:true\}\)/);
+ assert.match(starter.slice(starter.indexOf('callback:token=>'),starter.indexOf('async function begin()')),/void ensureLive\(\)\.catch/);
  const quota=read("web-spa/src/lib/useGuestTrialQuota.ts");
  assert.match(quota,/resolved:boolean/);
  assert.match(quota,/if\(data\?\.user\?\.id\)\{trial=data\.trial;member=true;if\(config\.dailyQuota&&data\.textTrial\?\.limit===50\)memberTextLimit=data\.textTrial\.limit\}/);

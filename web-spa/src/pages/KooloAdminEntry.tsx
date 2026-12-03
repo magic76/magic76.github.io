@@ -1,3 +1,4 @@
+import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useState,type ReactNode} from "react";
 import {useTranslation} from "react-i18next";
@@ -10,9 +11,8 @@ export function KooloAdminEntry({children}:{children?:ReactNode}){
  const [authorized,setAuthorized]=useState(false);
  useEffect(()=>{
   const controller=new AbortController();
-  void fetch("/api/usage/admin",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
-   .then(async response=>response.ok?await response.json() as {admin?:boolean}:null)
-   .then(value=>{if(!controller.signal.aborted)setAuthorized(value?.admin===true)})
+  void fetchAdminDisplayAccess()
+   .then(allowed=>{if(!controller.signal.aborted)setAuthorized(allowed)})
    .catch(()=>{if(!controller.signal.aborted)setAuthorized(false)});
   return()=>controller.abort();
  },[]);

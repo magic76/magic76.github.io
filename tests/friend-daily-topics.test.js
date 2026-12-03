@@ -34,7 +34,8 @@ test("chat hub surfaces daily topics and voice uses the same gated Live session 
  const hub=source("web-spa/src/pages/ChatSectionPage.tsx"),live=source("web-spa/src/friends/FriendLiveConversation.tsx");
  assert.match(hub,/<FriendDailyTopics\/>/);
  assert.match(live,/friendDailyScene\(friend.id,params,Boolean\(shortsPost\|\|postUnavailable\|\|intent\|\|dailyTopic\|\|selectedQuote\|\|dailyEntry\)/);
- assert.match(live,/gameRoundStarter\(language,friend.name,window.location.search\)\|\|scenePrompt\|\|conversationOpening/);
+ assert.match(live,/conversationHint:fortuneContinue\|\|gameRoundStarter\(language,friend.name,window.location.search\)\|\|scenePrompt/);
+ assert.match(live,/buildFriendVoiceOpening\(\{/);
  assert.match(live,/const lifeOpening=selectedScene\?"":defaultLifeOpening/);
  assert.match(live,/lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic/);
  assert.match(live,/<GuestLiveStarter role="friend"/);

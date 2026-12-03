@@ -3,13 +3,15 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const read=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
-test("Account route preloads voice translations before rendering on direct entry",()=>{
+test("Account route preloads voice translations without a standalone text quota",()=>{
  const app=read("web-spa/src/App.tsx");
  assert.ok(app.includes('const AccountPage=lazy(()=>withNamespace("voice",import("./pages/AccountPage"))'));
  assert.match(app,/path="\/account"[^\n]*<AccountPage\/>/);
  const account=read("web-spa/src/pages/AccountPage.tsx");
+ assert.match(account,/useTranslation\(\["common","voice"\]\)/);
+ assert.match(account,/auth\.trialCount/);
  for(const key of ["freePractice","freeDaily","remaining"])
-  assert.ok(account.includes('voice:textChat.ui.'+key),key);
+  assert.ok(!account.includes('voice:textChat.ui.'+key),"legacy standalone quota "+key);
 });
 test("Account text quota labels and count placeholders exist in every supported locale",()=>{
  const locales=JSON.parse(read("config/ui-locales.json")).locales.map(x=>x.code);

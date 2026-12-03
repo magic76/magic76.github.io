@@ -1,3 +1,4 @@
+import {fetchAccountSession} from "../lib/accountSession";
 import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {fetchGuestTrialConfig,invalidateGuestTrialConfig,GUEST_DISCUSSION_ENDPOINT,type GuestDiscussionGrant} from "../lib/guestTrial";
@@ -24,9 +25,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
    if(controller.signal.aborted)return;
    if(!config.enabled||config.discussionSeconds!==180||!config.siteKey){setPhase("unavailable");return}
    // Do not downgrade a member to anonymous after an auth transport error.
-   const response=await fetch("/api/auth/session",{credentials:"same-origin",cache:"no-store",signal:controller.signal});
-   if(!response.ok)throw Error("Session unavailable");
-   const account=await response.json();
+   const account=await fetchAccountSession();
    if(controller.signal.aborted)return;
    const signedIn=typeof account?.user?.id==="string"&&Boolean(account.user.id);
    setMember(signedIn);
