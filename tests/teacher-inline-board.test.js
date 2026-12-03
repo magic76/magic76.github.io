@@ -76,7 +76,12 @@ test("integration renders from tool callback, keeps rollback and existing standa
  assert.match(ui,/tools:enabled\?\[\{functionDeclarations:\[RENDER_REPLY_DECLARATION/);
  assert.doesNotMatch(ui,/modeRef|modePending|setModeState/);
  assert.doesNotMatch(live,/navigate\("\/teacher\/board"\)/);
- assert.match(ui,/fetch\("\/api\/usage\/admin"/);assert.match(ui,/v\?\.admin===true/);assert.match(ui,/admin&&/);
+ const shared=fs.readFileSync(root+"/web-spa/src/lib/adminDisplayAccess.ts","utf8");
+ assert.match(ui,/fetchAdminDisplayAccess\(\)\.then\(allowed=>\{if\(!controller\.signal\.aborted\)setAdmin\(allowed\)\}/);
+ assert.match(shared,/fetch\("\/api\/usage\/admin"/);
+ assert.match(shared,/typeof value\?\.admin!=="boolean"/);
+ assert.match(shared,/return value\.admin/);
+ assert.match(ui,/admin&&/);
  assert.ok(Buffer.byteLength(live)<26000);
 });
 
