@@ -1,6 +1,6 @@
 # magic76.github.io
 
-https://magic76.github.io/
+正式網站：https://koolo.app/
 
 ## Crew Teacher Web / Android parity
 
