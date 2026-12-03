@@ -5,6 +5,8 @@ import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
 import {ENGLISH_SCENARIOS,englishScenario,type EnglishScenario} from "./englishScenarios";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
+import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
+import {SaveStudyItem} from "./LearningStudyNav";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {getDeviceCapabilities} from "../lib/deviceCapabilities";
 import "./learningFlow.css";
@@ -36,6 +38,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
  return <article className="crew-course-briefing-card crew-topic-material crew-scenario-detail">
   <span className="kicker">{scenario.level} · {zh?"自主學習":ja?"自主学習":"Self-study"}</span>
   <h2>{zh?"情境對話":ja?"シーン別会話":"Dialogue"}</h2>
+  <StudyTeacherFollowUp topic={scenario.titleEn} locale={locale} compact/>
   <div className="crew-scenario-controls">
    <button type="button" className="btn secondary small" disabled={active!==null} onClick={()=>void listen(scenario.lines.map(line=>line[1]).join(" "),"all")}>{active==="all"?(zh?"播放中":ja?"再生中":"Playing…"):(zh?"播放完整對話":ja?"会話をすべて再生":"Play full dialogue")}</button>
    {canStop&&<button type="button" className="btn secondary small" disabled={active===null} onClick={stop}>{zh?"停止":ja?"停止":"Stop"}</button>}
@@ -47,7 +50,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
    <div className="crew-scenario-line"><div><small>{(zh?scenario.rolesZh:scenario.roles)[speaker]}</small><p lang="en">{en}</p>{zh&&translations&&<p className="meta">{translation}</p>}</div>{play(en,"line-"+i,(zh?"播放第 ":ja?"再生：":"Play line ")+(i+1))}</div>
   </li>)}</ol>
   <h2>{zh?"實用表達":ja?"役立つ表現":"Useful expressions"}</h2>
-  <ul className="crew-scenario-phrases">{scenario.phrases.map(([en,translation],i)=><li key={en}><div><strong lang="en">{en}</strong>{zh&&translations&&<p className="meta">{translation}</p>}</div>{play(en,"phrase-"+i,(zh?"播放 ":ja?"再生：":"Play ")+en)}</li>)}</ul>
+  <ul className="crew-scenario-phrases">{scenario.phrases.map(([en,translation],i)=><li key={en}><div><strong lang="en">{en}</strong>{zh&&translations&&<p className="meta">{translation}</p>}</div><div className="actions">{play(en,"phrase-"+i,(zh?"播放 ":ja?"再生：":"Play ")+en)}<SaveStudyItem text={en} translation={translation} language="en" category="phrase"/></div></li>)}</ul>
   <SelfStudyQuiz key={scenario.slug} questions={scenario.questions} locale={locale} teacherTopic={scenario.titleEn}/>
   <Link className="btn secondary crew-learning-full-cta" to={"/teacher/course/"+scenario.track}>{zh?"延伸學習：相關課程":ja?"関連コースで学ぶ":"Explore related courses"} <Arrow/></Link>
  </article>;

@@ -9,6 +9,7 @@ import type {CourseLesson} from "./courseTypes";
 import {topicCourseMaterial} from "./topicCourseMaterials";
 import {topicCourseQuiz} from "./topicCourseQuizzes";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
+import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
 import {writingPractice} from "./writingPractice";
 import {WritingPracticePanel} from "./WritingPracticePanel";
 export function TopicCourseMaterial({lesson,locale}:{lesson:Pick<CourseLesson,"id"|"level"|"titleEn"|"titleZh"|"specialty">;locale:string}){
@@ -22,6 +23,7 @@ export function TopicCourseMaterial({lesson,locale}:{lesson:Pick<CourseLesson,"i
  if(!material)return null;
  return <article id="teaching-material" className={"crew-topic-material"+(grammar?" crew-grammar-reader":"")} aria-labelledby="topic-material-heading">
   {!grammar&&<span className="kicker">{lesson.level} · {zh?"自學教材":ja?"自習教材":"Study material"}</span>}
+  {!grammar&&<StudyTeacherFollowUp topic={lesson.titleEn} locale={locale} compact/>}
   <h2 id="topic-material-heading">{grammar?(zh?"文法重點":ja?"文法のポイント":"Grammar essentials"):(zh?"教學文件":ja?"解説教材":"Teaching material")}</h2>
   <section><h3>{zh?"觀念與規則":ja?"ポイントとルール":"Concept & rule"}</h3>{grammar?<ul className="crew-grammar-rules">{(zh?material.ruleZh:material.ruleEn).split(zh?/[；。]/:/;\s*/).map(rule=>rule.trim()).filter(Boolean).map((rule,index)=><li key={index}>{rule}</li>)}</ul>:<p>{zh?material.ruleZh:material.ruleEn}</p>}</section>
   {note&&<section className="crew-grammar-reference"><h3>{zh?"核心句型":ja?"基本文型":"Key pattern"}</h3><p className="crew-grammar-pattern" lang="en">{note[0]}</p><h3>{zh?"實用例句":ja?"例文":"Example"}</h3><p className="crew-grammar-example" lang="en">{note[1]}</p>{zh&&<p className="crew-grammar-translation" lang="zh-Hant">{note[2]}</p>}</section>}

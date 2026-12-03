@@ -5,6 +5,8 @@ import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
 import {CONFUSING_WORDS_TOPICS,confusingWordsTopic} from "./confusingWords";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
+import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
+import {SaveStudyItem} from "./LearningStudyNav";
 import {confusingWordsSeo} from "./confusingWordsSeo";
 import "./learningFlow.css";
 import "./confusingWords.css";
@@ -18,7 +20,7 @@ export function ConfusingWordsPage(){
  const title=topic?topic.words.map(word=>word[0]).join(" / "):zh?"英文易混淆單字":ja?"間違えやすい英単語":"Commonly confused English words";
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
  useEffect(()=>{document.title=confusingWordsSeo(topic,locale).title},[topic,locale]);
- const back=<Link className="btn secondary small" to={slug?root+"/":"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部單字主題":ja?"すべての単語テーマ":"All word topics"):(zh?"返回學習":ja?"学習に戻る":"Back to learning")}</Link>;
+ const back=<Link className="btn secondary small" to={slug?root+"/":"/teacher/vocabulary"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部單字主題":ja?"すべての単語テーマ":"All word topics"):(zh?"返回單字":ja?"単語に戻る":"Back to words")}</Link>;
  return <div className="crew-learning-focus crew-confusing-words">
   <div>{back}</div>
   <header className="crew-learning-page-heading">
@@ -28,12 +30,13 @@ export function ConfusingWordsPage(){
   </header>
   {slug&&!topic?<section className="crew-learning-quiz" role="status"><h2>{zh?"找不到這個主題":ja?"テーマが見つかりません":"Topic not found"}</h2><Link to={root+"/"}>{zh?"瀏覽全部主題":ja?"すべてのテーマを見る":"Browse all topics"}</Link></section>:topic?<article key={topic.slug} className="crew-course-briefing-card crew-confusing-detail">
    <span className="kicker">{topic.level} · {zh?"用法比較":ja?"使い分け":"Usage comparison"}</span>
+   <StudyTeacherFollowUp topic={title} locale={locale} compact/>
    {topic.words.map(([word,ruleZh,ruleEn,examples])=><section key={word} className="crew-confusing-word">
-    <h2 lang="en">{word}</h2><p>{zh?ruleZh:ruleEn}</p>
+    <h2 lang="en">{word}</h2><p>{zh?ruleZh:ruleEn}</p><SaveStudyItem text={word} notes={ruleZh} language="en" category="vocab"/>
     <ul className="crew-confusing-examples">{examples.map(([en,translation])=><li key={en}><strong lang="en">{en}</strong>{zh&&<small lang="zh-Hant">{translation}</small>}</li>)}</ul>
    </section>)}
    <section className="crew-topic-material">
-    <SelfStudyQuiz key={topic.slug} questions={topic.questions} locale={locale}/>
+    <SelfStudyQuiz key={topic.slug} questions={topic.questions} locale={locale} teacherTopic={title}/>
    </section>
    <ManualStudyMark marks={marks} id={topic.slug} locale={locale}/>
    <nav className="crew-confusing-related" aria-label={zh?"其他單字主題":ja?"その他の単語テーマ":"Other word topics"}>
