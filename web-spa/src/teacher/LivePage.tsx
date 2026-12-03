@@ -50,7 +50,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
  const {t,i18n:locale}=useTranslation(["lesson","teacher"]);const english=locale.language==="en",zh=locale.language==="zh-TW";
  const navigate=useNavigate(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
  const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[picker,setPicker]=useState(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
- const[endingCourse,setEndingCourse]=useState(false),[changingTeacher,setChangingTeacher]=useState(false),[teacherSwitchError,setTeacherSwitchError]=useState("");
+ const[endingCourse,setEndingCourse]=useState(false),[changingTeacher,setChangingTeacher]=useState(false),[switchError,setTeacherSwitchError]=useState("");
  const textMode=p.get("chat")==="text";const [callOptions,setCallOptions]=useState(false);
  const profile=getTeacherProfile(s.teacherProfile),legacyMission=(locale.resolvedLanguage==="ja"?legacyMissionsJa:legacyMissions)[p.get("mission")||""]||null,mission=course?{title:api!.courseDisplayTitle(course,locale.resolvedLanguage||"en"),scene:course.scene,goals:course.missions.map((_,i)=>api!.courseDisplayMission(course,i,locale.resolvedLanguage||"en")),rolePrompt:course.rolePrompt}:legacyMission,scene=p.get("scene")||mission?.scene||"",historyId=p.get("history"),previous=historyId?history("teacher").find((x:any)=>String(x.id)===historyId)||null:p.get("resume")==="1"?lastLive("teacher"):null;
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
@@ -98,7 +98,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
  const visualMode=isGuidedCourse?"course":"reply";
  const visualFallback=isGuidedCourse&&course?"\n"+liveCoursePolicy(course,false):"";
  const visualPolicy=inlineBoard.policy+(isGuidedCourse&&course?"\n"+liveCoursePolicy(course,true):"");
- const showVisual=inlineBoard.enabled&&(!!geminiKey()||guestStarted&&guestVisualGranted);
+ const showVisual=inlineBoard.enabled&&(Boolean(geminiKey())||guestStarted&&guestVisualGranted);
  const live=useLiveSession({pageKey:"teacher",promptRoleId:profile.id,promptMode:isRoleplay?"roleplay":isGuidedCourse?"guided-course":isReview?"review":s.teachingMode,rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind,grammarId]),learningFeedback:quiet,title:(fortuneKind?"命理聊聊":grammarTitle||(isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習"))+" · "+profile.name+" · "+s.targetLanguage,system:system+(inlineBoard.enabled?"":visualFallback)+(!isRoleplay&&!fortuneKind?TEACHER_CURRENT_FACTS:""),openingPrompt:languageDirective+"\n"+opening,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,roleplay:isRoleplay,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")?"teacher":fortuneKind?"teacher":undefined,
   teacherVisual:inlineBoard.enabled?{mode:visualMode,policy:visualPolicy,fallbackPolicy:visualFallback}:undefined,
   tools:inlineBoard.tools,onToolCall:inlineBoard.onToolCall,onToolsUnavailable:inlineBoard.onToolsUnavailable,
@@ -214,7 +214,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
  <div className="teacher-live-entry-actions">
  <button type="button" className="teacher-live-change-action" onClick={()=>void changeTeacher()} disabled={changingTeacher||endingCourse}>{changingTeacher?t("live.switching"):t("live.changeTeacher")}</button>
     </div>
- {teacherSwitchError&&<p className="teacher-switch-error" role="alert">{teacherSwitchError}</p>}
+ {switchError&&<p className="teacher-switch-error" role="alert">{switchError}</p>}
    <p>{fortuneKind?t("live.fortuneDesc"):mission?t("live.missionDesc"):teacherProfileDisplay(profile,locale.resolvedLanguage||"en").description}</p>
    {!isRoleplay&&<p className="teacher-native-help teacher-live-language-hint" role="note">{teacherLanguageLiveHint(
     s.teachingMode,effectiveLevel,nativeLanguageName(s.nativeLanguage),
