@@ -18,3 +18,54 @@
 .textbook-resume{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:17px;padding:14px;margin-bottom:12px}
 .textbook-resume small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
 @media(max-width:720px){.textbook-study{grid-template-columns:1fr}.textbook-page-row{grid-template-columns:72px 1fr auto}.textbook-page-row img{width:72px;height:92px}.textbook-plan-head{display:block}.textbook-resume{align-items:flex-start;flex-direction:column}}
+
+/* Textbook workspace: camera/photo material first; keep call controls reachable. */
+.textbook-workspace{min-width:0;display:grid;gap:10px;padding-bottom:12px}
+.textbook-tutor-header{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 0}
+.textbook-tutor-header .textbook-back{min-width:44px;min-height:44px;padding:8px}
+.textbook-tutor-avatar{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden}
+.textbook-tutor-copy{min-width:0}
+.textbook-tutor-copy h1{font-size:19px;line-height:1.25;margin:0}
+.textbook-tutor-copy small{display:block;color:var(--muted);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.textbook-workspace .teacher-material-tabs{margin:0;padding:4px;gap:4px}
+.textbook-workspace .teacher-material-tabs button{padding:8px;min-height:44px}
+.textbook-workspace .material-live-camera:not(.expanded),.textbook-workspace .textbook-panel{margin:0;padding:10px;border-radius:16px}
+.textbook-workspace .textbook-camera-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.textbook-camera-heading h2{font-size:15px;margin:0;line-height:1.4}
+.textbook-camera-heading small{flex:none;max-width:45%;text-align:end;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.textbook-workspace .material-camera-layout{gap:10px;min-width:0}
+.textbook-workspace .material-camera-frame.is-active video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.textbook-workspace .material-camera-frame.is-locked img{object-fit:contain;object-position:center}
+.textbook-workspace .material-camera-actions{margin-top:8px;gap:6px}
+.textbook-workspace .material-camera-actions .btn{min-height:44px;font-size:12px;padding:7px 10px}
+.textbook-look-page{flex:1}
+.textbook-camera-more{position:relative;flex:none}
+.textbook-camera-more summary{display:grid;place-items:center;list-style:none;cursor:pointer;min-width:44px}
+.textbook-camera-more summary::-webkit-details-marker{display:none}
+.textbook-camera-more-menu{position:absolute;inset-inline-end:0;top:calc(100% + 5px);z-index:5;display:grid;gap:6px;width:max-content;max-width:calc(100vw - 48px);padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);color:var(--text,#171717);box-shadow:0 6px 20px #0002}
+.textbook-workspace .material-camera-conversation{gap:8px;min-width:0}
+.textbook-workspace .material-camera-conversation .live-transcript{height:auto;max-height:min(24vh,240px);padding:8px}
+.textbook-workspace .textbook-photo-conversation{min-width:0}
+.textbook-call-dock{padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);color:var(--text,#171717)}
+.textbook-workspace .textbook-study-details{border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+.textbook-study-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:700}
+.textbook-study-details .textbook-note+.textbook-note{margin-top:6px}
+.textbook-workspace .textbook-study{margin-top:8px;gap:10px}
+.textbook-workspace .textbook-study>div>img{max-height:min(56vh,500px);border-radius:12px}
+.textbook-workspace .textbook-notes{display:flex;flex-direction:column;gap:8px}
+.textbook-photo-conversation{order:-1}
+.textbook-workspace .material-live-camera.expanded .material-camera-conversation{display:flex}
+.textbook-workspace .material-live-camera.expanded .live-transcript{display:none}
+@media(max-width:767px){
+ .textbook-workspace .material-live-camera:not(.expanded):has(.material-camera-conversation) .material-camera-layout{grid-template-columns:minmax(0,1fr)}
+ .textbook-workspace{padding-bottom:116px}
+ .textbook-workspace .textbook-call-dock{position:fixed;z-index:60;inset-inline:12px;bottom:calc(var(--nav-h,68px) + 8px + env(safe-area-inset-bottom,0px));box-shadow:0 3px 18px #0002}
+ .textbook-workspace .material-live-camera.expanded .textbook-call-dock{z-index:10001;bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+ .textbook-workspace .material-live-camera.expanded{padding-bottom:130px}
+ .textbook-workspace .material-live-camera.expanded .material-camera-frame{height: min(55vh,calc(100vh - 220px));height:min(55dvh,calc(100dvh - 220px))}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .textbook-workspace .textbook-call-dock{position:static}
+ .textbook-workspace{padding-bottom:12px}
+ .textbook-workspace .material-live-camera.expanded{padding-bottom:12px}
+}
