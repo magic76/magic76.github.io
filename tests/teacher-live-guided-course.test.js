@@ -79,3 +79,15 @@ test("teacher leads the course and honors an explicit spoken or typed next-stage
  assert.match(api.liveCoursePolicy(lesson,true),/Wait for its successful acknowledgement/);
  assert.doesNotMatch(api.liveCoursePolicy(lesson,false),/Call advance_course_stage exactly once/);
 });
+
+test("guided lessons never inherit natural chat silence rescue and tools cannot invite a second reply",()=>{
+ const page=read("teacher/LivePage.tsx");
+ assert.match(page,/conversationFlow:!isGuidedCourse&&!isRoleplay&&\(intent==="continue"\|\|s.conversationMode==="natural"\)/);
+ const lesson={titleEn:"Present simple",scene:"Grammar",missions:[],specialty:"grammar"};
+ for(const visual of [true,false]){
+  const policy=api.liveCoursePolicy(lesson,visual);
+  assert.match(policy,/end your spoken response and wait for a new learner utterance/);
+  assert.match(policy,/Tool acknowledgements are part of the current teaching response, never a new learner turn/);
+  assert.match(policy,/or call a visual or stage tool after inviting the learner to answer/);
+ }
+});
