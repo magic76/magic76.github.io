@@ -67,11 +67,12 @@ test("export uses a strict aggregate allowlist and strips sensitive keys and poi
  assert.deepEqual(payload.categoryBars,[{day:"2026-11-11",count:2},{day:"2026-11-12",count:10}]);
 });
 
-test("7/30 day selection and category are reflected, Taiwan filename rolls at 00:00",()=>{
+test("1/7/30 day selection and category are reflected, Taiwan filename rolls at 00:00",()=>{
  const {data}=fixture();
- for(const days of [7,30]){
+ for(const days of [1,7,30]){
   const payload=buildUsageExport({...data,days},days,{id:"shorts",label:"Shorts"},[],0);
   assert.equal(payload.days,days);
+   if(days===1)assert.match(usageExportSummary(payload),/最近 24 小時/);
   assert.deepEqual(payload.category,{id:"shorts",label:"Shorts"});
  }
  assert.equal(usageExportFilename("json",new Date("2026-11-13T15:59:59.000Z")),"crew-usage-2026-11-13.json");

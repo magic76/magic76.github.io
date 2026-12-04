@@ -5,7 +5,7 @@ import {
 } from "./usageExport";
 
 type Props={
- data:UsageReport|null;days:7|30;category:UsageCategory;bars:UsageBar[];
+ data:UsageReport|null;days:1|7|30;category:UsageCategory;bars:UsageBar[];
  categoryEventTotal:number;disabled:boolean;
 };
 

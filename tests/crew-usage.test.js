@@ -396,3 +396,23 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
  const {weeklyActiveLearners}=compile("functions/api/usage/report.ts",async()=>new Response(null,{status:503}));
  assert.equal(await weeklyActiveLearners({},"2026-12-02"),null);
 });
+
+ test("usage P0 supports rolling 24h and distinguishes browser reach from conversation totals",()=>{
+  const source=fs.readFileSync(path.join(root,"functions/api/usage/report.ts"),"utf8");
+  const overview=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageOverviewCards.tsx"),"utf8");
+  const dashboard=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageDashboardPage.tsx"),"utf8");
+  const definitions=fs.readFileSync(path.join(root,"web-spa/src/analytics/usageDashboardDefinitions.ts"),"utf8");
+  assert.match(source,/period==="1"\?1:period==="30"\?30:7/);
+  assert.match(dashboard,/setDays\(1\)\}>最近 24 小時/);
+  assert.match(dashboard,/length:days\+1/);
+  assert.match(overview,/data\.journey\.opened/);
+  for(const event of ["pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation"]){
+   assert.ok(source.match(/const chatEvents="([^"]+)"/)[1].includes("'"+event+"'"));
+   assert.ok(source.match(/const activeEvents="([^"]+)"/)[1].includes("'"+event+"'"));
+   assert.ok(!definitions.match(/export const chatAllEffective=\[([^\]]+)\]/)[1].includes('"'+event+'"'));
+  }
+  assert.ok(!source.match(/const chatEvents="([^"]+)"/)[1].includes("ai_talk_exchange"));
+  for(const key of ["chatEvents","activeEvents"]){
+   assert.ok(!source.match(new RegExp('const '+key+'="([^"]+)"'))[1].includes("home_live_bubble_conversation"));
+  }
+ });
