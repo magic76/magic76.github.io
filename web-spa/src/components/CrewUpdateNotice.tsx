@@ -3,8 +3,10 @@ import {useTranslation} from "react-i18next";
 import {hasNewBuild,refreshCrewBuild,useBuildUpdate} from "../runtime/buildUpdates";
 import "./crew-update-notice.css";
 
+const dismissedBuildKey = "koolo-dismissed-update";
+
 const labels: Record<string, [string,string,string]> = {
-  "zh-TW": ["Koolo 有新版可用", "立即更新", "稍後"],
+  "zh-TW": ["Koolo 有新版", "更新", "稍後更新"],
   en: ["A Koolo update is available", "Update", "Later"],
   ja: ["Koolo の新しいバージョンがあります", "更新", "後で"],
   ko: ["새 Koolo 버전이 있습니다", "업데이트", "나중에"],
@@ -23,8 +25,9 @@ export function canOfferCrewRefresh(pathname: string) {
  // reappear automatically when the visitor returns to a safe destination.
  const path=pathname.replace(/^\/(?:en|ja|es|pt-BR|id|fr|de|ko|vi|th)(?=\/|$)/,"")||"/";
  return !(/\/live(?:\/|$)/.test(path) ||
-  /^\/(?:games|mate|magic|town|orb)(?:\/|$)/.test(path) ||
-  /^\/teacher\/(?:board|textbook|course|practice|vocabulary|pronunciation)(?:\/|$)/.test(path) ||
+  /^\/(?:games|mate|magic|town|orb|circle)(?:\/|$)/.test(path) ||
+  /^\/(?:lab\/ai-talk|explore\/translate)(?:\/|$)/.test(path) ||
+  /^\/teacher\/(?:board|textbook|course|practice|vocabulary|pronunciation(?:-practice)?|reading-library)(?:\/|$)/.test(path) ||
   /^\/story\/(?:edit|create|read|physical)(?:\/|$)/.test(path) ||
   /^\/timeline\/compare(?:\/|$)/.test(path) ||
   /^\/fortune\/reading(?:\/|$)/.test(path));
@@ -33,14 +36,23 @@ export function canOfferCrewRefresh(pathname: string) {
 export function CrewUpdateNotice({pathname}: {pathname:string}) {
   const latest = useBuildUpdate();
   const {i18n} = useTranslation();
-  const [dismissed, setDismissed] = useState<string|null>(null);
+  const [dismissed, setDismissed] = useState<string|null>(() => {
+    try { return localStorage.getItem(dismissedBuildKey); }
+    catch { return null; }
+  });
   if (!hasNewBuild(latest) || !latest?.buildId || !canOfferCrewRefresh(pathname) ||
       dismissed === latest.buildId) return null;
   const [message,update,later] = labels[i18n.resolvedLanguage || ""] ||
     labels[i18n.language] || labels.en;
-  return <aside className="crew-update-notice" role="status" aria-live="polite">
-    <span>{message}</span>
+  function dismiss(buildId: string) {
+    setDismissed(buildId);
+    try { localStorage.setItem(dismissedBuildKey, buildId); }
+    catch { /* Still dismiss for the current page if storage is unavailable. */ }
+  }
+  const buildId = latest.buildId;
+  return <aside className="crew-update-notice" aria-label={message}>
+    <span className="crew-update-message" role="status">{message}</span>
     <button type="button" onClick={refreshCrewBuild}>{update}</button>
-    <button type="button" className="crew-update-later" onClick={() => setDismissed(latest.buildId)} aria-label={later}>{later}</button>
+    <button type="button" className="crew-update-later" onClick={() => dismiss(buildId)} aria-label={later}><span aria-hidden="true">×</span></button>
   </aside>;
 }

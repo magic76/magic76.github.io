@@ -1,34 +1,58 @@
 .crew-update-notice {
   position: fixed;
-  z-index: 85;
-  right: 16px;
-  bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+  z-index: 69;
+  inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--nav-h, 68px) + 10px + env(safe-area-inset-bottom, 0px));
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  max-width: min(440px, calc(100vw - 32px));
-  padding: 12px 14px;
-  border-radius: 16px;
+  gap: 2px;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px)));
+  margin-inline: auto;
+  box-sizing: border-box;
+  padding-inline: 14px 2px;
   border: 1px solid var(--line, #e8e2db);
+  border-radius: 999px;
   background: var(--surface, #fff);
-  color: var(--ink, #29242d);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 12%);
-  font-size: 13px;
+  color: var(--text, #29242d);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 10%);
+  font-size: .875rem;
+}
+.crew-update-message {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .crew-update-notice button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 9px;
-  padding: 7px 11px;
-  cursor: pointer;
-  color: white;
-  background: #3d3650;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
   font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.crew-update-notice button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 .crew-update-notice .crew-update-later {
-  color: inherit;
-  background: transparent;
+  font-size: 1.25rem;
+  font-weight: 400;
 }
-@media (min-width: 900px) {
-  .crew-update-notice { bottom: 20px; }
+.crew-update-notice ~ .crew-install-nudge {
+  bottom: calc(var(--nav-h, 68px) + 64px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 768px) {
+  .crew-update-notice {
+    inset-inline: auto 16px;
+    bottom: 16px;
+  }
+  .crew-update-notice ~ .crew-install-nudge { bottom: 72px; }
 }
