@@ -408,6 +408,7 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
   assert.match(overview,/data\.journey\.opened/);
   for(const event of ["pronunciation_exchange","guest_trial_voice_exchange","home_live_bubble_conversation","shorts_conversation"]){
    assert.ok(source.match(/const chatEvents="([^"]+)"/)[1].includes("'"+event+"'"));
+   assert.ok(source.match(/const activeEvents="([^"]+)"/)[1].includes("'"+event+"'"));
    assert.ok(!definitions.match(/export const chatAllEffective=\[([^\]]+)\]/)[1].includes('"'+event+'"'));
   }
   assert.ok(!source.match(/const chatEvents="([^"]+)"/)[1].includes("ai_talk_exchange"));

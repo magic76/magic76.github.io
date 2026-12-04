@@ -96,7 +96,7 @@ return Array.from({length:days+1},(_,i)=>{
      {days!==30&&<small>{item.day.slice(5)}</small>}
     </div>)}
    </div>
-   <p className="usage-explain">目前篩選：{selected.label} · {num(totalMany(rows,selected.events))} 次事件。各階段的事件可能來自同一個瀏覽器，不應視為不同使用者。</p>
+   <p className="usage-explain">目前篩選：{selected.label} · {num(totalMany(rows,selected.events))} 次事件。同一對話可能同時產生一般與入口診斷事件；此處只計事件數，不是去重對話或使用者數。</p>
   </section>
   <section id="usage-chat" className="panel section">
    <div className="section-head"><h2>AI 聊天</h2><small>事件次數 · 非同一批人的精準轉換率</small></div>
