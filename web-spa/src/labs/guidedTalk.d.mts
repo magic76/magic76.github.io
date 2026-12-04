@@ -1,4 +1,4 @@
-export type Round={question:string;hints:string[]};
+export type Round={question:string;hints:string[];first?:string;second?:string};
 export type Scenario={id:string;title:string;topic:string;rounds:Round[]};
 export const SCENARIOS:Scenario[];
 export const WAIT_MS:number;

@@ -162,8 +162,8 @@ test("guided completes after three answered questions without exceeding turn lim
  assert.deepEqual(f.events.at(-1),["finished","Guided practice complete",true]);
  assert.equal(f.timers.size,0);
 });
-test("all four scenarios provide three distinct questions and three optional examples; microphone resampling is bounded",()=>{
- assert.equal(SCENARIOS.length,4);
+test("all scenarios provide three distinct questions and three optional examples; microphone resampling is bounded",()=>{
+ assert.equal(SCENARIOS.length,7);
  for(const scenario of SCENARIOS){assert.equal(scenario.rounds.length,3);assert.equal(new Set(scenario.rounds.map(r=>r.question)).size,3);assert.ok(scenario.rounds.every(r=>r.hints.length===3))}
  assert.deepEqual([...toPcm16(new Float32Array([1,1,1,-1,-1,-1]),48000)],[32767,-32768]);
  assert.equal(toPcm16(new Float32Array(16000*21),16000).length,320000);
@@ -271,7 +271,7 @@ test("public discussion entry renders without capability checks; session page re
  assert.doesNotMatch(entry,/<Arrow|ai-talk-learn-entry/);
  assert.doesNotMatch(extras,/debateAllowed|useAiTalkLabAccess|useAiTalkAvailability|fetchGuestTrialConfig/);
  assert.match(extras,/<AiTalkLabEntry locale=\{locale\}\/>/);
- assert.match(extras,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<AiTalkLabEntry locale=\{locale\}\/>\s*<\/nav>/);
+ assert.match(extras,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<AiTalkLabEntry locale=\{locale\}\/>[\s\S]*?<\/nav>/);
  assert.doesNotMatch(extras,/englishSelfStudy&&debateEntry/);
  assert.equal((extras.match(/<AiTalkLabEntry/g)||[]).length,1);
  assert.match(app,/<Route path="\/lab\/ai-talk" element=\{<AiTalkLab\/>\}/);
@@ -571,4 +571,30 @@ test("stopping during the final playback drain closes every socket without a fal
  f.s.stop();
  assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
  assert.deepEqual(f.events.at(-1),["finished","Stopped",false]);
+});
+
+test("listening joins at a clean boundary and resumes PCM after a real learner turn",()=>{
+ const f=fixture();f.s.options.listening=true;f.s.listening=true;f.setup();
+ f.frame(0);assert.equal(f.s.requestLearnerTurn(),true);assert.equal(f.s.requestLearnerTurn(),false);f.complete(0);
+ f.frame(1,"Last reply");f.complete(1);assert.equal(f.sockets[0].sent.length,2);
+ fire(f,700);assert.equal(f.s.phase,"waiting");assert.equal(f.s.holdLearner(),true);
+ assert.equal(f.s.submitAudio(new Int16Array(6400).fill(100)),true);
+ assert.ok(f.sockets[1].sent.at(-1).realtimeInput.activityEnd);
+ f.message(1,{serverContent:{inputTranscription:{text:"My real answer"}}});
+ f.frame(1,"Thanks for joining");f.complete(1);
+ assert.ok(f.events.some(e=>e[0]==="learner"&&e[1]==="My real answer"));
+ assert.ok(f.sockets[0].sent.at(-1).realtimeInput.activityEnd);
+ f.s.stop();
+});
+test("skipping a listening invitation delivers the held partner PCM exactly once",()=>{
+ const f=fixture();f.s.listening=true;f.setup();f.frame(0);f.s.requestLearnerTurn();f.complete(0);f.frame(1);f.complete(1);fire(f,700);f.s.skipLearner();
+ assert.deepEqual(f.sockets[0].sent[2],{realtimeInput:{activityStart:{}}});
+ assert.deepEqual([...decodePCM(f.sockets[0].sent[3].realtimeInput.audio.data)],[400,800]);
+ assert.deepEqual(f.sockets[0].sent[4],{realtimeInput:{activityEnd:{}}});f.s.stop();
+});
+test("three roleplay scenarios use distinct actor tasks and ask the learner",()=>{
+ for(const id of ["restaurant","airport","meeting"]){const f=fixture(true);f.s.scenario=SCENARIOS.find(s=>s.id===id);f.setup();
+ assert.ok(f.sockets[0].sent[1].clientContent.turns[0].parts[0].text.includes(f.s.scenario.rounds[0].first));
+ f.frame(0);f.complete(0);assert.ok(f.sockets[1].sent.at(-1).clientContent.turns[0].parts[0].text.includes(f.s.scenario.rounds[0].second));
+ f.frame(1);f.complete(1);fire(f,700);assert.equal(f.s.phase,"waiting");f.s.stop();}
 });
