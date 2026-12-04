@@ -132,3 +132,52 @@ jobs:
         run: |
           npm run build:cloudflare
           npm run test:cloudflare
+
+  notify-build-failure:
+    name: Notify Dot of failed build
+    needs: build
+    if: >-
+      always() && !cancelled() && needs.build.result == 'failure' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.base.ref == 'master' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.id == github.event.repository.id
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      # No checkout, project code, artifacts, caches, or extra secrets in this job.
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const {pull_request: event, repository} = context.payload;
+            const issue_number = event.number;
+            const head = event.head.sha;
+            const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number: issue_number});
+            if (pr.state !== 'open' || pr.draft || pr.base.ref !== 'master' ||
+                pr.base.repo.id !== repository.id || pr.head.repo?.id !== repository.id || pr.head.sha !== head ||
+                pr.labels.some(l => ['hold', 'needs-review'].includes(l.name.toLowerCase())) ||
+                /do not merge/i.test(pr.title)) return;
+            const run_id = context.runId;
+            const attempt_number = Number(process.env.GITHUB_RUN_ATTEMPT);
+            const {data: {jobs}} = await github.rest.actions.listJobsForWorkflowRunAttempt({
+              owner, repo, run_id, attempt_number, per_page: 10
+            });
+            const build = jobs.find(job => job.name === 'build' && job.status === 'completed' &&
+              job.conclusion === 'failure');
+            if (!build) return;
+            const marker = '<!-- koolo-merge-notify:build:' + head + ' -->';
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number, per_page: 100});
+            if (comments.some(c => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker))) return;
+            // Recheck after the API lookups so a newer head, draft or hold won't receive a stale notification.
+            const {data: latest} = await github.rest.pulls.get({owner, repo, pull_number: issue_number});
+            if (latest.state !== 'open' || latest.draft || latest.head.sha !== head ||
+                latest.labels.some(l => ['hold', 'needs-review'].includes(l.name.toLowerCase())) ||
+                /do not merge/i.test(latest.title)) return;
+            const url = 'https://github.com/' + owner + '/' + repo + '/actions/runs/' + run_id + '/job/' + build.id;
+            const body = '@magic76 **Koolo PR #' + issue_number + ' — Build 未通過：failure**\n\n' +
+              'Head: ' + head.slice(0, 12) + '\n\n[查看失敗 job](' + url + ')\n\n' + marker;
+            await github.rest.issues.createComment({owner, repo, issue_number, body});
