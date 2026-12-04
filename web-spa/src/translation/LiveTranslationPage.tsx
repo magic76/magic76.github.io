@@ -9,7 +9,10 @@ import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {defaultActorVoice} from "../live/voiceIdentity";
 import {useLiveSession} from "../live/useLiveSession";
 import {LiveControls} from "../live/LiveControls";
-import {ensureCore} from "../lib/runtime";
+import {ensureCore,geminiKey} from "../lib/runtime";
+import {GuestLiveStarter} from "../live/GuestLiveStarter";
+import {GuestTrialCountdown} from "../live/GuestTrialExperience";
+import {replaceInterpreterGrant,type GuestTrialGrant} from "../lib/guestTrial";
 import {spokenInterpreterPrompt,rollingTranslationSystem,liveCaptionInterpreterPrompt,translationDirection,shouldRestartInterpreter} from "./interpreterPolicy.mjs";
 import "./liveTranslation.css";
 
@@ -24,6 +27,10 @@ export function LiveTranslationPage(){
  const label=(traditional:string,english:string)=>zh?traditional:english;
  const [mode,setMode]=useState<"listen"|"speak">("listen");
  const [switching,setSwitching]=useState(false);
+ const [guestStarted,setGuestStarted]=useState(false),[trialPreparing,setTrialPreparing]=useState(false);
+ const [switchesLeft,setSwitchesLeft]=useState(0),[switchError,setSwitchError]=useState("");
+ const trialGrant=useRef<GuestTrialGrant|null>(null),switchRequest=useRef<AbortController|null>(null);
+ const hasKey=Boolean(geminiKey());
  const switchingRef=useRef(false);
  const [mine,setMine]=useState<LanguageCode>("zh"),[other,setOther]=useState<LanguageCode>("en");
  const [friendId,setFriendId]=useState("zoe");
@@ -33,6 +40,8 @@ export function LiveTranslationPage(){
  const listening=mode==="listen",{source:sourceCode,target}=translationDirection(listening,mine,other);
  const languageLabel=(code:LanguageCode)=>{const lang=languages.find(l=>l.code===code);return (zh?lang?.value:lang?.spoken)||code};
  const selection=mode+":"+sourceCode+":"+target;
+ const providerLanguage=(code:LanguageCode)=>code==="zh"?"zh-Hant":code==="pt"?"pt-BR":code;
+ const interpreterMode=listening?providerLanguage(target):"speak";
  const friend=CREW_FRIENDS.find(f=>f.id===friendId)||CREW_FRIENDS[0];
  const title=label("即時翻譯","Live translation");
  const reset=()=>{speechEpoch.current++;setSpeechFallback("");setDisplayedSession("")};
@@ -46,7 +55,7 @@ export function LiveTranslationPage(){
  };
  const live=useLiveSession({
   pageKey:"live-translation",title,system:listening?liveCaptionInterpreterPrompt(languageName(sourceCode),languageName(target)):spokenInterpreterPrompt(languageName(target),languageName(sourceCode)),
-  translationTargetLanguage:listening?(target==="zh"?"zh-Hant":target==="pt"?"pt-BR":target):undefined,
+  translationTargetLanguage:listening?providerLanguage(target):undefined,
   translationCaptionsOnly:listening,
   openingPrompt:"",voice:listening?"Kore":defaultActorVoice("friend",friend),interpreterVoiceRoleId:listening?undefined:friend.id,
   persistHistory:false,teacherReport:false,trackSpeakingLevel:false,rememberPlaybackVolume:true,
@@ -61,18 +70,42 @@ export function LiveTranslationPage(){
   }
  });
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
+ const guestReady=guestStarted&&(live.state==="listening"||live.state==="speaking");
+ const modeLocked=trialPreparing||switching||live.state==="ending"||live.state==="reporting"||(guestStarted&&active&&(!guestReady||switchesLeft===0));
+ const startGuest=async(grant:GuestTrialGrant)=>{
+  trialGrant.current=grant;setSwitchesLeft(grant.interpreterSwitchesLeft||0);setSwitchError("");setGuestStarted(true);
+  await live.start(grant);
+ };
+ const returnToGate=()=>{trialGrant.current=null;setGuestStarted(false);setSwitchError("");setSwitchesLeft(0)};
  const switchMode=async(next:"listen"|"speak")=>{
-  if(next===mode||switchingRef.current||live.state==="ending"||live.state==="reporting")return;
+  if(next===mode||switchingRef.current||modeLocked)return;
   const restart=shouldRestartInterpreter(live.state);
-  switchingRef.current=true;setSwitching(true);
+  switchingRef.current=true;setSwitching(true);setSwitchError("");
   try{
+   if(guestStarted&&restart){
+    if(!guestReady||!trialGrant.current)return;
+    // Acquire a fresh one-use constrained token before changing direction.
+    // A rejected replacement leaves the current call running.
+    const controller=new AbortController();switchRequest.current=controller;
+    const timer=window.setTimeout(()=>controller.abort(),12000);
+    let grant:GuestTrialGrant;
+    try{grant=await replaceInterpreterGrant(trialGrant.current,next==="listen"?providerLanguage(mine):"speak",controller.signal)}
+    finally{window.clearTimeout(timer);switchRequest.current=null}
+    if(controller.signal.aborted)return;
+    trialGrant.current=grant;setSwitchesLeft(grant.interpreterSwitchesLeft||0);
+    flushSync(()=>{reset();setMode(next)});
+    if(!await live.switchInterpreter(grant))await live.stop();
+    return;
+   }
    // Commit the new prompt/direction before invoking the session action.
    flushSync(()=>{reset();setMode(next)});
-   if(!restart)return;
+   if(!restart||!hasKey)return;
    if(await live.switchInterpreter())return;
-   // A connection still opening (or an error) has no usable capture graph.
-   // Fall back to the same explicit stop/start sequence as the manual control.
    await live.stop();await live.start();
+  }catch(error){
+   const code=error instanceof Error?error.message:"";
+   if(code==="INTERPRETER_SWITCH_LIMIT")setSwitchesLeft(0);
+   setSwitchError(code==="INTERPRETER_SWITCH_LIMIT"?label("本次免費切換次數已用完。","Free switches used up."):label("切換暫時失敗，請重試。","Could not switch. Please try again."));
   }finally{switchingRef.current=false;setSwitching(false)}
  };
  const show=displayedSession===selection;
@@ -81,12 +114,12 @@ export function LiveTranslationPage(){
  const translation=show?(listening?[...live.captionTurns.map(t=>t.output),live.output].filter(Boolean).join("\n"):live.output||speechFallback||""):"";
  const sourcePanel=useRef<HTMLElement>(null),resultPanel=useRef<HTMLElement>(null);
  useEffect(()=>{if(listening){for(const panel of [sourcePanel.current,resultPanel.current])if(panel)panel.scrollTop=panel.scrollHeight}},[listening,source,translation]);
- useEffect(()=>()=>{speechEpoch.current++},[]);
+ useEffect(()=>()=>{speechEpoch.current++;switchRequest.current?.abort();trialGrant.current=null},[]);
  useLayoutEffect(()=>{document.body.classList.add("teacher-theme","session-page","translation-session-page");return()=>{document.body.classList.remove("teacher-theme","session-page","translation-session-page")}},[]);
  return <div className="live-translation-page">
   <header className="translation-header"><Link to="/explore" aria-label={label("返回探索","Back to Explore")}><Arrow direction="left"/></Link><h1>{title}</h1></header>
   <main className="translation-main">
-   <fieldset className="translation-settings" disabled={active||switching}>
+   <fieldset className="translation-settings" disabled={active||switching||trialPreparing}>
     <legend>{label("翻譯設定","Translation settings")}</legend>
     <div className="translation-languages">
      <label><span>{label("我的語言","My language")}</span><select value={mine} onChange={e=>{reset();const value=e.target.value as LanguageCode;if(value===other)setOther(mine);setMine(value)}}>
@@ -107,17 +140,19 @@ export function LiveTranslationPage(){
     <article ref={sourcePanel} className="translation-panel"><small>{languageLabel(sourceCode)} · {label("原文","Original")}</small><p dir="auto">{source||label("開始說話","Start speaking")}</p></article>
    </section>
 
-   <p className="translation-privacy">{label("使用自備 Gemini Key。對話僅保留於本頁，離開後清除。","Uses your own Gemini key. This page keeps the transcript only until you leave.")}</p>
+   <p className="translation-privacy">{label("免費試用每次最長 5 分鐘，自備 Gemini Key 不受限制。對話僅保留於本頁。","Free trial up to 5 minutes; use your own Gemini key without the trial time limit. Captions stay on this page.")}</p>
    {!listening&&show&&live.captionTurns.length>0&&<section className="translation-history"><h2>{label("本次翻譯紀錄","This session")}</h2>
     {live.captionTurns.map((turn,index)=><article key={index}><p dir="auto">{turn.input}</p><p dir="auto">{turn.output}</p></article>)}
    </section>}
   </main>
    <footer className="translation-controls">
     <div className="translation-mode-select" role="group" aria-label={label("翻譯模式","Translation mode")}>
-     <button type="button" aria-pressed={listening} disabled={switching||live.state==="ending"||live.state==="reporting"} onClick={()=>void switchMode("listen")}>{label("對方說","Listen")}<small>{languageLabel(other)} → {languageLabel(mine)}</small></button>
-     <button type="button" aria-pressed={!listening} disabled={switching||live.state==="ending"||live.state==="reporting"} onClick={()=>void switchMode("speak")}>{label("我來說","Speak")}<small>{languageLabel(mine)} → {languageLabel(other)}</small></button>
+     <button type="button" aria-pressed={listening} disabled={modeLocked} onClick={()=>void switchMode("listen")}>{label("對方說","Listen")}<small>{languageLabel(other)} → {languageLabel(mine)}</small></button>
+     <button type="button" aria-pressed={!listening} disabled={modeLocked} onClick={()=>void switchMode("speak")}>{label("我來說","Speak")}<small>{languageLabel(mine)} → {languageLabel(other)}</small></button>
     </div>
-    {switching?<p className="translation-hint" role="status">{label("正在切換翻譯模式…","Switching translation mode…")}</p>:<LiveControls live={live} compact prominentInterrupt={!listening} interruptLabel={label("停止播放","Stop playback")}/>}
+    {switchError&&<p className="translation-hint" role="alert">{switchError}</p>}
+    {guestStarted&&active&&<><GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/><p className="translation-hint">{label("本次剩餘切換","Switches left this trial")}: {switchesLeft}</p></>}
+    {switching?<p className="translation-hint" role="status">{label("正在切換翻譯模式…","Switching translation mode…")}</p>:!hasKey&&!guestStarted?<GuestLiveStarter role="friend" interpreter={interpreterMode} onStartingChange={setTrialPreparing} onGrant={startGuest}/>:guestStarted&&(live.state==="ended"||live.state==="error")?<div className="translation-guest-finish" role="status"><p>{live.guestExpired?label("本次免費試用已結束。","Free trial ended."):live.state==="error"?label("翻譯連線中斷。","Translation disconnected."):label("本次翻譯已結束。","Translation ended.")}</p><button type="button" onClick={returnToGate}>{label("返回翻譯設定","Back to translation settings")}</button></div>:<LiveControls live={live} compact prominentInterrupt={!listening} interruptLabel={label("停止播放","Stop playback")}/>}
    </footer>
  </div>;
 }

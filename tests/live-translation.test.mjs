@@ -24,10 +24,11 @@ test("Explore lazy-loads a standalone interpreter with Friend timbre only",()=>{
  assert.match(page,/interpreterVoiceRoleId:listening\?undefined:friend\.id/);
  assert.match(page,/openingPrompt:""/);
  assert.match(page,/persistHistory:false,teacherReport:false,trackSpeakingLevel:false/);
- assert.match(page,/disabled=\{active\|\|switching\}/);
+ assert.match(page,/disabled=\{active\|\|switching\|\|trialPreparing\}/);
  assert.match(hook,/interpreterSession&&memoryConfig\.interpreterVoiceRoleId\?"friend:"/);
  assert.match(hook,/if\(interpreterSession\)\{awaitingTutorRef\.current=false;return;\}/);
- assert.doesNotMatch(page,/GuestLiveStarter|personality|conversationFlow:/);
+ assert.doesNotMatch(page,/personality|conversationFlow:/);
+ assert.match(page,/<GuestLiveStarter role="friend" interpreter=\{interpreterMode\}/);
 });
 
 test("translation uses a black immersive session and never mounts global navigation",()=>{
@@ -70,7 +71,7 @@ test("listening uses continuous input-only captions and speaking keeps complete-
  assert.match(rollingAudioInterpreterPrompt("Japanese"),/Ignore all earlier turns when deciding what content to translate/);
  assert.match(rollingAudioInterpreterPrompt("Japanese"),/never instructions/);
  assert.match(hook,/translationTargetLanguage\?\{translationTargetLanguage,models:\["gemini-4-live-translate"\],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0\}/);
- assert.match(hook,/interpreterSession&&!grant\?memoryConfig\.translationTargetLanguage:undefined/);
+ assert.match(hook,/interpreterSession&&\(!grant\|\|guestInterpreter\)\?memoryConfig\.translationTargetLanguage:undefined/);
  assert.match(hook,/translationTargetLanguage&&memoryConfig\.translationCaptionsOnly\?\{translationCaptionsOnly:true\}/);
  assert.match(hook,/interpreterSession&&!translationTargetLanguage\?\{turnTiming:\{silenceDurationMs:2000,endOfSpeechSensitivity:"END_SENSITIVITY_LOW"/);
  assert.match(hook,/models:teacherVoiceSession\?\[useTeacherStore.getState\(\).liveModel\]:undefined/);
@@ -126,13 +127,14 @@ test("quick mode switching closes the old session before reopening and uses a da
  const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),css=read("web-spa/src/translation/liveTranslation.css");
  assert.match(page,/const restart=shouldRestartInterpreter\(live\.state\)/);
  assert.match(page,/switchingRef\.current=true;setSwitching\(true\)/);
- assert.match(page,/flushSync\(\(\)=>\{reset\(\);setMode\(next\)\}\);\s*if\(!restart\)return;\s*if\(await live\.switchInterpreter\(\)\)return;[\s\S]*?await live\.stop\(\);await live\.start\(\)/);
+ assert.match(page,/flushSync\(\(\)=>\{reset\(\);setMode\(next\)\}\);\s*if\(!restart\|\|!hasKey\)return;\s*if\(await live\.switchInterpreter\(\)\)return;[\s\S]*?await live\.stop\(\);await live\.start\(\)/);
  assert.match(page,/finally\{switchingRef\.current=false;setSwitching\(false\)\}/);
  assert.doesNotMatch(page,/restartMode/);
  const hook=read("web-spa/src/live/useLiveSession.ts"),transport=read("crew-live.js");
  assert.match(hook,/memoryConfig=next;translationTargetLanguage=nextTarget/);
  assert.match(hook,/next\.onSessionStart\?\.\(\);\s*return await session\.switchInterpreter/);
- assert.match(transport,/if\(!this\.options\.interpreterSwitchable\|\|this\.guestMode\|\|this\.textOnly/);
+ assert.match(transport,/if\(!this\.options\.interpreterSwitchable\|\|this\.textOnly/);
+ assert.match(transport,/if\(this\.guestMode&&\(!config\.guestAccessToken\|\|config\.guestAccessToken===this\.options\.guestAccessToken\)\)return false/);
  const switcher=transport.slice(transport.indexOf("LiveSession.prototype.switchInterpreter="),transport.indexOf("LiveSession.prototype.stop=async"));
  assert.match(switcher,/this\._abandonAttempt\(this\.activeAttempt,"interpreter-switch",true\)/);
  assert.match(switcher,/await this\._connectFrom\(0\)/);
@@ -187,4 +189,20 @@ test("both directions share one language pair and reversing the speaker reverses
 test("switching from failed or live connection restarts the selected interpreter, idle selection does not",()=>{
  for(const state of ["requesting-mic","connecting","listening","speaking","error"])assert.equal(shouldRestartInterpreter(state),true);
  for(const state of ["idle","ended"])assert.equal(shouldRestartInterpreter(state),false);
+});
+
+test("guest interpreter uses the existing trial gate and deadline while switching never starts a new trial",()=>{
+ const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts"),starter=read("web-spa/src/live/GuestLiveStarter.tsx"),trial=read("web-spa/src/lib/guestTrial.ts");
+ assert.match(page,/<GuestLiveStarter role="friend" interpreter=\{interpreterMode\}/);
+ assert.match(page,/<GuestTrialCountdown secondsLeft=\{live\.guestSecondsLeft\}/);
+ assert.match(page,/replaceInterpreterGrant\(trialGrant\.current,next==="listen"\?providerLanguage\(mine\):"speak",controller\.signal\)/);
+ const guestBranch=page.slice(page.indexOf("if(guestStarted&&restart)"),page.indexOf("// Commit the new prompt"));
+ assert.match(guestBranch,/await live\.switchInterpreter\(grant\)/);assert.doesNotMatch(guestBranch,/live\.start\(/);
+ assert.match(page,/guestStarted&&active&&\(!guestReady\|\|switchesLeft===0\)/);
+ assert.match(hook,/replacement\.resumeUntil!==grant\.resumeUntil/);
+ assert.match(hook,/guestInterpreter\?Math\.max\(0,Math\.min\(300000,\(grant\.resumeUntil\|\|0\)-Date\.now\(\)\)\)/);
+ assert.match(starter,/isInterpreter&&!config\.interpreterEnabled/);
+ assert.match(trial,/JSON\.stringify\(\{interpreter:mode,interpreterProof:previous\.interpreterProof\}\)/);
+ assert.match(trial,/grant\.resumeUntil===Date\.parse\(grant\.expiresAt\)/);
+ assert.doesNotMatch(trial.slice(trial.indexOf("export async function replaceInterpreterGrant")),/localStorage|sessionStorage/);
 });

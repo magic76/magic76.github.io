@@ -6,7 +6,7 @@ import {clearGuestChallengeHandoff} from "./guestTextChallenge";
 import {useTranslation} from "react-i18next";
 import {ensureLive} from "../lib/runtime";
 import {trackUsageEvent} from "../analytics/usage";
-import {fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode} from "../lib/guestTrial";
+import {fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,validInterpreterGrant,type GuestTrialGrant,type GuestTeacherVisualMode} from "../lib/guestTrial";
 
 type WidgetApi={
  render:(el:HTMLElement,options:{sitekey:string;action:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
@@ -14,8 +14,9 @@ type WidgetApi={
 };
 const turnstile=()=> (window as Window&{turnstile?:WidgetApi}).turnstile;
 /** Guest start gate in the normal Teacher/Friend UI. Never persists credentials. */
-export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode}){
+export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,interpreter,onStartingChange}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;interpreter?:string;onStartingChange?:(starting:boolean)=>void}){
  const {t}=useTranslation(["common","voice"]);
+ const isInterpreter=interpreter!==undefined;
  const location=useLocation();
  const keySetupTo="/account?returnTo="+encodeURIComponent(location.pathname+location.search)+"#settings-gemini";
  const linkTarget=linksInNewTab?{target:"_blank",rel:"noopener noreferrer"}:{};
@@ -51,7 +52,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   active.current=true;
   void fetchGuestTrialConfig().then(async config=>{
    if(!active.current)return;
-   if(!config.enabled||!config.siteKey){
+   if(!config.enabled||!config.siteKey||(isInterpreter&&!config.interpreterEnabled)){
     if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}
     setPhase("unavailable");return;
    }
@@ -88,7 +89,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    trackUsageEvent("guest_trial_entry_view",role);setSiteKey(config.siteKey);setPhase("ready");
   }).catch(()=>{if(active.current){if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}setPhase("unavailable")}});
   return()=>{active.current=false};
- },[quotaRefresh]);
+ },[quotaRefresh,isInterpreter]);
  useEffect(()=>{
   if(!siteKey||phase!=="ready")return;
   let cancelled=false;
@@ -135,7 +136,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  useEffect(()=>{if(focusStartOnVerified&&phase==="ready"&&challenge)startButton.current?.focus({preventScroll:true})},[focusStartOnVerified,phase,challenge]);
  async function begin(){
   if(busy.current||!challenge||(phase!=="ready"&&!canRetryGuestMicrophone(phase,micUnavailable,challenge)))return;
-  busy.current=true;setMicPermissionDenied(false);setMicUnavailable(false);setPhase("starting");setMessage("");
+  busy.current=true;onStartingChange?.(true);setMicPermissionDenied(false);setMicUnavailable(false);setPhase("starting");setMessage("");
   trackUsageEvent("guest_trial_start_click",role);
   trackUsageEvent("guest_trial_diagnostic","guest_voice_start");
   let tokenRequested=false;
@@ -192,14 +193,14 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    stage="token";setStartStage(stage);tokenRequested=true;
    const {res,data}=await guestStartRequest(async signal=>{
     const res=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,
-     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(role==="friend"&&friendMemory?{role:"friend",friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(authTicket?{authTicket}:{})})});
+     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(role==="friend"&&friendMemory?{role:"friend",friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(authTicket?{authTicket}:{}),...(interpreter?{interpreter}:{})})});
     if(!res.headers.get("content-type")?.includes("application/json"))throw Error("invalid response");
     const data=await res.json() as GuestTrialGrant&{code?:string;error?:string};
     return {res,data};
    },stage);
    if(!active.current)return;
    recordStage(stage);
-   if(!res.ok||!data.token||!data.model||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>300){
+   if(!res.ok||!data.token||!data.model||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>300||(interpreter!==undefined&&!validInterpreterGrant(data,interpreter))){
     trackUsageEvent("guest_trial_token_failed",role);
     trackUsageEvent("guest_trial_diagnostic",isGuestVoiceVerificationExpired(res.status,data)?"guest_verification_expired":data.code==="SIGNIN_REQUIRED"?"guest_login_required":data.code==="ALREADY_USED"?"guest_quota_exhausted":data.code==="DAILY_LIMIT"?"guest_capacity_limited":"guest_token_rejected");
     if(active.current){
@@ -236,7 +237,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     setMessage(micTimeout||micBusy?t("guestTrial.micHelpGeneric"):micFailed?t(noMicrophone?"guestTrial.micNotFound":"guestTrial.micDenied"):t("guestTrial.serviceUnavailable"));
     setPhase("error");
    }
-  }finally{busy.current=false}
+  }finally{busy.current=false;onStartingChange?.(false)}
  }
  return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t("guestTrial.homeTitle")}>
   {precall&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}

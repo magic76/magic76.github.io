@@ -88,8 +88,8 @@ export function useLiveSession(config:Config){
  const sessionRef=useRef<LiveSession|null>(null),turnsRef=useRef<LiveTurn[]>([]),savedRef=useRef(false);
  const attemptRef=useRef<LiveAttempt|null>(null),mountedRef=useRef(true);
  const closingRef=useRef<{session:LiveSession;done:Promise<void>}|null>(null);
- const interpreterSwitcherRef=useRef<(()=>Promise<boolean>)|null>(null);
- const switchInterpreter=useCallback(async()=>await interpreterSwitcherRef.current?.()??false,[]);
+ const interpreterSwitcherRef=useRef<((replacement?:GuestTrialGrant)=>Promise<boolean>)|null>(null);
+ const switchInterpreter=useCallback(async(replacement?:GuestTrialGrant)=>await interpreterSwitcherRef.current?.(replacement)??false,[]);
  const closeSession=useCallback((session:LiveSession,reason:string)=>{
   if(closingRef.current?.session===session)return closingRef.current.done;
   const done=session.stop({reason,silentStatus:true,emitTerminal:false})
@@ -351,7 +351,9 @@ export function useLiveSession(config:Config){
      ||configRef.current.pageKey.startsWith("friend-")
       ||configRef.current.pageKey.startsWith("timeline-mira-");
    const interpreterSession=memoryConfig.pageKey==="live-translation";
-   let translationTargetLanguage=interpreterSession&&!grant?memoryConfig.translationTargetLanguage:undefined;
+   const guestInterpreter=interpreterSession&&Boolean(grant?.interpreterMode);
+   let translationTargetLanguage=interpreterSession&&(!grant||guestInterpreter)?memoryConfig.translationTargetLanguage:undefined;
+   if(guestInterpreter&&(!grant?.resumeUntil||grant.resumeUntil<=Date.now()||grant.interpreterMode!==(translationTargetLanguage||"speak")||grant.model!==(translationTargetLanguage?"gemini-4-live-translate":"gemini-4-live")))throw Error("免費翻譯憑證已過期或方向不符");
    const transcriptionOnly=interpreterSession&&!grant&&memoryConfig.transcriptionOnly===true;
    const rollingCaptionAudio=interpreterSession&&!grant&&memoryConfig.rollingCaptionAudio===true;
    const adminModel=interpreterSession&&!grant?await resolveAdminLiveModel():teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
@@ -413,7 +415,7 @@ export function useLiveSession(config:Config){
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
     manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,
     // The standalone interpreter uses the selected model but never resumes a partial translation.
-    ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0,interpreterSwitchable:!grant}:{}),
+    ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0,interpreterSwitchable:!grant||guestInterpreter}:{}),
     ...(adminModel?{models:[adminModel]}:{}),
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(interpreterSession&&!grant&&!translationTargetLanguage&&!transcriptionOnly?{models:["gemini-4-live"]}:{}),
@@ -594,10 +596,11 @@ export function useLiveSession(config:Config){
      }
    });
    sessionRef.current=session;
-   interpreterSwitcherRef.current=interpreterSession&&!grant?async()=>{
+   interpreterSwitcherRef.current=interpreterSession&&(!grant||guestInterpreter)?async(replacement)=>{
     if(!isActive()||sessionRef.current!==session||!session.ready||!session.switchInterpreter||configRef.current.pageKey!=="live-translation")return false;
     const next=configRef.current;
     const nextTarget=next.translationTargetLanguage;
+    if(grant&&(!replacement?.token||replacement.resumeUntil!==grant.resumeUntil||replacement.interpreterMode!==(nextTarget||"speak")||replacement.model!==(nextTarget?"gemini-4-live-translate":"gemini-4-live")||!replacement.resumeUntil||replacement.resumeUntil<=Date.now()||guestDeadlineRef.current<=performance.now()))return false;
     const nextVoice=next.interpreterVoiceRoleId
      ?resolveCharacterVoice("friend:"+next.interpreterVoiceRoleId,next.voice,"gemini-4-live"):next.voice;
     memoryConfig=next;translationTargetLanguage=nextTarget;
@@ -606,12 +609,12 @@ export function useLiveSession(config:Config){
     cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
     setErrorKind(null);setState("connecting");setStatus("正在切換翻譯方向…");
     next.onSessionStart?.();
-    return await session.switchInterpreter({system:next.system,voice:nextVoice,translationTargetLanguage:nextTarget});
+    return await session.switchInterpreter({system:next.system,voice:nextVoice,translationTargetLanguage:nextTarget,guestAccessToken:replacement?.token});
    }:null;
    if(grant){
     // The server credential expires after 310s even if the browser suspends timers.
     const lifetime=Date.parse(grant.expiresAt)-Date.parse(grant.issuedAt);
-    const ms=Math.max(1000,Math.min(300000,Math.max(1,Math.min(300,grant.seconds||300))*1000,
+    const ms=guestInterpreter?Math.max(0,Math.min(300000,(grant.resumeUntil||0)-Date.now())):Math.max(1000,Math.min(300000,Math.max(1,Math.min(300,grant.seconds||300))*1000,
      Number.isFinite(lifetime)?Math.max(0,lifetime-1500):300000));
     guestDeadlineRef.current=performance.now()+ms;
     guestTimerRef.current=setTimeout(()=>{

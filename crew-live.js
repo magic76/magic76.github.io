@@ -2663,7 +2663,8 @@
   // Translation direction is a new model session, not a new microphone call.
   // Keep the existing capture graph and reject late messages from the old socket.
   LiveSession.prototype.switchInterpreter=async function(config){
-    if(!this.options.interpreterSwitchable||this.guestMode||this.textOnly||!this.running||!this.ready||this.stopping||!this.mediaStream)return false;
+    if(!this.options.interpreterSwitchable||this.textOnly||!this.running||!this.ready||this.stopping||!this.mediaStream)return false;
+    if(this.guestMode&&(!config.guestAccessToken||config.guestAccessToken===this.options.guestAccessToken))return false;
     this.ready=false;
     this._abandonAttempt(this.activeAttempt,"interpreter-switch",true);
     this._clearPlayback();
@@ -2680,6 +2681,7 @@
     this.openingSent=false;this.openingDecision="pending";
     var target=config.translationTargetLanguage;
     this.options.system=config.system;
+    if(this.guestMode)this.options.guestAccessToken=config.guestAccessToken;
     this.options.translationTargetLanguage=target;
     this.options.translationCaptionsOnly=!!target;
     this.options.turnTiming=target?undefined:{silenceDurationMs:2000,endOfSpeechSensitivity:"END_SENSITIVITY_LOW"};

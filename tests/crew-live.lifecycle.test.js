@@ -1975,3 +1975,28 @@ test("interpreter direction switches both ways on the same capture graph and ign
  }finally{await session.stop({reason:"user-stop"})}
  assert.equal(track.stopped,true);
 });
+
+test("guest interpreter requires a fresh one-use credential for a direction switch and never reopens microphone",async()=>{
+ resetSockets();
+ const {deps,track}=makeDeps([]);let micRequests=0;
+ const getUserMedia=deps.getUserMedia;
+ const {getKey,...runtimeDeps}=deps;
+ assert.ok(getKey);
+ const session=new CrewLive.Session({models:["gemini-4-live-translate"],interpreterSwitchable:true,guestAccessToken:"ephemeral-first-token",translationTargetLanguage:"zh-Hant",translationCaptionsOnly:true,system:"English to Chinese",voice:"Kore",openingPrompt:"",deps:{...runtimeDeps,getUserMedia:async c=>{micRequests++;return getUserMedia(c)}}});
+ try{
+  const starting=session.start(),first=await waitForSocket(0);first.open();first.message({setupComplete:{}});await starting;
+  const stream=session.mediaStream;
+  assert.match(first.url,/BidiGenerateContentConstrained\?access_token=ephemeral-first-token$/);
+  assert.equal(await session.switchInterpreter({system:"Chinese to English",voice:"Kore"}),false);
+  assert.equal(await session.switchInterpreter({system:"Chinese to English",voice:"Kore",guestAccessToken:"ephemeral-first-token"}),false);
+  assert.equal(first.readyState,1);
+  const switching=session.switchInterpreter({system:"Chinese to English",voice:"Kore",guestAccessToken:"ephemeral-second-token"});
+  const second=await waitForSocket(1);second.open();
+  assert.match(second.url,/BidiGenerateContentConstrained\?access_token=ephemeral-second-token$/);
+  assert.equal(second.sent[0].setup.model,"models/gemini-4-live");
+  second.message({setupComplete:{}});assert.equal(await switching,true);
+  assert.equal(session.mediaStream,stream);assert.equal(micRequests,1);
+  assert.equal(session.guestMode,true);assert.equal(track.stopped,false);
+ }finally{await session.stop({reason:"user-stop"})}
+ assert.equal(track.stopped,true);
+});
