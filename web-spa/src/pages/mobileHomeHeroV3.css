@@ -474,6 +474,8 @@
 @media(max-width:767px){
  .cmh-slide.cmh-slide-pronunciation{background:linear-gradient(115deg,#124b48,#237b70 58%,#65a99b);--cmh-dust:#d3fff1;--cmh-dust-alt:#a8f0e0}
  .cmh-slide-pronunciation .cmh-zoe-primary{color:#175b51!important}
- .cmh-carousel .cmh-pronunciation-art{display:grid;place-items:center;width:42%;height:110px;scale:1;right:5px;top:8px;pointer-events:none}
- .cmh-pronunciation-art svg{width:64px;height:64px;padding:12px;box-sizing:content-box;border:1px solid #ffffff80;border-radius:24px;color:#fff;background:#ffffff19;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+ .cmh-slide.cmh-slide-fortune{background:linear-gradient(115deg,#352453,#65508d 58%,#987bb2);--cmh-dust:#f2dfff;--cmh-dust-alt:#e0c4ff}
+ .cmh-slide-fortune .cmh-zoe-primary{color:#533775!important}
+ .cmh-carousel .cmh-pronunciation-art,.cmh-carousel .cmh-fortune-art{display:grid;place-items:center;width:42%;height:110px;scale:1;right:5px;top:8px;pointer-events:none}
+ .cmh-pronunciation-art svg,.cmh-fortune-art svg{width:64px;height:64px;padding:12px;box-sizing:content-box;border:1px solid #ffffff80;border-radius:24px;color:#fff;background:#ffffff19;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 }

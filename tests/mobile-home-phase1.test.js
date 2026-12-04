@@ -55,10 +55,10 @@ test("six one-tap app destinations, one Shorts strip and one daily recommendatio
  assert.match(css,/\.cmh-shorts \.crew-home-short-card/);
 });
 
-test("the phone hero is five real one-tap slides with the teacher in the first slot",()=>{
+test("the phone hero is six real one-tap slides with the teacher in the first slot",()=>{
  const page=read("web-spa/src/pages/MobileHomePage.tsx");
  const css=read("web-spa/src/pages/mobileHome.css");
- assert.match(page,/SLIDES=\["learn","pronunciation","zoe","friends","game"\]/);
+ assert.match(page,/SLIDES=\["learn","pronunciation","zoe","friends","game","fortune"\]/);
  assert.match(page,/CAROUSEL_INTERVAL_MS=5000/);
  const teacher=page.indexOf('<section className="cmh-slide cmh-slide-learn"');
  const pronunciation=page.indexOf('<section className="cmh-slide cmh-slide-pronunciation"');
@@ -78,7 +78,7 @@ test("the phone hero is five real one-tap slides with the teacher in the first s
  assert.match(page,/Math.abs\(dx\)>45/);
  assert.match(page,/onClickCapture=\{event=>/);
  assert.match(page,/tabIndex=\{activeSlide===0\?0:-1\}/);
- for(const route of ["/friend/live?id=noah&from=home","/chat","/games","/learn","/learn"]){
+ for(const route of ["/friend/live?id=noah&from=home","/chat","/games","/learn","/fortune"]){
   assert.ok(page.includes(route),"slide action missing: "+route);
  }
  assert.match(css,/\.cmh-carousel-track\{display:flex/);

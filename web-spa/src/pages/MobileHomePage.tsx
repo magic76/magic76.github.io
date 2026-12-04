@@ -25,7 +25,7 @@ import "./mobileHomeEffects.css";
 
 const ZOE_VOICE="/friend/live?id=zoe&from=home&entry=bubble";
 const GAMES=["1a2b","connect4","reversi"] as const;
-const SLIDES=["learn","pronunciation","zoe","friends","game"] as const;
+const SLIDES=["learn","pronunciation","zoe","friends","game","fortune"] as const;
 const CAROUSEL_INTERVAL_MS=5000;
 
 /** Mobile-only, first-party home. Client state loads after hydration; SSG has a stable first-visit card. */
@@ -204,12 +204,24 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
        <Link to="/games" tabIndex={activeSlide===4?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","play")}>{t("showcase29.allGames")}</Link>
       </div>
      </section>
+     <section className="cmh-slide cmh-slide-fortune" data-active={activeSlide===5} aria-hidden={activeSlide!==5} aria-label={t("sectionExplore.fortune.title")}>
+      <div className="cmh-slide-glow" aria-hidden="true"/><div className="cmh-art-texture" aria-hidden="true"/><div className="cmh-sparks" aria-hidden="true"><i/><i/><i/><i/></div>
+      <div className="cmh-slide-copy">
+       <span className="cmh-zoe-eyebrow">✦ Koolo</span>
+       <h2>{t("sectionExplore.fortune.title")}</h2>
+       <p>{t("sectionExplore.fortune.desc")}</p>
+      </div>
+      <div className="cmh-scene cmh-fortune-art" aria-hidden="true"><Icon name="fortune"/></div>
+      <div className="cmh-zoe-actions">
+       <Link to="/fortune" tabIndex={activeSlide===5?0:-1} className="cmh-zoe-primary" onClick={()=>track("fortune")}><Icon name="fortune"/>{t("product.fortune")}</Link>
+      </div>
+     </section>
     </div>
    </div>
    <div className="cmh-carousel-dots" role="group" aria-label={t("showcase29.dots")}>
     {SLIDES.map((slide,index)=><button key={slide} type="button"
      className={index===activeSlide?"is-active":""} aria-current={index===activeSlide?"true":undefined}
-     aria-label={t("showcase29.slideGo",{number:index+1,label:slide==="zoe"&&resumeFriend?t("layout2.resumeTitle",{name:resumeFriend.name}):t("showcase29.slide"+slide[0].toUpperCase()+slide.slice(1))})}
+     aria-label={t("showcase29.slideGo",{number:index+1,label:slide==="zoe"&&resumeFriend?t("layout2.resumeTitle",{name:resumeFriend.name}):slide==="fortune"?t("sectionExplore.fortune.title"):t("showcase29.slide"+slide[0].toUpperCase()+slide.slice(1))})}
      onClick={()=>manualSlide(index)}><span aria-hidden="true"/></button>)}
    </div>
   </div>
