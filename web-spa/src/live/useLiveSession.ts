@@ -398,9 +398,11 @@ export function useLiveSession(config:Config){
       onToolDiagnostics:configRef.current.onToolDiagnostics?event=>{if(isActive())configRef.current.onToolDiagnostics?.(event)}:undefined,
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
     turnTiming:teacherVoiceSession&&!configRef.current.manualReading?(configRef.current.pageKey==="teacher_pronunciation"?turnTimingForLevel("reading"):turnTimingForLevel(speakingLevel)):undefined,
-    models:teacherVoiceSession||interpreterSession?[levelSetting.liveModel]:undefined,
+    models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
+    manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,
+    // The standalone interpreter uses the selected model but never resumes a partial translation.
+    ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(adminModel?{models:[adminModel]}:{}),
-    manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession||interpreterSession?1:2,maxResumeAttempts:interpreterSession?0:2,
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
      onOutputLevel:configRef.current.onOutputLevel?level=>{
       if(isActive()||(level===0&&mountedRef.current&&attemptRef.current===attempt))configRef.current.onOutputLevel?.(level);
