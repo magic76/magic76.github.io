@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 
-export type IconName = "home"|"teacher"|"story"|"fortune"|"play"|"settings"|"chat"|"book"|"cards"|"scene"|"mic"|"sparkles"|"plus"|"history"|"image"|"eye"|"eye-off"|"nav-home"|"graduation"|"chat-heart"|"profile"|"grid"|"gamepad"|"brain"|"volume"|"chart"|"mail"|"bulb"|"number"|"disc"|"bomb"|"messages-square"|"audio-lines"|"book-open";
+export type IconName = "home"|"teacher"|"story"|"fortune"|"play"|"settings"|"chat"|"book"|"cards"|"scene"|"mic"|"sparkles"|"plus"|"history"|"image"|"eye"|"eye-off"|"nav-home"|"graduation"|"chat-heart"|"profile"|"grid"|"gamepad"|"brain"|"volume"|"chart"|"mail"|"bulb"|"number"|"disc"|"bomb"|"messages-square"|"audio-lines"|"book-open"|"learn-speaking"|"learn-duet"|"learn-pronunciation"|"learn-reading";
 
 const paths:Record<IconName,ReactNode>={
+ "learn-speaking":<><rect x="8" y="3" width="6" height="11" rx="3"/><path d="M4.5 10.5v1a6.5 6.5 0 0 0 13 0v-1M11 18v3m-3 0h6M17.5 3.5l1 1 2-2M19 7h2"/></>,
+ "learn-duet":<><circle cx="7.5" cy="7.5" r="3"/><circle cx="16.5" cy="7.5" r="3"/><path d="M2.5 19v-2a5 5 0 0 1 8-4M21.5 19v-2a5 5 0 0 0-8-4M9 16v2m3-3.5v5m3-3.5v2"/></>,
+ "learn-pronunciation":<><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></>,
+ "learn-reading":<><path d="M12 7v14M12 7C9 4 6 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2v-6M12 7c2-2 3-2.5 5-2.5M6 9l3 1m-3 3 3 1m6 0 3-1"/><path d="m19 3 .8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8Z"/></>,
  "nav-home":<><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-8h6v8"/></>,
  graduation:<><path d="m2 10 10-5 10 5-10 5zM6 12v5c3 3 9 3 12 0v-5M22 10v7"/></>,
  "chat-heart":<><path d="M21 11a8 8 0 0 1-8 8H9l-6 2 2-6a8 8 0 1 1 16-4Z"/><path d="M8 10c0-3 4-3 4-1 0-2 4-2 4 1 0 2-4 4-4 4s-4-2-4-4Z"/></>,

@@ -271,8 +271,10 @@ async function verifyLearningResponsiveLayout(browser){
      assert.equal(await page.locator('.crew-learn-tool[href$="/teacher/scenarios"]').count(),1);
      assert.equal(await page.locator('.crew-learn-teacher-shortcuts a[href$="/teacher/course"]').count(),0);
      assert.equal(await page.locator(".crew-learn-three-minute").count(),0);
-     const activity=await page.locator(".crew-learn-teacher-shortcuts .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect(),icon=el.querySelector(".crew-section-card-icon").getBoundingClientRect(),copy=el.querySelector(".crew-section-card-copy").getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,iconBottom:icon.bottom,copyTop:copy.top,copyRight:copy.right,copyBottom:copy.bottom};}));
+     const activity=await page.locator(".crew-learn-teacher-shortcuts .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect(),icon=el.querySelector(".crew-section-card-icon").getBoundingClientRect(),copy=el.querySelector(".crew-section-card-copy").getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,iconBottom:icon.bottom,copyTop:copy.top,copyRight:copy.right,copyBottom:copy.bottom,iconWidth:icon.width,iconHeight:icon.height,svgWidth:el.querySelector(".crew-section-card-icon svg").getBoundingClientRect().width,shape:el.querySelector(".crew-section-card-icon svg").innerHTML};}));
      assert.equal(activity.length,4);
+     assert.equal(new Set(activity.map(card=>card.shape)).size,4,"Each AI activity must have a distinct icon");
+     assert.ok(activity.every(card=>Math.abs(card.iconWidth-40)<1&&Math.abs(card.iconHeight-40)<1&&Math.abs(card.svgWidth-26)<1),"AI activity icon badges must be consistent at "+width);
      assert.ok(activity.every(card=>card.iconBottom<=card.copyTop+1&&card.copyRight<=card.right+1&&card.copyBottom<=card.bottom+1),"AI activity content must fit at "+width);
      if(width<=700){assert.ok(Math.abs(activity[0].y-activity[1].y)<2&&Math.abs(activity[2].y-activity[3].y)<2&&activity[2].y>activity[0].y&&Math.abs(activity[0].x-activity[2].x)<2,"AI activities must form a complete 2x2 grid");}
      const cards=await page.locator(".crew-learn-tool-grid .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{

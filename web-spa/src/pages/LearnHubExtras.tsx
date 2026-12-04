@@ -39,10 +39,10 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
  </>;
  return <section className="crew-learn-tools" aria-label={tTeacher("learn.method")}>
   <h2>{zh?"跟 AI 一起學習":ja?"AIと一緒に学ぶ":"Learn with AI"}</h2>
-  <nav className="crew-learn-teacher-shortcuts" aria-label={zh?"跟老師一起學":ja?"講師と学ぶ":"Learn with your teacher"}>
-   <Link className="crew-section-card crew-learn-tool" to="/teacher/live"><span className="crew-section-card-icon"><Icon name="mic"/></span><span className="crew-section-card-copy"><strong>{zh?"一對一口說":ja?"マンツーマン会話":"One-on-one speaking"}</strong><small>{zh?"自然開口聊天":ja?"自然な会話":"Speak naturally"}</small></span></Link>
+  <nav className="crew-learn-teacher-shortcuts" aria-label={zh?"跟 AI 一起學習":ja?"AIと一緒に学ぶ":"Learn with AI"}>
+   <Link className="crew-section-card crew-learn-tool" to="/teacher/live"><span className="crew-section-card-icon"><Icon name="learn-speaking"/></span><span className="crew-section-card-copy"><strong>{zh?"一對一口說":ja?"マンツーマン会話":"One-on-one speaking"}</strong><small>{zh?"自然開口聊天":ja?"自然な会話":"Speak naturally"}</small></span></Link>
    <AiTalkLabEntry locale={locale}/>
-   {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}><span className="crew-section-card-icon"><Icon name={tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"}/></span><span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{tool.desc}</small></span></Link>)}
+   {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}><span className="crew-section-card-icon"><Icon name={tool.to==="/teacher/pronunciation"?"learn-pronunciation":"learn-reading"}/></span><span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{zh?(tool.to==="/teacher/pronunciation"?"練發音、重音、連音":"讓老師帶你讀"):tool.desc}</small></span></Link>)}
   </nav>
   {structuredCourses}
   <h2>{zh?"學習教材":ja?"学習教材":"Learning materials"}</h2>
