@@ -108,15 +108,16 @@
  .cmh-learn-wave i{display:block;width:3px;border-radius:4px;background:#f5f3ff;height:10px}
  .cmh-learn-wave i:nth-child(2),.cmh-learn-wave i:nth-child(4){height:17px}
  .cmh-learn-wave i:nth-child(3){height:24px}
- /* Contrast and touch targets: actions are the most visible row. */
- .cmh-zoe-actions{z-index:7;position:relative;width:100%;margin-top:auto;gap:8px}
+ /* Keep both actions touch-safe without expanding short labels across the banner. */
+ .cmh-zoe-actions{z-index:7;position:relative;width:100%;margin-top:auto;gap:8px;justify-content:flex-start;flex-wrap:wrap}
  .cmh-zoe-actions a{min-width:0;min-height:46px;padding:11px 10px;border-radius:13px;
-  font-size:12px;letter-spacing:.005em;box-shadow:0 7px 14px #180b2552;
+  font-size:14px;font-weight:600;letter-spacing:.005em;box-shadow:0 3px 8px #180b2533;
+  box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere;
   border:1px solid #ffffff69;transition:transform 160ms ease,box-shadow 160ms ease}
- .cmh-zoe-primary{flex:1.35 1 0;min-width:0;color:#422f4a!important;
+ .cmh-zoe-primary{flex:0 1 auto;min-width:0;color:#422f4a!important;
   background:linear-gradient(120deg,#fffdf5,#f9e9e6)!important;border:1px solid #fff!important}
- .cmh-zoe-secondary{flex:.8 1 0;min-width:0;color:#fff!important;background:rgba(36,36,58,.72)!important;
-  backdrop-filter:none;border:1px solid #fff8!important;box-shadow:none!important}
+ .cmh-zoe-secondary{flex:0 1 auto;min-width:44px;color:#fff!important;background:rgba(24,24,44,.32)!important;
+  backdrop-filter:none;border:1px solid transparent!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:3px}
  .cmh-slide-friends .cmh-zoe-primary{color:#1d5160!important}
  .cmh-slide-game .cmh-zoe-primary{color:#5e3b61!important}
  .cmh-slide-learn .cmh-zoe-primary{color:#324e85!important}
@@ -250,8 +251,9 @@
  .cmh-friends-art{right:8px;top:5px}
  .cmh-game-art{right:7px;top:5px}
  .cmh-learn-art{right:7px;top:5px}
- .cmh-zoe-actions{gap:6px;margin-top:auto}
- .cmh-zoe-actions a{min-height:44px;padding:7px 7px;font-size:12px;line-height:1.2;border-radius:12px}
+ .cmh-zoe-actions{gap:8px;margin-top:auto}
+ .cmh-zoe-actions a{min-height:44px;padding:6px 12px;font-size:14px;line-height:1.25;border-radius:12px}
+ .cmh-zoe-actions .cmh-zoe-secondary{padding-inline:8px}
  .cmh-zoe-actions a svg{width:15px;height:15px}
  .cmh-preview-toggle{min-height:44px;padding:0;font-size:12px;line-height:1.3}
  .cmh-carousel-dots{min-height:44px;padding-top:0}
@@ -321,7 +323,7 @@
   .cmh-scene{scale:.68;right:5px;top:4px}
   .cmh-friends-art{right:5px;top:5px}
   .cmh-game-art,.cmh-learn-art{right:5px;top:5px}
-  .cmh-zoe-actions a{min-height:44px;font-size:12px;padding-inline:5px}
+  .cmh-zoe-actions a{min-height:44px;padding-inline:10px}
  }
 }
 
@@ -410,7 +412,6 @@
 .crew-mobile-home .cmh-slide .cmh-slide-copy p.cmh-return-topic{display:-webkit-box; -webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
 
 @media(max-width:767px){
- :is(.cmh-slide-learn,.cmh-zoe) .cmh-zoe-actions .cmh-zoe-secondary{background:rgba(36,36,58,.72)!important;border:0!important;box-shadow:none;color:white;text-decoration:underline;text-underline-offset:4px;min-height:44px}
  .cmh-seo{margin-top:24px;padding-block:0 24px;border:0}
  .cmh-seo .crew-guide-hub{margin:0;padding-top:16px}
  .cmh-seo .crew-guide-hub-links{display:grid;grid-template-columns:1fr;gap:0}
