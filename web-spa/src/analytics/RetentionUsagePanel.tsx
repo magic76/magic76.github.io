@@ -8,7 +8,7 @@ const percentage=(returned:number,eligible:number)=>eligible>0
  ?Math.min(100,Math.round(returned/eligible*1000)/10).toFixed(1)+"%":"—";
 
 export function RetentionUsagePanel({retention,returned,engagedReturned,days}:{
- retention?:RetentionSummary;returned:number;engagedReturned:number;days:7|30
+ retention?:RetentionSummary;returned:number;engagedReturned:number;days:1|7|30
 }){
  const values=[
   {label:"D1 次日留存",value:retention?.d1,description:"首次造訪隔天再回來"},

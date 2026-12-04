@@ -36,7 +36,7 @@ export const USAGE_CAVEATS=[
  "新版回訪以台灣日期判定，舊版 UTC 回訪不回填；D1／D7 只用完整台灣回訪日與成熟 cohort；JSON／複製摘要提供正式分母與分子，CSV 仍為事件彙總。",
  "類別篩選只影響每日長條；主卡、journey、聊天漏斗和 rows 都是所選期間的完整聚合。",
  "語音與一般文字聊天有效回合分開追蹤；舊資料未分開追蹤且不回填。home_entry_click 是入口點擊，不是完成對話。",
- "聊天漏斗僅反映語音 Live；chatUsers 與有效對話總數另包含一般文字聊天，新事件自上線後計算。"
+ "聊天漏斗僅反映語音 Live；chatUsers 含一般文字聊天、朗讀及免費語音與入口有效事件的去重聯集；有效對話總數只加總一般語音及文字事件，避免與診斷事件重複，新事件自上線後計算。"
 ] as const;
 
 const count=(value:unknown)=>typeof value==="number"&&Number.isFinite(value)&&value>=0?value:0;
@@ -62,7 +62,7 @@ function sum(rows:Row[],event:string){return rows.reduce((acc,row)=>acc+(row.eve
 function sumMany(rows:Row[],events:string[]){return events.reduce((acc,event)=>acc+sum(rows,event),0)}
 
 /** Only fields listed in FACTS §5 are projected. No object spreading or generic JSON stringify. */
-export function buildUsageExport(data:UsageReport,days:7|30,category:UsageCategory,bars:UsageBar[],categoryEventTotal:number,now=new Date()){
+export function buildUsageExport(data:UsageReport,days:1|7|30,category:UsageCategory,bars:UsageBar[],categoryEventTotal:number,now=new Date()){
  const rows=safeRows(data.rows);
  const entryClicks:Record<string,number>=Object.create(null);
  entryClicks.voice=0;entryClicks.friend=0;
@@ -121,10 +121,10 @@ export function usageExportCsv(payload:ReturnType<typeof buildUsageExport>){
 export function usageExportSummary(payload:ReturnType<typeof buildUsageExport>){
  const h=payload.headlines;
  return [
-  `Crew Usage｜最近 ${payload.days} 天｜類別：${payload.category.label}（${payload.category.id}）`,
+  `Crew Usage｜${payload.days===1?"最近 24 小時":`最近 ${payload.days} 天`}｜類別：${payload.category.label}（${payload.category.id}）`,
   `產生時間：${payload.generatedAt||"未提供"}｜匯出時間：${payload.exportedAt}`,
   `有效使用瀏覽器：${h.activeUsers}（前期 ${h.previousActiveUsers}）；真的聊過天：${h.chatUsers}（前期 ${h.previousChatUsers}）`,
-  `有效對話次數：${h.effectiveConversations}；網站開啟次數：${h.appOpened}`,
+  `有效對話次數：${h.effectiveConversations}；網站開啟次數：${h.appOpened}；開啟網站的瀏覽器：${payload.journey.opened}`,
   `成熟新訪客留存（完整台灣回訪日）：${Object.entries(payload.retention).map(([key,value])=>key.toUpperCase()+" "+(value?`${value.returned}/${value.eligible} (${value.rate}%)`:"尚無可用樣本")).join("；")}`,
   `Journey：${JOURNEY_STAGES.map(stage=>`${stage}=${payload.journey[stage]}`).join("、")}`,
   `平台分布（新版 Web 事件）：${payload.platforms.length?payload.platforms.map(row=>`${row.platform}: 開啟 ${row.opened}／有效 ${row.active}／聊天 ${row.chat}／遊戲 ${row.gamesCompleted}／回訪 ${row.returned}`).join("；"):"尚無可辨識的新資料"}`,

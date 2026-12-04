@@ -21,7 +21,7 @@ type Report={
  wal?:{start:string;end:string;users:number}|null
 };
 export function UsageDashboardPage(){
- const[days,setDays]=useState<7|30>(7),[category,setCategory]=useState<Category>("all");
+ const[days,setDays]=useState<1|7|30>(7),[category,setCategory]=useState<Category>("all");
  const[data,setData]=useState<Report|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  useEffect(()=>{
 let cancelled=false;setLoading(true);setError("");setData(null);
@@ -41,9 +41,9 @@ return()=>{cancelled=true};
  const unique=(event:string)=>data?.eventUsers.find(item=>item.event===event)?.users||0;
  const selected=categories.find(item=>item.id===category)||categories[0];
  const bars=useMemo(()=>{
-const today=new Date(Date.now()+8*3600000);
-return Array.from({length:days},(_,i)=>{
- const date=new Date(today);date.setUTCDate(date.getUTCDate()-(days-1-i));
+const today=new Date((data?.generatedAt?Date.parse(data.generatedAt):Date.now())+8*3600000);
+return Array.from({length:days+1},(_,i)=>{
+ const date=new Date(today);date.setUTCDate(date.getUTCDate()-(days-i));
  const day=date.toISOString().slice(0,10);
  return{day,count:(data?.rows||[]).filter(row=>row.day===day&&selected.events.includes(row.event)).reduce((n,row)=>n+row.count,0)};
 });
@@ -60,6 +60,7 @@ return Array.from({length:days},(_,i)=>{
  <h1>Koolo Usage</h1>
  <p>追蹤成長、聊天、學習、命理與免費用量。</p>
  <div className="usage-toolbar" role="group" aria-label="統計期間">
+  <button type="button" aria-pressed={days===1} onClick={()=>setDays(1)}>最近 24 小時</button>
   <button type="button" aria-pressed={days===7} onClick={()=>setDays(7)}>最近 7 天</button>
   <button type="button" aria-pressed={days===30} onClick={()=>setDays(30)}>最近 30 天</button>
   <a href="#usage-chat" className="usage-jump">聊天</a>
@@ -84,7 +85,7 @@ return Array.from({length:days},(_,i)=>{
   <AccountStatsPanel/>
   <RetentionUsagePanel retention={data.retention} returned={data.journey?.returned||0} engagedReturned={unique("user_returned_engaged")} days={days}/>
   <section className="panel section">
-   <div className="section-head"><h2>每天實際發生了什麼</h2><small>台灣日期 · 下方統計的是事件次數</small></div>
+   <div className="section-head"><h2>每天實際發生了什麼</h2><small>台灣日期 · 首尾可能不足一日 · 事件次數</small></div>
    <div className="usage-filter" role="group" aria-label="篩選產品類別">
     {categories.map(group=><button key={group.id} type="button" aria-pressed={category===group.id} onClick={()=>setCategory(group.id)}>{group.label}</button>)}
    </div>
@@ -92,7 +93,7 @@ return Array.from({length:days},(_,i)=>{
     {bars.map(item=><div key={item.day} className="usage-bar-column" title={item.day+"："+num(item.count)}>
      <div className="usage-bar-value">{item.count?num(item.count):""}</div>
      <div className="usage-bar-track"><div className="usage-bar" style={{height:item.count/max*100+"%"}}/></div>
-     {days===7&&<small>{item.day.slice(5)}</small>}
+     {days!==30&&<small>{item.day.slice(5)}</small>}
     </div>)}
    </div>
    <p className="usage-explain">目前篩選：{selected.label} · {num(totalMany(rows,selected.events))} 次事件。各階段的事件可能來自同一個瀏覽器，不應視為不同使用者。</p>

@@ -10,10 +10,10 @@ const stages=[
 const num=(n:number)=>Math.round(n).toLocaleString("zh-TW");
 
 /** Private usage dashboard only: these independent counts are NOT a joined cohort. */
-export function UsageJourneySection({days,journey,rows=[]}:{days:7|30;journey?:JourneyCounts;rows?:Row[]}){
+export function UsageJourneySection({days,journey,rows=[]}:{days:1|7|30;journey?:JourneyCounts;rows?:Row[]}){
  const maxValue=Math.max(1,...Object.values(journey||{}));
  return <section className="panel section" id="usage-journey">
-  <div className="section-head"><h2>匿名使用旅程</h2><small>各階段獨立去重瀏覽器 · 最近 {days} 天</small></div>
+  <div className="section-head"><h2>匿名使用旅程</h2><small>各階段獨立去重瀏覽器 · {days===1?"最近 24 小時":`最近 ${days} 天`}</small></div>
   {journey?<div className="usage-funnel usage-journey" role="list" aria-label="匿名使用旅程各階段瀏覽器數">
    {stages.map((stage,i)=>{
     const value=journey[stage.key];
