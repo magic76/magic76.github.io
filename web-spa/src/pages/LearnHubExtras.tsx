@@ -1,15 +1,12 @@
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
 import {useEffect,useState} from "react";
-import type {CourseLesson} from "../teacher/courseTypes";
-import {courseDisplayTitle,courseDisplayDescription} from "../teacher/courseLocale";
 import {liveCourseCopy,liveCourseHref} from "../teacher/liveCourseGuide";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon,type IconName} from "../components/Icon";
 import {dueDeckItems,learningDeck} from "../teacher/learningDeck";
 import {learningLanguageCode} from "../teacher/learningLanguages";
-import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {AiTalkLabEntry} from "../labs/AiTalkLabEntry";
 
 type Tool={to:string;title:string;desc:string;icon:IconName};
@@ -17,23 +14,24 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
  const {t:tTeacher,i18n}=useTranslation("teacher");
  const clientReady=useClientReady(),target=useTeacherStore(s=>s.targetLanguage);
  const locale=i18n.resolvedLanguage||"en",copy=liveCourseCopy(locale);
- const [recommendedLesson,setRecommendedLesson]=useState<CourseLesson|null>(null);
+ const [recommendedLesson,setRecommendedLesson]=useState<{id:string;title:string;description:string}|null>(null);
  // The general course link is immediately usable; the personalized recommendation is optional.
  useEffect(()=>{
   if(!clientReady||target!=="英文"){setRecommendedLesson(null);return;}
   let active=true;
-  void import("../teacher/courseProgress").then(m=>{if(active)setRecommendedLesson(m.bestNextLesson());}).catch(()=>{if(active)setRecommendedLesson(null);});
+  void Promise.all([import("../teacher/courseProgress"),import("../teacher/courseLocale")]).then(([progress,display])=>{
+   const next=progress.bestNextLesson();
+   if(active)setRecommendedLesson(next?{id:next.id,title:display.courseDisplayTitle(next,locale),description:display.courseDisplayDescription(next,locale)}:null);
+  }).catch(()=>{if(active)setRecommendedLesson(null);});
   return()=>{active=false;};
- },[clientReady,target]);
+ },[clientReady,target,locale]);
  const lesson=clientReady&&target==="英文"?recommendedLesson:null;
- const ready=useRouteNamespace("lesson");
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),hasVocabulary=tools.some(tool=>tool.to==="/teacher/vocabulary");
  const due=clientReady&&hasVocabulary?dueDeckItems(learningDeck().filter(item=>(item.language?learningLanguageCode(item.language):"en")===learningLanguageCode(target))).length:0;
- if(!ready)return null;
  const englishSelfStudy=!clientReady||target==="英文";
 
  const structuredCourses=<>
-  {lesson&&<div className="crew-live-course-recommendation"><Link className="crew-section-card crew-learn-scenario" to={liveCourseHref(lesson.id)}><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><small>{copy.recommended} · {copy.start}</small><strong>{courseDisplayTitle(lesson,locale)}</strong><small>{courseDisplayDescription(lesson,locale)}</small></span></Link></div>}
+  {lesson&&<div className="crew-live-course-recommendation"><Link className="crew-section-card crew-learn-scenario" to={liveCourseHref(lesson.id)}><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><small>{copy.recommended} · {copy.start}</small><strong>{lesson.title}</strong><small>{lesson.description}</small></span></Link></div>}
   {!englishSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="/teacher/course">
    <span className="crew-section-card-icon"><Icon name="scene"/></span>
    <span className="crew-section-card-copy"><strong>{tTeacher("learn.course")}</strong><small>{tTeacher("learn.courseDesc")}</small></span>
@@ -41,12 +39,12 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
  </>;
  return <section className="crew-learn-tools" aria-label={tTeacher("learn.method")}>
   <h2>{zh?"跟 AI 老師學習":ja?"AI講師と学ぶ":"Learn with your AI teacher"}</h2>
-  {structuredCourses}
   <nav className="crew-learn-teacher-shortcuts" aria-label={zh?"跟老師一起學":ja?"講師と学ぶ":"Learn with your teacher"}>
    <Link className="crew-section-card crew-learn-tool" to="/teacher/live"><span className="crew-section-card-icon"><Icon name="mic"/></span><span className="crew-section-card-copy"><strong>{zh?"自由口說":ja?"自由会話":"Free conversation"}</strong><small>{zh?"自然開口聊天":ja?"自然な会話":"Speak naturally"}</small></span></Link>
    {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}><span className="crew-section-card-icon"><Icon name={tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"}/></span><span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{tool.desc}</small></span></Link>)}
    <AiTalkLabEntry locale={locale}/>
   </nav>
+  {structuredCourses}
   <h2>{zh?"學習教材":ja?"学習教材":"Learning materials"}</h2>
   <div className="crew-section-grid crew-learn-tool-grid">
    {englishSelfStudy&&[{id:"grammar",icon:"book-open" as IconName,zh:"英文文法",ja:"英文法",en:"Grammar",count:40},{id:"writing",icon:"mail" as IconName,zh:"寫作與發文",ja:"ライティング・投稿",en:"Writing & posts",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{zh?topic.zh:ja?topic.ja:topic.en}</strong><small>A1–B2 · {topic.count} {zh?"堂課":ja?"レッスン":"lessons"}</small></span></Link>)}
