@@ -8,8 +8,8 @@ const home=read("web-spa/src/pages/HomePage.tsx");
 const rail=read("web-spa/src/pages/HomeModeRail.tsx");
 const css=read("web-spa/src/pages/homeLayout2.css");
 
-test("Desktop Layout 2 stays fixed while mobile restores the five-slide carousel",()=>{
- assert.match(mobile,/const SLIDES=\["learn","pronunciation","zoe","friends","game"\]/);
+test("Desktop Layout 2 stays fixed while mobile restores the six-slide carousel",()=>{
+ assert.match(mobile,/const SLIDES=\["learn","pronunciation","zoe","friends","game","fortune"\]/);
  assert.match(mobile,/const CAROUSEL_INTERVAL_MS=5000/);
  assert.match(mobile,/className="cmh-carousel"/);
  assert.match(mobile,/className="cmh-carousel-dots"/);

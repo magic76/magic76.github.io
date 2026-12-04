@@ -4,12 +4,12 @@ const {readFileSync}=require("node:fs");
 const {resolve}=require("node:path");
 const read=path=>readFileSync(resolve(path),"utf8");
 
-test("five illustrated slides put the teacher first and real destinations",()=>{
+test("six illustrated slides put the teacher first and real destinations",()=>{
  const jsx=read("web-spa/src/pages/MobileHomePage.tsx");
- assert.match(jsx,/SLIDES=\["learn","pronunciation","zoe","friends","game"\]/);
+ assert.match(jsx,/SLIDES=\["learn","pronunciation","zoe","friends","game","fortune"\]/);
  assert.match(jsx,/CAROUSEL_INTERVAL_MS=5000/);
  const sections=[...jsx.matchAll(/<section className=(?:"cmh-slide cmh-slide-([^"]+)"|\{"cmh-slide cmh-(zoe)"[^}]+\}) data-active=\{activeSlide===(\d)\} aria-hidden=\{activeSlide!==(\d)\}[\s\S]*?<\/section>/g)];
- assert.deepEqual(sections.map(match=>match[1]||match[2]),["learn","pronunciation","zoe","friends","game"]);
+ assert.deepEqual(sections.map(match=>match[1]||match[2]),["learn","pronunciation","zoe","friends","game","fortune"]);
  sections.forEach((match,index)=>{
   assert.equal(Number(match[3]),index);
   assert.equal(Number(match[4]),index);
@@ -28,7 +28,7 @@ test("five illustrated slides put the teacher first and real destinations",()=>{
  assert.match(jsx,/teacher-olivia\.jpg/);
  assert.doesNotMatch(jsx,/teacher-(?:alex|emma|james|mia|sophie)\.webp/);
  assert.match(jsx,/crew_friend_zoe\.webp/);
- for(const href of ["/friend/live?id=noah&from=home","/chat","/games","/learn","/learn"]){
+ for(const href of ["/friend/live?id=noah&from=home","/chat","/games","/learn","/fortune"]){
   assert.ok(jsx.includes(href),"missing genuine destination "+href);
  }
  assert.match(jsx,/const todayLink="\/games\/"\+featured/);
@@ -77,8 +77,8 @@ test("mobile-only art has four color directions, layered motion and reduced-moti
  assert.match(art,/\.cmh-carousel-dots\{min-height:44px;padding-top:1px;gap:4px\}/);
  assert.match(art,/\.cmh-carousel-dots button\{min-height:44px\}/);
  assert.doesNotMatch(art,/\.cmh-carousel-dots button\{[^}]*min-width:24px/);
- // The visible row stays 68px wide whichever slide is active.
- assert.equal(24+4*7+4*4,68);
+ // The visible row stays 79px wide whichever slide is active.
+ assert.equal(24+5*7+5*4,79);
  const readability=read("web-spa/src/uxReadability.css");
  assert.match(readability,/\.cmh-carousel-dots\{gap:4px;/);
  assert.match(readability,/\.cmh-carousel-dots button\{width:auto;min-width:0;min-height:44px/);
@@ -178,5 +178,22 @@ test("read-aloud slide has a real destination and is focusable only when active"
  for(const locale of ["zh-TW","en","ja","ko","vi","es","de","fr","id","pt-BR","th"]){
   const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json")).showcase29;
   for(const key of ["slidePronunciation","pronunciationDesc","pronunciationStart"])assert.ok(copy[key]?.trim(),locale+key);
+ }
+});
+
+test("fortune slide reuses the localized public entry and tracks clicks only from its own CTA",()=>{
+ const page=read("web-spa/src/pages/MobileHomePage.tsx");
+ const slide=page.match(/<section className="cmh-slide cmh-slide-fortune"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(slide);
+ assert.match(slide,/data-active=\{activeSlide===5\} aria-hidden=\{activeSlide!==5\}/);
+ assert.match(slide,/<Link to="\/fortune" tabIndex=\{activeSlide===5\?0:-1\} className="cmh-zoe-primary" onClick=\{\(\)=>track\("fortune"\)\}/);
+ assert.equal((slide.match(/<Link /g)||[]).length,1);
+ assert.match(slide,/sectionExplore\.fortune\.title/);
+ assert.match(slide,/sectionExplore\.fortune\.desc/);
+ assert.match(page,/slide==="fortune"\?t\("sectionExplore\.fortune\.title"\)/);
+ assert.match(read("web-spa/src/pages/mobileHomeHeroV3.css"),/\.cmh-slide\.cmh-slide-fortune\{/);
+ for(const locale of ["zh-TW","en","ja","ko","vi","es","de","fr","id","pt-BR","th"]){
+  const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json"));
+  for(const key of [copy.sectionExplore.fortune.title,copy.sectionExplore.fortune.desc,copy.product.fortune])assert.ok(key?.trim(),locale);
  }
 });

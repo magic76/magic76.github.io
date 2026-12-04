@@ -25,7 +25,7 @@ const url="http://127.0.0.1:"+server.address().port+"/";
 const bin=["chromium","chromium-browser","google-chrome"].find(name=>spawnSync("which",[name],{encoding:"utf8"}).status===0);
 const executablePath=bin?spawnSync("which",[bin],{encoding:"utf8"}).stdout.trim():undefined;
 const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:["--no-sandbox","--disable-dev-shm-usage"]});
-const labels=["learn","pronunciation","zoe","friends","game"];
+const labels=["learn","pronunciation","zoe","friends","game","fortune"];
 const report=[];
 try{
  for(const width of [390,360]){
@@ -57,7 +57,7 @@ try{
    await page.waitForFunction(index=>document.querySelectorAll(".cmh-slide")[index]?.getAttribute("data-active")==="true",i);
    await page.waitForTimeout(250);
    const dotGaps=await page.locator(".cmh-carousel-dots button span").evaluateAll(indicators=>indicators.slice(1).map((dot,index)=>dot.getBoundingClientRect().left-indicators[index].getBoundingClientRect().right));
-   if(dotGaps.length!==4||dotGaps.some(gap=>Math.abs(gap-4)>.25))throw Error("Visible indicator gaps must all be 4px: "+JSON.stringify(dotGaps));
+   if(dotGaps.length!==labels.length-1||dotGaps.some(gap=>Math.abs(gap-4)>.25))throw Error("Visible indicator gaps must all be 4px: "+JSON.stringify(dotGaps));
    const metrics=await page.evaluate(index=>{
     const slides=[...document.querySelectorAll(".cmh-slide")],active=slides[index];
     const scene=active?.querySelector(".cmh-scene"),hero=document.querySelector(".cmh-carousel");
@@ -194,8 +194,8 @@ try{
  // Check that manual selection resumes autoplay and wraps from the last slide.
  const pauseContext=await browser.newContext({viewport:{width:390,height:844},locale:"zh-TW",reducedMotion:"no-preference",hasTouch:true});
  const pausePage=await pauseContext.newPage();await pausePage.goto(url,{waitUntil:"domcontentloaded"});
- await pausePage.locator(".cmh-carousel-dots button").nth(labels.indexOf("game")).tap();
- await pausePage.waitForFunction(()=>document.querySelector(".cmh-slide-game")?.getAttribute("data-active")==="true");
+ await pausePage.locator(".cmh-carousel-dots button").nth(labels.indexOf("fortune")).tap();
+ await pausePage.waitForFunction(()=>document.querySelector(".cmh-slide-fortune")?.getAttribute("data-active")==="true");
  await pausePage.waitForFunction(()=>document.querySelector(".cmh-slide-learn")?.getAttribute("data-active")==="true",null,{timeout:7500});
  await pauseContext.close();
  const summary={screenshots:report.length,widths:[390,360],slides:labels,desktopState,autoAdvance:true,swipe:true,dots:true,manualResume:true,reducedMotion:true,videoBytes:statSync(mp4).size};
