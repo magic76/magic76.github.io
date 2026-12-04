@@ -262,9 +262,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    {(phase==="error"||phase==="unavailable")&&<p role={phase==="error"&&micPermissionDenied?"alert":"status"}>{message||t("guestTrial.unavailable")}</p>}
    {phase==="ready"&&verificationFailed&&!challenge&&<p role="status">{t("guestTrial.tempUnavailable")}</p>}
    {(phase==="unavailable"||(phase==="ready"&&verificationFailed&&!challenge))&&<button className="btn secondary" type="button" onClick={()=>{
-    setChallenge("");setVerificationFailed(false);
-    if(phase==="ready"){setVerificationAttempt(count=>count+1);return}
-    invalidateGuestTrialConfig();setPhase("checking");setQuotaRefresh(count=>count+1);
+    if(phase==="ready"){setChallenge("");setVerificationFailed(false);setVerificationAttempt(count=>count+1);return}
+    invalidateGuestTrialConfig();setChallenge("");setVerificationFailed(false);setPhase("checking");setQuotaRefresh(count=>count+1);
    }}>{t("guestTrial.retry")}</button>}
    {phase==="error"&&<button className="btn secondary" type="button" onClick={()=>{
     if(canRetryGuestMicrophone(phase,micUnavailable,challenge)){void begin();return}

@@ -201,7 +201,7 @@ test('voice verification bounds stalled scripts, exposes a retry without refetch
  assert.match(starter,/\}\)\}catch\{fail\(\)\}/);
  assert.ok(starter.indexOf('script.addEventListener("load",render)')<starter.indexOf('document.head.appendChild(script)'));
  assert.match(starter,/cancelled=true;clearWait\(\)/);
- assert.match(starter,/if\(phase==="ready"\)\{setVerificationAttempt\(count=>count\+1\);return\}/);
+ assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
  assert.match(starter,/\[siteKey,phase,verificationAttempt\]/);
  assert.match(starter,/disabled=\{!challenge\}/);
 });
