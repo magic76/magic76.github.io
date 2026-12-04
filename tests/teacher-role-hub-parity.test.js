@@ -45,7 +45,7 @@ test("default-on memory remains in settings and links work with HashRouter",()=>
  const personal=read("web-spa/src/teacher/studentMemory.ts");
  const friend=read("web-spa/src/friends/friendMemory.ts");
  const settings=read("web-spa/src/pages/SettingsPage.tsx");
- const my=read("web-spa/src/teacher/MyPage.tsx");
+ const my=read("web-spa/src/teacher/StudentMemoryPage.tsx");
  assert.match(personal,/getItem\(CONSENT\)!=="0"/);
  assert.match(friend,/getItem\(CONSENT\)!=="0"/);
  assert.match(settings,/\["#settings-learning".*"#memory-settings"/);

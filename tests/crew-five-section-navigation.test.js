@@ -42,7 +42,7 @@ test("new sections link to existing real screens and preserve the main Shorts fe
  for(const url of ["/teacher/shorts","/chat","/friend/live?id=",
                    "/fortune","/games","/story",
                    "/learn","/teacher/learn","/teacher/textbook",
-                   "/teacher/me","/fortune/history","/story/me","/settings"]){
+                   "/teacher/phrasebook","/fortune/history","/story/me","/settings"]){
   assert.ok(hub.includes(url),"Missing existing route "+url);
  }
  assert.doesNotMatch(hub,/to:"\/timeline"/);
@@ -77,4 +77,19 @@ test("shared nav and feature directory use semantic vector icons without changin
  assert.ok(mobile.includes("prefers-reduced-motion:reduce"));
  assert.ok(desktop.includes("border-radius:999px"));
  assert.ok(menuCss.includes("stroke:currentColor;fill:none;stroke-width:1.9"));
+});
+
+test("legacy learning records redirect to one My hub while existing data and history stay accessible",()=>{
+ const app=read("web-spa/src/App.tsx"),mine=read("web-spa/src/pages/MeSectionPage.tsx"),learn=read("web-spa/src/pages/LearnSectionPage.tsx"),memory=read("web-spa/src/teacher/StudentMemoryPage.tsx");
+ assert.ok(app.includes('path="me" element={<Navigate to="/me" replace/>}'));
+ assert.doesNotMatch(app,/import\("\.\/teacher\/MyPage"\)/);
+ assert.doesNotMatch(mine,/\/teacher\/me"|查看完整學習紀錄/);
+ assert.match(mine,/history\("teacher"\)/);
+ assert.match(mine,/completedLessonsSummary\(\)/);
+ assert.match(mine,/learningDeck\(\)/);
+ assert.match(mine,/Boolean\(meStats\?\.reports\).*to="\/teacher\/reports"/);
+ assert.match(mine,/to="\/teacher\/phrasebook\?view=review"/);
+ assert.match(learn,/<LearningSnapshot compact\/>/);
+ assert.match(memory,/to="\/settings#memory-settings"/);
+ assert.match(memory,/to="\/me"/);
 });

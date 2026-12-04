@@ -261,14 +261,10 @@
  .crew-section-chat>:not(header):not(.crew-section-people){margin-top:16px}
 }
 
-/* My hub and Teacher My: keep the stats grid separate from adjacent CTAs. */
+/* My hub: keep the stats grid separate from adjacent CTAs. */
 .crew-section-me .crew-me-summary .teacher-stats{margin-bottom:16px}
-.teacher-my-summary .actions{margin-bottom:16px}
-.teacher-my-summary .teacher-stats+.teacher-stats{margin-top:12px}
 @media(max-width:430px){
  .crew-section-me .crew-me-summary .teacher-stats{margin-bottom:14px}
- .teacher-my-summary .actions{margin-bottom:14px}
- .teacher-my-summary .teacher-stats+.teacher-stats{margin-top:10px}
 }
 
 /* Fixed tracks: a missing icon must never push copy into the 40px icon column. */

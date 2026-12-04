@@ -15,7 +15,7 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.ok(nav.includes("readLearningDeck();"));
  assert.ok(nav.includes("existing.some("));
  assert.ok(read("teacher/LearningSnapshot.tsx").includes("view=review&due=1"));
- assert.ok(read("teacher/MyPage.tsx").includes("view=review"));
+ assert.ok(read("pages/MeSectionPage.tsx").includes("view=review"));
 });
 
  test("English learning hub prioritizes teacher interaction and groups self-study materials",()=>{
