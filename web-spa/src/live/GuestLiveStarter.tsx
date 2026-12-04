@@ -30,6 +30,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  const [startStage,setStartStage]=useState<"microphone"|"runtime"|"ticket"|"token"|"session">("microphone");
  const [challenge,setChallenge]=useState("");
  const [verificationFailed,setVerificationFailed]=useState(false);
+ const [verificationAttempt,setVerificationAttempt]=useState(0);
  const [message,setMessage]=useState("");
  const [remaining,setRemaining]=useState<number|null>(null);
  const [resumeUntil,setResumeUntil]=useState(0);
@@ -91,36 +92,46 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  useEffect(()=>{
   if(!siteKey||phase!=="ready")return;
   let cancelled=false;
+  let timeout:number|undefined;
+  const clearWait=()=>{if(timeout!==undefined){window.clearTimeout(timeout);timeout=undefined}};
+  const fail=()=>{
+   if(cancelled||!active.current)return;
+   clearWait();trackUsageEvent("guest_trial_diagnostic","guest_verification_error");
+   setVerificationFailed(true);setChallenge("");
+  };
   const render=()=>{
    if(cancelled||!host.current||widget.current!==null)return;
    const api=turnstile();if(!api)return;
-   widget.current=api.render(host.current,{
+   try{widget.current=api.render(host.current,{
     sitekey:siteKey,action:"crew-guest-trial",
     callback:token=>{
      if(cancelled||!active.current)return;
-     setVerificationFailed(false);setChallenge(token);
+     clearWait();setVerificationFailed(false);setChallenge(token);
      // Preload code only after human verification. A token is issued only
      // after an explicit Start.
      void ensureLive().catch(()=>{/* begin() surfaces retryable load errors. */});
     },
-    "expired-callback":()=>{if(!cancelled&&active.current){setChallenge("")}},
-    "error-callback":()=>{if(!cancelled&&active.current){trackUsageEvent("guest_trial_diagnostic","guest_verification_error");setVerificationFailed(true);setChallenge("")}}
-   });
+    "expired-callback":()=>{if(!cancelled&&active.current){setVerificationFailed(true);setChallenge("")}},
+    "error-callback":fail
+   })}catch{fail()}
   };
   let script=document.getElementById("crew-guest-turnstile");
+  const created=!script;
   if(!script){
    const el=document.createElement("script");el.id="crew-guest-turnstile";
    el.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-   el.async=true;el.defer=true;document.head.appendChild(el);script=el;
+   el.async=true;el.defer=true;script=el;
   }
-  const onScriptError=()=>{if(!cancelled&&active.current){trackUsageEvent("guest_trial_diagnostic","guest_verification_error");script?.remove();setPhase("unavailable")}};
+  const onScriptError=()=>{if(!cancelled&&active.current){script?.remove();fail()}};
   script.addEventListener("error",onScriptError);
+  timeout=window.setTimeout(()=>{if(!turnstile())script?.remove();fail()},40_000);
   if(turnstile())render();else script.addEventListener("load",render);
+  if(created&&!turnstile())document.head.appendChild(script);
   return()=>{
-   cancelled=true;script?.removeEventListener("load",render);script?.removeEventListener("error",onScriptError);
+   cancelled=true;clearWait();script?.removeEventListener("load",render);script?.removeEventListener("error",onScriptError);
    if(widget.current!==null){try{turnstile()?.remove(widget.current)}catch{}widget.current=null}
   };
- },[siteKey,phase]);
+ },[siteKey,phase,verificationAttempt]);
  useEffect(()=>{if(focusStartOnVerified&&phase==="ready"&&challenge)startButton.current?.focus({preventScroll:true})},[focusStartOnVerified,phase,challenge]);
  async function begin(){
   if(busy.current||!challenge||(phase!=="ready"&&!canRetryGuestMicrophone(phase,micUnavailable,challenge)))return;
@@ -210,7 +221,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    const blocked=denied||(stage==="microphone"&&error instanceof DOMException&&error.name==="SecurityError");
    const noMicrophone=stage==="microphone"&&((error instanceof DOMException&&error.name==="NotFoundError")
     ||(error instanceof Error&&error.name==="Error"&&error.message==="microphone unavailable"));
-   const micFailed=blocked||noMicrophone||micTimeout;
+   const micBusy=stage==="microphone"&&error instanceof DOMException&&["NotReadableError","AbortError","TrackStartError"].includes(error.name);
+   const micFailed=blocked||noMicrophone||micTimeout||micBusy;
    if(!tokenRequested&&denied)trackUsageEvent("guest_trial_mic_denied",role);
    else if(stage!=="session")trackUsageEvent(tokenRequested?"guest_trial_token_failed":"guest_trial_setup_failed",role);
    // A grant has already been issued in the session stage; do not relabel it a token failure.
@@ -221,7 +233,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     if(active.current){setMessage(t("guestTrial.micDenied"));setPhase("error")}
    }else if(active.current){
     if(blocked||micTimeout)setMicPermissionDenied(true);
-    setMessage(micTimeout?t("guestTrial.micHelpGeneric"):micFailed?t(noMicrophone?"guestTrial.micNotFound":"guestTrial.micDenied"):t("guestTrial.serviceUnavailable"));
+    setMessage(micTimeout||micBusy?t("guestTrial.micHelpGeneric"):micFailed?t(noMicrophone?"guestTrial.micNotFound":"guestTrial.micDenied"):t("guestTrial.serviceUnavailable"));
     setPhase("error");
    }
   }finally{busy.current=false}
@@ -234,7 +246,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
    {phase==="checking"&&<p role="status">{t("guestTrial.checking")}</p>}
    {phase==="ready"&&<><div ref={host} aria-label="Turnstile verification"/>
-    {precall&&<p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p>}
+    <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p>
     <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{t("guestTrial.microphoneNotice")}</p>
     {location.pathname.replace(/\/$/,"")==="/teacher/pronunciation"&&!precall&&!challenge&&<p className="crew-verification-hint" role="status">{t("quickWins.verifyFirst")}</p>}
     <button ref={startButton} type="button" className="btn" disabled={!challenge} onClick={()=>void begin()}>{precall?t("voice:friendLive.preCallStart"):t("guestTrial.start")}</button></>}
@@ -249,7 +261,11 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     <Link className="btn secondary" to="/games/1a2b" {...linkTarget}>{t("guestTrial.free1a2b")}</Link></>}
    {(phase==="error"||phase==="unavailable")&&<p role={phase==="error"&&micPermissionDenied?"alert":"status"}>{message||t("guestTrial.unavailable")}</p>}
    {phase==="ready"&&verificationFailed&&!challenge&&<p role="status">{t("guestTrial.tempUnavailable")}</p>}
-   {(phase==="unavailable"||(phase==="ready"&&verificationFailed&&!challenge))&&<button className="btn secondary" type="button" onClick={()=>{invalidateGuestTrialConfig();setChallenge("");setVerificationFailed(false);setPhase("checking");setQuotaRefresh(count=>count+1)}}>{t("guestTrial.retry")}</button>}
+   {(phase==="unavailable"||(phase==="ready"&&verificationFailed&&!challenge))&&<button className="btn secondary" type="button" onClick={()=>{
+    setChallenge("");setVerificationFailed(false);
+    if(phase==="ready"){setVerificationAttempt(count=>count+1);return}
+    invalidateGuestTrialConfig();setPhase("checking");setQuotaRefresh(count=>count+1);
+   }}>{t("guestTrial.retry")}</button>}
    {phase==="error"&&<button className="btn secondary" type="button" onClick={()=>{
     if(canRetryGuestMicrophone(phase,micUnavailable,challenge)){void begin();return}
     clearGuestChallengeHandoff();setChallenge("");setMicPermissionDenied(false);setMicUnavailable(false);setPhase("ready");
