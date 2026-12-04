@@ -1816,3 +1816,29 @@ test("caption-only continuous translation receives microphone transcripts withou
   }finally{await session.stop({reason:"user-stop"});}
   assert.equal(track.stopped,true);
 });
+
+test("dedicated transcribe receives replacement interim and final segments without a conversational turn",async()=>{
+ resetSockets();
+ const {deps,track}=makeDeps([]),input=[],finals=[],speaking=[];
+ const session=new CrewLive.Session({models:["gemini-3.5-transcribe-live"],transcriptionOnly:true,deps,onInputTranscript:v=>input.push(v),onTranscriptTurn:turn=>finals.push(turn.input),onSpeaking:v=>speaking.push(v)});
+ try{
+  const starting=session.start(),socket=await waitForSocket(0);
+  socket.open();
+  assert.match(socket.url,/v1beta\.GenerativeService\.BidiGenerateContent/);
+  assert.deepEqual(socket.sent[0],{setup:{model:"models/gemini-3.5-transcribe-live",generationConfig:{responseModalities:["TEXT"]},inputAudioTranscription:{languageCodes:[],mode:"VERBATIM"}}});
+  socket.message({setupComplete:{}});await starting;
+  session._handleMicFrame(new Float32Array(1600).fill(.1),16000,.1);
+  assert.equal(socket.sent.at(-1).realtimeInput.audio.mimeType,"audio/pcm;rate=16000");
+  socket.message({serverContent:{interimInputTranscription:{text:"I go"}}});
+  socket.message({serverContent:{interimInputTranscription:{text:"I went to Japan"}}});
+  assert.deepEqual(input,["I go","I went to Japan"]);
+  socket.message({serverContent:{inputTranscription:{text:"I went to Japan."}}});
+  socket.message({serverContent:{interim_input_transcription:{text:"Last year"}}});
+  socket.message({serverContent:{input_transcription:{text:"Last year."}}});
+  assert.deepEqual(finals,["I went to Japan.","Last year."]);
+  assert.equal(session.modelSpeaking,false);
+  assert.ok(!speaking.includes(true));
+  assert.equal(session.sendText("ignored"),false);
+ }finally{await session.stop({reason:"user-stop"})}
+ assert.equal(track.stopped,true);
+});

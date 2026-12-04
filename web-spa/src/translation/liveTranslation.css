@@ -16,7 +16,7 @@ body.translation-session-page{background:#000000;padding:0;color-scheme:dark}
 .translation-panel{min-height:135px;border:1px solid #333333;background:#111111;border-radius:16px;padding:18px;overflow-wrap:anywhere}
 .translation-result{background:#1a1a1a;border-color:#505050}
 .translation-panel p{font-size:clamp(20px,5vw,32px);line-height:1.5;margin:8px 0 0}
-.translation-controls{display:grid;gap:8px}
+.translation-controls{position:sticky;bottom:0;z-index:5;display:grid;gap:8px;max-width:620px;margin:12px auto 0;padding:10px 0 max(8px,env(safe-area-inset-bottom));background:#000000;--surface:#181818;--text:#f5f5f5;--muted:#bdbdbd;border-top:1px solid #333}
 .translation-privacy{margin:0;line-height:1.5}
 .translation-history h2{font-size:16px}
 .translation-history article{border-top:1px solid #333333;padding:12px 0;overflow-wrap:anywhere}
@@ -35,3 +35,10 @@ body.translation-session-page{background:#000000;padding:0;color-scheme:dark}
 .translation-panels.is-streaming .translation-panel p{white-space:pre-wrap}
 .translation-retry{display:flex;align-items:center;gap:8px;font-size:13px;color:#bdbdbd}
 .translation-retry button{min-height:44px;padding:8px 12px;border:1px solid #484848;border-radius:10px;background:#181818;color:inherit}
+
+.live-translation-page .translation-controls .crew-game-voice-btn,.live-translation-page .translation-controls .live-btn,.live-translation-page .translation-controls .live-tool-btn{background:#181818;color:#f5f5f5;border:1px solid #484848}
+.live-translation-page .translation-controls .crew-game-voice-btn.is-end,.live-translation-page .translation-controls .live-btn.end{background:#381919;color:#ffb4b4;border-color:#673737}
+.live-translation-page .translation-controls .crew-game-voice-btn.is-muted{background:#353535}
+.live-translation-page .translation-controls .crew-game-voice-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.live-translation-page .translation-controls .crew-game-voice-actions:has(.is-interrupt){grid-template-columns:repeat(3,minmax(0,1fr))}
+.live-translation-page .translation-controls .live-status{color:#bdbdbd}

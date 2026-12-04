@@ -32,6 +32,7 @@ type Config={
  // Standalone interpreter: reuse character timbre without adopting a Friend identity.
  interpreterVoiceRoleId?:string;
  translationTargetLanguage?:string;
+ transcriptionOnly?:boolean;
  translationCaptionsOnly?:boolean;
  onSessionStart?:()=>void;
  protectOpening?:boolean;openingRequiresQuote?:boolean;manualReading?:boolean;
@@ -347,11 +348,12 @@ export function useLiveSession(config:Config){
       ||configRef.current.pageKey.startsWith("timeline-mira-");
    const interpreterSession=memoryConfig.pageKey==="live-translation";
    const translationTargetLanguage=interpreterSession&&!grant?memoryConfig.translationTargetLanguage:undefined;
+   const transcriptionOnly=interpreterSession&&!grant&&memoryConfig.transcriptionOnly===true;
    const adminModel=interpreterSession&&!grant?await resolveAdminLiveModel():teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
    if(!isActive())return;
    const levelSetting=useTeacherStore.getState();
    const voiceRoleKey=interpreterSession&&memoryConfig.interpreterVoiceRoleId?"friend:"+memoryConfig.interpreterVoiceRoleId:teacherVoiceSession&&memoryConfig.promptRoleId?(memoryConfig.pageKey.startsWith("friend-")?"friend:":"teacher:")+memoryConfig.promptRoleId:"";
-   const selectedVoice=voiceRoleKey?await resolveCharacterVoice(voiceRoleKey,configRef.current.voice,translationTargetLanguage?"gemini-4-live-translate":grant?.model??adminModel??levelSetting.liveModel):configRef.current.voice;
+   const selectedVoice=voiceRoleKey?await resolveCharacterVoice(voiceRoleKey,configRef.current.voice,translationTargetLanguage?"gemini-4-live-translate":interpreterSession&&!grant?"gemini-4-live":grant?.model??adminModel??levelSetting.liveModel):configRef.current.voice;
    if(!isActive())return;
    const speakingLevel=effectiveSpeakingLevel(
     configRef.current.language||levelSetting.targetLanguage,
@@ -409,9 +411,11 @@ export function useLiveSession(config:Config){
     ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(adminModel?{models:[adminModel]}:{}),
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
+    ...(interpreterSession&&!grant&&!translationTargetLanguage&&!transcriptionOnly?{models:["gemini-4-live"]}:{}),
     ...(interpreterSession&&!translationTargetLanguage?{turnTiming:{silenceDurationMs:2000,endOfSpeechSensitivity:"END_SENSITIVITY_LOW" as const}}:{}),
     ...(translationTargetLanguage?{translationTargetLanguage,models:["gemini-4-live-translate"],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(translationTargetLanguage&&memoryConfig.translationCaptionsOnly?{translationCaptionsOnly:true}:{}),
+    ...(transcriptionOnly?{transcriptionOnly:true,models:["gemini-3.5-transcribe-live"],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0}:{}),
      onOutputLevel:configRef.current.onOutputLevel?level=>{
       if(isActive()||(level===0&&mountedRef.current&&attemptRef.current===attempt))configRef.current.onOutputLevel?.(level);
      }:undefined,
@@ -436,7 +440,7 @@ export function useLiveSession(config:Config){
     },
     // UI microphone heuristics never finish Gemini's server-managed audio turn.
     onListeningPhase:phase=>setStatus((()=>{
-     if(!isActive()||translationTargetLanguage)return (previous:string)=>previous;
+     if(!isActive()||translationTargetLanguage||transcriptionOnly)return (previous:string)=>previous;
      if(sharedVoiceWatchdog){
       if(phase==="speaking"){
        cancelRescue();cancelUnrecognizedSpeechTimer();
@@ -464,12 +468,13 @@ export function useLiveSession(config:Config){
      onMicMuted:()=>{if(isActive()){const muted=Boolean(sessionRef.current?.micMuted);setMuted(muted);if(muted&&sharedVoiceWatchdog&&awaitingTutorRef.current)setFriendPhase("processing");else if(muted&&voicePhaseRef.current==="hearing")setFriendPhase("idle")}},
     onInputTranscript:v=>{
       if(!isActive())return;
+      if(transcriptionOnly){pendingCaption.current.input=v;setInput(v);memoryConfig.onLearnerTranscript?.(v);return;}
      if(v.trim()){
       recordGuestVoiceStage("spoke");
       configRef.current.onInputSpeech?.();
       configRef.current.onLearnerTranscript?.(v);
       const firstFragment=!awaitingTutorRef.current;
-      if(interpreterSession&&!translationTargetLanguage&&firstFragment)setOutput("");
+      if(interpreterSession&&!translationTargetLanguage&&firstFragment&&!pendingCaption.current.output)setOutput("");
       cancelRescue();cancelUnrecognizedSpeechTimer();
       rescueCountRef.current=0;languageRepairRef.current=false;awaitingTutorRef.current=true;
       if(sharedVoiceWatchdog){
@@ -486,7 +491,7 @@ export function useLiveSession(config:Config){
      pendingCaption.current.input=v;setInput(v);
     },
     onOutputTranscript:v=>{
-      if(!isActive()||(translationTargetLanguage&&memoryConfig.translationCaptionsOnly))return;
+      if(!isActive()||transcriptionOnly||(translationTargetLanguage&&memoryConfig.translationCaptionsOnly))return;
      cancelRescue();
      if(v.trim()&&sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(chatKind&&learnerSpoke&&!aiReplied&&v.trim()){
@@ -532,9 +537,10 @@ export function useLiveSession(config:Config){
        if(configRef.current.sessionKind==="friend")scheduleFriendReplyCheck();
       }else recoveryRequestRef.current=false;
     },
-     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=all.slice();setTurns(all.slice());if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn)},
+     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=all.slice();setTurns(all.slice());if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn);if(transcriptionOnly)setInput("")},
     onTurnComplete:turn=>{
        if(!isActive())return;
+       if(interpreterSession)awaitingTutorRef.current=false;
        feedbackQueue.current.clear();
       if(turn.hasValidOutput){awaitingTutorRef.current=false;recoveryRequestRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
       else if(configRef.current.sessionKind==="friend"&&awaitingTutorRef.current)scheduleFriendReplyCheck(3000);
