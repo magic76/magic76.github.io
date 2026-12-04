@@ -133,11 +133,12 @@ test("English scenarios have one material entry and retain AI course navigation"
 test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const source=read("web-spa/src/pages/LearnHubExtras.tsx");
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
- assert.ok(nav.includes('<Icon name="mic"/>'));
+ assert.ok(nav.includes('<Icon name="learn-speaking"/>'));
  assert.match(source,/to="\/teacher\/scenarios"[^\n]*<Icon name="messages-square"\/>/);
- assert.ok(nav.includes('tool.to==="/teacher/pronunciation"?"audio-lines":"book-open"'));
+ assert.ok(nav.includes('tool.to==="/teacher/pronunciation"?"learn-pronunciation":"learn-reading"'));
+ assert.match(read("web-spa/src/labs/AiTalkLabEntry.tsx"),/<Icon name="learn-duet"\/>/);
  const icons=read("web-spa/src/components/Icon.tsx");
- for(const name of ["messages-square","audio-lines","book-open"])assert.ok(icons.includes('"'+name+'":<'));
+ for(const name of ["messages-square","audio-lines","book-open","learn-speaking","learn-duet","learn-pronunciation","learn-reading"])assert.ok(icons.includes('"'+name+'":<'));
  const css=read("web-spa/src/pages/crewSections.css");
  const rule=css.match(/\.crew-section-card-icon svg\{([^}]+)\}/)[1];
  for(const style of ["fill:none","stroke:currentColor","stroke-linecap:round","stroke-linejoin:round"])assert.ok(rule.includes(style),style);
@@ -151,6 +152,9 @@ test("AI activities share one mobile grid and static route-specific colors",()=>
  assert.match(css,/@media\(max-width:700px\)\{\.crew-learn-teacher-shortcuts\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  for(const route of ["/teacher/pronunciation","/teacher/textbook","/lab/ai-talk"])assert.ok(css.includes('a[href$="'+route+'"]{--learn-tile:'));
  assert.doesNotMatch(css,/crew-pronunciation-breathe/);
+ assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-learn-tool\{[^}]*min-height:98px;[^}]*background:var\(--surface\)/);
+ assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-section-card-icon\{[^}]*width:40px;height:40px;[^}]*background:var\(--learn-tile/);
+ assert.match(css,/\.crew-learn-teacher-shortcuts \.crew-section-card-icon svg\{width:26px;height:26px;stroke-width:1\.8\}/);
  assert.match(css,/\.crew-learn-teacher-shortcuts a:focus-visible/);
 });
 
