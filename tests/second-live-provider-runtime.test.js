@@ -226,8 +226,8 @@ test("teacher waits for the final transcript rather than parsing an early genera
  await settle();
  const session=h.sessions[0];
  assert.equal(session.options.onGenerationComplete,undefined);
- session.options.onGenerationComplete?.(\'{"translation":\');
- session.options.onTurnComplete({output:\'{"translation":"你好"}\'});
+ session.options.onGenerationComplete?.('{"translation":');
+ session.options.onTurnComplete({output:'{"translation":"你好"}'});
  assert.equal((await work).translation,"你好");
  assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
