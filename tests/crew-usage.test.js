@@ -406,10 +406,13 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
   assert.match(dashboard,/setDays\(1\)\}>最近 24 小時/);
   assert.match(dashboard,/length:days\+1/);
   assert.match(overview,/data\.journey\.opened/);
-  for(const event of ["pronunciation_exchange","guest_trial_voice_exchange","home_live_bubble_conversation","shorts_conversation"]){
+  for(const event of ["pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation"]){
    assert.ok(source.match(/const chatEvents="([^"]+)"/)[1].includes("'"+event+"'"));
    assert.ok(source.match(/const activeEvents="([^"]+)"/)[1].includes("'"+event+"'"));
    assert.ok(!definitions.match(/export const chatAllEffective=\[([^\]]+)\]/)[1].includes('"'+event+'"'));
   }
   assert.ok(!source.match(/const chatEvents="([^"]+)"/)[1].includes("ai_talk_exchange"));
+  for(const key of ["chatEvents","activeEvents"]){
+   assert.ok(!source.match(new RegExp('const '+key+'="([^"]+)"'))[1].includes("home_live_bubble_conversation"));
+  }
  });

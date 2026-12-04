@@ -36,7 +36,7 @@ export const USAGE_CAVEATS=[
  "新版回訪以台灣日期判定，舊版 UTC 回訪不回填；D1／D7 只用完整台灣回訪日與成熟 cohort；JSON／複製摘要提供正式分母與分子，CSV 仍為事件彙總。",
  "類別篩選只影響每日長條；主卡、journey、聊天漏斗和 rows 都是所選期間的完整聚合。一般與入口診斷事件可能重疊，類別事件數不是去重對話數。",
  "語音與一般文字聊天有效回合分開追蹤；舊資料未分開追蹤且不回填。home_entry_click 是入口點擊，不是完成對話。",
- "聊天漏斗僅反映語音 Live；chatUsers 含一般文字聊天、朗讀及免費語音與入口有效事件的去重聯集；有效對話總數只加總一般語音及文字事件，避免與診斷事件重複，新事件自上線後計算。"
+ "聊天漏斗僅反映語音 Live；chatUsers 含一般文字聊天、朗讀、免費語音及 Shorts 有效事件的去重聯集；有效對話總數只加總一般語音及文字事件，避免與診斷事件重複，新事件自上線後計算。"
 ] as const;
 
 const count=(value:unknown)=>typeof value==="number"&&Number.isFinite(value)&&value>=0?value:0;
