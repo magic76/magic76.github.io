@@ -58,7 +58,11 @@ test("listening uses continuous input-only captions and speaking keeps complete-
  assert.match(page,/!listening&&<label className="translation-voice"/);
  assert.match(page,/panel\.scrollTop=panel\.scrollHeight/);
  assert.match(page,/<LiveControls live=\{live\} compact prominentInterrupt=\{!listening\}/);
- assert.match(page,/preferLive:false,strictModels:true,models:\["gemini-3.6-flash","gemini-3.5-flash"\]/);
+ assert.match(page,/preferLive:false,strictModels:true,models:\["gemini-3.6-flash","gemini-3.8-flash"\]/);
+ assert.match(page,/thinking:"low",temperature:0.1,timeoutMs:10000,textBudgetMs:20000/);
+ assert.doesNotMatch(page,/gemini-3.5-flash-lite/);
+ assert.match(page,/rolling\.error==="quota"/);
+ assert.match(page,/rolling\.error==="key"/);
  assert.match(hook,/translationTargetLanguage\?\{translationTargetLanguage,models:\["gemini-4-live-translate"\],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0\}/);
  assert.match(hook,/interpreterSession&&!grant\?memoryConfig\.translationTargetLanguage:undefined/);
  assert.match(hook,/translationTargetLanguage&&memoryConfig\.translationCaptionsOnly\?\{translationCaptionsOnly:true\}/);
@@ -74,7 +78,7 @@ function harness(){
  return {session,calls,view:()=>snapshot,hasTimer:()=>Boolean(queued),delay:()=>queued?.delay,
   tick:()=>{assert.ok(queued);const {fn,delay}=queued;queued=null;clock+=delay;fn()},
   settle:async(value,index=calls.length-1)=>{calls[index].resolve(value);await Promise.resolve();await Promise.resolve()},
-  reject:async()=>{calls.at(-1).reject(Error("network"));await Promise.resolve();await Promise.resolve()}};
+  reject:async(kind="network",status=0)=>{calls.at(-1).reject(Object.assign(Error("redacted"),{kind,status}));await Promise.resolve();await Promise.resolve()}};
 }
 test("rolling captions retranslate the complete growing source, including confirmed turns",async()=>{
  const h=harness();
@@ -94,13 +98,13 @@ test("rolling captions retranslate the complete growing source, including confir
  assert.equal(h.hasTimer(),false);
  h.session.dispose();
 });
-test("rolling captions keep long completed blocks and pause failed requests until explicit retry",async()=>{
+test("rolling captions keep long completed blocks and pause quota failures until explicit retry",async()=>{
  const h=harness(),prefix="This is a complete sentence. ".repeat(25),long=prefix+"More details.";
  const chunk=rollingChunk(long);assert.equal(chunk.freeze,true);assert.ok(chunk.text.length<=600);assert.ok(chunk.text.endsWith("."));
  h.session.update(long);h.tick();assert.equal(h.calls[0].source,chunk.text.trim());
  await h.settle("固定段落");h.tick();assert.equal(h.calls[1].source,long.slice(chunk.text.length).trim());
- assert.ok(h.calls[1].context.length<=220);await h.reject();
- assert.equal(h.view().failed,true);assert.equal(h.view().translation,"固定段落");
+ assert.ok(h.calls[1].context.length<=220);await h.reject("quota",429);
+ assert.equal(h.view().failed,true);assert.equal(h.view().error,"quota");assert.equal(h.view().translation,"固定段落");
  h.session.update(long+" Another phrase.");assert.equal(h.hasTimer(),false);
  h.session.retry();h.tick();await h.settle("最新段落");
  assert.equal(h.view().translation,"固定段落\n\n最新段落");
@@ -119,4 +123,32 @@ test("quick mode switching closes the old session before reopening and uses a da
  assert.match(page,/<\/main>\s*<footer className="translation-controls">/);
  assert.match(page,/if\(turn\.output\?\.trim\(\)\|\|!turn\.input\?\.trim\(\)\)return/);
  assert.match(css,/\.translation-controls\{[^}]*position:sticky[^}]*background:#000000/);
+});
+
+test("transient caption errors retry once with the newest accumulated speech and preserve previous translation",async()=>{
+ const h=harness();
+ h.session.update("Hello");h.tick();await h.settle("你好");
+ h.session.update("Hello everyone");h.tick();await h.reject("network");
+ assert.equal(h.view().failed,false);assert.equal(h.view().pending,true);
+ assert.equal(h.view().error,"network");assert.equal(h.view().translation,"你好");
+ assert.equal(h.delay(),2500);
+ h.session.update("Hello everyone, welcome.");assert.equal(h.calls.length,2);
+ h.tick();assert.equal(h.calls[2].source,"Hello everyone, welcome.");
+ await h.settle("大家好，歡迎。");
+ assert.equal(h.view().translation,"大家好，歡迎。");assert.equal(h.view().error,null);
+ assert.equal(h.hasTimer(),false);h.session.dispose();
+});
+test("retry budget is bounded and permanent failures never retry automatically",async()=>{
+ const h=harness();h.session.update("Hello");h.tick();await h.reject("response");
+ assert.equal(h.delay(),2500);h.tick();await h.reject("service");
+ assert.equal(h.view().failed,true);assert.equal(h.view().error,"service");
+ h.session.update("Hello again");assert.equal(h.hasTimer(),false);
+ h.session.retry();h.tick();await h.reject("key",403);
+ assert.equal(h.view().error,"key");assert.equal(h.view().failed,true);assert.equal(h.hasTimer(),false);
+ h.session.retry();h.tick();await h.reject("model",404);
+ assert.equal(h.view().error,"model");assert.equal(h.hasTimer(),false);h.session.dispose();
+});
+test("disposing a session cancels its scheduled recovery",async()=>{
+ const h=harness();h.session.update("Hello");h.tick();await h.reject("network");
+ assert.equal(h.hasTimer(),true);h.session.dispose();assert.equal(h.hasTimer(),false);
 });

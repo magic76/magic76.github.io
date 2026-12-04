@@ -16,7 +16,7 @@ import "./liveTranslation.css";
 const languages=TARGET_LANGUAGES;
 type LanguageCode=typeof languages[number]["code"];
 const languageName=(code:LanguageCode)=>code==="zh"?"Traditional Chinese":languages.find(l=>l.code===code)?.spoken||"English";
-const emptyRolling:RollingSnapshot={source:"",translation:"",pending:false,failed:false};
+const emptyRolling:RollingSnapshot={source:"",translation:"",pending:false,failed:false,error:null};
 
 export function LiveTranslationPage(){
  const {i18n}=useTranslation("voice");
@@ -40,8 +40,8 @@ export function LiveTranslationPage(){
   await ensureCore();
   if(!window.CrewAI)throw Error("Translation unavailable");
   return window.CrewAI.call(JSON.stringify({source,context}),{
-   system,preferLive:false,strictModels:true,models:["gemini-3.6-flash","gemini-3.5-flash"],
-   temperature:0.1,timeoutMs:5000,textBudgetMs:10000,maxOutputTokens:1800,requireComplete:true
+   system,preferLive:false,strictModels:true,models:["gemini-3.6-flash","gemini-3.8-flash"],
+   thinking:"low",temperature:0.1,timeoutMs:10000,textBudgetMs:20000,maxOutputTokens:2400,requireComplete:true
   });
  };
  const live=useLiveSession({
@@ -66,6 +66,12 @@ export function LiveTranslationPage(){
  });
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const switching=restartMode!==null;
+ const translationError=rolling.error==="key"?label("Gemini API Key 無效或未授權。","Gemini API key is invalid or unauthorized."):
+  rolling.error==="quota"?label("文字翻譯額度不足，請確認 Gemini 用量。","Text translation quota exceeded. Check Gemini usage."):
+  rolling.error==="model"?label("文字翻譯模型暫不可用。","Text translation model unavailable."):
+  rolling.error==="network"?label("文字翻譯連線逾時或中斷。","Text translation timed out or lost connection."):
+  rolling.error==="response"?label("文字翻譯未收到完整結果。","Text translation returned no complete result."):
+  label("文字翻譯服務暫不可用。","Text translation service temporarily unavailable.");
  const switchMode=async(next:"listen"|"speak")=>{
   if(next===mode||switching||live.state==="ending"||live.state==="reporting")return;
   if(active){setRestartMode(next);await live.stop()}
@@ -101,7 +107,7 @@ export function LiveTranslationPage(){
     <article ref={resultPanel} className="translation-panel translation-result"><small>{label("譯文","Translation")}{listening&&show&&rolling.pending?" · "+label("更新中","Updating"):""}</small><p dir="auto">{translation||label("譯文將出現在這裡","Translation appears here")}</p></article>
     <article ref={sourcePanel} className="translation-panel"><small>{label("原文","Original")}</small><p dir="auto">{source||label("開始說話","Start speaking")}</p></article>
    </section>
-   {listening&&show&&rolling.failed&&<div className="translation-retry" role="status"><span>{label("字幕翻譯暫停，原文仍會保留。","Caption translation paused. The source transcript is retained.")}</span><button type="button" onClick={()=>rollingRef.current?.retry()}>{label("重試","Retry")}</button></div>}
+   {listening&&show&&rolling.failed&&<div className="translation-retry" role="status"><span>{translationError} {label("原文仍會保留。","The source transcript is retained.")}</span><button type="button" onClick={()=>rollingRef.current?.retry()}>{label("重試","Retry")}</button></div>}
 
    <p className="translation-privacy">{label("使用自備 Gemini Key。對話僅保留於本頁，離開後清除。","Uses your own Gemini key. This page keeps the transcript only until you leave.")}</p>
    {!listening&&show&&live.captionTurns.length>0&&<section className="translation-history"><h2>{label("本次翻譯紀錄","This session")}</h2>
