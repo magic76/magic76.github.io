@@ -43,6 +43,6 @@ export function StudentMemoryPage(){
  </div></article>)}</div>:<div className="notice"><div><b>還沒有記憶</b><p>分享有意義的事情，即使只是一次簡短對話，也有機會自動留下記憶。也可以手動補充目標。</p></div></div>}
  </section>
  <section className="section teacher-memory-footer"><button className="btn secondary small" onClick={()=>{if(window.confirm("確定清空「"+lang+"」的老師記憶？其他語言、單字及課程進度不受影響。")){clearStudentMemory(lang);refresh()}}}>清空這個語言的記憶</button>
- <Link className="inline-link" to="/teacher/me">返回我的</Link></section>
+ <Link className="inline-link" to="/me">返回我的</Link></section>
  </>;
 }
