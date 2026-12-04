@@ -162,7 +162,7 @@ test("teacher completes translation and hints in one Live 4 request with no HTTP
  const calls=[];
  const h=harness({send:(session,prompt)=>{
   calls.push(JSON.parse(prompt));
-  session.options.onGenerationComplete(JSON.stringify({translation:"你好。你今天好嗎？",replies:[{text:"I'm fine.",translation:"我很好"},{text:"How about you?",translation:"你呢"}]}));
+  session.options.onTurnComplete({output:JSON.stringify({translation:"你好。你今天好嗎？",replies:[{text:"I'm fine.",translation:"我很好"},{text:"How about you?",translation:"你呢"}]})});
  }});
  h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
  const result=await h.api.requestTeacherTurnAssist([{input:"Hello",output:"Hello. How are you today?"}],"英文","zh-TW",true,true);
@@ -180,7 +180,7 @@ test("teacher respects independent switches and sends no request when both are o
  const calls=[];
  const h=harness({send:(session,prompt)=>{
   const request=JSON.parse(prompt);calls.push(request);
-  session.options.onGenerationComplete(JSON.stringify({translation:"你好",replies:[{text:"Hi",translation:"你好"},{text:"Good morning",translation:"早安"}]}));
+  session.options.onTurnComplete({output:JSON.stringify({translation:"你好",replies:[{text:"Hi",translation:"你好"},{text:"Good morning",translation:"早安"}]})});
  }});
  h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
  const turns=[{input:"Hi",output:"Hello!"}];
@@ -208,7 +208,7 @@ test("teacher ignores HTTP-only legacy flag and does not fall back to Flash Lite
 });
 test("teacher retains valid suggestions if translation is malformed and vice versa",async t=>{
  let response={translation:"这个",replies:[{text:"Hi",translation:"嗨"},{text:"Hello",translation:"你好"}]};
- const h=harness({send:session=>session.options.onGenerationComplete(JSON.stringify(response))});
+ const h=harness({send:session=>session.options.onTurnComplete({output:JSON.stringify(response)})});
  h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
  const turns=[{output:"Hello!"}];
  const first=await h.api.requestTeacherTurnAssist(turns,"英文","zh-TW",true,true);
@@ -216,5 +216,18 @@ test("teacher retains valid suggestions if translation is malformed and vice ver
  response={translation:"你好",replies:[]};
  const second=await h.api.requestTeacherTurnAssist(turns,"英文","zh-TW",true,true);
  assert.equal(second.translation,"你好");assert.equal(second.replies.length,0);
+ assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+});
+
+test("teacher waits for the final transcript rather than parsing an early generation event",async t=>{
+ const h=harness({clock:true});
+ h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
+ const work=h.api.requestTeacherTurnAssist([{output:"Hello"}],"英文","zh-TW",true,false);
+ await settle();
+ const session=h.sessions[0];
+ assert.equal(session.options.onGenerationComplete,undefined);
+ session.options.onGenerationComplete?.('{"translation":');
+ session.options.onTurnComplete({output:'{"translation":"你好"}'});
+ assert.equal((await work).translation,"你好");
  assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
