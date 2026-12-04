@@ -155,6 +155,8 @@ test("AI activities share one mobile grid and static route-specific colors",()=>
  assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-learn-tool\{[^}]*min-height:98px;[^}]*background:var\(--surface\)/);
  assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-section-card-icon\{[^}]*width:40px;height:40px;[^}]*background:var\(--learn-tile/);
  assert.match(css,/\.crew-learn-teacher-shortcuts \.crew-section-card-icon svg\{width:26px;height:26px;stroke-width:1\.8\}/);
+ assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-learn-tool\{[^}]*grid-template-rows:auto auto;align-items:center;align-content:center;justify-items:center;text-align:center/);
+ assert.match(css,/\.crew-learn-teacher-shortcuts \.crew-section-card-copy\{[^}]*justify-self:stretch;text-align:center/);
  assert.match(css,/\.crew-learn-teacher-shortcuts a:focus-visible/);
 });
 
