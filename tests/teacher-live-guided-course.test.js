@@ -82,7 +82,13 @@ test("teacher leads the course and honors an explicit spoken or typed next-stage
 
 test("guided lessons never inherit natural chat silence rescue and tools cannot invite a second reply",()=>{
  const page=read("teacher/LivePage.tsx");
- assert.match(page,/conversationFlow:!isGuidedCourse&&!isRoleplay&&\(intent==="continue"\|\|s.conversationMode==="natural"\)/);
+ assert.match(page,/conversationFlow:!isRoleplay&&\(intent==="continue"\|\|s.conversationMode==="natural"\)&&!isGuidedCourse/);
+ const flow=page.match(/conversationFlow:([^,\n]+),/)[1];
+ for(const isGuidedCourse of [false,true])for(const isRoleplay of [false,true])for(const intent of ["continue","speak","share"])for(const conversationMode of ["natural","practice","scenario"])for(const fortuneKind of [null,"daily"]){
+  if(isGuidedCourse&&(isRoleplay||fortuneKind))continue;
+  const expected=isGuidedCourse?undefined:(!isRoleplay&&(intent==="continue"||conversationMode==="natural")?"teacher":fortuneKind?"teacher":undefined);
+  assert.equal(vm.runInNewContext(flow,{isGuidedCourse,isRoleplay,intent,s:{conversationMode},fortuneKind}),expected);
+ }
  const lesson={titleEn:"Present simple",scene:"Grammar",missions:[],specialty:"grammar"};
  for(const visual of [true,false]){
   const policy=api.liveCoursePolicy(lesson,visual);
