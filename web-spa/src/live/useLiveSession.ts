@@ -8,7 +8,7 @@ import{ingestStudentReport,reportMemoryContext,getPersonalMemoryEpoch,personalMe
 import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelMemory";import type{NativeLanguage}from"../teacher/teacherLocale";
 import{turnTimingForLevel}from"./turnTiming";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,type LiveSession,type LiveSessionOptions,type LiveTurn} from "../lib/runtime";
+import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,type LiveSession,type LiveSessionOptions,type LiveTurn,type LiveCaptionSnapshot} from "../lib/runtime";
 import {getLgRemoteMic} from "../tv/remoteMic";
 import {ConversationFlowState,type ConversationFlowKind} from "./conversationFlow";
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
@@ -32,6 +32,8 @@ type Config={
  // Standalone interpreter: reuse character timbre without adopting a Friend identity.
  interpreterVoiceRoleId?:string;
  translationTargetLanguage?:string;
+ rollingCaptionAudio?:boolean;
+ onRollingCaption?:(snapshot:LiveCaptionSnapshot)=>void;
  transcriptionOnly?:boolean;
  translationCaptionsOnly?:boolean;
  onSessionStart?:()=>void;
@@ -349,6 +351,7 @@ export function useLiveSession(config:Config){
    const interpreterSession=memoryConfig.pageKey==="live-translation";
    const translationTargetLanguage=interpreterSession&&!grant?memoryConfig.translationTargetLanguage:undefined;
    const transcriptionOnly=interpreterSession&&!grant&&memoryConfig.transcriptionOnly===true;
+   const rollingCaptionAudio=interpreterSession&&!grant&&memoryConfig.rollingCaptionAudio===true;
    const adminModel=interpreterSession&&!grant?await resolveAdminLiveModel():teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
    if(!isActive())return;
    const levelSetting=useTeacherStore.getState();
@@ -416,6 +419,7 @@ export function useLiveSession(config:Config){
     ...(translationTargetLanguage?{translationTargetLanguage,models:["gemini-4-live-translate"],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(translationTargetLanguage&&memoryConfig.translationCaptionsOnly?{translationCaptionsOnly:true}:{}),
     ...(transcriptionOnly?{transcriptionOnly:true,models:["gemini-3.5-transcribe-live"],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0}:{}),
+    ...(rollingCaptionAudio?{rollingCaptionAudio:true,models:["gemini-4-live"],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0,onRollingCaption:(snapshot:LiveCaptionSnapshot)=>{if(isActive())memoryConfig.onRollingCaption?.(snapshot)}}:{}),
      onOutputLevel:configRef.current.onOutputLevel?level=>{
       if(isActive()||(level===0&&mountedRef.current&&attemptRef.current===attempt))configRef.current.onOutputLevel?.(level);
      }:undefined,
@@ -440,7 +444,7 @@ export function useLiveSession(config:Config){
     },
     // UI microphone heuristics never finish Gemini's server-managed audio turn.
     onListeningPhase:phase=>setStatus((()=>{
-     if(!isActive()||translationTargetLanguage||transcriptionOnly)return (previous:string)=>previous;
+     if(!isActive()||translationTargetLanguage||transcriptionOnly||rollingCaptionAudio)return (previous:string)=>previous;
      if(sharedVoiceWatchdog){
       if(phase==="speaking"){
        cancelRescue();cancelUnrecognizedSpeechTimer();

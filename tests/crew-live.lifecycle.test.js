@@ -1842,3 +1842,42 @@ test("dedicated transcribe receives replacement interim and final segments witho
  }finally{await session.stop({reason:"user-stop"})}
  assert.equal(track.stopped,true);
 });
+
+test("single-model rolling captions resend the full block, queue audio while translating, and never play PCM",async()=>{
+ resetSockets();
+ const {deps,track}=makeDeps([]),captions=[],speaking=[];
+ const session=new CrewLive.Session({models:["gemini-4-live"],rollingCaptionAudio:true,manualInterruptOnly:false,maxLiveAttempts:1,maxResumeAttempts:0,deps,onRollingCaption:v=>captions.push(v),onSpeaking:v=>speaking.push(v)});
+ try{
+  const starting=session.start(),socket=await waitForSocket(0);
+  socket.open();
+  assert.equal(socket.sent[0].setup.model,"models/gemini-4-live");
+  assert.deepEqual(socket.sent[0].setup.realtimeInputConfig,{automaticActivityDetection:{disabled:true},activityHandling:"NO_INTERRUPTION"});
+  socket.message({setupComplete:{}});await starting;
+  const mic=v=>session._handleMicFrame(new Float32Array(16000).fill(v),16000,Math.abs(v));
+  mic(.1);mic(.2);
+  const first=socket.sent.filter(v=>v.realtimeInput?.audio).map(v=>v.realtimeInput.audio.data);
+  assert.equal(first.length,2);
+  const count=socket.sent.length;
+  mic(.3);mic(.4);
+  assert.equal(socket.sent.length,count,"capture is queued until the previous turn completes");
+  socket.message({serverContent:{inputTranscription:{text:"I went"},outputTranscription:{text:"我去了"},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(480).toString("base64")}}]},turnComplete:true}});
+  assert.ok(captions.some(c=>c.source==="I went"&&c.translation==="我去了"));
+  const replay=socket.sent.slice(count).filter(v=>v.realtimeInput?.audio).map(v=>v.realtimeInput.audio.data);
+  assert.equal(replay.length,4);
+  assert.deepEqual(replay.slice(0,2),first);
+  assert.notEqual(replay[2],first[0]);
+  socket.message({serverContent:{inputTranscription:{text:"I went to Japan"},outputTranscription:{text:"我去了日本"},turnComplete:true}});
+  assert.deepEqual(captions.at(-1),{source:"I went to Japan",translation:"我去了日本",pending:false});
+  assert.equal(session.modelSpeaking,false);assert.ok(!speaking.includes(true));assert.equal(session.sources.length,0);
+  for(let i=0;i<3;i++){
+   mic(.1);mic(.2);
+   socket.message({serverContent:{inputTranscription:{text:"complete block "+i},outputTranscription:{text:"完整段落 "+i},turnComplete:true}});
+  }
+  assert.equal(session.activeAttempt.caption.frames.length,0,"the ten-second block is finalized");
+  const next=socket.sent.length;mic(.3);mic(.4);
+  assert.equal(socket.sent.slice(next).filter(v=>v.realtimeInput?.audio).length,2,"a new block never replays finalized audio");
+  socket.message({serverContent:{inputTranscription:{text:"Next paragraph"},outputTranscription:{text:"下一段"},turnComplete:true}});
+  assert.equal(captions.at(-1).translation,"完整段落 2\n\n下一段");
+ }finally{await session.stop({reason:"user-stop"})}
+ assert.equal(track.stopped,true);
+});
