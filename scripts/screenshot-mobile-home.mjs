@@ -82,7 +82,7 @@ try{
    await context.close();
   }
  }
- // Verify actual user gesture, paused autoplay and reduced-motion behavior.
+ // Verify actual user gesture and that autoplay resumes after manual selection.
  const interactionContext=await browser.newContext({
   viewport:{width:390,height:844},locale:"zh-TW",reducedMotion:"no-preference",hasTouch:true
  });
@@ -103,10 +103,9 @@ try{
   motionEnabled:getComputedStyle(document.querySelector(".cmh-zoe-photo")).animationName!=="none"
  }));
  if(!otherFriendState.zoeGeneric||!otherFriendState.noahLink||!otherFriendState.motionEnabled)throw Error("Other-friend resume or motion-enabled regression");
- await interactionPage.locator(".cmh-carousel-dots button").nth(4).click();
+ await interactionPage.locator(".cmh-carousel-dots button").nth(4).tap();
  await interactionPage.waitForFunction(()=>document.querySelector(".cmh-slide-game")?.getAttribute("data-active")==="true");
- await interactionPage.waitForTimeout(5450);
- if(await interactionPage.locator(".cmh-slide-game").getAttribute("data-active")!=="true")throw Error("Carousel autoplay did not pause after user interaction");
+ await interactionPage.waitForFunction(()=>document.querySelector(".cmh-slide-learn")?.getAttribute("data-active")==="true",null,{timeout:7500});
  await interactionContext.close();
 
  // Record the actual moving gradients, 5-second auto-advance, touch-swipe and dot controls.

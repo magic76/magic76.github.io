@@ -33,7 +33,7 @@ test("five illustrated slides put the teacher first and real destinations",()=>{
  }
  assert.match(jsx,/const todayLink="\/games\/"\+featured/);
  assert.match(jsx,/onTouchStart=\{touchBegin\} onTouchEnd=\{touchFinish\}/);
- assert.match(jsx,/setCarouselPaused\(true\)/);
+ assert.doesNotMatch(jsx,/setCarouselPaused|cmh-carousel-toggle/);
  assert.match(jsx,/document\.visibilityState==="visible"/);
  assert.match(jsx,/aria-hidden=\{activeSlide!==0\}/);
  assert.match(jsx,/tabIndex=\{activeSlide===0\?0:-1\}/);
@@ -68,18 +68,21 @@ test("mobile-only art has four color directions, layered motion and reduced-moti
  assert.match(base,/\.cmh-carousel-track\{display:flex/);
  assert.match(art,/min-height:46px/);
  for(const f of [base,art])for(const m of f.matchAll(/font-size:(\d+(?:\.\d+)?)px/g))assert.ok(Number(m[1])>=12,"font below 12px: "+m[0]);
- // The V3 sheet loads after the base sheet: both overrides preserve 44px widths and 8px gaps.
- assert.match(base,/\.cmh-carousel-dots\{[^}]*gap:8px;/);
- assert.match(base,/\.cmh-carousel-dots button\{[^}]*width:44px;min-width:44px;min-height:44px;[^}]*padding:0/);
+ // Keep a compact five-dot row with at least 24px-wide and 44px-tall targets.
+ assert.match(base,/\.cmh-carousel-dots\{[^}]*gap:4px;/);
+ assert.match(base,/\.cmh-carousel-dots button\{[^}]*width:24px;min-width:24px;min-height:44px;[^}]*padding:0/);
  assert.match(base,/\.cmh-carousel-dots button span\{[^}]*width:7px;height:7px;[^}]*transition:width 220ms ease,background-color 220ms ease/);
  assert.match(base,/\.cmh-carousel-dots button\.is-active span\{width:24px;/);
  assert.match(base,/@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\.cmh-carousel-track,\.cmh-carousel-dots button span\{transition:none\}/);
- assert.match(art,/\.cmh-carousel-dots\{min-height:44px;padding-top:1px;gap:8px\}/);
- assert.match(art,/\.cmh-carousel-dots button\{min-width:44px;min-height:44px\}/);
- assert.match(art,/\.cmh-carousel-dots button\{min-height:44px;min-width:44px\}/);
- assert.match(art,/\.cmh-carousel-dots button\{[^}]*min-width:44px/);
- // All six controls fit a 304px row with 8px separation between hit areas.
- assert.equal(6*44+5*8,304);
+ assert.match(art,/\.cmh-carousel-dots\{min-height:44px;padding-top:1px;gap:4px\}/);
+ assert.match(art,/\.cmh-carousel-dots button\{min-width:24px;min-height:44px\}/);
+ assert.match(art,/\.cmh-carousel-dots button\{min-height:44px;min-width:24px\}/);
+ assert.match(art,/\.cmh-carousel-dots button\{[^}]*min-width:24px/);
+ // Five touch targets fit a centered 136px row.
+ assert.equal(5*24+4*4,136);
+ const readability=read("web-spa/src/uxReadability.css");
+ assert.match(readability,/\.cmh-carousel-dots\{gap:4px;/);
+ assert.match(readability,/\.cmh-carousel-dots button\{width:24px;min-width:24px;min-height:44px/);
  for(const frame of ["cmh-v4-backdrop","cmh-v4-texture","cmh-v4-copy","cmh-v4-scene","cmh-v4-cta"]){
   assert.match(art,new RegExp("@keyframes "+frame));
  }
@@ -134,13 +137,15 @@ test("autoplay waits 5 seconds and only advances when visible, mobile and motion
  assert.match(page,/IntersectionObserver\(entries=>/);
  assert.match(page,/threshold:0\.35/);
  assert.match(page,/document\.visibilityState==="visible"/);
- for(const stopper of ["onMouseEnter={()=>setCarouselHovered(true)}","onMouseLeave={()=>setCarouselHovered(false)}","onFocusCapture={()=>setCarouselFocused(true)}","onBlurCapture={event=>",
+ for(const stopper of ['onPointerEnter={event=>{if(event.pointerType==="mouse")setCarouselHovered(true)}}',"onPointerLeave={()=>setCarouselHovered(false)}",'onFocusCapture={event=>setCarouselFocused(event.target.matches(":focus-visible"))}',"onBlurCapture={event=>",
   "onTouchStart={touchBegin}","onClick={()=>manualSlide(index)}","onKeyDown={event=>"]){
-  assert.ok(page.includes(stopper),"user gesture stops autoplay: "+stopper);
+  assert.ok(page.includes(stopper),"carousel interaction remains available: "+stopper);
  }
- assert.match(page,/if\(carouselPaused\|\|carouselHovered\|\|carouselFocused\)return/);
- assert.match(page,/aria-pressed=\{carouselPaused\}/);
- assert.match(page,/setCarouselPaused\(paused=>!paused\)/);
+ assert.match(page,/if\(carouselHovered\|\|carouselFocused\)return/);
+ assert.match(page,/onscreen&&!startTouch\.current&&document\.visibilityState/);
+ assert.match(page,/\[activeSlide,carouselHovered,carouselFocused,homeMotion\]/);
+ assert.match(page,/setActiveSlide\(previous=>\(previous\+1\)%SLIDES\.length\)/);
+ assert.doesNotMatch(page,/carouselPaused|setCarouselPaused|cmh-carousel-toggle/);
 });
 
 

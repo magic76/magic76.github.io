@@ -189,14 +189,14 @@ try{
   "-crf","25","-movflags","+faststart","-an",mp4],{encoding:"utf8",timeout:90000});
  if(ffmpeg.status!==0||!existsSync(mp4)||statSync(mp4).size<30000)throw Error("MP4 failed: "+(ffmpeg.stderr||String(ffmpeg.error)));
  unlinkSync(raw);
- // Check that manual selection remains stopped after > one auto interval.
- const pauseContext=await browser.newContext({viewport:{width:390,height:844},locale:"zh-TW",reducedMotion:"no-preference"});
+ // Check that manual selection resumes autoplay and wraps from the last slide.
+ const pauseContext=await browser.newContext({viewport:{width:390,height:844},locale:"zh-TW",reducedMotion:"no-preference",hasTouch:true});
  const pausePage=await pauseContext.newPage();await pausePage.goto(url,{waitUntil:"domcontentloaded"});
- await pausePage.locator(".cmh-carousel-dots button").nth(labels.indexOf("game")).click();
- await pausePage.waitForTimeout(5600);
- if(await pausePage.locator(".cmh-slide-game").getAttribute("data-active")!=="true")throw Error("Manual slide failed to pause autoplay");
+ await pausePage.locator(".cmh-carousel-dots button").nth(labels.indexOf("game")).tap();
+ await pausePage.waitForFunction(()=>document.querySelector(".cmh-slide-game")?.getAttribute("data-active")==="true");
+ await pausePage.waitForFunction(()=>document.querySelector(".cmh-slide-learn")?.getAttribute("data-active")==="true",null,{timeout:7500});
  await pauseContext.close();
- const summary={screenshots:report.length,widths:[390,360],slides:labels,desktopState,autoAdvance:true,swipe:true,dots:true,manualPause:true,reducedMotion:true,videoBytes:statSync(mp4).size};
+ const summary={screenshots:report.length,widths:[390,360],slides:labels,desktopState,autoAdvance:true,swipe:true,dots:true,manualResume:true,reducedMotion:true,videoBytes:statSync(mp4).size};
  writeFileSync(join(output,"qa-results.json"),JSON.stringify({summary,report},null,2)+"\n");
  console.log("HERO V3 QA PASS "+JSON.stringify(summary));
 }finally{

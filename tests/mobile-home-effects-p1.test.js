@@ -15,7 +15,7 @@ test("mobile home effects preserve slides, carousel timing, shortcuts and existi
   assert.ok(home.includes(href)||shortcuts.includes('to:"'+href+'"'),"missing existing destination: "+href);
  }
  assert.ok(home.includes("onTouchStart={touchBegin} onTouchEnd={touchFinish}"));
- assert.ok(home.includes("setCarouselPaused(true)"));
+ assert.doesNotMatch(home,/setCarouselPaused|cmh-carousel-toggle/);
  assert.ok(home.includes("data-scene={SLIDES[activeSlide]}"));
  assert.ok(home.includes('data-home-motion={homeMotion?"on":"off"}'));
  assert.ok(home.includes("if(!homeMotion)return"));

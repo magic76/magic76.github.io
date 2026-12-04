@@ -72,7 +72,7 @@ test("the phone hero is five real one-tap slides with the teacher in the first s
  }
  assert.match(page,/className="cmh-carousel-dots"/);
  assert.match(page,/onTouchStart=\{touchBegin\} onTouchEnd=\{touchFinish\}/);
- assert.match(page,/setCarouselPaused\(true\)/);
+ assert.doesNotMatch(page,/setCarouselPaused|cmh-carousel-toggle/);
  assert.match(page,/document.visibilityState==="visible"/);
  assert.match(page,/prefers-reduced-motion: reduce/);
  assert.match(page,/Math.abs\(dx\)>45/);

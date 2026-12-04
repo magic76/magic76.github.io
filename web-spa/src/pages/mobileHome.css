@@ -58,12 +58,11 @@
  .cmh-zoe-secondary{background:#ffffff30;border:1px solid #ffffff8f;color:#fff!important;flex:.8}
  .cmh-preview-toggle{position:relative;z-index:3;display:block;align-self:flex-start;min-height:44px;border:0;background:transparent;color:#fff9fb;
   padding:2px 0;font-size:12px;text-decoration:underline;cursor:pointer}
- .cmh-carousel-dots{display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 0 0;min-height:44px}
- /* Fixed 44px hit areas stay separated by 8px; the visual dots remain compact. */
- .cmh-carousel-dots button{display:grid;place-items:center;width:44px;min-width:44px;min-height:44px;border:0;padding:0;cursor:pointer;background:transparent;color:#bc8695}
+ .cmh-carousel-dots{display:flex;align-items:center;justify-content:center;gap:4px;padding:2px 0 0;min-height:44px}
+ /* Compact pager: 24px-wide targets, 44px tall, with 4px separation. */
+ .cmh-carousel-dots button{display:grid;place-items:center;width:24px;min-width:24px;min-height:44px;border:0;padding:0;cursor:pointer;background:transparent;color:#bc8695}
  .cmh-carousel-dots button span{display:block;width:7px;height:7px;border-radius:99px;background:#d7cbd1;transition:width 220ms ease,background-color 220ms ease}
  .cmh-carousel-dots button.is-active span{width:24px;background:#cb8190}
- .cmh-carousel-dots .cmh-carousel-toggle svg{width:18px;height:18px;color:#655178}
  @media(prefers-reduced-motion:no-preference){
   .cmh-slide[data-active="true"] .cmh-slide-glow{animation:cmh-glow-drift 13s ease-in-out infinite alternate}
   .cmh-slide[data-active="true"] .cmh-sparks i{animation:cmh-spark-float 6.5s ease-in-out infinite alternate}

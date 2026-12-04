@@ -31,7 +31,6 @@
 :root #crew-main-content{scroll-margin-top:76px}
 :root :is(.crew-mobile-home,.koolo-desktop-home,.crew-course-focus,.crew-shorts-page) :is(h1,h2){text-wrap:balance}
 :root .crew-shorts-hero .hero-context{display:block}
-:root .crew-mobile-home .cmh-carousel-dots .cmh-carousel-toggle{flex:none}
 :root .crew-course-track-card.feature-card{min-height:0;height:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;padding:16px}
 :root .crew-course-track-card strong{display:flex;align-items:center;gap:8px;line-height:1.4}
 :root .crew-course-track-card strong svg,:root .crew-course-track-tabs svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -55,6 +54,6 @@
 @media(max-width:767px){
  :root :is(.cmh-slide-copy p,.daily-quote-basis,.daily-quote-benefit,.crew-section-card-copy small,.crew-section-hero-copy small,.crew-explore-text small,.crew-learn-teacher-copy small,.crew-learn-native-help,.crew-section-footnote,.crew-section-chat .crew-intent-card small,.crew-course-map-heading p,.crew-course-unit-title small,.crew-course-lesson-copy small,.crew-course-track-tabs small,.crew-course-mission-summary span){font-size:.8125rem}
  :root .crew-course-track-tabs strong{font-size:.8125rem;white-space:normal;overflow-wrap:anywhere}
- :root .crew-mobile-home .cmh-carousel-dots{gap:8px;flex-wrap:wrap}
- :root .crew-mobile-home .cmh-carousel-dots button{width:44px;min-width:44px;min-height:44px;padding:0}
+ :root .crew-mobile-home .cmh-carousel-dots{gap:4px;flex-wrap:wrap}
+ :root .crew-mobile-home .cmh-carousel-dots button{width:24px;min-width:24px;min-height:44px;padding:0}
 }
