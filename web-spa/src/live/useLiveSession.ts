@@ -342,7 +342,7 @@ export function useLiveSession(config:Config){
      ||configRef.current.pageKey.startsWith("friend-")
       ||configRef.current.pageKey.startsWith("timeline-mira-");
    const interpreterSession=memoryConfig.pageKey==="live-translation";
-   const adminModel=(teacherVoiceSession||interpreterSession)&&!grant?await resolveAdminLiveModel():null;
+   const adminModel=interpreterSession&&!grant?await resolveAdminLiveModel():teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
    if(!isActive())return;
    const levelSetting=useTeacherStore.getState();
    const voiceRoleKey=interpreterSession&&memoryConfig.interpreterVoiceRoleId?"friend:"+memoryConfig.interpreterVoiceRoleId:teacherVoiceSession&&memoryConfig.promptRoleId?(memoryConfig.pageKey.startsWith("friend-")?"friend:":"teacher:")+memoryConfig.promptRoleId:"";
