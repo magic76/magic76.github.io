@@ -18,6 +18,7 @@ export type LiveSessionOptions={
  createPlaybackRoute?:(context:AudioContext,onLost:()=>void)=>PlaybackRoute;
  separateCaptureContext?:boolean;
  guestAccessToken?:string; // one-use, memory-only v1beta credential
+ interpreterSwitchable?:boolean; // standalone interpreter can change model on the existing audio graph
  translationTargetLanguage?:string; // dedicated continuous audio translation, no conversation turns required
  rollingCaptionAudio?:boolean;
  onRollingCaption?:(snapshot:LiveCaptionSnapshot)=>void;
@@ -54,6 +55,7 @@ export type LiveSessionOptions={
 export interface LiveSession{
  ready:boolean;running:boolean;model:string;micMuted:boolean;textOnly?:boolean;
  start():Promise<void>;stop(options?:Record<string,unknown>):Promise<void>;setVolume(value:number):void;
+ switchInterpreter?(config:{system:string;voice:string|Promise<string>;translationTargetLanguage?:string}):Promise<boolean>;
  beginReading?():boolean;finishReading?():boolean;
  toggleMic():void;enableMicrophone?():Promise<void>;interrupt():boolean;sendText(text:string,trackAsLearnerInput?:boolean):boolean;sendControl?(instruction:string):boolean;retryOpeningArticle?():boolean;retryFastReadingOpening?():boolean;skipFastReadingOpening?():boolean;requestNextPassage?():boolean;sendImage(image:unknown,options?:Record<string,unknown>):boolean;sendVideoFrame?(frame:unknown):boolean;
  getDurationMs():number;

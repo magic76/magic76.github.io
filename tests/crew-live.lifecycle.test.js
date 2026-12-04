@@ -1935,3 +1935,43 @@ test("native continuous caption interpreter streams original and translated capt
  }finally{await session.stop({reason:"user-stop"})}
  assert.equal(track.stopped,true);
 });
+
+test("interpreter direction switches both ways on the same capture graph and ignores old socket frames",async()=>{
+ resetSockets();
+ let micRequests=0;
+ const {deps,track}=makeDeps([]),input=[],output=[],speaking=[];
+ const getUserMedia=deps.getUserMedia;
+ const session=new CrewLive.Session({models:["gemini-4-live-translate"],interpreterSwitchable:true,translationTargetLanguage:"zh-Hant",translationCaptionsOnly:true,maxLiveAttempts:1,maxResumeAttempts:0,system:"English to Chinese",voice:"Kore",openingPrompt:"",deps:{...deps,getUserMedia:async c=>{micRequests++;return getUserMedia(c)}},onInputTranscript:v=>input.push(v),onOutputTranscript:v=>output.push(v),onSpeaking:v=>speaking.push(v)});
+ try{
+  const starting=session.start(),first=await waitForSocket(0);
+  first.open();first.message({setupComplete:{}});await starting;
+  const stream=session.mediaStream,ctx=session.inputContext,processor=session.processor;
+  const mic=()=>session._handleMicFrame(new Float32Array(1600).fill(.1),16000,.1);
+  mic();first.message({serverContent:{inputTranscription:{text:"Hello"},outputTranscription:{text:"你好"}}});
+  assert.equal(output.at(-1),"你好");
+  const switching=session.switchInterpreter({system:"Chinese to English",voice:Promise.resolve("Kore")});
+  const second=await waitForSocket(1);
+  assert.equal(first.clientClose.reason,"interpreter-switch");
+  const before=output.length;
+  first.message({serverContent:{outputTranscription:{text:"stale"}}});
+  assert.equal(output.length,before);
+  second.open();
+  assert.equal(second.sent[0].setup.model,"models/gemini-4-live");
+  assert.equal(second.sent[0].setup.systemInstruction.parts[0].text,"Chinese to English");
+  assert.equal(second.sent[0].setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs,2000);
+  second.message({setupComplete:{}});assert.equal(await switching,true);
+  assert.equal(session.mediaStream,stream);assert.equal(session.inputContext,ctx);assert.equal(session.processor,processor);
+  mic();assert.equal(second.sent.filter(v=>v.realtimeInput?.audio).length,1);
+  second.message({serverContent:{inputTranscription:{text:"你好"},outputTranscription:{text:"Hello"},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(480).toString("base64")}}]},turnComplete:true}});
+  assert.equal(output.at(-1),"Hello");assert.ok(speaking.includes(true)||session.modelSpeaking);
+  const reverse=session.switchInterpreter({system:"English to Chinese",voice:"Kore",translationTargetLanguage:"zh-Hant"});
+  const third=await waitForSocket(2);third.open();
+  assert.equal(third.sent[0].setup.model,"models/gemini-4-live-translate");
+  third.message({setupComplete:{}});assert.equal(await reverse,true);
+  assert.equal(session.mediaStream,stream);assert.equal(session.inputContext,ctx);assert.equal(session.processor,processor);
+  mic();third.message({serverContent:{inputTranscription:{text:"Goodbye"},outputTranscription:{text:"再見"}}});
+  assert.equal(output.at(-1),"再見");assert.equal(session.modelSpeaking,false);
+  assert.equal(micRequests,1);assert.equal(track.stopped,false);
+ }finally{await session.stop({reason:"user-stop"})}
+ assert.equal(track.stopped,true);
+});

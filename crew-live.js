@@ -2660,6 +2660,43 @@
     }
   };
 
+  // Translation direction is a new model session, not a new microphone call.
+  // Keep the existing capture graph and reject late messages from the old socket.
+  LiveSession.prototype.switchInterpreter=async function(config){
+    if(!this.options.interpreterSwitchable||this.guestMode||this.textOnly||!this.running||!this.ready||this.stopping||!this.mediaStream)return false;
+    this.ready=false;
+    this._abandonAttempt(this.activeAttempt,"interpreter-switch",true);
+    this._clearPlayback();
+    this._state("connecting");
+    this._status("正在切換翻譯方向…");
+    this.preSetupFrames=[];this.preSetupSamples=0;
+    this.inputTurn="";this.outputTurn="";this.textOutputSource="";
+    this.turns=[];this.completedTurns=0;this.attemptsUsed=0;
+    this.validOutputSeen=false;this.currentTurnHadValidOutput=false;this.currentTurnHadAudio=false;
+    this.resumptionHandle="";this.resumeAttempts=0;this.recoveryStarted=false;
+    this.interruptPending=false;this.interruptStopSeen=false;this.interruptInputSeen=false;
+    this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
+    this.lastInputTranscriptAt=0;this.lastModelOutputAt=0;this.lastAudioSentAt=0;this.lastAudioStreamEndAt=0;
+    this.openingSent=false;this.openingDecision="pending";
+    var target=config.translationTargetLanguage;
+    this.options.system=config.system;
+    this.options.translationTargetLanguage=target;
+    this.options.translationCaptionsOnly=!!target;
+    this.options.turnTiming=target?undefined:{silenceDurationMs:2000,endOfSpeechSensitivity:"END_SENSITIVITY_LOW"};
+    this.manualInterruptOnly=!target;
+    this.models=[target?"gemini-4-live-translate":"gemini-4-live"];
+    try{
+      this.options.voice=await config.voice;
+      if(!this.running||this.stopping||this._startCanceled)return true;
+      // Preserve the same input/output AudioContext, including the Android
+      // communication route. Never ask getUserMedia a second time.
+      await this._connectFrom(0);
+    }catch(error){
+      if(this.running&&!this.stopping&&!this._startCanceled)this._terminal("error",error,"翻譯方向切換失敗");
+    }
+    return true;
+  };
+
   LiveSession.prototype.stop=async function(options){
     options=options||{};
     var reason=options.reason||"user-stop";

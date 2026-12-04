@@ -124,8 +124,19 @@ test("corrected transcripts and disposed sessions cannot publish stale translati
 
 test("quick mode switching closes the old session before reopening and uses a dark bottom dock",()=>{
  const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),css=read("web-spa/src/translation/liveTranslation.css");
- assert.match(page,/if\(shouldRestartInterpreter\(live\.state\)\)\{setRestartMode\(next\);await live\.stop\(\)\}\s*reset\(\);setMode\(next\)/);
- assert.match(page,/if\(restartMode===mode&&!active\)\{setRestartMode\(null\);void startLive\(\)\}/);
+ assert.match(page,/const restart=shouldRestartInterpreter\(live\.state\)/);
+ assert.match(page,/switchingRef\.current=true;setSwitching\(true\)/);
+ assert.match(page,/flushSync\(\(\)=>\{reset\(\);setMode\(next\)\}\);\s*if\(!restart\)return;\s*if\(await live\.switchInterpreter\(\)\)return;[\s\S]*?await live\.stop\(\);await live\.start\(\)/);
+ assert.match(page,/finally\{switchingRef\.current=false;setSwitching\(false\)\}/);
+ assert.doesNotMatch(page,/restartMode/);
+ const hook=read("web-spa/src/live/useLiveSession.ts"),transport=read("crew-live.js");
+ assert.match(hook,/memoryConfig=next;translationTargetLanguage=nextTarget/);
+ assert.match(hook,/next\.onSessionStart\?\.\(\);\s*return await session\.switchInterpreter/);
+ assert.match(transport,/if\(!this\.options\.interpreterSwitchable\|\|this\.guestMode\|\|this\.textOnly/);
+ const switcher=transport.slice(transport.indexOf("LiveSession.prototype.switchInterpreter="),transport.indexOf("LiveSession.prototype.stop=async"));
+ assert.match(switcher,/this\._abandonAttempt\(this\.activeAttempt,"interpreter-switch",true\)/);
+ assert.match(switcher,/await this\._connectFrom\(0\)/);
+ assert.doesNotMatch(switcher,/_openMedia\(|_cleanupMedia\(|_requestMicrophone\(/);
  assert.match(page,/<\/main>\s*<footer className="translation-controls">/);
  assert.match(page,/if\(turn\.output\?\.trim\(\)\|\|!turn\.input\?\.trim\(\)\)return/);
  assert.match(css,/\.translation-controls\{[^}]*position:sticky[^}]*background:#000000/);

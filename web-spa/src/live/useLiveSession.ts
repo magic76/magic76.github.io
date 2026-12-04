@@ -88,6 +88,8 @@ export function useLiveSession(config:Config){
  const sessionRef=useRef<LiveSession|null>(null),turnsRef=useRef<LiveTurn[]>([]),savedRef=useRef(false);
  const attemptRef=useRef<LiveAttempt|null>(null),mountedRef=useRef(true);
  const closingRef=useRef<{session:LiveSession;done:Promise<void>}|null>(null);
+ const interpreterSwitcherRef=useRef<(()=>Promise<boolean>)|null>(null);
+ const switchInterpreter=useCallback(async()=>await interpreterSwitcherRef.current?.()??false,[]);
  const closeSession=useCallback((session:LiveSession,reason:string)=>{
   if(closingRef.current?.session===session)return closingRef.current.done;
   const done=session.stop({reason,silentStatus:true,emitTerminal:false})
@@ -232,7 +234,7 @@ export function useLiveSession(config:Config){
   setStatus(textOnly?"正在連線…":"正在準備麥克風…");
   attemptRef.current=attempt;
   const isActive=()=>attempt.active&&attemptRef.current===attempt;
-  const memoryConfig=configRef.current;
+  let memoryConfig=configRef.current;
   const timingRole=textOnly?null:memoryConfig.pageKey==="teacher"?"teacher":memoryConfig.pageKey==="teacher_pronunciation"?"reading":null;
   const clock=()=>{try{return timingRole?performance.now():undefined}catch{return undefined}};
   const startAt=clock();
@@ -349,7 +351,7 @@ export function useLiveSession(config:Config){
      ||configRef.current.pageKey.startsWith("friend-")
       ||configRef.current.pageKey.startsWith("timeline-mira-");
    const interpreterSession=memoryConfig.pageKey==="live-translation";
-   const translationTargetLanguage=interpreterSession&&!grant?memoryConfig.translationTargetLanguage:undefined;
+   let translationTargetLanguage=interpreterSession&&!grant?memoryConfig.translationTargetLanguage:undefined;
    const transcriptionOnly=interpreterSession&&!grant&&memoryConfig.transcriptionOnly===true;
    const rollingCaptionAudio=interpreterSession&&!grant&&memoryConfig.rollingCaptionAudio===true;
    const adminModel=interpreterSession&&!grant?await resolveAdminLiveModel():teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
@@ -411,7 +413,7 @@ export function useLiveSession(config:Config){
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
     manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,
     // The standalone interpreter uses the selected model but never resumes a partial translation.
-    ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
+    ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0,interpreterSwitchable:!grant}:{}),
     ...(adminModel?{models:[adminModel]}:{}),
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(interpreterSession&&!grant&&!translationTargetLanguage&&!transcriptionOnly?{models:["gemini-4-live"]}:{}),
@@ -592,6 +594,20 @@ export function useLiveSession(config:Config){
      }
    });
    sessionRef.current=session;
+   interpreterSwitcherRef.current=interpreterSession&&!grant?async()=>{
+    if(!isActive()||sessionRef.current!==session||!session.ready||!session.switchInterpreter||configRef.current.pageKey!=="live-translation")return false;
+    const next=configRef.current;
+    const nextTarget=next.translationTargetLanguage;
+    const nextVoice=next.interpreterVoiceRoleId
+     ?resolveCharacterVoice("friend:"+next.interpreterVoiceRoleId,next.voice,"gemini-4-live"):next.voice;
+    memoryConfig=next;translationTargetLanguage=nextTarget;
+    pendingCaption.current={};currentCaptionsRef.current=[];setCurrentCaptions([]);setEarlierCaptions([]);
+    turnsRef.current=[];setTurns([]);setInput("");setOutput("");savedRef.current=false;awaitingTutorRef.current=false;
+    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
+    setErrorKind(null);setState("connecting");setStatus("正在切換翻譯方向…");
+    next.onSessionStart?.();
+    return await session.switchInterpreter({system:next.system,voice:nextVoice,translationTargetLanguage:nextTarget});
+   }:null;
    if(grant){
     // The server credential expires after 310s even if the browser suspends timers.
     const lifetime=Date.parse(grant.expiresAt)-Date.parse(grant.issuedAt);
@@ -738,5 +754,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
