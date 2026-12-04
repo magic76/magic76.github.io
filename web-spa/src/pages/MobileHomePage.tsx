@@ -38,7 +38,6 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
  const [activity,setActivity]=useState<FriendActivity|null>(null);
  const [featured,setFeatured]=useState<(typeof GAMES)[number]>("1a2b");
  const [activeSlide,setActiveSlide]=useState(0);
- const [carouselPaused,setCarouselPaused]=useState(false);
  const [carouselHovered,setCarouselHovered]=useState(false);
  const [carouselFocused,setCarouselFocused]=useState(false);
  const carouselRef=useRef<HTMLDivElement>(null);
@@ -49,10 +48,10 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
   const taipeiDay=Math.floor((Date.now()+8*60*60*1000)/86400000);
   setFeatured(GAMES[taipeiDay%GAMES.length]);
  },[]);
- // Hover and focus pause temporarily; manual navigation and explicit pause persist.
+ // Hover and keyboard focus pause temporarily; manual navigation restarts the interval.
  // Reduced-motion users never auto-advance.
  useEffect(()=>{
-  if(carouselPaused||carouselHovered||carouselFocused)return;
+  if(carouselHovered||carouselFocused)return;
   if(!homeMotion)return;
   const mobile=window.matchMedia("(max-width:767px)");
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -65,16 +64,16 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
   },{threshold:0.35});
   observer.observe(element);
   const timer=window.setInterval(()=>{
-   if(onscreen&&document.visibilityState==="visible"&&mobile.matches&&!reduced.matches){
+   if(onscreen&&!startTouch.current&&document.visibilityState==="visible"&&mobile.matches&&!reduced.matches){
     setActiveSlide(previous=>(previous+1)%SLIDES.length);
    }
   },CAROUSEL_INTERVAL_MS);
   return()=>{observer.disconnect();window.clearInterval(timer)};
- },[carouselPaused,carouselHovered,carouselFocused,homeMotion]);
- const manualSlide=(index:number)=>{setCarouselPaused(true);setActiveSlide((index+SLIDES.length)%SLIDES.length)};
+ },[activeSlide,carouselHovered,carouselFocused,homeMotion]);
+ const manualSlide=(index:number)=>{setActiveSlide((index+SLIDES.length)%SLIDES.length)};
  const touchBegin=(event:TouchEvent<HTMLDivElement>)=>{
   const touch=event.touches[0];if(!touch)return;
-  setCarouselPaused(true);ignoreSwipeClick.current=false;
+  ignoreSwipeClick.current=false;
   startTouch.current={x:touch.clientX,y:touch.clientY};
  };
  const touchFinish=(event:TouchEvent<HTMLDivElement>)=>{
@@ -96,8 +95,8 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
  return <div className="crew-mobile-home" data-home-motion={homeMotion?"on":"off"}>
   <div ref={carouselRef} className="cmh-carousel" data-scene={SLIDES[activeSlide]} role="region" aria-roledescription="carousel"
    aria-label={t("showcase29.carousel")} tabIndex={0}
-   onMouseEnter={()=>setCarouselHovered(true)} onMouseLeave={()=>setCarouselHovered(false)}
-   onFocusCapture={()=>setCarouselFocused(true)} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setCarouselFocused(false)}}
+   onPointerEnter={event=>{if(event.pointerType==="mouse")setCarouselHovered(true)}} onPointerLeave={()=>setCarouselHovered(false)}
+   onFocusCapture={event=>setCarouselFocused(event.target.matches(":focus-visible"))} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setCarouselFocused(false)}}
    onKeyDown={event=>{
     if(event.key==="ArrowRight"||event.key==="ArrowLeft"){
      event.preventDefault();manualSlide(activeSlide+(event.key==="ArrowRight"?1:-1));
@@ -212,7 +211,6 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
      className={index===activeSlide?"is-active":""} aria-current={index===activeSlide?"true":undefined}
      aria-label={t("showcase29.slideGo",{number:index+1,label:slide==="zoe"&&resumeFriend?t("layout2.resumeTitle",{name:resumeFriend.name}):t("showcase29.slide"+slide[0].toUpperCase()+slide.slice(1))})}
      onClick={()=>manualSlide(index)}><span aria-hidden="true"/></button>)}
-    <button type="button" className="cmh-carousel-toggle" aria-label={t(carouselPaused?"common:quickWins.playCarousel":"common:quickWins.pauseCarousel")} aria-pressed={carouselPaused} onClick={()=>setCarouselPaused(paused=>!paused)}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{carouselPaused?<path d="m9 5 11 7-11 7Z"/>:<path d="M9 5v14M15 5v14"/>}</svg></button>
    </div>
   </div>
   <DailyTopicCards variant="mobile"/>
