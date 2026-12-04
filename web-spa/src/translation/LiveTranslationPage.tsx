@@ -1,4 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
+import {flushSync} from "react-dom";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -22,7 +23,8 @@ export function LiveTranslationPage(){
  const zh=i18n.language==="zh-TW";
  const label=(traditional:string,english:string)=>zh?traditional:english;
  const [mode,setMode]=useState<"listen"|"speak">("listen");
- const [restartMode,setRestartMode]=useState<"listen"|"speak"|null>(null);
+ const [switching,setSwitching]=useState(false);
+ const switchingRef=useRef(false);
  const [mine,setMine]=useState<LanguageCode>("zh"),[other,setOther]=useState<LanguageCode>("en");
  const [friendId,setFriendId]=useState("zoe");
  const [speechFallback,setSpeechFallback]=useState("");
@@ -59,16 +61,20 @@ export function LiveTranslationPage(){
   }
  });
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
- const switching=restartMode!==null;
  const switchMode=async(next:"listen"|"speak")=>{
-  if(next===mode||switching||live.state==="ending"||live.state==="reporting")return;
-  if(shouldRestartInterpreter(live.state)){setRestartMode(next);await live.stop()}
-  reset();setMode(next);
+  if(next===mode||switchingRef.current||live.state==="ending"||live.state==="reporting")return;
+  const restart=shouldRestartInterpreter(live.state);
+  switchingRef.current=true;setSwitching(true);
+  try{
+   // Commit the new prompt/direction before invoking the session action.
+   flushSync(()=>{reset();setMode(next)});
+   if(!restart)return;
+   if(await live.switchInterpreter())return;
+   // A connection still opening (or an error) has no usable capture graph.
+   // Fall back to the same explicit stop/start sequence as the manual control.
+   await live.stop();await live.start();
+  }finally{switchingRef.current=false;setSwitching(false)}
  };
- const startLive=live.start;
- useEffect(()=>{
-  if(restartMode===mode&&!active){setRestartMode(null);void startLive()}
- },[restartMode,mode,active,startLive]);
  const show=displayedSession===selection;
  const last=live.captionTurns.at(-1);
  const source=show?(listening?[...live.captionTurns.map(t=>t.input),live.input].filter(Boolean).join("\n"):live.input||last?.input||""):"";
