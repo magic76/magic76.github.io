@@ -21,11 +21,11 @@ const CATEGORY_LABELS:Record<string,string>={
  shorts:"Shorts",games:"遊戲",learning:"學習",story:"故事",fortune:"命理",
  worlds:"Town / Magic",mate:"Mate",souls:"Souls",research:"Briefing",circle:"交流圈"
 };
-const CHAT_START=["teacher_conversation_start","friend_conversation_start","timeline_conversation_start","souls_live_connected"];
-const CHAT_SPEECH=["teacher_user_spoke","friend_user_spoke","timeline_user_spoke","souls_user_input"];
-const CHAT_REPLY=["teacher_ai_replied","friend_ai_replied","timeline_ai_replied","souls_ai_replied"];
-const CHAT_ALL_EFFECTIVE=["teacher_conversation","friend_conversation","timeline_conversation","souls_conversation","text_chat_exchange"];
-const CHAT_EFFECTIVE=["teacher_conversation","friend_conversation","timeline_conversation","souls_conversation"];
+const CHAT_START=["teacher_conversation_start","friend_conversation_start","souls_live_connected"];
+const CHAT_SPEECH=["teacher_user_spoke","friend_user_spoke","souls_user_input"];
+const CHAT_REPLY=["teacher_ai_replied","friend_ai_replied","souls_ai_replied"];
+const CHAT_ALL_EFFECTIVE=["teacher_conversation","friend_conversation","souls_conversation","text_chat_exchange"];
+const CHAT_EFFECTIVE=["teacher_conversation","friend_conversation","souls_conversation"];
 const JOURNEY_STAGES=["opened","clicked","started","engaged","returned"] as const;
 
 export const USAGE_CAVEATS=[
@@ -34,7 +34,7 @@ export const USAGE_CAVEATS=[
  "平台分布僅含新版追蹤上線後資料，舊紀錄不回填；跨平台瀏覽器不能相加成真人數。CSV 保持原始事件彙總格式，平台分類請使用 JSON 或複製摘要。",
  "Cloudflare Analytics Engine 可能抽樣，去重數為近似值；不可把每日 users 加總當成期間使用者數。",
  "新版回訪以台灣日期判定，舊版 UTC 回訪不回填；D1／D7 只用完整台灣回訪日與成熟 cohort；JSON／複製摘要提供正式分母與分子，CSV 仍為事件彙總。",
- "類別篩選只影響每日長條；主卡、journey、聊天漏斗和 rows 都是所選期間的完整聚合。一般與入口診斷事件可能重疊，類別事件數不是去重對話數。",
+ "類別篩選只影響每日長條；主卡、journey、聊天漏斗採用現行產品口徑（不含退役 Timeline／Town），rows 保留所選期間原始事件。一般與入口診斷事件可能重疊，類別事件數不是去重對話數。",
  "語音與一般文字聊天有效回合分開追蹤；舊資料未分開追蹤且不回填。home_entry_click 是入口點擊，不是完成對話。",
  "聊天漏斗僅反映語音 Live；chatUsers 含一般文字聊天、朗讀、免費語音及 Shorts 有效事件的去重聯集；有效對話總數只加總一般語音及文字事件，避免與診斷事件重複，新事件自上線後計算。"
 ] as const;

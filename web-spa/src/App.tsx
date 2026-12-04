@@ -32,11 +32,8 @@ const CharacterVoiceAdminPage=lazy(()=>import("./analytics/CharacterVoiceAdminPa
 const UsageDashboardPage=lazy(()=>import("./analytics/UsageDashboardPage").then(m=>({default:m.UsageDashboardPage})));
 const FeedbackInboxPage=lazy(()=>import("./analytics/FeedbackInboxPage").then(m=>({default:m.FeedbackInboxPage})));
 const AccountPage=lazy(()=>withNamespace("voice",import("./pages/AccountPage")).then(m=>({default:m.AccountPage})));const VoiceCreditsPage=lazy(()=>import("./pages/VoiceCreditsPage").then(m=>({default:m.VoiceCreditsPage})));
-const TimelinePage=lazy(()=>import("./timeline/TimelinePage").then(m=>({default:m.TimelinePage})));
 
 
-const TimelineComparePage=lazy(()=>import("./timeline/TimelineComparePage").then(m=>({default:m.TimelineComparePage})));
-const TimelineLivePage=lazy(()=>withNamespace("voice",import("./timeline/TimelineLivePage")).then(m=>({default:m.TimelineLivePage})));
 const FriendsPage=lazy(()=>import("./friends/FriendsPage").then(m=>({default:m.FriendsPage})));const FriendLivePage=lazy(()=>withNamespace("voice",import("./friends/FriendLivePage")).then(m=>({default:m.FriendLivePage})));const FriendGomokuPage=lazy(()=>withNamespace(["voice","games"],import("./games/FriendGomokuPage")).then(m=>({default:m.FriendGomokuPage})));
 const CrewPlayHubPage=lazy(()=>import("./games/CrewPlayHubPage").then(m=>({default:m.CrewPlayHubPage})));
 const CrewPlayGamePage=lazy(()=>withNamespace(["voice","games"],import("./games/CrewPlayGamePage")).then(m=>({default:m.CrewPlayGamePage})));
@@ -159,12 +156,12 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/games/truth-news" element={<Navigate to="/games" replace/>}/>
  <Route path="/games/nonsense" element={<AppChrome product="home"><GameRouteReady/><NonsenseLiveNewsPage/></AppChrome>}/>
 <Route path="/games/:gameId" element={<AppChrome product="home"><GameRouteReady/><CrewPlayGamePage/></AppChrome>}/>
-<Route path="/timeline" element={<AppChrome product="teacher"><TimelinePage/></AppChrome>}/>
+<Route path="/timeline" element={<Navigate to="/explore" replace/>}/>
 <Route path="/timeline/simulate" element={<Navigate to="/games" replace/>}/>
 <Route path="/timeline/observe" element={<Navigate to="/games" replace/>}/>
 <Route path="/timeline/observe/classic" element={<Navigate to="/games" replace/>}/>
- <Route path="/timeline/compare" element={<AppChrome product="teacher"><TimelineComparePage/></AppChrome>}/>
-<Route path="/timeline/live" element={<TimelineLivePage/>}/>
+ <Route path="/timeline/compare" element={<Navigate to="/explore" replace/>}/>
+<Route path="/timeline/live" element={<Navigate to="/explore" replace/>}/>
 <Route path="/teacher/board" element={<TeacherBoardPage/>}/><Route path="/teacher/sync/live" element={<SyncTeacherPage/>}/>
 <Route path="/teacher/live" element={<TeacherLivePage/>}/><Route path="/friend/live" element={<FriendLivePage/>}/>
 <Route path="/story" element={<StoryLayout/>}><Route index element={<StoryShelfPage/>}/><Route path="shelf" element={<StoryShelfPage/>}/><Route path="me" element={<StoryMyPage/>}/><Route path="create" element={<StoryCreatePage/>}/><Route path="edit/:id" element={<StoryEditorPage/>}/><Route path="physical" element={<PhysicalBookPage/>}/><Route path="physical/:id" element={<PhysicalBookPage/>}/><Route path="read/:id" element={<StoryReaderPage/>}/></Route>

@@ -44,11 +44,15 @@ test("time echoes are isolated, consented and only travel to later ages",()=>{
  assert.match(live,/recordTimelineEcho\(age,text,characterId\)/);
  assert.match(live,/persistHistory:false/);
 });
-test("timeline compare entry preserves persona and Live links",()=>{
+test("retired Web Timeline redirects legacy routes while preserving persona links and backup compatibility",()=>{
  const app=read("web-spa/src/App.tsx"),page=read("web-spa/src/timeline/TimelinePage.tsx");
  const compare=read("web-spa/src/timeline/TimelineComparePage.tsx");
- assert.match(app,/path="\/timeline\/compare"/);
- assert.match(app,/path="\/timeline\/live"/);
+ for(const route of ["/timeline","/timeline/compare","/timeline/live"]){
+  assert.ok(app.includes(`path="${route}" element={<Navigate to="/explore" replace/>}`));
+ }
+ assert.doesNotMatch(app,/import\("\.\/timeline\//);
+ const deploy=read("scripts/prepare-cloudflare.mjs");
+ assert.match(deploy,/flatMap\(prefix=>\["\/timeline","\/timeline\/compare","\/timeline\/live"\]/);
  assert.match(page,/timeline\/compare\?character=/);
  assert.match(compare,/\/timeline\/live\?character=/);
  assert.match(read("web-spa/src/lib/backup.ts"),/crew_timeline_/);

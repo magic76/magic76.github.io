@@ -249,8 +249,7 @@ const privatePaths=[
  ...["practice","fortune","shorts","friends","roles","learn","tutor","me","vocabulary","course","pronunciation","pronunciation-practice","textbook","phrasebook","reports","memory","reading-library","irregular-verbs","level-check","workplace-english","english-games","english-tools"].map(s=>"/teacher/"+s),
  ...["shelf","me","create","physical","live"].map(s=>"/story/"+s),
  ...["history","reading","live"].map(s=>"/fortune/"+s),
- ...["gomoku"].map(s=>"/games/"+s),
- "/timeline","/timeline/compare","/timeline/live"
+ ...["gomoku"].map(s=>"/games/"+s)
 ];
 const privatePatterns=["/story/edit/*","/story/read/*","/story/physical/*","/briefing/*"];
 const privateShell=viteHtml.replace("<title>Crew</title>","<title>Koolo · Interactive App</title>");
@@ -296,6 +295,7 @@ for(const prefix of ["","/en"]){
 // Use two exact-depth placeholder rules; /en/research/ hub remains untouched.
 // Cloudflare Pages _redirects supports these dynamic placeholder 301 rules.
 const rules=[
+ ...["","/en"].flatMap(prefix=>["/timeline","/timeline/compare","/timeline/live"].flatMap(route=>[prefix+route+" "+prefix+"/explore/ 301",prefix+route+"/ "+prefix+"/explore/ 301"])),
  "/temp.html / 301",
  "/legacy-connect4.html /games/connect4 301",
  "/games/truth-news /games/ 301",

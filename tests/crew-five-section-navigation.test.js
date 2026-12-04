@@ -40,11 +40,12 @@ test("new sections link to existing real screens and preserve the main Shorts fe
  const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  const home=read("web-spa/src/pages/HomePage.tsx");
  for(const url of ["/teacher/shorts","/chat","/friend/live?id=",
-                   "/fortune","/timeline","/games","/story",
+                   "/fortune","/games","/story",
                    "/learn","/teacher/learn","/teacher/textbook",
                    "/teacher/me","/fortune/history","/story/me","/settings"]){
   assert.ok(hub.includes(url),"Missing existing route "+url);
  }
+ assert.doesNotMatch(hub,/to:"\/timeline"/);
  assert.match(home,/<HomeShortsPreview\b/);
 });
 
