@@ -39,6 +39,16 @@ test("Update notice is dismissible per build while manual update remains in Sett
  assert.match(css,/white-space: nowrap/);
  assert.match(version,/outdated && <button[^>]+onClick=\{refreshCrewBuild\}/);
 });
+test("Update notice stays right aligned with two visibly distinct touch controls",()=>{
+ const css=read("web-spa/src/components/crew-update-notice.css");
+ const notice=css.match(/^\.crew-update-notice \{([^}]+)\}/m)?.[1]??"";
+ const button=css.match(/^\.crew-update-notice button \{([^}]+)\}/m)?.[1]??"";
+ const later=css.match(/^\.crew-update-notice \.crew-update-later \{([^}]+)\}/m)?.[1]??"";
+ assert.match(notice,/right: max\(12px, env\(safe-area-inset-right, 0px\)\)/);
+ assert.doesNotMatch(notice,/margin-inline: auto|inset-inline:/);
+ assert.match(button,/background: #5145c5;\s+color: #fff;/);
+ assert.match(later,/width: 44px;[\s\S]+border: 1px solid[\s\S]+background: var\(--surface-alt,/);
+});
 test("Usage journey consists only of private, per-period distinct browser aggregates",()=>{
  const api=read("functions/api/usage/report.ts");
  const ui=read("web-spa/src/analytics/UsageDashboardPage.tsx");
