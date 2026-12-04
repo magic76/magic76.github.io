@@ -23,7 +23,7 @@ export function useAiTalkAvailability(){
 export function AiTalkLabEntry({locale}:{locale:string}){
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  return <Link className="crew-section-card crew-learn-tool" to="/lab/ai-talk">
-  <span className="crew-section-card-icon"><Icon name="chat"/></span>
-  <span className="crew-section-card-copy"><strong>{zh?"你來評評理":ja?"あなたはどう思う？":"What do you think?"}</strong><small>{zh?"雙 AI 討論 · 英文口說":ja?"2人のAIと英語で意見交換":"Discuss different opinions in English"}</small></span>
+  <span className="crew-section-card-icon"><Icon name="messages-square"/></span>
+  <span className="crew-section-card-copy"><strong>{zh?"雙 AI 對談":ja?"2人のAIと会話":"Dual AI conversation"}</strong><small>{zh?"先聽，再加入對話":ja?"聞いてから会話に参加":"Listen, then join the conversation"}</small></span>
  </Link>;
 }

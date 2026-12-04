@@ -22,7 +22,7 @@ import "./aiTalk.css";
 
 export function AiTalkLab(){
  const access=useAiTalkAvailability();
- return access.allowed?<Playground admin={access.admin}/>:<main className="ai-talk-lab ai-talk-setup"><Link to="/learn">‹ 學習</Link><h1>你來評評理</h1><p role="status">{access.checking?"確認可用服務…":"免費試用目前無法使用。你可以設定自己的 Gemini API Key。"}</p>{!access.checking&&<Link to="/account?returnTo=%2Flab%2Fai-talk#settings-gemini">設定 Key</Link>}</main>;
+ return access.allowed?<Playground admin={access.admin}/>:<main className="ai-talk-lab ai-talk-setup"><Link to="/learn">‹ 學習</Link><h1>雙 AI 對談</h1><p role="status">{access.checking?"確認可用服務…":"免費試用目前無法使用。你可以設定自己的 Gemini API Key。"}</p>{!access.checking&&<Link to="/account?returnTo=%2Flab%2Fai-talk#settings-gemini">設定 Key</Link>}</main>;
 }
 const teacherRoles=TEACHER_PROFILES.map(profile=>({key:"teacher:"+profile.id,kind:"teacher" as const,name:profile.name,title:profile.title,voice:defaultActorVoice("teacher",profile),personality:profile.personaPrompt,avatar:profile.avatar,profile}));
 const friendRoles=CREW_FRIENDS.map(profile=>({key:"friend:"+profile.id,kind:"friend" as const,name:profile.name,title:profile.titleZh,voice:defaultActorVoice("friend",profile),personality:profile.personality+" "+profile.interaction,avatar:profile.avatar,profile}));
@@ -33,6 +33,8 @@ function Playground({admin}:{admin:boolean}){
  const [practice,setPractice]=useState<"debate"|"guided"|"free">("debate");
  const guided=practice!=="free";
  const isDebate=practice==="debate";
+ const listening=practice==="free";
+ const [joinPending,setJoinPending]=useState(false);
  const [debate,setDebate]=useState("late");
  const [customTopic,setCustomTopic]=useState("");
  const [screen,setScreen]=useState<"setup"|"call">("setup");
@@ -41,7 +43,7 @@ function Playground({admin}:{admin:boolean}){
  const translationJob=useRef<AbortController|null>(null);
  const translationEnabled=useRef(true);
  const requestTranslation=useRef<((line:Line)=>void)|null>(null);
- const [scenario,setScenario]=useState("weekend");
+ const [scenario,setScenario]=useState("restaurant");
  const [prompt,setPrompt]=useState<Round|null>(null);
  const [answer,setAnswer]=useState("");
  const [captureReady,setCaptureReady]=useState(false);
@@ -69,10 +71,15 @@ function Playground({admin}:{admin:boolean}){
  const active=status!=="idle";
  const roles=ids.map(id=>allRoles.find(role=>role.key===id)??teacherRoles[0]);
  const selectedDebate=debateFor(debate,customTopic);
- const heading=isDebate?"你來評評理":guided?"引導式英文口說":"雙 AI 自由對談";
+ const heading=isDebate?"你來評評理":guided?"三人情境會話":"沉浸式聽力";
  const subject=isDebate?selectedDebate?.title||"自訂話題":guided?SCENARIOS.find(item=>item.id===scenario)?.title||"英文口說":topic;
  const validSelection=!active&&ids[0]!==ids[1]&&(isDebate?Boolean(selectedDebate):admin&&(guided||Boolean(topic.trim())));
  const readyToStart=hasKey&&validSelection&&!guestPreparing;
+ function selectPractice(next:typeof practice){
+  if(next!=="debate"&&(!admin||!hasKey))return;
+  setPractice(next);setNotice("");
+  const enabled=next!=="free";translationEnabled.current=enabled;setTranslation(enabled);
+ }
  function closePlayback(){
   window.clearTimeout(drainTimer.current);
   const ctx=playback.current;
@@ -133,10 +140,10 @@ function Playground({admin}:{admin:boolean}){
   const guestTranslate=grant?discussionTranslator(grant,translations.signal):null;
   function translateLine(line:Line){
    const {id,name,text}=line;
-   if(translations.signal.aborted||generation.current.value!==token||!guided||!text.trim()||name==="你"||requested.has(id)||line.translation)return;
+   if(translations.signal.aborted||generation.current.value!==token||!text.trim()||name==="你"||requested.has(id)||line.translation)return;
    requested.add(id);
    const apply=(patch:Partial<Line>)=>{if(!translations.signal.aborted&&generation.current.value===token)setLines(old=>old.map(item=>item.id===id?{...item,...patch}:item))};
-   void (guestTranslate?guestTranslate(text):translateCallSentence(text,"English","zh-TW",()=>{},translations.signal)).then(value=>apply({translation:value})).catch(()=>apply({translationFailed:true}));
+   void (guestTranslate?guestTranslate(text):translateCallSentence(text,listening?"the spoken language (detect automatically)":"English","zh-TW",()=>{},translations.signal)).then(value=>apply({translation:value})).catch(()=>apply({translationFailed:true}));
   }
   requestTranslation.current=translateLine;
   function appendLine(name:string,text:string,interrupted=false){
@@ -146,7 +153,7 @@ function Playground({admin}:{admin:boolean}){
    if(translationEnabled.current)translateLine(line);
   }
   followLatest.current=true;setShowHints(false);setScreen("call");
-  setStatus("connecting");setNotice("");setLines([]);setPartial("");setSpeaker(-1);setSeconds(0);setConnections([false,false]);setPrompt(null);setAnswer("");setLearnerTurns(0);setCaptureReady(false);
+  setStatus("connecting");setNotice("");setLines([]);setPartial("");setSpeaker(-1);setSeconds(0);setConnections([false,false]);setPrompt(null);setAnswer("");setLearnerTurns(0);setCaptureReady(false);setJoinPending(false);
   started.current=Date.now();
   try{
    const ctx=preparedContext??new AudioContext();
@@ -162,7 +169,7 @@ function Playground({admin}:{admin:boolean}){
    const limitMs=grant?Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now()):LIMIT_MS;
    if(!Number.isFinite(limitMs)||limitMs<=0)throw Error("Expired discussion grant");
    const scheduledSources=new Set<AudioBufferSourceNode>();
-   const live=new TalkSession({key,model:selectedModel,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:selectedRoles},{
+   const live=new TalkSession({key,model:selectedModel,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,listening,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:selectedRoles},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
     socket:(keyValue,socketModel,index)=>{
      const credential=grant?(index===0?grant.token:grant.partnerToken):keyValue;
@@ -170,7 +177,7 @@ function Playground({admin}:{admin:boolean}){
      const ws=new WebSocket(url+encodeURIComponent(credential));
      ws.binaryType="arraybuffer";return ws;
     },
-    state:(value,index)=>{if(generation.current.value===token){setStatus(value);setSpeaker(index);setPartial("")}},
+    state:(value,index)=>{if(generation.current.value===token){setStatus(value);if(value==="waiting")setJoinPending(false);setSpeaker(index);setPartial("")}},
     connection:(index,ready)=>{if(generation.current.value===token)setConnections(old=>old.map((v,i)=>i===index?ready:v))},
     transcript:(_index,text)=>{if(generation.current.value===token)setPartial(text)},
     play:samples=>{
@@ -254,9 +261,14 @@ function Playground({admin}:{admin:boolean}){
  };
  const clock=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
  if(screen==="setup")return <main className="ai-talk-lab ai-talk-setup">
-  <header className="ai-talk-setup-head"><Link to="/learn" className="ai-talk-back">‹ 學習</Link><h1>{heading}</h1><p>兩位 AI、不同觀點。先聽他們怎麼說，再分享你的想法。</p></header>
+  <header className="ai-talk-setup-head"><Link to="/learn" className="ai-talk-back">‹ 學習</Link><h1>雙 AI 對談</h1><p>先聽兩位 AI 自然對話，再依你的節奏加入。</p></header>
   {notice&&<p className="ai-talk-key" role="status">{notice}</p>}
   <fieldset className="ai-talk-setup-fields" disabled={guestPreparing}>
+  <section className="ai-talk-setup-section" aria-label="練習方式"><h2>想怎麼練習？</h2>
+   <div className="ai-talk-topic-list" role="group" aria-label="練習模式">
+    {([{id:"debate",title:"你來評評理",desc:"聽不同觀點，再分享你的想法"},{id:"free",title:"沉浸式聽力",desc:"自然對談，想說時再加入"},{id:"guided",title:"三人情境會話",desc:"聽示範，在生活情境中開口"}] as const).map(item=><button type="button" key={item.id} aria-pressed={practice===item.id} disabled={item.id!=="debate"&&(!admin||!hasKey)} onClick={()=>selectPractice(item.id)}><span><strong>{item.title}</strong><br/><small>{item.desc}{item.id!=="debate"&&(!admin||!hasKey)?" · 管理員 BYOK 測試":""}</small></span><span aria-hidden="true">{practice===item.id?"✓":"○"}</span></button>)}
+   </div>
+  </section>
   <section className="ai-talk-setup-section" aria-label="選擇角色"><h2>今天想跟誰聊？</h2>
    <div className="ai-talk-roles">{roles.map((role,index)=><section key={index}>
     {avatar(index)}<strong>{role.name}</strong><small>{role.kind==="teacher"?"AI 老師":"AI 朋友"} · {role.title}</small>
@@ -272,13 +284,12 @@ function Playground({admin}:{admin:boolean}){
     <button type="button" aria-pressed={debate==="custom"} onClick={()=>setDebate("custom")}><span>＋ 自訂話題</span><span aria-hidden="true">{debate==="custom"?"✓":"○"}</span></button>
    </div>{debate==="custom"&&<label className="ai-talk-custom"><span>你想討論什麼？（中文或英文）</span><textarea value={customTopic} maxLength={CUSTOM_TOPIC_LIMIT} rows={2} onChange={e=>setCustomTopic(e.target.value)} placeholder="例如：AI 會不會取代人類的工作？"/><small>{customTopic.length}/{CUSTOM_TOPIC_LIMIT}</small></label>}</>:guided?<label>練習情境<select value={scenario} onChange={e=>setScenario(e.target.value)}>{SCENARIOS.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>:<label>主題與語言<textarea value={topic} maxLength={500} onChange={e=>setTopic(e.target.value)} rows={2}/></label>}
   </section>
-  {guided&&<label className="ai-talk-translation-toggle"><input type="checkbox" checked={translation} onChange={toggleTranslation}/> 顯示繁體中文翻譯</label>}
+  {<label className="ai-talk-translation-toggle"><input type="checkbox" checked={translation} onChange={toggleTranslation}/> 顯示繁體中文翻譯</label>}
   {admin&&hasKey&&<details className="ai-talk-advanced"><summary>進階設定</summary><div className="ai-talk-options">
-   <label>練習模式<select value={practice} onChange={e=>setPractice(e.target.value as typeof practice)}><option value="debate">你來評評理</option><option value="guided">引導式英文口說</option><option value="free">雙 AI 自由對談</option></select></label>
    <p className="ai-talk-note">管理員 BYOK 測試：最多 {LIMIT_MS/1000} 秒或 {MAX_TURNS} 次 AI 發言。兩條連線使用 Gemini API 額度；翻譯另使用文字 API。不使用免費額度，字幕不儲存。離開頁面或切到背景會停止。</p>
   </div></details>}
   </fieldset>
-  {hasKey?<button className="btn ai-talk-start" disabled={!readyToStart} onClick={()=>void start()}>{isDebate?"加入討論":guided?"開始練習":"開始對談"}</button>:isDebate?<GuestDiscussionStarter disabled={!validSelection} onBusy={setGuestPreparing} onGrant={start}/>:<p role="status">這個實驗模式需要個人 Key。<button type="button" className="btn secondary" onClick={()=>setPractice("debate")}>返回評評理</button></p>}
+  {hasKey?<button className="btn ai-talk-start" disabled={!readyToStart} onClick={()=>void start()}>{isDebate?"加入討論":guided?"開始練習":"開始聽力"}</button>:isDebate?<GuestDiscussionStarter disabled={!validSelection} onBusy={setGuestPreparing} onGrant={start}/>:<p role="status">這個實驗模式需要個人 Key。<button type="button" className="btn secondary" onClick={()=>selectPractice("debate")}>返回評評理</button></p>}
  </main>;
  return <main className="ai-talk-lab ai-talk-call">
   <header className="ai-talk-call-head">
@@ -300,12 +311,13 @@ function Playground({admin}:{admin:boolean}){
   </section>
   <section className="ai-talk-dock" aria-label="對談控制">
    {notice&&<p className="ai-talk-notice" role="status">{notice==="手動結束"?"對談已結束":notice==="180-second limit"||notice==="20-turn limit"||notice==="Guided practice complete"?"本次練習已完成":notice}</p>}
-   <div className="ai-talk-call-status" role="status">{status==="connecting"?"正在連線":status==="talking"?(isDebate?"聽聽兩位 AI 怎麼說，也可以隨時插話":"聽聽兩位 AI 怎麼說"):status==="interrupting"?"等待 AI 接續對談":status==="waiting"?"輪到你分享想法":status==="recording"?(captureReady?"錄音中，說完後送出":"正在開啟麥克風"):`已結束 · 你回答了 ${learnerTurns} 次`}</div>
-   {guided&&(isDebate?active&&status!=="connecting":status==="waiting")&&<form className="ai-talk-answer" onSubmit={e=>{e.preventDefault();const live=session.current;if(live&&(isDebate?live.submitInterruptionText(answer):live.submitText(answer)))setAnswer("")}}><input aria-label="文字回答" placeholder={isDebate?"輸入想法，隨時加入討論…":"或輸入你的想法…"} value={answer} maxLength={500} onChange={e=>setAnswer(e.target.value)} disabled={status==="recording"||status==="interrupting"}/><button type="submit" disabled={!answer.trim()||(status!=="waiting"&&!(isDebate&&status==="talking"))}>送出</button></form>}
+   <div className="ai-talk-call-status" role="status">{status==="connecting"?"正在連線":status==="talking"?(isDebate?"聽聽兩位 AI 怎麼說，也可以隨時插話":listening&&joinPending?"等待自然停頓，接著換你說":"聽聽兩位 AI 怎麼說"):status==="interrupting"?"等待 AI 接續對談":status==="waiting"?"輪到你分享想法":status==="recording"?(captureReady?"錄音中，說完後送出":"正在開啟麥克風"):`已結束 · 你回答了 ${learnerTurns} 次`}</div>
+   {(isDebate?active&&status!=="connecting":status==="waiting")&&<form className="ai-talk-answer" onSubmit={e=>{e.preventDefault();const live=session.current;if(live&&(isDebate?live.submitInterruptionText(answer):live.submitText(answer)))setAnswer("")}}><input aria-label="文字回答" placeholder={isDebate?"輸入想法，隨時加入討論…":"或輸入你的想法…"} value={answer} maxLength={500} onChange={e=>setAnswer(e.target.value)} disabled={status==="recording"||status==="interrupting"}/><button type="submit" disabled={!answer.trim()||(status!=="waiting"&&!(isDebate&&status==="talking"))}>送出</button></form>}
    <div className="ai-talk-controls">
-    {guided&&<button type="button" className="ai-talk-control" aria-pressed={translation} onClick={toggleTranslation}><span aria-hidden="true">譯</span><small>{translation?"翻譯開":"翻譯關"}</small></button>}
-    {guided&&active&&<button type="button" className="ai-talk-control ai-talk-mic" disabled={status!=="waiting"&&!(isDebate&&status==="talking")&&(status!=="recording"||!captureReady)} onClick={()=>status==="recording"?finishRecording():void record()}><span aria-hidden="true">{status==="recording"?"✓":<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg>}</span><small>{status==="recording"?"說完送出":isDebate&&status==="talking"?"插話":"開口回答"}</small></button>}
-    {guided&&active&&<button type="button" className="ai-talk-control" disabled={status!=="waiting"&&status!=="recording"} onClick={()=>status==="recording"?session.current?.cancelLearner():session.current?.skipLearner()}><span aria-hidden="true">{status==="recording"?"×":"▷"}</span><small>{status==="recording"?"取消錄音":"繼續聽"}</small></button>}
+    {<button type="button" className="ai-talk-control" aria-pressed={translation} onClick={toggleTranslation}><span aria-hidden="true">譯</span><small>{translation?"翻譯開":"翻譯關"}</small></button>}
+    {listening&&active&&status==="talking"&&<button type="button" className="ai-talk-control" disabled={joinPending} onClick={()=>{if(session.current?.requestLearnerTurn())setJoinPending(true)}}><span aria-hidden="true">＋</span><small>{joinPending?"準備加入":"加入對話"}</small></button>}
+    {active&&(!listening||status==="waiting"||status==="recording")&&<button type="button" className="ai-talk-control ai-talk-mic" disabled={status!=="waiting"&&!(isDebate&&status==="talking")&&(status!=="recording"||!captureReady)} onClick={()=>status==="recording"?finishRecording():void record()}><span aria-hidden="true">{status==="recording"?"✓":<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg>}</span><small>{status==="recording"?"說完送出":isDebate&&status==="talking"?"插話":"開口回答"}</small></button>}
+    {active&&(!listening||status==="waiting"||status==="recording")&&<button type="button" className="ai-talk-control" disabled={status!=="waiting"&&status!=="recording"} onClick={()=>status==="recording"?session.current?.cancelLearner():session.current?.skipLearner()}><span aria-hidden="true">{status==="recording"?"×":"▷"}</span><small>{status==="recording"?"取消錄音":"繼續聽"}</small></button>}
     <button type="button" className="ai-talk-control ai-talk-end" onClick={active?stop:returnToSetup}><span aria-hidden="true">{active?"■":"‹"}</span><small>{active?"結束":"返回設定"}</small></button>
    </div>
   </section>

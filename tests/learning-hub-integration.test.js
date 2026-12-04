@@ -24,7 +24,7 @@ test("study navigation keeps original routes and shares the same collection",()=
  const rendered=hub.slice(hub.indexOf('return <section className="crew-learn-tools"'));
  assert.doesNotMatch(hub,/topicHeading|crew-learn-secondary-links/);
  assert.doesNotMatch(hub,/debateAllowed|useAiTalkLabAccess|useAiTalkAvailability/);
- const ai=rendered.indexOf("跟 AI 老師學習"),study=rendered.indexOf("學習教材"),mine=rendered.indexOf("我的學習");
+ const ai=rendered.indexOf("跟 AI 一起學習"),study=rendered.indexOf("學習教材"),mine=rendered.indexOf("我的學習");
  assert.ok(ai>=0&&study>ai&&mine>study);
  assert.equal((rendered.match(/<h2>/g)||[]).length,3);
  assert.match(rendered,/englishSelfStudy&&<Link[^>]+to="\/teacher\/scenarios"/);
@@ -32,7 +32,7 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.match(read("teacher/EnglishScenariosPage.tsx"),/to="\/teacher\/course"/);
  assert.match(rendered,/crew-learn-teacher-shortcuts/);
  assert.doesNotMatch(rendered,/DailySelfStudyPanel|crew-learn-daily-speaking/);
- for(const heading of ["跟 AI 老師學習","學習教材","我的學習"])assert.ok(rendered.includes(heading));
+ for(const heading of ["跟 AI 一起學習","學習教材","我的學習"])assert.ok(rendered.includes(heading));
  assert.doesNotMatch(hub,/免費專題教室|免費自主練習|Free topic lessons|Free self-study/);
  assert.match(rendered,/\{structuredCourses\}/);
  assert.match(rendered,/tool\.to!=="\/teacher\/textbook"&&tool\.to!=="\/teacher\/pronunciation"/);
@@ -44,11 +44,11 @@ test("study navigation keeps original routes and shares the same collection",()=
 test("learning hub exposes Japanese UI copy without changing study routes",()=>{
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
  assert.match(hub,/ja=locale\.startsWith\("ja"\)/);
- for(const label of ["AI講師と学ぶ","学習教材","英文法","ライティング・投稿","マイ学習","シーン別英会話","単語の成り立ち","保存した教材と復習"])assert.ok(hub.includes(label),label);
+ for(const label of ["AIと一緒に学ぶ","学習教材","英文法","ライティング・投稿","マイ学習","シーン別英会話","単語の成り立ち","保存した教材と復習"])assert.ok(hub.includes(label),label);
  assert.ok(section.includes("単語・フレーズ"));
  assert.ok(read("teacher/VocabularyPage.tsx").includes("間違えやすい英単語"));
  const debate=read("labs/AiTalkLabEntry.tsx");
- for(const label of ["あなたはどう思う？","2人のAIと英語で意見交換"])assert.ok(debate.includes(label),label);
+ for(const label of ["2人のAIと会話","聞いてから会話に参加"])assert.ok(debate.includes(label),label);
  for(const [file,label] of [["TopicCourseMaterial.tsx","解答例を見る"],["EnglishScenariosPage.tsx","会話をすべて再生"],["ConfusingWordsPage.tsx","使い分け"],["SelfStudyQuiz.tsx","次の問題"],["WritingPracticePanel.tsx","セルフチェック"],["ReadingLibraryPage.tsx","この教材で音読する"]])assert.ok(read("teacher/"+file).includes(label),file);
 });
 

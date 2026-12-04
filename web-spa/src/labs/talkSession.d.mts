@@ -5,7 +5,7 @@ export const MODELS:readonly string[];
 export type Role={kind:"teacher"|"friend";name:string;voice:string;personality:string};
 export type ScenePlan={context:string;steps:{actor:number;instruction:string}[]};
 export class TalkSession {
- constructor(options:{key:string;model:string;roles:[Role,Role]|[Role,Role,Role];topic:string;guided?:boolean;scenario?:string;debate?:string;customTopic?:string;limitMs?:number;scene?:ScenePlan},deps:{
+ constructor(options:{key:string;model:string;roles:[Role,Role]|[Role,Role,Role];topic:string;guided?:boolean;listening?:boolean;scenario?:string;debate?:string;customTopic?:string;limitMs?:number;scene?:ScenePlan},deps:{
   now:()=>number;
   timer:(fn:()=>void,ms:number)=>number;
   clear:(id:number|undefined)=>void;
@@ -24,6 +24,7 @@ export class TalkSession {
   cancelCapture?:()=>void;
  });
  start():void;
+ requestLearnerTurn():boolean;
  holdLearner():boolean;
  cancelLearner():void;
  skipLearner():void;
