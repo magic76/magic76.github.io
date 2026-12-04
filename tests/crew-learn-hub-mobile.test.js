@@ -164,3 +164,16 @@ test("learning hub defers heavy progress and course recommendation without the r
  assert.match(extras,/useEffect\(\(\)=>\{[\s\S]*?import\("\.\.\/teacher\/courseProgress"\)/);
  assert.doesNotMatch(extras,/DailySelfStudyPanel|crew-learn-daily-speaking/);
 });
+
+test("first speaking entry and core tools do not wait for optional picker, lesson translations or recommendations",()=>{
+ const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
+ assert.match(card,/const TeacherProfilePicker=lazy\(\(\)=>import\("\.\/TeacherProfilePicker"\)/);
+ assert.match(card,/\{picker&&<Suspense[^>]*[\s\S]*?<TeacherProfilePicker onClose=\{closePicker\}\/>/);
+ assert.match(card,/<Link className="crew-learn-teacher-start" to=\{startPath\}>\s*<Icon name="mic"\/>/);
+ assert.match(card,/try\{setScene\(localStorage\.getItem/);
+ assert.doesNotMatch(extras,/useRouteNamespace\("lesson"\)|if\(!ready\)return null|from "\.\.\/teacher\/courseLocale"/);
+ assert.match(extras,/Promise\.all\(\[import\("\.\.\/teacher\/courseProgress"\),import\("\.\.\/teacher\/courseLocale"\)\]\)/);
+ const rendered=extras.slice(extras.indexOf('return <section className="crew-learn-tools"'));
+ assert.ok(rendered.indexOf('crew-learn-teacher-shortcuts')<rendered.indexOf('{structuredCourses}'));
+ assert.match(rendered,/to="\/teacher\/live"/);
+});
