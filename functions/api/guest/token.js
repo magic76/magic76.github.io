@@ -1,7 +1,8 @@
 import {appendLearningFeedbackTool} from "../../../web-spa/src/live/learningFeedback.mjs";
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
 import {quotaV2,readFreeQuotaPolicy,freeQuotaDay,reserveVoiceCapacity,releaseVoiceCapacity,reserveGuestVoice,releaseGuestVoice,GUEST_VOICE_LIMIT} from "../../../server/free-quota.mjs";
-import {readVoiceWindow,resumableUntil,beginVoiceWindow,publishVoiceWindow,abandonVoiceWindow,reserveVoiceReissue} from "../../../server/voice-trial-window.mjs";
+import {readVoiceWindow,resumableUntil,beginVoiceWindow,publishVoiceWindow,abandonVoiceWindow,reserveVoiceReissue,MAX_VOICE_REISSUES} from "../../../server/voice-trial-window.mjs";
+import {validInterpreterMode,interpreterModel,signInterpreterProof,verifyInterpreterProof} from "../../../server/interpreter-trial.mjs";
 const json=(value,status=200)=>new Response(JSON.stringify(value),{
  status,headers:{"content-type":"application/json;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}
 });
@@ -128,9 +129,9 @@ export async function onRequestGet({request,env}){
     const hash=await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
     const claim=await env.CREW_AUTH_DB.prepare("SELECT used FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(hash,freeQuotaDay()).first();
     const resumeUntil=resumableUntil(await readVoiceWindow(env.CREW_AUTH_DB,"guest:"+hash));
-    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,trial:{used:Math.min(GUEST_VOICE_LIMIT,Number(claim?.used)||0),limit:GUEST_VOICE_LIMIT,...(resumeUntil?{resumeUntil}:{})}});
+    return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,interpreterEnabled:true,trial:{used:Math.min(GUEST_VOICE_LIMIT,Number(claim?.used)||0),limit:GUEST_VOICE_LIMIT,...(resumeUntil?{resumeUntil}:{})}});
    }
-   return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS});
+   return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,interpreterEnabled:true});
   }catch{return disabled()}
  }
  // Anonymous D1 claims are one use per rolling window. Never guess when the
@@ -198,11 +199,11 @@ export function guestTeacherVisualTools(mode){
 function guestTeacherVisualRequested(input,env){
  return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course","reading"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
-async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline){
+async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline,interpreter){
  const baseTools=friendMemory===true?GUEST_FRIEND_MEMORY_TOOLS:guestTeacherVisualTools(teacherVisual);
  const body={
   uses:1,
-  expireTime:deadline?new Date(deadline+10000).toISOString():discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
+  expireTime:interpreter?new Date(deadline||now+SESSION_SECONDS*1000).toISOString():deadline?new Date(deadline+10000).toISOString():discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
   newSessionExpireTime:deadline?new Date(Math.min(now+30000,deadline)).toISOString():new Date(now+30000).toISOString(),
   // Official AuthToken wire fields. Mask only these fields: client owns role, voice
   // and transcription, but cannot select a different model or paid tools.
@@ -213,6 +214,15 @@ async function mintToken(key,now,friendMemory=false,learningFeedback=false,teach
   },
   fieldMask:"model,generationConfig.responseModalities,tools"
  };
+ if(interpreter){
+  // Constrain the credential to exactly one allowlisted model, modality, and no tools.
+  body.bidiGenerateContentSetup.model="models/"+interpreterModel(interpreter);
+  body.bidiGenerateContentSetup.tools=[];
+  if(interpreter!=="speak"){
+   body.bidiGenerateContentSetup.generationConfig.translationConfig={targetLanguageCode:interpreter,echoTargetLanguage:false};
+   body.fieldMask+=",generationConfig.translationConfig";
+  }
+ }
  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/auth_tokens",{
   method:"POST",headers:{"x-goog-api-key":key,"content-type":"application/json"},
   body:JSON.stringify(body),signal:AbortSignal.timeout(10000)
@@ -256,6 +266,7 @@ export async function memberTicket(raw,secret){
  }catch{return null}
 }
 async function issueMemberTrial(input,env,discussion=false,issueTextSession){
+ const interpreter=input.interpreter;
  const friendMemory=guestFriendMemoryRequested(input,env),learningFeedback=guestLearningFeedbackRequested(input,env),teacherVisual=guestTeacherVisualRequested(input,env);
  const member=await memberTicket(input.authTicket,env.CREW_GUEST_TICKET_SECRET);
  if(!member)return json({error:"Sign-in required",code:"SIGNIN_REQUIRED"},401);
@@ -281,10 +292,10 @@ async function issueMemberTrial(input,env,discussion=false,issueTextSession){
   reserved=true;
   const issuedAt=Date.now();
   if(discussion){const grant=await mintDiscussionGrant(env,issuedAt,issueTextSession,member);minted=true;return json(grant);}
-  const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual);
+  const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual,false,undefined,interpreter);
   minted=true;
-  return json({token,model:LIVE_MODEL,seconds:SESSION_SECONDS,...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{}),
-   issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+310000).toISOString()});
+  return json({token,model:interpreter?interpreterModel(interpreter):LIVE_MODEL,seconds:SESSION_SECONDS,...(interpreter?{interpreterMode:interpreter}:{}),...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{}),
+   issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+(interpreter?300000:310000)).toISOString()});
  }catch{return json({error:"Guest trial temporarily unavailable"},503)}
  finally{
   // If provisioning failed, release the quota, but never reuse a ticket nonce.
@@ -296,7 +307,7 @@ async function issueMemberTrial(input,env,discussion=false,issueTextSession){
  }
 }
 
-async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,issueTextSession){
+async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,issueTextSession,interpreter){
  const db=env.CREW_AUTH_DB;
  const hash=await fingerprint(request.headers.get("cf-connecting-ip"),request.headers.get("user-agent"),env.GUEST_TURNSTILE_SECRET);
  let claimed=false,minted=false;
@@ -308,16 +319,51 @@ async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learn
   if(limit?.success!==true)return json({code:"DAILY_LIMIT"},429);
   const issuedAt=Date.now();
   if(discussion){const grant=await mintDiscussionGrant(env,issuedAt,issueTextSession,null);minted=true;return json(grant);}
-  const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual);
+  const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual,false,undefined,interpreter);
   minted=true;
-  return json({token,model:LIVE_MODEL,seconds:SESSION_SECONDS,...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{}),issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+310000).toISOString()});
+  return json({token,model:interpreter?interpreterModel(interpreter):LIVE_MODEL,seconds:SESSION_SECONDS,...(interpreter?{interpreterMode:interpreter}:{}),...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{}),issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+(interpreter?300000:310000)).toISOString()});
  }catch{return json({error:"Guest trial temporarily unavailable"},503)}
  finally{
   if(claimed&&!minted)try{await releaseGuestVoice(db,hash,day)}catch{}
  }
 }
-async function issueV2Trial(request,input,env,discussion=false,issueTextSession){
+async function interpreterVisitor(request,env){
+ return fingerprint(request.headers.get("cf-connecting-ip"),request.headers.get("user-agent"),env.GUEST_TURNSTILE_SECRET);
+}
+async function decorateInterpreter(data,request,env,identity,windowId,deadline,reissues){
+ const proof=await signInterpreterProof({identity,visitor:await interpreterVisitor(request,env),windowId,deadline},env.CREW_GUEST_TICKET_SECRET);
+ return {...data,resumeUntil:deadline,interpreterProof:proof,interpreterSwitchesLeft:Math.max(0,MAX_VOICE_REISSUES-reissues)};
+}
+async function issueInterpreterReplacement(request,input,env){
  const db=env.CREW_AUTH_DB,day=freeQuotaDay();
+ let reserved=false,issued=false;
+ try{
+  const visitor=await interpreterVisitor(request,env);
+  const proof=await verifyInterpreterProof(input.interpreterProof,visitor,env.CREW_GUEST_TICKET_SECRET);
+  if(!proof)return json({code:"INTERPRETER_PROOF_INVALID"},403);
+  const policy=await readFreeQuotaPolicy(env);
+  if(!policy.enabled)return json({code:"TEMP_UNAVAILABLE"},503);
+  if(env[MEMBER_SIGNIN_FLAG]==="1"&&!proof.identity.startsWith("member:"))return json({code:"SIGNIN_REQUIRED"},401);
+  const row=await readVoiceWindow(db,proof.identity);
+  if(!row||row.window_id!==proof.windowId||row.deadline!==proof.deadline||!resumableUntil(row))return json({code:"INTERPRETER_SWITCH_LIMIT"},429);
+  if(!await reserveVoiceCapacity(db,day,policy.voiceCap,1))return json({code:"DAILY_LIMIT"},429);
+  reserved=true;
+  if(!await reserveVoiceReissue(db,proof.identity,row))return json({code:"INTERPRETER_SWITCH_LIMIT"},429);
+  const issuedAt=Date.now();
+  if(proof.deadline<=issuedAt+1000)return json({code:"INTERPRETER_SWITCH_LIMIT"},429);
+  const token=await mintToken(selectGuestGeminiKey(env),issuedAt,false,false,undefined,false,proof.deadline,input.interpreter);
+  const remaining=Math.floor((proof.deadline-Date.now())/1000);
+  if(remaining<1)return json({code:"INTERPRETER_SWITCH_LIMIT"},429);
+  issued=true;
+  return json({token,model:interpreterModel(input.interpreter),interpreterMode:input.interpreter,seconds:remaining,
+   issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(proof.deadline).toISOString(),
+   resumeUntil:proof.deadline,interpreterProof:input.interpreterProof,interpreterSwitchesLeft:Math.max(0,MAX_VOICE_REISSUES-row.reissues-1)});
+ }catch{return json({code:"TEMP_UNAVAILABLE"},503)}
+ finally{if(reserved&&!issued)try{await releaseVoiceCapacity(db,day,1)}catch{}}
+}
+
+async function issueV2Trial(request,input,env,discussion=false,issueTextSession){
+ const db=env.CREW_AUTH_DB,day=freeQuotaDay(),interpreter=input.interpreter;
  let reserved=false,issued=false,identity,windowId;
  try{
   const policy=await readFreeQuotaPolicy(env);
@@ -339,19 +385,21 @@ async function issueV2Trial(request,input,env,discussion=false,issueTextSession)
     const issuedAt=Date.now();
     if(deadline<=issuedAt+1000)return json({code:"TEMP_UNAVAILABLE"},503);
     const friendMemory=guestFriendMemoryRequested(input,env),learningFeedback=guestLearningFeedbackRequested(input,env),teacherVisual=guestTeacherVisualRequested(input,env);
-    const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual,false,deadline);
+    const token=await mintToken(selectGuestGeminiKey(env),issuedAt,friendMemory,learningFeedback,teacherVisual,false,deadline,interpreter);
     issued=true;
-    return json({token,model:LIVE_MODEL,seconds:Math.max(1,Math.floor((deadline-issuedAt)/1000)),issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(deadline+10000).toISOString(),resumeUntil:deadline,...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{})});
+    const data={token,model:interpreter?interpreterModel(interpreter):LIVE_MODEL,seconds:Math.max(1,Math.floor((deadline-issuedAt)/1000)),issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(deadline+(interpreter?0:10000)).toISOString(),resumeUntil:deadline,...(interpreter?{interpreterMode:interpreter}:{}),...(friendMemory?{friendMemory:true}:{}),...(learningFeedback?{learningFeedback:true}:{}),...(teacherVisual?{teacherVisual}:{})};
+    return json(interpreter?await decorateInterpreter(data,request,env,identity,row.window_id,deadline,row.reissues+1):data);
    }
    windowId=await beginVoiceWindow(db,identity);
    if(!windowId)return json({code:"TEMP_UNAVAILABLE"},503);
   }
-  const result=isMember?await issueMemberTrial(input,env,discussion,issueTextSession):await issueDailyAnonymousTrial(request,env,day,guestFriendMemoryRequested(input,env),guestLearningFeedbackRequested(input,env),guestTeacherVisualRequested(input,env),discussion,issueTextSession);
+  const result=isMember?await issueMemberTrial(input,env,discussion,issueTextSession):await issueDailyAnonymousTrial(request,env,day,guestFriendMemoryRequested(input,env),guestLearningFeedbackRequested(input,env),guestTeacherVisualRequested(input,env),discussion,issueTextSession,interpreter);
   issued=result.ok;
   if(issued&&windowId){
    const data=await result.json(),deadline=Date.parse(data.issuedAt)+SESSION_SECONDS*1000;
    // A D1 publication failure must not discard an already paid-for credential.
-   try{if(await publishVoiceWindow(db,identity,windowId,deadline))return json({...data,resumeUntil:deadline})}catch{}
+   try{if(await publishVoiceWindow(db,identity,windowId,deadline))return json(interpreter?await decorateInterpreter(data,request,env,identity,windowId,deadline,0):{...data,resumeUntil:deadline})}catch{}
+   // No signed proof if publication failed; a provider credential still has its hard deadline.
    return json(data);
   }
   return result;
@@ -380,6 +428,12 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
   if(raw.length>4096)return json({error:"Request too large"},413);
   input=JSON.parse(raw);
  }catch{return json({error:"Invalid request"},400)}
+ if(input&&Object.prototype.hasOwnProperty.call(input,"interpreter")){
+  if(discussion||!quotaV2(env)||!validInterpreterMode(input.interpreter))return json({code:"INTERPRETER_UNAVAILABLE"},400);
+  if(Object.prototype.hasOwnProperty.call(input,"interpreterProof"))return issueInterpreterReplacement(request,input,env);
+  // Do not allow teacher/friend tools or paid model selection on interpreter tokens.
+  input={...input,role:"interpreter",friendMemory:false,learningFeedback:false,teacherVisual:undefined};
+ }else if(input&&Object.prototype.hasOwnProperty.call(input,"interpreterProof"))return json({code:"INTERPRETER_PROOF_INVALID"},400);
  if(!input||typeof input.challengeToken!=="string"||input.challengeToken.length<10
     ||input.challengeToken.length>2048)return json({error:"Verification required"},400);
  try{

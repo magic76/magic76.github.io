@@ -190,3 +190,54 @@ test("voice restart keeps one personal grant, fixed deadline and global credenti
   assert.equal(sql.prepare("SELECT used FROM crew_guest_usage WHERE user_id=?").get(uid).used,1);
  }finally{globalThis.fetch=oldFetch;Date.now=oldNow;sql.close()}
 });
+
+test("interpreter grants share the charged window, constrain each model and stop after bounded switches",async()=>{
+ const {env,sql,request,ticket}=setup();
+ const oldFetch=globalThis.fetch,oldNow=Date.now;
+ let now=Date.parse("2026-11-24T12:00:00Z"),minted=0,issued=[],captcha=0;
+ Date.now=()=>now;
+ globalThis.fetch=async(url,options)=>{
+  if(String(url).includes("siteverify")){captcha++;return Response.json({success:true,hostname:"www.3sssi.com",action:"crew-guest-trial"})}
+  issued.push(JSON.parse(options.body));
+  return Response.json({name:"ephemeral-interpreter-"+(++minted)});
+ };
+ const call=(body,ip)=>onRequestPost({request:request(body,ip),env});
+ const total=()=>sql.prepare("SELECT used FROM crew_guest_voice_daily WHERE day=?").get(freeQuotaDay())?.used||0;
+ try{
+  assert.equal((await (await onRequestGet({request:request(),env})).json()).interpreterEnabled,true);
+  assert.equal((await call({challengeToken:"test-challenge-token",interpreter:"arbitrary-model"})).status,400);
+  const first=await (await call({challengeToken:"test-challenge-token",interpreter:"zh-Hant",role:"friend",friendMemory:true,learningFeedback:true})).json();
+  assert.equal(first.model,"gemini-4-live-translate");assert.equal(first.seconds,300);
+  assert.equal(first.interpreterSwitchesLeft,2);assert.ok(first.interpreterProof);
+  assert.equal(Date.parse(first.expiresAt),first.resumeUntil);
+  assert.equal(issued[0].uses,1);assert.equal(issued[0].bidiGenerateContentSetup.model,"models/gemini-4-live-translate");
+  assert.deepEqual(issued[0].bidiGenerateContentSetup.tools,[]);
+  assert.deepEqual(issued[0].bidiGenerateContentSetup.generationConfig.translationConfig,{targetLanguageCode:"zh-Hant",echoTargetLanguage:false});
+  assert.match(issued[0].fieldMask,/generationConfig.translationConfig/);
+  assert.equal((await call({interpreter:"speak",interpreterProof:first.interpreterProof},"203.0.113.2")).status,403);
+  assert.equal((await call({interpreter:"speak",interpreterProof:first.interpreterProof+"a"})).status,403);
+  assert.equal(total(),1);
+  now+=20000;
+  const second=await (await call({interpreter:"speak",interpreterProof:first.interpreterProof})).json();
+  assert.equal(second.model,"gemini-4-live");assert.equal(second.seconds,280);assert.equal(second.interpreterSwitchesLeft,1);
+  assert.equal(second.resumeUntil,first.resumeUntil);assert.equal(second.expiresAt,first.expiresAt);
+  assert.equal(issued[1].bidiGenerateContentSetup.model,"models/gemini-4-live");
+  assert.equal(issued[1].bidiGenerateContentSetup.generationConfig.translationConfig,undefined);
+  now+=1000;
+  const races=await Promise.all([call({interpreter:"zh-Hant",interpreterProof:first.interpreterProof}),call({interpreter:"zh-Hant",interpreterProof:first.interpreterProof})]);
+  assert.deepEqual(races.map(r=>r.status).sort(),[200,429]);
+  assert.equal(total(),3);assert.equal(sql.prepare("SELECT used FROM crew_guest_voice_usage").get().used,1);
+  assert.equal(captcha,1);assert.equal(minted,3);
+  assert.equal((await call({interpreter:"speak",interpreterProof:first.interpreterProof})).status,429);
+  now=first.resumeUntil+1000;
+  assert.equal((await call({interpreter:"speak",interpreterProof:first.interpreterProof})).status,403);
+  const member=await (await call({challengeToken:"test-challenge-token",interpreter:"speak",authTicket:await ticket()})).json();
+  assert.equal(member.seconds,300);
+  now+=10000;
+  const next=await (await call({interpreter:"en",interpreterProof:member.interpreterProof})).json();
+  assert.equal(next.seconds,290);assert.equal(next.resumeUntil,member.resumeUntil);
+  assert.equal(sql.prepare("SELECT used FROM crew_guest_usage WHERE user_id=?").get(uid).used,1);
+  sql.exec("UPDATE crew_free_quota_policy SET enabled=0");
+  assert.equal((await call({interpreter:"speak",interpreterProof:member.interpreterProof})).status,503);
+ }finally{Date.now=oldNow;globalThis.fetch=oldFetch;sql.close()}
+});
