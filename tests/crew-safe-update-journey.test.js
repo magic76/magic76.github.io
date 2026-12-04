@@ -20,11 +20,24 @@ test("New version notice does not interrupt any long-running Crew workflow",()=>
   "/teacher/board","/teacher/textbook","/teacher/course",
   "/teacher/practice","/teacher/pronunciation","/story/create","/story/edit/private",
   "/story/read/private","/story/physical","/fortune/reading","/timeline/compare",
-  "/ja/magic","/en/mate"]){
+  "/ja/magic","/en/mate","/circle","/lab/ai-talk","/explore/translate","/ja/explore/translate",
+  "/teacher/pronunciation-practice","/teacher/reading-library"]){
   assert.equal(canOffer(unsafe),false,unsafe);
  }
  assert.match(source,/hasNewBuild\(latest\)/);
  assert.match(source,/refreshCrewBuild/);
+});
+test("Update notice is dismissible per build while manual update remains in Settings",()=>{
+ const source=read("web-spa/src/components/CrewUpdateNotice.tsx");
+ const css=read("web-spa/src/components/crew-update-notice.css");
+ const version=read("web-spa/src/components/BuildVersion.tsx");
+ assert.match(source,/dismissed === latest\.buildId/);
+ assert.match(source,/localStorage\.getItem\(dismissedBuildKey\)/);
+ assert.match(source,/localStorage\.setItem\(dismissedBuildKey, buildId\)/);
+ assert.match(source,/aria-label=\{later\}><span aria-hidden="true">×<\/span>/);
+ assert.match(css,/min-width: 44px;\s+min-height: 44px/);
+ assert.match(css,/white-space: nowrap/);
+ assert.match(version,/outdated && <button[^>]+onClick=\{refreshCrewBuild\}/);
 });
 test("Usage journey consists only of private, per-period distinct browser aggregates",()=>{
  const api=read("functions/api/usage/report.ts");
