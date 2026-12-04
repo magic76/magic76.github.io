@@ -2,14 +2,14 @@ import {normalizeUiLocale,type UiLocale} from "../i18n/localeCatalog";
 
 const en = {
  step:"Step", skip:"Skip", back:"Back", next:"Continue", start:"Start exploring",
-  firstChat:"Say hello to Zoe",firstLearn:"Start an everyday speaking lesson",firstPlay:"Play a round of Number Bomb",firstExplore:"Explore a life story",
+  firstChat:"Say hello to Zoe",firstLearn:"Start an everyday speaking lesson",firstPlay:"Play a round of Number Bomb",firstExplore:"Explore your fortune",
  welcomeTitle:"Welcome to Crew",
  welcomeDesc:"Your space to talk, learn, play and discover with AI.",
  welcomeNote:"Pick a language and an AI friend. Chat for free, practice speaking, and learn through games.",
  chat:"Meet AI friends", chatDesc:"Find a personality you click with.",
  learn:"Practice languages", learnDesc:"Speak, read and learn with Crew teachers.",
  play:"Play games", playDesc:"Try a game together or play offline.",
- explore:"Explore Crew", exploreDesc:"Stories, timelines, fortune and more.",
+ explore:"Explore Crew", exploreDesc:"Stories, fortune and more.",
  goalTitle:"What would you like to try first?", goalDesc:"Choose a starting point. Everything remains available.",
  preferencesTitle:"Make Crew yours", preferencesDesc:"You can change these preferences any time in Settings.",
  uiLanguage:"Interface language", learnLanguage:"Language to practice",
@@ -23,7 +23,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  en,
  "zh-TW":{
   step:"步驟",skip:"跳過引導",back:"上一步",next:"繼續",start:"開始探索",
-  firstChat:"和 Zoe 說第一句話",firstLearn:"開始第一堂生活口說",firstPlay:"玩一局終極密碼",firstExplore:"探索人生時光機",
+  firstChat:"和 Zoe 說第一句話",firstLearn:"開始第一堂生活口說",firstPlay:"玩一局終極密碼",firstExplore:"探索自己的命盤",
   welcomeTitle:"歡迎來到 Crew",welcomeDesc:"和 AI 朋友聊天、學習語言、一起玩遊戲，探索更多可能。",
   welcomeNote:"選一種想練的語言，和 AI 朋友免費聊天、練口說、一起玩遊戲，輕鬆玩著學。",
   chat:"認識 AI 朋友",chatDesc:"找到聊得來、個性不同的朋友。",
@@ -38,7 +38,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  ja:{
   step:"ステップ",skip:"スキップ",back:"戻る",next:"続ける",start:"始める",
-  firstChat:"Zoe と話してみる",firstLearn:"日常会話のレッスンを始める",firstPlay:"ナンバーボムで遊ぶ",firstExplore:"人生の物語を探索する",
+  firstChat:"Zoe と話してみる",firstLearn:"日常会話のレッスンを始める",firstPlay:"ナンバーボムで遊ぶ",firstExplore:"自分の運勢を占う",
   welcomeTitle:"Crew へようこそ",welcomeDesc:"AI の友達と話し、語学を学び、ゲームや新しい世界を楽しもう。",
   welcomeNote:"学びたい言語と AI の友だちを選んで、無料でチャット。会話やゲームを楽しみながら学べます。",
   chat:"AI の友達と話す",chatDesc:"気の合う個性豊かな友達を見つけよう。",
@@ -53,7 +53,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  es:{
   step:"Paso",skip:"Omitir",back:"Atrás",next:"Continuar",start:"Empezar",
-  firstChat:"Saluda a Zoe",firstLearn:"Empieza una clase de conversación",firstPlay:"Juega a Number Bomb",firstExplore:"Explora una historia de vida",
+  firstChat:"Saluda a Zoe",firstLearn:"Empieza una clase de conversación",firstPlay:"Juega a Number Bomb",firstExplore:"Explora tu fortuna",
   welcomeTitle:"Te damos la bienvenida a Crew",welcomeDesc:"Habla con amigos de IA, aprende idiomas, juega y descubre.",
   welcomeNote:"Elige un idioma y un amigo de IA. Chatea gratis, practica al hablar y aprende jugando.",
   chat:"Conoce amigos de IA",chatDesc:"Encuentra personalidades con las que conectar.",
@@ -68,7 +68,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  "pt-BR":{
   step:"Etapa",skip:"Pular",back:"Voltar",next:"Continuar",start:"Começar",
-  firstChat:"Converse com Zoe",firstLearn:"Comece uma aula de conversação",firstPlay:"Jogue Number Bomb",firstExplore:"Explore uma história de vida",
+  firstChat:"Converse com Zoe",firstLearn:"Comece uma aula de conversação",firstPlay:"Jogue Number Bomb",firstExplore:"Explore sua sorte",
   welcomeTitle:"Boas-vindas ao Crew",welcomeDesc:"Converse com amigos de IA, aprenda idiomas, jogue e descubra novidades.",
   welcomeNote:"Escolha um idioma e um amigo de IA. Converse de graça, pratique a fala e aprenda jogando.",
   chat:"Conheça amigos de IA",chatDesc:"Encontre personalidades com quem conversar.",
@@ -83,7 +83,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  id:{
   step:"Langkah",skip:"Lewati",back:"Kembali",next:"Lanjut",start:"Mulai",
-  firstChat:"Sapa Zoe",firstLearn:"Mulai latihan percakapan sehari-hari",firstPlay:"Main Number Bomb",firstExplore:"Jelajahi kisah kehidupan",
+  firstChat:"Sapa Zoe",firstLearn:"Mulai latihan percakapan sehari-hari",firstPlay:"Main Number Bomb",firstExplore:"Jelajahi peruntunganmu",
   welcomeTitle:"Selamat datang di Crew",welcomeDesc:"Mengobrol dengan teman AI, belajar bahasa, bermain, dan menjelajah.",
   welcomeNote:"Pilih bahasa dan teman AI. Ngobrol gratis, latihan berbicara, dan belajar sambil bermain.",
   chat:"Kenali teman AI",chatDesc:"Temukan teman dengan kepribadian yang cocok.",
@@ -98,7 +98,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  fr:{
   step:"Étape",skip:"Passer",back:"Retour",next:"Continuer",start:"Commencer",
-  firstChat:"Dire bonjour à Zoe",firstLearn:"Commencer un cours de conversation",firstPlay:"Jouer à Number Bomb",firstExplore:"Explorer une histoire de vie",
+  firstChat:"Dire bonjour à Zoe",firstLearn:"Commencer un cours de conversation",firstPlay:"Jouer à Number Bomb",firstExplore:"Explore ta destinée",
   welcomeTitle:"Bienvenue dans Crew",welcomeDesc:"Discutez avec des amis IA, apprenez des langues, jouez et explorez.",
   welcomeNote:"Choisissez une langue et un ami IA. Discutez gratuitement, entraînez-vous à parler et apprenez en jouant.",
   chat:"Rencontrer des amis IA",chatDesc:"Trouvez des personnalités avec qui échanger.",
@@ -113,7 +113,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  de:{
   step:"Schritt",skip:"Überspringen",back:"Zurück",next:"Weiter",start:"Loslegen",
-  firstChat:"Begrüße Zoe",firstLearn:"Starte eine Sprechübung",firstPlay:"Spiele Number Bomb",firstExplore:"Entdecke eine Lebensgeschichte",
+  firstChat:"Begrüße Zoe",firstLearn:"Starte eine Sprechübung",firstPlay:"Spiele Number Bomb",firstExplore:"Entdecke dein Schicksal",
   welcomeTitle:"Willkommen bei Crew",welcomeDesc:"Mit KI-Freunden sprechen, Sprachen lernen, spielen und Neues entdecken.",
   welcomeNote:"Wähle eine Sprache und einen KI-Freund. Chatte kostenlos, übe das Sprechen und lerne spielerisch.",
   chat:"KI-Freunde treffen",chatDesc:"Finde Persönlichkeiten, mit denen du gern redest.",
@@ -128,7 +128,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  ko:{
   step:"단계",skip:"건너뛰기",back:"이전",next:"계속",start:"시작하기",
-  firstChat:"Zoe와 첫 대화 시작",firstLearn:"일상 회화 수업 시작",firstPlay:"넘버 봄 게임하기",firstExplore:"인생 이야기 탐험하기",
+  firstChat:"Zoe와 첫 대화 시작",firstLearn:"일상 회화 수업 시작",firstPlay:"넘버 봄 게임하기",firstExplore:"나의 운세 알아보기",
   welcomeTitle:"Crew에 오신 것을 환영합니다",welcomeDesc:"AI 친구와 대화하고 언어를 배우며 게임과 새로운 경험을 즐겨보세요.",
   welcomeNote:"연습할 언어와 AI 친구를 골라 무료로 대화해 보세요. 말하기를 연습하고 게임하며 즐겁게 배울 수 있어요.",
   chat:"AI 친구 만나기",chatDesc:"잘 맞는 다양한 성격의 친구를 찾아보세요.",
@@ -143,7 +143,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  vi:{
   step:"Bước",skip:"Bỏ qua",back:"Quay lại",next:"Tiếp tục",start:"Bắt đầu",
-  firstChat:"Chào Zoe",firstLearn:"Bắt đầu bài luyện hội thoại",firstPlay:"Chơi Number Bomb",firstExplore:"Khám phá một câu chuyện cuộc đời",
+  firstChat:"Chào Zoe",firstLearn:"Bắt đầu bài luyện hội thoại",firstPlay:"Chơi Number Bomb",firstExplore:"Khám phá vận mệnh của bạn",
   welcomeTitle:"Chào mừng đến với Crew",welcomeDesc:"Trò chuyện với bạn AI, học ngôn ngữ, chơi game và khám phá.",
   welcomeNote:"Chọn ngôn ngữ và một người bạn AI. Trò chuyện miễn phí, luyện nói và học qua trò chơi.",
   chat:"Gặp bạn AI",chatDesc:"Tìm người bạn có tính cách phù hợp.",
@@ -158,7 +158,7 @@ const copy:Record<UiLocale,OnboardingCopy> = {
  },
  th:{
   step:"ขั้นตอน",skip:"ข้าม",back:"ย้อนกลับ",next:"ต่อไป",start:"เริ่มใช้งาน",
-  firstChat:"ทักทาย Zoe",firstLearn:"เริ่มบทเรียนสนทนา",firstPlay:"เล่นเกม Number Bomb",firstExplore:"สำรวจเรื่องราวชีวิต",
+  firstChat:"ทักทาย Zoe",firstLearn:"เริ่มบทเรียนสนทนา",firstPlay:"เล่นเกม Number Bomb",firstExplore:"สำรวจดวงชะตาของคุณ",
   welcomeTitle:"ยินดีต้อนรับสู่ Crew",welcomeDesc:"คุยกับเพื่อน AI ฝึกภาษา เล่นเกม และสำรวจสิ่งใหม่ ๆ",
   welcomeNote:"เลือกภาษาและเพื่อน AI แล้วแชตฟรี ฝึกพูด และเรียนรู้อย่างสนุกผ่านเกม",
   chat:"พบเพื่อน AI",chatDesc:"หาเพื่อนที่มีบุคลิกเข้ากับคุณ",

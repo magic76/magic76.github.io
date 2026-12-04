@@ -68,7 +68,7 @@ try{
     })));
     const timeline=shortcuts.find(item=>item.href==="/timeline");
     const scenarios=shortcuts.find(item=>item.href==="/teacher/course");
-    if(!timeline||!scenarios||timeline.text!=="時光機"||scenarios.text!=="情境課程")throw Error("Timeline / Scenarios shortcut labels or links wrong");
+    if(timeline||!scenarios||scenarios.text!=="情境課程")throw Error("Retired Timeline must be absent; Scenarios shortcut must remain");
     if(shortcuts.some(item=>item.href==="/magic"||item.width<44||item.height<44))throw Error("Invalid shortcut target or small touch area");
     if(info.slideCount!==5||info.dotCount!==5||!info.activeSlide?.includes("cmh-slide-learn"))throw Error("mobile hero carousel missing or not teacher-first");
     if(info.duplicateGameCard)throw Error("Daily recommendation duplicated below carousel");

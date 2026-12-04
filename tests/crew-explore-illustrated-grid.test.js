@@ -14,9 +14,9 @@ test("Explore preserves its illustrated destinations and hides Circle from navig
  assert.match(page,/const showCircleInExplore=false;/);
  assert.match(page,/\.filter\(item=>showCircleInExplore\|\|item\.to!=="\/circle"\)/);
  assert.match(page,/className="crew-explore-tile"/);
- assert.match(page,/exploreKinds:readonly ExploreKind\[\]=\["fortune","timeline","games","story","research","circle"\]/);
+ assert.match(page,/exploreKinds:readonly ExploreKind\[\]=\["fortune","games","story","research","circle"\]/);
  assert.match(page,/<ExploreArtwork kind=\{kind\}\/>/);
- assert.match(page,/map\(\(item,i\)=>\(\{item,kind:exploreKinds\[i\]\}\)\)\.filter\(\(\{kind\}\)=>kind!=="timeline"&&kind!=="story"\)/);
+ assert.match(page,/map\(\(item,i\)=>\(\{item,kind:exploreKinds\[i\]\}\)\)\.filter\(\(\{kind\}\)=>kind!=="story"\)/);
  // Other top-level sections still use their original hero + link list.
  assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/className="crew-section-hero"/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
@@ -35,7 +35,7 @@ test("Explore keeps Circle configuration for later re-enabling without duplicate
  const en=page.slice(page.indexOf("const englishCopy:PageCopy="));
  for(const copy of [zh,en]){
   const items=[...copy.matchAll(/to:"(\/[^"]+)",icon:/g)].map(x=>x[1]);
-  assert.deepEqual(items,["/fortune","/timeline","/games","/story","/research","/circle"]);
+  assert.deepEqual(items,["/fortune","/games","/story","/research","/circle"]);
   assert.doesNotMatch(copy,/\/teacher\/fortune|\/teacher\/shorts/);
  }
 });

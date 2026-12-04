@@ -157,7 +157,7 @@ test("Explore uses translations for all six cards and all 11 selectable UI langu
  const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  assert.ok(hub.includes('useTranslation("home")'));
  assert.ok(hub.includes('t("sectionExplore.title")'));
- assert.ok(hub.includes('const kinds=["timeline","games","story","research","circle"]'));
+ assert.ok(hub.includes('const kinds=["games","story","research","circle"]'));
  const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
  assert.equal(locales.length,11);
  for(const language of locales){
@@ -221,7 +221,7 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  assert.match(app,/withNamespace\("mate",import\("\.\/mate\/MatePage"\)\)/);
  assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/LivePage"\)\)/);
  // Every lazy route that renders LiveControls or DesktopLivePanel preloads the voice catalog.
- for(const page of ["fortune/LivePage","friends/FriendLivePage","games/CrazyCourtPage","games/CrewPlayGamePage","games/FriendGomokuPage","games/NumberGamePage","games/TabooGamePage","story/LivePage","teacher/LivePage","teacher/PronunciationPage","teacher/TeacherBoardPage","teacher/TextbookPage","timeline/TimelineLivePage"]){
+ for(const page of ["fortune/LivePage","friends/FriendLivePage","games/CrazyCourtPage","games/CrewPlayGamePage","games/FriendGomokuPage","games/NumberGamePage","games/TabooGamePage","story/LivePage","teacher/LivePage","teacher/PronunciationPage","teacher/TeacherBoardPage","teacher/TextbookPage"]){
   const at=app.indexOf('import("./'+page+'")');
   assert.ok(at>0,page);
   assert.match(app.slice(app.lastIndexOf("lazy(()=>",at),at),/withNamespace\([^)]*"voice"/,page+" must preload voice");
