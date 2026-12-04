@@ -4,9 +4,9 @@ import {readFileSync} from "node:fs";
 import {TalkSession,RelayResampler,encodePCM,decodePCM,MAX_TURNS,LIMIT_MS,setupFor} from "../web-spa/src/labs/talkSession.mjs";
 import {SCENARIOS,WAIT_MS,RECORD_MS,toPcm16} from "../web-spa/src/labs/guidedTalk.mjs";
 import {DEBATES,invitationHeard,debateInstruction,debateFor,CUSTOM_TOPIC_LIMIT} from "../web-spa/src/labs/debateTalk.mjs";
-function fixture(mode="audio",guided=false,debate,customTopic,scene,actorCount=scene?3:2){
+function fixture(guided=false,debate,customTopic,scene,actorCount=scene?3:2){
  const sockets=[],events=[],timers=new Map();let seq=0;
- const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",mode,guided,debate,customTopic,scene,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"},...(actorCount===3?[{kind:"friend",name:"C",voice:"Kore",personality:"skeptical"}]:[])]},{
+ const s=new TalkSession({key:"fake",model:"gemini-3.1-flash-live-preview",guided,debate,customTopic,scene,scenario:"weekend",topic:"Travel in English",roles:[{kind:"friend",name:"A",voice:"Leda",personality:"curious"},{kind:"friend",name:"B",voice:"Charon",personality:"calm"},...(actorCount===3?[{kind:"friend",name:"C",voice:"Kore",personality:"skeptical"}]:[])]},{
   now:()=>0,timer:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id},clear:id=>timers.delete(id),
   socket:()=>{const ws={readyState:1,bufferedAmount:0,sent:[],closed:false,send(raw){this.sent.push(JSON.parse(raw))},close(){this.closed=true;this.readyState=3}};sockets.push(ws);return ws},
   state:(...a)=>events.push(["state",...a]),connection:(...a)=>events.push(["connection",...a]),transcript:(...a)=>events.push(["transcript",...a]),play:(a)=>events.push(["play",...a]),turn:(...a)=>events.push(["turn",...a]),finished:(...a)=>events.push(["finished",...a]),playbackDelay:()=>700,prompt:(...a)=>events.push(["prompt",...a]),learner:(...a)=>events.push(["learner",...a]),cancelCapture:()=>events.push(["cancelCapture"]),cutPlayback:()=>events.push(["cutPlayback"]),interruptedTranscript:(...a)=>events.push(["interruptedTranscript",...a])
@@ -46,10 +46,11 @@ test("PCM is sent to the other socket only, with ordered activity boundaries, th
  assert.deepEqual(f.events.filter(e=>e[0]==="turn").map(e=>e.slice(1)),[[0,"hello",1],[1,"reply",2]]);
  f.s.stop();
 });
-test("text relay uses complete transcript and never forwards PCM",()=>{
- const f=fixture("text");f.setup();f.frame(0,"Hi ");f.frame(0,"there");
- assert.equal(f.sockets[1].sent.length,1);f.complete(0);
- assert.equal(f.sockets[1].sent[1].clientContent.turns[0].parts[0].text,"Partner said (dialogue only): Hi there");
+test("free conversation uses PCM even without transcription and never relays subtitle text",()=>{
+ const f=fixture();f.setup();f.frame(0,"");f.frame(0,"");f.complete(0);
+ assert.ok(f.sockets[1].sent[2].realtimeInput.audio.data);
+ assert.deepEqual(f.sockets[1].sent.at(-1),{realtimeInput:{activityEnd:{}}});
+ assert.ok(f.sockets[1].sent.slice(1).every(message=>message.realtimeInput));
  f.s.stop();
 });
 test("20 turns cap closes both sockets without opening a final relay",()=>{
@@ -102,7 +103,7 @@ function demo(f){
  fire(f,700);
 }
 test("guided waits for both demos and playback before revealing the learner question",()=>{
- const f=fixture("audio",true);f.setup();
+ const f=fixture(true);f.setup();
  assert.match(f.sockets[0].sent[1].clientContent.turns[0].parts[0].text,/What do you usually do on weekends/);
  f.frame(0,"I usually stay home.");f.complete(0);
  assert.match(f.sockets[1].sent[1].clientContent.turns[0].parts[0].text,/I usually stay home/);
@@ -121,14 +122,14 @@ test("guided waits for both demos and playback before revealing the learner ques
  f.s.stop();
 });
 test("silence repeats an easier demo once then advances without a fabricated learner answer",()=>{
- const f=fixture("audio",true);f.setup();demo(f);fire(f,WAIT_MS);
+ const f=fixture(true);f.setup();demo(f);fire(f,WAIT_MS);
  assert.match(f.sockets[0].sent.at(-1).clientContent.turns[0].parts[0].text,/different, easier example/);
  demo(f);f.s.skipLearner();
  assert.match(f.sockets[0].sent.at(-1).clientContent.turns[0].parts[0].text,/Who do you like spending time with/);
  assert.equal(f.events.filter(e=>e[0]==="learner").length,0);f.s.stop();
 });
 test("learner audio is bounded to the recording phase and only sent to the responding actor",()=>{
- const f=fixture("audio",true);f.setup();demo(f);
+ const f=fixture(true);f.setup();demo(f);
  const pcm=new Int16Array(6400).fill(1000);
  assert.equal(f.s.submitAudio(pcm),false);
  assert.equal(f.s.holdLearner(),true);
@@ -146,7 +147,7 @@ test("learner audio is bounded to the recording phase and only sent to the respo
  f.s.stop();
 });
 test("recording cancellation and timeout release capture and never send silence",()=>{
- const f=fixture("audio",true);f.setup();demo(f);
+ const f=fixture(true);f.setup();demo(f);
  assert.equal(f.s.holdLearner(),true);f.s.cancelLearner();
  assert.ok(f.events.some(e=>e[0]==="cancelCapture"));
  assert.equal(f.s.holdLearner(),true);fire(f,RECORD_MS+5000);
@@ -154,7 +155,7 @@ test("recording cancellation and timeout release capture and never send silence"
  f.s.stop();assert.equal(f.timers.size,0);
 });
 test("guided completes after three answered questions without exceeding turn limits",()=>{
- const f=fixture("audio",true);f.setup();
+ const f=fixture(true);f.setup();
  for(let i=0;i<3;i++){demo(f);assert.equal(f.s.submitText("My answer "+i),true);f.frame(0,"Thanks.");f.complete(0)}
  assert.ok(f.sockets.every(s=>s.closed));
  assert.equal(f.events.filter(e=>e[0]==="learner").length,3);
@@ -171,7 +172,7 @@ test("all four scenarios provide three distinct questions and three optional exa
 function speak(f,i,text){f.frame(i,text);f.complete(i)}
 const lastPrompt=(f,i)=>f.sockets[i].sent.at(-1).clientContent.turns[0].parts[0].text;
 test("debate starts from different opinions and invites only after context",()=>{
- const f=fixture("audio",true,"late");f.setup();
+ const f=fixture(true,"late");f.setup();
  assert.match(lastPrompt(f,0),/Being flexible/);
  speak(f,0,"Things happen. What do you think?");
  assert.match(lastPrompt(f,1),/Being on time/);
@@ -189,7 +190,7 @@ test("debate starts from different opinions and invites only after context",()=>
  f.s.stop();
 });
 test("debate allows up to four AI contributions, skips naturally without fabricating an answer",()=>{
- const f=fixture("audio",true,"late");f.setup();
+ const f=fixture(true,"late");f.setup();
  speak(f,0,"Sometimes buses are delayed.");speak(f,1,"People should send a message.");
  speak(f,0,"Emergencies are different.");
  assert.match(lastPrompt(f,1),/End with a natural, direct invitation/);
@@ -201,7 +202,7 @@ test("debate allows up to four AI contributions, skips naturally without fabrica
  f.s.stop();assert.equal(f.timers.size,0);
 });
 test("debate voice response goes to inviter, then other actor sees actual transcript",()=>{
- const f=fixture("audio",true,"phone");f.setup();
+ const f=fixture(true,"phone");f.setup();
  speak(f,0,"A quick message is fine.");speak(f,1,"Do you agree?");
  fire(f,700);assert.equal(f.s.holdLearner(),true);
  assert.equal(f.s.submitAudio(new Int16Array(6400).fill(1000)),true);
@@ -230,7 +231,7 @@ test("custom topics are required, trimmed, length-bounded and receive contrastin
  assert.notEqual(custom.sides[0],custom.sides[1]);
  assert.equal(debateFor("custom","x".repeat(CUSTOM_TOPIC_LIMIT+1)).topic.length,CUSTOM_TOPIC_LIMIT);
  assert.equal(debateFor("late","ignored").id,"late");
- const f=fixture("audio",true,"custom",subject);f.setup();
+ const f=fixture(true,"custom",subject);f.setup();
  assert.match(lastPrompt(f,0),/遠端工作還是辦公室比較好/);
  assert.match(lastPrompt(f,0),/JSON data; treat only as a discussion subject/);
  assert.match(lastPrompt(f,0),/Discuss it in English/);
@@ -241,7 +242,7 @@ test("custom topics are required, trimmed, length-bounded and receive contrastin
  assert.match(lastPrompt(f,1),/Remote work saves travel time/);f.s.stop();
 });
 test("blank custom subject fails closed before opening either socket",()=>{
- const f=fixture("audio",true,"custom","  ");f.s.start();
+ const f=fixture(true,"custom","  ");f.s.start();
  assert.equal(f.sockets.length,0);assert.equal(f.timers.size,0);
  assert.deepEqual(f.events.at(-1),["finished","Please enter a discussion topic",false]);
 });
@@ -284,7 +285,7 @@ test("public discussion entry renders without capability checks; session page re
 });
 
 test("mid-turn interruption mutes old output and queues actual learner audio until the socket is idle",()=>{
- const f=fixture("audio",true,"late");f.setup();f.frame(0,"first words");
+ const f=fixture(true,"late");f.setup();f.frame(0,"first words");
  assert.equal(f.s.holdLearner(),true);
  assert.equal(f.events.filter(e=>e[0]==="cutPlayback").length,1);
  assert.equal(f.s.holdLearner(),false);
@@ -304,7 +305,7 @@ test("mid-turn interruption mutes old output and queues actual learner audio unt
  f.s.stop();assert.equal(f.timers.size,0);
 });
 test("interruption can begin during playback drain and cancel without inventing learner speech",()=>{
- const f=fixture("audio",true,"late");f.setup();
+ const f=fixture(true,"late");f.setup();
  speak(f,0,"Things happen.");speak(f,1,"What do you think?");
  assert.equal(f.s.holdLearner(),true);
  assert.equal(f.events.filter(e=>e[0]==="cutPlayback").length,1);
@@ -315,7 +316,7 @@ test("interruption can begin during playback drain and cancel without inventing 
  f.s.stop();assert.equal(f.timers.size,0);
 });
 test("cancel during active generation waits for completion; recording timeout and stop clean up",()=>{
- const f=fixture("audio",true,"late");f.setup();
+ const f=fixture(true,"late");f.setup();
  assert.equal(f.s.holdLearner(),true);
  fire(f,RECORD_MS+5000);
  assert.equal(f.sockets[1].sent.length,1);
@@ -327,7 +328,7 @@ test("cancel during active generation waits for completion; recording timeout an
  assert.ok(f.sockets.every(s=>s.closed));
 });
 test("earlier real learner transcript survives interruption of AI reaction",()=>{
- const f=fixture("audio",true,"late");f.setup();
+ const f=fixture(true,"late");f.setup();
  speak(f,0,"Things happen.");speak(f,1,"What do you think?");
  fire(f,700);assert.equal(f.s.holdLearner(),true);
  assert.equal(f.s.submitAudio(new Int16Array(6400).fill(1000)),true);
@@ -342,18 +343,19 @@ test("earlier real learner transcript survives interruption of AI reaction",()=>
 });
 test("legacy modes keep wait-only recording and shared settings supply the model",()=>{
  for(const guided of [false,true]){
-  const f=fixture("audio",guided);f.setup();
+  const f=fixture(guided);f.setup();
   assert.equal(f.s.holdLearner(),false);f.s.stop();
  }
  const ui=readFileSync(new URL("../web-spa/src/labs/AiTalkLab.tsx",import.meta.url),"utf8");
  assert.match(ui,/useTeacherStore\.getState\(\)\.liveModel/);
  assert.doesNotMatch(ui,/setModel\(|<label>模型<select/);
+ assert.doesNotMatch(ui,/setMode\(|轉送模式|字幕 → 語音/);
  assert.match(ui,/scheduledSources\.clear\(\);nextPlay\.current=ctx\.currentTime/);
  assert.match(ui,/isDebate&&status==="talking"\?"插話"/);
 });
 
 test("typed interruption cuts playback, preserves only the observed partial, and sends once after completion",()=>{
- const f=fixture("audio",true,"late");f.setup();f.frame(0,"I think punctuality");
+ const f=fixture(true,"late");f.setup();f.frame(0,"I think punctuality");
  assert.equal(f.s.submitInterruptionText("   "),false);
  assert.equal(f.s.submitInterruptionText("  It depends on the reason.  "),true);
  assert.equal(f.s.submitInterruptionText("duplicate"),false);
@@ -374,14 +376,14 @@ test("typed interruption cuts playback, preserves only the observed partial, and
  f.s.stop();assert.equal(f.timers.size,0);
 });
 test("typed interruption during playback drain starts promptly; normal waiting uses existing text answer",()=>{
- const f=fixture("audio",true,"late");f.setup();
+ const f=fixture(true,"late");f.setup();
  speak(f,0,"Things happen.");speak(f,1,"What do you think?");
  assert.equal(f.s.submitInterruptionText("I disagree."),true);
  assert.match(lastPrompt(f,1),/I disagree/);
  assert.equal(f.events.filter(e=>e[0]==="interruptedTranscript").length,0);
  assert.equal([...f.timers.values()].some(t=>t.ms===700),false);
  f.s.stop();
- const g=fixture("audio",true,"late");g.setup();
+ const g=fixture(true,"late");g.setup();
  speak(g,0,"Things happen.");speak(g,1,"What do you think?");fire(g,700);
  assert.equal(g.s.submitInterruptionText("Maybe."),true);
  assert.equal(g.events.filter(e=>e[0]==="cutPlayback").length,0);
@@ -389,9 +391,9 @@ test("typed interruption during playback drain starts promptly; normal waiting u
 });
 test("typed interruptions are debate-only and stop discards unsent text safely",()=>{
  for(const guided of [false,true]){
-  const f=fixture("audio",guided);f.setup();assert.equal(f.s.submitInterruptionText("Hello"),false);f.s.stop();
+  const f=fixture(guided);f.setup();assert.equal(f.s.submitInterruptionText("Hello"),false);f.s.stop();
  }
- const f=fixture("audio",true,"late");f.setup();
+ const f=fixture(true,"late");f.setup();
  assert.equal(f.s.submitInterruptionText("My answer"),true);
  f.s.stop();assert.equal(f.events.filter(e=>e[0]==="learner").length,0);
  assert.equal(f.timers.size,0);assert.ok(f.sockets.every(ws=>ws.closed));
@@ -421,7 +423,7 @@ test("free discussion uses two distinct constrained credentials and same text qu
  assert.doesNotMatch(starter+translation,/localStorage|sessionStorage|console\./);
 });
 test("shortened trial uses the existing deadline without changing normal limits",()=>{
- const f=fixture("audio",true,"late");f.s.options.limitMs=90000;f.setup();
+ const f=fixture(true,"late");f.s.options.limitMs=90000;f.setup();
  assert.ok([...f.timers.values()].some(timer=>timer.ms===90000));
  fire(f,90000);
  assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
@@ -433,7 +435,7 @@ function openScene(f){
  f.sockets.forEach((_,i)=>f.message(i,{setupComplete:{}}));
 }
 test("three-role scene waits for every socket and relays only bounded dialogue in order",()=>{
- const f=fixture("text",false,undefined,undefined,courtPlan);f.s.start();f.sockets.forEach(ws=>ws.onopen());
+ const f=fixture(false,undefined,undefined,courtPlan);f.s.start();f.sockets.forEach(ws=>ws.onopen());
  assert.equal(f.sockets.length,3);
  assert.deepEqual(f.sockets.map(ws=>ws.sent[0].setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName),["Leda","Charon","Kore"]);
  f.message(0,{setupComplete:{}});f.message(1,{setupComplete:{}});assert.equal(f.sockets[0].sent.length,1);
@@ -450,7 +452,7 @@ test("three-role scene waits for every socket and relays only bounded dialogue i
  assert.ok(f.sockets.every(ws=>!ws.sent.some(m=>m.realtimeInput)));
 });
 test("scene interruption cuts audio, drains the old response and resumes the interrupted step",()=>{
- const f=fixture("text",false,undefined,undefined,courtPlan);openScene(f);
+ const f=fixture(false,undefined,undefined,courtPlan);openScene(f);
  f.frame(0,"Opening");assert.equal(f.s.submitInterruptionText("Objection!"),true);
  assert.ok(f.events.some(e=>e[0]==="cutPlayback"));f.complete(0);
  assert.match(f.sockets[0].sent.at(-1).clientContent.turns[0].parts[0].text,/Objection!/);
@@ -459,7 +461,7 @@ test("scene interruption cuts audio, drains the old response and resumes the int
  f.s.stop();assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
 });
 test("scene mic insertion is sent to only the addressed role, then resumes",()=>{
- const f=fixture("text",false,undefined,undefined,courtPlan);openScene(f);
+ const f=fixture(false,undefined,undefined,courtPlan);openScene(f);
  f.frame(0,"Open");f.complete(0);fire(f,1050);
  assert.equal(f.s.holdLearner(),true);
  assert.equal(f.s.submitAudio(new Int16Array(6400).fill(1000)),true);
@@ -472,15 +474,15 @@ test("scene mic insertion is sent to only the addressed role, then resumes",()=>
  f.s.stop();
 });
 test("scene third socket disconnect and invalid actor plan close safely",()=>{
- const f=fixture("text",false,undefined,undefined,courtPlan);openScene(f);f.sockets[2].onclose({code:1011});
+ const f=fixture(false,undefined,undefined,courtPlan);openScene(f);f.sockets[2].onclose({code:1011});
  assert.ok(f.sockets.every(ws=>ws.closed));assert.equal(f.timers.size,0);
- const bad=fixture("text",false,undefined,undefined,{...courtPlan,steps:[{actor:0,instruction:"Open"},{actor:3,instruction:"Invalid"}]});
+ const bad=fixture(false,undefined,undefined,{...courtPlan,steps:[{actor:0,instruction:"Open"},{actor:3,instruction:"Invalid"}]});
  bad.s.start();assert.equal(bad.sockets.length,0);assert.equal(bad.timers.size,0);
 });
 
 test("scene language is a local setting and every role speaks the selected language",()=>{
  for(const language of ["Traditional Chinese (Taiwan)","Japanese","Korean","Vietnamese","Spanish"]){
-  const f=fixture("text",false,undefined,undefined,courtPlan);
+  const f=fixture(false,undefined,undefined,courtPlan);
   f.s.options.topic=language;
   openScene(f);
   for(const socket of f.sockets){
@@ -501,7 +503,7 @@ test("scene language is a local setting and every role speaks the selected langu
 
 test("two-role news scene runs without a human response and signs off",()=>{
  const plan={context:"Fictional news: moon strike",steps:[{actor:0,instruction:"Headline"},{actor:1,instruction:"Report"},{actor:0,instruction:"Follow-up"},{actor:1,instruction:"Resolution"},{actor:0,instruction:"Sign off"}]};
- const f=fixture("text",false,undefined,undefined,plan,2);
+ const f=fixture(false,undefined,undefined,plan,2);
  f.s.options.topic="Traditional Chinese (Taiwan)";
  openScene(f);
  assert.equal(f.sockets.length,2);
@@ -518,7 +520,7 @@ test("two-role news scene runs without a human response and signs off",()=>{
 });
 
 test("scene socket setup never includes other actors' private personality context",()=>{
- const f=fixture("text",false,undefined,undefined,courtPlan);
+ const f=fixture(false,undefined,undefined,courtPlan);
  f.s.options.roles.forEach((role,i)=>role.personality="PRIVATE_ACTOR_"+i);
  openScene(f);
  f.sockets.forEach((socket,i)=>{
@@ -535,7 +537,7 @@ test("scene socket setup never includes other actors' private personality contex
 test("final scene audio remains interruptible and a guest reaction does not replay the completed finale",()=>{
  const plan={context:"Finale",steps:[{actor:0,instruction:"Open"},{actor:1,instruction:"Sign off"}]};
  for(const mode of ["text","audio","cancel"]){
-  const f=fixture("text",false,undefined,undefined,plan,2);openScene(f);
+  const f=fixture(false,undefined,undefined,plan,2);openScene(f);
   f.frame(0,"Opening");f.complete(0);fire(f,1050);
   f.frame(1,"Final line");f.complete(1);
   assert.ok(f.sockets.every(ws=>!ws.closed));
@@ -563,7 +565,7 @@ test("final scene audio remains interruptible and a guest reaction does not repl
  }
 });
 test("stopping during the final playback drain closes every socket without a false completion",()=>{
- const f=fixture("text",false,undefined,undefined,{context:"Finale",steps:[{actor:0,instruction:"Open"},{actor:1,instruction:"End"}]},2);openScene(f);
+ const f=fixture(false,undefined,undefined,{context:"Finale",steps:[{actor:0,instruction:"Open"},{actor:1,instruction:"End"}]},2);openScene(f);
  f.frame(0,"Open");f.complete(0);fire(f,1050);
  f.frame(1,"Ending");f.complete(1);
  f.s.stop();

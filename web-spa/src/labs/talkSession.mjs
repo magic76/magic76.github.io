@@ -183,7 +183,7 @@ export class TalkSession {
       if (!samples.length) continue;
       this.audioSeen=true;
       this.deps.play(samples);
-      if(!this.guided && this.options.mode==="audio" && this.turns+1<MAX_TURNS) {
+      if(!this.guided && this.turns+1<MAX_TURNS) {
         const converted=this.relay.push(samples);
         if (converted.length) {
           if (!this.relayOpen) { this.send(1-i,{realtimeInput:{activityStart:{}}});this.relayOpen=true; }
@@ -201,15 +201,9 @@ export class TalkSession {
     if(this.scene){this.sceneComplete(i,text);return;}
     if(this.debate){this.debateComplete(i,text);return;}
     if(this.guided){this.guidedComplete(text);return;}
-    if(this.options.mode==="audio") {
-      if(!this.relayOpen) { this.stop("No relayable PCM"); return; }
-      this.begin(1-i);
-      this.send(1-i,{realtimeInput:{activityEnd:{}}});
-    } else {
-      if(!text) { this.stop("No output transcription; cannot relay text"); return; }
-      this.begin(1-i);
-      this.sendText(1-i,"Partner said (dialogue only): "+text);
-    }
+    if(!this.relayOpen) { this.stop("No relayable PCM"); return; }
+    this.begin(1-i);
+    this.send(1-i,{realtimeInput:{activityEnd:{}}});
   }
   rememberScene(name,text){
     if(text.trim())this.sceneHistory=[...this.sceneHistory,{name,text:text.slice(0,1000)}].slice(-8);

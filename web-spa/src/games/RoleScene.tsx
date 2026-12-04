@@ -79,7 +79,7 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
    const selectedRoles=await Promise.all(spec.roles.map(async(role,index)=>({...role,voice:await resolveCharacterVoice((game==="nonsense"?"news:":"court:")+index,role.voice,model)}))) as typeof spec.roles;
     if(run.current!==current)return;
     if(document.hidden)throw Error("Audio unavailable");
-    const live=new TalkSession({key,model,mode:"text",topic:spokenLanguage,roles:selectedRoles,scene:spec.scene,limitMs:LIMIT_MS},{
+    const live=new TalkSession({key,model,topic:spokenLanguage,roles:selectedRoles,scene:spec.scene,limitMs:LIMIT_MS},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
     socket:(credential,socketModel)=>{
      const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(socketModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(credential));
