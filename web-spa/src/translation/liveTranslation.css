@@ -8,19 +8,14 @@ body.translation-session-page{background:#000000;padding:0;color-scheme:dark}
 .translation-settings{min-width:0;border:1px solid #333333;border-radius:16px;padding:12px;display:grid;gap:12px;margin:0}
 .translation-settings legend,.translation-panel small,.translation-privacy{color:#bdbdbd;font-size:12px}
 .translation-languages{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
-.translation-settings select,.translation-mode button{min-height:44px;border:1px solid #484848;background:#181818;color:#f5f5f5;border-radius:10px;padding:8px;max-width:100%;font:inherit}
+.translation-settings select{min-height:44px;border:1px solid #484848;background:#181818;color:#f5f5f5;border-radius:10px;padding:8px;max-width:100%;font:inherit}
 .translation-settings select:disabled{opacity:.7}
 .translation-voice{display:grid;grid-template-columns:36px 1fr minmax(90px,1fr);gap:8px;align-items:center;font-size:14px}
 .translation-voice img{width:36px;height:36px;border-radius:50%;object-fit:cover}
-.translation-mode{display:flex;align-items:center;gap:12px;justify-content:space-between}
-.translation-mode p{font-size:13px;color:#bdbdbd;margin:0}
-.translation-mode button{flex:none;font-size:13px}
-.translation-mode button[aria-pressed=true]{background:#353535;border-color:#bdbdbd}
 .translation-panels{display:grid;gap:10px}
 .translation-panel{min-height:135px;border:1px solid #333333;background:#111111;border-radius:16px;padding:18px;overflow-wrap:anywhere}
 .translation-result{background:#1a1a1a;border-color:#505050}
 .translation-panel p{font-size:clamp(20px,5vw,32px);line-height:1.5;margin:8px 0 0}
-.translation-panels.is-face-to-face .translation-result{transform:rotate(180deg)}
 .translation-controls{display:grid;gap:8px}
 .translation-privacy{margin:0;line-height:1.5}
 .translation-history h2{font-size:16px}
@@ -34,3 +29,9 @@ body.translation-session-page{background:#000000;padding:0;color-scheme:dark}
 .translation-mode-select button[aria-pressed=true]{background:#353535;border-color:#bdbdbd}
 .translation-mode-select button:disabled{opacity:.7}
 .translation-panels.is-streaming .translation-panel{max-height:28vh;max-height:28dvh;overflow-y:auto;overscroll-behavior:contain}
+
+.translation-hint{font-size:13px;color:#bdbdbd;margin:0;line-height:1.5}
+.translation-mode-select button small{display:block;font-size:12px;color:#bdbdbd;margin-top:3px}
+.translation-panels.is-streaming .translation-panel p{white-space:pre-wrap}
+.translation-retry{display:flex;align-items:center;gap:8px;font-size:13px;color:#bdbdbd}
+.translation-retry button{min-height:44px;padding:8px 12px;border:1px solid #484848;border-radius:10px;background:#181818;color:inherit}

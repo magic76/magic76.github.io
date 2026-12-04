@@ -32,6 +32,8 @@ type Config={
  // Standalone interpreter: reuse character timbre without adopting a Friend identity.
  interpreterVoiceRoleId?:string;
  translationTargetLanguage?:string;
+ translationCaptionsOnly?:boolean;
+ onSessionStart?:()=>void;
  protectOpening?:boolean;openingRequiresQuote?:boolean;manualReading?:boolean;
  language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;roleplay?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
@@ -258,6 +260,7 @@ export function useLiveSession(config:Config){
    feedbackQueue.current=createLearningFeedbackQueue();
    memoryConfig.onMemorySessionStart?.();
   try{
+   memoryConfig.onSessionStart?.();
    const runtimeAt=clock();
    await ensureLive();
    if(!isActive())return;
@@ -406,7 +409,9 @@ export function useLiveSession(config:Config){
     ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(adminModel?{models:[adminModel]}:{}),
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
+    ...(interpreterSession&&!translationTargetLanguage?{turnTiming:{silenceDurationMs:2000,endOfSpeechSensitivity:"END_SENSITIVITY_LOW" as const}}:{}),
     ...(translationTargetLanguage?{translationTargetLanguage,models:["gemini-4-live-translate"],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0}:{}),
+    ...(translationTargetLanguage&&memoryConfig.translationCaptionsOnly?{translationCaptionsOnly:true}:{}),
      onOutputLevel:configRef.current.onOutputLevel?level=>{
       if(isActive()||(level===0&&mountedRef.current&&attemptRef.current===attempt))configRef.current.onOutputLevel?.(level);
      }:undefined,
@@ -464,6 +469,7 @@ export function useLiveSession(config:Config){
       configRef.current.onInputSpeech?.();
       configRef.current.onLearnerTranscript?.(v);
       const firstFragment=!awaitingTutorRef.current;
+      if(interpreterSession&&!translationTargetLanguage&&firstFragment)setOutput("");
       cancelRescue();cancelUnrecognizedSpeechTimer();
       rescueCountRef.current=0;languageRepairRef.current=false;awaitingTutorRef.current=true;
       if(sharedVoiceWatchdog){
@@ -480,7 +486,7 @@ export function useLiveSession(config:Config){
      pendingCaption.current.input=v;setInput(v);
     },
     onOutputTranscript:v=>{
-      if(!isActive())return;
+      if(!isActive()||(translationTargetLanguage&&memoryConfig.translationCaptionsOnly))return;
      cancelRescue();
      if(v.trim()&&sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(chatKind&&learnerSpoke&&!aiReplied&&v.trim()){

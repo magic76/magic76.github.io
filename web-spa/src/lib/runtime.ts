@@ -18,6 +18,7 @@ export type LiveSessionOptions={
  separateCaptureContext?:boolean;
  guestAccessToken?:string; // one-use, memory-only v1beta credential
  translationTargetLanguage?:string; // dedicated continuous audio translation, no conversation turns required
+ translationCaptionsOnly?:boolean; // retain microphone and transcription, discard generated PCM
  inputLanguageCodes?:readonly string[]; // experimental Gemini-native input transcription hints
  textOnly?:boolean; // Gemini Live text input with transcribed output, no microphone or playback
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket

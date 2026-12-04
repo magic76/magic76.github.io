@@ -1795,3 +1795,24 @@ test("continuous translation uses its own audio-only setup and keeps sending mic
   }finally{await session.stop({reason:"user-stop"});}
   assert.equal(track.stopped,true);
 });
+
+
+test("caption-only continuous translation receives microphone transcripts without playing generated PCM",async()=>{
+  resetSockets();
+  const {deps,track}=makeDeps([]),input=[],speaking=[];
+  const session=new CrewLive.Session({models:["gemini-4-live-translate"],translationTargetLanguage:"zh-Hant",translationCaptionsOnly:true,openingPrompt:"",deps,onInputTranscript:v=>input.push(v),onSpeaking:v=>speaking.push(v)});
+  try{
+    const starting=session.start(),socket=await waitForSocket(0);
+    socket.open();socket.message({setupComplete:{}});await starting;
+    socket.message({serverContent:{inputTranscription:{text:"Hello"},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(480).toString("base64")}}]}}});
+    assert.equal(session.modelSpeaking,false);
+    assert.equal(session.sources.length,0);
+    assert.ok(!speaking.includes(true));
+    const before=socket.sent.length;
+    session._handleMicFrame(new Float32Array(1600).fill(.1),16000,.1);
+    assert.equal(socket.sent.length,before+1);
+    socket.message({serverContent:{inputTranscription:{text:" everyone"}}});
+    assert.equal(input.at(-1),"Hello everyone");
+  }finally{await session.stop({reason:"user-stop"});}
+  assert.equal(track.stopped,true);
+});
