@@ -28,3 +28,9 @@ body.translation-session-page{background:#000000;padding:0;color-scheme:dark}
 .translation-history article p{margin:4px 0;line-height:1.5}
 .translation-history article p:first-child{color:#bdbdbd}
 .live-translation-page :focus-visible{outline:2px solid #ffffff;outline-offset:3px}
+
+.translation-mode-select{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.translation-mode-select button{min-height:44px;border:1px solid #484848;border-radius:10px;background:#181818;color:inherit;font:inherit;padding:8px}
+.translation-mode-select button[aria-pressed=true]{background:#353535;border-color:#bdbdbd}
+.translation-mode-select button:disabled{opacity:.7}
+.translation-panels.is-streaming .translation-panel{max-height:28vh;max-height:28dvh;overflow-y:auto;overscroll-behavior:contain}

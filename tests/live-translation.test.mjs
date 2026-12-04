@@ -43,3 +43,15 @@ test("translation uses a black immersive session and never mounts global navigat
  assert.match(css,/body\.translation-session-page\{background:#000000;padding:0;color-scheme:dark\}/);
  assert.match(css,/\.live-translation-page\{[^}]*background:#000000/);
 });
+
+
+test("simultaneous mode selects the dedicated model without changing bidirectional mode",()=>{
+ const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts");
+ assert.match(page,/translationTargetLanguage:simultaneous\?\(target==="zh"\?"zh-Hant":target==="pt"\?"pt-BR":target\):undefined/);
+ assert.match(page,/system:interpreterPrompt\(languageName\(first\),languageName\(second\)\)/);
+ assert.match(page,/panel\.scrollTop=panel\.scrollHeight/);
+ assert.match(page,/compact=\{simultaneous\}/);
+ assert.match(hook,/translationTargetLanguage\?\{translationTargetLanguage,models:\["gemini-4-live-translate"\],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0\}/);
+ assert.match(hook,/interpreterSession&&!grant\?memoryConfig\.translationTargetLanguage:undefined/);
+ assert.match(hook,/models:teacherVoiceSession\?\[useTeacherStore.getState\(\).liveModel\]:undefined/);
+});
