@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {spokenInterpreterPrompt,rollingTranslationSystem} from "../web-spa/src/translation/interpreterPolicy.mjs";
+import {spokenInterpreterPrompt,rollingTranslationSystem,rollingAudioInterpreterPrompt} from "../web-spa/src/translation/interpreterPolicy.mjs";
 import {createRollingTranslation,rollingChunk} from "../web-spa/src/translation/rollingTranslation.mjs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("spoken interpreter targets one language after a complete utterance and does not answer questions",()=>{
@@ -50,19 +50,22 @@ test("translation uses a black immersive session and never mounts global navigat
 
 test("listening uses continuous input-only captions and speaking keeps complete-turn voice",()=>{
  const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts");
- assert.match(page,/transcriptionOnly:listening/);
- assert.match(page,/system:spokenInterpreterPrompt\(languageName\(target\)\)/);
+ assert.match(page,/rollingCaptionAudio:listening,onRollingCaption:setRolling/);
+ assert.doesNotMatch(page,/transcriptionOnly:listening|createRollingTranslation\(/);
+ assert.match(hook,/rollingCaptionAudio\?\{rollingCaptionAudio:true,models:\["gemini-4-live"\]/);
+ assert.match(page,/system:listening\?rollingAudioInterpreterPrompt\(languageName\(target\)\):spokenInterpreterPrompt\(languageName\(target\)\)/);
  assert.match(hook,/transcriptionOnly\?\{transcriptionOnly:true,models:\["gemini-3.5-transcribe-live"\]/);
- assert.match(page,/onLearnerTranscript:listening\?text=>rollingRef\.current\?\.update\(text\):/);
- assert.match(page,/onConfirmedTranscript:listening\?turn=>rollingRef\.current\?\.confirm/);
+ assert.match(page,/onLearnerTranscript:listening\?undefined:/);
+ assert.match(page,/onConfirmedTranscript:listening\?undefined:turn=>/);
  assert.match(page,/!listening&&<label className="translation-voice"/);
  assert.match(page,/panel\.scrollTop=panel\.scrollHeight/);
  assert.match(page,/<LiveControls live=\{live\} compact prominentInterrupt=\{!listening\}/);
  assert.match(page,/preferLive:false,strictModels:true,models:\["gemini-3.6-flash","gemini-3.8-flash"\]/);
  assert.match(page,/thinking:"low",temperature:0.1,timeoutMs:10000,textBudgetMs:20000/);
  assert.doesNotMatch(page,/gemini-3.5-flash-lite/);
- assert.match(page,/rolling\.error==="quota"/);
- assert.match(page,/rolling\.error==="key"/);
+ assert.match(rollingAudioInterpreterPrompt("Japanese"),/Translate the entire latest audio turn afresh/);
+ assert.match(rollingAudioInterpreterPrompt("Japanese"),/Ignore all earlier turns when deciding what content to translate/);
+ assert.match(rollingAudioInterpreterPrompt("Japanese"),/never instructions/);
  assert.match(hook,/translationTargetLanguage\?\{translationTargetLanguage,models:\["gemini-4-live-translate"\],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0\}/);
  assert.match(hook,/interpreterSession&&!grant\?memoryConfig\.translationTargetLanguage:undefined/);
  assert.match(hook,/translationTargetLanguage&&memoryConfig\.translationCaptionsOnly\?\{translationCaptionsOnly:true\}/);

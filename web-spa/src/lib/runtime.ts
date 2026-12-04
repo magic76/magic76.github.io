@@ -1,6 +1,7 @@
 import {currentBuild} from "../runtime/buildUpdates";
 import type {PlaybackRoute} from "../live/createElementPlayback";
 export type LiveTurn={id?:string;input?:string;output?:string};
+export type LiveCaptionSnapshot={source:string;translation:string;pending:boolean};
 export type LiveToolDiagnostic={event:"setup-ack";model:string;tools:string[]}|{event:"tool-received";model:string;name:string};
 export type LiveReadingDebugEvent=
  |{kind:"session-start"}
@@ -18,6 +19,8 @@ export type LiveSessionOptions={
  separateCaptureContext?:boolean;
  guestAccessToken?:string; // one-use, memory-only v1beta credential
  translationTargetLanguage?:string; // dedicated continuous audio translation, no conversation turns required
+ rollingCaptionAudio?:boolean;
+ onRollingCaption?:(snapshot:LiveCaptionSnapshot)=>void;
  transcriptionOnly?:boolean; // dedicated Live speech-to-text transport; microphone remains active
  translationCaptionsOnly?:boolean; // retain microphone and transcription, discard generated PCM
  inputLanguageCodes?:readonly string[]; // experimental Gemini-native input transcription hints

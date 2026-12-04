@@ -340,7 +340,9 @@
       this.preSetupFrames=[];this.preSetupSamples=0;
       var attempt=this.activeAttempt;
       // End the audio stream on explicit mute, not on ordinary local VAD pauses.
-      if(!this.options.manualReading&&changed&&this.ready&&this._isActiveAttempt(attempt)&&attempt.audioStreamOpen&&!this.options.translationTargetLanguage){
+      if(this.options.rollingCaptionAudio&&changed&&this.ready&&this._isActiveAttempt(attempt)){
+        try{this._flushCaptionAudio(attempt,true);}catch(error){this._beginRecovery(attempt,"caption-send",error);}
+      }else if(!this.options.manualReading&&changed&&this.ready&&this._isActiveAttempt(attempt)&&attempt.audioStreamOpen&&!this.options.translationTargetLanguage){
         attempt.audioStreamOpen=false;
         try{
           attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));
@@ -455,6 +457,7 @@
   LiveSession.prototype._clearAttemptTimers=function(attempt){
     if(!attempt)return;
     this._clearTurnWatchdog(attempt);
+    if(attempt.caption&&attempt.caption.timer!==null){this._deps.clearTimeout(attempt.caption.timer);attempt.caption.timer=null;}
     if(attempt.setupTimer){
       this._deps.clearTimeout(attempt.setupTimer);
       attempt.setupTimer=null;
@@ -500,6 +503,7 @@
   LiveSession.prototype._abandonAttempt=function(attempt,reason,closeSocket){
     if(!attempt)return;
     this._clearAttemptTimers(attempt);
+    attempt.caption=null;
     if(reason)attempt.closedByClient=reason;
     if(this.activeAttempt===attempt){
       this.activeAttempt=null;
@@ -601,7 +605,7 @@
 
   LiveSession.prototype._playPcm=function(base64,mime,attempt){
     if(this.textOnly)return; // Browser never plays or decodes generated audio.
-    if(this.options.transcriptionOnly||this.options.translationTargetLanguage&&this.options.translationCaptionsOnly)return;
+    if(this.options.rollingCaptionAudio||this.options.transcriptionOnly||this.options.translationTargetLanguage&&this.options.translationCaptionsOnly)return;
     if(!base64||!this.outputContext||!this._isActiveAttempt(attempt)||this.interruptPending)return;
     if(!this.modelSpeaking)this.playbackEpoch++;
     this.modelSpeaking=true;
@@ -1104,6 +1108,7 @@
 
   LiveSession.prototype._sendMicFrame=function(attempt,frame){
     if(!this._isActiveAttempt(attempt)||!this.ready||!attempt.socket||attempt.socket.readyState!==1)return;
+    if(this.options.rollingCaptionAudio){this._queueCaptionFrame(attempt,frame);return;}
     if(this._awaitsOpeningArticle()||this.options.manualReading&&!attempt.readingOpen)return;
     attempt.socket.send(JSON.stringify({realtimeInput:{audio:{
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
@@ -1116,10 +1121,105 @@
     }
   };
 
+  // Single-model rolling captions: replay only the bounded current audio block.
+  // Capture continues while the one outstanding model turn is generating.
+  LiveSession.prototype._publishRollingCaption=function(attempt){
+    var c=attempt.caption;
+    if(!c||!this._isActiveAttempt(attempt)||!this.options.onRollingCaption)return;
+    this.options.onRollingCaption({
+      source:[c.fixedSource,this.inputTurn||c.source].filter(Boolean).join("\n\n"),
+      translation:[c.fixedTranslation,c.translation||this.outputTurn].filter(Boolean).join("\n\n"),
+      pending:c.pending
+    });
+  };
+
+  LiveSession.prototype._queueCaptionFrame=function(attempt,frame){
+    if(!this.options.rollingCaptionAudio)return;
+    var c=attempt.caption||(attempt.caption={frames:[],samples:0,queue:[],queuedSamples:0,quiet:0,pending:false,source:"",translation:"",fixedSource:"",fixedTranslation:"",timer:null});
+    // Retain a short pause, but don't generate turns for idle microphone noise.
+    if(!frame.voiced&&c.quiet>=9600)return;
+    c.quiet=frame.voiced?0:c.quiet+frame.samples;
+    c.queue.push(frame);c.queuedSamples+=frame.samples;
+    if(c.queuedSamples>192000){
+      this._terminal("error",new Error("Live 字幕處理速度不足，請重新連線"),"字幕處理落後，已保留現有譯文");
+      return;
+    }
+    this._flushCaptionAudio(attempt,false);
+  };
+
+  LiveSession.prototype._flushCaptionAudio=function(attempt,force){
+    if(!this.options.rollingCaptionAudio)return;
+    var c=attempt.caption;
+    if(!this._isActiveAttempt(attempt)||!this.ready||!c||c.pending||!c.queue.some(function(f){return f.voiced;}))return;
+    if(!force&&c.queuedSamples<32000&&c.quiet<9600)return;
+    var added=0;
+    while(c.queue.length&&added<32000){
+      var frame=c.queue.shift();c.frames.push(frame);
+      c.queuedSamples-=frame.samples;c.samples+=frame.samples;added+=frame.samples;
+    }
+    c.pending=true;this.inputTurn="";this.outputTurn="";
+    this.currentTurnHadValidOutput=false;this.currentTurnHadAudio=false;
+    this._publishRollingCaption(attempt);
+    attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
+    // Replay each PCM frame in chronological order; never send the next
+    // activity before the previous server turn completes.
+    for(var i=0;i<c.frames.length;i++){
+      attempt.socket.send(JSON.stringify({realtimeInput:{audio:{data:c.frames[i].audio,mimeType:"audio/pcm;rate=16000"}}}));
+    }
+    attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
+    this.lastAudioSentAt=this._deps.now();
+    var self=this;
+    c.timer=this._deps.setTimeout(function(){
+      if(!self._isActiveAttempt(attempt)||!c.pending)return;
+      self._terminal("error",new Error("Live 字幕翻譯逾時"),"字幕翻譯逾時，已保留現有譯文");
+    },15000);
+  };
+
+  LiveSession.prototype._handleRollingCaption=function(server,attempt){
+    var c=attempt.caption;
+    if(!c||!c.pending)return;
+    if(server.interrupted){
+      this._terminal("error",new Error("Live 字幕回合中斷"),"字幕翻譯中斷，請重新連線");return;
+    }
+    var input=server.inputTranscription||server.input_transcription;
+    var output=server.outputTranscription||server.output_transcription;
+    if(input&&input.text){
+      this.inputTurn=mergeTranscript(this.inputTurn,input.text);
+      this.lastInputTranscriptAt=this._deps.now();
+    }
+    if(output&&output.text){
+      this.outputTurn=mergeTranscript(this.outputTurn,output.text);
+      this._markValidOutput(attempt,false);
+    }
+    if(!(server.turnComplete||server.turn_complete)){this._publishRollingCaption(attempt);return;}
+    if(c.timer!==null)this._deps.clearTimeout(c.timer);c.timer=null;
+    c.pending=false;
+    if(this.inputTurn.trim())c.source=this.inputTurn;
+    if(!this.outputTurn.trim()){
+      this.inputTurn="";this._publishRollingCaption(attempt);
+      this._terminal("error",new Error("Live 字幕未收到完整譯文"),"字幕翻譯未完成，已保留原文");return;
+    }
+    c.translation=this.outputTurn;
+    this.inputTurn="";this.outputTurn="";
+    // Freeze completed older blocks at ten seconds of captured audio.
+    if(c.samples>=160000){
+      c.fixedSource=[c.fixedSource,c.source].filter(Boolean).join("\n\n");
+      c.fixedTranslation=[c.fixedTranslation,c.translation].filter(Boolean).join("\n\n");
+      c.frames=[];c.samples=0;c.source="";c.translation="";
+    }
+    this._publishRollingCaption(attempt);
+    try{this._flushCaptionAudio(attempt,this.micMuted);}
+    catch(error){this._beginRecovery(attempt,"caption-send",error);}
+  };
+
   LiveSession.prototype._flushPreSetupAudio=function(attempt){
     var frames=this.preSetupFrames;
     this.preSetupFrames=[];
     this.preSetupSamples=0;
+    if(this.options.rollingCaptionAudio){
+      for(var k=0;k<frames.length;k++)this._sendMicFrame(attempt,frames[k]);
+      return frames.some(function(frame){return frame.voiced;});
+    }
     // WebView's microphone can emit one loud warm-up frame or a short noise.
     // Only established speech should override the friend's first greeting.
     // Frames are resampled to 16 kHz; require 240 ms of voiced audio, allowing
@@ -1334,6 +1434,7 @@
 
   LiveSession.prototype._handleServer=function(server,attempt){
     if(!this._isActiveAttempt(attempt))return;
+    if(this.options.rollingCaptionAudio){this._handleRollingCaption(server,attempt);return;}
     // Transcribe Live sends replaceable interim hypotheses and authoritative
     // VERBATIM segments, not conversational turnComplete events.
     if(this.options.transcriptionOnly){
@@ -1735,7 +1836,7 @@
               sessionResumption:connectOptions.resumeHandle?{handle:connectOptions.resumeHandle}:{},
               // Only teacher/friend sessions opt into level-aware VAD. Story and
               // Fortune keep their previous server defaults.
-              ...(self.options.manualReading?{realtimeInputConfig:{automaticActivityDetection:{disabled:true}}}:self.options.turnTiming?{
+              ...(self.options.rollingCaptionAudio?{realtimeInputConfig:{automaticActivityDetection:{disabled:true},activityHandling:"NO_INTERRUPTION"}}:self.options.manualReading?{realtimeInputConfig:{automaticActivityDetection:{disabled:true}}}:self.options.turnTiming?{
                 realtimeInputConfig:{automaticActivityDetection:{
                   disabled:false,
                   endOfSpeechSensitivity:self.options.turnTiming.endOfSpeechSensitivity,
@@ -2155,7 +2256,7 @@
     if(this.options.remoteMic){
       await this._openAudioGraph(false);
       if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
-      if(!this.options.transcriptionOnly)await this._initOutputWorklet();
+      if(!this.options.transcriptionOnly&&!this.options.rollingCaptionAudio)await this._initOutputWorklet();
       if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
       var self=this;
       this.captureMode="remote";
@@ -2217,7 +2318,7 @@
     // idle, keeping the device output route warm so the first spoken words are
     // not consumed while the speaker wakes up. Old BufferSource playback stays
     // as a compatibility fallback.
-    if(!this.options.transcriptionOnly)await this._initOutputWorklet();
+    if(!this.options.transcriptionOnly&&!this.options.rollingCaptionAudio)await this._initOutputWorklet();
     if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
     if(this.inputContext.audioWorklet&&typeof this.inputContext.audioWorklet.addModule==="function"){
       try{
@@ -2463,7 +2564,7 @@
     this.preSetupSamples=0;
 
     if(attempt){
-      if(attempt.setupComplete&&attempt.socket&&attempt.socket.readyState===1&&!this.textOnly&&!this.options.manualReading&&!this.options.translationTargetLanguage){
+      if(attempt.setupComplete&&attempt.socket&&attempt.socket.readyState===1&&!this.textOnly&&!this.options.manualReading&&!this.options.translationTargetLanguage&&!this.options.rollingCaptionAudio){
         try{attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));}catch(_){}
       }
       this._abandonAttempt(attempt,reason,true);
