@@ -1,16 +1,15 @@
 .crew-update-notice {
   position: fixed;
   z-index: 69;
-  inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
   bottom: calc(var(--nav-h, 68px) + 10px + env(safe-area-inset-bottom, 0px));
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   inline-size: fit-content;
   max-inline-size: calc(100% - max(12px, env(safe-area-inset-left, 0px)) - max(12px, env(safe-area-inset-right, 0px)));
-  margin-inline: auto;
   box-sizing: border-box;
-  padding-inline: 14px 2px;
+  padding: 3px 3px 3px 12px;
   border: 1px solid var(--line, #e8e2db);
   border-radius: 999px;
   background: var(--surface, #fff);
@@ -28,11 +27,11 @@
   flex: none;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: inherit;
+  background: #5145c5;
+  color: #fff;
   font: inherit;
   font-weight: 700;
   white-space: nowrap;
@@ -43,15 +42,20 @@
   outline-offset: -3px;
 }
 .crew-update-notice .crew-update-later {
+  width: 44px;
+  padding: 0;
+  border: 1px solid var(--line, #e8e2db);
+  background: var(--surface-alt, #f4f0f7);
+  color: inherit;
   font-size: 1.25rem;
-  font-weight: 400;
+  font-weight: 500;
 }
 .crew-update-notice ~ .crew-install-nudge {
   bottom: calc(var(--nav-h, 68px) + 64px + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 768px) {
   .crew-update-notice {
-    inset-inline: auto 16px;
+    right: max(16px, env(safe-area-inset-right, 0px));
     bottom: 16px;
   }
   .crew-update-notice ~ .crew-install-nudge { bottom: 72px; }
