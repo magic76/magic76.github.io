@@ -30,3 +30,15 @@ test("compact phone hero and 3x2 touch-safe app grid preserve navigation",()=>{
  assert.match(hero,/\.cmh-zoe-actions a\{min-height:44px/);
  assert.doesNotMatch(read("web-spa/src/pages/MobileHomePage.tsx"),/cmh-preview-eye|cmh-resume-preview-row/);
 });
+
+test("all five mobile banner actions are compact, content-sized and touch-safe",()=>{
+ const hero=read("web-spa/src/pages/mobileHomeHeroV3.css");
+ const page=read("web-spa/src/pages/MobileHomePage.tsx");
+ assert.equal((page.match(/className="cmh-zoe-actions"/g)||[]).length,5);
+ assert.match(hero,/\.cmh-zoe-actions\{[^}]*gap:8px;justify-content:flex-start;flex-wrap:wrap/);
+ assert.match(hero,/\.cmh-zoe-primary\{flex:0 1 auto;/);
+ assert.match(hero,/\.cmh-zoe-secondary\{flex:0 1 auto;min-width:44px;[^}]*background:rgba\(24,24,44,\.32\)/);
+ assert.match(hero,/\.cmh-zoe-actions a\{min-height:44px;padding:6px 12px;font-size:14px;line-height:1\.25;border-radius:12px/);
+ assert.match(hero,/box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere/);
+ assert.doesNotMatch(hero,/\.cmh-zoe-(?:primary|secondary)\{flex:(?:1\.35|\.8) 1 0/);
+});
