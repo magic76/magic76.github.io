@@ -49,6 +49,7 @@ const ShortsProfilePage=lazy(()=>import("./teacher/ShortsProfilePage").then(m=>(
 const ShortsPage=lazy(()=>import("./teacher/ShortsPage").then(m=>({default:m.ShortsPage})));
 const MatePage=lazy(()=>withNamespace("mate",import("./mate/MatePage")).then(m=>({default:m.MatePage})));
 
+const LiveTranslationPage=lazy(()=>withNamespace("voice",import("./translation/LiveTranslationPage")).then(m=>({default:m.LiveTranslationPage})));
 const AiTalkLab=lazy(()=>import("./labs/AiTalkLab").then(m=>({default:m.AiTalkLab})));
 const SandboxLab=lazy(()=>import("./sandbox/SandboxLab").then(m=>({default:m.SandboxLab})));
 const SoulsPage=lazy(()=>withNamespace("voice",import("./souls/SoulsPage")).then(m=>({default:m.SoulsPage})));
@@ -109,6 +110,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/" element={<AppChrome product="home"><HomePage/></AppChrome>}/>
 <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
 <Route path="/explore" element={<AppChrome product="home"><ExploreSectionPage/></AppChrome>}/>
+<Route path="/explore/translate" element={<LiveTranslationPage/>}/>
 <Route path="/discover" element={<Navigate to="/explore" replace/>}/>
  <Route path="/mate" element={<AppChrome product="home"><MatePage/></AppChrome>}/>
 <Route path="/town" element={<Navigate to="/explore" replace/>}/>

@@ -136,3 +136,8 @@
 
 :root .crew-explore-text small{font-size:.8125rem;line-height:1.55;overflow-wrap:anywhere}
 .crew-explore-headline{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+
+.crew-explore-tile[data-kind="translation"]{--art:#e5f3fa;--art-2:#d8e7fa;--art-ink:#355b91;--art-border:#d1e3f4}
+.crew-explore-translation-art{gap:10px}
+.crew-explore-translation-art span{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:#fff;color:var(--art-ink);font-size:26px;font-weight:700;box-shadow:0 5px 16px #29476916;z-index:1}
+.crew-explore-translation-art svg{width:24px;height:24px;flex:none;z-index:1}

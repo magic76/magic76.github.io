@@ -2,6 +2,7 @@
 export const groups = {
   release: ['lean-bundle-profile.test.js','publisher-staging.test.js','merge-ready.test.js','ci-fast-path.test.js','crew-spa-publish-race.test.js'],
   labs: ['ai-talk-lab.test.mjs'],
+  translation: ['live-translation.test.mjs'],
   video: ['video-tts.test.mjs'],
   live: ['character-voice-policy.test.mjs','crew-live.lifecycle.test.js','live-model-multilingual-voice.test.js','crew-live.microphone-routing.test.js','tv-phone-mic.test.js','tv-chromium53.test.js','use-live-session-lifecycle.test.js','live-mobile-volume.test.js','mic-denied-text-handoff.test.js','crew-live-text-stream.test.js','collapsible-call-composer.test.js','live-learning-feedback.test.mjs'],
   teacher: ['teacher-inline-board.test.js','teacher-opening-protection.test.js','teacher-teaching-director.test.js','teacher-live-guided-course.test.js','teacher-live-language-mode.test.js','teacher-target-languages.test.js','crew-learn-first-language-gate.test.js','teacher-japanese-english-onboarding.test.js','crew-vocabulary-choices.test.js','teacher-parity-v21.test.js','learning-hub-integration.test.js','english-self-study-quiz.test.js','english-confusing-words.test.js','english-writing-practice.test.js','english-scenarios.test.js','english-lookup-tools.test.js','english-pronunciation-practice.test.js','pronunciation-live-board.test.js','manual-study-marks.test.js','english-free-games.test.js','english-workplace-practice.test.js','english-irregular-verbs.test.js','english-level-check.test.js','english-listening.test.js','english-word-building.test.js','english-mixed-quiz.test.js','teacher-topic-curriculum.test.js','teacher-text-course-27.test.mjs','teacher-course-expanded-parity.test.js','learning-speech-phrases.test.js','learning-speech-multilingual.test.js','learning-speech-cache.test.js','text-chat-learning.test.js'],
@@ -32,6 +33,7 @@ export function plan(paths, available) {
     if (/^crew-live|^web-spa\/src\/live\/|^features\/(?:live|teacher)\//.test(p)) add('live','teacher','friends');
     if (/^(?:scripts\/(?:merge-ready|ci-fast-path)\.cjs|scripts\/stage-publisher\.sh|scripts\/check-bundle\.mjs|\.github\/workflows\/(?:merge-ready-shadow|crew-spa|crew-shorts-pages|crew-briefing-daily|crew-shorts-daily-generate)\.yml)$/.test(p)) add('release');
     if (p.startsWith(source+'labs/')) add('labs');
+    if (p.startsWith(source+'translation/') || p===source+'App.tsx' || p===source+'pages/ExploreSectionPage.tsx' || p===source+'live/useLiveSession.ts') add('translation');
     if (p.startsWith(source+'teacher/')) add('teacher','live');
     if (p.startsWith(source+'friends/')) add('friends','live');
     if (/^(?:functions|workers|server|migrations)\//.test(p)) add('backend');
