@@ -1910,3 +1910,28 @@ test("ordinary Friend VAD and local watchdog cannot emit manual caption activiti
  }finally{await session.stop({reason:"user-stop"})}
  assert.equal(track.stopped,true);
 });
+
+test("native continuous caption interpreter streams original and translated captions with source context and no replay",async()=>{
+ resetSockets();
+ const {deps,track}=makeDeps([]),original=[],translated=[],turns=[],speaking=[];
+ const system="The other speaker speaks English and the listener understands Traditional Chinese.";
+ const session=new CrewLive.Session({models:["gemini-4-live-translate"],translationTargetLanguage:"zh-Hant",translationCaptionsOnly:true,system,openingPrompt:"",deps,onInputTranscript:v=>original.push(v),onOutputTranscript:v=>translated.push(v),onTranscriptTurn:v=>turns.push(v),onSpeaking:v=>speaking.push(v)});
+ try{
+  const starting=session.start(),socket=await waitForSocket(0);
+  socket.open();assert.deepEqual(socket.sent[0].setup.systemInstruction,{parts:[{text:system}]});
+  assert.equal(socket.sent[0].setup.generationConfig.translationConfig.targetLanguageCode,"zh-Hant");
+  socket.message({setupComplete:{}});await starting;
+  const mic=()=>session._handleMicFrame(new Float32Array(1600).fill(.1),16000,.1);
+  mic();mic();
+  socket.message({serverContent:{inputTranscription:{text:"Where shall"},outputTranscription:{text:"我們要"},modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(480).toString("base64")}}]}}});
+  assert.equal(original.at(-1),"Where shall");assert.equal(translated.at(-1),"我們要");assert.equal(turns.length,0);
+  mic();socket.message({serverContent:{inputTranscription:{text:" we meet?"},outputTranscription:{text:"在哪裡見面？"}}});
+  assert.equal(original.at(-1),"Where shall we meet?");assert.equal(translated.at(-1),"我們要在哪裡見面？");
+  assert.equal(socket.sent.filter(v=>v.realtimeInput?.audio).length,3);
+  assert.ok(!socket.sent.some(v=>v.realtimeInput?.activityEnd||v.realtimeInput?.activityStart));
+  assert.equal(session.modelSpeaking,false);assert.ok(!speaking.includes(true));
+  socket.message({serverContent:{turnComplete:true}});
+  assert.equal(turns.at(-1).output,"我們要在哪裡見面？");
+ }finally{await session.stop({reason:"user-stop"})}
+ assert.equal(track.stopped,true);
+});

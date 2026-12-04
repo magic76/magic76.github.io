@@ -472,7 +472,7 @@ export function useLiveSession(config:Config){
      onMicMuted:()=>{if(isActive()){const muted=Boolean(sessionRef.current?.micMuted);setMuted(muted);if(muted&&sharedVoiceWatchdog&&awaitingTutorRef.current)setFriendPhase("processing");else if(muted&&voicePhaseRef.current==="hearing")setFriendPhase("idle")}},
     onInputTranscript:v=>{
       if(!isActive())return;
-      if(transcriptionOnly){pendingCaption.current.input=v;setInput(v);memoryConfig.onLearnerTranscript?.(v);return;}
+      if(transcriptionOnly||translationTargetLanguage&&memoryConfig.translationCaptionsOnly){pendingCaption.current.input=v;setInput(v);memoryConfig.onLearnerTranscript?.(v);return;}
      if(v.trim()){
       recordGuestVoiceStage("spoke");
       configRef.current.onInputSpeech?.();
@@ -495,7 +495,8 @@ export function useLiveSession(config:Config){
      pendingCaption.current.input=v;setInput(v);
     },
     onOutputTranscript:v=>{
-      if(!isActive()||transcriptionOnly||(translationTargetLanguage&&memoryConfig.translationCaptionsOnly))return;
+      if(!isActive()||transcriptionOnly)return;
+     if(translationTargetLanguage&&memoryConfig.translationCaptionsOnly){pendingCaption.current.output=v;setOutput(v);return;}
      cancelRescue();
      if(v.trim()&&sharedVoiceWatchdog){awaitingTutorRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(chatKind&&learnerSpoke&&!aiReplied&&v.trim()){
@@ -541,7 +542,7 @@ export function useLiveSession(config:Config){
        if(configRef.current.sessionKind==="friend")scheduleFriendReplyCheck();
       }else recoveryRequestRef.current=false;
     },
-     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=all.slice();setTurns(all.slice());if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn);if(transcriptionOnly)setInput("")},
+     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=all.slice();setTurns(all.slice());if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn);if(transcriptionOnly)setInput("");if(translationTargetLanguage&&memoryConfig.translationCaptionsOnly){setInput("");setOutput("")}},
     onTurnComplete:turn=>{
        if(!isActive())return;
        if(interpreterSession)awaitingTutorRef.current=false;

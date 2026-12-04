@@ -1818,6 +1818,7 @@
               inputAudioTranscription:{languageCodes:[],mode:"VERBATIM"}
             }:self.options.translationTargetLanguage?{
               model:"models/"+model,
+              ...(self.options.translationCaptionsOnly&&self.options.system?{systemInstruction:{parts:[{text:self.options.system}]}}:{}),
               inputAudioTranscription:{},outputAudioTranscription:{},
               generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:self.options.voice||"Kore"}}},
                 translationConfig:{targetLanguageCode:self.options.translationTargetLanguage,echoTargetLanguage:false}}
@@ -2256,7 +2257,7 @@
     if(this.options.remoteMic){
       await this._openAudioGraph(false);
       if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
-      if(!this.options.transcriptionOnly&&!this.options.rollingCaptionAudio)await this._initOutputWorklet();
+      if(!this.options.transcriptionOnly&&!this.options.rollingCaptionAudio&&!(this.options.translationTargetLanguage&&this.options.translationCaptionsOnly))await this._initOutputWorklet();
       if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
       var self=this;
       this.captureMode="remote";

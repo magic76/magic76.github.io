@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {spokenInterpreterPrompt,rollingTranslationSystem,rollingAudioInterpreterPrompt} from "../web-spa/src/translation/interpreterPolicy.mjs";
+import {spokenInterpreterPrompt,rollingTranslationSystem,rollingAudioInterpreterPrompt,liveCaptionInterpreterPrompt,translationDirection,shouldRestartInterpreter} from "../web-spa/src/translation/interpreterPolicy.mjs";
 import {createRollingTranslation,rollingChunk} from "../web-spa/src/translation/rollingTranslation.mjs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("spoken interpreter targets one language after a complete utterance and does not answer questions",()=>{
@@ -50,10 +50,13 @@ test("translation uses a black immersive session and never mounts global navigat
 
 test("listening uses continuous input-only captions and speaking keeps complete-turn voice",()=>{
  const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts");
- assert.match(page,/rollingCaptionAudio:listening,onRollingCaption:setRolling/);
- assert.doesNotMatch(page,/transcriptionOnly:listening|createRollingTranslation\(/);
+ assert.match(page,/translationTargetLanguage:listening\?/);
+ assert.match(page,/translationCaptionsOnly:listening/);
+ assert.doesNotMatch(page,/rollingCaptionAudio:listening|transcriptionOnly:listening|createRollingTranslation\(/);
  assert.match(hook,/rollingCaptionAudio\?\{rollingCaptionAudio:true,models:\["gemini-4-live"\]/);
- assert.match(page,/system:listening\?rollingAudioInterpreterPrompt\(languageName\(target\)\):spokenInterpreterPrompt\(languageName\(target\)\)/);
+ assert.match(page,/system:listening\?liveCaptionInterpreterPrompt\(languageName\(sourceCode\),languageName\(target\)\):spokenInterpreterPrompt\(languageName\(target\),languageName\(sourceCode\)\)/);
+ assert.match(hook,/if\(translationTargetLanguage&&memoryConfig\.translationCaptionsOnly\)\{pendingCaption\.current\.output=v;setOutput\(v\);return;\}/);
+ assert.match(hook,/if\(translationTargetLanguage&&memoryConfig\.translationCaptionsOnly\)\{setInput\(""\);setOutput\(""\)\}/);
  assert.match(hook,/transcriptionOnly\?\{transcriptionOnly:true,models:\["gemini-3.5-transcribe-live"\]/);
  assert.match(page,/onLearnerTranscript:listening\?undefined:/);
  assert.match(page,/onConfirmedTranscript:listening\?undefined:turn=>/);
@@ -121,7 +124,7 @@ test("corrected transcripts and disposed sessions cannot publish stale translati
 
 test("quick mode switching closes the old session before reopening and uses a dark bottom dock",()=>{
  const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),css=read("web-spa/src/translation/liveTranslation.css");
- assert.match(page,/if\(active\)\{setRestartMode\(next\);await live\.stop\(\)\}\s*reset\(\);setMode\(next\)/);
+ assert.match(page,/if\(shouldRestartInterpreter\(live\.state\)\)\{setRestartMode\(next\);await live\.stop\(\)\}\s*reset\(\);setMode\(next\)/);
  assert.match(page,/if\(restartMode===mode&&!active\)\{setRestartMode\(null\);void startLive\(\)\}/);
  assert.match(page,/<\/main>\s*<footer className="translation-controls">/);
  assert.match(page,/if\(turn\.output\?\.trim\(\)\|\|!turn\.input\?\.trim\(\)\)return/);
@@ -154,4 +157,23 @@ test("retry budget is bounded and permanent failures never retry automatically",
 test("disposing a session cancels its scheduled recovery",async()=>{
  const h=harness();h.session.update("Hello");h.tick();await h.reject("network");
  assert.equal(h.hasTimer(),true);h.session.dispose();assert.equal(h.hasTimer(),false);
+});
+
+test("both directions share one language pair and reversing the speaker reverses the input and output",()=>{
+ assert.deepEqual(translationDirection(true,"zh","en"),{source:"en",target:"zh"});
+ assert.deepEqual(translationDirection(false,"zh","en"),{source:"zh",target:"en"});
+ assert.deepEqual(translationDirection(true,"ja","vi"),{source:"vi",target:"ja"});
+ assert.match(liveCaptionInterpreterPrompt("English","Traditional Chinese"),/speaker speaks English.*listener understands Traditional Chinese/);
+ assert.match(spokenInterpreterPrompt("English","Traditional Chinese"),/speaker uses Traditional Chinese.*only into English/);
+ const page=read("web-spa/src/translation/LiveTranslationPage.tsx");
+ assert.match(page,/translationDirection\(listening,mine,other\)/);
+ assert.match(page,/value===other\)setOther\(mine\)/);
+ assert.match(page,/value===mine\)setMine\(other\)/);
+ assert.match(page,/languageLabel\(other\)\} → \{languageLabel\(mine\)/);
+ assert.match(page,/languageLabel\(mine\)\} → \{languageLabel\(other\)/);
+ assert.doesNotMatch(page,/listenTarget|speakTarget/);
+});
+test("switching from failed or live connection restarts the selected interpreter, idle selection does not",()=>{
+ for(const state of ["requesting-mic","connecting","listening","speaking","error"])assert.equal(shouldRestartInterpreter(state),true);
+ for(const state of ["idle","ended"])assert.equal(shouldRestartInterpreter(state),false);
 });
