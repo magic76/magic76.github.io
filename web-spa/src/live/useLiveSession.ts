@@ -29,6 +29,8 @@ type Config={
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
  resolveSessionContext?:()=>{system:string;openingPrompt:string};
  promptRoleId?:string;promptMode?:string;promptNativeLanguage?:string;
+ // Standalone interpreter: reuse character timbre without adopting a Friend identity.
+ interpreterVoiceRoleId?:string;
  protectOpening?:boolean;openingRequiresQuote?:boolean;manualReading?:boolean;
  language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;roleplay?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
@@ -339,10 +341,11 @@ export function useLiveSession(config:Config){
      ||configRef.current.pageKey==="teacher_textbook"
      ||configRef.current.pageKey.startsWith("friend-")
       ||configRef.current.pageKey.startsWith("timeline-mira-");
-   const adminModel=teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
+   const interpreterSession=memoryConfig.pageKey==="live-translation";
+   const adminModel=interpreterSession&&!grant?await resolveAdminLiveModel():teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
    if(!isActive())return;
    const levelSetting=useTeacherStore.getState();
-   const voiceRoleKey=teacherVoiceSession&&memoryConfig.promptRoleId?(memoryConfig.pageKey.startsWith("friend-")?"friend:":"teacher:")+memoryConfig.promptRoleId:"";
+   const voiceRoleKey=interpreterSession&&memoryConfig.interpreterVoiceRoleId?"friend:"+memoryConfig.interpreterVoiceRoleId:teacherVoiceSession&&memoryConfig.promptRoleId?(memoryConfig.pageKey.startsWith("friend-")?"friend:":"teacher:")+memoryConfig.promptRoleId:"";
    const selectedVoice=voiceRoleKey?await resolveCharacterVoice(voiceRoleKey,configRef.current.voice,grant?.model??adminModel??levelSetting.liveModel):configRef.current.voice;
    if(!isActive())return;
    const speakingLevel=effectiveSpeakingLevel(
@@ -396,8 +399,10 @@ export function useLiveSession(config:Config){
     // Crew Teacher/Friends only; other Crew products retain their current VAD.
     turnTiming:teacherVoiceSession&&!configRef.current.manualReading?(configRef.current.pageKey==="teacher_pronunciation"?turnTimingForLevel("reading"):turnTimingForLevel(speakingLevel)):undefined,
     models:teacherVoiceSession?[useTeacherStore.getState().liveModel]:undefined,
-    ...(adminModel?{models:[adminModel]}:{}),
     manualInterruptOnly:true,maxLiveAttempts:teacherVoiceSession?1:2,maxResumeAttempts:2,
+    // The standalone interpreter uses the selected model but never resumes a partial translation.
+    ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
+    ...(adminModel?{models:[adminModel]}:{}),
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
      onOutputLevel:configRef.current.onOutputLevel?level=>{
       if(isActive()||(level===0&&mountedRef.current&&attemptRef.current===attempt))configRef.current.onOutputLevel?.(level);
@@ -493,6 +498,8 @@ export function useLiveSession(config:Config){
         session.sendControl?.("[FRIEND RECONNECT MODE — latest user setting wins]\\n"+configRef.current.languageDirective);
       else if((configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.pageKey==="teacher_textbook")&&configRef.current.languageDirective)
         session.sendControl?.("[TEACHER RECONNECT MODE — latest user setting supersedes earlier language rules; stay on topic, do not greet or restart]\\n"+configRef.current.languageDirective);
+      // An interpreter must never receive a synthetic utterance to translate.
+      if(interpreterSession){awaitingTutorRef.current=false;return;}
       // A resumed session owns the unfinished turn. Do not inject a duplicate learner message.
       if(configRef.current.manualReading){awaitingTutorRef.current=false;return;}
       if(sharedVoiceWatchdog&&event.resumed&&!session.textOnly)return;

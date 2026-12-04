@@ -4,7 +4,38 @@ import fs from 'node:fs';
 import {groups,plan,isLintSource,additions} from '../scripts/quality-plan.mjs';
 const available=new Set(fs.readdirSync(new URL('.',import.meta.url)));
 test('all mapped regression files exist',()=>{for(const group of Object.values(groups))for(const file of group)assert.ok(available.has(file),file);});
-test('voice changes select live, friend and teacher tests independent of branch',()=>{const p=plan(['web-spa/src/live/useLiveSession.ts'],available);assert.deepEqual(p.groups,['friends','live','teacher']);assert.ok(p.tests.includes('tests/crew-live.lifecycle.test.js'));});
+test('shared voice changes select live, friend, teacher and translation tests independent of branch',()=>{
+  const p=plan(['web-spa/src/live/useLiveSession.ts'],available);
+  assert.deepEqual(p.groups,['friends','live','teacher','translation']);
+  for(const group of ['friends','live','teacher','translation']){
+    for(const file of groups[group]) assert.ok(p.tests.includes('tests/'+file),file);
+  }
+  assert.ok(p.tests.includes('tests/crew-live.lifecycle.test.js'));
+  assert.ok(p.tests.includes('tests/live-translation.test.mjs'));
+  assert.deepEqual(p.missing,[]);
+});
+test('translation coverage follows its implementation and route entry points without expanding unrelated voice changes',()=>{
+  for(const file of [
+    'web-spa/src/translation/LiveTranslationPage.tsx',
+    'web-spa/src/translation/interpreterPolicy.mjs',
+    'web-spa/src/App.tsx',
+    'web-spa/src/pages/ExploreSectionPage.tsx'
+  ]){
+    const p=plan([file],available);
+    assert.deepEqual(p.groups,['friends','live','shared','teacher','translation'],file);
+    assert.ok(p.tests.includes('tests/live-translation.test.mjs'),file);
+    assert.deepEqual(p.missing,[],file);
+  }
+  for(const [file,expected] of [
+    ['web-spa/src/friends/FriendsPage.tsx',['friends','live']],
+    ['web-spa/src/teacher/LivePage.tsx',['live','teacher']],
+    ['docs/quality-gates.md',[]]
+  ]){
+    const p=plan([file],available);
+    assert.deepEqual(p.groups,expected,file);
+    assert.ok(!p.tests.includes('tests/live-translation.test.mjs'),file);
+  }
+});
 test('backend and locale changes select security and localization tests',()=>{const p=plan(['functions/api/token.js','web-spa/src/i18n/locales/en/common.json'],available);assert.ok(p.tests.includes('tests/guest-trial.test.js'));assert.ok(p.tests.includes('tests/web-i18n.test.js'));});
 test('changed tests run directly and generated files are not linted',()=>{assert.deepEqual(plan(['tests/quality-gates.test.mjs'],available).tests,['tests/quality-gates.test.mjs']);assert.equal(isLintSource('crew-app/assets/index.js'),false);assert.equal(isLintSource('web-spa/src/App.tsx'),true);assert.equal(isLintSource('workers/guest-trial/index.js'),true);});
 test('shared changes and dependency changes broaden coverage',()=>{assert.ok(plan(['web-spa/src/components/Button.tsx'],available).groups.includes('live'));assert.equal(plan(['package-lock.json'],available).full,true);});
