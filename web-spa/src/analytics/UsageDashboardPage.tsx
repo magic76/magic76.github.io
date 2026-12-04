@@ -51,8 +51,7 @@ return Array.from({length:days+1},(_,i)=>{
  const max=Math.max(1,...bars.map(item=>item.count));
  const stats=[
 {name:"老師",start:"teacher_conversation_start",spoke:"teacher_user_spoke",reply:"teacher_ai_replied",success:"teacher_conversation"},
-{name:"朋友",start:"friend_conversation_start",spoke:"friend_user_spoke",reply:"friend_ai_replied",success:"friend_conversation"},
-{name:"Timeline",start:"timeline_conversation_start",spoke:"timeline_user_spoke",reply:"timeline_ai_replied",success:"timeline_conversation"}
+{name:"朋友",start:"friend_conversation_start",spoke:"friend_user_spoke",reply:"friend_ai_replied",success:"friend_conversation"}
  ];
  return <main className="usage-dashboard">
 <section className="hero">
@@ -145,7 +144,7 @@ return Array.from({length:days+1},(_,i)=>{
      ["文字聊天","有效對話","text_chat_exchange"],["朗讀糾音","雙向回合","pronunciation_exchange"],["AI 雙人對談","互答","ai_talk_exchange"],["免費自學","測驗完成","self_study_completed"],
       ["語言學習","單字作答","vocabulary_practice"],["教材","語音開始","textbook_study"],
      ["命理","命盤計算","fortune_calculated"],["遊戲","完成局數","game_completed"],
-     ["故事","閱讀","story_reading"],["Timeline","有效對話","timeline_conversation"],
+     ["故事","閱讀","story_reading"],
      ["Shorts","有效聊天","shorts_conversation"],["Souls","有效對話","souls_conversation"],
      ["研究情報","文章開啟","research_article_open"],
      ["Mate","完成任務","mate_handoff_completed"]
@@ -205,7 +204,7 @@ return Array.from({length:days+1},(_,i)=>{
    <section className="panel section">
     <div className="section-head"><h2>首頁與探索入口</h2><small>入口點擊，不等於有效使用</small></div>
     <div className="usage-feature-list">
-     {["learn","story","fortune","timeline","play","briefing","souls","shorts"].map(detail=><div className="usage-feature" key={detail}><span>{detail}</span><strong>首頁 {num(total(rows,"home_entry_click",detail))} · 探索 {num(total(rows,"explore_entry_click",detail))}</strong></div>)}
+     {["learn","story","fortune","play","briefing","souls","shorts"].map(detail=><div className="usage-feature" key={detail}><span>{detail}</span><strong>首頁 {num(total(rows,"home_entry_click",detail))} · 探索 {num(total(rows,"explore_entry_click",detail))}</strong></div>)}
     </div>
    </section>
    <section className="panel section">

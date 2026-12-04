@@ -416,3 +416,19 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
    assert.ok(!source.match(new RegExp('const '+key+'="([^"]+)"'))[1].includes("home_live_bubble_conversation"));
   }
  });
+
+test("retired Timeline and Town are excluded from current usage metrics, while legacy events remain exportable",()=>{
+ const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+ const report=read("functions/api/usage/report.ts");
+ const dashboard=read("web-spa/src/analytics/UsageDashboardPage.tsx");
+ const defs=read("web-spa/src/analytics/usageDashboardDefinitions.ts");
+ const exporter=read("web-spa/src/analytics/usageExport.ts");
+ for(const key of ["activeEvents","chatEvents","journeyStartEvents"]){
+  assert.doesNotMatch(report.match(new RegExp(`const ${key}="([^"]+)"`))[1],/timeline_|town_interaction/);
+ }
+ assert.doesNotMatch(dashboard,/timeline_conversation|"Timeline"|"timeline"/);
+ assert.doesNotMatch(defs.split("export const categories")[1],/timeline_|town_interaction|werewolf/);
+ for(const line of exporter.split("\n").filter(line=>line.startsWith("const CHAT_")))assert.doesNotMatch(line,/timeline_/);
+ assert.match(exporter,/const SAFE_EVENTS=.*"timeline_conversation"/);
+ assert.match(exporter,/const SAFE_DETAILS=.*"werewolf"/);
+});

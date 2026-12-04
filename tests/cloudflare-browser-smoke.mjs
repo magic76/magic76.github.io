@@ -8,7 +8,6 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {readFileSync} from "node:fs";
 import {mkdir,rename} from "node:fs/promises";
 import {chromium} from "playwright";
-import {approvedPortrait} from "../web-spa/src/timeline/portraitAssetPolicy.mjs";
 
 const origin="http://127.0.0.1:4179";
 const routes=["/","/teacher/","/story/","/fortune/","/research/","/games/","/en/","/en/teacher/","/en/story/","/en/fortune/","/en/research/","/en/games/","/ja/","/ja/teacher/"];
@@ -764,184 +763,26 @@ async function run(){
   await offlineFortuneContext.close();
   process.stdout.write("PASS Fortune homepage works without remote astrology scripts\n");
 
-  // Mira Timeline regression: every age selects its own approved full-body
-  // photo, the photo response succeeds, and the feature image keeps the feet.
-  const timelineErrors=[];
-  const timeline404s=[];
+  // Retired Timeline URLs must remain usable without loading the retired UI or portraits.
+  const timelineErrors=[],timelineRequests=[];
   const timeline=await context.newPage();
   checkConsole(timeline,timelineErrors);
-  timeline.on("response",response=>{
-   if(/\/assets\/timeline\/fullbody\/mira-\d+\.webp$/.test(new URL(response.url()).pathname)&&response.status()!==200){
-    timeline404s.push(response.url()+" "+response.status());
-   }
+  timeline.on("request",request=>{
+   if(/\/assets\/timeline\/|Timeline(?:Live|Compare)?Page-/.test(new URL(request.url()).pathname))timelineRequests.push(request.url());
   });
-  await timeline.goto(origin+"/timeline",{waitUntil:"domcontentloaded"});
-  await timeline.locator(".timeline-page").waitFor({state:"visible",timeout:15000});
-  const timelineAges=[7,10,13,16,19,22,25,35,40,50,55,70];
-  assert.equal(await timeline.locator(".timeline-stop").count(),timelineAges.length,"Timeline must offer all twelve ages");
-  assert.equal(await timeline.locator(".timeline-photo-slide").count(),timelineAges.length,"All twelve photos must be mounted in the carousel");
-  const carouselStyle=await timeline.locator(".timeline-photo-carousel").evaluate(el=>({
-   snapping:getComputedStyle(el).scrollSnapType,
-   overflow:getComputedStyle(el).overflowX,
-   scrollable:el.scrollWidth>el.clientWidth
-  }));
-  assert.ok(carouselStyle.snapping.includes("mandatory"),"Timeline photos must snap after a swipe");
-  assert.equal(carouselStyle.overflow,"auto","Native horizontal photo swiping must remain enabled");
-  assert.equal(carouselStyle.scrollable,true,"At least one adjacent age must be reachable by scrolling");
-  for(let index=0;index<timelineAges.length;index++){
-   const age=timelineAges[index];
-   await timeline.locator(".timeline-stop").nth(index).click();
-   const photo=timeline.locator(".timeline-photo-slide[data-active=true] .timeline-feature-photo img");
-   await timeline.waitForFunction(expected=>{
-    const image=document.querySelector(".timeline-photo-slide[data-active=true] .timeline-feature-photo img");
-    return image?.complete&&image.naturalWidth===900&&image.naturalHeight===1200&&
-      image.getAttribute("src")===`/assets/timeline/fullbody/mira-${expected}.webp`;
-   },age,{timeout:15000});
-   const style=await photo.evaluate(image=>getComputedStyle(image).objectFit);
-   assert.equal(style,"contain","Full-body photo must preserve the complete figure at age "+age);
-   assert.ok((await timeline.locator(".timeline-feature-copy .kicker").textContent())?.includes(String(age)),"Selected age story must update");
-   assert.ok((await timeline.locator(".timeline-primary-cta").getAttribute("href"))?.endsWith("age="+age),"Conversation link must use selected age");
-   if(age===25){
-    const locked=timeline.locator(".timeline-story.locked");
-    assert.equal(await locked.count(),5,"Future chapters remain locked at age 25");
-    for(const card of await locked.all()){
-     assert.equal(await card.locator("img").count(),0,"Future chapters must not reveal portraits");
-     const text=await card.textContent()||"";
-     assert.ok(text.includes("尚未經歷的章節")||text.includes("A chapter not yet lived"),"Future chapters show only the locked placeholder");
-    }
+  for(const prefix of ["","/en","/ja"]){
+   for(const route of ["/timeline","/timeline/compare","/timeline/live"]){
+    await timeline.goto(origin+prefix+route,{waitUntil:"domcontentloaded"});
+    await timeline.waitForURL(url=>url.pathname.replace(/\/$/,"")===prefix+"/explore",{timeout:15000});
+    await timeline.locator(".crew-explore-grid").waitFor({state:"visible",timeout:15000});
+    assert.equal(await timeline.locator(".timeline-page,.timeline-live").count(),0);
+    assert.equal(await timeline.locator('a[href*="/timeline"]').count(),0);
    }
   }
-  assert.deepEqual(timeline404s,[],"No Mira full-body photo request may 404");
-  assert.deepEqual(timelineErrors,[],"Timeline browser render must not report errors");
-  // A phone viewport keeps the rail horizontally scrollable without widening
-  // the page, and selecting a late-life age still reveals the complete photo.
-  await timeline.setViewportSize({width:390,height:844});
-  await timeline.locator(".timeline-stop").nth(11).click();
-  await timeline.waitForFunction(()=>{
-   const image=document.querySelector(".timeline-photo-slide[data-active=true] .timeline-feature-photo img");
-   return image?.complete&&image.naturalWidth===900&&image.naturalHeight===1200&&
-     image.getAttribute("src")==="/assets/timeline/fullbody/mira-70.webp";
-  },null,{timeout:15000});
-  const mobileLayout=await timeline.evaluate(()=>({
-   viewport:window.innerWidth,
-   documentWidth:document.documentElement.scrollWidth,
-   railWidth:document.querySelector(".timeline-rail").scrollWidth,
-   railClientWidth:document.querySelector(".timeline-rail").clientWidth,
-   objectFit:getComputedStyle(document.querySelector(".timeline-photo-slide[data-active=true] .timeline-feature-photo img")).objectFit
-  }));
-  assert.ok(mobileLayout.documentWidth<=mobileLayout.viewport+1,"Mobile Timeline must not cause page-wide horizontal overflow");
-  assert.ok(mobileLayout.railWidth>mobileLayout.railClientWidth,"Mobile age rail remains horizontally scrollable");
-  assert.equal(mobileLayout.objectFit,"contain","Mobile full-body photo must keep shoes visible");
-  const mobileCarousel=await timeline.evaluate(()=>{
-   const carousel=document.querySelector(".timeline-photo-carousel");
-   const active=document.querySelector('.timeline-photo-slide[data-active="true"]');
-   const stage=document.querySelector(".timeline-stage-visual");
-   const nav=document.querySelector(".timeline-visual-nav");
-   const counter=document.querySelector(".timeline-stage-count");
-   if(!carousel||!active||!stage||!nav||!counter)return null;
-   const photo=stage.getBoundingClientRect(),controls=nav.getBoundingClientRect();
-   const image=active.querySelector("img");
-   const panel=document.querySelector(".timeline-feature.panel");
-   const frame=active.querySelector(".timeline-feature-photo");
-   const photoStyles=getComputedStyle(active),panelStyles=getComputedStyle(panel);
-   const imageRect=image?.getBoundingClientRect();
-   return {
-    widthRatio:active.getBoundingClientRect().width/carousel.getBoundingClientRect().width,
-    imageHeight:photo.height,controlsTop:controls.top,photoBottom:photo.bottom,
-    counterBottom:counter.getBoundingClientRect().bottom,photoTop:photo.top,
-    imageRatio:imageRect?imageRect.width/imageRect.height:0,
-    radius:parseFloat(getComputedStyle(frame).borderTopLeftRadius),
-    photoBackground:photoStyles.backgroundImage,
-    frameBackground:getComputedStyle(frame).backgroundImage,
-    panelBorder:panelStyles.borderTopWidth,
-    panelShadow:panelStyles.boxShadow
-   };
-  });
-  assert.ok(mobileCarousel,"Timeline stage layout must exist on mobile");
-  assert.ok(mobileCarousel.widthRatio>.84&&mobileCarousel.widthRatio<.96,
-   "A large Mira photo should occupy about 88–92% of the mobile carousel viewport");
-  assert.ok(mobileCarousel.imageHeight>310&&mobileCarousel.imageHeight<470,
-   "The full-body portrait should be larger without taking over the whole mobile page");
-  assert.ok(mobileCarousel.imageRatio>.69&&mobileCarousel.imageRatio<.79,
-   "Photo frame should keep a near 3:4 aspect ratio instead of showing a purple letterbox");
-  assert.ok(mobileCarousel.radius>=18,"The image itself should have rounded corners");
-  assert.equal(mobileCarousel.photoBackground,"none","Photo slides should not have a purple backing gradient");
-  assert.equal(mobileCarousel.frameBackground,"none","Image frames should not have a second backing gradient");
-  assert.equal(mobileCarousel.panelBorder,"0px","The feature section should not have an outer border");
-  assert.equal(mobileCarousel.panelShadow,"none","The feature section should not have an outer card shadow");
-  assert.ok(mobileCarousel.controlsTop>=mobileCarousel.photoBottom-1,"Swipe controls must be below, not over, the image");
-  assert.ok(mobileCarousel.counterBottom<=mobileCarousel.photoTop+1,"Chapter count must not float over the neighboring photo");
-  await timeline.locator(".timeline-primary-cta").click();
-  await timeline.waitForURL(url=>url.pathname==="/timeline/live");
-  await timeline.waitForFunction(()=>document.querySelector(".app-title strong")?.textContent?.includes("70"));
-  assert.ok((await timeline.locator(".app-title strong").textContent())?.includes("70"),"Conversation opens with selected age");
+  assert.deepEqual(timelineRequests,[],"Retired Timeline must not fetch its assets or route chunks");
+  assert.deepEqual(timelineErrors,[],"Retired route redirects must not report errors");
   await timeline.close();
-  process.stdout.write("PASS Mira Timeline 12 ages, full-body assets, future locks, phone layout and conversation entry\n");
-  const portraitManifest=JSON.parse(readFileSync("contracts/crew-timeline/person-portraits-v1.json","utf8"));
-  const people=await context.newPage(),pendingRequests=[];
-  people.on("request",request=>{
-   const match=new URL(request.url()).pathname.match(/^\/assets\/timeline\/(fullbody|avatars)\/(ethan|hana)-(\d+)\.webp$/);
-   if(match&&!approvedPortrait(portraitManifest,match[2],Number(match[3]),match[1]==="avatars"?"avatar":"fullbody"))pendingRequests.push(request.url());
-  });
-  for(const [id,name] of [["ethan","Ethan"],["hana","Hana"]]){
-   await people.goto(origin+"/timeline?character="+id,{waitUntil:"domcontentloaded"});
-   await people.locator(".timeline-page").waitFor({state:"visible"});
-   for(const [index,age] of timelineAges.entries()){
-    await people.locator(".timeline-stop").nth(index).click();
-    await people.waitForFunction(({name,age})=>document.querySelector(".timeline-feature-copy .kicker")?.textContent?.includes(name.toUpperCase()+" · "+age),{name,age});
-    assert.ok((await people.locator(".timeline-primary-cta").getAttribute("href"))?.includes("character="+id+"&age="+age));
-    assert.equal(await people.locator(".timeline-story.locked").count(),timelineAges.length-index-1);
-    const active=people.locator('.timeline-photo-slide[data-active="true"]');
-    if(!approvedPortrait(portraitManifest,id,age,"fullbody")){
-     assert.equal(await active.locator("img").count(),0,"Unreviewed photographs must remain placeholders");
-     assert.ok((await active.locator(".timeline-image-fallback").getAttribute("aria-label"))?.startsWith(name+" age "+age));
-    }else{
-     await people.waitForFunction(({age,index})=>{
-      const body=document.querySelector('.timeline-photo-slide[data-timeline-age="'+age+'"] .timeline-feature-photo img');
-      const avatar=document.querySelectorAll('.timeline-stop')[index]?.querySelector('img');
-      return body?.complete&&body.naturalWidth===900&&body.naturalHeight===1200&&body.src.startsWith('blob:')&&
-       avatar?.complete&&avatar.naturalWidth===320&&avatar.naturalHeight===320&&avatar.src.startsWith('blob:');
-     },{age,index},{timeout:15000});
-     const actual=await people.evaluate(async({age,index})=>{
-      const body=document.querySelector('.timeline-photo-slide[data-timeline-age="'+age+'"] .timeline-feature-photo img');
-      const avatar=document.querySelectorAll('.timeline-stop')[index].querySelector('img');
-      const digest=async image=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await (await fetch(image.src)).arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
-      return {fullbody:await digest(body),avatar:await digest(avatar)};
-     },{age,index});
-     assert.equal(actual.fullbody,approvedPortrait(portraitManifest,id,age,"fullbody").sha256,"Displayed fullbody must match approved bytes");
-     assert.equal(actual.avatar,approvedPortrait(portraitManifest,id,age,"avatar").sha256,"Displayed headshot must match its approved same-source crop");
-    }
-   }
-   for(const viewport of [{width:320,height:568},{width:844,height:390}]){
-    await people.setViewportSize(viewport);
-    assert.ok(await people.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Timeline must fit phone portrait and landscape");
-   }
-   await people.locator(".timeline-primary-cta").click();
-   await people.waitForURL(url=>url.pathname==="/timeline/live");
-   await people.waitForFunction(name=>document.querySelector(".app-title strong")?.textContent?.includes(name+" · 70"),name);
-  }
-  assert.deepEqual(pendingRequests,[],"Unreviewed new-character files must never be requested");
-  await people.close();
-  process.stdout.write("PASS Ethan/Hana 24 chapter selections, approved fullbody/avatar Blob hashes or pending placeholders, phone layouts and correct conversation identities\n");
-  const approvedSample=portraitManifest.images.find(row=>approvedPortrait(portraitManifest,row.characterId,row.age,"fullbody"));
-  if(approvedSample){
-   const corrupt=await context.newPage(),id=approvedSample.characterId,age=approvedSample.age;
-   const altered=Buffer.from(readFileSync('assets/'+approvedSample.fullbody.path));altered[altered.length-1]^=1;
-   let corruptSeen=false,missingSeen=false;
-   await corrupt.route('**/assets/'+approvedSample.fullbody.path+'?v=*',async route=>{corruptSeen=true;await route.fulfill({status:200,contentType:'image/webp',body:altered});});
-   await corrupt.route('**/assets/'+approvedSample.avatar.path+'?v=*',async route=>{missingSeen=true;await route.fulfill({status:404,body:'missing'});});
-   const rejectedResponses=Promise.all([corrupt.waitForResponse(response=>new URL(response.url()).pathname==='/assets/'+approvedSample.fullbody.path),corrupt.waitForResponse(response=>new URL(response.url()).pathname==='/assets/'+approvedSample.avatar.path)]);
-   await corrupt.goto(origin+'/timeline?character='+id,{waitUntil:'domcontentloaded'});
-   await corrupt.locator('.timeline-stop').nth(timelineAges.indexOf(age)).click();
-   await rejectedResponses;
-   await corrupt.waitForTimeout(300);
-   assert.ok(corruptSeen&&missingSeen,"Corrupt and missing official images must reach the validation gate");
-   const rejected=corrupt.locator('.timeline-photo-slide[data-timeline-age="'+age+'"]');
-   assert.equal(await rejected.locator('img').count(),0,"A mismatched hash must never become a displayed photograph");
-   assert.equal(await corrupt.locator('.timeline-stop').nth(timelineAges.indexOf(age)).locator('img').count(),0,"A missing headshot must keep a placeholder");
-   assert.ok((await rejected.locator('.timeline-image-fallback').getAttribute('aria-label'))?.toLowerCase().startsWith(id+' age '+age));
-   await corrupt.close();process.stdout.write('PASS corrupt fullbody/missing avatar fail closed without another character fallback\n');
-  }
+  process.stdout.write("PASS retired Timeline URLs redirect to Explore without loading Timeline\n");
   // Regression: a cold first click from Home can fail to download the lazy
   // Crew Play module on a flaky connection or during a Pages deployment.
   // Recover with a single full-document refresh instead of leaving a blank app.

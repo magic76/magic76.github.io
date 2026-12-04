@@ -15,5 +15,5 @@ test("Crew home keeps icon-based entry points without duplicating product portra
  for(const icon of ["chat","teacher","fortune","play"])assert.ok(rail.includes('icon:"'+icon+'"'),icon);
  assert.match(rail,/<Icon name=\{item.icon\}/);
  assert.match(home,/to="\/fortune"/);
- assert.match(home,/to="\/timeline"/);
+ assert.doesNotMatch(home,/to="\/timeline"/);
 });

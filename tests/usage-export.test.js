@@ -191,3 +191,13 @@ test("homepage journey export accepts only ordered stage enums, never a conversa
  assert.equal(payload.chatFunnel.find(stage=>stage.label==="完成有效雙向對話").count,12);
  assert.ok(payload.rows.some(row=>row.event==="text_chat_exchange"));
 });
+
+test("retired Timeline events stay in raw export without inflating current chat metrics",()=>{
+ const {data}=fixture();
+ data.rows.push({day:"2026-11-12",event:"timeline_conversation",detail:"",count:40,users:5});
+ data.rows.push({day:"2026-11-12",event:"timeline_conversation_start",detail:"",count:50,users:6});
+ const payload=buildUsageExport(data,7,{id:"chat",label:"語音／文字聊天"},[],0);
+ assert.equal(payload.headlines.effectiveConversations,12);
+ assert.equal(payload.chatFunnel.find(stage=>stage.label==="完成有效雙向對話").count,12);
+ assert.ok(payload.rows.some(row=>row.event==="timeline_conversation"&&row.count===40));
+});

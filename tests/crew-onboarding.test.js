@@ -34,7 +34,7 @@ test("first-run destinations open real experiences, not feature indexes",()=>{
   chat:"/friend/live?id=zoe&from=home",
   learn:"/teacher/live?lesson=daily_u1_l1",
   play:"/games/number-bomb",
-  explore:"/timeline"
+  explore:"/fortune"
  };
  for(const [goal,path] of Object.entries(routes)){
   assert.ok(gate.includes(`${goal}:"${path}"`),`${goal} must route directly to its first action`);
