@@ -48,7 +48,7 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300){
 }
 
 test('mic failure keeps voice recovery visible and reuses the same verification when permissions change',async()=>{
- for(const [name,event] of [['NotAllowedError','guest_trial_mic_denied'],['NotFoundError','guest_trial_setup_failed'],['SecurityError','guest_trial_setup_failed'],['missing','guest_trial_setup_failed']]){
+ for(const [name,event] of [['NotAllowedError','guest_trial_mic_denied'],['NotFoundError','guest_trial_setup_failed'],['SecurityError','guest_trial_setup_failed'],['NotReadableError','guest_trial_setup_failed'],['AbortError','guest_trial_setup_failed'],['TrackStartError','guest_trial_setup_failed'],['missing','guest_trial_setup_failed']]){
   const h=trial(name);await h.begin();
   assert.equal(h.phase,'error',name);
   assert.equal(h.events.filter(x=>x===event).length,1,name);
@@ -193,4 +193,15 @@ test('recovered voice grant accepts remaining seconds and refreshes quota withou
   assert.equal(h.actions.filter(x=>x[0]==='grant').length,0);
   assert.equal(h.phase,'error');
  }
+});
+
+test('voice verification bounds stalled scripts, exposes a retry without refetching config and catches widget exceptions',()=>{
+ assert.match(starter,/timeout=window\.setTimeout\(\(\)=>\{if\(!turnstile\(\)\)script\?\.remove\(\);fail\(\)\},40_000\)/);
+ assert.match(starter,/try\{widget\.current=api\.render/);
+ assert.match(starter,/\}\)\}catch\{fail\(\)\}/);
+ assert.ok(starter.indexOf('script.addEventListener("load",render)')<starter.indexOf('document.head.appendChild(script)'));
+ assert.match(starter,/cancelled=true;clearWait\(\)/);
+ assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
+ assert.match(starter,/\[siteKey,phase,verificationAttempt\]/);
+ assert.match(starter,/disabled=\{!challenge\}/);
 });
