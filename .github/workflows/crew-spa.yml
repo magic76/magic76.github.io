@@ -22,7 +22,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-          fetch-depth: 2
+          # Get the merge base while checkout's read-only auth is available.
+          fetch-depth: 0
       - name: Classify exact PR diff (trusted base)
         id: route
         if: github.event_name == 'pull_request'
@@ -32,9 +33,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags --unshallow origin || git fetch --no-tags origin
-          git fetch --no-tags origin "$BASE_SHA"
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git cat-file -e "$BASE_SHA^{commit}"
           mode=full
           # A PR cannot change its own classification policy. First rollout
           # or unknown policy defaults to the existing full verification.
@@ -113,9 +113,7 @@ jobs:
         run: npm run check:i18n
       - name: Review newly added UI literals (PR only)
         if: steps.route.outputs.mode != 'docs' && (github.event_name == 'pull_request')
-        run: |
-          git fetch --no-tags --depth=1 origin ${{ github.event.pull_request.base.sha }}
-          node scripts/check-ui-locales.mjs --changed-ui
+        run: node scripts/check-ui-locales.mjs --changed-ui
         env:
           UI_I18N_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - name: Validate phrase-catalog fast path

@@ -53,3 +53,17 @@ test('scoped checks do not depend on PR naming',()=>{
     ['web-spa/src/teacher/LivePage.tsx','teacher-inline-board.test.js']
   ]) assert.ok(plan([file],available).tests.includes('tests/'+required),file);
 });
+
+test('Crew SPA checks the exact private PR history without persisting checkout credentials',()=>{
+  const workflow=fs.readFileSync(new URL('../.github/workflows/crew-spa.yml',import.meta.url),'utf8');
+  const build=workflow.split('\n  notify-build-failure:')[0];
+  assert.match(build,/permissions:\s*\n  contents: read\s*\njobs:/);
+  assert.match(build,/ref: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/);
+  assert.match(build,/persist-credentials: false/);
+  assert.match(build,/fetch-depth: 0/);
+  assert.match(build,/test "\$\(git rev-parse HEAD\)" = "\$HEAD_SHA"/);
+  assert.match(build,/git cat-file -e "\$BASE_SHA\^\{commit\}"/);
+  assert.match(build,/git show "\$BASE_SHA:scripts\/ci-fast-path\.cjs"/);
+  assert.doesNotMatch(build,/\bgit fetch\b/);
+  assert.match(build,/run: node scripts\/check-ui-locales\.mjs --changed-ui\s+env:\s+UI_I18N_BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
+});
