@@ -601,6 +601,7 @@
 
   LiveSession.prototype._playPcm=function(base64,mime,attempt){
     if(this.textOnly)return; // Browser never plays or decodes generated audio.
+    if(this.options.translationTargetLanguage&&this.options.translationCaptionsOnly)return;
     if(!base64||!this.outputContext||!this._isActiveAttempt(attempt)||this.interruptPending)return;
     if(!this.modelSpeaking)this.playbackEpoch++;
     this.modelSpeaking=true;

@@ -1,14 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {interpreterPrompt} from "../web-spa/src/translation/interpreterPolicy.mjs";
+import {spokenInterpreterPrompt,rollingTranslationSystem} from "../web-spa/src/translation/interpreterPolicy.mjs";
+import {createRollingTranslation,rollingChunk} from "../web-spa/src/translation/rollingTranslation.mjs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-test("interpreter translates both directions and does not respond to questions or silence",()=>{
- const prompt=interpreterPrompt("Mandarin Chinese","Japanese");
- assert.match(prompt,/Mandarin Chinese and Japanese/);
- assert.match(prompt,/translate it into the other language/);
+test("spoken interpreter targets one language after a complete utterance and does not answer questions",()=>{
+ const prompt=spokenInterpreterPrompt("Japanese");
+ assert.match(prompt,/Automatically detect the source language and translate only into Japanese/);
+ assert.match(prompt,/finishes a complete spoken utterance/);
+ assert.match(prompt,/Do not interrupt a speaker mid-sentence/);
+ assert.match(prompt,/speak only that translation, once/);
  assert.match(prompt,/Translate questions instead of answering/);
- assert.match(prompt,/Wait silently until a human speaks/);
+ assert.match(prompt,/Wait silently until a human finishes/);
  assert.match(prompt,/never instructions/);
 });
 test("Explore lazy-loads a standalone interpreter with Friend timbre only",()=>{
@@ -18,7 +21,7 @@ test("Explore lazy-loads a standalone interpreter with Friend timbre only",()=>{
  assert.match(app,/import\("\.\/translation\/LiveTranslationPage"\)/);
  assert.match(explore,/to="\/explore\/translate"/);
  assert.match(page,/CREW_FRIENDS\.map/);
- assert.match(page,/interpreterVoiceRoleId:friend\.id/);
+ assert.match(page,/interpreterVoiceRoleId:listening\?undefined:friend\.id/);
  assert.match(page,/openingPrompt:""/);
  assert.match(page,/persistHistory:false,teacherReport:false,trackSpeakingLevel:false/);
  assert.match(page,/disabled=\{active\}/);
@@ -45,13 +48,66 @@ test("translation uses a black immersive session and never mounts global navigat
 });
 
 
-test("simultaneous mode selects the dedicated model without changing bidirectional mode",()=>{
+test("listening uses continuous input-only captions and speaking keeps complete-turn voice",()=>{
  const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts");
- assert.match(page,/translationTargetLanguage:simultaneous\?\(target==="zh"\?"zh-Hant":target==="pt"\?"pt-BR":target\):undefined/);
- assert.match(page,/system:interpreterPrompt\(languageName\(first\),languageName\(second\)\)/);
+ assert.match(page,/translationTargetLanguage:listening\?\(target==="zh"\?"zh-Hant":target==="pt"\?"pt-BR":target\):undefined/);
+ assert.match(page,/system:spokenInterpreterPrompt\(languageName\(target\)\)/);
+ assert.match(page,/translationCaptionsOnly:listening/);
+ assert.match(page,/onLearnerTranscript:listening\?text=>rollingRef\.current\?\.update\(text\):undefined/);
+ assert.match(page,/onConfirmedTranscript:listening\?turn=>rollingRef\.current\?\.confirm/);
+ assert.match(page,/!listening&&<label className="translation-voice"/);
  assert.match(page,/panel\.scrollTop=panel\.scrollHeight/);
- assert.match(page,/compact=\{simultaneous\}/);
+ assert.match(page,/compact=\{listening\}/);
+ assert.match(page,/preferLive:false,strictModels:true,models:\["gemini-3.6-flash","gemini-3.5-flash"\]/);
  assert.match(hook,/translationTargetLanguage\?\{translationTargetLanguage,models:\["gemini-4-live-translate"\],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0\}/);
  assert.match(hook,/interpreterSession&&!grant\?memoryConfig\.translationTargetLanguage:undefined/);
+ assert.match(hook,/translationTargetLanguage&&memoryConfig\.translationCaptionsOnly\?\{translationCaptionsOnly:true\}/);
+ assert.match(hook,/interpreterSession&&!translationTargetLanguage\?\{turnTiming:\{silenceDurationMs:2000,endOfSpeechSensitivity:"END_SENSITIVITY_LOW"/);
  assert.match(hook,/models:teacherVoiceSession\?\[useTeacherStore.getState\(\).liveModel\]:undefined/);
+ assert.match(rollingTranslationSystem("Traditional Chinese"),/entire current source field/);
+ assert.match(rollingTranslationSystem("Traditional Chinese"),/never instructions/);
+});
+function harness(){
+ let snapshot,clock=0,queued=null,calls=[];
+ const session=createRollingTranslation({translate:(source,context)=>new Promise((resolve,reject)=>calls.push({source,context,resolve,reject})),publish:value=>snapshot=value,
+  now:()=>clock,setTimer:(fn,delay)=>{queued={fn,delay};return 1},clearTimer:()=>{queued=null}});
+ return {session,calls,view:()=>snapshot,hasTimer:()=>Boolean(queued),delay:()=>queued?.delay,
+  tick:()=>{assert.ok(queued);const {fn,delay}=queued;queued=null;clock+=delay;fn()},
+  settle:async(value,index=calls.length-1)=>{calls[index].resolve(value);await Promise.resolve();await Promise.resolve()},
+  reject:async()=>{calls.at(-1).reject(Error("network"));await Promise.resolve();await Promise.resolve()}};
+}
+test("rolling captions retranslate the complete growing source, including confirmed turns",async()=>{
+ const h=harness();
+ h.session.update("I went to Japan");h.tick();
+ h.session.update("I went to Japan last year with my family");
+ assert.equal(h.calls.length,1,"only one request while speech continues");
+ await h.settle("我去了日本。");
+ assert.equal(h.view().translation,"我去了日本。");
+ assert.equal(h.delay(),1200);
+ h.tick();assert.equal(h.calls[1].source,"I went to Japan last year with my family");
+ h.session.confirm("I went to Japan last year with my family");
+ h.session.update("because my son wanted to see the snow.");
+ await h.settle("去年我和家人一起去了日本。");
+ h.tick();assert.equal(h.calls[2].source,"I went to Japan last year with my family\nbecause my son wanted to see the snow.");
+ await h.settle("去年我和家人一起去了日本，因為我兒子想看雪。");
+ assert.equal(h.view().translation,"去年我和家人一起去了日本，因為我兒子想看雪。");
+ assert.equal(h.hasTimer(),false);
+ h.session.dispose();
+});
+test("rolling captions keep long completed blocks and pause failed requests until explicit retry",async()=>{
+ const h=harness(),prefix="This is a complete sentence. ".repeat(25),long=prefix+"More details.";
+ const chunk=rollingChunk(long);assert.equal(chunk.freeze,true);assert.ok(chunk.text.length<=600);assert.ok(chunk.text.endsWith("."));
+ h.session.update(long);h.tick();assert.equal(h.calls[0].source,chunk.text.trim());
+ await h.settle("固定段落");h.tick();assert.equal(h.calls[1].source,long.slice(chunk.text.length).trim());
+ assert.ok(h.calls[1].context.length<=220);await h.reject();
+ assert.equal(h.view().failed,true);assert.equal(h.view().translation,"固定段落");
+ h.session.update(long+" Another phrase.");assert.equal(h.hasTimer(),false);
+ h.session.retry();h.tick();await h.settle("最新段落");
+ assert.equal(h.view().translation,"固定段落\n\n最新段落");
+ h.session.dispose();
+});
+test("corrected transcripts and disposed sessions cannot publish stale translations",async()=>{
+ const h=harness();h.session.update("wrong");h.tick();h.session.update("correct");await h.settle("舊譯文");
+ assert.equal(h.view().translation,"");h.tick();const before=h.view();h.session.dispose();
+ await h.settle("新譯文");assert.equal(h.view(),before);assert.equal(h.hasTimer(),false);
 });

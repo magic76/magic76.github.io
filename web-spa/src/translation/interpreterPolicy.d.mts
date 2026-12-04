@@ -1,1 +1,2 @@
-export function interpreterPrompt(first:string,second:string):string;
+export function spokenInterpreterPrompt(target:string):string;
+export function rollingTranslationSystem(target:string):string;
