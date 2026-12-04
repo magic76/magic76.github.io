@@ -298,10 +298,10 @@
 
 /* One grid for all AI activities; use stable route suffixes even under locale prefixes. */
 .crew-learn-teacher-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
-.crew-section-learn .crew-learn-teacher-shortcuts .crew-learn-tool{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;align-content:start;min-height:98px;padding:10px 12px;gap:6px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px}
+.crew-section-learn .crew-learn-teacher-shortcuts .crew-learn-tool{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;align-content:center;justify-items:center;text-align:center;min-height:98px;padding:10px 12px;gap:6px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon{grid-column:1;grid-row:1;width:40px;height:40px;border-radius:12px;background:var(--learn-tile,#ede7ff);color:var(--learn-icon,#5744a4)}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon svg{width:26px;height:26px;stroke-width:1.8}
-.crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy{grid-column:1;grid-row:2;gap:2px}
+.crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy{grid-column:1;grid-row:2;justify-self:stretch;text-align:center;gap:2px}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy strong{font-size:16px;line-height:1.25;font-weight:700}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy small{color:var(--muted);font-size:12px;line-height:1.35}
 .crew-learn-teacher-shortcuts a[href$="/teacher/pronunciation"]{--learn-tile:#dff1eb;--learn-icon:#246f59}
