@@ -62,7 +62,7 @@ const KEY="crew_usage_visitor_v1",SESSION="crew_usage_session_v1",
       DEV="crew_usage_dev_mode_v1";
 let recent=new Map<string,number>();
 const local=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}};
-const store=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{/* storage blocked */}};
+const store=(key:string,value:string)=>{try{localStorage.setItem(key,value);return localStorage.getItem(key)===value}catch{return false}};
 const id=()=>crypto.randomUUID();
 const production=()=>typeof window!=="undefined"&&["www.3sssi.com","3sssi.com","koolo.app"].includes(location.hostname);
 const globalPrivacy=()=>Boolean((navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl)||navigator.doNotTrack==="1";
@@ -122,14 +122,19 @@ function updateGa4State(){
  withGa4(ga=>ga.sendGa4PageView(pathname));
 }
 function visitor(){
- let value=local(KEY);
- if(!value){value=id();store(KEY,value)}
- return value;
+ const existing=local(KEY);
+ if(existing)return existing;
+ const value=id();
+ return store(KEY,value)?value:null;
 }
 function session(){
- let value:string|null=null;try{value=sessionStorage.getItem(SESSION)}catch{/* blocked */}
- if(!value){value=id();try{sessionStorage.setItem(SESSION,value)}catch{/* blocked */}}
- return value;
+ try{
+  const existing=sessionStorage.getItem(SESSION);
+  if(existing)return existing;
+  const value=id();
+  sessionStorage.setItem(SESSION,value);
+  return sessionStorage.getItem(SESSION)===value?value:null;
+ }catch{return null}
 }
 /** UTC+8 Taiwan has no DST; a new date begins at local midnight, not after 24 hours. */
 export const taipeiUsageDay=(at=Date.now())=>new Date(at+8*3600000).toISOString().slice(0,10);
@@ -142,14 +147,18 @@ const effectiveEvents=new Set<UsageEvent>(["teacher_conversation","friend_conver
 // Preserve the historical schema and exports; stop low-value or retired emissions.
 const retiredEvents=new Set<UsageEvent>(["home_friend_chat","home_gift_view","home_gift_open","home_gift_result","home_gift_go","home_gift_minimize","town_enter","town_interaction","town_chat_click","town_3d_fallback","magic_enter","magic_spell","magic_challenge_answer","magic_panel_choice","magic_voice_connected","magic_voice_failed","magic_3d_fallback","magic_world_reset","menu_open","pwa_install_dismiss"]);
 /** Authorized emitter. Does not call day synchronization, avoiding recursive events. */
-function sendUsageEvent(event:UsageEvent,detail:Detail=""){
+function sendUsageEvent(event:UsageEvent,detail:Detail="",collectFirstParty=true){
  const key=event+":"+detail,now=Date.now();
  const dedupeMs=event.startsWith("home_gift_")?300:2000;
  if(now-(recent.get(key)||0)<dedupeMs)return;
  recent.set(key,now);
  const pathname=location.pathname;
  withGa4(ga=>ga.sendGa4Event(event,detail,pathname));
- const payload={event,detail,visitorId:visitor(),sessionId:session(),platform:usagePlatform()};
+ // Never manufacture an identity for an event that cannot be reliably deduplicated.
+ if(!collectFirstParty)return;
+ const visitorId=local(KEY),sessionId=session();
+ if(!visitorId||!sessionId)return;
+ const payload={event,detail,visitorId,sessionId,platform:usagePlatform()};
  try{void fetch("/api/usage/event",{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify(payload),keepalive:true,credentials:"same-origin"
@@ -158,19 +167,22 @@ function sendUsageEvent(event:UsageEvent,detail:Detail=""){
 /** Start a cohort only for a genuinely new UUID; legacy UUIDs lack a reliable Taiwan day. */
 function syncVisitDay(){
  const today=taipeiUsageDay(),previous=local(LOCAL_DAY),isNew=!local(KEY);
- if(!isNew&&previous===today)return;
- if(isNew){visitor();store(COHORT_DAY,today)}
- store(LOCAL_DAY,today);
+ if(!session()||!visitor())return false;
+ if(!isNew&&previous===today)return true;
+ // A stable ID may still record interactions, but do not invent an unpersisted cohort/day.
+ if(isNew&&!store(COHORT_DAY,today))return true;
+ if(!store(LOCAL_DAY,today))return true;
  if(isNew){
   sendUsageEvent("visitor_first_seen");
   sendUsageEvent("retention_cohort_started");
  }else if(previous&&previous<today){
-  store(RETURN_DAY,today);
+  if(!store(RETURN_DAY,today))return true;
   sendUsageEvent("user_returned");
   const gap=taipeiDayGap(local(COHORT_DAY)||"",today);
   if(gap===1)sendUsageEvent("retention_d1_returned");
   if(gap===7)sendUsageEvent("retention_d7_returned");
  }
+ return true;
 }
 export function trackUsageEvent(event:UsageEvent,detail:Detail=""){
  // UX eligibility is independent of analytics consent and stores no chat content.
@@ -184,23 +196,24 @@ export function trackUsageEvent(event:UsageEvent,detail:Detail=""){
   }catch{/* Optional local-only state. */}
  }
  if(retiredEvents.has(event)||!allowed())return;
- syncVisitDay();
- sendUsageEvent(event,detail);
+ const collectFirstParty=syncVisitDay();
+ sendUsageEvent(event,detail,collectFirstParty);
+ if(!collectFirstParty)return;
  const today=taipeiUsageDay();
  if(effectiveEvents.has(event)&&local(RETURN_DAY)===today&&local(ENGAGED_DAY)!==today){
-  store(ENGAGED_DAY,today);
-  sendUsageEvent("user_returned_engaged");
+  if(store(ENGAGED_DAY,today))sendUsageEvent("user_returned_engaged");
  }
 }
 export function trackAppOpen(){
  if(!allowed())return;
  // A still-open tab may cross midnight: synchronize before the session guard.
- syncVisitDay();
+ const collectFirstParty=syncVisitDay();
  try{
   if(sessionStorage.getItem("crew_usage_opened_v1")==="1")return;
   sessionStorage.setItem("crew_usage_opened_v1","1");
- }catch{/* blocked */}
- sendUsageEvent("app_opened");
+  if(sessionStorage.getItem("crew_usage_opened_v1")!=="1")return;
+ }catch{return}
+ sendUsageEvent("app_opened","",collectFirstParty);
 }
 
 /** Manual GA4 pageviews for React Router navigation (only safe campaign labels). */
