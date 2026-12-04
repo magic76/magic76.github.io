@@ -177,3 +177,10 @@ test("first speaking entry and core tools do not wait for optional picker, lesso
  assert.ok(rendered.indexOf('crew-learn-teacher-shortcuts')<rendered.indexOf('{structuredCourses}'));
  assert.match(rendered,/to="\/teacher\/live"/);
 });
+
+test("start speaking CTA bounds the direct microphone SVG and uses an outlined current-color icon",()=>{
+ const css=read("web-spa/src/pages/crewSections.css");
+ const rule=css.match(/\.crew-learn-teacher-start>svg\{([^}]+)\}/);
+ assert.ok(rule);
+ for(const property of ["width:20px","height:20px","flex:0 0 20px","fill:none","stroke:currentColor","stroke-linecap:round","stroke-linejoin:round"])assert.ok(rule[1].split(";").includes(property),property);
+});

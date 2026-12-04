@@ -259,6 +259,13 @@ async function verifyLearningResponsiveLayout(browser){
      const textWidth=await page.locator(".crew-section-focus-card-content").evaluate(el=>el.getBoundingClientRect().width);
      await progress.locator("summary").click();
      assert.ok(textWidth>(width<500?160:280),"Learn heading must remain readable at "+width);
+     const start=await page.locator(".crew-learn-teacher-start").evaluate(el=>{
+      const svg=el.querySelector(":scope > svg"),rect=svg.getBoundingClientRect(),style=getComputedStyle(svg),button=el.getBoundingClientRect();
+      return {width:rect.width,height:rect.height,buttonHeight:button.height,fill:style.fill,stroke:style.stroke,color:getComputedStyle(el).color};
+     });
+     assert.ok(Math.abs(start.width-20)<1&&Math.abs(start.height-20)<1,"speaking microphone must stay 20px at "+width);
+     assert.equal(start.fill,"none");assert.equal(start.stroke,start.color);
+     assert.ok(start.buttonHeight<=88,"speaking CTA must remain compact at "+width);
      // Three clear groups; one English scenario entry and no duplicate footer.
      assert.equal(await page.locator(".crew-learn-tools > h2").count(),3);
      assert.equal(await page.locator(".crew-learn-secondary-links").count(),0);
