@@ -1766,3 +1766,32 @@ test("reading debug observes capture and only successfully sent PCM without modi
   assert.equal(turn.output,"Retry plant");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+
+test("continuous translation uses its own audio-only setup and keeps sending microphone frames during playback",async()=>{
+  resetSockets();
+  const {deps,track}=makeDeps([]),input=[],output=[];
+  const session=new CrewLive.Session({models:["gemini-4-live-translate"],translationTargetLanguage:"zh-Hant",voice:"Leda",maxLiveAttempts:1,maxResumeAttempts:0,manualInterruptOnly:true,openingPrompt:"",deps,onInputTranscript:v=>input.push(v),onOutputTranscript:v=>output.push(v)});
+  try{
+    const starting=session.start(),socket=await waitForSocket(0);
+    socket.open();
+    assert.match(socket.url,/v1beta\.GenerativeService\.BidiGenerateContent/);
+    assert.deepEqual(socket.sent[0],{setup:{model:"models/gemini-4-live-translate",inputAudioTranscription:{},outputAudioTranscription:{},generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:"Leda"}}},translationConfig:{targetLanguageCode:"zh-Hant",echoTargetLanguage:false}}}});
+    socket.message({setupComplete:{}});await starting;
+    const audio={inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(480).toString("base64")}};
+    socket.message({serverContent:{inputTranscription:{text:"Hello"},outputTranscription:{text:"你好"},modelTurn:{parts:[audio]}}});
+    assert.equal(session.modelSpeaking,true);
+    const before=socket.sent.length;
+    session._handleMicFrame(new Float32Array(1600).fill(.1),16000,.1);
+    assert.equal(socket.sent.length,before+1);
+    assert.equal(socket.sent.at(-1).realtimeInput.audio.mimeType,"audio/pcm;rate=16000");
+    socket.message({serverContent:{inputTranscription:{text:" everyone"},outputTranscription:{text:"，各位"}}});
+    assert.equal(input.at(-1),"Hello everyone");
+    assert.equal(output.at(-1),"你好，各位");
+    assert.equal(session.interrupt(),false);
+    assert.equal(session.sendText("unsupported"),false);
+    assert.equal(session.sendControl("unsupported"),false);
+    assert.equal(socket.sent.length,before+1);
+  }finally{await session.stop({reason:"user-stop"});}
+  assert.equal(track.stopped,true);
+});

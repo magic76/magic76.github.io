@@ -19,7 +19,7 @@ export async function loadCharacterVoices():Promise<RoleVoiceMap>{
 }
 export async function resolveCharacterVoice(roleKey:string,original:string,model:string){
  // Older models cannot play expanded IDs; keep deliberate user voice overrides.
- if(model!=="gemini-4-live"||voiceProfile(roleKey)?.legacy!==original)return original;
+ if((model!=="gemini-4-live"&&model!=="gemini-4-live-translate")||voiceProfile(roleKey)?.legacy!==original)return original;
  const id=(await loadCharacterVoices())[roleKey];
  return validVoiceId(id)?id:original;
 }

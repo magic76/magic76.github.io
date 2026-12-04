@@ -225,7 +225,7 @@
     this.lastServerEventAt=0;
     this.lastInputTranscriptAt=0;
     this.lastModelOutputAt=0;
-    this.manualInterruptOnly=this.options.manualInterruptOnly!==false;
+    this.manualInterruptOnly=this.options.translationTargetLanguage?false:this.options.manualInterruptOnly!==false;
     this.modelSpeaking=false;
     this.interruptPending=false;
     this.interruptStopSeen=false;
@@ -340,7 +340,7 @@
       this.preSetupFrames=[];this.preSetupSamples=0;
       var attempt=this.activeAttempt;
       // End the audio stream on explicit mute, not on ordinary local VAD pauses.
-      if(!this.options.manualReading&&changed&&this.ready&&this._isActiveAttempt(attempt)&&attempt.audioStreamOpen){
+      if(!this.options.manualReading&&changed&&this.ready&&this._isActiveAttempt(attempt)&&attempt.audioStreamOpen&&!this.options.translationTargetLanguage){
         attempt.audioStreamOpen=false;
         try{
           attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));
@@ -392,6 +392,7 @@
   // Ignore late chunks from the canceled answer until a new utterance is
   // recognized. This also prevents the worklet from restarting old speech.
   LiveSession.prototype.interrupt=function(){
+    if(this.options.translationTargetLanguage)return false; // Translation accepts audio only.
     var attempt=this.activeAttempt;
     if(!this.ready||!this._isActiveAttempt(attempt))return false;
     if(this.interruptPending)return true;
@@ -603,9 +604,11 @@
     if(!base64||!this.outputContext||!this._isActiveAttempt(attempt)||this.interruptPending)return;
     if(!this.modelSpeaking)this.playbackEpoch++;
     this.modelSpeaking=true;
-    this.lastLearnerVoiceAt=0;
-    this.learnerListeningPhase="";
-    this.localVoicedFrames=0;
+    if(!this.options.translationTargetLanguage){
+      this.lastLearnerVoiceAt=0;
+      this.learnerListeningPhase="";
+      this.localVoicedFrames=0;
+    }
 
     // Android can transiently suspend Web Audio when the communication route
     // changes after getUserMedia. Resume as soon as Gemini audio arrives; the
@@ -918,6 +921,7 @@
   };
 
   LiveSession.prototype._sendOpening=function(attempt,overridePrompt){
+    if(this.options.translationTargetLanguage){this.openingDecision="not-requested";return;}
     if(!this._isActiveAttempt(attempt)||this.openingSent)return;
     var prompt=(overridePrompt||this.options.openingPrompt||"").trim();
     if(!prompt){this.openingDecision="not-requested";return;}
@@ -950,6 +954,7 @@
   };
 
   LiveSession.prototype.sendText=function(text,trackAsLearnerInput){
+    if(this.options.translationTargetLanguage)return false;
     text=String(text||"").trim();
     var attempt=this.activeAttempt;
     if(!text||!this.ready||!this._isActiveAttempt(attempt))return false;
@@ -976,6 +981,7 @@
   // Background conversation guidance, like Android's sendTutorControl. Unlike
   // clientContent this does not impersonate a learner utterance in transcript history.
   LiveSession.prototype.sendControl=function(instruction){
+    if(this.options.translationTargetLanguage)return false;
     instruction=String(instruction||"").trim();
     var attempt=this.activeAttempt;
     if(!instruction||!this.ready||!this._isActiveAttempt(attempt))return false;
@@ -1639,7 +1645,7 @@
         ?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token="+encodeURIComponent(self._deps.getKey())
         // Gemini 4 Live uses the documented v1beta endpoint. Preserve the
         // existing voice transport for all older models.
-        :"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(self.textOnly||model==="gemini-4-live"?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(self._deps.getKey());
+        :"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(model==="gemini-4-live-translate"?"v1beta":self.textOnly||model==="gemini-4-live"?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(self._deps.getKey());
       var socket=new WSCtor(url);
       try{socket.binaryType="arraybuffer";}catch(_){}
       attempt.socket=socket;
@@ -1684,7 +1690,12 @@
             attempt.toolNames=(self.options.tools||[]).flatMap(function(group){return (group.functionDeclarations||group.function_declarations||[]).map(function(tool){return tool.name;}).filter(function(name){return typeof name==="string";});});
           }
           socket.send(JSON.stringify({
-            setup:{
+            setup:self.options.translationTargetLanguage?{
+              model:"models/"+model,
+              inputAudioTranscription:{},outputAudioTranscription:{},
+              generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:self.options.voice||"Kore"}}},
+                translationConfig:{targetLanguageCode:self.options.translationTargetLanguage,echoTargetLanguage:false}}
+            }:{
               model:"models/"+model,
               generationConfig:{
                 responseModalities:["AUDIO"],
@@ -2427,7 +2438,7 @@
     this.preSetupSamples=0;
 
     if(attempt){
-      if(attempt.setupComplete&&attempt.socket&&attempt.socket.readyState===1&&!this.textOnly&&!this.options.manualReading){
+      if(attempt.setupComplete&&attempt.socket&&attempt.socket.readyState===1&&!this.textOnly&&!this.options.manualReading&&!this.options.translationTargetLanguage){
         try{attempt.socket.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));}catch(_){}
       }
       this._abandonAttempt(attempt,reason,true);

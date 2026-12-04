@@ -31,6 +31,7 @@ type Config={
  promptRoleId?:string;promptMode?:string;promptNativeLanguage?:string;
  // Standalone interpreter: reuse character timbre without adopting a Friend identity.
  interpreterVoiceRoleId?:string;
+ translationTargetLanguage?:string;
  protectOpening?:boolean;openingRequiresQuote?:boolean;manualReading?:boolean;
  language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;roleplay?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
@@ -342,11 +343,12 @@ export function useLiveSession(config:Config){
      ||configRef.current.pageKey.startsWith("friend-")
       ||configRef.current.pageKey.startsWith("timeline-mira-");
    const interpreterSession=memoryConfig.pageKey==="live-translation";
+   const translationTargetLanguage=interpreterSession&&!grant?memoryConfig.translationTargetLanguage:undefined;
    const adminModel=interpreterSession&&!grant?await resolveAdminLiveModel():teacherVoiceSession&&!grant?await resolveAdminLiveModel():null;
    if(!isActive())return;
    const levelSetting=useTeacherStore.getState();
    const voiceRoleKey=interpreterSession&&memoryConfig.interpreterVoiceRoleId?"friend:"+memoryConfig.interpreterVoiceRoleId:teacherVoiceSession&&memoryConfig.promptRoleId?(memoryConfig.pageKey.startsWith("friend-")?"friend:":"teacher:")+memoryConfig.promptRoleId:"";
-   const selectedVoice=voiceRoleKey?await resolveCharacterVoice(voiceRoleKey,configRef.current.voice,grant?.model??adminModel??levelSetting.liveModel):configRef.current.voice;
+   const selectedVoice=voiceRoleKey?await resolveCharacterVoice(voiceRoleKey,configRef.current.voice,translationTargetLanguage?"gemini-4-live-translate":grant?.model??adminModel??levelSetting.liveModel):configRef.current.voice;
    if(!isActive())return;
    const speakingLevel=effectiveSpeakingLevel(
     configRef.current.language||levelSetting.targetLanguage,
@@ -404,6 +406,7 @@ export function useLiveSession(config:Config){
     ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(adminModel?{models:[adminModel]}:{}),
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
+    ...(translationTargetLanguage?{translationTargetLanguage,models:["gemini-4-live-translate"],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0}:{}),
      onOutputLevel:configRef.current.onOutputLevel?level=>{
       if(isActive()||(level===0&&mountedRef.current&&attemptRef.current===attempt))configRef.current.onOutputLevel?.(level);
      }:undefined,
@@ -428,7 +431,7 @@ export function useLiveSession(config:Config){
     },
     // UI microphone heuristics never finish Gemini's server-managed audio turn.
     onListeningPhase:phase=>setStatus((()=>{
-     if(!isActive())return (previous:string)=>previous;
+     if(!isActive()||translationTargetLanguage)return (previous:string)=>previous;
      if(sharedVoiceWatchdog){
       if(phase==="speaking"){
        cancelRescue();cancelUnrecognizedSpeechTimer();
