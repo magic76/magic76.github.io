@@ -81,12 +81,12 @@ for(const event of ["onTerminal","onError"]){
   h.api.stopAuxiliarySession();
  });
 }
-test("6.5-second silent WS request times out into HTTP fallback",async()=>{
+test("10-second silent WS request times out into HTTP fallback",async()=>{
  const h=harness({clock:true});
  h.api.startAuxiliarySession();
  const task=h.translate();
  await settle();
- const timeout=[...h.timeouts.values()].find(timer=>timer.delay===6500);
+ const timeout=[...h.timeouts.values()].find(timer=>timer.delay===10000);
  assert.ok(timeout,"request deadline must be armed");
  timeout.fn();
  assert.equal(await task,"HTTP translation");
@@ -105,7 +105,7 @@ test("queued translation ignores late output and close events from its timed-out
  await settle();
  assert.deepEqual(sent.map(call=>call.sentence),["first sentence"]);
  const oldSession=sent[0].session;
- const deadline=[...h.timeouts.values()].find(timer=>timer.delay===6500);
+ const deadline=[...h.timeouts.values()].find(timer=>timer.delay===10000);
  assert.ok(deadline,"first request has a deadline");
  deadline.fn();
  assert.equal(await first,"HTTP translation");
@@ -126,14 +126,24 @@ test("queued translation ignores late output and close events from its timed-out
  assert.equal(sent.length,2);
  assert.equal(h.stats().httpTranslations,1,"only the timed-out request needs HTTP fallback");
 });
-for(const payload of ["not json",'{"missing":"translation"}','{"translation":"这个"}']){
- test("malformed or unsafe translation "+payload+" falls back without displaying garbage",async()=>{
+for(const payload of ["not json",'{"missing":"translation"}','{"translation":"  "}','{"translation":42}']){
+ test("malformed translation "+payload+" falls back without displaying garbage",async()=>{
   const h=harness({send:session=>session.options.onGenerationComplete(payload)});
   const shown=[];
   h.api.startAuxiliarySession();
   assert.equal(await h.translate(value=>shown.push(value)),"HTTP translation");
   assert.deepEqual(shown,["HTTP translation"]);
   h.api.stopAuxiliarySession();
+ });
+}
+for(const translation of ["这个","三公里","皇后"]){
+ test("friend accepts nonempty translation without character filtering: "+translation,async t=>{
+  const h=harness({send:session=>session.options.onGenerationComplete(JSON.stringify({translation}))});
+  h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
+  const shown=[];
+  assert.equal(await h.translate(value=>shown.push(value)),translation);
+  assert.deepEqual(shown,[translation]);
+  assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
  });
 }
 test("too few suggestions falls back to original HTTP generator",async()=>{
@@ -201,13 +211,13 @@ test("teacher ignores HTTP-only legacy flag and does not fall back to Flash Lite
  const rejected=assert.rejects(work,/auxiliary timeout/);
  await settle();
  assert.equal(h.sessions.length,1);
- const deadline=[...h.timeouts.values()].find(timer=>timer.delay===6500);
+ const deadline=[...h.timeouts.values()].find(timer=>timer.delay===10000);
  assert.ok(deadline);deadline.fn();await rejected;
  assert.ok(h.sessions[0].stops>0);
  assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
 test("teacher retains valid suggestions if translation is malformed and vice versa",async t=>{
- let response={translation:"这个",replies:[{text:"Hi",translation:"嗨"},{text:"Hello",translation:"你好"}]};
+ let response={translation:42,replies:[{text:"Hi",translation:"嗨"},{text:"Hello",translation:"你好"}]};
  const h=harness({send:session=>session.options.onTurnComplete({output:JSON.stringify(response)})});
  h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
  const turns=[{output:"Hello!"}];
@@ -219,6 +229,19 @@ test("teacher retains valid suggestions if translation is malformed and vice ver
  assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
 
+test("teacher accepts nonempty translations without character filtering and never falls back",async t=>{
+ let response="这个";
+ const h=harness({send:session=>session.options.onTurnComplete({output:JSON.stringify({translation:response})})});
+ h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
+ for(const expected of ["这个","三公里","皇后"]){
+  response=" "+expected+" ";
+  const result=await h.api.requestTeacherTurnAssist([{output:"Hello"}],"英文","zh-TW",true,false);
+  assert.equal(result.translation,expected);
+ }
+ response="  ";
+ assert.equal((await h.api.requestTeacherTurnAssist([{output:"Hello"}],"英文","zh-TW",true,false)).translation,"");
+ assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+});
 test("teacher waits for the final transcript rather than parsing an early generation event",async t=>{
  const h=harness({clock:true});
  h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
