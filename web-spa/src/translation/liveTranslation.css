@@ -42,3 +42,7 @@ body.translation-session-page{background:#000000;padding:0;color-scheme:dark}
 .live-translation-page .translation-controls .crew-game-voice-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 .live-translation-page .translation-controls .crew-game-voice-actions:has(.is-interrupt){grid-template-columns:repeat(3,minmax(0,1fr))}
 .live-translation-page .translation-controls .live-status{color:#bdbdbd}
+
+.translation-languages label{min-width:0;display:grid;gap:5px;color:#bdbdbd;font-size:12px}
+.translation-languages label select{width:100%;box-sizing:border-box}
+.translation-languages>span{align-self:end;display:grid;place-items:center;min-height:44px;color:#bdbdbd}

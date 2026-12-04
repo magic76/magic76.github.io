@@ -8,14 +8,14 @@ import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {defaultActorVoice} from "../live/voiceIdentity";
 import {useLiveSession} from "../live/useLiveSession";
 import {LiveControls} from "../live/LiveControls";
-import {ensureCore,type LiveCaptionSnapshot} from "../lib/runtime";
-import {spokenInterpreterPrompt,rollingTranslationSystem,rollingAudioInterpreterPrompt} from "./interpreterPolicy.mjs";
+import {ensureCore} from "../lib/runtime";
+import {spokenInterpreterPrompt,rollingTranslationSystem,liveCaptionInterpreterPrompt,translationDirection,shouldRestartInterpreter} from "./interpreterPolicy.mjs";
 import "./liveTranslation.css";
 
 const languages=TARGET_LANGUAGES;
 type LanguageCode=typeof languages[number]["code"];
 const languageName=(code:LanguageCode)=>code==="zh"?"Traditional Chinese":languages.find(l=>l.code===code)?.spoken||"English";
-const emptyRolling:LiveCaptionSnapshot={source:"",translation:"",pending:false};
+
 
 export function LiveTranslationPage(){
  const {i18n}=useTranslation("voice");
@@ -23,17 +23,17 @@ export function LiveTranslationPage(){
  const label=(traditional:string,english:string)=>zh?traditional:english;
  const [mode,setMode]=useState<"listen"|"speak">("listen");
  const [restartMode,setRestartMode]=useState<"listen"|"speak"|null>(null);
- const [listenTarget,setListenTarget]=useState<LanguageCode>("zh"),[speakTarget,setSpeakTarget]=useState<LanguageCode>("en");
+ const [mine,setMine]=useState<LanguageCode>("zh"),[other,setOther]=useState<LanguageCode>("en");
  const [friendId,setFriendId]=useState("zoe");
- const [rolling,setRolling]=useState<LiveCaptionSnapshot>(emptyRolling);
  const [speechFallback,setSpeechFallback]=useState("");
  const speechEpoch=useRef(0);
  const [displayedSession,setDisplayedSession]=useState("");
- const listening=mode==="listen",target=listening?listenTarget:speakTarget;
- const selection=mode+":"+target;
+ const listening=mode==="listen",{source:sourceCode,target}=translationDirection(listening,mine,other);
+ const languageLabel=(code:LanguageCode)=>{const lang=languages.find(l=>l.code===code);return (zh?lang?.value:lang?.spoken)||code};
+ const selection=mode+":"+sourceCode+":"+target;
  const friend=CREW_FRIENDS.find(f=>f.id===friendId)||CREW_FRIENDS[0];
  const title=label("即時翻譯","Live translation");
- const reset=()=>{speechEpoch.current++;setSpeechFallback("");setRolling(emptyRolling);setDisplayedSession("")};
+ const reset=()=>{speechEpoch.current++;setSpeechFallback("");setDisplayedSession("")};
  const translateText=async(source:string,context:string,system:string):Promise<string>=>{
   await ensureCore();
   if(!window.CrewAI)throw Error("Translation unavailable");
@@ -43,13 +43,13 @@ export function LiveTranslationPage(){
   });
  };
  const live=useLiveSession({
-  pageKey:"live-translation",title,system:listening?rollingAudioInterpreterPrompt(languageName(target)):spokenInterpreterPrompt(languageName(target)),
-  rollingCaptionAudio:listening,onRollingCaption:setRolling,
+  pageKey:"live-translation",title,system:listening?liveCaptionInterpreterPrompt(languageName(sourceCode),languageName(target)):spokenInterpreterPrompt(languageName(target),languageName(sourceCode)),
+  translationTargetLanguage:listening?(target==="zh"?"zh-Hant":target==="pt"?"pt-BR":target):undefined,
+  translationCaptionsOnly:listening,
   openingPrompt:"",voice:listening?"Kore":defaultActorVoice("friend",friend),interpreterVoiceRoleId:listening?undefined:friend.id,
   persistHistory:false,teacherReport:false,trackSpeakingLevel:false,rememberPlaybackVolume:true,
   onSessionStart:()=>{
    reset();setDisplayedSession(selection);
-
   },
   onLearnerTranscript:listening?undefined:()=>{speechEpoch.current++;setSpeechFallback("")},
   onConfirmedTranscript:listening?undefined:turn=>{
@@ -62,7 +62,7 @@ export function LiveTranslationPage(){
  const switching=restartMode!==null;
  const switchMode=async(next:"listen"|"speak")=>{
   if(next===mode||switching||live.state==="ending"||live.state==="reporting")return;
-  if(active){setRestartMode(next);await live.stop()}
+  if(shouldRestartInterpreter(live.state)){setRestartMode(next);await live.stop()}
   reset();setMode(next);
  };
  const startLive=live.start;
@@ -71,7 +71,8 @@ export function LiveTranslationPage(){
  },[restartMode,mode,active,startLive]);
  const show=displayedSession===selection;
  const last=live.captionTurns.at(-1);
- const source=show?(listening?rolling.source:live.input||last?.input||""):"",translation=show?(listening?rolling.translation:live.output||speechFallback||""):"";
+ const source=show?(listening?[...live.captionTurns.map(t=>t.input),live.input].filter(Boolean).join("\n"):live.input||last?.input||""):"";
+ const translation=show?(listening?[...live.captionTurns.map(t=>t.output),live.output].filter(Boolean).join("\n"):live.output||speechFallback||""):"";
  const sourcePanel=useRef<HTMLElement>(null),resultPanel=useRef<HTMLElement>(null);
  useEffect(()=>{if(listening){for(const panel of [sourcePanel.current,resultPanel.current])if(panel)panel.scrollTop=panel.scrollHeight}},[listening,source,translation]);
  useEffect(()=>()=>{speechEpoch.current++},[]);
@@ -81,19 +82,23 @@ export function LiveTranslationPage(){
   <main className="translation-main">
    <fieldset className="translation-settings" disabled={active||switching}>
     <legend>{label("翻譯設定","Translation settings")}</legend>
-    <div className="translation-languages"><span>{label("自動辨識","Auto detect")}</span><span aria-hidden="true">→</span>
-     <select aria-label={label("翻譯目標語言","Target language")} value={target} onChange={e=>{reset();const value=e.target.value as LanguageCode;if(listening)setListenTarget(value);else setSpeakTarget(value)}}>
-      {languages.map(l=><option key={l.code} value={l.code}>{zh?l.value:l.spoken}</option>)}
-     </select></div>
+    <div className="translation-languages">
+     <label><span>{label("我的語言","My language")}</span><select value={mine} onChange={e=>{reset();const value=e.target.value as LanguageCode;if(value===other)setOther(mine);setMine(value)}}>
+      {languages.map(l=><option key={l.code} value={l.code}>{languageLabel(l.code)}</option>)}
+     </select></label>
+     <span aria-hidden="true">↔</span>
+     <label><span>{label("對方的語言","Other speaker's language")}</span><select value={other} onChange={e=>{reset();const value=e.target.value as LanguageCode;if(value===mine)setMine(other);setOther(value)}}>
+      {languages.map(l=><option key={l.code} value={l.code}>{languageLabel(l.code)}</option>)}
+     </select></label></div>
     {!listening&&<label className="translation-voice"><FriendAvatar friend={friend} decorative/><span>{label("朋友音色","Friend voice")}</span>
      <select value={friendId} onChange={e=>setFriendId(e.target.value)}>
       {CREW_FRIENDS.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
      </select></label>}
    </fieldset>
-   <p className="translation-hint">{listening?label("持續收音，整段譯文隨上下文更新，不播放語音。","Continuous captions revised as context grows; no audio playback."):label("說完一整句，稍作停頓後自動播放翻譯。","Finish your sentence and pause to hear the translation.")}</p>
+   <p className="translation-hint">{listening?label("持續收音，即時顯示譯文，不播放語音。","Continuous translated captions; no audio playback."):label("說完一整句，稍作停頓後自動播放翻譯。","Finish your sentence and pause to hear the translation.")}</p>
    <section className={"translation-panels"+(listening?" is-streaming":"")} aria-label={title}>
-    <article ref={resultPanel} className="translation-panel translation-result"><small>{label("譯文","Translation")}{listening&&show&&active&&rolling.pending?" · "+label("更新中","Updating"):""}</small><p dir="auto">{translation||label("譯文將出現在這裡","Translation appears here")}</p></article>
-    <article ref={sourcePanel} className="translation-panel"><small>{label("原文","Original")}</small><p dir="auto">{source||label("開始說話","Start speaking")}</p></article>
+    <article ref={resultPanel} className="translation-panel translation-result"><small>{languageLabel(target)} · {label("譯文","Translation")}</small><p dir="auto">{translation||label("譯文將出現在這裡","Translation appears here")}</p></article>
+    <article ref={sourcePanel} className="translation-panel"><small>{languageLabel(sourceCode)} · {label("原文","Original")}</small><p dir="auto">{source||label("開始說話","Start speaking")}</p></article>
    </section>
 
    <p className="translation-privacy">{label("使用自備 Gemini Key。對話僅保留於本頁，離開後清除。","Uses your own Gemini key. This page keeps the transcript only until you leave.")}</p>
@@ -103,8 +108,8 @@ export function LiveTranslationPage(){
   </main>
    <footer className="translation-controls">
     <div className="translation-mode-select" role="group" aria-label={label("翻譯模式","Translation mode")}>
-     <button type="button" aria-pressed={listening} disabled={switching||live.state==="ending"||live.state==="reporting"} onClick={()=>void switchMode("listen")}>{label("聽別人說","Listen")}</button>
-     <button type="button" aria-pressed={!listening} disabled={switching||live.state==="ending"||live.state==="reporting"} onClick={()=>void switchMode("speak")}>{label("我來說","Speak")}</button>
+     <button type="button" aria-pressed={listening} disabled={switching||live.state==="ending"||live.state==="reporting"} onClick={()=>void switchMode("listen")}>{label("對方說","Listen")}<small>{languageLabel(other)} → {languageLabel(mine)}</small></button>
+     <button type="button" aria-pressed={!listening} disabled={switching||live.state==="ending"||live.state==="reporting"} onClick={()=>void switchMode("speak")}>{label("我來說","Speak")}<small>{languageLabel(mine)} → {languageLabel(other)}</small></button>
     </div>
     {switching?<p className="translation-hint" role="status">{label("正在切換翻譯模式…","Switching translation mode…")}</p>:<LiveControls live={live} compact prominentInterrupt={!listening} interruptLabel={label("停止播放","Stop playback")}/>}
    </footer>
