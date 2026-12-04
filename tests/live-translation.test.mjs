@@ -26,3 +26,20 @@ test("Explore lazy-loads a standalone interpreter with Friend timbre only",()=>{
  assert.match(hook,/if\(interpreterSession\)\{awaitingTutorRef\.current=false;return;\}/);
  assert.doesNotMatch(page,/GuestLiveStarter|personality|conversationFlow:/);
 });
+
+test("translation uses a black immersive session and never mounts global navigation",()=>{
+ const app=read("web-spa/src/App.tsx"),page=read("web-spa/src/translation/LiveTranslationPage.tsx");
+ const css=read("web-spa/src/translation/liveTranslation.css");
+ const condition=app.match(/\{(!privateBoardRoute[^{}]+)&&<GlobalNav/);
+ assert.ok(condition,"global navigation mount condition");
+ const visible=(pathname,privateBoardRoute=false)=>Function("pathname","privateBoardRoute","return "+condition[1])(pathname,privateBoardRoute);
+ for(const path of ["/explore/translate","/explore/translate/","/friend/live","/teacher/live","/lab/ai-talk","/teacher/board"])assert.equal(visible(path),false,path);
+ for(const path of ["/","/explore","/chat","/learn","/me"])assert.equal(visible(path),true,path);
+ assert.equal(visible("/circle",true),false);
+ assert.match(page,/useLayoutEffect\(\(\)=>\{document\.body\.classList\.add\("teacher-theme","session-page","translation-session-page"\)/);
+ assert.match(page,/classList\.remove\("teacher-theme","session-page","translation-session-page"\)/);
+ assert.match(page,/<Link to="\/explore"/);
+ assert.match(page,/<LiveControls live=\{live\}/);
+ assert.match(css,/body\.translation-session-page\{background:#000000;padding:0;color-scheme:dark\}/);
+ assert.match(css,/\.live-translation-page\{[^}]*background:#000000/);
+});

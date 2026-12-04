@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useLayoutEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -31,7 +31,7 @@ export function LiveTranslationPage(){
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const last=live.captionTurns[live.captionTurns.length-1];
  const source=live.input||last?.input||"",translation=live.output||last?.output||"";
- useEffect(()=>{document.body.classList.add("teacher-theme","session-page");return()=>{document.body.classList.remove("teacher-theme","session-page")}},[]);
+ useLayoutEffect(()=>{document.body.classList.add("teacher-theme","session-page","translation-session-page");return()=>{document.body.classList.remove("teacher-theme","session-page","translation-session-page")}},[]);
  return <div className="live-translation-page">
   <header className="translation-header"><Link to="/explore" aria-label={label("返回探索","Back to Explore")}><Arrow direction="left"/></Link><h1>{title}</h1></header>
   <main className="translation-main">
