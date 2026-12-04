@@ -225,7 +225,7 @@
     this.lastServerEventAt=0;
     this.lastInputTranscriptAt=0;
     this.lastModelOutputAt=0;
-    this.manualInterruptOnly=this.options.translationTargetLanguage?false:this.options.manualInterruptOnly!==false;
+    this.manualInterruptOnly=(this.options.translationTargetLanguage||this.options.transcriptionOnly)?false:this.options.manualInterruptOnly!==false;
     this.modelSpeaking=false;
     this.interruptPending=false;
     this.interruptStopSeen=false;
@@ -392,7 +392,7 @@
   // Ignore late chunks from the canceled answer until a new utterance is
   // recognized. This also prevents the worklet from restarting old speech.
   LiveSession.prototype.interrupt=function(){
-    if(this.options.translationTargetLanguage)return false; // Translation accepts audio only.
+    if(this.options.translationTargetLanguage||this.options.transcriptionOnly)return false; // Translation accepts audio only.
     var attempt=this.activeAttempt;
     if(!this.ready||!this._isActiveAttempt(attempt))return false;
     if(this.interruptPending)return true;
@@ -601,7 +601,7 @@
 
   LiveSession.prototype._playPcm=function(base64,mime,attempt){
     if(this.textOnly)return; // Browser never plays or decodes generated audio.
-    if(this.options.translationTargetLanguage&&this.options.translationCaptionsOnly)return;
+    if(this.options.transcriptionOnly||this.options.translationTargetLanguage&&this.options.translationCaptionsOnly)return;
     if(!base64||!this.outputContext||!this._isActiveAttempt(attempt)||this.interruptPending)return;
     if(!this.modelSpeaking)this.playbackEpoch++;
     this.modelSpeaking=true;
@@ -922,7 +922,7 @@
   };
 
   LiveSession.prototype._sendOpening=function(attempt,overridePrompt){
-    if(this.options.translationTargetLanguage){this.openingDecision="not-requested";return;}
+    if(this.options.translationTargetLanguage||this.options.transcriptionOnly){this.openingDecision="not-requested";return;}
     if(!this._isActiveAttempt(attempt)||this.openingSent)return;
     var prompt=(overridePrompt||this.options.openingPrompt||"").trim();
     if(!prompt){this.openingDecision="not-requested";return;}
@@ -955,7 +955,7 @@
   };
 
   LiveSession.prototype.sendText=function(text,trackAsLearnerInput){
-    if(this.options.translationTargetLanguage)return false;
+    if(this.options.translationTargetLanguage||this.options.transcriptionOnly)return false;
     text=String(text||"").trim();
     var attempt=this.activeAttempt;
     if(!text||!this.ready||!this._isActiveAttempt(attempt))return false;
@@ -982,7 +982,7 @@
   // Background conversation guidance, like Android's sendTutorControl. Unlike
   // clientContent this does not impersonate a learner utterance in transcript history.
   LiveSession.prototype.sendControl=function(instruction){
-    if(this.options.translationTargetLanguage)return false;
+    if(this.options.translationTargetLanguage||this.options.transcriptionOnly)return false;
     instruction=String(instruction||"").trim();
     var attempt=this.activeAttempt;
     if(!instruction||!this.ready||!this._isActiveAttempt(attempt))return false;
@@ -1334,6 +1334,27 @@
 
   LiveSession.prototype._handleServer=function(server,attempt){
     if(!this._isActiveAttempt(attempt))return;
+    // Transcribe Live sends replaceable interim hypotheses and authoritative
+    // VERBATIM segments, not conversational turnComplete events.
+    if(this.options.transcriptionOnly){
+      var interim=server.interimInputTranscription||server.interim_input_transcription;
+      var final=server.inputTranscription||server.input_transcription;
+      if(interim&&typeof interim.text==="string"){
+        this.inputTurn=interim.text;
+        if(interim.text.trim()){this.lastInputTranscriptAt=this._deps.now();this._markValidOutput(attempt,false);}
+        if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
+      }
+      if(final&&typeof final.text==="string"){
+        this.inputTurn="";
+        if(final.text.trim()){
+          this.lastInputTranscriptAt=this._deps.now();this._markValidOutput(attempt,false);
+          var segment={input:final.text,output:""};
+          this.turns.push(segment);
+          if(this.options.onTranscriptTurn)this.options.onTranscriptTurn(segment,this.turns.slice());
+        }else if(this.options.onInputTranscript)this.options.onInputTranscript("");
+      }
+      return;
+    }
 
     var self=this;
     var turnComplete=!!(server.turnComplete||server.turn_complete);
@@ -1646,7 +1667,7 @@
         ?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token="+encodeURIComponent(self._deps.getKey())
         // Gemini 4 Live uses the documented v1beta endpoint. Preserve the
         // existing voice transport for all older models.
-        :"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(model==="gemini-4-live-translate"?"v1beta":self.textOnly||model==="gemini-4-live"?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(self._deps.getKey());
+        :"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(model==="gemini-4-live-translate"||model==="gemini-3.5-transcribe-live"?"v1beta":self.textOnly||model==="gemini-4-live"?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(self._deps.getKey());
       var socket=new WSCtor(url);
       try{socket.binaryType="arraybuffer";}catch(_){}
       attempt.socket=socket;
@@ -1691,7 +1712,10 @@
             attempt.toolNames=(self.options.tools||[]).flatMap(function(group){return (group.functionDeclarations||group.function_declarations||[]).map(function(tool){return tool.name;}).filter(function(name){return typeof name==="string";});});
           }
           socket.send(JSON.stringify({
-            setup:self.options.translationTargetLanguage?{
+            setup:self.options.transcriptionOnly?{
+              model:"models/"+model,generationConfig:{responseModalities:["TEXT"]},
+              inputAudioTranscription:{languageCodes:[],mode:"VERBATIM"}
+            }:self.options.translationTargetLanguage?{
               model:"models/"+model,
               inputAudioTranscription:{},outputAudioTranscription:{},
               generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:self.options.voice||"Kore"}}},
@@ -2131,7 +2155,7 @@
     if(this.options.remoteMic){
       await this._openAudioGraph(false);
       if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
-      await this._initOutputWorklet();
+      if(!this.options.transcriptionOnly)await this._initOutputWorklet();
       if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
       var self=this;
       this.captureMode="remote";
@@ -2193,7 +2217,7 @@
     // idle, keeping the device output route warm so the first spoken words are
     // not consumed while the speaker wakes up. Old BufferSource playback stays
     // as a compatibility fallback.
-    await this._initOutputWorklet();
+    if(!this.options.transcriptionOnly)await this._initOutputWorklet();
     if(!this.running||this.stopping||this._startCanceled)throw new Error("麥克風請求已取消");
     if(this.inputContext.audioWorklet&&typeof this.inputContext.audioWorklet.addModule==="function"){
       try{

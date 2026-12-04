@@ -24,7 +24,7 @@ test("Explore lazy-loads a standalone interpreter with Friend timbre only",()=>{
  assert.match(page,/interpreterVoiceRoleId:listening\?undefined:friend\.id/);
  assert.match(page,/openingPrompt:""/);
  assert.match(page,/persistHistory:false,teacherReport:false,trackSpeakingLevel:false/);
- assert.match(page,/disabled=\{active\}/);
+ assert.match(page,/disabled=\{active\|\|switching\}/);
  assert.match(hook,/interpreterSession&&memoryConfig\.interpreterVoiceRoleId\?"friend:"/);
  assert.match(hook,/if\(interpreterSession\)\{awaitingTutorRef\.current=false;return;\}/);
  assert.doesNotMatch(page,/GuestLiveStarter|personality|conversationFlow:/);
@@ -50,14 +50,14 @@ test("translation uses a black immersive session and never mounts global navigat
 
 test("listening uses continuous input-only captions and speaking keeps complete-turn voice",()=>{
  const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts");
- assert.match(page,/translationTargetLanguage:listening\?\(target==="zh"\?"zh-Hant":target==="pt"\?"pt-BR":target\):undefined/);
+ assert.match(page,/transcriptionOnly:listening/);
  assert.match(page,/system:spokenInterpreterPrompt\(languageName\(target\)\)/);
- assert.match(page,/translationCaptionsOnly:listening/);
- assert.match(page,/onLearnerTranscript:listening\?text=>rollingRef\.current\?\.update\(text\):undefined/);
+ assert.match(hook,/transcriptionOnly\?\{transcriptionOnly:true,models:\["gemini-3.5-transcribe-live"\]/);
+ assert.match(page,/onLearnerTranscript:listening\?text=>rollingRef\.current\?\.update\(text\):/);
  assert.match(page,/onConfirmedTranscript:listening\?turn=>rollingRef\.current\?\.confirm/);
  assert.match(page,/!listening&&<label className="translation-voice"/);
  assert.match(page,/panel\.scrollTop=panel\.scrollHeight/);
- assert.match(page,/compact=\{listening\}/);
+ assert.match(page,/<LiveControls live=\{live\} compact prominentInterrupt=\{!listening\}/);
  assert.match(page,/preferLive:false,strictModels:true,models:\["gemini-3.6-flash","gemini-3.5-flash"\]/);
  assert.match(hook,/translationTargetLanguage\?\{translationTargetLanguage,models:\["gemini-4-live-translate"\],manualInterruptOnly:false,turnWatchdog:false,maxLiveAttempts:1,maxResumeAttempts:0\}/);
  assert.match(hook,/interpreterSession&&!grant\?memoryConfig\.translationTargetLanguage:undefined/);
@@ -110,4 +110,13 @@ test("corrected transcripts and disposed sessions cannot publish stale translati
  const h=harness();h.session.update("wrong");h.tick();h.session.update("correct");await h.settle("舊譯文");
  assert.equal(h.view().translation,"");h.tick();const before=h.view();h.session.dispose();
  await h.settle("新譯文");assert.equal(h.view(),before);assert.equal(h.hasTimer(),false);
+});
+
+test("quick mode switching closes the old session before reopening and uses a dark bottom dock",()=>{
+ const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),css=read("web-spa/src/translation/liveTranslation.css");
+ assert.match(page,/if\(active\)\{setRestartMode\(next\);await live\.stop\(\)\}\s*reset\(\);setMode\(next\)/);
+ assert.match(page,/if\(restartMode===mode&&!active\)\{setRestartMode\(null\);void startLive\(\)\}/);
+ assert.match(page,/<\/main>\s*<footer className="translation-controls">/);
+ assert.match(page,/if\(turn\.output\?\.trim\(\)\|\|!turn\.input\?\.trim\(\)\)return/);
+ assert.match(css,/\.translation-controls\{[^}]*position:sticky[^}]*background:#000000/);
 });
