@@ -209,6 +209,7 @@
 .crew-learn-teacher-copy small{color:var(--muted);font-size:12px;line-height:1.5}
 .crew-learn-teacher-start{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:10px 16px;box-sizing:border-box;border-radius:12px;background:var(--accent);color:#fff;font-size:15px;font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
 .crew-learn-teacher-pick{display:inline-flex;align-items:center;justify-content:center;max-width:9em;min-width:44px;min-height:44px;padding:0 4px;color:var(--accent);font-size:14px;font-weight:650;text-align:center;overflow-wrap:anywhere;text-underline-offset:3px}
+.crew-learn-teacher-start>svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-teacher-start:focus-visible,.crew-learn-teacher-pick:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(hover:hover) and (pointer:fine){.crew-learn-teacher-start:hover{filter:brightness(.94)}.crew-learn-teacher-pick:hover{text-decoration-thickness:2px}}
 @media(max-width:600px){
