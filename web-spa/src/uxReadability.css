@@ -55,5 +55,5 @@
  :root :is(.cmh-slide-copy p,.daily-quote-basis,.daily-quote-benefit,.crew-section-card-copy small,.crew-section-hero-copy small,.crew-explore-text small,.crew-learn-teacher-copy small,.crew-learn-native-help,.crew-section-footnote,.crew-section-chat .crew-intent-card small,.crew-course-map-heading p,.crew-course-unit-title small,.crew-course-lesson-copy small,.crew-course-track-tabs small,.crew-course-mission-summary span){font-size:.8125rem}
  :root .crew-course-track-tabs strong{font-size:.8125rem;white-space:normal;overflow-wrap:anywhere}
  :root .crew-mobile-home .cmh-carousel-dots{gap:4px;flex-wrap:wrap}
- :root .crew-mobile-home .cmh-carousel-dots button{width:24px;min-width:24px;min-height:44px;padding:0}
+ :root .crew-mobile-home .cmh-carousel-dots button{width:auto;min-width:0;min-height:44px;padding:0}
 }

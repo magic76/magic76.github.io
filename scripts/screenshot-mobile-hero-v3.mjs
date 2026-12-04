@@ -55,7 +55,9 @@ try{
   for(let i=0;i<labels.length;i++){
    await dots.nth(i).click();
    await page.waitForFunction(index=>document.querySelectorAll(".cmh-slide")[index]?.getAttribute("data-active")==="true",i);
-   await page.waitForTimeout(100);
+   await page.waitForTimeout(250);
+   const dotGaps=await page.locator(".cmh-carousel-dots button span").evaluateAll(indicators=>indicators.slice(1).map((dot,index)=>dot.getBoundingClientRect().left-indicators[index].getBoundingClientRect().right));
+   if(dotGaps.length!==4||dotGaps.some(gap=>Math.abs(gap-4)>.25))throw Error("Visible indicator gaps must all be 4px: "+JSON.stringify(dotGaps));
    const metrics=await page.evaluate(index=>{
     const slides=[...document.querySelectorAll(".cmh-slide")],active=slides[index];
     const scene=active?.querySelector(".cmh-scene"),hero=document.querySelector(".cmh-carousel");

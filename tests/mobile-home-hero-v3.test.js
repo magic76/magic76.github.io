@@ -68,21 +68,20 @@ test("mobile-only art has four color directions, layered motion and reduced-moti
  assert.match(base,/\.cmh-carousel-track\{display:flex/);
  assert.match(art,/min-height:46px/);
  for(const f of [base,art])for(const m of f.matchAll(/font-size:(\d+(?:\.\d+)?)px/g))assert.ok(Number(m[1])>=12,"font below 12px: "+m[0]);
- // Keep a compact five-dot row with at least 24px-wide and 44px-tall targets.
+ // Visible edges, not fixed-width button boxes, define the 4px gap. Preserve 44px height.
  assert.match(base,/\.cmh-carousel-dots\{[^}]*gap:4px;/);
- assert.match(base,/\.cmh-carousel-dots button\{[^}]*width:24px;min-width:24px;min-height:44px;[^}]*padding:0/);
+ assert.match(base,/\.cmh-carousel-dots button\{[^}]*flex:0 0 auto;width:auto;min-width:0;min-height:44px;[^}]*padding:0/);
  assert.match(base,/\.cmh-carousel-dots button span\{[^}]*width:7px;height:7px;[^}]*transition:width 220ms ease,background-color 220ms ease/);
  assert.match(base,/\.cmh-carousel-dots button\.is-active span\{width:24px;/);
  assert.match(base,/@media\(prefers-reduced-motion:reduce\)\{[\s\S]*?\.cmh-carousel-track,\.cmh-carousel-dots button span\{transition:none\}/);
  assert.match(art,/\.cmh-carousel-dots\{min-height:44px;padding-top:1px;gap:4px\}/);
- assert.match(art,/\.cmh-carousel-dots button\{min-width:24px;min-height:44px\}/);
- assert.match(art,/\.cmh-carousel-dots button\{min-height:44px;min-width:24px\}/);
- assert.match(art,/\.cmh-carousel-dots button\{[^}]*min-width:24px/);
- // Five touch targets fit a centered 136px row.
- assert.equal(5*24+4*4,136);
+ assert.match(art,/\.cmh-carousel-dots button\{min-height:44px\}/);
+ assert.doesNotMatch(art,/\.cmh-carousel-dots button\{[^}]*min-width:24px/);
+ // The visible row stays 68px wide whichever slide is active.
+ assert.equal(24+4*7+4*4,68);
  const readability=read("web-spa/src/uxReadability.css");
  assert.match(readability,/\.cmh-carousel-dots\{gap:4px;/);
- assert.match(readability,/\.cmh-carousel-dots button\{width:24px;min-width:24px;min-height:44px/);
+ assert.match(readability,/\.cmh-carousel-dots button\{width:auto;min-width:0;min-height:44px/);
  for(const frame of ["cmh-v4-backdrop","cmh-v4-texture","cmh-v4-copy","cmh-v4-scene","cmh-v4-cta"]){
   assert.match(art,new RegExp("@keyframes "+frame));
  }

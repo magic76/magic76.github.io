@@ -59,8 +59,8 @@
  .cmh-preview-toggle{position:relative;z-index:3;display:block;align-self:flex-start;min-height:44px;border:0;background:transparent;color:#fff9fb;
   padding:2px 0;font-size:12px;text-decoration:underline;cursor:pointer}
  .cmh-carousel-dots{display:flex;align-items:center;justify-content:center;gap:4px;padding:2px 0 0;min-height:44px}
- /* Compact pager: 24px-wide targets, 44px tall, with 4px separation. */
- .cmh-carousel-dots button{display:grid;place-items:center;width:24px;min-width:24px;min-height:44px;border:0;padding:0;cursor:pointer;background:transparent;color:#bc8695}
+ /* Each button follows its indicator width, so the visible edges stay 4px apart. */
+ .cmh-carousel-dots button{display:grid;place-items:center;flex:0 0 auto;width:auto;min-width:0;min-height:44px;border:0;padding:0;cursor:pointer;background:transparent;color:#bc8695}
  .cmh-carousel-dots button span{display:block;width:7px;height:7px;border-radius:99px;background:#d7cbd1;transition:width 220ms ease,background-color 220ms ease}
  .cmh-carousel-dots button.is-active span{width:24px;background:#cb8190}
  @media(prefers-reduced-motion:no-preference){
