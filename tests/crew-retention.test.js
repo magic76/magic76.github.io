@@ -5,24 +5,29 @@ const {stripTypeScriptTypes}=require("node:module");
 const root=path.join(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 
-function browserTracker(start,search=""){
+function browserTracker(start,search="",storageMode={}){
  const src=read("web-spa/src/analytics/usage.ts").replace(/^import \{usagePlatform\} from "\.\/usagePlatform";\n/,"");
  const js=stripTypeScriptTypes(src,{mode:"strip"}).replace(/\bexport (function|const)\b/g,"$1");
  const clock={now:Date.parse(start)};
  class FakeDate extends Date{static now(){return clock.now}}
- const makeStore=()=>{
+ const makeStore=(mode)=>{
   const map=new Map();
-  return{getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,String(value)),removeItem:key=>map.delete(key)};
+  return{
+   getItem:key=>{if(mode==="blocked")throw Error("blocked");return map.get(key)??null},
+   setItem:(key,value)=>{if(mode==="blocked")throw Error("blocked");if(mode!=="discard")map.set(key,String(value))},
+   removeItem:key=>map.delete(key)
+  };
  };
- const localStorage=makeStore(),sessionStorage=makeStore(),events=[];
+ const localStorage=makeStore(storageMode.local),sessionStorage=makeStore(storageMode.session),events=[],payloads=[];
+ let nextId=0;
  const location={hostname:"koolo.app",pathname:"/",search};
- const fakeFetch=(url,opts)=>{events.push(JSON.parse(opts.body).event);return Promise.resolve(new Response(null,{status:204}))};
+ const fakeFetch=(url,opts)=>{const payload=JSON.parse(opts.body);payloads.push(payload);events.push(payload.event);return Promise.resolve(new Response(null,{status:204}))};
  const tracker=new Function("Date","localStorage","sessionStorage","location","navigator","window","document","fetch","crypto","usagePlatform","Event",js+
   "\nreturn {trackAppOpen,trackUsageEvent,taipeiUsageDay,taipeiDayGap};")(
   FakeDate,localStorage,sessionStorage,location,
   {doNotTrack:"0"}, {location,dispatchEvent:()=>{}},{referrer:""},fakeFetch,
-  {randomUUID:()=> "aab11919-1a11-4c99-a011-000000000001"},()=>"web",class Event{});
- return {clock,events,localStorage,...tracker};
+  {randomUUID:()=> "aab11919-1a11-4c99-a011-"+String(++nextId).padStart(12,"0")},()=>"web",class Event{});
+ return {clock,events,payloads,localStorage,sessionStorage,...tracker};
 }
 test("QA and workbench preview do not create analytics or retention events",()=>{
  for(const query of ["?qa=1","?kooloPreview=1"]){
@@ -98,4 +103,21 @@ test("Privacy opt-out clears cohort keys and analytics event contract is explici
  }
  assert.match(src,/\[KEY,SESSION,LAST,LOCAL_DAY,COHORT_DAY,RETURN_DAY,ENGAGED_DAY\]\.forEach/);
  assert.match(read("web-spa/src/analytics/RetentionUsagePanel.tsx"),/尚無已成熟的新訪客樣本/);
+});
+
+test("blocked or silently discarded storage does not fabricate browser or session identities",()=>{
+ for(const storageMode of [{local:"blocked"},{local:"discard"},{session:"blocked"},{session:"discard"}]){
+  const t=browserTracker("2026-12-04T00:00:00.000Z","",storageMode);
+  t.trackAppOpen();t.trackUsageEvent("game_completed");
+  t.clock.now+=3000;t.trackAppOpen();t.trackUsageEvent("game_completed");
+  assert.deepEqual(t.payloads,[],JSON.stringify(storageMode));
+ }
+});
+test("cohort, app open and later interactions share the persisted visitor and session IDs",()=>{
+ const t=browserTracker("2026-12-04T00:00:00.000Z");
+ t.trackAppOpen();t.trackUsageEvent("game_completed");
+ t.clock.now+=3000;t.trackAppOpen();t.trackUsageEvent("game_completed");
+ assert.deepEqual(t.events,["visitor_first_seen","retention_cohort_started","app_opened","game_completed","game_completed"]);
+ assert.deepEqual([...new Set(t.payloads.map(p=>p.visitorId))],[t.localStorage.getItem("crew_usage_visitor_v1")]);
+ assert.deepEqual([...new Set(t.payloads.map(p=>p.sessionId))],[t.sessionStorage.getItem("crew_usage_session_v1")]);
 });
