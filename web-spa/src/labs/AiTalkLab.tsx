@@ -6,7 +6,7 @@ import {TEACHER_PROFILES} from "../teacher/teacherProfiles";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {defaultActorVoice} from "../live/voiceIdentity";
 import {geminiKey,GEMINI_KEY_CHANGED_EVENT} from "../lib/runtime";
-import {TalkSession,MAX_TURNS,LIMIT_MS,type Mode} from "./talkSession.mjs";
+import {TalkSession,MAX_TURNS,LIMIT_MS} from "./talkSession.mjs";
 import {SCENARIOS,scenarioFor,type Round,RECORD_MS} from "./guidedTalk.mjs";
 import {captureLearner,type LearnerCapture} from "./learnerCapture";
 import {DEBATES,debateFor,DEBATE_HINT_TRANSLATIONS,CUSTOM_TOPIC_LIMIT} from "./debateTalk.mjs";
@@ -48,7 +48,6 @@ function Playground({admin}:{admin:boolean}){
  const [learnerTurns,setLearnerTurns]=useState(0);
  const capture=useRef<{controller:AbortController;handle?:LearnerCapture;timer?:number}|null>(null);
  const [topic,setTopic]=useState("用英文討論 AI 對日常生活的影響");
- const [mode,setMode]=useState<Mode>("audio");
  const [status,setStatus]=useState<"idle"|"connecting"|"talking"|"waiting"|"recording"|"interrupting">("idle");
  const [connections,setConnections]=useState([false,false]);
  const [speaker,setSpeaker]=useState(-1);
@@ -163,7 +162,7 @@ function Playground({admin}:{admin:boolean}){
    const limitMs=grant?Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now()):LIMIT_MS;
    if(!Number.isFinite(limitMs)||limitMs<=0)throw Error("Expired discussion grant");
    const scheduledSources=new Set<AudioBufferSourceNode>();
-   const live=new TalkSession({key,model:selectedModel,mode,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:selectedRoles},{
+   const live=new TalkSession({key,model:selectedModel,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:selectedRoles},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
     socket:(keyValue,socketModel,index)=>{
      const credential=grant?(index===0?grant.token:grant.partnerToken):keyValue;
@@ -276,7 +275,6 @@ function Playground({admin}:{admin:boolean}){
   {guided&&<label className="ai-talk-translation-toggle"><input type="checkbox" checked={translation} onChange={toggleTranslation}/> 顯示繁體中文翻譯</label>}
   {admin&&hasKey&&<details className="ai-talk-advanced"><summary>進階設定</summary><div className="ai-talk-options">
    <label>練習模式<select value={practice} onChange={e=>setPractice(e.target.value as typeof practice)}><option value="debate">你來評評理</option><option value="guided">引導式英文口說</option><option value="free">雙 AI 自由對談</option></select></label>
-   {!guided&&<label>轉送模式<select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="audio">PCM 音訊 → 音訊（實驗）</option><option value="text">字幕 → 語音（對照）</option></select></label>}
    <p className="ai-talk-note">管理員 BYOK 測試：最多 {LIMIT_MS/1000} 秒或 {MAX_TURNS} 次 AI 發言。兩條連線使用 Gemini API 額度；翻譯另使用文字 API。不使用免費額度，字幕不儲存。離開頁面或切到背景會停止。</p>
   </div></details>}
   </fieldset>
