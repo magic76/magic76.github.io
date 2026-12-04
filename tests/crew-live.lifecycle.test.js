@@ -1881,3 +1881,32 @@ test("single-model rolling captions resend the full block, queue audio while tra
  }finally{await session.stop({reason:"user-stop"})}
  assert.equal(track.stopped,true);
 });
+
+test("ordinary Friend VAD and local watchdog cannot emit manual caption activities",async()=>{
+ resetSockets();
+ let now=1000,localPauses=0;
+ const {deps,track}=makeDeps([]);
+ const timing={silenceDurationMs:1200,endOfSpeechSensitivity:"END_SENSITIVITY_LOW"};
+ const session=new CrewLive.Session({models:["gemini-4-live"],turnTiming:timing,turnWatchdog:true,openingPrompt:"",deps:{...deps,now:()=>now},onLocalUtteranceEnd:()=>{localPauses++}});
+ try{
+  const starting=session.start(),socket=await waitForSocket(0);
+  socket.open();
+  assert.deepEqual(socket.sent[0].setup.realtimeInputConfig,{automaticActivityDetection:{disabled:false,...timing}});
+  socket.message({setupComplete:{}});await starting;
+  for(let i=0;i<8;i++){now+=100;session._handleMicFrame(new Float32Array(1600).fill(.1),16000,.1);}
+  now+=400;session._handleMicFrame(new Float32Array(1600),16000,0);
+  assert.equal(localPauses,1,"ordinary friend local pause observer remains active");
+  assert.equal(socket.sent.filter(v=>v.realtimeInput?.audio).length,9);
+  // Even direct accidental calls to caption helpers may not change Friend VAD.
+  const attempt=session.activeAttempt;
+  session._queueCaptionFrame(attempt,{audio:"AAAA",samples:32000,voiced:true});
+  assert.equal(attempt.caption,undefined);
+  attempt.caption={pending:false,queue:[{audio:"AAAA",samples:32000,voiced:true}],queuedSamples:32000,frames:[],samples:0,quiet:0};
+  session._flushCaptionAudio(attempt,true);
+  delete attempt.caption;
+  assert.ok(!socket.sent.some(v=>v.realtimeInput?.activityStart||v.realtimeInput?.activityEnd),"no manual activity on ordinary Friend socket");
+  socket.message({serverContent:{inputTranscription:{text:"Hello"},outputTranscription:{text:"Hi"},turnComplete:true}});
+  assert.equal(session.turns.at(-1).output,"Hi");
+ }finally{await session.stop({reason:"user-stop"})}
+ assert.equal(track.stopped,true);
+});

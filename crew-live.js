@@ -1134,6 +1134,7 @@
   };
 
   LiveSession.prototype._queueCaptionFrame=function(attempt,frame){
+    if(!this.options.rollingCaptionAudio)return;
     var c=attempt.caption||(attempt.caption={frames:[],samples:0,queue:[],queuedSamples:0,quiet:0,pending:false,source:"",translation:"",fixedSource:"",fixedTranslation:"",timer:null});
     // Retain a short pause, but don't generate turns for idle microphone noise.
     if(!frame.voiced&&c.quiet>=9600)return;
@@ -1147,6 +1148,7 @@
   };
 
   LiveSession.prototype._flushCaptionAudio=function(attempt,force){
+    if(!this.options.rollingCaptionAudio)return;
     var c=attempt.caption;
     if(!this._isActiveAttempt(attempt)||!this.ready||!c||c.pending||!c.queue.some(function(f){return f.voiced;}))return;
     if(!force&&c.queuedSamples<32000&&c.quiet<9600)return;

@@ -104,13 +104,24 @@ test("friend display and watchdog cleanup are separate from actual Gemini VAD",(
  assert.match(source,/cancelUnrecognizedSpeechTimer\(\);setFriendPhase\("idle"\)/);
  assert.match(source,/if\(configRef\.current\.sessionKind==="friend"\)scheduleFriendReplyCheck\(\)/,
   "reconnected unfinished friend utterances must be watched again");
- // Manual reading is an explicit opt-in; ordinary Friend VAD must never be ended by the local watchdog.
+ // Only explicitly enabled manual reading and rolling translation may send activityEnd.
+ // Ordinary Friend VAD must never be ended by the local watchdog.
  const start=transport.indexOf("LiveSession.prototype.finishReading=function");
  const end=transport.indexOf("LiveSession.prototype.setMicMuted=function",start);
  assert.ok(start>=0&&end>start);
  const reading=transport.slice(start,end);
  assert.match(reading,/if\(!this\.options\.manualReading\|\|/);
  assert.match(reading,/realtimeInput:\{\s*activityEnd/);
- assert.doesNotMatch(transport.slice(0,start)+transport.slice(end),/realtimeInput:\{\s*activityEnd/);
- assert.doesNotMatch(friend,/manualReading\s*:/);
+ const captionStart=transport.indexOf("LiveSession.prototype._flushCaptionAudio=function");
+ const captionEnd=transport.indexOf("LiveSession.prototype._handleRollingCaption=function",captionStart);
+ assert.ok(captionStart>end&&captionEnd>captionStart);
+ const caption=transport.slice(captionStart,captionEnd);
+ assert.match(caption,/^LiveSession\.prototype\._flushCaptionAudio=function\(attempt,force\)\{\s*if\(!this\.options\.rollingCaptionAudio\)return;/);
+ assert.match(caption,/realtimeInput:\{\s*activityEnd/);
+ assert.equal([...reading.matchAll(/realtimeInput:\{\s*activityEnd/g)].length,1);
+ assert.equal([...caption.matchAll(/realtimeInput:\{\s*activityEnd/g)].length,1);
+ assert.doesNotMatch(transport.slice(0,start)+transport.slice(end,captionStart)+transport.slice(captionEnd),/realtimeInput:\{\s*activityEnd/);
+ assert.doesNotMatch(friend,/(?:manualReading|rollingCaptionAudio)\s*:/);
+ assert.match(source,/const rollingCaptionAudio=interpreterSession&&!grant&&memoryConfig\.rollingCaptionAudio===true/);
+ assert.match(source,/const interpreterSession=memoryConfig\.pageKey==="live-translation"/);
 });
