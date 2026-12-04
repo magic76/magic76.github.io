@@ -1,7 +1,6 @@
 import {Fragment} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {Arrow} from "../components/Arrow";
 import {Icon,type IconName} from "../components/Icon";
 import {trackUsageEvent} from "../analytics/usage";
 import {LatestBriefingTitle} from "../briefing/LatestBriefingTitle";
@@ -63,19 +62,16 @@ export function ExploreSectionPage(){
        <strong>{t("sectionExplore.souls.title")}</strong>
        <small>{t("sectionExplore.souls.desc")}</small>
       </span>
-      <Arrow direction="right" className="crew-explore-arrow"/>
      </Link>
     }
     <Link className="crew-explore-tile" to={item.to} onClick={()=>recordExploreEntry(item.to)} data-kind={kind}>
      <div className="crew-explore-art"><ExploreArtwork kind={kind}/></div>
      <span className="crew-explore-text"><strong>{item.title}</strong>{kind==="research"?<LatestBriefingTitle fallback={item.desc}/>:<small>{item.desc}</small>}</span>
-     <Arrow direction="right" className="crew-explore-arrow"/>
     </Link>
    </Fragment>)}
    <Link className="crew-explore-tile" data-kind="translation" to="/explore/translate">
     <div className="crew-explore-art crew-explore-translation-art" aria-hidden="true"><span>文</span><Icon name="audio-lines"/><span>A</span></div>
     <span className="crew-explore-text"><strong>{i18n.language==="zh-TW"?"即時翻譯":"Live translation"}</strong><small>{i18n.language==="zh-TW"?"雙向語音翻譯，選擇喜歡的朋友音色。":"Two-way voice translation with your favorite Friend’s voice."}</small></span>
-    <Arrow direction="right" className="crew-explore-arrow"/>
    </Link>
   </section>
  </SectionFrame>;

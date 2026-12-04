@@ -19,23 +19,32 @@ test("shared plain arrows keep a 20px centered glyph and stable card slots",()=>
  const arrow=read("web-spa/src/components/Arrow.css");
  const home=read("web-spa/src/pages/home.css");
  const mobile=read("web-spa/src/pages/mobileHome.css");
- const explore=read("web-spa/src/pages/crewExplore.css");
  const world=read("web-spa/src/pages/homeWorld.css");
  assert.match(arrow,/\.crew-arrow\{display:inline-flex;align-items:center;justify-content:center;[^}]*width:20px;height:20px;[^}]*background:transparent;color:inherit;/);
  assert.match(arrow,/\.crew-arrow svg\{display:block;flex:none\}/);
  assert.match(home,/grid-template-columns:66px minmax\(0,1fr\) 32px/);
  assert.match(home,/grid-template-columns:56px minmax\(0,1fr\) 32px/);
  assert.match(mobile,/grid-template-columns:48px minmax\(0,1fr\) 32px/);
- assert.match(explore,/\.crew-explore-tile \.crew-arrow\.crew-explore-arrow\{width:20px;height:20px;bottom:14px;right:12px;color:inherit/);
- assert.doesNotMatch(explore,/\.crew-explore-arrow\{[^}]*background:|\.crew-arrow\.crew-explore-arrow\{[^}]*background:/);
  assert.match(world,/\.crew-home-world \.crew-home-recent-arrow\{color:inherit\}/);
  assert.match(world,/\.crew-home-world \.crew-home-shorts-controls button\{[^}]*border-radius:50%/);
  assert.match(world,/\.crew-home-world \.crew-home-shorts-controls button\{width:44px;height:44px;min-height:44px\}/);
 });
 
-test("internal destination cards use a right arrow while external links may point up-right",()=>{
+test("Explore destination cards remain accessible full-card links without decorative arrows or reserved space",()=>{
  const cards=read("web-spa/src/pages/ExploreSectionPage.tsx");
- assert.equal((cards.match(/<Arrow direction="right" className="crew-explore-arrow"\/>/g)||[]).length,2);
+ const css=read("web-spa/src/pages/crewExplore.css");
+ assert.doesNotMatch(cards,/<Arrow\b|crew-explore-arrow/);
+ assert.doesNotMatch(css,/crew-explore-arrow/);
+ assert.equal((cards.match(/<Link className="crew-explore-tile/g)||[]).length,3);
+ assert.match(cards,/to=\{item.to\}/);
+ assert.match(cards,/to="\/souls"/);
+ assert.match(cards,/to="\/explore\/translate"/);
+ assert.match(css,/\.crew-explore-tile:focus-visible\{outline:3px/);
+ assert.match(css,/\.crew-explore-text\{padding:12px;gap:5px\}/);
+ assert.doesNotMatch(css,/\.crew-explore-text\{[^}]*min-height:(?!0\b)/);
+});
+
+test("internal destination arrows elsewhere do not point up-right",()=>{
  for(const file of [
   "web-spa/src/games/CrewPlayHubPage.tsx",
   "web-spa/src/pages/DesktopHomePage.tsx",
