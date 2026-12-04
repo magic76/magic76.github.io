@@ -204,7 +204,7 @@ async function mintToken(key,now,friendMemory=false,learningFeedback=false,teach
  const body={
   uses:1,
   expireTime:interpreter?new Date(deadline||now+SESSION_SECONDS*1000).toISOString():deadline?new Date(deadline+10000).toISOString():discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
-  newSessionExpireTime:deadline?new Date(Math.min(now+30000,deadline)).toISOString():new Date(now+30000).toISOString(),
+  newSessionExpireTime:deadline?new Date(Math.min(now+30000,deadline-(interpreter?1000:0))).toISOString():new Date(now+30000).toISOString(),
   // Official AuthToken wire fields. Mask only these fields: client owns role, voice
   // and transcription, but cannot select a different model or paid tools.
   bidiGenerateContentSetup:{

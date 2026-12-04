@@ -169,7 +169,7 @@ export function useLiveSession(config:Config){
    const left=Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000));
    setGuestSecondsLeft(left);
    // One-time, best-effort wrap-up. The hard deadline never changes.
-   if(left>0&&left<=10&&!guestWrapUpSentRef.current){
+   if(left>0&&left<=10&&!guestWrapUpSentRef.current&&configRef.current.pageKey!=="live-translation"){
     guestWrapUpSentRef.current=true;
     try{sessionRef.current?.sendControl?.("[GUEST TRIAL] If you next respond, finish with one brief natural goodbye. Do not ask a new question or mention the countdown.");}catch{}
    }

@@ -218,6 +218,10 @@ test("interpreter grants share the charged window, constrain each model and stop
   assert.equal((await call({interpreter:"speak",interpreterProof:first.interpreterProof+"a"})).status,403);
   assert.equal(total(),1);
   now+=20000;
+  sql.exec("UPDATE crew_free_quota_policy SET voice_cap=1");
+  assert.equal((await (await call({interpreter:"speak",interpreterProof:first.interpreterProof})).json()).code,"DAILY_LIMIT");
+  assert.equal(total(),1);assert.equal(minted,1);
+  sql.exec("UPDATE crew_free_quota_policy SET voice_cap=100");
   const second=await (await call({interpreter:"speak",interpreterProof:first.interpreterProof})).json();
   assert.equal(second.model,"gemini-4-live");assert.equal(second.seconds,280);assert.equal(second.interpreterSwitchesLeft,1);
   assert.equal(second.resumeUntil,first.resumeUntil);assert.equal(second.expiresAt,first.expiresAt);
@@ -230,6 +234,10 @@ test("interpreter grants share the charged window, constrain each model and stop
   assert.equal(captcha,1);assert.equal(minted,3);
   assert.equal((await call({interpreter:"speak",interpreterProof:first.interpreterProof})).status,429);
   now=first.resumeUntil+1000;
+  assert.equal((await call({interpreter:"speak",interpreterProof:first.interpreterProof})).status,403);
+  const fresh=await (await call({challengeToken:"test-challenge-token",interpreter:"speak"})).json();
+  assert.equal(fresh.seconds,300);assert.equal(sql.prepare("SELECT used FROM crew_guest_voice_usage").get().used,2);
+  assert.notEqual(fresh.interpreterProof,first.interpreterProof);
   assert.equal((await call({interpreter:"speak",interpreterProof:first.interpreterProof})).status,403);
   const member=await (await call({challengeToken:"test-challenge-token",interpreter:"speak",authTicket:await ticket()})).json();
   assert.equal(member.seconds,300);

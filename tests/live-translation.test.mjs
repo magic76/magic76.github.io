@@ -201,6 +201,9 @@ test("guest interpreter uses the existing trial gate and deadline while switchin
  assert.match(page,/guestStarted&&active&&\(!guestReady\|\|switchesLeft===0\)/);
  assert.match(hook,/replacement\.resumeUntil!==grant\.resumeUntil/);
  assert.match(hook,/guestInterpreter\?Math\.max\(0,Math\.min\(300000,\(grant\.resumeUntil\|\|0\)-Date\.now\(\)\)\)/);
+ assert.match(hook,/left>0&&left<=10&&!guestWrapUpSentRef\.current&&configRef\.current\.pageKey!=="live-translation"/);
+ assert.match(page,/useState<boolean\|null>\(null\)/);
+ assert.match(page,/hasKey===null&&!guestStarted/);
  assert.match(starter,/isInterpreter&&!config\.interpreterEnabled/);
  assert.match(trial,/JSON\.stringify\(\{interpreter:mode,interpreterProof:previous\.interpreterProof\}\)/);
  assert.match(trial,/grant\.resumeUntil===Date\.parse\(grant\.expiresAt\)/);
