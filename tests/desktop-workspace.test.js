@@ -61,3 +61,15 @@ test("desktop and call headers use Koolo branding",()=>{
  assert.match(read("web-spa/src/teacher/LivePage.tsx"),/<small>Koolo Teacher ·/);
  assert.match(read("web-spa/src/story/LivePage.tsx"),/<small>Koolo Story<\/small>/);
 });
+
+test("teacher desktop uses independent bounded scroll areas and readable dark call surfaces",()=>{
+ const css=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(css,/\.friend-bubble-ai\{background:#202126;color:#f5f5f5/);
+ assert.match(css,/\.friend-bubble-translation\{color:#cbd5e1;border-color:#50535d/);
+ assert.match(css,/\.guest-trial-finish h2\{color:#f5f5f5/);
+ assert.match(css,/\.live-recovery \.live-btn\{background:#5045bd;color:#fff/);
+ assert.match(css,/@media\(min-width:1050px\)\{[\s\S]*grid-template-rows:minmax\(0,1fr\)/);
+ assert.match(css,/\.friend-chat-bubbles\{flex:1 1 0;min-height:0;overflow-y:auto/);
+ assert.match(css,/\.workspace-dialogue\{min-height:0;overflow-y:auto/);
+ assert.match(css,/\.teacher-call-voice-dock\{flex:0 0 auto;margin-top:0\}/);
+});
