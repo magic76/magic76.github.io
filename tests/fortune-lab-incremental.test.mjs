@@ -16,6 +16,7 @@ const facts={
 };
 const env=(db,fetcher)=>({CREW_AUTH_DB:db,
  KOOLO_FORTUNE_LAB_GEMINI_KEY:"private-test-key-long-enough",
+ KOOLO_FORTUNE_LAB_MODEL:"gemini-3.5-flash",
  FORTUNE_LAB_TEST_FETCH:fetcher});
 const req=(body)=>new Request("https://koolo.app/api/fortune/report-lab",{
  method:"POST",headers:{"Content-Type":"application/json","Origin":"https://koolo.app",
@@ -350,8 +351,13 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
  assert.equal(normalizeBook28Facts({...real,luckPillars:[]}),null);
  assert.equal(normalizeBook28Facts({...real,annual:real.annual.map((v,i)=>i===4?{...v,ganZhi:"錯誤"}:v)}),null);
  const db=database(),calls=[];let fail=true,repairP09=false;
- const ai=async(_url,options)=>{
-  const prompt=JSON.parse(options.body).contents[0].parts[0].text;
+ const ai=async(url,options)=>{
+  assert.match(url,/\/models\/gemini-4-hydrogen:generateContent$/);
+  assert.equal(options.headers["x-goog-api-key"],"private-test-key-long-enough");
+  const request=JSON.parse(options.body);
+  assert.equal(request.generationConfig.thinkingConfig.thinkingLevel,"LOW");
+  assert.equal(Object.hasOwn(request.generationConfig,"temperature"),false);
+  const prompt=request.contents[0].parts[0].text;
   const part=BOOK28_PARTS.find(p=>prompt.includes("本次僅撰寫："+p+"。"));assert.ok(part);calls.push(part);
   if(part==="p05"&&fail)return new Response("unavailable",{status:503});
   if(part==="p08"&&calls.filter(x=>x==="p08").length===1){
@@ -367,8 +373,15 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
  };
  let r=await post(db,ai,{requestId:UUID,facts:real,pipeline:"book28"});
  assert.equal(r.status,202);let report=(await r.json()).report;assert.equal(report.progress.total,25);
+ assert.equal(report.model,"gemini-4-hydrogen");
  const id=report.id;
  for(let i=0;i<2;i++)await post(db,ai,{action:"advance",reportId:id});
+ // Simulate a pre-upgrade checkpoint; retain its original usage attribution.
+ const old=JSON.parse(db.row.content_json);
+ const previous=old.chapters;
+ old.metrics.models["gemini-3.5-flash"]=old.metrics.models["gemini-4-hydrogen"];
+ delete old.metrics.models["gemini-4-hydrogen"];
+ db.row.model="gemini-3.5-flash";db.row.content_json=JSON.stringify(old);
  r=await post(db,ai,{action:"advance",reportId:id});report=(await r.json()).report;
  assert.equal(report.status,"failed");assert.equal(report.progress.completed,2);
  fail=false;
@@ -386,7 +399,11 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
  report=(await r.json()).report;
  assert.equal(report.version,BOOK28_VERSION);assert.equal(Object.keys(report.chapters).length,25);
  assert.equal(report.facts.annual.length,5);assert.deepEqual(report.facts.luckPillars,pillars);
- assert.equal(report.usage.outputTokens,4000);assert.equal(report.metrics.models["gemini-3.5-flash"].outputTokens,4000);
+ assert.equal(report.model,"gemini-4-hydrogen");
+ assert.equal(report.usage.outputTokens,4000);
+ assert.equal(report.metrics.models["gemini-3.5-flash"].outputTokens,320);
+ assert.equal(report.metrics.models["gemini-4-hydrogen"].outputTokens,3680);
+ for(const [part,body] of Object.entries(previous))assert.equal(report.chapters[part],body);
  assert.equal(calls.filter(x=>x==="p03").length,1);assert.equal(calls.filter(x=>x==="p04").length,1);
  assert.equal((await get(db,id)).status,200);const before=calls.length;
  assert.equal((await post(db,ai,{action:"advance",reportId:id})).status,200);assert.equal(calls.length,before);
