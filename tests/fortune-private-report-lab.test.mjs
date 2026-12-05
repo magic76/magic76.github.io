@@ -159,10 +159,12 @@ test("PWA chart picker initializes immediately and can rescan local BaZi reading
   {id:"reading_123",mode:"bazi",createdAt:"2026-11-22T10:00:00Z",result:{fourPillars:"甲子 乙丑 丙寅 丁卯"}}
  ]);
  elements.get("refreshCharts").listeners.click();
- assert.equal(chart.children.length,1);
- assert.match(chart.children[0].textContent,/甲子 乙丑 丙寅 丁卯/);
+ assert.equal(chart.children.length,2);
+ assert.match(chart.children[0].textContent,/塔羅生命靈數/);
+ assert.match(chart.children[1].textContent,/甲子 乙丑 丙寅 丁卯/);
  assert.equal(chart.value,"0");
- assert.match(status.textContent,/已找到 1 份/);
+ chart.value="1";chart.listeners.change();
+ assert.match(status.textContent,/已找到 2 份/);
  assert.equal(btn.disabled,false);
 });
 
