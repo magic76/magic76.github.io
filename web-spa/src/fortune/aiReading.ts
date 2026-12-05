@@ -1,3 +1,4 @@
+import type {FortuneReading} from "./types";
 export type ParsedAiReading={
  summary:string;next12:string[];work:string;wealth:string;love:string;self:string;turning:string;ask:string[];
  legacy?:boolean;
@@ -99,6 +100,35 @@ function stripPrivate(value:unknown):unknown{
  }
  return value;
 }
+
+/** An explicit result-page ID must match the existing local handoff. Never
+ * substitute a previous chart on direct entry or after a different tab wins. */
+export function selectedFortuneLiveReading(raw:string|null,id:string|null):FortuneReading|null{
+ if(!raw||!id)return null;
+ try{
+  const value=JSON.parse(raw) as FortuneReading;
+  if(!value||value.id!==id||!["bazi","tarot","vedic"].includes(value.mode)||!value.result||typeof value.result!=="object"||Array.isArray(value.result)||!Object.keys(value.result).length)return null;
+  if(value.mode==="bazi"&&(typeof value.result.fourPillars!=="string"||!value.result.fourPillars.trim()))return null;
+  return value;
+ }catch{return null}
+}
+/** Reuse the existing privacy filter and budget; omit whole optional fields
+ * rather than cut JSON mid-value. Prioritize all computed annual evidence. */
+export function fortuneLiveEvidence(result:unknown):string{
+ const safe=stripPrivate(result);
+ if(!safe||typeof safe!=="object"||Array.isArray(safe))return "";
+ const entries=Object.entries(safe);
+ if(!entries.length)return "";
+ const priority=["fourPillars","dayMaster","dayMasterElement","annualTimeline","luckPillars","currentLuckPillar","wealthProfile","careerProfile","relationshipProfile"];
+ const output:Record<string,unknown>={};
+ for(const key of [...new Set([...priority,...entries.map(([k])=>k)])]){
+  if(!Object.prototype.hasOwnProperty.call(safe,key))continue;
+  const next={...output,[key]:(safe as Record<string,unknown>)[key]};
+  if(JSON.stringify(next).length<=16000)output[key]=next[key];
+ }
+ return Object.keys(output).length?JSON.stringify(output):"";
+}
+
 export function buildFortuneQuestionPrompt(facts:unknown,summary:string,today:string,lang:string,question:string,history?:ReadonlyArray<{q:string;a:string}>):string{
  const present=facts!==null&&facts!==undefined&&(!(typeof facts==="object")||Object.keys(facts).length>0);
  const safe=!present?"":typeof facts==="string"?facts.replace(/"(?:birthDate|birthTime|latitude|longitude|utcOffset|timeZoneId)"\s*:\s*(?:"[^"]*"|[\d.-]+)\s*,?/gi,""):JSON.stringify(stripPrivate(facts));

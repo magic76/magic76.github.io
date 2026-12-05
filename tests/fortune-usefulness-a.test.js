@@ -174,3 +174,19 @@ test("thinking 400 with invalid API key stops before trying other models",async(
  assert.equal(h.calls.length,1);
  assert.equal(h.calls[0].model,"gemini-3.6-flash");
 });
+
+test("Live chart snapshot rejects stale/mismatched readings and preserves computed annual evidence",()=>{
+ const {selectedFortuneLiveReading,fortuneLiveEvidence}=loadPure("web-spa/src/fortune/aiReading.ts",["selectedFortuneLiveReading","fortuneLiveEvidence"]);
+ const result={fourPillars:"甲子 乙丑 丙午 丁卯",dayMaster:"丙",birthDate:"private-date",latitude:25.02,annualTimeline:[{year:2026,ganZhi:"丙午",stemTenGod:"比肩",luckPillar:"庚午"},{year:2027,ganZhi:"丁未",stemTenGod:"劫財",luckPillar:"庚午"}],wealthProfile:{wealthElement:"金"},longRedundantProse:"x".repeat(18000)};
+ const reading={id:"reading-1",mode:"bazi",result,profile:{birthDate:"private-date"}};
+ assert.deepEqual(selectedFortuneLiveReading(JSON.stringify(reading),"reading-1"),reading);
+ for(const id of [null,"reading-2",""])assert.equal(selectedFortuneLiveReading(JSON.stringify(reading),id),null);
+ assert.equal(selectedFortuneLiveReading("{broken","reading-1"),null);
+ assert.equal(selectedFortuneLiveReading(JSON.stringify({...reading,result:{}}),"reading-1"),null);
+ const encoded=fortuneLiveEvidence(result),evidence=JSON.parse(encoded);
+ assert.deepEqual(evidence.annualTimeline,result.annualTimeline);
+ assert.deepEqual(evidence.wealthProfile,result.wealthProfile);
+ assert.equal(evidence.fourPillars,result.fourPillars);
+ assert.ok(encoded.length<=16000);
+ assert.doesNotMatch(encoded,/private-date|latitude|longRedundantProse/);
+});

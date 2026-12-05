@@ -4,15 +4,42 @@
 .fortune-history-list{display:grid;gap:8px}.fortune-history-row{display:grid;grid-template-columns:10px 1fr auto;gap:9px;align-items:center;padding:12px 13px;background:#fff;border:1px solid var(--line);border-radius:16px}.fortune-history-mark{width:9px;height:9px;border-radius:50%;background:var(--accent)}.fortune-history-mark.bazi{background:#c77725}.fortune-history-mark.tarot{background:#2ba471}.fortune-history-mark.vedic{background:#3f78d7}.fortune-history-row strong{display:block;font-size:12px}.fortune-history-row small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.fortune-history-row>b{color:#aaa}
 .fortune-home-empty{padding:15px;background:#fff;border:1px dashed var(--line);border-radius:17px}.fortune-home-empty strong{display:block;font-size:12px}.fortune-home-empty span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 @media(max-width:800px){.fortune-home-grid{grid-template-columns:1fr}.fortune-home-mode{min-height:108px}.fortune-reading-grid{grid-template-columns:1fr}.fortune-facts,.fortune-planets{grid-template-columns:1fr}.fortune-pillars{grid-template-columns:repeat(2,1fr)}}
-/* Fortune uses the same Live composer without the Friend identity or page theme. */
-.fortune-live-stage .fortune-live-transcript{max-height:min(44vh,360px);overflow-y:auto;overscroll-behavior-y:contain;min-width:0}
-.fortune-live-stage .fortune-live-turn{display:grid;gap:8px;min-width:0}
-.fortune-live-stage .live-line{white-space:pre-wrap;overflow-wrap:anywhere}
-.fortune-live-stage .friend-unified-composer{margin-top:10px;min-width:0}
-.fortune-live-stage .friend-unified-input-row textarea{background:#fff;color:var(--text);border-color:var(--line)}
-.fortune-live-stage .friend-unified-notice{color:var(--text)}
-.fortune-live-stage .fortune-keyboard{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:0}
-.fortune-live-stage .fortune-keyboard svg{width:20px;height:20px;flex:none}
-.fortune-live-stage .fortune-keyboard small{font:inherit;overflow-wrap:anywhere}
-.fortune-live-stage .fortune-keyboard[aria-expanded="true"]{outline:2px solid var(--accent);outline-offset:2px}
-@media(max-width:640px){.fortune-live-stage .live-call-actions:has(>.fortune-keyboard){grid-template-columns:repeat(3,minmax(0,1fr))}.fortune-live-stage .live-tool-btn{min-height:44px;padding-inline:6px}}
+/* Fortune call: one viewport, one scrollable transcript, controls never overlay it. */
+body.fortune-call-page{overflow:hidden}
+body.fortune-call-page .fortune-call-shell{width:min(760px,100%);margin:0 auto;padding:0}
+body.fortune-call-page .fortune-live-stage{box-sizing:border-box;display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;min-height:0;height:calc(var(--crew-friend-viewport-height,100dvh) - var(--crew-friend-stage-top,58px));padding:8px 12px max(8px,env(safe-area-inset-bottom,0px));border:0;border-radius:0;background:var(--bg)}
+.fortune-call-settings{flex:none;min-width:0;max-height:35%;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)}
+.fortune-call-settings>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 10px;cursor:pointer;list-style:none}
+.fortune-call-settings>summary::-webkit-details-marker{display:none}
+.fortune-chart-label{display:flex;align-items:center;gap:6px;min-width:0;color:var(--text);font-size:12px;font-weight:700}
+.fortune-chart-label svg,.fortune-settings-trigger{flex:none;color:var(--accent)}
+.fortune-chart-label>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fortune-settings-trigger{display:grid;place-items:center;width:44px;height:44px}
+.fortune-call-settings-body{padding:0 10px 10px;font-size:12px}
+.fortune-call-settings-body .live-setup-grid{margin:8px 0;gap:8px}
+.fortune-call-settings-body .live-presets{margin:8px 0 0}
+.fortune-call-settings-body .live-presets button{min-height:44px}
+.fortune-chart-source p{margin:4px 0;color:var(--muted)}
+.fortune-chart-source a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent)}
+.fortune-live-stage .fortune-live-transcript{display:flex;flex:1 1 0;flex-direction:column;gap:10px;margin:0;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;padding:2px 0 8px}
+.fortune-live-stage .fortune-live-turn{display:flex;flex-direction:column;gap:8px;min-width:0;flex:none}
+.fortune-live-stage .live-line{flex:none;align-self:flex-start;max-width:94%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.65;border-radius:16px;padding:10px 12px;background:var(--surface,#fff);border:1px solid var(--line)}
+.fortune-live-stage .live-line.user{align-self:flex-end;background:var(--accent-soft);border-color:transparent}
+.fortune-live-stage .live-line small{font-size:11px;margin-bottom:4px}
+.fortune-call-empty{margin:auto;color:var(--muted);text-align:center;font-size:13px}
+.fortune-call-footer{flex:none;min-width:0;display:grid;gap:4px;padding-top:6px;border-top:1px solid var(--line);background:var(--bg)}
+.fortune-call-footer .friend-unified-composer{min-width:0}
+.fortune-call-footer .friend-unified-input-row textarea{background:#fff;color:var(--text);border-color:var(--line);min-height:44px;max-height:88px}
+.fortune-call-footer .friend-unified-notice{color:var(--text)}
+.fortune-call-footer .live-status{font-size:11px;min-height:0;line-height:1.35}
+.fortune-call-footer .crew-voice-dock-main{display:grid;grid-template-columns:minmax(0,3fr) minmax(58px,1fr);align-items:end;gap:6px}
+.fortune-call-footer .live-callbar{display:grid;grid-template-columns:1fr;margin:0;padding:0;border:0;background:transparent;gap:4px;min-width:0}
+.fortune-call-footer .live-timer{text-align:center;font-size:11px;color:var(--muted)}
+.fortune-call-footer .live-call-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+.fortune-call-footer .live-tool-btn,.fortune-call-footer .crew-voice-end{box-sizing:border-box;min-width:0;min-height:44px;margin:0;padding:5px 3px;font-size:12px;line-height:1.25;border-radius:12px;overflow-wrap:anywhere}
+.fortune-call-footer .fortune-keyboard{display:flex;align-items:center;justify-content:center}
+.fortune-call-footer .fortune-keyboard svg{width:23px;height:23px;flex:none}
+.fortune-call-footer .fortune-keyboard small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fortune-call-footer .fortune-keyboard[aria-expanded="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.fortune-call-footer :focus-visible,.fortune-call-settings>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:360px){.fortune-live-stage .live-line{font-size:13px}.fortune-call-footer .live-tool-btn,.fortune-call-footer .crew-voice-end{font-size:11px}.fortune-call-footer .live-call-actions{gap:4px}}
