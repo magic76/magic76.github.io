@@ -96,3 +96,8 @@ A valid private lab API JSON response includes the server marker `X-Koolo-Fortun
 
 ## 28-page editorial sample (NT$99 proposal)
 The separate `previewExtended` control builds a fictional 28-page sample entirely in the browser, no AI or writes. The original 10-page preview and generator remain unchanged. The sample has a chapter jump and the same native StPageFlip and print flow. It does not compute a real person's full luck cycles or predict five years; those depend on the next versioned chart/AI pipeline. Validate 360/390/1280 px, both page directions, chapter jump, PDF page count and reopening a 10-page report before shipping.
+
+
+## Compact A4 printing
+
+The 28-page browser reader retains all 25 chapters, a grouped list of contents with reader page ranges, cover and back cover. The PDF excludes the contents page, retains a dedicated front cover and flows substantive sections in sequence at A4 margins with readable typography. Whole sections/charts stay together when they fit; overly long content may continue naturally, not clip. The closing cover is a compact block; print page numbers use the actual page counter where supported. The paid purchased-book reader likewise hides its screen-only TOC and prints chapters in document flow. Old 10-page lab print layout remains unchanged. No generation, database, model or billing change.

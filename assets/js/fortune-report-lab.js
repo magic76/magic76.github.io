@@ -289,16 +289,16 @@ function extendedPreviewData(){
   return ["流年",y+" 年 · "+row[0],"年度版型示例 · "+"甲乙丙丁戊己庚辛壬癸"[cycle%10]+"子丑寅卯辰巳午未申酉戌亥"[cycle%12],row[1],row[2]];
  });
  return [["封面","專屬一生命書","PERSONAL LIFE BOOK","從命格到人生，讀懂自己的不同面向","示範版本 · 非正式個人命書"],
- ["目錄","命書目錄","CONTENTS","命格 03–04 · 性格 05–09 · 事業 10–12 · 財富 13–15","關係 16–19 · 人生 20–21 · 流年 22–26 · 總結 27"]].concat(rows.slice(0,-1),annual,[rows[rows.length-1]],[
+ ["目錄","命書目錄","CONTENTS","",""]].concat(rows.slice(0,-1),annual,[rows[rows.length-1]],[
  ["封底","一本可以重新翻閱的書","KOOLO FORTUNE","命盤提供線索，生活給出答案。","示範內容 · 未呼叫 AI"]]);
 }
 function previewEl(tag,cls,value){
  var el=document.createElement(tag);if(cls)el.className=cls;
  if(value!==undefined)el.textContent=value;return el;
 }
-function buildExtendedPage(row,i,total,facts){
+function buildExtendedPage(row,i,total,facts,rows){
  var dark=i===0||i===total-1;
- var page=previewEl("article","sheet"+(dark?" dark":"")+" extended-preview-sheet");
+ var page=previewEl("article","sheet"+(dark?" dark":"")+" extended-preview-sheet"+(i===1?" contents-sheet":""));
  var n=String(i+1).padStart(2,"0");
  page.setAttribute("aria-label","第 "+(i+1)+" 頁 "+row[1]);
  var top=previewEl("div",dark?"cover-top":"page-top");
@@ -318,8 +318,23 @@ function buildExtendedPage(row,i,total,facts){
     line.append(previewEl("b","",ELS[k]),track,previewEl("small","",String(v)));chart.appendChild(line);
    });page.appendChild(chart);
   }
-  var panel=previewEl("div",i===1?"fact-panel":"cream-panel");
-  panel.append(previewEl("p","bodycopy",row[3]));if(row[4])panel.append(previewEl("p","bodycopy",row[4]));page.appendChild(panel);
+  if(i===1){
+   var groups=[];
+   rows.slice(2,-1).forEach(function(chapter,index){
+    var pageNo=index+3,last=groups[groups.length-1];
+    if(last&&last.label===chapter[0])last.end=pageNo;
+    else groups.push({label:chapter[0],start:pageNo,end:pageNo});
+   });
+   var list=previewEl("ul","book-contents");
+   groups.forEach(function(group){
+    var start=String(group.start).padStart(2,"0"),end=String(group.end).padStart(2,"0");
+    var item=previewEl("li","");
+    item.append(previewEl("span","",group.label),previewEl("span","",start===end?start:start+"–"+end));list.appendChild(item);
+   });page.appendChild(list);
+  }else{
+   var panel=previewEl("div","cream-panel");
+   panel.append(previewEl("p","bodycopy",row[3]));if(row[4])panel.append(previewEl("p","bodycopy",row[4]));page.appendChild(panel);
+  }
  }
  var footer=previewEl("footer","");footer.append(previewEl("span","",facts?"KOOLO / 專屬命書":"KOOLO / 示範命書"),previewEl("span","",n));page.appendChild(footer);return page;
 }
@@ -334,13 +349,13 @@ function showExtendedPreview(){
  restoreLegacyBook();
  var rows=extendedPreviewData();
  legacyBookPages=readerPages();
- var pages=rows.map(function(row,i){return buildExtendedPage(row,i,rows.length)});
+ var pages=rows.map(function(row,i){return buildExtendedPage(row,i,rows.length,undefined,rows)});
  node("bookPages").replaceChildren.apply(node("bookPages"),pages);
  readerTitles=rows.map(function(row){return row[1]});
  var jump=node("previewPageJump");jump.replaceChildren();
  rows.forEach(function(row,i){var option=previewEl("option","",String(i+1).padStart(2,"0")+" · "+row[1]);option.value=String(i);jump.appendChild(option)});
  jump.hidden=false;jump.value="0";
- text("print","列印／儲存為 PDF（"+rows.length+" 頁）");
+ text("print","列印／儲存為 PDF（精簡排版）");
  text("meta","28 頁示範預覽 · 虛構命盤及示例文字 · 未呼叫 AI、不儲存資料");
  chooser.hidden=true;reportEl.hidden=false;reportEl.className="reader-open demo-report extended-report";
  readerIndex=0;readerGo(0);
@@ -362,7 +377,7 @@ function jumpExtendedPage(){
  function personalBookRows(x){
   var f=x.facts,c=x.chapters;
   var rows=[["封面","專屬一生命書","PERSONAL LIFE BOOK",f.fourPillars,"你的個人命盤 · "+f.annual[0].year+" 年版"],
-   ["目錄","命書目錄","CONTENTS","命格 03–04 · 性格 05–09 · 事業 10–12 · 財富 13–15","關係 16–19 · 人生 20–21 · 流年 22–26 · 總結 27"]];
+   ["目錄","命書目錄","CONTENTS","",""]];
   BOOK28_LABELS.forEach(function(label,i){
    var page=i+3,title=label[1],lead=label[0],extra="";
    if(page===3)lead=f.dayMaster+"日主 · "+f.strength;
@@ -377,13 +392,13 @@ function jumpExtendedPage(){
  function showPersonalBook(x){
   restoreLegacyBook();
   var rows=personalBookRows(x);legacyBookPages=readerPages();
-  var pages=rows.map(function(row,i){return buildExtendedPage(row,i,rows.length,x.facts)});
+  var pages=rows.map(function(row,i){return buildExtendedPage(row,i,rows.length,x.facts,rows)});
   node("bookPages").replaceChildren.apply(node("bookPages"),pages);
   readerTitles=rows.map(function(row){return row[1]});
   var jump=node("previewPageJump");jump.replaceChildren();
   rows.forEach(function(row,i){var option=previewEl("option","",String(i+1).padStart(2,"0")+" · "+row[1]);option.value=String(i);jump.appendChild(option)});
   jump.hidden=false;jump.value="0";
-  text("print","列印／儲存為 PDF（28 頁）");
+  text("print","列印／儲存為 PDF（精簡排版）");
   var u=x.usage||{},m=x.metrics||{},models=Object.keys(m.models||{});
   text("meta","28 頁專屬命書 · "+(models.join(" / ")||x.model||"")+" · 輸入 "+(u.promptTokens||0)+" / 輸出 "+(u.outputTokens||0)+" tokens"+
    (m.successfulElapsedMs?" · 成功頁生成耗時合計 "+Math.round(m.successfulElapsedMs/1000)+" 秒":"")+"（不含失敗請求的帳單成本）");
