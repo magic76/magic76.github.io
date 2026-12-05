@@ -5,7 +5,7 @@ import {LiveCourseProgress} from "./LiveCourseProgress";
 import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";
 import{DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY,TEACHER_CURRENT_FACTS}from"./teacherOpeningPrompts";
 import{useInlineTeacherBoard,visualReplyProps,InlineTeacherBoardMenu}from"./InlineTeacherBoard";
-import{FriendUnifiedComposer,useCallComposerDock}from"../friends/FriendUnifiedComposer";
+import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";
 import{useFriendTextViewport}from"../friends/useFriendTextViewport";
 import {teacherCallStatusKey,teacherPresenceState} from "./teacherCallStatus";
 import{Arrow}from"../components/Arrow";
@@ -243,7 +243,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
    {guestStarted&&!sessionActive&&live.state!=="ended"&&live.state!=="error"&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
   </div>
   {sessionActive||interruptedCaptions?<FriendCallCaptions recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} suggestionsEnabled={replyHints.enabled} translationEnabled={display.enabled} completedAssists={replyHints.assists} waitingText={t("voice:callCaptions.waitingForTeacher")} headerAccessory={guestStarted&&live.state!=="ended"&&live.state!=="error"?<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>:null} visualReply={showVisual?visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true):undefined} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
-  {(sessionActive||interruptedCaptions)&&!endingCourse&&<FriendUnifiedComposer live={live} {...composerDock.composerProps}/>}
+  {(sessionActive||interruptedCaptions)&&!endingCourse&&<LiveComposer live={live} {...composerDock.composerProps}/>}
  </section><DesktopLivePanel kind="teacher" label={profile.name} language={s.targetLanguage} turns={live.captionTurns} input={live.input} output={live.output} state={live.state} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode}/></div>
  {endingCourse&&course&&<TeacherLiveResults guidedCourse={isGuidedCourse} course={course} result={courseResult} finishError={finishError}/>}
  </main>{picker&&<TeacherProfilePicker onClose={()=>setPicker(false)}/>}</>

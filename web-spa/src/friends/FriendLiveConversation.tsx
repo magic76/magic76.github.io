@@ -31,7 +31,7 @@ import {useCallTranslationPreference} from "./useCallTranslationPreference";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import{GuestTrialCountdown,GuestTrialFinish}from"../live/GuestTrialExperience";
 import {geminiKey} from "../lib/runtime";
-import {FriendUnifiedComposer,useCallComposerDock} from "./FriendUnifiedComposer";
+import {LiveComposer,useCallComposerDock} from "../live/LiveComposer";
 import {gameRoundStarter,gameRoundContext} from "../live/gameRoundHandoff";
 import{useTranslation}from"react-i18next";
 import {FriendAvatar} from "./FriendAvatar";
@@ -286,7 +286,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
      speaking={live.state==="speaking"} suggestions={replyHints.groups.at(-1)||[]} suggestionsEnabled={replyHints.enabled}/>:null}
     {/* Keyboard input belongs to the connected voice session only. */}
-    {(active||interruptedCaptions)&&<FriendUnifiedComposer live={live}
+    {(active||interruptedCaptions)&&<LiveComposer live={live}
      {...composerDock.composerProps} blocked={dailyLookupPending}
      starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,sceneStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
     <p className="friend-live-footnote">{t("friendLive.footnote")}</p>
