@@ -9,7 +9,7 @@ import {FriendCallBubbleList} from "./FriendCallBubbleList";
 import type {SuggestedReply} from "../live/suggestReplies";
 import type {TurnAssist} from "../live/useSuggestedReplies";
 type Turn={id?:string;input?:string;output?:string};
-type Props={recognitionInterrupted?:boolean;learningFeedback?:LearningFeedbackByTurn;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;learningLanguage:string;nativeLanguage:NativeLanguage;speaking:boolean;speakerAvatar?:ReactNode;waitingText?:string;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode};headerAccessory?:ReactNode;translationEnabled?:boolean;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions?:SuggestedReply[];suggestionsEnabled?:boolean};
+type Props={guestAuxiliary?:boolean;recognitionInterrupted?:boolean;learningFeedback?:LearningFeedbackByTurn;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;learningLanguage:string;nativeLanguage:NativeLanguage;speaking:boolean;speakerAvatar?:ReactNode;waitingText?:string;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode};headerAccessory?:ReactNode;translationEnabled?:boolean;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions?:SuggestedReply[];suggestionsEnabled?:boolean};
 type Translator={translate(text:string):Promise<string>;destroy?():void};
 type Factory={availability(v:{sourceLanguage:string;targetLanguage:string}):Promise<"available"|"downloadable"|"downloading"|"unavailable">;create(v:{sourceLanguage:string;targetLanguage:string}):Promise<Translator>};
 type Browser={factory:Factory|null;status:"checking"|"available"|"downloadable"|"downloading"|"unavailable";instance:Translator|null;promise:Promise<void>|null;closed:boolean};
@@ -18,7 +18,7 @@ const PREF="crew_friend_call_translation_v1";
 const LANG:Record<string,string>={"英文":"en","日文":"ja","韓文":"ko","中文":"zh","華語":"zh","繁體中文":"zh","簡體中文":"zh","西班牙文":"es","法文":"fr","德文":"de","義大利文":"it","越南文":"vi","泰文":"th","印尼文":"id","葡萄牙文":"pt"};
 function initial(){try{return localStorage.getItem(PREF)!=="off"}catch{return true}}
 function browserCode(language:string){return language==="zh-TW"?"zh-Hant":language==="zh-CN"?"zh":language.split("-")[0]}
-export function FriendCallCaptions({name,turns,learningFeedback,input,output,recognitionInterrupted,learningLanguage,nativeLanguage,speaking,speakerAvatar,waitingText,replyExtra,visualReply,headerAccessory,translationEnabled,completedAssists,suggestions=[],suggestionsEnabled=false}:Props){
+export function FriendCallCaptions({guestAuxiliary=false,name,turns,learningFeedback,input,output,recognitionInterrupted,learningLanguage,nativeLanguage,speaking,speakerAvatar,waitingText,replyExtra,visualReply,headerAccessory,translationEnabled,completedAssists,suggestions=[],suggestionsEnabled=false}:Props){
  const {t}=useTranslation("voice");
  const captionsRef=useRef<HTMLDivElement>(null),replyRef=useRef<HTMLParagraphElement>(null),translationRef=useRef<HTMLDivElement>(null);
  const [localEnabled]=useState(initial);
@@ -50,7 +50,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  },[source,nativeLanguage]);
  const flush=()=>{
   if(!enabled||!needTranslation)return;
-  const browser=browserRef.current,useKey=!!geminiKey();
+  const browser=browserRef.current,useKey=guestAuxiliary||!!geminiKey();
   if(!useKey&&(!browser||browser.status==="checking"||(!browser.instance&&browser.status!=="unavailable")))return;
   while(queueRef.current.length&&activeRef.current.size<(useKey?2:1)){
    const part=queueRef.current.shift()!;if(part.status!=="pending")continue;
@@ -77,7 +77,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  // The browser model is prepared once per language pair, then reused throughout the call.
  useEffect(()=>{
   const session:Browser={factory:null,status:"checking",instance:null,promise:null,closed:false};browserRef.current=session;
-  if(!geminiKey()){
+  if(!guestAuxiliary&&!geminiKey()){
    const factory=(globalThis as unknown as {Translator?:Factory}).Translator;
    if(!factory){session.status="unavailable";flushRef.current()}
    else{session.factory=factory;void factory.availability({sourceLanguage:browserCode(source),targetLanguage:browserCode(nativeLanguage)}).then(status=>{
@@ -87,7 +87,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
    }).catch(()=>{if(!session.closed){session.status="unavailable";flushRef.current()}})}
   }
   return()=>{session.closed=true;session.instance?.destroy?.();session.instance=null;browserRef.current=null};
- },[source,nativeLanguage,startBrowser]);
+ },[source,nativeLanguage,startBrowser,guestAuxiliary]);
  useEffect(()=>{
   const key=JSON.stringify([enabled,needTranslation,source,nativeLanguage]);
   if(translationConfigRef.current===key)return;
