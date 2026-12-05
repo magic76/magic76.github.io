@@ -26,6 +26,7 @@ export type LiveSessionOptions={
  translationCaptionsOnly?:boolean; // retain microphone and transcription, discard generated PCM
  inputLanguageCodes?:readonly string[]; // experimental Gemini-native input transcription hints
  textOnly?:boolean; // Gemini Live text input with transcribed output, no microphone or playback
+ auxiliaryToolMode?:boolean; // Live 4 text-only helper: MINIMAL thinking and silent tool acknowledgements
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
  system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;

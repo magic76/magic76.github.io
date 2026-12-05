@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=path=>readFileSync(path,"utf8");
 const provider=read("web-spa/src/live/secondLiveProvider.ts");
-test("both roles use one text-only Live 4 auxiliary without tools or HTTP fallback",()=>{
+test("both roles use one text-only Live 4 auxiliary with structured tools and no HTTP fallback",()=>{
  assert.match(provider,/new window\.CrewLive\.Session/);
  assert.match(provider,/textOnly:true,models:\["gemini-4-live"\],maxLiveAttempts:1/);
- assert.doesNotMatch(provider,/tools:|translateCallSentence|generateReplyHints|withFallback|text-http/);
+ assert.doesNotMatch(provider,/translateCallSentence|generateReplyHints|withFallback|text-http|parseAuxiliaryJson/);
+ assert.match(provider,/auxiliaryToolMode:true,tools/);
+ assert.match(provider,/onToolCall:call=>/);
  assert.match(provider,/maxResumeAttempts:2/);
  assert.match(provider,/await session\.start\(\)/);
  assert.match(provider,/await session\.stop\(\)/);
@@ -14,13 +16,15 @@ test("both roles use one text-only Live 4 auxiliary without tools or HTTP fallba
  assert.match(live,/DEFAULT_MODELS=\["gemini-4-live","gemini-3\.8-live"/);
  assert.match(live,/this\.textOnly=this\.options\.textOnly===true/);
  assert.match(live,/_resumeAfterGoAway/);
+ assert.match(live,/self\.textOnly&&self\.options\.auxiliaryToolMode===true&&model==="gemini-4-live"\?\{thinkingConfig:\{thinkingLevel:"MINIMAL"\}\}/);
+ assert.match(live,/self\.textOnly&&self\.options\.auxiliaryToolMode===true&&attempt\.model==="gemini-4-live"\?\{scheduling:"SILENT"\}/);
 });
 test("secondary requests prioritize queued translation, validate and fail closed",()=>{
  assert.match(provider,/onTerminal:/);assert.match(provider,/onError:/);
- assert.match(provider,/auxiliary timeout/);assert.match(provider,/parseAuxiliaryJson\(raw\)/);
+ assert.match(provider,/auxiliary timeout/);assert.match(provider,/args\.requestId!==job\.id/);
  assert.match(provider,/this\.queue\.findIndex\(job=>job\.translation\)/);
  assert.match(provider,/job\.signal\?\.aborted/);
- assert.match(provider,/parseSuggestedReplies\(result,1\)/);
+ assert.match(provider,/parseSuggestedReplies\(args,1\)/);
 });
 test("friend call owns secondary session only while active and with a BYOK key",()=>{
  const lifecycle=read("web-spa/src/live/useAuxiliaryLiveSession.ts");

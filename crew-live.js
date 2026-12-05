@@ -1714,7 +1714,7 @@
         if(self.options.onReadingDebug&&(call.name==="render_reply"||call.name==="show_reading_passage")){
           self._readingDebug({kind:"tool",name:call.name,args:call.args,ok:result.ok===true,displayed:result.displayed===true,error:typeof result.error==="string"?result.error:undefined});
         }
-        responses.push({id:call.id,name:call.name,response:result});
+        responses.push({id:call.id,name:call.name,response:result,...(self.textOnly&&self.options.auxiliaryToolMode===true&&attempt.model==="gemini-4-live"?{scheduling:"SILENT"}:{})});
       });
       if(responses.length){
         if(this.options.manualReading)attempt.readingToolPending=true;
@@ -1831,6 +1831,7 @@
               model:"models/"+model,
               generationConfig:{
                 responseModalities:["AUDIO"],
+                ...(self.textOnly&&self.options.auxiliaryToolMode===true&&model==="gemini-4-live"?{thinkingConfig:{thinkingLevel:"MINIMAL"}}:{}),
                 speechConfig:{
                   voiceConfig:{
                     prebuiltVoiceConfig:{voiceName:self.options.voice||"Kore"}
