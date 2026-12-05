@@ -73,3 +73,24 @@ test("teacher desktop uses independent bounded scroll areas and readable dark ca
  assert.match(css,/\.workspace-dialogue\{min-height:0;overflow-y:auto/);
  assert.match(css,/\.teacher-call-voice-dock\{flex:0 0 auto;margin-top:0\}/);
 });
+
+test("teacher desktop history is opt-in and shares the existing call without a blank column",()=>{
+ const page=read("web-spa/src/teacher/LivePage.tsx");
+ const css=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(page,/\[historyOpen,setHistoryOpen\]=useState\(false\)/);
+ assert.match(page,/className="teacher-history-toggle" aria-expanded=\{historyOpen\}/);
+ assert.match(page,/onClick=\{\(\)=>setHistoryOpen\(v=>!v\)\}/);
+ assert.match(page,/\{historyOpen&&!endingCourse&&<DesktopLivePanel kind="teacher"/);
+ assert.equal((page.match(/<DesktopLivePanel\b/g)||[]).length,1);
+ assert.match(page,/if\(!desktop.matches\)setHistoryOpen\(false\)/);
+ assert.match(page,/desktop\.addEventListener\("change",closeOnMobile\)/);
+ assert.match(page,/desktop\.removeEventListener\("change",closeOnMobile\)/);
+ assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
+ assert.match(page,/<FriendCallCaptions[\s\S]*?turns=\{live\.captionTurns\}/);
+ assert.match(css,/\.teacher-history-toggle\{display:none\}/);
+ assert.match(css,/@media\(min-width:1050px\)\{\s*\.teacher-history-toggle\{display:grid/);
+ assert.match(css,/\.teacher-desktop-workspace\{flex:1 1 0;grid-template-columns:minmax\(0,1fr\);/);
+ assert.match(css,/\.teacher-desktop-workspace:has\(>\.desktop-live-panel\)\{grid-template-columns:minmax\(0,1fr\) minmax\(320px,38%\)/);
+ assert.match(css,/\.teacher-desktop-workspace:not\(:has\(>\.desktop-live-panel\)\)>\.teacher-live-stage\.friend-phone-stage\{width:100%;max-width:840px;justify-self:center/);
+ assert.ok(Buffer.byteLength(page)<=26000);
+});
