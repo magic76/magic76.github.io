@@ -4,7 +4,8 @@ test("study navigation keeps original routes and shares the same collection",()=
  const nav=read("teacher/LearningStudyNav.tsx"),hub=read("pages/LearnSectionPage.tsx"),extras=read("pages/LearnHubExtras.tsx"),phrases=read("teacher/PhrasebookPage.tsx");
  for(const route of ["/teacher/vocabulary","/teacher/phrasebook","/teacher/phrasebook?view=word-building","/teacher/phrasebook?view=review"])assert.ok(nav.includes(route));
  assert.ok(!hub.includes('{to:"/teacher/phrasebook",icon:'));
- assert.ok(extras.includes('to="/teacher/phrasebook?view=review"'));
+ assert.ok(extras.includes('to="/teacher/phrasebook?view=review&due=1"'));
+ assert.ok(phrases.includes('to="/teacher/phrasebook?view=review"'),"all saved items remain accessible from direct due review");
  assert.ok(phrases.includes("dueOnly?dueDeckItems(items)"));
  assert.ok(phrases.includes('view==="word-building"'));
  assert.ok(phrases.includes('view==="listening"&&!params.get("set")'));
