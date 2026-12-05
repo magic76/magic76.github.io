@@ -12,41 +12,40 @@ const bubbles=read("web-spa/src/friends/FriendCallBubbleList.tsx");
 
 test("teacher voice and fortuneKind calls activate dedicated Live 4 auxiliary WS only when active and not text",()=>{
  assert.match(page,/import \{useAuxiliaryLiveSession\} from "\.\.\/live\/useAuxiliaryLiveSession"/);
- assert.match(page,/useAuxiliaryLiveSession\(sessionActive,false,true\)/);
+ assert.match(page,/useAuxiliaryLiveSession\(sessionActive,false\)/);
  assert.match(page,/const sessionActive=\["requesting-mic","connecting","listening","speaking","ending","reporting"\]/);
  assert.match(hook,/if\(!active\|\|textMode\|\|!geminiKey\(\)\)return/);
- assert.match(hook,/startAuxiliarySession\(teacherTurnMode\)/);
+ assert.match(hook,/startAuxiliarySession\(\)/);
  assert.match(hook,/return stopAuxiliarySession/);
  assert.match(page,/fortuneKind/);
 });
 
-test("teacher captions use one completed-turn request; the friend and no-key paths retain their existing translator",()=>{
- assert.match(page,/<FriendCallCaptions\b/);
- assert.match(page,/completedAssists=\{replyHints\.assists\}/);
- assert.match(captions,/const enabled=\(translationEnabled\?\?localEnabled\)&&!completedAssists/);
- assert.match(bubbles,/completedAssists\.get\(turnId\|\|""\)\?\.translation/);
- assert.match(bubbles,/renderTranslation\(turn\.output\?\.trim\(\)\|\|"",!showCurrentOutput&&latestAiKey===turn\.index,turn\.id\)/);
+test("teacher and friend share streaming captions and separately generated turn-bound hints",()=>{
+ const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
+ for(const view of [page,friend]){
+  assert.match(view,/<FriendCallCaptions\b/);
+  assert.match(view,/completedAssists=\{replyHints\.assists\}/);
+ }
+ assert.match(captions,/const enabled=translationEnabled\?\?localEnabled/);
+ assert.match(captions,/historicalTranslationsRef\.current\.set\(turn\.id\|\|"caption:"\+index,partsRef\.current\)/);
+ assert.match(bubbles,/historicalTranslations\.get\(turnId\)/);
+ assert.match(captions,/advance\(currentReply,false\)/);
  assert.match(captions,/translateWithProvider\(part\.source,source,nativeLanguage/);
  assert.match(captions,/browser!\.instance!\.translate\(part\.source\)/);
  const hints=read("web-spa/src/live/useSuggestedReplies.ts");
- assert.match(hints,/requestTeacherTurnAssist\(turns,language,nativeLanguage,translate,suggest\)/);
- assert.match(hints,/assists:combinedTranslation!==undefined&&geminiKey\(\)\?assists:undefined/);
- assert.match(hints,/if\(epoch\.current!==scope\)return/);
- const combined=provider.slice(provider.indexOf("export async function requestTeacherTurnAssist"));
- assert.match(combined,/await active\.request\(/);
- assert.doesNotMatch(combined,/withFallback|translateCallSentence|generateReplyHints/);
- assert.match(provider,/AUX_PROVIDER_FLAG="koolo_aux_live_provider"/);
- assert.match(provider,/catch\{return http\(\)\}/);
+ assert.match(hints,/suggestWithProvider\(turns,language,nativeLanguage,controller\.signal\)/);
+ assert.doesNotMatch(provider,/teacher_turn_assist|withFallback|translateCallSentence|generateReplyHints/);
+ assert.match(provider,/task:"translate"/);assert.match(provider,/task:"suggest"/);
 });
 
-test("teacher uses the combined settings, validates the completed output and stays below the TSX budget",()=>{
- assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage,combinedTranslation:display\.enabled\}\)/);
+test("teacher uses independent settings, validates the completed output and stays below the TSX budget",()=>{
+ assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage\}\)/);
  assert.match(page,/if\(_turn\.hasValidOutput&&_turn\.output\?\.trim\(\)\)replyHints\.generate\(completedTurns\)/);
  assert.ok(Buffer.byteLength(page)<=26000,"teacher/LivePage.tsx exceeds 26000 B");
 });
 
 
-test("teacher assistance survives speech fragments and repeated output without crossing turn IDs",async()=>{
+test("latest hints deduplicate repeated callbacks, ignore stale results and reset safely",async()=>{
  const slots=[],effects=[],requests=[];
  let cursor=0,first=true;
  const react={
@@ -58,29 +57,61 @@ test("teacher assistance survives speech fragments and repeated output without c
  const dependencies={
   react,
   "../lib/runtime":{geminiKey:()=>"test-key"},
-  "../teacher/targetLanguages":{TARGET_LANGUAGES:[{value:"英文",code:"en"}]},
-  "./secondLiveProvider":{requestTeacherTurnAssist:(turns)=>new Promise(resolve=>requests.push({id:turns.at(-1).id,resolve})),suggestWithProvider:()=>{throw Error("unexpected friend request")}}
+  "./secondLiveProvider":{suggestWithProvider:(turns,_language,_native,signal)=>new Promise(resolve=>requests.push({id:turns.at(-1).id,resolve,signal}))}
  };
  const module={exports:{}};
  const source=read("web-spa/src/live/useSuggestedReplies.ts");
  const js=transformSync(source,{loader:"ts",format:"cjs",target:"es2022"}).code;
- vm.runInNewContext(js,{module,exports:module.exports,require:name=>dependencies[name],localStorage:{getItem:()=>null}});
- const render=()=>{cursor=0;const hook=module.exports.useSuggestedReplies({language:"英文",combinedTranslation:true});if(first){first=false;for(const effect of effects)effect()}return hook};
+ vm.runInNewContext(js,{module,exports:module.exports,require:name=>dependencies[name],localStorage:{getItem:()=>null},AbortController});
+ const render=()=>{cursor=0;const hook=module.exports.useSuggestedReplies({language:"英文"});if(first){first=false;for(const effect of effects)effect()}return hook};
  render();let hook=render();
  const a={id:"a",output:"How are you?"},b={id:"b",output:"How are you?"};
- hook.generate([a]);hook.generate([a]);hook.onInputSpeech();hook.generate([a,b]);
+ hook.generate([a]);hook.generate([a]);hook.generate([a,b]);
+ assert.equal(requests[0].signal.aborted,true);
  assert.deepEqual(requests.map(r=>r.id),["a","b"],"one request per completed ID even when the text is identical");
- requests[1].resolve({translation:"第二輪",replies:[{text:"Fine",translation:"很好"}]});
+ requests[1].resolve([{text:"Fine",translation:"很好"}]);
  await Promise.resolve();await Promise.resolve();
- requests[0].resolve({translation:"第一輪",replies:[{text:"Great",translation:"很棒"}]});
+ requests[0].resolve([{text:"Great",translation:"很棒"}]);
  await Promise.resolve();await Promise.resolve();
  hook=render();
- assert.equal(hook.assists.get("a").translation.value,"第一輪");
- assert.equal(hook.assists.get("a").replies[0].text,"Great");
- assert.equal(hook.assists.get("b").translation.value,"第二輪");
+ assert.equal(hook.assists.has("a"),false);
  assert.equal(hook.assists.get("b").replies[0].text,"Fine");
  hook.generate([{id:"c",output:"New turn"}]);hook.reset();
- requests[2].resolve({translation:"late",replies:[]});
+ requests[2].resolve([{text:"late",translation:"晚到"}]);
  await Promise.resolve();await Promise.resolve();
  assert.equal(render().assists.size,0,"ended session cannot repopulate state");
+});
+
+
+test("caption updates retain completed translations and interrupt uses the latest output",()=>{
+ const effects=captions.slice(captions.indexOf(" useEffect(()=>{\n  const key=JSON.stringify"),captions.indexOf(" // Keep the spoken original readable"));
+ assert.ok(effects.includes("historicalTranslationsRef.current.set"));
+ const run=new Function("useEffect","translationConfigRef","streamRef","historicalTranslationsRef","partsRef","heardInputRef","cancel","reset","advance","publish","turns","currentReply","enabled","needTranslation","source","nativeLanguage","window","input","speaking",effects);
+ const config={current:null},stream={current:{raw:"",closed:0,count:0,completed:"",final:false,suspended:""}},history={current:new Map()},parts={current:[]},heard={current:""};
+ let cancels=0,resets=0,cursor=0;
+ const slots=[],listeners=new Map();
+ const win={addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}};
+ const cancel=()=>{cancels++;history.current.clear();config.current=null;parts.current=[]};
+ const reset=()=>{resets++;Object.assign(stream.current,{raw:"",completed:"",final:false,suspended:""});parts.current=[]};
+ const advance=(text,final)=>{stream.current.raw=text;stream.current.final=final;parts.current=[{text}]};
+ const publish=()=>{};
+ const useEffect=(fn,deps)=>{const i=cursor++;const previous=slots[i];if(previous&&deps.every((v,j)=>Object.is(v,previous.deps[j])))return;previous?.cleanup?.();slots[i]={deps,cleanup:fn()}};
+ const render=(turns,currentReply)=>{cursor=0;run(useEffect,config,stream,history,parts,heard,cancel,reset,advance,publish,turns,currentReply,true,true,"en","zh-TW",win,"",true)};
+ render([],"First.");
+ assert.equal(cancels,1);
+ const first={id:"one",output:"First."};
+ render([first],"");
+ assert.deepEqual(history.current.get("one"),[{text:"First."}]);
+ render([first],"Second.");
+ render([first],"Second. More");
+ assert.equal(cancels,1,"subtitle changes must not clear completed translations");
+ assert.equal(resets,2,"only initial configuration and the next turn reset the stream");
+ assert.equal(history.current.has("one"),true);
+ listeners.get("crew-friend-call-interrupt")();
+ assert.equal(stream.current.suspended,"Second. More","interrupt must use current, not initial, subtitle");
+ assert.equal(resets,3,"manual interruption resets the stream once");
+ assert.equal(history.current.has("one"),true);
+ for(const slot of slots)slot.cleanup?.();
+ assert.equal(cancels,2,"unmount cancels outstanding translation");
+ assert.equal(history.current.size,0);
 });

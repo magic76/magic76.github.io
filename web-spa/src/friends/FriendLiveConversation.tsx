@@ -147,7 +147,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   inputLanguageCodes:params.get("asrHints")==="1"?inputTranscriptionLanguageCodes(language,friendNativeLanguage):undefined,
   learningFeedback:true,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
   ...canvas.config,
-  onInputSpeech:canvasEnabled?()=>{canvas.cancel?.();replyHints.onInputSpeech()}:replyHints.onInputSpeech,
+  onInputSpeech:canvasEnabled?()=>canvas.cancel?.():undefined,
   onObservedExchange:()=>{
    // Confirmed two-sided exchange only, including guest Live and keyboard; store no transcript.
    recordFriendActivity(sessionId,"voice");
@@ -166,14 +166,13 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    }
   },
   onSessionFinished:item=>{
-   replyHints.clear();
+   replyHints.reset();
    if(!item){liveMemory.reset();return;}
    if(item.durationMs>0)trackUsageEvent("friend_session_end",sessionDurationDetail(item.durationMs));
    recordFriendChat(sessionId,language,item.turns,item.durationMs);
    liveMemory.reset();
   }
  });
- useEffect(()=>{if(live.output.trim())replyHints.clear()},[live.output]);
  useEffect(()=>{
   if(!bubbleEntry||bubbleEffectiveRef.current)return;
   if(live.turns.some(turn=>Boolean(turn.input?.trim()&&turn.output?.trim()))){
@@ -284,7 +283,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
     {active||interruptedCaptions?<FriendCallCaptions name={friend.name} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
-     speaking={live.state==="speaking"} suggestions={replyHints.groups.at(-1)||[]} suggestionsEnabled={replyHints.enabled}/>:null}
+     speaking={live.state==="speaking"} completedAssists={replyHints.assists} suggestionsEnabled={replyHints.enabled}/>:null}
     {/* Keyboard input belongs to the connected voice session only. */}
     {(active||interruptedCaptions)&&<LiveComposer live={live}
      {...composerDock.composerProps} blocked={dailyLookupPending}
