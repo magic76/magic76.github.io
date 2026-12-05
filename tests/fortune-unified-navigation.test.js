@@ -117,3 +117,12 @@ test("Fortune shares the teacher's playback volume control and saved preference"
  assert.match(volume,/type="range" min="0" max="100"/);
  assert.match(css,/\.fortune-call-page \.app-header \.friend-voice-volume-panel\{[^}]*max-width:calc\(100vw - 32px\)/);
 });
+
+test("missing selected chart blocks both automatic and manual Live entry; quality rules use actual annual rows",()=>{
+ const page=read("web-spa/src/fortune/LivePage.tsx");
+ assert.match(page,/const missingSelectedChart=source==="reading"&&\(!context\|\|!evidence\)/);
+ assert.match(page,/if\(missingSelectedChart\|\|autoStartedRef\.current\)return/);
+ assert.match(page,/\{missingSelectedChart\?<Link className="btn secondary" to="\/fortune">重新選擇命盤<\/Link>:<LiveControls/);
+ for(const rule of ["year 相符","stemTenGod、branchTenGods","不能用目前大運代替其他年份的大運","缺少月運資料","五行出現次數少不等於需要補足","不得在本次通話臆造新命盤"])assert.ok(page.includes(rule),rule);
+ assert.doesNotMatch(page,/CrewAI\.call|new WebSocket/);
+});
