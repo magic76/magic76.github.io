@@ -20,7 +20,7 @@ const html=(body,status=200)=>new Response('<!doctype html><html lang="zh-Hant">
 const enabled=env=>env?.KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED==="true";
 const config=env=>{const c=newebpayConfig(env);return {...c,ready:c.ready&&c.environment==="production"&&/^[A-Za-z0-9]{3,15}$/.test(c.merchant)}};
 const keyReady=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15;
-export function publicBookConfig({request,env}){
+export async function publicBookConfig({request,env}){
  const c=config(env),active=enabled(env)&&c.ready&&c.enabled&&keyReady(env);
  const mode=new URL(request.url).searchParams.get("mode")||"";
  if(active&&["bazi","tarot","vedic"].includes(mode))writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:99});
