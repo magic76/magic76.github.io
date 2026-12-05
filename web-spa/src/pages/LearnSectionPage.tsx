@@ -39,9 +39,6 @@ export function LearnSectionPage(){
    <div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div>
    <RolePreferenceSummary role="teacher"/>
   </header>
-  {clientReady&&<div className="actions" role="group" aria-label={uiLanguage.startsWith("zh")?"學習語言":uiLanguage.startsWith("ja")?"学習言語":"Learning language"}>
-   {["英文","日文"].map(language=><button key={language} type="button" className={"btn small "+(shownTarget===language?"primary":"secondary")} aria-pressed={shownTarget===language} onClick={()=>useTeacherStore.getState().setTargetLanguage(language)}>{t("friends:languages."+language,{defaultValue:friendSpokenLanguage(language)})}</button>)}
-  </div>}
   <CurrentTeacherCard/>
   <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
   <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>

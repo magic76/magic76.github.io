@@ -19,7 +19,15 @@ test("Japanese materials are lazy, explicitly scoped and reuse Japanese speech a
  assert.ok(hub.includes('target==="日文"'));
  for(const group of ["kana","grammar","travel","daily","vocab","reading"])assert.ok(hub.includes('"/teacher/japanese/'+group+'"'));
  assert.ok(!hub.includes("japaneseLessons.mjs"));
- assert.ok(learn.includes("setTargetLanguage"));
+ assert.match(learn,/<RolePreferenceSummary role="teacher"\/>\s*<\/header>\s*<CurrentTeacherCard\/>/);
+ assert.doesNotMatch(learn,/setTargetLanguage|\["英文","日文"\]\.map/);
+ assert.match(learn,/useTeacherStore\(s=>s\.targetLanguage\)/);
+ assert.match(learn,/learningRouteAvailable\(tool\.to,shownTarget\)/);
+ assert.match(app,/<LearningLanguageGate pathname=\{pathname\}\/>/);
+ assert.match(read("onboarding/LearningLanguageGate.tsx"),/if\(applySelection&&draft!==target\)setTargetLanguage\(draft\)/);
+ assert.match(read("components/ConversationPreferences.tsx"),/open&&<RolePreferencesDialog role=\{role\}/);
+ assert.match(read("components/RolePreferencesDialog.tsx"),/s\.setTargetLanguage\(event\.target\.value\)/);
+ assert.match(read("pages/SettingsPage.tsx"),/setTarget=useTeacherStore\(s=>s\.setTargetLanguage\)/);
  assert.ok(page.includes('speakLearningText(text,"ja")'));
  assert.ok(page.includes('state={{phrase:jp,language:"ja"}}'));
  assert.ok(page.includes('queueReviewFocus("日文"'));
