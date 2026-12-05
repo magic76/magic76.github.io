@@ -85,7 +85,7 @@ export async function readFortuneReport(context){
   writePaidEvent(context.env,"fortune_paid_reader_opened",{mode:String(report.mode),amountTwd:Number(report.amount_twd)||0,orderId:String(report.order_id),adminTest:isAcceptanceBookSku(String(report.product_id))});
   return response({report:{id:String(report.id),mode:String(report.mode),title:String(report.title),
    version:String(report.version),createdAt:Number(report.created_at),amountTwd:Number(report.amount_twd)||0,
-   orderNo:productOrderNo(String(report.order_id)),sections:content.sections}});
+   orderNo:productOrderNo(String(report.order_id)),adminTest:isAcceptanceBookSku(String(report.product_id)),sections:content.sections}});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
 // Existing report URL, explicit POST only. No request-supplied facts or product ID.
