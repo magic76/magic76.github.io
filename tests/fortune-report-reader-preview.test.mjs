@@ -18,7 +18,7 @@ test("page-turn reader has 10 print-safe pages, controls, and a no-AI preview en
  assert.match(html,/\.sheet\.is-active\{display:flex!important;position:relative!important/);
  assert.equal((html.match(/<article class="sheet(?: dark)?"/g)||[]).length,10);
  assert.doesNotMatch(html,/留給自己的一題|建議：每週做一件/);
- assert.match(html,/v=20261205-book28-parallel/);
+ assert.match(html,/v=20261206-compact-book-print/);
  assert.match(html,/touch-action:pan-y pinch-zoom/);
  assert.match(html,/overscroll-behavior-x:none/);
  assert.match(html,/overflow-x:clip/);
@@ -288,7 +288,10 @@ test("28-page editorial preview has distinct topics, five successive years and s
  assert.equal(years[4]-years[0],4);
  adapter.showExtendedPreview();assert.equal(node("bookPages").children.length,28);
  assert.equal(node("previewPageJump").children.length,28);assert.equal(node("previewPageJump").hidden,false);
- assert.match(node("meta").textContent,/虛構命盤/);assert.match(node("print").textContent,/28 頁/);
+ assert.match(node("meta").textContent,/虛構命盤/);assert.match(node("print").textContent,/精簡排版/);
+ const contents=node("bookPages").children[1];assert.match(contents.className,/contents-sheet/);
+ const list=contents.children.find(el=>el.className==="book-contents");
+ assert.ok(list);assert.deepEqual(list.children.map(li=>li.children.map(el=>el.textContent)),[["命格","03–04"],["性格","05–09"],["事業","10–12"],["財富","13–15"],["關係","16–19"],["人生","20–21"],["流年","22–26"],["總結","27"]]);
  adapter.restoreLegacyBook();assert.equal(node("bookPages").children.length,10);
  assert.equal(node("bookPages").children[0],old[0]);assert.equal(node("previewPageJump").hidden,true);
  adapter.showExtendedPreview();adapter.showExtendedPreview();assert.equal(node("bookPages").children.length,28);
@@ -302,4 +305,18 @@ test("28-page editorial preview has distinct topics, five successive years and s
  adapter.showPersonalBook(x);assert.equal(node("bookPages").children.length,28);assert.match(node("meta").textContent,/輸入 100 \/ 輸出 200/);
  assert.doesNotMatch(node("meta").textContent,/虛構|示範/);assert.doesNotMatch(reportEl.className,/demo-report/);
  adapter.restoreLegacyBook();assert.equal(node("bookPages").children[0],old[0]);
+});
+
+test("extended book prints natural A4 flow without TOC, false reader page numbers or hidden content",()=>{
+ assert.match(html,/@page compact-book\{size:A4;margin:15mm 16mm 18mm/);
+ assert.match(html,/#report\.reader-open\.extended-report #bookPages\{page:compact-book/);
+ assert.match(html,/\.sheet\{display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;overflow:visible!important;[^}]*break-after:auto;page-break-after:auto;break-inside:avoid/);
+ assert.match(html,/\.sheet\.contents-sheet\{display:none!important\}/);
+ assert.match(html,/\.sheet footer\{display:none\}/);
+ assert.match(html,/\.sheet\.dark:first-child\{[^}]*break-after:page/);
+ assert.match(html,/content:counter\(page\)/);
+ const purchased=readFileSync("web-spa/src/fortune/purchasedReports.css","utf8");
+ assert.match(purchased,/\.fortune-purchases-document\.is-book28 \.fortune-book-contents\{display:none!important\}/);
+ assert.match(purchased,/\.fortune-purchases-document\.is-book28 \.hero,\.fortune-purchases-document\.is-book28 \.fortune-purchases-section\{break-after:auto;break-inside:avoid/);
+ assert.match(purchased,/\.fortune-purchases-document\.is-book28\{page:purchased-book;position:static!important/);
 });
