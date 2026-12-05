@@ -42,9 +42,11 @@ export async function bookAcceptancePost(ctx){
  if(!["refund","cancel"].includes(f.action))return plain("Bad action",400);
  const next=f.action==="refund"?"refunded":"canceled",prev=f.action==="refund"?"paid":"pending",t=now();
  try{
+  const eventId=crypto.randomUUID();
+  const eventHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("admin-"+next+":"+f.id))),b=>b.toString(16).padStart(2,"0")).join("");
   const result=await a.db.batch([
-   a.db.prepare("UPDATE koolo_billing_orders SET status=?,updated_at=? WHERE id=? AND user_id=? AND product_id=? AND provider='newebpay' AND status=? AND (?='refunded' OR created_at<=?)").bind(next,t,f.id,a.uid,ACCEPTANCE_BOOK_SKU,prev,next,t-600),
-   a.db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) SELECT ?,id,'newebpay',?,?,? FROM koolo_billing_orders WHERE id=? AND user_id=? AND product_id=? AND provider='newebpay' AND status=? AND updated_at=? AND NOT EXISTS (SELECT 1 FROM koolo_billing_events WHERE provider='newebpay' AND provider_event_hash=?)").bind(crypto.randomUUID(),"admin-"+next+":"+f.id,"manual_"+next,t,f.id,a.uid,ACCEPTANCE_BOOK_SKU,next,t,"admin-"+next+":"+f.id)
+   a.db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) SELECT ?,id,'newebpay',?,?,? FROM koolo_billing_orders WHERE id=? AND user_id=? AND product_id=? AND provider='newebpay' AND status=? AND (?='refunded' OR created_at<=?)").bind(eventId,eventHash,"manual_"+next,t,f.id,a.uid,ACCEPTANCE_BOOK_SKU,prev,next,t-600),
+   a.db.prepare("UPDATE koolo_billing_orders SET status=?,updated_at=? WHERE id=? AND user_id=? AND product_id=? AND provider='newebpay' AND status=? AND EXISTS (SELECT 1 FROM koolo_billing_events e WHERE e.id=? AND e.order_id=koolo_billing_orders.id)").bind(next,t,f.id,a.uid,ACCEPTANCE_BOOK_SKU,prev,eventId)
   ]);
   return result[0]?.meta?.changes===1&&result[1]?.meta?.changes===1?redirect():plain("未變更，請確認訂單、狀態與交易紀錄",409);
  }catch{return plain("登記失敗，請核對訂單",503)}

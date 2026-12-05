@@ -80,7 +80,7 @@ test("cross-order replay and event insert failure cannot leave a partial paid or
   assert.equal((await f.settle(receipt(other))).status,"unavailable");assert.equal(f.row(other).status,"pending");assert.equal(f.count("koolo_billing_events"),1);
  }finally{f.sql.close()}
 });
-test("core is not reachable through deployed customer checkout or product callback routes",()=>{
+test("public checkout is disabled and the legacy verification flow cannot settle product orders",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  assert.match(read("server/koolo-purchase-status.mjs"),/checkoutEnabled:false/);
  assert.doesNotMatch(read("functions/admin/payment-test.js"),/createProductOrder|settleProductReceipt/);
