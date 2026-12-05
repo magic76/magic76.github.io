@@ -1,0 +1,50 @@
+# Koolo Web architecture
+
+本文件為程式碼導覽，不取代 [AGENTS.md](../AGENTS.md) 或專項契約。以 master 的實際程式碼為準；部署、Secret 與管理員功能是否開放須另行驗證。整理基線：`a4ab67ea78f7766acdf7188e8f94164e629d39e1`。
+
+## 系統關係
+
+```text
+Browser / PWA
+  React + TypeScript + Vite; locale-aware routing / SSG hydration
+  ├─ Home / Learn / Explore / Chat / Me
+  ├─ Live UI → shared Live session → Gemini Live
+  │    └─ supported auxiliary session → translations / suggested replies
+  ├─ Pages Functions /api/* → server modules → existing D1 / Analytics Engine
+  └─ Guest Trial Worker → Turnstile + quota + ephemeral credentials
+       └─ Gemini Live (no owner credential exposed to browser)
+```
+
+| 路徑 | 職責 |
+| --- | --- |
+| [package.json](../package.json)、[vite.web.config.ts](../vite.web.config.ts) | 根目錄套件、建置與驗證 |
+| [web-spa/src/main.tsx](../web-spa/src/main.tsx)、[App.tsx](../web-spa/src/App.tsx) | 入口、語系、路由、lazy imports、SSG hydration 與 PWA |
+| [web-spa/src/pages/](../web-spa/src/pages/) | 五大導覽與共用頁面；[crewNavigation.ts](../web-spa/src/pages/crewNavigation.ts) 定義分流 |
+| [web-spa/src/live/](../web-spa/src/live/) | 共用語音流程、音色、字幕、建議回覆、訪客開始與錯誤處理 |
+| [web-spa/src/teacher/](../web-spa/src/teacher/)、[friends/](../web-spa/src/friends/) | 教師／朋友角色與各自的對話策略 |
+| [web-spa/src/games/](../web-spa/src/games/)、[story/](../web-spa/src/story/)、[fortune/](../web-spa/src/fortune/) | 各產品領域的 UI 與行為 |
+| [functions/](../functions/)、[server/](../server/) | Pages API、OAuth、額度、付費報告、訂單及錢包邏輯 |
+| [workers/guest-trial/](../workers/guest-trial/) | 訪客語音／文字服務的獨立 Worker |
+| [migrations/](../migrations/)、[contracts/](../contracts/) | 既有資料庫 schema 與跨平台契約 |
+| [tests/](../tests/)、[scripts/](../scripts/) | 回歸、契約、品質、SSG/SEO 與部署驗證 |
+
+## 語音與憑證
+
+- 以語音互動為主要體驗。不要將仍存在的文字輸入輔助元件或歷史文字路由視為獨立文字聊天產品。
+- [useLiveSession.ts](../web-spa/src/live/useLiveSession.ts) 是共用會話入口。角色與教材策略位於各領域，避免另外建立一套 Live lifecycle。
+- 教師等支援場景的輔助即時會話由 [useAuxiliaryLiveSession.ts](../web-spa/src/live/useAuxiliaryLiveSession.ts) 與 [secondLiveProvider.ts](../web-spa/src/live/secondLiveProvider.ts) 管理；僅在相應 active、非 text 狀態且有適當憑證時啟動。翻譯、建議回覆與主對話的模型、資格、時序與回退條件看實際實作，不假設所有角色都有此功能。
+- 三種憑證隔離：BYOK 使用使用者自身 Key；免費試用使用 Guest Worker 的短期憑證；顧客已付費 AI workload 必須使用伺服器專用 `KOOLO_PAID_GEMINI_KEY`，由伺服器驗證資格後才可使用，不允許跨類別 fallback。付費規範見 AGENTS.md；實際付費語音是否啟用不能由規範推知。
+
+## 身分、資料與費用
+
+OAuth、Session、會員識別與共用 D1 使用 [server/crew-auth.mjs](../server/crew-auth.mjs)。免費額度看 [server/free-quota.mjs](../server/free-quota.mjs)、[guest token API](../functions/api/guest/token.js) 與 [免費額度文件](free-daily-quotas.md)，區分個人額度、全站容量及實際語音時長。既有付費命書產生與進度邏輯看 [server/koolo-paid-book.mjs](../server/koolo-paid-book.mjs)；購買功能是否對外開放必須以正式設定和伺服器授權查證。
+
+使用統計由 [analytics/usage.ts](../web-spa/src/analytics/usage.ts) 與 [usage API](../functions/api/usage/) 負責；有效語音指標與其他產品互動不同，Cloudflare、GA4 與第一方統計也不是同一母體。參考 [CREW_USAGE.md](CREW_USAGE.md)。不要把統計事件、瀏覽器指紋、帳號與實際人數混用。
+
+資料庫、Worker、配置、排程或批次資料操作需符合 AGENTS.md 的範圍授權要求。優先重用現有模組，不新增平行實作。
+
+## 效能、語系與發布
+
+路由與對應語系 namespace 由 App.tsx 懶載入，[routePrefetch.ts](../web-spa/src/runtime/routePrefetch.ts) 管理預載；預載不得掛載隱藏 UI。保留正式網址、語系前綴、SSG/hydration、PWA 及既有 TV/legacy 相容性。
+
+PR 的 Crew SPA build 與 master 的 Cloudflare Pages Git deployment 分離；Worker 獨立發布。以 [quality-gates.md](quality-gates.md) 為準，不推 generated SPA，不因文件描述觸發額外部署。Secret 與 Binding 見 [CLOUDFLARE_KEYS.md](CLOUDFLARE_KEYS.md)。跨 Repo Android 契約變更須走 canonical-first 流程：[APP_PARITY.md](APP_PARITY.md)。

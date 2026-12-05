@@ -22,6 +22,8 @@ Measure cold/warm homepage, /learn, /friend/live, /teacher/live on equivalent de
 
 ## Roadmap
 
+This roadmap is a planning/baseline record, not a live release checklist. Some route and lazy-loading work is visible in current code; do not interpret every historical Pending label as missing functionality or mark targets achieved without exact-head measurements. See [ARCHITECTURE.md](ARCHITECTURE.md) for current code entry points. Update individual statuses when the required evidence is available.
+
 | ID | Priority | Scope | Status |
 | --- | --- | --- | --- |
 | PERF-00 | P0 | Source inventory, browser/build benchmark and debt baseline | Inventory implemented; measurement pending |

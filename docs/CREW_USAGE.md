@@ -1,11 +1,15 @@
-# Crew Web anonymous usage analytics
+# Koolo Web anonymous usage analytics
 
 > Cloudflare 金鑰與 Binding 維運手冊：[CLOUDFLARE_KEYS.md](CLOUDFLARE_KEYS.md)。此文件僅記錄變數用途，不存任何 Secret 值。
 
 
-Production: https://www.3sssi.com
+Production: https://koolo.app
 Implementation: web-spa/src/analytics/ and functions/api/usage/
-Private dashboard: https://www.3sssi.com/usage (after setup)
+Private dashboard: https://koolo.app/usage (after setup)
+
+## Current definition versus historical notes
+
+The current voice metric is documented in **Voice-first overview** below and implemented in `functions/api/usage/report.ts`. The dated sections are retained as history; their older chat unions and Timeline descriptions do not override the current voice metric or current route exposure. Effective product use still includes non-voice actions and must not be treated as voice usage. The voice-frequency report groups counts by anonymous browser ID for the selected period, using `ai_voice_exchange`; historical teacher/friend and guest voice frequency are separate pre-cutover diagnostics, not a backfill. The historic cutoff is defined in the report implementation. A browser ID is not a person or a login account.
 
 ## Events and privacy
 
@@ -45,7 +49,7 @@ A random browser UUID is pseudonymous, not a distinct real human. Browsers can c
 
 Browser respects Global Privacy Control and Do Not Track. Settings includes opt-out and deletes usage identifiers. URL /settings?crewDev=1 reveals a persistent Developer Test Mode checkbox. Enable it BEFORE testing to exclude subsequent analytics. It is intentionally not shown to ordinary users. Preview sites, GitHub Pages, localhost, and known automated tools do not send events.
 
-Cloudflare Web Analytics stays installed and continues handling visits/referrals. The Usage Dashboard displays first-party effective interactions, cross-period deduplicated chat browser counts, segmented trends, Timeline, Shorts and game engagement, and separate entry/session metrics. Android Firebase Analytics is NOT combined with this Web dashboard, because Android and Web do not share identity or collection backends.
+Cloudflare Web Analytics stays installed and continues handling visits/referrals. The Usage Dashboard displays first-party effective interactions, period-deduplicated voice browser counts, segmented trends, feature diagnostics and separate entry/session metrics. Historical Timeline events may remain in stored data; the former Timeline routes now redirect. Android Firebase Analytics is NOT combined with this Web dashboard, because Android and Web do not share identity or collection backends.
 
 ## Voice-first overview
 
@@ -58,7 +62,7 @@ A separate legacy voice-depth section uses two read-only queries with the same r
 ## Google Analytics 4 (GA4) Web stream
 
 - Property's **Web** stream Measurement ID: `G-563JSM2X68`. Android retains its separate **Android** Firebase Analytics data stream in the GA4 property. Data streams share the GA4 reports, but no cross-device user identity is inferred.
-- `web-spa/src/analytics/ga4.ts` loads `gtag.js` only on production `www.3sssi.com` or `3sssi.com` when anonymous usage analytics is enabled and GPC/DNT or Developer Test Mode are not active. It does **not** load on local/preview/GitHub Pages sites. Existing Cloudflare Analytics Engine collection remains independent.
+- `web-spa/src/analytics/ga4.ts` loads `gtag.js` only on eligible production origins (see the client production allowlist in `web-spa/src/analytics/usage.ts`, which includes `koolo.app` and legacy hosts) when anonymous usage analytics is enabled and GPC/DNT or Developer Test Mode are not active. It does **not** load on local/preview/GitHub Pages sites. Existing Cloudflare Analytics Engine collection remains independent.
 - Analytics setting in `/settings` controls both first-party Cloudflare **custom usage events** and GA4. Turning it off sets the Google `ga-disable-G-563JSM2X68` flag and denies `analytics_storage`; existing Google Analytics cookies may remain until browser site data is cleared. Google's tag is not added for visitors already opted out. **Separate Cloudflare Web Analytics/RUM site-performance beacons may remain active**; they are not controlled by this app-level opt-out setting.
 - GA4 may use browser analytics cookies and pseudonymous usage/device data. No app-generated visitorId/sessionId is forwarded to Google; GA4 custom events use only the fixed `crew_<event>` name, `crew_platform=web`, optional allowlisted `crew_detail`, and safe page paths. No speech, user-supplied text, API keys, raw dynamic IDs, arbitrary query strings, or fragments are sent by our custom events.
 - Google advertising data collection features are disabled (`allow_google_signals=false`, `allow_ad_personalization_signals=false`, advertising consent denied).
@@ -70,9 +74,9 @@ A separate legacy voice-depth section uses two read-only queries with the same r
 ### GA4 validation
 
 1. Google Analytics → Admin → Data streams → **Crew Web** (`G-563JSM2X68`) → Enhanced Measurement gear: turn **Page changes based on browser history events** OFF; leave manual `page_view` active via Crew Router.
-2. Open `https://www.3sssi.com/teacher/` in an ordinary non-DNT browser, with **Settings → Anonymous product usage** enabled and Developer Test Mode disabled.
+2. Open `https://koolo.app/teacher/` in an ordinary non-DNT browser, with **Settings → Anonymous product usage** enabled and Developer Test Mode disabled.
 3. Chrome DevTools → Network: verify request for `googletagmanager.com/gtag/js?id=G-563JSM2X68`, and `google-analytics.com/g/collect` with `tid=G-563JSM2X68`. Blocking extensions may suppress these requests.
-   To verify attribution, open `https://www.3sssi.com/teacher/?utm_source=threads&utm_medium=social&utm_campaign=crew_launch` in a new test session, and inspect the first GA4 request: `page_location` must contain only these campaign labels, not unrelated/private query fields. A real external referrer must be reduced to its origin. Test Mode must remain **OFF** for this check, then enable it for ordinary development testing.
+   To verify attribution, open `https://koolo.app/teacher/?utm_source=threads&utm_medium=social&utm_campaign=crew_launch` in a new test session, and inspect the first GA4 request: `page_location` must contain only these campaign labels, not unrelated/private query fields. A real external referrer must be reduced to its origin. Test Mode must remain **OFF** for this check, then enable it for ordinary development testing.
 4. GA4 → **Reports → Realtime**, look for Web stream `page_view`. Navigate to `/teacher/vocabulary`, answer a question and verify custom event `crew_vocabulary_practice` appears in Realtime / DebugView (debugging support may need Debugger enabled).
 5. Disable anonymous usage in Settings and confirm new GA4 traffic stops. With DNT/GPC or Developer Test Mode, GA4 should not load at all on a new browser session.
 6. Past Web usage cannot be backfilled; GA4 Web events begin after this code reaches the production deployment. Custom parameters may require GA4 custom dimensions for reporting.
@@ -93,8 +97,8 @@ A separate legacy voice-depth section uses two read-only queries with the same r
    - CREW_USAGE_ACCESS_AUD: the Application Audience AUD tag of the app protecting /api/usage/report
    - CREW_USAGE_ADMIN_EMAIL: exact owner login email (case-insensitive)
 5. Zero Trust → Access → Applications → Add a self-hosted app with allowed email only. Protect BOTH:
-   - www.3sssi.com/usage* (private dashboard)
-   - www.3sssi.com/api/usage/report (private report API)
+   - koolo.app/usage* (private dashboard)
+   - koolo.app/api/usage/report (private report API)
    Prefer one Access application with both paths and one AUD. If using separate Access apps, use the API app's AUD in CREW_USAGE_ACCESS_AUD.
    DO NOT protect /api/usage/event or the entire site. The report function independently verifies the Access JWT signature against rotating JWKS, issuer, audience, expiration, and exact admin email.
 6. Redeploy Production after adding Bindings and secrets.
@@ -126,7 +130,7 @@ The existing opt-out / Global Privacy Control / Do Not Track / Developer Test Mo
 - `souls_live_failed`: Live enters an error state (without error text, technical failure details or any user content).
 - `souls_user_input`: the user spoke or an accepted text message entered Live. Only this boolean event is sent; no words.
 - `souls_ai_replied`: a confirmed transcript turn contains both meaningful user input and AI output; proactive AI-only greetings are excluded.
-- `souls_conversation`: one verified same-turn user + AI exchange, at most once per mounted Soul view. Guest mode still updates the confirmed `live.turns` even if callbacks are disabled, so both guest and BYOK count without sending text. This is counted in effective chat-browser totals.
+- `souls_conversation`: one verified same-turn user + AI exchange, at most once per mounted Soul view. Guest mode still updates the confirmed `live.turns` even if callbacks are disabled, so both guest and BYOK count without sending text. This contributed to the historical chat-browser definition; current voice-browser totals require `ai_voice_exchange`.
 - `souls_mask_repaired`: a manual cutout repair was applied; no mask pixels sent.
 
 The private `/usage` dashboard has a Souls category and a dedicated Explore → photo → save → Live attempt/connection → user input → AI reply → two-sided exchange stage panel, plus connection failure and repair counts. `souls_ai_replied` and `souls_conversation` are intentionally triggered by the same first verified exchange and can therefore have equal totals. These are **independent event totals**, not a user-level cohort conversion funnel. Category breakdown only applies to `souls_created`; no photo type, biometric data or private attributes are inferred. GA4 uses names `crew_souls_open`, `crew_souls_photo_ready`, `crew_souls_created`, `crew_souls_live_connected`, and `crew_souls_mask_repaired` with safe, static `/souls` page path. Older traffic cannot be backfilled.
@@ -167,7 +171,7 @@ Web usage is strictly separate from Firebase Android GA4; never add their unique
 
 ## Guest Trial usage (Phase 2)
 
-Crew's existing private `/usage` dashboard shows the five-minute Teacher/Friend trial funnel, including entry, start, successful short-lived token, actual Live connection and conversation end. It also shows basic failure categories and duration buckets. The chart supports the existing 7/30-day selection. A verified two-sided guest trial turn also emits the existing `teacher_conversation` or `friend_conversation` event once per trial session. These events contribute to period-wide distinct chat-browser counts and effective conversation event totals; `guest_trial_connected` alone does not prove a conversation. Guest mode still suppresses page callbacks and does not save personal chat history, speech text, or memory.
+Crew's existing private `/usage` dashboard shows the five-minute Teacher/Friend trial funnel, including entry, start, successful short-lived token, actual Live connection and conversation end. It also shows basic failure categories and duration buckets. The chart supports the existing 7/30-day selection. A verified two-sided guest trial turn also emits the existing `teacher_conversation` or `friend_conversation` event once per trial session. These events contributed to historical chat-browser counts and remain feature diagnostics; `guest_trial_connected` alone does not prove a conversation. Guest mode still suppresses page callbacks and does not save personal chat history, speech text, or memory.
 
 All guest trial events go through the existing consent-aware first-party `trackUsageEvent` pipeline, the same `ANALYTICS_ENGINE` binding and the existing Cloudflare Access-protected read endpoint; **no new environment variables or D1 database are needed**.
 
@@ -231,4 +235,4 @@ New `guest_trial_voice_ready`, `guest_trial_voice_audio`, `guest_trial_voice_spo
 
 ### Usage P0: reach versus effective usage
 
-The private report accepts rolling 1/7/30 days (1 = past 24 hours); the daily chart includes both partial boundary Taipei dates. The overview shows period-wide distinct browsers that recorded app_opened, not people or HTTP visits. A tab that remains open can interact without a new app_opened event in the period. The distinct chat and effective-user browser unions include reading exchanges, guest voice exchanges and Shorts effective conversation diagnostics, which may overlap canonical teacher/friend events. The retired home bubble diagnostic stays out of current categories; its canonical friend conversation is already counted. Daily category charts count event occurrences, not distinct conversations. The same effective-event set drives return engagement. The additive effective conversation headline intentionally retains canonical general voice/text counts; do not add overlapping diagnostic events. AI-to-AI exchanges are not human conversations. D1/D7 still use complete Taipei return dates. No new tracking requests or database tables are introduced. The collection is best effort: fetch errors and non-2xx responses can cause missing events, and a successful 204 may also be a filtered bot; recorded events alone cannot establish the rejected request rate.
+The private report accepts rolling 1/7/30 days (1 = past 24 hours); the daily chart includes both partial boundary Taipei dates. The overview shows period-wide distinct browsers that recorded app_opened, not people or HTTP visits. A tab that remains open can interact without a new app_opened event in the period. Historically the distinct chat and effective-user browser unions included reading exchanges, guest voice exchanges and Shorts effective conversation diagnostics, which may overlap canonical teacher/friend events. Current chat-browser totals use only `ai_voice_exchange`; the effective-user union remains broader. The retired home bubble diagnostic stays out of current categories; its canonical friend conversation is already counted. Daily category charts count event occurrences, not distinct conversations. The same effective-event set drives return engagement. The additive effective conversation headline intentionally retains canonical general voice/text counts; do not add overlapping diagnostic events. AI-to-AI exchanges are not human conversations. D1/D7 still use complete Taipei return dates. No new tracking requests or database tables are introduced. The collection is best effort: fetch errors and non-2xx responses can cause missing events, and a successful 204 may also be a filtered bot; recorded events alone cannot establish the rejected request rate.

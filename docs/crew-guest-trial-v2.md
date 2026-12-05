@@ -1,9 +1,13 @@
-# Crew Web guest Live trial — five-minute Phase 1
+# Koolo guest Live trial — implementation history and operations
 
 > Cloudflare Secrets 與 Binding 完整對照：[CLOUDFLARE_KEYS.md](CLOUDFLARE_KEYS.md)。此文件僅記錄變數用途，不存任何 Secret 值。
 
 
-## Public trial
+## Current v2 configuration
+
+For current limits, recovery windows, global caps and D1 requirements use [free-daily-quotas.md](free-daily-quotas.md). The Git Worker configuration declares `GUEST_DAILY_QUOTAS_V2=1` and the `p.koolo.app` custom domain; actual production configuration requires separate verification. The sections below describe the earlier phases and are not a complete current deploy checklist. Ordinary Live grants last five minutes; discussion grants and recovery have separate rules in the v2 document.
+
+## Public trial (historical Phase 1)
 
 - Visitors without a BYOK Gemini API Key may use the original Teacher/Friend voice UI after completing Turnstile. No separate /try page, no private QA password. /try redirects to teacher selection.
 - Worker API: GET/POST /api/guest/token. Legacy /api/guest/qa is removed (404).
@@ -62,11 +66,11 @@ The existing production-only first-party analytics system has a Guest Trial sect
 - Events are best-effort and may be sampled or blocked, so these are **not authoritative server issuance counts or unique humans**. No retroactive filling of old usage.
 - Private reporting still requires Cloudflare Access and read-only Analytics credentials per `docs/CREW_USAGE.md`.
 
-## Phase 3 — member-counted trial
+## Phase 3 — member-counted trial (historical)
 
 Signed-in Google or GitHub accounts can use up to **3** successfully issued five-minute trials. The Worker counts successful Gemini token issuance in D1, not minutes actually spoken; ending early still uses one grant. Existing usage is retained (no migration or reset). Metering is opt-in with `GUEST_ACCOUNT_METER_ENABLED=1` while `GUEST_REQUIRE_SIGNIN=0` preserves anonymous trials. Both Google and GitHub identities are separate until securely linked.
 
-## Phase 2 deferred
+## Phase 2 deferred (historical; superseded by v2 where applicable)
 
 - D1 guest quota database, per-fingerprint/day limits, production billing observation. D1 is not required for Phase 1.
 - Global abuse/cost ceilings are not guaranteed by the current limiter.
@@ -84,7 +88,7 @@ npm run check:bundle
 
 ## Troubleshooting a disabled guest trial
 
-A GET request to `https://crew-guest-trial.shanliyoung.workers.dev/api/guest/token` deliberately returns only `{"enabled":false}` when public trial configuration is unavailable. To find the cause, open **Cloudflare → Workers & Pages → crew-guest-trial → Observability → Logs** (enable logs if necessary), then reload the Teacher/Friend page on `https://www.3sssi.com`. Filter for `crew_guest_trial_configuration`.
+A GET request to `https://crew-guest-trial.shanliyoung.workers.dev/api/guest/token` deliberately returns only `{"enabled":false}` when public trial configuration is unavailable. To find the cause, open **Cloudflare → Workers & Pages → crew-guest-trial → Observability → Logs** (enable logs if necessary), then reload the Teacher/Friend page on `https://koolo.app`. Filter for `crew_guest_trial_configuration`.
 
 The log contains only `state: "unavailable"` and a fixed `reason` code; it never prints the Gemini keys, Turnstile secret, public site key, request URL, visitor identity or tokens. Supported codes: `trial_disabled`, `gemini_key_missing`, `gemini_keys_invalid`, `turnstile_site_key_missing`, `turnstile_secret_missing`, `rate_limiter_binding_missing`, `d1_hash_salt_missing`, `d1_daily_limit_invalid`. A missing Phase 1 rate limiter must be fixed as a **Rate Limiting Binding**, not a Text variable. No diagnostic metadata is added to the public API response. Logs are emitted only for failed configuration checks of the public GET endpoint.
 
@@ -100,11 +104,11 @@ The private `/usage` dashboard now has a shortcut to the trial summary. It disti
 - Teacher/Friend Live UI enforces a hard 300-second deadline and still requests a brief farewell during the last ten seconds.
 - This change affects **both** Cloudflare Pages and the separately deployed `crew-guest-trial` Worker. Deploy Pages first, then the Worker: the updated frontend checks GET config for `seconds:300` **before** starting Turnstile/token issuance. While an old Worker still reports `180`, the guest entry stays unavailable (BYOK remains functional), so no one-use quota claim is consumed by a mismatched 60-second grant. The old frontend rejects 300-second grants, so avoid deploying Worker first.
 - The rate limiter's 60-second period controls token issuance frequency, **not** call length; do not increase it solely to change trial duration. Existing global/day/account trial quota semantics remain unchanged.
-- After deployment, smoke check GET `https://crew-guest-trial.shanliyoung.workers.dev/api/guest/token` from the site origin and confirm `seconds:300`, then start a genuine trial and verify a 3-minute stop; never place long-lived credentials in browser code.
+- After deployment, smoke check GET `https://crew-guest-trial.shanliyoung.workers.dev/api/guest/token` from the site origin and confirm `seconds:300`, then start a genuine trial and verify a five-minute stop; never place long-lived credentials in browser code.
 
-## Phase 3 signed-in account metering (opt-in, 3 minutes)
+## Phase 3 signed-in account metering (historical opt-in)
 
-After the member D1 migration and matched `CREW_GUEST_TICKET_SECRET` Secrets, Worker `GUEST_ACCOUNT_METER_ENABLED=1` enables up to three account-counted tokens for signed-in visitors **without requiring anonymous visitors to log in**. `GUEST_REQUIRE_SIGNIN=1` is a separate, stronger mode and is intentionally not enabled in Git. See `docs/crew-auth.md` for deploy ordering, D1 bindings, smoke checks and rollback. The trial length remains 300 seconds in either mode.
+After the member D1 migration and matched `CREW_GUEST_TICKET_SECRET` Secrets, Worker `GUEST_ACCOUNT_METER_ENABLED=1` enables the then-current three account-counted tokens for signed-in visitors **without requiring anonymous visitors to log in**. `GUEST_REQUIRE_SIGNIN=1` is a separate, stronger mode and is intentionally not enabled in Git. See `docs/crew-auth.md` for deploy ordering, D1 bindings, smoke checks and rollback. The trial length remains 300 seconds in either mode.
 
 ## Faster shared trial discovery (October 31, 2026)
 

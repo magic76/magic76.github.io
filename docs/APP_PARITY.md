@@ -2,6 +2,8 @@
 
 Android apps are the product source of truth for Crew Teacher, Crew Story, and Crew Fortune.
 
+This document records cross-platform behavior and prior information architecture, not the complete current Koolo Web navigation. See [FEATURES.md](FEATURES.md) and actual routes for Web-specific navigation and availability. Do not infer that an older Android screen or label is exposed as a current Web entry. Shared contract changes still require canonical Android-first coordination; this note does not change the contract or claim a fresh upstream parity verification.
+
 ## Crew Teacher
 Source: `magic76/crew-teacher`
 
