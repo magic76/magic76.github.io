@@ -441,3 +441,31 @@ test("retired Timeline and Town are excluded from current usage metrics, while l
  assert.match(exporter,/const SAFE_EVENTS=.*"timeline_conversation"/);
  assert.match(exporter,/const SAFE_DETAILS=.*"werewolf"/);
 });
+
+test("voice frequency groups the canonical event by browser across the selected period without returning identifiers",async()=>{
+ const queries=[];
+ const counts=[1,1,2,3,5,6,10,11,25];
+ const {voiceFrequency}=compile("functions/api/usage/report.ts",async(_url,options)=>{
+  queries.push(options.body);
+  return Response.json({data:counts.map((count,i)=>({count:String(count),index1:"private-"+i}))});
+ });
+ assert.deepEqual(await voiceFrequency({},"timestamp >= NOW() - INTERVAL '7' DAY","'ai_voice_exchange'"),[2,1,2,2,2]);
+ assert.equal(queries.length,1);
+ assert.match(queries[0],/SELECT SUM\(_sample_interval\) AS count FROM crew_usage/);
+ assert.ok(queries[0].includes("INTERVAL '7' DAY AND blob1 IN ('ai_voice_exchange') GROUP BY index1 LIMIT 10000"));
+ const source=fs.readFileSync(path.join(root,"functions/api/usage/report.ts"),"utf8");
+ assert.ok(source.includes("voiceFrequency(env,bound,chatEvents)"));
+ assert.ok(source.includes("frequency.reduce((sum,count)=>sum+count,0)===Number(chat[0]?.users||0)?frequency:null"));
+ const dashboard=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageDashboardPage.tsx"),"utf8");
+ assert.ok(dashboard.includes("語音使用深度"));
+ assert.ok(dashboard.includes("重複通話比例"));
+ assert.ok(dashboard.includes("暫無完整的通話次數分布"));
+});
+test("voice frequency distinguishes empty data from failed, malformed or truncated queries",async()=>{
+ for(const [rows,expected] of [[[],[0,0,0,0,0]],[[{count:0}],null],[[{count:""}],null],[[{count:1.5}],null],[Array.from({length:10000},()=>({count:1})),null]]){
+  const {voiceFrequency}=compile("functions/api/usage/report.ts",async()=>Response.json({data:rows}));
+  assert.deepEqual(await voiceFrequency({},"timestamp >= NOW() - INTERVAL '1' DAY","'ai_voice_exchange'"),expected);
+ }
+ const {voiceFrequency}=compile("functions/api/usage/report.ts",async()=>new Response(null,{status:503}));
+ assert.equal(await voiceFrequency({},"timestamp >= NOW() - INTERVAL '30' DAY","'ai_voice_exchange'"),null);
+});
