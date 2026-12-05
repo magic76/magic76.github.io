@@ -23,7 +23,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  const {t}=useTranslation("voice");
  const [localEnabled]=useState(initial);
  const enabled=translationEnabled??localEnabled;
- const [revision,setRevision]=useState(0);
+ const [,setRevision]=useState(0);
  const streamRef=useRef(newBatch()),completedRef=useRef(new Map<string,Batch>());
  const countRef=useRef(turns.length),suspendedRef=useRef("");
  const queueRef=useRef<{batch:Batch;part:Part}[]>([]),activeRef=useRef(new Map<Part,AbortController>());
@@ -34,7 +34,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  const needTranslation=source.split("-")[0]!==nativeLanguage.split("-")[0];
  const currentReply=output.trim();
  const visibleTranslation=streamRef.current.final?[]:callTranslationRows(streamRef.current.parts);
- const historicalTranslations=useMemo(()=>new Map([...completedRef.current].map(([id,batch])=>[id,callTranslationRows(batch.parts)])),[revision]);
+ const historicalTranslations=new Map([...completedRef.current].map(([id,batch])=>[id,callTranslationRows(batch.parts)]));
  const publish=()=>setRevision(v=>v+1);
  const discard=(batch:Batch)=>{
   batch.cancelled=true;
@@ -107,9 +107,10 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
    countRef.current=turns.length;
   }
   if(!currentReply||currentReply===suspendedRef.current||streamRef.current.final&&currentReply===latestReply)return;
+  suspendedRef.current="";
   if(streamRef.current.final||streamRef.current.raw&&!currentReply.startsWith(streamRef.current.raw))fresh();
   if(currentReply!==streamRef.current.raw)advance(currentReply,false);
- },[turns,currentReply,enabled,needTranslation,source,nativeLanguage]);
+ },[turns,currentReply,latestReply,enabled,needTranslation,source,nativeLanguage]);
  // Cancel only the unfinished draft on interruption; completed batches remain associated with their own IDs.
  useEffect(()=>{
   const interrupt=()=>{suspendedRef.current=streamRef.current.raw;fresh()};
