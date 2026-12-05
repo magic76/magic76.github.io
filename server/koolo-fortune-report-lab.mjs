@@ -283,7 +283,7 @@ async function advanceLabReport(a,ctx,id,key,model){
  const started=Date.now();
  try{
   const result=await generateLabPart(progress.facts,part,
-   {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch});
+   {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(book28?{repairCompletedChapters:progress.chapters}:{})});
   const chapters={...progress.chapters,[part]:result.text};
   const usage={promptTokens:Number(progress.usage?.promptTokens||0)+result.usage.promptTokens,
    outputTokens:Number(progress.usage?.outputTokens||0)+result.usage.outputTokens};
