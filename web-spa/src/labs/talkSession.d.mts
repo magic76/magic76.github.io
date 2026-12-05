@@ -21,6 +21,7 @@ export class TalkSession {
   interruptedTranscript?:(speaker:number,text:string)=>void;
   prompt?:(round:Round|null,index:number,total:number)=>void;
   learner?:(text:string)=>void;
+  voiceExchange?:()=>void;
   cancelCapture?:()=>void;
  });
  start():void;

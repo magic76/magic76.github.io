@@ -9,7 +9,7 @@ import "./usage-dashboard.css";
 import {UsageJourneySection,type JourneyCounts} from "./UsageJourneySection";
 import {RetentionUsagePanel,type RetentionSummary} from "./RetentionUsagePanel";
 import {SoulsUsagePanel} from "./SoulsUsagePanel";
-import {categories,games,eventRatio,chatStart,chatSpeech,chatReply,chatEffective,type Category} from "./usageDashboardDefinitions";
+import {names,categories,games,eventRatio,chatStart,chatSpeech,chatReply,chatEffective,type Category} from "./usageDashboardDefinitions";
 import {UsageExportControls} from "./UsageExportControls";
 import {num,total,totalMany,type Row,type EventUsers} from "./usageExport";
 
@@ -62,7 +62,7 @@ return Array.from({length:days+1},(_,i)=>{
   <button type="button" aria-pressed={days===1} onClick={()=>setDays(1)}>最近 24 小時</button>
   <button type="button" aria-pressed={days===7} onClick={()=>setDays(7)}>最近 7 天</button>
   <button type="button" aria-pressed={days===30} onClick={()=>setDays(30)}>最近 30 天</button>
-  <a href="#usage-chat" className="usage-jump">聊天</a>
+  <a href="#usage-chat" className="usage-jump">歷史資料</a>
   <a href="#usage-learning" className="usage-jump">學習</a>
   <a href="#fortune-usage" className="usage-jump">命理成效</a>
   <a href="#free-quota" className="usage-jump">免費額度管理</a>
@@ -75,7 +75,7 @@ return Array.from({length:days+1},(_,i)=>{
  error?<section className="panel section" role="alert"><strong>無法讀取使用資料</strong><p>{error}</p><p className="meta">請確認 Cloudflare Access、Analytics Engine Binding 與唯讀 Token，參考 docs/CREW_USAGE.md。</p></section>:
  data&&<>
   <UsageOverviewCards data={data}/>
-  <p className="usage-explain">AI 語音使用以已完成的 Live 雙向事件估計，舊版 Live 未區分鍵盤輸入；尚無有效雙向事件的功能不計入，單純連線不計入。</p>
+  <p className="usage-explain">AI 語音主指標只計新版統一事件，完成語音輸入與 AI 回應才計入；舊資料不回填。</p>
   <section className="panel section" aria-label="每週有效學習瀏覽器">
    <div className="section-head"><h2>每週有效學習瀏覽器（WAL）</h2><small>最近 7 個完整台灣日期 · 不受上方期間切換影響</small></div>
    <p><strong>{data.wal?num(data.wal.users):"暫無資料"}</strong>{data.wal?` · ${data.wal.start} ～ ${data.wal.end}`:""}</p>
@@ -97,30 +97,6 @@ return Array.from({length:days+1},(_,i)=>{
     </div>)}
    </div>
    <p className="usage-explain">目前篩選：{selected.label} · {num(totalMany(rows,selected.events))} 次事件。同一對話可能同時產生一般與入口診斷事件；此處只計事件數，不是去重對話或使用者數。</p>
-  </section>
-  <section id="usage-chat" className="panel section">
-   <div className="section-head"><h2>AI 聊天</h2><small>事件次數 · 非同一批人的精準轉換率</small></div>
-   <div className="usage-funnel">
-    {[
-     {label:"成功建立語音連線",events:chatStart},
-     {label:"使用者真正發話",events:chatSpeech},
-     {label:"AI 在發話後回覆",events:chatReply},
-     {label:"完成有效雙向對話",events:chatEffective}
-    ].map((stage,i)=>{
-     const value=totalMany(rows,stage.events);
-     const denominator=Math.max(1,totalMany(rows,chatStart));
-     return <div key={stage.label} className="usage-funnel-step">
-      <div><span>{i+1}. {stage.label}</span><strong>{num(value)} 次</strong></div>
-      <div className="usage-funnel-track"><span style={{width:Math.min(100,value/denominator*100)+"%"}}/></div>
-     </div>;
-    })}
-   </div>
-   <p className="usage-explain">漏斗並非使用者追蹤：分開統計事件，再比較數量；不同日期、重連或多角色可能影響前後段關係。僅反映語音 Live；文字聊天另列，不混入語音漏斗。</p>
-   <div className="usage-feature"><span>文字有效雙向對話（新版）<small>{num(unique("text_chat_exchange"))} 個瀏覽器</small></span><strong>{num(total(rows,"text_chat_exchange"))} 次</strong></div>
-   <div className="usage-feature-list usage-role-list">
-    {stats.map(item=><div className="usage-feature" key={item.name}><span><strong>{item.name}</strong><small>有效對話去重瀏覽器 {num(unique(item.success))}</small></span>
-     <span>連線 {num(total(rows,item.start))} · 發話 {num(total(rows,item.spoke))} · 回覆 {num(total(rows,item.reply))} · <b>有效 {num(total(rows,item.success))}</b></span></div>)}
-   </div>
   </section>
   <section id="usage-learning" className="panel section">
    <div className="section-head"><h2>語言學習</h2><small>已追蹤的學習事件</small></div>
@@ -222,6 +198,35 @@ return Array.from({length:days+1},(_,i)=>{
     </div>
     <p className="usage-explain">驗證事件不是 BYOK 使用者占比；缺少 Key 不代表聊天失敗。</p>
    </section>
+  </details>
+  <details id="usage-chat" className="usage-fold panel section">
+   <summary>歷史資料與聊天診斷</summary>
+   <p className="usage-explain">舊口徑事件及持續收集的功能診斷，依上方期間查看；不參與新版 AI 語音指標，不是凍結的歷史快照。</p>
+   <div className="usage-feature-list">
+    {["teacher_conversation","friend_conversation","souls_conversation","pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation","text_chat_exchange"].map(event=><div className="usage-feature" key={event}><span>{names[event]}<small>{num(unique(event))} 個瀏覽器（單事件去重）</small></span><strong>{num(total(rows,event))} 次</strong></div>)}
+   </div>
+   <div className="section-head"><h2>聊天階段診斷</h2><small>事件次數 · 非同一批人的精準轉換率</small></div>
+   <div className="usage-funnel">
+    {[
+     {label:"成功建立語音連線",events:chatStart},
+     {label:"使用者真正發話",events:chatSpeech},
+     {label:"AI 在發話後回覆",events:chatReply},
+     {label:"完成有效雙向對話",events:chatEffective}
+    ].map((stage,i)=>{
+     const value=totalMany(rows,stage.events);
+     const denominator=Math.max(1,totalMany(rows,chatStart));
+     return <div key={stage.label} className="usage-funnel-step">
+      <div><span>{i+1}. {stage.label}</span><strong>{num(value)} 次</strong></div>
+      <div className="usage-funnel-track"><span style={{width:Math.min(100,value/denominator*100)+"%"}}/></div>
+     </div>;
+    })}
+   </div>
+   <p className="usage-explain">漏斗並非使用者追蹤：分開統計事件，再比較數量；不同日期、重連或多角色可能影響前後段關係。這是舊口徑的 Live 診斷，可能含鍵盤輸入，不是新版 AI 語音漏斗。</p>
+   <div className="usage-feature"><span>文字有效雙向對話（新版）<small>{num(unique("text_chat_exchange"))} 個瀏覽器</small></span><strong>{num(total(rows,"text_chat_exchange"))} 次</strong></div>
+   <div className="usage-feature-list usage-role-list">
+    {stats.map(item=><div className="usage-feature" key={item.name}><span><strong>{item.name}</strong><small>有效對話去重瀏覽器 {num(unique(item.success))}</small></span>
+     <span>連線 {num(total(rows,item.start))} · 發話 {num(total(rows,item.spoke))} · 回覆 {num(total(rows,item.reply))} · <b>有效 {num(total(rows,item.success))}</b></span></div>)}
+   </div>
   </details>
   <p className="usage-note">這是匿名瀏覽器統計，不是可識別的真人數，也不包含 Android Firebase 的原生事件。無法區分同一人在不同裝置的瀏覽器，亦不會記錄已選擇退出或使用 GPC／DNT 的訪客。Cloudflare Analytics Engine 可能抽樣，去重數為近似值。過去缺失的事件不會回填；資料最長保留約三個月。更新：{new Date(data.generatedAt).toLocaleString("zh-TW")}。</p>
  </>}

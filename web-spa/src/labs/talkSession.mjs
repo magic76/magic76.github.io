@@ -209,6 +209,7 @@ export class TalkSession {
     if(!done) return;
     if(!this.audioSeen) { this.stop("Completed turn without audio"); return; }
     const text=this.text.trim();
+    if(this.phase==="reaction"&&this.learnerAudio&&this.learnerText.trim()&&text)this.deps.voiceExchange?.();
     if((this.guided||this.listening)&&this.phase==="reaction")this.finishLearnerTranscript();
     this.turns++;
     this.deps.turn(i,text,this.turns);

@@ -372,9 +372,10 @@ export function useLiveSession(config:Config){
    const chatKind=configRef.current.pageKey==="teacher"?"teacher"
     :configRef.current.pageKey.startsWith("friend-")&&!configRef.current.pageKey.startsWith("friend-game-")?"friend"
     :configRef.current.pageKey.startsWith("timeline-")?"timeline":null;
-   let learnerSpoke=false,aiReplied=false;
+   let learnerSpoke=false,aiReplied=false,voiceUsageReported=false;
    const sessionContext=configRef.current.resolveSessionContext?.()||configRef.current;
    const session=new window.CrewLive.Session({
+    onVoiceExchange:()=>{if(isActive()&&!voiceUsageReported&&!memoryConfig.pageKey.startsWith("timeline-")){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange")}},
     remoteMic:configRef.current.pageKey==="teacher"?getLgRemoteMic():undefined,
     createPlaybackRoute:configRef.current.createPlaybackRoute,
     separateCaptureContext:configRef.current.separateCaptureContext,

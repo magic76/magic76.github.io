@@ -1975,3 +1975,22 @@ test("interpreter direction switches both ways on the same capture graph and ign
  }finally{await session.stop({reason:"user-stop"})}
  assert.equal(track.stopped,true);
 });
+
+test("canonical voice exchange requires server microphone transcription and completed audio response",async()=>{
+  resetSockets();
+  let exchanges=0;
+  const {deps}=makeDeps([]);
+  const session=new CrewLive.Session({models:["m1"],deps,onVoiceExchange:()=>exchanges++});
+  const starting=session.start();
+  const socket=await waitForSocket(0);socket.open();socket.message({setupComplete:{}});await starting;
+  const audio={modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(4800).toString("base64")}}]}};
+  const complete=()=>socket.message({serverContent:{...audio,outputTranscription:{text:"Reply"},turnComplete:true}});
+  try{
+    complete();assert.equal(exchanges,0,"AI-only greeting");
+    assert.equal(session.sendText("Typed input",true),true);
+    complete();assert.equal(exchanges,0,"keyboard input");
+    socket.message({serverContent:{inputTranscription:{text:"Spoken input"}}});
+    complete();assert.equal(exchanges,1,"completed microphone exchange");
+    complete();assert.equal(exchanges,1,"no stale microphone source");
+  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});

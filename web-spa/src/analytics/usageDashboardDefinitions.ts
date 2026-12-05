@@ -2,6 +2,7 @@ import {SOULS_USAGE_EVENTS,SOULS_USAGE_NAMES} from "./SoulsUsagePanel";
 export type Category="all"|"guest"|"chat"|"shorts"|"games"|"learning"|"story"|"fortune"|"souls"|"research";
 
 export const names:Record<string,string>={
+ ai_voice_exchange:"AI 有效語音互動",
  pronunciation_started:"朗讀開始",pronunciation_exchange:"朗讀雙向回合",pronunciation_failed:"朗讀連線或通話失敗",ai_talk_started:"雙 AI 對談開始",ai_talk_exchange:"雙 AI 完成互答",ai_talk_learner_joined:"雙 AI 使用者加入",text_chat_exchange:"文字有效雙向對話",self_study_started:"自學測驗開始",self_study_completed:"自學測驗完成",self_study_marked:"自學教材手動標記完成",
  app_opened:"開啟網站",visitor_first_seen:"首次造訪瀏覽器",user_returned:"跨日回訪事件",
  retention_cohort_started:"新訪客留存 cohort",retention_d1_returned:"新訪客 D1 回訪",retention_d7_returned:"新訪客 D7 回訪",user_returned_engaged:"有效回訪",
@@ -37,9 +38,9 @@ export const names:Record<string,string>={
  circle_thread_open:"交流圈留言展開",circle_post_published:"交流圈發布貼文",circle_comment_posted:"交流圈送出留言"
 };
 export const categories:{id:Category;label:string;events:string[]}[]=[
- {id:"all",label:"所有有效互動",events:["teacher_conversation","friend_conversation","game_completed","vocabulary_practice","textbook_study","story_reading","story_narration","story_created","fortune_calculated","fortune_ai_interpreted","mate_briefing_ready","mate_handoff_completed","souls_created","souls_conversation","research_article_completed","text_chat_exchange","pronunciation_exchange","ai_talk_exchange","ai_talk_learner_joined","self_study_completed","self_study_marked","seo_quiz_completed","guest_trial_voice_exchange","shorts_conversation"]},
+ {id:"all",label:"所有有效互動",events:["ai_voice_exchange","teacher_conversation","friend_conversation","game_completed","vocabulary_practice","textbook_study","story_reading","story_narration","story_created","fortune_calculated","fortune_ai_interpreted","mate_briefing_ready","mate_handoff_completed","souls_created","souls_conversation","research_article_completed","text_chat_exchange","pronunciation_exchange","ai_talk_exchange","ai_talk_learner_joined","self_study_completed","self_study_marked","seo_quiz_completed","guest_trial_voice_exchange","shorts_conversation"]},
  {id:"guest",label:"免費試用",events:["guest_trial_entry_view","guest_trial_unavailable","guest_trial_start_click","guest_trial_mic_denied","guest_trial_setup_failed","guest_trial_voice_ready","guest_trial_voice_audio","guest_trial_voice_spoke","guest_trial_voice_exchange","guest_trial_token_issued","guest_trial_token_failed","guest_trial_connected","guest_trial_connect_failed","guest_trial_ended","guest_trial_diagnostic"]},
- {id:"chat",label:"語音／文字聊天",events:["teacher_conversation","friend_conversation","souls_conversation","text_chat_exchange","pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation"]},
+ {id:"chat",label:"AI 語音",events:["ai_voice_exchange"]},
  {id:"shorts",label:"Shorts",events:["shorts_view","shorts_chat_click","shorts_conversation"]},
  {id:"games",label:"遊戲",events:["game_open","game_started","game_completed","game_route_loaded","game_route_stalled","game_route_asset_error"]},
  {id:"learning",label:"學習",events:["vocabulary_practice","textbook_study","seo_quiz_started","seo_quiz_completed","seo_quiz_cta_click","pronunciation_started","pronunciation_exchange","pronunciation_failed","ai_talk_started","ai_talk_exchange","ai_talk_learner_joined","self_study_started","self_study_completed","self_study_marked"]},

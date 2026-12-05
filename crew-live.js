@@ -179,7 +179,7 @@
     this.validOutputSeen=false;
     this.currentTurnHadAudio=false;
     this.currentTurnHadValidOutput=false;
-    this.inputTurn="";
+    this.inputTurn="";this.voiceInputSeen=false;
     this.outputTurn="";
     this.textOutputSource="";
 
@@ -405,7 +405,7 @@
     this.interruptPending=true;
     this.interruptStopSeen=false;
     this.interruptInputSeen=false;
-    this.inputTurn="";
+    this.inputTurn="";this.voiceInputSeen=false;
     this.outputTurn="";
     this.currentTurnHadAudio=false;
     this.currentTurnHadValidOutput=false;
@@ -973,6 +973,7 @@
       }));
       if(trackAsLearnerInput||this.textOnly||this.options.trackTextTurns){
         this.inputTurn=text;
+        this.voiceInputSeen=false;
         if(this.options.onInputTranscript)this.options.onInputTranscript(text);
       }
       if(this.interruptPending)this.interruptInputSeen=true;
@@ -1157,7 +1158,7 @@
       var frame=c.queue.shift();c.frames.push(frame);
       c.queuedSamples-=frame.samples;c.samples+=frame.samples;added+=frame.samples;
     }
-    c.pending=true;this.inputTurn="";this.outputTurn="";
+    c.pending=true;this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";
     this.currentTurnHadValidOutput=false;this.currentTurnHadAudio=false;
     this._publishRollingCaption(attempt);
     attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
@@ -1196,11 +1197,12 @@
     c.pending=false;
     if(this.inputTurn.trim())c.source=this.inputTurn;
     if(!this.outputTurn.trim()){
-      this.inputTurn="";this._publishRollingCaption(attempt);
+      this.inputTurn="";this.voiceInputSeen=false;this._publishRollingCaption(attempt);
       this._terminal("error",new Error("Live 字幕未收到完整譯文"),"字幕翻譯未完成，已保留原文");return;
     }
     c.translation=this.outputTurn;
-    this.inputTurn="";this.outputTurn="";
+    if(this.inputTurn.trim()&&this.options.onVoiceExchange)this.options.onVoiceExchange();
+    this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";
     // Freeze completed older blocks at ten seconds of captured audio.
     if(c.samples>=160000){
       c.fixedSource=[c.fixedSource,c.source].filter(Boolean).join("\n\n");
@@ -1446,7 +1448,7 @@
         if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
       }
       if(final&&typeof final.text==="string"){
-        this.inputTurn="";
+        this.inputTurn="";this.voiceInputSeen=false;
         if(final.text.trim()){
           this.lastInputTranscriptAt=this._deps.now();this._markValidOutput(attempt,false);
           var segment={input:final.text,output:""};
@@ -1474,6 +1476,7 @@
 
     var input=server.inputTranscription||server.input_transcription;
     if(input&&input.text){
+      if(input.text.trim())this.voiceInputSeen=true;
       this.lastInputTranscriptAt=this._deps.now();
       this.inputTurn=mergeTranscript(this.inputTurn,input.text);
       if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
@@ -1546,7 +1549,7 @@
       // A tool-only, transcript-only or empty opening is not spoken audio.
       // Retry only after the server has ended that turn, never overlap replies.
       if(attempt.openingProtected&&!attempt.nextPassagePending&&this.options.requireOpeningAudio&&!this.openingSettled&&!this.interruptPending){
-        this.inputTurn="";
+        this.inputTurn="";this.voiceInputSeen=false;
         this.outputTurn="";
         this.currentTurnHadAudio=false;
         this.currentTurnHadValidOutput=false;
@@ -1569,7 +1572,7 @@
         this.outputTurn="";
         this.currentTurnHadAudio=false;
         this.currentTurnHadValidOutput=false;
-        if(!this.interruptInputSeen)this.inputTurn="";
+        if(!this.interruptInputSeen){this.inputTurn="";this.voiceInputSeen=false;}
         return;
       }
       if(this.outputWorkletNode){
@@ -1597,9 +1600,11 @@
         if(this.options.onTranscriptTurn)this.options.onTranscriptTurn(savedTurn,this.turns.slice());
       }
 
+      // Only server audio transcription plus a completed response can qualify.
+      if(!this.textOnly&&this.voiceInputSeen&&result.input.trim()&&result.output.trim()&&result.hasValidOutput&&(result.hadAudio||this.options.translationTargetLanguage)&&this.options.onVoiceExchange)this.options.onVoiceExchange();
       if(this.options.onTurnComplete)this.options.onTurnComplete(result);
 
-      this.inputTurn="";
+      this.inputTurn="";this.voiceInputSeen=false;
       this.outputTurn="";
       this.textOutputSource="";
       this.currentTurnHadAudio=false;
@@ -2142,7 +2147,7 @@
       // Retry the same selected BYOK model once on a fresh socket. No extra
       // model fallback and no automatic retry after a real opening or user turn.
       this.openingSent=false;
-      this.inputTurn="";
+      this.inputTurn="";this.voiceInputSeen=false;
       this.outputTurn="";
       this.currentTurnHadAudio=false;
       this.currentTurnHadValidOutput=false;
@@ -2612,7 +2617,7 @@
     this.validOutputSeen=false;
     this.currentTurnHadAudio=false;
     this.currentTurnHadValidOutput=false;
-    this.inputTurn="";
+    this.inputTurn="";this.voiceInputSeen=false;
     this.outputTurn="";
     this.textOutputSource="";
     this.turns=[];
@@ -2670,7 +2675,7 @@
     this._state("connecting");
     this._status("正在切換翻譯方向…");
     this.preSetupFrames=[];this.preSetupSamples=0;
-    this.inputTurn="";this.outputTurn="";this.textOutputSource="";
+    this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
     this.turns=[];this.completedTurns=0;this.attemptsUsed=0;
     this.validOutputSeen=false;this.currentTurnHadValidOutput=false;this.currentTurnHadAudio=false;
     this.resumptionHandle="";this.resumeAttempts=0;this.recoveryStarted=false;
