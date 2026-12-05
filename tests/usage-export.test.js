@@ -12,10 +12,10 @@ const css=read("web-spa/src/analytics/usage-dashboard.css");
 
 function compilePure(){
  const source=stripTypeScriptTypes(utilSource,{mode:"strip"}).replace(/\bexport (const|function)\b/g,"$1");
- const names=["buildUsageExport","usageExportFilename","usageExportCsv","usageExportSummary"];
+ const names=["buildUsageExport","usageExportFilename","usageExportCsv","usageExportSummary","voiceUsageRate"];
  return new Function(source+"\nreturn {"+names.join(",")+"};")();
 }
-const {buildUsageExport,usageExportFilename,usageExportCsv,usageExportSummary}=compilePure();
+const {buildUsageExport,usageExportFilename,usageExportCsv,usageExportSummary,voiceUsageRate}=compilePure();
 function fixture(){
  const secrets={authorization:"LEAK_AUTH",token:"LEAK_TOKEN",cookie:"LEAK_COOKIE",jwt:"LEAK_JWT",visitorId:"LEAK_VISITOR",sessionId:"LEAK_SESSION",email:"LEAK_EMAIL",ip:"LEAK_IP"};
  const rows=[
@@ -83,8 +83,17 @@ test("copy summary includes every requested aggregate, both entry clicks and tra
  const {data,secrets}=fixture();
  const payload=buildUsageExport(data,7,{id:"all",label:"所有有效互動"},[{day:"2026-11-12",count:12}],12);
  const summary=usageExportSummary(payload);
- for(const text of ["最近 7 天","產生時間","有效使用瀏覽器","真的聊過天","有效對話次數","網站開啟次數","Journey","opened=50","returned=11","聊天漏斗","完成有效雙向對話=12","home_entry_click","voice=12","friend=20","2026-11-12:12","未分開追蹤","一般文字聊天","不含 Android","類別篩選","平台分布","android_shell"]){assert.ok(summary.includes(text),text)}
+ for(const text of ["最近 7 天","產生時間","有效使用瀏覽器","AI 語音使用瀏覽器：12","AI 語音轉換率：24.00%","網站訪客瀏覽器：50","Journey","opened=50","returned=11","聊天漏斗","完成有效雙向對話=12","home_entry_click","voice=12","friend=20","2026-11-12:12","未分開追蹤","一般文字聊天","不含 Android","類別篩選","平台分布","android_shell"]){assert.ok(summary.includes(text),text)}
+ assert.doesNotMatch(summary,/真的聊過天：|有效對話次數：|網站開啟次數：/);
  for(const leak of Object.values(secrets)){assert.ok(!summary.includes(leak),leak)}
+});
+
+test("voice usage ratio uses period-wide browser totals and handles unavailable denominators",()=>{
+ assert.equal(voiceUsageRate(1,194),"0.52%");
+ assert.equal(voiceUsageRate(0,194),"0.00%");
+ assert.equal(voiceUsageRate(1,0),"—");
+ assert.equal(voiceUsageRate(1),"—");
+ assert.equal(voiceUsageRate(3,2),"150.00%");
 });
 
 test("CSV has only the 7/30 day period rows, fixed headers, and safe escaped values",()=>{

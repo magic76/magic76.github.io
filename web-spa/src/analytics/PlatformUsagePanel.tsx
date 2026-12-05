@@ -6,7 +6,7 @@ const names:Record<PlatformUsage["platform"],string>={
 const metrics=[
  {key:"opened",label:"開啟"},
  {key:"active",label:"有效使用"},
- {key:"chat",label:"完成雙向聊天"},
+ {key:"chat",label:"AI 語音使用"},
  {key:"gamesCompleted",label:"完成遊戲"},
  {key:"returned",label:"跨日回訪"}
 ] as const;

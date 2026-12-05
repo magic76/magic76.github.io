@@ -74,7 +74,8 @@ return Array.from({length:days+1},(_,i)=>{
 {loading?<section className="panel section" role="status">正在讀取匿名使用事件…</section>:
  error?<section className="panel section" role="alert"><strong>無法讀取使用資料</strong><p>{error}</p><p className="meta">請確認 Cloudflare Access、Analytics Engine Binding 與唯讀 Token，參考 docs/CREW_USAGE.md。</p></section>:
  data&&<>
-  <UsageOverviewCards data={data} rows={rows}/>
+  <UsageOverviewCards data={data}/>
+  <p className="usage-explain">AI 語音使用以已完成的 Live 雙向事件估計，舊版 Live 未區分鍵盤輸入；尚無有效雙向事件的功能不計入，單純連線不計入。</p>
   <section className="panel section" aria-label="每週有效學習瀏覽器">
    <div className="section-head"><h2>每週有效學習瀏覽器（WAL）</h2><small>最近 7 個完整台灣日期 · 不受上方期間切換影響</small></div>
    <p><strong>{data.wal?num(data.wal.users):"暫無資料"}</strong>{data.wal?` · ${data.wal.start} ～ ${data.wal.end}`:""}</p>
