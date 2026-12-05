@@ -1,0 +1,296 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {createHash,createDecipheriv,randomUUID} from "node:crypto";
+import {normalizePaidModeBookFacts,paidModeParts,validatePaidModeChapters} from "../server/koolo-fortune-lab-core.mjs";
+import {
+ PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,PAID_BOOK_SKU,
+ TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
+ paidBookSeed,preparePaidBook,advancePaidBook,paidBookProgress,paidBookSections
+} from "../server/koolo-paid-book.mjs";
+import {safeReportContent,readFortuneReport,trackFortuneReportPdf} from "../server/koolo-fortune-reports.mjs";
+import {createProductOrder,productOrderNo} from "../server/koolo-newebpay-orders.mjs";
+import {publicBookConfig,publicBookCheckout} from "../server/koolo-fortune-book-checkout.mjs";
+import {writePaidEvent} from "../server/koolo-fortune-paid-analytics.mjs";
+import {newebpayConfig} from "../server/koolo-newebpay-payment.mjs";
+
+const COOKIE="a".repeat(43);
+const ID="12345678-1234-4234-9234-123456789012";
+const NOW=1765000000;
+const YEAR=new Date(Date.now()+8*3600*1000).getUTCFullYear();
+const SIGNS=["Aries 牡羊","Taurus 金牛","Gemini 雙子","Cancer 巨蟹","Leo 獅子","Virgo 處女","Libra 天秤","Scorpio 天蠍","Sagittarius 射手","Capricorn 摩羯","Aquarius 水瓶","Pisces 雙魚"];
+const NAK=["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha"];
+const DASHA=["Ketu","Venus","Sun","Moon","Mars","Rahu","Jupiter","Saturn","Mercury"];
+const load=name=>readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8");
+const hash=value=>createHash("sha256").update(value).digest("hex");
+
+function tarotFacts(){
+ return {lifePathNumber:7,lifePathDisplay:"7",personalityCardNumber:7,personalityCardName:"戰車",
+  soulCardNumber:2,soulCardName:"女祭司",attitudeNumber:3,personalYearCalendarYear:YEAR,
+  personalYear:5,personalYearCardName:"教皇",pinnacles:[7,4,11,6],
+  pinnacleTiming:["0–32歲","33–41歲","42–50歲","51歲後"],challenges:[1,2,3,4]};
+}
+function vedicFacts(){
+ const planetHouses=[5,4,6,7,8,9,10,11,12];
+ const planets=DASHA.map((name,i)=>({name,sign:SIGNS[planetHouses[i]-1],house:planetHouses[i],
+  nakshatra:NAK[i],pada:(i%4)+1,retrograde:i===2||i>=6}));
+ const houses=SIGNS.map((sign,i)=>({house:i+1,sign,planets:planets.filter(p=>p.house===i+1).map(p=>p.name)}));
+ const dasha=(lord,start,end,startAge,endAge,extra={})=>({lord,startDate:start,endDate:end,startAge,endAge,...extra});
+ return {lagnaSign:SIGNS[0],lagnaNakshatra:"Ashwini",moonSign:SIGNS[3],moonNakshatra:"Pushya",sunSign:SIGNS[4],
+  planets,houses,currentMahadasha:dasha("Jupiter","2024-01-01","2040-01-01",30,46,{durationYears:16}),
+  currentAntardasha:dasha("Saturn","2025-01-01","2027-01-01",31,33,{mahadashaLord:"Jupiter"}),
+  importantPeriods:[
+   dasha("Saturn","2027-01-01","2029-01-01",33,35,{mahadashaLord:"Jupiter"}),
+   dasha("Mercury","2029-01-01","2031-01-01",35,37,{mahadashaLord:"Saturn"}),
+   dasha("Ketu","2031-01-01","2033-01-01",37,39,{mahadashaLord:"Mercury"}),
+   dasha("Venus","2033-01-01","2035-01-01",39,41,{mahadashaLord:"Ketu"})
+  ],
+  mahadashaTimeline:DASHA.map((lord,i)=>dasha(lord,String(2000+i*9)+"-01-01",String(2009+i*9)+"-01-01",i*9,(i+1)*9,{durationYears:9}))
+ };
+}
+function baziFacts(){
+ const gan="甲乙丙丁戊己庚辛壬癸",zhi="子丑寅卯辰巳午未申酉戌亥";
+ return {fourPillars:"甲子 乙丑 丙寅 丁卯",dayMaster:"丙",dayMasterElement:"火",strength:"中和",
+  weighted:{木:4,火:3,土:2,金:1,水:2},
+  counts:{resource:3,output:1,officer:2,directWealth:1,indirectWealth:2},
+  luck:{ganZhi:"庚午"},luckPillars:[{ganZhi:"庚午",startYear:YEAR-1,endYear:YEAR+8}],
+  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,n=((year-4)%60+60)%60;return {
+   year,ganZhi:gan[n%10]+zhi[n%12],themes:["學習"],stemTenGod:"食神",luckPillar:"庚午"
+  }}),relations:["子午 六沖"]};
+}
+function chapterText(mode,part){
+ const anchors=mode==="tarot"?{
+  t01:"人格牌戰車與靈魂牌女祭司",t02:"生命道路 7",t03:"Pinnacle 7，年齡區間 0–32歲",
+  t04:"靈魂牌女祭司與態度數 3",t05:"生命道路 7 與 Pinnacle 4",t06:YEAR+" 年個人流年 5 教皇"
+ }:{
+  v01:"Lagna Aries 牡羊與 Ashwini",v02:"月亮 Cancer 巨蟹與 Pushya",
+  v03:"Sun Leo 獅子位於第5宮",v04:"Aries 牡羊、Cancer 巨蟹與 Leo 獅子",
+  v05:"Jupiter Mahadasha、Saturn Antardasha 與 Ketu",
+  v06:"第七宮 Libra 天秤與第十宮 Capricorn 摩羯"
+ };
+ const base="這段命盤線索提供一個理解自身節奏的角度，並不代表結果固定不變。當你把它放回工作、關係與日常選擇之中，可以看見不同需求如何互相影響。保留現實條件與個人決定，才能讓這份觀察真正有用。";
+ return anchors[part]+"。"+base+base;
+}
+function provider(mode,calls,{failPart="",delay=5}={}){
+ let active=0,maxActive=0;
+ const fetcher=async(url,req)=>{
+  assert.match(String(url),/gemini-4-hydrogen:generateContent/);
+  assert.equal(req.headers["x-goog-api-key"],"paid-fixture-key");
+  const body=JSON.parse(req.body);
+  assert.equal(body.generationConfig.thinkingConfig.thinkingLevel,"LOW");
+  const prompt=body.contents[0].parts[0].text;
+  const part=paidModeParts(mode).find(id=>prompt.includes("（"+id+"）"));
+  assert.ok(part,"prompt must identify the exact paid book chapter");
+  calls.push(part);active++;maxActive=Math.max(maxActive,active);
+  await new Promise(resolve=>setTimeout(resolve,delay));
+  active--;
+  if(part===failPart)return new Response("chapter denied",{status:400});
+  return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:chapterText(mode,part)}]}}]});
+ };
+ return {fetcher,get maxActive(){return maxActive}};
+}
+function makeD1(sql){
+ return {
+  prepare(query){
+   let args=[];
+   const statement={
+    bind(...values){args=values;return statement},
+    async first(){return sql.prepare(query).get(...args)||null},
+    async all(){return {results:sql.prepare(query).all(...args)}},
+    async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}}},
+    execute(){
+     if(/^\s*SELECT\b/i.test(query))return {results:sql.prepare(query).all(...args)};
+     return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}};
+    }
+   };
+   return statement;
+  },
+  async batch(statements){
+   sql.exec("BEGIN");
+   try{const result=statements.map(statement=>statement.execute());sql.exec("COMMIT");return result}
+   catch(error){sql.exec("ROLLBACK");throw error}
+  }
+ };
+}
+function setup({withMigration=true}={}){
+ const sql=new DatabaseSync(":memory:");
+ sql.exec("PRAGMA foreign_keys=ON");
+ sql.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users VALUES ('u1'),('u2'); CREATE TABLE crew_auth_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER)");
+ sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?)").run(hash(COOKIE),"u1",Math.floor(Date.now()/1000)+3600);
+ sql.exec(load("0006_fortune_paid_reports.sql"));
+ sql.exec(load("0008_voice_credit_wallet.sql"));
+ sql.exec(load("0092_unify_billing_orders.sql"));
+ sql.exec(load("0007_fortune_report_immutable_trigger.sql"));
+ if(withMigration)sql.exec(load("0095_fortune_report_modes.sql"));
+ const db=makeD1(sql);
+ return {sql,db};
+}
+function insertPending({sql,db,id=randomUUID(),sku,mode,facts,amount=sku.includes("admin-test")?10:99}){
+ sql.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,amount_twd,currency,provider,status,created_at,updated_at) VALUES (?,'u1','fortune_report',?,?,'TWD','newebpay','pending',?,?)")
+  .run(id,sku,amount,NOW,NOW);
+ const statement=preparePaidBook({db,orderId:id,userId:"u1",rawFacts:facts,productId:sku,mode,timestamp:NOW,strictAcceptance:sku.includes("admin-test")});
+ const result=statement.run();
+ assert.equal(result.meta.changes,1);
+ sql.prepare("UPDATE koolo_billing_orders SET status='paid',paid_at=?,updated_at=? WHERE id=?").run(NOW,NOW,id);
+ return id;
+}
+function paymentEnv(db,points=[]){
+ return {CREW_AUTH_DB:db,NEWEBPAY_MERCHANT_ID:"TESTMERCHANT",NEWEBPAY_HASH_KEY:"A".repeat(32),
+  NEWEBPAY_HASH_IV:"B".repeat(16),NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true",
+  KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(point){points.push(point)}}};
+}
+
+test("migration preserves existing BaZi reports, allows tarot/Vedic, and retains immutable ready snapshots",()=>{
+ const {sql}=setup({withMigration:false});
+ sql.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,amount_twd,currency,provider,status,created_at,updated_at,paid_at) VALUES ('bazi-order','u1','fortune_report','bazi-book-v2',99,'TWD','newebpay','paid',1,2,2)").run();
+ const original='{"sections":[{"title":"existing","body":"keep this exact content"}]}';
+ sql.prepare("INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at) VALUES ('bazi-order','bazi-order','u1','bazi','existing','ready','bazi-book28-v1',?,1,2)").run(original);
+ const before=sql.prepare("SELECT * FROM koolo_fortune_reports WHERE id='bazi-order'").get();
+ sql.exec(load("0095_fortune_report_modes.sql"));
+ const after=sql.prepare("SELECT * FROM koolo_fortune_reports WHERE id='bazi-order'").get();
+ assert.deepEqual(after,before);
+ for(const [mode,id] of [["tarot","tarot-order"],["vedic","vedic-order"]]){
+  sql.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,amount_twd,currency,provider,status,created_at,updated_at,paid_at) VALUES (?, 'u1','fortune_report',?,99,'TWD','newebpay','paid',1,2,2)").run(id,mode+"-life-book");
+  sql.prepare("INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at) VALUES (?,?, 'u1', ?, ?, 'ready', ?, ?,1,2)")
+   .run(id,id,mode,mode,mode+"-book-v1",'{"sections":[]}');
+ }
+ assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM koolo_fortune_reports").get().n,3);
+ assert.throws(()=>sql.prepare("INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,version,created_at,updated_at) VALUES ('bad','bazi-order','u1','unknown','bad','generating','x',1,1)").run());
+ assert.throws(()=>sql.prepare("UPDATE koolo_fortune_reports SET content_json='{}' WHERE id='bazi-order'").run(),/ready_report_immutable/);
+});
+
+test("paid-mode facts reject incomplete Tarot and Vedic charts and retain only derived fields",()=>{
+ const tarot=normalizePaidModeBookFacts(tarotFacts(),"tarot");
+ assert.equal(tarot.mode,"tarot");assert.equal(tarot.lifePathNumber,7);
+ assert.equal(normalizePaidModeBookFacts({...tarotFacts(),pinnacles:[1]},"tarot"),null);
+ const vedic=normalizePaidModeBookFacts(vedicFacts(),"vedic");
+ assert.equal(vedic.mode,"vedic");assert.equal(vedic.planets.length,9);assert.equal(vedic.houses.length,12);
+ assert.equal(normalizePaidModeBookFacts({...vedicFacts(),importantPeriods:[]},"vedic"),null);
+ assert.equal(normalizePaidModeBookFacts({...vedicFacts(),currentMahadasha:{lord:"Jupiter",startDate:"2026-02-30",endDate:"2027-01-01",startAge:30,endAge:31,durationYears:1}},"vedic"),null);
+ assert.equal(normalizePaidModeBookFacts({birthDate:"1985-07-06",birthTime:"04:10",name:"private"},"tarot"),null);
+ const seed=JSON.parse(paidBookSeed(tarotFacts(),"tarot"));
+ assert.equal(seed.version,TAROT_BOOK_VERSION);assert.equal(seed.mode,"tarot");
+ assert.equal("birthDate" in seed.facts,false);assert.equal("name" in seed.facts,false);
+});
+
+test("Tarot generation runs three Hydrogen chapters concurrently, checkpoints each success, and resumes without rewriting completed chapters",async()=>{
+ const {sql,db}=setup();
+ const id=insertPending({sql,db,sku:TAROT_PAID_BOOK_SKU,mode:"tarot",facts:tarotFacts()});
+ const points=[],env={KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}};
+ const calls=[],first=provider("tarot",calls,{failPart:"t02"});
+ const failed=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:first.fetcher});
+ assert.equal(failed.status,"failed");assert.equal(failed.progress.completed,2);assert.equal(failed.progress.total,6);
+ assert.equal(first.maxActive,3);
+ const retryCalls=[],retry=provider("tarot",retryCalls);
+ const partial=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:retry.fetcher});
+ assert.equal(partial.status,"generating");assert.equal(partial.progress.completed,5);assert.equal(partial.progress.busy,false);
+ assert.equal(retry.maxActive,3);
+ const finalCalls=[],final=provider("tarot",finalCalls);
+ const ready=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:final.fetcher});
+ assert.equal(ready.status,"ready");
+ assert.deepEqual(calls.sort(),["t01","t02","t03"].sort());
+ assert.deepEqual(retryCalls.sort(),["t02","t04","t05"].sort());
+ assert.deepEqual(finalCalls,["t06"]);
+ const row=sql.prepare("SELECT mode,status,version,content_json FROM koolo_fortune_reports WHERE id=?").get(id);
+ assert.equal(row.mode,"tarot");assert.equal(row.status,"ready");assert.equal(row.version,TAROT_BOOK_VERSION);
+ const content=safeReportContent(row.content_json,row.version,row.mode);
+ assert.equal(content.sections.length,6);assert.equal(content.sections[0].title,"核心性格");
+ assert.ok(validatePaidModeChapters("tarot",Object.fromEntries(paidModeParts("tarot").map((part,i)=>[part,chapterText("tarot",part)])),tarotFacts()));
+ const names=points.map(p=>p.blobs[0]);
+ assert.equal(names.filter(x=>x==="fortune_paid_generation_started").length,3);
+ assert.equal(names.filter(x=>x==="fortune_paid_generation_failed").length,1);
+ assert.equal(names.filter(x=>x==="fortune_paid_generation_completed").length,1);
+});
+
+test("Vedic paid book creates six validated chapters in two three-way batches and supports reader/PDF events",async()=>{
+ const {sql,db}=setup();
+ const id=insertPending({sql,db,sku:VEDIC_PAID_BOOK_SKU,mode:"vedic",facts:vedicFacts()});
+ const points=[],env={KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}};
+ const calls=[],batch=provider("vedic",calls);
+ const first=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:batch.fetcher});
+ assert.equal(first.status,"generating");assert.equal(first.progress.completed,3);assert.equal(batch.maxActive,3);
+ const nextCalls=[],next=provider("vedic",nextCalls);
+ const second=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:next.fetcher});
+ assert.equal(second.status,"ready");assert.equal(next.maxActive,3);
+ const row=sql.prepare("SELECT * FROM koolo_fortune_reports WHERE id=?").get(id);
+ const safe=safeReportContent(row.content_json,row.version,row.mode);
+ assert.equal(safe.sections.length,6);assert.equal(safe.sections[4].title,"大運 Dasha");
+ const cookieHash=hash(COOKIE);
+ const request=new Request("https://koolo.app/api/fortune/reports/"+id,{headers:{Cookie:"__Host-crew_session="+COOKIE}});
+ const detail=await readFortuneReport({request,params:{id},env:{CREW_AUTH_DB:db,ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}}});
+ assert.equal(detail.status,200);
+ const json=await detail.json();assert.equal(json.report.mode,"vedic");assert.equal(json.report.orderNo,productOrderNo(id));
+ const pdfRequest=new Request("https://koolo.app/api/fortune/reports/"+id+"/pdf",{method:"POST",headers:{Origin:"https://koolo.app",Cookie:"__Host-crew_session="+COOKIE}});
+ const pdf=await trackFortuneReportPdf({request:pdfRequest,params:{id},env:{CREW_AUTH_DB:db,ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}}});
+ assert.equal(pdf.status,204);
+ const events=points.map(p=>p.blobs[0]);
+ assert.ok(events.includes("fortune_paid_reader_opened"));assert.ok(events.includes("fortune_paid_pdf_downloaded"));
+ const pdfEvent=points.find(p=>p.blobs[0]==="fortune_paid_pdf_downloaded");
+ assert.equal(pdfEvent.blobs[2],"vedic");assert.equal(pdfEvent.blobs[6],productOrderNo(id));
+ assert.equal(pdfEvent.blobs[7],"public");assert.equal(pdfEvent.doubles[1],99);
+ assert.equal(cookieHash.length,64);
+});
+
+test("public NT$99 entry is off by default and enabled checkout stores only derived facts with analytics metadata",async()=>{
+ const {sql,db}=setup();
+ const disabled=await publicBookConfig({request:new Request("https://koolo.app/api/fortune/book-checkout?mode=tarot"),env:{}});
+ assert.equal(disabled.status,200);assert.deepEqual(await disabled.json(),{enabled:false,loggedIn:false});
+ const points=[],env=paymentEnv(db,points);
+ env.KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED="true";
+ const configRequest=new Request("https://koolo.app/api/fortune/book-checkout?mode=tarot",{headers:{Cookie:"__Host-crew_session="+COOKIE}});
+ const configResponse=await publicBookConfig({request:configRequest,env});
+ assert.deepEqual(await configResponse.json(),{enabled:true,loggedIn:true});
+ const id=randomUUID();
+ const body=new URLSearchParams({mode:"tarot",id,facts:JSON.stringify(tarotFacts())});
+ const request=new Request("https://koolo.app/api/fortune/book-checkout",{method:"POST",
+  headers:{Origin:"https://koolo.app",Cookie:"__Host-crew_session="+COOKIE,"Content-Type":"application/x-www-form-urlencoded"},
+  body});
+ const response=await publicBookCheckout({request,env});
+ assert.equal(response.status,201);
+ const order=sql.prepare("SELECT amount_twd,status,product_id FROM koolo_billing_orders WHERE id=?").get(id);
+ const report=sql.prepare("SELECT mode,status,version,content_json FROM koolo_fortune_reports WHERE id=?").get(id);
+ assert.equal(order.amount_twd,99);assert.equal(order.status,"pending");assert.equal(order.product_id,TAROT_PAID_BOOK_SKU);
+ assert.equal(report.mode,"tarot");assert.equal(report.status,"generating");assert.equal(report.version,TAROT_BOOK_VERSION);
+ assert.equal(JSON.parse(report.content_json).facts.birthDate,undefined);
+ const names=points.map(p=>p.blobs[0]);
+ for(const event of ["fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created","fortune_paid_checkout_redirect"])assert.ok(names.includes(event),event);
+ const purchase=points.find(p=>p.blobs[0]==="fortune_paid_purchase_click");
+ assert.equal(purchase.blobs[6],productOrderNo(id));assert.equal(purchase.blobs[7],"public");assert.equal(purchase.doubles[1],99);
+});
+
+test("admin Tarot and Vedic acceptance SKUs create NT$10 orders and return to the admin acceptance page",async()=>{
+ const {sql,db}=setup();
+ const points=[],env=paymentEnv(db,points),config=newebpayConfig(env);
+ for(const [mode,sku,facts,name] of [
+  ["tarot",TAROT_ACCEPTANCE_BOOK_SKU,tarotFacts(),"塔羅驗收命書"],
+  ["vedic",VEDIC_ACCEPTANCE_BOOK_SKU,vedicFacts(),"印度星盤驗收命書"]
+ ]){
+  const id=randomUUID();
+  const result=await createProductOrder({db,config,userId:"u1",id,
+   product:{id:sku,kind:"fortune_report",name,amountTwd:10},bookFacts:facts,timestamp:NOW,env});
+  assert.equal(result.status,"created");
+  const order=sql.prepare("SELECT amount_twd,status,product_id FROM koolo_billing_orders WHERE id=?").get(id);
+  const report=sql.prepare("SELECT mode,status FROM koolo_fortune_reports WHERE id=?").get(id);
+  assert.equal(order.amount_twd,10);assert.equal(order.status,"pending");assert.equal(order.product_id,sku);
+  assert.equal(report.mode,mode);assert.equal(report.status,"generating");
+  const decipher=createDecipheriv("aes-256-cbc",Buffer.from(config.key),Buffer.from(config.iv));
+  const trade=decipher.update(result.fields.TradeInfo,"hex","utf8")+decipher.final("utf8");
+  assert.equal(new URLSearchParams(trade).get("ClientBackURL"),"https://koolo.app/api/fortune/newebpay/product-checkout");
+ }
+ const adminEvents=points.filter(p=>["fortune_paid_order_created","fortune_paid_checkout_redirect"].includes(p.blobs[0]));
+ assert.equal(adminEvents.length,4);assert.ok(adminEvents.every(p=>p.blobs[7]==="admin_test"&&p.doubles[1]===10));
+});
+
+test("paid event records use the existing Analytics Engine dataset and keep order metadata out of chart/profile fields",()=>{
+ const points=[],env={ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}};
+ assert.equal(writePaidEvent(env,"fortune_paid_payment_success",{mode:"tarot",amountTwd:99,orderId:ID}),true);
+ assert.equal(writePaidEvent(env,"fortune_paid_payment_success",{mode:"invalid",amountTwd:99,orderId:ID}),false);
+ const point=points[0];
+ assert.deepEqual(point.indexes,[ID]);assert.equal(point.blobs[0],"fortune_paid_payment_success");
+ assert.equal(point.blobs[1],ID);assert.equal(point.blobs[2],"tarot");
+ assert.equal(point.blobs[4],"web");assert.equal(point.blobs[5],"tarot");
+ assert.equal(point.blobs[6],productOrderNo(ID));assert.equal(point.blobs[7],"public");
+ assert.deepEqual(point.doubles,[1,99]);
+ assert.equal(point.blobs.some(value=>String(value).includes("1985-07-06")),false);
+});
