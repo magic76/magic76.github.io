@@ -395,7 +395,7 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
  const book28=BOOK28_PARTS.includes(part),paidMode=modeParts.includes(part);
  // Only the explicitly opted-in internal 28-page lab can make one quality repair call.
  const canRepair=book28&&repairCompletedChapters!==undefined;
- const hydrogenLab=(book28||paidMode)&&model==="gemini-4-hydrogen";
+ const hydrogenLab=(canRepair||paidMode)&&model==="gemini-4-hydrogen";
  // Keep the legacy/paid deadline intact. The longer internal Hydrogen budget
  // covers the initial request and any existing bounded retries together.
  const limit=Math.max(10,Math.min(hydrogenLab?60000:30000,Number(timeoutMs)||(hydrogenLab?60000:28000)));
