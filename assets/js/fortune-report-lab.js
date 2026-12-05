@@ -386,7 +386,7 @@ function jumpExtendedPage(){
   text("print","列印／儲存為 PDF（28 頁）");
   var u=x.usage||{},m=x.metrics||{},models=Object.keys(m.models||{});
   text("meta","28 頁專屬命書 · "+(models.join(" / ")||x.model||"")+" · 輸入 "+(u.promptTokens||0)+" / 輸出 "+(u.outputTokens||0)+" tokens"+
-   (m.successfulElapsedMs?" · 成功頁生成約 "+Math.round(m.successfulElapsedMs/1000)+" 秒":"")+"（不含失敗請求的帳單成本）");
+   (m.successfulElapsedMs?" · 成功頁生成耗時合計 "+Math.round(m.successfulElapsedMs/1000)+" 秒":"")+"（不含失敗請求的帳單成本）");
   chooser.hidden=true;reportEl.hidden=false;reportEl.className="reader-open extended-report";
   readerIndex=0;readerGo(0);if(!openFlip())node("flipBook").hidden=true;window.scrollTo(0,0);
  }
@@ -441,8 +441,8 @@ function jumpExtendedPage(){
  window.scrollTo(0,0)
 }
 async function continueReport(id){
- // A single request creates at most one chapter; each chapter is committed to
- // D1 before the next starts. Reopening this report resumes from its checkpoint.
+ // Each request writes one legacy chapter or up to three book28 chapters.
+ // The server checkpoints each successful chapter; reopening resumes missing ones.
  var deadline=Date.now()+720000,completed=-1,total=7;
  while(Date.now()<deadline){
   var result;
@@ -469,8 +469,8 @@ async function continueReport(id){
   if(!step)throw Error("進度暫時無法確認，請從製作紀錄重新開啟，不會重複產生已完成章節。");
   completed=step.completed;total=step.total;
   say("已完成 "+completed+"／"+step.total+" 章。"+
-   (step.busy?"上一章正在寫作中…":
-    completed<step.total?"正在撰寫「"+(total===25?BOOK28_LABELS[completed][1]:CHAPTER_LABELS[completed])+"」，每章完成就會保存。":
+   (step.busy?(total===25?"本批章節正在寫作中…":"上一章正在寫作中…"):
+    completed<step.total?(total===25?"正在並行撰寫最多 3 章，完成即保存。":"正在撰寫「"+CHAPTER_LABELS[completed]+"」，每章完成就會保存。"):
     "正在整理完整命書…"));
   await new Promise(function(resolve){setTimeout(resolve,step.busy?2500:400)});
  }

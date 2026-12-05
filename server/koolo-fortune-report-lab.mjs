@@ -270,8 +270,8 @@ async function advanceLabReport(a,ctx,id,key){
  if(progress.lease&&Number(progress.lease.until)>Date.now())
   return reply({report:rowSummary(row)},202);
  const parts=reportParts(progress),book28=progress.version===BOOK28_PROGRESS;
- const part=parts.find(k=>typeof progress.chapters[k]!=="string");
- if(!part)return reply({error:"REPORT_INVALID"},409);
+ const batch=parts.filter(k=>typeof progress.chapters[k]!=="string").slice(0,book28?3:1);
+ if(!batch.length)return reply({error:"REPORT_INVALID"},409);
  const token=crypto.randomUUID();
  const reserved=JSON.stringify({...progress,lastFailure:null,lease:{token,until:Date.now()+45000}});
  const previous=row.content_json;
@@ -287,40 +287,76 @@ async function advanceLabReport(a,ctx,id,key){
   return latest&&existingReportResponse(latest)||reply({error:"UNAVAILABLE"},503);
  }
  const started=Date.now();
+ let checkpoint=reserved,failedPart=batch[0],firstFailure=null;
+ const activeLease=JSON.parse(reserved).lease;
+ // One existing report lease owns the entire bounded batch. Provider calls
+ // run concurrently; only this invocation serializes checkpoint writes.
+ // Each call sees the same already-completed chapters, never in-flight text.
+ const pending=new Map(batch.map(part=>[part,(async()=>{
+  const chapterStarted=Date.now();
+  try{
+   const result=await generateLabPart(progress.facts,part,
+    {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(book28?{repairCompletedChapters:progress.chapters}:{})});
+   return {part,result,elapsedMs:Date.now()-chapterStarted};
+  }catch(error){return {part,error:error instanceof Error?error:Error("GENERATION_FAILED")}}
+ })()]));
  try{
-  const result=await generateLabPart(progress.facts,part,
-   {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(book28?{repairCompletedChapters:progress.chapters}:{})});
-  const chapters={...progress.chapters,[part]:result.text};
-  const usage={promptTokens:Number(progress.usage?.promptTokens||0)+result.usage.promptTokens,
-   outputTokens:Number(progress.usage?.outputTokens||0)+result.usage.outputTokens};
-  const done=parts.every(k=>typeof chapters[k]==="string");
-  if(book28&&Object.values(progress.chapters).some(t=>t.trim()===result.text.trim()))throw Error("QUALITY_CHECK_FAILED");
-  if(done&&!(book28?validateBook28Chapters(chapters,progress.facts):validateLabChapters(chapters,progress.facts)))throw Error("QUALITY_CHECK_FAILED");
-  const actualModel=result.model||model,prior=progress.metrics?.models||{},previousModel=prior[actualModel]||{};
-  const metrics={successfulElapsedMs:(progress.metrics?.successfulElapsedMs||0)+Date.now()-started,models:{...prior,[actualModel]:{
-   promptTokens:(previousModel.promptTokens||0)+result.usage.promptTokens,
-   outputTokens:(previousModel.outputTokens||0)+result.usage.outputTokens}}};
-  const snapshot=JSON.stringify(done?
-   {version:book28?BOOK28_VERSION:"bazi-private-lab-v2",facts:progress.facts,chapters,...(book28?{metrics}:{})}:
-   {...progress,chapters,usage,...(book28?{metrics}:{}),lastFailure:null,lease:null});
-  if(snapshot.length>50000)throw Error("REPORT_TOO_LARGE");
-  const write=await a.db.prepare(
-   "UPDATE koolo_fortune_lab_reports SET status=?,model=?,content_json=?,prompt_tokens=?,output_tokens=?,updated_at=? "+
-   "WHERE id=? AND user_id=? AND status='generating' AND content_json=?"
-  ).bind(done?"ready":"generating",result.model||model,snapshot,usage.promptTokens,usage.outputTokens,
-   nowSec(),id,a.userId,reserved).run();
-  if(Number(write.meta?.changes)!==1){
-   const latest=await load();
-   return latest&&existingReportResponse(latest)||reply({error:"UNAVAILABLE"},503);
+  while(pending.size){
+   const item=await Promise.race(pending.values());
+   const {part,result,elapsedMs}=item;
+   pending.delete(part);
+   if(item.error){
+    if(!firstFailure){firstFailure=item.error;failedPart=part}
+    continue;
+   }
+   const chapters={...progress.chapters,[part]:result.text};
+   const done=parts.every(k=>typeof chapters[k]==="string");
+   // Also compare against peers saved earlier in this batch. Never persist
+   // duplicate prose, even when the parallel requests started together.
+   if((book28&&Object.values(progress.chapters).some(t=>t.trim()===result.text.trim()))||
+    (done&&!(book28?validateBook28Chapters(chapters,progress.facts):validateLabChapters(chapters,progress.facts)))){
+    if(!firstFailure){firstFailure=Error("QUALITY_CHECK_FAILED");failedPart=part}
+    continue;
+   }
+   const usage={promptTokens:Number(progress.usage?.promptTokens||0)+result.usage.promptTokens,
+    outputTokens:Number(progress.usage?.outputTokens||0)+result.usage.outputTokens};
+   const actualModel=result.model||model,prior=progress.metrics?.models||{},previousModel=prior[actualModel]||{};
+   // Sum successful per-page generation time, not wall-clock batch time.
+   const metrics={successfulElapsedMs:(progress.metrics?.successfulElapsedMs||0)+elapsedMs,models:{...prior,[actualModel]:{
+    promptTokens:(previousModel.promptTokens||0)+result.usage.promptTokens,
+    outputTokens:(previousModel.outputTokens||0)+result.usage.outputTokens}}};
+   const next={...progress,chapters,usage,...(book28?{metrics}:{}),lastFailure:null,lease:pending.size||firstFailure?activeLease:null};
+   const snapshot=JSON.stringify(done?
+    {version:book28?BOOK28_VERSION:"bazi-private-lab-v2",facts:progress.facts,chapters,...(book28?{metrics}:{})}:next);
+   if(snapshot.length>50000){
+    if(!firstFailure){firstFailure=Error("REPORT_TOO_LARGE");failedPart=part}
+    continue;
+   }
+   const write=await a.db.prepare(
+    "UPDATE koolo_fortune_lab_reports SET status=?,model=?,content_json=?,prompt_tokens=?,output_tokens=?,updated_at=? "+
+    "WHERE id=? AND user_id=? AND status='generating' AND content_json=?"
+   ).bind(done?"ready":"generating",actualModel,snapshot,usage.promptTokens,usage.outputTokens,
+    nowSec(),id,a.userId,checkpoint).run();
+   if(Number(write.meta?.changes)!==1){
+    // Ownership changed. Do not overwrite another invocation's progress or
+    // release its lease. Drain our bounded calls before returning.
+    await Promise.all(pending.values());
+    const latest=await load();
+    return latest&&existingReportResponse(latest)||reply({error:"UNAVAILABLE"},503);
+   }
+   checkpoint=snapshot;progress=next;
+   row={...row,status:done?"ready":"generating",model:actualModel,content_json:snapshot,
+    prompt_tokens:usage.promptTokens,output_tokens:usage.outputTokens};
+   console.info("[fortune-lab] chapter saved",JSON.stringify({part,elapsedMs,
+    model:actualModel,finishReason:result.finishReason,chapterChars:result.text.length,
+    promptTokens:result.usage.promptTokens,outputTokens:result.usage.outputTokens,
+    completed:parts.filter(k=>typeof chapters[k]==="string").length}));
   }
-  console.info("[fortune-lab] chapter saved",JSON.stringify({part,elapsedMs:Date.now()-started,
-   model:result.model||model,finishReason:result.finishReason,chapterChars:result.text.length,
-   promptTokens:result.usage.promptTokens,outputTokens:result.usage.outputTokens,
-   completed:parts.filter(k=>typeof chapters[k]==="string").length}));
-  const saved={...row,status:done?"ready":"generating",model:result.model||model,
-   content_json:snapshot,prompt_tokens:usage.promptTokens,output_tokens:usage.outputTokens};
-  return done?reply({report:readyReport(saved)},201):reply({report:rowSummary(saved)},202);
+  if(firstFailure)throw firstFailure;
+  return row.status==="ready"?reply({report:readyReport(row)},201):reply({report:rowSummary(row)},202);
  }catch(e){
+  // Other calls must settle before releasing this batch lease.
+  await Promise.all(pending.values());
   // Classify without recording the prompt, birth chart, raw upstream response,
   // user identifier or API key. A failed chapter stays resumable by this owner.
   const reason=e instanceof Error?e.message:"";
@@ -342,10 +378,10 @@ async function advanceLabReport(a,ctx,id,key){
    const result=await a.db.prepare(
     "UPDATE koolo_fortune_lab_reports SET status='failed',content_json=?,updated_at=? "+
     "WHERE id=? AND user_id=? AND status='generating' AND content_json=?"
-   ).bind(failedContent,nowSec(),id,a.userId,reserved).run();
+   ).bind(failedContent,nowSec(),id,a.userId,checkpoint).run();
    persisted=Number(result.meta?.changes)===1;
   }catch{/* Preserve the original classified error. */}
-  console.warn("[fortune-lab] chapter failed",JSON.stringify({part,code,elapsedMs:Date.now()-started,persisted}));
+  console.warn("[fortune-lab] chapter failed",JSON.stringify({part:failedPart,code,elapsedMs:Date.now()-started,persisted}));
   if(!persisted)return reply({error:"UNAVAILABLE",id},503);
   // This is an expected application-level *generation outcome*, not a broken
   // HTTP gateway. Return 200 with a typed failed report to avoid Cloudflare

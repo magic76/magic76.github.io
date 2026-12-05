@@ -375,27 +375,30 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
  assert.equal(r.status,202);let report=(await r.json()).report;assert.equal(report.progress.total,25);
  assert.equal(report.model,"gemini-4-hydrogen");
  const id=report.id;
- for(let i=0;i<2;i++)await post(db,ai,{action:"advance",reportId:id});
+ r=await post(db,ai,{action:"advance",reportId:id});report=(await r.json()).report;
+ assert.equal(report.status,"failed");assert.equal(report.progress.completed,2);
+ assert.deepEqual(Object.keys(JSON.parse(db.row.content_json).chapters).sort(),["p03","p04"]);
  // Simulate a pre-upgrade checkpoint; retain its original usage attribution.
  const old=JSON.parse(db.row.content_json);
  const previous=old.chapters;
  old.metrics.models["gemini-3.5-flash"]=old.metrics.models["gemini-4-hydrogen"];
  delete old.metrics.models["gemini-4-hydrogen"];
  db.row.model="gemini-3.5-flash";db.row.content_json=JSON.stringify(old);
- r=await post(db,ai,{action:"advance",reportId:id});report=(await r.json()).report;
- assert.equal(report.status,"failed");assert.equal(report.progress.completed,2);
  fail=false;
- for(let i=2;i<6;i++){r=await post(db,ai,{action:"advance",reportId:id});assert.equal(r.status,202)}
- assert.equal(calls.filter(x=>x==="p08").length,2,"one bounded repair of page six");
- assert.equal((await r.json()).report.progress.completed,6);
- const savedSix=JSON.parse(db.row.content_json).chapters;
+ r=await post(db,ai,{action:"advance",reportId:id});assert.equal(r.status,202);
+ assert.equal((await r.json()).report.progress.completed,5);
+ const savedFive=JSON.parse(db.row.content_json).chapters;
  r=await post(db,ai,{action:"advance",reportId:id});report=(await r.json()).report;
- assert.equal(report.status,"failed");assert.equal(report.progress.completed,6);
+ assert.equal(report.status,"failed");assert.equal(report.progress.completed,7);
  assert.equal(report.progress.lastFailure,"QUALITY_CHECK_FAILED");
+ assert.equal(calls.filter(x=>x==="p08").length,2,"one bounded repair of page six");
  assert.equal(calls.filter(x=>x==="p09").length,2,"no unlimited quality retry");
- assert.deepEqual(JSON.parse(db.row.content_json).chapters,savedSix);
+ const partial=JSON.parse(db.row.content_json).chapters;
+ for(const [part,body] of Object.entries(savedFive))assert.equal(partial[part],body);
+ assert.ok(partial.p08&&partial.p10);assert.equal(partial.p09,undefined);
+ assert.equal(JSON.parse(db.row.content_json).lease,null);
  repairP09=true;
- for(let i=6;i<25;i++){r=await post(db,ai,{action:"advance",reportId:id});assert.equal(r.status,i===24?201:202)}
+ for(let i=7;i<25;i+=3){r=await post(db,ai,{action:"advance",reportId:id});assert.equal(r.status,i+3>=25?201:202)}
  report=(await r.json()).report;
  assert.equal(report.version,BOOK28_VERSION);assert.equal(Object.keys(report.chapters).length,25);
  assert.equal(report.facts.annual.length,5);assert.deepEqual(report.facts.luckPillars,pillars);
@@ -426,4 +429,55 @@ test("book28 quality repair is opt-in and never accepts an invalid answer or ret
  assert.equal(prompts.length,2);assert.match(prompts[1],/與其他已完成頁完全相同/);
  assert.notEqual(result.text,valid);
  assert.ok(result.text.length>=150&&result.text.length<=280);
+});
+
+test("book28 runs exactly three provider calls in parallel, saves early chapters under the same lease, and rejects concurrent duplicates",async()=>{
+ const real={...facts,luckPillars:[{ganZhi:"庚午",startYear:YEAR-2,endYear:YEAR+7}],
+  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,cycle=((year-4)%60+60)%60;return {year,ganZhi:"甲乙丙丁戊己庚辛壬癸"[cycle%10]+"子丑寅卯辰巳午未申酉戌亥"[cycle%12],themes:["學習"],luckPillar:"庚午",stemTenGod:"正印"}})};
+ const db=database(),calls=[],releases=new Map();
+ const valid=part=>("你在安排工作時可能會優先理解目標與分工，遇到新的選擇則傾向先整理手上的資源，再與其他人協調做法。").repeat(4)+part;
+ const ai=async(_url,opt)=>{
+  const prompt=JSON.parse(opt.body).contents[0].parts[0].text;
+  const part=BOOK28_PARTS.find(p=>prompt.includes("本次僅撰寫："+p+"。"));assert.ok(part);calls.push(part);
+  await new Promise(resolve=>releases.set(part,resolve));
+  const text=valid(part==="p05"?"p04":part);
+  return new Response(JSON.stringify({candidates:[{content:{parts:[{text}]},finishReason:"STOP"}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:160}}));
+ };
+ const start=await post(db,ai,{requestId:UUID,facts:real,pipeline:"book28"});
+ const id=(await start.json()).report.id;
+ const active=post(db,ai,{action:"advance",reportId:id});
+ const until=async(predicate)=>{for(let i=0;i<200&&!predicate();i++)await new Promise(resolve=>setTimeout(resolve,2));assert.ok(predicate(),"expected concurrent checkpoint")};
+ try{
+  await until(()=>releases.size===3);
+  assert.deepEqual(calls,["p03","p04","p05"]);
+  const lease=JSON.parse(db.row.content_json).lease;
+  releases.get("p04")();
+  await until(()=>Boolean(JSON.parse(db.row.content_json).chapters.p04));
+  const intermediate=JSON.parse(db.row.content_json);
+  assert.deepEqual(intermediate.lease,lease);
+  assert.deepEqual(Object.keys(intermediate.chapters),["p04"]);
+  const concurrent=await post(db,()=>{throw Error("busy report must not spend another request")},{action:"advance",reportId:id});
+  assert.equal(concurrent.status,202);assert.equal((await concurrent.json()).report.progress.busy,true);
+  assert.equal(calls.length,3);
+ }finally{
+  for(const release of releases.values())release();
+ }
+ const response=await active;assert.equal(response.status,200);
+ const failed=(await response.json()).report;
+ assert.equal(failed.status,"failed");assert.equal(failed.progress.completed,2);
+ assert.equal(failed.progress.lastFailure,"QUALITY_CHECK_FAILED");
+ const saved=JSON.parse(db.row.content_json);
+ assert.deepEqual(Object.keys(saved.chapters).sort(),["p03","p04"]);
+ assert.equal(saved.lease,null);
+ assert.equal(failed.usage.outputTokens,320);
+ const resumed=[];
+ const next=await post(db,async(_url,opt)=>{
+  const prompt=JSON.parse(opt.body).contents[0].parts[0].text;
+  const part=BOOK28_PARTS.find(p=>prompt.includes("本次僅撰寫："+p+"。"));resumed.push(part);
+  return new Response(JSON.stringify({candidates:[{content:{parts:[{text:valid(part)}]},finishReason:"STOP"}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:160}}));
+ },{action:"advance",reportId:id});
+ assert.equal(next.status,202);assert.deepEqual(resumed,["p05","p06","p07"]);
+ const restored=JSON.parse(db.row.content_json);
+ assert.equal(restored.chapters.p04,saved.chapters.p04);assert.equal(restored.chapters.p03,saved.chapters.p03);
+ assert.equal((await next.json()).report.progress.completed,5);
 });
