@@ -14,10 +14,51 @@ test("teacher voice and fortuneKind calls activate dedicated Live 4 auxiliary WS
  assert.match(page,/import \{useAuxiliaryLiveSession\} from "\.\.\/live\/useAuxiliaryLiveSession"/);
  assert.match(page,/useAuxiliaryLiveSession\(sessionActive,false,guestAuxiliaryToken\)/);
  assert.match(page,/const sessionActive=\["requesting-mic","connecting","listening","speaking","ending","reporting"\]/);
- assert.match(hook,/if\(!active\|\|textMode\|\|\(!guestToken&&!geminiKey\(\)\)return/);
+ assert.match(hook,/if\(!active\|\|textMode\|\|\(!guestToken&&!geminiKey\(\)\)\)return/);
  assert.match(hook,/startAuxiliarySession\(guestToken\)/);
  assert.match(hook,/return stopAuxiliarySession/);
  assert.match(page,/fortuneKind/);
+});
+
+test("auxiliary lifecycle starts only for an active voice call with BYOK or a guest grant and cleans up on transition",()=>{
+ const module={exports:{}},events=[];
+ let previous,cleanup,key="";
+ const react={useEffect(effect,deps){
+  if(previous&&deps.every((value,index)=>Object.is(value,previous[index])))return;
+  cleanup?.();previous=deps;cleanup=effect();
+ }};
+ const dependencies={
+  react,
+  "../lib/runtime":{geminiKey:()=>key},
+  "./secondLiveProvider":{
+   startAuxiliarySession:token=>events.push(["start",token]),
+   stopAuxiliarySession:()=>events.push(["stop"])
+  }
+ };
+ vm.runInNewContext(transformSync(hook,{loader:"ts",format:"cjs",target:"es2022"}).code,{
+  module,exports:module.exports,require:name=>dependencies[name]
+ });
+ const render=module.exports.useAuxiliaryLiveSession;
+ render(false,false,"guest-token"); // idle even if a token exists
+ render(true,true,"guest-token"); // text mode
+ render(true,false); // missing both credentials
+ assert.deepEqual(events,[]);
+ render(true,false,"guest-token");
+ render(true,false,"guest-token");
+ assert.deepEqual(events,[["start","guest-token"]],"one socket per unchanged active call");
+ render(false,false,"guest-token");
+ assert.deepEqual(events,[["start","guest-token"],["stop"]],"hangup closes the guest socket");
+ render(false,false);
+ key="byok-test";
+ render(true,true);
+ assert.equal(events.length,2,"BYOK cannot open a text-only call helper");
+ render(true,false);
+ render(true,false);
+ render(true,true);
+ assert.deepEqual(events,[["start","guest-token"],["stop"],["start",undefined],["stop"]]);
+ render(true,false);
+ cleanup?.();
+ assert.deepEqual(events,[["start","guest-token"],["stop"],["start",undefined],["stop"],["start",undefined],["stop"]],"unmount closes the active helper");
 });
 
 test("teacher and friend share streaming captions and separately generated turn-bound hints",()=>{
