@@ -16,7 +16,7 @@ test("translation and 2-3 suggestions are nested below their AI utterance",()=>{
  const original=list.indexOf("{turn.output.trim()}</p>"),translation=list.indexOf('{renderTranslation(turn.output?.trim()||""');
  assert.ok(original>=0&&translation>original,"translation follows AI text");
  assert.match(list,/\{renderSuggestions\(turn\.index\)\}/);
- assert.match(list,/suggestions\.slice\(0,3\)/);
+ assert.match(list,/replies\.slice\(0,3\)/);
  assert.match(list,/latestAiKey===key/);
 });
 test("suggestions are replaced, cleared on new Zoe output, and old transcript remains",()=>{
@@ -48,10 +48,10 @@ test("new and modified TSX remain below 26000 bytes",()=>{
 
 test("identical rerenders leave manual scroll intact; streaming follows only with no active gesture",()=>{
  const fragment=list.slice(list.indexOf(" const contentKey=JSON.stringify"),list.indexOf(" function onScroll("));
- const render=Function("completed","showCurrentInput","currentInput","showCurrentOutput","currentOutput","translationEnabled","needTranslation","translationRows","suggestionsEnabled","suggestions","scrollRef","followRef","useEffect","learningFeedback","visualReply","touchStart","autoTop","lastTop",fragment);
+ const render=Function("completed","showCurrentInput","currentInput","showCurrentOutput","currentOutput","translationEnabled","needTranslation","translationRows","suggestionsEnabled","suggestions","scrollRef","followRef","useEffect","learningFeedback","visualReply","touchStart","autoTop","lastTop","completedAssists",fragment);
  let writes=0,prior,top=100;const pane={scrollHeight:900,clientHeight:300,get scrollTop(){return top},set scrollTop(value){top=Math.min(value,600);writes++}};
  const follow={current:true},touch={current:null},auto={current:null},last={current:0};
- const run=(output,rows=[],revision="")=>render([{input:"Hi",output:"Hello"}],false,"",true,output,true,true,rows,true,[],{current:pane},follow,(effect,[key])=>{if(key!==prior){prior=key;effect()}},{},{revision},touch,auto,last);
+ const run=(output,rows=[],revision="")=>render([{input:"Hi",output:"Hello"}],false,"",true,output,true,true,rows,true,[],{current:pane},follow,(effect,[key])=>{if(key!==prior){prior=key;effect()}},{},{revision},touch,auto,last,undefined);
  run("First");assert.equal(writes,1);
  run("First");assert.equal(writes,1);
  top=550;touch.current=100;run("Second");assert.equal(writes,1,"finger owns scroll during streaming");
