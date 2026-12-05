@@ -24,7 +24,8 @@ export function publicBookConfig({request,env}){
  const c=config(env),active=enabled(env)&&c.ready&&c.enabled&&keyReady(env);
  const mode=new URL(request.url).searchParams.get("mode")||"";
  if(active&&["bazi","tarot","vedic"].includes(mode))writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:99});
- return json({enabled:active});
+ const auth=active?await fortuneReportOwner({request,env}):null;
+ return json({enabled:active,loggedIn:active&&!auth?.error});
 }
 export async function publicBookCheckout({request,env}){
  if(request.method!=="POST"||new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST)return plain("Not found",404);
