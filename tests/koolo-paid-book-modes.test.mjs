@@ -5,9 +5,8 @@ import {readFileSync} from "node:fs";
 import {createHash,createDecipheriv,randomUUID} from "node:crypto";
 import {normalizePaidModeBookFacts,paidModeParts,validatePaidModeChapters} from "../server/koolo-fortune-lab-core.mjs";
 import {
- PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,PAID_BOOK_SKU,
- TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
- paidBookSeed,preparePaidBook,advancePaidBook,paidBookProgress,paidBookSections
+ TAROT_BOOK_VERSION,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
+ paidBookSeed,preparePaidBook,advancePaidBook
 } from "../server/koolo-paid-book.mjs";
 import {safeReportContent,readFortuneReport,trackFortuneReportPdf} from "../server/koolo-fortune-reports.mjs";
 import {createProductOrder,productOrderNo} from "../server/koolo-newebpay-orders.mjs";
@@ -48,16 +47,6 @@ function vedicFacts(){
   ],
   mahadashaTimeline:DASHA.map((lord,i)=>dasha(lord,String(2000+i*9)+"-01-01",String(2009+i*9)+"-01-01",i*9,(i+1)*9,{durationYears:9}))
  };
-}
-function baziFacts(){
- const gan="甲乙丙丁戊己庚辛壬癸",zhi="子丑寅卯辰巳午未申酉戌亥";
- return {fourPillars:"甲子 乙丑 丙寅 丁卯",dayMaster:"丙",dayMasterElement:"火",strength:"中和",
-  weighted:{木:4,火:3,土:2,金:1,水:2},
-  counts:{resource:3,output:1,officer:2,directWealth:1,indirectWealth:2},
-  luck:{ganZhi:"庚午"},luckPillars:[{ganZhi:"庚午",startYear:YEAR-1,endYear:YEAR+8}],
-  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,n=((year-4)%60+60)%60;return {
-   year,ganZhi:gan[n%10]+zhi[n%12],themes:["學習"],stemTenGod:"食神",luckPillar:"庚午"
-  }}),relations:["子午 六沖"]};
 }
 function chapterText(mode,part){
  const anchors=mode==="tarot"?{
@@ -196,7 +185,7 @@ test("Tarot generation runs three Hydrogen chapters concurrently, checkpoints ea
  assert.equal(row.mode,"tarot");assert.equal(row.status,"ready");assert.equal(row.version,TAROT_BOOK_VERSION);
  const content=safeReportContent(row.content_json,row.version,row.mode);
  assert.equal(content.sections.length,6);assert.equal(content.sections[0].title,"核心性格");
- assert.ok(validatePaidModeChapters("tarot",Object.fromEntries(paidModeParts("tarot").map((part,i)=>[part,chapterText("tarot",part)])),tarotFacts()));
+ assert.ok(validatePaidModeChapters("tarot",Object.fromEntries(paidModeParts("tarot").map(part=>[part,chapterText("tarot",part)])),tarotFacts()));
  const names=points.map(p=>p.blobs[0]);
  assert.equal(names.filter(x=>x==="fortune_paid_generation_started").length,3);
  assert.equal(names.filter(x=>x==="fortune_paid_generation_failed").length,1);
