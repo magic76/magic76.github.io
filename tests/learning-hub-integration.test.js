@@ -48,7 +48,12 @@ test("learning hub exposes Japanese UI copy without changing study routes",()=>{
  assert.ok(section.includes("単語・フレーズ"));
  assert.ok(read("teacher/VocabularyPage.tsx").includes("間違えやすい英単語"));
  const debate=read("labs/AiTalkLabEntry.tsx");
- for(const label of ["2人のAIと会話","聞いてから会話に参加"])assert.ok(debate.includes(label),label);
+ const aiTalk=JSON.parse(read("i18n/locales/ja/lesson.json")).aiTalk;
+ assert.equal(aiTalk.title,"2人のAIと会話");
+ assert.equal(aiTalk.entryDesc,"聞いてから会話に参加");
+ assert.match(debate,/t\("aiTalk\.title",\{lng:locale\}\)/);
+ assert.match(debate,/t\("aiTalk\.entryDesc",\{lng:locale\}\)/);
+ assert.match(debate,/to="\/lab\/ai-talk"/);
  for(const [file,label] of [["TopicCourseMaterial.tsx","解答例を見る"],["EnglishScenariosPage.tsx","会話をすべて再生"],["ConfusingWordsPage.tsx","使い分け"],["SelfStudyQuiz.tsx","次の問題"],["WritingPracticePanel.tsx","セルフチェック"],["ReadingLibraryPage.tsx","この教材で音読する"]])assert.ok(read("teacher/"+file).includes(label),file);
 });
 
