@@ -36,8 +36,8 @@ export function safeReportContent(raw,version,mode){
  let value;try{value=JSON.parse(raw)}catch{return null}
  if(!value||typeof value!=="object"||!Array.isArray(value.sections)||value.sections.length<1)return null;
  const expectedMode=VERSION_MODE[version];
- const paid=Boolean(expectedMode);
- if(paid&&(mode!==expectedMode||value.sections.length!==paidBookPartsForMode(expectedMode).length))return null;
+ const paid=Boolean(expectedMode),actualMode=mode||expectedMode;
+ if(paid&&(actualMode!==expectedMode||value.sections.length!==paidBookPartsForMode(expectedMode).length))return null;
  if(!paid&&value.sections.length>20)return null;
  const parts=paid?paidBookPartsForMode(expectedMode):[];
  const sections=[];
