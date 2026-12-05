@@ -5,11 +5,17 @@ import {useTranslation} from "react-i18next";
 import "./purchasedReports.css";
 
 type BookProgress={completed:number;total:number;busy:boolean};
-type ReportItem={id:string;mode:"bazi";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;progress?:BookProgress};
-type ReportDetail={id:string;mode:"bazi";title:string;version:string;createdAt:number;sections:{title:string;body:string}[]};
+type ReportItem={id:string;mode:"bazi"|"tarot"|"vedic";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;amountTwd?:number;orderNo?:string;progress?:BookProgress};
+type ReportDetail={id:string;mode:"bazi"|"tarot"|"vedic";title:string;version:string;createdAt:number;amountTwd?:number;orderNo?:string;adminTest?:boolean;sections:{title:string;body:string}[]};
 type LoadState="loading"|"ready"|"login"|"unavailable"|"error";
 const dateLabel=(seconds:number,zh:boolean)=>Number.isFinite(seconds)&&seconds>0?
  new Date(seconds*1000).toLocaleDateString(zh?"zh-TW":"en-US"):"";
+const modeLabel=(mode:ReportItem["mode"],zh:boolean)=>({
+ bazi:zh?"八字深度命書":"BaZi life book",
+ tarot:zh?"塔羅生命靈數命書":"Tarot life-path book",
+ vedic:zh?"印度星盤命書":"Vedic chart book"
+})[mode];
+const isPaidBookVersion=(version:string)=>["bazi-book28-v1","tarot-life-number-v1","vedic-chart-v1"].includes(version);
 
 export function FortunePurchasedReportsPage(){
  const {i18n}=useTranslation();const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
@@ -77,7 +83,7 @@ export function FortunePurchasedReportsPage(){
   {resumeMessage&&<p role="status">{resumeMessage}</p>}
   {status==="ready"&&(items.length?<section className="fortune-purchases-list" aria-label={copy("已購買報告清單","Purchased report list")}>
    {items.map(item=><article className="panel fortune-purchases-item" key={item.id}>
-    <div><small>{dateLabel(item.createdAt,zh)} · {copy("八字深度報告","BaZi deep report")}</small><h2>{item.title}</h2>
+    <div><small>{dateLabel(item.createdAt,zh)} · {modeLabel(item.mode,zh)}{item.amountTwd?` · NT${item.amountTwd}`:""}</small><h2>{item.title}</h2>
      <p>{item.status==="ready"?copy("已完成 · 可隨時閱讀","Ready · Available anytime"):item.progress?copy("已完成 "+item.progress.completed+" / "+item.progress.total+" 章","Completed "+item.progress.completed+" / "+item.progress.total+" chapters"):item.status==="generating"?copy("報告製作中","Preparing your report"):copy("製作未完成，請聯絡客服協助","Preparation needs attention; please contact support")}</p>
      {item.progress&&<progress className="fortune-book-progress" max={item.progress.total} value={item.progress.completed} aria-label={copy("命書製作進度","Book progress")}/>}
      {item.progress&&<small>{copy("可離開此頁，下次繼續已保存的進度。","You can leave and resume saved progress later.")}</small>}
@@ -126,14 +132,35 @@ export function FortunePurchasedReportDetailPage(){
    <button type="button" className="btn secondary" onClick={()=>{setStatus("loading");setRevision(n=>n+1)}}>{copy("重試","Retry")}</button>
   </section>}
   {status==="missing"&&<section className="panel section fortune-purchases-message" role="alert"><h1>{copy("找不到這份報告","Report not found")}</h1><p>{copy("請確認使用購買時的帳號登入；已退款的報告無法繼續閱讀。","Check that you're signed into the purchasing account. Refunded reports are not available.")}</p></section>}
-  {status==="ready"&&report?.version==="bazi-book28-v1"&&<button className="btn secondary fortune-book-print" type="button" onClick={()=>window.print()}>{copy("列印／儲存 PDF","Print / save PDF")}</button>}
-  {status==="ready"&&report&&<article className={"fortune-purchases-document"+(report.version==="bazi-book28-v1"?" is-book28":"")}>
-   <header className="hero"><span className="kicker hero-context">{copy("八字深度報告","BAZI DEEP REPORT")} · {dateLabel(report.createdAt,zh)}</span><h1>{report.title}</h1></header>
-   {report.version==="bazi-book28-v1"&&<nav className="fortune-book-contents" aria-label={copy("目錄","Contents")}><h2>{copy("目錄","Contents")}</h2><ol>{report.sections.map((section,i)=><li key={i}><a href={"#book-chapter-"+i}>{section.title}</a></li>)}</ol></nav>}
-   {report.sections.map((section,i)=><section id={"book-chapter-"+i} className="panel section fortune-purchases-section" key={i}>
-    <h2>{section.title}</h2><p>{section.body}</p>
-   </section>)}
-   <p className="fortune-purchases-note">{copy("命理解讀僅供自我探索與娛樂參考，不取代專業建議。","Fortune content is for reflection and entertainment, not professional advice.")}</p>
-  </article>}
+  {status==="ready"&&report&&isPaidBookVersion(report.version)&&<button className="btn secondary fortune-book-print" type="button" onClick={async()=>{
+   try{await fetch("/api/fortune/reports/"+encodeURIComponent(report.id)+"/pdf",{method:"POST",credentials:"same-origin",cache:"no-store"})}catch{}
+   window.print();
+  }}>{copy("列印／儲存 PDF","Print / save PDF")}</button>}
+  {status==="ready"&&report&&(()=>{
+   const bazi=report.version==="bazi-book28-v1";
+   const modeBook=report.version==="tarot-life-number-v1"||report.version==="vedic-chart-v1";
+   const label=report.mode==="tarot"?copy("塔羅生命靈數","TAROT LIFE PATH"):report.mode==="vedic"?copy("印度星盤","VEDIC CHART"):copy("八字深度報告","BAZI DEEP REPORT");
+   return <article className={"fortune-purchases-document"+(bazi?" is-book28":"")+(modeBook?" is-mode-book":"")}>
+    {modeBook?<header className="fortune-book-cover">
+     <div className="fortune-book-cover-top"><span>KOOLO FORTUNE</span><span>PERSONAL EDITION</span></div>
+     <div className="fortune-book-cover-mark" aria-hidden="true">✦</div>
+     <span className="fortune-book-cover-kicker">{label}</span>
+     <h1>{report.title}</h1>
+     <p>{copy("為你整理的命盤觀察與人生主題","A personal reading of your chart and life themes")}</p>
+     <small>{dateLabel(report.createdAt,zh)}{report.orderNo?" · "+report.orderNo:""}</small>
+    </header>:<header className="hero"><span className="kicker hero-context">{label} · {dateLabel(report.createdAt,zh)}</span><h1>{report.title}</h1></header>}
+    {(bazi||modeBook)&&<nav className="fortune-book-contents" aria-label={copy("目錄","Contents")}><h2>{copy("目錄","Contents")}</h2><ol>{report.sections.map((section,i)=><li key={i}><a href={"#book-chapter-"+i}>{section.title}</a></li>)}</ol></nav>}
+    {report.sections.map((section,i)=><section id={"book-chapter-"+i} className="panel section fortune-purchases-section" key={i}>
+     <h2>{section.title}</h2><p>{section.body}</p>
+    </section>)}
+    {modeBook?<footer className="fortune-book-back-cover">
+     <div className="fortune-book-back-mark" aria-hidden="true">✦</div>
+     <span>KOOLO FORTUNE</span>
+     <h2>{copy("命盤提供線索，生活給出答案","A chart offers clues. Life gives the answers.")}</h2>
+     <p>{copy("每一段經歷，都讓你更靠近自己想成為的模樣。","Every experience brings you closer to the person you choose to become.")}</p>
+     <small>{copy("命理解讀僅供自我探索與娛樂參考，不取代專業建議。","For reflection and entertainment, not professional advice.")}</small>
+    </footer>:<p className="fortune-purchases-note">{copy("命理解讀僅供自我探索與娛樂參考，不取代專業建議。","Fortune content is for reflection and entertainment, not professional advice.")}</p>}
+   </article>;
+  })()}
  </main>;
 }
