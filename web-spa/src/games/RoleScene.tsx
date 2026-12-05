@@ -11,6 +11,7 @@ import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {trackUsageEvent} from "../analytics/usage";
 import type {RoleSceneSpec} from "./roleScenePlans";
 import {SceneRoleIcon} from "./SceneRoleIcon";
+import {drawSceneAccents} from "./sceneAccents.mjs";
 import "./roleScene.css";
 
 const sceneLanguages=TARGET_LANGUAGES.map(item=>({...item,spoken:item.code==="zh"?"Traditional Chinese (Taiwan)":item.spoken}));
@@ -76,7 +77,8 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
    if(ctx.state!=="running"||document.hidden)throw Error("Audio unavailable");
    const append=(name:string,text:string,cut=false)=>{if(run.current===current&&text.trim())setLines(old=>[...old,{speaker:name,text,cut}])};
    const model=await resolveAdminLiveModel()||useTeacherStore.getState().liveModel;
-   const selectedRoles=await Promise.all(spec.roles.map(async(role,index)=>({...role,voice:await resolveCharacterVoice((game==="nonsense"?"news:":"court:")+index,role.voice,model)}))) as typeof spec.roles;
+   const accents=drawSceneAccents(languageCode,spec.roles.length);
+   const selectedRoles=await Promise.all(spec.roles.map(async(role,index)=>({...role,voice:await resolveCharacterVoice((game==="nonsense"?"news:":"court:")+index,role.voice,model),personality:[role.personality,accents[index]].filter(Boolean).join(" ")}))) as typeof spec.roles;
     if(run.current!==current)return;
     if(document.hidden)throw Error("Audio unavailable");
     const live=new TalkSession({key,model,topic:spokenLanguage,roles:selectedRoles,scene:spec.scene,limitMs:LIMIT_MS},{
