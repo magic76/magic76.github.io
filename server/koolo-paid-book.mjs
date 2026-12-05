@@ -1,9 +1,9 @@
-// Paid book delivery. Each product uses the existing immutable report row,
-// chapter checkpoints, owner-scoped shelf and signed NewebPay order lifecycle.
+// Paid book delivery. Existing BaZi delivery remains one checkpointed chapter per request.
+// Tarot/Vedic use the same owner-scoped order, paid key, immutable report row and
+// bookshelf, with three independently checkpointed Hydrogen chapters per request.
 import {
  BOOK28_PARTS,book28PageTitle,normalizeBook28Facts,validateBook28Chapters,generateLabPart,
- TAROT_BOOK_PARTS,VEDIC_BOOK_PARTS,normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,
- validatePaidModeChapters
+ normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters
 } from "./koolo-fortune-lab-core.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 
@@ -26,9 +26,10 @@ const SKU_MODE={
 };
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const MAX_CONTENT=131072;
-const MODEL="gemini-3.5-flash";
+const BAZI_MODEL="gemini-3.5-flash";
+const MULTI_MODEL="gemini-4-hydrogen";
 const nowSec=()=>Math.floor(Date.now()/1000);
-const snapshot=value=>{const json=JSON.stringify(value);if(json.length>MAX_CONTENT)throw Error("BOOK_TOO_LARGE");return json;};
+const snapshot=value=>{const json=JSON.stringify(value);if(json.length>MAX_CONTENT)throw Error("BOOK_TOO_LARGE");return json};
 const placeholders=PAID_BOOK_SKUS.map(()=>"?").join(",");
 const scope="EXISTS (SELECT 1 FROM koolo_billing_orders o WHERE o.id=koolo_fortune_reports.order_id AND o.user_id=koolo_fortune_reports.user_id AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id IN ("+placeholders+") AND o.provider='newebpay')";
 const query="SELECT r.id,r.mode,r.status,r.version,r.content_json,o.product_id,o.amount_twd FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id WHERE r.id=? AND r.user_id=? AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id IN ("+placeholders+") AND o.provider='newebpay'";
@@ -47,8 +48,7 @@ export function paidBookSeed(rawFacts,mode="bazi"){
  if(!facts)return null;
  return snapshot({version:paidBookVersionForMode(mode),mode,facts,chapters:{},lease:null});
 }
-// Execute this statement in the SAME atomic batch as pending order creation.
-// A missing parent, duplicate report or failure must prevent the MPG form.
+// The report row and pending order must be inserted in the same atomic D1 batch.
 export function preparePaidBook({db,orderId,userId,rawFacts,productId,timestamp=nowSec(),strictAcceptance=false,mode}){
  const sku=productId||(strictAcceptance?ACCEPTANCE_BOOK_SKU:PAID_BOOK_SKU);
  const selectedMode=mode||paidBookModeForSku(sku);
@@ -67,21 +67,26 @@ export function preparePaidBook({db,orderId,userId,rawFacts,productId,timestamp=
  return db.prepare("INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at) SELECT id,id,user_id,?,?,'generating',?,?,?,? FROM koolo_billing_orders WHERE id=? AND user_id=? AND status='pending' AND product_kind='fortune_report' AND product_id=? AND provider='newebpay' ON CONFLICT(order_id) DO NOTHING")
   .bind(selectedMode,title,version,seed,timestamp,timestamp,orderId,userId,sku);
 }
-function storedFactsValid(p){
- if(p.mode==="bazi"){
-  return p.facts?.mode==="bazi"&&typeof p.facts.fourPillars==="string"&&Array.isArray(p.facts.annual)&&
-   p.facts.annual.length===5&&Array.isArray(p.facts.luckPillars);
+function storedFactsValid(f){
+ if(f?.mode==="bazi"){
+  // Do not re-normalize old BaZi snapshots against the current calendar year.
+  // A buyer may resume a five-year report after the year has changed.
+  return typeof f.fourPillars==="string"&&Array.isArray(f.annual)&&f.annual.length===5&&
+   Array.isArray(f.luckPillars)&&f.luckPillars.length>0;
  }
- return Boolean(normalizePaidModeBookFacts(p.facts,p.mode));
+ return Boolean(normalizePaidModeBookFacts(f,f?.mode));
 }
 function readProgress(raw){
  if(typeof raw!=="string"||raw.length>MAX_CONTENT)return null;
  let p;try{p=JSON.parse(raw)}catch{return null}
- const parts=paidBookPartsForMode(p?.mode);
- if(!parts.length||p?.version!==paidBookVersionForMode(p.mode)||!storedFactsValid(p)||
+ // Reports created before mode was added are BaZi by their immutable version.
+ const mode=p?.mode||(p?.version===PAID_BOOK_VERSION?"bazi":"");
+ const parts=paidBookPartsForMode(mode),version=paidBookVersionForMode(mode);
+ if(!parts.length||p?.version!==version||!p.facts||!storedFactsValid({...p.facts,mode})||
     !p.chapters||typeof p.chapters!=="object"||Array.isArray(p.chapters)||
     Object.entries(p.chapters).some(([k,v])=>!parts.includes(k)||typeof v!=="string"||v.trim().length<150||v.trim().length>280))return null;
- return p;
+ const facts={...p.facts,mode};
+ return {...p,mode,facts};
 }
 export function paidBookSections(p){
  const parts=paidBookPartsForMode(p?.mode);
@@ -95,7 +100,9 @@ export function paidBookProgress(raw){
  const parts=paidBookPartsForMode(p.mode);
  return {completed:parts.filter(k=>typeof p.chapters[k]==="string").length,total:parts.length,busy:Number(p.lease?.until)>Date.now()};
 }
-function outcome(status,p){return {status,...(p?{progress:paidBookProgress(snapshot(p))}:{})};}
+function outcome(status,p){return {status,...(p?{progress:paidBookProgress(snapshot(p))}:{})}}
+const analyticsFor=row=>({mode:String(row.mode),amountTwd:Number(row.amount_twd)||0,orderId:String(row.id),adminTest:isAcceptanceBookSku(row.product_id)});
+
 export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch}){
  if(!db||typeof userId!=="string"||!userId||typeof reportId!=="string"||!UUID.test(reportId))return {status:"not_found"};
  const load=()=>db.prepare(query).bind(reportId,userId,...PAID_BOOK_SKUS).first();
@@ -111,31 +118,82 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch}){
   if(typeof key!=="string"||!key.trim())return {status:"key_unavailable"};
   if(Number(p.lease?.until)>Date.now())return outcome("busy",p);
   const parts=paidBookPartsForMode(p.mode);
-  const part=parts.find(k=>typeof p.chapters[k]!=="string");
-  if(!part)return {status:"unavailable"};
-  const reserved=snapshot({...p,lease:{token:crypto.randomUUID(),until:Date.now()+45000}});
+  const missing=parts.filter(k=>typeof p.chapters[k]!=="string");
+  const batch=p.mode==="bazi"?missing.slice(0,1):missing.slice(0,3);
+  if(!batch.length)return {status:"unavailable"};
+  // Preserve the existing BaZi lease and one-page delivery. Multi-mode uses
+  // the approved three-way Hydrogen pipeline with a 60s budget per chapter.
+  const leaseMs=p.mode==="bazi"?45000:90000;
+  const reserved=snapshot({...p,lease:{token:crypto.randomUUID(),until:Date.now()+leaseMs}});
   if((await save("generating",reserved,row.content_json,row.version)).meta?.changes!==1)return {status:"busy"};
-  // Recheck paid ownership after acquiring the lease and before spending the key.
-  const owned=await load();if(!owned||owned.content_json!==reserved||owned.status!=="generating")return {status:"not_found"};
-  const analytics={mode:p.mode,amountTwd:Number(row.amount_twd)||0,orderId:row.id,adminTest:isAcceptanceBookSku(row.product_id)};
+  const owned=await load();
+  if(!owned||owned.content_json!==reserved||owned.status!=="generating")return {status:"not_found"};
+  const analytics=analyticsFor(row);
   writePaidEvent(env,"fortune_paid_generation_started",analytics);
-  try{
-   const result=await generateLabPart(p.facts,part,{key,model:MODEL,fetcher});
-   const chapters={...p.chapters,[part]:result.text};
-   if(Object.entries(p.chapters).some(([,v])=>v.trim()===result.text.trim()))throw Error("QUALITY_CHECK_FAILED");
-   const next={...p,chapters,lease:null};
-   const done=parts.every(k=>typeof chapters[k]==="string");
-   const sections=done?paidBookSections(next):null;
-   if(done&&!sections)throw Error("QUALITY_CHECK_FAILED");
-   const final=snapshot(done?{sections}:next);
-   if((await save(done?"ready":"generating",final,reserved,row.version)).meta?.changes!==1)return {status:"not_found"};
-   if(done)writePaidEvent(env,"fortune_paid_generation_completed",analytics);
-   return done?{status:"ready"}:outcome("generating",next);
-  }catch{
-   const failed={...p,lease:null};
-   if((await save("failed",snapshot(failed),reserved,row.version)).meta?.changes!==1)return {status:"not_found"};
-   writePaidEvent(env,"fortune_paid_generation_failed",analytics);
-   return outcome("failed",failed);
+
+  if(p.mode==="bazi"){
+   const part=batch[0];
+   try{
+    const result=await generateLabPart(p.facts,part,{key,model:BAZI_MODEL,fetcher});
+    const chapters={...p.chapters,[part]:result.text};
+    if(Object.values(p.chapters).some(v=>v.trim()===result.text.trim()))throw Error("QUALITY_CHECK_FAILED");
+    const next={...p,chapters,lease:null};
+    const done=BOOK28_PARTS.every(k=>typeof chapters[k]==="string");
+    const sections=done?paidBookSections(next):null;
+    if(done&&!sections)throw Error("QUALITY_CHECK_FAILED");
+    const final=snapshot(done?{sections}:next);
+    if((await save(done?"ready":"generating",final,reserved,row.version)).meta?.changes!==1)return {status:"not_found"};
+    if(done)writePaidEvent(env,"fortune_paid_generation_completed",analytics);
+    return done?{status:"ready"}:outcome("generating",next);
+   }catch{
+    const failed={...p,lease:null};
+    if((await save("failed",snapshot(failed),reserved,row.version)).meta?.changes!==1)return {status:"not_found"};
+    writePaidEvent(env,"fortune_paid_generation_failed",analytics);
+    return outcome("failed",failed);
+   }
   }
+
+  let progress={...p},progressRaw=reserved,writeQueue=Promise.resolve(),checkpointError=null;
+  const checkpoint=(part,text)=>{
+   const task=writeQueue.then(async()=>{
+    if(checkpointError)throw checkpointError;
+    if(Object.values(progress.chapters).some(v=>v.trim()===text.trim()))throw Error("QUALITY_CHECK_FAILED");
+    const next={...progress,chapters:{...progress.chapters,[part]:text}};
+    const raw=snapshot(next);
+    const result=await save("generating",raw,progressRaw,row.version);
+    if(result.meta?.changes!==1)throw Error("CHECKPOINT_CONFLICT");
+    progress=next;progressRaw=raw;
+   });
+   writeQueue=task.catch(error=>{checkpointError=error});
+   return task;
+  };
+  const tasks=await Promise.allSettled(batch.map(async part=>{
+   const result=await generateLabPart(p.facts,part,{key,model:MULTI_MODEL,timeoutMs:60000,fetcher});
+   await checkpoint(part,result.text);
+  }));
+  await writeQueue;
+  const failed=tasks.some(result=>result.status==="rejected")||Boolean(checkpointError);
+  if(failed){
+   const released={...progress,lease:null};
+   if((await save("failed",snapshot(released),progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
+   writePaidEvent(env,"fortune_paid_generation_failed",analytics);
+   return outcome("failed",released);
+  }
+  const done=parts.every(part=>typeof progress.chapters[part]==="string");
+  const sections=done?paidBookSections(progress):null;
+  if(done&&!sections){
+   const released={...progress,lease:null};
+   if((await save("failed",snapshot(released),progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
+   writePaidEvent(env,"fortune_paid_generation_failed",analytics);
+   return outcome("failed",released);
+  }
+  const released={...progress,lease:null};
+  const final=snapshot(done?{sections}:released);
+  if((await save(done?"ready":"generating",final,progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
+  if(done){
+   writePaidEvent(env,"fortune_paid_generation_completed",analytics);
+   return {status:"ready"};
+  }
+  return outcome("generating",released);
  }catch{return {status:"unavailable"}}
 }
