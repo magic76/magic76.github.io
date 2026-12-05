@@ -7,6 +7,9 @@ export async function translateCallSentence(sentence:string,source:string,target
  const id=source+"|"+target+"|"+sentence;
  const hit=cache.get(id);
  if(hit!==undefined){cache.delete(id);cache.set(id,hit);onText(hit);return hit}
+ const started=typeof performance==="undefined"?undefined:performance.now();
+ let firstText=false;
+ const measure=(stage:string)=>{if(started!==undefined)try{const name="koolo:voice:translation:"+stage;performance.clearMeasures(name);performance.measure(name,{start:started,end:performance.now()})}catch{/* optional timing */}};
  const body=(thinking:boolean)=>JSON.stringify({systemInstruction:{parts:[{text:"Translate only the actual spoken sentence from "+source+" into "+nativeLanguageName(target)+". Return only the translation; do not invent dialogue."+(target==="zh-TW"?" Use ONLY Traditional Chinese characters and Taiwan usage. NEVER use Simplified Chinese characters. Examples: 一个→一個, 从→從, 说→說.":"")}]},contents:[{role:"user",parts:[{text:sentence}]}],generationConfig:{temperature:0,maxOutputTokens:200,...(thinking?{thinkingConfig:{thinkingLevel:"minimal"}}:{})}});
  const request=async(thinking:boolean):Promise<{status:number;text:string}>=>{
   if(signal.aborted)throw new DOMException("Aborted","AbortError");
@@ -29,7 +32,7 @@ export async function translateCallSentence(sentence:string,source:string,target
     try{data=JSON.parse(payload)}catch{return}
     const parts=(data as {candidates?:Array<{content?:{parts?:Array<{text?:string}>}}>} ).candidates?.[0]?.content?.parts;
     const next=parts?.map(p=>p.text||"").join("")||"";
-    if(next){result+=next;onText(result)}
+    if(next){if(!firstText){firstText=true;measure("first-text")}result+=next;onText(result)}
    };
    for(;;){
     const {done,value}=await reader.read();if(done)break;
@@ -59,7 +62,7 @@ export async function translateCallSentence(sentence:string,source:string,target
    const value=response.text.trim();
    if(!value)throw new Error("failed");
    if(signal.aborted)throw new DOMException("Aborted","AbortError");
-   cache.set(id,value);if(cache.size>CACHE_LIMIT)cache.delete(cache.keys().next().value!);
+   measure("complete");cache.set(id,value);if(cache.size>CACHE_LIMIT)cache.delete(cache.keys().next().value!);
    return value;
   }catch(error){
    if(signal.aborted)throw error;
