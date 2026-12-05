@@ -74,7 +74,7 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
     <tbody>{recent.map((item,index)=><tr key={item.at+item.event+item.orderNo+index}>
      <td>{timeLabel(item.at)}</td>
      <td>{modeLabel(item.mode)} · {eventLabels[item.event]||item.event}</td>
-     <td>NT\${num(item.amountTwd)}</td>
+     <td>{"NT$"+num(item.amountTwd)}</td>
      <td>{item.orderNo||"—"}</td>
      <td>{item.audience==="admin_test"?"管理員驗收":"正式入口"}</td>
     </tr>)}</tbody>
