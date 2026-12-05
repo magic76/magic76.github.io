@@ -21,6 +21,7 @@ const events=new Set([
   "shorts_view","shorts_chat_click","shorts_conversation","shorts_hook_click","shorts_story_followup",
   "story_reading","story_narration","story_created",
   "fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_identity_shared","fortune_identity_feedback","fortune_identity_copy_link",
+  "fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created","fortune_paid_checkout_redirect","fortune_paid_payment_success","fortune_paid_payment_failed","fortune_paid_payment_canceled","fortune_paid_generation_started","fortune_paid_generation_completed","fortune_paid_generation_failed","fortune_paid_reader_opened","fortune_paid_pdf_downloaded",
   "gemini_key_missing","gemini_key_verified",
   "guest_trial_entry_view","guest_trial_unavailable","guest_trial_start_click","guest_trial_mic_denied","guest_trial_setup_failed",
   "guest_trial_voice_ready","guest_trial_voice_audio","guest_trial_voice_spoke","guest_trial_voice_exchange",
