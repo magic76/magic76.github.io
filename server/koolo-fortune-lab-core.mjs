@@ -196,7 +196,7 @@ export function labPartPrompt(f,part){
  ].join("\n");
 }
 
-export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=28000,repairCompletedChapters}){
+export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,repairCompletedChapters}){
  if(!PARTS.includes(part)&&!BOOK28_PARTS.includes(part))throw Error("INVALID_PART");
  const candidates=[model];
  if(/^gemini-2[.-]/.test(model))candidates.push("gemini-3.5-flash","gemini-3.5-flash-lite");
@@ -205,12 +205,15 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=
  const controller=new AbortController();
  // Split the overall budget between the primary model and a faster fallback.
  // A slow primary must not make the owner wait for a 20s failure just to retry.
- const limit=Math.max(10,Math.min(30000,Number(timeoutMs)||28000));
- const timer=setTimeout(()=>controller.abort(),limit);
- const started=Date.now();
  const book28=BOOK28_PARTS.includes(part);
  // Only the explicitly opted-in internal 28-page lab can make one quality repair call.
  const canRepair=book28&&repairCompletedChapters!==undefined;
+ const hydrogenLab=canRepair&&model==="gemini-4-hydrogen";
+ // Keep the legacy/paid deadline intact. The longer internal Hydrogen budget
+ // covers the initial request and any existing bounded retries together.
+ const limit=Math.max(10,Math.min(hydrogenLab?60000:30000,Number(timeoutMs)||(hydrogenLab?60000:28000)));
+ const timer=setTimeout(()=>controller.abort(),limit);
+ const started=Date.now();
  let repairHint="";
  try{
   for(let i=0;i<choices.length;i++){
@@ -222,7 +225,7 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=
    const cancel=()=>attemptController.abort();
    controller.signal.addEventListener("abort",cancel,{once:true});
    const attemptTimer=setTimeout(()=>attemptController.abort(),candidateLimit);
-   let response;
+   let response,data;
    try{
     // Retry one short-lived 429/5xx. Any long wait instead transfers to the
     // fallback candidate within the same HTTP request and D1 chapter lease.
@@ -243,6 +246,12 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=
      }
      break;
     }
+    // Keep abort propagation active until the provider response body is read.
+    if(response.ok){
+     if((response.headers?.get?.("content-type")||"").toLowerCase().includes("text/html"))throw Error("UPSTREAM_INVALID_RESPONSE");
+     try{data=await response.json()}catch{throw Error("UPSTREAM_INVALID_RESPONSE")}
+     if(attemptController.signal.aborted)throw Error("UPSTREAM_TIMEOUT");
+    }
    }catch(e){
     if(controller.signal.aborted)throw Error("UPSTREAM_TIMEOUT");
     if(attemptController.signal.aborted){
@@ -261,10 +270,6 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=
    }
    if(response.status===404&&hasFallback)continue;
    if(!response.ok)throw Error("UPSTREAM_"+response.status);
-   if((response.headers?.get?.("content-type")||"").toLowerCase().includes("text/html"))
-    throw Error("UPSTREAM_INVALID_RESPONSE");
-   let data;
-   try{data=await response.json()}catch{throw Error("UPSTREAM_INVALID_RESPONSE")}
    const candidateData=data.candidates?.[0];
    const finishReason=String(candidateData?.finishReason||"").slice(0,32);
    if(finishReason==="MAX_TOKENS")throw Error("UPSTREAM_TRUNCATED");

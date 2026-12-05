@@ -273,7 +273,7 @@ async function advanceLabReport(a,ctx,id,key){
  const batch=parts.filter(k=>typeof progress.chapters[k]!=="string").slice(0,book28?3:1);
  if(!batch.length)return reply({error:"REPORT_INVALID"},409);
  const token=crypto.randomUUID();
- const reserved=JSON.stringify({...progress,lastFailure:null,lease:{token,until:Date.now()+45000}});
+ const reserved=JSON.stringify({...progress,lastFailure:null,lease:{token,until:Date.now()+(book28?90000:45000)}});
  const previous=row.content_json;
  let lease;
  try{
