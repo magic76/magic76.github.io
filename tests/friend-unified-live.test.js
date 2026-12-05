@@ -5,7 +5,7 @@ const CrewLive=require("../crew-live.js");
 const read=path=>fs.readFileSync(path,"utf8");
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-test("unified friend keyboard and microphone reuse one Live socket and one transcript",async()=>{
+async function openLiveFixture(textOnly){
  const sockets=[];
  let micRequests=0;
  class Socket{
@@ -27,7 +27,7 @@ test("unified friend keyboard and microphone reuse one Live socket and one trans
  }
  const turns=[];
  const live=new CrewLive.Session({
-  textOnly:true,allowMicUpgrade:true,trackTextTurns:true,
+  textOnly,allowMicUpgrade:true,trackTextTurns:textOnly,voice:"Sadaltager",
   models:["gemini-3.8-live"],maxLiveAttempts:1,connectTimeoutMs:1000,
   deps:{
    WebSocket:Socket,getKey:()=>"test",
@@ -46,15 +46,20 @@ test("unified friend keyboard and microphone reuse one Live socket and one trans
  const socket=sockets[0];
  socket.open();socket.message({setupComplete:{}});
  await beginning;
+ return {live,socket,sockets,turns,micRequests:()=>micRequests};
+}
+
+test("unified friend keyboard and microphone reuse one Live socket and one transcript",async()=>{
+ const {live,socket,sockets,turns,micRequests}=await openLiveFixture(true);
  assert.equal(live.ready,true);
- assert.equal(micRequests,0,"text-first session must not request microphone");
+ assert.equal(micRequests(),0,"text-first session must not request microphone");
  assert.equal(live.sendText("Hello from keyboard"),true);
  assert.equal(socket.sent.some(m=>m.clientContent?.turns?.[0]?.parts?.[0]?.text==="Hello from keyboard"),true);
  socket.message({serverContent:{modelTurn:{parts:[{text:"Hi from Zoe"}]},turnComplete:true}});
  assert.equal(turns.at(-1)?.input,"Hello from keyboard");
  assert.equal(turns.at(-1)?.output,"Hi from Zoe");
  await live.enableMicrophone();
- assert.equal(micRequests,1);
+ assert.equal(micRequests(),1);
  assert.equal(sockets.length,1,"enable microphone must preserve the Live WS and transcript");
  assert.equal(live.textOnly,false);
  assert.equal(live.sendText("Second typed message"),true);
@@ -64,6 +69,30 @@ test("unified friend keyboard and microphone reuse one Live socket and one trans
  assert.equal(turns[1].input,"Second typed message");
  assert.equal(live.getTranscript().length,2);
  await live.stop();
+});
+
+test("voice-first Fortune uses the same socket for PCM, typed questions while muted, and resumed speech",async()=>{
+ const {live,socket,sockets,turns,micRequests}=await openLiveFixture(false);
+ try{
+  assert.equal(live.ready,true);assert.equal(micRequests(),1);
+  const audio=()=>live.processor.onaudioprocess({inputBuffer:{getChannelData:()=>new Float32Array(2048).fill(.15)}});
+  audio();
+  assert.ok(socket.sent.some(m=>m.realtimeInput?.audio?.mimeType==="audio/pcm;rate=16000"));
+  socket.message({serverContent:{inputTranscription:{text:"我的事業如何？"},outputTranscription:{text:"先看命盤。"},turnComplete:true}});
+  assert.equal(turns.at(-1)?.input,"我的事業如何？");
+  live.setMicMuted(true);
+  const before=socket.sent.filter(m=>m.realtimeInput?.audio).length;
+  audio();assert.equal(socket.sent.filter(m=>m.realtimeInput?.audio).length,before);
+  assert.equal(live.sendText("請繼續解釋",true),true);
+  assert.ok(socket.sent.some(m=>m.clientContent?.turns?.[0]?.parts?.[0]?.text==="請繼續解釋"));
+  socket.message({serverContent:{outputTranscription:{text:"再說明下一項。"},turnComplete:true}});
+  assert.equal(turns.at(-1)?.input,"請繼續解釋");
+  live.setMicMuted(false);audio();
+  assert.ok(socket.sent.filter(m=>m.realtimeInput?.audio).length>before);
+  socket.message({serverContent:{inputTranscription:{text:"那家庭呢？"},outputTranscription:{text:"看家庭面向。"},turnComplete:true}});
+  assert.deepEqual(turns.map(t=>t.input),["我的事業如何？","請繼續解釋","那家庭呢？"]);
+  assert.equal(sockets.length,1);assert.equal(micRequests(),1);
+ }finally{await live.stop()}
 });
 
 test("friend route renders one composer and one shared caption timeline",()=>{
