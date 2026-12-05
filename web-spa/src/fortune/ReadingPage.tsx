@@ -1,4 +1,5 @@
 import {Arrow} from "../components/Arrow";
+import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import{useEffect,useRef,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{GeminiSetupNotice}from"../components/GeminiSetupNotice";import{useTranslation}from"react-i18next";import{Link,useNavigate,useSearchParams}from"react-router-dom";import{addHistory,ensureFortuneServices,geminiKey,setGeminiVerified,emitGeminiKeyChanged}from"../lib/runtime";import{BaZiTabs}from"./result/BaZiTabs";import{TarotTabs}from"./result/TarotTabs";import{VedicTabs}from"./result/VedicTabs";import{formatFortuneShareDate}from"./shareCard";import{FortuneProfileTools}from"./ProfileTools";import{FortuneYearHighlights}from"./YearHighlights";import{FortuneReadingOverview}from"./ReadingOverview";import type{FortuneMode,FortuneProfile,FortuneReading}from"./types";import{buildReportPrompt}from"./report";import{computeCurrentPhase}from"./currentPhase";import{FortuneSummaryCard}from"./FortuneSummaryCard";import{FortuneFollowUp}from"./FortuneFollowUp";import{isCurrentRequest,formatFortuneLocalDate,auditAiReading}from"./aiReading";import{resolveBirthOffset}from"./birthPlaceSearch";import{UI_LOCALE_CATALOG}from"../i18n/localeCatalog";import"./result/depth.css";import{FortuneDailyStrip}from"./FortuneDailyStrip";import{FortuneShareDialog}from"./FortuneShareDialog";
 import{FortunePriceInterest}from"./FortunePriceInterest";
 import{FortuneBaZiFreeSummary}from"./FortuneBaZiFreeSummary";
@@ -10,6 +11,17 @@ const AI_REPORT_CONFIG={maxOutputTokens:6500,timeoutMs:25000,textBudgetMs:25000,
 const AI_REPAIR_TIMEOUT_MS=12000;
 const copy:Record<FortuneMode,[string,string]>={bazi:["八字","看懂你的基本性格、做事方式，以及目前正走到哪一段。"],tarot:["塔羅生命靈數","從核心性格、人生主題與時間節奏，整理現在最值得看的重點。"],vedic:["印度星盤","從出生底盤、人生週期與目前行運，整理現在最值得看的重點。"]};
 const EMPTY:FortuneProfile={birthDate:"",birthTime:"",gender:"1",city:"",latitude:"",longitude:"",utcOffset:"",timeZoneId:"",aiStyle:"normal"};
+
+// Display-only preview: keep the existing Fortune Live authorization and billing unchanged.
+function AdminBaZiVoiceEntry({children}:{children:React.ReactNode}){
+ const [authorized,setAuthorized]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  void fetchAdminDisplayAccess().then(allowed=>{if(active)setAuthorized(allowed)}).catch(()=>{if(active)setAuthorized(false)});
+  return()=>{active=false};
+ },[]);
+ return authorized?<div className="fortune-conversation-actions">{children}</div>:null;
+}
 
 export function FortuneReadingPage(){
  const {t,i18n}=useTranslation("fortune");
@@ -91,6 +103,7 @@ export function FortuneReadingPage(){
  function ask(topic?:string){if(!reading)return;if(!geminiKey()){setShowAiSetup(true);window.requestAnimationFrame(()=>document.getElementById("fortune-ai-setup")?.scrollIntoView({behavior:"smooth",block:"center"}));return}if(topic){const topics:Record<string,string>={overview:"整體底盤",personality:"性格與天賦",career:"事業與職涯",wealth:"財富與資源",relationships:"感情與人際",family:"家庭與生活",currentCycle:"人生階段",longTerm:"長期節奏",keyYears:"重要年份",advice:"如何使用解讀"};localStorage.setItem("crew_fortune_live_prompt","請先針對這份已計算命盤的「"+(topics[topic]||topic)+"」主題做白話講解，說明實際命盤依據及傳統上的意義，不編造事件或機率。")}localStorage.setItem("crew_fortune_live_context",JSON.stringify(reading));nav("/fortune/live?from=reading")}
  const teacherReady=Boolean(geminiKey());
  const teacherAction=<button type="button" className="fortune-teacher-primary-action" onClick={()=>ask()}>{teacherReady?t("reading.askTeacherAction"):t("reading.askTeacherSetup")} <Arrow/></button>;
+ const teacherSetup=reading&&showAiSetup&&!geminiKey()?<div className="fortune-ai-entry-setup" id="fortune-ai-setup"><p>{t("reading.needKey")}</p><GeminiSetupNotice returnTo={"/fortune/reading?history="+encodeURIComponent(reading.id)}/></div>:null;
  const Result=reading?.mode==="bazi"?BaZiTabs:reading?.mode==="tarot"?TarotTabs:VedicTabs;
  const locale=i18n.resolvedLanguage||i18n.language;
  const labels=fortuneCopy(locale);
@@ -137,9 +150,10 @@ export function FortuneReadingPage(){
    <div className="fortune-conversation-actions">{teacherAction}</div>
    {aiStatus==="loading"&&<p className="fortune-ai-entry-status" role="status">{t("reading.aiLoadingDesc")}</p>}
    {aiStatus==="error"&&!reading!.ai&&<p className="fortune-ai-entry-error" role="alert">{t("reading.aiFailed")}</p>}
-   {showAiSetup&&!geminiKey()&&<div className="fortune-ai-entry-setup" id="fortune-ai-setup"><p>{t("reading.needKey")}</p><GeminiSetupNotice returnTo={"/fortune/reading?history="+encodeURIComponent(reading!.id)}/></div>}
+   {teacherSetup}
   </section>}
   {reading!.mode==="bazi"&&<FortuneBaZiFreeSummary result={reading!.result}/>}
+  {reading!.mode==="bazi"&&<AdminBaZiVoiceEntry>{teacherAction}{teacherSetup}</AdminBaZiVoiceEntry>}
   {reading!.mode==="bazi"&&<FortunePriceInterest readingId={reading!.id} key={reading!.id}/>}
   {reading!.mode==="bazi"&&<div className="fortune-early-share"><button className="btn secondary" type="button" onClick={()=>setShareOpen(true)}>{labels.share}</button></div>}
   {reading!.mode!=="bazi"&&<FortuneReadingOverview mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai={reading!.ai||""}/>}
