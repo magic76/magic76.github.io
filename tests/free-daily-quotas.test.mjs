@@ -190,3 +190,40 @@ test("voice restart keeps one personal grant, fixed deadline and global credenti
   assert.equal(sql.prepare("SELECT used FROM crew_guest_usage WHERE user_id=?").get(uid).used,1);
  }finally{globalThis.fetch=oldFetch;Date.now=oldNow;sql.close()}
 });
+
+test("teacher auxiliary uses two global slots, one personal grant, and the original deadline",async()=>{
+ const {env,sql,request,ticket}=setup(),oldFetch=globalThis.fetch,oldNow=Date.now;
+ let now=Date.parse("2026-11-24T12:00:00Z"),minted=0,failAux=false;const issued=[];
+ Date.now=()=>now;
+ globalThis.fetch=async(url,options)=>{
+  if(String(url).includes("siteverify"))return Response.json({success:true,hostname:"www.3sssi.com",action:"crew-guest-trial"});
+  const body=JSON.parse(options.body);issued.push(body);
+  if(failAux&&body.fieldMask.includes("systemInstruction"))return new Response("",{status:503});
+  return Response.json({name:"ephemeral-assist-"+(++minted)});
+ };
+ const voice=async(body={},ip)=>onRequestPost({request:request({challengeToken:"test-challenge-token",role:"teacher",teacherAuxiliary:true,...body},ip),env});
+ const total=()=>sql.prepare("SELECT used FROM crew_guest_voice_daily WHERE day=?").get(freeQuotaDay())?.used||0;
+ try{
+  sql.exec("UPDATE crew_free_quota_policy SET voice_cap=1");
+  assert.equal((await voice()).status,429);assert.equal(minted,0);
+  sql.exec("UPDATE crew_free_quota_policy SET voice_cap=100");
+  const first=await (await voice()).json();
+  assert.ok(first.auxiliaryToken);assert.notEqual(first.token,first.auxiliaryToken);
+  assert.equal(total(),2);assert.equal(sql.prepare("SELECT used FROM crew_guest_voice_usage").get().used,1);
+  assert.equal(issued[0].expireTime,issued[1].expireTime);
+  assert.equal(issued[1].uses,1);
+  assert.deepEqual(issued[1].bidiGenerateContentSetup.tools[0].functionDeclarations.map(t=>t.name),["deliver_translation","deliver_replies"]);
+  assert.match(issued[1].fieldMask,/systemInstruction,tools/);
+  now+=15000;
+  const resume=await (await voice()).json();
+  assert.equal(resume.resumeUntil,first.resumeUntil);assert.equal(resume.seconds,285);
+  assert.equal(issued[3].expireTime,issued[1].expireTime);assert.equal(total(),4);
+  assert.equal(sql.prepare("SELECT used FROM crew_guest_voice_usage").get().used,1);
+  failAux=true;
+  const member=await (await voice({authTicket:await ticket()})).json();
+  assert.ok(member.token);assert.equal(member.auxiliaryToken,undefined);
+  assert.equal(total(),5);assert.equal(sql.prepare("SELECT used FROM crew_guest_usage WHERE user_id=?").get(uid).used,1);
+  const friend=await (await voice({role:"friend"},"203.0.113.9")).json();
+  assert.ok(friend.token);assert.equal(friend.auxiliaryToken,undefined);assert.equal(total(),6);
+ }finally{globalThis.fetch=oldFetch;Date.now=oldNow;sql.close()}
+});

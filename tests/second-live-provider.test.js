@@ -32,7 +32,8 @@ test("friend call owns secondary session only while active and with a BYOK key",
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const captions=read("web-spa/src/friends/FriendCallCaptions.tsx");
  const hints=read("web-spa/src/live/useSuggestedReplies.ts");
- assert.match(lifecycle,/!active\|\|textMode\|\|!geminiKey\(\)/);
+ assert.match(lifecycle,/!active\|\|textMode\|\|\(!guestToken&&!geminiKey\(\)\)/);
+ assert.match(lifecycle,/startAuxiliarySession\(guestToken\)/);
  assert.match(lifecycle,/return stopAuxiliarySession/);
  assert.match(friend,/useAuxiliaryLiveSession\(active,false\)/);
  assert.match(captions,/translateWithProvider\(part\.source,source,nativeLanguage,onText,controller\.signal\)/);

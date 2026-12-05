@@ -5,7 +5,7 @@ import vm from "node:vm";
 import {transformSync} from "esbuild";
 
 // Execute the real TS provider module with only its network/clock dependencies replaced.
-function harness({mode="live-ws",startError=false,send,clock=false}={}){
+function harness({mode="live-ws",startError=false,send,clock=false,key="test-key"}={}){
  const sessions=[],timeouts=new Map();
  let nextTimer=0,httpTranslations=0,httpHints=0;
  const storage=new Map([["koolo_aux_live_provider",mode]]);
@@ -27,7 +27,7 @@ function harness({mode="live-ws",startError=false,send,clock=false}={}){
   return valid.length>=minReplies?valid.slice(0,3):[];
  };
  const dependencies={
-  "../lib/runtime":{ensureLive:async()=>{},geminiKey:()=>"test-key"},
+  "../lib/runtime":{ensureLive:async()=>{},geminiKey:()=>key},
   "./suggestReplies":{parseSuggestedReplies},
   "../friends/callTranslate":{translateCallSentence:fallback.translateCallSentence},
   "./replyHintText":{generateReplyHints:fallback.generateReplyHints}
@@ -179,4 +179,17 @@ test("closing the auxiliary rejects active and queued work",async()=>{
  h.api.startAuxiliarySession();const first=h.translate(),second=h.suggest();
  const a=assert.rejects(first,/closed/),b=assert.rejects(second,/closed/);await settle();h.api.stopAuxiliarySession();
  await Promise.all([a,b]);assert.ok(h.sessions[0].stops>0);assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+});
+
+test("guest auxiliary uses its one-use credential without BYOK and cannot re-redeem it",async t=>{
+ const h=harness({key:"",send:(session,prompt)=>{
+  const req=JSON.parse(prompt);
+  result(session,req,req.task==="translate"?{translation:"你好"}:{replies:[{text:"Hi",translation:"嗨"}]});
+ }});
+ h.api.startAuxiliarySession("ephemeral-auxiliary-test");t.after(()=>h.api.stopAuxiliarySession());
+ assert.equal(await h.translate(),"你好");assert.equal((await h.suggest()).length,1);
+ assert.equal(h.sessions.length,1);assert.equal(h.sessions[0].options.guestAccessToken,"ephemeral-auxiliary-test");
+ h.sessions[0].options.onTerminal();
+ await assert.rejects(h.suggest(),/credential spent/);
+ assert.equal(h.sessions.length,1);
 });

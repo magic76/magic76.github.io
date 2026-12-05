@@ -11,21 +11,21 @@ test("teacher call removes status dot from teacher avatar",()=>{
  assert.doesNotMatch(page,/className="live-presence-dot"/);
 });
 test("teacher generates two or three suggestions after a valid completed AI reply",()=>{
- assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage\}\)/);
+ assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage,guestAuxiliary:Boolean\(guestAuxiliaryToken\)\}\)/);
  assert.doesNotMatch(page,/onInputSpeech:replyHints\.onInputSpeech/);
  assert.match(page,/if\(_turn\.hasValidOutput&&_turn\.output\?\.trim\(\)\)replyHints\.generate\(completedTurns\)/);
  assert.match(page,/completedAssists=\{replyHints\.assists\}/);
  assert.match(page,/suggestionsEnabled=\{replyHints\.enabled\}/);
  assert.match(bubbles,/replies\.slice\(0,3\)/);
 });
-test("latest-only hints and guest gate stay intact",()=>{
+test("latest-only hints require a BYOK key or an authorized guest grant",()=>{
  assert.match(hook,/setAssists\(new Map\(\[\[id,\{replies\}\]\]\)\)/);
  assert.match(hook,/requestedTurns\.current\.has\(id\)/);
  assert.match(hook,/suggestWithProvider\(turns,language,nativeLanguage,controller\.signal\)/);
  assert.match(bubbles,/completedAssists\.get\(turns\[key\]\?\.id/);
  assert.match(hook,/!controller\.signal\.aborted&&activeRef\.current/);
  assert.match(hook,/pending\.current\?\.abort\(\)/);
- assert.match(hook,/if\(!activeRef\.current\|\|!geminiKey\(\)/);
+ assert.match(hook,/if\(!activeRef\.current\|\|\(!guestAuxiliary&&!geminiKey\(\)\)/);
  assert.match(session,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete\?/);
  assert.ok(Buffer.byteLength(page)<=26000);
 });
