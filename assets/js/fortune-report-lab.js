@@ -174,7 +174,7 @@ function selectCharts(){
    chart.appendChild(option);
   });
   chart.value="0";updateChartActions();
-  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。選擇命盤後可建立 NT$10 管理員真實付款驗收；AI 預覽按鈕僅適用八字。";
+  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。選擇命盤後可建立 NT$10 管理員真實付款驗收；八字 AI 生成僅適用八字；三種免 AI 樣板皆可直接預覽。";
  }catch(error){
   records=[];updateChartActions();
   node("chartStatus").textContent="讀取本機命盤失敗，請重新載入頁面或回到命理頁重新計算。";
