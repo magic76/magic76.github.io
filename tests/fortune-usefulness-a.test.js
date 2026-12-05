@@ -190,3 +190,35 @@ test("Live chart snapshot rejects stale/mismatched readings and preserves comput
  assert.ok(encoded.length<=16000);
  assert.doesNotMatch(encoded,/private-date|latitude|longRedundantProse/);
 });
+
+test("Live evidence keeps all computed years even when repetitive annual prose exceeds the prompt budget",()=>{
+ const {fortuneLiveEvidence}=loadPure("web-spa/src/fortune/aiReading.ts",["fortuneLiveEvidence"]);
+ const sandbox={window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,"features/fortune/bazi/calculator.js"),"utf8"),sandbox);
+ const {tenGod}=sandbox.window.CrewFortuneBaZi;
+ const stems="甲乙丙丁戊己庚辛壬癸",branches="子丑寅卯辰巳午未申酉戌亥";
+ // Synthetic evidence fixture, not a person's birth chart. Use the actual calculator's ten-god function.
+ const timeline=Array.from({length:17},(_,i)=>{
+  const year=2025+i,n=(year-4)%60,ganZhi=stems[n%10]+branches[n%12];
+  return {year,ganZhi,stemTenGod:tenGod("丙",ganZhi[0]),luckPillar:year<=2026?"甲申":"乙酉",branchTenGods:["正財"],themes:["財星／資源"],plainSummary:"重複說明".repeat(900),stemTenGodMeaning:"冗長解釋".repeat(400)};
+ });
+ const input={fourPillars:"甲子 乙丑 丙午 丁卯",dayMaster:"丙",dayMasterStrength:"偏強",balancingElements:["土","金"],annualTimeline:timeline,luckPillars:[{ganZhi:"甲申",startYear:2017,endYear:2026},{ganZhi:"乙酉",startYear:2027,endYear:2036}],wealthProfile:{wealthElement:"金"},birthDate:"private",note:"x".repeat(20000)};
+ const before=JSON.stringify(input),encoded=fortuneLiveEvidence(input),result=JSON.parse(encoded);
+ assert.ok(encoded.length<=16000);
+ assert.equal(JSON.stringify(input),before,"local calculation is not mutated");
+ assert.deepEqual(result.annualTimeline.map(x=>x.year),timeline.map(x=>x.year));
+ for(const key of ["year","ganZhi","stemTenGod","luckPillar","branchTenGods","themes"])assert.deepEqual(result.annualTimeline.map(x=>x[key]),timeline.map(x=>x[key]));
+ assert.deepEqual(result.annualTimeline.filter(x=>[2026,2027].includes(x.year)).map(x=>[x.year,x.ganZhi,x.stemTenGod,x.luckPillar]),[[2026,"丙午","比肩","甲申"],[2027,"丁未","劫財","乙酉"]]);
+ assert.deepEqual(result.balancingElements,input.balancingElements);
+ assert.deepEqual(result.wealthProfile,input.wealthProfile);
+ assert.doesNotMatch(encoded,/private|plainSummary|stemTenGodMeaning|重複說明/);
+ assert.ok(!result.annualTimeline.some(x=>x.year===2050));
+ const conflicting=JSON.parse(fortuneLiveEvidence({...input,annualTimeline:[timeline[1],{...timeline[1],ganZhi:"甲子"},timeline[2]]}));
+ assert.deepEqual(conflicting.annualTimeline.map(x=>x.year),[2027]);
+});
+test("selected BaZi snapshot cannot contradict its own four pillars",()=>{
+ const {selectedFortuneLiveReading}=loadPure("web-spa/src/fortune/aiReading.ts",["selectedFortuneLiveReading"]);
+ const base={id:"fixture",mode:"bazi",result:{fourPillars:"甲子 乙丑 丙午 丁卯",dayMaster:"丙",dayPillar:"丙午"}};
+ assert.deepEqual(selectedFortuneLiveReading(JSON.stringify(base),base.id),base);
+ for(const result of [{fourPillars:"未知"},{...base.result,dayMaster:"甲"},{...base.result,dayPillar:"丙子"},{...base.result,monthPillar:"乙卯"}])assert.equal(selectedFortuneLiveReading(JSON.stringify({...base,result}),base.id),null);
+});
