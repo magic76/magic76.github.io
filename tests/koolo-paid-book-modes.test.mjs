@@ -115,11 +115,11 @@ function setup({withMigration=true}={}){
  const db=makeD1(sql);
  return {sql,db};
 }
-function insertPending({sql,db,id=randomUUID(),sku,mode,facts,amount=sku.includes("admin-test")?10:99}){
+async function insertPending({sql,db,id=randomUUID(),sku,mode,facts,amount=sku.includes("admin-test")?10:99}){
  sql.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,amount_twd,currency,provider,status,created_at,updated_at) VALUES (?,'u1','fortune_report',?,?,'TWD','newebpay','pending',?,?)")
   .run(id,sku,amount,NOW,NOW);
  const statement=preparePaidBook({db,orderId:id,userId:"u1",rawFacts:facts,productId:sku,mode,timestamp:NOW,strictAcceptance:sku.includes("admin-test")});
- const result=statement.run();
+ const result=await statement.run();
  assert.equal(result.meta.changes,1);
  sql.prepare("UPDATE koolo_billing_orders SET status='paid',paid_at=?,updated_at=? WHERE id=?").run(NOW,NOW,id);
  return id;
@@ -165,7 +165,7 @@ test("paid-mode facts reject incomplete Tarot and Vedic charts and retain only d
 
 test("Tarot generation runs three Hydrogen chapters concurrently, checkpoints each success, and resumes without rewriting completed chapters",async()=>{
  const {sql,db}=setup();
- const id=insertPending({sql,db,sku:TAROT_PAID_BOOK_SKU,mode:"tarot",facts:tarotFacts()});
+ const id=await insertPending({sql,db,sku:TAROT_PAID_BOOK_SKU,mode:"tarot",facts:tarotFacts()});
  const points=[],env={KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}};
  const calls=[],first=provider("tarot",calls,{failPart:"t02"});
  const failed=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:first.fetcher});
@@ -185,7 +185,7 @@ test("Tarot generation runs three Hydrogen chapters concurrently, checkpoints ea
  assert.equal(row.mode,"tarot");assert.equal(row.status,"ready");assert.equal(row.version,TAROT_BOOK_VERSION);
  const content=safeReportContent(row.content_json,row.version,row.mode);
  assert.equal(content.sections.length,6);assert.equal(content.sections[0].title,"核心性格");
- assert.ok(validatePaidModeChapters("tarot",Object.fromEntries(paidModeParts("tarot").map(part=>[part,chapterText("tarot",part)])),tarotFacts()));
+ assert.ok(validatePaidModeChapters("tarot",Object.fromEntries(paidModeParts("tarot").map(part=>[part,chapterText("tarot",part)])),normalizePaidModeBookFacts(tarotFacts(),"tarot")));
  const names=points.map(p=>p.blobs[0]);
  assert.equal(names.filter(x=>x==="fortune_paid_generation_started").length,3);
  assert.equal(names.filter(x=>x==="fortune_paid_generation_failed").length,1);
@@ -194,7 +194,7 @@ test("Tarot generation runs three Hydrogen chapters concurrently, checkpoints ea
 
 test("Vedic paid book creates six validated chapters in two three-way batches and supports reader/PDF events",async()=>{
  const {sql,db}=setup();
- const id=insertPending({sql,db,sku:VEDIC_PAID_BOOK_SKU,mode:"vedic",facts:vedicFacts()});
+ const id=await insertPending({sql,db,sku:VEDIC_PAID_BOOK_SKU,mode:"vedic",facts:vedicFacts()});
  const points=[],env={KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}};
  const calls=[],batch=provider("vedic",calls);
  const first=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:batch.fetcher});

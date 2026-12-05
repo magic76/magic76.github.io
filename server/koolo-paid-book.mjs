@@ -153,7 +153,7 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch}){
    }
   }
 
-  let progress={...p},progressRaw=reserved,writeQueue=Promise.resolve(),checkpointError=null;
+  let progress=JSON.parse(reserved),progressRaw=reserved,writeQueue=Promise.resolve(),checkpointError=null;
   const checkpoint=(part,text)=>{
    const task=writeQueue.then(async()=>{
     if(checkpointError)throw checkpointError;

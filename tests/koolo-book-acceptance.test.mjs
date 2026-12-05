@@ -71,7 +71,7 @@ test("admin acceptance checkout is fail-closed and atomic, and price/owner canno
 test("verified callback alone unlocks the same report; finish, refund, and replay never grant again",async()=>{
  const f=setup();try{
   assert.equal((await f.create()).status,201);
-  assert.equal(bookAcceptanceReturn({request:new Request(HOST+"/api/fortune/newebpay/product-return",{method:"POST",body:new URLSearchParams(receipt())})}).status,303);
+  assert.equal((await bookAcceptanceReturn({request:new Request(HOST+"/api/fortune/newebpay/product-return",{method:"POST",body:new URLSearchParams(receipt())})})).status,303);
   assert.equal(f.order().status,"pending");
   assert.equal((await f.advance(()=>{throw Error("never call")})).status,"not_found");
   for(const invalid of [{...receipt(),TradeSha:"0".repeat(64)},receipt({Amt:11}),receipt({PaymentType:"VACC"})])assert.equal((await f.notify(invalid)).status,422);

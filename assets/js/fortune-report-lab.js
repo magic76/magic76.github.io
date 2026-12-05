@@ -709,5 +709,7 @@ if(window.addEventListener){
 }
 void history();
 var match=/^#id=([0-9a-f-]{36})$/i.exec(location.hash);
+var sample=/^#sample=(bazi|tarot|vedic)$/.exec(location.hash);
 if(match)openReport(match[1]);
+else if(sample){if(sample[1]==="bazi")showExtendedPreview();else showModeSample(sample[1])}
 })();

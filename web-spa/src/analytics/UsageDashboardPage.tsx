@@ -132,7 +132,6 @@ return Array.from({length:days+1},(_,i)=>{
    </div>
    <p className="usage-explain">新版核心學習事件自部署後計算，歷史缺失不回填。朗讀雙向回合表示收到 AI 回應，不代表已驗證糾音品質；手動完成不是測驗評分。</p>
   </section>
-  <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers}/>
   <section className="panel section" id="usage-ranking">
    <div className="section-head"><h2>功能使用排行榜</h2><small>依代表性事件次數排序</small></div>
    <div className="usage-feature-list">

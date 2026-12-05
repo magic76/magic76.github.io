@@ -7,6 +7,7 @@ import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 /** Paid report bookshelf and explicitly requested chapter generation. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const SESSION="__Host-crew_session";
+function safeOrderNo(id){try{return productOrderNo(id)}catch{return ""}}
 const VERSION_MODE={[PAID_BOOK_VERSION]:"bazi",[TAROT_BOOK_VERSION]:"tarot",[VEDIC_BOOK_VERSION]:"vedic"};
 const response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{
  "Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store",
@@ -36,7 +37,7 @@ export function safeReportContent(raw,version,mode){
  let value;try{value=JSON.parse(raw)}catch{return null}
  if(!value||typeof value!=="object"||!Array.isArray(value.sections)||value.sections.length<1)return null;
  const expectedMode=VERSION_MODE[version];
- const paid=Boolean(expectedMode),actualMode=mode||expectedMode;
+ const paid=Boolean(expectedMode),actualMode=mode===undefined?expectedMode:mode;
  if(paid&&(actualMode!==expectedMode||value.sections.length!==paidBookPartsForMode(expectedMode).length))return null;
  if(!paid&&value.sections.length>20)return null;
  const parts=paid?paidBookPartsForMode(expectedMode):[];
@@ -63,7 +64,7 @@ export async function listFortuneReports(context){
    const progress=paidBookProgress(r.content_json);
    return {id:String(r.id),mode:String(r.mode),title:String(r.title),status:String(r.status),
     version:String(r.version),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at),
-    amountTwd:Number(r.amount_twd)||0,orderNo:productOrderNo(String(r.order_id)),
+    amountTwd:Number(r.amount_twd)||0,orderNo:safeOrderNo(r.order_id),
     ...(progress?{progress}:{})};
   })});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
@@ -84,7 +85,7 @@ export async function readFortuneReport(context){
   writePaidEvent(context.env,"fortune_paid_reader_opened",{mode:String(report.mode),amountTwd:Number(report.amount_twd)||0,orderId:String(report.order_id),adminTest:isAcceptanceBookSku(String(report.product_id))});
   return response({report:{id:String(report.id),mode:String(report.mode),title:String(report.title),
    version:String(report.version),createdAt:Number(report.created_at),amountTwd:Number(report.amount_twd)||0,
-   orderNo:productOrderNo(String(report.order_id)),adminTest:isAcceptanceBookSku(String(report.product_id)),sections:content.sections}});
+   orderNo:safeOrderNo(report.order_id),adminTest:isAcceptanceBookSku(String(report.product_id)),sections:content.sections}});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
 // Existing report URL, explicit POST only. No request-supplied facts or product ID.
