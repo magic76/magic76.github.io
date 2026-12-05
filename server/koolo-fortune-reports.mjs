@@ -4,6 +4,7 @@ import {
 } from "./koolo-paid-book.mjs";
 import {productOrderNo} from "./koolo-newebpay-orders.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
+import {isAcceptanceBookSku} from "./koolo-paid-book.mjs";
 /** Paid report bookshelf and explicitly requested chapter generation. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const SESSION="__Host-crew_session";
@@ -81,13 +82,34 @@ export async function readFortuneReport(context){
   if(!report)return response({error:"REPORT_NOT_FOUND"},404);
   const content=safeReportContent(report.content_json,report.version,report.mode);
   if(!content)return response({error:"REPORTS_UNAVAILABLE"},503);
-  writePaidEvent(context.env,"fortune_paid_reader_opened",{mode:String(report.mode),amountTwd:Number(report.amount_twd)||0,orderId:String(report.order_id),adminTest:String(report.product_id).includes("admin-test")});
+  writePaidEvent(context.env,"fortune_paid_reader_opened",{mode:String(report.mode),amountTwd:Number(report.amount_twd)||0,orderId:String(report.order_id),adminTest:isAcceptanceBookSku(String(report.product_id))});
   return response({report:{id:String(report.id),mode:String(report.mode),title:String(report.title),
    version:String(report.version),createdAt:Number(report.created_at),amountTwd:Number(report.amount_twd)||0,
    orderNo:productOrderNo(String(report.order_id)),sections:content.sections}});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
 // Existing report URL, explicit POST only. No request-supplied facts or product ID.
+
+/** Record an explicit user-initiated print / Save-as-PDF action for a paid report. */
+export async function trackFortuneReportPdf(context){
+ if(context.request.method!=="POST"||new URL(context.request.url).origin!=="https://koolo.app"||context.request.headers.get("Origin")!=="https://koolo.app")
+  return response({error:"BAD_ORIGIN"},403);
+ const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
+ const id=context.params?.id;
+ if(typeof id!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))return response({error:"REPORT_NOT_FOUND"},404);
+ try{
+  const report=await auth.db.prepare(
+   "SELECT r.id,r.mode,r.version,r.content_json,o.id AS order_id,o.amount_twd,o.product_id "+
+   "FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id "+
+   "WHERE r.id=? AND r.user_id=? AND r.status='ready' AND o.status='paid' AND o.product_kind='fortune_report' LIMIT 1"
+  ).bind(id,auth.userId).first();
+  if(!report||!safeReportContent(report.content_json,report.version,report.mode))return response({error:"REPORT_NOT_FOUND"},404);
+  writePaidEvent(context.env,"fortune_paid_pdf_downloaded",{mode:String(report.mode),amountTwd:Number(report.amount_twd)||0,
+   orderId:String(report.order_id),adminTest:isAcceptanceBookSku(String(report.product_id))});
+  return new Response(null,{status:204,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
+ }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
+}
+
 export async function advanceFortuneReport(context){
  if(context.request.method!=="POST"||new URL(context.request.url).origin!=="https://koolo.app"||context.request.headers.get("Origin")!=="https://koolo.app")return response({error:"BAD_ORIGIN"},403);
  const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
