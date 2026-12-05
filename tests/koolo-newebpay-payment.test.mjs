@@ -196,7 +196,7 @@ test("manual resolution is admin-only, confirmed, scoped to paid orders and pres
 test("manual status migration preserves existing receipts and constrains resolution values",()=>{
   const db=new DatabaseSync(":memory:");
   try {
-    db.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY);");
+    db.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users(id) VALUES ('u');");
     db.exec(readFileSync(new URL("../migrations/crew-auth/0090_newebpay_live_test.sql",import.meta.url),"utf8"));
     db.exec("INSERT INTO koolo_newebpay_live_test_orders(id,user_id,merchant_order_no,merchant_id,created_at,paid_at,trade_no,payment_type) VALUES ('o','u','KN1','MS1',1,2,'T1','CREDIT')");
     db.exec(readFileSync(new URL("../migrations/crew-auth/0094_newebpay_manual_status.sql",import.meta.url),"utf8"));
