@@ -313,7 +313,11 @@ test("extended book prints natural A4 flow without TOC, false reader page number
  assert.match(html,/\.sheet\{display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;overflow:visible!important;[^}]*break-after:auto;page-break-after:auto;break-inside:avoid/);
  assert.match(html,/\.sheet\.contents-sheet\{display:none!important\}/);
  assert.match(html,/\.sheet footer\{display:none\}/);
+ assert.match(html,/@page book-cover\{size:A4;margin:0/);
+ assert.match(html,/\.sheet\.dark\{page:book-cover;display:flex!important;width:210mm!important;height:296\.8mm!important/);
  assert.match(html,/\.sheet\.dark:first-child\{[^}]*break-after:page/);
+ assert.match(html,/\.sheet\.dark:last-child\{break-before:page;page-break-before:always;break-after:auto/);
+ assert.doesNotMatch(html,/\.sheet\.dark:last-child[^}]*\.orbit[^}]*display:none/);
  assert.match(html,/content:counter\(page\)/);
  const purchased=readFileSync("web-spa/src/fortune/purchasedReports.css","utf8");
  assert.match(purchased,/\.fortune-purchases-document\.is-book28 \.fortune-book-contents\{display:none!important\}/);
