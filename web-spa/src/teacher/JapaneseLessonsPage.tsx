@@ -1,0 +1,78 @@
+import {useEffect,useRef,useState} from "react";
+import {Link,useNavigate,useParams} from "react-router-dom";
+import {useTranslation} from "react-i18next";
+import {Arrow} from "../components/Arrow";
+import {useTeacherStore} from "../store/teacherStore";
+import {useClientReady} from "../lib/useClientReady";
+import {JAPANESE_LESSONS,type JapaneseLesson,type JapaneseGroup} from "./japaneseLessons.mjs";
+import {ManualStudyFilter,ManualStudyMark,ManualStudyStatus,useManualStudyMarks} from "./ManualStudyMarks";
+import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
+import {queueReviewFocus} from "./learningReview";
+import "./learningFlow.css";
+
+const root="/teacher/japanese";
+const groups=[{id:"kana",zh:"五十音與發音",en:"Kana and pronunciation",ja:"五十音と発音"},{id:"grammar",zh:"基礎文法",en:"Basic grammar",ja:"基礎文法"},{id:"travel",zh:"旅遊日文",en:"Travel Japanese",ja:"旅行日本語"}] as const;
+const words={
+ zh:{title:"日文教材",back:"返回學習",all:"全部日文教材",intro:"從認讀假名到開口旅遊會話。先看教材、聽示範，再與老師練習。",examples:"練習例句",play:"播放日文",playing:"播放中",stop:"停止",speakError:"目前裝置無法播放日文。仍可閱讀教材或使用 AI 朗讀糾音。",teacher:"跟 AI 老師練習",read:"AI 朗讀糾音",switchTarget:"切換學習語言為日文並練習",missing:"找不到這堂課。",next:"下一堂",count:"堂課"},
+ en:{title:"Japanese lessons",back:"Back to learning",all:"All Japanese lessons",intro:"Start with kana, learn essential grammar and practice travel conversations. Read, listen and speak with your teacher.",examples:"Practice examples",play:"Play Japanese",playing:"Playing",stop:"Stop",speakError:"Japanese audio is unavailable on this device. You can still read or use the AI pronunciation coach.",teacher:"Practice with AI teacher",read:"AI pronunciation coach",switchTarget:"Switch learning language to Japanese and practice",missing:"Lesson not found.",next:"Next lesson",count:"lessons"},
+ ja:{title:"日本語教材",back:"学習に戻る",all:"すべての日本語教材",intro:"仮名から基礎文法、旅行会話まで。読んで聞いて、講師と練習しましょう。",examples:"練習例文",play:"日本語を再生",playing:"再生中",stop:"停止",speakError:"日本語音声を再生できません。教材を読むかAI発音指導を利用できます。",teacher:"AI講師と練習",read:"AI発音指導",switchTarget:"学習言語を日本語に切り替えて練習",missing:"レッスンが見つかりません。",next:"次のレッスン",count:"課"}
+};
+function localeKey(locale:string){return locale.startsWith("zh")?"zh":locale.startsWith("ja")?"ja":"en"}
+function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
+ const key=localeKey(locale),copy=words[key],navigate=useNavigate();
+ const ready=useClientReady(),target=useTeacherStore(s=>s.targetLanguage);
+ const [playing,setPlaying]=useState(false),[error,setError]=useState(false);
+ const generation=useRef(0),owned=useRef(false);
+ useEffect(()=>()=>{generation.current++;if(owned.current)stopLearningSpeech()},[]);
+ async function listen(text:string){
+  const token=++generation.current;owned.current=true;setPlaying(true);setError(false);
+  try{await speakLearningText(text,"ja")}catch{if(generation.current===token)setError(true)}
+  finally{if(generation.current===token){owned.current=false;setPlaying(false)}}
+ }
+ function stop(){generation.current++;if(owned.current)stopLearningSpeech();owned.current=false;setPlaying(false)}
+ function practice(){
+  if(!ready)return;
+  if(target!=="日文")useTeacherStore.getState().setTargetLanguage("日文");
+  queueReviewFocus("日文",lesson.title.en+": "+lesson.examples.map(example=>example[0]).join(" / "));
+  navigate("/teacher/live?intent=review");
+ }
+ const next=JAPANESE_LESSONS[JAPANESE_LESSONS.indexOf(lesson)+1];
+ const play=(text:string)=><button type="button" className="btn secondary small" disabled={playing} onClick={()=>void listen(text)}>{playing?copy.playing:copy.play}</button>;
+ return <article className="crew-course-briefing-card crew-topic-material">
+  <p>{lesson.explanation[key]}</p>
+  {lesson.kana&&<div className="crew-course-warmup-list">
+   {lesson.kana.split(" / ").map((row,index)=><div className="crew-course-warmup" key={index}><div lang="ja">{row.split(" ").map((kana,i)=><span key={i} style={{display:"inline-block",fontSize:"1.4rem",padding:"0.3em"}}>{kana}</span>)}</div>{play(row)}</div>)}
+  </div>}
+  <h2>{copy.examples}</h2>
+  <div className="crew-course-warmup-list">{lesson.examples.map(([jp,zh,en])=><div className="crew-course-warmup" key={jp}>
+   <div><strong lang="ja">{jp}</strong>{key!=="ja"&&<p>{key==="zh"?zh:en}</p>}</div>
+   <div className="actions">{!jp.includes("→")&&play(jp)}{!jp.includes("→")&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:jp,language:"ja"}}>{copy.read}</Link>}</div>
+  </div>)}</div>
+  {playing&&<button className="btn secondary small" type="button" onClick={stop}>{copy.stop}</button>}
+  {error&&<p role="status" className="meta">{copy.speakError}</p>}
+  {ready&&<button type="button" className="btn primary crew-learning-full-cta" onClick={practice}>{target==="日文"?copy.teacher:copy.switchTarget}</button>}
+  {next&&<Link className="btn secondary crew-learning-full-cta" to={root+"/"+next.id}>{copy.next}: {next.title[key]} <Arrow/></Link>}
+ </article>;
+}
+export function JapaneseLessonsPage(){
+ const {slug}=useParams(),{i18n}=useTranslation("teacher");
+ const locale=i18n.resolvedLanguage||"en",key=localeKey(locale),copy=words[key];
+ const marks=useManualStudyMarks("ja-lessons");
+ const lesson=JAPANESE_LESSONS.find(item=>item.id===slug);
+ const group=groups.find(item=>item.id===slug);
+ const shown=groups.filter(item=>!group||item.id===group.id);
+ useEffect(()=>{window.scrollTo(0,0)},[slug]);
+ const groupLessons=(id:JapaneseGroup)=>JAPANESE_LESSONS.filter(item=>item.group===id);
+ return <div className="crew-learning-focus">
+  <Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?copy.all:copy.back}</Link>
+  <header className="crew-learning-page-heading"><h1>{lesson?lesson.title[key]:group?group[key]:copy.title}</h1><p>{copy.intro}</p></header>
+  {lesson?<><ManualStudyMark marks={marks} id={lesson.id} locale={locale}/><Lesson key={lesson.id} lesson={lesson} locale={locale}/></>:slug&&!group?<p role="status">{copy.missing} <Link to={root}>{copy.all}</Link></p>:<>
+   <ManualStudyFilter marks={marks} locale={locale}/>
+   {shown.map(item=><section className="section" key={item.id}><h2>{item[key]} · {groupLessons(item.id).length} {copy.count}</h2>
+    <div className="crew-course-lessons">{groupLessons(item.id).filter(material=>marks.visible(material.id)).map((material,i)=><Link className="crew-course-lesson unlocked" to={root+"/"+material.id} key={material.id}>
+     <span className="crew-course-lesson-index">{i+1}</span><span className="crew-course-lesson-copy"><strong>{material.title[key]}</strong><small lang="ja">{material.examples[0][0]}</small><ManualStudyStatus marks={marks} id={material.id} locale={locale}/></span><Arrow/>
+    </Link>)}</div>
+   </section>)}
+  </>}
+ </div>;
+}
