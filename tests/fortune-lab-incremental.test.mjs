@@ -349,11 +349,18 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
  assert.equal(normalizeBook28Facts({...real,annual:real.annual.slice(0,4)}),null);
  assert.equal(normalizeBook28Facts({...real,luckPillars:[]}),null);
  assert.equal(normalizeBook28Facts({...real,annual:real.annual.map((v,i)=>i===4?{...v,ganZhi:"錯誤"}:v)}),null);
- const db=database(),calls=[];let fail=true;
+ const db=database(),calls=[];let fail=true,repairP09=false;
  const ai=async(_url,options)=>{
   const prompt=JSON.parse(options.body).contents[0].parts[0].text;
   const part=BOOK28_PARTS.find(p=>prompt.includes("本次僅撰寫："+p+"。"));assert.ok(part);calls.push(part);
   if(part==="p05"&&fail)return new Response("unavailable",{status:503});
+  if(part==="p08"&&calls.filter(x=>x==="p08").length===1){
+   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"過長正文".repeat(100)}]},finishReason:"STOP"}]}));
+  }
+  if(part==="p08")assert.match(prompt,/只重寫本頁.*150–280/);
+  if(part==="p09"&&!repairP09){
+   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"一定會發財，這是明確保證。".repeat(13)}]},finishReason:"STOP"}]}));
+  }
   const page=Number(part.slice(1)),year=page>=22&&page<=26?YEAR+page-22:YEAR;
   const content=("你可能在工作與生活中重視清楚的方向，面對不同的安排會先了解背後的理由，再逐步整理自己的觀察與選擇。").repeat(4)+" "+year+" 年，第 "+part+" 頁的側寫著重於不同面向。";
   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:content}]},finishReason:"STOP"}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:160}}),{headers:{"content-type":"application/json"}});
@@ -365,7 +372,17 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
  r=await post(db,ai,{action:"advance",reportId:id});report=(await r.json()).report;
  assert.equal(report.status,"failed");assert.equal(report.progress.completed,2);
  fail=false;
- for(let i=2;i<25;i++){r=await post(db,ai,{action:"advance",reportId:id});assert.equal(r.status,i===24?201:202)}
+ for(let i=2;i<6;i++){r=await post(db,ai,{action:"advance",reportId:id});assert.equal(r.status,202)}
+ assert.equal(calls.filter(x=>x==="p08").length,2,"one bounded repair of page six");
+ assert.equal((await r.json()).report.progress.completed,6);
+ const savedSix=JSON.parse(db.row.content_json).chapters;
+ r=await post(db,ai,{action:"advance",reportId:id});report=(await r.json()).report;
+ assert.equal(report.status,"failed");assert.equal(report.progress.completed,6);
+ assert.equal(report.progress.lastFailure,"QUALITY_CHECK_FAILED");
+ assert.equal(calls.filter(x=>x==="p09").length,2,"no unlimited quality retry");
+ assert.deepEqual(JSON.parse(db.row.content_json).chapters,savedSix);
+ repairP09=true;
+ for(let i=6;i<25;i++){r=await post(db,ai,{action:"advance",reportId:id});assert.equal(r.status,i===24?201:202)}
  report=(await r.json()).report;
  assert.equal(report.version,BOOK28_VERSION);assert.equal(Object.keys(report.chapters).length,25);
  assert.equal(report.facts.annual.length,5);assert.deepEqual(report.facts.luckPillars,pillars);
@@ -374,4 +391,22 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
  assert.equal((await get(db,id)).status,200);const before=calls.length;
  assert.equal((await post(db,ai,{action:"advance",reportId:id})).status,200);assert.equal(calls.length,before);
  assert.ok(db.statements.every(s=>!/koolo_fortune_orders|koolo_voice_wallets/.test(s)));
+});
+
+test("book28 quality repair is opt-in and never accepts an invalid answer or retries a paid/default caller",async()=>{
+ const normalized=normalizeBook28Facts({...facts,luckPillars:[{ganZhi:"庚午",startYear:YEAR-2,endYear:YEAR+7}],
+  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,cycle=((year-4)%60+60)%60;return {year,ganZhi:"甲乙丙丁戊己庚辛壬癸"[cycle%10]+"子丑寅卯辰巳午未申酉戌亥"[cycle%12],themes:["學習"],luckPillar:"庚午",stemTenGod:"正印"}})});
+ const valid=("你在安排工作時可能會優先理解目標與分工，遇到新的選擇則傾向先整理手上的資源，再與其他人協調做法。").repeat(4);
+ const reply=text=>new Response(JSON.stringify({candidates:[{content:{parts:[{text}]},finishReason:"STOP"}]}));
+ let calls=0;
+ await assert.rejects(generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-3.5-flash",fetcher:async()=>{calls++;return reply("過短")}}),/QUALITY_CHECK_FAILED/);
+ assert.equal(calls,1);
+ const prompts=[];
+ const result=await generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-3.5-flash",repairCompletedChapters:{p03:valid},fetcher:async(_url,opt)=>{
+  const prompt=JSON.parse(opt.body).contents[0].parts[0].text;prompts.push(prompt);
+  return reply(prompts.length===1?valid:valid+" 這一頁聚焦於長處過度使用的情境。");
+ }});
+ assert.equal(prompts.length,2);assert.match(prompts[1],/與其他已完成頁完全相同/);
+ assert.notEqual(result.text,valid);
+ assert.ok(result.text.length>=150&&result.text.length<=280);
 });

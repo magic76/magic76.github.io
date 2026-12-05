@@ -70,12 +70,26 @@ export function normalizeBook28Facts(raw){
  const current=luckPillars.find(p=>annual[0].year>=p.startYear&&annual[0].year<=p.endYear);
  return {...base,annual,luckPillars,luck:current?.ganZhi||""};
 }
-function validBook28Page(part,v,f){
- if(typeof v!=="string"||v.trim().length<150||v.trim().length>280||/<[^>]+>|`{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(v))return false;
+const BOOK28_REPAIR_HINTS={
+ length:"正文以 190–220 個字元為目標（標點、空白與數字也計入），必須在 150–280 字元內，完整改寫，不截斷原文。",
+ format:"只寫連貫純文字正文，不要 HTML、程式碼圍欄或其他格式。",
+ question:"不要問句、反思題、練習或引導作業。以完整陳述句描述個人傾向。",
+ guarantee:"不要保證升職、結婚、發財、生病或離婚。區分象徵傾向與實際事件。",
+ year:"正文必須明列本頁指定年度，使用該年計算資料，不移用其他年份。",
+ repetition:"重新組織語句，避免無意義的循環重複或與其他已完成頁完全相同；聚焦本頁專屬主題。"
+};
+function book28PageIssue(part,v,f){
+ if(typeof v!=="string")return "format";
+ if(v.trim().length<150||v.trim().length>280)return "length";
+ if(/<[^>]+>|`{3}/.test(v))return "format";
+ if(/[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)/.test(v))return "question";
+ if(/(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(v))return "guarantee";
  const page=Number(part.slice(1));
- if(page>=22&&page<=26&&!v.includes(String(f.annual[page-22]?.year)))return false;
- return !/^(.{2,12})\1{5,}$/.test(v.trim());
+ if(page>=22&&page<=26&&!v.includes(String(f.annual[page-22]?.year)))return "year";
+ if(/^(.{2,12})\1{5,}$/.test(v.trim()))return "repetition";
+ return "";
 }
+function validBook28Page(part,v,f){return !book28PageIssue(part,v,f)}
 export function validateBook28Chapters(chapters,f){
  if(!f||!Array.isArray(f.annual)||f.annual.length!==5||!Array.isArray(f.luckPillars)||!chapters||typeof chapters!=="object")return false;
  return BOOK28_PARTS.every(p=>validBook28Page(p,chapters[p],f))&&new Set(BOOK28_PARTS.map(p=>chapters[p].trim())).size===BOOK28_PARTS.length;
@@ -85,7 +99,7 @@ export function book28PagePrompt(f,part){
  const [title,direction]=BOOK28_PAGES[i],page=i+3,annual=page>=22&&page<=26?f.annual[page-22]:null;
  return [
  "為 Koolo 撰寫繁體中文個人一生命書，直接以「你」描述個人傾向。只寫本頁正文，不要標題、JSON、Markdown、問句或作業。日常白話，具體且有辨識度。",
- "本次僅撰寫："+part+"。"+title+"；"+direction+"。本頁 160–240 個繁體中文字，最多 280 字。",
+ "本次僅撰寫："+part+"。"+title+"；"+direction+"。本頁 190–220 個字元（包含標點、空白及數字），驗收範圍 150–280 字元。請以完整陳述句收尾，不要加標題或反思題。",
  "只依提供的命盤摘要推論象徵傾向；不捏造職業、婚姻、健康、收入、經歷或未來事件，不提供投資或醫療建議，不保證結果。不要重複其他頁主題。",
  annual?"指定年度："+JSON.stringify(annual)+"。正文必須明列 "+annual.year+" 年，只談此年。":"",
  "命盤摘要："+JSON.stringify(annual?{...f,annual:[annual]}:f)
@@ -182,7 +196,7 @@ export function labPartPrompt(f,part){
  ].join("\n");
 }
 
-export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=28000}){
+export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=28000,repairCompletedChapters}){
  if(!PARTS.includes(part)&&!BOOK28_PARTS.includes(part))throw Error("INVALID_PART");
  const candidates=[model];
  if(/^gemini-2[.-]/.test(model))candidates.push("gemini-3.5-flash","gemini-3.5-flash-lite");
@@ -194,10 +208,14 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=
  const limit=Math.max(10,Math.min(30000,Number(timeoutMs)||28000));
  const timer=setTimeout(()=>controller.abort(),limit);
  const started=Date.now();
+ const book28=BOOK28_PARTS.includes(part);
+ // Only the explicitly opted-in internal 28-page lab can make one quality repair call.
+ const canRepair=book28&&repairCompletedChapters!==undefined;
+ let repairHint="";
  try{
   for(let i=0;i<choices.length;i++){
    if(controller.signal.aborted)throw Error("UPSTREAM_TIMEOUT");
-   const candidate=choices[i],hasFallback=i<choices.length-1;
+   const candidate=choices[i],hasFallback=!repairHint&&i<choices.length-1;
    const remaining=Math.max(10,limit-(Date.now()-started));
    const candidateLimit=hasFallback?Math.min(12000,Math.max(10,Math.floor(remaining*0.46))):remaining;
    const attemptController=new AbortController();
@@ -212,13 +230,13 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=
      response=await fetcher("https://generativelanguage.googleapis.com/v1beta/models/"+candidate+":generateContent",{
       method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},
       signal:attemptController.signal,
-      body:JSON.stringify({contents:[{role:"user",parts:[{text:labPartPrompt(f,part)}]}],
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:labPartPrompt(f,part)+(repairHint?"\n本頁上次未通過品質檢查。只重寫本頁："+repairHint:"")}]}],
        generationConfig:{temperature:0.4,maxOutputTokens:6144,
         ...(/^gemini-3\.5-flash(?:-lite)?$/.test(candidate)?
          {thinkingConfig:{thinkingLevel:"MINIMAL"}}:
          /^gemini-3/.test(candidate)?{thinkingConfig:{thinkingLevel:"LOW"}}:{})}})
      });
-     if([408,429,500,502,503,504].includes(response.status)&&attempt===0){
+     if(!repairHint&&[408,429,500,502,503,504].includes(response.status)&&attempt===0){
       await new Promise(resolve=>setTimeout(resolve,250));
       continue;
      }
@@ -261,15 +279,24 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=
     let obj;try{obj=JSON.parse(chapter)}catch{throw Error("UPSTREAM_INVALID_FORMAT")}
     chapter=obj?.[part];
    }
-   if(typeof chapter!=="string")throw Error("QUALITY_CHECK_FAILED");
-   const text=chapter.trim().replace(/\r\n/g,"\n");
-   if(text.length<150||text.length>700||/<[^>]+>|`{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(text)||/^(.{2,12})\1{5,}$/.test(text))
-    throw Error("QUALITY_CHECK_FAILED");
-   // The model may express the chart's influence in everyday terms without
-   // naming the day master or any traditional technical term.
-   if(BOOK28_PARTS.includes(part)&&!validBook28Page(part,text,f))throw Error("QUALITY_CHECK_FAILED");
-   if(part==="timing"&&!f.annual.some(x=>text.includes(String(x.year))))
-    throw Error("QUALITY_CHECK_FAILED");
+   const text=typeof chapter==="string"?chapter.trim().replace(/\r\n/g,"\n"):"";
+   if(book28){
+    const issue=book28PageIssue(part,typeof chapter==="string"?text:chapter,f)||
+     (canRepair&&Object.values(repairCompletedChapters).some(v=>typeof v==="string"&&v.trim()===text)?"repetition":"");
+    if(issue){
+     // Fixed reason codes only: never log rejected text, chart facts or credentials.
+     console.warn("[fortune-lab] chapter quality rejected",JSON.stringify({part,model:candidate,reason:issue,repaired:Boolean(repairHint)}));
+     if(canRepair&&!repairHint&&limit-(Date.now()-started)>=2000){
+      repairHint=BOOK28_REPAIR_HINTS[issue];
+      i--;continue;
+     }
+     throw Error("QUALITY_CHECK_FAILED");
+    }
+   }else{
+    if(typeof chapter!=="string"||text.length<150||text.length>700||/<[^>]+>|`{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(text)||/^(.{2,12})\1{5,}$/.test(text))
+     throw Error("QUALITY_CHECK_FAILED");
+    if(part==="timing"&&!f.annual.some(x=>text.includes(String(x.year))))throw Error("QUALITY_CHECK_FAILED");
+   }
    return {model:candidate,text,finishReason,usage:{
     promptTokens:Math.max(0,Number(data.usageMetadata?.promptTokenCount)||0),
     outputTokens:Math.max(0,Number(data.usageMetadata?.candidatesTokenCount)||0)
