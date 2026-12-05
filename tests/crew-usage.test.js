@@ -397,7 +397,7 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
  assert.equal(await weeklyActiveLearners({},"2026-12-02"),null);
 });
 
- test("usage P0 supports rolling 24h and distinguishes browser reach from conversation totals",()=>{
+ test("usage P0 supports rolling 24h and shows deduplicated voice usage instead of conversation totals",()=>{
   const source=fs.readFileSync(path.join(root,"functions/api/usage/report.ts"),"utf8");
   const overview=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageOverviewCards.tsx"),"utf8");
   const dashboard=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageDashboardPage.tsx"),"utf8");
@@ -406,6 +406,13 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
   assert.match(dashboard,/setDays\(1\)\}>最近 24 小時/);
   assert.match(dashboard,/length:days\+1/);
   assert.match(overview,/data\.journey\.opened/);
+  assert.equal((overview.match(/<article className="panel">/g)||[]).length,4);
+  assert.match(overview,/AI 語音使用瀏覽器/);
+  assert.match(overview,/voiceUsageRate\(data\.chatUsers,data\.journey\?\.opened\)/);
+  assert.doesNotMatch(overview,/有效對話次數|真的聊過天|網站開啟次數|totalMany/);
+  const voiceEvents=source.match(/const chatEvents="([^"]+)"/)[1].split(",").map(event=>event.slice(1,-1));
+  assert.deepEqual(voiceEvents,["teacher_conversation","friend_conversation","souls_conversation","pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation"]);
+  assert.equal((source.match(/\+chatEvents\+/g)||[]).length,3);
   for(const event of ["pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation"]){
    assert.ok(source.match(/const chatEvents="([^"]+)"/)[1].includes("'"+event+"'"));
    assert.ok(source.match(/const activeEvents="([^"]+)"/)[1].includes("'"+event+"'"));

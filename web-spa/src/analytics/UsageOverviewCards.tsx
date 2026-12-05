@@ -1,13 +1,10 @@
-import {num,total,totalMany,comparison,type Row} from "./usageExport";
-import {chatAllEffective} from "./usageDashboardDefinitions";
-export function UsageOverviewCards({data,rows}:{data:{activeUsers:number;previousActiveUsers:number;chatUsers:number;previousChatUsers:number;journey?:{opened:number}};rows:Row[]}){
- return <>
-  <section className="usage-cards" aria-label="主要指標">
-   <article className="panel"><small>開啟網站的瀏覽器</small><strong>{data.journey?num(data.journey.opened):"—"}</strong><span>期間內記錄網站開啟的匿名瀏覽器（去重）</span></article>
-   <article className="panel"><small>有效使用瀏覽器</small><strong>{num(data.activeUsers)}</strong><span>{comparison(data.activeUsers,data.previousActiveUsers)}</span></article>
-   <article className="panel"><small>真的聊過天的瀏覽器</small><strong>{num(data.chatUsers)}</strong><span>{comparison(data.chatUsers,data.previousChatUsers)} · 含朗讀雙向回合</span></article>
-   <article className="panel"><small>有效對話次數</small><strong>{num(totalMany(rows,chatAllEffective))}</strong><span>一般語音與文字雙向對話；朗讀及入口診斷不另加總</span></article>
-   <article className="panel"><small>網站開啟次數</small><strong>{num(total(rows,"app_opened"))}</strong><span>每分頁工作階段最多一次，不是獨立人數</span></article>
-  </section>
- </>;
+import {num,comparison,voiceUsageRate} from "./usageExport";
+export function UsageOverviewCards({data}:{data:{activeUsers:number;previousActiveUsers:number;chatUsers:number;previousChatUsers:number;journey?:{opened:number}}}){
+ const rate=voiceUsageRate(data.chatUsers,data.journey?.opened);
+ return <section className="usage-cards" aria-label="主要指標">
+  <article className="panel"><small>網站訪客瀏覽器</small><strong>{data.journey?num(data.journey.opened):"—"}</strong><span>期間內記錄網站開啟的匿名瀏覽器（去重）</span></article>
+  <article className="panel"><small>有效使用瀏覽器</small><strong>{num(data.activeUsers)}</strong><span>{comparison(data.activeUsers,data.previousActiveUsers)}</span></article>
+  <article className="panel"><small>AI 語音使用瀏覽器</small><strong>{num(data.chatUsers)}</strong><span>{comparison(data.chatUsers,data.previousChatUsers)} · 完成 Live 雙向互動，不含獨立文字聊天</span></article>
+  <article className="panel"><small>AI 語音轉換率</small><strong>{rate}</strong><span>語音使用 ÷ 網站訪客（同期間比例，非逐人漏斗）</span></article>
+ </section>;
 }

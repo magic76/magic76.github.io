@@ -47,6 +47,10 @@ Browser respects Global Privacy Control and Do Not Track. Settings includes opt-
 
 Cloudflare Web Analytics stays installed and continues handling visits/referrals. The Usage Dashboard displays first-party effective interactions, cross-period deduplicated chat browser counts, segmented trends, Timeline, Shorts and game engagement, and separate entry/session metrics. Android Firebase Analytics is NOT combined with this Web dashboard, because Android and Web do not share identity or collection backends.
 
+## Voice-first overview
+
+The four headline cards show opened browsers, effective-use browsers, effective Live voice browsers and the same-period voice/opened ratio. The existing `chatUsers`, `previousChatUsers` and platform `chat` fields now count the distinct union of `teacher_conversation`, `friend_conversation`, `souls_conversation`, `pronunciation_exchange`, `guest_trial_voice_exchange` and `shorts_conversation` in their respective windows. Standalone `text_chat_exchange`, connection-only events, AI-only exchanges and unverified textbook/interpreter events are excluded. Legacy Live events may include keyboard input and cannot be retroactively separated. The ratio is not a matched visitor cohort and may exceed 100% if a previously opened tab remains active; no denominator means unavailable. Existing JSON diagnostic totals and raw CSV rows remain unchanged. No additional query or persistent resource is needed.
+
 ## Google Analytics 4 (GA4) Web stream
 
 - Property's **Web** stream Measurement ID: `G-563JSM2X68`. Android retains its separate **Android** Firebase Analytics data stream in the GA4 property. Data streams share the GA4 reports, but no cross-device user identity is inferred.
