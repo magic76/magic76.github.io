@@ -1,0 +1,99 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const {stripTypeScriptTypes}=require("node:module");
+const path=require("node:path");
+const read=file=>fs.readFileSync(path.resolve(__dirname,"../",file),"utf8");
+const source=read("web-spa/src/runtime/routePrefetch.ts");
+const code=stripTypeScriptTypes(source,{mode:"strip"}).replace(/\bexport\s+/g,"");
+const {routePrefetchPlan,scheduleRoutePrefetch}=vm.runInNewContext(code+"\n({routePrefetchPlan,scheduleRoutePrefetch})");
+const turn=()=>new Promise(resolve=>setImmediate(resolve));
+function fakeBrowser({idle=true,ready="complete",connection={}}={}){
+ let serial=0;
+ const timers=new Map(),idles=new Map(),listeners=new Map();
+ const browser={
+  document:{readyState:ready,visibilityState:"visible"},
+  navigator:{onLine:true,connection},
+  setTimeout(fn){timers.set(++serial,fn);return serial},
+  clearTimeout(id){timers.delete(id)},
+  addEventListener(name,fn){listeners.set(name,fn)},
+  removeEventListener(name,fn){if(listeners.get(name)===fn)listeners.delete(name)}
+ };
+ if(idle){
+  browser.requestIdleCallback=fn=>{idles.set(++serial,fn);return serial};
+  browser.cancelIdleCallback=id=>idles.delete(id);
+ }
+ const take=queue=>{const item=queue.entries().next().value;if(item){queue.delete(item[0]);item[1]()}};
+ return {browser,timers,idles,load(){browser.document.readyState="complete";const fn=listeners.get("load");listeners.delete("load");fn?.()},async step(){take(timers);take(idles);await turn()}};
+}
+test("home warms all four tabs; contextual routes are prioritized; immersive and admin routes stay cold",()=>{
+ assert.deepEqual(Array.from(routePrefetchPlan("/")),["/learn","/chat","/explore","/me"]);
+ for(const [route,first] of [["/learn","/teacher/live"],["/chat","/friend/live"],["/explore","/explore/translate"]]){
+  const plan=Array.from(routePrefetchPlan(route));
+  assert.equal(plan[0],first);
+  assert.ok(!plan.includes(route));
+  assert.equal(new Set(plan).size,plan.length);
+ }
+ for(const route of ["/teacher/live","/friend/live","/fortune/live","/lab/ai-talk","/explore/translate","/games/1a2b","/usage","/me/orders"]){
+  assert.equal(routePrefetchPlan(route).length,0,route);
+ }
+});
+test("waits for document load and idle; one route at a time; completed work is not repeated",async()=>{
+ const f=fakeBrowser({ready:"loading"}),calls=[];
+ let release;
+ const first=()=>{calls.push("first");return new Promise(resolve=>{release=resolve})};
+ const second=async()=>{calls.push("second")};
+ const stop=scheduleRoutePrefetch([first,second],f.browser);
+ assert.equal(f.timers.size,0);
+ f.load();assert.equal(f.timers.size,1);
+ const entry=f.timers.entries().next().value;f.timers.delete(entry[0]);entry[1]();
+ assert.equal(f.idles.size,1);assert.deepEqual(calls,[]);
+ await f.step();assert.deepEqual(calls,["first"]);
+ await f.step();assert.deepEqual(calls,["first"]);
+ release();await turn();await f.step();assert.deepEqual(calls,["first","second"]);
+ stop();
+ const again=scheduleRoutePrefetch([first,second],f.browser);
+ await f.step();assert.deepEqual(calls,["first","second"]);again();
+});
+test("slow connections, offline, save-data and hidden documents never begin speculative requests",async()=>{
+ for(const connection of [{saveData:true},{effectiveType:"3g"},{downlink:0.8}]){
+  const f=fakeBrowser({connection});
+  let count=0;const stop=scheduleRoutePrefetch([async()=>{count++}],f.browser);
+  await f.step();assert.equal(count,0);stop();
+ }
+ for(const mode of ["offline","hidden"]){
+  const f=fakeBrowser();let count=0;
+  const stop=scheduleRoutePrefetch([async()=>{count++}],f.browser);
+  if(mode==="offline")f.browser.navigator.onLine=false;
+  else f.browser.document.visibilityState="hidden";
+  await f.step();assert.equal(count,0);stop();
+ }
+});
+test("navigation cancels queued work, even while another route is downloading",async()=>{
+ const f=fakeBrowser(),calls=[];
+ let release;
+ const stop=scheduleRoutePrefetch([()=>{calls.push("old");return new Promise(resolve=>{release=resolve})},async()=>{calls.push("cancelled")}],f.browser);
+ await f.step();stop();
+ const stopNext=scheduleRoutePrefetch([async()=>{calls.push("new")}],f.browser);
+ await f.step();assert.deepEqual(calls,["old"]);
+ release();await turn();await f.step();assert.deepEqual(calls,["old","new"]);stopNext();
+});
+test("fallback timer works, failed speculation is isolated and can retry later",async()=>{
+ const f=fakeBrowser({idle:false}),calls=[];
+ const failing=async()=>{calls.push("failed");throw new Error("offline chunk")};
+ const stop=scheduleRoutePrefetch([failing,async()=>{calls.push("next")}],f.browser);
+ await f.step();await f.step();assert.deepEqual(calls,["failed","next"]);stop();
+ const retry=scheduleRoutePrefetch([failing],f.browser);
+ await f.step();assert.deepEqual(calls,["failed","next","failed"]);retry();
+});
+test("lazy route navigation shares the warmed promise and namespace; no hidden component is mounted",()=>{
+ const app=read("web-spa/src/App.tsx");
+ assert.match(app,/reactLazy\(preload\)/);
+ assert.match(app,/pending=undefined;throw error/);
+ assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/LivePage"\)\)/);
+ assert.match(app,/\x22\/teacher\/live\x22:TeacherLivePage\.preload/);
+ assert.match(app,/\x22\/friend\/live\x22:\(\)=>Promise\.all\(\[warmProductCatalogs\(\),FriendLivePage\.preload\(\)\]\)/);
+ assert.match(app,/<\/Routes><RoutePrefetch pathname=\{pathname\}\/>/);
+ assert.doesNotMatch(source,/fetch\(|WebSocket|getUserMedia|createRoot/);
+});
