@@ -21,6 +21,11 @@ test("rejects overlong and untranslated replies",()=>{
  assert.deepEqual(parseSuggestedReplies({replies:[reply("x".repeat(81)),reply("Two")]}),[]);
  assert.deepEqual(parseSuggestedReplies({replies:[reply("One",""),reply("Two")]}),[]);
 });
+test("teacher accepts one valid bilingual reply without relaxing friend validation",()=>{
+ assert.deepEqual(parseSuggestedReplies({replies:[reply("One"),reply("Two","")]},1),[reply("One")]);
+ assert.deepEqual(parseSuggestedReplies({replies:[reply("One","")]},1),[]);
+ assert.deepEqual(parseSuggestedReplies({replies:[reply("One"),reply("One!")]},1),[reply("One")]);
+});
 test("rejects invalid arguments",()=>{
  assert.deepEqual(parseSuggestedReplies(null),[]);
  assert.deepEqual(parseSuggestedReplies("hello"),[]);
@@ -72,7 +77,7 @@ test("latest suggestions are nested inside the AI bubble and transcript remains 
  const menu=readFileSync("web-spa/src/friends/FriendCallMenuPreferences.tsx","utf8");
  assert.match(bubbles,/friend-bubble-suggestions/);
  assert.match(bubbles,/latestAiKey===key/);
- assert.match(bubbles,/suggestions\.slice\(0,3\)/);
+ assert.match(bubbles,/replies\.slice\(0,3\)/);
  assert.match(bubbles,/renderTranslation\(turn\.output\?\.trim\(\)\|\|""/);
  assert.match(bubbles,/renderSuggestions\(turn\.index\)/);
  assert.match(css,/overflow-y:auto/);
