@@ -6,6 +6,7 @@ const page=read("web-spa/src/teacher/LivePage.tsx");
 const hook=read("web-spa/src/live/useAuxiliaryLiveSession.ts");
 const captions=read("web-spa/src/friends/FriendCallCaptions.tsx");
 const provider=read("web-spa/src/live/secondLiveProvider.ts");
+const bubbles=read("web-spa/src/friends/FriendCallBubbleList.tsx");
 
 test("teacher voice and fortuneKind calls activate dedicated Live 4 auxiliary WS only when active and not text",()=>{
  assert.match(page,/import \{useAuxiliaryLiveSession\} from "\.\.\/live\/useAuxiliaryLiveSession"/);
@@ -19,14 +20,15 @@ test("teacher voice and fortuneKind calls activate dedicated Live 4 auxiliary WS
 
 test("teacher captions use one completed-turn request; the friend and no-key paths retain their existing translator",()=>{
  assert.match(page,/<FriendCallCaptions\b/);
- assert.match(page,/completedTranslations=\{replyHints\.translations\}/);
- assert.match(captions,/const enabled=\(translationEnabled\?\?localEnabled\)&&!completedTranslations/);
- assert.match(captions,/completedTranslations\.get\(currentReply\|\|latestReply\)/);
+ assert.match(page,/completedAssists=\{replyHints\.assists\}/);
+ assert.match(captions,/const enabled=\(translationEnabled\?\?localEnabled\)&&!completedAssists/);
+ assert.match(bubbles,/completedAssists\.get\(turnId\|\|""\)\?\.translation/);
+ assert.match(bubbles,/renderTranslation\(turn\.output\?\.trim\(\)\|\|"",!showCurrentOutput&&latestAiKey===turn\.index,turn\.id\)/);
  assert.match(captions,/translateWithProvider\(part\.source,source,nativeLanguage/);
  assert.match(captions,/browser!\.instance!\.translate\(part\.source\)/);
  const hints=read("web-spa/src/live/useSuggestedReplies.ts");
  assert.match(hints,/requestTeacherTurnAssist\(turns,language,nativeLanguage,translate,suggest\)/);
- assert.match(hints,/translations:combinedTranslation!==undefined&&geminiKey\(\)\?translations:undefined/);
+ assert.match(hints,/assists:combinedTranslation!==undefined&&geminiKey\(\)\?assists:undefined/);
  assert.match(hints,/if\(epoch\.current!==scope\)return/);
  const combined=provider.slice(provider.indexOf("export async function requestTeacherTurnAssist"));
  assert.match(combined,/await active\.request\(/);
