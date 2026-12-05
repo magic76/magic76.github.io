@@ -6,7 +6,7 @@ import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
 export function AccountPage(){
- const {t,i18n}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation();
+ const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
  useEffect(()=>{
   if(!geminiFirst)return;
@@ -22,13 +22,14 @@ export function AccountPage(){
   return()=>window.clearTimeout(timer);
  },[quotaRefresh]);
  useEffect(()=>{
+  if(geminiFirst)return;
   const controller=new AbortController();
   void fetchAccountSession()
    .then(s=>{if(!controller.signal.aborted)setState(s)})
    .catch(()=>{if(!controller.signal.aborted)setError(t("auth.unavailable"))})
    .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
   return()=>controller.abort();
- },[t,quotaRefresh]);
+ },[t,quotaRefresh,geminiFirst]);
  async function signOut(){
   if(busy)return;setBusy(true);setError("");
   try{
@@ -59,28 +60,10 @@ export function AccountPage(){
    {authError&&<p role="alert" className="crew-account-error">{t(authError==="cancelled"?"auth.cancelled":"auth.failed")}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
    <p className="crew-account-privacy">{t("auth.localData")}</p>
-   <Link className="btn secondary" to="/fortune/purchases">{/^zh/.test(i18n.resolvedLanguage||i18n.language)?"查看已購買命理報告":"View purchased fortune reports"}</Link>
-   <Link className="crew-account-back" to="/settings">{t("auth.backSettings")}</Link>
   </section>;
- const aiPanel=<details className="crew-account-ai section panel" open={geminiFirst||undefined}>
-   <summary className="crew-account-section-heading">{t("auth.byokTitle")} · Gemini API Key</summary>
-   <p className="meta">{t("auth.byokBenefit")}</p>
-   <p className="meta">{t("auth.byokPolicy")}</p>
-   <GeminiConnectionPanel section="key"/>
-  </details>;
+ const aiPanel=<div className="crew-account-ai"><GeminiConnectionPanel section="key"/></div>;
  return <div className="crew-account-page">
-  <section className="hero"><span className="kicker">{t("auth.account")}</span><h1>{t("auth.title")}</h1><p>{t("auth.intro")}</p></section>
-  {geminiFirst?<>{aiPanel}{signInPanel}</>:<>{signInPanel}{aiPanel}</>}
-  <section className="section panel crew-account-preferences">
-   <h2>{t("auth.preferences")}</h2>
-   <p className="meta">{t("auth.preferencesIntro")}</p>
-   <p className="meta">{i18n.language.startsWith("zh")?"登入不會自動同步這台裝置的學習紀錄；請在資料管理中自行備份。":"Signing in does not automatically sync learning records stored on this device. Back up your data in settings."}</p>
-   <div className="crew-account-settings-links">
-    <Link to="/settings#settings-voice">{t("auth.voiceSettings")}</Link>
-    <Link to="/settings#settings-learning">{t("auth.learningSettings")}</Link>
-    <Link to="/settings#settings-data">{t("auth.dataSettings")}</Link>
-    <Link to="/settings#settings-device">{t("auth.deviceSettings")}</Link>
-   </div>
-  </section>
+  <section className="hero"><h1>{geminiFirst?t("auth.byokTitle"):t("auth.title")}</h1></section>
+  {geminiFirst?aiPanel:signInPanel}
  </div>;
 }

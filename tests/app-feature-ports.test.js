@@ -314,7 +314,7 @@ test("Story Player narration is Gemini Live, not browser speechSynthesis",()=>{
 test("published Android apps expose verified Google Play links while Fortune stays unpublished",()=>{
  const component=fs.readFileSync(path.join(root,"web-spa/src/components/PlayStoreLink.tsx"),"utf8");
  const home=fs.readFileSync(path.join(root,"web-spa/src/pages/HomePage.tsx"),"utf8");
- const teacher=fs.readFileSync(path.join(root,"web-spa/src/pages/MeSectionPage.tsx"),"utf8");
+ const teacher=fs.readFileSync(path.join(root,"web-spa/src/pages/SettingsPage.tsx"),"utf8");
  const story=fs.readFileSync(path.join(root,"web-spa/src/story/MyPage.tsx"),"utf8");
  const fortuneHome=fs.readFileSync(path.join(root,"web-spa/src/fortune/HomePage.tsx"),"utf8");
  const fortuneLayout=fs.readFileSync(path.join(root,"web-spa/src/fortune/FortuneLayout.tsx"),"utf8");
@@ -334,7 +334,7 @@ test("published Android apps expose verified Google Play links while Fortune sta
 test("Teacher and Story expose Google Play links while Fortune stays unlisted",()=>{
  const play=fs.readFileSync(path.join(root,"web-spa/src/components/PlayStoreLink.tsx"),"utf8");
  const home=fs.readFileSync(path.join(root,"web-spa/src/pages/HomePage.tsx"),"utf8");
- const teacher=fs.readFileSync(path.join(root,"web-spa/src/pages/MeSectionPage.tsx"),"utf8");
+ const teacher=fs.readFileSync(path.join(root,"web-spa/src/pages/SettingsPage.tsx"),"utf8");
  const story=fs.readFileSync(path.join(root,"web-spa/src/story/MyPage.tsx"),"utf8");
  const fortuneHome=fs.readFileSync(path.join(root,"web-spa/src/fortune/HomePage.tsx"),"utf8");
  const fortuneLayout=fs.readFileSync(path.join(root,"web-spa/src/fortune/FortuneLayout.tsx"),"utf8");
@@ -433,7 +433,11 @@ test("Teacher Web mirrors app learning deck reports and reading library",()=>{
  const library=fs.readFileSync(path.join(root,"web-spa/src/teacher/readingLibrary.ts"),"utf8");
  const pronunciation=fs.readFileSync(path.join(root,"web-spa/src/teacher/PronunciationPage.tsx"),"utf8");
  for(const route of ["phrasebook","reports","reading-library"])assert.ok(app.includes(route));
- for(const key of ["phrases","reports"])assert.ok(mine.includes('t("teacher:my.'+key+'")'),key);
+ const snapshot=fs.readFileSync(path.join(root,"web-spa/src/teacher/LearningSnapshot.tsx"),"utf8");
+ const learn=fs.readFileSync(path.join(root,"web-spa/src/pages/LearnHubExtras.tsx"),"utf8");
+ for(const key of ["phrases","reports"])assert.ok(snapshot.includes('t("my.'+key+'")'),key);
+ assert.ok(learn.includes('to="/teacher/reports"')&&learn.includes('to="/teacher/phrasebook?view=review"'));
+ assert.doesNotMatch(mine,/learningDeck|\/teacher\/reports|\/teacher\/phrasebook/);
  assert.ok(fs.readFileSync(path.join(root,"web-spa/src/pages/LearnHubExtras.tsx"),"utf8").includes("/teacher/reading-library"));
  const ui=readUiLocale("teacher").my;assert.equal(ui.phrases,"收藏片語");
  assert.ok(deck.includes("saveReportLearning"));
@@ -514,7 +518,11 @@ test("Teacher vocabulary uses spaced review recovery and date-aware progress",()
 test("Teacher Web keeps Android course progress alongside existing reports and phrasebook",()=>{
  const mine=fs.readFileSync(path.join(root,"web-spa/src/pages/MeSectionPage.tsx"),"utf8");
  const textbook=fs.readFileSync(path.join(root,"web-spa/src/teacher/TextbookPage.tsx"),"utf8");
- for(const token of ["completedLessonsSummary","learningDeck","/teacher/reports","/teacher/phrasebook"])assert.ok(mine.includes(token));
+ const snapshot=fs.readFileSync(path.join(root,"web-spa/src/teacher/LearningSnapshot.tsx"),"utf8");
+ const learn=fs.readFileSync(path.join(root,"web-spa/src/pages/LearnHubExtras.tsx"),"utf8");
+ for(const token of ["completedLessons()","learningDeck()"])assert.ok(snapshot.includes(token));
+ for(const route of ["/teacher/reports","/teacher/phrasebook"])assert.ok(learn.includes(route));
+ assert.doesNotMatch(mine,/completedLessonsSummary|learningDeck|\/teacher\/reports|\/teacher\/phrasebook/);
  const course=fs.readFileSync(path.join(root,"web-spa/src/teacher/courseProgress.ts"),"utf8");
  assert.ok(course.includes("totalStars"),"course stars remain persisted by the course engine");
  assert.ok(textbook.includes("completeMaterial"));

@@ -25,9 +25,11 @@ test("primary tab entries are independent lazy routes with a small shared frame"
  for(const name of ["Chat","Learn","Me"])assert.doesNotMatch(pages[name],/crewExplore.css/);
 });
 
-test("My progress is detached from the full course catalog",()=>{
+test("My no longer loads progress; Learn loads its snapshot on demand",()=>{
  const summary=read("web-spa/src/teacher/completedLessonsSummary.ts"),ids=read("web-spa/src/teacher/courseProgressIds.ts");
- assert.match(pages.Me,/completedLessonsSummary\(\)/);
+ assert.doesNotMatch(pages.Me,/completedLessonsSummary|learningDeck|history\("teacher"\)|LearningSnapshot/);
+ assert.match(pages.Learn,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningSnapshot"\)/);
+ assert.match(pages.Learn,/<LearningSnapshot compact\/>/);
  assert.doesNotMatch(pages.Me+summary+ids,/from ["'][^"']*(courseCatalog|courseProgress)["']/);
  assert.doesNotMatch(pages.Me,/CurrentTeacherCard|LearningFocusCard|ExploreArtwork|FriendDailyTopics/);
 });

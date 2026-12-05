@@ -11,7 +11,9 @@ test("Gemini setup belongs to Account without requiring sign-in or duplicating K
  assert.match(account,/<GeminiConnectionPanel section="key"\/>/);
  assert.match(settings,/<GeminiConnectionPanel section="voice"\/>/);
  assert.match(account,/crew-account-ai/);
- assert.match(account,/crew-account-settings-links/);
+ assert.doesNotMatch(account,/crew-account-settings-links|crew-account-preferences/);
+ assert.match(account,/\{geminiFirst\?aiPanel:signInPanel\}/);
+ assert.match(account,/if\(geminiFirst\)return;\s*const controller=new AbortController\(\)/);
  assert.match(settings,/navigate\("\/account"\+location\.search\+"#settings-gemini",\{replace:true\}\)/);
  assert.match(notice,/\/account\?returnTo=/);
  assert.doesNotMatch(chrome,/crew-key-status-placeholder|t\("gemini\.pending"\)/);
@@ -29,15 +31,18 @@ test("Account AI settings retain per-device privacy warning and translated label
  }
 });
 
-test("BYOK is discoverable in My and settings and both quota recovery flows",()=>{
+test("BYOK has one primary My entry, legacy settings recovery, and both quota recovery flows",()=>{
  const my=read("web-spa/src/pages/MyAccountGroups.tsx");
  const settings=read("web-spa/src/pages/SettingsPage.tsx");
  const voice=read("web-spa/src/live/GuestLiveStarter.tsx");
  const text=read("web-spa/src/live/GuestKeyRecovery.tsx");
- assert.doesNotMatch(my,/MyAiSettingsCard|geminiVerified\(\)|geminiKey\(\)/);
+ assert.doesNotMatch(my,/MyAiSettingsCard|saveGeminiKey\(|clearGeminiKey\(/);
+ assert.match(my,/const keyStatus=ready\?geminiVerified\(\)/);
  assert.match(my,/<AccountRow to="\/account#settings-gemini"[^\n]+auth\.byokTitle/);
  assert.match(my,/to="\/account#settings-gemini"/);
- assert.match(settings,/<Link to="\/account#settings-gemini">/);
+ assert.doesNotMatch(settings,/<Link to="\/account#settings-gemini">/);
+ assert.match(settings,/\{!canChooseModel&&<Link[^>]+to="\/account#settings-gemini"/);
+ assert.equal((my.match(/to="\/account#settings-gemini"/g)||[]).length,1);
  assert.match(voice,/to=\{keySetupTo\}[^\n]*auth\.byokSetup/);
  assert.match(text,/to=\{continueTo\}[^\n]*auth\.byokSetup/);
  for(const {code} of JSON.parse(read("config/ui-locales.json")).locales){

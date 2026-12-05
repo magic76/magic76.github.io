@@ -8,14 +8,12 @@
 .koolo-account-row>.crew-arrow{grid-column:4;color:var(--muted)}
 .koolo-account-row:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:8px}
 .koolo-account-row:hover .koolo-account-label{text-decoration:underline}
-.koolo-account-skeleton{display:block;background:var(--line);border-radius:8px}
-.koolo-account-skeleton{width:42px;height:12px}
-.koolo-account-retry{justify-self:start;min-height:44px;padding:4px 12px;color:var(--accent);cursor:pointer}
 
 @media(max-width:700px){
  .crew-section-me{padding-top:0;row-gap:12px}
  .crew-section-me>.crew-section-heading{padding:0;gap:0}
  .crew-section-me>.crew-section-heading h1{font-size:27px;line-height:1.2}
- .crew-section-me>.crew-section-heading :is(.kicker,p){display:none}
- .crew-section-me>.crew-me-summary{margin-top:0}
 }
+.koolo-account-detail{display:block;margin-top:2px;font-size:12px;line-height:1.4;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
+.koolo-account-identity .koolo-account-row{min-height:64px}
+.crew-section-me{gap:16px}

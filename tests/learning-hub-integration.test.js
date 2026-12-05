@@ -4,7 +4,7 @@ test("study navigation keeps original routes and shares the same collection",()=
  const nav=read("teacher/LearningStudyNav.tsx"),hub=read("pages/LearnSectionPage.tsx"),extras=read("pages/LearnHubExtras.tsx"),phrases=read("teacher/PhrasebookPage.tsx");
  for(const route of ["/teacher/vocabulary","/teacher/phrasebook","/teacher/phrasebook?view=word-building","/teacher/phrasebook?view=review"])assert.ok(nav.includes(route));
  assert.ok(!hub.includes('{to:"/teacher/phrasebook",icon:'));
- assert.ok(extras.includes("view=review&due=1"));
+ assert.ok(extras.includes('to="/teacher/phrasebook?view=review"'));
  assert.ok(phrases.includes("dueOnly?dueDeckItems(items)"));
  assert.ok(phrases.includes('view==="word-building"'));
  assert.ok(phrases.includes('view==="listening"&&!params.get("set")'));
@@ -15,7 +15,7 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.ok(nav.includes("readLearningDeck();"));
  assert.ok(nav.includes("existing.some("));
  assert.ok(read("teacher/LearningSnapshot.tsx").includes("view=review&due=1"));
- assert.ok(read("pages/MeSectionPage.tsx").includes("view=review"));
+ assert.ok(!read("pages/MeSectionPage.tsx").includes("view=review"));
 });
 
  test("English learning hub prioritizes teacher interaction and groups self-study materials",()=>{

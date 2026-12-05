@@ -67,18 +67,20 @@ export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"a
 
  useEffect(()=>{if(location.hash==="#settings-gemini")setShowSetup(true)},[location.hash]);
  useEffect(()=>{
-  if(initialKey||!guestTrialDiscoveryEnabled())return;
+  if(section==="voice"||initialKey||!guestTrialDiscoveryEnabled())return;
   let live=true;
   void fetchGuestTrialConfig().then(x=>{if(live)setGuestAvailable(x.enabled)});
   return()=>{live=false};
- },[initialKey]);
+ },[initialKey,section]);
 
 
  useEffect(()=>{
   mounted.current=true;
   let permission:PermissionStatus|null=null;
   const refresh=()=>{if(mounted.current&&permission)setMicPermission(permission.state)};
-  if(!navigator.mediaDevices?.getUserMedia){
+  if(section==="key"){
+   // Key management does not need microphone permission or a live connection.
+  }else if(!navigator.mediaDevices?.getUserMedia){
    setMicPermission("unsupported");
   }else if(navigator.permissions?.query){
    void navigator.permissions.query({name:"microphone" as PermissionName}).then(result=>{
@@ -95,7 +97,7 @@ export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"a
    if(liveRef.current)void liveRef.current.stop({silentStatus:true,emitTerminal:false});
    liveRef.current=null;
   };
- },[]);
+ },[section]);
 
  async function saveAndVerify(){
   const candidate=key.trim();
@@ -285,17 +287,6 @@ export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"a
     <div className="result settings-capabilities">
      <div>{t("gemini.micAuthorization")}：{microphoneLabel(micPermission,micBlocked)}</div>
      {caps.map(([name,ok])=><div key={name}>{ok?"✓ ":"— "}{name}</div>)}
-    </div>
-   </details>
-   <details className="settings-danger-zone">
-    <summary>{t("gemini.advanced")}</summary>
-    <div className="actions">
-     <button className="btn secondary" onClick={()=>{
-      ["teacher","story","fortune","teacher_pronunciation","teacher_textbook"].forEach(name=>{
-       localStorage.removeItem("crew_history_"+name);localStorage.removeItem("crew_live_last_"+name);
-      });
-      setVoiceStatus(t("gemini.clearedRecord"));
-     }}>{t("gemini.clearRecord")}</button>
     </div>
    </details>
   </section>}

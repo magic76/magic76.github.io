@@ -60,7 +60,8 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
   <h2>{zh?"我的學習":ja?"マイ学習":"My learning"}</h2>
   <div className="crew-section-grid crew-learn-tool-grid">
    {englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/teacher/level-check"><span className="crew-section-card-icon"><Icon name="chart"/></span><span className="crew-section-card-copy"><strong>{zh?"英文程度自我檢測":"English level self-check"}</strong><small>{zh?"30 題詞彙、文法與閱讀；非正式 CEFR":"30 questions; non-official CEFR guidance"}</small></span></Link>}
-  {hasVocabulary&&<Link className="crew-section-card crew-learn-tool" to="/teacher/phrasebook?view=review&due=1"><span className="crew-section-card-icon"><Icon name="history"/></span><span className="crew-section-card-copy"><strong>{zh?"學習收藏與複習":ja?"保存した教材と復習":"Saved learning & review"}</strong><small>{zh?`今日待複習 ${due} 個項目`:ja?`今日の復習：${due}件`:`${due} items due for review`}</small></span></Link>}
+  {hasVocabulary&&<Link className="crew-section-card crew-learn-tool" to="/teacher/phrasebook?view=review"><span className="crew-section-card-icon"><Icon name="history"/></span><span className="crew-section-card-copy"><strong>{zh?"學習收藏與複習":ja?"保存した教材と復習":"Saved learning & review"}</strong><small>{zh?`今日待複習 ${due} 個項目`:ja?`今日の復習：${due}件`:`${due} items due for review`}</small></span></Link>}
+   <Link className="crew-section-card crew-learn-tool" to="/teacher/reports"><span className="crew-section-card-icon"><Icon name="book"/></span><span className="crew-section-card-copy"><strong>{tTeacher("my.reports")}</strong><small>{tTeacher("my.kicker")}</small></span></Link>
   </div>
  </section>;
 }
