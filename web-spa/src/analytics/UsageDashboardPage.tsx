@@ -1,6 +1,5 @@
 import {useEffect,useMemo,useState} from "react";
 import {AccountStatsPanel} from "./AccountStatsPanel";
-import {MembershipDiagnosticsPanel} from "./MembershipDiagnosticsPanel";
 import {FreeQuotaPanel} from "./FreeQuotaPanel";
 import {UsageOverviewCards} from "./UsageOverviewCards";
 import {FortuneUsagePanel} from "./FortuneUsagePanel";
@@ -240,7 +239,6 @@ return Array.from({length:days+1},(_,i)=>{
    <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>
    <a href="https://koolo.app/admin/payment-test" className="usage-jump">正式金流驗證</a>
   </div>
-  {data&&<MembershipDiagnosticsPanel/>}
  </details>
  </main>;
 }

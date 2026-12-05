@@ -1,7 +1,7 @@
-# Koolo Fortune: paid BaZi report foundation (ECPay not yet active)
+# Koolo Fortune: paid BaZi report foundation (NewebPay only; public checkout not active)
 
 ## Shipped in this stage
-- Existing free fortune readings and NT$79 *interest survey* remain unchanged: **no checkout or charge is enabled**.
+- Existing local fortune readings remain unchanged: **no checkout or charge is enabled**.
 - A private, account-bound bookshelf is available at `/fortune/purchases` from **My Koolo** and the BaZi offer/history pages.
 - `GET /api/fortune/reports` lists reports whose order belongs to the **authenticated** account and has `status='paid'`.
 - `GET /api/fortune/reports/:id` returns the immutable plain-text snapshot **only** when the same account owns the paid order and the report is `ready`.
@@ -28,11 +28,11 @@ The report's stored `content_json` schema is:
 ```
 Each section is rendered by React as text. The report is a **completed snapshot**, not a re-run prompt; model or calculation upgrades must not silently replace purchased text.
 
-## Next PR after merchant approval (not implemented yet)
-1. Obtain approved ECPay merchant credentials and staging/prod configuration. Bind MerchantID/HashKey/HashIV as **Cloudflare server-side secrets** (never `VITE_*`, never in git).
-2. At checkout, require a valid Koolo login; create a server-owned, pending, 79 TWD order with a minimal, explicitly consented, integrity-protected chart snapshot so the report can finish even if the browser closes. Design a duplicate-purchase check against existing paid orders and make order IDs idempotent. Avoid capturing extra birth data until purchase is enabled.
-3. Redirect to an ECPay-hosted checkout with server-generated CheckMacValue. Treat the browser return URL as a *display update only*. Verify server-to-server payment notification MAC, amount (79), merchant, trade number, order identity, payment state, and idempotency before a transaction changes `pending` to `paid`.
-4. Generate the paid report server-side, store a validated completed snapshot and mark it `ready` in a retry-safe job. If generation fails, keep `failed` and offer a free retry; never charge again for the same paid order. Support refunds and chargebacks by revoking read permission automatically.
+## Future paid delivery (not implemented yet)
+1. Reuse verified NewebPay protocol and existing server-side credentials; confirm current merchant approval and protocol before product checkout. Keep credentials out of `VITE_*` and git.
+2. At checkout, require a valid Koolo login; create a server-owned, pending order with the server-defined product price with a minimal, explicitly consented, integrity-protected chart snapshot so the report can finish even if the browser closes. Design a duplicate-purchase check against existing paid orders and make order IDs idempotent. Avoid capturing extra birth data until purchase is enabled.
+3. Redirect to NewebPay-hosted checkout with encrypted TradeInfo and TradeSha. Treat the browser return URL as a *display update only*. Verify signed server-to-server notification, exact order amount, merchant, trade number, order identity, payment state, and idempotency before a transaction changes `pending` to `paid`.
+4. Reuse the existing chapter generation and validation logic with KOOLO_PAID_GEMINI_KEY; generate the paid report server-side, store a validated completed snapshot and mark it `ready` in a retry-safe job. If generation fails, keep `failed` and offer a free retry; never charge again for the same paid order. After verified manual refund or confirmed chargeback, revoke read permission and preserve the audit trail.
 5. Implement payment return/polling UI, order history, receipt/terms/refund policy, reconciliation, admin monitoring and failed-generation support. Test notification duplication, forged client responses, cross-account access, stale sessions, retries and cancellation.
 6. Google and GitHub accounts are separate until explicit verified linking; equal emails alone never transfer reports.
 

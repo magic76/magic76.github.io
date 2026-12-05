@@ -1,40 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {membershipInfo} from "../server/koolo-membership.mjs";
+import {readFileSync} from "node:fs";
+import {onRequest} from "../functions/api/membership/index.js";
 
-const request=(cookie="",origin="https://koolo.app")=>new Request(origin+"/api/membership",{headers:cookie?{Cookie:"__Host-crew_session="+cookie}:{}});
-const token="a".repeat(43);
-const db=(membership,validSession=true)=>({prepare(sql){return {bind(){return {async first(){if(sql.includes("FROM crew_auth_sessions"))return validSession?{user_id:"user-1"}:null;if(sql.includes("FROM koolo_memberships"))return membership;throw Error("Unexpected query");}}}}}});
-test("membership requires a valid login",async()=>{
- const r=await membershipInfo({request:request(),env:{CREW_AUTH_DB:db(null)}});
- assert.equal(r.status,401);
+test("retired subscription endpoint cannot grant any plan or read the database",async()=>{
+ const env=new Proxy({},{get(){throw Error("retired subscription must not access runtime bindings")}});
+ for(const origin of ["https://koolo.app","https://example.com"]){
+  for(const method of ["GET","POST"]){
+   for(const cookie of ["","__Host-crew_session="+"a".repeat(43)]){
+    const response=await onRequest({request:new Request(origin+"/api/membership",{method,headers:{Cookie:cookie}}),env});
+    assert.equal(response.status,410);
+    assert.equal(response.headers.get("Cache-Control"),"no-store");
+    assert.deepEqual(await response.json(),{error:"SUBSCRIPTION_NOT_AVAILABLE"});
+   }
+  }
+ }
 });
-test("membership rejects an invalid host",async()=>{
- const r=await membershipInfo({request:request(token,"https://example.com"),env:{CREW_AUTH_DB:db(null)}});
- assert.equal(r.status,404);
-});
-test("membership fails closed without database",async()=>{
- const r=await membershipInfo({request:request(token),env:{}});
- assert.equal(r.status,503);
-});
-test("membership defaults to free when no row exists",async()=>{
- const r=await membershipInfo({request:request(token),env:{CREW_AUTH_DB:db(null)}});
- assert.equal(r.status,200);
- assert.equal((await r.json()).plan,"free");
-});
-test("membership grants active unexpired server-side plan",async()=>{
- const r=await membershipInfo({request:request(token),env:{CREW_AUTH_DB:db({plan:"plus",status:"active",current_period_end:Math.floor(Date.now()/1000)+3600})}});
- assert.equal((await r.json()).plan,"plus");
-});
-test("membership denies expired plan",async()=>{
- const r=await membershipInfo({request:request(token),env:{CREW_AUTH_DB:db({plan:"pro",status:"active",current_period_end:1})}});
- assert.equal((await r.json()).plan,"free");
-});
-test("membership denies revoked plan",async()=>{
- const r=await membershipInfo({request:request(token),env:{CREW_AUTH_DB:db({plan:"pro",status:"revoked",current_period_end:Math.floor(Date.now()/1000)+3600})}});
- assert.equal((await r.json()).plan,"free");
-});
-test("membership denies missing database schema",async()=>{
- const r=await membershipInfo({request:request(token),env:{CREW_AUTH_DB:{prepare(){throw Error("missing table")}}}});
- assert.equal(r.status,503);
+test("subscription diagnostics are retired but one-time orders and account login remain",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ assert.doesNotMatch(read("web-spa/src/analytics/UsageDashboardPage.tsx"),/MembershipDiagnosticsPanel/);
+ assert.match(read("functions/api/membership/orders.js"),/purchaseOrders/);
+ assert.match(read("server/koolo-purchase-status.mjs"),/checkoutEnabled:false/);
+ const routes=JSON.parse(read("_routes.json"));
+ assert.ok(routes.include.includes("/api/auth/*"));
+ assert.ok(routes.include.includes("/api/membership/*"));
+ assert.ok(routes.include.includes("/api/voice/*"));
 });
