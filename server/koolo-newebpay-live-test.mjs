@@ -12,6 +12,7 @@ const AMOUNT = 10;
 const PAYMENT_TYPES = ["CREDIT", "LINEPAY", "APPLEPAY", "ANDROIDPAY", "SAMSUNGPAY"];
 const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const ORDER = /^KN[a-f0-9]{28}$/;
+const MANUAL_STATUS = { cancelled: "已取消授權", refunded: "已全額退款" };
 const now = () => Math.floor(Date.now() / 1000);
 const headers = { "Cache-Control": "private, no-store", "Vary": "Cookie", "X-Robots-Tag": "noindex, nofollow, noarchive", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin" };
 const plain = (body, status = 200) => new Response(body, { status, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
@@ -45,14 +46,17 @@ export async function newebpayTestPage(ctx) {
   const c = config(ctx.env);
   let rows = [], dbReady = true;
   try {
-    rows = (await a.db.prepare("SELECT id,merchant_order_no,merchant_id,created_at,paid_at,payment_type,query_at,query_result FROM koolo_newebpay_live_test_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20").bind(a.uid).all()).results || [];
+    rows = (await a.db.prepare("SELECT id,merchant_order_no,merchant_id,created_at,paid_at,payment_type,query_at,query_result,manual_status,manual_status_at FROM koolo_newebpay_live_test_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20").bind(a.uid).all()).results || [];
   } catch { dbReady = false; }
   const checks = Object.entries({ ...c.checks, production: c.environment === "production", Database: dbReady }).map(([k,v]) => "<li>"+esc(k)+"："+(v?"已設定":"未設定／格式不符")+"</li>").join("");
   const list = rows.map(row => {
     const canQuery = c.ready && row.merchant_id === c.merchant && (row.paid_at || now()-row.created_at>=600) && (!row.query_at || now()-row.query_at>=600);
-    return '<article><strong>'+esc(row.merchant_order_no)+'</strong> · NT$10<p>'+esc(row.paid_at ? "付款通知驗章成功 · "+row.payment_type : "等待付款通知")+'</p><p>查詢比對：'+esc(row.query_result || "尚未查詢")+'</p><form method="post" action="'+PAGE+'"><input type="hidden" name="action" value="query"><input type="hidden" name="id" value="'+esc(row.id)+'"><button '+(canQuery?"":"disabled")+'>向藍新查詢訂單</button></form></article>';
+    const manualLabel = MANUAL_STATUS[row.manual_status];
+    const manual = manualLabel ? '<p><strong>人工登記：'+esc(manualLabel)+'</strong> · '+esc(new Date(row.manual_status_at*1000).toLocaleString("zh-TW",{timeZone:"Asia/Taipei"}))+'</p>' : '';
+    const manualForm = row.paid_at && c.ready && row.merchant_id === c.merchant ? '<form method="post" action="'+PAGE+'"><input type="hidden" name="action" value="manual-status"><input type="hidden" name="id" value="'+esc(row.id)+'"><label>人工登記<select name="status" required><option value="">請選擇</option><option value="cancelled">已取消授權</option><option value="refunded">已全額退款</option><option value="clear">清除錯誤登記</option></select></label><label><input type="checkbox" name="confirm" value="yes" required> 已核對藍新後台，此操作只更新本站紀錄。</label><button>儲存登記</button></form>' : '';
+    return '<article><strong>'+esc(row.merchant_order_no)+'</strong> · NT$10<p>'+esc(row.paid_at ? "原始付款通知驗章成功 · "+row.payment_type : "等待付款通知")+'</p>'+manual+'<p>查詢比對：'+esc(row.query_result || "尚未查詢")+'</p><form method="post" action="'+PAGE+'"><input type="hidden" name="action" value="query"><input type="hidden" name="id" value="'+esc(row.id)+'"><button '+(canQuery?"":"disabled")+'>向藍新查詢訂單</button></form>'+manualForm+'</article>';
   }).join("");
-  return html('<section><strong>正式環境，會真實扣款 NT$10</strong><p>僅供授權管理員驗證，不開通任何商品。請先確認商店合約、付款工具與測試金額允許此交易。</p></section><section><h2>參數檢查</h2><ul>'+checks+'</ul><p>建立新訂單：'+(c.enabled?"已開啟":"已關閉")+'</p><p>格式通過不代表金鑰有效。信用卡、Apple Pay、Google Pay 與 Samsung Pay 依實際商店核准與裝置顯示。LINE Pay 暫不開放。</p></section><section><h2>建立正式驗證訂單</h2><form method="post" action="'+PAGE+'"><input type="hidden" name="action" value="create"><input type="hidden" name="id" value="'+crypto.randomUUID()+'"><label><input type="checkbox" name="confirm" value="yes" required> 我確認此為正式付款，可能產生手續費。</label><button '+(c.ready&&c.enabled&&dbReady?"":"disabled")+'>建立 NT$10 驗證訂單</button></form></section><section><h2>我的驗證紀錄</h2><p>如果已扣款但尚未收到通知，請先核對，勿重複付款。</p>'+(list||"<p>尚無紀錄。</p>")+'<a href="'+PAGE+'">重新整理</a></section><section><h2>退款驗證</h2><p>請在藍新商店後台按訂單編號人工取消授權或退款。查詢結果僅供對帳，不會自動退款或發放權益。</p><a href="https://www.newebpay.com/">前往藍新</a></section>');
+  return html('<section><strong>正式環境，會真實扣款 NT$10</strong><p>僅供授權管理員驗證，不開通任何商品。請先確認商店合約、付款工具與測試金額允許此交易。</p></section><section><h2>參數檢查</h2><ul>'+checks+'</ul><p>建立新訂單：'+(c.enabled?"已開啟":"已關閉")+'</p><p>格式通過不代表金鑰有效。信用卡、Apple Pay、Google Pay 與 Samsung Pay 依實際商店核准與裝置顯示。LINE Pay 暫不開放。</p></section><section><h2>建立正式驗證訂單</h2><form method="post" action="'+PAGE+'"><input type="hidden" name="action" value="create"><input type="hidden" name="id" value="'+crypto.randomUUID()+'"><label><input type="checkbox" name="confirm" value="yes" required> 我確認此為正式付款，可能產生手續費。</label><button '+(c.ready&&c.enabled&&dbReady?"":"disabled")+'>建立 NT$10 驗證訂單</button></form></section><section><h2>我的驗證紀錄</h2><p>如果已扣款但尚未收到通知，請先核對，勿重複付款。</p>'+(list||"<p>尚無紀錄。</p>")+'<a href="'+PAGE+'">重新整理</a></section><section><h2>退款驗證</h2><p>請先在藍新商店後台完成取消授權或全額退款，再回到對應訂單人工登記。原始付款與查詢結果保留；本站不會發起退款或發放權益。</p><a href="https://www.newebpay.com/">前往藍新</a></section>');
 }
 export async function newebpayTestPost(ctx) {
   const a = await paymentTestOwner(ctx);
@@ -70,6 +74,12 @@ export async function newebpayTestPost(ctx) {
       const result = await a.db.prepare("INSERT INTO koolo_newebpay_live_test_orders(id,user_id,merchant_order_no,merchant_id,created_at) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM koolo_newebpay_live_test_orders WHERE created_at>?)<3 ON CONFLICT DO NOTHING").bind(f.id,a.uid,orderNo,c.merchant,t,t-86400).run();
       if (result.meta?.changes !== 1) return plain("Order already exists or daily limit reached",409);
       return html('<section><h2>訂單已建立，尚未付款</h2><p>'+esc(orderNo)+' · NT$10</p><form method="post" accept-charset="UTF-8" action="'+GATEWAY+'/MPG/mpg_gateway">'+Object.entries(fields).map(([k,v])=>'<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">').join("")+'<button>前往藍新正式付款</button></form><a href="'+PAGE+'">返回（不付款）</a></section>',201);
+    }
+    if (f.action === "manual-status") {
+      if (!["cancelled","refunded","clear"].includes(f.status) || f.confirm !== "yes") return plain("Bad manual status or not confirmed",400);
+      const status = f.status === "clear" ? null : f.status;
+      const result = await a.db.prepare("UPDATE koolo_newebpay_live_test_orders SET manual_status=?,manual_status_at=? WHERE id=? AND user_id=? AND merchant_id=? AND paid_at IS NOT NULL").bind(status,status ? now() : null,f.id,a.uid,c.merchant).run();
+      return result.meta?.changes === 1 ? redirect() : plain("Paid order not found",404);
     }
     if (f.action !== "query") return plain("Bad action",400);
     const row = await a.db.prepare("SELECT * FROM koolo_newebpay_live_test_orders WHERE id=? AND user_id=?").bind(f.id,a.uid).first();

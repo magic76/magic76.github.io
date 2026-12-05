@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCipheriv, createDecipheriv, createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
 import { newebpayConfig, encryptTradeInfo, tradeSha, verifyPaymentReceipt, queryCheckValue, verifyQueryResult } from "../server/koolo-newebpay-payment.mjs";
 import { checkoutFields, newebpayTestPage, newebpayTestPost, newebpayTestNotify, newebpayTestReturn } from "../server/koolo-newebpay-live-test.mjs";
 
@@ -74,7 +76,7 @@ const orderNo = "KN" + id.replaceAll("-", "").slice(0,28);
 const liveConfig = newebpayConfig({...env, NEWEBPAY_ENV:"production", NEWEBPAY_ENABLED:"true"});
 const cookie = "__Host-crew_session=" + "a".repeat(43);
 function fakeDB() {
-  const row = { id, paid_at:null, trade_no:null, payment_type:null };
+  const row = { id, merchant_order_no:orderNo, merchant_id:liveConfig.merchant, user_id:"u1", paid_at:null, trade_no:null, payment_type:null, manual_status:null, manual_status_at:null };
   let inserts = 0, writes = 0;
   return { row, counts:()=>({inserts,writes}), prepare(sql) {
     let args;
@@ -82,7 +84,12 @@ function fakeDB() {
       if(sql.includes("crew_auth_sessions")) return {user_id:"u1"};
       if(sql.includes("merchant_order_no=?") && args[0]!==orderNo) return null;
       return {...row};
-    }, async all(){return {results:[]}}, async run(){
+    }, async all(){return {results:row.paid_at?[{...row}]:[]}}, async run(){
+      if(sql.includes("SET manual_status=")){
+        const [status,at,orderId,user,merchant]=args;
+        if(!row.paid_at||row.id!==orderId||row.user_id!==user||row.merchant_id!==merchant)return {meta:{changes:0}};
+        row.manual_status=status;row.manual_status_at=at;return {meta:{changes:1}};
+      }
       if(sql.startsWith("INSERT")) return {meta:{changes:inserts++===0?1:0}};
       if(sql.startsWith("UPDATE") && sql.includes("SET paid_at=") && !row.paid_at){
         [row.paid_at,row.trade_no,row.payment_type]=args;writes++;return {meta:{changes:1}};
@@ -150,6 +157,56 @@ test("notify accepts signed Samsung Pay and previously issued LINE Pay receipts"
     assert.equal(db.row.payment_type,PaymentType);
     assert.equal(db.counts().writes,1);
   }
+});
+test("manual resolution is admin-only, confirmed, scoped to paid orders and preserves provider receipt",async()=>{
+  const db=fakeDB(), live={...env,NEWEBPAY_ENV:"production",CREW_AUTH_DB:db};
+  const post=(status,options={})=>newebpayTestPost({request:new Request(page,{method:"POST",headers:{Cookie:cookie,Origin:options.origin??host},body:new URLSearchParams({action:"manual-status",id:options.id??id,status,confirm:options.confirm??"yes"})}),env:live,verifyAdmin:async()=>options.admin??true});
+  assert.equal((await post("refunded")).status,404);
+  Object.assign(db.row,{paid_at:123,trade_no:"123456789",payment_type:"CREDIT",query_result:"原始對帳"});
+  assert.equal((await post("refunded",{admin:false})).status,404);
+  assert.equal((await post("refunded",{origin:"https://evil.invalid"})).status,403);
+  assert.equal((await post("refunded",{confirm:"no"})).status,400);
+  assert.equal((await post("paid")).status,400);
+  assert.equal((await post("refunded",{id:"00000000-0000-0000-0000-000000000000"})).status,404);
+  db.row.user_id="other";
+  assert.equal((await post("refunded")).status,404);
+  db.row.user_id="u1";db.row.merchant_id="OTHER";
+  assert.equal((await post("refunded")).status,404);
+  db.row.merchant_id=liveConfig.merchant;
+  for(const status of ["cancelled","refunded"]){
+    assert.equal((await post(status)).status,303);
+    assert.equal(db.row.manual_status,status);
+    assert.ok(db.row.manual_status_at>0);
+  }
+  const body=await (await newebpayTestPage({request:new Request(page,{headers:{Cookie:cookie}}),env:live,verifyAdmin:async()=>true})).text();
+  assert.match(body,/人工登記：已全額退款/);
+  assert.match(body,/原始付款通知驗章成功/);
+  assert.match(body,/原始對帳/);
+  const fields=receipt({...payload,Result:{...payload.Result,MerchantOrderNo:orderNo}});
+  assert.equal((await newebpayTestNotify({request:new Request(host+"/api/fortune/newebpay/live-test-notify",{method:"POST",body:new URLSearchParams(fields)}),env:live})).status,200);
+  assert.equal(db.row.manual_status,"refunded");
+  assert.equal((await post("clear")).status,303);
+  assert.equal(db.row.manual_status,null);
+  assert.equal(db.row.manual_status_at,null);
+  assert.equal(db.row.paid_at,123);
+  assert.equal(db.row.trade_no,"123456789");
+  assert.equal(db.row.payment_type,"CREDIT");
+  assert.equal(db.row.query_result,"原始對帳");
+});
+test("manual status migration preserves existing receipts and constrains resolution values",()=>{
+  const db=new DatabaseSync(":memory:");
+  try {
+    db.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users(id) VALUES ('u');");
+    db.exec(readFileSync(new URL("../migrations/crew-auth/0090_newebpay_live_test.sql",import.meta.url),"utf8"));
+    db.exec("INSERT INTO koolo_newebpay_live_test_orders(id,user_id,merchant_order_no,merchant_id,created_at,paid_at,trade_no,payment_type) VALUES ('o','u','KN1','MS1',1,2,'T1','CREDIT')");
+    db.exec(readFileSync(new URL("../migrations/crew-auth/0094_newebpay_manual_status.sql",import.meta.url),"utf8"));
+    const row=()=>db.prepare("SELECT paid_at,trade_no,manual_status,manual_status_at FROM koolo_newebpay_live_test_orders").get();
+    assert.deepEqual({...row()},{paid_at:2,trade_no:"T1",manual_status:null,manual_status_at:null});
+    assert.throws(()=>db.exec("UPDATE koolo_newebpay_live_test_orders SET manual_status='paid',manual_status_at=3"));
+    assert.throws(()=>db.exec("UPDATE koolo_newebpay_live_test_orders SET manual_status='refunded'"));
+    db.exec("UPDATE koolo_newebpay_live_test_orders SET manual_status='refunded',manual_status_at=3");
+    assert.deepEqual({...row()},{paid_at:2,trade_no:"T1",manual_status:"refunded",manual_status_at:3});
+  } finally { db.close(); }
 });
 test("query checks independent request and response signature; status is diagnostic only",async()=>{
   const sha=s=>createHash("sha256").update(s).digest("hex").toUpperCase();

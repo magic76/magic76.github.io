@@ -8,6 +8,6 @@
 - NotifyURL: https://koolo.app/api/fortune/newebpay/live-test-notify；驗章解密後核對商店、訂單、固定金額、支付類別與交易號。D1 原子更新及唯一交易號避免重複入帳。關閉新訂單開關後仍須接受既有交易的有效通知。
 - ReturnURL: https://koolo.app/api/fortune/newebpay/live-test-return；僅導回管理員頁，絕不確認付款。兩個 URL 不得混用；API 指定即可，不用在商店後台再填。WAF 不得阻擋合法 provider POST。
 - 單筆查詢 API 1.3：驗證 CheckValue/CheckCode、比對訂單和交易號，狀態只做對帳提示，不能寫 paid_at（CheckCode 未涵蓋所有狀態欄位）。無有效通知時先等10分鐘，查詢間隔10分鐘。付款完成但查詢或通知不一致時人工確認，不得重複付款。
-- 退款與取消授權先在藍新後台人工執行並核對結果；本站無退款 API。
+- 退款與取消授權先在藍新後台人工執行並核對結果，再於已驗章付款的本人驗證訂單選擇「已取消授權」或「已全額退款」、勾選確認並儲存；錯誤登記可清除。人工狀態與台灣時間登記時間獨立保存，不影響原始付款通知、查詢或權益。本站無退款 API；僅支援固定 NT$10 驗證單全額退款。部署前必須經授權執行 `migrations/crew-auth/0094_newebpay_manual_status.sql`，保留既有資料。
 - 參考：https://www.newebpay.com/website/Page/content/download_api ，舊版官方 NDNF 1.1.8 第4章。官方下載列表現列 NDNF 1.2.6 / MPG 2.3，本次尚無法讀取最新版全文；本實作的 2.3 版本號、欄位及通知 ACK 等需核對最新手冊或測試區互通後才能核准正式部署。不得以 offline 測試取代真實驗收。
 - 回退：關閉 NEWEBPAY_ENABLED，先確認所有未結訂單；保留通知端點和金鑰處理晚到通知，禁止直接刪除交易資料。
