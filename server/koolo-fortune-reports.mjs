@@ -11,7 +11,7 @@ const hash=async token=>{
  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
  return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
 };
-async function owner({request,env}){
+export async function fortuneReportOwner({request,env}){
  let origin;try{origin=new URL(request.url).origin}catch{return {error:response({error:"NOT_FOUND"},404)}}
  if(!ORIGINS.has(origin))return {error:response({error:"NOT_FOUND"},404)};
  if(!env?.CREW_AUTH_DB)return {error:response({error:"REPORTS_UNAVAILABLE"},503)};
@@ -40,7 +40,7 @@ export function safeReportContent(raw,version){
  return {sections};
 }
 export async function listFortuneReports(context){
- const auth=await owner(context);if(auth.error)return auth.error;
+ const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
  try{
   const result=await auth.db.prepare(
    "SELECT r.id,r.mode,r.title,r.status,r.version,r.created_at,r.updated_at,CASE WHEN r.status IN ('generating','failed') THEN r.content_json ELSE NULL END AS content_json "+
@@ -56,7 +56,7 @@ export async function listFortuneReports(context){
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
 export async function readFortuneReport(context){
- const auth=await owner(context);if(auth.error)return auth.error;
+ const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
  const id=context.params?.id;
  if(typeof id!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))return response({error:"REPORT_NOT_FOUND"},404);
  try{
@@ -76,7 +76,7 @@ export async function readFortuneReport(context){
 // Existing report URL, explicit POST only. No request-supplied facts or product ID.
 export async function advanceFortuneReport(context){
  if(context.request.method!=="POST"||new URL(context.request.url).origin!=="https://koolo.app"||context.request.headers.get("Origin")!=="https://koolo.app")return response({error:"BAD_ORIGIN"},403);
- const auth=await owner(context);if(auth.error)return auth.error;
+ const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
  const result=await advancePaidBook({db:auth.db,userId:auth.userId,reportId:context.params?.id,env:context.env});
  if(result.status==="not_found")return response({error:"REPORT_NOT_FOUND"},404);
  if(result.status==="unavailable"||result.status==="key_unavailable")return response({error:"REPORTS_UNAVAILABLE"},503);
