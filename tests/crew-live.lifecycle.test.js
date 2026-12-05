@@ -369,6 +369,30 @@ test("explicit Gemini 4 Live voice uses v1beta and preserves AUDIO setup",async(
   await session.stop({silentStatus:true,emitTerminal:false});
 });
 
+test("auxiliary Live 4 uses MINIMAL thinking and silent structured acknowledgements without changing voice calls",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const received=[];
+  const tools=[{functionDeclarations:[{name:"deliver_translation",behavior:"NON_BLOCKING",parameters:{type:"OBJECT",properties:{translation:{type:"STRING"}}}}]}];
+  const session=new CrewLive.Session({models:["gemini-4-live"],textOnly:true,auxiliaryToolMode:true,tools,maxLiveAttempts:1,connectTimeoutMs:100,deps,onToolCall:call=>{received.push(call.args);return {ok:true}}});
+  const starting=session.start();
+  const socket=await waitForSocket(0);
+  socket.open();
+  const setup=socket.sent[0].setup;
+  assert.deepEqual(setup.generationConfig.responseModalities,["AUDIO"]);
+  assert.deepEqual(setup.generationConfig.thinkingConfig,{thinkingLevel:"MINIMAL"});
+  assert.deepEqual(setup.tools,tools);
+  assert.equal("inputAudioTranscription" in setup,false);
+  socket.message({setupComplete:{}});
+  await starting;
+  assert.equal(session.sendText("Translate"),true);
+  socket.message({toolCall:{functionCalls:[{id:"aux-result",name:"deliver_translation",args:{translation:"你好"}}]}});
+  assert.deepEqual(received,[{translation:"你好"}]);
+  assert.deepEqual(socket.sent.at(-1),{toolResponse:{functionResponses:[{id:"aux-result",name:"deliver_translation",response:{ok:true},scheduling:"SILENT"}]}});
+  socket.message({serverContent:{turnComplete:true}});
+  await session.stop({silentStatus:true,emitTerminal:false});
+});
+
 test("default handshake uses Gemini 4 Live v1beta and preserves configuration",async()=>{
   resetSockets();
   const logs=[];

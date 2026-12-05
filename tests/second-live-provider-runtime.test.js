@@ -49,19 +49,47 @@ function harness({mode="live-ws",startError=false,send,clock=false}={}){
  return {api,window,storage,sessions,translate,suggest,timeouts,stats:()=>({httpTranslations,httpHints})};
 }
 const settle=async()=>{for(let i=0;i<50;i++)await Promise.resolve()};
-test("translation and hints share exactly one silent Live 4 socket, with separate requests",async t=>{
+function result(session,request,value,complete=true){
+ const ack=session.options.onToolCall({name:request.task==="translate"?"deliver_translation":"deliver_replies",args:{requestId:request.requestId,...value}});
+ if(complete)session.options.onTurnComplete({output:""});
+ return ack;
+}
+test("translation and hints share exactly one silent Live 4 socket, with separate structured requests",async t=>{
  const calls=[];
  const h=harness({send:(session,prompt)=>{
   const request=JSON.parse(prompt);calls.push(request);
   const response=request.task==="translate"?{translation:"你好"}:{replies:[{text:"Hi",translation:"嗨"}]};
-  session.options.onTurnComplete({output:JSON.stringify(response)});
+  assert.equal(result(session,request,response).ok,true);
  }});
  h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
  assert.equal(await h.translate(),"你好");assert.equal((await h.suggest()).length,1);
  assert.deepEqual(calls.map(call=>call.task),["translate","suggest"]);
+ assert.notEqual(calls[0].requestId,calls[1].requestId);
  assert.equal(h.sessions.length,1);const options=h.sessions[0].options;
- assert.equal(options.textOnly,true);assert.equal(options.tools,undefined);
+ assert.equal(options.textOnly,true);assert.equal(options.auxiliaryToolMode,true);
+ assert.equal(options.tools[0].functionDeclarations.length,2);
  assert.equal(options.models.join(","),"gemini-4-live");assert.equal(options.maxLiveAttempts,1);
+ assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+});
+test("tool arguments display immediately while next task waits for turn completion",async t=>{
+ const calls=[];
+ const h=harness({send:(session,prompt)=>calls.push({session,request:JSON.parse(prompt)})});
+ h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
+ const first=h.translate();await settle();const hint=h.suggest();
+ const second=h.api.translateWithProvider("Next","en","zh-TW",()=>{},new AbortController().signal);
+ const {session,request}=calls[0];
+ assert.equal(result(session,request,{translation:"你好"},false).ok,true);
+ assert.equal(await first,"你好");await settle();assert.equal(calls.length,1);
+ session.options.onTurnComplete({output:""});await settle();
+ assert.equal(calls[1].request.sentence,"Next");
+ assert.equal(result(session,request,{translation:"舊譯文"},false).ok,false);
+ assert.equal(result(session,calls[1].request,{translation:"下一句"}).ok,true);
+ assert.equal(await second,"下一句");await settle();
+ assert.equal(calls[2].request.task,"suggest");
+ result(session,calls[2].request,{replies:[{text:"Hi",translation:"嗨"}]});
+ assert.equal((await hint).length,1);assert.equal(h.sessions.length,1);
+ const stats=h.api.getAuxiliaryTimings();assert.equal(stats.length,3);
+ assert.ok(stats.every(row=>row.resultMs!==null&&row.queueMs>=0&&row.totalMs>=row.resultMs));
  assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
 test("failed startup never falls back to HTTP",async t=>{
@@ -76,23 +104,6 @@ for(const event of ["onTerminal","onError"]){
   await assert.rejects(h.translate(),/auxiliary/);assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
  });
 }
-test("queued translation takes priority over hints without interrupting active work",async t=>{
- const calls=[];
- const h=harness({send:(session,prompt)=>calls.push({session,request:JSON.parse(prompt)})});
- h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
- const first=h.translate();await settle();
- const hint=h.suggest();
- const second=h.api.translateWithProvider("Next","en","zh-TW",()=>{},new AbortController().signal);
- assert.equal(calls.length,1);
- const session=calls[0].session;
- session.options.onTurnComplete({output:'{"translation":"你好"}'});assert.equal(await first,"你好");await settle();
- assert.equal(calls[1].request.sentence,"Next");
- session.options.onTurnComplete({output:'{"translation":"下一句"}'});assert.equal(await second,"下一句");await settle();
- assert.equal(calls[2].request.task,"suggest");
- session.options.onTurnComplete({output:'{"replies":[{"text":"Hi","translation":"嗨"}]}'});
- assert.equal((await hint).length,1);assert.equal(h.sessions.length,1);
- assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
-});
 test("aborted queued work never sends another request",async t=>{
  const calls=[];
  const h=harness({send:(session,prompt)=>calls.push({session,request:JSON.parse(prompt)})});
@@ -101,10 +112,10 @@ test("aborted queued work never sends another request",async t=>{
  const controller=new AbortController();
  const hint=h.api.suggestWithProvider([{id:"a",output:"Hi"}],"英文","zh-TW",controller.signal);
  const rejected=assert.rejects(hint,/Aborted/);controller.abort();
- calls[0].session.options.onTurnComplete({output:'{"translation":"你好"}'});
+ result(calls[0].session,calls[0].request,{translation:"你好"});
  await first;await rejected;assert.equal(calls.length,1);
 });
-test("10-second timeout closes old socket and late events cannot resolve the next translation",async t=>{
+test("10-second timeout closes old socket and late tools cannot resolve the next translation",async t=>{
  const calls=[];
  const h=harness({clock:true,send:(session,prompt)=>calls.push({session,request:JSON.parse(prompt)})});
  h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
@@ -112,45 +123,56 @@ test("10-second timeout closes old socket and late events cannot resolve the nex
  const second=h.api.translateWithProvider("Next","en","zh-TW",()=>{},new AbortController().signal);
  await settle();const deadline=[...h.timeouts.values()].find(timer=>timer.delay===10000);assert.ok(deadline);
  deadline.fn();await rejected;await settle();
- const old=calls[0].session,current=calls[1].session;
- assert.notEqual(old,current);assert.ok(old.stops>0);
- old.options.onTurnComplete({output:'{"translation":"舊譯文"}'});old.options.onState("stopped");old.options.onError(new Error("late"));
- current.options.onTurnComplete({output:'{"translation":"新譯文"}'});
+ const old=calls[0],current=calls[1];
+ assert.notEqual(old.session,current.session);assert.ok(old.session.stops>0);
+ assert.equal(result(old.session,old.request,{translation:"舊譯文"}).ok,false);
+ old.session.options.onState("stopped");old.session.options.onError(new Error("late"));
+ result(current.session,current.request,{translation:"新譯文"});
  assert.equal(await second,"新譯文");
  assert.equal(await h.api.translateWithProvider("Next","en","zh-TW",()=>{},new AbortController().signal),"新譯文");
  assert.equal(calls.length,2);assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
-for(const payload of ["not json",'{"missing":"translation"}','{"translation":"  "}','{"translation":42}']){
- test("malformed translation rejects without displaying garbage or fallback: "+payload,async t=>{
-  const h=harness({send:session=>session.options.onTurnComplete({output:payload})});
+test("after a valid tool result a stuck turn retires the socket after a short grace period",async t=>{
+ const calls=[];
+ const h=harness({clock:true,send:(session,prompt)=>calls.push({session,request:JSON.parse(prompt)})});
+ h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
+ const first=h.translate();await settle();const second=h.suggest();
+ result(calls[0].session,calls[0].request,{translation:"你好"},false);
+ assert.equal(await first,"你好");
+ const grace=[...h.timeouts.values()].find(timer=>timer.delay===2000);assert.ok(grace);
+ grace.fn();await settle();assert.equal(calls.length,2);assert.ok(calls[0].session.stops>0);
+ result(calls[1].session,calls[1].request,{replies:[{text:"Hi",translation:"嗨"}]});
+ assert.equal((await second).length,1);
+});
+for(const payload of [null,{}, {translation:"  "},{translation:42}]){
+ test("malformed tool translation rejects without displaying garbage or fallback: "+JSON.stringify(payload),async t=>{
+  const h=harness({send:(session,prompt)=>{
+   const request=JSON.parse(prompt);
+   assert.equal(result(session,request,payload).ok,false);
+  }});
   h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
-  const shown=[];await assert.rejects(h.translate(value=>shown.push(value)));
+  const shown=[];await assert.rejects(h.translate(value=>shown.push(value)),/invalid auxiliary tool result/);
   assert.deepEqual(shown,[]);assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
  });
 }
 for(const translation of ["这个","三公里","皇后"]){
  test("accepts nonempty translations without character filtering: "+translation,async t=>{
-  const h=harness({send:session=>session.options.onTurnComplete({output:JSON.stringify({translation})})});
+  const h=harness({send:(session,prompt)=>result(session,JSON.parse(prompt),{translation})});
   h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
   assert.equal(await h.translate(),translation);assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
  });
 }
 test("invalid hints do not cause HTTP fallback",async t=>{
- const h=harness({send:session=>session.options.onTurnComplete({output:'{"replies":[{"text":"Hi","translation":""}]}'})});
+ const h=harness({send:(session,prompt)=>result(session,JSON.parse(prompt),{replies:[{text:"Hi",translation:""}]})});
  h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
- assert.equal((await h.suggest()).length,0);assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+ await assert.rejects(h.suggest(),/invalid auxiliary tool result/);assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
-test("legacy HTTP-only preference is ignored; final transcript is required",async t=>{
- const h=harness({mode:"text-http",clock:true});
+test("legacy HTTP preference is ignored; spoken JSON is never parsed",async t=>{
+ const h=harness({mode:"text-http",send:session=>session.options.onTurnComplete({output:'{"translation":"你好"}'})});
  h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
- const work=h.translate();await settle();const session=h.sessions[0];
- assert.equal(session.options.onGenerationComplete,undefined);
- session.options.onGenerationComplete?.('{"translation":');
- session.options.onTurnComplete({output:'{"translation":"你好"}'});
- assert.equal(await work,"你好");assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
-});
-test("JSON markdown fences are accepted before strict validation",()=>{
- const h=harness();assert.equal(h.api.parseAuxiliaryJson("\u0060\u0060\u0060json\n{\"translation\":\"你好\"}\n\u0060\u0060\u0060").translation,"你好");
+ await assert.rejects(h.translate(),/invalid auxiliary tool result/);
+ assert.equal(h.sessions[0].options.onGenerationComplete,undefined);
+ assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
 test("closing the auxiliary rejects active and queued work",async()=>{
  const h=harness({clock:true});
