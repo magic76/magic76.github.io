@@ -105,9 +105,11 @@ test("caption updates retain completed translations and interrupt uses the lates
  render([first],"Second.");
  render([first],"Second. More");
  assert.equal(cancels,1,"subtitle changes must not clear completed translations");
+ assert.equal(resets,2,"only initial configuration and the next turn reset the stream");
  assert.equal(history.current.has("one"),true);
  listeners.get("crew-friend-call-interrupt")();
  assert.equal(stream.current.suspended,"Second. More","interrupt must use current, not initial, subtitle");
+ assert.equal(resets,3,"manual interruption resets the stream once");
  assert.equal(history.current.has("one"),true);
  for(const slot of slots)slot.cleanup?.();
  assert.equal(cancels,2,"unmount cancels outstanding translation");
