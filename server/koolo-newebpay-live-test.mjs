@@ -8,7 +8,8 @@ const RETURN = HOST + "/api/fortune/newebpay/live-test-return";
 const GATEWAY = "https://core.newebpay.com";
 const VERSION = "2.3";
 const AMOUNT = 10;
-const PAYMENT_TYPES = ["CREDIT", "LINEPAY", "APPLEPAY", "ANDROIDPAY"];
+// Keep LINEPAY receipts valid for previously issued orders.
+const PAYMENT_TYPES = ["CREDIT", "LINEPAY", "APPLEPAY", "ANDROIDPAY", "SAMSUNGPAY"];
 const UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const ORDER = /^KN[a-f0-9]{28}$/;
 const now = () => Math.floor(Date.now() / 1000);
@@ -32,8 +33,8 @@ export async function checkoutFields(c, orderNo, timestamp = now()) {
     MerchantID: c.merchant, RespondType: "JSON", TimeStamp: String(timestamp), Version: VERSION,
     MerchantOrderNo: orderNo, Amt: String(AMOUNT), ItemDesc: "Koolo payment verification",
     TradeLimit: "600", NotifyURL: NOTIFY, ReturnURL: RETURN, ClientBackURL: HOST + PAGE,
-    CREDIT: "1", APPLEPAY: "1", ANDROIDPAY: "1", LINEPAY: "1",
-    SAMSUNGPAY: "0", WEBATM: "0", VACC: "0", CVS: "0", BARCODE: "0", CVSCOM: "0", InstFlag: "0"
+    CREDIT: "1", APPLEPAY: "1", ANDROIDPAY: "1", LINEPAY: "0",
+    SAMSUNGPAY: "1", WEBATM: "0", VACC: "0", CVS: "0", BARCODE: "0", CVSCOM: "0", InstFlag: "0"
   });
   const TradeInfo = await encryptTradeInfo(input.toString(), c);
   return { MerchantID: c.merchant, TradeInfo, TradeSha: await tradeSha(TradeInfo, c), Version: VERSION };
@@ -51,7 +52,7 @@ export async function newebpayTestPage(ctx) {
     const canQuery = c.ready && row.merchant_id === c.merchant && (row.paid_at || now()-row.created_at>=600) && (!row.query_at || now()-row.query_at>=600);
     return '<article><strong>'+esc(row.merchant_order_no)+'</strong> · NT$10<p>'+esc(row.paid_at ? "付款通知驗章成功 · "+row.payment_type : "等待付款通知")+'</p><p>查詢比對：'+esc(row.query_result || "尚未查詢")+'</p><form method="post" action="'+PAGE+'"><input type="hidden" name="action" value="query"><input type="hidden" name="id" value="'+esc(row.id)+'"><button '+(canQuery?"":"disabled")+'>向藍新查詢訂單</button></form></article>';
   }).join("");
-  return html('<section><strong>正式環境，會真實扣款 NT$10</strong><p>僅供授權管理員驗證，不開通任何商品。請先確認商店合約、付款工具與測試金額允許此交易。</p></section><section><h2>參數檢查</h2><ul>'+checks+'</ul><p>建立新訂單：'+(c.enabled?"已開啟":"已關閉")+'</p><p>格式通過不代表金鑰有效。信用卡、Apple Pay、Google Pay 與 LINE Pay 依實際商店核准與裝置顯示。</p></section><section><h2>建立正式驗證訂單</h2><form method="post" action="'+PAGE+'"><input type="hidden" name="action" value="create"><input type="hidden" name="id" value="'+crypto.randomUUID()+'"><label><input type="checkbox" name="confirm" value="yes" required> 我確認此為正式付款，可能產生手續費。</label><button '+(c.ready&&c.enabled&&dbReady?"":"disabled")+'>建立 NT$10 驗證訂單</button></form></section><section><h2>我的驗證紀錄</h2><p>如果已扣款但尚未收到通知，請先核對，勿重複付款。</p>'+(list||"<p>尚無紀錄。</p>")+'<a href="'+PAGE+'">重新整理</a></section><section><h2>退款驗證</h2><p>請在藍新商店後台按訂單編號人工取消授權或退款。查詢結果僅供對帳，不會自動退款或發放權益。</p><a href="https://www.newebpay.com/">前往藍新</a></section>');
+  return html('<section><strong>正式環境，會真實扣款 NT$10</strong><p>僅供授權管理員驗證，不開通任何商品。請先確認商店合約、付款工具與測試金額允許此交易。</p></section><section><h2>參數檢查</h2><ul>'+checks+'</ul><p>建立新訂單：'+(c.enabled?"已開啟":"已關閉")+'</p><p>格式通過不代表金鑰有效。信用卡、Apple Pay、Google Pay 與 Samsung Pay 依實際商店核准與裝置顯示。LINE Pay 暫不開放。</p></section><section><h2>建立正式驗證訂單</h2><form method="post" action="'+PAGE+'"><input type="hidden" name="action" value="create"><input type="hidden" name="id" value="'+crypto.randomUUID()+'"><label><input type="checkbox" name="confirm" value="yes" required> 我確認此為正式付款，可能產生手續費。</label><button '+(c.ready&&c.enabled&&dbReady?"":"disabled")+'>建立 NT$10 驗證訂單</button></form></section><section><h2>我的驗證紀錄</h2><p>如果已扣款但尚未收到通知，請先核對，勿重複付款。</p>'+(list||"<p>尚無紀錄。</p>")+'<a href="'+PAGE+'">重新整理</a></section><section><h2>退款驗證</h2><p>請在藍新商店後台按訂單編號人工取消授權或退款。查詢結果僅供對帳，不會自動退款或發放權益。</p><a href="https://www.newebpay.com/">前往藍新</a></section>');
 }
 export async function newebpayTestPost(ctx) {
   const a = await paymentTestOwner(ctx);
