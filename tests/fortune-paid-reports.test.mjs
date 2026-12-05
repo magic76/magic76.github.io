@@ -5,7 +5,7 @@ import {listFortuneReports,readFortuneReport,safeReportContent} from "../server/
 
 const ID="11111111-2222-4333-8444-555555555555";
 const COOKIE="a".repeat(43);
-const report={id:ID,mode:"bazi",title:"八字深度解讀",status:"ready",version:"bazi-deep-v1",
+const report={id:ID,order_id:ID,product_id:"bazi-book-v2",amount_twd:99,mode:"bazi",title:"八字深度解讀",status:"ready",version:"bazi-deep-v1",
  created_at:1763750000,updated_at:1763750100,
  content_json:JSON.stringify({sections:[{title:"性格與優勢",body:"固定內容的第一段。"},{title:"行動方向",body:"第二段文字。"}]})};
 function request(path="/api/fortune/reports",cookie=COOKIE,host="https://koolo.app"){
@@ -48,7 +48,7 @@ test("paid report library lists only paid current-account reports and no content
  assert.match(ok.headers.get("Cache-Control"),/no-store/);
  const data=await readJson(ok);
  assert.equal(data.items.length,1);
- assert.deepEqual(Object.keys(data.items[0]).sort(),["createdAt","id","mode","status","title","updatedAt","version"].sort());
+ assert.deepEqual(Object.keys(data.items[0]).sort(),["amountTwd","createdAt","id","mode","orderNo","status","title","updatedAt","version"].sort());
  assert.ok(!JSON.stringify(data).includes("固定內容"));
  for(const opts of [{userId:"other-user"},{orderStatus:"pending"},{orderStatus:"refunded"}]){
   const resp=await listFortuneReports(ctx(opts));
