@@ -286,7 +286,7 @@ export function HomePage(){
     :"Talk with AI characters, practice spoken English with Koolo Teacher, play board and guessing games in Koolo Play, and create or read stories together with AI.")}</p>
    <nav aria-label={t("explore")}>
     <Link to="/teacher">{t("product.teacher")}</Link>
-    <Link to="/games?mode=friend">{t("product.play")}</Link>
+    <Link to="/games">{t("product.play")}</Link>
     <Link to="/story">{t("product.story")}</Link>
     <Link to="/fortune">{t("product.fortune")}</Link>
    </nav>

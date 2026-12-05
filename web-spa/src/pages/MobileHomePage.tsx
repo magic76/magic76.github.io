@@ -201,7 +201,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
       </div>
       <div className="cmh-zoe-actions">
        <Link to={todayLink} tabIndex={activeSlide===4?0:-1} className="cmh-zoe-primary" onClick={()=>trackUsageEvent("home_entry_click","play")}><Icon name="play"/>{t("showcase29.playNow")}</Link>
-       <Link to="/games?mode=friend" tabIndex={activeSlide===4?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","play")}>{t("showcase29.allGames")}</Link>
+       <Link to="/games" tabIndex={activeSlide===4?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","play")}>{t("showcase29.allGames")}</Link>
       </div>
      </section>
      <section className="cmh-slide cmh-slide-fortune" data-active={activeSlide===5} aria-hidden={activeSlide!==5} aria-label={t("sectionExplore.fortune.title")}>

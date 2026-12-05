@@ -17,14 +17,7 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
  {id:"chat",icon:"chat-heart",items:[
   {id:"friends",to:"/chat",icon:"chat-heart",detail:"friend"},
   {id:"shorts",to:"/teacher/shorts",icon:"image",detail:"shorts"},
-  {id:"friendMemory",to:"/settings#memory-settings",icon:"brain",detail:"settings"},
-  {id:"games",to:"/games?mode=friend",icon:"gamepad",detail:"play"},
-  {id:"gomoku",to:"/games/gomoku",icon:"disc",detail:"play"},
-  {id:"onea2b",to:"/games/1a2b",icon:"number",detail:"play"},
-  {id:"connect4",to:"/games/connect4",icon:"play",detail:"play"},
-  {id:"reversi",to:"/games/reversi",icon:"disc",detail:"play"},
-  {id:"numberBomb",to:"/games/number-bomb",icon:"bomb",detail:"play"},
-  {id:"memoryGame",to:"/games/memory",icon:"cards",detail:"play"}
+  {id:"friendMemory",to:"/settings#memory-settings",icon:"brain",detail:"settings"}
  ]},
  {id:"learn",icon:"graduation",items:[
   {id:"teacher",to:"/learn",icon:"mic",detail:"learn"},
@@ -35,7 +28,15 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
   {id:"phrasebook",to:"/teacher/phrasebook",icon:"bulb",detail:"learn"},
   {id:"reading",to:"/teacher/reading-library",icon:"story",detail:"learn"}
  ]},
-
+ {id:"games",icon:"gamepad",items:[
+  {id:"games",to:"/games",icon:"gamepad",detail:"play"},
+  {id:"gomoku",to:"/games/gomoku",icon:"disc",detail:"play"},
+  {id:"onea2b",to:"/games/1a2b",icon:"number",detail:"play"},
+  {id:"connect4",to:"/games/connect4",icon:"play",detail:"play"},
+  {id:"reversi",to:"/games/reversi",icon:"disc",detail:"play"},
+  {id:"numberBomb",to:"/games/number-bomb",icon:"bomb",detail:"play"},
+  {id:"memoryGame",to:"/games/memory",icon:"cards",detail:"play"}
+ ]},
  {id:"explore",icon:"sparkles",items:[
   {id:"souls",to:"/souls",icon:"sparkles",detail:"souls"},
   {id:"fortune",to:"/fortune",icon:"fortune",detail:"fortune"},

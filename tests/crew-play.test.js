@@ -59,7 +59,10 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(app,/path="\/games" /);
  assert.match(app,/path="\/games\/:gameId" /);
  assert.match(app,/path="\/games\/friend-gomoku" /);
- assert.match(home,/to="\/games\?mode=friend"/);
+ assert.match(home,/to="\/games"/);
+ assert.match(read("web-spa/src/pages/homeShortcuts.ts"),/id:"games"[^\n]*to:"\/games"/);
+ assert.match(read("web-spa/src/pages/MobileHomePage.tsx"),/to="\/games" tabIndex=\{activeSlide===4\?0:-1\}/);
+ assert.match(read("web-spa/src/components/CrewFeatureMenuPanel.tsx"),/id:"games",to:"\/games"/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/to:"\/games\?mode=friend"/);
  assert.match(read("web-spa/src/pages/LearnHubExtras.tsx"),/to="\/games\?mode=voice"/);
  assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/kind!=="story"&&kind!=="games"/,"Explore must not render a standalone games card");
@@ -345,4 +348,30 @@ test("game discovery distinguishes required Live voice from optional companion v
  assert.match(hub,/if\(!matchesCategory\(id\)\)return false/);
  assert.match(hub,/recentId&&matchesCategory\(recentId\)/);
  assert.match(hub,/gameRequiresVoice\(game.id\)/);
+});
+
+
+test("game catalog deep links select the proper section while the original all-games index remains reachable",async()=>{
+ const {stripTypeScriptTypes}=require("node:module");
+ const code=stripTypeScriptTypes(read("web-spa/src/pages/crewNavigation.ts"),{mode:"strip"});
+ const nav=await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
+ const {gameCatalogMode,gameRequiresVoice,sectionForRoute,voiceRequiredGameIds,companionGameIds}=nav;
+ assert.equal(gameCatalogMode(""),null);
+ assert.equal(gameCatalogMode("?mode=unknown"),null);
+ assert.equal(gameCatalogMode("?mode=voice"),"voice");
+ assert.equal(gameCatalogMode("?mode=friend"),"friend");
+ assert.equal(sectionForRoute("/games"),"explore");
+ assert.equal(sectionForRoute("/games","?mode=voice"),"learn");
+ assert.equal(sectionForRoute("/games","?mode=friend"),"chat");
+ for(const id of voiceRequiredGameIds){
+  assert.equal(gameRequiresVoice(id),true,id);
+  assert.equal(sectionForRoute("/games/"+id),"learn",id);
+  assert.equal(sectionForRoute("/games/"+id,"?mode=friend"),"learn",id);
+  assert.equal(companionGameIds.has(id),false,id);
+ }
+ for(const id of companionGameIds){
+  assert.equal(gameRequiresVoice(id),false,id);
+  assert.equal(sectionForRoute("/games/"+id),"chat",id);
+  assert.equal(sectionForRoute("/games/"+id,"?mode=voice"),"chat",id);
+ }
 });
