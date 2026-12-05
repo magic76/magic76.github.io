@@ -11,7 +11,8 @@ test("both roles use one text-only Live 4 auxiliary with structured tools and no
  assert.match(provider,/onToolCall:call=>/);
  assert.match(provider,/maxResumeAttempts:2/);
  assert.match(provider,/await session\.start\(\)/);
- assert.match(provider,/await session\.stop\(\)/);
+ assert.match(provider,/this\.retiring=Promise\.resolve\(\)\.then\(\(\)=>session\.stop\(\)\)/);
+ assert.match(provider,/await this\.retiring/);
  const live=read("crew-live.js");
  assert.match(live,/DEFAULT_MODELS=\["gemini-4-live","gemini-3\.8-live"/);
  assert.match(live,/this\.textOnly=this\.options\.textOnly===true/);
