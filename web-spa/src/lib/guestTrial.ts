@@ -1,4 +1,4 @@
-import {invalidateAccountSession} from "./accountSession";
+import {invalidateAccountSession,type AccountSession} from "./accountSession";
 import {isCrewAndroidShell} from "./platform";
 // Public endpoint only. The Worker must remain disabled until operator smoke QA.
 // Move only the new public website to the verified custom Worker domain.
@@ -12,6 +12,19 @@ export function guestTrialDiscoveryEnabled():boolean{
  return typeof window!=="undefined"&&(!isCrewAndroidShell()||["https://koolo.app","https://www.koolo.app"].includes(window.location.origin));
 }
 export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;trial?:{used:number;limit:number;resumeUntil?:number}};
+
+// Display-only decision; the Worker remains authoritative for every grant.
+// Members never inherit anonymous quota. Paired discussion cannot resume a single grant.
+export function resolveGuestVoiceAccess(config:GuestTrialConfig,account:AccountSession|undefined,allowResume:boolean){
+ const member=typeof account?.user?.id==="string"&&Boolean(account.user.id);
+ const trial=member?account?.trial:config.signinRequired?undefined:config.trial;
+ const used=trial?.used,limit=trial?.limit;
+ const valid=typeof used==="number"&&typeof limit==="number"&&Number.isInteger(used)&&Number.isInteger(limit)&&limit>0&&used>=0&&used<=limit;
+ const resumeUntil=allowResume&&typeof trial?.resumeUntil==="number"&&Number.isFinite(trial.resumeUntil)?trial.resumeUntil:0;
+ const exhausted=typeof used==="number"&&typeof limit==="number"&&Number.isFinite(used)&&Number.isFinite(limit)&&limit>0&&used>=limit&&!(resumeUntil>Date.now());
+ const phase=config.signinRequired&&!member?"login":exhausted?"exhausted":"ready";
+ return {member,remaining:valid?limit-used:null,limit:valid?limit:null,resumeUntil,phase} as const;
+}
 export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0;pendingConfig=null;configRevision++;invalidateAccountSession()}
 export type GuestDiscussionGrant=GuestTrialGrant&{partnerToken:string;translationSession?:string;member?:boolean};
 export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/discussion");
