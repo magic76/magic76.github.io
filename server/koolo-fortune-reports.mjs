@@ -1,10 +1,9 @@
 import {
  advancePaidBook,PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,paidBookProgress,
- paidBookPartsForMode,paidBookPartTitle
+ paidBookPartsForMode,paidBookPartTitle,isAcceptanceBookSku
 } from "./koolo-paid-book.mjs";
 import {productOrderNo} from "./koolo-newebpay-orders.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
-import {isAcceptanceBookSku} from "./koolo-paid-book.mjs";
 /** Paid report bookshelf and explicitly requested chapter generation. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const SESSION="__Host-crew_session";
