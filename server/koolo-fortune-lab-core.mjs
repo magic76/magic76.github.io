@@ -198,7 +198,7 @@ function paidModePageIssue(f,part,text){
   if(part==="v02")anchors=[f.moonSign,f.moonNakshatra];
   if(part==="v03")anchors=[f.planets[0]?.name,f.planets[0]?.sign,"第"+String(f.planets[0]?.house)+"宮"];
   if(part==="v04")anchors=[f.lagnaSign,f.moonSign,f.sunSign];
-  if(part==="v05")anchors=[f.currentMahadasha?.lord,f.currentAntardasha?.lord,f.mahadashaTimeline[0]?.lord];
+  if(part==="v05")anchors=[f.currentMahadasha?.lord,f.currentAntardasha?.lord,f.mahadashaTimeline[0]?.lord].filter(x=>typeof x==="string"&&x);
   if(part==="v06")anchors=[f.houses[6]?.sign,f.houses[9]?.sign,"第七宮","第十宮"];
  }
  return anchors.some(x=>typeof x==="string"&&x&&text.includes(x))?"":"anchor";
@@ -394,7 +394,7 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
  const book28=BOOK28_PARTS.includes(part),paidMode=modeParts.includes(part);
  // Only the explicitly opted-in internal 28-page lab can make one quality repair call.
  const canRepair=book28&&repairCompletedChapters!==undefined;
- const hydrogenLab=canRepair&&model==="gemini-4-hydrogen";
+ const hydrogenLab=(book28||paidMode)&&model==="gemini-4-hydrogen";
  // Keep the legacy/paid deadline intact. The longer internal Hydrogen budget
  // covers the initial request and any existing bounded retries together.
  const limit=Math.max(10,Math.min(hydrogenLab?60000:30000,Number(timeoutMs)||(hydrogenLab?60000:28000)));
