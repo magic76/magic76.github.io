@@ -29,10 +29,11 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
  const zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),hasVocabulary=tools.some(tool=>tool.to==="/teacher/vocabulary");
  const due=clientReady&&hasVocabulary?dueDeckItems(learningDeck().filter(item=>(item.language?learningLanguageCode(item.language):"en")===learningLanguageCode(target))).length:0;
  const englishSelfStudy=!clientReady||target==="英文";
+ const japaneseSelfStudy=clientReady&&target==="日文";
 
  const structuredCourses=<>
   {lesson&&<div className="crew-live-course-recommendation"><Link className="crew-section-card crew-learn-scenario" to={liveCourseHref(lesson.id)}><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><small>{copy.recommended} · {copy.start}</small><strong>{lesson.title}</strong><small>{lesson.description}</small></span></Link></div>}
-  {!englishSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="/teacher/course">
+  {!englishSelfStudy&&!japaneseSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="/teacher/course">
    <span className="crew-section-card-icon"><Icon name="scene"/></span>
    <span className="crew-section-card-copy"><strong>{tTeacher("learn.course")}</strong><small>{tTeacher("learn.courseDesc")}</small></span>
   </Link>}
@@ -48,6 +49,7 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
   {structuredCourses}
   <h2>{zh?"學習教材":ja?"学習教材":"Learning materials"}</h2>
   <div className="crew-section-grid crew-learn-tool-grid">
+   {japaneseSelfStudy&&[{to:"/teacher/japanese/kana",icon:"mic" as IconName,zh:"五十音與發音",ja:"五十音と発音",en:"Kana and pronunciation",count:10},{to:"/teacher/japanese/grammar",icon:"book-open" as IconName,zh:"日文基礎文法",ja:"日本語の基礎文法",en:"Basic Japanese grammar",count:18},{to:"/teacher/japanese/travel",icon:"scene" as IconName,zh:"旅遊日文",ja:"旅行日本語",en:"Travel Japanese",count:12}].map(topic=><Link key={topic.to} className="crew-section-card crew-learn-tool" to={topic.to}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{zh?topic.zh:ja?topic.ja:topic.en}</strong><small>{topic.count} {zh?"堂課":ja?"レッスン":"lessons"}</small></span></Link>)}
    {englishSelfStudy&&[{id:"grammar",icon:"book-open" as IconName,zh:"英文文法",ja:"英文法",en:"Grammar",count:40},{id:"writing",icon:"mail" as IconName,zh:"寫作與發文",ja:"ライティング・投稿",en:"Writing & posts",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{zh?topic.zh:ja?topic.ja:topic.en}</strong><small>A1–B2 · {topic.count} {zh?"堂課":ja?"レッスン":"lessons"}</small></span></Link>)}
    {tools.filter(tool=>tool.to!=="/teacher/textbook"&&tool.to!=="/teacher/pronunciation").map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}>
     <span className="crew-section-card-icon"><Icon name={tool.icon}/></span>
