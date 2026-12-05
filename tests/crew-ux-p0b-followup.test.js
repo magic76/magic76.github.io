@@ -9,19 +9,18 @@ test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
  assert.match(src,/data\.code==="ALREADY_USED"\)setPhase\("exhausted"\)/);
  assert.match(src,/data\.code==="DAILY_LIMIT"\)setPhase\("full"\)/);
  assert.doesNotMatch(src,/data\.code==="ALREADY_USED"\|\|data\.code==="DAILY_LIMIT"/);
- assert.match(src,/!signedIn&&!config\.signinRequired&&config\.trial&&config\.trial\.used>=config\.trial\.limit&&!\(Number\(config\.trial\.resumeUntil\)>Date\.now\(\)\)\)\{trackUsageEvent\("guest_trial_diagnostic","guest_quota_exhausted"\);setPhase\("exhausted"\);return\}/);
+ assert.match(src,/resolveGuestVoiceAccess\(config,account,true\)/);
+ assert.match(src,/if\(access.phase==="exhausted"\)\{trackUsageEvent\("guest_trial_diagnostic","guest_quota_exhausted"\);setPhase\("exhausted"\);return\}/);
  const render=src.slice(src.indexOf('return <div className="notice guest-live-entry"'));
  assert.match(render,/aria-label=\{phase==="full"\?t\("guestTrial.limit"\):phase==="exhausted"\?t\("guestTrial.usedUpTitle"\):t\("guestTrial.homeTitle"\)\}/);
  assert.match(render,/phase!=="exhausted"&&phase!=="full"&&<>/);
- const full=render.match(/\{phase==="full"&&[\s\S]*?\}\n/);
+ const notice=read("web-spa/src/live/GuestVoiceLimitNotice.tsx");
+ const full=notice.match(/phase==="full"\?<p role="status">\{t\("guestTrial.limit"\)\}<\/p>/);
  assert.ok(full,"a distinct full status is rendered");
- assert.match(full[0],/role="status"/);
- assert.match(full[0],/guestTrial\.limit/);
- assert.match(render,/\{phase==="full"&&<p role="status">\{t\("guestTrial.limit"\)\}<\/p>\}/);
  assert.doesNotMatch(full[0],/guestTrial\.(?:usedUpTitle|used)"/);
- assert.match(render,/\(phase==="exhausted"\|\|phase==="full"\)&&<>/);
+ assert.match(render,/\(phase==="exhausted"\|\|phase==="full"\)&&<>\s*<GuestVoiceLimitNotice/);
  assert.equal((render.match(/t\("guestTrial.continueKey"\)/g)||[]).length,0);
- assert.equal((render.match(/t\("guestTrial.free1a2b"\)/g)||[]).length,1);
+ assert.equal((notice.match(/t\("guestTrial.free1a2b"\)/g)||[]).length,1);
  const retryButton=render.match(/phase==="error"&&<button\b[\s\S]*?<\/button>/)?.[0];
  assert.ok(retryButton,"error state still has a retry button");
  assert.match(retryButton,/canRetryGuestMicrophone\(/,"microphone retry uses the permission retry path");
@@ -35,9 +34,10 @@ test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
 
 test("members receive account quota copy; anonymous users get device copy",()=>{
  const src=read("web-spa/src/live/GuestLiveStarter.tsx");
- assert.match(src,/if\(isSignedIn\)\{setRemaining\(null\);setQuotaLimit\(null\);setResumeUntil\(0\)\}/);
- assert.match(src,/if\(isSignedIn&&typeof used==="number"&&typeof limit==="number"/);
- assert.match(src,/\(memberSignedIn\|\|dailyQuota\)\?\(quotaLimit!==null\?t\("guestTrial.usedMember",\{limit:quotaLimit\}\):t\("guestTrial.usedMemberNoCount"\)\):t\("guestTrial.used"\)/);
+ const access=read("web-spa/src/lib/guestTrial.ts"),notice=read("web-spa/src/live/GuestVoiceLimitNotice.tsx");
+ assert.match(access,/const trial=member\?account\?\.trial:config.signinRequired\?undefined:config.trial/);
+ assert.match(src,/setMemberSignedIn\(access.member\);setRemaining\(access.remaining\);setQuotaLimit\(access.limit\);setResumeUntil\(access.resumeUntil\)/);
+ assert.match(notice,/\(member\|\|dailyQuota\)\?\(limit!==null\?t\("guestTrial.usedMember",\{limit\}\):t\("guestTrial.usedMemberNoCount"\)\):t\("guestTrial.used"\)/);
  for(const lang of locales){
   const strings=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/common.json`)).guestTrial;
   for(const k of ["used","usedMember","usedMemberNoCount","memberRemaining","limit"]){
