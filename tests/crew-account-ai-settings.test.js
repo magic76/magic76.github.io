@@ -34,8 +34,8 @@ test("BYOK is discoverable in My and settings and both quota recovery flows",()=
  const settings=read("web-spa/src/pages/SettingsPage.tsx");
  const voice=read("web-spa/src/live/GuestLiveStarter.tsx");
  const text=read("web-spa/src/live/GuestKeyRecovery.tsx");
- assert.match(my,/<MyAiSettingsCard\/>/);
- assert.match(my,/geminiVerified\(\)\?"active":geminiKey\(\)\?"pending":"free"/);
+ assert.doesNotMatch(my,/MyAiSettingsCard|geminiVerified\(\)|geminiKey\(\)/);
+ assert.match(my,/<AccountRow to="\/account#settings-gemini"[^\n]+auth\.byokTitle/);
  assert.match(my,/to="\/account#settings-gemini"/);
  assert.match(settings,/<Link to="\/account#settings-gemini">/);
  assert.match(voice,/to=\{keySetupTo\}[^\n]*auth\.byokSetup/);
