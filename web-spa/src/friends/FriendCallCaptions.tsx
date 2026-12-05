@@ -40,14 +40,14 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  const publish=useCallback(()=>setParts([...partsRef.current]),[]);
  const cancel=useCallback(()=>{epochRef.current++;for(const controller of activeRef.current.values())controller.abort();activeRef.current.clear();queueRef.current=[];partsRef.current=[];historicalTranslationsRef.current.clear();translationConfigRef.current=null;publish()},[publish]);
  const reset=useCallback(()=>{const s=streamRef.current;if(!s.final){const discarded=new Set(partsRef.current);queueRef.current=queueRef.current.filter(part=>!discarded.has(part));for(const part of discarded){activeRef.current.get(part)?.abort();activeRef.current.delete(part)}}partsRef.current=[];s.raw="";s.closed=0;s.completed="";s.final=false;s.suspended="";publish();flushRef.current()},[publish]);
- const startBrowser=(session:Browser)=>{
+ const startBrowser=useCallback((session:Browser)=>{
   if(session.closed||!session.factory||session.promise||session.instance||session.status==="unavailable")return;
   const from=browserCode(source),to=browserCode(nativeLanguage);
   session.promise=session.factory.create({sourceLanguage:from,targetLanguage:to}).then(item=>{
    if(session.closed){item.destroy?.();return}
    session.instance=item;flushRef.current();
   }).catch(()=>{if(!session.closed){session.status="unavailable";flushRef.current()}});
- };
+ },[source,nativeLanguage]);
  const flush=()=>{
   if(!enabled||!needTranslation)return;
   const browser=browserRef.current,useKey=!!geminiKey();
@@ -62,8 +62,8 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
   }
  };
  flushRef.current=flush;
- const enqueue=(text:string)=>{if(!text||!enabled||!needTranslation)return;const part:Part={source:text,text:"",status:"pending"};partsRef.current.push(part);queueRef.current.push(part);publish();flushRef.current()};
- const advance=(text:string,final:boolean)=>{
+ const enqueue=useCallback((text:string)=>{if(!text||!enabled||!needTranslation)return;const part:Part={source:text,text:"",status:"pending"};partsRef.current.push(part);queueRef.current.push(part);publish();flushRef.current()},[enabled,needTranslation,publish]);
+ const advance=useCallback((text:string,final:boolean)=>{
   const s=streamRef.current;
   const {sentences,tail}=splitCallSentences(text);
   if(s.closed>sentences.length||partsRef.current.slice(0,s.closed).some((part,i)=>part.source!==sentences[i]))reset();
@@ -71,7 +71,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
   for(let i=state.closed;i<sentences.length;i++)enqueue(sentences[i]);
   state.closed=sentences.length;state.raw=text;
   if(final&&!state.final){if(tail)enqueue(tail);state.final=true}
- };
+ },[enqueue,reset]);
  // Only mounted during an active telephone call: restore the exact prior browser chrome color.
  useEffect(()=>{const meta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');if(!meta)return;const previous=meta.getAttribute("content");meta.setAttribute("content","#000");return()=>{if(previous===null)meta.removeAttribute("content");else meta.setAttribute("content",previous)}},[]);
  // The browser model is prepared once per language pair, then reused throughout the call.
@@ -87,7 +87,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
    }).catch(()=>{if(!session.closed){session.status="unavailable";flushRef.current()}})}
   }
   return()=>{session.closed=true;session.instance?.destroy?.();session.instance=null;browserRef.current=null};
- },[source,nativeLanguage]);
+ },[source,nativeLanguage,startBrowser]);
  useEffect(()=>{
   const key=JSON.stringify([enabled,needTranslation,source,nativeLanguage]);
   if(translationConfigRef.current===key)return;
@@ -112,18 +112,20 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
   if(!currentReply||currentReply===s.suspended||s.final&&currentReply===s.completed)return;
   if(s.final||s.raw&&!currentReply.startsWith(s.raw))reset();
   if(currentReply!==s.raw){s.final=false;advance(currentReply,false)}
- },[turns,currentReply,enabled,needTranslation,source,nativeLanguage]);
+ },[turns,currentReply,enabled,needTranslation,source,nativeLanguage,advance,publish,reset]);
  // Interrupt button and server-side break both invalidate in-flight work; epoch guards late responses.
  useEffect(()=>{
   const interrupt=()=>{const stale=currentReply;reset();streamRef.current.suspended=stale};
   window.addEventListener("crew-friend-call-interrupt",interrupt);
-  return()=>{window.removeEventListener("crew-friend-call-interrupt",interrupt);cancel()};
- },[source,nativeLanguage]);
+  return()=>{window.removeEventListener("crew-friend-call-interrupt",interrupt)};
+ },[currentReply,reset]);
+ // Only end a translation session on unmount or a language change, not a subtitle update.
+ useEffect(()=>()=>cancel(),[source,nativeLanguage,cancel]);
  // Server interruption usually begins a fresh user transcript before the old AI turn completes.
- useEffect(()=>{const previous=heardInputRef.current;heardInputRef.current=input.trim();if(input.trim()&&input.trim()!==previous&&!speaking&&streamRef.current.raw&&!streamRef.current.final){const stale=currentReply;reset();streamRef.current.suspended=stale}},[input,speaking,currentReply]);
+ useEffect(()=>{const previous=heardInputRef.current;heardInputRef.current=input.trim();if(input.trim()&&input.trim()!==previous&&!speaking&&streamRef.current.raw&&!streamRef.current.final){const stale=currentReply;reset();streamRef.current.suspended=stale}},[input,speaking,currentReply,reset]);
  // Keep the spoken original readable; the friend's primary avatar already identifies the speaker.
  useEffect(()=>{const el=replyRef.current;if(el)el.scrollTop=el.scrollHeight;const pane=captionsRef.current;if(pane)pane.scrollTop=0},[latestReply,currentReply]);
  useEffect(()=>{const el=translationRef.current;if(el)el.scrollTop=el.scrollHeight},[parts]);
- useEffect(()=>{if(enabled){const session=browserRef.current;if(session&&(session.status==="downloadable"||session.status==="downloading"))startBrowser(session)}},[enabled]);
+ useEffect(()=>{if(enabled){const session=browserRef.current;if(session&&(session.status==="downloadable"||session.status==="downloading"))startBrowser(session)}},[enabled,startBrowser]);
  return <FriendCallBubbleList name={name} turns={turns} learningFeedback={learningFeedback} learningLanguage={learningLanguage} input={input} output={output} source={source} nativeLanguage={nativeLanguage} translationRows={visibleTranslation} historicalTranslations={historicalTranslations} completedAssists={completedAssists} suggestions={suggestions} suggestionsEnabled={suggestionsEnabled} translationEnabled={translationEnabled??localEnabled} needTranslation={needTranslation} speaking={speaking} speakerAvatar={speakerAvatar} waitingText={waitingText||t("callCaptions.waitingForFriend")} youLabel={t("friendLive.youSaid")} recognizingLabel={recognitionInterrupted?"":t("callCaptions.recognizing")} recognizedLabel={t("callCaptions.recognized")} translateStatus={value=>t(value==="needsKey"?"callCaptions.needsKey":value==="translateFailed"?"callCaptions.translateFailed":"callCaptions.translating")} headerAccessory={headerAccessory} replyExtra={replyExtra} visualReply={visualReply}/>;
 }

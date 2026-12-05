@@ -81,3 +81,35 @@ test("latest hints deduplicate repeated callbacks, ignore stale results and rese
  await Promise.resolve();await Promise.resolve();
  assert.equal(render().assists.size,0,"ended session cannot repopulate state");
 });
+
+
+test("caption updates retain completed translations and interrupt uses the latest output",()=>{
+ const effects=captions.slice(captions.indexOf(" useEffect(()=>{\n  const key=JSON.stringify"),captions.indexOf(" // Keep the spoken original readable"));
+ assert.ok(effects.includes("historicalTranslationsRef.current.set"));
+ const run=new Function("useEffect","translationConfigRef","streamRef","historicalTranslationsRef","partsRef","heardInputRef","cancel","reset","advance","publish","turns","currentReply","enabled","needTranslation","source","nativeLanguage","window","input","speaking",effects);
+ const config={current:null},stream={current:{raw:"",closed:0,count:0,completed:"",final:false,suspended:""}},history={current:new Map()},parts={current:[]},heard={current:""};
+ let cancels=0,resets=0,cursor=0;
+ const slots=[],listeners=new Map();
+ const win={addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}};
+ const cancel=()=>{cancels++;history.current.clear();config.current=null;parts.current=[]};
+ const reset=()=>{resets++;Object.assign(stream.current,{raw:"",completed:"",final:false,suspended:""});parts.current=[]};
+ const advance=(text,final)=>{stream.current.raw=text;stream.current.final=final;parts.current=[{text}]};
+ const publish=()=>{};
+ const useEffect=(fn,deps)=>{const i=cursor++;const previous=slots[i];if(previous&&deps.every((v,j)=>Object.is(v,previous.deps[j])))return;previous?.cleanup?.();slots[i]={deps,cleanup:fn()}};
+ const render=(turns,currentReply)=>{cursor=0;run(useEffect,config,stream,history,parts,heard,cancel,reset,advance,publish,turns,currentReply,true,true,"en","zh-TW",win,"",true)};
+ render([],"First.");
+ assert.equal(cancels,1);
+ const first={id:"one",output:"First."};
+ render([first],"");
+ assert.deepEqual(history.current.get("one"),[{text:"First."}]);
+ render([first],"Second.");
+ render([first],"Second. More");
+ assert.equal(cancels,1,"subtitle changes must not clear completed translations");
+ assert.equal(history.current.has("one"),true);
+ listeners.get("crew-friend-call-interrupt")();
+ assert.equal(stream.current.suspended,"Second. More","interrupt must use current, not initial, subtitle");
+ assert.equal(history.current.has("one"),true);
+ for(const slot of slots)slot.cleanup?.();
+ assert.equal(cancels,2,"unmount cancels outstanding translation");
+ assert.equal(history.current.size,0);
+});
