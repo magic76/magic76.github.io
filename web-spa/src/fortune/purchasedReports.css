@@ -40,3 +40,36 @@
  .fortune-purchases-document.is-book28 .fortune-purchases-section p{font-size:11pt;line-height:1.7}
  .fortune-purchases-document.is-book28 .fortune-purchases-note{margin:3mm 0 0!important;padding:0!important;break-inside:avoid}
 }
+
+.fortune-book-cover,.fortune-book-back-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:420px;padding:34px;text-align:center;border-radius:18px;background:radial-gradient(circle at 50% 42%,#30445a 0,#14263d 62%);color:#f3e5c6}
+.fortune-book-cover-top{width:100%;display:flex;justify-content:space-between;gap:12px;color:#d3b47c;font-size:11px;letter-spacing:.16em}
+.fortune-book-cover-mark,.fortune-book-back-mark{font-size:46px;color:#d3b47c;line-height:1}
+.fortune-book-cover-kicker,.fortune-book-back-cover>span{font-size:12px;letter-spacing:.18em;color:#d3b47c}
+.fortune-book-cover h1{max-width:720px;margin:0;color:#f7e7be;font-family:serif;font-size:clamp(30px,5vw,48px);letter-spacing:.08em}
+.fortune-book-cover p,.fortune-book-back-cover p{max-width:560px;margin:0;color:#e0cdab;line-height:1.8}
+.fortune-book-cover small,.fortune-book-back-cover small{color:#d3b47c;font-size:11px}
+.fortune-book-back-cover{margin-top:22px;min-height:320px}
+.fortune-book-back-cover h2{margin:0;color:#f7e7be;font-family:serif;font-weight:500;line-height:1.7}
+@page paid-mode-cover{size:A4;margin:0;@bottom-left{content:none}@bottom-right{content:none}}
+@page paid-mode-body{size:A4;margin:15mm 16mm 18mm;@bottom-left{content:"KOOLO FORTUNE";font-size:8pt;color:#897554}@bottom-right{content:counter(page);font-size:8pt;color:#897554}}
+@media print{
+ html:has(.fortune-purchases-document.is-mode-book),body:has(.fortune-purchases-document.is-mode-book){background:#fff!important;color:#222!important;overflow:visible!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body:has(.fortune-purchases-document.is-mode-book) *:not(.fortune-purchases-document.is-mode-book):not(.fortune-purchases-document.is-mode-book *):not(:has(.fortune-purchases-document.is-mode-book)){display:none!important}
+ body:has(.fortune-purchases-document.is-mode-book) *:has(.fortune-purchases-document.is-mode-book){display:block!important;position:static!important;transform:none!important;overflow:visible!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
+ .fortune-purchases-document.is-mode-book{page:paid-mode-body;position:static!important;width:auto!important;max-width:none!important;margin:0!important;background:#fff!important;color:#222!important}
+ .fortune-purchases-document.is-mode-book .fortune-book-contents{display:none!important}
+ .fortune-purchases-document.is-mode-book .fortune-book-cover,.fortune-purchases-document.is-mode-book .fortune-book-back-cover{page:paid-mode-cover;display:flex!important;flex-direction:column;justify-content:center;align-items:center;width:210mm!important;height:296.8mm!important;min-height:0!important;max-height:none!important;margin:0!important;padding:19mm!important;border:0!important;border-radius:0!important;box-shadow:none!important;break-inside:avoid;overflow:hidden!important;background:#14263d!important;color:#f3e5c6!important}
+ .fortune-purchases-document.is-mode-book .fortune-book-cover{break-after:page;page-break-after:always}
+ .fortune-purchases-document.is-mode-book .fortune-book-back-cover{break-before:page;page-break-before:always;break-after:auto;page-break-after:auto}
+ .fortune-purchases-document.is-mode-book .fortune-book-cover-top{margin-bottom:auto;color:#d3b47c}
+ .fortune-purchases-document.is-mode-book .fortune-book-cover-mark{font-size:54pt;margin:auto 0 8mm;color:#d3b47c}
+ .fortune-purchases-document.is-mode-book .fortune-book-cover h1{font-size:34pt;color:#f7e7be}
+ .fortune-purchases-document.is-mode-book .fortune-book-cover p,.fortune-purchases-document.is-mode-book .fortune-book-back-cover p{font-size:12pt;color:#e0cdab}
+ .fortune-purchases-document.is-mode-book .fortune-book-cover small,.fortune-purchases-document.is-mode-book .fortune-book-back-cover small{margin-top:auto;color:#d3b47c}
+ .fortune-purchases-document.is-mode-book .fortune-book-back-mark{font-size:50pt;color:#d3b47c}
+ .fortune-purchases-document.is-mode-book .fortune-book-back-cover h2{font-size:24pt;color:#f7e7be}
+ .fortune-purchases-document.is-mode-book .fortune-book-back-cover>span{color:#d3b47c}
+ .fortune-purchases-document.is-mode-book .fortune-purchases-section{break-after:auto;break-inside:avoid;min-height:0;margin:0 0 5mm!important;padding:0 0 4mm!important;background:#fff!important;color:#222!important;box-shadow:none!important;border:0!important;border-bottom:1px solid #ddd!important}
+ .fortune-purchases-document.is-mode-book .fortune-purchases-section h2{font-size:15pt;break-after:avoid;color:#222!important}
+ .fortune-purchases-document.is-mode-book .fortune-purchases-section p{font-size:11pt;line-height:1.7;color:#222!important}
+}
