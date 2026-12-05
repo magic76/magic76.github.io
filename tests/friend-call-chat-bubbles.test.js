@@ -20,9 +20,9 @@ test("translation and 2-3 suggestions are nested below their AI utterance",()=>{
  assert.match(list,/latestAiKey===key/);
 });
 test("suggestions are replaced, cleared on new Zoe output, and old transcript remains",()=>{
- assert.match(hints,/setGroups\(\[next\]\)/);
- assert.match(hints,/const onInputSpeech=useCallback\(\(\)=>\{clear\(\)\}/);
- assert.match(page,/if\(live\.output\.trim\(\)\)replyHints\.clear\(\)/);
+ assert.match(hints,/setAssists\(new Map\(\[\[id,\{replies\}\]\]\)\)/);
+ assert.match(hints,/pending\.current\?\.abort\(\)/);
+ assert.doesNotMatch(page,/replyHints\.clear\(|replyHints\.onInputSpeech/);
  assert.match(list,/completed\.map\(turn=>/);
  assert.doesNotMatch(list,/turns\.slice\(-1\)/);
 });
@@ -48,10 +48,10 @@ test("new and modified TSX remain below 26000 bytes",()=>{
 
 test("identical rerenders leave manual scroll intact; streaming follows only with no active gesture",()=>{
  const fragment=list.slice(list.indexOf(" const contentKey=JSON.stringify"),list.indexOf(" function onScroll("));
- const render=Function("completed","showCurrentInput","currentInput","showCurrentOutput","currentOutput","translationEnabled","needTranslation","translationRows","suggestionsEnabled","suggestions","scrollRef","followRef","useEffect","learningFeedback","visualReply","touchStart","autoTop","lastTop","completedAssists",fragment);
+ const render=Function("completed","showCurrentInput","currentInput","showCurrentOutput","currentOutput","translationEnabled","needTranslation","translationRows","suggestionsEnabled","suggestions","scrollRef","followRef","useEffect","learningFeedback","visualReply","touchStart","autoTop","lastTop","completedAssists","historicalTranslations",fragment);
  let writes=0,prior,top=100;const pane={scrollHeight:900,clientHeight:300,get scrollTop(){return top},set scrollTop(value){top=Math.min(value,600);writes++}};
  const follow={current:true},touch={current:null},auto={current:null},last={current:0};
- const run=(output,rows=[],revision="")=>render([{input:"Hi",output:"Hello"}],false,"",true,output,true,true,rows,true,[],{current:pane},follow,(effect,[key])=>{if(key!==prior){prior=key;effect()}},{},{revision},touch,auto,last,undefined);
+ const run=(output,rows=[],revision="")=>render([{input:"Hi",output:"Hello"}],false,"",true,output,true,true,rows,true,[],{current:pane},follow,(effect,[key])=>{if(key!==prior){prior=key;effect()}},{},{revision},touch,auto,last,undefined,new Map());
  run("First");assert.equal(writes,1);
  run("First");assert.equal(writes,1);
  top=550;touch.current=100;run("Second");assert.equal(writes,1,"finger owns scroll during streaming");
