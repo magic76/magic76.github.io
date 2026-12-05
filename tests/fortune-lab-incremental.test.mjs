@@ -359,7 +359,7 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
   assert.equal(Object.hasOwn(request.generationConfig,"temperature"),false);
   const prompt=request.contents[0].parts[0].text;
   const part=BOOK28_PARTS.find(p=>prompt.includes("本次僅撰寫："+p+"。"));assert.ok(part);calls.push(part);
-  if(part==="p05"&&fail)return new Response("unavailable",{status:503});
+  if(part==="p05"&&fail)return new Response("unavailable",{status:503,headers:{"Retry-After":"120"}});
   if(part==="p08"&&calls.filter(x=>x==="p08").length===1){
    return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"過長正文".repeat(100)}]},finishReason:"STOP"}]}));
   }
@@ -522,5 +522,45 @@ test("Hydrogen deadline also aborts stalled response body reading",async t=>{
   const rejected=assert.rejects(result,/UPSTREAM_TIMEOUT/);
   await Promise.resolve();assert.equal(reading,true);
   t.mock.timers.tick(60000);await rejected;
+ }finally{t.mock.timers.reset()}
+});
+
+test("internal Hydrogen backs off on 503, honors Retry-After and stays on the selected model",async t=>{
+ const normalized=normalizeBook28Facts({...facts,luckPillars:[{ganZhi:"庚午",startYear:YEAR-2,endYear:YEAR+7}],
+  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,cycle=((year-4)%60+60)%60;return {year,ganZhi:"甲乙丙丁戊己庚辛壬癸"[cycle%10]+"子丑寅卯辰巳午未申酉戌亥"[cycle%12],themes:["學習"],luckPillar:"庚午",stemTenGod:"正印"}})});
+ const valid=("你在安排工作時可能會優先理解目標與分工，遇到新的選擇則傾向先整理手上的資源，再與其他人協調做法。").repeat(4);
+ const good=()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:valid}]},finishReason:"STOP"}]}));
+ t.mock.timers.enable({apis:["setTimeout","Date"]});
+ t.mock.method(Math,"random",()=>0);
+ try{
+  const times=[],start=Date.now();
+  const generated=generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},
+   fetcher:async(url,opt)=>{
+    assert.match(url,/\/models\/gemini-4-hydrogen:generateContent$/);
+    assert.equal(opt.headers["x-goog-api-key"],"only-test-key");
+    times.push(Date.now()-start);
+    if(times.length===1)return new Response("unavailable",{status:503,headers:{"Retry-After":"3"}});
+    if(times.length===2)return new Response("unavailable",{status:503});
+    return good();
+   }});
+  await Promise.resolve();
+  t.mock.timers.tick(2999);await Promise.resolve();assert.deepEqual(times,[0]);
+  t.mock.timers.tick(1);await Promise.resolve();await Promise.resolve();assert.deepEqual(times,[0,3000]);
+  t.mock.timers.tick(3999);await Promise.resolve();assert.deepEqual(times,[0,3000]);
+  t.mock.timers.tick(1);
+  assert.equal((await generated).text,valid);
+  assert.deepEqual(times,[0,3000,7000]);
+  let attempts=0;
+  const stalled=generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},
+   fetcher:async()=>{attempts++;return new Response("unavailable",{status:503})}});
+  const rejected=assert.rejects(stalled,/UPSTREAM_503/);
+  await Promise.resolve();t.mock.timers.tick(2000);await Promise.resolve();await Promise.resolve();
+  t.mock.timers.tick(4000);await rejected;assert.equal(attempts,3);
+  for(const status of [503,403]){
+   let calls=0;
+   await assert.rejects(generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},
+    fetcher:async()=>{calls++;return new Response("unavailable",{status,headers:{"Retry-After":"120"}})}}),new RegExp("UPSTREAM_"+status));
+   assert.equal(calls,1,"never retry a permanent error or beyond the chapter budget");
+  }
  }finally{t.mock.timers.reset()}
 });

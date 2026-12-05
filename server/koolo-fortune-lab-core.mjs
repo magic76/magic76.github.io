@@ -227,9 +227,10 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
    const attemptTimer=setTimeout(()=>attemptController.abort(),candidateLimit);
    let response,data;
    try{
-    // Retry one short-lived 429/5xx. Any long wait instead transfers to the
-    // fallback candidate within the same HTTP request and D1 chapter lease.
-    for(let attempt=0;attempt<2;attempt++){
+    // Internal Hydrogen 503s get two spaced retries, within the same deadline.
+    // Other models/statuses keep their existing retry and fallback behavior.
+    for(let attempt=0;attempt<(hydrogenLab&&!repairHint?3:2);attempt++){
+     if(attemptController.signal.aborted)throw Error("UPSTREAM_TIMEOUT");
      response=await fetcher("https://generativelanguage.googleapis.com/v1beta/models/"+candidate+":generateContent",{
       method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},
       signal:attemptController.signal,
@@ -240,6 +241,19 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
          {thinkingConfig:{thinkingLevel:"MINIMAL"}}:
          /^gemini-3/.test(candidate)?{thinkingConfig:{thinkingLevel:"LOW"}}:{})}})
      });
+     if(!repairHint&&hydrogenLab&&response.status===503){
+      if(attempt>=2)break;
+      const retryAfter=response.headers?.get?.("Retry-After")?.trim()||"";
+      const retryAfterMs=/^\d+$/.test(retryAfter)?Number(retryAfter)*1000:
+       (retryAfter?Math.max(0,Date.parse(retryAfter)-Date.now()):0);
+      const backoff=2000*2**attempt+Math.floor(Math.random()*500);
+      const delay=Math.max(backoff,Number.isNaN(retryAfterMs)?0:retryAfterMs);
+      // Never shorten a provider-requested wait or start a retry that cannot
+      // fit within the existing chapter budget. Preserve 503 for manual resume.
+      if(delay+2000>limit-(Date.now()-started))break;
+      await new Promise(resolve=>setTimeout(resolve,delay));
+      continue;
+     }
      if(!repairHint&&[408,429,500,502,503,504].includes(response.status)&&attempt===0){
       await new Promise(resolve=>setTimeout(resolve,250));
       continue;
