@@ -3,13 +3,15 @@
 import {BOOK28_PARTS,book28PageTitle,normalizeBook28Facts,validateBook28Chapters,generateLabPart} from "./koolo-fortune-lab-core.mjs";
 export const PAID_BOOK_VERSION="bazi-book28-v1";
 export const PAID_BOOK_SKU="bazi-book-v2";
+export const ACCEPTANCE_BOOK_SKU="bazi-book-admin-test-v1";
+const BOOK_SKUS=[PAID_BOOK_SKU,ACCEPTANCE_BOOK_SKU];
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const MAX_CONTENT=131072;
 const MODEL="gemini-3.5-flash";
 const nowSec=()=>Math.floor(Date.now()/1000);
 const snapshot=value=>{const json=JSON.stringify(value);if(json.length>MAX_CONTENT)throw Error("BOOK_TOO_LARGE");return json};
-const scope="EXISTS (SELECT 1 FROM koolo_billing_orders o WHERE o.id=koolo_fortune_reports.order_id AND o.user_id=koolo_fortune_reports.user_id AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id=? AND o.provider='newebpay')";
-const query="SELECT r.id,r.status,r.content_json FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id WHERE r.id=? AND r.user_id=? AND r.version=? AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id=? AND o.provider='newebpay'";
+const scope="EXISTS (SELECT 1 FROM koolo_billing_orders o WHERE o.id=koolo_fortune_reports.order_id AND o.user_id=koolo_fortune_reports.user_id AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id IN (?,?) AND o.provider='newebpay')";
+const query="SELECT r.id,r.status,r.content_json FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id WHERE r.id=? AND r.user_id=? AND r.version=? AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id IN (?,?) AND o.provider='newebpay'";
 
 export function paidBookSeed(rawFacts){
  const facts=normalizeBook28Facts(rawFacts);
@@ -19,9 +21,12 @@ export function paidBookSeed(rawFacts){
 // Trusted checkout orchestration must execute this statement in the SAME atomic
 // batch as pending order creation and require both insertions before issuing MPG.
 // Returning a prepared statement allows reuse without introducing a second order.
-export function preparePaidBook({db,orderId,userId,rawFacts,timestamp=nowSec()}){
+export function preparePaidBook({db,orderId,userId,rawFacts,timestamp=nowSec(),strictAcceptance=false}){
  if(!db||typeof userId!=="string"||!userId||typeof orderId!=="string"||!UUID.test(orderId)||!Number.isSafeInteger(timestamp)||timestamp<=0)return null;
  const seed=paidBookSeed(rawFacts);if(!seed)return null;
+ // Strict insert in the same atomic batch as the new order; a missing parent,
+ // duplicate report or failure rolls back all writes rather than issuing a form.
+ if(strictAcceptance)return db.prepare("INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at) VALUES (?,?,?,'bazi','管理員驗收命書','generating',?,?,?,?)").bind(orderId,orderId,userId,PAID_BOOK_VERSION,seed,timestamp,timestamp);
  return db.prepare("INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at) SELECT id,id,user_id,'bazi','專屬一生命書','generating',?,?,?,? FROM koolo_billing_orders WHERE id=? AND user_id=? AND status='pending' AND product_kind='fortune_report' AND product_id=? AND provider='newebpay' ON CONFLICT(order_id) DO NOTHING")
  .bind(PAID_BOOK_VERSION,seed,timestamp,timestamp,orderId,userId,PAID_BOOK_SKU);
 }
@@ -46,9 +51,9 @@ export function paidBookProgress(raw){
 function outcome(status,p){return {status,...(p?{progress:paidBookProgress(snapshot(p))}:{})}}
 export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch}){
  if(!db||typeof userId!=="string"||!userId||typeof reportId!=="string"||!UUID.test(reportId))return {status:"not_found"};
- const load=()=>db.prepare(query).bind(reportId,userId,PAID_BOOK_VERSION,PAID_BOOK_SKU).first();
+ const load=()=>db.prepare(query).bind(reportId,userId,PAID_BOOK_VERSION,...BOOK_SKUS).first();
  const save=(status,content,previous)=>db.prepare("UPDATE koolo_fortune_reports SET status=?,content_json=?,updated_at=? WHERE id=? AND user_id=? AND version=? AND status IN ('generating','failed') AND content_json=? AND "+scope)
-  .bind(status,content,nowSec(),reportId,userId,PAID_BOOK_VERSION,previous,PAID_BOOK_SKU).run();
+  .bind(status,content,nowSec(),reportId,userId,PAID_BOOK_VERSION,previous,...BOOK_SKUS).run();
  try{
   const row=await load();if(!row||row.status==="revoked")return {status:"not_found"};
   if(row.status==="ready")return {status:"ready"};

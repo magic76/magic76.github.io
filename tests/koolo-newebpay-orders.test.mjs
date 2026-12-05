@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {createCipheriv,createDecipheriv,createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {newebpayConfig} from "../server/koolo-newebpay-payment.mjs";
+import {productOrderNo,productOrderId,createProductOrder,settleProductReceipt} from "../server/koolo-newebpay-orders.mjs";
+
+const load=name=>readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8");
+const id="12345678-1234-4234-9234-123456789012",other="12345678-1234-4234-9234-123456789013";
+const config=newebpayConfig({NEWEBPAY_MERCHANT_ID:"MSTEST",NEWEBPAY_HASH_KEY:"a".repeat(32),NEWEBPAY_HASH_IV:"b".repeat(16),NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true"});
+// Fictional prices used only for offline tests. They do not constitute a product catalog.
+const book={id:"test-book",kind:"fortune_report",name:"Fixture book",amountTwd:99};
+const voice={id:"test-voice",kind:"voice_pack",name:"Fixture voice",amountTwd:42,creditSeconds:1800};
+const hash=info=>createHash("sha256").update("HashKey="+config.key+"&"+info+"&HashIV="+config.iv).digest("hex").toUpperCase();
+function receipt(orderId=id,overrides={}){
+ const cipher=createCipheriv("aes-256-cbc",config.key,config.iv);
+ const json=JSON.stringify({Status:"SUCCESS",Result:{MerchantID:config.merchant,MerchantOrderNo:productOrderNo(orderId),Amt:99,TradeNo:"TRADE123",PaymentType:"CREDIT",...overrides}});
+ const TradeInfo=cipher.update(json,"utf8","hex")+cipher.final("hex");
+ return {MerchantID:config.merchant,Status:"SUCCESS",TradeInfo,TradeSha:hash(TradeInfo)};
+}
+function setup(){
+ const sql=new DatabaseSync(":memory:");
+ sql.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users VALUES ('u1'),('u2')");
+ sql.exec(load("0006_fortune_paid_reports.sql"));sql.exec(load("0008_voice_credit_wallet.sql"));
+ sql.exec(load("0092_unify_billing_orders.sql"));sql.exec(load("0007_fortune_report_immutable_trigger.sql"));
+ const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}}},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(stmts){sql.exec("BEGIN");try{const result=stmts.map(s=>s.execute());sql.exec("COMMIT");return result}catch(e){sql.exec("ROLLBACK");throw e}}};
+ const create=(opts={})=>createProductOrder({db,config,userId:"u1",id,product:book,timestamp:1000,...opts});
+ const settle=(fields=receipt(),opts={})=>settleProductReceipt({db,config,fields,timestamp:1100,...opts});
+ const row=key=>sql.prepare("SELECT * FROM koolo_billing_orders WHERE id=?").get(key||id);
+ const count=table=>sql.prepare("SELECT COUNT(*) n FROM "+table).get().n;
+ return {sql,db,create,settle,row,count};
+}
+test("product merchant number preserves every UUID bit and rejects verification or malformed IDs",()=>{
+ assert.notEqual(productOrderNo(id),productOrderNo(other));assert.equal(productOrderNo(id).length,28);
+ for(const v of [id,other,...Array.from({length:100},()=>crypto.randomUUID())])assert.equal(productOrderId(productOrderNo(v)),v);
+ for(const v of ["KN"+"a".repeat(28),"KP"+"Z".repeat(26),"KP"+"8"+"0".repeat(25),productOrderNo(id).toLowerCase(),"KP"+"0".repeat(26)])assert.equal(productOrderId(v),null);
+ assert.throws(()=>productOrderNo("bad"),/INVALID_ORDER_ID/);
+});
+test("pending order binds trusted SKU, price, owner, provider and credit seconds; no duplicate checkout",async()=>{
+ const f=setup();try{
+  const r=await f.create();assert.equal(r.status,"created");
+  const decipher=createDecipheriv("aes-256-cbc",config.key,config.iv);
+  const fields=new URLSearchParams(decipher.update(r.fields.TradeInfo,"hex","utf8")+decipher.final("utf8"));
+  assert.equal(fields.get("MerchantOrderNo"),productOrderNo(id));assert.equal(fields.get("Amt"),"99");
+  assert.equal(fields.get("NotifyURL"),"https://koolo.app/api/fortune/newebpay/product-notify");assert.notEqual(fields.get("ReturnURL"),fields.get("NotifyURL"));
+  assert.equal(r.fields.TradeSha,hash(r.fields.TradeInfo));assert.equal(f.row().status,"pending");assert.equal(f.row().user_id,"u1");assert.equal(f.row().provider,"newebpay");assert.equal(f.row().credit_seconds,null);
+  assert.equal((await f.create({userId:"u2"})).status,"conflict");
+  assert.equal((await f.create({product:{...book,amountTwd:1}})).status,"conflict");
+  assert.equal((await f.create({id:other,product:voice})).status,"created");
+  assert.equal(f.row(other).credit_seconds,1800);assert.equal(f.row(other).amount_twd,42);
+  assert.equal(f.count("koolo_billing_orders"),2);assert.equal(f.count("koolo_billing_events"),0);
+ }finally{f.sql.close()}
+});
+test("disabled, invalid, legacy or unconfigured products do not create an order",async()=>{
+ const f=setup();try{
+  for(const opts of [{config:{...config,enabled:false}},{config:{...config,environment:"stage"}},{product:{...book,id:"bazi-deep-v1"}},{product:{...book,amountTwd:0}},{product:{...voice,creditSeconds:0}},{product:{...book,creditSeconds:100}},{id:"invalid"}])assert.equal((await f.create(opts)).status,"invalid");
+  assert.equal(f.count("koolo_billing_orders"),0);
+ }finally{f.sql.close()}
+});
+test("only signed exact product receipt settles atomically, with no duplicate event or delivery",async()=>{
+ const f=setup();try{
+  await f.create();
+  for(const bad of [{...receipt(),TradeSha:"0".repeat(64)},receipt(id,{Amt:98}),receipt(id,{MerchantID:"OTHER"}),receipt(id,{PaymentType:"VACC"}),receipt(id,{MerchantOrderNo:"KN"+"0".repeat(28)})])assert.equal((await f.settle(bad)).status,"invalid");
+  assert.equal((await f.settle(receipt(other))).status,"not_found");assert.equal(f.row().status,"pending");
+  assert.equal((await f.settle(receipt(),{config:{...config,enabled:false}})).status,"paid");
+  assert.equal(f.row().status,"paid");assert.equal(f.row().paid_at,1100);
+  assert.match(f.row().provider_payment_id_hash,/^[0-9a-f]{64}$/);assert.equal(f.count("koolo_billing_events"),1);
+  assert.equal((await f.settle()).status,"duplicate");assert.equal((await f.settle(receipt(id,{TradeNo:"OTHER123"}))).status,"conflict");
+  f.sql.exec("UPDATE koolo_billing_orders SET status='refunded'");assert.equal((await f.settle()).status,"duplicate");assert.equal(f.row().status,"refunded");
+  assert.equal(f.count("koolo_billing_events"),1);assert.equal(f.count("koolo_fortune_reports"),0);assert.equal(f.count("koolo_voice_credit_ledger"),0);
+ }finally{f.sql.close()}
+});
+test("cross-order replay and event insert failure cannot leave a partial paid order",async()=>{
+ const f=setup();try{
+  await f.create();await f.create({id:other});
+  f.sql.exec("CREATE TRIGGER fail_event BEFORE INSERT ON koolo_billing_events BEGIN SELECT RAISE(ABORT,'forced failure'); END");
+  assert.equal((await f.settle()).status,"unavailable");assert.equal(f.row().status,"pending");assert.equal(f.count("koolo_billing_events"),0);
+  f.sql.exec("DROP TRIGGER fail_event");assert.equal((await f.settle()).status,"paid");
+  assert.equal((await f.settle(receipt(other))).status,"unavailable");assert.equal(f.row(other).status,"pending");assert.equal(f.count("koolo_billing_events"),1);
+ }finally{f.sql.close()}
+});
+test("core is not reachable through deployed customer checkout or product callback routes",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ assert.match(read("server/koolo-purchase-status.mjs"),/checkoutEnabled:false/);
+ assert.doesNotMatch(read("functions/admin/payment-test.js"),/createProductOrder|settleProductReceipt/);
+ assert.doesNotMatch(read("server/koolo-newebpay-live-test.mjs"),/createProductOrder|settleProductReceipt/);
+});

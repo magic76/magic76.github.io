@@ -23,3 +23,8 @@
 - 新版 POST /api/fortune/reports/:id 仍需在 P2/P3 整合、付費 Key 設定、手機 UI、真實生成及交易驗收後才正式放行。現階段 PR 保留 Draft；不得在正式 D1 注入測試付費訂單。
 
 - 書架提供手動繼續製作、逐章進度及完成後瀏覽器列印／儲存 PDF（封面、目錄、25 章、末頁的 28 頁列印版型，實際頁數依瀏覽器驗收）。不在背景自動請求；離開頁面後可續傳。正式站前須驗收手機與列印排版，未實作獨立 PDF 服務。
+
+## 管理員完整付款驗收（P2/P3 整合）
+- 沿用既有 `/fortune/report-lab` 本機命盤選擇及 `/api/fortune/*` Pages Functions 路由；新增管理員專用 checkout、已驗章 notify、純 redirect return。唯一驗收 SKU `bazi-book-admin-test-v1`、固定 NT$10（非正式定價）；既有 KN NT$10 驗證不變。一般商品結帳仍關閉。缺付費 Secret 不發付款表單。
+- 一次 atomic D1 batch 建立 pending 訂單、命盤快照和 checkout_created 商店綁定事件。重複或有未結訂單不再發表單；商店綁定不符不入帳。無新表/欄位/Worker。完成後從驗收訂單進書架繼續製作及列印；人工退款先在藍新後台確認，再於本人管理員驗收訂單登記並原子寫入事件。取消待付款訂單須先過 10 分鐘且在商店確認未付款；晚到付款通知必須人工核對。原始報告與付款事件保留。
+- 只用隔離 SQLite + 模擬 Gemini/獨立 AES 進行 CI，不觸碰正式 D1 或實際扣款。正式驗收需要 canonical koolo.app、現有藍新 production 憑證以及新增前已核准的付費 Secret；preview 無相關綁定，不作正式付款驗收。先人工核准合併/部署管理員驗收版，再由 owner 付款、生成與退款。不可公開 checkout。正式價格、伺服器重算命盤、法務及 PDF 視覺驗收仍未定案。
