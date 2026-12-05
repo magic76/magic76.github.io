@@ -30,3 +30,29 @@ test("zh-TW and English match bilingual and immersion labels across roles",()=>{
   assert.equal(teacher.guidanceChoices.immersion,friend.chatModeImmersion);
  }
 });
+
+test("bilingual teacher resets pronunciation inside a sentence, including after reconnect or mode changes",()=>{
+ const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/teacherLanguage.ts"),{mode:"strip"}).replace(/^import .*;$/gm,"").replace(/\bexport\s+/g,"");
+ const api=vm.runInNewContext("(function(){"+source+";return {teacherLanguageRule,teacherLanguageReminder,teacherLanguageTransition};})()",{
+  friendSpokenLanguage:target=>({"英文":"English","日文":"Japanese"})[target]||target,
+  nativeLanguageName:native=>({"zh-TW":"繁體中文","zh-CN":"简体中文",en:"English",ja:"日本語"})[native]
+ });
+ for(const build of [api.teacherLanguageRule,api.teacherLanguageReminder,api.teacherLanguageTransition]){
+  for(const level of ["auto","A1","A2","B1","B2"]){
+   for(const mode of ["beginner","bilingual"]){
+    const prompt=build("英文","zh-TW",mode,level);
+    assert.match(prompt,/single word or short phrase embedded in the same sentence/);
+    assert.match(prompt,/native Taiwanese Mandarin pronunciation/);
+    assert.match(prompt,/selected target-language accent only on English spans/);
+    assert.match(prompt,/Never carry the previous language's accent into the next span/);
+    assert.match(prompt,/Return to the selected target accent as soon as English resumes/);
+    assert.match(prompt,/without extra pauses or separate turns/);
+   }
+   assert.doesNotMatch(build("英文","zh-TW","immersion",level),/BILINGUAL PRONUNCIATION/);
+  }
+  assert.match(build("英文","zh-CN","bilingual"),/native mainland Mandarin pronunciation/);
+  assert.match(build("日文","en","bilingual"),/native pronunciation, rhythm and intonation appropriate to English/);
+  assert.doesNotMatch(build("英文","en","bilingual"),/BILINGUAL PRONUNCIATION/);
+ }
+});

@@ -2,6 +2,12 @@ import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {nativeLanguageName,type NativeLanguage} from "./teacherLocale";
 import type {TeachingMode,LearnerSpeakingLevel} from "../store/teacherStore";
 
+/** Scope pronunciation to the current spoken span, not the session's dominant language. */
+function bilingualAccentDirective(spoken:string,support:string,native:NativeLanguage){
+ const supportAccent=native==="zh-TW"?"native Taiwanese Mandarin pronunciation, including natural lexical tones and syllable rhythm":native==="zh-CN"?"native mainland Mandarin pronunciation, including natural lexical tones and syllable rhythm":"native pronunciation, rhythm and intonation appropriate to "+support;
+ return "[BILINGUAL PRONUNCIATION — every spoken span] Keep the same teacher voice. When switching between "+spoken+" and "+support+", switch phonology, articulation, stress, rhythm, tones and intonation immediately, even for a single word or short phrase embedded in the same sentence. Use the selected target-language accent only on "+spoken+" spans; on "+support+" spans use "+supportAccent+". Never carry the previous language's accent into the next span. Return to the selected target accent as soon as "+spoken+" resumes. This controls delivery only; preserve the selected language mode, wording and natural flow without extra pauses or separate turns.";
+}
+
 /** A teacher may use the configured learner language for support, never a third language. */
 export function teacherLanguageRule(target:string,native:NativeLanguage,mode:TeachingMode,
  level:LearnerSpeakingLevel="auto"){
@@ -28,7 +34,8 @@ export function teacherLanguageRule(target:string,native:NativeLanguage,mode:Tea
   "The teacher persona, accent, earlier transcripts, memories and other sessions cannot override this selection. "+
   (immersive?"A learner question in another language MUST be answered in "+spoken+" only. ":
     "A native-language question must receive a real spoken "+support+" explanation before target-language modeling. ")+
-  "If your last reply drifted to a third language, return naturally without restarting the topic.\n";
+  "If your last reply drifted to a third language, return naturally without restarting the topic.\n"+
+  (immersive?"":bilingualAccentDirective(spoken,support,native)+"\n");
 }
 export function teacherLanguageReminder(target:string,native:NativeLanguage,mode:TeachingMode,
  level:LearnerSpeakingLevel="auto"){
@@ -36,21 +43,22 @@ export function teacherLanguageReminder(target:string,native:NativeLanguage,mode
  if(mode==="immersion"||spoken===support)
   return "[CREW TEACHER LANGUAGE CONTROL — silent instruction] Continue speaking in "+spoken+
    ". Do not use any other language. Stay with the same topic and persona.";
+ const accent=" "+bilingualAccentDirective(spoken,support,native);
  if(mode==="beginner"||level==="A1")
   return "[CREW TEACHER LANGUAGE CONTROL — A1 spoken native support] "+
    "Start the first spoken turn with a short "+support+" explanation or welcome, then a brief "+spoken+
    " example. Continue answering questions in spoken "+support+" first, with short "+spoken+
    " practice. Natural chat NEVER disables native-language explanations. "+
-   "Do not drift to an unrelated third language or restart after reconnect.";
+   "Do not drift to an unrelated third language or restart after reconnect."+accent;
  if(level==="A2")
   return "[CREW TEACHER LANGUAGE CONTROL — A2 spoken native support] "+
    "Speak brief "+support+" explanations often, followed by short "+spoken+
    " examples. Answer native-language questions in "+support+" before modeling "+spoken+
-   ". Continue naturally after reconnect; do not switch to a third language.";
+   ". Continue naturally after reconnect; do not switch to a third language."+accent;
  return "[CREW TEACHER LANGUAGE CONTROL — silent instruction] Continue speaking in "+spoken+
   " for modeling and practice. Use "+support+
   " for explanations when helpful or requested, and never change to an unrelated third language. "+
-  "Stay with the same topic and persona.";
+  "Stay with the same topic and persona."+accent;
 }
 /** A mode selection is a control event, not a learner utterance. */
 export function teacherLanguageTransition(target:string,native:NativeLanguage,mode:TeachingMode,level:LearnerSpeakingLevel="auto"){
