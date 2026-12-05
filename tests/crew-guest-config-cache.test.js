@@ -43,3 +43,23 @@ test("Guest trial still requires explicit start, mic permission and server grant
  assert.match(code.slice(start),/getUserMedia\(\{audio:true\}\)/);
  assert.match(code.slice(start),/method:"POST"/);
 });
+
+test("voice access uses account quota, rejects exhausted grants and preserves only single-session resume",()=>{
+ const ts=file.replace(/^import .*;\s*$/gm,"");
+ const js=stripTypeScriptTypes(ts,{mode:"strip"}).replace(/^export /gm,"");
+ const resolve=new Function("window","isCrewAndroidShell","Date",js+"\nreturn resolveGuestVoiceAccess;")({},()=>false,{now:()=>1000});
+ const config={...enabled,dailyQuota:true,memberMetering:true,trial:{used:3,limit:3,resumeUntil:2000}};
+ const member=trial=>({user:{id:"u"},trial});
+ assert.deepEqual(resolve(config,undefined,true),{member:false,remaining:0,limit:3,resumeUntil:2000,phase:"ready"});
+ assert.equal(resolve(config,undefined,false).phase,"exhausted");
+ assert.equal(resolve({...config,trial:{used:3,limit:3,resumeUntil:1000}},undefined,true).phase,"exhausted");
+ assert.equal(resolve({...config,signinRequired:true},undefined,true).phase,"login");
+ assert.equal(resolve({...config,signinRequired:true},undefined,true).remaining,null);
+ assert.deepEqual(resolve(config,member({used:1,limit:5}),true),{member:true,remaining:4,limit:5,resumeUntil:0,phase:"ready"});
+ assert.deepEqual(resolve(config,member(undefined),true),{member:true,remaining:null,limit:null,resumeUntil:0,phase:"ready"});
+ assert.equal(resolve(config,member({used:5,limit:5,resumeUntil:2000}),true).phase,"ready");
+ assert.equal(resolve(config,member({used:5,limit:5,resumeUntil:2000}),false).phase,"exhausted");
+ assert.equal(resolve(config,member({used:6,limit:5}),true).phase,"exhausted");
+ assert.equal(resolve(config,member({used:-1,limit:5}),true).remaining,null);
+ assert.equal(resolve(config,member({used:1.5,limit:5}),true).remaining,null);
+});
