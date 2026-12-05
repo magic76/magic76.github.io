@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "Voltar ao aprendizado",
+      "backFriends": "Voltar aos amigos",
+      "speaking": "Jogos de conversação",
+      "friends": "Jogar com amigos",
+      "voiceIntro": "Pratique a fala interagindo com a IA ao vivo.",
+      "friendsIntro": "Jogue sem voz ou ative a conversa por voz quando quiser.",
+      "find": "Escolher um jogo",
+      "resume": "Jogar novamente o último jogo",
+      "categories": "Categorias de jogos",
+      "all": "Todos",
+      "independent": "Jogar sem voz",
+      "search": "Buscar jogos",
+      "searchPlaceholder": "Buscar jogos ou atividades",
+      "count": "{{count}} jogos",
+      "typingTag": "Prática de digitação · Palpites da IA opcionais",
+      "dailyTag": "Grátis · Desafio diário",
+      "optionalTag": "Grátis · Voz opcional",
+      "liveTag": "Voz ao vivo · Participe por texto ou voz",
+      "empty": "Nenhum jogo encontrado",
+      "emptyHint": "Tente outra palavra ou veja todos os jogos.",
+      "clear": "Limpar busca",
+      "showAll": "Mostrar todos os jogos"
+    },
     "back": "Início",
     "heading": "Vamos jogar com os amigos Koolo?",
     "intro": "Escolha um amigo Koolo e joguem juntos: jogos de tabuleiro, desafios de números, jogos de palavras ou mistérios por voz.",
     "voiceRequired": "Voz de IA",
     "offlineOptional": "Offline · voz opcional",
     "games": {
+      "number-bomb": {"title":"Bomba numérica","desc":"Adivinhe o número secreto com as dicas do amigo IA."},
+      "memory": {"title":"Jogo da memória","desc":"Encontre pares e supere seu amigo IA."},
+      "nonsense": {"title":"Notícias absurdas ao vivo","desc":"150 situações fictícias, duas vozes de IA; ouça ou participe."},
+      "crazy-court": {"title":"Tribunal maluco","desc":"Três personagens IA em um julgamento fictício; ouça ou participe."},
       "friend-gomoku": {
         "title": "Jogo da velha de cinco",
         "desc": "Forme uma linha de cinco"

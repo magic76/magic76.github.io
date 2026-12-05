@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "学習に戻る",
+      "backFriends": "友だちに戻る",
+      "speaking": "楽しいスピーキング",
+      "friends": "友だちと遊ぶ",
+      "voiceIntro": "AIとの音声会話で表現力を練習しよう。",
+      "friendsIntro": "音声なしでも遊べます。話したいときは音声会話をオンにできます。",
+      "find": "ゲームを選ぶ",
+      "resume": "前回のゲームをもう一度",
+      "categories": "ゲームの分類",
+      "all": "すべて",
+      "independent": "音声なしで遊ぶ",
+      "search": "ゲームを検索",
+      "searchPlaceholder": "ゲーム名や遊び方を検索",
+      "count": "{{count}}件のゲーム",
+      "typingTag": "文字入力の練習 · AIの推測は任意",
+      "dailyTag": "無料 · 毎日の共通問題",
+      "optionalTag": "無料 · 音声は任意",
+      "liveTag": "ライブ音声 · 文字や音声で参加",
+      "empty": "ゲームが見つかりません",
+      "emptyHint": "別のキーワードで検索するか、すべてのゲームを表示してください。",
+      "clear": "検索をクリア",
+      "showAll": "すべてのゲームを表示"
+    },
     "back": "ホーム",
     "heading": "Koolo の友だちと何して遊ぶ？",
     "intro": "Koolo の友だちを選んで、ボードゲーム、数当て、言葉遊び、音声の謎解きを一緒に楽しもう。",
     "voiceRequired": "AI 音声",
     "offlineOptional": "オフライン対応 · 音声は任意",
     "games": {
+      "number-bomb": {"title":"数字爆弾","desc":"AIの友だちのヒントを頼りに数字を当てよう。"},
+      "memory": {"title":"神経衰弱","desc":"同じ絵柄を探して友だちと競おう。"},
+      "nonsense": {"title":"珍ニュースライブ","desc":"150の架空のニュースを2人のAIが即興でお届け。聞くだけでも参加してもOK。"},
+      "crazy-court": {"title":"おかしな法廷","desc":"AIの裁判官と弁護士が架空の事件を議論。聞くだけでも参加してもOK。"},
       "friend-gomoku": {
         "title": "五目並べ",
         "desc": "先に五つ並べよう"
