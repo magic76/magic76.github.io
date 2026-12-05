@@ -13,6 +13,13 @@ Read `docs/LEAN_ARCHITECTURE.md` before implementing or reviewing changes in any
 - Track the exact head, production source LOC/bytes, bundle closures, browser metrics and regression evidence. A 100x hotspot improvement and 50% production source reduction are stretch goals, not claims or mandatory per-PR thresholds.
 - Use small independent PRs, evidence-based removal candidates, explicit rollback plans, and the existing release authorization and quality gates. Do not lower a budget or weaken a test to pass.
 
+## Database and Worker complexity approval (repository-wide, mandatory)
+
+- Before adding, modifying or removing any database resource, schema, table, column, index, trigger, migration, persistent data model, or bulk/manual data operation, obtain explicit scope-specific approval from the project owner. The same rule applies to new or modified Cloudflare Workers, Worker code, routes, bindings, schedules, configuration and deployment architecture, including deletions and replacements.
+- Before implementing or changing these resources, explain the requirement, affected resources, why existing functionality cannot be reused, the simplest viable alternative, expected complexity, operational cost and maintenance impact. If no new resource or schema change is needed, prefer reuse or a simpler implementation. A general feature request does not imply approval for database or Worker changes.
+- Wait for the owner's approval of the proposed scope before editing the relevant code/schema or executing the change. An already explicitly approved scope may proceed without repeated confirmation; material scope changes require renewed approval. Normal runtime reads/writes that follow an unchanged approved design and read-only inspection do not require approval per operation.
+- Do not add speculative tables, Workers, abstraction layers, background jobs, synchronization or configuration options merely for future flexibility. Keep CI and production verification requirements intact.
+
 ## Repository-wide PR verification and follow-up
 
 - Quality gates: read `docs/quality-gates.md`; run `npm run quality:setup` and `npm run hooks:install` in a fresh local clone. Before committing run `npm run verify:commit`; before pushing run `npm run verify:push` (or `npm run verify` for production-build changes). For API-only edits that cannot execute hooks, state that limitation and require the exact-head CI gate. Never bypass failures, add new lint suppressions, or claim skipped checks passed. Report actual commands and results, including pre-existing failures separately. Update `scripts/quality-plan.mjs` when changing test ownership.
