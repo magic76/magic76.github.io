@@ -9,7 +9,7 @@ test("bazi-only non-transactional price experiment",()=>{
  const calls=[...component.matchAll(/fetch\("([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(calls,["/api/fortune/ecpay/test-config"]);
  assert.doesNotMatch(component,/method:\s*["\x27]POST|checkout|paymentIntent/);
- assert.match(component,/完整命盤解鎖/);assert.match(component,/專屬一生命書/);assert.match(component,/NT\$99/);assert.match(component,/NT\$30/);assert.match(component,/預定原價 NT\$69/);assert.match(component,/限時免費/);assert.match(component,/目前免費閱讀/);
+ assert.match(component,/完整人生解析/);assert.match(component,/\{stageReady&&<article className="fortune-product-option fortune-product-book">/);assert.match(component,/專屬一生命書/);assert.match(component,/NT\$99/);assert.doesNotMatch(component,/NT\$(?:69|30)|限時免費|預定原價/);
  for(const path of ["web-spa/src/analytics/usage.ts","functions/api/usage/event.ts","web-spa/src/analytics/usageDashboardDefinitions.ts","web-spa/src/analytics/usageExport.ts"]){
   assert.match(read(path),/fortune_price_view/);assert.match(read(path),/fortune_price_interest/);
  }
@@ -20,12 +20,12 @@ test("member purchase routes use the grouped whole-row link",()=>{
  for(const route of ["/me/orders","/purchase-info"])assert.ok(page.includes('<AccountRow to="'+route+'"'));
  assert.match(page,/<Link className="koolo-account-row" to=\{to\}>/);
  assert.match(css,/koolo-account-row\{[^}]+min-height:56px/);
- assert.match(read("web-spa/src/pages/PurchaseSupportPage.tsx"),/預定原價 NT\$69/);
+ assert.match(read("web-spa/src/pages/PurchaseSupportPage.tsx"),/目前尚未開放正式購買/);
 });
 
-test("planned 69/99 offers are distinct and no live purchase is enabled",()=>{
+test("unreleased offers are not promoted and no live purchase is enabled",()=>{
  const support=read("web-spa/src/pages/PurchaseSupportPage.tsx"),component=read("web-spa/src/fortune/FortunePriceInterest.tsx");
- assert.match(support,/完整命盤解鎖 · 預定 NT\$69/);assert.match(support,/專屬一生命書 · 預定 NT\$99/);assert.match(support,/免費體驗不等同已支付 NT\$69/);assert.match(support,/目前尚未開放正式購買/);
+ assert.doesNotMatch(support.split("type Order=")[0],/NT\$(?:69|99|30)|預定售價/);assert.match(support,/目前尚未開放正式購買/);
  assert.doesNotMatch(component,/NT\$(?:79|379)/);assert.match(component,/尚未開放購買/);assert.match(read("web-spa/src/fortune/fortunePriceInterest.css"),/@media\(max-width:560px\)/);
  assert.match(read("migrations/crew-auth/0006_fortune_paid_reports.sql"),/CHECK\(amount_twd=79\)/);
 });
@@ -35,7 +35,7 @@ test("69 website trial reads the actual chart rather than fictional sample",()=>
  assert.doesNotMatch(component,/UNLOCK_SAMPLE|虛構命盤/);
  assert.match(page,/FortunePriceInterest readingId=\{reading!\.id\}/);
  assert.doesNotMatch(component,/<FortuneBaziWebsiteReading/);assert.match(component,/navigate\(premiumHref\(readingId\)/);
- assert.match(component,/免費解鎖我的完整解析/);
+ assert.match(component,/閱讀我的完整解析/);
  assert.equal((model.match(/\btopic\("/g)||[]).length,8);
  assert.equal((model.match(/\bsection\("/g)||[]).length,24);
  for(const field of ["dayMaster","weightedFiveElements","careerProfile","wealthProfile","relationshipProfile","luckPillars","annualTimeline"])assert.ok(model.includes(field));
@@ -95,7 +95,7 @@ test("public service pricing is linked from My account instead of shared chrome 
  assert.match(app,/<Route path="\/purchase-info" element=\{<AppChrome product="settings"><PurchaseInfoPage\/><\/AppChrome>\}/);
  assert.match(deploy,/"\/pricing \/purchase-info 301"/);
  assert.match(deploy,/"\/en\/pricing \/en\/purchase-info 301"/);
- for(const value of ["服務與收費說明","免費服務","客服聯絡資訊","cs@koolo.app","目前尚未開放正式購買","新台幣","無實體配送","付款異常與退款"])assert.ok(support.includes(value),value);
+ for(const value of ["服務與收費說明","使用服務","客服聯絡資訊","cs@koolo.app","目前尚未開放正式購買","新台幣","無實體配送","付款異常與退款"])assert.ok(support.includes(value),value);
  const info=support.split("type Order=")[0];
  assert.doesNotMatch(info,/fetch\(|method:\s*["']POST/);
 });
