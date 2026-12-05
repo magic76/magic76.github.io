@@ -18,7 +18,8 @@ test("Explore preserves its illustrated destinations and hides Circle from navig
  assert.match(page,/<ExploreArtwork kind=\{kind\}\/>/);
  assert.match(page,/map\(\(item,i\)=>\(\{item,kind:exploreKinds\[i\]\}\)\)\.filter\(\(\{kind\}\)=>kind!=="story"\)/);
  // Other top-level sections still use their original hero + link list.
- assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/className="crew-section-hero"/);
+ assert.doesNotMatch(read("web-spa/src/pages/MeSectionPage.tsx"),/className="crew-section-hero"/);
+ assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/<MyAccountGroups items=\{items\}\/>/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);

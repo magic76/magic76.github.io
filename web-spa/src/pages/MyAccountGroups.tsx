@@ -5,83 +5,62 @@ import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {Arrow} from "../components/Arrow";
 import {Icon,type IconName} from "../components/Icon";
 import {KooloAdminEntry} from "./KooloAdminEntry";
+import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
+import {useClientReady} from "../lib/useClientReady";
+import {geminiKey,geminiVerified} from "../lib/runtime";
 import "./myAccountGroups.css";
 
 type RowItem={to:string;title:string;icon:IconName};
-type Summary={status:"loading"}|{status:"login"}|{status:"error"}|{status:"ready";value:number};
-const summarySources={
- reports:{url:"/api/fortune/reports",read:(body:Record<string,unknown>)=>Array.isArray(body.items)?body.items.length:null},
- credits:{url:"/api/voice/credits",read:(body:Record<string,unknown>)=>body.unit==="seconds"&&typeof body.availableSeconds==="number"&&Number.isSafeInteger(body.availableSeconds)&&body.availableSeconds>=0?body.availableSeconds:null}
-};
-function useSummary(source:keyof typeof summarySources){
- const [summary,setSummary]=useState<Summary>({status:"loading"});
- const [revision,setRevision]=useState(0);
- useEffect(()=>{
-  const controller=new AbortController();
-  const {url,read}=summarySources[source];
-  void (async()=>{
-   const response=await fetch(url,{credentials:"same-origin",cache:"no-store",signal:controller.signal});
-   if(response.status===401)return {status:"login"} as const;
-   if(!response.ok)throw Error("Summary unavailable");
-   const value=read(await response.json());
-   if(value===null)throw Error("Invalid summary");
-   return {status:"ready",value} as const;
-  })().then(result=>{if(!controller.signal.aborted)setSummary(result)})
-   .catch(()=>{if(!controller.signal.aborted)setSummary({status:"error"})});
-  return()=>controller.abort();
- },[source,revision]);
- function retry(){setSummary({status:"loading"});setRevision(value=>value+1)}
- return {summary,retry};
-}
-function AccountRow({to,icon,title,children}:{to:string;icon:IconName;title:string;children?:ReactNode}){
+function AccountRow({to,icon,title,detail,children}:{to:string;icon:IconName;title:string;detail?:string;children?:ReactNode}){
  return <Link className="koolo-account-row" to={to}>
-  <Icon name={icon}/><span className="koolo-account-label">{title}</span>
+  <Icon name={icon}/><span className="koolo-account-label">{title}{detail&&<small className="koolo-account-detail">{detail}</small>}</span>
   {children&&<span className="koolo-account-value">{children}</span>}<Arrow direction="chevron-right" size={16}/>
  </Link>;
 }
 // UI rollout only: keep direct account-owned history routes and server authorization unchanged.
 const PAID_ACCOUNT_FEATURES_PUBLIC=false;
-
-// Mounted only after admin authorization, or once the public rollout is enabled.
 function PaidAccountRows(){
- const {t,i18n}=useTranslation("home");
+ const {t}=useTranslation("home");
  const label=(key:string)=>t("sectionHubs.me.groups."+key);
- const reports=useSummary("reports"),credits=useSummary("credits");
- function value(summary:Summary,source:keyof typeof summarySources){
-  if(summary.status==="loading")return <span className="koolo-account-skeleton" role="status" aria-label={label("loading")}/>;
-  if(summary.status==="error")return label("unavailable");
-  if(summary.status==="login")return label("signIn");
-  if(source==="reports"){
-   // The list endpoint returns up to 100 accessible reports.
-   const count=summary.value===100?"100+":String(summary.value);
-   return t("sectionHubs.me.groups.reportCount",{number:count});
-  }
-  const seconds=summary.value;
-  const format=(n:number,unit:"minute"|"second")=>new Intl.NumberFormat(i18n.resolvedLanguage||i18n.language,{style:"unit",unit,unitDisplay:"short"}).format(n);
-  return [seconds>=60&&format(Math.floor(seconds/60),"minute"),(seconds%60!==0||seconds===0)&&format(seconds%60,"second")].filter(Boolean).join(" ");
- }
  return <>
-   <AccountRow to="/fortune/purchases" icon="book" title={label("purchased")}>{value(reports.summary,"reports")}</AccountRow>
-   <AccountRow to="/me/voice-credits" icon="mic" title={label("credits")}>{value(credits.summary,"credits")}</AccountRow>
-   <AccountRow to="/me/orders" icon="history" title={label("orders")}/>
-  {(reports.summary.status==="error"||credits.summary.status==="error")&&<button type="button" className="koolo-account-retry" onClick={()=>{
-   if(reports.summary.status==="error")reports.retry();
-   if(credits.summary.status==="error")credits.retry();
-  }}>{label("retry")}</button>}
+  <AccountRow to="/fortune/purchases" icon="book" title={label("purchased")}/>
+  <AccountRow to="/me/voice-credits" icon="mic" title={label("credits")}/>
+  <AccountRow to="/me/orders" icon="history" title={label("orders")}/>
  </>;
 }
 export function MyAccountGroups({items}:{items:RowItem[]}){
- const {t,i18n}=useTranslation("home");
+ const {t,i18n}=useTranslation(["home","common"]);
  const label=(key:string)=>t("sectionHubs.me.groups."+key);
+ const ready=useClientReady();
+ const [session,setSession]=useState<AccountSession|null>(null);
+ useEffect(()=>{
+  let active=true;
+  let revision=0;
+  const refresh=()=>{
+   const current=++revision;
+   void fetchAccountSession().then(value=>{if(active&&current===revision)setSession(value)})
+    .catch(()=>{if(active&&current===revision)setSession(null)});
+  };
+  const visible=()=>{if(document.visibilityState==="visible")refresh()};
+  refresh();
+  document.addEventListener("visibilitychange",visible);
+  window.addEventListener("crew:guest-trial-used",refresh);
+  return()=>{active=false;document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
+ },[]);
+ const detail=session?.user
+  ?session.trial?t("common:guestTrial.memberRemaining",{count:Math.max(0,session.trial.limit-session.trial.used),limit:session.trial.limit}):t("common:auth.signedIn")
+  :session?.enabled?t("common:auth.choose"):undefined;
+ const keyStatus=ready?geminiVerified()?t("common:auth.byokActive"):geminiKey()?t("common:auth.byokPending"):t("common:auth.byokSetup"):undefined;
  function row(item:RowItem){return <AccountRow key={item.to} {...item}/>}
  return <>
+  <div className="koolo-account-list koolo-account-identity">
+   <AccountRow to="/account" icon="profile" title={session?.user?.name||t("common:auth.account")} detail={detail}/>
+  </div>
   <section className="koolo-account-group"><h2>{label("content")}</h2><div className="koolo-account-list">
-   {items.filter(item=>item.to!=="/settings"&&item.to!=="/teacher/reports").map(row)}
-   <AccountRow to="/fortune/premium" icon="fortune" title={label("lifeReadings")}/>
+   {items.filter(item=>item.to!=="/settings").map(row)}
   </div></section>
   <section className="koolo-account-group"><h2>{label("support")}</h2><div className="koolo-account-list">
-   <AccountRow to="/account" icon="teacher" title={t("common:auth.account")}/>
-   <AccountRow to="/account#settings-gemini" icon="sparkles" title={t("common:auth.byokTitle")}/>
+   <AccountRow to="/account#settings-gemini" icon="sparkles" title={t("common:auth.byokTitle")} detail={keyStatus}/>
    {items.filter(item=>item.to==="/settings").map(row)}
    <AccountRow to="/purchase-info" icon="book" title={internationalLearningCopy(i18n.resolvedLanguage||i18n.language)?.pricing??(/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language)?"服務與收費":"Services & pricing")}/>
   </div></section>

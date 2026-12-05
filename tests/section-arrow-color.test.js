@@ -8,11 +8,12 @@ const read=file=>fs.readFileSync(path.resolve(__dirname,"..",file),"utf8");
 test("section card arrows inherit the foreground without a circular background",()=>{
  const section=read("web-spa/src/pages/crewSections.css");
  const arrow=read("web-spa/src/components/Arrow.css");
- const component=read("web-spa/src/pages/MeSectionPage.tsx");
+ const component=read("web-spa/src/pages/MyAccountGroups.tsx");
  assert.match(section,/\.crew-section-arrow\{[^}]*color:inherit;/);
  assert.match(arrow,/\.crew-arrow\{[^}]*background:transparent;[^}]*color:inherit;/);
  assert.doesNotMatch(arrow,/border-radius:|box-shadow:|background:#/);
- assert.match(component,/<Arrow className="crew-section-arrow"\/>/);
+ assert.match(component,/<Arrow direction="chevron-right" size=\{16\}\/>/);
+ assert.match(read("web-spa/src/pages/myAccountGroups.css"),/\.koolo-account-row>\.crew-arrow\{[^}]*color:var\(--muted\)/);
 });
 
 test("shared plain arrows keep a 20px centered glyph and stable card slots",()=>{
@@ -75,7 +76,7 @@ test("settings chevrons, disabled arrows and accessible parent controls remain d
  assert.match(source,/size=20/);
  assert.match(source,/aria-hidden="true"/);
  assert.match(source,/focusable="false"/);
- assert.equal((settings.match(/<Arrow direction="chevron-right"\/>/g)||[]).length,7);
+ assert.equal((settings.match(/<Arrow direction="chevron-right"\/>/g)||[]).length,6);
  assert.match(css,/\.crew-arrow\.is-disabled,[^}]*opacity:\.5/);
  assert.match(css,/a:focus-visible \.crew-arrow,button:focus-visible \.crew-arrow/);
  assert.match(shorts,/aria-label=\{en\?"Previous Shorts"/);

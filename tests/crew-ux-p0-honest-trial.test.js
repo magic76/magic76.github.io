@@ -39,7 +39,16 @@ test("Home tabs retain one SSR-safe, honest chat CTA and trial gates",()=>{
 test("Account prioritizes and scrolls to Gemini only for a deep link",()=>{
  const account=read("web-spa/src/pages/AccountPage.tsx");
  assert.match(account,/location.hash==="#settings-gemini"\|\|query.has\("returnTo"\)/);
- assert.match(account,/geminiFirst\?<>{aiPanel}{signInPanel}<\/>:<>{signInPanel}{aiPanel}<\/>/);
+ // The deep link now mounts only Key management, while the normal account route
+ // mounts only sign-in. Both explicit hash and quota recovery keep the scroll target.
+ assert.match(account,/\{geminiFirst\?aiPanel:signInPanel\}/);
+ assert.match(account,/const aiPanel=<div className="crew-account-ai"><GeminiConnectionPanel section="key"\/><\/div>/);
+ assert.match(account,/useEffect\(\(\)=>\{\s*if\(!geminiFirst\)return;\s*const frame=requestAnimationFrame/);
+ assert.match(account,/return\(\)=>cancelAnimationFrame\(frame\)/);
+ assert.match(account,/if\(geminiFirst\)return;\s*const controller=new AbortController\(\);\s*void fetchAccountSession\(\)/);
+ const panel=read("web-spa/src/pages/GeminiConnectionPanel.tsx");
+ assert.match(panel,/section!=="voice"&&\(!showSetup&&configured\?/);
+ assert.equal((panel.match(/<section id="settings-gemini"/g)||[]).length,2,"both configured and setup branches expose the scroll anchor");
  assert.match(account,/requestAnimationFrame\(\(\)=>document.getElementById\("settings-gemini"\)\?\.scrollIntoView\(\{block:"start",behavior:"auto"\}\)\)/);
  assert.match(account,/\[geminiFirst,location.hash\]/);
  assert.equal((account.match(/<GeminiConnectionPanel section="key"\/>/g)||[]).length,1);

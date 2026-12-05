@@ -63,7 +63,9 @@ test("premium reading is a separate route with chart-scoped trial history",()=>{
  assert.match(page,/hasPremiumTrial\(id\)/);assert.match(page,/readPremiumChart\(id\)/);
  assert.match(page,/reading=\{reading\}/);assert.match(history,/hasPremiumTrial\(x\.id\)/);
  assert.match(history,/clearPremiumTrials\(\)/);assert.match(history,/removePremiumTrial\(x\.id\)/);
- assert.match(mine,/to="\/fortune\/premium"/);
+ assert.doesNotMatch(mine,/to="\/fortune\/premium"/);
+ assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/fortune\/history"/);
+ assert.match(history,/to=\{premiumHref\(\)\}/);
  assert.doesNotMatch(store+page,/fetch\(|CrewAI\.call|paymentIntent|geminiKey\(/);
 });
 test("local premium free trial does not unlock other charts or resurrect deleted records",async()=>{

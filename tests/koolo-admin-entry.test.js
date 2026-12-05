@@ -6,7 +6,7 @@ test("Mine admin entry is gated by a server-authorized capability",()=>{
  const page=read("web-spa/src/pages/MeSectionPage.tsx");
  const entry=read("web-spa/src/pages/KooloAdminEntry.tsx");
  const endpoint=read("functions/api/usage/admin.ts");
- assert.match(page,/<MyAccountGroups items=\{x.items\}\/>/);
+ assert.match(page,/<MyAccountGroups items=\{items\}\/>/);
  assert.match(read("web-spa/src/pages/MyAccountGroups.tsx"),/<KooloAdminEntry>/);
  const shared=read("web-spa/src/lib/adminDisplayAccess.ts");
  assert.match(entry,/fetchAdminDisplayAccess\(\)/);
@@ -30,11 +30,14 @@ test("unreleased paid account entries mount only inside the verified admin group
   assert.ok(paid.includes('to="'+route+'"'),route);
   assert.ok(!mine.includes('to="'+route+'"'),route);
  }
- assert.match(paid,/useSummary\("reports"\),credits=useSummary\("credits"\)/);
- assert.doesNotMatch(mine,/useSummary\(/);
+ assert.doesNotMatch(paid+mine,/useSummary\(|\/api\/fortune\/reports|\/api\/voice\/credits/);
+ assert.match(read("web-spa/src/fortune/PurchasedReportsPage.tsx"),/\/api\/fortune\/reports/);
+ assert.match(read("web-spa/src/pages/VoiceCreditsPage.tsx"),/\/api\/voice\/credits/);
  assert.match(mine,/\{PAID_ACCOUNT_FEATURES_PUBLIC&&<section[^\n]+<PaidAccountRows\/>/);
  assert.match(mine,/<KooloAdminEntry>\{!PAID_ACCOUNT_FEATURES_PUBLIC&&<PaidAccountRows\/>\}<\/KooloAdminEntry>/);
  assert.ok(entry.indexOf("if(!authorized)return null")<entry.lastIndexOf("{children}"));
  assert.match(mine,/to="\/purchase-info"/);
- assert.match(mine,/to="\/fortune\/premium"/);
+ assert.doesNotMatch(mine,/to="\/fortune\/premium"/);
+ assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/fortune\/history"/);
+ assert.match(read("web-spa/src/fortune/HistoryPage.tsx"),/to=\{premiumHref\(\)\}/);
 });

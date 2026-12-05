@@ -38,14 +38,23 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
 
 test("new sections link to existing real screens and preserve the main Shorts feed",()=>{
  const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
- const home=read("web-spa/src/pages/HomePage.tsx");
+ const home=read("web-spa/src/pages/HomePage.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),app=read("web-spa/src/App.tsx");
+ const learn=read("web-spa/src/pages/LearnSectionPage.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
+ // Check the mounted learning child instead of reintroducing a Learn shortcut in My.
+ assert.match(learn,/<LearnHubExtras tools=\{learnTools\.filter/);
  for(const url of ["/teacher/shorts","/chat","/friend/live?id=",
-                   "/fortune","/games","/story",
-                   "/learn","/teacher/learn","/teacher/textbook",
-                   "/teacher/phrasebook","/fortune/history","/story/me","/settings"]){
+                   "/fortune","/games","/story","/teacher/textbook",
+                   "/fortune/history","/story/me","/settings"]){
   assert.ok(hub.includes(url),"Missing existing route "+url);
  }
- assert.doesNotMatch(hub,/to:"\/timeline"/);
+ assert.match(extras,/to="\/teacher\/phrasebook\?view=review&due=1"/);
+ assert.match(chrome,/\{id:"learn",to:"\/learn",icon:"graduation"\}/);
+ assert.match(app,/<Route path="\/learn" element=\{<AppChrome product="teacher"><LearnSectionPage\/>/);
+ assert.match(app,/<Route path="learn" element=\{<Navigate to="\/learn" replace\/>\}\/>/);
+ assert.match(app,/<Route path="phrasebook" element=\{<LearningMaterialGate material="phrasebook"><PhrasebookPage\/>/);
+ assert.match(app,/<Route path="shorts" element=\{<ShortsPage\/>\}/);
+ assert.match(app,/<Route path="textbook" element=\{<TextbookPage\/>\}/);
+ assert.doesNotMatch(hub+extras,/to:"\/timeline"/);
  assert.match(home,/<HomeShortsPreview\b/);
 });
 
@@ -79,16 +88,19 @@ test("shared nav and feature directory use semantic vector icons without changin
  assert.ok(menuCss.includes("stroke:currentColor;fill:none;stroke-width:1.9"));
 });
 
-test("legacy learning records redirect to one My hub while existing data and history stay accessible",()=>{
+test("legacy learning records redirect to Learn while personal settings and history remain accessible",()=>{
  const app=read("web-spa/src/App.tsx"),mine=read("web-spa/src/pages/MeSectionPage.tsx"),learn=read("web-spa/src/pages/LearnSectionPage.tsx"),memory=read("web-spa/src/teacher/StudentMemoryPage.tsx");
- assert.ok(app.includes('path="me" element={<Navigate to="/me" replace/>}'));
+ assert.ok(app.includes('path="me" element={<Navigate to="/learn" replace/>}'));
  assert.doesNotMatch(app,/import\("\.\/teacher\/MyPage"\)/);
  assert.doesNotMatch(mine,/\/teacher\/me"|查看完整學習紀錄/);
- assert.match(mine,/history\("teacher"\)/);
- assert.match(mine,/completedLessonsSummary\(\)/);
- assert.match(mine,/learningDeck\(\)/);
- assert.match(mine,/Boolean\(meStats\?\.reports\).*to="\/teacher\/reports"/);
- assert.match(mine,/to="\/teacher\/phrasebook\?view=review"/);
+ const snapshot=read("web-spa/src/teacher/LearningSnapshot.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
+ assert.doesNotMatch(mine,/history\("teacher"\)|completedLessonsSummary|learningDeck|\/teacher\/reports|\/teacher\/phrasebook/);
+ assert.match(snapshot,/history\("teacher"\)/);
+ assert.match(snapshot,/completedLessons\(\)/);
+ assert.match(snapshot,/learningDeck\(\)/);
+ assert.match(extras,/to="\/teacher\/reports"/);
+ assert.match(extras,/to="\/teacher\/phrasebook\?view=review&due=1"/);
+ assert.match(read("web-spa/src/teacher/PhrasebookPage.tsx"),/to="\/teacher\/phrasebook\?view=review"/);
  assert.match(learn,/<LearningSnapshot compact\/>/);
  assert.match(memory,/to="\/settings#memory-settings"/);
  assert.match(memory,/to="\/me"/);

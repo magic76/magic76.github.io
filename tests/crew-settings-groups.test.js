@@ -13,15 +13,21 @@ test("Crew settings has real linked learning, voice, data and device sections",(
  assert.match(page,/NATIVE_LANGUAGES\.map/);
  assert.match(page,/setTarget\(e\.target\.value\)/);
  assert.match(page,/setNative\(e\.target\.value as typeof native\)/);
- assert.match(page,/setSpeakingLevel\(e\.target\.value as typeof speakingLevel\)/);
- assert.match(page,/getDailyGoalMinutes\(\)/);
- assert.match(page,/setDailyGoalMinutes\(next\)/);
+ const role=read("web-spa/src/components/RolePreferencesDialog.tsx"),today=read("web-spa/src/teacher/TodayLearningCard.tsx");
+ assert.doesNotMatch(page,/setSpeakingLevel|setDailyGoalMinutes|<RolePreferenceSummary/);
+ assert.match(role,/setLearnerSpeakingLevel\(e\.target\.value as typeof s\.learnerSpeakingLevel\)/);
+ assert.match(today,/getDailyGoalMinutes\(\)/);
+ assert.match(today,/setDailyGoalMinutes\(next\)/);
  assert.match(page,/setLiveModel\(e\.target\.value as typeof liveModel\)/);
  assert.match(page,/<GeminiConnectionPanel section="voice"\/>/);
  assert.match(read("web-spa/src/pages/AccountPage.tsx"),/<GeminiConnectionPanel section="key"\/>/);
  assert.match(page,/setPersonalMemoryEnabled\(value\)/);
  assert.match(page,/setFriendMemoryEnabled\(value\)/);
- assert.match(page,/to="\/teacher\/pronunciation"/);
+ assert.doesNotMatch(page,/to="\/teacher\/pronunciation"/);
+ assert.match(page,/to="\/teacher\/memory"/);
+ assert.match(page,/window\.confirm\(t\("gemini.clearRecord"\)/);
+ assert.match(page,/localStorage\.removeItem\("crew_history_"\+name\)/);
+ assert.doesNotMatch(read("web-spa/src/pages/GeminiConnectionPanel.tsx"),/localStorage\.removeItem\("crew_history_"/);
  assert.match(page,/to="\/privacy"/);
  assert.match(page,/<BuildVersion\/>/);
 });
@@ -45,6 +51,13 @@ test("category settings hide overview intro and keep the back control in view",(
  const page=read("web-spa/src/pages/SettingsPage.tsx");
  const css=read("web-spa/src/pages/settingsGroups.css");
  assert.match(page,/\{showOverview&&<section className="hero">/);
+ for(const category of ["learning","interface","voice","data","device","advanced"]){
+  assert.ok(page.includes('activeCategory==="settings-'+category+'"&&<'),category+" mounts only when selected");
+ }
+ assert.match(page,/canChooseModel=ready&&\(admin\|\|Boolean\(geminiKey\(\)\)\)/);
+ assert.match(page,/\{canChooseModel&&<a href="#settings-advanced">/);
+ assert.match(page,/\{canChooseModel&&<label/);
+ assert.doesNotMatch(page,/<Link[^>]+to="\/account">/);
  assert.match(page,/\{showOverview&&orbAvailable&&<Link to="\/orb"/);
  assert.match(page,/querySelector\("\.crew-settings-back"\)\?\.scrollIntoView/);
  assert.match(page,/<p className="crew-settings-key-explainer">\{t\("gemini.intro"\)\}<\/p>/);

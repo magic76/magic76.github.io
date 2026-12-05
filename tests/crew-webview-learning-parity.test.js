@@ -12,9 +12,10 @@ test("Android Crew shell is detected by an explicit marker, not by generic Andro
  assert.match(store,/isCrewAndroidShell\(\)/);
  assert.match(store,/if\(!ready\|\|isCrewAndroidShell\(\)\)return null/);
  const home=read("web-spa/src/pages/HomePage.tsx");
- const my=read("web-spa/src/pages/MeSectionPage.tsx");
+ const my=read("web-spa/src/pages/SettingsPage.tsx");
  assert.match(home,/ready&&!isCrewAndroidShell\(\)&&<details className="crew-home-android"/);
- assert.match(my,/clientReady&&!isCrewAndroidShell\(\)&&<PlayStoreLink product="teacher"/);
+ assert.match(my,/ready&&!isCrewAndroidShell\(\)&&<PlayStoreLink product="teacher"/);
+ assert.doesNotMatch(read("web-spa/src/pages/MeSectionPage.tsx"),/PlayStoreLink/);
 });
 
 test("main Learn tab has native-equivalent continue, daily activity and three-minute speaking",()=>{
