@@ -41,3 +41,24 @@ test("Reading maintains only one contextual Friend explanation action and never 
  const history=read("web-spa/src/fortune/HistoryPage.tsx");
  assert.match(history,/\/fortune\/reading\?history=/);
 });
+
+test("Fortune voice guide uses a dedicated fixed voice and no Friend identity or selection",()=>{
+ const page=read("web-spa/src/fortune/LivePage.tsx");
+ assert.match(page,/const FORTUNE_VOICE="Sadaltager"/);
+ assert.match(page,/pageKey:"fortune",title:"命理解說",system,openingPrompt:opening,voice:FORTUNE_VOICE,language:spokenLanguage/);
+ assert.doesNotMatch(page,/friendProfiles|CREW_FRIENDS|getCrewFriend|friend\.(?:name|avatar|voice|personality|interaction)|crew_web_selected_friend_v1|read\("voice"|setVoice|className="avatar"|<img/);
+ assert.match(page,/className="live-orb" aria-hidden="true"><svg/);
+ assert.match(page,/Koolo 的命理解說助手/);
+ assert.match(page,/autoStartedRef\.current=true;\s*void live\.start\(\)/);
+ assert.match(page,/LiveControls live=\{live\} interruptLabel="打斷解說"/);
+ assert.match(page,/不可自行重算或補資料/);
+ const zh=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/fortune.json"));
+ const en=JSON.parse(read("web-spa/src/i18n/locales/en/fortune.json"));
+ for(const locale of [zh,en]){
+  for(const value of [locale.reading.askTeacherDesc,locale.reading.askTeacherAction,locale.reading.askTopic,locale.landing.missingKey,locale.landing.hearFriend,locale.landing.firstIntro])assert.doesNotMatch(value,/朋友|\bfriend\b/i);
+ }
+ const voices=read("web-spa/src/live/voiceIdentity.ts");
+ assert.match(voices,/"Sadaltager"/);
+ const roles=read("web-spa/src/live/characterVoicePolicy.mjs");
+ assert.doesNotMatch(roles,/"Sadaltager"/);
+});
