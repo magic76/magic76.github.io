@@ -1078,5 +1078,615 @@ export const JAPANESE_LESSONS = [
     "One more time, please."
    ]
   ]
+ },
+ {
+  "group": "daily",
+  "id": "daily-introduce",
+  "title": {
+   "zh": "自我介紹與初次見面",
+   "en": "Introducing yourself",
+   "ja": "自己紹介・初対面"
+  },
+  "explanation": {
+   "zh": "初次見面可用はじめまして開場，簡短介紹姓名、來處，最後用よろしくお願いします。不要把「請多指教」逐字硬譯。",
+   "en": "Open with はじめまして, give your name and where you are from, and close with よろしくお願いします.",
+   "ja": "はじめましてで始め、名前や出身を伝え、よろしくお願いしますで締めくくります。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "はじめまして。台湾から来たリンです。",
+    "初次見面，我是來自台灣的林。",
+    "Nice to meet you. I'm Lin, from Taiwan."
+   ],
+   [
+    "日本語を勉強しています。よろしくお願いします。",
+    "我正在學日文，請多指教。",
+    "I'm studying Japanese. Nice to meet you."
+   ],
+   [
+    "お名前を伺ってもいいですか。",
+    "可以請問您的名字嗎？",
+    "May I ask your name?"
+   ]
+  ]
+ },
+ {
+  "group": "daily",
+  "id": "daily-hobbies",
+  "title": {
+   "zh": "興趣與喜好",
+   "en": "Hobbies and preferences",
+   "ja": "趣味・好きなこと"
+  },
+  "explanation": {
+   "zh": "用名詞＋が好きです表達喜好；用動詞原形＋のが好きです描述喜歡做的事。反問相手能讓聊天延續。",
+   "en": "Use a noun + が好きです or a dictionary-form verb + のが好きです. Ask a follow-up about the other person's interests.",
+   "ja": "名詞＋が好きです、動詞の辞書形＋のが好きですで趣味を伝え、相手にも質問します。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "音楽を聴くのが好きです。",
+    "我喜歡聽音樂。",
+    "I like listening to music."
+   ],
+   [
+    "休みの日はよく料理をします。",
+    "休假時常做菜。",
+    "I often cook on my days off."
+   ],
+   [
+    "どんな音楽が好きですか。",
+    "你喜歡哪種音樂？",
+    "What kind of music do you like?"
+   ]
+  ]
+ },
+ {
+  "group": "daily",
+  "id": "daily-invite",
+  "title": {
+   "zh": "邀約、接受與婉拒",
+   "en": "Inviting and responding",
+   "ja": "誘い・承諾・断り方"
+  },
+  "explanation": {
+   "zh": "用ませんか提出邀約；接受可以說いいですね。婉拒時「その日はちょっと…」常用來保留禮貌，也可提出替代日期。",
+   "en": "Use ませんか for an invitation and いいですね to accept. A soft refusal can leave the reason implicit or offer another date.",
+   "ja": "ませんかで誘い、いいですねで応じます。断るときは別の日を提案してもよいです。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "今度、一緒にご飯を食べませんか。",
+    "下次要不要一起吃飯？",
+    "Would you like to have a meal together sometime?"
+   ],
+   [
+    "いいですね。土曜日はどうですか。",
+    "好啊，星期六怎麼樣？",
+    "Sounds good. How about Saturday?"
+   ],
+   [
+    "土曜日はちょっと…。日曜日なら大丈夫です。",
+    "星期六有點不方便，星期日可以。",
+    "Saturday is a bit difficult. Sunday works for me."
+   ]
+  ]
+ },
+ {
+  "group": "daily",
+  "id": "daily-smalltalk",
+  "title": {
+   "zh": "天氣、近況與閒聊",
+   "en": "Weather and small talk",
+   "ja": "天気・近況・雑談"
+  },
+  "explanation": {
+   "zh": "用ね確認共同感受，接著用最近どうですか等開放問題。避免只回答はい就結束話題。",
+   "en": "Use ね to share an observation, then ask an open question. Add a little detail instead of ending with only はい.",
+   "ja": "ねで共感を示し、近況を尋ねて会話を広げます。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "今日は暖かいですね。",
+    "今天很暖和呢。",
+    "It's warm today, isn't it?"
+   ],
+   [
+    "最近、仕事はどうですか。",
+    "最近工作怎麼樣？",
+    "How's work lately?"
+   ],
+   [
+    "少し忙しいですが、元気です。",
+    "有點忙，但我很好。",
+    "I'm a little busy, but doing well."
+   ]
+  ]
+ },
+ {
+  "group": "daily",
+  "id": "daily-apology",
+  "title": {
+   "zh": "道歉與解釋",
+   "en": "Apologies and explanations",
+   "ja": "謝罪・理由の説明"
+  },
+  "explanation": {
+   "zh": "すみません適合多數禮貌場合；ごめん更口語，對朋友使用。先道歉，再簡短交代理由或補救方式。",
+   "en": "すみません suits many polite situations; ごめん is casual. Apologize, then briefly explain or offer a remedy.",
+   "ja": "すみませんは丁寧な場面、ごめんは親しい相手に使います。理由や対応も簡潔に伝えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "遅れてすみません。電車が遅れました。",
+    "抱歉遲到了，電車誤點了。",
+    "Sorry I'm late. The train was delayed."
+   ],
+   [
+    "ごめん、連絡するのを忘れた。",
+    "抱歉，我忘了聯絡你。",
+    "Sorry, I forgot to get in touch."
+   ],
+   [
+    "次から気をつけます。",
+    "下次我會注意。",
+    "I'll be more careful next time."
+   ]
+  ]
+ },
+ {
+  "group": "daily",
+  "id": "daily-thanks",
+  "title": {
+   "zh": "感謝、回應與客氣",
+   "en": "Expressing thanks",
+   "ja": "感謝・お礼への返事"
+  },
+  "explanation": {
+   "zh": "ありがとうございます是禮貌感謝；助かりました可表達對方實際幫上忙。回覆感謝時不必永遠說どういたしまして。",
+   "en": "ありがとうございます is polite thanks; 助かりました conveys that someone helped. There are natural alternatives to どういたしまして.",
+   "ja": "ありがとうございますで感謝し、助かりましたで具体的な助けへのお礼を伝えます。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "手伝ってくださって、ありがとうございます。",
+    "謝謝您幫忙。",
+    "Thank you for helping me."
+   ],
+   [
+    "本当に助かりました。",
+    "真的幫了我大忙。",
+    "That really helped me."
+   ],
+   [
+    "いえいえ、気にしないでください。",
+    "不會不會，別放在心上。",
+    "Not at all. Don't worry about it."
+   ]
+  ]
+ },
+ {
+  "group": "daily",
+  "id": "daily-aizuchi",
+  "title": {
+   "zh": "自然接話與相槌",
+   "en": "Backchannels and follow-up questions",
+   "ja": "相づち・自然な聞き返し"
+  },
+  "explanation": {
+   "zh": "そうなんですね表示理解新資訊，なるほど表示領會；それで、どうなったんですか能延續敘事。相槌不一定代表同意。",
+   "en": "そうなんですね acknowledges new information; なるほど signals understanding. Follow up to invite more detail. Backchannels need not signal agreement.",
+   "ja": "そうなんですね、なるほどなどで聞いていることを示し、質問で話を広げます。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "そうなんですね。知りませんでした。",
+    "原來如此，我之前不知道。",
+    "Oh, I see. I didn't know that."
+   ],
+   [
+    "それで、どうなったんですか。",
+    "然後呢，結果怎麼樣？",
+    "And then what happened?"
+   ],
+   [
+    "それは大変でしたね。",
+    "那真是辛苦了。",
+    "That must have been tough."
+   ]
+  ]
+ },
+ {
+  "group": "daily",
+  "id": "daily-opinion",
+  "title": {
+   "zh": "表達意見與禮貌結束對話",
+   "en": "Opinions and ending a conversation",
+   "ja": "意見・会話の締めくくり"
+  },
+  "explanation": {
+   "zh": "用と思います表達自己的看法；不同意時可以先承接對方，再說自己的理由。結束聊天可先道別並感謝。",
+   "en": "Use と思います for your opinion. Acknowledge the other person's view before offering a different one. Close warmly and clearly.",
+   "ja": "と思いますで意見を伝え、相手の考えも受け止めます。最後にお礼や別れの言葉を添えます。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "私はこちらのほうがいいと思います。",
+    "我覺得這個比較好。",
+    "I think this one is better."
+   ],
+   [
+    "そうですね。でも、私は少し違う意見です。",
+    "是啊，不過我的看法有點不同。",
+    "I see. But I have a slightly different opinion."
+   ],
+   [
+    "そろそろ失礼します。今日はありがとうございました。",
+    "我差不多該告辭了，今天謝謝你。",
+    "I should be going. Thank you for today."
+   ]
+  ]
+ },
+ {
+  "group": "vocab",
+  "id": "vocab-onyomi",
+  "title": {
+   "zh": "漢字音讀：從常見複合詞記憶",
+   "en": "Kanji on-readings",
+   "ja": "漢字の音読み 讀音：学校（がっこう）、学生（がくせい）、大学（だいがく）。"
+  },
+  "explanation": {
+   "zh": "音讀源於漢語讀音，常出現在複合詞，但並非所有複合詞都是音讀。用「学」在学校、学生、大学中的共同讀音建立字族；直接記整個單字。 Readings: 学校（がっこう）、学生（がくせい）、大学（だいがく）.",
+   "en": "On-readings derive from Chinese readings and often occur in compounds. Learn 学 through whole words such as 学校, 学生 and 大学, not an absolute rule. 読み方：学校（がっこう）、学生（がくせい）、大学（だいがく）。",
+   "ja": "音読みは漢語に多く見られますが、例外もあります。学を含む単語をまとめて覚えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "学校",
+    "學校；注意促音",
+    "school; note the small っ"
+   ],
+   [
+    "学生",
+    "學生",
+    "student"
+   ],
+   [
+    "大学",
+    "大學",
+    "university"
+   ]
+  ]
+ },
+ {
+  "group": "vocab",
+  "id": "vocab-kunyomi",
+  "title": {
+   "zh": "漢字訓讀：從日語詞義記憶",
+   "en": "Kanji kun-readings",
+   "ja": "漢字の訓読み 讀音：山（やま）、読む（よむ）、食べる（たべる）。"
+  },
+  "explanation": {
+   "zh": "訓讀把漢字與日語本來的詞彙連結，常見於單字及帶送假名的動詞。例如山、読む、食べる。注意同一漢字的讀音要看詞。 Readings: 山（やま）、読む（よむ）、食べる（たべる）.",
+   "en": "Kun-readings connect kanji to native Japanese words. Learn readings in context, including verbs with okurigana. 読み方：山（やま）、読む（よむ）、食べる（たべる）。",
+   "ja": "訓読みは日本語の言葉に漢字を当てた読み方です。送り仮名も含めて単語ごとに覚えます。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "山",
+    "山",
+    "mountain"
+   ],
+   [
+    "読む",
+    "閱讀；む是送假名",
+    "to read"
+   ],
+   [
+    "食べる",
+    "吃；べる是送假名",
+    "to eat"
+   ]
+  ]
+ },
+ {
+  "group": "vocab",
+  "id": "vocab-loanwords",
+  "title": {
+   "zh": "片假名外來語與縮略語",
+   "en": "Loanwords and abbreviations",
+   "ja": "外来語・略語"
+  },
+  "explanation": {
+   "zh": "外來語通常用片假名，音形依日語音拍調整；也有縮略形式，意思不一定與來源語完全相同。用整個詞與情境記憶。",
+   "en": "Loanwords typically use katakana and adapt to Japanese sound patterns. Some are shortened or differ in meaning from their source.",
+   "ja": "外来語は片仮名で書くことが多く、短縮形や原語と意味が異なる語もあります。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "コンビニ",
+    "便利商店（縮自コンビニエンスストア）",
+    "convenience store (abbreviated)"
+   ],
+   [
+    "スマホ",
+    "智慧型手機（縮自スマートフォン）",
+    "smartphone (abbreviated)"
+   ],
+   [
+    "マンション",
+    "公寓大樓的住宅單位；通常不是英文的豪宅",
+    "apartment/condominium, not usually a mansion"
+   ]
+  ]
+ },
+ {
+  "group": "vocab",
+  "id": "vocab-compounds",
+  "title": {
+   "zh": "複合動詞：用後半段理解動作",
+   "en": "Compound verbs",
+   "ja": "複合動詞"
+  },
+  "explanation": {
+   "zh": "常見組合由前一動詞的連用形加後一動詞構成；始める可表示開始、終わる表示完成、直す表示重做。不是每種組合都自然成立。",
+   "en": "Many compounds combine a verb stem with another verb: 始める for starting, 終わる for finishing, and 直す for doing again. Learn attested combinations.",
+   "ja": "動詞の連用形に別の動詞が続く複合動詞を、実際の用例で覚えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "読み始める",
+    "開始閱讀",
+    "start reading"
+   ],
+   [
+    "食べ終わる",
+    "吃完",
+    "finish eating"
+   ],
+   [
+    "書き直す",
+    "重寫",
+    "rewrite"
+   ]
+  ]
+ },
+ {
+  "group": "vocab",
+  "id": "vocab-mimetics",
+  "title": {
+   "zh": "擬聲詞與擬態詞",
+   "en": "Sound-symbolic expressions",
+   "ja": "オノマトペ"
+  },
+  "explanation": {
+   "zh": "日語常用擬聲詞模仿聲音，也用擬態詞描述感受或狀態。記憶時搭配動詞與情境；ドキドキ可表示緊張或興奮時的心跳感。",
+   "en": "Japanese sound-symbolic words describe noises, states and feelings. Learn common verb pairings; ドキドキ can describe a pounding heart.",
+   "ja": "オノマトペは音や様子、気持ちを表します。よく一緒に使う動詞と覚えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "雨がザーザー降っています。",
+    "雨正嘩啦嘩啦地下。",
+    "It's pouring with rain."
+   ],
+   [
+    "試験の前はドキドキします。",
+    "考試前會心跳加速。",
+    "My heart pounds before an exam."
+   ],
+   [
+    "部屋をピカピカにしました。",
+    "把房間弄得亮晶晶。",
+    "I made the room spotless."
+   ]
+  ]
+ },
+ {
+  "group": "vocab",
+  "id": "vocab-false-friends",
+  "title": {
+   "zh": "中日同形異義詞",
+   "en": "Chinese–Japanese false friends",
+   "ja": "中国語との同形異義語"
+  },
+  "explanation": {
+   "zh": "漢字相同不代表意思相同。日文手紙是信、大丈夫是沒問題或平安、勉強是學習。先看情境，再確認詞義，避免直接套中文。",
+   "en": "Identical-looking characters can have different meanings: 手紙 is a letter, 大丈夫 means okay/safe, and 勉強 means study. Learn the Japanese meaning in context.",
+   "ja": "漢字が同じでも意味が異なることがあります。手紙・大丈夫・勉強を日本語の文脈で覚えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "手紙を書きます。",
+    "寫信。",
+    "I write a letter."
+   ],
+   [
+    "もう大丈夫です。",
+    "已經沒事了。",
+    "I'm okay now."
+   ],
+   [
+    "毎日、日本語を勉強します。",
+    "每天學日文。",
+    "I study Japanese every day."
+   ]
+  ]
+ },
+ {
+  "group": "reading",
+  "id": "read-dialogue",
+  "title": {
+   "zh": "短篇對話：週末約會",
+   "en": "Short dialogue: weekend plans",
+   "ja": "短い会話：週末の予定"
+  },
+  "explanation": {
+   "zh": "閱讀完整對話，找出相約日期、時間與地點。讀完試著用日文回答：いつ、どこで会いますか。",
+   "en": "Read the conversation and identify the day, time and meeting place. Answer in Japanese: いつ、どこで会いますか。",
+   "ja": "会話を読み、曜日・時間・待ち合わせ場所を確認し、いつ、どこで会うか答えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "土曜日、映画を見に行きませんか。いいですね。何時に会いますか。午後二時に駅の前で会いましょう。分かりました。",
+    "星期六要不要去看電影？好啊。幾點碰面？下午兩點在車站前碰面吧。知道了。",
+    "Would you like to see a movie on Saturday? Sounds good. What time shall we meet? Let's meet in front of the station at two p.m. Okay."
+   ],
+   [
+    "土曜日の午後二時に、駅の前で会います。",
+    "星期六下午兩點在車站前碰面。",
+    "They will meet in front of the station at two p.m. on Saturday."
+   ]
+  ]
+ },
+ {
+  "group": "reading",
+  "id": "read-routine",
+  "title": {
+   "zh": "生活文章：我的一天",
+   "en": "Everyday passage: a day in my life",
+   "ja": "生活文：私の一日"
+  },
+  "explanation": {
+   "zh": "先抓時間詞，再確認動作順序。讀完回答：朝は何をしますか。夜は何時ごろ寝ますか。",
+   "en": "Identify time expressions and the sequence of actions. Answer what the speaker does in the morning and around what time they go to bed.",
+   "ja": "時間を表す言葉と行動の順番を確認し、朝と夜の過ごし方を答えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "私は毎朝七時に起きます。朝ご飯を食べてから、電車で会社へ行きます。仕事が終わったら、家で夕食を作ります。夜は十一時ごろ寝ます。",
+    "我每天早上七點起床。吃完早餐後搭電車去公司。下班後在家做晚餐。晚上十一點左右睡覺。",
+    "I get up at seven every morning. After breakfast, I take the train to work. When work ends, I make dinner at home. I go to bed around eleven."
+   ],
+   [
+    "朝ご飯を食べてから会社へ行きます。夜は十一時ごろ寝ます。",
+    "吃完早餐後去公司。晚上十一點左右睡覺。",
+    "They go to work after breakfast and sleep around eleven."
+   ]
+  ]
+ },
+ {
+  "group": "reading",
+  "id": "read-menu",
+  "title": {
+   "zh": "餐廳菜單：價格與午餐套餐",
+   "en": "Reading a restaurant menu",
+   "ja": "メニュー：料金とランチセット"
+  },
+  "explanation": {
+   "zh": "這是虛構菜單。辨認餐點價格與套餐加價，回答：カレーとセットの飲み物はいくらですか。注意税込與税別的差別。",
+   "en": "This is a fictional menu. Find the prices and drink surcharge. Calculate the total for curry with a set drink; note that 税込 means tax included.",
+   "ja": "架空のメニューで価格とセットの追加料金を確認し、カレーと飲み物の合計を答えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "ランチメニュー：カレー八百円、うどん六百円。セットの飲み物は百五十円追加です。ランチは午前十一時から午後二時まで。表示価格は税込です。",
+    "午餐菜單：咖哩800日圓、烏龍麵600日圓。套餐飲料加150日圓。午餐供應11:00至14:00，標價含稅。",
+    "Lunch menu: curry ¥800, udon ¥600. Add ¥150 for a set drink. Lunch is served from 11 a.m. to 2 p.m. Prices include tax."
+   ],
+   [
+    "カレーと飲み物のセットは九百五十円です。",
+    "咖哩加套餐飲料共950日圓。",
+    "Curry with a set drink costs ¥950."
+   ]
+  ]
+ },
+ {
+  "group": "reading",
+  "id": "read-station",
+  "title": {
+   "zh": "車站公告：延誤與月台異動",
+   "en": "Station notice: delay and platform change",
+   "ja": "駅のお知らせ：遅延・番線変更"
+  },
+  "explanation": {
+   "zh": "這是虛構公告。先找車次方向、時間及月台；注意予定表示預計，不保證實際準時。回答：何番線に行きますか。",
+   "en": "This is a fictional notice. Find the train direction, expected time and platform. 予定 indicates a plan or estimate. Which platform should you use?",
+   "ja": "架空のお知らせから行き先、予定時刻、番線を読み取りましょう。何番線に行きますか。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "お知らせ。東京方面行きの電車は、車両点検のため約十分遅れています。次の電車は三番線から、午前十時二十分に発車する予定です。ご迷惑をおかけします。",
+    "公告：往東京方向的電車因車輛檢查延誤約10分鐘。下一班預計上午10:20從3號月台發車。造成不便敬請見諒。",
+    "Notice: trains toward Tokyo are delayed by about ten minutes due to a train inspection. The next train is expected to leave from platform 3 at 10:20 a.m. We apologize for the inconvenience."
+   ],
+   [
+    "三番線です。発車は午前十時二十分の予定です。",
+    "3號月台，預計上午10:20發車。",
+    "Platform 3. Departure is expected at 10:20 a.m."
+   ]
+  ]
+ },
+ {
+  "group": "reading",
+  "id": "read-tourism",
+  "title": {
+   "zh": "旅遊資訊：開館與休館",
+   "en": "Visitor information: opening hours",
+   "ja": "観光案内：開館時間・休館日"
+  },
+  "explanation": {
+   "zh": "這是虛構展館資訊。留意開放時間、最後入場時間與休館日。回答：火曜日の午後四時半に入れますか。",
+   "en": "This is fictional museum information. Distinguish opening hours, last entry and closing days. Can you enter at 4:30 p.m. on Tuesday?",
+   "ja": "架空の施設案内から開館時間、最終入館、休館日を読み取り、火曜日の午後四時半に入れるか答えましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "開館時間は午前九時から午後五時までです。最終入館は午後四時です。毎週月曜日は休館します。館内ではフラッシュ撮影をご遠慮ください。",
+    "開館時間9:00至17:00，最後入場16:00，每週一休館。館內請勿使用閃光燈拍攝。",
+    "Open from 9 a.m. to 5 p.m. Last entry is at 4 p.m. Closed every Monday. Please refrain from flash photography inside."
+   ],
+   [
+    "いいえ。最終入館は午後四時なので、四時半には入れません。",
+    "不可以，最後入場是16:00，因此16:30不能入場。",
+    "No. Last entry is at four, so you cannot enter at four thirty."
+   ]
+  ]
+ },
+ {
+  "group": "reading",
+  "id": "read-message",
+  "title": {
+   "zh": "生活訊息：改約與確認",
+   "en": "Everyday message: rescheduling plans",
+   "ja": "生活メッセージ：予定変更"
+  },
+  "explanation": {
+   "zh": "從訊息找出原時間、變更原因與新時間。讀完回答：新しい待ち合わせはいつですか。並練習回覆是否可以。",
+   "en": "Find the original time, reason for the change and proposed new time. Answer when the new meeting is, then practice accepting or declining.",
+   "ja": "元の時間、変更の理由、新しい時間を読み取り、予定を確認する返事を練習しましょう。"
+  },
+  "kana": "",
+  "examples": [
+   [
+    "明日の午後一時の約束ですが、急な仕事が入ったので、午後三時に変更してもいいですか。場所は前と同じカフェです。都合が悪ければ教えてください。",
+    "關於明天下午一點的約定，因為突然有工作，可以改成下午三點嗎？地點和原本一樣是那家咖啡店。如果不方便請告訴我。",
+    "About our plans for 1 p.m. tomorrow: something came up at work. Could we change the time to 3 p.m.? The place is the same café. Please let me know if that doesn't work."
+   ],
+   [
+    "明日の午後三時ですね。大丈夫です。カフェで会いましょう。",
+    "明天下午三點對吧，沒問題，我們咖啡店見。",
+    "Tomorrow at three p.m., right? That works. See you at the café."
+   ]
+  ]
  }
 ];

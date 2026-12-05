@@ -18,7 +18,7 @@
 | --- | --- |
 | AI 朋友 | `/friend/live`；朋友目錄由 `/chat` 進入 |
 | AI 老師 | `/teacher/live`、`/teacher/practice` |
-| 日文自學教材 | `/teacher/japanese`，五十音 10、文法 18、旅遊會話 12 堂；學習頁切換至日文後顯示。教材可離線閱讀（載入後），裝置日語語音可用時播放，AI 練習沿用既有額度與複習／朗讀入口；完成標記不是能力認證。 |
+| 日文自學教材 | `/teacher/japanese`，共 60 堂：五十音 10、文法 18、旅遊會話 12、日常表達 8、單字記憶 6、閱讀 6 堂；學習頁切換至日文後顯示。教材可離線閱讀（載入後），裝置日語語音可用時播放，AI 練習沿用既有額度與複習／朗讀入口；完成標記不是能力認證。 |
 | 朗讀糾音、教材陪讀 | `/teacher/pronunciation`、`/teacher/textbook` |
 | 單字、片語、課程、學習報告 | `/teacher/vocabulary`、`/teacher/phrasebook`、`/teacher/course`、`/teacher/reports` |
 | 朋友動態 | `/teacher/shorts` |
