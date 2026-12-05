@@ -48,17 +48,18 @@ test("Account prioritizes and scrolls to Gemini only for a deep link",()=>{
 test("Exhausted Live entry hides the offer and uses no retry for consumed grants",()=>{
  const starter=read("web-spa/src/live/GuestLiveStarter.tsx");
  const render=starter.slice(starter.indexOf('return <div className="notice guest-live-entry"'));
- assert.match(starter,/!signedIn&&!config.signinRequired&&config.trial&&config.trial.used>=config.trial.limit&&!\(Number\(config.trial.resumeUntil\)>Date.now\(\)\)/);
- assert.ok(starter.indexOf('config.trial.used>=config.trial.limit')<starter.indexOf('setSiteKey(config.siteKey)'));
+ assert.match(starter,/resolveGuestVoiceAccess\(config,account,true\)/);
+ assert.ok(starter.indexOf('access.phase==="exhausted"')<starter.indexOf('setSiteKey(config.siteKey)'));
  assert.match(starter,/data.code==="ALREADY_USED"\)setPhase\("exhausted"\)/);
  assert.match(starter,/data.code==="DAILY_LIMIT"\)setPhase\("full"\)/);
  assert.doesNotMatch(starter,/data.code==="ALREADY_USED"\|\|data.code==="DAILY_LIMIT"/);
  assert.match(starter,/!Number\.isInteger\(data\.seconds\)\|\|data\.seconds<1\|\|data\.seconds>300/);
  assert.match(render,/phase!=="exhausted"&&phase!=="full"&&<>/);
- assert.match(render,/phase==="exhausted"&&<>/);
- assert.match(render,/phase==="full"&&<p role="status">\{t\("guestTrial.limit"\)\}<\/p>/);
- assert.match(render,/guestTrial.usedUpTitle/);
- assert.match(render,/to="\/games\/1a2b"/);
+ const notice=read("web-spa/src/live/GuestVoiceLimitNotice.tsx");
+ assert.match(render,/\(phase==="exhausted"\|\|phase==="full"\)&&<>\s*<GuestVoiceLimitNotice/);
+ assert.match(notice,/phase==="full"\?<p role="status">\{t\("guestTrial.limit"\)\}<\/p>/);
+ assert.match(notice,/guestTrial.usedUpTitle/);
+ assert.match(notice,/to="\/games\/1a2b"/);
  assert.match(render,/phase==="error"&&<button/);
  assert.doesNotMatch(render,/textFallback|onTextGrant|friendLive.useText/);
  const retry=render.match(/\(phase==="unavailable"\|\|\(phase==="ready"&&verificationFailed&&!challenge\)\)&&<button className="btn secondary" type="button" onClick=\{\(\)=>\{([\s\S]*?)\}\}>\{t\("guestTrial.retry"\)\}/);
@@ -68,13 +69,14 @@ test("Exhausted Live entry hides the offer and uses no retry for consumed grants
  assert.ok(retry[1].indexOf("return}")<retry[1].indexOf("invalidateGuestTrialConfig()"),"verification-only retry must not refetch quota config");
  assert.doesNotMatch(render,/phase==="exhausted"&&<button/);
  assert.equal((render.match(/t\("guestTrial.continueKey"\)/g)||[]).length,0,"exhausted grants never re-offer a key-required voice session");
- assert.match(render,/phase==="exhausted"&&dailyQuota&&!memberSignedIn&&<Link className="btn" to="\/account"/);
+ assert.match(notice,/phase==="exhausted"&&dailyQuota&&!member&&<Link className="btn" to="\/account"/);
  assert.match(starter.slice(starter.indexOf('async function begin()')),/getUserMedia\(\{audio:true\}\)/);
  assert.match(starter.slice(starter.indexOf('callback:token=>'),starter.indexOf('async function begin()')),/void ensureLive\(\)\.catch/);
  const quota=read("web-spa/src/lib/useGuestTrialQuota.ts");
  assert.match(quota,/resolved:boolean/);
- assert.match(quota,/if\(data\?\.user\?\.id\)\{trial=data\.trial;member=true;if\(config\.dailyQuota&&data\.textTrial\?\.limit===50\)memberTextLimit=data\.textTrial\.limit\}/);
- assert.match(quota,/remaining:valid\?trial!\.limit-trial!\.used:null/);
+ assert.match(quota,/resolveGuestVoiceAccess\(config,account,true\)/);
+ assert.match(quota,/access.member&&config.dailyQuota&&account\?\.textTrial\?\.limit===50/);
+ assert.match(quota,/remaining:access.remaining,limit:access.limit/);
 });
 
 test("Finish is honest across expired, early-ended and interrupted states",()=>{

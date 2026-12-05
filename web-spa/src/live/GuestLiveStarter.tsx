@@ -1,4 +1,4 @@
-import {fetchAccountSession} from "../lib/accountSession";
+import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
 import {useEffect,useRef,useState} from "react";
 import {Link,useLocation} from "react-router-dom";
 import {canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest} from "./guestMicRetry";
@@ -6,7 +6,8 @@ import {clearGuestChallengeHandoff} from "./guestTextChallenge";
 import {useTranslation} from "react-i18next";
 import {ensureLive} from "../lib/runtime";
 import {trackUsageEvent} from "../analytics/usage";
-import {fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode} from "../lib/guestTrial";
+import {GuestVoiceLimitNotice} from "./GuestVoiceLimitNotice";
+import {resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode} from "../lib/guestTrial";
 
 type WidgetApi={
  render:(el:HTMLElement,options:{sitekey:string;action:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
@@ -56,35 +57,19 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     setPhase("unavailable");return;
    }
    setSigninRequired(Boolean(config.signinRequired));setDailyQuota(Boolean(config.dailyQuota));
-   let signedIn=false;
-   if(config.trial){setRemaining(config.trial.limit-config.trial.used);setQuotaLimit(config.trial.limit);setResumeUntil(config.trial.resumeUntil||0)}
+   let account:AccountSession|undefined;
    if(config.memberMetering||config.signinRequired){
-    try{
-     const session=await fetchAccountSession();
-     if(!active.current)return;
-     const isSignedIn=typeof session?.user?.id==="string"&&Boolean(session.user.id);
-     signedIn=isSignedIn;setMemberSignedIn(isSignedIn);
-     // A signed-in member must never inherit the anonymous device quota count.
-     if(isSignedIn){setRemaining(null);setQuotaLimit(null);setResumeUntil(0)}
-     if(config.signinRequired&&!isSignedIn){trackUsageEvent("guest_trial_diagnostic","guest_login_required");setPhase("login");return}
-     // Only a hint to spare users another Turnstile. The Worker remains the
-     // authority and rejects concurrent or already-consumed account grants.
-     const quota=session?.trial as {used?:unknown;limit?:unknown;resumeUntil?:number}|undefined;
-     if(isSignedIn)setResumeUntil(quota?.resumeUntil||0);
-     const used=quota?.used,limit=quota?.limit;
-     if(isSignedIn&&typeof used==="number"&&typeof limit==="number"&&Number.isFinite(used)&&Number.isFinite(limit)&&limit>0&&used>=0&&used<=limit){setRemaining(limit-used);setQuotaLimit(limit)}
-     if(isSignedIn&&typeof used==="number"&&typeof limit==="number"
-        &&Number.isFinite(used)&&Number.isFinite(limit)&&limit>0&&used>=limit&&!(Number(quota?.resumeUntil)>Date.now())){
-      trackUsageEvent("guest_trial_diagnostic","guest_quota_exhausted");setPhase("exhausted");return;
-     }
-    }catch{
+    try{account=await fetchAccountSession()}
+    catch{
      if(config.signinRequired){if(active.current){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_ticket_request_failed");setPhase("unavailable")}return}
-     // Anonymous access remains allowed when metering is optional.
+     // Preserve optional anonymous access when metering is not mandatory.
     }
    }
    if(!active.current)return;
-   // Anonymous GET claims are authoritative even with optional member metering.
-   if(!signedIn&&!config.signinRequired&&config.trial&&config.trial.used>=config.trial.limit&&!(Number(config.trial.resumeUntil)>Date.now())){trackUsageEvent("guest_trial_diagnostic","guest_quota_exhausted");setPhase("exhausted");return}
+   const access=resolveGuestVoiceAccess(config,account,true);
+   setMemberSignedIn(access.member);setRemaining(access.remaining);setQuotaLimit(access.limit);setResumeUntil(access.resumeUntil);
+   if(access.phase==="login"){trackUsageEvent("guest_trial_diagnostic","guest_login_required");setPhase("login");return}
+   if(access.phase==="exhausted"){trackUsageEvent("guest_trial_diagnostic","guest_quota_exhausted");setPhase("exhausted");return}
    trackUsageEvent("guest_trial_entry_view",role);setSiteKey(config.siteKey);setPhase("ready");
   }).catch(()=>{if(active.current){if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}setPhase("unavailable")}});
   return()=>{active.current=false};
@@ -242,7 +227,6 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   {precall&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
    {phase!=="exhausted"&&phase!=="full"&&<><strong>{t("guestTrial.homeTitle")}</strong>
-    <p>{t("guestTrial.homeDesc")}</p>
     {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
    {phase==="checking"&&<p role="status">{t("guestTrial.checking")}</p>}
    {phase==="ready"&&<><div ref={host} aria-label="Turnstile verification"/>
@@ -253,12 +237,9 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    {phase==="starting"&&<p role="status">{t(startStage==="microphone"?"guestTrial.startingMic":startStage==="runtime"?"loading":startStage==="ticket"||startStage==="token"?"guestTrial.checking":"guestTrial.connecting")}</p>}
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>
     <Link className="btn" to="/account" {...linkTarget}>{t("guestTrial.signInAction")}</Link></>}
-   {phase==="exhausted"&&<><strong>{t("guestTrial.usedUpTitle")}</strong><p role="status">{(memberSignedIn||dailyQuota)?(quotaLimit!==null?t("guestTrial.usedMember",{limit:quotaLimit}):t("guestTrial.usedMemberNoCount")):t("guestTrial.used")}</p></>}
-   {phase==="full"&&<p role="status">{t("guestTrial.limit")}</p>}
-   {phase==="exhausted"&&dailyQuota&&!memberSignedIn&&<Link className="btn" to="/account" {...linkTarget}>{t("guestTrial.signInAction")}</Link>}
    {(phase==="exhausted"||phase==="full")&&<>
-    <Link className="btn secondary" to={keySetupTo} {...linkTarget}>{t("auth.byokSetup")}</Link>
-    <Link className="btn secondary" to="/games/1a2b" {...linkTarget}>{t("guestTrial.free1a2b")}</Link></>}
+    <GuestVoiceLimitNotice phase={phase} member={memberSignedIn} dailyQuota={dailyQuota} limit={quotaLimit} linkTarget={linkTarget}/>
+    <Link className="btn secondary" to={keySetupTo} {...linkTarget}>{t("auth.byokSetup")}</Link></>}
    {(phase==="error"||phase==="unavailable")&&<p role={phase==="error"&&micPermissionDenied?"alert":"status"}>{message||t("guestTrial.unavailable")}</p>}
    {phase==="ready"&&verificationFailed&&!challenge&&<p role="status">{t("guestTrial.tempUnavailable")}</p>}
    {(phase==="unavailable"||(phase==="ready"&&verificationFailed&&!challenge))&&<button className="btn secondary" type="button" onClick={()=>{
