@@ -3,6 +3,7 @@ import {paymentTestFormFields,paymentTestEscape as esc} from "./koolo-ecpay-live
 import {newebpayConfig} from "./koolo-newebpay-payment.mjs";
 import {createProductOrder} from "./koolo-newebpay-orders.mjs";
 import {fortuneReportOwner} from "./koolo-fortune-reports.mjs";
+import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 import {PAID_BOOK_SKU,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU} from "./koolo-paid-book.mjs";
 
 const HOST="https://koolo.app";
@@ -19,9 +20,11 @@ const html=(body,status=200)=>new Response('<!doctype html><html lang="zh-Hant">
 const enabled=env=>env?.KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED==="true";
 const config=env=>{const c=newebpayConfig(env);return {...c,ready:c.ready&&c.environment==="production"&&/^[A-Za-z0-9]{3,15}$/.test(c.merchant)}};
 const keyReady=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15;
-export function publicBookConfig({env}){
- const c=config(env);
- return json({enabled:enabled(env)&&c.ready&&c.enabled&&keyReady(env)});
+export function publicBookConfig({request,env}){
+ const c=config(env),active=enabled(env)&&c.ready&&c.enabled&&keyReady(env);
+ const mode=new URL(request.url).searchParams.get("mode")||"";
+ if(active&&["bazi","tarot","vedic"].includes(mode))writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:99});
+ return json({enabled:active});
 }
 export async function publicBookCheckout({request,env}){
  if(request.method!=="POST"||new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST)return plain("Not found",404);
@@ -34,6 +37,7 @@ export async function publicBookCheckout({request,env}){
  const auth=await fortuneReportOwner({request,env});if(auth.error)return auth.error;
  const product=PRODUCTS[fields.mode];
  let facts;try{facts=JSON.parse(fields.facts||"")}catch{return plain("Invalid chart facts",400)}
+ writePaidEvent(env,"fortune_paid_purchase_click",{mode:fields.mode,amountTwd:99,orderId:fields.id});
  const order=await createProductOrder({db:auth.db,config:c,userId:auth.userId,id:fields.id,product,bookFacts:facts,env});
  if(order.status==="invalid")return plain("命盤資料或訂單無效，請重新計算後再試。",400);
  if(order.status==="conflict")return plain("已有待付款訂單，請先到命書書架或訂單頁確認，避免重複付款。",409);
