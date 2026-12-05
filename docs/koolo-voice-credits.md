@@ -6,12 +6,12 @@
 - Allow a per-account wallet with separate **available** and **reserved** seconds, an append-only-by-contract movement ledger, and idempotency keys.
 - A single production order table `koolo_billing_orders` handles `voice_pack` and `fortune_report`; `0092_unify_billing_orders.sql` retires the empty duplicate fortune order/event tables. No checkout or write API is enabled. Sandbox and administrator-only validation orders remain separate.
 - Private `GET /api/voice/credits` returns `availableSeconds`, `reservedSeconds`, `totalSeconds`, and at most 30 account-only events; it always returns `topupsEnabled:false`, `paidVoiceEnabled:false`.
-- A visible `/me/voice-credits` page linked from **My Koolo** shows balances, previous movement history and a clear "not available" notice.
+- An admin-only entry to `/me/voice-credits` shows balances, previous movement history and a clear "not available" notice.
 
 ## What this change DOES NOT do
 - No new checkout, top-up, grant/adjust, reservation, metering, deduct, refund, or account-link **write** endpoint; no payment secrets or card data.
-- No changed Gemini Live connection, microphone handling, guest 5-minute trial, Google Play, Plus/Pro plan or legacy membership limit.
-- No change to existing fortune NT$79 interest survey, report read permissions or paid-report schema.
+- No changed Gemini Live connection, microphone handling, or guest/member daily quota. Subscription tiers and platform-specific payment are out of scope.
+- No change to existing local fortune reading, report read permissions or paid-report schema.
 - There are no paid credits to spend yet. A zero balance does **not** block the existing free voice trial.
 
 ## Database setup (manual production gate)
@@ -38,7 +38,7 @@
 - The materialized wallet balance + immutable ledger must be updated in a **single, contention-safe D1 transaction**, and settlement/concurrency must be implemented and tested **before any write endpoint is exposed**.
 - Voice calls must reserve seconds before connection, periodically account for consumption, release unused time after hang-up/expiry, prevent double spending across devices/tabs, and handle failures/timeout. If measured seconds are disputed, retain source audit events.
 - No expiry rule has been set yet. Decide expiry/refund/chargeback policy and ledger guards with legal review before selling minutes.
-- When enabling purchases, server must validate ECPay signatures, currency/amount/product, paid state, merchant order and account binding. Only the server may mark an order paid, and notification retry must be idempotent.
+- When enabling purchases, server must validate NewebPay signatures, currency/amount/product, paid state, merchant order and account binding. Only the server may mark an order paid, and notification retry must be idempotent.
 
 ## Privacy, access & deployment tests
 - `GET /api/voice/credits` validates origin, expired session, trusted server-side session-user ID, and account-owned `WHERE user_id=?` queries. Unknown origins -> 404; logged out -> 401; unavailable table/DB -> 503.
@@ -48,6 +48,6 @@
 
 ## Future billing enablement sequence
 1. Establish stable wallet/session accounting and D1 atomic reservation/settlement; add read+write contract tests simulating simultaneous calls, crash recovery, duplicate notifications, refunds and malicious requests.
-2. Implement a single product catalog and order initiation with explicit prices, verified ECPay checkout/callback, source idempotency and a unified purchase ledger. Use the single billing order table; never create two independently paid orders for one checkout.
-3. Add mobile/platform-specific purchases and explicit Google/GitHub account linking if required; never merge accounts solely on matching email.
-4. Use actual Gemini costs and merchant fees to set sustainable packs; only then enable paid voice requests and a user-facing purchase button.
+2. Implement a single product catalog and order initiation with explicit prices, verified NewebPay checkout/callback, source idempotency and a unified purchase ledger. Use the single billing order table; never create two independently paid orders for one checkout.
+3. Keep NewebPay as the only payment provider. Keep Google/GitHub accounts separate unless explicit verified linking is introduced.
+4. Use the dedicated KOOLO_PAID_GEMINI_KEY for paid voice, isolated from free and BYOK. Use actual Gemini costs and merchant fees to set sustainable packs; only then enable paid voice requests and a user-facing purchase button.

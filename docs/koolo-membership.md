@@ -1,29 +1,10 @@
-# Koolo membership foundation (no payment activation)
+# Koolo account and retired subscription foundation
 
-This first PR is a **read-only** membership foundation. It does not enable paid access, charge users, or grant a plan based on client claims.
+Plus/Pro subscription plans have never been sold and are retired from the runtime. The former `/api/membership` returns 410 and the unused diagnostics panel is removed. Google/GitHub login, daily guest/member quotas, account ownership, and `/api/membership/orders` remain unchanged. The word member refers to an authenticated account, not a paid subscription.
 
-## Deployment
-1. For a fresh database, apply `migrations/crew-auth/0003_membership.sql` and `migrations/crew-auth/0004_subscription_lifecycle.sql` to `CREW_AUTH_DB`, then apply `0091_retire_unused_membership.sql` once using the atomic D1 API batch described below. Do not rerun historical migrations against a retired schema.
-2. Deploy Pages; `GET /api/membership` reads the existing secure session cookie.
-3. Logged-out requests return 401, unavailable D1/schema returns 503. New users without a membership row are Free.
-4. Plus/Pro is active only with a server-recorded eligible status and unexpired period. No public mutation endpoint exists.
+Historical migrations remain intact. The empty legacy `koolo_memberships` table is not used by the application; any schema removal requires explicit owner approval and a dependency check. Six other empty placeholders were already retired by 0091. Do not rerun historical migrations against a retired schema.
 
-## Data model
-- `koolo_memberships` is the current effective entitlement projection and remains required by the API.
-- Six empty placeholder tables from 0003/0004 are retired by 0091: `koolo_account_link_challenges`, `koolo_entitlement_events`, `koolo_purchases`, `koolo_subscriptions`, `koolo_usage_ledger`, `koolo_voice_sessions`. Introduce future subscription, accounting and explicit account-link storage only together with tested runtime writes. Never merge identities on email equality.
-- Production migration: verify the exact deployed code has no references to the retired tables, back up the schema, verify every target has zero rows and no inbound foreign keys, then submit all statements in `0091_retire_unused_membership.sql` as one atomic D1 API batch. A CHECK guard rejects a populated table and rolls back all drops. Do not execute statements individually. After success verify the six tables are absent and `koolo_memberships` is present. Run `node --test tests/koolo-db-retirement.test.mjs`.
-- Run `node --test tests/koolo-membership.test.mjs` for read-only entitlement regression tests.
-
-## Follow-up gates before enabling payments
-- Google Play Billing native bridge and purchase token validation using Android Publisher API on the server.
-- Bind a purchase to an authenticated Koolo account, acknowledge after verification, and handle refunds, renewals, revocations and RTDN idempotently.
-- Implement authoritative, server-controlled voice metering and concurrency limits; **do not** interpret the existing 5-minute trial issuance count as actual voice duration.
-- Implement account linking explicitly: Google and GitHub identities are separate even with the same email.
-- Do not enable any Plus/Pro voice allowance until Gemini cost ceilings and purchase lifecycle tests pass.
-- Protect all entitlement mutations with provider verification or audited administrator actions. Never accept client-supplied plan/status.
-
-## Owner-only test center (/usage)
-Use `GET /api/membership` with the current browser's Koolo session cookie. Logged-out requests must return 401; an authenticated account without a paid entitlement must return 200 and plan `free`. Missing D1/schema must return 503, not a paid plan or exhausted allowance. Do not add client-side plan mutations.
+Future commerce uses one-time purchases in `koolo_billing_orders` (NewebPay only), not subscription tiers. Do not infer voice entitlement from login, plan claims or email equality. See koolo-purchase-readiness.md and koolo-voice-credits.md.
 
 ## Koolo administrator allowlist (staged, not activated until configured)
 - Apply `migrations/crew-auth/0005_verified_admin_email.sql` to the **same CREW_AUTH_DB** binding used by Pages before relying on this feature.
