@@ -21,6 +21,7 @@ export const names:Record<string,string>={
  vocabulary_practice:"單字作答",textbook_study:"教材語音開始",textbook_open:"教材陪讀開啟",
  story_reading:"故事閱讀",story_narration:"語音說故事",story_created:"故事創作",
  fortune_calculated:"命盤計算",fortune_ai_interpreted:"AI 命理解讀",fortune_price_view:"八字價格曝光",fortune_price_interest:"八字報告意願（含歷史付費調查）",
+ fortune_paid_entry_view:"付費命書入口曝光",fortune_paid_purchase_click:"付費命書購買點擊",fortune_paid_order_created:"付費命書訂單建立",fortune_paid_checkout_redirect:"付費命書前往藍新",fortune_paid_payment_success:"付費命書付款成功",fortune_paid_payment_failed:"付費命書付款失敗",fortune_paid_payment_canceled:"付費命書取消付款",fortune_paid_generation_started:"付費命書開始製作",fortune_paid_generation_completed:"付費命書製作完成",fortune_paid_generation_failed:"付費命書製作失敗",fortune_paid_reader_opened:"付費命書閱讀",fortune_paid_pdf_downloaded:"付費命書列印／PDF",
  fortune_identity_shared:"命格卡分享",fortune_identity_feedback:"命格卡回饋",fortune_identity_copy_link:"命格卡邀請連結複製",
  gemini_key_missing:"缺少 Gemini Key",gemini_key_verified:"Gemini Key 驗證成功",
  guest_trial_entry_view:"免費試用入口曝光",guest_trial_unavailable:"免費試用入口不可用",guest_trial_start_click:"點擊開始免費試用",guest_trial_mic_denied:"免費試用麥克風拒絕",guest_trial_setup_failed:"免費試用準備失敗",
@@ -45,7 +46,7 @@ export const categories:{id:Category;label:string;events:string[]}[]=[
  {id:"games",label:"遊戲",events:["game_open","game_started","game_completed","game_route_loaded","game_route_stalled","game_route_asset_error"]},
  {id:"learning",label:"學習",events:["vocabulary_practice","textbook_study","seo_quiz_started","seo_quiz_completed","seo_quiz_cta_click","pronunciation_started","pronunciation_exchange","pronunciation_failed","ai_talk_started","ai_talk_exchange","ai_talk_learner_joined","self_study_started","self_study_completed","self_study_marked"]},
  {id:"story",label:"故事",events:["story_reading","story_narration","story_created"]},
- {id:"fortune",label:"命理",events:["fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest"]},
+ {id:"fortune",label:"命理",events:["fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created","fortune_paid_checkout_redirect","fortune_paid_payment_success","fortune_paid_payment_failed","fortune_paid_payment_canceled","fortune_paid_generation_started","fortune_paid_generation_completed","fortune_paid_generation_failed","fortune_paid_reader_opened","fortune_paid_pdf_downloaded"]},
  {id:"souls",label:"Souls",events:SOULS_USAGE_EVENTS},
  {id:"research",label:"Briefing",events:["research_article_open","research_article_saved","research_article_completed"]}
 ];
