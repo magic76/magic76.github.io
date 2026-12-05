@@ -91,7 +91,7 @@ function fakeDB() {
     }};
   }};
 }
-test("live checkout binds fixed price and separate return/notify, and opts into wallet methods", async()=>{
+test("live checkout binds fixed price and separate return/notify, and enables approved wallet methods only", async()=>{
   const fields = await checkoutFields(liveConfig,orderNo,1234567890);
   const decipher = createDecipheriv("aes-256-cbc",config.key,config.iv);
   const data = new URLSearchParams(decipher.update(fields.TradeInfo,"hex","utf8")+decipher.final("utf8"));
@@ -99,7 +99,8 @@ test("live checkout binds fixed price and separate return/notify, and opts into 
   assert.equal(data.get("MerchantOrderNo"),orderNo);
   assert.equal(data.get("NotifyURL"),host+"/api/fortune/newebpay/live-test-notify");
   assert.equal(data.get("ReturnURL"),host+"/api/fortune/newebpay/live-test-return");
-  for(const name of ["CREDIT","APPLEPAY","ANDROIDPAY","LINEPAY"]) assert.equal(data.get(name),"1");
+  for(const name of ["CREDIT","APPLEPAY","ANDROIDPAY","SAMSUNGPAY"]) assert.equal(data.get(name),"1");
+  for(const name of ["LINEPAY","WEBATM","VACC","CVS","BARCODE","CVSCOM","InstFlag"]) assert.equal(data.get(name),"0");
   assert.equal(fields.TradeSha,independentSha(fields.TradeInfo));
   assert.equal(data.get("Version"),fields.Version);
   await assert.rejects(checkoutFields(config,orderNo),/INVALID_LIVE_ORDER/);
@@ -139,6 +140,16 @@ test("notify validates receipt, is idempotent with switch off, and return never 
   assert.equal((await send()).status,200);
   assert.equal((await send({...value,Result:{...value.Result,TradeNo:"987654321"}})).status,409);
   assert.equal(db.counts().writes,1);
+});
+test("notify accepts signed Samsung Pay and previously issued LINE Pay receipts",async()=>{
+  for (const PaymentType of ["SAMSUNGPAY","LINEPAY"]) {
+    const db=fakeDB(), live={...env,NEWEBPAY_ENV:"production",CREW_AUTH_DB:db};
+    const value={...payload,Result:{...payload.Result,MerchantOrderNo:orderNo,PaymentType}};
+    const request=new Request(host+"/api/fortune/newebpay/live-test-notify",{method:"POST",body:new URLSearchParams(receipt(value))});
+    assert.equal((await newebpayTestNotify({request,env:live})).status,200);
+    assert.equal(db.row.payment_type,PaymentType);
+    assert.equal(db.counts().writes,1);
+  }
 });
 test("query checks independent request and response signature; status is diagnostic only",async()=>{
   const sha=s=>createHash("sha256").update(s).digest("hex").toUpperCase();
