@@ -157,7 +157,7 @@ test("Legacy text API remains isolated from teacher and friend voice routes",()=
  assert.match(courseChat,/<TextChatPanel\b/);
  assert.match(courseChat,/\bsessionScope\s*=\s*\{\s*scope\s*\}/);
  assert.match(courseChat,/teacher:course:/);
- assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.doesNotMatch(friend,/onTextGrant|textFirst/);
  assert.match(panel,/GUEST_TEXT_ENDPOINT/);
  assert.doesNotMatch(panel,/getUserMedia\(/);

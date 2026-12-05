@@ -99,7 +99,7 @@ test("text-only prompt: mode, target, gloss; original voice reminder is unchange
  assert.equal((policySource.match(/TEXT CHAT BEGINNER EXCEPTION/g)||[]).length,1);
 });
 test("unified friend keeps language policy in the shared Live session, not a second text panel",()=>{
- const composer=read("web-spa/src/friends/FriendUnifiedComposer.tsx");
+ const composer=read("web-spa/src/live/LiveComposer.tsx");
  const hook=read("web-spa/src/live/useLiveSession.ts");
  assert.match(friend,/friendLanguageReminder,friendLanguageTransition/);
  assert.doesNotMatch(friend,/friendBeginnerTextStart|<TextChatPanel /);

@@ -69,13 +69,13 @@ test("unified friend keyboard and microphone reuse one Live socket and one trans
 test("friend route renders one composer and one shared caption timeline",()=>{
  const route=read("web-spa/src/friends/FriendLivePage.tsx");
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
- const composer=read("web-spa/src/friends/FriendUnifiedComposer.tsx");
+ const composer=read("web-spa/src/live/LiveComposer.tsx");
  const bubble=read("web-spa/src/friends/FriendCallBubbleList.tsx");
- const style=read("web-spa/src/friends/friendUnifiedComposer.css");
+ const style=read("web-spa/src/live/liveComposer.css");
  assert.match(route,/FriendLiveConversation/);
  assert.doesNotMatch(friend,/TextChatPanel|crew-chat-mode-switch/);
  assert.match(friend,/FriendCallCaptions name=\{friend\.name\} turns=\{live\.captionTurns\}/);
- assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.doesNotMatch(friend,/focusOnMount=|textFirst|onTextGrant/);
  assert.match(friend,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
  assert.match(friend,/useAuxiliaryLiveSession\(active,false\)/);
@@ -93,7 +93,7 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  for(const p of [
   "web-spa/src/friends/FriendLivePage.tsx",
   "web-spa/src/friends/FriendLiveConversation.tsx",
-  "web-spa/src/friends/FriendUnifiedComposer.tsx",
+  "web-spa/src/live/LiveComposer.tsx",
  ])assert.ok(Buffer.byteLength(read(p))<26000,p);
 });
 

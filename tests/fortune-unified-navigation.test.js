@@ -50,7 +50,7 @@ test("Fortune voice guide uses a dedicated fixed voice and no Friend identity or
  assert.match(page,/className="live-orb" aria-hidden="true"><svg/);
  assert.match(page,/Koolo 的命理解說助手/);
  assert.match(page,/autoStartedRef\.current=true;\s*void live\.start\(\)/);
- assert.match(page,/LiveControls live=\{live\} interruptLabel="打斷解說"/);
+ assert.match(page,/LiveControls live=\{live\} interruptLabel="打斷解說" keyboard=\{composerDock\.button\}/);
  assert.match(page,/不可自行重算或補資料/);
  const zh=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/fortune.json"));
  const en=JSON.parse(read("web-spa/src/i18n/locales/en/fortune.json"));
@@ -61,4 +61,26 @@ test("Fortune voice guide uses a dedicated fixed voice and no Friend identity or
  assert.match(voices,/"Sadaltager"/);
  const roles=read("web-spa/src/live/characterVoicePolicy.mjs");
  assert.doesNotMatch(roles,/"Sadaltager"/);
+});
+
+test("Fortune uses one Live composer and one voice connection for typed and spoken questions",()=>{
+ const page=read("web-spa/src/fortune/LivePage.tsx");
+ const composer=read("web-spa/src/live/LiveComposer.tsx");
+ const controls=read("web-spa/src/live/LiveControls.tsx");
+ assert.equal((page.match(/useLiveSession\(\{/g)||[]).length,1);
+ assert.match(page,/from"\.\.\/live\/LiveComposer"/);
+ assert.match(page,/useCallComposerDock\(voiceConnected,"live-tool-btn fortune-keyboard"\)/);
+ assert.match(page,/<LiveControls live=\{live\} interruptLabel="打斷解說" keyboard=\{composerDock\.button\}\/>/);
+ assert.match(page,/<LiveComposer live=\{live\} \{\.\.\.composerDock\.composerProps\}/);
+ assert.match(page,/live\.captionTurns\.map/);
+ assert.match(page,/live\.sendText\("[^"]+",true\)/);
+ assert.match(page,/disabled=\{!voiceConnected\}/);
+ assert.match(composer,/live\.sendText\(text,true\)/);
+ assert.doesNotMatch(composer,/live\.start\(|new WebSocket|CrewAI\.call|fetch\(/);
+ assert.doesNotMatch(page,/CrewAI\.call|ensureCore|buildFortuneQuestionPrompt|文字整理|new WebSocket/);
+ assert.match(controls,/\{keyboard\}/);
+ assert.match(controls,/onClick=\{live\.toggleMute\}/);
+ assert.match(controls,/onClick=\{\(\)=>live\.interrupt\(\)\}/);
+ assert.match(page,/const FORTUNE_VOICE="Sadaltager"/);
+ assert.match(page,/以下 JSON 是唯一可用的命盤\/牌卡事實/);
 });
