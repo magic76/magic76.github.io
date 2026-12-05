@@ -80,6 +80,6 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
     </tr>)}</tbody>
    </table></div>:<p className="usage-explain">目前期間尚無付費命書事件。</p>}
   </div>
-  <p className="usage-explain">付費事件包含產品類型、標價／訂單金額、藍新訂單編號及正式／管理員驗收標記，不包含姓名、生日、出生時間、地點或命盤內容。管理員驗收 NT$10 與正式 NT$99 分開標記。付款成功只認藍新簽章通知；入口曝光及購買點擊不代表付款，金額欄是該事件的商品金額，不是營收加總。</p>
+  <p className="usage-explain">上方體驗意願比值是事件次數比值，不是同一批訪客的轉換漏斗。付費事件包含產品類型、標價／訂單金額、藍新訂單編號及正式／管理員驗收標記，不包含姓名、生日、出生時間、地點或命盤內容。管理員驗收 NT$10 與正式 NT$99 分開標記。付款成功只認藍新簽章通知；入口曝光及購買點擊不代表付款，金額欄是該事件的商品金額，不是營收加總。</p>
  </section>;
 }
