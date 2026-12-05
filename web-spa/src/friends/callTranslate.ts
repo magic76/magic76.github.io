@@ -1,6 +1,6 @@
 import {geminiKey} from "../lib/runtime";
 import {nativeLanguageName,type NativeLanguage} from "../teacher/teacherLocale";
-const ENDPOINT="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse";
+const ENDPOINT="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:streamGenerateContent?alt=sse";
 const CACHE_LIMIT=50;
 const cache=new Map<string,string>();
 export async function translateCallSentence(sentence:string,source:string,target:NativeLanguage,onText:(value:string)=>void,signal:AbortSignal):Promise<string>{
