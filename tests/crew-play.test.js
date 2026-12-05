@@ -59,8 +59,10 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(app,/path="\/games" /);
  assert.match(app,/path="\/games\/:gameId" /);
  assert.match(app,/path="\/games\/friend-gomoku" /);
- assert.match(home,/to="\/games"/);
- assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/to:"\/games"/,"Explore must link directly to Games");
+ assert.match(home,/to="\/games\?mode=friend"/);
+ assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/to:"\/games\?mode=friend"/);
+ assert.match(read("web-spa/src/pages/LearnHubExtras.tsx"),/to="\/games\?mode=voice"/);
+ assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/kind!=="story"&&kind!=="games"/,"Explore must not render a standalone games card");
  assert.match(game,/persistHistory:false/);
  assert.match(game,/sessionKind:"friend"/);
  assert.doesNotMatch(game,/conversationFlow:"friend"/);
@@ -330,4 +332,17 @@ test("Mystery preparation falls back after a deadline and ignores late generatio
  assert.match(page,/if\(settled\)return/);
  assert.match(page,/return\(\)=>\{active=false;clearTimer\(\)\}/);
  assert.match(page,/setMysteryStatus\("fallback"\)/);
+});
+
+
+test("game discovery distinguishes required Live voice from optional companion voice",()=>{
+ const navigation=read("web-spa/src/pages/crewNavigation.ts");
+ const hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
+ const setFor=name=>JSON.parse(navigation.match(new RegExp(name+':ReadonlySet<string>=new Set\\((\\[[^\\]]+\\])\\)'))[1]);
+ assert.deepEqual(setFor("voiceRequiredGameIds").sort(),["crazy-court","mystery","nonsense","twenty-questions"]);
+ assert.deepEqual(setFor("companionGameIds").sort(),["1a2b","connect4","friend-gomoku","gomoku","memory","number-bomb","reversi","taboo"]);
+ assert.match(hub,/if\(mode\)return required===\(mode==="voice"\)/);
+ assert.match(hub,/if\(!matchesCategory\(id\)\)return false/);
+ assert.match(hub,/recentId&&matchesCategory\(recentId\)/);
+ assert.match(hub,/gameRequiresVoice\(game.id\)/);
 });

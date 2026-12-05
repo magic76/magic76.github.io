@@ -18,7 +18,7 @@ export function CrazyCourtPage(){
  useEffect(()=>{trackUsageEvent("game_open","crazy-court");document.body.classList.add("teacher-theme");return()=>document.body.classList.remove("teacher-theme")},[]);
  return <div className="crew-play-page role-scene-page">
   <header className="crew-play-game-header">
-   <Link to="/games" className="crew-play-back"><Arrow direction="left"/> {L("全部遊戲","All games")}</Link>
+   <Link to="/games?mode=voice" className="crew-play-back"><Arrow direction="left"/> {L("趣味口說","Speaking games")}</Link>
    <h1>{L("荒謬法庭","Crazy Court")}</h1>
    <p>{L("三位 AI 角色認真辯論荒謬案件，你可以旁聽或插話。","Three AI roles debate ridiculous cases. Listen or jump in.")}</p>
   </header>

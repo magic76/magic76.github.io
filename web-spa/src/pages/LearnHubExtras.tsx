@@ -42,6 +42,7 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
   <nav className="crew-learn-teacher-shortcuts" aria-label={zh?"跟 AI 一起學習":ja?"AIと一緒に学ぶ":"Learn with AI"}>
    <Link className="crew-section-card crew-learn-tool" to="/teacher/live"><span className="crew-section-card-icon"><Icon name="learn-speaking"/></span><span className="crew-section-card-copy"><strong>{zh?"一對一口說":ja?"マンツーマン会話":"One-on-one speaking"}</strong><small>{zh?"自然開口聊天":ja?"自然な会話":"Speak naturally"}</small></span></Link>
    <AiTalkLabEntry locale={locale}/>
+   <Link className="crew-section-card crew-learn-tool" to="/games?mode=voice"><span className="crew-section-card-icon"><Icon name="play"/></span><span className="crew-section-card-copy"><strong>{zh?"趣味口說":ja?"会話ゲーム":"Speaking games"}</strong><small>{zh?"在遊戲中練習口說":ja?"ゲームで会話練習":"Practice speaking through games"}</small></span></Link>
    {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}><span className="crew-section-card-icon"><Icon name={tool.to==="/teacher/pronunciation"?"learn-pronunciation":"learn-reading"}/></span><span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{zh?(tool.to==="/teacher/pronunciation"?"練發音、重音、連音":"讓老師帶你讀"):tool.desc}</small></span></Link>)}
   </nav>
   {structuredCourses}

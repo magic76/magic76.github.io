@@ -30,7 +30,7 @@ export function NonsenseLiveNewsPage(){
  };
  return <div className="crew-play-page role-scene-page">
   <header className="crew-play-game-header">
-   <Link to="/games" className="crew-play-back"><Arrow direction="left"/> {L("全部遊戲","All games")}</Link>
+   <Link to="/games?mode=voice" className="crew-play-back"><Arrow direction="left"/> {L("趣味口說","Speaking games")}</Link>
    <h1>{L("荒謬新聞直播","Absurd News Live")}</h1>
    <p>{L("AI 主播與現場記者一本正經地播報荒謬事件。","An AI anchor and reporter take absurd stories seriously.")}</p>
   </header>

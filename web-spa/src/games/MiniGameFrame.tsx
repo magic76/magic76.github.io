@@ -40,7 +40,7 @@ export function MiniShell({kind,friend,onChange,children}:{kind:MiniKind;friend:
  useEffect(()=>{document.body.classList.add("teacher-theme");return()=>document.body.classList.remove("teacher-theme")},[]);
  return <div className="crew-play-page crew-mini-page">
   <header className="crew-play-game-header crew-play-game-header--compact">
-   <Link to="/games" className="crew-play-back"><Arrow direction="left"/> {t("playHub.allGames")}</Link>
+   <Link to="/games?mode=friend" className="crew-play-back"><Arrow direction="left"/> {t("playHub.allGames")}</Link>
    <span className="crew-play-eyebrow">{t("playHub.eyebrow")}</span>
    <h1>{taboo?t("playHub.games.taboo.title"):t("playHub.games.1a2b.title")}</h1>
    <p>{taboo?(geminiKey()?(chinese?t("playHub.mini.tabooDescChinese"):t("playHub.mini.tabooDescEnglish")):t("playHub.mini.tabooDescNoKey")):t("playHub.mini.numberDesc")}</p>
