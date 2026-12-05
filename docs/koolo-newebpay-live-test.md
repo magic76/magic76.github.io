@@ -1,6 +1,6 @@
 # 藍新正式金流驗證台（僅管理員）
 
-- 入口 https://koolo.app/admin/payment-test?provider=newebpay ；沿用既有 Koolo session 與 /usage 管理員驗證。綠界入口不變。
+- 入口 https://koolo.app/admin/payment-test?provider=newebpay ；沿用既有 Koolo session 與 /usage 管理員驗證。`/admin/payment-test` 預設也是藍新；舊綠界 POST 不會轉成藍新交易。
 - Cloudflare Pages Production runtime：NEWEBPAY_MERCHANT_ID（Text）、NEWEBPAY_HASH_KEY（Secret）、NEWEBPAY_HASH_IV（Secret）、NEWEBPAY_ENV=production（Text）、NEWEBPAY_ENABLED（Text，僅 true 允許建立訂單）。不得放入 GitHub 或 VITE_。
 - 合併及部署前，經授權在既有 CREW_AUTH_DB 執行 migrations/crew-auth/0090_newebpay_live_test.sql。未執行前驗證台須禁止建立訂單。此表獨立，不能開通命書、會員或語音權益。
 - 先檢查金鑰基本格式、DB、商店及支付工具審核。金鑰格式正確不等於可收款。確認商店合約、允許的驗證付款人及金額，才可發起真實 NT$10 測試。每日滾動24小時最多三筆藍新驗證訂單；重送同一表單不重新簽發。

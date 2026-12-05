@@ -1,6 +1,8 @@
 import {verifyAccess} from "../api/usage/report";
-import {liveTestPage,liveTestPost} from "../../server/koolo-ecpay-live-test.mjs";
 import {newebpayTestPage,newebpayTestPost} from "../../server/koolo-newebpay-live-test.mjs";
-const isNewebpay=context=>new URL(context.request.url).searchParams.get("provider")==="newebpay";
-export const onRequestGet=context=>isNewebpay(context)?newebpayTestPage({...context,verifyAdmin:verifyAccess}):liveTestPage({...context,verifyAdmin:verifyAccess});
-export const onRequestPost=context=>isNewebpay(context)?newebpayTestPost({...context,verifyAdmin:verifyAccess}):liveTestPost({...context,verifyAdmin:verifyAccess});
+const provider=context=>new URL(context.request.url).searchParams.get("provider");
+const retired=()=>new Response("Payment provider retired",{status:410,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8","X-Robots-Tag":"noindex"}});
+// Default GET is NewebPay. Reject old provider-less ECPay POST forms rather than
+// accidentally reinterpreting their order IDs as NewebPay checkout requests.
+export const onRequestGet=context=>provider(context)===null||provider(context)==="newebpay"?newebpayTestPage({...context,verifyAdmin:verifyAccess}):retired();
+export const onRequestPost=context=>provider(context)==="newebpay"?newebpayTestPost({...context,verifyAdmin:verifyAccess}):retired();

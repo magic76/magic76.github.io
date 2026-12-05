@@ -65,8 +65,8 @@ test("usage dashboard links to a protected server page rather than a public SPA 
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  assert.match(read("web-spa/src/analytics/UsageDashboardPage.tsx"),/href="https:\/\/koolo\.app\/admin\/payment-test"/);
  const handler=read("functions/admin/payment-test.js");
- assert.match(handler,/liveTestPage\(\{\.\.\.context,verifyAdmin:verifyAccess\}\)/);
- assert.match(handler,/liveTestPost\(\{\.\.\.context,verifyAdmin:verifyAccess\}\)/);
+ assert.match(handler,/newebpayTestPage\(\{\.\.\.context,verifyAdmin:verifyAccess\}\)/);
+ assert.match(handler,/newebpayTestPost\(\{\.\.\.context,verifyAdmin:verifyAccess\}\)/);
  assert.doesNotMatch(read("web-spa/src/App.tsx"),/path="\/admin\/payment-test"/);
 });
 

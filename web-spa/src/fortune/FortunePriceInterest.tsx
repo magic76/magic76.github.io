@@ -15,8 +15,6 @@ export function FortunePriceInterest({readingId}:{readingId:string}){
  const navigate=useNavigate();
  const unlocked=hasPremiumTrial(readingId);
  const[unlockError,setUnlockError]=useState(false);
- const[stageReady,setStageReady]=useState(false);
- useEffect(()=>{const controller=new AbortController();void fetch("/api/fortune/ecpay/test-config",{credentials:"same-origin",cache:"no-store",signal:controller.signal}).then(r=>{if(r.ok&&!controller.signal.aborted)setStageReady(true)}).catch(()=>{});return()=>controller.abort()},[]);
  const seen=useRef(new Set<string>());
  useEffect(()=>{
   if(seen.current.has(readingId)||viewed.has(readingId))return;
@@ -42,14 +40,6 @@ export function FortunePriceInterest({readingId}:{readingId:string}){
     {unlockError&&<p role="alert">{copy("無法保存這筆命盤的閱讀紀錄，請確認瀏覽器允許本機儲存後重試。","Unable to save this reading. Allow browser storage and try again.")}</p>}
     <small>{copy("閱讀紀錄保存在這個瀏覽器。","Reading history is saved in this browser.")}</small>
    </article>
-   {stageReady&&<article className="fortune-product-option fortune-product-book">
-    <span className="fortune-price-interest-eyebrow">{copy("閱讀與收藏","Read and keep")}</span>
-    <div className="fortune-product-title"><h4>{copy("專屬一生命書","Personal life book")}</h4><strong>NT$99</strong></div>
-    <p>{copy("規劃包含完整網站解析，再加一本專為你撰寫的個人命書。","Planned: full website insights plus a personalized book.")}</p>
-    <ul><li>{copy("完整性格、事業、財富與感情篇章","In-depth personality, career, wealth and relationship chapters")}</li><li>{copy("人生各階段與未來五年解析","Life stages and five-year themes")}</li><li>{copy("精緻電子翻書與 PDF 收藏","Digital page-turn book and PDF to keep")}</li></ul>
-    <small>{copy("正式商品尚未開放購買。","Paid products are not yet available.")}</small>
-    <Link className="btn secondary small" to={"/fortune/ecpay/test?history="+encodeURIComponent(readingId)}>{copy("管理員：測試命書付款 NT$99（不扣款）","Admin: test NT$99 book payment (no charge)")}</Link>
-   </article>}
   </div>
  </section>;
 }

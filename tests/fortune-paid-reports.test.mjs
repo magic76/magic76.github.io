@@ -93,6 +93,6 @@ test("future checkout remains disabled; source routes and migration do not grant
  assert.ok(app.includes('path="purchases/:reportId"'));
  assert.ok(me.includes('to="/fortune/purchases"'));
  const price=read("web-spa/src/fortune/FortunePriceInterest.tsx");
- assert.ok(price.includes("尚未開放"));
+ assert.doesNotMatch(price,/NT\$\d+|stageReady|ecpay|fetch\(/);
  assert.doesNotMatch(price,/paymentIntent|\/api\/fortune\/checkout/);
 });
