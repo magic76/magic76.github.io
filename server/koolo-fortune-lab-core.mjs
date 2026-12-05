@@ -196,6 +196,37 @@ export function labPartPrompt(f,part){
  ].join("\n");
 }
 
+// Only fixed categories leave the provider error envelope. Never log raw
+// messages, quota identifiers/dimensions, project IDs, prompts or credentials.
+function quotaDiagnostic(payload,retryAfter){
+ const categories=new Set();
+ let retrySeconds=null;
+ const setDelay=value=>{
+  if(Number.isFinite(value)&&value>=0&&value<=86400)
+   retrySeconds=Math.max(retrySeconds??0,Math.ceil(value));
+ };
+ if(typeof retryAfter==="string"&&retryAfter.trim()){
+  const raw=retryAfter.trim();
+  setDelay(/^\d+$/.test(raw)?Number(raw):Math.max(0,(Date.parse(raw)-Date.now())/1000));
+ }
+ const details=Array.isArray(payload?.error?.details)?payload.error.details.slice(0,20):[];
+ for(const detail of details){
+  if(detail?.["@type"]==="type.googleapis.com/google.rpc.RetryInfo"&&typeof detail.retryDelay==="string"&&/^\d+(?:\.\d+)?s$/.test(detail.retryDelay))
+   setDelay(Number(detail.retryDelay.slice(0,-1)));
+  if(detail?.["@type"]!=="type.googleapis.com/google.rpc.QuotaFailure"||!Array.isArray(detail.violations))continue;
+  for(const v of detail.violations.slice(0,20)){
+   const metric=[v?.quotaMetric,v?.quotaId].filter(x=>typeof x==="string").map(x=>x.slice(0,300).toLowerCase().replace(/[^a-z0-9]/g,"")).join(" ");
+   if(/tokens?perminute|tokens?permin\b/.test(metric))categories.add("TPM");
+   else if(/requests?perminute|requests?permin\b/.test(metric))categories.add("RPM");
+   else if(/requests?perday/.test(metric))categories.add("RPD");
+   else if(/tokens?perday/.test(metric))categories.add("TPD");
+   else if(/spend|billing|budget/.test(metric))categories.add("SPEND_OR_BILLING");
+   else categories.add("OTHER_QUOTA");
+  }
+ }
+ return {categories:categories.size?[...categories].sort():["UNKNOWN"],retrySeconds};
+}
+
 export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,repairCompletedChapters}){
  if(!PARTS.includes(part)&&!BOOK28_PARTS.includes(part))throw Error("INVALID_PART");
  const candidates=[model];
@@ -265,6 +296,11 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
      if((response.headers?.get?.("content-type")||"").toLowerCase().includes("text/html"))throw Error("UPSTREAM_INVALID_RESPONSE");
      try{data=await response.json()}catch{throw Error("UPSTREAM_INVALID_RESPONSE")}
      if(attemptController.signal.aborted)throw Error("UPSTREAM_TIMEOUT");
+    }else if(hydrogenLab&&response.status===429){
+     let quotaPayload;
+     try{quotaPayload=await response.json()}catch{/* Non-JSON error: report unknown. */}
+     const quota=quotaDiagnostic(quotaPayload,response.headers?.get?.("Retry-After"));
+     console.warn("[fortune-lab] upstream quota",JSON.stringify({part,model:candidate,status:429,...quota}));
     }
    }catch(e){
     if(controller.signal.aborted)throw Error("UPSTREAM_TIMEOUT");
