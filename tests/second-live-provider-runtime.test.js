@@ -21,10 +21,10 @@ function harness({mode="live-ws",startError=false,send,clock=false}={}){
   translateCallSentence:async(_sentence,_source,_target,onText)=>{httpTranslations++;onText("HTTP translation");return "HTTP translation"},
   generateReplyHints:async()=>{httpHints++;return [{text:"HTTP first",translation:"一"},{text:"HTTP second",translation:"二"}]}
  };
- const parseSuggestedReplies=value=>{
+ const parseSuggestedReplies=(value,minReplies=2)=>{
   if(!Array.isArray(value?.replies))return [];
   const valid=value.replies.filter(row=>typeof row?.text==="string"&&typeof row?.translation==="string"&&row.text.trim()&&row.translation.trim());
-  return valid.length>=2?valid.slice(0,3):[];
+  return valid.length>=minReplies?valid.slice(0,3):[];
  };
  const dependencies={
   "../lib/runtime":{ensureLive:async()=>{},geminiKey:()=>"test-key"},
@@ -253,4 +253,13 @@ test("teacher waits for the final transcript rather than parsing an early genera
  session.options.onTurnComplete({output:'{"translation":"你好"}'});
  assert.equal((await work).translation,"你好");
  assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
+});
+
+test("teacher preserves a single valid reply with its translation without extra model requests",async t=>{
+ let calls=0;
+ const h=harness({send:session=>{calls++;session.options.onTurnComplete({output:JSON.stringify({translation:"你好",replies:[{text:"Hi",translation:"嗨"},{text:"invalid",translation:""}]})})}});
+ h.api.startAuxiliarySession(true);t.after(()=>h.api.stopAuxiliarySession());
+ const result=await h.api.requestTeacherTurnAssist([{id:"1",output:"Hello"}],"英文","zh-TW",true,true);
+ assert.equal(result.translation,"你好");assert.equal(result.replies.length,1);assert.equal(result.replies[0].text,"Hi");
+ assert.equal(calls,1);assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
