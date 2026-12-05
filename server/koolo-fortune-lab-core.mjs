@@ -231,7 +231,8 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs=
       method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},
       signal:attemptController.signal,
       body:JSON.stringify({contents:[{role:"user",parts:[{text:labPartPrompt(f,part)+(repairHint?"\n本頁上次未通過品質檢查。只重寫本頁："+repairHint:"")}]}],
-       generationConfig:{temperature:0.4,maxOutputTokens:6144,
+       generationConfig:{maxOutputTokens:6144,
+        ...(candidate==="gemini-4-hydrogen"?{thinkingConfig:{thinkingLevel:"LOW"}}:{temperature:0.4}),
         ...(/^gemini-3\.5-flash(?:-lite)?$/.test(candidate)?
          {thinkingConfig:{thinkingLevel:"MINIMAL"}}:
          /^gemini-3/.test(candidate)?{thinkingConfig:{thinkingLevel:"LOW"}}:{})}})
