@@ -1,6 +1,7 @@
 import type {FortuneMode} from "./types";
 
 const TAIPEI_OFFSET=8*60*60*1000;
+const number=(value:unknown)=>Number.isFinite(Number(value))?Number(value):0;
 const SIGNS=["Aries 牡羊","Taurus 金牛","Gemini 雙子","Cancer 巨蟹","Leo 獅子","Virgo 處女","Libra 天秤","Scorpio 天蠍","Sagittarius 射手","Capricorn 摩羯","Aquarius 水瓶","Pisces 雙魚"];
 const PLANETS=["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Rahu","Ketu"];
 
@@ -10,14 +11,14 @@ function baziFacts(x:any){
   .filter((v:any)=>Number.isInteger(v?.year)&&v.year>=year&&v.year<year+5).slice(0,5);
  if(annual.length!==5||!Array.isArray(x.luckPillars)||!x.luckPillars.length)return null;
  const weighted:Record<string,number>={};
- for(const e of ["木","火","土","金","水"])weighted[e]=Number(x.weightedFiveElements?.[e]??0);
+ for(const e of ["木","火","土","金","水"])weighted[e]=number(x.weightedFiveElements?.[e]);
  return {
   fourPillars:String(x.fourPillars||""),dayMaster:String(x.dayMaster||""),
   dayMasterElement:String(x.dayMasterElement||""),strength:String(x.dayMasterStrength||""),
   weighted,counts:{
-   resource:Number(x.careerProfile?.resourceCount),output:Number(x.careerProfile?.outputCount),
-   officer:Number(x.careerProfile?.officerCount),directWealth:Number(x.wealthProfile?.directWealthCount),
-   indirectWealth:Number(x.wealthProfile?.indirectWealthCount)
+   resource:number(x.careerProfile?.resourceCount),output:number(x.careerProfile?.outputCount),
+   officer:number(x.careerProfile?.officerCount),directWealth:number(x.wealthProfile?.directWealthCount),
+   indirectWealth:number(x.wealthProfile?.indirectWealthCount)
   },
   luck:{ganZhi:String(x.currentLuckPillar?.ganZhi||"")},
   annual:annual.map((v:any)=>({year:v.year,ganZhi:String(v.ganZhi||""),
