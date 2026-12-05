@@ -4,12 +4,12 @@ test("bazi-only non-transactional price experiment",()=>{
  assert.match(page,/reading!\.mode==="bazi"&&<FortunePriceInterest/);
  assert.match(component,/fortune_price_view/);
  assert.match(component,/fortune_price_interest/);
- assert.match(component,/尚未開放購買|尚未開放/);assert.match(component,/koolo_fortune_bazi_interest_v1/);
- // The existing admin-only sandbox config GET is the sole allowed fetch.
+ assert.match(component,/koolo_fortune_bazi_interest_v1/);
+ // The reading is local and must not query a retired payment provider.
  const calls=[...component.matchAll(/fetch\("([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(calls,["/api/fortune/ecpay/test-config"]);
+ assert.deepEqual(calls,[]);
  assert.doesNotMatch(component,/method:\s*["\x27]POST|checkout|paymentIntent/);
- assert.match(component,/完整人生解析/);assert.match(component,/\{stageReady&&<article className="fortune-product-option fortune-product-book">/);assert.match(component,/專屬一生命書/);assert.match(component,/NT\$99/);assert.doesNotMatch(component,/NT\$(?:69|30)|限時免費|預定原價/);
+ assert.match(component,/完整人生解析/);assert.doesNotMatch(component,/ecpay|stageReady|NT\$(?:69|99|30)|限時免費|預定原價/);
  for(const path of ["web-spa/src/analytics/usage.ts","functions/api/usage/event.ts","web-spa/src/analytics/usageDashboardDefinitions.ts","web-spa/src/analytics/usageExport.ts"]){
   assert.match(read(path),/fortune_price_view/);assert.match(read(path),/fortune_price_interest/);
  }
@@ -26,7 +26,7 @@ test("member purchase routes use the grouped whole-row link",()=>{
 test("unreleased offers are not promoted and no live purchase is enabled",()=>{
  const support=read("web-spa/src/pages/PurchaseSupportPage.tsx"),component=read("web-spa/src/fortune/FortunePriceInterest.tsx");
  assert.doesNotMatch(support.split("type Order=")[0],/NT\$(?:69|99|30)|預定售價/);assert.match(support,/目前尚未開放正式購買/);
- assert.doesNotMatch(component,/NT\$(?:79|379)/);assert.match(component,/尚未開放購買/);assert.match(read("web-spa/src/fortune/fortunePriceInterest.css"),/@media\(max-width:560px\)/);
+ assert.doesNotMatch(component,/NT\$\d+|ecpay|stageReady/);assert.match(read("web-spa/src/fortune/fortunePriceInterest.css"),/@media\(max-width:560px\)/);
  assert.match(read("migrations/crew-auth/0006_fortune_paid_reports.sql"),/CHECK\(amount_twd=79\)/);
 });
 

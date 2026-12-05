@@ -54,3 +54,6 @@
 
 詳細驗收：`docs/koolo-ecpay-stage-acceptance.md`。
 官方 Cloudflare Pages Bindings 說明：https://developers.cloudflare.com/pages/functions/bindings/
+
+## 綠界退役
+- 藍新為唯一新付款入口。綠界沙盒路由已退役；`ECPAY_ENABLED` 與 `KOOLO_ECPAY_STAGE_ENABLED` 應關閉，不再啟用。正式舊交易的驗章通知及資料暫留至特店對帳完成；不要刪除必要的金鑰或未核對正式訂單。舊沙盒資料與正式藍新資料獨立。
