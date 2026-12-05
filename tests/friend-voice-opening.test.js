@@ -47,7 +47,7 @@ test("unified friend page never mounts recap or delays start waiting for one",()
  assert.match(page,/clearLegacyFriendChats\(\)/);
  assert.match(page,/openingPrompt:languageDirective\+"\\n"\+buildFriendVoiceOpening\(\{name:friend\.name,shortsPost:/);
  assert.doesNotMatch(opener,/languageDirective/);
- assert.match(page,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(page,/<LiveComposer live=\{live\}/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
  assert.doesNotMatch(page,/VoiceTextRecap|useVoiceTextRecap|voiceTextContext|voiceRecapReady/);
  assert.match(page,/blocked=\{dailyLookupPending\}/);

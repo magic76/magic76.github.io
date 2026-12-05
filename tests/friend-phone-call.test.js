@@ -11,7 +11,7 @@ test("friend call uses actual two-way transcription and preserves the Live trans
  assert.match(page,/FriendCallCaptions name=\{friend\.name\}/);
  assert.match(page,/FriendCallControls live=\{live\}/);
  assert.match(page,/friend-phone-stage/);
- assert.match(page,/FriendUnifiedComposer live=\{live\}/);
+ assert.match(page,/LiveComposer live=\{live\}/);
  assert.match(bubbles,/const showCurrentInput=!!currentInput&&currentInput!==lastInput/);
  assert.match(captions,/output\.trim\(\)/);
  assert.match(captions,/splitCallSentences\(text\)/);
@@ -62,7 +62,7 @@ test("call controls use device volume and give AI playback a separate fine-grain
 });
 
 test("mobile call hides the avatar and post only when the composer textarea is focused",()=>{
- const css=read("web-spa/src/friends/friendUnifiedComposer.css");
+ const css=read("web-spa/src/live/liveComposer.css");
  assert.doesNotMatch(css,/\.friend-phone-stage:focus-within\s*>/);
  for(const target of ["live-identity","friend-live-post"]){
   assert.ok(css.includes(".friend-phone-stage:has(>.friend-unified-composer .friend-unified-input-row textarea:focus)>."+target+"{display:none}"),target);

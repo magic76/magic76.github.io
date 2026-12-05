@@ -37,7 +37,7 @@ test("legacy daily entry keeps its behavior; explicit fortune handoff never resu
  assert.match(friend,/dailyFortune\?"\\n"\+dailyFortune\.context:""/);
  assert.match(friend,/const dailyHandoff=Boolean\(dailyEntry/);
  assert.match(friend,/starters=\{\[gameRoundStarter\(/);
- assert.match(friend,/FriendUnifiedComposer/);
+ assert.match(friend,/LiveComposer/);
  assert.match(friend,/blocked=\{dailyLookupPending\}/);
  assert.match(friend,/const dailyHandoff=Boolean\(dailyEntry&&params\.get\("from"\)==="fortune"\)/);
  assert.match(friend,/fortuneContinue/);
