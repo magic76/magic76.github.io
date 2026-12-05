@@ -5,6 +5,7 @@
 type Dataset={writeDataPoint(point:{indexes:string[];blobs:string[];doubles:number[]}):void};
 type Context={request:Request;env:{ANALYTICS_ENGINE?:Dataset}};
 const events=new Set([
+  "ai_voice_exchange",
   "app_opened","visitor_first_seen","user_returned",
   "retention_cohort_started","retention_d1_returned","retention_d7_returned","user_returned_engaged",
   "teacher_conversation","friend_conversation",

@@ -62,7 +62,7 @@ test("export uses a strict aggregate allowlist and strips sensitive keys and poi
  assert.equal(payload.headlines.effectiveConversations,12);
  assert.equal(payload.headlines.appOpened,70);
  assert.deepEqual(payload.journey,{opened:50,clicked:35,started:25,engaged:30,returned:11});
- assert.deepEqual(payload.category,{id:"chat",label:"語音／文字聊天"});
+ assert.deepEqual(payload.category,{id:"chat",label:"AI 語音"});
  assert.equal(payload.categoryEventTotal,12);
  assert.deepEqual(payload.categoryBars,[{day:"2026-11-11",count:2},{day:"2026-11-12",count:10}]);
 });

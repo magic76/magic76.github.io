@@ -121,7 +121,7 @@ test("new game and experience events survive ingestion without personal payloads
  const {onRequestPost}=compile("functions/api/usage/event.ts");
  const points=[],env={ANALYTICS_ENGINE:{writeDataPoint:p=>points.push(p)}};
  const cases=[
-  ["game_completed","nonsense"],["game_completed","crazy-court"],
+  ["ai_voice_exchange",""],["game_completed","nonsense"],["game_completed","crazy-court"],
   ["town_interaction","person"],["town_3d_fallback","render_error"],
   ["magic_spell",""],["magic_panel_choice",""],["magic_voice_failed",""],
   ["mate_handoff_completed",""],["research_article_completed",""],
@@ -204,7 +204,7 @@ test("guest trial completed turns count as chat without enabling memory callback
  assert.match(hook,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete\?\.\(turn,turnsRef\.current\.slice\(\)\)/);
  assert.match(hook,/if\(configRef\.current\.persistHistory!==false&&!guestModeRef\.current\)saveLive/);
  // Report counts distinct browsers for chat events, never connection-only events.
- assert.match(report,/const chatEvents=.*'teacher_conversation','friend_conversation'/);
+ assert.match(report,/const chatEvents="'ai_voice_exchange'"/);
  assert.doesNotMatch(report,/const chatEvents=.*'guest_trial_connected'/);
 });
 
@@ -269,7 +269,7 @@ test("Souls anonymous funnel allows only fixed event/category combinations, incl
  assert.match(report,/souls_created/);
  assert.match(report,/souls_live_connected/);
  assert.match(report,/souls_conversation/);
- assert.match(report,/const chatEvents=.*souls_conversation/);
+ assert.match(report,/const chatEvents="'ai_voice_exchange'"/);
 });
 
 test("platform labels are strictly allowlisted; legacy clients remain compatible",async()=>{
@@ -411,10 +411,12 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
   assert.match(overview,/voiceUsageRate\(data\.chatUsers,data\.journey\?\.opened\)/);
   assert.doesNotMatch(overview,/有效對話次數|真的聊過天|網站開啟次數|totalMany/);
   const voiceEvents=source.match(/const chatEvents="([^"]+)"/)[1].split(",").map(event=>event.slice(1,-1));
-  assert.deepEqual(voiceEvents,["teacher_conversation","friend_conversation","souls_conversation","pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation"]);
+  assert.deepEqual(voiceEvents,["ai_voice_exchange"]);
+  assert.match(dashboard,/<summary>歷史資料與聊天診斷<\/summary>/);
+  assert.match(source,/const activeEvents=.*'ai_voice_exchange'/);
   assert.equal((source.match(/\+chatEvents\+/g)||[]).length,3);
   for(const event of ["pronunciation_exchange","guest_trial_voice_exchange","shorts_conversation"]){
-   assert.ok(source.match(/const chatEvents="([^"]+)"/)[1].includes("'"+event+"'"));
+   assert.ok(!source.match(/const chatEvents="([^"]+)"/)[1].includes("'"+event+"'"));
    assert.ok(source.match(/const activeEvents="([^"]+)"/)[1].includes("'"+event+"'"));
    assert.ok(!definitions.match(/export const chatAllEffective=\[([^\]]+)\]/)[1].includes('"'+event+'"'));
   }

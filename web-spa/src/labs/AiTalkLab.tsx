@@ -169,6 +169,7 @@ function Playground({admin}:{admin:boolean}){
    const limitMs=grant?Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now()):LIMIT_MS;
    if(!Number.isFinite(limitMs)||limitMs<=0)throw Error("Expired discussion grant");
    const scheduledSources=new Set<AudioBufferSourceNode>();
+   let voiceUsageReported=false;
    const live=new TalkSession({key,model:selectedModel,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,listening,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:selectedRoles},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
     socket:(keyValue,socketModel,index)=>{
@@ -198,6 +199,7 @@ function Playground({admin}:{admin:boolean}){
     },
     playbackDelay:()=>Math.max(0,(nextPlay.current-ctx.currentTime)*1000)+100,
     prompt:round=>{if(generation.current.value===token){setPrompt(round);if(!isDebate)setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
+    voiceExchange:()=>{if(generation.current.value===token&&!voiceUsageReported){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange")}},
     learner:text=>{if(generation.current.value===token){if(text.trim()&&!joined){joined=true;trackUsageEvent("ai_talk_learner_joined")}appendLine("你",text);setLearnerTurns(n=>n+1)}},
     cancelCapture:()=>{
      const recording=capture.current;capture.current=null;

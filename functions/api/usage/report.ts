@@ -242,10 +242,9 @@ export async function onRequestGet({request,env}:Context){
  const days=period==="1"?1:period==="30"?30:7;
  // The period is fixed to 1/7/30, and no user-provided SQL or identifiers are accepted.
  const bound="timestamp >= NOW() - INTERVAL '"+days+"' DAY";
- const activeEvents="'teacher_conversation','friend_conversation','game_completed','vocabulary_practice','textbook_study','story_reading','story_narration','story_created','fortune_calculated','fortune_ai_interpreted','mate_briefing_ready','mate_handoff_completed','souls_created','souls_conversation','research_article_completed','text_chat_exchange','pronunciation_exchange','ai_talk_exchange','ai_talk_learner_joined','self_study_completed','self_study_marked','seo_quiz_completed','guest_trial_voice_exchange','shorts_conversation'";
- // Effective Live voice exchanges only; deduplicate overlapping reading/guest/Shorts events.
- // Legacy Live events do not distinguish keyboard input; standalone text chat is excluded.
- const chatEvents="'teacher_conversation','friend_conversation','souls_conversation','pronunciation_exchange','guest_trial_voice_exchange','shorts_conversation'";
+ const activeEvents="'ai_voice_exchange','teacher_conversation','friend_conversation','game_completed','vocabulary_practice','textbook_study','story_reading','story_narration','story_created','fortune_calculated','fortune_ai_interpreted','mate_briefing_ready','mate_handoff_completed','souls_created','souls_conversation','research_article_completed','text_chat_exchange','pronunciation_exchange','ai_talk_exchange','ai_talk_learner_joined','self_study_completed','self_study_marked','seo_quiz_completed','guest_trial_voice_exchange','shorts_conversation'";
+ // Hard cutover: only the canonical microphone exchange event qualifies.
+ const chatEvents="'ai_voice_exchange'";
  // Period-wide distinct browsers per stage; no joins, raw IDs or new DB.
  const journeyClickEvents="'home_entry_click','explore_entry_click','shorts_chat_click','guest_trial_start_click'";
  const journeyStartEvents="'teacher_conversation_start','friend_conversation_start','game_started','textbook_study','mate_handoff_started','souls_live_connected','story_narration'";
