@@ -2,7 +2,7 @@
 // Tarot/Vedic use the same owner-scoped order, paid key, immutable report row and
 // bookshelf, with three independently checkpointed Hydrogen chapters per request.
 import {
- BOOK28_PARTS,book28PageTitle,normalizeBook28Facts,validateBook28Chapters,generateLabPart,
+ BOOK28_PARTS,book28PageTitle,validateBook28Chapters,generateLabPart,
  normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters
 } from "./koolo-fortune-lab-core.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
