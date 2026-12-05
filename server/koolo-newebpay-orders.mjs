@@ -49,7 +49,7 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
    return {status:"invalid"};
   const fields=await buildMpgCheckout(config,{orderNo,amount:product.amountTwd,itemDesc:product.name,timestamp,
    notifyURL:HOST+"/api/fortune/newebpay/product-notify",returnURL:HOST+"/api/fortune/newebpay/product-return",
-   clientBackURL:HOST+(acceptance&&product.id=== "bazi-book-admin-test-v1"?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
+   clientBackURL:HOST+(acceptance?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
   if(paidBook){
    const book=preparePaidBook({db,orderId:id,userId,rawFacts:bookFacts,productId:product.id,timestamp,strictAcceptance:acceptance});
    if(!book)return {status:"invalid"};
