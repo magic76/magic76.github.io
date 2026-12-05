@@ -21,3 +21,18 @@
  .fortune-purchases .hero{padding-block:8px 10px}
  .fortune-purchases .hero h1{margin:6px 0 4px}
 }
+
+.fortune-book-progress{display:block;width:100%;max-width:280px;height:12px;margin:10px 0;accent-color:var(--accent,#a17d42)}
+.fortune-book-print{margin:12px 0 12px 12px}
+.fortune-book-contents{padding:16px 20px;border:1px solid var(--border,#d7cbb9);border-radius:12px}
+.fortune-book-contents ol{columns:2;column-gap:28px;padding-left:24px;line-height:1.8}
+@media(max-width:520px){.fortune-book-contents ol{columns:1}}
+@media print{
+ body:has(.fortune-purchases-document.is-book28){background:#fff!important;color:#222!important}
+ body:has(.fortune-purchases-document.is-book28) *{visibility:hidden!important}
+ body:has(.fortune-purchases-document.is-book28) .fortune-purchases-document.is-book28,body:has(.fortune-purchases-document.is-book28) .fortune-purchases-document.is-book28 *{visibility:visible!important}
+ .fortune-purchases-document.is-book28{position:absolute;top:0;left:0;width:100%;margin:0!important;background:#fff!important;color:#222!important}
+ .fortune-purchases-document.is-book28 .hero,.fortune-purchases-document.is-book28 .fortune-book-contents,.fortune-purchases-document.is-book28 .fortune-purchases-section{break-after:page;break-inside:avoid;min-height:0;margin:0!important;padding:20mm 12mm!important;background:#fff!important;color:#222!important;box-shadow:none!important;border:0!important}
+ .fortune-purchases-document.is-book28 a,.fortune-purchases-document.is-book28 h1,.fortune-purchases-document.is-book28 h2,.fortune-purchases-document.is-book28 p,.fortune-purchases-document.is-book28 span{color:#222!important}
+ .fortune-purchases-document.is-book28 .fortune-purchases-note{padding:20mm 12mm;margin:0!important}
+}

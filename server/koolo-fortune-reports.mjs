@@ -1,4 +1,6 @@
-/** Read-only paid report bookshelf. No checkout/payment mutations are exposed. */
+import {advancePaidBook,PAID_BOOK_VERSION,paidBookProgress} from "./koolo-paid-book.mjs";
+import {BOOK28_PARTS,book28PageTitle} from "./koolo-fortune-lab-core.mjs";
+/** Paid report bookshelf and explicitly requested chapter generation; no checkout mutations. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const SESSION="__Host-crew_session";
 const response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{
@@ -24,14 +26,15 @@ async function owner({request,env}){
  }catch{return {error:response({error:"REPORTS_UNAVAILABLE"},503)}}
 }
 /** A completed report must be an immutable structured snapshot of plain text. */
-export function safeReportContent(raw){
+export function safeReportContent(raw,version){
  if(typeof raw!=="string"||raw.length>131072)return null;
  let value;try{value=JSON.parse(raw)}catch{return null}
- if(!value||typeof value!=="object"||!Array.isArray(value.sections)||value.sections.length<1||value.sections.length>20)return null;
+ if(!value||typeof value!=="object"||!Array.isArray(value.sections)||value.sections.length<1||(version===PAID_BOOK_VERSION?value.sections.length!==BOOK28_PARTS.length:value.sections.length>20))return null;
  const sections=[];
- for(const part of value.sections){
+ for(const [index,part] of value.sections.entries()){
   if(!part||typeof part!=="object"||typeof part.title!=="string"||typeof part.body!=="string"||
    part.title.length<1||part.title.length>120||part.body.length<1||part.body.length>10000)return null;
+  if(version===PAID_BOOK_VERSION&&(part.title!==book28PageTitle(BOOK28_PARTS[index])||part.body.trim().length<150||part.body.trim().length>280))return null;
   sections.push({title:part.title,body:part.body});
  }
  return {sections};
@@ -40,15 +43,16 @@ export async function listFortuneReports(context){
  const auth=await owner(context);if(auth.error)return auth.error;
  try{
   const result=await auth.db.prepare(
-   "SELECT r.id,r.mode,r.title,r.status,r.version,r.created_at,r.updated_at "+
+   "SELECT r.id,r.mode,r.title,r.status,r.version,r.created_at,r.updated_at,CASE WHEN r.status IN ('generating','failed') THEN r.content_json ELSE NULL END AS content_json "+
    "FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id "+
    "WHERE r.user_id=? AND o.status='paid' AND o.product_kind='fortune_report' AND r.status IN ('ready','generating','failed') "+
    "ORDER BY r.created_at DESC LIMIT 100"
   ).bind(auth.userId).all();
-  return response({items:(result.results||[]).map(r=>({
+  return response({items:(result.results||[]).map(r=>{const progress=r.version===PAID_BOOK_VERSION?paidBookProgress(r.content_json):null;return {
    id:String(r.id),mode:String(r.mode),title:String(r.title),status:String(r.status),
-   version:String(r.version),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at)
-  }))});
+   version:String(r.version),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at),
+   ...(progress?{progress}:{})
+  }})});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
 export async function readFortuneReport(context){
@@ -62,9 +66,19 @@ export async function readFortuneReport(context){
    "WHERE r.id=? AND r.user_id=? AND r.status='ready' AND o.status='paid' AND o.product_kind='fortune_report' LIMIT 1"
   ).bind(id,auth.userId).first();
   if(!report)return response({error:"REPORT_NOT_FOUND"},404);
-  const content=safeReportContent(report.content_json);
+  const content=safeReportContent(report.content_json,report.version);
   if(!content)return response({error:"REPORTS_UNAVAILABLE"},503);
   return response({report:{id:String(report.id),mode:String(report.mode),title:String(report.title),
    version:String(report.version),createdAt:Number(report.created_at),sections:content.sections}});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
+}
+
+// Existing report URL, explicit POST only. No request-supplied facts or product ID.
+export async function advanceFortuneReport(context){
+ if(context.request.method!=="POST"||new URL(context.request.url).origin!=="https://koolo.app"||context.request.headers.get("Origin")!=="https://koolo.app")return response({error:"BAD_ORIGIN"},403);
+ const auth=await owner(context);if(auth.error)return auth.error;
+ const result=await advancePaidBook({db:auth.db,userId:auth.userId,reportId:context.params?.id,env:context.env});
+ if(result.status==="not_found")return response({error:"REPORT_NOT_FOUND"},404);
+ if(result.status==="unavailable"||result.status==="key_unavailable")return response({error:"REPORTS_UNAVAILABLE"},503);
+ return response(result,result.status==="generating"||result.status==="busy"?202:200);
 }

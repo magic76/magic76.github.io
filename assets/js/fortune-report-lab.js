@@ -556,6 +556,21 @@ async function generateBook(extended){
 }
  button.addEventListener("click",function(){return generateBook(false)});
  extendedButton?.addEventListener("click",function(){return generateBook(true)});
+ node("paidBookCheckout")?.addEventListener("click",function(){
+  if(submitting)return;
+  try{
+   var r=chart.value!==""?records[Number(chart.value)]:null;
+   if(!r)throw Error("請先選擇命盤");
+   var facts=pickFacts(r,true);
+   if(!window.confirm("建立管理員驗收訂單（NT$10 真實付款），先確認這是要製作的命盤。是否繼續？"))return;
+   var f=document.createElement("form");
+   f.method="POST";f.action="/api/fortune/newebpay/product-checkout";
+   [["action","create"],["id",crypto.randomUUID()],["facts",JSON.stringify(facts)],["confirm","yes"]].forEach(function(entry){
+    var input=document.createElement("input");input.type="hidden";input.name=entry[0];input.value=entry[1];f.appendChild(input);
+   });
+   document.body.appendChild(f);submitting=true;f.submit();
+  }catch(e){say(e instanceof Error?e.message:"無法建立訂單")}
+ });
  // Initialize chart picker before any optional bindings / network requests.
 selectCharts();
 node("refreshCharts")?.addEventListener("click",selectCharts);
@@ -597,4 +612,3 @@ void history();
 var match=/^#id=([0-9a-f-]{36})$/i.exec(location.hash);
 if(match)openReport(match[1]);
 })();
-

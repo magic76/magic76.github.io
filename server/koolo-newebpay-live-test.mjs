@@ -1,4 +1,4 @@
-import { newebpayConfig, encryptTradeInfo, tradeSha, readPaymentReceipt, queryCheckValue, verifyQueryResult } from "./koolo-newebpay-payment.mjs";
+import { newebpayConfig, buildMpgCheckout, readPaymentReceipt, queryCheckValue, verifyQueryResult } from "./koolo-newebpay-payment.mjs";
 import { paymentTestOwner, paymentTestFormFields, paymentTestEscape as esc } from "./koolo-ecpay-live-test.mjs";
 
 const HOST = "https://koolo.app";
@@ -6,7 +6,6 @@ const PAGE = "/admin/payment-test?provider=newebpay";
 const NOTIFY = HOST + "/api/fortune/newebpay/live-test-notify";
 const RETURN = HOST + "/api/fortune/newebpay/live-test-return";
 const GATEWAY = "https://core.newebpay.com";
-const VERSION = "2.3";
 const AMOUNT = 10;
 // Keep LINEPAY receipts valid for previously issued orders.
 const PAYMENT_TYPES = ["CREDIT", "LINEPAY", "APPLEPAY", "ANDROIDPAY", "SAMSUNGPAY"];
@@ -18,7 +17,7 @@ const headers = { "Cache-Control": "private, no-store", "Vary": "Cookie", "X-Rob
 const plain = (body, status = 200) => new Response(body, { status, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
 const redirect = () => new Response(null, { status: 303, headers: { ...headers, Location: PAGE } });
 function html(body, status = 200) {
-  return new Response('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>藍新正式金流驗證台</title><style>body{font:16px/1.6 system-ui,sans-serif;background:#f6f7f8;color:#18242b;margin:0}main{max-width:760px;margin:auto;padding:20px;overflow-wrap:anywhere}section{background:white;border:1px solid #d9dfe2;border-radius:14px;padding:16px;margin:16px 0}button{font:inherit;padding:10px 14px;border:1px solid #205a4d;border-radius:9px;background:#205a4d;color:white;cursor:pointer}button:disabled{background:#737b80;cursor:default}a{color:#155b50}label{display:block;margin:10px 0}form{margin:12px 0}article{border-top:1px solid #ddd;padding:12px 0}</style><main><a href="/usage">‹ 返回管理後台</a><h1>藍新正式金流驗證台</h1>'+body+'</main></html>', {
+  return new Response('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>藍新正式金流驗證台</title><style>body{font:16px/1.6 system-ui,sans-serif;background:#f6f7f8;color:#18242b;margin:0}main{max-width:760px;margin:auto;padding:20px;overflow-wrap:anywhere}section{background:white;border:1px solid #d9dfe2;border-radius:14px;padding:16px;margin:16px 0}button{font:inherit;padding:10px 14px;border:1px solid #205a4d;border-radius:9px;background:#205a4d;color:white;cursor:pointer}button:disabled{background:#737b80;cursor:default}a{color:#155b50}label{display:block;margin:10px 0}form{margin:12px 0}article{border-top:1px solid #ddd;padding:12px 0}</style><main><a href="/usage">‹ 返回管理後台</a><h1>藍新正式金流驗證台</h1><p><a href="/fortune/report-lab">命書付款驗收</a> · <a href="/api/fortune/newebpay/product-checkout">驗收訂單</a></p>'+body+'</main></html>', {
     status, headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://core.newebpay.com; frame-ancestors 'none'; base-uri 'none'" }
   });
 }
@@ -29,16 +28,7 @@ function config(env) {
 }
 export async function checkoutFields(c, orderNo, timestamp = now()) {
   if (!c.ready || c.environment !== "production" || !ORDER.test(orderNo)) throw new Error("INVALID_LIVE_ORDER");
-  // Explicit immediate methods only; actual visibility still depends on merchant approval and device.
-  const input = new URLSearchParams({
-    MerchantID: c.merchant, RespondType: "JSON", TimeStamp: String(timestamp), Version: VERSION,
-    MerchantOrderNo: orderNo, Amt: String(AMOUNT), ItemDesc: "Koolo payment verification",
-    TradeLimit: "600", NotifyURL: NOTIFY, ReturnURL: RETURN, ClientBackURL: HOST + PAGE,
-    CREDIT: "1", APPLEPAY: "1", ANDROIDPAY: "1", LINEPAY: "0",
-    SAMSUNGPAY: "1", WEBATM: "0", VACC: "0", CVS: "0", BARCODE: "0", CVSCOM: "0", InstFlag: "0"
-  });
-  const TradeInfo = await encryptTradeInfo(input.toString(), c);
-  return { MerchantID: c.merchant, TradeInfo, TradeSha: await tradeSha(TradeInfo, c), Version: VERSION };
+  return buildMpgCheckout(c,{orderNo,amount:AMOUNT,itemDesc:"Koolo payment verification",notifyURL:NOTIFY,returnURL:RETURN,clientBackURL:HOST+PAGE,timestamp});
 }
 export async function newebpayTestPage(ctx) {
   const a = await paymentTestOwner(ctx);
