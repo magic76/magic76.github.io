@@ -123,9 +123,9 @@ export function normalizeTarotBookFacts(raw){
 function normalizeDasha(raw,antar=false){
  if(!raw||typeof raw!=="object"||!MODE_DASHA.includes(raw.lord))return null;
  const startDate=safeText(raw.startDate,10),endDate=safeText(raw.endDate,10);
+ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
  const startAge=Number(raw.startAge),endAge=Number(raw.endAge);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(startDate)||!/^\d{4}-\d{2}-\d{2}$/.test(endDate)||
-    endDate<=startDate||!Number.isFinite(startAge)||!Number.isFinite(endAge)||
+ if(!validDate(startDate)||!validDate(endDate)||endDate<=startDate||!Number.isFinite(startAge)||!Number.isFinite(endAge)||
     startAge<0||endAge>150||endAge<=startAge)return null;
  const value={lord:raw.lord,startDate,endDate,startAge:Math.round(startAge*100)/100,endAge:Math.round(endAge*100)/100};
  if(antar){
@@ -164,8 +164,9 @@ export function normalizeVedicBookFacts(raw){
  if(!Array.isArray(raw.mahadashaTimeline)||raw.mahadashaTimeline.length!==9)return null;
  const mahadashaTimeline=raw.mahadashaTimeline.map(v=>normalizeDasha(v));
  if(mahadashaTimeline.some(x=>!x)||new Set(mahadashaTimeline.map(x=>x.lord)).size!==9)return null;
- const importantPeriods=Array.isArray(raw.importantPeriods)?raw.importantPeriods.slice(0,4).map(v=>normalizeDasha(v,true)):null;
- if(!importantPeriods||importantPeriods.some(x=>!x))return null;
+ if(!Array.isArray(raw.importantPeriods)||raw.importantPeriods.length!==4)return null;
+ const importantPeriods=raw.importantPeriods.map(v=>normalizeDasha(v,true));
+ if(importantPeriods.some(x=>!x))return null;
  return {mode:"vedic",lagnaSign,lagnaNakshatra,moonSign,moonNakshatra,sunSign,planets,houses,
   currentMahadasha,currentAntardasha,importantPeriods,mahadashaTimeline};
 }
