@@ -10,12 +10,12 @@ import {RetentionUsagePanel,type RetentionSummary} from "./RetentionUsagePanel";
 import {SoulsUsagePanel} from "./SoulsUsagePanel";
 import {names,categories,games,eventRatio,chatStart,chatSpeech,chatReply,chatEffective,type Category} from "./usageDashboardDefinitions";
 import {UsageExportControls} from "./UsageExportControls";
-import {num,total,totalMany,type Row,type EventUsers} from "./usageExport";
+import {num,total,totalMany,type Row,type EventUsers,type PaidCommerceEvent} from "./usageExport";
 
 type Report={
  days:number;activeUsers:number;chatUsers:number;platformBreakdown?:PlatformUsage[];
  previousActiveUsers:number;previousChatUsers:number;
- eventUsers:EventUsers[];rows:Row[];generatedAt:string;
+ eventUsers:EventUsers[];rows:Row[];generatedAt:string;paidEvents?:PaidCommerceEvent[];
  journey?:JourneyCounts;retention?:RetentionSummary;
  voiceFrequency?:number[]|null;
  legacyVoiceFrequency?:{teacherFriend:number[]|null;guestVoice:number[]|null};
@@ -101,7 +101,7 @@ return Array.from({length:days+1},(_,i)=>{
    <p><strong>{data.wal?num(data.wal.users):"暫無資料"}</strong>{data.wal?` · ${data.wal.start} ～ ${data.wal.end}`:""}</p>
    <p className="usage-explain">老師雙向對話、單字作答及指定英文測驗完成的跨日去重瀏覽器數；不等同真人數或學習成果，未涵蓋所有教材及文字對話。</p>
   </section>
-  <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers}/>
+  <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents||[]}/>
   <AccountStatsPanel/>
   <RetentionUsagePanel retention={data.retention} returned={data.journey?.returned||0} engagedReturned={unique("user_returned_engaged")} days={days}/>
   <section className="panel section">
