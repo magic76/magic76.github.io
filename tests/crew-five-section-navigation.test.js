@@ -93,3 +93,10 @@ test("legacy learning records redirect to one My hub while existing data and his
  assert.match(memory,/to="\/settings#memory-settings"/);
  assert.match(memory,/to="\/me"/);
 });
+
+
+test("game routes follow their learning or companion intent",()=>{
+ const model=read("web-spa/src/pages/crewNavigation.ts");
+ assert.match(model,/if\(gameRequiresVoice\(id\)\)return "learn"/);
+ assert.match(model,/if\(companionGameIds\.has\(id\)\)return "chat"/);
+});

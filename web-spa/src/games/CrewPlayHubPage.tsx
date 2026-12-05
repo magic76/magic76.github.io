@@ -1,6 +1,7 @@
 import {Arrow} from "../components/Arrow";
 import {useEffect,useState} from "react";
-import {Link} from "react-router-dom";
+import {Link,useLocation} from "react-router-dom";
+import {gameCatalogMode,gameRequiresVoice} from "../pages/crewNavigation";
 import {useTranslation} from "react-i18next";
 import "./crewPlay.css";
 import {Icon,type IconName} from "../components/Icon";
@@ -20,13 +21,13 @@ export const crewGames=[
 
 type HubFilter="all"|"no-key"|"ai";
 const recentGameKey="crew_play_recent_game_v1";
-const noKeyGames=new Set<string>(["friend-gomoku","connect4","reversi","1a2b","number-bomb","memory","taboo"]);
 const extraGames=["nonsense","crazy-court"];
 const knownGames=new Set<string>([...crewGames.map(game=>game.id),...extraGames]);
 
 export function CrewPlayHubPage(){
  const {t,i18n}=useTranslation("home");
  const zh=i18n.resolvedLanguage?.startsWith("zh");
+ const mode=gameCatalogMode(useLocation().search);
  const [filter,setFilter]=useState<HubFilter>("all");
  const [search,setSearch]=useState("");
  const [recentId,setRecentId]=useState("");
@@ -41,9 +42,13 @@ export function CrewPlayHubPage(){
   setRecentId(id);
   try{window.localStorage.setItem(recentGameKey,id)}catch{/* Optional convenience. */}
  };
+ const matchesCategory=(id:string)=>{
+  const required=gameRequiresVoice(id);
+  if(mode)return required===(mode==="voice");
+  return filter==="all"||required===(filter==="ai");
+ };
  const visible=(id:string,title:string,description:string)=>{
-  if(filter==="no-key"&&!noKeyGames.has(id))return false;
-  if(filter==="ai"&&noKeyGames.has(id))return false;
+  if(!matchesCategory(id))return false;
   const term=search.trim().toLocaleLowerCase();
   return !term||(title+" "+description+" "+id).toLocaleLowerCase().includes(term);
  };
@@ -63,20 +68,20 @@ export function CrewPlayHubPage(){
   .filter(game=>visible(game.id,game.title,game.desc)).length;
  return <div className="crew-play-page">
   <header className="crew-play-hero">
-   <Link to="/" className="crew-play-back"><Arrow direction="left"/> {t("playHub.back")}</Link>
+   <Link to={mode==="voice"?"/learn":mode==="friend"?"/chat":"/"} className="crew-play-back"><Arrow direction="left"/> {mode==="voice"?(zh?"返回學習":"Back to learning"):mode==="friend"?(zh?"返回朋友":"Back to friends"):t("playHub.back")}</Link>
    <span className="crew-play-eyebrow">{t("playHub.eyebrow")}</span>
-   <h1>{t("playHub.heading")}</h1>
-   <p>{t("playHub.intro")}</p>
+   <h1>{mode==="voice"?(zh?"趣味口說":"Speaking games"):mode==="friend"?(zh?"和朋友一起玩":"Play with friends"):t("playHub.heading")}</h1>
+   <p>{mode==="voice"?(zh?"透過 AI 語音互動練習表達。":"Practice speaking through live AI interaction."):mode==="friend"?(zh?"不用開啟語音也能玩；想聊天時再開啟語音陪玩。":"Play without voice, or start an optional voice chat."):t("playHub.intro")}</p>
   </header>
   <div className="crew-play-discovery" aria-label={zh?"選擇遊戲":"Find a game"}>
-   {recentId?<Link className="crew-play-resume" to={gameHref(recentId)} onClick={()=>remember(recentId)}>
+   {recentId&&matchesCategory(recentId)?<Link className="crew-play-resume" to={gameHref(recentId)} onClick={()=>remember(recentId)}>
     <Arrow direction="right"/><span><small>{zh?"再玩上次的遊戲":"Play last game again"}</small><strong>{titles[recentId]}</strong></span>
    </Link>:null}
-   <div className="crew-play-filters" role="group" aria-label={zh?"遊戲分類":"Game categories"}>
-    {([{id:"all",zh:"全部",en:"All"},{id:"no-key",zh:"免費直接玩",en:"Play free now"},{id:"ai",zh:"AI 互動",en:"AI games"}] as const).map(item=>
+   {!mode&&<div className="crew-play-filters" role="group" aria-label={zh?"遊戲分類":"Game categories"}>
+    {([{id:"all",zh:"全部",en:"All"},{id:"no-key",zh:"可獨立遊玩",en:"Play without voice"},{id:"ai",zh:"趣味口說",en:"Speaking games"}] as const).map(item=>
      <button key={item.id} type="button" className={"crew-play-filter"+(filter===item.id?" is-active":"")}
       aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{zh?item.zh:item.en}</button>)}
-   </div>
+   </div>}
    <div className="crew-play-search-row">
     <label className="crew-play-search">
      <span className="sr-only">{zh?"搜尋遊戲":"Search games"}</span>
@@ -90,7 +95,7 @@ export function CrewPlayHubPage(){
   <div className="crew-play-catalog">
    {crewGames.map((game,index)=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
     <div className={`crew-play-game-art game-${index}`} aria-hidden="true"><Icon name={gameIcons[game.id]}/></div>
-    <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{game.id==="twenty-questions"||game.id==="mystery"?t("playHub.voiceRequired"):game.id==="taboo"?(zh?"打字練習 · 可開 AI 猜詞":"Typing practice · Optional AI guessing"):game.id==="1a2b"?(zh?"免費遊玩 · 每日同題":"Free · Daily challenge"):game.id==="number-bomb"||game.id==="memory"?(zh?"免費玩 · 語音陪玩可選":"Free play · Optional voice"):t("playHub.offlineOptional")}</span></div>
+    <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{gameRequiresVoice(game.id)?t("playHub.voiceRequired"):game.id==="taboo"?(zh?"打字練習 · 可開 AI 猜詞":"Typing practice · Optional AI guessing"):game.id==="1a2b"?(zh?"免費遊玩 · 每日同題":"Free · Daily challenge"):game.id==="number-bomb"||game.id==="memory"?(zh?"免費玩 · 語音陪玩可選":"Free play · Optional voice"):t("playHub.offlineOptional")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>)}
    <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",extraLabels.nonsense[0],extraLabels.nonsense[1])} onClick={()=>remember("nonsense")}>
@@ -107,7 +112,7 @@ export function CrewPlayHubPage(){
   {shownCount===0?<div className="crew-play-empty" role="status">
    <strong>{zh?"沒有找到符合的遊戲":"No games found"}</strong>
    <p>{zh?"換個關鍵字，或查看全部遊戲。":"Try another keyword or show all games."}</p>
-   <button type="button" onClick={()=>{setFilter("all");setSearch("")}}>{zh?"顯示全部遊戲":"Show all games"}</button>
+   <button type="button" onClick={()=>{setFilter("all");setSearch("")}}>{mode?(zh?"清除搜尋":"Clear search"):(zh?"顯示全部遊戲":"Show all games")}</button>
   </div>:null}
  </div>;
 }
