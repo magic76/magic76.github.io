@@ -17,6 +17,7 @@ type Report={
  previousActiveUsers:number;previousChatUsers:number;
  eventUsers:EventUsers[];rows:Row[];generatedAt:string;
  journey?:JourneyCounts;retention?:RetentionSummary;
+ voiceFrequency?:number[]|null;
  wal?:{start:string;end:string;users:number}|null
 };
 export function UsageDashboardPage(){
@@ -75,6 +76,19 @@ return Array.from({length:days+1},(_,i)=>{
  data&&<>
   <UsageOverviewCards data={data}/>
   <p className="usage-explain">AI 語音主指標只計新版統一事件，完成語音輸入與 AI 回應才計入；舊資料不回填。</p>
+  <section className="panel section" aria-label="語音使用深度">
+   <div className="section-head"><h2>語音使用深度</h2><small>所選期間 · 每個瀏覽器的有效通話次數</small></div>
+   {data.voiceFrequency?.length===5?<>
+    <p>重複通話比例：<strong>{data.chatUsers?eventRatio(data.chatUsers-data.voiceFrequency[0],data.chatUsers):"—"}</strong>（通話至少 2 次）</p>
+    <div className="usage-funnel">
+     {data.voiceFrequency.map((count,i)=><div className="usage-funnel-step" key={i}>
+      <div><span>{["1 次","2 次","3–5 次","6–10 次","11 次以上"][i]}</span><strong>{num(count)} 個瀏覽器</strong></div>
+      <div className="usage-funnel-track"><span style={{width:count/Math.max(1,data.chatUsers)*100+"%"}}/></div>
+     </div>)}
+    </div>
+   </>:<p role="status">暫無完整的通話次數分布。</p>}
+   <p className="usage-explain">每次通話最多計一次有效語音互動；只計新版事件，Cloudflare 抽樣可能造成近似值。不含僅連線、鍵盤輸入或舊資料。</p>
+  </section>
   <section className="panel section" aria-label="每週有效學習瀏覽器">
    <div className="section-head"><h2>每週有效學習瀏覽器（WAL）</h2><small>最近 7 個完整台灣日期 · 不受上方期間切換影響</small></div>
    <p><strong>{data.wal?num(data.wal.users):"暫無資料"}</strong>{data.wal?` · ${data.wal.start} ～ ${data.wal.end}`:""}</p>
