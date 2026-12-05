@@ -2,11 +2,26 @@
 export type CrewSection = "home" | "chat" | "explore" | "learn" | "me";
 export const CREW_SECTIONS:readonly CrewSection[]=["home","learn","explore","chat","me"];
 
+// Categorize by whether Live voice is necessary to play, not by socket count.
+export const voiceRequiredGameIds:ReadonlySet<string>=new Set(["twenty-questions","mystery","nonsense","crazy-court"]);
+export const companionGameIds:ReadonlySet<string>=new Set(["friend-gomoku","gomoku","connect4","reversi","1a2b","number-bomb","memory","taboo"]);
+export function gameCatalogMode(search:string):"voice"|"friend"|null{
+ const mode=new URLSearchParams(search).get("mode");
+ return mode==="voice"||mode==="friend"?mode:null;
+}
+export function gameRequiresVoice(id:string){return voiceRequiredGameIds.has(id)}
+
 export function sectionForRoute(pathname:string,search=""):CrewSection{
  const root=pathname.split("/")[1];
  if(!root)return "home";
  if(["chat","explore","learn","me"].includes(root))return root as CrewSection;
  if(root==="friend")return "chat";
+ if(root==="games"){
+  const id=pathname.split("/")[2];
+  if(gameRequiresVoice(id))return "learn";
+  if(companionGameIds.has(id))return "chat";
+  if(!id){const mode=gameCatalogMode(search);if(mode)return mode==="voice"?"learn":"chat";}
+ }
  if(root==="teacher"){
   if(pathname.startsWith("/teacher/shorts")||pathname.startsWith("/teacher/friends"))return "chat";
   if(pathname.startsWith("/teacher/fortune"))return "explore";

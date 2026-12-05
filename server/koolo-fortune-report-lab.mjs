@@ -1,5 +1,5 @@
 import {reportLabHtml} from "./koolo-fortune-lab-html.mjs";
-import {normalizeLabFacts,validateLabChapters,generateLabChapters,generateLabPart,PARTS,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts,validateBook28Chapters} from "./koolo-fortune-lab-core.mjs";
+import {normalizeLabFacts,validateLabChapters,generateLabChapters,generateLabPart,PARTS,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts,validateBook28Chapters,book28PagePrompt} from "./koolo-fortune-lab-core.mjs";
 /** Private acceptance lab. No real checkout or grants. Admin permission is delegated to the existing /usage verifyAccess guard on every request. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const SESSION="__Host-crew_session";
@@ -73,9 +73,42 @@ function existingReportResponse(row){
  if(row.status==="generating")return reply({report:rowSummary(row)},202);
  return null;
 }
+// Export only existing, owner-scoped NT$99 lab snapshots; no writes or AI calls.
+// Chart facts may still be personal: use fictional cases for external evaluation.
+const csvCell=value=>{
+ let text=String(value??"");
+ if(/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(text))text="'"+text;
+ return '"'+text.replaceAll('"','""')+'"';
+};
+async function exportBook28(a){
+ try{
+  const result=await a.db.prepare("SELECT id,status,created_at,model,prompt_tokens,output_tokens,content_json FROM koolo_fortune_lab_reports "+
+   "WHERE user_id=? AND status='ready' AND CASE WHEN json_valid(content_json) THEN json_extract(content_json,'$.version') END=? "+
+   "ORDER BY created_at DESC,id DESC LIMIT 100").bind(a.userId,BOOK28_VERSION).all();
+  if(!Array.isArray(result.results))return reply({error:"UNAVAILABLE"},503);
+  const rows=[["case_id","run_id","generated_at_utc","report_version","model","chapter_id","chart_facts_json","generated_text","current_prompt","report_prompt_tokens","report_output_tokens","report_metrics_json"]];
+  for(const row of result.results){
+   const report=readyReport(row);
+   if(!report||report.version!==BOOK28_VERSION)return reply({error:"REPORT_INVALID"},503);
+   const f=report.facts;
+   const facts={fourPillars:f.fourPillars,dayMaster:f.dayMaster,element:f.element,strength:f.strength,
+    weighted:f.weighted,counts:f.counts,luck:f.luck,relations:f.relations,
+    annual:f.annual.map(({year,ganZhi,themes,stemTenGod,luckPillar})=>({year,ganZhi,themes,stemTenGod,luckPillar})),
+    luckPillars:f.luckPillars.map(({ganZhi,startYear,endYear})=>({ganZhi,startYear,endYear}))};
+   const factsJson=JSON.stringify(facts),caseId=await hash(factsJson),runId=await hash(report.id);
+   for(const part of BOOK28_PARTS)rows.push([caseId,runId,new Date(report.createdAt*1000).toISOString(),
+    report.version,report.model,part,factsJson,report.chapters[part],book28PagePrompt(facts,part),
+    report.usage.promptTokens,report.usage.outputTokens,JSON.stringify(report.metrics??{})]);
+  }
+  const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")+"\r\n";
+  return new Response(csv,{headers:{...HEADERS,"Content-Type":"text/csv; charset=utf-8",
+   "Content-Disposition":'attachment; filename="koolo-fortune-book28-evaluation.csv"'}});
+ }catch{return reply({error:"UNAVAILABLE"},503)}
+}
 export async function labGet(ctx){
  const a=await owner(ctx,"GET");if(a.error)return a.error;
  const url=new URL(ctx.request.url),id=url.searchParams.get("report");
+ if(url.searchParams.get("export")==="book28")return exportBook28(a);
  if(id!==null){
   if(!UUID.test(id))return reply({error:"NOT_FOUND"},404);
   try{

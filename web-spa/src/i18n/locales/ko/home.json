@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "학습으로 돌아가기",
+      "backFriends": "친구로 돌아가기",
+      "speaking": "말하기 게임",
+      "friends": "친구와 함께 놀기",
+      "voiceIntro": "AI 음성 대화로 표현력을 연습하세요.",
+      "friendsIntro": "음성 없이도 플레이하고 원할 때 음성 대화를 시작하세요.",
+      "find": "게임 선택",
+      "resume": "지난 게임 다시 하기",
+      "categories": "게임 분류",
+      "all": "전체",
+      "independent": "음성 없이 플레이",
+      "search": "게임 검색",
+      "searchPlaceholder": "게임 이름이나 활동 검색",
+      "count": "게임 {{count}}개",
+      "typingTag": "타이핑 연습 · AI 추측 선택",
+      "dailyTag": "무료 · 일일 도전",
+      "optionalTag": "무료 · 음성 선택",
+      "liveTag": "실시간 음성 · 텍스트 또는 음성 참여",
+      "empty": "게임을 찾지 못했습니다",
+      "emptyHint": "다른 검색어를 입력하거나 모든 게임을 보세요.",
+      "clear": "검색 지우기",
+      "showAll": "모든 게임 보기"
+    },
     "back": "홈",
     "heading": "Koolo 친구들과 무엇을 할까요?",
     "intro": "Koolo 친구를 골라 보드게임, 숫자 맞히기, 단어 게임, 음성 추리 게임을 함께 즐겨 보세요.",
     "voiceRequired": "AI 음성",
     "offlineOptional": "오프라인 · 음성 선택",
     "games": {
+      "number-bomb": {"title":"숫자 폭탄","desc":"AI 친구의 힌트로 비밀 숫자를 맞혀 보세요."},
+      "memory": {"title":"기억력 게임","desc":"같은 그림을 찾아 친구와 겨뤄 보세요."},
+      "nonsense": {"title":"황당 뉴스 라이브","desc":"150가지 가상 뉴스, 두 AI의 음성을 듣거나 참여하세요."},
+      "crazy-court": {"title":"황당 법정","desc":"AI 판사와 변호사의 가상 재판을 듣거나 참여하세요."},
       "friend-gomoku": {
         "title": "오목",
         "desc": "돌 다섯 개를 먼저 연결하세요"

@@ -54,7 +54,7 @@ export function CrewPlayGamePage(){
  const changeFriend=(id:string)=>{localStorage.setItem(FRIEND_KEY,id);setFriendId(id);setRound(x=>x+1)};
  return <div className={"crew-play-page"+(wordGame?" crew-play-page--voice-required":"")+(gameId==="twenty-questions"?" crew-play-page--twenty":"")}>
   <header className="crew-play-game-header">
-   <Link to="/games" className="crew-play-back"><Arrow direction="left"/> {t("playHub.allGames")}</Link>
+   <Link to={wordGame?"/games?mode=voice":"/games?mode=friend"} className="crew-play-back"><Arrow direction="left"/> {t("playHub.allGames")}</Link>
    <span className="crew-play-eyebrow">{t("playHub.eyebrow")}</span>
    <h1>{t("playHub.games."+game.id+".title")}</h1>
    <p>{t("playHub.games."+game.id+".desc")}</p>

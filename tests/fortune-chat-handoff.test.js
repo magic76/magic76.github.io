@@ -44,7 +44,7 @@ test("explicit fortune route provides the follow-up as a voice opening, not an a
  assert.match(page,/conversationHint:fortuneContinue\|\|gameRoundStarter/);
  assert.doesNotMatch(page,/autoStarter=|textFirst/);
  assert.match(page,/dailyHandoff=Boolean\(dailyEntry/);
- assert.match(page,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(page,/<LiveComposer live=\{live\}/);
  assert.match(panel,/if\(!historyReady\|\|!autoStarter\|\|autoSent\.current===sessionScope\|\|messages\.length\|\|draft\.trim\(\)\|\|readPendingTextDraft\(sessionScope\)\)return/);
  assert.match(panel,/autoSent\.current=sessionScope;void sendMessage\(autoStarter\)/);
  assert.match(panel,/setNextReplies\(isFriend\?\(replyFallback\|\|parsed\?\.replies\|\|"fallback"\):null\)/);

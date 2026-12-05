@@ -54,7 +54,7 @@ export function ExploreSectionPage(){
    <span className="kicker">{x.eyebrow}</span><h1>{x.title}</h1><p>{x.intro}</p>
   </header>
   <section className="crew-explore-grid" aria-label={t("sectionExplore.destinations")}>
-   {[x.hero,...x.items].map((item,i)=>({item,kind:exploreKinds[i]})).filter(({kind})=>kind!=="story").map(({item,kind})=><Fragment key={item.to}>
+   {[x.hero,...x.items].map((item,i)=>({item,kind:exploreKinds[i]})).filter(({kind})=>kind!=="story"&&kind!=="games").map(({item,kind})=><Fragment key={item.to}>
     {kind==="research"&&
      <Link className="crew-explore-tile crew-explore-souls" data-kind="souls" to="/souls" onClick={()=>trackUsageEvent("explore_entry_click","souls")}>
       <div className="crew-explore-art"><ExploreArtwork kind="souls"/></div>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {normalizeLabFacts,validateLabChapters,generateLabChapters,labPrompt,PARTS} from "../server/koolo-fortune-lab-core.mjs";
+import {normalizeLabFacts,validateLabChapters,generateLabChapters,labPrompt,PARTS,BOOK28_PARTS,BOOK28_VERSION} from "../server/koolo-fortune-lab-core.mjs";
 import {labGet,labPost,labPage} from "../server/koolo-fortune-report-lab.mjs";
 import {reportLabHtml} from "../server/koolo-fortune-lab-html.mjs";
 
@@ -601,4 +601,38 @@ test("PWA recovers an obscured 502 from the saved report and shows the classifie
  assert.equal(generationPosts,1);
  assert.equal(progressReads,1,"recover from the existing report instead of starting a new one");
  assert.equal(JSON.parse(sessionStorage.item).requestId,UUID);
+});
+
+test("batch evaluation CSV exports only the current admin's completed 28-page lab books",async()=>{
+ const normalized={...normalizeLabFacts(facts),annual:Array.from({length:5},(_,i)=>({year:THIS_YEAR+i,ganZhi:"甲子",themes:[],stemTenGod:"",luckPillar:"庚午"})),
+  luckPillars:[{ganZhi:"庚午",startYear:THIS_YEAR,endYear:THIS_YEAR+9}],birthDate:"PRIVATE_BIRTH",questions:["PRIVATE_QUESTION"]};
+ const makeRow=(id,f)=>{
+  const generated=Object.fromEntries(BOOK28_PARTS.map((part,i)=>[part,(i===0?'=內容,"測試"\n':"")+("命書內容以命盤象徵描述生活及個人傾向，並以具體日常觀察說明如何理解不同人生階段。").repeat(4)+part+" "+(THIS_YEAR+i-19)+" 年"]));
+  return {id,status:"ready",created_at:1795400000,model,prompt_tokens:300,output_tokens:400,
+   content_json:JSON.stringify({version:BOOK28_VERSION,facts:f,chapters:generated,metrics:{successfulElapsedMs:123}})};
+ };
+ const rows=[makeRow(UUID,normalized),makeRow("22222222-2222-4333-8444-555555555555",{...normalized,fourPillars:"甲子 乙丑 丁卯 丁卯",dayMaster:"丁"})];
+ let reads=0;
+ const database={prepare(sql){return {bind(...args){return {
+  async first(){assert.match(sql,/crew_auth_sessions/);return {user_id:UUID}},
+  async all(){reads++;assert.match(sql,/WHERE user_id=\? AND status='ready'/);assert.match(sql,/json_extract/);
+   assert.match(sql,/LIMIT 100/);assert.deepEqual(args,[UUID,BOOK28_VERSION]);return {results:rows}}
+ }}}}};
+ const response=await get({request:request("?export=book28"),env:env(database)});
+ assert.equal(response.status,200);
+ assert.match(response.headers.get("content-type"),/text\/csv/);
+ assert.match(response.headers.get("content-disposition"),/attachment/);
+ assert.match(response.headers.get("cache-control"),/no-store/);
+ const csv=await response.text();
+ assert.equal((csv.match(/,"p(?:0[3-9]|1\d|2[0-7])",/g)||[]).length,50);
+ assert.match(csv,/current_prompt/);assert.match(csv,/命盤摘要/);
+ assert.match(csv,/"'=內容,""測試""\n/);
+ assert.doesNotMatch(csv,/PRIVATE_BIRTH|PRIVATE_QUESTION|11111111-2222/);
+ const ids=csv.match(/(?:^|\r\n)"[a-f0-9]{64}","[a-f0-9]{64}"/g)||[];
+ assert.equal(ids.length,50);
+ assert.equal(new Set(ids.map(line=>line.trim().split(",")[0])).size,2);
+ assert.equal((await get({request:request("?export=book28",{cookie:false}),env:env(database)})).status,401);
+ assert.equal((await labGet({request:request("?export=book28"),env:env(database),verifyAdmin:async()=>false})).status,404);
+ assert.equal(reads,1);
+ assert.match(reportLabHtml("nonce"),/\/api\/fortune\/report-lab\?export=book28/);
 });

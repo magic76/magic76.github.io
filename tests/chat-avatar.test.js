@@ -24,7 +24,7 @@ test("friend assistant messages and typing both use a decorative resolved avatar
  assert.match(text,/crew-text-typing-row[^\n]*chatFriend&&<FriendAvatar/);
  assert.match(text,/className=\{"crew-text-chat-message "\+m\.role\}/);
  assert.doesNotMatch(text,/m\.role==="user"&&chatFriend&&<FriendAvatar/);
- assert.match(page,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(page,/<LiveComposer live=\{live\}/);
 });
 test("teacher panel has no friend sessionScope and does not render friend avatars",()=>{
  const path="web-spa/src/teacher/LivePage.tsx";
@@ -32,7 +32,7 @@ test("teacher panel has no friend sessionScope and does not render friend avatar
  if(fs.existsSync(path)){
   const teacher=read(path);
   const courseChat=read("web-spa/src/teacher/TeacherTextCourseChat.tsx");
-  assert.match(teacher,/<FriendUnifiedComposer live=\{live\}/);
+  assert.match(teacher,/<LiveComposer live=\{live\}/);
   assert.doesNotMatch(teacher,/<TeacherTextCourseChat\b|<TextChatPanel\b/);
   assert.match(courseChat,/<TextChatPanel\b/);
   assert.match(courseChat,/\bsessionScope\s*=\s*\{\s*scope\s*\}/);

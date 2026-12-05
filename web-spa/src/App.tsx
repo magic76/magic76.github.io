@@ -1,7 +1,16 @@
 import{Navigate,Route,Routes,useLocation,useParams}from"react-router-dom";
-import{useEffect,use,lazy,Suspense,type ReactNode}from"react";
+import{useEffect,useLayoutEffect,use,lazy as reactLazy,Suspense,type ReactNode}from"react";
 import{useTranslation}from"react-i18next";
-import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,usesSharedBaseCatalogs,type RouteNamespace}from"./i18n";
+import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,warmProductCatalogs,usesSharedBaseCatalogs,type RouteNamespace}from"./i18n";
+import{routePrefetchPlan,scheduleRoutePrefetch}from"./runtime/routePrefetch";
+// The same lazy loader serves navigation and speculation. A background failure
+// must not poison the loader before the user actually visits the page.
+type LazyComponent=Awaited<ReturnType<Parameters<typeof reactLazy>[0]>>["default"];
+function lazy<T extends LazyComponent>(load:()=>Promise<{default:T}>){
+ let pending:Promise<{default:T}>|undefined;
+ const preload=()=>pending??=(load().catch(error=>{pending=undefined;throw error}));
+ return Object.assign(reactLazy(preload),{preload});
+}
 // Route catalogs load with the route chunk so the page never renders raw keys.
 const withNamespace=<T,>(namespaces:RouteNamespace|RouteNamespace[],module:Promise<T>)=>Promise.all([module,...[namespaces].flat().map(loadUiNamespace)]).then(([m])=>m as T);
 import{trackAppOpen,trackPageView}from"./analytics/usage";
@@ -50,7 +59,7 @@ const ShortsPage=lazy(()=>import("./teacher/ShortsPage").then(m=>({default:m.Sho
 const MatePage=lazy(()=>withNamespace("mate",import("./mate/MatePage")).then(m=>({default:m.MatePage})));
 
 const LiveTranslationPage=lazy(()=>withNamespace("voice",import("./translation/LiveTranslationPage")).then(m=>({default:m.LiveTranslationPage})));
-const AiTalkLab=lazy(()=>import("./labs/AiTalkLab").then(m=>({default:m.AiTalkLab})));
+const AiTalkLab=lazy(()=>withNamespace("lesson",import("./labs/AiTalkLab")).then(m=>({default:m.AiTalkLab})));
 const SandboxLab=lazy(()=>import("./sandbox/SandboxLab").then(m=>({default:m.SandboxLab})));
 const SoulsPage=lazy(()=>withNamespace("voice",import("./souls/SoulsPage")).then(m=>({default:m.SoulsPage})));
 const BooksPage=lazy(()=>import("./books/BooksPage"));
@@ -70,6 +79,28 @@ const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSect
 const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
+// Only public entry routes are eligible. Keep the current route's existing
+// catalog gate and lazy chunk as the single source of loading truth.
+const routeWarmers:Record<string,()=>Promise<unknown>>={
+ "/":HomePage.preload,
+ "/learn":LearnSectionPage.preload,
+ "/chat":ChatSectionPage.preload,
+ "/explore":ExploreSectionPage.preload,
+ "/me":MeSectionPage.preload,
+ "/teacher/live":TeacherLivePage.preload,
+ "/teacher/pronunciation":()=>Promise.all([TeacherLayout.preload(),PronunciationPage.preload()]),
+ "/friend/live":()=>Promise.all([warmProductCatalogs(),FriendLivePage.preload()]),
+ "/lab/ai-talk":()=>Promise.all([warmProductCatalogs(),AiTalkLab.preload()]),
+ "/games":()=>Promise.all([warmProductCatalogs(),CrewPlayHubPage.preload()]),
+ "/explore/translate":()=>Promise.all([warmProductCatalogs(),LiveTranslationPage.preload()]),
+ "/fortune":()=>Promise.all([warmProductCatalogs(),FortuneLayout.preload(),FortuneHomePage.preload()])
+};
+function RoutePrefetch({pathname}:{pathname:string}){
+ // This component is inside the route Suspense boundary; its layout effect
+ // starts only when the route is committed and is cleaned up when hidden.
+ useLayoutEffect(()=>scheduleRoutePrefetch(routePrefetchPlan(pathname).map(route=>routeWarmers[route])),[pathname]);
+ return null;
+}
 // zh-TW is the canonical *unprefixed* locale; old prefixed bookmarks still work.
 function ZhTwCanonicalRedirect(){
  const {pathname,search,hash,state}=useLocation();
@@ -172,4 +203,4 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/fortune/live" element={<FortuneLivePage/>}/>
 <Route path="/zh-TW/*" element={<ZhTwCanonicalRedirect/>}/>
 <Route path="*" element={<Navigate to="/" replace/>}/>
-</Routes>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!privateBoardRoute&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&!/^\/explore\/translate\/*$/.test(pathname)&&<GlobalNav active={active} mobileImmersive={false}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{(pathname==="/learn"||pathname==="/teacher"||pathname==="/teacher/practice")&&<OptionalWidgetBoundary><Suspense fallback={null}><LearningLanguageGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}
+</Routes><RoutePrefetch pathname={pathname}/>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!privateBoardRoute&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&!/^\/explore\/translate\/*$/.test(pathname)&&<GlobalNav active={active} mobileImmersive={false}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{(pathname==="/learn"||pathname==="/teacher"||pathname==="/teacher/practice")&&<OptionalWidgetBoundary><Suspense fallback={null}><LearningLanguageGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}

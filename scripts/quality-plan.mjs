@@ -15,7 +15,7 @@ export const groups = {
   shorts: ['shorts-agent-pipeline.test.js','shorts-daily-generator.test.js','shorts-feed.test.js','shorts-post-starter.test.js'],
   seo: ['seo-pages.test.js','seo-lastmod-source.test.js','seo-international-publication.test.mjs','seo-live.test.js','seo-market-launch.test.mjs','intent-seo.test.js','editorial-articles.test.js','seo-ctr.test.js','koolo-seo-cutover.test.js'],
   i18n: ['web-i18n.test.js','ui-catalog-audit.test.js','ui-language-detection.test.js'],
-  shared: ['crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','crew-chunk-recovery.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js','desktop-home-stage.test.js','crew-home-interaction-first.test.js','retired-experiments.test.js'],
+  shared: ['route-prefetch.test.js','crew-feature-menu.test.js','crew-five-section-navigation.test.js','crew-onboarding.test.js','crew-pwa.test.js','crew-chunk-recovery.test.js','web-reliability.test.js','crew-home-live-bubble.test.js','crew-learning-p0-ux.test.js','desktop-home-stage.test.js','crew-home-interaction-first.test.js','retired-experiments.test.js'],
 };
 groups.teacher.push('english-reading-comprehension.test.js','teacher-conversation-parity.test.js','prompt-composition.test.js','teacher-aux-live-translation.test.js','teacher-call-reply-hints.test.js');
 groups.live.push('text-openers-easy.test.js','text-chat-next-replies.test.js','prompt-inspection.test.mjs');

@@ -1,6 +1,7 @@
 import {Arrow} from "../components/Arrow";
 import {useEffect,useState} from "react";
-import {Link} from "react-router-dom";
+import {Link,useLocation} from "react-router-dom";
+import {gameCatalogMode,gameRequiresVoice} from "../pages/crewNavigation";
 import {useTranslation} from "react-i18next";
 import "./crewPlay.css";
 import {Icon,type IconName} from "../components/Icon";
@@ -20,13 +21,12 @@ export const crewGames=[
 
 type HubFilter="all"|"no-key"|"ai";
 const recentGameKey="crew_play_recent_game_v1";
-const noKeyGames=new Set<string>(["friend-gomoku","connect4","reversi","1a2b","number-bomb","memory","taboo"]);
 const extraGames=["nonsense","crazy-court"];
 const knownGames=new Set<string>([...crewGames.map(game=>game.id),...extraGames]);
 
 export function CrewPlayHubPage(){
- const {t,i18n}=useTranslation("home");
- const zh=i18n.resolvedLanguage?.startsWith("zh");
+ const {t}=useTranslation("home");
+ const mode=gameCatalogMode(useLocation().search);
  const [filter,setFilter]=useState<HubFilter>("all");
  const [search,setSearch]=useState("");
  const [recentId,setRecentId]=useState("");
@@ -41,73 +41,71 @@ export function CrewPlayHubPage(){
   setRecentId(id);
   try{window.localStorage.setItem(recentGameKey,id)}catch{/* Optional convenience. */}
  };
+ const matchesCategory=(id:string)=>{
+  const required=gameRequiresVoice(id);
+  if(mode)return required===(mode==="voice");
+  return filter==="all"||required===(filter==="ai");
+ };
  const visible=(id:string,title:string,description:string)=>{
-  if(filter==="no-key"&&!noKeyGames.has(id))return false;
-  if(filter==="ai"&&noKeyGames.has(id))return false;
+  if(!matchesCategory(id))return false;
   const term=search.trim().toLocaleLowerCase();
   return !term||(title+" "+description+" "+id).toLocaleLowerCase().includes(term);
  };
- const extraLabels={
-  nonsense:zh?["荒謬新聞直播","AI 主播與現場記者即興播報，可旁聽或插話。"]:["Absurd News Live","Improvised AI news scenes."],
-  "crazy-court":zh?["荒謬法庭","AI 法官與雙方律師即興辯論。"]:["Crazy Court","Three AI roles debate silly cases."],
- } as Record<string,string[]>;
- const titleFor=(id:string)=>id==="number-bomb"?(zh?"終極密碼":"Number Bomb"):id==="memory"?(zh?"翻牌記憶":"Memory Match"):t("playHub.games."+id+".title");
- const descFor=(id:string)=>id==="number-bomb"?(zh?"你來猜數字，AI 朋友當主持人公布提示。":"Guess a secret number while your Koolo friend hosts."):
-  id==="memory"?(zh?"翻牌找相同圖案，挑戰朋友的記憶力。":"Match pairs and outscore your Koolo friend."):t("playHub.games."+id+".desc");
+ const titleFor=(id:string)=>t("playHub.games."+id+".title");
+ const descFor=(id:string)=>t("playHub.games."+id+".desc");
  const titles:Record<string,string>={};
- for(const game of crewGames)titles[game.id]=titleFor(game.id);
- for(const id of extraGames)titles[id]=extraLabels[id][0];
+ for(const id of knownGames)titles[id]=titleFor(id);
  const shownCount=[...crewGames.map(game=>({
   id:game.id,title:titles[game.id],desc:descFor(game.id)
- })),...extraGames.map(id=>({id,title:extraLabels[id][0],desc:extraLabels[id][1]}))]
+ })),...extraGames.map(id=>({id,title:titleFor(id),desc:descFor(id)}))]
   .filter(game=>visible(game.id,game.title,game.desc)).length;
  return <div className="crew-play-page">
   <header className="crew-play-hero">
-   <Link to="/" className="crew-play-back"><Arrow direction="left"/> {t("playHub.back")}</Link>
+   <Link to={mode==="voice"?"/learn":mode==="friend"?"/chat":"/"} className="crew-play-back"><Arrow direction="left"/> {mode==="voice"?(t("playHub.discovery.backLearn")):mode==="friend"?(t("playHub.discovery.backFriends")):t("playHub.back")}</Link>
    <span className="crew-play-eyebrow">{t("playHub.eyebrow")}</span>
-   <h1>{t("playHub.heading")}</h1>
-   <p>{t("playHub.intro")}</p>
+   <h1>{mode==="voice"?(t("playHub.discovery.speaking")):mode==="friend"?(t("playHub.discovery.friends")):t("playHub.heading")}</h1>
+   <p>{mode==="voice"?(t("playHub.discovery.voiceIntro")):mode==="friend"?(t("playHub.discovery.friendsIntro")):t("playHub.intro")}</p>
   </header>
-  <div className="crew-play-discovery" aria-label={zh?"選擇遊戲":"Find a game"}>
-   {recentId?<Link className="crew-play-resume" to={gameHref(recentId)} onClick={()=>remember(recentId)}>
-    <Arrow direction="right"/><span><small>{zh?"再玩上次的遊戲":"Play last game again"}</small><strong>{titles[recentId]}</strong></span>
+  <div className="crew-play-discovery" aria-label={t("playHub.discovery.find")}>
+   {recentId&&matchesCategory(recentId)?<Link className="crew-play-resume" to={gameHref(recentId)} onClick={()=>remember(recentId)}>
+    <Arrow direction="right"/><span><small>{t("playHub.discovery.resume")}</small><strong>{titles[recentId]}</strong></span>
    </Link>:null}
-   <div className="crew-play-filters" role="group" aria-label={zh?"遊戲分類":"Game categories"}>
-    {([{id:"all",zh:"全部",en:"All"},{id:"no-key",zh:"免費直接玩",en:"Play free now"},{id:"ai",zh:"AI 互動",en:"AI games"}] as const).map(item=>
+   {!mode&&<div className="crew-play-filters" role="group" aria-label={t("playHub.discovery.categories")}>
+    {([{id:"all",label:"all"},{id:"no-key",label:"independent"},{id:"ai",label:"speaking"}] as const).map(item=>
      <button key={item.id} type="button" className={"crew-play-filter"+(filter===item.id?" is-active":"")}
-      aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{zh?item.zh:item.en}</button>)}
-   </div>
+      aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{t("playHub.discovery."+item.label)}</button>)}
+   </div>}
    <div className="crew-play-search-row">
     <label className="crew-play-search">
-     <span className="sr-only">{zh?"搜尋遊戲":"Search games"}</span>
+     <span className="sr-only">{t("playHub.discovery.search")}</span>
      <span aria-hidden="true">⌕</span>
      <input type="search" value={search} onChange={event=>setSearch(event.target.value)}
-      placeholder={zh?"搜尋遊戲名稱或玩法":"Search games or activities"} />
+      placeholder={t("playHub.discovery.searchPlaceholder")} />
     </label>
-    <span className="crew-play-result-count" role="status" aria-live="polite">{zh?`找到 ${shownCount} 款遊戲`:`${shownCount} games`}</span>
+    <span className="crew-play-result-count" role="status" aria-live="polite">{t("playHub.discovery.count",{count:shownCount})}</span>
    </div>
   </div>
   <div className="crew-play-catalog">
    {crewGames.map((game,index)=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
     <div className={`crew-play-game-art game-${index}`} aria-hidden="true"><Icon name={gameIcons[game.id]}/></div>
-    <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{game.id==="twenty-questions"||game.id==="mystery"?t("playHub.voiceRequired"):game.id==="taboo"?(zh?"打字練習 · 可開 AI 猜詞":"Typing practice · Optional AI guessing"):game.id==="1a2b"?(zh?"免費遊玩 · 每日同題":"Free · Daily challenge"):game.id==="number-bomb"||game.id==="memory"?(zh?"免費玩 · 語音陪玩可選":"Free play · Optional voice"):t("playHub.offlineOptional")}</span></div>
+    <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{gameRequiresVoice(game.id)?t("playHub.voiceRequired"):game.id==="taboo"?(t("playHub.discovery.typingTag")):game.id==="1a2b"?(t("playHub.discovery.dailyTag")):game.id==="number-bomb"||game.id==="memory"?(t("playHub.discovery.optionalTag")):t("playHub.offlineOptional")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>)}
-   <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",extraLabels.nonsense[0],extraLabels.nonsense[1])} onClick={()=>remember("nonsense")}>
+   <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",titleFor("nonsense"),descFor("nonsense"))} onClick={()=>remember("nonsense")}>
     <div className="crew-play-game-art nonsense-hub-art" aria-hidden="true"><Icon name="mic"/></div>
-    <div className="crew-play-game-info"><strong>{zh?"荒謬新聞直播":"Absurd News Live"}</strong><small>{zh?"AI 主播與現場記者即興播報，可旁聽或插話。":"150 fictional premises, two AI voices, listen or join in."}</small><span className="crew-play-game-voice-tag">{zh?"Live 語音 · 文字或語音插話":"Live voice · Text or voice input"}</span></div>
+    <div className="crew-play-game-info"><strong>{titleFor("nonsense")}</strong><small>{descFor("nonsense")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.liveTag")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
-   <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!visible("crazy-court",extraLabels["crazy-court"][0],extraLabels["crazy-court"][1])} onClick={()=>remember("crazy-court")}>
+   <Link className="crew-play-game-card court-hub-card" to="/games/crazy-court" hidden={!visible("crazy-court",titleFor("crazy-court"),descFor("crazy-court"))} onClick={()=>remember("crazy-court")}>
     <div className="crew-play-game-art court-hub-art" aria-hidden="true"><Icon name="chart"/></div>
-    <div className="crew-play-game-info"><strong>{zh?"荒謬法庭":"Crazy Court"}</strong><small>{zh?"選擇立場、提出證據，AI 法官與雙方律師即興辯論。":"Three AI roles in a fictional trial. Listen or jump in."}</small><span className="crew-play-game-voice-tag">{zh?"Live 語音 · 文字或語音插話":"Live voice · Text or voice input"}</span></div>
+    <div className="crew-play-game-info"><strong>{titleFor("crazy-court")}</strong><small>{descFor("crazy-court")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.liveTag")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>
   </div>
   {shownCount===0?<div className="crew-play-empty" role="status">
-   <strong>{zh?"沒有找到符合的遊戲":"No games found"}</strong>
-   <p>{zh?"換個關鍵字，或查看全部遊戲。":"Try another keyword or show all games."}</p>
-   <button type="button" onClick={()=>{setFilter("all");setSearch("")}}>{zh?"顯示全部遊戲":"Show all games"}</button>
+   <strong>{t("playHub.discovery.empty")}</strong>
+   <p>{t("playHub.discovery.emptyHint")}</p>
+   <button type="button" onClick={()=>{setFilter("all");setSearch("")}}>{mode?(t("playHub.discovery.clear")):(t("playHub.discovery.showAll"))}</button>
   </div>:null}
  </div>;
 }

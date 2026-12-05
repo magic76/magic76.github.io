@@ -21,7 +21,7 @@ test("rejects overlong and untranslated replies",()=>{
  assert.deepEqual(parseSuggestedReplies({replies:[reply("x".repeat(81)),reply("Two")]}),[]);
  assert.deepEqual(parseSuggestedReplies({replies:[reply("One",""),reply("Two")]}),[]);
 });
-test("teacher accepts one valid bilingual reply without relaxing friend validation",()=>{
+test("call suggestions accept one valid bilingual reply without relaxing field validation",()=>{
  assert.deepEqual(parseSuggestedReplies({replies:[reply("One"),reply("Two","")]},1),[reply("One")]);
  assert.deepEqual(parseSuggestedReplies({replies:[reply("One","")]},1),[]);
  assert.deepEqual(parseSuggestedReplies({replies:[reply("One"),reply("One!")]},1),[reply("One")]);
@@ -34,11 +34,11 @@ test("rejects invalid arguments",()=>{
 test("friend voice generates text hints only after valid completed output",()=>{
  const page=readFileSync("web-spa/src/friends/FriendLiveConversation.tsx","utf8");
  assert.match(page,/if\(_turn\.hasValidOutput\)replyHints\.generate\(completedTurns\)/);
- assert.match(page,/onInputSpeech:canvasEnabled\?\(\)=>\{canvas\.cancel\?\.\(\);replyHints\.onInputSpeech\(\)\}:replyHints\.onInputSpeech/);
+ assert.match(page,/onInputSpeech:canvasEnabled\?\(\)=>canvas\.cancel\?\.\(\):undefined/);
  assert.doesNotMatch(page,/tools:replyHints\.tools|onToolCall:replyHints\.onToolCall|replyHints\.prompt|onMissingReplyHints/);
  assert.ok(Buffer.byteLength(page)<26000);
  const teacher=readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
- assert.match(teacher,/combinedTranslation:display\.enabled/);
+ assert.match(teacher,/completedAssists=\{replyHints\.assists\}/);
  assert.match(readFileSync("web-spa/src/live/useSuggestedReplies.ts","utf8"),/allowed=true/);
  assert.doesNotMatch(teacher,/tools:replyHints\.tools|replyHints\.prompt/);
  assert.ok(Buffer.byteLength(teacher)<26000);
@@ -46,12 +46,12 @@ test("friend voice generates text hints only after valid completed output",()=>{
 test("disabled and guest sessions do not generate hints",()=>{
  const hook=readFileSync("web-spa/src/live/useSuggestedReplies.ts","utf8");
  const live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
- assert.match(hook,/if\(!activeRef\.current\)return/);
+ assert.match(hook,/if\(!activeRef\.current\|\|!geminiKey\(\)/);
  assert.match(hook,/localStorage\.setItem\(KEY/);
  assert.match(live,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete\?/);
  assert.doesNotMatch(live,/REPLY_HINT_CONTROL|onMissingReplyHints|replyHintControlPendingRef/);
 });
-test("text generation is isolated from Live and failures are silent",()=>{
+test("legacy text helper remains isolated; call hints use only the auxiliary Live socket",()=>{
  const source=readFileSync("web-spa/src/live/replyHintText.ts","utf8");
  const hook=readFileSync("web-spa/src/live/useSuggestedReplies.ts","utf8");
  assert.match(source,/window\.CrewAI\.call\(prompt/);
@@ -64,7 +64,8 @@ test("text generation is isolated from Live and failures are silent",()=>{
  assert.match(source,/parseSuggestedReplies\(data\)/);
  assert.match(source,/catch\{return \[\]\}/);
  assert.match(source,/8000/);
- assert.match(hook,/version\.current===current&&activeRef\.current/);
+ assert.match(hook,/!controller\.signal\.aborted&&activeRef\.current/);
+ assert.match(hook,/suggestWithProvider\(turns,language,nativeLanguage,controller\.signal\)/);
  assert.match(hook,/\.catch\(\(\)=>\{\}\)/);
  assert.doesNotMatch(source,/sendControl|suggest_replies/);
 });
@@ -82,21 +83,21 @@ test("latest suggestions are nested inside the AI bubble and transcript remains 
  assert.match(bubbles,/renderSuggestions\(turn\.index\)/);
  assert.match(css,/overflow-y:auto/);
  assert.match(css,/overflow-x:hidden/);
- assert.match(hook,/setGroups\(\[next\]\)/);
- assert.match(page,/suggestions=\{replyHints\.groups\.at\(-1\)\|\|\[\]\}/);
+ assert.match(hook,/setAssists\(new Map\(\[\[id,\{replies\}\]\]\)\)/);
+ assert.match(page,/completedAssists=\{replyHints\.assists\}/);
  assert.doesNotMatch(page,/<SuggestedReplies/);
  assert.match(menu,/aria-checked=\{hintsEnabled\} disabled=\{hintsLocked\}/);
  assert.ok(Buffer.byteLength(page)<26000);
 });
 
-test("two generations retain only the latest group; new speech clears old hints",()=>{
+test("two generations retain only the latest completed turn; speech fragments do not clear hints",()=>{
  const hook=readFileSync("web-spa/src/live/useSuggestedReplies.ts","utf8");
  const page=readFileSync("web-spa/src/friends/FriendLiveConversation.tsx","utf8");
- assert.match(hook,/setGroups\(\[next\]\)/);
+ assert.match(hook,/setAssists\(new Map\(\[\[id,\{replies\}\]\]\)\)/);
  assert.doesNotMatch(hook,/appendReplyGroup/);
- assert.match(hook,/const onInputSpeech=useCallback\(\(\)=>\{clear\(\)\}/);
- assert.match(hook,/const current=version\.current/);
- assert.match(hook,/if\(version\.current===current&&activeRef\.current&&next\.length>0\)/);
- assert.match(hook,/if\(!next\)clear\(\)/);
- assert.match(page,/if\(live\.output\.trim\(\)\)replyHints\.clear\(\)/);
+ assert.match(hook,/requestedTurns\.current\.has\(id\)/);
+ assert.match(hook,/pending\.current\?\.abort\(\)/);
+ assert.match(hook,/if\(!controller\.signal\.aborted&&activeRef\.current&&replies\.length\)/);
+ assert.match(hook,/if\(!next\)reset\(\)/);
+ assert.doesNotMatch(page,/replyHints\.clear\(|replyHints\.onInputSpeech/);
 });

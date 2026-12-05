@@ -1,3 +1,4 @@
+import type {FortuneReading} from "./types";
 export type ParsedAiReading={
  summary:string;next12:string[];work:string;wealth:string;love:string;self:string;turning:string;ask:string[];
  legacy?:boolean;
@@ -99,6 +100,54 @@ function stripPrivate(value:unknown):unknown{
  }
  return value;
 }
+
+/** An explicit result-page ID must match the existing local handoff. Never
+ * substitute a previous chart on direct entry or after a different tab wins. */
+export function selectedFortuneLiveReading(raw:string|null,id:string|null):FortuneReading|null{
+ if(!raw||!id)return null;
+ try{
+  const value=JSON.parse(raw) as FortuneReading;
+  if(!value||value.id!==id||!["bazi","tarot","vedic"].includes(value.mode)||!value.result||typeof value.result!=="object"||Array.isArray(value.result)||!Object.keys(value.result).length)return null;
+  if(value.mode==="bazi"){
+   const pillars=typeof value.result.fourPillars==="string"?value.result.fourPillars.trim().split(/\s+/):[];
+   if(pillars.length!==4||pillars.some((p:string)=>!/^([甲乙丙丁戊己庚辛壬癸])([子丑寅卯辰巳午未申酉戌亥])$/.test(p)))return null;
+   if(value.result.dayMaster&&value.result.dayMaster!==pillars[2][0])return null;
+   for(const [index,key] of ["yearPillar","monthPillar","dayPillar","timePillar"].entries())if(value.result[key]&&value.result[key]!==pillars[index])return null;
+  }
+  return value;
+ }catch{return null}
+}
+/** Preserve computed yearly evidence before optional descriptive prose.
+ * The calculator produces a finite annual table; never infer missing rows. */
+function compactAnnualEvidence(value:unknown):unknown[]{
+ if(!Array.isArray(value))return [];
+ const keys=["year","nominalAge","ganZhi","stemTenGod","branchTenGods","element","natalInteractions","luckPillar","themes"];
+ const rows=value.filter((row):row is Record<string,unknown>=>Boolean(row)&&typeof row==="object"&&!Array.isArray(row)&&Number.isSafeInteger(row.year));
+ // A conflicting duplicate is not a reliable year. Do not pick one arbitrarily.
+ const counts=new Map<number,number>();
+ for(const row of rows){const year=row.year as number;counts.set(year,(counts.get(year)||0)+1)}
+ return rows.filter(row=>counts.get(row.year as number)===1).map(row=>Object.fromEntries(keys.filter(key=>Object.prototype.hasOwnProperty.call(row,key)).map(key=>[key,row[key]])));
+}
+/** Reuse the existing privacy filter and budget; omit whole optional fields
+ * rather than cut JSON mid-value. Preserve primary chart and annual evidence. */
+export function fortuneLiveEvidence(result:unknown):string{
+ const safe=stripPrivate(result);
+ if(!safe||typeof safe!=="object"||Array.isArray(safe))return "";
+ const data=safe as Record<string,unknown>;
+ const entries=Object.entries(data);
+ if(!entries.length)return "";
+ const bazi=typeof data.fourPillars==="string";
+ if(bazi&&Array.isArray(data.annualTimeline))data.annualTimeline=compactAnnualEvidence(data.annualTimeline);
+ const priority=bazi?["fourPillars","yearPillar","monthPillar","dayPillar","timePillar","dayMaster","dayMasterElement","annualTimeline","luckPillars","currentLuckPillar","wealthProfile","careerProfile","relationshipProfile","tenGods","weightedFiveElements","visibleFiveElements","dayMasterStrength","strengthIndex","balancingElements","natalInteractions","hiddenStems","annualTimelineConvention","methodVersion"]:["birthCardDisplay","personalityCardName","soulCardName","personalYearTimeline","lagnaSign","moonSign","sunSign","houses","currentMahadasha","currentAntardasha","mahadashaTimeline","majorTransitTimeline"];
+ const output:Record<string,unknown>={};
+ for(const key of [...new Set([...priority,...entries.map(([k])=>k)])]){
+  if(!Object.prototype.hasOwnProperty.call(data,key))continue;
+  const next={...output,[key]:data[key]};
+  if(JSON.stringify(next).length<=16000)output[key]=next[key];
+ }
+ return Object.keys(output).length?JSON.stringify(output):"";
+}
+
 export function buildFortuneQuestionPrompt(facts:unknown,summary:string,today:string,lang:string,question:string,history?:ReadonlyArray<{q:string;a:string}>):string{
  const present=facts!==null&&facts!==undefined&&(!(typeof facts==="object")||Object.keys(facts).length>0);
  const safe=!present?"":typeof facts==="string"?facts.replace(/"(?:birthDate|birthTime|latitude|longitude|utcOffset|timeZoneId)"\s*:\s*(?:"[^"]*"|[\d.-]+)\s*,?/gi,""):JSON.stringify(stripPrivate(facts));

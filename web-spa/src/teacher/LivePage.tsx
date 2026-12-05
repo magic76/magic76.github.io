@@ -5,7 +5,7 @@ import {LiveCourseProgress} from "./LiveCourseProgress";
 import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";
 import{DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY,TEACHER_CURRENT_FACTS}from"./teacherOpeningPrompts";
 import{useInlineTeacherBoard,visualReplyProps,InlineTeacherBoardMenu}from"./InlineTeacherBoard";
-import{FriendUnifiedComposer,useCallComposerDock}from"../friends/FriendUnifiedComposer";
+import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";
 import{useFriendTextViewport}from"../friends/useFriendTextViewport";
 import {teacherCallStatusKey,teacherPresenceState} from "./teacherCallStatus";
 import{Arrow}from"../components/Arrow";
@@ -93,7 +93,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
    :intent==="continue"
     ?conversationOpening(intent,"teacher")
     :DEFAULT_TEACHER_OPENING;
- const display=useTeacherCallDisplay(),replyHints=useSuggestedReplies({language:s.targetLanguage,nativeLanguage:s.nativeLanguage,combinedTranslation:display.enabled});
+ const display=useTeacherCallDisplay(),replyHints=useSuggestedReplies({language:s.targetLanguage,nativeLanguage:s.nativeLanguage});
  const inlineBoard=useInlineTeacherBoard(!isRoleplay&&!fortuneKind&&(!course||isGuidedCourse),s.targetLanguage,isGuidedCourse);
  const visualMode=isGuidedCourse?"course":"reply";
  const visualFallback=isGuidedCourse&&course?"\n"+liveCoursePolicy(course,false):"";
@@ -102,7 +102,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
  const live=useLiveSession({pageKey:"teacher",promptRoleId:profile.id,promptMode:isRoleplay?"roleplay":isGuidedCourse?"guided-course":isReview?"review":s.teachingMode,rememberPlaybackVolume:true,protectOpening:true,recoveryCaptionScope:JSON.stringify([profile.id,s.targetLanguage,scene,p.get("lesson"),fortuneKind,grammarId]),learningFeedback:quiet,title:(fortuneKind?"命理聊聊":grammarTitle||(isReview?t("learnToday.reviewTitle"):mission?.title||scene||"口說練習"))+" · "+profile.name+" · "+s.targetLanguage,system:system+(inlineBoard.enabled?"":visualFallback)+(!isRoleplay&&!fortuneKind?TEACHER_CURRENT_FACTS:""),openingPrompt:languageDirective+"\n"+opening,languageDirective,languageDriftGuard:(text:string)=>unexpectedTeacherKorean(text,s.targetLanguage,s.nativeLanguage,isRoleplay?"immersion":s.teachingMode),voice:normalizeLiveVoice(s.voice),language:s.targetLanguage,teacherReport:false,trackSpeakingLevel:!isRoleplay,nativeLanguage:s.nativeLanguage,missions:course?.missions.map(m=>m.titleZh)||[],courseTeaching:isGuidedCourse,roleplay:isRoleplay,conversationFlow:!isRoleplay&&(intent==="continue"||s.conversationMode==="natural")&&!isGuidedCourse?"teacher":fortuneKind?"teacher":undefined,
   teacherVisual:inlineBoard.enabled?{mode:visualMode,policy:visualPolicy,fallbackPolicy:visualFallback}:undefined,
   tools:inlineBoard.tools,onToolCall:inlineBoard.onToolCall,onToolsUnavailable:inlineBoard.onToolsUnavailable,
-  onInputSpeech:replyHints.onInputSpeech,onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
+  onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
   onVisualTurnComplete:inlineBoard.finish,onRecovered:inlineBoard.recover,
   onTurnComplete:(_turn,completedTurns)=>{
    if(_turn.hasValidOutput&&_turn.output?.trim())replyHints.generate(completedTurns);
@@ -175,7 +175,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
   }
  };
  const sessionActive=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
- useAuxiliaryLiveSession(sessionActive,false,true);
+ useAuxiliaryLiveSession(sessionActive,false);
  const interruptedCaptions=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  const changeTeacher=async()=>{
   if(changingTeacher)return;
@@ -243,7 +243,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar}:TeacherCal
    {guestStarted&&!sessionActive&&live.state!=="ended"&&live.state!=="error"&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
   </div>
   {sessionActive||interruptedCaptions?<FriendCallCaptions recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} suggestionsEnabled={replyHints.enabled} translationEnabled={display.enabled} completedAssists={replyHints.assists} waitingText={t("voice:callCaptions.waitingForTeacher")} headerAccessory={guestStarted&&live.state!=="ended"&&live.state!=="error"?<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>:null} visualReply={showVisual?visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true):undefined} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
-  {(sessionActive||interruptedCaptions)&&!endingCourse&&<FriendUnifiedComposer live={live} {...composerDock.composerProps}/>}
+  {(sessionActive||interruptedCaptions)&&!endingCourse&&<LiveComposer live={live} {...composerDock.composerProps}/>}
  </section><DesktopLivePanel kind="teacher" label={profile.name} language={s.targetLanguage} turns={live.captionTurns} input={live.input} output={live.output} state={live.state} pinyinMode={s.pronunciationAidMode} teachingMode={s.teachingMode}/></div>
  {endingCourse&&course&&<TeacherLiveResults guidedCourse={isGuidedCourse} course={course} result={courseResult} finishError={finishError}/>}
  </main>{picker&&<TeacherProfilePicker onClose={()=>setPicker(false)}/>}</>

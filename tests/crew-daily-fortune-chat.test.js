@@ -43,7 +43,7 @@ test("only the daily entry substitutes translated fortune starters",()=>{
  assert.match(friend,/starters=\{\[gameRoundStarter\(/);
  assert.match(friend,/dailyFortuneStarter=dailyFortune\?t\("dailyFortuneStarter"\):undefined/);
  assert.match(friend,/shortsStarter,sceneStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter/);
- assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.match(panel,/starters\?:string\[\]/);
  assert.match(panel,/firstStarter=\{firstStarter\} starters=\{starters\}\/\>/);
  assert.match(panel,/firstStarter=\{firstStarter\} firstOnly\/\>/);

@@ -1,3 +1,4 @@
+import type {ReactNode} from "react";
 import{GeminiSetupNotice}from"../components/GeminiSetupNotice";
 import{useTranslation}from"react-i18next";
 import type{ReturnTypeOfLive}from"./types";
@@ -7,7 +8,7 @@ import "./gameVoiceCompact.css";
 
 function clock(ms:number){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 
-export function LiveControls({live,interruptLabel:customInterrupt,prominentInterrupt=false,onEnd,compact=false}:{live:ReturnTypeOfLive;interruptLabel?:string;prominentInterrupt?:boolean;onEnd?:()=>void|Promise<unknown>;compact?:boolean;/** Deprecated: compact labels now follow the UI locale. */english?:boolean}){
+export function LiveControls({live,interruptLabel:customInterrupt,prominentInterrupt=false,onEnd,compact=false,keyboard}:{live:ReturnTypeOfLive;keyboard?:ReactNode;interruptLabel?:string;prominentInterrupt?:boolean;onEnd?:()=>void|Promise<unknown>;compact?:boolean;/** Deprecated: compact labels now follow the UI locale. */english?:boolean}){
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const error=live.state==="error";
  const {t}=useTranslation(["voice","settings"]);
@@ -43,6 +44,7 @@ export function LiveControls({live,interruptLabel:customInterrupt,prominentInter
   <div className="crew-voice-dock"><div className="crew-voice-dock-main">{prominentInterrupt&&<button type="button" className="live-manual-interrupt" onClick={()=>live.interrupt()} disabled={live.state!=="speaking"} aria-label={interruptLabel}>{interruptLabel}</button>}<div className="live-callbar">
    <div className="live-timer">{clock(live.durationMs)}</div>
    <div className="live-call-actions">
+    {keyboard}
     <button className={"live-tool-btn "+(live.muted?"active":"")} onClick={live.toggleMute} disabled={live.state!=="listening"&&live.state!=="speaking"} aria-pressed={live.muted}>{live.muted?t("controls.unmute"):t("controls.mute")}</button>
     {!prominentInterrupt&&<button className="live-tool-btn" onClick={()=>live.interrupt()} disabled={live.state!=="speaking"}>{interruptLabel}</button>}
    </div>

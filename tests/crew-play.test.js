@@ -60,7 +60,12 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(app,/path="\/games\/:gameId" /);
  assert.match(app,/path="\/games\/friend-gomoku" /);
  assert.match(home,/to="\/games"/);
- assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/to:"\/games"/,"Explore must link directly to Games");
+ assert.match(read("web-spa/src/pages/homeShortcuts.ts"),/id:"games"[^\n]*to:"\/games"/);
+ assert.match(read("web-spa/src/pages/MobileHomePage.tsx"),/to="\/games" tabIndex=\{activeSlide===4\?0:-1\}/);
+ assert.match(read("web-spa/src/components/CrewFeatureMenuPanel.tsx"),/id:"games",to:"\/games"/);
+ assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/to:"\/games\?mode=friend"/);
+ assert.match(read("web-spa/src/pages/LearnHubExtras.tsx"),/to="\/games\?mode=voice"/);
+ assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/kind!=="story"&&kind!=="games"/,"Explore must not render a standalone games card");
  assert.match(game,/persistHistory:false/);
  assert.match(game,/sessionKind:"friend"/);
  assert.doesNotMatch(game,/conversationFlow:"friend"/);
@@ -330,4 +335,60 @@ test("Mystery preparation falls back after a deadline and ignores late generatio
  assert.match(page,/if\(settled\)return/);
  assert.match(page,/return\(\)=>\{active=false;clearTimer\(\)\}/);
  assert.match(page,/setMysteryStatus\("fallback"\)/);
+});
+
+
+test("game discovery distinguishes required Live voice from optional companion voice",()=>{
+ const navigation=read("web-spa/src/pages/crewNavigation.ts");
+ const hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
+ const setFor=name=>JSON.parse(navigation.match(new RegExp(name+':ReadonlySet<string>=new Set\\((\\[[^\\]]+\\])\\)'))[1]);
+ assert.deepEqual(setFor("voiceRequiredGameIds").sort(),["crazy-court","mystery","nonsense","twenty-questions"]);
+ assert.deepEqual(setFor("companionGameIds").sort(),["1a2b","connect4","friend-gomoku","gomoku","memory","number-bomb","reversi","taboo"]);
+ assert.match(hub,/if\(mode\)return required===\(mode==="voice"\)/);
+ assert.match(hub,/if\(!matchesCategory\(id\)\)return false/);
+ assert.match(hub,/recentId&&matchesCategory\(recentId\)/);
+ assert.match(hub,/gameRequiresVoice\(game.id\)/);
+});
+
+
+test("game catalog deep links select the proper section while the original all-games index remains reachable",async()=>{
+ const {stripTypeScriptTypes}=require("node:module");
+ const code=stripTypeScriptTypes(read("web-spa/src/pages/crewNavigation.ts"),{mode:"strip"});
+ const nav=await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
+ const {gameCatalogMode,gameRequiresVoice,sectionForRoute,voiceRequiredGameIds,companionGameIds}=nav;
+ assert.equal(gameCatalogMode(""),null);
+ assert.equal(gameCatalogMode("?mode=unknown"),null);
+ assert.equal(gameCatalogMode("?mode=voice"),"voice");
+ assert.equal(gameCatalogMode("?mode=friend"),"friend");
+ assert.equal(sectionForRoute("/games"),"explore");
+ assert.equal(sectionForRoute("/games","?mode=voice"),"learn");
+ assert.equal(sectionForRoute("/games","?mode=friend"),"chat");
+ for(const id of voiceRequiredGameIds){
+  assert.equal(gameRequiresVoice(id),true,id);
+  assert.equal(sectionForRoute("/games/"+id),"learn",id);
+  assert.equal(sectionForRoute("/games/"+id,"?mode=friend"),"learn",id);
+  assert.equal(companionGameIds.has(id),false,id);
+ }
+ for(const id of companionGameIds){
+  assert.equal(gameRequiresVoice(id),false,id);
+  assert.equal(sectionForRoute("/games/"+id),"chat",id);
+  assert.equal(sectionForRoute("/games/"+id,"?mode=voice"),"chat",id);
+ }
+});
+
+test("game discovery and every game card have localized copy in all UI locales",()=>{
+ const locales=JSON.parse(read("config/ui-locales.json")).locales;
+ const hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
+ assert.doesNotMatch(hub,/\bzh\?|extraLabels/);
+ const english=JSON.parse(read("web-spa/src/i18n/locales/en/home.json")).playHub;
+ for(const {code} of locales){
+  const catalog=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/home.json")).playHub;
+  for(const key of Object.keys(english.discovery))assert.ok(catalog.discovery[key]?.trim(),code+"/"+key);
+  assert.match(catalog.discovery.count,/\{\{count\}\}/);
+  for(const id of ["number-bomb","memory","nonsense","crazy-court"]){
+   assert.ok(catalog.games[id].title.trim(),code+"/"+id);
+   assert.ok(catalog.games[id].desc.trim(),code+"/"+id);
+   if(code!=="en")assert.notEqual(catalog.games[id].desc,english.games[id].desc,code+"/"+id);
+  }
+ }
 });

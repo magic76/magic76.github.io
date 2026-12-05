@@ -65,7 +65,7 @@ test("homepage deep-link uses only last active friend, never a legacy preview",(
 test("unified friend page has no old recap, welcome-back, or prior-chat voice context",()=>{
  assert.match(page,/clearLegacyFriendChats\(\)/);
  assert.match(page,/buildFriendVoiceOpening\(/);
- assert.match(page,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(page,/<LiveComposer live=\{live\}/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
  assert.doesNotMatch(page,/useVoiceTextRecap|VoiceTextRecap|voiceTextContext|voiceRecapReady|TEXT-TO-VOICE HANDOFF/);
  assert.doesNotMatch(panel,/readReturningFriendResume|returningFriendSystemHint|TextChatWelcomeBack|saveFriendResume|Previous conversation for continuity/);

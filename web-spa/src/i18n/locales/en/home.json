@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "Back to learning",
+      "backFriends": "Back to friends",
+      "speaking": "Speaking games",
+      "friends": "Play with friends",
+      "voiceIntro": "Practice speaking through live AI interaction.",
+      "friendsIntro": "Play without voice, or start an optional voice chat.",
+      "find": "Find a game",
+      "resume": "Play last game again",
+      "categories": "Game categories",
+      "all": "All",
+      "independent": "Play without voice",
+      "search": "Search games",
+      "searchPlaceholder": "Search games or activities",
+      "count": "{{count}} games",
+      "typingTag": "Typing practice · Optional AI guessing",
+      "dailyTag": "Free · Daily challenge",
+      "optionalTag": "Free play · Optional voice",
+      "liveTag": "Live voice · Text or voice input",
+      "empty": "No games found",
+      "emptyHint": "Try another keyword or show all games.",
+      "clear": "Clear search",
+      "showAll": "Show all games"
+    },
     "back": "Home",
     "heading": "Play with your Koolo Friends",
     "intro": "Pick a Koolo Friend and play board games, number puzzles, word games, or voice mysteries together.",
     "voiceRequired": "AI voice",
     "offlineOptional": "Offline · optional voice",
     "games": {
+      "number-bomb": {"title":"Number Bomb","desc":"Guess a secret number while your Koolo friend hosts."},
+      "memory": {"title":"Memory Match","desc":"Match pairs and outscore your Koolo friend."},
+      "nonsense": {"title":"Absurd News Live","desc":"150 fictional premises, two AI voices, listen or join in."},
+      "crazy-court": {"title":"Crazy Court","desc":"Three AI roles in a fictional trial. Listen or jump in."},
       "friend-gomoku": {
         "title": "Gomoku",
         "desc": "Get five in a row"

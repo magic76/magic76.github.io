@@ -124,7 +124,7 @@ test("starter is opt-in and uses the unchanged verified first-send path",()=>{
  assert.doesNotMatch(friend,/sendMessage\(shortsStarter\)|setDraft\(shortsStarter\)/);
  assert.match(friend,/starters=\{\[gameRoundStarter\(/);
  assert.match(starters,/friendStarterTopics\(speaker\)\.map\(key=>/);
- assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(friend,/<LiveComposer live=\{live\}/);
 });
 
 test("replying to the friend's question does not suggest sending that question back",async()=>{

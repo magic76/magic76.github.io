@@ -17,8 +17,23 @@ type Report={
  previousActiveUsers:number;previousChatUsers:number;
  eventUsers:EventUsers[];rows:Row[];generatedAt:string;
  journey?:JourneyCounts;retention?:RetentionSummary;
+ voiceFrequency?:number[]|null;
+ legacyVoiceFrequency?:{teacherFriend:number[]|null;guestVoice:number[]|null};
  wal?:{start:string;end:string;users:number}|null
 };
+function VoiceFrequencyDistribution({buckets}:{buckets?:number[]|null}){
+ if(buckets?.length!==5)return <p role="status">暫無完整的通話次數分布。</p>;
+ const browsers=buckets.reduce((sum,count)=>sum+count,0);
+ return <>
+  <p>有效使用：<strong>{num(browsers)} 個瀏覽器</strong> · 重複通話比例：<strong>{browsers?eventRatio(browsers-buckets[0],browsers):"—"}</strong>（至少 2 次）</p>
+  <div className="usage-funnel">
+   {buckets.map((count,i)=><div className="usage-funnel-step" key={i}>
+    <div><span>{["1 次","2 次","3–5 次","6–10 次","11 次以上"][i]}</span><strong>{num(count)} 個瀏覽器</strong></div>
+    <div className="usage-funnel-track"><span style={{width:count/Math.max(1,browsers)*100+"%"}}/></div>
+   </div>)}
+  </div>
+ </>;
+}
 export function UsageDashboardPage(){
  const[days,setDays]=useState<1|7|30>(7),[category,setCategory]=useState<Category>("all");
  const[data,setData]=useState<Report|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
@@ -61,7 +76,8 @@ return Array.from({length:days+1},(_,i)=>{
   <button type="button" aria-pressed={days===1} onClick={()=>setDays(1)}>最近 24 小時</button>
   <button type="button" aria-pressed={days===7} onClick={()=>setDays(7)}>最近 7 天</button>
   <button type="button" aria-pressed={days===30} onClick={()=>setDays(30)}>最近 30 天</button>
-  <a href="#usage-chat" className="usage-jump">歷史資料</a>
+  <a href="#legacy-voice-depth" className="usage-jump">舊資料</a>
+  <a href="#usage-chat" className="usage-jump">歷史診斷</a>
   <a href="#usage-learning" className="usage-jump">學習</a>
   <a href="#fortune-usage" className="usage-jump">命理成效</a>
   <a href="#free-quota" className="usage-jump">免費額度管理</a>
@@ -75,6 +91,11 @@ return Array.from({length:days+1},(_,i)=>{
  data&&<>
   <UsageOverviewCards data={data}/>
   <p className="usage-explain">AI 語音主指標只計新版統一事件，完成語音輸入與 AI 回應才計入；舊資料不回填。</p>
+  <section className="panel section" aria-label="語音使用深度">
+   <div className="section-head"><h2>語音使用深度</h2><small>所選期間 · 每個瀏覽器的有效通話次數</small></div>
+   <VoiceFrequencyDistribution buckets={data.voiceFrequency}/>
+   <p className="usage-explain">每次通話最多計一次有效語音互動；只計新版事件，Cloudflare 抽樣可能造成近似值。不含僅連線、鍵盤輸入或舊資料。</p>
+  </section>
   <section className="panel section" aria-label="每週有效學習瀏覽器">
    <div className="section-head"><h2>每週有效學習瀏覽器（WAL）</h2><small>最近 7 個完整台灣日期 · 不受上方期間切換影響</small></div>
    <p><strong>{data.wal?num(data.wal.users):"暫無資料"}</strong>{data.wal?` · ${data.wal.start} ～ ${data.wal.end}`:""}</p>
@@ -198,6 +219,14 @@ return Array.from({length:days+1},(_,i)=>{
     <p className="usage-explain">驗證事件不是 BYOK 使用者占比；缺少 Key 不代表聊天失敗。</p>
    </section>
   </details>
+  <section id="legacy-voice-depth" className="panel section" aria-label="舊資料：通話次數分布">
+   <div className="section-head"><h2>舊資料：通話次數分布</h2><small>所選期間 · 僅 2026/12/05 12:31（台灣時間）以前</small></div>
+   <h3>AI 老師＋AI 朋友（舊口徑）</h3>
+   <VoiceFrequencyDistribution buckets={data.legacyVoiceFrequency?.teacherFriend}/>
+   <h3>免費語音體驗（純語音舊事件）</h3>
+   <VoiceFrequencyDistribution buckets={data.legacyVoiceFrequency?.guestVoice}/>
+   <p className="usage-explain">獨立歷史統計，不計入新版語音指標。老師／朋友事件可能包含鍵盤輸入，且與免費語音事件重疊；兩組不可相加。截止於新版事件合併時間，之後的舊事件不納入。Cloudflare 抽樣可能造成近似值。</p>
+  </section>
   <details id="usage-chat" className="usage-fold panel section">
    <summary>歷史資料與聊天診斷</summary>
    <p className="usage-explain">舊口徑事件及持續收集的功能診斷，依上方期間查看；不參與新版 AI 語音指標，不是凍結的歷史快照。</p>

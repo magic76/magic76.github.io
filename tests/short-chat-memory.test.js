@@ -124,11 +124,11 @@ test("Teacher and friend keyboard use the current voice session without launchin
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
- const composer=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendUnifiedComposer.tsx"),"utf8");
+ const composer=fs.readFileSync(path.join(root,"web-spa/src/live/LiveComposer.tsx"),"utf8");
  assert.doesNotMatch(teacher,/\btextMode\b|<TeacherTextCourseChat/);
  assert.doesNotMatch(friend,/textFirst|onTextGrant/);
  assert.doesNotMatch(friend,/<TextChatPanel/);
- assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.match(hook,/textOnly:textOnly&&configRef\.current\.sessionKind==="friend"/);
  assert.doesNotMatch(composer,/live\.start\(/);
  assert.match(composer,/live\.sendText\(text,true\)/);

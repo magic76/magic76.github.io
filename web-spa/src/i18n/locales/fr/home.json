@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "Retour à l’apprentissage",
+      "backFriends": "Retour aux amis",
+      "speaking": "Jeux de conversation",
+      "friends": "Jouer avec des amis",
+      "voiceIntro": "Entraînez-vous à parler en interagissant avec une IA en direct.",
+      "friendsIntro": "Jouez sans voix ou activez la conversation vocale à tout moment.",
+      "find": "Choisir un jeu",
+      "resume": "Rejouer au dernier jeu",
+      "categories": "Catégories de jeux",
+      "all": "Tous",
+      "independent": "Jouer sans voix",
+      "search": "Rechercher des jeux",
+      "searchPlaceholder": "Rechercher des jeux ou des activités",
+      "count": "{{count}} jeux",
+      "typingTag": "Pratique écrite · Devinettes IA facultatives",
+      "dailyTag": "Gratuit · Défi quotidien",
+      "optionalTag": "Gratuit · Voix facultative",
+      "liveTag": "Voix en direct · Participez par texte ou voix",
+      "empty": "Aucun jeu trouvé",
+      "emptyHint": "Essayez un autre mot-clé ou affichez tous les jeux.",
+      "clear": "Effacer la recherche",
+      "showAll": "Afficher tous les jeux"
+    },
     "back": "Accueil",
     "heading": "À quoi jouer avec vos amis Koolo ?",
     "intro": "Choisissez un ami Koolo et jouez ensemble : jeux de plateau, défis de chiffres, jeux de mots ou mystères à voix haute.",
     "voiceRequired": "Voix IA",
     "offlineOptional": "Hors ligne · voix facultative",
     "games": {
+      "number-bomb": {"title":"Bombe numérique","desc":"Devinez le nombre secret avec les indices de votre ami IA."},
+      "memory": {"title":"Jeu de mémoire","desc":"Trouvez les paires et défiez votre ami IA."},
+      "nonsense": {"title":"Infos absurdes en direct","desc":"150 situations fictives, deux voix IA ; écoutez ou participez."},
+      "crazy-court": {"title":"Tribunal loufoque","desc":"Trois rôles IA dans un procès fictif ; écoutez ou participez."},
       "friend-gomoku": {
         "title": "Gomoku",
         "desc": "Alignez cinq pions"

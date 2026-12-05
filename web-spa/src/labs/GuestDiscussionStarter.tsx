@@ -9,7 +9,7 @@ import {guestStartDeadline} from "../live/guestMicRetry";
 
 type Phase="checking"|"ready"|"login"|"exhausted"|"full"|"unavailable";
 export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boolean;onBusy:(value:boolean)=>void;onGrant:(grant:GuestDiscussionGrant,ctx:AudioContext)=>Promise<void>}){
- const {t}=useTranslation("common");
+ const {t}=useTranslation(["common","lesson"]);
  const [phase,setPhase]=useState<Phase>("checking");
  const [siteKey,setSiteKey]=useState("");
  const [member,setMember]=useState(false);
@@ -74,30 +74,30 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
     if(data.code==="ALREADY_USED"){setPhase("exhausted");setRemaining(0)}
     else if(data.code==="DAILY_LIMIT")setPhase("full");
     else if(data.code==="SIGNIN_REQUIRED")setPhase("login");
-    else setNotice("暫時無法開始，請重新驗證後再試。");
+    else setNotice(t("lesson:aiTalk.guestStartFail"));
     return;
    }
    if(data.seconds!==180||typeof data.model!=="string"||typeof data.token!=="string"||typeof data.partnerToken!=="string"||!data.token||!data.partnerToken||data.token===data.partnerToken||!Number.isFinite(Date.parse(data.expiresAt))||!Number.isFinite(Date.parse(data.issuedAt))||Date.parse(data.expiresAt)-Date.parse(data.issuedAt)!==190000||Boolean(data.member)!==member)throw Error("Invalid paired grant");
    invalidateGuestTrialConfig();
    window.dispatchEvent(new Event("crew:guest-trial-used"));
    handedOff=true;await onGrant(data as GuestDiscussionGrant,ctx);
-  }catch{if(alive.current)setNotice("無法開始對談，請確認網路或稍後再試。")}
+  }catch{if(alive.current)setNotice(t("lesson:aiTalk.guestNetwork"))}
   finally{
    if(!handedOff&&ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});
    pending.current=null;
    if(alive.current){setBusy(false);onBusy(false)}
   }
  }
- return <section className="ai-talk-guest-start" aria-label="語音對談">
-  {phase!=="exhausted"&&phase!=="full"&&<><strong>語音對談 · 最多 3 分鐘</strong>
-  <p>與 AI 老師和朋友共用每日語音額度，每場扣 1 次。字幕翻譯使用每日文字額度。</p>
+ return <section className="ai-talk-guest-start" aria-label={t("lesson:aiTalk.guestLabel")}>
+  {phase!=="exhausted"&&phase!=="full"&&<><strong>{t("lesson:aiTalk.guestTitle")}</strong>
+  <p>{t("lesson:aiTalk.guestQuota")}</p>
   {remaining!==null&&<p>{t(member?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit})}</p>}</>}
-  {phase==="checking"&&<p role="status">確認使用狀態…</p>}
-  {phase==="ready"&&<><button className="btn ai-talk-start" type="button" disabled={disabled||busy} onClick={()=>void begin()}>{busy?"正在準備…":"加入討論"}</button>{requested&&<div ref={host} aria-label="Turnstile verification"/>}</>}
-  {phase==="login"&&<p role="status">請先<Link to="/account">登入會員</Link>後開始。</p>}
+  {phase==="checking"&&<p role="status">{t("lesson:aiTalk.guestChecking")}</p>}
+  {phase==="ready"&&<><button className="btn ai-talk-start" type="button" disabled={disabled||busy} onClick={()=>void begin()}>{busy?t("lesson:aiTalk.guestPreparing"):t("lesson:aiTalk.join")}</button>{requested&&<div ref={host} aria-label={t("lesson:aiTalk.guestVerify")}/>}</>}
+  {phase==="login"&&<p role="status"><Link to="/account">{t("lesson:aiTalk.guestLogin")}</Link></p>}
   {(phase==="exhausted"||phase==="full")&&<GuestVoiceLimitNotice phase={phase} member={member} dailyQuota limit={limit}/>}
-  {phase==="unavailable"&&<p role="status">語音對談目前無法使用。</p>}
-  {(phase==="unavailable"||phase==="full"||phase==="exhausted")&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>{invalidateGuestTrialConfig();setPhase("checking");setRefresh(n=>n+1)}}>重新檢查額度</button>}
+  {phase==="unavailable"&&<p role="status">{t("lesson:aiTalk.guestUnavailable")}</p>}
+  {(phase==="unavailable"||phase==="full"||phase==="exhausted")&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>{invalidateGuestTrialConfig();setPhase("checking");setRefresh(n=>n+1)}}>{t("lesson:aiTalk.guestRefresh")}</button>}
   {notice&&<p role="status">{notice}</p>}
   {(phase==="exhausted"||phase==="full"||phase==="unavailable")&&<Link className="btn secondary" to="/account?returnTo=%2Flab%2Fai-talk#settings-gemini">{t("auth.byokSetup")}</Link>}
  </section>;

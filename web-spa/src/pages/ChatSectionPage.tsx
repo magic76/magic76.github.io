@@ -20,7 +20,7 @@ const copy:PageCopy={
   hero:{title:"找一位 Koolo Friend",desc:"認識 16 位不同個性的朋友，選擇你想說的語言。",to:"/chat",icon:"chat",tag:"自然聊天"},
   items:[
    {title:"朋友動態 Shorts",desc:"先看看今天發生什麼，再決定要不要聊天。",to:"/teacher/shorts",icon:"image"},
-   {title:"和朋友玩遊戲",desc:"用互動遊戲找話題，不必先想好要說什麼。",to:"/games",icon:"play"},
+   {title:"和朋友玩遊戲",desc:"用互動遊戲找話題，不必先想好要說什麼。",to:"/games?mode=friend",icon:"play"},
    {title:"朋友話題與記憶",desc:"管理朋友記住的話題與隱私設定。",to:"/settings#memory-settings",icon:"history"}
   ]
  };
@@ -29,7 +29,7 @@ const englishCopy:PageCopy={
   hero:{title:"Meet your Koolo Friends",desc:"Sixteen personalities. Pick a friend and the language you want to speak.",to:"/chat",icon:"chat",tag:"Just talk"},
   items:[
    {title:"Friends' Shorts",desc:"See what happened today before you decide whether to chat.",to:"/teacher/shorts",icon:"image"},
-   {title:"Play together",desc:"Find conversation starters through interactive games.",to:"/games",icon:"play"},
+   {title:"Play together",desc:"Find conversation starters through interactive games.",to:"/games?mode=friend",icon:"play"},
    {title:"Friend memories",desc:"Control remembered topics and privacy preferences.",to:"/settings#memory-settings",icon:"history"}
   ]
  };

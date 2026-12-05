@@ -23,7 +23,7 @@ test("Friend text is ephemeral, Teacher course transcripts still restore",()=>{
  writeSessionTranscript("teacher:course:daily_u1_l1",exchange,store);
  assert.deepEqual(Array.from(readSessionTranscript("teacher:course:daily_u1_l1",store),m=>m.text),["Hello","Hi!"]);
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx"),panel=read("web-spa/src/live/TextChatPanel.tsx");
- assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.match(panel,/if\(!isFriend\)writeSessionTranscript\(sessionScope,complete\)/);
  assert.doesNotMatch(panel,/saveFriendResume|Previous conversation for continuity|TextChatWelcomeBack/);
 });

@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "Volver a aprender",
+      "backFriends": "Volver a amigos",
+      "speaking": "Juegos de conversación",
+      "friends": "Jugar con amigos",
+      "voiceIntro": "Practica la expresión oral interactuando con IA en directo.",
+      "friendsIntro": "Juega sin voz o activa el chat de voz cuando quieras.",
+      "find": "Elegir un juego",
+      "resume": "Volver a jugar al último juego",
+      "categories": "Categorías de juegos",
+      "all": "Todos",
+      "independent": "Jugar sin voz",
+      "search": "Buscar juegos",
+      "searchPlaceholder": "Buscar juegos o actividades",
+      "count": "{{count}} juegos",
+      "typingTag": "Práctica escrita · Adivinanzas con IA opcionales",
+      "dailyTag": "Gratis · Reto diario",
+      "optionalTag": "Gratis · Voz opcional",
+      "liveTag": "Voz en directo · Participa por texto o voz",
+      "empty": "No se encontraron juegos",
+      "emptyHint": "Prueba otra palabra o muestra todos los juegos.",
+      "clear": "Borrar búsqueda",
+      "showAll": "Mostrar todos los juegos"
+    },
     "back": "Inicio",
     "heading": "¿A qué jugamos con tus amigos Koolo?",
     "intro": "Elige a un amigo Koolo y jueguen juntos a juegos de mesa, retos de números, juegos de palabras o misterios por voz.",
     "voiceRequired": "Voz de IA",
     "offlineOptional": "Sin conexión · voz opcional",
     "games": {
+      "number-bomb": {"title":"Bomba numérica","desc":"Adivina el número secreto con las pistas de tu amigo IA."},
+      "memory": {"title":"Juego de memoria","desc":"Encuentra parejas y supera a tu amigo IA."},
+      "nonsense": {"title":"Noticias absurdas en directo","desc":"150 situaciones ficticias, dos voces de IA; escucha o participa."},
+      "crazy-court": {"title":"Tribunal disparatado","desc":"Tres personajes IA en un juicio ficticio; escucha o participa."},
       "friend-gomoku": {
         "title": "Cinco en raya",
         "desc": "Consigue cinco fichas seguidas"

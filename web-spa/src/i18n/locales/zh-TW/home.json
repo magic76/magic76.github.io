@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "返回學習",
+      "backFriends": "返回朋友",
+      "speaking": "趣味口說",
+      "friends": "和朋友一起玩",
+      "voiceIntro": "透過 AI 語音互動練習表達。",
+      "friendsIntro": "不用開啟語音也能玩；想聊天時再開啟語音陪玩。",
+      "find": "選擇遊戲",
+      "resume": "再玩上次的遊戲",
+      "categories": "遊戲分類",
+      "all": "全部",
+      "independent": "可獨立遊玩",
+      "search": "搜尋遊戲",
+      "searchPlaceholder": "搜尋遊戲名稱或玩法",
+      "count": "找到 {{count}} 款遊戲",
+      "typingTag": "打字練習 · 可開 AI 猜詞",
+      "dailyTag": "免費遊玩 · 每日同題",
+      "optionalTag": "免費玩 · 語音陪玩可選",
+      "liveTag": "Live 語音 · 文字或語音插話",
+      "empty": "沒有找到符合的遊戲",
+      "emptyHint": "換個關鍵字，或查看全部遊戲。",
+      "clear": "清除搜尋",
+      "showAll": "顯示全部遊戲"
+    },
     "back": "首頁",
     "heading": "今天和朋友玩什麼？",
     "intro": "選一位 Koolo 朋友，一起下棋、猜數字、玩文字遊戲，或用語音解謎。",
     "voiceRequired": "AI 語音",
     "offlineOptional": "離線可玩 · 語音選用",
     "games": {
+      "number-bomb": {"title":"終極密碼","desc":"你來猜數字，AI 朋友當主持人公布提示。"},
+      "memory": {"title":"翻牌記憶","desc":"翻牌找相同圖案，挑戰朋友的記憶力。"},
+      "nonsense": {"title":"荒謬新聞直播","desc":"AI 主播與現場記者即興播報，可旁聽或插話。"},
+      "crazy-court": {"title":"荒謬法庭","desc":"選擇立場、提出證據，AI 法官與雙方律師即興辯論。"},
       "friend-gomoku": {
         "title": "五子棋",
         "desc": "經典五連線對決"

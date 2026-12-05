@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "Kembali ke belajar",
+      "backFriends": "Kembali ke teman",
+      "speaking": "Gim latihan berbicara",
+      "friends": "Bermain bersama teman",
+      "voiceIntro": "Latih kemampuan berbicara lewat interaksi suara AI langsung.",
+      "friendsIntro": "Bermain tanpa suara atau aktifkan obrolan suara kapan saja.",
+      "find": "Pilih gim",
+      "resume": "Mainkan lagi gim terakhir",
+      "categories": "Kategori gim",
+      "all": "Semua",
+      "independent": "Bermain tanpa suara",
+      "search": "Cari gim",
+      "searchPlaceholder": "Cari gim atau aktivitas",
+      "count": "{{count}} gim",
+      "typingTag": "Latihan mengetik · Tebakan AI opsional",
+      "dailyTag": "Gratis · Tantangan harian",
+      "optionalTag": "Gratis · Suara opsional",
+      "liveTag": "Suara langsung · Ikut lewat teks atau suara",
+      "empty": "Gim tidak ditemukan",
+      "emptyHint": "Coba kata kunci lain atau tampilkan semua gim.",
+      "clear": "Hapus pencarian",
+      "showAll": "Tampilkan semua gim"
+    },
     "back": "Beranda",
     "heading": "Mau main apa bersama teman Koolo?",
     "intro": "Pilih teman Koolo dan main bersama: permainan papan, tebak angka, permainan kata, atau misteri lewat suara.",
     "voiceRequired": "Suara AI",
     "offlineOptional": "Offline · suara opsional",
     "games": {
+      "number-bomb": {"title":"Bom angka","desc":"Tebak angka rahasia dengan petunjuk teman AI."},
+      "memory": {"title":"Permainan memori","desc":"Cocokkan kartu dan kalahkan teman AI."},
+      "nonsense": {"title":"Berita absurd langsung","desc":"150 situasi fiktif, dua suara AI; dengarkan atau ikut serta."},
+      "crazy-court": {"title":"Pengadilan kocak","desc":"Tiga peran AI dalam sidang fiktif; dengarkan atau ikut serta."},
       "friend-gomoku": {
         "title": "Gomoku",
         "desc": "Susun lima batu sebaris"
