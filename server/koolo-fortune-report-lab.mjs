@@ -13,6 +13,9 @@ const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new 
 const nowSec=()=>Math.floor(Date.now()/1000);
 const taipeiStart=n=>Math.floor((n+28800)/86400)*86400-28800;
 const BOOK28_MODEL="gemini-4-hydrogen";
+// The owner explicitly authorized paid-key use only for the administrator book28 lab.
+const labKey=(env,book28)=>book28?env?.KOOLO_PAID_GEMINI_KEY:env?.KOOLO_FORTUNE_LAB_GEMINI_KEY;
+const validLabKey=key=>typeof key==="string"&&key.trim().length>=15;
 const modelName=env=>/^gemini-[a-zA-Z0-9.-]{2,55}$/.test(env?.KOOLO_FORTUNE_LAB_MODEL||"gemini-3.5-flash")?
  env?.KOOLO_FORTUNE_LAB_MODEL||"gemini-3.5-flash":null;
 async function owner({request,env,verifyAdmin},method){
@@ -144,8 +147,6 @@ export async function labPost(ctx){
  if(ctx.request.headers.get("Origin")!==new URL(ctx.request.url).origin)return reply({error:"BAD_ORIGIN"},403);
  if(!(ctx.request.headers.get("Content-Type")||"").toLowerCase().startsWith("application/json"))return reply({error:"BAD_CONTENT_TYPE"},415);
  if(Number(ctx.request.headers.get("Content-Length")||0)>7000)return reply({error:"TOO_LARGE"},413);
- const key=ctx.env?.KOOLO_FORTUNE_LAB_GEMINI_KEY;
- if(typeof key!=="string"||key.length<15)return reply({error:"AI_NOT_CONFIGURED"},503);
  let payload;try{
   const raw=await ctx.request.text();
   if(raw.length>7000)return reply({error:"TOO_LARGE"},413);
@@ -153,11 +154,11 @@ export async function labPost(ctx){
  }catch{return reply({error:"BAD_JSON"},400)}
  if(payload?.action==="advance"){
   if(!UUID.test(payload?.reportId||""))return reply({error:"NOT_FOUND"},404);
-  return advanceLabReport(a,ctx,String(payload.reportId),key);
+  return advanceLabReport(a,ctx,String(payload.reportId));
  }
  const book28=payload?.pipeline==="book28";
- const model=book28?BOOK28_MODEL:modelName(ctx.env);
- if(!model)return reply({error:"AI_NOT_CONFIGURED"},503);
+ const key=labKey(ctx.env,book28),model=book28?BOOK28_MODEL:modelName(ctx.env);
+ if(!validLabKey(key)||!model)return reply({error:"AI_NOT_CONFIGURED"},503);
  const facts=book28?normalizeBook28Facts(payload?.facts):normalizeLabFacts(payload?.facts);
  if(!facts||!UUID.test(payload?.requestId||""))return reply({error:"INVALID_CHART"},400);
  const incremental=book28||payload?.pipeline==="chapters";
@@ -239,7 +240,7 @@ export async function labPost(ctx){
 
 
 /** Resume a checkpointed report by owner-scoped ID, with a compare-and-swap lease. */
-async function advanceLabReport(a,ctx,id,key){
+async function advanceLabReport(a,ctx,id){
  const query="SELECT id,status,created_at,model,content_json,prompt_tokens,output_tokens FROM koolo_fortune_lab_reports WHERE id=? AND user_id=? LIMIT 1";
  const load=()=>a.db.prepare(query).bind(id,a.userId).first();
  let row;try{row=await load()}catch{return reply({error:"UNAVAILABLE"},503)}
@@ -249,8 +250,9 @@ async function advanceLabReport(a,ctx,id,key){
  let progress=parseProgress(row);
  if(!progress)return reply({error:"RESUME_REQUIRES_CHART",id},409);
  // Select by the persisted pipeline, never by the previous row model or client input.
- const model=progress.version===BOOK28_PROGRESS?BOOK28_MODEL:modelName(ctx.env);
- if(!model)return reply({error:"AI_NOT_CONFIGURED"},503);
+ const book28=progress.version===BOOK28_PROGRESS;
+ const key=labKey(ctx.env,book28),model=book28?BOOK28_MODEL:modelName(ctx.env);
+ if(!validLabKey(key)||!model)return reply({error:"AI_NOT_CONFIGURED"},503);
  if(row.status==="failed"){
   const now=nowSec();
   let claim;
@@ -269,7 +271,7 @@ async function advanceLabReport(a,ctx,id,key){
  if(row.status!=="generating")return reply({error:"REPORT_INVALID"},409);
  if(progress.lease&&Number(progress.lease.until)>Date.now())
   return reply({report:rowSummary(row)},202);
- const parts=reportParts(progress),book28=progress.version===BOOK28_PROGRESS;
+ const parts=reportParts(progress);
  const batch=parts.filter(k=>typeof progress.chapters[k]!=="string").slice(0,book28?3:1);
  if(!batch.length)return reply({error:"REPORT_INVALID"},409);
  const token=crypto.randomUUID();

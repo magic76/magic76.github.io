@@ -16,6 +16,7 @@ const facts={
 };
 const env=(db,fetcher)=>({CREW_AUTH_DB:db,
  KOOLO_FORTUNE_LAB_GEMINI_KEY:"private-test-key-long-enough",
+ KOOLO_PAID_GEMINI_KEY:"paid-fixture-key-long-enough",
  KOOLO_FORTUNE_LAB_MODEL:"gemini-3.5-flash",
  FORTUNE_LAB_TEST_FETCH:fetcher});
 const req=(body)=>new Request("https://koolo.app/api/fortune/report-lab",{
@@ -353,7 +354,7 @@ test("personal 28-page pipeline checkpoints all 25 pages, resumes, and opens wit
  const db=database(),calls=[];let fail=true,repairP09=false;
  const ai=async(url,options)=>{
   assert.match(url,/\/models\/gemini-4-hydrogen:generateContent$/);
-  assert.equal(options.headers["x-goog-api-key"],"private-test-key-long-enough");
+  assert.equal(options.headers["x-goog-api-key"],"paid-fixture-key-long-enough");
   const request=JSON.parse(options.body);
   assert.equal(request.generationConfig.thinkingConfig.thinkingLevel,"LOW");
   assert.equal(Object.hasOwn(request.generationConfig,"temperature"),false);
@@ -563,4 +564,60 @@ test("internal Hydrogen backs off on 503, honors Retry-After and stays on the se
    assert.equal(calls,1,"never retry a permanent error or beyond the chapter budget");
   }
  }finally{t.mock.timers.reset()}
+});
+
+test("book28 uses only the paid credential; missing paid key fails closed and legacy keeps its own key",async()=>{
+ const db=database();
+ const fullFacts={...facts,luckPillars:[{ganZhi:"庚午",startYear:YEAR-2,endYear:YEAR+7}],
+  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,cycle=((year-4)%60+60)%60;return {year,ganZhi:"甲乙丙丁戊己庚辛壬癸"[cycle%10]+"子丑寅卯辰巳午未申酉戌亥"[cycle%12],themes:["學習"],luckPillar:"庚午",stemTenGod:"正印"}})};
+ const create={requestId:UUID,facts:fullFacts,pipeline:"book28"};
+ let calls=0;
+ const ai=async(_url,opt)=>{
+  calls++;assert.equal(opt.headers["x-goog-api-key"],"paid-fixture-key-long-enough");
+  const prompt=JSON.parse(opt.body).contents[0].parts[0].text;
+  const part=BOOK28_PARTS.find(p=>prompt.includes("本次僅撰寫："+p+"。"));
+  const text=("你在安排工作時可能會優先理解目標與分工，遇到新的選擇則傾向先整理手上的資源，再與其他人協調做法。").repeat(4)+part;
+  return new Response(JSON.stringify({candidates:[{content:{parts:[{text}]},finishReason:"STOP"}]}));
+ };
+ const run=(body,extra={},admin=true,d=db,fetcher=ai)=>labPost({request:req(body),env:{...env(d,fetcher),...extra},verifyAdmin:async()=>admin});
+ const missing=await run(create,{KOOLO_PAID_GEMINI_KEY:""});
+ assert.equal(missing.status,503);assert.equal((await missing.json()).error,"AI_NOT_CONFIGURED");assert.equal(db.row,null);
+ assert.equal((await run(create,{},false)).status,404);assert.equal(calls,0);
+ const started=await run(create,{KOOLO_FORTUNE_LAB_GEMINI_KEY:""});
+ assert.equal(started.status,202);
+ const id=(await started.json()).report.id,advance={action:"advance",reportId:id,pipeline:"chapters"};
+ const before=db.row.content_json;
+ assert.equal((await run(advance,{KOOLO_PAID_GEMINI_KEY:undefined})).status,503);
+ assert.equal(db.row.content_json,before);assert.equal(calls,0);
+ const resumed=await run(advance,{KOOLO_FORTUNE_LAB_GEMINI_KEY:""});
+ assert.equal(resumed.status,202);assert.equal((await resumed.json()).report.progress.completed,3);assert.equal(calls,3);
+ const legacy=database(),legacyCalls=[];
+ const legacyAI=async(url,opt)=>{
+  assert.equal(opt.headers["x-goog-api-key"],"private-test-key-long-enough");
+  legacyCalls.push(url);return provider()(url,opt);
+ };
+ const old=await run({requestId:UUID,facts,pipeline:"chapters"},{KOOLO_PAID_GEMINI_KEY:""},true,legacy,legacyAI);
+ assert.equal(old.status,202);
+ const oldId=(await old.json()).report.id;
+ assert.equal((await run({action:"advance",reportId:oldId,pipeline:"book28"},{KOOLO_PAID_GEMINI_KEY:""},true,legacy,legacyAI)).status,202);
+ assert.equal(legacyCalls.length,1);
+});
+
+test("Hydrogen 429 diagnostics use fixed quota categories and numeric retry delay, not provider text",async t=>{
+ const normalized=normalizeBook28Facts({...facts,luckPillars:[{ganZhi:"庚午",startYear:YEAR-2,endYear:YEAR+7}],
+  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,cycle=((year-4)%60+60)%60;return {year,ganZhi:"甲乙丙丁戊己庚辛壬癸"[cycle%10]+"子丑寅卯辰巳午未申酉戌亥"[cycle%12],themes:["學習"],luckPillar:"庚午",stemTenGod:"正印"}})});
+ const logs=[];
+ t.mock.method(console,"warn",(...args)=>logs.push(args));
+ const payload={error:{message:"private-project-id private-prompt",details:[
+  {"@type":"type.googleapis.com/google.rpc.QuotaFailure",violations:[
+   {quotaId:"GenerateRequestsPerMinutePerProjectPerModel",quotaDimensions:{project:"private-project-id"}},
+   {quotaMetric:"generativelanguage.googleapis.com/generate_content_paid_tier_input_token_count",quotaId:"GenerateContentPaidTierInputTokensPerMinutePerModel"},
+   {quotaId:"GenerateRequestsPerDayPerProjectPerModel"}
+  ]},
+  {"@type":"type.googleapis.com/google.rpc.RetryInfo",retryDelay:"12.5s"}
+ ]}};
+ await assert.rejects(generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},fetcher:async()=>new Response(JSON.stringify(payload),{status:429,headers:{"Retry-After":"10"}})}),/UPSTREAM_429/);
+ assert.equal(logs.length,1);
+ assert.deepEqual(JSON.parse(logs[0][1]),{part:"p08",model:"gemini-4-hydrogen",status:429,categories:["RPD","RPM","TPM"],retrySeconds:13});
+ assert.doesNotMatch(JSON.stringify(logs),/private-project-id|private-prompt|only-test-key|GenerateRequests/);
 });

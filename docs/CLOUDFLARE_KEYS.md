@@ -95,7 +95,7 @@ Crew Video Lab 使用同一個 `crew-guest-trial` Worker 的 `GEMINI_GUEST_API_K
 
 ### 付費 AI 專用憑證
 
-`KOOLO_PAID_GEMINI_KEY`：伺服器端加密 Secret，供已授權的顧客付費 AI workload 使用；`server/koolo-paid-book.mjs` 讀取此名稱。依 [AGENTS.md](../AGENTS.md) 使用獨立 billed Google Cloud project，與訪客和 BYOK 憑證隔離；缺少時 fail closed。只設定於實際需要的 runtime，不能使用 `VITE_*` 或公開到瀏覽器。是否正式已設定、實際支付與生成成功須另外驗證。不得從本手冊推論付費語音或公開 checkout 已開放。
+`KOOLO_PAID_GEMINI_KEY`：伺服器端加密 Secret，供已授權的顧客付費 AI workload 使用；`server/koolo-paid-book.mjs` 讀取此名稱；經專案所有者明確授權，`server/koolo-fortune-report-lab.mjs` 的管理員 NT$99 book28 生成與續傳也使用此 Secret，舊版 lab 保留原憑證。依 [AGENTS.md](../AGENTS.md) 使用獨立 billed Google Cloud project，與訪客和 BYOK 憑證隔離；缺少時 fail closed。只設定於實際需要的 runtime，不能使用 `VITE_*` 或公開到瀏覽器。是否正式已設定、實際支付與生成成功須另外驗證。不得從本手冊推論付費語音或公開 checkout 已開放。
 
 | 名稱 | 類型 | 用途 |
 | --- | --- | --- |
