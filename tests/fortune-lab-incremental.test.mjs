@@ -451,6 +451,7 @@ test("book28 runs exactly three provider calls in parallel, saves early chapters
   await until(()=>releases.size===3);
   assert.deepEqual(calls,["p03","p04","p05"]);
   const lease=JSON.parse(db.row.content_json).lease;
+  assert.ok(lease.until-Date.now()>85000&&lease.until-Date.now()<=90000,"book28 lease covers the 60s provider budget");
   releases.get("p04")();
   await until(()=>Boolean(JSON.parse(db.row.content_json).chapters.p04));
   const intermediate=JSON.parse(db.row.content_json);
@@ -480,4 +481,46 @@ test("book28 runs exactly three provider calls in parallel, saves early chapters
  const restored=JSON.parse(db.row.content_json);
  assert.equal(restored.chapters.p04,saved.chapters.p04);assert.equal(restored.chapters.p03,saved.chapters.p03);
  assert.equal((await next.json()).report.progress.completed,5);
+});
+
+test("internal Hydrogen can finish after the old deadline but still aborts at 60 seconds; other callers retain 28 seconds",async t=>{
+ const normalized=normalizeBook28Facts({...facts,luckPillars:[{ganZhi:"庚午",startYear:YEAR-2,endYear:YEAR+7}],
+  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,cycle=((year-4)%60+60)%60;return {year,ganZhi:"甲乙丙丁戊己庚辛壬癸"[cycle%10]+"子丑寅卯辰巳午未申酉戌亥"[cycle%12],themes:["學習"],luckPillar:"庚午",stemTenGod:"正印"}})});
+ const valid=("你在安排工作時可能會優先理解目標與分工，遇到新的選擇則傾向先整理手上的資源，再與其他人協調做法。").repeat(4);
+ const body={candidates:[{content:{parts:[{text:valid}]},finishReason:"STOP"}]};
+ t.mock.timers.enable({apis:["setTimeout","Date"]});
+ try{
+  let signal;
+  const slow=generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},
+   fetcher:async(_url,opt)=>{
+    signal=opt.signal;
+    return new Promise((resolve,reject)=>{
+     signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true});
+     setTimeout(()=>resolve(new Response(JSON.stringify(body))),35000);
+    });
+   }});
+  t.mock.timers.tick(35000);
+  assert.equal((await slow).text,valid);assert.equal(signal.aborted,false);
+  const stalled=async(_url,opt)=>new Promise((_,reject)=>opt.signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true}));
+  const extended=generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},fetcher:stalled});
+  const rejected=assert.rejects(extended,/UPSTREAM_TIMEOUT/);
+  t.mock.timers.tick(60000);await rejected;
+  const ordinary=generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-4-hydrogen",fetcher:stalled});
+  const ordinaryRejected=assert.rejects(ordinary,/UPSTREAM_TIMEOUT/);
+  t.mock.timers.tick(28000);await ordinaryRejected;
+ }finally{t.mock.timers.reset()}
+});
+
+test("Hydrogen deadline also aborts stalled response body reading",async t=>{
+ const normalized=normalizeBook28Facts({...facts,luckPillars:[{ganZhi:"庚午",startYear:YEAR-2,endYear:YEAR+7}],
+  annual:Array.from({length:5},(_,i)=>{const year=YEAR+i,cycle=((year-4)%60+60)%60;return {year,ganZhi:"甲乙丙丁戊己庚辛壬癸"[cycle%10]+"子丑寅卯辰巳午未申酉戌亥"[cycle%12],themes:["學習"],luckPillar:"庚午",stemTenGod:"正印"}})});
+ t.mock.timers.enable({apis:["setTimeout","Date"]});
+ try{
+  let reading=false;
+  const result=generateLabPart(normalized,"p08",{key:"only-test-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},
+   fetcher:async(_url,opt)=>({ok:true,status:200,headers:new Headers(),json:()=>{reading=true;return new Promise((_,reject)=>opt.signal.addEventListener("abort",()=>reject(Error("aborted")),{once:true}))}})});
+  const rejected=assert.rejects(result,/UPSTREAM_TIMEOUT/);
+  await Promise.resolve();assert.equal(reading,true);
+  t.mock.timers.tick(60000);await rejected;
+ }finally{t.mock.timers.reset()}
 });
