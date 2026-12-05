@@ -1,4 +1,4 @@
-import { newebpayConfig, encryptTradeInfo, tradeSha, readPaymentReceipt, queryCheckValue, verifyQueryResult } from "./koolo-newebpay-payment.mjs";
+import { newebpayConfig, buildMpgCheckout, readPaymentReceipt, queryCheckValue, verifyQueryResult } from "./koolo-newebpay-payment.mjs";
 import { paymentTestOwner, paymentTestFormFields, paymentTestEscape as esc } from "./koolo-ecpay-live-test.mjs";
 
 const HOST = "https://koolo.app";
@@ -6,7 +6,6 @@ const PAGE = "/admin/payment-test?provider=newebpay";
 const NOTIFY = HOST + "/api/fortune/newebpay/live-test-notify";
 const RETURN = HOST + "/api/fortune/newebpay/live-test-return";
 const GATEWAY = "https://core.newebpay.com";
-const VERSION = "2.3";
 const AMOUNT = 10;
 // Keep LINEPAY receipts valid for previously issued orders.
 const PAYMENT_TYPES = ["CREDIT", "LINEPAY", "APPLEPAY", "ANDROIDPAY", "SAMSUNGPAY"];
@@ -28,16 +27,7 @@ function config(env) {
 }
 export async function checkoutFields(c, orderNo, timestamp = now()) {
   if (!c.ready || c.environment !== "production" || !ORDER.test(orderNo)) throw new Error("INVALID_LIVE_ORDER");
-  // Explicit immediate methods only; actual visibility still depends on merchant approval and device.
-  const input = new URLSearchParams({
-    MerchantID: c.merchant, RespondType: "JSON", TimeStamp: String(timestamp), Version: VERSION,
-    MerchantOrderNo: orderNo, Amt: String(AMOUNT), ItemDesc: "Koolo payment verification",
-    TradeLimit: "600", NotifyURL: NOTIFY, ReturnURL: RETURN, ClientBackURL: HOST + PAGE,
-    CREDIT: "1", APPLEPAY: "1", ANDROIDPAY: "1", LINEPAY: "0",
-    SAMSUNGPAY: "1", WEBATM: "0", VACC: "0", CVS: "0", BARCODE: "0", CVSCOM: "0", InstFlag: "0"
-  });
-  const TradeInfo = await encryptTradeInfo(input.toString(), c);
-  return { MerchantID: c.merchant, TradeInfo, TradeSha: await tradeSha(TradeInfo, c), Version: VERSION };
+  return buildMpgCheckout(c,{orderNo,amount:AMOUNT,itemDesc:"Koolo payment verification",notifyURL:NOTIFY,returnURL:RETURN,clientBackURL:HOST+PAGE,timestamp});
 }
 export async function newebpayTestPage(ctx) {
   const a = await paymentTestOwner(ctx);

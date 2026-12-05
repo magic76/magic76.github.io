@@ -15,3 +15,9 @@
 6. 客服 cs@koolo.app；正式交期、保存期限、經營者資訊、收據/發票、付款及退款條款須上線前確認。數位商品不可一律宣稱不退款，適用法定解除權例外須事前告知及取得同意。參考 https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=J0170012 。
 
 以上不是已啟用的結帳、付費權益或正式生成 API。須完成 exact-head CI、部署及端到端驗收，且取得 owner 上線核准。
+
+## P2 訂單核心（隔離驗收）
+- `server/koolo-newebpay-orders.mjs` 使用既有 0092 訂單及付款事件表，原子 batch 驗章入帳，保留實際商品價格與帳號，付款及交付分開。`KP` 加完整 UUID 的 26 位 base32 編碼，不截斷 ID；與 `KN` 管理員驗證單隔離。
+- 共用既有 MPG 加密／付款方式。尚無正式商品 catalog、product-notify 或 product-return 路由，不能對外或對管理員發出新商品付款表單。僅限記憶體 SQLite 測試；不得使用正式 D1 測試。
+- 現有 schema 未保存每筆商店代號，產品核心假設單一固定商店；正式開通前要確認商店綁定與輪替政策（如需要欄位，先取得 owner DB 範圍核准）。付款前須完成命書命盤快照/交付重試、實際售價、付款協定驗收及 owner 核准。不使用測試金額作為商品定價。
+- 測試 `node --test tests/koolo-newebpay-orders.test.mjs tests/koolo-newebpay-payment.test.mjs`：真實 SQLite 交易、偽造通知、重複/跨訂單交易、退款後重放、事件寫入失敗回滾、既有驗證金流回歸。沒有新增 DB schema、Worker、secret、route 或排程。回退為 revert PR。
