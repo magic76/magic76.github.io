@@ -132,7 +132,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall}),
   };
  };
- const replyHints=useSuggestedReplies({allowed:true,language,nativeLanguage});
+ const replyHints=useSuggestedReplies({allowed:true,language,nativeLanguage:friendNativeLanguage});
  // Direct Web Audio avoids Bluetooth distortion; keep mic capture.
  const separatePlayback=false;
  const live=useLiveSession({
