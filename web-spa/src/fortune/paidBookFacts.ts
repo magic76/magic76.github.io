@@ -3,7 +3,6 @@ import type {FortuneMode} from "./types";
 const TAIPEI_OFFSET=8*60*60*1000;
 const number=(value:unknown)=>Number.isFinite(Number(value))?Number(value):0;
 const SIGNS=["Aries 牡羊","Taurus 金牛","Gemini 雙子","Cancer 巨蟹","Leo 獅子","Virgo 處女","Libra 天秤","Scorpio 天蠍","Sagittarius 射手","Capricorn 摩羯","Aquarius 水瓶","Pisces 雙魚"];
-const PLANETS=["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Rahu","Ketu"];
 
 function baziFacts(x:any){
  const year=new Date(Date.now()+TAIPEI_OFFSET).getUTCFullYear();
