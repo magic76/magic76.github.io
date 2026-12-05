@@ -1,6 +1,6 @@
-import {fetchAccountSession} from "./accountSession";
+import {fetchAccountSession,type AccountSession} from "./accountSession";
 import {useSyncExternalStore} from "react";
-import {fetchGuestTrialConfig,guestTrialDiscoveryEnabled,invalidateGuestTrialConfig} from "./guestTrial";
+import {resolveGuestVoiceAccess,fetchGuestTrialConfig,guestTrialDiscoveryEnabled,invalidateGuestTrialConfig} from "./guestTrial";
 export type GuestTrialQuota={enabled:boolean;remaining:number|null;limit:number|null;seconds:number|null;signinRequired:boolean;member:boolean;memberTextLimit:number|null;resolved:boolean;resumeUntil?:number};
 const EMPTY:GuestTrialQuota={enabled:false,remaining:null,limit:null,seconds:null,signinRequired:false,member:false,memberTextLimit:null,resolved:false};
 
@@ -19,18 +19,13 @@ const noSubscribe=()=>()=>{};
 async function loadQuota():Promise<GuestTrialQuota>{
  const config=await fetchGuestTrialConfig();
  if(!config.enabled)return {...EMPTY,resolved:true};
- let trial=config.trial,member=false,memberTextLimit:number|null=null;
+ let account:AccountSession|undefined;
  if(config.memberMetering||config.signinRequired){
-  try{
-   const data=await fetchAccountSession();
-    if(data?.user?.id){trial=data.trial;member=true;if(config.dailyQuota&&data.textTrial?.limit===50)memberTextLimit=data.textTrial.limit}
-    else if(config.signinRequired)trial=undefined;
-  }catch{if(config.signinRequired)trial=undefined}
+  try{account=await fetchAccountSession()}catch{/* Unverified account never supplies a member quota. */}
  }
- const valid=Number.isInteger(trial?.used)&&Number.isInteger(trial?.limit)&&
-  trial!.limit>0&&trial!.used>=0&&trial!.used<=trial!.limit;
- return {enabled:true,remaining:valid?trial!.limit-trial!.used:null,
-  limit:valid?trial!.limit:null,resumeUntil:trial?.resumeUntil,seconds:typeof config.seconds==="number"&&config.seconds>0?config.seconds:null,signinRequired:Boolean(config.signinRequired),member,memberTextLimit,resolved:true};
+ const access=resolveGuestVoiceAccess(config,account,true);
+ const memberTextLimit=access.member&&config.dailyQuota&&account?.textTrial?.limit===50?account.textTrial.limit:null;
+ return {enabled:true,remaining:access.remaining,limit:access.limit,resumeUntil:access.resumeUntil,seconds:typeof config.seconds==="number"&&config.seconds>0?config.seconds:null,signinRequired:Boolean(config.signinRequired),member:access.member,memberTextLimit,resolved:true};
 }
 function refresh(force=false){
  if(!guestTrialDiscoveryEnabled())return;
