@@ -50,7 +50,7 @@ const ShortsPage=lazy(()=>import("./teacher/ShortsPage").then(m=>({default:m.Sho
 const MatePage=lazy(()=>withNamespace("mate",import("./mate/MatePage")).then(m=>({default:m.MatePage})));
 
 const LiveTranslationPage=lazy(()=>withNamespace("voice",import("./translation/LiveTranslationPage")).then(m=>({default:m.LiveTranslationPage})));
-const AiTalkLab=lazy(()=>import("./labs/AiTalkLab").then(m=>({default:m.AiTalkLab})));
+const AiTalkLab=lazy(()=>withNamespace("lesson",import("./labs/AiTalkLab")).then(m=>({default:m.AiTalkLab})));
 const SandboxLab=lazy(()=>import("./sandbox/SandboxLab").then(m=>({default:m.SandboxLab})));
 const SoulsPage=lazy(()=>withNamespace("voice",import("./souls/SoulsPage")).then(m=>({default:m.SoulsPage})));
 const BooksPage=lazy(()=>import("./books/BooksPage"));
