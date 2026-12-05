@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "Zurück zum Lernen",
+      "backFriends": "Zurück zu Freunden",
+      "speaking": "Sprechspiele",
+      "friends": "Mit Freunden spielen",
+      "voiceIntro": "Übe das Sprechen im direkten Sprachdialog mit KI.",
+      "friendsIntro": "Spiele ohne Sprache oder starte bei Bedarf einen Sprachchat.",
+      "find": "Spiel auswählen",
+      "resume": "Letztes Spiel erneut spielen",
+      "categories": "Spielkategorien",
+      "all": "Alle",
+      "independent": "Ohne Sprache spielen",
+      "search": "Spiele suchen",
+      "searchPlaceholder": "Spiele oder Aktivitäten suchen",
+      "count": "{{count}} Spiele",
+      "typingTag": "Schreibübung · KI-Raten optional",
+      "dailyTag": "Kostenlos · Tagesaufgabe",
+      "optionalTag": "Kostenlos · Sprache optional",
+      "liveTag": "Live-Sprache · Teilnahme per Text oder Sprache",
+      "empty": "Keine Spiele gefunden",
+      "emptyHint": "Versuche einen anderen Suchbegriff oder zeige alle Spiele an.",
+      "clear": "Suche löschen",
+      "showAll": "Alle Spiele anzeigen"
+    },
     "back": "Startseite",
     "heading": "Was spielen wir mit deinen Koolo-Freunden?",
     "intro": "Wähle einen Koolo-Freund und spielt zusammen: Brettspiele, Zahlenrätsel, Wortspiele oder Rätsel per Sprache.",
     "voiceRequired": "KI-Stimme",
     "offlineOptional": "Offline · Sprache optional",
     "games": {
+      "number-bomb": {"title":"Zahlenbombe","desc":"Errate die geheime Zahl anhand der Hinweise deines KI-Freundes."},
+      "memory": {"title":"Memory","desc":"Finde Kartenpaare und besiege deinen KI-Freund."},
+      "nonsense": {"title":"Absurde Live-Nachrichten","desc":"150 erfundene Situationen, zwei KI-Stimmen; höre zu oder mach mit."},
+      "crazy-court": {"title":"Verrücktes Gericht","desc":"Drei KI-Rollen in einem fiktiven Prozess; höre zu oder mach mit."},
       "friend-gomoku": {
         "title": "Gomoku",
         "desc": "Bringe fünf Steine in eine Reihe"

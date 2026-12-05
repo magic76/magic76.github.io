@@ -375,3 +375,20 @@ test("game catalog deep links select the proper section while the original all-g
   assert.equal(sectionForRoute("/games/"+id,"?mode=voice"),"chat",id);
  }
 });
+
+test("game discovery and every game card have localized copy in all UI locales",()=>{
+ const locales=JSON.parse(read("config/ui-locales.json")).locales;
+ const hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
+ assert.doesNotMatch(hub,/\\bzh\\?|extraLabels/);
+ const english=JSON.parse(read("web-spa/src/i18n/locales/en/home.json")).playHub;
+ for(const {code} of locales){
+  const catalog=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/home.json")).playHub;
+  for(const key of Object.keys(english.discovery))assert.ok(catalog.discovery[key]?.trim(),code+"/"+key);
+  assert.match(catalog.discovery.count,/\\{\\{count\\}\\}/);
+  for(const id of ["number-bomb","memory","nonsense","crazy-court"]){
+   assert.ok(catalog.games[id].title.trim(),code+"/"+id);
+   assert.ok(catalog.games[id].desc.trim(),code+"/"+id);
+   if(code!=="en")assert.notEqual(catalog.games[id].desc,english.games[id].desc,code+"/"+id);
+  }
+ }
+});

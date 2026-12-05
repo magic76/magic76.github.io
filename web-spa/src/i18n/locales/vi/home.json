@@ -215,12 +215,40 @@
     }
   },
   "playHub": {
+    "discovery": {
+      "backLearn": "Về trang học",
+      "backFriends": "Về trang bạn bè",
+      "speaking": "Trò chơi luyện nói",
+      "friends": "Chơi cùng bạn bè",
+      "voiceIntro": "Luyện diễn đạt qua tương tác giọng nói trực tiếp với AI.",
+      "friendsIntro": "Chơi không cần giọng nói hoặc bật trò chuyện khi muốn.",
+      "find": "Chọn trò chơi",
+      "resume": "Chơi lại trò vừa chơi",
+      "categories": "Danh mục trò chơi",
+      "all": "Tất cả",
+      "independent": "Chơi không cần giọng nói",
+      "search": "Tìm trò chơi",
+      "searchPlaceholder": "Tìm tên trò chơi hoặc hoạt động",
+      "count": "{{count}} trò chơi",
+      "typingTag": "Luyện gõ · Tùy chọn AI đoán",
+      "dailyTag": "Miễn phí · Thử thách hằng ngày",
+      "optionalTag": "Miễn phí · Giọng nói tùy chọn",
+      "liveTag": "Giọng nói trực tiếp · Tham gia bằng chữ hoặc giọng nói",
+      "empty": "Không tìm thấy trò chơi",
+      "emptyHint": "Thử từ khóa khác hoặc xem tất cả trò chơi.",
+      "clear": "Xóa tìm kiếm",
+      "showAll": "Hiện tất cả trò chơi"
+    },
     "back": "Trang chủ",
     "heading": "Chơi gì cùng bạn bè Koolo hôm nay?",
     "intro": "Chọn một người bạn Koolo và cùng chơi cờ, đoán số, trò chơi chữ hoặc giải đố bằng giọng nói.",
     "voiceRequired": "Giọng nói AI",
     "offlineOptional": "Ngoại tuyến · có thể bật giọng nói",
     "games": {
+      "number-bomb": {"title":"Bom số","desc":"Đoán số bí mật theo gợi ý của bạn AI."},
+      "memory": {"title":"Lật thẻ trí nhớ","desc":"Tìm các cặp hình giống nhau và thi tài với bạn AI."},
+      "nonsense": {"title":"Tin tức kỳ quặc trực tiếp","desc":"150 tình huống hư cấu, hai giọng AI; nghe hoặc tham gia."},
+      "crazy-court": {"title":"Phiên tòa kỳ quặc","desc":"Ba vai AI trong phiên tòa hư cấu; nghe hoặc tham gia."},
       "friend-gomoku": {
         "title": "Cờ ca-rô năm quân",
         "desc": "Xếp năm quân liên tiếp"
