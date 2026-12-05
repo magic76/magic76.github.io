@@ -42,7 +42,7 @@ export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
   </div>
   {config.loggedIn?
    <button type="button" className="btn" onClick={purchase}>{copy("購買命書 NT$99","Buy book · NT$99")}</button>:
-   <Link className="btn secondary" to="/me">{copy("登入後購買 NT$99","Sign in to buy · NT$99")}</Link>}
+   <Link className="btn secondary" to="/account">{copy("登入後購買 NT$99","Sign in to buy · NT$99")}</Link>}
   {error&&<p className="fortune-paid-book-entry-error" role="alert">{error}</p>}
  </section>;
 }
