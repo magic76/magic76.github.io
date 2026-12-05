@@ -4,7 +4,7 @@ import {newebpayConfig} from "./koolo-newebpay-payment.mjs";
 import {createProductOrder,settleProductReceipt,productOrderNo,productOrderId} from "./koolo-newebpay-orders.mjs";
 import {
  ACCEPTANCE_BOOK_SKU,ACCEPTANCE_BOOK_SKUS,PUBLIC_BOOK_SKUS,
- TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,paidBookModeForSku,isPaidBookSku,isAcceptanceBookSku
+ TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,paidBookModeForSku,isAcceptanceBookSku
 } from "./koolo-paid-book.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 const HOST="https://koolo.app",PAGE="/api/fortune/newebpay/product-checkout",LAB="/fortune/report-lab";
