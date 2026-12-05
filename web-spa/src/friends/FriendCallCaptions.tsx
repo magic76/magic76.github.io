@@ -1,5 +1,5 @@
 import type {LearningFeedbackByTurn} from "../live/learningFeedback.mjs";
-import {useEffect,useMemo,useRef,useState,type ReactNode} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {useTranslation} from "react-i18next";
 import {geminiKey} from "../lib/runtime";
 import type {NativeLanguage} from "../teacher/teacherLocale";
@@ -29,6 +29,7 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  const epochRef=useRef(0),flushRef=useRef<()=>void>(()=>{}),browserRef=useRef<Browser|null>(null);
  const streamRef=useRef({raw:"",closed:0,count:turns.length,completed:"",final:false,suspended:""});
  const heardInputRef=useRef(input.trim());
+ const translationConfigRef=useRef<string|null>(null);
  const latestInput=useMemo(()=>[...turns].reverse().find(v=>v.input?.trim())?.input?.trim()||"",[turns]);
  const latestReply=useMemo(()=>[...turns].reverse().find(v=>v.output?.trim())?.output?.trim()||"",[turns]);
  const source=LANG[learningLanguage]||"en";
@@ -36,9 +37,9 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
  const currentReply=output.trim();
  const visibleTranslation=callTranslationRows(parts);
  const historicalTranslations=new Map(Array.from(historicalTranslationsRef.current,([key,items])=>[key,callTranslationRows(items)] as const));
- const publish=()=>setParts([...partsRef.current]);
- const cancel=()=>{epochRef.current++;for(const controller of activeRef.current.values())controller.abort();activeRef.current.clear();queueRef.current=[];partsRef.current=[];historicalTranslationsRef.current.clear();publish()};
- const reset=()=>{const s=streamRef.current;if(!s.final){const discarded=new Set(partsRef.current);queueRef.current=queueRef.current.filter(part=>!discarded.has(part));for(const part of discarded){activeRef.current.get(part)?.abort();activeRef.current.delete(part)}}partsRef.current=[];s.raw="";s.closed=0;s.completed="";s.final=false;s.suspended="";publish();flushRef.current()};
+ const publish=useCallback(()=>setParts([...partsRef.current]),[]);
+ const cancel=useCallback(()=>{epochRef.current++;for(const controller of activeRef.current.values())controller.abort();activeRef.current.clear();queueRef.current=[];partsRef.current=[];historicalTranslationsRef.current.clear();translationConfigRef.current=null;publish()},[publish]);
+ const reset=useCallback(()=>{const s=streamRef.current;if(!s.final){const discarded=new Set(partsRef.current);queueRef.current=queueRef.current.filter(part=>!discarded.has(part));for(const part of discarded){activeRef.current.get(part)?.abort();activeRef.current.delete(part)}}partsRef.current=[];s.raw="";s.closed=0;s.completed="";s.final=false;s.suspended="";publish();flushRef.current()},[publish]);
  const startBrowser=(session:Browser)=>{
   if(session.closed||!session.factory||session.promise||session.instance||session.status==="unavailable")return;
   const from=browserCode(source),to=browserCode(nativeLanguage);
@@ -87,7 +88,12 @@ export function FriendCallCaptions({name,turns,learningFeedback,input,output,rec
   }
   return()=>{session.closed=true;session.instance?.destroy?.();session.instance=null;browserRef.current=null};
  },[source,nativeLanguage]);
- useEffect(()=>{cancel();reset();streamRef.current.count=turns.length},[enabled,needTranslation,source,nativeLanguage]);
+ useEffect(()=>{
+  const key=JSON.stringify([enabled,needTranslation,source,nativeLanguage]);
+  if(translationConfigRef.current===key)return;
+  cancel();reset();streamRef.current.count=turns.length;
+  translationConfigRef.current=key;
+ },[enabled,needTranslation,source,nativeLanguage,cancel,reset,turns.length]);
  // A fresh stream that is not an extension of the prior reply is a new AI turn.
  useEffect(()=>{
   if(!enabled||!needTranslation)return;
