@@ -47,7 +47,7 @@ test("Fortune keeps one optional Friend entry and never repeats topic question b
  assert.match(page,/function ask\(topic\?:string\)/);
  assert.match(page,/setShowAiSetup\(true\)/);
  assert.match(page,/crew_fortune_live_context/);
- assert.match(page,/nav\("\/fortune\/live\?from=reading"\)/);
+ assert.match(page,/nav\("\/fortune\/live\?from=reading&history="\+encodeURIComponent\(reading\.id\)\)/);
  assert.match(live,/localStorage\.removeItem\("crew_fortune_live_prompt"\)/);
  assert.match(live,/queuedPrompt\?/);
 });
