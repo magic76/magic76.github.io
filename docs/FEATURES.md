@@ -1,0 +1,52 @@
+# Koolo 功能、入口與狀態
+
+本表描述 master 的程式入口與分流（整理基線 `a4ab67ea78f7766acdf7188e8f94164e629d39e1`），不是正式環境驗收報告。路由存在不代表開放、可匿名使用或可付款。語系支援、額度、登入、管理員及其他開關看對應實作與正式設定。
+
+## 主要入口
+
+| 導覽 | 路由 | 內容 |
+| --- | --- | --- |
+| 首頁 | `/` | 產品入口、快捷操作與推薦 |
+| 學習 | `/learn` | 老師、單字片語、朗讀糾音、教材及需要語音的遊戲 |
+| 探索 | `/explore` | 命理、遊戲、故事、研究情報、即時翻譯 |
+| 聊天 | `/chat` | AI 朋友、Shorts、陪伴型遊戲 |
+| 我的 | `/me` | 帳號、學習回顧、個人收藏、設定及依資格顯示的功能 |
+
+## 功能索引
+
+| 功能 | 程式入口／路由 |
+| --- | --- |
+| AI 朋友 | `/friend/live`；朋友目錄由 `/chat` 進入 |
+| AI 老師 | `/teacher/live`、`/teacher/practice` |
+| 朗讀糾音、教材陪讀 | `/teacher/pronunciation`、`/teacher/textbook` |
+| 單字、片語、課程、學習報告 | `/teacher/vocabulary`、`/teacher/phrasebook`、`/teacher/course`、`/teacher/reports` |
+| 朋友動態 | `/teacher/shorts` |
+| 遊戲 | `/games`、`/games?mode=voice`、`/games?mode=friend` |
+| 雙 AI 對話 | `/lab/ai-talk` |
+| 即時翻譯 | `/explore/translate` |
+| 命理、故事、研究 | `/fortune`、`/story`、`/research` |
+| 帳號、設定及購買支援 | `/account`、`/settings`、`/purchase-info`、`/me/orders` |
+
+[crewNavigation.ts](../web-spa/src/pages/crewNavigation.ts) 是遊戲分類來源：需語音的遊戲歸學習（例如二十問、海龜湯、荒謬新聞、荒謬法庭）；陪伴型遊戲歸聊天，分類依是否必須通話而非是否使用 AI。保留原網址。教材內容與可用語言以 [teacher 模組](../web-spa/src/teacher/) 為準。
+
+## 限制／驗收項目
+
+- 管理用途的使用統計、音色、提示詞、回饋管理等入口位於 `/usage`、`/usage/voices`、`/usage/prompts`、`/usage/feedback`；管理員 UI 顯示不是 API 授權，需驗證伺服器限制。
+- 付費命書、購買紀錄及語音點數有實作或驗收路由，例如 `/fortune/purchases`、`/fortune/premium`、`/me/voice-credits`。公開付款、付費生成及語音扣款是否可用必須分別驗證；不得因文件存在而開放。
+- 實驗性／管理員限定功能依現有 gate 和 owner 驗收要求；不得直接移除 gate。新功能需同步更新本表或對應專項文件。
+
+## 已轉址／歷史相容入口
+
+依 [App.tsx](../web-spa/src/App.tsx)：
+
+| 舊路由 | 現行去向 |
+| --- | --- |
+| `/timeline`、`/timeline/compare`、`/timeline/live` | `/explore` |
+| `/timeline/simulate`、`/timeline/observe`、`/timeline/observe/classic` | `/games` |
+| `/games/werewolf`、`/games/truth-news` | `/games` |
+| `/discover`、`/town`、`/magic` | `/explore` |
+| `/play` | `/games` |
+| `/briefing` | `/research` |
+| `/pricing` | `/purchase-info` |
+
+歷史文件、測試、事件或名稱仍可能存在；不要將相容路由當成新功能，也不要為了清理文件而刪除相容性程式或重新上架已退役入口。

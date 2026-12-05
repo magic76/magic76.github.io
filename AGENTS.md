@@ -1,6 +1,6 @@
-# Crew Teacher maintenance rules (Web portion of magic76.github.io)
+# Koolo Web repository and Crew Teacher maintenance rules
 
-These rules apply only to Crew Teacher code and related files under `web-spa/src/teacher/`, `web-spa/src/friends/`, `web-spa/src/live/`, `crew-live.js`, `features/teacher/`, and `contracts/crew-teacher/`. They do not change the release behavior for Crew Story, Crew Fortune, or the shared site.
+Start with [README.md](README.md), [architecture](docs/ARCHITECTURE.md), and [feature navigation](docs/FEATURES.md) for current repository context. Sections marked repository-wide and the repository-wide PR lifecycle apply to the entire repository. The Crew Teacher-specific maintenance rules apply only to Crew Teacher code and related files under `web-spa/src/teacher/`, `web-spa/src/friends/`, `web-spa/src/live/`, `crew-live.js`, `features/teacher/`, and `contracts/crew-teacher/`. They do not change the release behavior for Crew Story, Crew Fortune, or the shared site.
 
 ## Koolo Lean Architecture (repository-wide, mandatory)
 
