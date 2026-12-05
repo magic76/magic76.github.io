@@ -12,10 +12,10 @@ const bubbles=read("web-spa/src/friends/FriendCallBubbleList.tsx");
 
 test("teacher voice and fortuneKind calls activate dedicated Live 4 auxiliary WS only when active and not text",()=>{
  assert.match(page,/import \{useAuxiliaryLiveSession\} from "\.\.\/live\/useAuxiliaryLiveSession"/);
- assert.match(page,/useAuxiliaryLiveSession\(sessionActive,false\)/);
+ assert.match(page,/useAuxiliaryLiveSession\(sessionActive,false,guestAuxiliaryToken\)/);
  assert.match(page,/const sessionActive=\["requesting-mic","connecting","listening","speaking","ending","reporting"\]/);
- assert.match(hook,/if\(!active\|\|textMode\|\|!geminiKey\(\)\)return/);
- assert.match(hook,/startAuxiliarySession\(\)/);
+ assert.match(hook,/if\(!active\|\|textMode\|\|\(!guestToken&&!geminiKey\(\)\)return/);
+ assert.match(hook,/startAuxiliarySession\(guestToken\)/);
  assert.match(hook,/return stopAuxiliarySession/);
  assert.match(page,/fortuneKind/);
 });
@@ -39,7 +39,7 @@ test("teacher and friend share streaming captions and separately generated turn-
 });
 
 test("teacher uses independent settings, validates the completed output and stays below the TSX budget",()=>{
- assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage\}\)/);
+ assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage,guestAuxiliary:Boolean\(guestAuxiliaryToken\)\}\)/);
  assert.match(page,/if\(_turn\.hasValidOutput&&_turn\.output\?\.trim\(\)\)replyHints\.generate\(completedTurns\)/);
  assert.ok(Buffer.byteLength(page)<=26000,"teacher/LivePage.tsx exceeds 26000 B");
 });
@@ -114,4 +114,12 @@ test("caption updates retain completed translations and interrupt uses the lates
  for(const slot of slots)slot.cleanup?.();
  assert.equal(cancels,2,"unmount cancels outstanding translation");
  assert.equal(history.current.size,0);
+});
+
+test("guest teacher generates hints from completed turns without enabling persistent page callbacks",()=>{
+ assert.match(page,/teacherAuxiliary learningFeedback/);
+ assert.match(page,/setGuestAuxiliaryToken\(grant.auxiliaryToken\)/);
+ assert.match(page,/guestAuxiliaryToken&&sessionActive\)generateGuestHints\(live.turns\)/);
+ assert.match(captions,/useKey=guestAuxiliary\|\|!!geminiKey\(\)/);
+ assert.match(read("web-spa/src/live/useLiveSession.ts"),/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete/);
 });
