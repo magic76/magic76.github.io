@@ -109,6 +109,16 @@ export async function voiceFrequency(env:Context["env"],bound:string,events:stri
  }catch{return null}
 }
 
+/** Historical series ends at the canonical event's merge (UTC); never mix the two definitions. */
+export async function legacyVoiceFrequency(env:Context["env"],bound:string){
+ const historical=bound+" AND timestamp < toDateTime('2026-12-05 04:31:07')";
+ const [teacherFriend,guestVoice]=await Promise.all([
+  voiceFrequency(env,historical,"'teacher_conversation','friend_conversation'"),
+  voiceFrequency(env,historical,"'guest_trial_voice_exchange'")
+ ]);
+ return {teacherFriend,guestVoice};
+}
+
 /** WAL is independent of the dashboard's rolling 7/30-day filter. */
 export async function weeklyActiveLearners(env:Context["env"],today=taipeiReportDay()){
  const start=offsetReportDay(today,-7),end=offsetReportDay(today,-1);
@@ -270,7 +280,7 @@ export async function onRequestGet({request,env}:Context){
  try{
   // Browser identity is deduplicated ACROSS the entire reporting period by SQL.
   // Never sum the per-day distinct counts to infer unique browsers.
-  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency]=await Promise.all([
+  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency,legacyFrequency]=await Promise.all([
    sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, blob3 AS detail, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY day, event, detail ORDER BY day ASC, event ASC LIMIT 5000"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 IN ("+activeEvents+")"),
    sql(env,"SELECT blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY event LIMIT 1000"),
@@ -287,7 +297,8 @@ export async function onRequestGet({request,env}:Context){
    sql(env,"SELECT blob5 AS platform, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+platformBound+" AND blob1 = 'game_completed' GROUP BY platform LIMIT 10"),
    sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE timestamp >= NOW() - INTERVAL '"+(days+9)+"' DAY AND blob1 IN ('retention_cohort_started','retention_d1_returned','retention_d7_returned') GROUP BY day, event ORDER BY day ASC LIMIT 300"),
    weeklyActiveLearners(env),
-   voiceFrequency(env,bound,chatEvents)
+   voiceFrequency(env,bound,chatEvents),
+   legacyVoiceFrequency(env,bound)
   ]);
   const rows=daily.map(row=>({day:String(row.day||""),event:String(row.event||""),detail:String(row.detail||""),
     count:Number(row.count||0),users:Number(row.users||0)}));
@@ -297,6 +308,7 @@ export async function onRequestGet({request,env}:Context){
    previousChatUsers:Number(previousChat[0]?.users||0),
    retention:retentionSummary(retentionRows,days),
    wal,
+   legacyVoiceFrequency:legacyFrequency,
    voiceFrequency:frequency&&frequency.reduce((sum,count)=>sum+count,0)===Number(chat[0]?.users||0)?frequency:null,
    eventUsers:eventUsers.map(row=>({event:String(row.event||""),users:Number(row.users||0)})),
    journey:{

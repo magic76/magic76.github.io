@@ -469,3 +469,30 @@ test("voice frequency distinguishes empty data from failed, malformed or truncat
  const {voiceFrequency}=compile("functions/api/usage/report.ts",async()=>new Response(null,{status:503}));
  assert.equal(await voiceFrequency({},"timestamp >= NOW() - INTERVAL '30' DAY","'ai_voice_exchange'"),null);
 });
+
+test("legacy voice distribution uses a fixed cutoff and keeps mixed-mode and guest voice counts separate",async()=>{
+ const queries=[];
+ const {legacyVoiceFrequency}=compile("functions/api/usage/report.ts",async(_url,options)=>{
+  queries.push(options.body);
+  return Response.json({data:options.body.includes("guest_trial_voice_exchange")?[{count:2}]:[{count:1},{count:5}]});
+ });
+ const bound="timestamp >= NOW() - INTERVAL '30' DAY";
+ assert.deepEqual(await legacyVoiceFrequency({},bound),{teacherFriend:[1,0,1,0,0],guestVoice:[0,1,0,0,0]});
+ assert.equal(queries.length,2);
+ for(const query of queries){
+  assert.ok(query.includes(bound+" AND timestamp < toDateTime('2026-12-05 04:31:07')"));
+  assert.doesNotMatch(query,/ai_voice_exchange/);
+ }
+ assert.ok(queries[0].includes("blob1 IN ('teacher_conversation','friend_conversation') GROUP BY index1"));
+ assert.ok(queries[1].includes("blob1 IN ('guest_trial_voice_exchange') GROUP BY index1"));
+ const dashboard=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageDashboardPage.tsx"),"utf8");
+ assert.ok(dashboard.includes('id="legacy-voice-depth"'));
+ assert.ok(dashboard.includes("舊資料：通話次數分布"));
+ assert.ok(dashboard.includes("兩組不可相加"));
+ assert.ok(dashboard.includes("buckets={data.legacyVoiceFrequency?.teacherFriend}"));
+ assert.ok(dashboard.includes("buckets={data.legacyVoiceFrequency?.guestVoice}"));
+});
+test("legacy distribution errors are isolated from the other historical series",async()=>{
+ const {legacyVoiceFrequency}=compile("functions/api/usage/report.ts",async(_url,options)=>options.body.includes("guest_trial_voice_exchange")?Response.json({data:[]}):new Response(null,{status:503}));
+ assert.deepEqual(await legacyVoiceFrequency({},"timestamp >= NOW() - INTERVAL '7' DAY"),{teacherFriend:null,guestVoice:[0,0,0,0,0]});
+});
