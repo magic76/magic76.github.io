@@ -17,6 +17,8 @@ INSERT INTO koolo_fortune_reports_next
  (id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at)
  SELECT id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at
  FROM koolo_fortune_reports;
+CREATE TABLE koolo_fortune_reports_migration_guard (row_delta INTEGER NOT NULL CHECK(row_delta=0));
+INSERT INTO koolo_fortune_reports_migration_guard SELECT (SELECT COUNT(*) FROM koolo_fortune_reports) - (SELECT COUNT(*) FROM koolo_fortune_reports_next);
 DROP TABLE koolo_fortune_reports;
 ALTER TABLE koolo_fortune_reports_next RENAME TO koolo_fortune_reports;
 CREATE INDEX koolo_fortune_reports_user_created ON koolo_fortune_reports(user_id,created_at DESC);
@@ -30,3 +32,5 @@ WHEN OLD.status='ready' AND (
 BEGIN
  SELECT RAISE(ABORT,'ready_report_immutable');
 END;
+
+DROP TABLE koolo_fortune_reports_migration_guard;
