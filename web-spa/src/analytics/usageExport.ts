@@ -1,11 +1,12 @@
 /** Pure, strict projection of private /usage aggregates. Never serialize API objects. */
 export type Row={day:string;event:string;detail?:string;count:number;users:number};
 export type EventUsers={event:string;users:number};
+export type PaidCommerceEvent={at:string;event:string;mode:"bazi"|"tarot"|"vedic";orderNo:string;audience:"public"|"admin_test";amountTwd:number;count:number};
 export type PlatformUsage={platform:"web"|"pwa"|"android_shell";opened:number;active:number;chat:number;returned:number;gamesCompleted:number};
 export type UsageReport={
  days:number;activeUsers:number;chatUsers:number;
  previousActiveUsers:number;previousChatUsers:number;
- eventUsers:EventUsers[];rows:Row[];generatedAt:string;platformBreakdown?:PlatformUsage[];
+ eventUsers:EventUsers[];rows:Row[];generatedAt:string;platformBreakdown?:PlatformUsage[];paidEvents?:PaidCommerceEvent[];
  retention?:{d1:{eligible:number;returned:number};d7:{eligible:number;returned:number}};
  journey?:{opened:number;clicked:number;started:number;engaged:number;returned:number};
 };
@@ -59,6 +60,16 @@ function safeRows(rows:Row[]):Row[]{
  return rows.filter(row=>row&&safeDay(row.day)&&SAFE_EVENTS.has(row.event)&&(row.event==="home_friend_chat"?/^(funny|casual|resume|fresh)_(pick|verify|reply|second)$/.test(row.detail??""):row.event==="home_friend_journey"?/^(fresh|resume)_(pick|verify|reply)$/.test(row.detail??""):row.event==="route_asset_error_context"?["home","friend","teacher","learn","play","fortune","explore","other"].includes(row.detail??""):(row.event==="guest_trial_diagnostic"?GUEST_DIAGNOSTICS.has(row.detail??""):row.event.startsWith("guest_trial_voice_")?["teacher","friend"].includes(row.detail??""):SAFE_DETAILS.has(row.detail??"")&&!GUEST_DIAGNOSTICS.has(row.detail??""))))
   .map(row=>({day:row.day,event:row.event,detail:row.detail??"",count:count(row.count),users:count(row.users)}));
 }
+function safePaidEvents(events:PaidCommerceEvent[]|undefined):PaidCommerceEvent[]{
+ const names=new Set(["fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created","fortune_paid_checkout_redirect","fortune_paid_payment_success","fortune_paid_payment_failed","fortune_paid_payment_canceled","fortune_paid_generation_started","fortune_paid_generation_completed","fortune_paid_generation_failed","fortune_paid_reader_opened","fortune_paid_pdf_downloaded"]);
+ return (Array.isArray(events)?events:[]).filter(item=>item&&names.has(item.event)&&
+  ["bazi","tarot","vedic"].includes(item.mode)&&["public","admin_test"].includes(item.audience)&&
+  Number.isSafeInteger(item.amountTwd)&&item.amountTwd>=0&&Number.isSafeInteger(item.count)&&item.count>=0&&
+  typeof item.at==="string"&&item.at.length<=40&&
+  (!item.orderNo||/^KP[0-7][0-9A-V]{25}$/.test(item.orderNo)))
+  .slice(0,500).map(item=>({at:item.at,event:item.event,mode:item.mode,orderNo:item.orderNo,
+   audience:item.audience,amountTwd:item.amountTwd,count:item.count}));
+}
 function sum(rows:Row[],event:string){return rows.reduce((acc,row)=>acc+(row.event===event?row.count:0),0)}
 function sumMany(rows:Row[],events:string[]){return events.reduce((acc,event)=>acc+sum(rows,event),0)}
 
@@ -101,7 +112,7 @@ export function buildUsageExport(data:UsageReport,days:1|7|30,category:UsageCate
   chatFunnel,
   entryClicks:{home_entry_click:Object.fromEntries(Object.entries(entryClicks).sort(([a],[b])=>a.localeCompare(b)))},
   categoryBars:bars.filter(item=>safeDay(item.day)).map(item=>({day:item.day,count:count(item.count)})),
-  categoryEventTotal:count(categoryEventTotal),eventUsers,rows,caveats:[...USAGE_CAVEATS]
+  categoryEventTotal:count(categoryEventTotal),eventUsers,rows,paidEvents:safePaidEvents(data.paidEvents),caveats:[...USAGE_CAVEATS]
  };
 }
 
@@ -132,6 +143,7 @@ export function usageExportSummary(payload:ReturnType<typeof buildUsageExport>){
   `聊天漏斗：${payload.chatFunnel.map(stage=>`${stage.label}=${stage.count}`).join("、")}`,
   `home_entry_click：${Object.entries(payload.entryClicks.home_entry_click).map(([detail,value])=>`${detail||"(空白)"}=${value}`).join("、")}`,
   `篩選類別每日長條：${payload.categoryBars.map(bar=>`${bar.day}:${bar.count}`).join("、")}；總計 ${payload.categoryEventTotal} 次`,
+  `付費命書事件：${payload.paidEvents.length} 筆（公開 ${payload.paidEvents.filter(x=>x.audience==="public").length}／管理員驗收 ${payload.paidEvents.filter(x=>x.audience==="admin_test").length}）`,
   "限制："+payload.caveats.join(" ")
  ].join("\n");
 }
