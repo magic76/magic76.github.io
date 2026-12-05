@@ -128,7 +128,7 @@ test("AI 詳解主入口緊接摘要，語音與分享改為頁尾次要操作",
  assert.equal(reading.split('className="fortune-ai-entry-button"').length-1,1);
  assert.match(reading,/className="fortune-reading-end"/);
  assert.match(reading,/getElementById\("fortune-ai-setup"\)/);
- assert.match(reading,/nav\("\/fortune\/live\?from=reading"\)/);
+ assert.match(reading,/nav\("\/fortune\/live\?from=reading&history="\+encodeURIComponent\(reading\.id\)\)/);
  assert.match(content,/fortune-ai-entry-button:focus-visible/);
  assert.match(content,/prefers-reduced-motion:reduce/);
  for(const locale of [tw,en]){

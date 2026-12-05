@@ -1,4 +1,6 @@
+import "../friends/friendCall.css";
 import "../../../features/fortune/styles.css";
+import {FriendVoiceMute} from "../friends/FriendVoiceMute";
 import {Arrow} from "../components/Arrow";
 import{useEffect,useMemo,useRef,useState}from"react";import{formatFortuneLocalDate,selectedFortuneLiveReading,fortuneLiveEvidence}from"./aiReading";import{Link,useSearchParams}from"react-router-dom";import{readFortuneSpeakingContext,dailyFortuneTopic}from"../teacher/fortuneSpeaking";import{TARGET_LANGUAGES}from"../teacher/targetLanguages";import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useFriendTextViewport}from"../friends/useFriendTextViewport";
 const read=(k:string,f:string)=>localStorage.getItem("crew_fortune_"+k)||f;
@@ -34,7 +36,7 @@ export function FortuneLivePage(){
   :source==="culture"?"[FORTUNE GUIDE OPENING] 這不是個人命盤預測。請以所選語言自然介紹一項命理文化的由來、常見解讀及其限制，然後停頓，讓我有問題再問。"
   :facts?("[FORTUNE GUIDE OPENING] 來訪者剛剛點選了解命盤。請立即以所選語言主動講解這份命盤的核心特徵，引用 Session 固定的真實計算證據與傳統意義。一次先講一至兩項，再停頓讓我隨時插話。不要先問我想聊什麼，不要叫我回答外語題目。")
   :"[FORTUNE GUIDE OPENING] 尚未提供可信任的個人命盤結果，請坦白說明目前無法看到正式命盤，先介紹命理的基本觀念，不可編造個人命盤。";
- const live=useLiveSession({pageKey:"fortune",title:"命理解說",system,openingPrompt:opening,voice:FORTUNE_VOICE,language:spokenLanguage});
+ const live=useLiveSession({pageKey:"fortune",title:"命理解說",system,openingPrompt:opening,voice:FORTUNE_VOICE,language:spokenLanguage,rememberPlaybackVolume:true});
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const composerDock=useCallComposerDock(voiceConnected,"live-tool-btn fortune-keyboard");
  const stageRef=useRef<HTMLElement>(null);
@@ -59,7 +61,7 @@ export function FortuneLivePage(){
 
  const persist=(k:string,v:string,set:(x:string)=>void)=>{localStorage.setItem("crew_fortune_"+k,v);set(v)};
 
- return <><header className="app-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to="/fortune"><Arrow direction="left" className="crew-arrow--plain"/></Link><div className="app-title"><strong>命理解說</strong><small>Koolo Fortune</small></div></div><span className="status connected"><i className="status-dot"/><span>{live.state==="speaking"?"解說中":live.state==="listening"?"正在聽你說":"命理解說"}</span></span></div></header><main className="session-shell fortune-call-shell">
+ return <><header className="app-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to="/fortune"><Arrow direction="left" className="crew-arrow--plain"/></Link><div className="app-title"><strong>命理解說</strong><small>Koolo Fortune</small></div></div><span className="status connected"><i className="status-dot"/><span>{live.state==="speaking"?"解說中":live.state==="listening"?"正在聽你說":"命理解說"}</span></span>{voiceConnected&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}</div></header><main className="session-shell fortune-call-shell">
  <section ref={stageRef} className="live-stage fortune-live-stage" data-state={live.state}>
   <details className="fortune-call-settings">
    <summary><span className="fortune-chart-label"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>{chartTitle}</span></span><span className="fortune-settings-trigger" aria-label="命盤與對話設定"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="9" cy="18" r="2" fill="currentColor"/></svg></span></summary>

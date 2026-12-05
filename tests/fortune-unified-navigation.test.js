@@ -103,3 +103,17 @@ test("Fortune call displays the selected chart and keeps the transcript separate
  assert.match(css,/\.fortune-call-footer\{flex:none/);
  assert.match(css,/\.fortune-call-footer \.live-tool-btn,\.fortune-call-footer \.crew-voice-end\{[^}]*min-height:44px/);
 });
+
+test("Fortune shares the teacher's playback volume control and saved preference",()=>{
+ const page=read("web-spa/src/fortune/LivePage.tsx");
+ const teacher=read("web-spa/src/teacher/LivePage.tsx");
+ const volume=read("web-spa/src/friends/FriendVoiceMute.tsx");
+ const css=read("features/fortune/styles.css");
+ for(const source of [page,teacher]){
+  assert.match(source,/rememberPlaybackVolume:true/);
+  assert.match(source,/<FriendVoiceMute volume=\{live\.volume\} onVolume=\{live\.setVolume\}/);
+ }
+ assert.match(page,/\{voiceConnected&&<FriendVoiceMute/);
+ assert.match(volume,/type="range" min="0" max="100"/);
+ assert.match(css,/\.fortune-call-page \.app-header \.friend-voice-volume-panel\{[^}]*max-width:calc\(100vw - 32px\)/);
+});
