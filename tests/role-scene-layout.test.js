@@ -31,3 +31,15 @@ test("active stage hides repeated help and keeps accessible transcript and actio
  assert.match(ui,/onClick=\{\(\)=>void record\(\)\}/);
  assert.match(ui,/onClick=\{backToSetup\}/);
 });
+
+test("court and news use the page width without a redundant outer card at any viewport",()=>{
+ const css=read("roleScene.css");
+ const outer=css.match(/\.role-scene\{([^}]+)\}/g);
+ assert.equal(outer.length,1,"no mobile outer card override");
+ assert.match(outer[0],/width:100%;margin:0;padding:0;/);
+ assert.doesNotMatch(outer[0],/[;{](?:background(?:-color)?|border(?:-radius)?|box-shadow|max-width):/);
+ assert.match(css,/\.crew-play-page\.role-scene-page\{padding-inline:8px\}/);
+ assert.match(css,/\.role-scene-page:has\(\.role-scene--stage\) \.crew-play-game-header\{[^}]*margin:0 0 4px;/);
+ assert.match(css,/\.role-scene-preview\{[^}]*background:/);
+ assert.match(css,/\.role-scene-lines\{[^}]*overflow:auto/);
+});
