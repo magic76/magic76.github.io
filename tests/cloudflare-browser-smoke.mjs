@@ -214,18 +214,34 @@ async function captureCrewVisualQA(browser){
     const bounds=strip.getBoundingClientRect();
     const cards=[...strip.querySelectorAll(".crew-section-friend")].map(card=>{
      const rect=card.getBoundingClientRect();
-     return {left:rect.left,right:rect.right,width:rect.width,height:rect.height,href:card.getAttribute("href")};
+     const photo=card.querySelector(".crew-section-friend-photo").getBoundingClientRect(),copy=card.querySelector(".crew-section-friend-copy").getBoundingClientRect();
+     return {left:rect.left,right:rect.right,width:rect.width,height:rect.height,href:card.getAttribute("href"),photoHeight:photo.height,photoBottom:photo.bottom,copyTop:copy.top,copyBottom:copy.bottom,bottom:rect.bottom};
     });
     return {cards,left:bounds.left,right:bounds.right,clientWidth:strip.clientWidth,scrollWidth:strip.scrollWidth};
    });
    assert.equal(layout.cards.length,6,width+"px: preserve six featured friends");
    assert.equal(layout.cards.filter(card=>card.left>=layout.left-1&&card.right<=layout.right+1).length,3,width+"px: three full visible portraits");
    assert.ok(layout.cards.slice(0,3).every(card=>Math.abs(card.width/card.height-2/3)<.03&&card.height<230),width+"px: compact portrait ratio");
+   assert.ok(layout.cards.every(card=>card.photoHeight>=card.height*.55&&card.photoBottom<=card.copyTop+1&&card.copyBottom<=card.bottom+1),width+"px: portrait and copy occupy separate visible regions");
    assert.ok(layout.scrollWidth>layout.clientWidth,width+"px: preserve horizontal browsing");
    assert.ok(layout.cards.every(card=>card.href?.startsWith("/friend/live?id=")),width+"px: each entire card opens chat");
   }
   process.stdout.write("PASS mobile chat three visible portraits at 360/390/430px\n");
  }finally{await reduce.close();}
+ const desktop=await browser.newContext({viewport:{width:1440,height:900}});
+ await desktop.addInitScript(()=>localStorage.setItem("crew_onboarding_web_v1","existing"));
+ try{
+  const page=await desktop.newPage();
+  await page.goto(origin+"/chat/",{waitUntil:"domcontentloaded",timeout:20000});
+  await page.locator(".crew-section-friend").first().waitFor({state:"visible",timeout:12000});
+  const cards=await page.locator(".crew-section-friend").evaluateAll(elements=>elements.map(card=>{
+   const rect=card.getBoundingClientRect(),photo=card.querySelector(".crew-section-friend-photo").getBoundingClientRect(),copy=card.querySelector(".crew-section-friend-copy").getBoundingClientRect();
+   return {height:rect.height,bottom:rect.bottom,photoHeight:photo.height,photoBottom:photo.bottom,copyTop:copy.top,copyBottom:copy.bottom};
+  }));
+  assert.equal(cards.length,6,"desktop retains six featured friends");
+  assert.ok(cards.every(card=>card.photoHeight>=card.height*.55&&card.photoBottom<=card.copyTop+1&&card.copyBottom<=card.bottom+1),"desktop: portrait and copy occupy separate visible regions");
+  process.stdout.write("PASS desktop chat separate portraits and copy\n");
+ }finally{await desktop.close();}
 }
 
 
