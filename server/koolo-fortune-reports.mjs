@@ -1,6 +1,6 @@
 import {advancePaidBook,PAID_BOOK_VERSION,paidBookProgress} from "./koolo-paid-book.mjs";
 import {BOOK28_PARTS,book28PageTitle} from "./koolo-fortune-lab-core.mjs";
-/** Read-only paid report bookshelf. No checkout/payment mutations are exposed. */
+/** Paid report bookshelf and explicitly requested chapter generation; no checkout mutations. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const SESSION="__Host-crew_session";
 const response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{
@@ -48,11 +48,11 @@ export async function listFortuneReports(context){
    "WHERE r.user_id=? AND o.status='paid' AND o.product_kind='fortune_report' AND r.status IN ('ready','generating','failed') "+
    "ORDER BY r.created_at DESC LIMIT 100"
   ).bind(auth.userId).all();
-  return response({items:(result.results||[]).map(r=>({
+  return response({items:(result.results||[]).map(r=>{const progress=r.version===PAID_BOOK_VERSION?paidBookProgress(r.content_json):null;return {
    id:String(r.id),mode:String(r.mode),title:String(r.title),status:String(r.status),
    version:String(r.version),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at),
-   ...(r.version===PAID_BOOK_VERSION&&paidBookProgress(r.content_json)?{progress:paidBookProgress(r.content_json)}:{})
-  }))});
+   ...(progress?{progress}:{})
+  }})});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
 export async function readFortuneReport(context){

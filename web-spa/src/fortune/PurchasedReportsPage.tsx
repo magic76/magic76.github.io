@@ -1,10 +1,11 @@
 import {AccountListLoading} from "../components/AccountListLoading";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./purchasedReports.css";
 
-type ReportItem={id:string;mode:"bazi";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number};
+type BookProgress={completed:number;total:number;busy:boolean};
+type ReportItem={id:string;mode:"bazi";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;progress?:BookProgress};
 type ReportDetail={id:string;mode:"bazi";title:string;version:string;createdAt:number;sections:{title:string;body:string}[]};
 type LoadState="loading"|"ready"|"login"|"unavailable"|"error";
 const dateLabel=(seconds:number,zh:boolean)=>Number.isFinite(seconds)&&seconds>0?
@@ -16,6 +17,10 @@ export function FortunePurchasedReportsPage(){
  const[status,setStatus]=useState<LoadState>("loading");
  const [revision,setRevision]=useState(0);
  const[items,setItems]=useState<ReportItem[]>([]);
+ const[running,setRunning]=useState<string|null>(null);
+ const[resumeMessage,setResumeMessage]=useState("");
+ const runningRef=useRef<AbortController|null>(null);
+ useEffect(()=>()=>{runningRef.current?.abort()},[]);
  useEffect(()=>{
   const controller=new AbortController();
   void fetch("/api/fortune/reports",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
@@ -32,6 +37,33 @@ export function FortunePurchasedReportsPage(){
    .catch(()=>{if(!controller.signal.aborted)setStatus("error")});
   return()=>controller.abort();
  },[revision]);
+ // One bounded request per page. Closing this page pauses the sequence;
+ // the server checkpoints completed pages and retains its lease until expiry.
+ const resume=async(id:string)=>{
+  if(runningRef.current)return;
+  const controller=new AbortController();
+  runningRef.current=controller;setRunning(id);setResumeMessage("");
+  try{
+   for(let step=0;step<28&&!controller.signal.aborted;step++){
+    const res=await fetch("/api/fortune/reports/"+encodeURIComponent(id),{method:"POST",credentials:"same-origin",cache:"no-store",signal:controller.signal});
+    if(!res.ok)throw Error("Report generation unavailable");
+    const result=await res.json() as {status?:string;progress?:BookProgress};
+    if(controller.signal.aborted)return;
+    if(result.status==="ready"){setResumeMessage(copy("命書已完成。","Your book is ready."));break}
+    if(result.status==="failed"||result.status==="busy"){
+     setResumeMessage(result.status==="failed"?copy("暫時未完成，已保存進度，可再繼續。","Progress saved. Resume to retry."):copy("另一個請求正在處理，請稍後再繼續。","Another request is processing. Resume later."));
+     break;
+    }
+    const progress=result.progress;
+    if(result.status!=="generating"||!progress||!Number.isInteger(progress.completed)||!Number.isInteger(progress.total)||progress.completed<1||progress.completed>=progress.total||progress.total>28)throw Error("Unexpected progress");
+    setItems(rows=>rows.map(row=>row.id===id?{...row,status:"generating",progress}:row));
+   }
+  }catch{if(!controller.signal.aborted)setResumeMessage(copy("暫時無法繼續，請重試或聯絡客服。","Unable to continue. Retry or contact support."))}
+  finally{
+   if(runningRef.current===controller)runningRef.current=null;
+   if(!controller.signal.aborted){setRunning(null);setRevision(n=>n+1)}
+  }
+ };
  const retry=<button className="btn secondary" type="button" onClick={()=>{setStatus("loading");setRevision(n=>n+1)}}>{copy("重試","Retry")}</button>;
  return <main className="fortune-purchases">
   <Link className="text-button" to="/me">‹ {copy("返回我的 Koolo","Back to My Koolo")}</Link>
@@ -42,12 +74,16 @@ export function FortunePurchasedReportsPage(){
   {status==="loading"&&<AccountListLoading label={copy("正在載入你的報告…","Loading your reports…")}/>}
   {status==="login"&&<section className="panel section fortune-purchases-message"><h2>{copy("請先登入","Sign in to continue")}</h2><p>{copy("已購買的報告綁定 Koolo 帳號，不會跟著這台裝置的本機命盤同步。","Purchased reports belong to your Koolo account, not this device's local chart history.")}</p><Link className="btn" to="/account">{copy("前往登入","Sign in")}</Link></section>}
   {(status==="unavailable"||status==="error")&&<section className="panel section fortune-purchases-message" role="alert"><p>{copy("暫時讀不到你的報告。","Your reports are temporarily unavailable.")}</p>{retry}</section>}
+  {resumeMessage&&<p role="status">{resumeMessage}</p>}
   {status==="ready"&&(items.length?<section className="fortune-purchases-list" aria-label={copy("已購買報告清單","Purchased report list")}>
    {items.map(item=><article className="panel fortune-purchases-item" key={item.id}>
     <div><small>{dateLabel(item.createdAt,zh)} · {copy("八字深度報告","BaZi deep report")}</small><h2>{item.title}</h2>
-     <p>{item.status==="ready"?copy("已完成 · 可隨時閱讀","Ready · Available anytime"):item.status==="generating"?copy("報告製作中","Preparing your report"):copy("製作未完成，請聯絡客服協助","Preparation needs attention; please contact support")}</p>
+     <p>{item.status==="ready"?copy("已完成 · 可隨時閱讀","Ready · Available anytime"):item.progress?copy("已完成 "+item.progress.completed+" / "+item.progress.total+" 章","Completed "+item.progress.completed+" / "+item.progress.total+" chapters"):item.status==="generating"?copy("報告製作中","Preparing your report"):copy("製作未完成，請聯絡客服協助","Preparation needs attention; please contact support")}</p>
+     {item.progress&&<progress className="fortune-book-progress" max={item.progress.total} value={item.progress.completed} aria-label={copy("命書製作進度","Book progress")}/>}
+     {item.progress&&<small>{copy("可離開此頁，下次繼續已保存的進度。","You can leave and resume saved progress later.")}</small>}
     </div>
     {item.status==="ready"&&<Link className="btn secondary" to={"/fortune/purchases/"+encodeURIComponent(item.id)}>{copy("查看完整報告","Read report")}</Link>}
+    {item.status!=="ready"&&item.progress&&<button type="button" className="btn secondary" disabled={running!==null} onClick={()=>void resume(item.id)}>{running===item.id?copy("製作中…","Preparing…"):copy("繼續製作","Resume book")}</button>}
    </article>)}
   </section>:<section className="panel section fortune-purchases-message">
    <h2>{copy("目前沒有已購買報告","No purchased reports yet")}</h2>
@@ -90,9 +126,11 @@ export function FortunePurchasedReportDetailPage(){
    <button type="button" className="btn secondary" onClick={()=>{setStatus("loading");setRevision(n=>n+1)}}>{copy("重試","Retry")}</button>
   </section>}
   {status==="missing"&&<section className="panel section fortune-purchases-message" role="alert"><h1>{copy("找不到這份報告","Report not found")}</h1><p>{copy("請確認使用購買時的帳號登入；已退款的報告無法繼續閱讀。","Check that you're signed into the purchasing account. Refunded reports are not available.")}</p></section>}
-  {status==="ready"&&report&&<article className="fortune-purchases-document">
+  {status==="ready"&&report?.version==="bazi-book28-v1"&&<button className="btn secondary fortune-book-print" type="button" onClick={()=>window.print()}>{copy("列印／儲存 PDF","Print / save PDF")}</button>}
+  {status==="ready"&&report&&<article className={"fortune-purchases-document"+(report.version==="bazi-book28-v1"?" is-book28":"")}>
    <header className="hero"><span className="kicker hero-context">{copy("八字深度報告","BAZI DEEP REPORT")} · {dateLabel(report.createdAt,zh)}</span><h1>{report.title}</h1></header>
-   {report.sections.map((section,i)=><section className="panel section fortune-purchases-section" key={i}>
+   {report.version==="bazi-book28-v1"&&<nav className="fortune-book-contents" aria-label={copy("目錄","Contents")}><h2>{copy("目錄","Contents")}</h2><ol>{report.sections.map((section,i)=><li key={i}><a href={"#book-chapter-"+i}>{section.title}</a></li>)}</ol></nav>}
+   {report.sections.map((section,i)=><section id={"book-chapter-"+i} className="panel section fortune-purchases-section" key={i}>
     <h2>{section.title}</h2><p>{section.body}</p>
    </section>)}
    <p className="fortune-purchases-note">{copy("命理解讀僅供自我探索與娛樂參考，不取代專業建議。","Fortune content is for reflection and entertainment, not professional advice.")}</p>

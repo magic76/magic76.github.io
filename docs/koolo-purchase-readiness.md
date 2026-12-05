@@ -21,3 +21,5 @@
 - `preparePaidBook` 必須與 P2 pending 訂單同一 atomic D1 batch 建立，確認兩筆寫入成功後才簽發付款表單；目前尚未接上正式結帳。報告 ID 等於該訂單 UUID，既有 unique order_id 防止重複交付。
 - 只有已付款的本人報告才能逐章生成；每次 POST 只處理一章，CAS lease 防止並發，保存前重新檢查付款狀態，已完成章節不重跑。缺 `KOOLO_PAID_GEMINI_KEY` fail closed，不使用 lab/guest/BYOK 金鑰。已完成或已退款不再生成；現有 paid join 隱藏退款報告。無排程或 Worker。
 - 新版 POST /api/fortune/reports/:id 仍需在 P2/P3 整合、付費 Key 設定、手機 UI、真實生成及交易驗收後才正式放行。現階段 PR 保留 Draft；不得在正式 D1 注入測試付費訂單。
+
+- 書架提供手動繼續製作、逐章進度及完成後瀏覽器列印／儲存 PDF（封面、目錄、25 章、末頁的 28 頁列印版型，實際頁數依瀏覽器驗收）。不在背景自動請求；離開頁面後可續傳。正式站前須驗收手機與列印排版，未實作獨立 PDF 服務。
