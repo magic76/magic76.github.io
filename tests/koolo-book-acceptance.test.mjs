@@ -43,6 +43,9 @@ test("admin acceptance checkout is fail-closed and atomic, and price/owner canno
   assert.equal((await bookAcceptancePage(f.ctx("GET",null,{admin:false}))).status,404);
   assert.equal((await f.create({}, {admin:false})).status,404);
   assert.equal((await f.create({}, {origin:"https://evil.invalid"})).status,403);
+  assert.equal((await f.create({}, {origin:"null"})).status,403);
+  const adminPage=await bookAcceptancePage(f.ctx("GET"));assert.equal(adminPage.status,200);
+  assert.equal(adminPage.headers.get("Referrer-Policy"),"strict-origin");
   assert.equal((await f.create({}, {env:{KOOLO_PAID_GEMINI_KEY:undefined}})).status,503);
   assert.equal((await f.create({confirm:"no"})).status,400);
   assert.equal((await f.create({facts:"{}"})).status,400);
@@ -52,7 +55,7 @@ test("admin acceptance checkout is fail-closed and atomic, and price/owner canno
   assert.equal(f.count("koolo_billing_orders"),0);assert.equal(f.count("koolo_billing_events"),0);
   f.sql.exec("DROP TRIGGER fail_snapshot");
   const response=await f.create({amount:"1",productId:"voice",userId:"u2"});
-  assert.equal(response.status,201);const html=await response.text();
+  assert.equal(response.status,201);assert.equal(response.headers.get("Referrer-Policy"),"strict-origin");const html=await response.text();
   const cipher=html.match(/name="TradeInfo" value="([a-f0-9]+)"/i)?.[1];
   assert.ok(cipher);
   const d=createDecipheriv("aes-256-cbc",env.NEWEBPAY_HASH_KEY,env.NEWEBPAY_HASH_IV);

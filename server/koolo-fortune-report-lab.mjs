@@ -133,7 +133,8 @@ export async function labPage(ctx){
  return new Response(reportLabHtml(nonce),{status:200,headers:{
   "Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Vary":"Cookie",
   "X-Robots-Tag":"noindex, nofollow, noarchive","X-Frame-Options":"DENY",
-  "Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff",
+  // Native same-origin checkout form must send the real Origin, not null.
+  "Referrer-Policy":"strict-origin","X-Content-Type-Options":"nosniff",
   "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'nonce-"+nonce+"' 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
  }});
 }

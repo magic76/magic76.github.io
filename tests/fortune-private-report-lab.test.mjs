@@ -109,6 +109,7 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
  assert.doesNotMatch(html,/<script nonce=/);
  assert.match(r.headers.get("Content-Security-Policy"),/script-src 'self'/);
  assert.match(r.headers.get("Content-Security-Policy"),/form-action 'self';/);
+ assert.equal(r.headers.get("Referrer-Policy"),"strict-origin");
  assert.match(html,/id="paidBookCheckout" type="button"/);
  assert.match(html,/真實扣款 NT\$10/);
  assert.match(html,/id="chartStatus"/);
