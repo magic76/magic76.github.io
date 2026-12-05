@@ -53,6 +53,8 @@ The four headline cards show opened browsers, effective-use browsers, effective 
 
 The voice-depth panel follows the rolling 1/7/30-day period and makes one additional read-only query of the same dataset, grouping the canonical event by its anonymous browser index and summing sample intervals. The API returns only five bucket counts (1, 2, 3–5, 6–10, 11+ calls), never browser IDs or per-browser rows. Repeat-call rate is the fraction of voice browsers in buckets 2 and above. Counts are approximate when sampled; query failure, invalid counts, reaching the 10,000-row cap or a mismatch with the headline browser total yields unavailable, not zero. No new event, database, binding or historical backfill.
 
+A separate legacy voice-depth section uses two read-only queries with the same rolling period and a fixed upper bound of 2026-12-05 04:31:07 UTC (12:31:07 Taipei, canonical-event merge, not a verified deployment time). Teacher/friend mixed-mode exchanges are grouped together by anonymous browser; the pure guest voice exchange is grouped independently. These series may overlap and must not be added or used as the canonical voice metric. The legacy section naturally ages out of the rolling window. Errors remain isolated; no identifier, migration, fallback or backfill is introduced.
+
 ## Google Analytics 4 (GA4) Web stream
 
 - Property's **Web** stream Measurement ID: `G-563JSM2X68`. Android retains its separate **Android** Firebase Analytics data stream in the GA4 property. Data streams share the GA4 reports, but no cross-device user identity is inferred.
