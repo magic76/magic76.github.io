@@ -95,5 +95,11 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
  assert.match(app,/\x22\/teacher\/live\x22:TeacherLivePage\.preload/);
  assert.match(app,/\x22\/friend\/live\x22:\(\)=>Promise\.all\(\[warmProductCatalogs\(\),FriendLivePage\.preload\(\)\]\)/);
  assert.match(app,/<\/Routes><RoutePrefetch pathname=\{pathname\}\/>/);
- assert.doesNotMatch(source,/fetch\(|WebSocket|getUserMedia|createRoot/);
+ // Match the API identifier, not the "fetch" suffix in scheduleRoutePrefetch.
+ const forbidden=/\bfetch\s*\(|\b(?:WebSocket|getUserMedia|createRoot)\b/;
+ assert.doesNotMatch(source,forbidden);
+ for(const call of ["fetch('/api')","window.fetch('/api')","fetch ('/api')","new WebSocket(url)","navigator.mediaDevices.getUserMedia({})","createRoot(node)"]){
+  assert.match(call,forbidden,call+" must remain forbidden");
+ }
+ assert.doesNotMatch("scheduleRoutePrefetch(tasks)",forbidden);
 });
