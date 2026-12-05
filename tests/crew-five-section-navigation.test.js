@@ -100,3 +100,22 @@ test("game routes follow their learning or companion intent",()=>{
  assert.match(model,/if\(gameRequiresVoice\(id\)\)return "learn"/);
  assert.match(model,/if\(companionGameIds\.has\(id\)\)return "chat"/);
 });
+
+test("chat friend portraits and text use separate card regions on desktop and mobile",()=>{
+ const css=read("web-spa/src/pages/crewSections.css");
+ const chat=read("web-spa/src/pages/ChatSectionPage.tsx");
+ const photo=[...css.matchAll(/\.crew-section-friend-photo\{([^}]+)\}/g)].map(match=>match[1]);
+ const copy=[...css.matchAll(/\.crew-section-friend-copy\{([^}]+)\}/g)].map(match=>match[1]);
+ assert.ok(photo.length>=2&&copy.length>=2);
+ assert.match(photo[0],/position:relative;[^}]*overflow:hidden/);
+ assert.match(photo[0],/aspect-ratio:1\/1/);
+ assert.ok(photo.every(rule=>!/(?:position:absolute|inset:0)/.test(rule)));
+ assert.ok(copy.every(rule=>!/(?:linear-gradient|position:absolute|z-index:)/.test(rule)));
+ assert.match(copy[0],/color:var\(--text\);background:var\(--surface\)/);
+ assert.match(photo[1],/flex:1 1 0;aspect-ratio:auto;min-height:0/);
+ assert.match(copy[1],/flex:0 0 auto/);
+ assert.match(css,/flex-basis:calc\(\(100% - 26px\)\/3\);[^}]*aspect-ratio:2\/3/);
+ assert.match(chat,/<Link key=\{friend.id\} className="crew-section-friend" to=\{"\/friend\/live\?id="\+encodeURIComponent\(friend.id\)\}/);
+ assert.ok(chat.indexOf('className="crew-section-friend-photo"')<chat.indexOf('className="crew-section-friend-copy"'));
+ assert.match(css,/\.crew-section-friend-copy:has\(\.crew-section-friend-bio\) \.crew-section-friend-cta\{display:none\}/);
+});
