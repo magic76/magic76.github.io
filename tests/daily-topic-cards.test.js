@@ -117,7 +117,7 @@ test("quote starter is allowlisted, same-language, opt-in and Shorts retains pri
  assert.match(friend,/loadQuoteText\(locale\.language,selectedQuote\.id\)/);
  assert.match(friend,/t\("dailyQuoteStarter",\{quote:quoteText\.text\}\)/);
  assert.match(friend,/starters=\{\[gameRoundStarter\(/);
- assert.match(friend,/<FriendUnifiedComposer live=\{live\}/);
+ assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.match(chat,/historyReady&&messages\.length>0&&\(showStarterWithHistory\|\|isGameRoundLink\(\)\)&&firstStarter/);
  assert.match(chat,/firstOnly\/>/);
  assert.match(starters,/!firstOnly&&!starters&&friendStarterTopics\(speaker\)/);

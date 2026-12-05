@@ -14,7 +14,7 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
  assert.match(controls,/friend-phone-buttons">\s*\{keyboard\}/);
 });
 test("keyboard opens in the user gesture, hides without unmounting, and closes only after successful send",()=>{
- const composer=read("friends/FriendUnifiedComposer.tsx");
+ const composer=read("live/LiveComposer.tsx");
  assert.match(composer,/useState\(false\)/);
  assert.match(composer,/flushSync\(\(\)=>setExpanded\(true\)\)/);
  assert.match(composer,/querySelector\("textarea"\)\?\.focus/);
@@ -24,7 +24,7 @@ test("keyboard opens in the user gesture, hides without unmounting, and closes o
  assert.match(composer,/value=\{draft\}/);
  assert.match(composer,/throw Error\("Live unavailable"\);\s*setDraft\([\s\S]*?if\(onClose\)onClose\(\);/);
  assert.match(composer,/catch\{\s*setDraft\(current=>current\|\|text\)/);
- const css=read("friends/friendUnifiedComposer.css");
+ const css=read("live/liveComposer.css");
  assert.match(css,/\.friend-unified-composer\[data-collapsed="true"\][\s\S]*?\[hidden\]\{display:none!important\}/);
  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });

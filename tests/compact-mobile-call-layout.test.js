@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const read=path=>fs.readFileSync(path,"utf8");
-const css=read("web-spa/src/friends/friendUnifiedComposer.css");
+const css=read("web-spa/src/live/liveComposer.css");
 const compact=css.slice(css.indexOf("/* Compact connected mobile calls:"));
 const scope="body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)";
 function rule(suffix){
@@ -17,7 +17,7 @@ test("mobile voice layout keeps the same shared composer and excludes pre-call, 
  assert.match(scope,/:has\(>\.friend-unified-composer\):has\(\.friend-phone-controls\)/);
  for(const page of ["teacher/LivePage.tsx","friends/FriendLiveConversation.tsx"]){
   const source=read("web-spa/src/"+page);
-  assert.match(source,/<FriendUnifiedComposer live=\{live\}/);
+  assert.match(source,/<LiveComposer live=\{live\}/);
   assert.match(source,/friend-voice-avatar-anchor/);
  }
 });

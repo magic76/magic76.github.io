@@ -4,9 +4,9 @@ const fs=require("node:fs");
 const read=p=>fs.readFileSync(p,"utf8");
 const root="web-spa/src/";
 const page=read(root+"friends/FriendLiveConversation.tsx");
-const composer=read(root+"friends/FriendUnifiedComposer.tsx");
+const composer=read(root+"live/LiveComposer.tsx");
 const starter=read(root+"live/GuestLiveStarter.tsx");
-const css=read(root+"friends/friendUnifiedComposer.css");
+const css=read(root+"live/liveComposer.css");
 
 test("legacy chat=text links cannot select a separate text session",()=>{
  assert.doesNotMatch(page,/textFirst|textEntry|onTextGrant|voiceParams|friend-text-first-stage/);
@@ -25,7 +25,7 @@ test("voice composer keeps accessible sizing and mobile viewport layout",()=>{
  assert.match(css,/--crew-friend-viewport-height/);
  assert.match(css,/min-height:44px/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
- for(const file of ["friends/FriendLiveConversation.tsx","friends/FriendUnifiedComposer.tsx","live/GuestLiveStarter.tsx"])
+ for(const file of ["friends/FriendLiveConversation.tsx","live/LiveComposer.tsx","live/GuestLiveStarter.tsx"])
   assert.ok(Buffer.byteLength(read(root+file))<26000,file);
 });
 test("#66: all 11 languages explain verification and queued sending",()=>{

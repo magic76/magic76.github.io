@@ -2,8 +2,8 @@ import {useEffect,useId,useRef,useState,type FormEvent,type KeyboardEvent} from 
 import {flushSync} from "react-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
-import type {ReturnTypeOfLive} from "../live/types";
-import "./friendUnifiedComposer.css";
+import type {ReturnTypeOfLive} from "./types";
+import "./liveComposer.css";
 
 type Props={
  live:ReturnTypeOfLive;
@@ -15,7 +15,7 @@ type Props={
 };
 
 /** Keep the composer mounted so closing the keyboard never discards a draft. */
-export function useCallComposerDock(enabled:boolean){
+export function useCallComposerDock(enabled:boolean,buttonClassName="friend-phone-button friend-phone-keyboard"){
  const {t}=useTranslation("voice");
  const inputId=useId();
  const buttonRef=useRef<HTMLButtonElement>(null);
@@ -32,7 +32,7 @@ export function useCallComposerDock(enabled:boolean){
   flushSync(()=>setExpanded(true));
   document.getElementById(inputId)?.querySelector("textarea")?.focus({preventScroll:true});
  };
- const button=enabled?<button ref={buttonRef} type="button" className="friend-phone-button friend-phone-keyboard" aria-label={t("textChat.ui.message")} aria-expanded={expanded} aria-controls={inputId} onClick={toggle}>
+ const button=enabled?<button ref={buttonRef} type="button" className={buttonClassName} aria-label={t("textChat.ui.message")} aria-expanded={expanded} aria-controls={inputId} onClick={toggle}>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg>
   <small>{t("textChat.ui.message")}</small>
  </button>:undefined;
@@ -40,7 +40,7 @@ export function useCallComposerDock(enabled:boolean){
 }
 
 /** Keyboard input on the existing voice connection; never starts a new session. */
-export function FriendUnifiedComposer({live,blocked=false,starters=[],collapsed=false,inputId,onClose}:Props){
+export function LiveComposer({live,blocked=false,starters=[],collapsed=false,inputId,onClose}:Props){
  const {t}=useTranslation("voice");
  const inputRef=useRef<HTMLTextAreaElement>(null);
  const [draft,setDraft]=useState("");

@@ -4,3 +4,15 @@
 .fortune-history-list{display:grid;gap:8px}.fortune-history-row{display:grid;grid-template-columns:10px 1fr auto;gap:9px;align-items:center;padding:12px 13px;background:#fff;border:1px solid var(--line);border-radius:16px}.fortune-history-mark{width:9px;height:9px;border-radius:50%;background:var(--accent)}.fortune-history-mark.bazi{background:#c77725}.fortune-history-mark.tarot{background:#2ba471}.fortune-history-mark.vedic{background:#3f78d7}.fortune-history-row strong{display:block;font-size:12px}.fortune-history-row small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.fortune-history-row>b{color:#aaa}
 .fortune-home-empty{padding:15px;background:#fff;border:1px dashed var(--line);border-radius:17px}.fortune-home-empty strong{display:block;font-size:12px}.fortune-home-empty span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 @media(max-width:800px){.fortune-home-grid{grid-template-columns:1fr}.fortune-home-mode{min-height:108px}.fortune-reading-grid{grid-template-columns:1fr}.fortune-facts,.fortune-planets{grid-template-columns:1fr}.fortune-pillars{grid-template-columns:repeat(2,1fr)}}
+/* Fortune uses the same Live composer without the Friend identity or page theme. */
+.fortune-live-stage .fortune-live-transcript{max-height:min(44vh,360px);overflow-y:auto;overscroll-behavior-y:contain;min-width:0}
+.fortune-live-stage .fortune-live-turn{display:grid;gap:8px;min-width:0}
+.fortune-live-stage .live-line{white-space:pre-wrap;overflow-wrap:anywhere}
+.fortune-live-stage .friend-unified-composer{margin-top:10px;min-width:0}
+.fortune-live-stage .friend-unified-input-row textarea{background:#fff;color:var(--text);border-color:var(--line)}
+.fortune-live-stage .friend-unified-notice{color:var(--text)}
+.fortune-live-stage .fortune-keyboard{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:0}
+.fortune-live-stage .fortune-keyboard svg{width:20px;height:20px;flex:none}
+.fortune-live-stage .fortune-keyboard small{font:inherit;overflow-wrap:anywhere}
+.fortune-live-stage .fortune-keyboard[aria-expanded="true"]{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:640px){.fortune-live-stage .live-call-actions:has(>.fortune-keyboard){grid-template-columns:repeat(3,minmax(0,1fr))}.fortune-live-stage .live-tool-btn{min-height:44px;padding-inline:6px}}

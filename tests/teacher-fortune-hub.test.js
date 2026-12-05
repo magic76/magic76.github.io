@@ -46,5 +46,5 @@ test("Culture, daily and chart conversations use dedicated Fortune Live instead 
  assert.match(live,/source==="hub"\?readFortuneSpeakingContext\(\)/);
  assert.match(live,/source==="daily"/);
  assert.match(live,/source==="culture"/);
- assert.match(live,/selected Crew Friend|Crew Friend/);
+ assert.match(live,/Koolo 的命理解說助手/);assert.doesNotMatch(live,/getCrewFriend|friendProfiles/);
 });

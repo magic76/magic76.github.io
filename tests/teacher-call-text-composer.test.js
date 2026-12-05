@@ -5,9 +5,9 @@ const {Session}=require("../crew-live.js");
 
 test("teacher keyboard uses only the current connected voice session",()=>{
  const page=readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
- const composer=readFileSync("web-spa/src/friends/FriendUnifiedComposer.tsx","utf8");
+ const composer=readFileSync("web-spa/src/live/LiveComposer.tsx","utf8");
  assert.doesNotMatch(page,/TeacherTextCourseChat|textMode/);
- assert.match(page,/\(sessionActive\|\|interruptedCaptions\)&&!endingCourse&&<FriendUnifiedComposer live=\{live\} \{\.\.\.composerDock\.composerProps\}\/>/);
+ assert.match(page,/\(sessionActive\|\|interruptedCaptions\)&&!endingCourse&&<LiveComposer live=\{live\} \{\.\.\.composerDock\.composerProps\}\/>/);
  assert.match(page,/useFriendTextViewport\(true,stage\)/);
  assert.match(composer,/!connected\|\|!live\.micEnabled/);
  assert.doesNotMatch(composer,/live\.start\(/);
