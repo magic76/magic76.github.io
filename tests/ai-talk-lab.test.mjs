@@ -277,7 +277,7 @@ test("public discussion entry renders without capability checks; session page re
  assert.match(app,/<Route path="\/lab\/ai-talk" element=\{<AiTalkLab\/>\}/);
  assert.ok(app.includes('pathname!=="/lab/ai-talk"'));
  assert.match(ui,/if\(screen==="setup"\)return/);
- assert.match(ui,/aria-label="對談控制"/);
+ assert.match(ui,/aria-label=\{t\("aiTalk\.control"\)\}/);
  assert.match(ui,/aria-pressed=\{translation\} onClick=\{toggleTranslation\}/);
  assert.match(ui,/requestTranslation\.current\?\.\(line\)/);
  assert.match(ui,/maxLength=\{CUSTOM_TOPIC_LIMIT\}/);
@@ -351,7 +351,7 @@ test("legacy modes keep wait-only recording and shared settings supply the model
  assert.doesNotMatch(ui,/setModel\(|<label>模型<select/);
  assert.doesNotMatch(ui,/setMode\(|轉送模式|字幕 → 語音/);
  assert.match(ui,/scheduledSources\.clear\(\);nextPlay\.current=ctx\.currentTime/);
- assert.match(ui,/isDebate&&status==="talking"\?"插話"/);
+ assert.match(ui,/isDebate&&status==="talking"\?t\("aiTalk\.interrupt"\)/);
 });
 
 test("typed interruption cuts playback, preserves only the observed partial, and sends once after completion",()=>{
@@ -400,7 +400,7 @@ test("typed interruptions are debate-only and stop discards unsent text safely",
  const ui=readFileSync(new URL("../web-spa/src/labs/AiTalkLab.tsx",import.meta.url),"utf8");
  assert.match(ui,/setPrompt\(round\);if\(!isDebate\)setAnswer\(""\)/);
  assert.match(ui,/live\.submitInterruptionText\(answer\)/);
- assert.match(ui,/已打斷（部分字幕）/);
+ assert.match(ui,/t\("aiTalk\.interrupted"\)/);
 });
 
 test("free discussion uses two distinct constrained credentials and same text quota; no guest BYOK fallback",()=>{
@@ -599,4 +599,20 @@ test("three roleplay scenarios use distinct actor tasks and ask the learner",()=
  assert.ok(f.sockets[0].sent[1].clientContent.turns[0].parts[0].text.includes(f.s.scenario.rounds[0].first));
  f.frame(0);f.complete(0);assert.ok(f.sockets[1].sent.at(-1).clientContent.turns[0].parts[0].text.includes(f.s.scenario.rounds[0].second));
  f.frame(1);f.complete(1);fire(f,700);assert.equal(f.s.phase,"waiting");f.s.stop();}
+});
+
+test("dual AI interface has localized setup, roles, topics, call controls and trial copy for every UI locale",()=>{
+ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+ const codes=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
+ const files=["AiTalkLab.tsx","AiTalkLabEntry.tsx","GuestDiscussionStarter.tsx"].map(file=>read("web-spa/src/labs/"+file));
+ const keys=files.flatMap(file=>Array.from(file.matchAll(/t\("(?:lesson:)?aiTalk\.([a-zA-Z]+)"/g),match=>match[1]));
+ const en=JSON.parse(read("web-spa/src/i18n/locales/en/lesson.json")).aiTalk;
+ for(const code of codes){
+  const copy=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/lesson.json")).aiTalk;
+  for(const key of [...keys,...Object.keys(en).filter(k=>typeof en[k]==="string")])assert.ok(copy[key]?.trim(),code+"/"+key);
+  for(const [group,ids] of [["topics",DEBATES.map(d=>d.id)],["scenes",SCENARIOS.map(d=>d.id)],["roles",Object.keys(en.roles)]])for(const id of ids)assert.ok(copy[group][id]?.trim(),code+"/"+group+"/"+id);
+  if(code!=="en")assert.notEqual(copy.intro,en.intro,code);
+ }
+ assert.equal(Object.keys(en.roles).length,32);
+ assert.match(read("web-spa/src/App.tsx"),/withNamespace\("lesson",import\("\.\/labs\/AiTalkLab"\)\)/);
 });

@@ -1,6 +1,7 @@
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
+import {useTranslation} from "react-i18next";
 import {Icon} from "../components/Icon";
 import {fetchGuestTrialConfig} from "../lib/guestTrial";
 import {geminiKey,GEMINI_KEY_CHANGED_EVENT} from "../lib/runtime";
@@ -21,9 +22,9 @@ export function useAiTalkAvailability(){
  return {...state,allowed:state.admin||state.guest||state.key};
 }
 export function AiTalkLabEntry({locale}:{locale:string}){
- const zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
+ const {t}=useTranslation("lesson");
  return <Link className="crew-section-card crew-learn-tool" to="/lab/ai-talk">
   <span className="crew-section-card-icon"><Icon name="learn-duet"/></span>
-  <span className="crew-section-card-copy"><strong>{zh?"雙 AI 對談":ja?"2人のAIと会話":"Dual AI conversation"}</strong><small>{zh?"先聽，再加入":ja?"聞いてから会話に参加":"Listen, then join the conversation"}</small></span>
+  <span className="crew-section-card-copy"><strong>{t("aiTalk.title",{lng:locale})}</strong><small>{t("aiTalk.entryDesc",{lng:locale})}</small></span>
  </Link>;
 }
