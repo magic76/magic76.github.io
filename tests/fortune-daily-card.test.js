@@ -225,6 +225,7 @@ test("D10 compact daily card and illustrated share respect assets and accessibil
  assert.doesNotMatch(ui,/fortune-daily-flipper|fortune-daily-face|setRevealed/);
  assert.match(ui,/className="fortune-daily-summary">[\s\S]*?\{full\.headline\}[\s\S]*?\{full\.theme\}[\s\S]*?\{full\.do\[0\]\}[\s\S]*?\{full\.avoid\}/);
  assert.doesNotMatch(ui,/fortune-daily-reveal|fortune-daily-details|<details|FortuneReturnTomorrow/);
+ assert.doesNotMatch(css,/\.fortune-daily-reveal|\.fortune-daily-details|\.fortune-daily-week/);
  assert.match(ui,/t\("disclaimer"\)/);
  const artPattern=/^\/fortune\/daily\/art\/daily-(peers|resources|expression|responsibility|learning)-([123])\.webp$/;
  const num=getCard(onDate("numerology","2026-11-08"));
