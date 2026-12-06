@@ -338,6 +338,80 @@ function previewEl(tag,cls,value){
  var el=document.createElement(tag);if(cls)el.className=cls;
  if(value!==undefined)el.textContent=value;return el;
 }
+// Chart data comes from the existing derived facts, or explicitly fictional
+// samples. Missing personal data never falls back to demo values.
+function chartPanel(title,note){
+ var panel=previewEl("figure","book-chart");
+ panel.setAttribute("aria-label",title);
+ panel.appendChild(previewEl("figcaption","book-chart-title",title));
+ if(note)panel.appendChild(previewEl("p","book-chart-note",note));
+ return panel;
+}
+function appendBookChart(page,chart){if(chart)page.appendChild(chart)}
+function fiveElementsChart(facts){
+ var values=facts?ELS.map(function(e){return facts.weighted?.[e]}):[32,26,18,10,14];
+ if(values.some(function(v){return typeof v!=="number"||!Number.isFinite(v)||v<0}))return null;
+ var total=values.reduce(function(sum,v){return sum+v},0);
+ if(!Number.isFinite(total)||total<=0)return null;
+ var panel=chartPanel("五行比例",facts?"依本命盤的五行權重換算；不是吉凶或能力分數。":"虛構示範權重換算；不是吉凶或能力分數。");
+ var chart=previewEl("div","element-chart");
+ values.forEach(function(v,k){
+  var ratio=v/total*100;
+  var line=previewEl("div","element-row"),track=previewEl("div","element-bar"),fill=previewEl("span","");
+  fill.style.width=ratio+"%";fill.style.setProperty("--bar-color",COLORS[k]);
+  track.appendChild(fill);
+  line.append(previewEl("b","",ELS[k]),track,previewEl("small","",(Math.round(ratio*10)/10)+"%"));
+  chart.appendChild(line);
+ });
+ panel.appendChild(chart);return panel;
+}
+function periodChart(title,note,periods,current,detail){
+ if(!periods.length)return null;
+ var panel=chartPanel(title,note);
+ var list=previewEl("ol","book-period-grid");
+ periods.forEach(function(period){
+  var item=previewEl("li","book-period"+(period===current?" is-current":""));
+  item.append(previewEl("strong","",period.label),previewEl("span","",period.range));
+  if(period===current)item.appendChild(previewEl("small","book-period-current","基準期"));
+  list.appendChild(item);
+ });
+ panel.appendChild(list);
+ if(detail)panel.appendChild(previewEl("p","book-chart-note",detail));
+ return panel;
+}
+function baziLuckChart(facts){
+ var year=facts?facts.annual?.[0]?.year:2026;
+ var raw=facts?facts.luckPillars:[
+  {ganZhi:"丁卯",startYear:1996,endYear:2005},{ganZhi:"戊辰",startYear:2006,endYear:2015},
+  {ganZhi:"己巳",startYear:2016,endYear:2025},{ganZhi:"庚午",startYear:2026,endYear:2035},
+  {ganZhi:"辛未",startYear:2036,endYear:2045},{ganZhi:"壬申",startYear:2046,endYear:2055}
+ ];
+ if(!Number.isInteger(year)||!Array.isArray(raw))return null;
+ var periods=raw.filter(function(p){return p&&typeof p.ganZhi==="string"&&p.ganZhi.length===2&&Number.isInteger(p.startYear)&&Number.isInteger(p.endYear)&&p.endYear-p.startYear===9}).map(function(p){
+  return {label:p.ganZhi,range:p.startYear+"–"+p.endYear,start:p.startYear,end:p.endYear};
+ });
+ var current=periods.find(function(p){return year>=p.start&&year<=p.end});
+ var offset=current?Math.max(0,Math.min(periods.indexOf(current)-3,periods.length-8)):0;
+ var visible=periods.slice(offset,offset+8);
+ return periodChart("大運時間軸",(facts?"命盤基準年 "+year:"虛構示例 · 基準年 2026")+"；由左至右、由上至下依序閱讀。"+(periods.length>8?" 本圖節錄八期。":""),visible,current,current?"基準年大運："+current.label:"基準年未有對應大運資料");
+}
+function tarotCoreSampleChart(){
+ var panel=chartPanel("核心數字與牌卡","虛構示範命盤；數字代表象徵主題，不是分數。");
+ var grid=previewEl("div","book-tarot-grid");
+ [["生命道路數","7"],["人格牌","7 · 戰車"],["靈魂牌","2 · 女祭司"],["態度數","3"],["2026 個人流年","5 · 教皇"]].forEach(function(pair,index){
+  var cell=previewEl("div","book-tarot-cell"+(index===0?" is-core":""));
+  cell.append(previewEl("small","",pair[0]),previewEl("strong","",pair[1]));grid.appendChild(cell);
+ });
+ panel.appendChild(grid);return panel;
+}
+function vedicDashaSampleChart(){
+ var periods=[
+  {label:"Mars",range:"1999–2006"},{label:"Rahu",range:"2006–2024"},
+  {label:"Jupiter",range:"2024–2040"},{label:"Saturn",range:"2040–2059"},
+  {label:"Mercury",range:"2059–2076"},{label:"Ketu",range:"2076–2083"}
+ ];
+ return periodChart("Dasha 主運時間軸","虛構示例 · 基準年 2026；由左至右、由上至下依序閱讀。",periods,periods[2],"示例主運：Jupiter · 次運：Saturn");
+}
 function buildExtendedPage(row,i,total,facts,rows){
  var dark=i===0||i===total-1;
  var page=previewEl("article","sheet"+(dark?" dark":"")+" extended-preview-sheet"+(i===1?" contents-sheet":""));
@@ -350,16 +424,10 @@ function buildExtendedPage(row,i,total,facts,rows){
   var title=previewEl("div","cover-title");title.append(previewEl("small","",row[2]),previewEl("h2","",row[1]),previewEl("p","",row[3]),previewEl("p","",row[4]));page.appendChild(title);
  }else{
   page.append(previewEl("h2","",row[1]),previewEl("p","section-lead",row[2]));
-  if(i===3&&row[5]!=="noChart"){
-   var chart=previewEl("div","element-chart");
-   var values=facts?ELS.map(function(e){return facts.weighted[e]}):[32,26,18,10,14];
-    var max=Math.max.apply(Math,values)||1;
-    values.forEach(function(v,k){
-    var line=previewEl("div","element-row"),track=previewEl("div","element-bar"),fill=previewEl("span","");
-    fill.style.width=(facts?Math.round(v/max*100):v)+"%";fill.style.setProperty("--bar-color",COLORS[k]);track.appendChild(fill);
-    line.append(previewEl("b","",ELS[k]),track,previewEl("small","",String(v)));chart.appendChild(line);
-   });page.appendChild(chart);
-  }
+  if(i===3&&row[5]!=="noChart")appendBookChart(page,fiveElementsChart(facts));
+  if(row[1]==="人生階段總覽")appendBookChart(page,baziLuckChart(facts));
+  if(row[5]==="tarot-core")appendBookChart(page,tarotCoreSampleChart());
+  if(row[5]==="vedic-dasha")appendBookChart(page,vedicDashaSampleChart());
   if(i===1){
    var groups=[];
    rows.slice(2,-1).forEach(function(chapter,index){
@@ -410,7 +478,7 @@ function showModeSample(mode){
  var rows=mode==="tarot"?[
   ["封面","塔羅生命靈數命書","TAROT LIFE PATH","生命道路 7 · 人格牌 戰車 · 靈魂牌 女祭司","虛構示範命盤 · 非正式個人命書"],
   ["目錄","命書目錄","CONTENTS","",""],
-  ["塔羅","核心性格","人格牌 7 戰車 · 靈魂牌 2 女祭司","你的外在節奏像戰車，遇到目標時傾向先確認方向，再把分散的力量集中起來。靈魂牌女祭司則補上另一層安靜的觀察：你不一定急著說出所有想法，往往會先在心裡整理線索。","這兩張牌放在一起，不代表你永遠強勢或沉默，而是呈現行動與內省並存的可能。當你能辨認何時該推進、何時需要多一點資訊，決策會更貼近自己的價值。","noChart"],
+  ["塔羅","核心性格","人格牌 7 戰車 · 靈魂牌 2 女祭司","你的外在節奏像戰車，遇到目標時傾向先確認方向，再把分散的力量集中起來。靈魂牌女祭司則補上另一層安靜的觀察：你不一定急著說出所有想法，往往會先在心裡整理線索。","這兩張牌放在一起，不代表你永遠強勢或沉默，而是呈現行動與內省並存的可能。當你能辨認何時該推進、何時需要多一點資訊，決策會更貼近自己的價值。","tarot-core"],
   ["靈數","生命靈數","生命道路 7","生命道路 7 的主題偏向理解、研究與尋找脈絡。你可能不滿足於只知道答案，也會想理解背後的原因與規則。這種探索能讓你累積深入的專業，但也可能讓開始行動的門檻變高。","當你願意先完成一個可驗證的小成果，再回頭補足理解，知識便不會只停留在腦中。數字是閱讀線索，不是能力高低的排名。","noChart"],
   ["人生","人生階段","Pinnacles 7 → 4 → 11 → 6","四組 Pinnacle 以不同階段呈現人生主題的變化。示例中的 7 偏向探索與研究，4 重視結構與累積，11 提醒你把洞察轉成能與他人連結的表達，6 則將焦點帶回責任、照顧與承諾。","年齡區間只作為階段閱讀的框架，不表示某一年必然發生特定事件。真正重要的是每個階段如何回應當時的生活條件。","noChart"],
   ["關係","感情與人際","戰車 · 女祭司 · 態度數 3","在關係中，你可能同時需要明確的方向與足夠的內在空間。人格牌戰車讓你重視共同前進的感覺，靈魂牌女祭司則提醒你，信任不一定靠頻繁確認建立，也需要被尊重的沉默與思考時間。","態度數 3 為表達增加一點輕盈感。當你願意說出真正的在意，而不只用行動暗示，對方會更容易理解你的心意。","noChart"],
@@ -424,7 +492,7 @@ function showModeSample(mode){
   ["月亮","月亮星座與內在需求","Cancer 巨蟹 · Pushya","月亮位於 Cancer 巨蟹與 Pushya，在示範中把情緒安全、熟悉感與照顧關係放在重要位置。當生活節奏不穩定時，你可能需要先確認身邊的人與環境是否可靠，才比較能放心投入新的任務。","這不表示你缺乏獨立性，而是提醒你理解自己的恢復方式。清楚表達需要、同時保留個人界線，可以讓照顧不變成單方面承擔。","noChart"],
   ["行星","行星與宮位","Sun Leo 第五宮 · Moon Cancer 第四宮 · Jupiter Taurus 第二宮","行星所在宮位提供不同生活領域的觀察角度。示例中的太陽在第五宮，月亮在第四宮，木星在第二宮，分別把創造表達、內在安全與價值資源帶進閱讀。","宮位不是單一事件的預告。更有用的方式，是觀察行星主題如何互相支持或拉扯，再回到現實情境判斷哪些描述真正有參考價值。","noChart"],
   ["特質","人生特質","Lagna Aries · Moon Cancer · Sun Leo","上升 Aries、月亮 Cancer 與太陽 Leo 組成的示範輪廓，呈現主動、重視安全感與希望被看見的不同需求。這些特質有時互相支持，有時也會形成拉扯：想快速前進，同時又希望確定身邊的人能理解自己的選擇。","辨認不同需求出現的情境，比替自己貼上單一性格標籤更有幫助。你可以保留行動力，也為情緒整理留出時間。","noChart"],
-  ["大運","大運 Dasha","Jupiter Mahadasha · Saturn Antardasha","示範的大運以 Jupiter Mahadasha 與 Saturn Antardasha 作為階段閱讀素材。Jupiter 的擴展與學習主題，遇上 Saturn 的責任、結構與耐心，適合從長期承諾、專業累積及資源配置理解這段時間。","大運描述的是傳統占星中的時間主題，不是保證升遷、結婚或財富變化。實際選擇仍需依照工作、家庭與個人條件判斷。","noChart"],
+  ["大運","大運 Dasha","Jupiter Mahadasha · Saturn Antardasha","示範的大運以 Jupiter Mahadasha 與 Saturn Antardasha 作為階段閱讀素材。Jupiter 的擴展與學習主題，遇上 Saturn 的責任、結構與耐心，適合從長期承諾、專業累積及資源配置理解這段時間。","大運描述的是傳統占星中的時間主題，不是保證升遷、結婚或財富變化。實際選擇仍需依照工作、家庭與個人條件判斷。","vedic-dasha"],
   ["事業與關係","事業與關係","第十宮 Capricorn · 第七宮 Libra","第十宮 Capricorn 的示例主題偏向責任、專業與長期成果；第七宮 Libra 則把合作、協商與互相尊重帶進關係閱讀。兩者一起看，提醒你在追求可靠成果時，也需要讓合作對象清楚知道彼此的期待。","工作不必一味承擔，關係也不必靠猜測維持。把權責與界線說清楚，能讓承諾更容易持續。這是象徵性的方向整理，不是事件預言。","noChart"],
   ["封底","一本可以重新翻閱的書","KOOLO FORTUNE","命盤提供線索，生活給出答案。","示範內容 · 未呼叫 AI"]
  ];
