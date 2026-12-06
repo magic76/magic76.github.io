@@ -20,10 +20,14 @@ test("Pages alerts notify only matching terminal production deployment events wi
     assert.equal(calls.length,0);
     assert.equal((await onRequest({request:req(payload),env})).status,204);
     assert.match(calls[0].text,/正式站部署成功/);
-    assert.match(calls[0].text,/https:\/\/koolo\.app/);
+    assert.doesNotMatch(calls[0].text,/https:\/\/koolo\.app/);
+    assert.equal(calls[0].text.match(/https:\/\//g).length,1);
+    assert.match(calls[0].text,/https:\/\/dash\.cloudflare\.com\/.*14c05f85-27c0-46e0-a3ad-85447c33feec/);
     assert.equal((await onRequest({request:req({...payload,data:{...payload.data,event:"EVENT_DEPLOYMENT_FAILED"}}),env})).status,204);
     assert.match(calls[1].text,/正式站部署失敗/);
     assert.doesNotMatch(calls[1].text,/https:\/\/koolo\.app/);
+    assert.equal(calls[1].text.match(/https:\/\//g).length,1);
+    assert.match(calls[1].text,/https:\/\/dash\.cloudflare\.com\/.*14c05f85-27c0-46e0-a3ad-85447c33feec/);
     globalThis.fetch=async()=>Response.json({ok:false});
     assert.equal((await onRequest({request:req(payload),env})).status,502);
   } finally {globalThis.fetch=original;}
