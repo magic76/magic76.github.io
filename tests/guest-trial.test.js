@@ -727,7 +727,7 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
 
 test("five-minute free-trial offer is localized without changing lesson practice duration",()=>{
  const locales=JSON.parse(fs.readFileSync(path.join(root,"config/ui-locales.json"),"utf8")).locales.map(x=>x.code);
- const markers={"zh-TW":/5 分鐘/,"en":/(?:five[- ]minute|5 minutes?)/i,"ja":/5分/,"es":/(?:cinco|5) minutos/i,"pt-BR":/(?:cinco|5) minutos/i,"id":/(?:lima|5) menit/i,"fr":/(?:cinq|5) minutes/i,"de":/(?:fünf|5) Minuten/i,"ko":/5분/,"vi":/(?:năm|5) phút/i,"th":/(?:ห้า|5)\s*นาที/};
+ const markers={"zh-CN":/5\s*分钟/,"zh-TW":/5 分鐘/,"en":/(?:five[- ]minute|5 minutes?)/i,"ja":/5分/,"es":/(?:cinco|5) minutos/i,"pt-BR":/(?:cinco|5) minutos/i,"id":/(?:lima|5) menit/i,"fr":/(?:cinq|5) minutes/i,"de":/(?:fünf|5) Minuten/i,"ko":/5분/,"vi":/(?:năm|5) phút/i,"th":/(?:ห้า|5)\s*นาที/};
  for(const locale of locales){
   const common=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"common.json"),"utf8"));
   const home=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"home.json"),"utf8"));
