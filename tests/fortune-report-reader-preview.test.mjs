@@ -419,3 +419,41 @@ test("sample visuals derive only from existing chart positions and render tarot 
  assert.equal(visual.monthProgress(doc,12).children[11]["aria-current"],"step");
  assert.match(visual.localizeVedic("Rahu Gemini 第三宮"),/羅睺 雙子 第三宮/);
 });
+
+test("purchased reader initializes and navigates all three modes without a lab print element",()=>{
+ // Derive the strict node set from the actual purchased React reader, not
+ // a forgiving fake DOM that silently manufactures removed lab controls.
+ const page=readFileSync("web-spa/src/fortune/PurchasedReportsPage.tsx","utf8");
+ const purchased=page.slice(page.indexOf("function PurchasedBookReader"),page.indexOf("function PaidChapterVisuals"));
+ const ids=[...purchased.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);
+ assert.ok(!ids.includes("print"),"PDF action belongs to the parent toolbar");
+ const readerSource=readFileSync("assets/js/fortune-report-lab-reader.js","utf8").replace(/^import .*;\n/gm,"").replace(/^export /gm,"");
+ const make=()=>({className:"",textContent:"",children:[],hidden:false,disabled:false,dataset:{},style:{setProperty(){}},listeners:{},
+  setAttribute(k,v){this[k]=v},addEventListener(k,v){this.listeners[k]=v},appendChild(e){this.children.push(e)},append(...e){this.children.push(...e)},replaceChildren(...e){this.children=e}});
+ for(const mode of ["bazi","tarot","vedic"]){
+  const nodes=new Map(ids.map(id=>[id,make()]));
+  const node=id=>{assert.ok(nodes.has(id),"Missing book reader control "+id);return nodes.get(id)};
+  const reportEl=node("report");reportEl.className="reader-open extended-report";
+  const document={createElement:make,createElementNS:make,querySelectorAll(selector){assert.equal(selector,"#bookPages .sheet");return node("bookPages").children}};
+  const window={matchMedia:()=>({matches:false}),scrollTo(){}};
+  const factory=new Function("document","window",readFortuneLabDependencies()+"\n"+readerSource+"\nreturn {createReader,demoBookFacts};")(document,window);
+  const {createReader,demoBookFacts}=factory;
+  const facts=mode==="bazi"?{mode,fourPillars:"甲子 乙丑 丙寅 丁卯",dayMaster:"丙",strength:"中和",weighted:{木:4,火:3,土:2,金:1,水:2},annual:[{year:2026,ganZhi:"丙午"}],luckPillars:[{ganZhi:"庚午",startYear:2024,endYear:2033}]}:
+   {...demoBookFacts(mode),mode,...(mode==="tarot"?{lifePathDisplay:"7",attitudeNumber:3,personalYearCalendarYear:2026}:{lagnaSign:"Aries",moonSign:"Libra",sunSign:"Taurus",mahadashaTimeline:[{lord:"Jupiter",startDate:"2020-01-01",endDate:"2036-01-01"}],currentMahadasha:{lord:"Jupiter"}})};
+  const prefix=mode==="bazi"?"p":mode==="tarot"?"t":"v",offset=mode==="bazi"?3:1;
+  const chapters=Object.fromEntries(Array.from({length:25},(_,i)=>[prefix+String(i+offset).padStart(2,"0"),"個人專屬正文 "+i]));
+  const reader=createReader({node,text:(id,value)=>{node(id).textContent=value},reportEl,chooser:make(),ELS:["木","火","土","金","水"],COLORS:Array(5).fill("#aaa"),say:()=>{}});
+  for(const missingChartFacts of [false,true]){
+   reader.showPersonalBook({facts:missingChartFacts?{mode}:facts,chapters,missingChartFacts},true);
+   assert.equal(node("bookPages").children.length,28,mode);
+   assert.equal(node("previewPageJump").children.length,28);
+   assert.equal(node("pageCounter").textContent,"1 / 28");
+   assert.equal(node("prevPage").disabled,true);assert.equal(node("nextPage").disabled,false);
+   assert.equal(node("meta").textContent,missingChartFacts?"這份舊命書未保存完整圖表資料，正文仍可閱讀。":"");
+   reader.readerStep(1);assert.equal(node("pageCounter").textContent,"2 / 28");
+   node("previewPageJump").value="27";reader.jumpExtendedPage();assert.equal(node("pageCounter").textContent,"28 / 28");
+   assert.equal(node("nextPage").disabled,true);assert.equal(node("prevPage").disabled,false);
+   reader.readerStep(-1);assert.equal(node("pageCounter").textContent,"27 / 28");
+  }
+ }
+});

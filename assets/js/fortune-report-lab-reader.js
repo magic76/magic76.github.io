@@ -242,12 +242,12 @@ function buildExtendedPage(row,i,total,facts,rows){
  }
  var footer=previewEl("footer","");footer.append(previewEl("span","",facts?"KOOLO / 專屬命書":"KOOLO / 示範命書"),previewEl("span","",n));page.appendChild(footer);return page;
 }
-function restoreLegacyBook(){
+function restoreLegacyBook(customer=false){
  if(!legacyBookPages)return;
  node("bookPages").replaceChildren.apply(node("bookPages"),legacyBookPages);
  legacyBookPages=null;readerTitles=legacyBookTitles.slice();
  node("previewPageJump").hidden=true;
- text("print","列印／儲存為 PDF（10 頁）");
+ if(!customer)text("print","列印／儲存為 PDF（10 頁）");
 }
 function showExtendedPreview(){
  restoreLegacyBook();
@@ -322,7 +322,7 @@ function jumpExtendedPage(){
   return rows;
  }
  function showPersonalBook(x,customer=false){
-  restoreLegacyBook();
+  restoreLegacyBook(customer);
   var rows=x.facts.mode==="tarot"||x.facts.mode==="vedic"?personalModeRows(x):personalBookRows(x);legacyBookPages=readerPages();
   var pages=rows.map(function(row,i){return buildExtendedPage(row,i,rows.length,x.facts,rows)});
   node("bookPages").replaceChildren.apply(node("bookPages"),pages);
@@ -330,7 +330,8 @@ function jumpExtendedPage(){
   var jump=node("previewPageJump");jump.replaceChildren();
   rows.forEach(function(row,i){var option=previewEl("option","",String(i+1).padStart(2,"0")+" · "+row[1]);option.value=String(i);jump.appendChild(option)});
   jump.hidden=false;jump.value="0";
-  text("print","列印／儲存為 PDF（精簡排版）");
+  // The purchased SPA owns its icon-only PDF action outside the reader.
+  if(!customer)text("print","列印／儲存為 PDF（精簡排版）");
   var u=x.usage||{},m=x.metrics||{},models=Object.keys(m.models||{});
   text("meta",customer?(x.missingChartFacts?"這份舊命書未保存完整圖表資料，正文仍可閱讀。":""):"28 頁專屬命書 · "+(models.join(" / ")||x.model||"")+" · 輸入 "+(u.promptTokens||0)+" / 輸出 "+(u.outputTokens||0)+" tokens"+
    (m.successfulElapsedMs?" · 成功頁生成耗時合計 "+Math.round(m.successfulElapsedMs/1000)+" 秒":"")+"（不含失敗請求的帳單成本）");
