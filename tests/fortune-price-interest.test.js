@@ -57,33 +57,36 @@ test("website model varies with actual chart and does not invent missing years",
  assert.equal(a.current.ganZhi,"甲子");assert.equal(b.current,undefined);
 });
 
-test("premium reading is a separate route with chart-scoped trial history",()=>{
- const app=read("web-spa/src/App.tsx"),page=read("web-spa/src/fortune/FortunePremiumPage.tsx"),store=read("web-spa/src/fortune/premiumStore.ts"),history=read("web-spa/src/fortune/HistoryPage.tsx"),mine=read("web-spa/src/pages/MyAccountGroups.tsx");
- assert.match(app,/<Route path="premium" element=\{<FortunePremiumPage\/>\}/);
- assert.match(page,/hasPremiumTrial\(id\)/);assert.match(page,/readPremiumChart\(id\)/);
- assert.match(page,/reading=\{reading\}/);assert.match(history,/hasPremiumTrial\(x\.id\)/);
- assert.match(history,/clearPremiumTrials\(\)/);assert.match(history,/removePremiumTrial\(x\.id\)/);
- assert.doesNotMatch(mine,/to="\/fortune\/premium"/);
- assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/fortune\/history"/);
- assert.match(history,/to=\{premiumHref\(\)\}/);
- assert.doesNotMatch(store+page,/fetch\(|CrewAI\.call|paymentIntent|geminiKey\(/);
+test("free reading remains chart-scoped while the only library is paid books",()=>{
+ const app=read("web-spa/src/App.tsx"),page=read("web-spa/src/fortune/FortunePremiumPage.tsx"),store=read("web-spa/src/fortune/premiumStore.ts"),history=read("web-spa/src/fortune/HistoryPage.tsx"),mine=read("web-spa/src/pages/MeSectionPage.tsx");
+ assert.ok(app.includes('<Route path="premium" element={<FortunePremiumPage/>}/>'));
+ assert.ok(page.includes('readCurrentFortuneReading(id)'));
+ assert.ok(page.includes('reading?.mode==="bazi"'));
+ assert.ok(page.includes('reading={reading}'));
+ assert.ok(page.includes('<Navigate to="/fortune/reading?mode=bazi" replace/>'));
+ assert.ok(history.includes('<Navigate to="/fortune/purchases" replace/>'));
+ assert.ok(mine.includes('to:"/fortune/purchases"'));
+ assert.doesNotMatch(store+page,/localStorage|sessionStorage|fetch\(|CrewAI\.call|paymentIntent|geminiKey\(/);
+ const reading=read("web-spa/src/fortune/ReadingPage.tsx");
+ assert.doesNotMatch(reading,/CrewFortuneProfile\.addHistory|\baddHistory\("fortune"|crew_fortune_live_context/);
+ for(const value of ["item","updated","merged"])assert.ok(reading.includes("setCurrentFortuneReading("+value+")"));
+ assert.ok(reading.includes("CrewFortuneProfile.save({...resolved,mode})"));
 });
-test("local premium free trial does not unlock other charts or resurrect deleted records",async()=>{
- const orig=global.localStorage;const map=new Map();
- global.localStorage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};
- try{
-  const s=await import("../web-spa/src/fortune/premiumStore.ts");
-  const a={id:"a",mode:"bazi",result:{dayMaster:"甲"}},b={id:"b",mode:"bazi",result:{dayMaster:"乙"}},other={id:"other",mode:"tarot",result:{dayMaster:"甲"}};
-  map.set("crew_fortune_readings_v2",JSON.stringify([a,b,other]));
-  assert.equal(s.unlockPremiumTrial("a"),true);assert.equal(s.hasPremiumTrial("b"),false);assert.equal(s.unlockPremiumTrial("other"),false);
-  assert.deepEqual(s.readPremiumTrials().map(x=>x.id),["a"]);
-  assert.match(s.premiumHref("a","life"),/\/fortune\/premium\?history=a&chapter=life/);
-  map.set("crew_fortune_readings_v2",JSON.stringify([b]));
-  assert.equal(s.hasPremiumTrial("a"),false);assert.deepEqual(s.readPremiumTrials(),[]);
-  assert.equal(s.unlockPremiumTrial("b"),true);s.removePremiumTrial("b");assert.equal(s.hasPremiumTrial("b"),false);
-  assert.equal(s.unlockPremiumTrial("b"),true);s.clearPremiumTrials();assert.deepEqual(s.readPremiumTrials(),[]);
-  map.set("crew_fortune_readings_v2","invalid");assert.equal(s.unlockPremiumTrial("b"),false);
- }finally{global.localStorage=orig}
+test("only the current free calculation can be opened; previous IDs and reload cannot resurrect it",async()=>{
+ const s=await import("../web-spa/src/fortune/premiumStore.ts");
+ const a={id:"a",mode:"bazi",result:{dayMaster:"甲"}},b={id:"b",mode:"tarot",result:{}};
+ s.setCurrentFortuneReading(null);
+ assert.equal(s.readCurrentFortuneReading("a"),null);
+ s.setCurrentFortuneReading(a);
+ assert.equal(s.readCurrentFortuneReading("a"),a);
+ assert.equal(s.readCurrentFortuneReading("b"),null);
+ assert.equal(s.readCurrentFortuneReading(null),null);
+ assert.equal(s.premiumHref("a","life"),"/fortune/premium?history=a&chapter=life");
+ s.setCurrentFortuneReading(b);
+ assert.equal(s.readCurrentFortuneReading("a"),null);
+ assert.equal(s.readCurrentFortuneReading("b"),b);
+ s.setCurrentFortuneReading(null);
+ assert.equal(s.readCurrentFortuneReading("b"),null);
 });
 
 

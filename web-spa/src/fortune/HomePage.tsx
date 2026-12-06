@@ -2,7 +2,6 @@ import {Arrow} from "../components/Arrow";
 import {useEffect,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Link} from "react-router-dom";
-import {readFortuneHistoryPreviews,type FortuneHistoryPreview} from "./readingHistory";
 import {ProductDiscoverability} from "../components/ProductDiscoverability";
 import "./unifiedHome.css";
 import {FortuneDailyCard} from "./FortuneDailyCard";
@@ -14,28 +13,23 @@ import {FortuneInviteLanding} from "./FortuneInviteLanding";
 
 // Keep covers bounded even before the lazy route stylesheet arrives.
 const MODE_COVER_GUARD={maxWidth:"100%",maxHeight:"var(--fortune-mode-cover-max-height, 80px)",objectFit:"cover"} as const;
-const MODES=["bazi","tarot","vedic"] as const;
-const name=(mode:string,t:(key:string)=>string)=>MODES.includes(mode as typeof MODES[number])
- ?t("home."+mode):t("home.reading");
 
 /**
- * One Web entrance for charts, history and friend narration.
- * We reuse the original Fortune reading/calculation and stored history; there is no
+ * One Web entrance for fresh charts and friend narration.
+ * We reuse the original Fortune reading/calculation; there is no
  * parallel Teacher-side Web calculator. Android's embedded host stays separate.
  */
 export function FortuneHomePage(){
  const {t,i18n}=useTranslation("fortune");
  const [searchParams]=useSearchParams();
  const invite=parseFortuneInvite(searchParams);
- const [list,setList]=useState<FortuneHistoryPreview[]|null>(null);
  const [hasDaily,setHasDaily]=useState(false);
  const dailyIntent=searchParams.get("daily")==="1";
  const chartHash=/^[a-f0-9]{64}$/.test(searchParams.get("chart")||"")?searchParams.get("chart")!:undefined;
- useEffect(()=>{const refresh=()=>setHasDaily(readDailyProfiles().length>0);setList(readFortuneHistoryPreviews(30));refresh();window.addEventListener(DAILY_PROFILE_EVENT,refresh);window.addEventListener("storage",refresh);return()=>{window.removeEventListener(DAILY_PROFILE_EVENT,refresh);window.removeEventListener("storage",refresh);};},[]);
+ useEffect(()=>{const refresh=()=>setHasDaily(readDailyProfiles().length>0);refresh();window.addEventListener(DAILY_PROFILE_EVENT,refresh);window.addEventListener("storage",refresh);return()=>{window.removeEventListener(DAILY_PROFILE_EVENT,refresh);window.removeEventListener("storage",refresh);};},[]);
  const dailySection=hasDaily?<section id="fortune-today" className="section fortune-journey-today">
   <FortuneDailyCard chartHash={chartHash}/>
  </section>:null;
- const readingUrl=(id:string)=>"/fortune/reading?history="+encodeURIComponent(id);
  return <>
   {invite&&<FortuneInviteLanding invite={invite} locale={i18n.resolvedLanguage||i18n.language}/>}
   {dailyIntent?dailySection:null}
@@ -69,21 +63,6 @@ export function FortuneHomePage(){
 
   </section>
   {!dailyIntent?dailySection:null}
-  <section className="section fortune-journey-history" aria-label={t("landing.saved")}>
-   <div className="section-head">
-    <h2>{t("landing.myCharts")}</h2>
-    <Link className="fortune-journey-all" to="/fortune/history">{t("landing.viewAll")} <Arrow/></Link>
-   </div>
-   {list===null?<div className="spa-loading">{t("home.loading")}</div>:list.length?
-    <div className="fortune-history-list">
-     {list.slice(0,1).map(x=><Link className="fortune-history-row" to={readingUrl(x.id)} key={x.id}>
-      <span className={"fortune-history-mark "+x.mode}/>
-      <span><strong>{name(x.mode,t)}</strong><small>{x.summary||t("home.reading")}</small></span>
-      <b>{x.createdAt?new Date(x.createdAt).toLocaleDateString(i18n.language):""} <Arrow/></b>
-     </Link>)}
-    </div>:
-    <div className="fortune-home-empty"><strong>{t("home.empty")}</strong><span>{t("home.emptyDesc")}</span></div>}
-  </section>
   {!hasDaily&&<details className="fortune-journey-daily">
    <summary>{t("dailyQuote.personalTitle",{ns:"home"})}</summary>
    <FortuneDailyCard/>

@@ -43,7 +43,7 @@ const description=(value:unknown,fallback:string)=>typeof value==="string"&&valu
 
 function activities(book:Book|null):Recent[]{
  const items:Recent[]=[];
- for(const kind of ["teacher","story","fortune"] as const){
+ for(const kind of ["teacher","story"] as const){
   const records=history(kind);
   if(!Array.isArray(records))continue;
   for(const item of records.slice(0,10)){
@@ -55,26 +55,14 @@ function activities(book:Book|null):Recent[]{
     if(item.surface==="reader"&&item.bookId)to="/story/read/"+encodeURIComponent(String(item.bookId))+"?page="+encodeURIComponent(String(Number(item.currentPage)||0));
     else if(id)to="/story/live?history="+encodeURIComponent(id);
    }
-   if(kind==="fortune"&&item.historyId)to="/fortune/reading?history="+encodeURIComponent(String(item.historyId));
    if(!to)continue;
    items.push({
     key:kind+":"+id,kind,to,timestamp:time(item.ts||item.updatedAt||item.createdAt),
-    title:description(item.title,kind==="teacher"?i18n.t("home:recent.teacher"):kind==="story"?i18n.t("home:recent.story"):i18n.t("home:recent.fortune")),
+    title:description(item.title,kind==="teacher"?i18n.t("home:recent.teacher"):i18n.t("home:recent.story")),
     description:description(item.preview||item.summary,i18n.t("home:recent.fallback"))
    });
   }
  }
- // Fortune readings are kept independently of the Live conversation history.
- try{
-  const records:unknown=JSON.parse(localStorage.getItem("crew_fortune_readings_v2")||"[]");
-  if(Array.isArray(records))for(const item of records.slice(0,10)){
-   if(!item||!item.id)continue;
-   items.push({key:"fortune-reading:"+item.id,kind:"fortune",to:"/fortune/reading?history="+encodeURIComponent(String(item.id)),
-    timestamp:time(item.createdAt||item.updatedAt),
-    title:({bazi:i18n.t("home:recent.bazi"),tarot:i18n.t("home:recent.tarot"),vedic:i18n.t("home:recent.vedic")} as Record<string,string>)[String(item.mode)]||i18n.t("home:recent.fortune"),
-    description:description(item.summary,i18n.t("home:recent.fortuneResume"))});
-  }
- }catch{/* An invalid local snapshot should never block the homepage. */}
  if(book?.id){
   const cover=book.images?.[Number(book.coverIndex)||0]?.preview;
   items.push({key:"story-book:"+book.id,kind:"story",

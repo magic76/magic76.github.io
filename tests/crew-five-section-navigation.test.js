@@ -44,7 +44,7 @@ test("new sections link to existing real screens and preserve the main Shorts fe
  assert.match(learn,/<LearnHubExtras tools=\{learnTools\.filter/);
  for(const url of ["/teacher/shorts","/chat","/friend/live?id=",
                    "/fortune","/games","/story","/teacher/textbook",
-                   "/fortune/history","/story/me","/settings"]){
+                   "/fortune/purchases","/story/me","/settings"]){
   assert.ok(hub.includes(url),"Missing existing route "+url);
  }
  assert.match(extras,/to="\/teacher\/phrasebook\?view=review&due=1"/);

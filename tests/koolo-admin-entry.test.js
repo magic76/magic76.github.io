@@ -26,7 +26,7 @@ test("unreleased paid account entries mount only inside the verified admin group
  assert.match(page,/const PAID_ACCOUNT_FEATURES_PUBLIC=false/);
  const paid=page.slice(page.indexOf("function PaidAccountRows"),page.indexOf("export function MyAccountGroups"));
  const mine=page.slice(page.indexOf("export function MyAccountGroups"));
- for(const route of ["/fortune/purchases","/me/voice-credits","/me/orders"]){
+ for(const route of ["/me/voice-credits","/me/orders"]){
   assert.ok(paid.includes('to="'+route+'"'),route);
   assert.ok(!mine.includes('to="'+route+'"'),route);
  }
@@ -38,6 +38,6 @@ test("unreleased paid account entries mount only inside the verified admin group
  assert.ok(entry.indexOf("if(!authorized)return null")<entry.lastIndexOf("{children}"));
  assert.match(mine,/to="\/purchase-info"/);
  assert.doesNotMatch(mine,/to="\/fortune\/premium"/);
- assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/fortune\/history"/);
- assert.match(read("web-spa/src/fortune/HistoryPage.tsx"),/to=\{premiumHref\(\)\}/);
+ assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/fortune\/purchases"/);
+ assert.match(read("web-spa/src/fortune/HistoryPage.tsx"),/<Navigate to="\/fortune\/purchases" replace\/>/);
 });

@@ -2,12 +2,13 @@ import "../friends/friendCall.css";
 import "../../../features/fortune/styles.css";
 import {FriendVoiceMute} from "../friends/FriendVoiceMute";
 import {Arrow} from "../components/Arrow";
+import {readCurrentFortuneReading} from "./premiumStore";
 import{useEffect,useMemo,useRef,useState}from"react";import{formatFortuneLocalDate,selectedFortuneLiveReading,fortuneLiveEvidence}from"./aiReading";import{Link,useSearchParams}from"react-router-dom";import{readFortuneSpeakingContext,dailyFortuneTopic}from"../teacher/fortuneSpeaking";import{TARGET_LANGUAGES}from"../teacher/targetLanguages";import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useFriendTextViewport}from"../friends/useFriendTextViewport";
 const read=(k:string,f:string)=>localStorage.getItem("crew_fortune_"+k)||f;
 const FORTUNE_VOICE="Sadaltager";
 export function FortuneLivePage(){
  const [params]=useSearchParams();const source=params.get("from");
- const [context]=useState(()=>source==="reading"?selectedFortuneLiveReading(localStorage.getItem("crew_fortune_live_context"),params.get("history")):null);
+ const [context]=useState(()=>source==="reading"?selectedFortuneLiveReading(JSON.stringify(readCurrentFortuneReading(params.get("history"))),params.get("history")):null);
  const [handoff]=useState(()=>source==="hub"?readFortuneSpeakingContext():null);
  const[tone,setTone]=useState(read("tone","direct")),[spokenLanguage,setSpokenLanguage]=useState(read("spokenLanguage","中文")),[queuedPrompt]=useState(()=>{const v=localStorage.getItem("crew_fortune_live_prompt")||"";localStorage.removeItem("crew_fortune_live_prompt");return context?v:""});
  useEffect(()=>{document.body.className="fortune-theme session-page fortune-call-page";return()=>{document.body.className=""}},[]);

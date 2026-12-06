@@ -23,7 +23,6 @@ function PaidAccountRows(){
  const {t}=useTranslation("home");
  const label=(key:string)=>t("sectionHubs.me.groups."+key);
  return <>
-  <AccountRow to="/fortune/purchases" icon="book" title={label("purchased")}/>
   <AccountRow to="/me/voice-credits" icon="mic" title={label("credits")}/>
   <AccountRow to="/me/orders" icon="history" title={label("orders")}/>
  </>;
