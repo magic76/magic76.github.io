@@ -275,7 +275,7 @@ test("Fortune keeps Live as secondary help instead of a primary product surface"
  assert.ok(!home.includes("readFortuneHistoryPreviews"),"Free charts must not appear in a saved library");
  assert.ok(!home.includes("prepareFriendExplanation"),"Duplicate continuation card no longer launches narration from the hub");
  assert.ok(!home.includes("開始對話"),"Fortune home should not lead with teacher chat");
- assert.ok(reading.includes('<details className="fortune-reading-extra">')&&reading.includes('t("reading.followup.title")')&&reading.includes("<FortuneFollowUp"),"Live help stays behind a collapsed reading follow-up");
+ assert.doesNotMatch(reading,/<FortuneFollowUp|reading\.followup\.title|CrewAI\.call/,"Free reading does not spend Gemini quota or offer separate text follow-up");
  assert.equal(readUiLocale("fortune").reading.askMore,"想再問清楚一點？");
  assert.ok(reading.includes("/fortune/live?from=reading"),"the optional result follow-up should still exist");
  assert.ok(!common.includes("問老師"),"topic evidence cards should remain data-only");
@@ -560,7 +560,7 @@ test("Story and Fortune use shared global Gemini settings without duplicate Key 
  assert.ok(!fortune.includes("GeminiSetupNotice"));
  assert.ok(create.includes('t("create.keyError")'));
  assert.equal(readUiLocale("story").create.keyError,"需要先設定 Gemini Key 才能創作故事。");
- assert.ok(reading.includes('if(!geminiKey()||!window.CrewAI)'));
+ assert.ok(reading.includes('if(!geminiKey())'));assert.doesNotMatch(reading,/CrewAI\.call/);
  assert.ok(settings.includes('t("gemini.intro")'),"shared-key guidance must be available in advanced settings");
   assert.ok(readUiLocale("settings").gemini.intro.includes("Koolo Teacher、Story、Fortune、Play 等需要 AI 的功能共用一組 Key"));
  assert.ok(panel.includes("https://aistudio.google.com/apikey"));

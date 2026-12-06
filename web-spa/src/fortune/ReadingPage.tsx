@@ -1,6 +1,6 @@
 import {Arrow} from "../components/Arrow";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
-import{useEffect,useRef,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{GeminiSetupNotice}from"../components/GeminiSetupNotice";import{useTranslation}from"react-i18next";import{Link,useNavigate,useSearchParams}from"react-router-dom";import{ensureFortuneServices,geminiKey,setGeminiVerified,emitGeminiKeyChanged}from"../lib/runtime";import{BaZiTabs}from"./result/BaZiTabs";import{TarotTabs}from"./result/TarotTabs";import{VedicTabs}from"./result/VedicTabs";import{formatFortuneShareDate}from"./shareCard";import{FortuneProfileTools}from"./ProfileTools";import{FortuneYearHighlights}from"./YearHighlights";import{FortuneReadingOverview}from"./ReadingOverview";import type{FortuneMode,FortuneProfile,FortuneReading}from"./types";import{buildReportPrompt}from"./report";import{computeCurrentPhase}from"./currentPhase";import{FortuneSummaryCard}from"./FortuneSummaryCard";import{FortuneFollowUp}from"./FortuneFollowUp";import{isCurrentRequest,formatFortuneLocalDate,auditAiReading}from"./aiReading";import{resolveBirthOffset}from"./birthPlaceSearch";import{UI_LOCALE_CATALOG}from"../i18n/localeCatalog";import"./result/depth.css";import{FortuneShareDialog}from"./FortuneShareDialog";
+import{useEffect,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{GeminiSetupNotice}from"../components/GeminiSetupNotice";import{useTranslation}from"react-i18next";import{Link,useNavigate,useSearchParams}from"react-router-dom";import{ensureFortuneServices,geminiKey}from"../lib/runtime";import{BaZiTabs}from"./result/BaZiTabs";import{TarotTabs}from"./result/TarotTabs";import{VedicTabs}from"./result/VedicTabs";import{formatFortuneShareDate}from"./shareCard";import{FortuneProfileTools}from"./ProfileTools";import{FortuneYearHighlights}from"./YearHighlights";import{FortuneReadingOverview}from"./ReadingOverview";import type{FortuneMode,FortuneProfile,FortuneReading}from"./types";import{computeCurrentPhase}from"./currentPhase";import{FortuneSummaryCard}from"./FortuneSummaryCard";import{resolveBirthOffset}from"./birthPlaceSearch";import"./result/depth.css";import{FortuneShareDialog}from"./FortuneShareDialog";
 import{readCurrentFortuneReading,setCurrentFortuneReading}from"./premiumStore";
 import{PaidBookEntry}from"./PaidBookEntry";
 import{FortuneBaZiFreeSummary}from"./FortuneBaZiFreeSummary";
@@ -8,8 +8,6 @@ import{FortuneIdentityCard}from"./FortuneIdentityCard";
 import{buildFortuneCardModel}from"./fortuneCardModel";
 import{fortuneCopy}from"./fortuneJourneyI18n";import{dailyProfileHash}from"./dailyCard";import{readDailyKindChoice,resolveDailyKind}from"./dailyStore";
 
-const AI_REPORT_CONFIG={maxOutputTokens:6500,timeoutMs:25000,textBudgetMs:25000,requireComplete:true,temperature:.4,thinking:"low"} as const;
-const AI_REPAIR_TIMEOUT_MS=12000;
 const copy:Record<FortuneMode,[string,string]>={bazi:["八字","看懂你的基本性格、做事方式，以及目前正走到哪一段。"],tarot:["塔羅生命靈數","從核心性格、人生主題與時間節奏，整理現在最值得看的重點。"],vedic:["印度星盤","從出生底盤、人生週期與目前行運，整理現在最值得看的重點。"]};
 const EMPTY:FortuneProfile={birthDate:"",birthTime:"",gender:"1",city:"",latitude:"",longitude:"",utcOffset:"",timeZoneId:"",aiStyle:"normal"};
 
@@ -26,17 +24,14 @@ function AdminBaZiVoiceEntry({children}:{children:React.ReactNode}){
 
 export function FortuneReadingPage(){
  const {t,i18n}=useTranslation("fortune");
- const activeRequest=useRef({id:null as string|null,seq:0});
  const[formError,setFormError]=useState("");
  const[shareOpen,setShareOpen]=useState(false);
- const[showAiSetup,setShowAiSetup]=useState<"reading"|"voice"|null>(null);
+ const[showAiSetup,setShowAiSetup]=useState<"voice"|null>(null);
  const[oneLine,setOneLine]=useState("");
- const readingRef=useRef<FortuneReading|null>(null);
- const[revealId,setRevealId]=useState<string|null>(null),[aiRevealId,setAiRevealId]=useState<string|null>(null);
+ const[revealId,setRevealId]=useState<string|null>(null);
  useEffect(()=>{if(!revealId)return;const timer=window.setTimeout(()=>setRevealId(null),480);return()=>window.clearTimeout(timer)},[revealId]);
- useEffect(()=>{if(!aiRevealId)return;const timer=window.setTimeout(()=>setAiRevealId(null),380);return()=>window.clearTimeout(timer)},[aiRevealId]);
  const[params,setParams]=useSearchParams(),nav=useNavigate(),initial=(params.get("mode") as FortuneMode)||"bazi",fromDaily=params.get("from")==="daily";
- const[mode,setModeState]=useState<FortuneMode>(copy[initial]?initial:"bazi"),[p,setP]=useState<FortuneProfile>(EMPTY),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[reading,setReading]=useState<FortuneReading|null>(null),[showInput,setShowInput]=useState(true),[loadError,setLoadError]=useState(""),[aiStatus,setAiStatus]=useState<"idle"|"loading"|"ready"|"error">("idle");
+ const[mode,setModeState]=useState<FortuneMode>(copy[initial]?initial:"bazi"),[p,setP]=useState<FortuneProfile>(EMPTY),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[reading,setReading]=useState<FortuneReading|null>(null),[showInput,setShowInput]=useState(true),[loadError,setLoadError]=useState("");
  useEffect(()=>{
   // Social crawlers use the server-side shell; these tags cover in-app SPA navigation.
   const image="https://koolo.app/social/og/fortune-koolo-v1.png";
@@ -57,8 +52,8 @@ export function FortuneReadingPage(){
   }
   return()=>{restore.reverse().forEach(fn=>fn())};
  },[]);
- useEffect(()=>{void ensureFortuneServices().then(()=>{const saved=window.CrewFortuneProfile.load();setP(x=>({...x,...saved}));const historyId=params.get("history");if(historyId){const old=readCurrentFortuneReading(historyId);if(old){activeRequest.current.id=old.id;activeRequest.current.seq++;setModeState(old.mode);setP(old.profile);readingRef.current=old;setReading(old);setShareOpen(false);setAiStatus(old.ai?"ready":"idle");setShowInput(false)}else{setCurrentFortuneReading(null)}}else{setCurrentFortuneReading(null)}setReady(true)}).catch(()=>setLoadError(t("reading.moduleError")))},[]);
- const setMode=(m:FortuneMode)=>{setFormError("");activeRequest.current.id=null;activeRequest.current.seq++;setModeState(m);setParams(fromDaily?{mode:m,from:"daily"}:{mode:m});readingRef.current=null;setCurrentFortuneReading(null);setReading(null);setShareOpen(false);setAiStatus("idle");setShowInput(true)};
+ useEffect(()=>{void ensureFortuneServices().then(()=>{const saved=window.CrewFortuneProfile.load();setP(x=>({...x,...saved}));const historyId=params.get("history");if(historyId){const old=readCurrentFortuneReading(historyId);if(old){setModeState(old.mode);setP(old.profile);setReading(old);setShareOpen(false);setShowInput(false)}else{setCurrentFortuneReading(null)}}else{setCurrentFortuneReading(null)}setReady(true)}).catch(()=>setLoadError(t("reading.moduleError")))},[]);
+ const setMode=(m:FortuneMode)=>{setFormError("");setModeState(m);setParams(fromDaily?{mode:m,from:"daily"}:{mode:m});setCurrentFortuneReading(null);setReading(null);setShareOpen(false);setShowInput(true)};
  const field=(k:keyof FortuneProfile)=>(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>{setFormError("");const next={...p,[k]:e.target.value};setP(k==="birthDate"||k==="birthTime"||k==="timeZoneId"?{...next,utcOffset:resolveBirthOffset(next)}:next)};
  function validate(){if(!p.birthDate)return t("reading.birthdayRequired");if((mode==="bazi"||mode==="vedic")&&!p.birthTime)return t("reading.timeRequired");if(mode==="vedic"&&(!p.latitude||!p.longitude||!resolveBirthOffset(p)))return t("reading.locationRequired");return""}
  function calculate(profile:FortuneProfile=p){
@@ -66,38 +61,12 @@ export function FortuneReadingPage(){
   if(mode==="tarot")return window.CrewFortuneTarot.calculate(profile.birthDate,new Date());
   const base=window.CrewFortuneVedic.calculate(profile,new Date());return window.CrewFortuneVedicEnrich.enrich(base,profile,new Date());
  }
- async function interpret(item:FortuneReading){
-  const seq=++activeRequest.current.seq,id=item.id;
-  activeRequest.current.id=id;
-  if(!geminiKey()||!window.CrewAI){setAiStatus(geminiKey()?"error":"idle");return}
-  setAiStatus("loading");
-  const style=p.aiStyle==="strict"?"語氣嚴謹，清楚區分固定 facts 與主觀解讀。":p.aiStyle==="funny"?"可以輕鬆一點，但不要拿疾病、死亡、災難或重大損失開玩笑。":"白話、直接、有重點。";
-  try{
-   const today=new Date();
-   const phase=computeCurrentPhase(item.mode,item.result,item.profile.birthDate,today);
-   const lang=UI_LOCALE_CATALOG.find(x=>x.code===i18n.resolvedLanguage||x.code===i18n.language)?.label||"繁體中文";
-   const prompt=buildReportPrompt(item.mode,item.result,style,{today:formatFortuneLocalDate(today),locale:lang,phase});
-   let text=await window.CrewAI.call(prompt,{preferLive:false,...AI_REPORT_CONFIG});
-   if(!isCurrentRequest(id,seq,activeRequest.current.id,activeRequest.current.seq)||!readCurrentFortuneReading(id))return;
-   let audit=auditAiReading(text,item.result,item.mode);
-   if(!audit.ok){
-    // One bounded repair attempt. Never publish a malformed or ungrounded new report.
-    const retryPrompt=prompt+"\n前次生成未符合報告規格，請重新輸出完整的八個標記段落；不同章節的分析必須獨立，干支只能引用固定計算資料。\n需修正："+audit.issues.join("；");
-    text=await window.CrewAI.call(retryPrompt,{preferLive:false,...AI_REPORT_CONFIG,timeoutMs:AI_REPAIR_TIMEOUT_MS,textBudgetMs:AI_REPAIR_TIMEOUT_MS,temperature:0.25});
-    if(!isCurrentRequest(id,seq,activeRequest.current.id,activeRequest.current.seq)||!readCurrentFortuneReading(id))return;
-    audit=auditAiReading(text,item.result,item.mode);
-    if(!audit.ok)throw new Error("AI fortune reading failed quality checks: "+audit.issues.join("; "));
-   }
-   setGeminiVerified(true);emitGeminiKeyChanged();
-   const updated={...(readingRef.current?.id===id?readingRef.current:item),ai:text};readingRef.current=updated;trackUsageEvent("fortune_ai_interpreted",item.mode);setReading(updated);setAiRevealId(updated.id);setAiStatus("ready");setCurrentFortuneReading(updated);
-  }catch{if(isCurrentRequest(id,seq,activeRequest.current.id,activeRequest.current.seq)){setAiStatus("error")}}
- }
  async function run(){
   if(!ready)return;const error=validate();if(error){setFormError(error);return}setFormError("");setBusy(true);const resolved={...p,utcOffset:resolveBirthOffset(p)};window.CrewFortuneProfile.save({...resolved,mode});
   try{
    const result=calculate(resolved);if(!result||typeof result!=="object")throw new Error("Invalid fortune calculation");
    const item:FortuneReading={id:"reading_"+Date.now(),mode,createdAt:new Date().toISOString(),profile:resolved,result,summary:t("home."+mode)+" · "+(result.fourPillars||result.birthCardDisplay||("Lagna "+result.lagnaSign))};
-   activeRequest.current.id=item.id;activeRequest.current.seq++;trackUsageEvent("fortune_calculated",mode);setRevealId(item.id);readingRef.current=item;setReading(item);setShareOpen(false);setAiStatus(mode==="bazi"?"idle":geminiKey()?"loading":"idle");setShowInput(false);setCurrentFortuneReading(item);setParams(fromDaily?{mode,history:item.id,from:"daily"}:{mode,history:item.id},{replace:true});if(mode!=="bazi")void interpret(item);
+   trackUsageEvent("fortune_calculated",mode);setRevealId(item.id);setReading(item);setShareOpen(false);setShowInput(false);setCurrentFortuneReading(item);setParams(fromDaily?{mode,history:item.id,from:"daily"}:{mode,history:item.id},{replace:true});
   }catch{setLoadError(t("reading.calcFailed"))}finally{setBusy(false)}
  }
  function ask(topic?:string){if(!reading)return;if(!geminiKey()){setShowAiSetup("voice");window.requestAnimationFrame(()=>document.getElementById("fortune-ai-setup")?.scrollIntoView({behavior:"smooth",block:"center"}));return}localStorage.removeItem("crew_fortune_live_prompt");if(topic){const topics:Record<string,string>={overview:"整體底盤",personality:"性格與天賦",career:"事業與職涯",wealth:"財富與資源",relationships:"感情與人際",family:"家庭與生活",currentCycle:"人生階段",longTerm:"長期節奏",keyYears:"重要年份",advice:"如何使用解讀"};localStorage.setItem("crew_fortune_live_prompt","請先針對這份已計算命盤的「"+(topics[topic]||topic)+"」主題做白話講解，說明實際命盤依據及傳統上的意義，不編造事件或機率。")}setCurrentFortuneReading(reading);nav("/fortune/live?from=reading&history="+encodeURIComponent(reading.id))}
@@ -118,16 +87,10 @@ export function FortuneReadingPage(){
   target?.focus({preventScroll:true});
   target?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
  }
- function openAiReading(){
-  if(!reading)return;
-  if(reading.ai){goDeep();return}
-  if(!geminiKey()){setShowAiSetup("reading");window.requestAnimationFrame(()=>document.getElementById("fortune-ai-setup")?.scrollIntoView({behavior:"smooth",block:"center"}));return}
-  void interpret(reading);
- }
  return <><Link className="text-button" to={returnHref}><Arrow direction="left" className="crew-arrow--plain"/> Koolo Fortune</Link>{showInput&&<section className="hero"><span className="kicker">Koolo Fortune</span><h1>{t("home."+mode)}</h1><p>{t("reading.intro."+mode)}</p></section>}
  {loadError&&<div className="spa-error" role="alert">{loadError}<button className="btn secondary" onClick={()=>window.location.reload()}>{t("reading.retry")}</button></div>}
- {showInput?<section className="fortune-input-page section"><div className="panel fortune-profile-form"><div className="section-head"><h2>{t("reading.yourProfile")}</h2><small>{t("reading.once")}</small></div>{fromDaily&&<p className="fortune-daily-setup-hint">{t("reading.dailySetupHint")}</p>}{mode!=="bazi"&&<><label className="label">{t("reading.mode")}</label><select className="field" value={mode} onChange={e=>setMode(e.target.value as FortuneMode)}><option value="bazi">{t("home.bazi")}</option><option value="tarot">{t("home.tarot")}</option><option value="vedic">{t("home.vedic")}</option></select></>}<label className="label">{t("reading.birthday")}</label><input className="field" type="date" value={p.birthDate} onChange={field("birthDate")}/>{mode!=="tarot"&&<><label className="label">{t("reading.birthTime")}</label><input className="field" type="time" value={p.birthTime} onChange={field("birthTime")}/></>}{mode==="bazi"&&<><label className="label">{t("reading.gender")}</label><select className="field" value={p.gender} onChange={field("gender")}><option value="1">{t("reading.male")}</option><option value="0">{t("reading.female")}</option></select></>}{mode==="vedic"&&<><FortuneProfileTools mode={mode} profile={p} onChange={setP}/><details className="fortune-advanced-place"><summary>{t("reading.advancedBirth")}</summary><div className="two"><label><span className="label">Latitude</span><input className="field" value={p.latitude} onChange={field("latitude")}/></label><label><span className="label">Longitude</span><input className="field" value={p.longitude} onChange={field("longitude")}/></label></div><label className="label">{t("reading.timeZone")}</label><input className="field" value={p.timeZoneId} onChange={field("timeZoneId")} placeholder="Asia/Taipei"/><label className="label">{t("reading.offset")}</label><input className="field" value={p.utcOffset} onChange={field("utcOffset")}/></details></>}{mode!=="vedic"&&<FortuneProfileTools mode={mode} profile={p} onChange={setP}/>}{mode!=="bazi"&&<><label className="label">{t("reading.aiStyle")}</label><select className="field" value={p.aiStyle} onChange={field("aiStyle")}><option value="normal">{t("reading.style.normal")}</option><option value="strict">{t("reading.style.strict")}</option><option value="funny">{t("reading.style.funny")}</option></select></>}{formError&&<div className="spa-error" role="alert">{formError}</div>}<div className="actions fortune-calc-actions"><button className="btn" disabled={busy||!ready} onClick={()=>void run()}>{busy?t("reading.calculating"):t("reading.calculate")}</button></div></div></section>:
- <section className="fortune-result-page section" data-new-reveal={reading?.id===revealId?"true":"false"} data-ai-status={aiStatus} data-ai-new={reading?.id===aiRevealId?"true":"false"}><div className={"fortune-collectible-hero "+reading!.mode}>
+ {showInput?<section className="fortune-input-page section"><div className="panel fortune-profile-form"><div className="section-head"><h2>{t("reading.yourProfile")}</h2><small>{t("reading.once")}</small></div>{fromDaily&&<p className="fortune-daily-setup-hint">{t("reading.dailySetupHint")}</p>}{mode!=="bazi"&&<><label className="label">{t("reading.mode")}</label><select className="field" value={mode} onChange={e=>setMode(e.target.value as FortuneMode)}><option value="bazi">{t("home.bazi")}</option><option value="tarot">{t("home.tarot")}</option><option value="vedic">{t("home.vedic")}</option></select></>}<label className="label">{t("reading.birthday")}</label><input className="field" type="date" value={p.birthDate} onChange={field("birthDate")}/>{mode!=="tarot"&&<><label className="label">{t("reading.birthTime")}</label><input className="field" type="time" value={p.birthTime} onChange={field("birthTime")}/></>}{mode==="bazi"&&<><label className="label">{t("reading.gender")}</label><select className="field" value={p.gender} onChange={field("gender")}><option value="1">{t("reading.male")}</option><option value="0">{t("reading.female")}</option></select></>}{mode==="vedic"&&<><FortuneProfileTools mode={mode} profile={p} onChange={setP}/><details className="fortune-advanced-place"><summary>{t("reading.advancedBirth")}</summary><div className="two"><label><span className="label">Latitude</span><input className="field" value={p.latitude} onChange={field("latitude")}/></label><label><span className="label">Longitude</span><input className="field" value={p.longitude} onChange={field("longitude")}/></label></div><label className="label">{t("reading.timeZone")}</label><input className="field" value={p.timeZoneId} onChange={field("timeZoneId")} placeholder="Asia/Taipei"/><label className="label">{t("reading.offset")}</label><input className="field" value={p.utcOffset} onChange={field("utcOffset")}/></details></>}{mode!=="vedic"&&<FortuneProfileTools mode={mode} profile={p} onChange={setP}/>}{formError&&<div className="spa-error" role="alert">{formError}</div>}<div className="actions fortune-calc-actions"><button className="btn" disabled={busy||!ready} onClick={()=>void run()}>{busy?t("reading.calculating"):t("reading.calculate")}</button></div></div></section>:
+ <section className="fortune-result-page section" data-new-reveal={reading?.id===revealId?"true":"false"}><div className={"fortune-collectible-hero "+reading!.mode}>
   <div className="fortune-collectible-art">
    {cardView?.artSrc?<img src={cardView.artSrc} alt="" loading="eager" onError={event=>{event.currentTarget.hidden=true}}/>:null}
    <span className="fortune-collectible-fallback" aria-hidden="true">✦</span>
@@ -143,27 +106,17 @@ export function FortuneReadingPage(){
  </div>
 
  <section id="fortune-deep-exploration" className="fortune-deep-exploration" tabIndex={-1}>
-  {reading!.mode!=="bazi"&&<FortuneSummaryCard mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai={reading!.ai||""} loading={aiStatus==="loading"} onHeadline={setOneLine}/>}
+  {reading!.mode!=="bazi"&&<FortuneSummaryCard mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai="" loading={false} onHeadline={setOneLine}/>}
   {reading!.mode==="bazi"&&<FortuneBaZiFreeSummary result={reading!.result}/>}
-  {reading!.mode!=="bazi"&&!reading!.ai&&<section className="fortune-ai-entry" aria-label={t("reading.aiCtaTitle")} data-state={reading!.ai?"ready":aiStatus}>
-
-   <button className="fortune-ai-entry-button" type="button" onClick={openAiReading} disabled={aiStatus==="loading"}>
-    {aiStatus==="loading"?t("reading.aiLoading"):aiStatus==="error"?t("reading.aiRetry"):geminiKey()?t("reading.aiCtaGenerate"):t("reading.aiCtaSetup")} <Arrow/>
-   </button>
-   {aiStatus==="loading"&&<p className="fortune-ai-entry-status" role="status">{t("reading.aiLoadingDesc")}</p>}
-   {aiStatus==="error"&&!reading!.ai&&<p className="fortune-ai-entry-error" role="alert">{t("reading.aiFailed")}</p>}
-   {showAiSetup==="reading"&&teacherSetup}
-  </section>}
-  {reading!.mode!=="bazi"&&<FortuneReadingOverview mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai={reading!.ai||""}/>}
+  {reading!.mode!=="bazi"&&<FortuneReadingOverview mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())}/>}
   {reading!.mode!=="bazi"&&<details className="fortune-reading-extra"><summary>{t("reading.topic.keyYears")}</summary><div className="fortune-reading-extra-body"><FortuneYearHighlights mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())}/></div></details>}
-  {reading!.mode!=="bazi"&&<details className="fortune-reading-extra"><summary>{t("reading.followup.title")}</summary><div className="fortune-reading-extra-body"><FortuneFollowUp reading={reading!} isCurrent={()=>activeRequest.current.id===reading!.id} onSave={updated=>{const latest=readingRef.current;if(activeRequest.current.id!==updated.id||latest?.id!==updated.id)return;const merged={...latest,followups:updated.followups};readingRef.current=merged;setReading(merged);setCurrentFortuneReading(merged);}}/></div></details>}
-  <details className="fortune-reading-extra"><summary>{labels.rawChart}</summary><div className="fortune-reading-extra-body"><Result result={reading!.result} ai={reading!.mode==="bazi"?"":reading!.ai||""}/></div></details>
+  <details className="fortune-reading-extra"><summary>{labels.rawChart}</summary><div className="fortune-reading-extra-body"><Result result={reading!.result} ai=""/></div></details>
   <section className="fortune-reading-services" aria-label={labels.services}>
    <PaidBookEntry mode={reading!.mode} result={reading!.result} key={reading!.id}/>
    {reading!.mode==="bazi"?<AdminBaZiVoiceEntry>{teacherAction}{showAiSetup==="voice"&&teacherSetup}</AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">{teacherAction}{showAiSetup==="voice"&&teacherSetup}</div>}
   </section>
   <footer className="fortune-reading-end">
-   <button className="fortune-reading-edit" type="button" onClick={()=>{activeRequest.current.id=null;activeRequest.current.seq++;setShowAiSetup(null);setShareOpen(false);setCurrentFortuneReading(null);readingRef.current=null;setReading(null);setParams({mode},{replace:true});setShowInput(true)}}>{t("reading.edit")}</button>
+   <button className="fortune-reading-edit" type="button" onClick={()=>{setShowAiSetup(null);setShareOpen(false);setCurrentFortuneReading(null);setReading(null);setParams({mode},{replace:true});setShowInput(true)}}>{t("reading.edit")}</button>
   </footer>
  </section></section>}
  {reading&&!showInput&&<FortuneShareDialog reading={reading} oneLine={oneLine} open={shareOpen} onClose={()=>setShareOpen(false)}/>}
