@@ -195,9 +195,11 @@ test("D8 eleven complete locale catalogs with three variants per bazi category",
  assert.equal(catalogs[2].doLabel,"試してみる");
  const cardSource=read("web-spa/src/fortune/dailyCard.ts");
  assert.doesNotMatch(cardSource,/copy\.theme\s*\+\s*["'] · /);
- const strip=read("web-spa/src/fortune/FortuneDailyStrip.tsx");
- assert.match(strip,/t\("colorSummary",\{color:card\.luckyColor\.name\}\)/);
- assert.doesNotMatch(strip,/luckyColor"\)}：/);
+ const daily=read("web-spa/src/fortune/FortuneDailyCard.tsx");
+ assert.match(daily,/<small>\{t\("luckyColor"\)\}<\/small><strong>\{full\.luckyColor\.name\} · \{full\.luckyColor\.element\}<\/strong>/);
+ assert.doesNotMatch(daily,/luckyColor"\)}：/);
+ assert.doesNotMatch(read("web-spa/src/fortune/ReadingPage.tsx"),/FortuneDailyStrip|fortune-daily-next-link/);
+ assert.doesNotMatch(read("web-spa/src/fortune/dailyCard.css"),/fortune-daily-strip|fortune-daily-next-link/);
  const index=read("web-spa/src/i18n/index.ts");
  assert.match(index,/fortuneReport,fortuneDaily/);
  assert.doesNotMatch(index,/namespaceNames=\[[^\]]*fortuneDaily/);
