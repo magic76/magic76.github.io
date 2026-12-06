@@ -107,3 +107,7 @@ The 28-page browser reader retains all 25 chapters, a grouped list of contents w
 - The 28-page BaZi sample shows a five-element percentage chart and a chronological luck-period chart. A generated internal book uses its own validated derived facts; the reference period is the first annual year in the saved facts, not the date the reader opens the book. Missing/invalid personal chart facts omit the chart rather than using sample values. The luck-period chart shows up to eight periods around the reference period; the existing text retains the full list.
 - The Tarot sample includes the five core numbers/cards, and the Vedic sample includes a Dasha timeline with the example reference Mahadasha and Antardasha. Both use explicitly fictional sample data and make no AI calls.
 - All charts use native HTML/CSS, preserve the cover, reader chapters and compact A4 print layout, and require no new library, storage, AI generation, payment or public feature switch. Purchased ready snapshots currently retain only sections, not the source chart facts; extending that persistent payload is a separate owner-approved scope. No existing ready snapshot is rewritten.
+
+### 塔羅與印度星盤 28 頁閱讀版
+
+`/fortune/report-lab#sample=tarot` 與 `#sample=vedic` 均為 28 個閱讀頁（封面、目錄、25 章、封底）。免 AI 內容是虛構示例；實際付費命書沿用三章並行、逐章 checkpoint 與既有 paid key，不新增資料表或 migration。舊已完成六章命書保持不可變且可閱讀，未完成的命書可續接新章。列印維持自然 A4 流動、封面封底獨立，不保證實體 PDF 等於閱讀頁數。印度星盤未提供行運資料時，月份為年度行動安排而非事件預測。公開開關維持關閉。

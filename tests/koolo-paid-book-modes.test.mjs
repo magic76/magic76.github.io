@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {createHash,createDecipheriv,randomUUID} from "node:crypto";
-import {normalizePaidModeBookFacts,paidModeParts,validatePaidModeChapters} from "../server/koolo-fortune-lab-core.mjs";
+import {normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters} from "../server/koolo-fortune-lab-core.mjs";
 import {
  TAROT_BOOK_VERSION,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
  paidBookSeed,preparePaidBook,advancePaidBook
@@ -59,7 +59,14 @@ function chapterText(mode,part){
   v06:"第七宮 Libra 天秤與第十宮 Capricorn 摩羯"
  };
  const base="這段命盤線索提供一個理解自身節奏的角度，並不代表結果固定不變。當你把它放回工作、關係與日常選擇之中，可以看見不同需求如何互相影響。保留現實條件與個人決定，才能讓這份觀察真正有用。";
- return anchors[part]+"。"+base+base;
+ const index=Number(part.slice(1));
+ let extra="";
+ if(mode==="tarot"){
+  extra=index>=13&&index<=24?YEAR+" 年 "+(index-12)+"月 流月數 "+((5+index-12-1)%9+1):"戰車、女祭司、生命道路 7、教皇、挑戰數 1";
+ }else{
+  extra=index>=8&&index<=19?SIGNS[index-8]:index>=21&&index<=24?((index-21)*3+1)+"月、"+((index-21)*3+2)+"月、"+((index-21)*3+3)+"月 Jupiter":"Leo 獅子、Aries 牡羊、Jupiter、Pushya";
+ }
+ return (anchors[part]||extra)+"。"+part+"。"+base+base;
 }
 function provider(mode,calls,{failPart="",delay=5}={}){
  let active=0,maxActive=0;
@@ -169,30 +176,30 @@ test("Tarot generation runs three Hydrogen chapters concurrently, checkpoints ea
  const points=[],env={KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}};
  const calls=[],first=provider("tarot",calls,{failPart:"t02"});
  const failed=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:first.fetcher});
- assert.equal(failed.status,"failed");assert.equal(failed.progress.completed,2);assert.equal(failed.progress.total,6);
+ assert.equal(failed.status,"failed");assert.equal(failed.progress.completed,2);assert.equal(failed.progress.total,25);
  assert.equal(first.maxActive,3);
  const retryCalls=[],retry=provider("tarot",retryCalls);
  const partial=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:retry.fetcher});
  assert.equal(partial.status,"generating");assert.equal(partial.progress.completed,5);assert.equal(partial.progress.busy,false);
  assert.equal(retry.maxActive,3);
  const finalCalls=[],final=provider("tarot",finalCalls);
- const ready=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:final.fetcher});
+ let ready;for(let i=0;i<7;i++){ready=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:final.fetcher});if(ready.status==="ready")break}
  assert.equal(ready.status,"ready");
  assert.deepEqual(calls.sort(),["t01","t02","t03"].sort());
  assert.deepEqual(retryCalls.sort(),["t02","t04","t05"].sort());
- assert.deepEqual(finalCalls,["t06"]);
+ assert.deepEqual(finalCalls.slice().sort(),paidModeParts("tarot").slice(5).sort());
  const row=sql.prepare("SELECT mode,status,version,content_json FROM koolo_fortune_reports WHERE id=?").get(id);
  assert.equal(row.mode,"tarot");assert.equal(row.status,"ready");assert.equal(row.version,TAROT_BOOK_VERSION);
  const content=safeReportContent(row.content_json,row.version,row.mode);
- assert.equal(content.sections.length,6);assert.equal(content.sections[0].title,"核心性格");
+ assert.equal(content.sections.length,25);assert.equal(content.sections[0].title,"核心性格");
  assert.ok(validatePaidModeChapters("tarot",Object.fromEntries(paidModeParts("tarot").map(part=>[part,chapterText("tarot",part)])),normalizePaidModeBookFacts(tarotFacts(),"tarot")));
  const names=points.map(p=>p.blobs[0]);
- assert.equal(names.filter(x=>x==="fortune_paid_generation_started").length,3);
+ assert.equal(names.filter(x=>x==="fortune_paid_generation_started").length,9);
  assert.equal(names.filter(x=>x==="fortune_paid_generation_failed").length,1);
  assert.equal(names.filter(x=>x==="fortune_paid_generation_completed").length,1);
 });
 
-test("Vedic paid book creates six validated chapters in two three-way batches and supports reader/PDF events",async()=>{
+test("Vedic paid book creates 25 validated chapters in nine bounded batches and supports reader/PDF events",async()=>{
  const {sql,db}=setup();
  const id=await insertPending({sql,db,sku:VEDIC_PAID_BOOK_SKU,mode:"vedic",facts:vedicFacts()});
  const points=[],env={KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}};
@@ -200,11 +207,11 @@ test("Vedic paid book creates six validated chapters in two three-way batches an
  const first=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:batch.fetcher});
  assert.equal(first.status,"generating");assert.equal(first.progress.completed,3);assert.equal(batch.maxActive,3);
  const nextCalls=[],next=provider("vedic",nextCalls);
- const second=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:next.fetcher});
+ let second;for(let i=0;i<8;i++){second=await advancePaidBook({db,userId:"u1",reportId:id,env,fetcher:next.fetcher});if(second.status==="ready")break}
  assert.equal(second.status,"ready");assert.equal(next.maxActive,3);
  const row=sql.prepare("SELECT * FROM koolo_fortune_reports WHERE id=?").get(id);
  const safe=safeReportContent(row.content_json,row.version,row.mode);
- assert.equal(safe.sections.length,6);assert.equal(safe.sections[4].title,"大運 Dasha");
+ assert.equal(safe.sections.length,25);assert.equal(new Set([...calls,...nextCalls]).size,25);assert.equal(calls.length+nextCalls.length,25);assert.equal(safe.sections[4].title,"大運 Dasha");
  const cookieHash=hash(COOKIE);
  const request=new Request("https://koolo.app/api/fortune/reports/"+id,{headers:{Cookie:"__Host-crew_session="+COOKIE}});
  const detail=await readFortuneReport({request,params:{id},env:{CREW_AUTH_DB:db,ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}}});
@@ -282,4 +289,15 @@ test("paid event records use the existing Analytics Engine dataset and keep orde
  assert.equal(point.blobs[6],productOrderNo(ID));assert.equal(point.blobs[7],"public");
  assert.deepEqual(point.doubles,[1,99]);
  assert.equal(point.blobs.some(value=>String(value).includes("1985-07-06")),false);
+});
+
+ test("expanded and legacy completed mode books stay readable, but truncated expanded reports are rejected",()=>{
+ for(const [mode,version] of [["tarot",TAROT_BOOK_VERSION],["vedic",VEDIC_BOOK_VERSION]]){
+  const parts=paidModeParts(mode);
+  assert.equal(parts.length+3,28);
+  const sections=parts.map(part=>({title:paidModePageTitle(mode,part),body:chapterText(mode,part)}));
+  assert.ok(safeReportContent(JSON.stringify({sections}),version,mode));
+  assert.ok(safeReportContent(JSON.stringify({sections:sections.slice(0,6)}),version,mode));
+  assert.equal(safeReportContent(JSON.stringify({sections:sections.slice(0,-1)}),version,mode),null);
+ }
 });

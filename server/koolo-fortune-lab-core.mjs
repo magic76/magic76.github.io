@@ -77,15 +77,53 @@ const TAROT_PAGES=[
  ["t03","人生階段","以四組 Pinnacle 數字與各自年齡區間，整理人生不同階段的主題轉換；不可捏造事件。"],
  ["t04","感情與人際","結合人格牌、靈魂牌及態度數，描述建立信任、表達在意、處理差異與維持界線的傾向。"],
  ["t05","事業與發展","結合生命道路、人格牌與 Pinnacle，描述工作節奏、能力發揮及資源取捨；不預測收入。"],
- ["t06","個人流年","明列計算年度、個人流年數與對應牌卡，說明該年度可留意的主題，不預言必然事件。"]
+ ["t06","個人流年","明列計算年度、個人流年數與對應牌卡，說明該年度可留意的主題，不預言必然事件。"],
+ ["t07","內在數字與態度數","結合靈魂牌、態度數與生命道路，區分內在需求與初見時的表現。"],
+ ["t08","天賦與潛能","說明研究、學習、創造與表達的具體優勢，依命盤線索提出培養方式。"],
+ ["t09","四組挑戰數","逐一解讀四組 challenges 與對應人生階段，提出具體調整，不捏造經歷。"],
+ ["t10","財務與資源管理","獨立解讀資源規劃、消費習慣與風險界線；不預測收益或推薦投資。"],
+ ["t11","健康與能量節奏","描述日常活動、休息與社交負荷的平衡，禁止診斷、疾病預言與療效承諾。"],
+ ["t12","生活面向象徵牌陣","以已知人格牌、靈魂牌、流年牌分別對應行動事業、關係內在、年度學習；說明牌義，不聲稱隨機抽牌或虛構牌。"],
+ ["t13","1 月流月解析","依提供的個人流年與第 1 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t14","2 月流月解析","依提供的個人流年與第 2 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t15","3 月流月解析","依提供的個人流年與第 3 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t16","4 月流月解析","依提供的個人流年與第 4 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t17","5 月流月解析","依提供的個人流年與第 5 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t18","6 月流月解析","依提供的個人流年與第 6 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t19","7 月流月解析","依提供的個人流年與第 7 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t20","8 月流月解析","依提供的個人流年與第 8 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t21","9 月流月解析","依提供的個人流年與第 9 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t22","10 月流月解析","依提供的個人流年與第 10 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t23","11 月流月解析","依提供的個人流年與第 11 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t24","12 月流月解析","依提供的個人流年與第 12 月流月數，說明該月獨立主題與一項可執行的生活安排；不可預測事件。"],
+ ["t25","年度行動與象徵元素","整合年度行動清單、可選的象徵色彩或物件及結語；不能宣稱招財、治病或改運。"]
 ];
 const VEDIC_PAGES=[
  ["v01","上升星座（Lagna）","以 Lagna 星座與 Nakshatra 描述外在行動風格、面對新環境的反應及人生起步方式。"],
  ["v02","月亮星座與內在需求","以月亮星座、Nakshatra 與 Pada 描述情緒處理、熟悉感、安全需求及壓力下的反應。"],
- ["v03","行星與宮位","逐一整理九曜所在星座、宮位及逆行狀態，說明行星主題如何在不同生活領域表現。"],
+ ["v03","行星與宮位","逐一列出九曜的實際星座、宮位與逆行狀態，簡潔比較行星主題；不捏造落點。"],
  ["v04","人生特質","整合上升、月亮、太陽與行星分布，描述個人優勢、內在拉扯及需要平衡的生活面向。"],
  ["v05","大運 Dasha","以目前 Mahadasha、Antardasha 及大運時間表整理階段主題；若當前大運缺資料，必須明確說明。"],
- ["v06","事業與關係","依第十宮與第七宮及相關行星位置，描述工作方式、合作需求、關係互動與界線，不預言事件。"]
+ ["v06","事業與關係","依第十宮與第七宮及相關行星位置，描述工作方式、合作需求、關係互動與界線，不預言事件。"],
+ ["v07","太陽與月宿的綜合閱讀","整合太陽、上升與月亮月宿及月亮 pada，區分動機、外在與情緒需求。"],
+ ["v08","第1宮：自我與行動","只依 houses 中第 1 宮的星座及實際落入的行星解讀 自我與行動；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v09","第2宮：金錢與價值","只依 houses 中第 2 宮的星座及實際落入的行星解讀 金錢與價值；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v10","第3宮：溝通與學習","只依 houses 中第 3 宮的星座及實際落入的行星解讀 溝通與學習；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v11","第4宮：家庭與安全感","只依 houses 中第 4 宮的星座及實際落入的行星解讀 家庭與安全感；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v12","第5宮：創造與表達","只依 houses 中第 5 宮的星座及實際落入的行星解讀 創造與表達；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v13","第6宮：日常與健康習慣","只依 houses 中第 6 宮的星座及實際落入的行星解讀 日常與健康習慣；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v14","第7宮：伴侶與合作","只依 houses 中第 7 宮的星座及實際落入的行星解讀 伴侶與合作；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v15","第8宮：共同資源與變動","只依 houses 中第 8 宮的星座及實際落入的行星解讀 共同資源與變動；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v16","第9宮：價值觀與深度探索","只依 houses 中第 9 宮的星座及實際落入的行星解讀 價值觀與深度探索；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v17","第10宮：事業與責任","只依 houses 中第 10 宮的星座及實際落入的行星解讀 事業與責任；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v18","第11宮：社群與長期目標","只依 houses 中第 11 宮的星座及實際落入的行星解讀 社群與長期目標；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v19","第12宮：獨處與恢復","只依 houses 中第 12 宮的星座及實際落入的行星解讀 獨處與恢復；空宮不代表缺失，不杜撰宮主、相位或行星。"],
+ ["v20","後續大運與轉換","引用重要次運與後續主運的真實起訖日期，描述轉換主題；若未涵蓋則坦白說明。"],
+ ["v21","1–3 月年度重點","分別寫 1月、2月、3月的行動重點；只用已有大運作年度背景，沒有行運資料不得預測流月。"],
+ ["v22","4–6 月年度重點","分別寫 4月、5月、6月的行動重點；只用已有大運作背景，不虛構行運。"],
+ ["v23","7–9 月年度重點","分別寫 7月、8月、9月的行動重點；只用已有大運作背景，不虛構行運。"],
+ ["v24","10–12 月年度重點","分別寫 10月、11月、12月的行動重點；只用已有大運作背景，不虛構行運。"],
+ ["v25","生活調整與結語（Remedies）","提出低成本、自願、非宗教強制的生活調整和年度行動清單；不得恐嚇或宣稱儀式改運、療效。"]
 ];
 const MODE_PAGES={tarot:TAROT_PAGES,vedic:VEDIC_PAGES};
 const MODE_SIGNS=["Aries 牡羊","Taurus 金牛","Gemini 雙子","Cancer 巨蟹","Leo 獅子","Virgo 處女","Libra 天秤","Scorpio 天蠍","Sagittarius 射手","Capricorn 摩羯","Aquarius 水瓶","Pisces 雙魚"];
@@ -181,10 +219,29 @@ export function normalizePaidModeBookFacts(raw,mode){
 }
 export function paidModeParts(mode){return MODE_PAGES[mode]?.map(x=>x[0])||[]}
 export function paidModePageTitle(mode,part){return MODE_PAGES[mode]?.find(x=>x[0]===part)?.[1]||""}
+// Monthly numerology uses the calculator's already-normalized personal year (1–9).
+const personalMonth=(year,month)=>(year+month-1)%9+1;
+function paidModePageRequirements(f,part){
+ const index=Number(part.slice(1));
+ if(f.mode==="tarot"&&index>=13&&index<=24){
+  const month=index-12;
+  return {all:[String(f.personalYearCalendarYear),month+"月","流月數 "+personalMonth(f.personalYear,month)]};
+ }
+ if(f.mode==="vedic"&&index>=8&&index<=19){
+  const house=f.houses[index-8];
+  return {all:[house.sign]};
+ }
+ if(f.mode==="vedic"&&index>=21&&index<=24){
+  const start=(index-21)*3+1;
+  return {all:[start+"月",(start+1)+"月",(start+2)+"月"]};
+ }
+ return {all:[]};
+}
 function paidModePageIssue(f,part,text){
  if(typeof text!=="string"||text.trim().length<150||text.trim().length>280)return "length";
  if(/<[^>]+>|\x60{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(text))return "format";
  if(/^(.{2,12})\1{5,}$/.test(text.trim()))return "repetition";
+ if(!paidModePageRequirements(f,part).all.every(anchor=>text.includes(anchor)))return "anchor";
  let anchors=[];
  if(f.mode==="tarot"){
   if(part==="t01")anchors=[f.personalityCardName,f.soulCardName];
@@ -194,6 +251,11 @@ function paidModePageIssue(f,part,text){
   if(part==="t05")anchors=[f.lifePathDisplay,f.personalityCardName,String(f.pinnacles[1])];
   if(part==="t06")anchors=[String(f.personalYearCalendarYear),f.personalYearCardName,String(f.personalYear)];
   if(part==="t06"&&!text.includes(String(f.personalYearCalendarYear)))return "year";
+  if(part==="t07")anchors=[f.soulCardName,String(f.attitudeNumber)];
+  if(part==="t08"||part==="t10")anchors=[f.lifePathDisplay,f.personalityCardName];
+  if(part==="t09")anchors=[String(f.challenges[0]),String(f.challenges[1])];
+  if(part==="t11"||part==="t12")anchors=[f.soulCardName,f.personalityCardName,f.personalYearCardName];
+  if(part==="t25")anchors=[f.lifePathDisplay,f.personalYearCardName];
  }else{
   if(part==="v01")anchors=[f.lagnaSign,f.lagnaNakshatra];
   if(part==="v02")anchors=[f.moonSign,f.moonNakshatra];
@@ -201,8 +263,13 @@ function paidModePageIssue(f,part,text){
   if(part==="v04")anchors=[f.lagnaSign,f.moonSign,f.sunSign];
   if(part==="v05")anchors=[f.currentMahadasha?.lord,f.currentAntardasha?.lord,f.mahadashaTimeline[0]?.lord].filter(x=>typeof x==="string"&&x);
   if(part==="v06")anchors=[f.houses[6]?.sign,f.houses[9]?.sign,"第七宮","第十宮"];
+  const index=Number(part.slice(1));
+  if(part==="v07")anchors=[f.sunSign,f.moonNakshatra,f.lagnaNakshatra];
+  if(part==="v20")anchors=[...f.importantPeriods.map(p=>p.lord),...f.mahadashaTimeline.map(p=>p.lord)];
+  if(index>=21&&index<=24)anchors=[f.currentMahadasha?.lord,f.currentAntardasha?.lord,f.lagnaSign];
+  if(part==="v25")anchors=[f.lagnaSign,f.moonSign,f.sunSign];
  }
- return anchors.some(x=>typeof x==="string"&&x&&text.includes(x))?"":"anchor";
+ return (anchors.length?anchors.some(x=>typeof x==="string"&&x&&text.includes(x)):paidModePageRequirements(f,part).all.length>0)?"":"anchor";
 }
 export function validatePaidModeChapters(mode,chapters,facts){
  const parts=paidModeParts(mode);
@@ -218,8 +285,10 @@ function paidModePagePrompt(f,part){
   "請為 Koolo 撰寫繁體中文個人命書，直接以「你」描述命盤呈現的可能傾向。讀者付費是為了看懂自己，不是命理教學。內容具體、有辨識度，不寫通用星座文。",
   "本次只寫 "+title+"（"+id+"）。只輸出完整正文，不要標題、JSON、Markdown、程式碼或前言。",
   direction,
+  ...paidModePageRequirements(f,part).all.map(anchor=>"正文必須逐字包含："+anchor+"。"),
+  "月運如缺少實際行運資料，只可提供依命盤背景制定的月份行動安排，不得假造日期、行星或吉凶。塔羅牌陣只使用已知對應牌，不聲稱抽牌。補救建議只可為自願、低成本生活習慣，不承諾改運或療效。",
   "本章 180 至 230 個繁體中文字，驗收範圍 150 至 280 字。必須引用至少一項下方明確的命盤線索，名稱或數字需與資料一致。",
-  "只談象徵傾向，不捏造出生資訊、職業、健康、婚姻、收入或已發生經歷；不保證未來，不提供醫療、投資或法律建議。不要問句、問號、反思題、練習或說教。",
+  "只談象徵傾向，不捏造出生資訊、職業、健康、婚姻、收入或已發生經歷；不保證未來，不提供醫療、投資或法律建議。不要問句、問號、反思題或說教；行動章節以具體、可選擇的建議呈現。",
   "命盤摘要（只含衍生資料，不含姓名、生日、地點或出生時間）："+JSON.stringify(f)
  ].join("\n");
 }
