@@ -214,13 +214,15 @@ function buildExtendedPage(row,i,total,facts,rows){
   var orbit=previewEl("div","orbit");orbit.appendChild(previewEl("b","",mode==="tarot"?"◇":mode==="vedic"?"✺":i===0?"命":"心"));page.appendChild(orbit);
   var title=previewEl("div","cover-title");title.appendChild(previewEl("small","",row[2]));
   if(i!==total-1||row[1]!=="封底")title.appendChild(previewEl("h2","",row[1]));
-  title.append(previewEl("p","",row[3]),previewEl("p","",row[4]));page.appendChild(title);
+  title.append(previewEl("p","",row[3]),previewEl("p","",row[4]));
+  if(facts&&i===total-1)title.appendChild(previewEl("p","","命理解讀僅供自我探索與娛樂參考，不取代專業建議。"));
+  page.appendChild(title);
  }else{
   page.append(previewEl("h2","",row[1]),previewEl("p","section-lead",row[2]));
   if(i===3&&row[5]!=="noChart")appendBookChart(page,fiveElementsChart(facts));
   if(row[1]==="人生階段總覽")appendBookChart(page,baziLuckChart(facts));
-  if(row[5]==="tarot-core")appendBookChart(page,tarotCoreSampleChart(facts));
-  if(row[5]==="vedic-dasha")appendBookChart(page,vedicDashaSampleChart(facts));
+  if(row[5]==="tarot-core"&&(!facts||facts.lifePathNumber&&facts.attitudeNumber))appendBookChart(page,tarotCoreSampleChart(facts));
+  if(row[5]==="vedic-dasha"&&(!facts||Array.isArray(facts.mahadashaTimeline)))appendBookChart(page,vedicDashaSampleChart(facts));
   if(i===1){
    var list=previewEl("ul","book-contents book-contents-links");
    rows.slice(2).forEach(function(chapter,index){
@@ -294,16 +296,16 @@ function jumpExtendedPage(){
 
  var BOOK28_LABELS=[["命格","命盤總論"],["命格","五行的分布"],["性格","外在性格"],["性格","內在動機"],["性格","天賦與潛能"],["性格","優勢的另一面"],["性格","情緒與壓力"],["事業","工作環境與節奏"],["事業","專業發展方向"],["事業","領導與創業特質"],["財富","正財與穩定累積"],["財富","偏財與機會觀"],["財富","金錢與資源的取捨"],["關係","愛情中的表達方式"],["關係","適合相處的伴侶特質"],["關係","親密關係與衝突"],["關係","家庭、朋友與人際"],["人生","人生階段總覽"],["人生","當前十年大運"],["流年","年度解析 1"],["流年","年度解析 2"],["流年","年度解析 3"],["流年","年度解析 4"],["流年","年度解析 5"],["總結","長期優勢與人生方向"]];
  function personalBookRows(x){
-  var f=x.facts,c=x.chapters;
-  var rows=[["封面","專屬一生命書","PERSONAL LIFE BOOK",f.fourPillars,"你的個人命盤 · "+f.annual[0].year+" 年版"],
+  var f=x.facts,c=x.chapters,year=f.annual?.[0]?.year;
+  var rows=[["封面","專屬一生命書","PERSONAL LIFE BOOK",f.fourPillars||"","你的個人命盤"+(year?" · "+year+" 年版":"")],
    ["目錄","命書目錄","CONTENTS","",""]];
   BOOK28_LABELS.forEach(function(label,i){
    var page=i+3,title=label[1],lead=label[0],extra="";
-   if(page===3)lead=f.dayMaster+"日主 · "+f.strength;
-   if(page===4)lead="五行相對權重";
-   if(page===20){lead="大運起訖年";extra=f.luckPillars.map(function(p){return p.ganZhi+" "+p.startYear+"–"+p.endYear}).join(" · ")}
-   if(page===21){var p=f.luckPillars.find(function(p){return f.annual[0].year>=p.startYear&&f.annual[0].year<=p.endYear});lead=p?p.ganZhi+" · "+p.startYear+"–"+p.endYear:"此年未有對應大運資料"}
-   if(page>=22&&page<=26){var y=f.annual[page-22];title=y.year+" 年 · 流年解析";lead=y.ganZhi+(y.stemTenGod?" · "+y.stemTenGod:"")+(y.luckPillar?" · 大運 "+y.luckPillar:"")}
+   if(page===3&&f.dayMaster&&f.strength)lead=f.dayMaster+"日主 · "+f.strength;
+   if(page===4&&f.weighted)lead="五行相對權重";
+   if(page===20&&Array.isArray(f.luckPillars)){lead="大運起訖年";extra=f.luckPillars.map(function(p){return p.ganZhi+" "+p.startYear+"–"+p.endYear}).join(" · ")}
+   if(page===21&&year&&Array.isArray(f.luckPillars)){var p=f.luckPillars.find(function(p){return year>=p.startYear&&year<=p.endYear});lead=p?p.ganZhi+" · "+p.startYear+"–"+p.endYear:"此年未有對應大運資料"}
+   if(page>=22&&page<=26){var y=f.annual?.[page-22];if(y){title=y.year+" 年 · 流年解析";lead=y.ganZhi+(y.stemTenGod?" · "+y.stemTenGod:"")+(y.luckPillar?" · 大運 "+y.luckPillar:"")}else if(x.titles?.[i])title=x.titles[i]}
    rows.push([label[0],title,lead,c["p"+String(page).padStart(2,"0")],extra]);
   });
   rows.push(["封底","封底","KOOLO FORTUNE","命盤提供線索，生活給出答案。","專屬一生命書"]);return rows;
@@ -311,7 +313,7 @@ function jumpExtendedPage(){
  function personalModeRows(x){
   var f=x.facts,mode=f.mode,tarot=mode==="tarot",template=tarot?tarotSampleRows():vedicSampleRows();
   var rows=template.map(function(row,i){
-   if(i===0)return [row[0],row[1],row[2],tarot?"生命道路 "+f.lifePathDisplay+" · 人格牌 "+f.personalityCardName:"上升 "+f.lagnaSign+" · 月亮 "+f.moonSign+" · 太陽 "+f.sunSign,"個人命盤 · AI 生成驗收"];
+   if(i===0)return [row[0],row[1],row[2],tarot?(f.lifePathDisplay&&f.personalityCardName?"生命道路 "+f.lifePathDisplay+" · 人格牌 "+f.personalityCardName:""):(f.lagnaSign&&f.moonSign&&f.sunSign?"上升 "+f.lagnaSign+" · 月亮 "+f.moonSign+" · 太陽 "+f.sunSign:""),"個人命盤"];
    if(i===1)return [row[0],row[1],row[2],"",""];
    if(i===template.length-1)return [row[0],row[1],row[2],"命盤提供線索，生活給出答案。","個人命書"];
    var part=(tarot?"t":"v")+String(i-1).padStart(2,"0");
@@ -319,7 +321,7 @@ function jumpExtendedPage(){
   });
   return rows;
  }
- function showPersonalBook(x){
+ function showPersonalBook(x,customer=false){
   restoreLegacyBook();
   var rows=x.facts.mode==="tarot"||x.facts.mode==="vedic"?personalModeRows(x):personalBookRows(x);legacyBookPages=readerPages();
   var pages=rows.map(function(row,i){return buildExtendedPage(row,i,rows.length,x.facts,rows)});
@@ -330,7 +332,7 @@ function jumpExtendedPage(){
   jump.hidden=false;jump.value="0";
   text("print","列印／儲存為 PDF（精簡排版）");
   var u=x.usage||{},m=x.metrics||{},models=Object.keys(m.models||{});
-  text("meta","28 頁專屬命書 · "+(models.join(" / ")||x.model||"")+" · 輸入 "+(u.promptTokens||0)+" / 輸出 "+(u.outputTokens||0)+" tokens"+
+  text("meta",customer?(x.missingChartFacts?"這份舊命書未保存完整圖表資料，正文仍可閱讀。":""):"28 頁專屬命書 · "+(models.join(" / ")||x.model||"")+" · 輸入 "+(u.promptTokens||0)+" / 輸出 "+(u.outputTokens||0)+" tokens"+
    (m.successfulElapsedMs?" · 成功頁生成耗時合計 "+Math.round(m.successfulElapsedMs/1000)+" 秒":"")+"（不含失敗請求的帳單成本）");
   chooser.hidden=true;reportEl.hidden=false;reportEl.className="reader-open extended-report";
   readerIndex=0;readerGo(0);if(!openFlip())node("flipBook").hidden=true;window.scrollTo(0,0);
@@ -387,5 +389,5 @@ function jumpExtendedPage(){
 }
 
 function readerResize(){if(!reportEl.hidden&&!(readerFlip&&reportEl.classList.contains("flip-enhanced")))readerGo(readerIndex)}
-return {readerGo,readerStep,readerResize,showBook,showExtendedPreview,showModeSample,jumpExtendedPage};
+return {readerGo,readerStep,readerResize,showBook,showPersonalBook,showExtendedPreview,showModeSample,jumpExtendedPage};
 }

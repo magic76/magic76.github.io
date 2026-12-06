@@ -4,6 +4,8 @@ import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./purchasedReports.css";
 import {chapterVisuals,localizeVedic} from "../../../assets/js/fortune-book-visuals.js";
+import {createReader} from "../../../assets/js/fortune-report-lab-reader.js";
+import {bookReaderCss} from "../../../server/koolo-fortune-lab-html.mjs";
 
 type BookProgress={completed:number;total:number;busy:boolean};
 type ReportItem={id:string;mode:"bazi"|"tarot"|"vedic";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;amountTwd?:number;orderNo?:string;progress?:BookProgress;background?:boolean};
@@ -114,6 +116,44 @@ export function FortunePurchasedReportsPage(){
   </section>)}
  </main>;
 }
+function PurchasedBookReader({report}:{report:ReportDetail}){
+ const root=useRef<HTMLElement>(null);
+ useEffect(()=>{
+  const host=root.current;if(!host)return;
+  const node=(id:string)=>{const element=host.querySelector<HTMLElement>("#"+id);if(!element)throw Error("Missing book reader control "+id);return element};
+  const text=(id:string,value:string)=>{node(id).textContent=value};
+  const reader=createReader({node,text,reportEl:host,chooser:document.createElement("div"),ELS:["木","火","土","金","水"],COLORS:["#648676","#cb846a","#bda36b","#88949f","#60859e"],say:message=>text("meta",message)});
+  const prefix=report.mode==="tarot"?"t":report.mode==="vedic"?"v":"p",offset=report.mode==="bazi"?3:1;
+  const facts=report.visualFacts&&typeof report.visualFacts==="object"?{...report.visualFacts,mode:report.mode}:{mode:report.mode};
+  const chapters=Object.fromEntries(report.sections.map((section,i)=>[prefix+String(i+offset).padStart(2,"0"),section.body]));
+  reader.showPersonalBook({facts,chapters,titles:report.sections.map(s=>s.title),missingChartFacts:!report.visualFacts},true);
+  const controller=new AbortController(),signal=controller.signal;
+  const on=(id:string,event:string,fn:EventListener)=>node(id).addEventListener(event,fn,{signal});
+  on("prevPage","click",()=>reader.readerStep(-1));on("nextPage","click",()=>reader.readerStep(1));on("previewPageJump","change",()=>reader.jumpExtendedPage());
+  window.addEventListener("resize",reader.readerResize,{signal});
+  window.addEventListener("keydown",e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLElement&&(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable))return;
+   if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();reader.readerStep(e.key==="ArrowRight"?1:-1)}
+  },{signal});
+  let swipeStart:{x:number;y:number}|null=null;
+  const pages=node("bookPages");
+  pages.addEventListener("touchstart",e=>{swipeStart=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true,signal});
+  pages.addEventListener("touchend",e=>{if(!swipeStart||!e.changedTouches[0])return;const dx=e.changedTouches[0].clientX-swipeStart.x,dy=e.changedTouches[0].clientY-swipeStart.y;swipeStart=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.35)reader.readerStep(dx<0?1:-1)},{passive:true,signal});
+  pages.addEventListener("touchcancel",()=>{swipeStart=null},{passive:true,signal});
+  return()=>{controller.abort();pages.replaceChildren();node("previewPageJump").replaceChildren()};
+ },[report]);
+ return <section ref={root} id="report" className="reader-open extended-report" aria-label="專屬命書">
+  <style>{bookReaderCss}</style>
+  <div className="actions"><button id="print" className="btn secondary" type="button" onClick={async()=>{
+   try{await fetch("/api/fortune/reports/"+encodeURIComponent(report.id)+"/pdf",{method:"POST",credentials:"same-origin",cache:"no-store"})}catch{}
+   window.print();
+  }}>列印／儲存為 PDF（精簡排版）</button><span id="meta" role="status"/></div>
+  <nav className="reader-nav" aria-label="命書翻頁"><button id="prevPage" type="button" aria-label="上一頁">‹ 上一頁</button><span className="page-indicator"><span id="pageCounter" aria-live="polite">1 / 28</span><small id="pageTitle">封面</small></span><button id="nextPage" type="button" aria-label="下一頁">下一頁 ›</button></nav>
+  <select id="previewPageJump" aria-label="跳至命書章節" hidden/>
+  <div id="flipBook" hidden/>
+  <div id="bookPages" className="book-grid"/>
+ </section>;
+}
 function PaidChapterVisuals({mode,index,title,body,facts}:{mode:ReportItem["mode"];index:number;title:string;body:string;facts:unknown}){
  const host=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -158,15 +198,14 @@ export function FortunePurchasedReportDetailPage(){
    <button type="button" className="btn secondary" onClick={()=>{setStatus("loading");setRevision(n=>n+1)}}>{copy("重試","Retry")}</button>
   </section>}
   {status==="missing"&&<section className="panel section fortune-purchases-message" role="alert"><h1>{copy("找不到這份報告","Report not found")}</h1><p>{copy("請確認使用購買時的帳號登入；已退款的報告無法繼續閱讀。","Check that you're signed into the purchasing account. Refunded reports are not available.")}</p></section>}
-  {status==="ready"&&report&&isPaidBookVersion(report.version)&&<button className="btn secondary fortune-book-print" type="button" onClick={async()=>{
+  {status==="ready"&&report&&isPaidBookVersion(report.version)&&report.sections.length!==25&&<button className="btn secondary fortune-book-print" type="button" onClick={async()=>{
    try{await fetch("/api/fortune/reports/"+encodeURIComponent(report.id)+"/pdf",{method:"POST",credentials:"same-origin",cache:"no-store"})}catch{}
    window.print();
   }}>{copy("列印／儲存 PDF","Print / save PDF")}</button>}
-  {status==="ready"&&report&&(()=>{
-   const bazi=report.version==="bazi-book28-v1";
+  {status==="ready"&&report&&isPaidBookVersion(report.version)&&report.sections.length===25?<PurchasedBookReader report={report}/>:status==="ready"&&report&&(()=>{
    const modeBook=report.version==="tarot-life-number-v1"||report.version==="vedic-chart-v1";
    const label=report.mode==="tarot"?copy("塔羅生命靈數","TAROT LIFE PATH"):report.mode==="vedic"?copy("印度星盤","VEDIC CHART"):copy("八字深度報告","BAZI DEEP REPORT");
-   return <article className={"fortune-purchases-document"+(bazi?" is-book28":"")+(modeBook?" is-mode-book":"")}>
+   return <article className={"fortune-purchases-document"+(modeBook?" is-mode-book":"")}>
     {modeBook?<header className="fortune-book-cover">
      <div className="fortune-book-cover-top"><span>KOOLO FORTUNE</span><span>PERSONAL EDITION</span></div>
      <div className="fortune-book-cover-mark" aria-hidden="true">{report.mode==="tarot"?"◇":"✺"}</div>
@@ -175,7 +214,7 @@ export function FortunePurchasedReportDetailPage(){
      <p>{copy("為你整理的命盤觀察與人生主題","A personal reading of your chart and life themes")}</p>
      <small>{dateLabel(report.createdAt,zh)}{report.orderNo?" · "+report.orderNo:""}</small>
     </header>:<header className="hero"><span className="kicker hero-context">{label} · {dateLabel(report.createdAt,zh)}</span><h1>{bookTitle(report,zh)}</h1></header>}
-    {(bazi||modeBook)&&<nav className="fortune-book-contents" aria-label={copy("目錄","Contents")}><h2>{copy("目錄","Contents")}</h2><ol>{report.sections.map((section,i)=><li key={i}><a href={"#book-chapter-"+i}>{section.title}</a></li>)}{modeBook&&<li><a href="#book-back-cover">{copy("封底","Back cover")}</a></li>}</ol></nav>}
+    {modeBook&&<nav className="fortune-book-contents" aria-label={copy("目錄","Contents")}><h2>{copy("目錄","Contents")}</h2><ol>{report.sections.map((section,i)=><li key={i}><a href={"#book-chapter-"+i}>{section.title}</a></li>)}{modeBook&&<li><a href="#book-back-cover">{copy("封底","Back cover")}</a></li>}</ol></nav>}
     {report.sections.map((section,i)=><section id={"book-chapter-"+i} className="panel section fortune-purchases-section" key={i}>
      <h2>{section.title}</h2>{modeBook&&<PaidChapterVisuals mode={report.mode} index={i} title={section.title} body={report.mode==="vedic"?localizeVedic(section.body):section.body} facts={report.visualFacts}/>}<p>{report.mode==="vedic"?localizeVedic(section.body):section.body}</p>
     </section>)}

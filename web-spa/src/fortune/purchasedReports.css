@@ -36,20 +36,6 @@
 .fortune-book-contents{padding:16px 20px;border:1px solid var(--border,#d7cbb9);border-radius:12px}
 .fortune-book-contents ol{columns:2;column-gap:28px;padding-left:24px;line-height:1.8}
 @media(max-width:520px){.fortune-book-contents ol{columns:1}}
-@page purchased-book{size:A4;margin:15mm 16mm 18mm;@bottom-left{content:"KOOLO";font-size:8pt;color:#777}@bottom-right{content:counter(page);font-size:8pt;color:#777}}
-@media print{
- html:has(.fortune-purchases-document.is-book28),body:has(.fortune-purchases-document.is-book28){background:#fff!important;color:#222!important;overflow:visible!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important}
- body:has(.fortune-purchases-document.is-book28) *:not(.fortune-purchases-document.is-book28):not(.fortune-purchases-document.is-book28 *):not(:has(.fortune-purchases-document.is-book28)){display:none!important}
- body:has(.fortune-purchases-document.is-book28) *:has(.fortune-purchases-document.is-book28){display:block!important;position:static!important;transform:none!important;overflow:visible!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
- .fortune-purchases-document.is-book28{page:purchased-book;position:static!important;width:auto!important;max-width:none!important;margin:0!important;background:#fff!important;color:#222!important}
- .fortune-purchases-document.is-book28 .fortune-book-contents{display:none!important}
- .fortune-purchases-document.is-book28 .hero,.fortune-purchases-document.is-book28 .fortune-purchases-section{break-after:auto;break-inside:avoid;min-height:0;margin:0 0 5mm!important;padding:0 0 4mm!important;background:#fff!important;color:#222!important;box-shadow:none!important;border:0!important;border-bottom:1px solid #ddd!important}
- .fortune-purchases-document.is-book28 a,.fortune-purchases-document.is-book28 h1,.fortune-purchases-document.is-book28 h2,.fortune-purchases-document.is-book28 p,.fortune-purchases-document.is-book28 span{color:#222!important}
- .fortune-purchases-document.is-book28 h2{font-size:15pt;break-after:avoid}
- .fortune-purchases-document.is-book28 .fortune-purchases-section p{font-size:11pt;line-height:1.7}
- .fortune-purchases-document.is-book28 .fortune-purchases-note{margin:3mm 0 0!important;padding:0!important;break-inside:avoid}
-}
-
 .fortune-book-cover,.fortune-book-back-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:420px;padding:34px;text-align:center;border-radius:18px;background:radial-gradient(circle at 50% 42%,#30445a 0,#14263d 62%);color:#f3e5c6}
 .fortune-book-cover-top{width:100%;display:flex;justify-content:space-between;gap:12px;color:#d3b47c;font-size:11px;letter-spacing:.16em}
 .fortune-book-cover-mark,.fortune-book-back-mark{font-size:46px;color:#d3b47c;line-height:1}
@@ -121,4 +107,14 @@
 @media print{
  .fortune-purchases-document.is-mode-book .fortune-purchases-section{overflow:visible!important}
  .fortune-purchases-document.is-mode-book .fortune-purchases-section>p{break-inside:auto}
+}
+
+/* The shared reader prints the same sheets as the lab. Only isolate the SPA shell. */
+.fortune-purchases:has(#report.reader-open){max-width:1120px}
+#report>.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+@media print{
+ html:has(#report.reader-open.extended-report),body:has(#report.reader-open.extended-report){background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body:has(#report.reader-open.extended-report) *:not(#report):not(#report *):not(:has(#report)){display:none!important}
+ body:has(#report.reader-open.extended-report) *:has(#report){display:block!important;position:static!important;transform:none!important;overflow:visible!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
+ #report.reader-open.extended-report{position:static!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important}
 }

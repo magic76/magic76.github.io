@@ -88,7 +88,7 @@ test("verified callback alone unlocks the same report; finish, refund, and repla
    const n=Number(part.slice(1)),text="本頁"+part+"，依命盤摘要談個人的觀察方向。"+"在選擇與合作之間保持彈性，根據情境安排步調，保留適合自己的空間與習慣，也能在累積經驗之後重新調整方向。".repeat(4)+(n>=22&&n<=26?"年度："+(year+n-22)+"年。":"");
    return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
   };
-  for(let i=0;i<BOOK28_PARTS.length;i++)assert.equal((await f.advance(ai)).status,i===BOOK28_PARTS.length-1?"ready":"generating");
+  for(let i=0;i<BOOK28_PARTS.length;i+=3)assert.equal((await f.advance(ai)).status,i+3>=BOOK28_PARTS.length?"ready":"generating");
   assert.deepEqual(calls,BOOK28_PARTS);assert.equal((await readFortuneReport(f.shelf())).status,200);
   const raw=f.report().content_json;
   assert.equal((await f.post({action:"refund",id,confirm:"yes"},{token:otherCookie})).status,409);

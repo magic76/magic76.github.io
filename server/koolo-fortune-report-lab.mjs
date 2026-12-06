@@ -1,6 +1,6 @@
 import {fortuneBackgroundStart,LAB_BOOK28_PROGRESS_VERSIONS} from "./koolo-fortune-background-config.mjs";
 import {reportLabHtml} from "./koolo-fortune-lab-html.mjs";
-import {normalizeLabFacts,validateLabChapters,generateLabChapters,generateLabPart,PARTS,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts,validateBook28Chapters,book28PagePrompt,normalizePaidModeBookFacts,paidModeParts,validatePaidModeChapters,labPartPrompt} from "./koolo-fortune-lab-core.mjs";
+import {normalizeLabFacts,validateLabChapters,generateLabChapters,generateLabPart,PARTS,BOOK28_PARTS,BOOK28_VERSION,BOOK28_MODEL,BOOK28_BATCH_SIZE,BOOK28_TIMEOUT_MS,BOOK28_LEASE_MS,normalizeBook28Facts,validateBook28Chapters,book28PagePrompt,normalizePaidModeBookFacts,paidModeParts,validatePaidModeChapters,labPartPrompt} from "./koolo-fortune-lab-core.mjs";
 /** Private acceptance lab. No real checkout or grants. Admin permission is delegated to the existing /usage verifyAccess guard on every request. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const SESSION="__Host-crew_session";
@@ -13,7 +13,6 @@ const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(n=>n.toString(16).padStart(2,"0")).join("");
 const nowSec=()=>Math.floor(Date.now()/1000);
 const taipeiStart=n=>Math.floor((n+28800)/86400)*86400-28800;
-const BOOK28_MODEL="gemini-4-hydrogen";
 // The owner explicitly authorized paid-key use only for the administrator book28 lab.
 const labKey=(env,book28)=>book28?env?.KOOLO_PAID_GEMINI_KEY:env?.KOOLO_FORTUNE_LAB_GEMINI_KEY;
 const validLabKey=key=>typeof key==="string"&&key.trim().length>=15;
@@ -316,10 +315,10 @@ export async function advanceLabReport(a,ctx,id,queueOnly=false,backgroundRunId)
  if(progress.lease&&Number(progress.lease.until)>Date.now())
   return reply({report:rowSummary(row)},202);
  const parts=reportParts(progress);
- const batch=parts.filter(k=>typeof progress.chapters[k]!=="string").slice(0,book28?3:1);
+ const batch=parts.filter(k=>typeof progress.chapters[k]!=="string").slice(0,book28?BOOK28_BATCH_SIZE:1);
  if(!batch.length)return reply({error:"REPORT_INVALID"},409);
  const token=crypto.randomUUID();
- const reserved=JSON.stringify({...progress,lastFailure:null,lease:{token,until:Date.now()+(book28?90000:45000)}});
+ const reserved=JSON.stringify({...progress,lastFailure:null,lease:{token,until:Date.now()+(book28?BOOK28_LEASE_MS:45000)}});
  const previous=row.content_json;
  let lease;
  try{
@@ -342,7 +341,7 @@ export async function advanceLabReport(a,ctx,id,queueOnly=false,backgroundRunId)
   const chapterStarted=Date.now();
   try{
    const result=await generateLabPart(progress.facts,part,
-    {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(book28?{repairCompletedChapters:progress.chapters}:{})});
+    {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(book28?{timeoutMs:BOOK28_TIMEOUT_MS,repairCompletedChapters:progress.chapters}:{})});
    return {part,result,elapsedMs:Date.now()-chapterStarted};
   }catch(error){return {part,error:error instanceof Error?error:Error("GENERATION_FAILED")}}
  })()]));
