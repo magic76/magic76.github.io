@@ -58,7 +58,9 @@ export function bindMeteredSockets({client,upstream,lease,activate,settle,readBa
    if(!value||typeof value!=="object"||Array.isArray(value))throw Error("FRAME");
    if(!setupSent){
     const setup=value.setup;
-    if(Object.keys(value).length!==1||!setup||setup.model!=="models/gemini-4-live"||setup.sessionResumption||setup.session_resumption||(setup.tools?.length??0)>0)throw Error("SETUP");
+    if(Object.keys(value).length!==1||!setup||setup.model!=="models/gemini-4-live"||(setup.sessionResumption&&Object.keys(setup.sessionResumption).length)||(setup.session_resumption&&Object.keys(setup.session_resumption).length)||(setup.tools?.length??0)>0)throw Error("SETUP");
+    // Legacy CrewLive emits an empty resumption object even for one-use grants.
+    delete setup.sessionResumption;delete setup.session_resumption;
     setupSent=true;upstream.send(JSON.stringify(value));return;
    }
    if(stage!=="active")throw Error("NOT_READY");
