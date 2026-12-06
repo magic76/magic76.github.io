@@ -1,5 +1,5 @@
 import type {FortuneCardModel} from "./fortuneCardModel";
-import {fortuneCopy,fortuneLocale,fortuneChallenge} from "./fortuneJourneyI18n";
+import {fortuneCopy,fortuneLocale} from "./fortuneJourneyI18n";
 
 /** A single public archetype card, shared by the reading and identity entry points.
  * Never pass raw chart facts or birth profiles to this Canvas renderer.
@@ -37,30 +37,40 @@ const cardCopy:Record<string,Copy>={
  th:{headings:["ลักษณะของคุณ","แนวทางการลงมือทำ","แนวทางเติบโต"],action:"ใช้ลักษณะเหล่านี้ทบทวนวิธีร่วมมือ ตัดสินใจ และเริ่มลงมือของคุณ",reminder:"เมื่อเผชิญแรงกดดันหรือความเห็นต่าง ลองเปิดใจต่อทางเลือกอื่น การ์ดนี้ช่วยให้ทบทวนตัวเอง ไม่ใช่คำตัดสิน",traits:"ลักษณะเด่น"}
 };
 
-function rounded(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number,fill:string){
- ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
-}
 function line(ctx:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:number,color:string,width=2){
  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
 }
-function wrap(ctx:CanvasRenderingContext2D,value:string,maxWidth:number,maxLines:number):string[]{
- const chars=Array.from(value.trim().replace(/\s+/g," ")),out:string[]=[];let current="";
- for(const ch of chars){
-  if(ctx.measureText(current+ch).width>maxWidth&&current){
-   out.push(current);current=ch;
-   if(out.length===maxLines){
-    const last=Array.from(out[maxLines-1]);
-    while(last.length&&ctx.measureText(last.join("")+"…").width>maxWidth)last.pop();
-    out[maxLines-1]=last.join("").trimEnd()+"…";return out;
+function wrap(ctx:CanvasRenderingContext2D,value:string,maxWidth:number):string[]{
+ // Keep words together in space-delimited languages, while allowing CJK wrapping.
+ const tokens=value.trim().replace(/\s+/g," ").match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|[^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+|\s+/gu)||[];
+ const out:string[]=[];let current="";
+ for(const token of tokens){
+  if(current&&ctx.measureText(current+token).width>maxWidth){out.push(current.trim());current=""}
+  if(ctx.measureText(token).width>maxWidth){
+   for(const ch of Array.from(token)){
+    if(current&&ctx.measureText(current+ch).width>maxWidth){out.push(current.trim());current=""}
+    current+=ch;
    }
-  }else current+=ch;
+  }else current+=current||token.trim()?token:"";
  }
- if(current&&out.length<maxLines)out.push(current.trim());
+ if(current.trim())out.push(current.trim());
  return out;
 }
-function drawWrapped(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth:number,maxLines:number,size:number,step:number){
- ctx.font="400 "+size+"px system-ui,sans-serif";
- wrap(ctx,value,maxWidth,maxLines).forEach((t,i)=>ctx.fillText(t,x,y+i*step,maxWidth));
+function drawWrapped(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth:number,maxLines:number,maxSize:number,minSize:number,step:number,center=false){
+ let size=maxSize,lines:string[]=[];
+ for(;size>=minSize;size--){
+  ctx.font="400 "+size+"px system-ui,sans-serif";
+  lines=wrap(ctx,value,maxWidth);
+  if(lines.length<=maxLines||size===minSize)break;
+ }
+ if(lines.length>maxLines){
+  lines=lines.slice(0,maxLines);
+  const last=Array.from(lines[maxLines-1]);
+  while(last.length&&ctx.measureText(last.join("")+"…").width>maxWidth)last.pop();
+  lines[maxLines-1]=last.join("").trimEnd()+"…";
+ }
+ const first=center?y-(lines.length-1)*step/2:y;
+ lines.forEach((t,i)=>ctx.fillText(t,x,first+i*step,maxWidth));
 }
 function fitted(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth:number,maxSize:number,minSize=22,weight=700){
  let size=maxSize;
@@ -96,44 +106,44 @@ function photo(ctx:CanvasRenderingContext2D,model:FortuneCardModel,art:HTMLImage
  }
  ctx.restore();
 }
-function section(ctx:CanvasRenderingContext2D,label:string,value:string,y:number,paint:Palette){
- rounded(ctx,64,y,952,104,18,paint.panel);
- ctx.fillStyle=paint.accent;fitted(ctx,label,88,y+30,898,25,20);
- ctx.fillStyle="#f5f1e9";drawWrapped(ctx,value,88,y+62,902,2,28,31);
+function section(ctx:CanvasRenderingContext2D,label:string,value:string,x:number,paint:Palette){
+ ctx.fillStyle=paint.accent;fitted(ctx,label,x,962,420,30,22);
+ ctx.fillStyle="#f5f1e9";drawWrapped(ctx,value,x,1009,420,5,31,25,38);
 }
 /** generatedAt remains positional for existing consumers; timeless cards print no date. */
 export function renderCollectibleCard(model:FortuneCardModel,art?:HTMLImageElement|null,_generatedAt:Date=new Date(),locale="zh-TW"):HTMLCanvasElement{
  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;
  const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas unavailable");
  const paint=cardPalette(model),lang=fortuneLocale(locale),copy=cardCopy[lang]||cardCopy.en;
- const invite=fortuneCopy(locale),challenge=fortuneChallenge(locale);
+ const invite=fortuneCopy(locale);
  const bg=ctx.createLinearGradient(0,0,1080,1350);
  bg.addColorStop(0,paint.top);bg.addColorStop(1,paint.bottom);
  ctx.save();cardSilhouette(ctx);ctx.clip();
  ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
  ctx.fillStyle=paint.accent;ctx.textAlign="center";
- fitted(ctx,"Koolo FORTUNE",540,65,900,27);
+ fitted(ctx,"Koolo FORTUNE",540,65,900,28,24,600);
  photo(ctx,model,art,paint);
  ctx.textAlign="center";ctx.fillStyle=paint.accent;
- fitted(ctx,"✦  "+model.modeLabel+"  ✦",540,680,920,25);
- fitted(ctx,model.title,540,748,936,64,34,800);
+ fitted(ctx,"✦  "+model.modeLabel+"  ✦",540,687,920,26,22,600);
+ fitted(ctx,model.title,540,771,936,82,42,800);
  ctx.fillStyle="#f5f1e9";
- fitted(ctx,model.chips.length?model.chips.join("  ·  "):invite.symbolic,540,790,930,29,22,600);
+ fitted(ctx,model.chips.length?model.chips.join("  ·  "):invite.symbolic,540,817,930,31,23,500);
  const detail=model.identity,localized=lang==="zh-TW"||lang==="en";
  const primary=detail?.core&&localized?detail.core:model.tagline;
  const behavior=detail?.behavior&&localized?detail.behavior:copy.action;
  const tension=detail?.tension&&localized?detail.tension:copy.reminder;
- drawWrapped(ctx,primary,540,835,920,2,30,35);
- line(ctx,88,892,472,892,paint.line,1.5);line(ctx,608,892,992,892,paint.line,1.5);
- ctx.fillStyle=paint.accent;ctx.font="24px system-ui,sans-serif";ctx.fillText("✦",540,900);
+ drawWrapped(ctx,primary,540,870,850,2,34,26,39,true);
+ line(ctx,72,917,470,917,paint.line,1.5);line(ctx,610,917,1008,917,paint.line,1.5);
+ ctx.fillStyle=paint.accent;ctx.font="24px system-ui,sans-serif";ctx.fillText("✦",540,925);
  ctx.textAlign="left";
- section(ctx,copy.headings[1],behavior,918,paint);
- section(ctx,copy.headings[2],tension,1034,paint);
+ section(ctx,copy.headings[1],behavior,72,paint);
+ line(ctx,540,949,540,1175,paint.line,1);
+ section(ctx,copy.headings[2],tension,588,paint);
+ line(ctx,72,1196,1008,1196,paint.line,1.5);
  ctx.textAlign="center";ctx.fillStyle=paint.accent;
- fitted(ctx,challenge.question,540,1180,940,25,20);
- ctx.fillStyle="#f5f1e9";fitted(ctx,challenge.action,540,1213,940,23,18,400);
- line(ctx,88,1236,992,1236,paint.line,1.5);
- ctx.fillStyle=paint.accent;fitted(ctx,model.cta,540,1280,930,27,21);
+ fitted(ctx,invite.question,540,1240,930,31,24);
+ ctx.fillStyle="#f5f1e9";
+ fitted(ctx,model.cta.slice(invite.question.length).trim(),540,1282,930,25,22,500);
  drawFrame(ctx,paint);
  ctx.restore();
  return canvas;
