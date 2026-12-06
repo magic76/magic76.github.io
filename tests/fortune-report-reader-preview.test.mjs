@@ -302,7 +302,7 @@ test("28-page editorial preview has distinct topics, five successive years and s
  const old=Array.from({length:10},make);node("bookPages").replaceChildren(...old);
  const reportEl=make(),chooser=make(),window={scrollTo(){}};
  const adapter=new Function("readerTitles","readerPages","node","document","ELS","COLORS","text","reportEl","chooser","window","readerGo","openFlip","readerFlip",
- readFortuneLabDependencies()+"\nvar readerIndex=0;"+section+";return {extendedPreviewData,showExtendedPreview,showModeSample,restoreLegacyBook,personalBookRows,showPersonalBook,fiveElementsChart,baziLuckChart}")(
+ readFortuneLabDependencies()+"\nvar readerIndex=0;"+section+";return {extendedPreviewData,showExtendedPreview,showModeSample,restoreLegacyBook,personalBookRows,personalModeRows,showPersonalBook,fiveElementsChart,baziLuckChart}")(
  Array(10).fill("舊"),()=>node("bookPages").children,node,{createElement:make,createElementNS:make},["木","火","土","金","水"],Array(5).fill("#aaa"),(id,v)=>{node(id).textContent=v},reportEl,chooser,window,()=>{},()=>false,null);
  const data=adapter.extendedPreviewData();
  assert.equal(data.length,28);assert.equal(new Set(data.map(x=>x[1])).size,28);
@@ -357,6 +357,13 @@ test("28-page editorial preview has distinct topics, five successive years and s
  assert.equal(chartAt(6).children[2].children.find(row=>row.className.includes("is-current")).children[0].textContent,"木星 Jupiter");
  assert.match(chartAt(6).children[3].textContent,/次運：土星 Saturn/);
  assert.equal(chartAt(3),undefined);
+ const personalTarot={facts:{mode:"tarot",lifePathNumber:9,lifePathDisplay:"9",personalityCardNumber:9,personalityCardName:"隱者",soulCardNumber:9,soulCardName:"隱者",attitudeNumber:4,personalYear:2,personalYearCardName:"女祭司",personalYearCalendarYear:2027},chapters:Object.fromEntries(paidModeParts("tarot").map(part=>[part,"個人 AI 內容 "+part]))};
+ const realRows=adapter.personalModeRows(personalTarot);
+ assert.equal(realRows.length,28);assert.match(realRows[0][3],/生命道路 9/);assert.equal(realRows[2][3],"個人 AI 內容 t01");
+ assert.doesNotMatch(JSON.stringify(realRows),/虛構|戰車|2026/);
+ adapter.showPersonalBook(personalTarot);assert.equal(node("bookPages").children.length,28);
+ assert.deepEqual(chartAt(2).children[2].children.map(cell=>cell.children[1].textContent),["9","9 · 隱者","9 · 隱者","4","2 · 女祭司"]);
+ assert.doesNotMatch(reportEl.className,/demo-report/);
  adapter.restoreLegacyBook();assert.equal(node("bookPages").children[0],old[0]);
 });
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {labPost,labGet} from "../server/koolo-fortune-report-lab.mjs";
-import {PARTS,normalizeLabFacts,generateLabPart,labPartPrompt,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts} from "../server/koolo-fortune-lab-core.mjs";
+import {PARTS,normalizeLabFacts,generateLabPart,labPartPrompt,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts,paidModeParts,normalizePaidModeBookFacts} from "../server/koolo-fortune-lab-core.mjs";
 
 const UUID="11111111-2222-4333-8444-555555555555";
 const USER="22222222-2222-4333-8444-555555555555";
@@ -620,4 +620,26 @@ test("Hydrogen 429 diagnostics use fixed quota categories and numeric retry dela
  assert.equal(logs.length,1);
  assert.deepEqual(JSON.parse(logs[0][1]),{part:"p08",model:"gemini-4-hydrogen",status:429,categories:["RPD","RPM","TPM"],retrySeconds:13});
  assert.doesNotMatch(JSON.stringify(logs),/private-project-id|private-prompt|only-test-key|GenerateRequests/);
+});
+
+ test("admin Tarot book28 generates and checkpoints real chapters with the existing paid key; no checkout",async()=>{
+ const db=database(),raw={lifePathNumber:7,lifePathDisplay:"7",personalityCardNumber:7,personalityCardName:"戰車",soulCardNumber:2,soulCardName:"女祭司",attitudeNumber:3,personalYearCalendarYear:YEAR,personalYear:5,personalYearCardName:"教皇",pinnacles:[7,4,11,6],pinnacleTiming:["0–32歲","33–41歲","42–50歲","51歲後"],challenges:[1,2,3,4],birthDate:"PRIVATE_BIRTH"};
+ const normalized=normalizePaidModeBookFacts(raw,"tarot");assert.ok(normalized);
+ const calls=[];let active=0,maxActive=0;
+ const ai=async(url,options)=>{
+  assert.match(url,/gemini-4-hydrogen/);assert.equal(options.headers["x-goog-api-key"],"paid-fixture-key-long-enough");
+  const prompt=JSON.parse(options.body).contents[0].parts[0].text;
+  const part=paidModeParts("tarot").find(p=>prompt.includes("（"+p+"）"));assert.ok(part);assert.doesNotMatch(prompt,/PRIVATE_BIRTH/);calls.push(part);
+  active++;maxActive=Math.max(maxActive,active);await new Promise(resolve=>setTimeout(resolve,2));active--;
+  const i=Number(part.slice(1)),month=i-12;
+  const extra=i>=13&&i<=24?YEAR+" 年 "+month+"月 流月數 "+((5+month-1)%9+1):YEAR+" 年 戰車 女祭司 生命道路 7 教皇 0–32歲 挑戰數 1";
+  const body=part+"。"+extra+"。"+("命盤象徵提供一個理解自身節奏的角度，而不是固定結果。從生活和工作中的選擇辨認需要，並依據實際條件安排時間和資源，才能讓觀察轉為真正有用的參考。").repeat(3);
+  return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:body}]}}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:200}});
+ };
+ const start=await post(db,ai,{requestId:UUID,pipeline:"book28",mode:"tarot",facts:raw});assert.equal(start.status,202);
+ const created=(await start.json()).report;assert.equal(created.mode,"tarot");assert.equal(created.progress.total,25);assert.equal(calls.length,0);
+ const id=created.id;let result;
+ for(let i=0;i<9;i++){const res=await post(db,ai,{action:"advance",reportId:id});result=(await res.json()).report;assert.ok(result);}
+ assert.equal(result.status,"ready");assert.equal(result.mode,"tarot");assert.equal(result.version,"tarot-private-lab-book28-v1");assert.equal(calls.length,25);assert.equal(new Set(calls).size,25);assert.equal(maxActive,3);assert.equal(Object.keys(result.chapters).length,25);assert.equal(result.usage.promptTokens,2500);assert.equal(result.facts.birthDate,undefined);
+ const reopened=await get(db,id);assert.equal((await reopened.json()).report.mode,"tarot");assert.ok(db.statements.every(sql=>!/koolo_billing_orders|koolo_fortune_reports|koolo_voice_wallets/.test(sql)));
 });

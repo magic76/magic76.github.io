@@ -7,7 +7,8 @@ import {createReader} from "./fortune-report-lab-reader.js?v=20261206-ui";
 var path="/api/fortune/report-lab",pagePath=location.pathname,chart=document.getElementById("chart"),button=document.getElementById("generate");
 var extendedButton=document.getElementById("generateExtended");
  var msg=document.getElementById("message"),chooser=document.getElementById("chooser"),reportEl=document.getElementById("report");
-var records=[],submitting=false,pendingRequest=null;
+var records=[],profiles=[],submitting=false,pendingRequest=null;
+var modeLabels={bazi:"八字",tarot:"塔羅生命靈數",vedic:"印度星盤"};
 var PENDING_KEY="koolo_fortune_lab_pending_v1";
 function rememberPending(item){
  pendingRequest=item;
@@ -95,6 +96,21 @@ async function api(query,init){
  }finally{if(timer!==null)clearTimeout(timer)}
 }
 function number(x){var n=Number(x);return Number.isInteger(n)?Math.max(0,Math.min(24,n)):0}
+function readLocal(key,fallback){
+ try{return JSON.parse(localStorage.getItem(key)||"null")??fallback}catch{return fallback}
+}
+function profileText(p,mode){
+ if(!p||!p.birthDate)return "未保存出生設定";
+ return [p.birthDate,mode!=="tarot"?p.birthTime:"",mode!=="tarot"?p.gender==="1"?"男":p.gender==="0"?"女":"":"",mode==="vedic"||!mode?p.city:""].filter(Boolean).join(" · ");
+}
+function profileMatches(p,r){
+ var q=r.profile;
+ if(!p||!q||!p.birthDate||p.birthDate!==q.birthDate)return false;
+ if(r.mode==="tarot")return true;
+ if(!p.birthTime||p.birthTime!==q.birthTime)return false;
+ if(r.mode==="bazi")return p.gender===q.gender;
+ return p.latitude!==""&&p.longitude!==""&&p.latitude!=null&&p.longitude!=null&&q.latitude!==""&&q.longitude!==""&&q.latitude!=null&&q.longitude!=null&&Number(p.latitude)===Number(q.latitude)&&Number(p.longitude)===Number(q.longitude)&&(p.timeZoneId||p.utcOffset)===(q.timeZoneId||q.utcOffset);
+}
 function getRecords(){
  try{var x=JSON.parse(localStorage.getItem("crew_fortune_readings_v2")||"[]");
   return Array.isArray(x)?x.filter(function(r){return r&&["bazi","tarot","vedic"].includes(r.mode)&&r.result&&typeof r.id==="string"}).slice(0,30):[]
@@ -155,28 +171,49 @@ function pickBookFacts(r){
 function updateChartActions(){
  var r=chart&&chart.value!==""?records[Number(chart.value)]:null,isBazi=Boolean(r&&r.mode==="bazi");
  button.disabled=!isBazi||submitting;
- if(extendedButton)extendedButton.disabled=!isBazi||submitting;
+ if(extendedButton){
+  extendedButton.disabled=!r||submitting;
+  if(!submitting)extendedButton.textContent="AI 製作 28 頁"+(r?modeLabels[r.mode]:"專屬")+"命書（不付款）";
+ }
+ if(chart)chart.disabled=submitting;
+ if(node("profileChoice"))node("profileChoice").disabled=submitting;
  var paid=node("paidBookCheckout");if(paid)paid.disabled=!r||submitting;
 }
 function selectCharts(){
  // All supported chart history remains local; only derived, minimized facts are submitted.
  try{
-  records=getRecords();chart.replaceChildren();
+  var choice=node("profileChoice"),previous=choice?.value||"";
+  var current=readLocal("crew_fortune_profile_v2",{}),presets=readLocal("crew_fortune_presets_v1",[]);
+  profiles=[];
+  if(current?.birthDate)profiles.push({profile:current,label:"目前儲存的設定"});
+  if(Array.isArray(presets))presets.forEach(function(p){if(p?.profile?.birthDate)profiles.push({profile:p.profile,label:"已儲存設定 · "+(modeLabels[p.mode]||"")})});
+  if(choice){
+   choice.replaceChildren();
+   var all=document.createElement("option");all.value="";all.textContent="所有本機命盤";choice.appendChild(all);
+   profiles.forEach(function(p,i){var option=document.createElement("option");option.value=String(i);option.textContent=p.label+" · "+profileText(p.profile);choice.appendChild(option)});
+   choice.value=previous!==""&&profiles[Number(previous)]?previous:"";
+  }
+  var selected=choice&&choice.value!==""?profiles[Number(choice.value)]?.profile:null;
+  var prior=chart.value!==""?records[Number(chart.value)]?.id:null;
+  records=getRecords().filter(function(r){return !selected||profileMatches(selected,r)});
+  chart.replaceChildren();
   if(records.length===0){
    var empty=document.createElement("option");empty.value="";empty.textContent="這個瀏覽器沒有已保存的命盤";
    chart.appendChild(empty);updateChartActions();
-   node("chartStatus").textContent="沒有找到命盤。請先在同一個 Koolo 網域計算八字、塔羅生命靈數或印度星盤，再回來重新讀取。";
+   node("chartStatus").textContent=(selected?"此出生設定沒有對應已計算命盤。":"沒有找到命盤。")+"請先在同一個 Koolo 網域計算八字、塔羅生命靈數或印度星盤，再回來重新讀取。";
    return;
   }
   var labels={bazi:"八字",tarot:"塔羅生命靈數",vedic:"印度星盤"};
   records.forEach(function(r,i){
    var option=document.createElement("option");option.value=String(i);
    var x=r.result||{},summary=r.mode==="bazi"?String(x.fourPillars||""):r.mode==="tarot"?"生命道路 "+String(x.lifePathDisplay||""):String(x.lagnaSign||"")+" · 月亮 "+String(x.moonSign||"");
-   option.textContent=labels[r.mode]+" · "+summary+" · "+String(r.createdAt||"").slice(0,10);
+   option.textContent=labels[r.mode]+" · "+profileText(r.profile,r.mode)+" · "+summary+" · "+String(r.createdAt||"").slice(0,10);
    chart.appendChild(option);
   });
-  chart.value="0";updateChartActions();
-  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。選擇命盤後可建立 NT$10 管理員真實付款驗收；八字 AI 生成僅適用八字；三種免 AI 樣板皆可直接預覽。";
+  var index=records.findIndex(function(r){return r.id===prior});
+  chart.value=String(index<0?0:index);updateChartActions();
+  var missing=Object.keys(modeLabels).filter(function(mode){return !records.some(function(r){return r.mode===mode})});
+  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。三種命理皆可直接 AI 製作，不需付款。"+(missing.length?"尚缺："+missing.map(function(mode){return modeLabels[mode]}).join("、")+"；先到命理頁以相同出生設定計算，再重新讀取。":"");
  }catch(error){
   records=[];updateChartActions();
   node("chartStatus").textContent="讀取本機命盤失敗，請重新載入頁面或回到命理頁重新計算。";
@@ -194,7 +231,7 @@ async function history(){
    var caption=x.status==="ready"?"開啟命書":progress?
     (x.status==="failed"?"繼續製作":"製作中")+" · 已完成 "+progress.completed+"／"+progress.total+" 章":
     x.status==="generating"?"製作中":"生成未完成";
-   btn.textContent=new Date(x.createdAt*1000).toLocaleString("zh-TW")+" · "+caption;
+   btn.textContent=(modeLabels[x.mode]||"八字")+" · "+new Date(x.createdAt*1000).toLocaleString("zh-TW")+" · "+caption;
    btn.disabled=false;btn.addEventListener("click",function(){openReport(x.id)});
    container.appendChild(btn)
   })
@@ -282,15 +319,15 @@ async function generateBook(extended){
  submitting=true;
  var pending=null;
  try{
-  var r=records[Number(chart.value)];if(!r)throw Error("請先選擇命盤");
-  if(r.mode!=="bazi")throw Error("AI 預覽目前只適用八字；塔羅與印度星盤請使用 NT$10 管理員驗收。");
-  var facts=pickFacts(r,extended),chartId=(extended?"book28:":"")+String(r.id);
+  var r=chart.value!==""?records[Number(chart.value)]:null;if(!r)throw Error("請先選擇命盤");
+  if(!extended&&r.mode!=="bazi")throw Error("10 頁舊版測試僅適用八字。");
+  var facts=extended?pickBookFacts(r):pickFacts(r,false),chartId=(extended?"book28:":"")+String(r.id);
   pending=getPending(chartId)||{chartId:chartId,requestId:crypto.randomUUID()};
   rememberPending(pending);
   button.disabled=true;if(extendedButton)extendedButton.disabled=true;(extended&&extendedButton?extendedButton:button).textContent="正在製作命書…";
   say("正在製作專屬命書，請保持此頁開啟。");
   var x=await api("",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({requestId:pending.requestId,facts:facts,pipeline:extended?"book28":"chapters"})});
+   body:JSON.stringify({requestId:pending.requestId,facts:facts,pipeline:extended?"book28":"chapters",...(extended&&r.mode!=="bazi"?{mode:r.mode}:{})})});
   if(x.report&&x.report.status==="ready"){
    rememberPending(null);
    window.history.replaceState(null,"",pagePath+"#id="+encodeURIComponent(x.report.id));
@@ -315,7 +352,7 @@ async function generateBook(extended){
   }
  }finally{
   submitting=false;updateChartActions();
-  button.textContent="產生 10 頁命書（舊版測試）";if(extendedButton)extendedButton.textContent="產生 28 頁專屬命書（NT$99 驗收）";
+  button.textContent="產生 10 頁命書（舊版測試）";
   history();
  }
 }
@@ -340,6 +377,7 @@ async function generateBook(extended){
  // Initialize chart picker before any optional bindings / network requests.
 selectCharts();
 chart?.addEventListener("change",updateChartActions);
+node("profileChoice")?.addEventListener("change",selectCharts);
 node("refreshCharts")?.addEventListener("click",selectCharts);
 node("back")?.addEventListener("click",function(){reportEl.hidden=true;chooser.hidden=false;window.history.replaceState(null,"",pagePath);window.scrollTo(0,0)});
 node("print")?.addEventListener("click",function(){window.print()});

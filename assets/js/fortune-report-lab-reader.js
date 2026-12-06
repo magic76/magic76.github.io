@@ -177,16 +177,22 @@ function baziLuckChart(facts){
  var visible=periods.slice(offset,offset+8);
  return periodChart("大運時間軸",(facts?"命盤基準年 "+year:"虛構示例 · 基準年 2026")+"；由左至右、由上至下依序閱讀。"+(periods.length>8?" 本圖節錄八期。":""),visible,current,current?"基準年大運："+current.label:"基準年未有對應大運資料");
 }
-function tarotCoreSampleChart(){
- var panel=chartPanel("核心數字與牌卡","虛構示範命盤；數字代表象徵主題，不是分數。");
+function tarotCoreSampleChart(facts){
+ var f=facts||{...demoBookFacts("tarot"),attitudeNumber:3,personalYearCalendarYear:2026};
+ var panel=chartPanel("核心數字與牌卡",(facts?"個人命盤":"虛構示範命盤")+"；數字代表象徵主題，不是分數。");
  var grid=previewEl("div","book-tarot-grid");
- [["生命道路數","7"],["人格牌","7 · 戰車"],["靈魂牌","2 · 女祭司"],["態度數","3"],["2026 個人流年","5 · 教皇"]].forEach(function(pair,index){
+ [["生命道路數",String(f.lifePathDisplay||f.lifePathNumber)],["人格牌",f.personalityCardNumber+" · "+f.personalityCardName],["靈魂牌",f.soulCardNumber+" · "+f.soulCardName],["態度數",String(f.attitudeNumber)], [f.personalYearCalendarYear+" 個人流年",f.personalYear+" · "+f.personalYearCardName]].forEach(function(pair,index){
   var cell=previewEl("div","book-tarot-cell"+(index===0?" is-core":""));
   cell.append(previewEl("small","",pair[0]),previewEl("strong","",pair[1]));grid.appendChild(cell);
  });
  panel.appendChild(grid);return panel;
 }
-function vedicDashaSampleChart(){
+function vedicDashaSampleChart(facts){
+ if(facts){
+  var periods=facts.mahadashaTimeline.map(function(p){return {label:localizeVedic(p.lord,true),range:p.startDate+"–"+p.endDate,lord:p.lord}});
+  var current=periods.find(function(p){return p.lord===facts.currentMahadasha?.lord});
+  return periodChart("Dasha 主運時間軸","個人命盤 · 主運起訖日期",periods,current,current?"主運："+current.label+(facts.currentAntardasha?" · 次運："+localizeVedic(facts.currentAntardasha.lord,true):""):"未提供當前主運");
+ }
  var periods=[
   {label:"Mars",range:"1999–2006"},{label:"Rahu",range:"2006–2024"},
   {label:"Jupiter",range:"2024–2040"},{label:"Saturn",range:"2040–2059"},
@@ -211,8 +217,8 @@ function buildExtendedPage(row,i,total,facts,rows){
   page.append(previewEl("h2","",row[1]),previewEl("p","section-lead",row[2]));
   if(i===3&&row[5]!=="noChart")appendBookChart(page,fiveElementsChart(facts));
   if(row[1]==="人生階段總覽")appendBookChart(page,baziLuckChart(facts));
-  if(row[5]==="tarot-core")appendBookChart(page,tarotCoreSampleChart());
-  if(row[5]==="vedic-dasha")appendBookChart(page,vedicDashaSampleChart());
+  if(row[5]==="tarot-core")appendBookChart(page,tarotCoreSampleChart(facts));
+  if(row[5]==="vedic-dasha")appendBookChart(page,vedicDashaSampleChart(facts));
   if(i===1){
    var list=previewEl("ul","book-contents book-contents-links");
    rows.slice(2).forEach(function(chapter,index){
@@ -225,7 +231,7 @@ function buildExtendedPage(row,i,total,facts,rows){
     item.appendChild(link);list.appendChild(item);
    });page.appendChild(list);
   }else{
-   if(mode!=="bazi")page.appendChild(chapterVisuals(document,{mode:mode,index:i-2,title:row[1],body:row[3],lead:row[2],group:row[0],facts:demoBookFacts(mode)}));
+   if(mode!=="bazi")page.appendChild(chapterVisuals(document,{mode:mode,index:i-2,title:row[1],body:row[3],lead:row[2],group:row[0],facts:facts||demoBookFacts(mode)}));
    var panel=previewEl("div","cream-panel");
    panel.append(previewEl("p","bodycopy",row[3]));if(row[4])panel.append(previewEl("p","bodycopy",row[4]));page.appendChild(panel);
   }
@@ -300,9 +306,20 @@ function jumpExtendedPage(){
   });
   rows.push(["封底","一本可以重新翻閱的書","KOOLO FORTUNE","命盤提供線索，生活給出答案。","專屬一生命書"]);return rows;
  }
+ function personalModeRows(x){
+  var f=x.facts,mode=f.mode,tarot=mode==="tarot",template=tarot?tarotSampleRows():vedicSampleRows();
+  var rows=template.map(function(row,i){
+   if(i===0)return [row[0],row[1],row[2],tarot?"生命道路 "+f.lifePathDisplay+" · 人格牌 "+f.personalityCardName:"上升 "+f.lagnaSign+" · 月亮 "+f.moonSign+" · 太陽 "+f.sunSign,"個人命盤 · AI 生成驗收"];
+   if(i===1)return [row[0],row[1],row[2],"",""];
+   if(i===template.length-1)return [row[0],row[1],row[2],"命盤提供線索，生活給出答案。","個人命書"];
+   var part=(tarot?"t":"v")+String(i-1).padStart(2,"0");
+   return [row[0],row[1],row[0],x.chapters[part],"",row[5]];
+  });
+  return rows;
+ }
  function showPersonalBook(x){
   restoreLegacyBook();
-  var rows=personalBookRows(x);legacyBookPages=readerPages();
+  var rows=x.facts.mode==="tarot"||x.facts.mode==="vedic"?personalModeRows(x):personalBookRows(x);legacyBookPages=readerPages();
   var pages=rows.map(function(row,i){return buildExtendedPage(row,i,rows.length,x.facts,rows)});
   node("bookPages").replaceChildren.apply(node("bookPages"),pages);
   readerTitles=rows.map(function(row){return row[1]});
@@ -318,7 +335,7 @@ function jumpExtendedPage(){
  }
  function showBook(x){
  if(!x||x.status!=="ready"||!x.facts||!x.chapters){say("報告尚未完成");return}
- if(x.version==="bazi-private-lab-book28-v1"){showPersonalBook(x);return}
+ if(["bazi-private-lab-book28-v1","tarot-private-lab-book28-v1","vedic-private-lab-book28-v1"].includes(x.version)){showPersonalBook(x);return}
  restoreLegacyBook();
  var f=x.facts,c=x.chapters,legacy=x.version!=="bazi-private-lab-v2";
  // Earlier saved books keep their original Q&A structure and must not be
