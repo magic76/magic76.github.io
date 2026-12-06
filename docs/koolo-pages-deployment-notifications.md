@@ -16,3 +16,5 @@ If the Pages alert itself supplies `data.commit_message`, the receiver uses its 
 ## Production acceptance
 
 After a normal squash merge, compare the merge notification and the real production Pages terminal notification using the merge commit SHA. If the native alert includes the PR subject, confirm that the title, CI identifier, and PR number match; otherwise record the SHA-only fallback. The deployment notification should contain only the deployment record link. Do not send a synthetic success alert or add infrastructure for this check.
+
+For a single-commit acceptance PR, set the commit subject to the exact PR title (including the CI identifier): GitHub may use the commit subject rather than the PR title when squashing. Verify the deployed subject before interpreting a missing notification title as missing webhook metadata.
