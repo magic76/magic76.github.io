@@ -12,3 +12,7 @@ This is deliberately a public, unauthenticated notification endpoint: callers ca
 Telegram link format: GitHub Build and merged PR notifications include only associated PR links (none if no PR association is supplied); Pages terminal deployment notifications include only the Cloudflare deployment record URL, not the public site URL. Notification delivery and merge gates are unchanged.
 
 If the Pages alert itself supplies `data.commit_message`, the receiver uses its first line only when it matches the bounded Koolo squash-merge PR subject format and contains no link-like or control characters. Both terminal statuses retain the commit and deployment record. Absent or unsuitable metadata falls back to the original message. This is optional alert metadata, not a verified PR lookup: Cloudflare has not documented its availability in the webhook, and the existing public endpoint is unauthenticated. No additional API calls, secrets, database, storage, or scheduling.
+
+## Production acceptance
+
+After a normal squash merge, compare the merge notification and the real production Pages terminal notification using the merge commit SHA. If the native alert includes the PR subject, confirm that the title, CI identifier, and PR number match; otherwise record the SHA-only fallback. The deployment notification should contain only the deployment record link. Do not send a synthetic success alert or add infrastructure for this check.
