@@ -127,3 +127,14 @@ test("book shelf prioritizes real product title, progress state and reading over
  assert.match(list,/setInterval\(\(\)=>setRevision\(n=>n\+1\),15000\)/);
  assert.match(page,/window\.print\(\)/);assert.match(css,/grid-template-columns:72px minmax\(0,1fr\)/);
 });
+
+test("purchased reader has fixed side navigation sharing the canonical controls and excluded from PDF",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("web-spa/src/fortune/PurchasedReportsPage.tsx"),css=read("web-spa/src/fortune/purchasedReports.css");
+ assert.match(page,/id="prevPage"/);assert.match(page,/id="nextPage"/);assert.match(page,/id="sidePrevPage"/);assert.match(page,/id="sideNextPage"/);
+ assert.match(page,/sidePrev\.disabled=prev\.disabled;sideNext\.disabled=next\.disabled/);
+ assert.match(page,/on\("sidePrevPage","click",\(\)=>prev\.click\(\)\);on\("sideNextPage","click",\(\)=>next\.click\(\)\)/);
+ assert.match(page,/attributeFilter:\["disabled"\]/);assert.match(page,/navObserver\.disconnect\(\)/);
+ assert.match(page,/reader\.jumpExtendedPage\(\)/);assert.match(page,/touchend/);assert.match(page,/ArrowRight/);
+ assert.match(css,/\.fortune-book-side-nav\{position:fixed/);assert.match(css,/\.fortune-book-side-nav button\{[^}]*width:44px/);assert.match(css,/@media print\{#report \.fortune-book-side-nav\{display:none!important\}\}/);
+});
