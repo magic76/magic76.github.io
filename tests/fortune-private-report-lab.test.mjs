@@ -89,7 +89,7 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
  assert.match(html,/#report>\.actions,#report \.reader-nav,#flipBook\{display:none!important\}/);
  assert.doesNotMatch(html,/KOOLO_FORTUNE_LAB_GEMINI_KEY|api[_-]?key\s*[:=]\s*["']/i);
  const app=readFileSync("web-spa/src/App.tsx","utf8");
- const price=readFileSync("web-spa/src/fortune/FortunePriceInterest.tsx","utf8");
+ const price=readFileSync("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx","utf8")+readFileSync("web-spa/src/fortune/BaziReadingTopicContent.tsx","utf8");
  assert.ok(!app.includes("report-lab")&&!price.includes("report-lab"));
  const route=readFileSync("functions/api/fortune/report-lab.js","utf8");
  assert.match(route,/from "\.\.\/usage\/report"/);

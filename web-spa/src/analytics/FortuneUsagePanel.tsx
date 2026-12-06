@@ -46,17 +46,12 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
    <small>與上方期間切換同步 · 匿名事件與訂單追蹤</small>
   </div>
   <div className="usage-fortune-grid">
-   {metrics.map(metric=><article key={metric.event} className="usage-fortune-metric">
+   {metrics.slice(4).map(metric=><article key={metric.event} className="usage-fortune-metric">
     <span>{metric.label}</span>
     <strong>{num(total(rows,metric.event))}<small> 次</small></strong>
     <small>{metric.hint}</small>
    </article>)}
   </div>
-  <div className="usage-fortune-details">
-   <div><strong>命理體驗意願事件比值：{ratio}</strong><span>意願點擊次數 ÷ 價格區塊載入次數（{num(interest)} ÷ {num(views)}）</span></div>
-   <div><strong>計算命盤的去重瀏覽器：約 {num(unique("fortune_calculated"))} 個</strong><span>AI 解讀：約 {num(unique("fortune_ai_interpreted"))} 個</span></div>
-  </div>
-  <p className="usage-fortune-modes">命盤計算分類：{perMode.map(item=>item.label+" "+num(item.count)).join(" · ")}{unknown>0?" · 未分類 "+num(unknown):""}</p>
   <div className="usage-fortune-paid">
    <h3>付費命書各產品</h3>
    <div className="usage-fortune-paid-grid">
@@ -67,8 +62,8 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
     </article>)}
    </div>
   </div>
-  <div className="usage-fortune-paid-log">
-   <h3>付費事件明細{paidEvents==null?"":`（最近 ${num(recent.length)} 筆）`}</h3>
+  <details className="usage-fold usage-inline-fold usage-fortune-paid-log">
+   <summary>付費事件明細{paidEvents==null?"":`（最近 ${num(recent.length)} 筆）`}</summary>
    {paidEvents==null?<p role="status" className="usage-explain">付費事件明細暫時無法讀取，其他使用統計仍可查看。</p>:recent.length?<div className="usage-fortune-paid-scroll"><table>
     <thead><tr><th>時間</th><th>產品／事件</th><th>金額</th><th>訂單編號</th><th>來源</th></tr></thead>
     <tbody>{recent.map((item,index)=><tr key={item.at+item.event+item.orderNo+index}>
@@ -79,7 +74,19 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
      <td>{item.audience==="admin_test"?"管理員驗收":"正式入口"}</td>
     </tr>)}</tbody>
    </table></div>:<p className="usage-explain">目前期間尚無付費命書事件。</p>}
+  </details>
+  <details className="usage-fold usage-inline-fold"><summary>免費命理與歷史體驗意願</summary>
+   <div className="usage-fortune-grid">
+    {metrics.slice(0,4).map(metric=><article key={metric.event} className="usage-fortune-metric">
+     <span>{metric.label}</span><strong>{num(total(rows,metric.event))}<small> 次</small></strong><small>{metric.hint}</small>
+    </article>)}
+   </div>
+  <div className="usage-fortune-details">
+   <div><strong>命理體驗意願事件比值：{ratio}</strong><span>意願點擊次數 ÷ 價格區塊載入次數（{num(interest)} ÷ {num(views)}）</span></div>
+   <div><strong>計算命盤的去重瀏覽器：約 {num(unique("fortune_calculated"))} 個</strong><span>AI 解讀：約 {num(unique("fortune_ai_interpreted"))} 個</span></div>
   </div>
-  <p className="usage-explain">上方體驗意願比值是事件次數比值，不是同一批訪客的轉換漏斗。付費事件包含產品類型、標價／訂單金額、藍新訂單編號及正式／管理員驗收標記，不包含姓名、生日、出生時間、地點或命盤內容。管理員驗收 NT$10 與正式 NT$99 分開標記。付款成功只認藍新簽章通知；入口曝光及購買點擊不代表付款，金額欄是該事件的商品金額，不是營收加總。</p>
+  <p className="usage-fortune-modes">命盤計算分類：{perMode.map(item=>item.label+" "+num(item.count)).join(" · ")}{unknown>0?" · 未分類 "+num(unknown):""}</p>
+  </details>
+  <p className="usage-explain">歷史體驗意願比值是事件次數比值，不是同一批訪客的轉換漏斗。付費事件包含產品類型、標價／訂單金額、藍新訂單編號及正式／管理員驗收標記，不包含姓名、生日、出生時間、地點或命盤內容。管理員驗收 NT$10 與正式 NT$99 在明細中分開標記；上方事件摘要仍包含兩種來源。付款成功只認藍新簽章通知；入口曝光及購買點擊不代表付款，金額欄是該事件的商品金額，不是營收加總。</p>
  </section>;
 }

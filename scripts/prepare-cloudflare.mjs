@@ -229,7 +229,7 @@ const previewLocales=uiLocales.filter(locale=>locale.stage!=="published");
 for(const {code,stage} of previewLocales){
  const directory=join(out,code);
  mkdirSync(directory,{recursive:true});
- const lang=code==="zh-CN"?"zh-Hans":code;
+ const lang=htmlLanguage(code);
  const html=viteHtml.replace(/<html lang="[^"]*">/,'<html lang="'+lang+'">')
   .replace("</head>",'<meta name="crew-i18n-stage" content="'+stage+'">'+newline+"</head>");
  if(!html.includes('name="robots" content="noindex,follow"'))throw Error("Preview must be noindex: "+code);

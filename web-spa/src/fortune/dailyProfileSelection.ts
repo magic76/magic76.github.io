@@ -39,7 +39,7 @@ function modeOf(value:unknown):FortuneMode{
 export function readDailyProfiles(includeHidden=false):DailyChart[]{
  const source:{profile:unknown;mode:FortuneMode}[]=[];
  const primary=json("crew_fortune_profile_v2");
- if(chartProfile(primary))source.push({profile:primary,mode:"tarot"});
+ if(chartProfile(primary))source.push({profile:primary,mode:modeOf((primary as Partial<FortuneProfile>&{mode?:FortuneMode}).mode)});
  const presets=json("crew_fortune_presets_v1");
  if(Array.isArray(presets)){
   const sorted=presets.filter(v=>v&&typeof v==="object"&&chartProfile(v.profile))

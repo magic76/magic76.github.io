@@ -46,7 +46,7 @@ export async function speakLearningText(text:string,languageValue:string,options
  const value=text.trim();if(!value)throw Error("EMPTY_SPEECH_TEXT");
  stopLearningSpeech();
  cleanupLegacyKokoroCache();
- const language=normalizeLearningLanguage(languageValue),speed=options.speed||"normal";
+ const language=/^zh-cn$/i.test(languageValue)?"zh-CN":normalizeLearningLanguage(languageValue),speed=options.speed||"normal";
  const mode=getDeviceCapabilities().tts;
  // The existing native bridge accepts text and rate only, not a locale.
  if((language==="en"||language==="en-US")&&(mode==="native-message"||mode==="native-legacy")){

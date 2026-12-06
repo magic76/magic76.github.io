@@ -114,10 +114,10 @@ test("inner practice, editor and birth-place forms translate UI without mutating
 
 test("global UI locale options and search index publication gates",()=>{
  const options=JSON.parse(read("config/ui-locales.json")).locales;
- assert.equal(options.length,11);
- assert.equal(new Set(options.map(x=>x.code)).size,11);
+ assert.equal(options.length,12);
+ assert.equal(new Set(options.map(x=>x.code)).size,12);
  assert.deepEqual(options.filter(x=>x.stage!=="preview").map(x=>x.code),
-  ["zh-TW","en","ja","es","pt-BR","id","fr","de","ko","vi","th"]);
+  ["zh-TW","en","ja","es","pt-BR","id","fr","de","ko","vi","th","zh-CN"]);
  assert.deepEqual(options.filter(x=>x.stage==="published").map(x=>x.code),["zh-TW","en"]);
  const routes=read("web-spa/src/main.tsx");
  const selector=read("web-spa/src/i18n/LanguageSwitcher.tsx");
@@ -153,13 +153,13 @@ test("locale dialog fits mobile viewports without beta badges beside language na
 });
 
 
-test("Explore uses translations for all six cards and all 11 selectable UI languages",()=>{
+test("Explore uses translations for all six cards and all 12 selectable UI languages",()=>{
  const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  assert.ok(hub.includes('useTranslation("home")'));
  assert.ok(hub.includes('t("sectionExplore.title")'));
  assert.ok(hub.includes('const kinds=["games","story","research","circle"]'));
  const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
- assert.equal(locales.length,11);
+ assert.equal(locales.length,12);
  for(const language of locales){
   const copy=load(language,"home").sectionExplore;
   assert.ok(copy.title&&copy.intro&&copy.destinations,language+" heading");
@@ -228,7 +228,7 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  }
 });
 
-test("learn-today label keys and course counts are translated across all 11 locales",()=>{
+test("learn-today label keys and course counts are translated across all 12 locales",()=>{
  const all=JSON.parse(read("config/ui-locales.json")).locales.map(x=>x.code);
  const expected=["heading","start","changeTeacher","resumeTextbook","due","vocabulary","lesson","conversation","vocabularyNote","courseNote","conversationNote","threeMinute","threeMinuteDesc","more","records","settings","teachersCourses","teacherIntro","backToLearn","courseTracks","trackProgress"];
  const en=load("en","lesson").learnToday;
@@ -246,8 +246,8 @@ test("learn-today label keys and course counts are translated across all 11 loca
 });
 
 
-test("learnToday loading and SRS plural keys exist in all 11 locale catalogs",()=>{
- const locales=["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW"];
+test("learnToday loading and SRS plural keys exist in all 12 locale catalogs",()=>{
+ const locales=["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-TW","zh-CN"];
  for(const code of locales){
   const today=load(code,"lesson").learnToday;
   for(const key of ["loading","loadingNote","loadingButton","due_one","due_other"]){

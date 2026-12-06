@@ -39,7 +39,7 @@ test("Fortune history handles corrupt and legacy data without crashing the route
 test("Fortune landing and history are not blocked by astrology CDNs",()=>{
  for(const file of ["HomePage.tsx","HistoryPage.tsx"]){
   const src=fs.readFileSync(require.resolve("../web-spa/src/fortune/"+file),"utf8");
-  assert.match(src,/readFortuneHistoryPreviews/);
+  assert.doesNotMatch(src,/readFortuneHistoryPreviews/);
   assert.doesNotMatch(src,/ensureFortuneServices|window\.CrewFortuneProfile/);
  }
 });

@@ -131,8 +131,8 @@
       "desc": "작품과 저장한 이야기"
     },
     "fortuneHistory": {
-      "title": "운세 기록",
-      "desc": "이전 명반 확인"
+      "title": "내 운세 보고서",
+      "desc": "구매한 보고서와 제작 진행 상황 보기"
     },
     "feedback": {
       "title": "의견 보내기",

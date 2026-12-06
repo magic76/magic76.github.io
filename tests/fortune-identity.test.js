@@ -142,8 +142,8 @@ test("approved art manifest matches all ten BaZi and twelve Vedic character WebP
 });
 test("identity detail keeps explicit evidence and usable non-modal expanders",()=>{
  const ui=read("FortuneIdentityCard.tsx"),css=read("identityCard.css");
- assert.match(ui,/useState\(true\)/);
- assert.match(ui,/setMoreOpen\(true\);setEvidenceOpen\(true\)/);
+ assert.match(ui,/useState\(true\)/);assert.match(ui,/\[evidenceOpen,setEvidenceOpen\]=useState\(!compact\)/);
+ assert.match(ui,/setMoreOpen\(true\);setEvidenceOpen\(!compact\)/);
  assert.match(ui,/fortune-identity-more/);
  assert.match(ui,/fortune-identity-evidence/);
  assert.match(ui,/onShare\|\|onContinue/);

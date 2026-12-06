@@ -2,10 +2,14 @@
 .fortune-journey-hero{max-width:820px}
 .fortune-journey-all{color:var(--accent);font-size:13px;font-weight:750;text-decoration:none}
 .fortune-journey-history .fortune-history-list{margin-top:12px}
-.fortune-journey-other{border-top:1px solid var(--line);padding-top:18px}
-.fortune-journey-other-links{display:flex;flex-wrap:wrap;gap:10px}
+.fortune-journey-other{border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
+.fortune-journey-other>summary{min-height:44px;display:list-item;cursor:pointer;font-weight:650;font-size:14px;color:var(--muted)}
+.fortune-journey-other .crew-product-about{margin-top:12px}
+.fortune-journey-other .crew-product-about h2{font-size:16px}
+.fortune-journey-disclaimer{font-size:12px;line-height:1.6;color:var(--muted);margin:10px 0 16px}
+.fortune-journey-other-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .fortune-journey-other-links a{display:flex;align-items:center;min-height:48px;flex:1;min-width:230px;padding:12px 14px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:14px;font-weight:700;text-decoration:none}
-.fortune-journey-other p{font-size:12px;color:var(--muted);line-height:1.65;margin-top:10px}
+.fortune-journey-other p{font-size:13px;color:var(--muted);line-height:1.65;margin-top:8px}
 .fortune-journey-home a:focus-visible,.fortune-journey-home button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(max-width:600px){.fortune-journey-history .section-head{align-items:center}.fortune-journey-other-links{display:grid;grid-template-columns:minmax(0,1fr)}.fortune-journey-other-links a{min-width:0}}
 

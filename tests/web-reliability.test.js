@@ -38,8 +38,8 @@ test("Story and Fortune show recovery actions for failure states",()=>{
  assert.ok(read("fortune/ReadingPage.tsx").includes('aiStatus==="loading"'));
  // Fortune landing is now entirely local; remote engine failures must not
  // block the page or require an extra retry before showing saved reports.
- assert.ok(read("fortune/HomePage.tsx").includes("readFortuneHistoryPreviews"));
- assert.ok(read("fortune/HistoryPage.tsx").includes("readFortuneHistoryPreviews"));
+ assert.ok(!read("fortune/HomePage.tsx").includes("readFortuneHistoryPreviews"));
+ assert.ok(read("fortune/HistoryPage.tsx").includes('<Navigate to="/fortune/purchases" replace/>'));
  assert.ok(!read("fortune/HomePage.tsx").includes("ensureFortuneServices"));
 });
 
