@@ -73,3 +73,43 @@
  .fortune-purchases-document.is-mode-book .fortune-purchases-section h2{font-size:15pt;break-after:avoid;color:#222!important}
  .fortune-purchases-document.is-mode-book .fortune-purchases-section p{font-size:11pt;line-height:1.7;color:#222!important}
 }
+
+/* Shared chart visual vocabulary for purchased books. */
+.book-chapter-visuals{min-width:0;display:grid;gap:9px;margin:8px 0 12px}
+.book-chapter-banner{display:flex;align-items:center;gap:11px;background:#f0e7d5;border:1px solid #d9c8a9;border-radius:10px;padding:10px;color:#26384c}
+.book-chapter-mark{font-size:1.8rem;color:#795f33;min-width:34px;text-align:center;flex-shrink:0}
+.book-chapter-detail{min-width:0}
+.book-chapter-chips{display:flex;flex-wrap:wrap;gap:5px}
+.book-chapter-chips span{background:#fffdf8;border:1px solid #d5c5a6;padding:2px 7px;border-radius:20px;font-size:.73rem;color:#59492e;overflow-wrap:anywhere}
+.book-chapter-keypoint{font-size:.83rem;line-height:1.55;margin:5px 0 0!important;color:#34434d}
+.book-visual{margin:0;padding:10px;border:1px solid #ded3be;border-radius:10px;background:#fffdf8;color:#26384c;min-width:0;break-inside:avoid}
+.book-visual-title{font-size:1rem;font-weight:700;margin-bottom:8px}
+.book-visual-note{font-size:.72rem;color:#625746;line-height:1.55;margin:8px 0 0!important}
+.book-card-spread{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.book-symbol-card{border:1px solid #b99b61;background:#192e45;color:#f4e6c7;border-radius:9px;display:grid;justify-items:center;text-align:center;gap:5px;padding:8px 3px;min-width:0;overflow-wrap:anywhere}
+.book-symbol-card b{font-size:1.5rem;color:#f4e6c7}.book-symbol-card strong{color:#f4e6c7;font-size:.87rem}.book-symbol-card small{font-size:.67rem;color:#e2c994}.book-card-glyph{font-size:1.4rem;color:#e2c994}
+.book-month-progress{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;text-align:center;font-size:.65rem;color:#5e5545}
+.book-month-progress span{padding:5px 0;background:#eee9df;border-radius:3px;min-width:0}
+.book-month-progress .is-current{background:#7b5e32;color:#fff;font-weight:700}
+.book-house-wheel{display:block;width:min(100%,300px);height:auto;margin:0 auto}
+.book-house-wheel.is-mini{width:min(100%,140px)}
+.book-planet-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.75rem;text-align:left}
+.book-planet-table th,.book-planet-table td{padding:5px 3px;border-bottom:1px solid #e2d8c5;overflow-wrap:anywhere;vertical-align:top;color:#26384c}
+.book-planet-table th:nth-child(3),.book-planet-table th:nth-child(4){width:20%}
+.book-en{display:block;font-size:.66rem;color:#685d4c;font-weight:400}
+@media print{
+ .book-chapter-visuals,.book-chapter-banner,.book-visual,.book-house-wheel{break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .book-planet-table tr{break-inside:avoid}
+ .book-house-wheel{max-width:58mm}.book-house-wheel.is-mini{max-width:28mm}
+ .book-chapter-keypoint{font-size:9pt}
+}
+@media screen{
+ .fortune-purchases-document.is-mode-book .fortune-book-cover,.fortune-purchases-document.is-mode-book .fortune-book-back-cover{width:min(100%,calc((100dvh - 100px)*.707));min-height:min(125vw,calc(100dvh - 100px));margin-inline:auto;overflow:visible}
+ .fortune-purchases-document.is-mode-book .fortune-purchases-section{min-width:0;height:auto;overflow:visible}
+ .fortune-purchases-document.is-mode-book .fortune-purchases-section>p{font-size:16px;line-height:1.9}
+ .fortune-book-contents a{display:inline-block;min-height:44px;padding:8px 0;overflow-wrap:anywhere}
+}
+@media print{
+ .fortune-purchases-document.is-mode-book .fortune-purchases-section{overflow:visible!important}
+ .fortune-purchases-document.is-mode-book .fortune-purchases-section>p{break-inside:auto}
+}

@@ -8,6 +8,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {readFileSync} from "node:fs";
 import {mkdir,rename} from "node:fs/promises";
 import {chromium} from "playwright";
+import {verifyFortuneReader} from "./fortune-reader-browser-check.mjs";
 
 const origin="http://127.0.0.1:4179";
 const routes=["/","/teacher/","/story/","/fortune/","/research/","/games/","/en/","/en/teacher/","/en/story/","/en/fortune/","/en/research/","/en/games/","/ja/","/ja/teacher/"];
@@ -399,6 +400,7 @@ async function run(){
    }finally{await onboardingContext.close();}
   }
   await verifyLearningResponsiveLayout(browser);
+  await verifyFortuneReader(browser,origin);
    const context=await browser.newContext({viewport:{width:1280,height:800}});
   await context.addInitScript(()=>localStorage.setItem("crew_onboarding_web_v1","existing"));
   for(const route of routes){
