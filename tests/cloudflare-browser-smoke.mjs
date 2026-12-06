@@ -777,8 +777,8 @@ async function run(){
   await offlineFortune.locator(".fortune-home-mode").first().waitFor({state:"visible",timeout:15000});
   await offlineFortune.waitForTimeout(600);
   assert.equal(await offlineFortune.locator(".fortune-home-mode").count(),3,"Fortune modes remain visible offline");
-  assert.equal(await offlineFortune.locator(".fortune-history-row").count(),1,"Saved record should render despite legacy or malformed records");
-  assert.match(await offlineFortune.locator(".fortune-history-row").textContent()||"",/保留的命盤/);
+  assert.equal(await offlineFortune.locator(".fortune-history-row").count(),0,"Free records must not appear in the report library");
+  assert.equal(await offlineFortune.locator(".fortune-header-history").getAttribute("href"),"/fortune/purchases");
   assert.deepEqual(unwantedRequests,[],"Fortune homepage should not request external engines");
   assert.deepEqual(fortuneErrors,[],"Fortune homepage must not crash without external engines");
   await offlineFortuneContext.close();

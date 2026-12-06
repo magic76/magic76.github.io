@@ -16,27 +16,26 @@ const themes=[
  {id:"advice",desc:["適合自己的生活方向","A personal action guide"],tone:"#e7ebdc",ink:"#687b45",path:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM16 8l-2 6-6 2 2-6z"}
 ] as const;
 function ThemeIcon({index}:{index:number}){const theme=themes[index];return <span className="fortune-premium-icon" style={{background:theme.tone,color:theme.ink}}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={theme.path}/></svg></span>}
-export function FortuneBaziWebsiteReading({reading,locale,chapter,justUnlocked=false}:{reading:FortuneReading;locale:string;chapter:string|null;justUnlocked?:boolean}){
+export function FortuneBaziWebsiteReading({reading,locale,chapter}:{reading:FortuneReading;locale:string;chapter:string|null}){
  const zh=/^zh(?:-|$)/i.test(locale),c=(z:string,e:string)=>zh?z:e,pick=(p:readonly [string,string])=>p[zh?0:1];
  const {topics,cycles,years,current}=buildBaziWebsiteReading(reading.result,new Date().getFullYear());
  const card=buildFortuneCardModel("bazi",reading.result,locale);
  const selected=topics.findIndex(t=>t.id===chapter),active=topics[selected];
  const url=(id?:string)=>premiumHref(reading.id,id);
- return <div className="fortune-premium" data-unlocked-animation={justUnlocked&&!active?"true":"false"}>
+ return <div className="fortune-premium">
  <nav className="fortune-premium-breadcrumb" aria-label={c("閱讀導覽","Reading navigation")}>
- <Link to={active?url():"/fortune/reading?history="+encodeURIComponent(reading.id)}>← {active?c("人生解析總覽","Reading overview"):c("返回原命盤","Back to chart")}</Link>
- <Link to={premiumHref()}>{c("我的人生解析","My life readings")}</Link>
+ <Link to={active?url():"/fortune/reading?mode=bazi&history="+encodeURIComponent(reading.id)}>← {active?c("人生解析總覽","Reading overview"):c("返回原命盤","Back to chart")}</Link>
+ <Link to="/fortune">{c("命理首頁","Fortune home")}</Link>
  </nav>
  {!active?<><header className="fortune-premium-cover">
- <div className="fortune-premium-cover-copy"><span className="fortune-premium-kicker">KOOLO FORTUNE · PREMIUM</span>
- <span className="fortune-premium-unlocked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0M12 14v3"/></svg>{c("已解鎖 · 免費體驗","Unlocked · Free trial")}</span>
+ <div className="fortune-premium-cover-copy"><span className="fortune-premium-kicker">KOOLO FORTUNE</span>
  <h1 tabIndex={-1} data-premium-focus>{c("你的專屬人生解析","Your personal life reading")}</h1>
  <h2>{card.title}</h2><p>{card.tagline}</p>
  </div>
  {card.artSrc&&<img className="fortune-premium-art" src={card.artSrc} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}
  <div className="fortune-premium-stats">{[[String(topics.length),c("人生主題","Life topics")],[String(topics.reduce((n,t)=>n+t.sections.length,0)),c("深度解析","Insights")],[String(years.length),c("年逐年探索","Years explored")]].map(([n,label])=><div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>
  </header>
- <section className="fortune-premium-contents"><div className="fortune-premium-section-head"><div><span className="fortune-premium-label">{c("你的專屬報告","Your personal report")}</span><h2>{c("探索你的人生","Explore your life")}</h2></div><small>{c("自由選擇閱讀順序","Read in any order")}</small></div>
+ <section className="fortune-premium-contents"><div className="fortune-premium-section-head"><div><span className="fortune-premium-label">{c("免費人生解析","Free life reading")}</span><h2>{c("探索你的人生","Explore your life")}</h2></div><small>{c("自由選擇閱讀順序","Read in any order")}</small></div>
  <div className="fortune-premium-grid">{topics.map((t,i)=><Link className="fortune-premium-topic" key={t.id} to={url(t.id)}><div className="fortune-premium-topic-top"><ThemeIcon index={i}/><span>{String(i+1).padStart(2,"0")} <span aria-hidden="true">→</span></span></div><h3>{pick(t.title)}</h3><p>{pick(themes[i].desc)}</p></Link>)}</div>
  </section>
  {cycles.length>0&&<section className="fortune-premium-panel"><div className="fortune-premium-section-head"><div><span className="fortune-premium-label">{c("人生的節奏","Your life rhythm")}</span><h2>{c("你的人生時間軸","Your life timeline")}</h2></div><Link to={url("life")}>{c("完整時間軸","Full timeline")} →</Link></div><div className="fortune-premium-timeline">{cycles.slice(Math.max(0,cycles.findIndex(x=>x.startYear===current?.startYear)-1),Math.max(0,cycles.findIndex(x=>x.startYear===current?.startYear)-1)+4).map(x=><div key={x.startYear} data-current={current?.startYear===x.startYear}><span className="fortune-premium-dot"/><div><strong>{x.startYear}–{x.endYear}</strong><small>{x.ganZhi}{current?.startYear===x.startYear?" · "+c("目前階段","Current phase"):""}</small></div></div>)}</div></section>}
@@ -46,6 +45,6 @@ export function FortuneBaziWebsiteReading({reading,locale,chapter,justUnlocked=f
  {active.id==="life"&&<div className="fortune-premium-timeline fortune-website-timeline">{cycles.map(x=><div key={x.startYear} data-current={current?.startYear===x.startYear}><span className="fortune-premium-dot"/><div><strong>{x.startYear}–{x.endYear}</strong><small>{x.ganZhi}{current?.startYear===x.startYear?" · "+c("目前階段","Current phase"):""}</small></div></div>)}{!cycles.length&&<p>{c("尚無大運資料","No cycle data")}</p>}</div>}
  {active.id==="years"&&<div className="fortune-premium-years">{years.map(y=><section key={y.year}><h3>{y.year} · {y.ganZhi}</h3>{y.available&&<small>{pick(y.theme)} · {c("大運","Cycle")} {y.cycle}</small>}<p>{pick(y.body)}</p></section>)}</div>}
  </article><nav className="fortune-premium-pagination" aria-label={c("章節切換","Chapter navigation")}>{selected>0?<Link to={url(topics[selected-1].id)}>← {c("上一章","Previous")}</Link>:<Link to={url()}>← {c("總覽","Overview")}</Link>}<Link to={url()}>{selected+1} / {topics.length}</Link>{selected<topics.length-1?<Link to={url(topics[selected+1].id)}>{c("下一章","Next")} →</Link>:<Link to={url()}>{c("完成閱讀","Finish")} →</Link>}</nav></>}
- <p className="fortune-premium-note">{c("依個人命盤計算資料整理的傳統象徵解讀，不代表確定的人生結果。免費體驗紀錄保存在此瀏覽器，不是付費購買紀錄。","Traditional symbolic interpretations based on your calculated chart, not guaranteed outcomes. Free trial access is saved in this browser and is not a paid purchase.")}</p>
+ <p className="fortune-premium-note">{c("依個人命盤計算資料整理的傳統象徵解讀，不代表確定的人生結果。此免費解析不保存，之後可重新排盤。","Traditional symbolic interpretations based on your calculated chart, not guaranteed outcomes. This free reading is not saved; recalculate anytime.")}</p>
  </div>
 }

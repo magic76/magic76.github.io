@@ -25,7 +25,7 @@
 | 遊戲 | `/games`、`/games?mode=voice`、`/games?mode=friend` |
 | 雙 AI 對話 | `/lab/ai-talk` |
 | 即時翻譯 | `/explore/translate` |
-| 命理、故事、研究 | `/fortune`、`/story`、`/research`；命理首頁以三種命盤入口、每日小卡與最近紀錄為主；每日小卡以既有本機規則計算，不呼叫 Gemini 或 Zoe，舊 `zoe=1` 連結仍可看小卡。分享、計算依據與完整命盤連結收在小卡細節內。正式命盤解說及購買入口不變。 |
+| 命理、故事、研究 | `/fortune`、`/story`、`/research`；命理首頁以三種免費命盤入口及每日小卡為主；右上「我的命書」直達 `/fortune/purchases`，只列已付費報告；免費測算不新增永久歷史，人生解析沿用當次記憶體資料，舊歷史網址轉往付費清單；每日小卡以既有本機規則計算，不呼叫 Gemini 或 Zoe，舊 `zoe=1` 連結仍可看小卡。分享、計算依據與完整命盤連結收在小卡細節內。正式命盤解說及購買入口不變。 |
 | 帳號、設定及購買支援 | `/account`、`/settings`、`/purchase-info`、`/me/orders` |
 
 [crewNavigation.ts](../web-spa/src/pages/crewNavigation.ts) 是遊戲分類來源：需語音的遊戲歸學習（例如二十問、海龜湯、荒謬新聞、荒謬法庭）；陪伴型遊戲歸聊天，分類依是否必須通話而非是否使用 AI。保留原網址。教材內容與可用語言以 [teacher 模組](../web-spa/src/teacher/) 為準。
@@ -33,7 +33,7 @@
 ## 限制／驗收項目
 
 - 管理用途的使用統計、音色、提示詞、回饋管理等入口位於 `/usage`、`/usage/voices`、`/usage/prompts`、`/usage/feedback`；管理員 UI 顯示不是 API 授權，需驗證伺服器限制。
-- 付費命書、購買紀錄及語音點數有實作或驗收路由，例如 `/fortune/purchases`、`/fortune/premium`、`/me/voice-credits`。公開付款、付費生成及語音扣款是否可用必須分別驗證；不得因文件存在而開放。
+- 付費命書、購買紀錄及語音點數有實作或驗收路由，例如 `/fortune/purchases`、`/me/voice-credits`。公開付款、付費生成及語音扣款是否可用必須分別驗證；不得因文件存在而開放。
 - 實驗性／管理員限定功能依現有 gate 和 owner 驗收要求；不得直接移除 gate。新功能需同步更新本表或對應專項文件。
 
 ## 已轉址／歷史相容入口

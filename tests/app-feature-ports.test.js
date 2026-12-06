@@ -254,10 +254,10 @@ test("Fortune React exposes APK-style result tabs and deterministic evidence",()
  for(const key of ["currentTransits","majorTransitTimeline","houseLords","familyChildrenProfile"])assert.ok(vedicEnrich.includes(key));
 });
 
-test("Fortune history is reopenable instead of summary-only",()=>{
+test("Fortune old web history routes to paid books while native storage contract stays intact",()=>{
  const historyPage=fs.readFileSync(path.join(root,"web-spa/src/fortune/HistoryPage.tsx"),"utf8");
  const store=fs.readFileSync(path.join(root,"features/fortune/shared/profile.js"),"utf8");
- assert.ok(historyPage.includes("/fortune/reading?history="));
+ assert.ok(historyPage.includes('<Navigate to="/fortune/purchases" replace/>'));
  assert.ok(store.includes("function get(id)"));
  assert.ok(store.includes("filter(function(x){return !x||x.id!==id})"),"history updates should upsert by reading id");
 });
@@ -272,7 +272,7 @@ test("Fortune keeps Live as secondary help instead of a primary product surface"
  const tarot=fs.readFileSync(path.join(root,"web-spa/src/fortune/result/TarotTabs.tsx"),"utf8");
  const vedic=fs.readFileSync(path.join(root,"web-spa/src/fortune/result/VedicTabs.tsx"),"utf8");
  assert.ok(!layout.includes("/fortune/live"),"Fortune primary tabs should be data/history only");
- assert.ok(home.includes("readFortuneHistoryPreviews(30)"),"Saved charts remain accessible through history");
+ assert.ok(!home.includes("readFortuneHistoryPreviews"),"Free charts must not appear in a saved library");
  assert.ok(!home.includes("prepareFriendExplanation"),"Duplicate continuation card no longer launches narration from the hub");
  assert.ok(!home.includes("開始對話"),"Fortune home should not lead with teacher chat");
  assert.ok(reading.includes('<details className="fortune-reading-extra">')&&reading.includes('t("reading.followup.title")')&&reading.includes("<FortuneFollowUp"),"Live help stays behind a collapsed reading follow-up");
@@ -416,10 +416,10 @@ test("core Web entry points follow the Android app parity contract",()=>{
  assert.equal(fortuneUi.home.titleLine2,"看懂自己的節奏。");
  for(const key of ["baziDesc","tarotDesc","vedicDesc"])
   assert.ok(fortune.includes('t("home.'+key+'")'),key);
- assert.ok(fortune.includes('to="/fortune/history"'));
+ assert.ok(!fortune.includes('to="/fortune/history"'));
  assert.ok(fortune.includes('id="fortune-new-reading"'));
- assert.ok(fortune.includes("readFortuneHistoryPreviews"));
- assert.ok(fortuneLayout.includes('to="/fortune/history"'));
+ assert.ok(!fortune.includes("readFortuneHistoryPreviews"));
+ assert.ok(fortuneLayout.includes('to="/fortune/purchases"'));
  assert.ok(!fortuneLayout.includes("ProductTabs"),"Fortune history should be a header action like Android, not a primary tab");
 });
 

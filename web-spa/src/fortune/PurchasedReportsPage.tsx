@@ -80,9 +80,9 @@ export function FortunePurchasedReportsPage(){
  };
  const retry=<button className="btn secondary" type="button" onClick={()=>{setStatus("loading");setRevision(n=>n+1)}}>{copy("重試","Retry")}</button>;
  return <main className="fortune-purchases">
-  <Link className="text-button" to="/me">‹ {copy("返回我的 Koolo","Back to My Koolo")}</Link>
+  <Link className="text-button" to="/fortune">‹ {copy("返回命理首頁","Back to Fortune")}</Link>
   <header className="hero"><span className="kicker">KOOLO FORTUNE</span>
-   <h1>{copy("已購買報告","Purchased reports")}</h1>
+   <h1>{copy("我的命書","My books")}</h1>
    <p>{copy("用購買時的帳號登入，就能在手機或電腦重新閱讀完整報告。","Sign in with the account used to purchase to reread reports across devices.")}</p>
   </header>
   {status==="loading"&&<AccountListLoading label={copy("正在載入你的報告…","Loading your reports…")}/>}
@@ -101,7 +101,7 @@ export function FortunePurchasedReportsPage(){
    </article>)}
   </section>:<section className="panel section fortune-purchases-message">
    <h2>{copy("目前沒有已購買報告","No purchased reports yet")}</h2>
-   <Link className="btn secondary" to="/fortune/history">{copy("查看我的命盤","View local readings")}</Link>
+   <Link className="btn secondary" to="/fortune">{copy("開始免費測算","Start a free reading")}</Link>
   </section>)}
  </main>;
 }
@@ -141,7 +141,7 @@ export function FortunePurchasedReportDetailPage(){
   return()=>controller.abort();
  },[reportId,revision]);
  return <main className="fortune-purchases">
-  <Link className="text-button" to="/fortune/purchases">‹ {copy("已購買報告","Purchased reports")}</Link>
+  <Link className="text-button" to="/fortune/purchases">‹ {copy("我的命書","My books")}</Link>
   {status==="loading"&&<p role="status">{copy("正在讀取報告…","Loading report…")}</p>}
   {status==="login"&&<section className="panel section fortune-purchases-message"><h1>{copy("請先登入購買時的帳號","Sign in with the purchasing account")}</h1><Link className="btn" to="/account">{copy("前往登入","Sign in")}</Link></section>}
   {(status==="unavailable"||status==="error")&&<section className="panel section fortune-purchases-message" role="alert">
