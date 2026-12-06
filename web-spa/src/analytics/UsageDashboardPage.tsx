@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState} from "react";
+import {Link,useLocation} from "react-router-dom";
 import {AccountStatsPanel} from "./AccountStatsPanel";
 import {FreeQuotaPanel} from "./FreeQuotaPanel";
 import {UsageOverviewCards} from "./UsageOverviewCards";
@@ -34,8 +35,21 @@ function VoiceFrequencyDistribution({buckets}:{buckets?:number[]|null}){
   </div>
  </>;
 }
+const views=[
+ ["overview","總覽"],["voice","語音"],["features","功能分析"],["paid","付費"],["manage","管理"]
+] as const;
+type View=typeof views[number][0];
+function usageView(hash:string):View{
+ const id=hash.slice(1);
+ if(id==="legacy-voice-depth"||id==="usage-chat"||id==="free-quota")return "manage";
+ if(id==="usage-learning"||id==="usage-ranking"||id==="usage-journey")return "features";
+ if(id==="fortune-usage")return "paid";
+ if(id==="guest-trial-stats")return "voice";
+ return views.find(([key])=>key===id)?.[0]??"overview";
+}
 export function UsageDashboardPage(){
- const[days,setDays]=useState<1|7|30>(7),[category,setCategory]=useState<Category>("all");
+ const {hash}=useLocation(),view=usageView(hash);
+ const[days,setDays]=useState<1|7|30>(7),[category,setCategory]=useState<Category>("chat");
  const[data,setData]=useState<Report|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  useEffect(()=>{
 let cancelled=false;setLoading(true);setError("");setData(null);
@@ -51,6 +65,14 @@ void fetch("/api/usage/report?days="+days,{credentials:"same-origin",cache:"no-s
  .finally(()=>{if(!cancelled)setLoading(false)});
 return()=>{cancelled=true};
  },[days]);
+ useEffect(()=>{
+  const id=hash.slice(1);
+  if(id&&!views.some(([key])=>key===id)){
+   const target=document.getElementById(id);
+   if(target instanceof HTMLDetailsElement)target.open=true;
+   target?.scrollIntoView({block:"start"});
+  }
+ },[hash,loading]);
  const rows=data?.rows||[];
  const unique=(event:string)=>data?.eventUsers.find(item=>item.event===event)?.users||0;
  const selected=categories.find(item=>item.id===category)||categories[0];
@@ -69,46 +91,25 @@ return Array.from({length:days+1},(_,i)=>{
  ];
  return <main className="usage-dashboard">
 <section className="hero">
- <span className="kicker hero-context">KOOLO / PRIVATE ANALYTICS</span>
- <h1>Koolo Usage</h1>
- <p>追蹤成長、聊天、學習、命理與免費用量。</p>
+ <h1>Koolo 管理後台</h1>
+ <nav className="usage-admin-nav" aria-label="後台分頁">{views.map(([key,label])=><Link key={key} to={"#"+key} aria-current={view===key?"page":undefined}>{label}</Link>)}</nav>
  <div className="usage-toolbar" role="group" aria-label="統計期間">
   <button type="button" aria-pressed={days===1} onClick={()=>setDays(1)}>最近 24 小時</button>
   <button type="button" aria-pressed={days===7} onClick={()=>setDays(7)}>最近 7 天</button>
   <button type="button" aria-pressed={days===30} onClick={()=>setDays(30)}>最近 30 天</button>
-  <a href="#legacy-voice-depth" className="usage-jump">舊資料</a>
-  <a href="#usage-chat" className="usage-jump">歷史診斷</a>
-  <a href="#usage-learning" className="usage-jump">學習</a>
-  <a href="#fortune-usage" className="usage-jump">命理成效</a>
-  <a href="#free-quota" className="usage-jump">免費額度管理</a>
-  <a href="/usage/feedback" className="usage-jump">意見回饋管理</a>
-  <UsageExportControls data={data} days={days} category={selected} bars={bars} categoryEventTotal={totalMany(rows,selected.events)} disabled={loading||!!error||!data||data.days!==days}/>
+  <details className="usage-export-menu"><summary>匯出</summary><UsageExportControls data={data} days={days} category={selected} bars={bars} categoryEventTotal={totalMany(rows,selected.events)} disabled={loading||!!error||!data||data.days!==days}/></details>
   <span className="usage-source">資料來源：Cloudflare Web 事件（Android Firebase 另計）</span>
  </div>
 </section>
 {loading?<section className="panel section" role="status">正在讀取匿名使用事件…</section>:
  error?<section className="panel section" role="alert"><strong>無法讀取使用資料</strong><p>{error}</p><p className="meta">請確認 Cloudflare Access、Analytics Engine Binding 與唯讀 Token，參考 docs/CREW_USAGE.md。</p></section>:
  data&&<>
+  {view==="overview"&&<>
   <UsageOverviewCards data={data}/>
   <p className="usage-explain">AI 語音主指標只計新版統一事件，完成語音輸入與 AI 回應才計入；舊資料不回填。</p>
-  <section className="panel section" aria-label="語音使用深度">
-   <div className="section-head"><h2>語音使用深度</h2><small>所選期間 · 每個瀏覽器的有效通話次數</small></div>
-   <VoiceFrequencyDistribution buckets={data.voiceFrequency}/>
-   <p className="usage-explain">每次通話最多計一次有效語音互動；只計新版事件，Cloudflare 抽樣可能造成近似值。不含僅連線、鍵盤輸入或舊資料。</p>
-  </section>
-  <section className="panel section" aria-label="每週有效學習瀏覽器">
-   <div className="section-head"><h2>每週有效學習瀏覽器（WAL）</h2><small>最近 7 個完整台灣日期 · 不受上方期間切換影響</small></div>
-   <p><strong>{data.wal?num(data.wal.users):"暫無資料"}</strong>{data.wal?` · ${data.wal.start} ～ ${data.wal.end}`:""}</p>
-   <p className="usage-explain">老師雙向對話、單字作答及指定英文測驗完成的跨日去重瀏覽器數；不等同真人數或學習成果，未涵蓋所有教材及文字對話。</p>
-  </section>
-  <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents}/>
-  <AccountStatsPanel/>
-  <RetentionUsagePanel retention={data.retention} returned={data.journey?.returned||0} engagedReturned={unique("user_returned_engaged")} days={days}/>
   <section className="panel section">
-   <div className="section-head"><h2>每天實際發生了什麼</h2><small>台灣日期 · 首尾可能不足一日 · 事件次數</small></div>
-   <div className="usage-filter" role="group" aria-label="篩選產品類別">
-    {categories.map(group=><button key={group.id} type="button" aria-pressed={category===group.id} onClick={()=>setCategory(group.id)}>{group.label}</button>)}
-   </div>
+   <div className="section-head"><h2>每日事件趨勢</h2><small>台灣日期 · 首尾可能不足一日 · 事件次數</small></div>
+   <label className="usage-category">事件分類 <select value={category} onChange={e=>setCategory(e.target.value as Category)}>{categories.map(group=><option key={group.id} value={group.id}>{group.id==="all"?"全部代表事件（可能重複）":group.label}</option>)}</select></label>
    <div className="usage-bars" role="img" aria-label={selected.label+"每日事件次數"}>
     {bars.map(item=><div key={item.day} className="usage-bar-column" title={item.day+"："+num(item.count)}>
      <div className="usage-bar-value">{item.count?num(item.count):""}</div>
@@ -118,35 +119,18 @@ return Array.from({length:days+1},(_,i)=>{
    </div>
    <p className="usage-explain">目前篩選：{selected.label} · {num(totalMany(rows,selected.events))} 次事件。同一對話可能同時產生一般與入口診斷事件；此處只計事件數，不是去重對話或使用者數。</p>
   </section>
-  <section id="usage-learning" className="panel section">
-   <div className="section-head"><h2>語言學習</h2><small>已追蹤的學習事件</small></div>
-   <div className="usage-feature-list">
-    {[
-     ["老師有效對話","teacher_conversation"],["單字作答","vocabulary_practice"],
-     ["教材陪讀開啟","textbook_open"],["教材語音開始","textbook_study"],
-     ["SEO 教材完成","seo_quiz_completed"],
-      ["朗讀開始","pronunciation_started"],["朗讀雙向回合","pronunciation_exchange"],["朗讀失敗","pronunciation_failed"],
-      ["雙 AI 開始","ai_talk_started"],["雙 AI 互答","ai_talk_exchange"],["使用者加入對談","ai_talk_learner_joined"],
-      ["自學開始","self_study_started"],["自學測驗完成","self_study_completed"],["教材手動完成","self_study_marked"]
-    ].map(([label,event])=><div className="usage-feature" key={event}><span>{label}<small>{num(unique(event))} 個瀏覽器</small></span><strong>{num(total(rows,event))} 次</strong></div>)}
-   </div>
-   <p className="usage-explain">新版核心學習事件自部署後計算，歷史缺失不回填。朗讀雙向回合表示收到 AI 回應，不代表已驗證糾音品質；手動完成不是測驗評分。</p>
-  </section>
-  <section className="panel section" id="usage-ranking">
-   <div className="section-head"><h2>功能使用排行榜</h2><small>依代表性事件次數排序</small></div>
-   <div className="usage-feature-list">
-    {[
-     ["AI 老師","有效對話","teacher_conversation"],["AI 朋友","有效對話","friend_conversation"],
-     ["文字聊天","有效對話","text_chat_exchange"],["朗讀糾音","雙向回合","pronunciation_exchange"],["AI 雙人對談","互答","ai_talk_exchange"],["免費自學","測驗完成","self_study_completed"],
-      ["語言學習","單字作答","vocabulary_practice"],["教材","語音開始","textbook_study"],
-     ["命理","命盤計算","fortune_calculated"],["遊戲","完成局數","game_completed"],
-     ["故事","閱讀","story_reading"],
-     ["Shorts","有效聊天","shorts_conversation"],["Souls","有效對話","souls_conversation"],
-     ["研究情報","文章開啟","research_article_open"],
-     ["Mate","完成任務","mate_handoff_completed"]
-    ].map(([label,metric,event])=>({label,metric,event,count:total(rows,event)})).sort((a,b)=>b.count-a.count).map(item=><div className="usage-feature" key={item.event}><span>{item.label}<small>{item.metric} · 約 {num(unique(item.event))} 個瀏覽器</small></span><strong>{num(item.count)} 次</strong></div>)}
-   </div>
-   <p className="usage-explain">不同功能的代表事件不等價，僅供使用頻率參考；不是獨立使用者排名或完整的功能互動總數。</p>
+
+  <div className="usage-admin-grid">
+  <AccountStatsPanel/>
+  <RetentionUsagePanel retention={data.retention} returned={data.journey?.returned||0} engagedReturned={unique("user_returned_engaged")} days={days}/>
+
+  </div>
+  </>}
+  {view==="voice"&&<>
+  <section className="panel section" aria-label="語音使用深度">
+   <div className="section-head"><h2>語音使用深度</h2><small>所選期間 · 每個瀏覽器的有效通話次數</small></div>
+   <VoiceFrequencyDistribution buckets={data.voiceFrequency}/>
+   <p className="usage-explain">每次通話最多計一次有效語音互動；只計新版事件，Cloudflare 抽樣可能造成近似值。不含僅連線、鍵盤輸入或舊資料。</p>
   </section>
   <section id="guest-trial-stats" className="panel section">
    <div className="section-head"><h2>免費語音體驗</h2><small>匿名語音事件 · 老師／朋友</small></div>
@@ -184,8 +168,46 @@ return Array.from({length:days+1},(_,i)=>{
    </details>
    <p className="usage-explain">這是尊重隱私設定的瀏覽器端事件，並非 Worker 實際發證總數。若停用統計、頁面突然關閉或多次重試，前後階段數量可能不一致；無法拿來限制每位使用者的試用次數。現行額度以免費額度管理的伺服器資料為準。</p>
   </section>
-  <details className="usage-fold panel section"><summary>進階分析（平台、旅程、遊戲與入口）</summary>
+
+  </>}
+  {view==="features"&&<>
+  <section className="panel section" id="usage-ranking">
+   <div className="section-head"><h2>功能使用排行榜</h2><small>依代表性事件次數排序</small></div>
+   <div className="usage-feature-list">
+    {[
+     ["AI 老師","有效對話","teacher_conversation"],["AI 朋友","有效對話","friend_conversation"],
+     ["朗讀糾音","雙向回合","pronunciation_exchange"],["AI 雙人對談","互答","ai_talk_exchange"],["免費自學","測驗完成","self_study_completed"],
+      ["語言學習","單字作答","vocabulary_practice"],["教材","語音開始","textbook_study"],
+     ["命理","命盤計算","fortune_calculated"],["遊戲","完成局數","game_completed"],
+     ["故事","閱讀","story_reading"],
+     ["Shorts","有效聊天","shorts_conversation"],["Souls","有效對話","souls_conversation"],
+     ["研究情報","文章開啟","research_article_open"],
+     ["Mate","完成任務","mate_handoff_completed"]
+    ].map(([label,metric,event])=>({label,metric,event,count:total(rows,event)})).sort((a,b)=>b.count-a.count).map(item=><div className="usage-feature" key={item.event}><span>{item.label}<small>{item.metric} · 約 {num(unique(item.event))} 個瀏覽器</small></span><strong>{num(item.count)} 次</strong></div>)}
+   </div>
+   <p className="usage-explain">不同功能的代表事件不等價，僅供使用頻率參考；不是獨立使用者排名或完整的功能互動總數。</p>
+  </section>
+  <section className="panel section" aria-label="每週有效學習瀏覽器">
+   <div className="section-head"><h2>每週有效學習瀏覽器（WAL）</h2><small>最近 7 個完整台灣日期 · 不受上方期間切換影響</small></div>
+   <p><strong>{data.wal?num(data.wal.users):"暫無資料"}</strong>{data.wal?` · ${data.wal.start} ～ ${data.wal.end}`:""}</p>
+   <p className="usage-explain">老師雙向對話、單字作答及指定英文測驗完成的跨日去重瀏覽器數；不等同真人數或學習成果，未涵蓋所有教材及文字對話。</p>
+  </section>
+  <section id="usage-learning" className="panel section">
+   <div className="section-head"><h2>語言學習</h2><small>已追蹤的學習事件</small></div>
+   <div className="usage-feature-list">
+    {[
+     ["老師有效對話","teacher_conversation"],["單字作答","vocabulary_practice"],
+     ["教材陪讀開啟","textbook_open"],["教材語音開始","textbook_study"],
+     ["SEO 教材完成","seo_quiz_completed"],
+      ["朗讀開始","pronunciation_started"],["朗讀雙向回合","pronunciation_exchange"],["朗讀失敗","pronunciation_failed"],
+      ["雙 AI 開始","ai_talk_started"],["雙 AI 互答","ai_talk_exchange"],["使用者加入對談","ai_talk_learner_joined"],
+      ["自學開始","self_study_started"],["自學測驗完成","self_study_completed"],["教材手動完成","self_study_marked"]
+    ].map(([label,event])=><div className="usage-feature" key={event}><span>{label}<small>{num(unique(event))} 個瀏覽器</small></span><strong>{num(total(rows,event))} 次</strong></div>)}
+   </div>
+   <p className="usage-explain">新版核心學習事件自部署後計算，歷史缺失不回填。朗讀雙向回合表示收到 AI 回應，不代表已驗證糾音品質；手動完成不是測驗評分。</p>
+  </section>
    <PlatformUsagePanel rows={data.platformBreakdown}/>
+  <details className="usage-fold panel section"><summary>進階分析（平台、旅程、遊戲與入口）</summary>
    <UsageJourneySection days={days} journey={data.journey} rows={rows}/>
    <SoulsUsagePanel rows={rows} unique={unique}/>
    <section className="panel section">
@@ -209,23 +231,20 @@ return Array.from({length:days+1},(_,i)=>{
      {[...games].sort((a,b)=>total(rows,"game_completed",b.id)-total(rows,"game_completed",a.id)).map(item=><div className="usage-feature" key={item.id}><span>{item.label}</span><strong>開啟 {num(total(rows,"game_open",item.id))} · 開始 {num(total(rows,"game_started",item.id))} · 完成 {num(total(rows,"game_completed",item.id))}</strong></div>)}
     </div>
    </section>
-   <section className="panel section">
-    <div className="section-head"><h2>Gemini 自備 Key</h2></div>
-    <div className="usage-feature-list">
-     <div className="usage-feature"><span>缺少 Key</span><strong>{num(total(rows,"gemini_key_missing"))} 次</strong></div>
-     <div className="usage-feature"><span>Key 驗證成功</span><strong>{num(total(rows,"gemini_key_verified"))} 次</strong></div>
-    </div>
-    <p className="usage-explain">驗證事件不是 BYOK 使用者占比；缺少 Key 不代表聊天失敗。</p>
-   </section>
   </details>
-  <section id="legacy-voice-depth" className="panel section" aria-label="舊資料：通話次數分布">
-   <div className="section-head"><h2>舊資料：通話次數分布</h2><small>所選期間 · 僅 2026/12/05 12:31（台灣時間）以前</small></div>
+
+  </>}
+  {view==="paid"&&<><div className="usage-admin-section">  <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents}/>
+</div></>}
+  {view==="manage"&&<>
+  <details id="legacy-voice-depth" className="usage-fold panel section"><summary>舊資料：通話次數分布</summary>
+   <div className="section-head"><h2>歷史通話統計</h2><small>所選期間 · 僅 2026/12/05 12:31（台灣時間）以前</small></div>
    <h3>AI 老師＋AI 朋友（舊口徑）</h3>
    <VoiceFrequencyDistribution buckets={data.legacyVoiceFrequency?.teacherFriend}/>
    <h3>免費語音體驗（純語音舊事件）</h3>
    <VoiceFrequencyDistribution buckets={data.legacyVoiceFrequency?.guestVoice}/>
    <p className="usage-explain">獨立歷史統計，不計入新版語音指標。老師／朋友事件可能包含鍵盤輸入，且與免費語音事件重疊；兩組不可相加。截止於新版事件合併時間，之後的舊事件不納入。Cloudflare 抽樣可能造成近似值。</p>
-  </section>
+  </details>
   <details id="usage-chat" className="usage-fold panel section">
    <summary>歷史資料與聊天診斷</summary>
    <p className="usage-explain">舊口徑事件及持續收集的功能診斷，依上方期間查看；不參與新版 AI 語音指標，不是凍結的歷史快照。</p>
@@ -255,18 +274,37 @@ return Array.from({length:days+1},(_,i)=>{
      <span>連線 {num(total(rows,item.start))} · 發話 {num(total(rows,item.spoke))} · 回覆 {num(total(rows,item.reply))} · <b>有效 {num(total(rows,item.success))}</b></span></div>)}
    </div>
   </details>
+
+  <details className="usage-fold panel section"><summary>自備金鑰診斷</summary>
+   <section className="panel section">
+    <div className="section-head"><h2>Gemini 自備 Key</h2></div>
+    <div className="usage-feature-list">
+     <div className="usage-feature"><span>缺少 Key</span><strong>{num(total(rows,"gemini_key_missing"))} 次</strong></div>
+     <div className="usage-feature"><span>Key 驗證成功</span><strong>{num(total(rows,"gemini_key_verified"))} 次</strong></div>
+    </div>
+    <p className="usage-explain">驗證事件不是 BYOK 使用者占比；缺少 Key 不代表聊天失敗。</p>
+   </section>
+
+  </details>
+  </>}
   <p className="usage-note">這是匿名瀏覽器統計，不是可識別的真人數，也不包含 Android Firebase 的原生事件。無法區分同一人在不同裝置的瀏覽器，亦不會記錄已選擇退出或使用 GPC／DNT 的訪客。Cloudflare Analytics Engine 可能抽樣，去重數為近似值。過去缺失的事件不會回填；資料最長保留約三個月。更新：{new Date(data.generatedAt).toLocaleString("zh-TW")}。</p>
  </>}
+ {view==="paid"&&<section className="panel section"><div className="section-head"><h2>付費驗收工具</h2></div><div className="usage-toolbar" aria-label="付費驗收工具">
+   <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>
+   <a href="https://koolo.app/admin/payment-test" className="usage-jump">正式金流驗證</a>
+  </div></section>}
+ {view==="manage"&&<>
  <FreeQuotaPanel/>
- <details className="usage-fold panel section">
+  <details className="usage-fold panel section">
   <summary>進階開發工具</summary>
   <div className="usage-toolbar" aria-label="開發工具">
    {data&&<a href="/sandbox-lab" className="usage-jump">即時互動沙盒</a>}
    {data&&<a href="/usage/prompts" className="usage-jump">Prompt Inspector</a>}
     {data&&<a href="/usage/voices" className="usage-jump">角色音色管理</a>}
-   <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>
-   <a href="https://koolo.app/admin/payment-test" className="usage-jump">正式金流驗證</a>
+   <a href="/usage/feedback" className="usage-jump">意見回饋管理</a>
   </div>
  </details>
+
+ </>}
  </main>;
 }
