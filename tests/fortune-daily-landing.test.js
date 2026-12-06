@@ -102,7 +102,8 @@ test("C: home personal fortune uses a compact header, full-width message and sha
  const css=read("web-spa/src/pages/dailyTopicCards.css");
  const detail=read("web-spa/src/fortune/FortuneDailyCard.tsx");
  assert.doesNotMatch(home,/dailyQuote\.basisBazi|dailyQuote\.basisNumerology|daily-quote-action-hint/);
- assert.match(detail,/t\("basisLabel"\)/);
+ assert.doesNotMatch(detail,/<details|t\("basisLabel"\)|t\("completed"\)/);
+ assert.match(detail,/t\("disclaimer"\)/);
  assert.match(home,/className="daily-quote-heading">[\s\S]*?<select className="daily-quote-chart"[\s\S]*?<\/select>[\s\S]*?<strong className="daily-quote-headline"/);
  assert.match(home,/className="daily-quote-actions">[\s\S]*?className="daily-quote-color"[\s\S]*?t\("dailyQuote\.fortuneFull"\)/);
  assert.match(css,/\.daily-quote-card--personal \.daily-quote-actions\{[^}]*display:flex;flex-wrap:wrap/);
