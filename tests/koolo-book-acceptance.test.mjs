@@ -57,6 +57,7 @@ test("admin acceptance checkout is fail-closed and atomic, and price/owner canno
   f.sql.exec("DROP TRIGGER fail_snapshot");
   const response=await f.create({amount:"1",productId:"voice",userId:"u2"});
   assert.equal(response.status,201);assert.equal(response.headers.get("Referrer-Policy"),"strict-origin");const html=await response.text();
+  assert.match(html,/<h1>確認訂單<\/h1>/);assert.match(html,/<h2>八字專屬命書<\/h2>/);assert.match(html,/<strong>NT\$10<\/strong>/);assert.match(html,/<button type="submit">立即付款<\/button>/);assert.doesNotMatch(html,/藍新|<h1>[^<]*驗收|訂單已建立，尚未付款/);assert.match(html,/<details class="order-info">/);assert.match(html,/action="https:\/\/core\.newebpay\.com\/MPG\/mpg_gateway"/);assert.match(html,/管理員驗收訂單/);
   const cipher=html.match(/name="TradeInfo" value="([a-f0-9]+)"/i)?.[1];
   assert.ok(cipher);
   const d=createDecipheriv("aes-256-cbc",env.NEWEBPAY_HASH_KEY,env.NEWEBPAY_HASH_IV);

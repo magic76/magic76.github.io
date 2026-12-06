@@ -1,5 +1,6 @@
 // Private admin acceptance only. Never use browser-supplied price, user or SKU.
 import {paymentTestOwner,paymentTestFormFields,paymentTestEscape as esc} from "./koolo-ecpay-live-test.mjs";
+import {bookCheckoutConfirmation} from "./koolo-fortune-checkout-view.mjs";
 import {newebpayConfig} from "./koolo-newebpay-payment.mjs";
 import {createProductOrder,settleProductReceipt,productOrderNo,productOrderId} from "./koolo-newebpay-orders.mjs";
 import {
@@ -16,7 +17,7 @@ const PRODUCTS={
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const headers={"Cache-Control":"private, no-store","Vary":"Cookie","X-Robots-Tag":"noindex, nofollow, noarchive","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"};
 const plain=(text,status=200)=>new Response(text,{status,headers:{...headers,"Content-Type":"text/plain; charset=utf-8"}});
-const html=(body,status=200)=>new Response('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>命書付款驗收</title><style>body{font:16px/1.6 system-ui;background:#f6f7f8;color:#18242b;margin:0}main{max-width:720px;margin:auto;padding:20px;overflow-wrap:anywhere}section,article{background:#fff;border:1px solid #d9dfe2;border-radius:12px;padding:16px;margin:12px 0}button{font:inherit;padding:10px;cursor:pointer}label{display:block;margin:8px 0}a{color:#155b50}</style><main><a href="'+LAB+'">返回命書驗收台</a><h1>藍新命書付款驗收</h1>'+body+'</main></html>',{status,headers:{...headers,"Content-Type":"text/html; charset=utf-8","Referrer-Policy":"strict-origin","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://core.newebpay.com; frame-ancestors 'none'; base-uri 'none'"}});
+const html=(body,status=200)=>new Response('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>命書付款驗收</title><style>body{font:16px/1.6 system-ui;background:#f6f7f8;color:#18242b;margin:0}main{max-width:720px;margin:auto;padding:20px;overflow-wrap:anywhere}section,article{background:#fff;border:1px solid #d9dfe2;border-radius:12px;padding:16px;margin:12px 0}button{font:inherit;padding:10px;cursor:pointer}label{display:block;margin:8px 0}a{color:#155b50}</style><main><a href="'+LAB+'">返回命書驗收台</a><h1>命書訂單管理</h1>'+body+'</main></html>',{status,headers:{...headers,"Content-Type":"text/html; charset=utf-8","Referrer-Policy":"strict-origin","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://core.newebpay.com; frame-ancestors 'none'; base-uri 'none'"}});
 const redirect=()=>new Response(null,{status:303,headers:{...headers,Location:PAGE}});
 const redirectShelf=()=>new Response(null,{status:303,headers:{...headers,Location:"/fortune/purchases"}});
 const now=()=>Math.floor(Date.now()/1000);
@@ -30,11 +31,11 @@ export async function bookAcceptancePage(ctx){
   for(const mode of ["bazi","tarot","vedic"])writePaidEvent(ctx.env,"fortune_paid_entry_view",{mode,amountTwd:10,adminTest:true});
   const result=await a.db.prepare("SELECT o.id,o.status,o.created_at,o.amount_twd,o.product_id,r.mode,r.title,r.status AS report_status FROM koolo_billing_orders o LEFT JOIN koolo_fortune_reports r ON r.order_id=o.id AND r.user_id=o.user_id WHERE o.user_id=? AND o.product_id IN ("+productIds+") AND o.provider='newebpay' ORDER BY o.created_at DESC LIMIT 30").bind(a.uid,...ACCEPTANCE_BOOK_SKUS).all();
   const rows=(result.results||[]).map(r=>{
-   const form=(action,label)=>'<form method="post" action="'+PAGE+'"><input type="hidden" name="id" value="'+esc(r.id)+'"><input type="hidden" name="action" value="'+action+'"><label><input type="checkbox" name="confirm" value="yes" required> 我已在藍新後台核對此筆交易及'+label+'結果。</label><button>'+label+'登記（不會呼叫藍新退款）</button></form>';
+   const form=(action,label)=>'<form method="post" action="'+PAGE+'"><input type="hidden" name="id" value="'+esc(r.id)+'"><input type="hidden" name="action" value="'+action+'"><label><input type="checkbox" name="confirm" value="yes" required> 我已在付款平台後台核對此筆交易及'+label+'結果。</label><button>'+label+'登記（不會執行退款）</button></form>';
    const mode=paidBookModeForSku(r.product_id),label=({bazi:"八字",tarot:"塔羅生命靈數",vedic:"印度星盤"})[mode]||"命書";
    return '<article><strong>'+esc(label)+' · '+esc(productOrderNo(r.id))+'</strong><p>NT$'+esc(r.amount_twd)+' · '+esc(({pending:"等待付款通知",paid:"已付款",canceled:"已取消",refunded:"已退款",chargeback:"拒付"})[r.status]||"需核對")+'</p><p>命書：'+esc(r.report_status||"尚未建立")+'</p>'+(r.status==="paid"?'<p><a href="/fortune/purchases">前往書架製作或閱讀</a></p>'+form("refund","退款"):r.status==="pending"&&now()-r.created_at>=600?form("cancel","取消未付款訂單"):"")+'</article>';
   }).join("");
-  return html('<section><p>僅管理員使用。NT$10 為真實付款，三種命書各自獨立驗收，不代表正式售價。</p><p>付款設定：'+(c.ready&&c.enabled?"可用":"尚未設定／關閉")+'；付費 AI Key：'+(keyReady(ctx.env)?"已設定":"尚未設定，禁止建立付款訂單")+'</p><p><a href="'+LAB+'">選命盤並建立訂單</a> · <a href="/fortune/purchases">命書書架</a> · <a href="'+PAGE+'">重新整理</a></p><p>如已扣款但仍等待通知，請先向藍新商店核對，切勿重複付款。退款先在藍新完成，再登記。</p></section>'+(rows||"<p>尚無驗收訂單。</p>"));
+  return html('<section><p>僅管理員使用。NT$10 為真實付款，三種命書各自獨立驗收，不代表正式售價。</p><p>付款設定：'+(c.ready&&c.enabled?"可用":"尚未設定／關閉")+'；付費 AI Key：'+(keyReady(ctx.env)?"已設定":"尚未設定，禁止建立付款訂單")+'</p><p><a href="'+LAB+'">選命盤並建立訂單</a> · <a href="/fortune/purchases">命書書架</a> · <a href="'+PAGE+'">重新整理</a></p><p>如已扣款但仍等待通知，請先至付款平台核對，切勿重複付款。退款先在付款平台完成，再登記。</p></section>'+(rows||"<p>尚無驗收訂單。</p>"));
  }catch{return plain("驗收訂單暫時無法讀取",503)}
 }
 export async function bookAcceptancePost(ctx){
@@ -46,13 +47,13 @@ export async function bookAcceptancePost(ctx){
  if(f.action==="create"){
   const mode=["bazi","tarot","vedic"].includes(f.mode)?f.mode:"bazi";
   const product=PRODUCTS[mode];
-  if(!keyReady(ctx.env)||!c.ready||!c.enabled)return plain("付費 Key 或藍新設定未完成，尚未建立訂單",503);
+  if(!keyReady(ctx.env)||!c.ready||!c.enabled)return plain("付費 Key 或付款設定未完成，尚未建立訂單",503);
   let facts;try{facts=JSON.parse(f.facts||"")}catch{return plain("Invalid chart",400)}
   writePaidEvent(ctx.env,"fortune_paid_purchase_click",{mode,amountTwd:10,orderId:f.id,adminTest:true});
   const r=await createProductOrder({db:a.db,config:c,userId:a.uid,id:f.id,product,bookFacts:facts,timestamp:now(),env:ctx.env});
   if(r.status==="invalid")return plain("命盤或訂單無效，請返回命書台",400);
   if(r.status!=="created")return html('<p>未建立新付款表單。可能已有待核對訂單或暫時無法處理，請先查看原訂單，勿重複付款。</p><a href="'+PAGE+'">查看驗收訂單</a>',409);
-  return html('<section><h2>訂單已建立，尚未付款</h2><p>'+esc(r.orderNo)+' · '+esc(product.name)+' · NT$10</p><form method="post" accept-charset="UTF-8" action="https://core.newebpay.com/MPG/mpg_gateway">'+Object.entries(r.fields).map(([k,v])=>'<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">').join("")+'<button>前往藍新付款 NT$10</button></form><p><a href="'+PAGE+'">返回訂單（不付款）</a></p></section>',201);
+  return bookCheckoutConfirmation({mode,amountTwd:product.amountTwd,order:r,adminTest:true,headers});
  }
  if(!["refund","cancel"].includes(f.action))return plain("Bad action",400);
  const next=f.action==="refund"?"refunded":"canceled",prev=f.action==="refund"?"paid":"pending",t=now();

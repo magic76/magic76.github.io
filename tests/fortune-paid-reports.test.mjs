@@ -111,3 +111,19 @@ test("future checkout remains disabled; source routes and migration do not grant
  assert.doesNotMatch(price,/NT\$\d+|stageReady|ecpay|fetch\(/);
  assert.doesNotMatch(price,/paymentIntent|\/api\/fortune\/checkout/);
 });
+
+test("book shelf prioritizes real product title, progress state and reading over order details",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("web-spa/src/fortune/PurchasedReportsPage.tsx"),list=page.slice(0,page.indexOf("function PaidChapterVisuals"));
+ const css=read("web-spa/src/fortune/purchasedReports.css");
+ assert.match(list,/<h1>\{copy\("我的命書","My books"\)\}<\/h1>/);
+ assert.match(list,/title=bookTitle\(item,zh\)/);assert.match(list,/fortune-shelf-cover/);
+ assert.doesNotMatch(list,/item\.amountTwd|item\.orderNo|管理員驗收命書|用購買時的帳號登入，就能/);
+ assert.match(list,/progressPercent\(progress\)/);assert.match(list,/等待製作/);assert.match(list,/製作暫停/);
+ assert.match(list,/progress\?\.completed===0&&!progress\.busy/);
+ assert.match(list,/aria-valuetext=\{percent\+"%"\}/);
+ assert.match(list,/item\.status==="ready"&&<div className="fortune-shelf-actions"/);
+ assert.match(list,/!item\.background\|\|item\.status==="failed"/);
+ assert.match(list,/setInterval\(\(\)=>setRevision\(n=>n\+1\),15000\)/);
+ assert.match(page,/window\.print\(\)/);assert.match(css,/grid-template-columns:72px minmax\(0,1fr\)/);
+});

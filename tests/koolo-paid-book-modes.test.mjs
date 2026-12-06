@@ -248,6 +248,7 @@ test("public NT$99 entry is off by default and enabled checkout stores only deri
   body});
  const response=await publicBookCheckout({request,env});
  assert.equal(response.status,201);
+ const html=await response.text();assert.match(html,/<h1>確認訂單<\/h1>/);assert.match(html,/<h2>塔羅生命靈數命書<\/h2>/);assert.match(html,/<strong>NT\$99<\/strong>/);assert.match(html,/<button type="submit">立即付款<\/button>/);assert.doesNotMatch(html,/藍新|管理員驗收訂單/);assert.match(html,/action="https:\/\/core\.newebpay\.com\/MPG\/mpg_gateway"/);
  const order=sql.prepare("SELECT amount_twd,status,product_id FROM koolo_billing_orders WHERE id=?").get(id);
  const report=sql.prepare("SELECT mode,status,version,content_json FROM koolo_fortune_reports WHERE id=?").get(id);
  assert.equal(order.amount_twd,99);assert.equal(order.status,"pending");assert.equal(order.product_id,TAROT_PAID_BOOK_SKU);
