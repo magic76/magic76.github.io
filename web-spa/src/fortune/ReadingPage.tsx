@@ -1,6 +1,6 @@
 import {Arrow} from "../components/Arrow";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
-import{useEffect,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{GeminiSetupNotice}from"../components/GeminiSetupNotice";import{useTranslation}from"react-i18next";import{Link,useNavigate,useSearchParams}from"react-router-dom";import{ensureFortuneServices,geminiKey}from"../lib/runtime";import{BaZiTabs}from"./result/BaZiTabs";import{TarotTabs}from"./result/TarotTabs";import{VedicTabs}from"./result/VedicTabs";import{formatFortuneShareDate}from"./shareCard";import{FortuneProfileTools}from"./ProfileTools";import{FortuneYearHighlights}from"./YearHighlights";import{FortuneReadingOverview}from"./ReadingOverview";import type{FortuneMode,FortuneProfile,FortuneReading}from"./types";import{computeCurrentPhase}from"./currentPhase";import{FortuneSummaryCard}from"./FortuneSummaryCard";import{resolveBirthOffset}from"./birthPlaceSearch";import"./result/depth.css";import{FortuneShareDialog}from"./FortuneShareDialog";
+import{useEffect,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{GeminiSetupNotice}from"../components/GeminiSetupNotice";import{useTranslation}from"react-i18next";import{Link,useNavigate,useSearchParams}from"react-router-dom";import{ensureFortuneServices,geminiKey}from"../lib/runtime";import{BaZiTabs}from"./result/BaZiTabs";import{TarotTabs}from"./result/TarotTabs";import{VedicTabs}from"./result/VedicTabs";import{FortuneProfileTools}from"./ProfileTools";import{FortuneYearHighlights}from"./YearHighlights";import{FortuneReadingOverview}from"./ReadingOverview";import type{FortuneMode,FortuneProfile,FortuneReading}from"./types";import{computeCurrentPhase}from"./currentPhase";import{FortuneSummaryCard}from"./FortuneSummaryCard";import{resolveBirthOffset}from"./birthPlaceSearch";import"./result/depth.css";import{FortuneShareDialog}from"./FortuneShareDialog";
 import{readCurrentFortuneReading,setCurrentFortuneReading}from"./premiumStore";
 import{PaidBookEntry}from"./PaidBookEntry";
 import{FortuneBaZiFreeSummary}from"./FortuneBaZiFreeSummary";
@@ -96,14 +96,13 @@ export function FortuneReadingPage(){
    <span className="fortune-collectible-fallback" aria-hidden="true">✦</span>
   </div>
   <div className="fortune-collectible-copy">
-   <span className="kicker">Koolo FORTUNE · {cardView?.modeLabel}</span>
+   <span className="fortune-identity-kicker">{cardView?.modeLabel}</span>
    <h2>{cardView?.title}</h2><p className="fortune-collectible-tagline">{cardView?.tagline}</p>
    <div className="fortune-identity-chips">{cardView?.chips.map(chip=><span key={chip}>{chip}</span>)}</div>
-   <small className="fortune-collectible-date">{formatFortuneShareDate(reading!.createdAt)}</small>
    <button className="fortune-reading-secondary-action fortune-hero-share" type="button" onClick={()=>setShareOpen(true)}>{labels.share}</button>
   </div>
-  <FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/>
  </div>
+ <FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/>
 
  <section id="fortune-deep-exploration" className="fortune-deep-exploration" tabIndex={-1}>
   {reading!.mode!=="bazi"&&<FortuneSummaryCard mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai="" loading={false} onHeadline={setOneLine}/>}
