@@ -1,5 +1,5 @@
 // Public paid-book checkout. It is fail-closed until the production feature flag is enabled.
-import {paymentTestFormFields,paymentTestEscape as esc} from "./koolo-ecpay-live-test.mjs";
+import {paymentTestOwner,paymentTestFormFields,paymentTestEscape as esc} from "./koolo-ecpay-live-test.mjs";
 import {newebpayConfig} from "./koolo-newebpay-payment.mjs";
 import {createProductOrder} from "./koolo-newebpay-orders.mjs";
 import {fortuneReportOwner} from "./koolo-fortune-reports.mjs";
@@ -20,12 +20,24 @@ const html=(body,status=200)=>new Response('<!doctype html><html lang="zh-Hant">
 const enabled=env=>env?.KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED==="true";
 const config=env=>{const c=newebpayConfig(env);return {...c,ready:c.ready&&c.environment==="production"&&/^[A-Za-z0-9]{3,15}$/.test(c.merchant)}};
 const keyReady=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15;
-export async function publicBookConfig({request,env}){
- const c=config(env),active=enabled(env)&&c.ready&&c.enabled&&keyReady(env);
+export async function publicBookConfig({request,env,verifyAdmin}){
+ const c=config(env),ready=c.ready&&c.enabled&&keyReady(env),active=enabled(env)&&ready;
  const mode=new URL(request.url).searchParams.get("mode")||"";
  if(active&&["bazi","tarot","vedic"].includes(mode))writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:99});
- const auth=active?await fortuneReportOwner({request,env}):null;
- return json({enabled:active,loggedIn:active&&!auth?.error});
+ if(active){
+  const auth=await fortuneReportOwner({request,env});
+  return json({enabled:true,loggedIn:!auth.error});
+ }
+ // Private acceptance entry uses the same authenticated owner guard as the
+ // existing NT$10 checkout. The public POST remains strictly flag-gated.
+ if(!enabled(env)&&ready&&Object.hasOwn(PRODUCTS,mode)){
+  const admin=await paymentTestOwner({request,env,verifyAdmin});
+  if(!admin.error){
+   writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:10,adminTest:true});
+   return json({enabled:true,loggedIn:true,adminTest:true});
+  }
+ }
+ return json({enabled:false,loggedIn:false});
 }
 export async function publicBookCheckout({request,env}){
  if(request.method!=="POST"||new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST)return plain("Not found",404);
