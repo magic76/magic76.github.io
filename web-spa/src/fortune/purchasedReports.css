@@ -2,12 +2,21 @@
 .fortune-purchases .hero{padding:12px 0 18px}
 .fortune-purchases .hero h1{margin:8px 0}
 .fortune-purchases-list{display:grid;gap:14px}
-.fortune-purchases-item{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px}
-.fortune-purchases-item>div{min-width:0}
+.fortune-purchases-item{display:grid;gap:14px;padding:20px;min-width:0}
+.fortune-shelf-heading{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center}
+.fortune-shelf-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:3/4;padding:6px 4px;border-radius:5px 10px 10px 5px;border-left:5px solid #bfa16c;background:#234a3e;color:#f5e7c6;text-align:center;overflow-wrap:anywhere}
+.fortune-shelf-cover.tarot{background:#56415f}.fortune-shelf-cover.vedic{background:#29415c}
+.fortune-shelf-cover span{font-size:9px;line-height:1.25}.fortune-shelf-cover b{font:24px/1 serif}
+.fortune-shelf-meta{min-width:0}
 .fortune-purchases-item small{font-size:12px;color:var(--text-muted,#627088)}
-.fortune-purchases-item h2{margin:7px 0;font-size:19px;overflow-wrap:anywhere}
+.fortune-purchases-item h2{margin:0 0 4px;font-size:19px;overflow-wrap:anywhere}
 .fortune-purchases-item p{margin:0;line-height:1.6;font-size:13px;color:var(--text-muted,#627088)}
-.fortune-purchases-item .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.fortune-purchases-item .fortune-shelf-state{margin-top:5px;font-weight:650}
+.fortune-shelf-state[data-state="ready"]{color:var(--accent,#17604e)}
+.fortune-shelf-progress{display:grid;gap:6px;min-width:0}
+.fortune-shelf-progress-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.fortune-purchases-item .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;white-space:normal;text-align:center}
+.fortune-shelf-actions{display:grid;gap:6px;text-align:center}
 .fortune-purchases-message{display:grid;gap:14px}
 .fortune-purchases-message h2,.fortune-purchases-message p{margin:0}
 .fortune-purchases-message .btn{justify-self:start;min-height:44px}
@@ -15,14 +24,14 @@
 .fortune-purchases-section h2{font-size:19px;margin:0 0 14px}
 .fortune-purchases-section p{line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .fortune-purchases-note{font-size:12px;line-height:1.6;margin-top:20px;color:var(--text-muted,#627088)}
-@media(max-width:520px){.fortune-purchases{padding:16px 15px 90px}.fortune-purchases-item{padding:16px;align-items:stretch;flex-direction:column}.fortune-purchases-item .btn{width:100%}}
+@media(max-width:520px){.fortune-purchases{padding:16px 15px 90px}.fortune-purchases-item{padding:16px}.fortune-purchases-item .btn{width:100%}}
 
 @media(max-width:700px){
  .fortune-purchases .hero{padding-block:8px 10px}
  .fortune-purchases .hero h1{margin:6px 0 4px}
 }
 
-.fortune-book-progress{display:block;width:100%;max-width:280px;height:12px;margin:10px 0;accent-color:var(--accent,#a17d42)}
+.fortune-book-progress{display:block;width:100%;height:10px;margin:0;accent-color:var(--accent,#17604e)}
 .fortune-book-print{margin:12px 0 12px 12px}
 .fortune-book-contents{padding:16px 20px;border:1px solid var(--border,#d7cbb9);border-radius:12px}
 .fortune-book-contents ol{columns:2;column-gap:28px;padding-left:24px;line-height:1.8}

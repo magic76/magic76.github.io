@@ -12,11 +12,13 @@ type LoadState="loading"|"ready"|"login"|"unavailable"|"error";
 const dateLabel=(seconds:number,zh:boolean)=>Number.isFinite(seconds)&&seconds>0?
  new Date(seconds*1000).toLocaleDateString(zh?"zh-TW":"en-US"):"";
 const modeLabel=(mode:ReportItem["mode"],zh:boolean)=>({
- bazi:zh?"八字深度命書":"BaZi life book",
+ bazi:zh?"八字專屬命書":"BaZi life book",
  tarot:zh?"塔羅生命靈數命書":"Tarot life-path book",
  vedic:zh?"印度星盤命書":"Vedic chart book"
 })[mode];
 const isPaidBookVersion=(version:string)=>["bazi-book28-v1","tarot-life-number-v1","vedic-chart-v1"].includes(version);
+const bookTitle=(item:Pick<ReportItem,"version"|"mode"|"title">,zh:boolean)=>isPaidBookVersion(item.version)?modeLabel(item.mode,zh):item.title;
+const progressPercent=(progress:BookProgress)=>progress.total>0?Math.round(Math.min(1,Math.max(0,progress.completed/progress.total))*100):0;
 
 export function FortunePurchasedReportsPage(){
  const {i18n}=useTranslation();const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
@@ -81,27 +83,34 @@ export function FortunePurchasedReportsPage(){
  const retry=<button className="btn secondary" type="button" onClick={()=>{setStatus("loading");setRevision(n=>n+1)}}>{copy("重試","Retry")}</button>;
  return <main className="fortune-purchases">
   <Link className="text-button" to="/me">‹ {copy("返回我的 Koolo","Back to My Koolo")}</Link>
-  <header className="hero"><span className="kicker">KOOLO FORTUNE</span>
-   <h1>{copy("已購買報告","Purchased reports")}</h1>
-   <p>{copy("用購買時的帳號登入，就能在手機或電腦重新閱讀完整報告。","Sign in with the account used to purchase to reread reports across devices.")}</p>
-  </header>
-  {status==="loading"&&<AccountListLoading label={copy("正在載入你的報告…","Loading your reports…")}/>}
-  {status==="login"&&<section className="panel section fortune-purchases-message"><h2>{copy("請先登入","Sign in to continue")}</h2><p>{copy("已購買的報告綁定 Koolo 帳號，不會跟著這台裝置的本機命盤同步。","Purchased reports belong to your Koolo account, not this device's local chart history.")}</p><Link className="btn" to="/account">{copy("前往登入","Sign in")}</Link></section>}
-  {(status==="unavailable"||status==="error")&&<section className="panel section fortune-purchases-message" role="alert"><p>{copy("暫時讀不到你的報告。","Your reports are temporarily unavailable.")}</p>{retry}</section>}
+  <header className="hero"><h1>{copy("我的命書","My books")}</h1></header>
+  {status==="loading"&&<AccountListLoading label={copy("正在載入命書…","Loading your books…")}/>}
+  {status==="login"&&<section className="panel section fortune-purchases-message"><h2>{copy("請先登入","Sign in to continue")}</h2><p>{copy("登入購買時使用的帳號，即可查看命書。","Sign in with the purchasing account to view your books.")}</p><Link className="btn" to="/account">{copy("前往登入","Sign in")}</Link></section>}
+  {(status==="unavailable"||status==="error")&&<section className="panel section fortune-purchases-message" role="alert"><p>{copy("暫時無法讀取命書。","Your books are temporarily unavailable.")}</p>{retry}</section>}
   {resumeMessage&&<p role="status">{resumeMessage}</p>}
-  {status==="ready"&&(items.length?<section className="fortune-purchases-list" aria-label={copy("已購買報告清單","Purchased report list")}>
-   {items.map(item=><article className="panel fortune-purchases-item" key={item.id}>
-    <div><small>{dateLabel(item.createdAt,zh)} · {modeLabel(item.mode,zh)}{item.amountTwd?` · NT${item.amountTwd}`:""}</small><h2>{item.title}</h2>
-     <p>{item.status==="ready"?copy("已完成 · 可隨時閱讀","Ready · Available anytime"):item.progress?copy("已完成 "+item.progress.completed+" / "+item.progress.total+" 章","Completed "+item.progress.completed+" / "+item.progress.total+" chapters"):item.status==="generating"?copy("報告製作中","Preparing your report"):copy("製作未完成，請聯絡客服協助","Preparation needs attention; please contact support")}</p>
-     {item.progress&&<progress className="fortune-book-progress" max={item.progress.total} value={item.progress.completed} aria-label={copy("命書製作進度","Book progress")}/>}
-     {item.progress&&<small>{item.background?copy("伺服器會在背景繼續製作，可離開頁面，下次登入查看。","Preparation continues in the background. Return anytime."):copy("可離開此頁，下次繼續已保存的進度。","You can leave and resume saved progress later.")}</small>}
-    </div>
-    {item.status==="ready"&&<Link className="btn secondary" to={"/fortune/purchases/"+encodeURIComponent(item.id)}>{copy("查看完整報告","Read report")}</Link>}
-    {item.status!=="ready"&&item.progress&&(!item.background||item.status==="failed")&&<button type="button" className="btn secondary" disabled={running!==null} onClick={()=>void resume(item.id)}>{running===item.id?copy("製作中…","Preparing…"):copy("繼續製作","Resume book")}</button>}
-   </article>)}
+  {status==="ready"&&(items.length?<section className="fortune-purchases-list" aria-label={copy("我的命書","My books")}>
+   {items.map(item=>{
+    const title=bookTitle(item,zh),progress=item.progress,percent=progress?progressPercent(progress):0;
+    const waiting=item.status==="generating"&&progress?.completed===0&&!progress.busy&&running!==item.id;
+    const state=item.status==="ready"?copy("製作完成","Ready"):item.status==="failed"?copy("製作暫停","Preparation paused"):waiting?copy("等待製作","Waiting to start"):copy("製作中","Preparing");
+    return <article className="panel fortune-purchases-item" key={item.id}>
+     <div className="fortune-shelf-heading">
+      <div className={"fortune-shelf-cover "+item.mode} aria-hidden="true"><span>KOOLO</span><b>{item.mode==="tarot"?"◇":item.mode==="vedic"?"✺":"✦"}</b><span>{modeLabel(item.mode,zh)}</span></div>
+      <div className="fortune-shelf-meta"><h2>{title}</h2><small>{dateLabel(item.createdAt,zh)}</small><p className="fortune-shelf-state" data-state={item.status}>{state}</p></div>
+     </div>
+     {item.status!=="ready"&&progress&&<div className="fortune-shelf-progress">
+      <div className="fortune-shelf-progress-label"><small>{copy("製作進度","Preparation progress")}</small><strong>{percent}%</strong></div>
+      <progress className="fortune-book-progress" max={progress.total} value={progress.completed} aria-label={copy("命書製作進度","Book progress")} aria-valuetext={percent+"%"}/>
+      <small>{item.status==="failed"?copy("已保存進度，可繼續製作。","Progress saved. Resume to continue."):item.background?copy("可離開頁面，完成後回來閱讀。","You may leave and return when it is ready."):copy("已保存進度，下次可繼續。","Progress is saved; you can resume later.")}</small>
+     </div>}
+     {item.status==="failed"&&!progress&&<p>{copy("製作未完成，請聯絡客服協助。","Preparation needs attention; please contact support.")}</p>}
+     {item.status==="ready"&&<div className="fortune-shelf-actions"><Link className="btn" to={"/fortune/purchases/"+encodeURIComponent(item.id)}>{copy("閱讀命書","Read book")}</Link>{isPaidBookVersion(item.version)&&<small>{copy("開啟後可儲存 PDF","Save as PDF in the reader")}</small>}</div>}
+     {item.status!=="ready"&&progress&&(!item.background||item.status==="failed")&&<button type="button" className="btn secondary" disabled={running!==null} onClick={()=>void resume(item.id)}>{running===item.id?copy("製作中…","Preparing…"):copy("繼續製作","Resume book")}</button>}
+    </article>;
+   })}
   </section>:<section className="panel section fortune-purchases-message">
-   <h2>{copy("目前沒有已購買報告","No purchased reports yet")}</h2>
-   <Link className="btn secondary" to="/fortune/history">{copy("查看我的命盤","View local readings")}</Link>
+   <h2>{copy("目前還沒有命書","No books yet")}</h2>
+   <Link className="btn secondary" to="/fortune/history">{copy("查看我的命盤","View my charts")}</Link>
   </section>)}
  </main>;
 }
@@ -141,7 +150,7 @@ export function FortunePurchasedReportDetailPage(){
   return()=>controller.abort();
  },[reportId,revision]);
  return <main className="fortune-purchases">
-  <Link className="text-button" to="/fortune/purchases">‹ {copy("已購買報告","Purchased reports")}</Link>
+  <Link className="text-button" to="/fortune/purchases">‹ {copy("我的命書","My books")}</Link>
   {status==="loading"&&<p role="status">{copy("正在讀取報告…","Loading report…")}</p>}
   {status==="login"&&<section className="panel section fortune-purchases-message"><h1>{copy("請先登入購買時的帳號","Sign in with the purchasing account")}</h1><Link className="btn" to="/account">{copy("前往登入","Sign in")}</Link></section>}
   {(status==="unavailable"||status==="error")&&<section className="panel section fortune-purchases-message" role="alert">
@@ -162,10 +171,10 @@ export function FortunePurchasedReportDetailPage(){
      <div className="fortune-book-cover-top"><span>KOOLO FORTUNE</span><span>PERSONAL EDITION</span></div>
      <div className="fortune-book-cover-mark" aria-hidden="true">{report.mode==="tarot"?"◇":"✺"}</div>
      <span className="fortune-book-cover-kicker">{label}</span>
-     <h1>{report.title}</h1>
+     <h1>{bookTitle(report,zh)}</h1>
      <p>{copy("為你整理的命盤觀察與人生主題","A personal reading of your chart and life themes")}</p>
      <small>{dateLabel(report.createdAt,zh)}{report.orderNo?" · "+report.orderNo:""}</small>
-    </header>:<header className="hero"><span className="kicker hero-context">{label} · {dateLabel(report.createdAt,zh)}</span><h1>{report.title}</h1></header>}
+    </header>:<header className="hero"><span className="kicker hero-context">{label} · {dateLabel(report.createdAt,zh)}</span><h1>{bookTitle(report,zh)}</h1></header>}
     {(bazi||modeBook)&&<nav className="fortune-book-contents" aria-label={copy("目錄","Contents")}><h2>{copy("目錄","Contents")}</h2><ol>{report.sections.map((section,i)=><li key={i}><a href={"#book-chapter-"+i}>{section.title}</a></li>)}{modeBook&&<li><a href="#book-back-cover">{copy("封底","Back cover")}</a></li>}</ol></nav>}
     {report.sections.map((section,i)=><section id={"book-chapter-"+i} className="panel section fortune-purchases-section" key={i}>
      <h2>{section.title}</h2>{modeBook&&<PaidChapterVisuals mode={report.mode} index={i} title={section.title} body={report.mode==="vedic"?localizeVedic(section.body):section.body} facts={report.visualFacts}/>}<p>{report.mode==="vedic"?localizeVedic(section.body):section.body}</p>
