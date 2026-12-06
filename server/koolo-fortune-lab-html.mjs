@@ -118,9 +118,9 @@ export const bookReaderCss=`#report{margin-top:12px;width:100%;max-width:100%;mi
 @media print{#previewPageJump{display:none!important}}
 @page{size:A4;margin:0}
 @media print{
- 
+
  #report>.actions,#report .reader-nav,#flipBook{display:none!important}
- 
+
  #report{margin:0}
  #report .book-grid,#report.reader-open .book-grid,#report.reader-open.flip-enhanced #bookPages{display:block!important;max-width:none!important;overflow:visible!important;perspective:none!important}
  #report .sheet,#report.reader-open .sheet,#report.reader-open .sheet.is-active{display:flex!important;position:relative!important;inset:auto!important;transform:none!important;animation:none!important;filter:none!important;width:210mm!important;height:297mm!important;max-width:none!important;aspect-ratio:auto;box-shadow:none;border:0;break-after:page;page-break-after:always;break-inside:avoid;padding:19mm;overflow:hidden}
