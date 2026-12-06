@@ -110,8 +110,8 @@ function makeCanvas(){
   createRadialGradient(){return {addColorStop:(_x,v)=>calls.push(["color",v])}},
   fillRect(...args){calls.push(["fillRect",...args])},beginPath(){},roundRect(){},closePath(){},fill(){},stroke(){},moveTo(){},lineTo(){},arc(){},clip(){calls.push(["clip"])},save(){},restore(){},
   measureText(s){return {width:Array.from(s).length*16}},
-  fillText(text,x,y){calls.push(["text",text,x,y])},
-  drawImage(){calls.push(["image"])}
+  fillText(text,x,y,maxWidth){calls.push(["text",text,x,y,maxWidth,this.textAlign,this.font])},
+  drawImage(_art,...args){calls.push(["image",...args])}
  };
  return {calls,document:{createElement:tag=>{
   assert.equal(tag,"canvas");
@@ -128,27 +128,59 @@ test("shared renderer produces 1080x1350 illustrated collectible with no birth f
   const canvas=render(card,art,new Date("2026-11-08T11:00:00Z"),"zh-TW");
   assert.equal(canvas.width,1080);assert.equal(canvas.height,1350);
   assert.ok(env.calls.some(x=>x[0]==="image"));
-  // Transparent PNG: the full-canvas background can only be painted AFTER
-  // clipping to the beveled card silhouette.
+  // The PNG retains a transparent exterior, even after the new rounded frame.
   const background=env.calls.findIndex(x=>x[0]==="fillRect"&&x[1]===0&&x[2]===0&&x[3]===1080&&x[4]===1350);
   const firstClip=env.calls.findIndex(x=>x[0]==="clip");
   assert.ok(firstClip>=0&&background>firstClip,"outer PNG canvas remains transparent");
-  // Date and CTA share a baseline safely INSIDE the white card (bottom y=1269),
-  // not on the outer polygon border (bottom y=1315).
-  const footer=env.calls.filter(x=>x[0]==="text"&&x[3]===1249);
-  assert.equal(footer.length,2);
-  assert.deepEqual(footer.map(x=>x[2]),[101,982]);
+  const image=env.calls.find(x=>x[0]==="image");
+  assert.ok(image[3]>=990&&image[4]>=550,"hero art is enlarged without distortion");
+  assert.ok(Math.abs(image[3]/image[4]-1536/864)<0.001);
+  assert.ok(image[1]>=40&&image[2]>=84&&image[1]+image[3]<=1040.001&&image[2]+image[4]<=646.001);
+  const footer=env.calls.filter(x=>x[0]==="text"&&x[3]===1280);
+  assert.equal(footer.length,1);
+  assert.equal(footer[0][2],540);
+  assert.equal(footer[0][5],"center");
+  assert.ok(footer[0][4]<=930,"CTA stays inside the frame");
+  assert.ok(footer[0][1].includes("koolo.app/fortune"));
   assert.ok(env.calls.some(x=>x[1]==="Koolo FORTUNE"));
-  assert.ok(env.calls.some(x=>String(x[1]).includes("koolo.app/fortune")));
-  assert.ok(env.calls.some(x=>x[1]==="命格輪廓"));
+  assert.ok(env.calls.some(x=>x[1]===card.title&&x[3]===748&&x[5]==="center"));
   assert.ok(env.calls.some(x=>x[1]==="行動線索"));
   assert.ok(env.calls.some(x=>x[1]==="成長提醒"));
+  assert.ok(!env.calls.some(x=>x[0]==="text"&&/2026|命格輪廓/.test(String(x[1]))),"timeless card has no generation date or redundant heading");
   assert.ok(env.calls.some(x=>String(x[1]).includes("你遇到事情是先衝")));
   assert.ok(env.calls.some(x=>String(x[1]).includes("換你測測看")));
   assert.ok(!env.calls.some(x=>/命盤重點|birthDate|1985-07-06/.test(String(x[1]))));
   env.calls.length=0;
   render(card,null,new Date("2026-11-08"),"en");
   assert.ok(!env.calls.some(x=>x[0]==="image"));
+ }
+});
+test("premium layout fits all supported locales and uses five distinct BaZi element palettes",()=>{
+ const env=makeCanvas();
+ const render=load("fortuneCardCanvas.ts",["renderCollectibleCard"],{document:env.document,fortuneLocale:i18n.fortuneLocale,fortuneCopy:i18n.fortuneCopy,fortuneChallenge:i18n.fortuneChallenge}).renderCollectibleCard;
+ const palettes=new Set();
+ for(const dayMaster of ["甲","丙","戊","庚","壬"]){
+  env.calls.length=0;
+  render(model.buildFortuneCardModel("bazi",{dayMaster},"zh-TW"),null);
+  palettes.add(env.calls.find(x=>x[0]==="color")[1]);
+ }
+ assert.equal(palettes.size,5);
+ for(const locale of ["zh-TW","en","ja","es","pt-BR","id","fr","de","ko","vi","th"]){
+  for(const [mode,result] of examples){
+   env.calls.length=0;
+   const card=model.buildFortuneCardModel(mode,result,locale);
+   render(card,null,new Date("2026-11-08"),locale);
+   const texts=env.calls.filter(x=>x[0]==="text");
+   assert.ok(texts.some(x=>x[1]===card.title),locale);
+   assert.ok(texts.some(x=>x[1]===card.cta),locale);
+   for(const [,value,x,y,maxWidth,align] of texts){
+    assert.ok(y>=48&&y<=1290,locale+": "+value);
+    if(maxWidth){
+     assert.ok(align==="center"?x-maxWidth/2>=40&&x+maxWidth/2<=1040:x>=40&&x+maxWidth<=1040,locale+": "+value);
+    }
+   }
+   assert.ok(!texts.some(x=>/2026-11-08|birthDate|1985-07-06/.test(String(x[1]))));
+  }
  }
 });
 test("text-first sharing is localized and keeps image attachment user-controlled",()=>{

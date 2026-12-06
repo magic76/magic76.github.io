@@ -4,12 +4,24 @@ import {fortuneCopy,fortuneLocale,fortuneChallenge} from "./fortuneJourneyI18n";
 /** A single public archetype card, shared by the reading and identity entry points.
  * Never pass raw chart facts or birth profiles to this Canvas renderer.
  */
-type Palette={accent:string;line:string;mist:string;chip:string};
+type Palette={top:string;bottom:string;accent:string;line:string;panel:string};
 const palette:Record<FortuneCardModel["mode"],Palette>={
- bazi:{accent:"#62508b",line:"#a18cce",mist:"#f5f1fc",chip:"#ece6f8"},
- tarot:{accent:"#554093",line:"#9d88da",mist:"#f3efff",chip:"#e8e2fc"},
- vedic:{accent:"#246482",line:"#77bbd0",mist:"#edf8fb",chip:"#e4f3fa"}
+ bazi:{top:"#172b49",bottom:"#10192e",accent:"#f0d39a",line:"#b18c51",panel:"#20314b"},
+ tarot:{top:"#39294e",bottom:"#20182f",accent:"#f1d6ab",line:"#b69b72",panel:"#392c4c"},
+ vedic:{top:"#163d45",bottom:"#10272f",accent:"#e4d2a2",line:"#9eb8a3",panel:"#20414a"}
 };
+// Match the published archetype, never individual chart values or private birth facts.
+const elementPalettes:Readonly<Record<string,Palette>>={
+ "甲乙":{top:"#24483a",bottom:"#142b24",accent:"#e0d5a0",line:"#a7bd89",panel:"#274438"},
+ "丙丁":{top:"#442b35",bottom:"#281b2b",accent:"#f9d197",line:"#c79468",panel:"#432a36"},
+ "戊己":{top:"#513c2b",bottom:"#30251e",accent:"#f3d6a4",line:"#c5a16c",panel:"#4a372a"},
+ "庚辛":{top:"#343948",bottom:"#20232e",accent:"#f1dbb1",line:"#c1b5a2",panel:"#353948"},
+ "壬癸":palette.bazi
+};
+function cardPalette(model:FortuneCardModel):Palette{
+ const stem=model.mode==="bazi"?model.id?.split("-")[1]:null;
+ return (stem&&Object.entries(elementPalettes).find(([key])=>key.includes(stem))?.[1])||palette[model.mode];
+}
 type Copy={headings:readonly [string,string,string];action:string;reminder:string;traits:string};
 const cardCopy:Record<string,Copy>={
  "zh-TW":{headings:["命格輪廓","行動線索","成長提醒"],action:"從這兩個特質出發，回想自己在合作、抉擇與面對改變時，通常怎麼開始第一步。",reminder:"遇到壓力或不同意見時，試著多留一些選擇空間。命格是一個反思線索，不是替自己貼上的標籤。",traits:"命格關鍵詞"},
@@ -28,172 +40,101 @@ const cardCopy:Record<string,Copy>={
 function rounded(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number,fill:string){
  ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
 }
-function strokeRounded(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:number,color:string,width=2){
- ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.stroke();
-}
 function line(ctx:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:number,color:string,width=2){
  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
 }
 function wrap(ctx:CanvasRenderingContext2D,value:string,maxWidth:number,maxLines:number):string[]{
- const chars=Array.from(value.trim()),out:string[]=[];let current="";
- for(let i=0;i<chars.length;i++){
-  const ch=chars[i];
-  if(ch==="\n"){out.push(current);current="";if(out.length===maxLines)return out;continue}
+ const chars=Array.from(value.trim().replace(/\s+/g," ")),out:string[]=[];let current="";
+ for(const ch of chars){
   if(ctx.measureText(current+ch).width>maxWidth&&current){
    out.push(current);current=ch;
    if(out.length===maxLines){
-    let last=out[maxLines-1];
-    while(last.length>1&&ctx.measureText(last+"…").width>maxWidth)last=last.slice(0,-1);
-    out[maxLines-1]=last+"…";return out;
+    const last=Array.from(out[maxLines-1]);
+    while(last.length&&ctx.measureText(last.join("")+"…").width>maxWidth)last.pop();
+    out[maxLines-1]=last.join("").trimEnd()+"…";return out;
    }
   }else current+=ch;
  }
- if(current&&out.length<maxLines)out.push(current);
+ if(current&&out.length<maxLines)out.push(current.trim());
  return out;
 }
-function drawWrapped(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth:number,maxLines=2,size=26,step=33){
+function drawWrapped(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth:number,maxLines:number,size:number,step:number){
  ctx.font="400 "+size+"px system-ui,sans-serif";
- const lines=wrap(ctx,value,maxWidth,maxLines);
- lines.forEach((t,i)=>ctx.fillText(t,x,y+i*step));
+ wrap(ctx,value,maxWidth,maxLines).forEach((t,i)=>ctx.fillText(t,x,y+i*step,maxWidth));
 }
-function fitTitle(ctx:CanvasRenderingContext2D,title:string,maxWidth:number){
- let size=58;
- while(size>34){
-  ctx.font="800 "+size+"px system-ui,sans-serif";
-  if(ctx.measureText(title).width<=maxWidth)break;
-  size-=2;
- }
- ctx.font="800 "+size+"px system-ui,sans-serif";
+function fitted(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth:number,maxSize:number,minSize=22,weight=700){
+ let size=maxSize;
+ do{
+  ctx.font=weight+" "+size+"px system-ui,sans-serif";
+  if(ctx.measureText(value).width<=maxWidth||size===minSize)break;
+  size--;
+ }while(size>=minSize);
+ ctx.fillText(value,x,y,maxWidth);
 }
-/** The silhouette defines the actual PNG alpha mask, not just a decorative outline. */
+/** Clip the actual PNG, including artwork and gradients, to the rounded silhouette. */
 function cardSilhouette(ctx:CanvasRenderingContext2D){
- ctx.beginPath();
- ctx.moveTo(83,35);ctx.lineTo(995,35);ctx.lineTo(1041,80);ctx.lineTo(1041,1260);
- ctx.lineTo(994,1315);ctx.lineTo(86,1315);ctx.lineTo(39,1267);ctx.lineTo(39,81);ctx.closePath();
+ ctx.beginPath();ctx.roundRect(24,24,1032,1302,44);
 }
 function drawFrame(ctx:CanvasRenderingContext2D,paint:Palette){
- // Keep all graphics inside the chamfered card. Canvas outside is transparent.
- ctx.save();ctx.strokeStyle=paint.line;ctx.lineWidth=3;
- cardSilhouette(ctx);ctx.stroke();
- ctx.strokeStyle="#ffffff";ctx.lineWidth=3;
- ctx.beginPath();ctx.moveTo(112,46);ctx.lineTo(348,46);ctx.moveTo(733,46);ctx.lineTo(969,46);
- ctx.moveTo(54,117);ctx.lineTo(54,275);ctx.moveTo(1026,1081);ctx.lineTo(1026,1243);ctx.stroke();
- ctx.shadowBlur=12;ctx.shadowColor=paint.line;
- for(const [x,sgn] of [[72,1],[1008,-1]]){
-  line(ctx,x,82,x+sgn*25,57,paint.line,5);
-  line(ctx,x,1267,x+sgn*25,1293,paint.line,5);
- }
- ctx.restore();
- for(let i=0;i<4;i++){
-  rounded(ctx,118+i*15,1292,7,7,3,paint.line);
-  rounded(ctx,916+i*15,1292,7,7,3,paint.line);
- }
+ ctx.beginPath();ctx.roundRect(28,28,1024,1294,40);
+ ctx.strokeStyle=paint.line;ctx.lineWidth=3;ctx.stroke();
 }
 function photo(ctx:CanvasRenderingContext2D,model:FortuneCardModel,art:HTMLImageElement|null|undefined,paint:Palette){
- const x=91,y=157,w=898,h=505;
- rounded(ctx,x,y,w,h,26,paint.mist);
- const ready=Boolean(art?.complete&&art.naturalWidth>0&&art.naturalHeight>0);
- ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,26);ctx.clip();
- if(ready&&art){
+ const x=40,y=84,w=1000,h=562;
+ ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,20);ctx.clip();
+ const glow=ctx.createRadialGradient(540,365,30,540,365,520);
+ glow.addColorStop(0,paint.panel);glow.addColorStop(1,paint.bottom);
+ ctx.fillStyle=glow;ctx.fillRect(x,y,w,h);
+ if(art?.complete&&art.naturalWidth>0&&art.naturalHeight>0){
+  // Preserve the complete approved character artwork, including non-landscape assets.
   const scale=Math.min(w/art.naturalWidth,h/art.naturalHeight);
   const sw=art.naturalWidth*scale,sh=art.naturalHeight*scale;
   ctx.drawImage(art,x+(w-sw)/2,y+(h-sh)/2,sw,sh);
  }else{
-  const glow=ctx.createRadialGradient(540,405,25,540,405,320);
-  glow.addColorStop(0,"#ffffff");glow.addColorStop(1,paint.mist);
-  ctx.fillStyle=glow;ctx.fillRect(x,y,w,h);
-  ctx.fillStyle=paint.accent;ctx.font="800 120px system-ui,sans-serif";
-  ctx.textAlign="center";ctx.fillText(model.symbol,540,452);ctx.textAlign="left";
+  ctx.fillStyle=paint.accent;ctx.font="700 150px system-ui,sans-serif";
+  ctx.textAlign="center";ctx.fillText(model.symbol,540,410);ctx.textAlign="left";
  }
  ctx.restore();
- strokeRounded(ctx,x,y,w,h,26,"#ffffff",7);
- strokeRounded(ctx,x+5,y+5,w-10,h-10,23,paint.line,2);
- // Two precise corner brackets are enough to suggest tech without obscuring the character.
- line(ctx,104,181,104,226,paint.line,4);line(ctx,104,181,154,181,paint.line,4);
- line(ctx,977,593,977,638,paint.line,4);line(ctx,927,638,977,638,paint.line,4);
-}
-/** Scale short social challenges to fit a single readable line. */
-function fittedChallenge(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth:number,maxSize:number){
- let size=maxSize;
- while(size>18){
-  ctx.font="700 "+size+"px system-ui,sans-serif";
-  if(ctx.measureText(value).width<=maxWidth)break;
-  size--;
- }
- let label=value;
- while(label.length>1&&ctx.measureText(label).width>maxWidth)label=label.slice(0,-1);
- ctx.fillText(label===value?label:label+"…",x,y);
 }
 function section(ctx:CanvasRenderingContext2D,label:string,value:string,y:number,paint:Palette){
- rounded(ctx,99,y-24,7,30,4,paint.line);
- ctx.fillStyle=paint.accent;ctx.font="750 25px system-ui,sans-serif";ctx.fillText(label,124,y);
- ctx.fillStyle="#4a4557";drawWrapped(ctx,value,124,y+36,834,2,25,32);
+ rounded(ctx,64,y,952,104,18,paint.panel);
+ ctx.fillStyle=paint.accent;fitted(ctx,label,88,y+30,898,25,20);
+ ctx.fillStyle="#f5f1e9";drawWrapped(ctx,value,88,y+62,902,2,28,31);
 }
-export function renderCollectibleCard(model:FortuneCardModel,art?:HTMLImageElement|null,generatedAt:Date=new Date(),locale="zh-TW"):HTMLCanvasElement{
+/** generatedAt remains positional for existing consumers; timeless cards print no date. */
+export function renderCollectibleCard(model:FortuneCardModel,art?:HTMLImageElement|null,_generatedAt:Date=new Date(),locale="zh-TW"):HTMLCanvasElement{
  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1350;
  const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas unavailable");
- const paint=palette[model.mode],lang=fortuneLocale(locale),copy=cardCopy[lang]||cardCopy.en;
- const invite=fortuneCopy(locale);
+ const paint=cardPalette(model),lang=fortuneLocale(locale),copy=cardCopy[lang]||cardCopy.en;
+ const invite=fortuneCopy(locale),challenge=fortuneChallenge(locale);
  const bg=ctx.createLinearGradient(0,0,1080,1350);
- bg.addColorStop(0,"#f9f8fc");bg.addColorStop(.55,"#f4f2f9");bg.addColorStop(1,"#eae8f5");
- // A fresh canvas begins transparent. Clip even shadows so no flat poster remains
- // outside the futuristic border in either preview or downloaded PNG.
+ bg.addColorStop(0,paint.top);bg.addColorStop(1,paint.bottom);
  ctx.save();cardSilhouette(ctx);ctx.clip();
  ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
- drawFrame(ctx,paint);
- ctx.save();ctx.shadowColor="#38314b27";ctx.shadowBlur=33;ctx.shadowOffsetY=10;
- rounded(ctx,64,67,952,1202,38,"#ffffff");ctx.restore();
- strokeRounded(ctx,64,67,952,1202,38,"#ded8ef",2);
- line(ctx,85,136,995,136,paint.line,2);
- ctx.fillStyle=paint.accent;ctx.font="800 34px system-ui,sans-serif";ctx.fillText("Koolo FORTUNE",92,115);
- ctx.font="600 20px system-ui,sans-serif";ctx.textAlign="right";ctx.fillText("✦  ARCHETYPE",984,114);ctx.textAlign="left";
+ ctx.fillStyle=paint.accent;ctx.textAlign="center";
+ fitted(ctx,"Koolo FORTUNE",540,65,900,27);
  photo(ctx,model,art,paint);
- rounded(ctx,91,676,176,39,17,paint.chip);
- ctx.fillStyle=paint.accent;ctx.font="700 23px system-ui,sans-serif";ctx.fillText("✦ "+model.modeLabel,111,703);
- ctx.fillStyle="#28213e";fitTitle(ctx,model.title,880);ctx.fillText(model.title,94,769);
- ctx.fillStyle=paint.accent;ctx.font="600 25px system-ui,sans-serif";
- const traitLine=model.chips.length?model.chips.join("   ·   "):invite.symbolic;
- drawWrapped(ctx,traitLine,99,810,872,1,25,28);
- line(ctx,96,828,986,828,"#eae5f0",2);
- const detail=model.identity;
- const primary=detail?.core&&(lang==="zh-TW"||lang==="en")?detail.core:model.tagline;
- const behavior=detail?.behavior&&(lang==="zh-TW"||lang==="en")?detail.behavior:copy.action;
- const tension=detail?.tension&&(lang==="zh-TW"||lang==="en")?detail.tension:copy.reminder;
- section(ctx,copy.headings[0],primary,854,paint);
- line(ctx,122,935,965,935,"#eae7f2",2);
- section(ctx,copy.headings[1],behavior,956,paint);
- line(ctx,122,1037,965,1037,"#eae7f2",2);
- section(ctx,copy.headings[2],tension,1058,paint);
- line(ctx,98,1139,982,1139,"#eae7f2",2);
- // Do not repeat the two trait chips already shown beside the title. End the
- // card with a concrete invitation instead of filler or an unverifiable claim.
- const challenge=fortuneChallenge(locale);
- rounded(ctx,91,1148,898,65,16,paint.mist);
- strokeRounded(ctx,91,1148,898,65,16,paint.line,1.5);
- ctx.fillStyle=paint.accent;
- fittedChallenge(ctx,challenge.question,113,1175,854,26);
- ctx.fillStyle="#4b465c";
- fittedChallenge(ctx,challenge.action,113,1203,854,22);
- // No private birth dates or individual five-element values appear in a public invite.
- const validDate=Number.isNaN(generatedAt.getTime())?new Date():generatedAt;
- const date=new Intl.DateTimeFormat(locale,{year:"numeric",month:"short",day:"numeric"}).format(validDate);
- // Footer belongs INSIDE the white card, above its bottom edge (y=1269).
- // Reserve space for the left date, then fit or shorten the invitation link.
- line(ctx,98,1221,982,1221,"#eae7f2",2);
- ctx.fillStyle=paint.accent;ctx.font="600 20px system-ui,sans-serif";
- ctx.fillText(date,101,1249);
- const minLinkX=101+ctx.measureText(date).width+24;
- const available=Math.max(0,982-minLinkX);
- let footer=model.cta;
- let size=25;
- while(size>18){
-  ctx.font="750 "+size+"px system-ui,sans-serif";
-  if(ctx.measureText(footer).width<=available)break;
-  size-=1;
- }
- if(ctx.measureText(footer).width>available)footer="koolo.app/fortune";
- ctx.font="750 "+size+"px system-ui,sans-serif";
- ctx.textAlign="right";ctx.fillText(footer,982,1249);ctx.textAlign="left";
+ ctx.textAlign="center";ctx.fillStyle=paint.accent;
+ fitted(ctx,"✦  "+model.modeLabel+"  ✦",540,680,920,25);
+ fitted(ctx,model.title,540,748,936,64,34,800);
+ ctx.fillStyle="#f5f1e9";
+ fitted(ctx,model.chips.length?model.chips.join("  ·  "):invite.symbolic,540,790,930,29,22,600);
+ const detail=model.identity,localized=lang==="zh-TW"||lang==="en";
+ const primary=detail?.core&&localized?detail.core:model.tagline;
+ const behavior=detail?.behavior&&localized?detail.behavior:copy.action;
+ const tension=detail?.tension&&localized?detail.tension:copy.reminder;
+ drawWrapped(ctx,primary,540,835,920,2,30,35);
+ line(ctx,88,892,472,892,paint.line,1.5);line(ctx,608,892,992,892,paint.line,1.5);
+ ctx.fillStyle=paint.accent;ctx.font="24px system-ui,sans-serif";ctx.fillText("✦",540,900);
+ ctx.textAlign="left";
+ section(ctx,copy.headings[1],behavior,918,paint);
+ section(ctx,copy.headings[2],tension,1034,paint);
+ ctx.textAlign="center";ctx.fillStyle=paint.accent;
+ fitted(ctx,challenge.question,540,1180,940,25,20);
+ ctx.fillStyle="#f5f1e9";fitted(ctx,challenge.action,540,1213,940,23,18,400);
+ line(ctx,88,1236,992,1236,paint.line,1.5);
+ ctx.fillStyle=paint.accent;fitted(ctx,model.cta,540,1280,930,27,21);
+ drawFrame(ctx,paint);
  ctx.restore();
  return canvas;
 }
