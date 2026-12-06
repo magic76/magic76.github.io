@@ -8,6 +8,8 @@ test("Fortune explainer links keep their SEO destinations without orphan arrows"
  const home=read("web-spa/src/fortune/HomePage.tsx");
  const css=read("web-spa/src/fortune/unifiedHome.css");
  assert.match(home,/className="fortune-journey-guides"/);
+ assert.ok(home.indexOf('<details className="fortune-journey-other">')<home.indexOf('className="fortune-journey-guides"'));
+ assert.ok(home.indexOf('className="fortune-journey-guides"')>home.indexOf('<DailyProfileManager/>'));
  for(const [route,mode] of [["bazi","bazi"],["numerology","tarot"]]){
   assert.ok(home.includes('<a href="/fortune/'+route+'/"><span>{t("home.'+mode+'")} · {t("home.'+mode+'Desc")}</span><Arrow className="crew-arrow--plain"/></a>'));
  }

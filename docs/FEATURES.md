@@ -25,7 +25,7 @@
 | 遊戲 | `/games`、`/games?mode=voice`、`/games?mode=friend` |
 | 雙 AI 對話 | `/lab/ai-talk` |
 | 即時翻譯 | `/explore/translate` |
-| 命理、故事、研究 | `/fortune`、`/story`、`/research` |
+| 命理、故事、研究 | `/fortune`、`/story`、`/research`；命理首頁以三種命盤入口、每日小卡與最近紀錄為主；每日小卡以既有本機規則計算，不呼叫 Gemini 或 Zoe，舊 `zoe=1` 連結仍可看小卡。分享、計算依據與完整命盤連結收在小卡細節內。正式命盤解說及購買入口不變。 |
 | 帳號、設定及購買支援 | `/account`、`/settings`、`/purchase-info`、`/me/orders` |
 
 [crewNavigation.ts](../web-spa/src/pages/crewNavigation.ts) 是遊戲分類來源：需語音的遊戲歸學習（例如二十問、海龜湯、荒謬新聞、荒謬法庭）；陪伴型遊戲歸聊天，分類依是否必須通話而非是否使用 AI。保留原網址。教材內容與可用語言以 [teacher 模組](../web-spa/src/teacher/) 為準。

@@ -19,7 +19,12 @@ test("Fortune landing prioritizes three approved illustrated methods before hist
  assert.match(src,/readFortuneHistoryPreviews\(30\)/);
  assert.match(src,/fortune-history-row/);
  assert.match(src,/<details className="fortune-journey-daily">/);
- assert.match(src,/<summary>\{t\("landing.todayReflection"\)\}<\/summary>/);
+ assert.match(src,/<summary>\{t\("dailyQuote.personalTitle",\{ns:"home"\}\)\}<\/summary>/);
+ assert.match(src,/list\.slice\(0,1\)/,"one preview; all readings remain in history");
+ assert.doesNotMatch(src,/\/fortune\/live\?from=daily/);
+ const other=src.indexOf('<details className="fortune-journey-other">');
+ assert.ok(other>history&&src.indexOf('className="fortune-journey-guides"')>other);
+ assert.ok(src.indexOf('<ProductDiscoverability product="fortune"/>')>other);
 });
 
 test("mobile reading choices keep uniform visible artwork and accessible daily disclosure",()=>{

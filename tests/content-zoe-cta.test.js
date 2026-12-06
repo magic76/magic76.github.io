@@ -12,7 +12,7 @@ const newTopics=[
  "guide-english-pronunciation","guide-gemini-key-for-ai-practice","research-article"
 ];
 
-test("#46 daily fortune: chat is first, Gemini help is collapsed, and self-link hidden",()=>{
+test("Daily card never mounts the retired Zoe panel; preserved panel retains safe layout",()=>{
  const panel=src("fortune/FortuneZoeReading.tsx"),card=src("fortune/FortuneDailyCard.tsx"),css=src("fortune/dailyCard.css");
  const chat=panel.indexOf('<Link className="fortune-zoe-reading-chat"');
  const help=panel.indexOf('<details className="fortune-zoe-reading-key-more"');
@@ -24,8 +24,7 @@ test("#46 daily fortune: chat is first, Gemini help is collapsed, and self-link 
  assert.match(panel,/<GeminiSetupNotice returnTo=\{returnTo\}/);
  assert.match(panel,/hasKey&&error==="key"&&<GeminiSetupNotice force returnTo=\{returnTo\}/);
  assert.match(panel,/friend\/live\?id=zoe&from=fortune&quote=daily&chart=/);
- assert.match(card,/searchParams\.get\("zoe"\)!=="1"&&<Link className="fortune-daily-zoe"/);
- assert.match(card,/searchParams\.get\("zoe"\)==="1"&&<FortuneZoeReading/);
+ assert.doesNotMatch(card,/fortune-daily-zoe|FortuneZoeReading|generateDailyAi|geminiKey|CrewAI/);
  assert.match(css,/\.fortune-zoe-reading-chat\{[^}]*min-height:44px[^}]*background:#563c91/);
  assert.match(css,/\.fortune-zoe-reading-key-more summary\{[^}]*min-height:44px/);
  assert.match(panel,/prefers-reduced-motion: reduce/);

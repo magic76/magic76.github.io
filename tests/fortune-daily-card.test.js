@@ -214,27 +214,18 @@ test("D9 daily discovery is a real daily action, not an automatic page-view stre
  assert.equal(store.recentDailyExplorations("2026-11-08","numerology",hash).at(-1).completed,true);
  assert.equal(store.recentDailyExplorations("2026-11-08","bazi",hash).at(-1).completed,false);
  const ui=read("web-spa/src/fortune/FortuneDailyCard.tsx");
- assert.match(ui,/setRevealed\(true\)/);
+ assert.match(ui,/onClick=\{finishToday\}/);
+ assert.match(ui,/disabled=\{completed\}/);
  assert.match(ui,/completeDailyExploration\(date,kind,profileHash\)/);
  assert.doesNotMatch(ui,/markDailySeen\(date\)/);
 });
-test("D10 daily flip and illustrated share respect assets and accessibility",()=>{
+test("D10 compact daily card and illustrated share respect assets and accessibility",()=>{
  const css=read("web-spa/src/fortune/dailyCard.css");
- assert.match(css,/rotateY\(180deg\)/);
- const portrait=/\.fortune-daily-portrait\{([^}]+)\}/.exec(css)?.[1]||"";
- const imageCss=/\.fortune-daily-portrait img\{([^}]+)\}/.exec(css)?.[1]||"";
- assert.match(portrait,/border-radius:50%/);
- assert.match(portrait,/overflow:hidden/,"the square artwork must be clipped by its circular container");
- assert.match(imageCss,/object-fit:cover/);
- assert.match(imageCss,/transform:scale\(1\.15\)/);
- assert.match(imageCss,/animation:fortune-daily-float/);
- assert.doesNotMatch(imageCss,/drop-shadow/,"do not draw square artwork shadows past the circle");
- assert.match(portrait,/box-shadow:/,"the outer circular container owns the shadow");
- assert.match(css,/@keyframes fortune-daily-float\{0%,100%\{transform:translateY\(0\) scale\(1\.15\)\}50%\{transform:translateY\(-7px\) scale\(1\.15\)\}\}/,
-  "the animation must retain zoom at both rest and float positions");
- assert.match(css,/@media\(max-width:600px\)[^\n]*\.fortune-daily-portrait\{[^}]*width:108px;height:108px/,
-  "mobile artwork must be circular, not 136x126 oval");
- assert.match(css,/@media\(prefers-reduced-motion:reduce\)[^\n]*\.fortune-daily-portrait img[^}]*animation:none!important/);
+ const ui=read("web-spa/src/fortune/FortuneDailyCard.tsx");
+ assert.doesNotMatch(ui,/fortune-daily-flipper|fortune-daily-face|setRevealed/);
+ assert.match(ui,/className="fortune-daily-summary">[\s\S]*?\{full\.headline\}[\s\S]*?\{full\.theme\}[\s\S]*?\{full\.do\[0\]\}[\s\S]*?\{full\.avoid\}/);
+ assert.match(css,/\.fortune-daily-reveal\{[^}]*min-height:44px/);
+ assert.match(css,/\.fortune-daily-reveal:focus-visible/);
  const artPattern=/^\/fortune\/daily\/art\/daily-(peers|resources|expression|responsibility|learning)-([123])\.webp$/;
  const num=getCard(onDate("numerology","2026-11-08"));
  const baziCard=getCard(onDate("bazi","2026-11-08",profile,{bazi,lunar:fakeSolar}));
@@ -333,54 +324,26 @@ test("D11 direct Fortune URL keeps stable hooks across lazy locale and saved cha
  assert.match(component,/const clientReady=useClientReady\(\)/);
  assert.match(component,/if\(!clientReady\|\|!ready\|\|!profile\?\.birthDate\)return null/,"daily chart generation must wait for hydration");
  const hooks=[...component.matchAll(/\buse(?:Effect|Memo|Ref|State|ClientReady|RouteNamespace|LocalDay)\s*\(/g)];
- assert.ok(hooks.length>=15,"expected daily card hook calls to be covered");
+ assert.ok(hooks.length>=10,"expected remaining daily card hook calls to be covered");
  for(const hook of hooks){
   assert.ok(hook.index<firstReturn,"Hook "+hook[0]+" must not be conditional on namespace/profile readiness");
  }
- assert.match(component,/if\(!clientReady\|\|!ready\|\|!profile\?\.birthDate\)return;\s*if\(revealed\)/,
-  "focus effect must remain mounted even when profile or locale is unavailable");
+ assert.match(component,/setCompleted\(Boolean\(profileHash&&isDailyCompleted\(date,kind,profileHash\)\)\)/,"completion tracks selected day and chart");
  const home=read("web-spa/src/fortune/HomePage.tsx");
  assert.match(home,/<FortuneDailyCard chartHash=\{chartHash\}\/>/,"saved chart must open a prominent, matching daily card");
  assert.match(home,/!hasDaily&&<details className="fortune-journey-daily">/,
   "old collapsible presentation remains only for a visitor without a saved chart");
 });
 
-test("D12 daily fortune offers one safe, profile-bound Zoe interpretation route matching home",()=>{
+test("D12 daily fortune is local-only, even for old Zoe deep links, while chart navigation remains",()=>{
  const source=read("web-spa/src/fortune/FortuneDailyCard.tsx");
  const home=read("web-spa/src/pages/DailyTopicCards.tsx");
- const fullStart=source.indexOf("{full?<>"),fullEnd=source.indexOf('</>:<p role="status"',fullStart);
- assert.ok(fullStart>0&&fullEnd>fullStart,"Zoe link must be in the successful-card branch");
- const full=source.slice(fullStart,fullEnd);
- const links=[...full.matchAll(/<Link className="fortune-daily-zoe"[^>]*>[^<]*<\/Link>/g)];
- assert.equal(links.length,1,"only one Zoe action on a full card");
- const zoe=links[0][0];
- assert.match(full,/\{\/\^\[a-f0-9\]\{64\}\$\/\.test\(profileHash\)&&searchParams\.get\("zoe"\)!=="1"&&<Link className="fortune-daily-zoe"/,
-  "the action needs a valid hash and must disappear while Zoe reading is open");
- assert.match(zoe,/to=\{"\/fortune\?daily=1&chart="\+profileHash\+"&kind="\+kind\+"&zoe=1"\}/);
+ assert.doesNotMatch(source,/FortuneZoeReading|generateDailyAi|generateGeminiReading|geminiKey|CrewAI|aiText|readCachedDaily\([^)]*\)\?\.ai|searchParams\.get\("zoe"\)|\/friend\/live/);
+ assert.match(source,/buildDailyCard\(\{kind,profile,localDate:date,lang:locale\}\)/);
+ assert.match(source,/const full=card&&!"?\("status" in card\)\?card:null/);
+ assert.match(source,/<details className="fortune-daily-details">[\s\S]*?<FortuneReturnTomorrow card=\{full\}\/>[\s\S]*?to=\{full\.deepLink\}[\s\S]*?<\/details>/);
  assert.doesNotMatch(home,/chatHref|dailyQuote\.chatRead|&zoe=1/);
  assert.match(home,/fortuneHref=isPersonal\?"\/fortune\?daily=1&chart="\+personal!\.hash\+"&kind="\+personal!\.kind/);
- assert.match(zoe,/\{t\("dailyQuote\.chatRead",\{ns:"home"\}\)\}/,"reuse the home locale key");
- const sceneEnd=full.indexOf('</div>\n   {',full.indexOf('className="fortune-daily-scene"'));
- const linkAt=full.indexOf('<Link className="fortune-daily-zoe"');
- const weekAt=full.indexOf('className="fortune-daily-week"');
- assert.ok(sceneEnd>=0&&linkAt>sceneEnd&&linkAt<weekAt,"Zoe follows the flipper, before the weekly markers");
- assert.equal(full.slice(0,linkAt).includes('revealed&&<div className="fortune-daily-extras"'),false,
-  "Zoe must be available without flipping");
- assert.match(full,/searchParams\.get\("zoe"\)==="1"&&<FortuneZoeReading/);
- assert.ok(full.indexOf('FortuneZoeReading')>linkAt&&full.indexOf('FortuneZoeReading')<weekAt);
- const empty=source.slice(source.indexOf('if(!clientReady||!ready)return'),fullStart);
- assert.doesNotMatch(empty,/\/friend\/live|FortuneZoeReading/);
- assert.doesNotMatch(zoe,/onClick|sendMessage|setDraft|localStorage|fetch\s*\(|trackUsageEvent|useEffect/,
-  "navigation only: no send, draft changes, storage writes, API or analytics");
- const css=read("web-spa/src/fortune/dailyCard.css");
- const rule=css.match(/\.fortune-daily-zoe\{([^}]*)\}/);
- assert.ok(rule,"dedicated action styling");
- assert.match(rule[1],/min-height:44px/);
- const font=rule[1].match(/font-size:([\d.]+)px/);
- assert.ok(font&&Number(font[1])>=12,"legible label >=12px");
- assert.match(rule[1],/white-space:normal/);
- assert.match(rule[1],/overflow-wrap:anywhere/);
- assert.match(css,/\.fortune-daily-zoe:focus-visible\{[^}]*outline:/);
 });
 
 test("branch interactions affect actual advice and local rules remain deterministic",()=>{
@@ -436,11 +399,12 @@ test("local fortune copy composition produces at least 150 distinct full-card co
  assert.ok(variants.size>=150,"Expected at least 150 distinct complete copy combinations, got "+variants.size);
 });
 
-test("daily collectible grows with its content rather than a fixed-height mobile card",()=>{
+test("daily summary grows with its content and extra actions are collapsed",()=>{
  const css=read("web-spa/src/fortune/dailyCard.css");
- assert.match(css,/\.fortune-daily-flipper\{[^}]*display:grid/);
- assert.doesNotMatch(css,/\.fortune-daily-flipper\{[^}]*\bheight:\d/);
- assert.match(css,/\.fortune-daily-face\{[^}]*grid-area:1\/1/);
- assert.match(css,/\.fortune-daily-face\[aria-hidden="true"\]\{pointer-events:none/);
- assert.match(css,/\.fortune-daily-back-button\{[^}]*min-height:44px/);
+ const ui=read("web-spa/src/fortune/FortuneDailyCard.tsx");
+ assert.match(css,/\.fortune-daily-summary\{[^}]*display:grid[^}]*min-width:0/);
+ assert.doesNotMatch(css,/\.fortune-daily-summary\{[^}]*\bheight:\d/);
+ assert.match(css,/\.fortune-daily-summary h2\{[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/\.fortune-daily-details>summary\{[^}]*min-height:44px/);
+ assert.match(ui,/<details className="fortune-daily-details">/);
 });
