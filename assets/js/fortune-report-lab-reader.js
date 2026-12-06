@@ -212,7 +212,9 @@ function buildExtendedPage(row,i,total,facts,rows){
  top.append(previewEl("span","",dark?"KOOLO FORTUNE":n+" / "+row[0]),previewEl("span","",facts?"PERSONAL EDITION":"DEMO EDITION"));page.appendChild(top);
  if(dark){
   var orbit=previewEl("div","orbit");orbit.appendChild(previewEl("b","",mode==="tarot"?"◇":mode==="vedic"?"✺":i===0?"命":"心"));page.appendChild(orbit);
-  var title=previewEl("div","cover-title");title.append(previewEl("small","",row[2]),previewEl("h2","",row[1]),previewEl("p","",row[3]),previewEl("p","",row[4]));page.appendChild(title);
+  var title=previewEl("div","cover-title");title.appendChild(previewEl("small","",row[2]));
+  if(i!==total-1||row[1]!=="封底")title.appendChild(previewEl("h2","",row[1]));
+  title.append(previewEl("p","",row[3]),previewEl("p","",row[4]));page.appendChild(title);
  }else{
   page.append(previewEl("h2","",row[1]),previewEl("p","section-lead",row[2]));
   if(i===3&&row[5]!=="noChart")appendBookChart(page,fiveElementsChart(facts));
@@ -304,7 +306,7 @@ function jumpExtendedPage(){
    if(page>=22&&page<=26){var y=f.annual[page-22];title=y.year+" 年 · 流年解析";lead=y.ganZhi+(y.stemTenGod?" · "+y.stemTenGod:"")+(y.luckPillar?" · 大運 "+y.luckPillar:"")}
    rows.push([label[0],title,lead,c["p"+String(page).padStart(2,"0")],extra]);
   });
-  rows.push(["封底","一本可以重新翻閱的書","KOOLO FORTUNE","命盤提供線索，生活給出答案。","專屬一生命書"]);return rows;
+  rows.push(["封底","封底","KOOLO FORTUNE","命盤提供線索，生活給出答案。","專屬一生命書"]);return rows;
  }
  function personalModeRows(x){
   var f=x.facts,mode=f.mode,tarot=mode==="tarot",template=tarot?tarotSampleRows():vedicSampleRows();
