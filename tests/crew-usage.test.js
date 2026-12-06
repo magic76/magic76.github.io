@@ -496,3 +496,28 @@ test("legacy distribution errors are isolated from the other historical series",
  const {legacyVoiceFrequency}=compile("functions/api/usage/report.ts",async(_url,options)=>options.body.includes("guest_trial_voice_exchange")?Response.json({data:[]}):new Response(null,{status:503}));
  assert.deepEqual(await legacyVoiceFrequency({},"timestamp >= NOW() - INTERVAL '7' DAY"),{teacherFriend:null,guestVoice:[0,0,0,0,0]});
 });
+
+
+test("paid commerce SQL groups and orders by its selected time alias and isolates upstream failure",async()=>{
+ const env={CREW_USAGE_ACCOUNT_ID:"1".repeat(32),CREW_USAGE_SQL_TOKEN:"test",KOOLO_ADMIN_EMAILS:"admin@example.com",CREW_AUTH_DB:{prepare:()=>({bind:()=>({first:async()=>({email:"admin@example.com"})})})}};
+ for(const paidStatus of [200,422]){
+  let paidQueries=0;
+  const {onRequestGet}=compile("functions/api/usage/report.ts",async(_url,options)=>{
+   const query=options.body;
+   if(query.includes("blob7 AS orderNo")){
+    paidQueries++;
+    assert.match(query,/GROUP BY at, event, mode, orderNo, audience, amountTwd ORDER BY at DESC LIMIT 500$/);
+    if(paidStatus!==200)return new Response(null,{status:paidStatus});
+    return Response.json({data:[{at:"2026-12-06T00:00:00Z",event:"fortune_paid_payment_success",mode:"tarot",orderNo:"KP0"+"A".repeat(25),audience:"admin_test",amountTwd:10,count:1}]});
+   }
+   return Response.json({data:query.startsWith("SELECT formatDateTime")&&query.includes("AS detail")?[{day:"2026-12-06",event:"app_opened",detail:"",count:3,users:2}]:[]});
+  });
+  const response=await onRequestGet({request:new Request("https://koolo.app/api/usage/report?days=30",{headers:{Cookie:"__Host-crew_session="+"A".repeat(43)}}),env});
+  assert.equal(response.status,200);
+  const report=await response.json();
+  assert.equal(paidQueries,1);
+  assert.equal(report.rows[0].count,3);
+  if(paidStatus===200)assert.deepEqual(report.paidEvents,[{at:"2026-12-06T00:00:00Z",event:"fortune_paid_payment_success",mode:"tarot",orderNo:"KP0"+"A".repeat(25),audience:"admin_test",amountTwd:10,count:1}]);
+  else assert.equal(report.paidEvents,null);
+ }
+});
