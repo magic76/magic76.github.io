@@ -3,9 +3,10 @@
 ## Current implementation
 The interface offers **18 language choices**. This is a progressive localization beta, **not 18 fully translated products**. The native UI selection and user-selected teaching / chat language remain independent.
 
+- `zh-CN`: Simplified Chinese UI catalogs, selectable Beta; keep noindex until full route and native-language review.
 - `zh-TW` and `en`: existing full UI dictionaries and published SSG with indexable metadata.
 - `ja`, `es`, `pt-BR`, `id`: translated global navigation + homepage, English fallback for incomplete product views. SEO priority but **not yet indexable**.
-- `fr`, `de`, `ko`, `vi`, `th`, `hi`, `ar`, `ru`, `it`, `tr`, `nl`, `zh-CN`: experimental language preferences; currently English UI fallback.
+- `fr`, `de`, `ko`, `vi`, `th`, `hi`, `ar`, `ru`, `it`, `tr`, `nl`: experimental language preferences; currently English UI fallback.
 
 Canonical locale registry: `config/ui-locales.json`. Do not change `stage` from `priority` to `published` without publishing equivalent localized content.
 

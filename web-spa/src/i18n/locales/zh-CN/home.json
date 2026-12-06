@@ -1,0 +1,793 @@
+{
+  "creatureLab": {
+    "discover": "聊天养出你的奇幻宠物",
+    "intro": "和 AI 朋友聊天、练习语言，累积能量孵蛋、升级，看看会养出什么！",
+    "egg": "继续孵蛋",
+    "care": "继续照顾{{name}}",
+    "needed": "下一阶段还差 {{energy}} 点能量",
+    "hatch": "蛋准备好了，去看看会孵出什么。",
+    "evolve": "能量集满了，牠可以进化了。",
+    "memory": "今天陪牠做个小选择，留下一段回忆。",
+    "species": {
+      "moonfox": "月狐",
+      "stardragon": "星龙",
+      "flowerfairy": "花妖精",
+      "cat": "小猫咪",
+      "snowbunny": "雪兔",
+      "redpanda": "小熊猫",
+      "dolphin": "海豚",
+      "phoenix": "凤凰"
+    }
+  },
+  "eyebrow": "YOUR Koolo SPACE",
+  "headline": "和 Koolo 朋友聊聊吧",
+  "intro": "和有个性的 AI 朋友聊天、玩游戏，也可以学语言、一起听故事。",
+  "continue": "继续上次",
+  "localOnly": "保存在这台设备",
+  "explore": "探索 Koolo",
+  "start": "选一件事开始",
+  "product": {
+    "teacher": "语言与口语",
+    "play": "与 Koolo 朋友玩游戏",
+    "story": "故事与陪读",
+    "fortune": "探索命盘"
+  },
+  "setup": {
+    "title": "Gemini API Key 可以免费创建",
+    "cta": "查看免费申请步骤",
+    "verify": "Gemini Key 尚未验证",
+    "verifyDesc": "验证后即可确认 Key 是否正常使用。",
+    "shortDesc": "用完免费体验后，可设置自己的 Key 继续聊天。"
+  },
+  "android": "把整个 Koolo 装进手机",
+  "androidApp": {
+    "name": "Koolo：AI 朋友与外语对话",
+    "description": "和 AI 朋友聊天、练习外语、一起玩游戏、读故事，还有更多有趣的 AI 体验。一个 App，随时随地都能探索。"
+  },
+  "briefing": {
+    "heading": "每日研发情报",
+    "today": "今天值得研究什么？",
+    "summary": "每一天，精选值得深入的 AI 研究与实作方向。",
+    "read": "查看研究报告",
+    "readingList": "我的阅读清单",
+    "report": "报告入口",
+    "loading": "读取最新一期…"
+  },
+  "recent": {
+    "teacher": "口语练习",
+    "story": "交互故事",
+    "fortune": "命盘探索",
+    "fallback": "回到上次的进度",
+    "reader": "继续阅读第 {{page}} 页",
+    "physical": "继续实体书陪读",
+    "book": "我的故事",
+    "bazi": "八字解读",
+    "tarot": "塔罗生命灵数",
+    "vedic": "印度星盘",
+    "play": "再次打开游戏，开始新的一局",
+    "friend": "和 Koolo 朋友再聊聊",
+    "friendDesc": "回到这位朋友的对话入口",
+    "fortuneResume": "继续查看命盘结果"
+  },
+  "resume": {
+    "friend": "继续和 {{name}} 聊",
+    "lastLine": "{{name}}：{{line}}",
+    "game": "继续上一局 1A2B",
+    "gameDesc": "{{digits}} 位数・已猜 {{count}} 次"
+  },
+  "actions": {
+    "label": "快速开始",
+    "chat": "找朋友聊天",
+    "chatDesc": "认识 Koolo 朋友",
+    "play": "开始玩游戏",
+    "playDesc": "和 AI 朋友来一局"
+  },
+  "gamePick": {
+    "label": "推荐游戏",
+    "title": "来玩一局 1A2B 猜数字",
+    "desc": "不用 Gemini Key，打字就能玩。想练外语也能打开语音。",
+    "cta": "立即试玩"
+  },
+  "portal": {
+    "headingLead": "想聊就聊。",
+    "headingAccent": "想玩就玩。",
+    "description": "和 AI 朋友聊天、一起玩游戏、练语言、说故事。选一件想做的事，就从这里开始。",
+    "start": "开始{{mode}}",
+    "explore": "看看还能做什么",
+    "tap": "点击进入"
+  },
+  "layout2": {
+    "title": "和 {{name}} 玩著学语言",
+    "action": "跟 {{name}} 说第一句",
+    "description": "不用准备话题，打个招呼就开始。",
+    "voice": "改用语音聊天",
+    "more": "还想做些别的？",
+    "resumeTitle": "继续和 {{name}} 聊",
+    "previewLabel": "上次聊到：",
+    "resumeAction": "继续语音聊天",
+    "chatTitle": "先说声嗨",
+    "chatDescription": "和 AI 朋友聊聊，看会聊出什么。",
+    "previewHidden": "上一则消息已隐藏",
+    "showPreview": "显示上一句",
+    "hidePreview": "隐藏上一句"
+  },
+  "world": {
+    "freeAllowance": {
+      "full": "免注册・文字每天 {{count}} 则、语音 {{minutes}} 分钟，明天再来又有",
+      "memberDaily": "会员每日 {{count}} 则文字・语音剩余 {{minutes}} 分钟",
+      "memberTextOnly": "会员每日 {{count}} 则文字",
+      "textOnly": "免注册・文字每天 {{count}} 则，明天再来又有",
+      "voiceUsed": "今天语音额度已用完・文字每天 {{count}} 则，明天再来又有",
+      "voiceMinutes": "剩余免费语音约 {{minutes}} 分钟",
+      "voiceExhausted": "今日免费语音额度已用完",
+      "voiceCheck": "免费语音额度以实际验证为准"
+    },
+    "practiceLang": {
+      "label": "练习语言：",
+      "aria": "选择聊天与语音的练习语言"
+    },
+    "modes": {
+      "chat": {
+        "lead": "AI 不只会聊天，",
+        "before": "还可以一起",
+        "accent": "玩！",
+        "after": "",
+        "description": "不必想好话题，也不用急著有答案。\n认识一位 AI 朋友，让对话自然发生。",
+        "cta": "遇见你的 AI 朋友"
+      },
+      "learn": {
+        "lead": "让每一句话，",
+        "before": "带你",
+        "accent": "Further.",
+        "after": "",
+        "description": "从不敢开口，到自然聊下去。\n让 AI 伙伴陪你练习新的语言。",
+        "cta": "开始今天的口语课"
+      },
+      "fortune": {
+        "lead": "换个角度，",
+        "before": "让星星",
+        "accent": "Whisper.",
+        "after": "",
+        "description": "给今天一点好奇，也给自己新的视角。\n和 AI 伙伴一起，看看今日运势。",
+        "cta": "输入生日，看你的生命灵数"
+      },
+      "play": {
+        "lead": "你的下一步，",
+        "before": "让我",
+        "accent": "Guess.",
+        "after": "",
+        "description": "猜一个数字，接一个挑战。\n有来有往，才是一起玩的乐趣。",
+        "cta": "直接开一局 1A2B"
+      }
+    },
+    "bridge": "世界里的故事，正在发生",
+    "explore": "还有更多，等你探索。",
+    "possibilities": "每个角落都有新可能",
+    "fortuneTitle": "换个角度，认识自己",
+    "fortuneDescription": "探索命盘，让 AI 朋友陪你解读。",
+    "timelineTitle": "每一段人生，都有另一页",
+    "timelineDescription": "走进不同人物与年纪，听见不一样的故事。",
+    "chatHeading": "和 Zoe 语音聊聊",
+    "chatSubtitle": "不用注册，现在就能免费聊 5 分钟",
+    "chatStart": "开始免费聊天",
+    "chatWithZoe": "和 Zoe 语音聊聊",
+    "chatNeutral": "和 Zoe 语音聊聊",
+    "chatTrial": "和 Zoe 语音聊聊",
+    "teacherTrial": "免费上一堂 5 分钟口语课",
+    "preparing": "准备中…",
+    "chatTrialWith": "和 {{name}} 语音聊天",
+    "chatNeutralWith": "和 {{name}} 语音聊天",
+    "chatStableWith": "和 {{name}} 语音聊天",
+    "chatWithFriend": "和 {{name}} 语音聊天",
+    "shortsFallback": "问问这张照片的故事",
+    "game1a2b": "直接开一局 1A2B",
+    "gameConnect4": "直接玩四子棋",
+    "gameReversi": "直接玩黑白棋",
+    "chatExhausted": "设置免费 Key，继续聊",
+    "quickPicks": "或先挑一位",
+    "noVoice": "不想开口？先玩 1A2B",
+    "tilesLabel": "选择想玩的体验",
+    "tiles": {
+      "chat": {
+        "name": "聊天",
+        "sub": "和 Zoe 聊聊"
+      },
+      "teacher": {
+        "name": "老师",
+        "sub": "练外语"
+      },
+      "fortune": {
+        "name": "算命",
+        "sub": "今日运势"
+      },
+      "play": {
+        "name": "游戏",
+        "sub": "1A2B"
+      }
+    },
+    "intro": "聊天、学语言、算命、玩游戏。和 AI 一起。",
+    "discovery": {
+      "intro": "你知道 Koolo 还能做什么吗？",
+      "item0": "和 AI 玩猜数字、五子棋",
+      "item1": "拍下物品，让它活过来说话",
+      "item3": "边玩边练习英文与其他语言",
+      "item4": "和 AI 一起创造自己的故事"
+    }
+  },
+  "playHub": {
+    "discovery": {
+      "backLearn": "返回学习",
+      "backFriends": "返回朋友",
+      "speaking": "趣味口语",
+      "friends": "和朋友一起玩",
+      "voiceIntro": "透过 AI 语音交互练习表达。",
+      "friendsIntro": "不用打开语音也能玩；想聊天时再打开语音陪玩。",
+      "find": "选择游戏",
+      "resume": "再玩上次的游戏",
+      "categories": "游戏分类",
+      "all": "全部",
+      "independent": "可独立游玩",
+      "search": "搜索游戏",
+      "searchPlaceholder": "搜索游戏名称或玩法",
+      "count": "找到 {{count}} 款游戏",
+      "typingTag": "打字练习 · 可开 AI 猜词",
+      "dailyTag": "免费游玩 · 每日同题",
+      "optionalTag": "免费玩 · 语音陪玩可选",
+      "liveTag": "Live 语音 · 文字或语音插话",
+      "empty": "没有找到符合的游戏",
+      "emptyHint": "换个关键字，或查看全部游戏。",
+      "clear": "清除搜索",
+      "showAll": "显示全部游戏"
+    },
+    "back": "首页",
+    "heading": "今天和朋友玩什么？",
+    "intro": "选一位 Koolo 朋友，一起下棋、猜数字、玩文字游戏，或用语音解谜。",
+    "voiceRequired": "AI 语音",
+    "offlineOptional": "脱机可玩 · 语音选用",
+    "games": {
+      "number-bomb": {
+        "title": "终极密码",
+        "desc": "你来猜数字，AI 朋友当主持人公布提示。"
+      },
+      "memory": {
+        "title": "翻牌记忆",
+        "desc": "翻牌找相同图案，挑战朋友的记忆力。"
+      },
+      "nonsense": {
+        "title": "荒谬新闻直播",
+        "desc": "AI 主播与现场记者即兴播报，可旁听或插话。"
+      },
+      "crazy-court": {
+        "title": "荒谬法庭",
+        "desc": "选择立场、提出证据，AI 法官与双方律师即兴辩论。"
+      },
+      "friend-gomoku": {
+        "title": "五子棋",
+        "desc": "经典五连接对决"
+      },
+      "connect4": {
+        "title": "四子棋",
+        "desc": "放下棋子，抢先连成四颗"
+      },
+      "twenty-questions": {
+        "title": "20 Questions",
+        "desc": "用 20 次提问猜出秘密"
+      },
+      "reversi": {
+        "title": "黑白棋",
+        "desc": "翻转棋子，逆转局势"
+      },
+      "mystery": {
+        "title": "海龟汤",
+        "desc": "问对问题，揭开故事真相"
+      },
+      "1a2b": {
+        "title": "1A2B 猜数字",
+        "desc": "破解不重复的数字密码"
+      },
+      "taboo": {
+        "title": "Taboo 描述猜词",
+        "desc": "避开禁用字，用描述猜答案"
+      }
+    },
+    "allGames": "全部游戏",
+    "yourFriend": "你的 Koolo 朋友",
+    "changeFriend": "更换朋友",
+    "mini": {
+      "courtTitle": "荒谬法庭",
+      "tabooDescChinese": "用中文描述让 AI 猜题。",
+      "tabooDescEnglish": "用英文描述让 AI 猜题。",
+      "tabooDescNoKey": "免 Key 描述练习；AI 猜词需要 Gemini Key。",
+      "courtDesc": "和 AI 朋友辩论荒谬案件。",
+      "numberDesc": "数字不重复，靠 A 与 B 的线索找出答案。",
+      "friendSelect": "对话角色",
+      "switchNote": "切换朋友将重新开始这局游戏；打开设置本身不影响语音连接。",
+      "voiceRegion": "朋友语音",
+      "voiceSettings": "语音设置",
+      "modeDirect": "直接猜词",
+      "modeCourt": "法庭语音（选用）",
+      "modeCompanion": "语音陪玩（选用）",
+      "statusSpeaking": "朋友正在说话",
+      "statusDescribe": "正在听你描述",
+      "statusListening": "正在听你说",
+      "statusConnecting": "语音连接中",
+      "hintTyping": "打字也能玩，不必开麦克风",
+      "hintTabooNoKey": "免 Key 文字练习；AI 猜词需 Key",
+      "hintNoKey": "无 Key 也能文字玩",
+      "interrupt": "换我说 · 打断朋友",
+      "startVoice": "打开与 {{name}} 的语音",
+      "keyLink": "要打开 Live 语音？先到设置填入 Gemini Key（选用）",
+      "voiceError": "{{status}}，可改用文字继续游戏。",
+      "noteDirectKey": "描述一次，AI 朋友直接猜一次；分数由规则判定。",
+      "noteDirectNoKey": "免 Key 时仅供自评练习，不会模拟 AI 猜词。",
+      "noteLive": "Live 只处理语音与角色回复；分数由脱机规则决定，不写入朋友聊天纪录。"
+    },
+    "eyebrow": "Koolo 游戏",
+    "voiceDock": {
+      "expand": "展开语音面板",
+      "collapse": "收合语音面板"
+    },
+    "gomoku": {
+      "eyebrow": "Koolo 游戏 · 五子棋",
+      "intro": "和电脑对手下五子棋，想聊天时随时打开 Koolo 朋友的语音陪玩。"
+    }
+  },
+  "timeline": {
+    "title": "{{name}} 的人生时光机",
+    "intro": "三段不同的人生，每人十二个阶段。选择人物，滑动探索。",
+    "compare": "同一问题，看看 {{name}} 不同年纪的答案",
+    "chooseLife": "选择人生角色",
+    "photographer": "摄影师",
+    "music": "音乐与声音",
+    "travel": "旅行与文化",
+    "selectAge": "选择 {{name}} 的年龄",
+    "years": "岁",
+    "chapter": "{{name}} 的人生篇章",
+    "talk": "和 {{age}} 岁的 {{name}} 聊聊",
+    "photos": "{{name}} 的人生照片",
+    "previous": "前一个年龄",
+    "next": "下一个年龄",
+    "swipe": "左右滑动，穿越时间",
+    "now": "这个年纪正在经历",
+    "jump": "快速跳到其他年龄",
+    "conversation": "对话语言",
+    "level": "没有 Gemini Key 也可尝试 5 分钟免费语音，依试用额度与供应情况开放。",
+    "scrapbook": "人生相册",
+    "memories": "你和 {{name}} 的重要回忆",
+    "clearAll": "清除全部",
+    "delete": "删除",
+    "locked": "尚未经历的章节",
+    "topics": "可以聊的话题",
+    "people": "身边的重要人物",
+    "eraChild": "童年",
+    "eraTeens": "青春",
+    "eraYoung": "青年",
+    "eraAdult": "成年",
+    "eraLater": "晚年",
+    "age7": "童年",
+    "age10": "小探索家",
+    "age13": "寻找自己",
+    "age16": "青春",
+    "age19": "离乡",
+    "age22": "找方向",
+    "age25": "探索",
+    "age35": "平衡",
+    "age40": "转折",
+    "age50": "传承",
+    "age55": "新篇章",
+    "age70": "回望",
+    "compareBack": "返回人生时间轴",
+    "compareTitle": "同一个人，十二种人生视角",
+    "compareIntro": "比较虚构人物在不同年纪的心声与经历；内容来自 Life Book，不是过往对话纪录。",
+    "compareOptions": "人生对照选项",
+    "chooseQuestion": "选择比较主题",
+    "chooseAges": "完整 12 个年龄，任选 2～4 个比较",
+    "agePerspectives": "年龄对照结果",
+    "copyCompare": "拷贝对照内容",
+    "copyDone": "对照内容已拷贝。",
+    "copyFailed": "目前无法拷贝，可直接分享网址列链接。",
+    "exploreLife": "继续探索 {{name}} 的人生",
+    "maxFour": "一次最多比较四个年龄。",
+    "character": "选择人物",
+    "inConversation": "对话中",
+    "ready": "准备开始",
+    "fiction": "虚构角色人生，不是真实的未来预测。",
+    "remember": "{{name}} 此时能记得",
+    "myTurn": "换我说",
+    "you": "你",
+    "thisConversation": "本次对话",
+    "saved": "已保存",
+    "saveMemory": "存为人生回忆",
+    "memorySaved": "回忆已保存；重新进入此年龄或较大的年龄会读取。",
+    "memoryDisabled": "记忆已关闭或内容太短。",
+    "memoryCaption": "只有主动保存的话语才会成为人生回忆。",
+    "photoAlt": "{{name}} {{age}} 岁的照片",
+    "compareAction": "问一题，比较各年龄",
+    "liveContext": "探索 · 人生时光机"
+  },
+  "shorts": {
+    "heading": "今天 Koolo 朋友发生什么事？",
+    "intro": "每天一张照片、一句自然外语。不想聊天，也可以只看看。",
+    "noteDaily": "虚构 AI 朋友的生活动态；照片与剧情由 Koolo 创作。",
+    "noteDemo": "这是示范内容：目前使用范例故事与第三方示意照片，尚未激活每天 AI 生图。",
+    "loading": "正在加载朋友动态…",
+    "feedError": "动态暂时无法加载，请再试一次。",
+    "retry": "重试",
+    "moments": "朋友生活动态",
+    "stories": "则故事",
+    "demoLabel": "英文示范",
+    "updates": "故事续集",
+    "updatesHeading": "你聊过的故事，有新进展",
+    "updatesIntro": "这些是你曾经聊过的公开故事，后来发布的新进展。",
+    "followUp": "{{name}} 的后续",
+    "ask": "问 {{name}} 怎么回事",
+    "ongoing": "连载故事",
+    "part": "第 {{part}}／{{total}} 集",
+    "previous": "前情提要",
+    "startConversation": "挑一句聊聊",
+    "curious": "想问 {{name}} 什么？",
+    "like": "喜欢",
+    "translation": "翻译",
+    "showTranslation": "看中文翻译",
+    "hideTranslation": "收起翻译",
+    "loadingShort": "加载中…",
+    "more": "加载更多动态",
+    "loadingMore": "正在加载更多动态…",
+    "progress": "往下滑看更多 · {{count}} / {{total}}",
+    "retryMore": "重新加载动态",
+    "replyKeyboard": "你喜欢安静的键盘，还是有喀哒声的？",
+    "replyZipper": "你的拉链也卡过吗？你怎么解开的？",
+    "replyEveryday": "这让你想到自己遇过的哪件事？",
+    "hooksDetails": "怎么回事？",
+    "hooksFeelings": "你现在怎么想？",
+    "hooksNext": "后来呢？",
+    "chatThis": "跟 {{name}} 聊这张",
+    "startVoiceHint": "点一下开始通话，{{name}} 就会先聊这张照片。",
+    "photoTopics": {
+      "repair": {
+        "first": "你怎么找到问题的？",
+        "second": "最后修好了吗？"
+      },
+      "home": {
+        "first": "怎么想到这个改法？",
+        "second": "改完真的有差吗？"
+      },
+      "craft": {
+        "first": "做的时候顺利吗？",
+        "second": "最难的是哪一步？"
+      },
+      "food": {
+        "first": "这次味道怎么样？",
+        "second": "下次还想再试吗？"
+      },
+      "travel": {
+        "first": "路上最意外的是什么？",
+        "second": "这趟后来还顺利吗？"
+      },
+      "sport": {
+        "first": "这次练得怎么样？",
+        "second": "哪个动作最难？"
+      },
+      "nature": {
+        "first": "怎么注意到这一幕的？",
+        "second": "当时是什么感觉？"
+      },
+      "find": {
+        "first": "最后在哪里找到的？",
+        "second": "找的时候有著急吗？"
+      }
+    }
+  },
+  "sectionExplore": {
+    "title": "探索",
+    "intro": "每天看点新鲜的，也可以玩一局游戏。",
+    "destinations": "探索功能",
+    "fortune": {
+      "title": "命理探索",
+      "desc": "看今天的运势，或打开你的命盘。"
+    },
+    "timeline": {
+      "title": "人生时光机",
+      "desc": "遇见角色在不同年纪的生活与选择。"
+    },
+    "games": {
+      "title": "交互游戏",
+      "desc": "玩一局猜数字或海龟汤。"
+    },
+    "story": {
+      "title": "交互故事",
+      "desc": "创作、阅读并探索角色的故事。"
+    },
+    "research": {
+      "title": "研究情报",
+      "desc": "阅读最新 AI 研究与工具消息。"
+    },
+    "circle": {
+      "title": "交流圈",
+      "desc": "分享、交换与社区交流。"
+    },
+    "souls": {
+      "title": "让照片开口语话",
+      "desc": "拍下物品或人物，替它选个性，再和它聊天。"
+    }
+  },
+  "sectionHubs": {
+    "more": "更多入口",
+    "chat": {
+      "title": "和朋友聊聊",
+      "intro": "不是上课，而是从朋友的生活、你的好奇心开始对话。",
+      "hero": {
+        "title": "找一位 Koolo Friend",
+        "desc": "认识 16 位不同个性的朋友，选择你想说的语言。",
+        "tag": "自然聊天"
+      },
+      "items": {
+        "shorts": {
+          "title": "朋友动态 Shorts",
+          "desc": "先看看今天发生什么，再决定要不要聊天。"
+        },
+        "games": {
+          "title": "和朋友玩游戏",
+          "desc": "用交互游戏找话题，不必先想好要说什么。"
+        },
+        "memory": {
+          "title": "朋友话题与记忆",
+          "desc": "管理朋友记住的话题与隐私设置。"
+        }
+      },
+      "meetFriends": "认识 Koolo Friends",
+      "allFriends": "查看全部",
+      "friendTitles": {
+        "zoe": "机智吐槽",
+        "noah": "安静倾听",
+        "iris": "艺术脑洞",
+        "max": "户外行动派",
+        "yuna": "慢熟疗愈",
+        "felix": "好奇辩论"
+      },
+      "previous": "上一位朋友",
+      "next": "下一位朋友",
+      "chatWith": "和 {{name}} 聊聊",
+      "friendBios": {
+        "zoe": "今天有什么事，让你忍不住想吐槽？",
+        "noah": "今天有哪一刻，你想找个人说说？",
+        "iris": "最近看过哪个画面，让你一直记著？",
+        "max": "如果现在就出门，你想往哪里走？",
+        "yuna": "今天有什么小事，让你放松了一点？",
+        "felix": "最近有什么事，让你改变了想法？"
+      }
+    },
+    "learn": {
+      "title": "想练外语，找老师",
+      "intro": "有明确的学习目标时，再由老师带你练习、回顾和进步。",
+      "hero": {
+        "title": "开始口语练习",
+        "desc": "选择你的 Koolo Teacher，直接进入自然语音练习。",
+        "tag": "语音学习"
+      },
+      "items": {
+        "center": {
+          "title": "学习中心",
+          "desc": "接续进度、单字、课程与发音练习。"
+        },
+        "scenarios": {
+          "title": "情境课程",
+          "desc": "依照生活场景完成外语对话。"
+        },
+        "textbook": {
+          "title": "拍教材一起读",
+          "desc": "使用课本、讲义和图片练习。"
+        },
+        "pronunciation": {
+          "title": "发音训练",
+          "desc": "聚焦发音与口语表达。"
+        },
+        "reports": {
+          "title": "练习纪录",
+          "desc": "查看已有的学习报告。"
+        }
+      },
+      "learningOverview": "学习概览",
+      "todayTitle": "今天的学习",
+      "recordsLink": "查看学习纪录",
+      "threeMinuteTitle": "随便聊 3 分钟外语",
+      "threeMinuteDesc": "跟 Koolo 朋友自然聊天，不用考试。",
+      "syncInfo": "学习纪录与同步说明",
+      "focusLabel": "推荐练习",
+      "newLabel": "从这里开始",
+      "resumeLabel": "继续练习",
+      "firstTopic": "和老师聊聊日常",
+      "firstDesc": "认识你的老师，从简单的日常自我介绍开始。",
+      "resumeDesc": "接著上次的进度，继续和老师练习。",
+      "suggestedTime": "建议 5 分钟",
+      "startCta": "开始练习",
+      "resumeCta": "继续练习"
+    },
+    "me": {
+      "groups": {
+        "content": "我的内容",
+        "support": "帐户与支持",
+        "lifeReadings": "我的人生解析",
+        "purchased": "已购命理报告",
+        "credits": "预付语音余额",
+        "orders": "我的订单",
+        "payments": "付款与客服",
+        "loading": "加载中",
+        "unavailable": "暂时读不到",
+        "signIn": "登录后查看",
+        "reportCount": "{{number}} 份",
+        "retry": "重新读取帐户数据",
+        "adminTools": "管理工具",
+        "admin": "管理后台"
+      },
+      "title": "我的 Koolo",
+      "intro": "把你的纪录、收藏、个人设置放在一起，首页不用全部展示。",
+      "hero": {
+        "title": "我的学习与纪录",
+        "desc": "查看已完成的练习、进度与学习信息。",
+        "tag": "设备内纪录"
+      },
+      "items": {
+        "readings": {
+          "title": "我的命盘",
+          "desc": "重新查看先前算过的命盘。"
+        },
+        "stories": {
+          "title": "我的故事",
+          "desc": "返回故事书架与个人作品。"
+        },
+        "memory": {
+          "title": "个人记忆",
+          "desc": "查看及管理老师记住的学习内容。"
+        },
+        "settings": {
+          "title": "设置与 API Key",
+          "desc": "语言、模型、声音及隐私选项。"
+        },
+        "reports": {
+          "title": "学习回顾",
+          "desc": "查看老师提供的历史练习报告。"
+        }
+      },
+      "footnote": "部分进度与命盘记录保存在目前设备的浏览器，不代表跨设备同步。"
+    }
+  },
+  "todayLearning": {
+    "heading": "今日学习",
+    "goal": "每日目标",
+    "goalAria": "每日口语目标分钟",
+    "minuteUnit": "分钟",
+    "progress": "口语目标进度",
+    "summary": "今天已练习 {{minutes}} 分钟口语",
+    "sessions": "{{count}} 次有纪录的口语 · 目标 {{goal}} 分钟",
+    "words": "今日单字",
+    "lessons": "已完成课程",
+    "footnote": "仅显示此浏览器／App WebView 已记录的学习数据；尚未与旧 Android 原生纪录同步。"
+  },
+  "gift": {
+    "title": "Koolo 惊喜盲盒",
+    "teaser": "今天有什么惊喜？",
+    "open": "打开惊喜",
+    "reopen": "查看惊喜",
+    "reveal": "你抽到了！",
+    "start": "开始体验",
+    "again": "再抽一次",
+    "close": "关闭",
+    "minimize": "缩小盲盒",
+    "restore": "显示盲盒",
+    "friendDescription": "和 {{name}} 聊点有趣的吧！",
+    "playDescription": "跟 AI 来场脑力挑战。",
+    "soulsDescription": "让身边的物品开口语话。",
+    "learnDescription": "今天学一句实用的外语。"
+  },
+  "mobileHero": {
+    "title": "实时 AI，随你聊",
+    "subtitle": "打个招呼就开始。"
+  },
+  "quickEntry": {
+    "heading": "首页快捷入口",
+    "fortune": "今日运势",
+    "shorts": "看 Shorts"
+  },
+  "liveBubble": {
+    "invite": "嗨，要不要聊两句？",
+    "start": "语音开聊",
+    "heading": "用说的，和 AI 朋友聊聊",
+    "withZoe": "和 Zoe 聊聊",
+    "setup": "设置 Key"
+  },
+  "dailyQuote": {
+    "unnamedChart": "命盘 {{number}}",
+    "title": "今日小语",
+    "fortune": "算算我的今日运势",
+    "chat": "跟 Zoe 聊这句",
+    "fortuneFull": "看完整运势",
+    "personalTitle": "今日运势",
+    "chooseChart": "选择命盘",
+    "me": "我自己",
+    "markSelf": "这是我自己",
+    "kind": {
+      "bazi": "八字",
+      "tarot": "生命灵数",
+      "vedic": "印度星盘"
+    },
+    "chatRead": "请 Zoe 解运势",
+    "setupChart": "设置我的命盘，每天看专属运势",
+    "setupHint": "填生日和出生时间，完成后每天看专属运势",
+    "basisBazi": "根据你的八字命盘",
+    "basisNumerology": "根据你的生日（生命灵数）",
+    "updated": "今天的运势更新了"
+  },
+  "showcase29": {
+    "teacherTitle": "跟 {{name}} 练{{language}}口语",
+    "firstPractice": "跟 AI 老师练口语",
+    "practiceWith": "和 {{name}} 练一句",
+    "practiceNow": "开始实时口语",
+    "changeTeacher": "换老师",
+    "carousel": "Koolo 特色功能轮播",
+    "zoeAria": "和 Zoe 聊天",
+    "bubble": "聊聊？",
+    "textZoe": "文字聊天",
+    "voice": "开始聊天",
+    "friendsAria": "认识其他 AI 朋友",
+    "friendsTitle": "换个朋友聊聊？",
+    "friendsDesc": "每次对话，依你说的话回应。",
+    "chatNoah": "和 Noah 聊聊",
+    "allFriends": "认识朋友",
+    "gameAria": "今日推荐游戏",
+    "gameDesc": "今天玩一局，换个心情。",
+    "playNow": "开始玩游戏",
+    "allGames": "更多游戏",
+    "learnAria": "和 AI 学语言",
+    "learnTitle": "一句话，练出自信",
+    "learnDesc": "实时语音，依你的问题教学。",
+    "startLearning": "开始学语言",
+    "pickTeacher": "找位老师",
+    "dots": "选择轮播项目",
+    "slideGo": "前往第 {{number}} 张：{{label}}",
+    "slideZoe": "Zoe 聊天",
+    "slideFriends": "AI 朋友",
+    "slideGame": "今日推荐",
+    "slideLearn": "学语言",
+    "slidePronunciation": "朗读纠音",
+    "pronunciationDesc": "开口读一段，AI 老师指导发音与重音。",
+    "pronunciationStart": "开始朗读",
+    "heading": "想玩什么？",
+    "badgeFriend": "LIVE AI",
+    "badgeFriends": "LIVE AI FRIENDS",
+    "badgeLearn": "LIVE AI",
+    "badgePlay": "PLAY",
+    "apps": {
+      "friends": "AI 朋友",
+      "teacher": "学语言",
+      "games": "玩游戏",
+      "story": "故事",
+      "fortune": "命理",
+      "shorts": "朋友动态",
+      "timeline": "时光机",
+      "scenarios": "情境课程"
+    },
+    "desktop": {
+      "stage": "开始探索 Koolo",
+      "resumeDesc": "从上次的话题继续，不用重新认识。",
+      "text": "文字聊天",
+      "voice": "开始聊天",
+      "friendsDesc": "16 位 AI 朋友，没有固定对话剧本。",
+      "gameDesc": "玩一局，换个心情。",
+      "learnDesc": "和 AI 老师自然练口语。",
+      "quick": "快速探索",
+      "heading": "想做点什么？",
+      "all": "全部功能",
+      "learnBadge": "LIVE AI LEARNING"
+    }
+  },
+  "chatChoices": {
+    "prompt": "不用照剧本，想聊什么就聊什么。",
+    "returnPrompt": "今天想接著聊，还是有新鲜事？",
+    "funny": "有件好笑的事",
+    "casual": "我想随便聊聊",
+    "resume": "接著聊",
+    "fresh": "聊点新的",
+    "about": "我们接著聊上次的「{{topic}}」吧。"
+  }
+}

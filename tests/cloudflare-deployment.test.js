@@ -591,6 +591,10 @@ check("international locale routes only index explicitly reviewed pages; other p
  const {readInternationalPages,publicPath,canonicalUrl,htmlLanguage,internationalRedirectRules,alternatesFor,BASE_SEO_LOCALES}=await import("../scripts/seo-publication.mjs");
  const locales=JSON.parse(fs.readFileSync(path.join(ROOT,"config/ui-locales.json"),"utf8")).locales;
  const approved=readInternationalPages(ROOT);
+ assert.equal(htmlLanguage("zh-TW"),"zh-Hant");
+ assert.equal(htmlLanguage("zh-CN"),"zh-Hans");
+ assert.equal(publicPath("zh-TW","/"),"/");
+ assert.equal(publicPath("zh-CN","/"),"/zh-CN/");
  const sitemap=read("sitemap.xml");
  const urls=new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]));
  const rewrites=read("_redirects").split(/\r?\n/);
@@ -603,7 +607,7 @@ check("international locale routes only index explicitly reviewed pages; other p
   assert.deepEqual(actual.sort(),[...allowed].sort(),code+" only approved routes in sitemap");
   if(!entries.some(entry=>entry.path==="/")){
    const preview=read(code+"/index.html");
-   assert.ok(preview.includes('<html lang="'+htmlLanguage(code)+'">'));
+   assert.ok(preview.includes('<html lang="'+htmlLanguage(code)+'">'),code+" preview HTML language: "+(preview.match(/<html\b[^>]*>/i)?.[0]||"missing html tag"));
    assert.ok(preview.includes('name="robots" content="noindex,follow"'));
    assert.ok(preview.includes('name="crew-i18n-stage" content="'+stage+'"'));
    assert.ok(!preview.includes('rel="canonical"'));

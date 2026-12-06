@@ -13,7 +13,7 @@ export const PUBLIC_HUB_ROUTES=Object.freeze([...new Set(PUBLIC_HUB_PAGES.map(pa
 export const INTERNATIONAL_ROUTES=Object.freeze([...CORE_SEO_ROUTES.filter(path=>path!=="/research"),...PUBLIC_HUB_ROUTES,
  ...GAME_SEO_SLUGS.map(slug=>"/games/"+slug),...COURSE_SEO.map(course=>"/teacher/course/"+course.slug)]);
 export const localePrefix=locale=>locale==="zh-TW"?"":"/"+locale;
-export const htmlLanguage=locale=>locale==="zh-TW"?"zh-Hant":locale;
+export const htmlLanguage=locale=>locale==="zh-TW"?"zh-Hant":locale==="zh-CN"?"zh-Hans":locale;
 export const publicPath=(locale,path)=>localePrefix(locale)+(path==="/"?"":path)+"/";
 export const canonicalUrl=(locale,path)=>SEO_ORIGIN+publicPath(locale,path);
 const escape=value=>String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");

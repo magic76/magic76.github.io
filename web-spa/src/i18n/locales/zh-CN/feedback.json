@@ -1,0 +1,29 @@
+{
+  "title": "意见回馈",
+  "intro": "遇到问题，或有什么点子？告诉我们，不需要登录。",
+  "typeLabel": "这是哪一种回馈？",
+  "types": {
+    "bug": "回报问题",
+    "idea": "功能建议",
+    "other": "其他意见"
+  },
+  "detailsLabel": "想告诉我们的事",
+  "detailsPlaceholder": "发生什么事？或你希望 Koolo 哪里变得更好？",
+  "detailsHelp": "请输入 10–1,500 字。不要填入密码、API Key 或私人对话内容。",
+  "emailLabel": "联系信箱（选填）",
+  "emailPlaceholder": "your@email.com",
+  "pageLabel": "来源页面",
+  "privacy": "回馈内容、选填信箱与来源页面会保存在 Koolo 的私有数据库。若激活 Telegram 通知，回馈内容与来源页面会透过 Telegram 传给管理员，但不包含另外填写的联系信箱。请勿输入敏感数据。",
+  "send": "送出回馈",
+  "sending": "发送中…",
+  "successTitle": "收到！谢谢你帮 Koolo 变得更好",
+  "successBody": "这则回馈已经收到了，你可以继续探索 Koolo。",
+  "reference": "回馈编号",
+  "error": "目前无法送出，内容会保留在画面上，请稍后重试。",
+  "unavailable": "在线回馈目前尚未开放或暂时无法使用。",
+  "required": "请至少填写 10 个字。",
+  "back": "返回 Koolo",
+  "loading": "正在确认回馈服务…",
+  "rateLimited": "送出次数太频繁，请稍后再试。",
+  "invalidEmail": "Email 格式不正确，请修正或留空。"
+}
