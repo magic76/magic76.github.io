@@ -421,6 +421,9 @@
     }
   },
   "briefing": {
+    "chineseExplanation": "Giải thích bằng tiếng Trung",
+    "explanationOverview": "Tổng quan bài học",
+    "explanationPhrases": "Giải thích từng câu",
     "back": "Back to course map",
     "kicker": "Mission briefing",
     "roleplay": "ROLE-PLAY LESSON",

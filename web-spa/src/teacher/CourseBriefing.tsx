@@ -4,7 +4,7 @@ import {grammarScroll} from "./grammarExplanation";
 import {TopicCourseMaterial} from "./TopicCourseMaterial";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
-import {useLayoutEffect} from "react";
+import {lazy,Suspense,useLayoutEffect} from "react";
 import {Link,useLocation} from "react-router-dom";
 import type {CourseLesson} from "./courseCatalog";
 import {courseDisplayTitle,courseDisplayDescription,courseDisplayMission,courseDisplayWarmupGloss} from "./courseLocale";
@@ -12,6 +12,8 @@ import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
 import {localizedNativeName} from "./teacherLocale";
 import "./learningFlow.css";
+
+const CourseChineseExplanation=lazy(()=>import("./CourseChineseExplanation"));
 
 /** UI language never changes the spoken practice target or mission evaluation. */
 export function CourseBriefing({lesson}:{lesson:CourseLesson}){
@@ -57,6 +59,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
      <p>{courseDisplayMission(lesson,index,locale)}</p>
     </li>)}
    </ol>
+   {chinese&&lesson.trackId==="travel"&&!lesson.specialty&&<Suspense fallback={null}><CourseChineseExplanation lesson={lesson}/></Suspense>}
    {!!warmups.length&&<details className="crew-course-warmups">
     <summary>{t("briefing.phrases",{count:warmups.length})}</summary>
     <div className="crew-course-warmup-list">

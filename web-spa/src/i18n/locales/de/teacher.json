@@ -421,6 +421,9 @@
     }
   },
   "briefing": {
+    "chineseExplanation": "Erklärungen auf Chinesisch",
+    "explanationOverview": "Lektionsüberblick",
+    "explanationPhrases": "Erklärung der einzelnen Sätze",
     "back": "Back to course map",
     "kicker": "Mission briefing",
     "roleplay": "ROLE-PLAY LESSON",

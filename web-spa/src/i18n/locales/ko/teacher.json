@@ -421,6 +421,9 @@
     }
   },
   "briefing": {
+    "chineseExplanation": "중국어 설명",
+    "explanationOverview": "수업 개요",
+    "explanationPhrases": "문장별 설명",
     "back": "Back to course map",
     "kicker": "Mission briefing",
     "roleplay": "ROLE-PLAY LESSON",

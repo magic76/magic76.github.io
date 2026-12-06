@@ -421,6 +421,9 @@
     }
   },
   "briefing": {
+    "chineseExplanation": "Penjelasan bahasa Mandarin",
+    "explanationOverview": "Ringkasan pelajaran",
+    "explanationPhrases": "Penjelasan tiap frasa",
     "back": "Back to course map",
     "kicker": "Mission briefing",
     "roleplay": "ROLE-PLAY LESSON",

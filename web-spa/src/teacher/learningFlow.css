@@ -207,3 +207,9 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-grammar-reader .crew-grammar-example{font-weight:600;margin-bottom:2px}
 .crew-grammar-reader .crew-grammar-translation{color:var(--muted,#667085);font-size:15px}
 .crew-grammar-before,.crew-grammar-after{flex:none;font-weight:700;color:var(--muted,#667085)}
+
+/* Optional Traditional Chinese explanation panel reuses the existing briefing details. */
+.crew-course-zh-explanations>summary{min-height:44px;display:flex;align-items:center;color:#51408f}
+.crew-course-zh-explanations .crew-course-zh-heading{font-size:13px;color:#253047;margin:0 0 8px}
+.crew-course-zh-explanations .crew-course-zh-overview,.crew-course-zh-explanations .crew-course-warmup p{font-size:13px;line-height:1.75;color:#344054;margin:4px 0 0}
+.crew-course-zh-explanations .crew-course-warmup{display:block}

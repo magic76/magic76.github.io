@@ -421,6 +421,9 @@
     }
   },
   "briefing": {
+    "chineseExplanation": "中国語の解説",
+    "explanationOverview": "レッスン概要",
+    "explanationPhrases": "フレーズごとの解説",
     "back": "コースマップに戻る",
     "kicker": "ミッションの説明",
     "roleplay": "ロールプレイレッスン",
