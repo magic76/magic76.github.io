@@ -6,14 +6,13 @@ import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
 import {getTeacherProfile} from "./teacherProfiles";
-import {teacherProfileDisplay} from "./teacherProfileLocale";
 import {TeacherAvatar} from "./TeacherAvatar";
 
 const TeacherProfilePicker=lazy(()=>import("./TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 
 /** Start speaking with the selected teacher, with teacher selection as an optional action. */
 export function CurrentTeacherCard(){
- const {t,i18n}=useTranslation("teacher");
+ const {t}=useTranslation("teacher");
  const ready=useClientReady();
  const location=useLocation(),navigate=useNavigate();
  const openTeacherPicker=Boolean((location.state as {openTeacherPicker?:boolean}|null)?.openTeacherPicker);
@@ -26,8 +25,6 @@ export function CurrentTeacherCard(){
  const startPath="/teacher/live"+(ready&&conversationMode==="scenario"?"?mission="+encodeURIComponent(scene):"");
  const selectedProfile=useTeacherStore(s=>s.teacherProfile);
  const teacher=getTeacherProfile(ready?selectedProfile:"emma");
- const english=i18n.resolvedLanguage?.startsWith("en");
- const copy=teacherProfileDisplay(teacher,i18n.resolvedLanguage||"en");
  return <section className="crew-learn-teacher-card" aria-label={t("tutor.current")}>
   <div className="crew-learn-teacher-identity">
    <span className="crew-learn-teacher-portrait" aria-hidden="true">
@@ -35,7 +32,7 @@ export function CurrentTeacherCard(){
    </span>
    <span className="crew-learn-teacher-copy">
     <strong>{teacher.name}</strong>
-    <small>{english?teacher.taglineEn:copy.title}</small>
+    <small>{t("hub.profile."+teacher.id)}</small>
    </span>
    <button type="button" className="crew-learn-teacher-pick" aria-haspopup="dialog" onClick={()=>setPicker(true)}>
     {t("tutor.change")}

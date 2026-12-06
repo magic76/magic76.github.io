@@ -22,7 +22,7 @@ test("topic routes use guided voice teaching, static materials, and English-only
  assert.match(read("teacher/CourseBriefing.tsx"),/閱讀教學文件/);
  assert.match(read("teacher/LivePage.tsx"),/course\?\.specialty==="writing"/);
  assert.match(read("teacher/courseEvaluation.ts"),/not keyword presence/);
- assert.match(read("pages/LearnHubExtras.tsx"),/學習教材/);
+ assert.match(read("pages/LearnHubExtras.tsx"),/hub\.materials/);
 });
 const grading={};vm.runInNewContext(stripTypeScriptTypes(read("teacher/courseEvaluation.ts"),{mode:"strip"}).replace(/^import.*;\s*$/gm,"").replace(/\bexport\s+(?=(?:async )?function)/g,"")+"\nthis.parseTopicAssessment=parseTopicAssessment",grading);
 test("topic assessment requires exact ordered evidence and a separate writing revision",()=>{

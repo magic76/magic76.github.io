@@ -24,7 +24,7 @@ const meta={
 
 export function AppChrome({product,children,headerAction}:{product:Product;children?:React.ReactNode;headerAction?:React.ReactNode}){
  const {t,i18n}=useTranslation("common");
- const productName=meta[product],location=useLocation();
+ const productName=product==="teacher"||product==="story"||product==="fortune"?t("nav."+product):meta[product],location=useLocation();
  const homeLogo=product==="home"&&location.pathname==="/";
  const homeMotion=useHomeAmbientMotion(homeLogo);
  const [logoTap,setLogoTap]=useState(0);
