@@ -140,3 +140,14 @@ export function buildFortuneIdentity(mode:FortuneMode,result:unknown,locale="zh-
  }
  return null;
 }
+
+// Reuse only canonical archetype prose when no secondary theme is supported.
+// No user text, raw chart facts, or evidence can become share-card copy.
+export function fortuneShareBaseCore(id:string|null,locale:string):string|null{
+ if(!id||!(/^(zh|en)(?:-|$)/i.test(locale)))return null;
+ const bazi=/^bazi-([甲乙丙丁戊己庚辛壬癸])$/.exec(id);
+ const tarot=/^tarot-([1-9]|1[0-9]|2[0-2])$/.exec(id);
+ const vedic=/^vedic-(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/.exec(id);
+ const item=bazi?BAZI[bazi[1]]:tarot?TAROT[Number(tarot[1])===22?0:Number(tarot[1])]:vedic?SIGNS[vedic[1][0].toUpperCase()+vedic[1].slice(1)]:null;
+ return item?item[zhLang(locale)?2:3]:null;
+}

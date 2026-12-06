@@ -12,7 +12,8 @@ function load(file,names,bindings={}){
  return Function(...Object.keys(bindings),code+"\nreturn {"+names.join(",")+"};")(...Object.values(bindings));
 }
 const i18n=load("fortuneJourneyI18n.ts",["fortuneCopy","fortuneLocale","fortuneTrait","fortuneInvitation","fortuneChallenge","fortuneTextShareLabels","assertFortuneCopyComplete","fortuneModeLabel"]);
-const identity=load("identity.ts",["buildFortuneIdentity"]);
+const identity=load("identity.ts",["buildFortuneIdentity","fortuneShareBaseCore"]);
+const personal=load("fortuneShareProfile.ts",["fortuneShareLabels","fortuneShareProfile","assertFortuneShareCopyComplete"],{fortuneLocale:i18n.fortuneLocale,fortuneTrait:i18n.fortuneTrait});
 const artwork=load("identityArtwork.ts",["identityArtworkUrl"]);
 const model=load("fortuneCardModel.ts",["buildFortuneCardModel","FORTUNE_ARCHETYPE_TRAITS"],{
  buildFortuneIdentity:identity.buildFortuneIdentity,identityArtworkUrl:artwork.identityArtworkUrl,
@@ -120,7 +121,7 @@ function makeCanvas(){
 }
 test("shared renderer produces 1080x1350 illustrated collectible with no birth facts or article header",()=>{
  const env=makeCanvas();
- const render=load("fortuneCardCanvas.ts",["renderCollectibleCard"],{document:env.document,fortuneLocale:i18n.fortuneLocale,fortuneCopy:i18n.fortuneCopy,fortuneChallenge:i18n.fortuneChallenge}).renderCollectibleCard;
+ const render=load("fortuneCardCanvas.ts",["renderCollectibleCard"],{document:env.document,fortuneLocale:i18n.fortuneLocale,fortuneCopy:i18n.fortuneCopy,fortuneChallenge:i18n.fortuneChallenge,fortuneShareLabels:personal.fortuneShareLabels,fortuneShareProfile:personal.fortuneShareProfile,fortuneShareBaseCore:identity.fortuneShareBaseCore}).renderCollectibleCard;
  for(const [mode,result] of examples){
   const card=model.buildFortuneCardModel(mode,result,"zh-TW");
   const art={complete:true,naturalWidth:1536,naturalHeight:864};
@@ -136,19 +137,20 @@ test("shared renderer produces 1080x1350 illustrated collectible with no birth f
   assert.ok(image[3]>=990&&image[4]>=550,"hero art is enlarged without distortion");
   assert.ok(Math.abs(image[3]/image[4]-1536/864)<0.001);
   assert.ok(image[1]>=40&&image[2]>=84&&image[1]+image[3]<=1040.001&&image[2]+image[4]<=646.001);
-  const footer=env.calls.filter(x=>x[0]==="text"&&x[3]===1245);
+  const footer=env.calls.filter(x=>x[0]==="text"&&x[3]===1285);
   assert.equal(footer.length,1);
   assert.equal(footer[0][2],540);
   assert.equal(footer[0][5],"center");
   assert.ok(footer[0][4]<=930,"CTA stays inside the frame");
   assert.ok(footer[0][1].includes("koolo.app/fortune"));
   assert.ok(env.calls.some(x=>x[1]==="Koolo FORTUNE"));
-  assert.ok(env.calls.some(x=>x[1]===card.title&&x[3]===845&&x[5]==="center"));
-  assert.ok(env.calls.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===913&&x[5]==="center"));
-  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").free&&x[3]===1170));
-  assert.ok(!env.calls.some(x=>x[0]==="text"&&[card.tagline,card.identity?.behavior,card.identity?.tension,"行動線索","成長提醒"].includes(x[1])),"private interpretation stays in the report, not the social image");
+  assert.ok(env.calls.some(x=>x[1]===card.title&&x[3]===755&&x[5]==="center"));
+  assert.ok(env.calls.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===890&&x[5]==="left"));
+  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").free&&x[3]===1250));
+  assert.ok(env.calls.some(x=>x[1]===personal.fortuneShareLabels("zh-TW").talent));
+  assert.ok(!env.calls.some(x=>x[1]===personal.fortuneShareLabels("zh-TW").contrast),"do not invent a contrast without a supported secondary rule");
   assert.ok(!env.calls.some(x=>x[0]==="text"&&/2026|命格輪廓/.test(String(x[1]))),"timeless card has no generation date or redundant heading");
-  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").question&&x[3]===1102));
+  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").question&&x[3]===1209));
   assert.ok(!env.calls.some(x=>/你遇到事情是先衝|換你測測看/.test(String(x[1]))),"long invitation belongs in the copied post, not the PNG");
   assert.ok(!env.calls.some(x=>/命盤重點|birthDate|1985-07-06/.test(String(x[1]))));
   env.calls.length=0;
@@ -158,7 +160,7 @@ test("shared renderer produces 1080x1350 illustrated collectible with no birth f
 });
 test("premium layout fits all supported locales and uses five distinct BaZi element palettes",()=>{
  const env=makeCanvas();
- const render=load("fortuneCardCanvas.ts",["renderCollectibleCard"],{document:env.document,fortuneLocale:i18n.fortuneLocale,fortuneCopy:i18n.fortuneCopy,fortuneChallenge:i18n.fortuneChallenge}).renderCollectibleCard;
+ const render=load("fortuneCardCanvas.ts",["renderCollectibleCard"],{document:env.document,fortuneLocale:i18n.fortuneLocale,fortuneCopy:i18n.fortuneCopy,fortuneChallenge:i18n.fortuneChallenge,fortuneShareLabels:personal.fortuneShareLabels,fortuneShareProfile:personal.fortuneShareProfile,fortuneShareBaseCore:identity.fortuneShareBaseCore}).renderCollectibleCard;
  const palettes=new Set();
  for(const dayMaster of ["甲","丙","戊","庚","壬"]){
   env.calls.length=0;
@@ -173,13 +175,13 @@ test("premium layout fits all supported locales and uses five distinct BaZi elem
    render(card,null,new Date("2026-11-08"),locale);
    const texts=env.calls.filter(x=>x[0]==="text");
    assert.ok(texts.some(x=>x[1]===card.title),locale);
-   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).question&&x[3]===1102),locale);
-   assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"&&x[3]===1245),locale);
-   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).free&&x[3]===1170),locale);
-   assert.ok(texts.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===913),locale);
-   assert.ok(texts.length<=9,locale+": keep the share image focused on the character and invitation");
-   assert.ok(texts.every(x=>x[5]==="center"),locale+": share content is consistently centered");
-   assert.ok(!texts.some(x=>[card.tagline,card.identity?.behavior,card.identity?.tension].includes(x[1])&&!card.chips.includes(x[1])&&x[1]!==card.title),locale);
+   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).question&&x[3]===1209),locale);
+   assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"&&x[3]===1285),locale);
+   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).free&&x[3]===1250),locale);
+   assert.ok(texts.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===890),locale);
+   assert.ok(texts.length<=13,locale+": fallback remains compact");
+   assert.ok(texts.some(x=>x[1]===personal.fortuneShareLabels(locale).talent&&x[5]==="left"));
+   assert.ok(!texts.some(x=>x[1]===personal.fortuneShareLabels(locale).contrast),locale+": no unsupported secondary contrast");
    for(const [,value,x,y,maxWidth,align] of texts){
     assert.ok(y>=48&&y<=1290,locale+": "+value);
     if(maxWidth){
@@ -189,6 +191,59 @@ test("premium layout fits all supported locales and uses five distinct BaZi elem
    assert.ok(!texts.some(x=>/2026-11-08|birthDate|1985-07-06/.test(String(x[1]))));
   }
  }
+});
+test("personal share copy follows every existing secondary rule in every locale, without exposing evidence",()=>{
+ assert.equal(personal.assertFortuneShareCopyComplete(),true);
+ const env=makeCanvas();
+ const render=load("fortuneCardCanvas.ts",["renderCollectibleCard"],{document:env.document,fortuneLocale:i18n.fortuneLocale,fortuneCopy:i18n.fortuneCopy,fortuneShareLabels:personal.fortuneShareLabels,fortuneShareProfile:personal.fortuneShareProfile,fortuneShareBaseCore:identity.fortuneShareBaseCore}).renderCollectibleCard;
+ const cases=[
+  ["bazi",[["outputCount",4],["resourceCount",4],["officerCount",4]].map(([key,n])=>({dayMaster:"丙",careerProfile:{outputCount:1,resourceCount:1,officerCount:1,[key]:n}}))],
+  ["tarot",[1,2,3,4,5,6,7,8,9,11,22,33].map(lifePathNumber=>({personalityCardNumber:19,lifePathNumber}))],
+  ["vedic",["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"].map(moonSign=>({lagnaSign:"Leo",moonSign}))]
+ ];
+ const compact=value=>value.replace(/\s/g,"");
+ for(const locale of ["zh-TW","en","ja","es","pt-BR","id","fr","de","ko","vi","th"]){
+  const labels=personal.fortuneShareLabels(locale);
+  for(const [mode,results] of cases){
+   const styles=new Set(),contrasts=new Set(),urls=new Set(),titles=new Set();
+   for(const result of results){
+    const card=model.buildFortuneCardModel(mode,result,locale);
+    const profile=personal.fortuneShareProfile(locale,card.id,card.identity.rule);
+    assert.ok(profile&&profile.style&&profile.contrast&&profile.trait,locale+" "+card.identity.rule);
+    styles.add(profile.style);contrasts.add(profile.contrast);titles.add(card.title);
+    urls.add(invite.fortuneInviteUrl(mode,card.id,locale));
+    // A supplied report or raw evidence must never enter the image.
+    const secret="PRIVATE 1985-07-06 04:10 3.3999999999999995";
+    const tainted={...card,tagline:secret,identity:{...card.identity,core:secret,behavior:secret,tension:secret,evidence:[secret]}};
+    env.calls.length=0;
+    render(tainted,null,new Date("2026-11-08"),locale);
+    const texts=env.calls.filter(x=>x[0]==="text");
+    assert.ok(texts.some(x=>x[1]===labels.talent&&x[3]===815));
+    assert.ok(texts.some(x=>x[1]===labels.style&&x[3]===900));
+    assert.ok(texts.some(x=>x[1]===labels.contrast&&x[3]===1020));
+    const talent=[...new Set([...card.chips,profile.trait])].join("  ·  ");
+    assert.ok(texts.some(x=>x[1]===talent&&x[3]===855));
+    for(const [value,baselines] of [[profile.style,[940,983]],[profile.contrast,[1060,1103]]]){
+     const lines=texts.filter(x=>baselines.includes(x[3]));
+     assert.equal(compact(lines.map(x=>x[1]).join("")),compact(value),locale+" must render the entire curated phrase");
+     assert.ok(lines.length<=2&&lines.every(x=>x[2]===84&&x[4]===912&&x[5]==="left"&&parseInt(x[6].split(" ")[1])>=27));
+    }
+    assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"));
+    assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).fallback),"symbolic interpretation stays visible");
+    assert.ok(!texts.some(x=>/PRIVATE|1985|04:10|3\.3999999999999995|bazi-master-|tarot-personality-|vedic-asc-/.test(String(x[1]))));
+    assert.ok(texts.length<=16,locale+" no report-length card");
+   }
+   assert.equal(styles.size,results.length,locale+" "+mode+" styles");
+   assert.equal(contrasts.size,results.length,locale+" "+mode+" contrasts");
+   assert.equal(urls.size,1,"secondary chart details never change the public invite URL");
+   assert.equal(titles.size,1,"same base archetype, different personal copy");
+  }
+ }
+ const tied=model.buildFortuneCardModel("bazi",{dayMaster:"丙",careerProfile:{outputCount:3,resourceCount:3,officerCount:1}},"zh-TW");
+ assert.equal(personal.fortuneShareProfile("zh-TW",tied.id,tied.identity.rule),null);
+ assert.equal(personal.fortuneShareProfile("zh-TW","bazi-丙","bazi-master-丁-output"),null);
+ assert.equal(personal.fortuneShareProfile("zh-TW","bazi-丙","bazi-master-丙-output PRIVATE"),null);
+ assert.equal(identity.fortuneShareBaseCore("bazi-丙","zh-TW"),tied.identity.core);
 });
 test("text-first sharing is localized and keeps image attachment user-controlled",()=>{
  for(const locale of ["zh-TW","en","ja","es","pt-BR","id","fr","de","ko","vi","th"]){

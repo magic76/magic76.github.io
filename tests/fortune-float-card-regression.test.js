@@ -17,12 +17,14 @@ test("precision-bearing content is not indiscriminately rounded",()=>{
  assert.equal(formatFortuneProse("12.123456789123456"),"12.123456789123456");
  assert.equal(formatFortuneProse("2026-11-09 11:23"),"2026-11-09 11:23");
 });
-test("Card keeps descriptive panels but excludes private chart and overprecise values",()=>{
+test("Card keeps sourced personal traits but excludes private chart and overprecise values",()=>{
  const canvas=fs.readFileSync(path.join(__dirname,"../web-spa/src/fortune/fortuneCardCanvas.ts"),"utf8");
  assert.match(canvas,/model\.identity/);
- assert.match(canvas,/copy\.headings\[0\]/);
- assert.match(canvas,/copy\.headings\[1\]/);
- assert.match(canvas,/copy\.headings\[2\]/);
+ assert.match(canvas,/personalRow\(ctx,labels\.talent/);
+ assert.match(canvas,/personalRow\(ctx,labels\.style/);
+ assert.match(canvas,/personalRow\(ctx,labels\.contrast/);
+ assert.match(canvas,/fortuneShareProfile\(locale,model\.id,model\.identity\?\.rule\)/);
+ assert.doesNotMatch(canvas,/model\.identity\?\.(evidence|behavior|tension|core)|model\.tagline/);
  assert.match(canvas,/3sssi\.com\/fortune|model\.cta/);
  assert.doesNotMatch(canvas,/weightedFiveElements|reading\.profile|birthDate|birthTime/);
 });
