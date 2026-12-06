@@ -1,5 +1,6 @@
 import type {FortuneCardModel} from "./fortuneCardModel";
-import {fortuneCopy,fortuneLocale,fortuneShareLabels,fortuneShareProfile} from "./fortuneJourneyI18n";
+import {fortuneCopy,fortuneLocale} from "./fortuneJourneyI18n";
+import {fortuneShareLabels,fortuneShareProfile} from "./fortuneShareProfile";
 import {fortuneShareBaseCore} from "./identity";
 
 /** A single public archetype card, shared by the reading and identity entry points.
