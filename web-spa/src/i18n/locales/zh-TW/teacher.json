@@ -421,6 +421,9 @@
     }
   },
   "briefing": {
+    "chineseExplanation": "中文講解",
+    "explanationOverview": "課程概說",
+    "explanationPhrases": "逐句講解",
     "back": "返回課程地圖",
     "kicker": "任務簡報",
     "roleplay": "情境實戰",

@@ -421,6 +421,9 @@
     }
   },
   "briefing": {
+    "chineseExplanation": "คำอธิบายภาษาจีน",
+    "explanationOverview": "ภาพรวมบทเรียน",
+    "explanationPhrases": "คำอธิบายแต่ละประโยค",
     "back": "Back to course map",
     "kicker": "Mission briefing",
     "roleplay": "ROLE-PLAY LESSON",

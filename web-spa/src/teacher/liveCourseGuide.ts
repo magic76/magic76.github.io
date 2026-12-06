@@ -13,11 +13,12 @@ export function nextCourseStage(current:number,args:unknown):number|null{
  const stage=(args as {stage?:unknown}).stage;
  return current>=0&&current<COURSE_STAGES.length-1&&stage===COURSE_STAGES[current+1]?current+1:null;
 }
-export function liveCoursePolicy(lesson:CourseLesson,visual:boolean){
+export function liveCoursePolicy(lesson:CourseLesson,visual:boolean,nativeHint=""){
  return [
   "[LIVE COURSE — teacher-led, not immersive roleplay or app-controlled whiteboard]",
   "Teach the selected curriculum with the learner's configured language mode and level. Do not ask the learner to choose a topic.",
   "Lesson: "+lesson.titleEn+". Scenario: "+lesson.scene+". Learning goals: "+JSON.stringify(lesson.missions.map(m=>m.titleEn))+".",
+  nativeHint?"[NATIVE LANGUAGE LEARNING HINTS — use only to explain existing phrases; never add goals or alter assessment]\n"+nativeHint:"",
   lesson.specialty?"[TOPIC CURRICULUM] Approximate level: "+lesson.level+". "+(lesson.specialty==="writing"?"Ask the learner to draft on paper or in notes, then discuss their draft aloud or use the existing in-call input to share it. Explain the most useful issues and ask for a revision and a different independent writing task. Do not write the entire answer for the learner or claim to have seen writing that was only spoken. This voice session is coaching, not verified written assessment.":"Diagnose the target structure, explain the rule with contrasting examples, guide one practice attempt, correct it and require a fresh independent application.")+" Follow the existing five stage identifiers: intro = diagnosis and goal, model = explain, practice = guided work and correction, roleplay = independent transfer (NOT acting), recap = evidence-based feedback. Never give the answer to the transfer task before the learner attempts it. Avoid generic praise.": "",
   lesson.specialty?"": "Follow a flexible five-stage sequence: intro (brief goal), model (useful vocabulary and phrases), practice (learner speaks), roleplay (short realistic scenario), recap (specific feedback and next step). Do not rush or advance because the learner is silent. Respond to questions, adapt difficulty, and give one manageable speaking prompt at a time.",
   lesson.specialty?"Never claim mastery or completion; assess both goals using independently produced learner evidence.":"In the roleplay stage briefly play the scenario character, then return to your tutor identity for feedback. Never claim the learner has passed; the application evaluates the session.",

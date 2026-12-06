@@ -1,0 +1,94 @@
+{
+  "travel_u1_l1": {
+    "overview": "這一課練習在咖啡廳清楚說出飲品與客製需求。先禮貌地點單，再補充奶類、冰量與甜度。最後詢問可使用的付款方式，讓整個點餐流程更順暢。",
+    "phrases": {
+      "I'd like an iced latte with oat milk, please.": "這句適合向店員直接點一杯冰拿鐵，並指定使用燕麥奶。I'd like 用來禮貌表達想點的東西，不會像命令。句尾的 please 讓語氣更客氣。",
+      "Could I get that with less ice and half sugar?": "這句適合已經選好飲品後補充冰量與甜度。that 指前面提過的飲料，所以不必再說一次品名。less ice 和 half sugar 是兩個分開的客製條件。",
+      "Can I pay with Apple Pay or credit card?": "這句是在結帳時確認店家接受哪些付款方式。Can I pay with 是詢問能否使用指定的支付工具。Apple Pay 與 credit card 是列出兩個可能的選項。"
+    }
+  },
+  "travel_u1_l2": {
+    "overview": "這一課聚焦在西餐廳詢問推薦餐點與決定牛排熟度。重點是先讓服務生知道你想要什麼，再清楚說明烹調要求。課程目標也包含附餐或醬汁搭配，但熱身語只涵蓋推薦與牛排點單。",
+    "phrases": {
+      "What do you recommend for the main course?": "這句適合還沒決定主菜時請服務生給建議。What do you recommend 是直接詢問對方推薦什麼，不是在要求指定餐點。for the main course 把問題限制在主菜而非飲料或甜點。",
+      "I'll have the ribeye steak, medium-rare, please.": "這句用於已經選定肋眼牛排並告知熟度。I'll have 是餐廳點餐時自然且明確的表達方式。medium-rare 指三至五分熟間常說的三分熟，在各地中文熟度叫法可能不同，最好確認店家的標示。"
+    }
+  },
+  "travel_u1_l3": {
+    "overview": "這一課練習在餐廳有問題時先禮貌說明，再處理帳單。反映送錯餐點時應描述目前狀況，避免一開口就指責服務生。分開付款則要讓店員知道是一張帳單拆付，還是各付各的餐點。",
+    "phrases": {
+      "Excuse me, I think this isn't what I ordered.": "這句適合發現送來的餐點和原本點的不一致時使用。Excuse me 是先取得服務生注意的禮貌開場。I think 能稍微放緩語氣，避免在尚未確認前直接指責對方。",
+      "Could we get the bill and split it separately?": "這句用於吃完後希望拿帳單，並請店員分開收款。Could we get 讓請求比直接命令柔和。split it separately 雖然有語意重疊，但在現有句子中仍能讓對方理解分開付費的需求。"
+    }
+  },
+  "travel_u2_l1": {
+    "overview": "這一課練習在機場報到櫃檯說明行李和座位偏好。辦理登機手續時，簡短而明確地告知地勤需求最重要。這兩句熱身語分別用於詢問靠窗座位和說明托運、隨身行李數量。",
+    "phrases": {
+      "Could I have a window seat, please?": "這句適合在劃位時詢問是否能安排靠窗座位。Could I have 是禮貌提出要求，而不是聲稱座位一定有空。window seat 指靠窗，是否能安排仍須看現場座位情況。",
+      "I have one piece of check-in luggage and one carry-on.": "這句適合地勤詢問行李件數時使用。one piece of check-in luggage 指一件托運行李，one carry-on 指一件隨身行李。說清楚兩種行李的差別，能避免櫃檯誤會要托運的件數。"
+    }
+  },
+  "travel_u2_l2": {
+    "overview": "這一課是入境審查時回答旅遊目的和住宿安排。回答通常不必冗長，重點是資訊清楚且與實際行程一致。課程還會練習停留時間與回程機票相關目標，但熱身語僅示範旅遊目的與飯店資訊。",
+    "phrases": {
+      "I'm here on vacation for 7 days.": "這句適合入境官員問來訪目的和停留多久時回答。on vacation 表示來度假，for 7 days 則說明停留期間。回答的天數應與你的真實行程一致。",
+      "I'll be staying at the Hilton Hotel downtown.": "這句適合官員詢問旅客要住在哪裡時使用。I'll be staying 是說明旅行期間預定的住宿安排。downtown 描述飯店位於市中心，飯店名稱與地點都應依實際訂房資訊回答。"
+    }
+  },
+  "travel_u2_l3": {
+    "overview": "這一課練習在陌生城市詢問地鐵站位置與步行可達性。向路人提問時，先禮貌開場，再清楚說出想去的地方。問完方向後，也要理解對方提供的距離資訊並確認是否適合步行。",
+    "phrases": {
+      "Excuse me, how do I get to the nearest subway station?": "這句適合在街上向路人詢問最近的地鐵站怎麼走。Excuse me 讓陌生人的互動更禮貌。how do I get to 是問到達方法，nearest 則表示距離最近的那一個。",
+      "Is it within walking distance from here?": "這句適合已知道目的地位置後，確認是否可以步行抵達。within walking distance 表示距離不遠、適合走路，不是單純詢問有沒有道路可走。from here 強調以現在所在的位置為起點。"
+    }
+  },
+  "travel_u2_l4": {
+    "overview": "這一課練習在機場行李服務台清楚申報未領到的行李。先提供行李沒有出現的具體情況，再描述外觀以協助人員辨識。正式申報時，課程還包含行李票與聯絡資料的溝通目標。",
+    "phrases": {
+      "My checked suitcase didn't come out on carousel 4.": "這句適合在行李轉盤等候後仍找不到托運行李時使用。checked suitcase 指已托運的行李箱，和隨身行李不同。carousel 4 指指定的行李轉盤編號，有助於服務人員確認問題。",
+      "It's a black hard-shell suitcase with a red tag.": "這句適合客服請你描述遺失行李的外觀時使用。black hard-shell 說明顏色與硬殼材質，red tag 指紅色吊牌。提供能區分行李的外觀細節，通常比只說行李很大更有幫助。"
+    }
+  },
+  "travel_u3_l1": {
+    "overview": "這一課練習向飯店櫃檯確認訂房並提出房型偏好。辦理入住時，先提供可供查詢的訂房姓名。提出高樓層或安靜房的需求時，要讓對方知道這是希望協助安排的偏好，不是已獲保證的條件。",
+    "phrases": {
+      "Hi, I have a reservation under the name John Smith.": "這句適合一走到飯店櫃檯準備辦理入住時使用。reservation under the name 表示訂房登記在某個姓名之下。John Smith 是這句既有教材裡的示例姓名，實際使用時應提供真實訂房姓名。",
+      "If possible, could we get a quiet room on a higher floor?": "這句適合入住時希望房間安靜、樓層較高的情況。If possible 明確表示這是有空房時希望被滿足的需求。could we get 也比直接要求櫃檯一定提供指定房型更有禮貌。"
+    }
+  },
+  "travel_u3_l2": {
+    "overview": "這一課練習致電飯店櫃檯反映房內設備故障。說明問題時，先提供房號，再指出哪個設備無法使用。接著禮貌詢問是否能派人查看，或在有需要時協助換房。",
+    "phrases": {
+      "The air conditioning in room 402 isn't working.": "這句適合向櫃檯回報房間冷氣故障。room 402 讓對方能辨識是哪間客房。isn't working 直接描述設備無法運作，通常比只說房間很熱更容易讓人了解問題。",
+      "Could you send someone up or switch us to another room?": "這句適合反映故障後，希望飯店提供協助。send someone up 指請人員到樓上房間檢查，switch us to another room 則是希望換房。or 在同一句裡列出兩種可以接受的處理方式。"
+    }
+  },
+  "travel_u3_l3": {
+    "overview": "這一課涵蓋飯店退房、行李暫存與出發前的交通安排。退房時要先讓櫃檯確認房號。若離開飯店前還需要暫放行李，應清楚提出寄放的截止時間。",
+    "phrases": {
+      "We'd like to check out of room 508, please.": "這句適合到櫃檯準備辦理退房時使用。We'd like to check out 是禮貌說明退房意圖。of room 508 清楚提供房號，方便櫃檯找到正確房帳。",
+      "Could we leave our bags here until 4 PM?": "這句適合退房後還想讓飯店暫時保管行李時使用。Could we leave our bags here 是詢問櫃檯是否允許寄放，不是直接宣告會留下。until 4 PM 明確說明希望寄放到下午四點。"
+    }
+  },
+  "travel_u4_l1": {
+    "overview": "這一課練習在服飾店請求試穿和尋找合適尺寸。先詢問能否試穿及試衣間位置，再向店員描述穿著感受。課程還有詢問折扣與價格的目標，但熱身句集中在試穿和換尺寸。",
+    "phrases": {
+      "Could I try this jacket on? Where are the fitting rooms?": "這句適合拿到外套後詢問可否試穿以及試衣間在哪裡。try this jacket on 是試穿這件外套，不是購買的意思。fitting rooms 指試衣間，通常可以直接向附近店員詢問位置。",
+      "It's a bit tight; do you have this in a medium or large?": "這句適合試穿後發現衣服偏緊，想請店員找不同尺寸。It's a bit tight 用 a bit 讓尺寸不合的描述較委婉。in a medium or large 是問同款商品有沒有中號或大號，不是同時索取兩件。"
+    }
+  },
+  "travel_u4_l2": {
+    "overview": "這一課練習購物後在百貨服務台詢問退稅手續。先確認可以在哪裡申請，再依現場要求提供購物證明與護照。若可以選擇退稅方式，也要清楚表明希望退回哪種支付工具。",
+    "phrases": {
+      "Where can I apply for the VAT tax refund?": "這句適合不確定百貨公司的退稅服務櫃檯位於何處時使用。Where can I apply 問的是申請地點，不是在詢問自己是否一定符合退稅資格。VAT tax refund 指消費稅相關退稅，實際規則依當地制度而異。",
+      "Here are my receipts and passport. I'd prefer refund to my card.": "這句適合到退稅服務窗口出示必要文件時使用。Here are 用來同時遞交多項文件，receipts 指購物收據。I'd prefer refund to my card 表示希望退款回信用卡，但是否可選擇仍以現場規定為準。"
+    }
+  },
+  "travel_u4_l3": {
+    "overview": "這一課練習在藥局用英文說明身體不舒服，並確認藥品的使用方式。描述症狀時應聚焦自己的實際感受，讓藥師掌握狀況。詢問服藥次數時，要聽清楚對方給的指示；真正用藥仍應遵循藥師或仿單建議。",
+    "phrases": {
+      "I have a sore throat and a bad headache.": "這句適合向藥師說明喉嚨痛和明顯頭痛的情況。sore throat 是喉嚨痛，bad headache 表示程度較嚴重的頭痛。描述時應以真實症狀為準，不必為了練句子誇大病情。",
+      "How many times a day should I take this medication?": "這句適合在藥師提供藥品後確認每天應服用幾次。How many times a day 問的是每日服用頻率，不是每次吃多少顆。should I take 指正確使用方式，實際服藥仍要以專業指示為準。"
+    }
+  }
+}
