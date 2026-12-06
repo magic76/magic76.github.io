@@ -1,5 +1,7 @@
 import {AccountListLoading} from "../components/AccountListLoading";
-import {useEffect,useState} from "react";
+import {lazy,Suspense,useEffect,useState} from "react";
+import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
+const VoiceContinuationLab=lazy(()=>import("./VoiceContinuationLab").then(m=>({default:m.VoiceContinuationLab})));
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./voiceCredits.css";
@@ -19,6 +21,8 @@ export function VoiceCreditsPage(){
  const {i18n}=useTranslation();const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const copy=(a:string,b:string)=>zh?a:b;
  const[state,setState]=useState<PageState>("loading");
+ const [admin,setAdmin]=useState(false),[showLab,setShowLab]=useState(false);
+ useEffect(()=>{let active=true;void fetchAdminDisplayAccess().then(allowed=>{if(active)setAdmin(allowed)});return()=>{active=false}},[]);
  const [revision,setRevision]=useState(0);
  const[wallet,setWallet]=useState<CreditWallet|null>(null);
  useEffect(()=>{
@@ -73,5 +77,6 @@ export function VoiceCreditsPage(){
      </div>}
    </section>
   </>}
+  {admin&&<section className="section"><button type="button" className="btn secondary" onClick={()=>setShowLab(v=>!v)} aria-expanded={showLab}>{showLab?copy("關閉語音續接驗收","Close voice rehearsal"):copy("語音續接驗收（管理員）","Voice continuation rehearsal (admin)")}</button>{showLab&&<Suspense fallback={<AccountListLoading label={copy("載入驗收工具…","Loading rehearsal…")}/>}><VoiceContinuationLab/></Suspense>}</section>}
  </main>;
 }
