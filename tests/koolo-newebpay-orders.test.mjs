@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {createCipheriv,createDecipheriv,createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {newebpayConfig} from "../server/koolo-newebpay-payment.mjs";
-import {productOrderNo,productOrderId,createProductOrder,settleProductReceipt} from "../server/koolo-newebpay-orders.mjs";
+import {productOrderNo,productOrderId,createProductOrder,settleProductReceipt,VOICE_ACCEPTANCE_PACK} from "../server/koolo-newebpay-orders.mjs";
 
 const load=name=>readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8");
 const id="12345678-1234-4234-9234-123456789012",other="12345678-1234-4234-9234-123456789013";
@@ -85,4 +85,55 @@ test("public checkout is disabled and the legacy verification flow cannot settle
  assert.match(read("server/koolo-purchase-status.mjs"),/checkoutEnabled:false/);
  assert.doesNotMatch(read("functions/admin/payment-test.js"),/createProductOrder|settleProductReceipt/);
  assert.doesNotMatch(read("server/koolo-newebpay-live-test.mjs"),/createProductOrder|settleProductReceipt/);
+});
+
+test("admin voice acceptance uses fixed NT$10 / 300 seconds and only a verified explicit callback credits the owner",async()=>{
+ const f=setup();try{
+  const product=VOICE_ACCEPTANCE_PACK, opts={expectedProductId:product.id}, notice=receipt(id,{Amt:10});
+  assert.equal(product.amountTwd,10);assert.equal(product.creditSeconds,300);
+  for(const altered of [{amountTwd:1},{creditSeconds:3000},{kind:"fortune_report",creditSeconds:null}])assert.equal((await f.create({product:{...product,...altered}})).status,"invalid");
+  assert.equal((await f.create({product})).status,"created");
+  assert.notEqual((await f.create({id:other,product})).status,"created");
+  assert.equal(f.count("koolo_billing_orders"),1);
+  assert.equal(f.count("koolo_billing_events"),1);
+  assert.equal((await f.settle(notice)).status,"invalid");
+  assert.equal((await f.settle(notice,{expectedProductIds:["test-book"]})).status,"invalid");
+  assert.equal((await f.settle(receipt(id,{Amt:9}),opts)).status,"invalid");
+  assert.equal((await f.settle({...notice,TradeSha:"0".repeat(64)},opts)).status,"invalid");
+  assert.equal(f.count("koolo_voice_credit_ledger"),0);
+  const results=await Promise.all([f.settle(notice,opts),f.settle(notice,opts)]);
+  assert.deepEqual(results.map(x=>x.status).sort(),["duplicate","paid"]);
+  const wallet=()=>f.sql.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id='u1'").get();
+  assert.equal(wallet().available_seconds,300);assert.equal(wallet().reserved_seconds,0);
+  assert.equal(f.count("koolo_voice_wallets"),1);assert.equal(f.count("koolo_voice_credit_ledger"),1);
+  const entry=f.sql.prepare("SELECT user_id,event_type,delta_available_seconds,source_type,source_id FROM koolo_voice_credit_ledger").get();
+  assert.equal(entry.user_id,"u1");assert.equal(entry.event_type,"topup");assert.equal(entry.delta_available_seconds,300);assert.equal(entry.source_type,"billing_order");assert.equal(entry.source_id,id);
+  assert.equal(f.count("koolo_billing_events"),2);
+  assert.equal((await f.settle(receipt(id,{Amt:10,TradeNo:"OTHERTRADE"}),opts)).status,"conflict");
+  assert.equal((await f.create({id:other,product})).status,"created");
+  assert.equal((await f.settle(receipt(other,{Amt:10,TradeNo:"TRADE456"}),opts)).status,"paid");
+  assert.equal(wallet().available_seconds,600);assert.equal(f.count("koolo_voice_credit_ledger"),2);
+ }finally{f.sql.close()}
+});
+test("voice credit grant rolls back payment and event together on wallet failure",async()=>{
+ const f=setup();try{
+  const product=VOICE_ACCEPTANCE_PACK,opts={expectedProductId:product.id},notice=receipt(id,{Amt:10});
+  assert.equal((await f.create({product})).status,"created");
+  f.sql.exec("CREATE TRIGGER fail_wallet BEFORE INSERT ON koolo_voice_wallets BEGIN SELECT RAISE(ABORT,'forced wallet failure'); END");
+  assert.equal((await f.settle(notice,opts)).status,"unavailable");
+  assert.equal(f.row().status,"pending");assert.equal(f.count("koolo_voice_credit_ledger"),0);assert.equal(f.count("koolo_billing_events"),1);
+  f.sql.exec("DROP TRIGGER fail_wallet");
+  assert.equal((await f.settle(notice,opts)).status,"paid");
+  assert.equal(f.count("koolo_voice_wallets"),1);assert.equal(f.count("koolo_voice_credit_ledger"),1);
+  assert.equal((await f.settle(notice,opts)).status,"duplicate");
+  assert.equal(f.count("koolo_voice_credit_ledger"),1);
+ }finally{f.sql.close()}
+});
+test("admin voice order without the merchant checkout marker cannot grant credit",async()=>{
+ const f=setup();try{
+  assert.equal((await f.create({product:VOICE_ACCEPTANCE_PACK})).status,"created");
+  f.sql.exec("DELETE FROM koolo_billing_events WHERE event_type='checkout_created'");
+  assert.equal((await f.settle(receipt(id,{Amt:10}),{expectedProductId:VOICE_ACCEPTANCE_PACK.id})).status,"invalid");
+  assert.equal(f.row().status,"pending");assert.equal(f.count("koolo_voice_credit_ledger"),0);
+ }finally{f.sql.close()}
 });
