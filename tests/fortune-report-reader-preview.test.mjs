@@ -4,7 +4,8 @@ import {readFileSync} from "node:fs";
 import {reportLabHtml} from "../server/koolo-fortune-lab-html.mjs";
 import {labPartPrompt,normalizeLabFacts,paidModeParts,paidModePageTitle} from "../server/koolo-fortune-lab-core.mjs";
 
-const source=readFileSync("assets/js/fortune-report-lab.js","utf8");
+import {readFortuneLabSource,readFortuneLabDependencies} from "./fortune-lab-source-helper.mjs";
+const source=readFortuneLabSource();
 const html=reportLabHtml("nonce-for-test");
 
 test("page-turn reader has 10 print-safe pages, controls, and a no-AI preview entry",()=>{
@@ -20,7 +21,7 @@ test("page-turn reader has 10 print-safe pages, controls, and a no-AI preview en
  assert.match(html,/\.sheet\.is-active\{display:flex!important;position:relative!important/);
  assert.equal((html.match(/<article class="sheet(?: dark)?"/g)||[]).length,10);
  assert.doesNotMatch(html,/留給自己的一題|建議：每週做一件/);
- assert.match(html,/v=20261206-book-charts/);
+ assert.match(html,/v=20261206-ui/);
  assert.match(html,/touch-action:pan-y pinch-zoom/);
  assert.match(html,/overscroll-behavior-x:none/);
  assert.match(html,/overflow-x:clip/);
@@ -184,7 +185,7 @@ test("StPageFlip adapter delegates real page turns and preserves canonical repor
  const document={createElement:()=>make()};
  const section=source.slice(source.indexOf("var readerFlip=null"),source.indexOf("function showBook(x)"));
  const adapter=new Function("window","document","reportEl","node","text","readerPages","readerTitles","readerGo","readerSpread",
-  "var readerIndex=0;"+section+";return {openFlip,readerStep,syncFlip}")(window,document,reportEl,node,text,()=>originals,Array(10).fill("頁"),()=>calls.push(["fallback"]),()=>false);
+  readFortuneLabDependencies()+"\nvar readerIndex=0;"+section+";return {openFlip,readerStep,syncFlip}")(window,document,reportEl,node,text,()=>originals,Array(10).fill("頁"),()=>calls.push(["fallback"]),()=>false);
  assert.equal(adapter.openFlip(),true);
  assert.equal(instances,1);
  assert.equal(calls[0][1].length,10);
@@ -296,13 +297,13 @@ test("new Gemini prompt asks for character analysis, fewer terms, and no questio
 
 test("28-page editorial preview has distinct topics, five successive years and safe legacy restoration",()=>{
  const section=source.slice(source.indexOf("var legacyBookPages=null"),source.indexOf("function showBook(x)"));
- const make=()=>({className:"",textContent:"",children:[],hidden:true,style:{setProperty(){}},setAttribute(){},appendChild(e){this.children.push(e)},append(...e){this.children.push(...e)},replaceChildren(...e){this.children=e}});
+ const make=()=>({className:"",textContent:"",children:[],hidden:true,style:{setProperty(){}},setAttribute(k,v){this[k]=v},listeners:{},addEventListener(k,v){this.listeners[k]=v},appendChild(e){this.children.push(e)},append(...e){this.children.push(...e)},replaceChildren(...e){this.children=e}});
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)};
  const old=Array.from({length:10},make);node("bookPages").replaceChildren(...old);
  const reportEl=make(),chooser=make(),window={scrollTo(){}};
  const adapter=new Function("readerTitles","readerPages","node","document","ELS","COLORS","text","reportEl","chooser","window","readerGo","openFlip","readerFlip",
- "var readerIndex=0;"+section+";return {extendedPreviewData,showExtendedPreview,showModeSample,restoreLegacyBook,personalBookRows,showPersonalBook,fiveElementsChart,baziLuckChart}")(
- Array(10).fill("舊"),()=>node("bookPages").children,node,{createElement:make},["木","火","土","金","水"],Array(5).fill("#aaa"),(id,v)=>{node(id).textContent=v},reportEl,chooser,window,()=>{},()=>false,null);
+ readFortuneLabDependencies()+"\nvar readerIndex=0;"+section+";return {extendedPreviewData,showExtendedPreview,showModeSample,restoreLegacyBook,personalBookRows,showPersonalBook,fiveElementsChart,baziLuckChart}")(
+ Array(10).fill("舊"),()=>node("bookPages").children,node,{createElement:make,createElementNS:make},["木","火","土","金","水"],Array(5).fill("#aaa"),(id,v)=>{node(id).textContent=v},reportEl,chooser,window,()=>{},()=>false,null);
  const data=adapter.extendedPreviewData();
  assert.equal(data.length,28);assert.equal(new Set(data.map(x=>x[1])).size,28);
  assert.equal(data.filter(x=>x[0]==="流年").length,5);
@@ -322,8 +323,10 @@ test("28-page editorial preview has distinct topics, five successive years and s
  assert.equal(chartAt(0),undefined);
  assert.equal(chartAt(27),undefined);
  const contents=node("bookPages").children[1];assert.match(contents.className,/contents-sheet/);
- const list=contents.children.find(el=>el.className==="book-contents");
- assert.ok(list);assert.deepEqual(list.children.map(li=>li.children.map(el=>el.textContent)),[["命格","03–04"],["性格","05–09"],["事業","10–12"],["財富","13–15"],["關係","16–19"],["人生","20–21"],["流年","22–26"],["總結","27"]]);
+ const list=contents.children.find(el=>el.className==="book-contents book-contents-links");
+ assert.ok(list);assert.equal(list.children.length,26);
+ assert.deepEqual(list.children.map(li=>li.children[0].children[0].textContent),data.slice(2).map(row=>row[1]));
+ assert.ok(list.children.every(li=>typeof li.children[0].listeners.click==="function"));
  adapter.restoreLegacyBook();assert.equal(node("bookPages").children.length,10);
  assert.equal(node("bookPages").children[0],old[0]);assert.equal(node("previewPageJump").hidden,true);
  adapter.showExtendedPreview();adapter.showExtendedPreview();assert.equal(node("bookPages").children.length,28);
@@ -351,8 +354,8 @@ test("28-page editorial preview has distinct topics, five successive years and s
  adapter.showModeSample("vedic");assert.equal(node("bookPages").children.length,28);assert.deepEqual(node("bookPages").children.slice(2,-1).map(page=>page.children[1].textContent),paidModeParts("vedic").map(part=>paidModePageTitle("vedic",part)));
  {const bodies=node("bookPages").children.slice(2,-1).map(page=>page.children.find(el=>el.className==="cream-panel").children.map(el=>el.textContent).join(""));assert.equal(new Set(bodies).size,25);assert.ok(bodies.every(body=>body.length>=150&&body.length<=280));}assert.equal(node("previewPageJump").children.length,28);assert.match(node("meta").textContent,/28 頁/);
  assert.equal(chartAt(6).children[0].textContent,"Dasha 主運時間軸");
- assert.equal(chartAt(6).children[2].children.find(row=>row.className.includes("is-current")).children[0].textContent,"Jupiter");
- assert.match(chartAt(6).children[3].textContent,/次運：Saturn/);
+ assert.equal(chartAt(6).children[2].children.find(row=>row.className.includes("is-current")).children[0].textContent,"木星 Jupiter");
+ assert.match(chartAt(6).children[3].textContent,/次運：土星 Saturn/);
  assert.equal(chartAt(3),undefined);
  adapter.restoreLegacyBook();assert.equal(node("bookPages").children[0],old[0]);
 });
@@ -375,4 +378,28 @@ test("extended book prints natural A4 flow without TOC, false reader page number
  assert.match(purchased,/\.fortune-purchases-document\.is-book28 \.fortune-book-contents\{display:none!important\}/);
  assert.match(purchased,/\.fortune-purchases-document\.is-book28 \.hero,\.fortune-purchases-document\.is-book28 \.fortune-purchases-section\{break-after:auto;break-inside:avoid/);
  assert.match(purchased,/\.fortune-purchases-document\.is-book28\{page:purchased-book;position:static!important/);
+});
+
+test("extended reading uses natural height and unclipped screen flow at 390px",()=>{
+ assert.match(html,/@media screen\{[\s\S]*?#report\.reader-open \.sheet\{height:auto;min-height:0;aspect-ratio:auto;overflow:visible/);
+ assert.match(html,/#report\.reader-open \.sheet>\*\{flex-shrink:0;min-width:0\}/);
+ assert.match(html,/#report\.reader-open\.extended-report\[data-single-page="true"\] \.book-grid\{grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(source,/includes\("extended-report"\)\)return false/);
+});
+test("sample visuals derive only from existing chart positions and render tarot cards and 12 houses",()=>{
+ const make=()=>({className:"",textContent:"",children:[],setAttribute(k,v){this[k]=v},appendChild(e){this.children.push(e)},append(...e){this.children.push(...e)}});
+ const doc={createElement:make,createElementNS:make};
+ const visual=new Function(readFortuneLabDependencies()+";return {demoBookFacts,chapterVisuals,houseWheel,tarotSpread,vedicPlanetChart,monthProgress,localizeVedic}")();
+ const f=visual.demoBookFacts("tarot"),v=visual.demoBookFacts("vedic");
+ const spread=visual.tarotSpread(doc,f);
+ assert.equal(spread.children[1].children.length,3);
+ assert.deepEqual(spread.children[1].children.map(c=>c.children[2].textContent),["7","2","5"]);
+ assert.equal(visual.tarotSpread(doc,null),null);
+ const chart=visual.vedicPlanetChart(doc,v);
+ assert.equal(chart.children[2].children[1].children.length,9);
+ assert.ok(chart.children[2].children[1].children.every(row=>row.children[3].textContent==="未提供"));
+ assert.equal(visual.houseWheel(doc,v.planets,12).children.filter(el=>el.fill==="#b89b61").length,1);
+ assert.equal(visual.monthProgress(doc,12).children.length,12);
+ assert.equal(visual.monthProgress(doc,12).children[11]["aria-current"],"step");
+ assert.match(visual.localizeVedic("Rahu Gemini 第三宮"),/羅睺 雙子 第三宮/);
 });

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {readFortuneLabSource} from "./fortune-lab-source-helper.mjs";
 import {normalizeLabFacts,validateLabChapters,generateLabChapters,labPrompt,PARTS,BOOK28_PARTS,BOOK28_VERSION} from "../server/koolo-fortune-lab-core.mjs";
 import {labGet,labPost,labPage} from "../server/koolo-fortune-report-lab.mjs";
 import {reportLabHtml} from "../server/koolo-fortune-lab-html.mjs";
@@ -103,7 +104,7 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
  assert.match(guard,/await verifyAdmin\(request,env\)===true/);
  const pagesRoutes=JSON.parse(readFileSync("_routes.json","utf8"));
  assert.ok(pagesRoutes.include.includes("/fortune/report-lab"));
- const browserJs=readFileSync("assets/js/fortune-report-lab.js","utf8");
+ const browserJs=readFortuneLabSource();
  assert.match(html,/<script src="\/assets\/js\/fortune-report-lab\.js\?v=20261206-book-charts" defer><\/script>/);
  assert.match(readFileSync("_headers","utf8"),/\/assets\/js\/fortune-report-lab\.js\n  Cache-Control: no-store/);
  assert.doesNotMatch(html,/<script nonce=/);
@@ -123,7 +124,7 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
 });
 
 test("PWA chart picker initializes immediately and can rescan local BaZi readings without waiting for network",async()=>{
- const source=readFileSync("assets/js/fortune-report-lab.js","utf8");
+ const source=readFortuneLabSource();
  let saved="[]";
  const elements=new Map();
  const mk=(id="")=>{
@@ -169,7 +170,7 @@ test("PWA chart picker initializes immediately and can rescan local BaZi reading
 });
 
 test("PWA API detects HTML fallback, HTML edge error and Access redirect without parsing them as JSON",async()=>{
- const browserJs=readFileSync("assets/js/fortune-report-lab.js","utf8");
+ const browserJs=readFortuneLabSource();
  const reading={id:"reading_test",mode:"bazi",createdAt:"2026-11-23T00:00:00Z",result:{
   fourPillars:facts.fourPillars,dayMaster:facts.dayMaster,dayMasterElement:facts.dayMasterElement,
   dayMasterStrength:facts.strength,weightedFiveElements:facts.weighted,annualTimeline:facts.annual,
@@ -318,7 +319,7 @@ test("lost retry race returns another caller's generating state without duplicat
 
 
 test("mobile PWA retry reuses the same request ID after a lost 502, without resubmitting another report",async()=>{
- const source=readFileSync("assets/js/fortune-report-lab.js","utf8");
+ const source=readFortuneLabSource();
  const reading={id:"chart-123",mode:"bazi",createdAt:"2026-11-23T00:00:00Z",result:{
   fourPillars:facts.fourPillars,dayMaster:facts.dayMaster,dayMasterElement:facts.dayMasterElement,
   dayMasterStrength:facts.strength,weightedFiveElements:facts.weighted,annualTimeline:facts.annual,
@@ -532,7 +533,7 @@ test("legacy Q&A books remain readable with their original version",async()=>{
  const {report}=await response.json();
  assert.equal(report.version,"bazi-private-lab-v1");
  assert.match(report.chapters.letter,/專屬命書/);
- const browser=readFileSync("assets/js/fortune-report-lab.js","utf8");
+ const browser=readFortuneLabSource();
  assert.match(browser,/legacy=x\.version!=="bazi-private-lab-v2"/);
 });
 
@@ -552,7 +553,7 @@ test("provider failure does not mark a report ready",async()=>{
 });
 
 test("PWA recovers an obscured 502 from the saved report and shows the classified failure",async()=>{
- const browserJs=readFileSync("assets/js/fortune-report-lab.js","utf8");
+ const browserJs=readFortuneLabSource();
  const reading={id:"reading_test",mode:"bazi",createdAt:"2026-11-23T00:00:00Z",result:{
   fourPillars:facts.fourPillars,dayMaster:facts.dayMaster,dayMasterElement:facts.dayMasterElement,
   dayMasterStrength:facts.strength,weightedFiveElements:facts.weighted,annualTimeline:facts.annual,

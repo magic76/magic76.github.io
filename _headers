@@ -86,3 +86,23 @@ https://:version.magic76-github-io.pages.dev/*
   Cache-Control: no-store, max-age=0
   X-Content-Type-Options: nosniff
 
+
+/assets/js/fortune-report-lab-bazi-samples.js
+  Cache-Control: no-store, max-age=0
+  X-Content-Type-Options: nosniff
+
+/assets/js/fortune-report-lab-tarot-sample.js
+  Cache-Control: no-store, max-age=0
+  X-Content-Type-Options: nosniff
+
+/assets/js/fortune-report-lab-vedic-sample.js
+  Cache-Control: no-store, max-age=0
+  X-Content-Type-Options: nosniff
+
+/assets/js/fortune-report-lab-reader.js
+  Cache-Control: no-store, max-age=0
+  X-Content-Type-Options: nosniff
+
+/assets/js/fortune-book-visuals.js
+  Cache-Control: no-store, max-age=0
+  X-Content-Type-Options: nosniff
