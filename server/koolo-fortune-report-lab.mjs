@@ -266,7 +266,7 @@ export async function labPost(ctx){
 
 
 /** Resume a checkpointed report by owner-scoped ID, with a compare-and-swap lease. */
-export async function advanceLabReport(a,ctx,id,queueOnly=false){
+export async function advanceLabReport(a,ctx,id,queueOnly=false,backgroundRunId){
  const query="SELECT id,status,created_at,model,content_json,prompt_tokens,output_tokens,updated_at FROM koolo_fortune_lab_reports WHERE id=? AND user_id=? LIMIT 1";
  const load=()=>a.db.prepare(query).bind(id,a.userId).first();
  let row;try{row=await load()}catch{return reply({error:"UNAVAILABLE"},503)}
@@ -275,6 +275,7 @@ export async function advanceLabReport(a,ctx,id,queueOnly=false){
  if(row.status==="ready")return already||reply({error:"REPORT_INVALID"},503);
  let progress=parseProgress(row);
  if(!progress)return reply({error:"RESUME_REQUIRES_CHART",id},409);
+ if(backgroundRunId&&progress.backgroundRun!==backgroundRunId)return reply({error:"NOT_FOUND"},404);
  // Select by the persisted pipeline, never by the previous row model or client input.
  const mode=modeOf(progress.version,true),book28=Boolean(mode);
  const key=labKey(ctx.env,book28),model=book28?BOOK28_MODEL:modelName(ctx.env);
@@ -282,17 +283,21 @@ export async function advanceLabReport(a,ctx,id,queueOnly=false){
  if(row.status==="failed"){
   const now=nowSec();
   let claim;
+  const requeue=queueOnly&&book28;
   try{claim=await a.db.prepare(
    "UPDATE koolo_fortune_lab_reports SET status='generating',created_at=?,updated_at=? "+
+   (requeue?",content_json=json_remove(content_json,'$.backgroundRun') ":"")+
    "WHERE id=? AND user_id=? AND status='failed' AND "+
-   "(SELECT COUNT(1) FROM koolo_fortune_lab_reports WHERE user_id=? AND created_at>=? AND status IN ('generating','ready'))<3"
-  ).bind(now,now,id,a.userId,a.userId,taipeiStart(now)).run()}
+   "(SELECT COUNT(1) FROM koolo_fortune_lab_reports WHERE user_id=? AND created_at>=? AND status IN ('generating','ready'))<3"+
+   ((requeue||backgroundRunId)?" AND content_json=?":"")
+  ).bind(now,now,id,a.userId,a.userId,taipeiStart(now),...((requeue||backgroundRunId)?[row.content_json]:[])).run()}
   catch{return reply({error:"UNAVAILABLE"},503)}
   if(Number(claim.meta?.changes)!==1){
    const latest=await load();
    return latest&&existingReportResponse(latest)||reply({error:"DAILY_LIMIT",limit:3},429);
   }
   row.status="generating";row.created_at=now;row.updated_at=now;
+  if(requeue){row=await load();if(!row)return reply({error:"UNAVAILABLE"},503);progress=parseProgress(row);if(!progress)return reply({error:"REPORT_INVALID"},409);}
  }
  if(row.status!=="generating")return reply({error:"REPORT_INVALID"},409);
  if(queueOnly&&book28){

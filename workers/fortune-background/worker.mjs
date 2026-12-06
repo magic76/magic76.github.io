@@ -1,9 +1,11 @@
 import {WorkflowEntrypoint} from "cloudflare:workers";
-import {ensureDailyLanes,runFortuneLane} from "./runner.mjs";
+import {dispatchBooks,runFortuneBook} from "./runner.mjs";
 export class FortuneBookWorkflow extends WorkflowEntrypoint{
- async run(event,step){return runFortuneLane({env:this.env,day:event.payload.day,lane:event.payload.lane,step})}
+ async run(event,step){
+  return runFortuneBook({env:this.env,day:event.payload.day,slot:event.payload.slot,instanceId:event.instanceId,step});
+ }
 }
 export default {
  fetch(){return new Response(null,{status:404})},
- async scheduled(controller,env){await ensureDailyLanes(env,controller.scheduledTime)}
+ async scheduled(controller,env){await dispatchBooks(env,controller.scheduledTime)}
 };
