@@ -4,7 +4,7 @@ const {readFileSync}=require("node:fs");
 const {resolve}=require("node:path");
 const read=path=>readFileSync(resolve(path),"utf8");
 
-test("Koolo desktop home mirrors the mobile product entry points without changing the mobile component",()=>{
+test("Koolo desktop home preserves shared product entry points alongside the mobile BaZi carousel",()=>{
  const home=read("web-spa/src/pages/HomePage.tsx");
  const desktop=read("web-spa/src/pages/DesktopHomePage.tsx");
  const css=read("web-spa/src/pages/desktopHome.css");
@@ -14,7 +14,22 @@ test("Koolo desktop home mirrors the mobile product entry points without changin
  assert.match(css,/\.koolo-desktop-home\{display:none\}/);
  assert.match(css,/@media\(min-width:768px\)/);
  assert.match(css,/\.crew-home-legacy\{display:none!important\}/);
- assert.match(mobile,/const SLIDES=\["learn","pronunciation","zoe","friends","game","fortune"\]/);
+ assert.match(mobile,/const SLIDES=\["learn","pronunciation","zoe","friends","fortune"\]/);
+ assert.match(mobile,/const CAROUSEL_INTERVAL_MS=5000;/);
+ assert.match(mobile,/setActiveSlide\(previous=>\(previous\+1\)%SLIDES\.length\)/);
+ const pronunciation=mobile.match(/<section className="cmh-slide cmh-slide-pronunciation"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(pronunciation,"mobile pronunciation slide remains present");
+ assert.match(pronunciation,/data-active=\{activeSlide===1\} aria-hidden=\{activeSlide!==1\}/);
+ assert.match(pronunciation,/<Link to="\/teacher\/pronunciation" tabIndex=\{activeSlide===1\?0:-1\}/);
+ const fortune=mobile.match(/<section className="cmh-slide cmh-slide-fortune"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(fortune,"mobile BaZi slide remains present");
+ assert.match(fortune,/data-active=\{activeSlide===4\} aria-hidden=\{activeSlide!==4\}/);
+ assert.match(fortune,/<Link to="\/fortune\/reading\?mode=bazi" tabIndex=\{activeSlide===4\?0:-1\} className="cmh-zoe-primary" onClick=\{\(\)=>track\("fortune"\)\}/);
+ assert.equal((fortune.match(/<Link /g)||[]).length,1);
+ assert.doesNotMatch(mobile,/cmh-slide-game|cmh-game-board|todayLink/);
+ assert.match(desktop,/featuredGame:"1a2b"\|"connect4"\|"reversi"/);
+ assert.match(desktop,/<Link to=\{"\/games\/"\+featuredGame\} className="kdh-feature kdh-feature-game" onClick=\{\(\)=>track\("play"\)\}/);
+ assert.match(home,/const DAILY_GAMES=\["1a2b","connect4","reversi"\] as const;/);
  for(const route of ["/chat","/learn","/chat","/games","/fortune","/teacher/shorts","/teacher/course"]){
   assert.ok(read("web-spa/src/pages/homeShortcuts.ts").includes('to:"'+route+'"'),"missing existing destination "+route);
  }
