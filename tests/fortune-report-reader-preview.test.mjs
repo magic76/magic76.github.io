@@ -20,7 +20,7 @@ test("page-turn reader has 10 print-safe pages, controls, and a no-AI preview en
  assert.match(html,/\.sheet\.is-active\{display:flex!important;position:relative!important/);
  assert.equal((html.match(/<article class="sheet(?: dark)?"/g)||[]).length,10);
  assert.doesNotMatch(html,/留給自己的一題|建議：每週做一件/);
- assert.match(html,/v=20261206-multi-mode-book/);
+ assert.match(html,/v=20261206-book-charts/);
  assert.match(html,/touch-action:pan-y pinch-zoom/);
  assert.match(html,/overscroll-behavior-x:none/);
  assert.match(html,/overflow-x:clip/);
@@ -301,7 +301,7 @@ test("28-page editorial preview has distinct topics, five successive years and s
  const old=Array.from({length:10},make);node("bookPages").replaceChildren(...old);
  const reportEl=make(),chooser=make(),window={scrollTo(){}};
  const adapter=new Function("readerTitles","readerPages","node","document","ELS","COLORS","text","reportEl","chooser","window","readerGo","openFlip","readerFlip",
- "var readerIndex=0;"+section+";return {extendedPreviewData,showExtendedPreview,restoreLegacyBook,personalBookRows,showPersonalBook}")(
+ "var readerIndex=0;"+section+";return {extendedPreviewData,showExtendedPreview,showModeSample,restoreLegacyBook,personalBookRows,showPersonalBook,fiveElementsChart,baziLuckChart}")(
  Array(10).fill("舊"),()=>node("bookPages").children,node,{createElement:make},["木","火","土","金","水"],Array(5).fill("#aaa"),(id,v)=>{node(id).textContent=v},reportEl,chooser,window,()=>{},()=>false,null);
  const data=adapter.extendedPreviewData();
  assert.equal(data.length,28);assert.equal(new Set(data.map(x=>x[1])).size,28);
@@ -311,6 +311,16 @@ test("28-page editorial preview has distinct topics, five successive years and s
  adapter.showExtendedPreview();assert.equal(node("bookPages").children.length,28);
  assert.equal(node("previewPageJump").children.length,28);assert.equal(node("previewPageJump").hidden,false);
  assert.match(node("meta").textContent,/虛構命盤/);assert.match(node("print").textContent,/精簡排版/);
+ const chartAt=index=>node("bookPages").children[index].children.find(el=>el.className==="book-chart");
+ const elements=chartAt(3);
+ assert.equal(elements.children[0].textContent,"五行比例");
+ assert.deepEqual(elements.children[2].children.map(row=>row.children[2].textContent),["32%","26%","18%","10%","14%"]);
+ const luck=chartAt(19);
+ assert.equal(luck.children[0].textContent,"大運時間軸");
+ assert.equal(luck.children[2].children.filter(row=>row.className.includes("is-current")).length,1);
+ assert.equal(luck.children[2].children.find(row=>row.className.includes("is-current")).children[0].textContent,"庚午");
+ assert.equal(chartAt(0),undefined);
+ assert.equal(chartAt(27),undefined);
  const contents=node("bookPages").children[1];assert.match(contents.className,/contents-sheet/);
  const list=contents.children.find(el=>el.className==="book-contents");
  assert.ok(list);assert.deepEqual(list.children.map(li=>li.children.map(el=>el.textContent)),[["命格","03–04"],["性格","05–09"],["事業","10–12"],["財富","13–15"],["關係","16–19"],["人生","20–21"],["流年","22–26"],["總結","27"]]);
@@ -326,11 +336,29 @@ test("28-page editorial preview has distinct topics, five successive years and s
  assert.equal(rows[21][1],"2026 年 · 流年解析");assert.equal(rows[25][1],"2030 年 · 流年解析");
  adapter.showPersonalBook(x);assert.equal(node("bookPages").children.length,28);assert.match(node("meta").textContent,/輸入 100 \/ 輸出 200/);
  assert.doesNotMatch(node("meta").textContent,/虛構|示範/);assert.doesNotMatch(reportEl.className,/demo-report/);
+ const actual=chartAt(3);
+ assert.deepEqual(actual.children[2].children.map(row=>row.children[2].textContent),["33.3%","25%","16.7%","8.3%","16.7%"]);
+ assert.equal(chartAt(19).children[2].children[0].children[1].textContent,"2024–2033");
+ assert.equal(chartAt(19).children[2].children[0].className,"book-period is-current");
+ assert.equal(adapter.fiveElementsChart({weighted:{木:0,火:0,土:0,金:0,水:0}}),null);
+ assert.equal(adapter.fiveElementsChart({}),null);
+ assert.equal(adapter.baziLuckChart({annual:[],luckPillars:[]}),null);
+ adapter.showModeSample("tarot");assert.equal(node("bookPages").children.length,9);
+ assert.equal(chartAt(2).children[0].textContent,"核心數字與牌卡");
+ assert.deepEqual(chartAt(2).children[2].children.map(cell=>cell.children[1].textContent),["7","7 · 戰車","2 · 女祭司","3","5 · 教皇"]);
+ assert.equal(chartAt(3),undefined);
+ adapter.showModeSample("vedic");assert.equal(node("bookPages").children.length,9);
+ assert.equal(chartAt(6).children[0].textContent,"Dasha 主運時間軸");
+ assert.equal(chartAt(6).children[2].children.find(row=>row.className.includes("is-current")).children[0].textContent,"Jupiter");
+ assert.match(chartAt(6).children[3].textContent,/次運：Saturn/);
+ assert.equal(chartAt(3),undefined);
  adapter.restoreLegacyBook();assert.equal(node("bookPages").children[0],old[0]);
 });
 
 test("extended book prints natural A4 flow without TOC, false reader page numbers or hidden content",()=>{
  assert.match(html,/@page compact-book\{size:A4;margin:15mm 16mm 18mm/);
+ assert.match(html,/\.book-chart\{[^}]*break-inside:avoid/);
+ assert.match(html,/\.book-period-grid,\.book-tarot-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(html,/#report\.reader-open\.extended-report #bookPages\{page:compact-book/);
  assert.match(html,/\.sheet\{display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;overflow:visible!important;[^}]*break-after:auto;page-break-after:auto;break-inside:avoid/);
  assert.match(html,/\.sheet\.contents-sheet\{display:none!important\}/);
