@@ -28,6 +28,11 @@ export function ProductDiscoverability({product}:{product:Product}){
  const locale=i18n.resolvedLanguage==="en"?"en":"zh";
  const market=internationalLearningCopy(i18n.resolvedLanguage||i18n.language);
  const text=product==="teacher"&&market?market.about:content[product][locale];
+ if(product==="fortune")return <section className="section crew-product-about" aria-label={text.heading}>
+  <div className="section-head"><h2>{text.heading}</h2></div>
+  <p>{text.intro}</p>
+  <p>{text.secondBody}</p>
+ </section>;
  return <section className="section crew-product-about" aria-label={text.heading}>
   <div className="section-head"><h2>{text.heading}</h2></div>
   <p>{text.intro}</p>

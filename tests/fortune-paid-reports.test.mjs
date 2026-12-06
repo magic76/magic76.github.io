@@ -80,7 +80,11 @@ test("future checkout remains disabled; source routes and migration do not grant
  const schema=read("migrations/crew-auth/0006_fortune_paid_reports.sql");
  const routes=JSON.parse(read("_routes.json"));
  const app=read("web-spa/src/App.tsx");
- const me=read("web-spa/src/pages/MyAccountGroups.tsx");
+ const me=read("web-spa/src/pages/MeSectionPage.tsx");
+ const groups=read("web-spa/src/pages/MyAccountGroups.tsx");
+ const layout=read("web-spa/src/fortune/FortuneLayout.tsx");
+ const library=read("web-spa/src/fortune/PurchasedReportsPage.tsx");
+ const checkout=read("server/koolo-fortune-book-checkout.mjs");
  assert.ok(routes.include.includes("/api/fortune/*"));
  assert.match(schema,/CHECK\(status<>'paid' OR paid_at IS NOT NULL\)/);
  assert.match(schema,/provider_event_hash TEXT NOT NULL UNIQUE/);
@@ -91,13 +95,25 @@ test("future checkout remains disabled; source routes and migration do not grant
  assert.match(schema,/CHECK\(status<>'ready' OR content_json IS NOT NULL\)/);
  assert.ok(app.includes('path="purchases"'));
  assert.ok(app.includes('path="purchases/:reportId"'));
- assert.ok(me.includes('to="/fortune/purchases"'));
- const price=read("web-spa/src/fortune/FortunePriceInterest.tsx");
+ assert.ok(me.includes('to:"/fortune/purchases"'));
+ assert.ok(layout.includes('to="/fortune/purchases"'));
+ assert.doesNotMatch(me+layout,/book-checkout|product-checkout|paymentIntent|\/fortune\/history/);
+ assert.match(groups,/const PAID_ACCOUNT_FEATURES_PUBLIC=false/);
+ assert.match(groups,/<KooloAdminEntry>\{!PAID_ACCOUNT_FEATURES_PUBLIC&&<PaidAccountRows\/>\}<\/KooloAdminEntry>/);
+ assert.match(library,/fetch\("\/api\/fortune\/reports",\{credentials:"same-origin",cache:"no-store"/);
+ assert.match(library,/res\.status===401/);
+ assert.doesNotMatch(library,/book-checkout|product-checkout|paymentIntent/);
+ assert.match(checkout,/const enabled=env=>env\?\.KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED==="true"/);
+ assert.match(checkout,/if\(!enabled\(env\)\)return plain\("Not found",404\)/);
+ assert.match(checkout,/const admin=await paymentTestOwner\(\{request,env,verifyAdmin\}\)/);
+ assert.match(checkout,/return json\(\{enabled:false,loggedIn:false\}\)/);
+ const price=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx")+read("web-spa/src/fortune/BaziReadingTopicContent.tsx")+read("web-spa/src/fortune/baziWebsiteReading.ts");
  assert.doesNotMatch(price,/NT\$\d+|stageReady|ecpay|fetch\(/);
  assert.doesNotMatch(price,/paymentIntent|\/api\/fortune\/checkout/);
 });
 
 test("book shelf prioritizes real product title, progress state and reading over order details",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const page=read("web-spa/src/fortune/PurchasedReportsPage.tsx"),list=page.slice(0,page.indexOf("function PaidChapterVisuals"));
  const css=read("web-spa/src/fortune/purchasedReports.css");
  assert.match(list,/<h1>\{copy\("我的命書","My books"\)\}<\/h1>/);

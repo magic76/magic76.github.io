@@ -123,10 +123,16 @@ test("結果頁免費內容在前，AI 詳解與語音集中於深入解析區",
  const content=fs.readFileSync(require.resolve("../web-spa/src/fortune/result/depth.css"),"utf8");
  const tw=JSON.parse(fs.readFileSync(require.resolve("../web-spa/src/i18n/locales/zh-TW/fortune.json"),"utf8"));
  const en=JSON.parse(fs.readFileSync(require.resolve("../web-spa/src/i18n/locales/en/fortune.json"),"utf8"));
+ assert.ok(reading.indexOf('className="fortune-ai-entry"')<reading.indexOf("<FortuneReadingOverview"));
  assert.ok(reading.indexOf("<FortuneReadingOverview")<reading.indexOf('className="fortune-reading-services"'));
  assert.ok(reading.indexOf('className="fortune-reading-services"')<reading.indexOf("<PaidBookEntry"));
- assert.ok(reading.indexOf("<PaidBookEntry")<reading.indexOf('className="fortune-ai-entry"'));
- assert.ok(reading.indexOf('className="fortune-ai-entry"')<reading.indexOf("<FortunePriceInterest"));
+ assert.doesNotMatch(reading,/FortunePriceInterest|fortune-reading-services-title|<summary>\{labels\.details\}/);
+ assert.match(reading,/reading!\.mode!=="bazi"&&!reading!\.ai&&<section className="fortune-ai-entry"/);
+ assert.match(reading,/<details className="fortune-reading-extra"><summary>\{labels\.rawChart\}/);
+ const finalActions=reading.slice(reading.indexOf('className="fortune-reading-services"'),reading.indexOf('className="fortune-reading-end"'));
+ assert.doesNotMatch(finalActions,/fortune-ai-entry-button|FortuneFollowUp|FortunePriceInterest|<h3/);
+ assert.equal((finalActions.match(/<PaidBookEntry/g)||[]).length,1);
+ assert.match(finalActions,/<AdminBaZiVoiceEntry>/);
  assert.equal(reading.split('className="fortune-ai-entry-button"').length-1,1);
  assert.match(reading,/className="fortune-reading-end"/);
  assert.match(reading,/getElementById\("fortune-ai-setup"\)/);

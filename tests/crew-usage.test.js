@@ -304,7 +304,7 @@ test("Koolo production analytics keeps historical rows but retires Magic diagnos
  assert.match(client,/\["www\.3sssi\.com","3sssi\.com","koolo\.app"\]\.includes\(location\.hostname\)/);
  assert.doesNotMatch(report,/magicDiagnostics|magicSessions|magic_voice_connected/);
  assert.doesNotMatch(dashboard,/Magic 事件診斷|Crew Magic|magicDiagnostics/);
- assert.match(dashboard,/<h1>Koolo Usage<\/h1>/);
+ assert.match(dashboard,/<h1>Koolo 管理後台<\/h1>/);
  assert.match(dashboard,/功能使用排行榜/);
  assert.match(dashboard,/<summary>進階開發工具<\/summary>/);
  assert.match(dashboard,/<summary>進階分析/);

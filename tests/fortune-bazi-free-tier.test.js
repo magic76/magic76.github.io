@@ -1,9 +1,11 @@
-const test=require("node:test");const assert=require("node:assert/strict");const fs=require("node:fs");const read=p=>fs.readFileSync(p,"utf8");test("bazi free tier uses concise summaries and preserves other modes",()=>{const page=read("web-spa/src/fortune/ReadingPage.tsx");const summary=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx");assert.match(page,/mode!=="bazi"\)void interpret\(item\)/);assert.match(page,/reading!\.mode==="bazi"&&<FortuneBaZiFreeSummary/);assert.match(page,/reading!\.mode!=="bazi"&&<FortuneReadingOverview/);assert.match(page,/reading!\.mode!=="bazi"&&<FortuneSummaryCard/);assert.match(summary,/buildFortuneIdentity\("bazi"/);assert.match(summary,/fortune-bazi-pillars/);assert.match(summary,/fortune-bazi-free-topic/);assert.match(page,/FortunePriceInterest readingId/);});
+const test=require("node:test");const assert=require("node:assert/strict");const fs=require("node:fs");const read=p=>fs.readFileSync(p,"utf8");test("bazi free tier integrates the complete chart-specific reading and preserves other modes",()=>{const page=read("web-spa/src/fortune/ReadingPage.tsx");const summary=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx");assert.match(page,/mode!=="bazi"\)void interpret\(item\)/);assert.match(page,/reading!\.mode==="bazi"&&<FortuneBaZiFreeSummary/);assert.match(page,/reading!\.mode!=="bazi"&&<FortuneReadingOverview/);assert.match(page,/reading!\.mode!=="bazi"&&<FortuneSummaryCard/);assert.match(page,/FortuneIdentityCard reading=\{reading!\}/);assert.match(summary,/buildBaziWebsiteReading\(result,new Date\(\).getFullYear\(\)\)/);assert.match(summary,/fortune-bazi-pillars/);assert.match(summary,/fortune-bazi-free-topic/);assert.doesNotMatch(page,/FortunePriceInterest|\/fortune\/premium/);assert.match(summary,/model\.topics\.map/);assert.match(summary,/<BaziReadingTopicContent topic=\{topic\} model=\{model\} locale=\{locale\}/);});
 
 test("free BaZi V2 uses calculated evidence, no paid AI dependency, and expandable mobile topics",()=>{
  const summary=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx");
  const css=read("web-spa/src/fortune/fortuneBaZiFree.css");
- for(const field of ["visibleFiveElements","careerProfile","wealthProfile","relationshipProfile","currentLuckPillar","dayMasterStrength"])assert.ok(summary.includes(field),field);
+ const model=read("web-spa/src/fortune/baziWebsiteReading.ts");
+ assert.match(summary,/visibleFiveElements/);for(const field of ["careerProfile","wealthProfile","relationshipProfile","luckPillars","dayMasterStrength"])assert.ok(model.includes(field),field);
+ assert.doesNotMatch(model,/CrewAI\.call|geminiKey\(|fetch\(/);
  assert.match(summary,/role="meter"/);
  assert.match(summary,/<details className="fortune-bazi-free-topic"/);
  assert.match(summary,/total>0/);
@@ -15,7 +17,7 @@ test("BaZi voice preview is only displayed after the shared admin capability che
  const page=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.ok(page.includes('import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";'));
  assert.match(page,/function AdminBaZiVoiceEntry[\s\S]*?useState\(false\)[\s\S]*?fetchAdminDisplayAccess\(\)\.then\(allowed=>\{if\(active\)setAuthorized\(allowed\)\}\)[\s\S]*?catch\(\(\)=>\{if\(active\)setAuthorized\(false\)\}\)[\s\S]*?return authorized\?<div className="fortune-conversation-actions">\{children\}<\/div>:null/);
- assert.ok(page.includes('{reading!.mode==="bazi"?<AdminBaZiVoiceEntry>{teacherAction}{teacherSetup}</AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">{teacherAction}{teacherSetup}</div>}'));
+ assert.ok(page.includes('{reading!.mode==="bazi"?<AdminBaZiVoiceEntry>{teacherAction}{showAiSetup==="voice"&&teacherSetup}</AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">{teacherAction}{showAiSetup==="voice"&&teacherSetup}</div>}'));
  assert.match(page,/nav\("\/fortune\/live\?from=reading&history="\+encodeURIComponent\(reading\.id\)\)/);
  assert.match(page,/teacherSetup=reading&&showAiSetup&&!geminiKey\(\)\?/);
 });

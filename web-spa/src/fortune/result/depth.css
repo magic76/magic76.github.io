@@ -219,12 +219,12 @@
 
 /* Single result-page action group: children are rows, not nested cards. */
 .fortune-reading-services{display:grid;gap:0;min-width:0;padding:16px;margin:18px 0;border:1px solid var(--line,#e5e7eb);border-radius:16px;background:var(--surface,#fff)}
-.fortune-reading-services>h3{margin:0 0 6px;font-size:1.05rem}
+.fortune-reading-services:empty{display:none}
 .fortune-reading-services>section,.fortune-reading-services>.fortune-conversation-actions{min-width:0;padding:12px 0;margin:0}
 .fortune-reading-services>section+section,.fortune-reading-services>section+.fortune-conversation-actions,.fortune-reading-services>.fortune-conversation-actions+section{border-top:1px solid var(--line,#e5e7eb)}
-.fortune-reading-services .fortune-ai-entry{border:0;border-radius:0;box-shadow:none;background:transparent;color:inherit;gap:6px}
-.fortune-reading-services>section.fortune-ai-entry{border-top:1px solid var(--line,#e5e7eb)}
-.fortune-reading-services .fortune-ai-entry-button,.fortune-reading-services .fortune-teacher-primary-action{justify-content:space-between;min-width:0;min-height:44px;width:100%;padding:8px 0;background:transparent;color:var(--text,#30264f);border:0;border-radius:6px;box-shadow:none;font-size:15px;text-align:start}
-.fortune-reading-services .fortune-ai-entry-button:not(:disabled):hover,.fortune-reading-services .fortune-teacher-primary-action:hover{background:var(--surface-alt,#f7f5fc);color:var(--text,#30264f);box-shadow:none;transform:none}
+.fortune-reading-services .fortune-teacher-primary-action{justify-content:space-between;min-width:0;min-height:44px;width:100%;padding:8px 0;background:transparent;color:var(--text,#30264f);border:0;border-radius:6px;box-shadow:none;font-size:15px;text-align:start}
+.fortune-reading-services .fortune-teacher-primary-action:hover{background:var(--surface-alt,#f7f5fc);color:var(--text,#30264f);box-shadow:none;transform:none}
 .fortune-hero-share{max-width:100%;min-height:44px;white-space:normal;text-align:start}
 @media(max-width:600px){.fortune-reading-services{padding:14px}.fortune-reading-services>section,.fortune-reading-services>.fortune-conversation-actions{padding:10px 0}}
+
+.fortune-deep-exploration>.fortune-ai-entry{padding:0;margin:8px 0 14px;border:0;background:transparent;box-shadow:none;color:inherit;gap:6px}.fortune-deep-exploration>.fortune-ai-entry .fortune-ai-entry-button{min-height:44px;background:transparent;color:var(--text,#30264f);box-shadow:none;justify-content:flex-start;padding:8px 0;font-size:14px;text-align:start}.fortune-deep-exploration>.fortune-ai-entry .fortune-ai-entry-button:not(:disabled):hover{color:var(--text,#30264f);background:var(--surface-alt,#f7f5fc);transform:none;box-shadow:none}

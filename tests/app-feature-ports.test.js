@@ -254,10 +254,10 @@ test("Fortune React exposes APK-style result tabs and deterministic evidence",()
  for(const key of ["currentTransits","majorTransitTimeline","houseLords","familyChildrenProfile"])assert.ok(vedicEnrich.includes(key));
 });
 
-test("Fortune history is reopenable instead of summary-only",()=>{
+test("Fortune old web history routes to paid books while native storage contract stays intact",()=>{
  const historyPage=fs.readFileSync(path.join(root,"web-spa/src/fortune/HistoryPage.tsx"),"utf8");
  const store=fs.readFileSync(path.join(root,"features/fortune/shared/profile.js"),"utf8");
- assert.ok(historyPage.includes("/fortune/reading?history="));
+ assert.ok(historyPage.includes('<Navigate to="/fortune/purchases" replace/>'));
  assert.ok(store.includes("function get(id)"));
  assert.ok(store.includes("filter(function(x){return !x||x.id!==id})"),"history updates should upsert by reading id");
 });
@@ -272,7 +272,7 @@ test("Fortune keeps Live as secondary help instead of a primary product surface"
  const tarot=fs.readFileSync(path.join(root,"web-spa/src/fortune/result/TarotTabs.tsx"),"utf8");
  const vedic=fs.readFileSync(path.join(root,"web-spa/src/fortune/result/VedicTabs.tsx"),"utf8");
  assert.ok(!layout.includes("/fortune/live"),"Fortune primary tabs should be data/history only");
- assert.ok(home.includes("readFortuneHistoryPreviews(30)"),"Saved charts remain accessible through history");
+ assert.ok(!home.includes("readFortuneHistoryPreviews"),"Free charts must not appear in a saved library");
  assert.ok(!home.includes("prepareFriendExplanation"),"Duplicate continuation card no longer launches narration from the hub");
  assert.ok(!home.includes("開始對話"),"Fortune home should not lead with teacher chat");
  assert.ok(reading.includes('<details className="fortune-reading-extra">')&&reading.includes('t("reading.followup.title")')&&reading.includes("<FortuneFollowUp"),"Live help stays behind a collapsed reading follow-up");
@@ -416,10 +416,10 @@ test("core Web entry points follow the Android app parity contract",()=>{
  assert.equal(fortuneUi.home.titleLine2,"看懂自己的節奏。");
  for(const key of ["baziDesc","tarotDesc","vedicDesc"])
   assert.ok(fortune.includes('t("home.'+key+'")'),key);
- assert.ok(fortune.includes('to="/fortune/history"'));
+ assert.ok(!fortune.includes('to="/fortune/history"'));
  assert.ok(fortune.includes('id="fortune-new-reading"'));
- assert.ok(fortune.includes("readFortuneHistoryPreviews"));
- assert.ok(fortuneLayout.includes('to="/fortune/history"'));
+ assert.ok(!fortune.includes("readFortuneHistoryPreviews"));
+ assert.ok(fortuneLayout.includes('to="/fortune/purchases"'));
  assert.ok(!fortuneLayout.includes("ProductTabs"),"Fortune history should be a header action like Android, not a primary tab");
 });
 
@@ -699,7 +699,7 @@ test("Story Web mirrors Android playback state UX",()=>{
 });
 
 
-test("Crew Web resumes a single recent activity across Live, Story Shelf and Fortune",()=>{
+test("Crew Web resumes Live and Story Shelf without restoring free Fortune history",()=>{
  const home=fs.readFileSync(path.join(root,"web-spa/src/pages/HomePage.tsx"),"utf8");
  const chrome=fs.readFileSync(path.join(root,"web-spa/src/components/AppChrome.tsx"),"utf8");
  const player=fs.readFileSync(path.join(root,"web-spa/src/story/player/StoryPlayerView.tsx"),"utf8");
@@ -708,7 +708,9 @@ test("Crew Web resumes a single recent activity across Live, Story Shelf and For
  assert.ok(home.includes("/teacher/live?history="));
  assert.ok(home.includes("?page="));
  assert.ok(home.includes("CrewStoryStore?.last()"));
- assert.ok(home.includes("crew_fortune_readings_v2"));
+ assert.doesNotMatch(home,/crew_fortune_readings_v2|\/fortune\/reading\?history=/,"Free readings must be recalculated instead of resumed from old records");
+ assert.match(home,/for\(const kind of \["teacher","story"\] as const\)/);
+ assert.ok(home.includes("return items.slice(0,1)"),"A single ordinary recent activity remains");
  assert.ok(home.includes("sort((a,b)=>b.timestamp-a.timestamp)"));
  assert.ok(home.indexOf('t("continue")')<home.indexOf('t("android")'));
  assert.ok(chrome.includes('id:"me",to:"/me",icon:"profile"'),"My Crew must be visible in primary navigation");
@@ -728,7 +730,9 @@ test("Crew Web resumes a single recent activity across Live, Story Shelf and For
  assert.ok(data.includes('localStorage.removeItem("crew_live_last_"+name)'));
  assert.ok(data.includes('t("gemini.clearedRecord")'));
  assert.doesNotMatch(settings,/localStorage\.removeItem\("crew_history_"/);
- assert.ok(fortune.includes('surface:"reading"'));
+ assert.match(fortune,/setCurrentFortuneReading\(item\)/);
+ assert.match(fortune,/CrewFortuneProfile\.save\(\{\.\.\.resolved,mode\}\)/);
+ assert.doesNotMatch(fortune,/CrewFortuneProfile\.addHistory|addHistory\("fortune"|CrewFortuneProfile\.clearHistory|localStorage\.removeItem\("crew_fortune_readings_v2"/);
 });
 
 test("Crew home no longer embeds Briefing but keeps its route distinct",()=>{

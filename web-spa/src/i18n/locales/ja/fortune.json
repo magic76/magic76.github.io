@@ -17,7 +17,7 @@
     "reading": "鑑定",
     "empty": "まだ鑑定がありません",
     "emptyDesc": "最初に完成した命式がここに表示されます。",
-    "historyButton": "履歴"
+    "historyButton": "マイ鑑定書"
   },
   "history": {
     "title": "鑑定履歴",

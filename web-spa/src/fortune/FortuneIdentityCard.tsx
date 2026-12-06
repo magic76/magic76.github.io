@@ -15,8 +15,8 @@ export function FortuneIdentityCard({reading,onContinue,onShare,compact=false}:{
   [reading.mode,reading.result,locale]);
  const card=view.identity,artSrc=view.artSrc;
  const[artFailed,setArtFailed]=useState(false);
- const[moreOpen,setMoreOpen]=useState(true),[evidenceOpen,setEvidenceOpen]=useState(true);
- useEffect(()=>{setMoreOpen(true);setEvidenceOpen(true)},[reading.id]);
+ const[moreOpen,setMoreOpen]=useState(true),[evidenceOpen,setEvidenceOpen]=useState(!compact);
+ useEffect(()=>{setMoreOpen(true);setEvidenceOpen(!compact)},[reading.id,compact]);
  useEffect(()=>{setArtFailed(false)},[artSrc]);
  if(!card)return null;
  const identityDetails=<div className="fortune-identity-more-content">

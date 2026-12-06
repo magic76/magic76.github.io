@@ -137,12 +137,15 @@ test("export event/detail vocabulary equals existing event tracker",()=>{
  assert.match(usage,/export type UsageEvent=/);
 });
 
-test("fortune overview is prominent, uses the existing aggregate report, and fits small screens",()=>{
+test("fortune has a dedicated paid view, uses the existing aggregate report, and fits small screens",()=>{
  const panel=read("web-spa/src/analytics/FortuneUsagePanel.tsx");
  const source=read("web-spa/src/analytics/UsageDashboardPage.tsx");
- assert.ok(source.includes('href="#fortune-usage"'));
- assert.ok(source.indexOf("<FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents}/>")<
-  source.indexOf("<AccountStatsPanel/>"));
+ assert.match(source,/\{view==="paid"&&<FortuneUsagePanel rows=\{rows\} eventUsers=\{data.eventUsers\} paidEvents=\{data.paidEvents\}\/>\}/);
+ assert.match(source,/\["paid","付費"\]/);
+ assert.match(source,/if\(id==="fortune-usage"\)return "paid"/);
+ assert.match(panel,/metrics\.slice\(4\)\.map/);
+ assert.match(panel,/<summary>免費命理與歷史體驗意願<\/summary>[\s\S]*metrics\.slice\(0,4\)\.map/);
+ assert.match(panel,/<summary>付費事件明細/);
  assert.ok(panel.includes('id="fortune-usage"'));
  for(const event of ["fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_paid_order_created","fortune_paid_payment_success","fortune_paid_generation_completed","fortune_paid_pdf_downloaded"]){
   assert.ok(panel.includes('event:"'+event+'"'),event);
@@ -229,4 +232,32 @@ test("export distinguishes unavailable paid details from a successful empty resu
   assert.match(usageExportSummary(payload),paidEvents===null?/付費命書事件明細：暫無可用資料/:/付費命書事件：0 筆/);
   assert.equal(payload.headlines.appOpened,70);
  }
+});
+
+test("admin view navigation preserves legacy anchors, period and export state, and mounts only the selected sections",()=>{
+ const start=pageSource.indexOf("const views=[");
+ const end=pageSource.indexOf("export function UsageDashboardPage",start);
+ assert.ok(start>=0&&end>start);
+ const {views,usageView}=new Function(stripTypeScriptTypes(pageSource.slice(start,end),{mode:"strip"})+"\nreturn {views,usageView};")();
+ assert.deepEqual(views.map(([id])=>id),["overview","voice","features","paid","manage"]);
+ for(const [id] of views)assert.equal(usageView("#"+id),id);
+ for(const [anchor,view] of Object.entries({"":"overview","unknown":"overview","usage-retention":"overview","legacy-voice-depth":"manage","usage-chat":"manage","free-quota":"manage","usage-learning":"features","usage-ranking":"features","usage-journey":"features","souls-usage":"features","fortune-usage":"paid","guest-trial-stats":"voice"}))assert.equal(usageView("#"+anchor),view,anchor);
+ assert.match(pageSource,/<nav className="usage-admin-nav" aria-label="後台分頁">\{views\.map/);
+ assert.match(pageSource,/aria-current=\{view===key\?"page":undefined\}/);
+ assert.match(pageSource,/const \{hash\}=useLocation\(\),view=usageView\(hash\)/);
+ assert.match(pageSource,/\},\[days\]\);/);
+ assert.match(pageSource,/target\?\.closest\("details"\)/);
+ assert.match(pageSource,/target\?\.scrollIntoView/);
+ assert.match(pageSource,/\{view==="overview"&&<>\s*<UsageOverviewCards data=\{data\}\/>/);
+ assert.match(pageSource,/\{view==="voice"&&<>\s*<section[^>]*aria-label="語音使用深度"/);
+ assert.match(pageSource,/\{view==="features"&&<>\s*<section[^>]*id="usage-ranking"/);
+ assert.match(pageSource,/\{view==="manage"&&<>\s*<FreeQuotaPanel\/>/);
+ assert.match(pageSource,/\{view==="manage"&&<>\s*<details id="legacy-voice-depth"/);
+ assert.match(pageSource,/<details className="usage-export-menu"><summary>匯出<\/summary><UsageExportControls/);
+ const rank=pageSource.slice(pageSource.indexOf('id="usage-ranking"'),pageSource.indexOf('aria-label="每週有效學習瀏覽器"'));
+ assert.doesNotMatch(rank,/"文字聊天"/);
+ assert.match(pageSource,/text_chat_exchange/);
+ assert.match(css,/\.usage-admin-nav a\{[^}]*min-height:44px/);
+ assert.match(css,/\.usage-admin-nav a:focus-visible/);
+ assert.match(css,/\.usage-dashboard \.usage-admin-grid\{grid-template-columns:1fr/);
 });

@@ -82,7 +82,7 @@ export function FortunePurchasedReportsPage(){
  };
  const retry=<button className="btn secondary" type="button" onClick={()=>{setStatus("loading");setRevision(n=>n+1)}}>{copy("重試","Retry")}</button>;
  return <main className="fortune-purchases">
-  <Link className="text-button" to="/me">‹ {copy("返回我的 Koolo","Back to My Koolo")}</Link>
+  <Link className="text-button" to="/fortune">‹ {copy("返回命理首頁","Back to Fortune")}</Link>
   <header className="hero"><h1>{copy("我的命書","My books")}</h1></header>
   {status==="loading"&&<AccountListLoading label={copy("正在載入命書…","Loading your books…")}/>}
   {status==="login"&&<section className="panel section fortune-purchases-message"><h2>{copy("請先登入","Sign in to continue")}</h2><p>{copy("登入購買時使用的帳號，即可查看命書。","Sign in with the purchasing account to view your books.")}</p><Link className="btn" to="/account">{copy("前往登入","Sign in")}</Link></section>}
@@ -110,7 +110,7 @@ export function FortunePurchasedReportsPage(){
    })}
   </section>:<section className="panel section fortune-purchases-message">
    <h2>{copy("目前還沒有命書","No books yet")}</h2>
-   <Link className="btn secondary" to="/fortune/history">{copy("查看我的命盤","View my charts")}</Link>
+   <Link className="btn secondary" to="/fortune">{copy("開始免費測算","Start a free reading")}</Link>
   </section>)}
  </main>;
 }

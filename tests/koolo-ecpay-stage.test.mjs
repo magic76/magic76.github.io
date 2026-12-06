@@ -158,7 +158,7 @@ test("no live payment routes or live purchase entitlements introduced",()=>{
  assert.doesNotMatch(stage,/INSERT INTO koolo_fortune_reports|UPDATE koolo_fortune_orders|koolo_voice_wallets/);
  assert.match(stage,/KOOLO_ECPAY_STAGE_ENABLED/);
  assert.match(stage,/KOOLO_ECPAY_TEST_USER_IDS/);
- assert.doesNotMatch(read("web-spa/src/fortune/FortunePriceInterest.tsx"),/ecpay|stageReady|fetch\(/);
+ assert.doesNotMatch(read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx"),/ecpay|stageReady|fetch\(/);
  assert.match(read("web-spa/src/App.tsx"),/path="ecpay\/test" element=\{<Navigate to="\/fortune" replace\/>\}/);
 });
 
