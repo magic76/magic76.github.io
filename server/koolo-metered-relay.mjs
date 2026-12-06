@@ -15,7 +15,7 @@ function frame(data){
 // Dependency injection is solely for deterministic offline socket tests.
 export function bindMeteredSockets({client,upstream,lease,activate,settle,readBalance,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
  let current=lease,stage="setup",started=false,ended=false,upstreamClosed=false,setupSent=false;
- let activation=null,cutoff=0,deadlineTimer=null,closeTimer=null,settlementTask=null;
+ let activation=null,cutoff=0,deadlineTimer=null,closeTimer=null,settlementTask=null,finishClose=null;
  const emit=value=>{try{if(client.readyState===1)client.send(JSON.stringify({kooloMeter:value}))}catch{/* disconnected */}};
  const schedule=()=>{if(deadlineTimer!==null)disarm(deadlineTimer);deadlineTimer=arm(()=>end("limit"),Math.max(0,current.deadlineMs-now()))};
  const settleClosed=()=>{
@@ -33,6 +33,7 @@ export function bindMeteredSockets({client,upstream,lease,activate,settle,readBa
    }else{emit({type:"error",code:"SETTLEMENT_PENDING"});close(client,1011)}
   })().catch(()=>{emit({type:"error",code:"SETTLEMENT_PENDING"});close(client,1011)});
   waitUntil(settlementTask);
+  void settlementTask.finally(()=>finishClose?.());
  };
  const end=(reason)=>{
   if(!ended){
@@ -40,10 +41,10 @@ export function bindMeteredSockets({client,upstream,lease,activate,settle,readBa
    if(deadlineTimer!==null)disarm(deadlineTimer);
    // Stop forwarding synchronously before closing. Never allow another input
    // or output frame after the authoritative deadline or a client close.
+   // Preserve the close/settlement operation even when the browser disconnects.
+   const completion=new Promise(resolve=>{finishClose=resolve});waitUntil(completion);
+   if(!upstreamClosed)closeTimer=arm(()=>{emit({type:"error",code:"CLOSURE_UNCONFIRMED"});close(client,1011);finishClose?.()},5000);
    close(upstream,1000);
-   if(!upstreamClosed){
-    closeTimer=arm(()=>{emit({type:"error",code:"CLOSURE_UNCONFIRMED"});close(client,1011)},5000);
-   }
    emit({type:"closing",reason});
   }
   settleClosed();
