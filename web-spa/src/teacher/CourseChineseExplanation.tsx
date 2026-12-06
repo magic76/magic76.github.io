@@ -3,7 +3,7 @@ import type {CourseLesson} from "./courseTypes";
 import explanations from "./explanations/zh-TW/travel.json";
 
 /** Only the zh-TW lesson briefing imports this component; its curriculum stays on demand. */
-export function CourseChineseExplanation({lesson}:{lesson:CourseLesson}){
+export default function CourseChineseExplanation({lesson}:{lesson:CourseLesson}){
  const {t,i18n}=useTranslation("teacher");
  if(i18n.resolvedLanguage!=="zh-TW"||lesson.trackId!=="travel")return null;
  const entry=explanations[lesson.id as keyof typeof explanations];
