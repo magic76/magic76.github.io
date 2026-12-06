@@ -1,0 +1,82 @@
+// Internal, trusted transport accounting. Never accept a browser-reported start/stop
+// or duration. Legacy guest token issuance and its count limits are not changed.
+import {freeQuotaDay} from "./free-quota.mjs";
+export const FREE_VOICE_GUEST_SECONDS=180;
+export const FREE_VOICE_MEMBER_SECONDS=300;
+const CONNECT_WINDOW_MS=30000;
+const validTime=t=>Number.isSafeInteger(t)&&t>=0&&t<=8640000000000000-86400000;
+const validIdentity=id=>typeof id==="string"&&/^(guest:[0-9a-f]{64}|member:[A-Za-z0-9_-]{1,128})$/.test(id);
+const key=id=>"metered:"+id;
+const limit=id=>id.startsWith("member:")?FREE_VOICE_MEMBER_SECONDS:FREE_VOICE_GUEST_SECONDS;
+const dayEnd=day=>Date.parse(day+"T00:00:00+08:00")+86400000;
+const changed=r=>r?.meta?.changes;
+const select="SELECT window_id,quota_day,deadline,ready,meter_reserved_seconds,meter_started_ms,meter_used_seconds FROM crew_guest_voice_windows WHERE identity=? AND window_id=?";
+const session=r=>({id:r.window_id,day:r.quota_day,state:["reserved","active","settled"][r.ready],deadlineMs:r.deadline,reservedSeconds:r.meter_reserved_seconds,usedSeconds:r.meter_used_seconds});
+const validId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
+
+export async function freeVoiceBalance({db,identity,timestamp=Date.now()}){
+ if(!db||!validIdentity(identity)||!validTime(timestamp))return {status:"invalid"};
+ const day=freeQuotaDay(timestamp),dailySeconds=limit(identity);
+ try{
+  const r=await db.prepare("SELECT free_used_seconds,free_reserved_seconds FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(key(identity),day).first();
+  const used=r?.free_used_seconds??0,reserved=r?.free_reserved_seconds??0;
+  if(!Number.isSafeInteger(used)||!Number.isSafeInteger(reserved)||used<0||reserved<0||used+reserved>dailySeconds)return {status:"unavailable"};
+  return {status:"ready",day,dailySeconds,usedSeconds:used,reservedSeconds:reserved,availableSeconds:dailySeconds-used-reserved};
+ }catch{return {status:"unavailable"}}
+}
+
+// One unsettled segment per identity, separate from legacy recovery windows.
+// Reserving and moving quota are one D1 batch; no new table or credential.
+export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeconds=300}){
+ if(!db||!validIdentity(identity)||!validTime(timestamp)||!Number.isSafeInteger(maxSeconds)||maxSeconds<1||maxSeconds>300)return {status:"invalid"};
+ const id=crypto.randomUUID(),day=freeQuotaDay(timestamp),k=key(identity);
+ const cap=Math.min(maxSeconds,Math.floor((dayEnd(day)-timestamp)/1000));
+ if(cap<1)return {status:"day_boundary"};
+ const deadline=Math.min(timestamp+CONNECT_WINDOW_MS,dayEnd(day));
+ try{
+  const rows=await db.batch([
+   db.prepare("INSERT OR IGNORE INTO crew_guest_voice_usage(visitor_hash,day,used) VALUES(?,?,0)").bind(k,day),
+   db.prepare("INSERT INTO crew_guest_voice_windows(identity,window_id,deadline,ready,reissues,quota_day,meter_reserved_seconds,meter_started_ms,meter_settlement_id,meter_used_seconds) SELECT ?,?,?,0,0,?,MIN(?,?-free_used_seconds-free_reserved_seconds),NULL,NULL,NULL FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=? AND free_reserved_seconds=0 AND free_used_seconds<? ON CONFLICT(identity) DO UPDATE SET window_id=excluded.window_id,deadline=excluded.deadline,ready=0,reissues=0,quota_day=excluded.quota_day,meter_reserved_seconds=excluded.meter_reserved_seconds,meter_started_ms=NULL,meter_settlement_id=NULL,meter_used_seconds=NULL WHERE crew_guest_voice_windows.ready=2").bind(k,id,deadline,day,cap,limit(identity),k,day,limit(identity)),
+   db.prepare("UPDATE crew_guest_voice_usage SET free_reserved_seconds=free_reserved_seconds+(SELECT meter_reserved_seconds FROM crew_guest_voice_windows WHERE identity=? AND window_id=?) WHERE visitor_hash=? AND day=? AND EXISTS(SELECT 1 FROM crew_guest_voice_windows WHERE identity=? AND window_id=? AND quota_day=?)").bind(k,id,k,day,k,id,day),
+   db.prepare(select).bind(k,id)
+  ]);
+  const row=rows[3]?.results?.[0];
+  if(changed(rows[1])===0&&changed(rows[2])===0&&!row)return {status:"insufficient_or_busy"};
+  return row&&changed(rows[1])===1&&changed(rows[2])===1?{status:"reserved",session:session(row)}:{status:"unavailable"};
+ }catch{return {status:"unavailable"}}
+}
+
+// Invoke only after the trusted upstream has acknowledged setup. The deadline
+// is bounded by both the reserved allowance and the end of its Taipei day.
+export async function activateFreeVoice({db,identity,id,timestamp=Date.now()}){
+ if(!db||!validIdentity(identity)||!validId(id)||!validTime(timestamp))return {status:"invalid"};
+ const day=freeQuotaDay(timestamp),k=key(identity);
+ try{
+  const rows=await db.batch([
+   db.prepare("UPDATE crew_guest_voice_windows SET ready=1,meter_started_ms=?,deadline=MIN(?+meter_reserved_seconds*1000,?) WHERE identity=? AND window_id=? AND quota_day=? AND ready=0 AND meter_reserved_seconds>0 AND deadline>?").bind(timestamp,timestamp,dayEnd(day),k,id,day,timestamp),
+   db.prepare(select).bind(k,id)
+  ]);
+  const row=rows[1]?.results?.[0];
+  return changed(rows[0])===1&&row?{status:"active",session:session(row)}:{status:"conflict"};
+ }catch{return {status:"unavailable"}}
+}
+
+// Call only after both upstream sockets are definitively closed (or a verified
+// provider cutoff). A client message/timeout alone is NOT closure evidence.
+// If a transport dies without proof, retain the reservation; never refund it
+// or issue another segment merely because the browser says it disconnected.
+export async function settleFreeVoice({db,identity,id,reason,timestamp=Date.now()}){
+ if(!db||!validIdentity(identity)||!validId(id)||!validTime(timestamp)||!["closed","connect_failed","expired"].includes(reason))return {status:"invalid"};
+ const k=key(identity),operation=crypto.randomUUID();
+ try{
+  const rows=await db.batch([
+   db.prepare("UPDATE crew_guest_voice_windows SET ready=2,meter_used_seconds=CASE WHEN meter_started_ms IS NULL THEN 0 ELSE MIN(meter_reserved_seconds,MAX(0,CAST((MIN(?,deadline)-meter_started_ms)/1000 AS INTEGER))) END,meter_settlement_id=? WHERE identity=? AND window_id=? AND quota_day IS NOT NULL AND meter_reserved_seconds>0 AND ((?='closed' AND ready=1 AND meter_started_ms<=?) OR (?='connect_failed' AND ready=0) OR (?='expired' AND ready IN (0,1) AND deadline<=?))").bind(timestamp,operation,k,id,reason,timestamp,reason,reason,timestamp),
+   db.prepare("UPDATE crew_guest_voice_usage SET free_used_seconds=free_used_seconds+(SELECT meter_used_seconds FROM crew_guest_voice_windows WHERE identity=? AND meter_settlement_id=?),free_reserved_seconds=free_reserved_seconds-(SELECT meter_reserved_seconds FROM crew_guest_voice_windows WHERE identity=? AND meter_settlement_id=?) WHERE visitor_hash=? AND day=(SELECT quota_day FROM crew_guest_voice_windows WHERE identity=? AND meter_settlement_id=?)").bind(k,operation,k,operation,k,k,operation),
+   db.prepare(select).bind(k,id)
+  ]);
+  const row=rows[2]?.results?.[0];
+  if(!row)return {status:"not_found"};
+  if(changed(rows[0])===0)return {status:row.ready===2?"duplicate":"conflict",session:session(row)};
+  return changed(rows[0])===1&&changed(rows[1])===1?{status:"settled",session:session(row)}:{status:"unavailable"};
+ }catch{return {status:"unavailable"}}
+}
