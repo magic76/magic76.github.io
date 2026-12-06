@@ -46,6 +46,12 @@
 - `/me/voice-credits` and `/api/voice/*` are `noindex, nofollow`.
 - Tests: `node --test tests/koolo-voice-credits.test.mjs`, `npm run check:web`, `npm run build:web`. CI should not be manually rerun just for the new read-only tables.
 
+## Administrator voice payment acceptance core (not exposed)
+
+The internal NewebPay order core recognizes a distinct acceptance SKU `voice-5min-admin-test-v1`, NT$10 / 300 seconds. This is not the approved public NT$99 / 3000-second product. Only a fixed server-side SKU, a merchant-bound checkout marker, and an explicitly allowlisted, signed, exact-amount receipt can settle this test order. In one D1 batch the order becomes paid, the payment event is recorded, a unique billing-order topup ledger row is inserted, and the owner's wallet is credited. A duplicate notification cannot repeat the wallet increment. Failure rolls the transaction back. The existing book notify route remains unchanged and cannot accept this SKU.
+
+This PR intentionally does not expose a checkout or notification route, enable voice packs, or charge money. Before an administrator can pay, implement and verify a trusted paid-voice transport with server-side deadline enforcement, owner authorization and safe closure; then expose a dedicated administrator-only checkout and signed callback, with refund reconciliation and actual end-to-end acceptance. No migration or new resource is needed for the grant itself; it uses the existing billing orders/events and voice wallet/ledger. Public checkout remains disabled. Existing report purchases and free/BYOK usage are unchanged. Regression: `node --test tests/koolo-newebpay-orders.test.mjs` (SQLite-backed signed receipts, duplicate, invalid SKU/amount/signature, missing marker, repeated purchase, rollback).
+
 ## Future billing enablement sequence
 1. Establish stable wallet/session accounting and D1 atomic reservation/settlement; add read+write contract tests simulating simultaneous calls, crash recovery, duplicate notifications, refunds and malicious requests.
 2. Implement a single product catalog and order initiation with explicit prices, verified NewebPay checkout/callback, source idempotency and a unified purchase ledger. Use the single billing order table; never create two independently paid orders for one checkout.
