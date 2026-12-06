@@ -23,7 +23,12 @@ export async function onRequest({request, env}) {
   const token = env.CREW_FEEDBACK_TG_BOT_TOKEN;
   const chat = env.CREW_FEEDBACK_TG_CHAT_ID;
   if (!/^[0-9]{5,12}:[A-Za-z0-9_-]{25,}$/.test(token || "") || !/^-?[0-9]{1,20}$/.test(chat || "")) return response(503);
-  const lines = [EVENTS[data.event]];
+  // Optional metadata from the alert itself; never query another service.
+  const subject = typeof data.commit_message === "string" ? data.commit_message.split(/\r?\n/, 1)[0].trim() : "";
+  const pr = /^[a-f0-9]{7,64}$/i.test(data.commit_hash || "") &&
+    !/[:@]\S|[\p{L}\d]\.[\p{L}]{2,}|[\p{C}]/u.test(subject) &&
+    /^(.{1,300} \[KOOLO_CI_\d{8}_[A-F0-9]{8}\]) \(#([1-9]\d{0,9})\)$/u.exec(subject);
+  const lines = pr ? [pr[1], EVENTS[data.event].replace("Koolo｜", "PR #" + pr[2] + "｜Koolo｜")] : [EVENTS[data.event]];
   if (/^[a-f0-9]{7,64}$/i.test(data.commit_hash || "")) lines.push("Commit: " + data.commit_hash.slice(0, 12));
   if (/^[0-9a-f-]{36}$/i.test(data.deployment_id || "")) lines.push("部署紀錄：https://dash.cloudflare.com/?to=/69dbbbbf2278ec58ab40a718e6627e04/pages/view/" + PROJECT_NAME + "/" + data.deployment_id);
   try {
