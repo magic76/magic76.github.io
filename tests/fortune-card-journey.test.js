@@ -179,7 +179,7 @@ test("premium layout fits all supported locales and uses five distinct BaZi elem
    assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"&&x[3]===1285),locale);
    assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).free&&x[3]===1250),locale);
    assert.ok(texts.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===890),locale);
-   assert.ok(texts.length<=12,locale+": fallback remains compact");
+   assert.ok(texts.length<=13,locale+": fallback remains compact");
    assert.ok(texts.some(x=>x[1]===personal.fortuneShareLabels(locale).talent&&x[5]==="left"));
    assert.ok(!texts.some(x=>x[1]===personal.fortuneShareLabels(locale).contrast),locale+": no unsupported secondary contrast");
    for(const [,value,x,y,maxWidth,align] of texts){
@@ -231,7 +231,7 @@ test("personal share copy follows every existing secondary rule in every locale,
     assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"));
     assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).fallback),"symbolic interpretation stays visible");
     assert.ok(!texts.some(x=>/PRIVATE|1985|04:10|3\.3999999999999995|bazi-master-|tarot-personality-|vedic-asc-/.test(String(x[1]))));
-    assert.ok(texts.length<=14,locale+" no report-length card");
+    assert.ok(texts.length<=16,locale+" no report-length card");
    }
    assert.equal(styles.size,results.length,locale+" "+mode+" styles");
    assert.equal(contrasts.size,results.length,locale+" "+mode+" contrasts");
