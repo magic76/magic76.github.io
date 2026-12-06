@@ -70,7 +70,7 @@ try{
     const scenarios=shortcuts.find(item=>item.href==="/teacher/course");
     if(timeline||!scenarios||scenarios.text!=="情境課程")throw Error("Retired Timeline must be absent; Scenarios shortcut must remain");
     if(shortcuts.some(item=>item.href==="/magic"||item.width<44||item.height<44))throw Error("Invalid shortcut target or small touch area");
-    if(info.slideCount!==6||info.dotCount!==6||!info.activeSlide?.includes("cmh-slide-learn"))throw Error("mobile hero carousel missing or not teacher-first");
+    if(info.slideCount!==5||info.dotCount!==5||!info.activeSlide?.includes("cmh-slide-learn"))throw Error("mobile hero carousel missing or not teacher-first");
     if(info.duplicateGameCard)throw Error("Daily recommendation duplicated below carousel");
     if(info.reducedAnimationName!=="none")throw Error("Reduced-motion screenshot still animates Zoe");
     if(!info.seoVisible)throw Error("mobile SEO text hidden");
@@ -103,7 +103,7 @@ try{
   motionEnabled:getComputedStyle(document.querySelector(".cmh-zoe-photo")).animationName!=="none"
  }));
  if(!otherFriendState.zoeGeneric||!otherFriendState.noahLink||!otherFriendState.motionEnabled)throw Error("Other-friend resume or motion-enabled regression");
- await interactionPage.locator(".cmh-carousel-dots button").nth(5).tap();
+ await interactionPage.locator(".cmh-carousel-dots button").nth(4).tap();
  await interactionPage.waitForFunction(()=>document.querySelector(".cmh-slide-fortune")?.getAttribute("data-active")==="true");
  await interactionPage.waitForFunction(()=>document.querySelector(".cmh-slide-learn")?.getAttribute("data-active")==="true",null,{timeout:7500});
  await interactionContext.close();
@@ -128,7 +128,7 @@ try{
  await videoPage.waitForFunction(()=>document.querySelector(".cmh-slide.cmh-zoe")?.getAttribute("data-active")==="true",null,{timeout:3000});
  await videoPage.waitForTimeout(1600);
  await videoPage.locator(".cmh-carousel-dots button").nth(4).click();
- await videoPage.waitForFunction(()=>document.querySelector(".cmh-slide-game")?.getAttribute("data-active")==="true",null,{timeout:3000});
+ await videoPage.waitForFunction(()=>document.querySelector(".cmh-slide-fortune")?.getAttribute("data-active")==="true",null,{timeout:3000});
  await videoPage.waitForTimeout(1650);
  await videoPage.locator(".cmh-carousel-dots button").first().click();
  await videoPage.waitForTimeout(1450);
@@ -146,7 +146,7 @@ try{
  }
  unlinkSync(webmPath);
  stats.push({name:"carousel-motion-demo.mp4",kind:"video",bytes:statSync(moviePath).size,
-  interaction:"5s autoplay to pronunciation, swipe to Zoe, dots to game and Learn",otherFriendState});
+  interaction:"5s autoplay to pronunciation, swipe to Zoe, dots to BaZi and Learn",otherFriendState});
 
  // Cross-page dock audit is run with actual browser navigation and CSS computation.
  // The same component must look and behave identically on every general Crew page.
