@@ -84,7 +84,7 @@ export function FortuneShareDialog({reading,oneLine,open,onClose}:{
     // Share-sheet resolution reports a handoff, not receipt or a new visitor.
     trackUsageEvent("fortune_identity_shared",reading.mode);
     setStatus(labels.shared);
-   }else if(result==="unsupported")setStatus(labels.failed);
+   }else if(result==="unsupported")await copy(invitation);
    // AbortError is intentional cancellation; remain in the preview without a message.
   }catch{setStatus(labels.failed)}
   finally{setBusy(false)}
@@ -115,16 +115,21 @@ export function FortuneShareDialog({reading,oneLine,open,onClose}:{
     {preview?<img src={preview} alt={labels.preview+" · "+model.title} width={1080} height={1350}/>:
      <div role="status">{labels.preview}</div>}
    </div>
-   <p className="fortune-share-prompt">{invitationPreview}</p>
-   <a href={url} target="_blank" rel="noopener noreferrer" className="fortune-share-public-link">{url}</a>
    <div className="fortune-share-controls">
-    <button type="button" className="btn" disabled={busy} onClick={()=>void copy(invitation)}>{shareLabels.copyPost}</button>
+    <button type="button" className="btn fortune-share-primary" disabled={busy} onClick={()=>void nativeShare()}>{labels.native}</button>
     <button type="button" className="btn secondary" disabled={busy} onClick={download}>{shareLabels.downloadCard}</button>
-    <button type="button" className="btn secondary" disabled={busy} onClick={()=>void shareTextOnly()}>{shareLabels.textOnly}</button>
-    <button type="button" className="btn secondary" disabled={busy} onClick={()=>void nativeShare()}>{labels.native}</button>
-    <button type="button" className="btn secondary fortune-share-copy-link" disabled={busy} onClick={()=>void copy(url)}>{labels.copyLink}</button>
+    <button type="button" className="btn secondary" disabled={busy} onClick={()=>void copy(invitation)}>{shareLabels.copyPost}</button>
    </div>
-   <p className="fortune-share-help">{shareLabels.help}</p>
+   <details className="fortune-share-post" key={open?"open":"closed"}>
+    <summary>{shareLabels.postPreview}</summary>
+    <p className="fortune-share-prompt">{invitationPreview}</p>
+    <a href={url} target="_blank" rel="noopener noreferrer" className="fortune-share-public-link">koolo.app/fortune</a>
+    <div className="fortune-share-controls">
+     <button type="button" className="btn secondary" disabled={busy} onClick={()=>void shareTextOnly()}>{shareLabels.textOnly}</button>
+     <button type="button" className="btn secondary" disabled={busy} onClick={()=>void copy(url)}>{labels.copyLink}</button>
+    </div>
+    <p className="fortune-share-help">{shareLabels.help}</p>
+   </details>
    {status&&<p className="fortune-share-status" role="status">{status}</p>}
    {manual&&<label className="fortune-share-manual">{labels.manual}<textarea readOnly rows={4} value={invitation} onFocus={e=>e.target.select()}/></label>}
   </div>
