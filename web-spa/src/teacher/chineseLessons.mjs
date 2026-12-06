@@ -815,5 +815,629 @@ export const CHINESE_LESSONS=[
         "That sounds interesting."
       ]
     ]
+  },
+  {
+    "group": "travel",
+    "id": "airport",
+    "title": {
+      "zh": "机场与登机",
+      "en": "At the airport"
+    },
+    "explanation": {
+      "zh": "用 在哪儿 询问柜台或登机口的位置，用 什么时候 问时间。",
+      "en": "Ask where the counter or gate is and when boarding begins."
+    },
+    "examples": [
+      [
+        "请问，登机口在哪儿？",
+        "qǐngwèn, dēngjīkǒu zài nǎr?",
+        "Excuse me, where is the boarding gate?"
+      ],
+      [
+        "什么时候开始登机？",
+        "shénme shíhou kāishǐ dēngjī?",
+        "When does boarding begin?"
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "rail",
+    "title": {
+      "zh": "火车与地铁",
+      "en": "Trains and subways"
+    },
+    "explanation": {
+      "zh": "询问路线时说明目的地，用 换乘 表示从一条线路换到另一条线路。",
+      "en": "Name your destination; 换乘 means transferring to another line."
+    },
+    "examples": [
+      [
+        "去市中心怎么走？",
+        "qù shìzhōngxīn zěnme zǒu?",
+        "How do I get downtown?"
+      ],
+      [
+        "我在哪一站换乘？",
+        "wǒ zài nǎ yí zhàn huànchéng?",
+        "At which station do I transfer?"
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "taxi",
+    "title": {
+      "zh": "打车与方向",
+      "en": "Taxis and directions"
+    },
+    "explanation": {
+      "zh": "打车时先告诉司机目的地；可以用 往左、往右、直走 说明方向。",
+      "en": "Give the destination first; use left, right and straight to describe directions."
+    },
+    "examples": [
+      [
+        "请送我到这个地址。",
+        "qǐng sòng wǒ dào zhège dìzhǐ.",
+        "Please take me to this address."
+      ],
+      [
+        "前面路口左转。",
+        "qiánmiàn lùkǒu zuǒ zhuǎn.",
+        "Turn left at the intersection ahead."
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "hotel-checkin",
+    "title": {
+      "zh": "酒店入住",
+      "en": "Hotel check-in"
+    },
+    "explanation": {
+      "zh": "预订表示提前订房，入住和退房分别指办理到店与离店手续。",
+      "en": "预订 means reserving; 入住 and 退房 refer to checking in and out."
+    },
+    "examples": [
+      [
+        "我预订了一间房。",
+        "wǒ yùdìng le yì jiān fáng.",
+        "I reserved a room."
+      ],
+      [
+        "几点可以办理入住？",
+        "jǐ diǎn kěyǐ bànlǐ rùzhù?",
+        "What time can I check in?"
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "hotel-problems",
+    "title": {
+      "zh": "住宿问题",
+      "en": "Hotel problems"
+    },
+    "explanation": {
+      "zh": "先描述故障，再提出明确请求，例如修理或换房。",
+      "en": "Describe the problem first, then make a specific request."
+    },
+    "examples": [
+      [
+        "房间的空调坏了。",
+        "fángjiān de kōngtiáo huài le.",
+        "The room's air conditioner is broken."
+      ],
+      [
+        "能帮我换一间房吗？",
+        "néng bāng wǒ huàn yì jiān fáng ma?",
+        "Could you move me to another room?"
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "restaurant",
+    "title": {
+      "zh": "餐厅点餐",
+      "en": "Ordering food"
+    },
+    "explanation": {
+      "zh": "点餐时可以用 我要 或 请给我；如有过敏，直接说 我对……过敏。",
+      "en": "Use 我要 or 请给我 to order; state allergies explicitly with 我对…过敏."
+    },
+    "examples": [
+      [
+        "请给我一份米饭。",
+        "qǐng gěi wǒ yí fèn mǐfàn.",
+        "A serving of rice, please."
+      ],
+      [
+        "我对花生过敏。",
+        "wǒ duì huāshēng guòmǐn.",
+        "I am allergic to peanuts."
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "pay",
+    "title": {
+      "zh": "结账与付款",
+      "en": "Paying the bill"
+    },
+    "explanation": {
+      "zh": "买单和结账都可表示付款；在使用支付方式前先询问是否接受。",
+      "en": "买单 and 结账 both refer to settling a bill; ask which payment methods are accepted."
+    },
+    "examples": [
+      [
+        "请问，可以刷卡吗？",
+        "qǐngwèn, kěyǐ shuākǎ ma?",
+        "May I pay by card?"
+      ],
+      [
+        "麻烦帮我结账。",
+        "máfan bāng wǒ jiézhàng.",
+        "Could I have the bill, please?"
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "tickets",
+    "title": {
+      "zh": "买票与参观",
+      "en": "Tickets and sightseeing"
+    },
+    "explanation": {
+      "zh": "询问门票价格、开放时间及是否需要预约。",
+      "en": "Ask about admission, opening hours and reservations."
+    },
+    "examples": [
+      [
+        "门票多少钱一张？",
+        "ménpiào duōshao qián yì zhāng?",
+        "How much is one admission ticket?"
+      ],
+      [
+        "需要提前预约吗？",
+        "xūyào tíqián yùyuē ma?",
+        "Do I need to reserve ahead?"
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "pharmacy",
+    "title": {
+      "zh": "药店与身体不适",
+      "en": "Pharmacy and symptoms"
+    },
+    "explanation": {
+      "zh": "描述症状时说明部位、程度和持续时间；不要仅凭语言练习判断病因。",
+      "en": "Describe the location, severity and duration of symptoms; practice language, not diagnosis."
+    },
+    "examples": [
+      [
+        "我从昨天开始头疼。",
+        "wǒ cóng zuótiān kāishǐ tóuténg.",
+        "I've had a headache since yesterday."
+      ],
+      [
+        "附近有医院吗？",
+        "fùjìn yǒu yīyuàn ma?",
+        "Is there a hospital nearby?"
+      ]
+    ]
+  },
+  {
+    "group": "travel",
+    "id": "emergency",
+    "title": {
+      "zh": "求助与遗失物品",
+      "en": "Getting help"
+    },
+    "explanation": {
+      "zh": "遇到紧急情况先说需要什么帮助；遗失物品时描述物品与最后见到的位置。",
+      "en": "Say what help you need first; describe a missing item and its last known location."
+    },
+    "examples": [
+      [
+        "我的护照不见了。",
+        "wǒ de hùzhào bú jiàn le.",
+        "My passport is missing."
+      ],
+      [
+        "请帮我联系警察。",
+        "qǐng bāng wǒ liánxì jǐngchá.",
+        "Please help me contact the police."
+      ]
+    ]
+  },
+  {
+    "group": "vocab",
+    "id": "strokes",
+    "title": {
+      "zh": "基本笔画",
+      "en": "Basic strokes"
+    },
+    "explanation": {
+      "zh": "常见笔画有横、竖、撇、捺、点。一般先横后竖、先上后下，但也有例外。",
+      "en": "Common strokes include horizontal, vertical, left-falling, right-falling and dot; stroke-order principles have exceptions."
+    },
+    "examples": [
+      [
+        "十：先横后竖。",
+        "shí: xiān héng hòu shù.",
+        "十: horizontal before vertical."
+      ],
+      [
+        "人：先撇后捺。",
+        "rén: xiān piě hòu nà.",
+        "人: left-falling before right-falling."
+      ]
+    ]
+  },
+  {
+    "group": "vocab",
+    "id": "stroke-order",
+    "title": {
+      "zh": "汉字笔顺",
+      "en": "Stroke order"
+    },
+    "explanation": {
+      "zh": "先外后内是许多包围结构的规则；全包围字通常最后封口。",
+      "en": "Many enclosed characters start with the outside; fully enclosed ones often close last."
+    },
+    "examples": [
+      [
+        "口：最后写下面一横。",
+        "kǒu: zuìhòu xiě xiàmiàn yì héng.",
+        "口: write the bottom horizontal stroke last."
+      ],
+      [
+        "回：先外后内，最后封口。",
+        "huí: xiān wài hòu nèi, zuìhòu fēngkǒu.",
+        "回: outside, inside, then close."
+      ]
+    ]
+  },
+  {
+    "group": "vocab",
+    "id": "radicals",
+    "title": {
+      "zh": "常见部首",
+      "en": "Common radicals"
+    },
+    "explanation": {
+      "zh": "氵常与水有关，亻常与人有关。部首能提供线索，但不能保证字义或读音。",
+      "en": "氵 often relates to water and 亻 to people. Radicals provide clues, not guarantees."
+    },
+    "examples": [
+      [
+        "河、海",
+        "hé, hǎi",
+        "River, sea"
+      ],
+      [
+        "你、他",
+        "nǐ, tā",
+        "You, he"
+      ]
+    ]
+  },
+  {
+    "group": "vocab",
+    "id": "components",
+    "title": {
+      "zh": "形声字",
+      "en": "Phonosemantic characters"
+    },
+    "explanation": {
+      "zh": "不少汉字由提示意义和提示声音的部分组成。声旁读音可能因历史变化而不同。",
+      "en": "Many characters combine a semantic hint and a sound hint; historical changes mean sounds may differ."
+    },
+    "examples": [
+      [
+        "清、晴",
+        "qīng, qíng",
+        "Clear, sunny"
+      ],
+      [
+        "请、情",
+        "qǐng, qíng",
+        "Please, feeling"
+      ]
+    ]
+  },
+  {
+    "group": "vocab",
+    "id": "simplified",
+    "title": {
+      "zh": "简体字辨认",
+      "en": "Recognizing simplified characters"
+    },
+    "explanation": {
+      "zh": "简化字和繁体字并不总是一一对应。学习时记住实际词语，而不是只记单字转换。",
+      "en": "Simplified and traditional characters do not always map one-to-one; learn them in words."
+    },
+    "examples": [
+      [
+        "学习、学校",
+        "xuéxí, xuéxiào",
+        "Study, school"
+      ],
+      [
+        "电脑、电话",
+        "diànnǎo, diànhuà",
+        "Computer, phone"
+      ]
+    ]
+  },
+  {
+    "group": "vocab",
+    "id": "measure-words",
+    "title": {
+      "zh": "常用数量表达",
+      "en": "Quantity expressions"
+    },
+    "explanation": {
+      "zh": "除了个，还要熟悉张、条、件、辆等常用量词，搭配实际名词学习。",
+      "en": "Learn frequent classifiers such as 张, 条, 件 and 辆 in context."
+    },
+    "examples": [
+      [
+        "一张票、两件衣服",
+        "yì zhāng piào, liǎng jiàn yīfu",
+        "One ticket, two items of clothing"
+      ],
+      [
+        "三辆车、四条鱼",
+        "sān liàng chē, sì tiáo yú",
+        "Three vehicles, four fish"
+      ]
+    ]
+  },
+  {
+    "group": "vocab",
+    "id": "compound",
+    "title": {
+      "zh": "双音节词",
+      "en": "Two-syllable words"
+    },
+    "explanation": {
+      "zh": "许多现代汉语词由两个音节组成。不要逐字硬译，要记住整体词义和搭配。",
+      "en": "Many Mandarin words contain two syllables; learn the word and its collocations as a whole."
+    },
+    "examples": [
+      [
+        "开会、上班",
+        "kāihuì, shàngbān",
+        "Attend a meeting, go to work"
+      ],
+      [
+        "下班、休息",
+        "xiàbān, xiūxi",
+        "Get off work, rest"
+      ]
+    ]
+  },
+  {
+    "group": "vocab",
+    "id": "similar",
+    "title": {
+      "zh": "近义词辨析",
+      "en": "Near-synonyms"
+    },
+    "explanation": {
+      "zh": "看常强调视觉动作，看见强调看到的结果；听和听见也有类似区别。",
+      "en": "看 emphasizes the action of looking; 看见 emphasizes the result of seeing. 听 and 听见 behave similarly."
+    },
+    "examples": [
+      [
+        "我在看书。",
+        "wǒ zài kàn shū.",
+        "I am reading."
+      ],
+      [
+        "我看见他了。",
+        "wǒ kànjiàn tā le.",
+        "I saw him."
+      ]
+    ]
+  },
+  {
+    "group": "reading",
+    "id": "reading-schedule",
+    "title": {
+      "zh": "阅读：周末安排",
+      "en": "Reading: Weekend plans"
+    },
+    "explanation": {
+      "zh": "阅读短文，找到时间、地点和活动。问题：他们星期六几点见面？",
+      "en": "Read for time, place and activity. Question: What time will they meet on Saturday?"
+    },
+    "examples": [
+      [
+        "星期六上午，小林要和朋友去公园。他们约好九点在地铁站见面，然后一起走过去。下午他们打算去附近的咖啡店。",
+        "xīngqīliù shàngwǔ, Xiǎolín yào hé péngyou qù gōngyuán. tāmen yuē hǎo jiǔ diǎn zài dìtiězhàn jiànmiàn, ránhòu yìqǐ zǒu guòqu. xiàwǔ tāmen dǎsuàn qù fùjìn de kāfēidiàn.",
+        "On Saturday morning, Xiaolin and a friend will go to the park. They agreed to meet at the subway station at nine and walk there together. In the afternoon they plan to visit a nearby café."
+      ],
+      [
+        "他们上午九点见面。",
+        "tāmen shàngwǔ jiǔ diǎn jiànmiàn.",
+        "They meet at nine in the morning."
+      ]
+    ]
+  },
+  {
+    "group": "reading",
+    "id": "reading-menu",
+    "title": {
+      "zh": "阅读：餐厅菜单",
+      "en": "Reading: A menu"
+    },
+    "explanation": {
+      "zh": "看清菜名、价格和饮料是否包含在套餐内。问题：牛肉面加一杯茶共多少钱？",
+      "en": "Read prices and what is included. Question: How much are beef noodles and a cup of tea together?"
+    },
+    "examples": [
+      [
+        "今日菜单：牛肉面二十八元，鸡肉饭二十二元，蔬菜汤八元，茶五元。午餐套餐三十元，含鸡肉饭和蔬菜汤，饮料另点。",
+        "jīnrì càidān: niúròumiàn èrshíbā yuán, jīròufàn èrshí'èr yuán, shūcàitāng bā yuán, chá wǔ yuán. wǔcān tàocān sānshí yuán, hán jīròufàn hé shūcàitāng, yǐnliào lìng diǎn.",
+        "Today's menu: beef noodles 28 yuan, chicken rice 22, vegetable soup 8, tea 5. The lunch set costs 30 and includes chicken rice and soup; drinks are separate."
+      ],
+      [
+        "一共三十三元。",
+        "yígòng sānshísān yuán.",
+        "33 yuan in total."
+      ]
+    ]
+  },
+  {
+    "group": "reading",
+    "id": "reading-station",
+    "title": {
+      "zh": "阅读：车站公告",
+      "en": "Reading: Station notice"
+    },
+    "explanation": {
+      "zh": "公告常用 由于 说明原因，用 请 指示行动。问题：旅客应到几号站台？",
+      "en": "Notices use 由于 for a reason and 请 for instructions. Question: Which platform should passengers use?"
+    },
+    "examples": [
+      [
+        "由于设备检修，开往南站的列车改在三号站台发车，发车时间不变。请旅客提前到达站台，注意广播通知。",
+        "yóuyú shèbèi jiǎnxiū, kāiwǎng Nánzhàn de lièchē gǎi zài sān hào zhàntái fāchē, fāchē shíjiān bú biàn. qǐng lǚkè tíqián dàodá zhàntái, zhùyì guǎngbō tōngzhī.",
+        "Due to maintenance, the train to South Station will leave from platform 3 at the original time. Passengers should arrive early and listen for announcements."
+      ],
+      [
+        "请到三号站台。",
+        "qǐng dào sān hào zhàntái.",
+        "Go to platform 3."
+      ]
+    ]
+  },
+  {
+    "group": "reading",
+    "id": "reading-shop",
+    "title": {
+      "zh": "阅读：商店营业时间",
+      "en": "Reading: Shop hours"
+    },
+    "explanation": {
+      "zh": "注意工作日、周末和例外日期。问题：星期日晚上八点还能购物吗？",
+      "en": "Look for weekday, weekend and exception hours. Question: Can you shop at 8 p.m. on Sunday?"
+    },
+    "examples": [
+      [
+        "本店周一至周五上午十点开门，晚上九点关门。周六和周日营业时间为上午九点至晚上七点。节假日营业时间请查看店门口公告。",
+        "běn diàn zhōuyī zhì zhōuwǔ shàngwǔ shí diǎn kāimén, wǎnshang jiǔ diǎn guānmén. zhōuliù hé zhōurì yíngyè shíjiān wéi shàngwǔ jiǔ diǎn zhì wǎnshang qī diǎn. jiéjiàrì yíngyè shíjiān qǐng chákàn diàn ménkǒu gōnggào.",
+        "This shop opens 10 a.m. to 9 p.m. Monday to Friday and 9 a.m. to 7 p.m. on weekends. Check the entrance notice for holiday hours."
+      ],
+      [
+        "不能，星期日晚上七点关门。",
+        "bù néng, xīngqīrì wǎnshang qī diǎn guānmén.",
+        "No, it closes at 7 p.m. on Sunday."
+      ]
+    ]
+  },
+  {
+    "group": "reading",
+    "id": "reading-invitation",
+    "title": {
+      "zh": "阅读：朋友邀约",
+      "en": "Reading: An invitation"
+    },
+    "explanation": {
+      "zh": "区分邀请内容和需要回复的信息。问题：如果不能参加，最晚什么时候回复？",
+      "en": "Separate the invitation from reply instructions. Question: When is the reply deadline?"
+    },
+    "examples": [
+      [
+        "小王：我这个星期五晚上想请大家来家里吃饭，六点半开始。不用带礼物，只要告诉我能不能来就好。请在星期四晚上之前回复我。",
+        "Xiǎowáng: wǒ zhège xīngqīwǔ wǎnshang xiǎng qǐng dàjiā lái jiālǐ chīfàn, liù diǎn bàn kāishǐ. bú yòng dài lǐwù, zhǐyào gàosu wǒ néng bu néng lái jiù hǎo. qǐng zài xīngqīsì wǎnshang zhīqián huífù wǒ.",
+        "Xiaowang: I'd like everyone to come to my home for dinner this Friday at 6:30 p.m. No gifts needed; just let me know if you can come. Please reply before Thursday evening."
+      ],
+      [
+        "星期四晚上之前。",
+        "xīngqīsì wǎnshang zhīqián.",
+        "Before Thursday evening."
+      ]
+    ]
+  },
+  {
+    "group": "reading",
+    "id": "reading-weather",
+    "title": {
+      "zh": "阅读：天气与出行",
+      "en": "Reading: Weather and travel"
+    },
+    "explanation": {
+      "zh": "从天气预报中找出变化趋势与建议。问题：为什么建议下午带伞？",
+      "en": "Find the expected change and advice. Question: Why bring an umbrella in the afternoon?"
+    },
+    "examples": [
+      [
+        "明天上午天气晴朗，适合户外活动。下午云量增加，可能有阵雨，气温也会下降。建议出门时带一把伞和一件薄外套。",
+        "míngtiān shàngwǔ tiānqì qínglǎng, shìhé hùwài huódòng. xiàwǔ yúnliàng zēngjiā, kěnéng yǒu zhènyǔ, qìwēn yě huì xiàjiàng. jiànyì chūmén shí dài yì bǎ sǎn hé yí jiàn báo wàitào.",
+        "Tomorrow morning will be clear and suitable for outdoor activities. Clouds will increase in the afternoon with possible showers and lower temperatures. Bring an umbrella and a light jacket."
+      ],
+      [
+        "因为下午可能有阵雨。",
+        "yīnwèi xiàwǔ kěnéng yǒu zhènyǔ.",
+        "Because there may be showers in the afternoon."
+      ]
+    ]
+  },
+  {
+    "group": "reading",
+    "id": "reading-hotel",
+    "title": {
+      "zh": "阅读：酒店提示",
+      "en": "Reading: Hotel information"
+    },
+    "explanation": {
+      "zh": "服务说明中留意免费范围和时间限制。问题：早餐几点结束？",
+      "en": "Look for what is included and time limits. Question: When does breakfast end?"
+    },
+    "examples": [
+      [
+        "欢迎入住本酒店。早餐在二楼餐厅供应，时间为每天早上七点到十点。客房内的瓶装水免费，其他饮料需另外付费。退房时间为中午十二点。",
+        "huānyíng rùzhù běn jiǔdiàn. zǎocān zài èr lóu cāntīng gōngyìng, shíjiān wéi měitiān zǎoshang qī diǎn dào shí diǎn. kèfáng nèi de píngzhuāngshuǐ miǎnfèi, qítā yǐnliào xū lìngwài fùfèi. tuìfáng shíjiān wéi zhōngwǔ shí'èr diǎn.",
+        "Welcome to the hotel. Breakfast is served on the second floor from 7 to 10 a.m. Bottled water in the room is free; other drinks cost extra. Check-out is at noon."
+      ],
+      [
+        "早餐上午十点结束。",
+        "zǎocān shàngwǔ shí diǎn jiéshù.",
+        "Breakfast ends at 10 a.m."
+      ]
+    ]
+  },
+  {
+    "group": "reading",
+    "id": "reading-email",
+    "title": {
+      "zh": "阅读：工作消息",
+      "en": "Reading: Work message"
+    },
+    "explanation": {
+      "zh": "阅读工作消息时注意任务、截止时间和联系人。问题：有问题应联系谁？",
+      "en": "Look for tasks, deadlines and contacts. Question: Who should you contact with questions?"
+    },
+    "examples": [
+      [
+        "各位同事，周三的会议改到下午两点，在三楼会议室举行。请大家在周二下班前提交本周的工作总结。如果有任何问题，请联系李经理。",
+        "gèwèi tóngshì, zhōusān de huìyì gǎi dào xiàwǔ liǎng diǎn, zài sān lóu huìyìshì jǔxíng. qǐng dàjiā zài zhōu'èr xiàbān qián tíjiāo běn zhōu de gōngzuò zǒngjié. rúguǒ yǒu rènhé wèntí, qǐng liánxì Lǐ jīnglǐ.",
+        "Colleagues, Wednesday's meeting has moved to 2 p.m. in the third-floor conference room. Submit this week's work summary before leaving on Tuesday. Contact Manager Li with questions."
+      ],
+      [
+        "请联系李经理。",
+        "qǐng liánxì Lǐ jīnglǐ.",
+        "Contact Manager Li."
+      ]
+    ]
   }
 ];
