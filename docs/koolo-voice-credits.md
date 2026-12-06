@@ -51,3 +51,12 @@
 2. Implement a single product catalog and order initiation with explicit prices, verified NewebPay checkout/callback, source idempotency and a unified purchase ledger. Use the single billing order table; never create two independently paid orders for one checkout.
 3. Keep NewebPay as the only payment provider. Keep Google/GitHub accounts separate unless explicit verified linking is introduced.
 4. Use the dedicated KOOLO_PAID_GEMINI_KEY for paid voice, isolated from free and BYOK. Use actual Gemini costs and merchant fees to set sustainable packs; only then enable paid voice requests and a user-facing purchase button.
+
+## Administrator continuation rehearsal (not paid voice)
+
+On /me/voice-credits, the existing administrator display check exposes a lazy-loaded rehearsal. This UI hint is not an authorization grant; the rehearsal uses only the user's own Gemini key, the existing shared Live lifecycle, and in-memory simulated seconds. It does not call paid or guest token endpoints, write D1, charge a customer or persist the rehearsal transcript. No new database or Worker resource is required.
+
+- Default segment: 600 seconds; admin can test 5–600 seconds and reset a mock balance (1–36000 seconds).
+- Start with 25 simulated seconds and a 20-second segment; speak a test code; wait for expiry, confirm 20 used and 5 remaining. Wait before continuing (no simulated deduction), continue and ask the AI to recall the code. Confirm a new session, retained visible captions and 5-second cap. Test early hangup, failed connection and closing the lab. This is not a server metering or cross-device acceptance test.
+- The rehearsal uses up to five bounded recent turns, not a generated summary or a paid report. It never claims production authorization, server-side billing, forced token expiry, auxiliary WS handling or native resumption support. Those require separate approved scope, exact-head CI and production acceptance before paid voice is exposed.
+- Regression: node --test tests/voice-segment.test.mjs. Manual microphone/device tests remain necessary.
