@@ -10,9 +10,9 @@ import {
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 const HOST="https://koolo.app",PAGE="/api/fortune/newebpay/product-checkout",LAB="/fortune/report-lab";
 const PRODUCTS={
- bazi:{id:ACCEPTANCE_BOOK_SKU,kind:"fortune_report",name:"八字命書管理員驗收",amountTwd:10},
- tarot:{id:TAROT_ACCEPTANCE_BOOK_SKU,kind:"fortune_report",name:"塔羅生命靈數命書管理員驗收",amountTwd:10},
- vedic:{id:VEDIC_ACCEPTANCE_BOOK_SKU,kind:"fortune_report",name:"印度星盤命書管理員驗收",amountTwd:10}
+ bazi:{id:ACCEPTANCE_BOOK_SKU,kind:"fortune_report",name:"八字專屬命書",amountTwd:10},
+ tarot:{id:TAROT_ACCEPTANCE_BOOK_SKU,kind:"fortune_report",name:"塔羅生命靈數命書",amountTwd:10},
+ vedic:{id:VEDIC_ACCEPTANCE_BOOK_SKU,kind:"fortune_report",name:"印度星盤專屬命書",amountTwd:10}
 };
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const headers={"Cache-Control":"private, no-store","Vary":"Cookie","X-Robots-Tag":"noindex, nofollow, noarchive","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"};

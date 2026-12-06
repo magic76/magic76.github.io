@@ -62,7 +62,7 @@ test("admin acceptance checkout is fail-closed and atomic, and price/owner canno
   assert.ok(cipher);
   const d=createDecipheriv("aes-256-cbc",env.NEWEBPAY_HASH_KEY,env.NEWEBPAY_HASH_IV);
   const fields=new URLSearchParams(d.update(cipher,"hex","utf8")+d.final("utf8"));
-  assert.equal(fields.get("Amt"),"10");assert.equal(fields.get("MerchantOrderNo"),productOrderNo(id));assert.match(fields.get("NotifyURL"),/product-notify$/);
+  assert.equal(fields.get("ItemDesc"),"八字專屬命書");assert.equal(fields.get("Amt"),"10");assert.equal(fields.get("MerchantOrderNo"),productOrderNo(id));assert.match(fields.get("NotifyURL"),/product-notify$/);
   assert.equal(f.order().user_id,"u1");assert.equal(f.order().product_id,ACCEPTANCE_BOOK_SKU);assert.equal(f.order().status,"pending");
   assert.equal(f.report().order_id,id);assert.equal(f.report().user_id,"u1");assert.doesNotMatch(f.report().content_json,/privateNote/);
   assert.equal(f.count("koolo_billing_events"),1);
