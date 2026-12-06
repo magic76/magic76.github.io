@@ -17,7 +17,7 @@ function setup(){
  const sql=new DatabaseSync(":memory:");
  sql.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users VALUES ('u1'),('u2'); CREATE TABLE crew_auth_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER)");
  sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?)").run(createHash("sha256").update(cookie).digest("hex"),"u1",Math.floor(Date.now()/1000)+3600);
- sql.exec(load("0006_fortune_paid_reports.sql"));sql.exec(load("0008_voice_credit_wallet.sql"));sql.exec(load("0092_unify_billing_orders.sql"));sql.exec(load("0007_fortune_report_immutable_trigger.sql"));
+ sql.exec(load("0006_fortune_paid_reports.sql"));sql.exec(load("0008_voice_credit_wallet.sql"));sql.exec(load("0092_unify_billing_orders.sql"));sql.exec(load("0007_fortune_report_immutable_trigger.sql"));sql.exec(load("0095_fortune_report_modes.sql"));
  sql.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,amount_twd,provider,status,created_at,updated_at) VALUES (?,?,'fortune_report',?,99,'newebpay','pending',1,1)").run(id,"u1",PAID_BOOK_SKU);
  const db={prepare(q){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(q).get(...args)||null},async all(){return {results:sql.prepare(q).all(...args)}},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}}};
  const seed=(extra={})=>preparePaidBook({db,orderId:id,userId:"u1",rawFacts:facts,timestamp:1,...extra});

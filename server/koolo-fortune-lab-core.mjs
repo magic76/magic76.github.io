@@ -70,6 +70,160 @@ export function normalizeBook28Facts(raw){
  const current=luckPillars.find(p=>annual[0].year>=p.startYear&&annual[0].year<=p.endYear);
  return {...base,annual,luckPillars,luck:current?.ganZhi||""};
 }
+
+const TAROT_PAGES=[
+ ["t01","核心性格","以人格牌、靈魂牌與態度數整理外在表現、內在動機及兩者的落差。"],
+ ["t02","生命靈數","說明生命道路數的核心主題、優勢、容易過度使用的慣性，以及它如何影響選擇。"],
+ ["t03","人生階段","以四組 Pinnacle 數字與各自年齡區間，整理人生不同階段的主題轉換；不可捏造事件。"],
+ ["t04","感情與人際","結合人格牌、靈魂牌及態度數，描述建立信任、表達在意、處理差異與維持界線的傾向。"],
+ ["t05","事業與發展","結合生命道路、人格牌與 Pinnacle，描述工作節奏、能力發揮及資源取捨；不預測收入。"],
+ ["t06","個人流年","明列計算年度、個人流年數與對應牌卡，說明該年度可留意的主題，不預言必然事件。"]
+];
+const VEDIC_PAGES=[
+ ["v01","上升星座（Lagna）","以 Lagna 星座與 Nakshatra 描述外在行動風格、面對新環境的反應及人生起步方式。"],
+ ["v02","月亮星座與內在需求","以月亮星座、Nakshatra 與 Pada 描述情緒處理、熟悉感、安全需求及壓力下的反應。"],
+ ["v03","行星與宮位","逐一整理九曜所在星座、宮位及逆行狀態，說明行星主題如何在不同生活領域表現。"],
+ ["v04","人生特質","整合上升、月亮、太陽與行星分布，描述個人優勢、內在拉扯及需要平衡的生活面向。"],
+ ["v05","大運 Dasha","以目前 Mahadasha、Antardasha 及大運時間表整理階段主題；若當前大運缺資料，必須明確說明。"],
+ ["v06","事業與關係","依第十宮與第七宮及相關行星位置，描述工作方式、合作需求、關係互動與界線，不預言事件。"]
+];
+const MODE_PAGES={tarot:TAROT_PAGES,vedic:VEDIC_PAGES};
+const MODE_SIGNS=["Aries 牡羊","Taurus 金牛","Gemini 雙子","Cancer 巨蟹","Leo 獅子","Virgo 處女","Libra 天秤","Scorpio 天蠍","Sagittarius 射手","Capricorn 摩羯","Aquarius 水瓶","Pisces 雙魚"];
+const MODE_NAK=["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"];
+const MODE_PLANETS=["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Rahu","Ketu"];
+const MODE_DASHA=["Ketu","Venus","Sun","Moon","Mars","Rahu","Jupiter","Saturn","Mercury"];
+const boundedInt=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max?v:null;
+export const TAROT_BOOK_PARTS=TAROT_PAGES.map(x=>x[0]);
+export const VEDIC_BOOK_PARTS=VEDIC_PAGES.map(x=>x[0]);
+export function normalizeTarotBookFacts(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const lifePathNumber=boundedInt(raw.lifePathNumber,1,33);
+ const personalityCardNumber=boundedInt(raw.personalityCardNumber,1,22);
+ const soulCardNumber=boundedInt(raw.soulCardNumber,1,9);
+ const attitudeNumber=boundedInt(raw.attitudeNumber,1,9);
+ const personalYearCalendarYear=boundedInt(raw.personalYearCalendarYear,2000,2300);
+ const personalYear=boundedInt(raw.personalYear,1,9);
+ const lifePathDisplay=safeText(raw.lifePathDisplay,12);
+ const personalityCardName=safeText(raw.personalityCardName,20);
+ const soulCardName=safeText(raw.soulCardName,20);
+ const personalYearCardName=safeText(raw.personalYearCardName,20);
+ if(!lifePathNumber||!personalityCardNumber||!soulCardNumber||!attitudeNumber||
+    !personalYearCalendarYear||!personalYear||!lifePathDisplay||!personalityCardName||!soulCardName||!personalYearCardName)return null;
+ if(!Array.isArray(raw.pinnacles)||raw.pinnacles.length!==4||
+    !Array.isArray(raw.pinnacleTiming)||raw.pinnacleTiming.length!==4||
+    !Array.isArray(raw.challenges)||raw.challenges.length!==4)return null;
+ const pinnacles=raw.pinnacles.map(v=>boundedInt(v,1,22));
+ const pinnacleTiming=raw.pinnacleTiming.map(v=>safeText(v,24));
+ const challenges=raw.challenges.map(v=>boundedInt(v,0,9));
+ if(pinnacles.some(v=>v===null)||pinnacleTiming.some(v=>!v)||challenges.some(v=>v===null))return null;
+ return {mode:"tarot",lifePathNumber,lifePathDisplay,personalityCardNumber,personalityCardName,
+  soulCardNumber,soulCardName,attitudeNumber,personalYearCalendarYear,personalYear,
+  personalYearCardName,pinnacles,pinnacleTiming,challenges};
+}
+function normalizeDasha(raw,antar=false){
+ if(!raw||typeof raw!=="object"||!MODE_DASHA.includes(raw.lord))return null;
+ const startDate=safeText(raw.startDate,10),endDate=safeText(raw.endDate,10);
+ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
+ const startAge=Number(raw.startAge),endAge=Number(raw.endAge);
+ if(!validDate(startDate)||!validDate(endDate)||endDate<=startDate||!Number.isFinite(startAge)||!Number.isFinite(endAge)||
+    startAge<0||endAge>150||endAge<=startAge)return null;
+ const value={lord:raw.lord,startDate,endDate,startAge:Math.round(startAge*100)/100,endAge:Math.round(endAge*100)/100};
+ if(antar){
+  if(!MODE_DASHA.includes(raw.mahadashaLord))return null;
+  value.mahadashaLord=raw.mahadashaLord;
+ }else{
+  const durationYears=Number(raw.durationYears);
+  if(!Number.isFinite(durationYears)||durationYears<1||durationYears>20)return null;
+  value.durationYears=Math.round(durationYears*100)/100;
+ }
+ return value;
+}
+export function normalizeVedicBookFacts(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const lagnaSign=safeText(raw.lagnaSign,24),moonSign=safeText(raw.moonSign,24),sunSign=safeText(raw.sunSign,24);
+ const lagnaNakshatra=safeText(raw.lagnaNakshatra,32),moonNakshatra=safeText(raw.moonNakshatra,32);
+ if(!MODE_SIGNS.includes(lagnaSign)||!MODE_SIGNS.includes(moonSign)||!MODE_SIGNS.includes(sunSign)||
+    !MODE_NAK.includes(lagnaNakshatra)||!MODE_NAK.includes(moonNakshatra))return null;
+ if(!Array.isArray(raw.planets)||raw.planets.length!==9||!Array.isArray(raw.houses)||raw.houses.length!==12)return null;
+ const planets=raw.planets.map(p=>{
+  if(!p||!MODE_PLANETS.includes(p.name)||!MODE_SIGNS.includes(p.sign)||!MODE_NAK.includes(p.nakshatra)||
+     boundedInt(p.house,1,12)===null||boundedInt(p.pada,1,4)===null||typeof p.retrograde!=="boolean")return null;
+  return {name:p.name,sign:p.sign,house:p.house,nakshatra:p.nakshatra,pada:p.pada,retrograde:p.retrograde};
+ });
+ if(planets.some(x=>!x)||new Set(planets.map(x=>x.name)).size!==9)return null;
+ const houses=raw.houses.map((h,i)=>{
+  if(!h||h.house!==i+1||!MODE_SIGNS.includes(h.sign)||!Array.isArray(h.planets)||h.planets.length>9)return null;
+  const names=h.planets.map(x=>safeText(x,12));
+  if(names.some(x=>!MODE_PLANETS.includes(x))||new Set(names).size!==names.length)return null;
+  return {house:h.house,sign:h.sign,planets:names};
+ });
+ if(houses.some(x=>!x))return null;
+ const currentMahadasha=raw.currentMahadasha?.lord?normalizeDasha(raw.currentMahadasha):null;
+ const currentAntardasha=raw.currentAntardasha?.lord?normalizeDasha(raw.currentAntardasha,true):null;
+ if((raw.currentMahadasha?.lord&&!currentMahadasha)||(raw.currentAntardasha?.lord&&!currentAntardasha))return null;
+ if(!Array.isArray(raw.mahadashaTimeline)||raw.mahadashaTimeline.length!==9)return null;
+ const mahadashaTimeline=raw.mahadashaTimeline.map(v=>normalizeDasha(v));
+ if(mahadashaTimeline.some(x=>!x)||new Set(mahadashaTimeline.map(x=>x.lord)).size!==9)return null;
+ if(!Array.isArray(raw.importantPeriods)||raw.importantPeriods.length!==4)return null;
+ const importantPeriods=raw.importantPeriods.map(v=>normalizeDasha(v,true));
+ if(importantPeriods.some(x=>!x))return null;
+ return {mode:"vedic",lagnaSign,lagnaNakshatra,moonSign,moonNakshatra,sunSign,planets,houses,
+  currentMahadasha,currentAntardasha,importantPeriods,mahadashaTimeline};
+}
+export function normalizePaidModeBookFacts(raw,mode){
+ if(mode==="tarot")return normalizeTarotBookFacts(raw);
+ if(mode==="vedic")return normalizeVedicBookFacts(raw);
+ if(mode==="bazi"){
+  const facts=normalizeBook28Facts(raw);
+  return facts?{...facts,mode:"bazi"}:null;
+ }
+ return null;
+}
+export function paidModeParts(mode){return MODE_PAGES[mode]?.map(x=>x[0])||[]}
+export function paidModePageTitle(mode,part){return MODE_PAGES[mode]?.find(x=>x[0]===part)?.[1]||""}
+function paidModePageIssue(f,part,text){
+ if(typeof text!=="string"||text.trim().length<150||text.trim().length>280)return "length";
+ if(/<[^>]+>|\x60{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(text))return "format";
+ if(/^(.{2,12})\1{5,}$/.test(text.trim()))return "repetition";
+ let anchors=[];
+ if(f.mode==="tarot"){
+  if(part==="t01")anchors=[f.personalityCardName,f.soulCardName];
+  if(part==="t02")anchors=[f.lifePathDisplay,String(f.lifePathNumber)];
+  if(part==="t03")anchors=[f.pinnacleTiming[0],String(f.pinnacles[0]),f.pinnacleTiming[2]];
+  if(part==="t04")anchors=[f.soulCardName,f.personalityCardName,String(f.attitudeNumber)];
+  if(part==="t05")anchors=[f.lifePathDisplay,f.personalityCardName,String(f.pinnacles[1])];
+  if(part==="t06")anchors=[String(f.personalYearCalendarYear),f.personalYearCardName,String(f.personalYear)];
+  if(part==="t06"&&!text.includes(String(f.personalYearCalendarYear)))return "year";
+ }else{
+  if(part==="v01")anchors=[f.lagnaSign,f.lagnaNakshatra];
+  if(part==="v02")anchors=[f.moonSign,f.moonNakshatra];
+  if(part==="v03")anchors=[f.planets[0]?.name,f.planets[0]?.sign,"第"+String(f.planets[0]?.house)+"宮"];
+  if(part==="v04")anchors=[f.lagnaSign,f.moonSign,f.sunSign];
+  if(part==="v05")anchors=[f.currentMahadasha?.lord,f.currentAntardasha?.lord,f.mahadashaTimeline[0]?.lord].filter(x=>typeof x==="string"&&x);
+  if(part==="v06")anchors=[f.houses[6]?.sign,f.houses[9]?.sign,"第七宮","第十宮"];
+ }
+ return anchors.some(x=>typeof x==="string"&&x&&text.includes(x))?"":"anchor";
+}
+export function validatePaidModeChapters(mode,chapters,facts){
+ const parts=paidModeParts(mode);
+ if(!parts.length||!chapters||typeof chapters!=="object"||Array.isArray(chapters)||facts?.mode!==mode)return false;
+ return parts.every(p=>!paidModePageIssue(facts,p,chapters[p]))&&
+  new Set(parts.map(p=>chapters[p].trim())).size===parts.length;
+}
+function paidModePagePrompt(f,part){
+ const page=MODE_PAGES[f.mode]?.find(x=>x[0]===part);
+ if(!page)throw Error("INVALID_PART");
+ const [id,title,direction]=page;
+ return [
+  "請為 Koolo 撰寫繁體中文個人命書，直接以「你」描述命盤呈現的可能傾向。讀者付費是為了看懂自己，不是命理教學。內容具體、有辨識度，不寫通用星座文。",
+  "本次只寫 "+title+"（"+id+"）。只輸出完整正文，不要標題、JSON、Markdown、程式碼或前言。",
+  direction,
+  "本章 180 至 230 個繁體中文字，驗收範圍 150 至 280 字。必須引用至少一項下方明確的命盤線索，名稱或數字需與資料一致。",
+  "只談象徵傾向，不捏造出生資訊、職業、健康、婚姻、收入或已發生經歷；不保證未來，不提供醫療、投資或法律建議。不要問句、問號、反思題、練習或說教。",
+  "命盤摘要（只含衍生資料，不含姓名、生日、地點或出生時間）："+JSON.stringify(f)
+ ].join("\n");
+}
+
 const BOOK28_REPAIR_HINTS={
  length:"正文以 190–220 個字元為目標（標點、空白與數字也計入），必須在 150–280 字元內，完整改寫，不截斷原文。",
  format:"只寫連貫純文字正文，不要 HTML、程式碼圍欄或其他格式。",
@@ -183,6 +337,7 @@ export async function generateLabChapters(f,{key,model,fetcher=fetch,timeoutMs=6
 
 /** Write one independently checkpointed chapter per HTTP request. */
 export function labPartPrompt(f,part){
+ if(f?.mode==="tarot"||f?.mode==="vedic")return paidModePagePrompt(f,part);
  if(BOOK28_PARTS.includes(part))return book28PagePrompt(f,part);
  if(!PARTS.includes(part))throw Error("INVALID_PART");
  const directions={"preface":"開場先給讀者清楚的個性輪廓：你平時讓人感受到的特質、內心真正重視的事，以及兩者之間的反差。用一個具體生活場景說明，不以命理專有名詞開頭。","personality":"直接描述：你做決定的方式、你的三個鮮明長處、容易吃虧的習慣，以及壓力來時的典型反應。聚焦可觀察的性格，不問讀者任何問題。","career":"直接描述：你適合怎樣的工作節奏、與主管或同事合作的方式、發揮能力的條件、對金錢和資源的偏好與盲點。不推定實際職業或收入。","relationships":"直接描述：你如何建立信任、表達在意、面對衝突、維持界線，以及親密關係與朋友相處時的差異。不推定婚姻狀況或對方行為。","timing":"按命盤提供的三個年份逐一描述當年較適合把重心放在哪些方向、容易出現哪些選擇拉扯、如何調整節奏。年份必須明列；不保證必然事件。","letter":"直接揭示：你表面看起來的樣子與內在真正想得到的東西、最在乎的價值、受挫時怎樣保護自己、長期壓力的形成方式。這不是一封信，也不是安慰或勵志文。","plan":"直接描述：你長期值得維持的優勢、容易拖累自己的行為慣性、更適合你的選擇方式及生活步調。提供有針對性的洞察，不安排作業、反思題或四週練習。"};
@@ -228,7 +383,8 @@ function quotaDiagnostic(payload,retryAfter){
 }
 
 export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,repairCompletedChapters}){
- if(!PARTS.includes(part)&&!BOOK28_PARTS.includes(part))throw Error("INVALID_PART");
+ const modeParts=paidModeParts(f?.mode);
+ if(!PARTS.includes(part)&&!BOOK28_PARTS.includes(part)&&!modeParts.includes(part))throw Error("INVALID_PART");
  const candidates=[model];
  if(/^gemini-2[.-]/.test(model))candidates.push("gemini-3.5-flash","gemini-3.5-flash-lite");
  else if(model==="gemini-3.5-flash")candidates.push("gemini-3.5-flash-lite");
@@ -236,10 +392,10 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
  const controller=new AbortController();
  // Split the overall budget between the primary model and a faster fallback.
  // A slow primary must not make the owner wait for a 20s failure just to retry.
- const book28=BOOK28_PARTS.includes(part);
+ const book28=BOOK28_PARTS.includes(part),paidMode=modeParts.includes(part);
  // Only the explicitly opted-in internal 28-page lab can make one quality repair call.
  const canRepair=book28&&repairCompletedChapters!==undefined;
- const hydrogenLab=canRepair&&model==="gemini-4-hydrogen";
+ const hydrogenLab=(canRepair||paidMode)&&model==="gemini-4-hydrogen";
  // Keep the legacy/paid deadline intact. The longer internal Hydrogen budget
  // covers the initial request and any existing bounded retries together.
  const limit=Math.max(10,Math.min(hydrogenLab?60000:30000,Number(timeoutMs)||(hydrogenLab?60000:28000)));
@@ -348,11 +504,18 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
      }
      throw Error("QUALITY_CHECK_FAILED");
     }
+   }else if(paidMode){
+    const issue=paidModePageIssue(f,part,text);
+    if(issue){
+     console.warn("[fortune-lab] paid book chapter quality rejected",JSON.stringify({mode:f.mode,part,model:candidate,reason:issue}));
+     throw Error("QUALITY_CHECK_FAILED");
+    }
    }else{
-    if(typeof chapter!=="string"||text.length<150||text.length>700||/<[^>]+>|`{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(text)||/^(.{2,12})\1{5,}$/.test(text))
+    if(typeof chapter!=="string"||text.length<150||text.length>700||/<[^>]+>|\x60{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(text)||/^(.{2,12})\1{5,}$/.test(text))
      throw Error("QUALITY_CHECK_FAILED");
     if(part==="timing"&&!f.annual.some(x=>text.includes(String(x.year))))throw Error("QUALITY_CHECK_FAILED");
    }
+
    return {model:candidate,text,finishReason,usage:{
     promptTokens:Math.max(0,Number(data.usageMetadata?.promptTokenCount)||0),
     outputTokens:Math.max(0,Number(data.usageMetadata?.candidatesTokenCount)||0)

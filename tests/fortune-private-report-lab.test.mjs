@@ -104,7 +104,7 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
  const pagesRoutes=JSON.parse(readFileSync("_routes.json","utf8"));
  assert.ok(pagesRoutes.include.includes("/fortune/report-lab"));
  const browserJs=readFileSync("assets/js/fortune-report-lab.js","utf8");
- assert.match(html,/<script src="\/assets\/js\/fortune-report-lab\.js\?v=20261206-compact-book-print" defer><\/script>/);
+ assert.match(html,/<script src="\/assets\/js\/fortune-report-lab\.js\?v=20261206-multi-mode-book" defer><\/script>/);
  assert.match(readFileSync("_headers","utf8"),/\/assets\/js\/fortune-report-lab\.js\n  Cache-Control: no-store/);
  assert.doesNotMatch(html,/<script nonce=/);
  assert.match(r.headers.get("Content-Security-Policy"),/script-src 'self'/);
@@ -151,7 +151,7 @@ test("PWA chart picker initializes immediately and can rescan local BaZi reading
  );
  const chart=elements.get("chart"),status=elements.get("chartStatus"),btn=elements.get("generate");
  assert.equal(chart.children.length,1);
- assert.match(chart.children[0].textContent,/沒有已保存的八字命盤/);
+ assert.match(chart.children[0].textContent,/沒有已保存的命盤/);
  assert.match(status.textContent,/同一個 Koolo 網域/);
  assert.equal(btn.disabled,true);
  saved=JSON.stringify([
@@ -159,10 +159,12 @@ test("PWA chart picker initializes immediately and can rescan local BaZi reading
   {id:"reading_123",mode:"bazi",createdAt:"2026-11-22T10:00:00Z",result:{fourPillars:"甲子 乙丑 丙寅 丁卯"}}
  ]);
  elements.get("refreshCharts").listeners.click();
- assert.equal(chart.children.length,1);
- assert.match(chart.children[0].textContent,/甲子 乙丑 丙寅 丁卯/);
+ assert.equal(chart.children.length,2);
+ assert.match(chart.children[0].textContent,/塔羅生命靈數/);
+ assert.match(chart.children[1].textContent,/甲子 乙丑 丙寅 丁卯/);
  assert.equal(chart.value,"0");
- assert.match(status.textContent,/已找到 1 份/);
+ chart.value="1";chart.listeners.change();
+ assert.match(status.textContent,/已找到 2 份/);
  assert.equal(btn.disabled,false);
 });
 

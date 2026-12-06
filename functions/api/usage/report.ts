@@ -55,7 +55,7 @@ export async function verifyAccess(request:Request,env:Context["env"]):Promise<b
   return crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
  }catch{return false}
 }
-type Row={day?:string;event?:string;detail?:string;platform?:string;count?:number|string;users?:number|string};
+type Row={day?:string;event?:string;detail?:string;platform?:string;count?:number|string;users?:number|string;at?:string;mode?:string;orderNo?:string;audience?:string;amountTwd?:number|string};
 function taipeiReportDay(at=Date.now()){return new Date(at+8*3600000).toISOString().slice(0,10)}
 function offsetReportDay(day:string,offset:number){
  return new Date(Date.parse(day+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10);
@@ -280,7 +280,7 @@ export async function onRequestGet({request,env}:Context){
  try{
   // Browser identity is deduplicated ACROSS the entire reporting period by SQL.
   // Never sum the per-day distinct counts to infer unique browsers.
-  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency,legacyFrequency]=await Promise.all([
+  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency,legacyFrequency,paidCommerce]=await Promise.all([
    sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, blob3 AS detail, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY day, event, detail ORDER BY day ASC, event ASC LIMIT 5000"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 IN ("+activeEvents+")"),
    sql(env,"SELECT blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY event LIMIT 1000"),
@@ -298,7 +298,9 @@ export async function onRequestGet({request,env}:Context){
    sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE timestamp >= NOW() - INTERVAL '"+(days+9)+"' DAY AND blob1 IN ('retention_cohort_started','retention_d1_returned','retention_d7_returned') GROUP BY day, event ORDER BY day ASC LIMIT 300"),
    weeklyActiveLearners(env),
    voiceFrequency(env,bound,chatEvents),
-   legacyVoiceFrequency(env,bound)
+   legacyVoiceFrequency(env,bound),
+   // The admin-only detail view exposes the order number and test/public flag, never user or birth data.
+   sql(env,"SELECT timestamp AS at, blob1 AS event, blob3 AS mode, blob7 AS orderNo, blob8 AS audience, double2 AS amountTwd, SUM(_sample_interval) AS count FROM crew_usage WHERE "+bound+" AND blob1 IN ('fortune_paid_entry_view','fortune_paid_purchase_click','fortune_paid_order_created','fortune_paid_checkout_redirect','fortune_paid_payment_success','fortune_paid_payment_failed','fortune_paid_payment_canceled','fortune_paid_generation_started','fortune_paid_generation_completed','fortune_paid_generation_failed','fortune_paid_reader_opened','fortune_paid_pdf_downloaded') GROUP BY timestamp, event, mode, orderNo, audience, amountTwd ORDER BY timestamp DESC LIMIT 500")
   ]);
   const rows=daily.map(row=>({day:String(row.day||""),event:String(row.event||""),detail:String(row.detail||""),
     count:Number(row.count||0),users:Number(row.users||0)}));
@@ -318,6 +320,14 @@ export async function onRequestGet({request,env}:Context){
     engaged:Number(active[0]?.users||0),
     returned:Number(eventUsers.find(row=>row.event==="user_returned")?.users||0)
    },
+   paidEvents:paidCommerce.map(row=>({
+    at:String(row.at||""),event:String(row.event||""),
+    mode:["bazi","tarot","vedic"].includes(String(row.mode))?String(row.mode):"",
+    orderNo:/^KP[0-7][0-9A-V]{25}$/.test(String(row.orderNo||""))?String(row.orderNo):"",
+    audience:row.audience==="admin_test"?"admin_test":"public",
+    amountTwd:Number.isSafeInteger(Number(row.amountTwd))?Number(row.amountTwd):0,
+    count:Number(row.count||0)
+   })),
    platformBreakdown:["web","pwa","android_shell"].map(platform=>{
     const get=(results:Row[])=>Number(results.find(row=>row.platform===platform)?.users||0);
     return {platform,opened:get(platformOpens),active:get(platformActive),chat:get(platformChat),

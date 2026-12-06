@@ -95,7 +95,7 @@ async function api(query,init){
 function number(x){var n=Number(x);return Number.isInteger(n)?Math.max(0,Math.min(24,n)):0}
 function getRecords(){
  try{var x=JSON.parse(localStorage.getItem("crew_fortune_readings_v2")||"[]");
-  return Array.isArray(x)?x.filter(function(r){return r&&r.mode==="bazi"&&r.result&&typeof r.id==="string"}).slice(0,30):[]
+  return Array.isArray(x)?x.filter(function(r){return r&&["bazi","tarot","vedic"].includes(r.mode)&&r.result&&typeof r.id==="string"}).slice(0,30):[]
  }catch{return []}
 }
 function pickFacts(r,extended){
@@ -115,26 +115,68 @@ function pickFacts(r,extended){
   ...(extended?{luckPillars:x.luckPillars.map(function(p){return {ganZhi:p.ganZhi,startYear:p.startYear,endYear:p.endYear}})}:{}),
  relations:Array.isArray(x.natalInteractions)?x.natalInteractions.slice(0,5):[]};
 }
+function pickBookFacts(r){
+ var x=r.result||{};
+ if(r.mode==="bazi")return pickFacts(r,true);
+ if(r.mode==="tarot")return {
+  lifePathNumber:x.lifePathNumber,lifePathDisplay:String(x.lifePathDisplay||""),
+  personalityCardNumber:x.personalityCardNumber,personalityCardName:String(x.personalityCardName||""),
+  soulCardNumber:x.soulCardNumber,soulCardName:String(x.soulCardName||""),attitudeNumber:x.attitudeNumber,
+  personalYearCalendarYear:x.personalYearCalendarYear,personalYear:x.personalYear,
+  personalYearCardName:String(x.personalYearCardName||""),
+  pinnacles:Array.isArray(x.pinnacles)?x.pinnacles.slice(0,4):[],
+  pinnacleTiming:Array.isArray(x.pinnacleTiming)?x.pinnacleTiming.slice(0,4):[],
+  challenges:Array.isArray(x.challenges)?x.challenges.slice(0,4):[]
+ };
+ if(r.mode==="vedic"){
+  var signs=["Aries 牡羊","Taurus 金牛","Gemini 雙子","Cancer 巨蟹","Leo 獅子","Virgo 處女","Libra 天秤","Scorpio 天蠍","Sagittarius 射手","Capricorn 摩羯","Aquarius 水瓶","Pisces 雙魚"];
+  var lagna=Number(x.lagnaSignIndex),planets=Array.isArray(x.planets)?x.planets.slice(0,9):[];
+  if(!Number.isInteger(lagna)||lagna<0||lagna>11)throw Error("此印度星盤缺少上升星座資料，請重新計算。");
+  var houses=Array.from({length:12},function(_,i){
+   var house=i+1;return {house:house,sign:signs[(lagna+i)%12],
+    planets:planets.filter(function(p){return p&&p.house===house}).map(function(p){return p.name})};
+  });
+  function dasha(v){
+   if(!v||!v.lord)return null;
+   return {lord:v.lord,mahadashaLord:v.mahadashaLord,startDate:v.startDate,endDate:v.endDate,
+    startAge:v.startAge,endAge:v.endAge,...(Number.isFinite(v.durationYears)?{durationYears:v.durationYears}:{})};
+  }
+  return {lagnaSign:String(x.lagnaSign||""),lagnaNakshatra:String(x.lagnaNakshatra||""),
+   moonSign:String(x.moonSign||""),moonNakshatra:String(x.moonNakshatra||""),sunSign:String(x.sunSign||""),
+   planets:planets.map(function(p){return {name:p.name,sign:p.sign,house:p.house,nakshatra:p.nakshatra,pada:p.pada,retrograde:p.retrograde}}),
+   houses:houses,currentMahadasha:dasha(x.currentMahadasha),currentAntardasha:dasha(x.currentAntardasha),
+   importantPeriods:Array.isArray(x.importantPeriods)?x.importantPeriods.slice(0,4).map(dasha):[],
+   mahadashaTimeline:Array.isArray(x.mahadashaTimeline)?x.mahadashaTimeline.slice(0,9).map(dasha):[]};
+ }
+ throw Error("不支援的命盤類型");
+}
+function updateChartActions(){
+ var r=chart&&chart.value!==""?records[Number(chart.value)]:null,isBazi=Boolean(r&&r.mode==="bazi");
+ button.disabled=!isBazi||submitting;
+ if(extendedButton)extendedButton.disabled=!isBazi||submitting;
+ var paid=node("paidBookCheckout");if(paid)paid.disabled=!r||submitting;
+}
 function selectCharts(){
- // All chart history is local. This lookup must finish synchronously, not spin
- // while the separate, possibly slower D1 report-list request is pending.
+ // All supported chart history remains local; only derived, minimized facts are submitted.
  try{
   records=getRecords();chart.replaceChildren();
   if(records.length===0){
-   var empty=document.createElement("option");empty.value="";empty.textContent="這個瀏覽器沒有已保存的八字命盤";
-   chart.appendChild(empty);button.disabled=true;if(extendedButton)extendedButton.disabled=true;
-   node("chartStatus").textContent="沒有找到八字命盤。請先在同一個 Koolo 網域算一次，再回來重新讀取。PWA 與其他網域的瀏覽器資料不會自動共用。";
+   var empty=document.createElement("option");empty.value="";empty.textContent="這個瀏覽器沒有已保存的命盤";
+   chart.appendChild(empty);updateChartActions();
+   node("chartStatus").textContent="沒有找到命盤。請先在同一個 Koolo 網域計算八字、塔羅生命靈數或印度星盤，再回來重新讀取。";
    return;
   }
+  var labels={bazi:"八字",tarot:"塔羅生命靈數",vedic:"印度星盤"};
   records.forEach(function(r,i){
    var option=document.createElement("option");option.value=String(i);
-   option.textContent=String(r.result.fourPillars||"八字命盤")+" · "+String(r.createdAt||"").slice(0,10);
+   var x=r.result||{},summary=r.mode==="bazi"?String(x.fourPillars||""):r.mode==="tarot"?"生命道路 "+String(x.lifePathDisplay||""):String(x.lagnaSign||"")+" · 月亮 "+String(x.moonSign||"");
+   option.textContent=labels[r.mode]+" · "+summary+" · "+String(r.createdAt||"").slice(0,10);
    chart.appendChild(option);
   });
-  chart.value="0";button.disabled=false;if(extendedButton)extendedButton.disabled=false;
-  node("chartStatus").textContent="已找到 "+records.length+" 份本機八字命盤。";
+  chart.value="0";updateChartActions();
+  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。選擇命盤後可建立 NT$10 管理員真實付款驗收；八字 AI 生成僅適用八字；三種免 AI 樣板皆可直接預覽。";
  }catch(error){
-  records=[];button.disabled=true;if(extendedButton)extendedButton.disabled=true;
+  records=[];updateChartActions();
   node("chartStatus").textContent="讀取本機命盤失敗，請重新載入頁面或回到命理頁重新計算。";
   console.error("[fortune report lab] chart init failed",error);
  }
@@ -308,7 +350,7 @@ function buildExtendedPage(row,i,total,facts,rows){
   var title=previewEl("div","cover-title");title.append(previewEl("small","",row[2]),previewEl("h2","",row[1]),previewEl("p","",row[3]),previewEl("p","",row[4]));page.appendChild(title);
  }else{
   page.append(previewEl("h2","",row[1]),previewEl("p","section-lead",row[2]));
-  if(i===3){
+  if(i===3&&row[5]!=="noChart"){
    var chart=previewEl("div","element-chart");
    var values=facts?ELS.map(function(e){return facts.weighted[e]}):[32,26,18,10,14];
     var max=Math.max.apply(Math,values)||1;
@@ -362,6 +404,43 @@ function showExtendedPreview(){
  if(!openFlip())node("flipBook").hidden=true;
  window.scrollTo(0,0);
 }
+
+function showModeSample(mode){
+ restoreLegacyBook();
+ var rows=mode==="tarot"?[
+  ["封面","塔羅生命靈數命書","TAROT LIFE PATH","生命道路 7 · 人格牌 戰車 · 靈魂牌 女祭司","虛構示範命盤 · 非正式個人命書"],
+  ["目錄","命書目錄","CONTENTS","",""],
+  ["塔羅","核心性格","人格牌 7 戰車 · 靈魂牌 2 女祭司","你的外在節奏像戰車，遇到目標時傾向先確認方向，再把分散的力量集中起來。靈魂牌女祭司則補上另一層安靜的觀察：你不一定急著說出所有想法，往往會先在心裡整理線索。","這兩張牌放在一起，不代表你永遠強勢或沉默，而是呈現行動與內省並存的可能。當你能辨認何時該推進、何時需要多一點資訊，決策會更貼近自己的價值。","noChart"],
+  ["靈數","生命靈數","生命道路 7","生命道路 7 的主題偏向理解、研究與尋找脈絡。你可能不滿足於只知道答案，也會想理解背後的原因與規則。這種探索能讓你累積深入的專業，但也可能讓開始行動的門檻變高。","當你願意先完成一個可驗證的小成果，再回頭補足理解，知識便不會只停留在腦中。數字是閱讀線索，不是能力高低的排名。","noChart"],
+  ["人生","人生階段","Pinnacles 7 → 4 → 11 → 6","四組 Pinnacle 以不同階段呈現人生主題的變化。示例中的 7 偏向探索與研究，4 重視結構與累積，11 提醒你把洞察轉成能與他人連結的表達，6 則將焦點帶回責任、照顧與承諾。","年齡區間只作為階段閱讀的框架，不表示某一年必然發生特定事件。真正重要的是每個階段如何回應當時的生活條件。","noChart"],
+  ["關係","感情與人際","戰車 · 女祭司 · 態度數 3","在關係中，你可能同時需要明確的方向與足夠的內在空間。人格牌戰車讓你重視共同前進的感覺，靈魂牌女祭司則提醒你，信任不一定靠頻繁確認建立，也需要被尊重的沉默與思考時間。","態度數 3 為表達增加一點輕盈感。當你願意說出真正的在意，而不只用行動暗示，對方會更容易理解你的心意。","noChart"],
+  ["事業","事業與發展","生命道路 7 · Pinnacle 4","工作上的優勢可能來自研究、拆解問題與建立可靠的方法。生命道路 7 重視理解深度，Pinnacle 4 則把注意力帶回流程、結構與持續累積。你不一定需要追求快速曝光，穩定完成一套能重複使用的方法，也能形成長期價值。","需要留意的是，不要因為還有資料沒讀完，就延後所有實作。讓小規模驗證與深入研究交替進行，能減少完美主義造成的停滯。","noChart"],
+  ["流年","個人流年","2026 年 · 個人流年 5 · 教皇","2026 年的個人流年 5，在這份示範中象徵變化、移動與新選項。教皇牌則把變化放回知識、制度與價值的脈絡，提醒你在嘗試新方向時，仍要辨認哪些原則值得保留。","這一年可以把探索分成幾個可檢查的階段，不必一次推翻全部安排。流年提供的是觀察主題，不是對事件的保證。","noChart"],
+  ["封底","一本可以重新翻閱的書","KOOLO FORTUNE","命盤提供線索，生活給出答案。","示範內容 · 未呼叫 AI"]
+ ]:[
+  ["封面","印度星盤命書","VEDIC CHART BOOK","上升 Aries 牡羊 · 月亮 Cancer 巨蟹 · 太陽 Leo 獅子","虛構示範命盤 · 非正式個人命書"],
+  ["目錄","命書目錄","CONTENTS","",""],
+  ["星盤","上升星座（Lagna）","Aries 牡羊 · Ashwini","上升 Aries 牡羊與 Ashwini Nakshatra，在這份示範中呈現直接、願意啟動及重視行動方向的外在節奏。面對陌生環境時，你可能先觀察可以採取的步驟，再透過實際嘗試建立信心。","上升不是人格的全部，也不代表你必須永遠主動。它提供的是進入新情境時的一種象徵線索，仍需與月亮、太陽及其他行星一起閱讀。","noChart"],
+  ["月亮","月亮星座與內在需求","Cancer 巨蟹 · Pushya","月亮位於 Cancer 巨蟹與 Pushya，在示範中把情緒安全、熟悉感與照顧關係放在重要位置。當生活節奏不穩定時，你可能需要先確認身邊的人與環境是否可靠，才比較能放心投入新的任務。","這不表示你缺乏獨立性，而是提醒你理解自己的恢復方式。清楚表達需要、同時保留個人界線，可以讓照顧不變成單方面承擔。","noChart"],
+  ["行星","行星與宮位","Sun Leo 第五宮 · Moon Cancer 第四宮 · Jupiter Taurus 第二宮","行星所在宮位提供不同生活領域的觀察角度。示例中的太陽在第五宮，月亮在第四宮，木星在第二宮，分別把創造表達、內在安全與價值資源帶進閱讀。","宮位不是單一事件的預告。更有用的方式，是觀察行星主題如何互相支持或拉扯，再回到現實情境判斷哪些描述真正有參考價值。","noChart"],
+  ["特質","人生特質","Lagna Aries · Moon Cancer · Sun Leo","上升 Aries、月亮 Cancer 與太陽 Leo 組成的示範輪廓，呈現主動、重視安全感與希望被看見的不同需求。這些特質有時互相支持，有時也會形成拉扯：想快速前進，同時又希望確定身邊的人能理解自己的選擇。","辨認不同需求出現的情境，比替自己貼上單一性格標籤更有幫助。你可以保留行動力，也為情緒整理留出時間。","noChart"],
+  ["大運","大運 Dasha","Jupiter Mahadasha · Saturn Antardasha","示範的大運以 Jupiter Mahadasha 與 Saturn Antardasha 作為階段閱讀素材。Jupiter 的擴展與學習主題，遇上 Saturn 的責任、結構與耐心，適合從長期承諾、專業累積及資源配置理解這段時間。","大運描述的是傳統占星中的時間主題，不是保證升遷、結婚或財富變化。實際選擇仍需依照工作、家庭與個人條件判斷。","noChart"],
+  ["事業與關係","事業與關係","第十宮 Capricorn · 第七宮 Libra","第十宮 Capricorn 的示例主題偏向責任、專業與長期成果；第七宮 Libra 則把合作、協商與互相尊重帶進關係閱讀。兩者一起看，提醒你在追求可靠成果時，也需要讓合作對象清楚知道彼此的期待。","工作不必一味承擔，關係也不必靠猜測維持。把權責與界線說清楚，能讓承諾更容易持續。這是象徵性的方向整理，不是事件預言。","noChart"],
+  ["封底","一本可以重新翻閱的書","KOOLO FORTUNE","命盤提供線索，生活給出答案。","示範內容 · 未呼叫 AI"]
+ ];
+ legacyBookPages=readerPages();
+ var pages=rows.map(function(row,i){return buildExtendedPage(row,i,rows.length,undefined,rows)});
+ node("bookPages").replaceChildren.apply(node("bookPages"),pages);
+ readerTitles=rows.map(function(row){return row[1]});
+ var jump=node("previewPageJump");jump.replaceChildren();
+ rows.forEach(function(row,i){var option=previewEl("option","",String(i+1).padStart(2,"0")+" · "+row[1]);option.value=String(i);jump.appendChild(option)});
+ jump.hidden=false;jump.value="0";
+ text("print","列印／儲存為 PDF（免 AI 樣板）");
+ text("meta",(mode==="tarot"?"塔羅生命靈數":"印度星盤")+"命書樣板 · 9 頁 · 內建虛構內容 · 未呼叫 Gemini、不付款、不儲存");
+ chooser.hidden=true;reportEl.hidden=false;reportEl.className="reader-open demo-report extended-report";
+ readerIndex=0;readerGo(0);if(!openFlip())node("flipBook").hidden=true;window.scrollTo(0,0);
+}
+
 function jumpExtendedPage(){
  if(!legacyBookPages)return;
  var page=Number(node("previewPageJump").value);
@@ -534,6 +613,7 @@ async function generateBook(extended){
  var pending=null;
  try{
   var r=records[Number(chart.value)];if(!r)throw Error("請先選擇命盤");
+  if(r.mode!=="bazi")throw Error("AI 預覽目前只適用八字；塔羅與印度星盤請使用 NT$10 管理員驗收。");
   var facts=pickFacts(r,extended),chartId=(extended?"book28:":"")+String(r.id);
   pending=getPending(chartId)||{chartId:chartId,requestId:crypto.randomUUID()};
   rememberPending(pending);
@@ -564,7 +644,7 @@ async function generateBook(extended){
     (detail.includes("按原紀錄可接續")?"":"。若連線中斷，下一次按鈕會先確認原請求，不會直接重複製作。"));
   }
  }finally{
-  submitting=false;button.disabled=records.length===0;if(extendedButton)extendedButton.disabled=records.length===0;
+  submitting=false;updateChartActions();
   button.textContent="產生 10 頁命書（舊版測試）";if(extendedButton)extendedButton.textContent="產生 28 頁專屬命書（NT$99 驗收）";
   history();
  }
@@ -576,23 +656,27 @@ async function generateBook(extended){
   try{
    var r=chart.value!==""?records[Number(chart.value)]:null;
    if(!r)throw Error("請先選擇命盤");
-   var facts=pickFacts(r,true);
-   if(!window.confirm("建立管理員驗收訂單（NT$10 真實付款），先確認這是要製作的命盤。是否繼續？"))return;
+   var facts=pickBookFacts(r);
+   var labels={bazi:"八字",tarot:"塔羅生命靈數",vedic:"印度星盤"};
+   if(!window.confirm("建立 "+labels[r.mode]+" 管理員驗收訂單（NT$10 真實付款），先確認這是要製作的命盤。是否繼續？"))return;
    var f=document.createElement("form");
    f.method="POST";f.action="/api/fortune/newebpay/product-checkout";
-   [["action","create"],["id",crypto.randomUUID()],["facts",JSON.stringify(facts)],["confirm","yes"]].forEach(function(entry){
+   [["action","create"],["mode",r.mode],["id",crypto.randomUUID()],["facts",JSON.stringify(facts)],["confirm","yes"]].forEach(function(entry){
     var input=document.createElement("input");input.type="hidden";input.name=entry[0];input.value=entry[1];f.appendChild(input);
    });
-   document.body.appendChild(f);submitting=true;f.submit();
+   document.body.appendChild(f);submitting=true;updateChartActions();f.submit();
   }catch(e){say(e instanceof Error?e.message:"無法建立訂單")}
  });
  // Initialize chart picker before any optional bindings / network requests.
 selectCharts();
+chart?.addEventListener("change",updateChartActions);
 node("refreshCharts")?.addEventListener("click",selectCharts);
 node("back")?.addEventListener("click",function(){reportEl.hidden=true;chooser.hidden=false;window.history.replaceState(null,"",pagePath);window.scrollTo(0,0)});
 node("print")?.addEventListener("click",function(){window.print()});
 node("preview")?.addEventListener("click",function(){say("");showBook(sampleBook())});
 node("previewExtended")?.addEventListener("click",function(){say("");showExtendedPreview()});
+node("previewTarot")?.addEventListener("click",function(){say("");showModeSample("tarot")});
+node("previewVedic")?.addEventListener("click",function(){say("");showModeSample("vedic")});
 node("previewPageJump")?.addEventListener("change",jumpExtendedPage);
 node("prevPage")?.addEventListener("click",function(){readerStep(-1)});
 node("nextPage")?.addEventListener("click",function(){readerStep(1)});
@@ -625,5 +709,7 @@ if(window.addEventListener){
 }
 void history();
 var match=/^#id=([0-9a-f-]{36})$/i.exec(location.hash);
+var sample=/^#sample=(bazi|tarot|vedic)$/.exec(location.hash);
 if(match)openReport(match[1]);
+else if(sample){if(sample[1]==="bazi")showExtendedPreview();else showModeSample(sample[1])}
 })();

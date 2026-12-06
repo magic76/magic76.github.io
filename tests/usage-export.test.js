@@ -36,7 +36,8 @@ function fixture(){
   journey:{opened:50,clicked:35,started:25,engaged:30,returned:11,...secrets},
   generatedAt:"2026-11-13T04:00:00.000Z",rows,
   platformBreakdown:[{platform:"android_shell",opened:4,active:2,chat:1,returned:1,gamesCompleted:0,...secrets},{platform:"POISON",opened:2,active:2,chat:2,returned:2,gamesCompleted:2}],
-  eventUsers:[{event:"app_opened",users:32,...secrets},{event:"LEAK_AUTH",users:3}],...secrets,
+  eventUsers:[{event:"app_opened",users:32,...secrets},{event:"LEAK_AUTH",users:3}],
+  paidEvents:[{at:"2026-11-12T02:00:00.000Z",event:"fortune_paid_payment_success",mode:"tarot",orderNo:"KP0"+"A".repeat(25),audience:"admin_test",amountTwd:10,count:1,...secrets}],...secrets,
   headlines:secrets,entryClicks:secrets,chatFunnel:secrets};
  return {data,secrets};
 }
@@ -46,11 +47,13 @@ test("export uses a strict aggregate allowlist and strips sensitive keys and poi
  const payload=buildUsageExport(data,7,{id:"chat",label:"老師／朋友／Souls 聊天"},[
   {day:"2026-11-11",count:2,token:"LEAK_BARS"},{day:"2026-11-12",count:10}
  ],12,new Date("2026-11-13T05:00:00.000Z"));
- assert.deepEqual(Object.keys(payload),["exportedAt","source","days","category","generatedAt","headlines","journey","retention","platforms","chatFunnel","entryClicks","categoryBars","categoryEventTotal","eventUsers","rows","caveats"]);
+ assert.deepEqual(Object.keys(payload),["exportedAt","source","days","category","generatedAt","headlines","journey","retention","platforms","chatFunnel","entryClicks","categoryBars","categoryEventTotal","eventUsers","rows","paidEvents","caveats"]);
  assert.deepEqual(Object.keys(payload.headlines),["activeUsers","previousActiveUsers","chatUsers","previousChatUsers","effectiveConversations","appOpened"]);
  assert.deepEqual(Object.keys(payload.rows[0]),["day","event","detail","count","users"]);
  assert.deepEqual(Object.keys(payload.categoryBars[0]),["day","count"]);
  assert.deepEqual(Object.keys(payload.eventUsers[0]),["event","users"]);
+ assert.deepEqual(payload.paidEvents,[{at:"2026-11-12T02:00:00.000Z",event:"fortune_paid_payment_success",mode:"tarot",orderNo:"KP0"+"A".repeat(25),audience:"admin_test",amountTwd:10,count:1}]);
+ assert.deepEqual(Object.keys(payload.paidEvents[0]),["at","event","mode","orderNo","audience","amountTwd","count"]);
  assert.equal(payload.source,"https://koolo.app/usage");
  assert.deepEqual(payload.platforms,[{platform:"android_shell",opened:4,active:2,chat:1,returned:1,gamesCompleted:0}]);
  assert.equal(payload.rows.length,9);
@@ -138,15 +141,18 @@ test("fortune overview is prominent, uses the existing aggregate report, and fit
  const panel=read("web-spa/src/analytics/FortuneUsagePanel.tsx");
  const source=read("web-spa/src/analytics/UsageDashboardPage.tsx");
  assert.ok(source.includes('href="#fortune-usage"'));
- assert.ok(source.indexOf("<FortuneUsagePanel rows={rows} eventUsers={data.eventUsers}/>")<
+ assert.ok(source.indexOf("<FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents||[]}/>")<
   source.indexOf("<AccountStatsPanel/>"));
  assert.ok(panel.includes('id="fortune-usage"'));
- for(const event of ["fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest"]){
+ for(const event of ["fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_paid_order_created","fortune_paid_payment_success","fortune_paid_generation_completed","fortune_paid_pdf_downloaded"]){
   assert.ok(panel.includes('event:"'+event+'"'),event);
  }
  assert.ok(panel.includes('total(rows,"fortune_price_view","bazi")'));
  assert.ok(panel.includes('total(rows,"fortune_price_interest","bazi")'));
  assert.ok(panel.includes("views>0?"));
+ assert.ok(panel.includes("orderNo"));
+ assert.ok(panel.includes("admin_test"));
+ assert.ok(panel.includes("fortune_paid_entry_view"));
  assert.ok(panel.includes("不是同一批訪客的轉換漏斗"));
  assert.doesNotMatch(panel,/trackUsageEvent|\bfetch\s*\(/);
  assert.match(css,/\.usage-fortune-grid\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);

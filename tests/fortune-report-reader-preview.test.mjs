@@ -8,8 +8,10 @@ const source=readFileSync("assets/js/fortune-report-lab.js","utf8");
 const html=reportLabHtml("nonce-for-test");
 
 test("page-turn reader has 10 print-safe pages, controls, and a no-AI preview entry",()=>{
- assert.match(html,/id="preview"[^>]*>預覽新版命書（免 AI）/);
- assert.match(html,/id="previewExtended"[^>]*>預覽 28 頁一生命書（免 AI）/);
+ assert.match(html,/id="preview"[^>]*>預覽舊版八字命書（免 AI）/);
+ assert.match(html,/id="previewExtended"[^>]*>預覽八字 28 頁命書（免 AI）/);
+ assert.match(html,/id="previewTarot"[^>]*>預覽塔羅生命靈數命書（免 AI）/);
+ assert.match(html,/id="previewVedic"[^>]*>預覽印度星盤命書（免 AI）/);
  assert.match(html,/id="readerNav"/);
  assert.match(html,/id="prevPage"/);
  assert.match(html,/id="nextPage"/);
@@ -18,7 +20,7 @@ test("page-turn reader has 10 print-safe pages, controls, and a no-AI preview en
  assert.match(html,/\.sheet\.is-active\{display:flex!important;position:relative!important/);
  assert.equal((html.match(/<article class="sheet(?: dark)?"/g)||[]).length,10);
  assert.doesNotMatch(html,/留給自己的一題|建議：每週做一件/);
- assert.match(html,/v=20261206-compact-book-print/);
+ assert.match(html,/v=20261206-multi-mode-book/);
  assert.match(html,/touch-action:pan-y pinch-zoom/);
  assert.match(html,/overscroll-behavior-x:none/);
  assert.match(html,/overflow-x:clip/);
@@ -43,6 +45,26 @@ test("page-turn reader has 10 print-safe pages, controls, and a no-AI preview en
  assert.match(readFileSync("scripts/prepare-cloudflare.mjs","utf8"),/page-flip-2\.0\.7/);
  assert.equal(JSON.parse(readFileSync("package.json","utf8")).dependencies["page-flip"],"2.0.7");
  assert.doesNotMatch(html,/page-turn-in|rotateY\(-3deg\)/);
+});
+
+
+test("admin-only no-AI book samples cover BaZi, tarot and Vedic with complete 9-page readers",()=>{
+ assert.match(html,/僅管理員可使用本驗收台/);
+ assert.match(html,/KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED/);
+ assert.match(html,/NT\$10 真實付款驗收/);
+ assert.match(source,/function showModeSample\(mode\)/);
+ assert.match(source,/showModeSample\("tarot"\)/);
+ assert.match(source,/showModeSample\("vedic"\)/);
+ assert.match(source,/塔羅生命靈數命書/);
+ assert.match(source,/印度星盤命書/);
+ assert.match(source,/人格牌 7 戰車/);
+ assert.match(source,/Mahadasha/);
+ assert.match(source,/示範內容 · 未呼叫 AI/);
+ assert.match(source,/function buildExtendedPage\(row,i,total,facts,rows\)/);
+ assert.match(source,/row\[5\]!=="noChart"/);
+ assert.match(source,/列印／儲存為 PDF（免 AI 樣板）/);
+ assert.match(source,/previewTarot/);
+ assert.match(source,/previewVedic/);
 });
 
 test("mock preview instantly renders 10 pages without POST, Gemini, D1 writes or stored chart",async()=>{
