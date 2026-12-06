@@ -44,32 +44,32 @@ test("explanations add no curriculum phrases, goals or IPA; source catalogs stay
  }
  const catalog=read(folder+"courseCatalog.ts");
  const warmupSource=read(folder+"courseCatalogExpanded.ts");
- assert.doesNotMatch(catalog,/explanations\\/zh-TW/);
- assert.doesNotMatch(warmupSource,/explanations\\/zh-TW/);
+ assert.doesNotMatch(catalog,/explanations\/zh-TW/);
+ assert.doesNotMatch(warmupSource,/explanations\/zh-TW/);
 });
 
 test("briefing panel only mounts for zh-TW travel and remains dynamically imported",()=>{
  const briefing=read(folder+"CourseBriefing.tsx"),panel=read(folder+"CourseChineseExplanation.tsx");
- assert.match(briefing,/lazy\\(\\(\\)=>import\\("\\.\\/CourseChineseExplanation"\\)\\)/);
- assert.match(briefing,/chinese&&lesson\\.trackId==="travel"&&!lesson\\.specialty/);
- assert.match(briefing,/Suspense fallback=\\{null\\}/);
+ assert.match(briefing,/lazy\(\(\)=>import\("\.\/CourseChineseExplanation"\)\)/);
+ assert.match(briefing,/chinese&&lesson\.trackId==="travel"&&!lesson\.specialty/);
+ assert.match(briefing,/Suspense fallback=\{null\}/);
  assert.match(panel,/resolvedLanguage!=="zh-TW"/);
  assert.match(panel,/<details className="crew-course-warmups crew-course-zh-explanations">/);
- assert.match(panel,/entry\\.overview/);
- assert.match(panel,/entry\\.phrases\\[phrase\\.en/);
- assert.doesNotMatch(briefing,/from "\\.\\/explanations\\/zh-TW\\/travel\\.json"/);
+ assert.match(panel,/entry\.overview/);
+ assert.match(panel,/entry\.phrases\[phrase\.en/);
+ assert.doesNotMatch(briefing,/from "\.\/explanations\/zh-TW\/travel\.json"/);
 });
 
 test("native zh-TW guided course hint is loaded before Live, not attached to other languages",()=>{
  const gate=read(folder+"TeacherNativeCourseGate.tsx"),live=read(folder+"LivePage.tsx"),guide=read(folder+"liveCourseGuide.ts");
- assert.match(gate,/nativeLanguage==="zh-TW"&&lesson\\?\\.trackId==="travel"/);
- assert.match(gate,/import\\("\\.\\/explanations\\/zh-TW\\/travel\\.json"\\)/);
- assert.match(gate,/use\\(loadTravelExplanations\\(\\)\\)/);
- assert.match(live,/<TeacherNativeCourseGate lesson=\\{materials\\.course\\}>/);
- assert.match(live,/liveCoursePolicy\\(course,false,nativeHint\\)/);
- assert.match(live,/liveCoursePolicy\\(course,true,nativeHint\\)/);
- assert.match(guide,/nativeHint\\?"\\[NATIVE LANGUAGE LEARNING HINTS/);
- assert.doesNotMatch(live,/import "\\.\\/explanations\\/zh-TW\\/travel\\.json"/);
+ assert.match(gate,/nativeLanguage==="zh-TW"&&lesson\?\.trackId==="travel"/);
+ assert.match(gate,/import\("\.\/explanations\/zh-TW\/travel\.json"\)/);
+ assert.match(gate,/use\(loadTravelExplanations\(\)\)/);
+ assert.match(live,/<TeacherNativeCourseGate lesson=\{materials\.course\}>/);
+ assert.match(live,/liveCoursePolicy\(course,false,nativeHint\)/);
+ assert.match(live,/liveCoursePolicy\(course,true,nativeHint\)/);
+ assert.match(guide,/nativeHint\?"\[NATIVE LANGUAGE LEARNING HINTS/);
+ assert.doesNotMatch(live,/import "\.\/explanations\/zh-TW\/travel\.json"/);
 });
 
 test("new panel UI keys are provided in all eleven supported locales",()=>{
@@ -80,8 +80,8 @@ test("new panel UI keys are provided in all eleven supported locales",()=>{
   }
  }
  const css=read(folder+"learningFlow.css");
- assert.match(css,/crew-course-zh-explanations>summary\\{min-height:44px/);
- assert.match(css,/font-size:13px;line-height:1\\.75;color:#344054/);
+ assert.match(css,/crew-course-zh-explanations>summary\{min-height:44px/);
+ assert.match(css,/font-size:13px;line-height:1\.75;color:#344054/);
 });
 
 test("touched TSX files remain below 26000 bytes",()=>{
