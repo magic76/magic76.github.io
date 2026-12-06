@@ -130,6 +130,13 @@ function PurchasedBookReader({report}:{report:ReportDetail}){
   const controller=new AbortController(),signal=controller.signal;
   const on=(id:string,event:string,fn:EventListener)=>node(id).addEventListener(event,fn,{signal});
   on("prevPage","click",()=>reader.readerStep(-1));on("nextPage","click",()=>reader.readerStep(1));on("previewPageJump","change",()=>reader.jumpExtendedPage());
+  // Mirror the existing navigation controls so jumps, swipes and resize all share one state.
+  const prev=node("prevPage") as HTMLButtonElement,next=node("nextPage") as HTMLButtonElement;
+  const sidePrev=node("sidePrevPage") as HTMLButtonElement,sideNext=node("sideNextPage") as HTMLButtonElement;
+  const syncSides=()=>{sidePrev.disabled=prev.disabled;sideNext.disabled=next.disabled};
+  const navObserver=new MutationObserver(syncSides);
+  for(const button of [prev,next])navObserver.observe(button,{attributes:true,attributeFilter:["disabled"]});
+  syncSides();on("sidePrevPage","click",()=>prev.click());on("sideNextPage","click",()=>next.click());
   window.addEventListener("resize",reader.readerResize,{signal});
   window.addEventListener("keydown",e=>{
    if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLElement&&(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable))return;
@@ -140,7 +147,7 @@ function PurchasedBookReader({report}:{report:ReportDetail}){
   pages.addEventListener("touchstart",e=>{swipeStart=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true,signal});
   pages.addEventListener("touchend",e=>{if(!swipeStart||!e.changedTouches[0])return;const dx=e.changedTouches[0].clientX-swipeStart.x,dy=e.changedTouches[0].clientY-swipeStart.y;swipeStart=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.35)reader.readerStep(dx<0?1:-1)},{passive:true,signal});
   pages.addEventListener("touchcancel",()=>{swipeStart=null},{passive:true,signal});
-  return()=>{controller.abort();pages.replaceChildren();node("previewPageJump").replaceChildren()};
+  return()=>{navObserver.disconnect();controller.abort();pages.replaceChildren();node("previewPageJump").replaceChildren()};
  },[report]);
  return <section ref={root} id="report" className="reader-open extended-report" aria-label="專屬命書">
   <style>{bookReaderCss}</style>
@@ -149,6 +156,7 @@ function PurchasedBookReader({report}:{report:ReportDetail}){
    window.print();
   }}>列印／儲存為 PDF（精簡排版）</button><span id="meta" role="status"/></div>
   <nav className="reader-nav" aria-label="命書翻頁"><button id="prevPage" type="button" aria-label="上一頁">‹ 上一頁</button><span className="page-indicator"><span id="pageCounter" aria-live="polite">1 / 28</span><small id="pageTitle">封面</small></span><button id="nextPage" type="button" aria-label="下一頁">下一頁 ›</button></nav>
+  <div className="fortune-book-side-nav" role="group" aria-label="命書翻頁"><button id="sidePrevPage" type="button" aria-label="上一頁" disabled><span aria-hidden="true">‹</span></button><button id="sideNextPage" type="button" aria-label="下一頁" disabled><span aria-hidden="true">›</span></button></div>
   <select id="previewPageJump" aria-label="跳至命書章節" hidden/>
   <div id="flipBook" hidden/>
   <div id="bookPages" className="book-grid"/>

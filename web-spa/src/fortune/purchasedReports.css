@@ -118,3 +118,15 @@
  body:has(#report.reader-open.extended-report) *:has(#report){display:block!important;position:static!important;transform:none!important;overflow:visible!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
  #report.reader-open.extended-report{position:static!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important}
 }
+
+/* Fixed viewport-edge controls remain available while reading a long page. */
+@media screen{
+ #report .fortune-book-side-nav{position:fixed;inset-inline:0;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;z-index:20}
+ #report .fortune-book-side-nav button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:48px;padding:0;border:0;background:transparent;color:#fff;pointer-events:auto;touch-action:manipulation}
+ #report .fortune-book-side-nav button span{display:grid;place-items:center;width:30px;height:42px;background:#1a334de8;border:1px solid #ffffff70;border-radius:12px;font:700 29px/1 system-ui;box-shadow:0 2px 8px #14263d30}
+ #report .fortune-book-side-nav button:disabled{visibility:hidden;pointer-events:none}
+ #report .fortune-book-side-nav button:focus-visible{outline:2px solid #7864c7;outline-offset:-2px;border-radius:12px}
+ @media(min-width:1200px){#report .fortune-book-side-nav{inset-inline:max(0px,calc((100vw - 1210px)/2))}}
+ @media(max-width:520px){#report .fortune-book-side-nav button span{width:24px;height:38px}#report .fortune-book-side-nav button:first-child span{justify-self:start}#report .fortune-book-side-nav button:last-child span{justify-self:end}}
+}
+@media print{#report .fortune-book-side-nav{display:none!important}}
