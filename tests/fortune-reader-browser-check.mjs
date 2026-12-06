@@ -56,7 +56,8 @@ export async function verifyFortuneReader(browser,origin){
   await page.setViewportSize({width:1280,height:800});
   await page.locator("#previewPageJump").selectOption("0");
   const cover=await page.locator("#bookPages .sheet.is-active").boundingBox();
-  assert.ok(cover&&cover.height<=800&&Math.abs(cover.x+cover.width/2-640)<5,"Desktop cover fits and centers");
+  const center=await page.evaluate(()=>document.documentElement.clientWidth/2);
+  assert.ok(cover&&cover.height<=800&&Math.abs(cover.x+cover.width/2-center)<5,"Desktop cover fits and centers");
   await page.emulateMedia({media:"print"});
   assert.equal(await page.locator("#bookPages .sheet:visible").count(),27);
   assert.deepEqual(errors,[],"No reader JavaScript errors");

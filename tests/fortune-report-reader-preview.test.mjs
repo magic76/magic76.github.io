@@ -381,10 +381,12 @@ test("extended book prints natural A4 flow without TOC, false reader page number
 });
 
 test("extended reading uses natural height and unclipped screen flow at 390px",()=>{
- assert.match(html,/@media screen\{[\s\S]*?#report\.reader-open \.sheet\{height:auto;min-height:0;aspect-ratio:auto;overflow:visible/);
- assert.match(html,/#report\.reader-open \.sheet>\*\{flex-shrink:0;min-width:0\}/);
+ assert.match(html,/@media screen\{[\s\S]*?#report\.reader-open #bookPages \.sheet\{height:auto;min-height:0;aspect-ratio:auto;overflow:visible/);
+ assert.match(html,/#report\.reader-open #bookPages \.sheet>\*\{flex-shrink:0;min-width:0\}/);
  assert.match(html,/#report\.reader-open\.extended-report\[data-single-page="true"\] \.book-grid\{grid-template-columns:minmax\(0,1fr\)/);
  assert.match(source,/includes\("extended-report"\)\)return false/);
+  assert.match(html,/#flipBook \.flip-leaf \.sheet\{[^}]*height:100%;[^}]*overflow:auto/);
+  assert.doesNotMatch(html,/#report\.reader-open \.sheet\{height:auto;min-height:0;aspect-ratio:auto;overflow:visible/);
 });
 test("sample visuals derive only from existing chart positions and render tarot cards and 12 houses",()=>{
  const make=()=>({className:"",textContent:"",children:[],setAttribute(k,v){this[k]=v},appendChild(e){this.children.push(e)},append(...e){this.children.push(...e)}});
