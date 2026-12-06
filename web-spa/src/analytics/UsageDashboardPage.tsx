@@ -42,7 +42,7 @@ type View=typeof views[number][0];
 function usageView(hash:string):View{
  const id=hash.slice(1);
  if(id==="legacy-voice-depth"||id==="usage-chat"||id==="free-quota")return "manage";
- if(id==="usage-learning"||id==="usage-ranking"||id==="usage-journey")return "features";
+ if(id==="usage-learning"||id==="usage-ranking"||id==="usage-journey"||id==="souls-usage")return "features";
  if(id==="fortune-usage")return "paid";
  if(id==="guest-trial-stats")return "voice";
  return views.find(([key])=>key===id)?.[0]??"overview";
@@ -69,7 +69,8 @@ return()=>{cancelled=true};
   const id=hash.slice(1);
   if(id&&!views.some(([key])=>key===id)){
    const target=document.getElementById(id);
-   if(target instanceof HTMLDetailsElement)target.open=true;
+   const disclosure=target?.closest("details");
+   if(disclosure)disclosure.open=true;
    target?.scrollIntoView({block:"start"});
   }
  },[hash,loading]);
@@ -101,6 +102,19 @@ return Array.from({length:days+1},(_,i)=>{
   <span className="usage-source">資料來源：Cloudflare Web 事件（Android Firebase 另計）</span>
  </div>
 </section>
+ {view==="manage"&&<>
+ <FreeQuotaPanel/>
+ <section className="panel section"><div className="section-head"><h2>意見回饋</h2></div><div className="usage-toolbar"><a href="/usage/feedback" className="usage-jump">意見回饋管理</a></div></section>
+  <details className="usage-fold panel section">
+  <summary>進階開發工具</summary>
+  <div className="usage-toolbar" aria-label="開發工具">
+   {data&&<a href="/sandbox-lab" className="usage-jump">即時互動沙盒</a>}
+   {data&&<a href="/usage/prompts" className="usage-jump">Prompt Inspector</a>}
+    {data&&<a href="/usage/voices" className="usage-jump">角色音色管理</a>}
+  </div>
+ </details>
+
+ </>}
 {loading?<section className="panel section" role="status">正在讀取匿名使用事件…</section>:
  error?<section className="panel section" role="alert"><strong>無法讀取使用資料</strong><p>{error}</p><p className="meta">請確認 Cloudflare Access、Analytics Engine Binding 與唯讀 Token，參考 docs/CREW_USAGE.md。</p></section>:
  data&&<>
@@ -207,7 +221,7 @@ return Array.from({length:days+1},(_,i)=>{
    <p className="usage-explain">新版核心學習事件自部署後計算，歷史缺失不回填。朗讀雙向回合表示收到 AI 回應，不代表已驗證糾音品質；手動完成不是測驗評分。</p>
   </section>
    <PlatformUsagePanel rows={data.platformBreakdown}/>
-  <details className="usage-fold panel section"><summary>進階分析（平台、旅程、遊戲與入口）</summary>
+  <details className="usage-fold panel section"><summary>進階分析（旅程、遊戲與入口）</summary>
    <UsageJourneySection days={days} journey={data.journey} rows={rows}/>
    <SoulsUsagePanel rows={rows} unique={unique}/>
    <section className="panel section">
@@ -234,8 +248,7 @@ return Array.from({length:days+1},(_,i)=>{
   </details>
 
   </>}
-  {view==="paid"&&<><div className="usage-admin-section">  <FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents}/>
-</div></>}
+  {view==="paid"&&<FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents}/>}
   {view==="manage"&&<>
   <details id="legacy-voice-depth" className="usage-fold panel section"><summary>舊資料：通話次數分布</summary>
    <div className="section-head"><h2>歷史通話統計</h2><small>所選期間 · 僅 2026/12/05 12:31（台灣時間）以前</small></div>
@@ -293,18 +306,5 @@ return Array.from({length:days+1},(_,i)=>{
    <a href="/fortune/report-lab" className="usage-jump usage-report-lab-link" aria-label="開啟專屬命書私人驗收台">專屬命書驗收</a>
    <a href="https://koolo.app/admin/payment-test" className="usage-jump">正式金流驗證</a>
   </div></section>}
- {view==="manage"&&<>
- <FreeQuotaPanel/>
-  <details className="usage-fold panel section">
-  <summary>進階開發工具</summary>
-  <div className="usage-toolbar" aria-label="開發工具">
-   {data&&<a href="/sandbox-lab" className="usage-jump">即時互動沙盒</a>}
-   {data&&<a href="/usage/prompts" className="usage-jump">Prompt Inspector</a>}
-    {data&&<a href="/usage/voices" className="usage-jump">角色音色管理</a>}
-   <a href="/usage/feedback" className="usage-jump">意見回饋管理</a>
-  </div>
- </details>
-
- </>}
  </main>;
 }
