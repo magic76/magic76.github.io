@@ -52,11 +52,16 @@ test("report prompt, UI and generation flow maintain distinct topics and compute
  const page=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.match(prompt,/## @wealth/);
  assert.match(prompt,/以下 8 個標記段落/);
- assert.match(overview,/career:parsed\.work,wealth:parsed\.wealth/);
- assert.match(overview,/text:aiText\[chapter\.id\]!}:chapter/);
- assert.doesNotMatch(overview,/text:aiText\[chapter\.id\]!,evidence:\[\]/);
- assert.match(page,/auditAiReading\(text,item\.result,item\.mode\)/);
- assert.match(page,/if\(!audit\.ok\)throw new Error/);
+ assert.match(overview,/const primary:FortuneChapterId\[\]=\["personality","career","wealth","relationships","family","currentCycle","keyYears","advice"\]/);
+ assert.match(overview,/const chapters=buildLocalReport\(mode,result,/);
+ assert.match(overview,/chapters\.find\(x=>x\.id===id\)/);
+ assert.match(overview,/chapter\.evidence\.length>0/);
+ assert.match(overview,/chapter\.evidence\.map/);
+ assert.doesNotMatch(overview,/parseAiReading|aiText|AiPanel/);
+ assert.match(page,/<FortuneReadingOverview mode=\{reading!\.mode\} result=\{reading!\.result\}/);
+ assert.doesNotMatch(page,/CrewAI\.call|auditAiReading\(|FortuneFollowUp|void interpret\(/);
+ assert.match(page,/<PaidBookEntry/);
+ assert.match(page,/nav\("\/fortune\/live\?from=reading&history="/);
 });
 
 test("P0 rejects generic chapters when the chart exposes specific identifiers",()=>{
@@ -79,9 +84,15 @@ test("P0 prompt requests chart evidence, signal interactions and observable exam
  assert.match(prompt,/現實可觀察的情境/);
  assert.match(prompt,/如何支持、限制或與其拉扯/);
 });
-test("fortune generation and repair use separate total text budgets",()=>{
+test("free fortune uses no generation or repair budget; paid generation retains its bounded chapter budget",()=>{
  const page=read("web-spa/src/fortune/ReadingPage.tsx");
- assert.match(page,/timeoutMs:25000,textBudgetMs:25000/);
- assert.match(page,/const AI_REPAIR_TIMEOUT_MS=12000/);
- assert.match(page,/timeoutMs:AI_REPAIR_TIMEOUT_MS,textBudgetMs:AI_REPAIR_TIMEOUT_MS/);
+ const paid=read("server/koolo-paid-book.mjs");
+ const core=read("server/koolo-fortune-lab-core.mjs");
+ assert.doesNotMatch(page,/CrewAI\.call|AI_REPORT_CONFIG|AI_REPAIR_TIMEOUT_MS|textBudgetMs|retryPrompt|interpret\(item\)/);
+ assert.match(page,/CrewFortuneBaZi\.calculate/);
+ assert.match(page,/CrewFortuneTarot\.calculate/);
+ assert.match(page,/CrewFortuneVedicEnrich\.enrich/);
+ assert.match(paid,/generateLabPart\(p\.facts,part,\{key,model:BOOK28_MODEL,timeoutMs:BOOK28_TIMEOUT_MS,fetcher,repairCompletedChapters:p\.chapters\}/);
+ assert.match(core,/BOOK28_TIMEOUT_MS=60000/);
+ assert.match(core,/const limit=Math\.max\(10,Math\.min\(hydrogenLab\?60000:30000,Number\(timeoutMs\)\|\|\(hydrogenLab\?60000:28000\)\)\)/);
 });

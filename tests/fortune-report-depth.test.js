@@ -118,22 +118,22 @@ test("閱讀頁在固定命盤完成後立即展示白話報告",()=>{
 });
 
 
-test("結果頁免費內容在前，AI 詳解與語音集中於深入解析區",()=>{
+test("結果頁免費非 AI 內容在前，付費命書與語音集中於深入解析區",()=>{
  const reading=fs.readFileSync(require.resolve("../web-spa/src/fortune/ReadingPage.tsx"),"utf8");
  const content=fs.readFileSync(require.resolve("../web-spa/src/fortune/result/depth.css"),"utf8");
  const tw=JSON.parse(fs.readFileSync(require.resolve("../web-spa/src/i18n/locales/zh-TW/fortune.json"),"utf8"));
  const en=JSON.parse(fs.readFileSync(require.resolve("../web-spa/src/i18n/locales/en/fortune.json"),"utf8"));
- assert.ok(reading.indexOf('className="fortune-ai-entry"')<reading.indexOf("<FortuneReadingOverview"));
+ assert.doesNotMatch(reading,/className="fortune-ai-entry"|CrewAI\.call|FortuneFollowUp|reading\.aiStyle/);
  assert.ok(reading.indexOf("<FortuneReadingOverview")<reading.indexOf('className="fortune-reading-services"'));
  assert.ok(reading.indexOf('className="fortune-reading-services"')<reading.indexOf("<PaidBookEntry"));
  assert.doesNotMatch(reading,/FortunePriceInterest|fortune-reading-services-title|<summary>\{labels\.details\}/);
- assert.match(reading,/reading!\.mode!=="bazi"&&!reading!\.ai&&<section className="fortune-ai-entry"/);
+ assert.match(reading,/<FortuneReadingOverview mode=\{reading!\.mode\}/);
  assert.match(reading,/<details className="fortune-reading-extra"><summary>\{labels\.rawChart\}/);
  const finalActions=reading.slice(reading.indexOf('className="fortune-reading-services"'),reading.indexOf('className="fortune-reading-end"'));
  assert.doesNotMatch(finalActions,/fortune-ai-entry-button|FortuneFollowUp|FortunePriceInterest|<h3/);
  assert.equal((finalActions.match(/<PaidBookEntry/g)||[]).length,1);
  assert.match(finalActions,/<AdminBaZiVoiceEntry>/);
- assert.equal(reading.split('className="fortune-ai-entry-button"').length-1,1);
+ assert.equal(reading.split('className="fortune-ai-entry-button"').length-1,0);
  assert.match(reading,/className="fortune-reading-end"/);
  assert.match(reading,/getElementById\("fortune-ai-setup"\)/);
  assert.match(reading,/nav\("\/fortune\/live\?from=reading&history="\+encodeURIComponent\(reading\.id\)\)/);
@@ -162,4 +162,13 @@ test("Fortune display numbers omit binary float tails but keep useful precision"
  ];
  for(const [input,expected] of cases)assert.equal(formatFortuneValue(input),expected,String(input));
  assert.equal(formatFortuneValue(3.399999999999999,true),"3.4");
+});
+
+test("non-AI reading exposes all eight topics and chart-backed visual sections",()=>{
+ const {buildLocalReport}=require("../web-spa/src/fortune/report.ts");
+ const required=["personality","career","wealth","relationships","family","currentCycle","keyYears","advice"];
+ for(const mode of ["tarot","vedic"]){const chapters=buildLocalReport(mode,{});for(const id of required)assert.ok(chapters.some(c=>c.id===id&&c.text.length>20),mode+":"+id);}
+ const overview=fs.readFileSync(require.resolve("../web-spa/src/fortune/ReadingOverview.tsx"),"utf8");
+ assert.match(overview,/r\.houses/);assert.match(overview,/r\.planets/);assert.match(overview,/r\.mahadashaTimeline/);assert.match(overview,/r\.pinnacles/);assert.match(overview,/r\.personalMonthTimeline/);assert.doesNotMatch(overview,/parseAiReading|AiPanel/);
+ const page=fs.readFileSync(require.resolve("../web-spa/src/fortune/ReadingPage.tsx"),"utf8");assert.doesNotMatch(page,/CrewAI\.call|FortuneFollowUp|interpret\(item\)/);assert.match(page,/<PaidBookEntry/);assert.match(page,/<FortuneBaZiFreeSummary/);
 });

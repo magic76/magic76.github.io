@@ -66,7 +66,12 @@ test("free reading remains chart-scoped while the only library is paid books",()
  assert.doesNotMatch(store+page,/localStorage|sessionStorage|fetch\(|CrewAI\.call|paymentIntent|geminiKey\(/);
  const reading=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.doesNotMatch(reading,/CrewFortuneProfile\.addHistory|\baddHistory\("fortune"|crew_fortune_live_context/);
- for(const value of ["item","updated","merged"])assert.ok(reading.includes("setCurrentFortuneReading("+value+")"));
+ // Only the freshly calculated chart and the explicit voice handoff update
+ // the in-memory reading; retired AI generation/follow-up no longer writes it.
+ for(const value of ["item","reading","null"])assert.ok(reading.includes("setCurrentFortuneReading("+value+")"));
+ assert.match(reading,/readCurrentFortuneReading\(historyId\)/);
+ assert.doesNotMatch(reading,/setCurrentFortuneReading\((?:updated|merged)\)|CrewAI\.call|FortuneFollowUp/);
+ assert.match(reading,/<PaidBookEntry mode=\{reading!\.mode\} result=\{reading!\.result\}/);
  assert.ok(reading.includes("CrewFortuneProfile.save({...resolved,mode})"));
 });
 test("only the current free calculation can be opened; previous IDs and reload cannot resurrect it",async()=>{

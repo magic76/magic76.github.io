@@ -4,35 +4,30 @@ const fs=require("node:fs");
 const path=require("node:path");
 const read=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
 
-test("optional AI generation belongs to the report, not the final product actions",()=>{
+test("free chart reports never invoke AI and preserve final product actions",()=>{
  const page=read("web-spa/src/fortune/ReadingPage.tsx");
  const overview=read("web-spa/src/fortune/ReadingOverview.tsx");
- assert.ok(page.indexOf('className="fortune-ai-entry"')<page.indexOf("<FortuneReadingOverview"));
+ assert.doesNotMatch(page,/className="fortune-ai-entry"|CrewAI\.call|FortuneFollowUp|reading\.aiStyle/);
  assert.ok(page.indexOf("<FortuneReadingOverview")<page.indexOf('className="fortune-reading-services"'));
  assert.ok(page.indexOf('className="fortune-reading-services"')<page.indexOf("<PaidBookEntry"));
  assert.doesNotMatch(page,/FortunePriceInterest|fortune-reading-services-title|<summary>\{labels\.details\}/);
- assert.match(page,/reading!\.mode!=="bazi"&&!reading!\.ai&&<section className="fortune-ai-entry"/);
+ assert.match(page,/<FortuneReadingOverview mode=\{reading!\.mode\}/);
  assert.match(page,/<details className="fortune-reading-extra"><summary>\{labels\.rawChart\}/);
  const finalActions=page.slice(page.indexOf('className="fortune-reading-services"'),page.indexOf('className="fortune-reading-end"'));
  assert.doesNotMatch(finalActions,/fortune-ai-entry-button|FortuneFollowUp|FortunePriceInterest|<h3/);
  assert.equal((finalActions.match(/<PaidBookEntry/g)||[]).length,1);
  assert.match(finalActions,/<AdminBaZiVoiceEntry>/);
- assert.equal(page.split('className="fortune-ai-entry-button"').length-1,1);
- for(const key of ["aiCtaGenerate","aiCtaSetup","aiLoading","aiRetry"])
-  assert.ok(page.includes('t("reading.'+key+'")'),key);
- assert.ok(page.includes('disabled={aiStatus==="loading"}'));
- assert.ok(page.includes('if(reading.ai){goDeep();return}'));
- assert.ok(page.includes('void interpret(reading)'));
+ assert.equal(page.split('className="fortune-ai-entry-button"').length-1,0);
+ assert.doesNotMatch(page,/void interpret|aiStatus|openAiReading/);
  assert.ok(page.includes('showAiSetup&&!geminiKey()'));
  assert.ok(overview.includes('id="fortune-reading-report"'));
  assert.ok(overview.includes('useState<FortuneChapterId|null>("personality")'));
 });
 
-test("duplicate action clusters are hidden without losing share, voice, raw results or text follow-up",()=>{
+test("duplicate action clusters and standalone text follow-up are removed while share, voice and raw results remain",()=>{
  const page=read("web-spa/src/fortune/ReadingPage.tsx");
  const overview=read("web-spa/src/fortune/ReadingOverview.tsx");
  const identity=read("web-spa/src/fortune/FortuneIdentityCard.tsx");
- const followup=read("web-spa/src/fortune/FortuneFollowUp.tsx");
  assert.ok(!/fortune-collectible-actions|fortune-teacher-invite|fortune-teacher-followup/.test(page));
  assert.equal(page.split('className="fortune-conversation-actions">{teacherAction}').length-1,1);
  assert.equal((page.match(/onClick=\{\(\)=>setShareOpen\(true\)\}/g)||[]).length,1);
@@ -45,12 +40,11 @@ test("duplicate action clusters are hidden without losing share, voice, raw resu
  assert.doesNotMatch(group,/你的專屬命理空間|fortune-product-options|fortune-product-premium|fortune-trial-topics|FortunePriceInterest|fortune-ai-entry-button/);
  assert.match(page,/<FortuneIdentityCard reading=\{reading!\} onContinue=\{goDeep\} compact\/>/);
  assert.ok(page.indexOf("<FortuneIdentityCard")<page.indexOf('id="fortune-deep-exploration"'));
- assert.match(page,/setShowAiSetup\("voice"\)/);assert.match(page,/setShowAiSetup\("reading"\)/);
- assert.match(page,/showAiSetup==="reading"&&teacherSetup/);
+ assert.match(page,/setShowAiSetup\("voice"\)/);assert.doesNotMatch(page,/setShowAiSetup\("reading"\)/);
+ assert.doesNotMatch(page,/showAiSetup==="reading"/);
  assert.ok(identity.includes('!compact&&<div className="fortune-identity-actions">'));
  assert.ok(page.includes('<Result result={reading!.result}'));
- assert.ok(page.includes('<FortuneFollowUp reading={reading!}'));
- assert.ok(!followup.includes("parsed.ask.slice(0,3)"));
+ assert.doesNotMatch(page,/<FortuneFollowUp|reading\.followup\.title/);
  assert.ok(!/fortune-reading-focus-grid|fortune-reading-ask/.test(overview));
  assert.ok(overview.includes("fortune-reading-data"));
 });

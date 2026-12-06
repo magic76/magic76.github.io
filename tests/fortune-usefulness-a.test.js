@@ -157,9 +157,15 @@ test("Round A fix1 UI keeps labels and dates localized",()=>{
  const runtime=file("web-spa/src/lib/runtime.ts");
  assert.match(summary,/reading\.phaseTarot/);
  assert.match(summary,/reading\.topic\.keyYears/);
- assert.match(overview,/wealth:parsed\.wealth/);
+ assert.match(overview,/t\("reading\.topic\."\+chapter\.id\)/);
+ assert.match(overview,/t\("reading\.evidence"\)/);
+ assert.match(overview,/buildLocalReport\(mode,result,reportReady&&i18n\.resolvedLanguage!=="zh-TW"/);
+ assert.match(overview,/String\(reportT\(key,options\)\)/);
+ assert.match(overview,/formatVedicTerm\(chapter\.text,i18n\.resolvedLanguage\|\|i18n\.language\)/);
+ assert.doesNotMatch(overview,/parseAiReading|aiText/);
  assert.match(reading,/role="alert">\{formError\}/);
- assert.match(reading,/formatFortuneLocalDate\(today\)/);
+ assert.doesNotMatch(reading,/CrewAI\.call|buildReportPrompt|FortuneFollowUp/);
+ assert.match(report,/formatFortuneLocalDate\(new Date\(\)\)/);
  assert.match(live,/formatFortuneLocalDate\(new Date\(\)\)/);
  assert.doesNotMatch(report,/toISOString\(\)\.slice\(0,10\)/);
  assert.match(highlights,/t\("reading\.evidence"\)/);
