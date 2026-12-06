@@ -118,6 +118,12 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
  assert.match(html,/真實扣款 NT\$10/);
  assert.match(html,/id="chartStatus"/);
  assert.match(html,/id="refreshCharts"/);
+ assert.match(html,/<label for="profileChoice">我的出生設定／已儲存設定<\/label>/);
+ assert.match(html,/<select id="profileChoice">/);
+ assert.match(html,/id="generateExtended" disabled>AI 製作 28 頁專屬命書（不付款）/);
+ assert.match(html,/塔羅的生命靈數、牌卡與人生週期；印度星盤的九曜、十二宮位與主運、次運/);
+ assert.match(html,/不傳姓名、生日、出生時間、地址或 Gemini Key/);
+ assert.match(html,/每天最多 3 份完成／製作中的命書/);
  assert.match(browserJs,/var path="\/api\/fortune\/report-lab",pagePath=location.pathname/);
  assert.match(browserJs,/window\.history\.replaceState\(null,"",pagePath/);
  assert.match(browserJs,/selectCharts\(\);/);

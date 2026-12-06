@@ -173,7 +173,7 @@ function updateChartActions(){
  button.disabled=!isBazi||submitting;
  if(extendedButton){
   extendedButton.disabled=!r||submitting;
-  if(!submitting)extendedButton.textContent="AI 生成 28 頁"+(r?modeLabels[r.mode]:"專屬")+"命書（不付款）";
+  if(!submitting)extendedButton.textContent="AI 製作 28 頁"+(r?modeLabels[r.mode]:"專屬")+"命書（不付款）";
  }
  if(chart)chart.disabled=submitting;
  if(node("profileChoice"))node("profileChoice").disabled=submitting;
@@ -213,7 +213,7 @@ function selectCharts(){
   var index=records.findIndex(function(r){return r.id===prior});
   chart.value=String(index<0?0:index);updateChartActions();
   var missing=Object.keys(modeLabels).filter(function(mode){return !records.some(function(r){return r.mode===mode})});
-  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。三種命理皆可直接 AI 生成，不需付款。"+(missing.length?"尚缺："+missing.map(function(mode){return modeLabels[mode]}).join("、")+"；先到命理頁以相同出生設定計算，再重新讀取。":"");
+  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。三種命理皆可直接 AI 製作，不需付款。"+(missing.length?"尚缺："+missing.map(function(mode){return modeLabels[mode]}).join("、")+"；先到命理頁以相同出生設定計算，再重新讀取。":"");
  }catch(error){
   records=[];updateChartActions();
   node("chartStatus").textContent="讀取本機命盤失敗，請重新載入頁面或回到命理頁重新計算。";
