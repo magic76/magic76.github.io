@@ -141,7 +141,7 @@ test("fortune overview is prominent, uses the existing aggregate report, and fit
  const panel=read("web-spa/src/analytics/FortuneUsagePanel.tsx");
  const source=read("web-spa/src/analytics/UsageDashboardPage.tsx");
  assert.ok(source.includes('href="#fortune-usage"'));
- assert.ok(source.indexOf("<FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents||[]}/>")<
+ assert.ok(source.indexOf("<FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents}/>")<
   source.indexOf("<AccountStatsPanel/>"));
  assert.ok(panel.includes('id="fortune-usage"'));
  for(const event of ["fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_paid_order_created","fortune_paid_payment_success","fortune_paid_generation_completed","fortune_paid_pdf_downloaded"]){
@@ -151,6 +151,9 @@ test("fortune overview is prominent, uses the existing aggregate report, and fit
  assert.ok(panel.includes('total(rows,"fortune_price_interest","bazi")'));
  assert.ok(panel.includes("views>0?"));
  assert.ok(panel.includes("orderNo"));
+ assert.ok(panel.includes("paidEvents==null?"));
+ assert.ok(panel.includes("付費事件明細暫時無法讀取"));
+ assert.ok(panel.includes("目前期間尚無付費命書事件"));
  assert.ok(panel.includes("admin_test"));
  assert.ok(panel.includes("fortune_paid_entry_view"));
  assert.ok(panel.includes("不是同一批訪客的轉換漏斗"));
@@ -215,4 +218,15 @@ test("retired Timeline events stay in raw export without inflating current chat 
  assert.equal(payload.headlines.effectiveConversations,12);
  assert.equal(payload.chatFunnel.find(stage=>stage.label==="完成有效雙向對話").count,12);
  assert.ok(payload.rows.some(row=>row.event==="timeline_conversation"&&row.count===40));
+});
+
+
+test("export distinguishes unavailable paid details from a successful empty result",()=>{
+ const {data}=fixture();
+ for(const paidEvents of [null,[]]){
+  const payload=buildUsageExport({...data,paidEvents},7,{id:"all",label:"所有有效互動"},[],0);
+  assert.deepEqual(payload.paidEvents,paidEvents);
+  assert.match(usageExportSummary(payload),paidEvents===null?/付費命書事件明細：暫無可用資料/:/付費命書事件：0 筆/);
+  assert.equal(payload.headlines.appOpened,70);
+ }
 });
