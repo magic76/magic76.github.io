@@ -165,7 +165,6 @@ export function fortuneInvitation(locale:string,title:string,url:string,tension=
   copy.question,copy.action,url
  ].join("\n");
 }
-
 export function assertFortuneCopyComplete():boolean{
  return Object.keys(rows).length===11&&Object.keys(rows).every(code=>
   rows[code].split("|").length===keys.length&&traits[code].split("|").length===traitKeys.length
