@@ -18,13 +18,13 @@ test("reading and identity exports delegate to one model and one Canvas renderer
  assert.doesNotMatch(canvas,/model\.chips\.slice\(0,3\)/);
  assert.match(canvas,/model\.cta/);
  assert.match(canvas,/copy\.headings\[2\]/);
- assert.match(canvas,/fittedChallenge\(ctx,challenge\.question/);
- assert.match(canvas,/fittedChallenge\(ctx,challenge\.action/);
+ assert.match(canvas,/fitted\(ctx,challenge\.question/);
+ assert.match(canvas,/fitted\(ctx,challenge\.action/);
  assert.match(canvas,/drawFrame\(ctx,paint\)/);
  assert.doesNotMatch(canvas,/#fff6e5|#f5e2c9/);
  assert.doesNotMatch(canvas,/birthDate|birthTime|reading\.profile|Gemini/);
 });
-test("public PNG excludes private reading summary and date is generation time",()=>{
+test("public PNG excludes private reading summary and generation date",()=>{
  const model=read("web-spa/src/fortune/fortuneCardModel.ts");
  const canvas=read("web-spa/src/fortune/fortuneCardCanvas.ts");
  const wrapper=read("web-spa/src/fortune/shareCard.ts");
@@ -32,7 +32,7 @@ test("public PNG excludes private reading summary and date is generation time",(
  assert.match(model,/buildFortuneIdentity\(mode,result,locale\)/);
  assert.match(wrapper,/renderCollectibleCard\(model,art,new Date\(\),locale\)/);
  assert.doesNotMatch(wrapper,/reading\.summary\|\|mode/);
- assert.match(canvas,/Intl\.DateTimeFormat\(locale/);
+ assert.doesNotMatch(canvas,/Intl\.DateTimeFormat|generatedAt\.getTime/);
 });
 test("daily card maintains its own privacy allowlist but stronger return URL",()=>{
  const wrapper=read("web-spa/src/fortune/shareCard.ts");
