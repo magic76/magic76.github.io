@@ -31,12 +31,12 @@ test("compact phone hero and 3x2 touch-safe app grid preserve navigation",()=>{
  assert.doesNotMatch(read("web-spa/src/pages/MobileHomePage.tsx"),/cmh-preview-eye|cmh-resume-preview-row/);
 });
 
-test("all six mobile banner actions are compact, content-sized and touch-safe",()=>{
+test("all five mobile banner actions are compact, content-sized and touch-safe",()=>{
  const hero=read("web-spa/src/pages/mobileHomeHeroV3.css");
  const page=read("web-spa/src/pages/MobileHomePage.tsx");
  const slides=[...page.matchAll(/<section className=(?:"cmh-slide cmh-slide-([^"]+)"|\{"cmh-slide cmh-(zoe)"[^}]+\}) data-active=\{activeSlide===(\d)\} aria-hidden=\{activeSlide!==(\d)\}[\s\S]*?<\/section>/g)];
- assert.deepEqual(slides.map(slide=>slide[1]||slide[2]),["learn","pronunciation","zoe","friends","game","fortune"]);
- assert.equal((page.match(/className="cmh-zoe-actions"/g)||[]).length,6);
+ assert.deepEqual(slides.map(slide=>slide[1]||slide[2]),["learn","pronunciation","zoe","friends","fortune"]);
+ assert.equal((page.match(/className="cmh-zoe-actions"/g)||[]).length,5);
  slides.forEach((slide,index)=>{
   assert.equal(Number(slide[3]),index);
   assert.equal(Number(slide[4]),index);

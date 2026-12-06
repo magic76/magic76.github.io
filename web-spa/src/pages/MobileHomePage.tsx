@@ -24,8 +24,7 @@ import "./mobileHomeHeroV3.css";
 import "./mobileHomeEffects.css";
 
 const ZOE_VOICE="/friend/live?id=zoe&from=home&entry=bubble";
-const GAMES=["1a2b","connect4","reversi"] as const;
-const SLIDES=["learn","pronunciation","zoe","friends","game","fortune"] as const;
+const SLIDES=["learn","pronunciation","zoe","friends","fortune"] as const;
 const CAROUSEL_INTERVAL_MS=5000;
 
 /** Mobile-only, first-party home. Client state loads after hydration; SSG has a stable first-visit card. */
@@ -36,7 +35,6 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
  const title=teacher?t("showcase29.teacherTitle",teacher):t("showcase29.firstPractice");
  const startPractice=teacher?t("showcase29.practiceWith",teacher):t("showcase29.practiceNow");
  const [activity,setActivity]=useState<FriendActivity|null>(null);
- const [featured,setFeatured]=useState<(typeof GAMES)[number]>("1a2b");
  const [activeSlide,setActiveSlide]=useState(0);
  const [carouselHovered,setCarouselHovered]=useState(false);
  const [carouselFocused,setCarouselFocused]=useState(false);
@@ -45,8 +43,6 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
  const ignoreSwipeClick=useRef(false);
  useEffect(()=>{
   setActivity(readLatestFriendActivity());
-  const taipeiDay=Math.floor((Date.now()+8*60*60*1000)/86400000);
-  setFeatured(GAMES[taipeiDay%GAMES.length]);
  },[]);
  // Hover and keyboard focus pause temporarily; manual navigation restarts the interval.
  // Reduced-motion users never auto-advance.
@@ -91,7 +87,6 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
  const resumeTopic=useHomeFriendTopic(resumeId);
  const voiceDestination=resumeId?"/friend/live?id="+encodeURIComponent(resumeId)+"&from=home&entry=bubble":ZOE_VOICE;
  const track=(detail:HomeShortcut["event"])=>trackUsageEvent("home_entry_click",detail);
- const todayLink="/games/"+featured;
  return <div className="crew-mobile-home" data-home-motion={homeMotion?"on":"off"}>
   <div ref={carouselRef} className="cmh-carousel" data-scene={SLIDES[activeSlide]} role="region" aria-roledescription="carousel"
    aria-label={t("showcase29.carousel")} tabIndex={0}
@@ -181,39 +176,16 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
        <Link to="/chat" tabIndex={activeSlide===3?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","friend")}>{t("showcase29.allFriends")}</Link>
       </div>
      </section>
-     <section className="cmh-slide cmh-slide-game" data-active={activeSlide===4} aria-hidden={activeSlide!==4}
-      aria-label={t("showcase29.gameAria")}>
-      <div className="cmh-slide-glow" aria-hidden="true"/><div className="cmh-art-texture" aria-hidden="true"/><div className="cmh-sparks" aria-hidden="true"><i/><i/><i/><i/></div>
-      <div className="cmh-slide-copy">
-       <span className="cmh-zoe-eyebrow">✦ {t("gamePick.label")}</span>
-       <h2>{t("playHub.games."+featured+".title")}</h2>
-       <p>{t("showcase29.gameDesc")}</p>
-      </div>
-      <div className="cmh-scene cmh-game-art" aria-hidden="true">
-       <div className="cmh-game-platform"/>
-       <div className="cmh-game-board" data-game={featured}>
-        {Array.from({length:9},(_,index)=><span key={index} className={"cmh-game-tile cmh-game-tile-"+index}>
-         {featured==="1a2b"?["1","A","2","B","4","3","7","8","9"][index]:
-          <i className={"cmh-game-piece cmh-piece-"+(index%3)}/>}
-        </span>)}
-       </div>
-       <div className="cmh-game-floating-token">✦<span>{t("showcase29.badgePlay")}</span></div>
-      </div>
-      <div className="cmh-zoe-actions">
-       <Link to={todayLink} tabIndex={activeSlide===4?0:-1} className="cmh-zoe-primary" onClick={()=>trackUsageEvent("home_entry_click","play")}><Icon name="play"/>{t("showcase29.playNow")}</Link>
-       <Link to="/games" tabIndex={activeSlide===4?0:-1} className="cmh-zoe-secondary" onClick={()=>trackUsageEvent("home_entry_click","play")}>{t("showcase29.allGames")}</Link>
-      </div>
-     </section>
-     <section className="cmh-slide cmh-slide-fortune" data-active={activeSlide===5} aria-hidden={activeSlide!==5} aria-label={t("sectionExplore.fortune.title")}>
+     <section className="cmh-slide cmh-slide-fortune" data-active={activeSlide===4} aria-hidden={activeSlide!==4} aria-label={t("recent.bazi")}>
       <div className="cmh-slide-glow" aria-hidden="true"/><div className="cmh-art-texture" aria-hidden="true"/><div className="cmh-sparks" aria-hidden="true"><i/><i/><i/><i/></div>
       <div className="cmh-slide-copy">
        <span className="cmh-zoe-eyebrow">✦ Koolo</span>
-       <h2>{t("sectionExplore.fortune.title")}</h2>
-       <p>{t("sectionExplore.fortune.desc")}</p>
+       <h2>{t("recent.bazi")}</h2>
+       <p>{t("dailyQuote.setupChart")}</p>
       </div>
       <div className="cmh-scene cmh-fortune-art" aria-hidden="true"><Icon name="fortune"/></div>
       <div className="cmh-zoe-actions">
-       <Link to="/fortune" tabIndex={activeSlide===5?0:-1} className="cmh-zoe-primary" onClick={()=>track("fortune")}><Icon name="fortune"/>{t("product.fortune")}</Link>
+       <Link to="/fortune/reading?mode=bazi" tabIndex={activeSlide===4?0:-1} className="cmh-zoe-primary" onClick={()=>track("fortune")}><Icon name="fortune"/>{t("product.fortune")}</Link>
       </div>
      </section>
     </div>
@@ -221,7 +193,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
    <div className="cmh-carousel-dots" role="group" aria-label={t("showcase29.dots")}>
     {SLIDES.map((slide,index)=><button key={slide} type="button"
      className={index===activeSlide?"is-active":""} aria-current={index===activeSlide?"true":undefined}
-     aria-label={t("showcase29.slideGo",{number:index+1,label:slide==="zoe"&&resumeFriend?t("layout2.resumeTitle",{name:resumeFriend.name}):slide==="fortune"?t("sectionExplore.fortune.title"):t("showcase29.slide"+slide[0].toUpperCase()+slide.slice(1))})}
+     aria-label={t("showcase29.slideGo",{number:index+1,label:slide==="zoe"&&resumeFriend?t("layout2.resumeTitle",{name:resumeFriend.name}):slide==="fortune"?t("recent.bazi"):t("showcase29.slide"+slide[0].toUpperCase()+slide.slice(1))})}
      onClick={()=>manualSlide(index)}><span aria-hidden="true"/></button>)}
    </div>
   </div>
