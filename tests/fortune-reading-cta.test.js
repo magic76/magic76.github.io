@@ -39,7 +39,9 @@ test("duplicate action clusters and standalone text follow-up are removed while 
  assert.match(group,/reading!\.mode==="bazi"\?<AdminBaZiVoiceEntry>\{teacherAction\}\{showAiSetup==="voice"&&teacherSetup\}<\/AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">\{teacherAction\}\{showAiSetup==="voice"&&teacherSetup\}/);
  assert.doesNotMatch(group,/你的專屬命理空間|fortune-product-options|fortune-product-premium|fortune-trial-topics|FortunePriceInterest|fortune-ai-entry-button/);
  assert.match(page,/<FortuneIdentityCard reading=\{reading!\} onContinue=\{goDeep\} compact\/>/);
- assert.ok(page.indexOf("<FortuneIdentityCard")<page.indexOf('id="fortune-deep-exploration"'));
+ assert.ok(page.indexOf("<FortuneBaZiFreeSummary")<page.indexOf("<FortuneIdentityCard"));
+ assert.ok(page.indexOf("<FortuneReadingOverview")<page.indexOf("<FortuneIdentityCard"));
+ assert.ok(page.indexOf("<FortuneIdentityCard")<page.indexOf('className="fortune-reading-services"'));
  assert.match(page,/setShowAiSetup\("voice"\)/);assert.doesNotMatch(page,/setShowAiSetup\("reading"\)/);
  assert.doesNotMatch(page,/showAiSetup==="reading"/);
  assert.ok(identity.includes('!compact&&<div className="fortune-identity-actions">'));
