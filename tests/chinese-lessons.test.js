@@ -22,3 +22,29 @@ test("Advanced Chinese adds 26 lessons and preserves the original 34 IDs",async(
  for(const group of ["travel","vocab","reading"])assert.ok(read("pages/LearnHubExtras.tsx").includes('id:"'+group+'"'));
  assert.ok(read("teacher/ChineseLessonsPage.tsx").includes('lesson.group==="reading"&&index>0?<details'));
 });
+
+test("Chinese learner-language copy covers all 60 IDs and falls back to English without changing target examples",async()=>{
+ const {CHINESE_LESSONS:lessons}=await import("../web-spa/src/teacher/chineseLessons.mjs");
+ const {chineseMaterialLanguage,chineseLessonCopy,chineseLearningOrder}=await import("../web-spa/src/teacher/chineseLessonCopy.mjs");
+ for(const lesson of lessons){
+  for(const lang of ["zh-TW","zh-CN","ja","en"]){
+   const copy=chineseLessonCopy(lesson,lang);
+   assert.ok(copy.title&&copy.explanation,lesson.id+" "+lang);
+   assert.equal(copy.glosses.length,lesson.examples.length);
+   assert.ok(copy.glosses.every(Boolean));
+   if(lang==="ja")assert.match(copy.title,/[\u3040-\u30ff]/,lesson.id);
+  }
+  assert.deepEqual(chineseLessonCopy(lesson,"ko"),chineseLessonCopy(lesson,"en"));
+ }
+ assert.equal(chineseMaterialLanguage("vi"),"en");
+ assert.equal(chineseLessonCopy(lessons.find(l=>l.id==="shi"),"en").title,"Introducing yourself with 是");
+ const order=chineseLearningOrder(lessons);
+ assert.equal(new Set(order.map(l=>l.id)).size,60);
+ assert.equal(order[12].group,"daily");
+ assert.equal(order.at(-1).id,"ba");
+ const page=read("teacher/ChineseLessonsPage.tsx");
+ assert.match(page,/preferred=ready\?native:detectNativeLanguage\(locale\)/);
+ assert.match(page,/lang="zh-Latn"\>\{preview\(pinyin,72\)\}/);
+ assert.match(page,/copy\.glosses\[0\]/);
+ assert.match(page,/ui\.fallback/);
+});
