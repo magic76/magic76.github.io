@@ -63,3 +63,11 @@ test("AI primary action and 16px mobile prose respect reduced motion and all ele
   for(const key of ["aiCtaTitle","aiCtaDesc","aiCtaGenerate","aiCtaRead","aiCtaSetup"])assert.ok(data.reading[key]?.trim(),locale+":"+key);
  }
 });
+
+ test("local reading opens directly at chart details without a decorative report header",()=>{
+ const overview=read("web-spa/src/fortune/ReadingOverview.tsx");
+ assert.doesNotMatch(overview,/fortune-reading-head|PERSONAL REPORT/);
+ assert.match(overview,/id="fortune-reading-report" tabIndex=\{-1\} aria-label=\{t\("reading.reportTitle"\)\}/);
+ assert.match(overview,/<LocalChartDetails/);
+ assert.match(overview,/fortune-reading-chapters/);
+ });

@@ -37,9 +37,6 @@
 
 /* Fortune: put substantive prose first; the technical chart remains available below. */
 .fortune-reading-overview{display:grid;gap:16px;margin:0 0 24px}
-.fortune-reading-head{padding:21px;border-radius:18px;background:var(--surface-alt,#f7f8fa)}
-.fortune-reading-head h3{font-size:21px;line-height:1.4;margin:8px 0 9px}
-.fortune-reading-head p{font-size:13px;line-height:1.85;color:var(--muted);margin:0}
 .fortune-reading-chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fortune-reading-chapter{background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:19px;min-width:0}
 .fortune-reading-chapter h4{font-size:16px;margin:0 0 9px;line-height:1.4}
@@ -53,8 +50,6 @@
 .fortune-reading-ai small{color:var(--muted);line-height:1.6}
 @media(max-width:720px){
  .fortune-reading-chapters{grid-template-columns:minmax(0,1fr)}
- .fortune-reading-head{padding:16px}
- .fortune-reading-head h3{font-size:19px}
  .fortune-reading-chapter{padding:16px}
 }
 
@@ -91,11 +86,6 @@
 
 /* Structured Fortune reading: summary first, complete evidence one interaction away. */
 .fortune-reading-overview{gap:18px}
-.fortune-reading-head{position:relative;overflow:hidden;background:linear-gradient(130deg,#fcf5eb,#f7f4ff 95%);border:1px solid #efe7da;padding:24px 26px}
-.fortune-reading-head .kicker{color:#816f60;font-size:11px;letter-spacing:.12em}
-.fortune-reading-head h3{color:#342f33;font-size:clamp(21px,3vw,27px);margin:12px 0}
-.fortune-reading-head p{color:#534b4d;font-size:14px;line-height:1.8;max-width:72ch}
-.fortune-reading-head>small{display:block;color:#827b78;font-size:11px;line-height:1.7;margin-top:12px}
 .fortune-reading-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .fortune-reading-metric{min-width:0;display:flex;flex-direction:column;gap:7px;padding:15px 17px;background:var(--surface,#fff);border:1px solid var(--line,#ece9e4);border-radius:16px}
 .fortune-reading-metric small{color:var(--muted,#817e7b);font-size:12px}
@@ -155,7 +145,6 @@
  .fortune-reading-focus-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:6px;scrollbar-width:thin}
  .fortune-reading-focus-card{min-width:min(72vw,260px);flex:0 0 min(72vw,260px);scroll-snap-align:start}
  .fortune-reading-focus-head>span,.fortune-reading-sections-title>small{display:none}
- .fortune-reading-head{padding:20px 17px}
  .fortune-reading-chapter-trigger{padding:15px;min-height:83px}
  .fortune-reading-chapter-content{padding:15px}
  .fortune-reading-elements{padding:17px 15px}

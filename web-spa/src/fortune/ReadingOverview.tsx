@@ -71,10 +71,6 @@ export function FortuneReadingOverview({mode,result,phase}:{mode:FortuneMode;res
   .map(([label,value])=>({label,value:Number(value)})):[];
  const maxElement=Math.max(0,...fiveElements.map(x=>x.value));
  return <section className="fortune-reading-overview" id="fortune-reading-report" tabIndex={-1} aria-label={t("reading.reportTitle")}>
-  <header className="fortune-reading-head">
-   <span className="kicker">KOOLO FORTUNE · PERSONAL REPORT</span>
-   <h3>{t("reading.reportTitle")}</h3>
-  </header>
   {reportReady&&<LocalChartDetails mode={mode} result={result} locale={i18n.resolvedLanguage||i18n.language} translate={key=>String(reportT(key))}/>}
   <div className="fortune-reading-focus-head"><div><h4>{t("reading.exploreTitle")}</h4></div></div>
   <div className="fortune-reading-chapters">{main.map(chapter=><TopicSection key={chapter.id} chapter={chapter} expanded={active===chapter.id} onToggle={()=>setActive(active===chapter.id?null:chapter.id)}/>)}</div>
