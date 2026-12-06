@@ -12,7 +12,7 @@ export function FortuneInviteLanding({invite,locale}:{invite:FortunePublicInvite
  const labels=fortuneCopy(locale),[imageFailed,setImageFailed]=useState(false);
  if(!model)return null;
  return <section className={"fortune-invite-landing fortune-invite-"+invite.mode} aria-label={labels.friend}>
-  <span className="fortune-identity-kicker">CREW FORTUNE · {labels.friend}</span>
+  <span className="fortune-identity-kicker">Koolo FORTUNE · {labels.friend}</span>
   <div className="fortune-invite-content">
    <div className="fortune-invite-art" aria-hidden="true">
     {model.artSrc&&!imageFailed?<img src={model.artSrc} alt="" onError={()=>setImageFailed(true)}/>:
@@ -21,14 +21,14 @@ export function FortuneInviteLanding({invite,locale}:{invite:FortunePublicInvite
    <div className="fortune-invite-copy">
     <span className="fortune-identity-kicker">{model.modeLabel}</span>
     <h1>{model.title}</h1>
-    <p>{model.tagline}</p>
     <div className="fortune-identity-chips">{model.chips.slice(0,2).map(chip=><span key={chip}>{chip}</span>)}</div>
-    <p className="fortune-invite-note">{labels.symbolic}</p>
-    <Link className="btn fortune-invite-primary" to={fortuneInviteNextUrl(invite)}>{labels.mine} <Arrow/></Link>
+    <h2 className="fortune-invite-question">{labels.question}</h2>
+    <span className="fortune-invite-free">{labels.freeNoLogin}</span>
+    <Link className="btn fortune-invite-primary" to={fortuneInviteNextUrl(invite)}>{labels.free} · {model.modeLabel} <Arrow/></Link>
     <div className="fortune-invite-alternatives">
-     <Link to="/fortune/reading?mode=bazi&src=card">{labels.bazi}</Link>
-     <Link to="/fortune/reading?mode=vedic&src=card">{labels.vedic}</Link>
+     {(["bazi","tarot","vedic"] as const).filter(mode=>mode!==invite.mode).map(mode=><Link key={mode} to={"/fortune/reading?mode="+mode+"&src=card"}>{labels[mode]}</Link>)}
     </div>
+    <p className="fortune-invite-note">{labels.symbolic}</p>
    </div>
   </div>
  </section>;
