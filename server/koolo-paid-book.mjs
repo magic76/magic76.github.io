@@ -1,3 +1,4 @@
+import {fortuneBackgroundStart,retryableGenerationError} from "./koolo-fortune-background-config.mjs";
 // Paid book delivery. Existing BaZi delivery remains one checkpointed chapter per request.
 // Tarot/Vedic use the same owner-scoped order, paid key, immutable report row and
 // bookshelf, with three independently checkpointed Hydrogen chapters per request.
@@ -32,7 +33,7 @@ const nowSec=()=>Math.floor(Date.now()/1000);
 const snapshot=value=>{const json=JSON.stringify(value);if(json.length>MAX_CONTENT)throw Error("BOOK_TOO_LARGE");return json};
 const placeholders=PAID_BOOK_SKUS.map(()=>"?").join(",");
 const scope="EXISTS (SELECT 1 FROM koolo_billing_orders o WHERE o.id=koolo_fortune_reports.order_id AND o.user_id=koolo_fortune_reports.user_id AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id IN ("+placeholders+") AND o.provider='newebpay')";
-const query="SELECT r.id,r.mode,r.status,r.version,r.content_json,o.product_id,o.amount_twd FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id WHERE r.id=? AND r.user_id=? AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id IN ("+placeholders+") AND o.provider='newebpay'";
+const query="SELECT r.id,r.mode,r.status,r.version,r.content_json,r.updated_at,o.paid_at,o.product_id,o.amount_twd FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id WHERE r.id=? AND r.user_id=? AND o.status='paid' AND o.product_kind='fortune_report' AND o.product_id IN ("+placeholders+") AND o.provider='newebpay'";
 
 export const paidBookModeForSku=sku=>SKU_MODE[sku]||"";
 export const isPaidBookSku=sku=>Boolean(SKU_MODE[sku]);
@@ -103,7 +104,26 @@ export function paidBookProgress(raw){
 function outcome(status,p){return {status,...(p?{progress:paidBookProgress(snapshot(p))}:{})}}
 const analyticsFor=row=>({mode:String(row.mode),amountTwd:Number(row.amount_twd)||0,orderId:String(row.id),adminTest:isAcceptanceBookSku(row.product_id)});
 
-export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch}){
+// Browser requests can queue a retry but cannot drive AI during background rollout.
+export async function queuePaidBook({db,userId,reportId,env}){
+ const start=fortuneBackgroundStart(env);
+ if(!start||!db||typeof userId!=="string"||!userId||typeof reportId!=="string"||!UUID.test(reportId))return {status:"not_found"};
+ try{
+  const row=await db.prepare(query).bind(reportId,userId,...PAID_BOOK_SKUS).first();
+  if(!row||row.status==="revoked")return {status:"not_found"};
+  if(row.status==="ready")return {status:"ready"};
+  if(!["generating","failed"].includes(row.status))return {status:"not_found"};
+  const p=readProgress(row.content_json);
+  if(!p||p.mode!==row.mode||p.version!==row.version||paidBookModeForSku(row.product_id)!==p.mode)return {status:"unavailable"};
+  if(row.status==="failed"||Math.max(Number(row.updated_at)||0,Number(row.paid_at)||0)<start){
+   const changed=await db.prepare("UPDATE koolo_fortune_reports SET status='generating',updated_at=? WHERE id=? AND user_id=? AND status IN ('generating','failed') AND content_json=? AND "+scope)
+    .bind(nowSec(),reportId,userId,row.content_json,...PAID_BOOK_SKUS).run();
+   if(changed.meta?.changes!==1)return {status:"busy",background:true};
+  }
+  return {...outcome("generating",p),background:true};
+ }catch{return {status:"unavailable"}}
+}
+export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,background=false}){
  if(!db||typeof userId!=="string"||!userId||typeof reportId!=="string"||!UUID.test(reportId))return {status:"not_found"};
  const load=()=>db.prepare(query).bind(reportId,userId,...PAID_BOOK_SKUS).first();
  const save=(status,content,previous,version)=>db.prepare("UPDATE koolo_fortune_reports SET status=?,content_json=?,updated_at=? WHERE id=? AND user_id=? AND version=? AND status IN ('generating','failed') AND content_json=? AND "+scope)
@@ -145,11 +165,11 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch}){
     if((await save(done?"ready":"generating",final,reserved,row.version)).meta?.changes!==1)return {status:"not_found"};
     if(done)writePaidEvent(env,"fortune_paid_generation_completed",analytics);
     return done?{status:"ready"}:outcome("generating",next);
-   }catch{
+   }catch(error){
     const failed={...p,lease:null};
     if((await save("failed",snapshot(failed),reserved,row.version)).meta?.changes!==1)return {status:"not_found"};
     writePaidEvent(env,"fortune_paid_generation_failed",analytics);
-    return outcome("failed",failed);
+    return {...outcome("failed",failed),...(background?{retryable:retryableGenerationError(error)}:{})};
    }
   }
 
@@ -177,7 +197,7 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch}){
    const released={...progress,lease:null};
    if((await save("failed",snapshot(released),progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
    writePaidEvent(env,"fortune_paid_generation_failed",analytics);
-   return outcome("failed",released);
+   return {...outcome("failed",released),...(background?{retryable:!checkpointError&&tasks.filter(task=>task.status==="rejected").every(task=>retryableGenerationError(task.reason))}:{})};
   }
   const done=parts.every(part=>typeof progress.chapters[part]==="string");
   const sections=done?paidBookSections(progress):null;

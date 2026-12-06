@@ -6,7 +6,7 @@ import {createHash,createDecipheriv,randomUUID} from "node:crypto";
 import {normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters} from "../server/koolo-fortune-lab-core.mjs";
 import {
  TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
- paidBookSeed,preparePaidBook,advancePaidBook
+ paidBookSeed,preparePaidBook,advancePaidBook,queuePaidBook
 } from "../server/koolo-paid-book.mjs";
 import {safeReportContent,readFortuneReport,trackFortuneReportPdf} from "../server/koolo-fortune-reports.mjs";
 import {createProductOrder,productOrderNo} from "../server/koolo-newebpay-orders.mjs";
@@ -305,4 +305,18 @@ test("paid event records use the existing Analytics Engine dataset and keep orde
   assert.ok(safeReportContent(JSON.stringify({sections:sections.slice(0,6)}),version,mode));
   assert.equal(safeReportContent(JSON.stringify({sections:sections.slice(0,-1)}),version,mode),null);
  }
+});
+
+test("paid background retry preserves checkpoints and requires a verified paid order",async()=>{
+ const {sql,db}=setup();
+ const id=await insertPending({sql,db,sku:TAROT_PAID_BOOK_SKU,mode:"tarot",facts:tarotFacts()});
+ const e={KOOLO_FORTUNE_BACKGROUND_START_SEC:String(Math.floor(Date.now()/1000)-100),KOOLO_PAID_GEMINI_KEY:"paid-fixture-key"};
+ const old=sql.prepare("SELECT content_json FROM koolo_fortune_reports WHERE id=?").get(id).content_json;
+ assert.equal((await queuePaidBook({db,userId:"u2",reportId:id,env:e})).status,"not_found");
+ const result=await queuePaidBook({db,userId:"u1",reportId:id,env:e});
+ assert.equal(result.background,true);assert.equal(result.progress.completed,0);
+ assert.equal(sql.prepare("SELECT content_json FROM koolo_fortune_reports WHERE id=?").get(id).content_json,old);
+ sql.prepare("UPDATE koolo_billing_orders SET status='refunded' WHERE id=?").run(id);
+ assert.equal((await queuePaidBook({db,userId:"u1",reportId:id,env:e})).status,"not_found");
+ sql.close();
 });

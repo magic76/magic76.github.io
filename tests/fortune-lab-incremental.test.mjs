@@ -702,3 +702,16 @@ test("real Vedic calculator birth-overlapping Dasha is accepted by the lab and c
  assert.deepEqual(result.facts.mahadashaTimeline[0],raw.mahadashaTimeline[0]);
  const reopened=await get(db,created.id);assert.equal((await reopened.json()).report.status,"ready");
 });
+
+test("background-enabled admin book28 submission and resume return immediately without Gemini",async()=>{
+ const db=database();let calls=0;
+ const raw={lifePathNumber:7,lifePathDisplay:"7",personalityCardNumber:7,personalityCardName:"戰車",soulCardNumber:2,soulCardName:"女祭司",attitudeNumber:3,personalYearCalendarYear:YEAR,personalYear:5,personalYearCardName:"教皇",pinnacles:[7,4,11,6],pinnacleTiming:["0–32歲","33–41歲","42–50歲","51歲後"],challenges:[1,2,3,4]};
+ const e={...env(db,async()=>{calls++;throw Error("must not call Gemini")}),KOOLO_FORTUNE_BACKGROUND_START_SEC:String(Math.floor(Date.now()/1000)-100)};
+ const submit=body=>labPost({request:req(body),env:e,verifyAdmin:async()=>true});
+ const request={requestId:UUID,pipeline:"book28",mode:"tarot",facts:raw};
+ const created=await submit(request);assert.equal(created.status,202);const first=await created.json();assert.equal(first.background,true);assert.equal(first.report.progress.completed,0);
+ const duplicate=await submit(request);assert.equal((await duplicate.json()).background,true);
+ const resume=await submit({action:"advance",reportId:first.report.id});assert.equal((await resume.json()).background,true);assert.equal(calls,0);
+ const forbidden=await labPost({request:req({action:"advance",reportId:first.report.id}),env:e,verifyAdmin:async()=>false});
+ assert.equal(forbidden.status,404);assert.equal(calls,0);
+});
