@@ -26,7 +26,6 @@ export async function onRequest({request, env}) {
   const lines = [EVENTS[data.event]];
   if (/^[a-f0-9]{7,64}$/i.test(data.commit_hash || "")) lines.push("Commit: " + data.commit_hash.slice(0, 12));
   if (/^[0-9a-f-]{36}$/i.test(data.deployment_id || "")) lines.push("部署紀錄：https://dash.cloudflare.com/?to=/69dbbbbf2278ec58ab40a718e6627e04/pages/view/" + PROJECT_NAME + "/" + data.deployment_id);
-  if (data.event === "EVENT_DEPLOYMENT_SUCCESS") lines.push("https://koolo.app");
   try {
     const result = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
       method: "POST", headers: {"Content-Type": "application/json"},
