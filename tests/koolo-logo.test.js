@@ -69,11 +69,11 @@ test("Koolo PWA icons use fresh URLs with Koolo app name and unchanged shortcuts
  const cf=read("scripts/prepare-cloudflare.mjs");
  const vite=read("vite.web.config.ts");
  const generator=read("scripts/pwa-icons.mjs");
- const iconUrl="/icons/koolo-v2-180.png";
+ const iconUrl="/icons/koolo-v4-180.png";
  assert.equal(manifest.short_name,"Koolo");
  assert.match(manifest.name,/Koolo/);
  assert.deepEqual(manifest.icons.map(icon=>icon.src),[
-  "/icons/koolo-v2-192.png","/icons/koolo-v2-512.png","/icons/koolo-v3-maskable-512.png"
+  "/icons/koolo-v4-192.png","/icons/koolo-v4-512.png","/icons/koolo-v4-maskable-512.png"
  ]);
  for(const input of [html,cf]){
   assert.ok(input.includes(iconUrl));
@@ -82,11 +82,11 @@ test("Koolo PWA icons use fresh URLs with Koolo app name and unchanged shortcuts
  for(const input of [html,cf,JSON.stringify(manifest)])assert.ok(!input.includes('/icons/crew-teacher-v2-'));
  assert.match(html,/apple-mobile-web-app-title" content="Koolo"/);
  assert.match(cf,/apple-mobile-web-app-title" content="Koolo"/);
- assert.match(vite,/koolo-v3-maskable-512\.png/);
+ assert.match(vite,/koolo-v4-maskable-512\.png/);
  assert.match(vite,/shortcut-\$\{kind\}-\$\{size\}\.png/);
- assert.match(generator,/icons\/koolo-source-v2\.png/);
- assert.equal(sha256("web-spa/public/icons/koolo-source-v2.png"),"25ba52c3f2b1b6b5218df36e5a832d22a94f524543056739fffe0c4572b89c7b");
+ assert.match(generator,/icons\/koolo-source-v4\.png/);
+ assert.equal(sha256("web-spa/public/icons/koolo-source-v4.png"),"8865e0bb169855bed0bf10638c82bfb16598bd71bcea46bb5cce4a09f830cb14");
  const {createCrewPwaIcon}=await import("../scripts/pwa-icons.mjs");
- assert.deepEqual(createCrewPwaIcon(192),fs.readFileSync(path.join(root,"web-spa/public/icons/koolo-source-v2.png")));
+ assert.deepEqual(createCrewPwaIcon(192),fs.readFileSync(path.join(root,"web-spa/public/icons/koolo-source-v4.png")));
  assert.deepEqual(manifest.shortcuts.map(s=>s.url),["/chat","/learn","/games"]);
 });

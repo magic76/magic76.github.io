@@ -3,13 +3,14 @@ import {Buffer} from "node:buffer";
 import {deflateSync,inflateSync} from "node:zlib";
 
 /*
- * Koolo PWA icon v2 uses the koo letterform artwork at 192px.
- * Source is the v2 koo rasterized SVG, generated as a 192px palette PNG.
+ * Koolo PWA icon v4 uses the complete header wordmark at 192px.
+ * Source is brand/koolo-wordmark-koo-v2.svg rasterized at 160x48,
+ * centered on a 192px #fcf9f9 square and stored as an indexed PNG.
  *
  * Generate 180/192/512 and maskable icons without extra npm dependencies.
  * The shortcut icons are drawn as real PNG pictograms, never font/emoji glyphs.
  */
-const nativeBytes=readFileSync(new URL("../web-spa/public/icons/koolo-source-v2.png",import.meta.url));
+const nativeBytes=readFileSync(new URL("../web-spa/public/icons/koolo-source-v4.png",import.meta.url));
 const signature=Buffer.from([137,80,78,71,13,10,26,10]);
 const crcTable=Uint32Array.from({length:256},(_,index)=>{
  let value=index;
@@ -100,13 +101,13 @@ function sample(x,y){
 }
 function renderNative(size,maskable){
  const image=Buffer.alloc(size*size*4);
- // Match the larger Android launcher mark while retaining the maskable safe zone.
+ // Retain the wordmark inside the Android maskable safe zone.
  const area=maskable?0.89:1;
  // RGB pre-multiplied bilinear resampling avoids dark fringes around the
  // alpha edges of the approved Koolo icon.
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const i=(y*size+x)*4;
-  if(maskable){image[i]=21;image[i+1]=58;image[i+2]=53;image[i+3]=255;}
+  if(maskable){image[i]=252;image[i+1]=249;image[i+2]=249;image[i+3]=255;}
   const u=((x+.5)/size-(1-area)/2)/area;
   const v=((y+.5)/size-(1-area)/2)/area;
   if(u<0||u>=1||v<0||v>=1)continue;
@@ -131,7 +132,7 @@ function renderNative(size,maskable){
 }
 export function createCrewPwaIcon(size,maskable=false){
  if(!Number.isInteger(size)||size<16||size>1024)throw Error("Invalid PWA icon size");
- // The canonical 192px Koolo v2 PNG is preserved byte for byte.
+ // The canonical 192px Koolo v4 PNG is preserved byte for byte.
  if(size===native.width&&!maskable)return Buffer.from(nativeBytes);
  return renderNative(size,maskable);
 }
