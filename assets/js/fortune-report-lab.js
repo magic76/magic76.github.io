@@ -220,9 +220,14 @@ function selectCharts(){
   console.error("[fortune report lab] chart init failed",error);
  }
 }
+var historyTimer=null,historyLoading=false;
 async function history(){
+ if(historyLoading)return;
+ historyLoading=true;
  try{
   var result=await api("?list=1"),container=node("history");container.replaceChildren();
+  if(historyTimer!==null){clearTimeout(historyTimer);historyTimer=null;}
+  if(result.items.some(x=>x.status==="generating"))historyTimer=setTimeout(function(){historyTimer=null;history()},15000);
   if(result.items.length===0){container.textContent="目前尚無測試命書";return}
   result.items.forEach(function(x){
    var btn=document.createElement("button");
@@ -236,6 +241,7 @@ async function history(){
    container.appendChild(btn)
   })
  }catch(e){node("history").textContent="無法讀取測試紀錄："+e.message}
+ finally{historyLoading=false;}
 }
 function text(id,value){node(id).textContent=String(value==null?"":value)}
 // A deliberately fictional, hand-authored book. Preview uses no API, Gemini,

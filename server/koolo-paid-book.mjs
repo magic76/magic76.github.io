@@ -116,14 +116,14 @@ export async function queuePaidBook({db,userId,reportId,env}){
   const p=readProgress(row.content_json);
   if(!p||p.mode!==row.mode||p.version!==row.version||paidBookModeForSku(row.product_id)!==p.mode)return {status:"unavailable"};
   if(row.status==="failed"||Math.max(Number(row.updated_at)||0,Number(row.paid_at)||0)<start){
-   const changed=await db.prepare("UPDATE koolo_fortune_reports SET status='generating',updated_at=? WHERE id=? AND user_id=? AND status IN ('generating','failed') AND content_json=? AND "+scope)
+   const changed=await db.prepare("UPDATE koolo_fortune_reports SET status='generating',updated_at=?,content_json=json_remove(content_json,'$.backgroundRun') WHERE id=? AND user_id=? AND status IN ('generating','failed') AND content_json=? AND "+scope)
     .bind(nowSec(),reportId,userId,row.content_json,...PAID_BOOK_SKUS).run();
    if(changed.meta?.changes!==1)return {status:"busy",background:true};
   }
   return {...outcome("generating",p),background:true};
  }catch{return {status:"unavailable"}}
 }
-export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,background=false}){
+export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,background=false,backgroundRunId}){
  if(!db||typeof userId!=="string"||!userId||typeof reportId!=="string"||!UUID.test(reportId))return {status:"not_found"};
  const load=()=>db.prepare(query).bind(reportId,userId,...PAID_BOOK_SKUS).first();
  const save=(status,content,previous,version)=>db.prepare("UPDATE koolo_fortune_reports SET status=?,content_json=?,updated_at=? WHERE id=? AND user_id=? AND version=? AND status IN ('generating','failed') AND content_json=? AND "+scope)
@@ -134,6 +134,7 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
   if(!["generating","failed"].includes(row.status))return {status:"not_found"};
   const p=readProgress(row.content_json);
   if(!p||p.mode!==row.mode||p.version!==row.version||paidBookModeForSku(row.product_id)!==p.mode)return {status:"unavailable"};
+  if(backgroundRunId&&p.backgroundRun!==backgroundRunId)return {status:"not_found"};
   const key=env?.KOOLO_PAID_GEMINI_KEY;
   if(typeof key!=="string"||!key.trim())return {status:"key_unavailable"};
   if(Number(p.lease?.until)>Date.now())return outcome("busy",p);

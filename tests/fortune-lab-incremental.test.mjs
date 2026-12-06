@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
-import {labPost,labGet} from "../server/koolo-fortune-report-lab.mjs";
+import {labPost,labGet,advanceLabReport} from "../server/koolo-fortune-report-lab.mjs";
 import {PARTS,normalizeLabFacts,generateLabPart,labPartPrompt,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts,paidModeParts,normalizePaidModeBookFacts} from "../server/koolo-fortune-lab-core.mjs";
 
 const UUID="11111111-2222-4333-8444-555555555555";
@@ -56,7 +56,9 @@ function database(){
      if(sql.includes("SET status='generating',created_at=?")){
       if(db.row.id!==args[2]||db.row.user_id!==args[3]||db.row.status!=="failed")
        return {meta:{changes:0}};
+      if(args.length>6&&db.row.content_json!==args[6])return {meta:{changes:0}};
       Object.assign(db.row,{status:"generating",created_at:args[0],updated_at:args[1]});
+      if(sql.includes("json_remove")){const obj=JSON.parse(db.row.content_json);delete obj.backgroundRun;db.row.content_json=JSON.stringify(obj);}
       return {meta:{changes:1}};
      }
      if(sql.includes("SET status='generating',model=?")){
@@ -714,4 +716,20 @@ test("background-enabled admin book28 submission and resume return immediately w
  const resume=await submit({action:"advance",reportId:first.report.id});assert.equal((await resume.json()).background,true);assert.equal(calls,0);
  const forbidden=await labPost({request:req({action:"advance",reportId:first.report.id}),env:e,verifyAdmin:async()=>false});
  assert.equal(forbidden.status,404);assert.equal(calls,0);
+});
+
+test("explicit background resume clears a failed run claim, keeps checkpoints, and fences obsolete workers",async()=>{
+ const db=database(),raw={lifePathNumber:7,lifePathDisplay:"7",personalityCardNumber:7,personalityCardName:"戰車",soulCardNumber:2,soulCardName:"女祭司",attitudeNumber:3,personalYearCalendarYear:YEAR,personalYear:5,personalYearCardName:"教皇",pinnacles:[7,4,11,6],pinnacleTiming:["0–32歲","33–41歲","42–50歲","51歲後"],challenges:[1,2,3,4]};
+ let calls=0;
+ const e={...env(db,async()=>{calls++;throw Error("obsolete run must not call Gemini")}),KOOLO_FORTUNE_BACKGROUND_START_SEC:String(Math.floor(Date.now()/1000)-100)};
+ const submit=body=>labPost({request:req(body),env:e,verifyAdmin:async()=>true});
+ const request={requestId:UUID,pipeline:"book28",mode:"tarot",facts:raw};
+ const initial=await submit(request),id=(await initial.json()).report.id;
+ const seed=JSON.parse(db.row.content_json);seed.backgroundRun="old-slot";seed.chapters.t01="saved checkpoint";seed.lease=null;db.row.status="failed";db.row.content_json=JSON.stringify(seed);
+ const response=await submit({action:"advance",reportId:id});assert.equal(response.status,202);const next=await response.json();assert.equal(next.background,true);assert.equal(next.report.progress.completed,1);
+ const saved=JSON.parse(db.row.content_json);assert.equal(saved.backgroundRun,undefined);assert.equal(saved.chapters.t01,"saved checkpoint");
+ const stale=await advanceLabReport({db,userId:USER},{env:e},id,false,"old-slot");assert.equal(stale.status,404);assert.equal(calls,0);
+ db.row.status="failed";db.row.content_json=JSON.stringify({...saved,backgroundRun:"other-old-slot"});
+ const duplicate=await submit(request);assert.equal(duplicate.status,202);assert.equal((await duplicate.json()).background,true);assert.equal(JSON.parse(db.row.content_json).backgroundRun,undefined);
+ assert.equal(JSON.parse(db.row.content_json).chapters.t01,"saved checkpoint");assert.equal(calls,0);
 });
