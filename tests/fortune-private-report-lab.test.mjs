@@ -105,7 +105,10 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
  const pagesRoutes=JSON.parse(readFileSync("_routes.json","utf8"));
  assert.ok(pagesRoutes.include.includes("/fortune/report-lab"));
  const browserJs=readFortuneLabSource();
- assert.match(html,/<script src="\/assets\/js\/fortune-report-lab\.js\?v=20261206-book-charts" defer><\/script>/);
+ assert.match(html,/<script type="module" src="\/assets\/js\/fortune-report-lab\.js\?v=20261206-ui"><\/script>/);
+ for(const name of ["fortune-report-lab-reader.js","fortune-report-lab-bazi-samples.js","fortune-report-lab-tarot-sample.js","fortune-report-lab-vedic-sample.js","fortune-book-visuals.js"]){
+  assert.ok(readFileSync("_headers","utf8").includes("/assets/js/"+name+"\n  Cache-Control: no-store"),name+" must not reuse a stale module");
+ }
  assert.match(readFileSync("_headers","utf8"),/\/assets\/js\/fortune-report-lab\.js\n  Cache-Control: no-store/);
  assert.doesNotMatch(html,/<script nonce=/);
  assert.match(r.headers.get("Content-Security-Policy"),/script-src 'self'/);
