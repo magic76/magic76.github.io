@@ -45,7 +45,9 @@ test("24 hours of segment settlements exclude reconnect gaps and stop at zero",(
  assert.equal(segments,144);assert.equal(balance,0);
 });
 test("idle timeout is inclusive and resets when activity occurs",()=>{
- assert.equal(idleExpired(1000,90999),false);
- assert.equal(idleExpired(1000,91000),true);
- assert.equal(idleExpired(90000,91000),false);
+ assert.equal(idleExpired(1000,300999),false);
+ assert.equal(idleExpired(1000,301000),true);
+ assert.equal(idleExpired(300000,301000),false);
+ assert.equal(idleExpired(1000,301000,false),false);
+ assert.equal(idleExpired(1000,301000,true),true);
 });
