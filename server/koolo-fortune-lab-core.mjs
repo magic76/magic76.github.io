@@ -158,20 +158,21 @@ export function normalizeTarotBookFacts(raw){
   soulCardNumber,soulCardName,attitudeNumber,personalYearCalendarYear,personalYear,
   personalYearCardName,pinnacles,pinnacleTiming,challenges};
 }
-function normalizeDasha(raw,antar=false){
+function normalizeDasha(raw,antar=false,allowBirthOverlap=false){
  if(!raw||typeof raw!=="object"||!MODE_DASHA.includes(raw.lord))return null;
  const startDate=safeText(raw.startDate,10),endDate=safeText(raw.endDate,10);
  const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
  const startAge=Number(raw.startAge),endAge=Number(raw.endAge);
  if(!validDate(startDate)||!validDate(endDate)||endDate<=startDate||!Number.isFinite(startAge)||!Number.isFinite(endAge)||
-    startAge<0||endAge>150||endAge<=startAge)return null;
+    endAge>150||endAge<=startAge||(startAge<0&&(!allowBirthOverlap||endAge<0||startAge<-20)))return null;
  const value={lord:raw.lord,startDate,endDate,startAge:Math.round(startAge*100)/100,endAge:Math.round(endAge*100)/100};
  if(antar){
-  if(!MODE_DASHA.includes(raw.mahadashaLord))return null;
+  // A birth-overlapping subperiod is at most 20 × 20 / 120 years (rounded ages).
+  if(!MODE_DASHA.includes(raw.mahadashaLord)||startAge<-3.34)return null;
   value.mahadashaLord=raw.mahadashaLord;
  }else{
   const durationYears=Number(raw.durationYears);
-  if(!Number.isFinite(durationYears)||durationYears<1||durationYears>20)return null;
+  if(!Number.isFinite(durationYears)||durationYears<1||durationYears>20||startAge<-durationYears)return null;
   value.durationYears=Math.round(durationYears*100)/100;
  }
  return value;
@@ -196,14 +197,15 @@ export function normalizeVedicBookFacts(raw){
   return {house:h.house,sign:h.sign,planets:names};
  });
  if(houses.some(x=>!x))return null;
- const currentMahadasha=raw.currentMahadasha?.lord?normalizeDasha(raw.currentMahadasha):null;
- const currentAntardasha=raw.currentAntardasha?.lord?normalizeDasha(raw.currentAntardasha,true):null;
+ // The calculator starts the first Vimshottari cycle before birth, retaining its actual dates.
+ const currentMahadasha=raw.currentMahadasha?.lord?normalizeDasha(raw.currentMahadasha,false,true):null;
+ const currentAntardasha=raw.currentAntardasha?.lord?normalizeDasha(raw.currentAntardasha,true,true):null;
  if((raw.currentMahadasha?.lord&&!currentMahadasha)||(raw.currentAntardasha?.lord&&!currentAntardasha))return null;
  if(!Array.isArray(raw.mahadashaTimeline)||raw.mahadashaTimeline.length!==9)return null;
- const mahadashaTimeline=raw.mahadashaTimeline.map(v=>normalizeDasha(v));
+ const mahadashaTimeline=raw.mahadashaTimeline.map((v,i)=>normalizeDasha(v,false,i===0));
  if(mahadashaTimeline.some(x=>!x)||new Set(mahadashaTimeline.map(x=>x.lord)).size!==9)return null;
  if(!Array.isArray(raw.importantPeriods)||raw.importantPeriods.length!==4)return null;
- const importantPeriods=raw.importantPeriods.map(v=>normalizeDasha(v,true));
+ const importantPeriods=raw.importantPeriods.map((v,i)=>normalizeDasha(v,true,i===0));
  if(importantPeriods.some(x=>!x))return null;
  return {mode:"vedic",lagnaSign,lagnaNakshatra,moonSign,moonNakshatra,sunSign,planets,houses,
   currentMahadasha,currentAntardasha,importantPeriods,mahadashaTimeline};
@@ -287,6 +289,7 @@ function paidModePagePrompt(f,part){
   direction,
   ...paidModePageRequirements(f,part).all.map(anchor=>"正文必須逐字包含："+anchor+"。"),
   "月運如缺少實際行運資料，只可提供依命盤背景制定的月份行動安排，不得假造日期、行星或吉凶。塔羅牌陣只使用已知對應牌，不聲稱抽牌。補救建議只可為自願、低成本生活習慣，不承諾改運或療效。",
+  ...(f.mode==="vedic"?["主運或次運的負起始年齡表示週期在出生前已開始，僅解讀出生後的剩餘週期，不描述出生前的個人經歷，也不改寫實際起訖日期。"]:[]),
   "本章 180 至 230 個繁體中文字，驗收範圍 150 至 280 字。必須引用至少一項下方明確的命盤線索，名稱或數字需與資料一致。",
   "只談象徵傾向，不捏造出生資訊、職業、健康、婚姻、收入或已發生經歷；不保證未來，不提供醫療、投資或法律建議。不要問句、問號、反思題或說教；行動章節以具體、可選擇的建議呈現。",
   "命盤摘要（只含衍生資料，不含姓名、生日、地點或出生時間）："+JSON.stringify(f)
