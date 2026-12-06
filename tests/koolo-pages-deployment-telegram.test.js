@@ -32,3 +32,31 @@ test("Pages alerts notify only matching terminal production deployment events wi
     assert.equal((await onRequest({request:req(payload),env})).status,502);
   } finally {globalThis.fetch=original;}
 });
+
+test("Pages alerts include an optional squash PR subject without querying another service", async () => {
+  const {onRequest}=await load();
+  const calls=[];const original=globalThis.fetch;
+  globalThis.fetch=async (url,options)=>{
+    assert.match(url,/^https:\/\/api\.telegram\.org\/bot/);
+    calls.push(JSON.parse(options.body));
+    return Response.json({ok:true});
+  };
+  const subject="修復使用統計 HTTP 502 [KOOLO_CI_20261206_AA47AC85] (#1393)";
+  try {
+    for(const event of ["EVENT_DEPLOYMENT_SUCCESS","EVENT_DEPLOYMENT_FAILED"]) {
+      assert.equal((await onRequest({request:req({...payload,data:{...payload.data,event,commit_message:subject+"\n\n* private body https://example.com"}}),env})).status,204);
+      const text=calls.at(-1).text;
+      assert.equal(text.split("\n")[0],"修復使用統計 HTTP 502 [KOOLO_CI_20261206_AA47AC85]");
+      assert.match(text,/PR #1393｜Koolo｜正式站部署(?:成功|失敗)/);
+      assert.match(text,/Commit: abcdef123456/);
+      assert.equal(text.match(/https:\/\//g).length,1);
+      assert.doesNotMatch(text,/private body|example\.com/);
+    }
+    for(const patch of [{},{commit_message:42},{commit_message:"ordinary commit"},{commit_message:"https://example.com "+subject},{commit_message:"example.com "+subject},{commit_message:"@example "+subject},{commit_message:"\u202e"+subject},{commit_message:"x".repeat(301)+subject},{commit_message:subject,commit_hash:"invalid"}]) {
+      assert.equal((await onRequest({request:req({...payload,data:{...payload.data,...patch}}),env})).status,204);
+      assert.equal(calls.at(-1).text.split("\n")[0],"🚀 Koolo｜正式站部署成功");
+      assert.equal(calls.at(-1).text.match(/https:\/\//g).length,1);
+    }
+    assert.equal(calls.length,11);
+  } finally {globalThis.fetch=original;}
+});
