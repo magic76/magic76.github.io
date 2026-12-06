@@ -1,9 +1,8 @@
 import {fortuneBackgroundStart,retryableGenerationError} from "./koolo-fortune-background-config.mjs";
-// Paid book delivery. Existing BaZi delivery remains one checkpointed chapter per request.
-// Tarot/Vedic use the same owner-scoped order, paid key, immutable report row and
-// bookshelf, with three independently checkpointed Hydrogen chapters per request.
+// Paid book delivery uses the same chapter model, batch and quality gates as the lab.
+// Owner-scoped orders, paid key, immutable rows and per-chapter CAS remain unchanged.
 import {
- BOOK28_PARTS,book28PageTitle,validateBook28Chapters,generateLabPart,
+ BOOK28_PARTS,BOOK28_MODEL,BOOK28_BATCH_SIZE,BOOK28_TIMEOUT_MS,BOOK28_LEASE_MS,book28PageTitle,validateBook28Chapters,generateLabPart,
  normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters
 } from "./koolo-fortune-lab-core.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
@@ -27,8 +26,6 @@ const SKU_MODE={
 };
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const MAX_CONTENT=131072;
-const BAZI_MODEL="gemini-3.5-flash";
-const MULTI_MODEL="gemini-4-hydrogen";
 const nowSec=()=>Math.floor(Date.now()/1000);
 const snapshot=value=>{const json=JSON.stringify(value);if(json.length>MAX_CONTENT)throw Error("BOOK_TOO_LARGE");return json};
 const placeholders=PAID_BOOK_SKUS.map(()=>"?").join(",");
@@ -140,39 +137,15 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
   if(Number(p.lease?.until)>Date.now())return outcome("busy",p);
   const parts=paidBookPartsForMode(p.mode);
   const missing=parts.filter(k=>typeof p.chapters[k]!=="string");
-  const batch=p.mode==="bazi"?missing.slice(0,1):missing.slice(0,3);
+  const batch=missing.slice(0,BOOK28_BATCH_SIZE);
   if(!batch.length)return {status:"unavailable"};
-  // Preserve the existing BaZi lease and one-page delivery. Multi-mode uses
-  // the approved three-way Hydrogen pipeline with a 60s budget per chapter.
-  const leaseMs=p.mode==="bazi"?45000:90000;
+  const leaseMs=BOOK28_LEASE_MS;
   const reserved=snapshot({...p,lease:{token:crypto.randomUUID(),until:Date.now()+leaseMs}});
   if((await save("generating",reserved,row.content_json,row.version)).meta?.changes!==1)return {status:"busy"};
   const owned=await load();
   if(!owned||owned.content_json!==reserved||owned.status!=="generating")return {status:"not_found"};
   const analytics=analyticsFor(row);
   writePaidEvent(env,"fortune_paid_generation_started",analytics);
-
-  if(p.mode==="bazi"){
-   const part=batch[0];
-   try{
-    const result=await generateLabPart(p.facts,part,{key,model:BAZI_MODEL,fetcher,...(background?{repairCompletedChapters:p.chapters}:{})});
-    const chapters={...p.chapters,[part]:result.text};
-    if(Object.values(p.chapters).some(v=>v.trim()===result.text.trim()))throw Error("QUALITY_CHECK_FAILED");
-    const next={...p,chapters,lease:null};
-    const done=BOOK28_PARTS.every(k=>typeof chapters[k]==="string");
-    const sections=done?paidBookSections(next):null;
-    if(done&&!sections)throw Error("QUALITY_CHECK_FAILED");
-    const final=snapshot(done?{sections}:next);
-    if((await save(done?"ready":"generating",final,reserved,row.version)).meta?.changes!==1)return {status:"not_found"};
-    if(done)writePaidEvent(env,"fortune_paid_generation_completed",analytics);
-    return done?{status:"ready"}:outcome("generating",next);
-   }catch(error){
-    const failed={...p,lease:null};
-    if((await save("failed",snapshot(failed),reserved,row.version)).meta?.changes!==1)return {status:"not_found"};
-    writePaidEvent(env,"fortune_paid_generation_failed",analytics);
-    return {...outcome("failed",failed),...(background?{retryable:retryableGenerationError(error)}:{})};
-   }
-  }
 
   let progress=JSON.parse(reserved),progressRaw=reserved,writeQueue=Promise.resolve(),checkpointError=null;
   const checkpoint=(part,text)=>{
@@ -189,7 +162,7 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
    return task;
   };
   const tasks=await Promise.allSettled(batch.map(async part=>{
-   const result=await generateLabPart(p.facts,part,{key,model:MULTI_MODEL,timeoutMs:60000,fetcher,...(background?{repairCompletedChapters:p.chapters}:{})});
+   const result=await generateLabPart(p.facts,part,{key,model:BOOK28_MODEL,timeoutMs:BOOK28_TIMEOUT_MS,fetcher,repairCompletedChapters:p.chapters});
    await checkpoint(part,result.text);
   }));
   await writeQueue;
@@ -209,7 +182,7 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
    return outcome("failed",released);
   }
   const released={...progress,lease:null};
-  // Preserve the already-normalized derived facts for chart rendering in completed mode books.
+  // Preserve already-normalized derived facts for the same personal reader in all modes.
   const final=snapshot(done?{sections,facts:released.facts}:released);
   if((await save(done?"ready":"generating",final,progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
   if(done){

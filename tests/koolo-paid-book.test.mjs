@@ -28,13 +28,14 @@ function setup(){
  return {sql,db,seed,row,paid,ctx,advance};
 }
 function provider(calls,options={}){
- return async(_url,req)=>{
+ return async(url,req)=>{
+  assert.match(url,/gemini-4-hydrogen:generateContent$/);
   assert.equal(req.headers["x-goog-api-key"],"paid-fixture-key");
   const prompt=JSON.parse(req.body).contents[0].parts[0].text;
   const part=BOOK28_PARTS.find(k=>prompt.includes("本次僅撰寫："+k+"。"));
   assert.ok(part);calls.push(part);
   if(options.gate)await options.gate;
-  if(options.fail)return new Response("denied",{status:403});
+  if(options.fail||options.failPart===part)return new Response("denied",{status:403});
   const n=Number(part.slice(1));
   const body="本頁"+part+"，依命盤摘要談個人的觀察方向。"+"在選擇與合作之間保持彈性，根據情境安排步調，保留適合自己的空間與習慣，也能在累積經驗之後重新調整方向。".repeat(4)+(n>=22&&n<=26?"年度："+(year+n-22)+"年。":"");
   assert.ok(body.length>=150&&body.length<=280);
@@ -55,7 +56,7 @@ test("pending seed preserves only normalized chart data and is scoped to the own
   assert.equal((await f.advance(()=>{throw Error("must not call")})).status,"not_found");
  }finally{f.sql.close()}
 });
-test("only paid owner can spend paid key; concurrent attempts lease exactly one page",async()=>{
+test("only paid owner can spend paid key; concurrent attempts lease exactly three pages",async()=>{
  const f=setup(),calls=[];let release;const gate=new Promise(resolve=>{release=resolve});
  try{
   await f.seed().run();f.paid();
@@ -66,32 +67,37 @@ test("only paid owner can spend paid key; concurrent attempts lease exactly one 
   assert.equal((await advanceFortuneReport(f.ctx("POST"))).status,503);
   assert.equal(calls.length,0);
   const active=f.advance(provider(calls,{gate}));
-  for(let i=0;i<100&&!calls.length;i++)await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(calls.length,1);
+  for(let i=0;i<100&&calls.length<3;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,3);
   assert.equal((await f.advance(provider(calls))).status,"busy");
   release();
   assert.equal((await active).status,"generating");
-  assert.deepEqual(calls,[BOOK28_PARTS[0]]);
-  assert.equal(paidBookProgress(f.row().content_json).completed,1);
+  assert.deepEqual(calls,BOOK28_PARTS.slice(0,3));
+  assert.equal(paidBookProgress(f.row().content_json).completed,3);
  }finally{release();f.sql.close()}
 });
 test("failed page resumes saved progress, delivers all ordered chapters once, and preserves ready content",async()=>{
  const f=setup(),calls=[];try{
   await f.seed().run();f.paid();
   assert.equal((await f.advance(provider(calls))).status,"generating");
-  assert.equal((await f.advance(provider(calls,{fail:true}))).status,"failed");
-  assert.equal(paidBookProgress(f.row().content_json).completed,1);
+  assert.equal((await f.advance(provider(calls,{failPart:BOOK28_PARTS[4]}))).status,"failed");
+  assert.equal(paidBookProgress(f.row().content_json).completed,5);
   const result=await (await listFortuneReports(f.ctx())).json();
-  assert.equal(result.items[0].progress.completed,1);
+  assert.equal(result.items[0].progress.completed,5);
   assert.doesNotMatch(JSON.stringify(result),/fourPillars|paid-fixture-key|chapters/);
-  for(let i=1;i<BOOK28_PARTS.length;i++)assert.equal((await f.advance(provider(calls))).status,i===BOOK28_PARTS.length-1?"ready":"generating");
-  assert.deepEqual(calls,[BOOK28_PARTS[0],BOOK28_PARTS[1],...BOOK28_PARTS.slice(1)]);
+  for(let i=5;i<BOOK28_PARTS.length;i+=3)assert.equal((await f.advance(provider(calls))).status,i+3>=BOOK28_PARTS.length?"ready":"generating");
+  assert.equal(calls.filter(p=>p===BOOK28_PARTS[4]).length,2);
+  for(const part of BOOK28_PARTS.filter(p=>p!==BOOK28_PARTS[4]))assert.equal(calls.filter(p=>p===part).length,1);
   assert.equal(f.row().status,"ready");
   const raw=f.row().content_json,sections=JSON.parse(raw).sections;
   assert.equal(sections.length,BOOK28_PARTS.length);
   assert.deepEqual(sections.map(x=>x.title),BOOK28_PARTS.map(book28PageTitle));
   assert.equal(safeReportContent(raw),null,"legacy format limit remains");
-  assert.ok(safeReportContent(raw,PAID_BOOK_VERSION));
+  const content=safeReportContent(raw,PAID_BOOK_VERSION);
+  assert.ok(content);assert.deepEqual(content.visualFacts.weighted,facts.weighted);assert.equal(content.visualFacts.annual[0].year,year);
+  assert.equal(content.visualFacts.counts,undefined);assert.equal(content.visualFacts.relations,undefined);
+  assert.equal(safeReportContent(JSON.stringify({sections}),PAID_BOOK_VERSION).visualFacts,undefined);
+  const stored=JSON.parse(raw);assert.equal(stored.facts.mode,"bazi");assert.doesNotMatch(raw,/privateNote|questions|paid-fixture-key/);
   assert.equal(safeReportContent(JSON.stringify({sections:sections.slice(1)}),PAID_BOOK_VERSION),null);
   assert.equal((await readFortuneReport(f.ctx())).status,200);
   assert.equal((await f.advance(provider(calls))).status,"ready");
@@ -107,8 +113,8 @@ test("refund during an active page prevents checkpoint or delivery",async()=>{
  try{
   await f.seed().run();f.paid();
   const active=f.advance(provider(calls,{gate}));
-  for(let i=0;i<100&&!calls.length;i++)await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(calls.length,1);
+  for(let i=0;i<100&&calls.length<3;i++)await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.length,3);
   f.sql.exec("UPDATE koolo_billing_orders SET status='refunded'");
   release();
   assert.equal((await active).status,"not_found");
@@ -122,6 +128,6 @@ test("expired lease resumes the same uncompleted page",async()=>{
   const p=JSON.parse(f.row().content_json);p.lease={token:"old",until:1};
   f.sql.prepare("UPDATE koolo_fortune_reports SET content_json=?").run(JSON.stringify(p));
   assert.equal((await f.advance(provider(calls))).status,"generating");
-  assert.deepEqual(calls,[BOOK28_PARTS[0]]);
+  assert.deepEqual(calls,BOOK28_PARTS.slice(0,3));
  }finally{f.sql.close()}
 });

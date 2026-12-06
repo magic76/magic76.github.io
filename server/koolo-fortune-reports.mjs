@@ -3,7 +3,7 @@ import {
  advancePaidBook,queuePaidBook,PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,paidBookProgress,
  paidBookPartsForMode,paidBookPartTitle,isAcceptanceBookSku
 } from "./koolo-paid-book.mjs";
-import {normalizePaidModeBookFacts} from "./koolo-fortune-lab-core.mjs";
+import {normalizePaidModeBookFacts,normalizeBook28Facts} from "./koolo-fortune-lab-core.mjs";
 import {productOrderNo} from "./koolo-newebpay-orders.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 /** Paid report bookshelf and explicitly requested chapter generation. */
@@ -52,13 +52,23 @@ export function safeReportContent(raw,version,mode){
   sections.push({title:part.title,body:part.body});
  }
  // Older immutable snapshots have no chart facts. Do not infer placements from generated prose.
- const f=expectedMode==="tarot"||expectedMode==="vedic"?normalizePaidModeBookFacts(value.facts,expectedMode):null;
- const visualFacts=f?.mode==="tarot"?{
-  lifePathNumber:f.lifePathNumber,personalityCardNumber:f.personalityCardNumber,personalityCardName:f.personalityCardName,
-  soulCardNumber:f.soulCardNumber,soulCardName:f.soulCardName,personalYear:f.personalYear,personalYearCardName:f.personalYearCardName
+ const stored=value.facts;
+ // Revalidate immutable BaZi facts against their original reference year, not today.
+ // Older completed rows with sections only remain readable, without invented charts.
+ const bazi=expectedMode==="bazi"&&stored?.mode==="bazi"&&Number.isInteger(stored.annual?.[0]?.year)
+  ?normalizeBook28Facts({...stored,dayMasterElement:stored.element,luck:{ganZhi:stored.luck}},stored.annual[0].year):null;
+ const f=expectedMode==="tarot"||expectedMode==="vedic"?normalizePaidModeBookFacts(stored,expectedMode):null;
+ const period=p=>p?{lord:p.lord,startDate:p.startDate,endDate:p.endDate}:null;
+ const visualFacts=bazi?{mode:"bazi",fourPillars:bazi.fourPillars,dayMaster:bazi.dayMaster,strength:bazi.strength,weighted:bazi.weighted,
+  annual:bazi.annual.map(({year,ganZhi,stemTenGod,luckPillar})=>({year,ganZhi,stemTenGod,luckPillar})),luckPillars:bazi.luckPillars
+ }:f?.mode==="tarot"?{
+  mode:"tarot",lifePathNumber:f.lifePathNumber,lifePathDisplay:f.lifePathDisplay,personalityCardNumber:f.personalityCardNumber,personalityCardName:f.personalityCardName,
+  soulCardNumber:f.soulCardNumber,soulCardName:f.soulCardName,attitudeNumber:f.attitudeNumber,personalYearCalendarYear:f.personalYearCalendarYear,personalYear:f.personalYear,personalYearCardName:f.personalYearCardName
  }:f?.mode==="vedic"?{
+  mode:"vedic",lagnaSign:f.lagnaSign,moonSign:f.moonSign,sunSign:f.sunSign,
   planets:f.planets.map(({name,sign,house,retrograde})=>({name,sign,house,retrograde})),
-  houses:f.houses.map(({house,sign})=>({house,sign}))
+  houses:f.houses.map(({house,sign})=>({house,sign})),
+  mahadashaTimeline:f.mahadashaTimeline.map(period),currentMahadasha:period(f.currentMahadasha),currentAntardasha:period(f.currentAntardasha)
  }:null;
  return {sections,...(visualFacts?{visualFacts}:{})};
 }

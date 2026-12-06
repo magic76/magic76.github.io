@@ -193,7 +193,7 @@ test("Tarot generation runs three Hydrogen chapters concurrently, checkpoints ea
  const content=safeReportContent(row.content_json,row.version,row.mode);
  assert.equal(content.sections.length,25);assert.equal(content.sections[0].title,"核心性格");
  assert.equal(content.visualFacts.personalityCardNumber,tarotFacts().personalityCardNumber);
- assert.equal(content.visualFacts.birthDate,undefined);
+ assert.equal(content.visualFacts.birthDate,undefined);assert.equal(content.visualFacts.attitudeNumber,tarotFacts().attitudeNumber);assert.equal(content.visualFacts.personalYearCalendarYear,tarotFacts().personalYearCalendarYear);
  assert.ok(validatePaidModeChapters("tarot",Object.fromEntries(paidModeParts("tarot").map(part=>[part,chapterText("tarot",part)])),normalizePaidModeBookFacts(tarotFacts(),"tarot")));
  const names=points.map(p=>p.blobs[0]);
  assert.equal(names.filter(x=>x==="fortune_paid_generation_started").length,9);
@@ -213,7 +213,7 @@ test("Vedic paid book creates 25 validated chapters in nine bounded batches and 
  assert.equal(second.status,"ready");assert.equal(next.maxActive,3);
  const row=sql.prepare("SELECT * FROM koolo_fortune_reports WHERE id=?").get(id);
  const safe=safeReportContent(row.content_json,row.version,row.mode);
- assert.equal(safe.visualFacts.planets.length,9);assert.equal(safe.visualFacts.houses.length,12);
+ assert.equal(safe.visualFacts.planets.length,9);assert.equal(safe.visualFacts.houses.length,12);assert.equal(safe.visualFacts.mahadashaTimeline.length,9);assert.equal(safe.visualFacts.mahadashaTimeline[0].startAge,undefined);
  assert.deepEqual(safe.visualFacts.planets.map(p=>[p.name,p.house,p.retrograde]),vedicFacts().planets.map(p=>[p.name,p.house,p.retrograde]));
  assert.equal(safe.sections.length,25);assert.equal(new Set([...calls,...nextCalls]).size,25);assert.equal(calls.length+nextCalls.length,25);assert.equal(safe.sections[4].title,"大運 Dasha");
  const cookieHash=hash(COOKIE);
