@@ -94,7 +94,7 @@ test("D1 bazi equivalence with original ten god and branch relations",()=>{
  assert.equal(c.almanac.yi.length,3);
 });
 
-test("D5 almanac only in zh locale, no non-zh UI almanac",()=>{
+test("D5 almanac data remains localized but compact card omits almanac detail",()=>{
  const zh=getCard(onDate("bazi","2026-10-27",profile,{bazi,lunar:fakeSolar,lang:"zh-TW"}));
  assert.ok(zh.almanac);assert.deepEqual(Array.from(zh.almanac.yi),["造車器","出貨財","開倉"]);
  assert.deepEqual(Array.from(zh.almanac.ji),["動土","納財","修門"]);
@@ -106,7 +106,7 @@ test("D5 almanac only in zh locale, no non-zh UI almanac",()=>{
   assert.match(c.basis[0],/Bing-Wu/);
  }
  const ui=read("web-spa/src/fortune/FortuneDailyCard.tsx");
- assert.match(ui,/\/\^zh\/i\.test\(locale\)&&full\.almanac/);
+ assert.doesNotMatch(ui,/full\.almanac|fortune-daily-almanac|t\("almanacLabel"\)/);
 });
 
 test("D5b optional almanac keeps zh personal theme without Solar but preserves strict Fortune default",()=>{
