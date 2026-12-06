@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {reportLabHtml} from "../server/koolo-fortune-lab-html.mjs";
-import {labPartPrompt,normalizeLabFacts} from "../server/koolo-fortune-lab-core.mjs";
+import {labPartPrompt,normalizeLabFacts,paidModeParts,paidModePageTitle} from "../server/koolo-fortune-lab-core.mjs";
 
 const source=readFileSync("assets/js/fortune-report-lab.js","utf8");
 const html=reportLabHtml("nonce-for-test");
@@ -48,7 +48,7 @@ test("page-turn reader has 10 print-safe pages, controls, and a no-AI preview en
 });
 
 
-test("admin-only no-AI book samples cover BaZi, tarot and Vedic with complete 9-page readers",()=>{
+test("admin-only no-AI book samples cover BaZi, tarot and Vedic with complete 28-page readers",()=>{
  assert.match(html,/僅管理員可使用本驗收台/);
  assert.match(html,/KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED/);
  assert.match(html,/NT\$10 真實付款驗收/);
@@ -343,11 +343,13 @@ test("28-page editorial preview has distinct topics, five successive years and s
  assert.equal(adapter.fiveElementsChart({weighted:{木:0,火:0,土:0,金:0,水:0}}),null);
  assert.equal(adapter.fiveElementsChart({}),null);
  assert.equal(adapter.baziLuckChart({annual:[],luckPillars:[]}),null);
- adapter.showModeSample("tarot");assert.equal(node("bookPages").children.length,9);
+ adapter.showModeSample("tarot");assert.equal(node("bookPages").children.length,28);assert.deepEqual(node("bookPages").children.slice(2,-1).map(page=>page.children[1].textContent),paidModeParts("tarot").map(part=>paidModePageTitle("tarot",part)));
+ {const bodies=node("bookPages").children.slice(2,-1).map(page=>page.children.find(el=>el.className==="cream-panel").children.map(el=>el.textContent).join(""));assert.equal(new Set(bodies).size,25);assert.ok(bodies.every(body=>body.length>=150&&body.length<=280));}assert.equal(node("previewPageJump").children.length,28);assert.match(node("meta").textContent,/28 頁/);
  assert.equal(chartAt(2).children[0].textContent,"核心數字與牌卡");
  assert.deepEqual(chartAt(2).children[2].children.map(cell=>cell.children[1].textContent),["7","7 · 戰車","2 · 女祭司","3","5 · 教皇"]);
  assert.equal(chartAt(3),undefined);
- adapter.showModeSample("vedic");assert.equal(node("bookPages").children.length,9);
+ adapter.showModeSample("vedic");assert.equal(node("bookPages").children.length,28);assert.deepEqual(node("bookPages").children.slice(2,-1).map(page=>page.children[1].textContent),paidModeParts("vedic").map(part=>paidModePageTitle("vedic",part)));
+ {const bodies=node("bookPages").children.slice(2,-1).map(page=>page.children.find(el=>el.className==="cream-panel").children.map(el=>el.textContent).join(""));assert.equal(new Set(bodies).size,25);assert.ok(bodies.every(body=>body.length>=150&&body.length<=280));}assert.equal(node("previewPageJump").children.length,28);assert.match(node("meta").textContent,/28 頁/);
  assert.equal(chartAt(6).children[0].textContent,"Dasha 主運時間軸");
  assert.equal(chartAt(6).children[2].children.find(row=>row.className.includes("is-current")).children[0].textContent,"Jupiter");
  assert.match(chartAt(6).children[3].textContent,/次運：Saturn/);

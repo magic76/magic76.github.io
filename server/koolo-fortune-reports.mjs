@@ -38,7 +38,8 @@ export function safeReportContent(raw,version,mode){
  if(!value||typeof value!=="object"||!Array.isArray(value.sections)||value.sections.length<1)return null;
  const expectedMode=VERSION_MODE[version];
  const paid=Boolean(expectedMode),actualMode=mode===undefined?expectedMode:mode;
- if(paid&&(actualMode!==expectedMode||value.sections.length!==paidBookPartsForMode(expectedMode).length))return null;
+ const legacyModeBook=paid&&expectedMode!=="bazi"&&value.sections.length===6;
+ if(paid&&(actualMode!==expectedMode||(!legacyModeBook&&value.sections.length!==paidBookPartsForMode(expectedMode).length)))return null;
  if(!paid&&value.sections.length>20)return null;
  const parts=paid?paidBookPartsForMode(expectedMode):[];
  const sections=[];
