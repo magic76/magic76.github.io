@@ -118,13 +118,15 @@ test("閱讀頁在固定命盤完成後立即展示白話報告",()=>{
 });
 
 
-test("AI 詳解主入口緊接摘要，語音與分享改為頁尾次要操作",()=>{
+test("結果頁免費內容在前，AI 詳解與語音集中於深入解析區",()=>{
  const reading=fs.readFileSync(require.resolve("../web-spa/src/fortune/ReadingPage.tsx"),"utf8");
  const content=fs.readFileSync(require.resolve("../web-spa/src/fortune/result/depth.css"),"utf8");
  const tw=JSON.parse(fs.readFileSync(require.resolve("../web-spa/src/i18n/locales/zh-TW/fortune.json"),"utf8"));
  const en=JSON.parse(fs.readFileSync(require.resolve("../web-spa/src/i18n/locales/en/fortune.json"),"utf8"));
- assert.ok(reading.indexOf("<FortuneSummaryCard")<reading.indexOf('className="fortune-ai-entry"'));
- assert.ok(reading.indexOf('className="fortune-ai-entry"')<reading.indexOf("<FortuneReadingOverview"));
+ assert.ok(reading.indexOf("<FortuneReadingOverview")<reading.indexOf('className="fortune-reading-services"'));
+ assert.ok(reading.indexOf('className="fortune-reading-services"')<reading.indexOf("<PaidBookEntry"));
+ assert.ok(reading.indexOf("<PaidBookEntry")<reading.indexOf('className="fortune-ai-entry"'));
+ assert.ok(reading.indexOf('className="fortune-ai-entry"')<reading.indexOf("<FortunePriceInterest"));
  assert.equal(reading.split('className="fortune-ai-entry-button"').length-1,1);
  assert.match(reading,/className="fortune-reading-end"/);
  assert.match(reading,/getElementById\("fortune-ai-setup"\)/);

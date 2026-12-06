@@ -5,7 +5,7 @@
 .fortune-bazi-pillars small{font-size:.75rem;opacity:.7}.fortune-bazi-pillars strong{font-size:1.12rem}
 .fortune-bazi-identity-insight{border-radius:14px;background:var(--surface-secondary,#f1f5f9);padding:14px;line-height:1.6}
 .fortune-bazi-identity-insight strong{display:block}.fortune-bazi-identity-insight p{margin:4px 0 12px}.fortune-bazi-identity-insight p:last-child{margin-bottom:0}
-.fortune-early-share{display:flex;justify-content:center;margin:8px 0 16px}.fortune-early-share button{width:100%;max-width:420px;min-height:44px}
+
 @media(max-width:640px){.fortune-input-page .fortune-calc-actions{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:5;background:var(--surface,#fff);padding:10px 0;box-shadow:0 -5px 12px rgba(0,0,0,.05)}.fortune-input-page .fortune-calc-actions .btn{width:100%;min-height:48px}}
 
 .fortune-bazi-elements{border:1px solid var(--border,#d9e2eb);border-radius:14px;padding:16px;display:grid;gap:10px}

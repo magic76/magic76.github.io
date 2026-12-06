@@ -38,13 +38,12 @@ export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
  const [title,english]=labels[mode];
  return <section className="fortune-paid-book-entry" aria-label={copy(title,english)}>
   <div className="fortune-paid-book-entry-copy">
-   <span className="kicker">{config.adminTest?copy("管理員驗收","ADMIN ACCEPTANCE"):copy("專屬電子命書","PERSONAL FORTUNE BOOK")}</span>
    <h3>{copy(title,english)}</h3>
-   <p>{copy("付款後在背景製作，完成後可閱讀及儲存 PDF。","Generated in the background after payment. Read or save as PDF when ready.")}</p>
-   {config.adminTest&&<p>{copy("僅管理員可見，驗收需實際付款 NT$10。","Admin only. Acceptance requires a real NT$10 payment.")}</p>}
+   <p>{copy("28 頁 · AI 個人化解析 · 背景製作 · PDF","28 pages · Personalized AI reading · Background generation · PDF")}</p>
+   {config.adminTest&&<p>{copy("僅管理員可見，需實際付款。","Admin only · Real payment required.")}</p>}
   </div>
   {config.loggedIn?
-   <button type="button" className="btn" onClick={purchase}>{config.adminTest?copy("建立驗收訂單 NT$10","Create test order · NT$10"):copy("購買命書 NT$99","Buy book · NT$99")}</button>:
+   <button type="button" className="btn" onClick={purchase}>{config.adminTest?copy("製作命書 NT$10","Create book · NT$10"):copy("購買命書 NT$99","Buy book · NT$99")}</button>:
    <Link className="btn secondary" to="/account">{copy("登入後購買 NT$99","Sign in to buy · NT$99")}</Link>}
   {error&&<p className="fortune-paid-book-entry-error" role="alert">{error}</p>}
  </section>;
