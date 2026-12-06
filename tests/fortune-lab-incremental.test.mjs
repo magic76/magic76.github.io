@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
 import {labPost,labGet} from "../server/koolo-fortune-report-lab.mjs";
 import {PARTS,normalizeLabFacts,generateLabPart,labPartPrompt,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts,paidModeParts,normalizePaidModeBookFacts} from "../server/koolo-fortune-lab-core.mjs";
 
@@ -642,4 +644,61 @@ test("Hydrogen 429 diagnostics use fixed quota categories and numeric retry dela
  for(let i=0;i<9;i++){const res=await post(db,ai,{action:"advance",reportId:id});result=(await res.json()).report;assert.ok(result);}
  assert.equal(result.status,"ready");assert.equal(result.mode,"tarot");assert.equal(result.version,"tarot-private-lab-book28-v1");assert.equal(calls.length,25);assert.equal(new Set(calls).size,25);assert.equal(maxActive,3);assert.equal(Object.keys(result.chapters).length,25);assert.equal(result.usage.promptTokens,2500);assert.equal(result.facts.birthDate,undefined);
  const reopened=await get(db,id);assert.equal((await reopened.json()).report.mode,"tarot");assert.ok(db.statements.every(sql=>!/koolo_billing_orders|koolo_fortune_reports|koolo_voice_wallets/.test(sql)));
+});
+
+test("real Vedic calculator birth-overlapping Dasha is accepted by the lab and completes 25 chapters",async()=>{
+ // Deterministic ephemeris stub; exercise the actual calculator and browser facts projection.
+ const window={Astronomy:{SiderealTime:()=>3,SunPosition:()=>({elon:110}),EclipticGeoMoon:()=>({lon:80}),
+  GeoVector:name=>({name}),Ecliptic:x=>({elon:({Mercury:135,Venus:156,Mars:210,Jupiter:250,Saturn:310})[x.name]})}};
+ runInNewContext(readFileSync(new URL("../features/fortune/vedic/calculator.js",import.meta.url),"utf8"),{window});
+ const client=readFileSync(new URL("../assets/js/fortune-report-lab.js",import.meta.url),"utf8");
+ const project=runInNewContext(client.slice(client.indexOf("function pickBookFacts"),client.indexOf("function updateChartActions"))+";pickBookFacts");
+ const profile={birthDate:"1990-01-01",birthTime:"12:00",latitude:"25",longitude:"121",utcOffset:"+08:00"};
+ const calculate=now=>JSON.parse(JSON.stringify(project({mode:"vedic",result:window.CrewFortuneVedic.calculate(profile,new Date(now))})));
+ const raw=calculate("2026-12-06T04:00:00Z");
+ assert.ok(raw.mahadashaTimeline[0].startAge<0);
+ const normalized=normalizePaidModeBookFacts(raw,"vedic");
+ assert.ok(normalized);
+ assert.deepEqual(normalized.mahadashaTimeline[0],raw.mahadashaTimeline[0]);
+ assert.equal(normalized.birthDate,undefined);
+ const infant=calculate("1990-01-02T04:00:00Z");
+ assert.ok(infant.currentMahadasha.startAge<0&&infant.currentAntardasha.startAge<0);
+ const infantFacts=normalizePaidModeBookFacts(infant,"vedic");
+ assert.ok(infantFacts);
+ assert.deepEqual(infantFacts.currentAntardasha,infant.currentAntardasha);
+ const invalid=(mutate)=>{
+  const changed=structuredClone(raw);mutate(changed);assert.equal(normalizePaidModeBookFacts(changed,"vedic"),null);
+ };
+ invalid(x=>{x.mahadashaTimeline[0].startAge=-21});
+ invalid(x=>{x.mahadashaTimeline[0].startAge=-8});
+ invalid(x=>{x.mahadashaTimeline[0].endAge=-0.01});
+ invalid(x=>{x.mahadashaTimeline[1].startAge=-0.01});
+ invalid(x=>{x.mahadashaTimeline[0].startDate="1988-02-30"});
+ invalid(x=>{x.importantPeriods[0].startAge=-4});
+ invalid(x=>{x.importantPeriods[1].startAge=-0.01});
+ const db=database(),calls=[];
+ const ai=async(url,options)=>{
+  assert.match(String(url),/gemini-4-hydrogen/);
+  assert.equal(options.headers["x-goog-api-key"],"paid-fixture-key-long-enough");
+  const prompt=JSON.parse(options.body).contents[0].parts[0].text;
+  const part=paidModeParts("vedic").find(p=>prompt.includes("（"+p+"）"));assert.ok(part);
+  assert.match(prompt,/負起始年齡表示週期在出生前已開始/);
+  assert.doesNotMatch(prompt,/1990-01-01|birthDate|birthTime|latitude|longitude/);
+  calls.push(part);
+  const i=Number(part.slice(1));
+  const anchors={v01:raw.lagnaSign,v02:raw.moonSign,v03:raw.planets[0].name,v04:raw.sunSign,
+   v05:raw.currentMahadasha.lord,v06:raw.houses[6].sign,v07:raw.sunSign,v20:raw.importantPeriods[0].lord,v25:raw.lagnaSign};
+  const extra=i>=8&&i<=19?raw.houses[i-8].sign:i>=21&&i<=24?((i-21)*3+1)+"月、"+((i-21)*3+2)+"月、"+((i-21)*3+3)+"月 "+raw.lagnaSign:anchors[part];
+  const body=part+"。"+extra+"。"+("命盤象徵提供一個理解自身節奏的角度，而不是固定結果。從生活和工作中的選擇辨認需要，並依據實際條件安排時間和資源，才能讓觀察轉為真正有用的參考。").repeat(3);
+  return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:body}]}}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:200}});
+ };
+ const start=await post(db,ai,{requestId:UUID,pipeline:"book28",mode:"vedic",facts:raw});
+ assert.equal(start.status,202);
+ const created=(await start.json()).report;assert.equal(created.progress.total,25);assert.equal(calls.length,0);
+ let result;
+ for(let i=0;i<9;i++){const res=await post(db,ai,{action:"advance",reportId:created.id});assert.ok(res.ok);result=(await res.json()).report;assert.ok(result);}
+ assert.equal(result.status,"ready");assert.equal(result.mode,"vedic");assert.equal(result.version,"vedic-private-lab-book28-v1");
+ assert.equal(new Set(calls).size,25);assert.equal(calls.length,25);
+ assert.deepEqual(result.facts.mahadashaTimeline[0],raw.mahadashaTimeline[0]);
+ const reopened=await get(db,created.id);assert.equal((await reopened.json()).report.status,"ready");
 });
