@@ -1,15 +1,11 @@
 const test=require("node:test");const assert=require("node:assert/strict");const fs=require("node:fs");const read=p=>fs.readFileSync(p,"utf8");
-test("bazi-only non-transactional price experiment",()=>{
- const page=read("web-spa/src/fortune/ReadingPage.tsx"),component=read("web-spa/src/fortune/FortunePriceInterest.tsx");
- assert.match(page,/reading!\.mode==="bazi"&&<FortunePriceInterest/);
- assert.match(component,/fortune_price_view/);
- assert.match(component,/fortune_price_interest/);
- assert.match(component,/koolo_fortune_bazi_interest_v1/);
- // The reading is local and must not query a retired payment provider.
- const calls=[...component.matchAll(/fetch\("([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(calls,[]);
- assert.doesNotMatch(component,/method:\s*["\x27]POST|checkout|paymentIntent/);
- assert.match(component,/完整人生解析/);assert.doesNotMatch(component,/ecpay|stageReady|NT\$(?:69|99|30)|限時免費|預定原價/);
+test("inline free reading makes no checkout calls and retires the obsolete price-interest action without deleting historical metrics",()=>{
+ const page=read("web-spa/src/fortune/ReadingPage.tsx"),summary=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx"),content=read("web-spa/src/fortune/BaziReadingTopicContent.tsx");
+ assert.doesNotMatch(page,/FortunePriceInterest|fortune_price_view|fortune_price_interest/);
+ assert.match(page,/reading!\.mode==="bazi"&&<FortuneBaZiFreeSummary/);
+ assert.match(summary,/model\.topics\.map/);
+ assert.match(content,/topic\.sections\.map/);
+ assert.doesNotMatch(summary+content,/fetch\(|method:\s*["\x27]POST|checkout|paymentIntent|NT\$\d+|ecpay|stageReady|CrewAI\.call|geminiKey\(/);
  for(const path of ["web-spa/src/analytics/usage.ts","functions/api/usage/event.ts","web-spa/src/analytics/usageDashboardDefinitions.ts","web-spa/src/analytics/usageExport.ts"]){
   assert.match(read(path),/fortune_price_view/);assert.match(read(path),/fortune_price_interest/);
  }
@@ -24,24 +20,25 @@ test("member purchase routes use the grouped whole-row link",()=>{
 });
 
 test("unreleased offers are not promoted and no live purchase is enabled",()=>{
- const support=read("web-spa/src/pages/PurchaseSupportPage.tsx"),component=read("web-spa/src/fortune/FortunePriceInterest.tsx");
+ const support=read("web-spa/src/pages/PurchaseSupportPage.tsx"),component=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx");
  assert.doesNotMatch(support.split("type Order=")[0],/NT\$(?:69|99|30)|預定售價/);assert.match(support,/目前尚未開放正式購買/);
- assert.doesNotMatch(component,/NT\$\d+|ecpay|stageReady/);assert.match(read("web-spa/src/fortune/fortunePriceInterest.css"),/@media\(max-width:560px\)/);
+ assert.doesNotMatch(component,/NT\$\d+|ecpay|stageReady/);assert.match(read("web-spa/src/fortune/fortuneBaZiFree.css"),/@media\(max-width:640px\)/);
  assert.match(read("migrations/crew-auth/0006_fortune_paid_reports.sql"),/CHECK\(amount_twd=79\)/);
 });
 
-test("69 website trial reads the actual chart rather than fictional sample",()=>{
- const component=read("web-spa/src/fortune/FortunePriceInterest.tsx"),page=read("web-spa/src/fortune/ReadingPage.tsx"),model=read("web-spa/src/fortune/baziWebsiteReading.ts"),view=read("web-spa/src/fortune/FortuneBaziWebsiteReading.tsx");
+test("inline and legacy free readings share the actual chart and all topic sections",()=>{
+ const component=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx"),page=read("web-spa/src/fortune/ReadingPage.tsx"),model=read("web-spa/src/fortune/baziWebsiteReading.ts"),view=read("web-spa/src/fortune/FortuneBaziWebsiteReading.tsx");
  assert.doesNotMatch(component,/UNLOCK_SAMPLE|虛構命盤/);
- assert.match(page,/FortunePriceInterest readingId=\{reading!\.id\}/);
- assert.doesNotMatch(component,/<FortuneBaziWebsiteReading/);assert.match(component,/navigate\(premiumHref\(readingId\)/);
- assert.match(component,/閱讀我的完整解析/);
+ assert.match(page,/<FortuneBaZiFreeSummary result=\{reading!\.result\}/);
+ assert.doesNotMatch(component,/navigate\(|premiumHref\(|<FortuneBaziWebsiteReading/);
+ assert.match(component,/<BaziReadingTopicContent topic=\{topic\} model=\{model\} locale=\{locale\}/);
+ assert.match(view,/<BaziReadingTopicContent topic=\{active\} model=\{model\} locale=\{locale\}/);
  assert.equal((model.match(/\btopic\("/g)||[]).length,8);
  assert.equal((model.match(/\bsection\("/g)||[]).length,24);
  for(const field of ["dayMaster","weightedFiveElements","careerProfile","wealthProfile","relationshipProfile","luckPillars","annualTimeline"])assert.ok(model.includes(field));
  assert.match(model,/length:5/);assert.match(model,/未包含該年的計算資料/);
- assert.match(view,/to=\{url\(t\.id\)\}/);assert.match(view,/fortune-website-timeline/);
- assert.doesNotMatch(model+view,/CrewAI\.call|fetch\(|geminiKey\(/);
+ assert.match(view,/to=\{url\(t\.id\)\}/);const content=read("web-spa/src/fortune/BaziReadingTopicContent.tsx");assert.match(content,/fortune-website-timeline/);assert.match(content,/years\.map/);assert.match(content,/topic\.sections\.map/);
+ assert.doesNotMatch(model+view+component+content,/CrewAI\.call|fetch\(|geminiKey\(/);
 });
 
 test("website model varies with actual chart and does not invent missing years",async()=>{

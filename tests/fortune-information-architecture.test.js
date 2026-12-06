@@ -36,13 +36,19 @@ test("mobile reading choices keep uniform visible artwork and accessible daily d
 test("PR integration groups deeper actions after the free reading instead of resurrecting competing tabs",()=>{
  const src=read("web-spa/src/fortune/ReadingPage.tsx");
  const overview=read("web-spa/src/fortune/ReadingOverview.tsx");
+ assert.ok(src.indexOf('className="fortune-ai-entry"')<src.indexOf("<FortuneReadingOverview"));
  assert.ok(src.indexOf("<FortuneReadingOverview")<src.indexOf('className="fortune-reading-services"'));
  assert.ok(src.indexOf('className="fortune-reading-services"')<src.indexOf("<PaidBookEntry"));
- assert.ok(src.indexOf("<PaidBookEntry")<src.indexOf('className="fortune-ai-entry"'));
- assert.ok(src.indexOf('className="fortune-ai-entry"')<src.indexOf("<FortunePriceInterest"));
+ assert.doesNotMatch(src,/FortunePriceInterest|fortune-reading-services-title|<summary>\{labels\.details\}/);
+ assert.match(src,/reading!\.mode!=="bazi"&&!reading!\.ai&&<section className="fortune-ai-entry"/);
+ assert.match(src,/<details className="fortune-reading-extra"><summary>\{labels\.rawChart\}/);
+ const finalActions=src.slice(src.indexOf('className="fortune-reading-services"'),src.indexOf('className="fortune-reading-end"'));
+ assert.doesNotMatch(finalActions,/fortune-ai-entry-button|FortuneFollowUp|FortunePriceInterest|<h3/);
+ assert.equal((finalActions.match(/<PaidBookEntry/g)||[]).length,1);
+ assert.match(finalActions,/<AdminBaZiVoiceEntry>/);
  assert.equal((src.match(/className="fortune-ai-entry-button"/g)||[]).length,1);
  assert.equal((src.match(/const teacherAction=<button/g)||[]).length,1);
- assert.match(src,/reading!\.mode==="bazi"\?<AdminBaZiVoiceEntry>\{teacherAction\}\{teacherSetup\}<\/AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">\{teacherAction\}\{teacherSetup\}/);
+ assert.match(src,/reading!\.mode==="bazi"\?<AdminBaZiVoiceEntry>\{teacherAction\}\{showAiSetup==="voice"&&teacherSetup\}<\/AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">\{teacherAction\}\{showAiSetup==="voice"&&teacherSetup\}/);
  assert.doesNotMatch(src,/role="tablist"|fortune-teacher-invite|fortune-teacher-followup/);
  assert.match(overview,/fortune-reading-data/);
  for(const expression of ["CrewFortuneBaZi.calculate","CrewFortuneTarot.calculate","CrewFortuneVedicEnrich.enrich","FortuneShareDialog","FortuneFollowUp"]){

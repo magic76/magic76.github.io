@@ -15,7 +15,7 @@
 2. Verify the deployed Pages Functions include `/api/fortune/*` in `_routes.json`. Checkout remains disabled.
 3. Validate while signed out: `GET https://koolo.app/api/fortune/reports` => 401. While signed in: => 200 `{"items":[]}` until a verified paid report exists. Missing migration or D1 binding must return 503 (not an empty list).
 4. Open `/me` -> **已購買命理報告** -> `/fortune/purchases`; at 360px and 390px card layouts must not overflow.
-5. Run `node --test tests/fortune-paid-reports.test.mjs tests/fortune-price-interest.test.js tests/crew-usage.test.js`; additionally run `npm run check:web`, `npm run build:web`, and `npm run test:cloudflare` when local environment is available. Do not manually trigger unnecessary private GitHub Actions.
+5. Run `node --test tests/fortune-paid-reports.test.mjs tests/fortune-bazi-free.test.js tests/crew-usage.test.js`; additionally run `npm run check:web`, `npm run build:web`, and `npm run test:cloudflare` when local environment is available. Do not manually trigger unnecessary private GitHub Actions.
 
 ## Record model (reserved for payment integration)
 - `koolo_billing_orders`: the only production order table; product kind, SKU, TWD amount, provider, status and hashed provider payment reference. All real product orders use this table.

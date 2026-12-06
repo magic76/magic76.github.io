@@ -1,5 +1,0 @@
-.fortune-price-interest{min-width:0;display:grid;gap:4px}
-.fortune-price-interest-button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 0;gap:8px;border:0;background:transparent;color:var(--text,#193f36);font:inherit;font-weight:650;text-align:start;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
-.fortune-price-interest-button:focus-visible{outline:2px solid var(--accent,#17604e);outline-offset:3px}
-.fortune-price-interest small,.fortune-price-interest p{margin:0;font-size:.8rem;line-height:1.5;color:var(--text-muted,#657080)}
-@media(max-width:560px){.fortune-price-interest-button{white-space:normal}}

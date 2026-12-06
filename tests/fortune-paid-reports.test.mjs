@@ -107,7 +107,7 @@ test("future checkout remains disabled; source routes and migration do not grant
  assert.match(checkout,/if\(!enabled\(env\)\)return plain\("Not found",404\)/);
  assert.match(checkout,/const admin=await paymentTestOwner\(\{request,env,verifyAdmin\}\)/);
  assert.match(checkout,/return json\(\{enabled:false,loggedIn:false\}\)/);
- const price=read("web-spa/src/fortune/FortunePriceInterest.tsx");
+ const price=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx")+read("web-spa/src/fortune/BaziReadingTopicContent.tsx")+read("web-spa/src/fortune/baziWebsiteReading.ts");
  assert.doesNotMatch(price,/NT\$\d+|stageReady|ecpay|fetch\(/);
  assert.doesNotMatch(price,/paymentIntent|\/api\/fortune\/checkout/);
 });
