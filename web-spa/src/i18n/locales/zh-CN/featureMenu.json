@@ -1,0 +1,143 @@
+{
+  "title": "探索 Koolo 世界",
+  "subtitle": "所有功能，一次看见",
+  "close": "关闭菜单",
+  "groups": {
+    "chat": "聊天与朋友",
+    "explore": "创作与探索",
+    "me": "我的 Koolo",
+    "learn": "外语学习",
+    "games": "交互游戏"
+  },
+  "items": {
+    "friends": {
+      "title": "AI 朋友",
+      "desc": "和 16 位朋友自在聊天"
+    },
+    "teacher": {
+      "title": "AI 老师",
+      "desc": "练口语与各种外语"
+    },
+    "games": {
+      "title": "游戏大厅",
+      "desc": "探索所有交互游戏"
+    },
+    "shorts": {
+      "title": "朋友动态",
+      "desc": "看看朋友的照片日记"
+    },
+    "souls": {
+      "title": "Koolo Souls",
+      "desc": "让照片开口语话"
+    },
+    "mate": {
+      "title": "Koolo Mate",
+      "desc": "让 AI 帮你跨语言沟通"
+    },
+    "story": {
+      "title": "Koolo Story",
+      "desc": "创作与阅读交互故事"
+    },
+    "fortune": {
+      "title": "Koolo Fortune",
+      "desc": "探索命盘与人生"
+    },
+    "timeline": {
+      "title": "Koolo Timeline",
+      "desc": "穿越不同人生阶段"
+    },
+    "town": {
+      "title": "Koolo Town",
+      "desc": "走进朋友生活小镇"
+    },
+    "magic": {
+      "title": "Koolo Magic",
+      "desc": "用声音创造魔法世界"
+    },
+    "research": {
+      "title": "AI 研究",
+      "desc": "阅读最新研究情报"
+    },
+    "records": {
+      "title": "个人纪录",
+      "desc": "查看学习与收藏"
+    },
+    "settings": {
+      "title": "设置",
+      "desc": "管理语言、AI 与隐私"
+    },
+    "friendMemory": {
+      "title": "朋友记忆",
+      "desc": "管理对话记忆"
+    },
+    "courses": {
+      "title": "情境课程",
+      "desc": "旅游、生活与工作对话"
+    },
+    "vocabulary": {
+      "title": "单字练习",
+      "desc": "累积实用词汇"
+    },
+    "pronunciation": {
+      "title": "发音训练",
+      "desc": "改善口语与发音"
+    },
+    "textbook": {
+      "title": "拍教材学习",
+      "desc": "用自己的课本练习"
+    },
+    "phrasebook": {
+      "title": "实用词组",
+      "desc": "学习常用句型"
+    },
+    "reading": {
+      "title": "阅读陪读",
+      "desc": "读文章与故事"
+    },
+    "gomoku": {
+      "title": "五子棋",
+      "desc": "和 AI 下棋"
+    },
+    "onea2b": {
+      "title": "1A2B 猜数字",
+      "desc": "逻辑推理挑战"
+    },
+    "connect4": {
+      "title": "四子棋",
+      "desc": "策略对战"
+    },
+    "reversi": {
+      "title": "黑白棋",
+      "desc": "翻转棋局"
+    },
+    "numberBomb": {
+      "title": "终极密码",
+      "desc": "猜出秘密数字"
+    },
+    "memoryGame": {
+      "title": "翻牌记忆",
+      "desc": "训练观察与记忆"
+    },
+    "reports": {
+      "title": "学习报告",
+      "desc": "查看练习成果"
+    },
+    "personalMemory": {
+      "title": "个人记忆",
+      "desc": "管理学习记忆"
+    },
+    "myStories": {
+      "title": "我的故事",
+      "desc": "个人作品与收藏"
+    },
+    "fortuneHistory": {
+      "title": "我的命书",
+      "desc": "查看已购买的命书与制作进度"
+    },
+    "feedback": {
+      "title": "意见回馈",
+      "desc": "回报问题或分享新点子"
+    }
+  },
+  "featureCount": "个功能"
+}
