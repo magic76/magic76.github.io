@@ -215,6 +215,7 @@ export async function labPost(ctx){
     if(earlierProgress&&(earlierProgress.version!==version||JSON.stringify(earlierProgress.facts)!==JSON.stringify(facts)))
      return reply({error:"CHART_MISMATCH"},409);
     progressSource=earlier?.content_json||progressSeed;
+    if(book28&&background&&earlierProgress)return advanceLabReport(a,ctx,String(earlier.id),true);
    }
    // A failed attempt may be explicitly retried with the SAME request ID.
    // Conditional update is atomic: concurrent requests cannot run two Gemini

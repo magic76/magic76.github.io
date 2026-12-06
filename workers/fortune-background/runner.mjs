@@ -11,7 +11,7 @@ const scope="EXISTS (SELECT 1 FROM koolo_billing_orders o WHERE o.id=koolo_fortu
 // The per-batch lease remains the final protection against duplicate provider calls.
 const eligible="(COALESCE(json_extract(content_json,'$.backgroundRun'),'')='' OR updated_at<=?) AND COALESCE(json_extract(content_json,'$.lease.until'),0)<=?";
 export async function pendingBooks(db,start,now,limit=3,runId=""){
- const sql="SELECT kind,id,user_id,content_json FROM ("+
+ const sql="SELECT kind,id,user_id"+(runId?",content_json":"")+" FROM ("+
   "SELECT 'paid' AS kind,r.id,r.user_id,r.content_json,r.updated_at,o.paid_at AS queued_at FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id WHERE r.status='generating' AND o.status='paid' AND o.provider='newebpay' AND o.product_kind='fortune_report' AND o.product_id IN ("+marks(PAID_BOOK_SKUS)+") AND r.version IN ("+marks(PAID_BACKGROUND_VERSIONS)+") AND MAX(r.updated_at,o.paid_at)>=? UNION ALL "+
   "SELECT 'lab' AS kind,id,user_id,content_json,updated_at,created_at AS queued_at FROM koolo_fortune_lab_reports WHERE status='generating' AND updated_at>=? AND CASE WHEN json_valid(content_json) THEN json_extract(content_json,'$.version') END IN ("+marks(LAB_BOOK28_PROGRESS_VERSIONS)+")) "+
   "WHERE CASE WHEN json_valid(content_json) THEN ("+eligible+(runId?" OR json_extract(content_json,'$.backgroundRun')=?":"")+") ELSE 0 END ORDER BY "+(runId?"CASE WHEN json_extract(content_json,'$.backgroundRun')=? THEN 0 ELSE 1 END,":"")+"queued_at,id LIMIT ?";

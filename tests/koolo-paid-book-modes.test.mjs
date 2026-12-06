@@ -356,3 +356,16 @@ test("background paid Tarot repairs only a rejected chapter, preserves accepted 
  const stored=JSON.parse(sql.prepare("SELECT content_json FROM koolo_fortune_reports WHERE id=?").get(id).content_json);
  assert.equal(stored.chapters.t01,chapterText("tarot","t01"));assert.equal(stored.chapters.t02,chapterText("tarot","t02"));assert.equal(stored.chapters.t03,chapterText("tarot","t03"));sql.close();
 });
+
+test("paid resume removes a failed workflow claim but fences the obsolete instance without Gemini",async()=>{
+ const {sql,db}=setup(),id=await insertPending({sql,db,sku:TAROT_PAID_BOOK_SKU,mode:"tarot",facts:tarotFacts()});
+ const e={KOOLO_FORTUNE_BACKGROUND_START_SEC:String(Math.floor(Date.now()/1000)-100),KOOLO_PAID_GEMINI_KEY:"paid-fixture-key"};
+ const original=JSON.parse(sql.prepare("SELECT content_json FROM koolo_fortune_reports WHERE id=?").get(id).content_json);
+ const saved={...original,chapters:{t01:chapterText("tarot","t01")},backgroundRun:"old-slot"};
+ sql.prepare("UPDATE koolo_fortune_reports SET status='failed',content_json=? WHERE id=?").run(JSON.stringify(saved),id);
+ const queued=await queuePaidBook({db,userId:"u1",reportId:id,env:e});assert.equal(queued.background,true);assert.equal(queued.progress.completed,1);
+ const after=JSON.parse(sql.prepare("SELECT content_json FROM koolo_fortune_reports WHERE id=?").get(id).content_json);
+ assert.equal(after.backgroundRun,undefined);assert.deepEqual(after.chapters,saved.chapters);
+ let calls=0;const stale=await advancePaidBook({db,userId:"u1",reportId:id,env:e,background:true,backgroundRunId:"old-slot",fetcher:async()=>{calls++;throw Error("must not call Gemini")}});
+ assert.equal(stale.status,"not_found");assert.equal(calls,0);sql.close();
+});
