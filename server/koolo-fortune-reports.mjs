@@ -2,6 +2,7 @@ import {
  advancePaidBook,PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,paidBookProgress,
  paidBookPartsForMode,paidBookPartTitle,isAcceptanceBookSku
 } from "./koolo-paid-book.mjs";
+import {normalizePaidModeBookFacts} from "./koolo-fortune-lab-core.mjs";
 import {productOrderNo} from "./koolo-newebpay-orders.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 /** Paid report bookshelf and explicitly requested chapter generation. */
@@ -49,7 +50,16 @@ export function safeReportContent(raw,version,mode){
   if(paid&&(part.title!==paidBookPartTitle(expectedMode,parts[index])||part.body.trim().length<150||part.body.trim().length>280))return null;
   sections.push({title:part.title,body:part.body});
  }
- return {sections};
+ // Older immutable snapshots have no chart facts. Do not infer placements from generated prose.
+ const f=expectedMode==="tarot"||expectedMode==="vedic"?normalizePaidModeBookFacts(value.facts,expectedMode):null;
+ const visualFacts=f?.mode==="tarot"?{
+  lifePathNumber:f.lifePathNumber,personalityCardNumber:f.personalityCardNumber,personalityCardName:f.personalityCardName,
+  soulCardNumber:f.soulCardNumber,soulCardName:f.soulCardName,personalYear:f.personalYear,personalYearCardName:f.personalYearCardName
+ }:f?.mode==="vedic"?{
+  planets:f.planets.map(({name,sign,house,retrograde})=>({name,sign,house,retrograde})),
+  houses:f.houses.map(({house,sign})=>({house,sign}))
+ }:null;
+ return {sections,...(visualFacts?{visualFacts}:{})};
 }
 export async function listFortuneReports(context){
  const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
@@ -86,7 +96,7 @@ export async function readFortuneReport(context){
   writePaidEvent(context.env,"fortune_paid_reader_opened",{mode:String(report.mode),amountTwd:Number(report.amount_twd)||0,orderId:String(report.order_id),adminTest:isAcceptanceBookSku(String(report.product_id))});
   return response({report:{id:String(report.id),mode:String(report.mode),title:String(report.title),
    version:String(report.version),createdAt:Number(report.created_at),amountTwd:Number(report.amount_twd)||0,
-   orderNo:safeOrderNo(report.order_id),adminTest:isAcceptanceBookSku(String(report.product_id)),sections:content.sections}});
+   orderNo:safeOrderNo(report.order_id),adminTest:isAcceptanceBookSku(String(report.product_id)),sections:content.sections,...(content.visualFacts?{visualFacts:content.visualFacts}:{})}});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
 // Existing report URL, explicit POST only. No request-supplied facts or product ID.

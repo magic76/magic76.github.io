@@ -3,10 +3,11 @@ import {useEffect,useRef,useState} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./purchasedReports.css";
+import {chapterVisuals,localizeVedic} from "../../../assets/js/fortune-book-visuals.js";
 
 type BookProgress={completed:number;total:number;busy:boolean};
 type ReportItem={id:string;mode:"bazi"|"tarot"|"vedic";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;amountTwd?:number;orderNo?:string;progress?:BookProgress};
-type ReportDetail={id:string;mode:"bazi"|"tarot"|"vedic";title:string;version:string;createdAt:number;amountTwd?:number;orderNo?:string;adminTest?:boolean;sections:{title:string;body:string}[]};
+type ReportDetail={id:string;mode:"bazi"|"tarot"|"vedic";title:string;version:string;createdAt:number;amountTwd?:number;orderNo?:string;adminTest?:boolean;sections:{title:string;body:string}[];visualFacts?:unknown};
 type LoadState="loading"|"ready"|"login"|"unavailable"|"error";
 const dateLabel=(seconds:number,zh:boolean)=>Number.isFinite(seconds)&&seconds>0?
  new Date(seconds*1000).toLocaleDateString(zh?"zh-TW":"en-US"):"";
@@ -97,6 +98,15 @@ export function FortunePurchasedReportsPage(){
   </section>)}
  </main>;
 }
+function PaidChapterVisuals({mode,index,title,body,facts}:{mode:ReportItem["mode"];index:number;title:string;body:string;facts:unknown}){
+ const host=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  const element=host.current;if(!element)return;
+  element.replaceChildren(chapterVisuals(document,{mode,index,title,body,facts}));
+  return()=>element.replaceChildren();
+ },[mode,index,title,body,facts]);
+ return <div ref={host}/>;
+}
 export function FortunePurchasedReportDetailPage(){
  const {reportId}=useParams();const {i18n}=useTranslation();
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
@@ -143,18 +153,18 @@ export function FortunePurchasedReportDetailPage(){
    return <article className={"fortune-purchases-document"+(bazi?" is-book28":"")+(modeBook?" is-mode-book":"")}>
     {modeBook?<header className="fortune-book-cover">
      <div className="fortune-book-cover-top"><span>KOOLO FORTUNE</span><span>PERSONAL EDITION</span></div>
-     <div className="fortune-book-cover-mark" aria-hidden="true">✦</div>
+     <div className="fortune-book-cover-mark" aria-hidden="true">{report.mode==="tarot"?"◇":"✺"}</div>
      <span className="fortune-book-cover-kicker">{label}</span>
      <h1>{report.title}</h1>
      <p>{copy("為你整理的命盤觀察與人生主題","A personal reading of your chart and life themes")}</p>
      <small>{dateLabel(report.createdAt,zh)}{report.orderNo?" · "+report.orderNo:""}</small>
     </header>:<header className="hero"><span className="kicker hero-context">{label} · {dateLabel(report.createdAt,zh)}</span><h1>{report.title}</h1></header>}
-    {(bazi||modeBook)&&<nav className="fortune-book-contents" aria-label={copy("目錄","Contents")}><h2>{copy("目錄","Contents")}</h2><ol>{report.sections.map((section,i)=><li key={i}><a href={"#book-chapter-"+i}>{section.title}</a></li>)}</ol></nav>}
+    {(bazi||modeBook)&&<nav className="fortune-book-contents" aria-label={copy("目錄","Contents")}><h2>{copy("目錄","Contents")}</h2><ol>{report.sections.map((section,i)=><li key={i}><a href={"#book-chapter-"+i}>{section.title}</a></li>)}{modeBook&&<li><a href="#book-back-cover">{copy("封底","Back cover")}</a></li>}</ol></nav>}
     {report.sections.map((section,i)=><section id={"book-chapter-"+i} className="panel section fortune-purchases-section" key={i}>
-     <h2>{section.title}</h2><p>{section.body}</p>
+     <h2>{section.title}</h2>{modeBook&&<PaidChapterVisuals mode={report.mode} index={i} title={section.title} body={report.mode==="vedic"?localizeVedic(section.body):section.body} facts={report.visualFacts}/>}<p>{report.mode==="vedic"?localizeVedic(section.body):section.body}</p>
     </section>)}
-    {modeBook?<footer className="fortune-book-back-cover">
-     <div className="fortune-book-back-mark" aria-hidden="true">✦</div>
+    {modeBook?<footer id="book-back-cover" className="fortune-book-back-cover">
+     <div className="fortune-book-back-mark" aria-hidden="true">{report.mode==="tarot"?"◇":"✺"}</div>
      <span>KOOLO FORTUNE</span>
      <h2>{copy("命盤提供線索，生活給出答案","A chart offers clues. Life gives the answers.")}</h2>
      <p>{copy("每一段經歷，都讓你更靠近自己想成為的模樣。","Every experience brings you closer to the person you choose to become.")}</p>

@@ -188,7 +188,8 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch}){
    return outcome("failed",released);
   }
   const released={...progress,lease:null};
-  const final=snapshot(done?{sections}:released);
+  // Preserve the already-normalized derived facts for chart rendering in completed mode books.
+  const final=snapshot(done?{sections,facts:released.facts}:released);
   if((await save(done?"ready":"generating",final,progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
   if(done){
    writePaidEvent(env,"fortune_paid_generation_completed",analytics);
