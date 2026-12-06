@@ -6,11 +6,10 @@ import {ensureFortuneServices} from "../lib/runtime";
 import {useClientReady} from "../lib/useClientReady";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {buildDailyCard,dailyProfileHash,localDateKey,type DailyKind} from "./dailyCard";
-import {DAILY_COPY_REVISION,readCachedDaily,readDailyKindChoice,resolveDailyKind,saveDailyKind,saveCachedDaily,readDailyCompletionStreak,isDailyCompleted,completeDailyExploration,recentDailyExplorations} from "./dailyStore";
-import {FortuneReturnTomorrow} from "./FortuneReturnTomorrow";
+import {DAILY_COPY_REVISION,readCachedDaily,readDailyKindChoice,resolveDailyKind,saveDailyKind,saveCachedDaily} from "./dailyStore";
 import {rememberDailyView} from "../pages/dailyReturn";
 
-import {readDailyProfiles,chooseDailyProfile,dailyProfileLabel,DAILY_PROFILE_EVENT} from "./dailyProfileSelection";
+import {readDailyProfiles,chooseDailyProfile,dailyProfileName,DAILY_PROFILE_EVENT} from "./dailyProfileSelection";
 import type {FortuneProfile} from "./types";
 import "./dailyCard.css";
 
@@ -51,9 +50,7 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
  });
  const [engineReady,setEngineReady]=useState(false);
  const [loadFailure,setLoadFailure]=useState(false);
- const [streak,setStreak]=useState(()=>readDailyCompletionStreak());
  const [refresh,setRefresh]=useState(0);
- const [completed,setCompleted]=useState(false);
  const profileHash=useMemo(()=>profile?dailyProfileHash(profile):"",[profile]);
  const kind:DailyKind=selected==="bazi"&&profile?.birthTime?"bazi":"numerology";
  const locale=i18n.resolvedLanguage||i18n.language;
@@ -84,10 +81,6 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
   return result;
  },[clientReady,ready,profileHash,profile,kind,date,locale,engineReady,refresh]);
  useEffect(()=>{if(card&&!("status" in card))rememberDailyView(date);},[card,date]);
- useEffect(()=>{
-  setCompleted(Boolean(profileHash&&isDailyCompleted(date,kind,profileHash)));
-  setStreak(readDailyCompletionStreak());
- },[date,kind,profileHash]);
  if(!clientReady||!ready)return <section className="fortune-daily panel" aria-busy="true"><p>{t("loading")}</p></section>;
  if(!profile?.birthDate)return <section className="fortune-daily panel">
   <span className="kicker">Koolo FORTUNE · {t("today")}</span><h2>{t("emptyTitle")}</h2>
@@ -102,17 +95,11 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
  }
  const full=card&&!("status" in card)?card:null;
  const unavailable=card&&"status" in card?card:null;
- const days=profileHash?recentDailyExplorations(date,kind,profileHash):[];
- function finishToday(){
-  if(!full||completed)return;
-  setStreak(completeDailyExploration(date,kind,profileHash));
-  setCompleted(true);
- }
  return <section className="fortune-daily panel" aria-label={t("today")} data-daily-kind={kind}>
   <div className="fortune-daily-top">
    <div className="fortune-daily-identity">
     <span className="kicker">✦ {t("today")}</span>
-    <small><time dateTime={date}>{date}</time> · {dailyProfileLabel({hash:profileHash,profile,mode:kind==="bazi"?"bazi":"tarot"},locale,t(kind))}</small>
+    <small><time dateTime={date}>{date}</time> · {dailyProfileName(profileHash,t(kind))}</small>
    </div>
    <a href="#daily-profiles" className="text-button fortune-daily-manage" onClick={openDailyProfiles}>{t("profiles.title")}</a>
   </div>
@@ -127,25 +114,10 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
     <p>{full.theme}</p>
     <p><strong>{t("doLabel")}</strong> · {full.do[0]}</p>
     <p className="fortune-daily-help"><strong>{t("avoidLabel")}</strong> · {full.avoid}</p>
-    <button type="button" className="fortune-daily-reveal" disabled={completed} onClick={finishToday}>{completed?"✓ "+t("completed"):t("markComplete")}</button>
-   </div>
-   <details className="fortune-daily-details">
-    <summary>{t("moreDetails")}</summary>
-     <div className="fortune-daily-advice"><div><strong>{t("doLabel")}</strong><ul>{full.do.map((x,i)=><li key={i}>{x}</li>)}</ul></div><div><strong>{t("avoidLabel")}</strong><p>{full.avoid}</p></div></div>
-     <div className="fortune-daily-color"><span className="fortune-daily-swatch" style={{backgroundColor:full.luckyColor.hex}} aria-hidden="true"/><div><small>{t("luckyColor")}</small><strong>{full.luckyColor.name} · {full.luckyColor.element}</strong></div></div>
-     <details className="fortune-daily-basis"><summary>{t("basisLabel")}</summary><ul>{full.basis.map((x,i)=><li key={i}>{x}</li>)}</ul></details>
-     {/^zh/i.test(locale)&&full.almanac&&<div className="fortune-daily-almanac"><strong>{t("almanacLabel")}</strong><p>宜：{full.almanac.yi.join("、")||"—"}</p><p>忌：{full.almanac.ji.join("、")||"—"}</p>{full.almanac.chong&&<p>沖：{full.almanac.chong}</p>}</div>}
-     <p className="fortune-daily-note">{t("disclaimer")}</p>
+    <p className="fortune-daily-note"><small>{t("luckyColor")}</small><strong>{full.luckyColor.name} · {full.luckyColor.element}</strong></p>
+    <p className="fortune-daily-note">{t("disclaimer")}</p>
     {loadFailure&&<p role="alert" className="fortune-daily-help">{t("loadFailed")}</p>}
-    {streak.streak>0&&<p className="fortune-daily-streak">✦ {t("streak",{count:streak.streak})}</p>}
-    <div className="fortune-daily-week"><span>{t("recentDays")}</span>
-     <div className="fortune-daily-week-dots">{days.map(item=><span key={item.date} title={item.date} className={item.completed?"done":""} aria-label={item.date+" · "+t(item.completed?"completed":"notCompleted")}>{item.completed?"✦":"·"}</span>)}</div>
-    </div>
-    <FortuneReturnTomorrow card={full}/>
-    <div className="fortune-daily-actions">
-     <Link className="btn small" to={full.deepLink}>{t("fullReading")} <Arrow/></Link>
-    </div>
-   </details>
+   </div>
   </>:<p role="status" className="fortune-daily-help">{unavailable?t(unavailable.reason==="birthTime"?"timeRequired":unavailable.reason==="birthDate"?"addBirthday":"loadFailed"):t("loading")}</p>}
  </section>;
 }
