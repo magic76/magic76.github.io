@@ -42,7 +42,7 @@ function line(ctx:CanvasRenderingContext2D,x1:number,y1:number,x2:number,y2:numb
 }
 function wrap(ctx:CanvasRenderingContext2D,value:string,maxWidth:number):string[]{
  // Keep words together in space-delimited languages, while allowing CJK wrapping.
- const tokens=value.trim().replace(/\s+/g," ").match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|[^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+|\s+/gu)||[];
+ const tokens=value.trim().replace(/\s+/g," ").match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}][，。！？、；：…」』）】]*|[^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+|\s+/gu)||[];
  const out:string[]=[];let current="";
  for(const token of tokens){
   if(current&&ctx.measureText(current+token).width>maxWidth){out.push(current.trim());current=""}
@@ -51,7 +51,7 @@ function wrap(ctx:CanvasRenderingContext2D,value:string,maxWidth:number):string[
     if(current&&ctx.measureText(current+ch).width>maxWidth){out.push(current.trim());current=""}
     current+=ch;
    }
-  }else current+=current||token.trim()?token:"";
+  }else if(current||token.trim())current+=token;
  }
  if(current.trim())out.push(current.trim());
  return out;
@@ -68,6 +68,12 @@ function drawWrapped(ctx:CanvasRenderingContext2D,value:string,x:number,y:number
   const last=Array.from(lines[maxLines-1]);
   while(last.length&&ctx.measureText(last.join("")+"…").width>maxWidth)last.pop();
   lines[maxLines-1]=last.join("").trimEnd()+"…";
+ }
+ // Avoid an almost empty final line in the centered archetype description.
+ if(center&&lines.length===2){
+  const target=Math.min(maxWidth,Math.ceil(ctx.measureText(value.trim()).width/2)+size*2);
+  const balanced=wrap(ctx,value,target);
+  if(balanced.length===2)lines=balanced;
  }
  const first=center?y-(lines.length-1)*step/2:y;
  lines.forEach((t,i)=>ctx.fillText(t,x,first+i*step,maxWidth));
