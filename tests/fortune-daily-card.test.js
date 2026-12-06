@@ -94,7 +94,7 @@ test("D1 bazi equivalence with original ten god and branch relations",()=>{
  assert.equal(c.almanac.yi.length,3);
 });
 
-test("D5 almanac only in zh locale, no non-zh UI almanac",()=>{
+test("D5 almanac data remains localized but compact card omits almanac detail",()=>{
  const zh=getCard(onDate("bazi","2026-10-27",profile,{bazi,lunar:fakeSolar,lang:"zh-TW"}));
  assert.ok(zh.almanac);assert.deepEqual(Array.from(zh.almanac.yi),["造車器","出貨財","開倉"]);
  assert.deepEqual(Array.from(zh.almanac.ji),["動土","納財","修門"]);
@@ -106,7 +106,7 @@ test("D5 almanac only in zh locale, no non-zh UI almanac",()=>{
   assert.match(c.basis[0],/Bing-Wu/);
  }
  const ui=read("web-spa/src/fortune/FortuneDailyCard.tsx");
- assert.match(ui,/\/\^zh\/i\.test\(locale\)&&full\.almanac/);
+ assert.doesNotMatch(ui,/full\.almanac|fortune-daily-almanac|t\("almanacLabel"\)/);
 });
 
 test("D5b optional almanac keeps zh personal theme without Solar but preserves strict Fortune default",()=>{
@@ -205,7 +205,7 @@ test("D8 eleven complete locale catalogs with three variants per bazi category",
  assert.doesNotMatch(index,/namespaceNames=\[[^\]]*fortuneDaily/);
 });
 
-test("D9 daily discovery is a real daily action, not an automatic page-view streak",()=>{
+test("D9 legacy completion data remains readable but the card never creates tasks or streaks",()=>{
  memory.clear();
  const hash=pure.dailyProfileHash(profile);
  assert.equal(store.readDailyCompletionStreak().streak,0);
@@ -216,9 +216,7 @@ test("D9 daily discovery is a real daily action, not an automatic page-view stre
  assert.equal(store.recentDailyExplorations("2026-11-08","numerology",hash).at(-1).completed,true);
  assert.equal(store.recentDailyExplorations("2026-11-08","bazi",hash).at(-1).completed,false);
  const ui=read("web-spa/src/fortune/FortuneDailyCard.tsx");
- assert.match(ui,/onClick=\{finishToday\}/);
- assert.match(ui,/disabled=\{completed\}/);
- assert.match(ui,/completeDailyExploration\(date,kind,profileHash\)/);
+ assert.doesNotMatch(ui,/finishToday|setCompleted|completeDailyExploration|readDailyCompletionStreak|recentDailyExplorations|isDailyCompleted/);
  assert.doesNotMatch(ui,/markDailySeen\(date\)/);
 });
 test("D10 compact daily card and illustrated share respect assets and accessibility",()=>{
@@ -226,8 +224,9 @@ test("D10 compact daily card and illustrated share respect assets and accessibil
  const ui=read("web-spa/src/fortune/FortuneDailyCard.tsx");
  assert.doesNotMatch(ui,/fortune-daily-flipper|fortune-daily-face|setRevealed/);
  assert.match(ui,/className="fortune-daily-summary">[\s\S]*?\{full\.headline\}[\s\S]*?\{full\.theme\}[\s\S]*?\{full\.do\[0\]\}[\s\S]*?\{full\.avoid\}/);
- assert.match(css,/\.fortune-daily-reveal\{[^}]*min-height:44px/);
- assert.match(css,/\.fortune-daily-reveal:focus-visible/);
+ assert.doesNotMatch(ui,/fortune-daily-reveal|fortune-daily-details|<details|FortuneReturnTomorrow/);
+ assert.doesNotMatch(css,/\.fortune-daily-reveal|\.fortune-daily-details|\.fortune-daily-week/);
+ assert.match(ui,/t\("disclaimer"\)/);
  const artPattern=/^\/fortune\/daily\/art\/daily-(peers|resources|expression|responsibility|learning)-([123])\.webp$/;
  const num=getCard(onDate("numerology","2026-11-08"));
  const baziCard=getCard(onDate("bazi","2026-11-08",profile,{bazi,lunar:fakeSolar}));
@@ -330,7 +329,7 @@ test("D11 direct Fortune URL keeps stable hooks across lazy locale and saved cha
  for(const hook of hooks){
   assert.ok(hook.index<firstReturn,"Hook "+hook[0]+" must not be conditional on namespace/profile readiness");
  }
- assert.match(component,/setCompleted\(Boolean\(profileHash&&isDailyCompleted\(date,kind,profileHash\)\)\)/,"completion tracks selected day and chart");
+ assert.doesNotMatch(component,/setCompleted|completeDailyExploration/);
  const home=read("web-spa/src/fortune/HomePage.tsx");
  assert.match(home,/<FortuneDailyCard chartHash=\{chartHash\}\/>/,"saved chart must open a prominent, matching daily card");
  assert.match(home,/!hasDaily&&<details className="fortune-journey-daily">/,
@@ -343,7 +342,8 @@ test("D12 daily fortune is local-only, even for old Zoe deep links, while chart 
  assert.doesNotMatch(source,/FortuneZoeReading|generateDailyAi|generateGeminiReading|geminiKey|CrewAI|aiText|readCachedDaily\([^)]*\)\?\.ai|searchParams\.get\("zoe"\)|\/friend\/live/);
  assert.match(source,/buildDailyCard\(\{kind,profile,localDate:date,lang:locale\}\)/);
  assert.match(source,/const full=card&&!"?\("status" in card\)\?card:null/);
- assert.match(source,/<details className="fortune-daily-details">[\s\S]*?<FortuneReturnTomorrow card=\{full\}\/>[\s\S]*?to=\{full\.deepLink\}[\s\S]*?<\/details>/);
+ assert.doesNotMatch(source,/<details|FortuneReturnTomorrow|full\.deepLink/);
+ assert.match(source,/rememberDailyView\(date\)/);
  assert.doesNotMatch(home,/chatHref|dailyQuote\.chatRead|&zoe=1/);
  assert.match(home,/fortuneHref=isPersonal\?"\/fortune\?daily=1&chart="\+personal!\.hash\+"&kind="\+personal!\.kind/);
 });
@@ -401,12 +401,12 @@ test("local fortune copy composition produces at least 150 distinct full-card co
  assert.ok(variants.size>=150,"Expected at least 150 distinct complete copy combinations, got "+variants.size);
 });
 
-test("daily summary grows with its content and extra actions are collapsed",()=>{
+test("daily summary grows with content without task or detail actions",()=>{
  const css=read("web-spa/src/fortune/dailyCard.css");
  const ui=read("web-spa/src/fortune/FortuneDailyCard.tsx");
  assert.match(css,/\.fortune-daily-summary\{[^}]*display:grid[^}]*min-width:0/);
  assert.doesNotMatch(css,/\.fortune-daily-summary\{[^}]*\bheight:\d/);
  assert.match(css,/\.fortune-daily-summary h2\{[^}]*overflow-wrap:anywhere/);
- assert.match(css,/\.fortune-daily-details>summary\{[^}]*min-height:44px/);
- assert.match(ui,/<details className="fortune-daily-details">/);
+ assert.doesNotMatch(ui,/<details|fortune-daily-reveal|fortune-daily-week/);
+ assert.match(ui,/dailyProfileName\(profileHash,t\(kind\)\)/);
 });

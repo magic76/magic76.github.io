@@ -44,7 +44,7 @@ test("#36 daily card records only a rendered full card; homepage remains SSG-saf
  assert.match(home,/visibilitychange/);
  assert.doesNotMatch(home,/import .*fortune\/(?:dailyCard|dailyStore)|import .*CrewInstallEntry/);
  assert.doesNotMatch(home,/useState\(\(\)=>hasNewDailyFortune/);
- assert.match(card,/<details className="fortune-daily-details">[\s\S]*?<FortuneReturnTomorrow card=\{full\}\/>[\s\S]*?<\/details>/);
+ assert.doesNotMatch(card,/<details|FortuneReturnTomorrow|completeDailyExploration/);
  assert.doesNotMatch(card,/FortuneZoeReading|searchParams\.get\("zoe"\)/);
  assert.match(read("web-spa/src/fortune/FortuneZoeReading.tsx"),/<FortuneReturnTomorrow card=\{card\}\/\>/);
 });

@@ -6,7 +6,6 @@
 .fortune-daily-top small{display:block;margin-top:4px;font-size:12px;line-height:1.4;color:var(--muted,#68636a);overflow-wrap:anywhere}
 .fortune-daily-manage{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:0 4px;font-size:12px;text-align:end;white-space:normal}
 .fortune-daily-manage:focus-visible{outline:3px solid #6d58b2;outline-offset:2px}
-.fortune-daily-streak{font-size:13px;background:#fff;border:1px solid #e4ddee;padding:7px 11px;border-radius:999px}
 .fortune-daily-kind{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .fortune-daily-kind button{border:1px solid #dcd5eb;border-radius:999px;padding:8px 20px;min-height:44px;background:white;color:#484053;cursor:pointer}
 .fortune-daily-kind button.active{background:#514269;color:white;border-color:#514269}
@@ -32,17 +31,10 @@
 
 /* Compact daily card: no flip animation, nested hero or AI prompt. */
 .fortune-daily{color:#28213e;background:linear-gradient(135deg,#fff8ed,#f4efff)}
-.fortune-daily-summary{display:grid;gap:6px;min-width:0;padding:12px 0}
+.fortune-daily-summary{display:grid;gap:6px;min-width:0;padding:10px 0 0}
 .fortune-daily-summary h2{font-size:clamp(17px,4.5vw,22px);line-height:1.35;margin:0;overflow-wrap:anywhere}
 .fortune-daily-summary p{margin:0;line-height:1.55}
-.fortune-daily-reveal{justify-self:start;min-height:44px;max-width:100%;border:1px solid #766095;border-radius:10px;background:#fff;color:#514269;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
-.fortune-daily-reveal:disabled{background:#e8dfef;color:#655277;cursor:default}
-.fortune-daily-reveal:focus-visible,.fortune-daily-details>summary:focus-visible{outline:3px solid #6d58b2;outline-offset:3px}
-.fortune-daily-week{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:13px;color:#63566f;font-size:13px}
-.fortune-daily-week-dots{display:flex;gap:7px}.fortune-daily-week-dots span{width:26px;height:26px;border-radius:50%;border:1px solid #dfd1e9;background:white;color:#baafc8;display:grid;place-items:center;font-size:21px}
-.fortune-daily-week-dots span.done{background:#685091;color:#fff;border-color:#685091;font-size:15px}
-.fortune-daily-details{border-top:1px solid #e1d5e8;padding-top:10px}.fortune-daily-details>summary{cursor:pointer;font-weight:700;min-height:44px}
-.fortune-daily-details .fortune-daily-advice{margin-top:11px}
+.fortune-daily-summary .fortune-daily-note small{font-size:inherit;margin-inline-end:6px}
 
 /* A quiet, accessible continuation next to the just-created chart. */
 .fortune-daily-setup-hint{font-size:13px;line-height:1.5;color:#5a476d;margin:0 0 12px}
