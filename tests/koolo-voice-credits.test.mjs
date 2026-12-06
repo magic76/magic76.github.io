@@ -100,3 +100,23 @@ test("read-only wallet foundation includes shared orders and an idempotent signe
  assert.match(read("web-spa/src/App.tsx"),/path="\/me\/voice-credits"/);
  assert.match(read("web-spa/src/pages/MyAccountGroups.tsx"),/to="\/me\/voice-credits"/);
 });
+
+
+test("admin purchase preview is gated by account and admin display access, and cannot initiate payment",()=>{
+ const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+ const page=read("web-spa/src/pages/VoiceCreditsPage.tsx");
+ assert.match(page,/useState\(false\),\[showLab/);
+ assert.match(page,/fetchAdminDisplayAccess\(\)\.then\(allowed=>\{if\(active\)setAdmin\(allowed\)\}\)/);
+ const ready=page.indexOf('{state==="ready"&&wallet&&<>');
+ const start=page.indexOf('{admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase"');
+ const end=page.indexOf("</section>}",start);
+ assert.ok(ready>=0&&start>ready&&end>start&&end<page.indexOf("</>}",ready));
+ const preview=page.slice(start,end);
+ assert.match(preview,/5 分鐘/);assert.match(preview,/NT\$10/);
+ assert.match(preview,/NT\$99／50 分鐘/);
+ assert.match(preview,/<button type="button" className="btn" disabled aria-describedby="voice-purchase-pending">/);
+ assert.match(preview,/不會建立訂單或扣款/);
+ assert.doesNotMatch(preview,/onClick|<form|href=|fetch\(/);
+ assert.match(read("server/koolo-newebpay-orders.mjs"),/id:"voice-5min-admin-test-v1"[^\n]*amountTwd:10,creditSeconds:300/);
+ assert.match(read("server/koolo-voice-credits.mjs"),/topupsEnabled:false,paidVoiceEnabled:false/);
+});
