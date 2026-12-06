@@ -31,7 +31,7 @@ test("all eleven locales provide complete, meaningful challenge and two sourced 
  assert.equal(i18n.assertFortuneCopyComplete(),true);
  for(const locale of ["zh-TW","en","ja","es","pt-BR","id","fr","de","ko","vi","th"]){
   const labels=i18n.fortuneCopy(locale);
-  assert.ok(labels.question&&labels.mine&&labels.copyInvite&&labels.download);
+  assert.ok(labels.question&&labels.mine&&labels.copyInvite&&labels.download&&labels.free&&labels.freeNoLogin&&labels.myCharacter&&labels.shareShort);
   for(const [mode,result,id] of examples){
    const card=model.buildFortuneCardModel(mode,result,locale);
    assert.equal(card.id,id);
@@ -136,18 +136,19 @@ test("shared renderer produces 1080x1350 illustrated collectible with no birth f
   assert.ok(image[3]>=990&&image[4]>=550,"hero art is enlarged without distortion");
   assert.ok(Math.abs(image[3]/image[4]-1536/864)<0.001);
   assert.ok(image[1]>=40&&image[2]>=84&&image[1]+image[3]<=1040.001&&image[2]+image[4]<=646.001);
-  const footer=env.calls.filter(x=>x[0]==="text"&&x[3]===1282);
+  const footer=env.calls.filter(x=>x[0]==="text"&&x[3]===1245);
   assert.equal(footer.length,1);
   assert.equal(footer[0][2],540);
   assert.equal(footer[0][5],"center");
   assert.ok(footer[0][4]<=930,"CTA stays inside the frame");
   assert.ok(footer[0][1].includes("koolo.app/fortune"));
   assert.ok(env.calls.some(x=>x[1]==="Koolo FORTUNE"));
-  assert.ok(env.calls.some(x=>x[1]===card.title&&x[3]===771&&x[5]==="center"));
-  assert.ok(env.calls.some(x=>x[1]==="行動線索"&&x[2]===72&&x[3]===962));
-  assert.ok(env.calls.some(x=>x[1]==="成長提醒"&&x[2]===588&&x[3]===962));
+  assert.ok(env.calls.some(x=>x[1]===card.title&&x[3]===845&&x[5]==="center"));
+  assert.ok(env.calls.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===913&&x[5]==="center"));
+  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").free&&x[3]===1170));
+  assert.ok(!env.calls.some(x=>x[0]==="text"&&[card.tagline,card.identity?.behavior,card.identity?.tension,"行動線索","成長提醒"].includes(x[1])),"private interpretation stays in the report, not the social image");
   assert.ok(!env.calls.some(x=>x[0]==="text"&&/2026|命格輪廓/.test(String(x[1]))),"timeless card has no generation date or redundant heading");
-  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").question&&x[3]===1240));
+  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").question&&x[3]===1102));
   assert.ok(!env.calls.some(x=>/你遇到事情是先衝|換你測測看/.test(String(x[1]))),"long invitation belongs in the copied post, not the PNG");
   assert.ok(!env.calls.some(x=>/命盤重點|birthDate|1985-07-06/.test(String(x[1]))));
   env.calls.length=0;
@@ -172,13 +173,13 @@ test("premium layout fits all supported locales and uses five distinct BaZi elem
    render(card,null,new Date("2026-11-08"),locale);
    const texts=env.calls.filter(x=>x[0]==="text");
    assert.ok(texts.some(x=>x[1]===card.title),locale);
-   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).question&&x[3]===1240),locale);
-   assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"&&x[3]===1282),locale);
-   for(const x of [72,588]){
-    const column=texts.filter(t=>t[2]===x&&t[3]>=1009&&t[3]<=1161);
-    assert.ok(column.length>=1&&column.length<=5,locale);
-    assert.ok(column.every(t=>t[4]===420&&t[5]==="left"&&parseInt(t[6].split(" ")[1])>=25),locale);
-   }
+   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).question&&x[3]===1102),locale);
+   assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"&&x[3]===1245),locale);
+   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).free&&x[3]===1170),locale);
+   assert.ok(texts.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===913),locale);
+   assert.ok(texts.length<=9,locale+": keep the share image focused on the character and invitation");
+   assert.ok(texts.every(x=>x[5]==="center"),locale+": share content is consistently centered");
+   assert.ok(!texts.some(x=>[card.tagline,card.identity?.behavior,card.identity?.tension].includes(x[1])&&!card.chips.includes(x[1])&&x[1]!==card.title),locale);
    for(const [,value,x,y,maxWidth,align] of texts){
     assert.ok(y>=48&&y<=1290,locale+": "+value);
     if(maxWidth){
@@ -233,7 +234,21 @@ test("reading flow and manual share preview remain connected without automatic r
  const home=read(fortune("HomePage.tsx"));
  assert.match(reading,/fortune-collectible-hero/);
  assert.doesNotMatch(reading,/fortune-collectible-date|formatFortuneShareDate/);
- assert.match(reading,/<\/div>\s*<FortuneIdentityCard reading=\{reading!\} onContinue=\{goDeep\} compact\/>/);
+ assert.match(reading,/<details className="fortune-reading-extra"><summary>\{labels\.deep\}<\/summary><div className="fortune-reading-extra-body"><FortuneIdentityCard reading=\{reading!\} onContinue=\{goDeep\} compact\/>/);
+ assert.equal((reading.match(/identityEntry=\{identityEntry\}/g)||[]).length,2);
+ const bazi=read(fortune("FortuneBaZiFreeSummary.tsx"));
+ const overview=read(fortune("ReadingOverview.tsx"));
+ assert.ok(bazi.indexOf('className="fortune-bazi-elements"')<bazi.indexOf("{identityEntry}")&&bazi.indexOf("{identityEntry}")<bazi.indexOf('className="fortune-bazi-free-grid"'));
+ assert.ok(overview.indexOf("<LocalChartDetails")<overview.indexOf("{identityEntry}")&&overview.indexOf("{identityEntry}")<overview.indexOf('className="fortune-reading-chapters"'));
+ const landing=read(fortune("FortuneInviteLanding.tsx"));
+ assert.match(landing,/to=\{fortuneInviteNextUrl\(invite\)\}/);
+ assert.match(landing,/\{labels\.free\} · \{model\.modeLabel\}/);
+ assert.match(landing,/\{labels\.freeNoLogin\}/);
+ assert.match(landing,/\.filter\(mode=>mode!==invite\.mode\)/);
+ assert.match(home,/\.freeNoLogin/);
+ const run=reading.slice(reading.indexOf("async function run()"),reading.indexOf("function ask("));
+ assert.match(run,/const result=calculate\(resolved\)/);
+ assert.doesNotMatch(run,/login|auth|geminiKey|fetch\(/i);
  assert.match(reading,/\{showInput&&<section className="hero">/,"generic top hero should not precede results");
  assert.match(reading,/fortune-deep-exploration/);
  assert.match(reading,/scrollIntoView/);

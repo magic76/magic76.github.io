@@ -74,21 +74,24 @@
 .fortune-invite-landing{--fortune-accent:#805331;--fortune-pale:#fff3e1;border:1px solid #dcccb9;border-radius:24px;background:linear-gradient(140deg,#fff7eb,#f7e6d5);color:#282331;padding:clamp(16px,3vw,28px);margin:12px 0 26px;min-width:0}
 .fortune-invite-tarot{--fortune-accent:#554093;--fortune-pale:#efeafb;background:linear-gradient(140deg,#f7f1ff,#e9e1ff)}
 .fortune-invite-vedic{--fortune-accent:#22577f;--fortune-pale:#e5f3fb;background:linear-gradient(140deg,#f0faff,#e1f0ff)}
-.fortune-collectible-hero{--fortune-accent:#805331;--fortune-pale:#fff3e1;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,24px);margin:8px 0 16px;min-width:0;color:var(--text,#282331)}
+.fortune-collectible-hero{--fortune-accent:#805331;--fortune-pale:#fff3e1;display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px;border:1px solid var(--line,#e7dff1);border-radius:14px;min-width:0;color:var(--text,#282331)}
 .fortune-collectible-hero.tarot{--fortune-accent:#554093;--fortune-pale:#efeafb}
 .fortune-collectible-hero.vedic{--fortune-accent:#22577f;--fortune-pale:#e5f3fb}
-.fortune-collectible-art,.fortune-invite-art{min-width:0;aspect-ratio:16/10;border-radius:18px;background:var(--fortune-pale);position:relative;overflow:hidden;display:grid;place-items:center}
+.fortune-collectible-art,.fortune-invite-art{min-width:0;background:var(--fortune-pale);position:relative;overflow:hidden;display:grid;place-items:center}
+.fortune-collectible-art{aspect-ratio:1;border-radius:10px}
+.fortune-invite-art{aspect-ratio:16/9;border-radius:14px}
 .fortune-collectible-art>img,.fortune-invite-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1}
-.fortune-collectible-fallback{font-size:clamp(50px,12vw,108px);color:var(--fortune-accent);opacity:.7}
-.fortune-collectible-copy{display:grid;align-content:center;gap:8px;min-width:0}
-.fortune-collectible-copy .fortune-identity-kicker{color:var(--muted,#655285)}
-.fortune-collectible-copy .fortune-identity-chips{gap:6px;margin:0}
-.fortune-collectible-copy .fortune-identity-chips span{min-height:0;padding:3px 10px;font-size:12px;border:0;background:var(--surface-alt,#f2eef7);color:var(--text,#54416b)}
-.fortune-collectible-copy .fortune-hero-share{justify-self:start;width:auto;max-width:100%;padding:8px 14px}
-.fortune-collectible-copy h2{color:var(--text,#292339)}
-.fortune-collectible-copy .fortune-collectible-tagline{color:var(--text,#484151);line-height:1.6}
-.fortune-collectible-copy h2,.fortune-invite-copy h1{margin:0;font-size:clamp(26px,4vw,43px);line-height:1.3;overflow-wrap:anywhere}
-.fortune-collectible-tagline,.fortune-invite-copy>p{color:#484151;font-size:clamp(14px,1.5vw,17px);line-height:1.75;margin:0;overflow-wrap:anywhere}
+.fortune-collectible-art>img{object-fit:cover}
+.fortune-collectible-fallback{font-size:28px;color:var(--fortune-accent)}
+.fortune-collectible-copy{display:grid;align-content:center;gap:3px;min-width:0}
+.fortune-collectible-copy .fortune-identity-kicker{color:var(--muted,#655285);font-size:11px}
+.fortune-collectible-copy .fortune-identity-chips{gap:4px;margin:0}
+.fortune-collectible-copy .fortune-identity-chips span{min-height:0;padding:0;font-size:12px;border:0;background:transparent;color:var(--muted,#54416b)}
+.fortune-collectible-copy .fortune-identity-chips span+span::before{content:"·";margin-right:4px}
+.fortune-collectible-hero .fortune-hero-share{justify-self:end;width:auto;max-width:100%;padding:8px 12px;overflow-wrap:anywhere}
+.fortune-collectible-copy h3{margin:0;color:var(--text,#292339);font-size:clamp(16px,2.4vw,20px);line-height:1.3;overflow-wrap:anywhere}
+.fortune-invite-copy h1{margin:0;font-size:clamp(26px,4vw,43px);line-height:1.3;overflow-wrap:anywhere}
+.fortune-invite-copy>p{color:#484151;font-size:clamp(14px,1.5vw,17px);line-height:1.65;margin:0;overflow-wrap:anywhere}
 .fortune-identity-chips{display:flex;flex-wrap:wrap;gap:9px;margin:7px 0}
 .fortune-identity-chips span{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:999px;background:#ffffffbc;color:#54416b;border:1px solid #cfc1de;font-size:13px;font-weight:700;max-width:100%;overflow-wrap:anywhere}
 .fortune-collectible-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
@@ -99,10 +102,14 @@
 .fortune-identity-art img{object-fit:contain}
 .fortune-invite-landing{margin:8px 0 24px}
 .fortune-invite-content{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,30px);align-items:center;margin-top:14px}
-.fortune-invite-copy{display:grid;gap:14px;min-width:0}
+.fortune-invite-copy{display:grid;gap:8px;min-width:0}
 .fortune-invite-copy h1{color:#292339}
 .fortune-invite-note{font-size:12px!important;color:#686072!important}
-.fortune-invite-primary{min-height:48px;justify-self:start;white-space:normal}
+.fortune-invite-primary{min-height:48px;justify-self:stretch;white-space:normal;text-align:center}
+.fortune-invite-question{margin:8px 0 0;font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+.fortune-invite-free{font-size:13px;color:#484151;text-align:center}
+.fortune-invite-copy .fortune-identity-chips{margin:0}
+.fortune-journey-free{font-size:12px;color:var(--muted,#655285)}
 .fortune-invite-alternatives{display:flex;flex-wrap:wrap;gap:12px}
 .fortune-invite-alternatives a{font-size:13px;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline}
 .fortune-share-dialog{width:min(660px,calc(100vw - 28px));max-width:660px;max-height:92dvh;margin:auto;border:0;border-radius:22px;padding:0;background:#f9f7fb;color:#292339;box-shadow:0 18px 80px #17102177;overflow:auto;overscroll-behavior:contain}
@@ -131,9 +138,10 @@
 .fortune-share-manual textarea{width:100%;resize:vertical;font-size:14px;padding:10px;border:1px solid #b7aac9;border-radius:10px;background:#fff;color:#242133}
 .fortune-share-dialog :is(button,a,textarea):focus-visible,.fortune-collectible-hero button:focus-visible,.fortune-invite-landing a:focus-visible{outline:3px solid #8465cd;outline-offset:3px}
 @media(max-width:720px){
- .fortune-collectible-hero,.fortune-invite-content{grid-template-columns:minmax(0,1fr)}
- .fortune-collectible-hero{gap:10px}
- .fortune-collectible-art,.fortune-invite-art{aspect-ratio:16/9}
+ .fortune-invite-content{grid-template-columns:minmax(0,1fr)}
+ .fortune-collectible-hero{grid-template-columns:64px minmax(0,1fr) minmax(0,auto);gap:8px}
+ .fortune-collectible-hero .fortune-hero-share{max-width:110px;padding:7px 9px}
+ .fortune-invite-content{gap:12px}
  .fortune-invite-primary,.fortune-collectible-actions .btn{width:100%}
  .fortune-collectible-actions{display:grid;grid-template-columns:1fr}
 }
@@ -147,9 +155,5 @@
 }
 @media(prefers-reduced-motion:reduce){.fortune-share-dialog,.fortune-collectible-hero,.fortune-invite-landing{animation:none;scroll-behavior:auto}}
 
-.fortune-result-page>.fortune-identity-compact{margin:0 0 16px;gap:8px}
-.fortune-result-page>.fortune-identity-compact .fortune-identity-more-content{padding:0;gap:8px}
-.fortune-result-page>.fortune-identity-compact .fortune-identity-facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:0}
-.fortune-result-page>.fortune-identity-compact .fortune-identity-facts>div{padding:10px 0;border-radius:0;background:transparent;border-top:1px solid var(--line,#e7dff1)}
-.fortune-result-page>.fortune-identity-compact .fortune-identity-facts :is(strong,p){color:var(--text,#302b3a)}
-.fortune-result-page>.fortune-identity-compact .fortune-identity-note{color:var(--muted,#686074)}
+
+@media(max-width:340px){.fortune-collectible-hero{grid-template-columns:50px minmax(0,1fr) minmax(0,auto);gap:6px;padding:8px}.fortune-collectible-hero .fortune-hero-share{max-width:86px}}

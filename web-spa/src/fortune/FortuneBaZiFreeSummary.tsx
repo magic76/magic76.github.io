@@ -12,7 +12,7 @@ const MEANING:Record<string,[string,string]>={
  水:["觀察、彈性與思考","Observation, flexibility and reflection"]
 };
 const num=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?Math.max(0,v):0;
-export function FortuneBaZiFreeSummary({result}:{result:any}){
+export function FortuneBaZiFreeSummary({result,identityEntry}:{result:any;identityEntry?:React.ReactNode}){
  const {t,i18n}=useTranslation("fortune");
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const words=(z:string,e:string)=>zh?z:e;
@@ -31,6 +31,7 @@ export function FortuneBaZiFreeSummary({result}:{result:any}){
    <p>{words("依四柱天干與地支表面五行計數；不含藏干、季節權重，也不等於喜用神。","Counts visible stems and branches only; excludes hidden stems and seasonal weighting. Not a favorable-element assessment.")}</p>
    {total>0?<><div className="fortune-bazi-element-bars">{values.map(({name,count})=><div className="fortune-bazi-element-row" key={name}><strong>{name}</strong><div className="fortune-bazi-element-track" role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}><span style={{width:(count/total*100)+"%"}}/></div><span>{count}/{total}</span></div>)}</div><p className="fortune-bazi-element-note">{words("表面五行最多："+strongest.name+"（"+MEANING[strongest.name][0]+"）；最少："+least.name+"。數量少不代表缺陷，也不能單靠此圖判斷吉凶。","Most visible: "+strongest.name+" ("+MEANING[strongest.name][1]+"); fewest: "+least.name+". Lower counts do not imply a deficiency or determine fortune.")}</p></>:<p>{words("暫無可用五行資料。","Element data unavailable.")}</p>}
   </section>
+  {identityEntry}
   <div className="fortune-bazi-free-grid">{model.topics.map((topic,i)=><details className="fortune-bazi-free-topic" key={topic.id} open={i===0?true:undefined}><summary><strong>{topic.title[zh?0:1]}</strong><span className="fortune-bazi-topic-toggle" aria-hidden="true"/></summary><div className="fortune-bazi-topic-body"><BaziReadingTopicContent topic={topic} model={model} locale={locale}/></div></details>)}</div>
   <small>{t("reading.disclaimer")}</small>
  </section>;

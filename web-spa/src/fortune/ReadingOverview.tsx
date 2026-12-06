@@ -55,7 +55,7 @@ function LocalChartDetails({mode,result:r,translate,locale}:{mode:FortuneMode;re
  return null;
 }
 
-export function FortuneReadingOverview({mode,result,phase}:{mode:FortuneMode;result:any;phase?:CurrentPhase}){
+export function FortuneReadingOverview({mode,result,phase,identityEntry}:{mode:FortuneMode;result:any;phase?:CurrentPhase;identityEntry?:React.ReactNode}){
  const{t,i18n}=useTranslation("fortune");
  const{t:reportT}=useTranslation("fortuneReport");
  const reportReady=useRouteNamespace("fortuneReport");
@@ -72,6 +72,7 @@ export function FortuneReadingOverview({mode,result,phase}:{mode:FortuneMode;res
  const maxElement=Math.max(0,...fiveElements.map(x=>x.value));
  return <section className="fortune-reading-overview" id="fortune-reading-report" tabIndex={-1} aria-label={t("reading.reportTitle")}>
   {reportReady&&<LocalChartDetails mode={mode} result={result} locale={i18n.resolvedLanguage||i18n.language} translate={key=>String(reportT(key))}/>}
+  {identityEntry}
   <div className="fortune-reading-focus-head"><div><h4>{t("reading.exploreTitle")}</h4></div></div>
   <div className="fortune-reading-chapters">{main.map(chapter=><TopicSection key={chapter.id} chapter={chapter} expanded={active===chapter.id} onToggle={()=>setActive(active===chapter.id?null:chapter.id)}/>)}</div>
   {more.length>0&&<details className="fortune-reading-more"><summary>{t("reading.moreTopics")}</summary>

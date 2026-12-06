@@ -17,7 +17,8 @@ test("reading and identity exports delegate to one model and one Canvas renderer
  assert.match(canvas,/fortuneCopy\(locale\)/);
  assert.doesNotMatch(canvas,/model\.chips\.slice\(0,3\)/);
  assert.match(canvas,/model\.cta/);
- assert.match(canvas,/copy\.headings\[2\]/);
+ assert.match(canvas,/fitted\(ctx,invite\.free/);
+ assert.doesNotMatch(canvas,/detail\?\.(behavior|tension)|model\.tagline|cardCopy|copy\.headings/);
  assert.match(canvas,/fitted\(ctx,invite\.question/);
  assert.match(canvas,/model\.cta\.slice\(invite\.question\.length\)/);
  assert.doesNotMatch(canvas,/fortuneChallenge\(locale\)/);

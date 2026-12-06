@@ -7,6 +7,7 @@ import "./unifiedHome.css";
 import {FortuneDailyCard} from "./FortuneDailyCard";
 import {useSearchParams} from "react-router-dom";
 import {parseFortuneInvite} from "./fortuneInvite";
+import {fortuneCopy} from "./fortuneJourneyI18n";
 import {readDailyProfiles,DAILY_PROFILE_EVENT} from "./dailyProfileSelection";
 import {DailyProfileManager} from "./DailyProfileManager";
 import {FortuneInviteLanding} from "./FortuneInviteLanding";
@@ -39,6 +40,7 @@ export function FortuneHomePage(){
   <section className="section fortune-journey-create" id="fortune-new-reading">
    <div className="section-head">
     <h2>{t("landing.createTitle")}</h2>
+    <small className="fortune-journey-free">{fortuneCopy(i18n.resolvedLanguage||i18n.language).freeNoLogin}</small>
    </div>
    <div className="fortune-home-grid">
     <Link className="fortune-home-mode bazi" to="/fortune/reading?mode=bazi">
