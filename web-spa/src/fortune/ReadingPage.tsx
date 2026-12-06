@@ -59,7 +59,7 @@ export function FortuneReadingPage(){
   }
   return()=>{restore.reverse().forEach(fn=>fn())};
  },[]);
- useEffect(()=>{void ensureFortuneServices().then(()=>{const saved=window.CrewFortuneProfile.load();setP(x=>({...x,...saved}));const historyId=params.get("history");if(historyId){const old=readCurrentFortuneReading(historyId);if(old){activeRequest.current.id=old.id;activeRequest.current.seq++;setModeState(old.mode);setP(old.profile);readingRef.current=old;setReading(old);setShareOpen(false);setAiStatus(old.ai?"ready":"idle");setShowInput(false)}else{setParams(fromDaily?{mode:initial,from:"daily"}:{mode:initial},{replace:true})}}else{setCurrentFortuneReading(null)}setReady(true)}).catch(()=>setLoadError(t("reading.moduleError")))},[]);
+ useEffect(()=>{void ensureFortuneServices().then(()=>{const saved=window.CrewFortuneProfile.load();setP(x=>({...x,...saved}));const historyId=params.get("history");if(historyId){const old=readCurrentFortuneReading(historyId);if(old){activeRequest.current.id=old.id;activeRequest.current.seq++;setModeState(old.mode);setP(old.profile);readingRef.current=old;setReading(old);setShareOpen(false);setAiStatus(old.ai?"ready":"idle");setShowInput(false)}else{setCurrentFortuneReading(null)}}else{setCurrentFortuneReading(null)}setReady(true)}).catch(()=>setLoadError(t("reading.moduleError")))},[]);
  const setMode=(m:FortuneMode)=>{setFormError("");activeRequest.current.id=null;activeRequest.current.seq++;setModeState(m);setParams(fromDaily?{mode:m,from:"daily"}:{mode:m});readingRef.current=null;setCurrentFortuneReading(null);setReading(null);setShareOpen(false);setAiStatus("idle");setShowInput(true)};
  const field=(k:keyof FortuneProfile)=>(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>{setFormError("");const next={...p,[k]:e.target.value};setP(k==="birthDate"||k==="birthTime"||k==="timeZoneId"?{...next,utcOffset:resolveBirthOffset(next)}:next)};
  function validate(){if(!p.birthDate)return t("reading.birthdayRequired");if((mode==="bazi"||mode==="vedic")&&!p.birthTime)return t("reading.timeRequired");if(mode==="vedic"&&(!p.latitude||!p.longitude||!resolveBirthOffset(p)))return t("reading.locationRequired");return""}
@@ -80,13 +80,13 @@ export function FortuneReadingPage(){
    const lang=UI_LOCALE_CATALOG.find(x=>x.code===i18n.resolvedLanguage||x.code===i18n.language)?.label||"繁體中文";
    const prompt=buildReportPrompt(item.mode,item.result,style,{today:formatFortuneLocalDate(today),locale:lang,phase});
    let text=await window.CrewAI.call(prompt,{preferLive:false,...AI_REPORT_CONFIG});
-   if(!isCurrentRequest(id,seq,activeRequest.current.id,activeRequest.current.seq))return;
+   if(!isCurrentRequest(id,seq,activeRequest.current.id,activeRequest.current.seq)||!readCurrentFortuneReading(id))return;
    let audit=auditAiReading(text,item.result,item.mode);
    if(!audit.ok){
     // One bounded repair attempt. Never publish a malformed or ungrounded new report.
     const retryPrompt=prompt+"\n前次生成未符合報告規格，請重新輸出完整的八個標記段落；不同章節的分析必須獨立，干支只能引用固定計算資料。\n需修正："+audit.issues.join("；");
     text=await window.CrewAI.call(retryPrompt,{preferLive:false,...AI_REPORT_CONFIG,timeoutMs:AI_REPAIR_TIMEOUT_MS,textBudgetMs:AI_REPAIR_TIMEOUT_MS,temperature:0.25});
-    if(!isCurrentRequest(id,seq,activeRequest.current.id,activeRequest.current.seq))return;
+    if(!isCurrentRequest(id,seq,activeRequest.current.id,activeRequest.current.seq)||!readCurrentFortuneReading(id))return;
     audit=auditAiReading(text,item.result,item.mode);
     if(!audit.ok)throw new Error("AI fortune reading failed quality checks: "+audit.issues.join("; "));
    }
@@ -95,7 +95,7 @@ export function FortuneReadingPage(){
   }catch{if(isCurrentRequest(id,seq,activeRequest.current.id,activeRequest.current.seq)){setAiStatus("error")}}
  }
  async function run(){
-  if(!ready)return;const error=validate();if(error){setFormError(error);return}setFormError("");setBusy(true);const resolved={...p,utcOffset:resolveBirthOffset(p)};window.CrewFortuneProfile.save(resolved);
+  if(!ready)return;const error=validate();if(error){setFormError(error);return}setFormError("");setBusy(true);const resolved={...p,utcOffset:resolveBirthOffset(p)};window.CrewFortuneProfile.save({...resolved,mode});
   try{
    const result=calculate(resolved);if(!result||typeof result!=="object")throw new Error("Invalid fortune calculation");
    const item:FortuneReading={id:"reading_"+Date.now(),mode,createdAt:new Date().toISOString(),profile:resolved,result,summary:t("home."+mode)+" · "+(result.fourPillars||result.birthCardDisplay||("Lagna "+result.lagnaSign))};

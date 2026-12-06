@@ -70,7 +70,7 @@ test("free reading remains chart-scoped while the only library is paid books",()
  const reading=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.doesNotMatch(reading,/CrewFortuneProfile\.addHistory|\baddHistory\("fortune"|crew_fortune_live_context/);
  for(const value of ["item","updated","merged"])assert.ok(reading.includes("setCurrentFortuneReading("+value+")"));
- assert.ok(reading.includes("CrewFortuneProfile.save(resolved)"));
+ assert.ok(reading.includes("CrewFortuneProfile.save({...resolved,mode})"));
 });
 test("only the current free calculation can be opened; previous IDs and reload cannot resurrect it",async()=>{
  const s=await import("../web-spa/src/fortune/premiumStore.ts");
