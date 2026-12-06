@@ -343,11 +343,13 @@ test("28-page editorial preview has distinct topics, five successive years and s
  assert.equal(adapter.fiveElementsChart({weighted:{木:0,火:0,土:0,金:0,水:0}}),null);
  assert.equal(adapter.fiveElementsChart({}),null);
  assert.equal(adapter.baziLuckChart({annual:[],luckPillars:[]}),null);
- adapter.showModeSample("tarot");assert.equal(node("bookPages").children.length,28);assert.deepEqual(node("bookPages").children.slice(2,-1).map(page=>page.children[1].textContent),paidModeParts("tarot").map(part=>paidModePageTitle("tarot",part)));assert.equal(node("previewPageJump").children.length,28);assert.match(node("meta").textContent,/28 頁/);
+ adapter.showModeSample("tarot");assert.equal(node("bookPages").children.length,28);assert.deepEqual(node("bookPages").children.slice(2,-1).map(page=>page.children[1].textContent),paidModeParts("tarot").map(part=>paidModePageTitle("tarot",part)));
+ {const bodies=node("bookPages").children.slice(2,-1).map(page=>page.children.find(el=>el.className==="cream-panel").children.map(el=>el.textContent).join(""));assert.equal(new Set(bodies).size,25);assert.ok(bodies.every(body=>body.length>=150&&body.length<=280));}assert.equal(node("previewPageJump").children.length,28);assert.match(node("meta").textContent,/28 頁/);
  assert.equal(chartAt(2).children[0].textContent,"核心數字與牌卡");
  assert.deepEqual(chartAt(2).children[2].children.map(cell=>cell.children[1].textContent),["7","7 · 戰車","2 · 女祭司","3","5 · 教皇"]);
  assert.equal(chartAt(3),undefined);
- adapter.showModeSample("vedic");assert.equal(node("bookPages").children.length,28);assert.deepEqual(node("bookPages").children.slice(2,-1).map(page=>page.children[1].textContent),paidModeParts("vedic").map(part=>paidModePageTitle("vedic",part)));assert.equal(node("previewPageJump").children.length,28);assert.match(node("meta").textContent,/28 頁/);
+ adapter.showModeSample("vedic");assert.equal(node("bookPages").children.length,28);assert.deepEqual(node("bookPages").children.slice(2,-1).map(page=>page.children[1].textContent),paidModeParts("vedic").map(part=>paidModePageTitle("vedic",part)));
+ {const bodies=node("bookPages").children.slice(2,-1).map(page=>page.children.find(el=>el.className==="cream-panel").children.map(el=>el.textContent).join(""));assert.equal(new Set(bodies).size,25);assert.ok(bodies.every(body=>body.length>=150&&body.length<=280));}assert.equal(node("previewPageJump").children.length,28);assert.match(node("meta").textContent,/28 頁/);
  assert.equal(chartAt(6).children[0].textContent,"Dasha 主運時間軸");
  assert.equal(chartAt(6).children[2].children.find(row=>row.className.includes("is-current")).children[0].textContent,"Jupiter");
  assert.match(chartAt(6).children[3].textContent,/次運：Saturn/);

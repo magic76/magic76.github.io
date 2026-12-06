@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 import {createHash,createDecipheriv,randomUUID} from "node:crypto";
 import {normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters} from "../server/koolo-fortune-lab-core.mjs";
 import {
- TAROT_BOOK_VERSION,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
+ TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
  paidBookSeed,preparePaidBook,advancePaidBook
 } from "../server/koolo-paid-book.mjs";
 import {safeReportContent,readFortuneReport,trackFortuneReportPdf} from "../server/koolo-fortune-reports.mjs";
