@@ -127,7 +127,7 @@
     "android": "Aperçu Koolo Android Web : ajoutez des images depuis l'appareil photo ou la galerie. Les autorisations audio restent inchangées.",
     "browser": "Vous utilisez Koolo dans un navigateur. L'accès à l'appareil photo et à la galerie dépend de ses autorisations.",
     "storage": "Android natif, la WebView et chaque navigateur conservent séparément les clés Gemini et les données d'apprentissage. Aucune synchronisation automatique.",
-    "permissions": "En cas de souci avec la caméra ou le micro, vérifiez Paramètres Android → Applications → Crew Teacher → Autorisations. Elles sont demandées uniquement si nécessaire."
+    "permissions": "En cas de souci avec la caméra ou le micro, vérifiez Paramètres Android → Applications → Koolo → Autorisations. Elles sont demandées uniquement si nécessaire."
   },
   "group": {
     "navAria": "Catégories des paramètres",

@@ -127,7 +127,7 @@
     "android": "Prévia do Koolo Android Web: use câmera ou galeria para enviar imagens. As permissões de áudio não mudam.",
     "browser": "Você está usando o Koolo no navegador. O acesso à câmera e à galeria depende das permissões do navegador.",
     "storage": "Android nativo, WebView e cada navegador guardam chaves Gemini e registros de estudo separadamente, sem sincronização automática.",
-    "permissions": "Se câmera ou microfone falharem, confira Configurações do Android → Apps → Crew Teacher → Permissões. O acesso só é solicitado quando necessário."
+    "permissions": "Se câmera ou microfone falharem, confira Configurações do Android → Apps → Koolo → Permissões. O acesso só é solicitado quando necessário."
   },
   "group": {
     "navAria": "Categorias de configuração",

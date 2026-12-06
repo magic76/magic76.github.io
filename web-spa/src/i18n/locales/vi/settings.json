@@ -127,7 +127,7 @@
     "android": "Bản xem trước Koolo Android Web: có thể dùng máy ảnh hoặc thư viện để thêm hình. Quyền âm thanh không thay đổi.",
     "browser": "Bạn đang dùng Koolo trên trình duyệt. Quyền truy cập máy ảnh và thư viện phụ thuộc vào cài đặt trình duyệt.",
     "storage": "Android gốc, WebView và từng trình duyệt lưu khóa Gemini cùng tiến độ học tập riêng, không tự đồng bộ.",
-    "permissions": "Nếu máy ảnh hoặc micrô gặp sự cố, hãy kiểm tra Cài đặt Android → Ứng dụng → Crew Teacher → Quyền. Chỉ yêu cầu quyền khi cần."
+    "permissions": "Nếu máy ảnh hoặc micrô gặp sự cố, hãy kiểm tra Cài đặt Android → Ứng dụng → Koolo → Quyền. Chỉ yêu cầu quyền khi cần."
   },
   "group": {
     "navAria": "Danh mục cài đặt",

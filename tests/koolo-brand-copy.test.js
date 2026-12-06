@@ -19,7 +19,6 @@ test("Koolo is the visible Web brand in all 11 languages and the home SEO title"
   const bundle=JSON.parse(read("web-spa/src/i18n/locales/"+lang+"/"+namespace+".json"));
   for(const entry of values(bundle)){
    if(namespace==="common"&&entry.path.startsWith("seo."))continue;
-   if(namespace==="settings"&&entry.path==="device.permissions")continue;
    assert.doesNotMatch(entry.text,oldName,lang+"/"+namespace+"."+entry.path);
   }
  }
