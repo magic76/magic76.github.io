@@ -101,7 +101,7 @@ jobs:
               title = " ".join((run.get("display_title") or run.get("head_branch") or "未提供功能名稱").split())[:300]
               status = "🟢" if conclusion == "success" else "❌"
               result = {"success": "成功", "failure": "失敗", "timed_out": "逾時", "action_required": "需要處理"}[conclusion]
-              message = f"{status} {title}\nPR {label} Build {result}｜Koolo\nCommit: {run['head_sha'][:8]}\n{root}/actions/runs/{run['id']}"
+              message = f"{status} {title}\nPR {label} Build {result}｜Koolo\nCommit: {run['head_sha'][:8]}"
               if links:
                   message += "\n" + links
           else:

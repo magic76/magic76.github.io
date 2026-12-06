@@ -8,3 +8,5 @@ Leave the webhook Secret field blank. No new Pages environment variable is neede
 Deploy the endpoint before enabling the alert policy, then verify a real production alert arrives in Telegram. The receiver ignores preview, started, and unrelated events. Delivery failure returns 502 rather than reporting success. Cloudflare retries may produce duplicate messages.
 
 This is deliberately a public, unauthenticated notification endpoint: callers can forge matching events, flood the fixed owner chat, consume free request capacity, or disrupt Telegram delivery. Event filters are not authentication. The endpoint does not expose credentials or accept arbitrary destinations or message text. Disable the notification service or block the route if abused. No optional authentication mode, GitHub merge gate, schedule, or new database.
+
+Telegram link format: GitHub Build and merged PR notifications include only associated PR links (none if no PR association is supplied); Pages terminal deployment notifications include only the Cloudflare deployment record URL, not the public site URL. Notification delivery and merge gates are unchanged.
