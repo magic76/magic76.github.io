@@ -154,7 +154,7 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
   if(p.mode==="bazi"){
    const part=batch[0];
    try{
-    const result=await generateLabPart(p.facts,part,{key,model:BAZI_MODEL,fetcher});
+    const result=await generateLabPart(p.facts,part,{key,model:BAZI_MODEL,fetcher,...(background?{repairCompletedChapters:p.chapters}:{})});
     const chapters={...p.chapters,[part]:result.text};
     if(Object.values(p.chapters).some(v=>v.trim()===result.text.trim()))throw Error("QUALITY_CHECK_FAILED");
     const next={...p,chapters,lease:null};
@@ -188,7 +188,7 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
    return task;
   };
   const tasks=await Promise.allSettled(batch.map(async part=>{
-   const result=await generateLabPart(p.facts,part,{key,model:MULTI_MODEL,timeoutMs:60000,fetcher});
+   const result=await generateLabPart(p.facts,part,{key,model:MULTI_MODEL,timeoutMs:60000,fetcher,...(background?{repairCompletedChapters:p.chapters}:{})});
    await checkpoint(part,result.text);
   }));
   await writeQueue;
@@ -197,7 +197,7 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
    const released={...progress,lease:null};
    if((await save("failed",snapshot(released),progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
    writePaidEvent(env,"fortune_paid_generation_failed",analytics);
-   return {...outcome("failed",released),...(background?{retryable:!checkpointError&&tasks.filter(task=>task.status==="rejected").every(task=>retryableGenerationError(task.reason))}:{})};
+   return {...outcome("failed",released),...(background?{retryable:(!checkpointError||retryableGenerationError(checkpointError))&&tasks.filter(task=>task.status==="rejected").every(task=>retryableGenerationError(task.reason))}:{})};
   }
   const done=parts.every(part=>typeof progress.chapters[part]==="string");
   const sections=done?paidBookSections(progress):null;

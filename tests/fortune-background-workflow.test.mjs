@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {LANE_LIMITS,taipeiDay,nextBook,runFortuneLane,ensureDailyLanes} from "../workers/fortune-background/runner.mjs";
-import {fortuneBackgroundStart} from "../server/koolo-fortune-background-config.mjs";
+import {fortuneBackgroundStart,retryableGenerationError,retryableLabFailure} from "../server/koolo-fortune-background-config.mjs";
 const start=Math.floor(Date.now()/1000)-100;
 const env={KOOLO_FORTUNE_BACKGROUND_START_SEC:String(start),KOOLO_PAID_GEMINI_KEY:"mock-paid-secret"};
 const now=Date.now(),day=taipeiDay(now);
@@ -51,4 +51,11 @@ test("two automatic retries maximum per book, permanent failures stop immediatel
   const result=await runFortuneLane({env,day,lane:0,step,clock:()=>now,select:async(_db,_start,_lane,seen)=>seen.length===0?{kind:"lab",id:uuid(0),userId:"admin"}:null,advance:async()=>{calls++;return {status:"failed",retryable}}});
   assert.equal(result.admitted,1);assert.equal(calls,retryable?3:1);
  }
+});
+
+test("background quality failures get the same bounded retry budget, not a weaker validator",()=>{
+ assert.equal(retryableGenerationError(Error("QUALITY_CHECK_FAILED")),true);
+ assert.equal(retryableLabFailure("QUALITY_CHECK_FAILED"),true);
+ assert.equal(retryableGenerationError(Error("UPSTREAM_400")),false);
+ assert.equal(retryableLabFailure("GEMINI_BLOCKED"),false);
 });

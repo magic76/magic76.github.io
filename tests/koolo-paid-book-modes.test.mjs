@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {createHash,createDecipheriv,randomUUID} from "node:crypto";
-import {normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters} from "../server/koolo-fortune-lab-core.mjs";
+import {normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters,generateLabPart} from "../server/koolo-fortune-lab-core.mjs";
 import {
  TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
  paidBookSeed,preparePaidBook,advancePaidBook,queuePaidBook
@@ -319,4 +319,40 @@ test("paid background retry preserves checkpoints and requires a verified paid o
  sql.prepare("UPDATE koolo_billing_orders SET status='refunded' WHERE id=?").run(id);
  assert.equal((await queuePaidBook({db,userId:"u1",reportId:id,env:e})).status,"not_found");
  sql.close();
+});
+
+test("mode quality repair retains strict validation, corrects explicit anchors and is bounded",async()=>{
+ for(const [mode,raw,part] of [["tarot",tarotFacts(),"t13"],["vedic",vedicFacts(),"v01"]]){
+  const f=normalizePaidModeBookFacts(raw,mode);assert.ok(f);
+  const valid=chapterText(mode,part),invalid="沒有必要的命盤線索。"+("以日常選擇理解自己的節奏，保留現實條件並觀察需求的變化。").repeat(7);
+  const reply=text=>Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
+  let calls=0;
+  const result=await generateLabPart(f,part,{key:"fixture-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},fetcher:async(_url,req)=>{
+   calls++;
+   const prompt=JSON.parse(req.body).contents[0].parts[0].text;
+   if(calls===1)return reply(invalid);
+   assert.match(prompt,/本頁上次未通過品質檢查/);assert.match(prompt,/逐字包含/);
+   return reply(valid);
+  }});
+  assert.equal(result.text,valid);assert.equal(calls,2);
+  calls=0;await assert.rejects(generateLabPart(f,part,{key:"fixture-key",model:"gemini-4-hydrogen",repairCompletedChapters:{},fetcher:async()=>{calls++;return reply("過短")}}),/QUALITY_CHECK_FAILED/);assert.equal(calls,2);
+  calls=0;await assert.rejects(generateLabPart(f,part,{key:"fixture-key",model:"gemini-4-hydrogen",fetcher:async()=>{calls++;return reply("過短")}}),/QUALITY_CHECK_FAILED/);assert.equal(calls,1);
+ }
+});
+test("background paid Tarot repairs only a rejected chapter, preserves accepted checkpoints",async()=>{
+ const {sql,db}=setup();
+ const id=await insertPending({sql,db,sku:TAROT_PAID_BOOK_SKU,mode:"tarot",facts:tarotFacts()});
+ const calls=[];
+ const fetcher=async(_url,req)=>{
+  const prompt=JSON.parse(req.body).contents[0].parts[0].text;
+  const part=paidModeParts("tarot").find(p=>prompt.includes("（"+p+"）"));
+  calls.push(part);
+  const text=part==="t03"&&calls.filter(p=>p==="t03").length===1?"過短":chapterText("tarot",part);
+  return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
+ };
+ const result=await advancePaidBook({db,userId:"u1",reportId:id,env:{KOOLO_PAID_GEMINI_KEY:"fixture-key"},fetcher,background:true});
+ assert.equal(result.status,"generating");assert.equal(result.progress.completed,3);
+ assert.equal(calls.filter(p=>p==="t01").length,1);assert.equal(calls.filter(p=>p==="t02").length,1);assert.equal(calls.filter(p=>p==="t03").length,2);
+ const stored=JSON.parse(sql.prepare("SELECT content_json FROM koolo_fortune_reports WHERE id=?").get(id).content_json);
+ assert.equal(stored.chapters.t01,chapterText("tarot","t01"));assert.equal(stored.chapters.t02,chapterText("tarot","t02"));assert.equal(stored.chapters.t03,chapterText("tarot","t03"));sql.close();
 });

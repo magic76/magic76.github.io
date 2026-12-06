@@ -336,7 +336,7 @@ export async function advanceLabReport(a,ctx,id,queueOnly=false){
   const chapterStarted=Date.now();
   try{
    const result=await generateLabPart(progress.facts,part,
-    {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(mode==="bazi"?{repairCompletedChapters:progress.chapters}:{})});
+    {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(book28?{repairCompletedChapters:progress.chapters}:{})});
    return {part,result,elapsedMs:Date.now()-chapterStarted};
   }catch(error){return {part,error:error instanceof Error?error:Error("GENERATION_FAILED")}}
  })()]));
