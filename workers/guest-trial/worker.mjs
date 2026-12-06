@@ -3,6 +3,7 @@
 import {onRequestGet,onRequestPost,selectGuestGeminiKey,verifyCaptcha} from "../../functions/api/guest/token.js";
 import {onTextRequest,issueDiscussionTextSession} from "./text-chat.mjs";
 import {pollVideoTtsQueue,videoTtsResult} from "./video-tts.mjs";
+import {adminFreeSocket} from "../../server/koolo-admin-metered-voice.mjs";
 const ORIGIN="https://www.3sssi.com", NEW_ORIGIN="https://koolo.app", HOSTS=new Set(["crew-guest-trial.shanliyoung.workers.dev","p.koolo.app"]), PATH="/api/guest/token", TEXT_PATH="/api/guest/text", DISCUSSION_PATH="/api/guest/discussion";
 function response(body,status=200,origin){
  const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
@@ -10,9 +11,13 @@ function response(body,status=200,origin){
  return new Response(JSON.stringify(body),{status,headers});
 }
 export default {
- async fetch(request,env){
+ async fetch(request,env,ctx){
   const url=new URL(request.url);
   if(url.protocol!=="https:"||!HOSTS.has(url.hostname))return response({error:"Not found"},404);
+  // Separate admin-only upgrade; ordinary guest tickets cannot authorize it.
+  if(url.pathname==="/api/guest/metered"){
+   return adminFreeSocket({request,env:{...env,GUEST_TURNSTILE_SECRET:env.GUEST_TURNSTILE_SECRET||env.TURNSTILE_SECRET_KEY},ctx});
+  }
   if(url.pathname==="/api/video/tts/result"){
    if(request.method!=="GET")return response({error:"Method not allowed"},405);
    return videoTtsResult(request,env);
