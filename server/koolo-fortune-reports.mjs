@@ -1,5 +1,6 @@
+import {fortuneBackgroundStart} from "./koolo-fortune-background-config.mjs";
 import {
- advancePaidBook,PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,paidBookProgress,
+ advancePaidBook,queuePaidBook,PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,paidBookProgress,
  paidBookPartsForMode,paidBookPartTitle,isAcceptanceBookSku
 } from "./koolo-paid-book.mjs";
 import {normalizePaidModeBookFacts} from "./koolo-fortune-lab-core.mjs";
@@ -65,18 +66,18 @@ export async function listFortuneReports(context){
  const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
  try{
   const result=await auth.db.prepare(
-   "SELECT r.id,r.mode,r.title,r.status,r.version,r.created_at,r.updated_at,o.id AS order_id,o.amount_twd,o.product_id,"+
+   "SELECT r.id,r.mode,r.title,r.status,r.version,r.created_at,r.updated_at,o.id AS order_id,o.amount_twd,o.product_id,o.paid_at,"+
    "CASE WHEN r.status IN ('generating','failed') THEN r.content_json ELSE NULL END AS content_json "+
    "FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id "+
    "WHERE r.user_id=? AND o.status='paid' AND o.product_kind='fortune_report' AND r.status IN ('ready','generating','failed') "+
    "ORDER BY r.created_at DESC LIMIT 100"
   ).bind(auth.userId).all();
   return response({items:(result.results||[]).map(r=>{
-   const progress=paidBookProgress(r.content_json);
+   const progress=paidBookProgress(r.content_json),start=fortuneBackgroundStart(context.env);
    return {id:String(r.id),mode:String(r.mode),title:String(r.title),status:String(r.status),
     version:String(r.version),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at),
     amountTwd:Number(r.amount_twd)||0,orderNo:safeOrderNo(r.order_id),
-    ...(progress?{progress}:{})};
+    ...(progress?{progress,...(start&&Math.max(Number(r.updated_at)||0,Number(r.paid_at)||0)>=start?{background:true}:{})}:{})};
   })});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
@@ -124,7 +125,8 @@ export async function trackFortuneReportPdf(context){
 export async function advanceFortuneReport(context){
  if(context.request.method!=="POST"||new URL(context.request.url).origin!=="https://koolo.app"||context.request.headers.get("Origin")!=="https://koolo.app")return response({error:"BAD_ORIGIN"},403);
  const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
- const result=await advancePaidBook({db:auth.db,userId:auth.userId,reportId:context.params?.id,env:context.env});
+ const advance=fortuneBackgroundStart(context.env)?queuePaidBook:advancePaidBook;
+ const result=await advance({db:auth.db,userId:auth.userId,reportId:context.params?.id,env:context.env});
  if(result.status==="not_found")return response({error:"REPORT_NOT_FOUND"},404);
  if(result.status==="unavailable"||result.status==="key_unavailable")return response({error:"REPORTS_UNAVAILABLE"},503);
  return response(result,result.status==="generating"||result.status==="busy"?202:200);

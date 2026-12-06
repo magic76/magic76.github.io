@@ -259,6 +259,7 @@ async function continueReport(id){
     result=latest;
    }catch{throw error}
   }
+  if(result.background){say("已加入背景製作，可以離開頁面；下次從製作紀錄查看進度。");history();return;}
   if(result.report&&result.report.status==="failed")
    throw Error(failedDescription(result.report));
   if(result.report&&result.report.status==="ready"){
@@ -325,13 +326,15 @@ async function generateBook(extended){
   pending=getPending(chartId)||{chartId:chartId,requestId:crypto.randomUUID()};
   rememberPending(pending);
   button.disabled=true;if(extendedButton)extendedButton.disabled=true;(extended&&extendedButton?extendedButton:button).textContent="正在製作命書…";
-  say("正在製作專屬命書，請保持此頁開啟。");
+  say("正在送出命書製作請求…");
   var x=await api("",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({requestId:pending.requestId,facts:facts,pipeline:extended?"book28":"chapters",...(extended&&r.mode!=="bazi"?{mode:r.mode}:{})})});
   if(x.report&&x.report.status==="ready"){
    rememberPending(null);
    window.history.replaceState(null,"",pagePath+"#id="+encodeURIComponent(x.report.id));
    showBook(x.report);
+  }else if(x.background&&x.report&&x.report.status==="generating"){
+   rememberPending(null);say("已加入背景製作，可以離開頁面；下次從製作紀錄查看進度。");
   }else if(x.report&&x.report.status==="generating"&&x.report.progress){
    say("已開始分章製作，完成一章就會保存一次。");
    await continueReport(x.report.id);

@@ -6,7 +6,7 @@ import "./purchasedReports.css";
 import {chapterVisuals,localizeVedic} from "../../../assets/js/fortune-book-visuals.js";
 
 type BookProgress={completed:number;total:number;busy:boolean};
-type ReportItem={id:string;mode:"bazi"|"tarot"|"vedic";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;amountTwd?:number;orderNo?:string;progress?:BookProgress};
+type ReportItem={id:string;mode:"bazi"|"tarot"|"vedic";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;amountTwd?:number;orderNo?:string;progress?:BookProgress;background?:boolean};
 type ReportDetail={id:string;mode:"bazi"|"tarot"|"vedic";title:string;version:string;createdAt:number;amountTwd?:number;orderNo?:string;adminTest?:boolean;sections:{title:string;body:string}[];visualFacts?:unknown};
 type LoadState="loading"|"ready"|"login"|"unavailable"|"error";
 const dateLabel=(seconds:number,zh:boolean)=>Number.isFinite(seconds)&&seconds>0?
@@ -44,7 +44,13 @@ export function FortunePurchasedReportsPage(){
    .catch(()=>{if(!controller.signal.aborted)setStatus("error")});
   return()=>controller.abort();
  },[revision]);
- // One bounded request per page. Closing this page pauses the sequence;
+ const backgroundRunning=items.some(item=>item.background&&item.status==="generating");
+ useEffect(()=>{
+  if(!backgroundRunning)return;
+  const timer=window.setInterval(()=>setRevision(n=>n+1),15000);
+  return()=>window.clearInterval(timer);
+ },[backgroundRunning]);
+ // Legacy rollout fallback: one bounded request per page. Closing this page pauses the sequence;
  // the server checkpoints completed pages and retains its lease until expiry.
  const resume=async(id:string)=>{
   if(runningRef.current)return;
@@ -54,8 +60,9 @@ export function FortunePurchasedReportsPage(){
    for(let step=0;step<28&&!controller.signal.aborted;step++){
     const res=await fetch("/api/fortune/reports/"+encodeURIComponent(id),{method:"POST",credentials:"same-origin",cache:"no-store",signal:controller.signal});
     if(!res.ok)throw Error("Report generation unavailable");
-    const result=await res.json() as {status?:string;progress?:BookProgress};
+    const result=await res.json() as {status?:string;progress?:BookProgress;background?:boolean};
     if(controller.signal.aborted)return;
+    if(result.background){setResumeMessage(copy("已加入背景製作，可離開頁面。","Queued for background preparation. You may leave this page."));break;}
     if(result.status==="ready"){setResumeMessage(copy("命書已完成。","Your book is ready."));break}
     if(result.status==="failed"||result.status==="busy"){
      setResumeMessage(result.status==="failed"?copy("暫時未完成，已保存進度，可再繼續。","Progress saved. Resume to retry."):copy("另一個請求正在處理，請稍後再繼續。","Another request is processing. Resume later."));
@@ -87,10 +94,10 @@ export function FortunePurchasedReportsPage(){
     <div><small>{dateLabel(item.createdAt,zh)} · {modeLabel(item.mode,zh)}{item.amountTwd?` · NT${item.amountTwd}`:""}</small><h2>{item.title}</h2>
      <p>{item.status==="ready"?copy("已完成 · 可隨時閱讀","Ready · Available anytime"):item.progress?copy("已完成 "+item.progress.completed+" / "+item.progress.total+" 章","Completed "+item.progress.completed+" / "+item.progress.total+" chapters"):item.status==="generating"?copy("報告製作中","Preparing your report"):copy("製作未完成，請聯絡客服協助","Preparation needs attention; please contact support")}</p>
      {item.progress&&<progress className="fortune-book-progress" max={item.progress.total} value={item.progress.completed} aria-label={copy("命書製作進度","Book progress")}/>}
-     {item.progress&&<small>{copy("可離開此頁，下次繼續已保存的進度。","You can leave and resume saved progress later.")}</small>}
+     {item.progress&&<small>{item.background?copy("伺服器會在背景繼續製作，可離開頁面，下次登入查看。","Preparation continues in the background. Return anytime."):copy("可離開此頁，下次繼續已保存的進度。","You can leave and resume saved progress later.")}</small>}
     </div>
     {item.status==="ready"&&<Link className="btn secondary" to={"/fortune/purchases/"+encodeURIComponent(item.id)}>{copy("查看完整報告","Read report")}</Link>}
-    {item.status!=="ready"&&item.progress&&<button type="button" className="btn secondary" disabled={running!==null} onClick={()=>void resume(item.id)}>{running===item.id?copy("製作中…","Preparing…"):copy("繼續製作","Resume book")}</button>}
+    {item.status!=="ready"&&item.progress&&(!item.background||item.status==="failed")&&<button type="button" className="btn secondary" disabled={running!==null} onClick={()=>void resume(item.id)}>{running===item.id?copy("製作中…","Preparing…"):copy("繼續製作","Resume book")}</button>}
    </article>)}
   </section>:<section className="panel section fortune-purchases-message">
    <h2>{copy("目前沒有已購買報告","No purchased reports yet")}</h2>
