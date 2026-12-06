@@ -65,6 +65,16 @@ export function VoiceCreditsPage(){
     <div className="koolo-credits-reserved">{copy("通話中預留","Reserved for calls")}：{clock(wallet.reservedSeconds)}</div>
     <p className="koolo-credits-disabled" role="status">{copy("儲值與付費語音尚未開放，現有免費通話不會扣除此額度。","Top-ups and paid calls are not available yet. Current free calls do not deduct these credits.")}</p>
    </section>
+   {admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase" aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>
+    <div className="koolo-credits-purchase-heading">
+     <div><span className="kicker">{copy("管理員限定","Admin only")}</span><h2>{copy("購買語音時間","Buy voice time")}</h2></div>
+     <span className="koolo-credits-purchase-status">{copy("驗收準備中","Acceptance pending")}</span>
+    </div>
+    <div className="koolo-credits-purchase-offer"><strong>{copy("5 分鐘","5 minutes")}</strong><strong>NT$10</strong></div>
+    <p>{copy("管理員驗收商品，付款後預計增加 300 秒語音額度，綁定目前帳號。正式商品為 NT$99／50 分鐘。","Administrator test pack: 300 seconds to this account after payment. Planned public pack: NT$99 / 50 minutes.")}</p>
+    <button type="button" className="btn" disabled aria-describedby="voice-purchase-pending">{copy("付款驗收尚未開放","Payment acceptance not available yet")}</button>
+    <p className="koolo-credits-disabled" id="voice-purchase-pending">{copy("目前僅開放商品預覽，尚未接通正式語音授權與結算，不會建立訂單或扣款。","Product preview only. Paid voice authorization and settlement are not connected; no order or charge will be created.")}</p>
+   </section>}
    <section className="section koolo-credits-history">
     <h2>{copy("額度紀錄","Credit history")}</h2>
     {wallet.history.length===0?<div className="panel koolo-credits-empty">{copy("目前沒有儲值或扣除紀錄。","No top-up or usage records yet.")}</div>:
