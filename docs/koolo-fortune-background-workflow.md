@@ -5,7 +5,7 @@ Existing paid orders and owner-authorized private book28 records are the queue. 
 ## Rollout: stay disabled until acceptance
 
 1. Deploy via Wrangler >=4.127.0 from workers/fortune-background. Timestamp 0 keeps cron inert.
-2. Set existing paid key in the new Worker with `npx wrangler secret put KOOLO_PAID_GEMINI_KEY`. Never read or expose the existing Pages Secret. Configure the existing analytics binding if needed, without a new dataset.
+2. Set existing paid key in the new Worker with `npx wrangler secret put KOOLO_PAID_GEMINI_KEY`. Never read or expose the existing Pages Secret. The worker binds the existing crew_usage Analytics Engine dataset, without a new dataset.
 3. Verify exact-head CI and run isolated fictional-data Workflow smoke. Confirm Free CPU (10 ms/step), retry/replay, refund and owner isolation, concurrency, actual browser-close delivery. Do not use real paid orders.
 4. Set the same positive Unix activation timestamp in Worker and Pages production, Worker first. Confirm cron and D1 progress; no public purchase flag change.
 5. Roll back: set Worker timestamp to 0 and terminate running lanes, then remove/zero Pages timestamp and redeploy. Existing checkpoints remain resumable.

@@ -9,6 +9,10 @@ binding = "CREW_AUTH_DB"
 database_name = "crew-auth"
 database_id = "2ccb5252-84b9-447a-9e98-4906a7319613"
 
+[[analytics_engine_datasets]]
+binding = "ANALYTICS_ENGINE"
+dataset = "crew_usage"
+
 [[workflows]]
 name = "koolo-fortune-book"
 binding = "FORTUNE_WORKFLOW"
