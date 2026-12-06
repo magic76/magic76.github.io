@@ -127,7 +127,7 @@
     "android": "Vista previa de Koolo para Android: puedes usar la cámara o la galería para añadir imágenes. No cambia los permisos de audio.",
     "browser": "Estás usando Koolo en un navegador. El acceso a la cámara y la galería depende de los permisos del navegador.",
     "storage": "Android nativo, WebView y cada navegador guardan las claves de Gemini y el progreso por separado. No se sincronizan automáticamente.",
-    "permissions": "Si fallan la cámara o el micrófono, ve a Ajustes de Android → Aplicaciones → Crew Teacher → Permisos. Solo se solicitan cuando hacen falta."
+    "permissions": "Si fallan la cámara o el micrófono, ve a Ajustes de Android → Aplicaciones → Koolo → Permisos. Solo se solicitan cuando hacen falta."
   },
   "group": {
     "navAria": "Categorías de ajustes",
