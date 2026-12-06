@@ -1,3 +1,4 @@
+import {publicBookConfig,publicBookCheckout} from "../server/koolo-fortune-book-checkout.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
@@ -115,4 +116,34 @@ test("new Pages callbacks are separate, and public checkout remains closed",()=>
  assert.match(read("functions/api/fortune/newebpay/product-notify.js"),/bookAcceptanceNotify as onRequestPost/);
  assert.match(read("functions/api/fortune/newebpay/product-return.js"),/bookAcceptanceReturn as onRequestPost/);
  assert.match(read("server/koolo-purchase-status.mjs"),/checkoutEnabled:false/);
+});
+
+test("normal chart pages expose acceptance only to authenticated admins while public sales stay off",async()=>{
+ const f=setup();try{
+  const get=async(mode,opts={})=>{
+   const ctx=f.ctx("GET",null,opts);
+   const request=new Request(HOST+"/api/fortune/book-checkout?mode="+encodeURIComponent(mode),{headers:ctx.request.headers});
+   const response=await publicBookConfig({...ctx,request});
+   assert.equal(response.status,200);
+   assert.match(response.headers.get("Cache-Control"),/private, no-store/);
+   return response.json();
+  };
+  for(const mode of ["bazi","tarot","vedic"]){
+   assert.deepEqual(await get(mode),{enabled:true,loggedIn:true,adminTest:true});
+   assert.deepEqual(await get(mode,{admin:false}),{enabled:false,loggedIn:false});
+   assert.deepEqual(await get(mode,{token:""}),{enabled:false,loggedIn:false});
+  }
+  assert.deepEqual(await get("invalid"),{enabled:false,loggedIn:false});
+  assert.deepEqual(await get("bazi",{env:{KOOLO_PAID_GEMINI_KEY:undefined}}),{enabled:false,loggedIn:false});
+  assert.deepEqual(await get("bazi",{env:{NEWEBPAY_ENABLED:"false"}}),{enabled:false,loggedIn:false});
+  const adminContext=f.ctx("POST",{mode:"bazi",id,facts:JSON.stringify(facts)});
+  const request=new Request(HOST+"/api/fortune/book-checkout",{method:"POST",headers:adminContext.request.headers,body:new URLSearchParams({mode:"bazi",id,facts:JSON.stringify(facts)})});
+  assert.equal((await publicBookCheckout({...adminContext,request})).status,404);
+  assert.equal(f.count("koolo_billing_orders"),0);
+  assert.equal((await f.create({mode:"bazi"},{admin:false})).status,404);
+  assert.equal(f.count("koolo_billing_orders"),0);
+  assert.equal((await f.create({mode:"bazi",amount:"99",productId:"bazi-book-v2"})).status,201);
+  assert.equal(f.order().amount_twd,10);
+  assert.equal(f.order().product_id,ACCEPTANCE_BOOK_SKU);
+ }finally{f.sql.close()}
 });
