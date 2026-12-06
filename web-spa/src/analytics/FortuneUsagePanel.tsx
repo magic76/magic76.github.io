@@ -26,7 +26,7 @@ const timeLabel=(value:string)=>{
 };
 
 /** Uses the existing private aggregate report and its server-only paid event detail. */
-export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];eventUsers:EventUsers[];paidEvents:PaidCommerceEvent[]}){
+export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];eventUsers:EventUsers[];paidEvents?:PaidCommerceEvent[]|null}){
  const views=total(rows,"fortune_price_view","bazi");
  const interest=total(rows,"fortune_price_interest","bazi");
  const ratio=views>0?(interest/views*100).toFixed(1)+"%":"—";
@@ -39,7 +39,7 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
   pdf:total(rows,"fortune_paid_pdf_downloaded",id)
  }));
  const unknown=Math.max(0,total(rows,"fortune_calculated")-perMode.reduce((sum,item)=>sum+item.count,0));
- const recent=paidEvents.slice(0,50);
+ const recent=paidEvents?.slice(0,50)??[];
  return <section id="fortune-usage" className="panel section usage-fortune" aria-labelledby="fortune-usage-title">
   <div className="section-head">
    <h2 id="fortune-usage-title">命理與付費轉換</h2>
@@ -68,8 +68,8 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
    </div>
   </div>
   <div className="usage-fortune-paid-log">
-   <h3>付費事件明細（最近 {num(recent.length)} 筆）</h3>
-   {recent.length?<div className="usage-fortune-paid-scroll"><table>
+   <h3>付費事件明細{paidEvents==null?"":`（最近 ${num(recent.length)} 筆）`}</h3>
+   {paidEvents==null?<p role="status" className="usage-explain">付費事件明細暫時無法讀取，其他使用統計仍可查看。</p>:recent.length?<div className="usage-fortune-paid-scroll"><table>
     <thead><tr><th>時間</th><th>產品／事件</th><th>金額</th><th>訂單編號</th><th>來源</th></tr></thead>
     <tbody>{recent.map((item,index)=><tr key={item.at+item.event+item.orderNo+index}>
      <td>{timeLabel(item.at)}</td>

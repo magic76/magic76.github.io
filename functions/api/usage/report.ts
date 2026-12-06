@@ -300,7 +300,7 @@ export async function onRequestGet({request,env}:Context){
    voiceFrequency(env,bound,chatEvents),
    legacyVoiceFrequency(env,bound),
    // The admin-only detail view exposes the order number and test/public flag, never user or birth data.
-   sql(env,"SELECT timestamp AS at, blob1 AS event, blob3 AS mode, blob7 AS orderNo, blob8 AS audience, double2 AS amountTwd, SUM(_sample_interval) AS count FROM crew_usage WHERE "+bound+" AND blob1 IN ('fortune_paid_entry_view','fortune_paid_purchase_click','fortune_paid_order_created','fortune_paid_checkout_redirect','fortune_paid_payment_success','fortune_paid_payment_failed','fortune_paid_payment_canceled','fortune_paid_generation_started','fortune_paid_generation_completed','fortune_paid_generation_failed','fortune_paid_reader_opened','fortune_paid_pdf_downloaded') GROUP BY timestamp, event, mode, orderNo, audience, amountTwd ORDER BY timestamp DESC LIMIT 500")
+   sql(env,"SELECT timestamp AS at, blob1 AS event, blob3 AS mode, blob7 AS orderNo, blob8 AS audience, double2 AS amountTwd, SUM(_sample_interval) AS count FROM crew_usage WHERE "+bound+" AND blob1 IN ('fortune_paid_entry_view','fortune_paid_purchase_click','fortune_paid_order_created','fortune_paid_checkout_redirect','fortune_paid_payment_success','fortune_paid_payment_failed','fortune_paid_payment_canceled','fortune_paid_generation_started','fortune_paid_generation_completed','fortune_paid_generation_failed','fortune_paid_reader_opened','fortune_paid_pdf_downloaded') GROUP BY at, event, mode, orderNo, audience, amountTwd ORDER BY at DESC LIMIT 500").catch(()=>null)
   ]);
   const rows=daily.map(row=>({day:String(row.day||""),event:String(row.event||""),detail:String(row.detail||""),
     count:Number(row.count||0),users:Number(row.users||0)}));
@@ -320,14 +320,14 @@ export async function onRequestGet({request,env}:Context){
     engaged:Number(active[0]?.users||0),
     returned:Number(eventUsers.find(row=>row.event==="user_returned")?.users||0)
    },
-   paidEvents:paidCommerce.map(row=>({
+   paidEvents:paidCommerce?.map(row=>({
     at:String(row.at||""),event:String(row.event||""),
     mode:["bazi","tarot","vedic"].includes(String(row.mode))?String(row.mode):"",
     orderNo:/^KP[0-7][0-9A-V]{25}$/.test(String(row.orderNo||""))?String(row.orderNo):"",
     audience:row.audience==="admin_test"?"admin_test":"public",
     amountTwd:Number.isSafeInteger(Number(row.amountTwd))?Number(row.amountTwd):0,
     count:Number(row.count||0)
-   })),
+   }))??null,
    platformBreakdown:["web","pwa","android_shell"].map(platform=>{
     const get=(results:Row[])=>Number(results.find(row=>row.platform===platform)?.users||0);
     return {platform,opened:get(platformOpens),active:get(platformActive),chat:get(platformChat),
