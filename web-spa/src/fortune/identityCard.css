@@ -130,3 +130,5 @@
  .fortune-share-controls{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.fortune-share-dialog,.fortune-collectible-hero,.fortune-invite-landing{animation:none;scroll-behavior:auto}}
+
+.fortune-collectible-hero>.fortune-identity-compact{grid-column:1/-1;margin:0}.fortune-collectible-hero>.fortune-identity-compact .fortune-identity-more-content{padding:0}.fortune-collectible-hero>.fortune-identity-compact .fortune-identity-facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}

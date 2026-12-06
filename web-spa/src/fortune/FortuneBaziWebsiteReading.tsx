@@ -1,5 +1,7 @@
 import {Link} from "react-router-dom";
 import {buildBaziWebsiteReading} from "./baziWebsiteReading";
+import {BaziReadingTopicContent} from "./BaziReadingTopicContent";
+import "./fortuneBaZiFree.css";
 import {buildFortuneCardModel} from "./fortuneCardModel";
 import {premiumHref} from "./premiumStore";
 import type {FortuneReading} from "./types";
@@ -18,7 +20,8 @@ const themes=[
 function ThemeIcon({index}:{index:number}){const theme=themes[index];return <span className="fortune-premium-icon" style={{background:theme.tone,color:theme.ink}}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={theme.path}/></svg></span>}
 export function FortuneBaziWebsiteReading({reading,locale,chapter}:{reading:FortuneReading;locale:string;chapter:string|null}){
  const zh=/^zh(?:-|$)/i.test(locale),c=(z:string,e:string)=>zh?z:e,pick=(p:readonly [string,string])=>p[zh?0:1];
- const {topics,cycles,years,current}=buildBaziWebsiteReading(reading.result,new Date().getFullYear());
+ const model=buildBaziWebsiteReading(reading.result,new Date().getFullYear());
+ const {topics,cycles,years,current}=model;
  const card=buildFortuneCardModel("bazi",reading.result,locale);
  const selected=topics.findIndex(t=>t.id===chapter),active=topics[selected];
  const url=(id?:string)=>premiumHref(reading.id,id);
@@ -41,9 +44,7 @@ export function FortuneBaziWebsiteReading({reading,locale,chapter}:{reading:Fort
  {cycles.length>0&&<section className="fortune-premium-panel"><div className="fortune-premium-section-head"><div><span className="fortune-premium-label">{c("人生的節奏","Your life rhythm")}</span><h2>{c("你的人生時間軸","Your life timeline")}</h2></div><Link to={url("life")}>{c("完整時間軸","Full timeline")} →</Link></div><div className="fortune-premium-timeline">{cycles.slice(Math.max(0,cycles.findIndex(x=>x.startYear===current?.startYear)-1),Math.max(0,cycles.findIndex(x=>x.startYear===current?.startYear)-1)+4).map(x=><div key={x.startYear} data-current={current?.startYear===x.startYear}><span className="fortune-premium-dot"/><div><strong>{x.startYear}–{x.endYear}</strong><small>{x.ganZhi}{current?.startYear===x.startYear?" · "+c("目前階段","Current phase"):""}</small></div></div>)}</div></section>}
  <Link className="fortune-premium-primary" to={url(topics[0].id)}>{c("從第一章開始閱讀","Start reading chapter one")} <span aria-hidden="true">→</span></Link>
  </>:<><header className="fortune-premium-chapter-head"><ThemeIcon index={selected}/><div><span className="fortune-premium-kicker">{c("專屬人生解析","PERSONAL LIFE READING")} · {String(selected+1).padStart(2,"0")} / {topics.length}</span><h1 tabIndex={-1} data-premium-focus>{pick(active.title)}</h1><p>{pick(themes[selected].desc)}</p></div></header>
- <article className="fortune-premium-panel fortune-premium-article" aria-label={pick(active.title)}>{active.sections.map((s,i)=><section key={i}><span className="fortune-premium-label">{String(i+1).padStart(2,"0")}</span><h2>{pick(s.title)}</h2><p>{pick(s.body)}</p></section>)}
- {active.id==="life"&&<div className="fortune-premium-timeline fortune-website-timeline">{cycles.map(x=><div key={x.startYear} data-current={current?.startYear===x.startYear}><span className="fortune-premium-dot"/><div><strong>{x.startYear}–{x.endYear}</strong><small>{x.ganZhi}{current?.startYear===x.startYear?" · "+c("目前階段","Current phase"):""}</small></div></div>)}{!cycles.length&&<p>{c("尚無大運資料","No cycle data")}</p>}</div>}
- {active.id==="years"&&<div className="fortune-premium-years">{years.map(y=><section key={y.year}><h3>{y.year} · {y.ganZhi}</h3>{y.available&&<small>{pick(y.theme)} · {c("大運","Cycle")} {y.cycle}</small>}<p>{pick(y.body)}</p></section>)}</div>}
+ <article className="fortune-premium-panel fortune-premium-article" aria-label={pick(active.title)}><BaziReadingTopicContent topic={active} model={model} locale={locale}/>
  </article><nav className="fortune-premium-pagination" aria-label={c("章節切換","Chapter navigation")}>{selected>0?<Link to={url(topics[selected-1].id)}>← {c("上一章","Previous")}</Link>:<Link to={url()}>← {c("總覽","Overview")}</Link>}<Link to={url()}>{selected+1} / {topics.length}</Link>{selected<topics.length-1?<Link to={url(topics[selected+1].id)}>{c("下一章","Next")} →</Link>:<Link to={url()}>{c("完成閱讀","Finish")} →</Link>}</nav></>}
  <p className="fortune-premium-note">{c("依個人命盤計算資料整理的傳統象徵解讀，不代表確定的人生結果。此免費解析不保存，之後可重新排盤。","Traditional symbolic interpretations based on your calculated chart, not guaranteed outcomes. This free reading is not saved; recalculate anytime.")}</p>
  </div>

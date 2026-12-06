@@ -38,9 +38,10 @@ export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
  const [title,english]=labels[mode];
  return <section className="fortune-paid-book-entry" aria-label={copy(title,english)}>
   <div className="fortune-paid-book-entry-copy">
-   <h3>{copy(title,english)}</h3>
-   <p>{copy("28 頁 · AI 個人化解析 · 背景製作 · PDF","28 pages · Personalized AI reading · Background generation · PDF")}</p>
-   {config.adminTest&&<p>{copy("僅管理員可見，需實際付款。","Admin only · Real payment required.")}</p>}
+   <div className={"fortune-paid-book-cover "+mode} aria-hidden="true"><small>KOOLO</small><strong>{mode==="tarot"?"◇":mode==="vedic"?"✺":"✦"}</strong></div>
+   <div><h3>{copy(title,english)}</h3>
+   <p>{copy("25 章個人化解讀 · PDF 命書","25 personalized chapters · PDF book")}</p>
+   {config.adminTest&&<p>{copy("僅管理員可見，需實際付款。","Admin only · Real payment required.")}</p>}</div>
   </div>
   {config.loggedIn?
    <button type="button" className="btn" onClick={purchase}>{config.adminTest?copy("製作命書 NT$10","Create book · NT$10"):copy("購買命書 NT$99","Buy book · NT$99")}</button>:
