@@ -56,10 +56,9 @@ test("14-day retention and bounded, separate follow-up history",()=>{
  moduleModel.saveZoeDaily(slot,{source:"fallback",text:"Static interpretation",at:Date.now(),followups:Array.from({length:12},(_,i)=>({q:"Q"+i,a:"A"+i,at:i}))});
  assert.equal(moduleModel.readZoeDaily(slot).followups.length,8);
 });
-test("Zoe renders only for explicit intent, supports static fallback and never silently starts voice",()=>{
+test("Retired Zoe panel is not mounted by the daily card; preserved helper remains privacy-safe",()=>{
  const card=read("web-spa/src/fortune/FortuneDailyCard.tsx"),panel=read("web-spa/src/fortune/FortuneZoeReading.tsx");
- assert.match(card,/searchParams\.get\("zoe"\)==="1"&&<FortuneZoeReading/);
- assert.match(card,/\^\[a-f0-9\]\{64\}\$/);
+ assert.doesNotMatch(card,/FortuneZoeReading|searchParams\.get\("zoe"\)|generateDailyAi|CrewAI/);
  assert.match(panel,/cached\?\.source==="ai"\|\|!hasKey/);
  assert.match(panel,/zoeReading\.fallback/);assert.match(panel,/card\.do\[0\]/);
  assert.match(panel,/card\.luckyColor\.name/);assert.match(panel,/!hasKey&&<details className="fortune-zoe-reading-key-more"/);

@@ -25,7 +25,6 @@
 .fortune-daily-basis ul{padding-left:1.25em;margin:9px 0 0}
 .fortune-daily-almanac p{margin:4px 0;font-size:13px}
 .fortune-daily-note,.fortune-daily-help{font-size:13px;color:#6a6270}
-.fortune-daily-ai-result{background:white;border:1px solid #e5dfea;border-radius:12px;padding:14px;white-space:pre-wrap}
 .fortune-daily-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-top:18px}
 .fortune-daily-actions .btn{min-height:44px;max-width:100%;white-space:normal;text-align:center;display:inline-flex;align-items:center;justify-content:center}
 .fortune-daily-strip{margin:14px 0;padding:15px;border-radius:16px;border:1px solid #e5dfea;background:#f8f5ff;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -33,54 +32,24 @@
 @media(max-width:430px){.fortune-daily{padding:12px;border-radius:17px}.fortune-daily-advice{grid-template-columns:minmax(0,1fr)}.fortune-daily-actions{flex-direction:column}.fortune-daily-actions .btn{width:100%}.fortune-daily-strip{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.fortune-daily *{transition:none!important;animation:none!important}}
 
-/* Interactive daily collectible: float, flip, stars and tactile completion. */
-.fortune-daily{position:relative;isolation:isolate;color:#28213e;background:linear-gradient(135deg,#fff8ed,#efe7ff 70%,#e3edff);box-shadow:0 16px 35px #2f204917}
-.fortune-daily-scene{perspective:1200px;margin-top:10px;min-width:0}
-.fortune-daily-flipper{position:relative;display:grid;grid-template-columns:minmax(0,1fr);transform-style:preserve-3d;transition:transform 680ms cubic-bezier(.18,.72,.2,1)}
-.fortune-daily-flipper.flipped{transform:rotateY(180deg)}
-.fortune-daily-face{position:relative;grid-area:1/1;min-width:0;overflow:hidden;border-radius:22px;border:1px solid #d9c6e8;background:linear-gradient(135deg,#fff2dc,#eee2ff 60%,#e1efff);box-shadow:0 16px 32px #3020491a;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:16px 20px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
-.fortune-daily-front-main{width:100%;display:flex;align-items:center;gap:16px;position:relative;z-index:1}
-.fortune-daily-portrait{flex:0 0 35%;position:relative;max-width:160px;aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle,#fffdfa 12%,#d8c9f3 65%,transparent 73%);box-shadow:0 9px 18px #42295229}
-.fortune-daily-portrait>span{font-size:88px;color:#a789cf}
-.fortune-daily-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.15);animation:fortune-daily-float 5s ease-in-out infinite}
-.fortune-daily-intro{min-width:0;flex:1}
-.fortune-daily-eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;color:#74538f}
-.fortune-daily-intro h2{font-size:clamp(22px,4vw,30px);line-height:1.25;margin:7px 0}.fortune-daily-intro p{font-size:clamp(14px,1.8vw,16px);margin:0;color:#584d66}
-.fortune-daily-reveal{position:relative;z-index:3;min-height:44px;border:0;border-radius:99px;background:linear-gradient(110deg,#7754a4,#513987);color:white;padding:10px 26px;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 8px 22px #47337855}
-.fortune-daily-reveal:not(:disabled):hover{transform:translateY(-2px)}.fortune-daily-reveal:disabled{background:#ddcfe7;color:#655277;box-shadow:none;cursor:default}
-.fortune-daily-reveal:focus-visible,.fortune-daily-back-button:focus-visible{outline:3px solid #a07bd9;outline-offset:3px}
-.fortune-daily-face-back{transform:rotateY(180deg);text-align:center;background:radial-gradient(circle at top,#fff7ce,#f4e9ff 67%,#e9e8ff)}
-.fortune-daily-face-back h2{font-size:clamp(21px,3vw,28px);max-width:620px;line-height:1.35;margin:4px 0}.fortune-daily-face-back p{font-size:14px;color:#635870;margin:0;max-width:520px}
-.fortune-daily-back-button{border:0;background:none;cursor:pointer;text-decoration:underline;color:#645083;font:inherit;font-size:13px;min-height:44px}
-.fortune-daily-stars,.fortune-daily-confetti{position:absolute;inset:0;pointer-events:none;z-index:2}
-.fortune-daily-stars span,.fortune-daily-confetti span{position:absolute;color:#b58ecb;animation:fortune-daily-twinkle 3s ease-in-out infinite}
-.fortune-daily-stars span:nth-child(1),.fortune-daily-confetti span:nth-child(1){top:12%;left:8%;font-size:25px}
-.fortune-daily-stars span:nth-child(2),.fortune-daily-confetti span:nth-child(2){top:16%;right:9%;font-size:34px;animation-delay:.8s}
-.fortune-daily-stars span:nth-child(3),.fortune-daily-confetti span:nth-child(3){bottom:20%;right:16%;animation-delay:1.6s}
-.fortune-daily-confetti span:nth-child(4){bottom:16%;left:15%}
-.fortune-daily-face-back.completed .fortune-daily-confetti span{animation:fortune-daily-burst 950ms both}
-.fortune-daily-face-back.completed .fortune-daily-confetti span:nth-child(2){animation-delay:.15s}.fortune-daily-face-back.completed .fortune-daily-confetti span:nth-child(3){animation-delay:.3s}
+/* Compact daily card: no flip animation, nested hero or AI prompt. */
+.fortune-daily{color:#28213e;background:linear-gradient(135deg,#fff8ed,#f4efff)}
+.fortune-daily-summary{display:grid;gap:6px;min-width:0;padding:12px 0}
+.fortune-daily-summary h2{font-size:clamp(17px,4.5vw,22px);line-height:1.35;margin:0;overflow-wrap:anywhere}
+.fortune-daily-summary p{margin:0;line-height:1.55}
+.fortune-daily-reveal{justify-self:start;min-height:44px;max-width:100%;border:1px solid #766095;border-radius:10px;background:#fff;color:#514269;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.fortune-daily-reveal:disabled{background:#e8dfef;color:#655277;cursor:default}
+.fortune-daily-reveal:focus-visible,.fortune-daily-details>summary:focus-visible{outline:3px solid #6d58b2;outline-offset:3px}
 .fortune-daily-week{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:13px;color:#63566f;font-size:13px}
 .fortune-daily-week-dots{display:flex;gap:7px}.fortune-daily-week-dots span{width:26px;height:26px;border-radius:50%;border:1px solid #dfd1e9;background:white;color:#baafc8;display:grid;place-items:center;font-size:21px}
 .fortune-daily-week-dots span.done{background:#685091;color:#fff;border-color:#685091;font-size:15px}
-.fortune-daily-extras{margin-top:13px;animation:fortune-daily-rise 260ms ease-out}
 .fortune-daily-details{border-top:1px solid #e1d5e8;padding-top:10px}.fortune-daily-details>summary{cursor:pointer;font-weight:700;min-height:44px}
 .fortune-daily-details .fortune-daily-advice{margin-top:11px}
-@keyframes fortune-daily-float{0%,100%{transform:translateY(0) scale(1.15)}50%{transform:translateY(-7px) scale(1.15)}}@keyframes fortune-daily-twinkle{50%{opacity:.4;transform:scale(.8)}}@keyframes fortune-daily-burst{0%{opacity:0;transform:scale(.2) translateY(25px)}60%{opacity:1;transform:scale(2) translateY(-15px)}100%{opacity:1;transform:scale(1)}}@keyframes fortune-daily-rise{from{opacity:0;transform:translateY(8px)}}
-@media(max-width:600px){.fortune-daily-face{padding:12px;border-radius:16px;gap:10px}.fortune-daily-front-main{flex-direction:column;justify-content:center;text-align:center;gap:8px}.fortune-daily-portrait{flex:none;width:108px;height:108px}.fortune-daily-portrait>span{font-size:48px}.fortune-daily-intro{flex:none}.fortune-daily-intro h2{font-size:22px;margin:4px 0}.fortune-daily-intro p{font-size:14px;line-height:1.5}.fortune-daily-face-back h2{font-size:22px}}
-.fortune-daily-face[aria-hidden="true"]{pointer-events:none}
-.fortune-daily-reveal{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.fortune-daily-face-back .fortune-daily-reveal{flex-shrink:0}
-@media(prefers-reduced-motion:reduce){.fortune-daily-flipper{transition:none!important}.fortune-daily-stars span,.fortune-daily-confetti span,.fortune-daily-portrait img,.fortune-daily-extras{animation:none!important}}
 
 /* A quiet, accessible continuation next to the just-created chart. */
 .fortune-daily-setup-hint{font-size:13px;line-height:1.5;color:#5a476d;margin:0 0 12px}
 .fortune-daily-next-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:0;max-width:100%;padding:8px 14px;margin-top:12px;border:1px solid #765c94;border-radius:12px;background:#fff9ff;color:#523970;font-size:14px;font-weight:750;text-decoration:none;text-align:center;overflow-wrap:anywhere}
 .fortune-daily-next-link:focus-visible{outline:3px solid #6d58b2;outline-offset:3px}
-
-/* Secondary continuation outside the fixed-height flipper, available before and after reveal. */
-.fortune-daily-zoe{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:44px;padding:10px 14px;margin-top:12px;border:1px solid #9d89b8;border-radius:12px;background:#fff9ff;color:#523970;font-size:14px;font-weight:750;line-height:1.5;text-align:center;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
-.fortune-daily-zoe:focus-visible{outline:3px solid #6d58b2;outline-offset:3px}
 
 /* Zoe's daily interpretation is a separate, readable surface outside the flip scene. */
 .fortune-zoe-reading{scroll-margin-top:100px;margin-top:14px;padding:18px;border:1px solid #c8b8dc;border-radius:16px;background:#fffdfd;color:#30243d;font-size:14px;line-height:1.65}
