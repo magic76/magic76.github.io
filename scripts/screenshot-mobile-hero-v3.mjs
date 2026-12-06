@@ -25,7 +25,7 @@ const url="http://127.0.0.1:"+server.address().port+"/";
 const bin=["chromium","chromium-browser","google-chrome"].find(name=>spawnSync("which",[name],{encoding:"utf8"}).status===0);
 const executablePath=bin?spawnSync("which",[bin],{encoding:"utf8"}).stdout.trim():undefined;
 const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{}),args:["--no-sandbox","--disable-dev-shm-usage"]});
-const labels=["learn","pronunciation","zoe","friends","game","fortune"];
+const labels=["learn","pronunciation","zoe","friends","fortune"];
 const report=[];
 try{
  for(const width of [390,360]){
@@ -176,7 +176,7 @@ try{
   node.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[start],targetTouches:[start],changedTouches:[start]}));
   node.dispatchEvent(new TouchEvent("touchend",{bubbles:true,touches:[],targetTouches:[],changedTouches:[end]}));
  });
- await moviePage.waitForFunction(()=>document.querySelector(".cmh-slide-game")?.getAttribute("data-active")==="true",null,{timeout:3000});
+ await moviePage.waitForFunction(()=>document.querySelector(".cmh-slide-fortune")?.getAttribute("data-active")==="true",null,{timeout:3000});
  await moviePage.waitForTimeout(1650);
  await movieDots.nth(0).click();
  await moviePage.waitForFunction(()=>document.querySelector(".cmh-slide-learn")?.getAttribute("data-active")==="true");
