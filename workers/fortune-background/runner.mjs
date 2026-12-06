@@ -48,7 +48,9 @@ export async function runFortuneLane({env,day,lane,step,clock=Date.now,select=ne
   seen.push(job.kind+":"+job.id);
   let retry=0,busy=0;
   for(let batch=0;batch<30;batch++){
-   const result=await step.do("book-"+seen.length+"-batch-"+batch,{retries:{limit:0,delay:"1 second"},timeout:"2 minutes"},async()=>advance(env,job));
+   const result=await step.do("book-"+seen.length+"-batch-"+batch,{retries:{limit:0,delay:"1 second"},timeout:"2 minutes"},async()=>{
+    try{return await advance(env,job)}catch{return {status:"unavailable"}}
+   });
    if(["ready","not_found","unavailable","key_unavailable"].includes(result.status))break;
    if(result.status==="busy"){
     if(++busy>3)break;

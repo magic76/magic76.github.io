@@ -334,7 +334,7 @@ async function generateBook(extended){
    window.history.replaceState(null,"",pagePath+"#id="+encodeURIComponent(x.report.id));
    showBook(x.report);
   }else if(x.background&&x.report&&x.report.status==="generating"){
-   rememberPending(null);say("已加入背景製作，可以離開頁面；下次從製作紀錄查看進度。");
+   say("已加入背景製作，可以離開頁面；下次從製作紀錄查看進度。");
   }else if(x.report&&x.report.status==="generating"&&x.report.progress){
    say("已開始分章製作，完成一章就會保存一次。");
    await continueReport(x.report.id);
