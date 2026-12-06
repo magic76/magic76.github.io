@@ -6,7 +6,7 @@ export type PlatformUsage={platform:"web"|"pwa"|"android_shell";opened:number;ac
 export type UsageReport={
  days:number;activeUsers:number;chatUsers:number;
  previousActiveUsers:number;previousChatUsers:number;
- eventUsers:EventUsers[];rows:Row[];generatedAt:string;platformBreakdown?:PlatformUsage[];paidEvents?:PaidCommerceEvent[];
+ eventUsers:EventUsers[];rows:Row[];generatedAt:string;platformBreakdown?:PlatformUsage[];paidEvents?:PaidCommerceEvent[]|null;
  retention?:{d1:{eligible:number;returned:number};d7:{eligible:number;returned:number}};
  journey?:{opened:number;clicked:number;started:number;engaged:number;returned:number};
 };
@@ -112,7 +112,7 @@ export function buildUsageExport(data:UsageReport,days:1|7|30,category:UsageCate
   chatFunnel,
   entryClicks:{home_entry_click:Object.fromEntries(Object.entries(entryClicks).sort(([a],[b])=>a.localeCompare(b)))},
   categoryBars:bars.filter(item=>safeDay(item.day)).map(item=>({day:item.day,count:count(item.count)})),
-  categoryEventTotal:count(categoryEventTotal),eventUsers,rows,paidEvents:safePaidEvents(data.paidEvents),caveats:[...USAGE_CAVEATS]
+  categoryEventTotal:count(categoryEventTotal),eventUsers,rows,paidEvents:data.paidEvents==null?null:safePaidEvents(data.paidEvents),caveats:[...USAGE_CAVEATS]
  };
 }
 
@@ -143,7 +143,7 @@ export function usageExportSummary(payload:ReturnType<typeof buildUsageExport>){
   `聊天漏斗：${payload.chatFunnel.map(stage=>`${stage.label}=${stage.count}`).join("、")}`,
   `home_entry_click：${Object.entries(payload.entryClicks.home_entry_click).map(([detail,value])=>`${detail||"(空白)"}=${value}`).join("、")}`,
   `篩選類別每日長條：${payload.categoryBars.map(bar=>`${bar.day}:${bar.count}`).join("、")}；總計 ${payload.categoryEventTotal} 次`,
-  `付費命書事件：${payload.paidEvents.length} 筆（公開 ${payload.paidEvents.filter(x=>x.audience==="public").length}／管理員驗收 ${payload.paidEvents.filter(x=>x.audience==="admin_test").length}）`,
+  payload.paidEvents===null?"付費命書事件明細：暫無可用資料":`付費命書事件：${payload.paidEvents.length} 筆（公開 ${payload.paidEvents.filter(x=>x.audience==="public").length}／管理員驗收 ${payload.paidEvents.filter(x=>x.audience==="admin_test").length}）`,
   "限制："+payload.caveats.join(" ")
  ].join("\n");
 }
