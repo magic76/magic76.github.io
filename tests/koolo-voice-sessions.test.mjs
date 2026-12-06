@@ -9,7 +9,7 @@ function setup(balance=3000){
  sql.exec("PRAGMA foreign_keys=ON; CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users VALUES ('u1'),('u2')");
  sql.exec(load("0008_voice_credit_wallet.sql"));sql.exec(load("0096_voice_call_sessions.sql"));
  sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES ('u1',?,0,1)").run(balance);
- const db={prepare(query){let args=[];return {bind(...values){args=values;return this},execute(){return /^SELECT\\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const rows=statements.map(statement=>statement.execute());sql.exec("COMMIT");return rows}catch(error){sql.exec("ROLLBACK");throw error}}};
+ const db={prepare(query){let args=[];return {bind(...values){args=values;return this},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const rows=statements.map(statement=>statement.execute());sql.exec("COMMIT");return rows}catch(error){sql.exec("ROLLBACK");throw error}}};
  const wallet=()=>{const row=sql.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id='u1'").get();return [row.available_seconds,row.reserved_seconds]};
  const ledger=()=>sql.prepare("SELECT event_type,delta_available_seconds,delta_reserved_seconds FROM koolo_voice_credit_ledger ORDER BY rowid").all().map(r=>[r.event_type,r.delta_available_seconds,r.delta_reserved_seconds]);
  const reserve=(extra={})=>reserveVoiceSession({db,userId:"u1",timestamp:1000,...extra});
