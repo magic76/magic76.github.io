@@ -58,11 +58,12 @@ function personalText(ctx:CanvasRenderingContext2D,value:string,x:number,y:numbe
  ctx.font="500 "+font+"px system-ui,sans-serif";
  lines.forEach((text,i)=>ctx.fillText(text,x,y+i*43,maxWidth));
 }
-function personalRow(ctx:CanvasRenderingContext2D,label:string,value:string,y:number,paint:Palette){
+function personalRow(ctx:CanvasRenderingContext2D,label:string,value:string,y:number,paint:Palette,singleLine=false){
  ctx.textAlign="left";ctx.fillStyle=paint.accent;
  fitted(ctx,label,84,y,912,27,22,700);
  ctx.fillStyle="#f5f1e9";
- personalText(ctx,value,84,y+40);
+ if(singleLine)fitted(ctx,value,84,y+40,912,37,27,500);
+ else personalText(ctx,value,84,y+40);
 }
 /** Clip the actual PNG, including artwork and gradients, to the rounded silhouette. */
 function cardSilhouette(ctx:CanvasRenderingContext2D){
@@ -110,12 +111,12 @@ export function renderCollectibleCard(model:FortuneCardModel,art?:HTMLImageEleme
  const talents=[...new Set([...model.chips,...(profile?[profile.trait]:[])])];
  line(ctx,84,782,996,782,paint.line,1.5);
  if(profile){
-  personalRow(ctx,labels.talent,talents.join("  ·  "),815,paint);
+  personalRow(ctx,labels.talent,talents.join("  ·  "),815,paint,true);
   personalRow(ctx,labels.style,profile.style,900,paint);
   personalRow(ctx,labels.contrast,profile.contrast,1020,paint);
  }else{
   // Never invent a secondary tendency for an incomplete or tied chart.
-  if(talents.length)personalRow(ctx,labels.talent,talents.join("  ·  "),850,paint);
+  if(talents.length)personalRow(ctx,labels.talent,talents.join("  ·  "),850,paint,true);
   const core=fortuneShareBaseCore(model.id,fortuneLocale(locale));
   if(core)personalRow(ctx,labels.style,core,970,paint);
  }
