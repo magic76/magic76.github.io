@@ -1,0 +1,190 @@
+{
+  "mate": {
+    "outcome": {
+      "inProgress": "对话进行中",
+      "resumable": "任务可继续",
+      "completed": "用户确认任务完成",
+      "ended": "只挂断，任务未确认完成"
+    },
+    "err": {
+      "reviewFirst": "请先确认任务共识，再交给对方。",
+      "noKey": "请先至设置页加入 Gemini API Key。",
+      "dropped": "语音连接中断，请重试。",
+      "failedReconnect": "语音连接失败，请重新连接。",
+      "failedCheck": "语音连接失败，请检查 Gemini Key、麦克风权限或网络。",
+      "organize": "自动整理失败，请直接修改下方字段后再交接。",
+      "sendFailed": "无法送出，请重新连接。"
+    },
+    "connecting": "正在连接…",
+    "disconnected": "连接已结束，可重新开始。",
+    "confirmDelete": "删除此笔纪录？",
+    "steps": {
+      "aria": "任务进度",
+      "update": "补充任务",
+      "brief": "私下交代",
+      "continue": "继续沟通",
+      "handoff": "对外沟通",
+      "result": "结果"
+    },
+    "title": {
+      "update": "补充目前的任务",
+      "privateUpdate": "私下补充中",
+      "reviewContinue": "确认补充并继续",
+      "confirm": "请确认交接内容",
+      "brief": "私下交代任务"
+    },
+    "hint": {
+      "continuing": "会保留原本任务与已谈内容；补充只更新条件，不会重新开始。返回对外对话前仍需你的确认。",
+      "handoff": "交接前请确认：Mate 会依这些指示帮你沟通。私人限制只供 Mate 判断，不会主动告诉对方。"
+    },
+    "earlier": "之前的对话",
+    "otherPerson": "对方",
+    "privateListening": "Mate 正在私下听你说",
+    "youPrefix": "你：",
+    "matePrefix": "Mate：",
+    "note": {
+      "update": "这次要补充的内容（只给 Mate）",
+      "brief": "补充文字（只传给私下 Mate）",
+      "placeholder": "可输入其他需求，或按下面的麦克风直接说"
+    },
+    "organizing": "正在整理…",
+    "finishBrief": "交代完毕 · Mate 整理",
+    "sendNote": "送出补充",
+    "speakUpdate": "私下语音补充",
+    "speakPrivate": "与 Mate 私下语音讨论",
+    "reviewUpdate": "整理补充并继续",
+    "summarize": "Mate 整理并确认",
+    "addMore": "继续补充",
+    "editBrief": "修改内容",
+    "continueConversation": "接续刚才的对话",
+    "startHandoff": "交给 Mate 沟通",
+    "approve": {
+      "update": "我确认补充内容，允许 Mate 接续刚才的对话。",
+      "handoff": "我已确认对外目标与私人限制，允许 Mate 开始对话。"
+    },
+    "incomplete": "请填妥对象、目标、限制和需确认的决策。",
+    "status": {
+      "live": "AI 对话中",
+      "decision": "需你决定",
+      "ended": "任务结束"
+    },
+    "communication": "沟通任务",
+    "connected": "已连接",
+    "subtitles": "字幕",
+    "bilingual": "双语",
+    "translation": "译文",
+    "original": "原文",
+    "reviewReconnect": "重新确认并连接",
+    "askStart": "请 Mate 主动开口",
+    "mateSpeaking": "Mate 正在说话",
+    "listeningOther": "正在听对方说话",
+    "mateInitiating": "Mate 已开始协助沟通",
+    "decision": {
+      "title": "Mate 需要你的决定",
+      "approve": "同意，再次确认交接",
+      "reject": "拒绝，重新交代",
+      "note": "不会自动替你答应任何付款或其他承诺。"
+    },
+    "result": "沟通结果",
+    "callEnded": "通话已结束",
+    "disclaimer": "现场沟通需征得对方同意。Mate 不会发送 LINE、Email 或其他远程消息。切换私下补充时会安全地重建语音连接。",
+    "presets": {
+      "confirm": "要以范例替换目前的沟通对象与目标吗？",
+      "aria": "快速创建任务",
+      "hotel": {
+        "label": "饭店入住",
+        "target": "饭店柜台",
+        "goal": "询问能否提早入住",
+        "limits": "不接受未经我同意的额外费用"
+      },
+      "restaurant": {
+        "label": "餐厅点餐",
+        "target": "餐厅服务人员",
+        "goal": "询问菜色并协助点餐",
+        "limits": "先确认餐点价格及我的饮食限制"
+      },
+      "directions": {
+        "label": "问路交通",
+        "target": "交通服务人员",
+        "goal": "确认路线、方向与月台",
+        "limits": "不能自行购票或接受额外费用"
+      },
+      "shopping": {
+        "label": "购物询价",
+        "target": "商店店员",
+        "goal": "询问价格与是否有货",
+        "limits": "不得自行购买或预订"
+      }
+    },
+    "fields": {
+      "myLang": "我使用的语言",
+      "otherLang": "对方使用的语言",
+      "target": "我要跟谁沟通？",
+      "targetPh": "例如：饭店柜台",
+      "goal": "希望达成的目标（可能会对外说明）",
+      "goalPh": "例如：询问能否提早入住",
+      "limits": "私人限制（Mate 会遵守，不主动说给对方听）",
+      "limitsPh": "例如：不接受任何额外收费；若无限制，请填『无』",
+      "escalation": "哪些情况必须先问我？"
+    },
+    "dock": {
+      "privateUpdate": "私下补充",
+      "takeOver": "我要自己说",
+      "complete": "完成任务",
+      "endCall": "挂断",
+      "newTask": "创建新任务",
+      "end": "结束"
+    },
+    "header": {
+      "explore": "探索",
+      "title": "AI 帮你沟通",
+      "intro": "私下交代，再把手机交给对方。",
+      "history": "纪录"
+    },
+    "history": {
+      "title": "本机任务纪录",
+      "saved": "任务与对话会自动保存在此设备，可随时删除。",
+      "empty": "尚未保存任务。",
+      "paused": "未完成",
+      "completed": "已完成",
+      "resume": "继续任务",
+      "view": "查看",
+      "delete": "删除"
+    },
+    "transcript": {
+      "aria": "实时对话逐字稿",
+      "waiting": "等待对方开始说话，Mate 不会自行假装对方已回复。",
+      "jump": "最新对话 ↓"
+    },
+    "validation": {
+      "missing": "还缺：",
+      "confirm": "请勾选确认授权。",
+      "required": "此字段为必填。",
+      "requiredLimits": "请填写私人限制；若没有可填「无」。",
+      "emptyBriefing": "请先填写任务内容或私人交代，再进行整理。",
+      "labels": {
+        "target": "对象",
+        "goal": "目标",
+        "constraints": "私人限制",
+        "escalation": "需先问我的事",
+        "userLanguage": "我的语言",
+        "otherLanguage": "对方语言"
+      }
+    },
+    "startGate": {
+      "start": "开始",
+      "description": "把手机交给对方后按「开始」，Mate 会先开口。"
+    },
+    "summary": {
+      "title": "总结",
+      "loading": "Mate 正在整理总结…",
+      "achieved": "已达成",
+      "notAchieved": "未达成",
+      "pending": "待确认",
+      "missing": "还缺什么：",
+      "continue": "回到第 2 步继续沟通",
+      "none": "目前无",
+      "unknown": "尚待确认"
+    }
+  }
+}
