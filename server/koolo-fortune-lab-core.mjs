@@ -239,11 +239,7 @@ function paidModePageRequirements(f,part){
  }
  return {all:[]};
 }
-function paidModePageIssue(f,part,text){
- if(typeof text!=="string"||text.trim().length<150||text.trim().length>280)return "length";
- if(/<[^>]+>|\x60{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(text))return "format";
- if(/^(.{2,12})\1{5,}$/.test(text.trim()))return "repetition";
- if(!paidModePageRequirements(f,part).all.every(anchor=>text.includes(anchor)))return "anchor";
+function paidModePageAnchors(f,part){
  let anchors=[];
  if(f.mode==="tarot"){
   if(part==="t01")anchors=[f.personalityCardName,f.soulCardName];
@@ -252,7 +248,6 @@ function paidModePageIssue(f,part,text){
   if(part==="t04")anchors=[f.soulCardName,f.personalityCardName,String(f.attitudeNumber)];
   if(part==="t05")anchors=[f.lifePathDisplay,f.personalityCardName,String(f.pinnacles[1])];
   if(part==="t06")anchors=[String(f.personalYearCalendarYear),f.personalYearCardName,String(f.personalYear)];
-  if(part==="t06"&&!text.includes(String(f.personalYearCalendarYear)))return "year";
   if(part==="t07")anchors=[f.soulCardName,String(f.attitudeNumber)];
   if(part==="t08"||part==="t10")anchors=[f.lifePathDisplay,f.personalityCardName];
   if(part==="t09")anchors=[String(f.challenges[0]),String(f.challenges[1])];
@@ -271,6 +266,15 @@ function paidModePageIssue(f,part,text){
   if(index>=21&&index<=24)anchors=[f.currentMahadasha?.lord,f.currentAntardasha?.lord,f.lagnaSign];
   if(part==="v25")anchors=[f.lagnaSign,f.moonSign,f.sunSign];
  }
+ return anchors.filter(x=>typeof x==="string"&&x);
+}
+function paidModePageIssue(f,part,text){
+ if(typeof text!=="string"||text.trim().length<150||text.trim().length>280)return "length";
+ if(/<[^>]+>|\x60{3}|[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)|(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(text))return "format";
+ if(/^(.{2,12})\1{5,}$/.test(text.trim()))return "repetition";
+ if(!paidModePageRequirements(f,part).all.every(anchor=>text.includes(anchor)))return "anchor";
+ if(f.mode==="tarot"&&part==="t06"&&!text.includes(String(f.personalYearCalendarYear)))return "year";
+ const anchors=paidModePageAnchors(f,part);
  return (anchors.length?anchors.some(x=>typeof x==="string"&&x&&text.includes(x)):paidModePageRequirements(f,part).all.length>0)?"":"anchor";
 }
 export function validatePaidModeChapters(mode,chapters,facts){
@@ -288,9 +292,10 @@ function paidModePagePrompt(f,part){
   "本次只寫 "+title+"（"+id+"）。只輸出完整正文，不要標題、JSON、Markdown、程式碼或前言。",
   direction,
   ...paidModePageRequirements(f,part).all.map(anchor=>"正文必須逐字包含："+anchor+"。"),
+  ...(paidModePageAnchors(f,part).length?["正文至少逐字包含以下一項本章命盤線索："+paidModePageAnchors(f,part).join("、")+"。"]:[]),
   "月運如缺少實際行運資料，只可提供依命盤背景制定的月份行動安排，不得假造日期、行星或吉凶。塔羅牌陣只使用已知對應牌，不聲稱抽牌。補救建議只可為自願、低成本生活習慣，不承諾改運或療效。",
   ...(f.mode==="vedic"?["主運或次運的負起始年齡表示週期在出生前已開始，僅解讀出生後的剩餘週期，不描述出生前的個人經歷，也不改寫實際起訖日期。"]:[]),
-  "本章 180 至 230 個繁體中文字，驗收範圍 150 至 280 字。必須引用至少一項下方明確的命盤線索，名稱或數字需與資料一致。",
+  "本章以 190 至 220 個字元為目標（包含空白、標點、英文與數字），驗收範圍 150 至 280 字元。必須引用至少一項下方明確的命盤線索，名稱或數字需與資料一致。",
   "只談象徵傾向，不捏造出生資訊、職業、健康、婚姻、收入或已發生經歷；不保證未來，不提供醫療、投資或法律建議。不要問句、問號、反思題或說教；行動章節以具體、可選擇的建議呈現。",
   "命盤摘要（只含衍生資料，不含姓名、生日、地點或出生時間）："+JSON.stringify(f)
  ].join("\n");
@@ -465,8 +470,8 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
  // Split the overall budget between the primary model and a faster fallback.
  // A slow primary must not make the owner wait for a 20s failure just to retry.
  const book28=BOOK28_PARTS.includes(part),paidMode=modeParts.includes(part);
- // Only the explicitly opted-in internal 28-page lab can make one quality repair call.
- const canRepair=book28&&repairCompletedChapters!==undefined;
+ // Only explicitly opted-in book28 callers can make one quality repair call.
+ const canRepair=(book28||paidMode)&&repairCompletedChapters!==undefined;
  const hydrogenLab=(canRepair||paidMode)&&model==="gemini-4-hydrogen";
  // Keep the legacy/paid deadline intact. The longer internal Hydrogen budget
  // covers the initial request and any existing bounded retries together.
@@ -577,9 +582,15 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
      throw Error("QUALITY_CHECK_FAILED");
     }
    }else if(paidMode){
-    const issue=paidModePageIssue(f,part,text);
+    const issue=paidModePageIssue(f,part,text)||
+     (canRepair&&Object.values(repairCompletedChapters).some(v=>typeof v==="string"&&v.trim()===text)?"repetition":"");
     if(issue){
-     console.warn("[fortune-lab] paid book chapter quality rejected",JSON.stringify({mode:f.mode,part,model:candidate,reason:issue}));
+     console.warn("[fortune-lab] paid book chapter quality rejected",JSON.stringify({mode:f.mode,part,model:candidate,reason:issue,repaired:Boolean(repairHint)}));
+     if(canRepair&&!repairHint&&limit-(Date.now()-started)>=2000){
+      repairHint=issue==="anchor"?"完整改寫本頁，正文必須逐字包含上面指定的全部必須線索，並至少引用一項本章命盤線索，不自行翻譯、改寫名稱或省略指定字串。":
+       issue==="format"?BOOK28_REPAIR_HINTS.format+BOOK28_REPAIR_HINTS.question+BOOK28_REPAIR_HINTS.guarantee:BOOK28_REPAIR_HINTS[issue];
+      i--;continue;
+     }
      throw Error("QUALITY_CHECK_FAILED");
     }
    }else{
