@@ -79,13 +79,20 @@ test("A: BaZi cache is reused only when locale and copy revision match",async()=
  assert.equal((await line.personalDailyLine("zh-TW","2026-11-13",hash)).kind,"numerology");
 });
 
-test("B: direct setup and after-reading daily deep link contain only hash and kind",()=>{
+test("B: ordinary chart results stay focused; explicit daily setup can return through the existing back link",()=>{
  const home=read("web-spa/src/pages/DailyTopicCards.tsx"),reading=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.match(home,/to="\/fortune\/reading\?mode=bazi&from=daily"/);
  assert.match(home,/trackUsageEvent\("home_entry_click","fortune"\)/);
  assert.match(reading,/fromDaily=params.get\("from"\)==="daily"/);
  assert.match(reading,/setParams\(fromDaily\?\{mode:m,from:"daily"\}/);
- assert.match(reading,/className="fortune-daily-next-link" to=\{dailyNextHref\}/);
+ assert.doesNotMatch(reading,/fortune-daily-next-link|dailyNextHref|reading\.dailyNext|FortuneDailyStrip|newlyCalculated/);
+ assert.match(reading,/const returnHref=fromDaily\?\(reading\?/);
+ assert.match(reading,/:"\/fortune\?daily=1"\):"\/fortune";/);
+ assert.match(reading,/<Link className="text-button" to=\{returnHref\}/);
+ assert.match(reading,/<FortuneYearHighlights mode=\{reading!\.mode\}/);
+ const fortuneHome=read("web-spa/src/fortune/HomePage.tsx");
+ assert.match(fortuneHome,/<FortuneDailyCard chartHash=\{chartHash\}/);
+ assert.match(fortuneHome,/id="fortune-today"/);
  assert.match(reading,/"\/fortune\?daily=1&chart="\+dailyProfileHash\(reading.profile\)\+"&kind="/);
  assert.doesNotMatch(reading,/birthDate\+"&/);
 });

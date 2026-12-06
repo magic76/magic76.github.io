@@ -27,9 +27,7 @@
 .fortune-daily-note,.fortune-daily-help{font-size:13px;color:#6a6270}
 .fortune-daily-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-top:18px}
 .fortune-daily-actions .btn{min-height:44px;max-width:100%;white-space:normal;text-align:center;display:inline-flex;align-items:center;justify-content:center}
-.fortune-daily-strip{margin:14px 0;padding:15px;border-radius:16px;border:1px solid #e5dfea;background:#f8f5ff;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.fortune-daily-strip strong{font-size:15px;display:block}.fortune-daily-strip span{font-size:13px}.fortune-daily-strip a{font-weight:700}
-@media(max-width:430px){.fortune-daily{padding:12px;border-radius:17px}.fortune-daily-advice{grid-template-columns:minmax(0,1fr)}.fortune-daily-actions{flex-direction:column}.fortune-daily-actions .btn{width:100%}.fortune-daily-strip{align-items:flex-start}}
+@media(max-width:430px){.fortune-daily{padding:12px;border-radius:17px}.fortune-daily-advice{grid-template-columns:minmax(0,1fr)}.fortune-daily-actions{flex-direction:column}.fortune-daily-actions .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){.fortune-daily *{transition:none!important;animation:none!important}}
 
 /* Compact daily card: no flip animation, nested hero or AI prompt. */
@@ -48,8 +46,6 @@
 
 /* A quiet, accessible continuation next to the just-created chart. */
 .fortune-daily-setup-hint{font-size:13px;line-height:1.5;color:#5a476d;margin:0 0 12px}
-.fortune-daily-next-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:0;max-width:100%;padding:8px 14px;margin-top:12px;border:1px solid #765c94;border-radius:12px;background:#fff9ff;color:#523970;font-size:14px;font-weight:750;text-decoration:none;text-align:center;overflow-wrap:anywhere}
-.fortune-daily-next-link:focus-visible{outline:3px solid #6d58b2;outline-offset:3px}
 
 /* Zoe's daily interpretation is a separate, readable surface outside the flip scene. */
 .fortune-zoe-reading{scroll-margin-top:100px;margin-top:14px;padding:18px;border:1px solid #c8b8dc;border-radius:16px;background:#fffdfd;color:#30243d;font-size:14px;line-height:1.65}
