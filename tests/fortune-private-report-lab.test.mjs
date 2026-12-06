@@ -170,6 +170,7 @@ test("PWA chart picker initializes immediately and can rescan local BaZi reading
  chart.value="1";chart.listeners.change();
  assert.match(status.textContent,/已找到 2 份/);
  assert.equal(btn.disabled,false);
+ chart.value="0";chart.listeners.change();assert.equal(btn.disabled,true);assert.equal(elements.get("generateExtended").disabled,false);assert.match(elements.get("generateExtended").textContent,/塔羅生命靈數/);
 });
 
 test("PWA API detects HTML fallback, HTML edge error and Access redirect without parsing them as JSON",async()=>{

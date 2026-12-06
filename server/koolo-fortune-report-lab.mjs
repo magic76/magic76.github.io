@@ -1,5 +1,5 @@
 import {reportLabHtml} from "./koolo-fortune-lab-html.mjs";
-import {normalizeLabFacts,validateLabChapters,generateLabChapters,generateLabPart,PARTS,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts,validateBook28Chapters,book28PagePrompt} from "./koolo-fortune-lab-core.mjs";
+import {normalizeLabFacts,validateLabChapters,generateLabChapters,generateLabPart,PARTS,BOOK28_PARTS,BOOK28_VERSION,normalizeBook28Facts,validateBook28Chapters,book28PagePrompt,normalizePaidModeBookFacts,paidModeParts,validatePaidModeChapters,labPartPrompt} from "./koolo-fortune-lab-core.mjs";
 /** Private acceptance lab. No real checkout or grants. Admin permission is delegated to the existing /usage verifyAccess guard on every request. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const SESSION="__Host-crew_session";
@@ -42,11 +42,18 @@ async function owner({request,env,verifyAdmin},method){
 }
 const PROGRESS_VERSION="bazi-private-lab-progress-v1";
 const BOOK28_PROGRESS="bazi-private-lab-book28-progress-v1";
-const reportParts=p=>p.version===BOOK28_PROGRESS?BOOK28_PARTS:PARTS;
+const extendedVersions={bazi:BOOK28_VERSION,tarot:"tarot-private-lab-book28-v1",vedic:"vedic-private-lab-book28-v1"};
+const progressVersion=mode=>mode==="bazi"?BOOK28_PROGRESS:extendedVersions[mode]+"-progress";
+const modeOf=(version,progress=false)=>Object.keys(extendedVersions).find(mode=>version===(progress?progressVersion(mode):extendedVersions[mode]));
+const reportParts=p=>{const mode=modeOf(p.version,true);return !mode?PARTS:mode==="bazi"?BOOK28_PARTS:paidModeParts(mode)};
+const validExtended=(mode,chapters,facts)=>mode==="bazi"?validateBook28Chapters(chapters,facts):validatePaidModeChapters(mode,chapters,facts);
 function parseProgress(row){
  let obj;try{obj=JSON.parse(row.content_json||"null")}catch{return null}
- if(!obj||![PROGRESS_VERSION,BOOK28_PROGRESS].includes(obj.version)||!obj.chapters||
-  typeof obj.facts?.fourPillars!=="string"||typeof obj.facts?.dayMaster!=="string")return null;
+ const mode=modeOf(obj?.version,true);
+ if(!obj||(!mode&&obj.version!==PROGRESS_VERSION)||!obj.chapters||typeof obj.chapters!=="object"||Array.isArray(obj.chapters))return null;
+ if(mode&&mode!=="bazi"){
+  if(obj.facts?.mode!==mode||!normalizePaidModeBookFacts(obj.facts,mode))return null;
+ }else if(typeof obj.facts?.fourPillars!=="string"||typeof obj.facts?.dayMaster!=="string")return null;
  return obj;
 }
 function progressSummary(row){
@@ -59,15 +66,19 @@ function progressSummary(row){
   /^[A-Z][A-Z0-9_]{2,55}$/.test(saved.lastFailure))summary.lastFailure=saved.lastFailure;
  return summary;
 }
-const rowSummary=r=>({id:String(r.id),status:String(r.status),createdAt:Number(r.created_at),
+function storedMode(row){
+ try{const v=JSON.parse(row.content_json||"null")?.version;return modeOf(v,true)||modeOf(v)||"bazi"}catch{return "bazi"}
+}
+const rowSummary=r=>({id:String(r.id),status:String(r.status),createdAt:Number(r.created_at),mode:storedMode(r),
  model:String(r.model||""),usage:{promptTokens:Number(r.prompt_tokens||0),outputTokens:Number(r.output_tokens||0)},
  ...(progressSummary(r)?{progress:progressSummary(r)}:{})});
 function readyReport(row){
  if(row.status!=="ready")return null;
  let content;
  try{content=JSON.parse(row.content_json||"")}catch{return null}
- if(!content||!content.facts||!(content.version===BOOK28_VERSION?validateBook28Chapters(content.chapters,content.facts):validateLabChapters(content.chapters,content.facts)))return null;
- return {...rowSummary(row),version:content.version||"bazi-private-lab-v1",facts:content.facts,chapters:content.chapters,...(content.version===BOOK28_VERSION?{metrics:content.metrics}: {})};
+ const mode=modeOf(content?.version);
+ if(!content||!content.facts||!(mode?validExtended(mode,content.chapters,content.facts):validateLabChapters(content.chapters,content.facts)))return null;
+ return {...rowSummary(row),version:content.version||"bazi-private-lab-v1",facts:content.facts,chapters:content.chapters,...(mode?{metrics:content.metrics}: {})};
 }
 function existingReportResponse(row){
  if(row.status==="ready"){
@@ -84,24 +95,25 @@ const csvCell=value=>{
  if(/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(text))text="'"+text;
  return '"'+text.replaceAll('"','""')+'"';
 };
-async function exportBook28(a){
+async function exportBook28(a,mode="bazi"){
  try{
   const result=await a.db.prepare("SELECT id,status,created_at,model,prompt_tokens,output_tokens,content_json FROM koolo_fortune_lab_reports "+
    "WHERE user_id=? AND status='ready' AND CASE WHEN json_valid(content_json) THEN json_extract(content_json,'$.version') END=? "+
-   "ORDER BY created_at DESC,id DESC LIMIT 100").bind(a.userId,BOOK28_VERSION).all();
+   "ORDER BY created_at DESC,id DESC LIMIT 100").bind(a.userId,extendedVersions[mode]).all();
   if(!Array.isArray(result.results))return reply({error:"UNAVAILABLE"},503);
   const rows=[["case_id","run_id","generated_at_utc","report_version","model","chapter_id","chart_facts_json","generated_text","current_prompt","report_prompt_tokens","report_output_tokens","report_metrics_json"]];
   for(const row of result.results){
    const report=readyReport(row);
-   if(!report||report.version!==BOOK28_VERSION)return reply({error:"REPORT_INVALID"},503);
+   if(!report||report.version!==extendedVersions[mode])return reply({error:"REPORT_INVALID"},503);
    const f=report.facts;
-   const facts={fourPillars:f.fourPillars,dayMaster:f.dayMaster,element:f.element,strength:f.strength,
+   const facts=mode!=="bazi"?normalizePaidModeBookFacts(f,mode):{fourPillars:f.fourPillars,dayMaster:f.dayMaster,element:f.element,strength:f.strength,
     weighted:f.weighted,counts:f.counts,luck:f.luck,relations:f.relations,
     annual:f.annual.map(({year,ganZhi,themes,stemTenGod,luckPillar})=>({year,ganZhi,themes,stemTenGod,luckPillar})),
     luckPillars:f.luckPillars.map(({ganZhi,startYear,endYear})=>({ganZhi,startYear,endYear}))};
+   if(!facts)return reply({error:"REPORT_INVALID"},503);
    const factsJson=JSON.stringify(facts),caseId=await hash(factsJson),runId=await hash(report.id);
-   for(const part of BOOK28_PARTS)rows.push([caseId,runId,new Date(report.createdAt*1000).toISOString(),
-    report.version,report.model,part,factsJson,report.chapters[part],book28PagePrompt(facts,part),
+   for(const part of mode==="bazi"?BOOK28_PARTS:paidModeParts(mode))rows.push([caseId,runId,new Date(report.createdAt*1000).toISOString(),
+    report.version,report.model,part,factsJson,report.chapters[part],mode==="bazi"?book28PagePrompt(facts,part):labPartPrompt(facts,part),
     report.usage.promptTokens,report.usage.outputTokens,JSON.stringify(report.metrics??{})]);
   }
   const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")+"\r\n";
@@ -112,7 +124,11 @@ async function exportBook28(a){
 export async function labGet(ctx){
  const a=await owner(ctx,"GET");if(a.error)return a.error;
  const url=new URL(ctx.request.url),id=url.searchParams.get("report");
- if(url.searchParams.get("export")==="book28")return exportBook28(a);
+ if(url.searchParams.get("export")==="book28"){
+  const mode=url.searchParams.get("mode")||"bazi";
+  if(!Object.hasOwn(extendedVersions,mode))return reply({error:"NOT_FOUND"},404);
+  return exportBook28(a,mode);
+ }
  if(id!==null){
   if(!UUID.test(id))return reply({error:"NOT_FOUND"},404);
   try{
@@ -157,12 +173,15 @@ export async function labPost(ctx){
   return advanceLabReport(a,ctx,String(payload.reportId));
  }
  const book28=payload?.pipeline==="book28";
+ const mode=payload?.mode===undefined?"bazi":payload.mode;
+ if(!Object.hasOwn(extendedVersions,mode)||(!book28&&mode!=="bazi"))return reply({error:"INVALID_CHART"},400);
  const key=labKey(ctx.env,book28),model=book28?BOOK28_MODEL:modelName(ctx.env);
  if(!validLabKey(key)||!model)return reply({error:"AI_NOT_CONFIGURED"},503);
- const facts=book28?normalizeBook28Facts(payload?.facts):normalizeLabFacts(payload?.facts);
+ const facts=book28?(mode==="bazi"?normalizeBook28Facts(payload?.facts):normalizePaidModeBookFacts(payload?.facts,mode)):normalizeLabFacts(payload?.facts);
  if(!facts||!UUID.test(payload?.requestId||""))return reply({error:"INVALID_CHART"},400);
  const incremental=book28||payload?.pipeline==="chapters";
- const progressSeed=incremental?JSON.stringify({version:book28?BOOK28_PROGRESS:PROGRESS_VERSION,facts,chapters:{},
+ const version=book28?progressVersion(mode):PROGRESS_VERSION;
+ const progressSeed=incremental?JSON.stringify({version,facts,chapters:{},
   usage:{promptTokens:0,outputTokens:0},lease:null}):null;
  let progressSource=progressSeed;
  const now=nowSec();
@@ -186,7 +205,7 @@ export async function labPost(ctx){
    if(existing)return existing;
    if(incremental){
     const earlierProgress=parseProgress(earlier);
-    if(earlierProgress&&(earlierProgress.version!==(book28?BOOK28_PROGRESS:PROGRESS_VERSION)||JSON.stringify(earlierProgress.facts)!==JSON.stringify(facts)))
+    if(earlierProgress&&(earlierProgress.version!==version||JSON.stringify(earlierProgress.facts)!==JSON.stringify(facts)))
      return reply({error:"CHART_MISMATCH"},409);
     progressSource=earlier?.content_json||progressSeed;
    }
@@ -250,7 +269,7 @@ async function advanceLabReport(a,ctx,id){
  let progress=parseProgress(row);
  if(!progress)return reply({error:"RESUME_REQUIRES_CHART",id},409);
  // Select by the persisted pipeline, never by the previous row model or client input.
- const book28=progress.version===BOOK28_PROGRESS;
+ const mode=modeOf(progress.version,true),book28=Boolean(mode);
  const key=labKey(ctx.env,book28),model=book28?BOOK28_MODEL:modelName(ctx.env);
  if(!validLabKey(key)||!model)return reply({error:"AI_NOT_CONFIGURED"},503);
  if(row.status==="failed"){
@@ -298,7 +317,7 @@ async function advanceLabReport(a,ctx,id){
   const chapterStarted=Date.now();
   try{
    const result=await generateLabPart(progress.facts,part,
-    {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(book28?{repairCompletedChapters:progress.chapters}:{})});
+    {key,model,fetcher:ctx.env?.FORTUNE_LAB_TEST_FETCH||fetch,...(mode==="bazi"?{repairCompletedChapters:progress.chapters}:{})});
    return {part,result,elapsedMs:Date.now()-chapterStarted};
   }catch(error){return {part,error:error instanceof Error?error:Error("GENERATION_FAILED")}}
  })()]));
@@ -316,7 +335,7 @@ async function advanceLabReport(a,ctx,id){
    // Also compare against peers saved earlier in this batch. Never persist
    // duplicate prose, even when the parallel requests started together.
    if((book28&&Object.values(progress.chapters).some(t=>t.trim()===result.text.trim()))||
-    (done&&!(book28?validateBook28Chapters(chapters,progress.facts):validateLabChapters(chapters,progress.facts)))){
+    (done&&!(book28?validExtended(mode,chapters,progress.facts):validateLabChapters(chapters,progress.facts)))){
     if(!firstFailure){firstFailure=Error("QUALITY_CHECK_FAILED");failedPart=part}
     continue;
    }
@@ -329,7 +348,7 @@ async function advanceLabReport(a,ctx,id){
     outputTokens:(previousModel.outputTokens||0)+result.usage.outputTokens}}};
    const next={...progress,chapters,usage,...(book28?{metrics}:{}),lastFailure:null,lease:pending.size||firstFailure?activeLease:null};
    const snapshot=JSON.stringify(done?
-    {version:book28?BOOK28_VERSION:"bazi-private-lab-v2",facts:progress.facts,chapters,...(book28?{metrics}:{})}:next);
+    {version:book28?extendedVersions[mode]:"bazi-private-lab-v2",facts:progress.facts,chapters,...(book28?{metrics}:{})}:next);
    if(snapshot.length>50000){
     if(!firstFailure){firstFailure=Error("REPORT_TOO_LARGE");failedPart=part}
     continue;
