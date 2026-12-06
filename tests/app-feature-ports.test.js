@@ -699,7 +699,7 @@ test("Story Web mirrors Android playback state UX",()=>{
 });
 
 
-test("Crew Web resumes a single recent activity across Live, Story Shelf and Fortune",()=>{
+test("Crew Web resumes Live and Story Shelf without restoring free Fortune history",()=>{
  const home=fs.readFileSync(path.join(root,"web-spa/src/pages/HomePage.tsx"),"utf8");
  const chrome=fs.readFileSync(path.join(root,"web-spa/src/components/AppChrome.tsx"),"utf8");
  const player=fs.readFileSync(path.join(root,"web-spa/src/story/player/StoryPlayerView.tsx"),"utf8");
@@ -708,7 +708,9 @@ test("Crew Web resumes a single recent activity across Live, Story Shelf and For
  assert.ok(home.includes("/teacher/live?history="));
  assert.ok(home.includes("?page="));
  assert.ok(home.includes("CrewStoryStore?.last()"));
- assert.ok(home.includes("crew_fortune_readings_v2"));
+ assert.doesNotMatch(home,/crew_fortune_readings_v2|\/fortune\/reading\?history=/,"Free readings must be recalculated instead of resumed from old records");
+ assert.match(home,/for\(const kind of \["teacher","story"\] as const\)/);
+ assert.ok(home.includes("return items.slice(0,1)"),"A single ordinary recent activity remains");
  assert.ok(home.includes("sort((a,b)=>b.timestamp-a.timestamp)"));
  assert.ok(home.indexOf('t("continue")')<home.indexOf('t("android")'));
  assert.ok(chrome.includes('id:"me",to:"/me",icon:"profile"'),"My Crew must be visible in primary navigation");
@@ -728,7 +730,9 @@ test("Crew Web resumes a single recent activity across Live, Story Shelf and For
  assert.ok(data.includes('localStorage.removeItem("crew_live_last_"+name)'));
  assert.ok(data.includes('t("gemini.clearedRecord")'));
  assert.doesNotMatch(settings,/localStorage\.removeItem\("crew_history_"/);
- assert.ok(fortune.includes('surface:"reading"'));
+ assert.match(fortune,/setCurrentFortuneReading\(item\)/);
+ assert.match(fortune,/CrewFortuneProfile\.save\(\{\.\.\.resolved,mode\}\)/);
+ assert.doesNotMatch(fortune,/CrewFortuneProfile\.addHistory|addHistory\("fortune"|CrewFortuneProfile\.clearHistory|localStorage\.removeItem\("crew_fortune_readings_v2"/);
 });
 
 test("Crew home no longer embeds Briefing but keeps its route distinct",()=>{

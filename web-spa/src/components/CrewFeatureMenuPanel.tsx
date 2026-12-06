@@ -47,6 +47,7 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
   {id:"reports",to:"/teacher/reports",icon:"chart",detail:"me"},
   {id:"personalMemory",to:"/teacher/memory",icon:"brain",detail:"me"},
   {id:"myStories",to:"/story/me",icon:"story",detail:"story"},
+  {id:"fortuneHistory",to:"/fortune/purchases",icon:"book",detail:"fortune"},
   {id:"settings",to:"/settings",icon:"settings",detail:"settings"},
   {id:"feedback",to:"/feedback",icon:"mail",detail:"settings"}
  ]}

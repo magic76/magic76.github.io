@@ -33,7 +33,9 @@ test("all 27 visible feature destinations are direct, existing Crew routes",()=>
   assert.ok(app.includes('path="'+route+'"'),route+" must be directly routed");
  }
  assert.ok(app.includes('path="/games/:gameId"'),"connect4 and reversi use the game-id route");
- for(const route of ["me","history"])assert.ok(app.includes('path="'+route+'"'),route+" nested story/fortune route must exist");
+ for(const route of ["me","history","purchases","purchases/:reportId"])assert.ok(app.includes('path="'+route+'"'),route+" nested story/fortune route must exist");
+ assert.equal(targets.find(([,id])=>id==="fortuneHistory")?.[2],"/fortune/purchases","The existing Fortune menu slot must open paid books directly");
+ assert.ok(!targets.some(([, ,to])=>to==="/fortune/history"||to==="/fortune/premium"),"The directory must not offer a free reading library");
  assert.ok(menu.includes('/settings#memory-settings'),"friend memory settings remain accessible");
  assert.ok(!targets.some(([,id])=>["circle","story","timeline","mate","town","magic","discover"].includes(id)),"paused discovery entries must stay hidden");
  assert.deepEqual([...menu.matchAll(/\{id:"([a-z]+)",icon:"[^"]+",items:\[/g)].map(m=>m[1]),["chat","learn","games","explore","me"],"directory has five ordered categories");
@@ -74,6 +76,9 @@ test("all 11 supported interface locales provide complete menu labels and descri
   for(const key of ["chat","learn","games","explore","me"])assert.ok(dict.groups[key]?.trim(),locale+" group:"+key);
   assert.ok(dict.featureCount?.trim(),locale+": missing feature count label");
   assert.deepEqual(Object.keys(dict.items).filter(id=>!["story","timeline","town","mate","magic"].includes(id)).sort(),featureIds.slice().sort(),locale+": visible feature parity; retain hidden translations");
+  assert.ok(dict.items.fortuneHistory?.title?.trim()&&dict.items.fortuneHistory?.desc?.trim(),locale+": paid books entry");
+  if(locale==="zh-TW")assert.deepEqual(dict.items.fortuneHistory,{title:"我的命書",desc:"查看已購買的命書與製作進度"});
+  if(locale==="en")assert.deepEqual(dict.items.fortuneHistory,{title:"My fortune books",desc:"Read purchased books and check their progress"});
   for(const id of featureIds)for(const field of ["title","desc"]){
    assert.ok(dict.items[id]?.[field]?.trim(),locale+":"+id+"."+field);
   }
