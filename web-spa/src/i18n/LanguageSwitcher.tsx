@@ -19,7 +19,7 @@ export function LanguageSwitcher({variant="header"}:{variant?:"header"|"settings
  const [failed,setFailed]=useState(false);
  const current:UiLocale=normalizeUiLocale(i18n.language)||"zh-TW";
  const currentLabel=UI_LOCALE_CATALOG.find(item=>item.code===current)?.label||current;
- const compactLabel=current==="zh-TW"?"中文":current==="ja"?"日本語":current.split("-")[0].toUpperCase();
+ const compactLabel=current==="zh-TW"?"繁中":current==="zh-CN"?"简中":current==="ja"?"日本語":current.split("-")[0].toUpperCase();
 
  function showPicker(){
   const dialog=dialogRef.current;

@@ -21,6 +21,21 @@ export type OnboardingCopy = typeof en;
 
 const copy:Record<UiLocale,OnboardingCopy> = {
  en,
+ "zh-CN":{
+  step:"步骤",skip:"跳过引导",back:"上一步",next:"继续",start:"开始探索",
+  firstChat:"和 Zoe 打个招呼",firstLearn:"开始第一堂日常口语课",firstPlay:"玩一局终极密码",firstExplore:"探索自己的命盘",
+  welcomeTitle:"欢迎来到 Koolo",welcomeDesc:"和 AI 朋友聊天、学习语言、玩游戏，探索更多可能。",
+  welcomeNote:"选择想练习的语言和 AI 朋友，体验聊天、口语练习和游戏。",
+  chat:"认识 AI 朋友",chatDesc:"找到与你聊得来的朋友。",
+  learn:"练习外语",learnDesc:"和 Koolo 老师练口语、阅读和学习。",
+  play:"一起玩游戏",playDesc:"和朋友玩，或体验离线游戏。",
+  explore:"探索 Koolo",exploreDesc:"故事、人生旅程、命理与更多内容。",
+  goalTitle:"你想先体验什么？",goalDesc:"选择一个起点，其他功能随时可用。",
+  preferencesTitle:"打造你的 Koolo",preferencesDesc:"这些偏好可以随时在设置中调整。",
+  uiLanguage:"界面语言",learnLanguage:"想练习的语言",
+  keyNote:"完成引导不需要 API Key，也不会请求麦克风权限。",
+  replay:"重新观看新手引导",replayDescription:"重新认识 Koolo，调整初始体验和学习偏好。"
+ },
  "zh-TW":{
   step:"步驟",skip:"跳過引導",back:"上一步",next:"繼續",start:"開始探索",
   firstChat:"和 Zoe 說第一句話",firstLearn:"開始第一堂生活口說",firstPlay:"玩一局終極密碼",firstExplore:"探索自己的命盤",

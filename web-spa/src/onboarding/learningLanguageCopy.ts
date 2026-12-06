@@ -3,6 +3,7 @@ import {normalizeUiLocale,type UiLocale} from "../i18n/localeCatalog";
 /** Compact first-Learn confirmation: all published UI locales, independently of target language. */
 type Copy={title:string;intro:string;language:string;native:string;friendNote:string;start:string;skip:string;changeLater:string};
 const copy:Record<UiLocale,Copy>={
+ "zh-CN":{title:"先选择想学的语言",intro:"首次开始学习，确认一下目标语言即可。默认英语。",language:"我想学习",native:"我的母语",friendNote:"AI 老师和 AI 朋友共用学习语言。朋友在双语辅助模式中主要使用该语言，自然聊天时则跟随对话切换。角色声音不会改变。",start:"开始学习",skip:"先使用默认语言",changeLater:"之后可随时在学习区调整。"},
  "zh-TW":{title:"先選擇想學的語言",intro:"第一次開始學習，確認一下目標語言就好。預設英文。",language:"我想學習",native:"我的母語",friendNote:"AI 老師和 AI 朋友共用學習語言。朋友在雙語輔助模式會主要使用這個語言；自然聊天則依對話切換。角色聲線不會改變。",start:"開始學習",skip:"先使用預設語言",changeLater:"之後隨時可以在學習區調整。"},
  en:{title:"What would you like to learn?",intro:"Choose your practice language once. English is selected by default.",language:"Language to learn",native:"My language",friendNote:"Teachers and AI Friends share this practice language. In assisted chat Friends mainly use it; natural chat follows the conversation. Their voices stay the same.",start:"Start learning",skip:"Keep the default",changeLater:"You can change this anytime in Learn."},
  ja:{title:"何語を学びたいですか？",intro:"最初に学習する言語を確認しましょう。初期設定は英語です。",language:"学習する言語",native:"母語",friendNote:"先生と AI の友達は学習言語を共有します。友達はバイリンガルサポートでは主にその言語で話し、自然な会話では話している言語に合わせます。キャラクターの声は変わりません。",start:"学習を始める",skip:"初期設定のまま進む",changeLater:"学習ページでいつでも変更できます。"},
