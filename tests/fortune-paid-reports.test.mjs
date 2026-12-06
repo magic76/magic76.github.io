@@ -131,10 +131,26 @@ test("book shelf prioritizes real product title, progress state and reading over
 test("purchased reader has fixed side navigation sharing the canonical controls and excluded from PDF",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const page=read("web-spa/src/fortune/PurchasedReportsPage.tsx"),css=read("web-spa/src/fortune/purchasedReports.css");
- assert.match(page,/id="prevPage"/);assert.match(page,/id="nextPage"/);assert.match(page,/id="sidePrevPage"/);assert.match(page,/id="sideNextPage"/);
- assert.match(page,/sidePrev\.disabled=prev\.disabled;sideNext\.disabled=next\.disabled/);
- assert.match(page,/on\("sidePrevPage","click",\(\)=>prev\.click\(\)\);on\("sideNextPage","click",\(\)=>next\.click\(\)\)/);
- assert.match(page,/attributeFilter:\["disabled"\]/);assert.match(page,/navObserver\.disconnect\(\)/);
+ const reader=page.slice(page.indexOf("function PurchasedBookReader"),page.indexOf("function PaidChapterVisuals"));
+ assert.equal((reader.match(/id="prevPage"/g)||[]).length,1);assert.equal((reader.match(/id="nextPage"/g)||[]).length,1);
+ assert.match(reader,/className="fortune-book-side-nav"[^>]*><button id="prevPage"/);
+ assert.doesNotMatch(reader,/className="reader-nav"|sidePrevPage|sideNextPage|MutationObserver/);
+ assert.match(reader,/on\("prevPage","click",\(\)=>reader\.readerStep\(-1\)\);on\("nextPage","click",\(\)=>reader\.readerStep\(1\)\)/);
+ assert.match(reader,/id="pageCounter" aria-live="polite"/);
+ const shared=read("assets/js/fortune-report-lab-reader.js");
+ assert.match(shared,/node\("prevPage"\)\.disabled=next===0/);assert.match(shared,/node\("nextPage"\)\.disabled=next\+size>=count/);
  assert.match(page,/reader\.jumpExtendedPage\(\)/);assert.match(page,/touchend/);assert.match(page,/ArrowRight/);
  assert.match(css,/\.fortune-book-side-nav\{position:fixed/);assert.match(css,/\.fortune-book-side-nav button\{[^}]*width:44px/);assert.match(css,/@media print\{#report \.fortune-book-side-nav\{display:none!important\}\}/);
+});
+
+test("reader simplifies its toolbar and offers one accessible PDF download action for paid versions",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const page=read("web-spa/src/fortune/PurchasedReportsPage.tsx"),css=read("web-spa/src/fortune/purchasedReports.css");
+ assert.equal((page.match(/window\.print\(\)/g)||[]).length,1);
+ assert.match(page,/className="fortune-book-topbar"[\s\S]*?to="\/fortune\/purchases"[\s\S]*?className="fortune-book-download"/);
+ assert.match(page,/status==="ready"&&report&&isPaidBookVersion\(report\.version\)&&<button className="fortune-book-download"/);
+ assert.match(page,/aria-label=\{copy\("儲存 PDF","Save PDF"\)\}/);assert.match(page,/<svg aria-hidden="true"/);
+ assert.match(page,/fetch\("\/api\/fortune\/reports\/"\+encodeURIComponent\(report\.id\)\+"\/pdf",\{method:"POST",credentials:"same-origin",cache:"no-store"\}\)/);
+ assert.match(css,/height:clamp\(96px,15dvh,128px\)/);assert.match(css,/\.fortune-book-topbar\{display:flex;align-items:center;justify-content:space-between/);
+ assert.match(css,/@media print\{\.fortune-book-topbar,\.fortune-reader-notice,\.fortune-reader-page-status\{display:none!important\}\}/);
 });
