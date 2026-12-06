@@ -1,36 +1,5 @@
-.fortune-price-interest{margin:16px 0;padding:18px;border:1px solid var(--border,#d9e2eb);border-radius:18px;background:var(--surface,#fff);display:grid;gap:12px}
-.fortune-price-interest-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}
-.fortune-price-interest-heading h3{font-size:1.1rem;margin:4px 0 0}
-.fortune-price-interest-heading>div{flex:1;min-width:0}
-.fortune-price-interest-heading strong{max-width:48%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:right;font-size:1.2rem}
-.fortune-price-interest-heading strong small{display:block;font-size:.7rem;font-weight:400;text-align:right}
-.fortune-price-interest-eyebrow{font-size:.75rem;opacity:.8}
-.fortune-price-interest p{margin:0;line-height:1.6}
-.fortune-price-interest-button{width:100%;min-height:44px;border:0;border-radius:12px;background:#244b76;color:#fff;font-weight:700;cursor:pointer}
-.fortune-price-interest-thanks{font-weight:700}
-.fortune-price-interest>small{font-size:.75rem;line-height:1.5;opacity:.8}
-@media(max-width:380px){.fortune-price-interest-heading{flex-direction:column}.fortune-price-interest-heading strong{max-width:100%;text-align:left}.fortune-price-interest-heading strong small{display:inline;text-align:left;margin-left:6px}}
-
-.fortune-price-interest-preview{border:1px solid var(--border,#d9e2eb);border-radius:12px;padding:12px;font-size:.9rem}
-.fortune-price-interest-preview ul{margin:8px 0 0;padding-left:20px;line-height:1.6}
-
-.fortune-product-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.fortune-product-option{min-width:0;border:1px solid var(--border,#d9e2eb);border-radius:14px;padding:12px;display:grid;align-content:start;gap:8px;overflow-wrap:anywhere}
-.fortune-product-option:only-child{grid-column:1/-1}
-.fortune-product-book{border-color:#b69a65}
-.fortune-product-title{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
-.fortune-product-title h4{margin:0;font-size:1rem;line-height:1.4}
-.fortune-product-title strong{font-size:1.25rem;white-space:nowrap}
-.fortune-product-option p,.fortune-product-option li{font-size:.88rem;line-height:1.6}
-.fortune-product-option ul{margin:0;padding-inline-start:1.2em}
-.fortune-product-option small{font-size:.76rem;line-height:1.5;color:inherit;opacity:.85}
-@media(max-width:560px){.fortune-product-options{grid-template-columns:minmax(0,1fr)}}
-
-
-.fortune-trial-price{display:grid;justify-items:end;gap:2px}.fortune-trial-price strong{color:var(--accent,#17604e);font-size:1.1rem}
-.fortune-trial-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.fortune-trial-topics span{padding:7px 9px;background:var(--bg,#f3f5f5);border-radius:8px;font-size:.82rem;overflow-wrap:anywhere}
-
-.fortune-product-premium{border-color:#b99b60;background:linear-gradient(150deg,var(--surface,#fff) 50%,rgba(185,155,96,.10))}
-.fortune-product-premium .fortune-price-interest-button{background:#193f36;color:#fff8e8}
-.fortune-price-interest-link{display:flex;align-items:center;justify-content:center;text-decoration:none;gap:8px;padding:8px}
+.fortune-price-interest{min-width:0;display:grid;gap:4px}
+.fortune-price-interest-button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 0;gap:8px;border:0;background:transparent;color:var(--text,#193f36);font:inherit;font-weight:650;text-align:start;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
+.fortune-price-interest-button:focus-visible{outline:2px solid var(--accent,#17604e);outline-offset:3px}
+.fortune-price-interest small,.fortune-price-interest p{margin:0;font-size:.8rem;line-height:1.5;color:var(--text-muted,#657080)}
+@media(max-width:560px){.fortune-price-interest-button{white-space:normal}}

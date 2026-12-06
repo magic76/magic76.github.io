@@ -30,13 +30,16 @@ test("mobile reading choices keep uniform visible artwork and accessible daily d
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
-test("PR integration retains the approved AI-first reading instead of resurrecting three competing tabs",()=>{
+test("PR integration groups deeper actions after the free reading instead of resurrecting competing tabs",()=>{
  const src=read("web-spa/src/fortune/ReadingPage.tsx");
  const overview=read("web-spa/src/fortune/ReadingOverview.tsx");
- assert.ok(src.indexOf("<FortuneSummaryCard")<src.indexOf('className="fortune-ai-entry"'));
- assert.ok(src.indexOf('className="fortune-ai-entry"')<src.indexOf("<FortuneReadingOverview"));
+ assert.ok(src.indexOf("<FortuneReadingOverview")<src.indexOf('className="fortune-reading-services"'));
+ assert.ok(src.indexOf('className="fortune-reading-services"')<src.indexOf("<PaidBookEntry"));
+ assert.ok(src.indexOf("<PaidBookEntry")<src.indexOf('className="fortune-ai-entry"'));
+ assert.ok(src.indexOf('className="fortune-ai-entry"')<src.indexOf("<FortunePriceInterest"));
  assert.equal((src.match(/className="fortune-ai-entry-button"/g)||[]).length,1);
- assert.equal((src.match(/\{teacherAction\}/g)||[]).length,1);
+ assert.equal((src.match(/const teacherAction=<button/g)||[]).length,1);
+ assert.match(src,/reading!\.mode==="bazi"\?<AdminBaZiVoiceEntry>\{teacherAction\}\{teacherSetup\}<\/AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">\{teacherAction\}\{teacherSetup\}/);
  assert.doesNotMatch(src,/role="tablist"|fortune-teacher-invite|fortune-teacher-followup/);
  assert.match(overview,/fortune-reading-data/);
  for(const expression of ["CrewFortuneBaZi.calculate","CrewFortuneTarot.calculate","CrewFortuneVedicEnrich.enrich","FortuneShareDialog","FortuneFollowUp"]){

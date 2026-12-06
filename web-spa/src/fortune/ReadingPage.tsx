@@ -120,7 +120,7 @@ export function FortuneReadingPage(){
  function openAiReading(){
   if(!reading)return;
   if(reading.ai){goDeep();return}
-  if(!geminiKey()){setShowAiSetup(true);return}
+  if(!geminiKey()){setShowAiSetup(true);window.requestAnimationFrame(()=>document.getElementById("fortune-ai-setup")?.scrollIntoView({behavior:"smooth",block:"center"}));return}
   void interpret(reading);
  }
  return <><Link className="text-button" to="/fortune"><Arrow direction="left" className="crew-arrow--plain"/> Koolo Fortune</Link>{showInput&&<section className="hero"><span className="kicker">Koolo Fortune</span><h1>{t("home."+mode)}</h1><p>{t("reading.intro."+mode)}</p></section>}
@@ -136,35 +136,34 @@ export function FortuneReadingPage(){
    <h2>{cardView?.title}</h2><p className="fortune-collectible-tagline">{cardView?.tagline}</p>
    <div className="fortune-identity-chips">{cardView?.chips.map(chip=><span key={chip}>{chip}</span>)}</div>
    <small className="fortune-collectible-date">{formatFortuneShareDate(reading!.createdAt)}</small>
+   <button className="fortune-reading-secondary-action fortune-hero-share" type="button" onClick={()=>setShareOpen(true)}>{labels.share}</button>
    {dailyNextHref&&<Link className="fortune-daily-next-link" to={dailyNextHref}>{t("reading.dailyNext")} <Arrow/></Link>}
   </div>
  </div>
 
  <section id="fortune-deep-exploration" className="fortune-deep-exploration" tabIndex={-1}>
-  {reading!.mode!=="bazi"&&<div className="fortune-deep-heading"><h3>{labels.deep}</h3></div>}
   {reading!.mode!=="bazi"&&<FortuneSummaryCard mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai={reading!.ai||""} loading={aiStatus==="loading"} onHeadline={setOneLine}/>}
+  {reading!.mode==="bazi"&&<FortuneBaZiFreeSummary result={reading!.result}/>}
+  {reading!.mode!=="bazi"&&<FortuneReadingOverview mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai={reading!.ai||""}/>}
+  {reading!.mode!=="bazi"&&<details className="fortune-reading-extra"><summary>{t("reading.topic.keyYears")}</summary><div className="fortune-reading-extra-body"><FortuneDailyStrip reading={reading!}/><FortuneYearHighlights mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())}/></div></details>}
+  <details className="fortune-reading-extra"><summary>{labels.details}</summary><div className="fortune-reading-extra-body"><FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/></div></details>
+  <details className="fortune-reading-extra"><summary>{t("reading.tab.details")}</summary><div className="fortune-reading-extra-body"><Result result={reading!.result} ai={reading!.mode==="bazi"?"":reading!.ai||""}/></div></details>
+  {reading!.mode!=="bazi"&&<details className="fortune-reading-extra"><summary>{t("reading.followup.title")}</summary><div className="fortune-reading-extra-body"><FortuneFollowUp reading={reading!} isCurrent={()=>activeRequest.current.id===reading!.id} onSave={updated=>{const latest=readingRef.current;if(activeRequest.current.id!==updated.id||latest?.id!==updated.id)return;const merged={...latest,followups:updated.followups};readingRef.current=merged;setReading(merged);window.CrewFortuneProfile.addHistory(merged);localStorage.setItem("crew_fortune_live_context",JSON.stringify(merged));}}/></div></details>}
+  <section className="fortune-reading-services" aria-labelledby="fortune-reading-services-title">
+   <h3 id="fortune-reading-services-title">{labels.services}</h3>
+   <PaidBookEntry mode={reading!.mode} result={reading!.result} key={reading!.id}/>
+   {reading!.mode==="bazi"?<AdminBaZiVoiceEntry>{teacherAction}{teacherSetup}</AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">{teacherAction}{teacherSetup}</div>}
   {reading!.mode!=="bazi"&&<section className="fortune-ai-entry" aria-label={t("reading.aiCtaTitle")} data-state={reading!.ai?"ready":aiStatus}>
-   <div className="fortune-ai-entry-heading"><span className="fortune-ai-entry-icon" aria-hidden="true">✦</span><div><h3>{t("reading.aiCtaTitle")}</h3><p>{t("reading.aiCtaDesc")}</p></div></div>
+
    <button className="fortune-ai-entry-button" type="button" onClick={openAiReading} disabled={aiStatus==="loading"}>
     {aiStatus==="loading"?t("reading.aiLoading"):reading!.ai?t("reading.aiCtaRead"):aiStatus==="error"?t("reading.aiRetry"):geminiKey()?t("reading.aiCtaGenerate"):t("reading.aiCtaSetup")} <Arrow/>
    </button>
-   <div className="fortune-conversation-actions">{teacherAction}</div>
    {aiStatus==="loading"&&<p className="fortune-ai-entry-status" role="status">{t("reading.aiLoadingDesc")}</p>}
    {aiStatus==="error"&&!reading!.ai&&<p className="fortune-ai-entry-error" role="alert">{t("reading.aiFailed")}</p>}
-   {teacherSetup}
   </section>}
-  {reading!.mode==="bazi"&&<FortuneBaZiFreeSummary result={reading!.result}/>}
-  {reading!.mode==="bazi"&&<AdminBaZiVoiceEntry>{teacherAction}{teacherSetup}</AdminBaZiVoiceEntry>}
   {reading!.mode==="bazi"&&<FortunePriceInterest readingId={reading!.id} key={reading!.id}/>}
-  {reading!.mode==="bazi"&&<div className="fortune-early-share"><button className="btn secondary" type="button" onClick={()=>setShareOpen(true)}>{labels.share}</button></div>}
-  {reading!.mode!=="bazi"&&<FortuneReadingOverview mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai={reading!.ai||""}/>}
-  {reading!.mode!=="bazi"&&<details className="fortune-reading-extra"><summary>{t("reading.topic.keyYears")}</summary><div className="fortune-reading-extra-body"><FortuneDailyStrip reading={reading!}/><FortuneYearHighlights mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())}/></div></details>}
-  <details className="fortune-reading-extra"><summary>{labels.details}</summary><div className="fortune-reading-extra-body"><FortuneIdentityCard reading={reading!} onContinue={goDeep} onShare={()=>setShareOpen(true)} compact/></div></details>
-  <details className="fortune-reading-extra"><summary>{t("reading.tab.details")}</summary><div className="fortune-reading-extra-body"><Result result={reading!.result} ai={reading!.mode==="bazi"?"":reading!.ai||""}/></div></details>
-  {reading!.mode!=="bazi"&&<details className="fortune-reading-extra"><summary>{t("reading.followup.title")}</summary><div className="fortune-reading-extra-body"><FortuneFollowUp reading={reading!} isCurrent={()=>activeRequest.current.id===reading!.id} onSave={updated=>{const latest=readingRef.current;if(activeRequest.current.id!==updated.id||latest?.id!==updated.id)return;const merged={...latest,followups:updated.followups};readingRef.current=merged;setReading(merged);window.CrewFortuneProfile.addHistory(merged);localStorage.setItem("crew_fortune_live_context",JSON.stringify(merged));}}/></div></details>}
-  <PaidBookEntry mode={reading!.mode} result={reading!.result} key={reading!.id}/>
+  </section>
   <footer className="fortune-reading-end">
-   <div className="fortune-reading-end-actions"><button className="fortune-reading-secondary-action" type="button" onClick={()=>setShareOpen(true)}>{labels.share}</button></div>
    <button className="fortune-reading-edit" type="button" onClick={()=>{activeRequest.current.id=null;activeRequest.current.seq++;setShowAiSetup(false);setShareOpen(false);setShowInput(true)}}>{t("reading.edit")}</button>
   </footer>
  </section></section>}

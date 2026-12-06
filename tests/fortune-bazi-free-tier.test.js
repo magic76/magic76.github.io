@@ -15,8 +15,7 @@ test("BaZi voice preview is only displayed after the shared admin capability che
  const page=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.ok(page.includes('import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";'));
  assert.match(page,/function AdminBaZiVoiceEntry[\s\S]*?useState\(false\)[\s\S]*?fetchAdminDisplayAccess\(\)\.then\(allowed=>\{if\(active\)setAuthorized\(allowed\)\}\)[\s\S]*?catch\(\(\)=>\{if\(active\)setAuthorized\(false\)\}\)[\s\S]*?return authorized\?<div className="fortune-conversation-actions">\{children\}<\/div>:null/);
- assert.ok(page.includes('{reading!.mode==="bazi"&&<AdminBaZiVoiceEntry>{teacherAction}{teacherSetup}</AdminBaZiVoiceEntry>}'));
- assert.ok(page.includes('<div className="fortune-conversation-actions">{teacherAction}</div>'));
+ assert.ok(page.includes('{reading!.mode==="bazi"?<AdminBaZiVoiceEntry>{teacherAction}{teacherSetup}</AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">{teacherAction}{teacherSetup}</div>}'));
  assert.match(page,/nav\("\/fortune\/live\?from=reading&history="\+encodeURIComponent\(reading\.id\)\)/);
  assert.match(page,/teacherSetup=reading&&showAiSetup&&!geminiKey\(\)\?/);
 });
