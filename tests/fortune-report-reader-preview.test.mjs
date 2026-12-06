@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {reportLabHtml} from "../server/koolo-fortune-lab-html.mjs";
+import {reportLabHtml,bookReaderCss} from "../server/koolo-fortune-lab-html.mjs";
 import {labPartPrompt,normalizeLabFacts,paidModeParts,paidModePageTitle} from "../server/koolo-fortune-lab-core.mjs";
 
 import {readFortuneLabSource,readFortuneLabDependencies} from "./fortune-lab-source-helper.mjs";
@@ -365,12 +365,17 @@ test("28-page editorial preview has distinct topics, five successive years and s
  assert.deepEqual(chartAt(2).children[2].children.map(cell=>cell.children[1].textContent),["9","9 · 隱者","9 · 隱者","4","2 · 女祭司"]);
  assert.doesNotMatch(reportEl.className,/demo-report/);
  adapter.restoreLegacyBook();assert.equal(node("bookPages").children[0],old[0]);
+ const previous={facts:{mode:"bazi"},chapters:x.chapters,titles:rows.slice(2,-1).map(r=>r[1]),missingChartFacts:true};
+ adapter.showPersonalBook(previous,true);assert.equal(node("bookPages").children.length,28);assert.match(node("meta").textContent,/未保存完整圖表/);assert.doesNotMatch(node("meta").textContent,/tokens|輸入/);assert.equal(chartAt(3),undefined);assert.equal(chartAt(19),undefined);assert.equal(node("bookPages").children[21].children[1].textContent,rows[21][1]);
+ assert.deepEqual(node("bookPages").children.slice(2,-1).map(p=>p.children.find(e=>e.className==="cream-panel").children[0].textContent),Object.values(x.chapters));
+ adapter.showPersonalBook({...personalTarot,facts:{mode:"tarot"},missingChartFacts:true},true);assert.equal(chartAt(2),undefined);assert.doesNotMatch(JSON.stringify(node("bookPages").children),/戰車|女祭司|undefined|AI 生成驗收/);
+ adapter.restoreLegacyBook();assert.equal(node("bookPages").children[0],old[0]);
 });
 
 test("extended book prints natural A4 flow without TOC, false reader page numbers or hidden content",()=>{
  assert.match(html,/@page compact-book\{size:A4;margin:15mm 16mm 18mm/);
  assert.match(html,/\.book-chart\{[^}]*break-inside:avoid/);
- assert.match(html,/\.book-period-grid,\.book-tarot-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(html,/#report \.book-period-grid,#report \.book-tarot-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(html,/#report\.reader-open\.extended-report #bookPages\{page:compact-book/);
  assert.match(html,/\.sheet\{display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;overflow:visible!important;[^}]*break-after:auto;page-break-after:auto;break-inside:avoid/);
  assert.match(html,/\.sheet\.contents-sheet\{display:none!important\}/);
@@ -381,10 +386,12 @@ test("extended book prints natural A4 flow without TOC, false reader page number
  assert.match(html,/\.sheet\.dark:last-child\{break-before:page;page-break-before:always;break-after:auto/);
  assert.doesNotMatch(html,/\.sheet\.dark:last-child[^}]*\.orbit[^}]*display:none/);
  assert.match(html,/content:counter\(page\)/);
- const purchased=readFileSync("web-spa/src/fortune/purchasedReports.css","utf8");
- assert.match(purchased,/\.fortune-purchases-document\.is-book28 \.fortune-book-contents\{display:none!important\}/);
- assert.match(purchased,/\.fortune-purchases-document\.is-book28 \.hero,\.fortune-purchases-document\.is-book28 \.fortune-purchases-section\{break-after:auto;break-inside:avoid/);
- assert.match(purchased,/\.fortune-purchases-document\.is-book28\{page:purchased-book;position:static!important/);
+ const purchased=readFileSync("web-spa/src/fortune/purchasedReports.css","utf8"),page=readFileSync("web-spa/src/fortune/PurchasedReportsPage.tsx","utf8");
+ assert.ok(html.includes(bookReaderCss),"lab must use shared print styles");
+ assert.match(page,/<style>\{bookReaderCss\}<\/style>/);
+ assert.match(page,/reader\.showPersonalBook\(\{facts,chapters,titles:report\.sections\.map\(s=>s\.title\),missingChartFacts:!report\.visualFacts\},true\)/);
+ assert.match(purchased,/body:has\(#report\.reader-open\.extended-report\) \*:not\(#report\):not\(#report \*\):not\(:has\(#report\)\)/);
+ assert.doesNotMatch(purchased,/\.fortune-purchases-document\.is-book28/);
 });
 
 test("extended reading uses natural height and unclipped screen flow at 390px",()=>{
