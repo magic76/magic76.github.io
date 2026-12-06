@@ -1,5 +1,6 @@
 import type {FortuneCardModel} from "./fortuneCardModel";
-import {fortuneCopy} from "./fortuneJourneyI18n";
+import {fortuneCopy,fortuneLocale,fortuneShareLabels,fortuneShareProfile} from "./fortuneJourneyI18n";
+import {fortuneShareBaseCore} from "./identity";
 
 /** A single public archetype card, shared by the reading and identity entry points.
  * Never pass raw chart facts or birth profiles to this Canvas renderer.
@@ -33,6 +34,35 @@ function fitted(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxW
   size--;
  }while(size>=minSize);
  ctx.fillText(value,x,y,maxWidth);
+}
+/** Two balanced lines at most, without ellipsis or loss of a curated phrase. */
+function personalText(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth=912){
+ const size=37;
+ ctx.font="500 "+size+"px system-ui,sans-serif";
+ let lines=[value];
+ if(ctx.measureText(value).width>maxWidth){
+  const units=value.match(/\P{M}\p{M}*|\p{M}+/gu)||Array.from(value);
+  const candidates=units.slice(1).map((_,i)=>i+1).filter(i=>
+   /\s/.test(units[i-1])||(/\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}|\p{Script=Thai}/u.test(units[i-1])&&!/^[，。！？、；：…」』）】]/.test(units[i])));
+  const cuts=candidates.length?candidates:units.slice(1).map((_,i)=>i+1);
+  let best=Infinity;
+  for(const cut of cuts){
+   const pair=[units.slice(0,cut).join("").trim(),units.slice(cut).join("").trim()];
+   if(pair.some(t=>!t))continue;
+   const width=Math.max(...pair.map(t=>ctx.measureText(t).width));
+   if(width<best){best=width;lines=pair}
+  }
+ }
+ const widest=Math.max(...lines.map(t=>ctx.measureText(t).width));
+ const font=Math.max(27,Math.min(size,Math.floor(size*maxWidth/Math.max(1,widest))));
+ ctx.font="500 "+font+"px system-ui,sans-serif";
+ lines.forEach((text,i)=>ctx.fillText(text,x,y+i*43,maxWidth));
+}
+function personalRow(ctx:CanvasRenderingContext2D,label:string,value:string,y:number,paint:Palette){
+ ctx.textAlign="left";ctx.fillStyle=paint.accent;
+ fitted(ctx,label,84,y,912,27,22,700);
+ ctx.fillStyle="#f5f1e9";
+ personalText(ctx,value,84,y+40);
 }
 /** Clip the actual PNG, including artwork and gradients, to the rounded silhouette. */
 function cardSilhouette(ctx:CanvasRenderingContext2D){
@@ -73,16 +103,30 @@ export function renderCollectibleCard(model:FortuneCardModel,art?:HTMLImageEleme
  fitted(ctx,"Koolo FORTUNE",540,65,900,28,24,600);
  photo(ctx,model,art,paint);
  ctx.textAlign="center";ctx.fillStyle=paint.accent;
- fitted(ctx,"✦  "+model.modeLabel+"  ✦",540,730,900,32,24,600);
- fitted(ctx,model.title,540,845,936,94,42,800);
+ fitted(ctx,"✦  "+model.modeLabel+"  ✦",540,683,900,28,22,600);
+ fitted(ctx,model.title,540,755,936,82,42,800);
+ const labels=fortuneShareLabels(locale);
+ const profile=fortuneShareProfile(locale,model.id,model.identity?.rule);
+ const talents=[...new Set([...model.chips,...(profile?[profile.trait]:[])])];
+ line(ctx,84,782,996,782,paint.line,1.5);
+ if(profile){
+  personalRow(ctx,labels.talent,talents.join("  ·  "),815,paint);
+  personalRow(ctx,labels.style,profile.style,900,paint);
+  personalRow(ctx,labels.contrast,profile.contrast,1020,paint);
+ }else{
+  // Never invent a secondary tendency for an incomplete or tied chart.
+  if(talents.length)personalRow(ctx,labels.talent,talents.join("  ·  "),850,paint);
+  const core=fortuneShareBaseCore(model.id,fortuneLocale(locale));
+  if(core)personalRow(ctx,labels.style,core,970,paint);
+ }
+ ctx.textAlign="center";ctx.fillStyle="#e9e0d2";
+ fitted(ctx,invite.fallback,540,1145,920,23,18,400);
+ line(ctx,84,1165,996,1165,paint.line,1.5);
+ ctx.fillStyle=paint.accent;
+ fitted(ctx,invite.question,540,1209,920,36,25);
  ctx.fillStyle="#f5f1e9";
- fitted(ctx,model.chips.length?model.chips.join("  ·  "):invite.symbolic,540,913,930,42,25,500);
- line(ctx,96,1000,470,1000,paint.line,1.5);line(ctx,610,1000,984,1000,paint.line,1.5);
- ctx.fillStyle=paint.accent;ctx.font="28px system-ui,sans-serif";ctx.fillText("✦",540,1009);
- fitted(ctx,invite.question,540,1102,920,46,30);
- ctx.fillStyle="#f5f1e9";
- fitted(ctx,invite.free,540,1170,920,35,24,600);
- fitted(ctx,model.cta.slice(invite.question.length).trim(),540,1245,930,30,22,500);
+ fitted(ctx,invite.free,540,1250,920,26,20,600);
+ fitted(ctx,model.cta.slice(invite.question.length).trim(),540,1285,930,25,20,500);
  drawFrame(ctx,paint);
  ctx.restore();
  return canvas;
