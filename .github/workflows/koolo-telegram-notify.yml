@@ -22,7 +22,7 @@ jobs:
          github.event.head_commit.author.name == 'github-actions[bot]')) ||
       (github.event_name == 'workflow_run' &&
        github.event.workflow_run.event == 'pull_request' &&
-       contains(fromJSON('["success","failure","timed_out","action_required"]'), github.event.workflow_run.conclusion) &&
+       contains(fromJSON('["failure","timed_out","action_required"]'), github.event.workflow_run.conclusion) &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -89,7 +89,7 @@ jobs:
           elif event == "workflow_run":
               run = data["workflow_run"]
               conclusion = run.get("conclusion")
-              if conclusion not in ("success", "failure", "timed_out", "action_required") or run["event"] != "pull_request" or (run.get("head_repository") or {}).get("full_name") != repo:
+              if conclusion not in ("failure", "timed_out", "action_required") or run["event"] != "pull_request" or (run.get("head_repository") or {}).get("full_name") != repo:
                   sys.exit(0)
               associated = run.get("pull_requests", [])
               prs = [p for p in associated if p.get("base", {}).get("ref") == "master"]
@@ -99,9 +99,8 @@ jobs:
               label = " / ".join(f"#{n}" for n in numbers) or run["head_branch"][:180]
               links = "\n".join(f"{root}/pull/{n}" for n in numbers[:5])
               title = " ".join((run.get("display_title") or run.get("head_branch") or "未提供功能名稱").split())[:300]
-              status = "🟢" if conclusion == "success" else "❌"
-              result = {"success": "成功", "failure": "失敗", "timed_out": "逾時", "action_required": "需要處理"}[conclusion]
-              message = f"{status} {title}\nPR {label} Build {result}｜Koolo\nCommit: {run['head_sha'][:8]}"
+              result = {"failure": "失敗", "timed_out": "逾時", "action_required": "需要處理"}[conclusion]
+              message = f"❌ {title}\nPR {label} Build {result}｜Koolo\nCommit: {run['head_sha'][:8]}"
               if links:
                   message += "\n" + links
           else:
