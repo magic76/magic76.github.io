@@ -75,6 +75,11 @@ export function FortuneHomePage(){
    <div className="fortune-journey-guides">
     <a href="/fortune/bazi/"><span>{t("home.bazi")} · {t("home.baziDesc")}</span><Arrow className="crew-arrow--plain"/></a>
     <a href="/fortune/numerology/"><span>{t("home.tarot")} · {t("home.tarotDesc")}</span><Arrow className="crew-arrow--plain"/></a>
+    {(i18n.language==="zh-TW"||i18n.language==="en")&&[
+     ["2027-bazi-luck","2027 八字流年","2027 BaZi annual cycle"],
+     ["2027-personal-year","2027 個人年試算","2027 personal year calculator"],
+     ["2027-goat-zodiac","2027 羊年換年日期","2027 Year of the Goat dates"]
+    ].map(([slug,zh,en])=><a key={slug} href={(i18n.language==="en"?"/en":"")+"/guides/"+slug+"/"}><span>{i18n.language==="en"?en:zh}</span><Arrow className="crew-arrow--plain"/></a>)}
    </div>
    <div className="fortune-journey-other-links">
     <Link to="/fortune/live?from=culture">{t("landing.talkCulture")} <Arrow/></Link>
