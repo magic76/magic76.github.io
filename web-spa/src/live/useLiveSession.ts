@@ -14,6 +14,7 @@ import {ConversationFlowState,type ConversationFlowKind} from "./conversationFlo
 import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,type GroundingSource} from "./grounding";
 
 import type {GuestTrialGrant,GuestTeacherVisualMode} from "../lib/guestTrial";
+import {isMeteredVoiceToken,meteredGuestOptions} from "../lib/meteredGuestVoice";
 
 export type LiveState="idle"|"requesting-mic"|"connecting"|"listening"|"speaking"|"ending"|"reporting"|"ended"|"error";
 export type FriendVoicePhase="idle"|"hearing"|"pause"|"processing"|"recovering"|"no-transcript"|"no-reply";
@@ -380,6 +381,13 @@ export function useLiveSession(config:Config){
     createPlaybackRoute:configRef.current.createPlaybackRoute,
     separateCaptureContext:configRef.current.separateCaptureContext,
     guestAccessToken:grant?.token,
+    ...meteredGuestOptions(grant?.token,event=>{
+     if(!isActive())return;
+     if(event.type==="active"&&Number.isFinite(event.deadlineMs)&&Number.isFinite(event.serverNowMs)){
+      guestDeadlineRef.current=performance.now()+Math.max(0,event.deadlineMs-event.serverNowMs);
+      setGuestSecondsLeft(Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000)));
+     }else if(event.type==="closing"&&event.reason==="limit")setGuestExpired(true);
+    }),
     inputLanguageCodes:configRef.current.inputLanguageCodes,
     textOnly:textOnly&&configRef.current.sessionKind==="friend",
     allowMicUpgrade:configRef.current.sessionKind==="friend",
@@ -609,7 +617,7 @@ export function useLiveSession(config:Config){
     next.onSessionStart?.();
     return await session.switchInterpreter({system:next.system,voice:nextVoice,translationTargetLanguage:nextTarget});
    }:null;
-   if(grant){
+   if(grant&&!isMeteredVoiceToken(grant.token)){
     // The server credential expires after 310s even if the browser suspends timers.
     const lifetime=Date.parse(grant.expiresAt)-Date.parse(grant.issuedAt);
     const ms=Math.max(1000,Math.min(300000,Math.max(1,Math.min(300,grant.seconds||300))*1000,
