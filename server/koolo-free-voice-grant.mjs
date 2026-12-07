@@ -133,7 +133,7 @@ export async function publicFreeVoiceSocket({request,env,ctx,deps,publicEnabled=
  const primary={required:true,tools:deps.guestVoiceTools(body.friendMemory,body.learningFeedback,body.teacherVisual),
   mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline)};
  const silent={required:false,tools:deps.guestAuxiliaryTools,mint:deps.mintTeacherAuxiliary};
- const channelSpecs=body.discussion?Array.from({length:slots-(body.discussionAuxiliary?1:0)},()=>({...primary})).concat(body.discussionAuxiliary?[silent]:[]):body.auxiliary?[primary,silent]:[primary];
+ const channelSpecs=body.discussion?Array.from({length:slots-(body.discussionAuxiliary?1:0)},()=>({...primary})).concat(body.discussionAuxiliary?[{...silent,allowUnavailable:true}]:[]):body.auxiliary?[primary,silent]:[primary];
  return openMeteredRelay({key,lease,ctx,protocol:true,multiplex:true,channelSpecs,
   activate:timestamp=>activateFreeVoice({db,identity,id,timestamp}),settle,
   readBalance:()=>freeVoiceRolloutBalance({db,identity,canary:body.canary}),

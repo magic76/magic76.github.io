@@ -86,9 +86,9 @@ class Socket{
  closed(){this.readyState=3;this.emit("close",{})}
 }
 const setupFrame={setup:{model:"models/gemini-4-live",generationConfig:{responseModalities:["AUDIO"]},sessionResumption:{}}};
-function group(required,seconds=20,thirdRequired=false){
+function group(required,seconds=20,thirdRequired=false,missingAuxiliary=false){
  let time=1000,timer=0;const timers=new Map(),tasks=[],calls=[],client=new Socket(),main=new Socket(),aux=new Socket(),third=new Socket(),lease={id:"lease",deadlineMs:31000,reservedSeconds:seconds};
- bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS},...(thirdRequired?[{upstream:third,required:true,tools:[]}]:[])],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
+ bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS},...(thirdRequired?[{upstream:third,required:true,tools:[]}]:missingAuxiliary?[{upstream:null,required:false,tools:[]}]:[])],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
  const flush=async()=>{for(let i=0;i<15;i++)await Promise.resolve()};
  const at=t=>{time=t;for(const [id,v] of [...timers])if(v.at<=time&&timers.has(id)){timers.delete(id);v.fn()}};
  const drain=async()=>{await flush();await Promise.all(tasks);await flush()};
@@ -389,4 +389,15 @@ test("debate retains two roles when only two provider slots remain, without fall
   assert.equal(response.status,200);const data=await response.json();
   assert.ok(data.partnerToken);assert.equal(data.auxiliaryToken,undefined);assert.equal(data.translationSession,undefined);assert.equal(textSessions,0);
  }finally{Date.now=old;f.sql.close()}
+});
+
+test("unavailable optional debate translator cannot delay or terminate the two required roles",async()=>{
+ const r=group(true,20,false,true);
+ r.client.receive({channel:0,body:setupFrame});r.client.receive({channel:1,body:setupFrame});
+ r.main.receive({setupComplete:{}});await r.flush();assert.equal(r.calls.length,0);
+ r.aux.receive({setupComplete:{}});await r.flush();assert.deepEqual(r.calls,[["activate",1000]]);
+ r.client.receive({channel:2,body:setupFrame});assert.ok(r.client.sent.some(frame=>frame.channel===2&&frame.closed===true));
+ r.at(9000);r.client.receive({channel:0,body:{realtimeInput:{text:"continue"}}});assert.equal(r.main.sent.length,2);
+ r.client.receive({channel:0,close:true});r.main.closed();r.aux.closed();await r.drain();
+ assert.deepEqual(r.calls,[["activate",1000],["settle","closed",9000]]);
 });
