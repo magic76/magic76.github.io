@@ -48,6 +48,14 @@ test("product features landing uses bilingual public SEO and real product routes
  assert.match(page,/即時語音 AI，/);
  assert.match(page,/TeacherAvatar profile=\{getTeacherProfile\("james"\)\}/);
  assert.match(page,/to=\{cta\("\/lab\/ai-talk"\)\}/);
+ assert.ok(page.includes('to={cta("/teacher/course/grammar")}'),"grammar CTA must use the existing grammar course");
+ assert.match(page,/文法不懂，都能直接開口問老師/,"Chinese copy must explain that the AI tutor teaches grammar");
+ assert.match(page,/Ask your tutor about speaking, pronunciation or grammar/,"English copy must explain that the AI tutor teaches grammar");
+ assert.match(page,/grammarCta:"瀏覽英文文法教材"/);
+ assert.match(page,/grammarCta:"Explore English grammar lessons"/);
+ assert.ok(app.includes('path="course/:slug"'),"grammar CTA target must resolve through the existing course route");
+ assert.match(page,/width="400" height="400"/,"Hero portrait intrinsic dimensions must be square");
+ assert.ok((page.match(/width="240" height="240"/g)||[]).length>=2,"friend and duet portraits must use square intrinsic dimensions");
  assert.ok(pages.every(entry=>!/(翻譯|translation|研究情報|research)/i.test(entry.description)));
 });
 
@@ -62,4 +70,16 @@ test("marketing portraits and practice cards remain in normal flow without face 
  }
  assert.match(css,/\.koolo-ad-learning-visual\{[^}]*display:grid/);
  assert.doesNotMatch(css,/\.koolo-ad-learning-visual\{[^}]*(?:overflow:hidden|aspect-ratio:|min-height:)/,"reading content can grow naturally");
+ const rule=selector=>[...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].find(match=>match[1].trim()===selector)?.[2]||"";
+ for(const selector of [".koolo-ad-portrait img",".koolo-ad-friend img",".koolo-ad-duet-photo,.koolo-ad-duet img"]){
+  const declarations=rule(selector);
+  assert.ok(declarations,"missing square portrait rule: "+selector);
+  assert.match(declarations,/aspect-ratio:1(?:;|$)/,"square portrait: "+selector);
+  assert.match(declarations,/border-radius:24px/,"24px portrait corners: "+selector);
+  assert.match(declarations,/object-position:center(?:;|$)/,"centered portrait framing: "+selector);
+ }
+ assert.doesNotMatch(css,/border-radius:\s*(?:48%\s+48%|85px\s+85px|40%\s+40%)/,"all portrait arches must be removed");
+ assert.doesNotMatch(css,/transform:(?:rotate|scale)\(/,"friend portraits must not be skewed or enlarged into clipping");
+ assert.match(css,/\.koolo-ad-friend span\{position:static/,"friend names stay outside the face image");
+ assert.match(css,/\.koolo-ad-friend-visual\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/,"friend cards align in a stable square grid");
 });
