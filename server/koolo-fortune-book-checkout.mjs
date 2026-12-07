@@ -50,7 +50,7 @@ export async function publicBookCheckout({request,env}){
  const auth=await fortuneReportOwner({request,env});if(auth.error)return auth.error;
  const product=PRODUCTS[fields.mode];
  let facts;try{facts=JSON.parse(fields.facts||"")}catch{return plain("Invalid chart facts",400)}
- writePaidEvent(env,"fortune_paid_purchase_click",{mode:fields.mode,amountTwd:99,orderId:fields.id});
+ writePaidEvent(env,"fortune_paid_purchase_click",{mode:fields.mode,amountTwd:99,userId:auth.userId});
  const order=await createProductOrder({db:auth.db,config:c,userId:auth.userId,id:fields.id,product,bookFacts:facts,env});
  if(order.status==="invalid")return plain("命盤資料或訂單無效，請重新計算後再試。",400);
  if(order.status==="conflict")return plain("已有待付款訂單，請先到命書書架或訂單頁確認，避免重複付款。",409);

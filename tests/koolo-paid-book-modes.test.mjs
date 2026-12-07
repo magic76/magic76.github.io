@@ -257,7 +257,8 @@ test("public NT$99 entry is off by default and enabled checkout stores only deri
  const names=points.map(p=>p.blobs[0]);
  for(const event of ["fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created","fortune_paid_checkout_redirect"])assert.ok(names.includes(event),event);
  const purchase=points.find(p=>p.blobs[0]==="fortune_paid_purchase_click");
- assert.equal(purchase.blobs[6],productOrderNo(id));assert.equal(purchase.blobs[7],"public");assert.equal(purchase.doubles[1],99);
+ assert.equal(purchase.blobs[6],"");assert.equal(purchase.blobs[7],"public");assert.equal(purchase.blobs[8],"u1");assert.equal(purchase.doubles[1],99);
+ assert.equal(points.find(p=>p.blobs[0]==="fortune_paid_order_created").blobs[6],productOrderNo(id));
 });
 
 test("admin Tarot and Vedic acceptance SKUs create NT$10 orders and return to the admin acceptance page",async()=>{

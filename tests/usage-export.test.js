@@ -261,3 +261,12 @@ test("admin view navigation preserves legacy anchors, period and export state, a
  assert.match(css,/\.usage-admin-nav a:focus-visible/);
  assert.match(css,/\.usage-dashboard \.usage-admin-grid\{grid-template-columns:1fr/);
 });
+
+
+test("purchase intent never exports a provisional order number or member identity",()=>{
+ const {data}=fixture();
+ data.paidEvents=[{at:"2026-12-07T00:00:00Z",event:"fortune_paid_purchase_click",mode:"bazi",audience:"public",amountTwd:99,count:1,orderNo:"KP0"+"A".repeat(25),member:{id:"PRIVATE_MEMBER",name:"PRIVATE_NAME"}}];
+ const result=buildUsageExport(data,7,{id:"all",label:"All"},[],0);
+ assert.equal(result.paidEvents[0].orderNo,"");
+ assert.doesNotMatch(JSON.stringify(result),/PRIVATE_MEMBER|PRIVATE_NAME/);
+});

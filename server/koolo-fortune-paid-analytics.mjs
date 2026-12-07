@@ -15,16 +15,17 @@ function orderNumber(id){
  return "KP"+out;
 }
 /** One schema for browser and server events: blobs 6–8 and double2 carry only paid metadata. */
-export function writePaidEvent(env,event,{mode,amountTwd,orderId,orderNo,adminTest=false}={}){
+export function writePaidEvent(env,event,{mode,amountTwd,orderId,orderNo,userId,adminTest=false}={}){
  const dataset=env?.ANALYTICS_ENGINE;
  if(!dataset||typeof dataset.writeDataPoint!=="function"||!(mode==="voice"?VOICE_EVENTS.has(event):EVENTS.has(event)&&MODES.has(mode))||!Number.isSafeInteger(amountTwd)||amountTwd<0||amountTwd>999999)return false;
  try{
   const visitorId=UUID.test(orderId||"")?orderId:crypto.randomUUID();
   const sessionId=crypto.randomUUID();
-  const merchantOrderNo=typeof orderNo==="string"&&/^KP[0-7][0-9A-V]{25}$/.test(orderNo)?orderNo:orderNumber(orderId);
+  const intent=event.endsWith("_purchase_click")||event==="fortune_paid_entry_view";
+  const merchantOrderNo=intent?"":typeof orderNo==="string"&&/^KP[0-7][0-9A-V]{25}$/.test(orderNo)?orderNo:orderNumber(orderId);
   dataset.writeDataPoint({
    indexes:[visitorId],
-   blobs:[event,visitorId,mode,sessionId,"web",mode,merchantOrderNo,adminTest?"admin_test":"public"],
+   blobs:[event,visitorId,mode,sessionId,"web",mode,merchantOrderNo,adminTest?"admin_test":"public",event.endsWith("_purchase_click")&&typeof userId==="string"&&userId.length<=128?userId:""],
    doubles:[1,amountTwd]
   });
   return true;
