@@ -200,6 +200,11 @@
     this.lastMicRms=0;
     this.lastMicHealthAt=0;
     this.captureMode="none";
+    this.captureLifecycle=null;
+    this.lastCaptureFrameAt=0;
+    this.lifecycleDocument=deps.lifecycleDocument||global.document;
+    this.lifecycleWindow=deps.lifecycleWindow||global;
+    this.mobileLifecycle=typeof deps.mobileLifecycle==="boolean"?deps.mobileLifecycle:(this._deps.isAndroid||/iPhone|iPad|iPod|Mobile/i.test(global.navigator?.userAgent||"")||(global.navigator?.platform==="MacIntel"&&global.navigator?.maxTouchPoints>1));
 
     this.outputContext=null;
     this.audioContextsClosing=null;
@@ -376,6 +381,8 @@
       await self._openMedia();
       if(!self.ready||!self.running||self.stopping)throw new Error("Live 已結束");
       self.textOnly=false;
+      self._watchCaptureLifecycle();
+      if(!self.running||self.stopping||self._startCanceled)throw new Error("Live 已結束");
       self.setVolume(self.volume);
       self.setMicMuted(false);
       await self._requestWakeLock();
@@ -430,7 +437,9 @@
   LiveSession.prototype._requestWakeLock=async function(){
     try{
       if(global.navigator&&global.navigator.wakeLock&&global.navigator.wakeLock.request){
-        this.wakeLock=await global.navigator.wakeLock.request("screen");
+        var lock=await global.navigator.wakeLock.request("screen");
+        if(!this.running||this.stopping||this._startCanceled){try{await lock.release();}catch(_){}return;}
+        this.wakeLock=lock;
       }
     }catch(_){
       this.wakeLock=null;
@@ -1245,6 +1254,7 @@
   };
 
   LiveSession.prototype._handleMicFrame=function(samples,rate,rms){
+    if(samples&&samples.length)this.lastCaptureFrameAt=this._deps.now();
     if(!this.running||this.stopping||this.micMuted)return;
     if(this.options.onReadingDebug&&samples&&samples.length&&rate>0)this._readingDebug({kind:"capture",ms:samples.length*1000/rate});
     if(this.options.manualReading&&(!this.ready||!this.activeAttempt||!this.activeAttempt.readingOpen))return;
@@ -1320,10 +1330,49 @@
     if(this.options.onListeningPhase)this.options.onListeningPhase("waiting");
   };
 
+  // A real capture frame (even silence or software mute) is independent of VAD.
+  // Mobile browsers cannot guarantee background microphone capture; close the
+  // entire call rather than leaving playback or metering alive without input.
+  LiveSession.prototype._watchCaptureLifecycle=function(){
+    var doc=this.lifecycleDocument,win=this.lifecycleWindow,self=this;
+    if(!doc||!doc.addEventListener||this.captureLifecycle||this.options.remoteMic)return;
+    var timer=null,badSince=null,resumePending=false,disposed=false;
+    function stopBackground(){
+      if(!self.running||self.stopping||self._startCanceled)return;
+      void self.stop({reason:"background-hidden"});
+    }
+    function check(){
+      if(disposed||!self.running||self.stopping||self._startCanceled)return;
+      if(self.mobileLifecycle&&doc.hidden){stopBackground();return;}
+      var ctx=self.inputContext,stream=self.mediaStream;
+      if(!ctx||!stream||(!self.processor&&!self.inputWorkletNode))return;
+      var track=stream.getAudioTracks&&stream.getAudioTracks()[0],now=self._deps.now();
+      var unhealthy=!track||track.readyState==="ended"||track.muted===true||track.enabled===false||
+        (ctx.state&&ctx.state!=="running")||now-self.lastCaptureFrameAt>=4000;
+      if(!unhealthy){badSince=null;return;}
+      if(badSince===null)badSince=now;
+      if(ctx.state&&ctx.state!=="running"&&ctx.state!=="closed"&&ctx.resume&&!resumePending){
+        resumePending=true;Promise.resolve().then(function(){if(!disposed&&!self.stopping&&self.inputContext===ctx)return ctx.resume();}).catch(function(){}).finally(function(){resumePending=false;});
+      }
+      if(now-badSince>=6000){
+        self._startCanceled=true;
+        self._terminal("error",new Error("麥克風收音中斷，請重新開始通話。"),"麥克風收音中斷，請重新開始通話。");
+      }
+    }
+    function tick(){timer=null;check();if(!disposed&&self.running&&!self.stopping&&!self._startCanceled)timer=self._deps.setTimeout(tick,2000);}
+    function pagehide(){stopBackground();}
+    this.captureLifecycle=function(){disposed=true;if(timer!==null)self._deps.clearTimeout(timer);doc.removeEventListener("visibilitychange",check);win.removeEventListener?.("focus",check);win.removeEventListener?.("pagehide",pagehide);};
+    doc.addEventListener("visibilitychange",check);
+    win.addEventListener?.("focus",check);
+    win.addEventListener?.("pagehide",pagehide);
+    tick();
+  };
+
   LiveSession.prototype._startCapture=function(){
     if(!this.mediaStream||this.processor||this.inputWorkletNode)return;
     if(!this.inputContext)this.inputContext=this._deps.createAudioContext();
     if(typeof this.inputContext.createMediaStreamSource!=="function")return;
+    this.lastCaptureFrameAt=this._deps.now();
     this.inputSource=this.inputContext.createMediaStreamSource(this.mediaStream);
     this.silentGain=this.inputContext.createGain();
     this.silentGain.gain.value=0;
@@ -2564,6 +2613,7 @@
     var attempt=this.activeAttempt;
 
     this.stopping=true;
+    if(this.captureLifecycle){this.captureLifecycle();this.captureLifecycle=null;}
     if(this.pendingMicRequest)this.pendingMicRequest.reject(new Error("麥克風請求已取消"));
     this.ready=false;
     this.recovering=false;
@@ -2648,7 +2698,10 @@
 
     try{
       if(!this.textOnly){
+        this._watchCaptureLifecycle();
+        if(this.stopping||this._startCanceled)return this;
         await this._requestWakeLock();
+        if(!this.running||this.stopping||this._startCanceled)return this;
         await this._openMedia();
         if(!this.running||this.stopping||this._startCanceled)return this;
         this.setVolume(this.volume);
@@ -2709,7 +2762,7 @@
     this._startCanceled=true;
     await this._shutdown({reason:reason});
     if(options.emitState!==false)this._state("stopped");
-    if(!options.silentStatus)this._status(reason==="test-complete"?"Live 測試已完成":"已結束 Live 對話");
+    if(!options.silentStatus)this._status(reason==="background-hidden"?"已離開通話畫面，語音通話已停止。":reason==="test-complete"?"Live 測試已完成":"已結束 Live 對話");
     if(this.options.onTerminal&&options.emitTerminal!==false){
       this.options.onTerminal({state:"stopped",error:null,status:reason});
     }
