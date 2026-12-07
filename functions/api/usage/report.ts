@@ -280,7 +280,7 @@ export async function onRequestGet({request,env}:Context){
  try{
   // Browser identity is deduplicated ACROSS the entire reporting period by SQL.
   // Never sum the per-day distinct counts to infer unique browsers.
-  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency,legacyFrequency,paidCommerce]=await Promise.all([
+  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency,legacyFrequency,paidCommerce,commerceTotals]=await Promise.all([
    sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, blob3 AS detail, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY day, event, detail ORDER BY day ASC, event ASC LIMIT 5000"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 IN ("+activeEvents+")"),
    sql(env,"SELECT blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY event LIMIT 1000"),
@@ -300,7 +300,8 @@ export async function onRequestGet({request,env}:Context){
    voiceFrequency(env,bound,chatEvents),
    legacyVoiceFrequency(env,bound),
    // The admin-only detail view exposes the order number and test/public flag, never user or birth data.
-   sql(env,"SELECT timestamp AS at, blob1 AS event, blob3 AS mode, blob7 AS orderNo, blob8 AS audience, double2 AS amountTwd, SUM(_sample_interval) AS count FROM crew_usage WHERE "+bound+" AND blob1 IN ('fortune_paid_entry_view','fortune_paid_purchase_click','fortune_paid_order_created','fortune_paid_checkout_redirect','fortune_paid_payment_success','fortune_paid_payment_failed','fortune_paid_payment_canceled','fortune_paid_generation_started','fortune_paid_generation_completed','fortune_paid_generation_failed','fortune_paid_reader_opened','fortune_paid_pdf_downloaded') GROUP BY at, event, mode, orderNo, audience, amountTwd ORDER BY at DESC LIMIT 500").catch(()=>null)
+   sql(env,"SELECT timestamp AS at, blob1 AS event, blob3 AS mode, blob7 AS orderNo, blob8 AS audience, double2 AS amountTwd, SUM(_sample_interval) AS count FROM crew_usage WHERE "+bound+" AND blob8 IN ('public','admin_test') AND blob1 IN ('fortune_paid_entry_view','fortune_paid_purchase_click','fortune_paid_order_created','fortune_paid_checkout_redirect','fortune_paid_payment_success','fortune_paid_payment_failed','fortune_paid_payment_canceled','fortune_paid_generation_started','fortune_paid_generation_completed','fortune_paid_generation_failed','fortune_paid_reader_opened','fortune_paid_pdf_downloaded','voice_paid_purchase_click','voice_paid_order_created','voice_paid_checkout_ready','voice_paid_payment_success','voice_paid_credit_granted') GROUP BY at, event, mode, orderNo, audience, amountTwd ORDER BY at DESC LIMIT 500").catch(()=>null),
+   sql(env,"SELECT blob1 AS event, blob3 AS mode, blob8 AS audience, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS browsers FROM crew_usage WHERE "+bound+" AND (blob1 IN ('commerce_offer_view','commerce_buy_click','commerce_login_click','commerce_free_exhausted') OR (blob8 IN ('public','admin_test') AND blob1 IN ('fortune_paid_entry_view','fortune_paid_purchase_click','fortune_paid_order_created','fortune_paid_checkout_redirect','fortune_paid_payment_success','fortune_paid_payment_failed','fortune_paid_payment_canceled','fortune_paid_generation_started','fortune_paid_generation_completed','fortune_paid_generation_failed','fortune_paid_reader_opened','fortune_paid_pdf_downloaded','voice_paid_purchase_click','voice_paid_order_created','voice_paid_checkout_ready','voice_paid_payment_success','voice_paid_credit_granted'))) GROUP BY event, mode, audience LIMIT 250").catch(()=>null)
   ]);
   const rows=daily.map(row=>({day:String(row.day||""),event:String(row.event||""),detail:String(row.detail||""),
     count:Number(row.count||0),users:Number(row.users||0)}));
@@ -320,9 +321,18 @@ export async function onRequestGet({request,env}:Context){
     engaged:Number(active[0]?.users||0),
     returned:Number(eventUsers.find(row=>row.event==="user_returned")?.users||0)
    },
+   commerceTotals:commerceTotals?.flatMap(row=>{
+    const event=String(row.event||""),rawMode=String(row.mode||"");
+    const browser=["commerce_offer_view","commerce_buy_click","commerce_login_click","commerce_free_exhausted"].includes(event);
+    const mode=browser?rawMode.replace(/_admin$/,""):rawMode;
+    if(!["bazi","tarot","vedic","voice"].includes(mode)||(!browser&&!["fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created","fortune_paid_checkout_redirect","fortune_paid_payment_success","fortune_paid_payment_failed","fortune_paid_payment_canceled","fortune_paid_generation_started","fortune_paid_generation_completed","fortune_paid_generation_failed","fortune_paid_reader_opened","fortune_paid_pdf_downloaded","voice_paid_purchase_click","voice_paid_order_created","voice_paid_checkout_ready","voice_paid_payment_success","voice_paid_credit_granted"].includes(event)))return [];
+    if(!browser&&row.audience!=="admin_test"&&row.audience!=="public")return [];
+    const audience=browser?(rawMode.endsWith("_admin")?"admin_test":"public"):row.audience;
+    return [{event,mode,audience,count:Number(row.count||0),browsers:browser?Number(row.browsers||0):null}];
+   })??null,
    paidEvents:paidCommerce?.map(row=>({
     at:String(row.at||""),event:String(row.event||""),
-    mode:["bazi","tarot","vedic"].includes(String(row.mode))?String(row.mode):"",
+    mode:["bazi","tarot","vedic","voice"].includes(String(row.mode))?String(row.mode):"",
     orderNo:/^KP[0-7][0-9A-V]{25}$/.test(String(row.orderNo||""))?String(row.orderNo):"",
     audience:row.audience==="admin_test"?"admin_test":"public",
     amountTwd:Number.isSafeInteger(Number(row.amountTwd))?Number(row.amountTwd):0,

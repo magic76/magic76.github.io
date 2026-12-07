@@ -8,6 +8,8 @@ const VoiceContinuationLab=lazy(()=>import("./VoiceContinuationLab").then(m=>({d
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./voiceCredits.css";
+import {trackUsageEvent} from "../analytics/usage";
+import {useCommerceOffer} from "../analytics/useCommerceOffer";
 
 type CreditEvent={id:string;type:"topup"|"reserve"|"consume"|"release"|"refund"|"adjustment";deltaAvailableSeconds:number;deltaReservedSeconds:number;createdAt:number};
 type CreditWallet={unit:"seconds";availableSeconds:number;reservedSeconds:number;totalSeconds:number;topupsEnabled:false;paidVoiceEnabled:false;history:CreditEvent[]};
@@ -31,6 +33,7 @@ export function VoiceCreditsPage(){
  const quota=useGuestTrialQuota(false);
  const refreshWallet=()=>setRevision(n=>n+1);
  const[wallet,setWallet]=useState<CreditWallet|null>(null);
+ const offerRef=useCommerceOffer(admin&&state==="ready"&&wallet!==null,"voice_admin");
  useEffect(()=>{
   const controller=new AbortController();
   void fetch("/api/voice/credits",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
@@ -75,14 +78,14 @@ export function VoiceCreditsPage(){
     <div className="koolo-credits-reserved">{copy("通話中預留","Reserved for calls")}：{clock(wallet.reservedSeconds)}</div>
     <p className="koolo-credits-disabled" role="status">{copy("一般購買尚未開放，免費通話不會扣除此額度。","Public top-ups are not available yet. Free calls do not deduct these credits.")}</p>
    </section>
-   {admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase" aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>
+   {admin&&<section ref={offerRef} className="panel section koolo-credits-summary koolo-credits-purchase" aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>
     <div className="koolo-credits-purchase-heading">
      <div><span className="kicker">{copy("管理員限定","Admin only")}</span><h2>{copy("購買語音時間","Buy voice time")}</h2></div>
      <span className="koolo-credits-purchase-status">{copy("驗收開放","Acceptance available")}</span>
     </div>
     <div className="koolo-credits-purchase-offer"><strong>{copy("5 分鐘","5 minutes")}</strong><strong>NT$10</strong></div>
     <p>{copy("管理員驗收商品，付款成功通知確認後增加 300 秒語音額度，綁定目前帳號。未來正式商品為 NT$99／50 分鐘。","Administrator test pack: 300 seconds to this account after payment. Planned public pack: NT$99 / 50 minutes.")}</p>
-    <a className="btn" href="/api/voice/checkout">{copy("驗收購買 NT$10","Test purchase NT$10")}</a>
+    <a className="btn" href="/api/voice/checkout" onClick={()=>trackUsageEvent("commerce_buy_click","voice_admin")}>{copy("驗收購買 NT$10","Test purchase NT$10")}</a>
     <p className="koolo-credits-disabled">{copy("真實付款，請先核對付款狀態再重試。入帳後可在下方正式語音秒數驗收選擇購買時間。","Real payment. Check the payment status before retrying. After crediting, choose purchased time in the real metering acceptance below.")}</p>
    </section>}
    <section className="section koolo-credits-history">

@@ -2,6 +2,7 @@ import {SOULS_USAGE_EVENTS,SOULS_USAGE_NAMES} from "./SoulsUsagePanel";
 export type Category="all"|"guest"|"chat"|"shorts"|"games"|"learning"|"story"|"fortune"|"souls"|"research";
 
 export const names:Record<string,string>={
+ commerce_offer_view:"付費商品實際可見",commerce_buy_click:"購買按鈕點擊",commerce_login_click:"購買前登入點擊",commerce_free_exhausted:"免費語音額度用完",voice_paid_purchase_click:"語音建立訂單請求",voice_paid_order_created:"語音訂單建立",voice_paid_checkout_ready:"語音付款表單就緒",voice_paid_payment_success:"語音付款成功",voice_paid_credit_granted:"語音額度入帳",
  ai_voice_exchange:"AI 有效語音互動",
  pronunciation_started:"朗讀開始",pronunciation_exchange:"朗讀雙向回合",pronunciation_failed:"朗讀連線或通話失敗",ai_talk_started:"雙 AI 對談開始",ai_talk_exchange:"雙 AI 完成互答",ai_talk_learner_joined:"雙 AI 使用者加入",text_chat_exchange:"文字有效雙向對話",self_study_started:"自學測驗開始",self_study_completed:"自學測驗完成",self_study_marked:"自學教材手動標記完成",
  app_opened:"開啟網站",visitor_first_seen:"首次造訪瀏覽器",user_returned:"跨日回訪事件",

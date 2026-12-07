@@ -1,5 +1,6 @@
 import {fetchAccountSession,type AccountSession} from "./accountSession";
 import {useSyncExternalStore} from "react";
+import {trackUsageEvent} from "../analytics/usage";
 import {resolveGuestVoiceAccess,fetchGuestTrialConfig,guestTrialDiscoveryEnabled,invalidateGuestTrialConfig} from "./guestTrial";
 export type GuestTrialQuota={enabled:boolean;remaining:number|null;limit:number|null;seconds:number|null;signinRequired:boolean;member:boolean;memberTextLimit:number|null;resolved:boolean;resumeUntil?:number;meteredVoice?:true};
 const EMPTY:GuestTrialQuota={enabled:false,remaining:null,limit:null,seconds:null,signinRequired:false,member:false,memberTextLimit:null,resolved:false};
@@ -10,6 +11,15 @@ let status:GuestTrialQuota=EMPTY;
 let pending:Promise<GuestTrialQuota>|null=null;
 let revision=0;
 let midnightTimer:number|null=null;
+let exhaustedDay="";
+function trackExhausted(next:GuestTrialQuota){
+ if(!next.enabled||!next.resolved||!next.meteredVoice||next.remaining!==0||next.limit===null||next.limit<=0||Number(next.resumeUntil)>Date.now())return;
+ const day=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+ if(exhaustedDay===day)return;
+ const key="koolo_commerce_exhausted_day";
+ try{if(localStorage.getItem(key)===day)return;localStorage.setItem(key,day)}catch{/* In-memory dedupe. */}
+ exhaustedDay=day;trackUsageEvent("commerce_free_exhausted","voice");
+}
 const subscribers=new Set<()=>void>();
 const snapshot=()=>status;
 const emptySnapshot=()=>EMPTY;
@@ -36,6 +46,7 @@ function refresh(force=false){
  void request.then(next=>{
   if(requestId!==revision||!subscribers.size)return;
   status=next;
+  trackExhausted(next);
   for(const notify of subscribers)notify();
  }).finally(()=>{if(pending===request)pending=null});
 }
