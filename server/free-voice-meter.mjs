@@ -6,6 +6,7 @@ export const FREE_VOICE_MEMBER_SECONDS=300;
 // Single release gate shared by Pages and Guest Worker. Keep legacy clients
 // usable until the production canary and cross-client cutover are verified.
 export const FREE_VOICE_TIME_PUBLIC=false;
+export const adminMeterSigner=env=>typeof env?.CREW_GUEST_TICKET_SECRET==="string"&&env.CREW_GUEST_TICKET_SECRET.length>=32?env.CREW_GUEST_TICKET_SECRET+":admin-metered-voice-v1":null;
 const CONNECT_WINDOW_MS=30000;
 const validTime=t=>Number.isSafeInteger(t)&&t>=0&&t<=8640000000000000-86400000;
 const validIdentity=id=>typeof id==="string"&&/^(guest:[0-9a-f]{64}|member:[A-Za-z0-9_-]{1,128})$/.test(id);
