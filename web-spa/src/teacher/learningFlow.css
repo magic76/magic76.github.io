@@ -213,3 +213,10 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-course-zh-explanations .crew-course-zh-heading{font-size:13px;color:#253047;margin:0 0 8px}
 .crew-course-zh-explanations .crew-course-zh-overview,.crew-course-zh-explanations .crew-course-warmup p{font-size:13px;line-height:1.75;color:#344054;margin:4px 0 0}
 .crew-course-zh-explanations .crew-course-warmup{display:block}
+
+/* Compact per-item playback controls for Japanese and Chinese lessons. */
+.crew-course-warmup .crew-lesson-speech-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:6px 10px;flex-shrink:0}
+.crew-lesson-speech-button[aria-pressed="true"]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.crew-course-warmup.crew-kana-playback-row{flex-direction:row;align-items:center;gap:8px}
+.crew-kana-playback-text{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:clamp(1.1rem,4.5vw,1.4rem);line-height:1.6}
+.crew-kana-playback-text span{display:inline-block}
