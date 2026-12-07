@@ -8,6 +8,7 @@ import {grammarReaderNote} from "./grammarReaderNotes";
 import type {CourseLesson} from "./courseTypes";
 import {topicCourseMaterial} from "./topicCourseMaterials";
 import {topicCourseQuiz} from "./topicCourseQuizzes";
+import {GrammarOrderChallenge} from "./GrammarOrderChallenge";
 import {SelfStudyQuiz} from "./SelfStudyQuiz";
 import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
 import {writingPractice} from "./writingPractice";
@@ -32,6 +33,7 @@ export function TopicCourseMaterial({lesson,locale}:{lesson:Pick<CourseLesson,"i
    {writing&&<WritingPracticePanel key={lesson.id} practice={writing} locale={locale}/>}
    <details><summary>{zh?"查看參考答案":ja?"解答例を見る":"Show sample answer"}</summary><p className="crew-topic-example" lang="en">{material.answer}</p>{ready&&target==="英文"&&<SaveStudyItem key={lesson.id} text={material.answer} notes={zh?lesson.titleZh:lesson.titleEn} language="en" category="phrase" label={zh?"收藏參考答案":ja?"解答例を保存":"Save sample answer"}/>}</details>
   </section>
+  {grammar&&<GrammarOrderChallenge lessonId={lesson.id} locale={locale}/>}
   {questions.length>0&&<SelfStudyQuiz key={lesson.id} questions={questions} locale={locale} teacherTopic={lesson.titleEn}/>}
   {writing&&<SelfStudyQuiz key={lesson.id+"-writing"} questions={writing.questions} locale={locale} teacherTopic={lesson.titleEn}/> }
   {grammar&&ready&&target==="英文"&&createPortal(<div className="crew-grammar-teacher-dock"><button type="button" className="btn primary" onClick={()=>navigate(grammarExplainHref(lesson.id,window.scrollY))}>{zh?"問 AI 老師":ja?"AI 講師に質問":"Ask AI teacher"}</button></div>,document.body)}
