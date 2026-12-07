@@ -11,7 +11,7 @@ const ALPHABET="0123456789ABCDEFGHIJKLMNOPQRSTUV";
 const ORDER=/^KP[0-7][0-9A-V]{25}$/;
 const PAYMENT_TYPES=new Set(["CREDIT","APPLEPAY","ANDROIDPAY","SAMSUNGPAY"]);
 const HOST="https://koolo.app";
-// Internal administrator acceptance SKU only. No public checkout/notify route allows it yet.
+// Internal administrator acceptance SKU only. Only the dedicated admin voice checkout and signed callback allow it.
 export const VOICE_ACCEPTANCE_PACK=Object.freeze({id:"voice-5min-admin-test-v1",kind:"voice_pack",name:"Koolo 語音額度驗收 5 分鐘",amountTwd:10,creditSeconds:300});
 const isVoiceAcceptance=id=>id===VOICE_ACCEPTANCE_PACK.id;
 const matchesVoiceAcceptance=p=>p.kind===VOICE_ACCEPTANCE_PACK.kind&&p.amountTwd===VOICE_ACCEPTANCE_PACK.amountTwd&&p.creditSeconds===VOICE_ACCEPTANCE_PACK.creditSeconds;
@@ -54,8 +54,8 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
   if(paidBook&&(product.kind!=="fortune_report"||product.amountTwd!==(acceptance?10:99)||(!acceptance&&!publicBook)))
    return {status:"invalid"};
   const fields=await buildMpgCheckout(config,{orderNo,amount:product.amountTwd,itemDesc:product.name,timestamp,
-   notifyURL:HOST+"/api/fortune/newebpay/product-notify",returnURL:HOST+"/api/fortune/newebpay/product-return",
-   clientBackURL:HOST+(acceptance?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
+   notifyURL:HOST+(voiceAcceptance?"/api/voice/newebpay-notify":"/api/fortune/newebpay/product-notify"),returnURL:HOST+(voiceAcceptance?"/api/voice/newebpay-return":"/api/fortune/newebpay/product-return"),
+   clientBackURL:HOST+(voiceAcceptance?"/api/voice/checkout":acceptance?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
   if(paidBook){
    const book=preparePaidBook({db,orderId:id,userId,rawFacts:bookFacts,productId:product.id,timestamp,strictAcceptance:acceptance});
    if(!book)return {status:"invalid"};

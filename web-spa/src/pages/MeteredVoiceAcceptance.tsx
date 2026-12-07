@@ -120,6 +120,6 @@ export function MeteredVoiceAcceptance({onSettlement}:{onSettlement:()=>void}){
   {busy?<button type="button" className="btn secondary" disabled={phase==="closing"} onClick={end}>{copy("掛斷並結算","End and settle")}</button>:<button type="button" className="btn" disabled={!allowed} onClick={()=>void begin()}>{copy("開始正式驗收通話","Start real acceptance call")}</button>}
   {phase==="active"&&<form onSubmit={e=>{e.preventDefault();if(message.trim()&&run.current?.session?.sendText(message.trim()))setMessage("")}}><input className="field" value={message} onChange={e=>setMessage(e.target.value)} aria-label={copy("測試訊息","Test message")}/><button type="submit" className="btn secondary" disabled={!message.trim()}>{copy("送出","Send")}</button></form>}
   {turns.map((t,i)=><div key={i}>{t.input&&<p>{copy("你","You")}：{t.input}</p>}{t.output&&<p>AI：{t.output}</p>}</div>)}
-  <p>{copy("此入口僅驗證單一語音連線。一般用戶、雙連線、自動續接與購買入口仍未啟用。","This entry verifies a single voice socket. Public access, dual sockets, automatic continuation and checkout are not activated.")}</p>
+  <p>{copy("此入口僅驗證單一付費或免費語音連線。一般用戶付費通話、雙連線付費驗收及自動續接仍未啟用。","This entry verifies a single paid or free voice socket. Public paid calls, paid dual-socket acceptance and automatic continuation are not activated.")}</p>
  </section>;
 }
