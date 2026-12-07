@@ -1,14 +1,15 @@
 // Restricted, real-account acceptance. Existing auth/ACL, no new secret or schema.
 import {paymentTestOwner} from "./koolo-ecpay-live-test.mjs";
 import {createGuestTicket} from "./crew-guest-ticket.mjs";
-import {memberTicket,selectGuestGeminiKey} from "../functions/api/guest/token.js";
+import {memberTicket,selectGuestGeminiKey,mintToken} from "../functions/api/guest/token.js";
 import {freeQuotaDay,readFreeQuotaPolicy,reserveVoiceCapacity,releaseVoiceCapacity} from "./free-quota.mjs";
-import {freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice} from "./free-voice-meter.mjs";
+import {freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice,claimFreeVoiceRelay,adminMeterSigner} from "./free-voice-meter.mjs";
 import {reserveVoiceSession,activateVoiceSession,settleVoiceSession} from "./koolo-voice-sessions.mjs";
 import {openMeteredRelay,meterError,METER_PROTOCOL} from "./koolo-metered-relay.mjs";
 const HOST="https://koolo.app";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff"}});
-const signer=env=>typeof env?.CREW_GUEST_TICKET_SECRET==="string"&&env.CREW_GUEST_TICKET_SECRET.length>=32?env.CREW_GUEST_TICKET_SECRET+":admin-metered-voice-v1":null;
+const signer=adminMeterSigner;
+const mint=(key,now,deadline)=>mintToken(key,now,false,false,undefined,false,deadline);
 const paidKey=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15?env.KOOLO_PAID_GEMINI_KEY.trim():null;
 const limit=(request,cap)=>{const value=new URL(request.url).searchParams.get("seconds");if(value===null)return cap;return /^\d{1,3}$/.test(value)&&Number(value)>=5&&Number(value)<=cap?Number(value):null};
 async function paidBalance(db,userId){
@@ -36,7 +37,7 @@ export async function adminPaidSocket(ctx){
  const r=await reserveVoiceSession({db,userId,maxSeconds});
  if(r.status!=="reserved")return meterError(r.status==="insufficient_or_busy"?409:503);
  const id=r.session.id;
- return openMeteredRelay({key,lease:r.session,ctx,activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),readBalance:()=>paidBalance(db,userId)});
+ return openMeteredRelay({key,lease:r.session,ctx,mint,activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),readBalance:()=>paidBalance(db,userId)});
 }
 export async function adminFreeSocket({request,env,ctx}){
  if(request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket"||request.headers.get("Origin")!==HOST)return meterError(403);
@@ -58,5 +59,7 @@ export async function adminFreeSocket({request,env,ctx}){
  const r=await reserveFreeVoice({db,identity,maxSeconds});
  if(r.status!=="reserved"){await releaseVoiceCapacity(db,day).catch(()=>{});return meterError(r.status==="insufficient_or_busy"?409:503)}
  const id=r.session.id;
- return openMeteredRelay({key,lease:r.session,ctx,protocol:true,activate:timestamp=>activateFreeVoice({db,identity,id,timestamp}),settle:(reason,timestamp)=>settleFreeVoice({db,identity,id,reason,timestamp}),readBalance:()=>freeVoiceBalance({db,identity}),releaseUnissued:()=>releaseVoiceCapacity(db,day)});
+ const claimed=await claimFreeVoiceRelay({db,identity,id});
+ if(!claimed){await settleFreeVoice({db,identity,id,reason:"connect_failed",unclaimedOnly:true}).catch(()=>{});await releaseVoiceCapacity(db,day).catch(()=>{});return meterError()}
+ return openMeteredRelay({key,lease:claimed,ctx,mint,protocol:true,activate:timestamp=>activateFreeVoice({db,identity,id,timestamp}),settle:(reason,timestamp)=>settleFreeVoice({db,identity,id,reason,timestamp}),readBalance:()=>freeVoiceBalance({db,identity}),releaseUnissued:()=>releaseVoiceCapacity(db,day)});
 }
