@@ -26,7 +26,7 @@ test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
  assert.doesNotMatch(full[0],/guestTrial\.(?:usedUpTitle|used)"/);
  assert.match(render,/\(phase==="exhausted"\|\|phase==="full"\)&&<>\s*<GuestVoiceLimitNotice/);
  assert.equal((render.match(/t\("guestTrial.continueKey"\)/g)||[]).length,0);
- assert.equal((notice.match(/t\("guestTrial.free1a2b"\)/g)||[]).length,1);
+ assert.equal((notice.match(/t\("guestTrial.freeGames"\)/g)||[]).length,1);
  const retryButton=render.match(/phase==="error"&&<button\b[\s\S]*?<\/button>/)?.[0];
  assert.ok(retryButton,"error state still has a retry button");
  assert.match(retryButton,/canRetryGuestMicrophone\(/,"microphone retry uses the permission retry path");
