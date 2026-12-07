@@ -17,11 +17,13 @@ test("reading and identity exports delegate to one model and one Canvas renderer
  assert.match(canvas,/fortuneCopy\(locale\)/);
  assert.doesNotMatch(canvas,/model\.chips\.slice\(0,3\)/);
  assert.match(canvas,/model\.cta/);
- assert.match(canvas,/fitted\(ctx,invite\.free/);
+ assert.match(canvas,/fitted\(ctx,invite\.free\+"  ·  "/);
  assert.match(canvas,/fortuneShareProfile\(locale,model\.id,model\.identity\?\.rule\)/);
- assert.match(canvas,/personalRow\(ctx,labels\.talent/);
- assert.match(canvas,/personalRow\(ctx,labels\.style/);
- assert.match(canvas,/personalRow\(ctx,labels\.contrast/);
+ assert.match(canvas,/personalFields\(ctx,fields,paint\)/);
+ assert.doesNotMatch(canvas,/invite\.fallback/);
+ assert.match(canvas,/fitted\(ctx,labels\.talent,540/);
+ assert.match(canvas,/label:labels\.style,value:profile\.style,size:42,weight:600/);
+ assert.match(canvas,/label:labels\.contrast,value:profile\.contrast,size:38,weight:400/);
  assert.match(canvas,/fortuneShareBaseCore\(model\.id,fortuneLocale\(locale\)\)/);
  assert.doesNotMatch(canvas,/model\.identity\?\.(behavior|tension|core|evidence)|model\.tagline|cardCopy|copy\.headings/);
  assert.match(canvas,/fitted\(ctx,invite\.question/);
