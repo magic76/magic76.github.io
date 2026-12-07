@@ -46,6 +46,7 @@ export function createTwentyTurnGate(){
  const calls=new Map<string,Record<string,unknown>>();
  return {
   observe(text:string){transcript=text},
+  canSubmit(){return !transcript.trim()&&!result},
   markScreen(){source="screen"},
   complete(){transcript="";source="voice";result=null},
   reset(){transcript="";source="voice";result=null;calls.clear()},
