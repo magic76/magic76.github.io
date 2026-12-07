@@ -579,7 +579,7 @@ test("purchase intent and actual D1 orders are separate; historical identity is 
    {at:"2026-12-07T00:00:01Z",event:"fortune_paid_purchase_click",mode:"bazi",audience:"public",orderNo:"KP0"+"A".repeat(25),count:1}
   ]});
  });
- const env={CREW_AUTH_DB:{prepare:q=>({bind:(...params)=>({all:async()=>({success:true,results:q.includes("FROM koolo_billing_orders")?[{id:order,memberId:member,name:"Member",sku:"bazi-book-v2",amountTwd:99,status:"pending",createdAt:2000000}]:[{id:member,name:"Member"}]})})})}};
+ const env={CREW_AUTH_DB:{prepare:q=>({bind:()=>({all:async()=>({success:true,results:q.includes("FROM koolo_billing_orders")?[{id:order,memberId:member,name:"Member",sku:"bazi-book-v2",amountTwd:99,status:"pending",createdAt:2000000}]:[{id:member,name:"Member"}]})})})}};
  const intents=await commercePurchaseIntents(env,"timestamp >= NOW() - INTERVAL '1' DAY");
  assert.equal(intents[0].member.id,member);
  assert.equal(intents[1].member,null);
