@@ -16,7 +16,7 @@ vm.runInNewContext(stripTypeScriptTypes(retrySource,{mode:'strip'}).replace(/^ex
 const locales=['zh-TW','en','de','es','fr','id','ja','ko','pt-BR','th','vi'];
 
 // Execute the real begin() body, not a reimplementation, with mocked browser I/O.
-function trial(errorName,withFallback=true,afterToken=false,seconds=300){
+function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredVoice=false,responseMetered=false){
  const actions=[],events=[],messages=[];
  const fallback=withFallback?{href:'/friend/live?id=zoe&post=short01&quote=daily&chat=text',name:'Zoe'}:undefined;
  const beginSource=starter.slice(starter.indexOf('async function begin(){'),starter.indexOf('\n return <div className="notice guest-live-entry"'));
@@ -31,7 +31,7 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300){
   navigator:{mediaDevices:microphone?{getUserMedia:microphone}:undefined},
   busy:{current:false},phase:'ready',challenge:'unused-challenge',micUnavailable:false,role:'friend',friendMemory:false,learningFeedback:false,active:{current:true},
   ...retryApi.rules,
-  signinRequired:false,memberSignedIn:false,textFallback:fallback,
+  signinRequired:false,memberSignedIn:false,meteredVoice,meteredAdmin:false,teacherVisual:undefined,teacherAuxiliary:false,textFallback:fallback,
   ensureLive:async()=>{},invalidateGuestTrialConfig:()=>actions.push(['invalidate']),trackUsageEvent:(name)=>events.push(name),
   offerGuestChallengeToken:token=>actions.push(['offer',token]),
   navigate:(href,options)=>actions.push(['navigate',href,options]),
@@ -40,7 +40,7 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300){
   setChallenge:value=>{ctx.challenge=value;actions.push(['challenge',value])},
   setPhase:value=>{ctx.phase=value;actions.push(['phase',value])},
   setMessage:value=>messages.push(value),setStartStage:value=>actions.push(['stage',value]),
-  t:(key)=>key,fetch:async()=>{if(afterToken)throw new DOMException('token failed','NotAllowedError');return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>({token:'token-one',model:'gemini-3.8-live',seconds})}},
+  t:(key)=>key,fetch:async()=>{if(afterToken)throw new DOMException('token failed','NotAllowedError');return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>({token:'token-one',model:'gemini-3.8-live',seconds,...(responseMetered?{meteredVoice:true}:{})})}},
   GUEST_TOKEN_ENDPOINT:'/guest/token',onGrant:async grant=>actions.push(['grant',grant]),
  };
  vm.runInNewContext(body+'\nthis.begin=begin',ctx);
@@ -204,4 +204,15 @@ test('voice verification bounds stalled scripts, exposes a retry without refetch
  assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
  assert.match(starter,/\[siteKey,phase,verificationAttempt\]/);
  assert.match(starter,/disabled=\{!challenge\}/);
+});
+
+// A seconds-mode entry must never consume a legacy direct grant during a staggered deployment.
+test('metered voice startup accepts a seconds grant and rejects a legacy response',async()=>{
+ const valid=trial(null,true,false,80,true,true);await valid.begin();
+ assert.equal(valid.actions.filter(x=>x[0]==='grant').length,1);
+ assert.equal(valid.actions.find(x=>x[0]==='grant')[1].seconds,80);
+ assert.equal(valid.actions.filter(x=>x[0]==='invalidate').length,1);
+ const legacy=trial(null,true,false,80,true,false);await legacy.begin();
+ assert.equal(legacy.actions.filter(x=>x[0]==='grant').length,0);
+ assert.equal(legacy.phase,'error');
 });

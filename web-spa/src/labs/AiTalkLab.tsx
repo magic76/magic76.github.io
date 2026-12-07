@@ -19,6 +19,7 @@ import {useAiTalkAvailability} from "./AiTalkLabEntry";
 import {GuestDiscussionStarter} from "./GuestDiscussionStarter";
 import {discussionTranslator} from "./guestDiscussionTranslation";
 import type {GuestDiscussionGrant} from "../lib/guestTrial";
+import {isMeteredVoiceToken,openMeteredGuestSocket} from "../lib/meteredGuestVoice";
 import "./aiTalk.css";
 
 export function AiTalkLab(){
@@ -170,7 +171,7 @@ function Playground({admin}:{admin:boolean}){
    const selectedModel=grant?model:(await resolveAdminLiveModel()||model);
    const selectedRoles=await Promise.all([roles[0],roles[1]].map(async role=>({...role,voice:await resolveCharacterVoice(role.key,role.voice,selectedModel)}))) as [typeof roles[number],typeof roles[number]];
    if(generation.current.value!==token||document.hidden){if(playback.current===ctx){closePlayback();setStatus("idle")}return}
-   const limitMs=grant?Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now()):LIMIT_MS;
+   const limitMs=grant?(isMeteredVoiceToken(grant.token)?Math.min(LIMIT_MS,Date.parse(grant.expiresAt)-Date.now()):Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now())):LIMIT_MS;
    if(!Number.isFinite(limitMs)||limitMs<=0)throw Error("Expired discussion grant");
    const scheduledSources=new Set<AudioBufferSourceNode>();
    let voiceUsageReported=false;
@@ -179,7 +180,7 @@ function Playground({admin}:{admin:boolean}){
     socket:(keyValue,socketModel,index)=>{
      const credential=grant?(index===0?grant.token:grant.partnerToken):keyValue;
      const url=grant?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=":"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(socketModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key=";
-     const ws=new WebSocket(url+encodeURIComponent(credential));
+     const ws=grant&&isMeteredVoiceToken(credential)?openMeteredGuestSocket(credential):new WebSocket(url+encodeURIComponent(credential));
      ws.binaryType="arraybuffer";return ws;
     },
     state:(value,index)=>{if(generation.current.value===token){setStatus(value);if(value==="waiting")setJoinPending(false);setSpeaker(index);setPartial("")}},

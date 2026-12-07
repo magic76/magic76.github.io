@@ -1,0 +1,127 @@
+// Verified guest admission issues an encrypted, one-use relay grant, never a
+// provider access token. The existing metered window is the redemption fence.
+import {FREE_VOICE_TIME_PUBLIC,adminMeterSigner,freeVoiceRolloutBalance,reserveFreeVoice,releaseUnclaimedFreeVoice,claimFreeVoiceRelay,activateFreeVoice,settleFreeVoice} from "./free-voice-meter.mjs";
+import {freeQuotaDay,readFreeQuotaPolicy,reserveVoiceCapacity,releaseVoiceCapacity} from "./free-quota.mjs";
+import {openMeteredRelay,METER_PROTOCOL,meterError} from "./koolo-metered-relay.mjs";
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
+const json=(body,status=200)=>Response.json(body,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff"}});
+const origins=new Set(["https://koolo.app","https://www.3sssi.com"]);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const identityPattern=/^(guest:[0-9a-f]{64}|member:[0-9a-f-]{36})$/i;
+const tokenPrefix="koolo-relay-v1.";
+async function cipherKey(env){
+ const secret=env.CREW_GUEST_TICKET_SECRET;
+ if(typeof secret!=="string"||secret.length<32)throw Error("SIGNER_UNAVAILABLE");
+ return crypto.subtle.importKey("raw",await crypto.subtle.digest("SHA-256",enc.encode(secret+":free-voice-relay-v1")),"AES-GCM",false,["encrypt","decrypt"]);
+}
+async function seal(body,env){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},await cipherKey(env),enc.encode(JSON.stringify(body)));
+ return b64(iv)+"."+b64(new Uint8Array(data));
+}
+async function unseal(raw,env){
+ if(typeof raw!=="string"||raw.length>2048||!/^[-_A-Za-z0-9]{16}\.[-_A-Za-z0-9]+$/.test(raw))return null;
+ try{
+  const [iv,data]=raw.split(".");
+  const body=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes(iv)},await cipherKey(env),bytes(data))));
+  const now=Date.now();
+  if(body?.v!==1||!identityPattern.test(body.identity)||!uuid.test(body.id)||!origins.has(body.origin)||!Number.isSafeInteger(body.exp)||body.exp<=now||body.exp>now+30000||!/^\d{4}-\d{2}-\d{2}$/.test(body.day)||
+   typeof body.canary!=="boolean"||typeof body.discussion!=="boolean"||typeof body.auxiliary!=="boolean"||
+   typeof body.friendMemory!=="boolean"||typeof body.learningFeedback!=="boolean"||
+   ![null,"reply","course","reading"].includes(body.teacherVisual)||
+   body.discussion&&(body.auxiliary||body.friendMemory||body.learningFeedback||body.teacherVisual!==null)||
+   body.canary&&!body.identity.startsWith("member:"))return null;
+  return body;
+ }catch{return null}
+}
+const unavailable=()=>json({code:"TEMP_UNAVAILABLE"},503);
+const exhausted=()=>json({code:"ALREADY_USED"},429);
+
+// The caller has already validated origin, request shape and Turnstile. An
+// ordinary member ticket cannot select the admin canary or bypass the release gate.
+export async function issueFreeVoiceGrant({request,input,env,discussion=false,issueTextSession,memberTicket,fingerprint,scopes,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
+ const db=env.CREW_AUTH_DB,origin=new URL(request.url).origin,canary=input.meteredAdmin===true;
+ if(!origins.has(origin)||!db||!input.meteredVoice||!publicEnabled&&!canary)return json({code:"VOICE_UPGRADE_REQUIRED"},409);
+ let member=null,identity;
+ if(canary||env.GUEST_REQUIRE_SIGNIN==="1"||Object.prototype.hasOwnProperty.call(input,"authTicket")){
+  member=await memberTicket(input.authTicket,canary?adminMeterSigner(env):env.CREW_GUEST_TICKET_SECRET);
+  if(!member)return json({code:"SIGNIN_REQUIRED"},401);
+  identity="member:"+member.userId;
+ }else{
+  const ip=request.headers.get("cf-connecting-ip"),agent=request.headers.get("user-agent");
+  if(!ip||!agent)return unavailable();
+  identity="guest:"+await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
+ }
+ let lease;
+ try{
+  const policy=await readFreeQuotaPolicy(env);
+  if(!policy.enabled)return unavailable();
+  if((await env.GUEST_TRIAL_RATE_LIMITER.limit({key:"crew-public-guest"}))?.success!==true)return json({code:"DAILY_LIMIT"},429);
+  // Account proof is consumed once even if subsequent provisioning fails.
+  if(member){
+   const claim=await db.prepare("INSERT OR IGNORE INTO crew_guest_ticket_claims(nonce,user_id,claimed_at) VALUES(?,?,?)").bind(member.nonce,member.userId,Math.floor(Date.now()/1000)).run();
+   if(claim.meta?.changes!==1)return exhausted();
+  }
+  const recovery=await releaseUnclaimedFreeVoice({db,identity});
+  if(recovery.status==="unavailable")return unavailable();
+  const balance=await freeVoiceRolloutBalance({db,identity,canary});
+  if(balance.status!=="ready")return unavailable();
+  if(!balance.availableSeconds)return balance.reservedSeconds>0?unavailable():exhausted();
+  const auxiliary=!discussion&&scopes.auxiliary===true,slots=discussion||auxiliary?2:1;
+  const total=await db.prepare("SELECT used FROM crew_guest_voice_daily WHERE day=?").bind(freeQuotaDay()).first();
+  if((Number(total?.used)||0)+slots>policy.voiceCap)return json({code:"DAILY_LIMIT"},429);
+  const r=await reserveFreeVoice({db,identity,maxSeconds:discussion?180:300});
+  if(r.status!=="reserved")return unavailable();
+  lease=r.session;
+  const issuedAt=Date.now();
+  const body={v:1,identity,id:lease.id,day:lease.day,origin,exp:lease.deadlineMs,canary,discussion,auxiliary,
+   friendMemory:!discussion&&scopes.friendMemory===true,learningFeedback:!discussion&&scopes.learningFeedback===true,teacherVisual:discussion?null:scopes.teacherVisual||null};
+  const sealed=await seal(body,env);
+  const token=tokenPrefix+sealed+".0",partner=tokenPrefix+sealed+".1";
+  let translationSession;
+  if(discussion)try{translationSession=await issueTextSession?.(member)}catch{/* voice still available */}
+  if(Date.now()>=lease.deadlineMs)throw Error("GRANT_EXPIRED");
+  return json({token,...(auxiliary?{auxiliaryToken:partner}:{}),...(discussion?{partnerToken:partner,member:Boolean(member)}:{}),
+   ...(translationSession?{translationSession}:{}),model:"gemini-4-live",seconds:lease.reservedSeconds,
+   issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(lease.deadlineMs+lease.reservedSeconds*1000).toISOString(),meteredVoice:true,
+   ...(body.friendMemory?{friendMemory:true}:{}),...(body.learningFeedback?{learningFeedback:true}:{}),...(body.teacherVisual?{teacherVisual:body.teacherVisual}:{})});
+ }catch{
+  if(lease)await settleFreeVoice({db,identity,id:lease.id,reason:"connect_failed",unclaimedOnly:true}).catch(()=>{});
+  return unavailable();
+ }
+}
+
+// Only this Worker redeems the grant. Once claimed, it never sends Gemini
+// credentials to the client. Both channels live inside this same upgrade.
+export async function publicFreeVoiceSocket({request,env,ctx,deps,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
+ const origin=request.headers.get("Origin"),db=env.CREW_AUTH_DB;
+ if(request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket"||!origins.has(origin)||!db||
+  env.GUEST_TRIAL_ENABLED!=="1"||env.GUEST_DAILY_QUOTAS_V2!=="1")return meterError(403);
+ const offered=(request.headers.get("Sec-WebSocket-Protocol")||"").split(",").map(x=>x.trim());
+ if(!offered.includes(METER_PROTOCOL))return meterError(403);
+ const body=await unseal(offered.find(x=>x.startsWith("grant."))?.slice(6),env);
+ if(!body||body.origin!==origin||!publicEnabled&&!body.canary)return meterError(403);
+ if(body.identity.startsWith("guest:")){
+  const ip=request.headers.get("cf-connecting-ip"),agent=request.headers.get("user-agent");
+  if(!ip||!agent||body.identity!=="guest:"+await deps.fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET))return meterError(403);
+ }
+ const {identity,id,day}=body;
+ let key,policy;
+ try{policy=await readFreeQuotaPolicy(env);if(!policy.enabled)return meterError();key=deps.selectGuestGeminiKey(env)}catch{return meterError()}
+ const lease=await claimFreeVoiceRelay({db,identity,id});
+ if(!lease||lease.day!==day)return meterError(409);
+ const settle=(reason,timestamp)=>settleFreeVoice({db,identity,id,reason,timestamp});
+ const slots=body.discussion||body.auxiliary?2:1;
+ try{
+  if(!await reserveVoiceCapacity(db,day,policy.voiceCap,slots)){await settle("connect_failed",Date.now());return meterError(429)}
+ }catch{await settle("connect_failed",Date.now());return meterError()}
+ const primary={required:true,tools:deps.guestVoiceTools(body.friendMemory,body.learningFeedback,body.teacherVisual),
+  mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline)};
+ const channelSpecs=body.discussion?[primary,{...primary}]:body.auxiliary?[primary,{required:false,tools:deps.guestAuxiliaryTools,mint:deps.mintTeacherAuxiliary}]:[primary];
+ return openMeteredRelay({key,lease,ctx,protocol:true,multiplex:true,channelSpecs,
+  activate:timestamp=>activateFreeVoice({db,identity,id,timestamp}),settle,
+  readBalance:()=>freeVoiceRolloutBalance({db,identity,canary:body.canary}),
+  releaseUnissued:()=>releaseVoiceCapacity(db,day,slots)});
+}

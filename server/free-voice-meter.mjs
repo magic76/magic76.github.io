@@ -3,6 +3,10 @@
 import {freeQuotaDay} from "./free-quota.mjs";
 export const FREE_VOICE_GUEST_SECONDS=180;
 export const FREE_VOICE_MEMBER_SECONDS=300;
+// Single release gate shared by Pages and Guest Worker. Keep legacy clients
+// usable until the production canary and cross-client cutover are verified.
+export const FREE_VOICE_TIME_PUBLIC=false;
+export const adminMeterSigner=env=>typeof env?.CREW_GUEST_TICKET_SECRET==="string"&&env.CREW_GUEST_TICKET_SECRET.length>=32?env.CREW_GUEST_TICKET_SECRET+":admin-metered-voice-v1":null;
 const CONNECT_WINDOW_MS=30000;
 const validTime=t=>Number.isSafeInteger(t)&&t>=0&&t<=8640000000000000-86400000;
 const validIdentity=id=>typeof id==="string"&&/^(guest:[0-9a-f]{64}|member:[A-Za-z0-9_-]{1,128})$/.test(id);
@@ -65,12 +69,12 @@ export async function activateFreeVoice({db,identity,id,timestamp=Date.now()}){
 // provider cutoff). A client message/timeout alone is NOT closure evidence.
 // If a transport dies without proof, retain the reservation; never refund it
 // or issue another segment merely because the browser says it disconnected.
-export async function settleFreeVoice({db,identity,id,reason,timestamp=Date.now()}){
+export async function settleFreeVoice({db,identity,id,reason,timestamp=Date.now(),unclaimedOnly=false}){
  if(!db||!validIdentity(identity)||!validId(id)||!validTime(timestamp)||!["closed","connect_failed","expired"].includes(reason))return {status:"invalid"};
  const k=key(identity),operation=crypto.randomUUID();
  try{
   const rows=await db.batch([
-   db.prepare("UPDATE crew_guest_voice_windows SET ready=2,meter_used_seconds=CASE WHEN meter_started_ms IS NULL THEN 0 ELSE MIN(meter_reserved_seconds,MAX(0,CAST((MIN(?,deadline)-meter_started_ms)/1000 AS INTEGER))) END,meter_settlement_id=? WHERE identity=? AND window_id=? AND quota_day IS NOT NULL AND meter_reserved_seconds>0 AND ((?='closed' AND ready=1 AND meter_started_ms<=?) OR (?='connect_failed' AND ready=0) OR (?='expired' AND ready IN (0,1) AND deadline<=?))").bind(timestamp,operation,k,id,reason,timestamp,reason,reason,timestamp),
+   db.prepare("UPDATE crew_guest_voice_windows SET ready=2,meter_used_seconds=CASE WHEN meter_started_ms IS NULL THEN 0 ELSE MIN(meter_reserved_seconds,MAX(0,CAST((MIN(?,deadline)-meter_started_ms)/1000 AS INTEGER))) END,meter_settlement_id=? WHERE identity=? AND window_id=? AND quota_day IS NOT NULL AND meter_reserved_seconds>0 AND (?=0 OR (ready=0 AND reissues=0)) AND ((?='closed' AND ready=1 AND meter_started_ms<=?) OR (?='connect_failed' AND ready=0) OR (?='expired' AND ready IN (0,1) AND deadline<=?))").bind(timestamp,operation,k,id,Number(unclaimedOnly),reason,timestamp,reason,reason,timestamp),
    db.prepare("UPDATE crew_guest_voice_usage SET free_used_seconds=free_used_seconds+(SELECT meter_used_seconds FROM crew_guest_voice_windows WHERE identity=? AND meter_settlement_id=?),free_reserved_seconds=free_reserved_seconds-(SELECT meter_reserved_seconds FROM crew_guest_voice_windows WHERE identity=? AND meter_settlement_id=?) WHERE visitor_hash=? AND day=(SELECT quota_day FROM crew_guest_voice_windows WHERE identity=? AND meter_settlement_id=?)").bind(k,operation,k,operation,k,k,operation),
    db.prepare(select).bind(k,id)
   ]);
@@ -78,5 +82,41 @@ export async function settleFreeVoice({db,identity,id,reason,timestamp=Date.now(
   if(!row)return {status:"not_found"};
   if(changed(rows[0])===0)return {status:row.ready===2?"duplicate":"conflict",session:session(row)};
   return changed(rows[0])===1&&changed(rows[1])===1?{status:"settled",session:session(row)}:{status:"unavailable"};
+ }catch{return {status:"unavailable"}}
+}
+
+// An authorized grant is a short-lived reservation, not a Gemini credential.
+// Redemption and stale-unredeemed recovery race on the same D1 row.
+export async function claimFreeVoiceRelay({db,identity,id,timestamp=Date.now()}){
+ if(!db||!validIdentity(identity)||!validId(id)||!validTime(timestamp))return null;
+ const k=key(identity);
+ try{
+  const rows=await db.batch([
+   db.prepare("UPDATE crew_guest_voice_windows SET reissues=1 WHERE identity=? AND window_id=? AND ready=0 AND reissues=0 AND quota_day IS NOT NULL AND deadline>?").bind(k,id,timestamp),
+   db.prepare(select).bind(k,id)
+  ]);
+  return changed(rows[0])===1&&rows[1]?.results?.[0]?session(rows[1].results[0]):null;
+ }catch{return null}
+}
+export async function releaseUnclaimedFreeVoice({db,identity,timestamp=Date.now()}){
+ if(!db||!validIdentity(identity)||!validTime(timestamp))return {status:"invalid"};
+ try{
+  const row=await db.prepare("SELECT window_id FROM crew_guest_voice_windows WHERE identity=? AND ready=0 AND reissues=0 AND quota_day IS NOT NULL AND deadline<=?").bind(key(identity),timestamp).first();
+  if(!row)return {status:"none"};
+  return settleFreeVoice({db,identity,id:row.window_id,reason:"expired",timestamp,unclaimedOnly:true});
+ }catch{return {status:"unavailable"}}
+}
+
+// Do not grant a second daily allowance to users who already consumed a
+// legacy grant on the cutover day. Admin canary calls use their actual meter.
+export async function freeVoiceRolloutBalance({db,identity,timestamp=Date.now(),canary=false}){
+ const result=await freeVoiceBalance({db,identity,timestamp});
+ if(result.status!=="ready"||canary)return result;
+ try{
+  const day=freeQuotaDay(timestamp);
+  const old=identity.startsWith("member:")
+   ?await db.prepare("SELECT used FROM crew_guest_usage WHERE user_id=? AND updated_at>=?").bind(identity.slice(7),Math.floor((dayEnd(day)-86400000)/1000)).first()
+   :await db.prepare("SELECT used FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(identity.slice(6),day).first();
+  return Number(old?.used)>0?{...result,usedSeconds:result.dailySeconds-result.reservedSeconds,availableSeconds:0}:result;
  }catch{return {status:"unavailable"}}
 }

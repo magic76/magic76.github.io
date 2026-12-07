@@ -1,6 +1,5 @@
-// Single-socket administrator acceptance transport. No browser receives a
-// Gemini credential or supplies elapsed seconds. Public Live paths stay intact.
-import {mintToken} from "../functions/api/guest/token.js";
+// Server-owned Live relay. One connection/window covers main and optional
+// auxiliary or required discussion partner. No provider credential in browser.
 const UPSTREAM="https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
 export const METER_PROTOCOL="koolo-metered-v1";
 const MAX_FRAME=1024*1024;
@@ -11,20 +10,31 @@ function frame(data){
  if(data instanceof ArrayBuffer&&data.byteLength<=MAX_FRAME)return JSON.parse(new TextDecoder().decode(data));
  throw Error("FRAME_TYPE");
 }
+const object=value=>value&&typeof value==="object"&&!Array.isArray(value);
 
-// Dependency injection is solely for deterministic offline socket tests.
-export function bindMeteredSockets({client,upstream,lease,activate,settle,readBalance,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
- let current=lease,stage="setup",started=false,ended=false,upstreamClosed=false,setupSent=false;
+// Existing admin single-socket caller and tests use the same group implementation.
+export function bindMeteredSockets({upstream,...options}){
+ return bindMeteredGroup({...options,channels:[{upstream,required:true,tools:[]}],multiplex:false});
+}
+
+export function bindMeteredGroup({client,channels,lease,activate,settle,readBalance,multiplex=true,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
+ const peers=channels.map(c=>({...c,setupSent:false,ack:null,closed:false,disabled:false}));
+ if(!peers.length||!peers[0].required||peers.length>2)throw Error("INVALID_CHANNELS");
+ let current=lease,stage="setup",started=null,ended=false;
  let activation=null,cutoff=0,deadlineTimer=null,closeTimer=null,settlementTask=null,finishClose=null;
- const emit=value=>{try{if(client.readyState===1)client.send(JSON.stringify({kooloMeter:value}))}catch{/* disconnected */}};
+ const send=value=>{try{if(client.readyState===1)client.send(JSON.stringify(value))}catch{/* disconnected */}};
+ const emit=value=>send({kooloMeter:value});
+ const emitFrame=(index,value)=>send(multiplex?{channel:index,body:value}:value);
+ const emitChannelEnd=index=>{if(multiplex)send({channel:index,closed:true})};
+ const allClosed=()=>peers.every(p=>p.closed);
  const schedule=()=>{if(deadlineTimer!==null)disarm(deadlineTimer);deadlineTimer=arm(()=>end("limit"),Math.max(0,current.deadlineMs-now()))};
  const settleClosed=()=>{
-  if(!ended||!upstreamClosed||settlementTask)return;
+  if(!ended||!allClosed()||settlementTask)return;
+  if(closeTimer!==null)disarm(closeTimer);
   settlementTask=(async()=>{
    if(activation)await activation;
-   // Activation must have succeeded before any model acknowledgement or input is delivered.
-   const timestamp=started?Math.max(cutoff,started):cutoff;
-   const reason=started?(timestamp>=current.deadlineMs?"expired":"closed"):"connect_failed";
+   const timestamp=started!==null?Math.max(cutoff,started):cutoff;
+   const reason=started!==null?(timestamp>=current.deadlineMs?"expired":"closed"):"connect_failed";
    const result=await settle(reason,timestamp);
    if(["settled","duplicate"].includes(result.status)){
     const balance=await readBalance();
@@ -39,91 +49,122 @@ export function bindMeteredSockets({client,upstream,lease,activate,settle,readBa
   if(!ended){
    ended=true;cutoff=now();stage="closing";
    if(deadlineTimer!==null)disarm(deadlineTimer);
-   // Stop forwarding synchronously before closing. Never allow another input
-   // or output frame after the authoritative deadline or a client close.
-   // Preserve the close/settlement operation even when the browser disconnects.
+   // All channels stop forwarding before any upstream is closed.
    const completion=new Promise(resolve=>{finishClose=resolve});waitUntil(completion);
-   if(!upstreamClosed)closeTimer=arm(()=>{emit({type:"error",code:"CLOSURE_UNCONFIRMED"});close(client,1011);finishClose?.()},5000);
-   close(upstream,1000);
+   if(!allClosed())closeTimer=arm(()=>{emit({type:"error",code:"CLOSURE_UNCONFIRMED"});close(client,1011);finishClose?.()},5000);
    emit({type:"closing",reason});
+   for(const peer of peers)if(!peer.closed&&!peer.disabled){peer.disabled=true;close(peer.upstream,1000)}
   }
   settleClosed();
  };
  const check=()=>{if(ended)return false;if(now()>=current.deadlineMs){end("limit");return false}return true};
+ const activateIfReady=()=>{
+  if(activation||ended||!peers.every(p=>!p.required||p.ack))return;
+  stage="activating";
+  const at=now();
+  activation=(async()=>{
+   const result=await activate(at);
+   if(result.status!=="active"||!result.session){end("activation_failed");return}
+   current=result.session;started=at;
+   if(ended){settleClosed();return}
+   stage="active";schedule();
+   if(!check())return;
+   emit({type:"active",deadlineMs:current.deadlineMs,serverNowMs:now(),reservedSeconds:current.reservedSeconds});
+   for(const [index,peer] of peers.entries())if(peer.ack&&!peer.disabled)emitFrame(index,peer.ack);
+  })().catch(()=>end("activation_failed"));
+  waitUntil(activation);
+ };
+ const disablePeer=(index,reason)=>{
+  const p=peers[index];if(p.required){end(reason);return}
+  if(!p.disabled){p.disabled=true;emitChannelEnd(index);if(!p.closed)close(p.upstream,1000)}
+ };
  client.addEventListener("message",event=>{
   if(!check())return;
   try{
-   const value=frame(event.data);
-   if(value?.kooloEnd===true&&Object.keys(value).length===1){end("manual");return}
-   if(!value||typeof value!=="object"||Array.isArray(value))throw Error("FRAME");
-   if(!setupSent){
+   const envelope=frame(event.data);
+   if(envelope?.kooloEnd===true&&Object.keys(envelope).length===1){end("manual");return}
+   const index=multiplex?envelope?.channel:0,peer=peers[index];
+   if(!Number.isInteger(index)||!peer||!object(envelope))throw Error("CHANNEL");
+   if(multiplex&&envelope.close===true&&Object.keys(envelope).length===2){disablePeer(index,"manual");return}
+   if(peer.disabled||peer.closed)return;
+   if(multiplex&&Object.keys(envelope).length!==2)throw Error("FRAME");
+   const value=multiplex?envelope.body:envelope;
+   if(!object(value))throw Error("FRAME");
+   if(!peer.setupSent){
     const setup=value.setup;
-    if(Object.keys(value).length!==1||!setup||setup.model!=="models/gemini-4-live"||(setup.sessionResumption&&Object.keys(setup.sessionResumption).length)||(setup.session_resumption&&Object.keys(setup.session_resumption).length)||(setup.tools?.length??0)>0)throw Error("SETUP");
-    // Legacy CrewLive emits an empty resumption object even for one-use grants.
+    if(Object.keys(value).length!==1||!object(setup)||setup.model!=="models/gemini-4-live"||
+       (setup.sessionResumption&&Object.keys(setup.sessionResumption).length)||
+       (setup.session_resumption&&Object.keys(setup.session_resumption).length))throw Error("SETUP");
+    const allowed=peer.tools||[];
+    if(!allowed.length&&((setup.tools?.length??0)>0||setup.googleSearch))throw Error("TOOLS");
+    // Provider token fieldMask also locks the server-authored model and tools.
+    // Overwrite tool declarations, never accept a browser-supplied paid tool.
+    if(allowed.length)setup.tools=allowed;else delete setup.tools;
     delete setup.sessionResumption;delete setup.session_resumption;
-    setupSent=true;upstream.send(JSON.stringify(value));return;
+    peer.setupSent=true;peer.upstream.send(JSON.stringify(value));return;
    }
-   if(stage!=="active")throw Error("NOT_READY");
+   if(stage!=="active"||!peer.ack)throw Error("NOT_READY");
    if(Object.keys(value).length!==1||!["realtimeInput","clientContent","toolResponse"].includes(Object.keys(value)[0]))throw Error("INPUT");
-   upstream.send(typeof event.data==="string"?event.data:JSON.stringify(value));
+   peer.upstream.send(JSON.stringify(value));
   }catch{end("protocol")}
  });
- upstream.addEventListener("message",event=>{
-  if(!check())return;
-  try{
-   const value=frame(event.data);
-   if(value?.setupComplete&&!started&&!activation&&setupSent){
-    stage="activating";
-    const at=now();
-    activation=(async()=>{
-     const result=await activate(at);
-     if(result.status!=="active"||!result.session){end("activation_failed");return}
-     current=result.session;started=at;
-     if(ended){settleClosed();return}
-     stage="active";schedule();
-     if(!check())return;
-     emit({type:"active",deadlineMs:current.deadlineMs,serverNowMs:now(),reservedSeconds:current.reservedSeconds});
-     client.send(JSON.stringify(value));
-    })().catch(()=>end("activation_failed"));
-    waitUntil(activation);
-    return;
-   }
-   if(stage==="active")client.send(JSON.stringify(value));
-   else if(!activation)end("upstream_setup_failed");
-  }catch{end("upstream_protocol")}
- });
- upstream.addEventListener("close",()=>{upstreamClosed=true;if(closeTimer!==null)disarm(closeTimer);end("upstream_closed")});
- // Error by itself is not proof of upstream closure.
- upstream.addEventListener("error",()=>end("upstream_error"));
+ for(const [index,peer] of peers.entries()){
+  peer.upstream.addEventListener("message",event=>{
+   if(!check()||peer.disabled)return;
+   try{
+    const value=frame(event.data);
+    if(value?.setupComplete&&!peer.ack&&peer.setupSent){
+     peer.ack=value;
+     if(stage==="active")emitFrame(index,value);else activateIfReady();
+     return;
+    }
+    if(stage==="active"&&peer.ack)emitFrame(index,value);
+    else if(!peer.ack)disablePeer(index,"upstream_setup_failed");
+   }catch{disablePeer(index,"upstream_protocol")}
+  });
+  peer.upstream.addEventListener("close",()=>{
+   peer.closed=true;
+   if(ended){settleClosed();return}
+   disablePeer(index,"upstream_closed");
+  });
+  peer.upstream.addEventListener("error",()=>disablePeer(index,"upstream_error"));
+ }
  client.addEventListener("close",()=>end("client_closed"));
  client.addEventListener("error",()=>end("client_error"));
  schedule();
  return {end};
 }
 
-export async function openMeteredRelay({key,lease,activate,settle,readBalance,ctx,protocol=false,releaseUnissued=async()=>{}}){
- let upstream=null,setupBound=false,issued=false;
+export async function openMeteredRelay({key,lease,activate,settle,readBalance,ctx,protocol=false,multiplex=false,channelSpecs,mint,releaseUnissued=async()=>{}}){
+ const opened=[];
+ let setupBound=false,issued=false;
  try{
-  // Constrain the token to the reserved model and audio, without tools.
-  // Its expiry is an additional limit, never the source of billed time.
-  const issuedAt=Date.now();
-  const expiry=lease.deadlineMs+lease.reservedSeconds*1000;
+  const issuedAt=Date.now(),expiry=lease.deadlineMs+lease.reservedSeconds*1000;
   if(issuedAt>=lease.deadlineMs)throw Error("LEASE_EXPIRED");
-  const token=await mintToken(key,issuedAt,false,false,undefined,false,expiry);
-  issued=true;
-  const result=await fetch(UPSTREAM+"?access_token="+encodeURIComponent(token),{headers:{Upgrade:"websocket"},signal:AbortSignal.timeout(Math.max(1,Math.min(12000,lease.deadlineMs-Date.now())))});
-  upstream=result.webSocket;
-  if(result.status!==101||!upstream)throw Error("UPSTREAM_UPGRADE");
-  upstream.accept();upstream.binaryType="arraybuffer";
+  const specs=channelSpecs||[{required:true,tools:[],mint}];
+  if(!specs.length||specs.length>2||!specs[0].required)throw Error("INVALID_CHANNELS");
+  // Wait for all provisioning promises, including partial failure, before
+  // releasing the reservation. No setup reaches a provider before binding.
+  const results=await Promise.allSettled(specs.map(async spec=>{
+   const token=await spec.mint(key,issuedAt,expiry);
+   if(!token)throw Error("TOKEN_UNAVAILABLE");
+   issued=true;
+   if(Date.now()>=lease.deadlineMs)throw Error("LEASE_EXPIRED");
+   const result=await fetch(UPSTREAM+"?access_token="+encodeURIComponent(token),{headers:{Upgrade:"websocket"},signal:AbortSignal.timeout(Math.max(1,Math.min(12000,lease.deadlineMs-Date.now())))});
+   const upstream=result.webSocket;
+   if(result.status!==101||!upstream)throw Error("UPSTREAM_UPGRADE");
+   opened.push(upstream);upstream.accept();upstream.binaryType="arraybuffer";
+   return {upstream,required:spec.required,tools:spec.tools};
+  }));
+  if(results.some(r=>r.status!=="fulfilled"))throw Error("UPSTREAM_UNAVAILABLE");
+  const channels=results.map(r=>r.value);
   const [browser,client]=Object.values(new WebSocketPair());
   client.accept();client.binaryType="arraybuffer";
-  bindMeteredSockets({client,upstream,lease,activate,settle,readBalance,waitUntil:p=>ctx.waitUntil(p)});
+  bindMeteredGroup({client,channels,lease,activate,settle,readBalance,multiplex,waitUntil:p=>ctx.waitUntil(p)});
   setupBound=true;
   return new Response(null,{status:101,webSocket:browser,headers:protocol?{"Sec-WebSocket-Protocol":METER_PROTOCOL}:{}});
  }catch{
-  // Before binding, the relay never forwarded a setup or any client input.
-  // The browser never receives the token, so no other connection can use it.
-  if(!setupBound){if(upstream)close(upstream);await settle("connect_failed",Date.now()).catch(()=>{});if(!issued)await releaseUnissued().catch(()=>{})}
+  if(!setupBound){for(const upstream of opened)close(upstream);await settle("connect_failed",Date.now()).catch(()=>{});if(!issued)await releaseUnissued().catch(()=>{})}
   return meterError();
  }
 }

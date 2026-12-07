@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {GuestVoiceLimitNotice} from "../live/GuestVoiceLimitNotice";
-import {resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,GUEST_DISCUSSION_ENDPOINT,type GuestDiscussionGrant} from "../lib/guestTrial";
+import {formatVoiceTime,resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,GUEST_DISCUSSION_ENDPOINT,type GuestDiscussionGrant} from "../lib/guestTrial";
 import {useGuestTextChallenge} from "../live/guestTextChallenge";
 import {guestStartDeadline} from "../live/guestMicRetry";
 
@@ -13,6 +13,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
  const [phase,setPhase]=useState<Phase>("checking");
  const [siteKey,setSiteKey]=useState("");
  const [member,setMember]=useState(false);
+ const [meteredVoice,setMeteredVoice]=useState(false),[meteredAdmin,setMeteredAdmin]=useState(false);
  const [remaining,setRemaining]=useState<number|null>(null);
  const [limit,setLimit]=useState<number|null>(null);
  const [busy,setBusy]=useState(false);
@@ -32,7 +33,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
    const account=await fetchAccountSession();
    if(controller.signal.aborted)return;
    const access=resolveGuestVoiceAccess(config,account,false);
-   setMember(access.member);setRemaining(access.remaining);setLimit(access.limit);
+   setMeteredVoice(config.meteredVoice===true);setMeteredAdmin(config.meteredAdmin===true);setMember(access.member);setRemaining(access.remaining);setLimit(access.limit);
    if(access.phase==="login"){setPhase("login");return}
    setSiteKey(config.siteKey);setPhase(access.phase);
   })().catch(()=>{if(!controller.signal.aborted)setPhase("unavailable")});
@@ -56,7 +57,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
    if(controller.signal.aborted||document.hidden)return;
    let authTicket="";
    if(member){
-    const response=await guestStartDeadline(fetch("/api/auth/guest-ticket",{method:"POST",credentials:"same-origin",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:"{}"}),20000,"ticket",undefined,()=>controller.abort());
+    const response=await guestStartDeadline(fetch(meteredAdmin?"/api/voice/metered":"/api/auth/guest-ticket",{method:"POST",credentials:"same-origin",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:"{}"}),20000,"ticket",undefined,()=>controller.abort());
     if(response.status===401){setPhase("login");return}
     if(!response.ok)throw Error("Ticket unavailable");
     const proof=await response.json();
@@ -65,7 +66,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
    }
    if(controller.signal.aborted||document.hidden)return;
    const result=await guestStartDeadline((async()=>{
-    const response=await fetch(GUEST_DISCUSSION_ENDPOINT,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken,...(authTicket?{authTicket}:{})})});
+    const response=await fetch(GUEST_DISCUSSION_ENDPOINT,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken,...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(authTicket?{authTicket}:{})})});
     const data=await response.json();return {response,data};
    })(),20000,"discussion",undefined,()=>controller.abort());
    if(controller.signal.aborted||!alive.current||document.hidden)return;
@@ -77,7 +78,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
     else setNotice(t("lesson:aiTalk.guestStartFail"));
     return;
    }
-   if(data.seconds!==180||typeof data.model!=="string"||typeof data.token!=="string"||typeof data.partnerToken!=="string"||!data.token||!data.partnerToken||data.token===data.partnerToken||!Number.isFinite(Date.parse(data.expiresAt))||!Number.isFinite(Date.parse(data.issuedAt))||Date.parse(data.expiresAt)-Date.parse(data.issuedAt)!==190000||Boolean(data.member)!==member)throw Error("Invalid paired grant");
+   if((meteredVoice?(data.meteredVoice!==true||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>180):data.seconds!==180)||typeof data.model!=="string"||typeof data.token!=="string"||typeof data.partnerToken!=="string"||!data.token||!data.partnerToken||data.token===data.partnerToken||!Number.isFinite(Date.parse(data.expiresAt))||!Number.isFinite(Date.parse(data.issuedAt))||(!meteredVoice&&Date.parse(data.expiresAt)-Date.parse(data.issuedAt)!==190000)||Boolean(data.member)!==member)throw Error("Invalid paired grant");
    invalidateGuestTrialConfig();
    window.dispatchEvent(new Event("crew:guest-trial-used"));
    handedOff=true;await onGrant(data as GuestDiscussionGrant,ctx);
@@ -90,12 +91,12 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
  }
  return <section className="ai-talk-guest-start" aria-label={t("lesson:aiTalk.guestLabel")}>
   {phase!=="exhausted"&&phase!=="full"&&<><strong>{t("lesson:aiTalk.guestTitle")}</strong>
-  <p>{t("lesson:aiTalk.guestQuota")}</p>
-  {remaining!==null&&<p>{t(member?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit})}</p>}</>}
+  {!meteredVoice&&<p>{t("lesson:aiTalk.guestQuota")}</p>}
+  {remaining!==null&&<p>{meteredVoice?t("guestTrial.timeLeft")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(limit??0):t(member?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit})}</p>}</>}
   {phase==="checking"&&<p role="status">{t("lesson:aiTalk.guestChecking")}</p>}
   {phase==="ready"&&<><button className="btn ai-talk-start" type="button" disabled={disabled||busy} onClick={()=>void begin()}>{busy?t("lesson:aiTalk.guestPreparing"):t("lesson:aiTalk.join")}</button>{requested&&<div ref={host} aria-label={t("lesson:aiTalk.guestVerify")}/>}</>}
   {phase==="login"&&<p role="status"><Link to="/account">{t("lesson:aiTalk.guestLogin")}</Link></p>}
-  {(phase==="exhausted"||phase==="full")&&<GuestVoiceLimitNotice phase={phase} member={member} dailyQuota limit={limit}/>}
+  {(phase==="exhausted"||phase==="full")&&<GuestVoiceLimitNotice phase={phase} member={member} dailyQuota limit={meteredVoice?null:limit}/>}
   {phase==="unavailable"&&<p role="status">{t("lesson:aiTalk.guestUnavailable")}</p>}
   {(phase==="unavailable"||phase==="full"||phase==="exhausted")&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>{invalidateGuestTrialConfig();setPhase("checking");setRefresh(n=>n+1)}}>{t("lesson:aiTalk.guestRefresh")}</button>}
   {notice&&<p role="status">{notice}</p>}

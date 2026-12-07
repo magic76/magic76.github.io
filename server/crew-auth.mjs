@@ -1,4 +1,5 @@
 import {readVoiceWindow,resumableUntil} from "./voice-trial-window.mjs";
+import {FREE_VOICE_TIME_PUBLIC,freeVoiceRolloutBalance} from "./free-voice-meter.mjs";
 /** Minimal server-side OAuth for Cloudflare Pages. Provider tokens are never stored. */
 const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",OAUTH="__Host-crew_oauth",SESSION="__Host-crew_session";
 const MEMBER_TRIAL_LIMIT=5;
@@ -191,7 +192,12 @@ export async function sessionInfo({request,env}){
    }
   }catch{/* No quota schema yet; do not invent a balance. */}
  }
- return json({enabled:true,providers,user,...(trial?{trial}:{}),...(textTrial?{textTrial}:{})});
+ let freeVoiceTime=null;
+ if(FREE_VOICE_TIME_PUBLIC&&user){
+  const value=await freeVoiceRolloutBalance({db:env.CREW_AUTH_DB,identity:"member:"+user.id});
+  if(value.status==="ready")freeVoiceTime=value;
+ }
+ return json({enabled:true,providers,user,...(trial?{trial}:{}),...(textTrial?{textTrial}:{}),...(freeVoiceTime?{freeVoiceTime}:{})});
 }
 export async function logout({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);

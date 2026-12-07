@@ -74,7 +74,7 @@ export function TimelineLivePage(){
       <ul>{known.map((note,i)=><li key={i}><strong>{note.age} {t("timeline.years")}</strong> · {note.text}</li>)}</ul>
     </details>}
     {!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" onGrant={async grant=>{setGuestStarted(true);await live.start(grant)}}/>
-     :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish name={person.name} expired={live.guestExpired} failed={live.state==="error"}/>
+     :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish name={person.name} expired={live.guestExpired} failed={live.state==="error"} metered={live.guestMetered} onRetry={()=>setGuestStarted(false)}/>
      :<LiveControls live={live} onEnd={end} prominentInterrupt interruptLabel={t("timeline.myTurn")}/>}
     {guestStarted&&live.state!=="ended"&&live.state!=="error"&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
     <div className="live-presets">{active&&current.conversationThreads.slice(0,3).map((topic,i)=><button key={i} type="button" onClick={()=>live.sendText("[TIMELINE TOPIC — silent scene nudge] As "+person.name+" age "+age+", respond in character to this age-valid moment: "+topic+". Do not pretend the learner asked this, do not spoil the future.")}>{en?topic:current.conversationThreadsZh[i]}</button>)}</div>
