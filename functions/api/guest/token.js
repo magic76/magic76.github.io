@@ -107,9 +107,9 @@ function validOrigin(request,url){
  return origin===url.origin&&request.headers.get("sec-fetch-site")!=="cross-site";
 }
 function disabled(){return json({enabled:false},200);}
-export async function onRequestGet({request,env}){
+export async function onRequestGet({request,env,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
  const url=new URL(request.url);
- if(!validHost(url,env)||FREE_VOICE_TIME_PUBLIC&&!quotaV2(env))return disabled();
+ if(!validHost(url,env)||publicEnabled&&!quotaV2(env))return disabled();
  const issue=guestTrialConfigurationIssue(env);
  if(issue){
   // Stable private diagnostic codes only: never include credential values or lengths.
@@ -119,7 +119,7 @@ export async function onRequestGet({request,env}){
   return disabled();
  }
  const config={enabled:true,siteKey:env.GUEST_TURNSTILE_SITE_KEY,seconds:SESSION_SECONDS,
-  ...(FREE_VOICE_TIME_PUBLIC?{meteredVoice:true}:{}),
+  ...(publicEnabled?{meteredVoice:true}:{}),
   ...(env[MEMBER_SIGNIN_FLAG]==="1"?{signinRequired:true}:{}),
   ...(memberMeterEnabled(env)?{memberMetering:true}:{})};
  if(quotaV2(env)){
@@ -129,7 +129,7 @@ export async function onRequestGet({request,env}){
    const ip=request.headers.get("cf-connecting-ip"),agent=request.headers.get("user-agent");
    if(env[MEMBER_SIGNIN_FLAG]!=="1"&&ip&&agent){
     const hash=await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
-    if(FREE_VOICE_TIME_PUBLIC){
+    if(publicEnabled){
      const voiceTime=await freeVoiceRolloutBalance({db:env.CREW_AUTH_DB,identity:"guest:"+hash});
      if(voiceTime.status!=="ready")return disabled();
      return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,voiceTime});
@@ -415,10 +415,10 @@ async function issueV2Trial(request,input,env,discussion=false,issueTextSession)
  }
 }
 
-export async function onRequestPost({request,env,discussion=false,issueTextSession}){
+export async function onRequestPost({request,env,discussion=false,issueTextSession,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
  const url=new URL(request.url);
  if(!validHost(url,env))return json({error:"Not found"},404);
- if(!configured(env)||(discussion||FREE_VOICE_TIME_PUBLIC)&&!quotaV2(env))return json({error:"Guest trial unavailable"},503);
+ if(!configured(env)||(discussion||publicEnabled)&&!quotaV2(env))return json({error:"Guest trial unavailable"},503);
  if(!validOrigin(request,url))return json({error:"Origin rejected"},403);
  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type")||""))
   return json({error:"JSON required"},415);
@@ -441,9 +441,9 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
  }catch{return json({error:"Verification temporarily unavailable"},503)}
  const friendMemory=guestFriendMemoryRequested(input,env),learningFeedback=guestLearningFeedbackRequested(input,env),teacherVisual=guestTeacherVisualRequested(input,env);
  // A seconds-mode deployment never mints a legacy direct Gemini grant.
- if(FREE_VOICE_TIME_PUBLIC||input.meteredVoice===true){
+ if(publicEnabled||input.meteredVoice===true){
   if(!quotaV2(env))return json({code:"TEMP_UNAVAILABLE"},503);
-  return issueFreeVoiceGrant({request,input,env,discussion,issueTextSession,memberTicket,fingerprint,scopes:{
+  return issueFreeVoiceGrant({request,input,env,discussion,issueTextSession,memberTicket,fingerprint,publicEnabled,scopes:{
    friendMemory,learningFeedback,teacherVisual,auxiliary:input.role==="teacher"&&input.teacherAuxiliary===true
   }});
  }
