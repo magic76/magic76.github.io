@@ -76,9 +76,16 @@ export async function verifyQueryResult(payload, config, expected) {
   return { tradeNo: v.TradeNo, status: String(v.TradeStatus), paymentType: v.PaymentType };
 }
 
+// Only provider-supported language values may enter the signed MPG payload.
+export function newebpayLangType(locale){
+  if(typeof locale!=="string"||!locale||locale.length>35||!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(locale))return "zh-tw";
+  const language=locale.toLowerCase().split("-")[0];
+  return language==="zh"?"zh-tw":language==="ja"||language==="jp"?"jp":"en";
+}
+
 // Server-only MPG construction. All arguments are trusted, server-selected order data;
 // callers are responsible for authentication, order persistence and release approval.
-export async function buildMpgCheckout(c,{orderNo,amount,itemDesc,notifyURL,returnURL,clientBackURL,timestamp}){
+export async function buildMpgCheckout(c,{orderNo,amount,itemDesc,notifyURL,returnURL,clientBackURL,timestamp,locale}){
   if(!c.ready||!["production","stage"].includes(c.environment)||!/[A-Za-z0-9]/.test(c.merchant||"")||
      !/^[A-Za-z0-9_]{1,30}$/.test(orderNo||"")||!Number.isSafeInteger(amount)||amount<=0||amount>999999999||
      typeof itemDesc!=="string"||!itemDesc||itemDesc.length>50||!Number.isSafeInteger(timestamp)||timestamp<=0)
@@ -91,7 +98,7 @@ export async function buildMpgCheckout(c,{orderNo,amount,itemDesc,notifyURL,retu
   const Version="2.3";
   const input=new URLSearchParams({
     MerchantID:c.merchant,RespondType:"JSON",TimeStamp:String(timestamp),Version,
-    MerchantOrderNo:orderNo,Amt:String(amount),ItemDesc:itemDesc,TradeLimit:"600",
+    MerchantOrderNo:orderNo,Amt:String(amount),ItemDesc:itemDesc,LangType:newebpayLangType(locale),TradeLimit:"600",
     NotifyURL:notifyURL,ReturnURL:returnURL,ClientBackURL:clientBackURL,
     CREDIT:"1",APPLEPAY:"1",ANDROIDPAY:"1",LINEPAY:"0",SAMSUNGPAY:"1",
     WEBATM:"0",VACC:"0",CVS:"0",BARCODE:"0",CVSCOM:"0",InstFlag:"0"

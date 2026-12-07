@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createCipheriv, createDecipheriv, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { newebpayConfig, encryptTradeInfo, tradeSha, verifyPaymentReceipt, queryCheckValue, verifyQueryResult } from "../server/koolo-newebpay-payment.mjs";
+import { newebpayConfig, buildMpgCheckout, newebpayLangType, encryptTradeInfo, tradeSha, verifyPaymentReceipt, queryCheckValue, verifyQueryResult } from "../server/koolo-newebpay-payment.mjs";
 import { checkoutFields, newebpayTestPage, newebpayTestPost, newebpayTestNotify, newebpayTestReturn } from "../server/koolo-newebpay-live-test.mjs";
 
 const env = {
@@ -217,4 +217,20 @@ test("query checks independent request and response signature; status is diagnos
   assert.deepEqual(await verifyQueryResult({Status:"SUCCESS",Result:v},liveConfig,exp),{tradeNo:"123456789",status:"1",paymentType:"CREDIT"});
   assert.equal(await verifyQueryResult({Status:"SUCCESS",Result:{...v,CheckCode:"0".repeat(64)}},liveConfig,exp),null);
   assert.equal(await verifyQueryResult({Status:"SUCCESS",Result:{...v,Amt:11}},liveConfig,exp),null);
+});
+
+test("MPG checkout signs only supported languages and preserves amount, order and payment options",async()=>{
+ const opts={orderNo:"KL123456",amount:99,itemDesc:"Koolo book",timestamp:1234567890,
+  notifyURL:host+"/notify",returnURL:host+"/return",clientBackURL:host+"/me/orders"};
+ for(const [locale,lang] of [[undefined,"zh-tw"],["zh-TW","zh-tw"],["zh-CN","zh-tw"],["zh-Hant","zh-tw"],["ja-JP","jp"],["jp","jp"],["en-US","en"],["ko-KR","en"],["vi","en"],["fr","en"],["en&Amount=1","zh-tw"]]){
+  assert.equal(newebpayLangType(locale),lang);
+  const fields=await buildMpgCheckout(config,{...opts,locale});
+  const decipher=createDecipheriv("aes-256-cbc",config.key,config.iv);
+  const data=new URLSearchParams(decipher.update(fields.TradeInfo,"hex","utf8")+decipher.final("utf8"));
+  assert.equal(data.get("LangType"),lang);assert.equal(data.get("Amt"),"99");
+  assert.equal(data.get("MerchantOrderNo"),opts.orderNo);assert.equal(data.get("ItemDesc"),opts.itemDesc);
+  assert.equal(data.get("NotifyURL"),opts.notifyURL);assert.equal(data.get("ReturnURL"),opts.returnURL);
+  assert.equal(data.get("CREDIT"),"1");assert.equal(data.get("VACC"),"0");
+  assert.equal(fields.TradeSha,independentSha(fields.TradeInfo));
+ }
 });

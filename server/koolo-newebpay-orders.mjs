@@ -1,5 +1,5 @@
 // Product order core. Only server-approved catalog items can create orders.
-import {buildMpgCheckout,readPaymentReceipt} from "./koolo-newebpay-payment.mjs";
+import {buildMpgCheckout,readPaymentReceipt,newebpayLangType} from "./koolo-newebpay-payment.mjs";
 import {
  preparePaidBook,PAID_BOOK_SKU,PAID_BOOK_SKUS,isPaidBookSku,isAcceptanceBookSku,
  isPublicBookSku,paidBookModeForSku
@@ -39,9 +39,24 @@ function validProduct(p){
   ((p.kind==="fortune_report"&&p.creditSeconds==null)||(p.kind==="voice_pack"&&Number.isSafeInteger(p.creditSeconds)&&p.creditSeconds>0));
 }
 
+// Names come from the server-owned SKU/mode, never from submitted display text.
+export function localizedProductName(product,locale){
+ const lang=newebpayLangType(locale);
+ if(lang==="zh-tw")return product.name;
+ const mode=paidBookModeForSku(product.id);
+ const names={
+  bazi:["BaZi life book","四柱推命鑑定書"],
+  tarot:["Tarot life-path book","タロット数秘術鑑定書"],
+  vedic:["Vedic chart book","インド占星術鑑定書"]
+ };
+ if(isPaidBookSku(product.id)&&Object.hasOwn(names,mode))return names[mode][lang==="jp"?1:0];
+ if(isVoiceAcceptance(product.id))return lang==="jp"?"Koolo 音声通話 5分（管理者テスト）":"Koolo voice credits 5 min (admin test)";
+ return product.name;
+}
+
 // Caller resolves owner from a verified session and product from a server catalog.
 // For paid books, order, immutable report seed and checkout marker commit atomically.
-export async function createProductOrder({db,config,userId,id,product,bookFacts,timestamp=now(),env}){
+export async function createProductOrder({db,config,userId,id,product,bookFacts,timestamp=now(),env,locale}){
  if(!db||!config?.ready||!config.enabled||config.environment!=="production"||typeof userId!=="string"||!userId||!UUID.test(id||"")||!validProduct(product))
   return {status:"invalid"};
  try{
@@ -53,7 +68,7 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
   if(voiceAcceptance&&!matchesVoiceAcceptance(product))return {status:"invalid"};
   if(paidBook&&(product.kind!=="fortune_report"||product.amountTwd!==(acceptance?10:99)||(!acceptance&&!publicBook)))
    return {status:"invalid"};
-  const fields=await buildMpgCheckout(config,{orderNo,amount:product.amountTwd,itemDesc:product.name,timestamp,
+  const fields=await buildMpgCheckout(config,{orderNo,amount:product.amountTwd,itemDesc:localizedProductName(product,locale),timestamp,locale,
    notifyURL:HOST+(voiceAcceptance?"/api/voice/newebpay-notify":"/api/fortune/newebpay/product-notify"),returnURL:HOST+(voiceAcceptance?"/api/voice/newebpay-return":"/api/fortune/newebpay/product-return"),
    clientBackURL:HOST+(voiceAcceptance?"/api/voice/checkout":acceptance?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
   if(paidBook){

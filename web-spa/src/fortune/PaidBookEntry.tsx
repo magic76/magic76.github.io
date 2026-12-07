@@ -34,7 +34,7 @@ export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
   if(!facts){setError(copy("命盤資料不完整，請重新計算後再試。","The chart data is incomplete. Recalculate and try again."));return}
   const form=document.createElement("form");
   form.method="POST";form.action=config.adminTest?"/api/fortune/newebpay/product-checkout":"/api/fortune/book-checkout";form.acceptCharset="UTF-8";
-  const fields:[string,string][]=[["mode",mode],["id",crypto.randomUUID()],["facts",JSON.stringify(facts)]];
+  const fields:[string,string][]=[["mode",mode],["id",crypto.randomUUID()],["facts",JSON.stringify(facts)],["locale",i18n.resolvedLanguage||i18n.language||"zh-TW"]];
   if(config.adminTest)fields.push(["action","create"],["confirm","yes"]);
   for(const [name,value] of fields){const input=document.createElement("input");input.type="hidden";input.name=name;input.value=value;form.appendChild(input)}
   document.body.appendChild(form);form.submit();
