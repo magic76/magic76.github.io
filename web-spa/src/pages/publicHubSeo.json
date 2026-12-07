@@ -38,13 +38,13 @@
   {
     "path": "/features",
     "locale": "zh-TW",
-    "title": "Koolo 功能介紹｜AI 語言學習、語音聊天與生活探索",
-    "description": "認識 Koolo 的 AI 語言老師、朗讀糾音、自學教材、AI 朋友、即時翻譯、互動遊戲與命理探索，直接在瀏覽器開始體驗。"
+    "title": "Koolo｜即時語音 AI、口說練習與多 AI 互動",
+    "description": "即時語音 AI，讓互動更像真的。與 AI 老師練口說、朗讀糾音、和 AI 朋友聊天，體驗雙角色語音辯論、遊戲與命理探索。"
   },
   {
     "path": "/features",
     "locale": "en",
-    "title": "Explore Koolo | AI Voice, Language Learning & More",
-    "description": "Discover AI language tutors, pronunciation practice, learning materials, AI friends, live translation, interactive games and fortune exploration. Try Koolo in your browser."
+    "title": "Koolo | Real-Time AI Voice & Multi-AI Interaction",
+    "description": "Practice speaking and pronunciation with real-time AI voice tutors, chat with AI friends, join two-character AI debates, and explore games and fortune readings."
   }
 ]
