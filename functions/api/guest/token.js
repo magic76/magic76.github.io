@@ -2,6 +2,8 @@ import {appendLearningFeedbackTool} from "../../../web-spa/src/live/learningFeed
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
 import {quotaV2,readFreeQuotaPolicy,freeQuotaDay,reserveVoiceCapacity,releaseVoiceCapacity,reserveGuestVoice,releaseGuestVoice,GUEST_VOICE_LIMIT} from "../../../server/free-quota.mjs";
 import {readVoiceWindow,resumableUntil,beginVoiceWindow,publishVoiceWindow,abandonVoiceWindow,reserveVoiceReissue} from "../../../server/voice-trial-window.mjs";
+import {FREE_VOICE_TIME_PUBLIC,freeVoiceRolloutBalance} from "../../../server/free-voice-meter.mjs";
+import {issueFreeVoiceGrant} from "../../../server/koolo-free-voice-grant.mjs";
 const json=(value,status=200)=>new Response(JSON.stringify(value),{
  status,headers:{"content-type":"application/json;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}
 });
@@ -107,7 +109,7 @@ function validOrigin(request,url){
 function disabled(){return json({enabled:false},200);}
 export async function onRequestGet({request,env}){
  const url=new URL(request.url);
- if(!validHost(url,env))return disabled();
+ if(!validHost(url,env)||FREE_VOICE_TIME_PUBLIC&&!quotaV2(env))return disabled();
  const issue=guestTrialConfigurationIssue(env);
  if(issue){
   // Stable private diagnostic codes only: never include credential values or lengths.
@@ -117,6 +119,7 @@ export async function onRequestGet({request,env}){
   return disabled();
  }
  const config={enabled:true,siteKey:env.GUEST_TURNSTILE_SITE_KEY,seconds:SESSION_SECONDS,
+  ...(FREE_VOICE_TIME_PUBLIC?{meteredVoice:true}:{}),
   ...(env[MEMBER_SIGNIN_FLAG]==="1"?{signinRequired:true}:{}),
   ...(memberMeterEnabled(env)?{memberMetering:true}:{})};
  if(quotaV2(env)){
@@ -126,6 +129,11 @@ export async function onRequestGet({request,env}){
    const ip=request.headers.get("cf-connecting-ip"),agent=request.headers.get("user-agent");
    if(env[MEMBER_SIGNIN_FLAG]!=="1"&&ip&&agent){
     const hash=await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
+    if(FREE_VOICE_TIME_PUBLIC){
+     const voiceTime=await freeVoiceRolloutBalance({db:env.CREW_AUTH_DB,identity:"guest:"+hash});
+     if(voiceTime.status!=="ready")return disabled();
+     return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,voiceTime});
+    }
     const claim=await env.CREW_AUTH_DB.prepare("SELECT used FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(hash,freeQuotaDay()).first();
     const resumeUntil=resumableUntil(await readVoiceWindow(env.CREW_AUTH_DB,"guest:"+hash));
     return json({...config,dailyQuota:true,discussionSeconds:DISCUSSION_SECONDS,trial:{used:Math.min(GUEST_VOICE_LIMIT,Number(claim?.used)||0),limit:GUEST_VOICE_LIMIT,...(resumeUntil?{resumeUntil}:{})}});
@@ -198,8 +206,11 @@ export function guestTeacherVisualTools(mode){
 function guestTeacherVisualRequested(input,env){
  return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course","reading"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
-async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline){
+export function guestVoiceTools(friendMemory,learningFeedback,teacherVisual){
  const baseTools=friendMemory===true?GUEST_FRIEND_MEMORY_TOOLS:guestTeacherVisualTools(teacherVisual);
+ return learningFeedback?appendLearningFeedbackTool(baseTools):baseTools;
+}
+async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline){
  const body={
   uses:1,
   expireTime:deadline?new Date(deadline+10000).toISOString():discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
@@ -209,7 +220,7 @@ async function mintToken(key,now,friendMemory=false,learningFeedback=false,teach
   bidiGenerateContentSetup:{
    model:"models/"+LIVE_MODEL,
    generationConfig:{responseModalities:["AUDIO"]},
-   tools:learningFeedback?appendLearningFeedbackTool(baseTools):baseTools
+   tools:guestVoiceTools(friendMemory,learningFeedback,teacherVisual)
   },
   fieldMask:"model,generationConfig.responseModalities,tools"
  };
@@ -407,7 +418,7 @@ async function issueV2Trial(request,input,env,discussion=false,issueTextSession)
 export async function onRequestPost({request,env,discussion=false,issueTextSession}){
  const url=new URL(request.url);
  if(!validHost(url,env))return json({error:"Not found"},404);
- if(!configured(env)||discussion&&!quotaV2(env))return json({error:"Guest trial unavailable"},503);
+ if(!configured(env)||(discussion||FREE_VOICE_TIME_PUBLIC)&&!quotaV2(env))return json({error:"Guest trial unavailable"},503);
  if(!validOrigin(request,url))return json({error:"Origin rejected"},403);
  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type")||""))
   return json({error:"JSON required"},415);
@@ -429,6 +440,13 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
    return json({error:"Verification failed"},403);
  }catch{return json({error:"Verification temporarily unavailable"},503)}
  const friendMemory=guestFriendMemoryRequested(input,env),learningFeedback=guestLearningFeedbackRequested(input,env),teacherVisual=guestTeacherVisualRequested(input,env);
+ // A seconds-mode deployment never mints a legacy direct Gemini grant.
+ if(FREE_VOICE_TIME_PUBLIC||input.meteredVoice===true){
+  if(!quotaV2(env))return json({code:"TEMP_UNAVAILABLE"},503);
+  return issueFreeVoiceGrant({request,input,env,discussion,issueTextSession,memberTicket,fingerprint,scopes:{
+   friendMemory,learningFeedback,teacherVisual,auxiliary:input.role==="teacher"&&input.teacherAuxiliary===true
+  }});
+ }
  if(quotaV2(env))return issueV2Trial(request,input,env,discussion,issueTextSession);
  // In meter-only mode, signed-in visitors receive account-counted trials,
  // while unsigned visitors retain the existing anonymous flow.
@@ -489,4 +507,4 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
 export async function onRequest(){return json({error:"Method not allowed"},405)}
 
 // Shared primitives for the isolated, secret-protected Phase 1 QA endpoint.
-export {mintToken,verifyCaptcha,selectGuestGeminiKey};
+export {mintToken,verifyCaptcha,selectGuestGeminiKey,fingerprint,mintTeacherAuxiliary,GUEST_AUXILIARY_TOOLS};
