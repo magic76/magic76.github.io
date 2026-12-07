@@ -7,7 +7,7 @@ import {newebpayConfig} from "../server/koolo-newebpay-payment.mjs";
 import {voiceAcceptancePage,voiceAcceptancePost,voiceAcceptanceNotify,voiceAcceptanceReturn} from "../server/koolo-voice-payment-acceptance.mjs";
 import {bookAcceptanceNotify} from "../server/koolo-book-acceptance.mjs";
 import {reserveVoiceSession,activateVoiceSession,settleVoiceSession} from "../server/koolo-voice-sessions.mjs";
-import {productOrderNo,productOrderId,createProductOrder,settleProductReceipt,VOICE_ACCEPTANCE_PACK} from "../server/koolo-newebpay-orders.mjs";
+import {productOrderNo,productOrderId,localizedProductName,createProductOrder,settleProductReceipt,VOICE_ACCEPTANCE_PACK} from "../server/koolo-newebpay-orders.mjs";
 
 const load=name=>readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8");
 const id="12345678-1234-4234-9234-123456789012",other="12345678-1234-4234-9234-123456789013";
@@ -199,4 +199,10 @@ test("admin voice payment route validates session, origin, configuration, fixed 
   assert.equal(wallet().available_seconds,280);assert.equal(wallet().reserved_seconds,0);
   assert.equal((await voiceAcceptanceNotify(notice(signed))).status,200);assert.equal(wallet().available_seconds,280);
  }finally{f.sql.close()}
+});
+
+test("localized checkout labels use only server-owned products",()=>{
+ assert.equal(localizedProductName(VOICE_ACCEPTANCE_PACK,"ja-JP"),"Koolo 音声通話 5分（管理者テスト）");
+ assert.equal(localizedProductName(VOICE_ACCEPTANCE_PACK,"ko"),"Koolo voice credits 5 min (admin test)");
+ assert.equal(localizedProductName(VOICE_ACCEPTANCE_PACK,"zh-CN"),VOICE_ACCEPTANCE_PACK.name);
 });

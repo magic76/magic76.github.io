@@ -50,10 +50,10 @@ export async function bookAcceptancePost(ctx){
   if(!keyReady(ctx.env)||!c.ready||!c.enabled)return plain("付費 Key 或付款設定未完成，尚未建立訂單",503);
   let facts;try{facts=JSON.parse(f.facts||"")}catch{return plain("Invalid chart",400)}
   writePaidEvent(ctx.env,"fortune_paid_purchase_click",{mode,amountTwd:10,userId:a.uid,adminTest:true});
-  const r=await createProductOrder({db:a.db,config:c,userId:a.uid,id:f.id,product,bookFacts:facts,timestamp:now(),env:ctx.env});
+  const r=await createProductOrder({db:a.db,config:c,userId:a.uid,id:f.id,product,bookFacts:facts,timestamp:now(),env:ctx.env,locale:f.locale});
   if(r.status==="invalid")return plain("命盤或訂單無效，請返回命書台",400);
   if(r.status!=="created")return html('<p>未建立新付款表單。可能已有待核對訂單或暫時無法處理，請先查看原訂單，勿重複付款。</p><a href="'+PAGE+'">查看驗收訂單</a>',409);
-  return bookCheckoutConfirmation({mode,amountTwd:product.amountTwd,order:r,adminTest:true,headers});
+  return bookCheckoutConfirmation({mode,amountTwd:product.amountTwd,order:r,adminTest:true,headers,locale:f.locale});
  }
  if(!["refund","cancel"].includes(f.action))return plain("Bad action",400);
  const next=f.action==="refund"?"refunded":"canceled",prev=f.action==="refund"?"paid":"pending",t=now();

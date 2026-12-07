@@ -97,7 +97,7 @@ test("read-only wallet foundation includes shared orders and an idempotent signe
  const page=read("web-spa/src/pages/VoiceCreditsPage.tsx");
  assert.match(page,/topupsEnabled|尚未開放/);
  assert.doesNotMatch(page,/onClick=.*topup/);
- assert.equal((page.match(/href="\/api\/voice\/checkout"/g)||[]).length,1);
+ assert.equal((page.match(/href=\{checkoutHref\}/g)||[]).length,1);
  assert.match(read("web-spa/src/App.tsx"),/path="\/me\/voice-credits"/);
  assert.match(read("web-spa/src/pages/MyAccountGroups.tsx"),/to="\/me\/voice-credits"/);
  assert.doesNotMatch(page,/useGuestTrialQuota|quota\.remaining/);
@@ -116,10 +116,12 @@ test("admin acceptance checkout is gated by account and admin display access; pu
  const preview=page.slice(start,end);
  assert.match(preview,/5 分鐘/);assert.match(preview,/NT\$10/);
  assert.match(preview,/NT\$99／50 分鐘/);
- assert.match(preview,/<a className="btn" href="\/api\/voice\/checkout">/);
+ assert.match(preview,/<a className="btn" href=\{checkoutHref\}>/);
+ assert.match(page,/const checkoutHref="\/api\/voice\/checkout\?locale="\+encodeURIComponent\(i18n\.resolvedLanguage\|\|i18n\.language\|\|"zh-TW"\)/);
+ assert.match(page,/useCommerceOffer\(admin&&state==="ready"&&wallet!==null,"voice_admin",checkoutHref\)/);
  assert.match(preview,/真實付款/);
  assert.doesNotMatch(preview,/onClick|<form|fetch\(/);
- assert.equal(page.indexOf('href="/api/voice/checkout"'),start+preview.indexOf('href="/api/voice/checkout"'));
+ assert.equal(page.indexOf('href={checkoutHref}'),start+preview.indexOf('href={checkoutHref}'));
  const route=read("functions/api/voice/checkout.js");
  assert.match(route,/onRequestGet=ctx=>voiceAcceptancePage\(\{\.\.\.ctx,verifyAdmin:verifyAccess\}\)/);
  assert.match(route,/onRequestPost=ctx=>voiceAcceptancePost\(\{\.\.\.ctx,verifyAdmin:verifyAccess\}\)/);

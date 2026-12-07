@@ -51,9 +51,9 @@ export async function publicBookCheckout({request,env}){
  const product=PRODUCTS[fields.mode];
  let facts;try{facts=JSON.parse(fields.facts||"")}catch{return plain("Invalid chart facts",400)}
  writePaidEvent(env,"fortune_paid_purchase_click",{mode:fields.mode,amountTwd:99,userId:auth.userId});
- const order=await createProductOrder({db:auth.db,config:c,userId:auth.userId,id:fields.id,product,bookFacts:facts,env});
+ const order=await createProductOrder({db:auth.db,config:c,userId:auth.userId,id:fields.id,product,bookFacts:facts,env,locale:fields.locale});
  if(order.status==="invalid")return plain("命盤資料或訂單無效，請重新計算後再試。",400);
  if(order.status==="conflict")return plain("已有待付款訂單，請先到命書書架或訂單頁確認，避免重複付款。",409);
  if(order.status!=="created")return plain("付款訂單暫時無法建立，請稍後再試。",503);
- return bookCheckoutConfirmation({mode:fields.mode,amountTwd:product.amountTwd,order,headers});
+ return bookCheckoutConfirmation({mode:fields.mode,amountTwd:product.amountTwd,order,headers,locale:fields.locale});
 }

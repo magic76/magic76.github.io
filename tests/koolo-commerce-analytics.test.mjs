@@ -32,24 +32,47 @@ test("admin checkout telemetry observes the exact native link and cleans up with
  const source=readFileSync(new URL("../web-spa/src/analytics/useCommerceOffer.ts",import.meta.url),"utf8");
  const js=stripTypeScriptTypes(source,{mode:"strip"}).replace(/^import .*;$/gm,"").replace("export function useCommerceOffer","function useCommerceOffer");
  const page=readFileSync(new URL("../web-spa/src/pages/VoiceCreditsPage.tsx",import.meta.url),"utf8");
- assert.match(page,/useCommerceOffer\(admin&&state==="ready"&&wallet!==null,"voice_admin","\/api\/voice\/checkout"\)/);
- assert.match(page,/<a className="btn" href="\/api\/voice\/checkout">/);
+ const hrefExpression=page.match(/const checkoutHref=(.*);/);
+ assert.ok(hrefExpression,"checkout href must be derived from the selected language");
+ assert.match(hrefExpression[1],/encodeURIComponent\(i18n\.resolvedLanguage\|\|i18n\.language\|\|"zh-TW"\)/);
+ assert.match(page,/useCommerceOffer\(admin&&state==="ready"&&wallet!==null,"voice_admin",checkoutHref\)/);
+ assert.match(page,/<a className="btn" href=\{checkoutHref\}>/);
+ const checkoutHref=new Function("i18n","return "+hrefExpression[1]);
+ assert.equal(checkoutHref({resolvedLanguage:"ja-JP",language:"en"}),"/api/voice/checkout?locale=ja-JP");
+ assert.equal(checkoutHref({language:"en"}),"/api/voice/checkout?locale=en");
+ assert.equal(checkoutHref({}),"/api/voice/checkout?locale=zh-TW");
  const observed=[],effects=[],clicks=[];
- const link=(href)=>({getAttribute:()=>href,addEventListener(type,fn,options){observed.push({type,fn,options});},removeEventListener(type,fn){observed.push({type,fn,removed:true});}});
- const other=link("/other"),checkout=link("/api/voice/checkout");
- const node={querySelectorAll:()=>[other,checkout]};
+ const link=(href)=>({
+  getAttribute:()=>href,
+  addEventListener(type,fn,options){observed.push({href,type,fn,options});},
+  removeEventListener(type,fn){observed.push({href,type,fn,removed:true});}
+ });
+ const japanese=checkoutHref({resolvedLanguage:"ja-JP"});
+ const english=checkoutHref({resolvedLanguage:"en"});
+ const node={querySelectorAll:()=>[link("/other"),link("/api/voice/checkout"),link(english),link(japanese)]};
  const build=new Function("useEffect","useRef","trackUsageEvent","IntersectionObserver",js+"\nreturn useCommerceOffer;");
  const useOffer=build(effect=>effects.push(effect),initial=>({current:initial===null?node:initial}),(...args)=>clicks.push(args),undefined);
- useOffer(false,"voice_admin","/api/voice/checkout");
+ useOffer(false,"voice_admin",japanese);
  effects.splice(0).forEach(effect=>effect());
  assert.equal(observed.length,0);
- useOffer(true,"voice_admin","/api/voice/checkout");
- const cleanups=effects.splice(0).map(effect=>effect());
- assert.equal(observed.length,1);
- assert.equal(observed[0].type,"click");
- assert.equal(observed[0].options.passive,true);
- observed[0].fn({preventDefault(){throw Error("must not intercept native navigation")}});
- assert.deepEqual(clicks,[["commerce_buy_click","voice_admin"]]);
- cleanups.forEach(fn=>fn?.());
- assert.deepEqual(observed[1],{type:"click",fn:observed[0].fn,removed:true});
+ useOffer(true,"voice_admin",checkoutHref({resolvedLanguage:"ko"}));
+ effects.splice(0).forEach(effect=>effect());
+ assert.equal(observed.length,0,"an absent exact locale link must not fall back to another link");
+ const verifyMountAndCleanup=(href)=>{
+  const offset=observed.length;
+  const cleanups=effects.splice(0).map(effect=>effect());
+  assert.equal(observed.length,offset+1);
+  assert.equal(observed[offset].href,href);
+  assert.equal(observed[offset].type,"click");
+  assert.equal(observed[offset].options.passive,true);
+  observed[offset].fn({preventDefault(){throw Error("must not intercept native navigation")}});
+  cleanups.forEach(fn=>fn?.());
+  assert.equal(observed.length,offset+2);
+  assert.deepEqual(observed[offset+1],{href,type:"click",fn:observed[offset].fn,removed:true});
+ };
+ useOffer(true,"voice_admin",japanese);
+ verifyMountAndCleanup(japanese);
+ useOffer(true,"voice_admin",english);
+ verifyMountAndCleanup(english);
+ assert.deepEqual(clicks,[["commerce_buy_click","voice_admin"],["commerce_buy_click","voice_admin"]]);
 });
