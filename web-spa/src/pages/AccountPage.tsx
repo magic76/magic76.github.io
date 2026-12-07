@@ -1,5 +1,6 @@
 import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
+import {formatVoiceTime} from "../lib/guestTrial";
 import{useEffect,useState}from"react";
 import{Link,useLocation,useSearchParams}from"react-router-dom";
 import{useTranslation}from"react-i18next";
@@ -30,6 +31,13 @@ export function AccountPage(){
    .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
   return()=>controller.abort();
  },[t,quotaRefresh,geminiFirst]);
+ useEffect(()=>{
+  if(geminiFirst)return;
+  const refresh=()=>setQuotaRefresh(n=>n+1);
+  const visible=()=>{if(document.visibilityState==="visible")refresh()};
+  window.addEventListener("crew:guest-trial-used",refresh);document.addEventListener("visibilitychange",visible);
+  return()=>{window.removeEventListener("crew:guest-trial-used",refresh);document.removeEventListener("visibilitychange",visible)};
+ },[geminiFirst]);
  async function signOut(){
   if(busy)return;setBusy(true);setError("");
   try{
@@ -45,7 +53,12 @@ export function AccountPage(){
  const signInPanel=<section className="panel section crew-account-panel" aria-label={t("auth.title")}>
    {loading?<p role="status">{t("auth.loading")}</p>:
    state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {state.user.provider==="google"?"Google":"GitHub"}</small></div></div>
-    {state.trial&&<section className="crew-account-trial" aria-label={t("guestTrial.homeTitle")}>
+    {state.freeVoiceTime?.status==="ready"?<section className="crew-account-trial" aria-label={t("guestTrial.title")}>
+      <strong>{t("guestTrial.title")}</strong>
+      <p role="status">{t("guestTrial.timeLeft")} · {formatVoiceTime(state.freeVoiceTime.availableSeconds)} / {formatVoiceTime(state.freeVoiceTime.dailySeconds)}</p>
+      <p>{t("guestTrial.dailyReset")}</p>
+      {state.freeVoiceTime.availableSeconds>0&&<Link className="btn secondary small" to="/learn">{t("guestTrial.start")}</Link>}
+     </section>:state.trial&&<section className="crew-account-trial" aria-label={t("guestTrial.homeTitle")}>
       <strong>{t("guestTrial.homeTitle")}</strong>
       <p role="status">{t("auth.trialCount",{used:state.trial.used,limit:state.trial.limit})}</p>
       {(state.trial.used<state.trial.limit||Number(state.trial.resumeUntil)>Date.now())
