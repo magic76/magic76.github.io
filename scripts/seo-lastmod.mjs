@@ -12,6 +12,7 @@ const SOURCE_PATHS={
  chat:"web-spa/src/pages/ChatSectionPage.tsx",
  learn:"web-spa/src/pages/LearnSectionPage.tsx",
  explore:"web-spa/src/pages/ExploreSectionPage.tsx",
+ features:"web-spa/src/pages/FeaturesLandingPage.tsx",
  story:"web-spa/src/story/ShelfPage.tsx",
  fortune:"web-spa/src/fortune/HomePage.tsx",
  research:"web-spa/src/briefing/BriefingPage.tsx",

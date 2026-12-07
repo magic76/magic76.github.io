@@ -1,0 +1,38 @@
+.koolo-features{max-width:1120px;margin:0 auto;padding:16px 0 32px;display:grid;gap:clamp(30px,5vw,64px);line-height:1.55}
+.koolo-features *{box-sizing:border-box}
+.koolo-features-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:center;gap:28px;overflow:hidden;background:#153a35;color:#f5fff9;border-radius:28px;padding:clamp(24px,5vw,64px)}
+.koolo-features-hero h1{font-size:clamp(32px,5vw,60px);line-height:1.15;letter-spacing:-.035em;margin:12px 0 20px;color:#fff;font-weight:800;overflow-wrap:anywhere}
+.koolo-features-hero p{font-size:clamp(16px,2vw,20px);margin:0;color:#d9ebe4;max-width:38em}
+.koolo-features-hero .koolo-features-eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;color:#a9e6cd}
+.koolo-features-hero small{display:block;color:#c7dcd3;font-size:12px;margin-top:18px}
+.koolo-features-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;align-items:center}
+.koolo-features-primary,.koolo-features-secondary{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:46px;padding:12px 20px;border-radius:999px;text-decoration:none;font-size:15px;font-weight:750;text-align:center}
+.koolo-features-primary,.koolo-features-primary:visited{color:#153a35;background:#a8e5c9}
+.koolo-features-secondary,.koolo-features-secondary:visited{color:#f5fff9;border:1px solid #84aa9c;background:transparent}
+.koolo-features-orb{width:min(100%,360px);aspect-ratio:1;justify-self:center;display:grid;place-items:center;border-radius:50%;color:#a8e5c9;background:radial-gradient(circle,#2d6557 0%,#225048 48%,#153a35 72%);border:1px solid #3c685f}
+.koolo-features-orb svg{width:92%;height:auto;max-width:320px}
+.koolo-features-list{scroll-margin-top:100px}
+.koolo-features-heading{margin-bottom:20px}
+.koolo-features-heading h2,.koolo-features-end h2{font-size:clamp(24px,3vw,36px);line-height:1.25;margin:0 0 8px;font-weight:800;letter-spacing:-.025em}
+.koolo-features-heading p,.koolo-features-end p{margin:0;font-size:15px}
+.koolo-features-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.koolo-features-card{--feature-tint:#e4f1e9;--feature-accent:#285c46;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:22px;border-radius:20px;background:var(--feature-tint);border:1px solid transparent;color:#20332f;text-decoration:none;min-width:0}
+.koolo-features-card[data-tone=blue]{--feature-tint:#e4edf8;--feature-accent:#365e91}
+.koolo-features-card[data-tone=rose]{--feature-tint:#f9e7e4;--feature-accent:#94444e}
+.koolo-features-card[data-tone=gold]{--feature-tint:#f9edda;--feature-accent:#825719}
+.koolo-features-card[data-tone=violet]{--feature-tint:#eee6f7;--feature-accent:#6b438e}
+.koolo-features-card:visited{color:#20332f}
+.koolo-features-card:hover{border-color:var(--feature-accent)}
+.koolo-features-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#fff9;color:var(--feature-accent)}
+.koolo-features-icon svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.koolo-features-card h3{font-size:20px;line-height:1.3;font-weight:750;margin:4px 0 0;color:#20332f}
+.koolo-features-card p{font-size:14px;color:#40514d;line-height:1.65;margin:0 0 6px}
+.koolo-features-link{font-size:14px;font-weight:750;color:var(--feature-accent);margin-top:auto}
+.koolo-features-end{background:#edf3ed;color:#153a35;border-radius:24px;padding:clamp(24px,5vw,48px);text-align:center}
+.koolo-features-end h2{color:#153a35}
+.koolo-features-end p{color:#40514d;max-width:48em;margin:0 auto 20px}
+.koolo-features-end .koolo-features-primary{background:#153a35;color:#fff}
+.koolo-features a:focus-visible{outline:3px solid #307d63;outline-offset:3px}
+.koolo-features-hero a:focus-visible{outline-color:#fff}
+@media(max-width:760px){.koolo-features-hero{grid-template-columns:1fr;gap:22px}.koolo-features-orb{aspect-ratio:2.4;width:min(100%,280px);border:0;background:transparent}.koolo-features-orb svg{max-height:104px}.koolo-features-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.koolo-features-card{padding:16px;gap:8px}.koolo-features-card h3{font-size:17px}}
+@media(max-width:360px){.koolo-features-grid{grid-template-columns:1fr}.koolo-features-actions>a{width:100%}}

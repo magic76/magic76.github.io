@@ -34,5 +34,17 @@
     "locale": "en",
     "title": "Explore AI Experiences | Games, Fortune & Research | Koolo",
     "description": "Discover Koolo interactive games, fortune tools, character experiences and AI research briefings. Choose a topic that interests you."
+  },
+  {
+    "path": "/features",
+    "locale": "zh-TW",
+    "title": "Koolo 功能介紹｜AI 語言學習、語音聊天與生活探索",
+    "description": "認識 Koolo 的 AI 語言老師、朗讀糾音、自學教材、AI 朋友、即時翻譯、互動遊戲與命理探索，直接在瀏覽器開始體驗。"
+  },
+  {
+    "path": "/features",
+    "locale": "en",
+    "title": "Explore Koolo | AI Voice, Language Learning & More",
+    "description": "Discover AI language tutors, pronunciation practice, learning materials, AI friends, live translation, interactive games and fortune exploration. Try Koolo in your browser."
   }
 ]
