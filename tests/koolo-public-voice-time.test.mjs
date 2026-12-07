@@ -46,7 +46,9 @@ test("canary requires a distinct server-authorized admin proof; grant cannot be 
   assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
   assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
   assert.equal((await redeem(upgrade(raw))).status,409);assert.equal(mints,2);
-  assert.equal((await f.issue({meteredVoice:true,meteredAdmin:true,authTicket:admin})).status,429);
+  const replay=await f.issue({meteredVoice:true,meteredAdmin:true,authTicket:admin});
+  assert.equal(replay.status,429);
+  assert.equal((await replay.json()).code,"TEMP_UNAVAILABLE","replayed account proof must not be presented as consumed time");
  }finally{Date.now=old;f.sql.close()}
 });
 test("public policy uses 180 guest seconds and 300 member seconds; abandoned grants recover without restoring claimed windows",async()=>{
@@ -160,4 +162,27 @@ test("production default Worker advertises seconds and rejects obsolete direct c
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0);
   assert.equal(captcha,5);
  }finally{globalThis.fetch=oldFetch;Date.now=oldNow;f.sql.close()}
+});
+
+test("shared capacity, personal exhaustion, and an unsettled reservation have distinct admission errors",async()=>{
+ const f=setup(),old=Date.now;let time=now;Date.now=()=>time;
+ try{
+  const hash=await fingerprint("203.0.113.1","Test Browser",f.env.GUEST_TURNSTILE_SECRET),g="guest:"+hash;
+  const issue=()=>f.issue({meteredVoice:true},true,{scopes:{}});
+  f.sql.prepare("INSERT INTO crew_guest_voice_daily(day,used) VALUES(?,?)").run("2026-12-07",1000);
+  const full=await issue();
+  assert.equal(full.status,429);assert.equal((await full.json()).code,"DAILY_LIMIT");
+  assert.equal((await freeVoiceBalance({db:f.db,identity:g,timestamp:time})).availableSeconds,180);
+  f.sql.prepare("UPDATE crew_guest_voice_daily SET used=0").run();
+  const reserved=await reserveFreeVoice({db:f.db,identity:g,timestamp:time});
+  assert.equal(reserved.status,"reserved");
+  const busy=await issue();
+  assert.equal(busy.status,503);assert.equal((await busy.json()).code,"TEMP_UNAVAILABLE");
+  assert.equal((await activateFreeVoice({db:f.db,identity:g,id:reserved.session.id,timestamp:time})).status,"active");
+  time+=180000;
+  assert.equal((await settleFreeVoice({db:f.db,identity:g,id:reserved.session.id,reason:"expired",timestamp:time})).status,"settled");
+  const empty=await issue();
+  assert.equal(empty.status,429);assert.equal((await empty.json()).code,"ALREADY_USED");
+  assert.equal((await freeVoiceBalance({db:f.db,identity:g,timestamp:time})).availableSeconds,0);
+ }finally{Date.now=old;f.sql.close()}
 });
