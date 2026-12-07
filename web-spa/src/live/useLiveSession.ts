@@ -184,7 +184,7 @@ export function useLiveSession(config:Config){
   if(configRef.current.persistHistory!==false&&!guestModeRef.current)saveLive(configRef.current.pageKey,item);
   return item;
  },[]);
- const finish=useCallback(async(item:any,attempt:LiveAttempt,finishedConfig:Config,guestMode:boolean)=>{
+ const finish=useCallback(async(item:any,attempt:LiveAttempt,finishedConfig:Config,guestMode:boolean,terminalStatus?:string)=>{
   const updateView=()=>mountedRef.current&&attemptRef.current===attempt;
   let reportFailed=false;
   let completedReport:Record<string,unknown>|null=null;
@@ -208,7 +208,7 @@ export function useLiveSession(config:Config){
    if(updateView())setStatus("練習已保存，但課後報告產生失敗，可從歷史紀錄繼續練習。");
   }finally{
    if(updateView()){
-    if(!reportFailed)setStatus("已結束。");
+    if(!reportFailed)setStatus(terminalStatus||"已結束。");
     setState("ended");
    }
    if(!guestMode)finishedConfig.onSessionFinished?.(item ? {turns:item.turns||[],durationMs:item.durationMs||0}:null);
@@ -598,8 +598,9 @@ export function useLiveSession(config:Config){
       cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
       const item=snapshot(info?.status||"terminal");
       sessionRef.current=null;
+      setMicEnabled(false);setOpeningProtected(false);
       if(info?.state==="error"){attempt.failed=true;setState("error");return}
-      void finish(item,attempt,configRef.current,Boolean(grant));
+      void finish(item,attempt,configRef.current,Boolean(grant),info?.status==="background-hidden"?"已離開通話畫面，語音通話已停止。":undefined);
      }
    });
    sessionRef.current=session;
