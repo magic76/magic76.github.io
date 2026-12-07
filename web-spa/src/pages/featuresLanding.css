@@ -13,7 +13,7 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad-brand img{display:block;width:132px;height:auto}
 .koolo-ad-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:999px;background:var(--accent);color:var(--ink)!important;padding:14px 24px;font-weight:800;font-size:16px;line-height:1.25;transition:transform .15s ease,background .15s ease;text-align:center}
 .koolo-ad-button:hover{background:#d0f8aa;transform:translateY(-2px)}
-.koolo-ad-header-cta{font-size:14px;min-height:42px;padding:10px 18px;background:var(--ink);color:#fff!important}
+.koolo-ad-header-cta{font-size:14px;min-height:44px;padding:10px 18px;background:var(--ink);color:#fff!important}
 .koolo-ad-header-cta:hover{background:#285a50}
 .koolo-ad-hero{background:#153a35;color:#fff;overflow:hidden}
 .koolo-ad-hero-inner{display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:clamp(24px,5vw,80px);padding-block:clamp(60px,8vw,118px)}
@@ -25,7 +25,7 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:32px}
 .koolo-ad-textlink{font-weight:750;display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .koolo-ad-textlink:hover{text-decoration:underline}
-.koolo-ad-note{font-size:12px!important;color:#d3e2db!important;margin-top:18px!important}
+.koolo-ad-note{font-size:14px!important;line-height:1.6;color:#f0f7f0!important;margin-top:18px!important}
 .koolo-ad-hero-visual{position:relative;min-width:0;isolation:isolate;display:grid;justify-items:center;align-content:center;gap:14px;padding:18px 0 0}
 .koolo-ad-hero-visual::before{content:"";position:absolute;inset:8% 0 12%;background:radial-gradient(ellipse,#82ac69 0%,#3f6c51 45%,transparent 70%);z-index:-1}
 .koolo-ad-portrait{width:min(100%,320px);display:grid;align-content:start;border-radius:48% 48% 26px 26px;overflow:hidden;background:#254e43;box-shadow:0 24px 70px #0d241b66}
@@ -33,9 +33,10 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad-portrait img{height:auto;aspect-ratio:4/5}
 .koolo-ad-portrait-name{position:static;padding:9px 18px;color:white;font-size:19px;font-weight:800}
 .koolo-ad-portrait-name span{float:right;color:#b9ef83}
-.koolo-ad-speech{position:static;width:min(100%,320px);display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,88px);gap:12px;align-items:center;padding:12px 16px;background:#fbfaf6;color:#153a35;border-radius:18px 18px 18px 4px;font-size:15px;font-weight:800;box-shadow:0 10px 30px #0c241b38}
-.koolo-ad-wave{display:block;width:100%;height:auto;max-height:80px;color:#397e5f}
-.koolo-ad-hero-caption{position:static;text-align:center;color:#dbe9e2;font-size:13px}
+.koolo-ad-speech{position:static;width:min(100%,320px);display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-items:start;padding:12px 16px;background:#fbfaf6;color:#153a35;border-radius:18px 18px 18px 4px;font-size:15px;font-weight:800;box-shadow:0 10px 30px #0c241b38}
+.koolo-ad-speech small{font-size:12px;font-weight:650;color:#50665b}
+.koolo-ad-speech span{overflow-wrap:anywhere}
+.koolo-ad-hero-caption{position:static;text-align:center;color:#f0f7f0;font-size:16px;font-weight:750}
 .koolo-ad-band{padding-block:clamp(68px,9vw,132px)}
 .koolo-ad-split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(32px,7vw,100px)}
 .koolo-ad-reverse .koolo-ad-section-copy{grid-column:2;grid-row:1}
@@ -43,8 +44,6 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad-section-copy h2,.koolo-ad-discovery h2,.koolo-ad-end h2{font-weight:850;font-size:clamp(38px,5vw,68px);line-height:1.12;letter-spacing:-.045em;margin:14px 0 20px}
 .koolo-ad-section-copy>p:not(.koolo-ad-kicker),.koolo-ad-discovery-intro,.koolo-ad-end p:not(.koolo-ad-kicker){font-size:clamp(17px,1.7vw,21px);max-width:34em;line-height:1.7}
 .koolo-ad-section-copy>.koolo-ad-button{margin-top:30px}
-.koolo-ad-sub-links{display:flex;flex-wrap:wrap;gap:20px;margin-top:18px;font-size:15px;font-weight:750}
-.koolo-ad-sub-links a:hover{text-decoration:underline}
 .koolo-ad-learning{background:#fbfaf6}
 .koolo-ad-learning-visual{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));align-items:center;justify-items:center;gap:16px;min-width:0;padding:clamp(16px,3vw,28px);background:#e3f1d5;border-radius:32px}
 .koolo-ad-learning-visual>.koolo-ad-teacher-photo{position:static;display:block;width:min(100%,220px);height:auto;aspect-ratio:1;border-radius:24px}
@@ -66,25 +65,19 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad-duet{display:grid;grid-template-columns:minmax(0,1fr) minmax(36px,.45fr) minmax(0,1fr);gap:10px;align-items:center}
 .koolo-ad-duet>div{display:grid;gap:8px;min-width:0}
 .koolo-ad-duet-photo,.koolo-ad-duet img{width:100%;height:auto;aspect-ratio:4/5;border-radius:40% 40% 18px 18px;display:block;object-fit:cover;object-position:center 30%}
-.koolo-ad-duet .koolo-ad-wave{color:#b9ef83}
+.koolo-ad-duet-divider{color:#b9ef83;font-size:clamp(20px,4vw,32px);font-weight:800}
 .koolo-ad-join{display:flex;align-items:center;justify-content:center;gap:8px;background:#b9ef83;color:#153a35;border-radius:999px;padding:12px;font-weight:800}
 .koolo-ad-join svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
-.koolo-ad-section-copy>.koolo-ad-eligibility{font-size:12px!important;margin-top:12px;color:#405a62}
-.koolo-ad-discovery{background:#fbfaf6}
-.koolo-ad-explore-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:40px}
-.koolo-ad-story{display:block;background:#f2efe7;border-radius:24px;overflow:hidden;transition:transform .15s ease}
-.koolo-ad-story:hover{transform:translateY(-3px)}
-.koolo-ad-story>img{width:100%;height:auto;aspect-ratio:3/2;display:block;object-fit:cover}
-.koolo-ad-story>div{padding:26px;position:relative}
-.koolo-ad-story-icon{display:block;width:28px;height:28px;margin-bottom:10px}
-.koolo-ad-story-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.koolo-ad-story h3{font-size:clamp(23px,3vw,32px);font-weight:850}
-.koolo-ad-story p{font-size:16px;margin:8px 0 18px}
-.koolo-ad-story strong{font-size:15px}
+.koolo-ad-discovery{background:#fbfaf6;padding-block:32px}
+.koolo-ad-discovery-compact{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.koolo-ad-discovery-compact>div{min-width:0}
+.koolo-ad-discovery h2{font-size:clamp(22px,3vw,32px);margin:6px 0}
+.koolo-ad-discovery-compact p:not(.koolo-ad-kicker){font-size:15px}
 .koolo-ad-end{background:#153a35;color:white;text-align:center;padding-block:clamp(70px,10vw,140px)}
 .koolo-ad-end p:not(.koolo-ad-kicker){margin:0 auto 32px;color:#dbe9e2}
 .koolo-ad-end .koolo-ad-textlink{margin-left:18px}
 .koolo-ad-footer{width:min(1180px,calc(100% - 64px));margin:auto;display:flex;align-items:center;gap:24px;padding:24px 0;font-size:13px;flex-wrap:wrap}
+.koolo-ad-footer a{display:inline-flex;align-items:center;min-height:44px}
 .koolo-ad-footer a:first-child{margin-right:auto}
 .koolo-ad-footer img{display:block;object-fit:contain}
 @media(max-width:760px){
@@ -97,16 +90,12 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
  .koolo-ad-hero-visual{max-width:420px;width:100%;margin:auto;padding:10px 0 0;gap:12px}
  .koolo-ad-portrait{width:min(100%,245px)}
  .koolo-ad-speech{width:min(100%,285px);font-size:14px;padding:12px}
- .koolo-ad-speech .koolo-ad-wave{max-height:45px}
- .koolo-ad-hero-caption{font-size:12px}
- .koolo-ad-band{padding-block:58px}
- .koolo-ad-section-copy h2,.koolo-ad-discovery h2,.koolo-ad-end h2{font-size:clamp(34px,8.5vw,48px)}
+ .koolo-ad-hero-caption{font-size:15px}
+ .koolo-ad-band{padding-block:58px}.koolo-ad-discovery{padding-block:26px}
+ .koolo-ad-section-copy h2,.koolo-ad-end h2{font-size:clamp(34px,8.5vw,48px)}
  .koolo-ad-reverse .koolo-ad-section-copy,.koolo-ad-reverse .koolo-ad-friend-visual{grid-column:auto;grid-row:auto}
  .koolo-ad-learning-visual{grid-template-columns:minmax(0,1fr);gap:14px}
  .koolo-ad-learning-visual>.koolo-ad-teacher-photo{width:min(100%,190px)}
- .koolo-ad-example .koolo-ad-wave{max-height:52px}
- .koolo-ad-explore-grid{grid-template-columns:1fr;gap:20px;margin-top:28px}
- .koolo-ad-story>div{padding:22px}
  .koolo-ad-end .koolo-ad-textlink{display:flex;justify-content:center;margin:12px 0 0}
  .koolo-ad-footer{gap:12px}
 }
