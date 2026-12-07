@@ -1,4 +1,5 @@
-import {useState} from "react";
+import {useRef,useState} from "react";
+import {useCorrectAnswerAdvance} from "./useCorrectAnswerAdvance";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {SPELLING_CHALLENGES,SENTENCE_CHALLENGES,scrambleWord,scrambledSentenceTiles,checkSpelling,checkSentenceOrder} from "./englishSelfStudyGames";
@@ -10,12 +11,14 @@ type Mode="spelling"|"sentence";
 export function EnglishSelfStudyGamesPage(){
  const {i18n}=useTranslation("teacher"),locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh");
  const [mode,setMode]=useState<Mode>("spelling"),[index,setIndex]=useState(0),[round,setRound]=useState(0),[typed,setTyped]=useState(""),[selected,setSelected]=useState<number[]>([]),[result,setResult]=useState<boolean|null>(null),[score,setScore]=useState(0),[saveStatus,setSaveStatus]=useState(""),[speechError,setSpeechError]=useState(false);
+ const submitted=useRef(false),[reviewPaused,setReviewPaused]=useState(false);
+ useCorrectAnswerAdvance(result===true&&!reviewPaused,mode+":"+round+":"+index,next);
  const bank=mode==="spelling"?SPELLING_CHALLENGES:SENTENCE_CHALLENGES,done=index>=bank.length;
  const spelling=mode==="spelling"?SPELLING_CHALLENGES[index]:undefined,sentence=mode==="sentence"?SENTENCE_CHALLENGES[index]:undefined;
  const tiles=sentence?scrambledSentenceTiles(sentence,round):[],target=spelling?.word||sentence?.english||"",translation=spelling?.exampleZh||sentence?.chinese||"";
- function restart(next:Mode=mode){setMode(next);setIndex(0);setRound(v=>v+1);setTyped("");setSelected([]);setResult(null);setScore(0);setSaveStatus("");setSpeechError(false)}
- function submit(){if(done||result!==null)return;const correct=spelling?checkSpelling(typed,spelling):sentence?checkSentenceOrder(selected,sentence):false;setResult(correct);if(correct)setScore(v=>v+1)}
- function next(){setIndex(v=>v+1);setTyped("");setSelected([]);setResult(null);setSaveStatus("");setSpeechError(false)}
+ function restart(next:Mode=mode){submitted.current=false;setReviewPaused(false);setMode(next);setIndex(0);setRound(v=>v+1);setTyped("");setSelected([]);setResult(null);setScore(0);setSaveStatus("");setSpeechError(false)}
+ function submit(){if(done||submitted.current||result!==null)return;submitted.current=true;const correct=spelling?checkSpelling(typed,spelling):sentence?checkSentenceOrder(selected,sentence):false;setResult(correct);if(correct)setScore(v=>v+1)}
+ function next(){if(!submitted.current||done)return;submitted.current=false;setReviewPaused(false);setIndex(v=>v+1);setTyped("");setSelected([]);setResult(null);setSaveStatus("");setSpeechError(false)}
  function save(){if(!target)return;try{const list=learningDeck(),exists=list.some(x=>x.originalText.trim().toLowerCase()===target.toLowerCase()&&(x.language||"en")==="en");if(!exists&&list.length>=200){setSaveStatus(zh?"收藏已達 200 筆上限；不會覆蓋舊資料。":"Saved items reached the 200-item limit; nothing was overwritten.");return}
   if(!exists)addDeckItem({category:spelling?"vocab":"phrase",originalText:target,translation,notes:"英文自學遊戲",language:"en"});
   setSaveStatus(zh?"已收藏到既有複習清單。":"Saved to the existing review deck.");
@@ -48,7 +51,7 @@ export function EnglishSelfStudyGamesPage(){
     </div>}
     {result!==null&&<div className="crew-learning-answer-feedback" role="status"><strong>{result?(zh?"答對！":"Correct!"):(zh?"再看看原句：":"Original answer: ")}</strong>
      <p lang="en">{target}</p><p>{translation}</p>
-     <div className="crew-english-game-actions"><button type="button" className="btn secondary small" onClick={()=>void play()}>{zh?"朗讀原句":"Play answer"}</button><button type="button" className="btn secondary small" onClick={save}>{zh?"收藏複習":"Save for review"}</button><button type="button" className="btn" onClick={next}>{index===bank.length-1?(zh?"查看結果":"See result"):(zh?"下一題":"Next")}</button></div>
+     <div className="crew-english-game-actions"><button type="button" className="btn secondary small" onClick={()=>{setReviewPaused(true);void play()}}>{zh?"朗讀原句":"Play answer"}</button><button type="button" className="btn secondary small" onClick={()=>{setReviewPaused(true);save()}}>{zh?"收藏複習":"Save for review"}</button>{(result===false||reviewPaused)&&<button type="button" className="btn" onClick={next}>{index===bank.length-1?(zh?"查看結果":"See result"):(zh?"下一題":"Next")}</button>}</div>
      {saveStatus&&<p role="status">{saveStatus}</p>}{speechError&&<p role="status">{zh?"裝置無法播放，仍可直接閱讀。":"Speech unavailable; you can still read."}</p>}
     </div>}
    </>}
