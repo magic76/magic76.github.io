@@ -10,10 +10,12 @@ import {resolveAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveMo
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {trackUsageEvent} from "../analytics/usage";
 import type {RoleSceneSpec} from "./roleScenePlans";
-import {SceneRoleIcon} from "./SceneRoleIcon";
+import {FriendAvatar} from "../friends/FriendAvatar";
+import {getCrewFriend} from "../friends/friendProfiles";
 import {drawSceneAccents} from "./sceneAccents.mjs";
 import "./roleScene.css";
 
+const castFriends=(game:"crazy-court"|"nonsense")=>(game==="nonsense"?["zoe","noah"]:["noah","max","zoe"]).map(getCrewFriend);
 const sceneLanguages=TARGET_LANGUAGES.map(item=>({...item,spoken:item.code==="zh"?"Traditional Chinese (Taiwan)":item.spoken}));
 const initialSceneLanguage=(language:string)=>sceneLanguages.find(item=>item.spoken===language)?.code??"en";
 
@@ -36,6 +38,7 @@ function release(r:Run){
 }
 
 export function RoleScene({title,language,roles,scene,zh,game,setup,startDisabled=false,nextScene}:RoleSceneSpec&{zh:boolean;game:"crazy-court"|"nonsense";setup:ReactNode;startDisabled?:boolean;nextScene?:()=>RoleSceneSpec}){
+ const cast=castFriends(game);
  const [status,setStatus]=useState<Status>("idle");
  const [languageCode,setLanguageCode]=useState(()=>initialSceneLanguage(language));
  const spokenLanguage=sceneLanguages.find(item=>item.code===languageCode)?.spoken??"English";
@@ -78,7 +81,7 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
    const append=(name:string,text:string,cut=false)=>{if(run.current===current&&text.trim())setLines(old=>[...old,{speaker:name,text,cut}])};
    const model=await resolveAdminLiveModel()||useTeacherStore.getState().liveModel;
    const accents=drawSceneAccents(languageCode,spec.roles.length);
-   const selectedRoles=await Promise.all(spec.roles.map(async(role,index)=>({...role,voice:await resolveCharacterVoice((game==="nonsense"?"news:":"court:")+index,role.voice,model),personality:[role.personality,accents[index]].filter(Boolean).join(" ")}))) as typeof spec.roles;
+   const selectedRoles=await Promise.all(spec.roles.map(async(role,index)=>({...role,voice:await resolveCharacterVoice((game==="nonsense"?"news:":"court:")+index,cast[index]?.voice??role.voice,model),personality:[role.personality,accents[index]].filter(Boolean).join(" ")}))) as typeof spec.roles;
     if(run.current!==current)return;
     if(document.hidden)throw Error("Audio unavailable");
     const live=new TalkSession({key,model,topic:spokenLanguage,roles:selectedRoles,scene:spec.scene,limitMs:LIMIT_MS},{
@@ -158,8 +161,8 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
   <div className="role-scene-cast" role="group" aria-label={L("演出角色","Cast")}>{roles.map((role,index)=>{
    const speaking=speaker===index&&(status==="talking"||status==="waiting");
    return <div key={role.name} className={"role-scene-actor role-scene-actor--"+index+(speaking?" is-speaking":"")}>
-    <SceneRoleIcon game={game} index={index}/>
-    <strong>{role.name}</strong>
+    <FriendAvatar friend={cast[index]} className="role-scene-avatar" decorative/>
+    <div className="role-scene-actor-name"><strong>{cast[index].name}</strong><small>{role.name}</small></div>
     {speaking&&<span className="role-scene-speaking" aria-label={L("發言中","Speaking")}><span/><span/><span/></span>}
    </div>;
   })}</div>
