@@ -4,6 +4,7 @@ import{PhraseRecording}from"./PhraseRecording";
 import{EnglishListeningPractice}from"./EnglishListeningPractice";
 import{useTranslation}from"react-i18next";
 import{Link,Navigate,useSearchParams}from"react-router-dom";
+import {useCorrectAnswerAdvance} from "./useCorrectAnswerAdvance";
 import{LearningStudyNav}from"./LearningStudyNav";
 import{SelfStudyHistoryPanel}from"./SelfStudyHistoryPanel";
 import{addDeckItem,dueDeckItems,readLearningDeck,removeDeckItem,reviewDeckItem,type DeckItem}from"./learningDeck";
@@ -60,6 +61,9 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
   ...daily.map(item=>({...item,language:code}))
  ]),[items,daily,code]);
  const current=pool.length?pool[quizIndex%pool.length]:null;
+ const correct=Boolean(view==="listening"&&current&&quizAnswer===current.text);
+ function advanceListening(){setQuizAnswer("");setQuizIndex(value=>value+1)}
+ useCorrectAnswerAdvance(correct,code+":"+view+":"+quizIndex,advanceListening);
  const choices=useMemo(()=>{
   if(!current)return[];
   const alternatives=pool.filter(item=>item.text!==current.text),selected=[current];
@@ -89,7 +93,7 @@ function PhrasebookSession({code,target}:{code:NonNullable<ReturnType<typeof lea
    <p>{t("phrasebook.listeningPrompt")}</p>
    <button className="btn primary crew-learning-full-cta" disabled={activePhrase!==null} onClick={()=>void listen(current.text,current.language)}>▶ {t("phrasebook.playQuestion")}</button>
    <div className="crew-listening-choices">{choices.map(choice=><button key={choice.text} className={"quiz-choice "+(quizAnswer?(choice.text===current.text?"correct":choice.text===quizAnswer?"wrong":""):"")} disabled={Boolean(quizAnswer)} onClick={()=>setQuizAnswer(choice.text)}>{choice.text}</button>)}</div>
-   {quizAnswer&&<div className="crew-learning-answer-feedback" role="status"><strong>{quizAnswer===current.text?t("phrasebook.correct"):t("phrasebook.tryAgain")}</strong><p>{current.text} · {current.translation}</p><button className="btn secondary small" onClick={()=>{setQuizAnswer("");setQuizIndex(value=>value+1)}}>{t("phrasebook.next")}</button></div>}
+   {quizAnswer&&<div className="crew-learning-answer-feedback" role="status"><strong>{quizAnswer===current.text?t("phrasebook.correct"):t("phrasebook.tryAgain")}</strong><p>{current.text} · {current.translation}</p>{!correct&&<button className="btn secondary small" onClick={advanceListening}>{t("phrasebook.next")}</button>}</div>}
   </section>}
 
   {view==="review"&&code==="en"&&<SelfStudyHistoryPanel locale={i18n.resolvedLanguage||"en"}/>}

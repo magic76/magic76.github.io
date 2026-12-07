@@ -1,4 +1,5 @@
 import {useRef,useState} from "react";
+import {useCorrectAnswerAdvance} from "../teacher/useCorrectAnswerAdvance";
 import {Link} from "react-router-dom";
 import {trackUsageEvent} from "../analytics/usage";
 import questions from "./travelQuizQuestions.json";
@@ -9,6 +10,8 @@ export function TravelEnglishQuiz({english}:{english:boolean}){
  const started=useRef(false),completed=useRef(false),locked=useRef(false);
  const question=questions[index],selected=answers[index];
  const done=index===questions.length;
+ const correct=Boolean(question&&selected===question.correct);
+ useCorrectAnswerAdvance(correct,index,advance);
  const score=answers.filter((answer,i)=>answer===questions[i].correct).length;
  function select(choice:number){
   if(locked.current||done)return;
@@ -36,7 +39,7 @@ export function TravelEnglishQuiz({english}:{english:boolean}){
    <div className="crew-ed-quiz-options crew-travel-quiz-options" role="group" aria-label={english?"Choose a reply":"選擇回覆"}>
     {question.choices.map((choice,i)=><button type="button" key={choice} lang="en" disabled={selected!==undefined} aria-pressed={selected===i} className={"crew-ed-quiz-option"+(selected!==undefined&&i===question.correct?" is-correct":selected===i?" is-incorrect":"")} onClick={()=>select(i)}>{choice}</button>)}
    </div>
-   {selected!==undefined&&<><div className="crew-ed-quiz-feedback" role="status"><strong>{selected===question.correct?(english?"Correct!":"答對了！"):(english?"Not quite.":"答錯了。")}</strong><p>{english?question.en:question.zh}</p></div><div className="crew-ed-quiz-actions"><button type="button" className="btn" onClick={advance}>{index===questions.length-1?(english?"See score":"查看結果"):(english?"Next question":"下一題")}</button></div></>}
+   {selected!==undefined&&<><div className="crew-ed-quiz-feedback" role="status"><strong>{selected===question.correct?(english?"Correct!":"答對了！"):(english?"Not quite.":"答錯了。")}</strong><p>{english?question.en:question.zh}</p></div>{!correct&&<div className="crew-ed-quiz-actions"><button type="button" className="btn" onClick={advance}>{index===questions.length-1?(english?"See score":"查看結果"):(english?"Next question":"下一題")}</button></div>}</>}
   </>}
  </section>
 }

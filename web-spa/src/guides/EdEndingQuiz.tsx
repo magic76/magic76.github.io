@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {useCorrectAnswerAdvance} from "../teacher/useCorrectAnswerAdvance";
 import {Link} from "react-router-dom";
 import {trackUsageEvent} from "../analytics/usage";
 import questions from "./edQuizQuestions.json";
@@ -16,10 +17,13 @@ export function EdEndingQuiz({english}:{english:boolean}){
  const [index,setIndex]=useState(0);
  const [audio,setAudio]=useState<"idle"|"playing"|"failed">("idle");
  const speechActive=useRef(false),speechRequest=useRef(0);
- const started=useRef(false),completed=useRef(false);
+ const started=useRef(false),completed=useRef(false),locked=useRef(false);
+ const [reviewPaused,setReviewPaused]=useState(false);
  const question=questions[index];
  const selected=answers[index];
  const complete=index===questions.length;
+ const correct=Boolean(question&&selected===question.ending);
+ useCorrectAnswerAdvance(correct&&!reviewPaused,index,advance);
  const score=answers.filter((answer,i)=>answer===questions[i].ending).length;
  const language=english?"en":"zh";
  useEffect(()=>()=>{speechRequest.current++;if(speechActive.current)stopLearningSpeech()},[]);
@@ -29,13 +33,16 @@ export function EdEndingQuiz({english}:{english:boolean}){
   speechActive.current=false;setAudio("idle");
  }
  function select(choice:Choice){
+  if(locked.current||complete)return;
+  locked.current=true;
   if(!started.current){started.current=true;trackUsageEvent("seo_quiz_started","ed_ending")}
   setAnswers(previous=>previous.length===index?[...previous,choice]:previous);
  }
- function advance(){if(!selected)return;if(index===questions.length-1&&!completed.current){completed.current=true;trackUsageEvent("seo_quiz_completed","ed_ending")}clearSpeech();setIndex(i=>Math.min(i+1,questions.length))}
- function reset(){started.current=false;completed.current=false;clearSpeech();setAnswers([]);setIndex(0)}
+ function advance(){if(!selected||!locked.current||complete)return;locked.current=false;setReviewPaused(false);if(index===questions.length-1&&!completed.current){completed.current=true;trackUsageEvent("seo_quiz_completed","ed_ending")}clearSpeech();setIndex(i=>Math.min(i+1,questions.length))}
+ function reset(){locked.current=false;setReviewPaused(false);started.current=false;completed.current=false;clearSpeech();setAnswers([]);setIndex(0)}
  async function listen(){
   if(!question||audio==="playing")return;
+  setReviewPaused(true);
   const request=++speechRequest.current;
   speechActive.current=true;setAudio("playing");
   try{
@@ -75,7 +82,7 @@ export function EdEndingQuiz({english}:{english:boolean}){
     </div>
     <div className="crew-ed-quiz-actions">
      <button type="button" className="btn secondary" disabled={audio==="playing"} onClick={()=>void listen()}>{audio==="playing"?(english?"Playing…":"播放中…"):(english?"Listen":"聽發音")}</button>
-     <button type="button" className="btn" onClick={advance}>{index===questions.length-1?(english?"See score":"查看結果"):(english?"Next question":"下一題")}</button>
+     {(!correct||reviewPaused)&&<button type="button" className="btn" onClick={advance}>{index===questions.length-1?(english?"See score":"查看結果"):(english?"Next question":"下一題")}</button>}
     </div>
     {audio==="failed"&&<p role="status">{english?"Speech is unavailable on this device. You can still finish the quiz.":"此裝置無法播放語音，仍可繼續完成測驗。"}</p>}
    </>}
