@@ -84,6 +84,35 @@ test("marketing portraits and practice cards remain in normal flow without face 
  assert.match(css,/\.koolo-ad-friend-visual\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/,"friend cards align in a stable square grid");
 });
 
+
+test("marketing translations cover every supported locale with complete copy and matching reviewed SEO",async()=>{
+ const fs=require("node:fs");
+ const read=path=>JSON.parse(fs.readFileSync(path,"utf8"));
+ const locales=read("config/ui-locales.json").locales.map(entry=>entry.code);
+ const translations=read("web-spa/src/pages/featuresLandingLocales.json");
+ const {readInternationalPages}=await import("../scripts/seo-publication.mjs");
+ const published=readInternationalPages(process.cwd()).filter(entry=>entry.path==="/features");
+ const page=fs.readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
+ const baseKeys=[...page.match(/ en:\{(.*)\}\n\};/)[1].matchAll(/(\w+):"/g)].map(match=>match[1]);
+ const extra=locales.filter(locale=>locale!=="zh-TW"&&locale!=="en");
+ assert.deepEqual(Object.keys(translations).sort(),extra.sort());
+ assert.deepEqual(published.map(entry=>entry.locale).sort(),extra.sort());
+ for(const locale of extra){
+  const copy=translations[locale];
+  assert.deepEqual(Object.keys(copy).sort(),[...baseKeys,"title","description"].sort(),locale+" complete marketing copy");
+  assert.ok(Object.values(copy).every(value=>typeof value==="string"&&value.trim()),locale+" nonempty copy");
+  assert.equal(copy.example,"Could you recommend a local restaurant?");
+  assert.notEqual(copy.hero2,"Practice speaking English.",locale+" localized headline");
+  const entry=published.find(item=>item.locale===locale);
+  assert.equal(entry.title,copy.title);
+  assert.equal(entry.description,copy.description);
+  assert.equal(entry.reviewed,true);
+ }
+ assert.match(page,/normalizeUiLocale\(i18n.language\)/);
+ assert.match(page,/translations\[locale\]/);
+ assert.match(page,/lang=\{lang\}/);
+});
+
  test("public feature metadata and visible heading describe multi-AI voice interaction",async()=>{
  const {PUBLIC_HUB_PAGES}=await import("../scripts/seo-publication.mjs");
  const page=require("node:fs").readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");

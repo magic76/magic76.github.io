@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {alternatesFor,canonicalUrl,internationalRedirectRules,validateInternationalPages,publishInternationalPages,localizedSeoHead} from "../scripts/seo-publication.mjs";
+import {alternatesFor,canonicalUrl,internationalRedirectRules,validateInternationalPages,publishInternationalPages,localizedSeoHead,htmlLanguage,readInternationalPages,PUBLIC_HUB_PAGES} from "../scripts/seo-publication.mjs";
+import {inspectPublicPage,alternateLinks,checkReciprocalAlternates,sitemapUrls} from "../scripts/check-live-seo.mjs";
 const locales=[{code:"zh-TW",stage:"published"},{code:"en",stage:"published"},{code:"ja",stage:"priority"},{code:"es",stage:"priority"}];
 const ja={locale:"ja",path:"/teacher",title:"AI 英会話",description:"英語を話して練習する",lastmod:"2026-11-28",reviewed:true};
 test("publication is explicit, reviewed, unique and restricted to eligible routes",()=>{
@@ -46,5 +47,41 @@ test("publication writes real localized HTML, reciprocal alternatives and sitema
   assert.equal((result.match(/hreflang="ja"/g)||[]).length,3);
   assert.ok(result.includes("<url><loc>https://koolo.app/story/</loc></url>"));
   assert.ok(!result.includes("/es/"));
+ }finally{rmSync(out,{recursive:true,force:true});}
+});
+
+test("all twelve marketing locales publish matching HTML and sitemap hreflang, including zh-Hans self-reference",()=>{
+ const out=mkdtempSync(join(tmpdir(),"koolo-features-intl-"));
+ try{
+  const base=PUBLIC_HUB_PAGES.filter(entry=>entry.path==="/features").map(entry=>({...entry,lastmod:"2026-12-08"}));
+  const international=readInternationalPages(process.cwd()).filter(entry=>entry.path==="/features");
+  const entries=[...base,...international];
+  const expected=new Map([["zh-Hant",canonicalUrl("zh-TW","/features")],["en",canonicalUrl("en","/features")],...["ja","es","pt-BR","id","fr","de","ko","vi","th"].map(locale=>[locale,canonicalUrl(locale,"/features")]),["zh-Hans",canonicalUrl("zh-CN","/features")],["x-default",canonicalUrl("zh-TW","/features")]]);
+  assert.equal(entries.length,12);
+  const rendered=new Map(entries.map(entry=>[entry.locale+":/features",'<header class="koolo-ad-header"></header><h1>Test</h1>']));
+  const makeHtml=(entry,body,links)=>'<html lang="'+htmlLanguage(entry.locale)+'"><head><meta name="robots" content="index,follow">'+localizedSeoHead(entry,links)+'</head><body><div data-crew-ssg-path="'+new URL(canonicalUrl(entry.locale,entry.path)).pathname.slice(0,-1)+'">'+body+'</div></body></html>';
+  const first=publishInternationalPages({out,pages:base,rendered,makeHtml,sitemap:'<urlset xmlns:xhtml="http://www.w3.org/1999/xhtml"></urlset>'});
+  const sitemap=publishInternationalPages({out,pages:international,rendered,makeHtml,sitemap:first});
+  const urls=sitemapUrls(sitemap),pages=new Map();
+  assert.deepEqual(new Set(urls),new Set([...expected.values()]));
+  for(const url of urls){
+   const html=readFileSync(join(out,new URL(url).pathname.slice(1),"index.html"),"utf8");
+   inspectPublicPage(html,url);
+   const links=alternateLinks(html);
+   assert.deepEqual(links,expected,url+" HTML alternatives");
+   pages.set(url,links);
+   const block=[...sitemap.matchAll(/<url>[\s\S]*?<\/url>/g)].find(match=>match[0].includes("<loc>"+url+"</loc>"))[0];
+   const xmlLinks=new Map([...block.matchAll(/<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/>/g)].map(match=>[match[1],match[2]]));
+   assert.equal((block.match(/<xhtml:link /g)||[]).length,expected.size,url+" no duplicate XML alternates");
+   assert.deepEqual(xmlLinks,expected,url+" sitemap alternatives");
+   if(url===canonicalUrl("zh-CN","/features")){
+    const self='<link rel="alternate" hreflang="zh-Hans" href="'+url+'">';
+    assert.ok(html.includes(self));
+    assert.throws(()=>inspectPublicPage(html.replace(self,""),url),/Missing localized self hreflang/);
+    assert.throws(()=>inspectPublicPage(html.replace(self,self.replace('zh-Hans','zh-CN')),url),/Missing localized self hreflang/);
+    assert.throws(()=>inspectPublicPage(html.replace(self,self.replace(url,canonicalUrl("zh-TW","/features"))),url),/Missing localized self hreflang/);
+   }
+  }
+  checkReciprocalAlternates(pages,urls);
  }finally{rmSync(out,{recursive:true,force:true});}
 });

@@ -1,5 +1,6 @@
 import {appendFileSync,readFileSync} from 'node:fs';
 import {INTENT_SEO_SLUGS} from './intent-seo.mjs';
+import {htmlLanguage} from './seo-publication.mjs';
 const internationalPages=JSON.parse(readFileSync(new URL('../config/seo-international.json',import.meta.url),'utf8')).pages;
 import {pathToFileURL} from 'node:url';
 
@@ -56,7 +57,7 @@ export function inspectPublicPage(html,url,headers={}){
    assertThat(alternates.get('zh-Hant')===current.origin+base,'Missing Chinese hreflang');
    assertThat(alternates.get('en')===current.origin+'/en'+base,'Missing English hreflang');
   }
-  if(published)assertThat(alternates.get(published.locale)===url,'Missing localized self hreflang');
+  if(published)assertThat(alternates.get(htmlLanguage(published.locale))===url,'Missing localized self hreflang');
  }
 }
 export function alternateLinks(html){
