@@ -9,9 +9,10 @@ import {guestStartDeadline} from "../live/guestMicRetry";
 import {fetchPaidVoiceStatus,requestPaidVoiceGrant} from "../lib/paidVoice";
 
 type Phase="checking"|"ready"|"login"|"exhausted"|"full"|"unavailable";
-export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,startLabel}:{disabled:boolean;onBusy:(value:boolean)=>void;onGrant:(grant:GuestDiscussionGrant,ctx:AudioContext)=>Promise<void>;sceneRoles?:2|3;startLabel?:string}){
+export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,sceneZh=false,startLabel}:{disabled:boolean;onBusy:(value:boolean)=>void;onGrant:(grant:GuestDiscussionGrant,ctx:AudioContext)=>Promise<void>;sceneRoles?:2|3;sceneZh?:boolean;startLabel?:string}){
  const {t}=useTranslation(["common","lesson"]);
  const [phase,setPhase]=useState<Phase>("checking");
+ const [unavailableReason,setUnavailableReason]=useState<"service"|"capability"|"balance"|"reserved">("service");
  const [siteKey,setSiteKey]=useState("");
  const [member,setMember]=useState(false);
  const [meteredVoice,setMeteredVoice]=useState(false),[meteredAdmin,setMeteredAdmin]=useState(false);
@@ -30,13 +31,17 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,start
   void (async()=>{
    const config=await fetchGuestTrialConfig();
    if(controller.signal.aborted)return;
-   if(!config.enabled||config.discussionSeconds!==180||!config.siteKey||sceneRoles&&(!config.meteredVoice||config.roleSceneMaxRoles!==3)){setPhase("unavailable");return}
+   if(!config.enabled||!config.siteKey){setUnavailableReason("service");setPhase("unavailable");return}
+   if(config.discussionSeconds!==180||sceneRoles&&(!config.meteredVoice||config.roleSceneMaxRoles!==3)){setUnavailableReason("capability");setPhase("unavailable");return}
+   setUnavailableReason("balance");
    // Do not downgrade a member to anonymous after an auth transport error.
    const account=await fetchAccountSession();
    if(controller.signal.aborted)return;
    const access=resolveGuestVoiceAccess(config,account,false);
    setMeteredVoice(config.meteredVoice===true);setMeteredAdmin(config.meteredAdmin===true);setMember(access.member);setRemaining(access.remaining);setLimit(access.limit);
    if(access.phase==="login"){setPhase("login");return}
+   const balance=config.meteredAdmin?config.voiceTime:access.member?account.freeVoiceTime:config.voiceTime;
+   if(sceneRoles&&access.remaining===0&&(balance?.reservedSeconds??0)>0){setUnavailableReason("reserved");setPhase("unavailable");return}
    const paid=sceneRoles&&access.member&&access.phase==="exhausted"?await fetchPaidVoiceStatus():null;
    if(controller.signal.aborted)return;
    setPaidStart(paid?.canStart===true);
@@ -110,7 +115,12 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,start
   {phase==="ready"&&<><button className="btn ai-talk-start" type="button" disabled={disabled||busy} onClick={()=>void begin()}>{busy?t("lesson:aiTalk.guestPreparing"):startLabel??t("lesson:aiTalk.join")}</button>{requested&&<div ref={host} aria-label={t("lesson:aiTalk.guestVerify")}/>}</>}
   {phase==="login"&&<p role="status"><Link to="/account">{t("lesson:aiTalk.guestLogin")}</Link></p>}
   {(phase==="exhausted"||phase==="full")&&<GuestVoiceLimitNotice phase={phase} member={member} dailyQuota limit={meteredVoice?null:limit}/>}
-  {phase==="unavailable"&&<p role="status">{t("lesson:aiTalk.guestUnavailable")}</p>}
+  {phase==="unavailable"&&<p role="status">{sceneRoles?({
+   service:sceneZh?"暫時無法取得語音服務設定，請重新檢查。":"Voice service configuration is temporarily unavailable. Check again.",
+   capability:sceneZh?"語音服務目前不支援多人演出，請稍後再試。":"The voice service does not currently support multi-role scenes. Try again later.",
+   balance:sceneZh?"暫時無法確認通話額度，請重新檢查。":"The voice balance could not be verified. Check again.",
+   reserved:sceneZh?"通話額度仍有保留，請重新檢查。":"Voice time is still reserved. Check the balance again."
+  }[unavailableReason]):t("lesson:aiTalk.guestUnavailable")}</p>}
   {(phase==="unavailable"||phase==="full"||phase==="exhausted")&&<button className="btn secondary" type="button" disabled={busy} onClick={()=>{invalidateGuestTrialConfig();setPhase("checking");setRefresh(n=>n+1)}}>{t("lesson:aiTalk.guestRefresh")}</button>}
   {notice&&<p role="status">{notice}</p>}
   {(phase==="exhausted"||phase==="full"||phase==="unavailable")&&<Link className="btn secondary" to="/account?returnTo=%2Flab%2Fai-talk#settings-gemini">{t("auth.byokSetup")}</Link>}
