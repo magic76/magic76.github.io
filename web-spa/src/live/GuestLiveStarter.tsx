@@ -206,7 +206,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     if(active.current){
      if(isGuestVoiceVerificationExpired(res.status,data)){setChallenge("");setPhase("ready")}
      else if(data.code==="SIGNIN_REQUIRED")setPhase("login");
-     else if(data.code==="ALREADY_USED"){setChallenge("");invalidateGuestTrialConfig();setPhase("checking");setQuotaRefresh(count=>count+1)}
+     else if(data.code==="ALREADY_USED"){if(paidSeconds>0){setChallenge("");invalidateGuestTrialConfig();setPhase("checking");setQuotaRefresh(count=>count+1)}else setPhase("exhausted")}
      else if(data.code==="DAILY_LIMIT")setPhase("full");
      else{setMessage(t("guestTrial.tempUnavailable"));setPhase("error")}
     }
@@ -240,7 +240,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   }finally{busy.current=false}
  }
  return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}>
-  {precall&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
+  {precall&&!paidStart&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
    {phase!=="exhausted"&&phase!=="full"&&<><strong>{paidStart?copy("使用購買時間","Use purchased time"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}</strong>
     {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{meteredVoice?t("guestTrial.dailyTime")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(quotaLimit??0):t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
@@ -265,6 +265,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    }}>{t("guestTrial.retry")}</button>}
    {phase==="error"&&<button className="btn secondary" type="button" onClick={()=>{
     if(canRetryGuestMicrophone(phase,micUnavailable,challenge)){void begin();return}
+    if(paidStart){invalidateGuestTrialConfig();setPhase("checking");setQuotaRefresh(count=>count+1);return}
     clearGuestChallengeHandoff();setChallenge("");setMicPermissionDenied(false);setMicUnavailable(false);setPhase("ready");
    }}>{t(micUnavailable?"guestTrial.retryMic":"guestTrial.retry")}</button>}
    {phase==="error"&&micPermissionDenied&&<p style={{fontSize:13,lineHeight:1.6,margin:0,overflowWrap:"anywhere"}}>{microphoneHelp()}</p>}

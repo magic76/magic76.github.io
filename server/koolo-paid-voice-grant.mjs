@@ -56,7 +56,7 @@ export async function adminPaidGrant(ctx){
    ...(options.friendMemory?{friendMemory:true}:{}),...(options.learningFeedback?{learningFeedback:true}:{}),...(options.teacherVisual?{teacherVisual:options.teacherVisual}:{})});
  }catch{return unavailable()}
 }
-export async function adminPaidRelay(ctx){
+export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
  const {request,env}=ctx;
  if(request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket"||request.headers.get("Origin")!==HOST)return meterError(403);
  const a=await paymentTestOwner(ctx);if(a.error)return a.error;
@@ -81,7 +81,7 @@ export async function adminPaidRelay(ctx){
  const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual),
   mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,false,deadline)};
  const channelSpecs=options.auxiliary?[primary,{required:false,tools:GUEST_AUXILIARY_TOOLS,mint:mintTeacherAuxiliary}]:[primary];
- return openMeteredRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,
+ return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,
   activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),
   settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),
   readBalance:()=>paidBalance(db,userId)});

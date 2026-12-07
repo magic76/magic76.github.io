@@ -73,7 +73,7 @@ export function VoiceCreditsPage(){
      <strong><span>{minutes(wallet.availableSeconds)}</span> <small>{copy("分","min")}</small> <span>{String(wallet.availableSeconds%60).padStart(2,"0")}</span> <small>{copy("秒","sec")}</small></strong>
     </div>
     <div className="koolo-credits-reserved">{copy("通話中預留","Reserved for calls")}：{clock(wallet.reservedSeconds)}</div>
-    <p className="koolo-credits-disabled" role="status">{copy("一般購買尚未開放，免費通話不會扣除此額度。","Public top-ups are not available yet. Free calls do not deduct these credits.")}</p>
+    <p className="koolo-credits-disabled" role="status">{copy("一般購買尚未開放；管理員驗收可於老師或朋友通話中使用購買時間。","Public top-ups are not available yet. Admin acceptance can use purchased time in Teacher or Friend calls.")}</p>
    </section>
    {admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase" aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>
     <div className="koolo-credits-purchase-heading">
@@ -83,7 +83,7 @@ export function VoiceCreditsPage(){
     <div className="koolo-credits-purchase-offer"><strong>{copy("5 分鐘","5 minutes")}</strong><strong>NT$10</strong></div>
     <p>{copy("管理員驗收商品，付款成功通知確認後增加 300 秒語音額度，綁定目前帳號。未來正式商品為 NT$99／50 分鐘。","Administrator test pack: 300 seconds to this account after payment. Planned public pack: NT$99 / 50 minutes.")}</p>
     <a className="btn" href="/api/voice/checkout">{copy("驗收購買 NT$10","Test purchase NT$10")}</a>
-    <p className="koolo-credits-disabled">{copy("真實付款，請先核對付款狀態再重試。入帳後可在下方正式語音秒數驗收選擇購買時間。","Real payment. Check the payment status before retrying. After crediting, choose purchased time in the real metering acceptance below.")}</p>
+    <p className="koolo-credits-disabled">{copy("真實付款，請先核對付款狀態再重試。入帳後可直接使用老師或朋友通話；每日免費時間優先，耗盡後接續購買時間。","Real payment. Check the payment status before retrying. After crediting, start a Teacher or Friend call; free time is used first, then purchased time.")}</p>
    </section>}
    <section className="section koolo-credits-history">
     <h2>{copy("額度紀錄","Credit history")}</h2>

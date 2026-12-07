@@ -109,7 +109,7 @@ export function useLiveSession(config:Config){
  const guestModeRef=useRef(false),guestMeteredRef=useRef(false),guestDeadlineRef=useRef(0),guestTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [guestSecondsLeft,setGuestSecondsLeft]=useState(0);
  const [guestExpired,setGuestExpired]=useState(false),guestWrapUpSentRef=useRef(false);
- const continuationEnabledRef=useRef(false),durationBaseRef=useRef(0);
+ const continuationEnabledRef=useRef(false),durationBaseRef=useRef(0),guestPaidRef=useRef(false);
  const guestConnectedAtRef=useRef(0),guestEndedReportedRef=useRef(false),guestConnectFailedReportedRef=useRef(false);
  const guestEffectiveReportedRef=useRef(false);
  const clearGuestTimer=()=>{if(guestTimerRef.current!==null){clearTimeout(guestTimerRef.current);guestTimerRef.current=null}};
@@ -220,7 +220,7 @@ export function useLiveSession(config:Config){
   }
   return {turns:(item?.turns||[]) as LiveTurn[],durationMs:Number(item?.durationMs||0),report:completedReport};
  },[]);
- const start=useCallback(async function startSegment(grant?:GuestTrialGrant,textOnly=false,continueCaptions=false,continuation?:VoiceContinuation){
+ const start=useCallback(async function startSegment(grant?:GuestTrialGrant,textOnly=false,continueCaptions=false,continuation?:VoiceContinuation):Promise<void>{
   if(!mountedRef.current||attemptRef.current?.active||sessionRef.current)return;
   setPassageRequest("idle");
   if(!geminiKey()&&!grant){trackUsageEvent("gemini_key_missing");setErrorKind("key");setState("error");setStatus("尚未設定 Gemini API key。");return}
@@ -281,7 +281,7 @@ export function useLiveSession(config:Config){
    if(!isActive())return;
    timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
-   setReadingPhase("ready");guestModeRef.current=Boolean(grant);guestMeteredRef.current=isMeteredVoiceToken(grant?.token);setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
+   setReadingPhase("ready");guestModeRef.current=Boolean(grant);guestMeteredRef.current=isMeteredVoiceToken(grant?.token);guestPaidRef.current=grant?.source==="paid";setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
    guestWrapUpSentRef.current=false;continuationEnabledRef.current=continuePaid;setGuestExpired(false);
    if(!continuation){guestConnectedAtRef.current=0;guestEndedReportedRef.current=false;guestConnectFailedReportedRef.current=false;guestEffectiveReportedRef.current=false;}
    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();friendReplyRescueSentRef.current=false;setFriendPhase("idle");
@@ -604,11 +604,11 @@ export function useLiveSession(config:Config){
      onError:e=>{if(!isActive())return;recordGuestFailure();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");const kind=classifyError(e.message);if(kind==="key"&&!guestModeRef.current)setGeminiVerified(false);clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setErrorKind(kind);setStatus(uiMessage(e.message))},
      onTerminal:info=>{
       if(!isActive())return;
-      if(info?.state!=="error"&&continuePaid&&canContinueMeteredVoice({source:grant?.source,limitClosing,confirmedSettlement,balance:settledBalance})){
+      if(continuePaid&&canContinueMeteredVoice({source:grant?.source,limitClosing,confirmedSettlement,balance:settledBalance})){
        const carry:VoiceContinuation={turns:turnsRef.current.slice(),durationMs:durationBaseRef.current+session.getDurationMs(),muted:session.micMuted,context:JSON.stringify([...turnsRef.current.slice(-10),pendingCaption.current].map(turn=>({input:(turn.input||"").slice(0,600),output:(turn.output||"").slice(0,900)})))};
        clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);
        cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
-       sessionRef.current=null;setState("connecting");setStatus("正在接續購買時間…");
+       durationBaseRef.current=carry.durationMs;sessionRef.current=null;setState("connecting");setStatus("正在接續購買時間…");
        void requestPaidVoiceGrant({friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken)},AbortSignal.timeout(15000)).then(async next=>{
         if(!isActive()||!mountedRef.current)return;
         attempt.active=false;
@@ -792,5 +792,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
