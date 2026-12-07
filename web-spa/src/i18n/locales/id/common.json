@@ -67,6 +67,7 @@
     "signInToTry": "Masuk untuk mendapatkan 5 menit panggilan suara gratis per hari.",
     "signInAction": "Masuk untuk mencoba",
     "timeLeft": "Sisa waktu",
+    "voiceExhausted": "Kuota suara gratis hari ini sudah habis",
     "almostDone": "Hampir selesai! Ucapkan selamat tinggal kepada AI.",
     "completeTitle": "Obrolan suara dengan {{name}} telah berakhir.",
     "completeBody": "Setiap hari ada teka-teki 1A2B baru dan kosakata harian. Gratis, tanpa pengaturan.",
