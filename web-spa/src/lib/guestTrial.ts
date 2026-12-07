@@ -50,7 +50,7 @@ export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0;pendin
 export type GuestDiscussionGrant=GuestTrialGrant&{partnerToken:string;translationSession?:string;member?:boolean};
 export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/discussion");
 export type GuestTeacherVisualMode="reply"|"course"|"reading";
-export type GuestTrialGrant={token:string;auxiliaryToken?:string;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number;meteredVoice?:true};
+export type GuestTrialGrant={token:string;auxiliaryToken?:string;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number;meteredVoice?:true;source?:"paid";paidContinuation?:true};
 // Share one in-flight GET across the home guide and Live entry. No token, proof,
  // account data or POST response is cached. Short TTL keeps operator disable responsive.
 let pendingConfig:Promise<GuestTrialConfig>|null=null;

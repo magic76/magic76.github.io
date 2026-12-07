@@ -1,0 +1,88 @@
+// Admin-only ordinary call acceptance. Paid provider credentials stay in Pages.
+import {paymentTestOwner} from "./koolo-ecpay-live-test.mjs";
+import {createGuestTicket} from "./crew-guest-ticket.mjs";
+import {memberTicket,mintToken,mintTeacherAuxiliary,guestVoiceTools,GUEST_AUXILIARY_TOOLS} from "../functions/api/guest/token.js";
+import {freeVoiceRolloutBalance,adminMeterSigner} from "./free-voice-meter.mjs";
+import {paidBalance,paidKey} from "./koolo-admin-metered-voice.mjs";
+import {reserveVoiceSession,activateVoiceSession,settleVoiceSession,VOICE_MAX_SECONDS} from "./koolo-voice-sessions.mjs";
+import {openMeteredRelay,meterError,METER_PROTOCOL} from "./koolo-metered-relay.mjs";
+const HOST="https://koolo.app",PREFIX="koolo-paid-relay-v1.";
+const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff"}});
+const unavailable=()=>reply({code:"TEMP_UNAVAILABLE"},503);
+const secretFor=(env,scope)=>{const s=adminMeterSigner(env);return s?s+":paid-relay-v1:"+scope:null};
+function parseScope(scope){
+ const m=/^f([01])-l([01])-v(none|reply|course|reading)-a([01])$/.exec(scope||"");
+ if(!m||m[1]==="1"&&(m[3]!=="none"||m[4]==="1"))return null;
+ return {friendMemory:m[1]==="1",learningFeedback:m[2]==="1",teacherVisual:m[3]==="none"?undefined:m[3],auxiliary:m[4]==="1"};
+}
+function inputScope(input){
+ if(!input||typeof input!=="object"||Array.isArray(input))return null;
+ const v=input.teacherVisual??"none";
+ if(!["none","reply","course","reading"].includes(v))return null;
+ const scope="f"+Number(input.friendMemory===true)+"-l"+Number(input.learningFeedback===true)+"-v"+v+"-a"+Number(input.auxiliary===true);
+ return parseScope(scope)?scope:null;
+}
+// Read both balances before authorizing. A claimed free window that has not
+// settled must not be bypassed by a paid request (including across midnight).
+async function admission(db,userId,env){
+ const identity="member:"+userId;
+ const free=await freeVoiceRolloutBalance({db,identity});
+ const paid=await paidBalance(db,userId);
+ const open=await db.prepare("SELECT 1 AS open FROM crew_guest_voice_windows WHERE identity=? AND quota_day IS NOT NULL AND ready<>2").bind("metered:"+identity).first();
+ if(free.status!=="ready"||![paid.availableSeconds,paid.reservedSeconds].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("BALANCE_UNAVAILABLE");
+ const ready=Boolean(paidKey(env)&&adminMeterSigner(env)&&paid.availableSeconds>0&&paid.reservedSeconds===0);
+ return {availableSeconds:paid.availableSeconds,reservedSeconds:paid.reservedSeconds,ready,canStart:ready&&!open&&free.availableSeconds===0&&free.reservedSeconds===0};
+}
+export async function adminPaidGrant(ctx){
+ const a=await paymentTestOwner(ctx);if(a.error)return a.error;
+ const {request,env}=ctx;
+ if(request.method!=="GET"&&request.method!=="POST")return reply({code:"METHOD_NOT_ALLOWED"},405);
+ if(request.method==="POST"&&request.headers.get("Origin")!==HOST)return reply({code:"FORBIDDEN"},403);
+ try{
+  const status=await admission(a.db,a.uid,env);
+  if(request.method==="GET")return reply(status);
+  if(!status.canStart)return reply({code:"PAID_NOT_AVAILABLE"},409);
+  if(Number(request.headers.get("Content-Length")||0)>2048)return reply({code:"INVALID_SCOPE"},400);
+  const raw=await request.text();
+  if(raw.length>2048)return reply({code:"INVALID_SCOPE"},400);
+  let input;try{input=JSON.parse(raw)}catch{return reply({code:"INVALID_SCOPE"},400)}
+  const scope=inputScope(input),options=parseScope(scope);
+  if(!options)return reply({code:"INVALID_SCOPE"},400);
+  const proof=await createGuestTicket(a.uid,secretFor(env,scope));
+  const token=PREFIX+scope+"."+proof+".0",issuedAt=Date.now(),seconds=Math.min(status.availableSeconds,VOICE_MAX_SECONDS);
+  // This is a signed admission proof, not a reservation or a provider token.
+  // The actual wallet reservation and debit occur only in the authorized relay.
+  return reply({token,...(options.auxiliary?{auxiliaryToken:token.slice(0,-1)+"1"}:{}),model:"gemini-4-live",seconds,issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+90000).toISOString(),meteredVoice:true,source:"paid",paidContinuation:true,
+   ...(options.friendMemory?{friendMemory:true}:{}),...(options.learningFeedback?{learningFeedback:true}:{}),...(options.teacherVisual?{teacherVisual:options.teacherVisual}:{})});
+ }catch{return unavailable()}
+}
+export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
+ const {request,env}=ctx;
+ if(request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket"||request.headers.get("Origin")!==HOST)return meterError(403);
+ const a=await paymentTestOwner(ctx);if(a.error)return a.error;
+ const offered=(request.headers.get("Sec-WebSocket-Protocol")||"").split(",").map(s=>s.trim());
+ if(!offered.includes(METER_PROTOCOL))return meterError(403);
+ const raw=offered.find(s=>s.startsWith("grant."))?.slice(6)||"";
+ const [scope,payload,signature,...extra]=raw.split(".");
+ const options=parseScope(scope),secret=secretFor(env,scope);
+ if(!options||!secret||!payload||!signature||extra.length)return meterError(403);
+ const proof=await memberTicket(payload+"."+signature,secret);
+ if(!proof||proof.userId!==a.uid)return meterError(403);
+ const key=paidKey(env),db=a.db,userId=a.uid;
+ if(!key)return meterError();
+ try{
+  if(!(await admission(db,userId,env)).canStart)return meterError(409);
+  const claim=await db.prepare("INSERT OR IGNORE INTO crew_guest_ticket_claims(nonce,user_id,claimed_at) VALUES(?,?,?)").bind(proof.nonce,userId,Math.floor(Date.now()/1000)).run();
+  if(claim.meta?.changes!==1)return meterError(409);
+ }catch{return meterError()}
+ const r=await reserveVoiceSession({db,userId,maxSeconds:VOICE_MAX_SECONDS});
+ if(r.status!=="reserved")return meterError(r.status==="insufficient_or_busy"?409:503);
+ const id=r.session.id;
+ const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual),
+  mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,false,deadline)};
+ const channelSpecs=options.auxiliary?[primary,{required:false,tools:GUEST_AUXILIARY_TOOLS,mint:mintTeacherAuxiliary}]:[primary];
+ return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,
+  activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),
+  settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),
+  readBalance:()=>paidBalance(db,userId)});
+}

@@ -1,10 +1,15 @@
 import {makeMeteredSocketFactory,isMeteredVoiceToken,type MeterEvent} from "./meteredGuestSocket.mjs";
 import {GUEST_TOKEN_ENDPOINT,invalidateGuestTrialConfig} from "./guestTrial";
 export {isMeteredVoiceToken};
-let factory:ReturnType<typeof makeMeteredSocketFactory>|undefined;
+let factory:ReturnType<typeof makeMeteredSocketFactory>|undefined,paidFactory:ReturnType<typeof makeMeteredSocketFactory>|undefined;
+const refresh=()=>{invalidateGuestTrialConfig();window.dispatchEvent(new Event("crew:guest-trial-used"))};
 export function openMeteredGuestSocket(token:string,onMeter?:(event:MeterEvent)=>void){
+ if(token.startsWith("koolo-paid-relay-v1.")){
+  if(!paidFactory)paidFactory=makeMeteredSocketFactory({Socket:window.WebSocket,endpoint:"wss://"+window.location.host+"/api/voice/paid-relay",refresh});
+  return paidFactory(token,onMeter);
+ }
  if(!factory)factory=makeMeteredSocketFactory({Socket:window.WebSocket,endpoint:GUEST_TOKEN_ENDPOINT.replace(/^https:/,"wss:").replace(/\/token$/,"/voice-relay"),
-  refresh:()=>{invalidateGuestTrialConfig();window.dispatchEvent(new Event("crew:guest-trial-used"))}});
+  refresh});
  return factory(token,onMeter);
 }
 export function meteredGuestOptions(token:string|undefined,onMeter?:(event:MeterEvent)=>void){

@@ -4,20 +4,23 @@ import{getCrewFriend}from"../friends/friendProfiles";
 import"./guestTrialExperience.css";
 
 /** Display only; the Live hook enforces the independent five-minute deadline. */
-export function GuestTrialCountdown({secondsLeft}:{secondsLeft:number}){
- const {t}=useTranslation("common");
+export function GuestTrialCountdown({secondsLeft,paid=false}:{secondsLeft:number;paid?:boolean}){
+ const {t,i18n}=useTranslation("common");
+ const timeLabel=paid?(/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language)?"購買時間":"Purchased time"):t("guestTrial.timeLeft");
  if(secondsLeft<=0)return null;
  const soon=secondsLeft<=10;
- return <div className={"guest-trial-countdown"+(soon?" is-soon":"")} role="timer" aria-label={t("guestTrial.timeLeft")+": "+secondsLeft+"s"}>
+ return <div className={"guest-trial-countdown"+(soon?" is-soon":"")} role="timer" aria-label={timeLabel+": "+secondsLeft+"s"}>
   <strong className="guest-trial-countdown-number" aria-hidden="true">{secondsLeft}s</strong>
-  <div className="guest-trial-countdown-copy"><small>{t("guestTrial.timeLeft")}</small>
+  <div className="guest-trial-countdown-copy"><small>{timeLabel}</small>
    {soon&&<strong role="status" aria-live="polite">{t("guestTrial.almostDone")}</strong>}</div>
  </div>;
 }
 
 /** Never suggest trial renewal: the three free destinations work without Live or a Key. */
-export function GuestTrialFinish({expired,failed,name,onRetry,metered=false}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean}){
- const {t}=useTranslation(["common","voice"]);
+export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid=false}:{expired:boolean;failed:boolean;name?:string;onRetry?:()=>void;metered?:boolean;paid?:boolean}){
+ const {t,i18n}=useTranslation(["common","voice"]);
+ const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
+ const copy=(a:string,b:string)=>zh?a:b;
  const location=useLocation();
  const friendId=new URLSearchParams(location.search).get("id");
  const isFriend=location.pathname.startsWith("/friend/live");
@@ -31,8 +34,9 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false}:{ex
  return <section className="guest-trial-finish" role="region" aria-labelledby="guest-trial-finish-title">
   <div className="guest-trial-finish-icon" aria-hidden="true">✦</div>
   <h2 id="guest-trial-finish-title">{metered&&!failed?t("guestTrial.ended"):failed?t("guestTrial.interrupted"):expired?t("guestTrial.completeTitle",{name:displayName}):t("guestTrial.ended")}</h2>
-  <p>{failed?t("guestTrial.interruptedBody"):t("guestTrial.completeBody")}</p>
+  <p>{paid&&!failed?copy("本次通話已結束，實際扣除秒數請查看語音額度。","This call has ended. Check your voice credits for the actual time used."):failed?t("guestTrial.interruptedBody"):t("guestTrial.completeBody")}</p>
   <div className="guest-trial-finish-actions" aria-label={t("guestTrial.freeNextTitle")}>
+   {paid&&<Link className="btn secondary" to="/me/voice-credits">{copy("語音額度","Voice credits")}</Link>}
    {metered&&onRetry&&<button type="button" className="btn" onClick={onRetry}>{t("guestTrial.start")}</button>}
    <Link className="btn" to="/games?mode=friend">{t("guestTrial.freeGames")}</Link>
    <Link className="btn secondary" to="/teacher/vocabulary">{t("guestTrial.freeVocabulary")}</Link>

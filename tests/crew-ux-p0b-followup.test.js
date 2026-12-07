@@ -6,11 +6,11 @@ const locales=JSON.parse(read("config/ui-locales.json")).locales.map(x=>x.code);
 // These are source guards: Workers and Live session control flow are untouched.
 test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
  const src=read("web-spa/src/live/GuestLiveStarter.tsx");
- assert.match(src,/data\.code==="ALREADY_USED"\)setPhase\("exhausted"\)/);
+ assert.match(src,/data\.code==="ALREADY_USED"\)\{if\(paidSeconds>0\)\{[^}]+setQuotaRefresh\(count=>count\+1\)\}else setPhase\("exhausted"\)\}/);
  assert.match(src,/data\.code==="DAILY_LIMIT"\)setPhase\("full"\)/);
  assert.doesNotMatch(src,/data\.code==="ALREADY_USED"\|\|data\.code==="DAILY_LIMIT"/);
  assert.match(src,/resolveGuestVoiceAccess\(config,account,true\)/);
- assert.match(src,/if\(access.phase==="exhausted"\)\{trackUsageEvent\("guest_trial_diagnostic","guest_quota_exhausted"\);setPhase\("exhausted"\);return\}/);
+ assert.match(src,/if\(access.phase==="exhausted"&&paid\?\.canStart!==true\)\{trackUsageEvent\("guest_trial_diagnostic","guest_quota_exhausted"\);setPhase\("exhausted"\);return\}/);
  const render=src.slice(src.indexOf('return <div className="notice guest-live-entry"'));
  assert.match(render,/aria-label=\{phase==="full"\?t\("guestTrial.limit"\):phase==="exhausted"\?t\("guestTrial.usedUpTitle"\):t\(meteredVoice\?"guestTrial.title":"guestTrial.homeTitle"\)\}/);
 // Both quota modes must use the same distinct capacity/exhaustion notices.

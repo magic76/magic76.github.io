@@ -21,8 +21,10 @@ function harness({
   stopSession = async () => {},
   teacherReport,
   storage = new Map(),
+  key = "test-key",
+  requestPaidVoiceGrant = async () => null,
 } = {}) {
-  const sessions = [], saved = [], slots = [], cleanups = [];
+  const sessions = [], saved = [], slots = [], cleanups = [], sockets = [];
   let cursor = 0, effects = 0, callsToEnsureLive = 0;
   let config = { pageKey: "friend-zoe", title: "Zoe", system: "", openingPrompt: "", voice: "Zoe" };
   const exports = {};
@@ -50,6 +52,8 @@ function harness({
   class Session {
     constructor(options) { this.options = options; this.stops = []; sessions.push(this); }
     async start() {
+      if(this.options.deps?.WebSocket)this.socket=new this.options.deps.WebSocket();
+      if(this.options.onMicMuted)this.options.onMicMuted();
       await startSession(this);
       this.running = this.ready = true;
       this.options.onState("ready");
@@ -60,13 +64,21 @@ function harness({
       this.running = this.ready = false;
     }
     interrupt() { return this.interruptAccepted !== false; }
+    toggleMic(){this.micMuted=!this.micMuted;this.options.onMicMuted?.();}
     setVolume(value) { this.volume = value; }
     getDurationMs() { return 1000; }
   }
+  class Socket extends EventTarget{
+    readyState=0;bufferedAmount=0;
+    constructor(endpoint,protocols){super();this.endpoint=endpoint;this.protocols=protocols;sockets.push(this)}
+    send(){}
+    close(){this.readyState=3;const event=new Event("close");Object.defineProperty(event,"code",{value:1000});this.dispatchEvent(event)}
+    receive(value){this.dispatchEvent(new MessageEvent("message",{data:JSON.stringify(value)}))}
+  }
   const events = new EventTarget();
   const window = {
-    addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
-    CrewLive: { Session }, CrewTeacherReport: teacherReport,
+    addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent:events.dispatchEvent.bind(events),
+    CrewLive: { Session }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app"},
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {},
   };
@@ -80,7 +92,7 @@ function harness({
     "./meteredGuestSocket.mjs": require("../web-spa/src/lib/meteredGuestSocket.mjs"),
     "./guestTrial": {GUEST_TOKEN_ENDPOINT:"https://p.koolo.app/api/guest/token",invalidateGuestTrialConfig(){}},
   };
-  vm.runInNewContext(relaySource,{exports:relayAdapter,window,require:name=>{assert.ok(Object.hasOwn(relayDeps,name),name);return relayDeps[name]}});
+  vm.runInNewContext(relaySource,{exports:relayAdapter,window,Event,require:name=>{assert.ok(Object.hasOwn(relayDeps,name),name);return relayDeps[name]}});
   const deps = {
     react,
     "../store/teacherStore": { useTeacherStore: { getState: () => ({}) } },
@@ -95,13 +107,15 @@ function harness({
     "./characterVoices": { resolveCharacterVoice: async (_role,voice) => voice },
     "./turnTiming": { turnTimingForLevel: () => undefined },
     "../lib/runtime": {
-      geminiKey: () => "test-key",
+      geminiKey: () => key,
       ensureLive: () => { callsToEnsureLive++; return ensureLive(); },
       ensureTeacherServices: async () => {},
       saveLive: (key, item) => saved.push({ key, item }),
     },
     // Execute the actual relay adapter below; mock only its guest-config I/O.
     "../lib/meteredGuestVoice": relayAdapter,
+    "../lib/paidVoice": {requestPaidVoiceGrant},
+    "./paidVoiceContinuation.mjs": require("../web-spa/src/live/paidVoiceContinuation.mjs"),
     "./conversationFlow": { ConversationFlowState: class { observe() {} } },
     "./grounding": {},
     "./learningFeedback.mjs": require("../web-spa/src/live/learningFeedback.mjs"),
@@ -110,10 +124,10 @@ function harness({
     "../tv/remoteMic": { getLgRemoteMic: () => undefined },
   };
   vm.runInNewContext(source, {
-    exports, window, require: name => {assert.ok(Object.hasOwn(deps,name),name);return deps[name]}, clearInterval: () => {},
+    exports, window, performance, AbortSignal, Event, require: name => {assert.ok(Object.hasOwn(deps,name),name);return deps[name]}, clearInterval: () => {},
   });
   return {
-    sessions, saved, callsToEnsureLive: () => callsToEnsureLive,
+    sessions, saved, sockets, callsToEnsureLive: () => callsToEnsureLive,
     render(changes) { Object.assign(config, changes); cursor = effects = 0; return exports.useLiveSession({ ...config }); },
     pageEvent(type, persisted = true) {
       const event = Object.assign(new Event(type), { persisted });
@@ -406,4 +420,51 @@ test("manual interrupt freezes the visible partial turn and opens a separate cap
   assert.equal(app.render().captionTurns.length, 3);
   await live.stop();
   assert.deepEqual(Array.from(app.saved.at(-1).item.turns, t => t.input), ["Hello", "Okay, I got it."]);
+});
+
+const freeGrant={token:"koolo-relay-v1."+"a".repeat(16)+"."+"b".repeat(32)+".0",model:"gemini-4-live",seconds:20,issuedAt:"",expiresAt:"",meteredVoice:true,paidContinuation:true,learningFeedback:true};
+const paidGrant={...freeGrant,token:["koolo-paid-relay-v1","f0-l1-vnone-a0","abc","def","0"].join("."),source:"paid",seconds:300};
+function settledLimit(app,balance){
+ const socket=app.sockets.at(-1);
+ socket.receive({kooloMeter:{type:"closing",reason:"limit"}});
+ socket.receive({kooloMeter:{type:"settled",usedSeconds:20,balance}});
+ app.sessions.at(-1).options.onTerminal({state:"stopped"});
+}
+test("verified free cutoff continues purchased time without ended UI or duplicated history, preserves mute and context",async()=>{
+ let requests=0;
+ const app=harness({key:"",requestPaidVoiceGrant:async scope=>{requests++;assert.equal(scope.learningFeedback,true);return paidGrant}});
+ const live=app.render({openingPrompt:"Initial greeting"});
+ await live.start(freeGrant);
+ const first=app.sessions[0],turn={input:"Hello",output:"Hi"};
+ first.options.onTranscriptTurn(turn,[turn]);first.micMuted=true;
+ settledLimit(app,{status:"ready",availableSeconds:0,reservedSeconds:0});
+ assert.equal(app.render().state,"connecting");assert.equal(requests,1);
+ await new Promise(setImmediate);
+ assert.equal(app.sessions.length,2);assert.equal(app.render().state,"listening");
+ assert.equal(app.sessions[1].options.openingPrompt,"");assert.match(app.sessions[1].options.system,/Hello/);
+ assert.equal(app.sessions[1].micMuted,true);
+ assert.equal(app.sockets[1].endpoint,"wss://koolo.app/api/voice/paid-relay");
+ assert.equal(app.render().paidVoice,true);assert.equal(app.render().captionTurns.length,1);
+ const next={input:"Continue",output:"Sure"};app.sessions[1].options.onTranscriptTurn(next,[next]);
+ assert.deepEqual(Array.from(app.render().turns,t=>t.input),["Hello","Continue"]);
+ settledLimit(app,{availableSeconds:0,reservedSeconds:0});
+ await new Promise(setImmediate);assert.equal(app.render().state,"ended");assert.equal(requests,1);
+});
+test("manual stop during continuation authorization prevents a new paid session",async()=>{
+ const pending=deferred();const app=harness({key:"",requestPaidVoiceGrant:()=>pending.promise});
+ const live=app.render();await live.start(freeGrant);
+ settledLimit(app,{status:"ready",availableSeconds:0,reservedSeconds:0});
+ assert.equal(app.render().state,"connecting");
+ await live.stop();pending.resolve(paidGrant);await new Promise(setImmediate);
+ assert.equal(app.sessions.length,1);assert.equal(app.render().state,"ended");
+});
+test("network loss, unsettled reservation, and ordinary visitor cannot trigger paid continuation",async()=>{
+ for(const scenario of ["network","unsettled","ordinary","free-remains"]){
+  let requests=0;const app=harness({key:"",requestPaidVoiceGrant:async()=>{requests++;return paidGrant}});
+  await app.render().start(scenario==="ordinary"?{...freeGrant,paidContinuation:undefined}:freeGrant);
+  if(scenario==="network")app.sessions[0].options.onTerminal({state:"error"});
+  else if(scenario==="unsettled"){app.sockets[0].receive({kooloMeter:{type:"closing",reason:"limit"}});app.sessions[0].options.onTerminal({state:"stopped"});}
+  else settledLimit(app,{status:"ready",availableSeconds:scenario==="free-remains"?1:0,reservedSeconds:0});
+  await new Promise(setImmediate);assert.equal(requests,0);assert.equal(app.sessions.length,1);
+ }
 });
