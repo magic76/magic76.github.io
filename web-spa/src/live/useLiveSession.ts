@@ -102,7 +102,7 @@ export function useLiveSession(config:Config){
   closingRef.current={session,done};
   return done;
  },[]);
- const guestModeRef=useRef(false),guestDeadlineRef=useRef(0),guestTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const guestModeRef=useRef(false),guestMeteredRef=useRef(false),guestDeadlineRef=useRef(0),guestTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [guestSecondsLeft,setGuestSecondsLeft]=useState(0);
  const [guestExpired,setGuestExpired]=useState(false),guestWrapUpSentRef=useRef(false);
  const guestConnectedAtRef=useRef(0),guestEndedReportedRef=useRef(false),guestConnectFailedReportedRef=useRef(false);
@@ -272,7 +272,7 @@ export function useLiveSession(config:Config){
    if(!isActive())return;
    timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
-   setReadingPhase("ready");guestModeRef.current=Boolean(grant);setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
+   setReadingPhase("ready");guestModeRef.current=Boolean(grant);guestMeteredRef.current=isMeteredVoiceToken(grant?.token);setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
    guestWrapUpSentRef.current=false;setGuestExpired(false);
    guestConnectedAtRef.current=0;guestEndedReportedRef.current=false;guestConnectFailedReportedRef.current=false;guestEffectiveReportedRef.current=false;
    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();friendReplyRescueSentRef.current=false;setFriendPhase("idle");
@@ -763,5 +763,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
