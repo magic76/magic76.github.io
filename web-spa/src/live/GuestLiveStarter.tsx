@@ -225,11 +225,11 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    }
   }finally{busy.current=false}
  }
- return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t("guestTrial.homeTitle")}>
+ return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}>
   {precall&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
    {phase!=="exhausted"&&phase!=="full"&&<><strong>{t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}</strong>
-    {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{meteredVoice?t("guestTrial.timeLeft")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(quotaLimit??0):t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
+    {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{meteredVoice?t("guestTrial.dailyTime")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(quotaLimit??0):t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
    {phase==="checking"&&<p role="status">{t("guestTrial.checking")}</p>}
    {phase==="ready"&&<><div ref={host} aria-label="Turnstile verification"/>
     <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p>

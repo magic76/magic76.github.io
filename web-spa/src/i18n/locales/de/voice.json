@@ -205,7 +205,7 @@
     "dailyLimit": "Deine kostenlosen Nachrichten sind für heute aufgebraucht.",
     "tooFast": "Du sendest zu schnell. Warte ein paar Sekunden und versuche es erneut.",
     "capacity": "Die kostenlose Textkapazität der Website ist heute ausgeschöpft. Dein persönliches Kontingent kann noch verfügbar sein. Komm morgen wieder.",
-    "memberUpgrade": "Kostenlos anmelden: täglich 50 Nachrichten und 5 Sprachsitzungen",
+    "memberUpgrade": "Kostenlos anmelden: täglich 50 Nachrichten und 5 Sprachminuten",
     "backend": "Der Server oder das Modell des Gratis-Chats konnte die Anfrage nicht bearbeiten. Es liegt nicht an der Sicherheitsprüfung. Bitte erneut versuchen.",
     "network": "Die Verbindung oder das Lesen der Antwort ist fehlgeschlagen. Prüfe das Netzwerk und versuche es erneut.",
     "badRequest": "Diese Textanfrage konnte nicht gesendet werden. Prüfe oder ändere deine Nachricht und versuche es erneut.",

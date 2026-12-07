@@ -205,7 +205,7 @@
     "dailyLimit": "Ya agotaste tus mensajes gratis de hoy.",
     "tooFast": "Estás enviando demasiado rápido. Espera unos segundos e inténtalo de nuevo.",
     "capacity": "Se ha alcanzado el límite de texto gratuito del sitio por hoy. Es posible que aún tengas cuota personal. Vuelve mañana.",
-    "memberUpgrade": "Regístrate gratis: 50 mensajes y 5 sesiones de voz al día",
+    "memberUpgrade": "Regístrate gratis: 50 mensajes y 5 minutos de voz al día",
     "backend": "El servidor o modelo del chat gratuito no pudo completar la solicitud. No es un fallo de verificación. Inténtalo de nuevo.",
     "network": "No se pudo conectar o leer la respuesta. Revisa tu conexión y reintenta.",
     "badRequest": "No se pudo enviar esta solicitud de texto. Revisa o edita el mensaje y prueba de nuevo.",

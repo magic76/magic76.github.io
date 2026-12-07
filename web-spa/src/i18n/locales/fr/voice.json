@@ -205,7 +205,7 @@
     "dailyLimit": "Vous avez utilisé tous vos messages gratuits aujourd’hui.",
     "tooFast": "Vous envoyez les messages trop vite. Attendez quelques secondes puis réessayez.",
     "capacity": "La capacité gratuite de texte du site est atteinte pour aujourd’hui. Votre quota personnel peut encore être disponible. Revenez demain.",
-    "memberUpgrade": "Inscription gratuite : 50 messages et 5 sessions vocales par jour",
+    "memberUpgrade": "Inscription gratuite : 50 messages et 5 minutes de voix par jour",
     "backend": "Le serveur ou modèle du chat gratuit n’a pas pu traiter la demande. Ce n’est pas un échec de vérification. Réessayez.",
     "network": "Connexion ou lecture de la réponse impossible. Vérifiez le réseau et réessayez.",
     "badRequest": "Cette demande de texte n’a pas pu être envoyée. Vérifiez ou modifiez le message et réessayez.",

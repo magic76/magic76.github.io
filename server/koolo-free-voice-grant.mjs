@@ -62,7 +62,8 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   // Account proof is consumed once even if subsequent provisioning fails.
   if(member){
    const claim=await db.prepare("INSERT OR IGNORE INTO crew_guest_ticket_claims(nonce,user_id,claimed_at) VALUES(?,?,?)").bind(member.nonce,member.userId,Math.floor(Date.now()/1000)).run();
-   if(claim.meta?.changes!==1)return exhausted();
+   // A replayed proof is not evidence that the daily time is consumed.
+   if(claim.meta?.changes!==1)return json({code:"TEMP_UNAVAILABLE"},429);
   }
   const recovery=await releaseUnclaimedFreeVoice({db,identity});
   if(recovery.status==="unavailable")return unavailable();

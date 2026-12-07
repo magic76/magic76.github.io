@@ -3,9 +3,9 @@
 import {freeQuotaDay} from "./free-quota.mjs";
 export const FREE_VOICE_GUEST_SECONDS=180;
 export const FREE_VOICE_MEMBER_SECONDS=300;
-// Single release gate shared by Pages and Guest Worker. Keep legacy clients
-// usable until the production canary and cross-client cutover are verified.
-export const FREE_VOICE_TIME_PUBLIC=false;
+// Public seconds-mode release gate shared by Pages and Guest Worker.
+// A rollback must deploy both targets; never expose both grant paths together.
+export const FREE_VOICE_TIME_PUBLIC=true;
 export const adminMeterSigner=env=>typeof env?.CREW_GUEST_TICKET_SECRET==="string"&&env.CREW_GUEST_TICKET_SECRET.length>=32?env.CREW_GUEST_TICKET_SECRET+":admin-metered-voice-v1":null;
 const CONNECT_WINDOW_MS=30000;
 const validTime=t=>Number.isSafeInteger(t)&&t>=0&&t<=8640000000000000-86400000;

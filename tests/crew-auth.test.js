@@ -331,7 +331,7 @@ test("signed account proof endpoint requires same-origin POST and an authenticat
 });
 
 
-test("authenticated session exposes member trial count but never leaks account or signing secrets",async()=>{
+test("rollback session exposes member trial count but never leaks account or signing secrets",async()=>{
  const {sessionInfo}=await lib();
  const db=new FakeDB(),uid="123e4567-e89b-42d3-a456-426614174004";
  const token="A".repeat(43);
@@ -345,7 +345,7 @@ test("authenticated session exposes member trial count but never leaks account o
  db.prepare=q=>q.includes("SELECT used,updated_at FROM crew_guest_usage")
   ?{bind:()=>({first:async()=>({used:3,updated_at:storedAt})})}:original(q);
  const env={...config(),CREW_AUTH_DB:db,CREW_GUEST_TICKET_SECRET:"private-guest-secret-never-returned-to-browser"};
- const res=await sessionInfo({request:req("/api/auth/session",{Cookie:"__Host-crew_session="+token}),env});
+ const res=await sessionInfo({request:req("/api/auth/session",{Cookie:"__Host-crew_session="+token}),env,publicEnabled:false});
  assert.equal(res.status,200);
  const data=await res.json();
  assert.equal(data.user.id,uid);
@@ -357,7 +357,7 @@ test("authenticated session exposes member trial count but never leaks account o
  const oldNow=Date.now;
  Date.now=()=>1000*(nextBoundary+1);
  try{
-  const reset=await sessionInfo({request:req("/api/auth/session",{Cookie:"__Host-crew_session="+token}),env});
+  const reset=await sessionInfo({request:req("/api/auth/session",{Cookie:"__Host-crew_session="+token}),env,publicEnabled:false});
   assert.deepEqual((await reset.json()).trial,{used:0,limit:5});
  }finally{Date.now=oldNow}
  assert.ok(!JSON.stringify(data).includes("private-guest-secret"));

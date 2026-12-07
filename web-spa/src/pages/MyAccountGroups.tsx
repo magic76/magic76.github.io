@@ -50,7 +50,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   return()=>{active=false;document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
  },[]);
  const detail=quota.meteredVoice
-  ?quota.remaining!==null?t("common:guestTrial.timeLeft")+" · "+formatVoiceTime(quota.remaining)+" / "+formatVoiceTime(quota.limit??0):t("common:guestTrial.checking")
+  ?session?.user?t("common:auth.signedIn"):session?.enabled?t("common:auth.choose"):undefined
   :session?.user
   ?session.trial?t("common:guestTrial.memberRemaining",{count:Math.max(0,session.trial.limit-session.trial.used),limit:session.trial.limit}):t("common:auth.signedIn")
   :session?.enabled?t("common:auth.choose"):undefined;
@@ -60,6 +60,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   <div className="koolo-account-list koolo-account-identity">
    <AccountRow to="/account" icon="profile" title={session?.user?.name||t("common:auth.account")} detail={detail}/>
   </div>
+  {quota.meteredVoice&&<div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={quota.remaining!==null?t("common:guestTrial.dailyTime")+" · "+formatVoiceTime(quota.remaining):t("common:guestTrial.checking")}/></div>}
   <section className="koolo-account-group"><h2>{label("content")}</h2><div className="koolo-account-list">
    {items.filter(item=>item.to!=="/settings").map(row)}
   </div></section>
@@ -69,6 +70,6 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
    <AccountRow to="/purchase-info" icon="book" title={internationalLearningCopy(i18n.resolvedLanguage||i18n.language)?.pricing??(/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language)?"服務與收費":"Services & pricing")}/>
   </div></section>
   {PAID_ACCOUNT_FEATURES_PUBLIC&&<section className="koolo-account-group"><h2>{label("payments")}</h2><div className="koolo-account-list"><PaidAccountRows/></div></section>}
-  <KooloAdminEntry>{!PAID_ACCOUNT_FEATURES_PUBLIC&&<PaidAccountRows/>}</KooloAdminEntry>
+  <KooloAdminEntry>{!PAID_ACCOUNT_FEATURES_PUBLIC&&(quota.meteredVoice?<AccountRow to="/me/orders" icon="history" title={label("orders")}/>:<PaidAccountRows/>)}</KooloAdminEntry>
  </>;
 }

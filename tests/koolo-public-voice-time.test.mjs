@@ -4,9 +4,9 @@ import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {bindMeteredGroup} from "../server/koolo-metered-relay.mjs";
 import {issueFreeVoiceGrant,publicFreeVoiceSocket} from "../server/koolo-free-voice-grant.mjs";
-import {adminMeterSigner,claimFreeVoiceRelay,reserveFreeVoice,activateFreeVoice,settleFreeVoice,freeVoiceBalance,releaseUnclaimedFreeVoice} from "../server/free-voice-meter.mjs";
+import {FREE_VOICE_TIME_PUBLIC,adminMeterSigner,claimFreeVoiceRelay,reserveFreeVoice,activateFreeVoice,settleFreeVoice,freeVoiceBalance,releaseUnclaimedFreeVoice} from "../server/free-voice-meter.mjs";
 import {createGuestTicket} from "../server/crew-guest-ticket.mjs";
-import {memberTicket,fingerprint,guestVoiceTools,GUEST_AUXILIARY_TOOLS} from "../functions/api/guest/token.js";
+import {memberTicket,fingerprint,guestVoiceTools,GUEST_AUXILIARY_TOOLS,onRequestGet,onRequestPost} from "../functions/api/guest/token.js";
 import {makeMeteredSocketFactory} from "../web-spa/src/lib/meteredGuestSocket.mjs";
 const uid="11111111-1111-4111-8111-111111111111",identity="member:"+uid,origin="https://koolo.app";
 const now=Date.parse("2026-12-07T02:00:00Z");
@@ -46,7 +46,9 @@ test("canary requires a distinct server-authorized admin proof; grant cannot be 
   assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
   assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
   assert.equal((await redeem(upgrade(raw))).status,409);assert.equal(mints,2);
-  assert.equal((await f.issue({meteredVoice:true,meteredAdmin:true,authTicket:admin})).status,429);
+  const replay=await f.issue({meteredVoice:true,meteredAdmin:true,authTicket:admin});
+  assert.equal(replay.status,429);
+  assert.equal((await replay.json()).code,"TEMP_UNAVAILABLE","replayed account proof must not be presented as consumed time");
  }finally{Date.now=old;f.sql.close()}
 });
 test("public policy uses 180 guest seconds and 300 member seconds; abandoned grants recover without restoring claimed windows",async()=>{
@@ -133,4 +135,54 @@ test("browser adapter multiplexes two existing Gemini consumers and refreshes on
  a.close();assert.deepEqual(sockets[0].sent.at(-1),{channel:0,close:true});
  sockets[0].receive({kooloMeter:{type:"settled",usedSeconds:8}});sockets[0].close();assert.equal(refreshes,1);
  assert.equal(a.readyState,3);assert.equal(b.readyState,3);
+});
+
+test("production default Worker advertises seconds and rejects obsolete direct clients without minting any Gemini token",async()=>{
+ assert.equal(FREE_VOICE_TIME_PUBLIC,true);
+ const f=setup(),oldFetch=globalThis.fetch,oldNow=Date.now;Date.now=()=>now;
+ const worker=(await import("../workers/guest-trial/worker.mjs")).default;
+ const env={...f.env,GUEST_ACCOUNT_METER_ENABLED:"1",GUEST_REQUIRE_SIGNIN:"0",GEMINI_GUEST_API_KEY:"offline-provider-key-for-testing",GUEST_TURNSTILE_SITE_KEY:"offline-site-key"};
+ const request=(body,host="https://p.koolo.app",route="token")=>new Request(host+"/api/guest/"+route,{method:body?"POST":"GET",headers:{Origin:origin,"cf-connecting-ip":"203.0.113.1","user-agent":"Test Browser","content-type":"application/json"},...(body?{body:JSON.stringify({challengeToken:"test-challenge-value",...body})}:{})});
+ let captcha=0;
+ globalThis.fetch=async url=>{assert.match(String(url),/siteverify/,"only Turnstile may run during grant issuance");captcha++;return Response.json({success:true,hostname:"koolo.app",action:"crew-guest-trial"})};
+ try{
+  const get=await worker.fetch(request(),env);assert.equal(get.status,200);
+  assert.equal(get.headers.get("access-control-allow-origin"),origin);
+  const config=await get.json();assert.equal(config.meteredVoice,true);assert.equal(config.voiceTime.availableSeconds,180);assert.equal(config.trial,undefined);
+  const old=await worker.fetch(request({}),env);assert.equal(old.status,409);assert.equal((await old.json()).code,"VOICE_UPGRADE_REQUIRED");
+  const guest=await worker.fetch(request({meteredVoice:true}),env);assert.equal(guest.status,200);
+  const grant=await guest.json();assert.equal(grant.seconds,180);assert.match(grant.token,/^koolo-relay-v1\./);
+  assert.equal((await (await worker.fetch(request(),env)).json()).voiceTime.reservedSeconds,180);
+  const ticket=await createGuestTicket(uid,env.CREW_GUEST_TICKET_SECRET);
+  const member=await worker.fetch(request({meteredVoice:true,authTicket:ticket}),env);assert.equal(member.status,200);assert.equal((await member.json()).seconds,300);
+  const legacyDiscussion=await worker.fetch(request({},"https://p.koolo.app","discussion"),env);assert.equal(legacyDiscussion.status,409);
+  // The same Pages handler cannot be used to obtain a legacy credential.
+  assert.equal((await onRequestPost({request:request({},"https://koolo.app"),env})).status,409);
+  assert.equal((await (await onRequestGet({request:request(undefined,"https://koolo.app"),env})).json()).meteredVoice,true);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0);
+  assert.equal(captcha,5);
+ }finally{globalThis.fetch=oldFetch;Date.now=oldNow;f.sql.close()}
+});
+
+test("shared capacity, personal exhaustion, and an unsettled reservation have distinct admission errors",async()=>{
+ const f=setup(),old=Date.now;let time=now;Date.now=()=>time;
+ try{
+  const hash=await fingerprint("203.0.113.1","Test Browser",f.env.GUEST_TURNSTILE_SECRET),g="guest:"+hash;
+  const issue=()=>f.issue({meteredVoice:true},true,{scopes:{}});
+  f.sql.prepare("INSERT INTO crew_guest_voice_daily(day,used) VALUES(?,?)").run("2026-12-07",1000);
+  const full=await issue();
+  assert.equal(full.status,429);assert.equal((await full.json()).code,"DAILY_LIMIT");
+  assert.equal((await freeVoiceBalance({db:f.db,identity:g,timestamp:time})).availableSeconds,180);
+  f.sql.prepare("UPDATE crew_guest_voice_daily SET used=0").run();
+  const reserved=await reserveFreeVoice({db:f.db,identity:g,timestamp:time});
+  assert.equal(reserved.status,"reserved");
+  const busy=await issue();
+  assert.equal(busy.status,503);assert.equal((await busy.json()).code,"TEMP_UNAVAILABLE");
+  assert.equal((await activateFreeVoice({db:f.db,identity:g,id:reserved.session.id,timestamp:time})).status,"active");
+  time+=180000;
+  assert.equal((await settleFreeVoice({db:f.db,identity:g,id:reserved.session.id,reason:"expired",timestamp:time})).status,"settled");
+  const empty=await issue();
+  assert.equal(empty.status,429);assert.equal((await empty.json()).code,"ALREADY_USED");
+  assert.equal((await freeVoiceBalance({db:f.db,identity:g,timestamp:time})).availableSeconds,0);
+ }finally{Date.now=old;f.sql.close()}
 });

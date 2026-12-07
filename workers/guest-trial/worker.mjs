@@ -5,18 +5,20 @@ import {onTextRequest,issueDiscussionTextSession} from "./text-chat.mjs";
 import {pollVideoTtsQueue,videoTtsResult} from "./video-tts.mjs";
 import {adminFreeSocket} from "../../server/koolo-admin-metered-voice.mjs";
 import {publicFreeVoiceSocket} from "../../server/koolo-free-voice-grant.mjs";
+import {FREE_VOICE_TIME_PUBLIC} from "../../server/free-voice-meter.mjs";
 const ORIGIN="https://www.3sssi.com", NEW_ORIGIN="https://koolo.app", HOSTS=new Set(["crew-guest-trial.shanliyoung.workers.dev","p.koolo.app"]), PATH="/api/guest/token", TEXT_PATH="/api/guest/text", DISCUSSION_PATH="/api/guest/discussion";
 function response(body,status=200,origin){
  const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
  if(origin){headers["access-control-allow-origin"]=origin;headers["vary"]="Origin"}
  return new Response(JSON.stringify(body),{status,headers});
 }
-export default {
+// Explicit server-side mode injection preserves rollback regression coverage.
+export function createGuestTrialWorker(publicEnabled=FREE_VOICE_TIME_PUBLIC){return {
  async fetch(request,env,ctx){
   const url=new URL(request.url);
   if(url.protocol!=="https:"||!HOSTS.has(url.hostname))return response({error:"Not found"},404);
   if(url.pathname==="/api/guest/voice-relay"){
-   return publicFreeVoiceSocket({request,env:{...env,GUEST_TURNSTILE_SECRET:env.GUEST_TURNSTILE_SECRET||env.TURNSTILE_SECRET_KEY},ctx,
+   return publicFreeVoiceSocket({request,publicEnabled,env:{...env,GUEST_TURNSTILE_SECRET:env.GUEST_TURNSTILE_SECRET||env.TURNSTILE_SECRET_KEY},ctx,
     deps:{fingerprint,selectGuestGeminiKey,mintToken,mintTeacherAuxiliary,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS}});
   }
   // Separate admin-only upgrade; ordinary guest tickets cannot authorize it.
@@ -46,8 +48,8 @@ export default {
   const result=url.pathname===TEXT_PATH
    ?await onTextRequest(internal,bindings,{verifyCaptcha,selectGuestGeminiKey})
    :request.method==="GET"
-    ?await onRequestGet({request:internal,env:bindings})
-    :await onRequestPost({request:internal,env:bindings,...(url.pathname===DISCUSSION_PATH?{discussion:true,issueTextSession:member=>issueDiscussionTextSession(internal,bindings,member)}:{})});
+    ?await onRequestGet({request:internal,env:bindings,publicEnabled})
+    :await onRequestPost({request:internal,env:bindings,publicEnabled,...(url.pathname===DISCUSSION_PATH?{discussion:true,issueTextSession:member=>issueDiscussionTextSession(internal,bindings,member)}:{})});
   const headers=new Headers(result.headers);
   headers.set("access-control-allow-origin",origin);
   headers.set("vary","Origin");
@@ -59,4 +61,5 @@ export default {
   try{await pollVideoTtsQueue(env,{pickKey:selectGuestGeminiKey})}
   catch{console.warn("crew_video_tts_poll_unavailable")}
  }
-};
+};}
+export default createGuestTrialWorker();

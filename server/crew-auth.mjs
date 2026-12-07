@@ -157,7 +157,7 @@ export async function callbackHandler({request,env},provider){
   return new Response(null,{status:302,headers:h});
  }catch{return failStage(bounce,provider,stage)}
 }
-export async function sessionInfo({request,env}){
+export async function sessionInfo({request,env,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
  if(!validHost(request))return json({error:"Not found"},404);
  const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github"))};
  if(!env?.CREW_AUTH_DB||(!providers.google&&!providers.github))return json({enabled:false,providers:{google:false,github:false},user:null});
@@ -193,7 +193,7 @@ export async function sessionInfo({request,env}){
   }catch{/* No quota schema yet; do not invent a balance. */}
  }
  let freeVoiceTime=null;
- if(FREE_VOICE_TIME_PUBLIC&&user){
+ if(publicEnabled&&user){
   const value=await freeVoiceRolloutBalance({db:env.CREW_AUTH_DB,identity:"member:"+user.id});
   if(value.status==="ready")freeVoiceTime=value;
  }

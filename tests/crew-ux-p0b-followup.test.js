@@ -12,7 +12,13 @@ test("DAILY_LIMIT means shared capacity full, not personal consumption",()=>{
  assert.match(src,/resolveGuestVoiceAccess\(config,account,true\)/);
  assert.match(src,/if\(access.phase==="exhausted"\)\{trackUsageEvent\("guest_trial_diagnostic","guest_quota_exhausted"\);setPhase\("exhausted"\);return\}/);
  const render=src.slice(src.indexOf('return <div className="notice guest-live-entry"'));
- assert.match(render,/aria-label=\{phase==="full"\?t\("guestTrial.limit"\):phase==="exhausted"\?t\("guestTrial.usedUpTitle"\):t\("guestTrial.homeTitle"\)\}/);
+ assert.match(render,/aria-label=\{phase==="full"\?t\("guestTrial.limit"\):phase==="exhausted"\?t\("guestTrial.usedUpTitle"\):t\(meteredVoice\?"guestTrial.title":"guestTrial.homeTitle"\)\}/);
+// Both quota modes must use the same distinct capacity/exhaustion notices.
+ assert.match(render,/dailyQuota=\{dailyQuota\} limit=\{meteredVoice\?null:quotaLimit\}/);
+ const discussion=read("web-spa/src/labs/GuestDiscussionStarter.tsx");
+ assert.match(discussion,/data\.code==="ALREADY_USED"\)\{setPhase\("exhausted"\);setRemaining\(0\)\}/);
+ assert.match(discussion,/data\.code==="DAILY_LIMIT"\)setPhase\("full"\)/);
+ assert.match(discussion,/dailyQuota limit=\{meteredVoice\?null:limit\}/);
  assert.match(render,/phase!=="exhausted"&&phase!=="full"&&<>/);
  const notice=read("web-spa/src/live/GuestVoiceLimitNotice.tsx");
  const full=notice.match(/phase==="full"\?<p role="status">\{t\("guestTrial.limit"\)\}<\/p>/);

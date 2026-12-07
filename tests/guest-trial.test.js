@@ -6,9 +6,10 @@ const {webcrypto}=require("node:crypto");
 globalThis.crypto ||= webcrypto;
 const root=path.resolve(__dirname,"..");
 const source=fs.readFileSync(path.join(root,"functions/api/guest/token.js"),"utf8");
-const backend=import("../functions/api/guest/token.js");
+// Preserve all legacy direct-grant/rollback tests, with an explicit server-only mode.
+const backend=import("../functions/api/guest/token.js").then(m=>({...m,onRequestGet:ctx=>m.onRequestGet({...ctx,publicEnabled:false}),onRequestPost:ctx=>m.onRequestPost({...ctx,publicEnabled:false})}));
 const transport=require("../crew-live.js");
-async function loadStandaloneWorker(){return (await import("../workers/guest-trial/worker.mjs")).default;}
+async function loadStandaloneWorker(){return (await import("../workers/guest-trial/worker.mjs")).createGuestTrialWorker(false);}
 
 function fakeDb(){
  const claims=new Map(),quotas=new Map();
@@ -725,15 +726,21 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
 });
 
 
-test("five-minute free-trial offer is localized without changing lesson practice duration",()=>{
+test("daily 3/5-minute offer is localized without changing lesson practice duration",()=>{
  const locales=JSON.parse(fs.readFileSync(path.join(root,"config/ui-locales.json"),"utf8")).locales.map(x=>x.code);
- const markers={"zh-CN":/5\s*分钟/,"zh-TW":/5 分鐘/,"en":/(?:five[- ]minute|5 minutes?)/i,"ja":/5分/,"es":/(?:cinco|5) minutos/i,"pt-BR":/(?:cinco|5) minutos/i,"id":/(?:lima|5) menit/i,"fr":/(?:cinq|5) minutes/i,"de":/(?:fünf|5) Minuten/i,"ko":/5분/,"vi":/(?:năm|5) phút/i,"th":/(?:ห้า|5)\s*นาที/};
+ const markers={"zh-CN":/分钟/,"zh-TW":/分鐘/,"en":/minute/i,"ja":/分/,"es":/minuto/i,"pt-BR":/minuto/i,"id":/menit/i,"fr":/minute/i,"de":/minuten/i,"ko":/분/,"vi":/phút/i,"th":/นาที/};
  for(const locale of locales){
   const common=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"common.json"),"utf8"));
   const home=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"home.json"),"utf8"));
-  for(const key of ["signInToTry","completeTitle","description","homeTitle","onboardingCTA","settingsCta"])
-   assert.match(common.guestTrial[key],markers[locale],locale+":"+key);
-  assert.match(home.world.chatSubtitle,markers[locale],locale+":chatSubtitle");
+  const voice=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"voice.json"),"utf8"));
+  const g=common.guestTrial;
+  for(const key of ["description","homeDesc"]){assert.match(g[key],/3/);assert.match(g[key],/5/);assert.match(g[key],markers[locale],locale+":"+key)}
+  assert.match(g.signInToTry,/5/);assert.match(g.signInToTry,markers[locale]);
+  assert.match(g.onboardingCTA,/3/);assert.match(g.onboardingCTA,markers[locale]);
+  assert.match(home.world.chatSubtitle,/3/);assert.match(home.world.chatSubtitle,markers[locale]);
+  assert.match(g.dailyReset,/00|0時/);assert.ok(g.dailyTime.trim());
+  assert.match(g.completeTitle,/\{\{name\}\}/);assert.doesNotMatch(g.completeTitle,/5/);
+  assert.match(voice.guestText.memberUpgrade,/50/);assert.match(voice.guestText.memberUpgrade,/5/);assert.match(voice.guestText.memberUpgrade,markers[locale]);
  }
  const generator=fs.readFileSync(path.join(root,"scripts/generate-seo.mjs"),"utf8");
  const zhHome=fs.readFileSync(path.join(root,"index.html"),"utf8");

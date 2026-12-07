@@ -21,7 +21,7 @@ async function loadQuota():Promise<GuestTrialQuota>{
  if(!config.enabled)return {...EMPTY,resolved:true};
  let account:AccountSession|undefined;
  if(config.memberMetering||config.signinRequired){
-  try{account=await fetchAccountSession()}catch{/* Unverified account never supplies a member quota. */}
+  try{account=await fetchAccountSession()}catch{if(config.meteredVoice)return {...EMPTY,resolved:true,meteredVoice:true};/* Unverified account never supplies a member quota. */}
  }
  const access=resolveGuestVoiceAccess(config,account,true);
  const memberTextLimit=access.member&&config.dailyQuota&&account?.textTrial?.limit===50?account.textTrial.limit:null;
