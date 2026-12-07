@@ -4,15 +4,17 @@ const fs=require("node:fs");
 const path=require("node:path");
 const read=name=>fs.readFileSync(path.resolve(__dirname,"../web-spa/src/games",name),"utf8");
 
-test("court and news share a compact cast strip and local semantic vector icons",()=>{
- const ui=read("RoleScene.tsx"),icons=read("SceneRoleIcon.tsx"),css=read("roleScene.css");
+test("court and news share a compact cast strip with real friend portraits and accessible role labels",()=>{
+ const ui=read("RoleScene.tsx"),css=read("roleScene.css");
  for(const page of ["CrazyCourtPage.tsx","NonsenseLiveNewsPage.tsx"]){
   assert.match(read(page),/crew-play-page role-scene-page/);
  }
- assert.match(ui,/<SceneRoleIcon game=\{game\} index=\{index\}/);
+ assert.match(ui,/<FriendAvatar friend=\{cast\[index\]\} className="role-scene-avatar" decorative/);
+ assert.match(ui,/\["zoe","noah"\]:\["noah","max","zoe"\]/);
+ assert.match(ui,/cast\[index\]\?\.voice\?\?role\.voice/);
+ assert.match(ui,/<small>\{role.name\}<\/small>/);
  assert.doesNotMatch(ui,/◉|◆|▲|L\("角色","Cast"\)/);
- assert.match(icons,/<svg[^>]*aria-hidden="true"/);
- assert.match(icons,/game==="crazy-court"/);
+ assert.match(css,/\.role-scene-actor\.is-speaking \.role-scene-avatar\{outline:3px/);
  assert.match(css,/\.role-scene-actor\{[^}]*display:flex/);
  assert.match(css,/\.role-scene-lines\{flex:1 1 auto;min-height:112px;overflow:auto/);
  assert.match(css,/\.role-scene--stage\{[^}]*100dvh/);
@@ -42,4 +44,13 @@ test("court and news use the page width without a redundant outer card at any vi
  assert.match(css,/\.role-scene-page:has\(\.role-scene--stage\) \.crew-play-game-header\{[^}]*margin:0 0 4px;/);
  assert.match(css,/\.role-scene-preview\{[^}]*background:/);
  assert.match(css,/\.role-scene-lines\{[^}]*overflow:auto/);
+});
+
+test("role scene follows website theme for readable setup and stage surfaces",()=>{
+ const css=read("roleScene.css");
+ assert.doesNotMatch(css,/color-scheme:dark|color:#(?:f6f5fa|c0c1cc|d5d5df)|background:#(?:252731|0c0e13)/);
+ for(const selector of [".role-scene-setup label",".role-scene-preview",".role-scene-lines",".role-scene-language"]){
+  const rule=css.split(selector+"{")[1]?.split("}")[0];assert.ok(rule&&/var\(--(?:text|surface|muted)\)/.test(rule),selector);
+ }
+ assert.match(css,/\.role-scene \.role-scene-primary\{[^}]*color:#fff/);
 });
