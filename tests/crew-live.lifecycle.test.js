@@ -2018,3 +2018,64 @@ test("canonical voice exchange requires server microphone transcription and comp
     complete();assert.equal(exchanges,1,"no stale microphone source");
   }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+
+test("mobile background stops capture, playback and socket rather than leaving a one-way call",async()=>{
+  resetSockets();
+  const {deps,track}=makeDeps([]),doc=new EventTarget(),win=new EventTarget(),terminals=[];
+  doc.hidden=false;
+  const session=new CrewLive.Session({models:["m1"],deps:{...deps,lifecycleDocument:doc,lifecycleWindow:win,mobileLifecycle:true},onTerminal:info=>terminals.push(info)});
+  const starting=session.start();
+  const socket=await waitForSocket(0);
+  socket.open();socket.message({setupComplete:{}});await starting;
+  doc.hidden=true;doc.dispatchEvent(new Event("visibilitychange"));
+  await wait();
+  assert.equal(track.stopped,true);
+  assert.equal(session.running,false);
+  assert.equal(session.inputContext,null);
+  assert.equal(session.outputContext,null);
+  assert.deepEqual(socket.clientClose,{code:1000,reason:"background-hidden"});
+  assert.equal(terminals.length,1);
+  assert.equal(terminals[0].status,"background-hidden");
+  doc.hidden=false;doc.dispatchEvent(new Event("visibilitychange"));win.dispatchEvent(new Event("focus"));
+  assert.equal(MockWebSocket.instances.length,1,"returning never reopens the microphone");
+});
+
+test("desktop focus changes retain healthy capture; suspended context resumes without a new socket",async()=>{
+  resetSockets();
+  const {deps,track}=makeDeps([]),doc=new EventTarget(),win=new EventTarget();
+  doc.hidden=false;let time=1000,resumes=0;
+  const session=new CrewLive.Session({models:["m1"],deps:{...deps,now:()=>time,lifecycleDocument:doc,lifecycleWindow:win,mobileLifecycle:false}});
+  const starting=session.start();
+  const socket=await waitForSocket(0);
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const ctx=session.inputContext;ctx.state="running";ctx.resume=async()=>{resumes++;ctx.state="running"};
+  doc.hidden=true;doc.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(session.running,true);
+  assert.equal(track.stopped,false);
+  ctx.state="suspended";time=2000;
+  win.dispatchEvent(new Event("focus"));await wait();
+  assert.equal(resumes,1);
+  session._handleMicFrame(new Float32Array(320),16000,0);
+  time=5000;win.dispatchEvent(new Event("focus"));
+  assert.equal(session.running,true);
+  assert.equal(MockWebSocket.instances.length,1);
+  await session.stop();
+});
+
+test("desktop stalled PCM fails closed even with a live socket and running AudioContext",async()=>{
+  resetSockets();
+  const {deps,track}=makeDeps([]),doc=new EventTarget(),win=new EventTarget(),terminals=[];
+  doc.hidden=false;let time=1000;
+  const session=new CrewLive.Session({models:["m1"],deps:{...deps,now:()=>time,lifecycleDocument:doc,lifecycleWindow:win,mobileLifecycle:false},onTerminal:info=>terminals.push(info)});
+  const starting=session.start();const socket=await waitForSocket(0);
+  socket.open();socket.message({setupComplete:{}});await starting;
+  session.inputContext.state="running";
+  time=5500;win.dispatchEvent(new Event("focus"));
+  assert.equal(session.running,true);
+  time=11500;win.dispatchEvent(new Event("focus"));await wait();
+  assert.equal(track.stopped,true);
+  assert.equal(session.running,false);
+  assert.equal(terminals[0].state,"error");
+  assert.match(terminals[0].status,/麥克風收音中斷/);
+});
