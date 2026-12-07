@@ -96,13 +96,14 @@ test("read-only wallet foundation includes shared orders and an idempotent signe
  assert.doesNotMatch(handler,/onRequestPost|onRequestPut|onRequestDelete/);
  const page=read("web-spa/src/pages/VoiceCreditsPage.tsx");
  assert.match(page,/topupsEnabled|尚未開放/);
- assert.doesNotMatch(page,/\/api\/voice\/checkout|onClick=.*topup/);
+ assert.doesNotMatch(page,/onClick=.*topup/);
+ assert.equal((page.match(/href="\/api\/voice\/checkout"/g)||[]).length,1);
  assert.match(read("web-spa/src/App.tsx"),/path="\/me\/voice-credits"/);
  assert.match(read("web-spa/src/pages/MyAccountGroups.tsx"),/to="\/me\/voice-credits"/);
 });
 
 
-test("admin purchase preview is gated by account and admin display access, and cannot initiate payment",()=>{
+test("admin acceptance checkout is gated by account and admin display access; public wallet stays read-only",()=>{
  const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
  const page=read("web-spa/src/pages/VoiceCreditsPage.tsx");
  assert.match(page,/useState\(false\),\[showLab/);
@@ -114,9 +115,15 @@ test("admin purchase preview is gated by account and admin display access, and c
  const preview=page.slice(start,end);
  assert.match(preview,/5 分鐘/);assert.match(preview,/NT\$10/);
  assert.match(preview,/NT\$99／50 分鐘/);
- assert.match(preview,/<button type="button" className="btn" disabled aria-describedby="voice-purchase-pending">/);
- assert.match(preview,/不會建立訂單或扣款/);
- assert.doesNotMatch(preview,/onClick|<form|href=|fetch\(/);
+ assert.match(preview,/<a className="btn" href="\/api\/voice\/checkout">/);
+ assert.match(preview,/真實付款/);
+ assert.doesNotMatch(preview,/onClick|<form|fetch\(/);
+ assert.equal(page.indexOf('href="/api/voice/checkout"'),start+preview.indexOf('href="/api/voice/checkout"'));
+ const route=read("functions/api/voice/checkout.js");
+ assert.match(route,/onRequestGet=ctx=>voiceAcceptancePage\(\{\.\.\.ctx,verifyAdmin:verifyAccess\}\)/);
+ assert.match(route,/onRequestPost=ctx=>voiceAcceptancePost\(\{\.\.\.ctx,verifyAdmin:verifyAccess\}\)/);
+ assert.match(read("functions/api/voice/newebpay-notify.js"),/voiceAcceptanceNotify as onRequestPost/);
+ assert.match(read("functions/api/voice/newebpay-return.js"),/voiceAcceptanceReturn as onRequestPost/);
  assert.match(read("server/koolo-newebpay-orders.mjs"),/id:"voice-5min-admin-test-v1"[^\n]*amountTwd:10,creditSeconds:300/);
  assert.match(read("server/koolo-voice-credits.mjs"),/topupsEnabled:false,paidVoiceEnabled:false/);
 });
