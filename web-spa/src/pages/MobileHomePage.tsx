@@ -18,7 +18,7 @@ import {captureZoePortrait} from "../friends/zoePortraitTransition";
 import zoePhoto from "../../../assets/friends/crew_friend_zoe.webp";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {useHomeTeacher} from "./useHomeTeacher";
-import oliviaPhoto from "../../../assets/teacher/teacher-olivia.jpg";
+import oliviaPhoto from "../../../assets/teacher/teacher-olivia.webp";
 import "./mobileHome.css";
 import "./mobileHomeHeroV3.css";
 import "./mobileHomeEffects.css";

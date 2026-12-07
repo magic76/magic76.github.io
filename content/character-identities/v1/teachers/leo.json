@@ -8,9 +8,9 @@
   "state": "canonical_master_bound_not_trained",
   "source": {
     "repository": "magic76/magic76.github.io",
-    "path": "assets/teacher/teacher-leo.jpg",
-    "gitBlobSha": "c69577d00dd9269d50e5a700a8a8b699a12dd764",
-    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-leo.jpg",
+    "path": "assets/teacher/teacher-leo.webp",
+    "gitBlobSha": "c7f4f42f543a1ca358ec8005509bf05d705a180d",
+    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-leo.webp",
     "androidRepository": "magic76/crew-teacher",
     "androidPath": "app/src/main/res/drawable-nodpi/teacher_leo_photo.jpg",
     "identityAuthority": "canonical master portrait, NOT previously generated scenes",
@@ -36,7 +36,7 @@
   "referenceSet": {
     "master": {
       "status": "canonical_verified",
-      "sourcePath": "assets/teacher/teacher-leo.jpg"
+      "sourcePath": "assets/teacher/teacher-leo.webp"
     },
     "threeQuarter": {
       "status": "needs_human_review"

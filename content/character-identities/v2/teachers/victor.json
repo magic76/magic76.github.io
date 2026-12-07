@@ -8,9 +8,9 @@
   "state": "canonical_master_bound_not_trained",
   "source": {
     "repository": "magic76/magic76.github.io",
-    "path": "assets/teacher/teacher-victor.jpg",
-    "gitBlobSha": "21fcfc439c4ec7fc2d6c9b3bc1215ae4649a3c75",
-    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-victor.jpg",
+    "path": "assets/teacher/teacher-victor.webp",
+    "gitBlobSha": "140584d241bac59b87ebd4795de8c6b639ec3546",
+    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-victor.webp",
     "androidRepository": "magic76/crew-teacher",
     "androidPath": "app/src/main/res/drawable-nodpi/teacher_victor_photo.jpg",
     "identityAuthority": "canonical master portrait, NOT previously generated scenes",
@@ -48,7 +48,7 @@
   "referenceSet": {
     "master": {
       "status": "canonical_verified",
-      "sourcePath": "assets/teacher/teacher-victor.jpg"
+      "sourcePath": "assets/teacher/teacher-victor.webp"
     },
     "threeQuarter": {
       "status": "needs_human_review"

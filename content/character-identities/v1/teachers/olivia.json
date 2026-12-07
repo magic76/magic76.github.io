@@ -8,9 +8,9 @@
   "state": "canonical_master_bound_not_trained",
   "source": {
     "repository": "magic76/magic76.github.io",
-    "path": "assets/teacher/teacher-olivia.jpg",
-    "gitBlobSha": "2ea15a916bfa880f9f02c3fc4b48107a5bc4adc4",
-    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-olivia.jpg",
+    "path": "assets/teacher/teacher-olivia.webp",
+    "gitBlobSha": "d256d04de1d429e4148ce1d0fb72c337deed959c",
+    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-olivia.webp",
     "androidRepository": "magic76/crew-teacher",
     "androidPath": "app/src/main/res/drawable-nodpi/teacher_olivia_photo.jpg",
     "identityAuthority": "canonical master portrait, NOT previously generated scenes",
@@ -36,7 +36,7 @@
   "referenceSet": {
     "master": {
       "status": "canonical_verified",
-      "sourcePath": "assets/teacher/teacher-olivia.jpg"
+      "sourcePath": "assets/teacher/teacher-olivia.webp"
     },
     "threeQuarter": {
       "status": "needs_human_review"

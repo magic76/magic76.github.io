@@ -6,7 +6,7 @@ test("Crew Teacher Web carries all 16 Android 1.9.30 tutors with photographic po
  const roster="emma alex james mia sophie lina oliver victor aria ruby leo nora kai olivia ethan chloe".split(" ");
  assert.equal((src.match(/categoryId:/g)||[]).length,roster.length+1);
  for(const id of roster){assert.match(src,new RegExp('id:"'+id+'"'));assert.match(src,new RegExp('teacher-'+id+'\\.(?:webp|jpg)'));}
- for(const id of roster.slice(6)){assert.ok(fs.existsSync(path.join(root,"assets/teacher/teacher-"+id+".jpg")),id+" photo missing")}
+ for(const id of roster){assert.ok(fs.existsSync(path.join(root,"assets/teacher/teacher-"+id+".webp")),id+" photo missing")}
  assert.match(src,/SIGNATURE TEACHING STRATEGY/);
 });
 test("Tutor picker has filters, portrait gallery, role style, preview and grounded history",()=>{

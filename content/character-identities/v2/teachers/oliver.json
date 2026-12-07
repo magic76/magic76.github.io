@@ -8,9 +8,9 @@
   "state": "canonical_master_bound_not_trained",
   "source": {
     "repository": "magic76/magic76.github.io",
-    "path": "assets/teacher/teacher-oliver.jpg",
-    "gitBlobSha": "9e516ee1b56a8a23f3b6189d1dbd25115054f68f",
-    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-oliver.jpg",
+    "path": "assets/teacher/teacher-oliver.webp",
+    "gitBlobSha": "3694408b6d2157355cd5501c3db6f7185e872c6d",
+    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-oliver.webp",
     "androidRepository": "magic76/crew-teacher",
     "androidPath": "app/src/main/res/drawable-nodpi/teacher_oliver_photo.jpg",
     "identityAuthority": "canonical master portrait, NOT previously generated scenes",
@@ -48,7 +48,7 @@
   "referenceSet": {
     "master": {
       "status": "canonical_verified",
-      "sourcePath": "assets/teacher/teacher-oliver.jpg"
+      "sourcePath": "assets/teacher/teacher-oliver.webp"
     },
     "threeQuarter": {
       "status": "needs_human_review"

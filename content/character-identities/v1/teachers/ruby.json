@@ -8,9 +8,9 @@
   "state": "canonical_master_bound_not_trained",
   "source": {
     "repository": "magic76/magic76.github.io",
-    "path": "assets/teacher/teacher-ruby.jpg",
-    "gitBlobSha": "7705b98b5dca24d06fc468b0cae2fd990061c6ad",
-    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-ruby.jpg",
+    "path": "assets/teacher/teacher-ruby.webp",
+    "gitBlobSha": "31dd83a00c441a69e19800ded651bb2c74285785",
+    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-ruby.webp",
     "androidRepository": "magic76/crew-teacher",
     "androidPath": "app/src/main/res/drawable-nodpi/teacher_ruby_photo.jpg",
     "identityAuthority": "canonical master portrait, NOT previously generated scenes",
@@ -36,7 +36,7 @@
   "referenceSet": {
     "master": {
       "status": "canonical_verified",
-      "sourcePath": "assets/teacher/teacher-ruby.jpg"
+      "sourcePath": "assets/teacher/teacher-ruby.webp"
     },
     "threeQuarter": {
       "status": "needs_human_review"
