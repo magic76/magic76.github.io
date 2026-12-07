@@ -34,9 +34,9 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false}:{ex
   <p>{failed?t("guestTrial.interruptedBody"):t("guestTrial.completeBody")}</p>
   <div className="guest-trial-finish-actions" aria-label={t("guestTrial.freeNextTitle")}>
    {metered&&onRetry&&<button type="button" className="btn" onClick={onRetry}>{t("guestTrial.start")}</button>}
-   <Link className="btn" to="/games/1a2b">{t("guestTrial.free1a2b")}</Link>
+   <Link className="btn" to="/games?mode=friend">{t("guestTrial.freeGames")}</Link>
    <Link className="btn secondary" to="/teacher/vocabulary">{t("guestTrial.freeVocabulary")}</Link>
-   <Link className="btn secondary" to="/story">{t("guestTrial.freeStory")}</Link>
+   <Link className="btn secondary" to="/fortune">{t("guestTrial.freeFortune")}</Link>
   </div>
  </section>;
 }

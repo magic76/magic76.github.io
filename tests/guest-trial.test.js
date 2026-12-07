@@ -486,14 +486,16 @@ test("guest trial 10-second guidance and completion UX preserve hard stop",()=>{
  assert.match(component,/role="status"/);
  assert.doesNotMatch(component,/settings-gemini/);
  assert.doesNotMatch(component,/voice:friendLive.useText|textFallback|onUseText/);
- for(const destination of ["/games/1a2b","/teacher/vocabulary","/story"])assert.ok(component.includes('to="'+destination+'"'));
+ for(const destination of ["/games?mode=friend","/teacher/vocabulary","/fortune"])assert.ok(component.includes('to="'+destination+'"'));
  assert.match(teacher,/<GuestTrialFinish expired=\{live\.guestExpired\} failed=\{live\.state==="error"\} name=\{profile\.name\}/);
  assert.match(friend,/<GuestTrialFinish expired=\{live\.guestExpired\}/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  const locales=JSON.parse(fs.readFileSync(path.join(root,"config/ui-locales.json"),"utf8")).locales.map(x=>x.code);
  for(const locale of locales){
   const entry=JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales",locale,"common.json"),"utf8")).guestTrial;
-  for(const key of ["timeLeft","almostDone","completeTitle","completeBody","continueKey","free1a2b","freeVocabulary","freeStory","interruptedBody","usedUpTitle","usedMember","usedMemberNoCount","limit","aiFriend"])
+  assert.equal(entry.free1a2b,undefined,locale+" obsolete game key");
+  assert.equal(entry.freeStory,undefined,locale+" obsolete story key");
+  for(const key of ["timeLeft","almostDone","completeTitle","completeBody","continueKey","freeGames","freeVocabulary","freeFortune","interruptedBody","usedUpTitle","usedMember","usedMemberNoCount","limit","aiFriend"])
    assert.equal(typeof entry[key],"string",locale+":"+key);
  }
 });

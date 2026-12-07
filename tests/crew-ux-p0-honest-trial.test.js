@@ -68,7 +68,7 @@ test("Exhausted Live entry hides the offer and uses no retry for consumed grants
  assert.match(render,/\(phase==="exhausted"\|\|phase==="full"\)&&<>\s*<GuestVoiceLimitNotice/);
  assert.match(notice,/phase==="full"\?<p role="status">\{t\("guestTrial.limit"\)\}<\/p>/);
  assert.match(notice,/guestTrial.usedUpTitle/);
- assert.match(notice,/to="\/games\/1a2b"/);
+ assert.deepEqual([...notice.matchAll(/\bto="([^"]+)"/g)].map(m=>m[1]),["/account","/games?mode=friend","/teacher/vocabulary","/fortune"]);
  assert.match(render,/phase==="error"&&<button/);
  assert.doesNotMatch(render,/textFallback|onTextGrant|friendLive.useText/);
  const retry=render.match(/\(phase==="unavailable"\|\|\(phase==="ready"&&verificationFailed&&!challenge\)\)&&<button className="btn secondary" type="button" onClick=\{\(\)=>\{([\s\S]*?)\}\}>\{t\("guestTrial.retry"\)\}/);
@@ -93,11 +93,12 @@ test("Finish is honest across expired, early-ended and interrupted states",()=>{
  assert.match(finish,/useLocation\(\)/);
  assert.match(finish,/new URLSearchParams\(location.search\).get\("id"\)/);
  assert.match(finish,/failed\?t\("guestTrial.interrupted"\):expired\?t\("guestTrial.completeTitle",\{name:displayName\}\):t\("guestTrial.ended"\)/);
- assert.deepEqual([...finish.matchAll(/\bto="([^"]+)"/g)].map(m=>m[1]),["/games/1a2b","/teacher/vocabulary","/story"]);
+ assert.deepEqual([...finish.matchAll(/\bto="([^"]+)"/g)].map(m=>m[1]),["/games?mode=friend","/teacher/vocabulary","/fortune"]);
  assert.doesNotMatch(finish,/#settings-gemini/);
  const zh=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/common.json"));
- assert.match(zh.guestTrial.completeBody,/每天/);
- assert.match(zh.guestTrial.completeBody,/1A2B/);
+ assert.match(zh.guestTrial.completeBody,/不用通話/);
+ assert.match(zh.guestTrial.completeBody,/免費/);
+ assert.doesNotMatch(zh.guestTrial.interruptedBody,/讀故事|1A2B/);
  assert.doesNotMatch(zh.guestTrial.completeBody,/恢復試用|每天重置/);
 });
 
@@ -120,6 +121,6 @@ test("Teacher and game hubs defer Key onboarding; 11 locales keep new text",()=>
   assert.equal(home.playHub.accessNote,undefined);
   assert.equal(common.guestTrial.homeStart,undefined);
   assert.ok(common.guestTrial.completeTitle.includes("{{name}}"));
-  for(const key of ["usedUpTitle","usedMember","usedMemberNoCount","free1a2b","freeVocabulary","freeStory","aiFriend"])assert.ok(common.guestTrial[key]);
+  for(const key of ["usedUpTitle","usedMember","usedMemberNoCount","freeGames","freeVocabulary","freeFortune","aiFriend"])assert.ok(common.guestTrial[key]);
  }
 });
