@@ -58,6 +58,21 @@ test("every supported locale has install UI and actionable browser-specific guid
  }
 });
 
+test("install invitation uses the same device-neutral title as the install action in every locale",()=>{
+ const text=read("web-spa/src/components/crewInstallCopy.ts");
+ const locales=JSON.parse(read("config/ui-locales.json")).locales.map(l=>l.code);
+ for(const locale of locales){
+  const key=(locale.includes("-")?'"'+locale+'"':locale)+":{";
+  const start=text.indexOf(key);
+  assert.ok(start>=0,locale);
+  const block=text.slice(start,text.indexOf("\n }",start));
+  const install=block.match(/install:"([^"]+)"/);
+  const invite=block.match(/inviteTitle:"([^"]+)"/);
+  assert.ok(install&&invite,locale);
+  assert.equal(invite[1],install[1],locale);
+ }
+});
+
 test("installation analytics use the same privacy-safe event vocabulary on client and server",()=>{
  const client=read("web-spa/src/analytics/usage.ts");
  const server=read("functions/api/usage/event.ts");
