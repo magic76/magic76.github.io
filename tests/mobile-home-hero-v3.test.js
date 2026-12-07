@@ -24,7 +24,7 @@ test("five illustrated slides put the teacher first and real destinations",()=>{
  assert.match(jsx,/\["noah","iris","bella"\]/);
  assert.doesNotMatch(jsx,/cmh-game-board|cmh-slide-game|setFeatured|todayLink/);
  assert.match(jsx,/cmh-learn-portrait/);
- assert.match(jsx,/teacher-olivia\.jpg/);
+ assert.match(jsx,/teacher-olivia\.webp/);
  assert.doesNotMatch(jsx,/teacher-(?:alex|emma|james|mia|sophie)\.webp/);
  assert.match(jsx,/crew_friend_zoe\.webp/);
  for(const href of ["/friend/live?id=noah&from=home","/chat","/learn","/fortune/reading?mode=bazi"]){
@@ -45,7 +45,7 @@ test("homepage entry modules do not import cartoon teacher avatars",()=>{
   assert.doesNotMatch(text,/teacher-(?:alex|emma|james|mia|sophie)\.webp/,
    "Cartoon teacher artwork must not appear on the homepage: "+file);
  }
- assert.match(read("web-spa/src/teacher/teacherProfiles.ts"),/teacher-olivia\.jpg/);
+ assert.match(read("web-spa/src/teacher/teacherProfiles.ts"),/teacher-olivia\.webp/);
 });
 
 test("mobile-only art has four color directions, layered motion and reduced-motion shutdown",()=>{
@@ -100,7 +100,7 @@ test("compact phone hero keeps all four scenes and fits a 16:11 first-screen car
  assert.match(art,/\.cmh-carousel-dots\{min-height:44px/);
  assert.match(art,/@keyframes cmh-v4-scene/);
  assert.match(art,/@media\(prefers-reduced-motion:reduce\)/);
- assert.match(jsx,/teacher-olivia\.jpg/);
+ assert.match(jsx,/teacher-olivia\.webp/);
  const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
  assert.match(jsx,/HOME_SHORTCUTS as APPS/);
  assert.doesNotMatch(shortcuts,/\{id:"timeline",zh:"時光機"/);
@@ -146,14 +146,14 @@ test("autoplay waits 5 seconds and only advances when visible, mobile and motion
 });
 
 
-test("homepage teacher portraits crop the square sprite inside a tall frame",()=>{
+test("homepage teacher portraits crop the unified square portrait inside a tall frame",()=>{
  const jsx=read("web-spa/src/pages/MobileHomePage.tsx");
  const portrait=read("web-spa/src/teacher/TeacherAvatar.tsx");
  const desktop=read("web-spa/src/pages/DesktopHomePage.tsx");
  assert.match(jsx,/<TeacherAvatar profile=\{teacher\.profile\} decorative portrait\/>/);
  assert.match(desktop,/<TeacherAvatar className="kdh-hero-portrait" profile=\{teacher\.profile\} decorative portrait\/>/);
  assert.match(desktop,/<img className="kdh-hero-portrait" src=\{oliviaPhoto\} width="312" height="350"[^>]*\/>/);
- // The sprite is scaled by height, and the frame must stay narrower than its
+ // The unified square portrait is scaled by height, and the frame must stay narrower than its
  // height even when the desktop hero is shorter at tablet widths.
  const css=read("web-spa/src/pages/desktopHome.css");
  const frame=css.match(/\.kdh-hero-visual \.kdh-hero-portrait\{([^}]+)\}/)?.[1];
@@ -162,7 +162,7 @@ test("homepage teacher portraits crop the square sprite inside a tall frame",()=
  const ratio=frame.match(/aspect-ratio:(\d+)\/(\d+)/);
  assert.ok(ratio&&Number(ratio[1])<Number(ratio[2]),"portrait frame must be taller than wide");
  assert.match(frame,/object-fit:cover/);
- assert.ok(portrait.includes('portrait?"auto 100%":"600% 100%"'));
+ assert.ok(portrait.includes('portrait?"auto 100%":"cover"'));
 });
 
 test("read-aloud slide has a real destination and is focusable only when active",()=>{

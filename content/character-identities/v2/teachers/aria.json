@@ -8,9 +8,9 @@
   "state": "canonical_master_bound_not_trained",
   "source": {
     "repository": "magic76/magic76.github.io",
-    "path": "assets/teacher/teacher-aria.jpg",
-    "gitBlobSha": "a3eadf8cf91a1a66d0c15411c32e9f4fd7ae5858",
-    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-aria.jpg",
+    "path": "assets/teacher/teacher-aria.webp",
+    "gitBlobSha": "5e0ff2ff39edbbada267d9a6c6f70172a10a24bf",
+    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-aria.webp",
     "androidRepository": "magic76/crew-teacher",
     "androidPath": "app/src/main/res/drawable-nodpi/teacher_aria_photo.jpg",
     "identityAuthority": "canonical master portrait, NOT previously generated scenes",
@@ -48,7 +48,7 @@
   "referenceSet": {
     "master": {
       "status": "canonical_verified",
-      "sourcePath": "assets/teacher/teacher-aria.jpg"
+      "sourcePath": "assets/teacher/teacher-aria.webp"
     },
     "threeQuarter": {
       "status": "needs_human_review"

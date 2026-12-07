@@ -11,8 +11,10 @@ test("Selected Teacher card keeps the approved avatar while the learning focus a
  assert.match(hub,/<CurrentTeacherCard\/>/);
  assert.match(hub,/<LearningFocusCard\/>/);
  assert.doesNotMatch(focus,/<TeacherAvatar|<img src=\{teacher\.avatar\}/);
- for(const id of ["emma","alex","james","mia"])assert.match(avatar,new RegExp(id+':"\\d+%"'));
- assert.match(avatar,/hq!==undefined\?portraitSprite:profile\.avatar/);
+ // All 16 teachers use one unified photographic portrait via profile.avatar;
+ // the legacy HQ sprite and its per-teacher frame positions are retired.
+ assert.doesNotMatch(avatar,/portraitSprite|HQ_POSITION|teacher-portraits-hq/);
+ assert.match(avatar,/backgroundImage:"url\("\+profile\.avatar\+"\)"/);
 });
 
 test("Selected Teacher portrait keeps the approved square high-resolution crop",()=>{

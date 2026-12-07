@@ -570,17 +570,19 @@ test("Story and Fortune use shared global Gemini settings without duplicate Key 
 });
 
 
-test("Teacher Web uses Android HQ portrait sprite through one shared avatar component",()=>{
+test("Teacher Web uses one unified photographic portrait per tutor through a shared avatar component",()=>{
  const avatar=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherAvatar.tsx"),"utf8");
  const tutor=fs.readFileSync(path.join(root,"web-spa/src/teacher/TutorPage.tsx"),"utf8");
  const picker=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherProfilePicker.tsx"),"utf8");
  const live=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
- assert.ok(fs.existsSync(path.join(root,"assets/teacher/teacher-portraits-hq.webp")));
- assert.ok(avatar.includes('import portraitSprite from "../../../assets/teacher/teacher-portraits-hq.webp"'));
- assert.ok(avatar.includes('backgroundImage:"url("+(hq!==undefined?portraitSprite:profile.avatar)+")"'));
- assert.ok(avatar.includes('const hq=HQ_POSITION[profile.id]'));
+ for(const id of ["emma","alex","james","mia","sophie","lina","oliver","victor","aria","ruby","leo","nora","kai","olivia","ethan","chloe"]){
+  assert.ok(fs.existsSync(path.join(root,"assets/teacher/teacher-"+id+".webp")),id+" unified portrait missing");
+ }
+ assert.ok(!fs.existsSync(path.join(root,"assets/teacher/teacher-portraits-hq.webp")),"legacy HQ sprite must be retired");
+ assert.ok(!avatar.includes("portraitSprite")&&!avatar.includes("HQ_POSITION"),"avatar must not reference the retired sprite");
+ assert.ok(avatar.includes('backgroundImage:"url("+profile.avatar+")"'));
  assert.ok(!avatar.includes('url("/assets/teacher/'),"portrait URL must be Vite-resolved on /crew-app/");
- for(const id of ["emma","alex","james","mia"])assert.ok(avatar.includes(id+':"'));
+ for(const id of ["emma","alex","james","mia"])assert.ok(!avatar.includes(id+':"'));
  for(const source of [tutor,picker,live])assert.ok(source.includes("TeacherAvatar"));
  assert.ok(tutor.includes('t("tutor.listen")'));
  assert.equal(readUiLocale("teacher").tutor.listen,"試聽老師");
@@ -783,11 +785,10 @@ test("Live product polish keeps one focal character and secondary tools collapse
 });
 
 
-test("Teacher HQ portrait sprite uses six exact crops for all tutors",()=>{
+test("Teacher unified portraits scale by height in tall frames for all tutors",()=>{
  const avatar=fs.readFileSync(path.join(root,"web-spa/src/teacher/TeacherAvatar.tsx"),"utf8");
- assert.ok(avatar.includes('backgroundSize:hq===undefined?"cover":portrait?"auto 100%":"600% 100%"'));
- for(const pair of ['emma:"0%"','alex:"20%"','james:"40%"','mia:"60%"','sophie:"80%"','lina:"100%"'])assert.ok(avatar.includes(pair));
- assert.ok(!avatar.includes('backgroundSize:"400% 100%"'));
+ assert.ok(avatar.includes('backgroundSize:portrait?"auto 100%":"cover"'));
+ assert.ok(!avatar.includes('hq===undefined')&&!avatar.includes('"600% 100%"'));
 });
 
 

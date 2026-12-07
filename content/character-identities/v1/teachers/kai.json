@@ -8,9 +8,9 @@
   "state": "canonical_master_bound_not_trained",
   "source": {
     "repository": "magic76/magic76.github.io",
-    "path": "assets/teacher/teacher-kai.jpg",
-    "gitBlobSha": "cb5ff399f644253da08d65fa37e3b33967afe7f8",
-    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-kai.jpg",
+    "path": "assets/teacher/teacher-kai.webp",
+    "gitBlobSha": "968088631832e6f81a23b19385e01846fa0a1d90",
+    "pinnedRawUrl": "https://raw.githubusercontent.com/magic76/magic76.github.io/074f8ba3cacc427da810f6a1d02c8e621e9d66bc/assets/teacher/teacher-kai.webp",
     "androidRepository": "magic76/crew-teacher",
     "androidPath": "app/src/main/res/drawable-nodpi/teacher_kai_photo.jpg",
     "identityAuthority": "canonical master portrait, NOT previously generated scenes",
@@ -36,7 +36,7 @@
   "referenceSet": {
     "master": {
       "status": "canonical_verified",
-      "sourcePath": "assets/teacher/teacher-kai.jpg"
+      "sourcePath": "assets/teacher/teacher-kai.webp"
     },
     "threeQuarter": {
       "status": "needs_human_review"

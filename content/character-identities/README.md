@@ -9,7 +9,7 @@ These JSON records **are not pretrained Character Models**. They lock each chara
 ## Approved identity source
 
 - Friends: `assets/friends/crew_friend_<id>.webp`
-- Teachers: `assets/teacher/teacher-<id>.jpg|webp`
+- Teachers: `assets/teacher/teacher-<id>.webp`
 - The same canonical Git blobs also exist in Android `crew-teacher/app/src/main/res/drawable-nodpi/`.
 - Each character JSON includes the exact immutable Git blob SHA and a commit-pinned source URL. Replacing a master portrait requires **new identity version**, human review, and re-approval. Do not quietly point either version to a different face.
 - Current Crew Shorts lifestyle photos are **story continuity only**, NOT trusted identity anchors. The seeded Bella photos have different facial features/hair from the official Bella portrait and MUST NOT be used as her character identity references.

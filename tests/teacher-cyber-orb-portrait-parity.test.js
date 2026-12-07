@@ -8,11 +8,10 @@ test("Teacher selection, detail, live session and Cyber Orb use one photographic
  const orb=read("web-spa/src/pages/CyberOrbPanel.tsx");
  const css=read("web-spa/src/pages/cyberOrb.css");
 
- // Emma, Alex, James and Mia must not fall back to their old, low-resolution thumbnails.
- for(const id of ["emma","alex","james","mia"]){
-  assert.match(avatar,new RegExp(id+':"\\d+%"'));
- }
- assert.match(avatar,/hq!==undefined\?portraitSprite:profile\.avatar/);
+ // All 16 teachers use one unified photographic portrait via profile.avatar;
+ // the legacy HQ sprite and its per-teacher frame positions are retired.
+ assert.doesNotMatch(avatar,/portraitSprite|HQ_POSITION|teacher-portraits-hq/);
+ assert.match(avatar,/backgroundImage:"url\("\+profile\.avatar\+"\)"/);
  assert.match(picker,/<TeacherAvatar profile=\{profile\} className="teacher-profile-image"\/>/);
  assert.match(picker,/<TeacherAvatar profile=\{detail\}\/>/);
  assert.match(live,/<TeacherAvatar profile=\{profile\}\/>/);
