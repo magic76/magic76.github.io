@@ -100,6 +100,7 @@ test("read-only wallet foundation includes shared orders and an idempotent signe
  assert.equal((page.match(/href="\/api\/voice\/checkout"/g)||[]).length,1);
  assert.match(read("web-spa/src/App.tsx"),/path="\/me\/voice-credits"/);
  assert.match(read("web-spa/src/pages/MyAccountGroups.tsx"),/to="\/me\/voice-credits"/);
+ assert.doesNotMatch(page,/useGuestTrialQuota|quota\.remaining/);
 });
 
 

@@ -7,7 +7,6 @@ import {Icon,type IconName} from "../components/Icon";
 import {KooloAdminEntry} from "./KooloAdminEntry";
 import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
 import {formatVoiceTime} from "../lib/guestTrial";
-import {useGuestTrialQuota} from "../lib/useGuestTrialQuota";
 import {useClientReady} from "../lib/useClientReady";
 import {geminiKey,geminiVerified} from "../lib/runtime";
 import "./myAccountGroups.css";
@@ -21,42 +20,54 @@ function AccountRow({to,icon,title,detail,children}:{to:string;icon:IconName;tit
 }
 // UI rollout only: keep direct account-owned history routes and server authorization unchanged.
 const PAID_ACCOUNT_FEATURES_PUBLIC=false;
-function PaidAccountRows(){
- const {t}=useTranslation("home");
- const label=(key:string)=>t("sectionHubs.me.groups."+key);
- return <>
-  <AccountRow to="/me/voice-credits" icon="mic" title={label("credits")}/>
-  <AccountRow to="/me/orders" icon="history" title={label("orders")}/>
- </>;
-}
 export function MyAccountGroups({items}:{items:RowItem[]}){
  const {t,i18n}=useTranslation(["home","common"]);
  const label=(key:string)=>t("sectionHubs.me.groups."+key);
  const ready=useClientReady();
- const quota=useGuestTrialQuota(!ready);
  const [session,setSession]=useState<AccountSession|null>(null);
+ const [balance,setBalance]=useState<{owner:string;seconds:number|null}|null>(null);
  useEffect(()=>{
   let active=true;
   let revision=0;
+  let controller:AbortController|undefined;
   const refresh=()=>{
-   const current=++revision;
-   void fetchAccountSession().then(value=>{if(active&&current===revision)setSession(value)})
-    .catch(()=>{if(active&&current===revision)setSession(null)});
+   controller?.abort();
+   const current=++revision,request=new AbortController();
+   controller=request;
+   const valid=()=>active&&current===revision&&!request.signal.aborted;
+   void fetchAccountSession().then(async value=>{
+    if(!valid())return;
+    setSession(value);
+    const owner=value.user?.id;
+    if(!owner){setBalance(null);return}
+    setBalance(previous=>previous?.owner===owner?previous:null);
+    try{
+     const response=await fetch("/api/voice/credits",{credentials:"same-origin",cache:"no-store",signal:request.signal});
+     if(!response.ok)throw Error("Wallet unavailable");
+     const data=await response.json() as {unit?:string;availableSeconds?:number};
+     const seconds=data.availableSeconds;
+     if(data.unit!=="seconds"||typeof seconds!=="number"||!Number.isSafeInteger(seconds)||seconds<0)throw Error("Invalid wallet");
+     if(valid())setBalance({owner,seconds});
+    }catch{if(valid())setBalance({owner,seconds:null})}
+   }).catch(()=>{if(valid()){setSession(null);setBalance(null)}});
   };
   const visible=()=>{if(document.visibilityState==="visible")refresh()};
   refresh();
   document.addEventListener("visibilitychange",visible);
   window.addEventListener("crew:guest-trial-used",refresh);
-  return()=>{active=false;document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
+  return()=>{active=false;controller?.abort();document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
  },[]);
  const detail=session?.user?t("common:auth.signedIn"):session?.enabled?t("common:auth.choose"):undefined;
+ const ownBalance=session?.user&&balance?.owner===session.user.id?balance:null;
+ const creditDetail=!session?undefined:!session.user?label("signIn"):!ownBalance?label("loading"):ownBalance.seconds===null?label("unavailable"):undefined;
+ const creditSeconds=ownBalance?.seconds??null;
  const keyStatus=ready?geminiVerified()?t("common:auth.byokActive"):geminiKey()?t("common:auth.byokPending"):t("common:auth.byokSetup"):undefined;
  function row(item:RowItem){return <AccountRow key={item.to} {...item}/>}
  return <>
   <div className="koolo-account-list koolo-account-identity">
    <AccountRow to="/account" icon="profile" title={session?.user?.name||t("common:auth.account")} detail={detail}/>
   </div>
-  {quota.meteredVoice&&<div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={quota.remaining!==null?t("common:guestTrial.dailyTime")+" · "+formatVoiceTime(quota.remaining):t("common:guestTrial.checking")}/></div>}
+  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={creditDetail}>{creditSeconds!==null?formatVoiceTime(creditSeconds):null}</AccountRow></div>
   <section className="koolo-account-group"><h2>{label("content")}</h2><div className="koolo-account-list">
    {items.filter(item=>item.to!=="/settings").map(row)}
   </div></section>
@@ -65,7 +76,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
    {items.filter(item=>item.to==="/settings").map(row)}
    <AccountRow to="/purchase-info" icon="book" title={internationalLearningCopy(i18n.resolvedLanguage||i18n.language)?.pricing??(/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language)?"服務與收費":"Services & pricing")}/>
   </div></section>
-  {PAID_ACCOUNT_FEATURES_PUBLIC&&<section className="koolo-account-group"><h2>{label("payments")}</h2><div className="koolo-account-list"><PaidAccountRows/></div></section>}
-  <KooloAdminEntry>{!PAID_ACCOUNT_FEATURES_PUBLIC&&(quota.meteredVoice?<AccountRow to="/me/orders" icon="history" title={label("orders")}/>:<PaidAccountRows/>)}</KooloAdminEntry>
+  {PAID_ACCOUNT_FEATURES_PUBLIC&&<section className="koolo-account-group"><h2>{label("payments")}</h2><div className="koolo-account-list"><AccountRow to="/me/orders" icon="history" title={label("orders")}/></div></section>}
+  <KooloAdminEntry>{!PAID_ACCOUNT_FEATURES_PUBLIC&&<AccountRow to="/me/orders" icon="history" title={label("orders")}/>}</KooloAdminEntry>
  </>;
 }

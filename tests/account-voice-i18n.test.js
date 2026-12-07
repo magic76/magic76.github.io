@@ -10,7 +10,7 @@ test("Account route preloads voice translations without a standalone text quota"
  const account=read("web-spa/src/pages/AccountPage.tsx");
  assert.match(account,/useTranslation\(\["common","voice"\]\)/);
  assert.doesNotMatch(account,/auth\.trialCount|state\.trial/);
- assert.match(account,/formatVoiceTime\(state\.freeVoiceTime\.availableSeconds\)/);
+ assert.doesNotMatch(account,/freeVoiceTime|guestTrial\.dailyReset/);
  assert.doesNotMatch(read("web-spa/src/pages/MyAccountGroups.tsx"),/session\.trial|guestTrial\.memberRemaining/);
  for(const key of ["freePractice","freeDaily","remaining"])
   assert.ok(!account.includes('voice:textChat.ui.'+key),"legacy standalone quota "+key);
