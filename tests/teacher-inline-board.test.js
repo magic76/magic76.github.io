@@ -432,3 +432,38 @@ test("standard teacher Live page does not start a post-turn composer or navigate
  assert.match(live,/visualReplyProps\(inlineBoard,[^\n]*s\.targetLanguage,undefined,true\)/);
  assert.match(live,/useLiveSession\(/);
 });
+
+
+test("display-only teacher replies and spoken transcripts remain readable on the dark call stage",()=>{
+ const css=read("inlineTeacherBoard.css"),call=read("teacherCall.css");
+ const rule=(source,selector)=>{
+  const block=source.split(selector).at(-1);
+  assert.notEqual(block,source,"missing selector: "+selector);
+  return block.slice(selector.endsWith("{")?0:block.indexOf("{")+1,block.indexOf("}"));
+ };
+ const color=(block,property)=>{
+  const match=block.match(new RegExp("(?:^|[;\\s])"+property+":\\s*(#[0-9a-f]{6})(?=\\s|;|$)","i"));
+  assert.ok(match,"missing "+property+" in "+block);
+  return match[1];
+ };
+ const luminance=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[0.2126,0.7152,0.0722][i],0);
+ const contrast=(a,b)=>{const values=[luminance(a),luminance(b)].sort((a,b)=>b-a);return (values[0]+0.05)/(values[1]+0.05)};
+ const scope=".teacher-call-page .friend-phone-stage ";
+ const bubble=color(rule(call,".teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-ai{"),"background");
+ // The call-specific rules must cover both native tool output and passive material.
+ const card=rule(css,scope+".teacher-visual-reply:has(.teacher-native-reply),");
+ assert.match(css,/\.teacher-call-page \.friend-phone-stage \.teacher-visual-reply:has\(\.teacher-passive-material\)\s*\{/);
+ const surface=color(card,"background");
+ assert.ok(luminance(surface)<0.12);
+ assert.ok(contrast(color(card,"color"),surface)>=4.5);
+ const native=rule(css,scope+".teacher-native-reply{");
+ assert.match(native,/padding:9px 11px/);
+ assert.ok(contrast(color(native,"color"),surface)>=4.5);
+ const transcript=rule(css,scope+".teacher-live-spoken,");
+ assert.match(css,/\.teacher-call-page \.friend-phone-stage \.teacher-reply-transcript\s*\{/);
+ assert.ok(contrast(color(transcript,"color"),bubble)>=4.5);
+ for(const selector of [".teacher-semantic-formula",".teacher-passive-question",".teacher-passive-point.is-highlighted"]){
+  const block=rule(css,scope+selector+"{");
+  assert.ok(contrast(color(block,"color"),color(block,"background"))>=4.5);
+ }
+});
