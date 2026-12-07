@@ -744,7 +744,7 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  const begin=starter.indexOf("async function begin()",render);
  const ticket=starter.indexOf('fetch(meteredAdmin?',begin);
  assert.ok(check>=0&&exhausted>check&&ready>exhausted&&verify>ready&&render>verify&&begin>render&&ticket>begin,"quota decision must precede challenge setup and ticket issuance");
- assert.match(starter.slice(begin,ticket),/if\(busy\.current\|\|\(!paidStart&&!challenge\)\|\|\(phase!=="ready"&&!canRetryGuestMicrophone\(phase,micUnavailable,challenge\)\)\)return/);
+ assert.match(starter.slice(begin,ticket),/if\(busy\.current\|\|\(!paidStart&&!challenge\)\|\|\(phase!=="ready"&&!\(paidStart&&phase==="error"&&micUnavailable\)&&!canRetryGuestMicrophone\(phase,micUnavailable,challenge\)\)\)return/);
  const paidBranch=starter.indexOf("if(paidStart){",begin);
  const paidRequest=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
  assert.ok(paidBranch>begin&&paidRequest>paidBranch&&paidRequest<ticket,"authorized paid path must not issue a free ticket");
@@ -756,6 +756,37 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  assert.match(account,/state\.freeVoiceTime\.availableSeconds===0\s*\?<Link[^>]*to="\/account#settings-gemini"[^>]*>\{t\("auth\.byokSetup"\)\}<\/Link>\s*:state\.freeVoiceTime\.availableSeconds>0&&<Link[^>]*to="\/learn"/);
 });
 
+
+test("authorized paid call starts without a second click, but not while hidden or after an error",()=>{
+ const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
+ const start=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||!paidStart)return;');
+ const end=starter.indexOf('\n return <div className="notice guest-live-entry"',start);
+ assert.ok(start>=0&&end>start);
+ const run=new Function("useEffect","phase","paidStart","document","begin",starter.slice(start,end));
+ function check(phase,paidStart,visibilityState){
+  let starts=0,cleanup;
+  const listeners=new Map();
+  const document={visibilityState,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}};
+  run(effect=>{cleanup=effect()},phase,paidStart,document,()=>{starts++});
+  return {get starts(){return starts},listeners,reveal(){document.visibilityState="visible";listeners.get("visibilitychange")?.()},cleanup};
+ }
+ const paid=check("ready",true,"visible");assert.equal(paid.starts,1);paid.cleanup();assert.equal(paid.listeners.size,0);
+ const hidden=check("ready",true,"hidden");assert.equal(hidden.starts,0);hidden.reveal();assert.equal(hidden.starts,1);hidden.cleanup();hidden.reveal();assert.equal(hidden.starts,1);
+ for(const phase of ["ready","checking","starting","error","exhausted","full","login","unavailable"]){
+  const free=check(phase,false,"visible");assert.equal(free.starts,0);assert.equal(free.listeners.size,0);
+  if(phase!=="ready"){const blocked=check(phase,true,"visible");assert.equal(blocked.starts,0);assert.equal(blocked.listeners.size,0)}
+ }
+ const render=starter.slice(end);
+ assert.doesNotMatch(render,/開始付費通話|Start paid call/);
+ assert.match(render,/paidStart\?<p role="status" aria-live="polite"/);
+ assert.match(render,/disabled=\{!challenge\} onClick=\{\(\)=>void begin\(\)\}/);
+ assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge\)\|\|paidStart&&micUnavailable/);
+ const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));
+ const grant=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
+ assert.ok(starter.indexOf("getUserMedia({audio:true})",starter.indexOf("async function begin()"))<grant);
+ assert.match(starter.slice(paidBranch,grant),/document\.visibilityState==="hidden"/);
+ assert.match(starter.slice(grant,start),/if\(!active\.current\)return;[\s\S]*document\.visibilityState==="hidden"/);
+});
 
 test("daily 3/5-minute offer is localized without changing lesson practice duration",()=>{
  const locales=JSON.parse(fs.readFileSync(path.join(root,"config/ui-locales.json"),"utf8")).locales.map(x=>x.code);
