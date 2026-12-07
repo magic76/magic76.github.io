@@ -78,10 +78,12 @@ export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
  const r=await reserveVoiceSession({db,userId,maxSeconds:VOICE_MAX_SECONDS});
  if(r.status!=="reserved")return meterError(r.status==="insufficient_or_busy"?409:503);
  const id=r.session.id;
+ const balance=await paidBalance(db,userId).catch(()=>null);
+ const paidAvailableSeconds=balance&&balance.reservedSeconds===r.session.reservedSeconds&&Number.isSafeInteger(balance.availableSeconds)&&balance.availableSeconds>=0?balance.availableSeconds:undefined;
  const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual),
   mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,false,deadline)};
  const channelSpecs=options.auxiliary?[primary,{required:false,tools:GUEST_AUXILIARY_TOOLS,mint:mintTeacherAuxiliary}]:[primary];
- return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,
+ return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,paidAvailableSeconds,
   activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),
   settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),
   readBalance:()=>paidBalance(db,userId)});

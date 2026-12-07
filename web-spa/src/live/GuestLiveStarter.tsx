@@ -55,6 +55,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  },[quotaRefresh]);
  useEffect(()=>{
   active.current=true;
+  const accountRequest=allowPaid?fetchAccountSession().catch(()=>undefined):null;
+  const paidRequest=accountRequest?.then(account=>account?.user?fetchPaidVoiceStatus():null);
   void fetchGuestTrialConfig().then(async config=>{
    if(!active.current)return;
    if(!config.enabled||!config.siteKey){
@@ -64,7 +66,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    setSigninRequired(Boolean(config.signinRequired));setDailyQuota(Boolean(config.dailyQuota));setMeteredVoice(config.meteredVoice===true);setMeteredAdmin(config.meteredAdmin===true);
    let account:AccountSession|undefined;
    if(config.memberMetering||config.signinRequired){
-    try{account=await fetchAccountSession()}
+    try{account=await (accountRequest??fetchAccountSession());if(!account)throw Error("Session unavailable")}
     catch{
      if(config.signinRequired||config.meteredVoice){if(active.current){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_ticket_request_failed");setPhase("unavailable")}return}
      // Preserve optional anonymous access when metering is not mandatory.
@@ -72,7 +74,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    }
    if(!active.current)return;
    const access=resolveGuestVoiceAccess(config,account,true);
-   const paid=allowPaid&&config.meteredVoice&&access.member?await fetchPaidVoiceStatus():null;
+   const paid=allowPaid&&config.meteredVoice&&access.member?await paidRequest:null;
    if(!active.current)return;
    setPaidSeconds(paid?.availableSeconds??0);setPaidStart(access.phase==="exhausted"&&paid?.canStart===true);
    setMemberSignedIn(access.member);setRemaining(access.remaining);setQuotaLimit(access.limit);setResumeUntil(access.resumeUntil);
@@ -254,11 +256,12 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   document.addEventListener("visibilitychange",startPaid);
   return()=>document.removeEventListener("visibilitychange",startPaid);
  });
+ if(allowPaid&&(phase==="checking"||paidStart&&(phase==="ready"||phase==="starting")))return <p className="guest-call-connecting" role="status" aria-live="polite">{t("guestTrial.connecting")}</p>;
  return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}>
   {precall&&!paidStart&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
    {phase!=="exhausted"&&phase!=="full"&&<><strong>{paidStart?copy("購買時間","Purchased time"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}</strong>
-    {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{meteredVoice?t("guestTrial.dailyTime")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(quotaLimit??0):t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
+    {!paidStart&&remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{meteredVoice?t("guestTrial.dailyTime")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(quotaLimit??0):t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
    {phase==="checking"&&<p role="status">{t("guestTrial.checking")}</p>}
    {paidSeconds>0&&(phase==="ready"||paidStart&&phase==="starting")&&<p role="status">{copy("購買餘額","Purchased balance")} · {formatVoiceTime(paidSeconds)}{!paidStart&&copy("；免費用完後自動接續","; continues after free time")}</p>}
    {phase==="ready"&&<>{!paidStart&&<><div ref={host} aria-label="Turnstile verification"/>

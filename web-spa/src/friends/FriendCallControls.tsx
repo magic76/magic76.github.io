@@ -1,11 +1,17 @@
 import type {ReactNode} from "react";
 import {useTranslation} from "react-i18next";
 import type {ReturnTypeOfLive} from "../live/types";
-function clock(ms:number){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
-export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterrupt=false}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;disableInterrupt?:boolean}){
- const {t}=useTranslation("voice");const ready=live.state==="listening"||live.state==="speaking";
+import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
+import "../live/guestTrialExperience.css";
+export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterrupt=false,showVoiceBalance=false}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;disableInterrupt?:boolean;showVoiceBalance?:boolean}){
+ const {t,i18n}=useTranslation(["voice","common"]);const ready=live.state==="listening"||live.state==="speaking";
+ const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
+ const showBalance=showVoiceBalance&&live.guestMode;
+ const remaining=live.paidVoice?live.paidRemainingSeconds:live.guestSecondsLeft;
+ const label=live.paidVoice?(zh?"付費剩餘":"Paid time left"):t("common:guestTrial.timeLeft");
+ const soon=typeof remaining==="number"&&remaining>0&&remaining<60;
  return <div className="friend-phone-controls" aria-label={t("callCaptions.callControls")}>
-  <span className="friend-phone-duration">{clock(live.durationMs)}</span>
+  <span className="friend-phone-duration">{formatCallClock(Math.floor(live.durationMs/1000))}{showBalance&&<span className={"friend-phone-balance"+(soon?" is-soon":"")} role="timer" aria-label={label}>{typeof remaining==="number"&&remaining>0?` · ${label} ${formatCallClock(remaining)}`:live.paidVoice?(zh?" · 付費通話":" · Paid call"):null}</span>}</span>
   <div className="friend-phone-buttons">
    {keyboard}
    <button type="button" className={"friend-phone-button"+(live.muted?" is-muted":"")} onClick={live.toggleMute} disabled={!ready} aria-pressed={live.muted} aria-label={t(live.muted?"controls.unmute":"controls.mute")}>
