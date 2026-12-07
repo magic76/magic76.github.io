@@ -150,9 +150,9 @@ test("20 Questions is Gemini-generated, records voice actions, and preserves the
  assert.match(generation,/validateTwentyItem\(candidate\)/);
  assert.match(generation,/rememberGeneratedTwentyItem/);
  assert.match(puzzle,/facts\?:\{question:Bilingual;answer:boolean\}\[\]/);
- assert.match(adjudicator,/judgeTwentySpeech/);
- assert.match(adjudicator,/conservative 20 Questions game judge/);
- assert.match(adjudicator,/normalize\(utterance\)\.includes\(normalize\(guess\)\)/);
+ assert.match(adjudicator,/record_twenty_action/);
+ assert.match(adjudicator,/heard\.includes\(submitted\)/);
+ assert.doesNotMatch(adjudicator,/CrewAI\.call|ensureCore|geminiKey/);
  assert.match(page,/onTurnComplete:\(spokenTurn\)=>/);
  assert.match(page,/setVoiceTurns\(prev=>/);
  assert.match(page,/generateTwentyItem\(\)\.then\(item=>/);
@@ -161,9 +161,10 @@ test("20 Questions is Gemini-generated, records voice actions, and preserves the
  assert.match(page,/voiceTurns=\{voiceTurns\.filter\(turn=>turn\.round===round\)\}/);
  assert.match(word,/handledRef\.current\.has\(turn\.id\)/);
  assert.match(word,/voiceQueueRef\.current=voiceQueueRef\.current\.then/);
- assert.match(word,/await judgeTwentySpeech\(item,speech\)/);
- assert.match(word,/if\(judgement\.type==="chat"\)/);
- assert.match(word,/applyGuess\(judgement\.guess,voice\)/);
+ assert.match(page,/functionDeclarations:\[TWENTY_ACTION_TOOL\]/);
+ assert.match(page,/validateTwentyAction\(question,round,transcript,call\.args\)/);
+ assert.match(word,/applyGuess\(action\.text,source==="voice",false\)/);
+ assert.match(word,/if\(questionMode\)return;\s*for\(const turn of voiceTurns\)/);
  assert.match(word,/if\(!record\(/);
  assert.match(word,/askedRef\.current=next;setAsked\(next\)/);
  assert.match(word,/const correct=correctGuess\(item,guess\)/);
@@ -236,7 +237,8 @@ test("Word game P0 keeps a Live transport across rounds and announces authoritat
  assert.match(page,/loadedRound!==round/);
  assert.match(page,/CREW PLAY NEXT ROUND/);
  assert.match(word,/await judgeMysterySpeech\(caseFile,speech\)/);
- assert.match(word,/20 QUESTIONS VERIFIED ANSWER/);
+ assert.match(word,/applyTwentyAction/);
+ assert.match(page,/All previous secrets and round numbers are retired/);
  assert.match(word,/MYSTERY VERIFIED ANSWER/);
  assert.match(myst,/Verified clue facts/);
 });
@@ -394,21 +396,58 @@ test("game discovery and every game card have localized copy in all UI locales",
 });
 
 
-test("20 Questions releases the voice judge on timeout, classifier failure and non-game speech",()=>{
- const adjudicator=read("web-spa/src/games/judgeTwentySpeech.ts");
+test("20 Questions single Live action validates real input, known facts, guesses and rounds",()=>{
+ const ts=require("typescript");
+ const modules={};
+ function load(file){
+  const module={exports:{}};
+  const js=ts.transpileModule(read("web-spa/src/games/"+file+".ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  vm.runInThisContext("(function(module,exports,require){"+js+"\\n})")(module,module.exports,id=>modules[id]);
+  return module.exports;
+ }
+ modules["./playPuzzles"]=load("playPuzzles");
+ const {validateTwentyAction,createTwentyTurnGate}=load("judgeTwentySpeech");
+ const item=modules["./playPuzzles"].twentyItems.find(item=>item.id==="cat");
+ const act=(transcript,args)=>validateTwentyAction(item,12,transcript,{round:12,...args});
+ assert.equal(act("Is it an animal?",{kind:"question",text:"Is it an animal?",answer:"no"}).answer,"yes");
+ assert.equal(act("Does it have electricity?",{kind:"question",text:"Does it have electricity?",factId:"electric",answer:"yes"}).answer,"no");
+ assert.equal(act("Can it fly?",{kind:"question",text:"Can it fly?",answer:"unknown"}).answer,"unknown");
+ assert.equal(act("我猜是貓咪",{kind:"guess",text:"貓咪"}).correct,true);
+ assert.equal(act("I think it's a dog",{kind:"guess",text:"dog"}).correct,false);
+ assert.equal(act("I think it's a dog",{kind:"guess",text:"cat"}),null);
+ assert.equal(act("Is it an animal?",{round:11,kind:"question",text:"Is it an animal?"}),null);
+ assert.equal(act("",{kind:"guess",text:"cat"}),null);
+ assert.equal(act("hello",{kind:"chat",text:"hello"}),null);
+ const gate=createTwentyTurnGate();let count=0;
+ const apply=(text,source)=>({ok:true,text,source,count:++count});
+ assert.equal(gate.handle("opening",apply).attemptUsed,false);
+ gate.observe("Is it alive?");
+ assert.equal(gate.handle("first",apply).count,1);
+ assert.equal(gate.handle("duplicate",apply).count,1);
+ assert.equal(gate.canSubmit(),false);
+ gate.complete();
+ assert.equal(gate.handle("first",apply).count,1);
+ assert.equal(gate.handle("no-input",apply).attemptUsed,false);
+ assert.equal(gate.canSubmit(),true);
+ gate.markScreen();gate.observe("Can it fly?");
+ assert.equal(gate.handle("typed",apply).source,"screen");
+ assert.equal(count,2);
+ gate.reset();assert.equal(gate.canSubmit(),true);
+ assert.equal(gate.handle("typed",apply).attemptUsed,false);
+});
+
+test("20 Questions uses same socket for spoken and typed actions; no second judge or wait cue",()=>{
  const page=read("web-spa/src/games/CrewPlayGamePage.tsx");
  const word=read("web-spa/src/games/CrewWordGames.tsx");
- assert.match(adjudicator,/TWENTY_JUDGE_TIMEOUT_MS=10000/);
- assert.match(adjudicator,/Promise\.race\(\[/);
- assert.match(adjudicator,/finally\{if\(timer!==undefined\)clearTimeout\(timer\)\}/);
- const evaluate=word.slice(word.indexOf("async function evaluateFree"),word.indexOf("async function evaluateMysteryVoice"));
- const chat=evaluate.slice(evaluate.indexOf('if(judgement.type==="chat")'),evaluate.indexOf('if(judgement.type==="guess")'));
- const failure=evaluate.slice(evaluate.indexOf("}catch{"));
- assert.match(chat,/onEvent\("\[20 QUESTIONS NO ATTEMPT\]/);
- assert.match(failure,/onEvent\("\[20 QUESTIONS NO ATTEMPT\]/);
- assert.doesNotMatch(chat,/record\(/);
- assert.doesNotMatch(failure,/record\(/);
- assert.match(failure,/setProcessing\(false\)/);
- assert.match(page,/Never repeat a checking or waiting message/);
- assert.match(page,/Honor \[20 QUESTIONS NO ATTEMPT\] as a completed verification/);
+ assert.match(page,/onLearnerTranscript:\(text:string\)=>twentyGateRef\.current\.observe\(text\)/);
+ assert.match(page,/twentyGateRef\.current\.handle\(call\.id/);
+ assert.match(page,/current\.sendText\(text,true\)/);
+ assert.match(page,/if\(kind==="twenty-questions"\)twentyGateRef\.current\.complete\(\)/);
+ assert.match(page,/if\(kind==="mystery"&&mysteryStatus!=="generating"/);
+ assert.match(page,/syncedRoundRef\.current!==round/);
+ assert.match(page,/if ok=false|If ok=false/);
+ assert.match(word,/remaining===0\?\{secret:item\.name\.en\}/);
+ assert.match(word,/if\(resultRef\.current\|\|askedRef\.current\.length>=limit\)return false/);
+ assert.doesNotMatch(word,/evaluateFree|await judgeTwentySpeech|20 QUESTIONS VERIFIED ANSWER/);
+ assert.match(word,/if\(onTextQuestion\?\.\(phrase\)\)/);
 });
