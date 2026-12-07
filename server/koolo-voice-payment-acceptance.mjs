@@ -1,6 +1,7 @@
 // Private real-payment acceptance. No public product, refund or payment initiation without admin consent.
 import {paymentTestOwner,paymentTestFormFields,paymentTestEscape as esc} from "./koolo-ecpay-live-test.mjs";
 import {newebpayConfig} from "./koolo-newebpay-payment.mjs";
+import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 import {createProductOrder,settleProductReceipt,productOrderNo,VOICE_ACCEPTANCE_PACK} from "./koolo-newebpay-orders.mjs";
 const HOST="https://koolo.app",PAGE="/api/voice/checkout",WALLET="/me/voice-credits";
 const headers={"Cache-Control":"private, no-store","Vary":"Cookie","X-Robots-Tag":"noindex, nofollow, noarchive","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://core.newebpay.com; frame-ancestors 'none'; base-uri 'none'"};
@@ -28,7 +29,9 @@ export async function voiceAcceptancePost(ctx){
  if(!f||f.confirm!=="yes")return plain("Invalid or unconfirmed request",400);
  const c=config(ctx.env);
  if(!c.ready||!c.enabled||!keyReady(ctx.env))return plain("付款或付費 AI 設定未完成，尚未建立訂單",503);
- const order=await createProductOrder({db:a.db,config:c,userId:a.uid,id:crypto.randomUUID(),product:VOICE_ACCEPTANCE_PACK,env:ctx.env});
+ const id=crypto.randomUUID();
+ writePaidEvent(ctx.env,"voice_paid_purchase_click",{mode:"voice",amountTwd:VOICE_ACCEPTANCE_PACK.amountTwd,orderId:id,adminTest:true});
+ const order=await createProductOrder({db:a.db,config:c,userId:a.uid,id,product:VOICE_ACCEPTANCE_PACK,env:ctx.env});
  if(order.status!=="created")return html('<p>未建立新付款表單。請先核對原訂單，勿重複付款。</p><a href="'+PAGE+'">查看驗收訂單</a>',order.status==="conflict"?409:503);
  const fields=Object.entries(order.fields).map(([k,v])=>'<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">').join("");
  return html('<section><h2>確認訂單 · NT$10</h2><p>購買 5 分鐘（300 秒），額度綁定目前帳號。</p><p>訂單編號：'+esc(order.orderNo)+'</p><form method="post" accept-charset="UTF-8" action="https://core.newebpay.com/MPG/mpg_gateway">'+fields+'<button type="submit">前往付款 NT$10</button></form><p><a href="'+PAGE+'">暫不付款／查看訂單</a></p></section>',201);

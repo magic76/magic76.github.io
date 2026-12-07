@@ -1,3 +1,4 @@
+const VOICE_EVENTS=new Set(["voice_paid_purchase_click","voice_paid_order_created","voice_paid_checkout_ready","voice_paid_payment_success","voice_paid_credit_granted"]);
 const EVENTS=new Set([
  "fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created",
  "fortune_paid_checkout_redirect","fortune_paid_payment_success","fortune_paid_payment_failed",
@@ -16,8 +17,7 @@ function orderNumber(id){
 /** One schema for browser and server events: blobs 6–8 and double2 carry only paid metadata. */
 export function writePaidEvent(env,event,{mode,amountTwd,orderId,orderNo,adminTest=false}={}){
  const dataset=env?.ANALYTICS_ENGINE;
- if(!dataset||typeof dataset.writeDataPoint!=="function"||!EVENTS.has(event)||
-    !MODES.has(mode)||!Number.isSafeInteger(amountTwd)||amountTwd<0||amountTwd>999999)return false;
+ if(!dataset||typeof dataset.writeDataPoint!=="function"||!(mode==="voice"?VOICE_EVENTS.has(event):EVENTS.has(event)&&MODES.has(mode))||!Number.isSafeInteger(amountTwd)||amountTwd<0||amountTwd>999999)return false;
  try{
   const visitorId=UUID.test(orderId||"")?orderId:crypto.randomUUID();
   const sessionId=crypto.randomUUID();

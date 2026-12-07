@@ -521,3 +521,34 @@ test("paid commerce SQL groups and orders by its selected time alias and isolate
   else assert.equal(report.paidEvents,null);
  }
 });
+
+test("commerce billing aggregates separate public and admin, count repeat buyers and settled seconds without exposing IDs",async()=>{
+ const {DatabaseSync}=require("node:sqlite");
+ const sql=new DatabaseSync(":memory:");
+ try{
+  sql.exec("CREATE TABLE koolo_billing_orders(user_id TEXT,product_id TEXT,provider TEXT,status TEXT,provider_payment_id_hash TEXT,paid_at INTEGER,amount_twd INTEGER); CREATE TABLE koolo_voice_credit_ledger(user_id TEXT,event_type TEXT,delta_available_seconds INTEGER,delta_reserved_seconds INTEGER,created_at INTEGER)");
+  const now=2000000,start=now-86400;
+  const order=sql.prepare("INSERT INTO koolo_billing_orders VALUES (?,?,?,?,?,?,?)");
+  for(const [user,sku,status,hash,at,amount] of [
+   ["u1","voice-50min-v1","paid","hash1",start-10,99],
+   ["u1","voice-50min-v1","paid","hash2",start+1,99],
+   ["u2","voice-50min-v1","paid","hash3",start+2,99],
+   ["u3","voice-5min-admin-test-v1","paid","hash4",start+3,10],
+   ["u4","voice-50min-v1","refunded","hash5",start+4,99],
+   ["u5","voice-50min-v1","paid",null,start+5,99],
+   ["u6","unknown-sku","paid","hash6",start+6,99]
+  ])order.run(user,sku,"newebpay",status,hash,at,amount);
+  const ledger=sql.prepare("INSERT INTO koolo_voice_credit_ledger VALUES (?,?,?,?,?)");
+  for(const row of [["u1","topup",3000,0,start-10],["u1","consume",0,-120,start-1],["u1","consume",0,-60,start+1],["u2","topup",3000,0,start+2],["u2","consume",0,-30,start+3],["u3","topup",300,0,start+4]])ledger.run(...row);
+  const db={prepare(query){return {bind(...args){return {all:async()=>({success:true,results:sql.prepare(query).all(...args)}),first:async()=>sql.prepare(query).get(...args)}}}}};
+  const {commerceBillingStats}=compile("functions/api/usage/report.ts");
+  const stats=await commerceBillingStats({CREW_AUTH_DB:db},1,now);
+  const pub=stats.products.find(x=>x.mode==="voice"&&x.audience==="public");
+  assert.deepEqual(pub,{mode:"voice",audience:"public",buyers:2,repeatBuyers:1,paidOrders:2,amountTwd:198});
+  const admin=stats.products.find(x=>x.mode==="voice"&&x.audience==="admin_test");
+  assert.deepEqual(admin,{mode:"voice",audience:"admin_test",buyers:1,repeatBuyers:0,paidOrders:1,amountTwd:10});
+  assert.deepEqual(stats.voiceWallet,{grantedSeconds:3300,consumedSeconds:90,usingAccounts:2,firstUsingAccounts:1,lifetimeGrantedSeconds:6300,lifetimeConsumedSeconds:210,hasAdjustments:false});
+  assert.doesNotMatch(JSON.stringify(stats),/u1|hash1|user_id/);
+  assert.deepEqual(await commerceBillingStats({},1,now),{products:null,voiceWallet:null});
+ }finally{sql.close()}
+});

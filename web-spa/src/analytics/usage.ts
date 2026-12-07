@@ -20,6 +20,7 @@ export type UsageEvent=
   |"shorts_view"|"shorts_chat_click"|"shorts_conversation"|"shorts_hook_click"|"shorts_story_followup"
   |"story_reading"|"story_narration"|"story_created"
   |"fortune_calculated"|"fortune_ai_interpreted"|"fortune_price_view"|"fortune_price_interest"|"fortune_identity_shared"|"fortune_identity_feedback"|"fortune_identity_copy_link"
+  |"commerce_offer_view"|"commerce_buy_click"|"commerce_login_click"|"commerce_free_exhausted"|"voice_paid_purchase_click"|"voice_paid_order_created"|"voice_paid_checkout_ready"|"voice_paid_payment_success"|"voice_paid_credit_granted"
   |"fortune_paid_entry_view"|"fortune_paid_purchase_click"|"fortune_paid_order_created"|"fortune_paid_checkout_redirect"|"fortune_paid_payment_success"|"fortune_paid_payment_failed"|"fortune_paid_payment_canceled"|"fortune_paid_generation_started"|"fortune_paid_generation_completed"|"fortune_paid_generation_failed"|"fortune_paid_reader_opened"|"fortune_paid_pdf_downloaded"
   |"gemini_key_missing"|"gemini_key_verified"
   |"guest_trial_entry_view"|"guest_trial_unavailable"|"guest_trial_start_click"|"guest_trial_mic_denied"|"guest_trial_setup_failed"
@@ -37,7 +38,7 @@ export type UsageEvent=
   |"pronunciation_started"|"pronunciation_exchange"|"pronunciation_failed"|"ai_talk_started"|"ai_talk_exchange"|"ai_talk_learner_joined"|"text_chat_exchange"|"self_study_started"|"self_study_completed"|"self_study_marked"
   |"circle_thread_open"|"circle_post_published"|"circle_comment_posted";
 type HomeFriendStage = `${"funny"|"casual"|"resume"|"fresh"}_${"pick"|"verify"|"reply"|"second"}`;
-type Detail=HomeFriendStage|"ed_ending"|"travel_english"|""|"bazi"|"tarot"|"vedic"|"bazi_yes"|"bazi_partly"|"bazi_no"|"tarot_yes"|"tarot_partly"|"tarot_no"|"vedic_yes"|"vedic_partly"|"vedic_no"|"shorts_home"|"shorts_feed"
+type Detail=HomeFriendStage|"bazi_admin"|"tarot_admin"|"vedic_admin"|"voice_admin"|"ed_ending"|"travel_english"|""|"bazi"|"tarot"|"vedic"|"bazi_yes"|"bazi_partly"|"bazi_no"|"tarot_yes"|"tarot_partly"|"tarot_no"|"vedic_yes"|"vedic_partly"|"vedic_no"|"shorts_home"|"shorts_feed"
   |"under_1m"|"from_1_to_3m"|"from_3_to_10m"|"over_10m"
   |"under_1s"|"from_1_to_3s"|"from_3_to_8s"|"over_8s"
   |"guest_config_unavailable"|"guest_login_required"|"guest_quota_exhausted"|"guest_capacity_limited"|"guest_verification_error"|"guest_verification_expired"|"guest_ticket_rejected"|"guest_ticket_request_failed"|"guest_token_rejected"|"guest_token_request_failed"|"guest_runtime_failed"|"guest_mic_failed"|"guest_session_failed"|"guest_voice_start"|"guest_text_start"
