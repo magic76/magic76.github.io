@@ -1,5 +1,4 @@
 import {newsPractice,newsPolicy} from "../news/newsData";
-import {useLocation} from "react-router-dom";
 import {useTeacherCallMaterials,type TeacherCallMaterials} from "./teacherCallMaterials";
 import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
 import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";
@@ -25,7 +24,7 @@ import{voiceIdentityPrompt,normalizeLiveVoice}from"../live/voiceIdentity";
 import{hasMeaningfulLearnerSpeech,rememberTeacherConversation}from"./studentMemory";
 import{recordCompletedTutorSession}from"./teacherPracticeHistory";
 import{consumeReviewFocus,markReviewPracticed}from"./learningReview";
-import{useEffect,useMemo,useRef,useState}from"react";import{Link,useNavigate,useSearchParams}from"react-router-dom";
+import{useEffect,useMemo,useRef,useState}from"react";import{Link,useLocation,useNavigate,useSearchParams}from"react-router-dom";
 import{LiveControls}from"../live/LiveControls";import{GuestLiveStarter}from"../live/GuestLiveStarter";import{GuestTrialCountdown,GuestTrialFinish}from"../live/GuestTrialExperience";
 import{PinyinHint}from"./PinyinHint";
 import{DesktopLivePanel}from"../components/DesktopLivePanel";import{useLiveSession}from"../live/useLiveSession";
