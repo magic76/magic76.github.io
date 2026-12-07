@@ -37,7 +37,7 @@ async function generate(item,key,request){
  if(!validateLevels(levels))return null;
  return {id:item.id,source:item.source,url:item.url,publishedAt:item.publishedAt,levels};
 }
-export async function run({dir=join(root,"web-spa/public/language-news"),key=process.env.CREW_BRIEFING_GEMINI_KEY,request=fetch,now=Date.now()}={}){
+export async function run({dir=join(root,"web-spa/public/language-news"),key=process.env.GEMINI_API_KEY,request=fetch,now=Date.now()}={}){
  if(!key)throw Error("News generation key unavailable; previous edition retained");
  await mkdir(dir,{recursive:true});
  let previous=null;try{previous=JSON.parse(await readFile(join(dir,"latest.json"),"utf8"))}catch(e){if(e.code!=="ENOENT")throw e}

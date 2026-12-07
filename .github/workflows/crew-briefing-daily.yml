@@ -33,7 +33,7 @@ jobs:
       - name: Generate from public sources only
         run: node scripts/generate-language-news.mjs
         env:
-          CREW_BRIEFING_GEMINI_KEY: ${{ secrets.CREW_BRIEFING_GEMINI_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CREW_BRIEFING_MODEL: gemini-2.5-flash
       - run: node --test tests/language-news.test.mjs
       - name: Commit validated news edition

@@ -4,6 +4,7 @@ import {candidates,validateLevels,allowedUrl,run} from "../scripts/generate-lang
 import {mkdtemp,readFile,writeFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {readFileSync} from "node:fs";
 const now=Date.parse("2026-12-07T08:00:00Z");
 const item={url:"https://www.nasa.gov/news/a",title:"A space project",abstract:"A public source description.",publishedAt:"2026-12-06T00:00:00Z"};
 const lesson=n=>({title:"News",titleZh:"新聞",text:Array(n).fill("word").join(" "),translation:"中文翻譯",words:[{word:"one",meaning:"一"},{word:"two",meaning:"二"}],questions:["What happened?","What do you think?"]});
@@ -32,4 +33,13 @@ test("real feed metadata is mapped to a four-level edition and published once",a
  assert.equal(d.articles.length,1);assert.deepEqual(d.articles[0].levels,levels);
  assert.equal(d.articles[0].url,item.url);assert.equal(d.date,"2026-12-07");
  const next=await run({dir,key:"test",now,request});assert.equal(next.articles.length,1);
+});
+
+test("scheduled news uses the existing Shorts generation secret, not a separate briefing or user key",()=>{
+ const workflow=readFileSync(new URL("../.github/workflows/crew-briefing-daily.yml",import.meta.url),"utf8");
+ const generator=readFileSync(new URL("../scripts/generate-language-news.mjs",import.meta.url),"utf8");
+ assert.match(workflow,/GEMINI_API_KEY: \$\{\{ secrets\.GEMINI_API_KEY \}\}/);
+ assert.doesNotMatch(workflow,/secrets\.CREW_BRIEFING_GEMINI_KEY/);
+ assert.match(generator,/key=process\.env\.GEMINI_API_KEY/);
+ assert.doesNotMatch(generator,/process\.env\.CREW_BRIEFING_GEMINI_KEY/);
 });
