@@ -128,9 +128,9 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  },[siteKey,phase,verificationAttempt,paidStart]);
  useEffect(()=>{if(focusStartOnVerified&&phase==="ready"&&challenge)startButton.current?.focus({preventScroll:true})},[focusStartOnVerified,phase,challenge]);
  async function begin(){
-  if(busy.current||(!paidStart&&!challenge)||(phase!=="ready"&&!canRetryGuestMicrophone(phase,micUnavailable,challenge)))return;
+  if(busy.current||(!paidStart&&!challenge)||(phase!=="ready"&&!(paidStart&&phase==="error"&&micUnavailable)&&!canRetryGuestMicrophone(phase,micUnavailable,challenge)))return;
   busy.current=true;setMicPermissionDenied(false);setMicUnavailable(false);setPhase("starting");setMessage("");
-  trackUsageEvent("guest_trial_start_click",role);
+  if(!paidStart||phase==="error")trackUsageEvent("guest_trial_start_click",role);
   trackUsageEvent("guest_trial_diagnostic","guest_voice_start");
   let tokenRequested=false;
   const timingRole=role==="teacher"?(location.pathname.replace(/\/+$/,"")==="/teacher/pronunciation"?"reading":location.pathname.replace(/\/+$/,"")==="/teacher/live"?"teacher":null):null;
@@ -146,8 +146,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   let stage:"microphone"|"runtime"|"ticket"|"token"|"session"="microphone";
   setStartStage(stage);
   try{
-   // Request permission within the actual Start click, before any awaited work.
-   // Never consume a trial grant until microphone and runtime are ready.
+   // Free starts and explicit microphone retries retain the user gesture.
+   // Paid call entry may start automatically; never issue a grant before microphone and runtime are ready.
    if(!navigator.mediaDevices?.getUserMedia)throw new Error("microphone unavailable");
    const stopMic=(mic:MediaStream)=>mic.getTracks().forEach(track=>track.stop());
    const mic=await guestStartDeadline(navigator.mediaDevices.getUserMedia({audio:true}),30_000,"microphone",stopMic);
@@ -159,9 +159,14 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    if(!active.current)return;
    recordStage(stage);
    if(paidStart){
+    // Read the current visibility each time: it can change while awaiting the grant.
+    const isPageHidden=():boolean=>document.visibilityState==="hidden";
+    if(isPageHidden()){setPhase("ready");return}
     stage="token";setStartStage(stage);tokenRequested=true;
     const data=await requestPaidVoiceGrant({friendMemory:role==="friend"&&friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:role==="teacher"&&teacherAuxiliary});
     if(!active.current)return;
+    // An unused proof does not reserve or charge purchased time.
+    if(isPageHidden()){setPhase("ready");return}
     if(!data){setMessage(t("guestTrial.tempUnavailable"));setPhase("error");return}
     stage="session";setStartStage(stage);await onGrant(data);return;
    }
@@ -239,18 +244,28 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    }
   }finally{busy.current=false}
  }
+ // Only the dedicated paid-enabled call entry can reach paidStart, after the server
+ // confirms the member's free time is exhausted and purchased time is available.
+ // Do not start in a hidden tab; errors remain explicit retries rather than loops.
+ useEffect(()=>{
+  if(phase!=="ready"||!paidStart)return;
+  const startPaid=()=>{if(document.visibilityState!=="hidden")void begin()};
+  startPaid();
+  document.addEventListener("visibilitychange",startPaid);
+  return()=>document.removeEventListener("visibilitychange",startPaid);
+ });
  return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}>
   {precall&&!paidStart&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
-   {phase!=="exhausted"&&phase!=="full"&&<><strong>{paidStart?copy("使用購買時間","Use purchased time"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}</strong>
+   {phase!=="exhausted"&&phase!=="full"&&<><strong>{paidStart?copy("購買時間","Purchased time"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}</strong>
     {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{meteredVoice?t("guestTrial.dailyTime")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(quotaLimit??0):t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
    {phase==="checking"&&<p role="status">{t("guestTrial.checking")}</p>}
-   {paidSeconds>0&&phase==="ready"&&<p role="status">{copy("購買餘額","Purchased balance")} · {formatVoiceTime(paidSeconds)}{!paidStart&&copy("；免費用完後自動接續","; continues after free time")}</p>}
+   {paidSeconds>0&&(phase==="ready"||paidStart&&phase==="starting")&&<p role="status">{copy("購買餘額","Purchased balance")} · {formatVoiceTime(paidSeconds)}{!paidStart&&copy("；免費用完後自動接續","; continues after free time")}</p>}
    {phase==="ready"&&<>{!paidStart&&<><div ref={host} aria-label="Turnstile verification"/>
     <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p></>}
     <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{t("guestTrial.microphoneNotice")}</p>
     {location.pathname.replace(/\/$/,"")==="/teacher/pronunciation"&&!precall&&!challenge&&<p className="crew-verification-hint" role="status">{t("quickWins.verifyFirst")}</p>}
-    <button ref={startButton} type="button" className="btn" disabled={!challenge&&!paidStart} onClick={()=>void begin()}>{paidStart?copy("開始付費通話","Start paid call"):precall?t("voice:friendLive.preCallStart"):t("guestTrial.start")}</button></>}
+    {paidStart?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:<button ref={startButton} type="button" className="btn" disabled={!challenge} onClick={()=>void begin()}>{precall?t("voice:friendLive.preCallStart"):t("guestTrial.start")}</button>}</>}
    {phase==="starting"&&<p role="status">{t(startStage==="microphone"?"guestTrial.startingMic":startStage==="runtime"?"loading":startStage==="ticket"||startStage==="token"?"guestTrial.checking":"guestTrial.connecting")}</p>}
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>
     <Link className="btn" to="/account" {...linkTarget}>{t("guestTrial.signInAction")}</Link></>}
@@ -264,7 +279,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     invalidateGuestTrialConfig();setChallenge("");setVerificationFailed(false);setPhase("checking");setQuotaRefresh(count=>count+1);
    }}>{t("guestTrial.retry")}</button>}
    {phase==="error"&&<button className="btn secondary" type="button" onClick={()=>{
-    if(canRetryGuestMicrophone(phase,micUnavailable,challenge)){void begin();return}
+    if(canRetryGuestMicrophone(phase,micUnavailable,challenge)||paidStart&&micUnavailable){void begin();return}
     if(paidStart){invalidateGuestTrialConfig();setPhase("checking");setQuotaRefresh(count=>count+1);return}
     clearGuestChallengeHandoff();setChallenge("");setMicPermissionDenied(false);setMicUnavailable(false);setPhase("ready");
    }}>{t(micUnavailable?"guestTrial.retryMic":"guestTrial.retry")}</button>}
