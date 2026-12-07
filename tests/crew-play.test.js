@@ -161,6 +161,9 @@ test("20 Questions is Gemini-generated, records voice actions, and preserves the
  assert.match(page,/voiceTurns=\{voiceTurns\.filter\(turn=>turn\.round===round\)\}/);
  assert.match(word,/handledRef\.current\.has\(turn\.id\)/);
  assert.match(word,/voiceQueueRef\.current=voiceQueueRef\.current\.then/);
+ assert.match(word,/const evaluateMysteryVoice=useCallback\(async/);
+ assert.match(word,/\[voiceTurns,questionMode,evaluateMysteryVoice\]/);
+ assert.match(word,/const record=useCallback/);
  assert.match(page,/functionDeclarations:\[TWENTY_ACTION_TOOL\]/);
  assert.match(page,/validateTwentyAction\(question,round,transcript,call\.args\)/);
  assert.match(word,/applyGuess\(action\.text,source==="voice",false\)/);
@@ -324,7 +327,8 @@ test("Mystery completes on a verified solution and keeps Play another accessible
  assert.match(word,/MYSTERY SOLVED/);
  assert.match(word,/onFinished\?\.\(\)/);
  assert.match(word,/!questionMode&&!ended\?questionOptions/);
- assert.match(page,/onFinished=\{\(\)=>setRoundEnded\(true\)\}/);
+ assert.match(page,/const finishWordRound=useCallback\(\(\)=>setRoundEnded\(true\),\[\]\)/);
+ assert.match(page,/onFinished=\{finishWordRound\}/);
  assert.match(page,/inert=\{!wordReady&&!roundEnded\}/);
  assert.match(page,/pending.current=null;setRoundEnded\(false\);setVoiceTurns\(\[\]\);nextRound\(\)/);
 });
