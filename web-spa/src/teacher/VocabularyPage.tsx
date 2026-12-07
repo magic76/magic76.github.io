@@ -1,4 +1,5 @@
 import {learningLanguageCode} from "./learningLanguages";
+import {ContextVocabularyChallenge} from "./ContextVocabularyChallenge";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
@@ -22,7 +23,9 @@ const DAILY_GOAL=20;
 
 export function VocabularyPage(){
  const target=useTeacherStore(s=>s.targetLanguage),language=learningLanguageCode(target)||"en";
+ const {i18n}=useTranslation("teacher"),contextLocale=i18n.resolvedLanguage||"en";
  const [params]=useSearchParams(),value=params.get("review"),reviewMode=value==="due"||value==="weak"?value:undefined;
+ if(language==="en"&&params.get("mode")==="context")return <div className="crew-learning-focus"><LearningStudyNav active="vocabulary"/><Link className="btn secondary small" to="/teacher/vocabulary">← Vocabulary</Link><ContextVocabularyChallenge locale={contextLocale}/></div>;
  return <VocabularySession key={language+":"+(reviewMode||"normal")} language={language} reviewMode={reviewMode}/>;
 }
 function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnType<typeof learningLanguageCode>>;reviewMode?:VocabularyReviewMode}){
@@ -118,6 +121,7 @@ function VocabularySession({language,reviewMode}:{language:NonNullable<ReturnTyp
   {stringsReady&&<Link className="crew-learn-back-small" to="/learn"><Arrow direction="left"/> {tToday("learnToday.backToLearn")}</Link>}
   <LearningStudyNav active="vocabulary"/>
   <nav className="actions" aria-label={zh?"單字複習模式":ja?"単語の復習モード":"Vocabulary practice mode"}>
+   {language==="en"&&<Link className="btn secondary small" to="/teacher/vocabulary?mode=context">{zh?"情境單字挑戰":ja?"文脈で英単語":"Vocabulary in context"}</Link>}
    <Link className={"btn small "+(!reviewMode?"primary":"secondary")} to="/teacher/vocabulary" aria-current={!reviewMode?"page":undefined}>{zh?"一般練習":ja?"通常練習":"Practice"}</Link>
    <Link className={"btn small "+(reviewMode==="due"?"primary":"secondary")} to="/teacher/vocabulary?review=due" aria-current={reviewMode==="due"?"page":undefined}>{zh?"到期複習":ja?"復習対象":"Due"} ({dueCount})</Link>
    <Link className={"btn small "+(reviewMode==="weak"?"primary":"secondary")} to="/teacher/vocabulary?review=weak" aria-current={reviewMode==="weak"?"page":undefined}>{zh?"易錯單字":ja?"苦手な単語":"Weak words"} ({weakCount})</Link>
