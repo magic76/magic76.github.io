@@ -392,3 +392,23 @@ test("game discovery and every game card have localized copy in all UI locales",
   }
  }
 });
+
+
+test("20 Questions releases the voice judge on timeout, classifier failure and non-game speech",()=>{
+ const adjudicator=read("web-spa/src/games/judgeTwentySpeech.ts");
+ const page=read("web-spa/src/games/CrewPlayGamePage.tsx");
+ const word=read("web-spa/src/games/CrewWordGames.tsx");
+ assert.match(adjudicator,/TWENTY_JUDGE_TIMEOUT_MS=10000/);
+ assert.match(adjudicator,/Promise\.race\(\[/);
+ assert.match(adjudicator,/finally\{if\(timer!==undefined\)clearTimeout\(timer\)\}/);
+ const evaluate=word.slice(word.indexOf("async function evaluateFree"),word.indexOf("async function evaluateMysteryVoice"));
+ const chat=evaluate.slice(evaluate.indexOf('if(judgement.type==="chat")'),evaluate.indexOf('if(judgement.type==="guess")'));
+ const failure=evaluate.slice(evaluate.indexOf("}catch{"));
+ assert.match(chat,/onEvent\("\[20 QUESTIONS NO ATTEMPT\]/);
+ assert.match(failure,/onEvent\("\[20 QUESTIONS NO ATTEMPT\]/);
+ assert.doesNotMatch(chat,/record\(/);
+ assert.doesNotMatch(failure,/record\(/);
+ assert.match(failure,/setProcessing\(false\)/);
+ assert.match(page,/Never repeat a checking or waiting message/);
+ assert.match(page,/Honor \[20 QUESTIONS NO ATTEMPT\] as a completed verification/);
+});
