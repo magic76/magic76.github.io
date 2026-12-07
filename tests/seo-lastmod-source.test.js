@@ -27,15 +27,27 @@ test("product features landing uses bilingual public SEO and real product routes
  assert.match(seoLastmod("features"),/^\d{4}-\d{2}-\d{2}$/);
  const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
  const app=readFileSync("web-spa/src/App.tsx","utf8");
+ for(const route of ["/teacher/live","/chat","/lab/ai-talk","/games?mode=voice","/"]){
+  assert.ok(page.includes('to={cta("'+route+'")}'),"missing ad CTA: "+route);
+ }
+ // Removed advertising does not remove the underlying product routes.
  for(const route of ["/teacher/live","/teacher/pronunciation","/learn","/chat","/lab/ai-talk","/games","/fortune","/souls"]){
-  assert.ok(page.includes('to:"'+route+'"'),"missing feature: "+route);
   assert.ok(app.includes('path="'+route+'"')||app.includes('path="'+route.slice(9)+'"'),"missing destination: "+route);
  }
+ for(const route of ["/teacher/pronunciation","/learn","/fortune","/souls"])assert.ok(!page.includes('to={cta("'+route+'")}'),"unrelated ad CTA: "+route);
+ assert.ok(page.indexOf('className="koolo-ad-end"')<page.indexOf('className="koolo-ad-band koolo-ad-discovery"'));
+ assert.doesNotMatch(page,/function Wave|<Wave|autoPlay|new WebSocket|GUEST_TOKEN_ENDPOINT/);
+ assert.match(page,/fetchGuestTrialConfig\(\)/);
+ assert.match(page,/resolveGuestVoiceAccess\(config,account,false\)/);
+ assert.match(page,/formatVoiceTime\(balance.remaining\)/);
+ assert.match(page,/utm_source/);
+ assert.match(page,/對話文字示意/);
+ assert.match(page,/Example dialogue \(text only\)/);
  assert.ok(app.includes('path="/features"'));
  assert.doesNotMatch(page,/to:"\/story"|to:"\/usage"|to:"\/lab\/(?!ai-talk")|\/explore\/translate|\/research/);
  assert.match(page,/即時語音 AI，/);
  assert.match(page,/TeacherAvatar profile=\{getTeacherProfile\("james"\)\}/);
- assert.match(page,/to="\/lab\/ai-talk"/);
+ assert.match(page,/to=\{cta\("\/lab\/ai-talk"\)\}/);
  assert.ok(pages.every(entry=>!/(翻譯|translation|研究情報|research)/i.test(entry.description)));
 });
 
