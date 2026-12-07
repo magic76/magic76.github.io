@@ -67,6 +67,7 @@
     "signInToTry": "로그인하면 매일 5분 무료 음성 통화를 이용할 수 있어요.",
     "signInAction": "로그인하고 체험하기",
     "timeLeft": "남은 시간",
+    "voiceExhausted": "오늘의 무료 음성 대화 한도를 모두 사용했습니다",
     "almostDone": "곧 종료돼요. AI에게 인사해 보세요.",
     "completeTitle": "{{name}}와의 음성 통화가 종료되었습니다.",
     "completeBody": "매일 새로운 1A2B 문제와 오늘의 단어. 무료이고 설정도 필요 없어요.",
