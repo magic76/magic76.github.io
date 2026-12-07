@@ -635,7 +635,14 @@ check("international locale routes only index explicitly reviewed pages; other p
    assert.ok(html.includes('<html lang="'+htmlLanguage(code)+'">'));
    assert.ok(html.includes('name="robots" content="index,follow"'));
    assert.ok(html.includes('rel="canonical" href="'+canonical+'"'));
-   assert.ok(html.includes("<h1")&&html.includes('class="app-header"'));
+   assert.ok(html.includes("<h1")&&(entry.path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):html.includes('class="app-header"')));
+   if(entry.path==="/features"){
+    const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/featuresLandingLocales.json"),"utf8"))[code];
+    assert.ok(html.includes('<div class="crew-section-features koolo-ad" lang="'+htmlLanguage(code)+'">'),code+" marketing content language");
+    for(const route of ["/teacher/live","/teacher/course/grammar","/chat","/lab/ai-talk","/games?mode=voice"])assert.ok(html.includes('href="/'+code+route+'"'),code+" locale-aware marketing CTA "+route);
+    assert.ok(html.includes(copy.hero2)&&html.includes(copy.start),code+" localized headline and CTA");
+    assert.ok(html.includes("<title>"+entry.title+"</title>"),code+" localized marketing title");
+   }
    const marketCopy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/i18n/internationalLearningData.json"),"utf8"))[code];
    if(marketCopy&&(entry.path==="/"||entry.path==="/teacher")){
     const body=html.slice(html.indexOf("<body"));
