@@ -28,6 +28,7 @@ function harness({mode="live-ws",startError=false,send,clock=false,key="test-key
  };
  const dependencies={
   "../lib/runtime":{ensureLive:async()=>{},geminiKey:()=>key},
+  "../lib/meteredGuestVoice":{meteredGuestOptions:token=>{assert.ok(!token?.startsWith("koolo-relay-v1."),"real relay behavior is exercised separately");return {}}},
   "./suggestReplies":{parseSuggestedReplies},
   "../friends/callTranslate":{translateCallSentence:fallback.translateCallSentence},
   "./replyHintText":{generateReplyHints:fallback.generateReplyHints}
