@@ -72,7 +72,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    }
    if(!active.current)return;
    const access=resolveGuestVoiceAccess(config,account,true);
-   const paid=allowPaid&&config.meteredVoice&&access.member?await fetchPaidVoiceStatus(AbortSignal.timeout(5000)):null;
+   const paid=allowPaid&&config.meteredVoice&&access.member?await fetchPaidVoiceStatus():null;
    if(!active.current)return;
    setPaidSeconds(paid?.availableSeconds??0);setPaidStart(access.phase==="exhausted"&&paid?.canStart===true);
    setMemberSignedIn(access.member);setRemaining(access.remaining);setQuotaLimit(access.limit);setResumeUntil(access.resumeUntil);
@@ -160,7 +160,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    recordStage(stage);
    if(paidStart){
     stage="token";setStartStage(stage);tokenRequested=true;
-    const data=await requestPaidVoiceGrant({friendMemory:role==="friend"&&friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:role==="teacher"&&teacherAuxiliary},AbortSignal.timeout(15000));
+    const data=await requestPaidVoiceGrant({friendMemory:role==="friend"&&friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:role==="teacher"&&teacherAuxiliary});
     if(!active.current)return;
     if(!data){setMessage(t("guestTrial.tempUnavailable"));setPhase("error");return}
     stage="session";setStartStage(stage);await onGrant(data);return;

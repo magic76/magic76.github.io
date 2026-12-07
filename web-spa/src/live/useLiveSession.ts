@@ -609,14 +609,14 @@ export function useLiveSession(config:Config){
        clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);
        cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
        durationBaseRef.current=carry.durationMs;sessionRef.current=null;setState("connecting");setStatus("正在接續購買時間…");
-       void requestPaidVoiceGrant({friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken)},AbortSignal.timeout(15000)).then(async next=>{
+       void requestPaidVoiceGrant({friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken)}).then(async next=>{
         if(!isActive()||!mountedRef.current)return;
         attempt.active=false;
         if(next&&!geminiKey()){
          configRef.current.onMeteredContinuation?.(next);
          await startSegment(next,false,true,carry);return;
         }
-        durationBaseRef.current=carry.durationMs;const item=snapshot("guest-limit");
+        const item=snapshot("guest-limit");
         void finish(item,attempt,configRef.current,true);
        });
        return;
