@@ -58,7 +58,11 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
  try{
   const policy=await readFreeQuotaPolicy(env);
   if(!policy.enabled)return unavailable();
-  if((await env.GUEST_TRIAL_RATE_LIMITER.limit({key:"crew-public-guest"}))?.success!==true)return json({code:"DAILY_LIMIT"},429);
+  // Metered grants are already fenced by Turnstile, one unsettled D1 window
+  // per identity, and the atomic daily provider-credential cap at redemption.
+  // Do not reuse the legacy shared one-request-per-minute edge limiter:
+  // a settled short call may immediately spend its remaining seconds, and
+  // another visitor at the same edge must not appear to exhaust the day.
   // Account proof is consumed once even if subsequent provisioning fails.
   if(member){
    const claim=await db.prepare("INSERT OR IGNORE INTO crew_guest_ticket_claims(nonce,user_id,claimed_at) VALUES(?,?,?)").bind(member.nonce,member.userId,Math.floor(Date.now()/1000)).run();

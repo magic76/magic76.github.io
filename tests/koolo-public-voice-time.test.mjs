@@ -186,3 +186,28 @@ test("shared capacity, personal exhaustion, and an unsettled reservation have di
   assert.equal((await freeVoiceBalance({db:f.db,identity:g,timestamp:time})).availableSeconds,0);
  }finally{Date.now=old;f.sql.close()}
 });
+
+test("settled short calls immediately reuse remaining seconds even when the legacy edge bucket is full",async()=>{
+ const f=setup(),old=Date.now;let time=now;Date.now=()=>time;
+ try{
+  let legacyChecks=0;
+  f.env.GUEST_TRIAL_RATE_LIMITER={limit:async()=>{legacyChecks++;return {success:false}}};
+  const hash=await fingerprint("203.0.113.1","Test Browser",f.env.GUEST_TURNSTILE_SECRET),g="guest:"+hash;
+  const issue=()=>f.issue({meteredVoice:true},true,{scopes:{}});
+  const first=await issue();assert.equal(first.status,200);
+  assert.equal((await first.json()).seconds,180);
+  const row=f.sql.prepare("SELECT window_id FROM crew_guest_voice_windows WHERE identity=?").get("metered:"+g);
+  assert.ok(await claimFreeVoiceRelay({db:f.db,identity:g,id:row.window_id,timestamp:time}));
+  assert.equal((await activateFreeVoice({db:f.db,identity:g,id:row.window_id,timestamp:time})).status,"active");
+  time+=20000;
+  assert.equal((await settleFreeVoice({db:f.db,identity:g,id:row.window_id,reason:"closed",timestamp:time})).status,"settled");
+  assert.equal((await freeVoiceBalance({db:f.db,identity:g,timestamp:time})).availableSeconds,160);
+  const retry=await issue();assert.equal(retry.status,200);assert.equal((await retry.json()).seconds,160);
+  // Concurrent calls still cannot reserve the same remaining seconds.
+  const busy=await issue();assert.equal(busy.status,503);assert.equal((await busy.json()).code,"TEMP_UNAVAILABLE");
+  // Another identity can call at the same edge, independently of this reservation.
+  const other=await f.issue({meteredVoice:true,authTicket:await createGuestTicket(uid,f.env.CREW_GUEST_TICKET_SECRET)},true,{scopes:{}});
+  assert.equal(other.status,200);assert.equal((await other.json()).seconds,300);
+  assert.equal(legacyChecks,0);
+ }finally{Date.now=old;f.sql.close()}
+});
