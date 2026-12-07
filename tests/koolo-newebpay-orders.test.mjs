@@ -257,5 +257,7 @@ test("public checkout flag, authenticated ownership, exact SKU and confirmation 
   assert.equal(row.user_id,"u1");assert.equal(row.amount_twd,169);assert.equal(row.credit_seconds,4200);
   assert.equal((await publicVoiceCheckout(ctx())).status,409);
   assert.equal(f.count("koolo_billing_orders"),1);
+  assert.equal(f.count("koolo_billing_events"),1,"duplicate checkout must not write an orphan event");
+  assert.equal(f.count("koolo_voice_credit_ledger"),0,"unpaid checkout must not grant credit");
  }finally{f.sql.close()}
 });

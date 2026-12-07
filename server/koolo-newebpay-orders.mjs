@@ -95,7 +95,7 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
    const marker=await sha("checkout:"+config.merchant+":"+id);
    const rows=await db.batch([
     db.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,currency,provider,status,created_at,updated_at) SELECT ?,?,'voice_pack',?,?,?,'TWD','newebpay','pending',?,? WHERE NOT EXISTS (SELECT 1 FROM koolo_billing_orders WHERE user_id=? AND product_id=? AND status='pending')").bind(id,userId,product.id,product.creditSeconds,product.amountTwd,timestamp,timestamp,userId,product.id),
-    db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) VALUES (?,?,'newebpay',?,'checkout_created',?)").bind(crypto.randomUUID(),id,marker,timestamp)
+    db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) SELECT ?,id,'newebpay',?,'checkout_created',? FROM koolo_billing_orders WHERE id=? AND NOT EXISTS (SELECT 1 FROM koolo_billing_events WHERE order_id=? AND event_type='checkout_created')").bind(crypto.randomUUID(),marker,timestamp,id,id)
    ]);
    if(!rows.every(r=>r.meta?.changes===1))return {status:"conflict"};
    const analytics={mode:"voice",amountTwd:product.amountTwd,orderId:id,adminTest:voiceAcceptance};
