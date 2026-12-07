@@ -1,5 +1,5 @@
 // Server-owned Live relay. One connection/window covers main and optional
-// auxiliary or required discussion partner. No provider credential in browser.
+// auxiliary or up to two required scene partners. No provider credential in browser.
 const UPSTREAM="https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
 export const METER_PROTOCOL="koolo-metered-v1";
 const MAX_FRAME=1024*1024;
@@ -20,7 +20,7 @@ export function bindMeteredSockets({upstream,...options}){
 
 export function bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,multiplex=true,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
  const peers=channels.map(c=>({...c,setupSent:false,ack:null,closed:false,disabled:false}));
- if(!peers.length||!peers[0].required||peers.length>2)throw Error("INVALID_CHANNELS");
+ if(!peers.length||!peers[0].required||peers.length>3)throw Error("INVALID_CHANNELS");
  let current=lease,stage="setup",started=null,ended=false;
  let activation=null,cutoff=0,deadlineTimer=null,closeTimer=null,settlementTask=null,finishClose=null;
  let lastClientActivity=0,idleTimer=null;
@@ -165,7 +165,7 @@ export async function openMeteredRelay({key,lease,activate,settle,readBalance,pa
   const issuedAt=Date.now(),expiry=lease.deadlineMs+lease.reservedSeconds*1000;
   if(issuedAt>=lease.deadlineMs)throw Error("LEASE_EXPIRED");
   const specs=channelSpecs||[{required:true,tools:[],mint}];
-  if(!specs.length||specs.length>2||!specs[0].required)throw Error("INVALID_CHANNELS");
+  if(!specs.length||specs.length>3||!specs[0].required)throw Error("INVALID_CHANNELS");
   // Wait for all provisioning promises, including partial failure, before
   // releasing the reservation. No setup reaches a provider before binding.
   const results=await Promise.allSettled(specs.map(async spec=>{

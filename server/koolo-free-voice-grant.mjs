@@ -31,6 +31,7 @@ async function unseal(raw,env){
    typeof body.canary!=="boolean"||typeof body.discussion!=="boolean"||typeof body.auxiliary!=="boolean"||
    typeof body.friendMemory!=="boolean"||typeof body.learningFeedback!=="boolean"||
    ![null,"reply","course","reading"].includes(body.teacherVisual)||
+   (body.sceneRoles!==undefined&&(!body.discussion||![2,3].includes(body.sceneRoles)))||
    body.discussion&&(body.auxiliary||body.friendMemory||body.learningFeedback||body.teacherVisual!==null)||
    body.canary&&!body.identity.startsWith("member:"))return null;
   return body;
@@ -44,6 +45,8 @@ const exhausted=()=>json({code:"ALREADY_USED"},429);
 export async function issueFreeVoiceGrant({request,input,env,discussion=false,issueTextSession,memberTicket,fingerprint,scopes,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
  const db=env.CREW_AUTH_DB,origin=new URL(request.url).origin,canary=input.meteredAdmin===true;
  if(!origins.has(origin)||!db||!input.meteredVoice||!publicEnabled&&!canary)return json({code:"VOICE_UPGRADE_REQUIRED"},409);
+ const sceneRoles=input.sceneRoles;
+ if(sceneRoles!==undefined&&(!discussion||![2,3].includes(sceneRoles)))return json({code:"INVALID_SCOPE"},400);
  let member=null,identity;
  if(canary||env.GUEST_REQUIRE_SIGNIN==="1"||Object.prototype.hasOwnProperty.call(input,"authTicket")){
   member=await memberTicket(input.authTicket,canary?adminMeterSigner(env):env.CREW_GUEST_TICKET_SECRET);
@@ -74,21 +77,21 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   const balance=await freeVoiceRolloutBalance({db,identity,canary});
   if(balance.status!=="ready")return unavailable();
   if(!balance.availableSeconds)return balance.reservedSeconds>0?unavailable():exhausted();
-  const auxiliary=!discussion&&scopes.auxiliary===true,slots=discussion||auxiliary?2:1;
+  const auxiliary=!discussion&&scopes.auxiliary===true,slots=sceneRoles??(discussion||auxiliary?2:1);
   const total=await db.prepare("SELECT used FROM crew_guest_voice_daily WHERE day=?").bind(freeQuotaDay()).first();
   if((Number(total?.used)||0)+slots>policy.voiceCap)return json({code:"DAILY_LIMIT"},429);
   const r=await reserveFreeVoice({db,identity,maxSeconds:discussion?180:300});
   if(r.status!=="reserved")return unavailable();
   lease=r.session;
   const issuedAt=Date.now();
-  const body={v:1,identity,id:lease.id,day:lease.day,origin,exp:lease.deadlineMs,canary,discussion,auxiliary,
+  const body={v:1,identity,id:lease.id,day:lease.day,origin,exp:lease.deadlineMs,canary,discussion,auxiliary,...(sceneRoles?{sceneRoles}:{}),
    friendMemory:!discussion&&scopes.friendMemory===true,learningFeedback:!discussion&&scopes.learningFeedback===true,teacherVisual:discussion?null:scopes.teacherVisual||null};
   const sealed=await seal(body,env);
   const token=tokenPrefix+sealed+".0",partner=tokenPrefix+sealed+".1";
   let translationSession;
-  if(discussion)try{translationSession=await issueTextSession?.(member)}catch{/* voice still available */}
+  if(discussion&&!sceneRoles)try{translationSession=await issueTextSession?.(member)}catch{/* voice still available */}
   if(Date.now()>=lease.deadlineMs)throw Error("GRANT_EXPIRED");
-  return json({token,...(auxiliary?{auxiliaryToken:partner}:{}),...(discussion?{partnerToken:partner,member:Boolean(member)}:{}),
+  return json({token,...(auxiliary?{auxiliaryToken:partner}:{}),...(discussion?{partnerToken:partner,member:Boolean(member)}:{}),...(sceneRoles===3?{thirdToken:token.slice(0,-1)+"2"}:{}),
    ...(translationSession?{translationSession}:{}),model:"gemini-4-live",seconds:lease.reservedSeconds,
    issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(lease.deadlineMs+lease.reservedSeconds*1000).toISOString(),meteredVoice:true,
    ...(body.friendMemory?{friendMemory:true}:{}),...(body.learningFeedback?{learningFeedback:true}:{}),...(body.teacherVisual?{teacherVisual:body.teacherVisual}:{})});
@@ -118,13 +121,13 @@ export async function publicFreeVoiceSocket({request,env,ctx,deps,publicEnabled=
  const lease=await claimFreeVoiceRelay({db,identity,id});
  if(!lease||lease.day!==day)return meterError(409);
  const settle=(reason,timestamp)=>settleFreeVoice({db,identity,id,reason,timestamp});
- const slots=body.discussion||body.auxiliary?2:1;
+ const slots=body.sceneRoles??(body.discussion||body.auxiliary?2:1);
  try{
   if(!await reserveVoiceCapacity(db,day,policy.voiceCap,slots)){await settle("connect_failed",Date.now());return meterError(429)}
  }catch{await settle("connect_failed",Date.now());return meterError()}
  const primary={required:true,tools:deps.guestVoiceTools(body.friendMemory,body.learningFeedback,body.teacherVisual),
   mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline)};
- const channelSpecs=body.discussion?[primary,{...primary}]:body.auxiliary?[primary,{required:false,tools:deps.guestAuxiliaryTools,mint:deps.mintTeacherAuxiliary}]:[primary];
+ const channelSpecs=body.discussion?Array.from({length:slots},()=>({...primary})):body.auxiliary?[primary,{required:false,tools:deps.guestAuxiliaryTools,mint:deps.mintTeacherAuxiliary}]:[primary];
  return openMeteredRelay({key,lease,ctx,protocol:true,multiplex:true,channelSpecs,
   activate:timestamp=>activateFreeVoice({db,identity,id,timestamp}),settle,
   readBalance:()=>freeVoiceRolloutBalance({db,identity,canary:body.canary}),

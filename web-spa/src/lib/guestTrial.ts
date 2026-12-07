@@ -11,7 +11,7 @@ export const GUEST_TOKEN_ENDPOINT=typeof window!=="undefined"&&
 export function guestTrialDiscoveryEnabled():boolean{
  return typeof window!=="undefined"&&(!isCrewAndroidShell()||["https://koolo.app","https://www.koolo.app"].includes(window.location.origin));
 }
-export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;meteredVoice?:true;meteredAdmin?:true;voiceTime?:FreeVoiceTime;trial?:{used:number;limit:number;resumeUntil?:number}};
+export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;roleSceneMaxRoles?:3;meteredVoice?:true;meteredAdmin?:true;voiceTime?:FreeVoiceTime;trial?:{used:number;limit:number;resumeUntil?:number}};
 
 const CANARY_PREF="koolo_voice_time_canary";
 export function meteredVoiceCanaryEnabled(){try{return typeof window!=="undefined"&&window.sessionStorage.getItem(CANARY_PREF)==="1"}catch{return false}}
@@ -50,7 +50,7 @@ export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0;pendin
 export type GuestDiscussionGrant=GuestTrialGrant&{partnerToken:string;translationSession?:string;member?:boolean};
 export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/discussion");
 export type GuestTeacherVisualMode="reply"|"course"|"reading";
-export type GuestTrialGrant={token:string;auxiliaryToken?:string;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number;meteredVoice?:true;source?:"paid";paidContinuation?:true};
+export type GuestTrialGrant={token:string;auxiliaryToken?:string;partnerToken?:string;thirdToken?:string;member?:boolean;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number;meteredVoice?:true;source?:"paid";paidContinuation?:true};
 // Share one in-flight GET across the home guide and Live entry. No token, proof,
  // account data or POST response is cached. Short TTL keeps operator disable responsive.
 let pendingConfig:Promise<GuestTrialConfig>|null=null;
@@ -75,6 +75,7 @@ export async function fetchGuestTrialConfig():Promise<GuestTrialConfig>{
      ...(value.dailyQuota===true?{dailyQuota:true}:{}),
      ...(value.meteredVoice===true?{meteredVoice:true,...(validTimeBalance(value.voiceTime)?{voiceTime:value.voiceTime}:{})}:{}),
      ...(value.dailyQuota===true&&value.discussionSeconds===180?{discussionSeconds:180}:{}),
+     ...(value.roleSceneMaxRoles===3?{roleSceneMaxRoles:3 as const}:{}),
       ...(Number.isInteger(value.trial?.used)&&Number.isInteger(value.trial?.limit)&&value.trial.limit>0&&value.trial.used>=0&&value.trial.used<=value.trial.limit
        ?{trial:{used:value.trial.used,limit:value.trial.limit,...(Number.isFinite(value.trial.resumeUntil)&&value.trial.resumeUntil>Date.now()?{resumeUntil:value.trial.resumeUntil}:{})}}:{})}:{enabled:false};
   // Admin preference is a local UI choice only; the existing server endpoint
