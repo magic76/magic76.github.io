@@ -77,3 +77,26 @@
 .teacher-reply-transcript{margin-top:7px;border-top:1px solid #d7e2da;padding-top:5px;font-size:12px;color:#43564c}
 .teacher-reply-transcript summary{cursor:pointer;min-height:32px;display:list-item;padding:6px 0}
 .teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-reply-transcript p{font-size:12px;font-weight:400;line-height:1.55;white-space:pre-wrap}
+
+/* The phone stage is always dark, regardless of the app's selected theme.
+   Only display-only live material uses these colors; interactive boards keep their own palette. */
+.teacher-call-page .friend-phone-stage .teacher-visual-reply:has(.teacher-native-reply),
+.teacher-call-page .friend-phone-stage .teacher-visual-reply:has(.teacher-passive-material){
+ background:#30373b;color:#edf4f2;border-color:#50535d
+}
+.teacher-call-page .friend-phone-stage .teacher-native-reply{padding:9px 11px;color:#edf4f2}
+.teacher-call-page .friend-phone-stage .teacher-passive-material{color:#edf4f2}
+.teacher-call-page .friend-phone-stage .teacher-passive-material header small{color:#cbd5e1}
+.teacher-call-page .friend-phone-stage .teacher-live-caption blockquote,
+.teacher-call-page .friend-phone-stage .teacher-semantic-formula{
+ background:#25312e;color:#edf4f2;border-inline-start-color:#8cc8ad
+}
+.teacher-call-page .friend-phone-stage .teacher-semantic-table-wrap td{border-color:#50535d}
+.teacher-call-page .friend-phone-stage .teacher-semantic-table-wrap tr:nth-child(odd),
+.teacher-call-page .friend-phone-stage .teacher-semantic-dialogue div,
+.teacher-call-page .friend-phone-stage .teacher-passive-row,
+.teacher-call-page .friend-phone-stage .teacher-passive-question{background:#25312e;color:#edf4f2}
+.teacher-call-page .friend-phone-stage .teacher-passive-row.is-highlighted,
+.teacher-call-page .friend-phone-stage .teacher-passive-point.is-highlighted{background:#34473e;outline-color:#8cc8ad;color:#edf4f2}
+.teacher-call-page .friend-phone-stage .teacher-live-spoken,
+.teacher-call-page .friend-phone-stage .teacher-reply-transcript{color:#cbd5e1;border-top-color:#50535d}
