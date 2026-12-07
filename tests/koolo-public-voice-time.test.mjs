@@ -86,9 +86,9 @@ class Socket{
  closed(){this.readyState=3;this.emit("close",{})}
 }
 const setupFrame={setup:{model:"models/gemini-4-live",generationConfig:{responseModalities:["AUDIO"]},sessionResumption:{}}};
-function group(required){
- let time=1000,timer=0;const timers=new Map(),tasks=[],calls=[],client=new Socket(),main=new Socket(),aux=new Socket(),lease={id:"lease",deadlineMs:31000,reservedSeconds:20};
- bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS}],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+20000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
+function group(required,seconds=20){
+ let time=1000,timer=0;const timers=new Map(),tasks=[],calls=[],client=new Socket(),main=new Socket(),aux=new Socket(),lease={id:"lease",deadlineMs:31000,reservedSeconds:seconds};
+ bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS}],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
  const flush=async()=>{for(let i=0;i<15;i++)await Promise.resolve()};
  const at=t=>{time=t;for(const [id,v] of [...timers])if(v.at<=time&&timers.has(id)){timers.delete(id);v.fn()}};
  const drain=async()=>{await flush();await Promise.all(tasks);await flush()};
@@ -283,4 +283,41 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:time})).availableSeconds,0);
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0,"paid relay uses no free credential slots");
  }finally{Date.now=old;f.sql.close()}
+});
+
+
+test("Worker stops a frozen browser despite continuing upstream audio; heartbeat is not forwarded",async()=>{
+ const r=group(false,120);
+ r.client.receive({channel:0,body:setupFrame});r.main.receive({setupComplete:{}});await r.flush();
+ assert.equal(r.client.sent.find(x=>x.kooloMeter?.type==="active").kooloMeter.heartbeatMs,10000);
+ r.at(11000);r.client.receive({kooloHeartbeat:true});
+ assert.equal(r.main.sent.length,1,"transport heartbeat is not sent to Gemini");
+ r.at(31000);r.main.receive({serverContent:{modelTurn:{parts:[]}}});
+ assert.equal(r.main.closes.length,0);
+ r.at(41000);
+ assert.equal(r.main.closes.length,1);assert.equal(r.aux.closes.length,1);
+ assert.equal(r.client.sent.find(x=>x.kooloMeter?.type==="closing").kooloMeter.reason,"client_idle");
+ r.main.closed();r.aux.closed();await r.drain();
+ assert.deepEqual(r.calls,[["activate",1000],["settle","closed",41000]]);
+});
+
+test("browser sends negotiated heartbeats while muted, then cancels them on close",()=>{
+ const sockets=[],timers=new Map();let seq=0;
+ class BrowserSocket extends EventTarget{
+  readyState=1;sent=[];bufferedAmount=0;
+  constructor(){super();sockets.push(this)}
+  send(s){this.sent.push(JSON.parse(s))}
+  close(){this.readyState=3;const e=new Event("close");Object.defineProperty(e,"code",{value:1000});this.dispatchEvent(e)}
+  receive(value){this.dispatchEvent(new MessageEvent("message",{data:JSON.stringify(value)}))}
+ }
+ const factory=makeMeteredSocketFactory({Socket:BrowserSocket,endpoint:"wss://p.koolo.app/api/guest/voice-relay",refresh:()=>{},arm:(fn,delay)=>{timers.set(++seq,{fn,delay});return seq},disarm:id=>timers.delete(id)});
+ const a=factory("koolo-relay-v1."+"a".repeat(16)+"."+"b".repeat(32)+".0");
+ const socket=sockets[0];socket.dispatchEvent(new Event("open"));
+ socket.receive({kooloMeter:{type:"active",heartbeatMs:10000}});
+ assert.deepEqual(socket.sent,[{kooloHeartbeat:true}]);
+ const [id,timer]=[...timers][0];assert.equal(timer.delay,10000);timers.delete(id);timer.fn();
+ assert.equal(socket.sent.length,2);
+ a.close();assert.deepEqual(socket.sent.at(-1),{channel:0,close:true});
+ assert.equal([...timers.values()].some(t=>t.delay===10000),false);
+ socket.close();assert.equal(timers.size,0);
 });

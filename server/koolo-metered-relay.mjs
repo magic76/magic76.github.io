@@ -3,6 +3,7 @@
 const UPSTREAM="https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
 export const METER_PROTOCOL="koolo-metered-v1";
 const MAX_FRAME=1024*1024;
+const HEARTBEAT_MS=10000,CLIENT_IDLE_MS=30000;
 export const meterError=(status=503)=>new Response("Voice unavailable",{status,headers:{"Cache-Control":"private, no-store"}});
 const close=(ws,code=1000)=>{try{ws.close(code,"Voice ended")}catch{/* already closed */}};
 function frame(data){
@@ -22,12 +23,21 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
  if(!peers.length||!peers[0].required||peers.length>2)throw Error("INVALID_CHANNELS");
  let current=lease,stage="setup",started=null,ended=false;
  let activation=null,cutoff=0,deadlineTimer=null,closeTimer=null,settlementTask=null,finishClose=null;
+ let lastClientActivity=0,idleTimer=null;
  const send=value=>{try{if(client.readyState===1)client.send(JSON.stringify(value))}catch{/* disconnected */}};
  const emit=value=>send({kooloMeter:value});
  const emitFrame=(index,value)=>send(multiplex?{channel:index,body:value}:value);
  const emitChannelEnd=index=>{if(multiplex)send({channel:index,closed:true})};
  const allClosed=()=>peers.every(p=>p.closed);
  const schedule=()=>{if(deadlineTimer!==null)disarm(deadlineTimer);deadlineTimer=arm(()=>end("limit"),Math.max(0,current.deadlineMs-now()))};
+ // Only browser-to-server activity proves the client is still alive. Upstream
+ // model audio must never extend a frozen or abandoned browser call.
+ const checkIdle=()=>{
+  idleTimer=null;if(ended||stage!=="active")return;
+  const left=CLIENT_IDLE_MS-(now()-lastClientActivity);
+  if(left<=0){end("client_idle");return}
+  idleTimer=arm(checkIdle,left);
+ };
  const settleClosed=()=>{
   if(!ended||!allClosed()||settlementTask)return;
   if(closeTimer!==null)disarm(closeTimer);
@@ -49,6 +59,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
   if(!ended){
    ended=true;cutoff=now();stage="closing";
    if(deadlineTimer!==null)disarm(deadlineTimer);
+   if(idleTimer!==null)disarm(idleTimer);
    // All channels stop forwarding before any upstream is closed.
    const completion=new Promise(resolve=>{finishClose=resolve});waitUntil(completion);
    if(!allClosed())closeTimer=arm(()=>{emit({type:"error",code:"CLOSURE_UNCONFIRMED"});close(client,1011);finishClose?.()},5000);
@@ -67,9 +78,9 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
    if(result.status!=="active"||!result.session){end("activation_failed");return}
    current=result.session;started=at;
    if(ended){settleClosed();return}
-   stage="active";schedule();
+   stage="active";schedule();lastClientActivity=now();idleTimer=arm(checkIdle,CLIENT_IDLE_MS);
    if(!check())return;
-   emit({type:"active",deadlineMs:current.deadlineMs,serverNowMs:now(),reservedSeconds:current.reservedSeconds});
+   emit({type:"active",deadlineMs:current.deadlineMs,serverNowMs:now(),reservedSeconds:current.reservedSeconds,heartbeatMs:HEARTBEAT_MS});
    for(const [index,peer] of peers.entries())if(peer.ack&&!peer.disabled)emitFrame(index,peer.ack);
   })().catch(()=>end("activation_failed"));
   waitUntil(activation);
@@ -83,6 +94,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
   try{
    const envelope=frame(event.data);
    if(envelope?.kooloEnd===true&&Object.keys(envelope).length===1){end("manual");return}
+   if(envelope?.kooloHeartbeat===true&&Object.keys(envelope).length===1){if(stage==="active")lastClientActivity=now();return}
    const index=multiplex?envelope?.channel:0,peer=peers[index];
    if(!Number.isInteger(index)||!peer||!object(envelope))throw Error("CHANNEL");
    if(multiplex&&envelope.close===true&&Object.keys(envelope).length===2){disablePeer(index,"manual");return}
@@ -105,6 +117,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
    }
    if(stage!=="active"||!peer.ack)throw Error("NOT_READY");
    if(Object.keys(value).length!==1||!["realtimeInput","clientContent","toolResponse"].includes(Object.keys(value)[0]))throw Error("INPUT");
+   lastClientActivity=now();
    peer.upstream.send(JSON.stringify(value));
   }catch{end("protocol")}
  });

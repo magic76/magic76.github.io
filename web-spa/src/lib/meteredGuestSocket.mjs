@@ -13,15 +13,25 @@ export function makeMeteredSocketFactory({Socket,endpoint,refresh,arm=setTimeout
   if(!group){
    const physical=new Socket(endpoint,["koolo-metered-v1","grant."+ticket]);
    const channels=new Map();
-   let closed=false,closing=false,refreshed=false,timer=null;
+   let closed=false,closing=false,refreshed=false,timer=null,heartbeatTimer=null;
+   const stopHeartbeat=()=>{if(heartbeatTimer!==null){disarm(heartbeatTimer);heartbeatTimer=null}};
    const update=()=>{if(!refreshed){refreshed=true;refresh()}};
    const shutdown=(code=1006)=>{
-    if(closed)return;closed=true;if(timer!==null)disarm(timer);
+    if(closed)return;closed=true;stopHeartbeat();if(timer!==null)disarm(timer);
     groups.delete(ticket);
     for(const ch of channels.values())ch.finish(code);
     update();
    };
    const send=value=>{if(physical.readyState!==1)throw Error("Relay not open");physical.send(JSON.stringify(value))};
+   // Capability advertised by the Worker; older deployed Workers never see
+   // heartbeat frames and retain their original protocol.
+   const startHeartbeat=ms=>{
+    stopHeartbeat();
+    if(!Number.isFinite(ms)||ms<1000||ms>20000)return;
+    const beat=()=>{heartbeatTimer=null;if(closed||closing||physical.readyState!==1)return;
+     try{send({kooloHeartbeat:true});heartbeatTimer=arm(beat,ms)}catch{try{physical.close()}catch{};shutdown()}
+    };beat();
+   };
    group={physical,channels,add(ch){
     if(closed||closing||channels.has(ch.index))throw Error("Relay grant already used");
     channels.set(ch.index,ch);
@@ -33,7 +43,7 @@ export function makeMeteredSocketFactory({Socket,endpoint,refresh,arm=setTimeout
     if(closed||ch.readyState>=2)return;
     ch.readyState=2;
     if(ch.index===0){
-     closing=true;
+     closing=true;stopHeartbeat();
      if(physical.readyState===1){
       try{send({channel:0,close:true});timer=arm(()=>{try{physical.close()}catch{};shutdown()},12000);return}catch{}
      }
@@ -56,6 +66,8 @@ export function makeMeteredSocketFactory({Socket,endpoint,refresh,arm=setTimeout
     try{
      const value=JSON.parse(event.data);
      if(value?.kooloMeter){
+      if(value.kooloMeter.type==="active")startHeartbeat(value.kooloMeter.heartbeatMs);
+      else if(value.kooloMeter.type==="closing"||value.kooloMeter.type==="settled"||value.kooloMeter.type==="error")stopHeartbeat();
       // Meter frames are never passed to Gemini consumers.
       for(const ch of channels.values())try{ch.onMeter?.(value.kooloMeter)}catch{}
       if(value.kooloMeter.type==="settled")update();
