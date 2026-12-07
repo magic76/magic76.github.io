@@ -59,7 +59,7 @@ export function warmProductCatalogs(){return pendingProductCatalogs()??Promise.r
  * existing product coverage until their cross-product dependencies are audited. */
 export function usesSharedBaseCatalogs(pathname:string):boolean{
  const path=pathname.replace(/\/+$/,"")||"/";
- return path==="/"||path==="/learn"||path==="/chat"||path==="/explore"||path==="/me"||path==="/teacher/live"||path==="/teacher/pronunciation";
+ return path==="/"||path==="/learn"||path==="/chat"||path==="/explore"||path==="/me"||path==="/teacher/live"||path==="/teacher/pronunciation"||path==="/features";
 }
 function initialHomeRoute(){
  if(typeof window==="undefined")return true;

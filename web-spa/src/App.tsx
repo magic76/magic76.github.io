@@ -79,6 +79,7 @@ const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate").
 const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage"));
 const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")));
 const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
+const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
 // Only public entry routes are eligible. Keep the current route's existing
@@ -143,6 +144,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/" element={<AppChrome product="home"><HomePage/></AppChrome>}/>
 <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
 <Route path="/explore" element={<AppChrome product="home"><ExploreSectionPage/></AppChrome>}/>
+<Route path="/features" element={<AppChrome product="home"><FeaturesLandingPage/></AppChrome>}/>
 <Route path="/explore/translate" element={<LiveTranslationPage/>}/>
 <Route path="/discover" element={<Navigate to="/explore" replace/>}/>
  <Route path="/mate" element={<AppChrome product="home"><MatePage/></AppChrome>}/>
