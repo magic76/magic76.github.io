@@ -4,7 +4,10 @@ export const guideSlugs=[
  "ai-conversation-partner",
  "travel-english-dialogues",
  "english-pronunciation",
- "gemini-key-for-ai-practice"
+ "gemini-key-for-ai-practice",
+ "ai-reading-aloud",
+ "japanese-learning",
+ "english-prefix-re"
 ] as const;
 export type GuideSlug=typeof guideSlugs[number];
 export type GuideLocale="zh"|"en";
@@ -206,7 +209,247 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
     {question:"Should I send my API key to the Koolo team?",answer:"No. Never send your key by email, chat or screenshot."}
    ],cta:"Set up my Gemini API key",target:"/account#settings-gemini",secondary:"Explore AI speaking practice",secondaryTarget:"/guides/ai-english-speaking"
   }
+ },
+ "ai-reading-aloud":{
+ "zh": {
+  "title": "AI 英文朗讀糾音｜發音與重音練習｜Koolo",
+  "description": "依英文程度選擇朗讀短文，開口練習並請 AI 老師提供發音回饋。",
+  "label": "AI 朗讀糾音",
+  "headline": "英文朗讀練習：用 AI 老師找出發音問題",
+  "intro": "朗讀與自由對話不同：你可以對照原文重複練習，將注意力放在發音、重音與停頓。",
+  "bullets": [
+   "依程度選擇短文，不必一次讀太長。",
+   "讀完一段後先處理最影響理解的字詞。",
+   "重新朗讀同一段，觀察修正前後的差異。"
+  ],
+  "sections": [
+   {
+    "heading": "先讀這一小段",
+    "paragraphs": [
+     "先以自然速度朗讀，不必刻意模仿特定口音。注意句子中的重要名詞與動詞。"
+    ],
+    "sample": {
+     "label": "朗讀練習",
+     "text": "I usually walk to the station. Today, I took the bus because it was raining.",
+     "note": "練習 usually、station、raining，並在句點自然停頓。"
+    }
+   },
+   {
+    "heading": "怎麼讓 AI 給出具體回饋？",
+    "paragraphs": [
+     "進入朗讀糾音，選擇程度或主題，使用生成短文、指定教材或自己的文字。朗讀後依老師回饋重練，先集中一至兩個難點。",
+     "AI 回饋可能漏判或誤判，並非正式發音測驗；需要麥克風與可用語音額度。"
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "跟讀與朗讀有什麼不同？",
+    "answer": "跟讀先聽示範再模仿；朗讀可以直接根據文字說出整段，再請老師回饋。兩者可以搭配。"
+   }
+  ],
+  "cta": "開始 AI 朗讀糾音",
+  "target": "/teacher/pronunciation",
+  "secondary": "練習 ed 發音與母音",
+  "secondaryTarget": "/guides/english-pronunciation"
+ },
+ "en": {
+  "title": "AI English Reading Aloud & Pronunciation Practice | Koolo",
+  "description": "Read a passage aloud at your level and ask an AI tutor for feedback on pronunciation and stress.",
+  "label": "AI reading aloud",
+  "headline": "Practice English reading aloud with AI feedback",
+  "intro": "Reading aloud lets you compare your speech with a fixed passage and repeat it while focusing on sounds, stress and pauses.",
+  "bullets": [
+   "Choose a short passage at your level.",
+   "Focus on the words that most affect comprehension.",
+   "Repeat the same passage after feedback."
+  ],
+  "sections": [
+   {
+    "heading": "Read this short passage",
+    "paragraphs": [
+     "Use a comfortable pace and focus on key nouns and verbs rather than imitating an accent."
+    ],
+    "sample": {
+     "label": "Read aloud",
+     "text": "I usually walk to the station. Today, I took the bus because it was raining.",
+     "note": "Practice usually, station and raining; pause naturally at the full stop."
+    }
+   },
+   {
+    "heading": "Get specific feedback",
+    "paragraphs": [
+     "Open the reading-aloud coach, select a level or topic, and use a generated passage, available material or your own text. Read and repeat one or two difficult parts after feedback.",
+     "AI feedback may miss errors and is not a formal pronunciation assessment. A microphone and available voice allowance are required."
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "How is this different from shadowing?",
+    "answer": "Shadowing follows a spoken example; reading aloud starts from the written passage. Use both to practice."
+   }
+  ],
+  "cta": "Start AI reading aloud",
+  "target": "/teacher/pronunciation",
+  "secondary": "Practice vowels and -ed endings",
+  "secondaryTarget": "/guides/english-pronunciation"
  }
+},
+ "japanese-learning":{
+ "zh": {
+  "title": "日文自學入門｜五十音、基礎文法與旅遊會話｜Koolo",
+  "description": "從平假名、片假名與日文助詞開始，閱讀日文教材，再用 AI 老師練習會話。",
+  "label": "日文自學",
+  "headline": "日文自學怎麼開始？從五十音到會話",
+  "intro": "初學日文不必先背完所有單字。先辨識假名與音拍，再學能用在生活中的句型。Koolo 日文教材包含假名、文法、旅遊、日常表達、單字及閱讀。",
+  "bullets": [
+   "先練五十音與長音、促音。",
+   "學會名詞＋です以及疑問句。",
+   "透過日文教材的例句與 AI 練習銜接實際情境。"
+  ],
+  "sections": [
+   {
+    "heading": "五十音與音拍",
+    "paragraphs": [
+     "平假名與片假名可表示對應的音，例如 あ 和 ア。先從 あいうえお 開始，注意長音多一拍，小っ也占一拍。",
+     "在教材中聽示範（視裝置語音支援），再讀出例字，例如 あさ（早晨）與 すし（壽司）。"
+    ]
+   },
+   {
+    "heading": "第一個日文句型",
+    "paragraphs": [
+     "名詞加 です 可形成禮貌陳述。私は学生です。意思是我是學生；学生ですか。意思是你是學生嗎？",
+     "使用 は 標示話題，語境明確時可以省略。從自我介紹逐步練到點餐、問路及購物。"
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "如何跟 AI 老師練日文？",
+    "answer": "從日文教材進入一堂課，選擇跟 AI 老師練習；教材提供切換學習語言的入口。語音功能依當下資格與額度。"
+   }
+  ],
+  "cta": "開始日文教材",
+  "target": "/teacher/japanese",
+  "secondary": "認識 AI 朗讀糾音",
+  "secondaryTarget": "/guides/ai-reading-aloud"
+ },
+ "en": {
+  "title": "Learn Japanese for Beginners | Kana, Grammar and Conversation | Koolo",
+  "description": "Study hiragana, katakana and basic Japanese grammar, then practice everyday and travel situations with an AI tutor.",
+  "label": "Japanese study",
+  "headline": "Learn Japanese: from kana to everyday conversation",
+  "intro": "Start with kana and mora timing, then build useful sentence patterns. Koolo offers Japanese lessons in kana, grammar, travel, everyday expressions, vocabulary and reading.",
+  "bullets": [
+   "Learn kana, long vowels and small っ.",
+   "Practice noun sentences with です and questions.",
+   "Move from lesson examples to conversation practice."
+  ],
+  "sections": [
+   {
+    "heading": "Kana and mora timing",
+    "paragraphs": [
+     "Hiragana あ and katakana ア represent the same basic sound. Start with あいうえお. Long vowels take an extra mora; small っ also takes one mora.",
+     "Listen when device speech is supported and read examples such as あさ (morning) and すし (sushi)."
+    ]
+   },
+   {
+    "heading": "Your first Japanese sentence pattern",
+    "paragraphs": [
+     "A noun followed by です forms a polite statement. 私は学生です。 means I am a student; 学生ですか。 asks whether someone is a student.",
+     "The particle は introduces a topic; omit it when the topic is clear. Build from introductions to ordering food and asking directions."
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "How do I practice speaking Japanese with AI?",
+    "answer": "Open a Japanese lesson and choose to practice with the AI tutor. The lesson offers a way to switch the learning language. Voice access depends on current eligibility and allowance."
+   }
+  ],
+  "cta": "Open Japanese lessons",
+  "target": "/teacher/japanese",
+  "secondary": "Explore AI reading aloud",
+  "secondaryTarget": "/guides/ai-reading-aloud"
+ }
+},
+ "english-prefix-re":{
+ "zh": {
+  "title": "英文字首 re- 是什麼意思？例字與練習｜Koolo",
+  "description": "理解 re- 的再次之意，練習 rewrite、reread、reuse 與 recheck，直接進入單字拆解測驗。",
+  "label": "英文字首 re-",
+  "headline": "英文字首 re-：從單字拆解記住再次的意思",
+  "intro": "字首是理解陌生單字的線索。re- 在 rewrite 等例字中表示再次，但不能套用到每個以 re 開頭的字。",
+  "bullets": [
+   "先找出熟悉的基本字。",
+   "把 re- 的意思和整句情境一起理解。",
+   "用站內單字拆解測驗確認理解。"
+  ],
+  "sections": [
+   {
+    "heading": "先看單字拆解",
+    "paragraphs": [
+     "rewrite = re + write（重寫）；reread = re + read（重讀）；reuse = re + use（重複使用）；recheck = re + check（重新檢查）。"
+    ]
+   },
+   {
+    "heading": "試著用句子理解",
+    "paragraphs": [
+     "Please recheck the total. 意思是請重新檢查總額。",
+     "不要把所有 re 開頭的字都翻成再次；例如 real 不是 re + al。遇到不確定的字應查字典。"
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "如何繼續練其他字首？",
+    "answer": "在單字拆解中切換規律，練 un-、dis-、pre- 等字首，並完成測驗或請老師延伸。"
+   }
+  ],
+  "cta": "開始 re- 單字拆解測驗",
+  "target": "/teacher/phrasebook?view=word-building&group=re",
+  "secondary": "學習英文文法",
+  "secondaryTarget": "/teacher/course/grammar"
+ },
+ "en": {
+  "title": "English Prefix re-: Meaning, Examples and Practice | Koolo",
+  "description": "Learn how re- means again in rewrite, reread, reuse and recheck, then practice with a word-building quiz.",
+  "label": "English prefix re-",
+  "headline": "The English prefix re-: learn words that mean again",
+  "intro": "Prefixes can give useful clues. In words such as rewrite, re- means again, but the same spelling does not guarantee that meaning in every word.",
+  "bullets": [
+   "Identify a familiar base word.",
+   "Use sentence context to check meaning.",
+   "Test yourself with the word-building quiz."
+  ],
+  "sections": [
+   {
+    "heading": "Break down the words",
+    "paragraphs": [
+     "Rewrite means write again; reread means read again; reuse means use again; recheck means check again."
+    ]
+   },
+   {
+    "heading": "Learn with context",
+    "paragraphs": [
+     "Please recheck the total. Here, the speaker wants you to check it again.",
+     "Not every word beginning with re contains this prefix. Real, for example, is not re + al. Check a dictionary when unsure."
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "How can I learn more prefixes?",
+    "answer": "Switch patterns in the word-building activity to study un-, dis-, pre- and more. Try a quiz or ask the tutor for further practice."
+   }
+  ],
+  "cta": "Practice the re- word-building quiz",
+  "target": "/teacher/phrasebook?view=word-building&group=re",
+  "secondary": "Explore English grammar",
+  "secondaryTarget": "/teacher/course/grammar"
+ }
+}
 };
 export function getGuide(slug:string|undefined,locale:GuideLocale):GuideContent|null{
  if(!slug||!Object.hasOwn(guides,slug))return null;
