@@ -1,9 +1,19 @@
 import {useEffect,useRef} from "react";
 import {trackUsageEvent} from "./usage";
 export type CommerceOffer="bazi"|"tarot"|"vedic"|"voice"|"bazi_admin"|"tarot_admin"|"vedic_admin"|"voice_admin";
-export function useCommerceOffer(enabled:boolean,offer:CommerceOffer){
+export function useCommerceOffer(enabled:boolean,offer:CommerceOffer,checkoutHref?:string){
  const ref=useRef<HTMLElement>(null);
  const seen=useRef(new Set<CommerceOffer>());
+ // Observe native link activation without replacing navigation or requesting checkout.
+ useEffect(()=>{
+  const node=ref.current;
+  if(!enabled||!node||!checkoutHref)return;
+  const link=Array.from(node.querySelectorAll("a[href]")).find(a=>a.getAttribute("href")===checkoutHref);
+  if(!link)return;
+  const record=()=>trackUsageEvent("commerce_buy_click",offer);
+  link.addEventListener("click",record,{passive:true});
+  return()=>link.removeEventListener("click",record);
+ },[enabled,offer,checkoutHref]);
  useEffect(()=>{
   const node=ref.current;
   if(!enabled||!node||seen.current.has(offer)||typeof IntersectionObserver==="undefined")return;
