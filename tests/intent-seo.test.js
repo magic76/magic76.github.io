@@ -33,7 +33,10 @@ test("six distinct bilingual SEO intent guides are crawlable and functional",asy
    const embedded=html.match(/<script>([\s\S]*?)<\/script><\/body>/);
    assert.ok(embedded,rel);
    new vm.Script(embedded[1],{filename:rel});
-   if(slug.startsWith("2027-"))assert.ok(html.includes("www-ws.gov.taipei"),rel);
+   if(slug.startsWith("2027-")){
+    assert.ok(html.includes("www-ws.gov.taipei"),rel);
+    for(const other of m.INTENT_SEO_SLUGS.filter(x=>x.startsWith("2027-")&&x!==slug))assert.ok(html.includes('href="/'+(en?"en/":"")+'guides/'+other+'/"'),rel+" related "+other);
+   }
   }
   const sitemap=m.intentSitemapEntries(()=>"2026-11-23");
   assert.equal((sitemap.match(/<loc>/g)||[]).length,12);
