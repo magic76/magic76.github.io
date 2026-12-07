@@ -7,6 +7,7 @@ import {useTranslation} from "react-i18next";
 import {Icon,type IconName} from "../components/Icon";
 import {dueDeckItems,learningDeck} from "../teacher/learningDeck";
 import {learningLanguageCode} from "../teacher/learningLanguages";
+import {newsCopy} from "../news/newsCopy";
 import {AiTalkLabEntry} from "../labs/AiTalkLabEntry";
 
 type Tool={to:string;title:string;desc:string;icon:IconName};
@@ -50,6 +51,7 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
   {structuredCourses}
   <h2>{tTeacher("hub.materials")}</h2>
   <div className="crew-section-grid crew-learn-tool-grid">
+   {englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/news"><span className="crew-section-card-icon"><Icon name="book"/></span><span className="crew-section-card-copy"><strong>{newsCopy(locale).title}</strong><small>{newsCopy(locale).intro}</small></span></Link>}
    {chineseSelfStudy&&[{id:"pinyin",icon:"mic" as IconName,key:"chinesePinyin",count:12},{id:"daily",icon:"messages-square" as IconName,key:"chineseDaily",count:10},{id:"grammar",icon:"book-open" as IconName,key:"chineseGrammar",count:12},{id:"travel",icon:"scene" as IconName,key:"chineseTravel",count:10},{id:"vocab",icon:"cards" as IconName,key:"chineseVocab",count:8},{id:"reading",icon:"book" as IconName,key:"chineseReading",count:8}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/chinese/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{tTeacher("hub."+topic.key)}</strong><small>{tTeacher("hub.count",{count:topic.count})}</small></span></Link>)}
    {japaneseSelfStudy&&[{to:"/teacher/japanese/kana",icon:"mic" as IconName,key:"japaneseKana",count:10},{to:"/teacher/japanese/grammar",icon:"book-open" as IconName,key:"japaneseGrammar",count:18},{to:"/teacher/japanese/travel",icon:"scene" as IconName,key:"japaneseTravel",count:12},{to:"/teacher/japanese/daily",icon:"messages-square" as IconName,key:"japaneseDaily",count:8},{to:"/teacher/japanese/vocab",icon:"cards" as IconName,key:"japaneseVocab",count:6},{to:"/teacher/japanese/reading",icon:"book" as IconName,key:"japaneseReading",count:6}].map(topic=><Link key={topic.to} className="crew-section-card crew-learn-tool" to={topic.to}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{tTeacher("hub."+topic.key)}</strong><small>{tTeacher("hub.count",{count:topic.count})}</small></span></Link>)}
    {englishSelfStudy&&[{id:"grammar",icon:"book-open" as IconName,key:"englishGrammar",count:40},{id:"writing",icon:"mail" as IconName,key:"englishWriting",count:12}].map(topic=><Link key={topic.id} className="crew-section-card crew-learn-tool" to={"/teacher/course/"+topic.id}><span className="crew-section-card-icon"><Icon name={topic.icon}/></span><span className="crew-section-card-copy"><strong>{tTeacher("hub."+topic.key)}</strong><small>A1–B2 · {tTeacher("hub.count",{count:topic.count})}</small></span></Link>)}

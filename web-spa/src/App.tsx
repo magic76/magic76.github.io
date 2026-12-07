@@ -51,6 +51,7 @@ const QuickPlayGamePage=lazy(()=>import("./games/QuickPlayGamePage").then(m=>({d
 const TabooGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/TabooGamePage")).then(m=>({default:m.TabooGamePage})));
 const CrazyCourtPage=lazy(()=>withNamespace("voice",import("./games/CrazyCourtPage")).then(m=>({default:m.CrazyCourtPage})));
 const NonsenseLiveNewsPage=lazy(()=>import("./games/NonsenseLiveNewsPage").then(m=>({default:m.NonsenseLiveNewsPage})));
+const NewsPage=lazy(()=>import("./news/NewsPage"));
 const BriefingPage=lazy(()=>import("./briefing/BriefingPage").then(m=>({default:m.BriefingPage})));
 const BriefingDetailPage=lazy(()=>import("./briefing/BriefingDetailPage").then(m=>({default:m.BriefingDetailPage})));
 const BriefingBoardPage=lazy(()=>import("./briefing/BriefingBoardPage").then(m=>({default:m.BriefingBoardPage})));
@@ -153,6 +154,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
  <Route path="/souls" element={<AppChrome product="home"><SoulsPage/></AppChrome>}/>
 <Route path="/learn" element={<AppChrome product="teacher"><LearnSectionPage/></AppChrome>}/>
 <Route path="/me" element={<AppChrome product="settings"><MeSectionPage/></AppChrome>}/>
+<Route path="/news" element={<AppChrome product="teacher"><NewsPage/></AppChrome>}/>
 <Route path="/research" element={<AppChrome product="briefing"><BriefingPage/></AppChrome>}/>
 <Route path="/research/board" element={<AppChrome product="briefing"><BriefingBoardPage/></AppChrome>}/>
 <Route path="/research/:date/:id" element={<AppChrome product="briefing"><BriefingDetailPage/></AppChrome>}/>
