@@ -4,6 +4,7 @@
 .role-scene-heading{display:flex;align-items:center;gap:8px;flex-shrink:0;min-width:0}
 .role-scene-heading h2{font-size:clamp(16px,3.6vw,21px);line-height:1.3;min-width:0;flex:1}
 .role-scene-fiction{color:var(--text);font-size:11px;white-space:nowrap;border:1px solid var(--line);border-radius:5px;padding:2px 5px;flex-shrink:0}
+.role-scene-clock{display:grid;justify-items:end;gap:2px;flex-shrink:0;color:var(--muted);font-size:11px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
 .role-scene-notice{flex-shrink:0;font-size:12px!important}
 .role-scene-page:has(.role-scene--stage){padding-top:4px}
 .role-scene-page:has(.role-scene--stage) .crew-play-game-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0;margin:0 0 4px;text-align:left;min-height:0}

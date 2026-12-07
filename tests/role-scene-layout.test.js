@@ -54,3 +54,27 @@ test("role scene follows website theme for readable setup and stage surfaces",()
  }
  assert.match(css,/\.role-scene \.role-scene-primary\{[^}]*color:#fff/);
 });
+
+test("multi-role scenes show one compact deadline and distinguish paid wallet from scene limit",()=>{
+ const ui=read("RoleScene.tsx"),css=read("roleScene.css");
+ assert.match(ui,/if\(index!==0\)return openMeteredGuestSocket\(token\)/);
+ assert.match(ui,/performance\.now\(\)\+Math\.max\(0,event\.deadlineMs-event\.serverNowMs\)/);
+ assert.match(ui,/deadline:Math\.min\(localDeadline,serverDeadline\)/);
+ assert.match(ui,/paidRemainingTime\(clock\.paidOutside,Math\.max\(0,Math\.ceil\(\(clock\.serverDeadline-now\)\/1000\)\)\)/);
+ assert.match(ui,/formatCallClock\(left\)/);
+ assert.match(ui,/formatCallClock\(paid\)/);
+ assert.match(ui,/window\.clearInterval\(id\)/);
+ assert.match(css,/\.role-scene-clock\{[^}]*font-size:11px/);
+});
+test("manual hangup preserves transcript and waits for relay settlement before replay",()=>{
+ const ui=read("RoleScene.tsx"),starter=fs.readFileSync(path.resolve(__dirname,"../web-spa/src/labs/GuestDiscussionStarter.tsx"),"utf8");
+ assert.match(ui,/run\.current=null;\s*if\(r\)\{r\.live\?\.stop\(\);release\(r\)\}/);
+ assert.match(ui,/if\(event\.type==="settled"\)\{confirmed=true;finishSettlement\(true\)\}/);
+ assert.match(ui,/socket\.addEventListener\("close",\(\)=>finishSettlement\(confirmed\),\{once:true\}\)/);
+ assert.match(ui,/if\(settlement\.current!==current\)return/);
+ assert.match(ui,/settlement\.current=null;setSettling\(false\);setSettlementUnconfirmed\(!confirmed\)/);
+ assert.match(ui,/settling\?<p className="role-scene-notice" role="status">/);
+ assert.match(ui,/disabled=\{sceneBusy\|\|settling\|\|startDisabled\}/);
+ assert.match(starter,/access\.remaining===0&&\(balance\?\.reservedSeconds\?\?0\)>0/);
+ for(const reason of ["service","capability","balance","reserved"])assert.match(starter,new RegExp(reason+":sceneZh"));
+});
