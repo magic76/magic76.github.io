@@ -12,6 +12,7 @@ const metrics=[
 ] as const;
 const modes=[["bazi","八字"],["tarot","塔羅生命靈數"],["vedic","印度星盤"]] as const;
 const eventLabels:Record<string,string>={
+ voice_paid_purchase_click:"建立訂單請求",voice_paid_order_created:"訂單建立",voice_paid_checkout_ready:"付款表單就緒",voice_paid_payment_success:"付款成功",voice_paid_credit_granted:"額度入帳",
  fortune_paid_entry_view:"入口曝光",fortune_paid_purchase_click:"購買點擊",
  fortune_paid_order_created:"訂單建立",fortune_paid_checkout_redirect:"前往藍新",
  fortune_paid_payment_success:"付款成功",fortune_paid_payment_failed:"付款失敗",
@@ -19,7 +20,7 @@ const eventLabels:Record<string,string>={
  fortune_paid_generation_completed:"製作完成",fortune_paid_generation_failed:"製作失敗",
  fortune_paid_reader_opened:"開啟閱讀",fortune_paid_pdf_downloaded:"列印／PDF"
 };
-const modeLabel=(mode:string)=>modes.find(([id])=>id===mode)?.[1]||mode;
+const modeLabel=(mode:string)=>mode==="voice"?"語音額度":modes.find(([id])=>id===mode)?.[1]||mode;
 const timeLabel=(value:string)=>{
  const date=new Date(value);
  return Number.isNaN(date.getTime())?value:date.toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
@@ -42,10 +43,10 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
  const recent=paidEvents?.slice(0,50)??[];
  return <section id="fortune-usage" className="panel section usage-fortune" aria-labelledby="fortune-usage-title">
   <div className="section-head">
-   <h2 id="fortune-usage-title">命理與付費轉換</h2>
+   <h2 id="fortune-usage-title">命理歷史與付費事件明細</h2>
    <small>與上方期間切換同步 · 匿名事件與訂單追蹤</small>
   </div>
-  <div className="usage-fortune-grid">
+  <div className="usage-fortune-grid" aria-label="歷史事件合計，含管理員驗收">
    {metrics.slice(4).map(metric=><article key={metric.event} className="usage-fortune-metric">
     <span>{metric.label}</span>
     <strong>{num(total(rows,metric.event))}<small> 次</small></strong>
@@ -53,7 +54,7 @@ export function FortuneUsagePanel({rows,eventUsers,paidEvents}:{rows:Row[];event
    </article>)}
   </div>
   <div className="usage-fortune-paid">
-   <h3>付費命書各產品</h3>
+   <h3>付費命書各產品（歷史合計，含管理員驗收）</h3>
    <div className="usage-fortune-paid-grid">
     {paidByMode.map(item=><article key={item.id}>
      <strong>{item.label}</strong>

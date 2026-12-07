@@ -21,6 +21,7 @@ const events=new Set([
   "shorts_view","shorts_chat_click","shorts_conversation","shorts_hook_click","shorts_story_followup",
   "story_reading","story_narration","story_created",
   "fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_identity_shared","fortune_identity_feedback","fortune_identity_copy_link",
+  "commerce_offer_view","commerce_buy_click","commerce_login_click","commerce_free_exhausted","voice_paid_purchase_click","voice_paid_order_created","voice_paid_checkout_ready","voice_paid_payment_success","voice_paid_credit_granted",
   "fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created","fortune_paid_checkout_redirect","fortune_paid_payment_success","fortune_paid_payment_failed","fortune_paid_payment_canceled","fortune_paid_generation_started","fortune_paid_generation_completed","fortune_paid_generation_failed","fortune_paid_reader_opened","fortune_paid_pdf_downloaded",
   "gemini_key_missing","gemini_key_verified",
   "guest_trial_entry_view","guest_trial_unavailable","guest_trial_start_click","guest_trial_mic_denied","guest_trial_setup_failed",
@@ -39,7 +40,7 @@ const events=new Set([
   "pronunciation_started","pronunciation_exchange","pronunciation_failed","ai_talk_started","ai_talk_exchange","ai_talk_learner_joined","text_chat_exchange","self_study_started","self_study_completed","self_study_marked",
   "circle_thread_open","circle_post_published","circle_comment_posted"
 ]);
-const details=new Set(["","guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start","ed_ending","travel_english","bazi","tarot","vedic","bazi_yes","bazi_partly","bazi_no","tarot_yes","tarot_partly","tarot_no","vedic_yes","vedic_partly","vedic_no","shorts_home","shorts_feed",
+const details=new Set(["bazi_admin","tarot_admin","vedic_admin","voice_admin","","guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start","ed_ending","travel_english","bazi","tarot","vedic","bazi_yes","bazi_partly","bazi_no","tarot_yes","tarot_partly","tarot_no","vedic_yes","vedic_partly","vedic_no","shorts_home","shorts_feed",
   "under_1m","from_1_to_3m","from_3_to_10m","over_10m",
   "under_1s","from_1_to_3s","from_3_to_8s","over_8s",
   "teacher","friend","under_15s","from_15_to_45s","from_45_to_60s","from_60_to_120s","from_120_to_180s","from_180_to_300s",
@@ -85,6 +86,8 @@ export async function onRequestPost({request,env}:Context):Promise<Response>{
      (value.platform!==undefined&&(typeof value.platform!=="string"||!platforms.has(value.platform)))){
     return json({error:"Invalid event"},400);
   }
+  if(value.event.startsWith("voice_paid_"))return json({error:"Server event required"},400);
+  if(value.event.startsWith("commerce_")&&!(value.event==="commerce_free_exhausted"?value.detail==="voice":["bazi","tarot","vedic","bazi_admin","tarot_admin","vedic_admin","voice","voice_admin"].includes(value.detail as string)))return json({error:"Invalid commerce detail"},400);
   env.ANALYTICS_ENGINE.writeDataPoint({
     indexes:[value.visitorId],
     // blob5 is optional for compatibility with pre-deploy clients. Never infer legacy rows.

@@ -4,6 +4,8 @@ import{useTranslation}from"react-i18next";
 import type{FortuneMode}from"./types";
 import{buildPaidBookFacts}from"./paidBookFacts";
 import"./paidBookEntry.css";
+import {trackUsageEvent} from "../analytics/usage";
+import {useCommerceOffer,type CommerceOffer} from "../analytics/useCommerceOffer";
 
 type Config={enabled:boolean;loggedIn:boolean;adminTest?:boolean};
 const labels:Record<FortuneMode,[string,string]>={bazi:["八字專屬一生命書","BaZi life book"],tarot:["塔羅生命靈數命書","Tarot life-path book"],vedic:["印度星盤命書","Vedic chart book"]};
@@ -22,8 +24,11 @@ export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
    }).catch(()=>{if(!controller.signal.aborted)setConfig(null)});
   return()=>controller.abort();
  },[mode]);
+ const offer:CommerceOffer=config?.adminTest?`${mode}_admin`:mode;
+ const offerRef=useCommerceOffer(Boolean(config?.enabled),offer);
  const purchase=()=>{
   if(!config?.enabled||!config.loggedIn)return;
+  trackUsageEvent("commerce_buy_click",offer);
   setError("");
   const facts=buildPaidBookFacts(mode,result);
   if(!facts){setError(copy("命盤資料不完整，請重新計算後再試。","The chart data is incomplete. Recalculate and try again."));return}
@@ -36,7 +41,7 @@ export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
  };
  if(!config?.enabled)return null;
  const [title,english]=labels[mode];
- return <section className="fortune-paid-book-entry" aria-label={copy(title,english)}>
+ return <section ref={offerRef} className="fortune-paid-book-entry" aria-label={copy(title,english)}>
   <div className="fortune-paid-book-entry-copy">
    <div className={"fortune-paid-book-cover "+mode} aria-hidden="true"><small>KOOLO</small><strong>{mode==="tarot"?"◇":mode==="vedic"?"✺":"✦"}</strong></div>
    <div><h3>{copy(title,english)}</h3>
@@ -45,7 +50,7 @@ export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
   </div>
   {config.loggedIn?
    <button type="button" className="btn" onClick={purchase}>{config.adminTest?copy("製作命書 NT$10","Create book · NT$10"):copy("購買命書 NT$99","Buy book · NT$99")}</button>:
-   <Link className="btn secondary" to="/account">{copy("登入後購買 NT$99","Sign in to buy · NT$99")}</Link>}
+   <Link className="btn secondary" to="/account" onClick={()=>trackUsageEvent("commerce_login_click",offer)}>{copy("登入後購買 NT$99","Sign in to buy · NT$99")}</Link>}
   {error&&<p className="fortune-paid-book-entry-error" role="alert">{error}</p>}
  </section>;
 }

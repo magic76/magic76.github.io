@@ -717,14 +717,43 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
  const account=fs.readFileSync(path.join(root,"web-spa/src/pages/AccountPage.tsx"),"utf8");
  const policy=fs.readFileSync(path.join(root,"web-spa/src/lib/guestTrial.ts"),"utf8");
+ const {stripTypeScriptTypes}=require("node:module");
+ const js=stripTypeScriptTypes(policy.replace(/^import .*;\s*$/gm,""),{mode:"strip"}).replace(/^export /gm,"");
+ const resolve=new Function("window","isCrewAndroidShell","Date",js+"\nreturn resolveGuestVoiceAccess;")({},()=>false,{now:()=>1000});
+ const config={enabled:true,memberMetering:true,dailyQuota:true,meteredVoice:true,voiceTime:{status:"ready",dailySeconds:180,usedSeconds:0,reservedSeconds:0,availableSeconds:180}};
+ const member=(used,reserved,available)=>({user:{id:"member"},freeVoiceTime:{status:"ready",dailySeconds:300,usedSeconds:used,reservedSeconds:reserved,availableSeconds:available}});
+ for(const allowResume of [true,false]){
+  assert.deepEqual(resolve(config,member(300,0,0),allowResume),{member:true,remaining:0,limit:300,resumeUntil:0,phase:"exhausted"},"member exhaustion must not borrow the anonymous 180 seconds");
+  assert.deepEqual(resolve(config,member(299,0,1),allowResume),{member:true,remaining:1,limit:300,resumeUntil:0,phase:"ready"});
+  assert.equal(resolve(config,{user:{id:"member"}},allowResume).phase,"unavailable","missing seconds must fail closed");
+  assert.equal(resolve(config,member(299,0,2),allowResume).phase,"unavailable","inconsistent balance must fail closed");
+  assert.equal(resolve(config,member(270,30,0),allowResume).phase,"ready","a reservation is not consumption; server must be able to recover an unclaimed lease");
+ }
+ const legacy={...config,meteredVoice:false};
+ assert.equal(resolve(legacy,member(300,0,0),true).phase,"unavailable","mixed deployment cannot use a retired count");
+ assert.equal(resolve(legacy,{user:{id:"member"},trial:{used:5,limit:5}},true).phase,"exhausted","existing legacy count gate remains enforced");
  assert.match(starter,/resolveGuestVoiceAccess\(config,account,true\)/);
- assert.match(policy,/Number\.isFinite\(used\)/);
- assert.match(policy,/used>=limit/);
- assert.match(starter,/setPhase\("exhausted"\);return/);
+ assert.match(starter,/const paid=allowPaid&&config\.meteredVoice&&access\.member\?await fetchPaidVoiceStatus\(\):null/);
+ assert.match(starter,/setPaidStart\(access.phase==="exhausted"&&paid\?\.canStart===true\)/);
+ assert.match(starter,/if\(access.phase==="exhausted"&&paid\?\.canStart!==true\)\{[^}]*setPhase\("exhausted"\);return\}/);
+ const check=starter.indexOf("const access=resolveGuestVoiceAccess(config,account,true)");
+ const exhausted=starter.indexOf('if(access.phase==="exhausted"&&paid?.canStart!==true)',check);
+ const ready=starter.indexOf('setSiteKey(config.siteKey);setPhase("ready")',check);
+ const verify=starter.indexOf('if(!siteKey||phase!=="ready"||paidStart)return;',ready);
+ const render=starter.indexOf('api.render(host.current',verify);
+ const begin=starter.indexOf("async function begin()",render);
+ const ticket=starter.indexOf('fetch(meteredAdmin?',begin);
+ assert.ok(check>=0&&exhausted>check&&ready>exhausted&&verify>ready&&render>verify&&begin>render&&ticket>begin,"quota decision must precede challenge setup and ticket issuance");
+ assert.match(starter.slice(begin,ticket),/if\(busy\.current\|\|\(!paidStart&&!challenge\)\|\|\(phase!=="ready"&&!canRetryGuestMicrophone\(phase,micUnavailable,challenge\)\)\)return/);
+ const paidBranch=starter.indexOf("if(paidStart){",begin);
+ const paidRequest=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
+ assert.ok(paidBranch>begin&&paidRequest>paidBranch&&paidRequest<ticket,"authorized paid path must not issue a free ticket");
+ assert.match(starter.slice(paidRequest,ticket),/if\(!data\)\{[^}]*setPhase\("error"\);return\}[\s\S]*await onGrant\(data\);return;/);
  assert.match(starter,/phase==="exhausted"/);
  assert.match(starter,/phase==="login"/);
- assert.match(account,/state\.trial\.used<state\.trial\.limit/);
- assert.match(account,/to="\/learn"/);
+ assert.doesNotMatch(account,/state\.trial|auth\.trialCount/);
+ assert.match(account,/state\.freeVoiceTime\.availableSeconds===0\s*\?<p role="status">\{t\("guestTrial\.voiceExhausted"\)\}/);
+ assert.match(account,/state\.freeVoiceTime\.availableSeconds===0\s*\?<Link[^>]*to="\/account#settings-gemini"[^>]*>\{t\("auth\.byokSetup"\)\}<\/Link>\s*:state\.freeVoiceTime\.availableSeconds>0&&<Link[^>]*to="\/learn"/);
 });
 
 

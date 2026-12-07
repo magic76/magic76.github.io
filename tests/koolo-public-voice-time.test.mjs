@@ -225,7 +225,7 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   }
   for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
   f.sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES(?,300,0,?)").run(uid,Math.floor(time/1000));
-  const env={...f.env,KOOLO_PAID_GEMINI_KEY:"offline-paid-provider-key"};
+  const env={...f.env,KOOLO_PAID_GEMINI_KEY:"x".repeat(24)};
   const scope={learningFeedback:true,teacherVisual:"reply",auxiliary:true};
   const context=(method="GET",input,options={})=>({request:new Request(origin+"/api/voice/paid-grant",{method,headers:{Origin:options.origin??origin,Cookie:"__Host-crew_session="+(options.cookie??cookie)},...(input?{body:JSON.stringify(input)}:{})}),env:{...env,...options.env},verifyAdmin:async()=>options.admin!==false,waitUntil(){}});
   const grant=opts=>adminPaidGrant(context("POST",scope,opts));

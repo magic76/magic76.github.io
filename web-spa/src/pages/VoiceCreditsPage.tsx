@@ -8,6 +8,7 @@ const VoiceContinuationLab=lazy(()=>import("./VoiceContinuationLab").then(m=>({d
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./voiceCredits.css";
+import {useCommerceOffer} from "../analytics/useCommerceOffer";
 
 type CreditEvent={id:string;type:"topup"|"reserve"|"consume"|"release"|"refund"|"adjustment";deltaAvailableSeconds:number;deltaReservedSeconds:number;createdAt:number};
 type CreditWallet={unit:"seconds";availableSeconds:number;reservedSeconds:number;totalSeconds:number;topupsEnabled:false;paidVoiceEnabled:false;history:CreditEvent[]};
@@ -31,6 +32,7 @@ export function VoiceCreditsPage(){
  const quota=useGuestTrialQuota(false);
  const refreshWallet=()=>setRevision(n=>n+1);
  const[wallet,setWallet]=useState<CreditWallet|null>(null);
+ const offerRef=useCommerceOffer(admin&&state==="ready"&&wallet!==null,"voice_admin","/api/voice/checkout");
  useEffect(()=>{
   const controller=new AbortController();
   void fetch("/api/voice/credits",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
@@ -75,7 +77,7 @@ export function VoiceCreditsPage(){
     <div className="koolo-credits-reserved">{copy("通話中預留","Reserved for calls")}：{clock(wallet.reservedSeconds)}</div>
     <p className="koolo-credits-disabled" role="status">{copy("一般購買尚未開放；管理員驗收可於老師或朋友通話中使用購買時間。","Public top-ups are not available yet. Admin acceptance can use purchased time in Teacher or Friend calls.")}</p>
    </section>
-   {admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase" aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>
+   {admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase" ref={offerRef} aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>
     <div className="koolo-credits-purchase-heading">
      <div><span className="kicker">{copy("管理員限定","Admin only")}</span><h2>{copy("購買語音時間","Buy voice time")}</h2></div>
      <span className="koolo-credits-purchase-status">{copy("驗收開放","Acceptance available")}</span>

@@ -423,7 +423,7 @@ test("manual interrupt freezes the visible partial turn and opens a separate cap
 });
 
 const freeGrant={token:"koolo-relay-v1."+"a".repeat(16)+"."+"b".repeat(32)+".0",model:"gemini-4-live",seconds:20,issuedAt:"",expiresAt:"",meteredVoice:true,paidContinuation:true,learningFeedback:true};
-const paidGrant={...freeGrant,token:"koolo-paid-relay-v1.f0-l1-vnone-a0.abc.def.0",source:"paid",seconds:300};
+const paidGrant={...freeGrant,token:["koolo-paid-relay-v1","f0-l1-vnone-a0","abc","def","0"].join("."),source:"paid",seconds:300};
 function settledLimit(app,balance){
  const socket=app.sockets.at(-1);
  socket.receive({kooloMeter:{type:"closing",reason:"limit"}});

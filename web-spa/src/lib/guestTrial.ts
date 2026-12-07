@@ -40,7 +40,10 @@ export function resolveGuestVoiceAccess(config:GuestTrialConfig,account:AccountS
  const valid=typeof used==="number"&&typeof limit==="number"&&Number.isInteger(used)&&Number.isInteger(limit)&&limit>0&&used>=0&&used<=limit;
  const resumeUntil=allowResume&&typeof trial?.resumeUntil==="number"&&Number.isFinite(trial.resumeUntil)?trial.resumeUntil:0;
  const exhausted=typeof used==="number"&&typeof limit==="number"&&Number.isFinite(used)&&Number.isFinite(limit)&&limit>0&&used>=limit&&!(resumeUntil>Date.now());
- const phase=config.signinRequired&&!member?"login":exhausted?"exhausted":"ready";
+ // During a mixed-version deployment the account API may no longer expose
+ // legacy counts. Do not invite a member to verify or request a ticket when
+ // the legacy Worker cannot establish that member\u2019s allowance.
+ const phase=config.signinRequired&&!member?"login":exhausted?"exhausted":member&&!valid?"unavailable":"ready";
  return {member,remaining:valid?limit-used:null,limit:valid?limit:null,resumeUntil,phase} as const;
 }
 export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0;pendingConfig=null;configRevision++;invalidateAccountSession()}

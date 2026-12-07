@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {stripTypeScriptTypes} from "node:module";
+import {writePaidEvent} from "../server/koolo-fortune-paid-analytics.mjs";
+const id="12345678-1234-4234-8234-123456789012";
+test("voice settlement events use the existing private dataset and cannot masquerade as book events",()=>{
+ const points=[],env={ANALYTICS_ENGINE:{writeDataPoint:p=>points.push(p)}};
+ assert.equal(writePaidEvent(env,"voice_paid_payment_success",{mode:"voice",orderId:id,amountTwd:10,adminTest:true}),true);
+ assert.equal(writePaidEvent(env,"voice_paid_credit_granted",{mode:"voice",orderId:id,amountTwd:10,adminTest:true}),true);
+ assert.equal(writePaidEvent(env,"voice_paid_payment_success",{mode:"bazi",orderId:id,amountTwd:10}),false);
+ assert.equal(writePaidEvent(env,"fortune_paid_payment_success",{mode:"voice",orderId:id,amountTwd:10}),false);
+ assert.equal(points.length,2);
+ assert.equal(points[0].blobs[2],"voice");
+ assert.equal(points[0].blobs[7],"admin_test");
+ assert.equal(points[0].blobs[6],points[1].blobs[6]);
+ assert.equal(points[0].doubles[1],10);
+});
+test("commerce observations distinguish browser interactions from verified money and keep period rollups independent of the detail limit",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ assert.ok(read("functions/api/usage/event.ts").includes('value.event.startsWith("voice_paid_")'));
+ assert.ok(read("web-spa/src/analytics/useCommerceOffer.ts").includes("intersectionRatio>=0.25"));
+ const report=read("functions/api/usage/report.ts");
+ assert.ok(report.includes("GROUP BY event, mode, audience LIMIT 250"));
+ assert.ok(report.includes("blob8 IN ('public','admin_test')"));
+ const orders=read("server/koolo-newebpay-orders.mjs");
+ assert.ok(orders.includes('if(result[0]?.meta?.changes===1)writePaidEvent(env,"voice_paid_payment_success"'));
+ assert.ok(orders.includes('if(result[2]?.meta?.changes===1&&result[3]?.meta?.changes===1)writePaidEvent(env,"voice_paid_credit_granted"'));
+});
+
+test("admin checkout telemetry observes the exact native link and cleans up without intercepting navigation",()=>{
+ const source=readFileSync(new URL("../web-spa/src/analytics/useCommerceOffer.ts",import.meta.url),"utf8");
+ const js=stripTypeScriptTypes(source,{mode:"strip"}).replace(/^import .*;$/gm,"").replace("export function useCommerceOffer","function useCommerceOffer");
+ const page=readFileSync(new URL("../web-spa/src/pages/VoiceCreditsPage.tsx",import.meta.url),"utf8");
+ assert.match(page,/useCommerceOffer\(admin&&state==="ready"&&wallet!==null,"voice_admin","\/api\/voice\/checkout"\)/);
+ assert.match(page,/<a className="btn" href="\/api\/voice\/checkout">/);
+ const observed=[],effects=[],clicks=[];
+ const link=(href)=>({getAttribute:()=>href,addEventListener(type,fn,options){observed.push({type,fn,options});},removeEventListener(type,fn){observed.push({type,fn,removed:true});}});
+ const other=link("/other"),checkout=link("/api/voice/checkout");
+ const node={querySelectorAll:()=>[other,checkout]};
+ const build=new Function("useEffect","useRef","trackUsageEvent","IntersectionObserver",js+"\nreturn useCommerceOffer;");
+ const useOffer=build(effect=>effects.push(effect),initial=>({current:initial===null?node:initial}),(...args)=>clicks.push(args),undefined);
+ useOffer(false,"voice_admin","/api/voice/checkout");
+ effects.splice(0).forEach(effect=>effect());
+ assert.equal(observed.length,0);
+ useOffer(true,"voice_admin","/api/voice/checkout");
+ const cleanups=effects.splice(0).map(effect=>effect());
+ assert.equal(observed.length,1);
+ assert.equal(observed[0].type,"click");
+ assert.equal(observed[0].options.passive,true);
+ observed[0].fn({preventDefault(){throw Error("must not intercept native navigation")}});
+ assert.deepEqual(clicks,[["commerce_buy_click","voice_admin"]]);
+ cleanups.forEach(fn=>fn?.());
+ assert.deepEqual(observed[1],{type:"click",fn:observed[0].fn,removed:true});
+});

@@ -77,7 +77,11 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
     db.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,currency,provider,status,created_at,updated_at) SELECT ?,?,'voice_pack',?,?,?,'TWD','newebpay','pending',?,? WHERE NOT EXISTS (SELECT 1 FROM koolo_billing_orders WHERE user_id=? AND product_id=? AND status='pending')").bind(id,userId,product.id,product.creditSeconds,product.amountTwd,timestamp,timestamp,userId,product.id),
     db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) VALUES (?,?,'newebpay',?,'checkout_created',?)").bind(crypto.randomUUID(),id,marker,timestamp)
    ]);
-   return rows.every(r=>r.meta?.changes===1)?{status:"created",id,orderNo,fields}:{status:"conflict"};
+   if(!rows.every(r=>r.meta?.changes===1))return {status:"conflict"};
+   const analytics={mode:"voice",amountTwd:product.amountTwd,orderId:id,adminTest:true};
+   writePaidEvent(env,"voice_paid_order_created",analytics);
+   writePaidEvent(env,"voice_paid_checkout_ready",analytics);
+   return {status:"created",id,orderNo,fields};
   }
   const result=await db.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,currency,provider,status,created_at,updated_at) VALUES (?,?,?,?,?,?,'TWD','newebpay','pending',?,?) ON CONFLICT(id) DO NOTHING")
    .bind(id,userId,product.kind,product.id,product.creditSeconds??null,product.amountTwd,timestamp,timestamp).run();
@@ -124,6 +128,11 @@ export async function settleProductReceipt({db,config,fields,expectedProductId,e
   if(voiceAcceptance&&result[2]?.meta?.changes!==result[3]?.meta?.changes)return {status:"unavailable"};
   if(result[0]?.meta?.changes===1&&isPaidBookSku(row.product_id)){
    writePaidEvent(env,"fortune_paid_payment_success",{mode:paidBookModeForSku(row.product_id),amountTwd:row.amount_twd,orderId:id,adminTest:isAcceptanceBookSku(row.product_id)});
+  }
+  if(voiceAcceptance){
+   const analytics={mode:"voice",amountTwd:row.amount_twd,orderId:id,adminTest:true};
+   if(result[0]?.meta?.changes===1)writePaidEvent(env,"voice_paid_payment_success",analytics);
+   if(result[2]?.meta?.changes===1&&result[3]?.meta?.changes===1)writePaidEvent(env,"voice_paid_credit_granted",analytics);
   }
   return {status:result[0]?.meta?.changes===1?"paid":"duplicate",id};
  }catch{return {status:"unavailable"}}

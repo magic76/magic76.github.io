@@ -49,11 +49,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   window.addEventListener("crew:guest-trial-used",refresh);
   return()=>{active=false;document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
  },[]);
- const detail=quota.meteredVoice
-  ?session?.user?t("common:auth.signedIn"):session?.enabled?t("common:auth.choose"):undefined
-  :session?.user
-  ?session.trial?t("common:guestTrial.memberRemaining",{count:Math.max(0,session.trial.limit-session.trial.used),limit:session.trial.limit}):t("common:auth.signedIn")
-  :session?.enabled?t("common:auth.choose"):undefined;
+ const detail=session?.user?t("common:auth.signedIn"):session?.enabled?t("common:auth.choose"):undefined;
  const keyStatus=ready?geminiVerified()?t("common:auth.byokActive"):geminiKey()?t("common:auth.byokPending"):t("common:auth.byokSetup"):undefined;
  function row(item:RowItem){return <AccountRow key={item.to} {...item}/>}
  return <>
