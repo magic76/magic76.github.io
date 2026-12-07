@@ -55,9 +55,13 @@ export function AccountPage(){
    state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {state.user.provider==="google"?"Google":"GitHub"}</small></div></div>
     {state.freeVoiceTime?.status==="ready"?<section className="crew-account-trial" aria-label={t("guestTrial.title")}>
       <strong>{t("guestTrial.title")}</strong>
-      <p role="status">{t("guestTrial.timeLeft")} · {formatVoiceTime(state.freeVoiceTime.availableSeconds)} / {formatVoiceTime(state.freeVoiceTime.dailySeconds)}</p>
+      {state.freeVoiceTime.availableSeconds===0
+       ?<p role="status">{t("guestTrial.voiceExhausted")}</p>
+       :<p role="status">{t("guestTrial.timeLeft")} · {formatVoiceTime(state.freeVoiceTime.availableSeconds)} / {formatVoiceTime(state.freeVoiceTime.dailySeconds)}</p>}
       <p>{t("guestTrial.dailyReset")}</p>
-      {state.freeVoiceTime.availableSeconds>0&&<Link className="btn secondary small" to="/learn">{t("guestTrial.start")}</Link>}
+      {state.freeVoiceTime.availableSeconds===0
+       ?<Link className="btn secondary small" to="/account#settings-gemini">{t("auth.byokSetup")}</Link>
+       :state.freeVoiceTime.availableSeconds>0&&<Link className="btn secondary small" to="/learn">{t("guestTrial.start")}</Link>}
      </section>:state.trial&&<section className="crew-account-trial" aria-label={t("guestTrial.homeTitle")}>
       <strong>{t("guestTrial.homeTitle")}</strong>
       <p role="status">{t("auth.trialCount",{used:state.trial.used,limit:state.trial.limit})}</p>
