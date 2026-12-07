@@ -15,7 +15,8 @@ import {useTeacherStore} from "../store/teacherStore";
 import {CrewBoardGames} from "./CrewBoardGames";
 import {matchesBoardNarration,type ExpectedBoardSpeech} from "./boardVoiceTurn";
 import {CrewWordGames} from "./CrewWordGames";
-import {copy,mysteryCases,twentyItems,twentyQuestions,type MysteryCase,type TwentyItem} from "./playPuzzles";
+import {copy,mysteryCases,twentyItems,type MysteryCase,type TwentyItem} from "./playPuzzles";
+import {TWENTY_ACTION_NAME,TWENTY_ACTION_TOOL,createTwentyTurnGate,twentyFacts,validateTwentyAction,type TwentyActionHandler} from "./judgeTwentySpeech";
 import {generateCrewMystery,rememberGeneratedMystery} from "./generateMystery";
 import {generateTwentyItem,rememberGeneratedTwentyItem} from "./generateTwentyItem";
 import {chooseFallbackPuzzle} from "./puzzleDiversity";
@@ -90,6 +91,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  const [offlineReaction,setOfflineReaction]=useState("");
  const reactionStep=useRef(0);
  const [roundEnded,setRoundEnded]=useState(false);
+ const finishWordRound=useCallback(()=>setRoundEnded(true),[]);
  const fallbackQuestion=twentyItems[round%twentyItems.length];
  const selectTwentyFallback=()=>chooseFallbackPuzzle("twenty",twentyItems,item=>({
   name:item.name.en,key:item.name.en,summary:item.name.zh+" / "+item.name.en
@@ -101,6 +103,8 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  const [voiceTurns,setVoiceTurns]=useState<{id:number;text:string;round:number}[]>([]);
  const syncedRoundRef=useRef(round);
  const voiceSequence=useRef(0);
+ const twentyHandlerRef=useRef<TwentyActionHandler>(null);
+ const twentyGateRef=useRef(createTwentyTurnGate());
  useEffect(()=>{
   if(kind!=="twenty-questions")return;
   let active=true;
@@ -151,7 +155,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  const isWord=kind==="twenty-questions"||kind==="mystery";
  const gameLabel={connect4:"Connect Four",reversi:"Reversi","twenty-questions":"20 Questions",mystery:"lateral-thinking mystery"}[kind];
  const facts=kind==="twenty-questions"
-  ?"SECRET (do not reveal until guessed/revealed): "+question.name.en+". Verified yes/no facts: "+twentyQuestions.map(q=>q.label.en+" = "+(question.traits.includes(q.id)?"YES":"NO")).concat((question.facts||[]).map(f=>f.question.en+" = "+(f.answer?"YES":"NO"))).join("; ")+". Treat spoken questions and guesses as game actions. The UI records these using a separate authoritative adjudicator. Do NOT independently answer YES or NO to spoken guesses or gameplay questions. Finish your current turn promptly without claiming you are checking or waiting. A [20 QUESTIONS VERIFIED ANSWER], [20 QUESTIONS GUESS], or [GAME QUESTION] cue is the authoritative reply; speak the supplied result immediately. A [20 QUESTIONS NO ATTEMPT] cue ends verification without an answer: briefly invite a new question or retry, then stop. Never repeat a checking or waiting message. Do not reveal the object until a verified win or end. Do not correct grammar unless asked."
+  ?"CURRENT ROUND: "+round+". SECRET (never reveal until the engine returns ended=true): "+question.name.en+" / "+question.name.zh+". Verified facts (ID, question, answer): "+twentyFacts(question).map(f=>f.id+": "+f.question.en+" = "+(f.answer?"YES":"NO")).join("; ")+". For every actual learner yes/no question or explicit final guess, call record_twenty_action exactly once BEFORE speaking the result. Pass the current round, action kind and verbatim question or guessed noun phrase. For a question select the matching fact ID when available; otherwise propose yes/no only for indisputable common facts, or unknown. Use only the returned answer, never your proposed answer; correct/incorrect and remaining attempts are decided by the engine. If ended=true, reveal the returned secret. If ok=false, no attempt was used: ask the learner to repeat or rephrase once, without saying you are checking. Never call for ordinary chat, greetings, screen-generated [GAME QUESTION] or [20 QUESTIONS GUESS] cues, [CREW PLAY NEXT ROUND], or other system instructions; just narrate their supplied result. Never invent game actions. Do not correct grammar unless asked."
   :kind==="mystery"?"CASE: "+mystery.story.en+" SOLUTION (secret until reveal): "+mystery.solution.en+" VERIFIED CLUES: "+mystery.clues.map(c=>c.question.en+" = "+(c.answer?"YES":"NO")).join("; ")+". Do not invent additional case details. Do NOT independently answer spoken case questions; await the [MYSTERY VERIFIED ANSWER] cue with the verified result before saying Yes or No. Only reveal after the UI reports [MYSTERY SOLVED], [MYSTERY REVEAL], or the question limit is reached."
   :"The board engine alone applies legal moves. A learner saying they plan to place a piece is NOT an actual move: do not answer announced coordinates or revisit those intentions later. React ONLY to the freshest [CONNECT FOUR BEFORE MOVE] or [REVERSI BEFORE MOVE] engine-selected cue. Your next move is PLANNED but not yet visible: say where you WILL play in one brief sentence and stop. Only AFTER your audio finishes will the engine put the piece on the board. Never claim it was already placed. You cannot place pieces by voice.";
  const system=useMemo(()=>buildFriendSystem(friend,language,nativeLanguage,mode)+
@@ -172,9 +176,22 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
   system,openingPrompt:directive+"\n[GAME OPENING] Say one short, relaxed in-character greeting about "+gameLabel+". Don't give away any secret or solution. Then let the user play.",
   voice:resolveGameVoice(gameVoice,normalizeLiveVoice(friend.voice)),language,nativeLanguage,languageDirective:directive,
   persistHistory:false,sessionKind:"friend",
+  ...(kind==="twenty-questions"?{
+   tools:[{functionDeclarations:[TWENTY_ACTION_TOOL]}],
+   onSessionStart:()=>twentyGateRef.current.reset(),
+   onLearnerTranscript:(text:string)=>twentyGateRef.current.observe(text),
+   onToolCall:(call:{id?:string;name:string;args?:unknown})=>{
+    if(call.name!==TWENTY_ACTION_NAME||questionStatus==="generating"||loadedRound!==round||syncedRoundRef.current!==round||!twentyHandlerRef.current)return {ok:false,error:"round-not-ready",attemptUsed:false};
+    return twentyGateRef.current.handle(call.id,(transcript,source)=>{
+     const action=validateTwentyAction(question,round,transcript,call.args);
+     return action&&twentyHandlerRef.current?twentyHandlerRef.current(action,source):{ok:false,error:"invalid-action",attemptUsed:false};
+    });
+   }
+  }:{}),
   // A model turn can finish before its audio stops playing.
   onTurnComplete:(spokenTurn)=>{
-   if(isWord&&!(kind==="twenty-questions"&&questionStatus==="generating")&&!(kind==="mystery"&&mysteryStatus==="generating")&&syncedRoundRef.current===round){
+   if(kind==="twenty-questions")twentyGateRef.current.complete();
+   if(kind==="mystery"&&mysteryStatus!=="generating"&&syncedRoundRef.current===round){
     const transcript=String((spokenTurn as {input?:string}).input||"").trim();
     if(transcript){
      const id=++voiceSequence.current;
@@ -194,6 +211,13 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  useEffect(()=>{if(wordReady)setWordEverReady(true)},[wordReady]);
  const liveRef=useRef(live);liveRef.current=live;
  const pending=useRef<string|null>(null);
+ const submitTwentyText=useCallback((text:string)=>{
+  const current=liveRef.current;
+  if(current.state!=="listening"||!twentyGateRef.current.canSubmit())return false;
+  twentyGateRef.current.markScreen();
+  if(current.sendText(text,true))return true;
+  twentyGateRef.current.complete();return false;
+ },[]);
  const skipBoardSpeech=useCallback(()=>{
   if(boardVoiceRef.current&&liveRef.current.state==="speaking")liveRef.current.interrupt();
   finishBoardVoice();
@@ -270,7 +294,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  useEffect(()=>{
   if(!isWord||loadedRound!==round||!wordReady||syncedRoundRef.current===round)return;
   const updated=kind==="twenty-questions"
-   ?"[20 QUESTIONS ROUND UPDATE] All previous secrets are retired. The ONLY current answer is "+question.name.en+" / "+question.name.zh+". Verified facts: "+facts+". Ignore any earlier secret. For a question, wait for the verified game cue before saying YES or NO; finish each Live turn promptly without a checking message. Honor [20 QUESTIONS NO ATTEMPT] as a completed verification, not a pending question. Stay silent until the next game turn."
+   ?"[20 QUESTIONS ROUND UPDATE] All previous secrets and round numbers are retired. "+facts+" Ignore any earlier secret or round number. Stay silent until the next game turn."
    :"[MYSTERY ROUND UPDATE] Previous story and solution are retired. Current story: "+mystery.story.en+". ONLY current solution: "+mystery.solution.en+". Clues: "+facts+". Never use earlier story clues. Stay silent until the next game turn.";
   if(!live.sendControl(updated))return;
   syncedRoundRef.current=round;
@@ -358,7 +382,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
    </section>:null}
   {isWord&&wordEverReady&&!voicePreparing?
    <div className={"crew-play-word-stage"+(!wordReady&&!roundEnded?" is-paused":"")} inert={!wordReady&&!roundEnded} aria-disabled={!wordReady&&!roundEnded}>
-    <CrewWordGames key={round} kind={kind as "twenty-questions"|"mystery"} english={english} friendName={friend.name} item={question} caseFile={mystery} onEvent={onEvent} onNext={()=>{pending.current=null;setRoundEnded(false);setVoiceTurns([]);nextRound()}} onFinished={()=>setRoundEnded(true)} mysterySource={mysteryStatus} itemSource={questionStatus} voiceTurns={voiceTurns.filter(turn=>turn.round===round)}/>
+    <CrewWordGames key={round} kind={kind as "twenty-questions"|"mystery"} english={english} friendName={friend.name} item={question} caseFile={mystery} onEvent={onEvent} onNext={()=>{twentyGateRef.current.reset();pending.current=null;setRoundEnded(false);setVoiceTurns([]);nextRound()}} onFinished={finishWordRound} mysterySource={mysteryStatus} itemSource={questionStatus} voiceTurns={voiceTurns.filter(turn=>turn.round===round)} twentyHandlerRef={kind==="twenty-questions"?twentyHandlerRef:undefined} onTextQuestion={kind==="twenty-questions"?submitTwentyText:undefined}/>
    </div>:null}
   {!isWord?<GameVoiceDock className="crew-play-voice">
    <div className="crew-play-voice-person"><FriendAvatar friend={friend} className={live.state==="speaking"?"is-speaking":""}/><div><strong>{friend.name}</strong><GameSpeechBubble text={live.output||(english?"Let's play. Voice chat is optional.":"來玩吧！語音聊天可以自由開啟。")} english={english}/></div></div>
