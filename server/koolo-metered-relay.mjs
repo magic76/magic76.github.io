@@ -1,6 +1,5 @@
 // Server-owned Live relay. One connection/window covers main and optional
 // auxiliary or required discussion partner. No provider credential in browser.
-import {mintToken} from "../functions/api/guest/token.js";
 const UPSTREAM="https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
 export const METER_PROTOCOL="koolo-metered-v1";
 const MAX_FRAME=1024*1024;
@@ -136,13 +135,13 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
  return {end};
 }
 
-export async function openMeteredRelay({key,lease,activate,settle,readBalance,ctx,protocol=false,multiplex=false,channelSpecs,releaseUnissued=async()=>{}}){
+export async function openMeteredRelay({key,lease,activate,settle,readBalance,ctx,protocol=false,multiplex=false,channelSpecs,mint,releaseUnissued=async()=>{}}){
  const opened=[];
  let setupBound=false,issued=false;
  try{
   const issuedAt=Date.now(),expiry=lease.deadlineMs+lease.reservedSeconds*1000;
   if(issuedAt>=lease.deadlineMs)throw Error("LEASE_EXPIRED");
-  const specs=channelSpecs||[{required:true,tools:[],mint:()=>mintToken(key,issuedAt,false,false,undefined,false,expiry)}];
+  const specs=channelSpecs||[{required:true,tools:[],mint}];
   if(!specs.length||specs.length>2||!specs[0].required)throw Error("INVALID_CHANNELS");
   // Wait for all provisioning promises, including partial failure, before
   // releasing the reservation. No setup reaches a provider before binding.
