@@ -38,3 +38,16 @@ test("product features landing uses bilingual public SEO and real product routes
  assert.match(page,/to="\/lab\/ai-talk"/);
  assert.ok(pages.every(entry=>!/(翻譯|translation|研究情報|research)/i.test(entry.description)));
 });
+
+
+test("marketing portraits and practice cards remain in normal flow without face or text overlap",()=>{
+ const css=require("node:fs").readFileSync("web-spa/src/pages/featuresLanding.css","utf8");
+ for(const selector of [".koolo-ad-portrait-name",".koolo-ad-speech",".koolo-ad-hero-caption",".koolo-ad-learning-visual>.koolo-ad-teacher-photo",".koolo-ad-example",".koolo-ad-language-label"]){
+  const rules=[...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].filter(match=>match[1].trim()===selector);
+  assert.ok(rules.length>0,"missing "+selector);
+  assert.match(rules[0][2],/position:static(?:;|$)/,"normal flow "+selector);
+  for(const rule of rules)assert.doesNotMatch(rule[2],/position\s*:\s*(?:absolute|fixed)|(?:^|;)\s*(?:top|left|right|bottom|inset)\s*:/,"no overlapping offsets "+selector);
+ }
+ assert.match(css,/\.koolo-ad-learning-visual\{[^}]*display:grid/);
+ assert.doesNotMatch(css,/\.koolo-ad-learning-visual\{[^}]*(?:overflow:hidden|aspect-ratio:|min-height:)/,"reading content can grow naturally");
+});
