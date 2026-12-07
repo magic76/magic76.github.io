@@ -13,16 +13,23 @@ export function readLearningDeck():DeckItem[]{
 export function learningDeck():DeckItem[]{try{return readLearningDeck()}catch{return[]}}
 function save(items:DeckItem[]){localStorage.setItem(KEY,JSON.stringify(items.slice(0,200)));return items}
 export function addDeckItem(input:Omit<DeckItem,"id"|"createdAt"|"reviewCount">){
- const list=learningDeck(),language=String(input.language||""),key=language+"|"+input.originalText.trim().toLowerCase(),found=list.find(x=>(String(x.language||"")+"|"+x.originalText.trim().toLowerCase())===key);
+ const list=readLearningDeck(),language=String(input.language||""),key=language+"|"+input.originalText.trim().toLowerCase(),found=list.find(x=>(String(x.language||"")+"|"+x.originalText.trim().toLowerCase())===key);
  if(found){Object.assign(found,input);return save(list)}
  const item:DeckItem={...input,id:"deck_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),createdAt:new Date().toISOString(),reviewCount:0};
  return save([item,...list]);
+}
+/** Store a validated correction once; remounts must not reset its review schedule. */
+export function rememberLearningCorrection(input:Pick<DeckItem,"originalText"|"notes"|"language">){
+ const list=readLearningDeck();
+ const key=input.originalText.trim().toLowerCase();
+ if(list.some(item=>item.category==="correction"&&(item.language||"en")===(input.language||"en")&&item.originalText.trim().toLowerCase()===key))return list;
+ return addDeckItem({...input,category:"correction",translation:""});
 }
 export function removeDeckItem(id:string){return save(learningDeck().filter(x=>x.id!==id))}
 export function reviewDeckItem(id:string){
  const list=learningDeck(),item=list.find(x=>x.id===id);if(!item)return list;
  item.reviewCount=(item.reviewCount||0)+1;item.lastReviewedAt=new Date().toISOString();
- const days=item.reviewCount>=5?14:item.reviewCount>=3?7:item.reviewCount>=1?2:1;
+ const days=[1,3,7,14,30][Math.min(4,item.reviewCount-1)];
  item.nextReviewAt=new Date(Date.now()+days*86400000).toISOString();return save(list);
 }
 export function reviewStage(x:DeckItem){if((x.reviewCount||0)>=5)return"已熟悉";if((x.reviewCount||0)>=2)return"複習中";if((x.reviewCount||0)>=1)return"學習中";return"新加入"}
