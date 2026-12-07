@@ -99,7 +99,7 @@ test("future checkout remains disabled; source routes and migration do not grant
  assert.ok(layout.includes('to="/fortune/purchases"'));
  assert.doesNotMatch(me+layout,/book-checkout|product-checkout|paymentIntent|\/fortune\/history/);
  assert.match(groups,/const PAID_ACCOUNT_FEATURES_PUBLIC=false/);
- assert.match(groups,/<KooloAdminEntry>\{!PAID_ACCOUNT_FEATURES_PUBLIC&&<PaidAccountRows\/>\}<\/KooloAdminEntry>/);
+ assert.match(groups,/<KooloAdminEntry>\{!PAID_ACCOUNT_FEATURES_PUBLIC&&<AccountRow to="\/me\/orders"[^>]*\/>\}<\/KooloAdminEntry>/);
  assert.match(library,/fetch\("\/api\/fortune\/reports",\{credentials:"same-origin",cache:"no-store"/);
  assert.match(library,/res\.status===401/);
  assert.doesNotMatch(library,/book-checkout|product-checkout|paymentIntent/);

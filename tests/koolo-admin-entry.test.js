@@ -20,21 +20,19 @@ test("Mine admin entry is gated by a server-authorized capability",()=>{
  assert.match(endpoint,/"Cache-Control":"no-store"/);
 });
 
-test("unreleased paid account entries mount only inside the verified admin group until rollout",()=>{
+test("prepaid balance is publicly read-only while unreleased order entries remain admin-gated",()=>{
  const page=read("web-spa/src/pages/MyAccountGroups.tsx");
  const entry=read("web-spa/src/pages/KooloAdminEntry.tsx");
  assert.match(page,/const PAID_ACCOUNT_FEATURES_PUBLIC=false/);
- const paid=page.slice(page.indexOf("function PaidAccountRows"),page.indexOf("export function MyAccountGroups"));
  const mine=page.slice(page.indexOf("export function MyAccountGroups"));
- for(const route of ["/me/voice-credits","/me/orders"]){
-  assert.ok(paid.includes('to="'+route+'"'),route);
-  assert.ok(!mine.includes('to="'+route+'"'),route);
- }
- assert.doesNotMatch(paid+mine,/useSummary\(|\/api\/fortune\/reports|\/api\/voice\/credits/);
+ assert.equal((mine.match(/to="\/me\/voice-credits"/g)||[]).length,1);
+ assert.match(mine,/fetch\("\/api\/voice\/credits",\{credentials:"same-origin",cache:"no-store"/);
+ assert.doesNotMatch(mine,/useSummary\(|\/api\/fortune\/reports|\/api\/voice\/checkout/);
  assert.match(read("web-spa/src/fortune/PurchasedReportsPage.tsx"),/\/api\/fortune\/reports/);
  assert.match(read("web-spa/src/pages/VoiceCreditsPage.tsx"),/\/api\/voice\/credits/);
- assert.match(mine,/\{PAID_ACCOUNT_FEATURES_PUBLIC&&<section[^\n]+<PaidAccountRows\/>/);
- assert.match(mine,/<KooloAdminEntry>\{!PAID_ACCOUNT_FEATURES_PUBLIC&&<PaidAccountRows\/>\}<\/KooloAdminEntry>/);
+ assert.match(mine,/\{PAID_ACCOUNT_FEATURES_PUBLIC&&<section[^\n]+<AccountRow to="\/me\/orders"/);
+ assert.match(mine,/<KooloAdminEntry>\{!PAID_ACCOUNT_FEATURES_PUBLIC&&<AccountRow to="\/me\/orders"[^>]*\/>\}<\/KooloAdminEntry>/);
+ assert.equal((mine.match(/to="\/me\/orders"/g)||[]).length,2);
  assert.ok(entry.indexOf("if(!authorized)return null")<entry.lastIndexOf("{children}"));
  assert.match(mine,/to="\/purchase-info"/);
  assert.doesNotMatch(mine,/to="\/fortune\/premium"/);
