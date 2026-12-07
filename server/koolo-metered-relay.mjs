@@ -135,6 +135,16 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
  return {end};
 }
 
+// The handshake timeout must not remain armed for the lifetime of an
+// upgraded WebSocket. An AbortSignal.timeout cannot be disarmed after 101.
+export async function fetchLiveUpgrade(token,timeoutMs,{request=fetch,arm=setTimeout,disarm=clearTimeout}={}){
+ const controller=new AbortController();
+ const timer=arm(()=>controller.abort(),timeoutMs);
+ try{
+  return await request(UPSTREAM+"?access_token="+encodeURIComponent(token),{headers:{Upgrade:"websocket"},signal:controller.signal});
+ }finally{disarm(timer)}
+}
+
 export async function openMeteredRelay({key,lease,activate,settle,readBalance,ctx,protocol=false,multiplex=false,channelSpecs,mint,releaseUnissued=async()=>{}}){
  const opened=[];
  let setupBound=false,issued=false;
@@ -150,7 +160,7 @@ export async function openMeteredRelay({key,lease,activate,settle,readBalance,ct
    if(!token)throw Error("TOKEN_UNAVAILABLE");
    issued=true;
    if(Date.now()>=lease.deadlineMs)throw Error("LEASE_EXPIRED");
-   const result=await fetch(UPSTREAM+"?access_token="+encodeURIComponent(token),{headers:{Upgrade:"websocket"},signal:AbortSignal.timeout(Math.max(1,Math.min(12000,lease.deadlineMs-Date.now())))});
+   const result=await fetchLiveUpgrade(token,Math.max(1,Math.min(12000,lease.deadlineMs-Date.now())));
    const upstream=result.webSocket;
    if(result.status!==101||!upstream)throw Error("UPSTREAM_UPGRADE");
    opened.push(upstream);upstream.accept();upstream.binaryType="arraybuffer";
