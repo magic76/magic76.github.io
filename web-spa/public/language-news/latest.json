@@ -1,0 +1,322 @@
+{
+  "date": "2026-12-07",
+  "articles": [
+    {
+      "id": "december-sky",
+      "url": "https://science.nasa.gov/solar-system/skywatching/skywatching-tips/whats-up-december-2026-skywatching-tips-from-nasa/",
+      "publishedAt": "2026-12-01",
+      "source": "NASA Science",
+      "levels": {
+        "A1": {
+          "title": "Look up this December",
+          "titleZh": "十二月抬頭看星空",
+          "text": "December is a good time to look at the sky. NASA says you can see meteors and a full moon this month.",
+          "translation": "十二月很適合觀察天空。NASA 表示，這個月可以看到流星和滿月。",
+          "words": [
+            {
+              "word": "meteor",
+              "meaning": "流星"
+            },
+            {
+              "word": "full moon",
+              "meaning": "滿月"
+            },
+            {
+              "word": "sky",
+              "meaning": "天空"
+            }
+          ],
+          "questions": [
+            "Do you like watching the night sky?",
+            "Where would you go to see the stars?"
+          ]
+        },
+        "A2": {
+          "title": "Look up this December",
+          "titleZh": "十二月抬頭看星空",
+          "text": "NASA shares ideas for watching the sky in December. The Geminids meteor shower will peak on December 13 and 14. The full moon on December 23 will be a supermoon.",
+          "translation": "NASA 分享十二月觀星建議。雙子座流星雨將在十二月十三日至十四日達到高峰。十二月二十三日的滿月將是超級月亮。",
+          "words": [
+            {
+              "word": "meteor",
+              "meaning": "流星"
+            },
+            {
+              "word": "full moon",
+              "meaning": "滿月"
+            },
+            {
+              "word": "sky",
+              "meaning": "天空"
+            }
+          ],
+          "questions": [
+            "Do you like watching the night sky?",
+            "Where would you go to see the stars?"
+          ]
+        },
+        "B1": {
+          "title": "Look up this December",
+          "titleZh": "十二月抬頭看星空",
+          "text": "NASA's December sky guide highlights several events that people can watch outdoors. The Geminids meteor shower reaches its peak overnight on December 13 and 14. The Moon will set early, making the sky darker. A supermoon is expected on December 23.",
+          "translation": "NASA 的十二月觀星指南介紹數個可以在戶外觀察的天象。雙子座流星雨將在十二月十三日至十四日夜間達到高峰。月亮會提早落下，使天空更暗。十二月二十三日預計會出現超級月亮。",
+          "words": [
+            {
+              "word": "meteor",
+              "meaning": "流星"
+            },
+            {
+              "word": "full moon",
+              "meaning": "滿月"
+            },
+            {
+              "word": "sky",
+              "meaning": "天空"
+            }
+          ],
+          "questions": [
+            "Do you like watching the night sky?",
+            "Where would you go to see the stars?"
+          ]
+        },
+        "B2": {
+          "title": "Look up this December",
+          "titleZh": "十二月抬頭看星空",
+          "text": "NASA has published its skywatching guide for December. The Geminids are expected to be most active during the night of December 13 to 14, when the early setting Moon should leave darker skies. The December solstice brings the shortest day of the year to the Northern Hemisphere. On December 23, a full Moon near its closest approach to Earth will appear as a supermoon.",
+          "translation": "NASA 公布了十二月觀星指南。雙子座流星雨預計在十二月十三日至十四日夜間最活躍，月亮提早落下，天空應會更暗。十二月的冬至是北半球一年中白天最短的一天。十二月二十三日，接近地球最近位置的滿月將成為超級月亮。",
+          "words": [
+            {
+              "word": "meteor",
+              "meaning": "流星"
+            },
+            {
+              "word": "full moon",
+              "meaning": "滿月"
+            },
+            {
+              "word": "sky",
+              "meaning": "天空"
+            }
+          ],
+          "questions": [
+            "Do you like watching the night sky?",
+            "Where would you go to see the stars?"
+          ]
+        }
+      }
+    },
+    {
+      "id": "medical-ai",
+      "url": "https://science.nasa.gov/science-research/biological-foundation-model-open-source/",
+      "publishedAt": "2026-12-01",
+      "source": "NASA Science",
+      "levels": {
+        "A1": {
+          "title": "AI for biological research",
+          "titleZh": "用 AI 協助生物研究",
+          "text": "NASA has made a new AI model. Scientists can use it to study life. People on Earth can use it too.",
+          "translation": "NASA 製作了一個新的 AI 模型。科學家可以用它研究生命。地球上的人也能使用它。",
+          "words": [
+            {
+              "word": "research",
+              "meaning": "研究"
+            },
+            {
+              "word": "model",
+              "meaning": "模型"
+            },
+            {
+              "word": "open source",
+              "meaning": "開放原始碼"
+            }
+          ],
+          "questions": [
+            "How could AI help scientists?",
+            "What would you like to learn about AI?"
+          ]
+        },
+        "A2": {
+          "title": "AI for biological research",
+          "titleZh": "用 AI 協助生物研究",
+          "text": "NASA has released a new AI model for biological research. The model is open source, so researchers on Earth can also use it. It supports NASA's work on health.",
+          "translation": "NASA 發布了用於生物研究的新 AI 模型。模型採開放原始碼，地球上的研究人員也可以使用。它支援 NASA 的健康研究工作。",
+          "words": [
+            {
+              "word": "research",
+              "meaning": "研究"
+            },
+            {
+              "word": "model",
+              "meaning": "模型"
+            },
+            {
+              "word": "open source",
+              "meaning": "開放原始碼"
+            }
+          ],
+          "questions": [
+            "How could AI help scientists?",
+            "What would you like to learn about AI?"
+          ]
+        },
+        "B1": {
+          "title": "AI for biological research",
+          "titleZh": "用 AI 協助生物研究",
+          "text": "NASA has introduced an open-source AI model intended to support biological and medical research. The project advances the agency's precision health goals. Since the model is open source, scientists working on Earth can also apply it to biological questions, rather than limiting its use to NASA.",
+          "translation": "NASA 推出一個旨在支援生物及醫學研究的開源 AI 模型。這項計畫推進該機構的精準健康目標。由於模型採開源方式，地球上的科學家也可用它研究生物問題，不限於 NASA。",
+          "words": [
+            {
+              "word": "research",
+              "meaning": "研究"
+            },
+            {
+              "word": "model",
+              "meaning": "模型"
+            },
+            {
+              "word": "open source",
+              "meaning": "開放原始碼"
+            }
+          ],
+          "questions": [
+            "How could AI help scientists?",
+            "What would you like to learn about AI?"
+          ]
+        },
+        "B2": {
+          "title": "AI for biological research",
+          "titleZh": "用 AI 協助生物研究",
+          "text": "NASA has released a biological foundation model as part of its work to advance precision health research. The open-source approach allows researchers beyond the agency to apply the model to biological studies on Earth. The release offers a useful example of how tools developed for space-related science can be made accessible to a wider scientific community, without implying that the model itself provides medical treatment.",
+          "translation": "NASA 發布生物基礎模型，以推進精準健康研究。開源方式讓機構之外的研究人員也能將它應用於地球上的生物研究。這次發布說明太空相關科學工具如何讓更廣泛的科學社群使用，但不表示模型本身能提供醫療處置。",
+          "words": [
+            {
+              "word": "research",
+              "meaning": "研究"
+            },
+            {
+              "word": "model",
+              "meaning": "模型"
+            },
+            {
+              "word": "open source",
+              "meaning": "開放原始碼"
+            }
+          ],
+          "questions": [
+            "How could AI help scientists?",
+            "What would you like to learn about AI?"
+          ]
+        }
+      }
+    },
+    {
+      "id": "europa-flyby",
+      "url": "https://science.nasa.gov/blogs/europa-clipper/2026/12/03/nasas-europa-clipper-successfully-completes-earth-gravity-assist/",
+      "publishedAt": "2026-12-03",
+      "source": "NASA Science",
+      "levels": {
+        "A1": {
+          "title": "A spacecraft flies past Earth",
+          "titleZh": "太空船飛越地球",
+          "text": "A NASA spacecraft flew past Earth on December 3. It is on its way to Jupiter and one of its moons.",
+          "translation": "NASA 的一艘太空船在十二月三日飛越地球。它正前往木星及其一顆衛星。",
+          "words": [
+            {
+              "word": "spacecraft",
+              "meaning": "太空船"
+            },
+            {
+              "word": "gravity",
+              "meaning": "引力"
+            },
+            {
+              "word": "journey",
+              "meaning": "旅程"
+            }
+          ],
+          "questions": [
+            "Why do people explore space?",
+            "Would you like to travel to another planet?"
+          ]
+        },
+        "A2": {
+          "title": "A spacecraft flies past Earth",
+          "titleZh": "太空船飛越地球",
+          "text": "NASA's Europa Clipper flew past Earth on December 3. The spacecraft used Earth's gravity to help it continue its long trip. Its destination is the Jupiter system.",
+          "translation": "NASA 的歐羅巴快船在十二月三日飛越地球。太空船利用地球引力協助自己繼續漫長旅程。目的地是木星系統。",
+          "words": [
+            {
+              "word": "spacecraft",
+              "meaning": "太空船"
+            },
+            {
+              "word": "gravity",
+              "meaning": "引力"
+            },
+            {
+              "word": "journey",
+              "meaning": "旅程"
+            }
+          ],
+          "questions": [
+            "Why do people explore space?",
+            "Would you like to travel to another planet?"
+          ]
+        },
+        "B1": {
+          "title": "A spacecraft flies past Earth",
+          "titleZh": "太空船飛越地球",
+          "text": "On December 3, NASA reported that its Europa Clipper spacecraft had successfully flown past Earth. This maneuver used the planet's gravity to help the spacecraft on its journey toward Jupiter. The flyby was a step in the mission, not its final destination.",
+          "translation": "NASA 在十二月三日報告，歐羅巴快船已成功飛越地球。這次操作利用地球引力協助太空船前往木星。飛越只是任務的一個步驟，而不是終點。",
+          "words": [
+            {
+              "word": "spacecraft",
+              "meaning": "太空船"
+            },
+            {
+              "word": "gravity",
+              "meaning": "引力"
+            },
+            {
+              "word": "journey",
+              "meaning": "旅程"
+            }
+          ],
+          "questions": [
+            "Why do people explore space?",
+            "Would you like to travel to another planet?"
+          ]
+        },
+        "B2": {
+          "title": "A spacecraft flies past Earth",
+          "titleZh": "太空船飛越地球",
+          "text": "NASA confirmed that Europa Clipper completed its Earth gravity assist on December 3. The spacecraft passed our planet while traveling toward the Jupiter system. This kind of maneuver uses a planet's gravitational pull to help a spacecraft continue along its planned path. The successful flyby marks progress on the journey to Jupiter and Europa rather than the completion of the entire mission.",
+          "translation": "NASA 確認歐羅巴快船在十二月三日完成地球重力助推。太空船在前往木星系統的旅途中經過地球。這種操作利用行星引力協助太空船沿預定路線前進。此次成功飛越代表前往木星與歐羅巴的旅程有所進展，而非整個任務完成。",
+          "words": [
+            {
+              "word": "spacecraft",
+              "meaning": "太空船"
+            },
+            {
+              "word": "gravity",
+              "meaning": "引力"
+            },
+            {
+              "word": "journey",
+              "meaning": "旅程"
+            }
+          ],
+          "questions": [
+            "Why do people explore space?",
+            "Would you like to travel to another planet?"
+          ]
+        }
+      }
+    }
+  ],
+  "seen": [
+    "https://science.nasa.gov/solar-system/skywatching/skywatching-tips/whats-up-december-2026-skywatching-tips-from-nasa/",
+    "https://science.nasa.gov/science-research/biological-foundation-model-open-source/",
+    "https://science.nasa.gov/blogs/europa-clipper/2026/12/03/nasas-europa-clipper-successfully-completes-earth-gravity-assist/"
+  ]
+}
