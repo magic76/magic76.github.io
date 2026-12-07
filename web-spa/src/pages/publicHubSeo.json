@@ -3,13 +3,13 @@
     "path": "/chat",
     "locale": "zh-TW",
     "title": "AI 朋友陪聊｜即時語音聊天 | Koolo",
-    "description": "認識不同個性的 AI 朋友，從日常話題、角色生活與互動遊戲開始自然語音聊天。選擇想練習的語言，直接在瀏覽器體驗。"
+    "description": "和不同個性的 AI 朋友即時語音陪聊，從日常話題、角色生活與陪伴型遊戲開始，自選練習語言。"
   },
   {
     "path": "/chat",
     "locale": "en",
     "title": "AI Friends & Voice Chat | Koolo",
-    "description": "Meet AI friends with distinct personalities, explore fictional daily topics and play interactive games. Start a natural voice conversation in your chosen language."
+    "description": "Talk with AI friends by voice, choose your practice language and explore fictional daily topics or companion games in your browser."
   },
   {
     "path": "/learn",
@@ -38,13 +38,13 @@
   {
     "path": "/features",
     "locale": "zh-TW",
-    "title": "Koolo｜AI 即時語音英文口說練習",
-    "description": "想練英文口說、但不敢開口？用瀏覽器與 AI 老師、AI 朋友即時語音對話，還能加入雙角色英文討論。免費資格與額度以體驗頁為準。"
+    "title": "AI 英文口說｜即時語音老師、AI 朋友與雙角色討論｜Koolo",
+    "description": "和 AI 老師練口說、發音與文法，與 AI 朋友自然聊天，也能加入雙 AI 角色語音討論。免下載，免費資格與額度以體驗頁為準。"
   },
   {
     "path": "/features",
     "locale": "en",
-    "title": "Koolo | Real-Time AI English Speaking Practice",
-    "description": "Practice speaking English in your browser with real-time AI tutors and friends, or join a two-character voice discussion. Check free eligibility and balance on the practice page."
+    "title": "AI English Speaking | Live Tutors, AI Friends & Two-Character Voice Chat | Koolo",
+    "description": "Practice speaking, pronunciation and grammar with a live AI tutor, chat with AI friends, or join a two-character AI voice discussion in your browser. Check current trial eligibility and balance."
   }
 ]
