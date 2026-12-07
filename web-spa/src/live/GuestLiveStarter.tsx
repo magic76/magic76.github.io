@@ -4,6 +4,7 @@ import {Link,useLocation} from "react-router-dom";
 import {canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest} from "./guestMicRetry";
 import {clearGuestChallengeHandoff} from "./guestTextChallenge";
 import {useTranslation} from "react-i18next";
+import {formatPaidVoiceTime} from "../lib/voiceHistory.mjs";
 import {ensureLive} from "../lib/runtime";
 import {trackUsageEvent} from "../analytics/usage";
 import {GuestVoiceLimitNotice} from "./GuestVoiceLimitNotice";
@@ -263,7 +264,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    {phase!=="exhausted"&&phase!=="full"&&<><strong>{paidStart?copy("購買時間","Purchased time"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}</strong>
     {!paidStart&&remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{meteredVoice?t("guestTrial.dailyTime")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(quotaLimit??0):t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
    {phase==="checking"&&<p role="status">{t("guestTrial.checking")}</p>}
-   {paidSeconds>0&&(phase==="ready"||paidStart&&phase==="starting")&&<p role="status">{copy("餘額","Balance")} · {formatVoiceTime(paidSeconds)}{!paidStart&&copy("；免費用完後自動接續","; continues after free time")}</p>}
+   {paidSeconds>0&&(phase==="ready"||paidStart&&phase==="starting")&&<p role="status">{copy("餘額","Balance")} · {formatPaidVoiceTime(paidSeconds,i18n.resolvedLanguage||i18n.language)}{!paidStart&&copy("；免費用完後自動接續","; continues after free time")}</p>}
    {phase==="ready"&&<>{!paidStart&&<><div ref={host} aria-label="Turnstile verification"/>
     <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p></>}
     <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{t("guestTrial.microphoneNotice")}</p>
