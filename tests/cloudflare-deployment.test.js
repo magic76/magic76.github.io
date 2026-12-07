@@ -536,8 +536,10 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
    const prefix=entry.locale==="en"?"en/":"",html=read(prefix+"features/index.html");
    assert.ok(html.includes('class="koolo-ad-header"')&&html.includes('class="koolo-ad-end"'),"standalone marketing shell");
    assert.ok(!html.includes('class="global-nav"')&&!html.includes("crew-mobile-dock-inner"),"marketing page must not mount app navigation");
+   assert.ok(html.includes('class="koolo-ad-multi-visual"')&&html.includes("teacher-avatar-image koolo-ad-teacher-photo"),"marketing must show multi-AI and official teacher portrait");
+   assert.ok(!html.includes('href="/'+prefix+'explore/translate"')&&!html.includes('href="/'+prefix+'research"'),"removed promotions must stay off the landing page");
    assert.ok(html.includes('<link rel="canonical" href="'+canonicalUrl(entry.locale,entry.path)+'">'));
-   for(const route of ["/teacher/live","/teacher/pronunciation","/learn","/chat","/explore/translate","/games","/fortune","/research","/souls"])assert.ok(html.includes('href="/'+prefix+route.slice(1)+'"'),"marketing CTA missing "+route);
+   for(const route of ["/teacher/live","/teacher/pronunciation","/learn","/chat","/lab/ai-talk","/games","/fortune","/souls"])assert.ok(html.includes('href="/'+prefix+route.slice(1)+'"'),"marketing CTA missing "+route);
   }
  }
  for(const entry of readInternationalPages(ROOT))expected.push(canonicalUrl(entry.locale,entry.path));

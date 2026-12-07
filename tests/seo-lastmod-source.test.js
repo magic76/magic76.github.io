@@ -27,10 +27,14 @@ test("product features landing uses bilingual public SEO and real product routes
  assert.match(seoLastmod("features"),/^\d{4}-\d{2}-\d{2}$/);
  const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
  const app=readFileSync("web-spa/src/App.tsx","utf8");
- for(const route of ["/teacher/live","/teacher/pronunciation","/learn","/chat","/explore/translate","/games","/fortune","/research","/souls"]){
+ for(const route of ["/teacher/live","/teacher/pronunciation","/learn","/chat","/lab/ai-talk","/games","/fortune","/souls"]){
   assert.ok(page.includes('to:"'+route+'"'),"missing feature: "+route);
   assert.ok(app.includes('path="'+route+'"')||app.includes('path="'+route.slice(9)+'"'),"missing destination: "+route);
  }
  assert.ok(app.includes('path="/features"'));
- assert.doesNotMatch(page,/to:"\/story"|to:"\/usage"|to:"\/lab\//);
+ assert.doesNotMatch(page,/to:"\/story"|to:"\/usage"|to:"\/lab\/(?!ai-talk")|\/explore\/translate|\/research/);
+ assert.match(page,/即時語音 AI，/);
+ assert.match(page,/TeacherAvatar profile=\{getTeacherProfile\("james"\)\}/);
+ assert.match(page,/to="\/lab\/ai-talk"/);
+ assert.ok(pages.every(entry=>!/(翻譯|translation|研究情報|research)/i.test(entry.description)));
 });
