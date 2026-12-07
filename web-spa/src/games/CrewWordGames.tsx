@@ -94,6 +94,7 @@ export function CrewWordGames({
    if(!mountedRef.current||resultRef.current||askedRef.current.length>=limit)return;
    if(judgement.type==="chat"){
     setSpeechNotice(english?"That sounded like conversation, so no attempt was used.":"這句比較像聊天，不扣猜題次數。");
+    if(voice)onEvent("[20 QUESTIONS NO ATTEMPT] This utterance was not a verified game action. No attempt was used. Invite the player to ask a yes/no question or make a guess in one short sentence; do not say you are checking.");
     return;
    }
    if(judgement.type==="guess"){
@@ -103,10 +104,13 @@ export function CrewWordGames({
    const answer=judgement.answer==="yes"?yes:judgement.answer==="no"?no:unknown;
    if(!record({id:"free-"+(askedRef.current.length+1),question:speech,answer,source:voice?"voice":"screen"}))return;
    {
-    onEvent(`[20 QUESTIONS VERIFIED ANSWER] The learner asked "${speech}". The game adjudicator's answer is ${judgement.answer.toUpperCase()}. Repeat only this answer in one natural sentence. If UNKNOWN, say you are not certain. Do not reveal the secret.`);
+    onEvent(`[20 QUESTIONS VERIFIED ANSWER] The learner asked "${speech}". The game adjudicator's answer is ${judgement.answer.toUpperCase()}. Repeat only this answer in one natural sentence. If UNKNOWN, say you are not certain and the player can ask another question. Do not say you are still checking.`+(askedRef.current.length>=limit?" The game has ended after 20 attempts. Reveal the secret: "+item.name.en+".":" Do not reveal the secret."));
    }
   }catch{
-   if(mountedRef.current)setSpeechNotice(english?"Couldn't verify that question. No attempt deducted. Please try again.":"這題暫時無法驗證，沒有扣次數，可以再問一次。");
+   if(mountedRef.current&&!resultRef.current&&askedRef.current.length<limit){
+    setSpeechNotice(english?"Couldn't verify that question. No attempt deducted. Please try again.":"這題暫時無法驗證，沒有扣次數，可以再問一次。");
+    onEvent("[20 QUESTIONS NO ATTEMPT] Verification failed or timed out. No attempt was used. Say you could not verify the question and ask the player to try again; do not say you are still checking or invent an answer.");
+   }
   }finally{if(mountedRef.current)setProcessing(false)}
  }
  async function evaluateMysteryVoice(value:string){
