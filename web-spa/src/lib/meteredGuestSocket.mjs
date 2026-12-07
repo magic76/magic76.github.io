@@ -82,19 +82,3 @@ export function makeMeteredSocketFactory({Socket,endpoint,refresh,arm=setTimeout
  }
  return create;
 }
-let browserFactory;
-export function openMeteredGuestSocket(token,onMeter){
- if(!browserFactory){
-  const primary=["https://koolo.app","https://www.koolo.app"].includes(window.location.origin);
-  browserFactory=makeMeteredSocketFactory({Socket:window.WebSocket,endpoint:primary?"wss://p.koolo.app/api/guest/voice-relay":"wss://crew-guest-trial.shanliyoung.workers.dev/api/guest/voice-relay",
-   refresh:()=>window.dispatchEvent(new Event("crew:guest-trial-used"))});
- }
- return browserFactory(token,onMeter);
-}
-export function meteredGuestOptions(token,onMeter){
- if(!isMeteredVoiceToken(token))return {};
- // CrewLive already accepts a socket constructor dependency; no shared
- // Android/legacy transport contract or persistent credential changes.
- function RelaySocket(){return openMeteredGuestSocket(token,onMeter)}
- return {deps:{WebSocket:RelaySocket},connectTimeoutMs:45000};
-}
