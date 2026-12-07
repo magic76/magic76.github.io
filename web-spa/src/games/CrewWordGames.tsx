@@ -1,5 +1,5 @@
 import {Arrow} from "../components/Arrow";
-import {useEffect,useImperativeHandle,useRef,useState,type FormEvent,type Ref} from "react";
+import {useCallback,useEffect,useImperativeHandle,useRef,useState,type FormEvent,type Ref} from "react";
 import {copy,correctGuess,twentyQuestions,type TwentyItem,type MysteryCase} from "./playPuzzles";
 import type {TwentyAction, TwentyActionHandler} from "./judgeTwentySpeech";
 import {judgeMysterySpeech} from "./judgeMysterySpeech";
@@ -29,7 +29,7 @@ export function CrewWordGames({
  const askedRef=useRef<Asked[]>([]);
  const resultRef=useRef<Outcome>(null);
  const playedRef=useRef(false);
- const notePlayed=()=>{if(!playedRef.current){playedRef.current=true;trackUsageEvent("game_started",kind)}};
+ const notePlayed=useCallback(()=>{if(!playedRef.current){playedRef.current=true;trackUsageEvent("game_started",kind)}},[kind]);
  const handledRef=useRef<Set<number>>(new Set());
  const voiceQueueRef=useRef<Promise<void>>(Promise.resolve());
  const mountedRef=useRef(true);
@@ -43,21 +43,21 @@ export function CrewWordGames({
  const unknown=english?"Not sure":"不確定";
  const secret=copy(item.name,english);
  const hints=questionMode?twentyQuestions:caseFile.clues;
- function finish(outcome:Exclude<Outcome,null>){
+ const finish=useCallback((outcome:Exclude<Outcome,null>)=>{
   if(resultRef.current)return;
   resultRef.current=outcome;setResult(outcome);
   if(playedRef.current)trackUsageEvent("game_completed",kind);
   onFinished?.();
- }
+ },[kind,onFinished]);
 
- function record(entry:Asked,correct=false){
+ const record=useCallback((entry:Asked,correct=false)=>{
   if(resultRef.current||askedRef.current.length>=limit)return false;
   const next=[...askedRef.current,entry];
   askedRef.current=next;setAsked(next);notePlayed();
   const outcome:Outcome=correct?"won":next.length>=limit?"lost":null;
   if(outcome)finish(outcome);
   return true;
- }
+ },[finish,notePlayed]);
  function ask(id:string){
   if(ended||askedRef.current.some(entry=>entry.id===id))return;
   const hint=hints.find(h=>h.id===id);
@@ -97,7 +97,7 @@ export function CrewWordGames({
   return {ok:true,attemptUsed:true,answer:action.answer,remaining,ended:remaining===0,...(remaining===0?{secret:item.name.en}:{})};
  }
  useImperativeHandle(twentyHandlerRef,()=>applyTwentyAction);
- async function evaluateMysteryVoice(value:string){
+ const evaluateMysteryVoice=useCallback(async(value:string)=>{
   const speech=value.trim().slice(0,300);
   if(!speech||resultRef.current||askedRef.current.length>=limit||!mountedRef.current)return;
   setProcessing(true);setSpeechNotice("");
@@ -116,7 +116,7 @@ export function CrewWordGames({
   }catch{
    if(mountedRef.current)setSpeechNotice(english?"Could not verify that clue. No question used.":"這條線索暫時無法驗證，不計入提問。");
   }finally{if(mountedRef.current)setProcessing(false)}
- }
+ },[caseFile,english,finish,notePlayed,no,onEvent,record,unknown,yes]);
  useEffect(()=>{
   if(questionMode)return;
   for(const turn of voiceTurns){
@@ -126,7 +126,7 @@ export function CrewWordGames({
     evaluateMysteryVoice(turn.text)
    ).catch(()=>{});
   }
- },[voiceTurns,questionMode,item,caseFile]);
+ },[voiceTurns,questionMode,evaluateMysteryVoice]);
  function submitFreeQuestion(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   if(!freeQuestion.trim()||processing||ended)return;
