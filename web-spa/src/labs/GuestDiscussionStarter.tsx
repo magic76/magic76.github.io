@@ -92,7 +92,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
  return <section className="ai-talk-guest-start" aria-label={t("lesson:aiTalk.guestLabel")}>
   {phase!=="exhausted"&&phase!=="full"&&<><strong>{t("lesson:aiTalk.guestTitle")}</strong>
   {!meteredVoice&&<p>{t("lesson:aiTalk.guestQuota")}</p>}
-  {remaining!==null&&<p>{meteredVoice?t("guestTrial.timeLeft")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(limit??0):t(member?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit})}</p>}</>}
+  {remaining!==null&&<p>{meteredVoice?t("guestTrial.dailyTime")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(limit??0):t(member?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit})}</p>}</>}
   {phase==="checking"&&<p role="status">{t("lesson:aiTalk.guestChecking")}</p>}
   {phase==="ready"&&<><button className="btn ai-talk-start" type="button" disabled={disabled||busy} onClick={()=>void begin()}>{busy?t("lesson:aiTalk.guestPreparing"):t("lesson:aiTalk.join")}</button>{requested&&<div ref={host} aria-label={t("lesson:aiTalk.guestVerify")}/>}</>}
   {phase==="login"&&<p role="status"><Link to="/account">{t("lesson:aiTalk.guestLogin")}</Link></p>}
