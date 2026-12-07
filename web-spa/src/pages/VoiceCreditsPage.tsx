@@ -77,21 +77,14 @@ export function VoiceCreditsPage(){
    {wallet.topupsEnabled&&wallet.packs?.length===3&&<section className="section koolo-credits-purchase" ref={publicOfferRef}>
     <h2>{copy("購買語音時間","Buy voice time")}</h2>
     <p>{copy("一次購買，不自動續費。所有方案共用相同語音功能。","One-time purchase, no automatic renewal. All packs share the same voice features.")}</p>
-    <div className="koolo-credits-packs">{wallet.packs.map((pack,index)=>{
-     const names=[copy("輕量","Light"),copy("標準","Standard"),copy("超值","Value")];
-     const unitPrice=pack.amountTwd/(pack.creditSeconds/60);
-     const basePrice=wallet.packs![0].amountTwd/(wallet.packs![0].creditSeconds/60);
-     const saving=Math.round((1-unitPrice/basePrice)*100);
+    <div className="koolo-credits-packs">{wallet.packs.map(pack=>{
      const href="/api/voice/public-checkout?pack="+encodeURIComponent(pack.id)+"&locale="+encodeURIComponent(i18n.resolvedLanguage||i18n.language||"zh-TW");
-     return <article key={pack.id} className={"panel koolo-credits-pack"+(index===1?" is-recommended":"")}>
-      <div className="koolo-credits-pack-heading"><strong>{names[index]}</strong>{index===1&&<small>{copy("推薦","Recommended")}</small>}</div>
+     return <article key={pack.id} className="panel koolo-credits-pack">
       <strong className="koolo-credits-pack-time">{pack.creditSeconds/60} <small>{copy("分鐘","min")}</small></strong>
       <strong>NT${pack.amountTwd}</strong>
-      <small>{copy("每分鐘","Per min")} NT${unitPrice.toFixed(2)}{saving>0?" · "+copy("省","Save")+" "+saving+"%":""}</small>
       <a className="btn" href={href} onClick={()=>trackUsageEvent("commerce_buy_click","voice")}>{copy("購買","Buy")}</a>
      </article>;
     })}</div>
-    <p className="koolo-credits-pack-note">{copy("優惠比例以輕量方案的每分鐘單價為基準。","Savings compared with the light pack's price per minute.")}</p>
     <p><Link to="/me/orders">{copy("查看訂單","View orders")}</Link> · <Link to="/purchase-info">{copy("購買及退款說明","Purchase and refund information")}</Link></p>
    </section>}
    {admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase" ref={offerRef} aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>

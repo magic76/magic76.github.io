@@ -118,6 +118,12 @@ test("admin acceptance checkout stays gated and public packs require the server 
  assert.match(preview,/與正式商品分開統計/);
  assert.match(page,/wallet\.topupsEnabled&&wallet\.packs\?\.length===3/);
  assert.match(page,/\/api\/voice\/public-checkout\?pack=/);
+ const publicPacks=page.slice(page.indexOf('wallet.packs.map('),page.indexOf('{admin&&<section'));
+ assert.match(publicPacks,/className="panel koolo-credits-pack"/);
+ assert.match(publicPacks,/pack\.creditSeconds\/60/);
+ assert.match(publicPacks,/NT\$\{pack\.amountTwd\}/);
+ assert.match(publicPacks,/href=\{href\}.*commerce_buy_click/);
+ assert.doesNotMatch(publicPacks,/輕量|標準|超值|推薦|每分鐘|優惠比例|Recommended|Per min|is-recommended|unitPrice|basePrice|saving/i);
  assert.match(preview,/<a className="btn" href=\{checkoutHref\}>/);
  assert.match(page,/const checkoutHref="\/api\/voice\/checkout\?locale="\+encodeURIComponent\(i18n\.resolvedLanguage\|\|i18n\.language\|\|"zh-TW"\)/);
  assert.match(page,/useCommerceOffer\(admin&&state==="ready"&&wallet!==null,"voice_admin",checkoutHref\)/);
