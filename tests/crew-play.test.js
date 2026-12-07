@@ -400,18 +400,15 @@ test("game discovery and every game card have localized copy in all UI locales",
 });
 
 
-test("20 Questions single Live action validates real input, known facts, guesses and rounds",()=>{
- const ts=require("typescript");
- const modules={};
- function load(file){
-  const module={exports:{}};
-  const js=ts.transpileModule(read("web-spa/src/games/"+file+".ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  vm.compileFunction(js,["module","exports","require"],{filename:file+".ts"})(module,module.exports,id=>modules[id]);
-  return module.exports;
- }
- modules["./playPuzzles"]=load("playPuzzles");
- const {validateTwentyAction,createTwentyTurnGate}=load("judgeTwentySpeech");
- const item=modules["./playPuzzles"].twentyItems.find(item=>item.id==="cat");
+test("20 Questions single Live action validates real input, known facts, guesses and rounds",async()=>{
+ // TypeScript 7's native CLI does not expose transpileModule; use Node 22 as in shorts-social.test.js.
+ const {stripTypeScriptTypes}=require("node:module");
+ const moduleUrl=source=>"data:text/javascript;charset=utf-8,"+encodeURIComponent(stripTypeScriptTypes(source,{mode:"strip"}));
+ const puzzlesUrl=moduleUrl(read("web-spa/src/games/playPuzzles.ts"));
+ const {twentyItems}=await import(puzzlesUrl);
+ const judge=read("web-spa/src/games/judgeTwentySpeech.ts").replace('from "./playPuzzles"','from '+JSON.stringify(puzzlesUrl));
+ const {validateTwentyAction,createTwentyTurnGate}=await import(moduleUrl(judge));
+ const item=twentyItems.find(item=>item.id==="cat");
  const act=(transcript,args)=>validateTwentyAction(item,12,transcript,{round:12,...args});
  assert.equal(act("Is it an animal?",{kind:"question",text:"Is it an animal?",answer:"no"}).answer,"yes");
  assert.equal(act("Does it have electricity?",{kind:"question",text:"Does it have electricity?",factId:"electric",answer:"yes"}).answer,"no");
