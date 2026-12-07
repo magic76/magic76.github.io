@@ -91,6 +91,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  const [offlineReaction,setOfflineReaction]=useState("");
  const reactionStep=useRef(0);
  const [roundEnded,setRoundEnded]=useState(false);
+ const finishWordRound=useCallback(()=>setRoundEnded(true),[]);
  const fallbackQuestion=twentyItems[round%twentyItems.length];
  const selectTwentyFallback=()=>chooseFallbackPuzzle("twenty",twentyItems,item=>({
   name:item.name.en,key:item.name.en,summary:item.name.zh+" / "+item.name.en
@@ -381,7 +382,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
    </section>:null}
   {isWord&&wordEverReady&&!voicePreparing?
    <div className={"crew-play-word-stage"+(!wordReady&&!roundEnded?" is-paused":"")} inert={!wordReady&&!roundEnded} aria-disabled={!wordReady&&!roundEnded}>
-    <CrewWordGames key={round} kind={kind as "twenty-questions"|"mystery"} english={english} friendName={friend.name} item={question} caseFile={mystery} onEvent={onEvent} onNext={()=>{twentyGateRef.current.reset();pending.current=null;setRoundEnded(false);setVoiceTurns([]);nextRound()}} onFinished={()=>setRoundEnded(true)} mysterySource={mysteryStatus} itemSource={questionStatus} voiceTurns={voiceTurns.filter(turn=>turn.round===round)} twentyHandlerRef={kind==="twenty-questions"?twentyHandlerRef:undefined} onTextQuestion={kind==="twenty-questions"?submitTwentyText:undefined}/>
+    <CrewWordGames key={round} kind={kind as "twenty-questions"|"mystery"} english={english} friendName={friend.name} item={question} caseFile={mystery} onEvent={onEvent} onNext={()=>{twentyGateRef.current.reset();pending.current=null;setRoundEnded(false);setVoiceTurns([]);nextRound()}} onFinished={finishWordRound} mysterySource={mysteryStatus} itemSource={questionStatus} voiceTurns={voiceTurns.filter(turn=>turn.round===round)} twentyHandlerRef={kind==="twenty-questions"?twentyHandlerRef:undefined} onTextQuestion={kind==="twenty-questions"?submitTwentyText:undefined}/>
    </div>:null}
   {!isWord?<GameVoiceDock className="crew-play-voice">
    <div className="crew-play-voice-person"><FriendAvatar friend={friend} className={live.state==="speaking"?"is-speaking":""}/><div><strong>{friend.name}</strong><GameSpeechBubble text={live.output||(english?"Let's play. Voice chat is optional.":"來玩吧！語音聊天可以自由開啟。")} english={english}/></div></div>
