@@ -67,6 +67,7 @@
     "signInToTry": "Entre na sua conta para ter 5 minutos de voz grátis por dia.",
     "signInAction": "Entrar para experimentar",
     "timeLeft": "Tempo restante",
+    "voiceExhausted": "A cota de voz grátis de hoje acabou",
     "almostDone": "Está acabando! Despeça-se da IA.",
     "completeTitle": "Sua conversa por voz com {{name}} terminou.",
     "completeBody": "Novos desafios 1A2B e uma palavra do dia, todos os dias. Grátis, sem configurar.",

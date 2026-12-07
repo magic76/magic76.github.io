@@ -67,6 +67,7 @@
     "signInToTry": "Connectez-vous pour obtenir 5 minutes de voix gratuites par jour.",
     "signInAction": "Se connecter pour essayer",
     "timeLeft": "Temps restant",
+    "voiceExhausted": "Le quota vocal gratuit du jour est épuisé",
     "almostDone": "C’est presque fini ! Dites au revoir à l’IA.",
     "completeTitle": "Votre conversation vocale avec {{name}} est terminée.",
     "completeBody": "Chaque jour, de nouveaux défis 1A2B et un mot du jour. Gratuit, sans configuration.",

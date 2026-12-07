@@ -67,6 +67,7 @@
     "signInToTry": "Đăng nhập để nhận 5 phút gọi thoại miễn phí mỗi ngày.",
     "signInAction": "Đăng nhập để thử",
     "timeLeft": "Thời gian còn lại",
+    "voiceExhausted": "Đã hết lượt thoại miễn phí hôm nay",
     "almostDone": "Sắp hết giờ! Hãy chào tạm biệt AI.",
     "completeTitle": "Cuộc trò chuyện bằng giọng nói với {{name}} đã kết thúc.",
     "completeBody": "Mỗi ngày đều có câu đố 1A2B mới và từ vựng hôm nay. Miễn phí, không cần thiết lập.",

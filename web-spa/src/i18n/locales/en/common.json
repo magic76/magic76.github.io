@@ -67,6 +67,7 @@
     "signInToTry": "Sign in for 5 free voice minutes per day.",
     "signInAction": "Sign in to try",
     "timeLeft": "Time left",
+    "voiceExhausted": "Today's free voice allowance is used up",
     "almostDone": "Almost done! Say goodbye to the AI.",
     "completeTitle": "Your voice chat with {{name}} has ended.",
     "completeBody": "Fresh 1A2B puzzles and a word of the day, every day. Free, no setup.",

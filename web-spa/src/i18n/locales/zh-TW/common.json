@@ -67,6 +67,7 @@
     "signInToTry": "登入後每日可免費通話 5 分鐘。",
     "signInAction": "登入後開始免費體驗",
     "timeLeft": "剩餘時間",
+    "voiceExhausted": "今日免費語音額度已用完",
     "almostDone": "快結束了，跟 AI 說聲再見吧。",
     "completeTitle": "你和 {{name}} 的語音對話已結束",
     "completeBody": "每天都有新的 1A2B 題目和今日單字，免費、不用設定。",

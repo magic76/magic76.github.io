@@ -67,6 +67,7 @@
     "signInToTry": "Melde dich an für täglich 5 kostenlose Sprachminuten.",
     "signInAction": "Zum Test anmelden",
     "timeLeft": "Verbleibende Zeit",
+    "voiceExhausted": "Das kostenlose Sprachkontingent für heute ist aufgebraucht",
     "almostDone": "Gleich vorbei! Verabschiede dich von der KI.",
     "completeTitle": "Dein Sprachchat mit {{name}} ist beendet.",
     "completeBody": "Täglich neue 1A2B-Rätsel und ein Wort des Tages. Kostenlos, ohne Einrichtung.",
