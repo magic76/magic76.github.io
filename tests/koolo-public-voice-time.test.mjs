@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {adminPaidGrant,adminPaidRelay} from "../server/koolo-paid-voice-grant.mjs";
 import {bindMeteredGroup} from "../server/koolo-metered-relay.mjs";
 import {issueFreeVoiceGrant,publicFreeVoiceSocket} from "../server/koolo-free-voice-grant.mjs";
 import {FREE_VOICE_TIME_PUBLIC,adminMeterSigner,claimFreeVoiceRelay,reserveFreeVoice,activateFreeVoice,settleFreeVoice,freeVoiceBalance,releaseUnclaimedFreeVoice} from "../server/free-voice-meter.mjs";
@@ -209,5 +211,76 @@ test("settled short calls immediately reuse remaining seconds even when the lega
   const other=await f.issue({meteredVoice:true,authTicket:await createGuestTicket(uid,f.env.CREW_GUEST_TICKET_SECRET)},true,{scopes:{}});
   assert.equal(other.status,200);assert.equal((await other.json()).seconds,300);
   assert.equal(legacyChecks,0);
+ }finally{Date.now=old;f.sql.close()}
+});
+
+test("admin ordinary paid relay requires exhausted settled free time, bound one-use proof and real wallet; dual channels debit once",async()=>{
+ const f=setup(),old=Date.now;let time=now;Date.now=()=>time;
+ try{
+  const cookie="a".repeat(43),otherCookie="b".repeat(43),otherUid="22222222-2222-4222-8222-222222222222";
+  f.sql.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY);CREATE TABLE crew_auth_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER)");
+  for(const [u,t] of [[uid,cookie],[otherUid,otherCookie]]){
+   f.sql.prepare("INSERT INTO crew_auth_users VALUES(?)").run(u);
+   f.sql.prepare("INSERT INTO crew_auth_sessions VALUES(?,?,?)").run(createHash("sha256").update(t).digest("hex"),u,Math.floor(time/1000)+3600);
+  }
+  for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
+  f.sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES(?,300,0,?)").run(uid,Math.floor(time/1000));
+  const env={...f.env,KOOLO_PAID_GEMINI_KEY:"offline-paid-provider-key"};
+  const scope={learningFeedback:true,teacherVisual:"reply",auxiliary:true};
+  const context=(method="GET",input,options={})=>({request:new Request(origin+"/api/voice/paid-grant",{method,headers:{Origin:options.origin??origin,Cookie:"__Host-crew_session="+(options.cookie??cookie)},...(input?{body:JSON.stringify(input)}:{})}),env:{...env,...options.env},verifyAdmin:async()=>options.admin!==false,waitUntil(){}});
+  const grant=opts=>adminPaidGrant(context("POST",scope,opts));
+  const status=async()=>await (await adminPaidGrant(context())).json();
+  assert.deepEqual(await status(),{availableSeconds:300,reservedSeconds:0,ready:true,canStart:false});
+  assert.equal((await grant()).status,409,"free time always comes first");
+  assert.equal((await grant({admin:false})).status,404);
+  assert.equal((await grant({cookie:""})).status,401);
+  assert.equal((await grant({origin:"https://evil.example"})).status,403);
+  const free=await reserveFreeVoice({db:f.db,identity,timestamp:time});
+  assert.equal(free.status,"reserved");assert.ok(await claimFreeVoiceRelay({db:f.db,identity,id:free.session.id,timestamp:time}));
+  assert.equal((await activateFreeVoice({db:f.db,identity,id:free.session.id,timestamp:time})).status,"active");
+  time+=300000;
+  assert.equal((await grant()).status,409,"no paid reservation before confirmed free settlement");
+  assert.equal((await settleFreeVoice({db:f.db,identity,id:free.session.id,reason:"expired",timestamp:time})).status,"settled");
+  assert.equal((await status()).canStart,true);
+  assert.equal((await grant({env:{KOOLO_PAID_GEMINI_KEY:undefined}})).status,409);
+  assert.equal((await adminPaidGrant(context("POST",{friendMemory:true,auxiliary:true}))).status,400);
+  const issued=await grant();assert.equal(issued.status,200);
+  const data=await issued.json();assert.equal(data.seconds,300);assert.equal(data.source,"paid");assert.equal(data.meteredVoice,true);
+  assert.equal(data.auxiliaryToken,data.token.slice(0,-1)+"1");assert.equal(data.teacherVisual,"reply");
+  assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM koolo_voice_sessions").get().n,0,"abandoned proofs cannot reserve or debit");
+  const proof=data.token.split(".").slice(1,-1).join(".");
+  const redeem=(raw,options={})=>({request:new Request(origin+"/api/voice/paid-relay",{headers:{Origin:options.origin??origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw,Cookie:"__Host-crew_session="+(options.cookie??cookie)}}),env,verifyAdmin:async()=>options.admin!==false,waitUntil(){}});
+  let relayCalls=0;
+  const deniedRelay={openRelay:async()=>{relayCalls++;throw Error("unauthorized upstream")}};
+  assert.equal((await adminPaidRelay(redeem(proof,{admin:false}),deniedRelay)).status,404);
+  assert.equal((await adminPaidRelay(redeem(proof,{cookie:otherCookie}),deniedRelay)).status,403);
+  assert.equal((await adminPaidRelay(redeem(proof,{origin:"https://evil.example"}),deniedRelay)).status,403);
+  assert.equal((await adminPaidRelay(redeem(proof.replace("-a1.","-a0.")),deniedRelay)).status,403);
+  assert.equal(relayCalls,0);
+  const wallet=()=>f.sql.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id=?").get(uid);
+  const openRelay=async({key,lease,activate,settle,readBalance,protocol,multiplex,channelSpecs})=>{
+   relayCalls++;assert.equal(key,env.KOOLO_PAID_GEMINI_KEY);assert.equal(protocol,true);assert.equal(multiplex,true);
+   assert.equal(channelSpecs.length,2);assert.equal(channelSpecs[0].required,true);assert.equal(channelSpecs[1].required,false);
+   assert.equal(lease.reservedSeconds,300);assert.equal(wallet().available_seconds,0);assert.equal(wallet().reserved_seconds,300);
+   const client=new Socket(),main=new Socket(),aux=new Socket(),tasks=[],timers=new Map();let sequence=0;
+   bindMeteredGroup({client,channels:[{...channelSpecs[0],upstream:main},{...channelSpecs[1],upstream:aux}],lease,activate,settle,readBalance,
+    now:()=>time,arm:(fn,delay)=>{timers.set(++sequence,{fn,at:time+delay});return sequence},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p)});
+   const flush=async()=>{for(let i=0;i<20;i++)await Promise.resolve()};
+   client.receive({channel:0,body:setupFrame});main.receive({setupComplete:{}});await flush();
+   client.receive({channel:1,body:setupFrame});aux.receive({setupComplete:{}});
+   assert.equal(client.sent.filter(x=>x.kooloMeter?.type==="active").length,1);
+   time+=20000;client.receive({channel:0,close:true});main.closed();
+   assert.equal(wallet().reserved_seconds,300,"wait for auxiliary closure before settling");
+   aux.closed();await flush();await Promise.all(tasks);await flush();
+   assert.equal(wallet().available_seconds,280);assert.equal(wallet().reserved_seconds,0);
+   assert.equal(client.sent.filter(x=>x.kooloMeter?.type==="settled").length,1);
+   return new Response("offline relay completed");
+  };
+  assert.equal((await adminPaidRelay(redeem(proof),{openRelay})).status,200);
+  assert.equal((await adminPaidRelay(redeem(proof),deniedRelay)).status,409,"replayed proof cannot debit twice");
+  assert.equal(relayCalls,1);assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM koolo_voice_sessions").get().n,1);
+  assert.equal(f.sql.prepare("SELECT used_seconds FROM koolo_voice_sessions").get().used_seconds,20);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:time})).availableSeconds,0);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0,"paid relay uses no free credential slots");
  }finally{Date.now=old;f.sql.close()}
 });

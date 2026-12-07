@@ -34,7 +34,7 @@ export function GuestTrialFinish({expired,failed,name,onRetry,metered=false,paid
  return <section className="guest-trial-finish" role="region" aria-labelledby="guest-trial-finish-title">
   <div className="guest-trial-finish-icon" aria-hidden="true">✦</div>
   <h2 id="guest-trial-finish-title">{metered&&!failed?t("guestTrial.ended"):failed?t("guestTrial.interrupted"):expired?t("guestTrial.completeTitle",{name:displayName}):t("guestTrial.ended")}</h2>
-  <p>{paid&&!failed?copy("已結算本次購買時間，請查看語音額度。","Your purchased voice time has been settled. Check your voice credits."):failed?t("guestTrial.interruptedBody"):t("guestTrial.completeBody")}</p>
+  <p>{paid&&!failed?copy("本次通話已結束，實際扣除秒數請查看語音額度。","This call has ended. Check your voice credits for the actual time used."):failed?t("guestTrial.interruptedBody"):t("guestTrial.completeBody")}</p>
   <div className="guest-trial-finish-actions" aria-label={t("guestTrial.freeNextTitle")}>
    {paid&&<Link className="btn secondary" to="/me/voice-credits">{copy("語音額度","Voice credits")}</Link>}
    {metered&&onRetry&&<button type="button" className="btn" onClick={onRetry}>{t("guestTrial.start")}</button>}

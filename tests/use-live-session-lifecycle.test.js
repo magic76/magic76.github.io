@@ -77,7 +77,7 @@ function harness({
   }
   const events = new EventTarget();
   const window = {
-    addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
+    addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent:events.dispatchEvent.bind(events),
     CrewLive: { Session }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app"},
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {},
