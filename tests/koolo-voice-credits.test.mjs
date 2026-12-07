@@ -104,7 +104,7 @@ test("read-only wallet foundation includes shared orders and an idempotent signe
 });
 
 
-test("admin acceptance checkout is gated by account and admin display access; public wallet stays read-only",()=>{
+test("admin acceptance checkout stays gated and public packs require the server flag",()=>{
  const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
  const page=read("web-spa/src/pages/VoiceCreditsPage.tsx");
  assert.match(page,/useState\(false\),\[showLab/);
@@ -115,7 +115,9 @@ test("admin acceptance checkout is gated by account and admin display access; pu
  assert.ok(ready>=0&&start>ready&&end>start&&end<page.indexOf("</>}",ready));
  const preview=page.slice(start,end);
  assert.match(preview,/5 分鐘/);assert.match(preview,/NT\$10/);
- assert.match(preview,/NT\$99／50 分鐘/);
+ assert.match(preview,/與正式商品分開統計/);
+ assert.match(page,/wallet\.topupsEnabled&&wallet\.packs\?\.length===3/);
+ assert.match(page,/\/api\/voice\/public-checkout\?pack=/);
  assert.match(preview,/<a className="btn" href=\{checkoutHref\}>/);
  assert.match(page,/const checkoutHref="\/api\/voice\/checkout\?locale="\+encodeURIComponent\(i18n\.resolvedLanguage\|\|i18n\.language\|\|"zh-TW"\)/);
  assert.match(page,/useCommerceOffer\(admin&&state==="ready"&&wallet!==null,"voice_admin",checkoutHref\)/);
@@ -128,5 +130,5 @@ test("admin acceptance checkout is gated by account and admin display access; pu
  assert.match(read("functions/api/voice/newebpay-notify.js"),/voiceAcceptanceNotify as onRequestPost/);
  assert.match(read("functions/api/voice/newebpay-return.js"),/voiceAcceptanceReturn as onRequestPost/);
  assert.match(read("server/koolo-newebpay-orders.mjs"),/id:"voice-5min-admin-test-v1"[^\n]*amountTwd:10,creditSeconds:300/);
- assert.match(read("server/koolo-voice-credits.mjs"),/topupsEnabled:false,paidVoiceEnabled:false/);
+ assert.match(read("server/koolo-voice-credits.mjs"),/const topupsEnabled=publicVoiceTopupsEnabled\(context\.env\)/);
 });

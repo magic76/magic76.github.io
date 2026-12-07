@@ -32,7 +32,7 @@ function SceneClock({clock,zh}:{clock:SceneTime;zh:boolean}){
  useEffect(()=>{const id=window.setInterval(()=>setNow(performance.now()),250);return()=>window.clearInterval(id)},[]);
  const left=Math.max(0,Math.ceil((clock.deadline-now)/1000));
  const paid=paidRemainingTime(clock.paidOutside,Math.max(0,Math.ceil((clock.serverDeadline-now)/1000)));
- return <div className="role-scene-clock" role="timer"><span>{zh?"本場剩餘":"Scene left"} {formatCallClock(left)}</span>{paid!==null&&<span>{zh?"購買餘額":"Purchased balance"} {formatCallClock(paid)}</span>}</div>;
+ return <div className="role-scene-clock" role="timer"><span>{zh?"本場剩餘":"Scene left"} {formatCallClock(left)}</span>{paid!==null&&<span>{zh?"餘額":"Balance"} {formatCallClock(paid)}</span>}</div>;
 }
 
 function cancelRecording(r:Run){

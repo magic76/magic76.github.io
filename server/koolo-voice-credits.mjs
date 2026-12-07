@@ -1,3 +1,4 @@
+import {PUBLIC_VOICE_PACKS,publicVoiceTopupsEnabled,publicVoiceReady,publicVoiceEnabled} from "./koolo-voice-products.mjs";
 /** Read-only voice credit wallet. No purchase, grant, reserve or deduct mutations. */
 const ALLOWED_ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const COOKIE_NAME="__Host-crew_session";
@@ -7,10 +8,10 @@ const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers
  "Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"
 }});
 const validSeconds=value=>Number.isSafeInteger(value)&&value>=0?value:null;
-async function authenticatedOwner({request,env}){
+export async function authenticatedVoiceOwner({request,env},{walletRead=false}={}){
  let origin;try{origin=new URL(request.url).origin}catch{return {error:reply({error:"NOT_FOUND"},404)}}
  if(!ALLOWED_ORIGINS.has(origin))return {error:reply({error:"NOT_FOUND"},404)};
- if(request.method!=="GET")return {error:reply({error:"METHOD_NOT_ALLOWED"},405)};
+ if(walletRead&&request.method!=="GET")return {error:reply({error:"METHOD_NOT_ALLOWED"},405)};
  if(!env?.CREW_AUTH_DB)return {error:reply({error:"WALLET_UNAVAILABLE"},503)};
  const cookiePrefix=COOKIE_NAME+"=";
  const raw=(request.headers.get("Cookie")||"").split(";").map(part=>part.trim())
@@ -34,7 +35,7 @@ function parseEntry(r){
   deltaReservedSeconds:reserved,createdAt:created};
 }
 export async function voiceCreditStatus(context){
- const auth=await authenticatedOwner(context);if(auth.error)return auth.error;
+ const auth=await authenticatedVoiceOwner(context,{walletRead:true});if(auth.error)return auth.error;
  try{
   // Both reads must succeed, including empty ledgers: missing 0008 schema is
   // a 503 and MUST NOT masquerade as a zero-balance paid wallet.
@@ -50,8 +51,9 @@ export async function voiceCreditStatus(context){
   if(available===null||reserved===null||!Number.isSafeInteger(available+reserved)||!Array.isArray(events?.results))return reply({error:"WALLET_UNAVAILABLE"},503);
   const history=events.results.map(parseEntry);
   if(history.some(entry=>!entry))return reply({error:"WALLET_UNAVAILABLE"},503);
+  const topupsEnabled=publicVoiceTopupsEnabled(context.env);
   return reply({unit:"seconds",availableSeconds:available,reservedSeconds:reserved,
-   totalSeconds:available+reserved,topupsEnabled:false,paidVoiceEnabled:false,
-   history});
+   totalSeconds:available+reserved,topupsEnabled,paidVoiceEnabled:publicVoiceEnabled(context.env)&&publicVoiceReady(context.env),
+   ...(topupsEnabled?{packs:PUBLIC_VOICE_PACKS.map(({id,amountTwd,creditSeconds})=>({id,amountTwd,creditSeconds}))}:{}),history});
  }catch{return reply({error:"WALLET_UNAVAILABLE"},503)}
 }

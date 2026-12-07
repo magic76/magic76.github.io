@@ -1,4 +1,6 @@
-// Admin-only ordinary call acceptance. Paid provider credentials stay in Pages.
+// Authenticated paid calls; the separate admin-only acceptance lab remains restricted.
+import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
+import {PUBLIC_VOICE_PACKS,publicVoiceEnabled} from "./koolo-voice-products.mjs";
 import {paymentTestOwner} from "./koolo-ecpay-live-test.mjs";
 import {createGuestTicket} from "./crew-guest-ticket.mjs";
 import {memberTicket,mintToken,mintTeacherAuxiliary,guestVoiceTools,GUEST_AUXILIARY_TOOLS} from "../functions/api/guest/token.js";
@@ -39,8 +41,21 @@ async function admission(db,userId,env){
  const ready=Boolean(paidKey(env)&&adminMeterSigner(env)&&paid.availableSeconds>0&&paid.reservedSeconds===0);
  return {availableSeconds:paid.availableSeconds,reservedSeconds:paid.reservedSeconds,ready,canStart:ready&&!open&&free.availableSeconds===0&&free.reservedSeconds===0};
 }
+async function paidVoiceOwner(ctx){
+ if(new URL(ctx.request.url).origin!==HOST)return {error:reply({code:"NOT_FOUND"},404)};
+ const auth=await authenticatedVoiceOwner(ctx);
+ if(auth.error)return auth;
+ if(publicVoiceEnabled(ctx.env))return {db:auth.db,uid:auth.userId};
+ // Turning off new sales must not strand customers who already bought a public pack.
+ try{
+  const ids=PUBLIC_VOICE_PACKS.map(p=>p.id);
+  const purchased=await auth.db.prepare("SELECT 1 AS ok FROM koolo_billing_orders o JOIN koolo_voice_credit_ledger l ON l.user_id=o.user_id AND l.source_type='billing_order' AND l.source_id=o.id AND l.event_type='topup' WHERE o.user_id=? AND o.product_id IN (?,?,?) AND o.provider='newebpay' AND o.status='paid' LIMIT 1").bind(auth.userId,...ids).first();
+  if(purchased)return {db:auth.db,uid:auth.userId};
+ }catch{return {error:unavailable()}}
+ return paymentTestOwner(ctx);
+}
 export async function adminPaidGrant(ctx){
- const a=await paymentTestOwner(ctx);if(a.error)return a.error;
+ const a=await paidVoiceOwner(ctx);if(a.error)return a.error;
  const {request,env}=ctx;
  if(request.method!=="GET"&&request.method!=="POST")return reply({code:"METHOD_NOT_ALLOWED"},405);
  if(request.method==="POST"&&request.headers.get("Origin")!==HOST)return reply({code:"FORBIDDEN"},403);
@@ -65,7 +80,7 @@ export async function adminPaidGrant(ctx){
 export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
  const {request,env}=ctx;
  if(request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket"||request.headers.get("Origin")!==HOST)return meterError(403);
- const a=await paymentTestOwner(ctx);if(a.error)return a.error;
+ const a=await paidVoiceOwner(ctx);if(a.error)return a.error;
  const offered=(request.headers.get("Sec-WebSocket-Protocol")||"").split(",").map(s=>s.trim());
  if(!offered.includes(METER_PROTOCOL))return meterError(403);
  const raw=offered.find(s=>s.startsWith("grant."))?.slice(6)||"";

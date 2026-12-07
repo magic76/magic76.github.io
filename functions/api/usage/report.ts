@@ -254,6 +254,9 @@ const commerceSkus={
  "vedic-chart-book-v1":{mode:"vedic",audience:"public"},
  "vedic-chart-admin-test-v1":{mode:"vedic",audience:"admin_test"},
  "voice-50min-v1":{mode:"voice",audience:"public"},
+ "voice-30min-v1":{mode:"voice",audience:"public"},
+ "voice-70min-v1":{mode:"voice",audience:"public"},
+ "voice-120min-v1":{mode:"voice",audience:"public"},
  "voice-5min-admin-test-v1":{mode:"voice",audience:"admin_test"}
 } as const;
 const commerceInteger=(value:unknown)=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
