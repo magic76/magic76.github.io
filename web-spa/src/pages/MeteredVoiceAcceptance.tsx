@@ -19,6 +19,7 @@ export function MeteredVoiceAcceptance({onSettlement}:{onSettlement:()=>void}){
  const [left,setLeft]=useState(0),[used,setUsed]=useState<number|null>(null),[turns,setTurns]=useState<LiveTurn[]>([]);
  const [message,setMessage]=useState("");
  const run=useRef<Run|null>(null),mounted=useRef(false),revision=useRef(0);
+ const invalidateRefresh=useCallback(()=>{revision.current++},[]);
  const refresh=useCallback(async()=>{
   const id=++revision.current;
   try{
@@ -31,8 +32,8 @@ export function MeteredVoiceAcceptance({onSettlement}:{onSettlement:()=>void}){
  },[]);
  useEffect(()=>{
   mounted.current=true;void refresh();
-  return()=>{mounted.current=false;revision.current++;const r=run.current;run.current=null;if(r){r.done=true;void r.session?.stop().catch(()=>{});try{r.socket?.close()}catch{}}};
- },[refresh]);
+  return()=>{mounted.current=false;invalidateRefresh();const r=run.current;run.current=null;if(r){r.done=true;void r.session?.stop().catch(()=>{});try{r.socket?.close()}catch{}}};
+ },[refresh,invalidateRefresh]);
  useEffect(()=>{
   if(phase!=="active")return;
   const tick=()=>{const r=run.current;if(r?.deadline)setLeft(Math.max(0,Math.ceil((r.deadline-performance.now())/1000)))};
