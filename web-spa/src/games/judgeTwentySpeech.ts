@@ -12,8 +12,21 @@ const hardFacts=(item:TwentyItem)=>[
  ...(item.facts||[]).map(f=>({question:f.question.en,answer:f.answer}))
 ];
 
-/** Classify transcribed speech as a game action, without making up secret facts. */
+const TWENTY_JUDGE_TIMEOUT_MS=10000;
+
+/** Bound the entire adjudication, including initialization, so the voice queue can recover. */
 export async function judgeTwentySpeech(item:TwentyItem,spoken:string):Promise<TwentyJudgement>{
+ let timer:ReturnType<typeof setTimeout>|undefined;
+ try{
+  return await Promise.race([
+   classifyTwentySpeech(item,spoken),
+   new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error("20 Questions adjudication timed out")),TWENTY_JUDGE_TIMEOUT_MS)})
+  ]);
+ }finally{if(timer!==undefined)clearTimeout(timer)}
+}
+
+/** Classify transcribed speech as a game action, without making up secret facts. */
+async function classifyTwentySpeech(item:TwentyItem,spoken:string):Promise<TwentyJudgement>{
  const utterance=spoken.trim().slice(0,300);
  if(!utterance)return {type:"chat"};
  if(!geminiKey())throw new Error("Gemini key unavailable");
