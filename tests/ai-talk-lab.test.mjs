@@ -498,7 +498,19 @@ test("scene language is a local setting and every role speaks the selected langu
  assert.match(ui,/TARGET_LANGUAGES/);
  assert.match(ui,/useState\(\(\)=>initialSceneLanguage\(language\)\)/);
  assert.match(ui,/topic:spokenLanguage/);
- assert.match(ui,/disabled=\{status!=="idle"\}/);
+ // The scene language is editable only in setup, and stays locked during grant
+ // authorization as well as playback so the selected language cannot race startup.
+ const languageSelect=ui.match(/<select value=\{languageCode\} disabled=\{([^}]+)\} onChange=/);
+ assert.ok(languageSelect,"scene language select has a local disabled predicate");
+ const disabled=new Function("status","sceneBusy","return ("+languageSelect[1]+");");
+ for(const busy of [false,true]){
+  assert.equal(disabled("idle",busy),busy,"idle language is editable unless a grant is pending");
+  for(const status of ["connecting","talking","waiting","recording","interrupting","finished"])
+   assert.equal(disabled(status,busy),true,"language stays locked in "+status);
+ }
+ assert.match(ui,/const spokenLanguage=sceneLanguages\.find\(item=>item\.code===languageCode\)\?\.spoken\?\?"English"/);
+ assert.match(ui,/onBusy=\{setSceneBusy\}/);
+ assert.match(ui,/if\(chosen\)setLanguageCode\(chosen\.code\)/);
  assert.doesNotMatch(ui,/\b(?:targetLanguage|setTargetLanguage)\b/);
  assert.match(court,/courtScene\(court,language\)/);
 });
