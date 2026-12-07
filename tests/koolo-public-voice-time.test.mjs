@@ -86,9 +86,9 @@ class Socket{
  closed(){this.readyState=3;this.emit("close",{})}
 }
 const setupFrame={setup:{model:"models/gemini-4-live",generationConfig:{responseModalities:["AUDIO"]},sessionResumption:{}}};
-function group(required,seconds=20,thirdRequired=false){
+function group(required,seconds=20,thirdRequired=false,missingAuxiliary=false){
  let time=1000,timer=0;const timers=new Map(),tasks=[],calls=[],client=new Socket(),main=new Socket(),aux=new Socket(),third=new Socket(),lease={id:"lease",deadlineMs:31000,reservedSeconds:seconds};
- bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS},...(thirdRequired?[{upstream:third,required:true,tools:[]}]:[])],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
+ bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS},...(thirdRequired?[{upstream:third,required:true,tools:[]}]:missingAuxiliary?[{upstream:null,required:false,tools:[]}]:[])],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
  const flush=async()=>{for(let i=0;i<15;i++)await Promise.resolve()};
  const at=t=>{time=t;for(const [id,v] of [...timers])if(v.at<=time&&timers.has(id)){timers.delete(id);v.fn()}};
  const drain=async()=>{await flush();await Promise.all(tasks);await flush()};
@@ -359,4 +359,45 @@ test("three-role free grant is metered, limited to one 180-second lease and rese
   assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
   assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
  }finally{Date.now=old;f.sql.close()}
+});
+
+test("metered debate uses two required roles and one silent auxiliary without issuing a text session",async()=>{
+ const f=setup(),old=Date.now;Date.now=()=>now;
+ try{
+  let textSessions=0,roleMints=0,auxMints=0;
+  const extra={discussion:true,issueTextSession:async()=>{textSessions++;return "legacy"}};
+  assert.equal((await f.issue({meteredVoice:true,discussionAuxiliary:true},true)).status,400);
+  assert.equal((await f.issue({meteredVoice:true,discussionAuxiliary:true,sceneRoles:2},true,extra)).status,400);
+  const response=await f.issue({meteredVoice:true,discussionAuxiliary:true,authTicket:await createGuestTicket(uid,f.env.CREW_GUEST_TICKET_SECRET)},true,extra);
+  assert.equal(response.status,200);const data=await response.json();
+  assert.equal(data.seconds,180);assert.equal(data.partnerToken,data.token.slice(0,-1)+"1");assert.equal(data.auxiliaryToken,data.token.slice(0,-1)+"2");assert.equal(data.thirdToken,undefined);assert.equal(data.translationSession,undefined);assert.equal(textSessions,0);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).reservedSeconds,180);
+  const raw=data.token.split(".").slice(1,-1).join(".");
+  const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"offline",mintToken:async()=>{roleMints++;throw Error("offline")},mintTeacherAuxiliary:async()=>{auxMints++;throw Error("offline")}};
+  const request=new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw}});
+  assert.equal((await publicFreeVoiceSocket({request,env:f.env,ctx:{waitUntil(){}},deps})).status,503);assert.equal(roleMints,2);assert.equal(auxMints,1);
+  assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
+ }finally{Date.now=old;f.sql.close()}
+});
+test("debate retains two roles when only two provider slots remain, without falling back to text quota",async()=>{
+ const f=setup(),old=Date.now;Date.now=()=>now;
+ try{
+  f.sql.prepare("UPDATE crew_free_quota_policy SET voice_cap=2").run();
+  let textSessions=0;
+  const response=await f.issue({meteredVoice:true,discussionAuxiliary:true},true,{discussion:true,issueTextSession:async()=>{textSessions++;return "legacy"}});
+  assert.equal(response.status,200);const data=await response.json();
+  assert.ok(data.partnerToken);assert.equal(data.auxiliaryToken,undefined);assert.equal(data.translationSession,undefined);assert.equal(textSessions,0);
+ }finally{Date.now=old;f.sql.close()}
+});
+
+test("unavailable optional debate translator cannot delay or terminate the two required roles",async()=>{
+ const r=group(true,20,false,true);
+ r.client.receive({channel:0,body:setupFrame});r.client.receive({channel:1,body:setupFrame});
+ r.main.receive({setupComplete:{}});await r.flush();assert.equal(r.calls.length,0);
+ r.aux.receive({setupComplete:{}});await r.flush();assert.deepEqual(r.calls,[["activate",1000]]);
+ r.client.receive({channel:2,body:setupFrame});assert.ok(r.client.sent.some(frame=>frame.channel===2&&frame.closed===true));
+ r.at(9000);r.client.receive({channel:0,body:{realtimeInput:{text:"continue"}}});assert.equal(r.main.sent.length,2);
+ r.client.receive({channel:0,close:true});r.main.closed();r.aux.closed();await r.drain();
+ assert.deepEqual(r.calls,[["activate",1000],["settle","closed",9000]]);
 });

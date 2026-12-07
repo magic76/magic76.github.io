@@ -215,6 +215,7 @@ function Playground({admin}:{admin:boolean}){
     turn:(index,text)=>{if(generation.current.value===token){if(text.trim()&&!responded.has(index)){responded.add(index);if(responded.size===2)trackUsageEvent("ai_talk_exchange")}appendLine(roles[index].name,text);setPartial("")}},
     finished:(reason,drain)=>{
      if(generation.current.value!==token)return;
+     if(grant?.auxiliaryToken)translations.abort();
      session.current=null;setStatus("idle");setSpeaker(-1);setPartial("");setNotice(reason==="手動結束"?"manual":reason==="頁面離開"?"left":reason==="180-second limit"||reason==="20-turn limit"||reason==="Guided practice complete"||reason==="Scene complete"?"completed":"sessionError");
      if(drain&&playback.current===ctx)drainTimer.current=window.setTimeout(()=>{if(playback.current===ctx)closePlayback()},Math.max(0,(nextPlay.current-ctx.currentTime)*1000)+100);
      else closePlayback();
@@ -223,7 +224,7 @@ function Playground({admin}:{admin:boolean}){
    session.current=live;
    live.start();
   }catch{
-   if(generation.current.value===token){session.current?.stop("無法開始對談");session.current=null;closePlayback();setStatus("idle");setNotice(grant?"guestConnectFail":"connectFail")}
+   if(generation.current.value===token){translations.abort();session.current?.stop("無法開始對談");session.current=null;closePlayback();setStatus("idle");setNotice(grant?"guestConnectFail":"connectFail")}
   }
  }
  function finishRecording(){

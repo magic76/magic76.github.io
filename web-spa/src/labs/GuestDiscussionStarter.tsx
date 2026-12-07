@@ -77,7 +77,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,start
    }
    if(controller.signal.aborted||document.hidden)return;
    const result=await guestStartDeadline((async()=>{
-    const response=await fetch(GUEST_DISCUSSION_ENDPOINT,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken,...(sceneRoles?{sceneRoles}:{}),...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(authTicket?{authTicket}:{})})});
+    const response=await fetch(GUEST_DISCUSSION_ENDPOINT,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken,...(sceneRoles?{sceneRoles}:{}),...(meteredVoice?{meteredVoice:true,...(!sceneRoles?{discussionAuxiliary:true}:{}),...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(authTicket?{authTicket}:{})})});
     const data=await response.json();return {response,data};
    })(),20000,"discussion",undefined,()=>controller.abort());
    if(controller.signal.aborted||!alive.current||document.hidden)return;
@@ -93,6 +93,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,start
    if(sceneRoles&&(!data.token.startsWith("koolo-relay-v1.")||data.partnerToken!==data.token.slice(0,-1)+"1"||sceneRoles===3&&data.thirdToken!==data.token.slice(0,-1)+"2"))throw Error("Invalid scene grant");
    invalidateGuestTrialConfig();
    window.dispatchEvent(new Event("crew:guest-trial-used"));
+   if(data.auxiliaryToken!==undefined&&(sceneRoles||!meteredVoice||data.auxiliaryToken!==data.token.slice(0,-1)+"2"))throw Error("Invalid discussion auxiliary grant");
    handedOff=true;await onGrant(data as GuestDiscussionGrant,ctx);
   }catch{if(alive.current)setNotice(t("lesson:aiTalk.guestNetwork"))}
   finally{

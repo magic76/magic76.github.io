@@ -403,7 +403,7 @@ test("typed interruptions are debate-only and stop discards unsent text safely",
  assert.match(ui,/t\("aiTalk\.interrupted"\)/);
 });
 
-test("free discussion uses two distinct constrained credentials and same text quota; no guest BYOK fallback",()=>{
+test("free discussion uses two distinct role credentials and a silent metered translator, with legacy text compatibility; no guest BYOK fallback",()=>{
  const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
  const ui=read("web-spa/src/labs/AiTalkLab.tsx"),starter=read("web-spa/src/labs/GuestDiscussionStarter.tsx"),translation=read("web-spa/src/labs/guestDiscussionTranslation.ts");
  assert.match(ui,/const model=grant\?\.model\?\?useTeacherStore\.getState\(\)\.liveModel/);
@@ -420,6 +420,10 @@ test("free discussion uses two distinct constrained credentials and same text qu
  assert.match(starter,/resolveGuestVoiceAccess\(config,account,false\)/);
  assert.match(starter,/<GuestVoiceLimitNotice phase=\{phase\}/);
  assert.match(starter,/Date.parse\(data.expiresAt\)-Date.parse\(data.issuedAt\)!==190000/);
+ assert.match(starter,/discussionAuxiliary:true/);
+ assert.match(translation,/new SecondLiveProvider\(\(\)=>!signal.aborted,grant.auxiliaryToken\)/);
+ assert.match(translation,/provider.close\(\)/);
+ assert.match(translation,/provider.request\(\{task:"translate"/);
  assert.match(translation,/sessionToken:grant.translationSession/);
  assert.match(translation,/data.code==="DAILY_LIMIT"/);
  assert.doesNotMatch(starter+translation,/localStorage|sessionStorage|console\./);

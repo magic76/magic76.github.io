@@ -19,7 +19,7 @@ export function bindMeteredSockets({upstream,...options}){
 }
 
 export function bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,multiplex=true,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
- const peers=channels.map(c=>({...c,setupSent:false,ack:null,closed:false,disabled:false}));
+ const peers=channels.map(c=>({...c,setupSent:false,ack:null,closed:!c.upstream,disabled:!c.upstream}));
  if(!peers.length||!peers[0].required||peers.length>3)throw Error("INVALID_CHANNELS");
  let current=lease,stage="setup",started=null,ended=false;
  let activation=null,cutoff=0,deadlineTimer=null,closeTimer=null,settlementTask=null,finishClose=null;
@@ -98,7 +98,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
    const index=multiplex?envelope?.channel:0,peer=peers[index];
    if(!Number.isInteger(index)||!peer||!object(envelope))throw Error("CHANNEL");
    if(multiplex&&envelope.close===true&&Object.keys(envelope).length===2){disablePeer(index,"manual");return}
-   if(peer.disabled||peer.closed)return;
+   if(peer.disabled||peer.closed){if(!peer.upstream)emitChannelEnd(index);return}
    if(multiplex&&Object.keys(envelope).length!==2)throw Error("FRAME");
    const value=multiplex?envelope.body:envelope;
    if(!object(value))throw Error("FRAME");
@@ -122,6 +122,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
   }catch{end("protocol")}
  });
  for(const [index,peer] of peers.entries()){
+  if(!peer.upstream)continue;
   peer.upstream.addEventListener("message",event=>{
    if(!check()||peer.disabled)return;
    try{
@@ -179,8 +180,9 @@ export async function openMeteredRelay({key,lease,activate,settle,readBalance,pa
    opened.push(upstream);upstream.accept();upstream.binaryType="arraybuffer";
    return {upstream,required:spec.required,tools:spec.tools};
   }));
-  if(results.some(r=>r.status!=="fulfilled"))throw Error("UPSTREAM_UNAVAILABLE");
-  const channels=results.map(r=>r.value);
+  if(results.some((r,i)=>r.status!=="fulfilled"&&(specs[i].required||!specs[i].allowUnavailable)))throw Error("UPSTREAM_UNAVAILABLE");
+  // Keep the channel index stable. A failed optional debate translator never blocks either role.
+  const channels=results.map(r=>r.status==="fulfilled"?r.value:{upstream:null,required:false,tools:[]});
   const [browser,client]=Object.values(new WebSocketPair());
   client.accept();client.binaryType="arraybuffer";
   bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,multiplex,waitUntil:p=>ctx.waitUntil(p)});
