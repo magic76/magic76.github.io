@@ -67,7 +67,7 @@ function safePaidEvents(events:PaidCommerceEvent[]|undefined):PaidCommerceEvent[
   Number.isSafeInteger(item.amountTwd)&&item.amountTwd>=0&&Number.isSafeInteger(item.count)&&item.count>=0&&
   typeof item.at==="string"&&item.at.length<=40&&
   (!item.orderNo||/^KP[0-7][0-9A-V]{25}$/.test(item.orderNo)))
-  .slice(0,500).map(item=>({at:item.at,event:item.event,mode:item.mode,orderNo:item.orderNo,
+  .slice(0,500).map(item=>({at:item.at,event:item.event,mode:item.mode,orderNo:item.event.endsWith("_purchase_click")||item.event==="fortune_paid_entry_view"?"":item.orderNo,
    audience:item.audience,amountTwd:item.amountTwd,count:item.count}));
 }
 function sum(rows:Row[],event:string){return rows.reduce((acc,row)=>acc+(row.event===event?row.count:0),0)}

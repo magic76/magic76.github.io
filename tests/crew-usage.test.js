@@ -552,3 +552,41 @@ test("commerce billing aggregates separate public and admin, count repeat buyers
   assert.deepEqual(await commerceBillingStats({},1,now),{products:null,voiceWallet:null});
  }finally{sql.close()}
 });
+
+
+test("purchase identity is session-verified and never supplied by the browser",async()=>{
+ const {onRequestPost}=compile("functions/api/usage/event.ts");
+ const points=[],member="aab11919-1a11-4c99-a011-000000000003";
+ let lookup=0;
+ const env={ANALYTICS_ENGINE:{writeDataPoint:p=>points.push(p)},CREW_AUTH_DB:{prepare:q=>{assert.match(q,/token_hash=\? AND expires_at>\?/);return {bind:(hash,expiry)=>{assert.match(hash,/^[a-f0-9]{64}$/);assert.ok(expiry>0);lookup++;return {first:async()=>({user_id:member})}}}}}};
+ const body={...payload,event:"commerce_buy_click",detail:"bazi",userId:"forged-member"};
+ assert.equal((await onRequestPost({request:request(body),env})).status,204);
+ assert.equal(points[0].blobs.length,5);
+ assert.equal((await onRequestPost({request:request(body,{Cookie:"__Host-crew_session="+"A".repeat(43)}),env})).status,204);
+ assert.equal(points[1].blobs[8],member);
+ assert.equal(points[1].blobs[6],"");
+ assert.ok(!JSON.stringify(points).includes("forged-member"));
+ assert.equal((await onRequestPost({request:request(payload,{Cookie:"__Host-crew_session="+"A".repeat(43)}),env})).status,204);
+ assert.equal(points[2].blobs.length,5);
+ assert.equal(lookup,1);
+});
+test("purchase intent and actual D1 orders are separate; historical identity is not invented",async()=>{
+ const member="aab11919-1a11-4c99-a011-000000000003",order="aab11919-1a11-4c99-a011-000000000004";
+ const {commercePurchaseIntents,commerceRecentOrders}=compile("functions/api/usage/report.ts",async(_url,options)=>{
+  assert.match(options.body,/blob9 AS memberId/);
+  return Response.json({data:[
+   {at:"2026-12-07T00:00:00Z",event:"commerce_buy_click",mode:"bazi",memberId:member,count:1},
+   {at:"2026-12-07T00:00:01Z",event:"fortune_paid_purchase_click",mode:"bazi",audience:"public",orderNo:"KP0"+"A".repeat(25),count:1}
+  ]});
+ });
+ const env={CREW_AUTH_DB:{prepare:q=>({bind:()=>({all:async()=>({success:true,results:q.includes("FROM koolo_billing_orders")?[{id:order,memberId:member,name:"Member",sku:"bazi-book-v2",amountTwd:99,status:"pending",createdAt:2000000}]:[{id:member,name:"Member"}]})})})}};
+ const intents=await commercePurchaseIntents(env,"timestamp >= NOW() - INTERVAL '1' DAY");
+ assert.equal(intents[0].member.id,member);
+ assert.equal(intents[1].member,null);
+ assert.ok(intents.every(item=>!("orderNo" in item)));
+ const orders=await commerceRecentOrders(env,1,2000000);
+ assert.equal(orders.length,1);
+ assert.match(orders[0].orderNo,/^KP[0-7][0-9A-V]{25}$/);
+ assert.equal(orders[0].status,"pending");
+ assert.equal(orders[0].member.id,member);
+});

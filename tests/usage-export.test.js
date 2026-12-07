@@ -140,12 +140,17 @@ test("export event/detail vocabulary equals existing event tracker",()=>{
 test("fortune has a dedicated paid view, uses the existing aggregate report, and fits small screens",()=>{
  const panel=read("web-spa/src/analytics/FortuneUsagePanel.tsx");
  const source=read("web-spa/src/analytics/UsageDashboardPage.tsx");
- assert.match(source,/\{view==="paid"&&<FortuneUsagePanel rows=\{rows\} eventUsers=\{data.eventUsers\} paidEvents=\{data.paidEvents\}\/>\}/);
+ assert.match(source,/\{view==="paid"&&<FortuneUsagePanel rows=\{rows\} eventUsers=\{data.eventUsers\} paidEvents=\{data.paidEvents\} purchaseIntents=\{data.purchaseIntents\} commerceOrders=\{data.commerceOrders\}\/>\}/);
  assert.match(source,/\["paid","付費"\]/);
  assert.match(source,/if\(id==="fortune-usage"\)return "paid"/);
  assert.match(panel,/metrics\.slice\(4\)\.map/);
  assert.match(panel,/<summary>免費命理與歷史體驗意願<\/summary>[\s\S]*metrics\.slice\(0,4\)\.map/);
- assert.match(panel,/<summary>付費事件明細/);
+ assert.match(panel,/<summary>訂單後續事件明細/);
+ assert.match(panel,/<h3>購買意願（非訂單）<\/h3>[\s\S]*?purchaseIntents\.map[\s\S]*?<h3>正式訂單（D1 帳務）<\/h3>[\s\S]*?commerceOrders\.map/);
+ assert.match(panel,/paidEvents\?\.filter\(item=>!item\.event\.endsWith\("_purchase_click"\)&&item\.event!=="fortune_paid_entry_view"\)/);
+ assert.match(panel,/purchaseIntents==null\?[\s\S]*?purchaseIntents\.length\?<div className="usage-fortune-paid-scroll">/);
+ assert.match(panel,/commerceOrders==null\?[\s\S]*?commerceOrders\.length\?<div className="usage-fortune-paid-scroll">/);
+ assert.match(css,/\.usage-fortune-paid-scroll\{[^}]*max-width:100%;overflow:auto/);
  assert.ok(panel.includes('id="fortune-usage"'));
  for(const event of ["fortune_calculated","fortune_ai_interpreted","fortune_price_view","fortune_price_interest","fortune_paid_order_created","fortune_paid_payment_success","fortune_paid_generation_completed","fortune_paid_pdf_downloaded"]){
   assert.ok(panel.includes('event:"'+event+'"'),event);
@@ -260,4 +265,13 @@ test("admin view navigation preserves legacy anchors, period and export state, a
  assert.match(css,/\.usage-admin-nav a\{[^}]*min-height:44px/);
  assert.match(css,/\.usage-admin-nav a:focus-visible/);
  assert.match(css,/\.usage-dashboard \.usage-admin-grid\{grid-template-columns:1fr/);
+});
+
+
+test("purchase intent never exports a provisional order number or member identity",()=>{
+ const {data}=fixture();
+ data.paidEvents=[{at:"2026-12-07T00:00:00Z",event:"fortune_paid_purchase_click",mode:"bazi",audience:"public",amountTwd:99,count:1,orderNo:"KP0"+"A".repeat(25),member:{id:"PRIVATE_MEMBER",name:"PRIVATE_NAME"}}];
+ const result=buildUsageExport(data,7,{id:"all",label:"All"},[],0);
+ assert.equal(result.paidEvents[0].orderNo,"");
+ assert.doesNotMatch(JSON.stringify(result),/PRIVATE_MEMBER|PRIVATE_NAME/);
 });

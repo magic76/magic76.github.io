@@ -55,7 +55,7 @@ export async function verifyAccess(request:Request,env:Context["env"]):Promise<b
   return crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
  }catch{return false}
 }
-type Row={day?:string;event?:string;detail?:string;platform?:string;count?:number|string;users?:number|string;at?:string;mode?:string;orderNo?:string;audience?:string;amountTwd?:number|string;browsers?:number|string};
+type Row={day?:string;event?:string;detail?:string;platform?:string;count?:number|string;users?:number|string;at?:string;mode?:string;orderNo?:string;audience?:string;amountTwd?:number|string;browsers?:number|string;memberId?:string};
 function taipeiReportDay(at=Date.now()){return new Date(at+8*3600000).toISOString().slice(0,10)}
 function offsetReportDay(day:string,offset:number){
  return new Date(Date.parse(day+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10);
@@ -257,6 +257,59 @@ const commerceSkus={
  "voice-5min-admin-test-v1":{mode:"voice",audience:"admin_test"}
 } as const;
 const commerceInteger=(value:unknown)=>typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
+
+const memberIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const purchaseEvents=new Set(["commerce_buy_click","commerce_login_click","fortune_paid_purchase_click","voice_paid_purchase_click"]);
+type CommerceMember={id:string;name:string};
+async function purchaseMembers(db:FeedbackDb|undefined,ids:string[]){
+ const members=new Map<string,CommerceMember>();
+ if(!db)return members;
+ const unique=[...new Set(ids.filter(id=>memberIdPattern.test(id)))];
+ for(let i=0;i<unique.length;i+=50){
+  const part=unique.slice(i,i+50);
+  try{
+   const result=await db.prepare("SELECT id,display_name AS name FROM crew_auth_users WHERE id IN ("+part.map(()=>"?").join(",")+")").bind(...part).all<CommerceMember>();
+   if(result.success!==false&&Array.isArray(result.results))for(const row of result.results)if(part.includes(row.id))members.set(row.id,{id:row.id,name:String(row.name||"")});
+  }catch{/* identity unavailable is not proof of anonymity */}
+ }
+ return members;
+}
+// User-facing order numbers encode an actual D1 order UUID, using the same format as productOrderNo.
+function billingOrderNo(id:string){
+ if(!memberIdPattern.test(id))return "";
+ let n=BigInt("0x"+id.replaceAll("-","")),out="";
+ const alphabet="0123456789ABCDEFGHIJKLMNOPQRSTUV";
+ for(let i=0;i<26;i++){out=alphabet[Number(n&31n)]+out;n>>=5n}
+ return "KP"+out;
+}
+export async function commercePurchaseIntents(env:Context["env"],bound:string){
+ try{
+  const result=await sql(env,"SELECT timestamp AS at, blob1 AS event, blob3 AS mode, blob8 AS audience, blob9 AS memberId, SUM(_sample_interval) AS count FROM crew_usage WHERE "+bound+" AND (blob1 IN ('commerce_buy_click','commerce_login_click') OR (blob1 IN ('fortune_paid_purchase_click','voice_paid_purchase_click') AND blob8 IN ('public','admin_test'))) GROUP BY at, event, mode, audience, memberId ORDER BY at DESC LIMIT 100");
+  const members=await purchaseMembers(env.CREW_AUTH_DB,result.map(row=>String(row.memberId||"")));
+  return result.flatMap(row=>{
+   const event=String(row.event||""),raw=String(row.mode||""),browser=event.startsWith("commerce_"),mode=browser?raw.replace(/_admin$/,""):raw;
+   if(!purchaseEvents.has(event)||!["bazi","tarot","vedic","voice"].includes(mode)||(!browser&&!["public","admin_test"].includes(String(row.audience))))return [];
+   const member=event==="commerce_login_click"?null:members.get(String(row.memberId||""))??null;
+   return [{at:String(row.at||""),event,mode,audience:browser?(raw.endsWith("_admin")?"admin_test":"public"):row.audience,count:Number(row.count||0),member}];
+  });
+ }catch{return null}
+}
+export async function commerceRecentOrders(env:Context["env"],days:number,now=Math.floor(Date.now()/1000)){
+ const db=env.CREW_AUTH_DB;
+ if(!db||![1,7,30].includes(days))return null;
+ try{
+  const skus=Object.keys(commerceSkus);
+  const result=await db.prepare("SELECT o.id,o.user_id AS memberId,u.display_name AS name,o.product_id AS sku,o.amount_twd AS amountTwd,o.status,o.created_at AS createdAt FROM koolo_billing_orders o JOIN crew_auth_users u ON u.id=o.user_id WHERE o.provider='newebpay' AND o.created_at>=? AND o.created_at<=? AND o.product_id IN ("+skus.map(()=>"?").join(",")+") ORDER BY o.created_at DESC,o.id DESC LIMIT 100").bind(now-days*86400,now,...skus).all<{id:string;memberId:string;name:string;sku:string;amountTwd:number;status:string;createdAt:number}>();
+  if(result.success===false||!Array.isArray(result.results))return null;
+  return result.results.flatMap(row=>{
+   if(!Object.hasOwn(commerceSkus,row.sku)||!["pending","paid","canceled","refunded","chargeback"].includes(row.status)||!commerceInteger(row.amountTwd)||!commerceInteger(row.createdAt))return [];
+   const orderNo=billingOrderNo(row.id);
+   if(!orderNo)return [];
+   return [{...commerceSkus[row.sku as keyof typeof commerceSkus],orderNo,member:{id:row.memberId,name:String(row.name||"")},amountTwd:row.amountTwd,status:row.status,at:new Date(row.createdAt*1000).toISOString()}];
+  });
+ }catch{return null}
+}
+
 export async function commerceBillingStats(env:Context["env"],days:number,now=Math.floor(Date.now()/1000)){
  const db=env.CREW_AUTH_DB;
  if(!db||![1,7,30].includes(days)||!Number.isSafeInteger(now))return {products:null,voiceWallet:null};
@@ -321,7 +374,7 @@ export async function onRequestGet({request,env}:Context){
  try{
   // Browser identity is deduplicated ACROSS the entire reporting period by SQL.
   // Never sum the per-day distinct counts to infer unique browsers.
-  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency,legacyFrequency,paidCommerce,commerceTotals,billingStats]=await Promise.all([
+  const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency,legacyFrequency,paidCommerce,commerceTotals,billingStats,purchaseIntents,commerceOrders]=await Promise.all([
    sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, blob3 AS detail, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY day, event, detail ORDER BY day ASC, event ASC LIMIT 5000"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 IN ("+activeEvents+")"),
    sql(env,"SELECT blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY event LIMIT 1000"),
@@ -343,7 +396,9 @@ export async function onRequestGet({request,env}:Context){
    // The admin-only detail view exposes the order number and test/public flag, never user or birth data.
    sql(env,"SELECT timestamp AS at, blob1 AS event, blob3 AS mode, blob7 AS orderNo, blob8 AS audience, double2 AS amountTwd, SUM(_sample_interval) AS count FROM crew_usage WHERE "+bound+" AND blob8 IN ('public','admin_test') AND blob1 IN ('fortune_paid_entry_view','fortune_paid_purchase_click','fortune_paid_order_created','fortune_paid_checkout_redirect','fortune_paid_payment_success','fortune_paid_payment_failed','fortune_paid_payment_canceled','fortune_paid_generation_started','fortune_paid_generation_completed','fortune_paid_generation_failed','fortune_paid_reader_opened','fortune_paid_pdf_downloaded','voice_paid_purchase_click','voice_paid_order_created','voice_paid_checkout_ready','voice_paid_payment_success','voice_paid_credit_granted') GROUP BY at, event, mode, orderNo, audience, amountTwd ORDER BY at DESC LIMIT 500").catch(()=>null),
    sql(env,"SELECT blob1 AS event, blob3 AS mode, blob8 AS audience, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS browsers FROM crew_usage WHERE "+bound+" AND (blob1 IN ('commerce_offer_view','commerce_buy_click','commerce_login_click','commerce_free_exhausted') OR (blob8 IN ('public','admin_test') AND blob1 IN ('fortune_paid_entry_view','fortune_paid_purchase_click','fortune_paid_order_created','fortune_paid_checkout_redirect','fortune_paid_payment_success','fortune_paid_payment_failed','fortune_paid_payment_canceled','fortune_paid_generation_started','fortune_paid_generation_completed','fortune_paid_generation_failed','fortune_paid_reader_opened','fortune_paid_pdf_downloaded','voice_paid_purchase_click','voice_paid_order_created','voice_paid_checkout_ready','voice_paid_payment_success','voice_paid_credit_granted'))) GROUP BY event, mode, audience LIMIT 250").catch(()=>null),
-   commerceBillingStats(env,days)
+   commerceBillingStats(env,days),
+   commercePurchaseIntents(env,bound),
+   commerceRecentOrders(env,days)
   ]);
   const rows=daily.map(row=>({day:String(row.day||""),event:String(row.event||""),detail:String(row.detail||""),
     count:Number(row.count||0),users:Number(row.users||0)}));
@@ -363,7 +418,7 @@ export async function onRequestGet({request,env}:Context){
     engaged:Number(active[0]?.users||0),
     returned:Number(eventUsers.find(row=>row.event==="user_returned")?.users||0)
    },
-   billingStats,
+   billingStats,purchaseIntents,commerceOrders,
    commerceTotals:commerceTotals&&commerceTotals.length<250?commerceTotals.flatMap(row=>{
     const event=String(row.event||""),rawMode=String(row.mode||"");
     const browser=["commerce_offer_view","commerce_buy_click","commerce_login_click","commerce_free_exhausted"].includes(event);
@@ -376,7 +431,7 @@ export async function onRequestGet({request,env}:Context){
    paidEvents:paidCommerce?.map(row=>({
     at:String(row.at||""),event:String(row.event||""),
     mode:["bazi","tarot","vedic","voice"].includes(String(row.mode))?String(row.mode):"",
-    orderNo:/^KP[0-7][0-9A-V]{25}$/.test(String(row.orderNo||""))?String(row.orderNo):"",
+    orderNo:!purchaseEvents.has(String(row.event))&&row.event!=="fortune_paid_entry_view"&&/^KP[0-7][0-9A-V]{25}$/.test(String(row.orderNo||""))?String(row.orderNo):"",
     audience:row.audience==="admin_test"?"admin_test":"public",
     amountTwd:Number.isSafeInteger(Number(row.amountTwd))?Number(row.amountTwd):0,
     count:Number(row.count||0)

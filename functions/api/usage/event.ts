@@ -3,7 +3,20 @@
  * Client-provided event names are allowlisted; no chat content, keys, IP or URLs are persisted.
  */
 type Dataset={writeDataPoint(point:{indexes:string[];blobs:string[];doubles:number[]}):void};
-type Context={request:Request;env:{ANALYTICS_ENGINE?:Dataset}};
+type SessionDb={prepare(sql:string):{bind(...values:(string|number)[]):{first<T>():Promise<T|null>}}};
+type Context={request:Request;env:{ANALYTICS_ENGINE?:Dataset;CREW_AUTH_DB?:SessionDb}};
+// Only explicit purchase clicks may be associated with a verified logged-in account.
+// Never trust a user ID supplied by the browser or attach identity to general usage.
+async function purchaseMember(request:Request,db?:SessionDb){
+ if(!db)return "";
+ const token=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("__Host-crew_session="))?.slice("__Host-crew_session=".length)||"";
+ if(!/^[A-Za-z0-9_-]{43}$/.test(token))return "";
+ try{
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,"0")).join("");
+  const row=await db.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?").bind(hash,Math.floor(Date.now()/1000)).first<{user_id:string}>();
+  return typeof row?.user_id==="string"&&identifier.test(row.user_id)?row.user_id:"";
+ }catch{return ""}
+}
 const events=new Set([
   "ai_voice_exchange",
   "app_opened","visitor_first_seen","user_returned",
@@ -88,10 +101,15 @@ export async function onRequestPost({request,env}:Context):Promise<Response>{
   }
   if(value.event.startsWith("voice_paid_"))return json({error:"Server event required"},400);
   if(value.event.startsWith("commerce_")&&!(value.event==="commerce_free_exhausted"?value.detail==="voice":["bazi","tarot","vedic","bazi_admin","tarot_admin","vedic_admin","voice","voice_admin"].includes(value.detail as string)))return json({error:"Invalid commerce detail"},400);
+  const blobs=[value.event,value.visitorId,value.detail,value.sessionId,value.platform||"legacy"];
+  if(value.event==="commerce_buy_click"){
+    const member=await purchaseMember(request,env.CREW_AUTH_DB);
+    if(member)blobs.push("","","",member);
+  }
   env.ANALYTICS_ENGINE.writeDataPoint({
     indexes:[value.visitorId],
     // blob5 is optional for compatibility with pre-deploy clients. Never infer legacy rows.
-    blobs:[value.event,value.visitorId,value.detail,value.sessionId,value.platform||"legacy"],
+    blobs,
     doubles:[1]
   });
   return new Response(null,{status:204,headers:{"Cache-Control":"no-store"}});

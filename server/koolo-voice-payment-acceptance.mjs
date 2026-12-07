@@ -30,7 +30,7 @@ export async function voiceAcceptancePost(ctx){
  const c=config(ctx.env);
  if(!c.ready||!c.enabled||!keyReady(ctx.env))return plain("付款或付費 AI 設定未完成，尚未建立訂單",503);
  const id=crypto.randomUUID();
- writePaidEvent(ctx.env,"voice_paid_purchase_click",{mode:"voice",amountTwd:VOICE_ACCEPTANCE_PACK.amountTwd,orderId:id,adminTest:true});
+ writePaidEvent(ctx.env,"voice_paid_purchase_click",{mode:"voice",amountTwd:VOICE_ACCEPTANCE_PACK.amountTwd,userId:a.uid,adminTest:true});
  const order=await createProductOrder({db:a.db,config:c,userId:a.uid,id,product:VOICE_ACCEPTANCE_PACK,env:ctx.env});
  if(order.status!=="created")return html('<p>未建立新付款表單。請先核對原訂單，勿重複付款。</p><a href="'+PAGE+'">查看驗收訂單</a>',order.status==="conflict"?409:503);
  const fields=Object.entries(order.fields).map(([k,v])=>'<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">').join("");

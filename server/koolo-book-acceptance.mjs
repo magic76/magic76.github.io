@@ -49,7 +49,7 @@ export async function bookAcceptancePost(ctx){
   const product=PRODUCTS[mode];
   if(!keyReady(ctx.env)||!c.ready||!c.enabled)return plain("付費 Key 或付款設定未完成，尚未建立訂單",503);
   let facts;try{facts=JSON.parse(f.facts||"")}catch{return plain("Invalid chart",400)}
-  writePaidEvent(ctx.env,"fortune_paid_purchase_click",{mode,amountTwd:10,orderId:f.id,adminTest:true});
+  writePaidEvent(ctx.env,"fortune_paid_purchase_click",{mode,amountTwd:10,userId:a.uid,adminTest:true});
   const r=await createProductOrder({db:a.db,config:c,userId:a.uid,id:f.id,product,bookFacts:facts,timestamp:now(),env:ctx.env});
   if(r.status==="invalid")return plain("命盤或訂單無效，請返回命書台",400);
   if(r.status!=="created")return html('<p>未建立新付款表單。可能已有待核對訂單或暫時無法處理，請先查看原訂單，勿重複付款。</p><a href="'+PAGE+'">查看驗收訂單</a>',409);
