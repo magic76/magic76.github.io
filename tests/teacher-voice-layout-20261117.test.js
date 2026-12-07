@@ -7,12 +7,21 @@ const page=read("web-spa/src/teacher/LivePage.tsx");
 const captions=read("web-spa/src/friends/FriendCallCaptions.tsx");
 const css=read("web-spa/src/teacher/teacherCall.css");
 
-test("teacher guest countdown moves to the transcript header only during an active call",()=>{
+test("ordinary teacher and friend calls show compact remaining time in the control footer",()=>{
+ const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
+ const controls=read("web-spa/src/friends/FriendCallControls.tsx");
+ const compactCss=read("web-spa/src/live/guestTrialExperience.css");
  assert.match(captions,/headerAccessory\?:ReactNode/);
  assert.match(captions,/\{headerAccessory\}/);
- assert.match(page,/headerAccessory=\{guestStarted&&live\.state!==/);
- assert.match(page,/\{guestStarted&&!sessionActive&&live\.state!==/);
- assert.equal((page.match(/<GuestTrialCountdown /g)||[]).length,2);
+ for(const source of [page,friend]){
+  assert.match(source,/<FriendCallControls [^>]*showVoiceBalance\/>/);
+  assert.doesNotMatch(source,/<GuestTrialCountdown /);
+ }
+ assert.match(controls,/live.paidVoice\?live.paidRemainingSeconds:live.guestSecondsLeft/);
+ assert.match(controls,/friend-phone-duration[\s\S]*friend-phone-balance[\s\S]*friend-phone-buttons/);
+ assert.match(controls,/showVoiceBalance&&live.guestMode/);
+ assert.match(compactCss,/\.friend-phone-balance\{font-size:12px/);
+ assert.match(compactCss,/\.friend-phone-balance\.is-soon\{color:/);
 });
 
 test("teacher call ring, captions and bottom buttons have dedicated mobile layout",()=>{
@@ -22,8 +31,7 @@ test("teacher call ring, captions and bottom buttons have dedicated mobile layou
  assert.ok(css.includes(".friend-caption-ai>p{font-size:14px}"));
  assert.ok(css.includes("flex:1 1 auto;min-height:0;overflow-y:auto"));
  assert.ok(css.includes(".teacher-live-stage.friend-phone-stage>.teacher-call-voice-dock{\n margin-top:auto"));
- assert.ok(css.includes(".friend-caption-heading>.guest-trial-countdown"));
- assert.ok(css.includes(".guest-trial-countdown-number{\n min-width:0;font-size:14px"));
+ assert.match(read("web-spa/src/friends/FriendCallControls.tsx"),/friend-phone-balance/);
 });
 
 test("teacher transcript remains a native vertical scroll container after all scoped overrides",()=>{

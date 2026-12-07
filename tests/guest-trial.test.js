@@ -733,7 +733,10 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  assert.equal(resolve(legacy,member(300,0,0),true).phase,"unavailable","mixed deployment cannot use a retired count");
  assert.equal(resolve(legacy,{user:{id:"member"},trial:{used:5,limit:5}},true).phase,"exhausted","existing legacy count gate remains enforced");
  assert.match(starter,/resolveGuestVoiceAccess\(config,account,true\)/);
- assert.match(starter,/const paid=allowPaid&&config\.meteredVoice&&access\.member\?await fetchPaidVoiceStatus\(\):null/);
+ assert.match(starter,/const accountRequest=allowPaid\?fetchAccountSession\(\)\.catch\(\(\)=>undefined\):null/);
+ assert.match(starter,/const paidRequest=accountRequest\?\.then\(account=>account\?\.user\?fetchPaidVoiceStatus\(\):null\)/);
+ assert.match(starter,/const paid=allowPaid&&config\.meteredVoice&&access\.member\?await paidRequest:null/);
+ assert.ok(starter.indexOf("const paidRequest=")<starter.indexOf("void fetchGuestTrialConfig().then"),"paid lookup must not wait for free config");
  assert.match(starter,/setPaidStart\(access.phase==="exhausted"&&paid\?\.canStart===true\)/);
  assert.match(starter,/if\(access.phase==="exhausted"&&paid\?\.canStart!==true\)\{[^}]*setPhase\("exhausted"\);return\}/);
  const check=starter.indexOf("const access=resolveGuestVoiceAccess(config,account,true)");
@@ -760,7 +763,7 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
 test("authorized paid call starts without a second click, but not while hidden or after an error",()=>{
  const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
  const start=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||!paidStart)return;');
- const end=starter.indexOf('\n return <div className="notice guest-live-entry"',start);
+ const end=starter.indexOf('\n if(allowPaid&&(phase==="checking"',start);
  assert.ok(start>=0&&end>start);
  const run=new Function("useEffect","phase","paidStart","document","begin",starter.slice(start,end));
  function check(phase,paidStart,visibilityState){
@@ -778,7 +781,8 @@ test("authorized paid call starts without a second click, but not while hidden o
  }
  const render=starter.slice(end);
  assert.doesNotMatch(render,/開始付費通話|Start paid call/);
- assert.match(render,/paidStart\?<p role="status" aria-live="polite"/);
+ assert.match(render,/if\(allowPaid&&\(phase==="checking"\|\|paidStart&&\(phase==="ready"\|\|phase==="starting"\)\)\)return <p className="guest-call-connecting" role="status" aria-live="polite">\{t\("guestTrial.connecting"\)\}/);
+ assert.match(render,/\{!paidStart&&remaining!==null/);
  assert.match(render,/disabled=\{!challenge\} onClick=\{\(\)=>void begin\(\)\}/);
  assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge\)\|\|paidStart&&micUnavailable/);
  const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));

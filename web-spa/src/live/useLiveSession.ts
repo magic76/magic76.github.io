@@ -16,7 +16,7 @@ import {extractGroundingSources,extractSearchSuggestions,mergeGroundingSources,t
 import type {GuestTrialGrant,GuestTeacherVisualMode} from "../lib/guestTrial";
 import {isMeteredVoiceToken,meteredGuestOptions} from "../lib/meteredGuestVoice";
 import {requestPaidVoiceGrant} from "../lib/paidVoice";
-import {canContinueMeteredVoice} from "./paidVoiceContinuation.mjs";
+import {canContinueMeteredVoice,paidRemainingTime} from "./paidVoiceContinuation.mjs";
 
 export type LiveState="idle"|"requesting-mic"|"connecting"|"listening"|"speaking"|"ending"|"reporting"|"ended"|"error";
 export type FriendVoicePhase="idle"|"hearing"|"pause"|"processing"|"recovering"|"no-transcript"|"no-reply";
@@ -108,6 +108,8 @@ export function useLiveSession(config:Config){
  },[]);
  const guestModeRef=useRef(false),guestMeteredRef=useRef(false),guestDeadlineRef=useRef(0),guestTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [guestSecondsLeft,setGuestSecondsLeft]=useState(0);
+ const paidOutsideSegmentRef=useRef<number|null>(null);
+ const [paidRemainingSeconds,setPaidRemainingSeconds]=useState<number|null>(null);
  const [guestExpired,setGuestExpired]=useState(false),guestWrapUpSentRef=useRef(false);
  const continuationEnabledRef=useRef(false),durationBaseRef=useRef(0),guestPaidRef=useRef(false);
  const guestConnectedAtRef=useRef(0),guestEndedReportedRef=useRef(false),guestConnectFailedReportedRef=useRef(false);
@@ -174,6 +176,7 @@ export function useLiveSession(config:Config){
   if(guestModeRef.current&&guestDeadlineRef.current>0){
    const left=Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000));
    setGuestSecondsLeft(left);
+   if(guestPaidRef.current)setPaidRemainingSeconds(paidRemainingTime(paidOutsideSegmentRef.current,left));
    // One-time, best-effort wrap-up. The hard deadline never changes.
    if(left>0&&left<=10&&!guestWrapUpSentRef.current&&!continuationEnabledRef.current){
     guestWrapUpSentRef.current=true;
@@ -282,6 +285,8 @@ export function useLiveSession(config:Config){
    timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
    setReadingPhase("ready");guestModeRef.current=Boolean(grant);guestMeteredRef.current=isMeteredVoiceToken(grant?.token);guestPaidRef.current=grant?.source==="paid";setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
+   paidOutsideSegmentRef.current=null;
+   if(!continuation||grant?.source!=="paid")setPaidRemainingSeconds(null);
    guestWrapUpSentRef.current=false;continuationEnabledRef.current=continuePaid;setGuestExpired(false);
    if(!continuation){guestConnectedAtRef.current=0;guestEndedReportedRef.current=false;guestConnectFailedReportedRef.current=false;guestEffectiveReportedRef.current=false;}
    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();friendReplyRescueSentRef.current=false;setFriendPhase("idle");
@@ -396,9 +401,22 @@ export function useLiveSession(config:Config){
      if(!isActive())return;
      if(event.type==="active"&&Number.isFinite(event.deadlineMs)&&Number.isFinite(event.serverNowMs)){
       guestDeadlineRef.current=performance.now()+Math.max(0,event.deadlineMs-event.serverNowMs);
-      setGuestSecondsLeft(Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000)));
+      const left=Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000));
+      setGuestSecondsLeft(left);
+      if(guestPaidRef.current){
+       const outside=event.paidAvailableSeconds;
+       paidOutsideSegmentRef.current=typeof outside==="number"&&Number.isSafeInteger(outside)&&outside>=0?outside:null;
+       setPaidRemainingSeconds(paidRemainingTime(paidOutsideSegmentRef.current,left));
+      }
      }else if(event.type==="closing"&&event.reason==="limit"){limitClosing=true;setGuestExpired(true);}
-     else if(event.type==="settled"){confirmedSettlement=true;settledBalance=event.balance;}
+     else if(event.type==="settled"){
+      confirmedSettlement=true;settledBalance=event.balance;
+      if(guestPaidRef.current){
+       guestDeadlineRef.current=0;paidOutsideSegmentRef.current=null;
+       const balance=event.balance as {availableSeconds?:unknown;reservedSeconds?:unknown}|undefined;
+       setPaidRemainingSeconds(balance?.reservedSeconds===0&&typeof balance.availableSeconds==="number"&&Number.isSafeInteger(balance.availableSeconds)&&balance.availableSeconds>=0?balance.availableSeconds:null);
+      }
+     }
     }),
     inputLanguageCodes:configRef.current.inputLanguageCodes,
     textOnly:textOnly&&configRef.current.sessionKind==="friend",
@@ -793,5 +811,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }

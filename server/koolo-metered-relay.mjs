@@ -18,7 +18,7 @@ export function bindMeteredSockets({upstream,...options}){
  return bindMeteredGroup({...options,channels:[{upstream,required:true,tools:[]}],multiplex:false});
 }
 
-export function bindMeteredGroup({client,channels,lease,activate,settle,readBalance,multiplex=true,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
+export function bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,multiplex=true,waitUntil=()=>{},now=Date.now,arm=setTimeout,disarm=clearTimeout}){
  const peers=channels.map(c=>({...c,setupSent:false,ack:null,closed:false,disabled:false}));
  if(!peers.length||!peers[0].required||peers.length>2)throw Error("INVALID_CHANNELS");
  let current=lease,stage="setup",started=null,ended=false;
@@ -80,7 +80,7 @@ export function bindMeteredGroup({client,channels,lease,activate,settle,readBala
    if(ended){settleClosed();return}
    stage="active";schedule();lastClientActivity=now();idleTimer=arm(checkIdle,CLIENT_IDLE_MS);
    if(!check())return;
-   emit({type:"active",deadlineMs:current.deadlineMs,serverNowMs:now(),reservedSeconds:current.reservedSeconds,heartbeatMs:HEARTBEAT_MS});
+   emit({type:"active",deadlineMs:current.deadlineMs,serverNowMs:now(),reservedSeconds:current.reservedSeconds,heartbeatMs:HEARTBEAT_MS,...(Number.isSafeInteger(paidAvailableSeconds)&&paidAvailableSeconds>=0?{paidAvailableSeconds}:{})});
    for(const [index,peer] of peers.entries())if(peer.ack&&!peer.disabled)emitFrame(index,peer.ack);
   })().catch(()=>end("activation_failed"));
   waitUntil(activation);
@@ -158,7 +158,7 @@ export async function fetchLiveUpgrade(token,timeoutMs,{request=fetch,arm=setTim
  }finally{disarm(timer)}
 }
 
-export async function openMeteredRelay({key,lease,activate,settle,readBalance,ctx,protocol=false,multiplex=false,channelSpecs,mint,releaseUnissued=async()=>{}}){
+export async function openMeteredRelay({key,lease,activate,settle,readBalance,paidAvailableSeconds,ctx,protocol=false,multiplex=false,channelSpecs,mint,releaseUnissued=async()=>{}}){
  const opened=[];
  let setupBound=false,issued=false;
  try{
@@ -183,7 +183,7 @@ export async function openMeteredRelay({key,lease,activate,settle,readBalance,ct
   const channels=results.map(r=>r.value);
   const [browser,client]=Object.values(new WebSocketPair());
   client.accept();client.binaryType="arraybuffer";
-  bindMeteredGroup({client,channels,lease,activate,settle,readBalance,multiplex,waitUntil:p=>ctx.waitUntil(p)});
+  bindMeteredGroup({client,channels,lease,activate,settle,readBalance,paidAvailableSeconds,multiplex,waitUntil:p=>ctx.waitUntil(p)});
   setupBound=true;
   return new Response(null,{status:101,webSocket:browser,headers:protocol?{"Sec-WebSocket-Protocol":METER_PROTOCOL}:{}});
  }catch{
