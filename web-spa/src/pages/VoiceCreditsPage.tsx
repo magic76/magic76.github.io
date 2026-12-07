@@ -7,9 +7,11 @@ import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./voiceCredits.css";
 import {useCommerceOffer} from "../analytics/useCommerceOffer";
+import {trackUsageEvent} from "../analytics/usage";
 
 type CreditEvent={id:string;type:"topup"|"reserve"|"consume"|"release"|"refund"|"adjustment";deltaAvailableSeconds:number;deltaReservedSeconds:number;createdAt:number};
-type CreditWallet={unit:"seconds";availableSeconds:number;reservedSeconds:number;totalSeconds:number;topupsEnabled:false;paidVoiceEnabled:false;history:CreditEvent[]};
+type VoicePack={id:string;amountTwd:number;creditSeconds:number};
+type CreditWallet={unit:"seconds";availableSeconds:number;reservedSeconds:number;totalSeconds:number;topupsEnabled:boolean;paidVoiceEnabled:boolean;packs?:VoicePack[];history:CreditEvent[]};
 type PageState="loading"|"login"|"unavailable"|"error"|"ready";
 const minutes=(seconds:number)=>String(Math.floor(seconds/60));
 const clock=(seconds:number)=>Math.floor(seconds/60)+"m "+String(seconds%60).padStart(2,"0")+"s";
@@ -31,6 +33,7 @@ export function VoiceCreditsPage(){
  const[wallet,setWallet]=useState<CreditWallet|null>(null);
  const checkoutHref="/api/voice/checkout?locale="+encodeURIComponent(i18n.resolvedLanguage||i18n.language||"zh-TW");
  const offerRef=useCommerceOffer(admin&&state==="ready"&&wallet!==null,"voice_admin",checkoutHref);
+ const publicOfferRef=useCommerceOffer(state==="ready"&&wallet?.topupsEnabled===true,"voice");
  useEffect(()=>{
   const controller=new AbortController();
   void fetch("/api/voice/credits",{credentials:"same-origin",cache:"no-store",signal:controller.signal})
@@ -69,15 +72,35 @@ export function VoiceCreditsPage(){
      <strong><span>{minutes(wallet.availableSeconds)}</span> <small>{copy("分","min")}</small> <span>{String(wallet.availableSeconds%60).padStart(2,"0")}</span> <small>{copy("秒","sec")}</small></strong>
     </div>
     <div className="koolo-credits-reserved">{copy("通話中預留","Reserved for calls")}：{clock(wallet.reservedSeconds)}</div>
-    <p className="koolo-credits-disabled" role="status">{copy("一般購買尚未開放；管理員驗收可於老師或朋友通話中使用購買時間。","Public top-ups are not available yet. Admin acceptance can use purchased time in Teacher or Friend calls.")}</p>
+    {!wallet.topupsEnabled&&<p className="koolo-credits-disabled" role="status">{copy("語音時間購買暫未開放。","Voice time purchases are not available yet.")}</p>}
    </section>
+   {wallet.topupsEnabled&&wallet.packs?.length===3&&<section className="section koolo-credits-purchase" ref={publicOfferRef}>
+    <h2>{copy("購買語音時間","Buy voice time")}</h2>
+    <p>{copy("一次購買，不自動續費。所有方案共用相同語音功能。","One-time purchase, no automatic renewal. All packs share the same voice features.")}</p>
+    <div className="koolo-credits-packs">{wallet.packs.map((pack,index)=>{
+     const names=[copy("輕量","Light"),copy("標準","Standard"),copy("超值","Value")];
+     const unitPrice=pack.amountTwd/(pack.creditSeconds/60);
+     const basePrice=wallet.packs![0].amountTwd/(wallet.packs![0].creditSeconds/60);
+     const saving=Math.round((1-unitPrice/basePrice)*100);
+     const href="/api/voice/public-checkout?pack="+encodeURIComponent(pack.id)+"&locale="+encodeURIComponent(i18n.resolvedLanguage||i18n.language||"zh-TW");
+     return <article key={pack.id} className={"panel koolo-credits-pack"+(index===1?" is-recommended":"")}>
+      <div className="koolo-credits-pack-heading"><strong>{names[index]}</strong>{index===1&&<small>{copy("推薦","Recommended")}</small>}</div>
+      <strong className="koolo-credits-pack-time">{pack.creditSeconds/60} <small>{copy("分鐘","min")}</small></strong>
+      <strong>NT${pack.amountTwd}</strong>
+      <small>{copy("每分鐘","Per min")} NT${unitPrice.toFixed(2)}{saving>0?" · "+copy("省","Save")+" "+saving+"%":""}</small>
+      <a className="btn" href={href} onClick={()=>trackUsageEvent("commerce_buy_click","voice")}>{copy("購買","Buy")}</a>
+     </article>;
+    })}</div>
+    <p className="koolo-credits-pack-note">{copy("優惠比例以輕量方案的每分鐘單價為基準。","Savings compared with the light pack's price per minute.")}</p>
+    <p><Link to="/me/orders">{copy("查看訂單","View orders")}</Link> · <Link to="/purchase-info">{copy("購買及退款說明","Purchase and refund information")}</Link></p>
+   </section>}
    {admin&&<section className="panel section koolo-credits-summary koolo-credits-purchase" ref={offerRef} aria-label={copy("語音購買驗收（管理員）","Voice purchase acceptance (admin)")}>
     <div className="koolo-credits-purchase-heading">
      <div><span className="kicker">{copy("管理員限定","Admin only")}</span><h2>{copy("購買語音時間","Buy voice time")}</h2></div>
      <span className="koolo-credits-purchase-status">{copy("驗收開放","Acceptance available")}</span>
     </div>
     <div className="koolo-credits-purchase-offer"><strong>{copy("5 分鐘","5 minutes")}</strong><strong>NT$10</strong></div>
-    <p>{copy("管理員驗收商品，付款成功通知確認後增加 300 秒語音額度，綁定目前帳號。未來正式商品為 NT$99／50 分鐘。","Administrator test pack: 300 seconds to this account after payment. Planned public pack: NT$99 / 50 minutes.")}</p>
+    <p>{copy("管理員驗收商品，付款成功通知確認後增加 300 秒語音額度，綁定目前帳號。與正式商品分開統計。","Administrator test pack: 300 seconds to this account after payment. Separate from public purchases.")}</p>
     <a className="btn" href={checkoutHref}>{copy("驗收購買 NT$10","Test purchase NT$10")}</a>
     <p className="koolo-credits-disabled">{copy("真實付款，請先核對付款狀態再重試。入帳後可直接使用老師或朋友通話；每日免費時間優先，耗盡後接續購買時間。","Real payment. Check the payment status before retrying. After crediting, start a Teacher or Friend call; free time is used first, then purchased time.")}</p>
    </section>}

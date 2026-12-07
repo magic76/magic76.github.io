@@ -4,6 +4,7 @@ import {
  preparePaidBook,PAID_BOOK_SKU,PAID_BOOK_SKUS,isPaidBookSku,isAcceptanceBookSku,
  isPublicBookSku,paidBookModeForSku
 } from "./koolo-paid-book.mjs";
+import {publicVoicePack} from "./koolo-voice-products.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -14,7 +15,7 @@ const HOST="https://koolo.app";
 // Internal administrator acceptance SKU only. Only the dedicated admin voice checkout and signed callback allow it.
 export const VOICE_ACCEPTANCE_PACK=Object.freeze({id:"voice-5min-admin-test-v1",kind:"voice_pack",name:"Koolo 語音額度驗收 5 分鐘",amountTwd:10,creditSeconds:300});
 const isVoiceAcceptance=id=>id===VOICE_ACCEPTANCE_PACK.id;
-const matchesVoiceAcceptance=p=>p.kind===VOICE_ACCEPTANCE_PACK.kind&&p.amountTwd===VOICE_ACCEPTANCE_PACK.amountTwd&&p.creditSeconds===VOICE_ACCEPTANCE_PACK.creditSeconds;
+const matchesVoicePack=(p,pack)=>p.kind===pack.kind&&p.amountTwd===pack.amountTwd&&p.creditSeconds===pack.creditSeconds;
 const now=()=>Math.floor(Date.now()/1000);
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,"0")).join("");
 
@@ -51,6 +52,8 @@ export function localizedProductName(product,locale){
  };
  if(isPaidBookSku(product.id)&&Object.hasOwn(names,mode))return names[mode][lang==="jp"?1:0];
  if(isVoiceAcceptance(product.id))return lang==="jp"?"Koolo 音声通話 5分（管理者テスト）":"Koolo voice credits 5 min (admin test)";
+ const pack=publicVoicePack(product.id);
+ if(pack)return lang==="jp"?`Koolo 音声通話 ${pack.creditSeconds/60}分`:`Koolo voice time ${pack.creditSeconds/60} min`;
  return product.name;
 }
 
@@ -65,12 +68,14 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
   const publicBook=isPublicBookSku(product.id);
   const paidBook=isPaidBookSku(product.id);
   const voiceAcceptance=isVoiceAcceptance(product.id);
-  if(voiceAcceptance&&!matchesVoiceAcceptance(product))return {status:"invalid"};
+  const publicVoice=publicVoicePack(product.id);
+  const voicePack=voiceAcceptance?VOICE_ACCEPTANCE_PACK:publicVoice;
+  if(voicePack&&!matchesVoicePack(product,voicePack))return {status:"invalid"};
   if(paidBook&&(product.kind!=="fortune_report"||product.amountTwd!==(acceptance?10:99)||(!acceptance&&!publicBook)))
    return {status:"invalid"};
   const fields=await buildMpgCheckout(config,{orderNo,amount:product.amountTwd,itemDesc:localizedProductName(product,locale),timestamp,locale,
-   notifyURL:HOST+(voiceAcceptance?"/api/voice/newebpay-notify":"/api/fortune/newebpay/product-notify"),returnURL:HOST+(voiceAcceptance?"/api/voice/newebpay-return":"/api/fortune/newebpay/product-return"),
-   clientBackURL:HOST+(voiceAcceptance?"/api/voice/checkout":acceptance?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
+   notifyURL:HOST+(voiceAcceptance?"/api/voice/newebpay-notify":publicVoice?"/api/voice/public-newebpay-notify":"/api/fortune/newebpay/product-notify"),returnURL:HOST+(voiceAcceptance?"/api/voice/newebpay-return":publicVoice?"/api/voice/public-newebpay-return":"/api/fortune/newebpay/product-return"),
+   clientBackURL:HOST+(voiceAcceptance?"/api/voice/checkout":publicVoice?"/me/voice-credits":acceptance?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
   if(paidBook){
    const book=preparePaidBook({db,orderId:id,userId,rawFacts:bookFacts,productId:product.id,timestamp,strictAcceptance:acceptance});
    if(!book)return {status:"invalid"};
@@ -86,14 +91,14 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
    writePaidEvent(env,"fortune_paid_checkout_redirect",analytics);
    return {status:"created",id,orderNo,fields};
   }
-  if(voiceAcceptance){
+  if(voicePack){
    const marker=await sha("checkout:"+config.merchant+":"+id);
    const rows=await db.batch([
     db.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,currency,provider,status,created_at,updated_at) SELECT ?,?,'voice_pack',?,?,?,'TWD','newebpay','pending',?,? WHERE NOT EXISTS (SELECT 1 FROM koolo_billing_orders WHERE user_id=? AND product_id=? AND status='pending')").bind(id,userId,product.id,product.creditSeconds,product.amountTwd,timestamp,timestamp,userId,product.id),
-    db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) VALUES (?,?,'newebpay',?,'checkout_created',?)").bind(crypto.randomUUID(),id,marker,timestamp)
+    db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) SELECT ?,id,'newebpay',?,'checkout_created',? FROM koolo_billing_orders WHERE id=? AND NOT EXISTS (SELECT 1 FROM koolo_billing_events WHERE order_id=? AND event_type='checkout_created')").bind(crypto.randomUUID(),marker,timestamp,id,id)
    ]);
    if(!rows.every(r=>r.meta?.changes===1))return {status:"conflict"};
-   const analytics={mode:"voice",amountTwd:product.amountTwd,orderId:id,adminTest:true};
+   const analytics={mode:"voice",amountTwd:product.amountTwd,orderId:id,adminTest:voiceAcceptance};
    writePaidEvent(env,"voice_paid_order_created",analytics);
    writePaidEvent(env,"voice_paid_checkout_ready",analytics);
    return {status:"created",id,orderNo,fields};
@@ -118,8 +123,9 @@ export async function settleProductReceipt({db,config,fields,expectedProductId,e
   if(Array.isArray(expectedProductIds)&&!expectedProductIds.includes(row.product_id))return {status:"invalid"};
   const voiceAcceptance=isVoiceAcceptance(row.product_id);
   // An explicit voice SKU allowlist is required. Existing book callbacks cannot settle it.
-  if(voiceAcceptance&&(!matchesVoiceAcceptance({kind:row.product_kind,amountTwd:row.amount_twd,creditSeconds:row.credit_seconds})||!(expectedProductId===VOICE_ACCEPTANCE_PACK.id||expectedProductIds?.includes(VOICE_ACCEPTANCE_PACK.id))))return {status:"invalid"};
-  if(isPaidBookSku(row.product_id)||voiceAcceptance){
+  const voicePack=voiceAcceptance?VOICE_ACCEPTANCE_PACK:publicVoicePack(row.product_id);
+  if(voicePack&&(!matchesVoicePack({kind:row.product_kind,amountTwd:row.amount_twd,creditSeconds:row.credit_seconds},voicePack)||!(expectedProductId===voicePack.id||expectedProductIds?.includes(voicePack.id))))return {status:"invalid"};
+  if(isPaidBookSku(row.product_id)||voicePack){
    const marker=await sha("checkout:"+config.merchant+":"+id);
    const bound=await db.prepare("SELECT 1 AS ok FROM koolo_billing_events WHERE order_id=? AND provider='newebpay' AND provider_event_hash=? AND event_type='checkout_created'").bind(id,marker).first();
    if(!bound)return {status:"invalid"};
@@ -128,8 +134,8 @@ export async function settleProductReceipt({db,config,fields,expectedProductId,e
   const eventHash=await sha("paid:"+config.merchant+":"+receipt.tradeNo);
   if(row.status!=="pending"&&!(row.paid_at&&row.provider_payment_id_hash===tradeHash&&["paid","refunded","chargeback"].includes(row.status)))return {status:"conflict"};
   const grantId=crypto.randomUUID();
-  const grantStatements=voiceAcceptance?[
-   db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ?,user_id,'topup',credit_seconds,0,'billing_order',id,? FROM koolo_billing_orders WHERE id=? AND status='paid' AND provider='newebpay' AND provider_payment_id_hash=? AND product_kind='voice_pack' AND product_id=? AND amount_twd=? AND credit_seconds=? AND NOT EXISTS (SELECT 1 FROM koolo_voice_credit_ledger WHERE source_type='billing_order' AND source_id=? AND event_type='topup')").bind(grantId,timestamp,id,tradeHash,VOICE_ACCEPTANCE_PACK.id,VOICE_ACCEPTANCE_PACK.amountTwd,VOICE_ACCEPTANCE_PACK.creditSeconds,id),
+  const grantStatements=voicePack?[
+   db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ?,user_id,'topup',credit_seconds,0,'billing_order',id,? FROM koolo_billing_orders WHERE id=? AND status='paid' AND provider='newebpay' AND provider_payment_id_hash=? AND product_kind='voice_pack' AND product_id=? AND amount_twd=? AND credit_seconds=? AND NOT EXISTS (SELECT 1 FROM koolo_voice_credit_ledger WHERE source_type='billing_order' AND source_id=? AND event_type='topup')").bind(grantId,timestamp,id,tradeHash,voicePack.id,voicePack.amountTwd,voicePack.creditSeconds,id),
    db.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,version,updated_at) SELECT user_id,delta_available_seconds,0,1,? FROM koolo_voice_credit_ledger WHERE id=? ON CONFLICT(user_id) DO UPDATE SET available_seconds=available_seconds+excluded.available_seconds,version=version+1,updated_at=excluded.updated_at").bind(timestamp,grantId)
   ]:[];
   const result=await db.batch([
@@ -140,12 +146,12 @@ export async function settleProductReceipt({db,config,fields,expectedProductId,e
   ]);
   const current=result[result.length-1]?.results?.[0];
   if(!current?.paid_at||current.provider_payment_id_hash!==tradeHash||!current.event_id||!["paid","refunded","chargeback"].includes(current.status))return {status:"conflict"};
-  if(voiceAcceptance&&result[2]?.meta?.changes!==result[3]?.meta?.changes)return {status:"unavailable"};
+  if(voicePack&&result[2]?.meta?.changes!==result[3]?.meta?.changes)return {status:"unavailable"};
   if(result[0]?.meta?.changes===1&&isPaidBookSku(row.product_id)){
    writePaidEvent(env,"fortune_paid_payment_success",{mode:paidBookModeForSku(row.product_id),amountTwd:row.amount_twd,orderId:id,adminTest:isAcceptanceBookSku(row.product_id)});
   }
-  if(voiceAcceptance){
-   const analytics={mode:"voice",amountTwd:row.amount_twd,orderId:id,adminTest:true};
+  if(voicePack){
+   const analytics={mode:"voice",amountTwd:row.amount_twd,orderId:id,adminTest:voiceAcceptance};
    if(result[0]?.meta?.changes===1)writePaidEvent(env,"voice_paid_payment_success",analytics);
    if(result[2]?.meta?.changes===1&&result[3]?.meta?.changes===1)writePaidEvent(env,"voice_paid_credit_granted",analytics);
   }

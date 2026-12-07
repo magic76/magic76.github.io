@@ -233,6 +233,9 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   assert.deepEqual(await status(),{availableSeconds:3600,reservedSeconds:0,ready:true,canStart:false});
   assert.equal((await grant()).status,409,"free time always comes first");
   assert.equal((await grant({admin:false})).status,404);
+  const publicStatus=await adminPaidGrant(context("GET",undefined,{admin:false,env:{KOOLO_VOICE_PUBLIC_ENABLED:"true"}}));
+  assert.equal(publicStatus.status,200);
+  assert.equal((await publicStatus.json()).availableSeconds,(await status()).availableSeconds);
   assert.equal((await grant({cookie:""})).status,401);
   assert.equal((await grant({origin:"https://evil.example"})).status,403);
   const free=await reserveFreeVoice({db:f.db,identity,timestamp:time});

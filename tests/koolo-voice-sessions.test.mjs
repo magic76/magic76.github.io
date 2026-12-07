@@ -57,8 +57,8 @@ test("ledger failure rolls back reservation and settlement atomically",async()=>
   f.sql.exec("DROP TRIGGER fail_ledger");assert.equal((await f.settle(r.session.id,"closed")).status,"settled");assert.deepEqual(f.wallet(),[2990,0]);
  }finally{f.sql.close()}
 });
-test("no paid voice activation or purchase API is exposed by this accounting PR",()=>{
+test("wallet read endpoint never mutates and public top-ups are explicitly flag-gated",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
- assert.match(read("server/koolo-voice-credits.mjs"),/topupsEnabled:false,paidVoiceEnabled:false/);
+ assert.match(read("server/koolo-voice-products.mjs"),/env\?\.KOOLO_VOICE_PUBLIC_ENABLED==="true"/);
  assert.doesNotMatch(read("functions/api/voice/credits.js"),/onRequestPost/);
 });

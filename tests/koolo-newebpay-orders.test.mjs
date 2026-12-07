@@ -206,3 +206,58 @@ test("localized checkout labels use only server-owned products",()=>{
  assert.equal(localizedProductName(VOICE_ACCEPTANCE_PACK,"ko"),"Koolo voice credits 5 min (admin test)");
  assert.equal(localizedProductName(VOICE_ACCEPTANCE_PACK,"zh-CN"),VOICE_ACCEPTANCE_PACK.name);
 });
+
+test("public voice catalog credits exact seconds once only through the public signed callback",async()=>{
+ const {PUBLIC_VOICE_PACKS}=await import("../server/koolo-voice-products.mjs");
+ const {publicVoiceNotify,publicVoiceReturn}=await import("../server/koolo-public-voice-checkout.mjs");
+ assert.deepEqual(PUBLIC_VOICE_PACKS.map(p=>[p.amountTwd,p.creditSeconds]),[[99,1800],[169,4200],[249,7200]]);
+ const f=setup();
+ try{
+  const env={CREW_AUTH_DB:f.db,NEWEBPAY_MERCHANT_ID:config.merchant,NEWEBPAY_HASH_KEY:config.key,NEWEBPAY_HASH_IV:config.iv,NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true"};
+  let total=0;
+  for(const [index,pack] of PUBLIC_VOICE_PACKS.entries()){
+   const key=crypto.randomUUID();
+   assert.equal((await f.create({id:key,product:{...pack,creditSeconds:1}})).status,"invalid");
+   const order=await f.create({id:key,product:pack});assert.equal(order.status,"created");
+   const data=receipt(key,{Amt:pack.amountTwd,TradeNo:"PUBLIC"+index});
+   assert.equal((await f.settle(data)).status,"invalid","implicit callback cannot settle public voice");
+   assert.equal((await f.settle(data,{expectedProductId:VOICE_ACCEPTANCE_PACK.id})).status,"invalid");
+   const notify=(fields,kind="public-newebpay-notify")=>({request:new Request("https://koolo.app/api/voice/"+kind,{method:"POST",body:new URLSearchParams(fields)}),env});
+   assert.equal(publicVoiceReturn(notify(data,"public-newebpay-return")).status,303);
+   assert.equal(f.row(key).status,"pending");
+   assert.equal((await publicVoiceNotify(notify(receipt(key,{Amt:pack.amountTwd-1,TradeNo:"PUBLIC"+index})))).status,422);
+   assert.equal((await publicVoiceNotify(notify({...data,TradeSha:"0".repeat(64)}))).status,422);
+   const outcomes=await Promise.all([publicVoiceNotify(notify(data)),publicVoiceNotify(notify(data))]);
+   assert.deepEqual(outcomes.map(x=>x.status),[200,200]);
+   total+=pack.creditSeconds;
+   assert.equal(f.row(key).status,"paid");
+   assert.equal(f.sql.prepare("SELECT available_seconds FROM koolo_voice_wallets WHERE user_id='u1'").get().available_seconds,total);
+   assert.equal(f.count("koolo_voice_credit_ledger"),index+1);
+  }
+  assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM koolo_voice_wallets WHERE user_id='u2'").get().n,0);
+ }finally{f.sql.close()}
+});
+test("public checkout flag, authenticated ownership, exact SKU and confirmation govern orders",async()=>{
+ const {publicVoiceCheckout}=await import("../server/koolo-public-voice-checkout.mjs");
+ const f=setup();try{
+  f.sql.exec("CREATE TABLE crew_auth_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER)");
+  const cookie="x".repeat(43);
+  f.sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?)").run(createHash("sha256").update(cookie).digest("hex"),"u1",Math.floor(Date.now()/1000)+3600);
+  const env={CREW_AUTH_DB:f.db,NEWEBPAY_MERCHANT_ID:config.merchant,NEWEBPAY_HASH_KEY:config.key,NEWEBPAY_HASH_IV:config.iv,NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true",KOOLO_VOICE_PUBLIC_ENABLED:"true",CREW_GUEST_TICKET_SECRET:"offline-fixture-signing".repeat(2),KOOLO_PAID_GEMINI_KEY:"offline-fixture-paid-key"};
+  const ctx=(method="POST",body={pack:"voice-70min-v1",confirm:"yes",amount:"1",creditSeconds:"1",userId:"u2"},opts={})=>({request:new Request("https://koolo.app/api/voice/public-checkout?pack=voice-70min-v1&locale=ja",{method,headers:{Origin:opts.origin??"https://koolo.app",Cookie:"__Host-crew_session="+(opts.cookie??cookie)},...(method==="POST"?{body:new URLSearchParams(body)}:{})}),env:{...env,...opts.env}});
+  assert.equal((await publicVoiceCheckout(ctx("POST",undefined,{env:{KOOLO_VOICE_PUBLIC_ENABLED:"false"}}))).status,503);
+  assert.equal((await publicVoiceCheckout(ctx("POST",undefined,{cookie:""}))).status,401);
+  assert.equal((await publicVoiceCheckout(ctx("POST",undefined,{origin:"https://evil.example"}))).status,404);
+  assert.equal((await publicVoiceCheckout(ctx("POST",{pack:"voice-5min-admin-test-v1",confirm:"yes"}))).status,400);
+  assert.equal((await publicVoiceCheckout(ctx("POST",{pack:"voice-70min-v1",confirm:"no"}))).status,400);
+  assert.equal((await publicVoiceCheckout(ctx("GET"))).status,200);
+  assert.equal(f.count("koolo_billing_orders"),0);
+  assert.equal((await publicVoiceCheckout(ctx())).status,201);
+  const row=f.sql.prepare("SELECT * FROM koolo_billing_orders").get();
+  assert.equal(row.user_id,"u1");assert.equal(row.amount_twd,169);assert.equal(row.credit_seconds,4200);
+  assert.equal((await publicVoiceCheckout(ctx())).status,409);
+  assert.equal(f.count("koolo_billing_orders"),1);
+  assert.equal(f.count("koolo_billing_events"),1,"duplicate checkout must not write an orphan event");
+  assert.equal(f.count("koolo_voice_credit_ledger"),0,"unpaid checkout must not grant credit");
+ }finally{f.sql.close()}
+});

@@ -8,7 +8,7 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterru
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const showBalance=showVoiceBalance&&live.guestMode;
  const remaining=live.paidVoice?live.paidRemainingSeconds:live.guestSecondsLeft;
- const label=live.paidVoice?(zh?"付費剩餘":"Paid time left"):t("common:guestTrial.timeLeft");
+ const label=live.paidVoice?(zh?"餘額":"Balance"):t("common:guestTrial.timeLeft");
  const soon=typeof remaining==="number"&&remaining>0&&remaining<60;
  return <div className="friend-phone-controls" aria-label={t("callCaptions.callControls")}>
   <span className="friend-phone-duration">{formatCallClock(Math.floor(live.durationMs/1000))}{showBalance&&<span className={"friend-phone-balance"+(soon?" is-soon":"")} role="timer" aria-label={label}>{typeof remaining==="number"&&remaining>0?` · ${label} ${formatCallClock(remaining)}`:live.paidVoice?(zh?" · 付費通話":" · Paid call"):null}</span>}</span>
