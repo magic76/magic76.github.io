@@ -1,7 +1,7 @@
 import {AccountListLoading} from "../components/AccountListLoading";
 import {lazy,Suspense,useEffect,useState} from "react";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
-import {meteredVoiceCanaryEnabled,setMeteredVoiceCanary,formatVoiceTime} from "../lib/guestTrial";
+import {formatVoiceTime} from "../lib/guestTrial";
 import {useGuestTrialQuota} from "../lib/useGuestTrialQuota";
 const MeteredVoiceAcceptance=lazy(()=>import("./MeteredVoiceAcceptance").then(m=>({default:m.MeteredVoiceAcceptance})));
 const VoiceContinuationLab=lazy(()=>import("./VoiceContinuationLab").then(m=>({default:m.VoiceContinuationLab})));
@@ -28,7 +28,6 @@ export function VoiceCreditsPage(){
  useEffect(()=>{let active=true;void fetchAdminDisplayAccess().then(allowed=>{if(active)setAdmin(allowed)});return()=>{active=false}},[]);
  const [revision,setRevision]=useState(0);
  const [showMeter,setShowMeter]=useState(false);
- const [canary,setCanary]=useState(meteredVoiceCanaryEnabled);
  const quota=useGuestTrialQuota(false);
  const refreshWallet=()=>setRevision(n=>n+1);
  const[wallet,setWallet]=useState<CreditWallet|null>(null);
@@ -98,12 +97,6 @@ export function VoiceCreditsPage(){
      </div>}
    </section>
   </>}
-  {admin&&state==="ready"&&quota.resolved&&!quota.meteredVoice&&<section className="panel section koolo-credits-summary">
-   <h2>{copy("一般通話切換分鐘制（管理員）","Use time-based credits in normal calls (admin)")}</h2>
-   <label><input type="checkbox" checked={canary} onChange={e=>{if(setMeteredVoiceCanary(e.target.checked))setCanary(e.target.checked)}}/> {copy("此分頁使用正式免費時間額度","Use actual free time in this tab")}</label>
-   <p>{copy("開啟後，老師、朋友與 AI 對談的免費入口會使用正式 D1 秒數。自備 Key 仍不扣平台額度；測試免費入口時請先停用自備 Key。關閉可恢復既有免費次數制。一般用戶仍不受影響。","Free Teacher, Friend and AI discussion calls in this tab use actual D1 seconds. Personal keys remain exempt. Disable BYOK to test free calls. Turn this off to return to legacy trials; other users are unaffected.")}</p>
-   {canary&&<p role="status">{copy("今日免費剩餘","Free time today")}：<strong>{quota.meteredVoice&&quota.remaining!==null?formatVoiceTime(quota.remaining):"—"}</strong></p>}
-  </section>}
   {admin&&state==="ready"&&<section className="section"><button type="button" className="btn secondary" aria-expanded={showMeter} onClick={()=>setShowMeter(v=>!v)}>{showMeter?copy("關閉正式秒數驗收","Close real metering acceptance"):copy("正式語音秒數驗收（管理員）","Real voice metering acceptance (admin)")}</button>{showMeter&&<Suspense fallback={<AccountListLoading label={copy("載入正式驗收…","Loading acceptance…")}/>}><MeteredVoiceAcceptance onSettlement={refreshWallet}/></Suspense>}</section>}
   {admin&&<section className="section"><button type="button" className="btn secondary" onClick={()=>setShowLab(v=>!v)} aria-expanded={showLab}>{showLab?copy("關閉語音續接驗收","Close voice rehearsal"):copy("語音續接驗收（管理員）","Voice continuation rehearsal (admin)")}</button>{showLab&&<Suspense fallback={<AccountListLoading label={copy("載入驗收工具…","Loading rehearsal…")}/>}><VoiceContinuationLab/></Suspense>}</section>}
  </main>;

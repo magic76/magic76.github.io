@@ -50,7 +50,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   return()=>{active=false;document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
  },[]);
  const detail=quota.meteredVoice
-  ?quota.remaining!==null?t("common:guestTrial.dailyTime")+" · "+formatVoiceTime(quota.remaining)+" / "+formatVoiceTime(quota.limit??0):t("common:guestTrial.checking")
+  ?session?.user?t("common:auth.signedIn"):session?.enabled?t("common:auth.choose"):undefined
   :session?.user
   ?session.trial?t("common:guestTrial.memberRemaining",{count:Math.max(0,session.trial.limit-session.trial.used),limit:session.trial.limit}):t("common:auth.signedIn")
   :session?.enabled?t("common:auth.choose"):undefined;
