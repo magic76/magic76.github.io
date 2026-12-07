@@ -6,7 +6,7 @@ import {Arrow} from "../components/Arrow";
 import {Icon,type IconName} from "../components/Icon";
 import {KooloAdminEntry} from "./KooloAdminEntry";
 import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
-import {formatVoiceTime} from "../lib/guestTrial";
+import {formatPaidVoiceTime} from "../lib/voiceHistory.mjs";
 import {useClientReady} from "../lib/useClientReady";
 import {geminiKey,geminiVerified} from "../lib/runtime";
 import "./myAccountGroups.css";
@@ -67,7 +67,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   <div className="koolo-account-list koolo-account-identity">
    <AccountRow to="/account" icon="profile" title={session?.user?.name||t("common:auth.account")} detail={detail}/>
   </div>
-  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={creditDetail}>{creditSeconds!==null?formatVoiceTime(creditSeconds):null}</AccountRow></div>
+  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={creditDetail}>{creditSeconds!==null?formatPaidVoiceTime(creditSeconds,i18n.resolvedLanguage||i18n.language):null}</AccountRow></div>
   <section className="koolo-account-group"><h2>{label("content")}</h2><div className="koolo-account-list">
    {items.filter(item=>item.to!=="/settings").map(row)}
   </div></section>
