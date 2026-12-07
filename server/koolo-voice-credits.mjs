@@ -44,7 +44,7 @@ export async function voiceCreditStatus(context){
   ).bind(auth.userId).first();
   const events=await auth.db.prepare(
    "SELECT id,event_type,delta_available_seconds,delta_reserved_seconds,created_at "+
-   "FROM koolo_voice_credit_ledger WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 30"
+   "FROM koolo_voice_credit_ledger WHERE user_id=? AND event_type IN ('topup','consume','refund','adjustment') ORDER BY created_at DESC,id DESC LIMIT 30"
   ).bind(auth.userId).all();
   const available=wallet?validSeconds(Number(wallet.available_seconds)):0;
   const reserved=wallet?validSeconds(Number(wallet.reserved_seconds)):0;

@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {voiceCreditStatus} from "../server/koolo-voice-credits.mjs";
+import {DatabaseSync} from "node:sqlite";
+import {formatPaidVoiceTime,visibleVoiceHistory,groupVoiceHistory} from "../web-spa/src/lib/voiceHistory.mjs";
 
 const TOKEN="a".repeat(43);
 const base="https://koolo.app/api/voice/credits";
@@ -137,4 +139,45 @@ test("admin acceptance checkout stays gated and public packs require the server 
  assert.match(read("functions/api/voice/newebpay-return.js"),/voiceAcceptanceReturn as onRequestPost/);
  assert.match(read("server/koolo-newebpay-orders.mjs"),/id:"voice-5min-admin-test-v1"[^\n]*amountTwd:10,creditSeconds:300/);
  assert.match(read("server/koolo-voice-credits.mjs"),/const topupsEnabled=publicVoiceTopupsEnabled\(context\.env\)/);
+});
+
+test("wallet selects 30 actual transactions before limiting and keeps ledger unchanged",async()=>{
+ const sqlite=new DatabaseSync(":memory:");
+ try{
+  sqlite.exec("CREATE TABLE koolo_voice_credit_ledger(id TEXT,user_id TEXT,event_type TEXT,delta_available_seconds INTEGER,delta_reserved_seconds INTEGER,created_at INTEGER)");
+  const add=sqlite.prepare("INSERT INTO koolo_voice_credit_ledger VALUES (?,?,?,?,?,?)");
+  add.run("topup","user-1","topup",3600,0,1);
+  add.run("refund","user-1","refund",-60,0,2);
+  add.run("adjust","user-1","adjustment",10,0,3);
+  for(let i=0;i<40;i++){
+   add.run("reserve-"+i,"user-1","reserve",-180,180,10+i*3);
+   add.run("consume-"+i,"user-1","consume",0,-6,11+i*3);
+   add.run("release-"+i,"user-1","release",174,-174,12+i*3);
+  }
+  add.run("other","user-2","consume",0,-999,1000);
+  const fixture=db();
+  const context={request:request(),env:{CREW_AUTH_DB:{prepare(query){
+   if(!query.includes("FROM koolo_voice_credit_ledger"))return fixture.prepare(query);
+   return {bind(...args){return {async all(){return {results:sqlite.prepare(query).all(...args)}}}}};
+  }}}};
+  const result=await voiceCreditStatus(context);
+  assert.equal(result.status,200);
+  const payload=await result.json();
+  assert.equal(payload.history.length,30);
+  assert.equal(payload.history[0].id,"consume-39");
+  assert.equal(payload.history.at(-1).id,"consume-10");
+  assert.ok(payload.history.every(row=>row.type==="consume"&&row.deltaReservedSeconds===-6));
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM koolo_voice_credit_ledger").get().n,124);
+ }finally{sqlite.close()}
+});
+test("history displays settled debit once, hides reservations and releases even with older API, and preserves real adjustments",()=>{
+ const row=(id,type,a,b,createdAt=1770000000)=>({id,type,deltaAvailableSeconds:a,deltaReservedSeconds:b,createdAt});
+ const history=[row("release","release",174,-174),row("use","consume",0,-6),row("reserve","reserve",-180,180),row("refund","refund",-60,0),row("adjust","adjustment",10,0),row("topup","topup",3600,0,1769800000)];
+ assert.deepEqual(visibleVoiceHistory(history).map(x=>[x.id,x.deltaSeconds]),[["use",-6],["refund",-60],["adjust",10],["topup",3600]]);
+ assert.deepEqual(groupVoiceHistory(history,"zh-TW").map(g=>g.rows.length),[3,1]);
+ assert.equal(visibleVoiceHistory([row("reserve","reserve",-180,180),row("release","release",180,-180)]).length,0);
+ assert.equal(formatPaidVoiceTime(0,"en"),"0 sec");
+ assert.equal(formatPaidVoiceTime(6,"en"),"6 sec");
+ assert.equal(formatPaidVoiceTime(5400,"en"),"1 hr 30 min");
+ assert.match(formatPaidVoiceTime(3606,"zh-TW"),/1.*小時.*6.*秒/);
 });

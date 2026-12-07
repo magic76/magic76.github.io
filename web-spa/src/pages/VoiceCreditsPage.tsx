@@ -6,24 +6,25 @@ const VoiceContinuationLab=lazy(()=>import("./VoiceContinuationLab").then(m=>({d
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./voiceCredits.css";
+import {formatPaidVoiceTime,groupVoiceHistory,type VoiceHistoryEvent} from "../lib/voiceHistory.mjs";
 import {useCommerceOffer} from "../analytics/useCommerceOffer";
 import {trackUsageEvent} from "../analytics/usage";
 
-type CreditEvent={id:string;type:"topup"|"reserve"|"consume"|"release"|"refund"|"adjustment";deltaAvailableSeconds:number;deltaReservedSeconds:number;createdAt:number};
+type CreditEvent=VoiceHistoryEvent;
 type VoicePack={id:string;amountTwd:number;creditSeconds:number};
 type CreditWallet={unit:"seconds";availableSeconds:number;reservedSeconds:number;totalSeconds:number;topupsEnabled:boolean;paidVoiceEnabled:boolean;packs?:VoicePack[];history:CreditEvent[]};
 type PageState="loading"|"login"|"unavailable"|"error"|"ready";
-const minutes=(seconds:number)=>String(Math.floor(seconds/60));
-const clock=(seconds:number)=>Math.floor(seconds/60)+"m "+String(seconds%60).padStart(2,"0")+"s";
 const sign=(seconds:number)=>seconds>0?"+":seconds<0?"−":"";
 const eventNames:Record<CreditEvent["type"],[string,string]>={
- topup:["儲值入帳","Top-up"],reserve:["通話預留","Call reservation"],
- consume:["通話結算","Call settlement"],release:["未用額度退回","Unused time released"],
- refund:["退款調整","Refund"],adjustment:["額度調整","Credit adjustment"]
+ topup:["語音額度儲值","Voice time top-up"],reserve:["",""],
+ consume:["語音通話","Voice call"],release:["",""],
+ refund:["退款扣回額度","Refund adjustment"],adjustment:["額度調整","Credit adjustment"]
 };
 export function VoiceCreditsPage(){
  const {i18n}=useTranslation();const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const copy=(a:string,b:string)=>zh?a:b;
+ const locale=i18n.resolvedLanguage||i18n.language||"en";
+ const duration=(seconds:number)=>formatPaidVoiceTime(seconds,locale);
  const[state,setState]=useState<PageState>("loading");
  const [admin,setAdmin]=useState(false),[showLab,setShowLab]=useState(false);
  useEffect(()=>{let active=true;void fetchAdminDisplayAccess().then(allowed=>{if(active)setAdmin(allowed)});return()=>{active=false}},[]);
@@ -50,11 +51,13 @@ export function VoiceCreditsPage(){
    }).catch(()=>{if(!controller.signal.aborted)setState("error")});
   return()=>controller.abort();
  },[revision]);
+ const history=groupVoiceHistory(wallet?.history??[],locale);
+ const timeFormat=new Intl.DateTimeFormat(locale,{hour:"2-digit",minute:"2-digit",second:"2-digit"});
  return <main className="koolo-credits-page">
   <Link className="text-button" to="/me">‹ {copy("返回我的 Koolo","Back to My Koolo")}</Link>
-  <header className="hero"><span className="kicker">KOOLO VOICE</span>
+  <header className="hero">
    <h1>{copy("語音額度","Voice credits")}</h1>
-   <p>{copy("購買的語音時間會綁定你的 Koolo 帳號，可以在不同裝置接續使用。","Purchased voice time belongs to your Koolo account and follow you across devices.")}</p>
+   <p>{copy("語音餘額與帳號綁定，可跨裝置使用。","Use your voice balance across devices.")}</p>
   </header>
   {state==="loading"&&<AccountListLoading label={copy("正在讀取語音額度…","Loading voice credits…")}/>}
   {state==="login"&&<section className="panel section koolo-credits-message">
@@ -68,10 +71,10 @@ export function VoiceCreditsPage(){
   </section>}
   {state==="ready"&&wallet&&<>
    <section className="panel section koolo-credits-summary" aria-label={copy("語音額度摘要","Voice credit summary")}>
-    <div className="koolo-credits-balance"><span>{copy("可用預付語音額度","Available prepaid voice time")}</span>
-     <strong><span>{minutes(wallet.availableSeconds)}</span> <small>{copy("分","min")}</small> <span>{String(wallet.availableSeconds%60).padStart(2,"0")}</span> <small>{copy("秒","sec")}</small></strong>
+    <div className="koolo-credits-balance"><span>{copy("剩餘語音時間","Remaining voice time")}</span>
+     <strong>{duration(wallet.availableSeconds)}</strong>
     </div>
-    <div className="koolo-credits-reserved">{copy("通話中預留","Reserved for calls")}：{clock(wallet.reservedSeconds)}</div>
+    {wallet.reservedSeconds>0&&<p className="koolo-credits-reserved" role="status">{copy("有通話尚未結算，餘額將在結算後更新。","A call is pending settlement. Your balance will update after settlement.")}</p>}
     {!wallet.topupsEnabled&&<p className="koolo-credits-disabled" role="status">{copy("語音時間購買暫未開放。","Voice time purchases are not available yet.")}</p>}
    </section>
    {wallet.topupsEnabled&&wallet.packs?.length===3&&<section className="section koolo-credits-purchase" ref={publicOfferRef}>
@@ -99,14 +102,17 @@ export function VoiceCreditsPage(){
    </section>}
    <section className="section koolo-credits-history">
     <h2>{copy("額度紀錄","Credit history")}</h2>
-    {wallet.history.length===0?<div className="panel koolo-credits-empty">{copy("目前沒有儲值或扣除紀錄。","No top-up or usage records yet.")}</div>:
-     <div className="koolo-credits-list">
-      {wallet.history.map(row=><article className="panel koolo-credits-record" key={row.id}>
-       <div><strong>{eventNames[row.type][zh?0:1]}</strong><small>{new Date(row.createdAt*1000).toLocaleString(zh?"zh-TW":"en-US")}</small></div>
-       <div className="koolo-credits-deltas"><span>{copy("可用","Available")} {sign(row.deltaAvailableSeconds)}{clock(Math.abs(row.deltaAvailableSeconds))}</span>
-        {row.deltaReservedSeconds!==0&&<small>{copy("預留","Reserved")} {sign(row.deltaReservedSeconds)}{clock(Math.abs(row.deltaReservedSeconds))}</small>}</div>
-      </article>)}
+    {history.length===0?<div className="panel koolo-credits-empty">{copy("目前沒有儲值或扣除紀錄。","No top-up or usage records yet.")}</div>:
+     <div className="panel koolo-credits-list">
+      {history.map((group,index)=><section className="koolo-credits-day" key={group.date+index}>
+       <h3>{group.date}</h3>
+       {group.rows.map(row=><article className="koolo-credits-record" key={row.id}>
+        <div><strong>{eventNames[row.type][zh?0:1]}</strong><small>{timeFormat.format(new Date(row.createdAt*1000))}</small></div>
+        <span className="koolo-credits-deltas" data-positive={row.deltaSeconds>0}>{sign(row.deltaSeconds)}{duration(Math.abs(row.deltaSeconds))}</span>
+       </article>)}
+      </section>)}
      </div>}
+    <p className="koolo-credits-history-note">{copy("顯示最近 30 筆已入帳或已扣除的紀錄。","Showing the last 30 posted credit transactions.")}</p>
    </section>
   </>}
   {admin&&state==="ready"&&<section className="section"><button type="button" className="btn secondary" aria-expanded={showMeter} onClick={()=>setShowMeter(v=>!v)}>{showMeter?copy("關閉正式秒數驗收","Close real metering acceptance"):copy("正式語音秒數驗收（管理員）","Real voice metering acceptance (admin)")}</button>{showMeter&&<Suspense fallback={<AccountListLoading label={copy("載入正式驗收…","Loading acceptance…")}/>}><MeteredVoiceAcceptance onSettlement={refreshWallet}/></Suspense>}</section>}

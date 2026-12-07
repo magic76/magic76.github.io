@@ -12,7 +12,7 @@ test("account identity and wallet do not advertise daily free voice time",()=>{
  assert.match(my,/data.unit!=="seconds"\|\|typeof seconds!=="number"\|\|!Number.isSafeInteger\(seconds\)\|\|seconds<0/);
  assert.match(my,/if\(valid\(\)\)setBalance\(\{owner,seconds:null\}\)/);
  assert.match(my,/balance\?\.owner===session.user.id\?balance:null/);
- assert.match(my,/creditSeconds!==null\?formatVoiceTime\(creditSeconds\):null/);
+ assert.match(my,/creditSeconds!==null\?formatPaidVoiceTime\(creditSeconds,i18n\.resolvedLanguage\|\|i18n\.language\):null/);
  assert.equal((my.match(/to="\/me\/voice-credits"/g)||[]).length,1);
  assert.match(my,/to="\/account#settings-gemini"/);
  assert.match(account,/signOut/);
