@@ -171,3 +171,9 @@ test("Live AI positioning is consistent across public metadata and UI titles",()
   }
  }
 });
+
+ test("public home and Gemini guide do not advertise retired standalone text chat",()=>{
+ for(const file of ["index.html","en/index.html","scripts/generate-seo.mjs","web-spa/src/guides/catalog.ts"]){
+  assert.doesNotMatch(read(file),/免費文字聊天|免費文字與語音額度|免費文字或語音額度|free text chat|free text and voice allowances|free text or voice allowance/i,file);
+ }
+ });
