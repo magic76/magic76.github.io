@@ -70,6 +70,18 @@ function harness({
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {},
   };
+  const relayAdapter = {};
+  const relaySource = stripTypeScriptTypes(readFileSync(path.join(__dirname, "../web-spa/src/lib/meteredGuestVoice.ts"), "utf8"))
+    .replace(/\\bimport\\s*(\\{[^}]*\\})\\s*from\\s*("[^"]+");/g, "const $1 = require($2);")
+    .replace(/export \\{isMeteredVoiceToken\\};/, "exports.isMeteredVoiceToken=isMeteredVoiceToken;")
+    .replace(/export function (\\w+)\\(/g, "exports.$1 = function $1(")
+    // Keep the local declaration available to the constructor closure.
+    .replace("exports.openMeteredGuestSocket = function openMeteredGuestSocket(", "const openMeteredGuestSocket = exports.openMeteredGuestSocket = function openMeteredGuestSocket(");
+  const relayDeps = {
+    "./meteredGuestSocket.mjs": require("../web-spa/src/lib/meteredGuestSocket.mjs"),
+    "./guestTrial": {GUEST_TOKEN_ENDPOINT:"https://p.koolo.app/api/guest/token",invalidateGuestTrialConfig(){}},
+  };
+  vm.runInNewContext(relaySource,{exports:relayAdapter,window,require:name=>{assert.ok(Object.hasOwn(relayDeps,name),name);return relayDeps[name]}});
   const deps = {
     react,
     "../store/teacherStore": { useTeacherStore: { getState: () => ({}) } },
@@ -89,6 +101,8 @@ function harness({
       ensureTeacherServices: async () => {},
       saveLive: (key, item) => saved.push({ key, item }),
     },
+    // Execute the actual relay adapter below; mock only its guest-config I/O.
+    "../lib/meteredGuestVoice": relayAdapter,
     "./conversationFlow": { ConversationFlowState: class { observe() {} } },
     "./grounding": {},
     "./learningFeedback.mjs": require("../web-spa/src/live/learningFeedback.mjs"),
@@ -97,7 +111,7 @@ function harness({
     "../tv/remoteMic": { getLgRemoteMic: () => undefined },
   };
   vm.runInNewContext(source, {
-    exports, window, require: name => deps[name], clearInterval: () => {},
+    exports, window, require: name => {assert.ok(Object.hasOwn(deps,name),name);return deps[name]}, clearInterval: () => {},
   });
   return {
     sessions, saved, callsToEnsureLive: () => callsToEnsureLive,
