@@ -159,12 +159,14 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    if(!active.current)return;
    recordStage(stage);
    if(paidStart){
-    if(document.visibilityState==="hidden"){setPhase("ready");return}
+    // Read the current visibility each time: it can change while awaiting the grant.
+    const isPageHidden=():boolean=>document.visibilityState==="hidden";
+    if(isPageHidden()){setPhase("ready");return}
     stage="token";setStartStage(stage);tokenRequested=true;
     const data=await requestPaidVoiceGrant({friendMemory:role==="friend"&&friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:role==="teacher"&&teacherAuxiliary});
     if(!active.current)return;
     // An unused proof does not reserve or charge purchased time.
-    if(document.visibilityState==="hidden"){setPhase("ready");return}
+    if(isPageHidden()){setPhase("ready");return}
     if(!data){setMessage(t("guestTrial.tempUnavailable"));setPhase("error");return}
     stage="session";setStartStage(stage);await onGrant(data);return;
    }

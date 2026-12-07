@@ -784,8 +784,18 @@ test("authorized paid call starts without a second click, but not while hidden o
  const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));
  const grant=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
  assert.ok(starter.indexOf("getUserMedia({audio:true})",starter.indexOf("async function begin()"))<grant);
- assert.match(starter.slice(paidBranch,grant),/document\.visibilityState==="hidden"/);
- assert.match(starter.slice(grant,start),/if\(!active\.current\)return;[\s\S]*document\.visibilityState==="hidden"/);
+ const beforeGrant=starter.slice(paidBranch,grant);
+ const readVisibility=beforeGrant.match(/const isPageHidden=\(\):boolean=>([^;\n]+);/);
+ assert.ok(readVisibility,"visibility must be read anew before and after the awaited grant");
+ const document={visibilityState:"visible"};
+ const isPageHidden=new Function("document","return ()=>"+readVisibility[1])(document);
+ assert.equal(isPageHidden(),false);
+ document.visibilityState="hidden";
+ assert.equal(isPageHidden(),true);
+ document.visibilityState="visible";
+ assert.equal(isPageHidden(),false);
+ assert.match(beforeGrant,/if\(isPageHidden\(\)\)\{setPhase\("ready"\);return\}/);
+ assert.match(starter.slice(grant,start),/if\(!active\.current\)return;[\s\S]*if\(isPageHidden\(\)\)\{setPhase\("ready"\);return\}/);
 });
 
 test("daily 3/5-minute offer is localized without changing lesson practice duration",()=>{
