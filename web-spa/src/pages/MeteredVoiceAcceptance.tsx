@@ -71,20 +71,28 @@ export function MeteredVoiceAcceptance({onSettlement}:{onSettlement:()=>void}){
    class RelaySocket extends WebSocket{
     constructor(){
      super(endpoint,protocols);r.socket=this;
+     let heartbeat:number|undefined;
+     const stopHeartbeat=()=>{if(heartbeat!==undefined){window.clearInterval(heartbeat);heartbeat=undefined}};
+     const startHeartbeat=(ms:unknown)=>{
+      stopHeartbeat();if(typeof ms!=="number"||!Number.isFinite(ms)||ms<1000||ms>20000)return;
+      const beat=()=>{if(r.done||this.readyState!==WebSocket.OPEN){stopHeartbeat();return}try{this.send(JSON.stringify({kooloHeartbeat:true}))}catch{stopHeartbeat();this.close()}};
+      heartbeat=window.setInterval(beat,ms);beat();
+     };
      this.addEventListener("message",event=>{
       if(r.done||!mounted.current||typeof event.data!=="string")return;
       try{
        const value=JSON.parse(event.data)?.kooloMeter;
        if(value?.type==="active"&&Number.isFinite(value.deadlineMs)&&Number.isFinite(value.serverNowMs)){
+        startHeartbeat(value.heartbeatMs);
         r.deadline=performance.now()+Math.max(0,value.deadlineMs-value.serverNowMs);
         setLeft(Math.max(0,Math.ceil((r.deadline-performance.now())/1000)));setPhase("active");
-       }else if(value?.type==="closing")setPhase("closing");
+       }else if(value?.type==="closing"){stopHeartbeat();setPhase("closing")}
        else if(value?.type==="settled"&&Number.isSafeInteger(value.usedSeconds)&&value.usedSeconds>=0){
         r.settled=true;setUsed(value.usedSeconds);setPhase("closing");
        }else if(value?.type==="error")setPhase("closing");
       }catch{/* Gemini protocol messages are handled by CrewLive. */}
      });
-     this.addEventListener("close",()=>void finish(r));
+     this.addEventListener("close",()=>{stopHeartbeat();void finish(r)});
     }
    }
    const options:LiveSessionOptions&{deps:{WebSocket:typeof WebSocket}}={
