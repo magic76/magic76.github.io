@@ -62,13 +62,7 @@ export function AccountPage(){
       {state.freeVoiceTime.availableSeconds===0
        ?<Link className="btn secondary small" to="/account#settings-gemini">{t("auth.byokSetup")}</Link>
        :state.freeVoiceTime.availableSeconds>0&&<Link className="btn secondary small" to="/learn">{t("guestTrial.start")}</Link>}
-     </section>:state.trial&&<section className="crew-account-trial" aria-label={t("guestTrial.homeTitle")}>
-      <strong>{t("guestTrial.homeTitle")}</strong>
-      <p role="status">{t("auth.trialCount",{used:state.trial.used,limit:state.trial.limit})}</p>
-      {(state.trial.used<state.trial.limit||Number(state.trial.resumeUntil)>Date.now())
-       ?<Link className="btn secondary small" to="/learn">{t("guestTrial.start")}</Link>
-       :<p role="status">{t("guestTrial.usedMemberNoCount")}</p>}
-     </section>}
+     </section>:null}
     <button className="btn secondary" disabled={busy} type="button" onClick={()=>void signOut()}>{t("auth.signOut")}</button></>:
    state?.enabled?<><h2>{t("auth.choose")}</h2><div className="crew-account-buttons">
     {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start">Google</a>}

@@ -331,7 +331,7 @@ test("signed account proof endpoint requires same-origin POST and an authenticat
 });
 
 
-test("rollback session exposes member trial count but never leaks account or signing secrets",async()=>{
+test("session exposes only metered voice seconds and separate text quota, preserves cutover protection, and never leaks secrets",async()=>{
  const {sessionInfo}=await lib();
  const db=new FakeDB(),uid="123e4567-e89b-42d3-a456-426614174004";
  const token="A".repeat(43);
@@ -339,30 +339,45 @@ test("rollback session exposes member trial count but never leaks account or sig
  db.users.set(uid,{name:"Member"});
  db.identities.set("google:123",{user_id:uid});
  db.sessions.set(tokenHash,{uid,expires:Math.floor(Date.now()/1000)+86400*2});
- const original=db.prepare.bind(db);
- const latest=Math.floor(Date.now()/1000);
- let storedAt=latest;
- db.prepare=q=>q.includes("SELECT used,updated_at FROM crew_guest_usage")
-  ?{bind:()=>({first:async()=>({used:3,updated_at:storedAt})})}:original(q);
+ const original=db.prepare.bind(db),latest=Math.floor(Date.now()/1000);
+ const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+ let storedAt=latest,oldCount=0;
+ db.prepare=q=>{
+  if(q.includes("SELECT free_used_seconds,free_reserved_seconds"))return {bind:(identity,day)=>({first:async()=>{assert.equal(identity,"metered:member:"+uid);return day===today?{free_used_seconds:90,free_reserved_seconds:30}:null}})};
+  if(q.includes("SELECT used FROM crew_guest_usage"))return {bind:(id,since)=>({first:async()=>{assert.equal(id,uid);return storedAt>=since?{used:oldCount}:null}})};
+  if(q.includes("SELECT id FROM crew_free_quota_policy"))return {first:async()=>({id:1})};
+  if(q.includes("SELECT used FROM crew_guest_text_usage"))return {bind:(identity,day)=>({first:async()=>{assert.equal(identity,"member:"+uid);return day===today?{used:7}:null}})};
+  if(q.includes("SELECT used,updated_at FROM crew_guest_usage")||q.includes("crew_guest_voice_windows"))throw Error("Retired count response lookup");
+  return original(q);
+ };
  const env={...config(),CREW_AUTH_DB:db,CREW_GUEST_TICKET_SECRET:"private-guest-secret-never-returned-to-browser"};
- const res=await sessionInfo({request:req("/api/auth/session",{Cookie:"__Host-crew_session="+token}),env,publicEnabled:false});
+ const get=()=>sessionInfo({request:req("/api/auth/session",{Cookie:"__Host-crew_session="+token}),env});
+ const res=await get();
  assert.equal(res.status,200);
  const data=await res.json();
  assert.equal(data.user.id,uid);
- assert.deepEqual(data.trial,{used:3,limit:5,lastUsedAt:latest});
- // The same persisted row is reset logically when its timestamp crosses a
- // Taipei midnight, including an old lifetime-exhausted account.
+ assert.equal(data.trial,undefined);
+ assert.deepEqual(data.freeVoiceTime,{status:"ready",day:today,dailySeconds:300,usedSeconds:90,reservedSeconds:30,availableSeconds:180});
+ assert.deepEqual(data.textTrial,{used:7,limit:50});
+ oldCount=3;
+ const cutover=await (await get()).json();
+ assert.equal(cutover.trial,undefined);
+ assert.equal(cutover.freeVoiceTime.availableSeconds,0,"old count cannot obtain another daily allowance during cutover");
  const nextBoundary=Math.floor((latest+28800)/86400+1)*86400-28800;
  storedAt=nextBoundary-1;
  const oldNow=Date.now;
  Date.now=()=>1000*(nextBoundary+1);
  try{
-  const reset=await sessionInfo({request:req("/api/auth/session",{Cookie:"__Host-crew_session="+token}),env,publicEnabled:false});
-  assert.deepEqual((await reset.json()).trial,{used:0,limit:5});
+  const reset=await (await get()).json();
+  assert.equal(reset.trial,undefined);
+  assert.deepEqual(reset.freeVoiceTime,{status:"ready",day:new Date(Date.now()+8*3600000).toISOString().slice(0,10),dailySeconds:300,usedSeconds:0,reservedSeconds:0,availableSeconds:300});
+  assert.deepEqual(reset.textTrial,{used:0,limit:50});
  }finally{Date.now=oldNow}
  assert.ok(!JSON.stringify(data).includes("private-guest-secret"));
- const anonymous=await sessionInfo({request:req("/api/auth/session"),env});
- assert.equal((await anonymous.json()).trial,undefined);
+ const anonymous=await (await sessionInfo({request:req("/api/auth/session"),env})).json();
+ assert.equal(anonymous.trial,undefined);
+ assert.equal(anonymous.freeVoiceTime,undefined);
+ assert.equal(anonymous.textTrial,undefined);
 });
 test("session endpoint tolerates unmigrated optional member quota without breaking OAuth",async()=>{
  const {sessionInfo}=await lib();
@@ -375,4 +390,5 @@ test("session endpoint tolerates unmigrated optional member quota without breaki
  const data=await status.json();
  assert.equal(data.user.provider,"github");
  assert.equal(data.trial,undefined,"missing optional schema must not stop sign-in");
+ assert.equal(data.freeVoiceTime,undefined,"unavailable balance must never be reported as a new allowance");
 });
