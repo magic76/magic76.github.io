@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useState} from "react";
 import {Link,useNavigate,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -8,7 +8,9 @@ import {CHINESE_LESSONS,type ChineseLesson,type ChineseGroup} from "./chineseLes
 import {chineseLessonCopy,chineseMaterialLanguage,chineseLearningOrder,chineseGroupOrder,type ChineseMaterialLanguage} from "./chineseLessonCopy.mjs";
 import {detectNativeLanguage} from "./teacherLocale";
 import {ManualStudyFilter,ManualStudyMark,ManualStudyStatus,useManualStudyMarks} from "./ManualStudyMarks";
-import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
+import {speakLearningText} from "./learningSpeech";
+import {useLessonPlayback} from "./useLessonPlayback";
+import {LessonSpeechButton} from "./LessonSpeechButton";
 import {queueReviewFocus} from "./learningReview";
 import "./learningFlow.css";
 
@@ -32,15 +34,8 @@ function preview(value:string,limit:number){return value.length>limit?value.slic
 function Lesson({lesson,language,ui}:{lesson:ChineseLesson;language:ChineseMaterialLanguage;ui:Copy}){
  const ready=useClientReady(),target=useTeacherStore(s=>s.targetLanguage),navigate=useNavigate();
  const copy=chineseLessonCopy(lesson,language);
- const [showPinyin,setShowPinyin]=useState(true),[playing,setPlaying]=useState(false),[error,setError]=useState(false);
- const generation=useRef(0),owned=useRef(false);
- useEffect(()=>()=>{generation.current++;if(owned.current)stopLearningSpeech()},[]);
- async function listen(text:string,slow=false){
-  const token=++generation.current;owned.current=true;setPlaying(true);setError(false);
-  try{await speakLearningText(text,"zh-CN",{speed:slow?"slow":"normal"})}catch{if(generation.current===token)setError(true)}
-  finally{if(generation.current===token){owned.current=false;setPlaying(false)}}
- }
- function stop(){generation.current++;if(owned.current)stopLearningSpeech();owned.current=false;setPlaying(false)}
+ const [showPinyin,setShowPinyin]=useState(true);
+ const {activeId,error,toggle}=useLessonPlayback((text,slow)=>speakLearningText(text,"zh-CN",{speed:slow?"slow":"normal"}));
  function practice(){
   if(!ready)return;
   if(target!=="中文")useTeacherStore.getState().setTargetLanguage("中文");
@@ -55,11 +50,10 @@ function Lesson({lesson,language,ui}:{lesson:ChineseLesson;language:ChineseMater
   <div className="crew-course-warmup-list">{lesson.examples.map(([text,pinyin],index)=>{
    const item=<div className="crew-course-warmup" key={index}>
     <div><strong lang="zh-CN">{text}</strong>{showPinyin&&<p lang="zh-Latn">{pinyin}</p>}{language!=="zh-CN"&&<p lang={language}>{copy.glosses[index]}</p>}</div>
-    <div className="actions"><button type="button" className="btn secondary small" disabled={playing} onClick={()=>void listen(text)}>{ui.play}</button><button type="button" className="btn secondary small" disabled={playing} onClick={()=>void listen(text,true)}>{ui.slow}</button><Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:text,language:"zh"}}>{ui.coach}</Link></div>
+    <div className="actions"><LessonSpeechButton active={activeId==="normal-"+index} label={ui.play+": "+text} stopLabel={ui.stop+": "+text} onClick={()=>void toggle("normal-"+index,text)}/><LessonSpeechButton active={activeId==="slow-"+index} label={ui.slow+": "+text} stopLabel={ui.stop+": "+ui.slow+" "+text} slowLabel={ui.slow} onClick={()=>void toggle("slow-"+index,text,true)}/><Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:text,language:"zh"}}>{ui.coach}</Link></div>
    </div>;
    return lesson.group==="reading"&&index>0?<details key={index}><summary>{ui.answer}</summary>{item}</details>:item;
   })}</div>
-  {playing&&<button type="button" className="btn secondary small" onClick={stop}>{ui.stop}</button>}
   {error&&<p role="status" className="meta">{ui.error}</p>}
   {ready&&<button type="button" className="btn primary crew-learning-full-cta" onClick={practice}>{target==="中文"?ui.practice:ui.switchPractice}</button>}
   {next&&<Link className="btn secondary crew-learning-full-cta" to={root+"/"+next.id}>{ui.next}: <span lang={language}>{chineseLessonCopy(next,language).title}</span> <Arrow/></Link>}

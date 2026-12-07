@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from "react";
+import {useEffect} from "react";
 import {Link,useNavigate,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -6,7 +6,9 @@ import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
 import {JAPANESE_LESSONS,type JapaneseLesson,type JapaneseGroup} from "./japaneseLessons.mjs";
 import {ManualStudyFilter,ManualStudyMark,ManualStudyStatus,useManualStudyMarks} from "./ManualStudyMarks";
-import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
+import {speakLearningText} from "./learningSpeech";
+import {useLessonPlayback} from "./useLessonPlayback";
+import {LessonSpeechButton} from "./LessonSpeechButton";
 import {queueReviewFocus} from "./learningReview";
 import "./learningFlow.css";
 
@@ -21,15 +23,7 @@ function localeKey(locale:string){return locale.startsWith("zh")?"zh":locale.sta
 function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
  const key=localeKey(locale),copy=words[key],navigate=useNavigate();
  const ready=useClientReady(),target=useTeacherStore(s=>s.targetLanguage);
- const [playing,setPlaying]=useState(false),[error,setError]=useState(false);
- const generation=useRef(0),owned=useRef(false);
- useEffect(()=>()=>{generation.current++;if(owned.current)stopLearningSpeech()},[]);
- async function listen(text:string){
-  const token=++generation.current;owned.current=true;setPlaying(true);setError(false);
-  try{await speakLearningText(text,"ja")}catch{if(generation.current===token)setError(true)}
-  finally{if(generation.current===token){owned.current=false;setPlaying(false)}}
- }
- function stop(){generation.current++;if(owned.current)stopLearningSpeech();owned.current=false;setPlaying(false)}
+ const {activeId,error,toggle}=useLessonPlayback(text=>speakLearningText(text,"ja"));
  function practice(){
   if(!ready)return;
   if(target!=="日文")useTeacherStore.getState().setTargetLanguage("日文");
@@ -37,21 +31,20 @@ function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
   navigate("/teacher/live?intent=review");
  }
  const next=JAPANESE_LESSONS[JAPANESE_LESSONS.indexOf(lesson)+1];
- const play=(text:string)=><button type="button" className="btn secondary small" disabled={playing} onClick={()=>void listen(text)}>{playing?copy.playing:copy.play}</button>;
+ const play=(id:string,text:string)=><LessonSpeechButton active={activeId===id} label={copy.play+": "+text} stopLabel={copy.stop+": "+text} onClick={()=>void toggle(id,text)}/>;
  return <article className="crew-course-briefing-card crew-topic-material">
   <p>{lesson.explanation[key]}</p>
   {lesson.kana&&<div className="crew-course-warmup-list">
-   {lesson.kana.split(" / ").map((row,index)=><div className="crew-course-warmup" key={index}><div lang="ja">{row.split(" ").map((kana,i)=><span key={i} style={{display:"inline-block",fontSize:"1.4rem",padding:"0.3em"}}>{kana}</span>)}</div>{play(row)}</div>)}
+   {lesson.kana.split(" / ").map((row,index)=><div className="crew-course-warmup crew-kana-playback-row" key={index}><div className="crew-kana-playback-text" lang="ja">{row.split(" ").map((kana,i)=><span key={i}>{kana}</span>)}</div>{play("kana-"+index,row)}</div>)}
   </div>}
   <h2>{lesson.group==="reading"?copy.passage:copy.examples}</h2>
   <div className="crew-course-warmup-list">{lesson.examples.map(([jp,zh,en],index)=>{
    const content=<div className="crew-course-warmup" key={jp}>
     <div><strong lang="ja">{jp}</strong>{key!=="ja"&&(lesson.group==="reading"&&index===0?<details><summary>{key==="zh"?"查看中文翻譯":"Show English translation"}</summary><p>{key==="zh"?zh:en}</p></details>:<p>{key==="zh"?zh:en}</p>)}</div>
-    <div className="actions">{!jp.includes("→")&&play(jp)}{!jp.includes("→")&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:jp,language:"ja"}}>{copy.read}</Link>}</div>
+    <div className="actions">{!jp.includes("→")&&play("example-"+index,jp)}{!jp.includes("→")&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:jp,language:"ja"}}>{copy.read}</Link>}</div>
    </div>;
    return lesson.group==="reading"&&index>0?<details key={jp}><summary>{copy.answer}</summary>{content}</details>:content;
   })}</div>
-  {playing&&<button className="btn secondary small" type="button" onClick={stop}>{copy.stop}</button>}
   {error&&<p role="status" className="meta">{copy.speakError}</p>}
   {ready&&<button type="button" className="btn primary crew-learning-full-cta" onClick={practice}>{target==="日文"?copy.teacher:copy.switchTarget}</button>}
   {next&&<Link className="btn secondary crew-learning-full-cta" to={root+"/"+next.id}>{copy.next}: {next.title[key]} <Arrow/></Link>}
