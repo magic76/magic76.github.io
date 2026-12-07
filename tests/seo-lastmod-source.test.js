@@ -24,7 +24,7 @@ test("product features landing uses bilingual public SEO and real product routes
  const {readFileSync}=require("node:fs");
  const pages=PUBLIC_HUB_PAGES.filter(page=>page.path==="/features");
  assert.deepEqual(pages.map(page=>canonicalUrl(page.locale,page.path)),["https://koolo.app/features/","https://koolo.app/en/features/"]);
- assert.match(seoLastmod("features"),/^\\d{4}-\\d{2}-\\d{2}$/);
+ assert.match(seoLastmod("features"),/^\d{4}-\d{2}-\d{2}$/);
  const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
  const app=readFileSync("web-spa/src/App.tsx","utf8");
  for(const route of ["/teacher/live","/teacher/pronunciation","/learn","/chat","/explore/translate","/games","/fortune","/research","/souls"]){
@@ -32,5 +32,5 @@ test("product features landing uses bilingual public SEO and real product routes
   assert.ok(app.includes('path="'+route+'"')||app.includes('path="'+route.slice(9)+'"'),"missing destination: "+route);
  }
  assert.ok(app.includes('path="/features"'));
- assert.doesNotMatch(page,/to:"\\/story"|to:"\\/usage"|to:"\\/lab\\//);
+ assert.doesNotMatch(page,/to:"\/story"|to:"\/usage"|to:"\/lab\//);
 });
