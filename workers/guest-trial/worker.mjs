@@ -1,9 +1,10 @@
 /** Build trigger 2026-10-30: verify separate crew-guest-trial TTS Worker deployment. */
 /** Public five-minute Guest Trial Worker. Legacy private QA endpoint retired. */
-import {onRequestGet,onRequestPost,selectGuestGeminiKey,verifyCaptcha} from "../../functions/api/guest/token.js";
+import {onRequestGet,onRequestPost,selectGuestGeminiKey,verifyCaptcha,fingerprint,mintToken,mintTeacherAuxiliary,guestVoiceTools,GUEST_AUXILIARY_TOOLS} from "../../functions/api/guest/token.js";
 import {onTextRequest,issueDiscussionTextSession} from "./text-chat.mjs";
 import {pollVideoTtsQueue,videoTtsResult} from "./video-tts.mjs";
 import {adminFreeSocket} from "../../server/koolo-admin-metered-voice.mjs";
+import {publicFreeVoiceSocket} from "../../server/koolo-free-voice-grant.mjs";
 const ORIGIN="https://www.3sssi.com", NEW_ORIGIN="https://koolo.app", HOSTS=new Set(["crew-guest-trial.shanliyoung.workers.dev","p.koolo.app"]), PATH="/api/guest/token", TEXT_PATH="/api/guest/text", DISCUSSION_PATH="/api/guest/discussion";
 function response(body,status=200,origin){
  const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
@@ -14,6 +15,10 @@ export default {
  async fetch(request,env,ctx){
   const url=new URL(request.url);
   if(url.protocol!=="https:"||!HOSTS.has(url.hostname))return response({error:"Not found"},404);
+  if(url.pathname==="/api/guest/voice-relay"){
+   return publicFreeVoiceSocket({request,env:{...env,GUEST_TURNSTILE_SECRET:env.GUEST_TURNSTILE_SECRET||env.TURNSTILE_SECRET_KEY},ctx,
+    deps:{fingerprint,selectGuestGeminiKey,mintToken,mintTeacherAuxiliary,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS}});
+  }
   // Separate admin-only upgrade; ordinary guest tickets cannot authorize it.
   if(url.pathname==="/api/guest/metered"){
    return adminFreeSocket({request,env:{...env,GUEST_TURNSTILE_SECRET:env.GUEST_TURNSTILE_SECRET||env.TURNSTILE_SECRET_KEY},ctx});
