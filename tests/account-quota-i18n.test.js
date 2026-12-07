@@ -8,7 +8,9 @@ test("account no longer advertises standalone text quota on a cold direct visit"
  assert.match(app,/const AccountPage=lazy\(\(\)=>withNamespace\("voice",import\("\.\/pages\/AccountPage"\)\)/);
  assert.match(account,/useTranslation\(\["common","voice"\]\)/);
  assert.doesNotMatch(account,/textTrial|textChat\.ui\.freePractice|textChat\.ui\.freeDaily/);
- assert.match(account,/auth\.trialCount/);
+ assert.doesNotMatch(account,/auth\.trialCount|state\.trial/);
+ assert.match(account,/formatVoiceTime\(state\.freeVoiceTime\.availableSeconds\)/);
+ assert.doesNotMatch(read("web-spa/src/pages/MyAccountGroups.tsx"),/session\.trial|guestTrial\.memberRemaining/);
 });
 
 test("every configured UI locale supplies account text quota labels and count placeholders",()=>{

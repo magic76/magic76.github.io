@@ -56,7 +56,9 @@ test("voice access uses account quota, rejects exhausted grants and preserves on
  assert.equal(resolve({...config,signinRequired:true},undefined,true).phase,"login");
  assert.equal(resolve({...config,signinRequired:true},undefined,true).remaining,null);
  assert.deepEqual(resolve(config,member({used:1,limit:5}),true),{member:true,remaining:4,limit:5,resumeUntil:0,phase:"ready"});
- assert.deepEqual(resolve(config,member(undefined),true),{member:true,remaining:null,limit:null,resumeUntil:0,phase:"ready"});
+ assert.deepEqual(resolve(config,member(undefined),true),{member:true,remaining:null,limit:null,resumeUntil:0,phase:"unavailable"},"retired account count cannot silently authorize a legacy grant");
+ assert.equal(resolve(config,member({used:-1,limit:5}),true).phase,"unavailable");
+ assert.equal(resolve(config,member({used:1.5,limit:5}),true).phase,"unavailable");
  assert.equal(resolve(config,member({used:5,limit:5,resumeUntil:2000}),true).phase,"ready");
  assert.equal(resolve(config,member({used:5,limit:5,resumeUntil:2000}),false).phase,"exhausted");
  assert.equal(resolve(config,member({used:6,limit:5}),true).phase,"exhausted");

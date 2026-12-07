@@ -1,10 +1,6 @@
-import {readVoiceWindow,resumableUntil} from "./voice-trial-window.mjs";
-import {FREE_VOICE_TIME_PUBLIC,freeVoiceRolloutBalance} from "./free-voice-meter.mjs";
+import {freeVoiceRolloutBalance} from "./free-voice-meter.mjs";
 /** Minimal server-side OAuth for Cloudflare Pages. Provider tokens are never stored. */
 const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",OAUTH="__Host-crew_oauth",SESSION="__Host-crew_session";
-const MEMBER_TRIAL_LIMIT=5;
-const TAIPEI_OFFSET_SECONDS=8*3600;
-const taipeiDayStart=now=>Math.floor((now+TAIPEI_OFFSET_SECONDS)/86400)*86400-TAIPEI_OFFSET_SECONDS;
 const TTL=30*86400,PROVIDERS=["google","github"],COOKIE="Path=/; Secure; HttpOnly; SameSite=Lax";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const go=(url,cookie)=>{const h=new Headers({"Location":url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});if(cookie)h.append("Set-Cookie",cookie);return new Response(null,{status:302,headers:h})};
@@ -157,7 +153,7 @@ export async function callbackHandler({request,env},provider){
   return new Response(null,{status:302,headers:h});
  }catch{return failStage(bounce,provider,stage)}
 }
-export async function sessionInfo({request,env,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
+export async function sessionInfo({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);
  const providers={google:Boolean(creds(env,"google")),github:Boolean(creds(env,"github"))};
  if(!env?.CREW_AUTH_DB||(!providers.google&&!providers.github))return json({enabled:false,providers:{google:false,github:false},user:null});
@@ -168,18 +164,6 @@ export async function sessionInfo({request,env,publicEnabled=FREE_VOICE_TIME_PUB
     .bind(await hash(token),Math.floor(Date.now()/1000)).first();
    if(row&&typeof row.id==="string"&&typeof row.name==="string")user={id:row.id,name:row.name,provider:row.provider};
   }catch{return json({enabled:false,providers:{google:false,github:false},user:null},503)}
- }
- let trial=null;
- if(user){
-  try{
-   const usage=await env.CREW_AUTH_DB.prepare("SELECT used,updated_at FROM crew_guest_usage WHERE user_id=?").bind(user.id).first();
-   const updatedAt=Number(usage?.updated_at);
-   const currentDay=Number.isFinite(updatedAt)&&updatedAt>=taipeiDayStart(Math.floor(Date.now()/1000));
-   trial={used:currentDay?Math.max(0,Math.min(MEMBER_TRIAL_LIMIT,Number(usage?.used)||0)):0,
-    limit:MEMBER_TRIAL_LIMIT,
-    ...(currentDay&&Number(usage?.used)>0?{lastUsedAt:updatedAt}:{})};
-  }catch{/* Phase 3 migration is optional until rollout; never break existing login. */}
-  if(trial)try{const resumeUntil=resumableUntil(await readVoiceWindow(env.CREW_AUTH_DB,"member:"+user.id));if(resumeUntil)trial.resumeUntil=resumeUntil}catch{/* Worker may not be deployed yet. */}
  }
  let textTrial=null;
  if(user){
@@ -193,11 +177,11 @@ export async function sessionInfo({request,env,publicEnabled=FREE_VOICE_TIME_PUB
   }catch{/* No quota schema yet; do not invent a balance. */}
  }
  let freeVoiceTime=null;
- if(publicEnabled&&user){
+ if(user){
   const value=await freeVoiceRolloutBalance({db:env.CREW_AUTH_DB,identity:"member:"+user.id});
   if(value.status==="ready")freeVoiceTime=value;
  }
- return json({enabled:true,providers,user,...(trial?{trial}:{}),...(textTrial?{textTrial}:{}),...(freeVoiceTime?{freeVoiceTime}:{})});
+ return json({enabled:true,providers,user,...(textTrial?{textTrial}:{}),...(freeVoiceTime?{freeVoiceTime}:{})});
 }
 export async function logout({request,env}){
  if(!validHost(request))return json({error:"Not found"},404);
