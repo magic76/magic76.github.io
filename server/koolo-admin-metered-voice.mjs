@@ -10,9 +10,9 @@ const HOST="https://koolo.app";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff"}});
 const signer=adminMeterSigner;
 const mint=(key,now,deadline)=>mintToken(key,now,false,false,undefined,false,deadline);
-const paidKey=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15?env.KOOLO_PAID_GEMINI_KEY.trim():null;
+export const paidKey=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15?env.KOOLO_PAID_GEMINI_KEY.trim():null;
 const limit=(request,cap)=>{const value=new URL(request.url).searchParams.get("seconds");if(value===null)return cap;return /^\d{1,3}$/.test(value)&&Number(value)>=5&&Number(value)<=cap?Number(value):null};
-async function paidBalance(db,userId){
+export async function paidBalance(db,userId){
  const row=await db.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id=?").bind(userId).first();
  return {availableSeconds:row?.available_seconds??0,reservedSeconds:row?.reserved_seconds??0};
 }
