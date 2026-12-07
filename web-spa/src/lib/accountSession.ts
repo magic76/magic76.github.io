@@ -1,6 +1,7 @@
 /** Shared same-tab display-only account snapshot. Never cache signed tickets or grants. */
 type User={id:string;name:string;provider:"google"|"github"};
-export type AccountSession={enabled:boolean;providers:{google:boolean;github:boolean};user:User|null;trial?:{used:number;limit:number;lastUsedAt?:number;resumeUntil?:number};textTrial?:{used:number;limit:number}};
+export type FreeVoiceTime={status:"ready";day:string;dailySeconds:number;usedSeconds:number;reservedSeconds:number;availableSeconds:number};
+export type AccountSession={enabled:boolean;providers:{google:boolean;github:boolean};user:User|null;trial?:{used:number;limit:number;lastUsedAt?:number;resumeUntil?:number};textTrial?:{used:number;limit:number};freeVoiceTime?:FreeVoiceTime};
 const TTL=15_000,DAY=86400000,OFFSET=8*3600000;
 const day=(now:number)=>Math.floor((now+OFFSET)/DAY);
 let cached:{value:AccountSession;at:number}|null=null;
