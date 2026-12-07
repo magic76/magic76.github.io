@@ -9,7 +9,7 @@ test("account no longer advertises standalone text quota on a cold direct visit"
  assert.match(account,/useTranslation\(\["common","voice"\]\)/);
  assert.doesNotMatch(account,/textTrial|textChat\.ui\.freePractice|textChat\.ui\.freeDaily/);
  assert.doesNotMatch(account,/auth\.trialCount|state\.trial/);
- assert.match(account,/formatVoiceTime\(state\.freeVoiceTime\.availableSeconds\)/);
+ assert.doesNotMatch(account,/freeVoiceTime|guestTrial\.dailyReset/);
  assert.doesNotMatch(read("web-spa/src/pages/MyAccountGroups.tsx"),/session\.trial|guestTrial\.memberRemaining/);
 });
 

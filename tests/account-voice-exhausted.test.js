@@ -2,21 +2,21 @@ const test=require("node:test"),assert=require("node:assert/strict"),fs=require(
 const root=path.join(__dirname,"..");
 const read=file=>fs.readFileSync(path.join(root,file),"utf8");
 
-test("account ready allowance at 0:00 shows exhaustion and Gemini setup, not a start button",()=>{
+test("account identity and wallet do not advertise daily free voice time",()=>{
  const account=read("web-spa/src/pages/AccountPage.tsx");
- assert.match(account,/state\.freeVoiceTime\?\.status==="ready"/);
- assert.match(account,/state\.freeVoiceTime\.availableSeconds===0\s*\?<p role="status">\{t\("guestTrial\.voiceExhausted"\)\}<\/p>\s*:<p role="status">/);
- assert.match(account,/state\.freeVoiceTime\.availableSeconds===0\s*\?<Link className="btn secondary small" to="\/account#settings-gemini">\{t\("auth\.byokSetup"\)\}<\/Link>/);
- assert.match(account,/:state\.freeVoiceTime\.availableSeconds>0&&<Link className="btn secondary small" to="\/learn">\{t\("guestTrial\.start"\)\}<\/Link>/);
- assert.match(account,/<p>\{t\("guestTrial\.dailyReset"\)\}<\/p>/);
- assert.equal((account.match(/guestTrial\.dailyReset/g)||[]).length,1);
- assert.match(account,/useTranslation\(\["common","voice"\]\)/);
-});
-
-test("account ready allowance above zero retains remaining time and /learn entry",()=>{
- const account=read("web-spa/src/pages/AccountPage.tsx");
- assert.match(account,/:<p role="status">\{t\("guestTrial\.timeLeft"\)\} · \{formatVoiceTime\(state\.freeVoiceTime\.availableSeconds\)\} \/ \{formatVoiceTime\(state\.freeVoiceTime\.dailySeconds\)\}<\/p>/);
- assert.match(account,/state\.freeVoiceTime\.availableSeconds>0&&<Link className="btn secondary small" to="\/learn">\{t\("guestTrial\.start"\)\}<\/Link>/);
+ const my=read("web-spa/src/pages/MyAccountGroups.tsx");
+ const wallet=read("web-spa/src/pages/VoiceCreditsPage.tsx");
+ for(const source of [account,my,wallet])assert.doesNotMatch(source,/freeVoiceTime|useGuestTrialQuota|guestTrial\.(?:dailyTime|dailyReset|voiceExhausted|timeLeft)/);
+ assert.match(my,/fetch\("\/api\/voice\/credits",\{credentials:"same-origin",cache:"no-store",signal:request.signal\}\)/);
+ assert.match(my,/if\(!owner\)\{setBalance\(null\);return\}/);
+ assert.match(my,/data.unit!=="seconds"\|\|typeof seconds!=="number"\|\|!Number.isSafeInteger\(seconds\)\|\|seconds<0/);
+ assert.match(my,/if\(valid\(\)\)setBalance\(\{owner,seconds:null\}\)/);
+ assert.match(my,/balance\?\.owner===session.user.id\?balance:null/);
+ assert.match(my,/creditSeconds!==null\?formatVoiceTime\(creditSeconds\):null/);
+ assert.equal((my.match(/to="\/me\/voice-credits"/g)||[]).length,1);
+ assert.match(my,/to="\/account#settings-gemini"/);
+ assert.match(account,/signOut/);
+ assert.match(wallet,/wallet.availableSeconds/);
 });
 
 test("account exhaustion matches home wording in all twelve supported locales",()=>{

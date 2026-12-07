@@ -1,8 +1,6 @@
 import {AccountListLoading} from "../components/AccountListLoading";
 import {lazy,Suspense,useEffect,useState} from "react";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
-import {formatVoiceTime} from "../lib/guestTrial";
-import {useGuestTrialQuota} from "../lib/useGuestTrialQuota";
 const MeteredVoiceAcceptance=lazy(()=>import("./MeteredVoiceAcceptance").then(m=>({default:m.MeteredVoiceAcceptance})));
 const VoiceContinuationLab=lazy(()=>import("./VoiceContinuationLab").then(m=>({default:m.VoiceContinuationLab})));
 import {Link} from "react-router-dom";
@@ -29,7 +27,6 @@ export function VoiceCreditsPage(){
  useEffect(()=>{let active=true;void fetchAdminDisplayAccess().then(allowed=>{if(active)setAdmin(allowed)});return()=>{active=false}},[]);
  const [revision,setRevision]=useState(0);
  const [showMeter,setShowMeter]=useState(false);
- const quota=useGuestTrialQuota(false);
  const refreshWallet=()=>setRevision(n=>n+1);
  const[wallet,setWallet]=useState<CreditWallet|null>(null);
  const offerRef=useCommerceOffer(admin&&state==="ready"&&wallet!==null,"voice_admin","/api/voice/checkout");
@@ -55,14 +52,10 @@ export function VoiceCreditsPage(){
    <h1>{copy("語音額度","Voice credits")}</h1>
    <p>{copy("購買的語音時間會綁定你的 Koolo 帳號，可以在不同裝置接續使用。","Purchased voice time belongs to your Koolo account and follow you across devices.")}</p>
   </header>
-  {quota.meteredVoice&&<section className="panel section koolo-credits-summary" aria-label={copy("今日免費語音","Today's free voice time")}>
-   <div className="koolo-credits-balance"><span>{copy("今日免費剩餘","Free time today")}</span><strong>{quota.remaining!==null?formatVoiceTime(quota.remaining):"—"} <small>/ {quota.limit!==null?formatVoiceTime(quota.limit):"—"}</small></strong></div>
-   <p>{copy("台灣時間每日 00:00 重置。","Resets daily at 00:00 Taipei time.")}</p>
-  </section>}
   {state==="loading"&&<AccountListLoading label={copy("正在讀取語音額度…","Loading voice credits…")}/>}
   {state==="login"&&<section className="panel section koolo-credits-message">
    <h2>{copy("登入後才能查看額度","Sign in to view credits")}</h2>
-   <p>{copy("語音額度與帳號綁定。免費語音體驗不受影響。","Voice credits belong to your account. Free voice trials are unaffected.")}</p>
+   <p>{copy("語音額度與帳號綁定。","Voice credits belong to your account.")}</p>
    <Link className="btn" to="/account">{copy("前往登入","Sign in")}</Link>
   </section>}
   {(state==="unavailable"||state==="error")&&<section className="panel section koolo-credits-message" role="alert">
@@ -71,7 +64,7 @@ export function VoiceCreditsPage(){
   </section>}
   {state==="ready"&&wallet&&<>
    <section className="panel section koolo-credits-summary" aria-label={copy("語音額度摘要","Voice credit summary")}>
-    <div className="koolo-credits-balance"><span>{copy("可用語音額度","Available voice time")}</span>
+    <div className="koolo-credits-balance"><span>{copy("可用預付語音額度","Available prepaid voice time")}</span>
      <strong><span>{minutes(wallet.availableSeconds)}</span> <small>{copy("分","min")}</small> <span>{String(wallet.availableSeconds%60).padStart(2,"0")}</span> <small>{copy("秒","sec")}</small></strong>
     </div>
     <div className="koolo-credits-reserved">{copy("通話中預留","Reserved for calls")}：{clock(wallet.reservedSeconds)}</div>

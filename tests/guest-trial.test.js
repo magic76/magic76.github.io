@@ -752,8 +752,8 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  assert.match(starter,/phase==="exhausted"/);
  assert.match(starter,/phase==="login"/);
  assert.doesNotMatch(account,/state\.trial|auth\.trialCount/);
- assert.match(account,/state\.freeVoiceTime\.availableSeconds===0\s*\?<p role="status">\{t\("guestTrial\.voiceExhausted"\)\}/);
- assert.match(account,/state\.freeVoiceTime\.availableSeconds===0\s*\?<Link[^>]*to="\/account#settings-gemini"[^>]*>\{t\("auth\.byokSetup"\)\}<\/Link>\s*:state\.freeVoiceTime\.availableSeconds>0&&<Link[^>]*to="\/learn"/);
+ assert.doesNotMatch(account,/freeVoiceTime|guestTrial\.dailyReset/);
+ assert.match(starter,/setPhase\("exhausted"\)/);
 });
 
 
