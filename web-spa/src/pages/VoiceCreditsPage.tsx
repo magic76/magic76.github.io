@@ -51,7 +51,7 @@ export function VoiceCreditsPage(){
   <Link className="text-button" to="/me">‹ {copy("返回我的 Koolo","Back to My Koolo")}</Link>
   <header className="hero"><span className="kicker">KOOLO VOICE</span>
    <h1>{copy("語音額度","Voice credits")}</h1>
-   <p>{copy("未來購買的語音時間將綁定你的 Koolo 帳號，可以在不同裝置接續使用。","Purchased voice time will belong to your Koolo account and follow you across devices.")}</p>
+   <p>{copy("購買的語音時間會綁定你的 Koolo 帳號，可以在不同裝置接續使用。","Purchased voice time belongs to your Koolo account and follow you across devices.")}</p>
   </header>
   {quota.meteredVoice&&<section className="panel section koolo-credits-summary" aria-label={copy("今日免費語音","Today's free voice time")}>
    <div className="koolo-credits-balance"><span>{copy("今日免費剩餘","Free time today")}</span><strong>{quota.remaining!==null?formatVoiceTime(quota.remaining):"—"} <small>/ {quota.limit!==null?formatVoiceTime(quota.limit):"—"}</small></strong></div>
@@ -81,9 +81,9 @@ export function VoiceCreditsPage(){
      <span className="koolo-credits-purchase-status">{copy("驗收開放","Acceptance available")}</span>
     </div>
     <div className="koolo-credits-purchase-offer"><strong>{copy("5 分鐘","5 minutes")}</strong><strong>NT$10</strong></div>
-    <p>{copy("管理員驗收商品，付款成功通知確認後增加 300 秒語音額度，綁定目前帳號。正式商品為 NT$99／50 分鐘。","Administrator test pack: 300 seconds to this account after payment. Planned public pack: NT$99 / 50 minutes.")}</p>
+    <p>{copy("管理員驗收商品，付款成功通知確認後增加 300 秒語音額度，綁定目前帳號。未來正式商品為 NT$99／50 分鐘。","Administrator test pack: 300 seconds to this account after payment. Planned public pack: NT$99 / 50 minutes.")}</p>
     <a className="btn" href="/api/voice/checkout">{copy("驗收購買 NT$10","Test purchase NT$10")}</a>
-    <p className="koolo-credits-disabled" >{copy("真實付款，請先核對付款狀態再重試。入帳後可在下方正式語音秒數驗收選擇購買時間。","Real payment. Check the payment status before retrying. After crediting, choose purchased time in the real metering acceptance below.")}</p>
+    <p className="koolo-credits-disabled">{copy("真實付款，請先核對付款狀態再重試。入帳後可在下方正式語音秒數驗收選擇購買時間。","Real payment. Check the payment status before retrying. After crediting, choose purchased time in the real metering acceptance below.")}</p>
    </section>}
    <section className="section koolo-credits-history">
     <h2>{copy("額度紀錄","Credit history")}</h2>

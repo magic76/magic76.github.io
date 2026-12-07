@@ -4,6 +4,9 @@ import {DatabaseSync} from "node:sqlite";
 import {createCipheriv,createDecipheriv,createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {newebpayConfig} from "../server/koolo-newebpay-payment.mjs";
+import {voiceAcceptancePage,voiceAcceptancePost,voiceAcceptanceNotify,voiceAcceptanceReturn} from "../server/koolo-voice-payment-acceptance.mjs";
+import {bookAcceptanceNotify} from "../server/koolo-book-acceptance.mjs";
+import {reserveVoiceSession,activateVoiceSession,settleVoiceSession} from "../server/koolo-voice-sessions.mjs";
 import {productOrderNo,productOrderId,createProductOrder,settleProductReceipt,VOICE_ACCEPTANCE_PACK} from "../server/koolo-newebpay-orders.mjs";
 
 const load=name=>readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8");
@@ -24,7 +27,7 @@ function setup(){
  sql.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY); INSERT INTO crew_auth_users VALUES ('u1'),('u2')");
  sql.exec(load("0006_fortune_paid_reports.sql"));sql.exec(load("0008_voice_credit_wallet.sql"));
  sql.exec(load("0092_unify_billing_orders.sql"));sql.exec(load("0007_fortune_report_immutable_trigger.sql"));
- const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}}},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(stmts){sql.exec("BEGIN");try{const result=stmts.map(s=>s.execute());sql.exec("COMMIT");return result}catch(e){sql.exec("ROLLBACK");throw e}}};
+ const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){return {meta:{changes:Number(sql.prepare(query).run(...args).changes)}}},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(stmts){sql.exec("BEGIN");try{const result=stmts.map(s=>s.execute());sql.exec("COMMIT");return result}catch(e){sql.exec("ROLLBACK");throw e}}};
  const create=(opts={})=>createProductOrder({db,config,userId:"u1",id,product:book,timestamp:1000,...opts});
  const settle=(fields=receipt(),opts={})=>settleProductReceipt({db,config,fields,timestamp:1100,...opts});
  const row=key=>sql.prepare("SELECT * FROM koolo_billing_orders WHERE id=?").get(key||id);
@@ -135,5 +138,65 @@ test("admin voice order without the merchant checkout marker cannot grant credit
   f.sql.exec("DELETE FROM koolo_billing_events WHERE event_type='checkout_created'");
   assert.equal((await f.settle(receipt(id,{Amt:10}),{expectedProductId:VOICE_ACCEPTANCE_PACK.id})).status,"invalid");
   assert.equal(f.row().status,"pending");assert.equal(f.count("koolo_voice_credit_ledger"),0);
+ }finally{f.sql.close()}
+});
+
+test("admin voice payment route validates session, origin, configuration, fixed price, signed notify and paid time settlement",async()=>{
+ const f=setup();
+ try{
+  const cookie="c".repeat(43),otherCookie="d".repeat(43),now=Math.floor(Date.now()/1000),HOST="https://koolo.app";
+  f.sql.exec("CREATE TABLE crew_auth_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER)");
+  for(const [token,user] of [[cookie,"u1"],[otherCookie,"u2"]])f.sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?)").run(createHash("sha256").update(token).digest("hex"),user,now+3600);
+  f.sql.exec(load("0096_voice_sessions.sql"));
+  const env={CREW_AUTH_DB:f.db,NEWEBPAY_MERCHANT_ID:config.merchant,NEWEBPAY_HASH_KEY:config.key,NEWEBPAY_HASH_IV:config.iv,NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true",KOOLO_PAID_GEMINI_KEY:"offline-fixture-paid-key"};
+  const ctx=(method="GET",body,opts={})=>({request:new Request(HOST+"/api/voice/checkout",{method,headers:{Cookie:"__Host-crew_session="+(opts.cookie??cookie),Origin:opts.origin??HOST},...(body?{body:new URLSearchParams(body)}:{})}),env:{...env,...opts.env},verifyAdmin:async()=>opts.admin!==false});
+  const create=opts=>voiceAcceptancePost(ctx("POST",{confirm:"yes",amount:"1",creditSeconds:"99999",productId:"voice-50min-v1",userId:"u2"},opts));
+  const notice=(fields,path="/api/voice/newebpay-notify")=>({request:new Request(HOST+path,{method:"POST",body:new URLSearchParams(fields)}),env});
+  assert.equal((await voiceAcceptancePage(ctx("GET",undefined,{admin:false}))).status,404);
+  assert.equal((await create({cookie:""})).status,401);
+  assert.equal((await create({cookie:otherCookie,admin:false})).status,404);
+  assert.equal((await create({origin:"https://other.invalid"})).status,403);
+  assert.equal((await voiceAcceptancePost(ctx("POST",{confirm:"no"}))).status,400);
+  assert.equal((await create({env:{NEWEBPAY_ENABLED:"false"}})).status,503);
+  assert.equal((await create({env:{KOOLO_PAID_GEMINI_KEY:undefined}})).status,503);
+  assert.equal(f.count("koolo_billing_orders"),0);
+  const page=await voiceAcceptancePage(ctx());
+  assert.equal(page.status,200);assert.match(await page.text(),/建立驗收訂單/);
+  const response=await create();
+  assert.equal(response.status,201);assert.match(response.headers.get("cache-control"),/no-store/);
+  const html=await response.text();assert.match(html,/https:\/\/core\.newebpay\.com\/MPG\/mpg_gateway/);
+  const encrypted=html.match(/name="TradeInfo" value="([a-f0-9]+)"/)?.[1];assert.ok(encrypted);
+  const decipher=createDecipheriv("aes-256-cbc",config.key,config.iv);
+  const fields=new URLSearchParams(decipher.update(encrypted,"hex","utf8")+decipher.final("utf8"));
+  const orderId=productOrderId(fields.get("MerchantOrderNo"));assert.ok(orderId);
+  assert.equal(fields.get("Amt"),"10");assert.equal(fields.get("NotifyURL"),HOST+"/api/voice/newebpay-notify");
+  assert.equal(fields.get("ReturnURL"),HOST+"/api/voice/newebpay-return");
+  assert.equal(fields.get("ClientBackURL"),HOST+"/api/voice/checkout");
+  assert.equal(f.row(orderId).user_id,"u1");assert.equal(f.row(orderId).credit_seconds,300);
+  assert.equal(f.row(orderId).product_id,VOICE_ACCEPTANCE_PACK.id);
+  assert.notEqual((await create()).status,201);
+  assert.match(await (await voiceAcceptancePage(ctx())).text(),/已有待核對訂單/);
+  assert.doesNotMatch(await (await voiceAcceptancePage(ctx("GET",undefined,{cookie:otherCookie}))).text(),new RegExp(productOrderNo(orderId)));
+  const signed=receipt(orderId,{Amt:10});
+  const returned=await voiceAcceptanceReturn(notice(signed,"/api/voice/newebpay-return"));
+  assert.equal(returned.status,303);assert.equal(returned.headers.get("location"),"/api/voice/checkout");
+  assert.equal(f.row(orderId).status,"pending");assert.equal(f.count("koolo_voice_wallets"),0);
+  assert.equal((await bookAcceptanceNotify(notice(signed,"/api/fortune/newebpay/product-notify"))).status,422);
+  assert.equal((await voiceAcceptanceNotify(notice({...signed,TradeSha:"0".repeat(64)}))).status,422);
+  assert.equal((await voiceAcceptanceNotify(notice(receipt(orderId,{Amt:9})))).status,422);
+  const settled=await Promise.all([voiceAcceptanceNotify(notice(signed)),voiceAcceptanceNotify(notice(signed))]);
+  for(const res of settled){assert.equal(res.status,200);assert.equal(await res.text(),"OK")}
+  assert.equal(f.row(orderId).status,"paid");assert.equal(f.count("koolo_voice_credit_ledger"),1);
+  const wallet=()=>f.sql.prepare("SELECT available_seconds,reserved_seconds FROM koolo_voice_wallets WHERE user_id='u1'").get();
+  assert.equal(wallet().available_seconds,300);assert.equal(wallet().reserved_seconds,0);
+  assert.match(await (await voiceAcceptancePage(ctx())).text(),/已入帳 300 秒/);
+  const timestamp=Date.now();
+  assert.equal((await reserveVoiceSession({db:f.db,userId:"u2",maxSeconds:30,timestamp})).status,"insufficient_or_busy");
+  const lease=await reserveVoiceSession({db:f.db,userId:"u1",maxSeconds:30,timestamp});
+  assert.equal(lease.status,"reserved");assert.equal(wallet().available_seconds,270);assert.equal(wallet().reserved_seconds,30);
+  assert.equal((await activateVoiceSession({db:f.db,userId:"u1",id:lease.session.id,timestamp:timestamp+1000})).status,"active");
+  assert.equal((await settleVoiceSession({db:f.db,userId:"u1",id:lease.session.id,reason:"closed",timestamp:timestamp+21000})).status,"settled");
+  assert.equal(wallet().available_seconds,280);assert.equal(wallet().reserved_seconds,0);
+  assert.equal((await voiceAcceptanceNotify(notice(signed))).status,200);assert.equal(wallet().available_seconds,280);
  }finally{f.sql.close()}
 });
