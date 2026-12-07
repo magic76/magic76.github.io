@@ -68,7 +68,7 @@ const PAGES = [
       },
       {
         "title": "開始免費體驗",
-        "body": "先與 AI 朋友免費文字聊天，也可以試用語音口說練習；不必先申請 API Key。"
+        "body": "直接與 AI 朋友或老師練習即時語音；免費試用資格與額度以網站顯示為準，不必先申請 API Key。"
       },
       {
         "title": "直接在瀏覽器體驗",
@@ -78,7 +78,7 @@ const PAGES = [
     "faq": [
       {
         "q": "使用 Koolo 需要先建立帳號嗎？",
-        "a": "可以直接開始免費文字聊天及語音試用，不需要自行申請 API Key；部分進階功能可能需要額外設定。"
+        "a": "符合免費試用資格時，可以直接體驗即時語音，不必自行申請 API Key；其他用量與設定以網站顯示為準。"
       },
       {
         "q": "Gemini API Key 是免費的嗎？",
@@ -403,7 +403,7 @@ const EN_PAGES = [
       },
       {
         "title": "Start with a free trial",
-        "body": "Start a free text chat with an AI friend or try speaking practice. No API key is needed to get started."
+        "body": "Practice real-time voice conversations with an AI friend or tutor. Check current trial eligibility and allowance; no personal API key is needed for an eligible trial."
       },
       {
         "title": "Explore in your browser",
@@ -413,7 +413,7 @@ const EN_PAGES = [
     "faq": [
       {
         "q": "Do I need to sign up for a Koolo account?",
-        "a": "You can start a free text chat or try a voice session without bringing your own API key. Some advanced features may require additional setup."
+        "a": "Eligible users can try real-time voice without bringing a personal API key. Check the product for current allowances and sign-in options."
       },
       {
         "q": "Can I get a Gemini API key for free?",
@@ -686,7 +686,7 @@ function pageUrl(slug,locale){return canonicalUrl(locale==="zh"?"zh-TW":locale,"
 function jsonScript(data){return JSON.stringify(data).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026")}
 
 function jsonld(p,locale){const url=pageUrl(p.slug,locale),home=pageUrl("",locale),name=p.slug==="teacher"?"Koolo Teacher":p.slug==="story"?"Koolo Story":p.slug==="fortune"?"Koolo Fortune":p.slug==="research"?"Koolo Research":"Koolo";const data=[
-{"@type":"WebSite","@id":ORIGIN+"/#website","url":ORIGIN+"/","name":"Koolo","inLanguage":["zh-Hant","en"]},
+{"@type":"WebSite","@id":ORIGIN+"/#website","url":ORIGIN+"/","name":"Koolo",...(!p.slug?{alternateName:["酷囉","Koolo 酷囉"]}:{}),"inLanguage":["zh-Hant","en"]},
 {"@type":p.slug==="research"?"CollectionPage":"WebPage","@id":url+"#webpage","url":url,"name":p.title,"description":p.description,"inLanguage":locale==="en"?"en":"zh-Hant","isPartOf":{"@id":ORIGIN+"/#website"}},
 ];if(p.slug){data.push({"@type":"BreadcrumbList","@id":url+"#breadcrumbs","itemListElement":[{"@type":"ListItem","position":1,"name":locale==="en"?"Home":"首頁","item":home},{"@type":"ListItem","position":2,"name":name,"item":url}]});}
 if(["teacher","story","fortune"].includes(p.slug)){data.push({"@type":"SoftwareApplication","@id":ORIGIN+"/#app-"+p.slug,"name":name,"applicationCategory":p.slug==="teacher"?"EducationalApplication":p.slug==="story"?"EntertainmentApplication":"LifestyleApplication","operatingSystem":"Web","url":ORIGIN+"/crew-app/#/"+p.slug,"description":p.description});}

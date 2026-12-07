@@ -112,3 +112,14 @@ test("marketing translations cover every supported locale with complete copy and
  assert.match(page,/translations\[locale\]/);
  assert.match(page,/lang=\{lang\}/);
 });
+
+ test("public feature metadata and visible heading describe multi-AI voice interaction",async()=>{
+ const {PUBLIC_HUB_PAGES}=await import("../scripts/seo-publication.mjs");
+ const page=require("node:fs").readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
+ const zh=PUBLIC_HUB_PAGES.find(entry=>entry.path==="/features"&&entry.locale==="zh-TW");
+ const en=PUBLIC_HUB_PAGES.find(entry=>entry.path==="/features"&&entry.locale==="en");
+ assert.match(zh.description,/雙 AI 角色語音討論/);
+ assert.match(en.description,/two-character AI voice discussion/);
+ assert.match(page,/多 AI 即時語音討論/);
+ assert.match(page,/Real-time multi-AI voice discussions/);
+ });

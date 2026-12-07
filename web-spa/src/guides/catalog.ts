@@ -4,7 +4,10 @@ export const guideSlugs=[
  "ai-conversation-partner",
  "travel-english-dialogues",
  "english-pronunciation",
- "gemini-key-for-ai-practice"
+ "gemini-key-for-ai-practice",
+ "ai-reading-aloud",
+ "japanese-learning",
+ "english-prefix-re"
 ] as const;
 export type GuideSlug=typeof guideSlugs[number];
 export type GuideLocale="zh"|"en";
@@ -172,17 +175,17 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
    title:"Gemini API Key 申請與設定教學｜AI 語音聊天、英文口說｜Koolo",
    description:"用 Google AI Studio 建立 Gemini API Key，在 Koolo 設定自己的 Key 練英文、語音聊天。了解免費額度、計費、驗證失敗與麥克風問題。",
    label:"GEMINI API KEY 設定",headline:"Gemini API Key 怎麼申請？AI 語音聊天與英文口說設定",
-   intro:"想用自己的 Gemini API Key 在瀏覽器和 AI 說話？Koolo 提供 AI 老師與朋友的即時語音練習，也提供每日免費文字與語音額度，第一次使用不必先申請 Key。需要更多用量時，可選擇自備 Key（BYOK）；Google 的免費額度、模型權限與計費條件另計。",
+   intro:"想用自己的 Gemini API Key 在瀏覽器和 AI 說話？Koolo 提供 AI 老師與朋友的即時語音練習，也提供符合資格時可用的免費語音額度，第一次使用不必先申請 Key。需要更多用量時，可選擇自備 Key（BYOK）；Google 的免費額度、模型權限與計費條件另計。",
    bullets:["在 Google AI Studio 建立自己的 Key，不要向陌生網站購買。","到 Koolo 的「我的」帳號頁面設定 Gemini API Key，儲存並驗證。","先確認 Google 專案的模型權限、配額與計費，再開始長時間語音練習。"],
    sections:[
     {heading:"Step 1：在 Google AI Studio 建立 API Key",paragraphs:["登入 Google AI Studio，開啟 API Keys 頁面，依畫面建立或選取專案並產生 Key。複製 Key 後，只在自己信任的使用環境輸入。"],sample:{label:"Google AI Studio API Keys",text:"https://aistudio.google.com/apikey",note:"請確認網址屬於 Google；不要把 Key 放進聊天訊息、截圖或公開程式碼。"}},
     {heading:"Step 2：設定 Koolo 的 Gemini API Key",paragraphs:["按本頁的設定按鈕，直接前往帳號頁的 Gemini API Key 區塊。貼上自己的 Key，選擇是否記住，然後儲存並驗證。","在共用設定完成後，前往 AI 老師或朋友開始練習。驗證成功表示 Key 能通過基本 API 檢查，不代表所有 Live 模型都一定可用。"]},
-    {heading:"Step 3：免費試用與自備 Key 有什麼差別？",paragraphs:["只想試用 Koolo：使用網站當下提供的免費文字或語音額度，不必先建立 Key。需要更多用量：可查看登入後額度，或自備 Key 使用支援的 AI 功能。","自備 Key 不代表無限免費。請在 Google AI Studio 查詢專案實際用量、配額與計費狀態；Live 語音模型的條件可能和文字模型不同。"],sample:{label:"Google 官方 Gemini API 定價",text:"https://ai.google.dev/gemini-api/docs/pricing",note:"依你使用的模型與專案方案確認價格，不要只看一般文字模型的免費額度。"}},
+    {heading:"Step 3：免費試用與自備 Key 有什麼差別？",paragraphs:["只想試用 Koolo：使用網站當下提供的免費語音額度（依當下資格），不必先建立 Key。需要更多用量：可查看登入後額度，或自備 Key 使用支援的 AI 功能。","自備 Key 不代表無限免費。請在 Google AI Studio 查詢專案實際用量、配額與計費狀態；Live 語音模型的條件可能和文字模型不同。"],sample:{label:"Google 官方 Gemini API 定價",text:"https://ai.google.dev/gemini-api/docs/pricing",note:"依你使用的模型與專案方案確認價格，不要只看一般文字模型的免費額度。"}},
     {heading:"Step 4：Key 驗證成功，但語音聊天不能用？",paragraphs:["如果出現 401 或 403，先確認 Key 是否有效、專案權限與 API 限制；如果遇到 429，請確認 Google 專案的配額、速率限制或計費狀態，不要一直重試。","若 Key 可以驗證但沒有聲音，請確認瀏覽器麥克風權限、輸出裝置，並檢查設定頁的語音測試；也可能是使用的 Live 模型不支援目前專案。"],sample:{label:"Google 官方 Gemini API 問題排查",text:"https://ai.google.dev/gemini-api/docs/troubleshooting",note:"錯誤原因依實際回應而異，不要將完整 Key 貼給任何人排查。"}}
    ],
    faq:[
     {question:"Gemini API Key 是免費的嗎？",answer:"建立 Key 與呼叫模型是不同的事。Google 提供部分免費模型與有限額度；實際語音模型、配額與可能的費用，以 Google 專案和官方定價為準。"},
-    {question:"可以不用 Gemini Key 就開始 AI 語音聊天嗎？",answer:"可以。Koolo 有每日免費文字與語音額度，不需要先自備 Key；實際可用量與登入選項以網站當下顯示為準。"},
+    {question:"可以不用 Gemini Key 就開始 AI 語音聊天嗎？",answer:"可以。Koolo 有符合資格時可用的免費語音額度，不需要先自備 Key；實際可用量與登入選項以網站當下顯示為準。"},
     {question:"為什麼 Gemini API Key 驗證成功卻不能語音聊天？",answer:"基本 Key 驗證不等於 Live 模型可用。請檢查模型權限、配額、計費及瀏覽器麥克風權限，並嘗試設定內的語音測試。"},
     {question:"API Key 需要分享給 Koolo 管理員嗎？",answer:"不需要。請勿透過郵件、聊天或截圖傳送自己的 Key。"}
    ],cta:"設定我的 Gemini API Key",target:"/account#settings-gemini",secondary:"先了解 AI 英文口說練習",secondaryTarget:"/guides/ai-english-speaking"
@@ -191,22 +194,262 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
    title:"Gemini API Key for Voice Chat: Setup and Free Limits | Koolo",
    description:"Set up a Gemini API key for AI voice chat and English speaking practice. Learn how to use Google AI Studio, verify your key, check billing and fix common errors.",
    label:"GEMINI API KEY SETUP",headline:"How to use a Gemini API key for AI voice chat",
-   intro:"Want to use your own Gemini API key for real-time voice conversations in a browser? Koolo offers AI tutors and conversational friends, with daily free text and voice allowances to get started without a key. Bring your own key (BYOK) for supported AI features when you need more usage. Google model access, quotas and billing are separate from Koolo's allowance.",
+   intro:"Want to use your own Gemini API key for real-time voice conversations in a browser? Koolo offers AI tutors and conversational friends, with a free voice allowance when eligible to get started without a key. Bring your own key (BYOK) for supported AI features when you need more usage. Google model access, quotas and billing are separate from Koolo's allowance.",
    bullets:["Create a key in Google AI Studio, not through an unofficial seller.","Open your Koolo account's Gemini API Key settings, then save and verify.","Check model access, quotas and billing before starting long voice sessions."],
    sections:[
     {heading:"Step 1: Get a Gemini API key from Google AI Studio",paragraphs:["Sign in to Google AI Studio, open the API Keys page, and create or select a project as instructed. Copy your key and keep it private."],sample:{label:"Google AI Studio API Keys",text:"https://aistudio.google.com/apikey",note:"Use Google's official site. Never put your key in chat messages, screenshots or public code."}},
     {heading:"Step 2: Set up your key in Koolo",paragraphs:["Use the setup button on this page to open the Gemini API Key section of your Koolo account. Paste your key, choose whether to remember it, then save and verify.","Once configured, choose an AI tutor or friend to start practicing. Passing the basic API verification does not guarantee access to every Gemini Live model."]},
-    {heading:"Step 3: Free voice allowance vs. your own Gemini API key",paragraphs:["For a first session, use Koolo's current free text or voice allowance without creating a key. For more usage, check sign-in options or bring your own key for supported AI features.","A personal API key does not mean unlimited free voice chat. Check your project's usage, rate limits and billing in Google AI Studio. Live audio and text models may have different terms."],sample:{label:"Official Gemini API pricing",text:"https://ai.google.dev/gemini-api/docs/pricing",note:"Check pricing for the actual model and project tier you use."}},
+    {heading:"Step 3: Free voice allowance vs. your own Gemini API key",paragraphs:["For a first session, use Koolo's current free voice allowance when eligible without creating a key. For more usage, check sign-in options or bring your own key for supported AI features.","A personal API key does not mean unlimited free voice chat. Check your project's usage, rate limits and billing in Google AI Studio. Live audio and text models may have different terms."],sample:{label:"Official Gemini API pricing",text:"https://ai.google.dev/gemini-api/docs/pricing",note:"Check pricing for the actual model and project tier you use."}},
     {heading:"Step 4: Fix Gemini API key and voice connection problems",paragraphs:["For a 401 or 403 error, check the validity of the key, project permissions and API restrictions. A 429 error may indicate quota or rate limits: check project usage and billing instead of repeatedly retrying.","If verification works but there is no voice, check browser microphone permission, your audio output device and the voice test in Settings. Also verify that your project has access to the selected Live model."],sample:{label:"Official Gemini API troubleshooting",text:"https://ai.google.dev/gemini-api/docs/troubleshooting",note:"Check the actual error response without sharing your full API key."}}
    ],
    faq:[
     {question:"Is a Gemini API key free for voice chat?",answer:"Creating a key and using a model are different things. Google offers limited free access to some models; check the actual Live model, project quota and pricing before use."},
-    {question:"Can I try AI voice chat without a Gemini API key?",answer:"Yes. Koolo offers daily free text and voice allowances without a personal API key. Check current limits and sign-in options in the product."},
+    {question:"Can I try AI voice chat without a Gemini API key?",answer:"Yes. Koolo offers a free voice allowance when eligible without a personal API key. Check current limits and sign-in options in the product."},
     {question:"Why does my Gemini API key work but voice chat fail?",answer:"Basic key verification does not guarantee Live model access. Check model availability, quota, billing and microphone permissions, and try the voice test in Settings."},
     {question:"Should I send my API key to the Koolo team?",answer:"No. Never send your key by email, chat or screenshot."}
    ],cta:"Set up my Gemini API key",target:"/account#settings-gemini",secondary:"Explore AI speaking practice",secondaryTarget:"/guides/ai-english-speaking"
   }
+ },
+ "ai-reading-aloud":{
+ "zh": {
+  "title": "AI 英文朗讀糾音｜發音與重音練習｜Koolo",
+  "description": "依英文程度選擇朗讀短文，開口練習並請 AI 老師提供發音回饋。",
+  "label": "AI 朗讀糾音",
+  "headline": "英文朗讀練習：用 AI 老師找出發音問題",
+  "intro": "朗讀與自由對話不同：你可以對照原文重複練習，將注意力放在發音、重音與停頓。",
+  "bullets": [
+   "依程度選擇短文，不必一次讀太長。",
+   "讀完一段後先處理最影響理解的字詞。",
+   "重新朗讀同一段，觀察修正前後的差異。"
+  ],
+  "sections": [
+   {
+    "heading": "先讀這一小段",
+    "paragraphs": [
+     "先以自然速度朗讀，不必刻意模仿特定口音。注意句子中的重要名詞與動詞。"
+    ],
+    "sample": {
+     "label": "朗讀練習",
+     "text": "I usually walk to the station. Today, I took the bus because it was raining.",
+     "note": "練習 usually、station、raining，並在句點自然停頓。"
+    }
+   },
+   {
+    "heading": "怎麼讓 AI 給出具體回饋？",
+    "paragraphs": [
+     "進入朗讀糾音，選擇程度或主題，使用生成短文、指定教材或自己的文字。朗讀後依老師回饋重練，先集中一至兩個難點。",
+     "AI 回饋可能漏判或誤判，並非正式發音測驗；需要麥克風與可用語音額度。"
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "跟讀與朗讀有什麼不同？",
+    "answer": "跟讀先聽示範再模仿；朗讀可以直接根據文字說出整段，再請老師回饋。兩者可以搭配。"
+   }
+  ],
+  "cta": "開始 AI 朗讀糾音",
+  "target": "/teacher/pronunciation",
+  "secondary": "練習 ed 發音與母音",
+  "secondaryTarget": "/guides/english-pronunciation"
+ },
+ "en": {
+  "title": "AI English Reading Aloud & Pronunciation Practice | Koolo",
+  "description": "Read a passage aloud at your level and ask an AI tutor for feedback on pronunciation and stress.",
+  "label": "AI reading aloud",
+  "headline": "Practice English reading aloud with AI feedback",
+  "intro": "Reading aloud lets you compare your speech with a fixed passage and repeat it while focusing on sounds, stress and pauses.",
+  "bullets": [
+   "Choose a short passage at your level.",
+   "Focus on the words that most affect comprehension.",
+   "Repeat the same passage after feedback."
+  ],
+  "sections": [
+   {
+    "heading": "Read this short passage",
+    "paragraphs": [
+     "Use a comfortable pace and focus on key nouns and verbs rather than imitating an accent."
+    ],
+    "sample": {
+     "label": "Read aloud",
+     "text": "I usually walk to the station. Today, I took the bus because it was raining.",
+     "note": "Practice usually, station and raining; pause naturally at the full stop."
+    }
+   },
+   {
+    "heading": "Get specific feedback",
+    "paragraphs": [
+     "Open the reading-aloud coach, select a level or topic, and use a generated passage, available material or your own text. Read and repeat one or two difficult parts after feedback.",
+     "AI feedback may miss errors and is not a formal pronunciation assessment. A microphone and available voice allowance are required."
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "How is this different from shadowing?",
+    "answer": "Shadowing follows a spoken example; reading aloud starts from the written passage. Use both to practice."
+   }
+  ],
+  "cta": "Start AI reading aloud",
+  "target": "/teacher/pronunciation",
+  "secondary": "Practice vowels and -ed endings",
+  "secondaryTarget": "/guides/english-pronunciation"
  }
+},
+ "japanese-learning":{
+ "zh": {
+  "title": "日文自學入門｜五十音、基礎文法與旅遊會話｜Koolo",
+  "description": "從平假名、片假名與日文助詞開始，閱讀日文教材，再用 AI 老師練習會話。",
+  "label": "日文自學",
+  "headline": "日文自學怎麼開始？從五十音到會話",
+  "intro": "初學日文不必先背完所有單字。先辨識假名與音拍，再學能用在生活中的句型。Koolo 日文教材包含假名、文法、旅遊、日常表達、單字及閱讀。",
+  "bullets": [
+   "先練五十音與長音、促音。",
+   "學會名詞＋です以及疑問句。",
+   "透過日文教材的例句與 AI 練習銜接實際情境。"
+  ],
+  "sections": [
+   {
+    "heading": "五十音與音拍",
+    "paragraphs": [
+     "平假名與片假名可表示對應的音，例如 あ 和 ア。先從 あいうえお 開始，注意長音多一拍，小っ也占一拍。",
+     "在教材中聽示範（視裝置語音支援），再讀出例字，例如 あさ（早晨）與 すし（壽司）。"
+    ]
+   },
+   {
+    "heading": "第一個日文句型",
+    "paragraphs": [
+     "名詞加 です 可形成禮貌陳述。私は学生です。意思是我是學生；学生ですか。意思是你是學生嗎？",
+     "使用 は 標示話題，語境明確時可以省略。從自我介紹逐步練到點餐、問路及購物。"
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "如何跟 AI 老師練日文？",
+    "answer": "從日文教材進入一堂課，選擇跟 AI 老師練習；教材提供切換學習語言的入口。語音功能依當下資格與額度。"
+   }
+  ],
+  "cta": "開始日文教材",
+  "target": "/teacher/japanese",
+  "secondary": "認識 AI 朗讀糾音",
+  "secondaryTarget": "/guides/ai-reading-aloud"
+ },
+ "en": {
+  "title": "Learn Japanese for Beginners | Kana, Grammar and Conversation | Koolo",
+  "description": "Study hiragana, katakana and basic Japanese grammar, then practice everyday and travel situations with an AI tutor.",
+  "label": "Japanese study",
+  "headline": "Learn Japanese: from kana to everyday conversation",
+  "intro": "Start with kana and mora timing, then build useful sentence patterns. Koolo offers Japanese lessons in kana, grammar, travel, everyday expressions, vocabulary and reading.",
+  "bullets": [
+   "Learn kana, long vowels and small っ.",
+   "Practice noun sentences with です and questions.",
+   "Move from lesson examples to conversation practice."
+  ],
+  "sections": [
+   {
+    "heading": "Kana and mora timing",
+    "paragraphs": [
+     "Hiragana あ and katakana ア represent the same basic sound. Start with あいうえお. Long vowels take an extra mora; small っ also takes one mora.",
+     "Listen when device speech is supported and read examples such as あさ (morning) and すし (sushi)."
+    ]
+   },
+   {
+    "heading": "Your first Japanese sentence pattern",
+    "paragraphs": [
+     "A noun followed by です forms a polite statement. 私は学生です。 means I am a student; 学生ですか。 asks whether someone is a student.",
+     "The particle は introduces a topic; omit it when the topic is clear. Build from introductions to ordering food and asking directions."
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "How do I practice speaking Japanese with AI?",
+    "answer": "Open a Japanese lesson and choose to practice with the AI tutor. The lesson offers a way to switch the learning language. Voice access depends on current eligibility and allowance."
+   }
+  ],
+  "cta": "Open Japanese lessons",
+  "target": "/teacher/japanese",
+  "secondary": "Explore AI reading aloud",
+  "secondaryTarget": "/guides/ai-reading-aloud"
+ }
+},
+ "english-prefix-re":{
+ "zh": {
+  "title": "英文字首 re- 是什麼意思？例字與練習｜Koolo",
+  "description": "理解 re- 的再次之意，練習 rewrite、reread、reuse 與 recheck，直接進入單字拆解測驗。",
+  "label": "英文字首 re-",
+  "headline": "英文字首 re-：從單字拆解記住再次的意思",
+  "intro": "字首是理解陌生單字的線索。re- 在 rewrite 等例字中表示再次，但不能套用到每個以 re 開頭的字。",
+  "bullets": [
+   "先找出熟悉的基本字。",
+   "把 re- 的意思和整句情境一起理解。",
+   "用站內單字拆解測驗確認理解。"
+  ],
+  "sections": [
+   {
+    "heading": "先看單字拆解",
+    "paragraphs": [
+     "rewrite = re + write（重寫）；reread = re + read（重讀）；reuse = re + use（重複使用）；recheck = re + check（重新檢查）。"
+    ]
+   },
+   {
+    "heading": "試著用句子理解",
+    "paragraphs": [
+     "Please recheck the total. 意思是請重新檢查總額。",
+     "不要把所有 re 開頭的字都翻成再次；例如 real 不是 re + al。遇到不確定的字應查字典。"
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "如何繼續練其他字首？",
+    "answer": "在單字拆解中切換規律，練 un-、dis-、pre- 等字首，並完成測驗或請老師延伸。"
+   }
+  ],
+  "cta": "開始 re- 單字拆解測驗",
+  "target": "/teacher/phrasebook?view=word-building&group=re",
+  "secondary": "學習英文文法",
+  "secondaryTarget": "/teacher/course/grammar"
+ },
+ "en": {
+  "title": "English Prefix re-: Meaning, Examples and Practice | Koolo",
+  "description": "Learn how re- means again in rewrite, reread, reuse and recheck, then practice with a word-building quiz.",
+  "label": "English prefix re-",
+  "headline": "The English prefix re-: learn words that mean again",
+  "intro": "Prefixes can give useful clues. In words such as rewrite, re- means again, but the same spelling does not guarantee that meaning in every word.",
+  "bullets": [
+   "Identify a familiar base word.",
+   "Use sentence context to check meaning.",
+   "Test yourself with the word-building quiz."
+  ],
+  "sections": [
+   {
+    "heading": "Break down the words",
+    "paragraphs": [
+     "Rewrite means write again; reread means read again; reuse means use again; recheck means check again."
+    ]
+   },
+   {
+    "heading": "Learn with context",
+    "paragraphs": [
+     "Please recheck the total. Here, the speaker wants you to check it again.",
+     "Not every word beginning with re contains this prefix. Real, for example, is not re + al. Check a dictionary when unsure."
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "How can I learn more prefixes?",
+    "answer": "Switch patterns in the word-building activity to study un-, dis-, pre- and more. Try a quiz or ask the tutor for further practice."
+   }
+  ],
+  "cta": "Practice the re- word-building quiz",
+  "target": "/teacher/phrasebook?view=word-building&group=re",
+  "secondary": "Explore English grammar",
+  "secondaryTarget": "/teacher/course/grammar"
+ }
+}
 };
 export function getGuide(slug:string|undefined,locale:GuideLocale):GuideContent|null{
  if(!slug||!Object.hasOwn(guides,slug))return null;

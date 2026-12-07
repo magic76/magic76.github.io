@@ -11,7 +11,10 @@ const topics=[
  ["ai-conversation-partner","AI 英文聊天","AI conversation partner"],
  ["travel-english-dialogues","旅遊英文：入住與問路","Travel English: hotels and directions"],
  ["english-pronunciation","英文發音練習","English pronunciation"],
- ["gemini-key-for-ai-practice","Gemini API Key 設定","Gemini API key setup"]
+ ["gemini-key-for-ai-practice","Gemini API Key 設定","Gemini API key setup"],
+ ["ai-reading-aloud","AI 英文朗讀糾音","AI reading aloud"],
+ ["japanese-learning","日文自學與會話","Learn Japanese"],
+ ["english-prefix-re","英文字首 re-","English prefix re-"]
 ] as const;
 
 /** Lightweight internal links: guide articles remain a separate lazy-loaded chunk. */
