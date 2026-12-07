@@ -147,7 +147,7 @@ test("admin voice payment route validates session, origin, configuration, fixed 
   const cookie="c".repeat(43),otherCookie="d".repeat(43),now=Math.floor(Date.now()/1000),HOST="https://koolo.app";
   f.sql.exec("CREATE TABLE crew_auth_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER)");
   for(const [token,user] of [[cookie,"u1"],[otherCookie,"u2"]])f.sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?)").run(createHash("sha256").update(token).digest("hex"),user,now+3600);
-  f.sql.exec(load("0096_voice_sessions.sql"));
+  f.sql.exec(load("0096_voice_call_sessions.sql"));
   const env={CREW_AUTH_DB:f.db,NEWEBPAY_MERCHANT_ID:config.merchant,NEWEBPAY_HASH_KEY:config.key,NEWEBPAY_HASH_IV:config.iv,NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true",KOOLO_PAID_GEMINI_KEY:"offline-fixture-paid-key"};
   const ctx=(method="GET",body,opts={})=>({request:new Request(HOST+"/api/voice/checkout",{method,headers:{Cookie:"__Host-crew_session="+(opts.cookie??cookie),Origin:opts.origin??HOST},...(body?{body:new URLSearchParams(body)}:{})}),env:{...env,...opts.env},verifyAdmin:async()=>opts.admin!==false});
   const create=opts=>voiceAcceptancePost(ctx("POST",{confirm:"yes",amount:"1",creditSeconds:"99999",productId:"voice-50min-v1",userId:"u2"},opts));
