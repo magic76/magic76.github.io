@@ -68,12 +68,12 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   if(recovery.status==="unavailable")return unavailable();
   const balance=await freeVoiceRolloutBalance({db,identity,canary});
   if(balance.status!=="ready")return unavailable();
-  if(!balance.availableSeconds)return exhausted();
+  if(!balance.availableSeconds)return balance.reservedSeconds>0?unavailable():exhausted();
   const auxiliary=!discussion&&scopes.auxiliary===true,slots=discussion||auxiliary?2:1;
   const total=await db.prepare("SELECT used FROM crew_guest_voice_daily WHERE day=?").bind(freeQuotaDay()).first();
   if((Number(total?.used)||0)+slots>policy.voiceCap)return json({code:"DAILY_LIMIT"},429);
   const r=await reserveFreeVoice({db,identity,maxSeconds:discussion?180:300});
-  if(r.status!=="reserved")return r.status==="insufficient_or_busy"?exhausted():unavailable();
+  if(r.status!=="reserved")return unavailable();
   lease=r.session;
   const issuedAt=Date.now();
   const body={v:1,identity,id:lease.id,day:lease.day,origin,exp:lease.deadlineMs,canary,discussion,auxiliary,
