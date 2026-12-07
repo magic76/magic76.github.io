@@ -58,9 +58,8 @@ test("admin checkout telemetry observes the exact native link and cleans up with
  useOffer(true,"voice_admin",checkoutHref({resolvedLanguage:"ko"}));
  effects.splice(0).forEach(effect=>effect());
  assert.equal(observed.length,0,"an absent exact locale link must not fall back to another link");
- for(const href of [japanese,english]){
+ const verifyMountAndCleanup=(href)=>{
   const offset=observed.length;
-  useOffer(true,"voice_admin",href);
   const cleanups=effects.splice(0).map(effect=>effect());
   assert.equal(observed.length,offset+1);
   assert.equal(observed[offset].href,href);
@@ -70,6 +69,10 @@ test("admin checkout telemetry observes the exact native link and cleans up with
   cleanups.forEach(fn=>fn?.());
   assert.equal(observed.length,offset+2);
   assert.deepEqual(observed[offset+1],{href,type:"click",fn:observed[offset].fn,removed:true});
- }
+ };
+ useOffer(true,"voice_admin",japanese);
+ verifyMountAndCleanup(japanese);
+ useOffer(true,"voice_admin",english);
+ verifyMountAndCleanup(english);
  assert.deepEqual(clicks,[["commerce_buy_click","voice_admin"],["commerce_buy_click","voice_admin"]]);
 });
