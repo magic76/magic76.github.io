@@ -1,4 +1,6 @@
-# Crew Briefing — public AI research reader
+# Crew Briefing — public AI research reader (archive)
+
+Historical documentation: daily research publication is retired; the same scheduled workflow now generates [Koolo News](language-news.md) using `GEMINI_API_KEY`. Existing research URLs remain accessible. The following describes the former research pipeline.
 
 ## Audience and page contract
 
