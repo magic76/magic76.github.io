@@ -20,10 +20,12 @@ test("precision-bearing content is not indiscriminately rounded",()=>{
 test("Card keeps sourced personal traits but excludes private chart and overprecise values",()=>{
  const canvas=fs.readFileSync(path.join(__dirname,"../web-spa/src/fortune/fortuneCardCanvas.ts"),"utf8");
  assert.match(canvas,/model\.identity/);
- assert.match(canvas,/personalRow\(ctx,labels\.talent/);
- assert.match(canvas,/personalRow\(ctx,labels\.style/);
- assert.match(canvas,/personalRow\(ctx,labels\.contrast/);
+ assert.match(canvas,/fitted\(ctx,labels\.talent,540/);
+ assert.match(canvas,/label:labels\.style,value:profile\.style,size:42,weight:600/);
+ assert.match(canvas,/label:labels\.contrast,value:profile\.contrast,size:38,weight:400/);
  assert.match(canvas,/fortuneShareProfile\(locale,model\.id,model\.identity\?\.rule\)/);
+ assert.match(canvas,/personalFields\(ctx,fields,paint\)/);
+ assert.doesNotMatch(canvas,/invite\.fallback/);
  assert.doesNotMatch(canvas,/model\.identity\?\.(evidence|behavior|tension|core)|model\.tagline/);
  assert.match(canvas,/3sssi\.com\/fortune|model\.cta/);
  assert.doesNotMatch(canvas,/weightedFiveElements|reading\.profile|birthDate|birthTime/);

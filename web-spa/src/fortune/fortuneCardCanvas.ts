@@ -36,10 +36,9 @@ function fitted(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxW
  }while(size>=minSize);
  ctx.fillText(value,x,y,maxWidth);
 }
-/** Two balanced lines at most, without ellipsis or loss of a curated phrase. */
-function personalText(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,maxWidth=912){
- const size=37;
- ctx.font="500 "+size+"px system-ui,sans-serif";
+/** Measure the complete phrase before placing it; no fixed row baselines or ellipses. */
+function measurePersonal(ctx:CanvasRenderingContext2D,value:string,maxWidth:number,maxSize:number,weight:number){
+ ctx.font=weight+" "+maxSize+"px system-ui,sans-serif";
  let lines=[value];
  if(ctx.measureText(value).width>maxWidth){
   const units=value.match(/\P{M}\p{M}*|\p{M}+/gu)||Array.from(value);
@@ -55,16 +54,25 @@ function personalText(ctx:CanvasRenderingContext2D,value:string,x:number,y:numbe
   }
  }
  const widest=Math.max(...lines.map(t=>ctx.measureText(t).width));
- const font=Math.max(27,Math.min(size,Math.floor(size*maxWidth/Math.max(1,widest))));
- ctx.font="500 "+font+"px system-ui,sans-serif";
- lines.forEach((text,i)=>ctx.fillText(text,x,y+i*43,maxWidth));
+ const size=Math.max(28,Math.min(maxSize,Math.floor(maxSize*maxWidth/Math.max(1,widest))));
+ const leading=Math.ceil(size*1.35);
+ return {lines,size,leading,weight,height:size+(lines.length-1)*leading};
 }
-function personalRow(ctx:CanvasRenderingContext2D,label:string,value:string,y:number,paint:Palette,singleLine=false){
- ctx.textAlign="left";ctx.fillStyle=paint.accent;
- fitted(ctx,label,84,y,912,27,22,700);
- ctx.fillStyle="#f5f1e9";
- if(singleLine)fitted(ctx,value,84,y+40,912,37,27,500);
- else personalText(ctx,value,84,y+40);
+type PersonalField={label:string;value:string;size:number;weight:number;color:string};
+function personalFields(ctx:CanvasRenderingContext2D,fields:PersonalField[],paint:Palette){
+ const labelX=84,labelWidth=194,valueX=308,valueWidth=688;
+ const measured=fields.map(field=>({...field,...measurePersonal(ctx,field.value,valueWidth,field.size,field.weight)}));
+ const gap=32,top=912,bottom=1144;
+ const height=measured.reduce((sum,field)=>sum+field.height,0)+Math.max(0,measured.length-1)*gap;
+ let y=top+Math.max(0,(bottom-top-height)/2);
+ ctx.textAlign="left";
+ for(const field of measured){
+  const baseline=y+field.size;
+  ctx.fillStyle=paint.accent;fitted(ctx,field.label,labelX,baseline,labelWidth,28,22,500);
+  ctx.fillStyle=field.color;ctx.font=field.weight+" "+field.size+"px system-ui,sans-serif";
+  field.lines.forEach((text,i)=>ctx.fillText(text,valueX,baseline+i*field.leading,valueWidth));
+  y+=field.height+gap;
+ }
 }
 /** Clip the actual PNG, including artwork and gradients, to the rounded silhouette. */
 function cardSilhouette(ctx:CanvasRenderingContext2D){
@@ -105,30 +113,33 @@ export function renderCollectibleCard(model:FortuneCardModel,art?:HTMLImageEleme
  fitted(ctx,"Koolo FORTUNE",540,65,900,28,24,600);
  photo(ctx,model,art,paint);
  ctx.textAlign="center";ctx.fillStyle=paint.accent;
- fitted(ctx,"✦  "+model.modeLabel+"  ✦",540,683,900,28,22,600);
- fitted(ctx,model.title,540,755,936,82,42,800);
+ fitted(ctx,"✦  "+model.modeLabel+"  ✦",540,683,900,26,22,500);
+ fitted(ctx,model.title,540,752,936,78,42,700);
  const labels=fortuneShareLabels(locale);
  const profile=fortuneShareProfile(locale,model.id,model.identity?.rule);
  const talents=[...new Set([...model.chips,...(profile?[profile.trait]:[])])];
- line(ctx,84,782,996,782,paint.line,1.5);
+ if(talents.length){
+  ctx.fillStyle=paint.accent;
+  fitted(ctx,labels.talent,540,805,912,26,22,500);
+  ctx.fillStyle="#fff5e6";
+  fitted(ctx,talents.join("  ·  "),540,857,912,46,30,700);
+ }
+ line(ctx,84,892,996,892,paint.line,1.5);
+ const fields:PersonalField[]=[];
  if(profile){
-  personalRow(ctx,labels.talent,talents.join("  ·  "),815,paint,true);
-  personalRow(ctx,labels.style,profile.style,900,paint);
-  personalRow(ctx,labels.contrast,profile.contrast,1020,paint);
+  fields.push({label:labels.style,value:profile.style,size:42,weight:600,color:"#fff5e6"});
+  fields.push({label:labels.contrast,value:profile.contrast,size:38,weight:400,color:"#e9e0d2"});
  }else{
   // Never invent a secondary tendency for an incomplete or tied chart.
-  if(talents.length)personalRow(ctx,labels.talent,talents.join("  ·  "),850,paint,true);
   const core=fortuneShareBaseCore(model.id,fortuneLocale(locale));
-  if(core)personalRow(ctx,labels.style,core,970,paint);
+  if(core)fields.push({label:labels.style,value:core,size:38,weight:400,color:"#e9e0d2"});
  }
- ctx.textAlign="center";ctx.fillStyle="#e9e0d2";
- fitted(ctx,invite.fallback,540,1145,920,23,18,400);
- line(ctx,84,1165,996,1165,paint.line,1.5);
- ctx.fillStyle=paint.accent;
- fitted(ctx,invite.question,540,1209,920,36,25);
- ctx.fillStyle="#f5f1e9";
- fitted(ctx,invite.free,540,1250,920,26,20,600);
- fitted(ctx,model.cta.slice(invite.question.length).trim(),540,1285,930,25,20,500);
+ personalFields(ctx,fields,paint);
+ line(ctx,84,1166,996,1166,paint.line,1.5);
+ ctx.textAlign="center";ctx.fillStyle=paint.accent;
+ fitted(ctx,invite.question,540,1212,920,36,25,600);
+ ctx.fillStyle="#e9e0d2";
+ fitted(ctx,invite.free+"  ·  "+model.cta.slice(invite.question.length).trim(),540,1265,920,27,22,400);
  drawFrame(ctx,paint);
  ctx.restore();
  return canvas;

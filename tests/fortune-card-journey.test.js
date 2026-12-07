@@ -110,7 +110,7 @@ function makeCanvas(){
   createLinearGradient(){return {addColorStop:(_x,v)=>calls.push(["color",v])}},
   createRadialGradient(){return {addColorStop:(_x,v)=>calls.push(["color",v])}},
   fillRect(...args){calls.push(["fillRect",...args])},beginPath(){},roundRect(){},closePath(){},fill(){},stroke(){},moveTo(){},lineTo(){},arc(){},clip(){calls.push(["clip"])},save(){},restore(){},
-  measureText(s){return {width:Array.from(s).length*16}},
+  measureText(s){const size=Number(/(\d+)px/.exec(this.font||"")?.[1]||16);return {width:Array.from(s).reduce((sum,ch)=>sum+size*(/\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}/u.test(ch)?1:/\p{M}/u.test(ch)?0:/\s/.test(ch)?.32:.56),0)}},
   fillText(text,x,y,maxWidth){calls.push(["text",text,x,y,maxWidth,this.textAlign,this.font])},
   drawImage(_art,...args){calls.push(["image",...args])}
  };
@@ -137,20 +137,20 @@ test("shared renderer produces 1080x1350 illustrated collectible with no birth f
   assert.ok(image[3]>=990&&image[4]>=550,"hero art is enlarged without distortion");
   assert.ok(Math.abs(image[3]/image[4]-1536/864)<0.001);
   assert.ok(image[1]>=40&&image[2]>=84&&image[1]+image[3]<=1040.001&&image[2]+image[4]<=646.001);
-  const footer=env.calls.filter(x=>x[0]==="text"&&x[3]===1285);
+  const footer=env.calls.filter(x=>x[0]==="text"&&x[3]===1265);
   assert.equal(footer.length,1);
   assert.equal(footer[0][2],540);
   assert.equal(footer[0][5],"center");
   assert.ok(footer[0][4]<=930,"CTA stays inside the frame");
   assert.ok(footer[0][1].includes("koolo.app/fortune"));
   assert.ok(env.calls.some(x=>x[1]==="Koolo FORTUNE"));
-  assert.ok(env.calls.some(x=>x[1]===card.title&&x[3]===755&&x[5]==="center"));
-  assert.ok(env.calls.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===890&&x[5]==="left"));
-  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").free&&x[3]===1250));
+  assert.ok(env.calls.some(x=>x[1]===card.title&&x[3]===752&&x[5]==="center"));
+  assert.ok(env.calls.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===857&&x[5]==="center"));
+  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").free+"  ·  koolo.app/fortune"&&x[3]===1265));
   assert.ok(env.calls.some(x=>x[1]===personal.fortuneShareLabels("zh-TW").talent));
   assert.ok(!env.calls.some(x=>x[1]===personal.fortuneShareLabels("zh-TW").contrast),"do not invent a contrast without a supported secondary rule");
   assert.ok(!env.calls.some(x=>x[0]==="text"&&/2026|命格輪廓/.test(String(x[1]))),"timeless card has no generation date or redundant heading");
-  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").question&&x[3]===1209));
+  assert.ok(env.calls.some(x=>x[1]===i18n.fortuneCopy("zh-TW").question&&x[3]===1212));
   assert.ok(!env.calls.some(x=>/你遇到事情是先衝|換你測測看/.test(String(x[1]))),"long invitation belongs in the copied post, not the PNG");
   assert.ok(!env.calls.some(x=>/命盤重點|birthDate|1985-07-06/.test(String(x[1]))));
   env.calls.length=0;
@@ -175,12 +175,11 @@ test("premium layout fits all supported locales and uses five distinct BaZi elem
    render(card,null,new Date("2026-11-08"),locale);
    const texts=env.calls.filter(x=>x[0]==="text");
    assert.ok(texts.some(x=>x[1]===card.title),locale);
-   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).question&&x[3]===1209),locale);
-   assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"&&x[3]===1285),locale);
-   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).free&&x[3]===1250),locale);
-   assert.ok(texts.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===890),locale);
+   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).question&&x[3]===1212),locale);
+   assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).free+"  ·  koolo.app/fortune"&&x[3]===1265),locale);
+   assert.ok(texts.some(x=>x[1]===card.chips.join("  ·  ")&&x[3]===857),locale);
    assert.ok(texts.length<=13,locale+": fallback remains compact");
-   assert.ok(texts.some(x=>x[1]===personal.fortuneShareLabels(locale).talent&&x[5]==="left"));
+   assert.ok(texts.some(x=>x[1]===personal.fortuneShareLabels(locale).talent&&x[5]==="center"));
    assert.ok(!texts.some(x=>x[1]===personal.fortuneShareLabels(locale).contrast),locale+": no unsupported secondary contrast");
    for(const [,value,x,y,maxWidth,align] of texts){
     assert.ok(y>=48&&y<=1290,locale+": "+value);
@@ -189,6 +188,7 @@ test("premium layout fits all supported locales and uses five distinct BaZi elem
     }
    }
    assert.ok(!texts.some(x=>/2026-11-08|birthDate|1985-07-06/.test(String(x[1]))));
+   assert.ok(!texts.some(x=>x[1]===i18n.fortuneCopy(locale).fallback));
   }
  }
 });
@@ -218,18 +218,25 @@ test("personal share copy follows every existing secondary rule in every locale,
     env.calls.length=0;
     render(tainted,null,new Date("2026-11-08"),locale);
     const texts=env.calls.filter(x=>x[0]==="text");
-    assert.ok(texts.some(x=>x[1]===labels.talent&&x[3]===815));
-    assert.ok(texts.some(x=>x[1]===labels.style&&x[3]===900));
-    assert.ok(texts.some(x=>x[1]===labels.contrast&&x[3]===1020));
     const talent=[...new Set([...card.chips,profile.trait])].join("  ·  ");
-    assert.ok(texts.some(x=>x[1]===talent&&x[3]===855));
-    for(const [value,baselines] of [[profile.style,[940,983]],[profile.contrast,[1060,1103]]]){
-     const lines=texts.filter(x=>baselines.includes(x[3]));
+    assert.ok(texts.some(x=>x[1]===labels.talent&&x[3]===805&&x[5]==="center"));
+    assert.ok(texts.some(x=>x[1]===talent&&x[3]===857&&x[5]==="center"&&x[6].startsWith("700 ")));
+    const styleLabel=texts.find(x=>x[1]===labels.style);
+    const contrastLabel=texts.find(x=>x[1]===labels.contrast);
+    assert.ok(styleLabel&&contrastLabel&&styleLabel[2]===84&&contrastLabel[2]===84);
+    assert.ok(styleLabel[6].startsWith("500 ")&&contrastLabel[6].startsWith("500 "));
+    const styleLines=texts.filter(x=>x[2]===308&&x[3]>=styleLabel[3]&&x[3]<contrastLabel[3]);
+    const contrastLines=texts.filter(x=>x[2]===308&&x[3]>=contrastLabel[3]);
+    for(const [value,lines,weight,label] of [[profile.style,styleLines,600,styleLabel],[profile.contrast,contrastLines,400,contrastLabel]]){
      assert.equal(compact(lines.map(x=>x[1]).join("")),compact(value),locale+" must render the entire curated phrase");
-     assert.ok(lines.length<=2&&lines.every(x=>x[2]===84&&x[4]===912&&x[5]==="left"&&parseInt(x[6].split(" ")[1])>=27));
+     assert.ok(lines.length>=1&&lines.length<=2&&lines.every(x=>x[4]===688&&x[5]==="left"&&x[6].startsWith(weight+" ")&&parseInt(x[6].split(" ")[1])>=28));
+     assert.equal(lines[0][3],label[3],"each label aligns with its own first line");
+     assert.ok(lines[0][3]>=912&&lines.at(-1)[3]<=1144,locale+" text must stay inside content area");
+     if(lines.length===2)assert.ok(lines[1][3]-lines[0][3]>=parseInt(lines[0][6].split(" ")[1])*1.35);
     }
-    assert.ok(texts.some(x=>x[1]==="koolo.app/fortune"));
-    assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).fallback),"symbolic interpretation stays visible");
+    assert.ok(contrastLabel[3]-parseInt(contrastLines[0][6].split(" ")[1])-styleLines.at(-1)[3]>=32,"preserve inter-group whitespace even on two-line text");
+    assert.ok(texts.some(x=>x[1]===i18n.fortuneCopy(locale).free+"  ·  koolo.app/fortune"&&x[3]===1265));
+    assert.ok(!texts.some(x=>x[1]===i18n.fortuneCopy(locale).fallback),"no disclaimer on exported image");
     assert.ok(!texts.some(x=>/PRIVATE|1985|04:10|3\.3999999999999995|bazi-master-|tarot-personality-|vedic-asc-/.test(String(x[1]))));
     assert.ok(texts.length<=16,locale+" no report-length card");
    }
