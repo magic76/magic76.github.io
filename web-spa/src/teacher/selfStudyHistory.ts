@@ -2,7 +2,7 @@ import {validateQuiz,quizResult,type SelfStudyQuestion,type SelfStudyQuizState} 
 export const SELF_STUDY_HISTORY_KEY="koolo_english_self_study_history_v1";
 export const STUDY_CATEGORIES=["grammar","words","writing","listening","reading","scenario","other"] as const;
 export type StudyCategory=typeof STUDY_CATEGORIES[number];
-export type StudyAnswer={question:SelfStudyQuestion;category:StudyCategory;attempts:number;correct:number;wrong:number;lastCorrect:boolean;lastAt:number};
+export type StudyAnswer={question:SelfStudyQuestion;category:StudyCategory;attempts:number;correct:number;wrong:number;lastCorrect:boolean;lastAt:number;reviewStage?:number;nextReviewAt?:number};
 export type StudyCompletion={id:string;count:number;best:number;total:number;lastAt:number};
 export type StudyHistory={version:1;answers:StudyAnswer[];completions:StudyCompletion[]};
 export function emptyStudyHistory():StudyHistory{return {version:1,answers:[],completions:[]}}
@@ -12,7 +12,7 @@ function validQuestion(q:unknown):q is SelfStudyQuestion{
  return typeof v.id==="string"&&typeof v.prompt==="string"&&typeof v.explanationZh==="string"&&typeof v.explanationEn==="string"&&Array.isArray(v.options)&&v.options.every(x=>typeof x==="string")&&validateQuiz([v]);
 }
 function integer(v:unknown):v is number{return typeof v==="number"&&Number.isSafeInteger(v)&&v>=0}
-function validAnswer(a:StudyAnswer){return a&&validQuestion(a.question)&&STUDY_CATEGORIES.includes(a.category)&&integer(a.attempts)&&a.attempts>0&&integer(a.correct)&&integer(a.wrong)&&a.attempts===a.correct+a.wrong&&typeof a.lastCorrect==="boolean"&&(a.lastCorrect?a.correct>0:a.wrong>0)&&integer(a.lastAt)}
+function validAnswer(a:StudyAnswer){return a&&validQuestion(a.question)&&STUDY_CATEGORIES.includes(a.category)&&integer(a.attempts)&&a.attempts>0&&integer(a.correct)&&integer(a.wrong)&&a.attempts===a.correct+a.wrong&&typeof a.lastCorrect==="boolean"&&(a.lastCorrect?a.correct>0:a.wrong>0)&&integer(a.lastAt)&&(a.reviewStage===undefined||integer(a.reviewStage)&&a.reviewStage<=5)&&(a.nextReviewAt===undefined||integer(a.nextReviewAt))}
 function validCompletion(c:StudyCompletion){return c&&typeof c.id==="string"&&c.id.length>0&&integer(c.count)&&c.count>0&&integer(c.total)&&c.total>0&&integer(c.best)&&c.best<=c.total&&integer(c.lastAt)}
 export function decodeStudyHistory(raw:string|null):StudyHistory{
  if(raw===null)return emptyStudyHistory();
@@ -21,6 +21,7 @@ export function decodeStudyHistory(raw:string|null):StudyHistory{
  return value;
 }
 export function categoryForQuestion(id:string,source=""):StudyCategory{
+ if(id.startsWith("context-vocab-"))return "words";
  if(id.startsWith("word-building-"))return "words";
  if(id.startsWith("grammar_"))return "grammar";
  if(id.startsWith("writing_"))return "writing";
@@ -42,7 +43,15 @@ export function recordStudyAnswer(history:StudyHistory,question:SelfStudyQuestio
  if(!validQuestion(question)||!integer(option)||option>=question.options.length||!integer(now))return history;
  const old=history.answers.find(a=>a.question.id===question.id),correct=option===question.correctIndex;
  const inferred=categoryForQuestion(question.id,source);
- const answer:StudyAnswer={question:{id:question.id,prompt:question.prompt,options:[...question.options],correctIndex:question.correctIndex,explanationZh:question.explanationZh,explanationEn:question.explanationEn},category:inferred==="other"&&old?old.category:inferred,attempts:(old?.attempts||0)+1,correct:(old?.correct||0)+(correct?1:0),wrong:(old?.wrong||0)+(correct?0:1),lastCorrect:correct,lastAt:now};
+ const intervals=[1,3,7,14,30];
+ const previousStage=old?.reviewStage??0;
+ // Early correct retries may clear an immediate mistake, but cannot accelerate later reviews.
+ const tracked=!correct||Boolean(old?.wrong);
+ const stage=correct?Math.min(5,previousStage+1):0;
+ const schedule=tracked?(correct&&old?.lastCorrect&&old.nextReviewAt!==undefined&&old.nextReviewAt>now
+  ?{reviewStage:previousStage,nextReviewAt:old.nextReviewAt}
+  :{reviewStage:stage,nextReviewAt:correct?now+intervals[Math.max(0,stage-1)]*86400000:now}):{};
+ const answer:StudyAnswer={question:{id:question.id,prompt:question.prompt,options:[...question.options],correctIndex:question.correctIndex,explanationZh:question.explanationZh,explanationEn:question.explanationEn},category:inferred==="other"&&old?old.category:inferred,attempts:(old?.attempts||0)+1,correct:(old?.correct||0)+(correct?1:0),wrong:(old?.wrong||0)+(correct?0:1),lastCorrect:correct,lastAt:now,...schedule};
  let completions=history.completions;
  const result=quizResult(state,questions);
  if(result.total>0&&result.answered===result.total){
@@ -53,6 +62,11 @@ export function recordStudyAnswer(history:StudyHistory,question:SelfStudyQuestio
  return {version:1,answers:[answer,...history.answers.filter(a=>a.question.id!==question.id)],completions};
 }
 export function unresolvedStudyAnswers(history:StudyHistory){return history.answers.filter(a=>!a.lastCorrect&&a.wrong>0).sort((a,b)=>b.lastAt-a.lastAt)}
+/** Legacy unresolved mistakes are immediately due; previous correct retries remain reviewable. */
+export function dueStudyAnswers(history:StudyHistory,now=Date.now()){
+ return history.answers.filter(a=>a.wrong>0&&(a.nextReviewAt??(a.lastCorrect?a.lastAt+86400000:a.lastAt))<=now)
+  .sort((a,b)=>(a.nextReviewAt??a.lastAt)-(b.nextReviewAt??b.lastAt));
+}
 export function studyHistorySummary(history:StudyHistory){
  const unresolved=unresolvedStudyAnswers(history);
  return {answered:history.answers.length,attempts:history.answers.reduce((n,a)=>n+a.attempts,0),correct:history.answers.reduce((n,a)=>n+a.correct,0),wrong:unresolved.length,completed:history.completions.reduce((n,c)=>n+c.count,0),byCategory:STUDY_CATEGORIES.map(category=>({category,wrong:unresolved.filter(a=>a.category===category).length}))};
