@@ -1,4 +1,4 @@
-import {invalidateAccountSession,type AccountSession} from "./accountSession";
+import {invalidateAccountSession,type AccountSession,type FreeVoiceTime} from "./accountSession";
 import {isCrewAndroidShell} from "./platform";
 // Public endpoint only. The Worker must remain disabled until operator smoke QA.
 // Move only the new public website to the verified custom Worker domain.
@@ -11,12 +11,30 @@ export const GUEST_TOKEN_ENDPOINT=typeof window!=="undefined"&&
 export function guestTrialDiscoveryEnabled():boolean{
  return typeof window!=="undefined"&&(!isCrewAndroidShell()||["https://koolo.app","https://www.koolo.app"].includes(window.location.origin));
 }
-export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;trial?:{used:number;limit:number;resumeUntil?:number}};
+export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;meteredVoice?:true;meteredAdmin?:true;voiceTime?:FreeVoiceTime;trial?:{used:number;limit:number;resumeUntil?:number}};
+
+const CANARY_PREF="koolo_voice_time_canary";
+export function meteredVoiceCanaryEnabled(){try{return typeof window!=="undefined"&&window.sessionStorage.getItem(CANARY_PREF)==="1"}catch{return false}}
+export function setMeteredVoiceCanary(enabled:boolean){
+ try{if(enabled)window.sessionStorage.setItem(CANARY_PREF,"1");else window.sessionStorage.removeItem(CANARY_PREF)}catch{return false}
+ invalidateGuestTrialConfig();window.dispatchEvent(new Event("crew:guest-trial-used"));return true;
+}
+export const formatVoiceTime=(seconds:number)=>Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+function validTimeBalance(value:unknown):value is FreeVoiceTime{
+ const v=value as FreeVoiceTime|undefined;
+ return Boolean(v?.status==="ready"&&[180,300].includes(v.dailySeconds)&&[v.availableSeconds,v.reservedSeconds,v.usedSeconds].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.availableSeconds+v.reservedSeconds+v.usedSeconds===v.dailySeconds);
+}
 
 // Display-only decision; the Worker remains authoritative for every grant.
 // Members never inherit anonymous quota. Paired discussion cannot resume a single grant.
 export function resolveGuestVoiceAccess(config:GuestTrialConfig,account:AccountSession|undefined,allowResume:boolean){
  const member=typeof account?.user?.id==="string"&&Boolean(account.user.id);
+ if(config.meteredVoice){
+  const value=config.meteredAdmin?member?config.voiceTime:undefined:member?account?.freeVoiceTime:config.voiceTime;
+  const valid=validTimeBalance(value)&&value.dailySeconds===(member?300:180);
+  const phase=(config.signinRequired||config.meteredAdmin)&&!member?"login":!valid?"unavailable":value.availableSeconds===0&&value.reservedSeconds===0?"exhausted":"ready";
+  return {member,remaining:valid?value.availableSeconds:null,limit:valid?value.dailySeconds:null,resumeUntil:0,phase} as const;
+ }
  const trial=member?account?.trial:config.signinRequired?undefined:config.trial;
  const used=trial?.used,limit=trial?.limit;
  const valid=typeof used==="number"&&typeof limit==="number"&&Number.isInteger(used)&&Number.isInteger(limit)&&limit>0&&used>=0&&used<=limit;
@@ -29,7 +47,7 @@ export function invalidateGuestTrialConfig(){cachedConfig=null;cachedAt=0;pendin
 export type GuestDiscussionGrant=GuestTrialGrant&{partnerToken:string;translationSession?:string;member?:boolean};
 export const GUEST_DISCUSSION_ENDPOINT=GUEST_TOKEN_ENDPOINT.replace(/\/token$/,"/discussion");
 export type GuestTeacherVisualMode="reply"|"course"|"reading";
-export type GuestTrialGrant={token:string;auxiliaryToken?:string;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number};
+export type GuestTrialGrant={token:string;auxiliaryToken?:string;model:string;seconds:number;issuedAt:string;expiresAt:string;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;resumeUntil?:number;meteredVoice?:true};
 // Share one in-flight GET across the home guide and Live entry. No token, proof,
  // account data or POST response is cached. Short TTL keeps operator disable responsive.
 let pendingConfig:Promise<GuestTrialConfig>|null=null;
@@ -48,13 +66,23 @@ export async function fetchGuestTrialConfig():Promise<GuestTrialConfig>{
   const value=await response.json();
   // Fail closed during separate Worker/Pages rollout: never burn a 60s trial claim
   // when the updated UI promises 300s. BYOK sessions are unaffected.
-  return value?.enabled===true&&typeof value.siteKey==="string"&&value.siteKey&&Number(value.seconds)===300
+  const config:GuestTrialConfig=value?.enabled===true&&typeof value.siteKey==="string"&&value.siteKey&&Number(value.seconds)===300
    ?{enabled:true,siteKey:value.siteKey,seconds:300,signinRequired:value.signinRequired===true,
      memberMetering:value.memberMetering===true||value.signinRequired===true,
      ...(value.dailyQuota===true?{dailyQuota:true}:{}),
+     ...(value.meteredVoice===true?{meteredVoice:true,...(validTimeBalance(value.voiceTime)?{voiceTime:value.voiceTime}:{})}:{}),
      ...(value.dailyQuota===true&&value.discussionSeconds===180?{discussionSeconds:180}:{}),
       ...(Number.isInteger(value.trial?.used)&&Number.isInteger(value.trial?.limit)&&value.trial.limit>0&&value.trial.used>=0&&value.trial.used<=value.trial.limit
        ?{trial:{used:value.trial.used,limit:value.trial.limit,...(Number.isFinite(value.trial.resumeUntil)&&value.trial.resumeUntil>Date.now()?{resumeUntil:value.trial.resumeUntil}:{})}}:{})}:{enabled:false};
+  // Admin preference is a local UI choice only; the existing server endpoint
+  // authenticates it and supplies the actual D1 balance, never a fake quota.
+  if(config.enabled&&config.dailyQuota&&!config.meteredVoice&&meteredVoiceCanaryEnabled()){
+   const res=await fetch("/api/voice/metered",{credentials:"same-origin",cache:"no-store"});
+   if(res.ok){const data=await res.json();if(data?.freeReady===true&&validTimeBalance(data.free)&&data.free.dailySeconds===300)return {...config,meteredVoice:true,meteredAdmin:true,voiceTime:data.free}}
+   // Do not silently consume a legacy trial when the admin requested time mode.
+   return {enabled:false};
+  }
+  return config;
  }catch{return {enabled:false}}
  })().then(config=>{if(version===configRevision){cachedConfig=config;cachedAt=Date.now()}return config}).finally(()=>{if(pendingConfig===request)pendingConfig=null});
  pendingConfig=request;
