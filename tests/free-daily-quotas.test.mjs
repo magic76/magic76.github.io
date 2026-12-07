@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {onRequestGet,onRequestPost} from "../functions/api/guest/token.js";
+import {onRequestGet as get,onRequestPost as post} from "../functions/api/guest/token.js";
+const onRequestGet=ctx=>get({...ctx,publicEnabled:false});
+const onRequestPost=ctx=>post({...ctx,publicEnabled:false});
 import {onTextRequest} from "../workers/guest-trial/text-chat.mjs";
 import {createGuestTicket} from "../server/crew-guest-ticket.mjs";
 import {freeQuotaDay} from "../server/free-quota.mjs";
@@ -91,7 +93,7 @@ test("text member quota shared across devices, guest separate, forged proof, cap
 
 test("discussion pair shares personal and global voice allowance, refunds failure and shares text quota",async()=>{
  const {env,sql,request,ticket}=setup();
- const worker=(await import("../workers/guest-trial/worker.mjs")).default;
+ const worker=(await import("../workers/guest-trial/worker.mjs")).createGuestTrialWorker(false);
  const oldFetch=globalThis.fetch;
  let minted=0,failAt=0,issued=[];
  globalThis.fetch=async(url,options)=>{
