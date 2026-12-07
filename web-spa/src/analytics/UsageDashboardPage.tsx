@@ -4,7 +4,7 @@ import {AccountStatsPanel} from "./AccountStatsPanel";
 import {FreeQuotaPanel} from "./FreeQuotaPanel";
 import {UsageOverviewCards} from "./UsageOverviewCards";
 import {FortuneUsagePanel} from "./FortuneUsagePanel";
-import {CommerceUsagePanel,type CommerceTotal} from "./CommerceUsagePanel";
+import {CommerceUsagePanel,type CommerceTotal,type CommerceBillingStats} from "./CommerceUsagePanel";
 import {PlatformUsagePanel,type PlatformUsage} from "./PlatformUsagePanel";
 import "./usage-dashboard.css";
 import {UsageJourneySection,type JourneyCounts} from "./UsageJourneySection";
@@ -17,7 +17,7 @@ import {num,total,totalMany,type Row,type EventUsers,type PaidCommerceEvent} fro
 type Report={
  days:number;activeUsers:number;chatUsers:number;platformBreakdown?:PlatformUsage[];
  previousActiveUsers:number;previousChatUsers:number;
- eventUsers:EventUsers[];rows:Row[];generatedAt:string;paidEvents?:PaidCommerceEvent[]|null;commerceTotals?:CommerceTotal[]|null;
+ eventUsers:EventUsers[];rows:Row[];generatedAt:string;paidEvents?:PaidCommerceEvent[]|null;commerceTotals?:CommerceTotal[]|null;billingStats?:CommerceBillingStats|null;
  journey?:JourneyCounts;retention?:RetentionSummary;
  voiceFrequency?:number[]|null;
  legacyVoiceFrequency?:{teacherFriend:number[]|null;guestVoice:number[]|null};
@@ -249,7 +249,7 @@ return Array.from({length:days+1},(_,i)=>{
   </details>
 
   </>}
-  {view==="paid"&&<CommerceUsagePanel totals={data.commerceTotals}/>}
+  {view==="paid"&&<CommerceUsagePanel totals={data.commerceTotals} billing={data.billingStats}/>}
    {view==="paid"&&<FortuneUsagePanel rows={rows} eventUsers={data.eventUsers} paidEvents={data.paidEvents}/>}
   {view==="manage"&&<>
   <details id="legacy-voice-depth" className="usage-fold panel section"><summary>舊資料：通話次數分布</summary>
