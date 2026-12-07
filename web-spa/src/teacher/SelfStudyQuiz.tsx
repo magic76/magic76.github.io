@@ -2,6 +2,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import {useRef,useState,type ReactNode} from "react";
 import {answerQuiz,advanceQuiz,createQuizState,quizResult,validateQuiz,incorrectQuizQuestions,type SelfStudyQuestion} from "./selfStudyQuiz";
 import {saveCurrentStudyAnswer} from "./selfStudyHistory";
+import {useCorrectAnswerAdvance} from "./useCorrectAnswerAdvance";
 import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
 
 export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,onComplete,onRestart,teacherTopic}:{questions:readonly SelfStudyQuestion[];locale:string;answerContext?:ReactNode;onHistoryChange?:()=>void;onComplete?:(result:ReturnType<typeof quizResult>)=>void;onRestart?:()=>void;teacherTopic?:string}){
@@ -9,9 +10,18 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
  const [retryQuestions,setRetryQuestions]=useState<readonly SelfStudyQuestion[]|null>(null);
  const [state,setState]=useState(createQuizState),currentState=useRef(state);
  const [historyFailed,setHistoryFailed]=useState(false);
- if(!validateQuiz(questions))return null;
- const question=questions[state.index],result=quizResult(state,questions);
+ const valid=validateQuiz(questions);
+ const question=valid?questions[state.index]:undefined,result=quizResult(state,questions);
+ const correct=Boolean(question&&state.answers[question.id]===question.correctIndex);
+ useCorrectAnswerAdvance(correct,question?.id||"",()=>{if(question)advance(question.id)});
+ if(!valid)return null;
  function update(next:typeof state){currentState.current=next;setState(next)}
+ function advance(id:string){
+  const before=currentState.current,next=advanceQuiz(before,questions,id);
+  if(next===before)return;
+  update(next);
+  if(next.index===questions.length){trackUsageEvent("self_study_completed");onComplete?.(quizResult(next,questions))}
+ }
  const restart=()=>{update(createQuizState());onRestart?.()};
  function submit(id:string,index:number){
   const before=currentState.current,next=answerQuiz(before,questions,id,index);
@@ -50,7 +60,7 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
      <p>{zh?question.explanationZh:question.explanationEn}</p>
     </div>
     {answerContext}
-    <button type="button" className="btn secondary small" onClick={()=>{const next=advanceQuiz(currentState.current,questions,question.id);update(next);if(next.index===questions.length){trackUsageEvent("self_study_completed");onComplete?.(quizResult(next,questions))}}}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>
+    {!correct&&<button type="button" className="btn secondary small" onClick={()=>advance(question.id)}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>}
    </div>}
   </>}
  </section>;
