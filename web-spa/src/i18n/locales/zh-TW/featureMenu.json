@@ -54,10 +54,6 @@
       "title": "Koolo Magic",
       "desc": "用聲音創造魔法世界"
     },
-    "research": {
-      "title": "AI 研究",
-      "desc": "閱讀最新研究情報"
-    },
     "records": {
       "title": "個人紀錄",
       "desc": "查看學習與收藏"
@@ -137,6 +133,10 @@
     "feedback": {
       "title": "意見回饋",
       "desc": "回報問題或分享新點子"
+    },
+    "news": {
+      "title": "每日新聞",
+      "desc": "閱讀真實新聞，練習英文口說"
     }
   },
   "featureCount": "個功能"

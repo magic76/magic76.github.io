@@ -54,10 +54,6 @@
       "title": "Koolo Magic",
       "desc": "Erschaffe Welten mit Stimme"
     },
-    "research": {
-      "title": "KI-Forschung",
-      "desc": "Lies aktuelle Studien"
-    },
     "records": {
       "title": "Meine Einträge",
       "desc": "Fortschritt und Gespeichertes"
@@ -137,6 +133,10 @@
     "feedback": {
       "title": "Feedback",
       "desc": "Probleme melden oder Ideen teilen"
+    },
+    "news": {
+      "title": "Tagesnachrichten",
+      "desc": "Mit echten Nachrichten Englisch sprechen üben"
     }
   },
   "featureCount": "Funktionen"

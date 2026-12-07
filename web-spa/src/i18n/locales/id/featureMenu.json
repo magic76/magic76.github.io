@@ -54,10 +54,6 @@
       "title": "Koolo Magic",
       "desc": "Ciptakan dunia lewat suara"
     },
-    "research": {
-      "title": "Riset AI",
-      "desc": "Baca riset terbaru"
-    },
     "records": {
       "title": "Catatan saya",
       "desc": "Lihat progres dan simpanan"
@@ -137,6 +133,10 @@
     "feedback": {
       "title": "Masukan",
       "desc": "Laporkan masalah atau beri saran"
+    },
+    "news": {
+      "title": "Berita harian",
+      "desc": "Baca berita nyata dan berlatih bahasa Inggris"
     }
   },
   "featureCount": "fitur"
