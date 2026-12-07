@@ -6,9 +6,10 @@ const {webcrypto}=require("node:crypto");
 globalThis.crypto ||= webcrypto;
 const root=path.resolve(__dirname,"..");
 const source=fs.readFileSync(path.join(root,"functions/api/guest/token.js"),"utf8");
-const backend=import("../functions/api/guest/token.js");
+// Preserve all legacy direct-grant/rollback tests, with an explicit server-only mode.
+const backend=import("../functions/api/guest/token.js").then(m=>({...m,onRequestGet:ctx=>m.onRequestGet({...ctx,publicEnabled:false}),onRequestPost:ctx=>m.onRequestPost({...ctx,publicEnabled:false})}));
 const transport=require("../crew-live.js");
-async function loadStandaloneWorker(){return (await import("../workers/guest-trial/worker.mjs")).default;}
+async function loadStandaloneWorker(){return (await import("../workers/guest-trial/worker.mjs")).createGuestTrialWorker(false);}
 
 function fakeDb(){
  const claims=new Map(),quotas=new Map();
