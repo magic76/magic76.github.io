@@ -406,7 +406,7 @@ test("20 Questions single Live action validates real input, known facts, guesses
  function load(file){
   const module={exports:{}};
   const js=ts.transpileModule(read("web-spa/src/games/"+file+".ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  vm.runInThisContext("(function(module,exports,require){"+js+"\\n})")(module,module.exports,id=>modules[id]);
+  vm.compileFunction(js,["module","exports","require"],{filename:file+".ts"})(module,module.exports,id=>modules[id]);
   return module.exports;
  }
  modules["./playPuzzles"]=load("playPuzzles");
