@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import {GuestDiscussionStarter} from "../labs/GuestDiscussionStarter";
 import type {GuestDiscussionGrant} from "../lib/guestTrial";
 import {openMeteredGuestSocket} from "../lib/meteredGuestVoice";
+import {formatCallClock,paidRemainingTime} from "../live/paidVoiceContinuation.mjs";
 import {TalkSession,LIMIT_MS} from "../labs/talkSession.mjs";
 import {RECORD_MS} from "../labs/guidedTalk.mjs";
 import {captureLearner,type LearnerCapture} from "../labs/learnerCapture";
@@ -25,6 +26,14 @@ type Status="finished"|"idle"|"connecting"|"talking"|"waiting"|"recording"|"inte
 type Recording={controller:AbortController;handle?:LearnerCapture;timer?:number};
 type Run={ctx:AudioContext;live?:TalkSession;next:number;sources:Set<AudioBufferSourceNode>;recording?:Recording;drain?:number};
 type Line={speaker:string;text:string;cut?:boolean};
+type SceneTime={deadline:number;serverDeadline:number;paidOutside:number|null};
+function SceneClock({clock,zh}:{clock:SceneTime;zh:boolean}){
+ const [now,setNow]=useState(()=>performance.now());
+ useEffect(()=>{const id=window.setInterval(()=>setNow(performance.now()),250);return()=>window.clearInterval(id)},[]);
+ const left=Math.max(0,Math.ceil((clock.deadline-now)/1000));
+ const paid=paidRemainingTime(clock.paidOutside,Math.max(0,Math.ceil((clock.serverDeadline-now)/1000)));
+ return <div className="role-scene-clock" role="timer"><span>{zh?"本場剩餘":"Scene left"} {formatCallClock(left)}</span>{paid!==null&&<span>{zh?"購買餘額":"Purchased balance"} {formatCallClock(paid)}</span>}</div>;
+}
 
 function cancelRecording(r:Run){
  const recording=r.recording;r.recording=undefined;
@@ -51,6 +60,10 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
  const [notice,setNotice]=useState("");
  const [captureReady,setCaptureReady]=useState(false);
  const [sceneBusy,setSceneBusy]=useState(false);
+ const [clock,setClock]=useState<SceneTime|null>(null);
+ const [settling,setSettling]=useState(false);
+ const [settlementUnconfirmed,setSettlementUnconfirmed]=useState(false);
+ const settlement=useRef<Run|null>(null);
  const sceneRoles=game==="nonsense"?2:3;
  const [hasKey,setHasKey]=useState(()=>Boolean(geminiKey()));
  const run=useRef<Run|null>(null),transcript=useRef<HTMLDivElement>(null);
@@ -58,7 +71,7 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
  const stop=useCallback(()=>{
   const r=run.current;run.current=null;
   if(r){r.live?.stop();release(r)}
-  if(r)setStatus("finished");setSpeaker(-1);setPartial("");setCaptureReady(false);
+  if(r)setStatus("finished");setSpeaker(-1);setPartial("");setCaptureReady(false);setClock(null);
  },[]);
  useEffect(()=>{
   const pageHide=()=>{if(run.current){stop();setNotice(zh?"已離開畫面，演出已停止。":"You left the page; the scene was stopped.")}};
@@ -68,6 +81,7 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
   window.addEventListener("focus",refresh);
   return()=>{
    document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",pageHide);window.removeEventListener("focus",refresh);
+   settlement.current=null;
    const r=run.current;run.current=null;if(r){r.live?.stop();release(r)}
   };
  },[stop,zh]);
@@ -75,8 +89,8 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
  async function start(spec:RoleSceneSpec={title,language,roles,scene},grant?:GuestDiscussionGrant,providedCtx?:AudioContext){
   const key=grant?.token||geminiKey();
   setSceneBusy(false);
-  if(run.current||!key||document.hidden||startDisabled){if(providedCtx&&providedCtx.state!=="closed")void providedCtx.close().catch(()=>{});return;}
-  setStatus("connecting");setNotice("");setLines([]);setAnswer("");setPartial("");setSpeaker(-1);
+  if(run.current||settlement.current||!key||document.hidden||startDisabled){if(providedCtx&&providedCtx.state!=="closed")void providedCtx.close().catch(()=>{});return;}
+  setStatus("connecting");setNotice("");setLines([]);setAnswer("");setPartial("");setSpeaker(-1);setClock(null);setSettlementUnconfirmed(false);
   let r:Run|undefined;
   try{
    const ctx=providedCtx??new AudioContext();const current:Run={ctx,next:ctx.currentTime,sources:new Set()};r=current;run.current=current;
@@ -89,10 +103,35 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
    const selectedRoles=await Promise.all(spec.roles.map(async(role,index)=>({...role,voice:await resolveCharacterVoice((game==="nonsense"?"news:":"court:")+index,cast[index]?.voice??role.voice,model),personality:[role.personality,accents[index]].filter(Boolean).join(" ")}))) as typeof spec.roles;
     if(run.current!==current)return;
     if(document.hidden)throw Error("Audio unavailable");
-    const live=new TalkSession({key,model,topic:spokenLanguage,roles:selectedRoles,scene:spec.scene,limitMs:grant?Math.min(LIMIT_MS,grant.seconds*1000):LIMIT_MS},{
+    const limitMs=grant?Math.min(LIMIT_MS,grant.seconds*1000):LIMIT_MS;
+    let localDeadline=0;
+    const finishSettlement=(confirmed:boolean)=>queueMicrotask(()=>{
+     // The socket adapter invalidates shared quota caches before this microtask.
+     if(settlement.current!==current)return;
+     settlement.current=null;setSettling(false);setSettlementUnconfirmed(!confirmed);
+    });
+    const live=new TalkSession({key,model,topic:spokenLanguage,roles:selectedRoles,scene:spec.scene,limitMs},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
     socket:(credential,socketModel,index)=>{
-     if(grant){const token=[grant.token,grant.partnerToken,grant.thirdToken][index];if(!token)throw Error("Missing scene grant");return openMeteredGuestSocket(token) as unknown as WebSocket;}
+     if(grant){
+      const token=[grant.token,grant.partnerToken,grant.thirdToken][index];if(!token)throw Error("Missing scene grant");
+      if(index!==0)return openMeteredGuestSocket(token) as unknown as WebSocket;
+      let confirmed=false;
+      const socket=openMeteredGuestSocket(token,event=>{
+       if(event.type==="settled"){confirmed=true;finishSettlement(true)}
+       if(run.current!==current)return;
+       if(event.type==="active"&&Number.isFinite(event.deadlineMs)&&Number.isFinite(event.serverNowMs)){
+        const serverDeadline=performance.now()+Math.max(0,event.deadlineMs-event.serverNowMs);
+        const outside=event.paidAvailableSeconds;
+        setClock({deadline:Math.min(localDeadline,serverDeadline),serverDeadline,paidOutside:grant.source==="paid"&&typeof outside==="number"&&Number.isSafeInteger(outside)&&outside>=0?outside:null});
+       }else if(event.type==="closing"||event.type==="settled"||event.type==="error")setClock(null);
+      });
+      settlement.current=current;setSettling(true);
+      // TalkSession clears its property callbacks on stop; this listener
+      // survives until the physical relay closes, even after manual hangup.
+      socket.addEventListener("close",()=>finishSettlement(confirmed),{once:true});
+      return socket as unknown as WebSocket;
+     }
      const ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(socketModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(credential));
      ws.binaryType="arraybuffer";return ws;
     },
@@ -120,17 +159,20 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
      const complete=reason==="Scene complete";
      setNotice(complete?L("本場演出結束","Scene complete"):L("演出已結束或連線中斷，可重新開始。","Scene ended or disconnected. You can restart."));
      if(complete)trackUsageEvent("game_completed",game);
-     setSpeaker(-1);setPartial("");
+     setSpeaker(-1);setPartial("");setClock(null);
      const finish=()=>{if(run.current===current){run.current=null;release(current);setStatus("finished")}};
      if(drain){setStatus("ending");current.drain=window.setTimeout(finish,Math.min(31000,Math.max(0,(current.next-ctx.currentTime)*1000)+100))}
      else finish();
     }
    });
-   current.live=live;trackUsageEvent("game_started",game);live.start();
+   current.live=live;trackUsageEvent("game_started",game);
+   localDeadline=performance.now()+limitMs;
+   if(!grant)setClock({deadline:localDeadline,serverDeadline:localDeadline,paidOutside:null});
+   live.start();
   }catch{
    if(r&&run.current!==r)return;
    if(r){run.current=null;r.live?.stop();release(r)}
-   setStatus("finished");setNotice(L("無法啟動音訊或連線，請檢查瀏覽器、網路或通話額度。","Audio or connection unavailable. Check your browser, network or voice balance."));
+   setClock(null);setStatus("finished");setNotice(L("無法啟動音訊或連線，請檢查瀏覽器、網路或通話額度。","Audio or connection unavailable. Check your browser, network or voice balance."));
   }
  }
  function finishRecording(){
@@ -157,11 +199,11 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
  }
  const canJoin=status==="talking"||status==="waiting";
  const backToSetup=()=>{stop();setStatus("idle");setLines([]);setNotice("");setAnswer("")};
- const playNext=()=>{if(run.current||sceneBusy||startDisabled||!nextScene)return;const spec=nextScene();if(hasKey)void start(spec);else backToSetup()};
+ const playNext=()=>{if(run.current||settlement.current||sceneBusy||startDisabled||!nextScene)return;const spec=nextScene();if(hasKey)void start(spec);else backToSetup()};
  const startLabel=game==="nonsense"?L("開始直播","Go live"):L("開庭","Open court");
  return <section className={"role-scene"+(game==="nonsense"?" role-scene-news":"")+(status!=="idle"?" role-scene--stage":"")} aria-label={L("多角色 AI 演出","Multi-role AI scene")}>
   {status==="idle"&&game==="nonsense"&&<p className="role-scene-news-label">{L("虛構新聞 · 即興娛樂","FICTIONAL NEWS · IMPROV")}</p>}
-  {status==="idle"?<div className="role-scene-setup"><fieldset disabled={sceneBusy} style={{border:0,padding:0,margin:0,display:"grid",gap:12,minWidth:0}}>{setup}</fieldset></div>:<div className="role-scene-heading"><h2>{title}</h2>{game==="nonsense"&&<span className="role-scene-fiction">{L("虛構","Fiction")}</span>}</div>}
+  {status==="idle"?<div className="role-scene-setup"><fieldset disabled={sceneBusy} style={{border:0,padding:0,margin:0,display:"grid",gap:12,minWidth:0}}>{setup}</fieldset></div>:<div className="role-scene-heading"><h2>{title}</h2>{game==="nonsense"&&<span className="role-scene-fiction">{L("虛構","Fiction")}</span>}{clock&&status!=="connecting"&&status!=="finished"&&status!=="ending"&&<SceneClock clock={clock} zh={zh}/>}</div>}
   {status==="idle"&&<p>{L("旁聽或隨時插話 · 單場最多 3 分鐘","Listen or join in · Up to 3 minutes")}</p>}
   {status!=="idle"&&<>
   <div className="role-scene-cast" role="group" aria-label={L("演出角色","Cast")}>{roles.map((role,index)=>{
@@ -185,8 +227,8 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
    </select>
   </label>}
   {status==="idle"?<>
-   {hasKey?<button className="role-scene-primary" type="button" disabled={!hasKey||startDisabled} onClick={()=>void start()}>{startLabel}</button>:<GuestDiscussionStarter sceneRoles={sceneRoles} startLabel={startLabel} disabled={startDisabled} onBusy={setSceneBusy} onGrant={(grant,ctx)=>start(undefined,grant,ctx)}/>}
-  </>:status==="finished"?<><div className="role-scene-controls">{hasKey&&<button type="button" className="role-scene-primary" disabled={startDisabled} onClick={()=>void start()}>{L("再演一次","Play again")}</button>}{nextScene&&<button type="button" className="role-scene-primary" disabled={sceneBusy||startDisabled} onClick={playNext}>{L("下一則新聞","Next news story")}</button>}<button type="button" disabled={sceneBusy} onClick={backToSetup}>{L("返回設定","Change setup")}</button></div>{!hasKey&&<GuestDiscussionStarter sceneRoles={sceneRoles} startLabel={L("再演一次","Play again")} disabled={startDisabled} onBusy={setSceneBusy} onGrant={(grant,ctx)=>start(undefined,grant,ctx)}/>}</>:<>
+   {hasKey?<button className="role-scene-primary" type="button" disabled={!hasKey||startDisabled} onClick={()=>void start()}>{startLabel}</button>:<GuestDiscussionStarter sceneRoles={sceneRoles} sceneZh={zh} startLabel={startLabel} disabled={startDisabled} onBusy={setSceneBusy} onGrant={(grant,ctx)=>start(undefined,grant,ctx)}/>}
+  </>:status==="finished"?<><div className="role-scene-controls">{hasKey&&<button type="button" className="role-scene-primary" disabled={startDisabled} onClick={()=>void start()}>{L("再演一次","Play again")}</button>}{nextScene&&<button type="button" className="role-scene-primary" disabled={sceneBusy||settling||startDisabled} onClick={playNext}>{L("下一則新聞","Next news story")}</button>}<button type="button" disabled={sceneBusy||settling} onClick={backToSetup}>{L("返回設定","Change setup")}</button></div>{settling?<p className="role-scene-notice" role="status">{L("正在更新通話額度…","Updating voice balance…")}</p>:<>{settlementUnconfirmed&&<p className="role-scene-notice" role="status">{L("上場通話額度結算尚未確認，請重新檢查。","Previous call settlement is unconfirmed. Check the balance again.")}</p>}{!hasKey&&<GuestDiscussionStarter sceneRoles={sceneRoles} sceneZh={zh} startLabel={L("再演一次","Play again")} disabled={startDisabled} onBusy={setSceneBusy} onGrant={(grant,ctx)=>start(undefined,grant,ctx)}/>}</>}</>:<>
    <form className="role-scene-input" onSubmit={e=>{e.preventDefault();if(run.current?.live?.submitInterruptionText(answer)){setAnswer("");setNotice("")}}}>
     <input value={answer} maxLength={500} disabled={!canJoin} onChange={e=>setAnswer(e.target.value)} placeholder={L("想說什麼？","Join the conversation")} aria-label={L("文字插話","Text interruption")}/>
     <button type="submit" disabled={!canJoin||!answer.trim()}>{L("送出","Send")}</button>
