@@ -360,3 +360,33 @@ test("three-role free grant is metered, limited to one 180-second lease and rese
   assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
  }finally{Date.now=old;f.sql.close()}
 });
+
+test("metered debate uses two required roles and one silent auxiliary without issuing a text session",async()=>{
+ const f=setup(),old=Date.now;Date.now=()=>now;
+ try{
+  let textSessions=0,roleMints=0,auxMints=0;
+  const extra={discussion:true,issueTextSession:async()=>{textSessions++;return "legacy"}};
+  assert.equal((await f.issue({meteredVoice:true,discussionAuxiliary:true},true)).status,400);
+  assert.equal((await f.issue({meteredVoice:true,discussionAuxiliary:true,sceneRoles:2},true,extra)).status,400);
+  const response=await f.issue({meteredVoice:true,discussionAuxiliary:true,authTicket:await createGuestTicket(uid,f.env.CREW_GUEST_TICKET_SECRET)},true,extra);
+  assert.equal(response.status,200);const data=await response.json();
+  assert.equal(data.seconds,180);assert.equal(data.partnerToken,data.token.slice(0,-1)+"1");assert.equal(data.auxiliaryToken,data.token.slice(0,-1)+"2");assert.equal(data.thirdToken,undefined);assert.equal(data.translationSession,undefined);assert.equal(textSessions,0);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).reservedSeconds,180);
+  const raw=data.token.split(".").slice(1,-1).join(".");
+  const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"offline",mintToken:async()=>{roleMints++;throw Error("offline")},mintTeacherAuxiliary:async()=>{auxMints++;throw Error("offline")}};
+  const request=new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw}});
+  assert.equal((await publicFreeVoiceSocket({request,env:f.env,ctx:{waitUntil(){}},deps})).status,503);assert.equal(roleMints,2);assert.equal(auxMints,1);
+  assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
+ }finally{Date.now=old;f.sql.close()}
+});
+test("debate retains two roles when only two provider slots remain, without falling back to text quota",async()=>{
+ const f=setup(),old=Date.now;Date.now=()=>now;
+ try{
+  f.sql.prepare("UPDATE crew_free_quota_policy SET voice_cap=2").run();
+  let textSessions=0;
+  const response=await f.issue({meteredVoice:true,discussionAuxiliary:true},true,{discussion:true,issueTextSession:async()=>{textSessions++;return "legacy"}});
+  assert.equal(response.status,200);const data=await response.json();
+  assert.ok(data.partnerToken);assert.equal(data.auxiliaryToken,undefined);assert.equal(data.translationSession,undefined);assert.equal(textSessions,0);
+ }finally{Date.now=old;f.sql.close()}
+});
