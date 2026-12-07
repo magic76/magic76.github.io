@@ -686,7 +686,7 @@ function pageUrl(slug,locale){return canonicalUrl(locale==="zh"?"zh-TW":locale,"
 function jsonScript(data){return JSON.stringify(data).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026")}
 
 function jsonld(p,locale){const url=pageUrl(p.slug,locale),home=pageUrl("",locale),name=p.slug==="teacher"?"Koolo Teacher":p.slug==="story"?"Koolo Story":p.slug==="fortune"?"Koolo Fortune":p.slug==="research"?"Koolo Research":"Koolo";const data=[
-{"@type":"WebSite","@id":ORIGIN+"/#website","url":ORIGIN+"/","name":"Koolo","inLanguage":["zh-Hant","en"]},
+{"@type":"WebSite","@id":ORIGIN+"/#website","url":ORIGIN+"/","name":"Koolo",...(!p.slug?{alternateName:["酷囉","Koolo 酷囉"]}:{}),"inLanguage":["zh-Hant","en"]},
 {"@type":p.slug==="research"?"CollectionPage":"WebPage","@id":url+"#webpage","url":url,"name":p.title,"description":p.description,"inLanguage":locale==="en"?"en":"zh-Hant","isPartOf":{"@id":ORIGIN+"/#website"}},
 ];if(p.slug){data.push({"@type":"BreadcrumbList","@id":url+"#breadcrumbs","itemListElement":[{"@type":"ListItem","position":1,"name":locale==="en"?"Home":"首頁","item":home},{"@type":"ListItem","position":2,"name":name,"item":url}]});}
 if(["teacher","story","fortune"].includes(p.slug)){data.push({"@type":"SoftwareApplication","@id":ORIGIN+"/#app-"+p.slug,"name":name,"applicationCategory":p.slug==="teacher"?"EducationalApplication":p.slug==="story"?"EntertainmentApplication":"LifestyleApplication","operatingSystem":"Web","url":ORIGIN+"/crew-app/#/"+p.slug,"description":p.description});}
