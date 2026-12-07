@@ -1,8 +1,7 @@
 import {Arrow} from "../components/Arrow";
-import {useEffect,useRef,useState,type FormEvent} from "react";
-import {geminiKey} from "../lib/runtime";
+import {useEffect,useImperativeHandle,useRef,useState,type FormEvent,type Ref} from "react";
 import {copy,correctGuess,twentyQuestions,type TwentyItem,type MysteryCase} from "./playPuzzles";
-import {judgeTwentySpeech,type TwentyJudgement} from "./judgeTwentySpeech";
+import type {TwentyAction, TwentyActionHandler} from "./judgeTwentySpeech";
 import {judgeMysterySpeech} from "./judgeMysterySpeech";
 import {trackUsageEvent} from "../analytics/usage";
 
@@ -12,12 +11,14 @@ type Props={
  mysterySource?:"generating"|"generated"|"fallback"|"local";
  itemSource?:"generating"|"generated"|"fallback"|"local";
  voiceTurns?:{id:number;text:string}[];
+ twentyHandlerRef?:Ref<TwentyActionHandler>;
+ onTextQuestion?:(text:string)=>boolean;
 };
 type Asked={id:string;question:string;answer:string;source?:"voice"|"screen"};
 type Outcome="won"|"lost"|"revealed"|null;
 export function CrewWordGames({
  kind,english,friendName,item,caseFile,onEvent,onNext,onFinished,mysterySource="local",
- itemSource="local",voiceTurns=[]
+ itemSource="local",voiceTurns=[],twentyHandlerRef,onTextQuestion
 }:Props){
  const [asked,setAsked]=useState<Asked[]>([]);
  const [guess,setGuess]=useState("");
@@ -34,7 +35,7 @@ export function CrewWordGames({
  const mountedRef=useRef(true);
  useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false}},[]);
  const questionMode=kind==="twenty-questions";
- const canAskFree=questionMode&&typeof window!=="undefined"&&Boolean(geminiKey());
+ const canAskFree=questionMode&&Boolean(onTextQuestion);
  const limit=20;
  const count=asked.length;
  const ended=Boolean(result)||count>=limit;
@@ -69,14 +70,16 @@ export function CrewWordGames({
   onEvent(`[GAME QUESTION] The learner selected "${question}". The verified answer is "${positive?"YES":"NO"}". Say this answer in your selected spoken language, optionally with one short personality reaction. Do not invent extra clues or reveal the secret.`+
    (exhausted?" The learner has used all their questions. Now reveal the answer and congratulate them for playing.":""));
  }
- function applyGuess(value:string,voice=false){
+ function applyGuess(value:string,voice=false,announce=true):Record<string,unknown>{
   const guess=value.trim().slice(0,80);
-  if(!questionMode||!guess||resultRef.current||askedRef.current.length>=limit)return;
+  if(!questionMode||!guess||resultRef.current||askedRef.current.length>=limit)return {ok:false,error:"round-ended-or-invalid",attemptUsed:false};
   const correct=correctGuess(item,guess);
-  if(!record({id:"guess-"+(askedRef.current.length+1),question:guess,answer:correct?(english?"Correct!":"答對了！"):(english?"Not quite":"不對"),source:voice?"voice":"screen"},correct))return;
-  {
+  if(!record({id:"guess-"+(askedRef.current.length+1),question:guess,answer:correct?(english?"Correct!":"答對了！"):(english?"Not quite":"不對"),source:voice?"voice":"screen"},correct))return {ok:false,error:"round-ended",attemptUsed:false};
+  if(announce){
    onEvent(`[20 QUESTIONS GUESS] The learner guessed "${guess}". This is ${correct?"CORRECT":"INCORRECT"}. ${correct||askedRef.current.length>=limit?"The secret is "+item.name.en+". Reveal and react warmly.":"Do not reveal the secret. React briefly and invite another question."}`);
   }
+  const exhausted=askedRef.current.length>=limit;
+  return {ok:true,attemptUsed:true,answer:correct?"correct":"incorrect",remaining:limit-askedRef.current.length,ended:correct||exhausted,...(correct||exhausted?{secret:item.name.en}:{})};
  }
  function submitGuess(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
@@ -84,35 +87,16 @@ export function CrewWordGames({
   applyGuess(guess);
   setGuess("");
  }
- async function evaluateFree(value:string,voice=false){
-  const speech=value.trim().slice(0,300);
-  if(!questionMode||!speech||resultRef.current||askedRef.current.length>=limit)return;
-  if(!mountedRef.current)return;
-  setProcessing(true);setSpeechNotice("");
-  try{
-   const judgement:TwentyJudgement=await judgeTwentySpeech(item,speech);
-   if(!mountedRef.current||resultRef.current||askedRef.current.length>=limit)return;
-   if(judgement.type==="chat"){
-    setSpeechNotice(english?"That sounded like conversation, so no attempt was used.":"這句比較像聊天，不扣猜題次數。");
-    if(voice)onEvent("[20 QUESTIONS NO ATTEMPT] This utterance was not a verified game action. No attempt was used. Invite the player to ask a yes/no question or make a guess in one short sentence; do not say you are checking.");
-    return;
-   }
-   if(judgement.type==="guess"){
-    applyGuess(judgement.guess,voice);
-    return;
-   }
-   const answer=judgement.answer==="yes"?yes:judgement.answer==="no"?no:unknown;
-   if(!record({id:"free-"+(askedRef.current.length+1),question:speech,answer,source:voice?"voice":"screen"}))return;
-   {
-    onEvent(`[20 QUESTIONS VERIFIED ANSWER] The learner asked "${speech}". The game adjudicator's answer is ${judgement.answer.toUpperCase()}. Repeat only this answer in one natural sentence. If UNKNOWN, say you are not certain and the player can ask another question. Do not say you are still checking.`+(askedRef.current.length>=limit?" The game has ended after 20 attempts. Reveal the secret: "+item.name.en+".":" Do not reveal the secret."));
-   }
-  }catch{
-   if(mountedRef.current&&!resultRef.current&&askedRef.current.length<limit){
-    setSpeechNotice(english?"Couldn't verify that question. No attempt deducted. Please try again.":"這題暫時無法驗證，沒有扣次數，可以再問一次。");
-    onEvent("[20 QUESTIONS NO ATTEMPT] Verification failed or timed out. No attempt was used. Say you could not verify the question and ask the player to try again; do not say you are still checking or invent an answer.");
-   }
-  }finally{if(mountedRef.current)setProcessing(false)}
+ function applyTwentyAction(action:TwentyAction,source:"voice"|"screen"):Record<string,unknown>{
+  if(!questionMode||!mountedRef.current||resultRef.current||askedRef.current.length>=limit)return {ok:false,error:"round-ended",attemptUsed:false};
+  setSpeechNotice("");
+  if(action.kind==="guess")return applyGuess(action.text,source==="voice",false);
+  const answer=action.answer==="yes"?yes:action.answer==="no"?no:unknown;
+  if(!record({id:"free-"+(askedRef.current.length+1),question:action.text,answer,source}))return {ok:false,error:"round-ended",attemptUsed:false};
+  const remaining=limit-askedRef.current.length;
+  return {ok:true,attemptUsed:true,answer:action.answer,remaining,ended:remaining===0,...(remaining===0?{secret:item.name.en}:{})};
  }
+ useImperativeHandle(twentyHandlerRef,()=>applyTwentyAction);
  async function evaluateMysteryVoice(value:string){
   const speech=value.trim().slice(0,300);
   if(!speech||resultRef.current||askedRef.current.length>=limit||!mountedRef.current)return;
@@ -134,11 +118,12 @@ export function CrewWordGames({
   }finally{if(mountedRef.current)setProcessing(false)}
  }
  useEffect(()=>{
+  if(questionMode)return;
   for(const turn of voiceTurns){
    if(handledRef.current.has(turn.id))continue;
    handledRef.current.add(turn.id);
    voiceQueueRef.current=voiceQueueRef.current.then(()=>
-    questionMode?evaluateFree(turn.text,true):evaluateMysteryVoice(turn.text)
+    evaluateMysteryVoice(turn.text)
    ).catch(()=>{});
   }
  },[voiceTurns,questionMode,item,caseFile]);
@@ -146,8 +131,8 @@ export function CrewWordGames({
   event.preventDefault();
   if(!freeQuestion.trim()||processing||ended)return;
   const phrase=freeQuestion;
-  setFreeQuestion("");
-  void evaluateFree(phrase);
+  if(onTextQuestion?.(phrase)){setFreeQuestion("");setSpeechNotice("")}
+  else setSpeechNotice(english?"Voice is busy. Please try again.":"語音目前忙碌，請再試一次。");
  }
  const reveal=()=>{
   if(resultRef.current)return;
