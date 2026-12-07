@@ -54,10 +54,6 @@
       "title": "Koolo Magic",
       "desc": "声で魔法の世界を作る"
     },
-    "research": {
-      "title": "AI 研究",
-      "desc": "最新の研究を読む"
-    },
     "records": {
       "title": "マイ記録",
       "desc": "学習履歴や保存内容"
@@ -137,6 +133,10 @@
     "feedback": {
       "title": "ご意見・ご感想",
       "desc": "不具合の報告や改善の提案"
+    },
+    "news": {
+      "title": "毎日のニュース",
+      "desc": "ニュースで英語を読んで話す"
     }
   },
   "featureCount": "機能"

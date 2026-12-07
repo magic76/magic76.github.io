@@ -54,10 +54,6 @@
       "title": "Koolo Magic",
       "desc": "Tạo thế giới bằng giọng nói"
     },
-    "research": {
-      "title": "Nghiên cứu AI",
-      "desc": "Đọc nghiên cứu mới"
-    },
     "records": {
       "title": "Hồ sơ của tôi",
       "desc": "Xem tiến độ và mục đã lưu"
@@ -137,6 +133,10 @@
     "feedback": {
       "title": "Góp ý",
       "desc": "Báo lỗi hoặc đề xuất cải tiến"
+    },
+    "news": {
+      "title": "Tin tức hằng ngày",
+      "desc": "Đọc tin thật và luyện nói tiếng Anh"
     }
   },
   "featureCount": "tính năng"

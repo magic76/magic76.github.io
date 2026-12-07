@@ -23,7 +23,7 @@ git diff --name-only --no-renames -z "$base" "$head" > "$list"
 count=0
 while IFS= read -r -d '' path; do
   case "$publisher:$path" in
-    spa:crew-app/*|spa:package-lock.json|shorts-pages:features/teacher/shorts/*|briefing:web-spa/public/briefings/*|briefing:crew-app/briefings/*|shorts-ai:content/crew-shorts/approved/*|shorts-ai:features/teacher/shorts/*) ;;
+    spa:crew-app/*|spa:package-lock.json|shorts-pages:features/teacher/shorts/*|briefing:web-spa/public/briefings/*|briefing:crew-app/briefings/*|briefing:web-spa/public/language-news/*|shorts-ai:content/crew-shorts/approved/*|shorts-ai:features/teacher/shorts/*) ;;
     *) echo "Unexpected generated path: $path" >&2; exit 1;;
   esac
   count=$((count+1))

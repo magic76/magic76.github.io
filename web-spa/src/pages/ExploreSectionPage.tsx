@@ -3,7 +3,6 @@ import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon,type IconName} from "../components/Icon";
 import {trackUsageEvent} from "../analytics/usage";
-import {LatestBriefingTitle} from "../briefing/LatestBriefingTitle";
 import {ExploreArtwork,type ExploreKind} from "./ExploreArtwork";
 import {SectionFrame} from "./SectionFrame";
 import "./crewExplore.css";
@@ -64,10 +63,10 @@ export function ExploreSectionPage(){
       </span>
      </Link>
     }
-    <Link className="crew-explore-tile" to={item.to} onClick={()=>recordExploreEntry(item.to)} data-kind={kind}>
+    {kind!=="research"&&<Link className="crew-explore-tile" to={item.to} onClick={()=>recordExploreEntry(item.to)} data-kind={kind}>
      <div className="crew-explore-art"><ExploreArtwork kind={kind}/></div>
-     <span className="crew-explore-text"><strong>{item.title}</strong>{kind==="research"?<LatestBriefingTitle fallback={item.desc}/>:<small>{item.desc}</small>}</span>
-    </Link>
+     <span className="crew-explore-text"><strong>{item.title}</strong><small>{item.desc}</small></span>
+    </Link>}
    </Fragment>)}
    <Link className="crew-explore-tile" data-kind="translation" to="/explore/translate">
     <div className="crew-explore-art crew-explore-translation-art" aria-hidden="true"><span>文</span><Icon name="audio-lines"/><span>A</span></div>

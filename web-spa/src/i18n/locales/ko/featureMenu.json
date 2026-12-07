@@ -54,10 +54,6 @@
       "title": "Koolo Magic",
       "desc": "목소리로 세계 만들기"
     },
-    "research": {
-      "title": "AI 연구",
-      "desc": "최신 연구 살펴보기"
-    },
     "records": {
       "title": "나의 기록",
       "desc": "학습 진도와 저장 항목"
@@ -137,6 +133,10 @@
     "feedback": {
       "title": "의견 보내기",
       "desc": "문제 신고 또는 기능 제안"
+    },
+    "news": {
+      "title": "매일 뉴스",
+      "desc": "실제 뉴스로 영어 읽기와 말하기 연습"
     }
   },
   "featureCount": "개 기능"

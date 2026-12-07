@@ -54,10 +54,6 @@
       "title": "Koolo Magic",
       "desc": "Créez des mondes à la voix"
     },
-    "research": {
-      "title": "Recherche IA",
-      "desc": "Lisez les nouvelles études"
-    },
     "records": {
       "title": "Mes activités",
       "desc": "Suivez vos progrès"
@@ -137,6 +133,10 @@
     "feedback": {
       "title": "Avis et idées",
       "desc": "Signalez un problème ou proposez une idée"
+    },
+    "news": {
+      "title": "Actualités du jour",
+      "desc": "Lis les actualités et pratique l’anglais oral"
     }
   },
   "featureCount": "fonctions"

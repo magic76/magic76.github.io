@@ -26,7 +26,8 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
   {id:"pronunciation",to:"/teacher/pronunciation",icon:"volume",detail:"learn"},
   {id:"textbook",to:"/teacher/textbook",icon:"image",detail:"learn"},
   {id:"phrasebook",to:"/teacher/phrasebook",icon:"bulb",detail:"learn"},
-  {id:"reading",to:"/teacher/reading-library",icon:"story",detail:"learn"}
+  {id:"reading",to:"/teacher/reading-library",icon:"story",detail:"learn"},
+  {id:"news",to:"/news",icon:"book",detail:"learn"}
  ]},
  {id:"games",icon:"gamepad",items:[
   {id:"games",to:"/games",icon:"gamepad",detail:"play"},
@@ -39,8 +40,7 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
  ]},
  {id:"explore",icon:"sparkles",items:[
   {id:"souls",to:"/souls",icon:"sparkles",detail:"souls"},
-  {id:"fortune",to:"/fortune",icon:"fortune",detail:"fortune"},
-  {id:"research",to:"/research",icon:"story",detail:"briefing"}
+  {id:"fortune",to:"/fortune",icon:"fortune",detail:"fortune"}
  ]},
  {id:"me",icon:"profile",items:[
   {id:"records",to:"/me",icon:"profile",detail:"me"},

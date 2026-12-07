@@ -54,10 +54,6 @@
       "title": "Koolo Magic",
       "desc": "Create worlds with your voice"
     },
-    "research": {
-      "title": "AI Research",
-      "desc": "Read recent discoveries"
-    },
     "records": {
       "title": "My records",
       "desc": "Review progress and saves"
@@ -137,6 +133,10 @@
     "feedback": {
       "title": "Feedback",
       "desc": "Report a problem or share an idea"
+    },
+    "news": {
+      "title": "Daily News",
+      "desc": "Read real news and practise speaking English"
     }
   },
   "featureCount": "features"
