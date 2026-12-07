@@ -450,6 +450,28 @@ test("verified free cutoff continues purchased time without ended UI or duplicat
  settledLimit(app,{availableSeconds:0,reservedSeconds:0});
  await new Promise(setImmediate);assert.equal(app.render().state,"ended");assert.equal(requests,1);
 });
+test("paid call shows the whole wallet across a capped relay segment and corrects on settlement",async()=>{
+ const {paidRemainingTime,formatCallClock}=require("../web-spa/src/live/paidVoiceContinuation.mjs");
+ assert.equal(formatCallClock(297),"4:57");assert.equal(formatCallClock(1500),"25:00");
+ assert.equal(formatCallClock(3600),"1:00:00");assert.equal(formatCallClock(5400),"1:30:00");
+ assert.equal(paidRemainingTime(3000,597),3597);assert.equal(paidRemainingTime(null,600),null);
+ assert.equal(paidRemainingTime(-1,600),null);
+ const grant={...paidGrant,seconds:600};
+ const app=harness({key:"",requestPaidVoiceGrant:async()=>grant});
+ await app.render().start(grant);
+ assert.equal(app.render().paidRemainingSeconds,null,"never display only the segment as the wallet");
+ const activate=(outside)=>app.sockets.at(-1).receive({kooloMeter:{type:"active",deadlineMs:601000,serverNowMs:1000,reservedSeconds:600,paidAvailableSeconds:outside}});
+ activate(3000);
+ assert.equal(app.render().guestSecondsLeft,600);
+ assert.equal(app.render().paidRemainingSeconds,3600);
+ settledLimit(app,{availableSeconds:3000,reservedSeconds:0});
+ assert.equal(app.render().paidRemainingSeconds,3000);
+ await new Promise(setImmediate);
+ assert.equal(app.sessions.length,2);
+ activate(2400);
+ assert.equal(app.render().paidRemainingSeconds,3000);
+ await app.render().stop();
+});
 test("manual stop during continuation authorization prevents a new paid session",async()=>{
  const pending=deferred();const app=harness({key:"",requestPaidVoiceGrant:()=>pending.promise});
  const live=app.render();await live.start(freeGrant);
