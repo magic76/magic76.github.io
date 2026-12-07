@@ -177,3 +177,13 @@ test("Live AI positioning is consistent across public metadata and UI titles",()
   assert.doesNotMatch(read(file),/免費文字聊天|免費文字與語音額度|免費文字或語音額度|free text chat|free text and voice allowances|free text or voice allowance/i,file);
  }
  });
+
+ test("homepage WebSite schema identifies both Koolo brand names on the canonical domain",()=>{
+ for(const file of ["index.html","en/index.html"]){
+  const graph=JSON.parse(read(file).match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1])["@graph"];
+  const website=graph.find(item=>item["@type"]==="WebSite");
+  assert.equal(website.url,ORIGIN+"/");
+  assert.equal(website.name,"Koolo");
+  assert.deepEqual(website.alternateName,["酷囉","Koolo 酷囉"]);
+ }
+ });
