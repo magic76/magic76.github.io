@@ -6,6 +6,8 @@ import {Arrow} from "../components/Arrow";
 import {Icon,type IconName} from "../components/Icon";
 import {KooloAdminEntry} from "./KooloAdminEntry";
 import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
+import {formatVoiceTime} from "../lib/guestTrial";
+import {useGuestTrialQuota} from "../lib/useGuestTrialQuota";
 import {useClientReady} from "../lib/useClientReady";
 import {geminiKey,geminiVerified} from "../lib/runtime";
 import "./myAccountGroups.css";
@@ -31,6 +33,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
  const {t,i18n}=useTranslation(["home","common"]);
  const label=(key:string)=>t("sectionHubs.me.groups."+key);
  const ready=useClientReady();
+ const quota=useGuestTrialQuota(!ready);
  const [session,setSession]=useState<AccountSession|null>(null);
  useEffect(()=>{
   let active=true;
@@ -46,7 +49,9 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   window.addEventListener("crew:guest-trial-used",refresh);
   return()=>{active=false;document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
  },[]);
- const detail=session?.user
+ const detail=quota.meteredVoice
+  ?quota.remaining!==null?t("common:guestTrial.timeLeft")+" · "+formatVoiceTime(quota.remaining)+" / "+formatVoiceTime(quota.limit??0):t("common:guestTrial.checking")
+  :session?.user
   ?session.trial?t("common:guestTrial.memberRemaining",{count:Math.max(0,session.trial.limit-session.trial.used),limit:session.trial.limit}):t("common:auth.signedIn")
   :session?.enabled?t("common:auth.choose"):undefined;
  const keyStatus=ready?geminiVerified()?t("common:auth.byokActive"):geminiKey()?t("common:auth.byokPending"):t("common:auth.byokSetup"):undefined;
