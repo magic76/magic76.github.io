@@ -120,6 +120,7 @@ export async function onRequestGet({request,env,publicEnabled=FREE_VOICE_TIME_PU
  }
  const config={enabled:true,siteKey:env.GUEST_TURNSTILE_SITE_KEY,seconds:SESSION_SECONDS,
   ...(publicEnabled?{meteredVoice:true}:{}),
+  ...(quotaV2(env)?{roleSceneMaxRoles:3}:{}),
   ...(env[MEMBER_SIGNIN_FLAG]==="1"?{signinRequired:true}:{}),
   ...(memberMeterEnabled(env)?{memberMetering:true}:{})};
  if(quotaV2(env)){
@@ -435,6 +436,7 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
  }catch{return json({error:"Invalid request"},400)}
  if(!input||typeof input.challengeToken!=="string"||input.challengeToken.length<10
     ||input.challengeToken.length>2048)return json({error:"Verification required"},400);
+ if(input.sceneRoles!==undefined&&(!discussion||input.meteredVoice!==true||![2,3].includes(input.sceneRoles)))return json({code:"INVALID_SCOPE"},400);
  try{
   if(!await verifyCaptcha(input.challengeToken,ip,env.GUEST_TURNSTILE_SECRET,url.hostname))
    return json({error:"Verification failed"},403);

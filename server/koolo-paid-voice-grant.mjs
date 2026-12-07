@@ -11,12 +11,18 @@ const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Contro
 const unavailable=()=>reply({code:"TEMP_UNAVAILABLE"},503);
 const secretFor=(env,scope)=>{const s=adminMeterSigner(env);return s?s+":paid-relay-v1:"+scope:null};
 function parseScope(scope){
+ const scene=/^scene-([23])$/.exec(scope||"");
+ if(scene)return {sceneRoles:Number(scene[1]),friendMemory:false,learningFeedback:false,teacherVisual:undefined,auxiliary:false};
  const m=/^f([01])-l([01])-v(none|reply|course|reading)-a([01])$/.exec(scope||"");
  if(!m||m[1]==="1"&&(m[3]!=="none"||m[4]==="1"))return null;
  return {friendMemory:m[1]==="1",learningFeedback:m[2]==="1",teacherVisual:m[3]==="none"?undefined:m[3],auxiliary:m[4]==="1"};
 }
 function inputScope(input){
  if(!input||typeof input!=="object"||Array.isArray(input))return null;
+ if(input.sceneRoles!==undefined){
+  if(![2,3].includes(input.sceneRoles)||input.friendMemory===true||input.learningFeedback===true||input.teacherVisual!==undefined||input.auxiliary===true)return null;
+  return "scene-"+input.sceneRoles;
+ }
  const v=input.teacherVisual??"none";
  if(!["none","reply","course","reading"].includes(v))return null;
  const scope="f"+Number(input.friendMemory===true)+"-l"+Number(input.learningFeedback===true)+"-v"+v+"-a"+Number(input.auxiliary===true);
@@ -49,10 +55,10 @@ export async function adminPaidGrant(ctx){
   const scope=inputScope(input),options=parseScope(scope);
   if(!options)return reply({code:"INVALID_SCOPE"},400);
   const proof=await createGuestTicket(a.uid,secretFor(env,scope));
-  const token=PREFIX+scope+"."+proof+".0",issuedAt=Date.now(),seconds=Math.min(status.availableSeconds,VOICE_MAX_SECONDS);
+  const token=[PREFIX+scope,proof,"0"].join("."),issuedAt=Date.now(),seconds=Math.min(status.availableSeconds,options.sceneRoles?180:VOICE_MAX_SECONDS);
   // This is a signed admission proof, not a reservation or a provider token.
   // The actual wallet reservation and debit occur only in the authorized relay.
-  return reply({token,...(options.auxiliary?{auxiliaryToken:token.slice(0,-1)+"1"}:{}),model:"gemini-4-live",seconds,issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+90000).toISOString(),meteredVoice:true,source:"paid",paidContinuation:true,
+  return reply({token,...(options.auxiliary?{auxiliaryToken:token.slice(0,-1)+"1"}:{}),...(options.sceneRoles?{partnerToken:token.slice(0,-1)+"1",member:true}:{}),...(options.sceneRoles===3?{thirdToken:token.slice(0,-1)+"2"}:{}),model:"gemini-4-live",seconds,issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+90000).toISOString(),meteredVoice:true,source:"paid",paidContinuation:true,
    ...(options.friendMemory?{friendMemory:true}:{}),...(options.learningFeedback?{learningFeedback:true}:{}),...(options.teacherVisual?{teacherVisual:options.teacherVisual}:{})});
  }catch{return unavailable()}
 }
@@ -75,14 +81,14 @@ export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
   const claim=await db.prepare("INSERT OR IGNORE INTO crew_guest_ticket_claims(nonce,user_id,claimed_at) VALUES(?,?,?)").bind(proof.nonce,userId,Math.floor(Date.now()/1000)).run();
   if(claim.meta?.changes!==1)return meterError(409);
  }catch{return meterError()}
- const r=await reserveVoiceSession({db,userId,maxSeconds:VOICE_MAX_SECONDS});
+ const r=await reserveVoiceSession({db,userId,maxSeconds:options.sceneRoles?180:VOICE_MAX_SECONDS});
  if(r.status!=="reserved")return meterError(r.status==="insufficient_or_busy"?409:503);
  const id=r.session.id;
  const balance=await paidBalance(db,userId).catch(()=>null);
  const paidAvailableSeconds=balance&&balance.reservedSeconds===r.session.reservedSeconds&&Number.isSafeInteger(balance.availableSeconds)&&balance.availableSeconds>=0?balance.availableSeconds:undefined;
  const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual),
-  mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,false,deadline)};
- const channelSpecs=options.auxiliary?[primary,{required:false,tools:GUEST_AUXILIARY_TOOLS,mint:mintTeacherAuxiliary}]:[primary];
+  mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,Boolean(options.sceneRoles),deadline)};
+ const channelSpecs=options.sceneRoles?Array.from({length:options.sceneRoles},()=>({...primary})):options.auxiliary?[primary,{required:false,tools:GUEST_AUXILIARY_TOOLS,mint:mintTeacherAuxiliary}]:[primary];
  return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,paidAvailableSeconds,
   activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),
   settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),

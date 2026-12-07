@@ -86,13 +86,13 @@ class Socket{
  closed(){this.readyState=3;this.emit("close",{})}
 }
 const setupFrame={setup:{model:"models/gemini-4-live",generationConfig:{responseModalities:["AUDIO"]},sessionResumption:{}}};
-function group(required,seconds=20){
- let time=1000,timer=0;const timers=new Map(),tasks=[],calls=[],client=new Socket(),main=new Socket(),aux=new Socket(),lease={id:"lease",deadlineMs:31000,reservedSeconds:seconds};
- bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS}],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
+function group(required,seconds=20,thirdRequired=false){
+ let time=1000,timer=0;const timers=new Map(),tasks=[],calls=[],client=new Socket(),main=new Socket(),aux=new Socket(),third=new Socket(),lease={id:"lease",deadlineMs:31000,reservedSeconds:seconds};
+ bindMeteredGroup({client,channels:[{upstream:main,required:true,tools:[]},{upstream:aux,required,tools:required?[]:GUEST_AUXILIARY_TOOLS},...(thirdRequired?[{upstream:third,required:true,tools:[]}]:[])],lease,now:()=>time,arm:(fn,delay)=>{const id=++timer;timers.set(id,{fn,at:time+delay});return id},disarm:id=>timers.delete(id),waitUntil:p=>tasks.push(p),activate:async timestamp=>{calls.push(["activate",timestamp]);return {status:"active",session:{...lease,deadlineMs:timestamp+seconds*1000}}},settle:async(reason,timestamp)=>{calls.push(["settle",reason,timestamp]);return {status:"settled",session:{usedSeconds:Math.floor((timestamp-1000)/1000)}}},readBalance:async()=>({availableSeconds:280})});
  const flush=async()=>{for(let i=0;i<15;i++)await Promise.resolve()};
  const at=t=>{time=t;for(const [id,v] of [...timers])if(v.at<=time&&timers.has(id)){timers.delete(id);v.fn()}};
  const drain=async()=>{await flush();await Promise.all(tasks);await flush()};
- return {client,main,aux,calls,flush,at,drain};
+ return {client,main,aux,third,calls,flush,at,drain};
 }
 test("teacher main and optional auxiliary share one activation and one settlement, both must close",async()=>{
  const r=group(false);
@@ -285,6 +285,15 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   assert.equal(f.sql.prepare("SELECT used_seconds FROM koolo_voice_sessions").get().used_seconds,20);
   assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:time})).availableSeconds,0);
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0,"paid relay uses no free credential slots");
+  assert.equal((await adminPaidGrant(context("POST",{sceneRoles:4}))).status,400);
+  assert.equal((await adminPaidGrant(context("POST",{sceneRoles:3,auxiliary:true}))).status,400);
+  const sceneResponse=await adminPaidGrant(context("POST",{sceneRoles:3}));assert.equal(sceneResponse.status,200);const scene=await sceneResponse.json();
+  assert.equal(scene.seconds,180);assert.equal(scene.partnerToken,scene.token.slice(0,-1)+"1");assert.equal(scene.thirdToken,scene.token.slice(0,-1)+"2");
+  const sceneProof=scene.token.split(".").slice(1,-1).join(".");
+  assert.equal((await adminPaidRelay(redeem(sceneProof.replace("scene-3","scene-2")),deniedRelay)).status,403);
+  const sceneRelay=async({lease,channelSpecs,settle,paidAvailableSeconds})=>{assert.equal(lease.reservedSeconds,180);assert.equal(paidAvailableSeconds,3400);assert.equal(channelSpecs.length,3);assert.ok(channelSpecs.every(s=>s.required&&s.tools.length===0));await settle("connect_failed",time);return new Response("offline");};
+  assert.equal((await adminPaidRelay(redeem(sceneProof),{openRelay:sceneRelay})).status,200);
+  assert.equal(wallet().available_seconds,3580);
  }finally{Date.now=old;f.sql.close()}
 });
 
@@ -323,4 +332,31 @@ test("browser sends negotiated heartbeats while muted, then cancels them on clos
  a.close();assert.deepEqual(socket.sent.at(-1),{channel:0,close:true});
  assert.equal([...timers.values()].some(t=>t.delay===10000),false);
  socket.close();assert.equal(timers.size,0);
+});
+
+test("three required scene channels activate and settle exactly once",async()=>{
+ const r=group(true,20,true);
+ for(let channel=0;channel<3;channel++)r.client.receive({channel,body:setupFrame});
+ r.main.receive({setupComplete:{}});r.aux.receive({setupComplete:{}});await r.flush();assert.equal(r.calls.length,0);
+ r.third.receive({setupComplete:{}});await r.flush();assert.deepEqual(r.calls,[["activate",1000]]);
+ r.at(9000);r.client.receive({channel:0,close:true});r.main.closed();r.aux.closed();await r.flush();assert.equal(r.calls.length,1);
+ r.third.closed();await r.drain();assert.deepEqual(r.calls,[["activate",1000],["settle","closed",9000]]);
+ assert.equal(r.client.sent.filter(x=>x.kooloMeter?.type==="settled").length,1);
+});
+test("three-role free grant is metered, limited to one 180-second lease and reserves three provider slots",async()=>{
+ const f=setup(),old=Date.now;Date.now=()=>now;
+ try{
+  assert.equal((await f.issue({meteredVoice:true,sceneRoles:3},true)).status,400);
+  assert.equal((await f.issue({meteredVoice:true,sceneRoles:4},true,{discussion:true})).status,400);
+  const response=await f.issue({meteredVoice:true,sceneRoles:3,authTicket:await createGuestTicket(uid,f.env.CREW_GUEST_TICKET_SECRET)},true,{discussion:true});
+  assert.equal(response.status,200);const data=await response.json();
+  assert.equal(data.seconds,180);assert.equal(data.partnerToken,data.token.slice(0,-1)+"1");assert.equal(data.thirdToken,data.token.slice(0,-1)+"2");
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).reservedSeconds,180);
+  const raw=data.token.split(".").slice(1,-1).join(".");let mints=0;
+  const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"offline",mintToken:async()=>{mints++;throw Error("offline")}};
+  const request=new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw}});
+  assert.equal((await publicFreeVoiceSocket({request,env:f.env,ctx:{waitUntil(){}},deps})).status,503);assert.equal(mints,3);
+  assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
+  assert.equal((await freeVoiceBalance({db:f.db,identity,timestamp:now})).availableSeconds,300);
+ }finally{Date.now=old;f.sql.close()}
 });

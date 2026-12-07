@@ -6,9 +6,10 @@ import {GuestVoiceLimitNotice} from "../live/GuestVoiceLimitNotice";
 import {formatVoiceTime,resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,GUEST_DISCUSSION_ENDPOINT,type GuestDiscussionGrant} from "../lib/guestTrial";
 import {useGuestTextChallenge} from "../live/guestTextChallenge";
 import {guestStartDeadline} from "../live/guestMicRetry";
+import {fetchPaidVoiceStatus,requestPaidVoiceGrant} from "../lib/paidVoice";
 
 type Phase="checking"|"ready"|"login"|"exhausted"|"full"|"unavailable";
-export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boolean;onBusy:(value:boolean)=>void;onGrant:(grant:GuestDiscussionGrant,ctx:AudioContext)=>Promise<void>}){
+export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,startLabel}:{disabled:boolean;onBusy:(value:boolean)=>void;onGrant:(grant:GuestDiscussionGrant,ctx:AudioContext)=>Promise<void>;sceneRoles?:2|3;startLabel?:string}){
  const {t}=useTranslation(["common","lesson"]);
  const [phase,setPhase]=useState<Phase>("checking");
  const [siteKey,setSiteKey]=useState("");
@@ -17,6 +18,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
  const [remaining,setRemaining]=useState<number|null>(null);
  const [limit,setLimit]=useState<number|null>(null);
  const [busy,setBusy]=useState(false);
+ const [paidStart,setPaidStart]=useState(false);
  const [notice,setNotice]=useState("");
  const [refresh,setRefresh]=useState(0);
  const alive=useRef(false);
@@ -28,21 +30,24 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
   void (async()=>{
    const config=await fetchGuestTrialConfig();
    if(controller.signal.aborted)return;
-   if(!config.enabled||config.discussionSeconds!==180||!config.siteKey){setPhase("unavailable");return}
+   if(!config.enabled||config.discussionSeconds!==180||!config.siteKey||sceneRoles&&(!config.meteredVoice||config.roleSceneMaxRoles!==3)){setPhase("unavailable");return}
    // Do not downgrade a member to anonymous after an auth transport error.
    const account=await fetchAccountSession();
    if(controller.signal.aborted)return;
    const access=resolveGuestVoiceAccess(config,account,false);
    setMeteredVoice(config.meteredVoice===true);setMeteredAdmin(config.meteredAdmin===true);setMember(access.member);setRemaining(access.remaining);setLimit(access.limit);
    if(access.phase==="login"){setPhase("login");return}
-   setSiteKey(config.siteKey);setPhase(access.phase);
+   const paid=sceneRoles&&access.member&&access.phase==="exhausted"?await fetchPaidVoiceStatus():null;
+   if(controller.signal.aborted)return;
+   setPaidStart(paid?.canStart===true);
+   setSiteKey(config.siteKey);setPhase(paid?.canStart===true?"ready":access.phase);
   })().catch(()=>{if(!controller.signal.aborted)setPhase("unavailable")});
   const visibility=()=>{if(document.hidden)pending.current?.abort()};
   const hide=()=>pending.current?.abort();
   document.addEventListener("visibilitychange",visibility);
   window.addEventListener("pagehide",hide);
   return()=>{alive.current=false;controller.abort();pending.current?.abort();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",hide)};
- },[refresh]);
+ },[refresh,sceneRoles]);
  async function begin(){
   if(disabled||phase!=="ready"||pending.current)return;
   const controller=new AbortController();pending.current=controller;
@@ -53,6 +58,12 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
    ctx=new AudioContext();
    await guestStartDeadline(ctx.resume(),10000,"audio");
    if(ctx.state!=="running"||controller.signal.aborted||document.hidden)throw Error("Audio unavailable");
+   if(paidStart&&sceneRoles){
+    const grant=await requestPaidVoiceGrant({sceneRoles});
+    if(controller.signal.aborted||!alive.current||document.hidden)return;
+    if(!grant||grant.seconds>180||grant.partnerToken!==grant.token.slice(0,-1)+"1"||sceneRoles===3&&grant.thirdToken!==grant.token.slice(0,-1)+"2")throw Error("Invalid scene grant");
+    handedOff=true;await onGrant(grant as GuestDiscussionGrant,ctx);return;
+   }
    const challengeToken=await waitForChallenge();
    if(controller.signal.aborted||document.hidden)return;
    let authTicket="";
@@ -66,7 +77,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
    }
    if(controller.signal.aborted||document.hidden)return;
    const result=await guestStartDeadline((async()=>{
-    const response=await fetch(GUEST_DISCUSSION_ENDPOINT,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken,...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(authTicket?{authTicket}:{})})});
+    const response=await fetch(GUEST_DISCUSSION_ENDPOINT,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken,...(sceneRoles?{sceneRoles}:{}),...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(authTicket?{authTicket}:{})})});
     const data=await response.json();return {response,data};
    })(),20000,"discussion",undefined,()=>controller.abort());
    if(controller.signal.aborted||!alive.current||document.hidden)return;
@@ -79,6 +90,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
     return;
    }
    if((meteredVoice?(data.meteredVoice!==true||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>180):data.seconds!==180)||typeof data.model!=="string"||typeof data.token!=="string"||typeof data.partnerToken!=="string"||!data.token||!data.partnerToken||data.token===data.partnerToken||!Number.isFinite(Date.parse(data.expiresAt))||!Number.isFinite(Date.parse(data.issuedAt))||(!meteredVoice&&Date.parse(data.expiresAt)-Date.parse(data.issuedAt)!==190000)||Boolean(data.member)!==member)throw Error("Invalid paired grant");
+   if(sceneRoles&&(!data.token.startsWith("koolo-relay-v1.")||data.partnerToken!==data.token.slice(0,-1)+"1"||sceneRoles===3&&data.thirdToken!==data.token.slice(0,-1)+"2"))throw Error("Invalid scene grant");
    invalidateGuestTrialConfig();
    window.dispatchEvent(new Event("crew:guest-trial-used"));
    handedOff=true;await onGrant(data as GuestDiscussionGrant,ctx);
@@ -90,11 +102,11 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant}:{disabled:boole
   }
  }
  return <section className="ai-talk-guest-start" aria-label={t("lesson:aiTalk.guestLabel")}>
-  {phase!=="exhausted"&&phase!=="full"&&<><strong>{t("lesson:aiTalk.guestTitle")}</strong>
+  {!sceneRoles&&phase!=="exhausted"&&phase!=="full"&&<><strong>{t("lesson:aiTalk.guestTitle")}</strong>
   {!meteredVoice&&<p>{t("lesson:aiTalk.guestQuota")}</p>}
   {remaining!==null&&<p>{meteredVoice?t("guestTrial.dailyTime")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(limit??0):t(member?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit})}</p>}</>}
   {phase==="checking"&&<p role="status">{t("lesson:aiTalk.guestChecking")}</p>}
-  {phase==="ready"&&<><button className="btn ai-talk-start" type="button" disabled={disabled||busy} onClick={()=>void begin()}>{busy?t("lesson:aiTalk.guestPreparing"):t("lesson:aiTalk.join")}</button>{requested&&<div ref={host} aria-label={t("lesson:aiTalk.guestVerify")}/>}</>}
+  {phase==="ready"&&<><button className="btn ai-talk-start" type="button" disabled={disabled||busy} onClick={()=>void begin()}>{busy?t("lesson:aiTalk.guestPreparing"):startLabel??t("lesson:aiTalk.join")}</button>{requested&&<div ref={host} aria-label={t("lesson:aiTalk.guestVerify")}/>}</>}
   {phase==="login"&&<p role="status"><Link to="/account">{t("lesson:aiTalk.guestLogin")}</Link></p>}
   {(phase==="exhausted"||phase==="full")&&<GuestVoiceLimitNotice phase={phase} member={member} dailyQuota limit={meteredVoice?null:limit}/>}
   {phase==="unavailable"&&<p role="status">{t("lesson:aiTalk.guestUnavailable")}</p>}
