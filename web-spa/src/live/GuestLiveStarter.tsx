@@ -7,7 +7,7 @@ import {useTranslation} from "react-i18next";
 import {ensureLive} from "../lib/runtime";
 import {trackUsageEvent} from "../analytics/usage";
 import {GuestVoiceLimitNotice} from "./GuestVoiceLimitNotice";
-import {resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode} from "../lib/guestTrial";
+import {formatVoiceTime,resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode} from "../lib/guestTrial";
 
 type WidgetApi={
  render:(el:HTMLElement,options:{sitekey:string;action:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
@@ -26,6 +26,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  const [siteKey,setSiteKey]=useState("");
  const [signinRequired,setSigninRequired]=useState(false);
  const [dailyQuota,setDailyQuota]=useState(false);
+ const [meteredVoice,setMeteredVoice]=useState(false),[meteredAdmin,setMeteredAdmin]=useState(false);
  const [memberSignedIn,setMemberSignedIn]=useState(false);
  const [phase,setPhase]=useState<"checking"|"ready"|"login"|"exhausted"|"full"|"unavailable"|"starting"|"error">("checking");
  const [startStage,setStartStage]=useState<"microphone"|"runtime"|"ticket"|"token"|"session">("microphone");
@@ -56,18 +57,19 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}
     setPhase("unavailable");return;
    }
-   setSigninRequired(Boolean(config.signinRequired));setDailyQuota(Boolean(config.dailyQuota));
+   setSigninRequired(Boolean(config.signinRequired));setDailyQuota(Boolean(config.dailyQuota));setMeteredVoice(config.meteredVoice===true);setMeteredAdmin(config.meteredAdmin===true);
    let account:AccountSession|undefined;
    if(config.memberMetering||config.signinRequired){
     try{account=await fetchAccountSession()}
     catch{
-     if(config.signinRequired){if(active.current){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_ticket_request_failed");setPhase("unavailable")}return}
+     if(config.signinRequired||config.meteredVoice){if(active.current){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_ticket_request_failed");setPhase("unavailable")}return}
      // Preserve optional anonymous access when metering is not mandatory.
     }
    }
    if(!active.current)return;
    const access=resolveGuestVoiceAccess(config,account,true);
    setMemberSignedIn(access.member);setRemaining(access.remaining);setQuotaLimit(access.limit);setResumeUntil(access.resumeUntil);
+   if(access.phase==="unavailable"){setPhase("unavailable");return}
    if(access.phase==="login"){trackUsageEvent("guest_trial_diagnostic","guest_login_required");setPhase("login");return}
    if(access.phase==="exhausted"){trackUsageEvent("guest_trial_diagnostic","guest_quota_exhausted");setPhase("exhausted");return}
    trackUsageEvent("guest_trial_entry_view",role);setSiteKey(config.siteKey);setPhase("ready");
@@ -153,7 +155,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    if(signinRequired||memberSignedIn){
     stage="ticket";setStartStage(stage);
     const {ticketResponse,proof}=await guestStartRequest(async signal=>{
-     const ticketResponse=await fetch("/api/auth/guest-ticket",{
+     const ticketResponse=await fetch(meteredAdmin?"/api/voice/metered":"/api/auth/guest-ticket",{
       method:"POST",credentials:"same-origin",cache:"no-store",signal,
       headers:{"content-type":"application/json"},body:"{}"
      });
@@ -177,14 +179,14 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    stage="token";setStartStage(stage);tokenRequested=true;
    const {res,data}=await guestStartRequest(async signal=>{
     const res=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,
-     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(role==="friend"&&friendMemory?{role:"friend",friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(role==="teacher"&&teacherAuxiliary?{role,teacherAuxiliary:true}:{}),...(authTicket?{authTicket}:{})})});
+     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(role==="friend"&&friendMemory?{role:"friend",friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(role==="teacher"&&teacherAuxiliary?{role,teacherAuxiliary:true}:{}),...(authTicket?{authTicket}:{})})});
     if(!res.headers.get("content-type")?.includes("application/json"))throw Error("invalid response");
     const data=await res.json() as GuestTrialGrant&{code?:string;error?:string};
     return {res,data};
    },stage);
    if(!active.current)return;
    recordStage(stage);
-   if(!res.ok||!data.token||!data.model||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>300){
+   if(!res.ok||!data.token||!data.model||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>300||meteredVoice&&data.meteredVoice!==true){
     trackUsageEvent("guest_trial_token_failed",role);
     trackUsageEvent("guest_trial_diagnostic",isGuestVoiceVerificationExpired(res.status,data)?"guest_verification_expired":data.code==="SIGNIN_REQUIRED"?"guest_login_required":data.code==="ALREADY_USED"?"guest_quota_exhausted":data.code==="DAILY_LIMIT"?"guest_capacity_limited":"guest_token_rejected");
     if(active.current){
@@ -226,8 +228,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t("guestTrial.homeTitle")}>
   {precall&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
-   {phase!=="exhausted"&&phase!=="full"&&<><strong>{t("guestTrial.homeTitle")}</strong>
-    {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
+   {phase!=="exhausted"&&phase!=="full"&&<><strong>{t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}</strong>
+    {remaining!==null&&!(resumeUntil>Date.now())&&<p role="status">{meteredVoice?t("guestTrial.timeLeft")+" · "+formatVoiceTime(remaining)+" / "+formatVoiceTime(quotaLimit??0):t(memberSignedIn?"guestTrial.memberRemaining":"guestTrial.remaining",{count:remaining,limit:quotaLimit})}</p>}</>}
    {phase==="checking"&&<p role="status">{t("guestTrial.checking")}</p>}
    {phase==="ready"&&<><div ref={host} aria-label="Turnstile verification"/>
     <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p>
@@ -238,7 +240,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>
     <Link className="btn" to="/account" {...linkTarget}>{t("guestTrial.signInAction")}</Link></>}
    {(phase==="exhausted"||phase==="full")&&<>
-    <GuestVoiceLimitNotice phase={phase} member={memberSignedIn} dailyQuota={dailyQuota} limit={quotaLimit} linkTarget={linkTarget}/>
+    <GuestVoiceLimitNotice phase={phase} member={memberSignedIn} dailyQuota={dailyQuota} limit={meteredVoice?null:quotaLimit} linkTarget={linkTarget}/>
     <Link className="btn secondary" to={keySetupTo} {...linkTarget}>{t("auth.byokSetup")}</Link></>}
    {(phase==="error"||phase==="unavailable")&&<p role={phase==="error"&&micPermissionDenied?"alert":"status"}>{message||t("guestTrial.unavailable")}</p>}
    {phase==="ready"&&verificationFailed&&!challenge&&<p role="status">{t("guestTrial.tempUnavailable")}</p>}
