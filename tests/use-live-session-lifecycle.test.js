@@ -72,11 +72,10 @@ function harness({
   };
   const relayAdapter = {};
   const relaySource = stripTypeScriptTypes(readFileSync(path.join(__dirname, "../web-spa/src/lib/meteredGuestVoice.ts"), "utf8"))
-    .replace(/\\bimport\\s*(\\{[^}]*\\})\\s*from\\s*("[^"]+");/g, "const $1 = require($2);")
-    .replace(/export \\{isMeteredVoiceToken\\};/, "exports.isMeteredVoiceToken=isMeteredVoiceToken;")
-    .replace(/export function (\\w+)\\(/g, "exports.$1 = function $1(")
-    // Keep the local declaration available to the constructor closure.
-    .replace("exports.openMeteredGuestSocket = function openMeteredGuestSocket(", "const openMeteredGuestSocket = exports.openMeteredGuestSocket = function openMeteredGuestSocket(");
+  .replace(/\bimport\s*(\{[^}]*\})\s*from\s*("[^"]+");/g, "const $1 = require($2);")
+    .replace("export {isMeteredVoiceToken};", "exports.isMeteredVoiceToken=isMeteredVoiceToken;")
+    .replace("export function openMeteredGuestSocket(", "const openMeteredGuestSocket = exports.openMeteredGuestSocket = function openMeteredGuestSocket(")
+    .replace("export function meteredGuestOptions(", "exports.meteredGuestOptions = function meteredGuestOptions(");
   const relayDeps = {
     "./meteredGuestSocket.mjs": require("../web-spa/src/lib/meteredGuestSocket.mjs"),
     "./guestTrial": {GUEST_TOKEN_ENDPOINT:"https://p.koolo.app/api/guest/token",invalidateGuestTrialConfig(){}},
