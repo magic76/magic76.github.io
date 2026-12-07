@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {bindMeteredSockets} from "../server/koolo-metered-relay.mjs";
+import {bindMeteredSockets,fetchLiveUpgrade} from "../server/koolo-metered-relay.mjs";
 import {adminFreeSocket,adminMeterStatus,adminPaidSocket} from "../server/koolo-admin-metered-voice.mjs";
 import {createGuestTicket} from "../server/crew-guest-ticket.mjs";
 class Socket{
@@ -100,4 +100,38 @@ test("meter status and paid relay require server-verified admin and exact-origin
  assert.equal((await adminMeterStatus({...denied,request:request("metered","https://koolo.app","POST")})).status,404);
  assert.equal((await adminPaidSocket({...denied,request:request("metered-socket")})).status,404);
  assert.equal((await adminPaidSocket({...denied,request:request("metered-socket","https://evil.example")})).status,403);
+});
+
+test("successful Gemini upgrade cancels the handshake abort, not the active call deadline",async()=>{
+ const pending=new Map();let sequence=0,signal;
+ const upgraded={status:101,webSocket:new Socket()};
+ const result=await fetchLiveUpgrade("offline-test",12000,{
+  request:async(url,options)=>{assert.match(url,/access_token=offline-test$/);assert.equal(options.headers.Upgrade,"websocket");signal=options.signal;return upgraded},
+  arm:(fn,ms)=>{assert.equal(ms,12000);pending.set(++sequence,fn);return sequence},
+  disarm:id=>pending.delete(id)
+ });
+ assert.equal(result,upgraded);
+ assert.equal(pending.size,0,"no handshake timer survives a successful upgrade");
+ for(const fn of pending.values())fn();
+ assert.equal(signal.aborted,false);
+ const r=rig();r.client.receive(setupFrame);r.upstream.receive({setupComplete:{}});await r.flush();
+ r.at(14000);r.client.receive({realtimeInput:{audio:{data:"AA=="}}});
+ assert.equal(r.upstream.sent.length,2,"audio continues after the old 12s cutoff");
+ assert.equal(r.upstream.closes.length,0);
+ r.at(21000);assert.equal(r.upstream.closes.length,1);
+ r.upstream.closed();await r.drain();
+ assert.deepEqual(r.calls,[["activate",1000],["settle","expired",21000]]);
+});
+
+test("a stalled Gemini upgrade still aborts and clears its handshake timer",async()=>{
+ let fire,disarmed=0;
+ const result=fetchLiveUpgrade("offline-test",12000,{
+  request:(_url,{signal})=>new Promise((resolve,reject)=>signal.addEventListener("abort",()=>reject(new Error("upgrade aborted")),{once:true})),
+  arm:fn=>{fire=fn;return 1},disarm:id=>{assert.equal(id,1);disarmed++}
+ });
+ fire();await assert.rejects(result,/upgrade aborted/);assert.equal(disarmed,1);
+ const failed=fetchLiveUpgrade("offline-test",12000,{
+  request:async()=>{throw new Error("network failure")},arm:()=>2,disarm:id=>{assert.equal(id,2);disarmed++}
+ });
+ await assert.rejects(failed,/network failure/);assert.equal(disarmed,2);
 });
