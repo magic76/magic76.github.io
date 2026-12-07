@@ -1,6 +1,7 @@
 import {AccountListLoading} from "../components/AccountListLoading";
 import {lazy,Suspense,useEffect,useState} from "react";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
+const MeteredVoiceAcceptance=lazy(()=>import("./MeteredVoiceAcceptance").then(m=>({default:m.MeteredVoiceAcceptance})));
 const VoiceContinuationLab=lazy(()=>import("./VoiceContinuationLab").then(m=>({default:m.VoiceContinuationLab})));
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -24,6 +25,8 @@ export function VoiceCreditsPage(){
  const [admin,setAdmin]=useState(false),[showLab,setShowLab]=useState(false);
  useEffect(()=>{let active=true;void fetchAdminDisplayAccess().then(allowed=>{if(active)setAdmin(allowed)});return()=>{active=false}},[]);
  const [revision,setRevision]=useState(0);
+ const [showMeter,setShowMeter]=useState(false);
+ const refreshWallet=()=>setRevision(n=>n+1);
  const[wallet,setWallet]=useState<CreditWallet|null>(null);
  useEffect(()=>{
   const controller=new AbortController();
@@ -87,6 +90,7 @@ export function VoiceCreditsPage(){
      </div>}
    </section>
   </>}
+  {admin&&state==="ready"&&<section className="section"><button type="button" className="btn secondary" aria-expanded={showMeter} onClick={()=>setShowMeter(v=>!v)}>{showMeter?copy("關閉正式秒數驗收","Close real metering acceptance"):copy("正式語音秒數驗收（管理員）","Real voice metering acceptance (admin)")}</button>{showMeter&&<Suspense fallback={<AccountListLoading label={copy("載入正式驗收…","Loading acceptance…")}/>}><MeteredVoiceAcceptance onSettlement={refreshWallet}/></Suspense>}</section>}
   {admin&&<section className="section"><button type="button" className="btn secondary" onClick={()=>setShowLab(v=>!v)} aria-expanded={showLab}>{showLab?copy("關閉語音續接驗收","Close voice rehearsal"):copy("語音續接驗收（管理員）","Voice continuation rehearsal (admin)")}</button>{showLab&&<Suspense fallback={<AccountListLoading label={copy("載入驗收工具…","Loading rehearsal…")}/>}><VoiceContinuationLab/></Suspense>}</section>}
  </main>;
 }
