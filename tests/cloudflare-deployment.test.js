@@ -539,7 +539,13 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
    assert.ok(html.includes('class="koolo-ad-multi-visual"')&&html.includes("teacher-avatar-image koolo-ad-teacher-photo"),"marketing must show multi-AI and official teacher portrait");
    assert.ok(!html.includes('href="/'+prefix+'explore/translate"')&&!html.includes('href="/'+prefix+'research"'),"removed promotions must stay off the landing page");
    assert.ok(html.includes('<link rel="canonical" href="'+canonicalUrl(entry.locale,entry.path)+'">'));
-   for(const route of ["/teacher/live","/teacher/pronunciation","/learn","/chat","/lab/ai-talk","/games","/fortune","/souls"])assert.ok(html.includes('href="/'+prefix+route.slice(1)+'"'),"marketing CTA missing "+route);
+   for(const route of ["/teacher/live","/chat","/lab/ai-talk","/games?mode=voice"])assert.ok(html.includes('href="/'+prefix+route.slice(1)+'"'),"marketing CTA missing "+route);
+   for(const route of ["/teacher/pronunciation","/learn","/fortune","/souls"])assert.ok(!html.includes('href="/'+prefix+route.slice(1)+'"'),"unrelated advertising CTA "+route);
+   assert.ok(!html.includes('class="koolo-ad-wave"'),"no simulated waveform");
+   assert.ok(html.indexOf('class="koolo-ad-end"')<html.indexOf('class="koolo-ad-band koolo-ad-discovery"'),"discovery follows final CTA");
+   assert.match(html,/<meta property="og:title" content="[^"]+">/);
+   assert.match(html,/<meta property="og:description" content="[^"]+">/);
+   assert.match(html,/<meta property="og:image" content="https:\/\/koolo\.app\/social\/[^"]+">/);
   }
  }
  for(const entry of readInternationalPages(ROOT))expected.push(canonicalUrl(entry.locale,entry.path));
