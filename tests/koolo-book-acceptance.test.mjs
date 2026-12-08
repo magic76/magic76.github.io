@@ -174,3 +174,20 @@ test("free admin book uses the protected lab and never creates a billing order",
   assert.equal(f.sql.prepare("SELECT user_id FROM koolo_fortune_lab_reports").get().user_id,"u1");
  }finally{f.sql.close()}
 });
+
+test("only a newly verified payment asks the private dispatcher; failures still acknowledge the receipt",async()=>{
+ const f=setup();try{
+  assert.equal((await f.create()).status,201);
+  let dispatches=0;
+  const extra={KOOLO_FORTUNE_BACKGROUND_START_SEC:String(Math.floor(Date.now()/1000)-100),FORTUNE_BACKGROUND:{fetch:async(url,opts)=>{
+   assert.equal(url,"https://fortune-background.internal/dispatch");assert.equal(opts.method,"POST");
+   assert.equal(f.order().status,"paid");dispatches++;throw Error("service unavailable");
+  }}};
+  assert.equal((await f.notify({...receipt(),TradeSha:"0".repeat(64)},extra)).status,422);
+  assert.equal(dispatches,0);
+  assert.equal((await f.notify(receipt(),extra)).status,200);
+  assert.equal(dispatches,1);
+  assert.equal((await f.notify(receipt(),extra)).status,200);
+  assert.equal(dispatches,1);assert.equal(f.order().status,"paid");
+ }finally{f.sql.close()}
+});
