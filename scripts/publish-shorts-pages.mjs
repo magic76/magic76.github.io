@@ -7,6 +7,8 @@
  * node scripts/publish-shorts-pages.mjs --feed content/crew-shorts/approved/posts.json --as-of 2026-10-15
  */
 import {createHash} from "node:crypto";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {existsSync, readFileSync, realpathSync, statSync, mkdirSync, writeFileSync, copyFileSync} from "node:fs";
 import {dirname,join,resolve,sep} from "node:path";
 import {createShortsArchive} from "./shorts-v2.mjs";
@@ -98,6 +100,13 @@ for(const [filename,file] of images){
  const target=join(mediaDir,filename);
  if(!existsSync(target))copyFileSync(file,target);
  else requireValid(readFileSync(target).equals(readFileSync(file)),"media digest collision "+filename);
+}
+// Keep thumbnails optional: older environments may not have Pillow. The
+// homepage uses only variants listed in the generated availability manifest.
+if(outDir===resolve("features/teacher/shorts")){
+ const generator=fileURLToPath(new URL("./generate-home-image-variants.py",import.meta.url));
+ const result=spawnSync("python3",[generator,"--shorts-only","--shorts-dir",outDir],{stdio:"inherit",timeout:120000});
+ if(result.error||result.status!==0)console.warn("Homepage thumbnails unavailable; retaining original image fallback.");
 }
 mkdirSync(outDir,{recursive:true});
 writeFileSync(dest,JSON.stringify(feed,null,2)+String.fromCharCode(10));
