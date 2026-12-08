@@ -8,7 +8,7 @@ import {
  TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
  paidBookSeed,preparePaidBook,advancePaidBook,queuePaidBook
 } from "../server/koolo-paid-book.mjs";
-import {safeReportContent,readFortuneReport,trackFortuneReportPdf} from "../server/koolo-fortune-reports.mjs";
+import {safeReportContent,readFortuneReport,trackFortuneReportPdf,listFortuneReports,advanceFortuneReport} from "../server/koolo-fortune-reports.mjs";
 import {createProductOrder,productOrderNo} from "../server/koolo-newebpay-orders.mjs";
 import {publicBookConfig,publicBookCheckout} from "../server/koolo-fortune-book-checkout.mjs";
 import {writePaidEvent} from "../server/koolo-fortune-paid-analytics.mjs";
@@ -370,4 +370,44 @@ test("paid resume removes a failed workflow claim but fences the obsolete instan
  assert.equal(after.backgroundRun,undefined);assert.deepEqual(after.chapters,saved.chapters);
  let calls=0;const stale=await advancePaidBook({db,userId:"u1",reportId:id,env:e,background:true,backgroundRunId:"old-slot",fetcher:async()=>{calls++;throw Error("must not call Gemini")}});
  assert.equal(stale.status,"not_found");assert.equal(calls,0);sql.close();
+});
+
+test("owner can recheck stalled paid books, without taking an active lease or spending duplicate slots",async()=>{
+ const {sql,db}=setup(),id=await insertPending({sql,db,sku:TAROT_PAID_BOOK_SKU,mode:"tarot",facts:tarotFacts()});
+ try{
+  const now=Math.floor(Date.now()/1000);
+  let dispatches=0;
+  const env={CREW_AUTH_DB:db,KOOLO_FORTUNE_BACKGROUND_START_SEC:String(now-3600),KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",FORTUNE_BACKGROUND:{fetch:async(url,opts)=>{
+   assert.equal(url,"https://fortune-background.internal/dispatch");assert.equal(opts.method,"POST");dispatches++;return new Response(null,{status:204});
+  }}};
+  const seed=JSON.parse(sql.prepare("SELECT content_json FROM koolo_fortune_reports WHERE id=?").get(id).content_json);
+  const saved={...seed,chapters:{t01:chapterText("tarot","t01")},backgroundRun:"old-slot"};
+  const set=(content,age)=>sql.prepare("UPDATE koolo_fortune_reports SET content_json=?,updated_at=? WHERE id=?").run(JSON.stringify(content),now-age,id);
+  sql.prepare("UPDATE koolo_billing_orders SET paid_at=? WHERE id=?").run(now-700,id);
+  const context=(method="GET",origin="https://koolo.app")=>({request:new Request("https://koolo.app/api/fortune/reports/"+id,{method,headers:{Cookie:"__Host-crew_session="+COOKIE,Origin:origin}}),params:{id},env});
+  const shelf=async()=> (await (await listFortuneReports(context())).json()).items[0];
+  const recheck=()=>queuePaidBook({db,userId:"u1",reportId:id,env});
+  set({...saved,lease:{until:Date.now()+60000}},700);
+  assert.equal((await shelf()).retryAvailable,false);
+  assert.equal((await recheck()).status,"busy");assert.equal(dispatches,0);
+  set(saved,130);
+  assert.equal((await shelf()).retryAvailable,true);
+  assert.equal((await recheck()).status,"busy");assert.equal(dispatches,0);
+  set(saved,700);
+  assert.equal((await queuePaidBook({db,userId:"u2",reportId:id,env})).status,"not_found");
+  assert.equal((await advanceFortuneReport(context("POST","https://evil.invalid"))).status,403);
+  assert.equal(dispatches,0);
+  const results=await Promise.all([recheck(),recheck()]);
+  assert.ok(results.some(x=>x.status==="generating"));
+  assert.equal(dispatches,1);
+  const stored=JSON.parse(sql.prepare("SELECT content_json FROM koolo_fortune_reports WHERE id=?").get(id).content_json);
+  assert.deepEqual(stored.chapters,saved.chapters);assert.equal(stored.backgroundRun,undefined);
+  assert.equal((await shelf()).retryAvailable,false);
+  await recheck();assert.equal(dispatches,1);
+  set({...saved,backgroundRun:undefined},130);
+  const retry=await advanceFortuneReport(context("POST"));assert.equal(retry.status,202);
+  assert.equal(dispatches,2);
+  sql.prepare("UPDATE koolo_billing_orders SET status='refunded' WHERE id=?").run(id);
+  assert.equal((await recheck()).status,"not_found");assert.equal(dispatches,2);
+ }finally{sql.close()}
 });

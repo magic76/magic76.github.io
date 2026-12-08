@@ -6,6 +6,10 @@ export class FortuneBookWorkflow extends WorkflowEntrypoint{
  }
 }
 export default {
- fetch(){return new Response(null,{status:404})},
+ async fetch(request,env){
+  if(request.method!=="POST"||request.url!=="https://fortune-background.internal/dispatch")return new Response(null,{status:404});
+  try{await dispatchBooks(env);return new Response(null,{status:204})}
+  catch{return new Response(null,{status:503})}
+ },
  async scheduled(controller,env){await dispatchBooks(env,controller.scheduledTime)}
 };
