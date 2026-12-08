@@ -237,7 +237,7 @@ function buildExtendedPage(row,i,total,facts,rows){
     item.appendChild(link);list.appendChild(item);
    });page.appendChild(list);
   }else{
-   if(mode!=="bazi")page.appendChild(chapterVisuals(document,{mode:mode,index:i-2,title:row[1],body:row[3],lead:row[2],group:row[0],facts:facts||demoBookFacts(mode)}));
+   page.appendChild(chapterVisuals(document,{mode:mode,index:i-2,title:row[1],body:row[3],lead:row[2],group:row[0],facts:facts||demoBookFacts(mode)}));
    var panel=previewEl("div","cream-panel");
    panel.append(previewEl("p","bodycopy",row[3]));if(row[4])panel.append(previewEl("p","bodycopy",row[4]));page.appendChild(panel);
   }
