@@ -233,6 +233,14 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   assert.deepEqual(await status(),{availableSeconds:3600,reservedSeconds:0,ready:true,canStart:false});
   assert.equal((await grant()).status,409,"free time always comes first");
   assert.equal((await grant({admin:false})).status,404);
+  // A gifted member does not need a paid order, including when new sales are off.
+  const giftId=crypto.randomUUID();
+  f.sql.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) VALUES (?,?,'adjustment',600,0,'admin',?,?)").run(giftId,uid,giftId,Math.floor(time/1000));
+  const giftedStatus=await adminPaidGrant(context("GET",undefined,{admin:false}));
+  assert.equal(giftedStatus.status,200);
+  assert.equal((await giftedStatus.json()).canStart,false,"gift still waits for free quota");
+  assert.equal((await grant({admin:false})).status,409);
+  f.sql.prepare("DELETE FROM koolo_voice_credit_ledger WHERE id=?").run(giftId);
   const publicStatus=await adminPaidGrant(context("GET",undefined,{admin:false,env:{KOOLO_VOICE_PUBLIC_ENABLED:"true"}}));
   assert.equal(publicStatus.status,200);
   assert.equal((await publicStatus.json()).availableSeconds,(await status()).availableSeconds);
