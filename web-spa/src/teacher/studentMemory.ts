@@ -61,7 +61,7 @@ export function updateStudentMemory(language:string,id:string,patch:Partial<Pick
  if(patch.active!==undefined)item.active=patch.active;
  item.updatedAt=Date.now();return persist(language,list);
 }
-export function deleteStudentMemory(language:string,id:string){const list=studentMemories(language),item=list.find(m=>m.id===id);if(item)markErased(language,item.key);return persist(language,list.filter(m=>m.id!==id))}
+export function deleteStudentMemory(language:string,id:string){const list=studentMemories(language),item=list.find(m=>m.id===id);if(item){markErased(language,item.key);invalidatePersonalMemoryRequests()}return persist(language,list.filter(m=>m.id!==id))}
 export function clearStudentMemory(language:string){invalidatePersonalMemoryRequests();clearSpeakingLevel(language);clearBoardReviewsForLanguage(language);for(const item of studentMemories(language))markErased(language,item.key);localStorage.removeItem(storageKey(language));localStorage.removeItem(teacherTopicKey(language))}
 export function keysLikelyEquivalent(first:string,second:string){
  const normalize=(v:string)=>v.normalize("NFKC").toLocaleLowerCase().replace(/[.,!?。，！？]/g," ").replace(/\s+/g," ").trim();
@@ -234,11 +234,12 @@ export function teacherTopicContext(teacherId:string,language:string){
 }
 export const TEACHER_TOPIC_POLICY="\n[RECENT TOPIC MEMORY] When the save_friend_memory tool is available, silently propose a short note after meaningful learner speech, and update it whenever a new topic or substantial detail is discussed. Include exact learner evidence; never save assistant-only speech, sensitive details, or fictional roleplay. Do not announce saving or delay the normal reply.\n";
 export function createTeacherLiveMemory(teacherId:string,language:string){
+ let sessionEpoch=getPersonalMemoryEpoch();
  let pending:{epoch:number;topics:unknown[]}[]=[];
  const seen=new Set<string>();
  return {
   onCall(call:{id?:string;name:string;args?:unknown}):Record<string,unknown>{
-   if(call.name!=="save_friend_memory"||!personalMemoryEnabled())return {ok:false,error:"memory-disabled"};
+   if(call.name!=="save_friend_memory"||!personalMemoryEnabled()||sessionEpoch!==getPersonalMemoryEpoch())return {ok:false,error:"memory-disabled"};
    if(call.id&&seen.has(call.id))return {ok:true,queued:true};
    const rows=(call.args as {topics?:unknown}|null)?.topics;
    if(!Array.isArray(rows)||!rows.length||rows.length>3||pending.length>=3)return {ok:false,error:"invalid-topics"};
@@ -250,7 +251,7 @@ export function createTeacherLiveMemory(teacherId:string,language:string){
   },
   complete(turns:Array<{input?:string;output?:string}>){
    const queued=pending;pending=[];
-   if(!personalMemoryEnabled()||!queued.length)return;
+   if(!personalMemoryEnabled()||sessionEpoch!==getPersonalMemoryEpoch()||!queued.length)return;
    const speech=turns.filter(t=>Boolean(t.input?.trim()&&t.output?.trim())).map(t=>short(t.input,450)).join("\n").slice(-3500);
    if(!hasMeaningfulLearnerSpeech(speech))return;
    const notes=teacherTopics(language);
@@ -268,6 +269,6 @@ export function createTeacherLiveMemory(teacherId:string,language:string){
    }
    if(changed)localStorage.setItem(teacherTopicKey(language),JSON.stringify(notes.sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,40)));
   },
-  reset(){pending=[];seen.clear()}
+  reset(){pending=[];seen.clear();sessionEpoch=getPersonalMemoryEpoch()}
  };
 }

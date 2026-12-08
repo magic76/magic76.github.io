@@ -274,11 +274,12 @@ export const FRIEND_MEMORY_TOOLS=[{functionDeclarations:[{
 }]}];
 /** Tool calls may precede the final transcript. Keep proposals in RAM until a verified completed exchange. */
 export function createFriendLiveMemory(id:string,language:string){
+ let sessionEpoch=epoch();
  let pending:{epoch:number;topics:unknown[]}[]=[];
  const seen=new Set<string>();
  return {
   onCall(call:{id?:string;name:string;args?:unknown}):Record<string,unknown>{
-   if(call.name!==FRIEND_MEMORY_TOOL||!validFriend(id)||!friendMemoryEnabled())return {ok:false,error:"memory-disabled"};
+   if(call.name!==FRIEND_MEMORY_TOOL||!validFriend(id)||!friendMemoryEnabled()||sessionEpoch!==epoch())return {ok:false,error:"memory-disabled"};
    if(call.id&&seen.has(call.id))return {ok:true,queued:true};
    const rows=(call.args as {topics?:unknown}|null)?.topics;
    if(!Array.isArray(rows)||!rows.length||rows.length>3||pending.length>=3)return {ok:false,error:"invalid-topics"};
@@ -291,7 +292,7 @@ export function createFriendLiveMemory(id:string,language:string){
   },
   complete(turns:LiveTurn[]){
    const queued=pending;pending=[];
-   if(!friendMemoryEnabled()||!validFriend(id)||!queued.length)return;
+   if(!friendMemoryEnabled()||!validFriend(id)||sessionEpoch!==epoch()||!queued.length)return;
    const speech=turns.filter(t=>Boolean(t.input?.trim()&&t.output?.trim())).map(t=>clean(t.input,450)).join("\n").slice(-3500);
    if(!hasMeaningfulLearnerSpeech(speech))return;
    const topics=queued.filter(q=>q.epoch===epoch()).flatMap(q=>q.topics);
@@ -303,7 +304,7 @@ export function createFriendLiveMemory(id:string,language:string){
     captureFinished(id,language,token,added?"saved":updated?"updated":"empty");
    }catch{captureFinished(id,language,token,"error")}
   },
-  reset(){pending=[];seen.clear()}
+  reset(){pending=[];seen.clear();sessionEpoch=epoch()}
  };
 }
 

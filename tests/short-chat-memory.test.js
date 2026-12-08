@@ -155,10 +155,13 @@ test("teacher topic memory captures subsequent Marvel details locally and isolat
  assert.doesNotMatch(learner.teacherTopicContext("emma","英文"),/Thor/);
  propose("4","Should not reappear","I watched Marvel movies");
  learner.clearStudentMemory("英文");
+ assert.equal(propose("after-clear","Should not reappear","I watched Marvel movies").ok,false);
  memory.complete(turns);
  assert.equal(learner.teacherTopics("英文").length,0);
  propose("5","Should not save","I watched Marvel movies");
  learner.setPersonalMemoryEnabled(false);
+ learner.setPersonalMemoryEnabled(true);
+ assert.equal(propose("after-opt-in","Should not save","I watched Marvel movies").ok,false);
  memory.complete(turns);
  assert.equal(learner.teacherTopics("英文").length,0);
 });

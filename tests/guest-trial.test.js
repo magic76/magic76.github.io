@@ -859,9 +859,10 @@ test("guest conversation memory is a fixed opt-in tool; client declarations cann
 test("guest teacher and friend Live route only the fixed memory call and never enables general page completion callbacks",()=>{
  const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
  assert.match(hook,/grant\?\.friendMemory===true&&\(memoryConfig\.sessionKind==="friend"\|\|memoryConfig\.pageKey==="teacher"\)&&memoryConfig\.guestFriendMemory/);
- assert.match(hook,/guestMemoryAllowed&&call\.name==="save_friend_memory"/);
+ assert.match(hook,/if\(call\.name==="save_friend_memory"\)\{\s*if\(!attempt\.topicMemoryAllowed\|\|!sameMemoryScope\(\)\)return \{ok:false,error:"memory-disabled"\}/);
+ assert.match(hook,/attempt\.topicMemoryAllowed=Boolean\(guestMemoryAllowed\|\|!grant&&memoryConfig\.guestFriendMemory&&memoryConfig\.tools\?\.some/);
  assert.match(hook,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete/);
- assert.match(hook,/memoryConfig\.onGuestMemoryTurn\?\.\(turnsRef\.current\.slice\(\)\)/);
+ assert.match(hook,/attempt\.topicMemoryComplete\?\.\(turnsRef\.current\.slice\(\)\)/);
 });
 
 test("guest Teacher visual tool set matches the web and cannot be expanded by the client",async()=>{

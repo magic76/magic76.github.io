@@ -172,7 +172,13 @@ test("Live completion saves the finished transcript, not stale React state",()=>
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
  assert.match(shared,/onTurnComplete\?\.\(turn,turnsRef\.current\.slice\(\)\)/);
  assert.match(friend,/onTurnComplete:\(_turn,completedTurns\)=>/);
- assert.match(friend,/liveMemory\.complete\(completedTurns\)/);
+ assert.match(friend,/friendLiveMemoryConfig\(liveMemory,topicMemoryEnabled\)/);
+ const memorySource=fs.readFileSync(path.join(root,"web-spa/src/friends/friendMemory.ts"),"utf8");
+ assert.match(memorySource,/onGuestMemoryTurn:\(turns:LiveTurn\[\]\)=>memory\.complete\(turns\)/);
+ assert.match(shared,/attempt\.topicMemoryComplete\?\.\(turnsRef\.current\.slice\(\)\)/);
+ assert.match(shared,/if\(item\)attempt\.topicMemoryComplete\?\.\(item\.turns\|\|\[\]\)/);
+ assert.match(shared,/if\(sameMemoryScope\(\)\)try\{callScope\.onGuestMemoryTurn\?\.\(turns\)/);
+ assert.doesNotMatch(shared,/finishedConfig\.onGuestMemoryTurn/);
  assert.doesNotMatch(friend,/rememberFriendConversation|shouldCheckpointFallback|checkpointCountRef/);
  assert.match(friend,/recordFriendChat\(sessionId,language,item\.turns,item\.durationMs\);\s*liveMemory\.reset\(\)/);
  assert.doesNotMatch(friend,/const snapshot=live\.turns/);
@@ -215,10 +221,12 @@ test("Live memory rejects assistant-only evidence and revoked consent",()=>{
  live.onCall({name:"save_friend_memory",args:valid});
  friends.setFriendMemoryEnabled(false);
  friends.setFriendMemoryEnabled(true);
+ assert.equal(live.onCall({name:"save_friend_memory",args:valid}).ok,false,"re-enabling cannot revive the old call");
  live.complete(turns);
  assert.equal(friends.getFriendTopics("zoe","英文").length,0);
  live.onCall({name:"save_friend_memory",args:valid});
  friends.clearFriendTopics("zoe","英文");
+ assert.equal(live.onCall({name:"save_friend_memory",args:valid}).ok,false,"clear invalidates the old call");
  live.complete(turns);
  assert.equal(friends.getFriendTopics("zoe","英文").length,0);
  live.onCall({name:"save_friend_memory",args:valid});
