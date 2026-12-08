@@ -9,7 +9,7 @@ const {stripTypeScriptTypes}=require("node:module");
 const strip=code=>stripTypeScriptTypes(code,{mode:"strip"});
 function mountCall({failWrites=false,withTurn=true}={}){
  const data=new Map(),listeners=new Map(),cleanups=[];
- let writeAttempts=0,stopCalls=0,lastSession;
+ let writeAttempts=0,stopCalls=0,lastSession,startStatus;
  const storage={
   getItem:key=>data.get(key)||null,
   setItem:(key,value)=>{
@@ -40,7 +40,7 @@ function mountCall({failWrites=false,withTurn=true}={}){
  };
  const hooks={
   useRef:initial=>({current:initial}),
-  useState:initial=>[typeof initial==="function"?initial():initial,()=>{}],
+  useState:initial=>[typeof initial==="function"?initial():initial,value=>{if(typeof value==="string")startStatus=value}],
   useMemo:factory=>factory(),
   useCallback:callback=>callback,
   useEffect:effect=>{const cleanup=effect();if(typeof cleanup==="function")cleanups.push(cleanup)}
@@ -52,7 +52,10 @@ function mountCall({failWrites=false,withTurn=true}={}){
   ...hooks,window,localStorage:storage,
   setTimeout:()=>1,clearTimeout:()=>{},clearInterval:()=>{},
   performance:{now:()=>1000},
-  ensureLive:async()=>{},geminiKey:()=>"test-only",
+  ensureLive:async()=>{},geminiKey:()=>"test-only",Error,
+  // This fixture exercises BYOK only; the relay must not be opened.
+  isMeteredVoiceToken:token=>{assert.equal(token,undefined);return false},
+  meteredGuestOptions:token=>{assert.equal(token,undefined);return {}},
   saveLive:persist.saveLive,setGeminiVerified:()=>{},
   createLearningFeedbackQueue:()=>({clear(){},complete(){return null}}),
   ConversationFlowState:class{observe(){}},
@@ -68,7 +71,7 @@ function mountCall({failWrites=false,withTurn=true}={}){
   hook,
   async start(){
    await hook.start();
-   assert.ok(lastSession,"session must start");
+   assert.ok(lastSession,"session must start: "+startStatus);
    if(withTurn){
     const turn={input:"example",output:"reply"};
     lastSession.options.onTranscriptTurn(turn,[turn]);
