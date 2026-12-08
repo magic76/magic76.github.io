@@ -126,6 +126,10 @@
 
 /* Fixed viewport-edge controls remain available while reading a long page. */
 @media screen{
+ /* The route animation retains a transform (fill-mode: both), making fixed
+    descendants relative to the page rather than the viewport. Scope the
+    exception to the mounted book reader, including its first render. */
+ .page.page-enter:has(.fortune-book-side-nav){animation:none;transform:none}
  #report .fortune-book-side-nav{position:fixed;inset-inline:0;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;z-index:20}
  #report .fortune-book-side-nav button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:clamp(96px,15dvh,128px);padding:0;border:0;background:transparent;color:#fff;pointer-events:auto;touch-action:manipulation}
  #report .fortune-book-side-nav button span{display:grid;place-items:center;width:30px;height:100%;background:#1a334de8;border:1px solid #ffffff70;border-radius:12px;font:700 29px/1 system-ui;box-shadow:0 2px 8px #14263d30}
