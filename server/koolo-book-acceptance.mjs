@@ -7,6 +7,7 @@ import {
  ACCEPTANCE_BOOK_SKU,ACCEPTANCE_BOOK_SKUS,PUBLIC_BOOK_SKUS,
  TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,paidBookModeForSku,isAcceptanceBookSku,isPaidBookSku
 } from "./koolo-paid-book.mjs";
+import {requestFortuneDispatch} from "./koolo-fortune-background-config.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 const HOST="https://koolo.app",PAGE="/api/fortune/newebpay/product-checkout",LAB="/fortune/report-lab";
 const PRODUCTS={
@@ -67,11 +68,17 @@ export async function bookAcceptancePost(ctx){
   return result[0]?.meta?.changes===1&&result[1]?.meta?.changes===1?redirect():plain("未變更，請確認訂單、狀態與交易紀錄",409);
  }catch{return plain("登記失敗，請核對訂單",503)}
 }
-export async function bookAcceptanceNotify({request,env}){
+export async function bookAcceptanceNotify(context){
+ const {request,env}=context;
  if(request.method!=="POST"||new URL(request.url).origin!==HOST)return plain("Not found",404);
  const fields=await paymentTestFormFields(request,40000);
  const result=await settleProductReceipt({db:env?.CREW_AUTH_DB,config:config(env),fields,
   expectedProductIds:[...ACCEPTANCE_BOOK_SKUS,...PUBLIC_BOOK_SKUS],env});
+ if(result.status==="paid"){
+  const dispatch=requestFortuneDispatch(env);
+  if(typeof context.waitUntil==="function")context.waitUntil(dispatch);
+  else await dispatch;
+ }
  if(["paid","duplicate"].includes(result.status))return plain("OK");
  return plain("Receipt not accepted",({invalid:422,not_found:404,conflict:409,unavailable:503})[result.status]||503);
 }
