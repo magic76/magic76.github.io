@@ -116,9 +116,9 @@ export function bookChapterOverview(doc,mode,title,facts){
   return factOverview(doc,"人生階段時間軸",["階段","年齡區間","高峰數"],rows,"年齡區間為靈數解讀的象徵框架。");
  }
  if(mode==="tarot"&&title==="個人流年"&&Number.isInteger(facts.personalYearCalendarYear)&&Number.isInteger(facts.personalYear)&&facts.personalYear>=1&&facts.personalYear<=9){
-  const months=Array.from({length:12},(_,i)=>(i+1)+"月 · "+((facts.personalYear+i)%9+1));
+  const months=facts.forecastMonths?.length===12?facts.forecastMonths.map(m=>m.label+" · "+m.personalMonth):Array.from({length:12},(_,i)=>(i+1)+"月 · "+((facts.personalYear+i)%9+1));
   const rows=Array.from({length:4},(_,i)=>months.slice(i*3,i*3+3));
-  return factOverview(doc,facts.personalYearCalendarYear+" 年流月一覽",["月份／數字","月份／數字","月份／數字"],rows,"依本份命書的個人流年數計算；數字不代表運勢評分。");
+  return factOverview(doc,facts.forecastRange?facts.forecastRange+" 流月一覽":facts.personalYearCalendarYear+" 年流月一覽",["月份／數字","月份／數字","月份／數字"],rows,"依本份命書的個人流年數計算；數字不代表運勢評分。");
  }
  if(mode==="vedic"&&title==="後續大運與轉換"&&Array.isArray(facts.importantPeriods)){
   const rows=facts.importantPeriods.filter(p=>typeof p?.lord==="string"&&typeof p.startDate==="string"&&typeof p.endDate==="string").map(p=>[localizeVedic(p.lord),p.startDate,p.endDate]);
@@ -129,11 +129,12 @@ export function bookChapterOverview(doc,mode,title,facts){
 export function chapterVisuals(doc,{mode,index,title,body,facts,lead="",group=""}){
  const root=element(doc,"div","book-chapter-visuals");
  if(!["bazi","tarot","vedic"].includes(mode))return root;
- const month=mode==="tarot"?Number(/^([0-9]+) 月流月解析/.exec(title)?.[1]||0):0;
+ const rolling=mode==="tarot"?facts?.forecastMonths?.find(m=>title===m.label+"流月解析"):null;
+ const month=mode==="tarot"?(rolling?.month||Number(/^([0-9]+) 月流月解析/.exec(title)?.[1]||0)):0;
  const house=mode==="vedic"?Number(/^第([0-9]+)宮/.exec(title)?.[1]||0):0;
  const banner=element(doc,"div","book-chapter-banner");
  banner.setAttribute("aria-label","本章重點");
- let mark=mode==="tarot"?(month&&facts?.personalYear?String((facts.personalYear+month-1)%9+1):String(index===0?facts?.personalityCardNumber??"◇":facts?.lifePathNumber??"◇")):house?String(house):"✦";
+ let mark=mode==="tarot"?(month&&facts?.personalYear?String(rolling?.personalMonth??((facts.personalYear+month-1)%9+1)):String(index===0?facts?.personalityCardNumber??"◇":facts?.lifePathNumber??"◇")):house?String(house):"✦";
  banner.appendChild(element(doc,"strong","book-chapter-mark",mark));
  const detail=element(doc,"div","book-chapter-detail"),chips=element(doc,"div","book-chapter-chips");
  const topic=title.replace(/^第\d+宮：/,"").replace(/^\d+ 月/,"").trim();
@@ -146,7 +147,7 @@ export function chapterVisuals(doc,{mode,index,title,body,facts,lead="",group=""
  if(first)detail.appendChild(element(doc,"p","book-chapter-keypoint",first.length>64?first.slice(0,64)+"…":first+"。"));
  else if(lead)detail.appendChild(element(doc,"p","book-chapter-keypoint",lead));
  banner.appendChild(detail);root.appendChild(banner);
- if(month>=1&&month<=12)root.appendChild(monthProgress(doc,month));
+ if(month>=1&&month<=12)root.appendChild(monthProgress(doc,rolling?facts.forecastMonths.indexOf(rolling)+1:month));
  if(mode==="tarot"&&title==="生活面向象徵牌陣"){const spread=tarotSpread(doc,facts);if(spread)root.appendChild(spread)}
  if(mode==="vedic"&&title==="行星與宮位"){const chart=vedicPlanetChart(doc,facts);if(chart)root.appendChild(chart)}
  if(house>=1&&house<=12&&Array.isArray(facts?.planets))root.appendChild(houseWheel(doc,facts.planets,house));

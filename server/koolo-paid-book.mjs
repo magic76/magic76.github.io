@@ -3,7 +3,7 @@ import {fortuneBackgroundStart,retryableGenerationError,requestFortuneDispatch,F
 // Owner-scoped orders, paid key, immutable rows and per-chapter CAS remain unchanged.
 import {
  BOOK28_PARTS,BOOK28_MODEL,BOOK28_BATCH_SIZE,BOOK28_TIMEOUT_MS,BOOK28_LEASE_MS,book28PageTitle,validateBook28Chapters,generateLabPart,
- normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters
+ normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters,forecastMonthAt
 } from "./koolo-fortune-lab-core.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 
@@ -39,7 +39,7 @@ export const isPublicBookSku=sku=>PUBLIC_BOOK_SKUS.includes(sku);
 export const paidBookVersionForMode=mode=>mode==="bazi"?PAID_BOOK_VERSION:mode==="tarot"?TAROT_BOOK_VERSION:mode==="vedic"?VEDIC_BOOK_VERSION:"";
 export const paidBookPartsForMode=mode=>mode==="bazi"?BOOK28_PARTS:paidModeParts(mode);
 export const paidBookTitleForMode=mode=>mode==="bazi"?"專屬一生命書":mode==="tarot"?"塔羅生命靈數命書":mode==="vedic"?"印度星盤命書":"";
-export const paidBookPartTitle=(mode,part)=>mode==="bazi"?book28PageTitle(part):paidModePageTitle(mode,part);
+export const paidBookPartTitle=(mode,part,facts)=>mode==="bazi"?book28PageTitle(part):paidModePageTitle(mode,part,facts);
 
 export function paidBookSeed(rawFacts,mode="bazi"){
  const facts=normalizePaidModeBookFacts(rawFacts,mode);
@@ -54,6 +54,7 @@ export function preparePaidBook({db,orderId,userId,rawFacts,productId,timestamp=
     !Number.isSafeInteger(timestamp)||timestamp<=0||!isPaidBookSku(sku)||
     (strictAcceptance&&!isAcceptanceBookSku(sku))||(!strictAcceptance&&!isPublicBookSku(sku))||
     paidBookModeForSku(sku)!==selectedMode)return null;
+ if(rawFacts?.forecastStart!==undefined&&rawFacts.forecastStart!==forecastMonthAt(timestamp*1000))return null;
  const seed=paidBookSeed(rawFacts,selectedMode);if(!seed)return null;
  const version=paidBookVersionForMode(selectedMode);
  const title=strictAcceptance&&selectedMode==="bazi"?"管理員驗收命書":
@@ -65,7 +66,7 @@ function storedFactsValid(f){
  if(f?.mode==="bazi"){
   // Do not re-normalize old BaZi snapshots against the current calendar year.
   // A buyer may resume a five-year report after the year has changed.
-  return typeof f.fourPillars==="string"&&Array.isArray(f.annual)&&f.annual.length===5&&
+  return typeof f.fourPillars==="string"&&Array.isArray(f.annual)&&f.annual.length===(f.forecastStart?6:5)&&
    Array.isArray(f.luckPillars)&&f.luckPillars.length>0;
  }
  return Boolean(normalizePaidModeBookFacts(f,f?.mode));
@@ -87,7 +88,7 @@ export function paidBookSections(p){
  if(!parts.length)return null;
  const valid=p.mode==="bazi"?validateBook28Chapters(p.chapters,p.facts):validatePaidModeChapters(p.mode,p.chapters,p.facts);
  if(!valid)return null;
- return parts.map(part=>({title:paidBookPartTitle(p.mode,part),body:p.chapters[part]}));
+ return parts.map(part=>({title:paidBookPartTitle(p.mode,part,p.facts),body:p.chapters[part]}));
 }
 export function paidBookProgress(raw){
  const p=readProgress(raw);if(!p)return null;

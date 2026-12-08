@@ -3,7 +3,7 @@ import {
  advancePaidBook,queuePaidBook,PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,paidBookProgress,
  paidBookPartsForMode,paidBookPartTitle,isAcceptanceBookSku
 } from "./koolo-paid-book.mjs";
-import {normalizePaidModeBookFacts,normalizeBook28Facts} from "./koolo-fortune-lab-core.mjs";
+import {normalizePaidModeBookFacts,normalizeBook28Facts,forecastMonths,forecastRange} from "./koolo-fortune-lab-core.mjs";
 import {productOrderNo} from "./koolo-newebpay-orders.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 /** Paid report bookshelf and explicitly requested chapter generation. */
@@ -48,7 +48,7 @@ export function safeReportContent(raw,version,mode){
  for(const [index,part] of value.sections.entries()){
   if(!part||typeof part!=="object"||typeof part.title!=="string"||typeof part.body!=="string"||
    part.title.length<1||part.title.length>120||part.body.length<1||part.body.length>10000)return null;
-  if(paid&&(part.title!==paidBookPartTitle(expectedMode,parts[index])||part.body.trim().length<150||part.body.trim().length>280))return null;
+  if(paid&&(part.title!==paidBookPartTitle(expectedMode,parts[index],value.facts)||part.body.trim().length<150||part.body.trim().length>280))return null;
   sections.push({title:part.title,body:part.body});
  }
  // Older immutable snapshots have no chart facts. Do not infer placements from generated prose.
@@ -70,7 +70,9 @@ export function safeReportContent(raw,version,mode){
   houses:f.houses.map(({house,sign})=>({house,sign})),
   mahadashaTimeline:f.mahadashaTimeline.map(period),currentMahadasha:period(f.currentMahadasha),currentAntardasha:period(f.currentAntardasha)
  }:null;
- return {sections,...(visualFacts?{visualFacts}:{})};
+ const normalized=bazi?{...bazi,mode:"bazi"}:f;
+ if(stored?.forecastStart&&!normalized)return null;
+ return {sections,...(visualFacts?{visualFacts:{...visualFacts,...(normalized?.forecastStart?{forecastStart:normalized.forecastStart,forecastRange:forecastRange(normalized),forecastMonths:forecastMonths(normalized)}:{})}}:{})};
 }
 export async function listFortuneReports(context){
  const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
