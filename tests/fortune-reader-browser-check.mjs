@@ -48,7 +48,7 @@ export async function verifyFortuneReader(browser,origin){
    if(mode==="vedic"){
     await page.locator("#previewPageJump").selectOption("4");
     assert.equal(await page.locator(".sheet.is-active .book-planet-table tbody tr").count(),9);
-    assert.equal(await page.locator(".sheet.is-active .book-house-wheel path").count(),12);
+    assert.equal(await page.locator(".sheet.is-active .book-vedic-natal rect[data-sign]").count(),12);
     await page.locator("#previewPageJump").selectOption("9");
     assert.equal(await page.locator(".sheet.is-active .book-house-wheel.is-mini path[fill='#b89b61']").count(),1);
    }
