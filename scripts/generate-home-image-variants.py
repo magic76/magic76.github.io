@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate only homepage WebP variants; never alter original portraits or posts.
+"""Generate homepage and feature-page WebP variants; never alter originals.
 
 Run from the repository root: python3 scripts/generate-home-image-variants.py
 Uses the same Pillow dependency as shorts-encode-webp.py.
@@ -13,7 +13,9 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--shorts-only", action="store_true")
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--shorts-only", action="store_true")
+mode.add_argument("--features-only", action="store_true")
 parser.add_argument("--shorts-dir", type=Path, default=ROOT / "features/teacher/shorts")
 args = parser.parse_args()
 
@@ -57,6 +59,13 @@ def resize(source, target, width, expected_size, reuse=False, *, additional_size
     if len(encoded) >= source.stat().st_size:
         raise ValueError(f"Thumbnail not smaller than original: {source}")
     atomic_write(target, encoded)
+
+if args.features_only:
+    for friend in ("zoe", "noah", "yuna"):
+        original = ROOT / "assets/friends" / f"crew_friend_{friend}.webp"
+        resize(original, original.with_name(original.stem + "-400.webp"), 400, (1024, 1024))
+    print("Prepared 3 feature-page 400px friend variants.")
+    raise SystemExit(0)
 
 if not args.shorts_only:
     identity = json.loads((ROOT / "content/character-identities/manifest.json").read_text())
