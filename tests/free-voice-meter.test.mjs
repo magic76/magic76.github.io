@@ -7,7 +7,7 @@ const guest="guest:"+"a".repeat(64),member="member:member-1",other="member:membe
 const time=Date.parse("2026-12-07T02:00:00Z");
 function setup(){
  const sql=new DatabaseSync(":memory:");
- for(const name of ["0012_free_daily_quotas.sql","0093_runtime_schema.sql","0097_free_voice_seconds.sql"])sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
+ for(const name of ["0012_free_daily_quotas.sql","0093_runtime_schema.sql","0097_free_voice_seconds.sql","0099_admin_free_voice_seconds.sql"])sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
  const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const results=statements.map(s=>s.execute());sql.exec("COMMIT");return results}catch(e){sql.exec("ROLLBACK");throw e}}};
  const balance=(identity=member,timestamp=time)=>freeVoiceBalance({db,identity,timestamp});
  const reserve=(identity=member,timestamp=time,maxSeconds=300)=>reserveFreeVoice({db,identity,timestamp,maxSeconds});

@@ -2,26 +2,46 @@ import {useRef,useState} from "react";
 import {formatPaidVoiceTime} from "../lib/voiceHistory.mjs";
 type Member={userId:string;displayName:string;email:string|null;availableSeconds:number;reservedSeconds:number;version:number;purchasedSeconds:number;consumedSeconds:number};
 type Audit={id:string;actorUserId:string;reason:string;deltaSeconds:number;beforeSeconds:number;afterSeconds:number;createdAt:number};
-type Lookup={members:Member[];history:Audit[]};
+type FreeBalance={status:"ready";day:string;dailySeconds:number;availableSeconds:number;reservedSeconds:number}|{status:"invalid"|"unavailable"};
+type FreeAudit={id:string;actorUserId:string;day:string;beforeSeconds:number;afterSeconds:number;createdAt:number};
+type FreeVoice={balance:FreeBalance;history:FreeAudit[]};
+type Lookup={members:Member[];history:Audit[];freeVoice?:FreeVoice|null};
 type Adjustment={userId:string;operationId:string;deltaSeconds:number;expectedVersion:number;reason:string};
 const endpoint="/api/usage/voice-credits";
 const time=(seconds:number)=>formatPaidVoiceTime(seconds,"zh-TW");
 export function VoiceCreditAdminPanel(){
  const [query,setQuery]=useState(""),[members,setMembers]=useState<Member[]>([]),[selected,setSelected]=useState<Member|null>(null),[history,setHistory]=useState<Audit[]>([]);
  const [minutes,setMinutes]=useState(""),[reason,setReason]=useState(""),[direction,setDirection]=useState<"add"|"subtract">("add");
+ const [freeVoice,setFreeVoice]=useState<FreeVoice|null>(null),[freeSeconds,setFreeSeconds]=useState("15");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(false);
  const lock=useRef(false),pending=useRef<Adjustment|null>(null);
  async function lookup(value:string,select=false){
   const response=await fetch(endpoint+"?q="+encodeURIComponent(value),{credentials:"same-origin",cache:"no-store"});
   if(!response.ok)throw new Error(response.status===403?"請使用已授權的 Koolo Google 管理員帳號登入":"會員查詢失敗");
   const data=await response.json() as Lookup;
-  setMembers(data.members);setSelected(select?data.members.find(m=>m.userId===value)??null:null);setHistory(data.history);
+  setMembers(data.members);setSelected(select?data.members.find(m=>m.userId===value)??null:null);setHistory(data.history);setFreeVoice(select?data.freeVoice??null:null);
   if(!data.members.length)setMessage("找不到會員");
  }
  async function search(value:string,select=false){
   if(lock.current)return;
-  lock.current=true;setBusy(true);setError(false);setMessage("");setSelected(null);setMembers([]);setHistory([]);pending.current=null;
+  lock.current=true;setBusy(true);setError(false);setMessage("");setSelected(null);setMembers([]);setHistory([]);setFreeVoice(null);setFreeSeconds("15");pending.current=null;
   try{await lookup(value,select)}catch(e){setError(true);setMessage(e instanceof Error?e.message:"查詢失敗")}
+  finally{lock.current=false;setBusy(false)}
+ }
+ const freeBalance=freeVoice?.balance;
+ const freeAmount=Number(freeSeconds);
+ const freeValid=!!selected&&freeBalance?.status==="ready"&&freeBalance.reservedSeconds===0&&freeSeconds.trim()!==""&&Number.isInteger(freeAmount)&&freeAmount>=0&&freeAmount<=freeBalance.dailySeconds;
+ async function applyFree(){
+  if(lock.current||!selected||!freeValid||freeBalance?.status!=="ready")return;
+  if(!window.confirm("確認將 "+selected.displayName+" 今日剩餘免費通話設定為 "+freeAmount+" 秒？"))return;
+  lock.current=true;setBusy(true);setError(false);setMessage("");
+  try{
+   const response=await fetch(endpoint,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"set_free_voice",userId:selected.userId,operationId:crypto.randomUUID(),remainingSeconds:freeAmount,day:freeBalance.day})});
+   if(!response.ok)throw new Error(response.status===409?"免費通話尚未結算、日期已變更或會員目前不適用，請重新確認":"未能確認設定結果，請重新讀取餘額");
+   const data=await response.json();
+   if(!["adjusted","duplicate"].includes(data.status))throw new Error("免費額度設定失敗");
+   await lookup(selected.userId,true);setMessage("今日免費額度已設定");
+  }catch(e){setError(true);setMessage(e instanceof Error?e.message:"操作失敗");try{await lookup(selected.userId,true)}catch{setFreeVoice(null)}}
   finally{lock.current=false;setBusy(false)}
  }
  const amount=Number(minutes),delta=amount*60*(direction==="add"?1:-1);
@@ -66,6 +86,18 @@ export function VoiceCreditAdminPanel(){
     {valid&&<p>調整後可用餘額：{time(selected.availableSeconds+delta)}</p>}
     <button type="submit" disabled={busy||!valid}>確認調整</button>
    </form>
+   <h3>免費轉付費驗收</h3>
+   {freeBalance?.status==="ready"?<>
+    <p>今日剩餘免費：{freeBalance.availableSeconds} 秒（預留 {freeBalance.reservedSeconds} 秒）。設定指定秒數，不變更付費餘額，台灣午夜重置。</p>
+    <form onSubmit={e=>{e.preventDefault();void applyFree()}}>
+     <label>今日免費剩餘秒數 <input className="field" type="number" min="0" max={freeBalance.dailySeconds} step="1" required value={freeSeconds} onChange={e=>setFreeSeconds(e.target.value)} disabled={busy}/></label>
+     <div className="usage-toolbar">{[0,15,30,60,freeBalance.dailySeconds].map(n=><button key={n} type="button" disabled={busy} onClick={()=>setFreeSeconds(String(n))}>{n} 秒</button>)}</div>
+     {freeBalance.reservedSeconds>0&&<p>請先結束並結算免費通話。</p>}
+     <button type="submit" disabled={busy||!freeValid}>套用免費秒數</button>
+    </form>
+   </>:<p>目前無法讀取免費額度，請重新查詢。</p>}
+   <h3>免費額度設定紀錄</h3>
+   {!freeVoice?.history.length?<p>尚無紀錄</p>:<div className="usage-feature-list">{freeVoice.history.map(row=><article key={row.id} style={{overflowWrap:"anywhere"}}><strong>{row.beforeSeconds} → {row.afterSeconds} 秒</strong><p>{row.day} · {new Date(row.createdAt*1000).toLocaleString("zh-TW",{timeZone:"Asia/Taipei"})}</p><small>操作者：{row.actorUserId}</small></article>)}</div>}
    <h3>最近調整紀錄</h3>
    {history.length===0?<p>尚無紀錄</p>:<div className="usage-feature-list">{history.map(row=><article key={row.id} style={{overflowWrap:"anywhere"}}><strong>{row.deltaSeconds>0?"+":"−"}{time(Math.abs(row.deltaSeconds))} · {row.reason}</strong><p>{time(row.beforeSeconds)} → {time(row.afterSeconds)} · {new Date(row.createdAt*1000).toLocaleString("zh-TW",{timeZone:"Asia/Taipei"})}</p><small>操作者：{row.actorUserId}</small></article>)}</div>}
   </>}

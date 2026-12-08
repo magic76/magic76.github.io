@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {adjustVoiceCredit,adminVoiceCredits,findVoiceMembers} from "../server/koolo-admin-voice-credits.mjs";
+import {adjustVoiceCredit,adminVoiceCredits,findVoiceMembers,setAdminFreeVoice} from "../server/koolo-admin-voice-credits.mjs";
+import {freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice} from "../server/free-voice-meter.mjs";
 function setup(){
  const sql=new DatabaseSync(":memory:");
- for(const name of ["0001.sql","0005_verified_admin_email.sql","0008_voice_credit_wallet.sql","0098_admin_voice_adjustments.sql"])sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
+ for(const name of ["0001.sql","0005_verified_admin_email.sql","0008_voice_credit_wallet.sql","0098_admin_voice_adjustments.sql","0002_guest_trials.sql","0012_free_daily_quotas.sql","0093_runtime_schema.sql","0097_free_voice_seconds.sql","0099_admin_free_voice_seconds.sql"])sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
  sql.exec("INSERT INTO crew_auth_users VALUES ('member','Member',1),('admin','Admin',1),('other','Other',1); INSERT INTO crew_auth_identities VALUES ('google','g1','member',1),('google','g2','admin',1); INSERT INTO crew_auth_verified_emails VALUES ('google','g1','member@example.com',1),('google','g2','admin@example.com',1)");
  const db={prepare(query){let args=[];return {bind(...values){args=values;return this},async first(){return sql.prepare(query).get(...args)},async all(){return {results:sql.prepare(query).all(...args)}},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const rows=statements.map(s=>s.execute());sql.exec("COMMIT");return rows}catch(e){sql.exec("ROLLBACK");throw e}}};
  const input=(over={})=>({userId:"member",operationId:crypto.randomUUID(),deltaSeconds:600,expectedVersion:0,reason:"support",...over});
@@ -76,5 +77,32 @@ test("free pack grant is self-only, server-priced, audited, idempotent and indep
   assert.equal(f.count("koolo_billing_orders"),0);
   assert.equal(f.count("koolo_voice_admin_adjustments"),2);
   assert.ok(f.sql.prepare("SELECT event_type,source_type FROM koolo_voice_credit_ledger").all().every(row=>row.event_type==="adjustment"&&row.source_type==="admin"));
+ }finally{f.sql.close()}
+});
+
+test("admin sets exact remaining free seconds; real usage, paid wallet, isolation, retries and midnight",async()=>{
+ const f=setup();try{
+  const timestamp=Date.parse("2026-12-09T02:00:00Z"),day="2026-12-09",identity="member:member";
+  const balance=(id=identity,t=timestamp)=>freeVoiceBalance({db:f.db,identity:id,timestamp:t});
+  const input={action:"set_free_voice",userId:"member",operationId:crypto.randomUUID(),remainingSeconds:15,day};
+  const set=(i=input,t=timestamp)=>setAdminFreeVoice({db:f.db,actorUserId:"admin",input:i,timestamp:t});
+  assert.equal((await set()).status,"adjusted");
+  assert.equal((await balance()).availableSeconds,15);
+  const r=await reserveFreeVoice({db:f.db,identity,timestamp});
+  assert.equal(r.status,"reserved");assert.equal(r.session.reservedSeconds,15);
+  assert.equal((await set({...input,operationId:crypto.randomUUID(),remainingSeconds:60})).status,"conflict");
+  assert.equal((await activateFreeVoice({db:f.db,identity,id:r.session.id,timestamp:timestamp+1000})).status,"active");
+  assert.equal((await settleFreeVoice({db:f.db,identity,id:r.session.id,reason:"closed",timestamp:timestamp+16000})).status,"settled");
+  assert.equal((await balance()).availableSeconds,0);
+  assert.equal((await set()).status,"duplicate");assert.equal((await balance()).availableSeconds,0);
+  assert.equal((await set({...input,operationId:crypto.randomUUID(),remainingSeconds:15})).status,"adjusted");
+  assert.equal((await balance()).availableSeconds,15);
+  assert.equal(f.sql.prepare("SELECT free_used_seconds FROM crew_guest_voice_usage WHERE visitor_hash='metered:member:member'").get().free_used_seconds,15);
+  assert.equal((await balance("member:other")).availableSeconds,300);
+  assert.equal((await balance(identity,timestamp+86400000)).availableSeconds,300);
+  assert.equal((await set(input,timestamp+86400000)).status,"conflict");
+  assert.equal((await set({...input,operationId:crypto.randomUUID(),remainingSeconds:301})).status,"invalid");
+  assert.equal((await set({...input,operationId:crypto.randomUUID(),userId:"missing"})).status,"conflict");
+  assert.equal(f.count("koolo_free_voice_admin_adjustments"),2);assert.equal(f.count("koolo_voice_wallets"),0);assert.equal(f.count("koolo_billing_orders"),0);
  }finally{f.sql.close()}
 });
