@@ -1,5 +1,6 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
 
 test("SEO source dates remain available for BaZi and numerology sitemap routes",async()=>{
  const {seoLastmod}=await import("../scripts/seo-lastmod.mjs");
