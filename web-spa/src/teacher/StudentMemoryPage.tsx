@@ -3,7 +3,8 @@ import{useState}from"react";
 import{Link}from"react-router-dom";
 import{useTeacherStore}from"../store/teacherStore";
 import{type MemoryKind,type MemoryItem,studentMemories,saveStudentMemory,updateStudentMemory,
- deleteStudentMemory,clearStudentMemory,personalMemoryEnabled}from"./studentMemory";
+ deleteStudentMemory,clearStudentMemory,personalMemoryEnabled,teacherTopics,deleteTeacherTopic}from"./studentMemory";
+import{getTeacherProfile}from"./teacherProfiles";
 
 const LABELS:Record<MemoryKind,string>={fact:"生活事實",goal:"學習目標",interest:"興趣",preference:"教學偏好",weakness:"待加強",strength:"做得好",win:"已進步",focus:"下次重點"};
 const TYPES:MemoryKind[]=["fact","goal","interest","preference","weakness","focus"];
@@ -15,10 +16,11 @@ export function StudentMemoryPage(){
  const consent=personalMemoryEnabled();
  const [edit,setEdit]=useState(""),[draft,setDraft]=useState("");
  const [filter,setFilter]=useState<MemoryKind|"all">("all");
- const refresh=()=>setItems(studentMemories(lang));
+ const [topics,setTopics]=useState(()=>teacherTopics(lang));
+ const refresh=()=>{setItems(studentMemories(lang));setTopics(teacherTopics(lang))};
  // Re-read storage whenever language changes; no cross-language leakage.
  const [currentLang,setCurrentLang]=useState(lang);
- if(currentLang!==lang){setCurrentLang(lang);setItems(studentMemories(lang));setEdit("")}
+ if(currentLang!==lang){setCurrentLang(lang);setItems(studentMemories(lang));setTopics(teacherTopics(lang));setEdit("")}
  const display=filter==="all"?items:items.filter(m=>m.type===filter);
  return <><section className="hero"><span className="kicker">Personalized Learning</span><h1>老師對我的了解</h1>
  <p>老師會在有意義的對話中或課後，自動整理明確提及的生活事實、學習進步與待加強項目，你可以隨時編輯或刪除。這些資訊只保存在目前瀏覽器，依學習語言分開儲存。</p></section>
@@ -41,6 +43,10 @@ export function StudentMemoryPage(){
  {!personal(m)&&<button className="btn secondary small" onClick={()=>{updateStudentMemory(lang,m.id,{active:!m.active});refresh()}}>{m.active?"標記已掌握":"重新練習"}</button>}
  <button className="btn secondary small" onClick={()=>{deleteStudentMemory(lang,m.id);refresh()}}>刪除</button>
  </div></article>)}</div>:<div className="notice"><div><b>還沒有記憶</b><p>分享有意義的事情，即使只是一次簡短對話，也有機會自動留下記憶。也可以手動補充目標。</p></div></div>}
+ </section>
+ <section className="section"><div className="section-head"><h2>最近聊過的話題</h2><small>{topics.length} 筆</small></div>
+ <p className="meta">每位老師分開記住話題摘要，不儲存完整逐字稿。關閉個人化記憶後不再使用這些摘要。</p>
+ {topics.map(topic=><article className="panel teacher-memory-item" key={topic.teacherId+":"+topic.key}><span className="pill">{getTeacherProfile(topic.teacherId).name}</span><h3>{topic.title}</h3><p>{topic.summary}</p><button className="btn secondary small" onClick={()=>{deleteTeacherTopic(lang,topic.teacherId,topic.key);refresh()}}>刪除</button></article>)}
  </section>
  <section className="section teacher-memory-footer"><button className="btn secondary small" onClick={()=>{if(window.confirm("確定清空「"+lang+"」的老師記憶？其他語言、單字及課程進度不受影響。")){clearStudentMemory(lang);refresh()}}}>清空這個語言的記憶</button>
  <Link className="inline-link" to="/me">返回我的</Link></section>

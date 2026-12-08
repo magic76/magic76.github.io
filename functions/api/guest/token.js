@@ -179,7 +179,7 @@ export const GUEST_FRIEND_MEMORY_TOOLS=[{functionDeclarations:[{
  },required:["key","title","summary","evidence"]}}},required:["topics"]}
 }]}];
 function guestFriendMemoryRequested(input,env){
- return env.GUEST_FRIEND_MEMORY_ENABLED!=="0"&&input?.role==="friend"&&input?.friendMemory===true;
+ return env.GUEST_FRIEND_MEMORY_ENABLED!=="0"&&["friend","teacher"].includes(input?.role)&&input?.teacherVisual!=="reading"&&input?.friendMemory===true;
 }
 function guestLearningFeedbackRequested(input,env){
  return env.GUEST_LEARNING_FEEDBACK_ENABLED!=="0"&&["friend","teacher"].includes(input?.role)&&input?.learningFeedback===true;
@@ -208,7 +208,7 @@ function guestTeacherVisualRequested(input,env){
  return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course","reading"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
 export function guestVoiceTools(friendMemory,learningFeedback,teacherVisual){
- const baseTools=friendMemory===true?GUEST_FRIEND_MEMORY_TOOLS:guestTeacherVisualTools(teacherVisual);
+ const baseTools=[...(friendMemory===true&&teacherVisual!=="reading"?GUEST_FRIEND_MEMORY_TOOLS:[]),...guestTeacherVisualTools(teacherVisual)];
  return learningFeedback?appendLearningFeedbackTool(baseTools):baseTools;
 }
 async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline){

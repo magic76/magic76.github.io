@@ -157,7 +157,7 @@ function recentDates(language:string):Record<string,number>{
  try{const saved=JSON.parse(localStorage.getItem(recentKey(language))||"{}");return saved&&typeof saved==="object"&&!Array.isArray(saved)?saved:{}}catch{return{}}
 }
 /** Metadata-only evidence of an actual two-sided exchange, including guest voice.
- * Guest voice intentionally has no automatic transcript/topic extraction. */
+ * Guest voice may save verified topic notes only when the fixed local memory tool is granted. */
 function knownFriends():Record<string,number>{
  try{
   const value:unknown=JSON.parse(localStorage.getItem(KNOWN_FRIENDS)||"{}");
@@ -244,7 +244,7 @@ export function buildFriendSystem(friend:FriendProfile,language:string,nativeLan
   "Be curious, socially natural, concise and age-appropriate. No grading, lesson plan, corrections, CEFR labels or teacher feedback unless explicitly requested. "+
   "Use your assigned voice and name consistently. Do not impersonate any teacher or other Crew Friend. "+
   "Be open about being fictional when asked; do not imply real-world meetings or online presence.\n"+
-  freeChatRhythmPrompt()+"\n"+voiceIdentityPrompt("friend",friend.id,language)+friendTopicContext(friend.id,language)+"\n"+friendLanguageRule(language,nativeLanguage,mode);
+  freeChatRhythmPrompt()+"\n"+(friendMemoryEnabled()?"If save_friend_memory is available, silently update the recent topic note after meaningful learner speech or substantial new details, with exact learner evidence; never announce saving.\n":"")+voiceIdentityPrompt("friend",friend.id,language)+friendTopicContext(friend.id,language)+"\n"+friendLanguageRule(language,nativeLanguage,mode);
 }
 /** Common evidence gate for both extraction paths. */
 function applyVerifiedFriendTopics(id:string,language:string,speech:string,candidates:unknown){
@@ -254,7 +254,7 @@ function applyVerifiedFriendTopics(id:string,language:string,speech:string,candi
     const quote=clean(item?.evidence,240),title=clean(item?.title,65),summary=clean(item?.summary,180);
     const topicKey=clean(item?.key,80).toLowerCase();
     if(!verifiedLearnerEvidence(speech,quote)||!title||!summary||!topicKey)continue;
-    if(/address|passport|password|credit.?card|phone number|email address|diagnos|religion|politic|sexual|medical|my name is|醫療|疾病|住址|護照|宗教|政黨|身分證|身份證|我的名字是/i.test(topicKey+" "+title+" "+summary))continue;
+    if(/address|passport|password|credit.?card|phone number|email address|diagnos|religion|politic|sexual|medical|my name is|醫療|疾病|住址|護照|宗教|政黨|身分證|身份證|我的名字是/i.test(topicKey+" "+title+" "+summary+" "+quote))continue;
     const existing=notes.find(t=>t.key===topicKey);
     if(existing?.manual)continue;
     if(existing){existing.title=title;existing.summary=summary;existing.followUp=clean(item.followUp,100);existing.updatedAt=Date.now();updated++}

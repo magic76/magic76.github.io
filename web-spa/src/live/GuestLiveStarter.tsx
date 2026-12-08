@@ -181,7 +181,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     const isPageHidden=():boolean=>document.visibilityState==="hidden";
     if(isPageHidden()){setPhase("ready");return}
     stage="token";setStartStage(stage);tokenRequested=true;
-    const data=await requestPaidVoiceGrant({friendMemory:role==="friend"&&friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:role==="teacher"&&teacherAuxiliary});
+    const data=await requestPaidVoiceGrant({role,friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:role==="teacher"&&teacherAuxiliary});
     if(!active.current)return;
     // An unused proof does not reserve or charge purchased time.
     if(isPageHidden()){setPhase("ready");return}
@@ -217,7 +217,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    stage="token";setStartStage(stage);tokenRequested=true;
    const {res,data}=await guestStartRequest(async signal=>{
     const res=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,
-     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(role==="friend"&&friendMemory?{role:"friend",friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(role==="teacher"&&teacherAuxiliary?{role,teacherAuxiliary:true}:{}),...(authTicket?{authTicket}:{})})});
+     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(friendMemory?{role,friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(role==="teacher"&&teacherAuxiliary?{role,teacherAuxiliary:true}:{}),...(authTicket?{authTicket}:{})})});
     if(!res.headers.get("content-type")?.includes("application/json"))throw Error("invalid response");
     const data=await res.json() as GuestTrialGrant&{code?:string;error?:string};
     return {res,data};

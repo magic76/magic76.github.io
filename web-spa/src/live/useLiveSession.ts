@@ -22,7 +22,7 @@ export type LiveState="idle"|"requesting-mic"|"connecting"|"listening"|"speaking
 export type FriendVoicePhase="idle"|"hearing"|"pause"|"processing"|"recovering"|"no-transcript"|"no-reply";
 export type LiveErrorKind="key"|"mic"|"network"|"generic"|null;
 type LiveImage={preview:string;name?:string;width?:number;height?:number};
-type LiveAttempt={active:boolean;captionScope?:string;captionOffset:number;failed?:boolean};
+type LiveAttempt={active:boolean;captionScope?:string;captionOffset:number;failed?:boolean;topicMemoryAllowed?:boolean};
 type VoiceContinuation={turns:LiveTurn[];durationMs:number;muted:boolean;context:string};
 type Config={
  createPlaybackRoute?:LiveSessionOptions["createPlaybackRoute"];
@@ -202,6 +202,7 @@ export function useLiveSession(config:Config){
   let reportFailed=false;
   let completedReport:Record<string,unknown>|null=null;
   const personalEpoch=getPersonalMemoryEpoch();
+  if(item&&attempt.topicMemoryAllowed){try{finishedConfig.onGuestMemoryTurn?.(item.turns||[])}catch{/* Optional local capture. */}}
   try{
    if(item&&!guestMode&&finishedConfig.teacherReport){
     await ensureTeacherServices();
@@ -270,15 +271,17 @@ export function useLiveSession(config:Config){
    readyAt=clock();timing("connect",connectingAt);timing("start-to-ready",startAt);
   };
   if(memoryConfig.pageKey==="teacher_pronunciation"&&memoryConfig.onReadingDebug){try{memoryConfig.onReadingDebug({kind:"session-start"})}catch{/* local observer */}}
-  const guestMemory=Boolean(grant?.friendMemory===true&&memoryConfig.sessionKind==="friend"&&memoryConfig.guestFriendMemory);
+  const guestMemory=Boolean(grant?.friendMemory===true&&(memoryConfig.sessionKind==="friend"||memoryConfig.pageKey==="teacher")&&memoryConfig.guestFriendMemory);
   const guestMemoryTools=memoryConfig.guestMemoryTools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>tool.name==="save_friend_memory"):[]);
   const guestMemoryAllowed=guestMemory&&guestMemoryTools?.length===1;
+  attempt.topicMemoryAllowed=Boolean(guestMemoryAllowed||!grant&&memoryConfig.guestFriendMemory);
   const feedbackAllowed=Boolean(memoryConfig.learningFeedback&&(!grant||grant.learningFeedback===true));
    const visualMode=memoryConfig.teacherVisual?.mode;
    const guestVisualNames=visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:visualMode==="reading"?["render_reply","focus_teaching_board","show_reading_passage"]:["render_reply","focus_teaching_board"];
    const guestVisualTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>guestVisualNames.includes(String(tool.name))):[])??[];
    const guestVisualAllowed=Boolean(grant&&(memoryConfig.pageKey==="teacher"&&visualMode!=="reading"||memoryConfig.pageKey==="teacher_pronunciation"&&visualMode==="reading")&&visualMode&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
-   const baseTools=grant?(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:undefined):memoryConfig.tools?.filter(group=>"functionDeclarations" in group);
+   const guestTools=[...(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:[]),...(guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:[])];
+    const baseTools=grant?(guestTools.length?guestTools:undefined):memoryConfig.tools?.filter(group=>"functionDeclarations" in group);
    const visualPolicy=memoryConfig.teacherVisual?(!grant||guestVisualAllowed?memoryConfig.teacherVisual.policy:memoryConfig.teacherVisual.fallbackPolicy):"";
    feedbackQueue.current=createLearningFeedbackQueue();
    if(!continuation)memoryConfig.onMemorySessionStart?.();
@@ -620,7 +623,7 @@ export function useLiveSession(config:Config){
        if(turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()&&observed){
         try{configRef.current.onObservedExchange?.(observed)}catch{/* An observer must not interrupt the Live session. */}
        }
-      if(guestMemoryAllowed&&turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()){
+      if(attempt.topicMemoryAllowed&&turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()){
         try{memoryConfig.onGuestMemoryTurn?.(turnsRef.current.slice())}catch{/* Keep guest conversation alive on local storage failure. */}
        }
        if(!guestModeRef.current||guestVisualAllowed)configRef.current.onVisualTurnComplete?.(turn,(turn.input||turn.output)&&currentCaptionsRef.current.length?attempt.captionOffset+currentCaptionsRef.current.length-1:null);
@@ -634,7 +637,7 @@ export function useLiveSession(config:Config){
        clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);
        cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
        durationBaseRef.current=carry.durationMs;sessionRef.current=null;setState("connecting");setStatus("正在接續購買時間…");
-       void requestPaidVoiceGrant({friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken)}).then(async next=>{
+       void requestPaidVoiceGrant({role:memoryConfig.pageKey==="teacher"?"teacher":undefined,friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken)}).then(async next=>{
         if(!isActive()||!mountedRef.current)return;
         attempt.active=false;
         if(next&&!geminiKey()){
