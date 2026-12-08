@@ -1,4 +1,5 @@
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
+import {publicVoicePack} from "./koolo-voice-products.mjs";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const validUser=id=>typeof id==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
@@ -37,6 +38,16 @@ export async function adjustVoiceCredit({db,actorUserId,input,now=Math.floor(Dat
   return {status:changes[0]===1?"adjusted":"duplicate",beforeSeconds:row.before_seconds,afterSeconds:row.after_seconds};
  }catch{return {status:"unavailable"}}
 }
+// Self-service acceptance is an audited adjustment, never a payment or top-up.
+// The SKU and recipient are resolved on the server; retries retain the original wallet version.
+async function grantOwnVoicePack(db,userId,input){
+ const {packId,operationId}=input||{};
+ const pack=typeof packId==="string"?publicVoicePack(packId):null;
+ if(!pack||typeof operationId!=="string"||!uuid.test(operationId)||Object.keys(input).some(k=>!["action","packId","operationId"].includes(k)))return {status:"invalid"};
+ const prior=await db.prepare("SELECT expected_version FROM koolo_voice_admin_adjustments WHERE id=? AND user_id=? AND actor_user_id=?").bind(operationId,userId,userId).first();
+ const wallet=prior?null:await db.prepare("SELECT version FROM koolo_voice_wallets WHERE user_id=?").bind(userId).first();
+ return adjustVoiceCredit({db,actorUserId:userId,input:{userId,operationId,deltaSeconds:pack.creditSeconds,expectedVersion:prior?.expected_version??wallet?.version??0,reason:"管理員免費驗收："+pack.id}});
+}
 export async function adminVoiceCredits(ctx){
  try{
   const {request}=ctx;
@@ -54,7 +65,7 @@ export async function adminVoiceCredits(ctx){
   if(Number(request.headers.get("Content-Length")||0)>4096)return reply({error:"INVALID_INPUT"},400);
   const raw=await request.text();if(raw.length>4096)return reply({error:"INVALID_INPUT"},400);
   let input;try{input=JSON.parse(raw)}catch{return reply({error:"INVALID_INPUT"},400)}
-  const result=await adjustVoiceCredit({db:auth.db,actorUserId:auth.userId,input});
+  const result=input?.action==="self_grant"?await grantOwnVoicePack(auth.db,auth.userId,input):await adjustVoiceCredit({db:auth.db,actorUserId:auth.userId,input});
   return reply(result,result.status==="invalid"?400:result.status==="conflict"?409:result.status==="unavailable"?503:200);
  }catch{return reply({error:"UNAVAILABLE"},503)}
 }
