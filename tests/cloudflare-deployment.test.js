@@ -260,7 +260,7 @@ check("twelve static SEO entry points boot the same functional React bundle",()=
  assert.ok(fs.existsSync(path.join(DIST,"assets","build",cssFiles[0])));
 });
 check("search-intent guides serve real localized SSG HTML and enter the sitemap",()=>{
- const slugs=["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re"];
+ const slugs=["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training"];
  const domain="https://koolo.app",sitemap=read("sitemap.xml");
  for(const slug of slugs){
   for(const locale of ["zh","en"]){
@@ -284,6 +284,14 @@ check("search-intent guides serve real localized SSG HTML and enter the sitemap"
    const graph=JSON.parse(json)["@graph"];
    assert.ok(graph.some(x=>x["@type"]==="BreadcrumbList"));
    assert.ok(graph.some(x=>x["@type"]==="WebPage"&&x.url===canonical));
+  }
+ }
+});
+check("employee English guide leads to existing localized business and teamwork lessons",()=>{
+ for(const prefix of ["","en/"]){
+  const html=read(prefix+"guides/employee-english-training/index.html");
+  for(const route of ["teacher/course/business","teacher/course/teamwork"]){
+   assert.ok(html.includes('href="/'+prefix+route+'"'),"missing localized course CTA: "+prefix+route);
   }
  }
 });
@@ -499,7 +507,7 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
  }
 
  // SEO guides are indexed only in published Chinese and English locales.
- for(const slug of ["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re"]){
+ for(const slug of ["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training"]){
   expected.push(domain+"/guides/"+slug+"/");
   expected.push(domain+"/en/guides/"+slug+"/");
  }
@@ -670,7 +678,7 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
  for(const lang of ["","en/"]){
   for(const slug of pages)push(lang+(slug?slug+"/":""));
   for(const slug of ["travel","business","daily","teamwork","tickets","services","grammar","writing"])push(lang+"teacher/course/"+slug+"/");
-  for(const slug of ["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re"])push(lang+"guides/"+slug+"/");
+  for(const slug of ["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training"])push(lang+"guides/"+slug+"/");
   for(const slug of ["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"])push(lang+"games/"+slug+"/");
  }
  const {readPublishedResearch}=await import("../scripts/research-seo.mjs");
