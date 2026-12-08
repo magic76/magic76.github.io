@@ -497,7 +497,9 @@ test("traditional natal charts are grounded in the same four pillars and fixed D
  assert.equal(chart.class,"book-bazi-natal");
  assert.deepEqual(chart.children.filter(e=>e.y==="84").map(e=>e.textContent),["甲","乙","丙","丁"]);
  assert.deepEqual(chart.children.filter(e=>e.y==="125").map(e=>e.textContent),["子","丑","寅","卯"]);
- assert.deepEqual(chart.children.filter(e=>e.y==="158").map(e=>e.textContent),["癸","己 癸 辛","甲 丙 戊","乙"]);
+ // The row label shares the text baseline with the four actual pillar cells.
+ const hiddenRow=chart.children.filter(e=>e.y==="158");
+ assert.deepEqual(hiddenRow.map(e=>[e.x,e.textContent]),[["32","藏干"],["101","癸"],["175","己 癸 辛"],["249","甲 丙 戊"],["323","乙"]]);
  assert.ok(chart.children.some(e=>e.textContent==="日主"));
  assert.equal(visual.traditionalNatalChart(doc,"bazi",{...bazi,dayMaster:"甲"}),null);
  assert.equal(visual.traditionalNatalChart(doc,"bazi",{}),null);
