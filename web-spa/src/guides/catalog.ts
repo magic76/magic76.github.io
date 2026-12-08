@@ -7,7 +7,8 @@ export const guideSlugs=[
  "gemini-key-for-ai-practice",
  "ai-reading-aloud",
  "japanese-learning",
- "english-prefix-re"
+ "english-prefix-re",
+ "employee-english-training"
 ] as const;
 export type GuideSlug=typeof guideSlugs[number];
 export type GuideLocale="zh"|"en";
@@ -448,6 +449,128 @@ export const guides:Record<GuideSlug,Record<GuideLocale,GuideContent>>={
   "target": "/teacher/phrasebook?view=word-building&group=re",
   "secondary": "Explore English grammar",
   "secondaryTarget": "/teacher/course/grammar"
+ }
+},
+ "employee-english-training":{
+ "zh": {
+  "title": "員工英文培訓與職場英文自學｜AI 商務英語口說｜Koolo",
+  "description": "規劃員工英文課程或自己練習職場英文，從會議、工作進度、協作與常用詞彙開始，搭配既有商務英文教材與 AI 語音練習。",
+  "label": "職場英文培訓",
+  "headline": "員工英文培訓怎麼開始？從工作情境練習商務英文",
+  "intro": "職場英文不必從背誦整本單字書開始。先選出工作中經常遇到的情境，例如遠端會議、進度更新與跨部門協作，再安排短時間、可以重複的口說練習。以下是適合個人自學，也可供培訓規劃參考的練習方法。",
+  "bullets": [
+   "先找出工作中最常遇到的英文溝通任務。",
+   "用實際句型練習說明、追問與確認下一步。",
+   "定期重練同一情境，觀察能否更清楚地表達。"
+  ],
+  "sections": [
+   {
+    "heading": "第一週：會議與工作進度",
+    "paragraphs": [
+     "每天選一個情境，例如報告目前進度、解釋遇到的問題或確認交付期限。先說三句完整的英文，再請 AI 老師追問一次。"
+    ],
+    "sample": {
+     "label": "工作進度示範",
+     "text": "We have finished the first draft. We are waiting for feedback. Could we confirm the deadline?",
+     "note": "先交代已完成事項，再說明阻礙，最後確認期限。"
+    }
+   },
+   {
+    "heading": "第二週：跨部門協作與回饋",
+    "paragraphs": [
+     "練習請同事澄清需求、委婉提出不同意見、確認負責人及下一步。不要只背單句，要能接續對方的回答。"
+    ],
+    "sample": {
+     "label": "協作句型",
+     "text": "Could you clarify the requirement? I see your point, but I have another suggestion. Who will take the next step?",
+     "note": "選一個句型，換成自己的工作情境再說一次。"
+    }
+   },
+   {
+    "heading": "用教材搭配短時間口說",
+    "paragraphs": [
+     "可先進入 Koolo 的商務英文課程，練遠端會議、工作進度、協商與面試；再進入團隊協作課程練站會、合作和回饋。也可從職場英文教材查找常用詞彙與原創情境題。",
+     "建議每次練習 10 分鐘：2 分鐘準備、5 分鐘對話、3 分鐘整理與重說。AI 語音需麥克風與可用額度；實際使用資格及費用以網站當下顯示為準。"
+    ]
+   },
+   {
+    "heading": "如何評估練習成效？",
+    "paragraphs": [
+     "每週重練同一個模擬情境，自行記錄是否能說明目的、提供必要資訊、理解追問並確認下一步。練習時使用虛構資料，避免輸入公司機密或客戶個資。",
+     "這是個人練習方法，不等同正式語言能力認證或企業培訓成效報告。"
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "Koolo 可以用來做員工英文培訓嗎？",
+    "answer": "可將現有商務英文及 AI 口說功能作為員工個人自學與練習的輔助工具。本指南不代表提供企業帳號管理、團體授權、企業後台或專屬培訓服務。"
+   }
+  ],
+  "cta": "開始商務英文課程",
+  "target": "/teacher/course/business",
+  "secondary": "練習團隊協作英文",
+  "secondaryTarget": "/teacher/course/teamwork"
+ },
+ "en": {
+  "title": "Employee English Training & Workplace English Practice | Koolo",
+  "description": "Plan individual workplace English practice for meetings, progress updates and teamwork with existing business English lessons and AI voice practice.",
+  "label": "Workplace English training",
+  "headline": "A practical workplace English training routine for employees",
+  "intro": "Start with communication tasks employees actually face: remote meetings, progress updates and collaboration across teams. Short, repeatable speaking sessions can support individual study and training planning.",
+  "bullets": [
+   "Identify recurring workplace communication tasks.",
+   "Practice explaining, asking follow-up questions and confirming next steps.",
+   "Repeat the same scenario to assess clarity over time."
+  ],
+  "sections": [
+   {
+    "heading": "Week one: meetings and status updates",
+    "paragraphs": [
+     "Pick one scenario a day, such as reporting progress, explaining a blocker or confirming a deadline. Say three complete sentences and ask an AI tutor for one follow-up question."
+    ],
+    "sample": {
+     "label": "Status update example",
+     "text": "We have finished the first draft. We are waiting for feedback. Could we confirm the deadline?",
+     "note": "State the completed task, explain the blocker and confirm the deadline."
+    }
+   },
+   {
+    "heading": "Week two: collaboration and feedback",
+    "paragraphs": [
+     "Practice clarifying requirements, offering a different opinion politely and confirming who owns the next step. Respond to a follow-up instead of memorizing isolated sentences."
+    ],
+    "sample": {
+     "label": "Collaboration phrases",
+     "text": "Could you clarify the requirement? I see your point, but I have another suggestion. Who will take the next step?",
+     "note": "Choose one phrase and adapt it to your own scenario."
+    }
+   },
+   {
+    "heading": "Combine lessons with short speaking sessions",
+    "paragraphs": [
+     "Use Koolo's business English course for meetings, updates, negotiation and interviews. Try the teamwork course for standups, collaboration and feedback, or explore workplace vocabulary and original practice sets.",
+     "A suggested ten-minute routine: two minutes to prepare, five to converse and three to review and repeat. Voice requires a microphone and available allowance; current eligibility and pricing are shown in the product."
+    ]
+   },
+   {
+    "heading": "Evaluate your own progress",
+    "paragraphs": [
+     "Repeat a simulated situation each week and record whether you can explain your purpose, provide relevant details, understand a follow-up and agree on next steps. Use fictional examples rather than confidential company or customer information.",
+     "This is a personal learning routine, not a formal language certification or an enterprise training report."
+    ]
+   }
+  ],
+  "faq": [
+   {
+    "question": "Can Koolo support employee English training?",
+    "answer": "Its existing business English lessons and AI speaking tools can supplement individual employee practice. This guide does not promise corporate account management, group licensing, an enterprise dashboard or dedicated corporate training services."
+   }
+  ],
+  "cta": "Start the business English course",
+  "target": "/teacher/course/business",
+  "secondary": "Practice teamwork English",
+  "secondaryTarget": "/teacher/course/teamwork"
  }
 }
 };
