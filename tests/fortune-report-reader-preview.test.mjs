@@ -435,7 +435,9 @@ test("purchased reader initializes and navigates all three modes without a lab p
   const node=id=>{assert.ok(nodes.has(id),"Missing book reader control "+id);return nodes.get(id)};
   const reportEl=node("report");reportEl.className="reader-open extended-report";
   const document={createElement:make,createElementNS:make,querySelectorAll(selector){assert.equal(selector,"#bookPages .sheet");return node("bookPages").children}};
-  const window={matchMedia:()=>({matches:false}),scrollTo(){}};
+  let desktop=false;
+  const scrollCalls=[];
+  const window={matchMedia:()=>({matches:desktop}),scrollTo(...args){scrollCalls.push(args)}};
   const factory=new Function("document","window",readFortuneLabDependencies()+"\n"+readerSource+"\nreturn {createReader,demoBookFacts};")(document,window);
   const {createReader,demoBookFacts}=factory;
   const facts=mode==="bazi"?{mode,fourPillars:"甲子 乙丑 丙寅 丁卯",dayMaster:"丙",strength:"中和",weighted:{木:4,火:3,土:2,金:1,水:2},annual:[{year:2026,ganZhi:"丙午"}],luckPillars:[{ganZhi:"庚午",startYear:2024,endYear:2033}]}:
@@ -444,7 +446,10 @@ test("purchased reader initializes and navigates all three modes without a lab p
   const chapters=Object.fromEntries(Array.from({length:25},(_,i)=>[prefix+String(i+offset).padStart(2,"0"),"個人專屬正文 "+i]));
   const reader=createReader({node,text:(id,value)=>{node(id).textContent=value},reportEl,chooser:make(),ELS:["木","火","土","金","水"],COLORS:Array(5).fill("#aaa"),say:()=>{}});
   for(const missingChartFacts of [false,true]){
+   desktop=false;scrollCalls.length=0;
    reader.showPersonalBook({facts:missingChartFacts?{mode}:facts,chapters,missingChartFacts},true);
+   assert.deepEqual(scrollCalls,[[0,0]],"initial opening still positions the reader");
+   scrollCalls.length=0;
    assert.equal(node("bookPages").children.length,28,mode);
    assert.equal(node("previewPageJump").children.length,28);
    assert.equal(node("pageCounter").textContent,"1 / 28");
@@ -454,6 +459,14 @@ test("purchased reader initializes and navigates all three modes without a lab p
    node("previewPageJump").value="27";reader.jumpExtendedPage();assert.equal(node("pageCounter").textContent,"28 / 28");
    assert.equal(node("nextPage").disabled,true);assert.equal(node("prevPage").disabled,false);
    reader.readerStep(-1);assert.equal(node("pageCounter").textContent,"27 / 28");
+   const toc=node("bookPages").children[1].children.find(el=>el.className==="book-contents book-contents-links");
+   toc.children[0].children[0].listeners.click();
+   assert.equal(node("pageCounter").textContent,"3 / 28");
+   desktop=true;reader.readerResize();
+   assert.equal(node("pageCounter").textContent,"2–3 / 28");
+   reader.readerStep(1);assert.equal(node("pageCounter").textContent,"4–5 / 28");
+   reader.readerStep(-1);assert.equal(node("pageCounter").textContent,"2–3 / 28");
+   assert.deepEqual(scrollCalls,[],"page turns, TOC and chapter jumps must not scroll the document");
   }
  }
 });
