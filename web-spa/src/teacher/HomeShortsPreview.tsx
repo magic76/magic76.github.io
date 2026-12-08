@@ -6,7 +6,15 @@ import {useTranslation} from "react-i18next";
 import {fetchShortsFeed,shuffleShortsPosts,type ShortFeed} from "./shortsFeed";
 import {trackUsageEvent} from "../analytics/usage";
 import {shortsReplyPromptKey,shortsChatUrl,shortsStoryEpisodes,shortsStoryFollowUps} from "./shortsSocial";
+import homeThumbnailHashes from "../../../features/teacher/shorts/thumbnails/index.json";
 import "./homeShorts.css";
+
+const homeThumbnailSet=new Set<string>(homeThumbnailHashes);
+const thumbnailMedia="(max-width: 767px)";
+function homeThumbnail(image:string){
+ const match=/^\/features\/teacher\/shorts\/media\/([a-f0-9]{24})\.webp$/.exec(image);
+ return match&&homeThumbnailSet.has(match[1])?"/features/teacher/shorts/thumbnails/"+match[1]+".webp":undefined;
+}
 
 /** Lightweight homepage preview: photo content stays in the network feed, not the JS bundle. */
 export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],sharedFeed,sharedStatus,motionEnabled=true,replyMode=false}:{maxPosts?:number;compact?:boolean;excludeFriendIds?:string[];sharedFeed?:ShortFeed|null;sharedStatus?:"loading"|"ready"|"error";motionEnabled?:boolean;replyMode?:boolean}={}){
@@ -119,17 +127,31 @@ export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],
    <div ref={sliderRef} onScroll={syncArrows} className="crew-home-shorts-grid" role="group" aria-label={t("practice.shortsTitle")}
     onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}
     onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchEnd}>
-    {posts.map((post,index)=><article className="crew-home-short-card" key={post.id}>
+    {posts.map((post,index)=>{
+     const thumbnail=homeThumbnail(post.image);
+     return <article className="crew-home-short-card" key={post.id}>
      <Link className="crew-home-short-photo" to={"/teacher/shorts?post="+encodeURIComponent(post.id)}
       aria-label={en?"Read "+post.friendName+"\u0027s full story":"查看 "+post.friendName+" 的完整動態"}
       >
+      <picture style={{display:"contents"}}>
+      {thumbnail&&<source media={thumbnailMedia} srcSet={thumbnail+" 320w"} sizes="(max-width: 700px) min(235px, 78vw), 235px"/>}
       <img src={post.image} alt={post.imageAlt} loading={index===0?"eager":"lazy"} fetchPriority={index===0?"high":undefined} decoding="async"
        onError={event=>{
         const image=event.currentTarget;
+        const source=image.parentElement?.querySelector("source[srcset]");
+        if(source){
+         // A stale manifest or unavailable small image must retry the original
+         // before the existing friend-portrait fallback.
+         const original=new URL(post.image,document.baseURI).href;
+         const retryOriginal=window.matchMedia(thumbnailMedia).matches&&image.currentSrc!==original;
+         source.removeAttribute("srcset");
+         if(retryOriginal)return;
+        }
         if(image.dataset.fallback)return;
         image.dataset.fallback="1";
         image.src="/assets/friends/crew_friend_"+post.friendId+".webp";
        }}/>
+      </picture>
       <span className="crew-home-short-photo-overlay" aria-hidden="true">{post.friendName}</span>
      </Link>
      <div className="crew-home-short-content">
@@ -146,7 +168,7 @@ export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],
       </Link>
       </>}
      </div>
-    </article>)}
+    </article>})}
     <div className="crew-home-short-end"
      style={{transform:`translateX(${-Math.min(28,pullDistance*.36)}px) scale(${1+pullDistance/600})`}}>
      <Link to="/teacher/shorts" className="crew-home-short-end-link">
