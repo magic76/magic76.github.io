@@ -482,3 +482,49 @@ test("purchased reader initializes and navigates all three modes without a lab p
   }
  }
 });
+
+
+test("traditional natal charts are grounded in the same four pillars and fixed D1 sign positions",()=>{
+ const make=()=>({children:[],textContent:"",setAttribute(k,v){this[k]=v},appendChild(e){this.children.push(e)},append(...e){this.children.push(...e)}});
+ const doc={createElement:make,createElementNS:make};
+ const visual=new Function(readFortuneLabDependencies()+";return {traditionalNatalChart,natalTenGod,chapterVisuals}")();
+ const w={};
+ new Function("window",readFileSync("features/fortune/bazi/calculator.js","utf8"))(w);
+ const stems=[..."甲乙丙丁戊己庚辛壬癸"];
+ for(const day of stems)for(const other of stems)assert.equal(visual.natalTenGod(day,other),w.CrewFortuneBaZi.tenGod(day,other),day+other);
+ const bazi={fourPillars:"甲子 乙丑 丙寅 丁卯",dayMaster:"丙"};
+ const chart=visual.traditionalNatalChart(doc,"bazi",bazi);
+ assert.equal(chart.class,"book-bazi-natal");
+ assert.deepEqual(chart.children.filter(e=>e.y==="84").map(e=>e.textContent),["甲","乙","丙","丁"]);
+ assert.deepEqual(chart.children.filter(e=>e.y==="125").map(e=>e.textContent),["子","丑","寅","卯"]);
+ assert.deepEqual(chart.children.filter(e=>e.y==="158").map(e=>e.textContent),["癸","己 癸 辛","甲 丙 戊","乙"]);
+ assert.ok(chart.children.some(e=>e.textContent==="日主"));
+ assert.equal(visual.traditionalNatalChart(doc,"bazi",{...bazi,dayMaster:"甲"}),null);
+ assert.equal(visual.traditionalNatalChart(doc,"bazi",{}),null);
+ assert.ok(visual.chapterVisuals(doc,{mode:"bazi",index:0,title:"命盤總論",body:"正文",facts:bazi}).children.some(e=>e.class==="book-bazi-natal"));
+ const signs=["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+ const placements=["Sun","Moon","Mercury","Venus","Mars","Jupiter","Saturn","Rahu","Ketu"];
+ for(let lagna=0;lagna<12;lagna++){
+  const houses=Array.from({length:12},(_,i)=>({house:i+1,sign:signs[(lagna+i)%12]}));
+  const planets=placements.map((name,i)=>({name,house:i+1,sign:houses[i].sign,retrograde:i===2}));
+  const facts={houses,planets,lagnaSign:signs[lagna]};
+  const d1=visual.traditionalNatalChart(doc,"vedic",facts,"en");
+  const cells=d1.children.filter(e=>e["data-sign"]);
+  assert.equal(cells.length,12);
+  assert.deepEqual(cells.map(c=>[c.x,c.y]),[["90","0"],["180","0"],["270","0"],["270","90"],["270","180"],["270","270"],["180","270"],["90","270"],["0","270"],["0","180"],["0","90"],["0","0"]]);
+  assert.equal(cells.find(c=>c["data-house"]==="1")["data-sign"],signs[lagna]);
+  assert.equal(d1.children.filter(e=>e.textContent==="Asc (Lagna)").length,1);
+  const sun=d1.children.find(e=>e.textContent==="Su");
+  const asc=cells.find(c=>c["data-house"]==="1");
+  assert.equal(Number(sun.x),Number(asc.x)+45);
+  assert.equal(Number(sun.y),Number(asc.y)+44);
+  assert.ok(d1.children.some(e=>e.textContent==="Me℞"));
+  assert.equal(visual.traditionalNatalChart(doc,"vedic",{...facts,planets:[{...planets[0],sign:"invalid"},...planets.slice(1)]}),null);
+ }
+ assert.equal(visual.traditionalNatalChart(doc,"vedic",{}),null);
+ assert.equal(visual.traditionalNatalChart(doc,"tarot",bazi),null);
+ const freeBaZi=readFileSync("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx","utf8");
+ const freeVedic=readFileSync("web-spa/src/fortune/ReadingOverview.tsx","utf8");
+ assert.match(freeBaZi,/<TraditionalNatalChart mode="bazi" facts=\{result\}/);
+ assert.match(freeVedic,/mode==="vedic"&&<TraditionalNatalChart mode="vedic" facts=\{result\}/);
+});
