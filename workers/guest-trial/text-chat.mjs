@@ -5,7 +5,7 @@
 import {memberTicket} from "../../functions/api/guest/token.js";
 import {quotaV2,readFreeQuotaPolicy,memberTextQuotaKey,MEMBER_TEXT_LIMIT} from "../../server/free-quota.mjs";
 const MODEL="gemini-3.5-flash-lite";
-const DAILY_TURNS=12,GLOBAL_DAILY_TURNS=1500,SESSION_MS=30*60*1000;
+const DAILY_TURNS=12,IP_DAILY_TURNS=36,GLOBAL_DAILY_TURNS=1500,SESSION_MS=30*60*1000;
 const MAX_BODY=20000,MIN_TURN_GAP_MS=2500;
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{
  "content-type":"application/json;charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"
@@ -22,6 +22,11 @@ async function visitorHash(request,env){
  const ip=request.headers.get("cf-connecting-ip"),agent=request.headers.get("user-agent");
  if(!ip||!agent)return null;
  return sha256(env.GUEST_TURNSTILE_SECRET+"|"+ip+"|"+agent.slice(0,256));
+}
+async function ipQuotaHash(request,env){
+ const ip=request.headers.get("cf-connecting-ip");
+ if(!ip)return null;
+ return "ip:"+await sha256(env.GUEST_TURNSTILE_SECRET+"|ip|"+ip);
 }
 async function parseInput(request){
  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type")||""))
@@ -87,13 +92,13 @@ async function refund(db,visitor,day){
  try{await db.prepare("UPDATE crew_guest_text_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(visitor,day).run()}catch{}
  try{await db.prepare("UPDATE crew_guest_text_daily SET used=MAX(0,used-1) WHERE day=?").bind(day).run()}catch{}
 }
-async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,globalLimit=GLOBAL_DAILY_TURNS,v2=false){
+async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,globalLimit=GLOBAL_DAILY_TURNS,v2=false,ipKey=null){
  const messages=cleanMessages(input.messages);
  if(!messages||typeof input.system!=="string"||input.system.length>6000||
     typeof input.sessionToken!=="string"||!/^[0-9a-f]{64}$/.test(input.sessionToken))
   return json({code:"BAD_REQUEST"},400);
  const db=env.CREW_AUTH_DB,now=Date.now(),day=taipeiDay(now);
- let reservedVisitor=false,reservedGlobal=false;
+ let reservedVisitor=false,reservedIp=false,reservedGlobal=false;
  try{
   const session=await db.prepare("SELECT visitor_hash,expires_at FROM crew_guest_text_sessions WHERE token_hash=?")
    .bind(await sha256(input.sessionToken)).first();
@@ -108,10 +113,26 @@ async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY
     ?json({code:"DAILY_LIMIT",remaining:0},429):json({code:"TOO_FAST"},429);
   }
   reservedVisitor=true;
+  if(ipKey){
+   await db.prepare("INSERT OR IGNORE INTO crew_guest_text_usage (visitor_hash,day,used,last_at) VALUES (?,?,0,0)")
+    .bind(ipKey,day).run();
+   const ipGrant=await db.prepare("UPDATE crew_guest_text_usage SET used=used+1,last_at=? WHERE visitor_hash=? AND day=? AND used<? AND last_at<=?")
+    .bind(now,ipKey,day,IP_DAILY_TURNS,now).run();
+   if(ipGrant.meta?.changes!==1){
+    await db.prepare("UPDATE crew_guest_text_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(quotaKey,day).run();
+    reservedVisitor=false;
+    return json({code:"DAILY_LIMIT",remaining:0},429);
+   }
+   reservedIp=true;
+  }
   await db.prepare("INSERT OR IGNORE INTO crew_guest_text_daily (day,used) VALUES (?,0)").bind(day).run();
   const total=await db.prepare("UPDATE crew_guest_text_daily SET used=used+1 WHERE day=? AND used<?")
    .bind(day,globalLimit).run();
   if(total.meta?.changes!==1){
+   if(reservedIp){
+    await db.prepare("UPDATE crew_guest_text_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(ipKey,day).run();
+    reservedIp=false;
+   }
    await db.prepare("UPDATE crew_guest_text_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(quotaKey,day).run();
    reservedVisitor=false;
    return json({code:"CAPACITY"},429);
@@ -132,6 +153,9 @@ async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY
   const quota=await db.prepare("SELECT used FROM crew_guest_text_usage WHERE visitor_hash=? AND day=?").bind(quotaKey,day).first();
   return json({reply,remaining:Math.max(0,dailyLimit-Number(quota?.used??dailyLimit)),...(v2?{dailyLimit}:{})});
  }catch{
+  if(reservedIp){
+   try{await db.prepare("UPDATE crew_guest_text_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(ipKey,day).run()}catch{}
+  }
   if(reservedGlobal)await refund(db,quotaKey,day);
   else if(reservedVisitor){
    try{await db.prepare("UPDATE crew_guest_text_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(quotaKey,day).run()}catch{}
@@ -169,7 +193,7 @@ export async function onTextRequest(request,env,deps){
  const parsed=await parseInput(request);
  if(parsed.error)return parsed.error;
  const input=parsed.value;
- let sessionVisitor=visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS;
+ let sessionVisitor=visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,ipKey=null;
  if(v2&&Object.prototype.hasOwnProperty.call(input,"authTicket")){
   const member=await memberTicket(input.authTicket,env.CREW_GUEST_TICKET_SECRET);
   if(!member)return json({code:"SESSION_EXPIRED"},401);
@@ -177,8 +201,10 @@ export async function onTextRequest(request,env,deps){
   // A verified member grant is valid only for the same account AND device fingerprint.
   sessionVisitor=await sha256("member-session|"+member.userId+"|"+visitor);
   dailyLimit=MEMBER_TEXT_LIMIT;
+ }else{
+  ipKey=await ipQuotaHash(request,env);
  }
  if(input.action==="start")return createSession(request,env,input,deps,sessionVisitor,quotaKey,dailyLimit,v2);
- if(input.action==="send")return sendText(env,input,deps,sessionVisitor,quotaKey,dailyLimit,policy?.textCap??GLOBAL_DAILY_TURNS,v2);
+ if(input.action==="send")return sendText(env,input,deps,sessionVisitor,quotaKey,dailyLimit,policy?.textCap??GLOBAL_DAILY_TURNS,v2,ipKey);
  return json({code:"BAD_REQUEST"},400);
 }

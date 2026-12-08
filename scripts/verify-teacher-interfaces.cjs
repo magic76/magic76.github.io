@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 "use strict";
-/* Identical, dependency-free contract smoke test in Android & Web.
+/* Dependency-free local contract smoke test.
  * JSON Schema-supported subset: object/array/string/integer/boolean, properties,
  * required, additionalProperties, enum, const, pattern, minItems, minimum.
  * This is NOT a general-purpose JSON Schema validator.
@@ -97,22 +97,9 @@ function checkImplementationRoster(){
   shortsFeed(JSON.parse(read("content/crew-shorts/approved/posts.json")));
  }
 }
-async function verifyUpstream(){
- if(!process.argv.includes("--upstream")||android)return;
- const token=process.env.CREW_CONTRACT_READ_TOKEN;
- if(!token){
-  console.warn("[Crew interfaces] SKIP remote equality: private Android repo requires CREW_CONTRACT_READ_TOKEN. Local validation still enforced.");
-  return;
- }
- const url="https://api.github.com/repos/magic76/crew-teacher/contents/contracts/crew-teacher/interfaces/v1.json?ref=main";
- const response=await fetch(url,{headers:{Accept:"application/vnd.github.raw+json",Authorization:"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28"},signal:AbortSignal.timeout(15000)});
- if(!response.ok)throw Error("Cannot verify private Android canonical interfaces: HTTP "+response.status);
- const remote=JSON.parse(await response.text());
- assert.deepEqual(spec,remote,"Web interfaces drifted from canonical Android main");
- console.log("[Crew interfaces] snapshot equals authenticated Android main");
-}
-(async()=>{
+(()=>{
  try{
+  if(process.argv.length>2)throw Error("Local verification only; remote parity has been retired");
   assert.equal(spec.contractVersion,1);
   assert.equal(spec.owner,"magic76/crew-teacher");
   assert.match(spec.revision,/^\d{4}-\d{2}-\d{2}\.\d+$/);
@@ -124,7 +111,6 @@ async function verifyUpstream(){
   timeline(spec.fixtures.validGameTimeline);
   assert.throws(()=>timeline(spec.fixtures.invalidGameTimeline));
   checkImplementationRoster();
-  await verifyUpstream();
   console.log("[Crew interfaces] "+(android?"Android":"Web")+" role, Shorts, memory and domain-event fixtures OK; "+spec.revision);
  }catch(e){console.error("[Crew interfaces] "+e.stack);process.exitCode=1}
 })();

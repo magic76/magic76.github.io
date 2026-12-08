@@ -42,7 +42,7 @@ on:
     - cron: "17 0 * * *" # 08:17 Asia/Taipei
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: crew-shorts-pages-publish
@@ -80,6 +80,8 @@ jobs:
       - run: npm test
 
   publish:
+    permissions:
+      contents: write
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15

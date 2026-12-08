@@ -7,7 +7,7 @@ var readerIndex=0;
 var readerTitles=["封面","你的整體樣貌","命盤特質","性格與優勢","工作與金錢","人際與感情","未來三年","內在世界","成長方向","封底"];
 function readerSpread(){return !!(window.matchMedia&&window.matchMedia("(min-width:900px)").matches)}
 function readerPages(){return document.querySelectorAll?Array.from(document.querySelectorAll("#bookPages .sheet")):[]}
-function readerGo(index){
+function readerGo(index,animateTurn){
  var pages=readerPages(),count=pages.length;if(!count)return;
  var extended=String(reportEl.className||"").includes("extended-report");
  var size=readerSpread()?2:1;
@@ -15,11 +15,12 @@ function readerGo(index){
  var next=extended?(size===2&&requested>0&&requested<count-1?1+2*Math.floor((requested-1)/2):requested):Math.max(0,Math.min(count-1,Math.floor(index/size)*size));
  if(extended&&(next===0||next===count-1))size=1;
  if(reportEl.dataset)reportEl.dataset.singlePage=extended&&size===1?"true":"false";
+ var turn=animateTurn&&extended&&next!==readerIndex?(next>readerIndex?"next":"prev"):"";
  reportEl.dataset.direction=next>readerIndex?"next":"prev";
  readerIndex=next;
  pages.forEach(function(page,i){
   var visible=i>=next&&i<next+size;
-  page.className=page.className.replace(/\s+is-active|\s+is-leaving/g,"")+(visible?" is-active":"");
+  page.className=page.className.replace(/\s+is-active|\s+is-leaving|\s+page-turn-(?:next|prev)/g,"")+(visible?" is-active"+(turn?" page-turn-"+turn:""):"");
   if(page.setAttribute)page.setAttribute("aria-hidden",visible?"false":"true");
  });
  text("pageCounter",(next+1)+(size>1&&next+1<count?"–"+Math.min(count,next+size):"")+" / "+count);
@@ -108,7 +109,8 @@ function readerStep(delta){
   var next=readerIndex+delta;
   if(desktop&&delta>0&&readerIndex>0&&readerIndex<count-1)next=readerIndex+2;
   if(desktop&&delta<0&&readerIndex>1&&readerIndex<count-1)next=readerIndex-2;
-  readerGo(next);window.scrollTo(0,0);return;
+  // Page turns are local to the reader; keep the document scroll position.
+  readerGo(next,true);return;
  }
  readerGo(readerIndex+delta*(readerSpread()?2:1));
 }
@@ -231,11 +233,11 @@ function buildExtendedPage(row,i,total,facts,rows){
     var link=previewEl("button","book-toc-link");
     link.type="button";link.setAttribute("aria-label","前往第 "+(pageIndex+1)+" 頁 "+chapter[1]);
     link.append(previewEl("span","",chapter[1]),previewEl("span","",String(pageIndex+1).padStart(2,"0")));
-    link.addEventListener("click",function(){readerGo(pageIndex);window.scrollTo(0,0)});
+    link.addEventListener("click",function(){readerGo(pageIndex)});
     item.appendChild(link);list.appendChild(item);
    });page.appendChild(list);
   }else{
-   if(mode!=="bazi")page.appendChild(chapterVisuals(document,{mode:mode,index:i-2,title:row[1],body:row[3],lead:row[2],group:row[0],facts:facts||demoBookFacts(mode)}));
+   page.appendChild(chapterVisuals(document,{mode:mode,index:i-2,title:row[1],body:row[3],lead:row[2],group:row[0],facts:facts||demoBookFacts(mode)}));
    var panel=previewEl("div","cream-panel");
    panel.append(previewEl("p","bodycopy",row[3]));if(row[4])panel.append(previewEl("p","bodycopy",row[4]));page.appendChild(panel);
   }
@@ -290,7 +292,7 @@ function jumpExtendedPage(){
  if(readerFlip&&reportEl.classList.contains("flip-enhanced")){
   if(readerFlip.getState()!=="read"){node("previewPageJump").value=String(readerIndex);return}
   readerFlip.turnToPage(page);syncFlip();
- }else{readerGo(page);window.scrollTo(0,0)}
+ }else{readerGo(page)}
 }
 
 

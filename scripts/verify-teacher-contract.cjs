@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 "use strict";
 
-// Identical verifier in Android and Web. Android owns the canonical contract;
-// Web checks an exact copy and its local implementation anchors.
+// Validate the checked-in Web behavior contract and local implementation anchors.
+// Historical Android metadata is retained for compatibility.
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -72,7 +72,7 @@ function validate(){
  if(contract.rules.friends.singleLanguagePerSpokenReply!==true||contract.rules.friends.immersionAlwaysTargetOnly!==true||contract.rules.friends.friendMaxSilentNudges!==1)fail("Friend single-language and recovery limits required");
  if(contract.rules.practice.roleplayStaysInCharacter!==true)fail("Roleplay behavior required");
  if(contract.rules.freeChat.pivotAfterShortReplies!==2||contract.rules.freeChat.pivotAfterConsecutiveQuestions!==3)
-  fail("Update both platform cadence thresholds and tests before updating the contract");
+  fail("Update local cadence thresholds and tests before updating the contract");
  const cadence=contract.rules.freeChat;
  for(const value of ["pivotAfterShortReplies","pivotAfterConsecutiveQuestions","firstSilenceMs","secondSilenceMs","maxSilentRescueNudges"]){
   if(!Number.isInteger(cadence[value])||cadence[value]<1)fail("Invalid cadence value: "+value);
@@ -116,30 +116,7 @@ function validate(){
   " features, "+contract.invariants.length+" invariants, revision "+contract.revision);
  return contract;
 }
-async function verifyUpstream(local){
- const token=process.env.CREW_CONTRACT_READ_TOKEN;
- const url=token
-  ?"https://api.github.com/repos/magic76/crew-teacher/contents/contracts/crew-teacher/v1.json?ref=main"
-  :"https://raw.githubusercontent.com/magic76/crew-teacher/main/contracts/crew-teacher/v1.json";
- const headers=token
-  ?{Accept:"application/vnd.github.raw+json",Authorization:"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28"}
-  :{"User-Agent":"crew-teacher-contract-parity/1"};
- const response=await fetch(url,{signal:AbortSignal.timeout(15000),headers});
- if(response.status===404&&!token){
-  console.warn("[Crew Teacher contract] SKIP remote parity: private Android main is inaccessible without CREW_CONTRACT_READ_TOKEN. Local anchor verification still enforced.");
-  return;
- }
- if(!response.ok)throw Error("Canonical fetch failed: HTTP "+response.status);
- const remote=JSON.parse(await response.text());
- assert.deepEqual(local,remote,"Web contract differs from Android main. Sync contracts/crew-teacher/v1.json and both platform implementations.");
- console.log("[Crew Teacher contract] Web snapshot matches "+(token?"authenticated":"public")+" Android main");
-}
-(async()=>{
- try{
-  const contract=validate();
-  if(process.argv.includes("--upstream")){
-   if(platform!=="web")throw Error("--upstream is only for the Web repository");
-   await verifyUpstream(contract);
-  }
- }catch(e){console.error("[Crew Teacher contract] "+e.message);process.exitCode=1}
-})();
+try{
+ if(process.argv.length>2)throw Error("Local verification only; remote parity has been retired");
+ validate();
+}catch(e){console.error("[Crew Teacher contract] "+e.message);process.exitCode=1}

@@ -1,5 +1,5 @@
 import {AccountListLoading} from "../components/AccountListLoading";
-import {lazy,Suspense,useEffect,useState} from "react";
+import {lazy,Suspense,useEffect,useRef,useState} from "react";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 const MeteredVoiceAcceptance=lazy(()=>import("./MeteredVoiceAcceptance").then(m=>({default:m.MeteredVoiceAcceptance})));
 const VoiceContinuationLab=lazy(()=>import("./VoiceContinuationLab").then(m=>({default:m.VoiceContinuationLab})));
@@ -32,6 +32,23 @@ export function VoiceCreditsPage(){
  const [showMeter,setShowMeter]=useState(false);
  const refreshWallet=()=>setRevision(n=>n+1);
  const[wallet,setWallet]=useState<CreditWallet|null>(null);
+ const [grantBusy,setGrantBusy]=useState(false),[grantMessage,setGrantMessage]=useState("");
+ const grantLock=useRef(false),grantAttempt=useRef<{packId:string;operationId:string}|null>(null);
+ const grantFree=async(pack:VoicePack)=>{
+  if(!admin||grantLock.current)return;
+  grantLock.current=true;setGrantBusy(true);setGrantMessage("");
+  if(grantAttempt.current?.packId!==pack.id)grantAttempt.current={packId:pack.id,operationId:crypto.randomUUID()};
+  try{
+   const response=await fetch("/api/usage/voice-credits",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"self_grant",...grantAttempt.current})});
+   const data=await response.json();
+   if(!response.ok||!["adjusted","duplicate"].includes(data.status)){
+    if(response.status===400||response.status===401||response.status===403||response.status===409)grantAttempt.current=null;
+    throw Error(copy("免費領取未完成，請重試或查看餘額。","Grant not completed. Retry or check your balance."));
+   }
+   grantAttempt.current=null;setGrantMessage(copy("已增加語音額度。","Voice credits added."));refreshWallet();
+  }catch(e){setGrantMessage(e instanceof Error?e.message:copy("請重試。","Please retry."))}
+  finally{grantLock.current=false;setGrantBusy(false)}
+ };
  const checkoutHref="/api/voice/checkout?locale="+encodeURIComponent(i18n.resolvedLanguage||i18n.language||"zh-TW");
  const offerRef=useCommerceOffer(admin&&state==="ready"&&wallet!==null,"voice_admin",checkoutHref);
  const publicOfferRef=useCommerceOffer(state==="ready"&&wallet?.topupsEnabled===true,"voice");
@@ -86,6 +103,7 @@ export function VoiceCreditsPage(){
       <strong className="koolo-credits-pack-time">{pack.creditSeconds/60} <small>{copy("分鐘","min")}</small></strong>
       <strong>NT${pack.amountTwd}</strong>
       <a className="btn" href={href} onClick={()=>trackUsageEvent("commerce_buy_click","voice")}>{copy("購買","Buy")}</a>
+      {admin&&<button type="button" className="btn secondary" disabled={grantBusy} onClick={()=>void grantFree(pack)}>{copy("管理員免費取得","Admin · Get free")}</button>}
      </article>;
     })}</div>
     <p><Link to="/me/orders">{copy("查看訂單","View orders")}</Link> · <Link to="/purchase-info">{copy("購買及退款說明","Purchase and refund information")}</Link></p>
@@ -97,6 +115,8 @@ export function VoiceCreditsPage(){
     </div>
     <div className="koolo-credits-purchase-offer"><strong>{copy("5 分鐘","5 minutes")}</strong><strong>NT$10</strong></div>
     <p>{copy("管理員驗收商品，付款成功通知確認後增加 300 秒語音額度，綁定目前帳號。與正式商品分開統計。","Administrator test pack: 300 seconds to this account after payment. Separate from public purchases.")}</p>
+    {!wallet.topupsEnabled&&<button type="button" className="btn secondary" disabled={grantBusy} onClick={()=>void grantFree({id:"voice-30min-v1",amountTwd:99,creditSeconds:1800})}>{copy("管理員免費取得 30 分鐘","Admin · Get 30 min free")}</button>}
+    {grantMessage&&<p role="status">{grantMessage}</p>}
     <a className="btn" href={checkoutHref}>{copy("驗收購買 NT$10","Test purchase NT$10")}</a>
     <p className="koolo-credits-disabled">{copy("真實付款，請先核對付款狀態再重試。入帳後可直接使用老師或朋友通話；每日免費時間優先，耗盡後接續購買時間。","Real payment. Check the payment status before retrying. After crediting, start a Teacher or Friend call; free time is used first, then purchased time.")}</p>
    </section>}

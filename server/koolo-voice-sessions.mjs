@@ -3,6 +3,7 @@
 export const VOICE_PACK=Object.freeze({id:"voice-50min-v1",kind:"voice_pack",name:"Koolo 語音時間 50 分鐘",amountTwd:99,creditSeconds:3000});
 export const VOICE_MAX_SECONDS=600;
 export const VOICE_CONNECT_WINDOW_MS=30000;
+export const VOICE_STALE_GRACE_MS=60000;
 const validOwner=userId=>typeof userId==="string"&&userId.length>0;
 const validTime=timestamp=>Number.isSafeInteger(timestamp)&&timestamp>=0&&timestamp<=Number.MAX_SAFE_INTEGER-600000;
 const validId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
@@ -11,11 +12,24 @@ const changes=result=>result?.meta?.changes;
 const sessionSelect="SELECT id,status,reserved_seconds,started_at_ms,deadline_ms,used_seconds,settlement_reason FROM koolo_voice_sessions WHERE id=? AND user_id=?";
 const summary=row=>({id:row.id,state:row.status,reservedSeconds:row.reserved_seconds,deadlineMs:row.deadline_ms,usedSeconds:row.used_seconds,reason:row.settlement_reason});
 
+// Lazy recovery for an open session stranded past its deadline + grace (e.g. isolate eviction).
+export async function recoverExpiredVoiceSession({db,userId,timestamp=Date.now(),graceMs=VOICE_STALE_GRACE_MS}){
+ if(!db||!validOwner(userId)||!validTime(timestamp)||!Number.isSafeInteger(graceMs)||graceMs<0)return {status:"invalid"};
+ try{
+  const rows=await db.batch([
+   db.prepare("SELECT id FROM koolo_voice_sessions WHERE user_id=? AND status IN ('reserved','active') AND deadline_ms+?<=?").bind(userId,graceMs,timestamp)
+  ]);
+  const row=rows[0]?.results?.[0];
+  if(!row)return {status:"none"};
+  return settleVoiceSession({db,userId,id:row.id,reason:"expired",timestamp});
+ }catch{return {status:"unavailable"}}
+}
+
 // No client-supplied reservation ID or debit. A fresh ID fences every write in this batch.
 export async function reserveVoiceSession({db,userId,timestamp=Date.now(),maxSeconds=VOICE_MAX_SECONDS}){
  if(!db||!validOwner(userId)||!validTime(timestamp)||!Number.isSafeInteger(maxSeconds)||maxSeconds<1||maxSeconds>VOICE_MAX_SECONDS)return {status:"invalid"};
- const id=crypto.randomUUID(),deadline=timestamp+VOICE_CONNECT_WINDOW_MS,at=seconds(timestamp);
- try{
+ const attempt=async()=>{
+  const id=crypto.randomUUID(),deadline=timestamp+VOICE_CONNECT_WINDOW_MS,at=seconds(timestamp);
   const rows=await db.batch([
    db.prepare("INSERT INTO koolo_voice_sessions(id,user_id,reserved_seconds,status,created_at_ms,deadline_ms) SELECT ?,user_id,MIN(available_seconds,?),'reserved',?,? FROM koolo_voice_wallets WHERE user_id=? AND available_seconds>0 AND reserved_seconds=0 AND NOT EXISTS (SELECT 1 FROM koolo_voice_sessions WHERE user_id=? AND status IN ('reserved','active'))").bind(id,maxSeconds,timestamp,deadline,userId,userId),
    db.prepare("UPDATE koolo_voice_wallets SET available_seconds=available_seconds-(SELECT reserved_seconds FROM koolo_voice_sessions WHERE id=? AND user_id=?),reserved_seconds=reserved_seconds+(SELECT reserved_seconds FROM koolo_voice_sessions WHERE id=? AND user_id=?),version=version+1,updated_at=? WHERE user_id=? AND EXISTS (SELECT 1 FROM koolo_voice_sessions WHERE id=? AND user_id=?)").bind(id,userId,id,userId,at,userId,id,userId),
@@ -25,6 +39,14 @@ export async function reserveVoiceSession({db,userId,timestamp=Date.now(),maxSec
   const row=rows[3]?.results?.[0];
   if(changes(rows[0])===0&&changes(rows[1])===0&&changes(rows[2])===0&&!row)return {status:"insufficient_or_busy"};
   return row&&rows.slice(0,3).every(r=>changes(r)===1)?{status:"reserved",session:summary(row)}:{status:"unavailable"};
+ };
+ try{
+  const first=await attempt();
+  if(first.status!=="insufficient_or_busy")return first;
+  const recovered=await recoverExpiredVoiceSession({db,userId,timestamp});
+  if(recovered.status==="unavailable")return {status:"unavailable"};
+  if(recovered.status==="settled"||recovered.status==="duplicate")return attempt();
+  return first;
  }catch{return {status:"unavailable"}}
 }
 

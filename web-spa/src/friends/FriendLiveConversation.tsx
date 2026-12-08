@@ -140,7 +140,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   separateCaptureContext:separatePlayback,
   rememberPlaybackVolume:true,recoveryCaptionScope:JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language]),
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
-  ...resolveSessionContext(),resolveSessionContext,languageDirective,
+  system:"",openingPrompt:"",resolveSessionContext,languageDirective,
   voice:normalizeLiveVoice(friend.voice),language,nativeLanguage,teacherReport:false,
   // URL-scoped comparison: the existing voice WS, never a second ASR request.
   // All reply modes receive the same mother-tongue + target-language hints.
@@ -220,7 +220,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   setModeNote(applied?t("chatModeChanged"):t("chatModeSavedNext"));
  };
  const showHomeStarters=fromHome&&voiceConnected&&live.turns.length===0;
- const homeTopic=showHomeStarters?getHomeChatTopic(friend.id,language):undefined;
+ const homeTopic=useMemo(()=>showHomeStarters?getHomeChatTopic(friend.id,language):undefined,[showHomeStarters,friend.id,language]);
  const homeStarters=showHomeStarters?(homeTopic
   ?[t("home:chatChoices.about",{topic:homeTopic.title}),t("home:chatChoices.fresh")]
   :[t("home:chatChoices.funny"),t("home:chatChoices.casual")]):[];

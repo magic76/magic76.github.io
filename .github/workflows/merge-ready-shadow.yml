@@ -96,7 +96,7 @@ jobs:
               if (pr.state !== 'open' || pr.base.ref !== 'master' || pr.head.repo?.id !== repository.id ||
                   (run && pr.head.sha !== run.head_sha) ||
                   (e.pull_request && pr.head.sha !== e.pull_request.head.sha)) continue;
-              if (!test && (pr.draft || pr.labels.some(l => ['hold','needs-review'].includes(l.name)))) continue;
+              if (!test && (pr.draft || pr.labels.some(l => ['hold','needs-review'].includes(l.name.toLowerCase())) || /do not merge/i.test(pr.title || ''))) continue;
               const kind = test ? 'test' : buildFailed ? 'build' : 'merge';
               const marker = '<!-- koolo-merge-notify:' + kind + ':' + (test ? context.runId : pr.head.sha) + ' -->';
               const comments = await github.paginate(api.issues.listComments, {owner, repo, issue_number, per_page: 100});

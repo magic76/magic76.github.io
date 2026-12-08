@@ -3,11 +3,12 @@
 // Build is the single CI decision; no custom commit statuses or owner SHA commands.
 // Same-repository PRs merge by default. Explicit review/hold wins.
 function eligible(pr, repoId, selection) {
-  const labels=pr.labels.map(l=>l.name);
+  const labels=pr.labels.map(l=>l.name.toLowerCase());
   return (selection==='on'||selection==='pilot:'+pr.number) &&
     pr.state==='open' && !pr.draft && pr.base.ref==='master' &&
     pr.head.repo?.id===repoId && pr.base.repo?.id===repoId &&
     !labels.some(l=>['hold','needs-review'].includes(l)) &&
+    !/do not merge/i.test(pr.title||'') &&
     !pr.requested_reviewers?.length && !pr.requested_teams?.length &&
     pr.mergeable!==false && pr.mergeable_state!=='dirty';
 }

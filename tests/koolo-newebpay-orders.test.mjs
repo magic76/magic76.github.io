@@ -7,7 +7,7 @@ import {newebpayConfig} from "../server/koolo-newebpay-payment.mjs";
 import {voiceAcceptancePage,voiceAcceptancePost,voiceAcceptanceNotify,voiceAcceptanceReturn} from "../server/koolo-voice-payment-acceptance.mjs";
 import {bookAcceptanceNotify} from "../server/koolo-book-acceptance.mjs";
 import {reserveVoiceSession,activateVoiceSession,settleVoiceSession} from "../server/koolo-voice-sessions.mjs";
-import {productOrderNo,productOrderId,localizedProductName,createProductOrder,settleProductReceipt,VOICE_ACCEPTANCE_PACK} from "../server/koolo-newebpay-orders.mjs";
+import {productOrderNo,productOrderId,localizedProductName,createProductOrder,settleProductReceipt,VOICE_ACCEPTANCE_PACK,PENDING_ORDER_TTL_SECONDS} from "../server/koolo-newebpay-orders.mjs";
 
 const load=name=>readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8");
 const id="12345678-1234-4234-9234-123456789012",other="12345678-1234-4234-9234-123456789013";
@@ -259,5 +259,41 @@ test("public checkout flag, authenticated ownership, exact SKU and confirmation 
   assert.equal(f.count("koolo_billing_orders"),1);
   assert.equal(f.count("koolo_billing_events"),1,"duplicate checkout must not write an orphan event");
   assert.equal(f.count("koolo_voice_credit_ledger"),0,"unpaid checkout must not grant credit");
+ }finally{f.sql.close()}
+});
+
+test("duplicate pending paid book returns conflict (not FK unavailable) and abandoned pending orders auto-cancel after TTL",async()=>{
+ const {PUBLIC_VOICE_PACKS}=await import("../server/koolo-voice-products.mjs");
+ const {PAID_BOOK_SKU,ACCEPTANCE_BOOK_SKU}=await import("../server/koolo-paid-book.mjs");
+ const f=setup();
+ try{
+  f.sql.exec("PRAGMA foreign_keys=ON");
+  f.sql.exec(load("0095_fortune_report_modes.sql"));
+  const year=new Date(Date.now()+8*3600*1000).getUTCFullYear(),gan="甲乙丙丁戊己庚辛壬癸",zhi="子丑寅卯辰巳午未申酉戌亥";
+  const bookFacts={fourPillars:"甲子 乙丑 丙寅 丁卯",dayMaster:"丙",dayMasterElement:"火",strength:"中和",weighted:{木:4,火:3,土:2,金:1,水:2},counts:{resource:3,output:1,officer:2,directWealth:1,indirectWealth:2},luck:{ganZhi:"庚午"},luckPillars:[{ganZhi:"庚午",startYear:year-1,endYear:year+8}],annual:Array.from({length:5},(_,i)=>{const y=year+i,n=((y-4)%60+60)%60;return {year:y,ganZhi:gan[n%10]+zhi[n%12],themes:["學習"],stemTenGod:"食神",luckPillar:"庚午"}}),relations:["子午 六沖"]};
+  const publicBook={id:PAID_BOOK_SKU,kind:"fortune_report",name:"八字專屬命書",amountTwd:99};
+  const acceptBook={id:ACCEPTANCE_BOOK_SKU,kind:"fortune_report",name:"八字專屬命書",amountTwd:10};
+  const id1=crypto.randomUUID(),id2=crypto.randomUUID(),id3=crypto.randomUUID(),id4=crypto.randomUUID(),id5=crypto.randomUUID();
+  // 1) Duplicate pending public paid book must return conflict (409), never unavailable (503 FK error).
+  assert.equal((await f.create({id:id1,product:publicBook,bookFacts,timestamp:1000})).status,"created");
+  assert.equal((await f.create({id:id2,product:publicBook,bookFacts,timestamp:1000+PENDING_ORDER_TTL_SECONDS-1})).status,"conflict");
+  assert.equal(f.row(id1).status,"pending");
+  // 2) Duplicate pending acceptance paid book also returns conflict (409), not FK unavailable.
+  assert.equal((await f.create({id:id3,product:acceptBook,bookFacts,timestamp:1000})).status,"created");
+  assert.equal((await f.create({id:id4,product:acceptBook,bookFacts,timestamp:1100})).status,"conflict");
+  // 3) After PENDING_ORDER_TTL_SECONDS, abandoned pending public book auto-cancels and new checkout succeeds.
+  assert.equal((await f.create({id:id2,product:publicBook,bookFacts,timestamp:1000+PENDING_ORDER_TTL_SECONDS})).status,"created");
+  assert.equal(f.row(id1).status,"canceled");
+  assert.equal(f.row(id2).status,"pending");
+  // Late payment callback for auto-canceled order is rejected as conflict.
+  assert.equal((await f.settle(receipt(id1,{Amt:99}),{expectedProductId:PAID_BOOK_SKU})).status,"conflict");
+  // 4) Abandoned pending public voice pack auto-cancels after TTL and allows re-purchase.
+  const pack=PUBLIC_VOICE_PACKS[0];
+  assert.equal((await f.create({id:id5,product:pack,timestamp:2000})).status,"created");
+  assert.equal((await f.create({id:crypto.randomUUID(),product:pack,timestamp:2000+PENDING_ORDER_TTL_SECONDS-1})).status,"conflict");
+  const freshVoiceId=crypto.randomUUID();
+  assert.equal((await f.create({id:freshVoiceId,product:pack,timestamp:2000+PENDING_ORDER_TTL_SECONDS})).status,"created");
+  assert.equal(f.row(id5).status,"canceled");
+  assert.equal(f.row(freshVoiceId).status,"pending");
  }finally{f.sql.close()}
 });

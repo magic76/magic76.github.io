@@ -124,10 +124,22 @@
  #report.reader-open.extended-report{position:static!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important}
 }
 
+/* Animate only the incoming sheets, not the reader or fixed navigation.
+   Keep normal document flow and disable motion for accessibility and print. */
+@media screen and (prefers-reduced-motion:no-preference){
+ #report.reader-open.extended-report #bookPages .sheet.is-active.page-turn-next{animation:fortune-page-next 260ms ease-out}
+ #report.reader-open.extended-report #bookPages .sheet.is-active.page-turn-prev{animation:fortune-page-prev 260ms ease-out}
+ @keyframes fortune-page-next{from{opacity:.45;transform:translateX(24px)}to{opacity:1;transform:none}}
+ @keyframes fortune-page-prev{from{opacity:.45;transform:translateX(-24px)}to{opacity:1;transform:none}}
+}
 /* Fixed viewport-edge controls remain available while reading a long page. */
 @media screen{
+ /* The route animation retains a transform (fill-mode: both), making fixed
+    descendants relative to the page rather than the viewport. Scope the
+    exception to the mounted book reader, including its first render. */
+ .page.page-enter:has(.fortune-book-side-nav){animation:none;transform:none}
  #report .fortune-book-side-nav{position:fixed;inset-inline:0;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;z-index:20}
- #report .fortune-book-side-nav button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:clamp(96px,15dvh,128px);padding:0;border:0;background:transparent;color:#fff;pointer-events:auto;touch-action:manipulation}
+ #report .fortune-book-side-nav button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:clamp(192px,30dvh,256px);padding:0;border:0;background:transparent;color:#fff;pointer-events:auto;touch-action:manipulation}
  #report .fortune-book-side-nav button span{display:grid;place-items:center;width:30px;height:100%;background:#1a334de8;border:1px solid #ffffff70;border-radius:12px;font:700 29px/1 system-ui;box-shadow:0 2px 8px #14263d30}
  #report .fortune-book-side-nav button:disabled{visibility:hidden;pointer-events:none}
  #report .fortune-book-side-nav button:focus-visible{outline:2px solid #7864c7;outline-offset:-2px;border-radius:12px}

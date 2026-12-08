@@ -1,6 +1,6 @@
 // Verified guest admission issues an encrypted, one-use relay grant, never a
 // provider access token. The existing metered window is the redemption fence.
-import {FREE_VOICE_TIME_PUBLIC,adminMeterSigner,freeVoiceRolloutBalance,reserveFreeVoice,releaseUnclaimedFreeVoice,claimFreeVoiceRelay,activateFreeVoice,settleFreeVoice} from "./free-voice-meter.mjs";
+import {FREE_VOICE_TIME_PUBLIC,adminMeterSigner,freeVoiceRolloutBalance,reserveFreeVoice,releaseUnclaimedFreeVoice,recoverExpiredFreeVoice,claimFreeVoiceRelay,activateFreeVoice,settleFreeVoice} from "./free-voice-meter.mjs";
 import {freeQuotaDay,readFreeQuotaPolicy,reserveVoiceCapacity,releaseVoiceCapacity} from "./free-quota.mjs";
 import {openMeteredRelay,METER_PROTOCOL,meterError} from "./koolo-metered-relay.mjs";
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -11,6 +11,8 @@ const origins=new Set(["https://koolo.app","https://www.3sssi.com"]);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const identityPattern=/^(guest:[0-9a-f]{64}|member:[0-9a-f-]{36})$/i;
 const tokenPrefix="koolo-relay-v1.";
+// Secondary IP-only daily cap on anonymous metered voice grants to blunt UA rotation.
+const GUEST_IP_VOICE_GRANTS_LIMIT=12;
 async function cipherKey(env){
  const secret=env.CREW_GUEST_TICKET_SECRET;
  if(typeof secret!=="string"||secret.length<32)throw Error("SIGNER_UNAVAILABLE");
@@ -49,7 +51,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
  const sceneRoles=input.sceneRoles;
  if(sceneRoles!==undefined&&(!discussion||![2,3].includes(sceneRoles)))return json({code:"INVALID_SCOPE"},400);
  if(input.discussionAuxiliary!==undefined&&(input.discussionAuxiliary!==true||!discussion||sceneRoles!==undefined))return json({code:"INVALID_SCOPE"},400);
- let member=null,identity;
+ let member=null,identity,ipKey=null;
  if(canary||env.GUEST_REQUIRE_SIGNIN==="1"||Object.prototype.hasOwnProperty.call(input,"authTicket")){
   member=await memberTicket(input.authTicket,canary?adminMeterSigner(env):env.CREW_GUEST_TICKET_SECRET);
   if(!member)return json({code:"SIGNIN_REQUIRED"},401);
@@ -58,8 +60,9 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   const ip=request.headers.get("cf-connecting-ip"),agent=request.headers.get("user-agent");
   if(!ip||!agent)return unavailable();
   identity="guest:"+await fingerprint(ip,agent,env.GUEST_TURNSTILE_SECRET);
+  ipKey="ip:"+await fingerprint(ip,"ip-cap-v1",env.GUEST_TURNSTILE_SECRET);
  }
- let lease;
+ let lease,ipReservedDay=null;
  try{
   const policy=await readFreeQuotaPolicy(env);
   if(!policy.enabled)return unavailable();
@@ -76,6 +79,10 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   }
   const recovery=await releaseUnclaimedFreeVoice({db,identity});
   if(recovery.status==="unavailable")return unavailable();
+  if(recovery.status==="none"){
+   const expired=await recoverExpiredFreeVoice({db,identity});
+   if(expired.status==="unavailable")return unavailable();
+  }
   const balance=await freeVoiceRolloutBalance({db,identity,canary});
   if(balance.status!=="ready")return unavailable();
   if(!balance.availableSeconds)return balance.reservedSeconds>0?unavailable():exhausted();
@@ -85,8 +92,18 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   if(used+slots>policy.voiceCap)return json({code:"DAILY_LIMIT"},429);
   // The third channel is silent and optional; do not deny two-role debate when only two slots remain.
   const discussionAuxiliary=input.discussionAuxiliary===true&&used+slots+1<=policy.voiceCap;
+  if(ipKey){
+   const day=freeQuotaDay();
+   await db.prepare("INSERT OR IGNORE INTO crew_guest_voice_usage(visitor_hash,day,used) VALUES(?,?,0)").bind(ipKey,day).run();
+   const ipGrant=await db.prepare("UPDATE crew_guest_voice_usage SET used=used+1 WHERE visitor_hash=? AND day=? AND used<?").bind(ipKey,day,GUEST_IP_VOICE_GRANTS_LIMIT).run();
+   if(ipGrant.meta?.changes!==1)return json({code:"DAILY_LIMIT"},429);
+   ipReservedDay=day;
+  }
   const r=await reserveFreeVoice({db,identity,maxSeconds:discussion?180:300});
-  if(r.status!=="reserved")return unavailable();
+  if(r.status!=="reserved"){
+   if(ipReservedDay)await db.prepare("UPDATE crew_guest_voice_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(ipKey,ipReservedDay).run().catch(()=>{});
+   return unavailable();
+  }
   lease=r.session;
   const issuedAt=Date.now();
   const body={v:1,identity,id:lease.id,day:lease.day,origin,exp:lease.deadlineMs,canary,discussion,auxiliary,...(sceneRoles?{sceneRoles}:{}),...(discussionAuxiliary?{discussionAuxiliary:true}:{}),
@@ -101,6 +118,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
    issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(lease.deadlineMs+lease.reservedSeconds*1000).toISOString(),meteredVoice:true,
    ...(body.friendMemory?{friendMemory:true}:{}),...(body.learningFeedback?{learningFeedback:true}:{}),...(body.teacherVisual?{teacherVisual:body.teacherVisual}:{})});
  }catch{
+  if(ipReservedDay)await db.prepare("UPDATE crew_guest_voice_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(ipKey,ipReservedDay).run().catch(()=>{});
   if(lease)await settleFreeVoice({db,identity,id:lease.id,reason:"connect_failed",unclaimedOnly:true}).catch(()=>{});
   return unavailable();
  }

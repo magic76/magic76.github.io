@@ -4,9 +4,9 @@ import {PUBLIC_VOICE_PACKS,publicVoiceEnabled} from "./koolo-voice-products.mjs"
 import {paymentTestOwner} from "./koolo-ecpay-live-test.mjs";
 import {createGuestTicket} from "./crew-guest-ticket.mjs";
 import {memberTicket,mintToken,mintTeacherAuxiliary,guestVoiceTools,GUEST_AUXILIARY_TOOLS} from "../functions/api/guest/token.js";
-import {freeVoiceRolloutBalance,adminMeterSigner} from "./free-voice-meter.mjs";
+import {freeVoiceRolloutBalance,recoverExpiredFreeVoice,adminMeterSigner} from "./free-voice-meter.mjs";
 import {paidBalance,paidKey} from "./koolo-admin-metered-voice.mjs";
-import {reserveVoiceSession,activateVoiceSession,settleVoiceSession,VOICE_MAX_SECONDS} from "./koolo-voice-sessions.mjs";
+import {reserveVoiceSession,activateVoiceSession,settleVoiceSession,recoverExpiredVoiceSession,VOICE_MAX_SECONDS} from "./koolo-voice-sessions.mjs";
 import {openMeteredRelay,meterError,METER_PROTOCOL} from "./koolo-metered-relay.mjs";
 const HOST="https://koolo.app",PREFIX="koolo-paid-relay-v1.";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff"}});
@@ -34,9 +34,22 @@ function inputScope(input){
 // settled must not be bypassed by a paid request (including across midnight).
 async function admission(db,userId,env){
  const identity="member:"+userId;
- const free=await freeVoiceRolloutBalance({db,identity});
- const paid=await paidBalance(db,userId);
- const open=await db.prepare("SELECT 1 AS open FROM crew_guest_voice_windows WHERE identity=? AND quota_day IS NOT NULL AND ready<>2").bind("metered:"+identity).first();
+ let free=await freeVoiceRolloutBalance({db,identity});
+ let paid=await paidBalance(db,userId);
+ let open=await db.prepare("SELECT 1 AS open FROM crew_guest_voice_windows WHERE identity=? AND quota_day IS NOT NULL AND ready<>2").bind("metered:"+identity).first();
+ if(open){
+  const recoveredFree=await recoverExpiredFreeVoice({db,identity});
+  if(recoveredFree.status==="unavailable")throw Error("BALANCE_UNAVAILABLE");
+  if(recoveredFree.status==="settled"||recoveredFree.status==="duplicate"){
+   free=await freeVoiceRolloutBalance({db,identity});
+   open=await db.prepare("SELECT 1 AS open FROM crew_guest_voice_windows WHERE identity=? AND quota_day IS NOT NULL AND ready<>2").bind("metered:"+identity).first();
+  }
+ }
+ if(paid.reservedSeconds>0){
+  const recoveredPaid=await recoverExpiredVoiceSession({db,userId});
+  if(recoveredPaid.status==="unavailable")throw Error("BALANCE_UNAVAILABLE");
+  if(recoveredPaid.status==="settled"||recoveredPaid.status==="duplicate")paid=await paidBalance(db,userId);
+ }
  if(free.status!=="ready"||![paid.availableSeconds,paid.reservedSeconds].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("BALANCE_UNAVAILABLE");
  const ready=Boolean(paidKey(env)&&adminMeterSigner(env)&&paid.availableSeconds>0&&paid.reservedSeconds===0);
  return {availableSeconds:paid.availableSeconds,reservedSeconds:paid.reservedSeconds,ready,canStart:ready&&!open&&free.availableSeconds===0&&free.reservedSeconds===0};

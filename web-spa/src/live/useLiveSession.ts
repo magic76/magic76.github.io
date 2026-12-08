@@ -171,19 +171,24 @@ export function useLiveSession(config:Config){
  const cancelUnrecognizedSpeechTimer=()=>{if(unrecognizedSpeechTimerRef.current!==null){window.clearTimeout(unrecognizedSpeechTimerRef.current);unrecognizedSpeechTimerRef.current=null}};
  const [volume,setPlaybackVolume]=useState(()=>config.rememberPlaybackVolume?readCallVolume():100);
  const volumeRef=useRef(volume);
- useEffect(()=>{const id=window.setInterval(()=>{
-  if(sessionRef.current)setDurationMs(durationBaseRef.current+sessionRef.current.getDurationMs());
-  if(guestModeRef.current&&guestDeadlineRef.current>0){
-   const left=Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000));
-   setGuestSecondsLeft(left);
-   if(guestPaidRef.current)setPaidRemainingSeconds(paidRemainingTime(paidOutsideSegmentRef.current,left));
-   // One-time, best-effort wrap-up. The hard deadline never changes.
-   if(left>0&&left<=10&&!guestWrapUpSentRef.current&&!continuationEnabledRef.current){
-    guestWrapUpSentRef.current=true;
-    try{sessionRef.current?.sendControl?.("[GUEST TRIAL] If you next respond, finish with one brief natural goodbye. Do not ask a new question or mention the countdown.");}catch{}
+ const sessionTickerActive=state!=="idle"&&state!=="ended"&&state!=="error"&&state!=="reporting";
+ useEffect(()=>{
+  if(!sessionTickerActive)return;
+  const id=window.setInterval(()=>{
+   if(sessionRef.current)setDurationMs(durationBaseRef.current+sessionRef.current.getDurationMs());
+   if(guestModeRef.current&&guestDeadlineRef.current>0){
+    const left=Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000));
+    setGuestSecondsLeft(left);
+    if(guestPaidRef.current)setPaidRemainingSeconds(paidRemainingTime(paidOutsideSegmentRef.current,left));
+    // One-time, best-effort wrap-up. The hard deadline never changes.
+    if(left>0&&left<=10&&!guestWrapUpSentRef.current&&!continuationEnabledRef.current){
+     guestWrapUpSentRef.current=true;
+     try{sessionRef.current?.sendControl?.("[GUEST TRIAL] If you next respond, finish with one brief natural goodbye. Do not ask a new question or mention the countdown.");}catch{}
+    }
    }
-  }
- },500);return()=>clearInterval(id)},[]);
+  },500);
+  return()=>clearInterval(id);
+ },[sessionTickerActive]);
  const snapshot=useCallback((reason:string)=>{
   recordGuestEnd();
   const s=sessionRef.current;if(savedRef.current||!turnsRef.current.length)return null;savedRef.current=true;

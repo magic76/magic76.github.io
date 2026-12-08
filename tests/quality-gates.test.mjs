@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {groups,plan,isLintSource,additions} from '../scripts/quality-plan.mjs';
 const available=new Set(fs.readdirSync(new URL('.',import.meta.url)));
+test('workflow permissions and notification guards match the release policy',()=>{
+  const shorts=fs.readFileSync(new URL('../.github/workflows/crew-shorts-pages.yml',import.meta.url),'utf8');
+  const [validate,publish]=shorts.split('\n  publish:');
+  assert.match(validate,/^permissions:\n  contents: read$/m);
+  assert.doesNotMatch(validate,/contents: write/);
+  assert.match(publish,/^    permissions:\n      contents: write$/m);
+  assert.equal(fs.existsSync(new URL('../.github/workflows/lean-home-browser.yml',import.meta.url)),false);
+  const shadow=fs.readFileSync(new URL('../.github/workflows/merge-ready-shadow.yml',import.meta.url),'utf8');
+  assert.ok(shadow.includes("['hold','needs-review'].includes(l.name.toLowerCase())"));
+  assert.ok(shadow.includes("/do not merge/i.test(pr.title || '')"));
+});
 test('all mapped regression files exist',()=>{for(const group of Object.values(groups))for(const file of group)assert.ok(available.has(file),file);});
 test('shared voice changes select live, friend, teacher and translation tests independent of branch',()=>{
   const p=plan(['web-spa/src/live/useLiveSession.ts'],available);
@@ -66,4 +77,18 @@ test('Crew SPA checks the exact private PR history without persisting checkout c
   assert.match(build,/git show "\$BASE_SHA:scripts\/ci-fast-path\.cjs"/);
   assert.doesNotMatch(build,/\bgit fetch\b/);
   assert.match(build,/run: node scripts\/check-ui-locales\.mjs --changed-ui\s+env:\s+UI_I18N_BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
+});
+
+test('high-value security, schema, bundle and content tests are mapped to owning changed paths',()=>{
+  for(const [file,required] of [
+    ['migrations/0092_unify_billing_orders.sql','crew-auth-schema.test.mjs'],
+    ['functions/api/admin/status.js','admin-display-access.test.js'],
+    ['web-spa/src/i18n/locales/en/common.json','account-quota-i18n.test.js'],
+    ['web-spa/src/i18n/locales/en/common.json','bundle-i18n-scope.test.js'],
+    ['web-spa/src/pages/HomePage.tsx','bundle-route-css.test.js'],
+    ['web-spa/src/pages/HomePage.tsx','cold-entry-resources.test.js'],
+    ['content/crew-shorts/approved/posts.json','content-hub.test.js'],
+    ['scripts/verify-teacher-contract.cjs','teacher-contract-parity.test.js'],
+    ['scripts/verify-teacher-interfaces.cjs','teacher-contract-parity.test.js']
+  ]) assert.ok(plan([file],available).tests.includes('tests/'+required),file+' -> '+required);
 });
