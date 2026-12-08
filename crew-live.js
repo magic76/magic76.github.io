@@ -1763,7 +1763,12 @@
         if(self.options.onReadingDebug&&(call.name==="render_reply"||call.name==="show_reading_passage")){
           self._readingDebug({kind:"tool",name:call.name,args:call.args,ok:result.ok===true,displayed:result.displayed===true,error:typeof result.error==="string"?result.error:undefined});
         }
-        responses.push({id:call.id,name:call.name,response:result,...(self.textOnly&&self.options.auxiliaryToolMode===true&&attempt.model==="gemini-4-live"?{scheduling:"SILENT"}:{})});
+        // Native display is a side effect of the current spoken reply, not a
+        // new request. Live 4 defaults to WHEN_IDLE for non-blocking results.
+        // Reading assignments and other tools still require their existing acknowledgements.
+        var silentDisplay=call.name==="render_reply"&&!self.textOnly&&!self.options.manualReading&&!self.options.openingRequiresQuote;
+        var silentAuxiliary=self.textOnly&&self.options.auxiliaryToolMode===true;
+        responses.push({id:call.id,name:call.name,response:result,...(attempt.model==="gemini-4-live"&&(silentDisplay||silentAuxiliary)?{scheduling:"SILENT"}:{})});
       });
       if(responses.length){
         if(this.options.manualReading)attempt.readingToolPending=true;
