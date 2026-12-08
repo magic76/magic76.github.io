@@ -9,7 +9,7 @@ const source=read("web-spa/src/runtime/routePrefetch.ts");
 const code=stripTypeScriptTypes(source,{mode:"strip"}).replace(/\bexport\s+/g,"");
 const {routePrefetchPlan,scheduleRoutePrefetch}=vm.runInNewContext(code+"\n({routePrefetchPlan,scheduleRoutePrefetch})");
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
-function fakeBrowser({idle=true,ready="complete",connection={}}={}){
+function fakeBrowser({idle=true,ready="complete",connection={effectiveType:"4g",downlink:10}}={}){
  let serial=0;
  const timers=new Map(),idles=new Map(),listeners=new Map();
  const browser={
@@ -57,7 +57,7 @@ test("waits for document load and idle; one route at a time; completed work is n
  await f.step();assert.deepEqual(calls,["first","second"]);again();
 });
 test("slow connections, offline, save-data and hidden documents never begin speculative requests",async()=>{
- for(const connection of [{saveData:true},{effectiveType:"3g"},{downlink:0.8}]){
+ for(const connection of [{saveData:true,effectiveType:"4g",downlink:10},{effectiveType:"3g",downlink:10},{effectiveType:"4g",downlink:0.8},{effectiveType:"4g",downlink:4.9},{effectiveType:"4g"},{}]){
   const f=fakeBrowser({connection});
   let count=0;const stop=scheduleRoutePrefetch([async()=>{count++}],f.browser);
   await f.step();assert.equal(count,0);stop();
@@ -102,4 +102,11 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
   assert.match(call,forbidden,call+" must remain forbidden");
  }
  assert.doesNotMatch("scheduleRoutePrefetch(tasks)",forbidden);
+});
+
+test("a fast connection that slows down before idle cannot begin speculative route downloads",async()=>{
+ const f=fakeBrowser(),calls=[];
+ const stop=scheduleRoutePrefetch([async()=>{calls.push("unexpected")}],f.browser);
+ f.browser.navigator.connection.downlink=1.6;
+ await f.step();assert.deepEqual(calls,[]);stop();
 });

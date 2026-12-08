@@ -1,4 +1,13 @@
 /* Mobile-first focused learning surfaces. Kept separate from legacy page styles. */
+.quiz-card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;text-align:center}
+.quiz-meta{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.quiz-word{font-size:42px;font-weight:850;letter-spacing:-.04em;margin:18px 0 8px}
+.quiz-list{display:grid;gap:8px;margin-top:16px}
+.quiz-choice{width:100%;padding:14px;border:1px solid var(--line);border-radius:15px;background:#fff;color:var(--text);font-weight:750;text-align:left}
+.quiz-choice.correct{background:#eaf7f0;border-color:#bfe5d1;color:#237a55}
+.quiz-choice.wrong{background:#fff1ef;border-color:#efc9c5;color:#a04c43}
+.quiz-choice:disabled{opacity:1}
+@media(max-width:620px){.quiz-word{font-size:36px}}
 .crew-learning-focus{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:min(100%,860px);min-width:0;margin:0 auto;padding:12px 0 72px}
 .crew-learning-quiz,.crew-course-resume,.crew-course-map{background:var(--surface,#fff);border:1px solid var(--line,#e7e5ee);border-radius:22px;padding:clamp(16px,3vw,26px)}
 .crew-learning-quiz-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}

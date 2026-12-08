@@ -108,7 +108,7 @@ test("warmup targets prioritize home and learning without loading all pages; net
  assert.doesNotMatch(nav,/addEventListener\("load",schedule/);
  assert.match(warm,/await loadRoute\[first\]\(\)/);
  assert.match(nav,/saveData/);
- assert.ok(nav.includes("slow-)?2g"));
+ assert.match(nav,/connection\?\.effectiveType==="4g"&&\(connection\.downlink\?\?0\)>=5/);
  assert.match(nav,/warmState:Record<string,0\|1\|2>/);
  assert.match(frame,/schedulePrimaryRouteWarmup\(\(\)=>warmAdjacentPrimaryRoutes/);
  assert.doesNotMatch(warm,/manualChunks|warmProductCatalogs/);
@@ -124,4 +124,25 @@ test("SSG route CSS uses per-page Vite manifest closures",()=>{
  const catalog=JSON.parse(read("config/ui-locales.json"));
  assert.equal(catalog.locales.length,12);
  assert.ok(catalog.locales.some(locale=>locale.code==="zh-CN"));
+});
+
+test("quiz-specific CSS is loaded by learning routes rather than the common entry stylesheet",()=>{
+ const legacy=read("features/teacher/practice/styles.css"),learning=read("web-spa/src/teacher/learningFlow.css");
+ const main=read("web-spa/src/main.tsx");
+ for(const selector of [".quiz-card",".quiz-meta",".quiz-word",".quiz-list",".quiz-choice",".quiz-choice.correct",".quiz-choice.wrong",".quiz-choice:disabled"]){
+  assert.ok(!legacy.includes(selector+"{"),selector+" must stay out of initial practice CSS");
+  assert.ok(learning.includes(selector+"{"),selector+" remains styled");
+ }
+ assert.ok(learning.indexOf(".quiz-card{")<learning.indexOf(".crew-learning-question{"),"base rules precede route overrides");
+ assert.match(learning,/@media\(max-width:620px\)\{\.quiz-word\{font-size:36px\}\}/);
+ assert.doesNotMatch(main,/learningFlow\.css/);
+ for(const name of ["VocabularyPage","PhrasebookPage","CoursePage","MixedQuizPage","EnglishLevelCheckPage","JapaneseLessonsPage","ChineseLessonsPage","EnglishScenariosPage","WorkplaceEnglishPage","ConfusingWordsPage","ReadingLibraryPage"]){
+  assert.match(read("web-spa/src/teacher/"+name+".tsx"),/learningFlow\.css/,name);
+ }
+ const reading=read("web-spa/src/teacher/ReadingLibraryPage.tsx"),panel=read("web-spa/src/teacher/ReadingComprehensionPanel.tsx"),quiz=read("web-spa/src/teacher/SelfStudyQuiz.tsx");
+ assert.match(reading,/from\s*"\.\/ReadingComprehensionPanel"/);
+ assert.match(reading,/<ReadingComprehensionPanel\b/);
+ assert.match(panel,/from\s*"\.\/SelfStudyQuiz"/);
+ assert.match(panel,/<SelfStudyQuiz\b/);
+ assert.match(quiz,/className=\{"quiz-choice"/);
 });

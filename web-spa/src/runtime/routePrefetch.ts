@@ -18,8 +18,7 @@ let inFlight:Promise<void>|undefined;
 function allowed(browser:PrefetchWindow){
  const connection=browser.navigator.connection;
  return browser.document.visibilityState==="visible"&&browser.navigator.onLine!==false&&
-  !connection?.saveData&&!["slow-2g","2g","3g"].includes(connection?.effectiveType??"")&&
-  !(typeof connection?.downlink==="number"&&connection.downlink<1.5);
+  !connection?.saveData&&connection?.effectiveType==="4g"&&(connection.downlink??0)>=5;
 }
 /** Wait for the current document and route to settle, then warm one route at a time.
  * Dynamic imports already underway cannot be aborted; navigation cancels the rest.

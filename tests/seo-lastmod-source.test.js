@@ -1,5 +1,6 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
+const {readFileSync}=require("node:fs");
 
 test("SEO source dates remain available for BaZi and numerology sitemap routes",async()=>{
  const {seoLastmod}=await import("../scripts/seo-lastmod.mjs");
@@ -46,7 +47,9 @@ test("product features landing uses bilingual public SEO and real product routes
  assert.ok(app.includes('path="/features"'));
  assert.doesNotMatch(page,/to:"\/story"|to:"\/usage"|to:"\/lab\/(?!ai-talk")|\/explore\/translate|\/research/);
  assert.match(page,/即時語音 AI，/);
- assert.match(page,/TeacherAvatar profile=\{getTeacherProfile\("james"\)\}/);
+ assert.match(page,/import jamesPortrait from "\.\.\/\.\.\/\.\.\/assets\/teacher\/teacher-james\.webp"/);
+ assert.equal((page.match(/<img src=\{jamesPortrait\}[^>]*width="384" height="384" alt="" loading="lazy"/g)||[]).length,2);
+ assert.doesNotMatch(page,/getTeacherProfile\(|from "\.\.\/teacher\/teacherProfiles"/);
  assert.match(page,/to=\{cta\("\/lab\/ai-talk"\)\}/);
  assert.ok(page.includes('to={cta("/teacher/course/grammar")}'),"grammar CTA must use the existing grammar course");
  assert.match(page,/文法不懂，都能直接開口問老師/,"Chinese copy must explain that the AI tutor teaches grammar");
@@ -133,3 +136,26 @@ test("marketing translations cover every supported locale with complete copy and
   assert.match(page,/introvert:"Designed with introverts in mind"/);
   assert.match(page,/<strong className="koolo-ad-introvert">\{x.introvert\}<\/strong>\{x.intro\}/);
  });
+
+test("feature portraits select bounded mobile variants and keep original fallbacks",()=>{
+ const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
+ const css=readFileSync("web-spa/src/pages/featuresLanding.css","utf8");
+ assert.match(page,/import\.meta\.glob\("\.\.\/\.\.\/\.\.\/assets\/friends\/crew_friend_\*-400\.webp"/);
+ assert.match(page,/if\(mobile\)return hero\?\(medium\?\?undefined\):\[small,medium\]/);
+ assert.match(page,/return \[hero\?null:small,medium,original\]/);
+ assert.equal((page.match(/<source media="\(max-width: 760px\)" srcSet=/g)||[]).length,3);
+ assert.equal((page.match(/onError=\{portraitFallback\}/g)||[]).length,3);
+ assert.match(page,/querySelector\("source"\)\?\.removeAttribute\("srcset"\)/);
+ assert.match(page,/img\.removeAttribute\("srcset"\)/);
+ assert.match(page,/width="400" height="400" alt="" fetchPriority="high"/);
+ assert.match(css,/\.koolo-ad picture\{display:block;min-width:0;width:100%\}/);
+});
+test("feature quota note reserves localized text before the async balance is known",()=>{
+ const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
+ const css=readFileSync("web-spa/src/pages/featuresLanding.css","utf8");
+ assert.match(page,/className="koolo-ad-note-reserve" aria-hidden="true"/);
+ assert.match(page,/\{balance&&<>\s*<strong>\{x.balance\}：\{formatVoiceTime\(balance.remaining\)\}/);
+ assert.match(css,/\.koolo-ad-note\{[^}]*display:grid/);
+ assert.match(css,/\.koolo-ad-note>span\{grid-area:1\/1/);
+ assert.match(css,/\.koolo-ad-note-reserve\{visibility:hidden\}/);
+});
