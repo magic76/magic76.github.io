@@ -42,11 +42,14 @@ test("dedicated reading tool assigns a visible passage and keeps feedback separa
  assert.match(page,/never invent an error, numeric pronunciation score/i);
 });
 test("guest pronunciation uses the fixed reading grant and allowlist",()=>{
- assert.match(page,/GuestLiveStarter role="teacher" teacherVisual=\{board\.enabled\?"reading":undefined\}/);
+ assert.match(page,/GuestLiveStarter role="teacher" allowPaid teacherVisual=\{board\.enabled\?"reading":undefined\}/);
  assert.match(hook,/memoryConfig\.pageKey==="teacher_pronunciation"&&visualMode==="reading"/);
  assert.match(hook,/grant\.teacherVisual===visualMode/);
  assert.match(hook,/guestVisualAllowed&&guestVisualNames\.includes\(call\.name\)/);
- assert.match(page,/GuestTrialCountdown secondsLeft=\{live\.guestSecondsLeft\}/);
+ assert.match(pageSource,/metered=\{live\.guestMetered\} paid=\{live\.paidVoice\}/);
+ assert.match(pageSource,/onMeteredContinuation:grant=>setGuestVisualGranted\(grant\.teacherVisual==="reading"\)/);
+ assert.match(callView,/<FriendCallControls [^>]*showVoiceBalance\/>/);
+ assert.doesNotMatch(callView,/GuestTrialCountdown/);
 });
 
 test("selected CEFR level controls the visible first prompt and generated difficulty",()=>{

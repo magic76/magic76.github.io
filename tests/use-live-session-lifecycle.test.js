@@ -490,3 +490,21 @@ test("network loss, unsettled reservation, and ordinary visitor cannot trigger p
   await new Promise(setImmediate);assert.equal(requests,0);assert.equal(app.sessions.length,1);
  }
 });
+
+ test("pronunciation free cutoff requests paid reading scope and keeps the current dialogue",async()=>{
+  const grants=[];
+  const nextGrant={...paidGrant,teacherVisual:"reading",learningFeedback:undefined};
+  const app=harness({key:"",requestPaidVoiceGrant:async scope=>{assert.equal(scope.role,"teacher");assert.equal(scope.teacherVisual,"reading");grants.push(scope);return nextGrant}});
+  const live=app.render({pageKey:"teacher_pronunciation",openingPrompt:"Read the passage",onMeteredContinuation:grant=>assert.equal(grant.teacherVisual,"reading")});
+  await live.start({...freeGrant,teacherVisual:"reading",learningFeedback:undefined});
+  const turn={input:"I read the passage",output:"Practice community"};
+  app.sessions[0].options.onTranscriptTurn(turn,[turn]);
+  settledLimit(app,{status:"ready",availableSeconds:0,reservedSeconds:0});
+  assert.equal(app.render().state,"connecting");
+  await new Promise(setImmediate);
+  assert.equal(grants.length,1);assert.equal(app.sessions.length,2);
+  assert.equal(app.render().state,"listening");assert.equal(app.render().paidVoice,true);
+  assert.equal(app.sessions[1].options.openingPrompt,"");assert.match(app.sessions[1].options.system,/Practice community/);
+  assert.equal(app.render().captionTurns.length,1);
+  await app.render().stop();
+ });
