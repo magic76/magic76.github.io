@@ -103,25 +103,61 @@ const allowed=()=>production()&&!workbenchPreview()&&!qaPreview()&&!globalPrivac
 type Ga4Module=typeof import("./ga4");
 let ga4Promise:Promise<Ga4Module>|null=null;
 let landing:{pathname:string;search:string;referrer:string}|null=null;
+let ga4Start:Promise<void>|null=null;
+let ga4Epoch=0;
+// Let the first interaction win, otherwise wait until the initial page has
+// loaded and the browser has idle time. No third-party request is made here.
+function waitForGa4Start(){
+ return ga4Start??=new Promise<void>(resolve=>{
+  let idle:number|undefined,timer:number|undefined;
+  let started=false;
+  const start=()=>{
+   if(started)return;
+   started=true;
+   window.removeEventListener("pointerdown",start,true);
+   window.removeEventListener("keydown",start,true);
+   window.removeEventListener("load",schedule);
+   if(idle!==undefined)window.cancelIdleCallback(idle);
+   if(timer!==undefined)window.clearTimeout(timer);
+   resolve();
+  };
+  const schedule=()=>{
+   if(started)return;
+   if(typeof window.requestIdleCallback==="function"&&typeof window.cancelIdleCallback==="function"){
+    idle=window.requestIdleCallback(start,{timeout:5000});
+   }else timer=window.setTimeout(start,1000);
+  };
+  window.addEventListener("pointerdown",start,{capture:true,passive:true});
+  window.addEventListener("keydown",start,true);
+  if(document.readyState==="complete")schedule();
+  else window.addEventListener("load",schedule,{once:true});
+ });
+}
 function loadGa4(){
- landing??={pathname:location.pathname,search:location.search,referrer:document.referrer};
  return ga4Promise??=import("./ga4");
 }
 function withGa4(send:(ga:Ga4Module)=>void){
  if(!allowed())return;
- void loadGa4().then(ga=>{
-  if(!allowed())return; // An opt-out during module loading must win.
+ landing??={pathname:location.pathname,search:location.search,referrer:document.referrer};
+ const epoch=ga4Epoch;
+ void waitForGa4Start().then(async()=>{
+  if(epoch!==ga4Epoch||!allowed())return;
+  const ga=await loadGa4();
+  if(epoch!==ga4Epoch||!allowed())return; // An opt-out during loading must win.
   ga.setGa4Enabled(true,landing??undefined);
   send(ga);
  }).catch(()=>{/* Analytics never interrupts Crew functions. */});
 }
 function updateGa4State(){
  if(!allowed()){
+  ga4Epoch++;
+  if(!ga4Promise)landing=null;
   if(ga4Promise)void ga4Promise.then(ga=>ga.setGa4Enabled(false)).catch(()=>{});
   return;
  }
  const pathname=location.pathname;
- withGa4(ga=>ga.sendGa4PageView(pathname));
+ const at=Date.now();
+ withGa4(ga=>ga.sendGa4PageView(pathname,at));
 }
 function visitor(){
  const existing=local(KEY);
@@ -220,5 +256,6 @@ export function trackAppOpen(){
 
 /** Manual GA4 pageviews for React Router navigation (only safe campaign labels). */
 export function trackPageView(pathname:string){
- withGa4(ga=>ga.sendGa4PageView(pathname));
+ const at=Date.now();
+ withGa4(ga=>ga.sendGa4PageView(pathname,at));
 }

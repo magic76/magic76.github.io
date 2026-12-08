@@ -26,6 +26,14 @@ import "./mobileHomeEffects.css";
 const ZOE_VOICE="/friend/live?id=zoe&from=home&entry=bubble";
 const SLIDES=["learn","pronunciation","zoe","friends","fortune"] as const;
 const CAROUSEL_INTERVAL_MS=5000;
+// Only mobile homepage portraits use these smaller assets. Vite includes
+// URLs for files actually present at build time; originals remain the fallback.
+const smallPortraits=import.meta.glob<string>("../../../assets/friends/crew_friend_*-192.webp",{eager:true,query:"?url",import:"default"});
+function mobilePortraitSrcSet(id:string){
+ const url=smallPortraits["../../../assets/friends/crew_friend_"+id+"-192.webp"];
+ return url?url+" 192w":undefined;
+}
+
 
 /** Mobile-only, first-party home. Client state loads after hydration; SSG has a stable first-visit card. */
 export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|null;shortsStatus:"loading"|"ready"|"error"}){
@@ -144,7 +152,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
       </div>
       <div className="cmh-scene cmh-zoe-scene cmh-learn-art" aria-hidden="true">
        <span className="cmh-learn-ring cmh-learn-ring-one"/><span className="cmh-learn-ring cmh-learn-ring-two"/>
-       <div className="cmh-learn-portrait"><img className="cmh-zoe-photo" src={resumeFriend?.avatar||zoePhoto} alt="" width="160" height="200" loading={activeSlide===2?"eager":"lazy"} fetchPriority={activeSlide===2?"auto":"low"} decoding="async"/></div>
+       <div className="cmh-learn-portrait"><img className="cmh-zoe-photo" src={resumeFriend?.avatar||zoePhoto} srcSet={mobilePortraitSrcSet(resumeId||"zoe")} sizes="160px" onError={event=>event.currentTarget.removeAttribute("srcset")} alt="" width="160" height="200" loading={activeSlide===2?"eager":"lazy"} fetchPriority={activeSlide===2?"auto":"low"} decoding="async"/></div>
        <span className="cmh-chat-pop cmh-chat-pop-first cmh-learn-word">Hey! <span aria-hidden="true">✦</span></span>
        <span className="cmh-learn-wave"><i/><i/><i/><i/><i/></span>
       </div>
@@ -166,7 +174,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
        <div className="cmh-friend-orbit cmh-friend-orbit-front"/>
        {CREW_FRIENDS.filter(friend=>["noah","iris","bella"].includes(friend.id)).map((friend,index)=>
         <div key={friend.id} className={"cmh-friend-portrait cmh-friend-portrait-"+index}>
-         <img src={friend.avatar} width="94" height="108" alt="" loading={activeSlide===3?"eager":"lazy"} fetchPriority={activeSlide===3?"auto":"low"} decoding="async"/>
+         <img src={friend.avatar} srcSet={mobilePortraitSrcSet(friend.id)} sizes="94px" onError={event=>event.currentTarget.removeAttribute("srcset")} width="94" height="108" alt="" loading={activeSlide===3?"eager":"lazy"} fetchPriority={activeSlide===3?"auto":"low"} decoding="async"/>
          <span>{friend.name}</span>
         </div>)}
        <span className="cmh-art-sparkle cmh-friend-star">✳</span>

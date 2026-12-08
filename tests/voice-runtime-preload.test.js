@@ -19,9 +19,32 @@ test("Live preloads exact versioned script URLs without executing or connecting"
  assert.match(runtime,/currentBuild\.buildId\|\|"dev"/);
 });
 
-test("learning page warmup prepares the voice resources but not a call",()=>{
+test("learning page warmup prepares the teacher route only on fast networks, without loading legacy scripts or starting a call",async()=>{
  const warm=read("web-spa/src/pages/primaryRouteWarmup.ts");
- assert.match(warm,/if\(path==="\/learn"\)\{[\s\S]*?preloadLiveResources\(\)/);
- assert.match(warm,/loadUiNamespace\("voice"\)/);
- assert.doesNotMatch(warm,/ensureLive\(|getUserMedia|new .*Session/);
+ const {stripTypeScriptTypes}=require("node:module");
+ const vm=require("node:vm");
+ const code=stripTypeScriptTypes(warm,{mode:"strip"})
+  .replace(/^import .*?;\s*/m,"")
+  .replace(/\bimport\(/g,"loadRouteMock(")
+  .replace(/export (async function|function) /g,"$1 ")+"\nthis.warm=warmAdjacentPrimaryRoutes;";
+ const execute=async(path,connection)=>{
+  const calls=[];
+  const context={navigator:{connection},loadRouteMock:async name=>{calls.push(name)},loadUiNamespace:async name=>{calls.push("ns:"+name)}};
+  vm.runInNewContext(code,context);await context.warm(path);return calls;
+ };
+ const fast={effectiveType:"4g",downlink:10,saveData:false};
+ const loaded=await execute("/learn",fast);
+ assert.ok(loaded.includes("../teacher/LivePage"));
+ assert.ok(loaded.includes("ns:lesson"));
+ assert.ok(loaded.includes("ns:voice"));
+ for(const network of [undefined,{effectiveType:"3g",downlink:1},{effectiveType:"4g",downlink:1.6},{...fast,saveData:true}]){
+  const calls=await execute("/learn",network);
+  assert.ok(calls.includes("./HomePage"));
+  assert.ok(!calls.includes("../teacher/LivePage"));
+  assert.ok(!calls.includes("ns:voice"));
+ }
+ const home=await execute("/",fast);
+ assert.ok(home.includes("./LearnSectionPage"));
+ assert.ok(!home.includes("../teacher/LivePage"));
+ assert.doesNotMatch(warm.replace(/\/\/[^\n]*/g,""),/preloadLiveResources|ensureLive\(|getUserMedia|WebSocket|new .*Session/);
 });
