@@ -116,8 +116,11 @@ function validate(){
   " features, "+contract.invariants.length+" invariants, revision "+contract.revision);
  return contract;
 }
-async function verifyUpstream(local){
- const token=process.env.CREW_CONTRACT_READ_TOKEN;
+async function verifyUpstream(local,requireAuth){
+ const token=(process.env.CREW_CONTRACT_READ_TOKEN||"").trim();
+ if(requireAuth&&!token){
+  throw Error("CREW_CONTRACT_READ_TOKEN is required when --require-auth is set");
+ }
  const url=token
   ?"https://api.github.com/repos/magic76/crew-teacher/contents/contracts/crew-teacher/v1.json?ref=main"
   :"https://raw.githubusercontent.com/magic76/crew-teacher/main/contracts/crew-teacher/v1.json";
@@ -137,9 +140,10 @@ async function verifyUpstream(local){
 (async()=>{
  try{
   const contract=validate();
-  if(process.argv.includes("--upstream")){
+  const requireAuth=process.argv.includes("--require-auth");
+  if(process.argv.includes("--upstream")||requireAuth){
    if(platform!=="web")throw Error("--upstream is only for the Web repository");
-   await verifyUpstream(contract);
+   await verifyUpstream(contract,requireAuth);
   }
  }catch(e){console.error("[Crew Teacher contract] "+e.message);process.exitCode=1}
 })();
