@@ -28,6 +28,86 @@ function bilingualCell(doc,tag,value){
  else cell.textContent=String(value??"—");
  return cell;
 }
+// Traditional natal charts use the saved calculation, never the AI-written prose.
+const chartStems="甲乙丙丁戊己庚辛壬癸",chartBranches="子丑寅卯辰巳午未申酉戌亥";
+// Same conventional hidden stems and polarity rules as the existing BaZi calculator.
+const chartHidden=["癸","己癸辛","甲丙戊","乙","戊乙癸","丙戊庚","丁己","己丁乙","庚壬戊","辛","戊辛丁","壬甲"];
+export function natalTenGod(day,other){
+ const a=chartStems.indexOf(day),b=chartStems.indexOf(other);
+ if(typeof day!=="string"||day.length!==1||typeof other!=="string"||other.length!==1||a<0||b<0)return "";
+ const same=a%2===b%2,d=(Math.floor(b/2)-Math.floor(a/2)+5)%5;
+ return [["比肩","劫財"],["食神","傷官"],["偏財","正財"],["七殺","正官"],["偏印","正印"]][d][same?0:1];
+}
+function natalSvg(doc,cls,width,height,label){
+ return svgElement(doc,"svg",{viewBox:"0 0 "+width+" "+height,class:cls,role:"img","aria-label":label,width:"100%",style:"display:block;width:100%;max-width:360px;height:auto;margin:8px auto;break-inside:avoid"});
+}
+function natalText(doc,svg,x,y,value,size=12,extra={}){
+ svg.appendChild(svgElement(doc,"text",{x,y,"text-anchor":"middle","font-size":size,fill:"#29241e",...extra},value));
+}
+function natalRect(doc,svg,x,y,width,height,fill="#fffdf7",extra={}){
+ svg.appendChild(svgElement(doc,"rect",{x,y,width,height,fill,stroke:"#8b7c67","stroke-width":0.8,...extra}));
+}
+export function baziNatalChart(doc,facts,locale="zh-TW"){
+ const f=facts||{},zh=/^zh(?:-|$)/i.test(locale);
+ const p=typeof f.fourPillars==="string"?f.fourPillars.trim().split(/\s+/):[f.yearPillar,f.monthPillar,f.dayPillar,f.timePillar];
+ if(p.length!==4||p.some(x=>typeof x!=="string"||x.length!==2||!chartStems.includes(x[0])||!chartBranches.includes(x[1])))return null;
+ const day=p[2][0];
+ if(f.dayMaster&&f.dayMaster!==day)return null;
+ const rows=zh?["十神","天干","地支","藏干","藏干十神"]:["Ten gods","Stem","Branch","Hidden","Hidden gods"];
+ const headings=zh?["年柱","月柱","日柱","時柱"]:["Year","Month","Day","Hour"];
+ const names={比肩:"Peer",劫財:"Rob wealth",食神:"Eating god",傷官:"Hurting off.",偏財:"Indirect W.",正財:"Direct W.",七殺:"Seven kills",正官:"Direct off.",偏印:"Indirect R.",正印:"Direct R."};
+ const god=g=>zh?g:names[g]||g;
+ const svg=natalSvg(doc,"book-bazi-natal",360,221,zh?"本命八字四柱命盤":"BaZi natal four-pillar chart");
+ const ys=[0,28,57,98,139,169,221];
+ for(let row=0;row<ys.length-1;row++){
+  natalRect(doc,svg,0,ys[row],64,ys[row+1]-ys[row],"#eee7d8");
+  natalText(doc,svg,32,(ys[row]+ys[row+1])/2+4,row===0?(zh?"四柱":"Pillars"):rows[row-1],zh?12:10);
+ }
+ p.forEach((pillar,i)=>{
+  const x=64+i*74,c=x+37,hidden=[...chartHidden[chartBranches.indexOf(pillar[1])]];
+  for(let row=0;row<ys.length-1;row++)natalRect(doc,svg,x,ys[row],74,ys[row+1]-ys[row],i===2?"#f2ead8":"#fffdf7");
+  natalText(doc,svg,c,18,headings[i],13,{"font-weight":700});
+  natalText(doc,svg,c,46,i===2?(zh?"日主":"Day master"):god(natalTenGod(day,pillar[0])),zh?12:10);
+  natalText(doc,svg,c,84,pillar[0],25,{"font-weight":700});
+  natalText(doc,svg,c,125,pillar[1],25,{"font-weight":700});
+  natalText(doc,svg,c,158,hidden.join(" "),14);
+  hidden.forEach((stem,j)=>natalText(doc,svg,c,182+j*15,god(natalTenGod(day,stem)),zh?11:9));
+ });
+ return svg;
+}
+// South Indian D1: Pisces at top-left, fixed signs clockwise, Lagna moves.
+const rasiSlots=[[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0]];
+const rasiSigns=Object.keys(signs);
+const rasiSignIndex=value=>rasiSigns.findIndex(en=>value===en||value===signs[en]||value===en+" "+signs[en]);
+export function vedicNatalChart(doc,facts,locale="zh-TW"){
+ const f=facts||{},zh=/^zh(?:-|$)/i.test(locale);
+ if(!Array.isArray(f.houses)||f.houses.length!==12||!Array.isArray(f.planets)||!f.planets.length)return null;
+ const houses=f.houses.map(h=>({house:Number(h?.house),sign:rasiSignIndex(h?.sign)}));
+ const lagna=houses.find(h=>h.house===1)?.sign;
+ if(!Number.isInteger(lagna)||lagna<0||new Set(houses.map(h=>h.house)).size!==12||houses.some(h=>!Number.isInteger(h.house)||h.house<1||h.house>12||h.sign!==(lagna+h.house-1)%12))return null;
+ if(f.lagnaSign&&rasiSignIndex(f.lagnaSign)!==lagna)return null;
+ if(f.planets.some(p=>!planetShort[p?.name]||!houses.some(h=>h.house===Number(p.house)&&h.sign===rasiSignIndex(p.sign)))||new Set(f.planets.map(p=>p.name)).size!==f.planets.length)return null;
+ const abbr={Sun:"Su",Moon:"Mo",Mercury:"Me",Venus:"Ve",Mars:"Ma",Jupiter:"Ju",Saturn:"Sa",Rahu:"Ra",Ketu:"Ke"};
+ const svg=natalSvg(doc,"book-vedic-natal",360,360,zh?"南印度式 D1 本命盤":"South Indian D1 natal chart");
+ natalRect(doc,svg,90,90,180,180,"#eee7d8");
+ natalText(doc,svg,180,169,zh?"本命盤 D1":"Rāśi D1",22,{"font-weight":700});
+ natalText(doc,svg,180,193,zh?"南印度式":"South Indian",13);
+ rasiSlots.forEach(([col,row],sign)=>{
+  const x=col*90,y=row*90,c=x+45,h=houses.find(h=>h.sign===sign);
+  const occupied=f.planets.filter(p=>Number(p.house)===h.house);
+  natalRect(doc,svg,x,y,90,90,sign===lagna?"#f2ead8":"#fffdf7",{"data-sign":rasiSigns[sign],"data-house":h.house});
+  natalText(doc,svg,c,y+15,(zh?signs[rasiSigns[sign]]:rasiSigns[sign])+" · "+h.house,11);
+  if(sign===lagna)natalText(doc,svg,c,y+29,zh?"上升 Asc":"Asc (Lagna)",11,{"font-weight":700});
+  // Three rows of up to three short planet names fit even in a crowded sign.
+  for(let j=0;j<occupied.length;j+=3){
+   natalText(doc,svg,c,y+44+Math.floor(j/3)*15,occupied.slice(j,j+3).map(p=>(zh?planetShort[p.name]:abbr[p.name])+(p.retrograde===true?"℞":"")).join(" "),zh?13:11);
+  }
+ });
+ return svg;
+}
+export function traditionalNatalChart(doc,mode,facts,locale="zh-TW"){
+ return mode==="bazi"?baziNatalChart(doc,facts,locale):mode==="vedic"?vedicNatalChart(doc,facts,locale):null;
+}
 function polar(radius,angle){
  const rad=angle*Math.PI/180;return [150+radius*Math.cos(rad),150+radius*Math.sin(rad)].map(v=>v.toFixed(3));
 }
@@ -57,7 +137,9 @@ export function houseWheel(doc,positions,active=0){
 export function vedicPlanetChart(doc,facts){
  if(!Array.isArray(facts?.planets)||!facts.planets.length)return null;
  const panel=element(doc,"figure","book-visual book-planet-chart");
- panel.append(element(doc,"figcaption","book-visual-title","九曜與十二宮位"),houseWheel(doc,facts.planets));
+ panel.appendChild(element(doc,"figcaption","book-visual-title","九曜與十二宮位"));
+ const natal=vedicNatalChart(doc,facts);
+ if(natal)panel.appendChild(natal);
  const table=element(doc,"table","book-planet-table"),thead=element(doc,"thead",""),tr=element(doc,"tr","");
  ["行星","星座","宮位","逆行"].forEach(label=>tr.appendChild(element(doc,"th","",label)));
  thead.appendChild(tr);table.appendChild(thead);
@@ -156,6 +238,10 @@ export function chapterVisuals(doc,{mode,index,title,body,facts,lead="",group=""
  if(mode==="tarot"&&title==="生活面向象徵牌陣"){const spread=tarotSpread(doc,facts);if(spread)root.appendChild(spread)}
  if(mode==="vedic"&&title==="行星與宮位"){const chart=vedicPlanetChart(doc,facts);if(chart)root.appendChild(chart)}
  if(house>=1&&house<=12&&Array.isArray(facts?.planets))root.appendChild(houseWheel(doc,facts.planets,house));
+ if(mode==="bazi"&&title==="命盤總論"){
+  const natal=baziNatalChart(doc,facts);
+  if(natal)root.appendChild(natal);
+ }
  const overview=bookChapterOverview(doc,mode,title,facts);if(overview)root.appendChild(overview);
  return root;
 }
