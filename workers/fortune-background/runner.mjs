@@ -1,6 +1,6 @@
 import {advancePaidBook,PAID_BOOK_SKUS} from "../../server/koolo-paid-book.mjs";
 import {advanceLabReport} from "../../server/koolo-fortune-report-lab.mjs";
-import {fortuneBackgroundStart,LAB_BOOK28_PROGRESS_VERSIONS,PAID_BACKGROUND_VERSIONS,retryableLabFailure} from "../../server/koolo-fortune-background-config.mjs";
+import {fortuneBackgroundStart,LAB_BOOK28_PROGRESS_VERSIONS,PAID_BACKGROUND_VERSIONS,retryableLabFailure,FORTUNE_RECLAIM_SEC} from "../../server/koolo-fortune-background-config.mjs";
 export const DAILY_BOOK_LIMIT=50;
 export const taipeiDay=ms=>Math.floor((ms+28800000)/86400000);
 export const slotId=(day,slot)=>"fortune-book-"+day+"-"+slot;
@@ -15,7 +15,7 @@ export async function pendingBooks(db,start,now,limit=3,runId=""){
   "SELECT 'paid' AS kind,r.id,r.user_id,r.content_json,r.updated_at,o.paid_at AS queued_at FROM koolo_fortune_reports r JOIN koolo_billing_orders o ON o.id=r.order_id AND o.user_id=r.user_id WHERE r.status='generating' AND o.status='paid' AND o.provider='newebpay' AND o.product_kind='fortune_report' AND o.product_id IN ("+marks(PAID_BOOK_SKUS)+") AND r.version IN ("+marks(PAID_BACKGROUND_VERSIONS)+") AND MAX(r.updated_at,o.paid_at)>=? UNION ALL "+
   "SELECT 'lab' AS kind,id,user_id,content_json,updated_at,created_at AS queued_at FROM koolo_fortune_lab_reports WHERE status='generating' AND updated_at>=? AND CASE WHEN json_valid(content_json) THEN json_extract(content_json,'$.version') END IN ("+marks(LAB_BOOK28_PROGRESS_VERSIONS)+")) "+
   "WHERE CASE WHEN json_valid(content_json) THEN ("+eligible+(runId?" OR json_extract(content_json,'$.backgroundRun')=?":"")+") ELSE 0 END ORDER BY "+(runId?"CASE WHEN json_extract(content_json,'$.backgroundRun')=? THEN 0 ELSE 1 END,":"")+"queued_at,id LIMIT ?";
- const rows=await db.prepare(sql).bind(...PAID_BOOK_SKUS,...PAID_BACKGROUND_VERSIONS,start,start,...LAB_BOOK28_PROGRESS_VERSIONS,Math.floor(now/1000)-600,now,...(runId?[runId,runId]:[]),limit).all();
+ const rows=await db.prepare(sql).bind(...PAID_BOOK_SKUS,...PAID_BACKGROUND_VERSIONS,start,start,...LAB_BOOK28_PROGRESS_VERSIONS,Math.floor(now/1000)-FORTUNE_RECLAIM_SEC,now,...(runId?[runId,runId]:[]),limit).all();
  return rows.results||[];
 }
 export async function claimBook(db,start,now,runId){
@@ -30,7 +30,7 @@ export async function claimBook(db,start,now,runId){
   if(content.backgroundRun===runId)return job;
   const paid=row.kind==="paid",table=paid?"koolo_fortune_reports":"koolo_fortune_lab_reports";
   const updated=await db.prepare("UPDATE "+table+" SET content_json=?,updated_at=? WHERE id=? AND user_id=? AND status='generating' AND content_json=? AND "+eligible+(paid?" AND "+scope:""))
-   .bind(JSON.stringify({...content,backgroundRun:runId}),Math.floor(now/1000),row.id,row.user_id,row.content_json,Math.floor(now/1000)-600,now,...(paid?PAID_BOOK_SKUS:[])).run();
+   .bind(JSON.stringify({...content,backgroundRun:runId}),Math.floor(now/1000),row.id,row.user_id,row.content_json,Math.floor(now/1000)-FORTUNE_RECLAIM_SEC,now,...(paid?PAID_BOOK_SKUS:[])).run();
   if(Number(updated.meta?.changes)===1)return job;
  }
  return null;
