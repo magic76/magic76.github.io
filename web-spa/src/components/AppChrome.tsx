@@ -5,6 +5,7 @@ import { Link,NavLink,Outlet,useLocation } from "react-router-dom";
 import { Icon } from "./Icon";
 import {useHomeAmbientMotion} from "../lib/useHomeAmbientMotion";
 import {CrewFeatureMenu} from "./CrewFeatureMenu";
+import {isFortuneDomain} from "../lib/fortuneDomain";
 import {OptionalWidgetBoundary} from "./OptionalWidgetBoundary";
 const CrewInstallEntry=lazy(()=>import("./CrewInstallEntry").then(module=>({default:module.CrewInstallEntry})));
 import "./mobileNavigation.css";
@@ -45,14 +46,14 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  }},[product,t,i18n.resolvedLanguage,location.pathname]);
  return <>
   <a className="crew-skip-link" href="#crew-main-content" onClick={event=>{const main=document.getElementById("crew-main-content");if(main){event.preventDefault();main.focus();main.scrollIntoView({block:"start"})}}}>{t("quickWins.skipMain")}</a>
-  <header className="app-header"><div className="shell inner"><CrewFeatureMenu/><Link className="app-brand" to={product==="teacher"?"/teacher":"/"} aria-label={t("brand.homeLink",{name:"Koolo"+(productName?" "+productName:"")})} data-home-blink={homeMotion?"on":"off"} data-logo-tapped={logoTap>0?"true":"false"} onClick={event=>{if(homeLogo&&homeMotion){event.preventDefault();setLogoTap(count=>count+1)}}}><span className="koolo-wordmark-frame"><img className="app-wordmark" src="/brand/koolo-wordmark-koo-v2.svg" alt="" aria-hidden="true" width="160" height="48"/>{homeLogo&&<svg key={logoTap} className="koolo-home-blink" viewBox="0 0 160 48" focusable="false" aria-hidden="true"><g fill="#fcf9f9"><ellipse cx="55" cy="22.7" rx="4.8" ry="4"/><ellipse cx="81" cy="22.7" rx="4.8" ry="4"/></g><g fill="none" stroke="#153A35" strokeLinecap="round" strokeWidth="2.2"><path d="M51 23q4 3 8 0"/><path d="M77 23q4 3 8 0"/></g></svg>}</span><span className="app-title">{(headerContext||productName)&&<strong>{headerContext?.[0]||productName}</strong>}<small>{headerContext?.[1]||t("brand."+product)}</small></span></Link><div className="app-header-actions"><LanguageSwitcher/>{headerAction} </div></div></header>
+  <header className="app-header"><div className="shell inner">{!isFortuneDomain()&&<CrewFeatureMenu/>}<Link className="app-brand" to={isFortuneDomain()?"/fortune":product==="teacher"?"/teacher":"/"} aria-label={t("brand.homeLink",{name:"Koolo"+(productName?" "+productName:"")})} data-home-blink={homeMotion?"on":"off"} data-logo-tapped={logoTap>0?"true":"false"} onClick={event=>{if(homeLogo&&homeMotion){event.preventDefault();setLogoTap(count=>count+1)}}}><span className="koolo-wordmark-frame"><img className="app-wordmark" src="/brand/koolo-wordmark-koo-v2.svg" alt="" aria-hidden="true" width="160" height="48"/>{homeLogo&&<svg key={logoTap} className="koolo-home-blink" viewBox="0 0 160 48" focusable="false" aria-hidden="true"><g fill="#fcf9f9"><ellipse cx="55" cy="22.7" rx="4.8" ry="4"/><ellipse cx="81" cy="22.7" rx="4.8" ry="4"/></g><g fill="none" stroke="#153A35" strokeLinecap="round" strokeWidth="2.2"><path d="M51 23q4 3 8 0"/><path d="M77 23q4 3 8 0"/></g></svg>}</span><span className="app-title">{(headerContext||productName)&&<strong>{headerContext?.[0]||productName}</strong>}<small>{headerContext?.[1]||t("brand."+product)}</small></span></Link><div className="app-header-actions"><LanguageSwitcher/>{headerAction} </div></div></header>
   <main id="crew-main-content" tabIndex={-1} key={location.pathname} className="shell page page-enter" data-primary-route={/^\/(?:chat|learn|explore|me)?\/*$/.test(location.pathname)?"true":undefined}>{children||<Outlet/>}</main>
   <footer className="crew-contact-footer shell" aria-label={t("contact.region")}>
    <span>{t("contact.label")}</span>
    <a href="mailto:cs@koolo.app">cs@koolo.app</a>
     {location.pathname==="/"&&<Link to="/features">{i18n.resolvedLanguage==="zh-TW"?"功能介紹":"Explore features"}</Link>}
    <Link className="crew-contact-feedback" to={"/feedback?from="+encodeURIComponent(location.pathname)}>{t("contact.feedback")}</Link>
-   <OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallEntry/></Suspense></OptionalWidgetBoundary>
+   {!isFortuneDomain()&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallEntry/></Suspense></OptionalWidgetBoundary>}
   </footer>
  </>;
 }

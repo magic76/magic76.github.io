@@ -1,5 +1,5 @@
 // Read-only member order view. No charges or entitlement mutations.
-const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
+const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com","https://fortune.koolo.app"]);
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const STATES=new Set(["pending","paid","canceled","refunded","chargeback"]);
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});

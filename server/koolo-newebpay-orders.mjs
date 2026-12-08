@@ -61,7 +61,7 @@ export function localizedProductName(product,locale){
 
 // Caller resolves owner from a verified session and product from a server catalog.
 // For paid books, order, immutable report seed and checkout marker commit atomically.
-export async function createProductOrder({db,config,userId,id,product,bookFacts,timestamp=now(),env,locale}){
+export async function createProductOrder({db,config,userId,id,product,bookFacts,timestamp=now(),env,locale,checkoutOrigin=HOST}){
  if(!db||!config?.ready||!config.enabled||config.environment!=="production"||typeof userId!=="string"||!userId||!UUID.test(id||"")||!validProduct(product))
   return {status:"invalid"};
  try{
@@ -75,9 +75,10 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
   if(voicePack&&!matchesVoicePack(product,voicePack))return {status:"invalid"};
   if(paidBook&&(product.kind!=="fortune_report"||product.amountTwd!==(acceptance?10:99)||(!acceptance&&!publicBook)))
    return {status:"invalid"};
+  const returnOrigin=publicBook&&checkoutOrigin==="https://fortune.koolo.app"?checkoutOrigin:HOST;
   const fields=await buildMpgCheckout(config,{orderNo,amount:product.amountTwd,itemDesc:localizedProductName(product,locale),timestamp,locale,
-   notifyURL:HOST+(voiceAcceptance?"/api/voice/newebpay-notify":publicVoice?"/api/voice/public-newebpay-notify":"/api/fortune/newebpay/product-notify"),returnURL:HOST+(voiceAcceptance?"/api/voice/newebpay-return":publicVoice?"/api/voice/public-newebpay-return":"/api/fortune/newebpay/product-return"),
-   clientBackURL:HOST+(voiceAcceptance?"/api/voice/checkout":publicVoice?"/me/voice-credits":acceptance?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
+   notifyURL:HOST+(voiceAcceptance?"/api/voice/newebpay-notify":publicVoice?"/api/voice/public-newebpay-notify":"/api/fortune/newebpay/product-notify"),returnURL:returnOrigin+(voiceAcceptance?"/api/voice/newebpay-return":publicVoice?"/api/voice/public-newebpay-return":"/api/fortune/newebpay/product-return"),
+   clientBackURL:returnOrigin+(voiceAcceptance?"/api/voice/checkout":publicVoice?"/me/voice-credits":acceptance?"/api/fortune/newebpay/product-checkout":paidBook?"/fortune/purchases":"/me/orders")});
   if(paidBook){
    const book=preparePaidBook({db,orderId:id,userId,rawFacts:bookFacts,productId:product.id,timestamp,strictAcceptance:acceptance});
    if(!book)return {status:"invalid"};

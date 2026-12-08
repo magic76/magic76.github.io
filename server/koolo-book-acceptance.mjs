@@ -83,7 +83,8 @@ export async function bookAcceptanceNotify(context){
  return plain("Receipt not accepted",({invalid:422,not_found:404,conflict:409,unavailable:503})[result.status]||503);
 }
 export async function bookAcceptanceReturn({request,env}){
- if(request.method!=="POST"||new URL(request.url).origin!==HOST)return plain("Not found",404);
+ const origin=new URL(request.url).origin;
+ if(request.method!=="POST"||(origin!==HOST&&origin!=="https://fortune.koolo.app"))return plain("Not found",404);
  const fields=await paymentTestFormFields(request,40000);
  const id=productOrderId(fields?.MerchantOrderNo);
  const status=String(fields?.Status||"").toUpperCase();
