@@ -33,9 +33,14 @@ test("Story and Fortune show recovery actions for failure states",()=>{
  assert.equal(JSON.parse(read("i18n/locales/zh-TW/story.json")).shelf.retry,"重新讀取書架");
  assert.ok(read("story/CreatePage.tsx").includes('t("create.generateError")'));
  assert.ok(JSON.parse(read("i18n/locales/zh-TW/story.json")).create.generateError.includes("故事生成或儲存失敗"));
- assert.ok(read("fortune/ReadingPage.tsx").includes('t("reading.aiRetry")'));
- assert.equal(JSON.parse(read("i18n/locales/zh-TW/fortune.json")).reading.aiRetry,"重試 AI 解讀");
- assert.ok(read("fortune/ReadingPage.tsx").includes('aiStatus==="loading"'));
+ const reading=read("fortune/ReadingPage.tsx"),purchases=read("fortune/PurchasedReportsPage.tsx");
+ assert.match(reading,/\{loadError&&<div className="spa-error" role="alert">\{loadError\}<button className="btn secondary" onClick=\{\(\)=>window.location.reload\(\)\}>\{t\("reading.retry"\)\}/);
+ assert.equal(JSON.parse(read("i18n/locales/zh-TW/fortune.json")).reading.retry,"重新載入");
+ assert.match(reading,/<PaidBookEntry mode=\{reading!\.mode\} result=\{reading!\.result\} key=\{reading!\.id\}\/>/);
+ assert.match(purchases,/result.status==="failed"\?copy\("暫時未完成，已保存進度，可再繼續。","Progress saved. Resume to retry."\)/);
+ assert.match(purchases,/\{status==="loading"&&<AccountListLoading/);
+ assert.match(purchases,/\{\(status==="unavailable"\|\|status==="error"\)&&<section className="panel section fortune-purchases-message" role="alert"><p>.*?<\/p>\{retry\}<\/section>/);
+ assert.match(purchases,/const retry=<button className="btn secondary" type="button" onClick=\{\(\)=>\{setStatus\("loading"\);setRevision\(n=>n\+1\)\}\}/);
  // Fortune landing is now entirely local; remote engine failures must not
  // block the page or require an extra retry before showing saved reports.
  assert.ok(!read("fortune/HomePage.tsx").includes("readFortuneHistoryPreviews"));

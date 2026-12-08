@@ -63,7 +63,9 @@ test("public reader doesn't present owner's GitHub or social editor utilities",(
  assert.doesNotMatch(article,/與 GitHub 進度核對|Crew Lab SI 文章草稿|檢查公開 Commits|socialDraft|getRepoPulse/);
  assert.doesNotMatch(landing,/優先度 \{item\.score\}|GitHub Actions 手動執行/);
  assert.match(article,/參考資料/);
- assert.match(landing,/每日 AI 研究/);
+ assert.match(landing,/AI 研究歷史存檔/);
+ assert.match(landing,/本專區已停止更新/);
+ assert.match(landing,/<Link className="btn primary" to="\/news">每日新聞學英文/);
 });
 
 

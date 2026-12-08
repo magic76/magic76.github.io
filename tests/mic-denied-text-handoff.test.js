@@ -19,7 +19,10 @@ const locales=['zh-TW','en','de','es','fr','id','ja','ko','pt-BR','th','vi'];
 function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredVoice=false,responseMetered=false){
  const actions=[],events=[],messages=[];
  const fallback=withFallback?{href:'/friend/live?id=zoe&post=short01&quote=daily&chat=text',name:'Zoe'}:undefined;
- const beginSource=starter.slice(starter.indexOf('async function begin(){'),starter.indexOf('\n return <div className="notice guest-live-entry"'));
+ const start=starter.indexOf('async function begin(){');
+ const end=starter.indexOf('\n }\n // Only the dedicated paid-enabled call entry',start);
+ assert.ok(start>=0&&end>start,'extract the complete begin function, before paid-entry effects and JSX');
+ const beginSource=starter.slice(start,end+3);
  const body=stripTypeScriptTypes(beginSource,{mode:'strip'});
  let allowed=false;
  const microphone=errorName==='missing'?undefined:async()=>{
@@ -31,7 +34,7 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredV
   navigator:{mediaDevices:microphone?{getUserMedia:microphone}:undefined},
   busy:{current:false},phase:'ready',challenge:'unused-challenge',micUnavailable:false,role:'friend',friendMemory:false,learningFeedback:false,active:{current:true},
   ...retryApi.rules,
-  signinRequired:false,memberSignedIn:false,meteredVoice,meteredAdmin:false,teacherVisual:undefined,teacherAuxiliary:false,textFallback:fallback,
+  paidStart:false,paidSeconds:0,signinRequired:false,memberSignedIn:false,meteredVoice,meteredAdmin:false,teacherVisual:undefined,teacherAuxiliary:false,textFallback:fallback,
   ensureLive:async()=>{},invalidateGuestTrialConfig:()=>actions.push(['invalidate']),trackUsageEvent:(name)=>events.push(name),
   offerGuestChallengeToken:token=>actions.push(['offer',token]),
   navigate:(href,options)=>actions.push(['navigate',href,options]),
@@ -202,7 +205,7 @@ test('voice verification bounds stalled scripts, exposes a retry without refetch
  assert.ok(starter.indexOf('script.addEventListener("load",render)')<starter.indexOf('document.head.appendChild(script)'));
  assert.match(starter,/cancelled=true;clearWait\(\)/);
  assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
- assert.match(starter,/\[siteKey,phase,verificationAttempt\]/);
+ assert.match(starter,/\[siteKey,phase,verificationAttempt,paidStart\]/);
  assert.match(starter,/disabled=\{!challenge\}/);
 });
 

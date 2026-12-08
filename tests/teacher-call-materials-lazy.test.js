@@ -12,7 +12,7 @@ test("teacher conversation waits for course and grammar modules only on explicit
  assert.match(loader,/courseApi\?\.courseLesson\(lessonId\|\|""\)\?\?null/);
  assert.match(loader,/import\("\.\/courseCatalog"\)/);
  assert.match(loader,/import\("\.\/grammarExplanation"\)/);
- assert.match(page,/const materials=useTeacherCallMaterials\(\);return <TopicCourseGate lesson=\{materials.course\}><TeacherLiveSession \{\.\.\.materials\}\/>/);
+ assert.match(page,/const materials=useTeacherCallMaterials\(\);return <TopicCourseGate lesson=\{materials.course\}><TeacherNativeCourseGate lesson=\{materials.course\}>\{hint=><TeacherLiveSession \{\.\.\.materials\} nativeHint=\{hint\}\/>\}<\/TeacherNativeCourseGate><\/TopicCourseGate>/);
  assert.match(read("TopicCourseGate.tsx"),/lesson\?\.specialty&&target!=="英文"/);
  assert.match(read("TeacherTextCourseChat.tsx"),/course\?use\(loadTeacherCourse\(\)\):null/);
  assert.match(page,/saveVoicePracticeProgress\(course.id,saved.turns\)/);

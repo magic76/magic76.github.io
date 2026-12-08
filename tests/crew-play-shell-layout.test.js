@@ -49,5 +49,5 @@ test("narrow-screen voice dock collapses but keeps status and controls on screen
  assert.match(game("CrewPlayGamePage.tsx"),/<GameVoiceDock className="crew-play-voice"/);
  assert.match(game("MiniGameFrame.tsx"),/<GameVoiceDock className="crew-mini-voice"/);
  assert.match(game("FriendGomokuPage.tsx"),/<GameVoiceDock className="friend-gomoku-voice-dock"/);
- assert.match(game("FriendGomokuPage.tsx"),/<Link to="\/games" className="friend-gomoku-back"/);
+ assert.match(game("FriendGomokuPage.tsx"),/<Link to="\/games\?mode=friend" className="friend-gomoku-back"/);
 });

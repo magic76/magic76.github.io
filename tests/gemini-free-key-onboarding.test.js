@@ -39,8 +39,8 @@ test("Teacher, Story, Fortune and Live share one key setup notice without duplic
   assert.ok(read("web-spa/src/"+file).includes("GeminiSetupNotice"),file+" should use the shared notice");
  }
  const fortune=read("web-spa/src/fortune/ReadingPage.tsx");
- assert.ok(fortune.includes('"/fortune/reading?history="+encodeURIComponent(reading!.id)'),"return to existing saved reading");
- assert.ok(fortune.includes('t("reading.aiCtaGenerate")')&&fortune.includes("setShowAiSetup(true)"),"allow AI interpretation after returning");
+ assert.ok(fortune.includes('"/fortune/reading?history="+encodeURIComponent(reading.id)'),"return to current reading");
+ assert.ok(fortune.includes('t("reading.askTeacherSetup")')&&fortune.includes('setShowAiSetup("voice")'),"allow AI interpretation after returning");
 });
 
 test("both UI locales describe free key application without claiming unlimited free usage",()=>{

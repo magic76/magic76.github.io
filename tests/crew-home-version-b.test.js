@@ -60,6 +60,6 @@ test("B: all eleven locales translate the new promise and first-gesture copy",()
    assert.ok(typeof world[key]==="string"&&world[key].trim(),locale+":"+key);
   for(const mode of ["learn","fortune","play"])
    assert.ok(world.modes[mode].cta.trim(),locale+":"+mode);
-  assert.match(world.chatTrial,/\S/);assert.doesNotMatch(world.chatTrial,/5/);assert.match(world.teacherTrial,/5/);
+  assert.match(world.chatTrial,/\S/);assert.doesNotMatch(world.chatTrial,/5/);assert.match(world.teacherTrial,({"zh-TW":/免費/,en:/free/i,de:/kostenlos/i,es:/gratis/i,fr:/gratuit/i,id:/gratis/i,ja:/無料/,ko:/무료/,"pt-BR":/grátis/i,th:/ฟรี/,vi:/miễn phí/i})[locale],locale);assert.doesNotMatch(world.teacherTrial,/\d/,locale);
  }
 });

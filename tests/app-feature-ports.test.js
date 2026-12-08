@@ -449,7 +449,8 @@ test("Teacher Web mirrors app learning deck reports and reading library",()=>{
  assert.ok(reports.includes("帶走的表達"));
  assert.ok(library.includes("classic_aesop_north_wind"));
  assert.ok(library.includes("classic_twain_river"));
- assert.ok(pronunciation.includes("CLASSIC_READING_LIBRARY"));
+ assert.match(pronunciation,/import \{readingPassages\} from "\.\/readingPassages"/);
+ assert.match(fs.readFileSync(path.join(root,"web-spa/src/teacher/readingPassages.ts"),"utf8"),/export const readingPassages=\[\.\.\.quick,\.\.\.CLASSIC_READING_LIBRARY\]/);
 });
 
 test("Fortune Web mirrors app profile presets birth-place search and year highlights",()=>{

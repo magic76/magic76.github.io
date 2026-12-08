@@ -59,7 +59,7 @@ test("Exhausted Live entry hides the offer and uses no retry for consumed grants
  const render=starter.slice(starter.indexOf('return <div className="notice guest-live-entry"'));
  assert.match(starter,/resolveGuestVoiceAccess\(config,account,true\)/);
  assert.ok(starter.indexOf('access.phase==="exhausted"')<starter.indexOf('setSiteKey(config.siteKey)'));
- assert.match(starter,/data.code==="ALREADY_USED"\)setPhase\("exhausted"\)/);
+ assert.match(starter,/data.code==="ALREADY_USED"\)\{if\(paidSeconds>0\)\{setChallenge\(""\);invalidateGuestTrialConfig\(\);setPhase\("checking"\);setQuotaRefresh\(count=>count\+1\)\}else setPhase\("exhausted"\)\}/);
  assert.match(starter,/data.code==="DAILY_LIMIT"\)setPhase\("full"\)/);
  assert.doesNotMatch(starter,/data.code==="ALREADY_USED"\|\|data.code==="DAILY_LIMIT"/);
  assert.match(starter,/!Number\.isInteger\(data\.seconds\)\|\|data\.seconds<1\|\|data\.seconds>300/);
@@ -68,7 +68,7 @@ test("Exhausted Live entry hides the offer and uses no retry for consumed grants
  assert.match(render,/\(phase==="exhausted"\|\|phase==="full"\)&&<>\s*<GuestVoiceLimitNotice/);
  assert.match(notice,/phase==="full"\?<p role="status">\{t\("guestTrial.limit"\)\}<\/p>/);
  assert.match(notice,/guestTrial.usedUpTitle/);
- assert.deepEqual([...notice.matchAll(/\bto="([^"]+)"/g)].map(m=>m[1]),["/account","/games?mode=friend","/teacher/vocabulary","/fortune"]);
+ assert.deepEqual([...notice.matchAll(/\bto="([^"]+)"/g)].map(m=>m[1]),["/account","/me/voice-credits","/games?mode=friend","/teacher/vocabulary","/fortune"]);
  assert.match(render,/phase==="error"&&<button/);
  assert.doesNotMatch(render,/textFallback|onTextGrant|friendLive.useText/);
  const retry=render.match(/\(phase==="unavailable"\|\|\(phase==="ready"&&verificationFailed&&!challenge\)\)&&<button className="btn secondary" type="button" onClick=\{\(\)=>\{([\s\S]*?)\}\}>\{t\("guestTrial.retry"\)\}/);
@@ -93,7 +93,7 @@ test("Finish is honest across expired, early-ended and interrupted states",()=>{
  assert.match(finish,/useLocation\(\)/);
  assert.match(finish,/new URLSearchParams\(location.search\).get\("id"\)/);
  assert.match(finish,/failed\?t\("guestTrial.interrupted"\):expired\?t\("guestTrial.completeTitle",\{name:displayName\}\):t\("guestTrial.ended"\)/);
- assert.deepEqual([...finish.matchAll(/\bto="([^"]+)"/g)].map(m=>m[1]),["/games?mode=friend","/teacher/vocabulary","/fortune"]);
+ assert.deepEqual([...finish.matchAll(/\bto="([^"]+)"/g)].map(m=>m[1]),["/me/voice-credits","/games?mode=friend","/teacher/vocabulary","/fortune"]);
  assert.doesNotMatch(finish,/#settings-gemini/);
  const zh=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/common.json"));
  assert.match(zh.guestTrial.completeBody,/不用通話/);
@@ -108,8 +108,9 @@ test("Teacher and game hubs defer Key onboarding; 11 locales keep new text",()=>
  assert.ok(practice.indexOf('<GeminiSetupNotice compactLabel={t("practice.advancedKey")}/>')<practice.indexOf('<GuideHub hideGeminiKey/>'));
  assert.doesNotMatch(practice,/<GeminiSetupNotice\/>/);
  const play=read("web-spa/src/games/CrewPlayHubPage.tsx");
- assert.match(play,/zh:"免費直接玩",en:"Play free now"/);
- assert.match(play,/打字練習 · 可開 AI 猜詞/);
+ assert.match(play,/gameRequiresVoice\(game.id\)\?t\("playHub.voiceRequired"\)/);
+ assert.match(play,/t\("playHub.offlineOptional"\)/);
+ assert.match(play,/game.id==="taboo"\?\(t\("playHub.discovery.typingTag"\)\)/);
  assert.doesNotMatch(play,/crew-play-access-note|Gemini Key/);
  for(const lang of ["zh-TW","en","de","es","fr","id","ja","ko","pt-BR","th","vi"]){
   const home=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/home.json`));

@@ -8,8 +8,8 @@ const home=read("web-spa/src/pages/HomePage.tsx");
 const rail=read("web-spa/src/pages/HomeModeRail.tsx");
 const css=read("web-spa/src/pages/homeLayout2.css");
 
-test("Desktop Layout 2 stays fixed while mobile restores the six-slide carousel",()=>{
- assert.match(mobile,/const SLIDES=\["learn","pronunciation","zoe","friends","game","fortune"\]/);
+test("Desktop Layout 2 stays fixed while mobile restores the five-slide carousel",()=>{
+ assert.match(mobile,/const SLIDES=\["learn","pronunciation","zoe","friends","fortune"\]/);
  assert.match(mobile,/const CAROUSEL_INTERVAL_MS=5000/);
  assert.match(mobile,/className="cmh-carousel"/);
  assert.match(mobile,/className="cmh-carousel-dots"/);
@@ -46,7 +46,7 @@ test("Desktop modes and deep links stay intact; mobile slide actions use origina
  assert.match(desktop,/const link=readHomeDeepLink\(window.location.search\)/);
  for(const name of ["shortsPhotoQuestions","shortsChatUrl","HOME_FRIEND_NAMES","shorts_hook_click","shorts_chat_click"])
   assert.ok(desktop.includes(name),name);
- for(const path of ["/friend/live?id=noah&from=home","/chat","/games","/learn","/learn"])
+ for(const path of ["/friend/live?id=noah&from=home","/chat","/learn","/fortune/reading?mode=bazi"])
   assert.ok(mobile.includes(path),path);
  assert.match(mobile,/onTouchStart=\{touchBegin\} onTouchEnd=\{touchFinish\}/);
  assert.match(mobile,/onKeyDown=\{event=>/);
@@ -93,7 +93,10 @@ test("Last friend resumes in the Zoe mobile slide and desktop without removing t
 test("Daily thought replaces topics, six focused cards, Shorts and SEO remain",()=>{
  assert.match(mobile,/<DailyTopicCards variant="mobile"\/>/);
  assert.match(home,/<DailyTopicCards variant="desktop"\/>/);
- assert.equal((mobile.match(/\{id:"/g)||[]).length,6);
+ const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
+ assert.deepEqual([...shortcuts.matchAll(/\{id:"([^"]+)"/g)].map(m=>m[1]),["friends","teacher","games","fortune","shorts","scenarios"]);
+ assert.match(shortcuts,/\{id:"games",[^}]*to:"\/games"/);
+ assert.match(mobile,/HOME_SHORTCUTS as APPS/);
  assert.match(mobile,/className="cmh-app-grid">\{APPS.map/);
  assert.match(mobile,/HomeShortsPreview maxPosts=\{6\} sharedFeed=\{shortsFeed\}/);
  assert.match(home,/<HomeShortsPreview sharedFeed=\{shortsFeed\} sharedStatus=\{shortsStatus\}\/>/);

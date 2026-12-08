@@ -49,7 +49,7 @@ A random browser UUID is pseudonymous, not a distinct real human. Browsers can c
 
 Browser respects Global Privacy Control and Do Not Track. Settings includes opt-out and deletes usage identifiers. URL /settings?crewDev=1 reveals a persistent Developer Test Mode checkbox. Enable it BEFORE testing to exclude subsequent analytics. It is intentionally not shown to ordinary users. Preview sites, GitHub Pages, localhost, and known automated tools do not send events.
 
-Cloudflare Web Analytics stays installed and continues handling visits/referrals. The Usage Dashboard displays first-party effective interactions, period-deduplicated voice browser counts, segmented trends, feature diagnostics and separate entry/session metrics. Historical Timeline events may remain in stored data; the former Timeline routes now redirect. Android Firebase Analytics is NOT combined with this Web dashboard, because Android and Web do not share identity or collection backends.
+Cloudflare Web Analytics stays installed and continues handling visits/referrals. The Usage Dashboard displays first-party effective interactions, period-deduplicated voice browser counts, segmented trends, feature diagnostics and separate entry/session metrics. Historical Timeline and Town events may remain in stored data and exports; the former routes now redirect. Since #1319, neither feature contributes to current effective interactions. The client suppresses new Timeline and Town emissions while keeping historical event names compatible. Android Firebase Analytics is NOT combined with this Web dashboard, because Android and Web do not share identity or collection backends.
 
 ## Voice-first overview
 

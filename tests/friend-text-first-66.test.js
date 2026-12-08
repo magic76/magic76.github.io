@@ -11,7 +11,7 @@ const css=read(root+"live/liveComposer.css");
 test("legacy chat=text links cannot select a separate text session",()=>{
  assert.doesNotMatch(page,/textFirst|textEntry|onTextGrant|voiceParams|friend-text-first-stage/);
  assert.match(page,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
- assert.match(starter,/phase==="ready"&&<><div ref=\{host\}/);
+ assert.match(starter,/phase==="ready"&&<>\{!paidStart&&<><div ref=\{host\}/);
  assert.match(starter,/<button ref=\{startButton\}[^>]*disabled=\{!challenge\}/);
  assert.doesNotMatch(starter,/textEntry|onTextGrant|begin\(true\)/);
 });

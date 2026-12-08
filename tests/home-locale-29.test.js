@@ -15,7 +15,8 @@ const flattened=(obj,prefix="",out={})=>{
 };
 test("#29: homepage carousel, labels and all eight app entries have translated keys",()=>{
  const source=flattened(JSON.parse(read("web-spa/src/i18n/locales/en/home.json")).showcase29);
- assert.equal(Object.keys(source).length,54);
+ assert.equal(Object.keys(source).length,57);
+ for(const key of ["slidePronunciation","pronunciationDesc","pronunciationStart"])assert.ok(source[key],key);
  const allowed=["slideZoe","badgeFriend","badgeFriends","badgeLearn","badgePlay","desktop.learnBadge"];
  for(const locale of locales){
   const text=flattened(JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json")).showcase29);

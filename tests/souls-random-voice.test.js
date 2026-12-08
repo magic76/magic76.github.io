@@ -62,7 +62,8 @@ test("new Soul voice is picked once on photo selection and saved independently o
  assert.match(create,/voice:draftVoice/);
  const session=src("web-spa/src/live/useLiveSession.ts");
  assert.match(chat,/voice:normalizeLiveVoice\(soul\.voice\)/);
- assert.match(session,/voice:configRef\.current\.voice/);
+ assert.match(session,/const selectedVoice=voiceRoleKey\?await resolveCharacterVoice\([^\n]+\):configRef\.current\.voice;/);
+ assert.match(session,/openingPrompt:continuation\?"":sessionContext\.openingPrompt,voice:selectedVoice/);
 });
 
 test("existing Souls only reroll after an explicit click and persist via original IndexedDB",()=>{

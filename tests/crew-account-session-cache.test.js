@@ -49,7 +49,9 @@ test("all five discovery consumers use shared GET, never cache credential POSTs"
   assert.match(code,/fetchAccountSession\(\)/);assert.doesNotMatch(code,/fetch\("\/api\/auth\/session"/);
  }
  for(const name of ["live/GuestLiveStarter.tsx","labs/GuestDiscussionStarter.tsx","live/guestTextQuota.ts"]){
-  assert.match(fs.readFileSync(path.join(base,name),"utf8"),/fetch\("\/api\/auth\/guest-ticket"/);
+  const code=fs.readFileSync(path.join(base,name),"utf8");
+  const request=name==="live/guestTextQuota.ts"?/fetch\("\/api\/auth\/guest-ticket",\{\s*method:"POST",credentials:"same-origin",cache:"no-store"/:/fetch\(meteredAdmin\?"\/api\/voice\/metered":"\/api\/auth\/guest-ticket",\{\s*method:"POST",credentials:"same-origin",cache:"no-store"/;
+  assert.match(code,request,name);
  }
 });
 test("guest text quota updates invalidate shared account display cache outside the large panel",()=>{

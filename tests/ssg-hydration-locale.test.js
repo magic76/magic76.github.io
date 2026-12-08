@@ -7,13 +7,15 @@ test("first browser render resolves the same locale and catalog scope as SSG",()
  const client=read("web-spa/src/i18n/index.ts");
  const ssg=read("web-spa/src/ssg-entry.tsx");
  const entry=read("web-spa/src/main.tsx");
- assert.match(ssg,/await loadUiLocale\(locale,path==="\/"\);\s*await i18n.changeLanguage\(locale\)/);
+ assert.match(ssg,/await loadUiLocale\(locale,usesSharedBaseCatalogs\(path\)\);\s*await i18n\.changeLanguage\(locale\)/);
+ assert.match(client,/return usesSharedBaseCatalogs\(path\)/);
  assert.match(client,/localeResourcesReady=loadUiLocale\(activeLocale,initialHomeRoute\(\)\)\.then\(async\(\)=>\{\s*await i18n.changeLanguage\(activeLocale\)/);
  assert.match(entry,/localeResourcesReady\.then\(\(\)=>\{[\s\S]*?hydrateRoot\(root,app\)/);
  assert.match(client,/homeOnly\?homeNamespaces:namespaceNames/);
  assert.doesNotMatch(client,/^import .* from "\.\/locales\/(?:en|ja)\//m);
  const locales=JSON.parse(read("config/ui-locales.json")).locales;
- assert.equal(locales.length,11);
+ assert.equal(locales.length,12);
+ assert.ok(locales.some(locale=>locale.code==="zh-CN"));
  const published=JSON.parse(read("config/seo-international.json")).pages;
  assert.ok(published.some(page=>page.locale==="ja"&&page.path==="/"));
  for(const route of ["/en/","/ja/","/en/fortune/"]){
