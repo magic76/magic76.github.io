@@ -213,18 +213,15 @@ async function freeQuotaReport(env:Context["env"]){
  const db=env.CREW_AUTH_DB;
  if(!db)return respond({error:"Auth D1 unavailable"},503);
  try{
-  const policy=await db.prepare("SELECT enabled,text_cap,voice_cap,updated_at FROM crew_free_quota_policy WHERE id=1").first<{enabled:number;text_cap:number;voice_cap:number;updated_at:number}>();
+  const policy=await db.prepare("SELECT enabled,voice_cap,updated_at FROM crew_free_quota_policy WHERE id=1").first<{enabled:number;voice_cap:number;updated_at:number}>();
   if(!policy)return respond({error:"Quota migration required"},503);
   const day=taipeiReportDay();
-  const dayStart=Math.floor((Date.now()+8*3600000)/86400000)*86400-8*3600;
-  const [voice,text,guestVoice,memberVoice]=await Promise.all([
+  const [voice,usage]=await Promise.all([
    db.prepare("SELECT used FROM crew_guest_voice_daily WHERE day=?").bind(day).first<{used:number}>(),
-   db.prepare("SELECT used FROM crew_guest_text_daily WHERE day=?").bind(day).first<{used:number}>(),
-   db.prepare("SELECT COALESCE(SUM(used),0) AS used FROM crew_guest_voice_usage WHERE day=?").bind(day).first<{used:number}>(),
-   db.prepare("SELECT COALESCE(SUM(used),0) AS used FROM crew_guest_usage WHERE updated_at>=? AND updated_at<?").bind(dayStart,dayStart+86400).first<{used:number}>()
+   db.prepare("SELECT COALESCE(SUM(CASE WHEN visitor_hash LIKE 'metered:guest:%' THEN free_used_seconds ELSE 0 END),0) AS guest_seconds, COALESCE(SUM(CASE WHEN visitor_hash LIKE 'metered:member:%' THEN free_used_seconds ELSE 0 END),0) AS member_seconds FROM crew_guest_voice_usage WHERE day=?").bind(day).first<{guest_seconds:number;member_seconds:number}>()
   ]);
-  return respond({day,enabled:policy.enabled===1,textCap:policy.text_cap,voiceCap:policy.voice_cap,updatedAt:policy.updated_at,
-   voiceUsed:Number(voice?.used??0),textUsed:Number(text?.used??0),guestVoiceUsed:Number(guestVoice?.used??0),memberVoiceUsed:Number(memberVoice?.used??0)});
+  return respond({day,enabled:policy.enabled===1,voiceCap:policy.voice_cap,updatedAt:policy.updated_at,
+   voiceUsed:Number(voice?.used??0),guestVoiceSeconds:Number(usage?.guest_seconds??0),memberVoiceSeconds:Number(usage?.member_seconds??0)});
  }catch{return respond({error:"Quota migration or DB unavailable"},503)}
 }
 async function updateFreeQuota(request:Request,env:Context["env"]){
@@ -236,9 +233,9 @@ async function updateFreeQuota(request:Request,env:Context["env"]){
  try{
   const raw=await request.text();if(raw.length>512)return respond({error:"Too large"},413);
   let input;try{input=JSON.parse(raw)}catch{return respond({error:"Invalid JSON"},400)}
-  if(!input||typeof input.enabled!=="boolean"||!Number.isInteger(input.textCap)||input.textCap<1||input.textCap>10000||!Number.isInteger(input.voiceCap)||input.voiceCap<1||input.voiceCap>1000)
+  if(!input||typeof input.enabled!=="boolean"||!Number.isInteger(input.voiceCap)||input.voiceCap<1||input.voiceCap>1000)
    return respond({error:"Invalid quota limits"},400);
-  const changed=await db.prepare("UPDATE crew_free_quota_policy SET enabled=?,text_cap=?,voice_cap=?,updated_at=? WHERE id=1").bind(input.enabled?1:0,input.textCap,input.voiceCap,Date.now()).run();
+  const changed=await db.prepare("UPDATE crew_free_quota_policy SET enabled=?,voice_cap=?,updated_at=? WHERE id=1").bind(input.enabled?1:0,input.voiceCap,Date.now()).run();
   if(changed.meta?.changes!==1)return respond({error:"Quota migration required"},503);
   return freeQuotaReport(env);
  }catch{return respond({error:"Quota update failed"},503)}
