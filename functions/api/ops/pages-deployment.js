@@ -1,5 +1,4 @@
-// Cloudflare Notifications -> fixed owner Telegram destination.
-// Requires shared secret verification via cf-webhook-auth against CF_PAGES_WEBHOOK_SECRET.
+// Cloudflare Notifications -> fixed owner Telegram destination. Public event intake; no source authentication.
 const PROJECT = "4463b8ef-5ea3-45db-9320-044e9d924e47";
 const PROJECT_NAME = "magic76-github-io";
 const EVENTS = {
@@ -7,23 +6,8 @@ const EVENTS = {
   EVENT_DEPLOYMENT_FAILED: "❌ Koolo｜正式站部署失敗",
 };
 const response = (status) => new Response(null, {status, headers: {"Cache-Control": "no-store"}});
-async function equalSecret(actual, expected) {
-  if (typeof actual !== "string" || !actual || typeof expected !== "string" || !expected) return false;
-  const enc = new TextEncoder();
-  const [a, b] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(actual)),
-    crypto.subtle.digest("SHA-256", enc.encode(expected)),
-  ]);
-  const x = new Uint8Array(a), y = new Uint8Array(b);
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  return diff === 0;
-}
 export async function onRequest({request, env}) {
   if (request.method !== "POST") return response(405);
-  const secret = env?.CF_PAGES_WEBHOOK_SECRET;
-  if (typeof secret !== "string" || secret.length < 16) return response(503);
-  if (!(await equalSecret(request.headers.get("cf-webhook-auth") || "", secret))) return response(401);
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) return response(415);
   if (Number(request.headers.get("content-length") || 0) > 32768) return response(413);
   let body;
