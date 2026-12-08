@@ -15,7 +15,7 @@ const now=Date.parse("2026-12-07T02:00:00Z");
 function setup(){
  const sql=new DatabaseSync(":memory:");
  sql.exec("CREATE TABLE crew_guest_usage(user_id TEXT PRIMARY KEY,used INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL);CREATE TABLE crew_guest_ticket_claims(nonce TEXT PRIMARY KEY,user_id TEXT NOT NULL,claimed_at INTEGER NOT NULL)");
- for(const name of ["0012_free_daily_quotas.sql","0093_runtime_schema.sql","0097_free_voice_seconds.sql"])sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
+ for(const name of ["0012_free_daily_quotas.sql","0093_runtime_schema.sql","0097_free_voice_seconds.sql","0099_admin_free_voice_seconds.sql"])sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
  const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},async run(){return this.execute()},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const results=statements.map(s=>s.execute());sql.exec("COMMIT");return results}catch(e){sql.exec("ROLLBACK");throw e}}};
  const env={CREW_AUTH_DB:db,CREW_GUEST_TICKET_SECRET:"test signing value only for offline unit tests",GUEST_TURNSTILE_SECRET:"test-fingerprint",GUEST_TRIAL_ENABLED:"1",GUEST_DAILY_QUOTAS_V2:"1",GUEST_TRIAL_RATE_LIMITER:{limit:async()=>({success:true})}};
  const request=new Request(origin+"/api/guest/token",{headers:{Origin:origin,"cf-connecting-ip":"203.0.113.1","user-agent":"Test Browser"}});
