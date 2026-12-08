@@ -405,13 +405,15 @@ test("extended reading uses natural height and unclipped screen flow at 390px",(
 test("sample visuals derive only from existing chart positions and render tarot cards and 12 houses",()=>{
  const make=()=>({className:"",textContent:"",children:[],setAttribute(k,v){this[k]=v},appendChild(e){this.children.push(e)},append(...e){this.children.push(...e)}});
  const doc={createElement:make,createElementNS:make};
- const visual=new Function(readFortuneLabDependencies()+";return {demoBookFacts,chapterVisuals,houseWheel,tarotSpread,vedicPlanetChart,monthProgress,localizeVedic}")();
+ const visual=new Function(readFortuneLabDependencies()+";return {demoBookFacts,chapterVisuals,houseWheel,tarotSpread,vedicPlanetChart,monthProgress,localizeVedic,baziNatalChart,vedicNatalChart,natalTenGod}")();
  const f=visual.demoBookFacts("tarot"),v=visual.demoBookFacts("vedic");
  const spread=visual.tarotSpread(doc,f);
  assert.equal(spread.children[1].children.length,3);
  assert.deepEqual(spread.children[1].children.map(c=>c.children[2].textContent),["7","2","5"]);
  assert.equal(visual.tarotSpread(doc,null),null);
  const chart=visual.vedicPlanetChart(doc,v);
+ assert.equal(chart.children[1].class,"book-vedic-natal");
+ assert.equal(chart.children[1].children.filter(el=>el["data-sign"]).length,12);
  assert.equal(chart.children[2].children[1].children.length,9);
  assert.ok(chart.children[2].children[1].children.every(row=>row.children[3].textContent==="未提供"));
  assert.equal(visual.houseWheel(doc,v.planets,12).children.filter(el=>el.fill==="#b89b61").length,1);
