@@ -253,7 +253,7 @@ export function useLiveSession(config:Config){
   let restoreMute=Boolean(continuation?.muted),limitClosing=false,confirmedSettlement=false,settledBalance:unknown;
   const continuePaid=Boolean(grant?.paidContinuation&&isMeteredVoiceToken(grant.token)&&!textOnly&&!geminiKey());
   let memoryConfig=configRef.current;
-  const timingRole=textOnly?null:memoryConfig.pageKey==="teacher"?"teacher":memoryConfig.pageKey==="teacher_pronunciation"?"reading":null;
+  const timingRole=textOnly?null:memoryConfig.pageKey==="teacher_pronunciation"?"reading":memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher-board"||memoryConfig.pageKey==="teacher_textbook"?"teacher":memoryConfig.pageKey.startsWith("friend-")?"friend":null;
   const clock=()=>{try{return timingRole?performance.now():undefined}catch{return undefined}};
   const startAt=clock();
   let connectingAt:number|undefined,readyAt:number|undefined;
@@ -380,7 +380,9 @@ export function useLiveSession(config:Config){
    if(!isActive())return;
    const levelSetting=useTeacherStore.getState();
    const voiceRoleKey=interpreterSession&&memoryConfig.interpreterVoiceRoleId?"friend:"+memoryConfig.interpreterVoiceRoleId:teacherVoiceSession&&memoryConfig.promptRoleId?(memoryConfig.pageKey.startsWith("friend-")?"friend:":"teacher:")+memoryConfig.promptRoleId:"";
+    const voiceAt=clock();
    const selectedVoice=voiceRoleKey?await resolveCharacterVoice(voiceRoleKey,configRef.current.voice,translationTargetLanguage?"gemini-4-live-translate":interpreterSession&&!grant?"gemini-4-live":grant?.model??adminModel??levelSetting.liveModel):configRef.current.voice;
+    timing("character-voice",voiceAt);
    if(!isActive())return;
    const speakingLevel=effectiveSpeakingLevel(
     configRef.current.language||levelSetting.targetLanguage,
@@ -686,7 +688,9 @@ export function useLiveSession(config:Config){
      void closeSession(session,"guest-limit").then(()=>finish(item,attempt,finishedConfig,true));
     },ms);
    }
+   const mediaAt=clock();
    await session.start();
+   if(isActive())timing("media-and-connect",mediaAt);
    if(!isActive()||!session.running)return;
    if(session.ready)markReady();
    if(grant&&session.ready){recordGuestConnect();recordGuestVoiceStage("ready")}

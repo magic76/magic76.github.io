@@ -10,6 +10,12 @@ export function isGuestVoiceVerificationExpired(status:number,body:{code?:string
   ||(status===400&&body.error==="Verification required");
 }
 
+/** Prepare runtime beside microphone permission; capture early failures
+ * immediately so they cannot reject unhandled during the permission prompt. */
+export function prepareGuestRuntime<T>(load:()=>Promise<T>):Promise<{ok:true;value:T}|{ok:false;error:unknown}>{
+ return Promise.resolve().then(load).then(value=>({ok:true as const,value}),error=>({ok:false as const,error}));
+}
+
 /** Bound startup waits; getUserMedia itself cannot be aborted on every browser. */
 export function guestStartDeadline<T>(pending:Promise<T>,ms:number,stage:string,onLateValue?:(value:T)=>void,onTimeout?:()=>void):Promise<T>{
  return new Promise((resolve,reject)=>{
