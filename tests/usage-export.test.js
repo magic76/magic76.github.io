@@ -244,7 +244,8 @@ test("admin view navigation preserves legacy anchors, period and export state, a
  const end=pageSource.indexOf("export function UsageDashboardPage",start);
  assert.ok(start>=0&&end>start);
  const {views,usageView}=new Function(stripTypeScriptTypes(pageSource.slice(start,end),{mode:"strip"})+"\nreturn {views,usageView};")();
- assert.deepEqual(views.map(([id])=>id),["overview","voice","features","paid","manage"]);
+ assert.deepEqual(views.map(([id])=>id),["overview","voice","features","paid","manage","voice-credits"]);
+ assert.equal(usageView("#voice-credits"),"voice-credits");
  for(const [id] of views)assert.equal(usageView("#"+id),id);
  for(const [anchor,view] of Object.entries({"":"overview","unknown":"overview","usage-retention":"overview","legacy-voice-depth":"manage","usage-chat":"manage","free-quota":"manage","usage-learning":"features","usage-ranking":"features","usage-journey":"features","souls-usage":"features","fortune-usage":"paid","guest-trial-stats":"voice"}))assert.equal(usageView("#"+anchor),view,anchor);
  assert.match(pageSource,/<nav className="usage-admin-nav" aria-label="後台分頁">\{views\.map/);
@@ -257,6 +258,8 @@ test("admin view navigation preserves legacy anchors, period and export state, a
  assert.match(pageSource,/\{view==="voice"&&<>\s*<section[^>]*aria-label="語音使用深度"/);
  assert.match(pageSource,/\{view==="features"&&<>\s*<section[^>]*id="usage-ranking"/);
  assert.match(pageSource,/\{view==="manage"&&<>\s*<FreeQuotaPanel\/>/);
+ assert.match(pageSource,/\{view==="voice-credits"&&<VoiceCreditAdminPanel\/>\}/);
+ assert.equal((pageSource.match(/<VoiceCreditAdminPanel\b/g)||[]).length,1);
  assert.match(pageSource,/\{view==="manage"&&<>\s*<details id="legacy-voice-depth"/);
  assert.match(pageSource,/<details className="usage-export-menu"><summary>匯出<\/summary><UsageExportControls/);
  const rank=pageSource.slice(pageSource.indexOf('id="usage-ranking"'),pageSource.indexOf('aria-label="每週有效學習瀏覽器"'));
