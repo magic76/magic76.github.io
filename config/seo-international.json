@@ -101,7 +101,7 @@
       "locale": "zh-CN",
       "path": "/features",
       "title": "Koolo｜AI 实时语音英语口语练习",
-      "description": "用浏览器与 AI 老师、AI 朋友实时语音对话，加入双角色英语讨论。免费资格与额度以体验页为准。",
+      "description": "专为 I 人打造，与 AI 老师、AI 朋友实时语音对话，自在练英语口语，还能加入双角色英语讨论。免费资格与额度以体验页为准。",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -109,7 +109,7 @@
       "locale": "ja",
       "path": "/features",
       "title": "Koolo｜リアルタイムAI音声で英会話練習",
-      "description": "ブラウザでAI講師やAIの友だちとリアルタイム英会話。2人のAIとの英語討論にも参加できます。無料利用の条件と残り時間は練習画面でご確認ください。",
+      "description": "内向的な人にも寄り添うAI英会話。ブラウザでAI講師やAIの友だちとリアルタイムで話し、2人のAIとの英語討論にも参加。無料利用の条件と残り時間は練習画面でご確認ください。",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -117,7 +117,7 @@
       "locale": "ko",
       "path": "/features",
       "title": "Koolo｜실시간 AI 음성 영어 회화 연습",
-      "description": "브라우저에서 AI 선생님, AI 친구와 실시간 영어 회화를 연습하고 두 AI의 토론에도 참여하세요. 무료 이용 자격과 잔여 시간은 연습 화면에서 확인하세요.",
+      "description": "내향적인 사람도 편하게 영어를 연습할 수 있도록 설계된 AI 음성 서비스. AI 선생님과 친구, 두 AI의 토론을 체험하세요. 무료 이용 자격과 잔여 시간은 연습 화면에서 확인하세요.",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -125,7 +125,7 @@
       "locale": "vi",
       "path": "/features",
       "title": "Koolo – Luyện nói tiếng Anh với AI qua giọng nói trực tiếp",
-      "description": "Luyện nói tiếng Anh với giáo viên và bạn bè AI theo thời gian thực trên trình duyệt, tham gia tranh luận giữa hai AI. Xem điều kiện miễn phí và thời lượng tại trang luyện tập.",
+      "description": "Luyện nói tiếng Anh dành cho người hướng nội với giáo viên và bạn bè AI theo thời gian thực, tham gia tranh luận giữa hai AI. Xem điều kiện miễn phí và thời lượng tại trang luyện tập.",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -133,7 +133,7 @@
       "locale": "th",
       "path": "/features",
       "title": "Koolo – ฝึกพูดภาษาอังกฤษกับ AI แบบเรียลไทม์",
-      "description": "ฝึกพูดภาษาอังกฤษกับครูและเพื่อน AI ผ่านเสียงแบบเรียลไทม์บนเบราว์เซอร์ ร่วมอภิปรายกับ AI สองตัวได้ ตรวจสอบสิทธิ์ฟรีและเวลาคงเหลือที่หน้าฝึก",
+      "description": "ฝึกพูดภาษาอังกฤษสำหรับคนเก็บตัวกับครูและเพื่อน AI ผ่านเสียงแบบเรียลไทม์ ร่วมอภิปรายกับ AI สองตัวได้ ตรวจสอบสิทธิ์ฟรีและเวลาคงเหลือที่หน้าฝึก",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -141,7 +141,7 @@
       "locale": "id",
       "path": "/features",
       "title": "Koolo – Latihan Bicara Bahasa Inggris dengan Suara AI Real-Time",
-      "description": "Berlatih bahasa Inggris dengan tutor dan teman AI melalui suara real-time di browser, serta ikut debat dua karakter AI. Cek kelayakan gratis dan sisa waktu di halaman latihan.",
+      "description": "Latihan bahasa Inggris untuk introvert dengan tutor dan teman AI melalui suara real-time, serta debat dua karakter AI. Cek kelayakan gratis dan sisa waktu di halaman latihan.",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -149,7 +149,7 @@
       "locale": "es",
       "path": "/features",
       "title": "Koolo – Practica inglés oral con voz IA en tiempo real",
-      "description": "Practica inglés con tutores y amigos de IA por voz en tiempo real desde tu navegador y participa en debates entre dos personajes. Consulta las condiciones de uso gratuito y el tiempo disponible en la página de práctica.",
+      "description": "Practica inglés a tu ritmo con tutores y amigos de IA por voz en tiempo real, pensado para personas introvertidas. Participa en debates entre dos personajes. Consulta las condiciones de uso gratuito y el tiempo disponible en la página de práctica.",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -157,7 +157,7 @@
       "locale": "pt-BR",
       "path": "/features",
       "title": "Koolo – Pratique inglês falado com IA por voz em tempo real",
-      "description": "Pratique inglês com professores e amigos de IA por voz em tempo real no navegador e participe de debates entre dois personagens. Confira os requisitos e o tempo gratuito na página de prática.",
+      "description": "Pratique inglês no seu ritmo com professores e amigos de IA por voz em tempo real, pensado para pessoas introvertidas. Participe de debates entre dois personagens. Confira os requisitos e o tempo gratuito na página de prática.",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -165,7 +165,7 @@
       "locale": "fr",
       "path": "/features",
       "title": "Koolo – Pratique de l’anglais oral avec une IA vocale en temps réel",
-      "description": "Pratiquez l’anglais avec des professeurs et amis IA à la voix dans votre navigateur, et participez à des débats entre deux personnages. Vérifiez les conditions d’accès gratuit et le temps restant sur la page de pratique.",
+      "description": "Pratiquez l’anglais à votre rythme avec des professeurs et amis IA à la voix en temps réel, une expérience pensée pour les personnes introverties. Participez à des débats entre deux personnages. Vérifiez les conditions d’accès gratuit et le temps restant sur la page de pratique.",
       "lastmod": "2026-12-08",
       "reviewed": true
     },
@@ -173,7 +173,7 @@
       "locale": "de",
       "path": "/features",
       "title": "Koolo – Englisch sprechen üben mit KI-Stimme in Echtzeit",
-      "description": "Übe Englisch mit KI-Lehrern und KI-Freunden per Stimme in Echtzeit im Browser und beteilige dich an Debatten zwischen zwei KI-Charakteren. Prüfe die Bedingungen für die kostenlose Nutzung und die Restzeit auf der Übungsseite.",
+      "description": "Englisch in deinem Tempo mit KI-Lehrern und KI-Freunden per Stimme in Echtzeit üben, auch für Introvertierte. Beteilige dich an Debatten zwischen zwei KI-Charakteren. Prüfe die Bedingungen für die kostenlose Nutzung und die Restzeit auf der Übungsseite.",
       "lastmod": "2026-12-08",
       "reviewed": true
     }
