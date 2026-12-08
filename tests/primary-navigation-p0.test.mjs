@@ -39,7 +39,9 @@ test("save-data and slow networks do not warm",async t=>{
  for(const connection of [{saveData:true,effectiveType:"4g",downlink:10},{saveData:false,effectiveType:"2g",downlink:10},{saveData:false,effectiveType:"slow-2g",downlink:10},{saveData:false,effectiveType:"3g",downlink:10},{saveData:false,effectiveType:"4g",downlink:1.6},{saveData:false,effectiveType:"4g",downlink:4.9},{saveData:false,effectiveType:"4g",downlink:undefined},{saveData:false,effectiveType:undefined,downlink:undefined}]){
   Object.assign(navigator.connection,connection);
   const m=await fresh();
-  m.schedulePrimaryRouteWarmup(()=>{throw Error("must not load")});assert.equal(b.idle.size,0);
+  m.schedulePrimaryRouteWarmup(()=>{throw Error("must not load")});
+  assert.equal(b.frames.length,0,"slow or unknown connection must not queue a frame");
+  assert.equal(b.idle.size,0);
  }
 });
 test("measures only matching primary tab clicks and next-frame estimate",async t=>{
