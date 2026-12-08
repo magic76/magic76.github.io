@@ -102,7 +102,8 @@ test("canonical cross-platform contract asserts provenance boundaries",()=>{
  const page=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
  const live=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
  assert.match(page,/const resolveSessionContext=\(\)=>\{\s*const openingRecall=friendVoiceOpeningRecall\(friend.id,language\);\s*const system=buildFriendSystem/);
- assert.match(page,/\.\.\.resolveSessionContext\(\),resolveSessionContext,languageDirective/);
+ assert.match(page,/system:"",openingPrompt:"",resolveSessionContext,languageDirective/);
+ assert.doesNotMatch(page,/\.\.\.resolveSessionContext\(\)/);
  assert.match(live,/const sessionContext=configRef.current.resolveSessionContext\?\.\(\)\|\|configRef.current;\s*const session=new window.CrewLive.Session/);
  assert.match(live,/system:sessionContext.system/);
  assert.match(live,/openingPrompt:continuation\?"":sessionContext\.openingPrompt/);
