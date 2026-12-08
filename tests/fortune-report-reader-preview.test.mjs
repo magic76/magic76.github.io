@@ -455,17 +455,27 @@ test("purchased reader initializes and navigates all three modes without a lab p
    assert.equal(node("pageCounter").textContent,"1 / 28");
    assert.equal(node("prevPage").disabled,true);assert.equal(node("nextPage").disabled,false);
    assert.equal(node("meta").textContent,missingChartFacts?"這份舊命書未保存完整圖表資料，正文仍可閱讀。":"");
+   const sheets=node("bookPages").children;
+   const turning=()=>sheets.flatMap((sheet,i)=>/page-turn-(next|prev)/.test(sheet.className)?[[i,sheet.className.match(/page-turn-(next|prev)/)[1]]]:[]);
+   assert.deepEqual(turning(),[],"initial render has no turn animation");
    reader.readerStep(1);assert.equal(node("pageCounter").textContent,"2 / 28");
+   assert.deepEqual(turning(),[[1,"next"]]);
+   reader.readerStep(1);assert.deepEqual(turning(),[[2,"next"]],"rapid turns only animate incoming sheets");
+   reader.readerStep(-1);assert.deepEqual(turning(),[[1,"prev"]]);
    node("previewPageJump").value="27";reader.jumpExtendedPage();assert.equal(node("pageCounter").textContent,"28 / 28");
    assert.equal(node("nextPage").disabled,true);assert.equal(node("prevPage").disabled,false);
+   assert.deepEqual(turning(),[],"direct jumps do not animate");
    reader.readerStep(-1);assert.equal(node("pageCounter").textContent,"27 / 28");
    const toc=node("bookPages").children[1].children.find(el=>el.className==="book-contents book-contents-links");
    toc.children[0].children[0].listeners.click();
    assert.equal(node("pageCounter").textContent,"3 / 28");
    desktop=true;reader.readerResize();
    assert.equal(node("pageCounter").textContent,"2–3 / 28");
+   assert.deepEqual(turning(),[],"resize does not animate");
    reader.readerStep(1);assert.equal(node("pageCounter").textContent,"4–5 / 28");
+   assert.deepEqual(turning(),[[3,"next"],[4,"next"]]);
    reader.readerStep(-1);assert.equal(node("pageCounter").textContent,"2–3 / 28");
+   assert.deepEqual(turning(),[[1,"prev"],[2,"prev"]]);
    assert.deepEqual(scrollCalls,[],"page turns, TOC and chapter jumps must not scroll the document");
   }
  }
