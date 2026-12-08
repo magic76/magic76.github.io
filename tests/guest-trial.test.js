@@ -894,3 +894,24 @@ test("guest teacher visual completion is opt-in without enabling history or arbi
  assert.match(hook,/if\(!guestMode\)finishedConfig\.onSessionFinished/);
  assert.match(hook,/memoryConfig\.teacherVisual\.fallbackPolicy/);
 });
+
+test("Worker upload previews do not inherit production data bindings or accept preview-host requests",async()=>{
+ const config=fs.readFileSync(path.join(root,"workers/guest-trial/wrangler.toml"),"utf8");
+ const preview=config.slice(config.indexOf("[previews.vars]"));
+ assert.ok(config.includes("[previews.vars]"));
+ assert.match(preview,/^GUEST_TRIAL_ENABLED = "0"$/m);
+ assert.match(preview,/^GUEST_DAILY_QUOTAS_V2 = "0"$/m);
+ assert.match(preview,/^CREW_VIDEO_TTS_ENABLED = "0"$/m);
+ // Until a separately approved staging backend exists, no Preview data bindings.
+ assert.deepEqual(preview.match(/^\s*\[{1,2}[^\n]+\]{1,2}\s*$/gm)?.map(line=>line.trim()),["[previews.vars]"]);
+ assert.doesNotMatch(preview,/^\s*(?:database_id|id|binding|routes|crons|GEMINI_GUEST_API_KEYS?|TURNSTILE_SECRET_KEY|GUEST_TURNSTILE_SECRET)\s*=/m);
+ const {createGuestTrialWorker}=await import("../workers/guest-trial/worker.mjs");
+ const worker=createGuestTrialWorker();
+ const isolated=new Proxy({}, {get(){throw Error("Preview host must not access runtime bindings")}});
+ for(const [endpoint,method] of [["token","GET"],["token","POST"],["text","POST"],["discussion","POST"],["voice-relay","GET"],["metered","GET"]]){
+  const response=await worker.fetch(new Request("https://branch-crew-guest-trial.example.workers.dev/api/guest/"+endpoint,{method,headers:{origin:"https://koolo.app"}}),isolated,{});
+  assert.equal(response.status,404,endpoint+" "+method);
+ }
+ const tts=await worker.fetch(new Request("https://branch-crew-guest-trial.example.workers.dev/api/video/tts/result?id=test"),isolated,{});
+ assert.equal(tts.status,404);
+});
