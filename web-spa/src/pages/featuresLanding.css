@@ -25,6 +25,7 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad h1,.koolo-ad h2,.koolo-ad p,.koolo-ad-button,.koolo-ad-textlink{overflow-wrap:anywhere}
 .koolo-ad:lang(th) h1,.koolo-ad:lang(th) h2{letter-spacing:normal;line-height:1.25}
 .koolo-ad-intro{font-size:clamp(18px,2vw,23px);max-width:31em;color:#dbe9e2!important}
+.koolo-ad-introvert{display:block;color:var(--accent);font-weight:800;margin-bottom:10px}
 .koolo-ad-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:32px}
 .koolo-ad-textlink{font-weight:750;display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .koolo-ad-textlink:hover{text-decoration:underline}

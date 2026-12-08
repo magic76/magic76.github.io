@@ -102,6 +102,7 @@ test("marketing translations cover every supported locale with complete copy and
   assert.deepEqual(Object.keys(copy).sort(),[...baseKeys,"title","description"].sort(),locale+" complete marketing copy");
   assert.ok(Object.values(copy).every(value=>typeof value==="string"&&value.trim()),locale+" nonempty copy");
   assert.equal(copy.example,"Could you recommend a local restaurant?");
+  assert.ok(copy.introvert&&copy.introvert!=="Designed with introverts in mind",locale+" localized introvert message");
   assert.notEqual(copy.hero2,"Practice speaking English.",locale+" localized headline");
   const entry=published.find(item=>item.locale===locale);
   assert.equal(entry.title,copy.title);
@@ -122,4 +123,13 @@ test("marketing translations cover every supported locale with complete copy and
  assert.match(en.description,/two-character AI voice discussion/);
  assert.match(page,/多 AI 即時語音討論/);
  assert.match(page,/Real-time multi-AI voice discussions/);
+ });
+
+ test("marketing hero keeps the real-time voice headline and renders the introvert positioning",()=>{
+  const page=require("node:fs").readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
+  assert.match(page,/hero1:"即時語音 AI，",hero2:"陪你練英文口說。"/);
+  assert.match(page,/hero1:"Real-time AI voice.",hero2:"Practice speaking English."/);
+  assert.match(page,/introvert:"專為 I 人打造的 AI 語音學習體驗"/);
+  assert.match(page,/introvert:"Designed with introverts in mind"/);
+  assert.match(page,/<strong className="koolo-ad-introvert">\{x.introvert\}<\/strong>\{x.intro\}/);
  });

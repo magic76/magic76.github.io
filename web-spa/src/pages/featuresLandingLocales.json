@@ -3,7 +3,7 @@
     "kicker": "KOOLO · 实时语音 AI 服务",
     "hero1": "实时语音 AI，",
     "hero2": "陪你练英语口语。",
-    "intro": "想练英语口语，却不敢开口？与 AI 老师实时对话，不必打字，说错也可以继续练习。",
+    "intro": "怕说错、怕尴尬、不知道怎么接话？与 AI 老师实时语音对话，不必打字，也不用面对陌生人，按自己的节奏练习英语。",
     "start": "立即免费体验",
     "more": "认识 Koolo",
     "note": "直接用浏览器体验：按页面提示完成安全验证、允许使用麦克风；免费资格与额度以体验页为准，必要时登录。",
@@ -40,14 +40,15 @@
     "nav": "产品介绍",
     "skip": "跳至主要内容",
     "title": "Koolo｜AI 实时语音英语口语练习",
-    "description": "用浏览器与 AI 老师、AI 朋友实时语音对话，加入双角色英语讨论。免费资格与额度以体验页为准。",
-    "example": "Could you recommend a local restaurant?"
+    "description": "专为 I 人打造，与 AI 老师、AI 朋友实时语音对话，自在练英语口语，还能加入双角色英语讨论。免费资格与额度以体验页为准。",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "专为 I 人打造的 AI 语音学习体验"
   },
   "ja": {
     "kicker": "KOOLO · リアルタイムAI音声サービス",
     "hero1": "リアルタイムAI音声で、",
     "hero2": "英会話をもっと身近に。",
-    "intro": "英語を話したいけれど、緊張してしまう？ AI講師とリアルタイムで会話。文字入力は不要。間違えても、そのまま練習を続けられます。",
+    "intro": "間違えるのが怖い、気まずい沈黙が苦手、次に何を話せばいいか分からない？ AI講師とリアルタイムで音声会話。文字入力も初対面の人との会話も不要で、自分のペースで英語を練習できます。",
     "start": "無料で体験",
     "more": "Kooloについて",
     "note": "ブラウザで体験できます。画面の案内に従ってセキュリティ確認を行い、マイクを許可してください。無料利用の条件・残り時間は練習画面でご確認ください。必要に応じてログインしてください。",
@@ -84,14 +85,15 @@
     "nav": "サービス紹介",
     "skip": "メインコンテンツへ",
     "title": "Koolo｜リアルタイムAI音声で英会話練習",
-    "description": "ブラウザでAI講師やAIの友だちとリアルタイム英会話。2人のAIとの英語討論にも参加できます。無料利用の条件と残り時間は練習画面でご確認ください。",
-    "example": "Could you recommend a local restaurant?"
+    "description": "内向的な人にも寄り添うAI英会話。ブラウザでAI講師やAIの友だちとリアルタイムで話し、2人のAIとの英語討論にも参加。無料利用の条件と残り時間は練習画面でご確認ください。",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "内向的な人にも寄り添うAI英会話"
   },
   "ko": {
     "kicker": "KOOLO · 실시간 AI 음성 서비스",
     "hero1": "실시간 AI 음성으로,",
     "hero2": "영어 말하기를 연습하세요.",
-    "intro": "영어로 말하고 싶지만 시작하기가 어렵나요? AI 선생님과 실시간으로 대화하세요. 타이핑 없이, 실수해도 계속 연습할 수 있어요.",
+    "intro": "실수할까 봐 걱정되거나 어색한 순간에 무슨 말을 할지 모르겠나요? AI 선생님과 실시간으로 음성 대화하세요. 타이핑이나 낯선 사람과의 대화 없이 자신의 속도로 영어를 연습할 수 있어요.",
     "start": "무료 체험하기",
     "more": "Koolo 알아보기",
     "note": "브라우저에서 체험하세요. 화면 안내에 따라 보안 확인을 완료하고 마이크 사용을 허용하세요. 무료 이용 자격과 잔여 시간은 연습 화면에서 확인하며, 필요한 경우 로그인하세요.",
@@ -128,14 +130,15 @@
     "nav": "서비스 소개",
     "skip": "본문으로 건너뛰기",
     "title": "Koolo｜실시간 AI 음성 영어 회화 연습",
-    "description": "브라우저에서 AI 선생님, AI 친구와 실시간 영어 회화를 연습하고 두 AI의 토론에도 참여하세요. 무료 이용 자격과 잔여 시간은 연습 화면에서 확인하세요.",
-    "example": "Could you recommend a local restaurant?"
+    "description": "내향적인 사람도 편하게 영어를 연습할 수 있도록 설계된 AI 음성 서비스. AI 선생님과 친구, 두 AI의 토론을 체험하세요. 무료 이용 자격과 잔여 시간은 연습 화면에서 확인하세요.",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "내향적인 사람을 위한 AI 영어 회화"
   },
   "vi": {
     "kicker": "KOOLO · DỊCH VỤ GIỌNG NÓI AI THỜI GIAN THỰC",
     "hero1": "Trò chuyện với AI trực tiếp,",
     "hero2": "luyện nói tiếng Anh.",
-    "intro": "Muốn nói tiếng Anh nhưng còn ngại bắt đầu? Trò chuyện bằng giọng nói với giáo viên AI theo thời gian thực, không cần gõ chữ. Dù mắc lỗi, bạn vẫn có thể tiếp tục luyện tập.",
+    "intro": "Sợ nói sai, ngại ngùng hay không biết nói gì tiếp theo? Trò chuyện bằng giọng nói với giáo viên AI theo thời gian thực, không cần gõ chữ hay đối thoại với người lạ. Luyện tiếng Anh theo nhịp độ của bạn.",
     "start": "Dùng thử miễn phí",
     "more": "Khám phá Koolo",
     "note": "Trải nghiệm trên trình duyệt: làm theo hướng dẫn xác minh bảo mật và cho phép dùng micrô. Kiểm tra điều kiện miễn phí và thời lượng còn lại trên trang luyện tập; đăng nhập nếu cần.",
@@ -172,14 +175,15 @@
     "nav": "Giới thiệu sản phẩm",
     "skip": "Chuyển đến nội dung chính",
     "title": "Koolo – Luyện nói tiếng Anh với AI qua giọng nói trực tiếp",
-    "description": "Luyện nói tiếng Anh với giáo viên và bạn bè AI theo thời gian thực trên trình duyệt, tham gia tranh luận giữa hai AI. Xem điều kiện miễn phí và thời lượng tại trang luyện tập.",
-    "example": "Could you recommend a local restaurant?"
+    "description": "Luyện nói tiếng Anh dành cho người hướng nội với giáo viên và bạn bè AI theo thời gian thực, tham gia tranh luận giữa hai AI. Xem điều kiện miễn phí và thời lượng tại trang luyện tập.",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "Thiết kế dành cho người hướng nội"
   },
   "th": {
     "kicker": "KOOLO · บริการเสียง AI แบบเรียลไทม์",
     "hero1": "พูดคุยกับ AI แบบเรียลไทม์",
     "hero2": "ฝึกพูดภาษาอังกฤษได้เลย",
-    "intro": "อยากพูดภาษาอังกฤษแต่ยังไม่กล้าเริ่มใช่ไหม? คุยกับครู AI แบบเรียลไทม์โดยไม่ต้องพิมพ์ พูดผิดก็ฝึกต่อได้",
+    "intro": "กลัวพูดผิด รู้สึกเกร็ง หรือไม่รู้จะพูดอะไรต่อใช่ไหม? คุยด้วยเสียงกับครู AI แบบเรียลไทม์โดยไม่ต้องพิมพ์หรือคุยกับคนแปลกหน้า ฝึกภาษาอังกฤษตามจังหวะของตัวเอง",
     "start": "ทดลองใช้ฟรี",
     "more": "รู้จัก Koolo",
     "note": "ใช้งานผ่านเบราว์เซอร์ ทำตามขั้นตอนยืนยันความปลอดภัยและอนุญาตให้ใช้ไมโครโฟน ตรวจสอบสิทธิ์ใช้งานฟรีและเวลาคงเหลือที่หน้าฝึก และเข้าสู่ระบบหากจำเป็น",
@@ -216,14 +220,15 @@
     "nav": "แนะนำบริการ",
     "skip": "ข้ามไปยังเนื้อหาหลัก",
     "title": "Koolo – ฝึกพูดภาษาอังกฤษกับ AI แบบเรียลไทม์",
-    "description": "ฝึกพูดภาษาอังกฤษกับครูและเพื่อน AI ผ่านเสียงแบบเรียลไทม์บนเบราว์เซอร์ ร่วมอภิปรายกับ AI สองตัวได้ ตรวจสอบสิทธิ์ฟรีและเวลาคงเหลือที่หน้าฝึก",
-    "example": "Could you recommend a local restaurant?"
+    "description": "ฝึกพูดภาษาอังกฤษสำหรับคนเก็บตัวกับครูและเพื่อน AI ผ่านเสียงแบบเรียลไทม์ ร่วมอภิปรายกับ AI สองตัวได้ ตรวจสอบสิทธิ์ฟรีและเวลาคงเหลือที่หน้าฝึก",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "ออกแบบโดยคำนึงถึงคนเก็บตัว"
   },
   "id": {
     "kicker": "KOOLO · LAYANAN SUARA AI REAL-TIME",
     "hero1": "Suara AI real-time,",
     "hero2": "latihan bicara bahasa Inggris.",
-    "intro": "Ingin berbicara bahasa Inggris tetapi gugup untuk memulai? Ngobrol langsung dengan tutor AI tanpa mengetik. Kalau salah, kamu tetap bisa berlatih.",
+    "intro": "Takut salah, merasa canggung, atau bingung harus bicara apa selanjutnya? Ngobrol dengan tutor AI lewat suara real-time, tanpa mengetik atau berbicara dengan orang asing. Berlatih bahasa Inggris sesuai ritmemu sendiri.",
     "start": "Coba gratis",
     "more": "Kenali Koolo",
     "note": "Gunakan browser: ikuti petunjuk pemeriksaan keamanan dan izinkan mikrofon. Cek kelayakan gratis serta sisa waktu di halaman latihan, lalu masuk jika diperlukan.",
@@ -260,14 +265,15 @@
     "nav": "Tentang produk",
     "skip": "Lewati ke konten utama",
     "title": "Koolo – Latihan Bicara Bahasa Inggris dengan Suara AI Real-Time",
-    "description": "Berlatih bahasa Inggris dengan tutor dan teman AI melalui suara real-time di browser, serta ikut debat dua karakter AI. Cek kelayakan gratis dan sisa waktu di halaman latihan.",
-    "example": "Could you recommend a local restaurant?"
+    "description": "Latihan bahasa Inggris untuk introvert dengan tutor dan teman AI melalui suara real-time, serta debat dua karakter AI. Cek kelayakan gratis dan sisa waktu di halaman latihan.",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "Dirancang dengan mempertimbangkan para introvert"
   },
   "es": {
     "kicker": "KOOLO · SERVICIO DE VOZ IA EN TIEMPO REAL",
     "hero1": "Voz IA en tiempo real.",
     "hero2": "Practica tu inglés oral.",
-    "intro": "¿Quieres hablar inglés pero te cuesta empezar? Conversa con un tutor de IA en tiempo real, sin escribir. Aunque te equivoques, puedes seguir practicando.",
+    "intro": "¿Te preocupa equivocarte, sentirte incómodo o no saber qué decir? Conversa por voz con un tutor de IA en tiempo real, sin escribir ni hablar con desconocidos. Practica inglés a tu ritmo.",
     "start": "Prueba gratis",
     "more": "Descubre Koolo",
     "note": "Usa tu navegador: sigue las indicaciones de verificación de seguridad y permite el micrófono. Consulta los requisitos y el tiempo gratuito disponible en la página de práctica; inicia sesión si es necesario.",
@@ -304,14 +310,15 @@
     "nav": "Presentación del producto",
     "skip": "Saltar al contenido principal",
     "title": "Koolo – Practica inglés oral con voz IA en tiempo real",
-    "description": "Practica inglés con tutores y amigos de IA por voz en tiempo real desde tu navegador y participa en debates entre dos personajes. Consulta las condiciones de uso gratuito y el tiempo disponible en la página de práctica.",
-    "example": "Could you recommend a local restaurant?"
+    "description": "Practica inglés a tu ritmo con tutores y amigos de IA por voz en tiempo real, pensado para personas introvertidas. Participa en debates entre dos personajes. Consulta las condiciones de uso gratuito y el tiempo disponible en la página de práctica.",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "Pensado para personas introvertidas"
   },
   "pt-BR": {
     "kicker": "KOOLO · SERVIÇO DE VOZ IA EM TEMPO REAL",
     "hero1": "Voz de IA em tempo real.",
     "hero2": "Pratique inglês falado.",
-    "intro": "Quer falar inglês, mas fica nervoso na hora de começar? Converse com um professor de IA em tempo real, sem digitar. Mesmo se errar, pode continuar praticando.",
+    "intro": "Tem medo de errar, ficar sem graça ou não saber o que dizer? Converse por voz com um professor de IA em tempo real, sem digitar nem falar com desconhecidos. Pratique inglês no seu ritmo.",
     "start": "Experimente grátis",
     "more": "Conheça o Koolo",
     "note": "Use o navegador: siga as instruções de verificação de segurança e permita o uso do microfone. Consulte os requisitos e o tempo gratuito disponível na página de prática; faça login se necessário.",
@@ -348,14 +355,15 @@
     "nav": "Sobre o produto",
     "skip": "Ir para o conteúdo principal",
     "title": "Koolo – Pratique inglês falado com IA por voz em tempo real",
-    "description": "Pratique inglês com professores e amigos de IA por voz em tempo real no navegador e participe de debates entre dois personagens. Confira os requisitos e o tempo gratuito na página de prática.",
-    "example": "Could you recommend a local restaurant?"
+    "description": "Pratique inglês no seu ritmo com professores e amigos de IA por voz em tempo real, pensado para pessoas introvertidas. Participe de debates entre dois personagens. Confira os requisitos e o tempo gratuito na página de prática.",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "Pensado para pessoas introvertidas"
   },
   "fr": {
     "kicker": "KOOLO · SERVICE VOCAL IA EN TEMPS RÉEL",
     "hero1": "L’IA vocale en temps réel.",
     "hero2": "Pratiquez l’anglais à l’oral.",
-    "intro": "Vous voulez parler anglais mais hésitez à vous lancer ? Discutez avec un professeur IA en temps réel, sans saisir de texte. Même en faisant des erreurs, vous pouvez continuer à pratiquer.",
+    "intro": "Peur de vous tromper, des moments gênants ou de ne pas savoir quoi dire ? Discutez à voix haute avec un professeur IA en temps réel, sans taper de texte ni parler à des inconnus. Pratiquez l’anglais à votre rythme.",
     "start": "Essayer gratuitement",
     "more": "Découvrir Koolo",
     "note": "Utilisez votre navigateur : suivez les étapes de vérification de sécurité et autorisez le microphone. Consultez les conditions d’accès gratuit et le temps restant sur la page de pratique ; connectez-vous si nécessaire.",
@@ -392,14 +400,15 @@
     "nav": "Présentation du produit",
     "skip": "Aller au contenu principal",
     "title": "Koolo – Pratique de l’anglais oral avec une IA vocale en temps réel",
-    "description": "Pratiquez l’anglais avec des professeurs et amis IA à la voix dans votre navigateur, et participez à des débats entre deux personnages. Vérifiez les conditions d’accès gratuit et le temps restant sur la page de pratique.",
-    "example": "Could you recommend a local restaurant?"
+    "description": "Pratiquez l’anglais à votre rythme avec des professeurs et amis IA à la voix en temps réel, une expérience pensée pour les personnes introverties. Participez à des débats entre deux personnages. Vérifiez les conditions d’accès gratuit et le temps restant sur la page de pratique.",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "Pensé pour les personnes introverties"
   },
   "de": {
     "kicker": "KOOLO · KI-SPRACHDIENST IN ECHTZEIT",
     "hero1": "KI-Stimme in Echtzeit.",
     "hero2": "Englisch sprechen üben.",
-    "intro": "Du möchtest Englisch sprechen, traust dich aber noch nicht? Sprich in Echtzeit mit einem KI-Lehrer, ganz ohne Tippen. Auch wenn du Fehler machst, kannst du einfach weiterüben.",
+    "intro": "Hast du Angst vor Fehlern, unangenehmen Pausen oder davor, nicht zu wissen, was du sagen sollst? Sprich in Echtzeit mit einem KI-Lehrer, ohne zu tippen oder mit Fremden sprechen zu müssen. Übe Englisch in deinem eigenen Tempo.",
     "start": "Gratis ausprobieren",
     "more": "Koolo entdecken",
     "note": "Nutze deinen Browser: Folge den Hinweisen zur Sicherheitsprüfung und erlaube den Mikrofonzugriff. Auf der Übungsseite findest du die Bedingungen für die kostenlose Nutzung und die Restzeit. Melde dich bei Bedarf an.",
@@ -436,7 +445,8 @@
     "nav": "Produktübersicht",
     "skip": "Zum Hauptinhalt springen",
     "title": "Koolo – Englisch sprechen üben mit KI-Stimme in Echtzeit",
-    "description": "Übe Englisch mit KI-Lehrern und KI-Freunden per Stimme in Echtzeit im Browser und beteilige dich an Debatten zwischen zwei KI-Charakteren. Prüfe die Bedingungen für die kostenlose Nutzung und die Restzeit auf der Übungsseite.",
-    "example": "Could you recommend a local restaurant?"
+    "description": "Englisch in deinem Tempo mit KI-Lehrern und KI-Freunden per Stimme in Echtzeit üben, auch für Introvertierte. Beteilige dich an Debatten zwischen zwei KI-Charakteren. Prüfe die Bedingungen für die kostenlose Nutzung und die Restzeit auf der Übungsseite.",
+    "example": "Could you recommend a local restaurant?",
+    "introvert": "Für introvertierte Menschen mitgedacht"
   }
 }
