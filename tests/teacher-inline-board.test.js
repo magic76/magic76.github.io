@@ -70,7 +70,11 @@ test("diagnostics are bounded, record rejection reason and never include transcr
 test("integration renders from tool callback, keeps rollback and existing standalone board, admin diagnostic gate",()=>{
  const live=read("LivePage.tsx"),gate=read("inlineBoardGate.ts"),ui=read("InlineTeacherBoard.tsx");
  assert.match(gate,/INLINE_TEACHER_BOARD_ENABLED=true/);
- assert.match(live,/tools:inlineBoard\.tools,onToolCall:inlineBoard\.onToolCall/);
+ assert.match(live,/useTeacherMemory\(profile\.id,s\.targetLanguage,[^;]+,inlineBoard,memoryCheckpointRef\)/);
+ assert.match(live,/\.\.\.memory\.config,onToolsUnavailable:inlineBoard\.onToolsUnavailable/);
+ const memory=fs.readFileSync(root+"/web-spa/src/teacher/useTeacherMemory.ts","utf8");
+ assert.match(memory,/tools:enabled\?\[\.\.\.\(board\.tools\|\|\[\]\),\.\.\.FRIEND_MEMORY_TOOLS\]:board\.tools/);
+ assert.match(memory,/:board\.onToolCall\(call\)/);
  assert.match(live,/onLearnerTranscript:inlineBoard\.observe/);
  assert.match(ui,/if\(result\.card\)\{show\(result\.card\)/);
  assert.match(ui,/tools:enabled\?\[\{functionDeclarations:\[RENDER_REPLY_DECLARATION/);
