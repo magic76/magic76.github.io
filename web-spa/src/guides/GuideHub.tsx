@@ -14,7 +14,8 @@ const topics=[
  ["gemini-key-for-ai-practice","Gemini API Key 設定","Gemini API key setup"],
  ["ai-reading-aloud","AI 英文朗讀糾音","AI reading aloud"],
  ["japanese-learning","日文自學與會話","Learn Japanese"],
- ["english-prefix-re","英文字首 re-","English prefix re-"]
+ ["english-prefix-re","英文字首 re-","English prefix re-"],
+ ["employee-english-training","員工英文培訓與職場英文","Employee and workplace English"]
 ] as const;
 
 /** Lightweight internal links: guide articles remain a separate lazy-loaded chunk. */
