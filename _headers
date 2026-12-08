@@ -1,3 +1,9 @@
+# Baseline security headers for all static pages and assets.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
 # Keep Cloudflare Pages preview/deployment aliases out of Google results.
 # koolo.app is canonical; both public domains remain indexable until the legacy 301 rules are enabled.
 https://magic76-github-io.pages.dev/*

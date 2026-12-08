@@ -4,12 +4,27 @@ const fs = require("node:fs");
 const path = require("node:path");
 const source = fs.readFileSync(path.resolve(__dirname, "../functions/api/ops/pages-deployment.js"), "utf8");
 const load = () => import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
-const env = {CREW_FEEDBACK_TG_BOT_TOKEN: "123456:" + "A".repeat(30), CREW_FEEDBACK_TG_CHAT_ID: "12345"};
+const SECRET = "test-cf-pages-webhook-secret-1234";
+const env = {CREW_FEEDBACK_TG_BOT_TOKEN: "123456:" + "A".repeat(30), CREW_FEEDBACK_TG_CHAT_ID: "12345", CF_PAGES_WEBHOOK_SECRET: SECRET};
 const payload = {alert_type:"pages_event_alert",data:{project_id:"4463b8ef-5ea3-45db-9320-044e9d924e47",project_name:"magic76-github-io",environment:"ENVIRONMENT_PRODUCTION",event:"EVENT_DEPLOYMENT_SUCCESS",commit_hash:"abcdef1234567890",deployment_id:"14c05f85-27c0-46e0-a3ad-85447c33feec"}};
-function req(body) {
-  return new Request("https://koolo.app/api/ops/pages-deployment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+function req(body, secret = SECRET) {
+  const headers = {"Content-Type":"application/json"};
+  if (secret !== null) headers["cf-webhook-auth"] = secret;
+  return new Request("https://koolo.app/api/ops/pages-deployment",{method:"POST",headers,body:JSON.stringify(body)});
 }
-test("Pages alerts notify only matching terminal production deployment events without a webhook secret", async () => {
+test("Pages alerts fail closed without a configured secret or valid cf-webhook-auth header", async () => {
+  const {onRequest}=await load();
+  let calls=0;const original=globalThis.fetch;
+  globalThis.fetch=async ()=>{calls++;return Response.json({ok:true});};
+  try {
+    assert.equal((await onRequest({request:req(payload),env:{...env,CF_PAGES_WEBHOOK_SECRET:undefined}})).status,503);
+    assert.equal((await onRequest({request:req(payload),env:{...env,CF_PAGES_WEBHOOK_SECRET:"too-short"}})).status,503);
+    assert.equal((await onRequest({request:req(payload,null),env})).status,401);
+    assert.equal((await onRequest({request:req(payload,"wrong-secret-value-1234"),env})).status,401);
+    assert.equal(calls,0);
+  } finally {globalThis.fetch=original;}
+});
+test("Pages alerts notify only matching terminal production deployment events with valid webhook auth", async () => {
   const {onRequest}=await load();
   const calls=[];const original=globalThis.fetch;
   globalThis.fetch=async (url,options)=>{calls.push(JSON.parse(options.body));return Response.json({ok:true});};

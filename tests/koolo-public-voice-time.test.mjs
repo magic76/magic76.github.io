@@ -412,3 +412,52 @@ test("unavailable optional debate translator cannot delay or terminate the two r
  r.client.receive({channel:0,close:true});r.main.closed();r.aux.closed();await r.drain();
  assert.deepEqual(r.calls,[["activate",1000],["settle","closed",9000]]);
 });
+
+test("paid admission auto-recovers stranded expired free and paid voice sessions past grace",async()=>{
+ const {reserveVoiceSession,activateVoiceSession,VOICE_STALE_GRACE_MS}=await import("../server/koolo-voice-sessions.mjs");
+ const {FREE_VOICE_STALE_GRACE_MS}=await import("../server/free-voice-meter.mjs");
+ const f=setup(),old=Date.now;let time=now;Date.now=()=>time;
+ try{
+  const cookie="a".repeat(43);
+  f.sql.exec("CREATE TABLE crew_auth_users(id TEXT PRIMARY KEY);CREATE TABLE crew_auth_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER)");
+  f.sql.prepare("INSERT INTO crew_auth_users VALUES(?)").run(uid);
+  f.sql.prepare("INSERT INTO crew_auth_sessions VALUES(?,?,?)").run(createHash("sha256").update(cookie).digest("hex"),uid,Math.floor(time/1000)+7200);
+  for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
+  f.sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES(?,1200,0,?)").run(uid,Math.floor(time/1000));
+  const env={...f.env,KOOLO_PAID_GEMINI_KEY:"x".repeat(24),KOOLO_VOICE_PUBLIC_ENABLED:"true"};
+  const status=async()=>await (await adminPaidGrant({request:new Request(origin+"/api/voice/paid-grant",{method:"GET",headers:{Origin:origin,Cookie:"__Host-crew_session="+cookie}}),env,verifyAdmin:async()=>false,waitUntil(){}})).json();
+  // 1) Simulate Worker crash during active free voice call (never settled).
+  const free=await reserveFreeVoice({db:f.db,identity,timestamp:time});
+  await claimFreeVoiceRelay({db:f.db,identity,id:free.session.id,timestamp:time});
+  const activeFree=await activateFreeVoice({db:f.db,identity,id:free.session.id,timestamp:time});
+  // At exact deadline: still blocked within grace.
+  time=activeFree.session.deadlineMs;
+  assert.equal((await status()).canStart,false);
+  // Past deadline + grace: admission auto-settles free window and unblocks paid voice.
+  time=activeFree.session.deadlineMs+FREE_VOICE_STALE_GRACE_MS;
+  assert.deepEqual(await status(),{availableSeconds:1200,reservedSeconds:0,ready:true,canStart:true});
+  // 2) Simulate Worker crash during active paid voice session (never settled).
+  const paid=await reserveVoiceSession({db:f.db,userId:uid,timestamp:time,maxSeconds:300});
+  const activePaid=await activateVoiceSession({db:f.db,userId:uid,id:paid.session.id,timestamp:time});
+  time=activePaid.session.deadlineMs;
+  assert.equal((await status()).canStart,false);
+  time=activePaid.session.deadlineMs+VOICE_STALE_GRACE_MS;
+  assert.deepEqual(await status(),{availableSeconds:900,reservedSeconds:0,ready:true,canStart:true});
+ }finally{Date.now=old;f.sql.close()}
+});
+
+test("anonymous free voice grants enforce secondary IP-only daily cap across User-Agent rotation",async()=>{
+ const f=setup(),old=Date.now;Date.now=()=>now;
+ try{
+  const issueWithUa=ua=>issueFreeVoiceGrant({
+   request:new Request(origin+"/api/guest/token",{headers:{Origin:origin,"cf-connecting-ip":"198.51.100.42","user-agent":ua}}),
+   input:{meteredVoice:true},env:f.env,memberTicket,fingerprint,scopes:{},publicEnabled:true
+  });
+  for(let i=0;i<12;i++){
+   assert.equal((await issueWithUa("Rotated-UA-"+i)).status,200);
+  }
+  const blocked=await issueWithUa("Rotated-UA-12");
+  assert.equal(blocked.status,429);
+  assert.equal((await blocked.json()).code,"DAILY_LIMIT");
+ }finally{Date.now=old;f.sql.close()}
+});

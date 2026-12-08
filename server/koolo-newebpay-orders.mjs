@@ -12,6 +12,8 @@ const ALPHABET="0123456789ABCDEFGHIJKLMNOPQRSTUV";
 const ORDER=/^KP[0-7][0-9A-V]{25}$/;
 const PAYMENT_TYPES=new Set(["CREDIT","APPLEPAY","ANDROIDPAY","SAMSUNGPAY"]);
 const HOST="https://koolo.app";
+// NewebPay MPG TradeLimit is 600s; auto-cancel abandoned pending orders after 900s (TradeLimit + 300s buffer).
+export const PENDING_ORDER_TTL_SECONDS=900;
 // Internal administrator acceptance SKU only. Only the dedicated admin voice checkout and signed callback allow it.
 export const VOICE_ACCEPTANCE_PACK=Object.freeze({id:"voice-5min-admin-test-v1",kind:"voice_pack",name:"Koolo 語音額度驗收 5 分鐘",amountTwd:10,creditSeconds:300});
 const isVoiceAcceptance=id=>id===VOICE_ACCEPTANCE_PACK.id;
@@ -81,11 +83,12 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
    if(!book)return {status:"invalid"};
    const marker=await sha("checkout:"+config.merchant+":"+id);
    const rows=await db.batch([
+    db.prepare("UPDATE koolo_billing_orders SET status='canceled',updated_at=? WHERE user_id=? AND product_id=? AND provider='newebpay' AND status='pending' AND created_at<=?").bind(timestamp,userId,product.id,timestamp-PENDING_ORDER_TTL_SECONDS),
     db.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,currency,provider,status,created_at,updated_at) SELECT ?,?,'fortune_report',?,NULL,?,'TWD','newebpay','pending',?,? WHERE NOT EXISTS (SELECT 1 FROM koolo_billing_orders WHERE user_id=? AND product_id=? AND status='pending')").bind(id,userId,product.id,product.amountTwd,timestamp,timestamp,userId,product.id),
     book,
-    db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) VALUES (?,?,'newebpay',?,'checkout_created',?)").bind(crypto.randomUUID(),id,marker,timestamp)
+    db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) SELECT ?,id,'newebpay',?,'checkout_created',? FROM koolo_billing_orders WHERE id=? AND NOT EXISTS (SELECT 1 FROM koolo_billing_events WHERE order_id=? AND event_type='checkout_created')").bind(crypto.randomUUID(),marker,timestamp,id,id)
    ]);
-   if(!rows.every(r=>r.meta?.changes===1))return {status:"conflict"};
+   if(!rows.slice(1).every(r=>r.meta?.changes===1))return {status:"conflict"};
    const analytics={mode:paidBookModeForSku(product.id),amountTwd:product.amountTwd,orderId:id,adminTest:acceptance};
    writePaidEvent(env,"fortune_paid_order_created",analytics);
    writePaidEvent(env,"fortune_paid_checkout_redirect",analytics);
@@ -94,10 +97,11 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
   if(voicePack){
    const marker=await sha("checkout:"+config.merchant+":"+id);
    const rows=await db.batch([
+    db.prepare("UPDATE koolo_billing_orders SET status='canceled',updated_at=? WHERE user_id=? AND product_id=? AND provider='newebpay' AND status='pending' AND created_at<=?").bind(timestamp,userId,product.id,timestamp-PENDING_ORDER_TTL_SECONDS),
     db.prepare("INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,credit_seconds,amount_twd,currency,provider,status,created_at,updated_at) SELECT ?,?,'voice_pack',?,?,?,'TWD','newebpay','pending',?,? WHERE NOT EXISTS (SELECT 1 FROM koolo_billing_orders WHERE user_id=? AND product_id=? AND status='pending')").bind(id,userId,product.id,product.creditSeconds,product.amountTwd,timestamp,timestamp,userId,product.id),
     db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) SELECT ?,id,'newebpay',?,'checkout_created',? FROM koolo_billing_orders WHERE id=? AND NOT EXISTS (SELECT 1 FROM koolo_billing_events WHERE order_id=? AND event_type='checkout_created')").bind(crypto.randomUUID(),marker,timestamp,id,id)
    ]);
-   if(!rows.every(r=>r.meta?.changes===1))return {status:"conflict"};
+   if(!rows.slice(1).every(r=>r.meta?.changes===1))return {status:"conflict"};
    const analytics={mode:"voice",amountTwd:product.amountTwd,orderId:id,adminTest:voiceAcceptance};
    writePaidEvent(env,"voice_paid_order_created",analytics);
    writePaidEvent(env,"voice_paid_checkout_ready",analytics);

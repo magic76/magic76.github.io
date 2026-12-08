@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice} from "../server/free-voice-meter.mjs";
+import {FREE_VOICE_STALE_GRACE_MS,freeVoiceBalance,reserveFreeVoice,activateFreeVoice,settleFreeVoice,claimFreeVoiceRelay,recoverExpiredFreeVoice} from "../server/free-voice-meter.mjs";
 const guest="guest:"+"a".repeat(64),member="member:member-1",other="member:member-2";
 const time=Date.parse("2026-12-07T02:00:00Z");
 function setup(){
@@ -83,5 +83,25 @@ test("invalid identity and client-controlled duration cannot create a reservatio
   assert.equal((await f.reserve(member,time,301)).status,"invalid");
   assert.equal((await f.reserve(member,time,0)).status,"invalid");
   assert.equal((await f.balance()).availableSeconds,300);
+ }finally{f.sql.close()}
+});
+test("crashed claimed or active free voice windows recover past deadline + grace",async()=>{
+ const f=setup();try{
+  // 1) Crashed after claimFreeVoiceRelay (ready=0, reissues=1) releases all seconds past deadline + grace.
+  const first=await f.reserve(member,time,120);
+  assert.ok(await claimFreeVoiceRelay({db:{prepare(q){let a=[];return{bind(...v){a=v;return this},async first(){return f.sql.prepare(q).get(...a)||null},execute(){return /^SELECT\b/.test(q)?{results:f.sql.prepare(q).all(...a)}:{meta:{changes:Number(f.sql.prepare(q).run(...a).changes)}}}}},async batch(s){f.sql.exec("BEGIN");try{const r=s.map(x=>x.execute());f.sql.exec("COMMIT");return r}catch(e){f.sql.exec("ROLLBACK");throw e}}},identity:member,id:first.session.id,timestamp:time}));
+  const afterClaimGrace=first.session.deadlineMs+FREE_VOICE_STALE_GRACE_MS;
+  assert.equal((await f.reserve(member,afterClaimGrace-1,120)).status,"insufficient_or_busy");
+  const second=await f.reserve(member,afterClaimGrace,120);
+  assert.equal(second.status,"reserved");
+  assert.equal((await f.balance(member,afterClaimGrace)).availableSeconds,180);
+  // 2) Crashed after activateFreeVoice (ready=1) settles exact reserved seconds past deadline + grace and unblocks remaining balance.
+  const active=await f.activate(second.session.id,member,afterClaimGrace+1000);
+  assert.equal(active.status,"active");
+  const afterActiveGrace=active.session.deadlineMs+FREE_VOICE_STALE_GRACE_MS;
+  assert.equal((await f.reserve(member,afterActiveGrace-1,180)).status,"insufficient_or_busy");
+  const third=await f.reserve(member,afterActiveGrace,180);
+  assert.equal(third.status,"reserved");
+  assert.equal(third.session.reservedSeconds,180);
  }finally{f.sql.close()}
 });

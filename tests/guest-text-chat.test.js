@@ -212,3 +212,36 @@ test("a Live 429 error is not presented as exhausted API key quota",()=>{
  assert.match(zh.textChat.byok.quota,/429：速率或用量限制/);
  assert.equal(adapter.includes("tools:[{googleSearch:"),false);
 });
+
+test("anonymous text chat enforces secondary IP-only daily cap across User-Agent rotation",async()=>{
+ const {onTextRequest}=await modulePromise;
+ const db=mockDb();
+ const oldNow=Date.now,oldFetch=globalThis.fetch;
+ let clock=Date.parse("2026-12-07T02:00:00Z");
+ Date.now=()=>clock;
+ globalThis.fetch=async()=>Response.json({candidates:[{content:{parts:[{text:"ok"}]}}]});
+ const deps={verifyCaptcha:async()=>true,selectGuestGeminiKey:()=>"test-key"};
+ const makeReq=(body,ua)=>new Request(origin+"/api/guest/text",{method:"POST",headers:{Origin:origin,"content-type":"application/json","cf-connecting-ip":"198.51.100.77","user-agent":ua},body:JSON.stringify(body)});
+ try{
+  // Rotate through 3 UAs x 12 turns = 36 turns (exhausting the IP-only daily cap).
+  for(let u=0;u<3;u++){
+   const ua="UA-Rotate-"+u;
+   const start=await onTextRequest(makeReq({action:"start",challengeToken:"valid-turnstile-token"},ua),env(db),deps);
+   assert.equal(start.status,200);
+   const {sessionToken}=await start.json();
+   for(let t=0;t<12;t++){
+    clock+=3000;
+    const send=await onTextRequest(makeReq({action:"send",sessionToken,system:"be concise",messages:[{role:"user",text:"hi"}]},ua),env(db),deps);
+    assert.equal(send.status,200);
+   }
+  }
+  // A 4th rotated UA from the same IP is blocked by the IP-only daily cap (429 DAILY_LIMIT).
+  const start4=await onTextRequest(makeReq({action:"start",challengeToken:"valid-turnstile-token"},"UA-Rotate-3"),env(db),deps);
+  assert.equal(start4.status,200);
+  const {sessionToken:token4}=await start4.json();
+  clock+=3000;
+  const blocked=await onTextRequest(makeReq({action:"send",sessionToken:token4,system:"be concise",messages:[{role:"user",text:"hi"}]},"UA-Rotate-3"),env(db),deps);
+  assert.equal(blocked.status,429);
+  assert.equal((await blocked.json()).code,"DAILY_LIMIT");
+ }finally{Date.now=oldNow;globalThis.fetch=oldFetch;}
+});
