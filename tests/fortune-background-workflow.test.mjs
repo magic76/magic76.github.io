@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {DAILY_BOOK_LIMIT,taipeiDay,slotId,pendingBooks,claimBook,runFortuneBook,dispatchBooks} from "../workers/fortune-background/runner.mjs";
-import {fortuneBackgroundStart,retryableGenerationError,retryableLabFailure} from "../server/koolo-fortune-background-config.mjs";
+import {fortuneBackgroundStart,retryableGenerationError,retryableLabFailure,requestFortuneDispatch} from "../server/koolo-fortune-background-config.mjs";
 const start=Math.floor(Date.now()/1000)-100;
 const env={KOOLO_FORTUNE_BACKGROUND_START_SEC:String(start),KOOLO_PAID_GEMINI_KEY:"mock-paid-secret"};
 const now=Date.now(),day=taipeiDay(now);
@@ -75,4 +75,16 @@ test("background quality failures get the same bounded retry budget, not a weake
  assert.equal(retryableLabFailure("QUALITY_CHECK_FAILED"),true);
  assert.equal(retryableGenerationError(Error("UPSTREAM_400")),false);
  assert.equal(retryableLabFailure("GEMINI_BLOCKED"),false);
+});
+
+test("optional private dispatcher fails safely and is disabled outside rollout",async()=>{
+ let calls=0;
+ const e={...env,FORTUNE_BACKGROUND:{fetch:async(url,opts)=>{
+  calls++;assert.equal(url,"https://fortune-background.internal/dispatch");assert.equal(opts.method,"POST");return new Response(null,{status:204});
+ }}};
+ assert.equal(await requestFortuneDispatch(env),false);
+ assert.equal(await requestFortuneDispatch({...e,KOOLO_FORTUNE_BACKGROUND_START_SEC:"0"}),false);
+ assert.equal(calls,0);assert.equal(await requestFortuneDispatch(e),true);assert.equal(calls,1);
+ assert.equal(await requestFortuneDispatch({...e,FORTUNE_BACKGROUND:{fetch:async()=>new Response(null,{status:503})}}),false);
+ assert.equal(await requestFortuneDispatch({...e,FORTUNE_BACKGROUND:{fetch:async()=>{throw Error("unavailable")}}}),false);
 });
