@@ -51,8 +51,11 @@ const BOOK28_PAGES=[["命盤總論","整體氣質與日主身強弱"],["五行�
 export const BOOK28_PARTS=BOOK28_PAGES.map((_,i)=>"p"+String(i+3).padStart(2,"0"));
 export const book28PageTitle=part=>BOOK28_PAGES[BOOK28_PARTS.indexOf(part)]?.[0]||"";
 export function normalizeBook28Facts(raw,referenceYear){
+ const start=raw?.forecastStart;
+ if(start!==undefined&&!validForecastStart(start))return null;
+ if(start)referenceYear=referenceYear??Number(start.slice(0,4));
  const base=normalizeLabFacts({...raw,annual:Array.isArray(raw?.annual)?raw.annual.slice(0,3):null},referenceYear);
- if(!base||raw.annual.length!==5||!Array.isArray(raw.luckPillars)||raw.luckPillars.length<1||raw.luckPillars.length>12)return null;
+ if(!base||raw.annual.length!==(start?6:5)||!Array.isArray(raw.luckPillars)||raw.luckPillars.length<1||raw.luckPillars.length>12)return null;
  const gz=v=>typeof v==="string"&&v.length===2&&GAN.includes(v[0])&&ZHI.includes(v[1]);
  const annual=raw.annual.map((v,i)=>{
   const year=base.annual[0].year+i,cycle=((year-4)%60+60)%60;
@@ -69,7 +72,7 @@ export function normalizeBook28Facts(raw,referenceYear){
  if(luckPillars.some((v,i)=>i>0&&v.startYear<=luckPillars[i-1].endYear))return null;
  if(annual.some(v=>v.luckPillar!==(luckPillars.find(p=>v.year>=p.startYear&&v.year<=p.endYear)?.ganZhi||"")))return null;
  const current=luckPillars.find(p=>annual[0].year>=p.startYear&&annual[0].year<=p.endYear);
- return {...base,annual,luckPillars,luck:current?.ganZhi||""};
+ return {...base,annual,luckPillars,luck:current?.ganZhi||"",...(start?{forecastStart:start}:{})};
 }
 
 const TAROT_PAGES=[
@@ -134,20 +137,54 @@ const MODE_DASHA=["Ketu","Venus","Sun","Moon","Mars","Rahu","Jupiter","Saturn","
 const boundedInt=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max?v:null;
 export const TAROT_BOOK_PARTS=TAROT_PAGES.map(x=>x[0]);
 export const VEDIC_BOOK_PARTS=VEDIC_PAGES.map(x=>x[0]);
+export const validForecastStart=value=>typeof value==="string"&&/^(20\d{2}|21\d{2}|22\d{2})-(0[1-9]|1[0-2])$/.test(value);
+export const forecastMonthAt=(timestamp=Date.now())=>new Date(timestamp+8*3600*1000).toISOString().slice(0,7);
+const tarotYearCards=["","魔術師","女祭司","皇后","皇帝","教皇","戀人","戰車","力量","隱者"];
+const cycle9=n=>((n-1)%9+9)%9+1;
+export function forecastMonths(f){
+ if(!validForecastStart(f?.forecastStart))return [];
+ const [y,m]=f.forecastStart.split("-").map(Number);
+ return Array.from({length:12},(_,i)=>{
+  const year=y+Math.floor((m-1+i)/12),month=(m-1+i)%12+1;
+  const key=year+"-"+String(month).padStart(2,"0"),label=year+"年"+month+"月";
+  if(f.mode!=="tarot")return {year,month,key,label};
+  const personalYear=cycle9(f.personalYear+year-f.personalYearCalendarYear);
+  return {year,month,key,label,personalYear,personalYearCardName:tarotYearCards[personalYear],personalMonth:cycle9(personalYear+month)};
+ });
+}
+export function forecastRange(f){
+ const months=forecastMonths(f);
+ if(!months.length)return "";
+ return f.mode==="bazi"?f.forecastStart+" ～ "+f.annual.at(-1).year+" 年（流年以立春交界）":months[0].key+" ～ "+months.at(-1).key;
+}
+export function vedicForecastMonths(f,part){
+ const offset=(Number(part.slice(1))-21)*3;
+ const periods=[f.currentAntardasha,...f.importantPeriods].filter(Boolean);
+ const all=forecastMonths(f);
+ return all.slice(offset,offset+3).map(m=>{
+  const next=new Date(Date.UTC(m.year,m.month,1)).toISOString().slice(0,10);
+  const start=m.key+"-01";
+  const unique=values=>[...new Map(values.map(v=>[v.lord+"|"+v.startDate+"|"+v.endDate,v])).values()];
+  return {...m,mahadashas:unique(f.mahadashaTimeline.filter(p=>p.startDate<next&&p.endDate>start)),antardashas:unique(periods.filter(p=>p.startDate<next&&p.endDate>start))};
+ });
+}
 export function normalizeTarotBookFacts(raw){
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
  const lifePathNumber=boundedInt(raw.lifePathNumber,1,33);
  const personalityCardNumber=boundedInt(raw.personalityCardNumber,1,22);
  const soulCardNumber=boundedInt(raw.soulCardNumber,1,9);
  const attitudeNumber=boundedInt(raw.attitudeNumber,1,9);
- const personalYearCalendarYear=boundedInt(raw.personalYearCalendarYear,2000,2300);
- const personalYear=boundedInt(raw.personalYear,1,9);
+ const start=raw.forecastStart;
+ if(start!==undefined&&!validForecastStart(start))return null;
+ let personalYearCalendarYear=boundedInt(raw.personalYearCalendarYear,2000,2300);
+ let personalYear=boundedInt(raw.personalYear,1,9);
  const lifePathDisplay=safeText(raw.lifePathDisplay,12);
  const personalityCardName=safeText(raw.personalityCardName,20);
  const soulCardName=safeText(raw.soulCardName,20);
- const personalYearCardName=safeText(raw.personalYearCardName,20);
+ let personalYearCardName=safeText(raw.personalYearCardName,20);
  if(!lifePathNumber||!personalityCardNumber||!soulCardNumber||!attitudeNumber||
     !personalYearCalendarYear||!personalYear||!lifePathDisplay||!personalityCardName||!soulCardName||!personalYearCardName)return null;
+ if(start){const year=Number(start.slice(0,4));personalYear=cycle9(personalYear+year-personalYearCalendarYear);personalYearCalendarYear=year;personalYearCardName=tarotYearCards[personalYear]}
  if(!Array.isArray(raw.pinnacles)||raw.pinnacles.length!==4||
     !Array.isArray(raw.pinnacleTiming)||raw.pinnacleTiming.length!==4||
     !Array.isArray(raw.challenges)||raw.challenges.length!==4)return null;
@@ -157,7 +194,7 @@ export function normalizeTarotBookFacts(raw){
  if(pinnacles.some(v=>v===null)||pinnacleTiming.some(v=>!v)||challenges.some(v=>v===null))return null;
  return {mode:"tarot",lifePathNumber,lifePathDisplay,personalityCardNumber,personalityCardName,
   soulCardNumber,soulCardName,attitudeNumber,personalYearCalendarYear,personalYear,
-  personalYearCardName,pinnacles,pinnacleTiming,challenges};
+  personalYearCardName,pinnacles,pinnacleTiming,challenges,...(start?{forecastStart:start}:{})};
 }
 function normalizeDasha(raw,antar=false,allowBirthOverlap=false){
  if(!raw||typeof raw!=="object"||!MODE_DASHA.includes(raw.lord))return null;
@@ -180,6 +217,8 @@ function normalizeDasha(raw,antar=false,allowBirthOverlap=false){
 }
 export function normalizeVedicBookFacts(raw){
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const start=raw.forecastStart;
+ if(start!==undefined&&!validForecastStart(start))return null;
  const lagnaSign=safeText(raw.lagnaSign,24),moonSign=safeText(raw.moonSign,24),sunSign=safeText(raw.sunSign,24);
  const lagnaNakshatra=safeText(raw.lagnaNakshatra,32),moonNakshatra=safeText(raw.moonNakshatra,32);
  if(!MODE_SIGNS.includes(lagnaSign)||!MODE_SIGNS.includes(moonSign)||!MODE_SIGNS.includes(sunSign)||
@@ -209,7 +248,7 @@ export function normalizeVedicBookFacts(raw){
  const importantPeriods=raw.importantPeriods.map((v,i)=>normalizeDasha(v,true,i===0));
  if(importantPeriods.some(x=>!x))return null;
  return {mode:"vedic",lagnaSign,lagnaNakshatra,moonSign,moonNakshatra,sunSign,planets,houses,
-  currentMahadasha,currentAntardasha,importantPeriods,mahadashaTimeline};
+  currentMahadasha,currentAntardasha,importantPeriods,mahadashaTimeline,...(start?{forecastStart:start}:{})};
 }
 export function normalizePaidModeBookFacts(raw,mode){
  if(mode==="tarot")return normalizeTarotBookFacts(raw);
@@ -221,12 +260,20 @@ export function normalizePaidModeBookFacts(raw,mode){
  return null;
 }
 export function paidModeParts(mode){return MODE_PAGES[mode]?.map(x=>x[0])||[]}
-export function paidModePageTitle(mode,part){return MODE_PAGES[mode]?.find(x=>x[0]===part)?.[1]||""}
+export function paidModePageTitle(mode,part,facts){
+ const i=Number(part.slice(1)),months=forecastMonths(facts);
+ if(months.length&&mode==="tarot"&&i>=13&&i<=24)return months[i-13].label+"流月解析";
+ if(months.length&&mode==="vedic"&&i>=21&&i<=24){const a=(i-21)*3;return months[a].label+"～"+months[a+2].label+"重點"}
+ if(months.length&&part==="t25")return "未來一年行動與象徵元素";
+ return MODE_PAGES[mode]?.find(x=>x[0]===part)?.[1]||"";
+}
 // Monthly numerology uses the calculator's already-normalized personal year (1–9).
 const personalMonth=(year,month)=>(year+month-1)%9+1;
 function paidModePageRequirements(f,part){
  const index=Number(part.slice(1));
  if(f.mode==="tarot"&&index>=13&&index<=24){
+  const rolling=forecastMonths(f)[index-13];
+  if(rolling)return {all:[rolling.label,"流月數 "+rolling.personalMonth]};
   const month=index-12;
   return {all:[String(f.personalYearCalendarYear),month+"月","流月數 "+personalMonth(f.personalYear,month)]};
  }
@@ -234,7 +281,9 @@ function paidModePageRequirements(f,part){
   const house=f.houses[index-8];
   return {all:[house.sign]};
  }
+ if(f.mode==="tarot"&&part==="t06"&&f.forecastStart)return {all:[...new Set(forecastMonths(f).map(m=>m.year+"年"))]};
  if(f.mode==="vedic"&&index>=21&&index<=24){
+  if(f.forecastStart)return {all:vedicForecastMonths(f,part).map(m=>m.label)};
   const start=(index-21)*3+1;
   return {all:[start+"月",(start+1)+"月",(start+2)+"月"]};
  }
@@ -264,7 +313,7 @@ function paidModePageAnchors(f,part){
   const index=Number(part.slice(1));
   if(part==="v07")anchors=[f.sunSign,f.moonNakshatra,f.lagnaNakshatra];
   if(part==="v20")anchors=[...f.importantPeriods.map(p=>p.lord),...f.mahadashaTimeline.map(p=>p.lord)];
-  if(index>=21&&index<=24)anchors=[f.currentMahadasha?.lord,f.currentAntardasha?.lord,f.lagnaSign];
+  if(index>=21&&index<=24)anchors=f.forecastStart?[f.lagnaSign,...vedicForecastMonths(f,part).flatMap(m=>[...m.mahadashas,...m.antardashas].map(p=>p.lord))]:[f.currentMahadasha?.lord,f.currentAntardasha?.lord,f.lagnaSign];
   if(part==="v25")anchors=[f.lagnaSign,f.moonSign,f.sunSign];
  }
  return anchors.filter(x=>typeof x==="string"&&x);
@@ -302,10 +351,16 @@ function paidModePagePrompt(f,part){
  const page=MODE_PAGES[f.mode]?.find(x=>x[0]===part);
  if(!page)throw Error("INVALID_PART");
  const [id,title,direction]=page;
+ const rolling=forecastMonths(f),i=Number(part.slice(1));
+ const month=f.mode==="tarot"&&i>=13&&i<=24?rolling[i-13]:null;
+ const vedicMonths=f.mode==="vedic"&&i>=21&&i<=24&&rolling.length?vedicForecastMonths(f,part):null;
+ const rollingDirection=month?"依指定月份、該年個人流年及流月數解讀，不使用其他年份。"+JSON.stringify(month):vedicMonths?"逐月依指定日期與實際重疊的大運、次運區間提供行動安排；若有切換明確區分，缺少資料的區間不得推測。沒有行星行運資料，不得宣稱行星位置或流月吉凶。"+JSON.stringify(vedicMonths):direction;
+ const promptFacts=vedicMonths?{...f,currentMahadasha:undefined,currentAntardasha:undefined,importantPeriods:undefined,mahadashaTimeline:undefined}:f;
  return [
   "請為 Koolo 撰寫繁體中文個人命書，直接以「你」描述命盤呈現的可能傾向。讀者付費是為了看懂自己，不是命理教學。內容具體、有辨識度，不寫通用星座文。",
-  "本次只寫 "+title+"（"+id+"）。只輸出完整正文，不要標題、JSON、Markdown、程式碼或前言。",
-  direction,
+  "本次只寫 "+(rolling.length?paidModePageTitle(f.mode,part,f):title)+"（"+id+"）。只輸出完整正文，不要標題、JSON、Markdown、程式碼或前言。",
+  rollingDirection,
+  ...(rolling.length?["命書期間："+forecastRange(f)+"。不得將已過去月份寫成未來。",...(f.mode==="tarot"&&!month?["期間內各年流年："+JSON.stringify([...new Map(rolling.map(m=>[m.year,{year:m.year,personalYear:m.personalYear,card:m.personalYearCardName}])).values()])+"。個人流年章分別說明當年剩餘時間和下一年展望；年度行動針對完整命書期間。"]:[])]:[]),
   ...paidModePageRequirements(f,part).all.map(anchor=>"正文必須逐字包含："+anchor+"。"),
   ...(paidModePageAnchors(f,part).length?["正文至少逐字包含以下一項本章命盤線索："+paidModePageAnchors(f,part).join("、")+"。"]:[]),
   "月運如缺少實際行運資料，只可提供依命盤背景制定的月份行動安排，不得假造日期、行星或吉凶。塔羅牌陣只使用已知對應牌，不聲稱抽牌。補救建議只可為自願、低成本生活習慣，不承諾改運或療效。",
@@ -313,7 +368,7 @@ function paidModePagePrompt(f,part){
   BOOK_EDITORIAL_GUIDANCE,
   "本章以 190 至 220 個字元為目標（包含空白、標點、英文與數字），驗收範圍 150 至 280 字元。必須引用至少一項下方明確的命盤線索，名稱或數字需與資料一致。",
   "只談象徵傾向，不捏造出生資訊、職業、健康、婚姻、收入或已發生經歷；不保證未來，不提供醫療、投資或法律建議。不要問句、問號、反思題或說教；行動章節以具體、可選擇的建議呈現。",
-  "命盤摘要（只含衍生資料，不含姓名、生日、地點或出生時間）："+JSON.stringify(f)
+  "命盤摘要（只含衍生資料，不含姓名、生日、地點或出生時間）："+JSON.stringify(promptFacts)
  ].join("\n");
 }
 
@@ -332,23 +387,24 @@ function book28PageIssue(part,v,f){
  if(/[?？]|(?:你是否|你有沒有|不妨想想|請試著|想一想)/.test(v))return "question";
  if(/(?:保證|一定會)(?:升職|結婚|發財|生病|離婚)/.test(v))return "guarantee";
  const page=Number(part.slice(1));
- if(page>=22&&page<=26&&!v.includes(String(f.annual[page-22]?.year)))return "year";
+ if(page>=22&&page<=26&&!v.includes(String(f.annual[page-22+(f.forecastStart?1:0)]?.year)))return "year";
  if(/^(.{2,12})\1{5,}$/.test(v.trim()))return "repetition";
  return "";
 }
 function validBook28Page(part,v,f){return !book28PageIssue(part,v,f)}
 export function validateBook28Chapters(chapters,f){
- if(!f||!Array.isArray(f.annual)||f.annual.length!==5||!Array.isArray(f.luckPillars)||!chapters||typeof chapters!=="object")return false;
+ if(!f||!Array.isArray(f.annual)||f.annual.length!==(f.forecastStart?6:5)||!Array.isArray(f.luckPillars)||!chapters||typeof chapters!=="object")return false;
  return BOOK28_PARTS.every(p=>validBook28Page(p,chapters[p],f))&&new Set(BOOK28_PARTS.map(p=>chapters[p].trim())).size===BOOK28_PARTS.length;
 }
 export function book28PagePrompt(f,part){
  const i=BOOK28_PARTS.indexOf(part);if(i<0)throw Error("INVALID_PART");
- const [title,direction]=BOOK28_PAGES[i],page=i+3,annual=page>=22&&page<=26?f.annual[page-22]:null;
+ const [title,direction]=BOOK28_PAGES[i],page=i+3,annual=page>=22&&page<=26?f.annual[page-22+(f.forecastStart?1:0)]:null;
  return [
  "為 Koolo 撰寫繁體中文個人一生命書，直接以「你」描述個人傾向。只寫本頁正文，不要標題、JSON、Markdown、問句或作業。日常白話，具體且有辨識度。",
  "本次僅撰寫："+part+"。"+title+"；"+direction+"。本頁 190–220 個字元（包含標點、空白及數字），驗收範圍 150–280 字元。請以完整陳述句收尾，不要加標題或反思題。",
  "只依提供的命盤摘要推論象徵傾向；不捏造職業、婚姻、健康、收入、經歷或未來事件，不提供投資或醫療建議，不保證結果。不要重複其他頁主題。",
  BOOK_EDITORIAL_GUIDANCE,
+ f.forecastStart?"命書起始月份："+f.forecastStart+"，年度流年交界依立春。"+(page===21?"本章也簡述當前流年剩餘期間："+JSON.stringify(f.annual[0])+"，後續五章各自分析下一年起完整五個流年。":""):"",
  annual?"指定年度："+JSON.stringify(annual)+"。正文必須明列 "+annual.year+" 年，只談此年。":"",
  "命盤摘要："+JSON.stringify(annual?{...f,annual:[annual]}:f)
  ].join("\n");

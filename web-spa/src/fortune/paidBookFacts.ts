@@ -4,11 +4,11 @@ const TAIPEI_OFFSET=8*60*60*1000;
 const number=(value:unknown)=>Number.isFinite(Number(value))?Number(value):0;
 const SIGNS=["Aries 牡羊","Taurus 金牛","Gemini 雙子","Cancer 巨蟹","Leo 獅子","Virgo 處女","Libra 天秤","Scorpio 天蠍","Sagittarius 射手","Capricorn 摩羯","Aquarius 水瓶","Pisces 雙魚"];
 
-function baziFacts(x:any){
- const year=new Date(Date.now()+TAIPEI_OFFSET).getUTCFullYear();
+function baziFacts(x:any,forecastStart:string){
+ const year=Number(forecastStart.slice(0,4));
  const annual=(Array.isArray(x.annualTimeline)?x.annualTimeline:[])
-  .filter((v:any)=>Number.isInteger(v?.year)&&v.year>=year&&v.year<year+5).slice(0,5);
- if(annual.length!==5||!Array.isArray(x.luckPillars)||!x.luckPillars.length)return null;
+  .filter((v:any)=>Number.isInteger(v?.year)&&v.year>=year&&v.year<year+6).slice(0,6);
+ if(annual.length!==6||!Array.isArray(x.luckPillars)||!x.luckPillars.length)return null;
  const weighted:Record<string,number>={};
  for(const e of ["木","火","土","金","水"])weighted[e]=number(x.weightedFiveElements?.[e]);
  return {
@@ -65,8 +65,8 @@ function vedicFacts(x:any){
 /** Only derived chart facts are sent. Birth date/time, name and birthplace stay local. */
 export function buildPaidBookFacts(mode:FortuneMode,result:any):Record<string,unknown>|null{
  if(!result||typeof result!=="object"||Array.isArray(result))return null;
- if(mode==="bazi")return baziFacts(result);
- if(mode==="tarot")return tarotFacts(result);
- if(mode==="vedic")return vedicFacts(result);
+ const forecastStart=new Date(Date.now()+TAIPEI_OFFSET).toISOString().slice(0,7);
+ const facts=mode==="bazi"?baziFacts(result,forecastStart):mode==="tarot"?tarotFacts(result):mode==="vedic"?vedicFacts(result):null;
+ if(facts)return {...facts,forecastStart};
  return null;
 }
