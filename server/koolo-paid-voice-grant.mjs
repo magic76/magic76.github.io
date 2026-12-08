@@ -16,7 +16,7 @@ function parseScope(scope){
  const scene=/^scene-([23])$/.exec(scope||"");
  if(scene)return {sceneRoles:Number(scene[1]),friendMemory:false,learningFeedback:false,teacherVisual:undefined,auxiliary:false};
  const m=/^f([01])-l([01])-v(none|reply|course|reading)-a([01])$/.exec(scope||"");
- if(!m||m[1]==="1"&&(m[3]!=="none"||m[4]==="1"))return null;
+ if(!m||m[1]==="1"&&m[3]==="reading")return null;
  return {friendMemory:m[1]==="1",learningFeedback:m[2]==="1",teacherVisual:m[3]==="none"?undefined:m[3],auxiliary:m[4]==="1"};
 }
 function inputScope(input){
@@ -27,6 +27,8 @@ function inputScope(input){
  }
  const v=input.teacherVisual??"none";
  if(!["none","reply","course","reading"].includes(v))return null;
+ // Only an explicitly selected teacher call may combine memory with visual/auxiliary tools.
+ if(input.friendMemory===true&&(v!=="none"||input.auxiliary===true)&&input.role!=="teacher")return null;
  const scope="f"+Number(input.friendMemory===true)+"-l"+Number(input.learningFeedback===true)+"-v"+v+"-a"+Number(input.auxiliary===true);
  return parseScope(scope)?scope:null;
 }

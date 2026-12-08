@@ -11,7 +11,8 @@ test("Live session does not attach Google Search to audio WebSocket setup",()=>{
  assert.match(live,/memoryConfig\.tools\?\.filter\(group=>"functionDeclarations" in group\)/);
  assert.match(live,/tools:feedbackAllowed\?appendLearningFeedbackTool\(baseTools\):baseTools,/);
  assert.match(live,/filter\(tool=>tool\.name==="save_friend_memory"\)/);
- assert.match(live,/guestMemoryAllowed&&call\.name==="save_friend_memory"/);
+ assert.match(live,/if\(call\.name==="save_friend_memory"\)\{\s*if\(!attempt\.topicMemoryAllowed\|\|!sameMemoryScope\(\)\)return \{ok:false,error:"memory-disabled"\}/);
+ assert.match(live,/attempt\.topicMemoryAllowed=Boolean\(guestMemoryAllowed\|\|!grant&&memoryConfig\.guestFriendMemory&&memoryConfig\.tools\?\.some/);
  assert.doesNotMatch(live,/webSearch\s*\?/);
  assert.doesNotMatch(live,/tools:configRef\.current\.webSearch/);
 });

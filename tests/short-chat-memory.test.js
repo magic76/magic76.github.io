@@ -40,7 +40,7 @@ function learnerSetup(fetcher){
  const learner=evaluateFile("web-spa/src/teacher/studentMemory.ts",[
   "studentMemories","personalMemoryEnabled","setPersonalMemoryEnabled","getPersonalMemoryEpoch",
   "verifiedLearnerEvidence","hasMeaningfulLearnerSpeech","ingestStudentPersonalUpdates",
-  "rememberTeacherConversation","clearStudentMemory","normalizeLearningLanguage"
+  "rememberTeacherConversation","clearStudentMemory","normalizeLearningLanguage","createTeacherLiveMemory","teacherTopics","teacherTopicContext","deleteTeacherTopic"
  ],{localStorage,geminiKey:()=> "test-key",fetch:fetcher});
  return{learner,localStorage};
 }
@@ -133,4 +133,39 @@ test("Teacher and friend keyboard use the current voice session without launchin
  assert.doesNotMatch(composer,/live\.start\(/);
  assert.match(composer,/live\.sendText\(text,true\)/);
  assert.doesNotMatch(composer,/getUserMedia\(/);
+});
+
+test("teacher topic memory captures subsequent Marvel details locally and isolates teacher, language and learner evidence",()=>{
+ const {learner}=learnerSetup(async()=>{throw Error("must not call text API")});
+ const memory=learner.createTeacherLiveMemory("emma","英文");
+ const turns=[{input:"I watched Marvel movies",output:"Which movie?"}];
+ const propose=(id,summary,evidence)=>memory.onCall({id,name:"save_friend_memory",args:{topics:[{key:"marvel",title:"Marvel movies",summary,evidence}]}});
+ assert.equal(propose("1","Discussed Marvel movies","I watched Marvel movies").ok,true);
+ memory.complete(turns);
+ assert.match(learner.teacherTopicContext("emma","英文"),/Marvel movies/);
+ turns.push({input:"My favorite hero is Iron Man",output:"Why?"});
+ propose("2","Discussed Marvel movies and Iron Man","My favorite hero is Iron Man");
+ memory.complete(turns);
+ assert.match(learner.teacherTopicContext("emma","英文"),/Iron Man/);
+ assert.equal(learner.teacherTopics("英文").length,1);
+ assert.equal(learner.teacherTopicContext("alex","英文"),"");
+ assert.equal(learner.teacherTopicContext("emma","日文"),"");
+ propose("3","Invented Thor preference","I prefer Thor");
+ memory.complete(turns);
+ assert.doesNotMatch(learner.teacherTopicContext("emma","英文"),/Thor/);
+ turns.push({input:"My home address is 123 Sample Road",output:"Understood."});
+ propose("sensitive","Learner home address","My home address is 123 Sample Road");
+ memory.complete(turns);
+ assert.equal(learner.teacherTopics("英文")[0].summary,"Discussed Marvel movies and Iron Man","sensitive proposals cannot overwrite a verified topic");
+ propose("4","Should not reappear","I watched Marvel movies");
+ learner.clearStudentMemory("英文");
+ assert.equal(propose("after-clear","Should not reappear","I watched Marvel movies").ok,false);
+ memory.complete(turns);
+ assert.equal(learner.teacherTopics("英文").length,0);
+ propose("5","Should not save","I watched Marvel movies");
+ learner.setPersonalMemoryEnabled(false);
+ learner.setPersonalMemoryEnabled(true);
+ assert.equal(propose("after-opt-in","Should not save","I watched Marvel movies").ok,false);
+ memory.complete(turns);
+ assert.equal(learner.teacherTopics("英文").length,0);
 });

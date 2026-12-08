@@ -226,7 +226,7 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   for(const name of ["0008_voice_credit_wallet.sql","0096_voice_call_sessions.sql"])f.sql.exec(readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8"));
   f.sql.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,updated_at) VALUES(?,3600,0,?)").run(uid,Math.floor(time/1000));
   const env={...f.env,KOOLO_PAID_GEMINI_KEY:"x".repeat(24)};
-  const scope={learningFeedback:true,teacherVisual:"reply",auxiliary:true};
+  const scope={role:"teacher",friendMemory:true,learningFeedback:true,teacherVisual:"reply",auxiliary:true};
   const context=(method="GET",input,options={})=>({request:new Request(origin+"/api/voice/paid-grant",{method,headers:{Origin:options.origin??origin,Cookie:"__Host-crew_session="+(options.cookie??cookie)},...(input?{body:JSON.stringify(input)}:{})}),env:{...env,...options.env},verifyAdmin:async()=>options.admin!==false,waitUntil(){}});
   const grant=opts=>adminPaidGrant(context("POST",scope,opts));
   const status=async()=>await (await adminPaidGrant(context())).json();
@@ -257,7 +257,7 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   assert.equal((await adminPaidGrant(context("POST",{friendMemory:true,auxiliary:true}))).status,400);
   const issued=await grant();assert.equal(issued.status,200);
   const data=await issued.json();assert.equal(data.seconds,600);assert.equal(data.source,"paid");assert.equal(data.meteredVoice,true);
-  assert.equal(data.auxiliaryToken,data.token.slice(0,-1)+"1");assert.equal(data.teacherVisual,"reply");
+  assert.equal(data.auxiliaryToken,data.token.slice(0,-1)+"1");assert.equal(data.teacherVisual,"reply");assert.equal(data.friendMemory,true);
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM koolo_voice_sessions").get().n,0,"abandoned proofs cannot reserve or debit");
   const proof=data.token.split(".").slice(1,-1).join(".");
   const redeem=(raw,options={})=>({request:new Request(origin+"/api/voice/paid-relay",{headers:{Origin:options.origin??origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw,Cookie:"__Host-crew_session="+(options.cookie??cookie)}}),env,verifyAdmin:async()=>options.admin!==false,waitUntil(){}});

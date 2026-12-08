@@ -74,7 +74,7 @@ function mockedServices(options={}){
    assert.equal(body.uses,1);
    assert.equal(body.bidiGenerateContentSetup.model,"models/gemini-4-live");
    assert.deepEqual(body.bidiGenerateContentSetup.generationConfig.responseModalities,["AUDIO"]);
-   assert.deepEqual(body.bidiGenerateContentSetup.tools,options.friendMemory?(await backend).GUEST_FRIEND_MEMORY_TOOLS:(await backend).guestTeacherVisualTools(options.teacherVisual));
+   assert.deepEqual(body.bidiGenerateContentSetup.tools,[...(options.friendMemory?(await backend).GUEST_FRIEND_MEMORY_TOOLS:[]),...(await backend).guestTeacherVisualTools(options.teacherVisual)]);
    assert.equal(body.fieldMask,"model,generationConfig.responseModalities,tools");
    assert.equal(body.liveConnectConstraints,undefined);
    const expiry=Date.parse(body.expireTime)-Date.now();
@@ -835,7 +835,7 @@ test("daily 3/5-minute offer is localized without changing lesson practice durat
 
 
 
-test("guest Friend memory is a fixed opt-in tool; client declarations cannot expand the locked set",async()=>{
+test("guest conversation memory is a fixed opt-in tool; client declarations cannot expand the locked set",async()=>{
  const {onRequestPost,GUEST_FRIEND_MEMORY_TOOLS}=await backend;
  assert.deepEqual(GUEST_FRIEND_MEMORY_TOOLS.map(group=>group.functionDeclarations.map(d=>d.name)),[["save_friend_memory"]]);
  const memorySource=fs.readFileSync(path.join(root,"web-spa/src/friends/friendMemory.ts"),"utf8");
@@ -846,7 +846,7 @@ test("guest Friend memory is a fixed opt-in tool; client declarations cannot exp
   method:"POST",headers:{"origin":"https://www.3sssi.com","content-type":"application/json","user-agent":"Crew-Test/1.0","cf-connecting-ip":"203.0.113.9"},
   body:JSON.stringify({challengeToken:"turnstile-valid-test-token",role,friendMemory,tools:[{googleSearch:{}}]})
  });
- for(const [role,memory,enabled,expected] of [["friend",true,true,true],["teacher",true,true,false],["friend",false,true,false],["friend",true,false,false]]){
+ for(const [role,memory,enabled,expected] of [["friend",true,true,true],["teacher",true,true,true],["friend",false,true,false],["friend",true,false,false]]){
   const services=mockedServices({friendMemory:expected});
   try{
    const result=await onRequestPost({request:make(role,memory),env:env(fakeDb(),enabled?{}:{GUEST_FRIEND_MEMORY_ENABLED:"0"})});
@@ -856,12 +856,13 @@ test("guest Friend memory is a fixed opt-in tool; client declarations cannot exp
   }finally{services.restore()}
  }
 });
-test("guest Live routes only the fixed memory call and never enables general page completion callbacks",()=>{
+test("guest teacher and friend Live route only the fixed memory call and never enables general page completion callbacks",()=>{
  const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
- assert.match(hook,/grant\?\.friendMemory===true&&memoryConfig\.sessionKind==="friend"&&memoryConfig\.guestFriendMemory/);
- assert.match(hook,/guestMemoryAllowed&&call\.name==="save_friend_memory"/);
+ assert.match(hook,/grant\?\.friendMemory===true&&\(memoryConfig\.sessionKind==="friend"\|\|memoryConfig\.pageKey==="teacher"\)&&memoryConfig\.guestFriendMemory/);
+ assert.match(hook,/if\(call\.name==="save_friend_memory"\)\{\s*if\(!attempt\.topicMemoryAllowed\|\|!sameMemoryScope\(\)\)return \{ok:false,error:"memory-disabled"\}/);
+ assert.match(hook,/attempt\.topicMemoryAllowed=Boolean\(guestMemoryAllowed\|\|!grant&&memoryConfig\.guestFriendMemory&&memoryConfig\.tools\?\.some/);
  assert.match(hook,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete/);
- assert.match(hook,/memoryConfig\.onGuestMemoryTurn\?\.\(turnsRef\.current\.slice\(\)\)/);
+ assert.match(hook,/attempt\.topicMemoryComplete\?\.\(turnsRef\.current\.slice\(\)\)/);
 });
 
 test("guest Teacher visual tool set matches the web and cannot be expanded by the client",async()=>{
