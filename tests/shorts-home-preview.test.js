@@ -40,7 +40,9 @@ test("Home preview uses network feed and preserves explicit friend chat navigati
  assert.match(component,/data-visible/);
  assert.match(component,/prefers-reduced-motion: reduce/);
  assert.match(component,/shorts_chat_click/);
- assert.match(component,/loading="lazy"/);
+ assert.match(component,/posts\.map\(\(post,index\)=>/);
+ assert.match(component,/loading=\{index===0\?"eager":"lazy"\}/);
+ assert.match(component,/fetchPriority=\{index===0\?"high":undefined\}/);
  assert.match(component,/to=\{"\/teacher\/shorts\?post="\+encodeURIComponent\(post.id\)\}/);
  assert.match(component,/shortsChatUrl\(post,undefined,0\)/);
  assert.doesNotMatch(component,/crew-home-short-chat|\/friend\/live\?id=/);
