@@ -105,7 +105,7 @@ test("canonical cross-platform contract asserts provenance boundaries",()=>{
  assert.match(page,/\.\.\.resolveSessionContext\(\),resolveSessionContext,languageDirective/);
  assert.match(live,/const sessionContext=configRef.current.resolveSessionContext\?\.\(\)\|\|configRef.current;\s*const session=new window.CrewLive.Session/);
  assert.match(live,/system:sessionContext.system/);
- assert.match(live,/openingPrompt:sessionContext.openingPrompt/);
+ assert.match(live,/openingPrompt:continuation\?"":sessionContext\.openingPrompt/);
  });
 
 test("homepage uses newest verified same-friend and language title only with explicit memory consent",()=>{

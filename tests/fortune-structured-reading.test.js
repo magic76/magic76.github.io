@@ -13,7 +13,7 @@ test("Fortune report has a computed-fact dashboard for all three modes",()=>{
  assert.match(view,/r\?\.currentMahadasha\?\.lord/);
  assert.match(view,/fortune-reading-metrics/);
  assert.doesNotMatch(view,/fortune-reading-focus-grid/);
- assert.match(view,/const primary:FortuneChapterId\[\]=\["personality","career","wealth","relationships","currentCycle"\]/);
+ assert.match(view,/const primary:FortuneChapterId\[\]=\["personality","career","wealth","relationships","family","currentCycle","keyYears","advice"\]/);
  assert.match(view,/weightedFiveElements/);
  assert.match(view,/Number\.isFinite/);
  assert.match(view,/formatFortuneValue\(item\.value,true\)/);

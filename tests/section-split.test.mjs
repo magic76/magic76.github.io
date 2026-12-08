@@ -122,5 +122,6 @@ test("SSG route CSS uses per-page Vite manifest closures",()=>{
  assert.match(deploy,/for\(const dependency of entry.imports\|\|\[\]\)visit\(dependency\)/);
  assert.match(deploy,/for\(const asset of entry.css\|\|\[\]\)cssFiles.add\(asset\)/);
  const catalog=JSON.parse(read("config/ui-locales.json"));
- assert.equal(catalog.locales.length,11);
+ assert.equal(catalog.locales.length,12);
+ assert.ok(catalog.locales.some(locale=>locale.code==="zh-CN"));
 });

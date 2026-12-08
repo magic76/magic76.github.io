@@ -48,13 +48,14 @@ test("global UI locale is persisted separately from spoken learning languages",(
  assert.ok(!switcher.includes("setSpeakingPace"));
 });
 
-test("English switches the shell, dashboard and settings without changing the HashRouter",()=>{
+test("English switches the shell, dashboard and settings without changing the route-mode selection",()=>{
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  const home=read("web-spa/src/pages/HomePage.tsx");
  const settings=read("web-spa/src/pages/SettingsPage.tsx");
  const panel=read("web-spa/src/pages/GeminiConnectionPanel.tsx");
  const router=read("web-spa/src/main.tsx");
- assert.ok(router.includes("<HashRouter>"));
+ assert.ok(router.includes("const Router=legacy?HashRouter:BrowserRouter;"));
+ assert.ok(router.includes("<Router basename={languagePrefix}>"));
  assert.ok(chrome.includes("<LanguageSwitcher/>"));
  assert.ok(chrome.includes('t("nav."+item.id)'));
  assert.ok(chrome.includes('t("nav.label")'));

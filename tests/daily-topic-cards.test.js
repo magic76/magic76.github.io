@@ -247,7 +247,9 @@ test("personal chart selection remains compact and the exact /en and /ja desktop
  const routeI18n=read("web-spa/src/i18n/index.ts");
  assert.match(routeI18n,/resolveInitialUiLocale/);
  assert.match(routeI18n,/normalizeUiLocale/);
- assert.match(routeI18n,/import enHome from/);
+ assert.match(routeI18n,/localeResourcesReady=loadUiLocale\(activeLocale,initialHomeRoute\(\)\)/);
+ assert.match(routeI18n,/return usesSharedBaseCatalogs\(path\)/);
+ assert.doesNotMatch(routeI18n,/^import .* from "\.\/locales\/(?:en|ja)\//m);
  assert.doesNotMatch(home,/isAutomatedLocaleVisitor|preferredPublicLocaleDestination/);
 });
 
