@@ -156,7 +156,8 @@ function updateGa4State(){
   return;
  }
  const pathname=location.pathname;
- withGa4(ga=>ga.sendGa4PageView(pathname));
+ const at=Date.now();
+ withGa4(ga=>ga.sendGa4PageView(pathname,at));
 }
 function visitor(){
  const existing=local(KEY);
@@ -255,5 +256,6 @@ export function trackAppOpen(){
 
 /** Manual GA4 pageviews for React Router navigation (only safe campaign labels). */
 export function trackPageView(pathname:string){
- withGa4(ga=>ga.sendGa4PageView(pathname));
+ const at=Date.now();
+ withGa4(ga=>ga.sendGa4PageView(pathname,at));
 }
