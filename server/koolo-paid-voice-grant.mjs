@@ -51,6 +51,8 @@ async function paidVoiceOwner(ctx){
   const ids=PUBLIC_VOICE_PACKS.map(p=>p.id);
   const purchased=await auth.db.prepare("SELECT 1 AS ok FROM koolo_billing_orders o JOIN koolo_voice_credit_ledger l ON l.user_id=o.user_id AND l.source_type='billing_order' AND l.source_id=o.id AND l.event_type='topup' WHERE o.user_id=? AND o.product_id IN (?,?,?) AND o.provider='newebpay' AND o.status='paid' LIMIT 1").bind(auth.userId,...ids).first();
   if(purchased)return {db:auth.db,uid:auth.userId};
+  const gifted=await auth.db.prepare("SELECT 1 AS ok FROM koolo_voice_credit_ledger WHERE user_id=? AND event_type='adjustment' AND source_type='admin' AND delta_available_seconds>0 LIMIT 1").bind(auth.userId).first();
+  if(gifted)return {db:auth.db,uid:auth.userId};
  }catch{return {error:unavailable()}}
  return paymentTestOwner(ctx);
 }

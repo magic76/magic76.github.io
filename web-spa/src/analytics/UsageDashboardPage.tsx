@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
 import {Link,useLocation} from "react-router-dom";
+import {VoiceCreditAdminPanel} from "./VoiceCreditAdminPanel";
 import {AccountStatsPanel} from "./AccountStatsPanel";
 import {FreeQuotaPanel} from "./FreeQuotaPanel";
 import {UsageOverviewCards} from "./UsageOverviewCards";
@@ -37,7 +38,7 @@ function VoiceFrequencyDistribution({buckets}:{buckets?:number[]|null}){
  </>;
 }
 const views=[
- ["overview","總覽"],["voice","語音"],["features","功能分析"],["paid","付費"],["manage","管理"]
+ ["overview","總覽"],["voice","語音"],["features","功能分析"],["paid","付費"],["manage","管理"],["voice-credits","會員額度"]
 ] as const;
 type View=typeof views[number][0];
 function usageView(hash:string):View{
@@ -103,6 +104,7 @@ return Array.from({length:days+1},(_,i)=>{
   <span className="usage-source">資料來源：Cloudflare Web 事件（Android Firebase 另計）</span>
  </div>
 </section>
+ {view==="voice-credits"&&<VoiceCreditAdminPanel/>}
  {view==="manage"&&<>
  <FreeQuotaPanel/>
  <section className="panel section"><div className="section-head"><h2>意見回饋</h2></div><div className="usage-toolbar"><a href="/usage/feedback" className="usage-jump">意見回饋管理</a></div></section>

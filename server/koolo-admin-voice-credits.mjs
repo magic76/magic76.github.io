@@ -1,0 +1,60 @@
+import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
+const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const validUser=id=>typeof id==="string"&&/^[A-Za-z0-9_-]{1,128}$/.test(id);
+const maxDelta=86400;
+async function administrator(ctx){
+ const auth=await authenticatedVoiceOwner(ctx);
+ if(auth.error)return auth;
+ const allow=new Set((ctx.env.KOOLO_ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean));
+ const rows=await auth.db.prepare("SELECT v.email FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=? AND i.provider='google'").bind(auth.userId).all();
+ if(!rows.results?.some(r=>typeof r.email==="string"&&allow.has(r.email.toLowerCase())))return {error:reply({error:"FORBIDDEN"},403)};
+ return auth;
+}
+export async function findVoiceMembers(db,query){
+ const rows=await db.prepare("SELECT u.id AS userId,u.display_name AS displayName,(SELECT MIN(v.email) FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google') AS email,COALESCE(w.available_seconds,0) AS availableSeconds,COALESCE(w.reserved_seconds,0) AS reservedSeconds,COALESCE(w.version,0) AS version,COALESCE((SELECT SUM(l.delta_available_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='topup'),0) AS purchasedSeconds,COALESCE((SELECT -SUM(l.delta_reserved_seconds) FROM koolo_voice_credit_ledger l WHERE l.user_id=u.id AND l.event_type='consume'),0) AS consumedSeconds FROM crew_auth_users u LEFT JOIN koolo_voice_wallets w ON w.user_id=u.id WHERE u.id=? OR EXISTS (SELECT 1 FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=u.id AND i.provider='google' AND lower(v.email)=lower(?)) ORDER BY u.id LIMIT 20").bind(query,query).all();
+ return rows.results;
+}
+async function history(db,userId){
+ return (await db.prepare("SELECT id,actor_user_id AS actorUserId,reason,delta_seconds AS deltaSeconds,before_seconds AS beforeSeconds,after_seconds AS afterSeconds,created_at AS createdAt FROM koolo_voice_admin_adjustments WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 50").bind(userId).all()).results;
+}
+export async function adjustVoiceCredit({db,actorUserId,input,now=Math.floor(Date.now()/1000)}){
+ const {userId,operationId,deltaSeconds,expectedVersion,reason:rawReason}=input||{};
+ const reason=typeof rawReason==="string"?rawReason.trim():"";
+ if(!validUser(actorUserId)||!validUser(userId)||typeof operationId!=="string"||!uuid.test(operationId)||!Number.isSafeInteger(deltaSeconds)||deltaSeconds===0||Math.abs(deltaSeconds)>maxDelta||deltaSeconds%60!==0||!Number.isSafeInteger(expectedVersion)||expectedVersion<0||!reason||reason.length>300)return {status:"invalid"};
+ const ledgerId=crypto.randomUUID();
+ try{
+  const result=await db.batch([
+   db.prepare("INSERT INTO koolo_voice_admin_adjustments(id,ledger_id,user_id,actor_user_id,reason,delta_seconds,before_seconds,after_seconds,expected_version,created_at) SELECT ?,?,u.id,?,?,?,COALESCE(w.available_seconds,0),COALESCE(w.available_seconds,0)+?,?,? FROM crew_auth_users u LEFT JOIN koolo_voice_wallets w ON w.user_id=u.id WHERE u.id=? AND COALESCE(w.version,0)=? AND COALESCE(w.available_seconds,0)+? BETWEEN 0 AND 9007199254740991 ON CONFLICT(id) DO NOTHING").bind(operationId,ledgerId,actorUserId,reason,deltaSeconds,deltaSeconds,expectedVersion,now,userId,expectedVersion,deltaSeconds),
+   db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ledger_id,user_id,'adjustment',delta_seconds,0,'admin',id,created_at FROM koolo_voice_admin_adjustments WHERE ledger_id=?").bind(ledgerId),
+   db.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,version,updated_at) SELECT user_id,after_seconds,0,1,created_at FROM koolo_voice_admin_adjustments WHERE ledger_id=? ON CONFLICT(user_id) DO UPDATE SET available_seconds=excluded.available_seconds,version=koolo_voice_wallets.version+1,updated_at=excluded.updated_at").bind(ledgerId),
+   db.prepare("SELECT id,user_id,actor_user_id,reason,delta_seconds,before_seconds,after_seconds,expected_version FROM koolo_voice_admin_adjustments WHERE id=?").bind(operationId)
+  ]);
+  const row=result[3]?.results?.[0],changes=result.slice(0,3).map(r=>r?.meta?.changes);
+  if(!row)return {status:"conflict"};
+  if(row.user_id!==userId||row.actor_user_id!==actorUserId||row.reason!==reason||row.delta_seconds!==deltaSeconds||row.expected_version!==expectedVersion)return {status:"conflict"};
+  if(!changes.every(n=>n===1)&&!changes.every(n=>n===0))return {status:"unavailable"};
+  return {status:changes[0]===1?"adjusted":"duplicate",beforeSeconds:row.before_seconds,afterSeconds:row.after_seconds};
+ }catch{return {status:"unavailable"}}
+}
+export async function adminVoiceCredits(ctx){
+ try{
+  const {request}=ctx;
+  if(!["GET","POST"].includes(request.method))return reply({error:"METHOD_NOT_ALLOWED"},405);
+  if(request.method==="POST"&&(request.headers.get("Origin")!==new URL(request.url).origin||!request.headers.get("Content-Type")?.startsWith("application/json")))return reply({error:"FORBIDDEN"},403);
+  const auth=await administrator(ctx);if(auth.error)return auth.error;
+  if(request.method==="GET"){
+   const url=new URL(request.url),query=(url.searchParams.get("q")||"").trim();
+   if(!query||query.length>254)return reply({error:"INVALID_QUERY"},400);
+   const members=await findVoiceMembers(auth.db,query);
+   // Only a selected exact account can retrieve its audit history.
+   const selected=members.find(m=>m.userId===query);
+   return reply({members,history:selected?await history(auth.db,selected.userId):[]});
+  }
+  if(Number(request.headers.get("Content-Length")||0)>4096)return reply({error:"INVALID_INPUT"},400);
+  const raw=await request.text();if(raw.length>4096)return reply({error:"INVALID_INPUT"},400);
+  let input;try{input=JSON.parse(raw)}catch{return reply({error:"INVALID_INPUT"},400)}
+  const result=await adjustVoiceCredit({db:auth.db,actorUserId:auth.userId,input});
+  return reply(result,result.status==="invalid"?400:result.status==="conflict"?409:result.status==="unavailable"?503:200);
+ }catch{return reply({error:"UNAVAILABLE"},503)}
+}
