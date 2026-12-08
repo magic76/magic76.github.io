@@ -12,11 +12,11 @@ const panel=read('web-spa/src/live/TextChatPanel.tsx');
 const retrySource=read('web-spa/src/live/guestMicRetry.ts');
 const retryApi={};
 Object.assign(retryApi,{setTimeout,clearTimeout,AbortController,Error});
-vm.runInNewContext(stripTypeScriptTypes(retrySource,{mode:'strip'}).replace(/^export /gm,'')+'\nthis.rules={canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest}',retryApi);
+vm.runInNewContext(stripTypeScriptTypes(retrySource,{mode:'strip'}).replace(/^export /gm,'')+'\nthis.rules={canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest,prepareGuestRuntime}',retryApi);
 const locales=['zh-TW','en','de','es','fr','id','ja','ko','pt-BR','th','vi'];
 
 // Execute the real begin() body, not a reimplementation, with mocked browser I/O.
-function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredVoice=false,responseMetered=false){
+function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredVoice=false,responseMetered=false,options={}){
  const actions=[],events=[],messages=[];
  const fallback=withFallback?{href:'/friend/live?id=zoe&post=short01&quote=daily&chat=text',name:'Zoe'}:undefined;
  const start=starter.indexOf('async function begin(){');
@@ -26,16 +26,21 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredV
  const body=stripTypeScriptTypes(beginSource,{mode:'strip'});
  let allowed=false;
  const microphone=errorName==='missing'?undefined:async()=>{
+  actions.push(['prepare','mic-start']);
+  if(options.mic)await options.mic;
   if(!afterToken&&!allowed&&errorName)throw new DOMException('microphone unavailable',errorName);
-  return {getTracks:()=>[{stop(){}}]};
+  actions.push(['prepare','mic-ready']);
+  return {getTracks:()=>[{stop(){actions.push(['micStop'])}}]};
  };
  const ctx={
   DOMException,Error,Event,window:{dispatchEvent(){}},console:{warn(){}},
   navigator:{mediaDevices:microphone?{getUserMedia:microphone}:undefined},
   busy:{current:false},phase:'ready',challenge:'unused-challenge',micUnavailable:false,role:'friend',friendMemory:false,learningFeedback:false,active:{current:true},
   ...retryApi.rules,
-  paidStart:false,paidSeconds:0,signinRequired:false,memberSignedIn:false,meteredVoice,meteredAdmin:false,teacherVisual:undefined,teacherAuxiliary:false,textFallback:fallback,
-  ensureLive:async()=>{},invalidateGuestTrialConfig:()=>actions.push(['invalidate']),trackUsageEvent:(name)=>events.push(name),
+  paidStart:options.paid===true,paidSeconds:0,signinRequired:false,memberSignedIn:options.member===true,meteredVoice,meteredAdmin:false,teacherVisual:undefined,teacherAuxiliary:false,textFallback:fallback,
+  document:{visibilityState:'visible'},
+  requestPaidVoiceGrant:async()=>{actions.push(['paidGrant','paid']);return {token:'paid-proof',model:'gemini-3.8-live',seconds,meteredVoice:true}},
+  ensureLive:async()=>{actions.push(['prepare','runtime-start']);if(options.runtime)await options.runtime;actions.push(['prepare','runtime-ready'])},invalidateGuestTrialConfig:()=>actions.push(['invalidate']),trackUsageEvent:(name)=>events.push(name),
   offerGuestChallengeToken:token=>actions.push(['offer',token]),
   navigate:(href,options)=>actions.push(['navigate',href,options]),
   setMicPermissionDenied:value=>actions.push(['micDenied',value]),
@@ -43,17 +48,18 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredV
   setChallenge:value=>{ctx.challenge=value;actions.push(['challenge',value])},
   setPhase:value=>{ctx.phase=value;actions.push(['phase',value])},
   setMessage:value=>messages.push(value),setStartStage:value=>actions.push(['stage',value]),
-  t:(key)=>key,fetch:async()=>{if(afterToken)throw new DOMException('token failed','NotAllowedError');return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>({token:'token-one',model:'gemini-3.8-live',seconds,...(responseMetered?{meteredVoice:true}:{})})}},
+  t:(key)=>key,fetch:async(url,request)=>{actions.push(['fetch',url,JSON.parse(request.body)]);if(url==='/api/auth/guest-ticket')return {ok:true,json:async()=>({ticket:'member-proof'})};if(afterToken)throw new DOMException('token failed','NotAllowedError');return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>({token:'token-one',model:'gemini-3.8-live',seconds,...(responseMetered?{meteredVoice:true}:{})})}},
   GUEST_TOKEN_ENDPOINT:'/guest/token',onGrant:async grant=>actions.push(['grant',grant]),
  };
  vm.runInNewContext(body+'\nthis.begin=begin',ctx);
- return {begin:ctx.begin,actions,events,messages,allowMicrophone(){allowed=true},get phase(){return ctx.phase}};
+ return {begin:ctx.begin,actions,events,messages,allowMicrophone(){allowed=true},cancel(){ctx.active.current=false},get phase(){return ctx.phase}};
 }
 
 test('mic failure keeps voice recovery visible and reuses the same verification when permissions change',async()=>{
  for(const [name,event] of [['NotAllowedError','guest_trial_mic_denied'],['NotFoundError','guest_trial_setup_failed'],['SecurityError','guest_trial_setup_failed'],['NotReadableError','guest_trial_setup_failed'],['AbortError','guest_trial_setup_failed'],['TrackStartError','guest_trial_setup_failed'],['missing','guest_trial_setup_failed']]){
   const h=trial(name);await h.begin();
   assert.equal(h.phase,'error',name);
+  assert.equal(h.actions.filter(x=>x[0]==='fetch'||x[0]==='paidGrant').length,0,name);
   assert.equal(h.events.filter(x=>x===event).length,1,name);
   assert.equal(h.actions.filter(x=>x[0]==='offer'||x[0]==='navigate').length,0,name);
   assert.ok(h.actions.some(x=>x[0]==='micUnavailable'&&x[1]),name);
@@ -218,4 +224,55 @@ test('metered voice startup accepts a seconds grant and rejects a legacy respons
  const legacy=trial(null,true,false,80,true,false);await legacy.begin();
  assert.equal(legacy.actions.filter(x=>x[0]==='grant').length,0);
  assert.equal(legacy.phase,'error');
+});
+
+
+function deferredStartup(){
+ let resolve,reject;
+ const promise=new Promise((yes,no)=>{resolve=yes;reject=no});
+ return {promise,resolve,reject};
+}
+const startupTick=()=>new Promise(resolve=>setImmediate(resolve));
+const startupRequests=h=>h.actions.filter(x=>x[0]==='fetch'||x[0]==='paidGrant');
+
+test('guest, member and paid startups overlap preparation but issue no credential until both finish',async()=>{
+ for(const mode of ['guest','member','paid'])for(const first of ['mic','runtime']){
+  const mic=deferredStartup(),runtime=deferredStartup();
+  const h=trial(null,true,false,80,true,true,{mic:mic.promise,runtime:runtime.promise,member:mode==='member',paid:mode==='paid'});
+  const started=h.begin();await startupTick();
+  assert.deepEqual(h.actions.filter(x=>x[0]==='prepare').map(x=>x[1]),['mic-start','runtime-start'],mode);
+  assert.equal(startupRequests(h).length,0,mode);
+  (first==='mic'?mic:runtime).resolve();await startupTick();
+  assert.equal(startupRequests(h).length,0,mode+': '+first+' alone must not authorize a call');
+  (first==='mic'?runtime:mic).resolve();await started;
+  const requests=startupRequests(h);
+  assert.deepEqual(requests.map(x=>x[1]),mode==='paid'?['paid']:mode==='member'?['/api/auth/guest-ticket','/guest/token']:['/guest/token']);
+  if(mode!=='paid')assert.equal(requests.at(-1)[2].challengeToken,'unused-challenge');
+  if(mode==='member')assert.equal(requests.at(-1)[2].authTicket,'member-proof');
+  assert.equal(h.actions.filter(x=>x[0]==='grant').length,1,mode);
+  assert.equal(h.actions.filter(x=>x[0]==='micStop').length,1,mode);
+ }
+});
+
+test('microphone denial, runtime failure and cancellation never issue a credential',async()=>{
+ for(const mode of ['guest','member','paid'])for(const failure of ['mic','runtime','cancel']){
+  const mic=deferredStartup(),runtime=deferredStartup();
+  const h=trial(null,true,false,80,true,true,{mic:mic.promise,runtime:runtime.promise,member:mode==='member',paid:mode==='paid'});
+  const started=h.begin();await startupTick();
+  if(failure==='mic'){
+   runtime.resolve();await startupTick();
+   mic.reject(new DOMException('denied','NotAllowedError'));
+  }else if(failure==='runtime'){
+   runtime.reject(new Error('runtime failed'));await startupTick();
+   mic.resolve();
+  }else{
+   h.cancel();mic.resolve();runtime.resolve();
+  }
+  await started;
+  assert.equal(startupRequests(h).length,0,mode+': '+failure);
+  assert.equal(h.actions.filter(x=>x[0]==='grant').length,0);
+  assert.equal(h.actions.filter(x=>x[0]==='micStop').length,failure==='mic'?0:1);
+  if(failure==='mic')assert.ok(h.events.includes('guest_trial_mic_denied'));
+  if(failure==='runtime')assert.ok(h.events.includes('guest_trial_setup_failed'));
+ }
 });
