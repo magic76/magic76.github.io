@@ -115,9 +115,9 @@ export function setGa4Enabled(enabled:boolean,landing?:{pathname:string;search:s
  return true;
 }
 
-export function sendGa4PageView(pathname:string){
+export function sendGa4PageView(pathname:string,now=Date.now()){
  if(enabledState===false)return;
- const path=safeGa4Path(pathname),now=Date.now();
+ const path=safeGa4Path(pathname);
  if(!setGa4Enabled(true))return;
  // React.StrictMode may run mount effects twice; real revisits still count.
  if(path===lastViewPath&&now-lastViewAt<1200)return;
