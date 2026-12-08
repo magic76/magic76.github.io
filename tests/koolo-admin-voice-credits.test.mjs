@@ -54,3 +54,27 @@ test("session admin only and same-origin JSON write",async()=>{
   assert.equal(f.wallet().available,600);
  }finally{f.sql.close()}
 });
+
+test("free pack grant is self-only, server-priced, audited, idempotent and independent of payments",async()=>{
+ const f=setup();try{
+  const cookie="c".repeat(43),hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(cookie))),x=>x.toString(16).padStart(2,"0")).join("");
+  f.sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,1,?)").run(hash,"member",Math.floor(Date.now()/1000)+600);
+  const input={action:"self_grant",packId:"voice-30min-v1",operationId:crypto.randomUUID()};
+  const ctx=(body=input,origin="https://koolo.app")=>({request:new Request("https://koolo.app/api/usage/voice-credits",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json",Cookie:"__Host-crew_session="+cookie},body:JSON.stringify(body)}),env:{CREW_AUTH_DB:f.db,KOOLO_ADMIN_EMAILS:"admin@example.com"}});
+  assert.equal((await adminVoiceCredits(ctx())).status,403);
+  f.sql.exec("UPDATE crew_auth_sessions SET user_id='admin'");
+  assert.equal((await adminVoiceCredits(ctx(input,"https://evil.example"))).status,403);
+  for(const extra of [{userId:"member"},{deltaSeconds:99999},{packId:"invalid"}])assert.equal((await adminVoiceCredits(ctx({...input,...extra}))).status,400);
+  assert.equal((await (await adminVoiceCredits(ctx())).json()).status,"adjusted");
+  assert.equal((await (await adminVoiceCredits(ctx())).json()).status,"duplicate");
+  assert.equal((await adminVoiceCredits(ctx({...input,packId:"voice-70min-v1"}))).status,409);
+  const another={...input,packId:"voice-120min-v1",operationId:crypto.randomUUID()};
+  assert.equal((await (await adminVoiceCredits(ctx(another))).json()).status,"adjusted");
+  assert.equal((await (await adminVoiceCredits(ctx())).json()).status,"duplicate");
+  assert.equal(f.sql.prepare("SELECT available_seconds FROM koolo_voice_wallets WHERE user_id='admin'").get().available_seconds,9000);
+  assert.equal(f.wallet(),undefined);
+  assert.equal(f.count("koolo_billing_orders"),0);
+  assert.equal(f.count("koolo_voice_admin_adjustments"),2);
+  assert.ok(f.sql.prepare("SELECT event_type,source_type FROM koolo_voice_credit_ledger").all().every(row=>row.event_type==="adjustment"&&row.source_type==="admin"));
+ }finally{f.sql.close()}
+});
