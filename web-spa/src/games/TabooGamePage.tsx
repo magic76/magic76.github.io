@@ -1,5 +1,7 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {useTranslation} from "react-i18next";
+import {Link,useSearchParams} from "react-router-dom";
+import {QuickTabooChallenge,quickTabooTitle} from "./QuickTabooChallenge";
 import {MiniGameVoice,MiniShell,useMiniFriend,type VoiceCue} from "./MiniGameFrame";
 import {GamePanel} from "./GamePanel";
 import {useTeacherStore} from "../store/teacherStore";
@@ -22,10 +24,14 @@ function drawDeck(level:TabooLevel):TabooCard[]{
 }
 export function TabooGamePage(){
  const {friend,choose}=useMiniFriend();
+ const [params]=useSearchParams();
+ const {i18n}=useTranslation("games");
  const targetLanguage=useTeacherStore(state=>state.targetLanguage);
  const chinese=/(中文|華語|國語|chinese|mandarin|^zh)/i.test(targetLanguage);
  useEffect(()=>{trackUsageEvent("game_open","taboo")},[]);
+ if(params.get("mode")==="quick")return <QuickTabooChallenge key={friend.id} friend={friend}/>;
  return <MiniShell kind="taboo" friend={friend} onChange={choose}>
+  <Link className="crew-mini-primary crew-quick-taboo-entry" to="/games/taboo?mode=quick">{quickTabooTitle(i18n.resolvedLanguage||"en")} · 2:00</Link>
   <TabooSession key={friend.id+":"+targetLanguage} friend={friend} chinese={chinese}/>
  </MiniShell>;
 }
