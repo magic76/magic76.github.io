@@ -81,6 +81,17 @@ export default defineConfig(({ command }) => {
         for (const [name,size,maskable] of [["koolo-v4-180.png",180,false],["koolo-v4-192.png",192,false],["koolo-v4-512.png",512,false],["koolo-v4-maskable-512.png",512,true]] as const) {
           this.emitFile({type:"asset",fileName:"icons/"+name,source:createCrewPwaIcon(size,maskable)});
         }
+        // The conventional /favicon.ico fallback also uses the approved PWA artwork.
+        const png = createCrewPwaIcon(48);
+        const icoHeader = Buffer.alloc(22);
+        icoHeader.writeUInt16LE(1, 2); // ICO type
+        icoHeader.writeUInt16LE(1, 4); // one image
+        icoHeader[6] = icoHeader[7] = 48;
+        icoHeader.writeUInt16LE(1, 10);
+        icoHeader.writeUInt16LE(32, 12);
+        icoHeader.writeUInt32LE(png.length, 14);
+        icoHeader.writeUInt32LE(22, 18);
+        this.emitFile({type:"asset",fileName:"favicon.ico",source:Buffer.concat([icoHeader,png])});
         for (const kind of ["chat","learn","games"] as const) {
           for (const size of [96,192] as const) {
             this.emitFile({type:"asset",fileName:`icons/shortcut-${kind}-${size}.png`,source:createCrewShortcutIcon(kind,size)});

@@ -119,9 +119,20 @@ test("PWA is opt-in, excluded from Android WebView and keeps existing build upda
 test("Cloudflare build publishes PWA assets and metadata on SSG and private pages",()=>{
  if(process.env.CREW_CLOUDFLARE_TEST!=="1")return;
  const dist=path.join(ROOT,"dist");
- for(const file of ["site.webmanifest","sw.js","offline.html","favicon.svg","brand/koolo-wordmark-koo-v2.svg","icons/koolo-v4-180.png","icons/koolo-v4-192.png","icons/koolo-v4-512.png","icons/koolo-v4-maskable-512.png","icons/shortcut-chat-96.png","icons/shortcut-chat-192.png","icons/shortcut-learn-96.png","icons/shortcut-learn-192.png","icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){
+ for(const file of ["site.webmanifest","sw.js","offline.html","favicon.svg","favicon.ico","favicon-koolo-v4.png","brand/koolo-wordmark-koo-v2.svg","icons/koolo-v4-180.png","icons/koolo-v4-192.png","icons/koolo-v4-512.png","icons/koolo-v4-maskable-512.png","icons/shortcut-chat-96.png","icons/shortcut-chat-192.png","icons/shortcut-learn-96.png","icons/shortcut-learn-192.png","icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){
   assert.ok(fs.existsSync(path.join(dist,file)),file);
  }
+ const favicon=fs.readFileSync(path.join(dist,"favicon-koolo-v4.png"));
+ assert.deepEqual(favicon,fs.readFileSync(path.join(ROOT,"web-spa/public/icons/koolo-source-v4.png")));
+ const ico=fs.readFileSync(path.join(dist,"favicon.ico"));
+ assert.equal(ico.readUInt16LE(2),1);
+ assert.equal(ico.readUInt16LE(4),1);
+ assert.equal(ico[6],48);
+ assert.equal(ico[7],48);
+ assert.equal(ico.readUInt32LE(18),22);
+ assert.equal(ico.readUInt32LE(14),ico.length-22);
+ assert.equal(ico.readUInt32BE(38),48);
+ assert.equal(ico.readUInt32BE(42),48);
  for(const shortcut of JSON.parse(read("web-spa/public/site.webmanifest")).shortcuts){
   for(const icon of shortcut.icons){
    const binary=fs.readFileSync(path.join(dist,icon.src.slice(1)));
@@ -131,6 +142,8 @@ test("Cloudflare build publishes PWA assets and metadata on SSG and private page
  for(const file of ["index.html","en/index.html","games/index.html","teacher/roles.html","_app-noindex.html"]){
   const html=fs.readFileSync(path.join(dist,file),"utf8");
   assert.match(html,/rel="manifest" href="\/site\.webmanifest"/,file);
+  assert.equal([...html.matchAll(/<link\b[^>]*\brel="icon"[^>]*>/g)].length,1,file);
+  assert.ok(html.includes('<link rel="icon" type="image/png" sizes="192x192" href="/favicon-koolo-v4.png">'),file);
   assert.match(html,/rel="apple-touch-icon"/,file);
   assert.match(html,/href="\/icons\/koolo-v4-180\.png"/,file);
  }
