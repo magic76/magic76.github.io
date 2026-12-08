@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {groups,plan,isLintSource,additions} from '../scripts/quality-plan.mjs';
 const available=new Set(fs.readdirSync(new URL('.',import.meta.url)));
+test('workflow permissions and notification guards match the release policy',()=>{
+  const shorts=fs.readFileSync(new URL('../.github/workflows/crew-shorts-pages.yml',import.meta.url),'utf8');
+  const [validate,publish]=shorts.split('\n  publish:');
+  assert.match(validate,/^permissions:\n  contents: read$/m);
+  assert.doesNotMatch(validate,/contents: write/);
+  assert.match(publish,/^    permissions:\n      contents: write$/m);
+  assert.equal(fs.existsSync(new URL('../.github/workflows/lean-home-browser.yml',import.meta.url)),false);
+  const shadow=fs.readFileSync(new URL('../.github/workflows/merge-ready-shadow.yml',import.meta.url),'utf8');
+  assert.ok(shadow.includes("['hold','needs-review'].includes(l.name.toLowerCase())"));
+  assert.ok(shadow.includes("/do not merge/i.test(pr.title || '')"));
+});
 test('all mapped regression files exist',()=>{for(const group of Object.values(groups))for(const file of group)assert.ok(available.has(file),file);});
 test('shared voice changes select live, friend, teacher and translation tests independent of branch',()=>{
   const p=plan(['web-spa/src/live/useLiveSession.ts'],available);

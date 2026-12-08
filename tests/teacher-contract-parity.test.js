@@ -6,6 +6,13 @@ const {spawnSync}=require("node:child_process");
 const root=path.resolve(__dirname,"..");
 const spec=JSON.parse(fs.readFileSync(path.join(root,"contracts/crew-teacher/v1.json"),"utf8"));
 
+test("scheduled parity workflow requires authenticated upstream checks",()=>{
+ const workflow=fs.readFileSync(path.join(root,".github/workflows/teacher-cross-repo-parity.yml"),"utf8");
+ for(const script of ["verify-teacher-contract.cjs","verify-teacher-interfaces.cjs"]){
+  assert.ok(workflow.includes("run: node scripts/"+script+" --upstream --require-auth"));
+ }
+});
+
 test("Crew Teacher Web implementation matches local shared behavior contract",()=>{
  const result=spawnSync(process.execPath,[path.join(root,"scripts/verify-teacher-contract.cjs")],{
   cwd:root,encoding:"utf8",timeout:12000
