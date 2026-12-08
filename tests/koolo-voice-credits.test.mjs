@@ -130,7 +130,31 @@ test("admin acceptance checkout stays gated and public packs require the server 
  assert.match(page,/const checkoutHref="\/api\/voice\/checkout\?locale="\+encodeURIComponent\(i18n\.resolvedLanguage\|\|i18n\.language\|\|"zh-TW"\)/);
  assert.match(page,/useCommerceOffer\(admin&&state==="ready"&&wallet!==null,"voice_admin",checkoutHref\)/);
  assert.match(preview,/真實付款/);
- assert.doesNotMatch(preview,/onClick|<form|fetch\(/);
+ // The real payment control remains a plain link; only the separate free
+ // grant button may run a click handler in this admin acceptance section.
+ const paidControl=preview.match(/<a\b[^>]*href=\{checkoutHref\}[^>]*>[\s\S]*?<\/a>/g)||[];
+ assert.equal(paidControl.length,1);
+ assert.doesNotMatch(paidControl[0],/onClick|<form|fetch\(|grantFree|self_grant/);
+ const freeFallback=preview.match(/\{!wallet\.topupsEnabled&&<button\b[^>]*onClick=\{\(\)=>void grantFree\(\{id:"voice-30min-v1",amountTwd:99,creditSeconds:1800\}\)\}[^>]*>[\s\S]*?<\/button>\}/g)||[];
+ assert.equal(freeFallback.length,1);
+ assert.match(freeFallback[0],/type="button"/);
+ assert.match(freeFallback[0],/disabled=\{grantBusy\}/);
+ assert.doesNotMatch(freeFallback[0],/href=|checkoutHref|<form|fetch\(/);
+ assert.doesNotMatch(preview.replace(freeFallback[0],""),/onClick|<form|fetch\(/);
+ const publicFree=publicPacks.match(/\{admin&&<button\b[^>]*onClick=\{\(\)=>void grantFree\(pack\)\}[^>]*>[\s\S]*?<\/button>\}/g)||[];
+ assert.equal(publicFree.length,1);
+ assert.match(publicFree[0],/type="button"/);
+ assert.match(publicFree[0],/disabled=\{grantBusy\}/);
+ assert.doesNotMatch(publicFree[0],/href=|checkoutHref|<form|fetch\(|commerce_buy_click/);
+ const publicPayment=publicPacks.match(/<a\b[^>]*href=\{href\}[\s\S]*?<\/a>/g)||[];
+ assert.equal(publicPayment.length,1);
+ assert.doesNotMatch(publicPayment[0],/grantFree|self_grant|<form|fetch\(/);
+ const grant=page.slice(page.indexOf("const grantFree=async"),page.indexOf("const checkoutHref="));
+ assert.match(grant,/if\(!admin\|\|grantLock\.current\)return/);
+ assert.match(grant,/fetch\("\/api\/usage\/voice-credits",\{method:"POST",credentials:"same-origin"/);
+ assert.match(grant,/body:JSON\.stringify\(\{action:"self_grant",\.\.\.grantAttempt\.current\}\)/);
+ assert.equal((grant.match(/\bfetch\(/g)||[]).length,1);
+ assert.doesNotMatch(grant,/checkout|newebpay|commerce_buy_click|trackUsageEvent|\.submit\(|location\./i);
  assert.equal(page.indexOf('href={checkoutHref}'),start+preview.indexOf('href={checkoutHref}'));
  const route=read("functions/api/voice/checkout.js");
  assert.match(route,/onRequestGet=ctx=>voiceAcceptancePage\(\{\.\.\.ctx,verifyAdmin:verifyAccess\}\)/);
