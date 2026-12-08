@@ -140,6 +140,10 @@ test("purchased reader has fixed side navigation sharing the canonical controls 
  const shared=read("assets/js/fortune-report-lab-reader.js");
  assert.match(shared,/node\("prevPage"\)\.disabled=next===0/);assert.match(shared,/node\("nextPage"\)\.disabled=next\+size>=count/);
  assert.match(page,/reader\.jumpExtendedPage\(\)/);assert.match(page,/touchend/);assert.match(page,/ArrowRight/);
+ const motion=read("web-spa/src/motion.css");
+ assert.match(motion,/\.page\.page-enter\{animation:crew-route-in[^}]*both\}/);
+ assert.match(motion,/@keyframes crew-route-in\{[^\n]*transform:translateY\(0\)/);
+ assert.match(css,/\.page\.page-enter:has\(\.fortune-book-side-nav\)\{animation:none;transform:none\}/,"route animation must not create a containing block for fixed reader navigation");
  assert.match(css,/\.fortune-book-side-nav\{position:fixed/);assert.match(css,/\.fortune-book-side-nav button\{[^}]*width:44px/);assert.match(css,/@media print\{#report \.fortune-book-side-nav\{display:none!important\}\}/);
 });
 
