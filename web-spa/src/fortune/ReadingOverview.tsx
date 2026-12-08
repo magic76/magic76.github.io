@@ -8,6 +8,7 @@ import{formatFortuneValue,formatFortuneProse}from"./displayNumber";
 import{formatVedicTerm}from"./fortuneTerminology";
 import{useRouteNamespace}from"../i18n/useRouteNamespace";
 import{FortuneGlossary}from"./FortuneGlossary";
+import{TraditionalNatalChart}from"./TraditionalNatalChart";
 
 const primary:FortuneChapterId[]=["personality","career","wealth","relationships","family","currentCycle","keyYears","advice"];
 type Metric={label:string;value:string};
@@ -71,6 +72,7 @@ export function FortuneReadingOverview({mode,result,phase,identityEntry}:{mode:F
   .map(([label,value])=>({label,value:Number(value)})):[];
  const maxElement=Math.max(0,...fiveElements.map(x=>x.value));
  return <section className="fortune-reading-overview" id="fortune-reading-report" tabIndex={-1} aria-label={t("reading.reportTitle")}>
+  {mode==="vedic"&&<TraditionalNatalChart mode="vedic" facts={result} locale={i18n.resolvedLanguage||i18n.language}/>}
   {reportReady&&<LocalChartDetails mode={mode} result={result} locale={i18n.resolvedLanguage||i18n.language} translate={key=>String(reportT(key))}/>}
   {identityEntry}
   <div className="fortune-reading-focus-head"><div><h4>{t("reading.exploreTitle")}</h4></div></div>
