@@ -1,11 +1,12 @@
 import {fetchAccountSession,type AccountSession} from "../lib/accountSession";
 import {useEffect,useRef,useState} from "react";
 import {Link,useLocation} from "react-router-dom";
-import {canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest} from "./guestMicRetry";
+import {canRetryGuestMicrophone,isGuestVoiceVerificationExpired,guestStartDeadline,guestStartRequest,prepareGuestRuntime} from "./guestMicRetry";
 import {clearGuestChallengeHandoff} from "./guestTextChallenge";
 import {useTranslation} from "react-i18next";
 import {formatPaidVoiceTime} from "../lib/voiceHistory.mjs";
-import {ensureLive} from "../lib/runtime";
+import {ensureLive,preloadLiveResources} from "../lib/runtime";
+import {loadCharacterVoices} from "./characterVoices";
 import {trackUsageEvent} from "../analytics/usage";
 import {GuestVoiceLimitNotice} from "./GuestVoiceLimitNotice";
 import {fetchPaidVoiceStatus,requestPaidVoiceGrant} from "../lib/paidVoice";
@@ -56,6 +57,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  },[quotaRefresh]);
  useEffect(()=>{
   active.current=true;
+  // Fetch only: no microphone, verification, grant, or socket.
+  preloadLiveResources();
   const accountRequest=allowPaid?fetchAccountSession().catch(()=>undefined):null;
   const paidRequest=accountRequest?.then(account=>account?.user?fetchPaidVoiceStatus():null);
   void fetchGuestTrialConfig().then(async config=>{
@@ -82,6 +85,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    if(access.phase==="unavailable"){setPhase("unavailable");return}
    if(access.phase==="login"){trackUsageEvent("guest_trial_diagnostic","guest_login_required");setPhase("login");return}
    if(access.phase==="exhausted"&&paid?.canStart!==true){trackUsageEvent("guest_trial_diagnostic","guest_quota_exhausted");setPhase("exhausted");return}
+   // Cache public role settings ahead of session setup; never block readiness.
+   void loadCharacterVoices();
    trackUsageEvent("guest_trial_entry_view",role);setSiteKey(config.siteKey);setPhase("ready");
   }).catch(()=>{if(active.current){if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}setPhase("unavailable")}});
   return()=>{active.current=false};
@@ -136,16 +141,17 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   if(!paidStart||phase==="error")trackUsageEvent("guest_trial_start_click",role);
   trackUsageEvent("guest_trial_diagnostic","guest_voice_start");
   let tokenRequested=false;
-  const timingRole=role==="teacher"?(location.pathname.replace(/\/+$/,"")==="/teacher/pronunciation"?"reading":location.pathname.replace(/\/+$/,"")==="/teacher/live"?"teacher":null):null;
+  const timingRole=role==="friend"?"friend":location.pathname.replace(/\/+$/,"")==="/teacher/pronunciation"?"reading":"teacher";
   const clock=()=>{try{return timingRole?performance.now():undefined}catch{return undefined}};
-  let stageAt=clock();
-  const recordStage=(name:string)=>{
-   if(timingRole&&stageAt!==undefined)try{
+  const clickedAt=clock();
+  let stageAt=clickedAt;
+  const recordAt=(name:string,from:number|undefined)=>{
+   if(from!==undefined)try{
     const key="koolo:voice:"+timingRole+":guest-"+name;
-    performance.clearMeasures(key);performance.measure(key,{start:stageAt,end:performance.now()});
+    performance.clearMeasures(key);performance.measure(key,{start:from,end:performance.now()});
    }catch{/* Local timing must not change verification. */}
-   stageAt=clock();
   };
+  const recordStage=(name:string)=>{recordAt(name,stageAt);stageAt=clock()};
   let stage:"microphone"|"runtime"|"ticket"|"token"|"session"="microphone";
   setStartStage(stage);
   try{
@@ -153,14 +159,23 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    // Paid call entry may start automatically; never issue a grant before microphone and runtime are ready.
    if(!navigator.mediaDevices?.getUserMedia)throw new Error("microphone unavailable");
    const stopMic=(mic:MediaStream)=>mic.getTracks().forEach(track=>track.stop());
-   const mic=await guestStartDeadline(navigator.mediaDevices.getUserMedia({audio:true}),30_000,"microphone",stopMic);
+   // Keep getUserMedia in the click gesture and overlap runtime loading.
+   // Both must succeed before any credential can be issued.
+   const microphone=guestStartDeadline(navigator.mediaDevices.getUserMedia({audio:true}),30_000,"microphone",stopMic);
+   const runtimeAt=clock();
+   const runtime=prepareGuestRuntime(async()=>{
+    try{await guestStartDeadline(ensureLive(),45_000,"runtime")}
+    finally{recordAt("runtime",runtimeAt)}
+   });
+   const mic=await microphone;
    stopMic(mic);
    if(!active.current)return;
    recordStage(stage);
    stage="runtime";setStartStage(stage);
-   await guestStartDeadline(ensureLive(),45_000,stage);
+   const loaded=await runtime;
    if(!active.current)return;
-   recordStage(stage);
+   if(!loaded.ok)throw loaded.error;
+   stageAt=clock();
    if(paidStart){
     // Read the current visibility each time: it can change while awaiting the grant.
     const isPageHidden=():boolean=>document.visibilityState==="hidden";
@@ -171,7 +186,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     // An unused proof does not reserve or charge purchased time.
     if(isPageHidden()){setPhase("ready");return}
     if(!data){setMessage(t("guestTrial.tempUnavailable"));setPhase("error");return}
-    stage="session";setStartStage(stage);await onGrant(data);return;
+    recordStage(stage);
+    stage="session";setStartStage(stage);try{await onGrant(data);return;}finally{recordStage(stage);recordAt("start-to-session",clickedAt)}
    }
    let authTicket="";
    if(signinRequired||memberSignedIn){
@@ -220,7 +236,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     }
     return;
    }
-   if(active.current){invalidateGuestTrialConfig();stage="session";setStartStage(stage);trackUsageEvent("guest_trial_token_issued",role);window.dispatchEvent(new Event("crew:guest-trial-used"));await onGrant(paidSeconds>0?{...data,paidContinuation:true}:data);recordStage(stage)}
+   if(active.current){invalidateGuestTrialConfig();stage="session";setStartStage(stage);trackUsageEvent("guest_trial_token_issued",role);window.dispatchEvent(new Event("crew:guest-trial-used"));await onGrant(paidSeconds>0?{...data,paidContinuation:true}:data);recordStage(stage);recordAt("start-to-session",clickedAt)}
   }catch(error){
    if(!active.current)return;
    // Diagnostic metadata only; never log the challenge, token, or raw errors.
