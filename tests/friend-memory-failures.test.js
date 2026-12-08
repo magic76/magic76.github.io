@@ -249,3 +249,40 @@ test("orphaned pending status is hidden, without deleting existing memories",()=
  assert.equal(friends.getFriendCaptureStatus("zoe","en"),"");
  assert.equal(friends.getFriendTopics("zoe","en").length,1);
 });
+
+test("Live topic memory is authorized by the original call scope, never the latest role or language",()=>{
+ const shared=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
+ const scope=shared.slice(shared.indexOf("const callScope=memoryConfig;"),shared.indexOf("const timingRole="));
+ const capture=shared.slice(shared.indexOf("attempt.topicMemoryAllowed=Boolean("),shared.indexOf("const feedbackAllowed=Boolean("));
+ const route=shared.match(/onToolCall:call=>\{([\s\S]*?)\n\s+\},\n\s+onToolsUnavailable:/);
+ assert.ok(scope.startsWith("const callScope=memoryConfig;")&&capture.startsWith("attempt.topicMemoryAllowed=Boolean(")&&route);
+ const setup=new Function("memoryConfig","configRef","captionScope","grant","guestMemoryAllowed","attempt","isActive","LEARNING_FEEDBACK_FUNCTION","feedbackAllowed","feedbackQueue","guestVisualAllowed","guestVisualNames",scope+capture+"return call=>{"+route[1]+"};");
+ const run=(grant,guestMemoryAllowed,declared=true)=>{
+  const calls=[],completed=[],attempt={},turns=[{input:"I like Marvel movies",output:"Which one?"}];
+  const config={pageKey:"teacher",promptRoleId:"emma",language:"英文",recoveryCaptionScope:"emma-en",guestFriendMemory:true,
+   tools:declared?[{functionDeclarations:[{name:"save_friend_memory"}]}]:[],
+   onToolCall:call=>{calls.push(call.name);return {ok:true}},onGuestMemoryTurn:value=>completed.push(value)};
+  const configRef={current:config};
+  const handle=setup(config,configRef,config.recoveryCaptionScope,grant,guestMemoryAllowed,attempt,()=>true,"feedback",false,null,false,[]);
+  return {config,configRef,handle,attempt,calls,completed,turns};
+ };
+ for(const grant of [undefined,{friendMemory:true}]){
+  const h=run(grant,Boolean(grant));
+  const call={name:"save_friend_memory",args:{}};
+  assert.equal(h.handle(call).ok,true);
+  h.attempt.topicMemoryComplete(h.turns);
+  assert.deepEqual(h.completed,[h.turns]);
+  for(const changed of [{promptRoleId:"alex"},{language:"日文"},{recoveryCaptionScope:"other"},{guestFriendMemory:false}]){
+   h.configRef.current={...h.config,...changed,onToolCall:()=>{throw Error("wrong role")},onGuestMemoryTurn:()=>{throw Error("wrong role")}};
+   assert.equal(h.handle(call).ok,false);
+   h.attempt.topicMemoryComplete(h.turns);
+  }
+  assert.equal(h.calls.length,1);
+  assert.equal(h.completed.length,1);
+ }
+ for(const h of [run({friendMemory:false},false),run(undefined,false,false)]){
+  assert.equal(h.handle({name:"save_friend_memory",args:{}}).ok,false);
+  assert.equal(h.attempt.topicMemoryComplete,undefined);
+  assert.equal(h.calls.length,0);
+ }
+});

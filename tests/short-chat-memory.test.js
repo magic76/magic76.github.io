@@ -153,6 +153,10 @@ test("teacher topic memory captures subsequent Marvel details locally and isolat
  propose("3","Invented Thor preference","I prefer Thor");
  memory.complete(turns);
  assert.doesNotMatch(learner.teacherTopicContext("emma","英文"),/Thor/);
+ turns.push({input:"My home address is 123 Sample Road",output:"Understood."});
+ propose("sensitive","Learner home address","My home address is 123 Sample Road");
+ memory.complete(turns);
+ assert.equal(learner.teacherTopics("英文")[0].summary,"Discussed Marvel movies and Iron Man","sensitive proposals cannot overwrite a verified topic");
  propose("4","Should not reappear","I watched Marvel movies");
  learner.clearStudentMemory("英文");
  assert.equal(propose("after-clear","Should not reappear","I watched Marvel movies").ok,false);
