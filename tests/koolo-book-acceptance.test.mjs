@@ -1,3 +1,4 @@
+import {labPost} from "../server/koolo-fortune-report-lab.mjs";
 import {publicBookConfig,publicBookCheckout} from "../server/koolo-fortune-book-checkout.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -149,5 +150,22 @@ test("normal chart pages expose acceptance only to authenticated admins while pu
   assert.equal((await f.create({mode:"bazi",amount:"99",productId:"bazi-book-v2"})).status,201);
   assert.equal(f.order().amount_twd,10);
   assert.equal(f.order().product_id,ACCEPTANCE_BOOK_SKU);
+ }finally{f.sql.close()}
+});
+
+test("free admin book uses the protected lab and never creates a billing order",async()=>{
+ const f=setup();try{
+  f.sql.exec(load("0010_fortune_lab.sql"));
+  const payload={requestId:id,mode:"bazi",facts,pipeline:"book28"};
+  const create=(admin=true,origin=HOST)=>labPost({request:new Request(HOST+"/api/fortune/report-lab",{method:"POST",headers:{Cookie:"__Host-crew_session="+cookie,Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(payload)}),env:{...env,CREW_AUTH_DB:f.db,NEWEBPAY_ENABLED:"false"},verifyAdmin:async()=>admin});
+  assert.equal((await create(false)).status,404);
+  assert.equal((await create(true,"https://evil.invalid")).status,403);
+  assert.equal(f.count("koolo_fortune_lab_reports"),0);
+  const first=await create();assert.equal(first.status,202);
+  const a=await first.json();assert.equal(a.report.status,"generating");
+  const again=await create();assert.equal(again.status,202);assert.equal((await again.json()).report.id,a.report.id);
+  assert.equal(f.count("koolo_fortune_lab_reports"),1);
+  assert.equal(f.count("koolo_billing_orders"),0);assert.equal(f.count("koolo_billing_events"),0);assert.equal(f.count("koolo_fortune_reports"),0);
+  assert.equal(f.sql.prepare("SELECT user_id FROM koolo_fortune_lab_reports").get().user_id,"u1");
  }finally{f.sql.close()}
 });
