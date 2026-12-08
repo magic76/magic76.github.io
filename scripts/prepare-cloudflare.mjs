@@ -148,7 +148,7 @@ for(const filename of ["crew.js","crew-live.js","crew-live-input-worklet.js","cr
  if(!existsSync(join(root,filename)))throw Error("Required static runtime file is missing: "+filename);
  cpSync(join(root,filename),join(out,filename));
 }
-for(const filename of ["favicon.ico","favicon.svg","site.webmanifest"]){
+for(const filename of ["site.webmanifest"]){
  if(existsSync(join(root,filename)))cpSync(join(root,filename),join(out,filename));
 }
 
@@ -613,7 +613,7 @@ console.log("Prepared Cloudflare Pages: "+(12+GAME_SEO_SLUGS.length*2+guides.siz
 // subsequently generated HTML page misses the manifest or iOS home-screen icon.
 const pwaHead=[
  '<link rel="manifest" href="/site.webmanifest">',
- '<link rel="icon" type="image/svg+xml" href="/favicon.svg">',
+ '<link rel="icon" type="image/png" sizes="192x192" href="/favicon-koolo-v4.png">',
  '<link rel="apple-touch-icon" sizes="180x180" href="/icons/koolo-v4-180.png">',
  '<meta name="apple-mobile-web-app-capable" content="yes">',
  '<meta name="apple-mobile-web-app-title" content="Koolo">'
@@ -631,7 +631,7 @@ function addPwaHeadToHtml(directory){
   if(missing.length)writeFileSync(file,original.replace("</head>",missing.join(newline)+newline+"</head>"));
  }
 }
-for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","brand/koolo-wordmark-C.svg","brand/koolo-wordmark-C-dark.svg","brand/koolo-icon-C.svg","brand/koolo-icon-C-dark.svg","brand/koolo-wordmark-koo-v2.svg","brand/koolo-wordmark-koo-v2-dark.svg","brand/koolo-icon-koo-v2.svg","brand/koolo-icon-koo-v2-dark.svg","icons/koolo-v4-180.png","icons/koolo-v4-192.png","icons/koolo-v4-512.png","icons/koolo-v4-maskable-512.png",
+for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","favicon.ico","favicon-koolo-v4.png","brand/koolo-wordmark-C.svg","brand/koolo-wordmark-C-dark.svg","brand/koolo-icon-C.svg","brand/koolo-icon-C-dark.svg","brand/koolo-wordmark-koo-v2.svg","brand/koolo-wordmark-koo-v2-dark.svg","brand/koolo-icon-koo-v2.svg","brand/koolo-icon-koo-v2-dark.svg","icons/koolo-v4-180.png","icons/koolo-v4-192.png","icons/koolo-v4-512.png","icons/koolo-v4-maskable-512.png",
  "icons/shortcut-chat-96.png","icons/shortcut-chat-192.png",
  "icons/shortcut-learn-96.png","icons/shortcut-learn-192.png",
  "icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){

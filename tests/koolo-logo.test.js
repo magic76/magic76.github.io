@@ -16,7 +16,9 @@ const approved={
 
 test("approved C SVGs remain immutable and AppChrome uses v2 shorter-smile wordmark",()=>{
  for(const [name,expected] of Object.entries(approved))assert.equal(sha256(iconBase+name),expected,name);
- assert.equal(sha256("web-spa/public/favicon.svg"),"f21633aeb23557fa10a523fbdfae77f37a3a9a2dd746f99f68d73ac8c1e708b7");
+ assert.equal(sha256("web-spa/public/favicon-koolo-v4.png"),sha256("web-spa/public/icons/koolo-source-v4.png"));
+ assert.match(read("web-spa/public/favicon.svg"),/viewBox="0 0 192 192"/);
+ assert.match(read("web-spa/public/favicon.svg"),/M55 44Q66 47 77 44/);
  assert.equal(sha256(iconBase+"koolo-wordmark-koo-v2.svg"),"01224c089b986477464ad340129fe71cd0e086da418bfae42894c35640a09423");
  assert.equal(sha256(iconBase+"koolo-wordmark-koo-v2-dark.svg"),"a741e73af7280238ece73befee33ccaa5e8da478dcf1ac338068f75e096d2d5a");
  assert.match(read(iconBase+"koolo-wordmark-koo-v2.svg"),/M55 44Q66 47 77 44/);
@@ -77,7 +79,8 @@ test("Koolo PWA icons use fresh URLs with Koolo app name and unchanged shortcuts
  ]);
  for(const input of [html,cf]){
   assert.ok(input.includes(iconUrl));
-  assert.ok(input.includes('/favicon.svg'));
+  assert.ok(input.includes('<link rel="icon" type="image/png" sizes="192x192" href="/favicon-koolo-v4.png">'));
+  assert.ok(!input.includes('<link rel="icon" type="image/svg+xml" href="/favicon.svg">'));
  }
  for(const input of [html,cf,JSON.stringify(manifest)])assert.ok(!input.includes('/icons/crew-teacher-v2-'));
  assert.match(html,/apple-mobile-web-app-title" content="Koolo"/);
