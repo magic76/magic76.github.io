@@ -8,6 +8,7 @@ export const FREE_VOICE_MEMBER_SECONDS=300;
 export const FREE_VOICE_TIME_PUBLIC=true;
 export const adminMeterSigner=env=>typeof env?.CREW_GUEST_TICKET_SECRET==="string"&&env.CREW_GUEST_TICKET_SECRET.length>=32?env.CREW_GUEST_TICKET_SECRET+":admin-metered-voice-v1":null;
 const CONNECT_WINDOW_MS=30000;
+export const FREE_VOICE_STALE_GRACE_MS=60000;
 const validTime=t=>Number.isSafeInteger(t)&&t>=0&&t<=8640000000000000-86400000;
 const validIdentity=id=>typeof id==="string"&&/^(guest:[0-9a-f]{64}|member:[A-Za-z0-9_-]{1,128})$/.test(id);
 const key=id=>"metered:"+id;
@@ -33,11 +34,12 @@ export async function freeVoiceBalance({db,identity,timestamp=Date.now()}){
 // Reserving and moving quota are one D1 batch; no new table or credential.
 export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeconds=300}){
  if(!db||!validIdentity(identity)||!validTime(timestamp)||!Number.isSafeInteger(maxSeconds)||maxSeconds<1||maxSeconds>300)return {status:"invalid"};
- const id=crypto.randomUUID(),day=freeQuotaDay(timestamp),k=key(identity);
+ const day=freeQuotaDay(timestamp),k=key(identity);
  const cap=Math.min(maxSeconds,Math.floor((dayEnd(day)-timestamp)/1000));
  if(cap<1)return {status:"day_boundary"};
  const deadline=Math.min(timestamp+CONNECT_WINDOW_MS,dayEnd(day));
- try{
+ const attempt=async()=>{
+  const id=crypto.randomUUID();
   const rows=await db.batch([
    db.prepare("INSERT OR IGNORE INTO crew_guest_voice_usage(visitor_hash,day,used) VALUES(?,?,0)").bind(k,day),
    db.prepare("INSERT INTO crew_guest_voice_windows(identity,window_id,deadline,ready,reissues,quota_day,meter_reserved_seconds,meter_started_ms,meter_settlement_id,meter_used_seconds) SELECT ?,?,?,0,0,?,MIN(?,?-free_used_seconds-free_reserved_seconds),NULL,NULL,NULL FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=? AND free_reserved_seconds=0 AND free_used_seconds<? ON CONFLICT(identity) DO UPDATE SET window_id=excluded.window_id,deadline=excluded.deadline,ready=0,reissues=0,quota_day=excluded.quota_day,meter_reserved_seconds=excluded.meter_reserved_seconds,meter_started_ms=NULL,meter_settlement_id=NULL,meter_used_seconds=NULL WHERE crew_guest_voice_windows.ready=2").bind(k,id,deadline,day,cap,limit(identity),k,day,limit(identity)),
@@ -47,6 +49,14 @@ export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeco
   const row=rows[3]?.results?.[0];
   if(changed(rows[1])===0&&changed(rows[2])===0&&!row)return {status:"insufficient_or_busy"};
   return row&&changed(rows[1])===1&&changed(rows[2])===1?{status:"reserved",session:session(row)}:{status:"unavailable"};
+ };
+ try{
+  const first=await attempt();
+  if(first.status!=="insufficient_or_busy")return first;
+  const recovered=await recoverExpiredFreeVoice({db,identity,timestamp});
+  if(recovered.status==="unavailable")return {status:"unavailable"};
+  if(recovered.status==="settled"||recovered.status==="duplicate")return attempt();
+  return first;
  }catch{return {status:"unavailable"}}
 }
 
@@ -104,6 +114,17 @@ export async function releaseUnclaimedFreeVoice({db,identity,timestamp=Date.now(
   const row=await db.prepare("SELECT window_id FROM crew_guest_voice_windows WHERE identity=? AND ready=0 AND reissues=0 AND quota_day IS NOT NULL AND deadline<=?").bind(key(identity),timestamp).first();
   if(!row)return {status:"none"};
   return settleFreeVoice({db,identity,id:row.window_id,reason:"expired",timestamp,unclaimedOnly:true});
+ }catch{return {status:"unavailable"}}
+}
+
+// Recover a claimed or active free window stranded past its deadline + grace
+// (e.g. isolate eviction after claimFreeVoiceRelay or activateFreeVoice).
+export async function recoverExpiredFreeVoice({db,identity,timestamp=Date.now(),graceMs=FREE_VOICE_STALE_GRACE_MS}){
+ if(!db||!validIdentity(identity)||!validTime(timestamp)||!Number.isSafeInteger(graceMs)||graceMs<0)return {status:"invalid"};
+ try{
+  const row=await db.prepare("SELECT window_id FROM crew_guest_voice_windows WHERE identity=? AND ready IN (0,1) AND quota_day IS NOT NULL AND deadline+?<=?").bind(key(identity),graceMs,timestamp).first();
+  if(!row)return {status:"none"};
+  return settleFreeVoice({db,identity,id:row.window_id,reason:"expired",timestamp,unclaimedOnly:false});
  }catch{return {status:"unavailable"}}
 }
 

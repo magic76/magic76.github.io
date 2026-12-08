@@ -58,10 +58,6 @@ export function preparePaidBook({db,orderId,userId,rawFacts,productId,timestamp=
  const version=paidBookVersionForMode(selectedMode);
  const title=strictAcceptance&&selectedMode==="bazi"?"管理員驗收命書":
   strictAcceptance?"管理員驗收 · "+paidBookTitleForMode(selectedMode):paidBookTitleForMode(selectedMode);
- if(strictAcceptance){
-  return db.prepare("INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at) VALUES (?,?,?,?,?,'generating',?,?,?,?)")
-   .bind(orderId,orderId,userId,selectedMode,title,version,seed,timestamp,timestamp);
- }
  return db.prepare("INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,version,content_json,created_at,updated_at) SELECT id,id,user_id,?,?,'generating',?,?,?,? FROM koolo_billing_orders WHERE id=? AND user_id=? AND status='pending' AND product_kind='fortune_report' AND product_id=? AND provider='newebpay' ON CONFLICT(order_id) DO NOTHING")
   .bind(selectedMode,title,version,seed,timestamp,timestamp,orderId,userId,sku);
 }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {VOICE_PACK,reserveVoiceSession,activateVoiceSession,settleVoiceSession} from "../server/koolo-voice-sessions.mjs";
+import {VOICE_PACK,VOICE_STALE_GRACE_MS,reserveVoiceSession,activateVoiceSession,settleVoiceSession,recoverExpiredVoiceSession} from "../server/koolo-voice-sessions.mjs";
 const load=name=>readFileSync(new URL("../migrations/crew-auth/"+name,import.meta.url),"utf8");
 function setup(balance=3000){
  const sql=new DatabaseSync(":memory:");
@@ -61,4 +61,30 @@ test("wallet read endpoint never mutates and public top-ups are explicitly flag-
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  assert.match(read("server/koolo-voice-products.mjs"),/env\?\.KOOLO_VOICE_PUBLIC_ENABLED==="true"/);
  assert.doesNotMatch(read("functions/api/voice/credits.js"),/onRequestPost/);
+});
+
+test("stale open paid voice sessions auto-settle after deadline + grace without double-deduction",async()=>{
+ const f=setup(1000);try{
+  // 1) Never-activated reservation stranded past connect deadline + grace releases all seconds.
+  const first=await f.reserve({timestamp:1000,maxSeconds:300});
+  assert.equal(first.status,"reserved");assert.deepEqual(f.wallet(),[700,300]);
+  // Within grace window: still busy.
+  assert.equal((await f.reserve({timestamp:first.session.deadlineMs+VOICE_STALE_GRACE_MS-1,maxSeconds:300})).status,"insufficient_or_busy");
+  // At deadline + grace: auto-settles expired reservation (0s used) and creates fresh reservation.
+  const second=await f.reserve({timestamp:first.session.deadlineMs+VOICE_STALE_GRACE_MS,maxSeconds:300});
+  assert.equal(second.status,"reserved");assert.notEqual(second.session.id,first.session.id);
+  assert.deepEqual(f.wallet(),[700,300]);
+  // 2) Active session stranded past active deadline + grace settles exact reserved seconds and unblocks remaining balance.
+  const active=await f.activate(second.session.id,{timestamp:first.session.deadlineMs+VOICE_STALE_GRACE_MS+1000});
+  assert.equal(active.status,"active");
+  const afterActiveExpiry=active.session.deadlineMs+VOICE_STALE_GRACE_MS;
+  assert.equal((await f.reserve({timestamp:afterActiveExpiry-1,maxSeconds:300})).status,"insufficient_or_busy");
+  const third=await f.reserve({timestamp:afterActiveExpiry,maxSeconds:300});
+  assert.equal(third.status,"reserved");
+  assert.deepEqual(f.wallet(),[400,300]);
+  const settledRow=f.sql.prepare("SELECT status,used_seconds,settlement_reason FROM koolo_voice_sessions WHERE id=?").get(second.session.id);
+  assert.deepEqual({...settledRow},{status:"settled",used_seconds:300,settlement_reason:"expired"});
+  // Concurrent recovery calls never double-deduct.
+  assert.equal((await recoverExpiredVoiceSession({db:{prepare:()=>({bind:()=>({execute:()=>({results:[]})})}),batch:async()=>[{results:[]}]},userId:"u1",timestamp:afterActiveExpiry})).status,"none");
+ }finally{f.sql.close()}
 });
