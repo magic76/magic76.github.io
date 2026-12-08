@@ -294,7 +294,7 @@ const BOOK_EDITORIAL_GUIDANCE=[
 // Compare new text against accepted checkpoints without rewriting old content.
 // Ignore only presentation differences, not dates, numbers or substantive words.
 export function isRepeatedBookChapter(text,completed){
- const canonical=value=>typeof value==="string"?value.normalize("NFKC").replace(/[\p{P}\p{Z}\s]/gu,""):"";
+ const canonical=value=>typeof value==="string"?value.normalize("NFKC").replace(/[，。！？、；：,!?;:\s]/gu,""):"";
  const candidate=canonical(text);
  return Boolean(candidate)&&Object.values(completed||{}).some(value=>canonical(value)===candidate);
 }
