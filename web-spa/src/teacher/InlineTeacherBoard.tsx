@@ -3,7 +3,7 @@ import {COURSE_STAGE_FUNCTION,COURSE_STAGE_TOOL,nextCourseStage} from "./liveCou
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {TeachingCard} from "./TeachingCard";
 import {LiveCaptionText,LiveReplyLayout,PassiveTeachingMaterial} from "./PassiveTeacherReply";
-import {LIVE_RENDER_POLICY,RENDER_REPLY_FUNCTION,RENDER_REPLY_DECLARATION,parseLiveReply,directReplyAt,appendDirectReply,sealDirectReply,resolveDirectReplyCompletion,closeDeferredReply,type DirectReplyWait,type LiveRenderedReply} from "./liveReplyLayout";
+import {LIVE_RENDER_POLICY,RENDER_REPLY_FUNCTION,RENDER_REPLY_DECLARATION,parseLiveReply,directReplyAt,appendDirectReply,sealDirectReply,resolveDirectReplyCompletion,closeDeferredReply,liveExerciseMessage,type DirectReplyWait,type LiveRenderedReply} from "./liveReplyLayout";
 import {appendVisualReply,sealVisualReplies,updateVisualReply,discardPendingVisualReplies,visualRepliesAt,type VisualReply} from "./visualReplyJournal";
 import type {BoardCard} from "./boardProtocol";
 import {currentBuild} from "../runtime/buildUpdates";
@@ -169,6 +169,13 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
   else if(!turn.hasValidOutput&&resolution.action!=="defer")discardInterrupted();
   setMissingTurn(null);
  }
+ function answerLiveExercise(id:number,value:string,send:Send){
+  if(!enabled||guidedRef.current||gate.current.input.trim())return false;
+  const message=liveExerciseMessage(directRef.current,id,latestReplyTurn,value);
+  if(!message||!send(message))return false;
+  publishDirect(directRef.current.map(entry=>entry.id===id?{...entry,answer:value.trim()}:entry));
+  return true;
+ }
  function request(send:Send){
   if(!enabled||guidedRef.current)return false;
   gate.current.requested=true;setMissingTurn(null);recordInlineEvent(gate.current,"manual-request");
@@ -179,7 +186,7 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
  }
  function navigate(index:number){quizRef.current=index;setQuizIndex(index);if(activeEntry.current!==null)publish(updateVisualReply(journalRef.current,activeEntry.current,{quizIndex:index}));if(cardRef.current?.type==="steps")setFocus(index)}
  return {
-  enabled,available,delivery,missingTurn,recover,focus,card,journal,directReplies,latestReplyTurn,activeEntry:activeEntry.current,answers,quizIndex,navigate,reset,markRendered,request,answer,finish,observe,report,diagnostics,guided,lessons,beginLesson,endLesson,nextLesson,submitPractice,
+  enabled,available,delivery,missingTurn,recover,focus,card,journal,directReplies,latestReplyTurn,activeEntry:activeEntry.current,answers,quizIndex,navigate,reset,markRendered,request,answer,finish,observe,report,diagnostics,guided,lessons,beginLesson,endLesson,nextLesson,submitPractice,answerLiveExercise,
   policy:enabled?LIVE_RENDER_POLICY+"\nTeach "+target+"; use examples in this target language, not English unless English is the target. A guided lesson control from the app supersedes automatic board generation; focus calls remain available.":"",
   courseStage,resetCourseStage,
   tools:enabled?[{functionDeclarations:[RENDER_REPLY_DECLARATION,...INLINE_BOARD_TOOLS[0].functionDeclarations.filter(tool=>tool.name===INLINE_FOCUS_FUNCTION),...(courseTeaching?[COURSE_STAGE_TOOL]:[])]}]:undefined,
@@ -234,12 +241,12 @@ export function visualReplyProps(board:Board,english:boolean,send:Send,canSend:b
  const keys:Array<number|"stream">=Array.from(templates).filter(([,v])=>v.kind!=="text").map(([key])=>key);
  for(const entry of board.journal)if(!keys.includes(entry.turn??"stream"))keys.push(entry.turn??"stream");
  for(const entry of board.directReplies||[])if(entry.standaloneBefore===undefined&&!keys.includes(entry.turn??"stream"))keys.push(entry.turn??"stream");
- const standalone=(board.directReplies||[]).flatMap(entry=>entry.standaloneBefore===undefined?[]:[{id:entry.id,before:entry.standaloneBefore,content:<VisualReplyCard entryId={entry.id} board={board} current={false}><LiveReplyLayout blocks={entry.blocks}/></VisualReplyCard>}]);
+ const standalone=(board.directReplies||[]).flatMap(entry=>entry.standaloneBefore===undefined?[]:[{id:entry.id,before:entry.standaloneBefore,content:<VisualReplyCard entryId={entry.id} board={board} current={false}><LiveReplyLayout blocks={entry.blocks} english={english} answer={entry.answer}/></VisualReplyCard>}]);
  const direct=(key:number|"stream")=>directReplyAt(board.directReplies||[],key);
  if(!displayOnly&&board.delivery!=="idle")keys.push(board.delivery==="missing"?board.missingTurn??"stream":"stream");
  const activeCard=board.journal.find(e=>e.id===board.activeEntry);
  if(board.guided&&activeCard&&activeCard.turn!==null&&board.latestReplyTurn!==null)keys.push(board.latestReplyTurn);
- return {keys,standalone,passive:displayOnly,renderCaption:passive?(text:string,language:string,key:number|"stream"="stream")=><LiveCaptionText text={text} language={language} structured={Boolean(direct(key))} completed={key!=="stream"} english={english}/>:undefined,kind:(turn:number|"stream")=>direct(turn)?"material":templates.get(turn)?.kind??"text",revision:JSON.stringify([(board.directReplies||[]).map(e=>[e.id,e.turn,e.standaloneBefore,e.blocks]),board.journal.map(e=>[e.id,e.turn,e.quizIndex,e.answers]),Array.from(templates).filter(([,v])=>v.kind!=="text").map(([key,v])=>[key,v.kind,v.kind==="material"?v.card:null]),board.delivery,board.missingTurn,board.guided?.index,board.guided?.explained,board.guided?.attempted,board.latestReplyTurn]),focusKey:board.focus>=0&&board.activeEntry!==null?board.activeEntry+":"+board.focus:"",render:(turn:number|"stream")=>direct(turn)?<VisualReplyCard entryId={direct(turn)!.id} board={board} current={turn==="stream"}><LiveReplyLayout blocks={direct(turn)!.blocks}/></VisualReplyCard>:displayOnly?<>{visualRepliesAt(board.journal,turn).map(entry=><VisualReplyCard key={entry.id} entryId={entry.id} board={board} current={entry.id===board.activeEntry}><PassiveTeachingMaterial card={entry.card} english={english} focus={entry.id===board.activeEntry?board.focus:-1}/></VisualReplyCard>)}</>:<VisualReplyContent board={board} english={english} send={send} canSend={canSend} turn={turn} template={templates.get(turn)} latest={turn===turns.length-1&&!board.guided&&!input.trim()&&!output.trim()||turn===turns.length-1&&!board.guided&&output.trim()===(turns[turns.length-1]?.output||"").trim()}/>};
+ return {keys,standalone,passive:displayOnly,renderCaption:passive?(text:string,language:string,key:number|"stream"="stream")=><LiveCaptionText text={text} language={language} structured={Boolean(direct(key))} completed={key!=="stream"} english={english}/>:undefined,kind:(turn:number|"stream")=>direct(turn)?"material":templates.get(turn)?.kind??"text",revision:JSON.stringify([(board.directReplies||[]).map(e=>[e.id,e.turn,e.standaloneBefore,e.blocks,e.answer]),board.journal.map(e=>[e.id,e.turn,e.quizIndex,e.answers]),Array.from(templates).filter(([,v])=>v.kind!=="text").map(([key,v])=>[key,v.kind,v.kind==="material"?v.card:null]),board.delivery,board.missingTurn,board.guided?.index,board.guided?.explained,board.guided?.attempted,board.latestReplyTurn]),focusKey:board.focus>=0&&board.activeEntry!==null?board.activeEntry+":"+board.focus:"",render:(turn:number|"stream")=>direct(turn)?<VisualReplyCard entryId={direct(turn)!.id} board={board} current={turn==="stream"}><LiveReplyLayout blocks={direct(turn)!.blocks} english={english} answer={direct(turn)!.answer} onAnswer={canSend&&!board.guided&&turn!=="stream"&&turn===board.latestReplyTurn&&direct(turn)!.id===board.directReplies[board.directReplies.length-1]?.id?value=>board.answerLiveExercise(direct(turn)!.id,value,send):undefined}/></VisualReplyCard>:displayOnly?<>{visualRepliesAt(board.journal,turn).map(entry=><VisualReplyCard key={entry.id} entryId={entry.id} board={board} current={entry.id===board.activeEntry}><PassiveTeachingMaterial card={entry.card} english={english} focus={entry.id===board.activeEntry?board.focus:-1}/></VisualReplyCard>)}</>:<VisualReplyContent board={board} english={english} send={send} canSend={canSend} turn={turn} template={templates.get(turn)} latest={turn===turns.length-1&&!board.guided&&!input.trim()&&!output.trim()||turn===turns.length-1&&!board.guided&&output.trim()===(turns[turns.length-1]?.output||"").trim()}/>};
 }
 
 export function InlineTeacherBoardMenu({board,zh,send,canSend,onRequested}:{board:Board;zh:boolean;send:Send;canSend:boolean;onRequested:()=>void}){

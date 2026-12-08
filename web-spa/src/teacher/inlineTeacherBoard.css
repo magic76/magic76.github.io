@@ -100,3 +100,28 @@
 .teacher-call-page .friend-phone-stage .teacher-passive-point.is-highlighted{background:#34473e;outline-color:#8cc8ad;color:#edf4f2}
 .teacher-call-page .friend-phone-stage .teacher-live-spoken,
 .teacher-call-page .friend-phone-stage .teacher-reply-transcript{color:#cbd5e1;border-top-color:#50535d}
+
+/* Native teaching blocks: flexible sizing and labelled roles, not color alone. */
+.teacher-semantic-pairs{margin:0;display:grid;gap:7px;font-size:12px;min-width:0}
+.teacher-semantic-pairs>div{display:grid;gap:3px;min-width:0;padding:8px;border:1px solid #d7e2da;border-radius:8px}
+.teacher-semantic-pairs dt{font-weight:700;overflow-wrap:anywhere}
+.teacher-semantic-pairs dd{margin:0;overflow-wrap:anywhere}
+.teacher-semantic-sentence_parts,.teacher-semantic-pronunciation{display:flex;flex-wrap:wrap}
+.teacher-semantic-sentence_parts>div,.teacher-semantic-pronunciation>div{flex:1 1 75px;background:#e9f4ed;color:#264536}
+.teacher-semantic-sentence_parts>div:nth-child(3n+2),.teacher-semantic-pronunciation>div:nth-child(3n+2){background:#e8eefb;color:#243c69}
+.teacher-semantic-sentence_parts>div:nth-child(3n+3),.teacher-semantic-pronunciation>div:nth-child(3n+3){background:#f9ebd5;color:#674715}
+.teacher-semantic-word_tree>div,.teacher-semantic-timeline>div{border:0;border-inline-start:3px solid #79ba99;border-radius:0;padding-inline-start:12px}
+.teacher-semantic-correction dt,.teacher-semantic-correction dd{padding:7px;border-radius:5px}
+.teacher-semantic-correction dt{background:#fbe5e5;color:#8b2424}
+.teacher-semantic-correction dd{background:#e4f3e8;color:#225c36}
+.teacher-semantic-correction small{display:block;font-weight:700}
+.teacher-reply-exercise{display:grid;gap:8px;min-width:0}
+.teacher-reply-options,.teacher-reply-exercise form{display:grid;gap:7px;min-width:0}
+.teacher-reply-exercise button,.teacher-reply-exercise input{font:inherit;min-width:0;min-height:44px;padding:8px;border:1px solid #648675;border-radius:8px;background:#eef5f0;color:#244333;overflow-wrap:anywhere}
+.teacher-reply-exercise button{text-align:start;cursor:pointer}
+.teacher-reply-exercise button:disabled,.teacher-reply-exercise input:disabled{cursor:default;opacity:.65}
+.teacher-reply-exercise button[aria-pressed="true"]{outline:2px solid #287b54;opacity:1}
+.teacher-call-page .friend-phone-stage .teacher-semantic-pairs>div{border-color:#8cc8ad}
+.teacher-call-page .friend-phone-stage .teacher-semantic-sentence_parts>div,.teacher-call-page .friend-phone-stage .teacher-semantic-pronunciation>div{border-color:transparent}
+.teacher-call-page .friend-phone-stage .teacher-reply-exercise button,.teacher-call-page .friend-phone-stage .teacher-reply-exercise input{background:#25312e;color:#edf4f2;border-color:#8cc8ad}
+.teacher-call-page .friend-phone-stage .teacher-reply-exercise button[aria-pressed="true"]{outline-color:#8cc8ad}

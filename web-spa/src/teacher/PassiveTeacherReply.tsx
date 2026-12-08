@@ -1,9 +1,27 @@
 import type {BoardCard} from "./boardProtocol";
 import {cardKindName} from "./TeachingCard";
 
+import {useState} from "react";
 import type {ReplyBlock} from "./liveReplyLayout";
-function SemanticCaptionBlock({block}:{block:ReplyBlock}){
+function ExerciseBlock({block,english,answer,onAnswer}:{block:ReplyBlock;english:boolean;answer?:string;onAnswer?:(value:string)=>boolean}){
+ const [draft,setDraft]=useState("");
+ const disabled=!onAnswer||answer!==undefined;
+ return <div className="teacher-reply-exercise" data-kind={block.kind}>
+  <strong>{block.parts[0]}</strong>
+  {block.kind==="quiz"?<div className="teacher-reply-options">{block.parts.slice(1).map((option,i)=><button type="button" key={i} disabled={disabled} aria-pressed={answer===option} onClick={()=>onAnswer?.(option)}>{option}</button>)}</div>:<form onSubmit={e=>{e.preventDefault();if(!disabled&&draft.trim())onAnswer?.(draft.trim())}}>
+   <input aria-label={english?"Your answer":"你的答案"} placeholder={english?"Your answer":"你的答案"} maxLength={240} value={answer??draft} disabled={disabled} onChange={e=>setDraft(e.target.value)}/>
+   <button type="submit" disabled={disabled||!draft.trim()}>{english?"Submit":"送出"}</button>
+  </form>}
+  {answer!==undefined&&<small role="status">{english?"Answer submitted":"已送出答案"}</small>}
+ </div>;
+}
+function SemanticCaptionBlock({block,english,answer,onAnswer}:{block:ReplyBlock;english:boolean;answer?:string;onAnswer?:(value:string)=>boolean}){
  const {kind,parts}=block;
+ if(kind==="quiz"||kind==="fill_blank")return <ExerciseBlock block={block} english={english} answer={answer} onAnswer={onAnswer}/>;
+ if(kind==="sentence_parts"||kind==="pronunciation"||kind==="word_tree"||kind==="correction"||kind==="timeline"){
+  const rows=Array.from({length:parts.length/2},(_,i)=>parts.slice(i*2,i*2+2));
+  return <dl className={"teacher-semantic-pairs teacher-semantic-"+kind} data-kind={kind}>{rows.map(([term,note],i)=><div key={i}><dt>{kind==="correction"&&<small>{english?"Incorrect":"錯誤"}</small>}{term}</dt><dd>{kind==="correction"&&<small>{english?"Correct":"正確"}</small>}{note}</dd></div>)}</dl>;
+ }
  if(kind==="heading")return <h4>{parts[0]}</h4>;
  if(kind==="quote")return <blockquote>{parts[0]}</blockquote>;
  if(kind==="formula")return <div className="teacher-semantic-formula">{parts[0]}</div>;
@@ -17,8 +35,8 @@ function SemanticCaptionBlock({block}:{block:ReplyBlock}){
  }
  return <p>{parts[0]}</p>;
 }
-export function LiveReplyLayout({blocks}:{blocks:ReadonlyArray<ReplyBlock>}){
- return <div className="teacher-live-caption teacher-native-reply" data-caption-layout="structured" data-visual-source="live-tool">{blocks.map((block,i)=><SemanticCaptionBlock key={i} block={block}/>)}</div>;
+export function LiveReplyLayout({blocks,english=true,answer,onAnswer}:{blocks:ReadonlyArray<ReplyBlock>;english?:boolean;answer?:string;onAnswer?:(value:string)=>boolean}){
+ return <div className="teacher-live-caption teacher-native-reply" data-caption-layout="structured" data-visual-source="live-tool">{blocks.map((block,i)=><SemanticCaptionBlock key={i} block={block} english={english} answer={answer} onAnswer={onAnswer}/>)}</div>;
 }
 export function LiveCaptionText({text,language,structured=false,completed=false,english=true}:{text:string;language:string;structured?:boolean;completed?:boolean;english?:boolean}){
  if(structured&&completed)return <details className="teacher-reply-transcript"><summary>{english?"Spoken transcript":"語音原文"}</summary><p lang={language}>{text}</p></details>;
