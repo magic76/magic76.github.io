@@ -1,6 +1,6 @@
 // Public paid-book checkout. It is fail-closed until the production feature flag is enabled.
 import {bookCheckoutConfirmation} from "./koolo-fortune-checkout-view.mjs";
-import {paymentTestOwner,paymentTestFormFields} from "./koolo-ecpay-live-test.mjs";
+import {paymentTestFormFields} from "./koolo-ecpay-live-test.mjs";
 import {newebpayConfig} from "./koolo-newebpay-payment.mjs";
 import {createProductOrder} from "./koolo-newebpay-orders.mjs";
 import {fortuneReportOwner} from "./koolo-fortune-reports.mjs";
@@ -20,31 +20,13 @@ const plain=(body,status=200)=>new Response(body,{status,headers:{...headers,"Co
 const enabled=env=>env?.KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED==="true";
 const config=env=>{const c=newebpayConfig(env);return {...c,ready:c.ready&&c.environment==="production"&&/^[A-Za-z0-9]{3,15}$/.test(c.merchant)}};
 const keyReady=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15;
-export async function publicBookConfig({request,env,verifyAdmin}){
+export async function publicBookConfig({request,env}){
  const c=config(env),ready=c.ready&&c.enabled&&keyReady(env),active=enabled(env)&&ready;
  const mode=new URL(request.url).searchParams.get("mode")||"";
  if(active&&["bazi","tarot","vedic"].includes(mode))writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:99});
  if(active){
   const auth=await fortuneReportOwner({request,env});
-  if(!auth.error&&Object.hasOwn(PRODUCTS,mode)){
-   const admin=await paymentTestOwner({request,env,verifyAdmin});
-   if(!admin.error&&admin.uid===auth.userId)return json({enabled:true,loggedIn:true,adminFree:true});
-  }
   return json({enabled:true,loggedIn:!auth.error});
- }
- // Private acceptance entry uses the same authenticated owner guard as the
- // existing NT$10 checkout. The public POST remains strictly flag-gated.
- if(!enabled(env)&&ready&&Object.hasOwn(PRODUCTS,mode)){
-  const admin=await paymentTestOwner({request,env,verifyAdmin});
-  if(!admin.error){
-   writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:10,adminTest:true});
-   return json({enabled:true,loggedIn:true,adminTest:true,adminFree:true});
-  }
- }
- // Free administrator generation uses the existing protected lab, not a payment.
- if(keyReady(env)&&Object.hasOwn(PRODUCTS,mode)){
-  const owner=await paymentTestOwner({request,env,verifyAdmin});
-  if(!owner.error)return json({enabled:false,loggedIn:true,adminFree:true});
  }
  return json({enabled:false,loggedIn:false});
 }
