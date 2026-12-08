@@ -7,9 +7,9 @@ const source=read("web-spa/src/runtime/primaryNavigation.ts");
 const compiled=stripTypeScriptTypes(source);
 const fresh=async()=>import("data:text/javascript;base64,"+Buffer.from(compiled).toString("base64")+"#"+(++serial));
 let serial=0;
-function browser(t,{saveData=false,effectiveType="4g",readyState="complete",visibilityState="visible"}={}){
+function browser(t,{saveData=false,effectiveType="4g",downlink=10,readyState="complete",visibilityState="visible"}={}){
  const frames=[],idle=new Map(),events=new Map();let next=0;
- const globals={navigator:{connection:{saveData,effectiveType}},document:{readyState,visibilityState},window:{
+ const globals={navigator:{onLine:true,connection:{saveData,effectiveType,downlink}},document:{readyState,visibilityState},window:{
   requestIdleCallback:fn=>{idle.set(++next,fn);return next},cancelIdleCallback:id=>idle.delete(id),
   addEventListener:(name,fn)=>events.set(name,fn),removeEventListener:(name,fn)=>{if(events.get(name)===fn)events.delete(name)},
   requestAnimationFrame:fn=>{frames.push(fn);return frames.length},cancelAnimationFrame:id=>{frames[id-1]=()=>{}}
@@ -36,7 +36,7 @@ test("primary tabs warm after paint without waiting for window load; cancellatio
 });
 test("save-data and slow networks do not warm",async t=>{
  const b=browser(t,{saveData:true});
- for(const connection of [{saveData:true,effectiveType:"4g"},{saveData:false,effectiveType:"2g"},{saveData:false,effectiveType:"slow-2g"}]){
+ for(const connection of [{saveData:true,effectiveType:"4g",downlink:10},{saveData:false,effectiveType:"2g",downlink:10},{saveData:false,effectiveType:"slow-2g",downlink:10},{saveData:false,effectiveType:"3g",downlink:10},{saveData:false,effectiveType:"4g",downlink:1.6},{saveData:false,effectiveType:"4g",downlink:4.9},{saveData:false,effectiveType:"4g",downlink:undefined},{saveData:false,effectiveType:undefined,downlink:undefined}]){
   Object.assign(navigator.connection,connection);
   const m=await fresh();
   m.schedulePrimaryRouteWarmup(()=>{throw Error("must not load")});assert.equal(b.idle.size,0);
@@ -68,4 +68,14 @@ test("lazy pages own warmup and diagnostics, and primary-only motion stays scope
  assert.doesNotMatch(app+chrome,/primaryNavigation/);
  assert.match(chrome,/data-primary-route=/);
  assert.match(css,/data-primary-route="true"\].*animation:none/);
+});
+
+test("primary warmup rechecks link conditions before the idle callback",async t=>{
+ const b=browser(t),m=await fresh();let calls=0;
+ const cleanup=m.schedulePrimaryRouteWarmup(async()=>{calls++});
+ b.frames.shift()();b.frames.shift()();
+ assert.equal(b.idle.size,1);
+ navigator.connection.downlink=1.6;
+ b.runIdle();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(calls,0);cleanup();
 });

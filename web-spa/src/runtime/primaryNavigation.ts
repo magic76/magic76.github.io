@@ -2,10 +2,12 @@
 const primaryRoutes=new Set(["/","/chat","/learn","/explore","/me"]);
 const normalize=(path:string)=>path.replace(/\/+$/,"")||"/";
 export function isPrimaryRoute(path:string){return primaryRoutes.has(normalize(path))}
-type ConnectionHint={saveData?:boolean;effectiveType?:string};
+type ConnectionHint={saveData?:boolean;effectiveType?:string;downlink?:number};
 function mayWarm(){
  const connection=(navigator as Navigator & {connection?:ConnectionHint}).connection;
- return document.visibilityState==="visible"&&!connection?.saveData&&!/^(slow-)?2g$/.test(connection?.effectiveType||"");
+ // Avoid competing with the current page's LCP on a slow or unknown link.
+ return document.visibilityState==="visible"&&navigator.onLine!==false&&
+  !connection?.saveData&&connection?.effectiveType==="4g"&&(connection.downlink??0)>=5;
 }
 const warmState:Record<string,0|1|2>={};
 export function schedulePrimaryRouteWarmup(load:()=>Promise<unknown>,route="default"){
