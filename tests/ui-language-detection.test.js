@@ -47,7 +47,32 @@ test("public startup cannot redirect by locale, including crawlers",()=>{
  assert.equal(visit("/ja/explore",["en-US"],null,bot),"ja");
  const main=read("web-spa/src/main.tsx");
  assert.doesNotMatch(main,/preferredPublicLocaleDestination|navigator\.language/);
- assert.match(main,/const destination=kooloCanonicalDestination;/);
+ const canonicalExpression=main.match(/const kooloCanonicalDestination=([\s\S]*?);/);
+ const destinationExpression=main.match(/const destination=([^;]+);/);
+ assert.ok(canonicalExpression&&destinationExpression,"startup must compose hostname routing before hydration");
+ const canonical=new Function("window","return "+canonicalExpression[1]+";");
+ const policy=stripTypeScriptTypes(read("web-spa/src/lib/fortuneDomain.ts")).replace(/\bexport (?=(?:const|function)\b)/g,"");
+ const fortuneDomainDestination=new Function(policy+"\nreturn fortuneDomainDestination;")();
+ const chooseDestination=new Function("kooloCanonicalDestination","fortuneDomainDestination","window","languagePrefix","return "+destinationExpression[1]+";");
+ const destination=(url,prefix)=>{
+  const location=new URL(url);
+  return chooseDestination(canonical({location}),fortuneDomainDestination,{location},prefix);
+ };
+ for(const origin of ["https://koolo.app","https://www.3sssi.com","https://example.pages.dev"]){
+  for(const [pathname,prefix] of [["/",undefined],["/teacher",undefined],["/ja/explore","/ja"],["/en/fortune?daily=1#chart","/en"]]){
+   assert.equal(destination(origin+pathname,prefix),null,"no locale redirect: "+origin+pathname);
+  }
+ }
+ for(const [pathname,prefix] of [["/",undefined],["/ja/explore?daily=1#chart","/ja"],["/en/fortune","/en"]]){
+  assert.equal(destination("https://www.koolo.app"+pathname,prefix),"https://koolo.app"+pathname,"www canonical destination takes priority");
+ }
+ const location=new URL("https://www.koolo.app/en/fortune");
+ assert.equal(chooseDestination(canonical({location}),()=>{throw Error("canonical redirect must short-circuit");},{location},"/en"),"https://koolo.app/en/fortune");
+ assert.equal(destination("https://fortune.koolo.app/?daily=1#chart",undefined),"https://fortune.koolo.app/fortune?daily=1#chart");
+ assert.equal(destination("https://fortune.koolo.app/ja/?daily=1#chart","/ja"),"https://fortune.koolo.app/ja/fortune?daily=1#chart");
+ assert.equal(destination("https://fortune.koolo.app/en/fortune/purchases/book","/en"),null);
+ assert.equal(destination("https://fortune.koolo.app/ja/explore?daily=1#chart","/ja"),"https://koolo.app/ja/explore?daily=1#chart");
+ assert.match(main,/if\(destination\)\{\s*window\.location\.replace\(destination\);\s*\}\s*else\s*\{\s*void localeResourcesReady\.then\(/,"hostname redirect must precede hydration");
  assert.doesNotMatch(read("web-spa/src/i18n/index.ts"),/navigator\.languages?/);
 });
 
