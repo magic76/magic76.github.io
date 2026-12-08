@@ -28,3 +28,20 @@ test("Vedic overview lists only saved periods and does not invent transits",()=>
  assert.deepEqual(rows(panel),[["土星","2027-01-01","2029-01-01"]]);
  assert.equal(bookChapterOverview(doc,"vedic","後續大運與轉換",{}),null);
 });
+
+test("rolling Tarot marks show the actual year and months rather than life path or month index",()=>{
+ const facts={lifePathNumber:9,personalYear:5,personalYearCalendarYear:2026,forecastRange:"2026-12 ～ 2027-11",forecastMonths:Array.from({length:12},(_,i)=>({year:i===0?2026:2027,month:i===0?12:i,label:i===0?"2026年12月":"2027年"+i+"月",personalYear:i===0?5:6,personalMonth:i===0?8:(6+i-1)%9+1}))};
+ const annual=chapterVisuals(doc,{mode:"tarot",index:5,title:"個人流年",body:"跨年解析。",facts});
+ assert.equal(annual.children[0].children[0].textContent,"5");
+ assert.ok(annual.children[0].children[1].children[0].children.some(c=>c.textContent==="2026年 · 5 / 2027年 · 6"));
+ const overview=bookChapterOverview(doc,"tarot","個人流年",facts);
+ assert.equal(rows(overview).flat()[0],"2026年12月 · 8");
+ assert.equal(rows(overview).flat()[11],"2027年11月 · 8");
+ const monthly=chapterVisuals(doc,{mode:"tarot",index:13,title:"2027年1月流月解析",body:"流月數 7。",facts});
+ assert.equal(monthly.children[0].children[0].textContent,"7");
+ const strip=monthly.children[1];
+ assert.equal(strip.children[0].textContent,"12");
+ assert.equal(strip.children[1].textContent,"1");
+ assert.equal(strip.children[1]["aria-current"],"step");
+ assert.equal(strip["aria-label"],"流月進度：2027年1月");
+});

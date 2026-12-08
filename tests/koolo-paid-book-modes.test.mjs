@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {createHash,createDecipheriv,randomUUID} from "node:crypto";
-import {normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters,generateLabPart} from "../server/koolo-fortune-lab-core.mjs";
+import {normalizePaidModeBookFacts,paidModeParts,paidModePageTitle,validatePaidModeChapters,generateLabPart,forecastMonthAt,forecastMonths,vedicForecastMonths} from "../server/koolo-fortune-lab-core.mjs";
 import {
  TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU,TAROT_ACCEPTANCE_BOOK_SKU,VEDIC_ACCEPTANCE_BOOK_SKU,
  paidBookSeed,preparePaidBook,advancePaidBook,queuePaidBook
@@ -48,7 +48,7 @@ function vedicFacts(){
   mahadashaTimeline:DASHA.map((lord,i)=>dasha(lord,String(2000+i*9)+"-01-01",String(2009+i*9)+"-01-01",i*9,(i+1)*9,{durationYears:9}))
  };
 }
-function chapterText(mode,part){
+function chapterText(mode,part,rolling=false){
  const anchors=mode==="tarot"?{
   t01:"人格牌戰車與靈魂牌女祭司",t02:"生命道路 7",t03:"Pinnacle 7，年齡區間 0–32歲",
   t04:"靈魂牌女祭司與態度數 3",t05:"生命道路 7 與 Pinnacle 4",t06:YEAR+" 年個人流年 5 教皇"
@@ -66,6 +66,13 @@ function chapterText(mode,part){
  }else{
   extra=index>=8&&index<=19?SIGNS[index-8]:index>=21&&index<=24?((index-21)*3+1)+"月、"+((index-21)*3+2)+"月、"+((index-21)*3+3)+"月 Jupiter":"Leo 獅子、Aries 牡羊、Jupiter、Pushya";
  }
+ if(rolling){
+  const f=normalizePaidModeBookFacts({...((mode==="tarot"?tarotFacts:vedicFacts)()),forecastStart:forecastMonthAt(NOW*1000)},mode);
+  const months=forecastMonths(f);
+  if(mode==="tarot"&&part==="t06")anchors.t06=[...new Map(months.map(m=>[m.year,m])).values()].map(m=>m.year+"年個人流年數 "+m.personalYear+" "+m.personalYearCardName).join("、");
+  if(mode==="tarot"&&index>=13&&index<=24){const m=months[index-13];extra=m.label+" 流月數 "+m.personalMonth}
+  if(mode==="vedic"&&index>=21&&index<=24)extra=vedicForecastMonths(f,part).map(m=>m.label).join("、")+" Aries 牡羊";
+ }
  return (anchors[part]||extra)+"。"+part+"。"+base+base;
 }
 function provider(mode,calls,{failPart="",delay=5}={}){
@@ -82,7 +89,7 @@ function provider(mode,calls,{failPart="",delay=5}={}){
   await new Promise(resolve=>setTimeout(resolve,delay));
   active--;
   if(part===failPart)return new Response("chapter denied",{status:400});
-  return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:chapterText(mode,part)}]}}]});
+  return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:chapterText(mode,part,true)}]}}]});
  };
  return {fetcher,get maxActive(){return maxActive}};
 }
@@ -193,7 +200,11 @@ test("Tarot generation runs three Hydrogen chapters concurrently, checkpoints ea
  const content=safeReportContent(row.content_json,row.version,row.mode);
  assert.equal(content.sections.length,25);assert.equal(content.sections[0].title,"核心性格");
  assert.equal(content.visualFacts.personalityCardNumber,tarotFacts().personalityCardNumber);
- assert.equal(content.visualFacts.birthDate,undefined);assert.equal(content.visualFacts.attitudeNumber,tarotFacts().attitudeNumber);assert.equal(content.visualFacts.personalYearCalendarYear,tarotFacts().personalYearCalendarYear);
+ assert.equal(content.visualFacts.birthDate,undefined);assert.equal(content.visualFacts.attitudeNumber,tarotFacts().attitudeNumber);assert.equal(content.visualFacts.personalYearCalendarYear,Number(forecastMonthAt(NOW*1000).slice(0,4)));
+ assert.equal(content.visualFacts.forecastStart,forecastMonthAt(NOW*1000));
+ assert.equal(content.visualFacts.forecastMonths.length,12);
+ assert.equal(content.sections[12].title,content.visualFacts.forecastMonths[0].label+"流月解析");
+ assert.equal(content.sections[23].title,content.visualFacts.forecastMonths[11].label+"流月解析");
  assert.ok(validatePaidModeChapters("tarot",Object.fromEntries(paidModeParts("tarot").map(part=>[part,chapterText("tarot",part)])),normalizePaidModeBookFacts(tarotFacts(),"tarot")));
  const names=points.map(p=>p.blobs[0]);
  assert.equal(names.filter(x=>x==="fortune_paid_generation_started").length,9);
@@ -215,6 +226,9 @@ test("Vedic paid book creates 25 validated chapters in nine bounded batches and 
  const safe=safeReportContent(row.content_json,row.version,row.mode);
  assert.equal(safe.visualFacts.planets.length,9);assert.equal(safe.visualFacts.houses.length,12);assert.equal(safe.visualFacts.mahadashaTimeline.length,9);assert.equal(safe.visualFacts.mahadashaTimeline[0].startAge,undefined);
  assert.deepEqual(safe.visualFacts.planets.map(p=>[p.name,p.house,p.retrograde]),vedicFacts().planets.map(p=>[p.name,p.house,p.retrograde]));
+ assert.equal(safe.visualFacts.forecastStart,forecastMonthAt(NOW*1000));
+ assert.equal(safe.sections[20].title,"2025年12月～2026年2月重點");
+ assert.equal(safe.sections[23].title,"2026年9月～2026年11月重點");
  assert.equal(safe.sections.length,25);assert.equal(new Set([...calls,...nextCalls]).size,25);assert.equal(calls.length+nextCalls.length,25);assert.equal(safe.sections[4].title,"大運 Dasha");
  const cookieHash=hash(COOKIE);
  const request=new Request("https://koolo.app/api/fortune/reports/"+id,{headers:{Cookie:"__Host-crew_session="+COOKIE}});
@@ -254,6 +268,7 @@ test("public NT$99 entry is off by default and enabled checkout stores only deri
  assert.equal(order.amount_twd,99);assert.equal(order.status,"pending");assert.equal(order.product_id,TAROT_PAID_BOOK_SKU);
  assert.equal(report.mode,"tarot");assert.equal(report.status,"generating");assert.equal(report.version,TAROT_BOOK_VERSION);
  assert.equal(JSON.parse(report.content_json).facts.birthDate,undefined);
+ assert.equal(JSON.parse(report.content_json).facts.forecastStart,forecastMonthAt(Date.now()));
  const names=points.map(p=>p.blobs[0]);
  for(const event of ["fortune_paid_entry_view","fortune_paid_purchase_click","fortune_paid_order_created","fortune_paid_checkout_redirect"])assert.ok(names.includes(event),event);
  const purchase=points.find(p=>p.blobs[0]==="fortune_paid_purchase_click");
@@ -273,7 +288,8 @@ test("admin Tarot and Vedic acceptance SKUs create NT$10 orders and return to th
    product:{id:sku,kind:"fortune_report",name,amountTwd:10},bookFacts:facts,timestamp:NOW,env});
   assert.equal(result.status,"created");
   const order=sql.prepare("SELECT amount_twd,status,product_id FROM koolo_billing_orders WHERE id=?").get(id);
-  const report=sql.prepare("SELECT mode,status FROM koolo_fortune_reports WHERE id=?").get(id);
+  const report=sql.prepare("SELECT mode,status,content_json FROM koolo_fortune_reports WHERE id=?").get(id);
+  assert.equal(JSON.parse(report.content_json).facts.forecastStart,forecastMonthAt(NOW*1000));
   assert.equal(order.amount_twd,10);assert.equal(order.status,"pending");assert.equal(order.product_id,sku);
   assert.equal(report.mode,mode);assert.equal(report.status,"generating");
   const decipher=createDecipheriv("aes-256-cbc",Buffer.from(config.key),Buffer.from(config.iv));
@@ -410,4 +426,18 @@ test("owner can recheck stalled paid books, without taking an active lease or sp
   sql.prepare("UPDATE koolo_billing_orders SET status='refunded' WHERE id=?").run(id);
   assert.equal((await recheck()).status,"not_found");assert.equal(dispatches,2);
  }finally{sql.close()}
+});
+
+test("new Tarot and Vedic orders reject a stale client month and fix missing months at the Taipei boundary",()=>{
+ const db={prepare(){return {bind(...args){return args}}}};
+ const timestamp=Date.parse("2026-12-31T16:00:00Z")/1000;
+ for(const [mode,sku,facts] of [["tarot",TAROT_PAID_BOOK_SKU,tarotFacts()],["vedic",VEDIC_PAID_BOOK_SKU,vedicFacts()]]){
+  const input={db,orderId:ID,userId:"u1",productId:sku,mode,timestamp};
+  assert.equal(preparePaidBook({...input,rawFacts:{...facts,forecastStart:"2026-12"}}),null);
+  const args=preparePaidBook({...input,rawFacts:facts});
+  assert.equal(JSON.parse(args[3]).facts.forecastStart,"2027-01");
+  const exact=preparePaidBook({...input,rawFacts:{...facts,forecastStart:"2027-01"}});
+  assert.equal(JSON.parse(exact[3]).facts.forecastStart,"2027-01");
+  assert.equal(JSON.parse(paidBookSeed(facts,mode)).facts.forecastStart,undefined);
+ }
 });
