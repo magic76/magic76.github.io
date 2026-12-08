@@ -144,6 +144,11 @@ test("purchased reader has fixed side navigation sharing the canonical controls 
  assert.match(motion,/\.page\.page-enter\{animation:crew-route-in[^}]*both\}/);
  assert.match(motion,/@keyframes crew-route-in\{[^\n]*transform:translateY\(0\)/);
  assert.match(css,/\.page\.page-enter:has\(\.fortune-book-side-nav\)\{animation:none;transform:none\}/,"route animation must not create a containing block for fixed reader navigation");
+ assert.match(css,/@media screen and \(prefers-reduced-motion:no-preference\)\{/);
+ assert.match(css,/\.sheet\.is-active\.page-turn-next\{animation:fortune-page-next 260ms ease-out\}/);
+ assert.match(css,/\.sheet\.is-active\.page-turn-prev\{animation:fortune-page-prev 260ms ease-out\}/);
+ assert.match(css,/@keyframes fortune-page-next\{from\{opacity:\.45;transform:translateX\(24px\)\}/);
+ assert.match(css,/@keyframes fortune-page-prev\{from\{opacity:\.45;transform:translateX\(-24px\)\}/);
  assert.match(css,/\.fortune-book-side-nav\{position:fixed/);assert.match(css,/\.fortune-book-side-nav button\{[^}]*width:44px/);assert.match(css,/@media print\{#report \.fortune-book-side-nav\{display:none!important\}\}/);
 });
 
@@ -155,6 +160,6 @@ test("reader simplifies its toolbar and offers one accessible PDF download actio
  assert.match(page,/status==="ready"&&report&&isPaidBookVersion\(report\.version\)&&<button className="fortune-book-download"/);
  assert.match(page,/aria-label=\{copy\("儲存 PDF","Save PDF"\)\}/);assert.match(page,/<svg aria-hidden="true"/);
  assert.match(page,/fetch\("\/api\/fortune\/reports\/"\+encodeURIComponent\(report\.id\)\+"\/pdf",\{method:"POST",credentials:"same-origin",cache:"no-store"\}\)/);
- assert.match(css,/height:clamp\(96px,15dvh,128px\)/);assert.match(css,/\.fortune-book-topbar\{display:flex;align-items:center;justify-content:space-between/);
+ assert.match(css,/height:clamp\(192px,30dvh,256px\)/);assert.match(css,/\.fortune-book-topbar\{display:flex;align-items:center;justify-content:space-between/);
  assert.match(css,/@media print\{\.fortune-book-topbar,\.fortune-reader-notice,\.fortune-reader-page-status\{display:none!important\}\}/);
 });
