@@ -6,9 +6,9 @@
   var TEXT=["gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.5-flash","gemini-3.0-flash","gemini-3-flash","gemini-2.5-flash","gemini-2.0-flash","gemini-1.5-flash"];
   var discovered=null,lastModel="",toastTimer;
 
-  function key(){return (localStorage.getItem(KEY_LOCAL)||sessionStorage.getItem(KEY_SESSION)||"").trim()}
-  function saveKey(v,remember){localStorage.removeItem(KEY_LOCAL);sessionStorage.removeItem(KEY_SESSION);discovered=null;if(remember)localStorage.setItem(KEY_LOCAL,v.trim());else sessionStorage.setItem(KEY_SESSION,v.trim());refreshStatus()}
-  function clearKey(){localStorage.removeItem(KEY_LOCAL);sessionStorage.removeItem(KEY_SESSION);discovered=null;lastModel="";refreshStatus()}
+  function key(){try{return (localStorage.getItem(KEY_LOCAL)||sessionStorage.getItem(KEY_SESSION)||"").trim()}catch(_){return""}}
+  function saveKey(v,remember){try{localStorage.removeItem(KEY_LOCAL);sessionStorage.removeItem(KEY_SESSION)}catch(_){}discovered=null;try{if(remember)localStorage.setItem(KEY_LOCAL,v.trim());else sessionStorage.setItem(KEY_SESSION,v.trim())}catch(_){}refreshStatus()}
+  function clearKey(){try{localStorage.removeItem(KEY_LOCAL);sessionStorage.removeItem(KEY_SESSION)}catch(_){}discovered=null;lastModel="";refreshStatus()}
   function refreshStatus(){
     document.querySelectorAll("[data-gemini-status]").forEach(function(el){
       var ok=!!key();el.classList.toggle("connected",ok);
@@ -142,7 +142,7 @@
 
   async function discover(){
     if(Array.isArray(discovered))return discovered;
-    try{var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key()));if(!r.ok)throw new Error("models "+r.status);var d=await r.json();
+    try{var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",{headers:{"x-goog-api-key":key()}});if(!r.ok)throw new Error("models "+r.status);var d=await r.json();
       discovered=(d.models||[]).filter(function(m){return Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.indexOf("generateContent")>=0}).map(function(m){return String(m.name||"").replace(/^models\//,"")}).filter(function(n){return /^gemini-/i.test(n)&&!/image|tts|live|transcribe|embed/i.test(n)});
       return discovered
     }catch(_){discovered=[];return[]}
@@ -230,7 +230,7 @@
   function busy(btn,on,label){if(!btn)return;if(on){btn.dataset.old=btn.textContent;btn.textContent=label||"處理中…";btn.disabled=true;btn.classList.add("busy")}else{btn.textContent=btn.dataset.old||btn.textContent;btn.disabled=false;btn.classList.remove("busy");delete btn.dataset.old}}
   function nav(active){document.querySelectorAll(".navitem").forEach(function(x){x.classList.toggle("active",x.dataset.nav===active)});refreshStatus()}
   function historyGet(name){try{return JSON.parse(localStorage.getItem("crew_history_"+name)||"[]")}catch(_){return[]}}
-  function historyAdd(name,item){var arr=historyGet(name);arr.unshift(Object.assign({id:Date.now(),ts:new Date().toISOString()},item));arr=arr.slice(0,20);localStorage.setItem("crew_history_"+name,JSON.stringify(arr));return arr}
+  function historyAdd(name,item){var arr=historyGet(name);arr.unshift(Object.assign({id:Date.now(),ts:new Date().toISOString()},item));arr=arr.slice(0,20);try{localStorage.setItem("crew_history_"+name,JSON.stringify(arr))}catch(_){}return arr}
   function esc(s){return String(s||"").replace(/[&<>"']/g,function(ch){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]})}
   global.CrewAI={key:key,saveKey:saveKey,clearKey:clearKey,refreshStatus:refreshStatus,requireKey:requireKey,call:call,test:test,lastModel:function(){return lastModel},toast:toast,busy:busy,nav:nav,historyGet:historyGet,historyAdd:historyAdd,esc:esc};
   refreshStatus();
