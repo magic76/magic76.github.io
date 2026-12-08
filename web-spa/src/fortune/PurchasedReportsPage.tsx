@@ -8,7 +8,7 @@ import {createReader} from "../../../assets/js/fortune-report-lab-reader.js";
 import {bookReaderCss} from "../../../server/koolo-fortune-lab-html.mjs";
 
 type BookProgress={completed:number;total:number;busy:boolean};
-type ReportItem={id:string;mode:"bazi"|"tarot"|"vedic";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;amountTwd?:number;orderNo?:string;progress?:BookProgress;background?:boolean};
+type ReportItem={id:string;mode:"bazi"|"tarot"|"vedic";title:string;status:"ready"|"generating"|"failed";version:string;createdAt:number;updatedAt:number;amountTwd?:number;orderNo?:string;progress?:BookProgress;background?:boolean;retryAvailable?:boolean};
 type ReportDetail={id:string;mode:"bazi"|"tarot"|"vedic";title:string;version:string;createdAt:number;amountTwd?:number;orderNo?:string;adminTest?:boolean;sections:{title:string;body:string}[];visualFacts?:unknown};
 type LoadState="loading"|"ready"|"login"|"unavailable"|"error";
 const dateLabel=(seconds:number,zh:boolean)=>Number.isFinite(seconds)&&seconds>0?
@@ -66,7 +66,10 @@ export function FortunePurchasedReportsPage(){
     if(!res.ok)throw Error("Report generation unavailable");
     const result=await res.json() as {status?:string;progress?:BookProgress;background?:boolean};
     if(controller.signal.aborted)return;
-    if(result.background){setResumeMessage(copy("已加入背景製作，可離開頁面。","Queued for background preparation. You may leave this page."));break;}
+    if(result.background){
+     setResumeMessage(result.status==="busy"?copy("背景任務仍在處理或等待安全恢復，已保存進度。","The background job is still processing or waiting for safe recovery. Progress is saved."):copy("已加入背景製作，可離開頁面。","Queued for background preparation. You may leave this page."));
+     break;
+    }
     if(result.status==="ready"){setResumeMessage(copy("命書已完成。","Your book is ready."));break}
     if(result.status==="failed"||result.status==="busy"){
      setResumeMessage(result.status==="failed"?copy("暫時未完成，已保存進度，可再繼續。","Progress saved. Resume to retry."):copy("另一個請求正在處理，請稍後再繼續。","Another request is processing. Resume later."));
@@ -94,7 +97,7 @@ export function FortunePurchasedReportsPage(){
    {items.map(item=>{
     const title=bookTitle(item,zh),progress=item.progress,percent=progress?progressPercent(progress):0;
     const waiting=item.status==="generating"&&progress?.completed===0&&!progress.busy&&running!==item.id;
-    const state=item.status==="ready"?copy("製作完成","Ready"):item.status==="failed"?copy("製作暫停","Preparation paused"):waiting?copy("等待製作","Waiting to start"):copy("製作中","Preparing");
+    const state=item.status==="ready"?copy("製作完成","Ready"):item.status==="failed"?copy("製作暫停","Preparation paused"):item.retryAvailable?copy("等待恢復製作","Waiting to resume"):waiting?copy("等待製作","Waiting to start"):copy("製作中","Preparing");
     return <article className="panel fortune-purchases-item" key={item.id}>
      <div className="fortune-shelf-heading">
       <div className={"fortune-shelf-cover "+item.mode} aria-hidden="true"><span>KOOLO</span><b>{item.mode==="tarot"?"◇":item.mode==="vedic"?"✺":"✦"}</b><span>{modeLabel(item.mode,zh)}</span></div>
@@ -107,7 +110,7 @@ export function FortunePurchasedReportsPage(){
      </div>}
      {item.status==="failed"&&!progress&&<p>{copy("製作未完成，請聯絡客服協助。","Preparation needs attention; please contact support.")}</p>}
      {item.status==="ready"&&<div className="fortune-shelf-actions"><Link className="btn" to={"/fortune/purchases/"+encodeURIComponent(item.id)}>{copy("閱讀命書","Read book")}</Link>{isPaidBookVersion(item.version)&&<small>{copy("開啟後可儲存 PDF","Save as PDF in the reader")}</small>}</div>}
-     {item.status!=="ready"&&progress&&(!item.background||item.status==="failed")&&<button type="button" className="btn secondary" disabled={running!==null} onClick={()=>void resume(item.id)}>{running===item.id?copy("製作中…","Preparing…"):copy("繼續製作","Resume book")}</button>}
+     {item.status!=="ready"&&progress&&(!item.background||item.status==="failed"||item.retryAvailable)&&<button type="button" className="btn secondary" disabled={running!==null} onClick={()=>void resume(item.id)}>{running===item.id?copy("製作中…","Preparing…"):item.retryAvailable?copy("重新檢查並繼續製作","Check and resume"):copy("繼續製作","Resume book")}</button>}
     </article>;
    })}
   </section>:<section className="panel section fortune-purchases-message">
