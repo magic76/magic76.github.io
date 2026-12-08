@@ -120,7 +120,7 @@ test("new Pages callbacks are separate, and public checkout remains closed",()=>
  assert.match(read("server/koolo-purchase-status.mjs"),/checkoutEnabled:false/);
 });
 
-test("normal chart pages expose acceptance only to authenticated admins while public sales stay off",async()=>{
+test("normal chart pages never expose admin acceptance and public sales stay flag-gated",async()=>{
  const f=setup();try{
   const get=async(mode,opts={})=>{
    const ctx=f.ctx("GET",null,opts);
@@ -131,14 +131,19 @@ test("normal chart pages expose acceptance only to authenticated admins while pu
    return response.json();
   };
   for(const mode of ["bazi","tarot","vedic"]){
-   assert.deepEqual(await get(mode),{enabled:true,loggedIn:true,adminTest:true,adminFree:true});
+   assert.deepEqual(await get(mode),{enabled:false,loggedIn:false});
    assert.deepEqual(await get(mode,{admin:false}),{enabled:false,loggedIn:false});
    assert.deepEqual(await get(mode,{token:""}),{enabled:false,loggedIn:false});
   }
   assert.deepEqual(await get("invalid"),{enabled:false,loggedIn:false});
+  for(const mode of ["bazi","tarot","vedic"]){
+   assert.deepEqual(await get(mode,{env:{KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED:"true"}}),{enabled:true,loggedIn:true});
+   assert.deepEqual(await get(mode,{admin:false,env:{KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED:"true"}}),{enabled:true,loggedIn:true});
+   assert.deepEqual(await get(mode,{token:"",env:{KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED:"true"}}),{enabled:true,loggedIn:false});
+  }
   assert.deepEqual(await get("bazi",{env:{KOOLO_PAID_GEMINI_KEY:undefined}}),{enabled:false,loggedIn:false});
-  assert.deepEqual(await get("bazi",{env:{NEWEBPAY_ENABLED:"false"}}),{enabled:false,loggedIn:true,adminFree:true});
-  assert.deepEqual(await get("bazi",{env:{KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED:"true"}}),{enabled:true,loggedIn:true,adminFree:true});
+  assert.deepEqual(await get("bazi",{env:{NEWEBPAY_ENABLED:"false"}}),{enabled:false,loggedIn:false});
+  assert.deepEqual(await get("bazi",{env:{KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED:"true"}}),{enabled:true,loggedIn:true});
   assert.deepEqual(await get("bazi",{admin:false,env:{KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED:"true"}}),{enabled:true,loggedIn:true});
   assert.deepEqual(await get("bazi",{admin:false,env:{NEWEBPAY_ENABLED:"false"}}),{enabled:false,loggedIn:false});
   const adminContext=f.ctx("POST",{mode:"bazi",id,facts:JSON.stringify(facts)});
