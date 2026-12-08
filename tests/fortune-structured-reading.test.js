@@ -45,7 +45,7 @@ test("Fortune keeps one optional Friend entry and never repeats topic question b
  const live=read("web-spa/src/fortune/LivePage.tsx");
  assert.doesNotMatch(overview,/onAsk|fortune-reading-ask|fortune-reading-focus-grid/);
  assert.match(page,/function ask\(topic\?:string\)/);
- assert.match(page,/setShowAiSetup\(true\)/);
+ assert.match(page,/setShowAiSetup\("voice"\)/);
  assert.match(page,/setCurrentFortuneReading\(reading\)/);
  assert.match(page,/nav\("\/fortune\/live\?from=reading&history="\+encodeURIComponent\(reading\.id\)\)/);
  assert.match(live,/localStorage\.removeItem\("crew_fortune_live_prompt"\)/);

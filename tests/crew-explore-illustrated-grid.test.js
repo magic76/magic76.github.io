@@ -16,7 +16,7 @@ test("Explore preserves its illustrated destinations and hides Circle from navig
  assert.match(page,/className="crew-explore-tile"/);
  assert.match(page,/exploreKinds:readonly ExploreKind\[\]=\["fortune","games","story","research","circle"\]/);
  assert.match(page,/<ExploreArtwork kind=\{kind\}\/>/);
- assert.match(page,/map\(\(item,i\)=>\(\{item,kind:exploreKinds\[i\]\}\)\)\.filter\(\(\{kind\}\)=>kind!=="story"\)/);
+ assert.match(page,/map\(\(item,i\)=>\(\{item,kind:exploreKinds\[i\]\}\)\)\.filter\(\(\{kind\}\)=>kind!=="story"&&kind!=="games"\)/);
  // Other top-level sections still use their original hero + link list.
  assert.doesNotMatch(read("web-spa/src/pages/MeSectionPage.tsx"),/className="crew-section-hero"/);
  assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/<MyAccountGroups items=\{items\}\/>/);
@@ -76,9 +76,9 @@ test("Remaining non-Timeline cards use local 3:2 Explore illustrations",()=>{
  assert.doesNotMatch(css,/crew-explore-town-mini|crew-explore-magic-preview/);
 });
 
-test("Explore renders the talking photo tile immediately before research in DOM order",()=>{
+test("Explore replaces the retired research tile with one talking photo tile",()=>{
  const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const grid=page.slice(page.indexOf('<section className="crew-explore-grid"'),page.indexOf('</section>',page.indexOf('<section className="crew-explore-grid"')));
- assert.match(grid,/map\(\(\{item,kind\}\)=>\s*<Fragment key=\{item.to\}>\s*\{kind==="research"&&\s*<Link[^>]*data-kind="souls" to="\/souls"[\s\S]*?<\/Link>\s*\}\s*<Link className="crew-explore-tile"[^>]*to=\{item.to\}/);
+ assert.match(grid,/map\(\(\{item,kind\}\)=>\s*<Fragment key=\{item.to\}>\s*\{kind==="research"&&\s*<Link[^>]*data-kind="souls" to="\/souls"[\s\S]*?<\/Link>\s*\}\s*\{kind!=="research"&&<Link className="crew-explore-tile"[^>]*to=\{item.to\}/);
  assert.equal((grid.match(/data-kind="souls"/g)||[]).length,1);
 });

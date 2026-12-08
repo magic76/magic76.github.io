@@ -53,7 +53,8 @@ test("pre-Key examples and per-game requirements are available without starting 
  const hub=game("CrewPlayHubPage.tsx");
  const page=game("CrewPlayGamePage.tsx");
  assert.doesNotMatch(hub,/crew-play-access-note|免 Key 練習/);
- assert.match(hub,/免費直接玩/);
+ assert.match(hub,/gameRequiresVoice\(game.id\)\?t\("playHub.voiceRequired"\)/);
+ assert.match(hub,/t\("playHub.offlineOptional"\)/);
  assert.match(game("CrewPlaySamplePreview.tsx"),/crew-play-sample/);
  assert.match(game("CrewPlaySamplePreview.tsx"),/示範回合/);
  assert.ok(page.indexOf('CrewPlaySamplePreview english')<page.indexOf('!hasKey?<GeminiSetupNotice'));

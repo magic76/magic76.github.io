@@ -59,7 +59,7 @@ test("11 locales offer three string starters and voice CTAs, teacher voice copy 
    assert.match(home.world[key],/\{\{name\}\}/,lang+" "+key);
   }
   assert.doesNotMatch(home.world.chatTrialWith,/5/,lang);
-  assert.match(home.world.teacherTrial,/5/,lang);
+  assert.match(home.world.teacherTrial,({"zh-TW":/免費/,en:/free/i,de:/kostenlos/i,es:/gratis/i,fr:/gratuit/i,id:/gratis/i,ja:/無料/,ko:/무료/,"pt-BR":/grátis/i,th:/ฟรี/,vi:/miễn phí/i})[lang],lang);assert.doesNotMatch(home.world.teacherTrial,/\d/,lang);
   for(const key of ["heading","cafe","intro","smalltalk"]){
    assert.equal(typeof friends.textStarters[key],"string",lang+" "+key);
    assert.ok(friends.textStarters[key].trim());

@@ -27,7 +27,8 @@ test("The original Fortune question flow also uses the selected Friend explainer
  const reading=read("web-spa/src/fortune/ReadingPage.tsx");
  assert.match(reading,/nav\("\/fortune\/live\?from=reading&history="\+encodeURIComponent\(reading\.id\)\)/);
  assert.doesNotMatch(reading,/onClick=\{askTeacher\}/);
- assert.match(reading,/<div className="fortune-conversation-actions">\{teacherAction\}<\/div>/);
+ assert.match(reading,/reading!\.mode==="bazi"\?<AdminBaZiVoiceEntry>\{teacherAction\}\{showAiSetup==="voice"&&teacherSetup\}<\/AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">\{teacherAction\}\{showAiSetup==="voice"&&teacherSetup\}<\/div>/);
+ assert.match(reading,/return authorized\?<div className="fortune-conversation-actions">\{children\}<\/div>:null/);
  assert.doesNotMatch(reading,/nav\("\/teacher\/live\?fortune=reading"\)/);
 });
 
@@ -45,7 +46,7 @@ test("Entering Fortune Live starts Friend narration without another click",()=>{
  assert.match(voice,/openingPrompt:opening/);
  assert.match(session,/await session\.start\(\)/);
  assert.match(session,/const sessionContext=configRef\.current\.resolveSessionContext\?\.\(\)\|\|configRef\.current/);
- assert.match(session,/openingPrompt:sessionContext\.openingPrompt/);
+ assert.match(session,/openingPrompt:continuation\?"":sessionContext\.openingPrompt/);
  // If permission is denied or the connection fails, the UI still allows retry.
  assert.match(controls,/live\.errorKind==="mic"/);
  assert.match(controls,/onClick=\{\(\)=>void live\.start\(\)\}/);

@@ -43,10 +43,15 @@ test("friend voice generates text hints only after valid completed output",()=>{
  assert.doesNotMatch(teacher,/tools:replyHints\.tools|replyHints\.prompt/);
  assert.ok(Buffer.byteLength(teacher)<26000);
 });
-test("disabled and guest sessions do not generate hints",()=>{
+test("disabled sessions and guests without auxiliary authorization do not generate hints",()=>{
  const hook=readFileSync("web-spa/src/live/useSuggestedReplies.ts","utf8");
  const live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
- assert.match(hook,/if\(!activeRef\.current\|\|!geminiKey\(\)/);
+ assert.match(hook,/guestAuxiliary=false/);
+ assert.match(hook,/activeRef.current=enabled&&allowed/);
+ assert.match(hook,/if\(!activeRef\.current\|\|\(!guestAuxiliary&&!geminiKey\(\)\)\|\|!id\|\|!latest\?\.output\?\.trim\(\)\|\|requestedTurns.current.has\(id\)\)return;/);
+ const teacher=readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
+ assert.match(teacher,/guestAuxiliary:Boolean\(guestAuxiliaryToken\)/);
+ assert.match(teacher,/useAuxiliaryLiveSession\(sessionActive,false,guestAuxiliaryToken\)/);
  assert.match(hook,/localStorage\.setItem\(KEY/);
  assert.match(live,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete\?/);
  assert.doesNotMatch(live,/REPLY_HINT_CONTROL|onMissingReplyHints|replyHintControlPendingRef/);
