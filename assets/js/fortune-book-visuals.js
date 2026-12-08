@@ -132,11 +132,12 @@ export function chapterVisuals(doc,{mode,index,title,body,facts,lead="",group=""
  const month=mode==="tarot"?Number(/^([0-9]+) 月流月解析/.exec(title)?.[1]||0):0;
  const house=mode==="vedic"?Number(/^第([0-9]+)宮/.exec(title)?.[1]||0):0;
  const banner=element(doc,"div","book-chapter-banner");
+ banner.setAttribute("aria-label","本章重點");
  let mark=mode==="tarot"?(month&&facts?.personalYear?String((facts.personalYear+month-1)%9+1):String(index===0?facts?.personalityCardNumber??"◇":facts?.lifePathNumber??"◇")):house?String(house):"✦";
  banner.appendChild(element(doc,"strong","book-chapter-mark",mark));
  const detail=element(doc,"div","book-chapter-detail"),chips=element(doc,"div","book-chapter-chips");
  const topic=title.replace(/^第\d+宮：/,"").replace(/^\d+ 月/,"").trim();
- const keywords=["本章重點",group||(mode==="tarot"?"生命靈數":mode==="vedic"?"印度星盤":"八字"),topic];
+ const keywords=[group||(mode==="tarot"?"生命靈數":mode==="vedic"?"印度星盤":"八字"),topic];
  if(mode==="tarot"&&facts?.lifePathNumber)keywords.push("生命道路 "+facts.lifePathNumber);
  if(mode==="vedic"&&house){const h=facts?.houses?.find(h=>h.house===house);if(h?.sign)keywords.push(localizeVedic(h.sign))}
  [...new Set(keywords)].slice(0,3).forEach(k=>chips.appendChild(element(doc,"span","",k)));
