@@ -37,7 +37,7 @@ npm run dev:web
 | 多語系與 SEO | [i18n.md](docs/i18n.md)、[seo.md](docs/seo.md) |
 | Android 行為與介面契約 | [APP_PARITY.md](docs/APP_PARITY.md)、[SHARED_CONTRACTS.md](docs/SHARED_CONTRACTS.md) |
 
-Android Crew Teacher 行為契約的權威來源為 [magic76/crew-teacher](https://github.com/magic76/crew-teacher/blob/main/docs/TEACHER_MAINTENANCE.md)，Web 保存 [行為快照](contracts/crew-teacher/v1.json)。執行 `node scripts/verify-teacher-contract.cjs --upstream` 及 `node scripts/verify-teacher-interfaces.cjs`；排程另行檢查跨 Repo 漂移。Web 專屬 UX 不等同於共享契約。
+Koolo Web 獨立維護 [本地行為契約](contracts/crew-teacher/v1.json) 與介面契約；執行 `node scripts/verify-teacher-contract.cjs` 及 `node scripts/verify-teacher-interfaces.cjs` 即可離線驗證。Android 契約為歷史參考，不再要求同步或跨 Repo 認證。
 
 Cloudflare Pages 是正式 SPA 發布端；PR CI 成功不代表已合併或已部署。Worker 有獨立部署流程。不可提交生成的 SPA 產物、金鑰、使用者資料或付款資訊。
 

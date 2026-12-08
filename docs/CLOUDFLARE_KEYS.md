@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | **Cloudflare Pages Production**：`magic76-github-io` | Cloudflare Dashboard → Workers & Pages → Pages 專案 → Settings → Variables and Secrets／Bindings | 網站、Google／GitHub 登入、D1 Session、會員票券簽章、使用統計、Books API | Pages 的 Secret 不會自動同步到 Worker；Preview 與 Production 也可能不同 |
 | **Cloudflare Worker Production**：`crew-guest-trial` | Cloudflare Dashboard → Workers & Pages → Worker → Settings → Variables and Secrets／Bindings | 無 Key 五分鐘試用：Turnstile、Gemini 臨時 Token、速率限制、會員配額 | Worker 有獨立 Secrets；程式設定在 `workers/guest-trial/wrangler.toml` |
-| **GitHub Repository Actions Secrets／Variables** | GitHub repo → Settings → Secrets and variables → Actions | 每日 News 教材、Shorts（手動 AI 產生）、跨 Repo 契約驗證 | 這不是 Cloudflare Pages／Worker 的環境變數，不會自動注入 Cloudflare 執行環境 |
+| **GitHub Repository Actions Secrets／Variables** | GitHub repo → Settings → Secrets and variables → Actions | 每日 News 教材、Shorts（手動 AI 產生） | 這不是 Cloudflare Pages／Worker 的環境變數，不會自動注入 Cloudflare 執行環境 |
 
 正式網站為 `https://koolo.app`；試用 Worker 已在 wrangler 設定 `https://p.koolo.app` 專用網域，保留 `https://crew-guest-trial.shanliyoung.workers.dev` 相容入口。舊 `www.3sssi.com` 仍有程式相容用途；實際 DNS、轉址與 Dashboard 設定須獨立確認。請選擇 **Production**，不要誤填 Preview。
 
@@ -110,7 +110,6 @@ DB migration 在 `migrations/books/`。不要把 Books 邀請碼用作 Cloudflar
 | --- | --- | --- |
 | `CREW_BRIEFING_GEMINI_KEY` | **GitHub Actions Secret** | 舊研究 Briefing 生成器專用（已停止每日更新）；News 不使用此 Secret |
 | `GEMINI_API_KEY` | **GitHub Actions Secret／本機** | 每日 News 教材生成（`CREW_BRIEFING_MODEL` 預設 Gemini 2.5 Flash）及手動生成 Shorts 文案／圖片；`SHORTS_TEXT_MODEL`、`SHORTS_IMAGE_MODEL`、`SHORTS_IMAGE_PROVIDER` 為相關可選變數。**不要當作 Worker 的免費試用 Key** |
-| `CREW_CONTRACT_READ_TOKEN` | **GitHub Actions Secret** | 只讀取跨 Repo Android／Web 共同契約，檢查兩端是否漂移；與 Cloudflare OAuth 無關 |
 | `GITHUB_TOKEN`／`github.token` | **GitHub Actions 內建 Token** | Actions 在授權範圍內提交產物／處理 GitHub 資源，非手動建立的 Cloudflare Token |
 | `CREW_SHORTS_R2_ACCOUNT_ID`、`CREW_SHORTS_R2_BUCKET`、`CREW_SHORTS_MEDIA_ORIGIN` | **未啟用的 R2 發布腳本環境參數** | 未來 `scripts/publish-shorts-r2.mjs` 將媒體轉入 R2 時才需要，依序是 Account ID、Bucket、公開網域 |
 | `AWS_ACCESS_KEY_ID`、`AWS_SECRET_ACCESS_KEY` | **R2 S3 API 存取憑證** | 只供上述選配的 R2 S3 相容發布；後者是高敏 Secret，不能混用 Cloudflare Global API Key；最小權限、限制 Bucket |

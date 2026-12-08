@@ -1,22 +1,20 @@
 # Crew Teacher — Shared payload and domain-event contracts (P1)
 
-This **extends**, not replaces, the existing Android-owned behavior contract at `contracts/crew-teacher/v1.json`.
+This **extends**, not replaces, the existing local Web behavior contract at `contracts/crew-teacher/v1.json`.
 
 ## Source of truth
 
-- **Canonical**: `magic76/crew-teacher` on `main`, `contracts/crew-teacher/interfaces/v1.json`.
-- **Mirror**: `magic76/magic76.github.io`, same relative path, byte-for-byte identical after synchronization.
-- **Verifier**: `node scripts/verify-teacher-interfaces.cjs` in both repos.
-- **Web authenticated parity**: `node scripts/verify-teacher-interfaces.cjs --upstream` with `CREW_CONTRACT_READ_TOKEN` (a fine-grained **read-only Contents permission** credential for the private Android repo). Without it, the verifier reports **SKIP**, never a false match. Never log the credential or expose it in browser assets.
-- **Merge order**: Android canonical PR first; Web mirror PR after Android's main is updated. The Web PR local tests work before the mirror can pass authenticated upstream parity.
+- **Web source**: `contracts/crew-teacher/interfaces/v1.json` in this repository. Historical Android metadata remains for compatibility.
+- **Verifier**: `node scripts/verify-teacher-interfaces.cjs` offline, without credentials or remote equality requirements.
+- **Release**: Web contract and implementation are maintained together. Coordinate actual shared-interface changes with affected consumers; no mandatory Android-first merge.
 - **Deployment**: No runtime contract downloads or new servers. Data remains locally stored where already implemented; no cross-device sync is implied.
 
 ## Guaranteed by the current automated verifier
 
-1. Both platforms contain **the same 16 friend + 16 teacher IDs**; the Web identity manifest matches them.
+1. The Web roster contains **16 friend + 16 teacher IDs** matching the local contract and identity manifest. No current Android equality is asserted.
 2. Real **published Web Shorts JSON** has the prescribed fields, valid references, unique post IDs, relative WebP paths and explicit timezones.
 3. Sample role, friend-topic memory-scope and domain-event payloads are validated, including **negative** cases (wrong role, forbidden topic owner, assistant game move before required speech).
-4. CI fails when those fixtures or platform roster / Shorts format drift. Changing Java vs TypeScript syntax is allowed; changing referenced data semantics is not.
+4. CI fails when those fixtures or Web roster / Shorts format drift from the local contract.
 
 ## Still requiring app-level integration / manual verification
 
@@ -27,12 +25,10 @@ This **extends**, not replaces, the existing Android-owned behavior contract at 
 
 ## Agent workflow
 
-1. Read `AGENTS.md`, behavior `v1.json` and `interfaces/v1.json` before editing shared features.
-2. Identify whether a change is **platform-only** or **shared behavior/payload**.
-3. For shared changes, update the **canonical Android contract**, Android code and tests. Advance `revision` for semantic changes. Keep old versions stable; breaking payload changes require `v2` and an explicit migration.
-4. Port the relevant change to Web; mirror the JSON exactly; run both contract verifiers and native/Web tests.
-5. Create the two PRs with each other's URL. Merge **Android first**, then **Web**. Avoid auto-merging contract-only changes if Play Internal publishing would be triggered.
-6. Note what is protected by CI and what still needs device/browser verification.
+1. Read `AGENTS.md`, behavior `v1.json` and `interfaces/v1.json` before editing covered features.
+2. Update the local Web contract, implementation and regression tests together. Advance `revision` for semantic changes. Keep old versions stable; breaking payload changes require `v2` and an explicit migration.
+3. Run both local contract verifiers and relevant Web tests. Coordinate with actual external consumers when their shared interfaces change.
+4. Note what is protected by CI and what still needs device/browser verification.
 
 ## P1 compatibility expectations
 
