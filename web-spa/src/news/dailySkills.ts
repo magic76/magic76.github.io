@@ -565,11 +565,17 @@ const english:readonly SkillArticle[]=[
 ];
 /** Each target language owns its curriculum; do not translate English morphology into another language. */
 const catalogs:Partial<Record<string,readonly SkillArticle[]>>={en:english};
-export function skillsFor(language:string){return catalogs[language]??[]}
-export function dailySkill(language:string,now=Date.now()){
+export type GeneratedSkill={date:string;article:SkillArticle};
+export function skillsFor(language:string,generated:readonly GeneratedSkill[]=[]){
+ const original=catalogs[language]??[];
+ return language==="en"?[...generated.map(x=>x.article).reverse(),...original]:original;
+}
+export function dailySkill(language:string,now=Date.now(),generated:readonly GeneratedSkill[]=[]){
  const articles=skillsFor(language);
  if(!articles.length)return null;
  const date=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(now));
+ const fresh=language==="en"?generated.find(x=>x.date===date):undefined;
+ if(fresh)return fresh.article;
  const day=Math.floor((Date.parse(date)-Date.parse("2026-12-07"))/86400000);
  return articles[((day%articles.length)+articles.length)%articles.length];
 }
@@ -577,4 +583,35 @@ export function skillPractice(a:SkillArticle):NewsLesson&{id:string;level:NewsLe
  return {kind:"skill",id:a.id,level:a.level,title:a.title,titleZh:a.titleZh,
  text:[a.explanation,...a.examples.map(x=>x[2]),a.caution].join(" "),translation:[a.explanationZh,...a.examples.map(x=>x[3]),a.cautionZh].join("\n"),
  words:a.examples.map(x=>({word:x[0],meaning:x[1]})),questions:[a.question,a.discussion]};
+}
+
+const categories:readonly SkillCategory[]=["prefix","root","suffix","contrast","grammar","expression","reading"];
+const levels:readonly NewsLevel[]=["A1","A2","B1","B2"];
+const bounded=(x:unknown,max:number):x is string=>typeof x==="string"&&x.trim().length>0&&x.length<=max;
+export function skillTopicKey(title:string){return title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");}
+export function validSkillArticle(value:unknown):value is SkillArticle{
+ if(!value||typeof value!=="object")return false;
+ const a=value as SkillArticle;
+ return bounded(a.id,80)&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.id)&&categories.includes(a.category)&&levels.includes(a.level)&&
+ bounded(a.title,160)&&bounded(a.titleZh,160)&&bounded(a.explanation,500)&&bounded(a.explanationZh,700)&&
+ bounded(a.caution,240)&&bounded(a.cautionZh,300)&&bounded(a.question,240)&&bounded(a.answer,240)&&bounded(a.discussion,240)&&
+ Array.isArray(a.examples)&&a.examples.length===4&&a.examples.every(x=>Array.isArray(x)&&x.length===4&&bounded(x[0],80)&&bounded(x[1],120)&&bounded(x[2],180)&&bounded(x[3],240))&&
+ new Set(a.examples.map(x=>skillTopicKey(x[0]))).size===4;
+}
+export function validGeneratedSkills(value:unknown):value is GeneratedSkill[]{
+ if(!Array.isArray(value))return false;
+ const ids=new Set(english.map(a=>a.id)),titles=new Set(english.map(a=>skillTopicKey(a.title)));
+ let previous="";
+ for(const entry of value){
+  if(!entry||typeof entry.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(entry.date)||!Number.isFinite(Date.parse(entry.date))||new Date(entry.date).toISOString().slice(0,10)!==entry.date||entry.date<=previous||!validSkillArticle(entry.article))return false;
+  const a=entry.article,title=skillTopicKey(a.title);
+  if(!title||ids.has(a.id)||titles.has(title))return false;
+  ids.add(a.id);titles.add(title);previous=entry.date;
+ }
+ return true;
+}
+export async function loadGeneratedSkills(signal?:AbortSignal):Promise<GeneratedSkill[]>{
+ const response=await fetch(import.meta.env.BASE_URL.replace(/\/?$/,"/")+"language-news/daily-skills.json",{signal,cache:"no-cache"});
+ if(!response.ok)throw Error("Daily skills unavailable");
+ const data:unknown=await response.json();if(!validGeneratedSkills(data))throw Error("Invalid daily skills archive");return data;
 }

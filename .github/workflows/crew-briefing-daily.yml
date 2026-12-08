@@ -8,6 +8,10 @@ on:
       - "scripts/briefing-public-sources.mjs"
       - "scripts/generate-language-news.mjs"
       - "tests/language-news.test.mjs"
+      - "scripts/generate-daily-skills.mjs"
+      - "tests/daily-language-skills.test.mjs"
+      - "tests/generate-daily-skills.test.mjs"
+      - "web-spa/src/news/dailySkills.ts"
   schedule:
     - cron: "53 22 * * *" # 06:53 Asia/Taipei (UTC+8); deliver around 07:00
   workflow_dispatch:
@@ -30,25 +34,38 @@ jobs:
         with:
           node-version: "22"
       # Pure Node editorial validation. The content commit triggers Crew SPA build.
-      - name: Generate from public sources only
-        run: node scripts/generate-language-news.mjs
+      - name: Generate news and one English skill independently
+        id: generate
+        run: |
+          news_status=0
+          skill_status=0
+          node scripts/generate-language-news.mjs || news_status=$?
+          node --experimental-strip-types scripts/generate-daily-skills.mjs || skill_status=$?
+          if [[ "$news_status" != 0 || "$skill_status" != 0 ]]; then
+            echo "::error::Daily content generation failed (news=$news_status skills=$skill_status)"
+            exit 1
+          fi
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CREW_BRIEFING_MODEL: gemini-2.5-flash
-      - run: node --test tests/language-news.test.mjs
-      - name: Commit validated news edition
+      - name: Validate both content generators
+        id: validate
+        if: ${{ !cancelled() && (steps.generate.outcome == 'success' || steps.generate.outcome == 'failure') }}
+        run: node --experimental-strip-types --test tests/language-news.test.mjs tests/daily-language-skills.test.mjs tests/generate-daily-skills.test.mjs
+      - name: Commit validated content
+        if: ${{ !cancelled() && steps.validate.outcome == 'success' }}
         env:
           KOOLO_PUBLISH_STAGE: ${{ vars.KOOLO_PUBLISH_STAGE }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Commit only generated news data; Crew SPA/Cloudflare own compiled assets.
+          # Commit only generated learning data; Crew SPA/Cloudflare own compiled assets.
           # This avoids rebase conflicts with simultaneous Crew SPA build commits.
           git add web-spa/public/language-news
           if git diff --cached --quiet; then
-            echo "Koolo News is already current"
+            echo "Koolo daily learning is already current"
           else
-            git commit -m "chore(news): publish daily English learning news"
+            git commit -m "chore(news): publish daily English learning content"
             # Build only validates; discard unstaged compiled SPA output before rebasing.
             git restore --worktree -- crew-app
             git clean -fd -- crew-app/assets
