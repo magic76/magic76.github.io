@@ -41,6 +41,7 @@ test("next news launches the selected new scene directly in the user gesture, no
  assert.match(page,/nextScene=\{nextBroadcast\}/);
  assert.match(ui,/const playNext=\(\)=>\{if\(run\.current\|\|settlement\.current\|\|sceneBusy\|\|startDisabled\|\|!nextScene\)return;const spec=nextScene\(\);if\(hasKey\)void start\(spec\);else backToSetup\(\)\}/);
  assert.match(ui,/async function start\(spec:RoleSceneSpec=/);
- assert.match(ui,/roles:spec.roles,scene:spec.scene/);
+ assert.match(ui,/const selectedRoles=await Promise\.all\(spec\.roles\.map\(async\(role,index\)=>\(\{\.\.\.role,voice:await resolveCharacterVoice/);
+ assert.match(ui,/new TalkSession\(\{key,model,topic:spokenLanguage,roles:selectedRoles,scene:spec\.scene,limitMs\}/);
  assert.match(ui,/onClick=\{playNext\}/);
 });

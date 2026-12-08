@@ -50,7 +50,7 @@ test("all five discovery consumers use shared GET, never cache credential POSTs"
  }
  for(const name of ["live/GuestLiveStarter.tsx","labs/GuestDiscussionStarter.tsx","live/guestTextQuota.ts"]){
   const code=fs.readFileSync(path.join(base,name),"utf8");
-  const request=name==="live/guestTextQuota.ts"?/fetch\("\/api\/auth\/guest-ticket",\{method:"POST",credentials:"same-origin",cache:"no-store"/:/fetch\(meteredAdmin\?"\/api\/voice\/metered":"\/api\/auth\/guest-ticket",\{method:"POST",credentials:"same-origin",cache:"no-store"/;
+  const request=name==="live/guestTextQuota.ts"?/fetch\("\/api\/auth\/guest-ticket",\{\s*method:"POST",credentials:"same-origin",cache:"no-store"/:/fetch\(meteredAdmin\?"\/api\/voice\/metered":"\/api\/auth\/guest-ticket",\{\s*method:"POST",credentials:"same-origin",cache:"no-store"/;
   assert.match(code,request,name);
  }
 });

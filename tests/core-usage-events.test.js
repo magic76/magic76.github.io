@@ -10,6 +10,9 @@ test("effective interaction contract stays aligned across client, report and das
  const r=quoted(report.match(/const activeEvents="([^"]+)"/)[1]);
  const d=quoted(dashboard.match(/id:"all",label:"所有有效互動",events:\[([^\]]+)\]/)[1]);
  assert.deepEqual(c,r);assert.deepEqual(c,d);assert.ok(c.includes("text_chat_exchange"));assert.ok(c.includes("pronunciation_exchange"));assert.ok(c.includes("ai_talk_exchange"));assert.ok(c.includes("self_study_completed"));assert.ok(!c.includes("guest_trial_connected"));
+ const retired=quoted(client.match(/const retiredEvents=new Set<UsageEvent>\(\[([^\]]+)\]/)[1]);
+ assert.deepEqual(c.filter(event=>retired.includes(event)),[],"retired events must never count as effective interactions");
+ for(const event of ["timeline_view","timeline_conversation_start","timeline_user_spoke","timeline_ai_replied","timeline_conversation","timeline_session_end","town_enter","town_interaction","town_chat_click","town_3d_fallback"]){assert.ok(retired.includes(event),event);assert.ok(!c.includes(event),event)}
  assert.match(report,/GROUP BY event LIMIT 1000/);
 });
 test("historical event vocabulary stays intact while obsolete emissions stop",()=>{

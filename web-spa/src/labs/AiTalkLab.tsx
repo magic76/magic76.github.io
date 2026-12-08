@@ -14,12 +14,13 @@ import {DEBATES,debateFor,DEBATE_HINT_TRANSLATIONS,CUSTOM_TOPIC_LIMIT} from "./d
 import {translateCallSentence} from "../friends/callTranslate";
 import {useTeacherStore} from "../store/teacherStore";
 import {resolveCharacterVoice} from "../live/characterVoices";
-import {resolveAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
+import {resolveAdminLiveModel} from "../live/adminLiveModel";
 import {useAiTalkAvailability} from "./AiTalkLabEntry";
 import {GuestDiscussionStarter} from "./GuestDiscussionStarter";
 import {discussionTranslator} from "./guestDiscussionTranslation";
 import type {GuestDiscussionGrant} from "../lib/guestTrial";
-import {isMeteredVoiceToken,openMeteredGuestSocket} from "../lib/meteredGuestVoice";
+import {isMeteredVoiceToken} from "../lib/meteredGuestVoice";
+import {createAiTalkTransport} from "./aiTalkTransport";
 import "./aiTalk.css";
 
 export function AiTalkLab(){
@@ -173,36 +174,14 @@ function Playground({admin}:{admin:boolean}){
    if(generation.current.value!==token||document.hidden){if(playback.current===ctx){closePlayback();setStatus("idle")}return}
    const limitMs=grant?(isMeteredVoiceToken(grant.token)?Math.min(LIMIT_MS,Date.parse(grant.expiresAt)-Date.now()):Math.min(LIMIT_MS,grant.seconds*1000,Date.parse(grant.expiresAt)-Date.now())):LIMIT_MS;
    if(!Number.isFinite(limitMs)||limitMs<=0)throw Error("Expired discussion grant");
-   const scheduledSources=new Set<AudioBufferSourceNode>();
    let voiceUsageReported=false;
    const live=new TalkSession({key,model:selectedModel,limitMs,topic:isDebate?(debate==="custom"?"Custom discussion in English":(selectedDebate?.topic||"Discussion")+" in English"):guided?scenarioFor(scenario).topic+" in English":topic.trim(),guided,listening,scenario,debate:isDebate?debate:undefined,customTopic:isDebate&&debate==="custom"?customTopic:undefined,roles:selectedRoles},{
     now:()=>Date.now(),timer:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),
-    socket:(keyValue,socketModel,index)=>{
-     const credential=grant?(index===0?grant.token:grant.partnerToken):keyValue;
-     const url=grant?"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=":"wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(socketModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key=";
-     const ws=grant&&isMeteredVoiceToken(credential)?openMeteredGuestSocket(credential):new WebSocket(url+encodeURIComponent(credential));
-     ws.binaryType="arraybuffer";return ws;
-    },
+    ...createAiTalkTransport(ctx,nextPlay,()=>generation.current.value===token&&playback.current===ctx,grant),
     state:(value,index)=>{if(generation.current.value===token){setStatus(value);if(value==="waiting")setJoinPending(false);setSpeaker(index);setPartial("")}},
     connection:(index,ready)=>{if(generation.current.value===token)setConnections(old=>old.map((v,i)=>i===index?ready:v))},
     transcript:(_index,text)=>{if(generation.current.value===token)setPartial(text)},
-    play:samples=>{
-     if(generation.current.value!==token||playback.current!==ctx||ctx.state!=="running")throw Error("Playback stopped");
-     const buffer=ctx.createBuffer(1,samples.length,24000);
-     const floats=buffer.getChannelData(0);
-     for(let i=0;i<samples.length;i++)floats[i]=samples[i]/32768;
-     const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);
-     const time=Math.max(ctx.currentTime+.025,nextPlay.current);
-     if(time-ctx.currentTime>30)throw Error("Playback queue limit");
-     scheduledSources.add(source);
-     source.onended=()=>{scheduledSources.delete(source);source.disconnect()};
-     source.start(time);nextPlay.current=time+buffer.duration;
-    },
-    cutPlayback:()=>{
-     for(const source of scheduledSources){try{source.stop()}catch{/* already stopped */}source.disconnect()}
-     scheduledSources.clear();nextPlay.current=ctx.currentTime;
-    },
-    playbackDelay:()=>Math.max(0,(nextPlay.current-ctx.currentTime)*1000)+100,
+
     prompt:round=>{if(generation.current.value===token){setPrompt(round);if(!isDebate)setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
     voiceExchange:()=>{if(generation.current.value===token&&!voiceUsageReported){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange")}},
     learner:text=>{if(generation.current.value===token){if(text.trim()&&!joined){joined=true;trackUsageEvent("ai_talk_learner_joined")}appendLine("你",text);setLearnerTurns(n=>n+1)}},

@@ -350,7 +350,10 @@ test("legacy modes keep wait-only recording and shared settings supply the model
  assert.match(ui,/useTeacherStore\.getState\(\)\.liveModel/);
  assert.doesNotMatch(ui,/setModel\(|<label>模型<select/);
  assert.doesNotMatch(ui,/setMode\(|轉送模式|字幕 → 語音/);
- assert.match(ui,/scheduledSources\.clear\(\);nextPlay\.current=ctx\.currentTime/);
+ const transport=readFileSync(new URL("../web-spa/src/labs/aiTalkTransport.ts",import.meta.url),"utf8");
+ assert.match(ui,/createAiTalkTransport\(ctx,nextPlay,\(\)=>generation\.current\.value===token&&playback\.current===ctx,grant\)/);
+ assert.match(transport,/if\(!isCurrent\(\)\|\|ctx\.state!=="running"\)throw Error\("Playback stopped"\)/);
+ assert.match(transport,/scheduledSources\.clear\(\);nextPlay\.current=ctx\.currentTime/);
  assert.match(ui,/isDebate&&status==="talking"\?t\("aiTalk\.interrupt"\)/);
 });
 
@@ -407,8 +410,11 @@ test("free discussion uses two distinct role credentials and a silent metered tr
  const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
  const ui=read("web-spa/src/labs/AiTalkLab.tsx"),starter=read("web-spa/src/labs/GuestDiscussionStarter.tsx"),translation=read("web-spa/src/labs/guestDiscussionTranslation.ts");
  assert.match(ui,/const model=grant\?\.model\?\?useTeacherStore\.getState\(\)\.liveModel/);
- assert.match(ui,/index===0\?grant\.token:grant\.partnerToken/);
- assert.match(ui,/BidiGenerateContentConstrained\?access_token=/);
+ const transport=read("web-spa/src/labs/aiTalkTransport.ts");
+ assert.match(ui,/createAiTalkTransport\(ctx,nextPlay,\(\)=>generation\.current\.value===token&&playback\.current===ctx,grant\)/);
+ assert.match(transport,/index===0\?grant\.token:grant\.partnerToken/);
+ assert.match(transport,/BidiGenerateContentConstrained\?access_token=/);
+ assert.match(transport,/grant&&isMeteredVoiceToken\(credential\)\?openMeteredGuestSocket\(credential\):new WebSocket/);
  assert.match(ui,/const key=grant\?"":geminiKey\(\)/);
  assert.match(ui,/grant&&!isDebate/);
  assert.match(ui,/admin&&hasKey&&<details/);
