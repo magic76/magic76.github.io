@@ -119,11 +119,11 @@ export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],
    <div ref={sliderRef} onScroll={syncArrows} className="crew-home-shorts-grid" role="group" aria-label={t("practice.shortsTitle")}
     onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}
     onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchEnd}>
-    {posts.map(post=><article className="crew-home-short-card" key={post.id}>
+    {posts.map((post,index)=><article className="crew-home-short-card" key={post.id}>
      <Link className="crew-home-short-photo" to={"/teacher/shorts?post="+encodeURIComponent(post.id)}
       aria-label={en?"Read "+post.friendName+"\u0027s full story":"查看 "+post.friendName+" 的完整動態"}
       >
-      <img src={post.image} alt={post.imageAlt} loading="lazy" decoding="async"
+      <img src={post.image} alt={post.imageAlt} loading={index===0?"eager":"lazy"} fetchPriority={index===0?"high":undefined} decoding="async"
        onError={event=>{
         const image=event.currentTarget;
         if(image.dataset.fallback)return;
