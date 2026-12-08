@@ -124,7 +124,7 @@ test("English scenarios have one material entry and retain AI course navigation"
  const source=read("web-spa/src/pages/LearnHubExtras.tsx"),scenarios=read("web-spa/src/teacher/EnglishScenariosPage.tsx");
  assert.equal((source.match(/to="\/teacher\/scenarios"/g)||[]).length,1);
  assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,1);
- assert.match(source,/\{!englishSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="\/teacher\/course"/);
+ assert.match(source,/\{!englishSelfStudy&&!japaneseSelfStudy&&!chineseSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="\/teacher\/course"/);
  assert.match(source,/\{lesson&&<div className="crew-live-course-recommendation"/);
  assert.match(scenarios,/to="\/teacher\/course"/);
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];

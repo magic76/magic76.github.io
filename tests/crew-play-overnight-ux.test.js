@@ -10,7 +10,7 @@ test("Crew Play discovery provides accessible filters, search and useful empty s
  const hub=game("CrewPlayHubPage.tsx");
  const css=game("crewPlay.css");
  assert.match(hub,/type HubFilter="all"\|"no-key"\|"ai"/);
- assert.match(hub,/role="group" aria-label=\{zh\?/);
+ assert.match(hub,/role="group" aria-label=\{t\("playHub\.discovery\.categories"\)\}/);
  assert.match(hub,/aria-pressed=\{filter===item.id\}/);
  assert.match(hub,/type="search" value=\{search\}/);
  assert.match(hub,/const shownCount=/);

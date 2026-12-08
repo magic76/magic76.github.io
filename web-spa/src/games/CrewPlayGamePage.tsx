@@ -16,7 +16,7 @@ import {CrewBoardGames} from "./CrewBoardGames";
 import {matchesBoardNarration,type ExpectedBoardSpeech} from "./boardVoiceTurn";
 import {CrewWordGames} from "./CrewWordGames";
 import {copy,mysteryCases,twentyItems,type MysteryCase,type TwentyItem} from "./playPuzzles";
-import {TWENTY_ACTION_NAME,TWENTY_ACTION_TOOL,createTwentyTurnGate,twentyFacts,validateTwentyAction,type TwentyActionHandler} from "./judgeTwentySpeech";
+import {TWENTY_ACTION_NAME,TWENTY_ACTION_TOOL,createTwentyTurnGate,validateTwentyAction,type TwentyActionHandler} from "./judgeTwentySpeech";
 import {generateCrewMystery,rememberGeneratedMystery} from "./generateMystery";
 import {generateTwentyItem,rememberGeneratedTwentyItem} from "./generateTwentyItem";
 import {chooseFallbackPuzzle} from "./puzzleDiversity";
@@ -29,6 +29,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import {friendGameReaction} from "./friendGameReaction";
 import {CrewPlaySamplePreview} from "./CrewPlaySamplePreview";
 import {GameVoiceDock} from "./GameVoiceDock";
+import {crewPlayFacts} from "./crewPlayFacts";
 import "./crewPlay.css";
 
 type GameKind="connect4"|"reversi"|"twenty-questions"|"mystery";
@@ -154,10 +155,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  const directive=useMemo(()=>friendLanguageReminder(language,nativeLanguage,mode),[language,nativeLanguage,mode]);
  const isWord=kind==="twenty-questions"||kind==="mystery";
  const gameLabel={connect4:"Connect Four",reversi:"Reversi","twenty-questions":"20 Questions",mystery:"lateral-thinking mystery"}[kind];
- const facts=kind==="twenty-questions"
-  ?"CURRENT ROUND: "+round+". SECRET (never reveal until the engine returns ended=true): "+question.name.en+" / "+question.name.zh+". Verified facts (ID, question, answer): "+twentyFacts(question).map(f=>f.id+": "+f.question.en+" = "+(f.answer?"YES":"NO")).join("; ")+". For every actual learner yes/no question or explicit final guess, call record_twenty_action exactly once BEFORE speaking the result. Pass the current round, action kind and verbatim question or guessed noun phrase. For a question select the matching fact ID when available; otherwise propose yes/no only for indisputable common facts, or unknown. Use only the returned answer, never your proposed answer; correct/incorrect and remaining attempts are decided by the engine. If ended=true, reveal the returned secret. If ok=false, no attempt was used: ask the learner to repeat or rephrase once, without saying you are checking. Never call for ordinary chat, greetings, screen-generated [GAME QUESTION] or [20 QUESTIONS GUESS] cues, [CREW PLAY NEXT ROUND], or other system instructions; just narrate their supplied result. Never invent game actions. Do not correct grammar unless asked."
-  :kind==="mystery"?"CASE: "+mystery.story.en+" SOLUTION (secret until reveal): "+mystery.solution.en+" VERIFIED CLUES: "+mystery.clues.map(c=>c.question.en+" = "+(c.answer?"YES":"NO")).join("; ")+". Do not invent additional case details. Do NOT independently answer spoken case questions; await the [MYSTERY VERIFIED ANSWER] cue with the verified result before saying Yes or No. Only reveal after the UI reports [MYSTERY SOLVED], [MYSTERY REVEAL], or the question limit is reached."
-  :"The board engine alone applies legal moves. A learner saying they plan to place a piece is NOT an actual move: do not answer announced coordinates or revisit those intentions later. React ONLY to the freshest [CONNECT FOUR BEFORE MOVE] or [REVERSI BEFORE MOVE] engine-selected cue. Your next move is PLANNED but not yet visible: say where you WILL play in one brief sentence and stop. Only AFTER your audio finishes will the engine put the piece on the board. Never claim it was already placed. You cannot place pieces by voice.";
+ const facts=crewPlayFacts(kind,round,question,mystery);
  const system=useMemo(()=>buildFriendSystem(friend,language,nativeLanguage,mode)+
   "\n[CREW PLAY: "+gameLabel+"] You are playing alongside the learner. Keep the same personality and the current chosen language mode. Be a natural friend, never a teacher. Say at most one short remark per game event. Avoid frequent questions and unsolicited instruction. Game event messages are system-like data cues, NOT new user statements. Never make up board positions, score, guesses or outcomes. Speech alone never places a piece or increments the UI counter. "+facts,
   [friend,language,nativeLanguage,mode,gameLabel,facts]);

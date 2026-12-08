@@ -29,7 +29,7 @@ test("UI locale does not select spoken language or mutate memories",()=>{
  assert.doesNotMatch(model,/setFriendChatMode|setTargetLanguage|setTeacherProfile/);
  assert.match(friend,/openingPrompt:languageDirective/);
  assert.match(friend,/conversationHint:fortuneContinue\|\|gameRoundStarter\(/);
- assert.match(teacher,/opening\+"\\n"\+languageDirective/);
+ assert.match(teacher,/openingPrompt:languageDirective\+"\\n"\+opening,languageDirective/);
  assert.match(book,/English authoring language/);
  assert.match(read("web-spa/src/friends/FriendsPage.tsx"),/characterLifeView\("friend",selected\.id,locale\.language\)/);
  assert.match(read("web-spa/src/teacher/TeacherProfilePicker.tsx"),/characterLifeView\("teacher",detail\.id,locale\.language\)/);

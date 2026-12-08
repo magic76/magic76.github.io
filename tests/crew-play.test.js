@@ -61,7 +61,8 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(app,/path="\/games\/friend-gomoku" /);
  assert.match(home,/to="\/games"/);
  assert.match(read("web-spa/src/pages/homeShortcuts.ts"),/id:"games"[^\n]*to:"\/games"/);
- assert.match(read("web-spa/src/pages/MobileHomePage.tsx"),/to="\/games" tabIndex=\{activeSlide===4\?0:-1\}/);
+ assert.match(read("web-spa/src/pages/MobileHomePage.tsx"),/import \{HOME_SHORTCUTS as APPS,type HomeShortcut\} from "\.\/homeShortcuts"/);
+ assert.match(read("web-spa/src/pages/MobileHomePage.tsx"),/APPS.map\(app=><Link to=\{app.to\} key=\{app.id\}/);
  assert.match(read("web-spa/src/components/CrewFeatureMenuPanel.tsx"),/id:"games",to:"\/games"/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/to:"\/games\?mode=friend"/);
  assert.match(read("web-spa/src/pages/LearnHubExtras.tsx"),/to="\/games\?mode=voice"/);
@@ -446,7 +447,8 @@ test("20 Questions uses same socket for spoken and typed actions; no second judg
  assert.match(page,/if\(kind==="twenty-questions"\)twentyGateRef\.current\.complete\(\)/);
  assert.match(page,/if\(kind==="mystery"&&mysteryStatus!=="generating"/);
  assert.match(page,/syncedRoundRef\.current!==round/);
- assert.match(page,/if ok=false|If ok=false/);
+ assert.match(page,/const facts=crewPlayFacts\(kind,round,question,mystery\)/);
+ assert.match(read("web-spa/src/games/crewPlayFacts.ts"),/If ok=false/);
  assert.match(word,/remaining===0\?\{secret:item\.name\.en\}/);
  assert.match(word,/if\(resultRef\.current\|\|askedRef\.current\.length>=limit\)return false/);
  assert.doesNotMatch(word,/evaluateFree|await judgeTwentySpeech|20 QUESTIONS VERIFIED ANSWER/);
