@@ -105,7 +105,15 @@ test("future checkout remains disabled; source routes and migration do not grant
  assert.doesNotMatch(library,/book-checkout|product-checkout|paymentIntent/);
  assert.match(checkout,/const enabled=env=>env\?\.KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED==="true"/);
  assert.match(checkout,/if\(!enabled\(env\)\)return plain\("Not found",404\)/);
- assert.match(checkout,/const admin=await paymentTestOwner\(\{request,env,verifyAdmin\}\)/);
+ assert.doesNotMatch(checkout,/paymentTestOwner|adminFree|adminTest/);
+ const entry=read("web-spa/src/fortune/PaidBookEntry.tsx");
+ assert.doesNotMatch(entry,/adminFree|adminTest|createFree|report-lab|product-checkout|NT\$10/);
+ assert.match(entry,/form\.action="\/api\/fortune\/book-checkout"/);
+ assert.match(entry,/if\(!config\?\.enabled\)return null/);
+ assert.match(read("functions/api/fortune/report-lab.js"),/verifyAdmin:verifyAccess/);
+ assert.match(read("functions/api/fortune/newebpay/product-checkout.js"),/verifyAdmin:verifyAccess/);
+ assert.match(read("assets/js/fortune-report-lab.js"),/generateBook\(true\)/);
+ assert.match(read("assets/js/fortune-report-lab.js"),/\/api\/fortune\/newebpay\/product-checkout/);
  assert.match(checkout,/return json\(\{enabled:false,loggedIn:false\}\)/);
  const price=read("web-spa/src/fortune/FortuneBaZiFreeSummary.tsx")+read("web-spa/src/fortune/BaziReadingTopicContent.tsx")+read("web-spa/src/fortune/baziWebsiteReading.ts");
  assert.doesNotMatch(price,/NT\$\d+|stageReady|ecpay|fetch\(/);

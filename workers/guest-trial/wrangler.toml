@@ -54,3 +54,12 @@ database_id = "2ccb5252-84b9-447a-9e98-4906a7319613"
 # This uses existing GEMINI_GUEST_API_KEYS and CREW_AUTH_DB. No GitHub Actions.
 [triggers]
 crons = []
+
+# Workers Builds uses `wrangler preview` for non-production branches.
+# This is an upload/packaging preview only: the Worker accepts production
+# hostnames, and no staging D1/KV or Gemini/Turnstile credentials are configured.
+# Never copy the production auth/quota database or KV into a Preview.
+[previews.vars]
+GUEST_TRIAL_ENABLED = "0"
+GUEST_DAILY_QUOTAS_V2 = "0"
+CREW_VIDEO_TTS_ENABLED = "0"
