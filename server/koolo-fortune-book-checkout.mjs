@@ -26,6 +26,10 @@ export async function publicBookConfig({request,env,verifyAdmin}){
  if(active&&["bazi","tarot","vedic"].includes(mode))writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:99});
  if(active){
   const auth=await fortuneReportOwner({request,env});
+  if(!auth.error&&Object.hasOwn(PRODUCTS,mode)){
+   const admin=await paymentTestOwner({request,env,verifyAdmin});
+   if(!admin.error&&admin.uid===auth.userId)return json({enabled:true,loggedIn:true,adminFree:true});
+  }
   return json({enabled:true,loggedIn:!auth.error});
  }
  // Private acceptance entry uses the same authenticated owner guard as the
@@ -34,8 +38,13 @@ export async function publicBookConfig({request,env,verifyAdmin}){
   const admin=await paymentTestOwner({request,env,verifyAdmin});
   if(!admin.error){
    writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:10,adminTest:true});
-   return json({enabled:true,loggedIn:true,adminTest:true});
+   return json({enabled:true,loggedIn:true,adminTest:true,adminFree:true});
   }
+ }
+ // Free administrator generation uses the existing protected lab, not a payment.
+ if(keyReady(env)&&Object.hasOwn(PRODUCTS,mode)){
+  const owner=await paymentTestOwner({request,env,verifyAdmin});
+  if(!owner.error)return json({enabled:false,loggedIn:true,adminFree:true});
  }
  return json({enabled:false,loggedIn:false});
 }
