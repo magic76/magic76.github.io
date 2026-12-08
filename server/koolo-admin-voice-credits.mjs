@@ -44,9 +44,8 @@ async function grantOwnVoicePack(db,userId,input){
  const {packId,operationId}=input||{};
  const pack=typeof packId==="string"?publicVoicePack(packId):null;
  if(!pack||typeof operationId!=="string"||!uuid.test(operationId)||Object.keys(input).some(k=>!["action","packId","operationId"].includes(k)))return {status:"invalid"};
- const prior=await db.prepare("SELECT expected_version FROM koolo_voice_admin_adjustments WHERE id=? AND user_id=? AND actor_user_id=?").bind(operationId,userId,userId).first();
- const wallet=prior?null:await db.prepare("SELECT version FROM koolo_voice_wallets WHERE user_id=?").bind(userId).first();
- return adjustVoiceCredit({db,actorUserId:userId,input:{userId,operationId,deltaSeconds:pack.creditSeconds,expectedVersion:prior?.expected_version??wallet?.version??0,reason:"管理員免費驗收："+pack.id}});
+ const current=await db.prepare("SELECT COALESCE((SELECT expected_version FROM koolo_voice_admin_adjustments WHERE id=? AND user_id=? AND actor_user_id=?),(SELECT version FROM koolo_voice_wallets WHERE user_id=?),0) AS version").bind(operationId,userId,userId,userId).first();
+ return adjustVoiceCredit({db,actorUserId:userId,input:{userId,operationId,deltaSeconds:pack.creditSeconds,expectedVersion:current?.version??0,reason:"管理員免費驗收："+pack.id}});
 }
 export async function adminVoiceCredits(ctx){
  try{
