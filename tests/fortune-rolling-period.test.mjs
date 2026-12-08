@@ -25,4 +25,7 @@ test("Vedic quarters retain actual year-month and overlapping calculated periods
  assert.equal(paidModePageTitle("vedic","v21",f),"2026年12月～2027年2月重點");
  assert.equal(paidModePageTitle("vedic","v24",f),"2027年9月～2027年11月重點");
  assert.deepEqual(vedicForecastMonths(f,"v24")[2].antardashas,[]);
+ const full={...f,forecastAntardashas:[{lord:"Venus",startDate:"2027-11-01",endDate:"2028-03-01"}],forecastTransits:[{planet:"Jupiter",date:"2027-01-20"}]};
+ assert.deepEqual(vedicForecastMonths(full,"v24")[2].antardashas.map(p=>p.lord),["Venus"]);
+ assert.deepEqual(vedicForecastMonths(full,"v21")[1].majorTransits,[{planet:"Jupiter",date:"2027-01-20"}]);
 });

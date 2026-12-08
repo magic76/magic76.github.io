@@ -116,11 +116,11 @@ function getRecords(){
   return Array.isArray(x)?x.filter(function(r){return r&&["bazi","tarot","vedic"].includes(r.mode)&&r.result&&typeof r.id==="string"}).slice(0,30):[]
  }catch{return []}
 }
-function pickFacts(r,extended){
+function pickFacts(r,extended,forecastStart){
  var x=r.result||{},now=new Date();
- var year=new Date(now.getTime()+28800000).getUTCFullYear();
- var annual=(x.annualTimeline||[]).filter(function(v){return v.year>=year&&v.year<=year+(extended?4:2)}).sort(function(a,b){return a.year-b.year});
- if(annual.length!==(extended?5:3))throw Error("此命盤缺少完整流年計算資料，請重新算一次八字。");
+ var year=forecastStart?Number(forecastStart.slice(0,4)):new Date(now.getTime()+28800000).getUTCFullYear();
+ var annual=(x.annualTimeline||[]).filter(function(v){return v.year>=year&&v.year<=year+(forecastStart?5:extended?4:2)}).sort(function(a,b){return a.year-b.year});
+ if(annual.length!==(forecastStart?6:extended?5:3))throw Error("此命盤缺少完整流年計算資料，請重新算一次八字。");
   if(extended&&(!Array.isArray(x.luckPillars)||!x.luckPillars.length))throw Error("此命盤缺少大運資料，請重新算一次八字。");
  var weighted={};ELS.forEach(function(e){weighted[e]=Number(x.weightedFiveElements&&x.weightedFiveElements[e]||0)});
  return {fourPillars:String(x.fourPillars||""),dayMaster:String(x.dayMaster||""),
@@ -133,11 +133,12 @@ function pickFacts(r,extended){
   ...(extended?{luckPillars:x.luckPillars.map(function(p){return {ganZhi:p.ganZhi,startYear:p.startYear,endYear:p.endYear}})}:{}),
  relations:Array.isArray(x.natalInteractions)?x.natalInteractions.slice(0,5):[]};
 }
-function pickBookFacts(r){
- var x=r.result||{};
- if(r.mode==="bazi")return pickFacts(r,true);
+function pickBookFacts(r,rolling=false){
+ var x=r.result||{},forecastStart=rolling?new Date(Date.now()+28800000).toISOString().slice(0,7):"";
+ var timing=forecastStart?{forecastStart}:{};
+ if(r.mode==="bazi")return {...pickFacts(r,true,forecastStart),...timing};
  if(r.mode==="tarot")return {
-  lifePathNumber:x.lifePathNumber,lifePathDisplay:String(x.lifePathDisplay||""),
+  ...timing,lifePathNumber:x.lifePathNumber,lifePathDisplay:String(x.lifePathDisplay||""),
   personalityCardNumber:x.personalityCardNumber,personalityCardName:String(x.personalityCardName||""),
   soulCardNumber:x.soulCardNumber,soulCardName:String(x.soulCardName||""),attitudeNumber:x.attitudeNumber,
   personalYearCalendarYear:x.personalYearCalendarYear,personalYear:x.personalYear,
@@ -159,7 +160,11 @@ function pickBookFacts(r){
    return {lord:v.lord,mahadashaLord:v.mahadashaLord,startDate:v.startDate,endDate:v.endDate,
     startAge:v.startAge,endAge:v.endAge,...(Number.isFinite(v.durationYears)?{durationYears:v.durationYears}:{})};
   }
-  return {lagnaSign:String(x.lagnaSign||""),lagnaNakshatra:String(x.lagnaNakshatra||""),
+  var end=(Number(forecastStart.slice(0,4))+1)+forecastStart.slice(4)+"-01",start=forecastStart+"-01";
+  var periods=Array.isArray(x.mahadashaTimeline)?x.mahadashaTimeline.flatMap(p=>Array.isArray(p?.antardashas)?p.antardashas:[]):[];
+  var forecastAntardashas=periods.filter(p=>p?.startDate<end&&p?.endDate>start).map(dasha);
+  var forecastTransits=Array.isArray(x.majorTransitTimeline)?x.majorTransitTimeline.filter(p=>p?.date>=start&&p?.date<end).map(p=>({date:p.date,planet:p.planet,fromSign:p.fromSign,toSign:p.toSign,fromHouse:p.fromHouse,toHouse:p.toHouse})):[];
+  return {...timing,...(rolling?{...(periods.length?{forecastAntardashas}:{}),forecastTransits}:{}),lagnaSign:String(x.lagnaSign||""),lagnaNakshatra:String(x.lagnaNakshatra||""),
    moonSign:String(x.moonSign||""),moonNakshatra:String(x.moonNakshatra||""),sunSign:String(x.sunSign||""),
    planets:planets.map(function(p){return {name:p.name,sign:p.sign,house:p.house,nakshatra:p.nakshatra,pada:p.pada,retrograde:p.retrograde}}),
    houses:houses,currentMahadasha:dasha(x.currentMahadasha),currentAntardasha:dasha(x.currentAntardasha),
@@ -372,7 +377,7 @@ async function generateBook(extended){
   try{
    var r=chart.value!==""?records[Number(chart.value)]:null;
    if(!r)throw Error("請先選擇命盤");
-   var facts=pickBookFacts(r);
+   var facts=pickBookFacts(r,true);
    var labels={bazi:"八字",tarot:"塔羅生命靈數",vedic:"印度星盤"};
    if(!window.confirm("建立 "+labels[r.mode]+" 管理員驗收訂單（NT$10 真實付款），先確認這是要製作的命盤。是否繼續？"))return;
    var f=document.createElement("form");

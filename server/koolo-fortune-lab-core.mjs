@@ -159,13 +159,13 @@ export function forecastRange(f){
 }
 export function vedicForecastMonths(f,part){
  const offset=(Number(part.slice(1))-21)*3;
- const periods=[f.currentAntardasha,...f.importantPeriods].filter(Boolean);
+ const periods=f.forecastAntardashas??[f.currentAntardasha,...f.importantPeriods].filter(Boolean);
  const all=forecastMonths(f);
  return all.slice(offset,offset+3).map(m=>{
   const next=new Date(Date.UTC(m.year,m.month,1)).toISOString().slice(0,10);
   const start=m.key+"-01";
   const unique=values=>[...new Map(values.map(v=>[v.lord+"|"+v.startDate+"|"+v.endDate,v])).values()];
-  return {...m,mahadashas:unique(f.mahadashaTimeline.filter(p=>p.startDate<next&&p.endDate>start)),antardashas:unique(periods.filter(p=>p.startDate<next&&p.endDate>start))};
+  return {...m,mahadashas:unique(f.mahadashaTimeline.filter(p=>p.startDate<next&&p.endDate>start)),antardashas:unique(periods.filter(p=>p.startDate<next&&p.endDate>start)),majorTransits:(f.forecastTransits??[]).filter(p=>p.date>=start&&p.date<next)};
  });
 }
 export function normalizeTarotBookFacts(raw){
@@ -196,10 +196,11 @@ export function normalizeTarotBookFacts(raw){
   soulCardNumber,soulCardName,attitudeNumber,personalYearCalendarYear,personalYear,
   personalYearCardName,pinnacles,pinnacleTiming,challenges,...(start?{forecastStart:start}:{})};
 }
+const validCalendarDate=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
 function normalizeDasha(raw,antar=false,allowBirthOverlap=false){
  if(!raw||typeof raw!=="object"||!MODE_DASHA.includes(raw.lord))return null;
  const startDate=safeText(raw.startDate,10),endDate=safeText(raw.endDate,10);
- const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
+ const validDate=validCalendarDate;
  const startAge=Number(raw.startAge),endAge=Number(raw.endAge);
  if(!validDate(startDate)||!validDate(endDate)||endDate<=startDate||!Number.isFinite(startAge)||!Number.isFinite(endAge)||
     endAge>150||endAge<=startAge||(startAge<0&&(!allowBirthOverlap||endAge<0||startAge<-20)))return null;
@@ -247,8 +248,26 @@ export function normalizeVedicBookFacts(raw){
  if(!Array.isArray(raw.importantPeriods)||raw.importantPeriods.length!==4)return null;
  const importantPeriods=raw.importantPeriods.map((v,i)=>normalizeDasha(v,true,i===0));
  if(importantPeriods.some(x=>!x))return null;
+ let forecastAntardashas,forecastTransits;
+ if(start){
+  const end=new Date(Date.UTC(Number(start.slice(0,4))+1,Number(start.slice(5))-1,1)).toISOString().slice(0,10);
+  const beginning=start+"-01";
+  if(raw.forecastAntardashas!==undefined){
+   if(!Array.isArray(raw.forecastAntardashas)||raw.forecastAntardashas.length>12)return null;
+   forecastAntardashas=raw.forecastAntardashas.map(v=>normalizeDasha(v,true,true));
+   if(forecastAntardashas.some(v=>!v||v.startDate>=end||v.endDate<=beginning||!mahadashaTimeline.some(p=>p.lord===v.mahadashaLord&&p.startDate<=v.startDate&&p.endDate>=v.endDate)))return null;
+  }
+  if(raw.forecastTransits!==undefined){
+   if(!Array.isArray(raw.forecastTransits)||raw.forecastTransits.length>48)return null;
+   forecastTransits=raw.forecastTransits.map(v=>{
+    if(!v||!validCalendarDate(v.date)||v.date<beginning||v.date>=end||!["Jupiter","Saturn","Rahu","Ketu"].includes(v.planet)||!MODE_SIGNS.includes(v.fromSign)||!MODE_SIGNS.includes(v.toSign)||v.fromSign===v.toSign||boundedInt(v.fromHouse,1,12)===null||boundedInt(v.toHouse,1,12)===null)return null;
+    return {date:v.date,planet:v.planet,fromSign:v.fromSign,toSign:v.toSign,fromHouse:v.fromHouse,toHouse:v.toHouse};
+   });
+   if(forecastTransits.some(v=>!v))return null;
+  }
+ }
  return {mode:"vedic",lagnaSign,lagnaNakshatra,moonSign,moonNakshatra,sunSign,planets,houses,
-  currentMahadasha,currentAntardasha,importantPeriods,mahadashaTimeline,...(start?{forecastStart:start}:{})};
+  currentMahadasha,currentAntardasha,importantPeriods,mahadashaTimeline,...(start?{forecastStart:start,...(forecastAntardashas!==undefined?{forecastAntardashas}:{}),...(forecastTransits!==undefined?{forecastTransits}:{})}:{})};
 }
 export function normalizePaidModeBookFacts(raw,mode){
  if(mode==="tarot")return normalizeTarotBookFacts(raw);
@@ -354,8 +373,8 @@ function paidModePagePrompt(f,part){
  const rolling=forecastMonths(f),i=Number(part.slice(1));
  const month=f.mode==="tarot"&&i>=13&&i<=24?rolling[i-13]:null;
  const vedicMonths=f.mode==="vedic"&&i>=21&&i<=24&&rolling.length?vedicForecastMonths(f,part):null;
- const rollingDirection=month?"依指定月份、該年個人流年及流月數解讀，不使用其他年份。"+JSON.stringify(month):vedicMonths?"逐月依指定日期與實際重疊的大運、次運區間提供行動安排；若有切換明確區分，缺少資料的區間不得推測。沒有行星行運資料，不得宣稱行星位置或流月吉凶。"+JSON.stringify(vedicMonths):direction;
- const promptFacts=vedicMonths?{...f,currentMahadasha:undefined,currentAntardasha:undefined,importantPeriods:undefined,mahadashaTimeline:undefined}:f;
+ const rollingDirection=month?"依指定月份、該年個人流年及流月數解讀，不使用其他年份。"+JSON.stringify(month):vedicMonths?"逐月依指定日期與實際重疊的大運、次運區間提供行動安排；若有切換明確區分，缺少資料的區間不得推測。主要行星換宮僅引用本月 majorTransits 中已計算的日期與宮位；缺少資料不代表沒有行運，不得虛構其他行星位置或流月吉凶。"+JSON.stringify(vedicMonths):direction;
+ const promptFacts=vedicMonths?{...f,currentMahadasha:undefined,currentAntardasha:undefined,importantPeriods:undefined,mahadashaTimeline:undefined,forecastAntardashas:undefined,forecastTransits:undefined}:f;
  return [
   "請為 Koolo 撰寫繁體中文個人命書，直接以「你」描述命盤呈現的可能傾向。讀者付費是為了看懂自己，不是命理教學。內容具體、有辨識度，不寫通用星座文。",
   "本次只寫 "+(rolling.length?paidModePageTitle(f.mode,part,f):title)+"（"+id+"）。只輸出完整正文，不要標題、JSON、Markdown、程式碼或前言。",

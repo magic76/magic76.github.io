@@ -39,7 +39,7 @@ function tarotFacts(x:any){
   challenges:Array.isArray(x.challenges)?x.challenges.slice(0,4):[]
  };
 }
-function vedicFacts(x:any){
+function vedicFacts(x:any,forecastStart:string){
  const lagna=Number(x.lagnaSignIndex),planets=Array.isArray(x.planets)?x.planets.slice(0,9):[];
  if(!Number.isInteger(lagna)||lagna<0||lagna>11)return null;
  const houses=Array.from({length:12},(_,i)=>{
@@ -52,7 +52,12 @@ function vedicFacts(x:any){
   return {lord:v.lord,mahadashaLord:v.mahadashaLord,startDate:v.startDate,endDate:v.endDate,
    startAge:v.startAge,endAge:v.endAge,...(Number.isFinite(v.durationYears)?{durationYears:v.durationYears}:{})};
  };
+ const end=(Number(forecastStart.slice(0,4))+1)+forecastStart.slice(4)+"-01",start=forecastStart+"-01";
+ const periods=Array.isArray(x.mahadashaTimeline)?x.mahadashaTimeline.flatMap((p:any)=>Array.isArray(p?.antardashas)?p.antardashas:[]):[];
+ const forecastAntardashas=periods.filter((p:any)=>p?.startDate<end&&p?.endDate>start).map(dasha);
+ const forecastTransits=Array.isArray(x.majorTransitTimeline)?x.majorTransitTimeline.filter((p:any)=>p?.date>=start&&p?.date<end).map((p:any)=>({date:p.date,planet:p.planet,fromSign:p.fromSign,toSign:p.toSign,fromHouse:p.fromHouse,toHouse:p.toHouse})):[];
  return {
+  ...(periods.length?{forecastAntardashas}:{}),forecastTransits,
   lagnaSign:String(x.lagnaSign||""),lagnaNakshatra:String(x.lagnaNakshatra||""),
   moonSign:String(x.moonSign||""),moonNakshatra:String(x.moonNakshatra||""),
   sunSign:String(x.sunSign||""),
@@ -66,7 +71,7 @@ function vedicFacts(x:any){
 export function buildPaidBookFacts(mode:FortuneMode,result:any):Record<string,unknown>|null{
  if(!result||typeof result!=="object"||Array.isArray(result))return null;
  const forecastStart=new Date(Date.now()+TAIPEI_OFFSET).toISOString().slice(0,7);
- const facts=mode==="bazi"?baziFacts(result,forecastStart):mode==="tarot"?tarotFacts(result):mode==="vedic"?vedicFacts(result):null;
+ const facts=mode==="bazi"?baziFacts(result,forecastStart):mode==="tarot"?tarotFacts(result):mode==="vedic"?vedicFacts(result,forecastStart):null;
  if(facts)return {...facts,forecastStart};
  return null;
 }
