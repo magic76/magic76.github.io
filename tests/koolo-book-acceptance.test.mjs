@@ -1,3 +1,4 @@
+import {labPost} from "../server/koolo-fortune-report-lab.mjs";
 import {publicBookConfig,publicBookCheckout} from "../server/koolo-fortune-book-checkout.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -130,13 +131,16 @@ test("normal chart pages expose acceptance only to authenticated admins while pu
    return response.json();
   };
   for(const mode of ["bazi","tarot","vedic"]){
-   assert.deepEqual(await get(mode),{enabled:true,loggedIn:true,adminTest:true});
+   assert.deepEqual(await get(mode),{enabled:true,loggedIn:true,adminTest:true,adminFree:true});
    assert.deepEqual(await get(mode,{admin:false}),{enabled:false,loggedIn:false});
    assert.deepEqual(await get(mode,{token:""}),{enabled:false,loggedIn:false});
   }
   assert.deepEqual(await get("invalid"),{enabled:false,loggedIn:false});
   assert.deepEqual(await get("bazi",{env:{KOOLO_PAID_GEMINI_KEY:undefined}}),{enabled:false,loggedIn:false});
-  assert.deepEqual(await get("bazi",{env:{NEWEBPAY_ENABLED:"false"}}),{enabled:false,loggedIn:false});
+  assert.deepEqual(await get("bazi",{env:{NEWEBPAY_ENABLED:"false"}}),{enabled:false,loggedIn:true,adminFree:true});
+  assert.deepEqual(await get("bazi",{env:{KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED:"true"}}),{enabled:true,loggedIn:true,adminFree:true});
+  assert.deepEqual(await get("bazi",{admin:false,env:{KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED:"true"}}),{enabled:true,loggedIn:true});
+  assert.deepEqual(await get("bazi",{admin:false,env:{NEWEBPAY_ENABLED:"false"}}),{enabled:false,loggedIn:false});
   const adminContext=f.ctx("POST",{mode:"bazi",id,facts:JSON.stringify(facts)});
   const request=new Request(HOST+"/api/fortune/book-checkout",{method:"POST",headers:adminContext.request.headers,body:new URLSearchParams({mode:"bazi",id,facts:JSON.stringify(facts)})});
   assert.equal((await publicBookCheckout({...adminContext,request})).status,404);
@@ -146,5 +150,22 @@ test("normal chart pages expose acceptance only to authenticated admins while pu
   assert.equal((await f.create({mode:"bazi",amount:"99",productId:"bazi-book-v2"})).status,201);
   assert.equal(f.order().amount_twd,10);
   assert.equal(f.order().product_id,ACCEPTANCE_BOOK_SKU);
+ }finally{f.sql.close()}
+});
+
+test("free admin book uses the protected lab and never creates a billing order",async()=>{
+ const f=setup();try{
+  f.sql.exec(load("0010_fortune_lab.sql"));
+  const payload={requestId:id,mode:"bazi",facts,pipeline:"book28"};
+  const create=(admin=true,origin=HOST)=>labPost({request:new Request(HOST+"/api/fortune/report-lab",{method:"POST",headers:{Cookie:"__Host-crew_session="+cookie,Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(payload)}),env:{...env,CREW_AUTH_DB:f.db,NEWEBPAY_ENABLED:"false"},verifyAdmin:async()=>admin});
+  assert.equal((await create(false)).status,404);
+  assert.equal((await create(true,"https://evil.invalid")).status,403);
+  assert.equal(f.count("koolo_fortune_lab_reports"),0);
+  const first=await create();assert.equal(first.status,202);
+  const a=await first.json();assert.equal(a.report.status,"generating");
+  const again=await create();assert.equal(again.status,202);assert.equal((await again.json()).report.id,a.report.id);
+  assert.equal(f.count("koolo_fortune_lab_reports"),1);
+  assert.equal(f.count("koolo_billing_orders"),0);assert.equal(f.count("koolo_billing_events"),0);assert.equal(f.count("koolo_fortune_reports"),0);
+  assert.equal(f.sql.prepare("SELECT user_id FROM koolo_fortune_lab_reports").get().user_id,"u1");
  }finally{f.sql.close()}
 });
