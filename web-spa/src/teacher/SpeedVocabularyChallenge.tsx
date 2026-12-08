@@ -24,11 +24,11 @@ export function SpeedVocabularyChallenge(){
  const [seconds,setSeconds]=useState(SPEED_SECONDS),[wrong,setWrong]=useState("");
  const [notice,setNotice]=useState(false);
  const deadline=useRef(0),lock=useRef(false),pool=useRef<ReturnType<typeof vocabularyCatalog>>([]);
- const active=useRef(false);
+ const active=useRef(false),currentQuestion=useRef<SpeedQuestion|undefined>(undefined);
  function finish(){active.current=false;lock.current=true;setPhase("done")}
  useEffect(()=>{
   if(phase!=="playing")return;
-  const tick=()=>{const remaining=speedSecondsLeft(deadline.current,Date.now());setSeconds(remaining);if(remaining===0)finish()};
+  const tick=()=>{const remaining=speedSecondsLeft(deadline.current,Date.now());setSeconds(remaining);if(remaining===0){active.current=false;lock.current=true;setPhase("done")}};
   const id=window.setInterval(tick,100);tick();
   return()=>window.clearInterval(id);
  },[phase]);
@@ -39,7 +39,7 @@ export function SpeedVocabularyChallenge(){
   setNotice(!enough&&native!=="zh-TW");
   const next=startSpeedRound(pool.current,placementState("en").score);
   const first=speedQuestion(next,pool.current);
-  setRound(next);setQuestion(first);setWrong("");setSeconds(SPEED_SECONDS);
+  setRound(next);currentQuestion.current=first;setQuestion(first);setWrong("");setSeconds(SPEED_SECONDS);
   if(!first){setPhase("ready");return}
   deadline.current=Date.now()+SPEED_SECONDS*1000;lock.current=false;active.current=true;setPhase("playing");
  }
@@ -47,10 +47,10 @@ export function SpeedVocabularyChallenge(){
   if(!active.current||Date.now()>=deadline.current){finish();return}
   const item=speedQuestion(next,pool.current);
   if(!item){finish();return}
-  setQuestion(item);setWrong("");lock.current=false;
+  currentQuestion.current=item;setQuestion(item);setWrong("");lock.current=false;
  }
  function answer(choice:string){
-  if(!active.current||lock.current||!round||!question)return;
+  if(!active.current||lock.current||!round||!question||currentQuestion.current!==question)return;
   if(Date.now()>=deadline.current){finish();return}
   lock.current=true;
   const correct=choice===question.word[1].trim(),next=scoreSpeedAnswer(round,choice);
