@@ -393,6 +393,47 @@ test("auxiliary Live 4 uses MINIMAL thinking and silent structured acknowledgeme
   await session.stop({silentStatus:true,emitTerminal:false});
 });
 
+test("Live 4 display acknowledgements are silent only for ordinary spoken teacher replies",async()=>{
+  for(const [model,options,silent] of [
+    ["gemini-4-live",{},true],
+    ["gemini-4-live",{manualReading:true},false],
+    ["gemini-4-live",{openingRequiresQuote:true},false],
+    ["gemini-3.8-live",{},false]
+  ]){
+    resetSockets();
+    const {deps}=makeDeps([]);
+    const turns=[];
+    const tools=[{functionDeclarations:[{name:"render_reply"},{name:"focus_teaching_board"}]}];
+    const session=new CrewLive.Session({models:[model],maxLiveAttempts:1,connectTimeoutMs:100,deps,tools,...options,
+      onToolCall:call=>call.name==="render_reply"?{ok:true,displayed:true}:{ok:true,index:0},
+      onTranscriptTurn:turn=>turns.push(turn)});
+    try{
+      const starting=session.start();
+      const socket=await waitForSocket(0);
+      socket.open();
+      socket.message({setupComplete:{}});
+      await starting;
+      socket.message({toolCall:{functionCalls:[
+        {id:"display",name:"render_reply",args:{blocks:[{kind:"paragraph",parts:["One answer."]}]}},
+        {id:"focus",name:"focus_teaching_board",args:{index:0}}
+      ]}});
+      assert.deepEqual(socket.sent.at(-1),{toolResponse:{functionResponses:[
+        {id:"display",name:"render_reply",response:{ok:true,displayed:true},...(silent?{scheduling:"SILENT"}:{})},
+        {id:"focus",name:"focus_teaching_board",response:{ok:true,index:0}}
+      ]}});
+      assert.equal(turns.length,0,"tool acknowledgement does not create a transcript turn");
+      if(silent){
+        socket.message({serverContent:{inputTranscription:{text:"I need work."},outputTranscription:{text:"What are you working on?"},turnComplete:true}});
+        assert.equal(turns.length,1);
+        assert.equal(turns[0].input,"I need work.");
+        assert.equal(turns[0].output,"What are you working on?");
+      }
+    }finally{
+      await session.stop({silentStatus:true,emitTerminal:false});
+    }
+  }
+});
+
 test("default handshake uses Gemini 4 Live v1beta and preserves configuration",async()=>{
   resetSockets();
   const logs=[];
