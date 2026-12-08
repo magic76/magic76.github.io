@@ -544,7 +544,17 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
    const prefix=entry.locale==="en"?"en/":"",html=read(prefix+"features/index.html");
    assert.ok(html.includes('class="koolo-ad-header"')&&html.includes('class="koolo-ad-end"'),"standalone marketing shell");
    assert.ok(!html.includes('class="global-nav"')&&!html.includes("crew-mobile-dock-inner"),"marketing page must not mount app navigation");
-   assert.ok(html.includes('class="koolo-ad-multi-visual"')&&html.includes("teacher-avatar-image koolo-ad-teacher-photo"),"marketing must show multi-AI and official teacher portrait");
+   assert.ok(html.includes('class="koolo-ad-multi-visual"'),"marketing must show multi-AI");
+   const officialJames=fs.readFileSync(path.join(ROOT,"assets/teacher/teacher-james.webp"));
+   for(const className of ["koolo-ad-teacher-photo","koolo-ad-duet-photo"]){
+    const images=[...html.matchAll(/<img\b[^>]*>/g)].map(match=>match[0]).filter(tag=>tag.includes('class="'+className+'"'));
+    assert.equal(images.length,1,"one official James portrait: "+className);
+    const image=images[0],src=image.match(/\bsrc="(\/assets\/[A-Za-z0-9_./-]+\.webp)"/)?.[1];
+    assert.ok(src&&!src.includes(".."),"published WebP portrait URL: "+className);
+    assert.ok(fs.readFileSync(path.join(DIST,src.slice(1))).equals(officialJames),"official James portrait bytes: "+className);
+    assert.match(image,/\bwidth="384"/);assert.match(image,/\bheight="384"/);
+    assert.match(image,/\bloading="lazy"/);
+   }
    assert.ok(html.includes('<strong class="koolo-ad-introvert">'+(entry.locale==="en"?"Designed with introverts in mind":"專為 I 人打造的 AI 語音學習體驗")+'</strong>'),"marketing introvert message rendered in base locale");
    assert.ok(!html.includes('href="/'+prefix+'explore/translate"')&&!html.includes('href="/'+prefix+'research"'),"removed promotions must stay off the landing page");
    assert.ok(html.includes('<link rel="canonical" href="'+canonicalUrl(entry.locale,entry.path)+'">'));
