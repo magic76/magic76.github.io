@@ -287,6 +287,14 @@ check("search-intent guides serve real localized SSG HTML and enter the sitemap"
   }
  }
 });
+check("employee English guide leads to existing localized business and teamwork lessons",()=>{
+ for(const prefix of ["","en/"]){
+  const html=read(prefix+"guides/employee-english-training/index.html");
+  for(const route of ["teacher/course/business","teacher/course/teamwork"]){
+   assert.ok(html.includes('href="/'+prefix+route+'"'),"missing localized course CTA: "+prefix+route);
+  }
+ }
+});
 check("travel guide publishes free dialogue quiz in both indexed locales",()=>{
  for(const prefix of ["","en/"]){
   const html=read(prefix+"guides/travel-english-dialogues/index.html");
