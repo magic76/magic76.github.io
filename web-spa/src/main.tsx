@@ -15,6 +15,7 @@ import "./i18n";
 import {localeResourcesReady} from "./i18n";
 import {localeFromPublicPath,localePrefix} from "./i18n/localeCatalog";
 import { App } from "./App";
+import {fortuneDomainDestination,isFortuneDomain} from "./lib/fortuneDomain";
 
 import {PublicResearchProvider,type PublicResearchSeed} from "./briefing/PublicResearchContext";
 
@@ -25,7 +26,7 @@ function ensureCrewPwaUpdates(){
   // The PWA helper is optional; it must never stop React mounting.
  });
 }
-if(import.meta.env.MODE!=="tv-compat"){
+if(import.meta.env.MODE!=="tv-compat"&&!isFortuneDomain()){
  if(document.readyState==="complete")ensureCrewPwaUpdates();
  else window.addEventListener("load",ensureCrewPwaUpdates,{once:true});
 }
@@ -72,7 +73,7 @@ const prerenderedPath=root.dataset.crewSsgPath;
 // Keep pathname, query and hash intact; do not redirect the old 3sssi.com site here.
 const kooloCanonicalDestination=window.location.origin==="https://www.koolo.app"
  ? "https://koolo.app"+window.location.pathname+window.location.search+window.location.hash:null;
-const destination=kooloCanonicalDestination;
+const destination=kooloCanonicalDestination||fortuneDomainDestination(window.location.origin,window.location.pathname,window.location.search,window.location.hash,languagePrefix);
 if(destination){
  window.location.replace(destination);
 } else {
@@ -92,7 +93,7 @@ if(destination){
      (localStorage.getItem("crew_teacher_lang")||"英文")!=="英文");
    }catch{alternateCourse=true}
   }
-  if(!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse)hydrateRoot(root,app);
+  if(!isFortuneDomain()&&!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse)hydrateRoot(root,app);
   else createRoot(root).render(app);
  });
 }

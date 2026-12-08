@@ -105,7 +105,14 @@ test("TV bundle uses Chromium 79 and the shared entry with no PWA bootstrap", ()
   assert.ok(entry.indexOf('import "./polyfills.mjs"') < entry.indexOf('import "../main"'));
   const main = fs.readFileSync(path.join(root, "web-spa/src/main.tsx"), "utf8");
   assert.match(main, /const legacy = [^;]+import\.meta\.env\.MODE==="tv-compat"/);
-  assert.match(main, /if\(import\.meta\.env\.MODE!=="tv-compat"\)/);
+  const guard=main.match(/if\((import\.meta\.env\.MODE[^{}]+)\)\{\s*if\(document\.readyState==="complete"\)ensureCrewPwaUpdates\(\);\s*else window\.addEventListener\("load",ensureCrewPwaUpdates,\{once:true\}\);\s*\}/);
+  assert.ok(guard,"Both immediate and deferred PWA bootstrap must be guarded");
+  const enabled=Function("mode","isFortuneDomain","return "+guard[1].replace("import.meta.env.MODE","mode"));
+  for(const fortune of [false,true]){
+    assert.equal(enabled("tv-compat",()=>fortune),false,"TV must never bootstrap the PWA");
+  }
+  assert.equal(enabled("production",()=>false),true,"Main website keeps PWA updates");
+  assert.equal(enabled("production",()=>true),false,"Fortune hostname must not install the main-site PWA");
 });
 
 test("legacy script loader redirects only the three TV runtime scripts and preserves versions", async () => {

@@ -1,0 +1,7 @@
+# Fortune hostname staged rollout
+Same Pages project, same D1 and existing signed payment notification endpoint. No migration. Old URLs remain functional and canonical during staging. Host-only sessions and local chart history do not automatically transfer between origins.
+1. Merge only after CI. Attach fortune.koolo.app to magic76-github-io Pages after the correct production deployment. Verify TLS.
+2. Configure the Google OAuth client redirect URI https://fortune.koolo.app/api/auth/google/callback and test real login using the same account. Check GitHub callback support before offering GitHub login on the new host. Do not weaken host-only cookies or redirect allowlists.
+3. Confirm NewebPay accepts the new ReturnURL and ClientBackURL; NotifyURL intentionally remains on koolo.app. Enable KOOLO_FORTUNE_SUBDOMAIN_CHECKOUT=true on production Pages only after real login and payment return verification. Existing main-domain checkout is unchanged.
+4. Verify free charts, same-account paid library, PDF, generation, checkout and receipt settlement, both hosts and supported locales. Voice/admin remain on the main host.
+5. Only after acceptance, separately migrate canonical/hreflang/sitemaps and main-domain links; then enable redirects for public URLs, keeping existing local-history access available. Remove staging noindex only at cutover. Roll back by disabling the new checkout flag and removing the custom hostname, not by altering data.

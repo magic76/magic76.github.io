@@ -570,11 +570,25 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
  for(const entry of readInternationalPages(ROOT))expected.push(canonicalUrl(entry.locale,entry.path));
  assert.equal(urls.length,expected.length,"sitemap should enumerate all public and playable game routes");
  assert.deepEqual([...urls].sort(),expected.sort(),"sitemap URLs do not match SSG routes");
- assert.ok(headers.includes("https://magic76-github-io.pages.dev/*"),"preview host missing noindex");
- assert.ok(headers.includes("https://:version.magic76-github-io.pages.dev/*"),"branch preview missing noindex");
- const previewRules=headers.trim().split(/\n\s*\n/).filter(rule=>rule.includes("https://"));
- assert.equal(previewRules.length,2,"two Cloudflare preview aliases");
- assert.ok(previewRules.every(rule=>rule.includes("X-Robots-Tag: noindex")),"each preview host needs noindex");
+ // Read actual host-scoped rules from the deployed artifact, not comments.
+ const hostRules=headers.trim().split(/\r?\n\s*\r?\n/).map(block=>{
+  const [pattern,...directives]=block.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith("#"));
+  return {pattern,directives};
+ }).filter(rule=>/^https?:\/\//.test(rule.pattern||""));
+ const previewRules=hostRules.filter(rule=>/\.pages\.dev\//.test(rule.pattern));
+ assert.deepEqual(previewRules.map(rule=>rule.pattern).sort(),[
+  "https://:version.magic76-github-io.pages.dev/*",
+  "https://magic76-github-io.pages.dev/*"
+ ].sort(),"exactly the two Cloudflare Pages preview aliases");
+ for(const rule of previewRules)assert.ok(rule.directives.includes("X-Robots-Tag: noindex"),"preview alias must be noindex: "+rule.pattern);
+ const fortuneRules=hostRules.filter(rule=>rule.pattern==="https://fortune.koolo.app/*");
+ assert.equal(fortuneRules.length,1,"staged Fortune host must have one all-path rule");
+ assert.ok(fortuneRules[0].directives.includes("X-Robots-Tag: noindex"),"staged Fortune must remain noindex before canonical cutover");
+ // Reject additional host patterns that could accidentally noindex production.
+ assert.deepEqual(hostRules.map(rule=>rule.pattern).sort(),[
+  ...previewRules.map(rule=>rule.pattern),"https://fortune.koolo.app/*"
+ ].sort(),"no unexpected host-wide rules");
+ assert.ok(urls.every(url=>url.startsWith(domain+"/")),"sitemap must remain on the production apex");
  assert.match(headers,/\/version\.json\s*\n\s*Cache-Control: no-store/,"live version feed must not be cached");
  assert.match(headers,/\/assets\/build\/\*\s*\n\s*Cache-Control: public, max-age=31536000, immutable/,"only hashed bundles may be cached immutably");
  assert.ok(!/\/assets\/\*\s*\n\s*Cache-Control:.*immutable/.test(headers),"unversioned images must not be immutable");

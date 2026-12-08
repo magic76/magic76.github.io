@@ -8,6 +8,7 @@ import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 import {PAID_BOOK_SKU,TAROT_PAID_BOOK_SKU,VEDIC_PAID_BOOK_SKU} from "./koolo-paid-book.mjs";
 
 const HOST="https://koolo.app";
+const FORTUNE_HOST="https://fortune.koolo.app";
 const PRODUCTS={
  bazi:{id:PAID_BOOK_SKU,kind:"fortune_report",name:"八字專屬一生命書",amountTwd:99},
  tarot:{id:TAROT_PAID_BOOK_SKU,kind:"fortune_report",name:"塔羅生命靈數命書",amountTwd:99},
@@ -21,6 +22,8 @@ const enabled=env=>env?.KOOLO_FORTUNE_BOOKS_PUBLIC_ENABLED==="true";
 const config=env=>{const c=newebpayConfig(env);return {...c,ready:c.ready&&c.environment==="production"&&/^[A-Za-z0-9]{3,15}$/.test(c.merchant)}};
 const keyReady=env=>typeof env?.KOOLO_PAID_GEMINI_KEY==="string"&&env.KOOLO_PAID_GEMINI_KEY.trim().length>=15;
 export async function publicBookConfig({request,env}){
+ const origin=new URL(request.url).origin;
+ if(origin===FORTUNE_HOST&&env?.KOOLO_FORTUNE_SUBDOMAIN_CHECKOUT!=="true")return json({enabled:false,loggedIn:false});
  const c=config(env),ready=c.ready&&c.enabled&&keyReady(env),active=enabled(env)&&ready;
  const mode=new URL(request.url).searchParams.get("mode")||"";
  if(active&&["bazi","tarot","vedic"].includes(mode))writePaidEvent(env,"fortune_paid_entry_view",{mode,amountTwd:99});
@@ -31,7 +34,9 @@ export async function publicBookConfig({request,env}){
  return json({enabled:false,loggedIn:false});
 }
 export async function publicBookCheckout({request,env}){
- if(request.method!=="POST"||new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST)return plain("Not found",404);
+ const origin=new URL(request.url).origin;
+ if(request.method!=="POST"||(origin!==HOST&&origin!==FORTUNE_HOST)||request.headers.get("Origin")!==origin)return plain("Not found",404);
+ if(origin===FORTUNE_HOST&&env?.KOOLO_FORTUNE_SUBDOMAIN_CHECKOUT!=="true")return plain("Not found",404);
  if(!enabled(env))return plain("Not found",404);
  if(!(request.headers.get("Content-Type")||"").toLowerCase().startsWith("application/x-www-form-urlencoded"))return plain("Bad content type",415);
  if(!keyReady(env))return plain("付費命書服務尚未設定，請稍後再試。",503);
@@ -42,7 +47,7 @@ export async function publicBookCheckout({request,env}){
  const product=PRODUCTS[fields.mode];
  let facts;try{facts=JSON.parse(fields.facts||"")}catch{return plain("Invalid chart facts",400)}
  writePaidEvent(env,"fortune_paid_purchase_click",{mode:fields.mode,amountTwd:99,userId:auth.userId});
- const order=await createProductOrder({db:auth.db,config:c,userId:auth.userId,id:fields.id,product,bookFacts:facts,env,locale:fields.locale});
+ const order=await createProductOrder({db:auth.db,config:c,userId:auth.userId,id:fields.id,product,bookFacts:facts,env,locale:fields.locale,checkoutOrigin:origin});
  if(order.status==="invalid")return plain("命盤資料或訂單無效，請重新計算後再試。",400);
  if(order.status==="conflict")return plain("已有待付款訂單，請先到命書書架或訂單頁確認，避免重複付款。",409);
  if(order.status!=="created")return plain("付款訂單暫時無法建立，請稍後再試。",503);

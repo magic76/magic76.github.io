@@ -112,3 +112,7 @@ https://:version.magic76-github-io.pages.dev/*
 /assets/js/fortune-book-visuals.js
   Cache-Control: no-store, max-age=0
   X-Content-Type-Options: nosniff
+
+# Staged Fortune hostname: avoid duplicate indexing until canonical cutover.
+https://fortune.koolo.app/*
+  X-Robots-Tag: noindex

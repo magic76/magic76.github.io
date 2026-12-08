@@ -7,7 +7,9 @@ import {normalizePaidModeBookFacts,normalizeBook28Facts,forecastMonths,forecastR
 import {productOrderNo} from "./koolo-newebpay-orders.mjs";
 import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 /** Paid report bookshelf and explicitly requested chapter generation. */
-const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
+const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com","https://fortune.koolo.app"]);
+const BOOK_MUTATION_ORIGINS=new Set(["https://koolo.app","https://fortune.koolo.app"]);
+const sameBookOrigin=request=>{const origin=new URL(request.url).origin;return BOOK_MUTATION_ORIGINS.has(origin)&&request.headers.get("Origin")===origin};
 const SESSION="__Host-crew_session";
 function safeOrderNo(id){try{return productOrderNo(id)}catch{return ""}}
 const VERSION_MODE={[PAID_BOOK_VERSION]:"bazi",[TAROT_BOOK_VERSION]:"tarot",[VEDIC_BOOK_VERSION]:"vedic"};
@@ -119,7 +121,7 @@ export async function readFortuneReport(context){
 
 /** Record an explicit user-initiated print / Save-as-PDF action for a paid report. */
 export async function trackFortuneReportPdf(context){
- if(context.request.method!=="POST"||new URL(context.request.url).origin!=="https://koolo.app"||context.request.headers.get("Origin")!=="https://koolo.app")
+ if(context.request.method!=="POST"||!sameBookOrigin(context.request))
   return response({error:"BAD_ORIGIN"},403);
  const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
  const id=context.params?.id;
@@ -138,7 +140,7 @@ export async function trackFortuneReportPdf(context){
 }
 
 export async function advanceFortuneReport(context){
- if(context.request.method!=="POST"||new URL(context.request.url).origin!=="https://koolo.app"||context.request.headers.get("Origin")!=="https://koolo.app")return response({error:"BAD_ORIGIN"},403);
+ if(context.request.method!=="POST"||!sameBookOrigin(context.request))return response({error:"BAD_ORIGIN"},403);
  const auth=await fortuneReportOwner(context);if(auth.error)return auth.error;
  const advance=fortuneBackgroundStart(context.env)?queuePaidBook:advancePaidBook;
  const result=await advance({db:auth.db,userId:auth.userId,reportId:context.params?.id,env:context.env});

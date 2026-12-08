@@ -48,5 +48,22 @@ test("www.koolo.app redirects to the canonical site before SPA hydration",()=>{
  }
  assert.equal(canonical({location:new URL("https://koolo.app/friend/live")}),null);
  assert.equal(canonical({location:new URL("https://www.3sssi.com/friend/live")}),null);
- assert.match(source,/const destination=kooloCanonicalDestination;/);
+ const destinationMatch=source.match(/const destination=([^;]+);/);
+ assert.ok(destinationMatch,"Main entry must select a redirect destination");
+ const selectDestination=new Function("kooloCanonicalDestination","fortuneDomainDestination","window","languagePrefix","return "+destinationMatch[1]+";");
+ const fortuneFallback="https://fortune.koolo.app/fortune";
+ for(const path of ["/","/friend/live?chat=text#thread","/en/games/1a2b/?from=shorts"]){
+  const location=url(path),expected=canonical({location});
+  assert.equal(selectDestination(expected,()=>{throw Error("www redirect must take priority")},{location},undefined),expected);
+ }
+ for(const origin of ["https://koolo.app","https://www.3sssi.com","https://fortune.koolo.app"]){
+  const location=new URL("/en/fortune?daily=1#chart",origin);
+  const expected=origin==="https://fortune.koolo.app"?fortuneFallback:null;
+  const fallback=(...args)=>{
+   assert.deepEqual(args,[location.origin,location.pathname,location.search,location.hash,"/en"]);
+   return expected;
+  };
+  assert.equal(selectDestination(canonical({location}),fallback,{location},"/en"),expected);
+ }
+ assert.match(source,/if\(destination\)\{\s*window\.location\.replace\(destination\);\s*\}\s*else\s*\{\s*void localeResourcesReady\.then\(/,"Redirect must precede the hydration branch");
 });

@@ -6,7 +6,7 @@ const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Cont
 const go=(url,cookie)=>{const h=new Headers({"Location":url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});if(cookie)h.append("Set-Cookie",cookie);return new Response(null,{status:302,headers:h})};
 const set=(name,value,age)=>name+"="+value+"; Max-Age="+age+"; "+COOKIE;
 const read=(req,name)=>(req.headers.get("Cookie")||"").split(";").map(s=>s.trim()).find(s=>s.startsWith(name+"="))?.slice(name.length+1)||"";
-const requestOrigin=req=>{const origin=new URL(req.url).origin;return origin===ORIGIN||origin===NEW_ORIGIN?origin:null};
+const requestOrigin=req=>{const origin=new URL(req.url).origin;return origin===ORIGIN||origin===NEW_ORIGIN||origin==="https://fortune.koolo.app"?origin:null};
 const validHost=req=>Boolean(requestOrigin(req));
 const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const random=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
