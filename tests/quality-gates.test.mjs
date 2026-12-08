@@ -67,3 +67,16 @@ test('Crew SPA checks the exact private PR history without persisting checkout c
   assert.doesNotMatch(build,/\bgit fetch\b/);
   assert.match(build,/run: node scripts\/check-ui-locales\.mjs --changed-ui\s+env:\s+UI_I18N_BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
 });
+
+test('high-value security, schema, bundle and content tests are mapped to owning changed paths',()=>{
+  for(const [file,required] of [
+    ['migrations/0092_unify_billing_orders.sql','crew-auth-schema.test.mjs'],
+    ['functions/api/admin/status.js','admin-display-access.test.js'],
+    ['web-spa/src/i18n/locales/en/common.json','account-quota-i18n.test.js'],
+    ['web-spa/src/i18n/locales/en/common.json','bundle-i18n-scope.test.js'],
+    ['web-spa/src/pages/HomePage.tsx','bundle-route-css.test.js'],
+    ['web-spa/src/pages/HomePage.tsx','cold-entry-resources.test.js'],
+    ['content/crew-shorts/approved/posts.json','content-hub.test.js'],
+    ['.github/workflows/teacher-cross-repo-parity.yml','teacher-contract-parity.test.js']
+  ]) assert.ok(plan([file],available).tests.includes('tests/'+required),file+' -> '+required);
+});

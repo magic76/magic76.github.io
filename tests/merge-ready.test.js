@@ -13,7 +13,7 @@ test('ordinary PRs merge by default without an opt-in label, owner command, or b
   assert.equal(eligible({...pr,base:{...pr.base,sha:'c'.repeat(40)}},42,'on'),true);
   assert.equal(eligible({...pr,labels:[...pr.labels,{name:'needs-fix'}]},42,'on'),true);
   for(const selection of ['off','pilot:11','',undefined])assert.equal(eligible(pr,42,selection),false);
-  for(const changes of [{labels:[{name:'hold'}]},{labels:[{name:'needs-review'}]},{labels:[...pr.labels,{name:'hold'}]},{labels:[...pr.labels,{name:'needs-review'}]},{draft:true},{state:'closed'},{mergeable:false},{mergeable_state:'dirty'},{requested_reviewers:[{}]},{requested_teams:[{}]},{head:{sha,repo:{id:43}}},{base:{...pr.base,ref:'other'}}])assert.equal(eligible({...pr,...changes},42,'on'),false);
+  for(const changes of [{labels:[{name:'hold'}]},{labels:[{name:'Hold'}]},{labels:[{name:'needs-review'}]},{labels:[{name:'NEEDS-REVIEW'}]},{labels:[...pr.labels,{name:'hold'}]},{labels:[...pr.labels,{name:'needs-review'}]},{title:'WIP: Do Not Merge'},{title:'[DO NOT MERGE] experiment'},{draft:true},{state:'closed'},{mergeable:false},{mergeable_state:'dirty'},{requested_reviewers:[{}]},{requested_teams:[{}]},{head:{sha,repo:{id:43}}},{base:{...pr.base,ref:'other'}}])assert.equal(eligible({...pr,...changes},42,'on'),false);
 });
 test('only latest exact-head associated SPA build counts; no forced latest-base requirement',()=>{
   assert.equal(latestBuild(pr,[run]),run);

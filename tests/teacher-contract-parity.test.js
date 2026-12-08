@@ -40,3 +40,19 @@ test("teacher contract keeps default-on memories, conversation boundaries and ma
  for(const id of ["short_replies","immersion_language","roleplay","memory_off"])
   assert.ok(spec.manualAcceptance.some(s=>s.id===id));
 });
+
+test("cross-repo parity scripts fail closed with --require-auth when token is missing",()=>{
+ const env={...process.env,CREW_CONTRACT_READ_TOKEN:""};
+ for(const script of ["scripts/verify-teacher-contract.cjs","scripts/verify-teacher-interfaces.cjs"]){
+  const result=spawnSync(process.execPath,[path.join(root,script),"--upstream","--require-auth"],{
+   cwd:root,env,encoding:"utf8",timeout:12000
+  });
+  assert.notEqual(result.status,0,script+" should fail closed without token");
+  assert.match(result.stderr,/CREW_CONTRACT_READ_TOKEN is required/);
+ }
+ const manual=spawnSync(process.execPath,[path.join(root,"scripts/verify-teacher-interfaces.cjs"),"--upstream"],{
+  cwd:root,env,encoding:"utf8",timeout:12000
+ });
+ assert.equal(manual.status,0,manual.stderr||manual.stdout);
+ assert.match(manual.stderr,/SKIP remote equality/);
+});

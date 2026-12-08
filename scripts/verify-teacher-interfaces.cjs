@@ -98,9 +98,11 @@ function checkImplementationRoster(){
  }
 }
 async function verifyUpstream(){
- if(!process.argv.includes("--upstream")||android)return;
- const token=process.env.CREW_CONTRACT_READ_TOKEN;
+ const requireAuth=process.argv.includes("--require-auth");
+ if((!process.argv.includes("--upstream")&&!requireAuth)||android)return;
+ const token=(process.env.CREW_CONTRACT_READ_TOKEN||"").trim();
  if(!token){
+  if(requireAuth)throw Error("CREW_CONTRACT_READ_TOKEN is required when --require-auth is set");
   console.warn("[Crew interfaces] SKIP remote equality: private Android repo requires CREW_CONTRACT_READ_TOKEN. Local validation still enforced.");
   return;
  }
