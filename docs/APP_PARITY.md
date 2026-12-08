@@ -1,13 +1,13 @@
-# Crew Web ↔ Android App Parity Contract
+# Crew Web ↔ Android historical product reference
 
-Android apps are the product source of truth for Crew Teacher, Crew Story, and Crew Fortune.
+Koolo Web owns its current product behavior. Android apps are historical references, not authoritative release dependencies.
 
-This document records cross-platform behavior and prior information architecture, not the complete current Koolo Web navigation. See [FEATURES.md](FEATURES.md) and actual routes for Web-specific navigation and availability. Do not infer that an older Android screen or label is exposed as a current Web entry. Shared contract changes still require canonical Android-first coordination; this note does not change the contract or claim a fresh upstream parity verification.
+This document records cross-platform behavior and prior information architecture, not the complete current Koolo Web navigation. See [FEATURES.md](FEATURES.md) and actual routes for Web-specific navigation and availability. Do not infer that an older Android screen or label is exposed as a current Web entry. Web contract changes are validated locally; this historical reference does not claim current upstream parity.
 
 ## Crew Teacher
 Source: `magic76/crew-teacher`
 
-Web must preserve the Android information architecture:
+Historical Android information architecture:
 - 練習
   - 目前老師（同步 Android 固定 tutor roster；含 16 位獨立個性老師，依 Android TeacherProfile / TeacherPersonaPolicy）
   - 今天下一步 / Continue Learning（教材續學 → 到期單字 → 下一堂課 → 自由對話）
@@ -36,7 +36,7 @@ Platform-only Android behavior (floating service, native permissions, Play-speci
 ## Crew Story
 Source: `magic76/crew-story`
 
-Web must preserve:
+Historical product behavior:
 - 書架 / 我的
 - 今天想讀什麼故事？
 - 和阿奇一起創作、閱讀，或拿起手邊的故事書。
@@ -53,7 +53,7 @@ Web must preserve:
 ## Crew Fortune
 Source: `magic76/crew-fortune`
 
-Web must preserve:
+Historical product behavior:
 - 從不同角度，看懂自己的節奏。
 - 選一種方式
 - 八字 — 性格 · 工作 · 財運 · 大運
@@ -68,20 +68,9 @@ Web must preserve:
 - Gemini Key is optional for deterministic chart/basic results; AI interpretation and teacher conversation require it
 - Web reuses the shared `/settings` Gemini guide rather than creating a Fortune-only key flow
 
-## Review rule
-For a meaningful Android product change:
-1. Compare the latest Android user flow and labels.
-2. Identify the Web parity gap.
-3. Port product behavior and data structure first.
-4. Adapt only platform mechanics, not the product concept.
-5. Update parity tests when the source-of-truth flow changes.
+## Current Web validation
 
-## Machine-readable Crew Teacher parity (P0)
-
-The Crew Teacher cross-platform contract is maintained on Android `main` at `contracts/crew-teacher/v1.json` and mirrored at the same path in this Web repository.
-
-- Run `node scripts/verify-teacher-contract.cjs --upstream` to validate Web behavior anchors and compare the snapshot to Android `main`.
-- Web `crew-spa.yml` enforces offline validation of the local contract and interfaces in PR/build CI. The scheduled and manually dispatched `teacher-cross-repo-parity.yml` detects changes in Android even without a new Web commit; shared contract changes also require explicit upstream verification.
-- The contract includes the current feature matrix, scoped behavior invariants, and manual voice acceptance scenarios. It does **not** claim UI/Java/TypeScript implementation identity.
-- When a shared behavior changes, merge the updated Android canonical contract first, then its Web port. Preserve platform-only exceptions for native floating services, Play updates, and Web SEO.
-- Full policy, statuses, and release procedure: https://github.com/magic76/crew-teacher/blob/main/docs/TEACHER_MAINTENANCE.md
+- Maintain the local behavior contract at `contracts/crew-teacher/v1.json` and the local interface contract at `contracts/crew-teacher/interfaces/v1.json`.
+- Run `node scripts/verify-teacher-contract.cjs` and `node scripts/verify-teacher-interfaces.cjs` offline. Preserve behavior anchors, fixtures, role IDs and compatibility for actual consumers.
+- Android-first coordination and automated remote parity are retired; historical platform fields in the JSON remain for compatibility. Only coordinate an external consumer when an actual shared interface changes.
+- Real-device and browser acceptance remains separate from CI.

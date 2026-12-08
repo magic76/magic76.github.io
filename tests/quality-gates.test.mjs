@@ -88,6 +88,7 @@ test('high-value security, schema, bundle and content tests are mapped to owning
     ['web-spa/src/pages/HomePage.tsx','bundle-route-css.test.js'],
     ['web-spa/src/pages/HomePage.tsx','cold-entry-resources.test.js'],
     ['content/crew-shorts/approved/posts.json','content-hub.test.js'],
-    ['.github/workflows/teacher-cross-repo-parity.yml','teacher-contract-parity.test.js']
+    ['scripts/verify-teacher-contract.cjs','teacher-contract-parity.test.js'],
+    ['scripts/verify-teacher-interfaces.cjs','teacher-contract-parity.test.js']
   ]) assert.ok(plan([file],available).tests.includes('tests/'+required),file+' -> '+required);
 });
