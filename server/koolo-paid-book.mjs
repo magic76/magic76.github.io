@@ -54,8 +54,12 @@ export function preparePaidBook({db,orderId,userId,rawFacts,productId,timestamp=
     !Number.isSafeInteger(timestamp)||timestamp<=0||!isPaidBookSku(sku)||
     (strictAcceptance&&!isAcceptanceBookSku(sku))||(!strictAcceptance&&!isPublicBookSku(sku))||
     paidBookModeForSku(sku)!==selectedMode)return null;
- if(rawFacts?.forecastStart!==undefined&&rawFacts.forecastStart!==forecastMonthAt(timestamp*1000))return null;
- const seed=paidBookSeed(rawFacts,selectedMode);if(!seed)return null;
+ const forecastStart=forecastMonthAt(timestamp*1000);
+ if(rawFacts?.forecastStart!==undefined&&rawFacts.forecastStart!==forecastStart)return null;
+ // New Tarot/Vedic orders always have a server-fixed period, even from a cached older client.
+ // Existing stored snapshots are read separately and never backfilled.
+ const facts=rawFacts&&(selectedMode==="tarot"||selectedMode==="vedic")?{...rawFacts,forecastStart}:rawFacts;
+ const seed=paidBookSeed(facts,selectedMode);if(!seed)return null;
  const version=paidBookVersionForMode(selectedMode);
  const title=strictAcceptance&&selectedMode==="bazi"?"管理員驗收命書":
   strictAcceptance?"管理員驗收 · "+paidBookTitleForMode(selectedMode):paidBookTitleForMode(selectedMode);
