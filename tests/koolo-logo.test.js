@@ -26,7 +26,13 @@ test("approved C SVGs remain immutable and AppChrome uses v2 shorter-smile wordm
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  assert.match(chrome,/<img className="app-wordmark" src="\/brand\/koolo-wordmark-koo-v2\.svg"/);
  assert.doesNotMatch(chrome,/koolo-wordmark-C-dark|koolo-icon-C-dark|app-mark/);
- assert.match(chrome,/to=\{product==="teacher"\?"\/teacher":"\/"\}/);
+ const brandDestination=chrome.match(/<Link className="app-brand" to=\{([^{}]+)\}/);
+ assert.ok(brandDestination,"AppChrome logo must have a route destination");
+ const brandHome=new Function("product","isFortuneDomain","return "+brandDestination[1]+";");
+ for(const product of ["home","teacher","story","fortune","settings","briefing"]){
+  assert.equal(brandHome(product,()=>false),product==="teacher"?"/teacher":"/","main-site logo: "+product);
+  assert.equal(brandHome(product,()=>true),"/fortune","Fortune-site logo: "+product);
+ }
  assert.match(chrome,/aria-label=\{t\("brand\.homeLink",\{name:"Koolo"/);
  assert.match(chrome,/headerContext\?\.\[0\]/);
  assert.match(chrome,/headerContext\?\.\[1\]/);
