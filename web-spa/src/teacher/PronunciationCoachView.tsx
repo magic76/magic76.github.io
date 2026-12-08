@@ -6,7 +6,6 @@ import type {getTeacherProfile} from "./teacherProfiles";
 import type {markedReadingParts} from "./pronunciationFeedback";
 import type {ReplyBlock} from "./liveReplyLayout";
 import {PronunciationFeedback} from "./PronunciationFeedbackCards";
-import {GuestTrialCountdown} from "../live/GuestTrialExperience";
 import {TeacherAvatar} from "./TeacherAvatar";
 import {Arrow} from "../components/Arrow";
 import {teacherCallStatusKey} from "./teacherCallStatus";
@@ -30,9 +29,9 @@ type CallViewProps={
  live:Live;callScreen:RefObject<HTMLDivElement|null>;identity:ReactNode;debugPanel:ReactNode;endCall:()=>Promise<void>;t:T;label:Label;
  selected:{id:string};levelId:string;preparingPassage:boolean;quote:string|undefined;text:string;readingParts:ReturnType<typeof markedReadingParts>;
  canSend:boolean;missingPassage:boolean;visualUnavailable:boolean;recognitionGap:string|null;feedback:ReplyBlock[];voiceNote:string;
- uncertainTranscript:boolean;nextPending:boolean;guestStarted:boolean;
+ uncertainTranscript:boolean;nextPending:boolean;
 };
-export function PronunciationCoachView({live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,uncertainTranscript,nextPending,guestStarted}:CallViewProps){
+export function PronunciationCoachView({live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,uncertainTranscript,nextPending}:CallViewProps){
  return createPortal(
   <div ref={callScreen} className="pronunciation-call-screen friend-live-page" role="dialog" aria-modal="true" aria-labelledby="pronunciation-call-title" tabIndex={-1}>
    <section className="friend-phone-stage pronunciation-call-stage" data-state={live.state}>
@@ -71,8 +70,7 @@ export function PronunciationCoachView({live,callScreen,identity,debugPanel,endC
    <button type="button" disabled={!canSend||missingPassage||visualUnavailable} onClick={()=>live.requestNextPassage()}>{nextPending?label("出題中…","出題中…","Preparing…"):label("下一段","次の段落","Next passage")}</button>
   </div>
 
-     {guestStarted&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
-     <FriendCallControls live={live} onEnd={endCall} disableInterrupt={missingPassage||nextPending}/>
+     <FriendCallControls live={live} onEnd={endCall} disableInterrupt={missingPassage||nextPending} showVoiceBalance/>
     </footer>
    </section>
   </div>,document.body);
