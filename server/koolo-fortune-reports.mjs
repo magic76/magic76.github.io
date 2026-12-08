@@ -1,4 +1,4 @@
-import {fortuneBackgroundStart} from "./koolo-fortune-background-config.mjs";
+import {fortuneBackgroundStart,FORTUNE_RECHECK_SEC} from "./koolo-fortune-background-config.mjs";
 import {
  advancePaidBook,queuePaidBook,PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,paidBookProgress,
  paidBookPartsForMode,paidBookPartTitle,isAcceptanceBookSku
@@ -84,10 +84,13 @@ export async function listFortuneReports(context){
   ).bind(auth.userId).all();
   return response({items:(result.results||[]).map(r=>{
    const progress=paidBookProgress(r.content_json),start=fortuneBackgroundStart(context.env);
+   const activity=Math.max(Number(r.updated_at)||0,Number(r.paid_at)||0);
+   const background=Boolean(progress&&start&&activity>=start);
+   const retryAvailable=background&&r.status==="generating"&&!progress.busy&&Math.floor(Date.now()/1000)-activity>=FORTUNE_RECHECK_SEC;
    return {id:String(r.id),mode:String(r.mode),title:String(r.title),status:String(r.status),
     version:String(r.version),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at),
     amountTwd:Number(r.amount_twd)||0,orderNo:safeOrderNo(r.order_id),
-    ...(progress?{progress,...(start&&Math.max(Number(r.updated_at)||0,Number(r.paid_at)||0)>=start?{background:true}:{})}:{})};
+    ...(progress?{progress,...(background?{background:true,retryAvailable}:{})}:{})};
   })});
  }catch{return response({error:"REPORTS_UNAVAILABLE"},503)}
 }
