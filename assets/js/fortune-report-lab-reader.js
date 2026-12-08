@@ -108,7 +108,8 @@ function readerStep(delta){
   var next=readerIndex+delta;
   if(desktop&&delta>0&&readerIndex>0&&readerIndex<count-1)next=readerIndex+2;
   if(desktop&&delta<0&&readerIndex>1&&readerIndex<count-1)next=readerIndex-2;
-  readerGo(next);window.scrollTo(0,0);return;
+  // Page turns are local to the reader; keep the document scroll position.
+  readerGo(next);return;
  }
  readerGo(readerIndex+delta*(readerSpread()?2:1));
 }
@@ -231,7 +232,7 @@ function buildExtendedPage(row,i,total,facts,rows){
     var link=previewEl("button","book-toc-link");
     link.type="button";link.setAttribute("aria-label","前往第 "+(pageIndex+1)+" 頁 "+chapter[1]);
     link.append(previewEl("span","",chapter[1]),previewEl("span","",String(pageIndex+1).padStart(2,"0")));
-    link.addEventListener("click",function(){readerGo(pageIndex);window.scrollTo(0,0)});
+    link.addEventListener("click",function(){readerGo(pageIndex)});
     item.appendChild(link);list.appendChild(item);
    });page.appendChild(list);
   }else{
@@ -290,7 +291,7 @@ function jumpExtendedPage(){
  if(readerFlip&&reportEl.classList.contains("flip-enhanced")){
   if(readerFlip.getState()!=="read"){node("previewPageJump").value=String(readerIndex);return}
   readerFlip.turnToPage(page);syncFlip();
- }else{readerGo(page);window.scrollTo(0,0)}
+ }else{readerGo(page)}
 }
 
 
