@@ -13,7 +13,7 @@ function setup(){
  const reserve=(identity=member,timestamp=time,maxSeconds=300)=>reserveFreeVoice({db,identity,timestamp,maxSeconds});
  const activate=(id,identity=member,timestamp=time+1000)=>activateFreeVoice({db,identity,id,timestamp});
  const settle=(id,reason="closed",identity=member,timestamp=time+81000)=>settleFreeVoice({db,identity,id,reason,timestamp});
- return {sql,balance,reserve,activate,settle};
+ return {sql,db,balance,reserve,activate,settle};
 }
 test("guest 180s and member 300s; early closure retains unused seconds and can start another call",async()=>{
  const f=setup();try{
@@ -89,7 +89,7 @@ test("crashed claimed or active free voice windows recover past deadline + grace
  const f=setup();try{
   // 1) Crashed after claimFreeVoiceRelay (ready=0, reissues=1) releases all seconds past deadline + grace.
   const first=await f.reserve(member,time,120);
-  assert.ok(await claimFreeVoiceRelay({db:{prepare(q){let a=[];return{bind(...v){a=v;return this},async first(){return f.sql.prepare(q).get(...a)||null},execute(){return /^SELECT\b/.test(q)?{results:f.sql.prepare(q).all(...a)}:{meta:{changes:Number(f.sql.prepare(q).run(...a).changes)}}}}},async batch(s){f.sql.exec("BEGIN");try{const r=s.map(x=>x.execute());f.sql.exec("COMMIT");return r}catch(e){f.sql.exec("ROLLBACK");throw e}}},identity:member,id:first.session.id,timestamp:time}));
+  assert.ok(await claimFreeVoiceRelay({db:f.db,identity:member,id:first.session.id,timestamp:time}));
   const afterClaimGrace=first.session.deadlineMs+FREE_VOICE_STALE_GRACE_MS;
   assert.equal((await f.reserve(member,afterClaimGrace-1,120)).status,"insufficient_or_busy");
   const second=await f.reserve(member,afterClaimGrace,120);
@@ -103,5 +103,14 @@ test("crashed claimed or active free voice windows recover past deadline + grace
   const third=await f.reserve(member,afterActiveGrace,180);
   assert.equal(third.status,"reserved");
   assert.equal(third.session.reservedSeconds,180);
+  // 3) Direct recoverExpiredFreeVoice validates inputs, ignores unexpired rows, and settles expired rows once.
+  assert.equal((await recoverExpiredFreeVoice({db:f.db,identity:"guest:spoof",timestamp:time})).status,"invalid");
+  const afterThirdGrace=third.session.deadlineMs+FREE_VOICE_STALE_GRACE_MS;
+  assert.equal((await recoverExpiredFreeVoice({db:f.db,identity:member,timestamp:afterThirdGrace-1})).status,"none");
+  const direct=await recoverExpiredFreeVoice({db:f.db,identity:member,timestamp:afterThirdGrace});
+  assert.equal(direct.status,"settled");
+  assert.equal(direct.session.usedSeconds,0);
+  assert.equal((await recoverExpiredFreeVoice({db:f.db,identity:member,timestamp:afterThirdGrace})).status,"none");
+  assert.equal((await f.balance(member,afterThirdGrace)).availableSeconds,180);
  }finally{f.sql.close()}
 });
