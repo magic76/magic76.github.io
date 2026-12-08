@@ -28,7 +28,7 @@ def atomic_write(path, data):
     finally:
         temp.unlink(missing_ok=True)
 
-def resize(source, target, width, expected_size, reuse=False):
+def resize(source, target, width, expected_size, reuse=False, *, additional_sizes=()):
     height = round(expected_size[1] * width / expected_size[0])
     if reuse and target.is_file():
         try:
@@ -41,10 +41,10 @@ def resize(source, target, width, expected_size, reuse=False):
     from io import BytesIO
     with Image.open(source) as original:
         original.load()
-        if original.format != "WEBP" or original.size != expected_size:
+        if original.format != "WEBP" or original.size not in (expected_size, *additional_sizes):
             raise ValueError(f"Unexpected original format/dimensions: {source}")
         image = ImageOps.exif_transpose(original)
-        if image.size != expected_size:
+        if image.size != original.size:
             raise ValueError(f"Unexpected original orientation: {source}")
         image = image.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
         data = BytesIO()
@@ -78,7 +78,9 @@ for source in sorted((directory / "media").glob("*.webp")):
         continue
     if hashlib.sha256(source.read_bytes()).hexdigest()[:24] != source.stem:
         raise ValueError(f"Published media digest mismatch: {source}")
-    resize(source, thumbs / source.name, 320, (900, 1200), reuse=True)
+    # Published media includes both canonical and earlier 3:4 WebP sizes.
+    resize(source, thumbs / source.name, 320, (900, 1200), reuse=True,
+           additional_sizes=((1086, 1448),))
     hashes.append(source.stem)
 atomic_write(thumbs / "index.json", (json.dumps(hashes, separators=(",", ":")) + "\n").encode())
 print(f"Prepared {len(hashes)} published 320px Shorts variants.")
