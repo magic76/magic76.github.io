@@ -51,7 +51,13 @@ test("streaming transcript fragments do not reset rescue quota, and every termin
  assert.match(source,/if\(!friendReplyRescueSentRef\.current\)scheduleFriendReplyCheck\(\)/);
  assert.match(source,/onOutputTranscript:v=>\{[\s\S]*?cancelFriendReplyTimer\(\)/);
  assert.match(source,/onTurnComplete:turn=>\{[\s\S]*?cancelFriendReplyTimer\(\)/);
- assert.match(source,/onTerminal:info=>\{[^}]*cancelRescue\(\);cancelFriendReplyTimer\(\)/);
+ const terminalStart=source.indexOf("onTerminal:info=>{"),terminalEnd=source.indexOf("sessionRef.current=session;",terminalStart);
+ assert.ok(terminalStart>=0&&terminalEnd>terminalStart);
+ const terminal=source.slice(terminalStart,terminalEnd);
+ const continuationStart=terminal.indexOf("if(continuePaid&&canContinueMeteredVoice("),continuationEnd=terminal.indexOf("\n      attempt.active=false;",continuationStart);
+ assert.ok(continuationStart>=0&&continuationEnd>continuationStart);
+ assert.match(terminal.slice(continuationStart,continuationEnd),/cancelRescue\(\);cancelFriendReplyTimer\(\);cancelUnrecognizedSpeechTimer\(\);setFriendPhase\("idle"\)/);
+ assert.match(terminal.slice(continuationEnd),/cancelRescue\(\);cancelFriendReplyTimer\(\);cancelUnrecognizedSpeechTimer\(\);setFriendPhase\("idle"\)/);
  assert.match(source,/cancelRescue\(\);cancelFriendReplyTimer\(\);[^\n]*setState\("ending"\)/);
  assert.match(source,/const interrupt=useCallback\(\(\)=>\{[\s\S]*?cancelFriendReplyTimer\(\)/);
  assert.match(source,/trackUsageEvent\(chatKind==="teacher"\?"teacher_user_spoke"/);
