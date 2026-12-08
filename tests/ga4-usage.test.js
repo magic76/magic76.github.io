@@ -104,7 +104,7 @@ test("Web product analytics reuses privacy and source allowlists, and React Rout
  assert.match(usage,/ga\.setGa4Enabled\(false\)/);
  assert.match(usage,/ga4Promise\?\?=import\("\.\/ga4"\)/);
  assert.doesNotMatch(usage,/^import.*from["']\.\/ga4["']/m);
- assert.match(usage,/sendGa4PageView\(pathname\)/);
+ assert.match(usage,/const at=Date\.now\(\);\s*withGa4\(ga=>ga\.sendGa4PageView\(pathname,at\)\)/);
  assert.match(app,/useEffect\(\(\)=>\{trackPageView\(pathname\)\},\[pathname\]\)/);
  const privacy=fs.readFileSync(path.join(root,"web-spa/src/pages/PrivacyPage.tsx"),"utf8");
  assert.doesNotMatch(settings,/Anonymous product usage|匿名產品使用統計|setUsageDisabled/);
@@ -219,4 +219,14 @@ test("AI acquisition enum accompanies eligible initial and subsequent events wit
  assert.equal(events.length,2);
  for(const x of events)assert.equal(x[2].crew_ai_source,"chatgpt");
  assert.doesNotMatch(JSON.stringify(events),/private-id|never-send/);
+});
+
+test("GA4 queued views use navigation timestamps rather than flush time",()=>{
+ const ga=harness();ga.setGa4Enabled(true);
+ ga.sendGa4PageView("/learn",10000);
+ ga.sendGa4PageView("/learn",10100);
+ ga.sendGa4PageView("/learn",12000);
+ ga.sendGa4PageView("/teacher/live",12100);
+ const views=ga.window.dataLayer.filter(row=>row[0]==="event"&&row[1]==="page_view");
+ assert.deepEqual(views.map(row=>row[2].page_path),["/learn","/learn","/teacher/live"]);
 });
