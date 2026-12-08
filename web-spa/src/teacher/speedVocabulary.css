@@ -1,0 +1,6 @@
+.crew-speed-vocabulary .btn,.crew-speed-vocabulary .quiz-choice{min-height:44px}
+.crew-speed-stats{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums}
+.crew-speed-stats strong{font-size:24px}
+.crew-speed-vocabulary .quiz-word{text-align:center;overflow-wrap:anywhere}
+.crew-speed-missed{text-align:start;overflow-wrap:anywhere;padding-inline-start:24px}
+.crew-speed-vocabulary .progress-fill{transition:none}
