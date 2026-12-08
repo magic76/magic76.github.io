@@ -2,6 +2,7 @@ import "./fortuneBaZiFree.css";
 import {useTranslation} from "react-i18next";
 import {buildBaziWebsiteReading} from "./baziWebsiteReading";
 import {BaziReadingTopicContent} from "./BaziReadingTopicContent";
+import {TraditionalNatalChart} from "./TraditionalNatalChart";
 
 const ELEMENTS=["木","火","土","金","水"] as const;
 const MEANING:Record<string,[string,string]>={
@@ -25,7 +26,7 @@ export function FortuneBaZiFreeSummary({result,identityEntry}:{result:any;identi
  const least=[...values].sort((a,b)=>a.count-b.count)[0];
  return <section className="fortune-bazi-free" id="fortune-reading-report" tabIndex={-1} aria-label={t("reading.reportTitle")}>
   <header><h3>{t("reading.reportTitle")}</h3></header>
-  <div className="fortune-bazi-pillars" aria-label={words("四柱","Four pillars")}>{[result?.yearPillar,result?.monthPillar,result?.dayPillar,result?.timePillar].map((value:string,i:number)=><div key={i}><small>{[words("年","Year"),words("月","Month"),words("日","Day"),words("時","Hour")][i]}</small><strong>{value||"—"}</strong></div>)}</div>
+  <TraditionalNatalChart mode="bazi" facts={result} locale={locale}/>
   <section className="fortune-bazi-elements" aria-label={words("五行分布","Five-element distribution")}>
    <h4>{words("你的五行分布","Your five-element distribution")}</h4>
    <p>{words("依四柱天干與地支表面五行計數；不含藏干、季節權重，也不等於喜用神。","Counts visible stems and branches only; excludes hidden stems and seasonal weighting. Not a favorable-element assessment.")}</p>
