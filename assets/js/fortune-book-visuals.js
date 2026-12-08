@@ -91,35 +91,72 @@ export function monthProgress(doc,month){
  }
  return strip;
 }
+// Compact tables are based on saved facts, not inferred scores or today's date.
+function factOverview(doc,title,headers,rows,note){
+ if(!rows.length)return null;
+ const panel=element(doc,"figure","book-visual");
+ panel.appendChild(element(doc,"figcaption","book-visual-title",title));
+ const table=element(doc,"table","book-planet-table"),head=element(doc,"thead",""),header=element(doc,"tr","");
+ headers.forEach(label=>{const th=element(doc,"th","",label);th.setAttribute("scope","col");header.appendChild(th)});
+ head.appendChild(header);table.appendChild(head);
+ const body=element(doc,"tbody","");
+ rows.forEach(values=>{const row=element(doc,"tr","");values.forEach(value=>row.appendChild(element(doc,"td","",value)));body.appendChild(row)});
+ table.appendChild(body);panel.appendChild(table);
+ if(note)panel.appendChild(element(doc,"p","book-visual-note",note));
+ return panel;
+}
+export function bookChapterOverview(doc,mode,title,facts){
+ if(!facts)return null;
+ if(mode==="bazi"&&title==="當前十年大運"&&Array.isArray(facts.annual)){
+  const rows=facts.annual.filter(v=>Number.isInteger(v?.year)&&typeof v.ganZhi==="string").map(v=>[v.year,v.ganZhi,v.stemTenGod||"未提供"]);
+  return factOverview(doc,"命書年度總覽",["年份","干支","十神"],rows,"依本份命書已保存的流年資料；不代表事件或吉凶。");
+ }
+ if(mode==="tarot"&&title==="人生階段"&&Array.isArray(facts.pinnacles)&&Array.isArray(facts.pinnacleTiming)){
+  const rows=facts.pinnacles.flatMap((v,i)=>Number.isInteger(v)&&typeof facts.pinnacleTiming[i]==="string"?[[i+1,facts.pinnacleTiming[i],v]]:[]);
+  return factOverview(doc,"人生階段時間軸",["階段","年齡區間","高峰數"],rows,"年齡區間為靈數解讀的象徵框架。");
+ }
+ if(mode==="tarot"&&title==="個人流年"&&Number.isInteger(facts.personalYearCalendarYear)&&Number.isInteger(facts.personalYear)&&facts.personalYear>=1&&facts.personalYear<=9){
+  const months=Array.from({length:12},(_,i)=>(i+1)+"月 · "+((facts.personalYear+i)%9+1));
+  const rows=Array.from({length:4},(_,i)=>months.slice(i*3,i*3+3));
+  return factOverview(doc,facts.personalYearCalendarYear+" 年流月一覽",["月份／數字","月份／數字","月份／數字"],rows,"依本份命書的個人流年數計算；數字不代表運勢評分。");
+ }
+ if(mode==="vedic"&&title==="後續大運與轉換"&&Array.isArray(facts.importantPeriods)){
+  const rows=facts.importantPeriods.filter(p=>typeof p?.lord==="string"&&typeof p.startDate==="string"&&typeof p.endDate==="string").map(p=>[localizeVedic(p.lord),p.startDate,p.endDate]);
+  return factOverview(doc,"後續大運時間軸",["主題行星","起始日期","結束日期"],rows,"依已保存的大運區間，不推算缺少的流月或行運。");
+ }
+ return null;
+}
 export function chapterVisuals(doc,{mode,index,title,body,facts,lead="",group=""}){
  const root=element(doc,"div","book-chapter-visuals");
- if(mode!=="tarot"&&mode!=="vedic")return root;
+ if(!["bazi","tarot","vedic"].includes(mode))return root;
  const month=mode==="tarot"?Number(/^([0-9]+) 月流月解析/.exec(title)?.[1]||0):0;
  const house=mode==="vedic"?Number(/^第([0-9]+)宮/.exec(title)?.[1]||0):0;
  const banner=element(doc,"div","book-chapter-banner");
+ banner.setAttribute("aria-label","本章重點");
  let mark=mode==="tarot"?(month&&facts?.personalYear?String((facts.personalYear+month-1)%9+1):String(index===0?facts?.personalityCardNumber??"◇":facts?.lifePathNumber??"◇")):house?String(house):"✦";
  banner.appendChild(element(doc,"strong","book-chapter-mark",mark));
  const detail=element(doc,"div","book-chapter-detail"),chips=element(doc,"div","book-chapter-chips");
  const topic=title.replace(/^第\d+宮：/,"").replace(/^\d+ 月/,"").trim();
- const keywords=[group|| (mode==="tarot"?"生命靈數":"印度星盤"),topic];
+ const keywords=[group||(mode==="tarot"?"生命靈數":mode==="vedic"?"印度星盤":"八字"),topic];
  if(mode==="tarot"&&facts?.lifePathNumber)keywords.push("生命道路 "+facts.lifePathNumber);
  if(mode==="vedic"&&house){const h=facts?.houses?.find(h=>h.house===house);if(h?.sign)keywords.push(localizeVedic(h.sign))}
  [...new Set(keywords)].slice(0,3).forEach(k=>chips.appendChild(element(doc,"span","",k)));
  detail.appendChild(chips);
  const first=String(body??"").trim().split(/[。！？\n]/)[0];
- if(first)detail.appendChild(element(doc,"p","book-chapter-keypoint",first+"。"));
+ if(first)detail.appendChild(element(doc,"p","book-chapter-keypoint",first.length>64?first.slice(0,64)+"…":first+"。"));
  else if(lead)detail.appendChild(element(doc,"p","book-chapter-keypoint",lead));
  banner.appendChild(detail);root.appendChild(banner);
  if(month>=1&&month<=12)root.appendChild(monthProgress(doc,month));
  if(mode==="tarot"&&title==="生活面向象徵牌陣"){const spread=tarotSpread(doc,facts);if(spread)root.appendChild(spread)}
  if(mode==="vedic"&&title==="行星與宮位"){const chart=vedicPlanetChart(doc,facts);if(chart)root.appendChild(chart)}
  if(house>=1&&house<=12&&Array.isArray(facts?.planets))root.appendChild(houseWheel(doc,facts.planets,house));
+ const overview=bookChapterOverview(doc,mode,title,facts);if(overview)root.appendChild(overview);
  return root;
 }
 export function demoBookFacts(mode){
  // Values come from the existing hand-authored fictional sample chapters.
  // Retrograde status is not specified in that sample, so leave it unknown.
- if(mode==="tarot")return {lifePathNumber:7,personalityCardNumber:7,personalityCardName:"戰車",soulCardNumber:2,soulCardName:"女祭司",personalYear:5,personalYearCardName:"教皇"};
+ if(mode==="tarot")return {lifePathNumber:7,personalityCardNumber:7,personalityCardName:"戰車",soulCardNumber:2,soulCardName:"女祭司",personalYear:5,personalYearCardName:"教皇",personalYearCalendarYear:2026};
  if(mode!=="vedic")return null;
  const names=["Mars","Jupiter","Rahu","Moon","Sun","Mercury","Venus",null,"Ketu","Saturn",null,null];
  const houses=Object.keys(signs).map((sign,i)=>({house:i+1,sign:sign+" "+signs[sign],planets:names[i]?[names[i]]:[]}));
