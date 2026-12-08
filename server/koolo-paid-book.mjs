@@ -1,4 +1,4 @@
-import {fortuneBackgroundStart,retryableGenerationError} from "./koolo-fortune-background-config.mjs";
+import {fortuneBackgroundStart,retryableGenerationError,requestFortuneDispatch,FORTUNE_RECHECK_SEC,FORTUNE_RECLAIM_SEC} from "./koolo-fortune-background-config.mjs";
 // Paid book delivery uses the same chapter model, batch and quality gates as the lab.
 // Owner-scoped orders, paid key, immutable rows and per-chapter CAS remain unchanged.
 import {
@@ -108,10 +108,19 @@ export async function queuePaidBook({db,userId,reportId,env}){
   if(!["generating","failed"].includes(row.status))return {status:"not_found"};
   const p=readProgress(row.content_json);
   if(!p||p.mode!==row.mode||p.version!==row.version||paidBookModeForSku(row.product_id)!==p.mode)return {status:"unavailable"};
-  if(row.status==="failed"||Math.max(Number(row.updated_at)||0,Number(row.paid_at)||0)<start){
-   const changed=await db.prepare("UPDATE koolo_fortune_reports SET status='generating',updated_at=?,content_json=json_remove(content_json,'$.backgroundRun') WHERE id=? AND user_id=? AND status IN ('generating','failed') AND content_json=? AND "+scope)
-    .bind(nowSec(),reportId,userId,row.content_json,...PAID_BOOK_SKUS).run();
+  const now=nowSec(),activity=Math.max(Number(row.updated_at)||0,Number(row.paid_at)||0);
+  if(Number(p.lease?.until)>Date.now())return {...outcome("busy",p),background:true};
+  const failed=row.status==="failed",legacy=activity<start;
+  const staleClaim=Boolean(p.backgroundRun)&&now-activity>=FORTUNE_RECLAIM_SEC;
+  const waiting=!p.backgroundRun&&now-activity>=FORTUNE_RECHECK_SEC;
+  if(!failed&&!legacy&&!staleClaim&&p.backgroundRun)return {...outcome("busy",p),background:true};
+  if(failed||legacy||staleClaim||waiting){
+   // Refresh only an eligible row; the status, timestamp and content CAS prevents repeated
+   // clicks from consuming additional dispatch slots and fences an obsolete run.
+   const changed=await db.prepare("UPDATE koolo_fortune_reports SET status='generating',updated_at=?,content_json=json_remove(content_json,'$.backgroundRun') WHERE id=? AND user_id=? AND status=? AND updated_at=? AND content_json=? AND "+scope)
+    .bind(now,reportId,userId,row.status,row.updated_at,row.content_json,...PAID_BOOK_SKUS).run();
    if(changed.meta?.changes!==1)return {status:"busy",background:true};
+   await requestFortuneDispatch(env);
   }
   return {...outcome("generating",p),background:true};
  }catch{return {status:"unavailable"}}
