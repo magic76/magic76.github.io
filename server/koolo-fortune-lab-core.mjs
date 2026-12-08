@@ -284,6 +284,20 @@ export function validatePaidModeChapters(mode,chapters,facts){
  return parts.every(p=>!paidModePageIssue(facts,p,chapters[p]))&&
   new Set(parts.map(p=>chapters[p].trim())).size===parts.length;
 }
+// A shared editorial contract for new chapters; keep the saved report format unchanged.
+const BOOK_EDITORIAL_GUIDANCE=[
+ "先指出本章專屬、可核對的命盤依據，再用白話解釋它如何形成一項可能的傾向；不要只列術語或套用任何人都適用的形容。",
+ "選一個與本章相關的日常情境，說明這項傾向的優勢與可能的代價；情境只能作為假設示例，不可描述成讀者已發生的經歷。",
+ "適合行動的章節，收尾提供一項低成本、可自行選擇的具體做法，包含適用情境和下一步；不要求讀者完成作業，也不保證成效。",
+ "每頁聚焦自己的主題，不重複其他頁的命盤總論、泛用鼓勵、固定開場或結語；避免同義反覆與填充字數。"
+].join("\n");
+// Compare new text against accepted checkpoints without rewriting old content.
+// Ignore only presentation differences, not dates, numbers or substantive words.
+export function isRepeatedBookChapter(text,completed){
+ const canonical=value=>typeof value==="string"?value.normalize("NFKC").replace(/[\p{P}\p{Z}\s]/gu,""):"";
+ const candidate=canonical(text);
+ return Boolean(candidate)&&Object.values(completed||{}).some(value=>canonical(value)===candidate);
+}
 function paidModePagePrompt(f,part){
  const page=MODE_PAGES[f.mode]?.find(x=>x[0]===part);
  if(!page)throw Error("INVALID_PART");
@@ -296,6 +310,7 @@ function paidModePagePrompt(f,part){
   ...(paidModePageAnchors(f,part).length?["正文至少逐字包含以下一項本章命盤線索："+paidModePageAnchors(f,part).join("、")+"。"]:[]),
   "月運如缺少實際行運資料，只可提供依命盤背景制定的月份行動安排，不得假造日期、行星或吉凶。塔羅牌陣只使用已知對應牌，不聲稱抽牌。補救建議只可為自願、低成本生活習慣，不承諾改運或療效。",
   ...(f.mode==="vedic"?["主運或次運的負起始年齡表示週期在出生前已開始，僅解讀出生後的剩餘週期，不描述出生前的個人經歷，也不改寫實際起訖日期。"]:[]),
+  BOOK_EDITORIAL_GUIDANCE,
   "本章以 190 至 220 個字元為目標（包含空白、標點、英文與數字），驗收範圍 150 至 280 字元。必須引用至少一項下方明確的命盤線索，名稱或數字需與資料一致。",
   "只談象徵傾向，不捏造出生資訊、職業、健康、婚姻、收入或已發生經歷；不保證未來，不提供醫療、投資或法律建議。不要問句、問號、反思題或說教；行動章節以具體、可選擇的建議呈現。",
   "命盤摘要（只含衍生資料，不含姓名、生日、地點或出生時間）："+JSON.stringify(f)
@@ -333,6 +348,7 @@ export function book28PagePrompt(f,part){
  "為 Koolo 撰寫繁體中文個人一生命書，直接以「你」描述個人傾向。只寫本頁正文，不要標題、JSON、Markdown、問句或作業。日常白話，具體且有辨識度。",
  "本次僅撰寫："+part+"。"+title+"；"+direction+"。本頁 190–220 個字元（包含標點、空白及數字），驗收範圍 150–280 字元。請以完整陳述句收尾，不要加標題或反思題。",
  "只依提供的命盤摘要推論象徵傾向；不捏造職業、婚姻、健康、收入、經歷或未來事件，不提供投資或醫療建議，不保證結果。不要重複其他頁主題。",
+ BOOK_EDITORIAL_GUIDANCE,
  annual?"指定年度："+JSON.stringify(annual)+"。正文必須明列 "+annual.year+" 年，只談此年。":"",
  "命盤摘要："+JSON.stringify(annual?{...f,annual:[annual]}:f)
  ].join("\n");
@@ -572,7 +588,7 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
    const text=typeof chapter==="string"?chapter.trim().replace(/\r\n/g,"\n"):"";
    if(book28){
     const issue=book28PageIssue(part,typeof chapter==="string"?text:chapter,f)||
-     (canRepair&&Object.values(repairCompletedChapters).some(v=>typeof v==="string"&&v.trim()===text)?"repetition":"");
+     (canRepair&&isRepeatedBookChapter(text,repairCompletedChapters)?"repetition":"");
     if(issue){
      // Fixed reason codes only: never log rejected text, chart facts or credentials.
      console.warn("[fortune-lab] chapter quality rejected",JSON.stringify({part,model:candidate,reason:issue,repaired:Boolean(repairHint)}));
@@ -584,7 +600,7 @@ export async function generateLabPart(f,part,{key,model,fetcher=fetch,timeoutMs,
     }
    }else if(paidMode){
     const issue=paidModePageIssue(f,part,text)||
-     (canRepair&&Object.values(repairCompletedChapters).some(v=>typeof v==="string"&&v.trim()===text)?"repetition":"");
+     (canRepair&&isRepeatedBookChapter(text,repairCompletedChapters)?"repetition":"");
     if(issue){
      console.warn("[fortune-lab] paid book chapter quality rejected",JSON.stringify({mode:f.mode,part,model:candidate,reason:issue,repaired:Boolean(repairHint)}));
      if(canRepair&&!repairHint&&limit-(Date.now()-started)>=2000){
