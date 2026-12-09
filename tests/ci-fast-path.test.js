@@ -61,3 +61,8 @@ test('ordinary PR CI has no historical branch-name gates or remote Android depen
   assert.match(y,/Validate Cloudflare deployment when relevant[\s\S]*?steps\.route\.outputs\.cloudflare == 'true'[\s\S]*?npm run build:cloudflare[\s\S]*?npm run test:cloudflare/);
   assert.match(y,/git diff --name-only --no-renames "\$base" HEAD/);
 });
+
+test('daily Cloudflare bundle check targets the freshly built dist output',()=>{
+  const y=fs.readFileSync('.github/workflows/koolo-full-regression.yml','utf8');
+  assert.match(y,/      - name: Cloudflare build and contract checks\n        run: \|\n          npm run build:cloudflare\n          npm run test:cloudflare\n          npm run check:bundle -- dist(?:\n|$)/);
+});
