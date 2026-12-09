@@ -97,6 +97,7 @@ export function useLiveSession(config:Config){
  const assessmentMemberId=useSyncExternalStore(subscribeAssessmentMember,getAssessmentMemberId,()=>null);
  const teacherScope=config.pageKey==="teacher"||config.pageKey==="teacher-board"||Boolean(config.trackSpeakingLevel);
  useEffect(()=>{if(teacherScope)void fetchAccountSession().catch(()=>{})},[teacherScope,assessmentMemberId]);
+ const renderedAssessmentOwner=useRef(assessmentMemberId);renderedAssessmentOwner.current=assessmentMemberId;
  const configRef=useRef(config);configRef.current=config;
  const sessionRef=useRef<LiveSession|null>(null),turnsRef=useRef<LiveTurn[]>([]),savedRef=useRef(false);
  const attemptRef=useRef<LiveAttempt|null>(null),mountedRef=useRef(true);
@@ -241,6 +242,7 @@ export function useLiveSession(config:Config){
   if(!mountedRef.current||attemptRef.current?.active||sessionRef.current)return;
   setPassageRequest("idle");
   if(!geminiKey()&&!grant){trackUsageEvent("gemini_key_missing");setErrorKind("key");setState("error");setStatus("尚未設定 Gemini API key。");return}
+  const promptOwner=renderedAssessmentOwner.current;
   const captionScope=configRef.current.recoveryCaptionScope;
   const previous=attemptRef.current;
   const keepCaptions=Boolean(continuation||captionScope&&previous?.captionScope===captionScope&&(previous.failed||continueCaptions));
@@ -302,8 +304,15 @@ export function useLiveSession(config:Config){
   try{
    if(!continuation)memoryConfig.onSessionStart?.();
    const runtimeAt=clock();
+   // Quota refresh invalidates the account cache even for a signed-in learner.
+   // Resolve only the assessment owner, independently of voice authorization.
+   const ownerRequest=memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher-board"||memoryConfig.trackSpeakingLevel?fetchAccountSession().then(()=>getAssessmentMemberId()).catch(()=>null):null;
    await ensureLive();
    if(!isActive())return;
+   if(ownerRequest){const owner=await ownerRequest;if(!isActive())return;
+    if(promptOwner&&owner!==promptOwner||continuation&&attempt.assessmentMemberId&&owner!==attempt.assessmentMemberId)throw Error("Session invalidated");
+    if(!continuation)attempt.assessmentMemberId=owner;
+   }
    timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
    setReadingPhase("ready");guestModeRef.current=Boolean(grant);guestMeteredRef.current=isMeteredVoiceToken(grant?.token);guestPaidRef.current=grant?.source==="paid";setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
@@ -414,6 +423,7 @@ export function useLiveSession(config:Config){
     :configRef.current.pageKey.startsWith("friend-")&&!configRef.current.pageKey.startsWith("friend-game-")?"friend"
     :configRef.current.pageKey.startsWith("timeline-")?"timeline":null;
    let learnerSpoke=false,aiReplied=false,voiceUsageReported=false;
+   if(attempt.assessmentMemberId&&getAssessmentMemberId()!==attempt.assessmentMemberId)throw Error("Session invalidated");
    const sessionContext=configRef.current.resolveSessionContext?.()||configRef.current;
    const session=new window.CrewLive.Session({
     onVoiceExchange:()=>{if(isActive()&&!voiceUsageReported&&!memoryConfig.pageKey.startsWith("timeline-")){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange")}},
