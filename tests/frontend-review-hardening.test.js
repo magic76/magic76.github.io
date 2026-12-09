@@ -152,6 +152,7 @@ test("useLiveSession only runs its 500ms ticker while a session is active",async
    slots[i]={fn,deps};return fn;
   },
   useMemo(fn){return fn()},
+  useSyncExternalStore(_subscribe,getSnapshot){return getSnapshot()},
   useEffect(fn,deps){
    const i=effectIndex++,prev=effects[i];
    const changed=!prev||!deps||!prev.deps||deps.length!==prev.deps.length||deps.some((v,k)=>!Object.is(v,prev.deps[k]));
@@ -184,6 +185,7 @@ test("useLiveSession only runs its 500ms ticker while a session is active",async
   "../store/teacherStore":{useTeacherStore:{getState:()=>({})}},
   "../analytics/usage":{trackUsageEvent:()=>{}},
   "../teacher/studentMemory":{getPersonalMemoryEpoch:()=>0,reportMemoryContext:()=>[],ingestStudentReport:()=>{},personalMemoryEnabled:()=>false},
+  "../lib/accountSession":{fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{}},
   "../teacher/speakingLevelMemory":{effectiveSpeakingLevel:()=>"beginner"},
   "./promptInspection":{promptSetupObserver:()=>undefined},
   "./adminLiveModel":{resolveAdminLiveModel:async()=>null},
