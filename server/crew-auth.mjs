@@ -1,6 +1,7 @@
 import {freeVoiceRolloutBalance} from "./free-voice-meter.mjs";
 /** Minimal server-side OAuth for Cloudflare Pages. Provider tokens are never stored. */
 const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",OAUTH="__Host-crew_oauth",SESSION="__Host-crew_session";
+const LINK="__Host-crew_link";
 const TTL=30*86400,PROVIDERS=["google","github"],COOKIE="Path=/; Secure; HttpOnly; SameSite=Lax";
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const go=(url,cookie)=>{const h=new Headers({"Location":url,"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Frame-Options":"DENY"});if(cookie)h.append("Set-Cookie",cookie);return new Response(null,{status:302,headers:h})};
@@ -59,16 +60,26 @@ export async function health({request,env}){
  }
  return json(result,allReady?200:503);
 }
-export async function start({request,env},provider){
+export async function start({request,env},provider,linkSession=null){
  if(!validHost(request))return json({error:"Not found"},404);
  const origin=requestOrigin(request);
  const c=PROVIDERS.includes(provider)?creds(env,provider):null;
  if(!c||!env?.CREW_AUTH_DB)return fail("unavailable",origin);
  const state=random(),verifier=random(),challenge=b64(await digest(verifier));
  const q=new URLSearchParams({client_id:c.id,redirect_uri:callback(provider,origin),state,response_type:"code",code_challenge:challenge,code_challenge_method:"S256"});
- if(provider==="google")q.set("scope","openid email profile");
+ if(provider==="google"){q.set("scope","openid email profile");if(linkSession)q.set("prompt","select_account");}
+ if(linkSession){
+  try{
+   const db=env.CREW_AUTH_DB,now=Math.floor(Date.now()/1000);
+   await db.batch([
+    db.prepare("DELETE FROM koolo_account_link_requests WHERE status<>'confirmed' AND expires_at<=?").bind(now),
+    db.prepare("UPDATE koolo_account_link_requests SET status='cancelled' WHERE source_session_hash=? AND status IN ('pending','verified')").bind(linkSession.tokenHash),
+    db.prepare("INSERT INTO koolo_account_link_requests(id,source_user_id,source_session_hash,provider,created_at,expires_at,status) VALUES(?,?,?,?,?,?,'pending')").bind(await hash(state),linkSession.user_id,linkSession.tokenHash,provider,now,now+600)
+   ]);
+  }catch{return go(origin+"/account?link=unavailable")}
+ }
  const url=provider==="google"?"https://accounts.google.com/o/oauth2/v2/auth":"https://github.com/login/oauth/authorize";
- return go(url+"?"+q,set(OAUTH,state+"."+verifier+"."+provider,600));
+ return go(url+"?"+q,set(OAUTH,state+"."+verifier+"."+provider+(linkSession?".link":""),600));
 }
 async function exchange(provider,c,code,verifier,origin=ORIGIN){
  const q=new URLSearchParams({client_id:c.id,client_secret:c.secret,code,redirect_uri:callback(provider,origin),code_verifier:verifier});
@@ -124,7 +135,8 @@ export async function callbackHandler({request,env},provider){
   return new Response(null,{status:302,headers:h});
  };
  const args=new URL(request.url).searchParams,parts=read(request,OAUTH).split("."),code=args.get("code"),state=args.get("state");
- if(parts.length!==3||parts[2]!==provider||!PROVIDERS.includes(provider)||!equal(parts[0],state)||
+ const linking=parts.length===4&&parts[3]==="link";
+ if((parts.length!==3&&!linking)||parts[2]!==provider||!PROVIDERS.includes(provider)||!equal(parts[0],state)||
     !/^[A-Za-z0-9_-]{43}$/.test(parts[1]||"")||!code||code.length>2048)
   return args.has("error")?bounce("cancelled"):failStage(bounce,provider,"state");
  const c=creds(env,provider);
@@ -137,6 +149,16 @@ export async function callbackHandler({request,env},provider){
   const info=await profile(provider,exchangeResult.token);
   if(!info)return failStage(bounce,provider,stage);
   stage="account";
+  if(linking){
+   const db=env.CREW_AUTH_DB,session=await linkOwner(request,db),id=await hash(state),now=Math.floor(Date.now()/1000);
+   if(!session)return bounce("failed","state");
+   const target=await db.prepare("SELECT user_id FROM crew_auth_identities WHERE provider=? AND provider_id=?").bind(provider,info.id).first();
+   const result=await db.prepare("UPDATE koolo_account_link_requests SET target_provider_id=?,target_user_id=?,target_name=?,status='verified' WHERE id=? AND source_user_id=? AND source_session_hash=? AND provider=? AND status='pending' AND expires_at>?")
+    .bind(info.id,target?.user_id??null,info.name,id,session.user_id,session.tokenHash,provider,now).run();
+   if(result.meta?.changes!==1)return bounce("failed","state");
+   h.set("Location",origin+"/account?link=review");h.append("Set-Cookie",set(LINK,state,600));
+   return new Response(null,{status:302,headers:h});
+  }
   const uid=await account(env.CREW_AUTH_DB,provider,info);
   if(provider==="google"&&info.verifiedEmail){
    // Only Google-verified email is eligible for admin access; never trust a client claim.
@@ -149,6 +171,9 @@ export async function callbackHandler({request,env},provider){
   const session=random(),now=Math.floor(Date.now()/1000);
   await env.CREW_AUTH_DB.prepare("INSERT INTO crew_auth_sessions(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)")
    .bind(await hash(session),uid,now,now+TTL).run();
+  // Additive migration: legacy single-provider sign-in remains available.
+  // Linked administrator authorization requires an actual Google session marker.
+  try{await env.CREW_AUTH_DB.prepare("INSERT INTO crew_auth_session_providers(token_hash,provider) VALUES(?,?)").bind(await hash(session),provider).run()}catch{/* Fail closed for linked admin, not ordinary sign-in. */}
   h.set("Location",origin+"/account");h.append("Set-Cookie",set(SESSION,session,TTL));
   return new Response(null,{status:302,headers:h});
  }catch{return failStage(bounce,provider,stage)}
@@ -162,7 +187,10 @@ export async function sessionInfo({request,env}){
   try{
    const row=await env.CREW_AUTH_DB.prepare("SELECT u.id AS id,u.display_name AS name,i.provider AS provider FROM crew_auth_sessions s JOIN crew_auth_users u ON u.id=s.user_id JOIN crew_auth_identities i ON i.user_id=u.id WHERE s.token_hash=? AND s.expires_at>? ORDER BY i.created_at ASC LIMIT 1")
     .bind(await hash(token),Math.floor(Date.now()/1000)).first();
-   if(row&&typeof row.id==="string"&&typeof row.name==="string")user={id:row.id,name:row.name,provider:row.provider};
+   if(row&&typeof row.id==="string"&&typeof row.name==="string"){
+    user={id:row.id,name:row.name,provider:row.provider};
+    try{const marker=await env.CREW_AUTH_DB.prepare("SELECT provider FROM crew_auth_session_providers WHERE token_hash=?").bind(await hash(token)).first();if(PROVIDERS.includes(marker?.provider))user.provider=marker.provider}catch{/* pre-migration session */}
+   }
   }catch{return json({enabled:false,providers:{google:false,github:false},user:null},503)}
  }
  let textTrial=null;
@@ -191,5 +219,54 @@ export async function logout({request,env}){
   try{await env.CREW_AUTH_DB.prepare("DELETE FROM crew_auth_sessions WHERE token_hash=?").bind(await hash(token)).run()}
   catch{return json({error:"Sign-out failed"},503)}
  }
- const r=json({ok:true});r.headers.append("Set-Cookie",set(SESSION,"",0));return r;
+ const r=json({ok:true});r.headers.append("Set-Cookie",set(SESSION,"",0));r.headers.append("Set-Cookie",set(LINK,"",0));return r;
+}
+
+async function linkOwner(request,db){
+ const raw=read(request,SESSION);
+ if(!db||!/^[A-Za-z0-9_-]{43}$/.test(raw))return null;
+ const tokenHash=await hash(raw);
+ const owner=await db.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,Math.floor(Date.now()/1000)).first();
+ return typeof owner?.user_id==="string"?{user_id:owner.user_id,tokenHash}:null;
+}
+const linkOrigin=request=>validHost(request)&&request.headers.get("Origin")===requestOrigin(request)&&request.headers.get("Sec-Fetch-Site")!=="cross-site";
+const linkBack=(request,status,clear=false)=>go(requestOrigin(request)+"/account?link="+status,clear?set(LINK,"",0):undefined);
+export async function linkInfo({request,env}){
+ if(!validHost(request))return json({error:"Not found"},404);
+ try{
+  const db=env.CREW_AUTH_DB,owner=await linkOwner(request,db);
+  if(!owner)return json({error:"Sign-in required"},401);
+  // Check migration availability even before a pending flow exists.
+  const challenge=read(request,LINK),id=/^[A-Za-z0-9_-]{43}$/.test(challenge)?await hash(challenge):"";
+  const pending=await db.prepare("SELECT provider,target_name,target_user_id FROM koolo_account_link_requests WHERE id=? AND source_user_id=? AND source_session_hash=? AND status='verified' AND expires_at>?").bind(id,owner.user_id,owner.tokenHash,Math.floor(Date.now()/1000)).first();
+  const rows=await db.prepare("SELECT provider FROM crew_auth_identities WHERE user_id=? ORDER BY provider").bind(owner.user_id).all();
+  return json({providers:rows.results.map(row=>row.provider),pending:pending?{provider:pending.provider,name:pending.target_name,merge:Boolean(pending.target_user_id)}:null});
+ }catch{return json({error:"Linking unavailable"},503)}
+}
+export async function linkStart({request,env}){
+ if(!linkOrigin(request))return json({error:"Origin rejected"},403);
+ try{
+  const form=await request.formData(),provider=form.get("provider");
+  if(!PROVIDERS.includes(provider))return json({error:"Invalid provider"},400);
+  const db=env.CREW_AUTH_DB,owner=await linkOwner(request,db);
+  if(!owner)return json({error:"Sign-in required"},401);
+  const existing=await db.prepare("SELECT provider FROM crew_auth_identities WHERE user_id=? AND provider=?").bind(owner.user_id,provider).first();
+  if(existing)return linkBack(request,"already");
+  return start({request,env},provider,owner);
+ }catch{return linkBack(request,"unavailable")}
+}
+export async function linkConfirm({request,env}){
+ if(!linkOrigin(request))return json({error:"Origin rejected"},403);
+ try{
+  const db=env.CREW_AUTH_DB,owner=await linkOwner(request,db),challenge=read(request,LINK);
+  if(!owner||!/^[A-Za-z0-9_-]{43}$/.test(challenge))return linkBack(request,"expired",true);
+  const form=await request.formData(),action=form.get("action");
+  if(action!=="confirm"&&action!=="cancel")return json({error:"Invalid action"},400);
+  const result=await db.prepare("UPDATE koolo_account_link_requests SET status=? WHERE id=? AND source_user_id=? AND source_session_hash=? AND status='verified' AND expires_at>?")
+   .bind(action==="confirm"?"merging":"cancelled",await hash(challenge),owner.user_id,owner.tokenHash,Math.floor(Date.now()/1000)).run();
+  return linkBack(request,result.meta?.changes===1?(action==="confirm"?"done":"cancelled"):"expired",true);
+ }catch(error){
+  // The trigger aborts the entire transaction; never expose SQL/provider details.
+  return linkBack(request,String(error?.message||"").includes("link_busy")?"busy":"failed");
+ }
 }

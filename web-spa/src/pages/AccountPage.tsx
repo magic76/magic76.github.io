@@ -5,6 +5,7 @@ import{useLocation,useSearchParams}from"react-router-dom";
 import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
+import{AccountLinkPanel}from"./AccountLinkPanel";
 export function AccountPage(){
  const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
@@ -50,6 +51,6 @@ export function AccountPage(){
  const aiPanel=<div className="crew-account-ai"><GeminiConnectionPanel section="key"/></div>;
  return <div className="crew-account-page">
   <section className="hero"><h1>{geminiFirst?t("auth.byokTitle"):t("auth.title")}</h1></section>
-  {geminiFirst?aiPanel:signInPanel}
+  {geminiFirst?aiPanel:<>{signInPanel}{state?.user&&<AccountLinkPanel key={state.user.id} available={state.providers}/>}</>}
  </div>;
 }

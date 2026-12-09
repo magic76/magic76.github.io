@@ -18,3 +18,5 @@
 .crew-account-settings-links a{display:flex;align-items:center;padding:13px 15px;border:1px solid var(--line,#e2e6ed);border-radius:12px;color:var(--text,#253044);text-decoration:none;font-size:14px}
 .crew-account-settings-links a:hover,.crew-account-settings-links a:focus-visible{border-color:var(--accent,#725bc4)}
 @media(max-width:500px){.crew-account-settings-links{grid-template-columns:1fr}}
+
+.crew-account-link-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border,#d8dde5)}.crew-account-link-row form{margin:0}.crew-account-link-row .btn{min-height:44px}.crew-account-link-review p{overflow-wrap:anywhere}
