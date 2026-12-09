@@ -262,7 +262,7 @@ test("public checkout flag, authenticated ownership, exact SKU and confirmation 
  }finally{f.sql.close()}
 });
 
-test("duplicate pending paid book returns conflict (not FK unavailable) and abandoned pending orders auto-cancel after TTL",async()=>{
+test("duplicate pending paid book returns conflict (not FK unavailable), TTL permits retry and late payment settles original",async()=>{
  const {PUBLIC_VOICE_PACKS}=await import("../server/koolo-voice-products.mjs");
  const {PAID_BOOK_SKU,ACCEPTANCE_BOOK_SKU}=await import("../server/koolo-paid-book.mjs");
  const f=setup();
@@ -285,8 +285,34 @@ test("duplicate pending paid book returns conflict (not FK unavailable) and aban
   assert.equal((await f.create({id:id2,product:publicBook,bookFacts,timestamp:1000+PENDING_ORDER_TTL_SECONDS})).status,"created");
   assert.equal(f.row(id1).status,"canceled");
   assert.equal(f.row(id2).status,"pending");
-  // Late payment callback for auto-canceled order is rejected as conflict.
-  assert.equal((await f.settle(receipt(id1,{Amt:99}),{expectedProductId:PAID_BOOK_SKU})).status,"conflict");
+  // A signed late payment settles the original, not the replacement.
+  const notice=receipt(id1,{Amt:99}), opts={expectedProductId:PAID_BOOK_SKU,timestamp:2000};
+  const events=()=>f.sql.prepare("SELECT event_type,provider_event_hash FROM koolo_billing_events WHERE order_id=? ORDER BY event_type").all(id1);
+  const beforeEvents=events(), reports=f.count("koolo_fortune_reports");
+  assert.deepEqual(beforeEvents.map(e=>e.event_type),["checkout_created"]);
+  assert.equal((await f.settle(receipt(id1,{Amt:98}),opts)).status,"invalid");
+  assert.equal(f.row(id1).status,"canceled");assert.equal(f.row(id1).paid_at,null);
+  assert.equal(f.row(id2).status,"pending");assert.deepEqual(events(),beforeEvents);
+  assert.equal((await f.settle(notice,opts)).status,"paid");
+  assert.equal(f.row(id1).status,"paid");assert.equal(f.row(id1).paid_at,2000);
+  assert.match(f.row(id1).provider_payment_id_hash,/^[0-9a-f]{64}$/);
+  assert.equal(f.row(id2).status,"canceled");assert.equal(f.row(id2).paid_at,null);
+  const paidEvents=events();assert.deepEqual(paidEvents.map(e=>e.event_type),["checkout_created","paid"]);
+  assert.match(paidEvents[1].provider_event_hash,/^[0-9a-f]{64}$/);
+  assert.equal((await f.settle(notice,opts)).status,"duplicate");
+  assert.equal((await f.settle(receipt(id1,{TradeNo:"OTHER123"}),opts)).status,"conflict");
+  f.sql.prepare("UPDATE koolo_billing_orders SET status='refunded' WHERE id=?").run(id1);
+  assert.equal((await f.settle(notice,opts)).status,"duplicate");assert.equal(f.row(id1).status,"refunded");
+  assert.deepEqual(events(),paidEvents);assert.equal(f.count("koolo_fortune_reports"),reports);
+  // An unpaid refunded order cannot be resurrected by a first notification.
+  f.sql.prepare("UPDATE koolo_billing_orders SET status='refunded' WHERE id=?").run(id2);
+  assert.equal((await f.settle(receipt(id2,{TradeNo:"REFUNDED123"}),opts)).status,"conflict");
+  assert.equal(f.row(id2).status,"refunded");assert.equal(f.row(id2).paid_at,null);
+  // Manual cancellation is not proof of non-payment either; the marker is retained.
+  f.sql.prepare("UPDATE koolo_billing_orders SET status='canceled' WHERE id=?").run(id3);
+  f.sql.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) VALUES (?,?,'newebpay',?,'manual_canceled',?)").run(crypto.randomUUID(),id3,"manual-fixture",1900);
+  assert.equal((await f.settle(receipt(id3,{Amt:10,TradeNo:"MANUAL123"}),{expectedProductId:ACCEPTANCE_BOOK_SKU,timestamp:2000})).status,"paid");
+  assert.equal(f.row(id3).status,"paid");assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM koolo_billing_events WHERE order_id=? AND event_type='manual_canceled'").get(id3).n,1);
   // 4) Abandoned pending public voice pack auto-cancels after TTL and allows re-purchase.
   const pack=PUBLIC_VOICE_PACKS[0];
   assert.equal((await f.create({id:id5,product:pack,timestamp:2000})).status,"created");
@@ -295,5 +321,55 @@ test("duplicate pending paid book returns conflict (not FK unavailable) and aban
   assert.equal((await f.create({id:freshVoiceId,product:pack,timestamp:2000+PENDING_ORDER_TTL_SECONDS})).status,"created");
   assert.equal(f.row(id5).status,"canceled");
   assert.equal(f.row(freshVoiceId).status,"pending");
+ }finally{f.sql.close()}
+});
+
+
+test("late public voice receipt settles original once, cancels only newer matching retries, and preserves refunds",async()=>{
+ const {PUBLIC_VOICE_PACKS}=await import("../server/koolo-voice-products.mjs");
+ const {publicVoiceNotify}=await import("../server/koolo-public-voice-checkout.mjs");
+ const f=setup();try{
+  const [pack,otherPack]=PUBLIC_VOICE_PACKS, unrelatedOwner=crypto.randomUUID(), unrelatedPack=crypto.randomUUID(), later=crypto.randomUUID();
+  const opts={expectedProductId:pack.id,timestamp:2000};
+  const env={CREW_AUTH_DB:f.db,NEWEBPAY_MERCHANT_ID:config.merchant,NEWEBPAY_HASH_KEY:config.key,NEWEBPAY_HASH_IV:config.iv,NEWEBPAY_ENV:"production",NEWEBPAY_ENABLED:"true"};
+  const notify=fields=>publicVoiceNotify({request:new Request("https://koolo.app/api/voice/public-newebpay-notify",{method:"POST",body:new URLSearchParams(fields)}),env});
+  assert.equal((await f.create({product:pack,timestamp:1000})).status,"created");
+  const signed=receipt(id,{Amt:pack.amountTwd});
+  assert.equal((await f.create({id:other,product:pack,timestamp:1900})).status,"created");
+  assert.equal((await f.create({id:unrelatedOwner,userId:"u2",product:pack,timestamp:1900})).status,"created");
+  assert.equal((await f.create({id:unrelatedPack,product:otherPack,timestamp:1900})).status,"created");
+  assert.equal(f.row().status,"canceled");assert.equal(f.row(other).status,"pending");
+  const events=()=>f.sql.prepare("SELECT event_type,provider_event_hash FROM koolo_billing_events WHERE order_id=? ORDER BY event_type").all(id);
+  const wallet=()=>f.sql.prepare("SELECT available_seconds FROM koolo_voice_wallets WHERE user_id='u1'").get()?.available_seconds;
+  const before=events();assert.deepEqual(before.map(e=>e.event_type),["checkout_created"]);
+  assert.equal((await notify(receipt(id,{Amt:pack.amountTwd-1}))).status,422);
+  assert.equal((await notify({...signed,TradeSha:"0".repeat(64)})).status,422);
+  assert.equal(f.row().status,"canceled");assert.equal(f.row().paid_at,null);assert.deepEqual(events(),before);
+  assert.equal(f.count("koolo_voice_credit_ledger"),0);assert.equal(wallet(),undefined);
+  // Missing checkout binding must not turn a canceled row into an entitlement.
+  f.sql.prepare("UPDATE koolo_billing_events SET event_type='fixture_unbound' WHERE order_id=?").run(id);
+  assert.equal((await notify(signed)).status,422);assert.equal(f.row().status,"canceled");
+  f.sql.prepare("UPDATE koolo_billing_events SET event_type='checkout_created' WHERE order_id=?").run(id);
+  // Force a batch failure: the replacement cancellation must also roll back.
+  f.sql.exec("CREATE TRIGGER fail_late_wallet BEFORE INSERT ON koolo_voice_wallets BEGIN SELECT RAISE(ABORT,'forced failure'); END");
+  assert.equal((await notify(signed)).status,503);assert.equal(f.row().status,"canceled");assert.equal(f.row(other).status,"pending");
+  assert.deepEqual(events(),before);assert.equal(f.count("koolo_voice_credit_ledger"),0);
+  f.sql.exec("DROP TRIGGER fail_late_wallet");
+  const outcomes=await Promise.all([notify(signed),notify(signed)]);
+  assert.deepEqual(outcomes.map(r=>r.status),[200,200]);
+  for(const response of outcomes)assert.equal(await response.text(),"OK");
+  assert.equal(f.row().status,"paid");assert.ok(f.row().paid_at);assert.equal(f.row(other).status,"canceled");
+  assert.equal(f.row(other).paid_at,null);assert.equal(f.row(unrelatedOwner).status,"pending");assert.equal(f.row(unrelatedPack).status,"pending");
+  const paid=events();assert.deepEqual(paid.map(e=>e.event_type),["checkout_created","paid"]);
+  assert.match(paid[1].provider_event_hash,/^[0-9a-f]{64}$/);
+  assert.equal(f.count("koolo_voice_credit_ledger"),1);assert.equal(wallet(),pack.creditSeconds);
+  assert.equal((await f.create({id:later,product:pack,timestamp:2001})).status,"created");
+  assert.equal((await f.settle(signed,opts)).status,"duplicate");assert.equal(f.row(later).status,"pending");
+  assert.equal((await f.settle(receipt(id,{Amt:pack.amountTwd,TradeNo:"DIFFERENT123"}),opts)).status,"conflict");
+  assert.equal((await notify(receipt(id,{Amt:pack.amountTwd,TradeNo:"DIFFERENT123"}))).status,409);
+  f.sql.prepare("UPDATE koolo_billing_orders SET status='refunded' WHERE id=?").run(id);
+  assert.equal((await f.settle(signed,opts)).status,"duplicate");assert.equal((await notify(signed)).status,200);
+  assert.equal(f.row().status,"refunded");assert.deepEqual(events(),paid);
+  assert.equal(f.count("koolo_voice_credit_ledger"),1);assert.equal(wallet(),pack.creditSeconds);
  }finally{f.sql.close()}
 });
