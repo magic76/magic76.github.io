@@ -5,7 +5,7 @@ import {loadEnglishAssessment} from "./englishAssessmentResult";
 
 export type PlanPractice={exchanges:number;practiced:boolean};
 export type PlanProgress=Record<string,PlanPractice>;
-const validId=(id:string)=>/^[a-z0-9_-]{1,80}$/.test(id);
+const validId=(id:string)=>/^[a-z][a-z0-9_-]{0,79}$/.test(id);
 const key=()=>{const placement=coursePlacementStorageKey("英文");return placement?placement+"_plan":null};
 export function readPersonalizedProgress():PlanProgress{
  try{
@@ -24,7 +24,7 @@ export function recordPersonalizedExchange(id:string,owner:string|null|undefined
  try{
   if(!validId(id)||!owner||getAssessmentMemberId()!==owner||!personalMemoryEnabled()||getPersonalMemoryEpoch()!==epoch||!loadEnglishAssessment(true))return false;
   const storageKey=key();if(!storageKey)return false;
-  const data=readPersonalizedProgress(),previous=data[id],exchanges=Math.min(9999,(previous?.exchanges||0)+1);
+  const data=readPersonalizedProgress(),previous=Object.hasOwn(data,id)?data[id]:undefined,exchanges=Math.min(9999,(previous?.exchanges||0)+1);
   data[id]={exchanges,practiced:Boolean(previous?.practiced||recap&&exchanges>=3)};
   localStorage.setItem(storageKey,JSON.stringify(data));
   return true;
