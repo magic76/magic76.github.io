@@ -92,3 +92,54 @@ test('high-value security, schema, bundle and content tests are mapped to owning
     ['scripts/verify-teacher-interfaces.cjs','teacher-contract-parity.test.js']
   ]) assert.ok(plan([file],available).tests.includes('tests/'+required),file+' -> '+required);
 });
+
+test('paid book changes select both paid book suites alongside backend coverage',()=>{
+  const p=plan(['server/koolo-paid-book.mjs'],available);
+  assert.deepEqual(p.groups,['backend','fortune']);
+  for(const file of ['koolo-paid-book.test.mjs','koolo-paid-book-modes.test.mjs']) assert.ok(p.tests.includes('tests/'+file),file);
+  // The backend account-linking addition also applies: 42 + 41 + 1 = 84.
+  assert.equal(p.tests.length,84);
+  assert.deepEqual(p.missing,[]);
+});
+
+test('auth code and account migration changes select account linking coverage',()=>{
+  for(const file of ['server/crew-auth.mjs','migrations/crew-auth/0101_admin_free_voice_limit.sql']){
+    const p=plan([file],available);
+    assert.deepEqual(p.groups,['backend'],file);
+    assert.ok(p.tests.includes('tests/koolo-account-linking.test.mjs'),file);
+    assert.equal(p.tests.length,43,file);
+    assert.deepEqual(p.missing,[],file);
+  }
+});
+
+test('Souls changes select all feature tests without losing existing coverage',()=>{
+  for(const [file,expectedGroups,count] of [
+    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],134],
+    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],176]
+  ]){
+    const p=plan([file],available);
+    assert.deepEqual(p.groups,expectedGroups,file);
+    for(const required of [
+      'souls-conversation-metrics.test.js','souls-cutout-compat.test.js','souls-explore-analytics.test.js',
+      'souls-live-scene-cleanup.test.js','souls-mobile-scroll-safe.test.js','souls-mvp.test.js',
+      'souls-object-transform.test.js','souls-person-mask-chat.test.js','souls-personality-face.test.js',
+      'souls-photo-face.test.js','souls-random-voice.test.js','souls-reliability.test.js'
+    ]) assert.ok(p.tests.includes('tests/'+required),file+' -> '+required);
+    assert.equal(p.tests.length,count,file);
+    assert.deepEqual(p.missing,[],file);
+  }
+});
+
+test('unrelated changes retain their existing selection scope',()=>{
+  for(const [file,expectedGroups,count] of [
+    ['docs/quality-gates.md',[],0],
+    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],122],
+    // Backend group membership adds exactly one account-linking test (42 -> 43).
+    ['server/koolo-voice-credits.mjs',['backend'],43]
+  ]){
+    const p=plan([file],available);
+    assert.deepEqual(p.groups,expectedGroups,file);
+    assert.equal(p.tests.length,count,file);
+    assert.deepEqual(p.missing,[],file);
+  }
+});
