@@ -9,3 +9,5 @@
 - Run `node --test tests/crew-auth-schema.test.mjs` in CI or locally to verify the fresh schema, critical runtime tables, foreign keys and migration names. Check production schema before deploying an API change; CI does not apply remote migrations.
 
 - 0100 introduces verified account linking and a Google-session marker for linked administrators. Apply the complete migration as an atomic batch (including both triggers) after checking 0099 and the existing schema. No existing user is merged by migration. Deploy Pages with updated admin checks before accepting link requests. Verify fresh migration, production foreign keys and both provider sign-ins before public acceptance. Never rerun historical trigger 0007 after 0100.
+
+- 0102 rebuilds only `koolo_account_link_apply` to protect paid generating books and preserve merged admin free-voice allowances. Confirm production CREW_AUTH_DB schema matches 0101, then apply 0102 as one atomic D1 batch in numeric order; do not rerun 0101. No new tables or data backfill; verify the trigger and `PRAGMA foreign_key_check` after applying.
