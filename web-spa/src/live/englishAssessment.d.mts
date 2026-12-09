@@ -8,3 +8,5 @@ export const ASSESSMENT_TOOL:Record<string,unknown>;
 export function validateAssessmentProposal(value:unknown):AssessmentProposal|null;
 export function verifiedAssessment(proposals:AssessmentProposal[],turns:Array<{input?:string;output?:string}>):AssessmentResult|null;
 export function assessmentSecondsLeft(deadline:number,now:number):number;
+
+export function assessmentClosingAction(left:number,wrapSent:boolean,finalSent:boolean):"wrap"|"final"|null;
