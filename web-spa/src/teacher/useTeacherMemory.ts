@@ -1,4 +1,5 @@
 import {useMemo,useRef} from "react";
+import {coursePlacementContext} from "./coursePlacement";
 import type {useInlineTeacherBoard} from "./InlineTeacherBoard";
 import {createTeacherLiveMemory,getPersonalMemoryEpoch,personalMemoryEnabled,teacherTopicContext,TEACHER_TOPIC_POLICY} from "./studentMemory";
 import {FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS} from "../friends/friendMemory";
@@ -17,7 +18,7 @@ export function useTeacherMemory(teacherId:string,language:string,eligible:boole
   config:{
    tools:enabled?[...(board.tools||[]),...FRIEND_MEMORY_TOOLS]:board.tools,
    guestFriendMemory:enabled,guestMemoryTools:enabled?FRIEND_MEMORY_TOOLS:undefined,
-   topicMemoryContext:()=>enabled&&personalMemoryEnabled()?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY:"",
+   topicMemoryContext:()=>enabled&&personalMemoryEnabled()?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY+coursePlacementContext(language,true):"",
    onMemorySessionStart:()=>{
     memory.reset();checkpoint.current=false;
     profileSession.current={memory,epoch:getPersonalMemoryEpoch()};

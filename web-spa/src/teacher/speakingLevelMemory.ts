@@ -52,7 +52,9 @@ export function recordSpeakingLevel(language:string,sessionId:string,evidence:an
  localStorage.setItem(key(language),JSON.stringify({sessions,stable}));
  return true;
 }
-export function clearSpeakingLevel(language:string){localStorage.removeItem(key(language))}
+// Placement is a separate, non-speaking observation record; use the same privacy lifecycle.
+export function coursePlacementStorageKey(language:string){return PREFIX+"placement_"+encodeURIComponent(/^(英文|英語|英语|english|en(?:[-_](?:us|gb))?)$/i.test(language.trim())?"en":language.normalize("NFKC").trim().toLowerCase())}
+export function clearSpeakingLevel(language:string){localStorage.removeItem(key(language));localStorage.removeItem(coursePlacementStorageKey(language))}
 export function clearAllSpeakingLevels(){
  for(let i=localStorage.length-1;i>=0;i--){
   const k=localStorage.key(i);if(k?.startsWith(PREFIX))localStorage.removeItem(k);
