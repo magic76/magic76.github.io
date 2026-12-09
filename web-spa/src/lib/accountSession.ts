@@ -7,10 +7,20 @@ const day=(now:number)=>Math.floor((now+OFFSET)/DAY);
 let cached:{value:AccountSession;at:number}|null=null;
 let pending:Promise<AccountSession>|null=null;
 let revision=0;
+// Only a server-confirmed identity can select assessment records; never persist it across tabs.
+let assessmentMemberId:string|null=null;
+const assessmentListeners=new Set<()=>void>();
+export function getAssessmentMemberId(){return assessmentMemberId}
+export function subscribeAssessmentMember(listener:()=>void){assessmentListeners.add(listener);return()=>{assessmentListeners.delete(listener)}}
+function setAssessmentMember(id:string|null){
+ if(assessmentMemberId===id)return;
+ assessmentMemberId=id;for(const listener of assessmentListeners)listener();
+}
 export function invalidateAccountSession(){
  revision++;
  cached=null;
  pending=null;
+ setAssessmentMember(null);
 }
 export function fetchAccountSession():Promise<AccountSession>{
  const now=Date.now();
@@ -23,8 +33,10 @@ export function fetchAccountSession():Promise<AccountSession>{
   const value=await response.json() as AccountSession;
   if(version!==revision)throw Error("Session invalidated");
   if(value?.enabled===true&&day(now)===day(Date.now()))cached={value,at:now};
+  else cached=null;
+  setAssessmentMember(value?.enabled===true&&typeof value.user?.id==="string"&&value.user.id?value.user.id:null);
   return value;
- })().finally(()=>{if(pending===request)pending=null});
+ })().catch(error=>{if(version===revision){cached=null;setAssessmentMember(null)}throw error}).finally(()=>{if(pending===request)pending=null});
  pending=request;
  return request;
 }

@@ -1,11 +1,11 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
-function subject(){
- const storage=new Map();
+function subject(storage=new Map()){
+ let memberId="A";
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k),key:i=>[...storage.keys()][i]??null,get length(){return storage.size}};
  const src=name=>stripTypeScriptTypes(fs.readFileSync("web-spa/src/teacher/"+name+".ts","utf8"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:function|const))/g,"");
- const ctx={localStorage};
+ const ctx={localStorage,getAssessmentMemberId:()=>memberId,setMember:id=>{memberId=id},storage};
  vm.runInNewContext(src("coursePlacementBank")+"\n"+src("speakingLevelMemory")+"\n"+src("coursePlacement")+"\nObject.assign(globalThis,{COURSE_PLACEMENT_BANK,PLACEMENT_SKILLS,nextPlacementItem,placementOptions,validPlacementAnswers,placementSummary,storeCoursePlacement,loadCoursePlacement,coursePlacementContext,clearSpeakingLevel,clearAllSpeakingLevels});",ctx);
  return ctx;
 }
@@ -35,4 +35,16 @@ test("only complete validated English results enter memory; opt-out and erasure 
 test("regular teacher context reads placement under the existing memory gate",()=>{
  const src=fs.readFileSync("web-spa/src/teacher/useTeacherMemory.ts","utf8");
  assert.match(src,/topicMemoryContext:\(\)=>enabled&&personalMemoryEnabled\(\)\?.*coursePlacementContext\(language,true\)/);
+});
+
+test("placement is isolated by confirmed member including reload, logout, disabled memory and legacy records",()=>{
+ const a=subject(),good=run(a,0),bad=run(a,1),legacy="crew_teacher_speaking_level_v1_placement_en";
+ a.storage.set(legacy,JSON.stringify(good));assert.equal(a.loadCoursePlacement("英文",true),null);
+ assert.equal(a.storeCoursePlacement("英文",good,true),true);
+ a.setMember(null);assert.equal(a.loadCoursePlacement("英文",true),null);assert.equal(a.storeCoursePlacement("英文",bad,true),false);
+ const b=subject(a.storage);b.setMember("B");assert.equal(b.loadCoursePlacement("英文",true),null);assert.equal(b.storeCoursePlacement("英文",bad,true),true);
+ b.setMember("A");assert.equal(JSON.stringify(b.loadCoursePlacement("英文",true)),JSON.stringify(good));
+ assert.equal(b.loadCoursePlacement("英文",false),null);assert.equal(b.storeCoursePlacement("英文",bad,false),false);
+ b.clearSpeakingLevel("英文");assert.equal(b.storage.has(legacy),false);assert.equal(b.loadCoursePlacement("英文",true),null);
+ b.setMember("B");assert.equal(JSON.stringify(b.loadCoursePlacement("英文",true)),JSON.stringify(bad));
 });

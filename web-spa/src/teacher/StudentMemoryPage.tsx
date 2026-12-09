@@ -1,3 +1,4 @@
+import {useAssessmentAccount} from "./useAssessmentAccount";
 import {Arrow} from "../components/Arrow";
 import{useState}from"react";
 import{Link}from"react-router-dom";
@@ -14,6 +15,7 @@ export function StudentMemoryPage(){
  const [items,setItems]=useState(()=>studentMemories(lang));
  const [type,setType]=useState<MemoryKind>("goal"),[text,setText]=useState("");
  const consent=personalMemoryEnabled();
+ const {loading:memoryAccountLoading}=useAssessmentAccount();
  const [edit,setEdit]=useState(""),[draft,setDraft]=useState("");
  const [filter,setFilter]=useState<MemoryKind|"all">("all");
  const [topics,setTopics]=useState(()=>teacherTopics(lang));
@@ -48,7 +50,7 @@ export function StudentMemoryPage(){
  <p className="meta">每位老師分開記住話題摘要，不儲存完整逐字稿。關閉個人化記憶後不再使用這些摘要。</p>
  {topics.map(topic=><article className="panel teacher-memory-item" key={topic.teacherId+":"+topic.key}><span className="pill">{getTeacherProfile(topic.teacherId).name}</span><h3>{topic.title}</h3><p>{topic.summary}</p><button className="btn secondary small" onClick={()=>{deleteTeacherTopic(lang,topic.teacherId,topic.key);refresh()}}>刪除</button></article>)}
  </section>
- <section className="section teacher-memory-footer"><button className="btn secondary small" onClick={()=>{if(window.confirm("確定清空「"+lang+"」的老師記憶？其他語言、單字及課程進度不受影響。")){clearStudentMemory(lang);refresh()}}}>清空這個語言的記憶</button>
+ <section className="section teacher-memory-footer"><button className="btn secondary small" disabled={memoryAccountLoading} onClick={()=>{if(window.confirm("確定清空「"+lang+"」的老師記憶？其他語言、單字及課程進度不受影響。")){clearStudentMemory(lang);refresh()}}}>清空這個語言的記憶</button>
  <Link className="inline-link" to="/me">返回我的</Link></section>
  </>;
 }

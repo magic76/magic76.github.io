@@ -1,3 +1,4 @@
+import {useAssessmentAccount} from "../teacher/useAssessmentAccount";
 import {Arrow} from "../components/Arrow";
 import {useTeacherStore} from "../store/teacherStore";
 import {readAdminLiveModel,writeAdminLiveModel,EXPERIMENTAL_LIVE_MODEL} from "../live/adminLiveModel";
@@ -45,6 +46,7 @@ export function SettingsPage(){
  const canChooseModel=ready&&(admin||Boolean(geminiKey()));
  const[backupBusy,setBackupBusy]=useState(false),[backupStatus,setBackupStatus]=useState("");
  const[recordCleared,setRecordCleared]=useState(false);
+ const {loading:memoryAccountLoading}=useAssessmentAccount();
  const[personalMemory,setPersonalMemory]=useState(personalMemoryEnabled),[friendTopicsMemory,setFriendTopicsMemory]=useState(friendMemoryEnabled);
  const[orbAvailable,setOrbAvailable]=useState(false);
  useEffect(()=>{
@@ -115,7 +117,7 @@ export function SettingsPage(){
   <div className="section-head"><h2>{t("memory.title")}</h2><small>{t("memory.tagline")}</small></div>
   <p className="meta">{t("memory.intro")}</p>
   <label className="row" style={{gap:12,alignItems:"flex-start",marginTop:16}}>
-   <input type="checkbox" checked={personalMemory} onChange={e=>{const value=e.target.checked;setPersonalMemoryEnabled(value);setPersonalMemory(value)}}/>
+   <input type="checkbox" checked={personalMemory} disabled={memoryAccountLoading} onChange={e=>{const value=e.target.checked;setPersonalMemoryEnabled(value);setPersonalMemory(value)}}/>
    <span><strong>{t("memory.personal")}</strong><small className="meta" style={{display:"block",marginTop:4}}>{t("memory.personalDesc")}</small></span>
   </label>
   <label className="row" style={{gap:12,alignItems:"flex-start",marginTop:14}}>

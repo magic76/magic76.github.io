@@ -1,3 +1,4 @@
+import {fetchAccountSession,getAssessmentMemberId,subscribeAssessmentMember} from "../lib/accountSession";
 import {ASSESSMENT_TOOL_NAME} from "./englishAssessment.mjs";
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
@@ -8,7 +9,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import{ingestStudentReport,reportMemoryContext,getPersonalMemoryEpoch,personalMemoryEnabled}from"../teacher/studentMemory";
 import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelMemory";import type{NativeLanguage}from"../teacher/teacherLocale";
 import{turnTimingForLevel}from"./turnTiming";
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,type LiveSession,type LiveSessionOptions,type LiveTurn,type LiveCaptionSnapshot} from "../lib/runtime";
 import {getLgRemoteMic} from "../tv/remoteMic";
 import {ConversationFlowState,type ConversationFlowKind} from "./conversationFlow";
@@ -23,7 +24,7 @@ export type LiveState="idle"|"requesting-mic"|"connecting"|"listening"|"speaking
 export type FriendVoicePhase="idle"|"hearing"|"pause"|"processing"|"recovering"|"no-transcript"|"no-reply";
 export type LiveErrorKind="key"|"mic"|"network"|"generic"|null;
 type LiveImage={preview:string;name?:string;width?:number;height?:number};
-type LiveAttempt={active:boolean;captionScope?:string;captionOffset:number;failed?:boolean;topicMemoryAllowed?:boolean;topicMemoryComplete?:Config["onGuestMemoryTurn"]};
+type LiveAttempt={active:boolean;assessmentMemberId?:string|null;captionScope?:string;captionOffset:number;failed?:boolean;topicMemoryAllowed?:boolean;topicMemoryComplete?:Config["onGuestMemoryTurn"]};
 type VoiceContinuation={turns:LiveTurn[];durationMs:number;muted:boolean;context:string};
 type Config={
  createPlaybackRoute?:LiveSessionOptions["createPlaybackRoute"];
@@ -93,6 +94,10 @@ function classifyError(value:unknown):Exclude<LiveErrorKind,null>{
  return"generic";
 }
 export function useLiveSession(config:Config){
+ const assessmentMemberId=useSyncExternalStore(subscribeAssessmentMember,getAssessmentMemberId,()=>null);
+ const teacherScope=config.pageKey==="teacher"||config.pageKey==="teacher-board"||Boolean(config.trackSpeakingLevel);
+ useEffect(()=>{if(teacherScope)void fetchAccountSession().catch(()=>{})},[teacherScope,assessmentMemberId]);
+ const renderedAssessmentOwner=useRef(assessmentMemberId);renderedAssessmentOwner.current=assessmentMemberId;
  const configRef=useRef(config);configRef.current=config;
  const sessionRef=useRef<LiveSession|null>(null),turnsRef=useRef<LiveTurn[]>([]),savedRef=useRef(false);
  const attemptRef=useRef<LiveAttempt|null>(null),mountedRef=useRef(true);
@@ -217,7 +222,7 @@ export function useLiveSession(config:Config){
       if(finishedConfig.trackSpeakingLevel)recordSpeakingLevel(
        finishedConfig.language||"英文",String(item.id||item.ts||""),
        r.speaking_evidence,(item.turns||[]).map((t:LiveTurn)=>t.input||"").filter(Boolean),
-       personalMemoryEnabled(),()=>personalMemoryEnabled()&&getPersonalMemoryEpoch()===personalEpoch);
+       personalMemoryEnabled(),()=>personalMemoryEnabled()&&getPersonalMemoryEpoch()===personalEpoch&&Boolean(attempt.assessmentMemberId)&&getAssessmentMemberId()===attempt.assessmentMemberId);
      }
     }
    }
@@ -237,6 +242,7 @@ export function useLiveSession(config:Config){
   if(!mountedRef.current||attemptRef.current?.active||sessionRef.current)return;
   setPassageRequest("idle");
   if(!geminiKey()&&!grant){trackUsageEvent("gemini_key_missing");setErrorKind("key");setState("error");setStatus("尚未設定 Gemini API key。");return}
+  const promptOwner=renderedAssessmentOwner.current;
   const captionScope=configRef.current.recoveryCaptionScope;
   const previous=attemptRef.current;
   const keepCaptions=Boolean(continuation||captionScope&&previous?.captionScope===captionScope&&(previous.failed||continueCaptions));
@@ -244,7 +250,7 @@ export function useLiveSession(config:Config){
   const completed=currentCaptionsRef.current;
   const partial=pendingCaption.current;
   const retained=partial.input||partial.output?[...completed,partial]:completed;
-  const attempt:LiveAttempt={active:true,captionScope,captionOffset:keepCaptions?(previous?.captionOffset||0)+retained.length:0};
+  const attempt:LiveAttempt={active:true,assessmentMemberId:continuation?previous?.assessmentMemberId:getAssessmentMemberId(),captionScope,captionOffset:keepCaptions?(previous?.captionOffset||0)+retained.length:0};
   setEarlierCaptions(previous=>keepCaptions?[...previous,...retained]:[]);
   pendingCaption.current={};currentCaptionsRef.current=[];setCurrentCaptions([]);
   turnsRef.current=continuation?.turns.slice()||[];setTurns(turnsRef.current);setInput("");setOutput("");
@@ -298,8 +304,15 @@ export function useLiveSession(config:Config){
   try{
    if(!continuation)memoryConfig.onSessionStart?.();
    const runtimeAt=clock();
+   // Quota refresh invalidates the account cache even for a signed-in learner.
+   // Resolve only the assessment owner, independently of voice authorization.
+   const ownerRequest=memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher-board"||memoryConfig.trackSpeakingLevel?fetchAccountSession().then(()=>getAssessmentMemberId()).catch(()=>null):null;
    await ensureLive();
    if(!isActive())return;
+   if(ownerRequest){const owner=await ownerRequest;if(!isActive())return;
+    if(promptOwner&&owner!==promptOwner||continuation&&attempt.assessmentMemberId&&owner!==attempt.assessmentMemberId)throw Error("Session invalidated");
+    if(!continuation)attempt.assessmentMemberId=owner;
+   }
    timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
    setReadingPhase("ready");guestModeRef.current=Boolean(grant);guestMeteredRef.current=isMeteredVoiceToken(grant?.token);guestPaidRef.current=grant?.source==="paid";setGuestSecondsLeft(grant?.seconds||0);setMicEnabled(false);
@@ -399,7 +412,7 @@ export function useLiveSession(config:Config){
    if(!isActive())return;
    const speakingLevel=effectiveSpeakingLevel(
     configRef.current.language||levelSetting.targetLanguage,
-    levelSetting.learnerSpeakingLevel,personalMemoryEnabled());
+    levelSetting.learnerSpeakingLevel,personalMemoryEnabled()&&Boolean(attempt.assessmentMemberId)&&getAssessmentMemberId()===attempt.assessmentMemberId);
    const tabooSession=configRef.current.pageKey.startsWith("crew-play-mini-taboo-");
    const tabooDirectGuess=configRef.current.pageKey.startsWith("crew-play-mini-taboo-direct-");
    const tabooChinese=/(中文|華語|國語|chinese|mandarin|^zh)/i.test(configRef.current.language||levelSetting.targetLanguage);
@@ -410,6 +423,7 @@ export function useLiveSession(config:Config){
     :configRef.current.pageKey.startsWith("friend-")&&!configRef.current.pageKey.startsWith("friend-game-")?"friend"
     :configRef.current.pageKey.startsWith("timeline-")?"timeline":null;
    let learnerSpoke=false,aiReplied=false,voiceUsageReported=false;
+   if(attempt.assessmentMemberId&&getAssessmentMemberId()!==attempt.assessmentMemberId)throw Error("Session invalidated");
    const sessionContext=configRef.current.resolveSessionContext?.()||configRef.current;
    const session=new window.CrewLive.Session({
     onVoiceExchange:()=>{if(isActive()&&!voiceUsageReported&&!memoryConfig.pageKey.startsWith("timeline-")){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange")}},

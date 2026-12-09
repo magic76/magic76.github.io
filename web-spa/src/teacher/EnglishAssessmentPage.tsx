@@ -4,7 +4,7 @@ import {useTranslation} from "react-i18next";
 import {useLiveSession} from "../live/useLiveSession";
 import {GuestLiveStarter,type PreparedGuestAccess} from "../live/GuestLiveStarter";
 import {geminiKey,preloadLiveResources,type LiveTurn} from "../lib/runtime";
-import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
+import {fetchAccountSession,invalidateAccountSession,getAssessmentMemberId,type AccountSession} from "../lib/accountSession";
 import {fetchPaidVoiceStatus} from "../lib/paidVoice";
 import {fetchGuestTrialConfig,type GuestTrialGrant} from "../lib/guestTrial";
 import {useTeacherStore} from "../store/teacherStore";
@@ -68,7 +68,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  });
  const topicPrompts=assessmentTopicPrompts(topicPlan.topics);
  const topicHistoryRecorded=useRef(false);
- const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled());return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
+ const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled()&&getAssessmentMemberId()===accountId);return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
  const live=useLiveSession({
   pageKey:"teacher",title:t("title"),sessionKind:"teacher",promptRoleId:profileId,promptMode:"english-assessment",
@@ -99,7 +99,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
   const result=verifiedAssessment(proposals.current,allTurns);
   const evidence=assessmentEvidence(allTurns);
   const reason=result?undefined:hasAssessmentEvidence(allTurns)?"unverified":"insufficient";
-  const saved=Boolean(result&&saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current));
+  const saved=Boolean(result&&saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current&&getAssessmentMemberId()===accountId));
   proposals.current=[];lastTurns.current=[];setOutcome({result,saved,reason,evidence});setEnding(false);
  };
  const finalizeRef=useRef(finalize);finalizeRef.current=finalize;
@@ -152,7 +152,8 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  },[started,live.state,live.turns]);
  const begin=async(grant?:GuestTrialGrant)=>{
   if(started||finished.current||access!=="ready")return;
-  if(!grant){try{invalidateAccountSession();const fresh=await fetchAccountSession();if(fresh.user?.id!==account.user?.id){setUnavailable(true);return}}catch{setUnavailable(true);return}}
+  // A metered grant also invalidates the shared account cache before this callback.
+  try{if(!grant)invalidateAccountSession();const fresh=await fetchAccountSession();if(fresh.user?.id!==account.user?.id){setUnavailable(true);return}}catch{setUnavailable(true);return}
   if(grant&&grant.teacherVisual!=="assessment"){setUnavailable(true);return}
   setStarted(true);await live.start(grant);
  };

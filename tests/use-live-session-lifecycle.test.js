@@ -44,6 +44,7 @@ function harness({
       return fn;
     },
     useMemo(fn) { return fn(); },
+    useSyncExternalStore(_subscribe,getSnapshot) { return getSnapshot(); },
     useEffect(fn) {
       const index = effects++;
       if (!(index in cleanups)) cleanups[index] = fn();
@@ -101,6 +102,7 @@ function harness({
       getPersonalMemoryEpoch: () => 0, reportMemoryContext: () => [],
       ingestStudentReport: () => {}, personalMemoryEnabled: () => false,
     },
+    "../lib/accountSession": {fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{}},
     "../teacher/speakingLevelMemory": { effectiveSpeakingLevel: () => "beginner" },
     "./promptInspection": { promptSetupObserver: () => undefined },
     "./adminLiveModel": { resolveAdminLiveModel: async () => null },
