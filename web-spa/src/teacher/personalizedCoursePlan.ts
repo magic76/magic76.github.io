@@ -5,7 +5,7 @@ import type {placementSummary} from "./coursePlacement";
 export const PERSONALIZED_BATCH_SIZE=5;
 const LEVELS=["A1","A2","B1","B2"] as const;
 type QuizSummary=ReturnType<typeof placementSummary>;
-const TOPIC_LESSONS:Record<string,string>={
+const PLACEMENT_TOPIC_LESSONS:Record<string,string>={
  be:"grammar_a1_be","present-simple":"grammar_a1_present",plural:"grammar_a1_nouns",
  articles:"grammar_a1_articles",questions:"grammar_a1_questions",prepositions:"grammar_a1_prepositions",
  can:"grammar_a2_modals","past-simple":"grammar_a2_past",future:"grammar_a2_future",
@@ -48,7 +48,7 @@ export function buildPersonalizedCoursePlan(assessment:EnglishAssessmentResult,q
  const byId=new Map(catalog.map(lesson=>[lesson.id,lesson]));
  const allowed=(lesson:CourseLesson|undefined)=>Boolean(lesson?.specialty==="grammar"&&lesson.level&&LEVELS.indexOf(lesson.level)<=grammar);
  const missed=quiz.find(skill=>skill.skill==="grammar")?.needsCheck||[];
- const hints=missed.flatMap(item=>TOPIC_LESSONS[item.topic]?[TOPIC_LESSONS[item.topic]]:[]);
+ const hints=missed.flatMap(item=>PLACEMENT_TOPIC_LESSONS[item.topic]?[PLACEMENT_TOPIC_LESSONS[item.topic]]:[]);
  const focus=assessment.focus.flatMap(skill=>GRAMMAR_FOCUS[skill]||[]);
  const band=catalog.filter(lesson=>lesson.specialty==="grammar"&&lesson.level===LEVELS[grammar]).map(lesson=>lesson.id);
  const fallback=catalog.filter(lesson=>allowed(lesson)).map(lesson=>lesson.id);
