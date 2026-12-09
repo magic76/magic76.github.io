@@ -54,7 +54,7 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
  const [refresh,setRefresh]=useState(0);
  const profileHash=useMemo(()=>profile?dailyProfileHash(profile):"",[profile]);
  const kind:DailyKind=selected==="bazi"&&profile?.birthTime?"bazi":"numerology";
- const locale=i18n.resolvedLanguage||i18n.language;
+ const locale=i18n.resolvedLanguage||i18n.language,zh=locale.startsWith("zh");
  useEffect(()=>{
   const update=()=>{const next=chooseDailyProfile(readDailyProfiles(),chartHash);setProfile(next?.profile||null);const kind=searchParams.get("kind");setSelected(kind==="bazi"||kind==="numerology"?kind:resolveDailyKind(next?.mode||"tarot",next?.profile.birthTime,readDailyKindChoice()));setRefresh(x=>x+1);};
   update();
@@ -70,7 +70,7 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
   setEngineReady(Boolean((window as Window & {Solar?:unknown}).Solar&&(kind!=="bazi"||window.CrewFortuneBaZi)));
   void ensureFortuneServices().then(()=>{if(!cancelled){setEngineReady(true);setLoadFailure(false);}}).catch(()=>{if(!cancelled){setEngineReady(Boolean((window as Window & {Solar?:unknown}).Solar));setLoadFailure(true);}});
   return ()=>{cancelled=true;};
- },[kind,profileHash,locale,refresh]);
+ },[kind,profileHash,locale,refresh,profile?.birthDate,profile?.birthTime]);
  const card=useMemo(()=>{
   if(!clientReady||!ready||!profile?.birthDate)return null;
   const cached=readCachedDaily(date,kind,profileHash);
@@ -90,8 +90,8 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
    <div className="fortune-home-today-top"><time dateTime={date}>{new Intl.DateTimeFormat(locale,{month:"long",day:"numeric",weekday:"long"}).format(new Date(date+"T12:00:00"))}</time><small>{copy.general}</small></div>
    <p className="fortune-home-today-line">{copy.todayText}</p>
    <div className="fortune-home-chips">
-    <span className="fortune-home-chip good">{t("doLabel")} · {copy.good}</span>
-    <span className="fortune-home-chip avoid">{t("avoidLabel")} · {copy.avoid}</span>
+    <span className="fortune-home-chip good">{zh?"宜":t("doLabel")} · {copy.good}</span>
+    <span className="fortune-home-chip avoid">{zh?"忌":t("avoidLabel")} · {copy.avoid}</span>
     <span className="fortune-home-chip">{t("luckyColor")} · {copy.color}</span>
    </div>
   </section>;
@@ -127,8 +127,8 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
     <h2>{full.headline}</h2>
     <p>{full.theme}</p>
     <div className="fortune-home-chips">
-     <p className="fortune-home-chip good"><strong>{t("doLabel")}</strong> · {full.do[0]}</p>
-     <p className="fortune-home-chip avoid"><strong>{t("avoidLabel")}</strong> · {full.avoid}</p>
+     <p className="fortune-home-chip good"><strong>{zh?"宜":t("doLabel")}</strong> · {full.do[0]}</p>
+     <p className="fortune-home-chip avoid"><strong>{zh?"忌":t("avoidLabel")}</strong> · {full.avoid}</p>
      <p className="fortune-home-chip"><strong>{t("luckyColor")}</strong> · {full.luckyColor.name} · {full.luckyColor.element}</p>
     </div>
     <p className="fortune-daily-note">{t("disclaimer")}</p>

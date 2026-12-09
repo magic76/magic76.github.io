@@ -7,7 +7,7 @@ body.fortune-home-theme{background:#FAF6EF;color:#26223C}
 .fortune-home-brand small{font-size:12px;font-weight:600;color:#6B6580;letter-spacing:.08em}
 .fortune-home-header .fortune-header-history{font-size:13px;font-weight:600;color:#5B5470;border:1px solid #E4DCCB;background:#fff;padding:8px 13px;border-radius:999px;text-decoration:none}
 body.fortune-home-theme #crew-main-content{padding-top:0;padding-bottom:0}
-.fortune-home-footer{text-align:center;color:#6B6580;font-size:12px;line-height:1.8;padding-top:20px;padding-bottom:48px}
+.fortune-home-footer{text-align:center;color:#6B6580;font-size:12px;line-height:1.8;padding-top:20px;padding-bottom:calc(48px + var(--nav-h,68px) + env(safe-area-inset-bottom))}
 .fortune-home-footer .fortune-home-footer-tools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-top:12px}
 .fortune-home-footer a{color:#6B6580;min-height:44px;display:inline-flex;align-items:center}
 .fortune-journey-home{color:#26223C;font-size:16px;line-height:1.65;min-width:0}

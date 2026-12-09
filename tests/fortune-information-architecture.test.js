@@ -8,8 +8,8 @@ test("approved Fortune home keeps sample, daily, mode selection and guides in or
  const src=read("web-spa/src/fortune/HomePage.tsx");
  const sample=src.indexOf('id="fortune-sample"'),daily=src.indexOf('{dailySection}',sample),create=src.indexOf('id="fortune-new-reading"',daily),year=src.indexOf('className="fortune-home-section fortune-home-year"',create);
  assert.ok(sample>=0&&sample<daily&&daily<create&&create<year);
- assert.match(src,/<a className="fortune-home-primary" href="#fortune-new-reading">/);
- assert.match(src,/<a className="fortune-home-secondary" href="#fortune-sample">/);
+ assert.match(src,/<a className="fortune-home-primary" href="#fortune-new-reading" onClick=\{scrollToHomeSection\}>/);
+ assert.match(src,/<a className="fortune-home-secondary" href="#fortune-sample" onClick=\{scrollToHomeSection\}>/);
  assert.match(src,/範例命盤 · SAMPLE/);
  for(const pillar of ["甲子","丙寅","戊辰","壬戌"])assert.ok(src.includes(pillar),pillar);
  for(const mode of ["bazi","tarot","vedic"])assert.match(src,new RegExp('to="/fortune/reading\\?mode='+mode+'"'));

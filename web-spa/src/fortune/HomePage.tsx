@@ -1,4 +1,5 @@
 import {Arrow} from "../components/Arrow";
+import type {MouseEvent} from "react";
 import {useTranslation} from "react-i18next";
 import {Link,useSearchParams} from "react-router-dom";
 import {ProductDiscoverability} from "../components/ProductDiscoverability";
@@ -21,6 +22,12 @@ const annualGuides=[
  ["2027-goat-zodiac","2027 羊年換年日期","2027 Year of the Goat dates"]
 ] as const;
 
+// Native anchor destinations stay usable even on the legacy HashRouter.
+function scrollToHomeSection(event:MouseEvent<HTMLAnchorElement>){
+ const target=document.getElementById(event.currentTarget.hash.slice(1));
+ if(!target)return;
+ event.preventDefault();target.focus({preventScroll:true});target.scrollIntoView({block:"start"});
+}
 export function FortuneHomePage(){
  const {t,i18n}=useTranslation("fortune");
  const locale=i18n.resolvedLanguage||i18n.language,zh=locale.startsWith("zh"),copy=fortuneHomeCopy(locale);
@@ -40,15 +47,15 @@ export function FortuneHomePage(){
   {!dailyIntent&&<>
    <section className="fortune-journey-hero">
     <p className="fortune-home-eyebrow">KOOLO FORTUNE</p>
-    <h1>{t("home.titleLine1")}<br/>{zh?<>看懂<span>自己的節奏</span>。</>:<span>{t("home.titleLine2")}</span>}</h1>
+    <h1>{t("home.titleLine1")}<br/>{locale==="zh-TW"?<>看懂<span>自己的節奏</span>。</>:locale==="zh-CN"?<>看懂<span>自己的节奏</span>。</>:<span>{t("home.titleLine2")}</span>}</h1>
     <p className="fortune-home-lede">{copy.intro}</p>
     <div className="fortune-home-cta">
-     <a className="fortune-home-primary" href="#fortune-new-reading">{copy.create}</a>
-     <a className="fortune-home-secondary" href="#fortune-sample">{copy.sample}</a>
+     <a className="fortune-home-primary" href="#fortune-new-reading" onClick={scrollToHomeSection}>{copy.create}</a>
+     <a className="fortune-home-secondary" href="#fortune-sample" onClick={scrollToHomeSection}>{copy.sample}</a>
     </div>
     <p className="fortune-home-hint">{zh?(locale==="zh-CN"?"免费测算：":"免費測算："):""}{copy.privacy}</p>
    </section>
-   <section id="fortune-sample" className="fortune-sample-card" aria-labelledby="fortune-sample-title">
+   <section id="fortune-sample" className="fortune-sample-card" tabIndex={-1} aria-labelledby="fortune-sample-title">
     <p className="fortune-sample-label">{zh?(locale==="zh-CN"?"示例命盘 · SAMPLE":"範例命盤 · SAMPLE"):"SAMPLE · BaZi"}</p>
     <h2 id="fortune-sample-title">{copy.sampleTitle}</h2>
     <p className="fortune-sample-sub">{copy.sampleDesc}</p>
@@ -59,7 +66,7 @@ export function FortuneHomePage(){
    </section>
    {dailySection}
   </>}
-  <section className="fortune-home-section fortune-journey-create" id="fortune-new-reading">
+  <section className="fortune-home-section fortune-journey-create" id="fortune-new-reading" tabIndex={-1}>
    <p className="fortune-home-kicker">EXPLORE · {t("home.choose")}</p>
    <h2>{copy.explore}</h2><p className="fortune-home-sub">{copy.exploreSub}</p>
    <div className="fortune-home-grid">
