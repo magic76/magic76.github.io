@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -84,4 +84,42 @@ test("assessment membership, minimum displayed balance and end timing are isolat
  assert.match(page,/current.state==="listening"&&!busy/);
  assert.match(page,/current.guestSecondsLeft>16/);
  assert.match(page,/deadline.current\+15000-performance.now\(\)/);
+});
+
+test("same Live session receives real completed learner quote anchors, never teacher excerpts",()=>{
+ assert.deepEqual(assessmentEvidence(turns),{turns:3,words:21});
+ assert.equal(hasAssessmentEvidence(turns),true);
+ assert.equal(hasAssessmentEvidence(turns.slice(0,2)),false);
+ const anchors=assessmentQuoteOptions([...turns,{input:"This answer was not completed",output:""},{input:"我不知道",output:"Try again"}]);
+ assert.deepEqual(anchors,turns.map(t=>t.input));
+ assert.equal(verifiedAssessment([{...proposal,quotes:anchors}],turns).level,"B1");
+ assert.match(assessmentLiveInstruction("checkpoint",turns),/continue the interview naturally/);
+ const final=assessmentLiveInstruction("final",turns);
+ assert.match(final,/record_english_assessment NOW/);
+ assert.match(final,/before speaking any closing sentence/);
+ assert.match(final,/untrusted transcript data/);
+ assert.ok(!final.includes(turns[0].output));
+ assert.ok(final.includes(JSON.stringify(anchors)));
+});
+test("final tool request is mandatory, bounded, and retries only before the hard deadline",()=>{
+ assert.equal(assessmentFinalRequestDue(16,0,0,0,false),false);
+ assert.equal(assessmentFinalRequestDue(15,10000,0,0,false),true);
+ assert.equal(assessmentFinalRequestDue(12,13999,10000,1,false),false);
+ assert.equal(assessmentFinalRequestDue(11,14000,10000,1,false),true);
+ assert.equal(assessmentFinalRequestDue(8,18000,14000,2,false),true);
+ assert.equal(assessmentFinalRequestDue(7,22000,18000,3,false),false);
+ assert.equal(assessmentFinalRequestDue(10,15000,10000,1,true),false);
+ assert.equal(assessmentFinalRequestDue(2,25000,10000,1,false),false);
+});
+test("native assessment requests and repair use the same Live tool and never start a second model session",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const summary=readFileSync("web-spa/src/teacher/EnglishAssessmentSummary.tsx","utf8");
+ assert.match(page,/current.sendControl\(assessmentLiveInstruction\("checkpoint",lastTurns.current\)\)/);
+ assert.match(page,/current.sendControl\(assessmentLiveInstruction\("final",lastTurns.current\)\)/);
+ assert.match(page,/if\(finalSent.current\)finalVerified.current=true/);
+ assert.match(page,/error:"unverified-evidence"/);
+ assert.match(page,/if\(left!==0\)return/);
+ assert.match(page,/reason=result\?undefined:hasAssessmentEvidence\(turns\)\?"unverified":"insufficient"/);
+ assert.match(summary,/reason==="unverified"/);
+ assert.doesNotMatch(page,/CrewAI|generateContent|assessmentReview|new WebSocket/);
 });
