@@ -67,11 +67,11 @@ test("assessment member is confirmed in memory only and stale responses cannot r
  let id="A",resolveOld;
  const response=()=>({ok:true,json:async()=>({enabled:true,providers:{google:true,github:true},user:id?{id,name:id,provider:"google"}:null})});
  let hold=false;
- const s=compile(async()=>{if(hold){const saved=response();await new Promise(r=>{resolveOld=r});return saved}return response()});
+ const s=compile(async()=>{if(hold){const saved=response();await new Promise(r=>{resolveOld=r});return saved}return response()},{now:()=>1000});
  const changes=[];const unsubscribe=s.subscribeAssessmentMember(()=>changes.push(s.getAssessmentMemberId()));
  assert.equal(s.getAssessmentMemberId(),null);await s.fetchAccountSession();assert.equal(s.getAssessmentMemberId(),"A");
  s.invalidateAccountSession();assert.equal(s.getAssessmentMemberId(),null);
- hold=true;const stale=s.fetchAccountSession();s.invalidateAccountSession();hold=false;id="B";await s.fetchAccountSession();resolveOld();await assert.rejects(stale,/Session invalidated/);
+ hold=true;const stale=s.fetchAccountSession();const rejected=assert.rejects(stale,/Session invalidated/);s.invalidateAccountSession();hold=false;id="B";await s.fetchAccountSession();resolveOld();await rejected;
  assert.equal(s.getAssessmentMemberId(),"B");s.invalidateAccountSession();id=null;await s.fetchAccountSession();assert.equal(s.getAssessmentMemberId(),null);
  assert.deepEqual(changes,["A",null,"B",null]);unsubscribe();
 });
