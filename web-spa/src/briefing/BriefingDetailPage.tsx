@@ -88,7 +88,7 @@ export function BriefingDetailPage(){
   <aside className="briefing-detail-aside" aria-label="閱讀工具">
    <div className="briefing-action-panel">
     <span className="briefing-side-eyebrow">我的閱讀清單</span><h3>這篇文章</h3>
-    <button className="btn" onClick={()=>{if(!review.saved)trackUsageEvent("research_article_saved");change({saved:!review.saved})}}>{review.saved?"★ 已收藏 · 取消收藏":"☆ 收藏文章"}</button>
+    <button className="btn" onClick={()=>{if(!review.saved)trackUsageEvent("research_article_saved");change({saved:!review.saved,...(!review.saved?{date}:{})})}}>{review.saved?"★ 已收藏 · 取消收藏":"☆ 收藏文章"}</button>
     <button className="btn secondary" onClick={()=>{if(!done)trackUsageEvent("research_article_completed");change({status:done?"reading":"finished"})}}>{done?"✓ 已讀完 · 標為未讀完":"標記已讀完"}</button>
     <p className="meta">收藏與閱讀紀錄只儲存在目前這個瀏覽器。</p>
     <details className="briefing-notes"><summary>我的筆記（選填）</summary>
