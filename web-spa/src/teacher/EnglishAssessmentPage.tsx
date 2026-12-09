@@ -116,7 +116,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
    const playbackBusy=current.hasPendingPlayback();
    if(assessmentShouldFinish(left,finalVerified.current,finalTurnComplete.current,busy||playbackBusy)){void finishRef.current();return}
    // Final control is deadline-driven, not blocked by continuous model speech.
-   if(left>0&&ready){
+   if(left>0&&(current.state==="listening"||current.state==="speaking")){
     const segmentLeft=current.guestMode?current.guestSecondsLeft:left;
     if(segmentLeft>2&&assessmentFinalRequestDue(left,now,finalSentAt.current,finalAttempts.current,finalVerified.current)){
      if(current.sendControl(assessmentLiveInstruction("final",lastTurns.current))){
