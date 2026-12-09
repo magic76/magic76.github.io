@@ -516,8 +516,8 @@ test("traditional natal charts are grounded in the same four pillars and fixed D
   const pillar=stems[n%10]+"子丑寅卯辰巳午未申酉戌亥"[n%12];
   const single=visual.traditionalNatalChart(doc,"bazi",{fourPillars:Array(4).fill(pillar).join(" ")});
   assert.ok(single,pillar);
-  assert.equal(single.children.filter(e=>e.y==="290").length,4);
-  assert.equal(single.children.filter(e=>e.y==="316").length,4);
+  assert.equal(single.children.filter(e=>e.y==="290"&&Number(e.x)>64).length,4);
+  assert.equal(single.children.filter(e=>e.y==="316"&&Number(e.x)>64).length,4);
  }
  assert.equal(visual.traditionalNatalChart(doc,"bazi",{...bazi,dayMaster:"甲"}),null);
  assert.equal(visual.traditionalNatalChart(doc,"bazi",{}),null);
