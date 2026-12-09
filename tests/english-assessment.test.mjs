@@ -184,6 +184,6 @@ test("learning plan banner stays a two-column link without an orphan arrow",()=>
  const body=entry.slice(entry.indexOf("return <Link"),entry.indexOf("</Link>"));
  assert.equal((body.match(/<span\b/g)||[]).length,2);
  assert.doesNotMatch(body,/aria-hidden|crew-section-arrow|›/);
- assert.match(css,/\.crew-section-card\.crew-learning-plan-entry\{[^}]*grid-template-columns:40px minmax\(0,1fr\);grid-template-rows:auto;align-items:center;min-height:72px/);
+ assert.match(css,/\.crew-section-card\.crew-learning-plan-entry\{[^}]*grid-template-columns:36px minmax\(0,1fr\);grid-template-rows:auto;align-items:center;min-height:64px;padding:8px 10px;gap:8px/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry>\.crew-section-card-copy\{[^}]*overflow-wrap:anywhere/);
 });
