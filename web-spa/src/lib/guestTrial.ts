@@ -20,9 +20,9 @@ export function setMeteredVoiceCanary(enabled:boolean){
  invalidateGuestTrialConfig();window.dispatchEvent(new Event("crew:guest-trial-used"));return true;
 }
 export const formatVoiceTime=(seconds:number)=>Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
-function validTimeBalance(value:unknown):value is FreeVoiceTime{
+function validTimeBalance(value:unknown,member=false):value is FreeVoiceTime{
  const v=value as FreeVoiceTime|undefined;
- return Boolean(v?.status==="ready"&&[180,300].includes(v.dailySeconds)&&[v.availableSeconds,v.reservedSeconds,v.usedSeconds].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.availableSeconds+v.reservedSeconds+v.usedSeconds===v.dailySeconds);
+ return Boolean(v?.status==="ready"&&Number.isSafeInteger(v.dailySeconds)&&(member?v.dailySeconds>=300:v.dailySeconds===180)&&[v.availableSeconds,v.reservedSeconds,v.usedSeconds].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.availableSeconds+v.reservedSeconds<=(member?3000:180)&&v.availableSeconds+v.reservedSeconds+v.usedSeconds===v.dailySeconds);
 }
 
 // Display-only decision; the Worker remains authoritative for every grant.
@@ -31,7 +31,7 @@ export function resolveGuestVoiceAccess(config:GuestTrialConfig,account:AccountS
  const member=typeof account?.user?.id==="string"&&Boolean(account.user.id);
  if(config.meteredVoice){
   const value=config.meteredAdmin?member?config.voiceTime:undefined:member?account?.freeVoiceTime:config.voiceTime;
-  const valid=validTimeBalance(value)&&value.dailySeconds===(member?300:180);
+  const valid=validTimeBalance(value,member);
   const phase=(config.signinRequired||config.meteredAdmin)&&!member?"login":!valid?"unavailable":value.availableSeconds===0&&value.reservedSeconds===0?"exhausted":"ready";
   return {member,remaining:valid?value.availableSeconds:null,limit:valid?value.dailySeconds:null,resumeUntil:0,phase} as const;
  }
@@ -83,7 +83,7 @@ export async function fetchGuestTrialConfig():Promise<GuestTrialConfig>{
   // authenticates it and supplies the actual D1 balance, never a fake quota.
   if(config.enabled&&config.dailyQuota&&!config.meteredVoice&&meteredVoiceCanaryEnabled()){
    const res=await fetch("/api/voice/metered",{credentials:"same-origin",cache:"no-store"});
-   if(res.ok){const data=await res.json();if(data?.freeReady===true&&validTimeBalance(data.free)&&data.free.dailySeconds===300)return {...config,meteredVoice:true,meteredAdmin:true,voiceTime:data.free}}
+   if(res.ok){const data=await res.json();if(data?.freeReady===true&&validTimeBalance(data.free,true))return {...config,meteredVoice:true,meteredAdmin:true,voiceTime:data.free}}
    // Do not silently consume a legacy trial when the admin requested time mode.
    return {enabled:false};
   }

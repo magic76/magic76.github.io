@@ -52,4 +52,4 @@ A metered upstream upgrade has a cancellable 12-second connection timer, also bo
 
 ## 管理員免費轉付費驗收
 
-在 /usage#voice-credits 選定會員後，可將今日可用免費秒數設定為 0–300 秒。既有 Google 管理員授權、同源 JSON POST、全站容量、正式付費 admission 均保留。以 0099_admin_free_voice_seconds.sql 在同一 CREW_AUTH_DB 加入當日管理 offset 和獨立稽核紀錄；真實 free_used_seconds、付費錢包、訂單與跨日資料不修改。尚有免費預留、未結算 window 或當日舊制 grant 時拒絕設定；操作 ID 防止重試重新補額，台北午夜自然失效。先套用 migration，再部署 Pages 與共用 meter 的 Guest Worker，兩者部署完成後才驗收。正式驗收須設定 15 秒後正常通話，確認免費耗盡接續付費、對話上下文與扣款結算；本功能不更改接續邏輯。
+在 /usage#voice-credits 選定會員後，可將今日可用免費秒數設定為 0–3000 秒（一般會員預設仍為 300 秒，單次授權仍最多 300 秒）。既有 Google 管理員授權、同源 JSON POST、全站容量、正式付費 admission 均保留。以 0099_admin_free_voice_seconds.sql 在同一 CREW_AUTH_DB 加入當日管理 offset 和獨立稽核紀錄；真實 free_used_seconds、付費錢包、訂單與跨日資料不修改。尚有免費預留、未結算 window 或當日舊制 grant 時拒絕設定；操作 ID 防止重試重新補額，台北午夜自然失效。先套用 0099、0100 與 0101_admin_free_voice_limit.sql（0101 保留既有稽核紀錄、索引與帳號合併 trigger），再部署 Pages 與共用 meter 的 Guest Worker，兩者部署完成後才驗收。正式驗收須設定 15 秒後正常通話，確認免費耗盡接續付費、對話上下文與扣款結算；本功能不更改接續邏輯。

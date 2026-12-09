@@ -3,6 +3,7 @@
 import {freeQuotaDay} from "./free-quota.mjs";
 export const FREE_VOICE_GUEST_SECONDS=180;
 export const FREE_VOICE_MEMBER_SECONDS=300;
+export const ADMIN_FREE_VOICE_MAX_SECONDS=3000;
 // Public seconds-mode release gate shared by Pages and Guest Worker.
 // A rollback must deploy both targets; never expose both grant paths together.
 export const FREE_VOICE_TIME_PUBLIC=true;
@@ -13,6 +14,7 @@ const validTime=t=>Number.isSafeInteger(t)&&t>=0&&t<=8640000000000000-86400000;
 const validIdentity=id=>typeof id==="string"&&/^(guest:[0-9a-f]{64}|member:[A-Za-z0-9_-]{1,128})$/.test(id);
 const key=id=>"metered:"+id;
 const limit=id=>id.startsWith("member:")?FREE_VOICE_MEMBER_SECONDS:FREE_VOICE_GUEST_SECONDS;
+const maxRemaining=id=>id.startsWith("member:")?ADMIN_FREE_VOICE_MAX_SECONDS:FREE_VOICE_GUEST_SECONDS;
 const dayEnd=day=>Date.parse(day+"T00:00:00+08:00")+86400000;
 const changed=r=>r?.meta?.changes;
 const select="SELECT window_id,quota_day,deadline,ready,meter_reserved_seconds,meter_started_ms,meter_used_seconds FROM crew_guest_voice_windows WHERE identity=? AND window_id=?";
@@ -21,13 +23,16 @@ const validId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[
 
 export async function freeVoiceBalance({db,identity,timestamp=Date.now()}){
  if(!db||!validIdentity(identity)||!validTime(timestamp))return {status:"invalid"};
- const day=freeQuotaDay(timestamp),dailySeconds=limit(identity);
+ const day=freeQuotaDay(timestamp),base=limit(identity);
  try{
   const r=await db.prepare("SELECT free_used_seconds,free_reserved_seconds,free_admin_offset_seconds FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=?").bind(key(identity),day).first();
   const actual=r?.free_used_seconds??0,offset=r?.free_admin_offset_seconds??0,reserved=r?.free_reserved_seconds??0;
-  const used=actual+offset;
   if(!Number.isSafeInteger(actual)||actual<0||!Number.isSafeInteger(offset))return {status:"unavailable"};
-  if(!Number.isSafeInteger(used)||!Number.isSafeInteger(reserved)||used<0||reserved<0||used+reserved>dailySeconds)return {status:"unavailable"};
+  // Represent a negative member offset as added allowance, rather than negative usage.
+  // The 3000-second limit applies to remaining plus reserved time, not lifetime daily usage.
+  const extra=identity.startsWith("member:")?Math.max(0,-offset):0;
+  const dailySeconds=base+extra,used=actual+offset+extra;
+  if(!Number.isSafeInteger(dailySeconds)||!Number.isSafeInteger(used)||!Number.isSafeInteger(reserved)||used<0||reserved<0||used+reserved>dailySeconds||dailySeconds-used>maxRemaining(identity))return {status:"unavailable"};
   return {status:"ready",day,dailySeconds,usedSeconds:used,reservedSeconds:reserved,availableSeconds:dailySeconds-used-reserved};
  }catch{return {status:"unavailable"}}
 }
@@ -44,7 +49,7 @@ export async function reserveFreeVoice({db,identity,timestamp=Date.now(),maxSeco
   const id=crypto.randomUUID();
   const rows=await db.batch([
    db.prepare("INSERT OR IGNORE INTO crew_guest_voice_usage(visitor_hash,day,used) VALUES(?,?,0)").bind(k,day),
-   db.prepare("INSERT INTO crew_guest_voice_windows(identity,window_id,deadline,ready,reissues,quota_day,meter_reserved_seconds,meter_started_ms,meter_settlement_id,meter_used_seconds) SELECT ?,?,?,0,0,?,MIN(?,?-free_used_seconds-free_admin_offset_seconds-free_reserved_seconds),NULL,NULL,NULL FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=? AND free_reserved_seconds=0 AND free_used_seconds+free_admin_offset_seconds>=0 AND free_used_seconds+free_admin_offset_seconds<? ON CONFLICT(identity) DO UPDATE SET window_id=excluded.window_id,deadline=excluded.deadline,ready=0,reissues=0,quota_day=excluded.quota_day,meter_reserved_seconds=excluded.meter_reserved_seconds,meter_started_ms=NULL,meter_settlement_id=NULL,meter_used_seconds=NULL WHERE crew_guest_voice_windows.ready=2").bind(k,id,deadline,day,cap,limit(identity),k,day,limit(identity)),
+   db.prepare("INSERT INTO crew_guest_voice_windows(identity,window_id,deadline,ready,reissues,quota_day,meter_reserved_seconds,meter_started_ms,meter_settlement_id,meter_used_seconds) SELECT ?,?,?,0,0,?,MIN(?,?-free_used_seconds-free_admin_offset_seconds-free_reserved_seconds),NULL,NULL,NULL FROM crew_guest_voice_usage WHERE visitor_hash=? AND day=? AND free_reserved_seconds=0 AND free_used_seconds+free_admin_offset_seconds>=? AND free_used_seconds+free_admin_offset_seconds<? ON CONFLICT(identity) DO UPDATE SET window_id=excluded.window_id,deadline=excluded.deadline,ready=0,reissues=0,quota_day=excluded.quota_day,meter_reserved_seconds=excluded.meter_reserved_seconds,meter_started_ms=NULL,meter_settlement_id=NULL,meter_used_seconds=NULL WHERE crew_guest_voice_windows.ready=2").bind(k,id,deadline,day,cap,limit(identity),k,day,limit(identity)-maxRemaining(identity),limit(identity)),
    db.prepare("UPDATE crew_guest_voice_usage SET free_reserved_seconds=free_reserved_seconds+(SELECT meter_reserved_seconds FROM crew_guest_voice_windows WHERE identity=? AND window_id=?) WHERE visitor_hash=? AND day=? AND EXISTS(SELECT 1 FROM crew_guest_voice_windows WHERE identity=? AND window_id=? AND quota_day=?)").bind(k,id,k,day,k,id,day),
    db.prepare(select).bind(k,id)
   ]);
