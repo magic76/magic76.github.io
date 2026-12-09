@@ -92,10 +92,11 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
  assert.match(app,/reactLazy\(preload\)/);
  assert.match(app,/pending=undefined;throw error/);
  assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
- assert.match(app,/<Route path="\/teacher\/live" element=\{<TeacherLivePage\/>\}\/>/);
+ assert.match(app,/<Route path="\/teacher\/live" element=\{new URLSearchParams\(search\)\.get\("intent"\)==="assessment"\?<EnglishAssessmentPage\/>:<TeacherLivePage\/>\}\/>/);
  const entry=read("web-spa/src/teacher/TeacherLiveEntry.tsx");
- assert.match(entry,/import \{TeacherLivePage as RegularTeacherLivePage\} from "\.\/LivePage"/);
- assert.match(entry,/lazy\(\(\)=>import\("\.\/EnglishAssessmentPage"\)\)/);
+ assert.match(entry,/export \{TeacherLivePage\} from "\.\/LivePage"/);
+ assert.doesNotMatch(entry,/EnglishAssessmentPage|Suspense/);
+ assert.match(app,/const EnglishAssessmentPage=lazy\(\(\)=>withNamespace\("voice",import\("\.\/teacher\/EnglishAssessmentPage"\)\)\)/);
  assert.match(app,/\x22\/teacher\/live\x22:TeacherLivePage\.preload/);
  assert.match(app,/\x22\/friend\/live\x22:\(\)=>Promise\.all\(\[warmProductCatalogs\(\),FriendLivePage\.preload\(\)\]\)/);
  assert.match(app,/<\/Routes><RoutePrefetch pathname=\{pathname\}\/>/);

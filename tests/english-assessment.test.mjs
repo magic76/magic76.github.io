@@ -38,8 +38,9 @@ test("assessment dispatch is isolated before normal teacher material and helper 
  const app=readFileSync("web-spa/src/App.tsx","utf8");
  const regular=readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
  assert.match(app,/import\("\.\/teacher\/TeacherLiveEntry"\)/);
- assert.match(entry,/lazy\(\(\)=>import\("\.\/EnglishAssessmentPage"\)\)/);
- assert.match(entry,/params\.get\("intent"\)==="assessment"[\s\S]*?<EnglishAssessmentPage\/>[\s\S]*?:<RegularTeacherLivePage\/>/);
+ assert.match(app,/const EnglishAssessmentPage=lazy\(\(\)=>withNamespace\("voice",import\("\.\/teacher\/EnglishAssessmentPage"\)\)\)/);
+ assert.match(app,/new URLSearchParams\(search\)\.get\("intent"\)==="assessment"\?<EnglishAssessmentPage\/>:<TeacherLivePage\/>/);
+ assert.doesNotMatch(entry,/EnglishAssessmentPage|Suspense|useSearchParams/);
  assert.doesNotMatch(entry,/useTeacherCallMaterials\(|useLiveSession\(/);
  assert.ok(Buffer.byteLength(regular)<26000);
 });
@@ -130,11 +131,11 @@ test("native assessment requests and repair use the same Live tool and never sta
 test("assessment UI follows all supported interface locales while dialogue stays English",()=>{
  const root="web-spa/src/";
  const page=readFileSync(root+"teacher/EnglishAssessmentPage.tsx","utf8"),entry=readFileSync(root+"teacher/TeacherLiveEntry.tsx","utf8"),summary=readFileSync(root+"teacher/EnglishAssessmentSummary.tsx","utf8"),card=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
- const source=[page,entry,summary,card];
+ const source=[page,summary,card];
  for(const text of source)assert.match(text,/useTranslation\("teacher",\{keyPrefix:"englishAssessment"\}\)/);
  assert.doesNotMatch(page,/I18nextProvider|cloneInstance|loadUiLocale\("en"\)|lang="en"/);
  assert.match(page,/source="en" nativeLanguage="en"/);assert.match(page,/Speak ONLY English/);assert.match(page,/language:"英文",nativeLanguage:"en"/);
- assert.match(card,/lang="en"/);assert.match(page,/<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant=\{begin\}\/>/);
+ assert.match(card,/lang="en"/);assert.match(page,/<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant=\{begin\} preparedAccess=\{prepared\}\/>/);
  const config=JSON.parse(readFileSync("config/ui-locales.json","utf8"));
  const reference=JSON.parse(readFileSync(root+"i18n/locales/en/teacher.json","utf8")).englishAssessment;
  for(const {code} of config.locales){const strings=JSON.parse(readFileSync(root+"i18n/locales/"+code+"/teacher.json","utf8")).englishAssessment;assert.deepEqual(Object.keys(strings).sort(),Object.keys(reference).sort());for(const key of Object.keys(reference)){assert.ok(typeof strings[key]==="string"&&strings[key].trim(),code+":"+key);assert.deepEqual(strings[key].match(/\{\{\w+\}\}/g),reference[key].match(/\{\{\w+\}\}/g));}}
@@ -186,4 +187,17 @@ test("learning plan banner stays a two-column link without an orphan arrow",()=>
  assert.doesNotMatch(body,/aria-hidden|crew-section-arrow|›/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry\{[^}]*grid-template-columns:36px minmax\(0,1fr\);grid-template-rows:auto;align-items:center;min-height:64px;padding:8px 10px;gap:8px/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry>\.crew-section-card-copy\{[^}]*overflow-wrap:anywhere/);
+});
+
+test("assessment preparation shares initial account, configuration and paid status without issuing credentials",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),starter=readFileSync("web-spa/src/live/GuestLiveStarter.tsx","utf8");
+ assert.match(page,/const accountRequest=fetchAccountSession\(\);\s*const configRequest=byok\?Promise.resolve\(null\):fetchGuestTrialConfig\(\)/);
+ assert.match(page,/Promise.all\(\[accountRequest,configRequest,paidRequest\]\)/);
+ assert.equal((page.match(/fetchPaidVoiceStatus\(\)/g)||[]).length,1);
+ assert.match(starter,/quotaRefresh===0\?preparedAccess:undefined/);
+ assert.match(starter,/initial\?Promise.resolve\(initial.account\)/);
+ assert.match(starter,/initial\?Promise.resolve\(initial.paid\)/);
+ assert.match(starter,/initial\?Promise.resolve\(initial.config\)/);
+ const prepare=page.slice(page.indexOf("const accountRequest"),page.indexOf("if(!preparation)"));
+ assert.doesNotMatch(prepare,/getUserMedia|WebSocket|guest-ticket|requestPaidVoiceGrant/);
 });
