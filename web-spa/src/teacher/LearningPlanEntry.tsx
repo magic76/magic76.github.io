@@ -15,9 +15,8 @@ function PlanEntry(){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const {account}=useAssessmentAccount();
  const result=account?.user?loadEnglishAssessment(personalMemoryEnabled()):null;
- return <Link className="crew-section-card crew-learn-tool" style={{minHeight:64}} to="/learn/plan">
+ return <Link className="crew-section-card crew-learn-tool crew-learning-plan-entry" to="/learn/plan">
   <span className="crew-section-card-icon">{result?<strong>{result.level}</strong>:<Icon name="chart"/>}</span>
   <span className="crew-section-card-copy"><strong>{t("planTitle")}</strong><small>{result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t("planStart")}</small></span>
-  <span aria-hidden="true">›</span>
  </Link>;
 }
