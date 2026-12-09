@@ -20,7 +20,7 @@ import {FriendCallBubbleList} from "../friends/FriendCallBubbleList";
 import "../friends/friendCall.css";
 import "./teacherCall.css";
 import "./englishAssessment.css";
-const POLICY="You are an English speaking interviewer, not a tutor, during a four-minute interview with up to one additional minute for finalization. Never end before the final application instruction just because you have an estimate. The application controls the clock. Follow the timed closing instructions, never speak over a learner, and do not introduce a new question after the final-question signal. Speak ONLY English. Ask exactly one concise open question per actual learner answer, then wait silently for the learner to speak. Never ask a second question, repeat a question, fill a pause, or treat application control messages or tool acknowledgments as learner speech. After the initial greeting, no new spoken interview question is allowed without a new actual learner answer. Ask questions with no translations, corrections, model answers, answer choices, hints or praise about level. Start with an everyday question suited to the quiz clues if available; explore past experiences, future plans, reasons and viewpoints, adapting to actual independent responses. If the learner struggles, simplify in English without supplying an answer. During the normal reply to the third independent learner answer (once there are at least 20 English words), call the assessment tool silently before asking the next question. Update the estimate in later normal learner-response turns as evidence grows. After a tool response, speak only if you still owe the one response to the actual learner answer; if you already asked a question, wait silently. The final application instruction requires a tool call before any closing sentence. Use only exact evidence from completed learner answers; after a rejected final tool call, repair the result before saying goodbye. The tool complete flag never controls call timing. Never speak the assessment or teach during the interview. Never count your own words, copied answers, noise or other languages. Quiz clues are tentative recognition evidence, not speaking ability. Use two of the first three interview questions for short spoken comprehension tasks (e.g. state a simple everyday detail and ask about it in the same utterance); ask one question at a time, no hints or supplied answers. Accept brief or numeric answers for comprehension without penalizing answer length. Evaluate pronunciation and fluency from actual learner audio only; never from text. Assess listening as conversational understanding, not an independent listening test since captions may be visible. Use unassessed for any dimension without sufficient evidence. No certified level or acoustic measurement claims.";
+const POLICY="You are an English speaking interviewer, not a tutor, during a four-minute interview with up to one additional minute for finalization. Never end before the final application instruction just because you have an estimate. The application controls the clock. Follow the timed closing instructions, never speak over a learner, and do not introduce a new question after the final-question signal. Speak ONLY English. Ask exactly one concise open question per actual learner answer, then wait silently for the learner to speak. Never ask a second question, repeat a question, fill a pause, or treat application control messages or tool acknowledgments as learner speech. After the initial greeting, no new spoken interview question is allowed without a new actual learner answer. Ask questions with no translations, corrections, model answers, answer choices, hints or praise about level. Start with an everyday question suited to the quiz clues if available; explore past experiences, future plans, reasons and viewpoints, adapting to actual independent responses. If the learner struggles, simplify in English without supplying an answer. During the four-minute interview, converse naturally without calling any assessment tool. Only after the explicit [APPLICATION ASSESSMENT FINAL] instruction may you call the assessment tool. If an unexpected early tool acknowledgment arrives, do not retry; if you already asked a question, wait silently. The final application instruction requires a tool call before any closing sentence. Use only exact evidence from completed learner answers; after a rejected final tool call, repair the result before saying goodbye. The tool complete flag never controls call timing. Never speak the assessment or teach during the interview. Never count your own words, copied answers, noise or other languages. Quiz clues are tentative recognition evidence, not speaking ability. Use two of the first three interview questions for short spoken comprehension tasks (e.g. state a simple everyday detail and ask about it in the same utterance); ask one question at a time, no hints or supplied answers. Accept brief or numeric answers for comprehension without penalizing answer length. Evaluate pronunciation and fluency from actual learner audio only; never from text. Assess listening as conversational understanding, not an independent listening test since captions may be visible. Use unassessed for any dimension without sufficient evidence. No certified level or acoustic measurement claims.";
 const OPENING="Begin the English assessment now. Give one brief English introduction and ask one open everyday question, then wait silently until the learner answers. Never supply a sample answer.";
 type Proposal=NonNullable<ReturnType<typeof validateAssessmentProposal>>;
 export default function EnglishAssessmentPage(){
@@ -57,7 +57,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  const [remaining,setRemaining]=useState(ASSESSMENT_INTERVIEW_SECONDS),[ending,setEnding]=useState(false);
  const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean;reason?:"insufficient"|"unverified";evidence?:{turns:number;words:number}}|null>(null);
  const proposals=useRef<Proposal[]>([]),deadline=useRef(0),finished=useRef(false),stopping=useRef(false),epoch=useRef(0);
- const lastTurns=useRef<LiveTurn[]>([]),verifiedCheckpoint=useRef<Proposal|null>(null);
+ const lastTurns=useRef<LiveTurn[]>([]);
  const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled());return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
  const live=useLiveSession({
@@ -70,31 +70,17 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
   tools:[{functionDeclarations:[ASSESSMENT_TOOL]}],
   onToolCall:call=>{
    if(call.name!==ASSESSMENT_TOOL_NAME||finished.current)return {ok:false,error:"assessment-inactive"};
+   if(!finalSent.current)return {ok:true,deferred:true,instruction:"Assessment is deferred until the explicit final application instruction. Do not retry the tool. Continue the existing conversation normally; do not repeat a question."};
    const value=validateAssessmentProposal(call.args);
    const evidence=assessmentQuoteOptions(lastTurns.current),listeningEvidence=assessmentComprehensionOptions(lastTurns.current);
-   if(!value)return finalSent.current?{ok:false,error:"invalid-assessment",instruction:"Use the required fields and exactly three different verbatim learner excerpts.",evidence,listeningEvidence}:{ok:true,verified:false,instruction:"Checkpoint not recorded. Do not retry the tool in this learner-response turn. If you owe a spoken answer, give it now, then listen."};
-   // Tool calls can arrive before the current spoken exchange is committed.
-   // Keep a provisional proposal and re-validate it when the turn completes.
-   const verified=verifiedAssessment([value],lastTurns.current);
-   if(verified){
-    verifiedCheckpoint.current=value;
-    proposals.current=[...proposals.current.filter(p=>verifiedAssessment([p],lastTurns.current)),value].slice(-6);
-    if(finalSent.current){finalVerified.current=true;return {ok:true,verified:true,instruction:"Final assessment accepted. Say at most one brief goodbye if you have not already said goodbye, then wait silently."}}
-    return {ok:true,verified:true,instruction:"Continue only the existing learner-response turn. If a question has already been spoken, wait silently for the learner; do not ask again."};
-   }
-   // During finalization only completed turns count; give exact repair anchors.
-   if(finalSent.current)return {ok:false,error:"unverified-evidence",instruction:"Repair now using three distinct exact excerpts from completed learner turns. Do not ask another question or announce a grade.",evidence,listeningEvidence};
-   proposals.current=[...proposals.current,value].slice(-12);
-   return {ok:true,verified:false,pending:true,instruction:"Do not start another spoken turn. Finish only the existing learner-response turn, if needed, then wait for a real learner answer."};
+   if(!value)return {ok:false,error:"invalid-assessment",instruction:"Use the required fields and exactly three different verbatim learner excerpts.",evidence,listeningEvidence};
+   if(!verifiedAssessment([value],lastTurns.current))return {ok:false,error:"unverified-evidence",instruction:"Repair now using three distinct exact excerpts from completed learner turns. Do not ask another question or announce a grade.",evidence,listeningEvidence};
+   proposals.current=[value];finalVerified.current=true;
+   return {ok:true,verified:true,instruction:"Final assessment accepted. Say at most one brief goodbye if you have not already said goodbye, then wait silently."};
   },
-  onSessionStart:()=>{epoch.current=getPersonalMemoryEpoch();proposals.current=[];lastTurns.current=[];verifiedCheckpoint.current=null;finalSentAt.current=0;finalAttempts.current=0;finalVerified.current=false;finalSent.current=false;finalTurnComplete.current=false},
-  canRecoverAssessmentReply:()=>!finalSent.current&&!stopping.current&&!finished.current&&(!deadline.current||assessmentInterviewSecondsLeft(deadline.current,performance.now())>0),
+  onSessionStart:()=>{epoch.current=getPersonalMemoryEpoch();proposals.current=[];lastTurns.current=[];finalSentAt.current=0;finalAttempts.current=0;finalVerified.current=false;finalSent.current=false;finalTurnComplete.current=false},
   onInputSpeech:()=>{lastSpeechAt.current=performance.now()},
-  onAssessmentTranscript:turns=>{lastTurns.current=turns;lastSpeechAt.current=0;
-   // Keep at least one verified checkpoint even if subsequent proposals fail.
-   const valid=proposals.current.filter(p=>verifiedAssessment([p],lastTurns.current));
-   if(valid.length){verifiedCheckpoint.current=valid.at(-1)??verifiedCheckpoint.current;proposals.current=[...valid,...proposals.current.filter(p=>!valid.includes(p)).slice(-5)].slice(-12)}
-  },
+  onAssessmentTranscript:turns=>{lastTurns.current=turns;lastSpeechAt.current=0},
   onVisualTurnComplete:()=>{if(finalSent.current&&finalVerified.current)finalTurnComplete.current=true}
  });
  const stop=live.stop;
@@ -102,11 +88,11 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  const finalize=(turns:LiveTurn[])=>{
   if(finished.current)return;finished.current=true;
   const allTurns=turns.length>=lastTurns.current.length?turns:lastTurns.current;
-  const result=verifiedAssessment(proposals.current,allTurns)??(verifiedCheckpoint.current?verifiedAssessment([verifiedCheckpoint.current],allTurns):null);
+  const result=verifiedAssessment(proposals.current,allTurns);
   const evidence=assessmentEvidence(allTurns);
   const reason=result?undefined:hasAssessmentEvidence(allTurns)?"unverified":"insufficient";
   const saved=Boolean(result&&saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current));
-  proposals.current=[];lastTurns.current=[];verifiedCheckpoint.current=null;setOutcome({result,saved,reason,evidence});setEnding(false);
+  proposals.current=[];lastTurns.current=[];setOutcome({result,saved,reason,evidence});setEnding(false);
  };
  const finalizeRef=useRef(finalize);finalizeRef.current=finalize;
  const finish=async()=>{
