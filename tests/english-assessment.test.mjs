@@ -32,3 +32,14 @@ test("dedicated page does not mount teaching helpers or use global language swit
 });
 
 test("paid relay recognizes the signed assessment scope",()=>{const source=readFileSync("web-spa/src/lib/meteredGuestSocket.mjs","utf8");assert.match(source,/none\|reply\|course\|reading\|assessment/);});
+
+test("assessment dispatch is isolated before normal teacher material and helper hooks mount",()=>{
+ const entry=readFileSync("web-spa/src/teacher/TeacherLiveEntry.tsx","utf8");
+ const app=readFileSync("web-spa/src/App.tsx","utf8");
+ const regular=readFileSync("web-spa/src/teacher/LivePage.tsx","utf8");
+ assert.match(app,/import\("\.\/teacher\/TeacherLiveEntry"\)/);
+ assert.match(entry,/lazy\(\(\)=>import\("\.\/EnglishAssessmentPage"\)\)/);
+ assert.match(entry,/params\.get\("intent"\)==="assessment"[\s\S]*?<EnglishAssessmentPage\/>[\s\S]*?:<RegularTeacherLivePage\/>/);
+ assert.doesNotMatch(entry,/useTeacherCallMaterials\(|useLiveSession\(/);
+ assert.ok(Buffer.byteLength(regular)<26000);
+});
