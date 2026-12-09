@@ -920,3 +920,28 @@ check("retired werewolf routes redirect to the games hub without published pages
  }
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
+
+check("home SSG renders a published Shorts photo before hydration and serializes the same bounded snapshot",()=>{
+ const page=JSON.parse(fs.readFileSync(path.join(ROOT,"features/teacher/shorts/v2/pages/00001.json"),"utf8"));
+ const published=new Map(page.posts.map(post=>[post.id,post]));
+ for(const file of ["index.html","en/index.html"]){
+  const html=read(file),match=html.match(/<script id="crew-home-shorts-seed" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(match,"public home snapshot: "+file);
+  const seed=JSON.parse(match[1]);
+  assert.equal(seed.schema,1);assert.equal(seed.kind,"crew-shorts");
+  assert.equal(seed.posts.length,page.posts.length);
+  assert.equal(new Set(seed.posts.map(post=>post.id)).size,page.posts.length);
+  assert.equal(seed.posts[0].publishedAt,page.posts[0].publishedAt,"first published photo stays fixed");
+  for(const post of seed.posts)assert.equal(post.image,published.get(post.id)?.image);
+  const first=seed.posts[0],hash=path.basename(first.image);
+  const body=html.slice(html.indexOf('<div id="root"'),match.index);
+  assert.match(body,/class="crew-home-short-card"/);
+  assert.ok(body.includes(first.image),"first photo is present in HTML before seed");
+  assert.ok(body.includes("/features/teacher/shorts/thumbnails/"+hash),"mobile thumbnail in initial HTML");
+  assert.ok(fs.existsSync(path.join(DIST,"features/teacher/shorts/thumbnails",hash)));
+  const photo=body.match(/<img\b[^>]*loading="eager"[^>]*fetchPriority="high"[^>]*>/i);
+  assert.ok(photo,"initial eager/high image");
+  assert.doesNotMatch(body,/class="crew-home-shorts-loading"/);
+ }
+ assert.doesNotMatch(read("learn/index.html"),/id="crew-home-shorts-seed"/);
+});
