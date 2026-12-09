@@ -18,6 +18,7 @@ import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
 import {selectAssessmentTopics,readAssessmentTopicHistory,rememberAssessmentTopics,assessmentTopicPrompts} from "./englishAssessmentTopics.mjs";
 import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish} from "../live/englishAssessment.mjs";
 import {FriendCallBubbleList} from "../friends/FriendCallBubbleList";
+import {FriendVoiceMute} from "../friends/FriendVoiceMute";
 import "../friends/friendCall.css";
 import "./teacherCall.css";
 import "./englishAssessment.css";
@@ -160,7 +161,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  return <><header className="app-header"><div className="shell inner"><Link className="back-btn" to="/learn/plan" aria-label={t("back")} onClick={e=>{if(started){e.preventDefault();if(!closing)void finish()}}}>‹</Link><strong>{t("title")}</strong><span role="timer" aria-label={t("timeLabel")} style={{fontVariantNumeric:"tabular-nums"}}>{closing?"—":clock}</span></div></header>
  <main className="session-shell teacher-call-page friend-live-page english-assessment-page">
   <section className="live-stage teacher-live-stage friend-phone-stage">
-   <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
+   <div className="live-identity"><div className="friend-voice-avatar-anchor"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div>{ready&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}</div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
    {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin} preparedAccess={prepared}/>}</div>:<>
     <p className="english-assessment-status" role="status">{ending?t("finishing"):finalizing?t("verifying"):closing?t("closing"):ready?live.state==="speaking"?t("speaking"):live.voicePhase==="processing"||live.voicePhase==="recovering"?t("waiting"):t("listening"): t("connecting")}</p>
     <FriendCallBubbleList name={profile.name} turns={live.captionTurns} input={live.input} output={live.output}
