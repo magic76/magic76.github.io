@@ -288,3 +288,14 @@ test("assessment report omits redundant footnotes while preserving the certifica
  assert.match(summary,/t\("practiceNext"\)/);
  assert.match(radar,/A1 · A2 · B1 · B2/);
 });
+
+test("assessment call reuses the shared speaker volume slider without coupling to microphone mute",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const volume=readFileSync("web-spa/src/friends/FriendVoiceMute.tsx","utf8");
+ assert.match(page,/import \{FriendVoiceMute\} from "\.\.\/friends\/FriendVoiceMute"/);
+ assert.match(page,/\{ready&&<FriendVoiceMute volume=\{live.volume\} onVolume=\{live.setVolume\}\/>\}/);
+ assert.match(page,/className="friend-voice-avatar-anchor"/);
+ assert.match(page,/onClick=\{live.toggleMute\}/);
+ assert.match(volume,/type="range" min="0" max="100"/);
+ assert.match(volume,/onChange=\{e=>onVolume\(Number\(e.target.value\)\)\}/);
+});
