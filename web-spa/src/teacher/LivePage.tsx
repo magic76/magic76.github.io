@@ -1,5 +1,6 @@
 import {useTeacherCallMaterials,type TeacherCallMaterials} from "./teacherCallMaterials";
-import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
+import {liveCoursePolicy,liveCourseOpening,COURSE_STAGE_FUNCTION} from "./liveCourseGuide";
+import {usePersonalizedPractice} from "./usePersonalizedPractice";
 import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";
 import{TopicCourseGate}from"./TopicCourseGate";
 import {LiveCourseProgress} from "./LiveCourseProgress";
@@ -72,6 +73,8 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
  const returnFromGrammar=()=>navigate(grammarReturn||"/learn",{replace:true,state:{grammarScroll:grammar?.grammarScroll(p.get("scroll"))??null}});
  const [reviewFocus]=useState(()=>news?.title||(grammarContext?grammarContext.titleEn:isReview?consumeReviewFocus(s.targetLanguage):""));
  const isGuidedCourse=Boolean(course&&(p.get("mode")==="guided-course"||course.specialty)&&!fortuneKind);
+ const personalized=Boolean(isGuidedCourse&&course&&p.get("plan")==="1"&&s.targetLanguage==="英文");
+ const planPractice=usePersonalizedPractice(personalized?course!.id:null);
  const isRoleplay=!isGuidedCourse&&!isReview&&!fortuneKind&&intent!=="continue"&&(Boolean(mission)||s.conversationMode==="scenario");
  const mode=isGuidedCourse||isReview?"practice":intent==="continue"?"natural":s.conversationMode;
  const quiet=!fortuneKind&&!isRoleplay&&mode==="natural";
@@ -114,6 +117,8 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
   teacherVisual:inlineBoard.enabled?{mode:visualMode,policy:visualPolicy,fallbackPolicy:visualFallback}:undefined,
   onMeteredContinuation:grant=>{setVisualGranted(grant.teacherVisual===visualMode);setGuestAuxiliaryToken(grant.auxiliaryToken)},
   ...memory.config,onToolsUnavailable:inlineBoard.onToolsUnavailable,
+  onSessionStart:planPractice.begin,onObservedExchange:planPractice.observe,
+  onToolCall:call=>{const result=memory.config.onToolCall(call);if(call.name===COURSE_STAGE_FUNCTION&&result?.ok&&"stage" in result)planPractice.stageReached(result.stage);return result},
   onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
   onVisualTurnComplete:inlineBoard.finish,onRecovered:inlineBoard.recover,
   onTurnComplete:(_turn,completedTurns)=>{
@@ -141,11 +146,12 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("teacher_conversation_start")}},[live.state]);
  useEffect(()=>{if(live.state==="requesting-mic"){courseSavedRef.current=false;setCourseResult(null);inlineBoard.resetCourseStage()}},[live.state]);
  useEffect(()=>{
-  if(guest||live.state!=="ended"||!course||course.specialty==="writing"||courseSavedRef.current)return;
+  if(guest||live.state!=="ended"||!course||course.specialty==="writing"||courseSavedRef.current||personalized)return;
   courseSavedRef.current=true;
   setEndingCourse(true);
   setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchanges(live.turns),recorded:false});
- },[course,api,live.state,live.durationMs,live.turns,guest]);
+ },[course,api,live.state,live.durationMs,live.turns,guest,personalized]);
+ useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;navigate("/learn/plan")}},[personalized,live.state,navigate]);
  useEffect(()=>{if(!geminiKey())return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start]);
  const tutorHistoryRecorded=useRef(false);
  useEffect(()=>{
@@ -157,6 +163,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
    live.turns.filter(turn=>Boolean(turn.input?.trim())).length,isRoleplay);
  },[live.state,live.durationMs,live.turns,profile.id,s.targetLanguage,isRoleplay,guest]);
  const endAndReturn=async()=>{
+  if(personalized){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{navigate("/learn/plan")}return}
   if(grammarReturn){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}catch{/* Returning must not be blocked by a failed snapshot. */}finally{returnFromGrammar()}return}
   if(guest||course?.specialty==="writing"){await live.stop(true);navigate("/learn");return}
   if(endRequestedRef.current||endingCourse){
