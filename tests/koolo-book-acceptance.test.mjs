@@ -101,15 +101,41 @@ test("verified callback alone unlocks the same report; finish, refund, and repla
   assert.equal((await f.post({action:"refund",id,confirm:"yes"})).status,409);assert.equal(f.count("koolo_billing_events"),3);
  }finally{f.sql.close()}
 });
-test("manual cancellation requires elapsed checkout and cannot accept late callbacks as paid",async()=>{
+test("manual cancellation requires elapsed checkout; verified late payment settles original once",async()=>{
  const f=setup();try{
   assert.equal((await f.create()).status,201);
   assert.equal((await f.post({action:"cancel",id,confirm:"yes"})).status,409);
   f.sql.exec("UPDATE koolo_billing_orders SET created_at=1");
   assert.equal((await f.post({action:"cancel",id,confirm:"yes"})).status,303);
-  assert.equal(f.order().status,"canceled");assert.equal((await f.notify()).status,409);
-  assert.deepEqual((await (await listFortuneReports(f.shelf())).json()).items,[]);
+  assert.equal(f.order().status,"canceled");assert.equal(f.order().paid_at,null);
+  const events=()=>f.sql.prepare("SELECT * FROM koolo_billing_events WHERE order_id=? ORDER BY event_type").all(id);
+  const canceledEvents=events();
+  assert.deepEqual(canceledEvents.map(e=>e.event_type),["checkout_created","manual_canceled"]);
+  const shelf=async()=>{const response=await listFortuneReports(f.shelf());assert.equal(response.status,200);return (await response.json()).items};
+  assert.deepEqual(await shelf(),[]);
   assert.equal((await f.create({id:other})).status,201);
+  assert.equal(f.order(other).status,"pending");
+  const originalReport=f.report();
+  let dispatches=0;
+  const extra={KOOLO_FORTUNE_BACKGROUND_START_SEC:String(Math.floor(Date.now()/1000)-100),FORTUNE_BACKGROUND:{fetch:async()=>{dispatches++;throw Error("service unavailable")}}};
+  const notice=receipt();
+  assert.equal((await f.notify({...notice,TradeSha:"0".repeat(64)},extra)).status,422);
+  assert.equal(f.order().status,"canceled");assert.equal(f.order(other).status,"pending");
+  assert.deepEqual(events(),canceledEvents);assert.equal(dispatches,0);
+  assert.equal((await f.notify(notice,extra)).status,200);
+  const paidOrder=f.order(),paidEvents=events();
+  assert.equal(paidOrder.status,"paid");assert.ok(paidOrder.paid_at);
+  assert.match(paidOrder.provider_payment_id_hash,/^[0-9a-f]{64}$/);
+  assert.equal(f.order(other).status,"canceled");
+  assert.deepEqual(paidEvents.map(e=>e.event_type),["checkout_created","manual_canceled","paid"]);
+  assert.deepEqual(paidEvents.slice(0,2),canceledEvents);
+  assert.deepEqual((await shelf()).map(item=>item.id),[id]);
+  assert.deepEqual(f.report(),originalReport);assert.equal(f.count("koolo_fortune_reports"),2);
+  assert.equal(dispatches,1);
+  assert.equal((await f.notify(notice,extra)).status,200);
+  assert.deepEqual(f.order(),paidOrder);assert.deepEqual(events(),paidEvents);
+  assert.deepEqual(f.report(),originalReport);assert.equal(f.count("koolo_fortune_reports"),2);
+  assert.deepEqual((await shelf()).map(item=>item.id),[id]);assert.equal(dispatches,1);
  }finally{f.sql.close()}
 });
 test("new Pages callbacks are separate, and public checkout remains closed",()=>{
