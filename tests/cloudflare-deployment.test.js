@@ -371,11 +371,18 @@ check("English research detail deep links redirect to zh articles rather than th
  assert.ok(fs.existsSync(path.join(DIST,"research","index.html")),"Chinese research hub must remain published");
 });
 
+check("circle board keeps its dedicated title and noindex shell",()=>{
+ const circle=read("circle/index.html");
+ assert.ok(circle.includes("<title>媽媽友小圈圈｜交流板</title>"));
+ assert.ok(circle.includes('name="robots" content="noindex,follow"'));
+});
+
 check("deep interactive routes keep their URLs and noindex SPA shell, including query strings",async()=>{
  const {v2BundleReady,privateShareHead}=await import("../scripts/seo-image-v2.mjs");
  const v2=v2BundleReady(DIST);
  const shell=read("_app-noindex.html");
  const redirects=read("_redirects");
+ assert.ok(shell.includes("<title>Koolo · Interactive App</title>"));
  assert.ok(shell.includes('name="robots" content="noindex,follow"'));
  assert.ok(!shell.includes('rel="canonical"'));
  assert.ok(shell.includes('src="/assets/')&&shell.includes('id="root"'),"private shell must boot the React app");
