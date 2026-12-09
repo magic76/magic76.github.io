@@ -123,3 +123,17 @@ test("native assessment requests and repair use the same Live tool and never sta
  assert.match(summary,/reason==="unverified"/);
  assert.doesNotMatch(page,/CrewAI|generateContent|assessmentReview|new WebSocket/);
 });
+
+test("assessment UI follows all supported interface locales while dialogue stays English",()=>{
+ const root="web-spa/src/";
+ const page=readFileSync(root+"teacher/EnglishAssessmentPage.tsx","utf8"),entry=readFileSync(root+"teacher/TeacherLiveEntry.tsx","utf8"),summary=readFileSync(root+"teacher/EnglishAssessmentSummary.tsx","utf8"),card=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
+ const source=[page,entry,summary,card];
+ for(const text of source)assert.match(text,/useTranslation\("teacher",\{keyPrefix:"englishAssessment"\}\)/);
+ assert.doesNotMatch(page,/I18nextProvider|cloneInstance|loadUiLocale\("en"\)|lang="en"/);
+ assert.match(page,/source="en" nativeLanguage="en"/);assert.match(page,/Speak ONLY English/);assert.match(page,/language:"英文",nativeLanguage:"en"/);
+ assert.match(card,/lang="en"/);assert.match(page,/<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant=\{begin\}\/>/);
+ const config=JSON.parse(readFileSync("config/ui-locales.json","utf8"));
+ const reference=JSON.parse(readFileSync(root+"i18n/locales/en/teacher.json","utf8")).englishAssessment;
+ for(const {code} of config.locales){const strings=JSON.parse(readFileSync(root+"i18n/locales/"+code+"/teacher.json","utf8")).englishAssessment;assert.deepEqual(Object.keys(strings).sort(),Object.keys(reference).sort());for(const key of Object.keys(reference)){assert.ok(typeof strings[key]==="string"&&strings[key].trim(),code+":"+key);assert.deepEqual(strings[key].match(/\{\{\w+\}\}/g),reference[key].match(/\{\{\w+\}\}/g));}}
+ for(const text of source)for(const match of text.matchAll(/\bt\("([a-zA-Z_]+)"\)/g))assert.ok(Object.hasOwn(reference,match[1]),match[1]);
+});
