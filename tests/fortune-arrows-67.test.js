@@ -17,7 +17,7 @@ test("Fortune explainer links keep their SEO destinations without orphan arrows"
  assert.match(css,/\.fortune-journey-guides>a\{[\s\S]*?display:flex;align-items:center;gap:12px;min-width:0;min-height:44px/);
  assert.match(css,/\.fortune-journey-guides>a>span:first-child\{min-width:0;overflow-wrap:anywhere\}/);
  assert.match(css,/\.fortune-journey-guides \.crew-arrow\{margin-left:auto\}/);
- assert.match(css,/@media\(max-width:600px\)\{\.fortune-journey-guides\{grid-template-columns:minmax\(0,1fr\)\}\}/);
+ assert.match(css,/\.fortune-journey-guides\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
 });
 
 test("Fortune home removes duplicate continuation card while retaining paid library navigation",()=>{
@@ -33,7 +33,7 @@ test("Fortune arrow fixes are local and require no new translated labels",()=>{
  const home=read("web-spa/src/fortune/HomePage.tsx");
  const css=read("web-spa/src/fortune/unifiedHome.css");
  assert.ok(Buffer.byteLength(home)<26000);
- assert.match(css,/\.fortune-journey-guides>a\{[^}]*color:var\(--text\);font-size:13px/);
+ assert.match(css,/\.fortune-journey-guides>a\{[^}]*color:#26223C;font-size:13px/);
  assert.match(css,/\.fortune-journey-home a:focus-visible/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });

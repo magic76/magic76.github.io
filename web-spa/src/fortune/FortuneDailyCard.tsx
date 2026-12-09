@@ -12,6 +12,7 @@ import {rememberDailyView} from "../pages/dailyReturn";
 import {readDailyProfiles,chooseDailyProfile,dailyProfileName,DAILY_PROFILE_EVENT} from "./dailyProfileSelection";
 import type {FortuneProfile} from "./types";
 import "./dailyCard.css";
+import {fortuneHomeCopy} from "./fortuneHomeCopy";
 
 function openDailyProfiles(){
  const manager=document.getElementById("daily-profiles");
@@ -63,6 +64,7 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
   return()=>{window.removeEventListener("focus",update);window.removeEventListener("storage",update);window.removeEventListener(DAILY_PROFILE_EVENT,update);};
  },[chartHash,searchParams]);
  useEffect(()=>{
+  if(!profile?.birthDate)return;
   if((kind!=="bazi"&&!/^zh/i.test(locale))||(kind==="bazi"&&!profile?.birthTime))return;
   let cancelled=false;
   setEngineReady(Boolean((window as Window & {Solar?:unknown}).Solar&&(kind!=="bazi"||window.CrewFortuneBaZi)));
@@ -82,6 +84,18 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
  },[clientReady,ready,profileHash,profile,kind,date,locale,engineReady,refresh]);
  useEffect(()=>{if(card&&!("status" in card))rememberDailyView(date);},[card,date]);
  if(!clientReady||!ready)return <section className="fortune-daily panel" aria-busy="true"><p>{t("loading")}</p></section>;
+ if(!profile?.birthDate&&!chartHash&&readDailyProfiles(true).length===0){
+  const copy=fortuneHomeCopy(locale);
+  return <section className="fortune-daily panel" aria-label={t("today")}>
+   <div className="fortune-home-today-top"><time dateTime={date}>{new Intl.DateTimeFormat(locale,{month:"long",day:"numeric",weekday:"long"}).format(new Date(date+"T12:00:00"))}</time><small>{copy.general}</small></div>
+   <p className="fortune-home-today-line">{copy.todayText}</p>
+   <div className="fortune-home-chips">
+    <span className="fortune-home-chip good">{t("doLabel")} · {copy.good}</span>
+    <span className="fortune-home-chip avoid">{t("avoidLabel")} · {copy.avoid}</span>
+    <span className="fortune-home-chip">{t("luckyColor")} · {copy.color}</span>
+   </div>
+  </section>;
+ }
  if(!profile?.birthDate)return <section className="fortune-daily panel">
   <span className="kicker">Koolo FORTUNE · {t("today")}</span><h2>{t("emptyTitle")}</h2>
   <p>{t("emptyDescription")}</p>{readDailyProfiles(true).length>0?<a className="btn" href="#daily-profiles" onClick={openDailyProfiles}>{t("profiles.title")} <Arrow/></a>:<Link className="btn" to="/fortune/reading?mode=tarot">{t("addBirthday")} <Arrow/></Link>}
@@ -112,9 +126,11 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
    <div className="fortune-daily-summary">
     <h2>{full.headline}</h2>
     <p>{full.theme}</p>
-    <p><strong>{t("doLabel")}</strong> · {full.do[0]}</p>
-    <p className="fortune-daily-help"><strong>{t("avoidLabel")}</strong> · {full.avoid}</p>
-    <p className="fortune-daily-note"><small>{t("luckyColor")}</small><strong>{full.luckyColor.name} · {full.luckyColor.element}</strong></p>
+    <div className="fortune-home-chips">
+     <p className="fortune-home-chip good"><strong>{t("doLabel")}</strong> · {full.do[0]}</p>
+     <p className="fortune-home-chip avoid"><strong>{t("avoidLabel")}</strong> · {full.avoid}</p>
+     <p className="fortune-home-chip"><strong>{t("luckyColor")}</strong> · {full.luckyColor.name} · {full.luckyColor.element}</p>
+    </div>
     <p className="fortune-daily-note">{t("disclaimer")}</p>
     {loadFailure&&<p role="alert" className="fortune-daily-help">{t("loadFailed")}</p>}
    </div>

@@ -1,92 +1,94 @@
 import {Arrow} from "../components/Arrow";
-import {useEffect,useState} from "react";
 import {useTranslation} from "react-i18next";
-import {Link} from "react-router-dom";
+import {Link,useSearchParams} from "react-router-dom";
 import {ProductDiscoverability} from "../components/ProductDiscoverability";
 import "./unifiedHome.css";
 import {FortuneDailyCard} from "./FortuneDailyCard";
-import {useSearchParams} from "react-router-dom";
 import {parseFortuneInvite} from "./fortuneInvite";
-import {fortuneCopy} from "./fortuneJourneyI18n";
-import {readDailyProfiles,DAILY_PROFILE_EVENT} from "./dailyProfileSelection";
+import {fortuneHomeCopy} from "./fortuneHomeCopy";
 import {DailyProfileManager} from "./DailyProfileManager";
 import {FortuneInviteLanding} from "./FortuneInviteLanding";
 
-// Keep covers bounded even before the lazy route stylesheet arrives.
-const MODE_COVER_GUARD={maxWidth:"100%",maxHeight:"var(--fortune-mode-cover-max-height, 80px)",objectFit:"cover"} as const;
+const samplePillars=[
+ ["年柱","Year","甲子","木 · 鼠","Wood · Rat"],
+ ["月柱","Month","丙寅","火 · 虎","Fire · Tiger"],
+ ["日柱 · 日主","Day · Master","戊辰","土 · 龍","Earth · Dragon"],
+ ["時柱","Hour","壬戌","水 · 狗","Water · Dog"]
+] as const;
+const annualGuides=[
+ ["2027-bazi-luck","2027 八字流年","2027 BaZi annual cycle"],
+ ["2027-personal-year","2027 個人年試算","2027 personal year calculator"],
+ ["2027-goat-zodiac","2027 羊年換年日期","2027 Year of the Goat dates"]
+] as const;
 
-/**
- * One Web entrance for fresh charts and friend narration.
- * We reuse the original Fortune reading/calculation; there is no
- * parallel Teacher-side Web calculator. Android's embedded host stays separate.
- */
 export function FortuneHomePage(){
  const {t,i18n}=useTranslation("fortune");
+ const locale=i18n.resolvedLanguage||i18n.language,zh=locale.startsWith("zh"),copy=fortuneHomeCopy(locale);
+ const guidePrefix=zh?"":"/en";
  const [searchParams]=useSearchParams();
  const invite=parseFortuneInvite(searchParams);
- const [hasDaily,setHasDaily]=useState(false);
  const dailyIntent=searchParams.get("daily")==="1";
  const chartHash=/^[a-f0-9]{64}$/.test(searchParams.get("chart")||"")?searchParams.get("chart")!:undefined;
- useEffect(()=>{const refresh=()=>setHasDaily(readDailyProfiles().length>0);refresh();window.addEventListener(DAILY_PROFILE_EVENT,refresh);window.addEventListener("storage",refresh);return()=>{window.removeEventListener(DAILY_PROFILE_EVENT,refresh);window.removeEventListener("storage",refresh);};},[]);
- const dailySection=hasDaily?<section id="fortune-today" className="section fortune-journey-today">
+ const dailySection=<section id="fortune-today" className="fortune-home-section fortune-journey-today">
+  <p className="fortune-home-kicker">TODAY · {t("dailyQuote.personalTitle",{ns:"home"})}</p>
+  <h2>{copy.todayTitle}</h2><p className="fortune-home-sub">{copy.todaySub}</p>
   <FortuneDailyCard chartHash={chartHash}/>
- </section>:null;
- return <>
-  {invite&&<FortuneInviteLanding invite={invite} locale={i18n.resolvedLanguage||i18n.language}/>}
+ </section>;
+ return <div className="fortune-journey-home">
+  {invite&&<FortuneInviteLanding invite={invite} locale={locale}/>}
   {dailyIntent?dailySection:null}
-  {!dailyIntent&&<section className="hero fortune-journey-hero">
-   <h1>{t("landing.title")}</h1>
-  </section>}
-  <section className="section fortune-journey-create" id="fortune-new-reading">
-   <div className="section-head">
-    <h2>{t("landing.createTitle")}</h2>
-    <small className="fortune-journey-free">{fortuneCopy(i18n.resolvedLanguage||i18n.language).freeNoLogin}</small>
-   </div>
+  {!dailyIntent&&<>
+   <section className="fortune-journey-hero">
+    <p className="fortune-home-eyebrow">KOOLO FORTUNE</p>
+    <h1>{t("home.titleLine1")}<br/>{zh?<>看懂<span>自己的節奏</span>。</>:<span>{t("home.titleLine2")}</span>}</h1>
+    <p className="fortune-home-lede">{copy.intro}</p>
+    <div className="fortune-home-cta">
+     <a className="fortune-home-primary" href="#fortune-new-reading">{copy.create}</a>
+     <a className="fortune-home-secondary" href="#fortune-sample">{copy.sample}</a>
+    </div>
+    <p className="fortune-home-hint">{zh?(locale==="zh-CN"?"免费测算：":"免費測算："):""}{copy.privacy}</p>
+   </section>
+   <section id="fortune-sample" className="fortune-sample-card" aria-labelledby="fortune-sample-title">
+    <p className="fortune-sample-label">{zh?(locale==="zh-CN"?"示例命盘 · SAMPLE":"範例命盤 · SAMPLE"):"SAMPLE · BaZi"}</p>
+    <h2 id="fortune-sample-title">{copy.sampleTitle}</h2>
+    <p className="fortune-sample-sub">{copy.sampleDesc}</p>
+    <div className="fortune-sample-pillars">
+     {samplePillars.map(([label,en,pillar,element,enElement],index)=><div key={pillar} className={"fortune-sample-pillar"+(index===2?" day":"")}><small>{zh?label:en}</small><b>{pillar}</b><span>{zh?element:enElement}</span></div>)}
+    </div>
+    <div className="fortune-sample-foot"><p>{copy.sampleFoot}</p><a href={guidePrefix+"/fortune/bazi/"}>{copy.read} <span aria-hidden="true">→</span></a></div>
+   </section>
+   {dailySection}
+  </>}
+  <section className="fortune-home-section fortune-journey-create" id="fortune-new-reading">
+   <p className="fortune-home-kicker">EXPLORE · {t("home.choose")}</p>
+   <h2>{copy.explore}</h2><p className="fortune-home-sub">{copy.exploreSub}</p>
    <div className="fortune-home-grid">
     <Link className="fortune-home-mode bazi" to="/fortune/reading?mode=bazi">
-     <span className="fortune-mode-cover fortune-mode-cover-bazi" aria-hidden="true"><span className="fortune-mode-fallback-icon">八</span><img className="fortune-mode-cover-image" src="/fortune/modes/fortune-bazi-cover.webp" alt="" width={128} height={72} style={MODE_COVER_GUARD} loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true}}/></span>
-     <span className="fortune-mode-copy"><strong>{t("home.bazi")}</strong><span className="fortune-mode-description">{t("home.baziDesc")}</span></span>
+     <span className="mode-icon" aria-hidden="true">八</span><div className="fortune-mode-copy"><h3>{t("home.bazi")}</h3><p>{locale==="zh-TW"?"性格、工作、財運與大運，傳統命理最完整的時間地圖。":t("home.baziDesc")}</p><span className="fortune-mode-go">{copy.go} →</span></div>
     </Link>
     <Link className="fortune-home-mode tarot" to="/fortune/reading?mode=tarot">
-     <span className="fortune-mode-cover fortune-mode-cover-tarot" aria-hidden="true">
-      <span className="fortune-mode-fallback-icon">✦</span>
-      <img className="fortune-mode-cover-image" src="/fortune/modes/fortune-tarot-cover.webp" alt="" width={128} height={72} style={MODE_COVER_GUARD} loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true}}/>
-     </span>
-     <span className="fortune-mode-copy"><strong>{t("home.tarot")}</strong><span className="fortune-mode-description">{t("home.tarotDesc")}</span></span>
+     <span className="mode-icon" aria-hidden="true">✦</span><div className="fortune-mode-copy"><h3>{t("home.tarot")}</h3><p>{locale==="zh-TW"?"從出生日期算出核心數字，整理核心性格與人生主題。":t("home.tarotDesc")}</p><span className="fortune-mode-go">{copy.go} →</span></div>
     </Link>
     <Link className="fortune-home-mode vedic" to="/fortune/reading?mode=vedic">
-     <span className="fortune-mode-cover fortune-mode-cover-vedic" aria-hidden="true">
-      <span className="fortune-mode-fallback-icon">◎</span>
-      <img className="fortune-mode-cover-image" src="/fortune/modes/fortune-vedic-cover.webp" alt="" width={128} height={72} style={MODE_COVER_GUARD} loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true}}/>
-     </span>
-     <span className="fortune-mode-copy"><strong>{t("home.vedic")}</strong><span className="fortune-mode-description">{t("home.vedicDesc")}</span></span>
+     <span className="mode-icon" aria-hidden="true">◎</span><div className="fortune-mode-copy"><h3>{t("home.vedic")}</h3><p>{locale==="zh-TW"?"行星、人生週期與 Dasha，看懂人生的節奏與轉折。":t("home.vedicDesc")}</p><span className="fortune-mode-go">{copy.go} →</span></div>
     </Link>
    </div>
-
   </section>
-  {!dailyIntent?dailySection:null}
-  {!hasDaily&&<details className="fortune-journey-daily">
-   <summary>{t("dailyQuote.personalTitle",{ns:"home"})}</summary>
-   <FortuneDailyCard/>
-  </details>}
+  <section className="fortune-home-section fortune-home-year">
+   <p className="fortune-home-kicker">2027 · {copy.year}</p><h2>{copy.yearTitle}</h2>
+   <div className="fortune-home-year-list">{annualGuides.map(([slug,zhLabel,en])=><a key={slug} href={guidePrefix+"/guides/"+slug+"/"}><span>{zh?zhLabel:en}</span><span aria-hidden="true">→</span></a>)}</div>
+  </section>
   <DailyProfileManager/>
-  <p><a className="text-button" href="/fortune/migrate">{i18n.language.startsWith("zh")?"搬移舊網站命盤資料":"Transfer saved chart data"}</a></p>
+  <p><a className="fortune-home-transfer" href="/fortune/migrate">{copy.transfer}</a></p>
   <details className="fortune-journey-other">
    <summary>{t("landing.exploreOther")}</summary>
    <div className="fortune-journey-guides">
     <a href="/fortune/bazi/"><span>{t("home.bazi")} · {t("home.baziDesc")}</span><Arrow className="crew-arrow--plain"/></a>
     <a href="/fortune/numerology/"><span>{t("home.tarot")} · {t("home.tarotDesc")}</span><Arrow className="crew-arrow--plain"/></a>
-    {(i18n.language==="zh-TW"||i18n.language==="en")&&[
-     ["2027-bazi-luck","2027 八字流年","2027 BaZi annual cycle"],
-     ["2027-personal-year","2027 個人年試算","2027 personal year calculator"],
-     ["2027-goat-zodiac","2027 羊年換年日期","2027 Year of the Goat dates"]
-    ].map(([slug,zh,en])=><a key={slug} href={(i18n.language==="en"?"/en":"")+"/guides/"+slug+"/"}><span>{i18n.language==="en"?en:zh}</span><Arrow className="crew-arrow--plain"/></a>)}
    </div>
-   <div className="fortune-journey-other-links">
-    <Link to="/fortune/live?from=culture">{t("landing.talkCulture")} <Arrow/></Link>
-   </div>
+   <div className="fortune-journey-other-links"><Link to="/fortune/live?from=culture">{t("landing.talkCulture")} <Arrow/></Link></div>
    <ProductDiscoverability product="fortune"/>
   </details>
-  <p className="fortune-journey-disclaimer">{t("landing.disclaimer")}</p>
- </>;
+  <p className="fortune-journey-disclaimer">{copy.disclaimer}</p>
+ </div>;
 }
