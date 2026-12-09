@@ -309,3 +309,8 @@
 .crew-learn-teacher-shortcuts a[href$="/lab/ai-talk"]{--learn-tile:#fce9da;--learn-icon:#925027}
 .crew-learn-teacher-shortcuts a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:700px){.crew-learn-teacher-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* The learning-plan entry is a single horizontal link, not an AI activity tile. */
+.crew-section-card.crew-learning-plan-entry{box-sizing:border-box;display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto;align-items:center;min-height:72px;padding:10px 12px;gap:10px}
+.crew-section-card.crew-learning-plan-entry>.crew-section-card-icon{width:40px;height:40px;border-radius:12px}
+.crew-section-card.crew-learning-plan-entry>.crew-section-card-copy{min-width:0;overflow-wrap:anywhere}

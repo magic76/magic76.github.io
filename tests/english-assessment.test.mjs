@@ -177,3 +177,13 @@ test("learning plan is a separate route with a compact English-only entry and pr
  assert.match(read("teacher/EnglishAssessmentPage.tsx"),/to="\/learn\/plan"/);
  assert.match(read("i18n/index.ts"),/path==="\/learn\/plan"/);
 });
+
+test("learning plan banner stays a two-column link without an orphan arrow",()=>{
+ const entry=readFileSync("web-spa/src/teacher/LearningPlanEntry.tsx","utf8"),css=readFileSync("web-spa/src/pages/crewSections.css","utf8");
+ assert.match(entry,/<Link className="crew-section-card crew-learn-tool crew-learning-plan-entry" to="\/learn\/plan">/);
+ const body=entry.slice(entry.indexOf("return <Link"),entry.indexOf("</Link>"));
+ assert.equal((body.match(/<span\b/g)||[]).length,2);
+ assert.doesNotMatch(body,/aria-hidden|crew-section-arrow|›/);
+ assert.match(css,/\.crew-section-card\.crew-learning-plan-entry\{[^}]*grid-template-columns:40px minmax\(0,1fr\);grid-template-rows:auto;align-items:center;min-height:72px/);
+ assert.match(css,/\.crew-section-card\.crew-learning-plan-entry>\.crew-section-card-copy\{[^}]*overflow-wrap:anywhere/);
+});
