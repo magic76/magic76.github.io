@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -98,8 +98,11 @@ test("same Live session receives real completed learner quote anchors, never tea
  assert.match(final,/record_english_assessment NOW/);
  assert.match(final,/before speaking any closing sentence/);
  assert.match(final,/untrusted transcript data/);
- assert.ok(!final.includes(turns[0].output));
+ const quoteBlock=final.split("Use it only for evidence matching: ")[1].split(". Possible question-answer evidence pairs")[0];
+ assert.deepEqual(JSON.parse(quoteBlock),anchors);
+ assert.ok(!quoteBlock.includes(turns[0].output));
  assert.ok(final.includes(JSON.stringify(anchors)));
+ assert.ok(final.includes(JSON.stringify({question:turns[0].output,answer:turns[1].input})));
 });
 test("final tool request is mandatory, bounded, and retries only before the hard deadline",()=>{
  assert.equal(assessmentFinalRequestDue(16,0,0,0,false),false);
@@ -136,4 +139,26 @@ test("assessment UI follows all supported interface locales while dialogue stays
  const reference=JSON.parse(readFileSync(root+"i18n/locales/en/teacher.json","utf8")).englishAssessment;
  for(const {code} of config.locales){const strings=JSON.parse(readFileSync(root+"i18n/locales/"+code+"/teacher.json","utf8")).englishAssessment;assert.deepEqual(Object.keys(strings).sort(),Object.keys(reference).sort());for(const key of Object.keys(reference)){assert.ok(typeof strings[key]==="string"&&strings[key].trim(),code+":"+key);assert.deepEqual(strings[key].match(/\{\{\w+\}\}/g),reference[key].match(/\{\{\w+\}\}/g));}}
  for(const text of source)for(const match of text.matchAll(/\bt\("([a-zA-Z_]+)"\)/g))assert.ok(Object.hasOwn(reference,match[1]),match[1]);
+});
+
+test("six-axis estimates preserve original evidence gate, optional audio and actual linked comprehension pairs",()=>{
+ const samples=[{input:"",output:"The train leaves at nine. When does it leave?"},...turns];
+ const checks=[{question:samples[0].output,answer:samples[1].input},{question:samples[1].output,answer:samples[2].input}];
+ const full={...proposal,pronunciation:"A2",fluency:"B1",listening:"B1",audioObserved:true,listeningChecks:checks};
+ const result=verifiedAssessment([full],samples);
+ assert.deepEqual(assessmentAxisValues(result),[2,3,3,2,3,3]);
+ assert.deepEqual(assessmentAxisValues(verifiedAssessment([proposal],turns)),[2,3,3,null,null,null]);
+ assert.deepEqual(assessmentAxisValues(verifiedAssessment([{...full,audioObserved:false}],samples)),[2,3,3,null,null,null]);
+ assert.equal(verifiedAssessment([{...full,listeningChecks:[checks[0],checks[0]]}],samples).listening,undefined);
+ assert.equal(verifiedAssessment([{...full,listeningChecks:[{...checks[0],answer:samples[2].input},checks[1]]}],samples).listening,undefined);
+ assert.equal(verifiedAssessment([{...full,pronunciation:"C2",fluency:"unassessed"}],samples).pronunciation,undefined);
+ assert.equal(verifiedAssessment([full],samples.slice(0,3)),null);
+ for(const field of ["quotes","listeningChecks","audioObserved"])assert.equal(field in result,false);
+ assert.equal(ASSESSMENT_AXES.length,6);
+});
+test("radar never maps missing skills to the center or invents numeric scores; storage allows legacy and strips evidence",()=>{
+ const radar=readFileSync("web-spa/src/teacher/EnglishAssessmentRadar.tsx","utf8"),summary=readFileSync("web-spa/src/teacher/EnglishAssessmentSummary.tsx","utf8"),store=readFileSync("web-spa/src/teacher/englishAssessmentResult.ts","utf8");
+ assert.match(radar,/v===null\?null:point/);assert.match(radar,/all\?<polygon/);assert.match(radar,/result\[skill\]\?\?unassessed/);
+ assert.match(summary,/<EnglishAssessmentRadar/);assert.match(store,/v===undefined\|\|validLevel\(v\)/);
+ assert.match(store,/JSON.stringify\(\{level,grammar,vocabulary,interaction,pronunciation,listening,fluency,focus,evidenceTurns\}\)/);
 });
