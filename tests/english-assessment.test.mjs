@@ -1,10 +1,9 @@
 import {stripTypeScriptTypes} from "node:module";
 import vm from "node:vm";
-import {ASSESSMENT_FOCUS} from "../web-spa/src/live/englishAssessment.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_FOCUS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
