@@ -945,3 +945,15 @@ check("home SSG renders a published Shorts photo before hydration and serializes
  }
  assert.doesNotMatch(read("learn/index.html"),/id="crew-home-shorts-seed"/);
 });
+
+check("Learn SSG includes the English plan and usable course slot before hydration",()=>{
+ for(const file of ["learn/index.html","en/learn/index.html"]){
+  const html=read(file);
+  assert.match(html,/<a\b[^>]*class="crew-section-card crew-learn-tool crew-learning-plan-entry"[^>]*href="[^"]*\/learn\/plan"/);
+  const recommendation=html.match(/<div class="crew-live-course-recommendation">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(recommendation,"stable course slot: "+file);
+  assert.match(recommendation,/href="[^"]*\/teacher\/course"/);
+  assert.ok(html.indexOf('crew-learning-plan-entry')<html.indexOf('crew-learn-native-help'));
+  assert.ok(html.indexOf('class="crew-live-course-recommendation"')<html.indexOf('class="crew-section-grid crew-learn-tool-grid"'));
+ }
+});

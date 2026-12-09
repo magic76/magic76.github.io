@@ -16,7 +16,7 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
  const clientReady=useClientReady(),target=useTeacherStore(s=>s.targetLanguage);
  const locale=i18n.resolvedLanguage||"en",copy=liveCourseCopy(locale);
  const [recommendedLesson,setRecommendedLesson]=useState<{id:string;title:string;description:string}|null>(null);
- // The general course link is immediately usable; the personalized recommendation is optional.
+ // The course slot is immediately usable; only its optional recommendation waits for the lazy modules.
  useEffect(()=>{
   if(!clientReady||target!=="英文"){setRecommendedLesson(null);return;}
   let active=true;
@@ -34,7 +34,7 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
  const chineseSelfStudy=clientReady&&target==="中文";
 
  const structuredCourses=<>
-  {lesson&&<div className="crew-live-course-recommendation"><Link className="crew-section-card crew-learn-scenario" to={liveCourseHref(lesson.id)}><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><small>{copy.recommended} · {copy.start}</small><strong>{lesson.title}</strong><small>{lesson.description}</small></span></Link></div>}
+  {englishSelfStudy&&<div className="crew-live-course-recommendation"><Link className="crew-section-card crew-learn-scenario" to={lesson?liveCourseHref(lesson.id):"/teacher/course"}><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><small>{lesson?copy.recommended+" · "+copy.start:copy.browse}</small><strong>{lesson?lesson.title:tTeacher("learn.course")}</strong><small>{lesson?lesson.description:tTeacher("learn.courseDesc")}</small></span></Link></div>}
   {!englishSelfStudy&&!japaneseSelfStudy&&!chineseSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="/teacher/course">
    <span className="crew-section-card-icon"><Icon name="scene"/></span>
    <span className="crew-section-card-copy"><strong>{tTeacher("learn.course")}</strong><small>{tTeacher("learn.courseDesc")}</small></span>
