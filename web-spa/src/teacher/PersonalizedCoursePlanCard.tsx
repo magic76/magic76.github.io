@@ -6,7 +6,7 @@ import {placementSummary,type PlacementAnswer} from "./coursePlacement";
 import {loadTeacherCourse} from "./teacherCallMaterials";
 import {liveCourseHref} from "./liveCourseGuide";
 import {selectPersonalizedBatch} from "./personalizedCoursePlan";
-import {readPersonalizedProgress} from "./personalizedProgress";
+import {readPersonalizedProgress,selectDuePersonalizedReview} from "./personalizedProgress";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 
 export function PersonalizedCoursePlanCard({assessment,answers}:{assessment:EnglishAssessmentResult;answers:PlacementAnswer[]|null}){
@@ -15,15 +15,16 @@ export function PersonalizedCoursePlanCard({assessment,answers}:{assessment:Engl
  const labelsReady=useRouteNamespace("lesson");
  const progress=readPersonalizedProgress();
  const {plan,group,finished}=selectPersonalizedBatch(assessment,answers?placementSummary(answers):[],COURSE_LESSONS,progress);
- const first=plan.find(lesson=>!progress[lesson.id]?.practiced)||plan[0],locale=i18n.resolvedLanguage||"en";
+ const review=selectDuePersonalizedReview(progress,COURSE_LESSONS);
+ const first=review||plan.find(lesson=>!progress[lesson.id]?.practiced)||plan[0],locale=i18n.resolvedLanguage||"en";
  const done=plan.filter(lesson=>progress[lesson.id]?.practiced).length;
  if(!first)return null;
  return <section aria-label={t("englishAssessment.planTitle")} style={{display:"grid",gap:12}}>
   <div className="panel" style={{display:"grid",gap:8,padding:16}}>
-   <p className="meta" style={{margin:0}}>{assessment.level} · {t(finished?"course.review":"course.nextLesson")}</p>
+   <p className="meta" style={{margin:0}}>{assessment.level} · {review&&labelsReady?t("lesson:learnToday.reviewTitle"):t(finished||review?"course.review":"course.nextLesson")}</p>
    <h3 style={{margin:0}}>{courseDisplayTitle(first,locale)}</h3>
    <p style={{margin:0}}>{courseDisplayDescription(first,locale)}</p>
-   <Link className="btn primary" to={liveCourseHref(first.id)+"&plan=1"}>{t(finished?"course.review":"course.continue")}</Link>
+   <Link className="btn primary" to={liveCourseHref(first.id)+"&plan=1"}>{t(finished||review?"course.review":"course.continue")}</Link>
   </div>
   <div style={{display:"grid",gap:4}}><span className="meta">{t("course.progress")} · #{group} · {done}/{plan.length}</span><progress aria-label={t("course.progress")} value={done} max={plan.length} style={{width:"100%"}}/></div>
   <h3 style={{margin:0}}>{t("course.courseMap")}</h3>
