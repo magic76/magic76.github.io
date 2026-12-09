@@ -1460,15 +1460,6 @@
         return;
       }
       if(self.options.onTurnWatchdog)self.options.onTurnWatchdog("checking");
-      // Assessment-only: recover one genuinely unanswered voice turn on the
-      // existing connection, never while the learner or teacher is speaking.
-      if(self.options.canRecoverAssessmentReply&&self.options.canRecoverAssessmentReply()&&
-         self.voiceInputSeen&&self.inputTurn.trim()&&!self.currentTurnHadValidOutput&&
-         !self.outputTurn.trim()&&!self.hasPendingPlayback()&&
-         self.learnerListeningPhase!=="speaking"&&!attempt.assessmentReplyRescueSent){
-        attempt.assessmentReplyRescueSent=true;
-        self.sendControl("[ASSESSMENT REPLY RECOVERY] The learner's latest actual spoken answer has not received a reply. Finish that existing learner-response turn now with one brief response and at most one question, then listen. Do not call the assessment tool again for this answer. This control is not a new learner utterance. If you already answered, do not repeat.");
-      }
       attempt.turnWatchdogTimer=self._deps.setTimeout(function(){
         if(!active()){self._clearTurnWatchdog(attempt);return;}
         if(!self.inputTurn&&self.lastServerEventAt>attempt.turnWaitAt){
@@ -1607,13 +1598,6 @@
         if(attempt.readingPending)this._armTurnWatchdog(attempt);
         return;
       }
-      if(attempt.assessmentToolPending&&this.voiceInputSeen&&this.inputTurn.trim()&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
-        // Tool-only completion is not a spoken answer. Retain the learner turn.
-        attempt.assessmentToolPending=false;
-        this._armTurnWatchdog(attempt);
-        return;
-      }
-      attempt.assessmentToolPending=false;
       attempt.readingToolPending=false;attempt.openingToolPending=false;
       // Reading fast openings use stage timers, never the old 30s re-arm loops.
       if(this.options.fastReadingOpening&&attempt.openingProtected&&!this.currentTurnHadAudio){
@@ -1661,7 +1645,7 @@
         model:this.model
       };
 
-      if(this.currentTurnHadValidOutput){this.completedTurns++;attempt.assessmentReplyRescueSent=false;}
+      if(this.currentTurnHadValidOutput)this.completedTurns++;
 
       if(result.input||result.output){
         var savedTurn={
@@ -1772,7 +1756,6 @@
         var result;
         try{result=self.options.onToolCall(call)||{ok:true};}
         catch(_){result={ok:false,error:"tool-rejected"};}
-        if(call.name==="record_english_assessment"&&self.options.canRecoverAssessmentReply&&self.options.canRecoverAssessmentReply())attempt.assessmentToolPending=true;
         if(self._expectsOpeningQuote(attempt)){
           if(attempt.openingProtected)attempt.openingToolPending=true;
         }

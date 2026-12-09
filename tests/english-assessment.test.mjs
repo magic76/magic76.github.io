@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish,assessmentComprehensionOptions} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish,assessmentComprehensionOptions} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -125,9 +125,11 @@ test("native assessment requests and repair use the same Live tool and never sta
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
  const summary=readFileSync("web-spa/src/teacher/EnglishAssessmentSummary.tsx","utf8");
  assert.doesNotMatch(page,/sendControl\(assessmentLiveInstruction\("checkpoint"|sendControl\("\[ASSESSMENT WRAP-UP\]/);
- assert.match(page,/During the normal reply to the third independent learner answer/);
+ assert.match(page,/converse naturally without calling any assessment tool/);
+ assert.match(ASSESSMENT_TOOL.description,/Do not call this tool during the interview/);
+ assert.match(page,/if\(!finalSent.current\)return \{ok:true,deferred:true/);
  assert.match(page,/if\(left<=ASSESSMENT_BUFFER_SECONDS\)setClosing\(true\)/);
- assert.match(page,/if\(finalSent.current\)\{finalVerified.current=true/);
+ assert.match(page,/proposals.current=\[value\];finalVerified.current=true/);
  assert.match(page,/current.sendControl\(assessmentLiveInstruction\("final",lastTurns.current\)\)/);
 
  assert.match(page,/error:"unverified-evidence"/);
@@ -254,4 +256,19 @@ test("assessment observes complete ordered transcript and waits for final turn a
  assert.match(page,/const playbackBusy=current.hasPendingPlayback\(\)/);
  assert.match(live,/memoryConfig.promptMode==="english-assessment"&&\(!guestModeRef.current\|\|guestVisualAllowed\)/);
  assert.match(live,/onAssessmentTranscript\?\.\(turnsRef.current.slice\(\)\)/);
+});
+
+test("assessment tool is final-only and early calls never validate or store scores",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8"),runtime=readFileSync("crew-live.js","utf8");
+ const handler=page.slice(page.indexOf("  onToolCall:call=>{"),page.indexOf("  onSessionStart:"));
+ const body=handler.slice(handler.indexOf("=>{")+3,handler.lastIndexOf("},"));
+ const finalSent={current:false},finalVerified={current:false},proposals={current:[]},lastTurns={current:turns},finished={current:false};
+ const callTool=new Function("call","ASSESSMENT_TOOL_NAME","finished","finalSent","validateAssessmentProposal","assessmentQuoteOptions","assessmentComprehensionOptions","lastTurns","verifiedAssessment","proposals","finalVerified",body);
+ const run=args=>callTool({name:ASSESSMENT_TOOL_NAME,args},ASSESSMENT_TOOL_NAME,finished,finalSent,validateAssessmentProposal,assessmentQuoteOptions,assessmentComprehensionOptions,lastTurns,verifiedAssessment,proposals,finalVerified);
+ assert.equal(run(proposal).deferred,true);assert.deepEqual(proposals.current,[]);assert.equal(finalVerified.current,false);
+ finalSent.current=true;assert.equal(run({...proposal,quotes:[]}).ok,false);assert.equal(finalVerified.current,false);
+ assert.equal(run(proposal).verified,true);assert.equal(finalVerified.current,true);assert.equal(proposals.current.length,1);
+ assert.doesNotMatch(page,/verifiedCheckpoint|canRecoverAssessmentReply/);
+ assert.doesNotMatch(live,/canRecoverAssessmentReply/);
+ assert.doesNotMatch(runtime,/ASSESSMENT REPLY RECOVERY|assessmentToolPending|assessmentReplyRescueSent/);
 });
