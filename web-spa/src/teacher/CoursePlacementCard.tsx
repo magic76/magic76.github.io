@@ -1,3 +1,4 @@
+import {getAssessmentMemberId} from "../lib/accountSession";
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -18,10 +19,10 @@ function MemberPlacement({language}:{language:string}){
  const {loading,account,failed}=useAssessmentAccount();
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  if(loading)return null;
- if(account?.user)return <PlacementSession key={account.user.id+":"+language} language={language}/>;
+ if(account?.user)return <PlacementSession key={account.user.id+":"+language} language={language} memberId={account.user.id}/>;
  return <section className="section panel"><h2>{t("personalized")}</h2><p>{t(failed?"memberFailed":"placementSignIn")}</p><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")}</Link></section>;
 }
-function PlacementSession({language}:{language:string}){
+function PlacementSession({language,memberId}:{language:string;memberId:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const [result,setResult]=useState(()=>loadCoursePlacement(language,personalMemoryEnabled()));
  const [assessment]=useState(()=>loadEnglishAssessment(personalMemoryEnabled()));
@@ -36,7 +37,7 @@ function PlacementSession({language}:{language:string}){
   stopLearningSpeech();
   const next=[...history,{id:q.id,answer}];setHistory(next);setHeard(false);setAudioError(false);
   if(next.length===PLACEMENT_LENGTH){
-   const persisted=storeCoursePlacement(language,next,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch);setSaved(persisted);
+   const persisted=storeCoursePlacement(language,next,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch&&getAssessmentMemberId()===memberId);setSaved(persisted);
    setResult(next);setActive(false);
   }
  }
