@@ -29,7 +29,7 @@ async function fresh(mode){
   localStorage.setItem("crew_ui_locale_v1","zh-TW");
   localStorage.setItem("crew_onboarding_web_v1","skipped");
   const safe=value=>{try{const url=new URL(value,location.href);return url.origin+url.pathname}catch{return ""}};
-  const selector=element=>element?element.tagName.toLowerCase()+(element.id?"#"+element.id:"")+(typeof element.className==="string"&&element.className.trim()?"."+element.className.trim().replace(/\s+/g,"."):""):"";
+  const selector=node=>{const element=node instanceof Element?node:node?.parentElement;return element?element.tagName.toLowerCase()+(element.id?"#"+element.id:"")+(typeof element.className==="string"&&element.className.trim()?"."+element.className.trim().replace(/\s+/g,"."):""):""};
   const result={lcp:[],shifts:[]};
   window.__kooloPerfProbe=result;
   new PerformanceObserver(list=>{
@@ -69,7 +69,7 @@ async function teacherReady(page){
  const emma=page.locator('.crew-role-gateway .crew-role-entry.teacher[href="/learn"]');
  await emma.waitFor({state:"visible",timeout:60000});
  // Empty new visitor: SSG shows Continue, hydration removes it.
- await page.locator('.crew-role-gateway a[href="/teacher/live?intent=continue"]').waitFor({state:"hidden",timeout:60000});
+ await page.locator('.crew-role-gateway a[href="/teacher/live?intent=continue"]').waitFor({state:"detached",timeout:60000});
  return emma;
 }
 async function visit(mode,run,path,label){
