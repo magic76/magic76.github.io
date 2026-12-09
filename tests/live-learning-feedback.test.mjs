@@ -31,8 +31,8 @@ test("friend and teacher opt in; guest tool is explicitly negotiated",()=>{
  const teacher=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(teacher,/const mode=isGuidedCourse\|\|isReview\?"practice":intent==="continue"\?"natural":s\.conversationMode/);
  assert.match(teacher,/const quiet=!fortuneKind&&!isRoleplay&&mode==="natural"/);
- assert.match(teacher,/learningFeedback:quiet/);
- assert.match(teacher,/learningFeedback=\{quiet\}/);
+ assert.match(teacher,/learningFeedback:quiet\|\|personalized/);
+ assert.match(teacher,/learningFeedback=\{quiet\|\|personalized\}/);
  assert.match(read("web-spa/src/live/learningFeedback.mjs"),/Respect explicit requests for no corrections, including cards/);
  assert.match(read("web-spa/src/teacher/TeacherBoardPage.tsx"),/learningFeedback:true/);
  assert.match(read("functions/api/guest/token.js"),/guestLearningFeedbackRequested/);
