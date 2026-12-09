@@ -1,0 +1,16 @@
+/* The assessment owns a bounded viewport: identity, scrolling content, fixed controls.
+   Do not change the layout or quota UI of other teacher/friend routes. */
+body:has(.english-assessment-page) #root{height:100dvh;min-height:0;overflow:hidden}
+body.teacher-theme.session-page main.english-assessment-page{flex:1 1 0;min-height:0;overflow:hidden}
+.english-assessment-page .teacher-live-stage.friend-phone-stage{flex:1 1 0;min-height:0;overflow:hidden}
+.english-assessment-page .teacher-live-stage.friend-phone-stage>.live-identity{order:0;flex:0 0 auto;padding:4px 0}
+.english-assessment-page .teacher-live-stage.friend-phone-stage>.live-identity>p{display:block;color:#dce2e9;font-size:12px;margin:0}
+.english-assessment-page .english-assessment-entry{order:2;display:flex;flex-direction:column;align-items:stretch;gap:12px;flex:1 1 0;width:100%;min-width:0;min-height:0;max-width:520px;margin:0 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;box-sizing:border-box;padding:4px 2px 12px}
+.english-assessment-page .english-assessment-intro{margin:0;line-height:1.55;color:#e5e7eb;overflow-wrap:anywhere}
+.english-assessment-page .english-assessment-entry>.notice.guest-live-entry{display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;padding:16px;flex:0 0 auto}
+.english-assessment-page .guest-live-entry>*{min-width:0;max-width:100%;box-sizing:border-box}
+.english-assessment-page .guest-live-entry .btn{width:100%;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center;min-height:44px;box-sizing:border-box}
+.english-assessment-page .english-assessment-status{order:2;flex:none;text-align:center;margin:0;color:#e5e7eb;font-size:13px}
+.english-assessment-page .teacher-live-stage.friend-phone-stage>.friend-phone-captions{order:3;flex:1 1 0;min-height:0;min-width:0;width:100%;overflow-y:auto}
+.english-assessment-page .teacher-live-stage.friend-phone-stage>.english-assessment-controls{order:5;flex:0 0 auto;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px}
+.english-assessment-page .english-assessment-controls .btn{min-height:44px;white-space:normal;text-align:center;max-width:100%}
