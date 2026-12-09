@@ -69,7 +69,7 @@ type StoryBook={id:string;title?:string;summary?:string;idea?:string;coverIndex?
 declare global{interface Window{
  CrewAI?:{call:(prompt:string,opt?:{preferLive?:boolean;temperature?:number;maxOutputTokens?:number;timeoutMs?:number;textBudgetMs?:number;requireComplete?:boolean;thinking?:string;strictModels?:boolean;models?:string[];system?:string;json?:boolean})=>Promise<string>;[key:string]:any} & any;CrewLive?:{Session:new(options:LiveSessionOptions)=>LiveSession};CrewLiveUI?:any;CrewTeacherReport?:any;
  CrewDB?:any;CrewGeminiVision?:any;CrewTextbookStore?:any;CrewTextbookLesson?:any;
- CrewStoryStore?:{save(book:StoryBook):Promise<StoryBook>;get(id:string):Promise<StoryBook|null>;list():Promise<StoryBook[]>;remove(id:string):Promise<void>;last():Promise<StoryBook|null>};
+ CrewStoryStore?:{save(book:StoryBook):Promise<StoryBook>;savePage(id:string,page:number):Promise<void>;get(id:string):Promise<StoryBook|null>;list():Promise<StoryBook[]>;remove(id:string):Promise<void>;last():Promise<StoryBook|null>};
  CrewStoryGenerator?:any;CrewBookAnalyzer?:any;CrewFortuneProfile?:any;CrewFortuneBaZi?:any;CrewFortuneTarot?:any;CrewFortuneVedic?:any;CrewFortuneVedicEnrich?:any;
  Astronomy?:any;Lunar?:any;
 }}

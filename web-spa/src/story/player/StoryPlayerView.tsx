@@ -51,7 +51,7 @@ export function StoryPlayerView({initialBook}:{initialBook:StoryBook}){
   return()=>window.clearTimeout(timer);
  },[sleepMinutes]);
 
- useEffect(()=>{if(book.sourceType!=="built-in"){const next={...book,currentPage:index};setBook(next);void window.CrewStoryStore?.save(next as any)}},[index]);
+ useEffect(()=>{if(book.sourceType!=="built-in"){const next={...book,currentPage:index};setBook(next);void window.CrewStoryStore?.savePage(book.id,index)}},[index]);
  useEffect(()=>{addHistory("story",{id:"story-book:"+book.id,surface:"reader",bookId:book.id,title:book.title||"我的故事",summary:"讀到第 "+(index+1)+" 頁",currentPage:index})},[book.id,book.title,index]);
 
  function go(next:number){
