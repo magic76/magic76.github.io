@@ -2,12 +2,11 @@ import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useLiveSession} from "../live/useLiveSession";
-import {GuestLiveStarter} from "../live/GuestLiveStarter";
-import {geminiKey,type LiveTurn} from "../lib/runtime";
+import {GuestLiveStarter,type PreparedGuestAccess} from "../live/GuestLiveStarter";
+import {geminiKey,preloadLiveResources,type LiveTurn} from "../lib/runtime";
 import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
 import {fetchPaidVoiceStatus} from "../lib/paidVoice";
-import {useAssessmentAccount} from "./useAssessmentAccount";
-import type {GuestTrialGrant} from "../lib/guestTrial";
+import {fetchGuestTrialConfig,type GuestTrialGrant} from "../lib/guestTrial";
 import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "./teacherProfiles";
 import {TeacherAvatar} from "./TeacherAvatar";
@@ -26,30 +25,35 @@ const OPENING="Begin the English assessment now. Give one brief English introduc
 type Proposal=NonNullable<ReturnType<typeof validateAssessmentProposal>>;
 export default function EnglishAssessmentPage(){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
- const {loading,account,failed}=useAssessmentAccount();
- if(loading)return <main className="session-shell"><p role="status">{t("checkingMember")}</p></main>;
+ const byok=Boolean(geminiKey());
+ const [preparation,setPreparation]=useState<{account:AccountSession|null;failed:boolean;prepared?:PreparedGuestAccess}|null>(null);
+ useEffect(()=>{let active=true;
+  preloadLiveResources();
+  const accountRequest=fetchAccountSession();
+  const configRequest=byok?Promise.resolve(null):fetchGuestTrialConfig();
+  const paidRequest=accountRequest.then(account=>!byok&&account.user?fetchPaidVoiceStatus():null);
+  void Promise.all([accountRequest,configRequest,paidRequest]).then(([account,config,paid])=>{
+   if(active)setPreparation({account,failed:false,prepared:config&&account.user?{account,config,paid}:undefined});
+  }).catch(()=>{if(active)setPreparation({account:null,failed:true})});
+  return()=>{active=false};
+ },[byok]);
+ if(!preparation)return <main className="session-shell"><p role="status">{t("checkingMember")}</p></main>;
+ const {account,failed,prepared}=preparation;
  if(!account?.user)return <main className="session-shell"><section className="panel"><h1>{t("title")}</h1><p>{failed?t("memberFailed"):t("signInRequired")}</p><Link className="btn primary" to="/account?returnTo=%2Fteacher%2Flive%3Fintent%3Dassessment">{t("signIn")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></section></main>;
- return <MemberEnglishAssessment key={account.user.id} account={account}/>;
+ return <MemberEnglishAssessment key={account.user.id} account={account} prepared={prepared} byok={byok}/>;
 }
-function MemberEnglishAssessment({account}:{account:AccountSession}){
+function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession;prepared?:PreparedGuestAccess;byok:boolean}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const profileId=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice);
  const profile=getTeacherProfile(profileId);
  const [started,setStarted]=useState(false),[unavailable,setUnavailable]=useState(false);
- const [access,setAccess]=useState<"checking"|"ready"|"insufficient"|"unavailable">("checking");
+ const free=account.freeVoiceTime,paid=prepared?.paid;
+ const access=byok?"ready":!free||free.status!=="ready"||free.reservedSeconds!==0?"unavailable":free.availableSeconds+(paid?.availableSeconds??0)>=ASSESSMENT_SECONDS?"ready":"insufficient";
  const [closing,setClosing]=useState(false);
  const finalSent=useRef(false),graceUntil=useRef(0),activeSpeech=useRef(false),lastSpeechAt=useRef(0);
  const finalSentAt=useRef(0),finalAttempts=useRef(0),finalVerified=useRef(false);
  const [finalizing,setFinalizing]=useState(false);
- const byok=Boolean(geminiKey());
- useEffect(()=>{let active=true;
-  if(byok){setAccess("ready");return}
-  const free=account.freeVoiceTime;
-  if(!free||free.status!=="ready"||free.reservedSeconds!==0){setAccess("unavailable");return}
-  if(free.availableSeconds>=ASSESSMENT_SECONDS){setAccess("ready");return}
-  void fetchPaidVoiceStatus().then(paid=>{if(active)setAccess(free.availableSeconds+(paid?.availableSeconds??0)>=ASSESSMENT_SECONDS?"ready":"insufficient")});
-  return()=>{active=false};
- },[account,byok]);
+
  const [remaining,setRemaining]=useState(ASSESSMENT_SECONDS),[ending,setEnding]=useState(false);
  const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean;reason?:"insufficient"|"unverified";evidence?:{turns:number;words:number}}|null>(null);
  const proposals=useRef<Proposal[]>([]),deadline=useRef(0),finished=useRef(false),stopping=useRef(false),epoch=useRef(0);
@@ -159,7 +163,7 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
  <main className="session-shell teacher-call-page friend-live-page english-assessment-page">
   <section className="live-stage teacher-live-stage friend-phone-stage">
    <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
-   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="checking"?<p role="status">{t("checkingBalance")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/>}</div>:<>
+   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin} preparedAccess={prepared}/>}</div>:<>
     <p className="english-assessment-status" role="status">{ending?t("finishing"):finalizing?t("verifying"):closing?t("closing"):ready?live.state==="speaking"?t("speaking"):t("listening"): t("connecting")}</p>
     <FriendCallBubbleList name={profile.name} turns={live.captionTurns} input={live.input} output={live.output}
      source="en" nativeLanguage="en" speaking={live.state==="speaking"}

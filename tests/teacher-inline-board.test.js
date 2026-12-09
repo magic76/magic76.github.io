@@ -443,7 +443,7 @@ test("speech start, not request or generation completion, advances visual focus;
 test("synchronized experiment is isolated from the original voice route and uses one plan before speech",()=>{
  const app=fs.readFileSync(path.join(root,"web-spa/src/App.tsx"),"utf8"),page=read("SyncTeacherPage.tsx"),live=read("LivePage.tsx");
  assert.match(app,/path="\/teacher\/sync\/live" element=\{<SyncTeacherPage\/>\}/);
- assert.match(app,/path="\/teacher\/live" element=\{<TeacherLivePage\/>\}/);
+ assert.match(app,/path="\/teacher\/live" element=\{new URLSearchParams\(search\)\.get\("intent"\)==="assessment"\?<EnglishAssessmentPage\/>:<TeacherLivePage\/>\}/);
  assert.doesNotMatch(live,/navigate\("\/teacher\/sync\/live"\)/);
  assert.ok(page.indexOf("await generateTeachingPlan")<page.indexOf("await playTeachingSegments"));
  assert.match(page,/focusIndex=\{r\.focus\}/);

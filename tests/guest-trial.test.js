@@ -738,10 +738,13 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  assert.equal(resolve(legacy,member(300,0,0),true).phase,"unavailable","mixed deployment cannot use a retired count");
  assert.equal(resolve(legacy,{user:{id:"member"},trial:{used:5,limit:5}},true).phase,"exhausted","existing legacy count gate remains enforced");
  assert.match(starter,/resolveGuestVoiceAccess\(config,account,true\)/);
- assert.match(starter,/const accountRequest=allowPaid\?fetchAccountSession\(\)\.catch\(\(\)=>undefined\):null/);
- assert.match(starter,/const paidRequest=accountRequest\?\.then\(account=>account\?\.user\?fetchPaidVoiceStatus\(\):null\)/);
+ assert.match(starter,/const initial=quotaRefresh===0\?preparedAccess:undefined/);
+ assert.match(starter,/const accountRequest=initial\?Promise.resolve\(initial.account\):allowPaid\?fetchAccountSession\(\)\.catch\(\(\)=>undefined\):null/);
+ assert.match(starter,/const paidRequest=initial\?Promise.resolve\(initial.paid\):accountRequest\?\.then\(account=>account\?\.user\?fetchPaidVoiceStatus\(\):null\)/);
+ assert.match(starter,/void \(initial\?Promise.resolve\(initial.config\):fetchGuestTrialConfig\(\)\).then\(async config=>\{/);
  assert.match(starter,/const paid=allowPaid&&config\.meteredVoice&&access\.member\?await paidRequest:null/);
- assert.ok(starter.indexOf("const paidRequest=")<starter.indexOf("void fetchGuestTrialConfig().then"),"paid lookup must not wait for free config");
+ const configLookup=starter.indexOf("void (initial?Promise.resolve(initial.config):fetchGuestTrialConfig()).then");
+ assert.ok(configLookup>=0&&starter.indexOf("const paidRequest=")>=0&&starter.indexOf("const paidRequest=")<configLookup,"paid lookup must not wait for free config");
  assert.match(starter,/setPaidStart\(access.phase==="exhausted"&&paid\?\.canStart===true\)/);
  assert.match(starter,/if\(access.phase==="exhausted"&&paid\?\.canStart!==true\)\{[^}]*setPhase\("exhausted"\);return\}/);
  const check=starter.indexOf("const access=resolveGuestVoiceAccess(config,account,true)");
@@ -920,4 +923,28 @@ test("Worker upload previews do not inherit production data bindings or accept p
  }
  const tts=await worker.fetch(new Request("https://branch-crew-guest-trial.example.workers.dev/api/video/tts/result?id=test"),isolated,{});
  assert.equal(tts.status,404);
+});
+
+test("prepared assessment access reuses the first read-only snapshot and refreshes on retry",async()=>{
+ const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
+ const start=starter.indexOf("const initial=quotaRefresh===0?preparedAccess:undefined;");
+ const end=starter.indexOf(".then(async config=>{",start);
+ assert.ok(start>=0&&end>start);
+ // Exercise the actual request selection expressions, not a duplicate policy.
+ const code=starter.slice(start,end).replace("void (initial?","const configRequest=(initial?");
+ const select=new Function("quotaRefresh","preparedAccess","allowPaid","fetchAccountSession","fetchPaidVoiceStatus","fetchGuestTrialConfig",code+";return Promise.all([accountRequest,paidRequest,configRequest]);");
+ const account={user:{id:"member"}},config={enabled:true,meteredVoice:true},paid={availableSeconds:300,canStart:true};
+ const prepared={account,config,paid};
+ const freshAccount={user:{id:"member"},freeVoiceTime:{availableSeconds:0}},freshConfig={enabled:false},freshPaid=null;
+ for(const [refresh,initial,allowPaid,expected,counts] of [
+  [0,prepared,true,[account,paid,config],[0,0,0]],
+  [1,prepared,true,[freshAccount,freshPaid,freshConfig],[1,1,1]],
+  [0,undefined,true,[freshAccount,freshPaid,freshConfig],[1,1,1]],
+  [0,undefined,false,[null,undefined,freshConfig],[0,0,1]]
+ ]){
+  const calls=[0,0,0];
+  const actual=await select(refresh,initial,allowPaid,async()=>{calls[0]++;return freshAccount},async()=>{calls[1]++;return freshPaid},async()=>{calls[2]++;return freshConfig});
+  assert.deepEqual(actual,expected);
+  assert.deepEqual(calls,counts);
+ }
 });

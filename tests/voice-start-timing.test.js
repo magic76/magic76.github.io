@@ -5,7 +5,7 @@ const read=path=>readFileSync("web-spa/src/"+path,"utf8");
 
 test("voice route readiness timing stays local and uses the existing suspense boundary",()=>{
  const app=read("App.tsx"),diag=read("analytics/gameRouteDiagnostics.tsx");
- assert.match(app,/path="\/teacher\/live" element=\{<TeacherLivePage\/>\}/);
+ assert.match(app,/path="\/teacher\/live" element=\{new URLSearchParams\(search\)\.get\("intent"\)==="assessment"\?<EnglishAssessmentPage\/>:<TeacherLivePage\/>\}/);
  assert.match(app,/path="pronunciation" element=\{<PronunciationPage\/>\}/);
  assert.ok(app.includes('</Routes><RoutePrefetch pathname={pathname}/>{/^\\/teacher\\/(?:live|pronunciation)\\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense>'));
  assert.match(diag,/performance\.measure\(name,\{start:startedAt.current,end:performance.now\(\)\}\)/);
