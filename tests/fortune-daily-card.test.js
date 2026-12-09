@@ -196,7 +196,7 @@ test("D8 eleven complete locale catalogs with three variants per bazi category",
  const cardSource=read("web-spa/src/fortune/dailyCard.ts");
  assert.doesNotMatch(cardSource,/copy\.theme\s*\+\s*["'] · /);
  const daily=read("web-spa/src/fortune/FortuneDailyCard.tsx");
- assert.match(daily,/<small>\{t\("luckyColor"\)\}<\/small><strong>\{full\.luckyColor\.name\} · \{full\.luckyColor\.element\}<\/strong>/);
+ assert.match(daily,/<p className="fortune-home-chip"><strong>\{t\("luckyColor"\)\}<\/strong> · \{full\.luckyColor\.name\} · \{full\.luckyColor\.element\}<\/p>/);
  assert.doesNotMatch(daily,/luckyColor"\)}：/);
  assert.doesNotMatch(read("web-spa/src/fortune/ReadingPage.tsx"),/FortuneDailyStrip|fortune-daily-next-link/);
  assert.doesNotMatch(read("web-spa/src/fortune/dailyCard.css"),/fortune-daily-strip|fortune-daily-next-link/);
@@ -332,8 +332,14 @@ test("D11 direct Fortune URL keeps stable hooks across lazy locale and saved cha
  assert.doesNotMatch(component,/setCompleted|completeDailyExploration/);
  const home=read("web-spa/src/fortune/HomePage.tsx");
  assert.match(home,/<FortuneDailyCard chartHash=\{chartHash\}\/>/,"saved chart must open a prominent, matching daily card");
- assert.match(home,/!hasDaily&&<details className="fortune-journey-daily">/,
-  "old collapsible presentation remains only for a visitor without a saved chart");
+ assert.match(component,/!profile\?\.birthDate&&!chartHash&&readDailyProfiles\(true\)\.length===0/,"general reflection only when no requested or saved chart");
+ assert.match(component,/dateTime=\{date\}/);
+ assert.match(component,/new Intl\.DateTimeFormat\(locale,\{month:"long",day:"numeric",weekday:"long"\}\)/);
+ assert.match(component,/copy\.general/);
+ assert.match(component,/copy\.todayText/);
+ assert.match(component,/copy\.good/);
+ assert.match(component,/copy\.avoid/);
+ assert.match(component,/copy\.color/);
 });
 
 test("D12 daily fortune is local-only, even for old Zoe deep links, while chart navigation remains",()=>{

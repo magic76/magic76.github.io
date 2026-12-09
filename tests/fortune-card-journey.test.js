@@ -307,7 +307,18 @@ test("reading flow and manual share preview remain connected without automatic r
  assert.match(landing,/\{labels\.free\} · \{model\.modeLabel\}/);
  assert.match(landing,/\{labels\.freeNoLogin\}/);
  assert.match(landing,/\.filter\(mode=>mode!==invite\.mode\)/);
- assert.match(home,/\.freeNoLogin/);
+ // The approved hero now uses a localized introductory sentence instead of the old small freeNoLogin badge.
+ assert.match(home,/className="fortune-home-lede">\{copy\.intro\}/);
+ assert.match(home,/fortuneHomeCopy\(locale\)/);
+ const {fortuneHomeCopy}=load("fortuneHomeCopy.ts",["fortuneHomeCopy"]);
+ assert.match(fortuneHomeCopy("zh-TW").intro,/免費測算，無須登入/);
+ assert.match(fortuneHomeCopy("zh-CN").intro,/免费测算，无须登录/);
+ assert.match(fortuneHomeCopy("en").intro,/Free readings, no sign-in/);
+ for(const [locale,free] of [["ja","無料・ログイン不要"],["es","Gratis, sin iniciar sesión"],["pt-BR","Grátis, sem login"],["id","Gratis tanpa masuk akun"],["fr","Gratuit, sans connexion"],["de","Kostenlos, ohne Anmeldung"],["ko","무료이며 로그인 없이"],["vi","Miễn phí, không cần đăng nhập"],["th","ฟรี ไม่ต้องเข้าสู่ระบบ"]]){
+  const localized=fortuneHomeCopy(locale);
+  assert.ok(localized.intro.includes(free),locale);
+  assert.ok(Object.values(localized).every(value=>typeof value==="string"&&value.length>0),locale);
+ }
  const run=reading.slice(reading.indexOf("async function run()"),reading.indexOf("function ask("));
  assert.match(run,/const result=calculate\(resolved\)/);
  assert.doesNotMatch(run,/login|auth|geminiKey|fetch\(/i);
