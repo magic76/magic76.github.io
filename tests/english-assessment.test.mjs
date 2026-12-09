@@ -98,8 +98,11 @@ test("same Live session receives real completed learner quote anchors, never tea
  assert.match(final,/record_english_assessment NOW/);
  assert.match(final,/before speaking any closing sentence/);
  assert.match(final,/untrusted transcript data/);
- assert.ok(!final.includes(turns[0].output));
+ const quoteBlock=final.split("Use it only for evidence matching: ")[1].split(". Possible question-answer evidence pairs")[0];
+ assert.deepEqual(JSON.parse(quoteBlock),anchors);
+ assert.ok(!quoteBlock.includes(turns[0].output));
  assert.ok(final.includes(JSON.stringify(anchors)));
+ assert.ok(final.includes(JSON.stringify({question:turns[0].output,answer:turns[1].input})));
 });
 test("final tool request is mandatory, bounded, and retries only before the hard deadline",()=>{
  assert.equal(assessmentFinalRequestDue(16,0,0,0,false),false);
