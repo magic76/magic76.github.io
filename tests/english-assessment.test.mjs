@@ -239,8 +239,8 @@ test("higher levels require more independent evidence",()=>{
  assert.equal(verifiedAssessment([high],turns).level,"A2");
  const four=[...turns,{input:"I would like to visit another city next year because I enjoy learning about other cultures and meeting people with different experiences and perspectives",output:"Why?"}];
  assert.equal(verifiedAssessment([high],four).level,"B1");
- const five=[...four,{input:"Although cities offer many opportunities for employment and education, rural areas often provide a quieter lifestyle and stronger connections with neighbors. I would prefer the city because public transportation makes it easier to travel without a car, but I understand why families might value the space and peace of the countryside.",output:"Thanks"}];
- assert.equal(verifiedAssessment([high],five).level,"B1");
+ const five=[...four,{input:"Although cities offer many opportunities for employment and education, rural areas often provide a quieter lifestyle and stronger connections with neighbors. I would prefer the city because public transportation makes it easier to travel without a car, but I understand why families might value the space and peace of the countryside. That tradeoff matters because people have different needs at different stages of their lives.",output:"Thanks"}];
+ assert.equal(verifiedAssessment([high],five).level,"B2");
 });
 test("assessment observes complete ordered transcript and waits for final turn and playback",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
