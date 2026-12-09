@@ -32,11 +32,13 @@ export function placementSummary(history:PlacementAnswer[]){
 }
 export function storeCoursePlacement(language:string,answers:PlacementAnswer[],enabled:boolean){
  if(!enabled||!isEnglishPlacement(language)||!validPlacementAnswers(answers))return false;
- try{localStorage.setItem(coursePlacementStorageKey(language),JSON.stringify(answers));return true}catch{return false}
+ const key=coursePlacementStorageKey(language);if(!key)return false;
+ try{localStorage.setItem(key,JSON.stringify(answers));return true}catch{return false}
 }
 export function loadCoursePlacement(language:string,enabled:boolean):PlacementAnswer[]|null{
  if(!enabled||!isEnglishPlacement(language))return null;
- try{const value:unknown=JSON.parse(localStorage.getItem(coursePlacementStorageKey(language))||"null");return validPlacementAnswers(value)?value:null}catch{return null}
+ const key=coursePlacementStorageKey(language);if(!key)return null;
+ try{const value:unknown=JSON.parse(localStorage.getItem(key)||"null");return validPlacementAnswers(value)?value:null}catch{return null}
 }
 export function coursePlacementContext(language:string,enabled:boolean){
  const result=loadCoursePlacement(language,enabled);if(!result)return "";

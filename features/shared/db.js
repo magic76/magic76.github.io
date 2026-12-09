@@ -25,6 +25,21 @@
       tx.onerror=function(){reject(tx.error||new Error("IndexedDB write failed"))};
     });
   }
+  async function updateExisting(store,id,changes){
+    var db=await open();
+    return new Promise(function(resolve,reject){
+      var tx=db.transaction(store,"readwrite"),objectStore=tx.objectStore(store),updated=false;
+      tx.oncomplete=function(){resolve(updated)};
+      tx.onabort=function(){reject(tx.error||new Error("IndexedDB update aborted"))};
+      tx.onerror=function(){reject(tx.error||new Error("IndexedDB update failed"))};
+      var req=objectStore.get(id);
+      req.onsuccess=function(){
+        if(!req.result)return;
+        objectStore.put(Object.assign({},req.result,changes));
+        updated=true;
+      };
+    });
+  }
   async function get(store,id){
     var db=await open();
     return new Promise(function(resolve,reject){
@@ -51,5 +66,5 @@
     });
   }
   function id(prefix){return (prefix||"item")+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8)}
-  global.CrewDB={open:open,put:put,get:get,list:list,remove:remove,id:id};
+  global.CrewDB={open:open,put:put,updateExisting:updateExisting,get:get,list:list,remove:remove,id:id};
 })(window);

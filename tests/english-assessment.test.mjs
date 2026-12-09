@@ -1,7 +1,9 @@
+import {stripTypeScriptTypes} from "node:module";
+import vm from "node:vm";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_FOCUS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -25,7 +27,7 @@ test("dedicated page does not mount teaching helpers or use global language swit
  assert.match(page,/learningFeedback:false/);
  assert.match(page,/persistHistory:false/);
  assert.match(page,/assessmentSecondsLeft\(deadline.current,now\)/);
- assert.match(page,/await stopRef.current\(\)/);
+ assert.match(page,/stopRef.current\(true\)/);
  assert.doesNotMatch(page,/useSuggestedReplies|useAuxiliaryLiveSession|FriendCallCaptions|LiveComposer|useInlineTeacherBoard|\.changeLanguage\(/);
  const card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
  assert.match(card,/intent=assessment/);assert.match(card,/EnglishAssessmentSummary/);
@@ -201,7 +203,7 @@ test("learning plan banner stays a two-column link without an orphan arrow",()=>
 test("assessment sends a final-question cue and a completed final control turn",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
  const tick=page.slice(page.indexOf("const tick=()=>"),page.indexOf("const leave=()=>"));
- assert.equal((tick.match(/\.sendControl\(/g)||[]).length,1);
+ assert.equal((tick.match(/\.sendControl\(/g)||[]).length,2);
  assert.match(tick,/APPLICATION FINAL QUESTION/);
  assert.equal((tick.match(/\.sendText\(/g)||[]).length,1);
  assert.match(tick,/closingLocked.current=true;if\(!current.muted\)current.toggleMute\(\)/);
@@ -249,7 +251,7 @@ test("assessment observes complete ordered transcript and finishes on verified t
  assert.match(page,/onAssessmentTranscript:turns=>\{lastTurns.current=turns/);
  assert.match(page,/assessmentShouldFinish\(left,finalVerified.current\)/);
  assert.match(page,/disabled=\{ending\|\|closing\}/);
- assert.match(live,/memoryConfig.promptMode==="english-assessment"&&\(!guestModeRef.current\|\|guestVisualAllowed\)/);
+ assert.match(live,/memoryConfig\.promptMode==="english-assessment"&&\(!grant\|\|guestVisualAllowed\)/);
  assert.match(live,/onAssessmentTranscript\?\.\(turnsRef.current.slice\(\)\)/);
 });
 
@@ -287,4 +289,81 @@ test("assessment report omits redundant footnotes while preserving the certifica
  assert.match(summary,/t\("reportNote"\)/);
  assert.match(summary,/t\("practiceNext"\)/);
  assert.match(radar,/A1 · A2 · B1 · B2/);
+});
+
+test("assessment call reuses the shared speaker volume slider without coupling to microphone mute",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const volume=readFileSync("web-spa/src/friends/FriendVoiceMute.tsx","utf8");
+ assert.match(page,/import \{FriendVoiceMute\} from "\.\.\/friends\/FriendVoiceMute"/);
+ assert.match(page,/\{ready&&<FriendVoiceMute volume=\{live.volume\} onVolume=\{live.setVolume\}\/>\}/);
+ assert.match(page,/className="friend-voice-avatar-anchor"/);
+ assert.match(page,/onClick=\{live.toggleMute\}/);
+ assert.match(volume,/type="range" min="0" max="100"/);
+ assert.match(volume,/onChange=\{e=>onVolume\(Number\(e.target.value\)\)\}/);
+});
+
+test("interview assessment keys are member-specific and only confirmed owners can access them",()=>{
+ const data=new Map(),localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),key:i=>[...data.keys()][i]??null,get length(){return data.size}};
+ const subject=()=>{
+  let memberId="A";
+  const src=name=>stripTypeScriptTypes(readFileSync("web-spa/src/teacher/"+name+".ts","utf8"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:function|const))/g,"");
+  const ctx={localStorage,ASSESSMENT_FOCUS,getAssessmentMemberId:()=>memberId,setMember:id=>{memberId=id}};
+  vm.runInNewContext(src("speakingLevelMemory")+"\n"+src("englishAssessmentResult").replace("const key=()=>","const assessmentKey=()=>").replaceAll("const storageKey=key();","const storageKey=assessmentKey();")+"\nObject.assign(globalThis,{loadEnglishAssessment,saveEnglishAssessment,clearSpeakingLevel,clearAllSpeakingLevels,clearLegacySpeakingLevels});",ctx);
+  return ctx;
+ };
+ const a=subject(),result=level=>({level,grammar:level,vocabulary:level,interaction:level,focus:[],evidenceTurns:3}),legacy="crew_teacher_speaking_level_v1_placement_en_assessment";
+ data.set(legacy,JSON.stringify(result("B2")));assert.equal(a.loadEnglishAssessment(true),null);
+ assert.equal(a.saveEnglishAssessment(result("B1"),true),true);a.setMember(null);a.clearLegacySpeakingLevels();assert.equal(data.has(legacy),false);
+ assert.equal(a.loadEnglishAssessment(true),null);assert.equal(a.saveEnglishAssessment(result("A2"),true),false);
+ const b=subject();b.setMember("B");assert.equal(b.loadEnglishAssessment(true),null);assert.equal(b.saveEnglishAssessment(result("A2"),true),true);
+ b.setMember("A");assert.equal(b.loadEnglishAssessment(true).level,"B1");assert.equal(b.loadEnglishAssessment(false),null);assert.equal(b.saveEnglishAssessment(result("A1"),false),false);
+ b.clearAllSpeakingLevels();assert.equal(b.loadEnglishAssessment(true),null);b.setMember("B");assert.equal(b.loadEnglishAssessment(true).level,"A2");b.clearSpeakingLevel("英文");assert.equal(b.loadEnglishAssessment(true),null);
+});
+
+test("finalizing masks the entire interview at four minutes and blocks underlying actions",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),css=readFileSync("web-spa/src/teacher/englishAssessment.css","utf8");
+ assert.match(page,/<header className="app-header" inert=\{closing\|\|ending\}>/);
+ assert.match(page,/<main className="session-shell teacher-call-page friend-live-page english-assessment-page" inert=\{closing\|\|ending\}>/);
+ assert.match(page,/\{\(closing\|\|ending\)&&<div className="english-assessment-finalizing" role="status"/);
+ assert.match(css,/\.english-assessment-finalizing\{[^}]*position:fixed;inset:0;[^}]*background:rgba\(0,0,0,\.68\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.english-assessment-spinner\{animation:none\}\}/);
+});
+
+test("final result is committed without waiting for transport teardown, and stop is idempotent",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const start=page.indexOf(" const finish=()=>{"),end=page.indexOf(" const finishRef=",start);
+ assert.ok(start>=0&&end>start);
+ const make=new Function("stopping","finished","setEnding","finalizeRef","finalVerified","lastTurns","liveRef","stopRef",page.slice(start,end)+"\nreturn finish");
+ const events=[],stopping={current:false},finished={current:false};
+ const accepted=[{input:"verified answer",output:"ack"}],liveTurns=[{input:"other",output:"other"}];
+ const finish=make(stopping,finished,value=>events.push(["ending",value]),{current:turns=>{events.push(["finalize",turns]);finished.current=true}},{current:true},{current:accepted},{current:{turns:liveTurns}},{current:defer=>{events.push(["stop",defer]);return new Promise(()=>{})}});
+ finish();finish();
+ assert.deepEqual(events,[["ending",true],["finalize",accepted],["stop",true]]);
+});
+
+test("unanswered final request retries on the same Live socket via alternate text path",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const start=page.indexOf("const sent=finalAttempts.current%2===0"),end=page.indexOf(";",start);
+ assert.ok(start>=0&&end>start);
+ const send=new Function("current","finalAttempts","lastTurns","assessmentLiveInstruction",page.slice(start,end+1)+"return sent");
+ const events=[],current={sendText:(text,track)=>{events.push(["clientContent",text,track]);return true},sendControl:text=>{events.push(["realtimeInput",text]);return true}};
+ const input={current:turns};
+ assert.equal(send(current,{current:0},input,assessmentLiveInstruction),true);
+ assert.equal(send(current,{current:1},input,assessmentLiveInstruction),true);
+ assert.deepEqual(events,[["clientContent",assessmentLiveInstruction("final",turns),false],["realtimeInput",assessmentLiveInstruction("final",turns)]]);
+});
+
+test("personalized learning plan has scoped visual hierarchy without fabricating progress",()=>{
+ const root="web-spa/src/";
+ const page=readFileSync(root+"pages/LearningPlanPage.tsx","utf8");
+ const placement=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
+ const css=readFileSync(root+"pages/learningPlan.css","utf8");
+ assert.match(page,/import "\.\/learningPlan\.css"/);
+ assert.match(placement,/className="section panel crew-learning-plan-session"/);
+ assert.match(placement,/className="crew-learning-plan-profile"/);
+ assert.match(css,/\.crew-learning-plan-session>section:has\(>ol\)>\.panel\{[^}]*background:var\(--plan-tint\)/);
+ assert.match(css,/\.crew-learning-plan-session>section>ol>li>a\{[^}]*min-height:58px/);
+ assert.match(css,/\.crew-learning-plan-session>section:has\(>ol\)>div:has\(>progress\)/);
+ assert.match(css,/\.crew-learning-plan-session>section>ol>li>a:focus-visible/);
+ assert.doesNotMatch(placement,/<progress/);
 });

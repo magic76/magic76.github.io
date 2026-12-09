@@ -1,3 +1,4 @@
+import {clearLegacySpeakingLevels} from "../teacher/speakingLevelMemory";
 import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
 import{useEffect,useState}from"react";
@@ -30,6 +31,7 @@ export function AccountPage(){
    const r=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});
    if(!r.ok)throw Error("logout");
    invalidateAccountSession();
+   clearLegacySpeakingLevels();
    invalidateAdminDisplayAccess();
    setState(prev=>prev?{enabled:prev.enabled,providers:prev.providers,user:null}:prev);
   }catch{setError(t("auth.failed"))}

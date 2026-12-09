@@ -23,8 +23,9 @@ function harness({
   storage = new Map(),
   key = "test-key",
   requestPaidVoiceGrant = async () => null,
+  memoryEnabled = false,
 } = {}) {
-  const sessions = [], saved = [], slots = [], cleanups = [], sockets = [];
+  const sessions = [], saved = [], slots = [], cleanups = [], sockets = [], usage = [], memoryWrites = [];
   let cursor = 0, effects = 0, callsToEnsureLive = 0;
   let config = { pageKey: "friend-zoe", title: "Zoe", system: "", openingPrompt: "", voice: "Zoe" };
   const exports = {};
@@ -44,6 +45,7 @@ function harness({
       return fn;
     },
     useMemo(fn) { return fn(); },
+    useSyncExternalStore(_subscribe,getSnapshot) { return getSnapshot(); },
     useEffect(fn) {
       const index = effects++;
       if (!(index in cleanups)) cleanups[index] = fn();
@@ -96,12 +98,13 @@ function harness({
   const deps = {
     react,
     "../store/teacherStore": { useTeacherStore: { getState: () => ({}) } },
-    "../analytics/usage": { trackUsageEvent: () => {} },
+    "../analytics/usage": { trackUsageEvent: (name,detail) => usage.push({name,detail}) },
     "../teacher/studentMemory": {
       getPersonalMemoryEpoch: () => 0, reportMemoryContext: () => [],
-      ingestStudentReport: () => {}, personalMemoryEnabled: () => false,
+      ingestStudentReport: () => memoryWrites.push("report"), personalMemoryEnabled: () => memoryEnabled,
     },
-    "../teacher/speakingLevelMemory": { effectiveSpeakingLevel: () => "beginner" },
+    "../lib/accountSession": {fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{}},
+    "../teacher/speakingLevelMemory": { effectiveSpeakingLevel: () => "beginner", recordSpeakingLevel: () => memoryWrites.push("level") },
     "./promptInspection": { promptSetupObserver: () => undefined },
     "./adminLiveModel": { resolveAdminLiveModel: async () => null },
     "./characterVoices": { resolveCharacterVoice: async (_role,voice) => voice },
@@ -128,7 +131,7 @@ function harness({
     exports, window, performance, AbortSignal, Event, require: name => {assert.ok(Object.hasOwn(deps,name),name);return deps[name]}, clearInterval: () => {},
   });
   return {
-    sessions, saved, sockets, callsToEnsureLive: () => callsToEnsureLive,
+    sessions, saved, sockets, usage, memoryWrites, callsToEnsureLive: () => callsToEnsureLive,
     render(changes) { Object.assign(config, changes); cursor = effects = 0; return exports.useLiveSession({ ...config }); },
     pageEvent(type, persisted = true) {
       const event = Object.assign(new Event(type), { persisted });
@@ -509,3 +512,93 @@ test("network loss, unsettled reservation, and ordinary visitor cannot trigger p
   assert.equal(app.render().captionTurns.length,1);
   await app.render().stop();
  });
+
+// Exercise the Teacher page's actual end handler and branch expressions with
+// the existing Live hook harness. No second fake React runtime or real keys.
+const teacherPage=readFileSync(path.join(__dirname,"../web-spa/src/teacher/LivePage.tsx"),"utf8");
+const teacherGuestExpr=teacherPage.match(/const guest=([^;]+);/)[1];
+const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
+const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
+const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async()=>"),teacherPage.indexOf(" const sessionActive=")));
+function teacherEndScope(live){
+ const results=[],history=[],progress=[],navigation=[];
+ const scope={live,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
+  setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:false,fortuneKind:null,
+  api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
+ return {results,history,progress,navigation,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
+}
+function emitTeacherExchange(app){
+ const options=app.sessions.at(-1).options;
+ const turn={input:"I went to the park.",output:"What did you do there?",hasValidOutput:true};
+ options.onInputTranscript(turn.input);options.onSpeaking(true);
+ options.onTranscriptTurn(turn,[turn]);options.onTurnComplete(turn);
+ return turn;
+}
+const guestEvents=app=>app.usage.filter(event=>event.name.startsWith("guest_trial_")).map(event=>event.name).sort();
+const completedGuestEvents=["guest_trial_connected","guest_trial_ended","guest_trial_voice_audio","guest_trial_voice_exchange","guest_trial_voice_ready","guest_trial_voice_spoke"].sort();
+for(const [name,key,grant,guest] of [["anonymous","",freeGrant,true],["member free","test-key",freeGrant,true],["member paid","test-key",paidGrant,false],["paid without BYOK","",paidGrant,false],["BYOK","test-key",undefined,false]]){
+ test("teacher course "+name+": records, finish UI, report and guest events follow access",async()=>{
+  let reports=0,finished=0,memberTurns=0;
+  const app=harness({key,teacherReport:{eligible:()=>true,generate:async()=>{reports++;return {summary:"practice"}}}});
+  await app.render({pageKey:"teacher",teacherReport:true,trackSpeakingLevel:true,onSessionFinished:()=>finished++,onTurnComplete:()=>memberTurns++}).start(grant);
+  emitTeacherExchange(app);
+  const live=app.render();assert.equal(live.guestMode,guest);
+  const end=teacherEndScope(live);await end.end();await new Promise(setImmediate);
+  assert.equal(end.history.length,guest?0:1);assert.equal(end.progress.length,guest?0:1);
+  assert.equal(end.results.some(result=>result?.recorded),!guest);
+  assert.equal(app.saved.length,guest?0:2);assert.equal(reports,guest?0:1);
+  if(!guest)assert.equal(app.saved[0].item.id,app.saved[1].item.id,"report updates the same history item");
+  assert.equal(finished,guest?0:1);assert.equal(memberTurns,guest?0:1);
+  const ended=app.render();assert.equal(ended.state,"ended");
+  assert.equal(vm.runInNewContext("const guest="+teacherGuestExpr+";"+teacherFinishExpr,{live:ended}),guest);
+  assert.deepEqual(guestEvents(app),guest?completedGuestEvents:[]);
+  if(grant?.source==="paid")assert.deepEqual(app.memoryWrites,[],"paid opt-out never calls report/speaking memory writers");
+ });
+}
+test("teacher paid failure and free failure have distinct guest connection statistics",async()=>{
+ for(const [grant,guest] of [[freeGrant,true],[paidGrant,false]]){
+  const app=harness({key:"",startSession:async()=>{throw Error("network unavailable")}});
+  await app.render({pageKey:"teacher"}).start(grant);
+  assert.equal(app.render().state,"error");
+  assert.deepEqual(guestEvents(app),guest?["guest_trial_connect_failed"]:[]);
+ }
+});
+test("teacher free-to-paid keeps one course history; paid continuation failure remains a member finish",async()=>{
+ for(const startsPaid of [false,true]){
+  let finished=0;
+  const app=harness({key:"",requestPaidVoiceGrant:async()=>startsPaid?null:paidGrant});
+  await app.render({pageKey:"teacher",onSessionFinished:()=>finished++}).start(startsPaid?paidGrant:freeGrant);
+  emitTeacherExchange(app);
+  settledLimit(app,{status:"ready",availableSeconds:startsPaid?300:0,reservedSeconds:0});
+  await new Promise(setImmediate);
+  if(!startsPaid){
+   assert.equal(app.render().paidVoice,true);assert.equal(app.render().guestMode,false);assert.equal(app.saved.length,0);
+   const before=guestEvents(app);emitTeacherExchange(app);assert.deepEqual(guestEvents(app),before);
+   settledLimit(app,{availableSeconds:0,reservedSeconds:0});await new Promise(setImmediate);
+   assert.equal(app.saved[0].item.turns.length,2);
+  }
+  assert.equal(app.render().state,"ended");assert.equal(app.saved.length,1);assert.equal(finished,1);
+  assert.deepEqual(guestEvents(app),startsPaid?[]:completedGuestEvents);
+ }
+});
+test("paid Teacher cannot call guest memory even with a friendMemory grant; visual authorization stays separate",async()=>{
+ for(const [grant,guest] of [[freeGrant,true],[paidGrant,false]]){
+  let captures=0,visualTurns=0;
+  const tools=[{functionDeclarations:[{name:"save_friend_memory"}]}],board=[{functionDeclarations:[{name:"render_reply"},{name:"focus_teaching_board"}]}];
+  const app=harness({key:""});
+  await app.render({pageKey:"teacher",guestFriendMemory:true,guestMemoryTools:tools,tools:[...tools,...board],teacherVisual:{mode:"reply",policy:"",fallbackPolicy:""},onGuestMemoryTurn:()=>captures++,onToolCall:()=>({ok:true}),onVisualTurnComplete:()=>visualTurns++}).start({...grant,friendMemory:true,teacherVisual:"reply"});
+  const options=app.sessions[0].options;
+  assert.equal(options.onToolCall({name:"save_friend_memory"}).ok,guest);
+  assert.equal(options.onToolCall({name:"render_reply"}).ok,true);
+  emitTeacherExchange(app);assert.equal(captures>0,guest);assert.equal(visualTurns,1);
+  assert.equal(vm.runInNewContext(teacherVisualExpr,{inlineBoard:{enabled:true},geminiKey:()=>"",granted:true,visualGranted:true}),true);
+  assert.equal(vm.runInNewContext(teacherVisualExpr,{inlineBoard:{enabled:true},geminiKey:()=>"",granted:true,visualGranted:false}),false);
+  await app.render().stop();
+ }
+});
+test("anonymous friend guest keeps all guest milestones and does not save member history",async()=>{
+ const app=harness({key:""});await app.render({sessionKind:"friend"}).start(freeGrant);
+ emitTeacherExchange(app);await app.render().stop();
+ assert.equal(app.render().guestMode,true);assert.deepEqual(guestEvents(app),completedGuestEvents);
+ assert.equal(app.saved.length,0);assert.equal(app.usage.find(event=>event.name==="guest_trial_connected").detail,"friend");
+});

@@ -501,6 +501,24 @@ test("traditional natal charts are grounded in the same four pillars and fixed D
  const hiddenRow=chart.children.filter(e=>e.y==="158");
  assert.deepEqual(hiddenRow.map(e=>[e.x,e.textContent]),[["32","藏干"],["101","癸"],["175","己 癸 辛"],["249","甲 丙 戊"],["323","乙"]]);
  assert.ok(chart.children.some(e=>e.textContent==="日主"));
+ const rowValues=y=>chart.children.filter(e=>e.y===String(y)&&Number(e.x)>64).map(e=>e.textContent);
+ assert.deepEqual(rowValues(238),["胎","養","長生","沐浴"]);
+ assert.deepEqual(rowValues(264),["沐浴","衰","長生","病"]);
+ assert.deepEqual(rowValues(290),["海中金","海中金","爐中火","爐中火"]);
+ assert.deepEqual(rowValues(316),["戌亥","戌亥","戌亥","戌亥"]);
+ assert.deepEqual(chart.children.filter(e=>e.y==="84").map(e=>e.fill),["#38734a","#38734a","#b63b31","#b63b31"]);
+ assert.deepEqual(chart.children.filter(e=>e.y==="125").map(e=>e.fill),["#315c98","#895a35","#38734a","#38734a"]);
+ assert.equal(chart.viewBox,"0 0 360 325");
+ const enChart=visual.traditionalNatalChart(doc,"bazi",bazi,"en");
+ assert.ok(enChart.children.some(e=>e.textContent==="Life stage"));
+ assert.equal(visual.traditionalNatalChart(doc,"bazi",{fourPillars:"甲丑 乙丑 丙寅 丁卯"}),null);
+ for(let n=0;n<60;n++){
+  const pillar=stems[n%10]+"子丑寅卯辰巳午未申酉戌亥"[n%12];
+  const single=visual.traditionalNatalChart(doc,"bazi",{fourPillars:Array(4).fill(pillar).join(" ")});
+  assert.ok(single,pillar);
+  assert.equal(single.children.filter(e=>e.y==="290"&&Number(e.x)>64).length,4);
+  assert.equal(single.children.filter(e=>e.y==="316"&&Number(e.x)>64).length,4);
+ }
  assert.equal(visual.traditionalNatalChart(doc,"bazi",{...bazi,dayMaster:"甲"}),null);
  assert.equal(visual.traditionalNatalChart(doc,"bazi",{}),null);
  assert.ok(visual.chapterVisuals(doc,{mode:"bazi",index:0,title:"命盤總論",body:"正文",facts:bazi}).children.some(e=>e.class==="book-bazi-natal"));
@@ -529,4 +547,28 @@ test("traditional natal charts are grounded in the same four pillars and fixed D
  const freeVedic=readFileSync("web-spa/src/fortune/ReadingOverview.tsx","utf8");
  assert.match(freeBaZi,/<TraditionalNatalChart mode="bazi" facts=\{result\}/);
  assert.match(freeVedic,/mode==="vedic"&&<TraditionalNatalChart mode="vedic" facts=\{result\}/);
+});
+
+test("saved book preview is read-only even if a previously ready record becomes unfinished",async()=>{
+ const start=source.indexOf("async function openReport(id,");
+ const end=source.indexOf("async function generateBook",start);
+ let status="ready",reads=0,resumes=0,waits=0,shown=0,cleared=0,message="";
+ const openReport=new Function("api","say","rememberPending","window","pagePath","showBook","continueReport","waitForReport",
+  source.slice(start,end)+";return openReport;")(
+  async query=>{assert.equal(query,"?report=example");reads++;return {report:{status,progress:{completed:1,total:25}}}},
+  value=>{message=value},()=>{cleared++},{history:{replaceState(){}}},"/fortune/report-lab",
+  ()=>{shown++},async()=>{resumes++},async()=>{waits++});
+ await openReport("example");
+ assert.equal(shown,1);
+ assert.equal(cleared,0);
+ status="failed";
+ await openReport("example",false);
+ assert.match(message,/預覽不會呼叫 AI/);
+ assert.equal(resumes,0);
+ assert.equal(waits,0);
+ await openReport("example",true);
+ assert.equal(resumes,1);
+ assert.equal(reads,3);
+ assert.ok(html.indexOf('id="previewExtended"')<html.indexOf('id="generateExtended"'));
+ assert.ok(html.indexOf('id="history"')<html.indexOf('id="generateExtended"'));
 });

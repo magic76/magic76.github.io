@@ -4,7 +4,7 @@ import {useTranslation} from "react-i18next";
 import {useLiveSession} from "../live/useLiveSession";
 import {GuestLiveStarter,type PreparedGuestAccess} from "../live/GuestLiveStarter";
 import {geminiKey,preloadLiveResources,type LiveTurn} from "../lib/runtime";
-import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
+import {fetchAccountSession,invalidateAccountSession,getAssessmentMemberId,type AccountSession} from "../lib/accountSession";
 import {fetchPaidVoiceStatus} from "../lib/paidVoice";
 import {fetchGuestTrialConfig,type GuestTrialGrant} from "../lib/guestTrial";
 import {useTeacherStore} from "../store/teacherStore";
@@ -18,6 +18,7 @@ import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
 import {selectAssessmentTopics,readAssessmentTopicHistory,rememberAssessmentTopics,assessmentTopicPrompts} from "./englishAssessmentTopics.mjs";
 import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish} from "../live/englishAssessment.mjs";
 import {FriendCallBubbleList} from "../friends/FriendCallBubbleList";
+import {FriendVoiceMute} from "../friends/FriendVoiceMute";
 import "../friends/friendCall.css";
 import "./teacherCall.css";
 import "./englishAssessment.css";
@@ -52,7 +53,6 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  const [closing,setClosing]=useState(false);
  const closingLocked=useRef(false),finalSent=useRef(false),lastQuestionSent=useRef(false);
  const finalSentAt=useRef(0),finalAttempts=useRef(0),finalVerified=useRef(false);
- const [finalizing,setFinalizing]=useState(false);
 
  const [remaining,setRemaining]=useState(ASSESSMENT_INTERVIEW_SECONDS),[ending,setEnding]=useState(false);
  const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean;reason?:"insufficient"|"unverified";evidence?:{turns:number;words:number}}|null>(null);
@@ -67,7 +67,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  });
  const topicPrompts=assessmentTopicPrompts(topicPlan.topics);
  const topicHistoryRecorded=useRef(false);
- const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled());return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
+ const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled()&&getAssessmentMemberId()===accountId);return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
  const live=useLiveSession({
   pageKey:"teacher",title:t("title"),sessionKind:"teacher",promptRoleId:profileId,promptMode:"english-assessment",
@@ -98,14 +98,16 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
   const result=verifiedAssessment(proposals.current,allTurns);
   const evidence=assessmentEvidence(allTurns);
   const reason=result?undefined:hasAssessmentEvidence(allTurns)?"unverified":"insufficient";
-  const saved=Boolean(result&&saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current));
+  const saved=Boolean(result&&saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current&&getAssessmentMemberId()===accountId));
   proposals.current=[];lastTurns.current=[];setOutcome({result,saved,reason,evidence});setEnding(false);
  };
  const finalizeRef=useRef(finalize);finalizeRef.current=finalize;
- const finish=async()=>{
+ const finish=()=>{
   if(stopping.current||finished.current)return;stopping.current=true;setEnding(true);
-  try{const item=await stopRef.current();finalizeRef.current(item?.turns?.length?item.turns:lastTurns.current)}
-  catch{finalizeRef.current(lastTurns.current)}
+  // The verified Live result must be committed before transport teardown or
+  // quota settlement. Do not make the report wait on microphone cleanup.
+  try{finalizeRef.current(finalVerified.current?lastTurns.current:liveRef.current.turns)}
+  finally{void stopRef.current(true).catch(()=>{})}
  };
  const finishRef=useRef(finish);finishRef.current=finish;
  const ready=live.state==="listening"||live.state==="speaking";
@@ -125,18 +127,23 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
    if(stopping.current||finished.current)return;
    const now=performance.now(),left=assessmentSecondsLeft(deadline.current,now),current=liveRef.current;
    setRemaining(assessmentInterviewSecondsLeft(deadline.current,now));
-   if(left<=ASSESSMENT_BUFFER_SECONDS){setClosing(true);if(!closingLocked.current){closingLocked.current=true;if(!current.muted)current.toggleMute();}}
+   if(left<=ASSESSMENT_BUFFER_SECONDS){setClosing(true);
+    if(current.state!=="listening"&&current.state!=="speaking")closingLocked.current=false;
+    else if(!closingLocked.current){closingLocked.current=true;if(!current.muted)current.toggleMute();}
+   }
    if(assessmentShouldFinish(left,finalVerified.current)){void finishRef.current();return}
    if(left>ASSESSMENT_BUFFER_SECONDS&&left<=ASSESSMENT_BUFFER_SECONDS+30&&!lastQuestionSent.current&&current.state==="listening"&&!current.hasPendingPlayback()&&current.voicePhase!=="hearing"&&current.voicePhase!=="processing"){
     lastQuestionSent.current=current.sendControl("[APPLICATION FINAL QUESTION] This is not learner speech. The current or next actual learner answer is the last. Do not ask another question; wait silently for the final assessment control.");
    }
-   // Use an explicit completed control turn on the existing socket, not a VAD-dependent text fragment.
+   // Start with a completed control turn. If Live does not submit a valid
+   // assessment, alternate with its realtime text path on the same socket.
    if(left>0&&(current.state==="listening"||current.state==="speaking")){
     const segmentLeft=current.guestMode?current.guestSecondsLeft:left;
     if(segmentLeft>2&&assessmentFinalRequestDue(left,now,finalSentAt.current,finalAttempts.current,finalVerified.current)){
-     if(current.sendText(assessmentLiveInstruction("final",lastTurns.current),false)){
-      finalSent.current=true;finalSentAt.current=now;finalAttempts.current++;setFinalizing(true);
-     }
+     const sent=finalAttempts.current%2===0
+      ?current.sendText(assessmentLiveInstruction("final",lastTurns.current),false)
+      :current.sendControl(assessmentLiveInstruction("final",lastTurns.current));
+     if(sent){finalSent.current=true;finalSentAt.current=now;finalAttempts.current++}
     }
    }
   };
@@ -151,18 +158,19 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  },[started,live.state,live.turns]);
  const begin=async(grant?:GuestTrialGrant)=>{
   if(started||finished.current||access!=="ready")return;
-  if(!grant){try{invalidateAccountSession();const fresh=await fetchAccountSession();if(fresh.user?.id!==account.user?.id){setUnavailable(true);return}}catch{setUnavailable(true);return}}
+  // A metered grant also invalidates the shared account cache before this callback.
+  try{if(!grant)invalidateAccountSession();const fresh=await fetchAccountSession();if(fresh.user?.id!==account.user?.id){setUnavailable(true);return}}catch{setUnavailable(true);return}
   if(grant&&grant.teacherVisual!=="assessment"){setUnavailable(true);return}
   setStarted(true);await live.start(grant);
  };
  const clock=[Math.floor(remaining/60),remaining%60].map(n=>String(n).padStart(2,"0")).join(":");
  if(outcome)return <main className="session-shell"><EnglishAssessmentSummary result={outcome.result} saved={outcome.saved} reason={outcome.reason} evidence={outcome.evidence} showActions/></main>;
- return <><header className="app-header"><div className="shell inner"><Link className="back-btn" to="/learn/plan" aria-label={t("back")} onClick={e=>{if(started){e.preventDefault();if(!closing)void finish()}}}>‹</Link><strong>{t("title")}</strong><span role="timer" aria-label={t("timeLabel")} style={{fontVariantNumeric:"tabular-nums"}}>{closing?"—":clock}</span></div></header>
- <main className="session-shell teacher-call-page friend-live-page english-assessment-page">
+ return <><header className="app-header" inert={closing||ending}><div className="shell inner"><Link className="back-btn" to="/learn/plan" aria-label={t("back")} onClick={e=>{if(started){e.preventDefault();if(!closing)void finish()}}}>‹</Link><strong>{t("title")}</strong><span role="timer" aria-label={t("timeLabel")} style={{fontVariantNumeric:"tabular-nums"}}>{closing?"—":clock}</span></div></header>
+ <main className="session-shell teacher-call-page friend-live-page english-assessment-page" inert={closing||ending}>
   <section className="live-stage teacher-live-stage friend-phone-stage">
-   <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
+   <div className="live-identity"><div className="friend-voice-avatar-anchor"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div>{ready&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}</div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
    {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin} preparedAccess={prepared}/>}</div>:<>
-    <p className="english-assessment-status" role="status">{ending?t("finishing"):finalizing?t("verifying"):closing?t("closing"):ready?live.state==="speaking"?t("speaking"):live.voicePhase==="processing"||live.voicePhase==="recovering"?t("waiting"):t("listening"): t("connecting")}</p>
+    <p className="english-assessment-status" role="status">{ending?t("finishing"):closing?t("verifying"):ready?live.state==="speaking"?t("speaking"):live.voicePhase==="processing"||live.voicePhase==="recovering"?t("waiting"):t("listening"): t("connecting")}</p>
     <FriendCallBubbleList name={profile.name} turns={live.captionTurns} input={live.input} output={live.output}
      source="en" nativeLanguage="en" speaking={live.state==="speaking"}
      translationRows={[]} historicalTranslations={new Map()} translationEnabled={false} needTranslation={false}
@@ -174,5 +182,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
     </div>
    </>}
   </section>
- </main></>
+ </main>
+ {(closing||ending)&&<div className="english-assessment-finalizing" role="status" aria-live="polite"><span className="english-assessment-spinner" aria-hidden="true"/><strong>{t("verifying")}</strong></div>}
+ </>
 }

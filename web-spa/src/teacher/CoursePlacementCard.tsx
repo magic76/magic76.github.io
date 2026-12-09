@@ -1,3 +1,4 @@
+import {getAssessmentMemberId} from "../lib/accountSession";
 import {useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -8,6 +9,7 @@ import {isEnglishPlacement,nextPlacementItem,placementOptions,placementSummary,l
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {loadEnglishAssessment} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
+import {PersonalizedCoursePlanCard} from "./PersonalizedCoursePlanCard";
 import {useAssessmentAccount} from "./useAssessmentAccount";
 export function CoursePlacementCard(){
  const ready=useClientReady(),language=useTeacherStore(s=>s.targetLanguage);
@@ -18,10 +20,10 @@ function MemberPlacement({language}:{language:string}){
  const {loading,account,failed}=useAssessmentAccount();
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  if(loading)return null;
- if(account?.user)return <PlacementSession key={account.user.id+":"+language} language={language}/>;
+ if(account?.user)return <PlacementSession key={account.user.id+":"+language} language={language} memberId={account.user.id}/>;
  return <section className="section panel"><h2>{t("personalized")}</h2><p>{t(failed?"memberFailed":"placementSignIn")}</p><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")}</Link></section>;
 }
-function PlacementSession({language}:{language:string}){
+function PlacementSession({language,memberId}:{language:string;memberId:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const [result,setResult]=useState(()=>loadCoursePlacement(language,personalMemoryEnabled()));
  const [assessment]=useState(()=>loadEnglishAssessment(personalMemoryEnabled()));
@@ -36,7 +38,7 @@ function PlacementSession({language}:{language:string}){
   stopLearningSpeech();
   const next=[...history,{id:q.id,answer}];setHistory(next);setHeard(false);setAudioError(false);
   if(next.length===PLACEMENT_LENGTH){
-   const persisted=storeCoursePlacement(language,next,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch);setSaved(persisted);
+   const persisted=storeCoursePlacement(language,next,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch&&getAssessmentMemberId()===memberId);setSaved(persisted);
    setResult(next);setActive(false);
   }
  }
@@ -45,7 +47,7 @@ function PlacementSession({language}:{language:string}){
   setPlaying(true);setAudioError(false);
   try{await speakLearningText(q.passage,"en");setHeard(true)}catch{setAudioError(true)}finally{setPlaying(false)}
  }
- return <section className="section panel" aria-label={t("personalized")} style={{display:"grid",gap:12}}>
+ return <section className="section panel crew-learning-plan-session" aria-label={t("personalized")} style={{display:"grid",gap:12}}>
   <h2>{t("personalized")}</h2>
   {q?<><p className="meta" role="status">{history.length+1} / {PLACEMENT_LENGTH} · {t(q.skill==="listening"?"listeningSkill":q.skill)}</p>
    {q.skill==="reading"&&<p lang="en">{q.passage}</p>}
@@ -54,7 +56,7 @@ function PlacementSession({language}:{language:string}){
    <div style={{display:"grid",gap:8}}>{placementOptions(q).map(option=><button key={option.index} type="button" lang="en" className="btn secondary" style={{whiteSpace:"normal",textAlign:"left",justifyContent:"flex-start",minHeight:44}} disabled={playing||q.skill==="listening"&&!heard} onClick={()=>respond(option.index)}>{option.label}</button>)}</div>
    <button className="btn secondary small" type="button" disabled={playing} onClick={()=>respond(null)}>{t("unknown")}</button>
    <button className="btn secondary small" type="button" disabled={playing} onClick={()=>setActive(false)}>{t("cancel")}</button>
-  </>:<>{result?<><h3>{t("initialProfile")}</h3><div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{placementSummary(result).map(s=><div key={s.skill}><strong>{t(s.skill==="listening"?"listeningSkill":s.skill)}</strong><p className="meta">{s.attempted?s.correct+" / "+s.attempted+" "+t("correct"):t("notAssessed")}</p></div>)}</div><p className="meta">{t("placementNote")}</p>{(!saved||!assessment)&&<p className="meta" role="status">{saved?t("placementSaved"):t("placementUnsaved")}</p>}</>:!assessment?<p>{t("placementIntro")}</p>:null}
+  </>:<>{assessment&&personalMemoryEnabled()&&<PersonalizedCoursePlanCard assessment={assessment} answers={saved?result:null}/>} {result?<><h3>{t("initialProfile")}</h3><div className="crew-learning-plan-profile" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{placementSummary(result).map(s=><div key={s.skill}><strong>{t(s.skill==="listening"?"listeningSkill":s.skill)}</strong><p className="meta">{s.attempted?s.correct+" / "+s.attempted+" "+t("correct"):t("notAssessed")}</p></div>)}</div><p className="meta">{t("placementNote")}</p>{(!saved||!assessment)&&<p className="meta" role="status">{saved?t("placementSaved"):t("placementUnsaved")}</p>}</>:!assessment?<p>{t("placementIntro")}</p>:null}
    {assessment&&<EnglishAssessmentSummary result={assessment}/>}
    <div className="english-assessment-actions">{assessment||result?<><Link className="btn primary" to="/teacher/live?intent=assessment">{assessment?t("retake"):t("interview")}</Link><button className="btn secondary" type="button" onClick={start}>{t(result?"placementAgain":"placementStart")}</button></>:<><button className="btn primary" type="button" onClick={start}>{t("placementStart")}</button><Link className="btn secondary" to="/teacher/live?intent=assessment">{t("placementSkip")}</Link></>}</div>
   </>}

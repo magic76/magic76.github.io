@@ -201,6 +201,32 @@ test("free admin book uses the protected lab and never creates a billing order",
  }finally{f.sql.close()}
 });
 
+test("admin lab accepts a fourth daily report and resumes failed reports without a daily count cap",async()=>{
+ const f=setup();try{
+  f.sql.exec(load("0010_fortune_lab.sql"));
+  const run=(body,extra={})=>labPost({request:new Request(HOST+"/api/fortune/report-lab",{method:"POST",headers:{Cookie:"__Host-crew_session="+cookie,Origin:HOST,"Content-Type":"application/json"},body:JSON.stringify(body)}),env:{...env,CREW_AUTH_DB:f.db,NEWEBPAY_ENABLED:"false",...extra},verifyAdmin:async()=>true});
+  const create=requestId=>({requestId,mode:"bazi",facts,pipeline:"book28"});
+  const ids=[];
+  for(let n=0;n<4;n++){
+   const requestId="12345678-1234-4234-9234-12345678901"+n;
+   const response=await run(create(requestId));assert.equal(response.status,202);
+   ids.push({requestId,id:(await response.json()).report.id});
+  }
+  assert.equal(new Set(ids.map(item=>item.id)).size,4);
+  const first=ids[0];
+  const markFailed=()=>f.sql.prepare("UPDATE koolo_fortune_lab_reports SET status='failed' WHERE id=?").run(first.id);
+  markFailed();
+  const retry=await run(create(first.requestId));assert.equal(retry.status,202);
+  const resumed=await retry.json();assert.equal(resumed.report.id,first.id);assert.equal(resumed.report.status,"generating");
+  markFailed();
+  const advance=await run({action:"advance",reportId:first.id},{KOOLO_FORTUNE_BACKGROUND_START_SEC:String(Math.floor(Date.now()/1000)-60)});
+  assert.equal(advance.status,202);
+  const queued=await advance.json();assert.equal(queued.report.id,first.id);assert.equal(queued.report.status,"generating");assert.equal(queued.background,true);
+  assert.equal(f.count("koolo_fortune_lab_reports"),4);
+  assert.equal(f.count("koolo_billing_orders"),0);assert.equal(f.count("koolo_fortune_reports"),0);
+ }finally{f.sql.close()}
+});
+
 test("only a newly verified payment asks the private dispatcher; failures still acknowledge the receipt",async()=>{
  const f=setup();try{
   assert.equal((await f.create()).status,201);

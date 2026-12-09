@@ -1,7 +1,7 @@
 import type {BriefingDay, BriefingIndex, BriefingItem} from "./types";
 const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + "/";
 const prefix = base + "briefings/";
-const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+export const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 export async function fetchIndex(): Promise<BriefingIndex> {
  const r = await fetch(prefix + "index.json", {cache:"no-cache"});
  if (!r.ok) throw Error("無法載入研究報告索引 ("+r.status+")");

@@ -92,7 +92,8 @@ test("Japanese curriculum copy is used in the course map, briefing, daily focus 
  assert.match(briefing,/t\("briefing\.start"\)/);
  assert.match(focus,/courseDisplayTitle\(lesson,"ja"\)/);
  assert.match(live,/legacyMissionsJa/);
- assert.match(live,/teacherProfileDisplay\(profile/);
+ assert.match(live,/useTeacherLiveEntryOptions\(/);
+ assert.match(fromTeacher("useTeacherLiveEntryOptions.tsx"),/teacherProfileDisplay\(profile,locale\.resolvedLanguage\|\|"en"\)/);
 });
 test("teacher selection and study entry disclose Japanese native help without rewriting target language",()=>{
  const picker=fromTeacher("TeacherProfilePicker.tsx"),tutor=fromTeacher("TutorPage.tsx");

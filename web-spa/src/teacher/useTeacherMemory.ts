@@ -1,3 +1,4 @@
+import {getAssessmentMemberId} from "../lib/accountSession";
 import {useMemo,useRef} from "react";
 import {coursePlacementContext,isEnglishPlacement} from "./coursePlacement";
 import {loadEnglishAssessment} from "./englishAssessmentResult";
@@ -12,6 +13,7 @@ export function useTeacherMemory(teacherId:string,language:string,eligible:boole
  const memory=useMemo(()=>createTeacherLiveMemory(teacherId,language),[teacherId,language]);
  const profileSession=useRef<{memory:typeof memory;epoch:number}|null>(null);
  const enabled=eligible&&personalMemoryEnabled();
+ const assessmentOwner=getAssessmentMemberId();
  const assessmentContext=()=>{const r=isEnglishPlacement(language)?loadEnglishAssessment(personalMemoryEnabled()):null;return r?"\n[PRIOR ENGLISH INTERVIEW — provisional learning guidance, not a certified score] "+JSON.stringify(r)+". Adapt practice to observed ability; prioritize focus skills, use pronunciation and fluency only as provisional audio observations if present, and listening only as conversational comprehension. Missing dimensions are unassessed; do not invent scores or claim independent listening or acoustic measurements.\n":""};
  const canSaveProfile=()=>personalMemoryEnabled()&&profileSession.current?.memory===memory&&profileSession.current.epoch===getPersonalMemoryEpoch();
  return {
@@ -20,7 +22,7 @@ export function useTeacherMemory(teacherId:string,language:string,eligible:boole
   config:{
    tools:enabled?[...(board.tools||[]),...FRIEND_MEMORY_TOOLS]:board.tools,
    guestFriendMemory:enabled,guestMemoryTools:enabled?FRIEND_MEMORY_TOOLS:undefined,
-   topicMemoryContext:()=>enabled&&personalMemoryEnabled()?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY+coursePlacementContext(language,true)+assessmentContext():"",
+   topicMemoryContext:()=>enabled&&personalMemoryEnabled()?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY+(assessmentOwner&&getAssessmentMemberId()===assessmentOwner?coursePlacementContext(language,true)+assessmentContext():""):"",
    onMemorySessionStart:()=>{
     memory.reset();checkpoint.current=false;
     profileSession.current={memory,epoch:getPersonalMemoryEpoch()};
