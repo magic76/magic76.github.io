@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {category} from '../scripts/lean-baseline.mjs';
 import {groups,plan,isLintSource,additions} from '../scripts/quality-plan.mjs';
 const available=new Set(fs.readdirSync(new URL('.',import.meta.url)));
 test('workflow permissions and notification guards match the release policy',()=>{
@@ -142,4 +143,13 @@ test('unrelated changes retain their existing selection scope',()=>{
     assert.equal(p.tests.length,count,file);
     assert.deepEqual(p.missing,[],file);
   }
+});
+
+test('backend runtime files are lint sources but declarations are not',()=>{
+  for(const file of ['server/crew-auth.mjs','server/koolo-newebpay-orders.mjs','server/koolo-paid-book.mjs']) assert.equal(isLintSource(file),true,file);
+  assert.equal(isLintSource('server/koolo-fortune-lab-html.d.mts'),false);
+});
+test('backend runtime files count as production source but declarations do not',()=>{
+  for(const file of ['server/crew-auth.mjs','server/koolo-newebpay-orders.mjs','server/koolo-paid-book.mjs']) assert.equal(category(file),'production-source',file);
+  for(const file of ['server/koolo-fortune-lab-html.d.mts','server/example.d.cts','web-spa/src/example.d.ts']) assert.equal(category(file),'other-review',file);
 });
