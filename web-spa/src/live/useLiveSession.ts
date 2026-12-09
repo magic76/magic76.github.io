@@ -1,3 +1,4 @@
+import {fetchAccountSession,getAssessmentMemberId,subscribeAssessmentMember} from "../lib/accountSession";
 import {ASSESSMENT_TOOL_NAME} from "./englishAssessment.mjs";
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
@@ -8,7 +9,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import{ingestStudentReport,reportMemoryContext,getPersonalMemoryEpoch,personalMemoryEnabled}from"../teacher/studentMemory";
 import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelMemory";import type{NativeLanguage}from"../teacher/teacherLocale";
 import{turnTimingForLevel}from"./turnTiming";
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {ensureLive,ensureTeacherServices,geminiKey,saveLive,setGeminiVerified,type LiveSession,type LiveSessionOptions,type LiveTurn,type LiveCaptionSnapshot} from "../lib/runtime";
 import {getLgRemoteMic} from "../tv/remoteMic";
 import {ConversationFlowState,type ConversationFlowKind} from "./conversationFlow";
@@ -23,7 +24,7 @@ export type LiveState="idle"|"requesting-mic"|"connecting"|"listening"|"speaking
 export type FriendVoicePhase="idle"|"hearing"|"pause"|"processing"|"recovering"|"no-transcript"|"no-reply";
 export type LiveErrorKind="key"|"mic"|"network"|"generic"|null;
 type LiveImage={preview:string;name?:string;width?:number;height?:number};
-type LiveAttempt={active:boolean;captionScope?:string;captionOffset:number;failed?:boolean;topicMemoryAllowed?:boolean;topicMemoryComplete?:Config["onGuestMemoryTurn"]};
+type LiveAttempt={active:boolean;assessmentMemberId?:string|null;captionScope?:string;captionOffset:number;failed?:boolean;topicMemoryAllowed?:boolean;topicMemoryComplete?:Config["onGuestMemoryTurn"]};
 type VoiceContinuation={turns:LiveTurn[];durationMs:number;muted:boolean;context:string};
 type Config={
  createPlaybackRoute?:LiveSessionOptions["createPlaybackRoute"];
@@ -93,6 +94,9 @@ function classifyError(value:unknown):Exclude<LiveErrorKind,null>{
  return"generic";
 }
 export function useLiveSession(config:Config){
+ const assessmentMemberId=useSyncExternalStore(subscribeAssessmentMember,getAssessmentMemberId,()=>null);
+ const teacherScope=config.pageKey==="teacher"||config.pageKey==="teacher-board"||Boolean(config.trackSpeakingLevel);
+ useEffect(()=>{if(teacherScope)void fetchAccountSession().catch(()=>{})},[teacherScope,assessmentMemberId]);
  const configRef=useRef(config);configRef.current=config;
  const sessionRef=useRef<LiveSession|null>(null),turnsRef=useRef<LiveTurn[]>([]),savedRef=useRef(false);
  const attemptRef=useRef<LiveAttempt|null>(null),mountedRef=useRef(true);
@@ -217,7 +221,7 @@ export function useLiveSession(config:Config){
       if(finishedConfig.trackSpeakingLevel)recordSpeakingLevel(
        finishedConfig.language||"英文",String(item.id||item.ts||""),
        r.speaking_evidence,(item.turns||[]).map((t:LiveTurn)=>t.input||"").filter(Boolean),
-       personalMemoryEnabled(),()=>personalMemoryEnabled()&&getPersonalMemoryEpoch()===personalEpoch);
+       personalMemoryEnabled(),()=>personalMemoryEnabled()&&getPersonalMemoryEpoch()===personalEpoch&&Boolean(attempt.assessmentMemberId)&&getAssessmentMemberId()===attempt.assessmentMemberId);
      }
     }
    }
@@ -244,7 +248,7 @@ export function useLiveSession(config:Config){
   const completed=currentCaptionsRef.current;
   const partial=pendingCaption.current;
   const retained=partial.input||partial.output?[...completed,partial]:completed;
-  const attempt:LiveAttempt={active:true,captionScope,captionOffset:keepCaptions?(previous?.captionOffset||0)+retained.length:0};
+  const attempt:LiveAttempt={active:true,assessmentMemberId:continuation?previous?.assessmentMemberId:getAssessmentMemberId(),captionScope,captionOffset:keepCaptions?(previous?.captionOffset||0)+retained.length:0};
   setEarlierCaptions(previous=>keepCaptions?[...previous,...retained]:[]);
   pendingCaption.current={};currentCaptionsRef.current=[];setCurrentCaptions([]);
   turnsRef.current=continuation?.turns.slice()||[];setTurns(turnsRef.current);setInput("");setOutput("");
@@ -399,7 +403,7 @@ export function useLiveSession(config:Config){
    if(!isActive())return;
    const speakingLevel=effectiveSpeakingLevel(
     configRef.current.language||levelSetting.targetLanguage,
-    levelSetting.learnerSpeakingLevel,personalMemoryEnabled());
+    levelSetting.learnerSpeakingLevel,personalMemoryEnabled()&&Boolean(attempt.assessmentMemberId)&&getAssessmentMemberId()===attempt.assessmentMemberId);
    const tabooSession=configRef.current.pageKey.startsWith("crew-play-mini-taboo-");
    const tabooDirectGuess=configRef.current.pageKey.startsWith("crew-play-mini-taboo-direct-");
    const tabooChinese=/(中文|華語|國語|chinese|mandarin|^zh)/i.test(configRef.current.language||levelSetting.targetLanguage);
