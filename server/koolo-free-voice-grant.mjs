@@ -32,7 +32,8 @@ async function unseal(raw,env){
   if(body?.v!==1||!identityPattern.test(body.identity)||!uuid.test(body.id)||!origins.has(body.origin)||!Number.isSafeInteger(body.exp)||body.exp<=now||body.exp>now+30000||!/^\d{4}-\d{2}-\d{2}$/.test(body.day)||
    typeof body.canary!=="boolean"||typeof body.discussion!=="boolean"||typeof body.auxiliary!=="boolean"||
    typeof body.friendMemory!=="boolean"||typeof body.learningFeedback!=="boolean"||
-   ![null,"reply","course","reading"].includes(body.teacherVisual)||
+   ![null,"reply","course","reading","assessment"].includes(body.teacherVisual)||
+   body.teacherVisual==="assessment"&&(body.friendMemory||body.learningFeedback||body.auxiliary||body.discussion)||
    (body.sceneRoles!==undefined&&(!body.discussion||![2,3].includes(body.sceneRoles)))||
    (body.discussionAuxiliary!==undefined&&(body.discussionAuxiliary!==true||!body.discussion||body.sceneRoles!==undefined))||
    body.discussion&&(body.auxiliary||body.friendMemory||body.learningFeedback||body.teacherVisual!==null)||

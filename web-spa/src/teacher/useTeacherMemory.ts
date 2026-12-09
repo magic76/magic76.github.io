@@ -1,5 +1,6 @@
 import {useMemo,useRef} from "react";
-import {coursePlacementContext} from "./coursePlacement";
+import {coursePlacementContext,isEnglishPlacement} from "./coursePlacement";
+import {loadEnglishAssessment} from "./englishAssessmentResult";
 import type {useInlineTeacherBoard} from "./InlineTeacherBoard";
 import {createTeacherLiveMemory,getPersonalMemoryEpoch,personalMemoryEnabled,teacherTopicContext,TEACHER_TOPIC_POLICY} from "./studentMemory";
 import {FRIEND_MEMORY_TOOL,FRIEND_MEMORY_TOOLS} from "../friends/friendMemory";
@@ -11,6 +12,7 @@ export function useTeacherMemory(teacherId:string,language:string,eligible:boole
  const memory=useMemo(()=>createTeacherLiveMemory(teacherId,language),[teacherId,language]);
  const profileSession=useRef<{memory:typeof memory;epoch:number}|null>(null);
  const enabled=eligible&&personalMemoryEnabled();
+ const assessmentContext=()=>{const r=isEnglishPlacement(language)?loadEnglishAssessment(personalMemoryEnabled()):null;return r?"\n[PRIOR ENGLISH INTERVIEW — provisional learning guidance, not a certified score] "+JSON.stringify(r)+". Adapt practice to observed ability; prioritize focus skills, do not claim pronunciation or listening assessment.\n":""};
  const canSaveProfile=()=>personalMemoryEnabled()&&profileSession.current?.memory===memory&&profileSession.current.epoch===getPersonalMemoryEpoch();
  return {
   enabled,canSaveProfile,
@@ -18,7 +20,7 @@ export function useTeacherMemory(teacherId:string,language:string,eligible:boole
   config:{
    tools:enabled?[...(board.tools||[]),...FRIEND_MEMORY_TOOLS]:board.tools,
    guestFriendMemory:enabled,guestMemoryTools:enabled?FRIEND_MEMORY_TOOLS:undefined,
-   topicMemoryContext:()=>enabled&&personalMemoryEnabled()?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY+coursePlacementContext(language,true):"",
+   topicMemoryContext:()=>enabled&&personalMemoryEnabled()?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY+coursePlacementContext(language,true)+assessmentContext():"",
    onMemorySessionStart:()=>{
     memory.reset();checkpoint.current=false;
     profileSession.current={memory,epoch:getPersonalMemoryEpoch()};
