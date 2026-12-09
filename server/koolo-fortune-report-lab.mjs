@@ -12,7 +12,6 @@ const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:HEADERS});
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(n=>n.toString(16).padStart(2,"0")).join("");
 const nowSec=()=>Math.floor(Date.now()/1000);
-const taipeiStart=n=>Math.floor((n+28800)/86400)*86400-28800;
 // The owner explicitly authorized paid-key use only for the administrator book28 lab.
 const labKey=(env,book28)=>book28?env?.KOOLO_PAID_GEMINI_KEY:env?.KOOLO_FORTUNE_LAB_GEMINI_KEY;
 const validLabKey=key=>typeof key==="string"&&key.trim().length>=15;
@@ -187,8 +186,7 @@ export async function labPost(ctx){
  const now=nowSec();
  let id=crypto.randomUUID();
  try{
-  // A completed failed attempt should not permanently consume the daily 3-slot
-  // acceptance quota. Mark abandoned synchronous attempts stale after 15 min.
+  // Mark abandoned synchronous attempts stale after 15 min.
   const background=fortuneBackgroundStart(ctx.env);
   // A queued background book may legitimately wait longer than 15 minutes.
   const preserve=background?" AND NOT (updated_at>=? AND CASE WHEN json_valid(content_json) THEN COALESCE(json_extract(content_json,'$.version'),'') ELSE '' END IN (?,?,?))":"";
@@ -196,14 +194,13 @@ export async function labPost(ctx){
    .bind(now,a.userId,now-900,now-900,...(background?[background,...LAB_BOOK28_PROGRESS_VERSIONS]:[])).run();
   const insertion=await a.db.prepare(
    "INSERT INTO koolo_fortune_lab_reports(id,user_id,request_id,status,model,content_json,created_at,updated_at) "+
-   "SELECT ?,?,?,'generating',?,?,?,? WHERE "+
-   "(SELECT COUNT(1) FROM koolo_fortune_lab_reports WHERE user_id=? AND created_at>=? AND status IN ('generating','ready'))<3 "+
+   "VALUES (?,?,?,'generating',?,?,?,?) "+
    "ON CONFLICT(user_id,request_id) DO NOTHING"
-  ).bind(id,a.userId,payload.requestId,model,progressSeed,now,now,a.userId,taipeiStart(now)).run();
+  ).bind(id,a.userId,payload.requestId,model,progressSeed,now,now).run();
   if(Number(insertion.meta?.changes)!==1){
    const query="SELECT id,user_id,status,created_at,model,prompt_tokens,output_tokens,content_json FROM koolo_fortune_lab_reports WHERE user_id=? AND request_id=? LIMIT 1";
    const earlier=await a.db.prepare(query).bind(a.userId,payload.requestId).first();
-   if(!earlier)return reply({error:"DAILY_LIMIT",limit:3},429);
+   if(!earlier)return reply({error:"UNAVAILABLE"},503);
    const existing=existingReportResponse(earlier);
    if(existing){
     if(book28&&background&&earlier.status==="generating")return advanceLabReport(a,ctx,String(earlier.id),true);
@@ -218,18 +215,17 @@ export async function labPost(ctx){
    }
    // A failed attempt may be explicitly retried with the SAME request ID.
    // Conditional update is atomic: concurrent requests cannot run two Gemini
-   // generations. The active/ready count retains the existing daily limit.
+   // generations.
    const claimed=await a.db.prepare(
     "UPDATE koolo_fortune_lab_reports SET status='generating',model=?,created_at=?,updated_at=?,content_json=CASE WHEN ?=1 THEN COALESCE(content_json,?) ELSE NULL END,prompt_tokens=0,output_tokens=0 "+
-    "WHERE user_id=? AND request_id=? AND status='failed' AND "+
-    "(SELECT COUNT(1) FROM koolo_fortune_lab_reports WHERE user_id=? AND created_at>=? AND status IN ('generating','ready'))<3"
-   ).bind(model,now,now,incremental?1:0,progressSeed,a.userId,payload.requestId,a.userId,taipeiStart(now)).run();
+    "WHERE user_id=? AND request_id=? AND status='failed'"
+   ).bind(model,now,now,incremental?1:0,progressSeed,a.userId,payload.requestId).run();
    if(Number(claimed.meta?.changes)!==1){
     // Another caller may have claimed the failed row while this caller waited.
     const latest=await a.db.prepare(query).bind(a.userId,payload.requestId).first();
     const resolved=latest&&existingReportResponse(latest);
     if(resolved)return resolved;
-    return reply({error:"DAILY_LIMIT",limit:3},429);
+    return reply({error:"UNAVAILABLE"},503);
    }
    id=String(earlier.id);
   }
@@ -287,14 +283,13 @@ export async function advanceLabReport(a,ctx,id,queueOnly=false,backgroundRunId)
   try{claim=await a.db.prepare(
    "UPDATE koolo_fortune_lab_reports SET status='generating',created_at=?,updated_at=? "+
    (requeue?",content_json=json_remove(content_json,'$.backgroundRun') ":"")+
-   "WHERE id=? AND user_id=? AND status='failed' AND "+
-   "(SELECT COUNT(1) FROM koolo_fortune_lab_reports WHERE user_id=? AND created_at>=? AND status IN ('generating','ready'))<3"+
+   "WHERE id=? AND user_id=? AND status='failed'"+
    ((requeue||backgroundRunId)?" AND content_json=?":"")
-  ).bind(now,now,id,a.userId,a.userId,taipeiStart(now),...((requeue||backgroundRunId)?[row.content_json]:[])).run()}
+  ).bind(now,now,id,a.userId,...((requeue||backgroundRunId)?[row.content_json]:[])).run()}
   catch{return reply({error:"UNAVAILABLE"},503)}
   if(Number(claim.meta?.changes)!==1){
    const latest=await load();
-   return latest&&existingReportResponse(latest)||reply({error:"DAILY_LIMIT",limit:3},429);
+   return latest&&existingReportResponse(latest)||reply({error:"UNAVAILABLE"},503);
   }
   row.status="generating";row.created_at=now;row.updated_at=now;
   if(requeue){row=await load();if(!row)return reply({error:"UNAVAILABLE"},503);progress=parseProgress(row);if(!progress)return reply({error:"REPORT_INVALID"},409);}
