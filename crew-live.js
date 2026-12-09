@@ -909,8 +909,17 @@
     this.preSetupFrames=[];
     this.preSetupSamples=0;
     var self=this;
-    attempt.openingTimer=this._deps.setTimeout(function(){
+    var openingTimeoutMs=this.options.manualReading||this._expectsOpeningQuote(attempt)?30000:15000;
+    function expireOpening(){
       if(!self._isActiveAttempt(attempt)||!attempt.openingProtected)return;
+      // The deadline guards a missing opening, not a normal spoken response.
+      // Do not clear queued audio or cancel a response that is still arriving.
+      // Reading article watchdogs keep their existing independent deadlines.
+      if(!self.options.manualReading&&!self._expectsOpeningQuote(attempt)&&
+         (self.hasPendingPlayback()||(self.currentTurnHadAudio&&self._deps.now()-self.lastModelOutputAt<openingTimeoutMs))){
+        attempt.openingTimer=self._deps.setTimeout(expireOpening,1000);
+        return;
+      }
       if(self._expectsOpeningQuote(attempt)){
         // Do not send a silent interrupt that tells the tutor to wait for speech
         // when the opening article is still being generated.
@@ -929,7 +938,8 @@
         self.openingDecision="no-audio";
       }
       self.interrupt();
-    },this.options.manualReading||this._expectsOpeningQuote(attempt)?30000:15000);
+    }
+    attempt.openingTimer=this._deps.setTimeout(expireOpening,openingTimeoutMs);
     if(this.options.onOpeningProtectionChange)this.options.onOpeningProtectionChange(true);
     this._status(this.options.requireOpeningAudio?"老師正在準備開場…":"朋友正在準備開場…");
   };

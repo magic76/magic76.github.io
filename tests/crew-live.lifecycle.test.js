@@ -1471,6 +1471,40 @@ test("protected opening timeout unlocks microphone",async()=>{
   await session.stop({silentStatus:true,emitTerminal:false});
 });
 
+test("protected opening timeout preserves queued audio and later chunks until the greeting drains",async()=>{
+  resetSockets();
+  const {deps}=makeDeps([]);
+  const timers=new Map();let next=-1;
+  deps.setTimeout=(fn,ms)=>{if(ms===15000||ms===1000){const id=next--;timers.set(id,{fn,ms});return id;}return setTimeout(fn,ms);};
+  deps.clearTimeout=id=>{if(id<0)timers.delete(id);else clearTimeout(id);};
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,
+    deps,openingPrompt:"Welcome",protectOpening:true,requireOpeningAudio:true});
+  try{
+    const starting=session.start();
+    const socket=await waitForSocket(0);
+    socket.open();socket.message({setupComplete:{}});await starting;
+    const expire=[...timers.values()].find(t=>t.ms===15000);
+    assert.ok(expire);
+    const pcm=Buffer.alloc(9600).toString("base64");
+    const audio={inlineData:{mimeType:"audio/pcm;rate=24000",data:pcm}};
+    socket.message({serverContent:{modelTurn:{parts:[audio]},outputTranscription:{text:"Welcome to your"}}});
+    assert.equal(session.hasPendingPlayback(),true);
+    const epoch=session.playbackEpoch;
+    expire.fn();
+    assert.equal(session.activeAttempt.openingProtected,true);
+    assert.equal(session.interruptPending,false);
+    assert.equal(session.playbackEpoch,epoch);
+    assert.equal(session.hasPendingPlayback(),true);
+    assert.ok([...timers.values()].some(t=>t.ms===1000));
+    socket.message({serverContent:{modelTurn:{parts:[audio]},outputTranscription:{text:" English assessment today"},turnComplete:true}});
+    assert.equal(session.turns.at(-1).output,"Welcome to your English assessment today");
+    assert.equal(socket.sent.some(m=>m.clientContent?.turns?.[0]?.parts?.[0]?.text?.includes("[INTERRUPT CONTROL]")),false);
+    await session.waitForPlaybackDrain(800);await wait(50);
+    assert.equal(session.activeAttempt.openingProtected,false);
+    assert.equal(session.hasPendingPlayback(),false);
+  }finally{await session.stop({silentStatus:true,emitTerminal:false});}
+});
+
 test("opt-in Gemini native ASR hints stay on the existing socket and do not change output config",async()=>{
  for(const [model,extra,expected] of [
   ["gemini-3.8-live",{}, {languageCodes:["zh-TW","en-US"]}],
