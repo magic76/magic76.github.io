@@ -162,3 +162,18 @@ test("radar never maps missing skills to the center or invents numeric scores; s
  assert.match(summary,/<EnglishAssessmentRadar/);assert.match(store,/v===undefined\|\|validLevel\(v\)/);
  assert.match(store,/JSON.stringify\(\{level,grammar,vocabulary,interaction,pronunciation,listening,fluency,focus,evidenceTurns\}\)/);
 });
+
+test("learning plan is a separate route with a compact English-only entry and preserves the latest interview",()=>{
+ const root="web-spa/src/";
+ const read=path=>readFileSync(root+path,"utf8");
+ const hub=read("pages/LearnSectionPage.tsx"),legacy=read("teacher/LearnPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),plan=read("pages/LearningPlanPage.tsx"),app=read("App.tsx"),card=read("teacher/CoursePlacementCard.tsx");
+ for(const source of [hub,legacy]){assert.match(source,/<LearningPlanEntry\/>/);assert.doesNotMatch(source,/CoursePlacementCard/);}
+ assert.match(entry,/to="\/learn\/plan"/);assert.match(entry,/ready&&isEnglishPlacement\(language\)/);assert.match(entry,/account\?\.user\?loadEnglishAssessment/);
+ assert.doesNotMatch(entry,/EnglishAssessmentSummary|EnglishAssessmentRadar|CoursePlacementCard/);
+ assert.match(plan,/<CoursePlacementCard\/>/);assert.match(plan,/if\(!isEnglishPlacement\(language\)\)return <Navigate to="\/learn" replace\/>/);
+ assert.match(app,/<Route path="\/learn\/plan" element=\{<AppChrome product="teacher"><LearningPlanPage\/><\/AppChrome>\}/);
+ assert.match(card,/account\?returnTo=%2Flearn%2Fplan/);assert.match(card,/assessment\|\|result\?<><Link/);assert.doesNotMatch(card,/removeItem|setAssessment\(/);
+ assert.match(read("teacher/EnglishAssessmentSummary.tsx"),/to="\/learn\/plan"\>\{t\("returnPlan"\)\}/);
+ assert.match(read("teacher/EnglishAssessmentPage.tsx"),/to="\/learn\/plan"/);
+ assert.match(read("i18n/index.ts"),/path==="\/learn\/plan"/);
+});

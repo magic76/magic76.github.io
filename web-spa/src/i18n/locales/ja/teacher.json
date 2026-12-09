@@ -609,6 +609,8 @@
     "reasons": "理由の説明",
     "complex_sentences": "複雑な文",
     "personalized": "AI個別学習コース",
+    "planTitle": "マイ学習プラン",
+    "planStart": "英語の学習プランを作成",
     "placementIntro": "いくつかの問題に答え、講師がレベルを把握してから会話で確認します。",
     "placementStart": "簡易レベルチェック",
     "placementAgain": "再テスト",

@@ -50,13 +50,17 @@ test("measures only matching primary tab clicks and next-frame estimate",async t
  t.after(()=>{performance.clearMeasures(commit);performance.clearMeasures(paint)});
  m.beginPrimaryNavigation("/","/teacher/live");m.finishPrimaryNavigation("/learn");
  assert.equal(performance.getEntriesByName(commit).length,0);
- const start=performance.now();
+ m.beginPrimaryNavigation("/learn","/learn/plan");m.finishPrimaryNavigation("/learn");
+ assert.equal(performance.getEntriesByName(commit).length,0);
+ // Use integer timestamps for an exact 5ms fixture, not a fractional wall-clock sample.
+ const start=Math.max(0,Math.floor(performance.now())-5);
  m.beginPrimaryNavigation("/","/learn",start);m.finishPrimaryNavigation("/learn",start+5);
  assert.equal(performance.getEntriesByName(commit).length,1);
  assert.equal(performance.getEntriesByName(commit)[0].duration,5);
- b.frames.shift()();b.frames.shift()();
+ b.frames.shift()();assert.equal(performance.getEntriesByName(paint).length,0);
+ b.frames.shift()();
  assert.equal(performance.getEntriesByName(paint).length,1);
- assert.equal(m.isPrimaryRoute("/learn/"),true);assert.equal(m.isPrimaryRoute("/teacher/live"),false);
+ assert.equal(m.isPrimaryRoute("/learn/"),true);assert.equal(m.isPrimaryRoute("/teacher/live"),false);assert.equal(m.isPrimaryRoute("/learn/plan"),false);
 });
 test("lazy pages own warmup and diagnostics, and primary-only motion stays scoped",()=>{
  const app=read("web-spa/src/App.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),css=read("web-spa/src/motion.css");

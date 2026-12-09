@@ -80,6 +80,7 @@ const LearningMaterialGate=lazy(()=>import("./teacher/LearningMaterialGate").the
 const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate").then(m=>({default:m.LearningLanguageGate})));
 const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage"));
 const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")));
+const LearningPlanPage=lazy(()=>import("./pages/LearningPlanPage"));
 const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
 const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
@@ -156,6 +157,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/magic" element={<Navigate to="/explore" replace/>}/>
  <Route path="/souls" element={<AppChrome product="home"><SoulsPage/></AppChrome>}/>
 <Route path="/learn" element={<AppChrome product="teacher"><LearnSectionPage/></AppChrome>}/>
+<Route path="/learn/plan" element={<AppChrome product="teacher"><LearningPlanPage/></AppChrome>}/>
 <Route path="/me" element={<AppChrome product="settings"><MeSectionPage/></AppChrome>}/>
 <Route path="/news" element={<AppChrome product="teacher"><NewsPage/></AppChrome>}/>
 <Route path="/research" element={<AppChrome product="briefing"><BriefingPage/></AppChrome>}/>

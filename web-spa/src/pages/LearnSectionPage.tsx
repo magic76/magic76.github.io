@@ -3,7 +3,7 @@ import {useTranslation} from "react-i18next";
 import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
 import {CurrentTeacherCard} from "../teacher/CurrentTeacherCard";
-import {CoursePlacementCard} from "../teacher/CoursePlacementCard";
+import {LearningPlanEntry} from "../teacher/LearningPlanEntry";
 import {LearnHubExtras} from "./LearnHubExtras";
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
@@ -40,7 +40,7 @@ export function LearnSectionPage(){
    <RolePreferenceSummary role="teacher"/>
   </header>
   <CurrentTeacherCard/>
-  <CoursePlacementCard/>
+  <LearningPlanEntry/>
   <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
   <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
   <details className="crew-learn-progress-details" onToggle={event=>setProgressOpen(event.currentTarget.open)}>

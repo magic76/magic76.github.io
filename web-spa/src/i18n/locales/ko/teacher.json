@@ -609,6 +609,8 @@
     "reasons": "이유 설명",
     "complex_sentences": "복잡한 문장",
     "personalized": "AI 맞춤 학습",
+    "planTitle": "내 학습 계획",
+    "planStart": "영어 학습 계획 만들기",
     "placementIntro": "몇 가지 질문에 답하면 선생님이 수준을 파악하고 대화로 확인합니다.",
     "placementStart": "빠른 수준 확인",
     "placementAgain": "다시 시험 보기",
