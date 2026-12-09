@@ -8,6 +8,10 @@
     localStorage.setItem("crew_story_last_book_id",book.id);
     return book;
   }
+  async function savePage(id,page){
+    var updated=await CrewDB.updateExisting(STORE,id,{currentPage:page,updatedAt:new Date().toISOString()});
+    if(updated)localStorage.setItem("crew_story_last_book_id",id);
+  }
   function get(id){return CrewDB.get(STORE,id)}
   async function list(){return CrewDB.list(STORE)}
   async function remove(id){
@@ -18,5 +22,5 @@
     var id=localStorage.getItem("crew_story_last_book_id");
     return id?get(id):null;
   }
-  global.CrewStoryStore={save:save,get:get,list:list,remove:remove,last:last};
+  global.CrewStoryStore={save:save,savePage:savePage,get:get,list:list,remove:remove,last:last};
 })(window);
