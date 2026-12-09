@@ -52,7 +52,7 @@ type Config={
  onLearnerTranscript?:(text:string)=>void;
  onConfirmedTranscript?:(turn:LiveTurn)=>void; // optional board observer, read-only; no transport changes
  // Opt-in observer for a completed two-sided exchange, including guest trials.
- onObservedExchange?:(turn:LiveTurn)=>void;
+ onObservedExchange?:(turn:LiveTurn,memberId?:string|null)=>void;
  // Local assessment only: include interviewer-only opening and all completed turns.
  onAssessmentTranscript?:(turns:LiveTurn[])=>void;
  // Explicit, local-only Friend memory observer; not the general guest page callbacks.
@@ -658,7 +658,7 @@ export function useLiveSession(config:Config){
       }
        const observed=turnsRef.current.at(-1);
        if(turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()&&observed){
-        try{configRef.current.onObservedExchange?.(observed)}catch{/* An observer must not interrupt the Live session. */}
+        try{configRef.current.onObservedExchange?.(observed,attempt.assessmentMemberId)}catch{/* An observer must not interrupt the Live session. */}
        }
       if(attempt.topicMemoryAllowed&&turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()){
         attempt.topicMemoryComplete?.(turnsRef.current.slice());

@@ -1,6 +1,7 @@
 import type {CourseLesson} from "./courseTypes";
 import type {EnglishAssessmentResult} from "./englishAssessmentResult";
 import type {placementSummary} from "./coursePlacement";
+import type {PlanProgress} from "./personalizedProgress";
 
 export const PERSONALIZED_BATCH_SIZE=5;
 const LEVELS=["A1","A2","B1","B2"] as const;
@@ -42,27 +43,41 @@ const STARTERS=["daily_u1_l1","travel_u1_l1","biz_u1_l1","teamwork_u1_l1","ticke
  * Grammar uses the lower of observed grammar and overall levels, with optional
  * review of explicitly missed prerequisite topics. Scenarios have no CEFR grade.
  */
-export function buildPersonalizedCoursePlan(assessment:EnglishAssessmentResult,quiz:QuizSummary,catalog:CourseLesson[]):CourseLesson[]{
+export function buildPersonalizedCoursePlan(assessment:EnglishAssessmentResult,quiz:QuizSummary,catalog:CourseLesson[],excluded:ReadonlySet<string>=new Set()):CourseLesson[]{
  const overall=LEVELS.indexOf(assessment.level),grammar=Math.min(overall,LEVELS.indexOf(assessment.grammar));
  if(overall<0||grammar<0)return [];
- const byId=new Map(catalog.map(lesson=>[lesson.id,lesson]));
- const allowed=(lesson:CourseLesson|undefined)=>Boolean(lesson?.specialty==="grammar"&&lesson.level&&LEVELS.indexOf(lesson.level)<=grammar);
+ const byId=new Map(catalog.filter(lesson=>!excluded.has(lesson.id)).map(lesson=>[lesson.id,lesson]));
+ const allowed=(lesson:CourseLesson|undefined)=>Boolean(lesson?.specialty==="grammar"&&!excluded.has(lesson.id)&&lesson.level&&LEVELS.indexOf(lesson.level)<=grammar);
  const missed=quiz.find(skill=>skill.skill==="grammar")?.needsCheck||[];
  const hints=missed.flatMap(item=>PLACEMENT_TOPIC_LESSONS[item.topic]?[PLACEMENT_TOPIC_LESSONS[item.topic]]:[]);
  const focus=assessment.focus.flatMap(skill=>GRAMMAR_FOCUS[skill]||[]);
- const band=catalog.filter(lesson=>lesson.specialty==="grammar"&&lesson.level===LEVELS[grammar]).map(lesson=>lesson.id);
+ const band=catalog.filter(lesson=>allowed(lesson)&&lesson.level===LEVELS[grammar]).map(lesson=>lesson.id);
  const fallback=catalog.filter(lesson=>allowed(lesson)).map(lesson=>lesson.id);
  const grammarFirst=grammar<overall||assessment.focus.some(skill=>["basic_sentences","tense","complex_sentences"].includes(skill))||hints.some(id=>allowed(byId.get(id)));
  const grammarCount=grammarFirst?3:2;
  const grammarIds=[...new Set([...hints,...focus,...band,...fallback])].filter(id=>allowed(byId.get(id))).slice(0,grammarCount);
  const scenarioHints=assessment.focus.flatMap(skill=>SCENARIOS[skill]||[]);
  const defaults=overall>=2?["daily_u1_l1","teamwork_u1_l1","biz_u1_l1"]:["daily_u1_l1","travel_u1_l1","tickets_u1_l1"];
- const scenarioIds=[...new Set([...scenarioHints,...defaults,...STARTERS])].filter(id=>{
-  const lesson=byId.get(id);
-  return Boolean(lesson&&!lesson.specialty&&catalog.find(item=>item.trackId===lesson.trackId)?.id===id);
+ const scenarioIds=[...new Set([...scenarioHints,...defaults,...STARTERS,...catalog.filter(lesson=>!lesson.specialty).map(lesson=>lesson.id)])].filter(id=>{
+  const lesson=byId.get(id);if(!lesson||lesson.specialty)return false;
+  const track=catalog.filter(item=>item.trackId===lesson.trackId),index=track.findIndex(item=>item.id===id);
+  return index===0||index>0&&track.slice(0,index).every(item=>excluded.has(item.id));
  }).slice(0,PERSONALIZED_BATCH_SIZE-grammarIds.length);
  const ordered=grammarFirst?[...grammarIds,...scenarioIds]:[...scenarioIds,...grammarIds];
  return [...new Set([...ordered,...band,...fallback])].slice(0,PERSONALIZED_BATCH_SIZE).flatMap(id=>{
   const lesson=byId.get(id);return lesson?[lesson]:[];
  });
+}
+
+/** Keep a batch stable until every item has real practice evidence. Then issue
+ * the next batch, never returning already practised items as new lessons. */
+export function selectPersonalizedBatch(assessment:EnglishAssessmentResult,quiz:QuizSummary,catalog:CourseLesson[],progress:PlanProgress){
+ const excluded=new Set<string>();let last:CourseLesson[]=[];
+ for(let group=1;group<=catalog.length+1;group++){
+  const plan=buildPersonalizedCoursePlan(assessment,quiz,catalog,excluded);
+  if(!plan.length)return {plan:last,group:Math.max(1,group-1),finished:true};
+  if(plan.some(lesson=>!progress[lesson.id]?.practiced))return {plan,group,finished:false};
+  last=plan;for(const lesson of plan)excluded.add(lesson.id);
+ }
+ return {plan:last,group:1,finished:true};
 }
