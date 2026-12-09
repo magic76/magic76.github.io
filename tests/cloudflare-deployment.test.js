@@ -931,7 +931,7 @@ check("home SSG renders a published Shorts photo before hydration and serializes
   assert.equal(seed.schema,1);assert.equal(seed.kind,"crew-shorts");
   assert.equal(seed.posts.length,page.posts.length);
   assert.equal(new Set(seed.posts.map(post=>post.id)).size,page.posts.length);
-  assert.equal(seed.posts[0].publishedAt,page.posts[0].publishedAt,"first published photo stays fixed");
+  assert.equal(seed.posts[0].id,page.posts[0].id,"first published photo stays fixed");
   for(const post of seed.posts)assert.equal(post.image,published.get(post.id)?.image);
   const first=seed.posts[0],hash=path.basename(first.image);
   const body=html.slice(html.indexOf('<div id="root"'),match.index);
@@ -939,8 +939,9 @@ check("home SSG renders a published Shorts photo before hydration and serializes
   assert.ok(body.includes(first.image),"first photo is present in HTML before seed");
   assert.ok(body.includes("/features/teacher/shorts/thumbnails/"+hash),"mobile thumbnail in initial HTML");
   assert.ok(fs.existsSync(path.join(DIST,"features/teacher/shorts/thumbnails",hash)));
-  const photo=body.match(/<img\b[^>]*loading="eager"[^>]*fetchPriority="high"[^>]*>/i);
-  assert.ok(photo,"initial eager/high image");
+  const photos=[...body.matchAll(/<img\b[^>]*>/gi)].map(match=>match[0]).filter(tag=>tag.includes('src="'+first.image+'"'));
+  assert.ok(photos.length,"first published image is not just a seed URL");
+  for(const photo of photos){assert.match(photo,/\bloading="eager"/i);assert.match(photo,/\bfetchpriority="high"/i);}
   assert.doesNotMatch(body,/class="crew-home-shorts-loading"/);
  }
  assert.doesNotMatch(read("learn/index.html"),/id="crew-home-shorts-seed"/);
