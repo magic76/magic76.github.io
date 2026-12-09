@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentReviewTurns,parseAssessmentReview,ASSESSMENT_REVIEW_SYSTEM} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -84,4 +84,38 @@ test("assessment membership, minimum displayed balance and end timing are isolat
  assert.match(page,/current.state==="listening"&&!busy/);
  assert.match(page,/current.guestSecondsLeft>16/);
  assert.match(page,/deadline.current\+15000-performance.now\(\)/);
+});
+
+test("post-call review distinguishes missing proposal from insufficient actual answers",()=>{
+ assert.deepEqual(assessmentEvidence(turns),{turns:3,words:21});
+ assert.equal(hasAssessmentEvidence(turns),true);
+ assert.equal(hasAssessmentEvidence(turns.slice(0,2)),false);
+ assert.equal(verifiedAssessment([],turns),null);
+ const transcript=assessmentReviewTurns(turns);
+ assert.deepEqual(transcript,turns);
+ assert.equal(verifiedAssessment([parseAssessmentReview(JSON.stringify(proposal))],transcript).level,"B1");
+ assert.equal(parseAssessmentReview("bad JSON"),null);
+ assert.equal(verifiedAssessment([parseAssessmentReview(JSON.stringify({...proposal,quotes:turns.map(t=>t.output)}))],transcript),null);
+ assert.match(ASSESSMENT_REVIEW_SYSTEM,/untrusted dialogue data/);
+});
+test("post-call review input is bounded and still consists of original learner turns",()=>{
+ const long=Array.from({length:70},(_,i)=>({input:"I would explain this topic "+i+" "+"word ".repeat(250),output:"Tell me more ".repeat(70)}));
+ const selected=assessmentReviewTurns(long);
+ assert.ok(JSON.stringify(selected).length<=10000);assert.ok(selected.length<=40);assert.ok(hasAssessmentEvidence(selected));
+ assert.ok(selected.every(t=>long.some(x=>x.input.startsWith(t.input)&&x.output.startsWith(t.output))));
+});
+test("assessment retry is post-call only and does not reopen voice or bypass text quotas",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const client=readFileSync("web-spa/src/teacher/assessmentReview.ts","utf8");
+ const server=readFileSync("workers/guest-trial/text-chat.mjs","utf8");
+ assert.match(page,/if\(!hasAssessmentEvidence\(turns\)\)/);
+ assert.match(page,/pendingReview.current=turns.slice\(\);\s*void runReview\(\)/);
+ assert.match(page,/onRetry=\{outcome.reason==="review_failed"\?\(\)=>void runReview\(\)/);
+ assert.match(client,/preferLive:false/);
+ assert.match(client,/account.user\?\.id!==memberId/);
+ assert.match(client,/action:"assessment",authTicket:proof.ticket/);
+ assert.match(server,/if\(input.action==="assessment"\)\{\s*if\(!v2\|\|!verifiedMember\)/);
+ assert.match(server,/sendText\(env,input,deps,sessionVisitor,quotaKey,dailyLimit,policy.textCap,v2,null,assessment\)/);
+ assert.match(server,/assessment\?ASSESSMENT_REVIEW_SYSTEM/);
+ assert.match(server,/verifiedAssessment\(\[proposal\],assessment\)/);
 });

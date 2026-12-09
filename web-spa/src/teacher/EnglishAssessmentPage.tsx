@@ -18,7 +18,8 @@ import {loadCoursePlacement,placementSummary} from "./coursePlacement";
 import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
 import {saveEnglishAssessment,type EnglishAssessmentResult} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
-import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment} from "../live/englishAssessment.mjs";
+import {reviewAssessment} from "./assessmentReview";
+import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence} from "../live/englishAssessment.mjs";
 import {FriendCallBubbleList} from "../friends/FriendCallBubbleList";
 import "../friends/friendCall.css";
 import "./teacherCall.css";
@@ -51,7 +52,11 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
   return()=>{active=false};
  },[account,byok]);
  const [remaining,setRemaining]=useState(ASSESSMENT_SECONDS),[ending,setEnding]=useState(false);
- const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean}|null>(null);
+ const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean;reason?:"insufficient"|"review_failed";evidence?:{turns:number;words:number}}|null>(null);
+ const [reviewing,setReviewing]=useState(false);
+ const reviewBusy=useRef(false),pendingReview=useRef<LiveTurn[]>([]),mounted=useRef(true);
+ const ownKeyAtStart=useRef(false);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pendingReview.current=[]}},[]);
  const proposals=useRef<Proposal[]>([]),deadline=useRef(0),finished=useRef(false),stopping=useRef(false),epoch=useRef(0);
  const lastTurns=useRef<LiveTurn[]>([]);
  const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled());return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
@@ -81,11 +86,33 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
  });
  const stop=live.stop;
  const stopRef=useRef(stop);stopRef.current=stop;
+ const publishResult=(result:EnglishAssessmentResult)=>{
+  if(!mounted.current)return;
+  const saved=saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current);
+  pendingReview.current=[];setOutcome({result,saved});setEnding(false);
+ };
+ const runReview=async()=>{
+  if(reviewBusy.current||!pendingReview.current.length)return;
+  reviewBusy.current=true;setReviewing(true);setEnding(false);
+  const turns=pendingReview.current.slice(),evidence=assessmentEvidence(turns);
+  try{
+   const result=await reviewAssessment(turns,ownKeyAtStart.current,account.user!.id);
+   publishResult(result);
+  }catch{
+   if(mounted.current)setOutcome({result:null,saved:false,reason:"review_failed",evidence});
+  }finally{
+   reviewBusy.current=false;if(mounted.current)setReviewing(false);
+  }
+ };
  const finalize=(turns:LiveTurn[])=>{
   if(finished.current)return;finished.current=true;
   const result=verifiedAssessment(proposals.current,turns);
-  const saved=Boolean(result&&saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current));
-  proposals.current=[];lastTurns.current=[];setOutcome({result,saved});setEnding(false);
+  const evidence=assessmentEvidence(turns);
+  proposals.current=[];lastTurns.current=[];
+  if(result){publishResult(result);return}
+  if(!hasAssessmentEvidence(turns)){setOutcome({result:null,saved:false,reason:"insufficient",evidence});setEnding(false);return}
+  pendingReview.current=turns.slice();
+  void runReview();
  };
  const finalizeRef=useRef(finalize);finalizeRef.current=finalize;
  const finish=async()=>{
@@ -131,10 +158,11 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
   if(started||finished.current||access!=="ready")return;
   if(!grant){try{invalidateAccountSession();const fresh=await fetchAccountSession();if(fresh.user?.id!==account.user?.id){setUnavailable(true);return}}catch{setUnavailable(true);return}}
   if(grant&&grant.teacherVisual!=="assessment"){setUnavailable(true);return}
-  setStarted(true);await live.start(grant);
+  ownKeyAtStart.current=!grant;setStarted(true);await live.start(grant);
  };
  const clock=[Math.floor(remaining/60),remaining%60].map(n=>String(n).padStart(2,"0")).join(":");
- if(outcome)return <main className="session-shell"><EnglishAssessmentSummary result={outcome.result} saved={outcome.saved} showActions/></main>;
+ if(reviewing)return <main className="session-shell" lang="en"><section className="panel" role="status" aria-live="polite"><h2>Analyzing your English level…</h2><p>Your voice interview has ended. Reviewing the completed conversation.</p></section></main>;
+ if(outcome)return <main className="session-shell"><EnglishAssessmentSummary result={outcome.result} saved={outcome.saved} reason={outcome.reason} evidence={outcome.evidence} onRetry={outcome.reason==="review_failed"?()=>void runReview():undefined} showActions/></main>;
  return <><header className="app-header" lang="en"><div className="shell inner"><Link className="back-btn" to="/learn" aria-label="Back to learning" onClick={e=>{if(started){e.preventDefault();void finish()}}}>‹</Link><strong>English assessment</strong><span role="timer" aria-label="Assessment time remaining" style={{fontVariantNumeric:"tabular-nums"}}>{clock}</span></div></header>
  <main className="session-shell teacher-call-page friend-live-page english-assessment-page" lang="en">
   <section className="live-stage teacher-live-stage friend-phone-stage">

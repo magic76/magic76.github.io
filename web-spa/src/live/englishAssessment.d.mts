@@ -10,3 +10,9 @@ export function verifiedAssessment(proposals:AssessmentProposal[],turns:Array<{i
 export function assessmentSecondsLeft(deadline:number,now:number):number;
 
 export function assessmentClosingAction(left:number,wrapSent:boolean,finalSent:boolean):"wrap"|"final"|null;
+
+export const ASSESSMENT_REVIEW_SYSTEM:string;
+export function assessmentEvidence(turns:Array<{input?:string;output?:string}>):{turns:number;words:number};
+export function hasAssessmentEvidence(turns:Array<{input?:string;output?:string}>):boolean;
+export function assessmentReviewTurns(turns:Array<{input?:string;output?:string}>):Array<{input:string;output:string}>;
+export function parseAssessmentReview(raw:unknown):AssessmentProposal|null;

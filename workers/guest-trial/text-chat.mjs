@@ -3,6 +3,7 @@
  * Store only anonymous salted counters and short-lived token hashes in D1.
  */
 import {memberTicket} from "../../functions/api/guest/token.js";
+import {ASSESSMENT_REVIEW_SYSTEM,assessmentReviewTurns,hasAssessmentEvidence,parseAssessmentReview,verifiedAssessment} from "../../web-spa/src/live/englishAssessment.mjs";
 import {quotaV2,readFreeQuotaPolicy,memberTextQuotaKey,MEMBER_TEXT_LIMIT} from "../../server/free-quota.mjs";
 const MODEL="gemini-3.5-flash-lite";
 const DAILY_TURNS=12,IP_DAILY_TURNS=36,GLOBAL_DAILY_TURNS=1500,SESSION_MS=30*60*1000;
@@ -92,17 +93,19 @@ async function refund(db,visitor,day){
  try{await db.prepare("UPDATE crew_guest_text_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(visitor,day).run()}catch{}
  try{await db.prepare("UPDATE crew_guest_text_daily SET used=MAX(0,used-1) WHERE day=?").bind(day).run()}catch{}
 }
-async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,globalLimit=GLOBAL_DAILY_TURNS,v2=false,ipKey=null){
- const messages=cleanMessages(input.messages);
- if(!messages||typeof input.system!=="string"||input.system.length>6000||
-    typeof input.sessionToken!=="string"||!/^[0-9a-f]{64}$/.test(input.sessionToken))
+async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,globalLimit=GLOBAL_DAILY_TURNS,v2=false,ipKey=null,assessment=null){
+ const messages=assessment?[{role:"user",parts:[{text:JSON.stringify(assessment)}]}]:cleanMessages(input.messages);
+ if(!messages||!assessment&&(typeof input.system!=="string"||input.system.length>6000||
+    typeof input.sessionToken!=="string"||!/^[0-9a-f]{64}$/.test(input.sessionToken)))
   return json({code:"BAD_REQUEST"},400);
  const db=env.CREW_AUTH_DB,now=Date.now(),day=taipeiDay(now);
  let reservedVisitor=false,reservedIp=false,reservedGlobal=false;
  try{
-  const session=await db.prepare("SELECT visitor_hash,expires_at FROM crew_guest_text_sessions WHERE token_hash=?")
-   .bind(await sha256(input.sessionToken)).first();
-  if(!session||session.visitor_hash!==visitor||session.expires_at<=now)return json({code:"SESSION_EXPIRED"},401);
+  if(!assessment){
+   const session=await db.prepare("SELECT visitor_hash,expires_at FROM crew_guest_text_sessions WHERE token_hash=?")
+    .bind(await sha256(input.sessionToken)).first();
+   if(!session||session.visitor_hash!==visitor||session.expires_at<=now)return json({code:"SESSION_EXPIRED"},401);
+  }
   await db.prepare("INSERT OR IGNORE INTO crew_guest_text_usage (visitor_hash,day,used,last_at) VALUES (?,?,0,0)")
    .bind(quotaKey,day).run();
   const grant=await db.prepare("UPDATE crew_guest_text_usage SET used=used+1,last_at=? WHERE visitor_hash=? AND day=? AND used<? AND last_at<=?")
@@ -141,8 +144,8 @@ async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY
   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL+":generateContent",{
    method:"POST",headers:{"content-type":"application/json","x-goog-api-key":deps.selectGuestGeminiKey(env)},
    body:JSON.stringify({
-    systemInstruction:{parts:[{text:"You are a friendly, accurate language-learning conversation partner. Follow the teacher or friend persona, speaking language, correction style, and scenario below. Respond only in text, not audio. Keep replies concise and interactive.\n"+input.system}]},
-    contents:messages,generationConfig:{temperature:0.7,maxOutputTokens:520}
+    systemInstruction:{parts:[{text:assessment?ASSESSMENT_REVIEW_SYSTEM:"You are a friendly, accurate language-learning conversation partner. Follow the teacher or friend persona, speaking language, correction style, and scenario below. Respond only in text, not audio. Keep replies concise and interactive.\n"+input.system}]},
+    contents:messages,generationConfig:assessment?{temperature:0.1,maxOutputTokens:900,responseMimeType:"application/json"}:{temperature:0.7,maxOutputTokens:520}
    }),signal:AbortSignal.timeout(25000)
   });
   if(!response.ok)throw Error("upstream unavailable");
@@ -150,6 +153,8 @@ async function sendText(env,input,deps,visitor,quotaKey=visitor,dailyLimit=DAILY
   const reply=(body?.candidates?.[0]?.content?.parts||[])
    .map(part=>typeof part?.text==="string"?part.text:"").join("").trim().slice(0,2800);
   if(!reply)throw Error("empty upstream reply");
+  // Invalid/invented model evidence is a service failure, not a learner failure.
+  if(assessment){const proposal=parseAssessmentReview(reply);if(!proposal||!verifiedAssessment([proposal],assessment))throw Error("assessment review unverified");}
   const quota=await db.prepare("SELECT used FROM crew_guest_text_usage WHERE visitor_hash=? AND day=?").bind(quotaKey,day).first();
   return json({reply,remaining:Math.max(0,dailyLimit-Number(quota?.used??dailyLimit)),...(v2?{dailyLimit}:{})});
  }catch{
@@ -193,16 +198,27 @@ export async function onTextRequest(request,env,deps){
  const parsed=await parseInput(request);
  if(parsed.error)return parsed.error;
  const input=parsed.value;
- let sessionVisitor=visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,ipKey=null;
+ let sessionVisitor=visitor,quotaKey=visitor,dailyLimit=DAILY_TURNS,ipKey=null,verifiedMember=false;
  if(v2&&Object.prototype.hasOwnProperty.call(input,"authTicket")){
   const member=await memberTicket(input.authTicket,env.CREW_GUEST_TICKET_SECRET);
   if(!member)return json({code:"SESSION_EXPIRED"},401);
+  verifiedMember=true;
   quotaKey=memberTextQuotaKey(member.userId);
   // A verified member grant is valid only for the same account AND device fingerprint.
   sessionVisitor=await sha256("member-session|"+member.userId+"|"+visitor);
   dailyLimit=MEMBER_TEXT_LIMIT;
  }else{
   ipKey=await ipQuotaHash(request,env);
+ }
+ // Narrow, authenticated assessment action only: fixed prompt and bounded data.
+ // It shares the existing member/global text caps, cooldown and failure refunds;
+ // it cannot create a general text session or accept arbitrary system prompts.
+ if(input.action==="assessment"){
+  if(!v2||!verifiedMember)return json({code:"SIGNIN_REQUIRED"},401);
+  if(!Array.isArray(input.turns)||input.turns.length>40||input.turns.some(t=>!t||typeof t.input!=="string"||typeof t.output!=="string"||t.input.length>1200||t.output.length>600))return json({code:"BAD_REQUEST"},400);
+  const assessment=assessmentReviewTurns(input.turns);
+  if(!hasAssessmentEvidence(assessment))return json({code:"INSUFFICIENT_EVIDENCE"},422);
+  return sendText(env,input,deps,sessionVisitor,quotaKey,dailyLimit,policy.textCap,v2,null,assessment);
  }
  if(input.action==="start")return createSession(request,env,input,deps,sessionVisitor,quotaKey,dailyLimit,v2);
  if(input.action==="send")return sendText(env,input,deps,sessionVisitor,quotaKey,dailyLimit,policy?.textCap??GLOBAL_DAILY_TURNS,v2,ipKey);
