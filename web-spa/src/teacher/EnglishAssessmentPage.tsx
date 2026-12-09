@@ -152,7 +152,8 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  },[started,live.state,live.turns]);
  const begin=async(grant?:GuestTrialGrant)=>{
   if(started||finished.current||access!=="ready")return;
-  if(!grant){try{invalidateAccountSession();const fresh=await fetchAccountSession();if(fresh.user?.id!==account.user?.id){setUnavailable(true);return}}catch{setUnavailable(true);return}}
+  // A metered grant also invalidates the shared account cache before this callback.
+  try{if(!grant)invalidateAccountSession();const fresh=await fetchAccountSession();if(fresh.user?.id!==account.user?.id){setUnavailable(true);return}}catch{setUnavailable(true);return}
   if(grant&&grant.teacherVisual!=="assessment"){setUnavailable(true);return}
   setStarted(true);await live.start(grant);
  };
