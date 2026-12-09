@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {appendLearningFeedbackTool,createLearningFeedbackQueue,validateLearningFeedback,preservesEnglishGrammarContent,LEARNING_FEEDBACK_FUNCTION} from "../web-spa/src/live/learningFeedback.mjs";
+import {appendLearningFeedbackTool,createLearningFeedbackQueue,validateLearningFeedback,preservesEnglishGrammarContent,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,LEARNING_FEEDBACK_TOOL} from "../web-spa/src/live/learningFeedback.mjs";
 const correction={original:"Yesterday I go home.",corrected:"Yesterday I went home.",explanation:"Past tense.",type:"grammar"};
 test("feedback accepts bounded corrections, not unchanged text or pronunciation claims",()=>{
  assert.deepEqual(validateLearningFeedback(correction),correction);
@@ -39,6 +39,16 @@ test("friend and teacher opt in; guest tool is explicitly negotiated",()=>{
  assert.match(read("web-spa/src/live/useLiveSession.ts"),/grant\.learningFeedback===true/);
 });
 
+test("ordinary teacher cards supplement speech, while friend and board retain silent feedback",()=>{
+ assert.match(TEACHER_LEARNING_FEEDBACK_POLICY,/clear error requires one brief spoken correction, even without this tool/);
+ assert.match(TEACHER_LEARNING_FEEDBACK_POLICY,/Never start a second reply or repeat the correction after a tool acknowledgement/);
+ assert.doesNotMatch(TEACHER_LEARNING_FEEDBACK_POLICY,/use only the tool/);
+ assert.match(LEARNING_FEEDBACK_POLICY,/use only the tool, not a spoken recast or explanation/);
+ assert.match(LEARNING_FEEDBACK_TOOL.description,/Follow the session's spoken correction policy/);
+ assert.doesNotMatch(LEARNING_FEEDBACK_TOOL.description,/never .*verbally explain/);
+ const hook=readFileSync(new URL("../web-spa/src/live/useLiveSession.ts",import.meta.url),"utf8");
+ assert.match(hook,/feedbackAllowed\?\(memoryConfig\.pageKey==="teacher"\?TEACHER_LEARNING_FEEDBACK_POLICY:LEARNING_FEEDBACK_POLICY\)/);
+});
 test("reported school-to-cafe regression is rejected; tense-only repair is accepted",()=>{
  const queue=createLearningFeedbackQueue();
  const original="I go to school today.";

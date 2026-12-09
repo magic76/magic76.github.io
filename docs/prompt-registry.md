@@ -47,7 +47,7 @@ The admin-only `/usage/prompts` page verifies access with the existing `/api/usa
 ## P0 content consistency
 
 - Voice delivery follows the session's language policy; it never selects the reply language.
-- Ordinary teacher conversation may use quiet unsolicited correction cards; focused practice, guided lessons, review, fortune and immersive roleplay do not request that optional tool. Guest negotiation uses the same predicate as BYOK. Explicit correction requests remain teachable. Roleplay stays in character.
+- Ordinary teacher conversation proactively corrects one clear error aloud, then returns to the learner's topic. A feedback card is a silent supplement, not a substitute for speech; friend and dedicated board feedback retain their existing silent-card policy. Focused practice, guided lessons, review, fortune and immersive roleplay do not request the ordinary teacher's optional card. Guest negotiation uses the same predicate as BYOK. Explicit opt-out, selected teaching language and evidence rules remain in force. Roleplay stays in character.
 - Friend system language control is emitted once at the tail (preserving the existing guest truncation guard). Teacher and friend opening directives are emitted once; reconnect directives are independent. Easy text has a strict beginner opening and adapts gradually after the first three replies.
 - Reading-specific assessment, evidence and board rules are unchanged. No shared Android behavior contract changes; Web-specific correction routing conforms to the existing role boundaries.
 
