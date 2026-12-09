@@ -28,7 +28,7 @@ export default function EnglishAssessmentPage(){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const {loading,account,failed}=useAssessmentAccount();
  if(loading)return <main className="session-shell"><p role="status">{t("checkingMember")}</p></main>;
- if(!account?.user)return <main className="session-shell"><section className="panel"><h1>{t("title")}</h1><p>{failed?t("memberFailed"):t("signInRequired")}</p><Link className="btn primary" to="/account?returnTo=%2Fteacher%2Flive%3Fintent%3Dassessment">{t("signIn")}</Link><Link className="btn secondary" to="/learn">{t("back")}</Link></section></main>;
+ if(!account?.user)return <main className="session-shell"><section className="panel"><h1>{t("title")}</h1><p>{failed?t("memberFailed"):t("signInRequired")}</p><Link className="btn primary" to="/account?returnTo=%2Fteacher%2Flive%3Fintent%3Dassessment">{t("signIn")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></section></main>;
  return <MemberEnglishAssessment key={account.user.id} account={account}/>;
 }
 function MemberEnglishAssessment({account}:{account:AccountSession}){
@@ -160,11 +160,11 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
  };
  const clock=[Math.floor(remaining/60),remaining%60].map(n=>String(n).padStart(2,"0")).join(":");
  if(outcome)return <main className="session-shell"><EnglishAssessmentSummary result={outcome.result} saved={outcome.saved} reason={outcome.reason} evidence={outcome.evidence} showActions/></main>;
- return <><header className="app-header"><div className="shell inner"><Link className="back-btn" to="/learn" aria-label={t("back")} onClick={e=>{if(started){e.preventDefault();void finish()}}}>‹</Link><strong>{t("title")}</strong><span role="timer" aria-label={t("timeLabel")} style={{fontVariantNumeric:"tabular-nums"}}>{clock}</span></div></header>
+ return <><header className="app-header"><div className="shell inner"><Link className="back-btn" to="/learn/plan" aria-label={t("back")} onClick={e=>{if(started){e.preventDefault();void finish()}}}>‹</Link><strong>{t("title")}</strong><span role="timer" aria-label={t("timeLabel")} style={{fontVariantNumeric:"tabular-nums"}}>{clock}</span></div></header>
  <main className="session-shell teacher-call-page friend-live-page english-assessment-page">
   <section className="live-stage teacher-live-stage friend-phone-stage">
    <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
-   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="checking"?<p role="status">{t("checkingBalance")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/>}</div>:<>
+   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="checking"?<p role="status">{t("checkingBalance")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/>}</div>:<>
     <p className="english-assessment-status" role="status">{ending?t("finishing"):finalizing?t("verifying"):closing?t("closing"):ready?live.state==="speaking"?t("speaking"):t("listening"): t("connecting")}</p>
     <FriendCallBubbleList name={profile.name} turns={live.captionTurns} input={live.input} output={live.output}
      source="en" nativeLanguage="en" speaking={live.state==="speaking"}

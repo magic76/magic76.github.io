@@ -609,6 +609,8 @@
     "reasons": "Giving reasons",
     "complex_sentences": "Complex sentences",
     "personalized": "AI personalized lessons",
+    "planTitle": "My learning plan",
+    "planStart": "Create your English learning plan",
     "placementIntro": "Answer a few questions so your tutor can understand where to begin, then confirm through conversation.",
     "placementStart": "Quick placement",
     "placementAgain": "Retake placement",

@@ -7,7 +7,6 @@ import {personalMemoryEnabled,getPersonalMemoryEpoch} from "./studentMemory";
 import {isEnglishPlacement,nextPlacementItem,placementOptions,placementSummary,loadCoursePlacement,storeCoursePlacement,PLACEMENT_LENGTH,type PlacementAnswer} from "./coursePlacement";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {loadEnglishAssessment} from "./englishAssessmentResult";
-import {coursePlacementStorageKey} from "./speakingLevelMemory";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
 import {useAssessmentAccount} from "./useAssessmentAccount";
 export function CoursePlacementCard(){
@@ -20,12 +19,12 @@ function MemberPlacement({language}:{language:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  if(loading)return null;
  if(account?.user)return <PlacementSession key={account.user.id+":"+language} language={language}/>;
- return <section className="section panel"><h2>{t("personalized")}</h2><p>{t(failed?"memberFailed":"placementSignIn")}</p><Link className="btn primary" to="/account?returnTo=%2Flearn">{t("signIn")}</Link></section>;
+ return <section className="section panel"><h2>{t("personalized")}</h2><p>{t(failed?"memberFailed":"placementSignIn")}</p><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")}</Link></section>;
 }
 function PlacementSession({language}:{language:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const [result,setResult]=useState(()=>loadCoursePlacement(language,personalMemoryEnabled()));
- const [assessment,setAssessment]=useState(()=>loadEnglishAssessment(personalMemoryEnabled()));
+ const [assessment]=useState(()=>loadEnglishAssessment(personalMemoryEnabled()));
  const [active,setActive]=useState(false),[history,setHistory]=useState<PlacementAnswer[]>([]);
  const [seed,setSeed]=useState(0),[epoch,setEpoch]=useState(0),[saved,setSaved]=useState(Boolean(result));
  const [playing,setPlaying]=useState(false),[heard,setHeard]=useState(false),[audioError,setAudioError]=useState(false);
@@ -38,7 +37,6 @@ function PlacementSession({language}:{language:string}){
   const next=[...history,{id:q.id,answer}];setHistory(next);setHeard(false);setAudioError(false);
   if(next.length===PLACEMENT_LENGTH){
    const persisted=storeCoursePlacement(language,next,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch);setSaved(persisted);
-   if(persisted){try{localStorage.removeItem(coursePlacementStorageKey(language)+"_assessment")}catch{}setAssessment(null)}
    setResult(next);setActive(false);
   }
  }
@@ -58,7 +56,7 @@ function PlacementSession({language}:{language:string}){
    <button className="btn secondary small" type="button" disabled={playing} onClick={()=>setActive(false)}>{t("cancel")}</button>
   </>:<>{result?<><h3>{t("initialProfile")}</h3><div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{placementSummary(result).map(s=><div key={s.skill}><strong>{t(s.skill==="listening"?"listeningSkill":s.skill)}</strong><p className="meta">{s.attempted?s.correct+" / "+s.attempted+" "+t("correct"):t("notAssessed")}</p></div>)}</div><p className="meta">{t("placementNote")}</p><p className="meta" role="status">{saved?t("placementSaved"):t("placementUnsaved")}</p></>:<p>{t("placementIntro")}</p>}
    {assessment&&<EnglishAssessmentSummary result={assessment}/>}
-   {result?<><Link className="btn primary" to="/teacher/live?intent=assessment">{assessment?t("retake"):t("interview")}</Link><button className="btn secondary" type="button" onClick={start}>{t("placementAgain")}</button></>:<><button className="btn primary" type="button" onClick={start}>{t("placementStart")}</button><Link className="btn secondary" to="/teacher/live?intent=assessment">{t("placementSkip")}</Link></>}
+   {assessment||result?<><Link className="btn primary" to="/teacher/live?intent=assessment">{assessment?t("retake"):t("interview")}</Link><button className="btn secondary" type="button" onClick={start}>{t(result?"placementAgain":"placementStart")}</button></>:<><button className="btn primary" type="button" onClick={start}>{t("placementStart")}</button><Link className="btn secondary" to="/teacher/live?intent=assessment">{t("placementSkip")}</Link></>}
   </>}
  </section>
 }
