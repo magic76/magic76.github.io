@@ -55,7 +55,7 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
  const [remaining,setRemaining]=useState(ASSESSMENT_SECONDS),[ending,setEnding]=useState(false);
  const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean;reason?:"insufficient"|"unverified";evidence?:{turns:number;words:number}}|null>(null);
  const proposals=useRef<Proposal[]>([]),deadline=useRef(0),finished=useRef(false),stopping=useRef(false),epoch=useRef(0);
- const lastTurns=useRef<LiveTurn[]>([]);
+ const lastTurns=useRef<LiveTurn[]>([]),verifiedCheckpoint=useRef<Proposal|null>(null);
  const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled());return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
  useEffect(()=>{let active=true;
   void loadUiLocale("en").then(()=>{if(active)setEnglish(i18n.cloneInstance({lng:"en",fallbackLng:"en"}))}).catch(()=>{if(active)setUnavailable(true)});
@@ -79,6 +79,7 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
    // Keep a provisional proposal and re-validate it when the turn completes.
    const verified=verifiedAssessment([value],lastTurns.current);
    if(verified){
+    verifiedCheckpoint.current=value;
     proposals.current=[...proposals.current.filter(p=>verifiedAssessment([p],lastTurns.current)),value].slice(-6);
     if(finalSent.current)finalVerified.current=true;
     return {ok:true,verified:true};
@@ -88,23 +89,23 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
    proposals.current=[...proposals.current,value].slice(-12);
    return {ok:true,verified:false,pending:true};
   },
-  onSessionStart:()=>{epoch.current=getPersonalMemoryEpoch();proposals.current=[];lastTurns.current=[];checkpointSentAt.current=0;checkpointAttempts.current=0;finalSentAt.current=0;finalAttempts.current=0;finalVerified.current=false},
+  onSessionStart:()=>{epoch.current=getPersonalMemoryEpoch();proposals.current=[];lastTurns.current=[];verifiedCheckpoint.current=null;checkpointSentAt.current=0;checkpointAttempts.current=0;finalSentAt.current=0;finalAttempts.current=0;finalVerified.current=false},
   onInputSpeech:()=>{lastSpeechAt.current=performance.now()},
   onObservedExchange:turn=>{lastTurns.current=[...lastTurns.current,turn];lastSpeechAt.current=0;
    // Keep at least one verified checkpoint even if subsequent proposals fail.
    const valid=proposals.current.filter(p=>verifiedAssessment([p],lastTurns.current));
-   if(valid.length)proposals.current=[...valid,...proposals.current.filter(p=>!valid.includes(p)).slice(-5)].slice(-12);
+   if(valid.length){verifiedCheckpoint.current=valid.at(-1)??verifiedCheckpoint.current;proposals.current=[...valid,...proposals.current.filter(p=>!valid.includes(p)).slice(-5)].slice(-12)}
   }
  });
  const stop=live.stop;
  const stopRef=useRef(stop);stopRef.current=stop;
  const finalize=(turns:LiveTurn[])=>{
   if(finished.current)return;finished.current=true;
-  const result=verifiedAssessment(proposals.current,turns);
+  const result=verifiedAssessment(proposals.current,turns)??(verifiedCheckpoint.current?verifiedAssessment([verifiedCheckpoint.current],turns):null);
   const evidence=assessmentEvidence(turns);
   const reason=result?undefined:hasAssessmentEvidence(turns)?"unverified":"insufficient";
   const saved=Boolean(result&&saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current));
-  proposals.current=[];lastTurns.current=[];setOutcome({result,saved,reason,evidence});setEnding(false);
+  proposals.current=[];lastTurns.current=[];verifiedCheckpoint.current=null;setOutcome({result,saved,reason,evidence});setEnding(false);
  };
  const finalizeRef=useRef(finalize);finalizeRef.current=finalize;
  const finish=async()=>{
@@ -138,7 +139,7 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
      }
     }else if(canSend&&action==="wrap"){
      if(current.sendControl("[ASSESSMENT WRAP-UP] Thirty seconds remain. Do not start a new topic. Allow the learner to finish their final answer. Do not say goodbye or ask a new question; await the application's final assessment instruction."))wrapSent.current=true;
-    }else if(canSend&&left>30&&left<=60&&hasAssessmentEvidence(lastTurns.current)&&!verifiedAssessment(proposals.current,lastTurns.current)&&checkpointAttempts.current<3&&(checkpointAttempts.current===0||now-checkpointSentAt.current>=5000)){
+    }else if(canSend&&left>30&&left<=120&&hasAssessmentEvidence(lastTurns.current)&&!verifiedCheckpoint.current&&!verifiedAssessment(proposals.current,lastTurns.current)&&checkpointAttempts.current<3&&(checkpointAttempts.current===0||now-checkpointSentAt.current>=5000)){
      if(current.sendControl(assessmentLiveInstruction("checkpoint",lastTurns.current))){checkpointSentAt.current=now;checkpointAttempts.current++}
     }
    }
