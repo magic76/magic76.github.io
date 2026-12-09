@@ -619,7 +619,7 @@
     "playAudio": "Écouter l'audio",
     "audioFail": "Audio indisponible. Vous pouvez passer cette question.",
     "initialProfile": "Profil d'apprentissage initial",
-    "placementNote": "Échantillon limité, sans certification officielle. L'expression orale et la prononciation n'ont pas été évaluées.",
+    "placementNote": "Ce résultat reflète uniquement vos réponses à ce test rapide et ne constitue pas une certification officielle de niveau.",
     "placementSaved": "Ensuite : un entretien de cinq minutes en anglais pour l'évaluation IA.",
     "placementUnsaved": "Résultat non enregistré. Activez la mémoire personnelle pour le partager avec votre professeur.",
     "interview": "Terminer l'évaluation orale avec l'IA",

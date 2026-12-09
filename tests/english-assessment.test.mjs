@@ -217,3 +217,13 @@ test("assessment preparation shares initial account, configuration and paid stat
  const prepare=page.slice(page.indexOf("const accountRequest"),page.indexOf("if(!preparation)"));
  assert.doesNotMatch(prepare,/getUserMedia|WebSocket|guest-ticket|requestPaidVoiceGrant/);
 });
+
+test("completed speaking assessment does not show outdated quiz next steps",()=>{
+ const card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
+ assert.match(card,/\(!saved\|\|!assessment\)&&<p className="meta" role="status">\{saved\?t\("placementSaved"\):t\("placementUnsaved"\)\}/);
+ assert.match(card,/!assessment\?<p>\{t\("placementIntro"\)\}<\/p>:null/);
+ assert.match(card,/assessment&&<EnglishAssessmentSummary result=\{assessment\}\/>/);
+ assert.match(card,/assessment\?t\("retake"\):t\("interview"\)/);
+ const zh=JSON.parse(readFileSync("web-spa/src/i18n/locales/zh-TW/teacher.json","utf8")).englishAssessment;
+ assert.equal(zh.placementNote,"此結果僅反映本次快速測驗的答題表現，並非正式程度認證。");
+});
