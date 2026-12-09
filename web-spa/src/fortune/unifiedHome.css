@@ -1,5 +1,7 @@
 /* Approved Fortune home only. No global calculator or report styling. */
 body.fortune-home-theme{background:#FAF6EF;color:#26223C}
+/* Keep the exact shared app shell for SSG, but retain the approved non-sticky homepage header. */
+body.fortune-home-theme .app-header{position:static;background:transparent;backdrop-filter:none;border-bottom:0}
 .fortune-home-header,.fortune-home-footer,body.fortune-home-theme #crew-main-content{box-sizing:border-box;width:100%;max-width:430px;margin:0 auto;padding:0 20px}
 .fortune-home-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:18px;padding-bottom:6px}
 .fortune-home-brand{display:inline-flex;align-items:baseline;min-height:44px;gap:6px;font-size:21px;font-weight:800;letter-spacing:-.02em;color:#26223C;text-decoration:none}

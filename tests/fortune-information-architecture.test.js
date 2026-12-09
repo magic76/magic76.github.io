@@ -33,6 +33,21 @@ test("approved mobile hierarchy is scoped, readable and accessible",()=>{
  assert.ok([...css.matchAll(/font-size:(\d+)px/g)].every(match=>Number(match[1])>=12));
 });
 
+test("Fortune home keeps the exact shared SSG header and the approved inner layout",()=>{
+ const chrome=read("web-spa/src/components/AppChrome.tsx");
+ const css=read("web-spa/src/fortune/unifiedHome.css");
+ const layout=read("web-spa/src/fortune/FortuneLayout.tsx");
+ assert.match(chrome,/const fortuneHome=product==="fortune"&&\/\^\\\/fortune\\\/\*\$\/\.test\(location\.pathname\)/);
+ const header=chrome.slice(chrome.indexOf('{fortuneHome?<header'),chrome.indexOf(':<header className="app-header">',chrome.indexOf('{fortuneHome?<header')));
+ assert.ok(header.startsWith('{fortuneHome?<header className="app-header"><div className="fortune-home-header">'));
+ assert.match(header,/<Link className="fortune-home-brand" to="\/fortune"/);
+ assert.match(header,/<small>FORTUNE<\/small><\/Link>\{headerAction\}<\/div><\/header>$/);
+ assert.match(layout,/headerAction=\{<Link className="fortune-header-history" to="\/fortune\/purchases">/);
+ assert.match(css,/body\.fortune-home-theme \.app-header\{position:static;background:transparent;backdrop-filter:none;border-bottom:0\}/);
+ assert.match(css,/\.fortune-home-header\{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:18px;padding-bottom:6px\}/);
+ assert.match(read("web-spa/src/App.tsx"),/<GlobalNav active=\{active\}/);
+});
+
 test("PR integration groups deeper actions after the free reading instead of resurrecting competing tabs",()=>{
  const src=read("web-spa/src/fortune/ReadingPage.tsx");
  const overview=read("web-spa/src/fortune/ReadingOverview.tsx");
