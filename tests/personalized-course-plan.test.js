@@ -3,8 +3,8 @@ const {stripTypeScriptTypes}=require("node:module");
 const read=name=>fs.readFileSync("web-spa/src/teacher/"+name,"utf8");
 const source=name=>stripTypeScriptTypes(read(name),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function))/g,"");
 const subject={};
-vm.runInNewContext(source("topicCourseCatalog.ts")+"\n"+source("personalizedCoursePlan.ts")+"\nObject.assign(subject,{TOPIC_LESSONS,buildPersonalizedCoursePlan})",{subject});
-const {TOPIC_LESSONS,buildPersonalizedCoursePlan}=subject;
+vm.runInNewContext(source("topicCourseCatalog.ts")+"\n"+source("personalizedCoursePlan.ts")+"\nObject.assign(subject,{TOPIC_LESSONS,buildPersonalizedCoursePlan,selectPersonalizedBatch})",{subject});
+const {TOPIC_LESSONS,buildPersonalizedCoursePlan,selectPersonalizedBatch}=subject;
 const scenarios=["daily_u1_l1","travel_u1_l1","biz_u1_l1","teamwork_u1_l1","tickets_u1_l1","services_u1_l1"].map(id=>({id,trackId:id.split("_")[0]}));
 const catalog=[...scenarios,...TOPIC_LESSONS];
 const profile=(level,grammar=level,focus=[])=>({level,grammar,vocabulary:level,interaction:level,focus,evidenceTurns:3});
@@ -34,7 +34,17 @@ test("speaking focus changes order and skipped quiz does not become a weakness",
 test("plan card uses actual guided-course links and appears only after a saved assessment",()=>{
  const card=read("PersonalizedCoursePlanCard.tsx"),placement=read("CoursePlacementCard.tsx");
  assert.match(card,/liveCourseHref\(first.id\)\+"\&plan=1"/);
- assert.match(card,/buildPersonalizedCoursePlan\(assessment,answers\?placementSummary\(answers\):\[\],COURSE_LESSONS\)/);
+ assert.match(card,/selectPersonalizedBatch\(assessment,answers\?placementSummary\(answers\):\[\],COURSE_LESSONS,progress\)/);
  assert.match(placement,/assessment&&personalMemoryEnabled\(\)&&<PersonalizedCoursePlanCard/);
  assert.doesNotMatch(card,/fetch\(|generateContent|useLiveSession/);
+});
+
+test("partial practice leaves the first batch unchanged; completing it opens a new non-overlapping batch",()=>{
+ const assessment=profile("A2"),first=selectPersonalizedBatch(assessment,[],catalog,{});
+ assert.equal(first.group,1);assert.equal(first.plan.length,5);
+ const progress={[first.plan[0].id]:{exchanges:2,practiced:false}};
+ assert.deepEqual(ids(selectPersonalizedBatch(assessment,[],catalog,progress).plan),ids(first.plan));
+ for(const lesson of first.plan)progress[lesson.id]={exchanges:3,practiced:true};
+ const next=selectPersonalizedBatch(assessment,[],catalog,progress);
+ assert.equal(next.group,2);assert.ok(next.plan.length>0);assert.ok(next.plan.every(lesson=>!progress[lesson.id]));
 });
