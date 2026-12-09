@@ -150,12 +150,21 @@ test("feature portraits select bounded mobile variants and keep original fallbac
  assert.match(page,/width="400" height="400" alt="" fetchPriority="high"/);
  assert.match(css,/\.koolo-ad picture\{display:block;min-width:0;width:100%\}/);
 });
-test("feature quota note reserves localized text before the async balance is known",()=>{
+test("feature quota note keeps the localized balance prefix in flow before the async balance is known",()=>{
  const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
  const css=readFileSync("web-spa/src/pages/featuresLanding.css","utf8");
- assert.match(page,/className="koolo-ad-note-reserve" aria-hidden="true"/);
- assert.match(page,/\{balance&&<>\s*<strong>\{x.balance\}：\{formatVoiceTime\(balance.remaining\)\}/);
- assert.match(css,/\.koolo-ad-note\{[^}]*display:grid/);
- assert.match(css,/\.koolo-ad-note>span\{grid-area:1\/1/);
- assert.match(css,/\.koolo-ad-note-reserve\{visibility:hidden\}/);
+ const note=page.match(/<p className="koolo-ad-note" id="koolo-ad-trial-note">([\s\S]*?)<\/p>/)?.[1];
+ assert.ok(note);
+ assert.match(note,/^<span className="koolo-ad-note-balance" aria-hidden=\{!balance\}>/);
+ assert.match(note,/<strong>\{x.balance\}：/);
+ assert.equal((note.match(/className="koolo-ad-note-time"/g)||[]).length,2);
+ assert.match(note,/\{balance\?formatVoiceTime\(balance.remaining\):"00:00"\}/);
+ assert.match(note,/\{balance\?formatVoiceTime\(balance.limit\):"00:00"\}/);
+ assert.match(note,/<\/strong>\{" · "\}<\/span><span className="koolo-ad-note-copy">\{x.note\}<\/span>$/);
+ assert.equal((note.match(/\{x.note\}/g)||[]).length,1,"note copy remains a single stable text node");
+ assert.doesNotMatch(note,/\{balance&&/);
+ assert.match(css,/\.koolo-ad-note\{[^}]*display:block/);
+ assert.match(css,/\.koolo-ad-note-balance\[aria-hidden="true"\]\{visibility:hidden\}/);
+ assert.match(css,/\.koolo-ad-note-time\{[^}]*display:inline-block;min-inline-size:5ch;[^}]*white-space:nowrap/);
+ assert.match(css,/\.koolo-ad-note strong\{font-variant-numeric:tabular-nums\}/);
 });
