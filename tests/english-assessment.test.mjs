@@ -251,7 +251,7 @@ test("assessment observes complete ordered transcript and finishes on verified t
  assert.match(page,/onAssessmentTranscript:turns=>\{lastTurns.current=turns/);
  assert.match(page,/assessmentShouldFinish\(left,finalVerified.current\)/);
  assert.match(page,/disabled=\{ending\|\|closing\}/);
- assert.match(live,/memoryConfig.promptMode==="english-assessment"&&\(!guestModeRef.current\|\|guestVisualAllowed\)/);
+ assert.match(live,/memoryConfig\.promptMode==="english-assessment"&&\(!grant\|\|guestVisualAllowed\)/);
  assert.match(live,/onAssessmentTranscript\?\.\(turnsRef.current.slice\(\)\)/);
 });
 
