@@ -1,3 +1,4 @@
+import {readSessionToken,hashSessionToken} from "./koolo-session.mjs";
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
 import {publicVoicePack} from "./koolo-voice-products.mjs";
 import {freeVoiceRolloutBalance,FREE_VOICE_MEMBER_SECONDS,ADMIN_FREE_VOICE_MAX_SECONDS} from "./free-voice-meter.mjs";
@@ -15,8 +16,7 @@ async function administrator(ctx){
  if(!allowed)return {error:reply({error:"FORBIDDEN"},403)};
  if(allowed.linked){
   try{
-   const raw=(ctx.request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("__Host-crew_session="))?.slice("__Host-crew_session=".length)||"";
-   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),x=>x.toString(16).padStart(2,"0")).join("");
+   const hash=await hashSessionToken(readSessionToken(ctx.request));
    const marker=await auth.db.prepare("SELECT provider FROM crew_auth_session_providers WHERE token_hash=?").bind(hash).first();
    if(marker?.provider!=="google")return {error:reply({error:"FORBIDDEN"},403)};
   }catch{return {error:reply({error:"FORBIDDEN"},403)}}

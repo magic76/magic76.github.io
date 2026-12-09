@@ -1,3 +1,4 @@
+import {readSessionToken,isSessionTokenFormat,findValidSession} from "./koolo-session.mjs";
 import {freeVoiceRolloutBalance} from "./free-voice-meter.mjs";
 /** Minimal server-side OAuth for Cloudflare Pages. Provider tokens are never stored. */
 const ORIGIN="https://www.3sssi.com",NEW_ORIGIN="https://koolo.app",OAUTH="__Host-crew_oauth",SESSION="__Host-crew_session";
@@ -223,11 +224,10 @@ export async function logout({request,env}){
 }
 
 async function linkOwner(request,db){
- const raw=read(request,SESSION);
- if(!db||!/^[A-Za-z0-9_-]{43}$/.test(raw))return null;
- const tokenHash=await hash(raw);
- const owner=await db.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?").bind(tokenHash,Math.floor(Date.now()/1000)).first();
- return typeof owner?.user_id==="string"?{user_id:owner.user_id,tokenHash}:null;
+ const raw=readSessionToken(request);
+ if(!db||!isSessionTokenFormat(raw))return null;
+ const session=await findValidSession(db,raw);
+ return session?{user_id:session.userId,tokenHash:session.tokenHash}:null;
 }
 const linkOrigin=request=>validHost(request)&&request.headers.get("Origin")===requestOrigin(request)&&request.headers.get("Sec-Fetch-Site")!=="cross-site";
 const linkBack=(request,status,clear=false)=>go(requestOrigin(request)+"/account?link="+status,clear?set(LINK,"",0):undefined);

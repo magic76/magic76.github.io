@@ -98,8 +98,8 @@ test('paid book changes select both paid book suites alongside backend coverage'
   const p=plan(['server/koolo-paid-book.mjs'],available);
   assert.deepEqual(p.groups,['backend','fortune']);
   for(const file of ['koolo-paid-book.test.mjs','koolo-paid-book-modes.test.mjs']) assert.ok(p.tests.includes('tests/'+file),file);
-  // The backend account-linking addition also applies: 42 + 40 = 82 after sandbox suite retirement.
-  assert.equal(p.tests.length,82);
+  // The backend account-linking addition also applies: 43 + 40 = 83 after sandbox suite retirement.
+  assert.equal(p.tests.length,83);
   assert.deepEqual(p.missing,[]);
 });
 
@@ -108,7 +108,7 @@ test('auth code and account migration changes select account linking coverage',(
     const p=plan([file],available);
     assert.deepEqual(p.groups,['backend'],file);
     assert.ok(p.tests.includes('tests/koolo-account-linking.test.mjs'),file);
-    assert.equal(p.tests.length,42,file);
+    assert.equal(p.tests.length,43,file);
     assert.deepEqual(p.missing,[],file);
   }
 });
@@ -116,7 +116,7 @@ test('auth code and account migration changes select account linking coverage',(
 test('Souls changes select all feature tests without losing existing coverage',()=>{
   for(const [file,expectedGroups,count] of [
     ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],134],
-    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],175]
+    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],176]
   ]){
     const p=plan([file],available);
     assert.deepEqual(p.groups,expectedGroups,file);
@@ -136,7 +136,7 @@ test('unrelated changes retain their existing selection scope',()=>{
     ['docs/quality-gates.md',[],0],
     ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],122],
     // Backend coverage retains account linking; the retired sandbox lifecycle suite is removed.
-    ['server/koolo-voice-credits.mjs',['backend'],42]
+    ['server/koolo-voice-credits.mjs',['backend'],43]
   ]){
     const p=plan([file],available);
     assert.deepEqual(p.groups,expectedGroups,file);

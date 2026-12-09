@@ -36,11 +36,15 @@ const ctx=(opts={},path="/api/fortune/reports",id=ID)=>({request:request(path),e
 const readJson=async r=>r.json();
 
 test("paid report endpoints reject unknown origins and unauthenticated sessions",async()=>{
- assert.equal((await listFortuneReports({request:request("/api/fortune/reports",COOKIE,"https://evil.example"),env:{CREW_AUTH_DB:db()}})).status,404);
- assert.equal((await listFortuneReports({request:request("/api/fortune/reports",""),env:{CREW_AUTH_DB:db()}})).status,401);
- assert.equal((await listFortuneReports(ctx({userId:null}))).status,401);
- assert.equal((await readFortuneReport({request:request("/api/fortune/reports/"+ID,""),env:{CREW_AUTH_DB:db()},params:{id:ID}})).status,401);
- assert.equal((await listFortuneReports({request:request(),env:{}})).status,503);
+ {const res=await listFortuneReports({request:request("/api/fortune/reports",COOKIE,"https://evil.example"),env:{CREW_AUTH_DB:db()}});assert.equal(res.status,404);assert.equal(await res.text(),'{"error":"NOT_FOUND"}');}
+ {const res=await listFortuneReports({request:request("/api/fortune/reports",""),env:{CREW_AUTH_DB:db()}});assert.equal(res.status,401);assert.equal(await res.text(),'{"error":"LOGIN_REQUIRED"}');}
+ {const res=await listFortuneReports(ctx({userId:null}));assert.equal(res.status,401);assert.equal(await res.text(),'{"error":"LOGIN_REQUIRED"}');}
+ {const res=await readFortuneReport({request:request("/api/fortune/reports/"+ID,""),env:{CREW_AUTH_DB:db()},params:{id:ID}});assert.equal(res.status,401);assert.equal(await res.text(),'{"error":"LOGIN_REQUIRED"}');}
+ {const res=await listFortuneReports({request:request(),env:{}});assert.equal(res.status,503);assert.equal(await res.text(),'{"error":"REPORTS_UNAVAILABLE"}');}
+});
+test("fortune subdomain accepts a valid session and returns the empty shelf verbatim",async()=>{
+ const res=await listFortuneReports({request:request("/api/fortune/reports",COOKIE,"https://fortune.koolo.app"),env:{CREW_AUTH_DB:db({userId:"other-user"})}});
+ assert.equal(res.status,200);assert.equal(await res.text(),'{"items":[]}');
 });
 test("paid report library lists only paid current-account reports and no content",async()=>{
  const ok=await listFortuneReports(ctx());
@@ -62,7 +66,7 @@ test("reader serves saved snapshot only to the owning account with paid, ready o
  for(const opts of [{userId:"other-user"},{orderStatus:"pending"},{orderStatus:"refunded"},{orderStatus:"chargeback"},{reportStatus:"generating"},{reportStatus:"revoked"}]){
   assert.equal((await readFortuneReport(ctx(opts,"/api/fortune/reports/"+ID))).status,404,JSON.stringify(opts));
  }
- assert.equal((await readFortuneReport(ctx({},"/api/fortune/reports/not-uuid","not-uuid"))).status,404);
+ {const res=await readFortuneReport(ctx({},"/api/fortune/reports/not-uuid","not-uuid"));assert.equal(res.status,404);assert.equal(await res.text(),'{"error":"NOT_FOUND"}');}
 });
 test("malformed completed report never leaks raw database JSON",()=>{
  assert.equal(safeReportContent("{invalid"),null);
@@ -71,8 +75,8 @@ test("malformed completed report never leaks raw database JSON",()=>{
  assert.deepEqual(safeReportContent(JSON.stringify({sections:[{title:"A",body:"B",email:"secret@example.com"}],paymentToken:"secret"})),{sections:[{title:"A",body:"B"}]});
 });
 test("missing report schema fails closed instead of pretending the shelf is empty",async()=>{
- assert.equal((await listFortuneReports(ctx({missing:true}))).status,503);
- assert.equal((await readFortuneReport(ctx({missing:true},"/api/fortune/reports/"+ID))).status,503);
+ {const res=await listFortuneReports(ctx({missing:true}));assert.equal(res.status,503);assert.equal(await res.text(),'{"error":"REPORTS_UNAVAILABLE"}');}
+ {const res=await readFortuneReport(ctx({missing:true},"/api/fortune/reports/"+ID));assert.equal(res.status,503);assert.equal(await res.text(),'{"error":"REPORTS_UNAVAILABLE"}');}
 });
 test("future checkout remains disabled; source routes and migration do not grant purchases",()=>{
  const root=new URL("../",import.meta.url);
