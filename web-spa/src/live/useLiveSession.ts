@@ -52,6 +52,8 @@ type Config={
  onConfirmedTranscript?:(turn:LiveTurn)=>void; // optional board observer, read-only; no transport changes
  // Opt-in observer for a completed two-sided exchange, including guest trials.
  onObservedExchange?:(turn:LiveTurn)=>void;
+ // Local assessment only: include interviewer-only opening and all completed turns.
+ onAssessmentTranscript?:(turns:LiveTurn[])=>void;
  // Explicit, local-only Friend memory observer; not the general guest page callbacks.
  learningFeedback?:boolean;
  teacherVisual?:{mode:GuestTeacherVisualMode;policy:string;fallbackPolicy:string};
@@ -610,7 +612,7 @@ export function useLiveSession(config:Config){
        if(configRef.current.sessionKind==="friend")scheduleFriendReplyCheck();
       }else recoveryRequestRef.current=false;
     },
-     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=[...priorTurns,...all];setTurns(turnsRef.current);if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn);if(transcriptionOnly)setInput("");if(translationTargetLanguage&&memoryConfig.translationCaptionsOnly){setInput("");setOutput("")}},
+     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=[...priorTurns,...all];setTurns(turnsRef.current);if(memoryConfig.promptMode==="english-assessment"&&(!guestModeRef.current||guestVisualAllowed)){try{configRef.current.onAssessmentTranscript?.(turnsRef.current.slice())}catch{/* Read-only observer. */}}if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn);if(transcriptionOnly)setInput("");if(translationTargetLanguage&&memoryConfig.translationCaptionsOnly){setInput("");setOutput("")}},
     onTurnComplete:turn=>{
        if(!isActive())return;
        if(interpreterSession)awaitingTutorRef.current=false;
@@ -765,6 +767,7 @@ export function useLiveSession(config:Config){
  const beginReading=useCallback(()=>sessionRef.current?.beginReading?.()??false,[]);
  const finishReading=useCallback(()=>sessionRef.current?.finishReading?.()??false,[]);
  const sendControl=useCallback((text:string)=>sessionRef.current?.sendControl?.(text)??false,[]);
+ const hasPendingPlayback=useCallback(()=>sessionRef.current?.hasPendingPlayback?.()??false,[]);
  const retryOpeningArticle=useCallback(()=>sessionRef.current?.retryOpeningArticle?.()??false,[]);
  const retryOpening=useCallback(()=>sessionRef.current?.retryFastReadingOpening?.()??false,[]);
  const skipOpening=useCallback(()=>sessionRef.current?.skipFastReadingOpening?.()??false,[]);
@@ -840,5 +843,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }

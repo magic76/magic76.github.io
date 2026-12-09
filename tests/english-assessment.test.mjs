@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish,assessmentComprehensionOptions} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -18,7 +18,7 @@ test("assessment verifies three independent learner turns and does not store quo
  assert.equal(validateAssessmentProposal({...proposal,level:"C2"}),null);
  assert.equal(validateAssessmentProposal({...proposal,focus:["invented"]}),null);
 });
-test("five minute wall clock and closing phases",()=>{assert.equal(ASSESSMENT_SECONDS,300);assert.equal(assessmentSecondsLeft(300000,0),300);assert.equal(assessmentSecondsLeft(300000,299999),1);assert.equal(assessmentSecondsLeft(300000,300000),0);assert.equal(assessmentSecondsLeft(300000,999999),0);assert.equal(assessmentFinalRequestDue(31,0,0,0,false),false);assert.equal(assessmentFinalRequestDue(30,0,0,0,false),false);assert.equal(assessmentFinalRequestDue(20,0,0,0,false),false);assert.equal(assessmentFinalRequestDue(15,0,0,0,false),true);assert.equal(assessmentFinalRequestDue(10,0,0,0,false),true);assert.equal(assessmentFinalRequestDue(10,0,0,1,true),false);assert.equal(assessmentFinalRequestDue(0,0,0,0,false),false)});
+test("four minute interview and absolute five minute ceiling",()=>{assert.equal(ASSESSMENT_SECONDS,300);assert.equal(ASSESSMENT_INTERVIEW_SECONDS,240);assert.equal(ASSESSMENT_BUFFER_SECONDS,60);assert.equal(assessmentSecondsLeft(300000,0),300);assert.equal(assessmentSecondsLeft(300000,299999),1);assert.equal(assessmentSecondsLeft(300000,300000),0);assert.equal(assessmentSecondsLeft(300000,999999),0);assert.equal(assessmentInterviewSecondsLeft(300000,0),240);assert.equal(assessmentInterviewSecondsLeft(300000,239999),1);assert.equal(assessmentInterviewSecondsLeft(300000,240000),0);assert.equal(assessmentFinalRequestDue(61,0,0,0,false),false);assert.equal(assessmentFinalRequestDue(60,0,0,0,false),true);assert.equal(assessmentFinalRequestDue(0,0,0,0,false),false)});
 test("dedicated page does not mount teaching helpers or use global language switches",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
  assert.match(page,/teacherVisual:\{mode:"assessment"/);
@@ -83,8 +83,9 @@ test("assessment membership, minimum displayed balance and end timing are isolat
  assert.match(free,/body.teacherVisual==="assessment"&&\(!body.identity.startsWith\("member:"\)/);
  assert.doesNotMatch(page,/proposals.current.at\(-1\)\?\.complete/);
  assert.match(page,/current.state==="listening"&&!busy/);
- assert.match(page,/current.guestSecondsLeft>16/);
- assert.match(page,/deadline.current\+15000-performance.now\(\)/);
+ assert.match(page,/const segmentLeft=current.guestMode\?current.guestSecondsLeft:left/);
+ assert.match(page,/deadline.current-performance.now\(\)/);
+ assert.doesNotMatch(page,/graceUntil|deadline.current\+15000/);
 });
 
 test("same Live session receives real completed learner quote anchors, never teacher excerpts",()=>{
@@ -105,28 +106,33 @@ test("same Live session receives real completed learner quote anchors, never tea
  assert.ok(final.includes(JSON.stringify(anchors)));
  assert.ok(final.includes(JSON.stringify({question:turns[0].output,answer:turns[1].input})));
 });
-test("final tool request is mandatory, bounded, and retries only before the hard deadline",()=>{
- assert.equal(assessmentFinalRequestDue(16,0,0,0,false),false);
- assert.equal(assessmentFinalRequestDue(15,10000,0,0,false),true);
- assert.equal(assessmentFinalRequestDue(12,13999,10000,1,false),false);
- assert.equal(assessmentFinalRequestDue(11,14000,10000,1,false),true);
- assert.equal(assessmentFinalRequestDue(8,18000,14000,2,false),true);
- assert.equal(assessmentFinalRequestDue(7,22000,18000,3,false),false);
- assert.equal(assessmentFinalRequestDue(10,15000,10000,1,true),false);
- assert.equal(assessmentFinalRequestDue(2,25000,10000,1,false),false);
+test("final tool request starts at four minutes, has bounded retries and stops before hard deadline",()=>{
+ assert.equal(assessmentFinalRequestDue(61,0,0,0,false),false);
+ assert.equal(assessmentFinalRequestDue(60,240000,0,0,false),true);
+ assert.equal(assessmentFinalRequestDue(51,249999,240000,1,false),false);
+ assert.equal(assessmentFinalRequestDue(50,250000,240000,1,false),true);
+ assert.equal(assessmentFinalRequestDue(40,260000,250000,2,false),true);
+ assert.equal(assessmentFinalRequestDue(30,270000,260000,3,false),false);
+ assert.equal(assessmentFinalRequestDue(50,250000,240000,1,true),false);
+ assert.equal(assessmentFinalRequestDue(2,298000,240000,1,false),false);
+ assert.equal(assessmentShouldFinish(61,true,true,false),false);
+ assert.equal(assessmentShouldFinish(60,true,false,false),false);
+ assert.equal(assessmentShouldFinish(50,true,true,true),false);
+ assert.equal(assessmentShouldFinish(49,true,true,false),true);
+ assert.equal(assessmentShouldFinish(0,false,false,true),true);
 });
 test("native assessment requests and repair use the same Live tool and never start a second model session",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
  const summary=readFileSync("web-spa/src/teacher/EnglishAssessmentSummary.tsx","utf8");
  assert.doesNotMatch(page,/sendControl\(assessmentLiveInstruction\("checkpoint"|sendControl\("\[ASSESSMENT WRAP-UP\]/);
  assert.match(page,/During the normal reply to the third independent learner answer/);
- assert.match(page,/if\(left<=30\)setClosing\(true\)/);
+ assert.match(page,/if\(left<=ASSESSMENT_BUFFER_SECONDS\)setClosing\(true\)/);
  assert.match(page,/if\(finalSent.current\)\{finalVerified.current=true/);
  assert.match(page,/current.sendControl\(assessmentLiveInstruction\("final",lastTurns.current\)\)/);
 
  assert.match(page,/error:"unverified-evidence"/);
- assert.match(page,/if\(left!==0\)return/);
- assert.match(page,/reason=result\?undefined:hasAssessmentEvidence\(turns\)\?"unverified":"insufficient"/);
+ assert.match(page,/assessmentShouldFinish\(left,finalVerified.current,finalTurnComplete.current,busy\|\|playbackBusy\)/);
+ assert.match(page,/reason=result\?undefined:hasAssessmentEvidence\(allTurns\)\?"unverified":"insufficient"/);
  assert.match(summary,/reason==="unverified"/);
  assert.doesNotMatch(page,/CrewAI|generateContent|assessmentReview|new WebSocket/);
 });
@@ -226,4 +232,26 @@ test("completed speaking assessment does not show outdated quiz next steps",()=>
  assert.match(card,/assessment\?t\("retake"\):t\("interview"\)/);
  const zh=JSON.parse(readFileSync("web-spa/src/i18n/locales/zh-TW/teacher.json","utf8")).englishAssessment;
  assert.equal(zh.placementNote,"此結果僅反映本次快速測驗的答題表現，並非正式程度認證。");
+});
+
+test("listening accepts real short and numeric answers without weakening speaking evidence",()=>{
+ const opening={input:"",output:"The train leaves at nine. When does it leave?"};
+ const samples=[opening,{input:"9",output:"Which drink is hot, tea or juice?"},{input:"Tea",output:"Tell me about your day."},...turns];
+ const checks=[{question:opening.output,answer:"9"},{question:samples[1].output,answer:"Tea"}];
+ const full={...proposal,listening:"B1",audioObserved:true,listeningChecks:checks};
+ assert.equal(verifiedAssessment([full],samples).listening,"B1");
+ assert.equal(verifiedAssessment([{...full,listeningChecks:[{...checks[0],answer:"8"},checks[1]]}],samples).listening,undefined);
+ assert.equal(verifiedAssessment([{...full,listeningChecks:[{...checks[0],answer:"Tea"},checks[1]]}],samples).listening,undefined);
+ assert.equal(verifiedAssessment([full],samples.slice(1)).listening,undefined);
+ assert.equal(verifiedAssessment([full],samples.slice(0,3)),null);
+ assert.deepEqual(assessmentEvidence(samples),assessmentEvidence(turns));
+ assert.deepEqual(assessmentComprehensionOptions(samples).slice(0,2),checks);
+});
+test("assessment observes complete ordered transcript and waits for final turn and playback",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
+ assert.match(page,/onAssessmentTranscript:turns=>\{lastTurns.current=turns/);
+ assert.match(page,/onVisualTurnComplete:\(\)=>\{if\(finalSent.current&&finalVerified.current\)finalTurnComplete.current=true/);
+ assert.match(page,/const playbackBusy=current.hasPendingPlayback\(\)/);
+ assert.match(live,/memoryConfig.promptMode==="english-assessment"&&\(!guestModeRef.current\|\|guestVisualAllowed\)/);
+ assert.match(live,/onAssessmentTranscript\?\.\(turnsRef.current.slice\(\)\)/);
 });
