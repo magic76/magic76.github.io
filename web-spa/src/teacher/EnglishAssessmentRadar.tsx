@@ -6,7 +6,7 @@ const point=(index:number,radius:number)=>{
  return [120+Math.cos(angle)*radius,108+Math.sin(angle)*radius] as const;
 };
 const points=(radius:number)=>ASSESSMENT_AXES.map((_,i)=>point(i,radius).join(",")).join(" ");
-export function EnglishAssessmentRadar({result,labels,title,unassessed,note}:{result:EnglishAssessmentResult;labels:string[];title:string;unassessed:string;note:string}){
+export function EnglishAssessmentRadar({result,labels,title,unassessed}:{result:EnglishAssessmentResult;labels:string[];title:string;unassessed:string}){
  const values=assessmentAxisValues(result),all=values.every(v=>v!==null);
  const coords=values.map((v,i)=>v===null?null:point(i,v*20));
  return <div style={{display:"grid",gap:8,minWidth:0}}>
@@ -23,6 +23,5 @@ export function EnglishAssessmentRadar({result,labels,title,unassessed,note}:{re
   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
    {ASSESSMENT_AXES.map((skill,i)=><div key={skill} style={{border:"1px solid currentColor",borderColor:"color-mix(in srgb,currentColor 15%,transparent)",borderRadius:10,padding:10,minWidth:0,overflowWrap:"anywhere"}}><small>{i+1}. {labels[i]}</small><p style={{margin:"4px 0 0"}}><strong>{result[skill]??unassessed}</strong></p></div>)}
   </div>
-  <p className="meta">{note}</p>
  </div>;
 }

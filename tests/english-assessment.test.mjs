@@ -278,3 +278,13 @@ test("assessment tool is final-only and early calls never validate or store scor
  assert.match(css,/\.english-assessment-actions>\.btn:only-child\{grid-column:1\/-1\}/);
  assert.match(css,/english-assessment-expand\{from\{transform:scale\(0\)\}to\{transform:scale\(1\)\}\}/);
  });
+
+test("assessment report omits redundant footnotes while preserving the certification caveat and recommendations",()=>{
+ const root="web-spa/src/teacher/";
+ const summary=readFileSync(root+"EnglishAssessmentSummary.tsx","utf8"),radar=readFileSync(root+"EnglishAssessmentRadar.tsx","utf8");
+ assert.doesNotMatch(summary,/t\("(?:chartNote|verified)"\)/);
+ assert.doesNotMatch(radar,/\{note\}/);
+ assert.match(summary,/t\("reportNote"\)/);
+ assert.match(summary,/t\("practiceNext"\)/);
+ assert.match(radar,/A1 · A2 · B1 · B2/);
+});
