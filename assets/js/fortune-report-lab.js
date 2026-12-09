@@ -218,7 +218,7 @@ function selectCharts(){
   var index=records.findIndex(function(r){return r.id===prior});
   chart.value=String(index<0?0:index);updateChartActions();
   var missing=Object.keys(modeLabels).filter(function(mode){return !records.some(function(r){return r.mode===mode})});
-  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。三種命理皆可直接 AI 製作，不需付款。"+(missing.length?"尚缺："+missing.map(function(mode){return modeLabels[mode]}).join("、")+"；先到命理頁以相同出生設定計算，再重新讀取。":"");
+  node("chartStatus").textContent="已找到 "+records.length+" 份本機命盤。三種命理皆可直接 AI 製作，不需付款，但會耗用 AI 額度。"+(missing.length?"尚缺："+missing.map(function(mode){return modeLabels[mode]}).join("、")+"；先到命理頁以相同出生設定計算，再重新讀取。":"");
  }catch(error){
   records=[];updateChartActions();
   node("chartStatus").textContent="讀取本機命盤失敗，請重新載入頁面或回到命理頁重新計算。";
@@ -238,11 +238,11 @@ async function history(){
    var btn=document.createElement("button");
    btn.type="button";
    var progress=x.progress&&Number.isInteger(x.progress.completed)?x.progress:null;
-   var caption=x.status==="ready"?"開啟命書":progress?
-    (x.status==="failed"?"繼續製作":"製作中")+" · 已完成 "+progress.completed+"／"+progress.total+" 章":
+   var caption=x.status==="ready"?"預覽既有命書（免 AI）":progress?
+    (x.status==="failed"?"繼續製作（耗 AI 額度）":"製作中／接續（耗 AI 額度）")+" · 已完成 "+progress.completed+"／"+progress.total+" 章":
     x.status==="generating"?"製作中":"生成未完成";
    btn.textContent=(modeLabels[x.mode]||"八字")+" · "+new Date(x.createdAt*1000).toLocaleString("zh-TW")+" · "+caption;
-   btn.disabled=false;btn.addEventListener("click",function(){openReport(x.id)});
+   btn.disabled=false;btn.addEventListener("click",function(){return openReport(x.id,x.status!=="ready")});
    container.appendChild(btn)
   })
  }catch(e){node("history").textContent="無法讀取測試紀錄："+e.message}
@@ -309,14 +309,16 @@ async function waitForReport(id){
  }
  say("命書還在製作中，稍後按「產生專屬命書」可繼續查看進度，不會重複生成。");
 }
-async function openReport(id){
+async function openReport(id,allowResume=false){
  try{
   say("");
   var x=await api("?report="+encodeURIComponent(id));
   if(x.report&&x.report.status==="ready"){
-   rememberPending(null);
+   if(allowResume)rememberPending(null);
    window.history.replaceState(null,"",pagePath+"#id="+encodeURIComponent(id));
    showBook(x.report);
+  }else if(!allowResume){
+   say("此命書尚未完成。預覽不會呼叫 AI；如要接續，請從製作紀錄選擇繼續製作。");
   }else if(x.report&&x.report.progress){
    say("找到未完成的命書，從已保存的章節接續製作。");
    await continueReport(id);
@@ -357,7 +359,7 @@ async function generateBook(extended){
   if(e&&e.code==="DUPLICATE_REQUEST"&&e.reportId){
    // Backward compatibility with older deployments returning 409 for every
    // repeated request, regardless of completion state.
-   try{await openReport(e.reportId)}catch{say("已找到上一筆命書，請稍後查看製作紀錄。")}
+   try{await openReport(e.reportId,true)}catch{say("已找到上一筆命書，請稍後查看製作紀錄。")}
   }else{
    if(e&&["BAD_JSON","BAD_CONTENT_TYPE","INVALID_CHART","DAILY_LIMIT","LOGIN_REQUIRED","AI_NOT_CONFIGURED"].includes(e.code))rememberPending(null);
    var detail=e instanceof Error?e.message:"請求失敗";
@@ -396,9 +398,9 @@ node("refreshCharts")?.addEventListener("click",selectCharts);
 node("back")?.addEventListener("click",function(){reportEl.hidden=true;chooser.hidden=false;window.history.replaceState(null,"",pagePath);window.scrollTo(0,0)});
 node("print")?.addEventListener("click",function(){window.print()});
 node("preview")?.addEventListener("click",function(){say("");showBook(sampleBook())});
-node("previewExtended")?.addEventListener("click",function(){say("");showExtendedPreview()});
-node("previewTarot")?.addEventListener("click",function(){say("");showModeSample("tarot")});
-node("previewVedic")?.addEventListener("click",function(){say("");showModeSample("vedic")});
+node("previewExtended")?.addEventListener("click",function(){say("");window.history.replaceState(null,"",pagePath+"#sample=bazi");showExtendedPreview()});
+node("previewTarot")?.addEventListener("click",function(){say("");window.history.replaceState(null,"",pagePath+"#sample=tarot");showModeSample("tarot")});
+node("previewVedic")?.addEventListener("click",function(){say("");window.history.replaceState(null,"",pagePath+"#sample=vedic");showModeSample("vedic")});
 node("previewPageJump")?.addEventListener("change",jumpExtendedPage);
 node("prevPage")?.addEventListener("click",function(){readerStep(-1)});
 node("nextPage")?.addEventListener("click",function(){readerStep(1)});

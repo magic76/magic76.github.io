@@ -548,3 +548,27 @@ test("traditional natal charts are grounded in the same four pillars and fixed D
  assert.match(freeBaZi,/<TraditionalNatalChart mode="bazi" facts=\{result\}/);
  assert.match(freeVedic,/mode==="vedic"&&<TraditionalNatalChart mode="vedic" facts=\{result\}/);
 });
+
+test("saved book preview is read-only even if a previously ready record becomes unfinished",async()=>{
+ const start=source.indexOf("async function openReport(id,");
+ const end=source.indexOf("async function generateBook",start);
+ let status="ready",reads=0,resumes=0,waits=0,shown=0,cleared=0,message="";
+ const openReport=new Function("api","say","rememberPending","window","pagePath","showBook","continueReport","waitForReport",
+  source.slice(start,end)+";return openReport;")(
+  async query=>{assert.equal(query,"?report=example");reads++;return {report:{status,progress:{completed:1,total:25}}}},
+  value=>{message=value},()=>{cleared++},{history:{replaceState(){}}},"/fortune/report-lab",
+  ()=>{shown++},async()=>{resumes++},async()=>{waits++});
+ await openReport("example");
+ assert.equal(shown,1);
+ assert.equal(cleared,0);
+ status="failed";
+ await openReport("example",false);
+ assert.match(message,/預覽不會呼叫 AI/);
+ assert.equal(resumes,0);
+ assert.equal(waits,0);
+ await openReport("example",true);
+ assert.equal(resumes,1);
+ assert.equal(reads,3);
+ assert.ok(html.indexOf('id="previewExtended"')<html.indexOf('id="generateExtended"'));
+ assert.ok(html.indexOf('id="history"')<html.indexOf('id="generateExtended"'));
+});
