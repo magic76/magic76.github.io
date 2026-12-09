@@ -72,7 +72,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
    if(call.name!==ASSESSMENT_TOOL_NAME||finished.current)return {ok:false,error:"assessment-inactive"};
    const value=validateAssessmentProposal(call.args);
    const evidence=assessmentQuoteOptions(lastTurns.current),listeningEvidence=assessmentComprehensionOptions(lastTurns.current);
-   if(!value)return {ok:false,error:"invalid-assessment",instruction:"Use the required fields and exactly three different verbatim learner excerpts.",evidence,listeningEvidence};
+   if(!value)return finalSent.current?{ok:false,error:"invalid-assessment",instruction:"Use the required fields and exactly three different verbatim learner excerpts.",evidence,listeningEvidence}:{ok:true,verified:false,instruction:"Checkpoint not recorded. Do not retry the tool in this learner-response turn. If you owe a spoken answer, give it now, then listen."};
    // Tool calls can arrive before the current spoken exchange is committed.
    // Keep a provisional proposal and re-validate it when the turn completes.
    const verified=verifiedAssessment([value],lastTurns.current);
@@ -88,6 +88,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
    return {ok:true,verified:false,pending:true,instruction:"Do not start another spoken turn. Finish only the existing learner-response turn, if needed, then wait for a real learner answer."};
   },
   onSessionStart:()=>{epoch.current=getPersonalMemoryEpoch();proposals.current=[];lastTurns.current=[];verifiedCheckpoint.current=null;finalSentAt.current=0;finalAttempts.current=0;finalVerified.current=false;finalSent.current=false;finalTurnComplete.current=false},
+  canRecoverAssessmentReply:()=>!finalSent.current&&!stopping.current&&!finished.current&&(!deadline.current||assessmentInterviewSecondsLeft(deadline.current,performance.now())>0),
   onInputSpeech:()=>{lastSpeechAt.current=performance.now()},
   onAssessmentTranscript:turns=>{lastTurns.current=turns;lastSpeechAt.current=0;
    // Keep at least one verified checkpoint even if subsequent proposals fail.
@@ -161,7 +162,7 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
   <section className="live-stage teacher-live-stage friend-phone-stage">
    <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
    {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn/plan">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin} preparedAccess={prepared}/>}</div>:<>
-    <p className="english-assessment-status" role="status">{ending?t("finishing"):finalizing?t("verifying"):closing?t("closing"):ready?live.state==="speaking"?t("speaking"):t("listening"): t("connecting")}</p>
+    <p className="english-assessment-status" role="status">{ending?t("finishing"):finalizing?t("verifying"):closing?t("closing"):ready?live.state==="speaking"?t("speaking"):live.voicePhase==="processing"||live.voicePhase==="recovering"?t("waiting"):t("listening"): t("connecting")}</p>
     <FriendCallBubbleList name={profile.name} turns={live.captionTurns} input={live.input} output={live.output}
      source="en" nativeLanguage="en" speaking={live.state==="speaking"}
      translationRows={[]} historicalTranslations={new Map()} translationEnabled={false} needTranslation={false}

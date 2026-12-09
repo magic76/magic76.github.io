@@ -1692,6 +1692,54 @@ test("reading review allows a full analysis deadline and preserves input through
   assert.equal(session.beginReading(),true);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+test("assessment tool-only completion preserves the unanswered learner turn and rescues at most once",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),timers=new Map(),turns=[];
+ deps.setTimeout=(fn,ms)=>{if([8000,7000].includes(ms)){const id=Symbol();timers.set(id,{fn,ms});return id}return setTimeout(fn,ms)};
+ deps.clearTimeout=id=>{if(typeof id==="symbol")timers.delete(id);else clearTimeout(id)};
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,turnWatchdog:true,canRecoverAssessmentReply:()=>true,deps,onToolCall:()=>({ok:true}),onTurnComplete:t=>turns.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  socket.message({serverContent:{inputTranscription:{text:"I work from home."}}});
+  socket.message({toolCall:{functionCalls:[{id:"assessment",name:"record_english_assessment",args:{}}]},serverContent:{turnComplete:true}});
+  assert.equal(turns.length,0);
+  assert.equal(session.inputTurn,"I work from home.");
+  assert.equal(session.voiceInputSeen,true);
+  const first=[...timers.values()].find(t=>t.ms===8000);
+  assert.ok(first);
+  first.fn();
+  const rescues=()=>socket.sent.filter(m=>m.realtimeInput?.text?.includes("[ASSESSMENT REPLY RECOVERY]"));
+  assert.equal(rescues().length,1);
+  first.fn();
+  assert.equal(rescues().length,1);
+  socket.message({serverContent:{outputTranscription:{text:"What do you enjoy about it?"},turnComplete:true}});
+  assert.equal(turns.length,1);
+  assert.equal(turns[0].input,"I work from home.");
+  assert.equal(turns[0].output,"What do you enjoy about it?");
+  assert.equal(session.activeAttempt.assessmentReplyRescueSent,false);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+test("assessment watchdog never wakes silence, active speech or finalization",async()=>{
+ for(const mode of ["silence","speaking","finalizing","output-started"]){
+  resetSockets();
+  const {deps}=makeDeps([]),timers=new Map();
+  deps.setTimeout=(fn,ms)=>{if([8000,7000].includes(ms)){const id=Symbol();timers.set(id,{fn,ms});return id}return setTimeout(fn,ms)};
+  deps.clearTimeout=id=>{if(typeof id==="symbol")timers.delete(id);else clearTimeout(id)};
+  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,turnWatchdog:true,canRecoverAssessmentReply:()=>mode!=="finalizing",deps});
+  const starting=session.start(),socket=await waitForSocket(0);
+  try{
+   socket.open();socket.message({setupComplete:{}});await starting;
+   if(mode!=="silence")socket.message({serverContent:{inputTranscription:{text:"I work from home."}}});
+   if(mode==="speaking")session.learnerListeningPhase="speaking";
+   if(mode==="output-started")session.currentTurnHadValidOutput=true;
+   session._armTurnWatchdog(session.activeAttempt);
+   const first=[...timers.values()].find(t=>t.ms===8000);assert.ok(first);first.fn();
+   assert.equal(socket.sent.filter(m=>m.realtimeInput?.text?.includes("[ASSESSMENT REPLY RECOVERY]")).length,0,mode);
+  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+ }
+});
+
 test("reading opening tool completion does not send a second welcome",async()=>{
  resetSockets();
  const {deps}=makeDeps([]);

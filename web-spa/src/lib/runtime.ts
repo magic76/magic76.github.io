@@ -44,7 +44,7 @@ export type LiveSessionOptions={
  onToolDiagnostics?:(event:LiveToolDiagnostic)=>void;
  onPromptSetup?:(setup:{model:string;voice:string;system:string;opening:string;tools:string[]})=>void;
  onStatus?:(value:string)=>void;onState?:(value:string)=>void;onSpeaking?:(value:boolean)=>void;
- turnWatchdog?:boolean;onTurnWatchdog?:(phase:"checking"|"no-transcript")=>void;
+ turnWatchdog?:boolean;canRecoverAssessmentReply?:()=>boolean;onTurnWatchdog?:(phase:"checking"|"no-transcript")=>void;
  onListeningPhase?:(phase:"speaking"|"waiting")=>void;onLocalUtteranceEnd?:()=>void;
  onMicHealth?:(status:{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number})=>void;
  onOutputLevel?:(level:number)=>void; // optional output-only PCM envelope
