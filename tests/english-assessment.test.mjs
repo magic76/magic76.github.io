@@ -27,7 +27,7 @@ test("dedicated page does not mount teaching helpers or use global language swit
  assert.match(page,/learningFeedback:false/);
  assert.match(page,/persistHistory:false/);
  assert.match(page,/assessmentSecondsLeft\(deadline.current,now\)/);
- assert.match(page,/await stopRef.current\(\)/);
+ assert.match(page,/stopRef.current\(true\)/);
  assert.doesNotMatch(page,/useSuggestedReplies|useAuxiliaryLiveSession|FriendCallCaptions|LiveComposer|useInlineTeacherBoard|\.changeLanguage\(/);
  const card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
  assert.match(card,/intent=assessment/);assert.match(card,/EnglishAssessmentSummary/);
@@ -203,7 +203,7 @@ test("learning plan banner stays a two-column link without an orphan arrow",()=>
 test("assessment sends a final-question cue and a completed final control turn",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
  const tick=page.slice(page.indexOf("const tick=()=>"),page.indexOf("const leave=()=>"));
- assert.equal((tick.match(/\.sendControl\(/g)||[]).length,1);
+ assert.equal((tick.match(/\.sendControl\(/g)||[]).length,2);
  assert.match(tick,/APPLICATION FINAL QUESTION/);
  assert.equal((tick.match(/\.sendText\(/g)||[]).length,1);
  assert.match(tick,/closingLocked.current=true;if\(!current.muted\)current.toggleMute\(\)/);
@@ -318,4 +318,37 @@ test("interview assessment keys are member-specific and only confirmed owners ca
  const b=subject();b.setMember("B");assert.equal(b.loadEnglishAssessment(true),null);assert.equal(b.saveEnglishAssessment(result("A2"),true),true);
  b.setMember("A");assert.equal(b.loadEnglishAssessment(true).level,"B1");assert.equal(b.loadEnglishAssessment(false),null);assert.equal(b.saveEnglishAssessment(result("A1"),false),false);
  b.clearAllSpeakingLevels();assert.equal(b.loadEnglishAssessment(true),null);b.setMember("B");assert.equal(b.loadEnglishAssessment(true).level,"A2");b.clearSpeakingLevel("英文");assert.equal(b.loadEnglishAssessment(true),null);
+});
+
+test("finalizing masks the entire interview at four minutes and blocks underlying actions",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),css=readFileSync("web-spa/src/teacher/englishAssessment.css","utf8");
+ assert.match(page,/<header className="app-header" inert=\{closing\|\|ending\}>/);
+ assert.match(page,/<main className="session-shell teacher-call-page friend-live-page english-assessment-page" inert=\{closing\|\|ending\}>/);
+ assert.match(page,/\{\(closing\|\|ending\)&&<div className="english-assessment-finalizing" role="status"/);
+ assert.match(css,/\.english-assessment-finalizing\{[^}]*position:fixed;inset:0;[^}]*background:rgba\(0,0,0,\.68\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.english-assessment-spinner\{animation:none\}\}/);
+});
+
+test("final result is committed without waiting for transport teardown, and stop is idempotent",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const start=page.indexOf(" const finish=()=>{"),end=page.indexOf(" const finishRef=",start);
+ assert.ok(start>=0&&end>start);
+ const make=new Function("stopping","finished","setEnding","finalizeRef","finalVerified","lastTurns","liveRef","stopRef",page.slice(start,end)+"\nreturn finish");
+ const events=[],stopping={current:false},finished={current:false};
+ const accepted=[{input:"verified answer",output:"ack"}],liveTurns=[{input:"other",output:"other"}];
+ const finish=make(stopping,finished,value=>events.push(["ending",value]),{current:turns=>{events.push(["finalize",turns]);finished.current=true}},{current:true},{current:accepted},{current:{turns:liveTurns}},{current:defer=>{events.push(["stop",defer]);return new Promise(()=>{})}});
+ finish();finish();
+ assert.deepEqual(events,[["ending",true],["finalize",accepted],["stop",true]]);
+});
+
+test("unanswered final request retries on the same Live socket via alternate text path",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const start=page.indexOf("const sent=finalAttempts.current%2===0"),end=page.indexOf(";",start);
+ assert.ok(start>=0&&end>start);
+ const send=new Function("current","finalAttempts","lastTurns","assessmentLiveInstruction",page.slice(start,end+1)+"return sent");
+ const events=[],current={sendText:(text,track)=>{events.push(["clientContent",text,track]);return true},sendControl:text=>{events.push(["realtimeInput",text]);return true}};
+ const input={current:turns};
+ assert.equal(send(current,{current:0},input,assessmentLiveInstruction),true);
+ assert.equal(send(current,{current:1},input,assessmentLiveInstruction),true);
+ assert.deepEqual(events,[["clientContent",assessmentLiveInstruction("final",turns),false],["realtimeInput",assessmentLiveInstruction("final",turns)]]);
 });
