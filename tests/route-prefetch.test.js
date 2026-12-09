@@ -87,11 +87,15 @@ test("fallback timer works, failed speculation is isolated and can retry later",
  const retry=scheduleRoutePrefetch([failing],f.browser);
  await f.step();assert.deepEqual(calls,["failed","next","failed"]);retry();
 });
-test("lazy route navigation shares the warmed promise and namespace; no hidden component is mounted",()=>{
+test("lazy route navigation shares the warmed promise and namespace; no hidden component is mounted",async()=>{
  const app=read("web-spa/src/App.tsx");
  assert.match(app,/reactLazy\(preload\)/);
  assert.match(app,/pending=undefined;throw error/);
- assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/LivePage"\)\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(app,/<Route path="\/teacher\/live" element=\{<TeacherLivePage\/>\}\/>/);
+ const entry=read("web-spa/src/teacher/TeacherLiveEntry.tsx");
+ assert.match(entry,/import \{TeacherLivePage as RegularTeacherLivePage\} from "\.\/LivePage"/);
+ assert.match(entry,/lazy\(\(\)=>import\("\.\/EnglishAssessmentPage"\)\)/);
  assert.match(app,/\x22\/teacher\/live\x22:TeacherLivePage\.preload/);
  assert.match(app,/\x22\/friend\/live\x22:\(\)=>Promise\.all\(\[warmProductCatalogs\(\),FriendLivePage\.preload\(\)\]\)/);
  assert.match(app,/<\/Routes><RoutePrefetch pathname=\{pathname\}\/>/);
@@ -102,6 +106,35 @@ test("lazy route navigation shares the warmed promise and namespace; no hidden c
   assert.match(call,forbidden,call+" must remain forbidden");
  }
  assert.doesNotMatch("scheduleRoutePrefetch(tasks)",forbidden);
+ // Exercise the actual loader and route declaration, without mounting React.
+ const helper=app.slice(app.indexOf("type LazyComponent="),app.indexOf("import{trackAppOpen"));
+ const declaration=app.match(/const TeacherLivePage=lazy\([^;\n]+;/)?.[0];
+ assert.ok(declaration,"teacher route loader declaration");
+ const js=stripTypeScriptTypes(helper+"\n"+declaration,{mode:"strip"}).replace(/\bimport\(/g,"loadRouteModule(");
+ const imports=[],namespaces=[];
+ let resolveModule,resolveVoice,mounts=0;
+ const component=()=>{mounts++};
+ const routeModule=new Promise(resolve=>{resolveModule=resolve});
+ const voiceNamespace=new Promise(resolve=>{resolveVoice=resolve});
+ const route=vm.runInNewContext(js+"\nTeacherLivePage",{
+  reactLazy:load=>({loadForNavigation:load}),
+  loadRouteModule:name=>{imports.push(name);return routeModule},
+  loadUiNamespace:name=>{namespaces.push(name);return name==="voice"?voiceNamespace:Promise.resolve()}
+ });
+ const warmed=route.preload(),navigation=route.loadForNavigation();
+ assert.equal(warmed,navigation,"navigation must use the exact warmed promise");
+ assert.deepEqual(imports,["./teacher/TeacherLiveEntry"]);
+ assert.deepEqual(namespaces,["lesson","voice"]);
+ let ready=false;void navigation.then(()=>{ready=true});
+ resolveModule({TeacherLivePage:component});
+ await turn();
+ assert.equal(ready,false,"navigation must wait for the voice catalog too");
+ resolveVoice();
+ const [warmResult,navResult]=await Promise.all([warmed,navigation]);
+ assert.equal(warmResult,navResult);
+ assert.equal(navResult.default,component);
+ assert.equal(route.preload(),warmed);
+ assert.equal(mounts,0,"prefetch must not mount the route component");
 });
 
 test("a fast connection that slows down before idle cannot begin speculative route downloads",async()=>{
