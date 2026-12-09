@@ -1,10 +1,10 @@
+import {readSessionToken,isSessionTokenFormat,findValidSession} from "./koolo-session.mjs";
 // Read-only member order view. No charges or entitlement mutations.
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com","https://fortune.koolo.app"]);
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const STATES=new Set(["pending","paid","canceled","refunded","chargeback"]);
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
 const unavailable=()=>reply({error:"ORDERS_UNAVAILABLE"},503);
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 export function deliveryState(r){
  if(r.status!=="paid")return "unavailable";
  if(r.product_kind==="fortune_report"){
@@ -30,14 +30,13 @@ export async function purchaseOrders({request,env}){
  if(!ORIGINS.has(new URL(request.url).origin))return reply({error:"NOT_FOUND"},404);
  if(request.method!=="GET")return reply({error:"METHOD_NOT_ALLOWED"},405);
  if(!env?.CREW_AUTH_DB)return unavailable();
- const prefix="__Host-crew_session=";
- const token=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(prefix))?.slice(prefix.length)||"";
- if(!/^[A-Za-z0-9_-]{43}$/.test(token))return reply({error:"LOGIN_REQUIRED"},401);
+ const token=readSessionToken(request);
+ if(!isSessionTokenFormat(token))return reply({error:"LOGIN_REQUIRED"},401);
  try{
   const db=env.CREW_AUTH_DB;
-  const session=await db.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?").bind(await sha(token),Math.floor(Date.now()/1000)).first();
-  if(typeof session?.user_id!=="string")return reply({error:"LOGIN_REQUIRED"},401);
-  const result=await db.prepare("SELECT o.id,o.product_id,o.product_kind,o.amount_twd,o.status,o.created_at,o.updated_at,o.paid_at,o.credit_seconds,r.id AS report_id,r.status AS report_status,l.delta_available_seconds AS granted_seconds FROM koolo_billing_orders o LEFT JOIN koolo_fortune_reports r ON o.product_kind='fortune_report' AND r.order_id=o.id AND r.user_id=o.user_id LEFT JOIN koolo_voice_credit_ledger l ON o.product_kind='voice_pack' AND l.user_id=o.user_id AND l.source_type='billing_order' AND l.source_id=o.id AND l.event_type='topup' WHERE o.user_id=? ORDER BY o.created_at DESC,o.id ASC LIMIT 50").bind(session.user_id).all();
+  const session=await findValidSession(db,token);
+  if(!session)return reply({error:"LOGIN_REQUIRED"},401);
+  const result=await db.prepare("SELECT o.id,o.product_id,o.product_kind,o.amount_twd,o.status,o.created_at,o.updated_at,o.paid_at,o.credit_seconds,r.id AS report_id,r.status AS report_status,l.delta_available_seconds AS granted_seconds FROM koolo_billing_orders o LEFT JOIN koolo_fortune_reports r ON o.product_kind='fortune_report' AND r.order_id=o.id AND r.user_id=o.user_id LEFT JOIN koolo_voice_credit_ledger l ON o.product_kind='voice_pack' AND l.user_id=o.user_id AND l.source_type='billing_order' AND l.source_id=o.id AND l.event_type='topup' WHERE o.user_id=? ORDER BY o.created_at DESC,o.id ASC LIMIT 50").bind(session.userId).all();
   if(!Array.isArray(result.results))return unavailable();
   const orders=result.results.map(project);
   if(orders.some(x=>!x))return unavailable();

@@ -1,7 +1,7 @@
+import {readSessionToken,isSessionTokenFormat,findValidSession} from "./koolo-session.mjs";
 import {PUBLIC_VOICE_PACKS,publicVoiceTopupsEnabled,publicVoiceReady,publicVoiceEnabled} from "./koolo-voice-products.mjs";
 /** Read-only voice credit wallet. No purchase, grant, reserve or deduct mutations. */
 const ALLOWED_ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
-const COOKIE_NAME="__Host-crew_session";
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{
  "Content-Type":"application/json; charset=utf-8",
  "Cache-Control":"private, no-store","Pragma":"no-cache","Vary":"Cookie",
@@ -13,18 +13,12 @@ export async function authenticatedVoiceOwner({request,env},{walletRead=false}={
  if(!ALLOWED_ORIGINS.has(origin))return {error:reply({error:"NOT_FOUND"},404)};
  if(walletRead&&request.method!=="GET")return {error:reply({error:"METHOD_NOT_ALLOWED"},405)};
  if(!env?.CREW_AUTH_DB)return {error:reply({error:"WALLET_UNAVAILABLE"},503)};
- const cookiePrefix=COOKIE_NAME+"=";
- const raw=(request.headers.get("Cookie")||"").split(";").map(part=>part.trim())
-  .find(part=>part.startsWith(cookiePrefix))?.slice(cookiePrefix.length)||"";
- if(!/^[A-Za-z0-9_-]{43}$/.test(raw))return {error:reply({error:"LOGIN_REQUIRED"},401)};
+ const raw=readSessionToken(request);
+ if(!isSessionTokenFormat(raw))return {error:reply({error:"LOGIN_REQUIRED"},401)};
  try{
-  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw));
-  const digest=[...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,"0")).join("");
-  const session=await env.CREW_AUTH_DB.prepare(
-   "SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?"
-  ).bind(digest,Math.floor(Date.now()/1000)).first();
-  if(typeof session?.user_id!=="string")return {error:reply({error:"LOGIN_REQUIRED"},401)};
-  return {db:env.CREW_AUTH_DB,userId:session.user_id};
+  const session=await findValidSession(env.CREW_AUTH_DB,raw);
+  if(!session)return {error:reply({error:"LOGIN_REQUIRED"},401)};
+  return {db:env.CREW_AUTH_DB,userId:session.userId};
  }catch{return {error:reply({error:"WALLET_UNAVAILABLE"},503)}}
 }
 function parseEntry(r){

@@ -1,3 +1,4 @@
+import {readSessionToken,isSessionTokenFormat,findValidSession} from "./koolo-session.mjs";
 import {ecpayCheckMac} from "./koolo-ecpay-stage.mjs";
 // Private live acceptance only. No product entitlement or card data.
 const HOST="https://koolo.app", PAGE="/admin/payment-test", AMOUNT=10;
@@ -36,12 +37,12 @@ function html(body,status=200){
 async function owner({request,env,verifyAdmin}){
  if(new URL(request.url).origin!==HOST||typeof verifyAdmin!=="function")return {error:plain("Not found",404)};
  if(!env?.CREW_AUTH_DB)return {error:plain("Database unavailable",503)};
- const token=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("__Host-crew_session="))?.slice("__Host-crew_session=".length)||"";
- if(!/^[A-Za-z0-9_-]{43}$/.test(token))return {error:plain("請先登入 Koolo",401)};
+ const token=readSessionToken(request);
+ if(!isSessionTokenFormat(token))return {error:plain("請先登入 Koolo",401)};
  try{
-  const row=await env.CREW_AUTH_DB.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?").bind(await hash(token),now()).first();
-  if(!row?.user_id||await verifyAdmin(request,env)!==true)return {error:plain("Not found",404)};
-  return {db:env.CREW_AUTH_DB,uid:row.user_id};
+  const row=await findValidSession(env.CREW_AUTH_DB,token);
+  if(!row?.userId||await verifyAdmin(request,env)!==true)return {error:plain("Not found",404)};
+  return {db:env.CREW_AUTH_DB,uid:row.userId};
  }catch{return {error:plain("Unavailable",503)}}
 }
 async function formFields(request,max=12000){
