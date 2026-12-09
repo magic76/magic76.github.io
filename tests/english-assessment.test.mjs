@@ -1,3 +1,6 @@
+import {stripTypeScriptTypes} from "node:module";
+import vm from "node:vm";
+import {ASSESSMENT_FOCUS} from "../web-spa/src/live/englishAssessment.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -298,4 +301,22 @@ test("assessment call reuses the shared speaker volume slider without coupling t
  assert.match(page,/onClick=\{live.toggleMute\}/);
  assert.match(volume,/type="range" min="0" max="100"/);
  assert.match(volume,/onChange=\{e=>onVolume\(Number\(e.target.value\)\)\}/);
+});
+
+test("interview assessment keys are member-specific and only confirmed owners can access them",()=>{
+ const data=new Map(),localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),key:i=>[...data.keys()][i]??null,get length(){return data.size}};
+ const subject=()=>{
+  let memberId="A";
+  const src=name=>stripTypeScriptTypes(readFileSync("web-spa/src/teacher/"+name+".ts","utf8"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:function|const))/g,"");
+  const ctx={localStorage,ASSESSMENT_FOCUS,getAssessmentMemberId:()=>memberId,setMember:id=>{memberId=id}};
+  vm.runInNewContext(src("speakingLevelMemory")+"\n"+src("englishAssessmentResult").replace("const key=()=>","const assessmentKey=()=>").replaceAll("const storageKey=key();","const storageKey=assessmentKey();")+"\nObject.assign(globalThis,{loadEnglishAssessment,saveEnglishAssessment,clearSpeakingLevel,clearAllSpeakingLevels,clearLegacySpeakingLevels});",ctx);
+  return ctx;
+ };
+ const a=subject(),result=level=>({level,grammar:level,vocabulary:level,interaction:level,focus:[],evidenceTurns:3}),legacy="crew_teacher_speaking_level_v1_placement_en_assessment";
+ data.set(legacy,JSON.stringify(result("B2")));assert.equal(a.loadEnglishAssessment(true),null);
+ assert.equal(a.saveEnglishAssessment(result("B1"),true),true);a.setMember(null);a.clearLegacySpeakingLevels();assert.equal(data.has(legacy),false);
+ assert.equal(a.loadEnglishAssessment(true),null);assert.equal(a.saveEnglishAssessment(result("A2"),true),false);
+ const b=subject();b.setMember("B");assert.equal(b.loadEnglishAssessment(true),null);assert.equal(b.saveEnglishAssessment(result("A2"),true),true);
+ b.setMember("A");assert.equal(b.loadEnglishAssessment(true).level,"B1");assert.equal(b.loadEnglishAssessment(false),null);assert.equal(b.saveEnglishAssessment(result("A1"),false),false);
+ b.clearAllSpeakingLevels();assert.equal(b.loadEnglishAssessment(true),null);b.setMember("B");assert.equal(b.loadEnglishAssessment(true).level,"A2");b.clearSpeakingLevel("英文");assert.equal(b.loadEnglishAssessment(true),null);
 });
