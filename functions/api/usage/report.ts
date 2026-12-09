@@ -24,9 +24,14 @@ async function verifyKooloAdmin(request:Request,env:Context["env"]):Promise<bool
  if(!/^[A-Za-z0-9_-]{43}$/.test(token))return false;
  try{
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,"0")).join("");
-  const row=await env.CREW_AUTH_DB.prepare("SELECT v.email AS email FROM crew_auth_sessions s JOIN crew_auth_identities i ON i.user_id=s.user_id AND i.provider='google' JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1")
-   .bind(hash,Math.floor(Date.now()/1000)).first<{email:string}>();
-  return typeof row?.email==="string"&&allow.has(row.email.toLowerCase());
+  const row=await env.CREW_AUTH_DB.prepare("SELECT v.email AS email,EXISTS(SELECT 1 FROM crew_auth_identities j WHERE j.user_id=s.user_id AND j.provider='github') AS linked FROM crew_auth_sessions s JOIN crew_auth_identities i ON i.user_id=s.user_id AND i.provider='google' JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1")
+   .bind(hash,Math.floor(Date.now()/1000)).first<{email:string;linked?:number}>();
+  if(typeof row?.email!=="string"||!allow.has(row.email.toLowerCase()))return false;
+  if(row.linked){
+   const marker=await env.CREW_AUTH_DB.prepare("SELECT provider FROM crew_auth_session_providers WHERE token_hash=?").bind(hash).first<{provider:string}>();
+   return marker?.provider==="google";
+  }
+  return true;
  }catch{return false}
 }
 export async function verifyAccess(request:Request,env:Context["env"]):Promise<boolean>{

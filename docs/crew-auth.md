@@ -39,7 +39,7 @@
 
 ## Operational notes
 - Removing sessions: `DELETE FROM crew_auth_sessions WHERE expires_at < unixepoch();` can be run periodically.
-- Signing in with a new provider creates a new account identity unless the user explicitly links it in a future secure account-linking flow.
+- Signing in with a new provider creates a new account identity unless the user explicitly links it from /account. No automatic email matching.
 - This is not Cloudflare Access for administrators; the private /usage dashboard retains its separate Access policy.
 - The login-only `CREW_AUTH_DB` binding belongs to **Pages**. Member quota mode additionally requires the **same D1 database** bound on `crew-guest-trial` Worker.
 
@@ -49,7 +49,7 @@ Cloudflare Workers/Pages Functions support only `fetch` redirect modes `follow` 
 
 ## Phase 3 — optional signed-in 5-minute guest-trial quota (staged, not enabled)
 
-The phase-3 code allows **3 five-minute** ephemeral tokens **per account per Taipei calendar day (UTC+08:00, resetting at 00:00 Taipei time)**, guarded by a one-use, 90-second HMAC assertion from Pages. It must not be confused with the anonymous trial quota or a provider-wide budget. Google and GitHub identities remain distinct accounts until a verified account-linking feature exists.
+The phase-3 code allows **3 five-minute** ephemeral tokens **per account per Taipei calendar day (UTC+08:00, resetting at 00:00 Taipei time)**, guarded by a one-use, 90-second HMAC assertion from Pages. It must not be confused with the anonymous trial quota or a provider-wide budget. Unlinked Google and GitHub identities remain distinct accounts.
 
 ### Cloudflare preparation (no change to public guest access until explicitly enabled)
 
@@ -65,3 +65,7 @@ The phase-3 code allows **3 five-minute** ephemeral tokens **per account per Tai
 **Rollout:** Both Pages (`server/crew-auth.mjs`) and standalone `crew-guest-trial` Worker (`functions/api/guest/token.js`) must be deployed for the daily limit to match the display. The anonymous one-use fingerprint window and shared Worker limiter are unchanged. If an account remains open across midnight, the client refreshes its allowance automatically.
 
 **Limitations:** Anonymous visitors are intentionally not tied to member accounts, and signed-out users can use the existing anonymous allowance while mandatory sign-in is off. This is staged analytics and **not** full quota enforcement across all browsers/identities. Neither Cloudflare Pages nor the Worker should be described as deployed merely because GitHub Actions CI passed.
+
+## Verified account linking (0100)
+From /account, sign in to the account you want to keep, select the other provider, authorize it and review the displayed provider account name before confirming. The same authenticated session is required throughout; a one-time hashed OAuth state expires in ten minutes. A new identity is attached without creating a new user; an existing distinct account is absorbed atomically. The current user ID remains authoritative. Both provider IDs then sign into that account. Other sessions are revoked. Google-allowlisted admins must still use a Google login; GitHub sessions cannot inherit administrator access. Never merge by matching emails or user names.
+The merge preserves paid order and report IDs, report content, payment events, wallet seconds, credit ledger event values and daily usage; the transferred records change owner only. Active/reserved calls, recent ticket claims, recent pending checkouts, generating reports or conflicting membership/unique data block the merge without partial writes. Older pending payment orders retain their original IDs and can settle to the surviving account. The merge request remains as an audit record. Local browser memory, Gemini keys and local learning history are not uploaded or merged across devices. No unlink or automatic merge; support must inspect conflicts, never bypass guards. Production migration and live OAuth/checkout acceptance are separate from CI.

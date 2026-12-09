@@ -10,8 +10,17 @@ async function administrator(ctx){
  const auth=await authenticatedVoiceOwner(ctx);
  if(auth.error)return auth;
  const allow=new Set((ctx.env.KOOLO_ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean));
- const rows=await auth.db.prepare("SELECT v.email FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=? AND i.provider='google'").bind(auth.userId).all();
- if(!rows.results?.some(r=>typeof r.email==="string"&&allow.has(r.email.toLowerCase())))return {error:reply({error:"FORBIDDEN"},403)};
+ const rows=await auth.db.prepare("SELECT v.email,EXISTS(SELECT 1 FROM crew_auth_identities j WHERE j.user_id=i.user_id AND j.provider='github') AS linked FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=? AND i.provider='google'").bind(auth.userId).all();
+ const allowed=rows.results?.find(r=>typeof r.email==="string"&&allow.has(r.email.toLowerCase()));
+ if(!allowed)return {error:reply({error:"FORBIDDEN"},403)};
+ if(allowed.linked){
+  try{
+   const raw=(ctx.request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("__Host-crew_session="))?.slice("__Host-crew_session=".length)||"";
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),x=>x.toString(16).padStart(2,"0")).join("");
+   const marker=await auth.db.prepare("SELECT provider FROM crew_auth_session_providers WHERE token_hash=?").bind(hash).first();
+   if(marker?.provider!=="google")return {error:reply({error:"FORBIDDEN"},403)};
+  }catch{return {error:reply({error:"FORBIDDEN"},403)}}
+ }
  return auth;
 }
 export async function findVoiceMembers(db,query){

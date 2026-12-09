@@ -41,3 +41,14 @@ test("Koolo admin denies when database migration is missing",async()=>{
  const env={KOOLO_ADMIN_EMAILS:"owner@example.com",CREW_AUTH_DB:{prepare(){throw Error("no such table")}}};
  assert.equal(await verifyAccess(await request(),env),false);
 });
+
+test("linked administrators must sign in through Google, not GitHub",async()=>{
+ for(const provider of ["google","github",null]){
+  const env={KOOLO_ADMIN_EMAILS:"owner@example.com",CREW_AUTH_DB:{prepare(sql){
+   if(sql.includes("crew_auth_verified_emails"))return {bind(){return {async first(){return {email:"owner@example.com",linked:1}}}}};
+   assert.match(sql,/crew_auth_session_providers/);
+   return {bind(){return {async first(){return provider?{provider}:null}}}};
+  }}};
+  assert.equal(await verifyAccess(await request(),env),provider==="google");
+ }
+});

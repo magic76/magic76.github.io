@@ -5,6 +5,7 @@ import{useLocation,useSearchParams}from"react-router-dom";
 import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
+import{AccountLinkPanel}from"./AccountLinkPanel";
 export function AccountPage(){
  const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
@@ -35,7 +36,7 @@ export function AccountPage(){
   finally{setBusy(false)}
  }
  const authError=query.get("auth_error");
- const signInPanel=<section className="panel section crew-account-panel" aria-label={t("auth.title")}>
+ const signInPanel=<><section className="panel section crew-account-panel" aria-label={t("auth.title")}>
    {loading?<p role="status">{t("auth.loading")}</p>:
    state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {state.user.provider==="google"?"Google":"GitHub"}</small></div></div>
     <button className="btn secondary" disabled={busy} type="button" onClick={()=>void signOut()}>{t("auth.signOut")}</button></>:
@@ -46,7 +47,9 @@ export function AccountPage(){
    {authError&&<p role="alert" className="crew-account-error">{t(authError==="cancelled"?"auth.cancelled":"auth.failed")}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
    <p className="crew-account-privacy">{t("auth.localData")}</p>
-  </section>;
+  </section>
+  {state?.user&&<AccountLinkPanel key={state.user.id} available={state.providers}/>}
+ </>;
  const aiPanel=<div className="crew-account-ai"><GeminiConnectionPanel section="key"/></div>;
  return <div className="crew-account-page">
   <section className="hero"><h1>{geminiFirst?t("auth.byokTitle"):t("auth.title")}</h1></section>
