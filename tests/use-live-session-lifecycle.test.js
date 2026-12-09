@@ -522,7 +522,7 @@ const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async()=>"),teacherPage.indexOf(" const sessionActive=")));
 function teacherEndScope(live){
  const results=[],history=[],progress=[],navigation=[];
- const scope={live,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
+ const scope={live,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
   setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:false,fortuneKind:null,
   api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
  return {results,history,progress,navigation,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};

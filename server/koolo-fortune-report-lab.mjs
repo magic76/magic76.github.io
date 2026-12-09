@@ -1,9 +1,9 @@
+import {readSessionToken,isSessionTokenFormat,findValidSession} from "./koolo-session.mjs";
 import {fortuneBackgroundStart,LAB_BOOK28_PROGRESS_VERSIONS} from "./koolo-fortune-background-config.mjs";
 import {reportLabHtml} from "./koolo-fortune-lab-html.mjs";
 import {normalizeLabFacts,validateLabChapters,generateLabChapters,generateLabPart,PARTS,BOOK28_PARTS,BOOK28_VERSION,BOOK28_MODEL,BOOK28_BATCH_SIZE,BOOK28_TIMEOUT_MS,BOOK28_LEASE_MS,normalizeBook28Facts,validateBook28Chapters,book28PagePrompt,normalizePaidModeBookFacts,paidModeParts,validatePaidModeChapters,labPartPrompt} from "./koolo-fortune-lab-core.mjs";
 /** Private acceptance lab. No real checkout or grants. Admin permission is delegated to the existing /usage verifyAccess guard on every request. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
-const SESSION="__Host-crew_session";
 const UUID=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store",
  "X-Koolo-Fortune-Lab-API":"v1",
@@ -22,13 +22,11 @@ async function owner({request,env,verifyAdmin},method){
  if(!ORIGINS.has(origin))return {error:reply({error:"NOT_FOUND"},404)};
  if(request.method!==method)return {error:reply({error:"METHOD_NOT_ALLOWED"},405)};
  if(!env?.CREW_AUTH_DB)return {error:reply({error:"UNAVAILABLE"},503)};
- const token=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim())
-  .find(x=>x.startsWith(SESSION+"="))?.slice(SESSION.length+1)||"";
- if(!/^[A-Za-z0-9_-]{43}$/.test(token))return {error:reply({error:"LOGIN_REQUIRED"},401)};
+ const token=readSessionToken(request);
+ if(!isSessionTokenFormat(token))return {error:reply({error:"LOGIN_REQUIRED"},401)};
  try{
-  const r=await env.CREW_AUTH_DB.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?")
-   .bind(await hash(token),nowSec()).first();
-  if(!r||typeof r.user_id!=="string")return {error:reply({error:"LOGIN_REQUIRED"},401)};
+  const r=await findValidSession(env.CREW_AUTH_DB,token);
+  if(!r)return {error:reply({error:"LOGIN_REQUIRED"},401)};
   // Requires a real Koolo account for per-user report ownership AND the
   // *same* server-side authorization that protects /usage and its report API.
   // Never trust the SPA admin card, a client-supplied flag, or a second allowlist.
@@ -36,7 +34,7 @@ async function owner({request,env,verifyAdmin},method){
   let admin=false;
   try{admin=await verifyAdmin(request,env)===true}catch{/* fail closed */}
   if(!admin)return {error:reply({error:"NOT_FOUND"},404)};
-  return {db:env.CREW_AUTH_DB,userId:r.user_id};
+  return {db:env.CREW_AUTH_DB,userId:r.userId};
  }catch{return {error:reply({error:"UNAVAILABLE"},503)}}
 }
 const PROGRESS_VERSION="bazi-private-lab-progress-v1";

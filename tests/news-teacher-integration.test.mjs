@@ -37,8 +37,8 @@ test("actual teacher mode expressions preserve all ordinary cases and treat news
  assert.match(page,/news\?\.returnHref\|\|grammarContext\?\.returnHref/);
  assert.match(page,/!news&&!grammarContext\)markReviewPracticed/);
  assert.match(page,/news\?\.title\|\|\(grammarContext\?grammarContext\.titleEn:isReview\?consumeReviewFocus/);
- assert.match(page,/learningFeedback:quiet/);
- assert.match(page,/teacherAuxiliary learningFeedback=\{quiet\}/);
+ assert.match(page,/learningFeedback:quiet\|\|personalized/);
+ assert.match(page,/teacherAuxiliary learningFeedback=\{quiet\|\|personalized\}/);
  assert.ok(Buffer.byteLength(page)<26000);
  const newsPage=read("web-spa/src/news/NewsPage.tsx");
  assert.match(newsPage,/to="\/teacher\/live\?news=1"/);

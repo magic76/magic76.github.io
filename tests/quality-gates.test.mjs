@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {category} from '../scripts/lean-baseline.mjs';
 import {groups,plan,isLintSource,additions} from '../scripts/quality-plan.mjs';
 const available=new Set(fs.readdirSync(new URL('.',import.meta.url)));
 test('workflow permissions and notification guards match the release policy',()=>{
@@ -57,7 +58,7 @@ test('scoped checks do not depend on PR naming',()=>{
   for(const [file,required] of [
     ['functions/api/feedback/index.js','crew-feedback-telegram.test.js'],
     ['web-spa/src/analytics/usageExport.ts','crew-usage.test.js'],
-    ['web-spa/src/fortune/FortunePage.tsx','koolo-ecpay-stage.test.mjs'],
+    ['web-spa/src/fortune/FortunePage.tsx','koolo-payment-provider-retirement.test.mjs'],
     ['scripts/video-tts.mjs','video-tts.test.mjs'],
     ['web-spa/public/manifest.json','crew-pwa.test.js'],
     ['social/og/v2/home.jpg','seo-live.test.js'],
@@ -97,8 +98,8 @@ test('paid book changes select both paid book suites alongside backend coverage'
   const p=plan(['server/koolo-paid-book.mjs'],available);
   assert.deepEqual(p.groups,['backend','fortune']);
   for(const file of ['koolo-paid-book.test.mjs','koolo-paid-book-modes.test.mjs']) assert.ok(p.tests.includes('tests/'+file),file);
-  // The backend account-linking addition also applies: 42 + 41 + 1 = 84.
-  assert.equal(p.tests.length,84);
+  // The backend account-linking addition also applies: 43 + 40 = 83 after sandbox suite retirement.
+  assert.equal(p.tests.length,83);
   assert.deepEqual(p.missing,[]);
 });
 
@@ -134,7 +135,7 @@ test('unrelated changes retain their existing selection scope',()=>{
   for(const [file,expectedGroups,count] of [
     ['docs/quality-gates.md',[],0],
     ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],122],
-    // Backend group membership adds exactly one account-linking test (42 -> 43).
+    // Backend coverage retains account linking; the retired sandbox lifecycle suite is removed.
     ['server/koolo-voice-credits.mjs',['backend'],43]
   ]){
     const p=plan([file],available);
@@ -142,4 +143,13 @@ test('unrelated changes retain their existing selection scope',()=>{
     assert.equal(p.tests.length,count,file);
     assert.deepEqual(p.missing,[],file);
   }
+});
+
+test('backend runtime files are lint sources but declarations are not',()=>{
+  for(const file of ['server/crew-auth.mjs','server/koolo-newebpay-orders.mjs','server/koolo-paid-book.mjs']) assert.equal(isLintSource(file),true,file);
+  assert.equal(isLintSource('server/koolo-fortune-lab-html.d.mts'),false);
+});
+test('backend runtime files count as production source but declarations do not',()=>{
+  for(const file of ['server/crew-auth.mjs','server/koolo-newebpay-orders.mjs','server/koolo-paid-book.mjs']) assert.equal(category(file),'production-source',file);
+  for(const file of ['server/koolo-fortune-lab-html.d.mts','server/example.d.cts','web-spa/src/example.d.ts']) assert.equal(category(file),'other-review',file);
 });

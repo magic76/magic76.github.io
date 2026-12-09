@@ -68,7 +68,7 @@ export function clearLegacySpeakingLevels(){
 }
 export function clearSpeakingLevel(language:string){
  const speaking=key(language),placement=coursePlacementStorageKey(language);
- if(speaking&&placement){localStorage.removeItem(speaking);localStorage.removeItem(placement);localStorage.removeItem(placement+"_assessment")}
+ if(speaking&&placement){localStorage.removeItem(speaking);localStorage.removeItem(placement);localStorage.removeItem(placement+"_assessment");localStorage.removeItem(placement+"_plan")}
  clearLegacySpeakingLevels();
 }
 export function clearAllSpeakingLevels(){

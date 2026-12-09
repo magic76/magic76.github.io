@@ -1,3 +1,4 @@
+import {readSessionToken,isSessionTokenFormat,findValidSession} from "./koolo-session.mjs";
 import {fortuneBackgroundStart,FORTUNE_RECHECK_SEC} from "./koolo-fortune-background-config.mjs";
 import {
  advancePaidBook,queuePaidBook,PAID_BOOK_VERSION,TAROT_BOOK_VERSION,VEDIC_BOOK_VERSION,paidBookProgress,
@@ -10,29 +11,22 @@ import {writePaidEvent} from "./koolo-fortune-paid-analytics.mjs";
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com","https://fortune.koolo.app"]);
 const BOOK_MUTATION_ORIGINS=new Set(["https://koolo.app","https://fortune.koolo.app"]);
 const sameBookOrigin=request=>{const origin=new URL(request.url).origin;return BOOK_MUTATION_ORIGINS.has(origin)&&request.headers.get("Origin")===origin};
-const SESSION="__Host-crew_session";
 function safeOrderNo(id){try{return productOrderNo(id)}catch{return ""}}
 const VERSION_MODE={[PAID_BOOK_VERSION]:"bazi",[TAROT_BOOK_VERSION]:"tarot",[VEDIC_BOOK_VERSION]:"vedic"};
 const response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{
  "Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store",
  "Pragma":"no-cache","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Vary":"Cookie"
 }});
-const hash=async token=>{
- const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
- return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
-};
 export async function fortuneReportOwner({request,env}){
  let origin;try{origin=new URL(request.url).origin}catch{return {error:response({error:"NOT_FOUND"},404)}}
  if(!ORIGINS.has(origin))return {error:response({error:"NOT_FOUND"},404)};
  if(!env?.CREW_AUTH_DB)return {error:response({error:"REPORTS_UNAVAILABLE"},503)};
- const prefix=SESSION+"=";
- const token=(request.headers.get("Cookie")||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(prefix))?.slice(prefix.length)||"";
- if(!/^[A-Za-z0-9_-]{43}$/.test(token))return {error:response({error:"LOGIN_REQUIRED"},401)};
+ const token=readSessionToken(request);
+ if(!isSessionTokenFormat(token))return {error:response({error:"LOGIN_REQUIRED"},401)};
  try{
-  const user=await env.CREW_AUTH_DB.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?")
-   .bind(await hash(token),Math.floor(Date.now()/1000)).first();
-  if(typeof user?.user_id!=="string")return {error:response({error:"LOGIN_REQUIRED"},401)};
-  return {db:env.CREW_AUTH_DB,userId:user.user_id};
+  const session=await findValidSession(env.CREW_AUTH_DB,token);
+  if(!session)return {error:response({error:"LOGIN_REQUIRED"},401)};
+  return {db:env.CREW_AUTH_DB,userId:session.userId};
  }catch{return {error:response({error:"REPORTS_UNAVAILABLE"},503)}}
 }
 /** A completed report must be an immutable structured snapshot of plain text. */

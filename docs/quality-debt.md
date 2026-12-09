@@ -37,3 +37,26 @@ Batch 2 exact-base CI (PR #1071, run 46218137568): 1,942 → 1,945 tests, 94 →
 - Memoize ref-only Live guest-connect/failure callbacks and their role accessor so start's explicit dependencies stay stable across rerenders. Existing session guards and telemetry stay intact. Exercise React-style callback identity in the lifecycle harness.
 - Fix memo dependencies in the Desktop transcript, Usage chart and Briefing list, preserve the Free Quota load callback, and capture the menu's opening trigger for focus restoration on cleanup (only if still connected).
 - Audit targeted Hooks diagnostics and run strict Live lifecycle, menu and desktop regression suites. Retain the full exact-base comparison and previous strict repaired suites. Remaining Hooks warnings/errors are not mass-autofixed.
+
+## Backend inventory scope baseline (2026-12-09, issue #1557 item 10)
+
+Exact base `6e4e5064e7359f2b851a809a791ac745868b0b7a`. The handoff audit measured the old scope and separately linted all 32 unchanged `server/*.mjs` files (370,407 bytes, 4,319 nonblank lines). The new scope includes these runtime files in lint and production-source; declaration files (`.d.ts`, `.d.mts`, `.d.cts`) are excluded from production-source and remain in their applicable non-production category (the server declaration remains `other-review`).
+
+| Metric | Base (measured in handoff) | New scope (projected; exact-head verification pending) |
+| --- | ---: | ---: |
+| Lint files | 1,263 | 1,295 |
+| Errors | 185 | 188 |
+| Warnings | 1 | 1 |
+| Unused candidates | 68 | 70 |
+| Production-source files | 919 | 951* |
+| Production-source bytes | 5,743,202 | 6,113,609* |
+| Production-source nonblank lines | 77,017 | 81,336* |
+| Other-review files | 370 | 338* |
+
+*Server-only delta; any previously counted declarations outside `server/` also move out of production-source, so final exact-head totals may differ. The server declaration (87 bytes) is not included in the delta. No runtime code was changed. The expected three additional findings are pre-existing, newly visible debt, not new code diagnostics:
+
+- `server/koolo-metered-relay.mjs:186` — `no-undef`: `WebSocketPair` is a Cloudflare Workers runtime global.
+- `server/koolo-newebpay-orders.mjs:4` — `no-unused-vars`: unused import `PAID_BOOK_SKU`.
+- `server/koolo-newebpay-orders.mjs:4` — `no-unused-vars`: unused import `PAID_BOOK_SKUS`.
+
+Do not fix or suppress these findings in this scope change. Incremental lint still compares diagnostic identities and blocks additions; the static inventory is report-only. The dependency graph remains limited to `web-spa/src/` (658 files at base). JSON reports under `artifacts/quality-debt/` are generated, not tracked; record exact-head measurements in the acceptance results and PR description. The projected baseline above is not a claim of a fresh full-repository audit.

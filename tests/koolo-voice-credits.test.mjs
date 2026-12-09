@@ -35,19 +35,24 @@ const ctx=(options={},req=request())=>({request:req,env:{CREW_AUTH_DB:db(options
 const getJson=async x=>x.json();
 
 test("wallet rejects invalid host, logged-out, expired and malformed sessions",async()=>{
- assert.equal((await voiceCreditStatus(ctx({},request({host:"https://evil.example"})))).status,404);
- assert.equal((await voiceCreditStatus(ctx({},request({cookie:""})))).status,401);
- assert.equal((await voiceCreditStatus(ctx({},request({cookie:"short"})))).status,401);
- assert.equal((await voiceCreditStatus(ctx({sessionUser:null}))).status,401);
- assert.equal((await voiceCreditStatus(ctx({},request({method:"POST"})))).status,405);
+ {const res=await voiceCreditStatus(ctx({},request({host:"https://evil.example"})));assert.equal(res.status,404);assert.equal(await res.text(),'{"error":"NOT_FOUND"}');}
+ {const res=await voiceCreditStatus(ctx({},request({cookie:""})));assert.equal(res.status,401);assert.equal(await res.text(),'{"error":"LOGIN_REQUIRED"}');}
+ {const res=await voiceCreditStatus(ctx({},request({cookie:"short"})));assert.equal(res.status,401);assert.equal(await res.text(),'{"error":"LOGIN_REQUIRED"}');}
+ {const res=await voiceCreditStatus(ctx({sessionUser:null}));assert.equal(res.status,401);assert.equal(await res.text(),'{"error":"LOGIN_REQUIRED"}');}
+ {const res=await voiceCreditStatus(ctx({},request({method:"POST"})));assert.equal(res.status,405);assert.equal(await res.text(),'{"error":"METHOD_NOT_ALLOWED"}');}
+});
+test("wallet rejects the fortune subdomain",async()=>{
+ const res=await voiceCreditStatus(ctx({},request({host:"https://fortune.koolo.app"})));
+ assert.equal(res.status,404);assert.equal(await res.text(),'{"error":"NOT_FOUND"}');
 });
 test("wallet fails closed on missing bindings or missing schema",async()=>{
- assert.equal((await voiceCreditStatus({request:request(),env:{}})).status,503);
- assert.equal((await voiceCreditStatus(ctx({fail:true}))).status,503);
+ {const res=await voiceCreditStatus({request:request(),env:{}});assert.equal(res.status,503);assert.equal(await res.text(),'{"error":"WALLET_UNAVAILABLE"}');}
+ {const res=await voiceCreditStatus(ctx({fail:true}));assert.equal(res.status,503);assert.equal(await res.text(),'{"error":"WALLET_UNAVAILABLE"}');}
 });
 test("authenticated wallet shows server-owned seconds and no private payment references",async()=>{
  const res=await voiceCreditStatus(ctx());
  assert.equal(res.status,200);
+ assert.equal(await res.clone().text(),'{"unit":"seconds","availableSeconds":3725,"reservedSeconds":120,"totalSeconds":3845,"topupsEnabled":false,"paidVoiceEnabled":false,"history":[{"id":"ledger-1","type":"topup","deltaAvailableSeconds":3900,"deltaReservedSeconds":0,"createdAt":1770000000}]}');
  assert.match(res.headers.get("cache-control"),/no-store/);
  const payload=await getJson(res);
  assert.deepEqual({available:payload.availableSeconds,reserved:payload.reservedSeconds,total:payload.totalSeconds},
