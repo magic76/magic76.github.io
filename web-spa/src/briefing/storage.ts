@@ -1,4 +1,5 @@
 import type {BriefingItem, LocalReview, ReviewMap, ReviewStatus} from "./types";
+import {isDate} from "./data";
 const KEY="crew_briefing_review_v1";
 export function readReviews():ReviewMap {
  try {const value=JSON.parse(localStorage.getItem(KEY)||"{}");return value && typeof value==="object"&&!Array.isArray(value)?value:{};}catch{return {}}
@@ -18,6 +19,7 @@ export function importReviews(json:string):number {
   if(!/^[a-zA-Z0-9_-]{3,100}$/.test(id)||!v||typeof v!=="object"||count>5000)continue;
   const item=v as LocalReview;
   const safe:LocalReview={
+   ...(isDate(item.date)?{date:item.date}:{}),
    saved:item.saved===true,status:allowed.has(item.status||"")?item.status:"unread",
    notes:typeof item.notes==="string"?item.notes.slice(0,5000):"",
    draft:typeof item.draft==="string"?item.draft.slice(0,10000):"",
