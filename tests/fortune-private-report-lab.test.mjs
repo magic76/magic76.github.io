@@ -127,7 +127,8 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
  assert.match(html,/id="generateExtended" disabled>AI 製作 28 頁專屬命書（不付款）/);
  assert.match(html,/塔羅的生命靈數、牌卡與人生週期；印度星盤的九曜、十二宮位與主運、次運/);
  assert.match(html,/不傳姓名、生日、出生時間、地址或 Gemini Key/);
- assert.match(html,/每天最多 3 份完成／製作中的命書/);
+ assert.doesNotMatch(html,/每天最多 3 份完成／製作中的命書/);
+ assert.match(html,/同一份未完成請求可恢復/);
  assert.match(browserJs,/var path="\/api\/fortune\/report-lab",pagePath=location.pathname/);
  assert.match(browserJs,/window\.history\.replaceState\(null,"",pagePath/);
  assert.match(browserJs,/selectCharts\(\);/);
@@ -316,7 +317,7 @@ test("failed requestId is atomically reclaimed without creating a second row",as
  assert.equal(calls,1);
  assert.equal(database.queries.filter(q=>q.includes("INSERT INTO koolo_fortune_lab_reports")).length,1);
  assert.equal(database.queries.filter(q=>q.includes("SET status='generating'")).length,1);
- assert.match(database.queries.join("\n"),/status='failed' AND/);
+ assert.match(database.queries.join("\n"),/WHERE user_id=\? AND request_id=\? AND status='failed'/);
 });
 
 test("lost retry race returns another caller's generating state without duplicate Gemini work",async()=>{
@@ -385,7 +386,7 @@ test("mobile PWA retry reuses the same request ID after a lost 502, without resu
  assert.match(elements.get("message").textContent,/製作未完成/);
 });
 
-test("first-party generation failures are marked as JSON and failed jobs do not consume daily quota",async()=>{
+test("first-party generation failures are marked as JSON and saved as failed",async()=>{
  const dbInstance=db();
  const res=await post({request:request("",{method:"POST",body:{requestId:UUID,facts}}),
   env:env(dbInstance,{FORTUNE_LAB_TEST_FETCH:async()=>new Response("unavailable",{status:502})})});
@@ -393,7 +394,7 @@ test("first-party generation failures are marked as JSON and failed jobs do not 
  assert.equal(res.headers.get("X-Koolo-Fortune-Lab-API"),"v1");
  assert.equal((await res.json()).error,"GEMINI_UPSTREAM_502");
  assert.ok(dbInstance.queries.some(q=>q.includes("status='failed'")&&q.includes("created_at<?")));
- assert.ok(dbInstance.queries.some(q=>q.includes("status IN ('generating','ready')")));
+ assert.ok(dbInstance.queries.every(q=>!q.includes("SELECT COUNT(1)")));
  assert.ok(dbInstance.queries.some(q=>q.includes("SET status='failed'")));
 });
 
@@ -474,13 +475,14 @@ test("generated narrative is validated, distinct and evidence grounded",()=>{
  assert.equal(validateLabChapters(bad,f),null);
 });
 
-test("only authorized owner can generate; Origin/JSON/content/limit guard run before Gemini",async()=>{
+test("only authorized owner can generate; Origin/JSON/content guards run before Gemini and a missing insert fails closed",async()=>{
  const d=db();
  assert.equal((await post({request:request("",{method:"POST",body:{requestId:UUID,facts},requestOrigin:"https://evil.example"}),env:env(d)})).status,403);
  assert.equal((await post({request:request("",{method:"POST",body:{requestId:UUID,facts}}),env:env(d,{KOOLO_FORTUNE_LAB_GEMINI_KEY:""})})).status,503);
  assert.equal((await post({request:request("",{method:"POST",body:{requestId:UUID,facts:{...facts,dayMaster:"甲"}}}),env:env(d)})).status,400);
- const limited=await post({request:request("",{method:"POST",body:{requestId:UUID,facts}}),env:env(db({insertChanges:0}))});
- assert.equal(limited.status,429);
+ const unavailable=await post({request:request("",{method:"POST",body:{requestId:UUID,facts}}),env:env(db({insertChanges:0}))});
+ assert.equal(unavailable.status,503);
+ assert.equal((await unavailable.json()).error,"UNAVAILABLE");
 });
 
 test("authorized generation saves a complete private snapshot and never mutates paid orders",async()=>{
