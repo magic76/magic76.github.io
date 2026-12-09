@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -18,7 +18,7 @@ test("assessment verifies three independent learner turns and does not store quo
  assert.equal(validateAssessmentProposal({...proposal,level:"C2"}),null);
  assert.equal(validateAssessmentProposal({...proposal,focus:["invented"]}),null);
 });
-test("five minute wall clock and closing phases",()=>{assert.equal(ASSESSMENT_SECONDS,300);assert.equal(assessmentSecondsLeft(300000,0),300);assert.equal(assessmentSecondsLeft(300000,299999),1);assert.equal(assessmentSecondsLeft(300000,300000),0);assert.equal(assessmentSecondsLeft(300000,999999),0);assert.equal(assessmentClosingAction(31,false,false),null);assert.equal(assessmentClosingAction(30,false,false),"wrap");assert.equal(assessmentClosingAction(20,true,false),null);assert.equal(assessmentClosingAction(15,true,false),"final");assert.equal(assessmentClosingAction(10,false,false),"final");assert.equal(assessmentClosingAction(10,true,true),null);assert.equal(assessmentClosingAction(0,false,false),null)});
+test("five minute wall clock and closing phases",()=>{assert.equal(ASSESSMENT_SECONDS,300);assert.equal(assessmentSecondsLeft(300000,0),300);assert.equal(assessmentSecondsLeft(300000,299999),1);assert.equal(assessmentSecondsLeft(300000,300000),0);assert.equal(assessmentSecondsLeft(300000,999999),0);assert.equal(assessmentFinalRequestDue(31,0,0,0,false),false);assert.equal(assessmentFinalRequestDue(30,0,0,0,false),false);assert.equal(assessmentFinalRequestDue(20,0,0,0,false),false);assert.equal(assessmentFinalRequestDue(15,0,0,0,false),true);assert.equal(assessmentFinalRequestDue(10,0,0,0,false),true);assert.equal(assessmentFinalRequestDue(10,0,0,1,true),false);assert.equal(assessmentFinalRequestDue(0,0,0,0,false),false)});
 test("dedicated page does not mount teaching helpers or use global language switches",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
  assert.match(page,/teacherVisual:\{mode:"assessment"/);
@@ -94,7 +94,7 @@ test("same Live session receives real completed learner quote anchors, never tea
  const anchors=assessmentQuoteOptions([...turns,{input:"This answer was not completed",output:""},{input:"我不知道",output:"Try again"}]);
  assert.deepEqual(anchors,turns.map(t=>t.input));
  assert.equal(verifiedAssessment([{...proposal,quotes:anchors}],turns).level,"B1");
- assert.match(assessmentLiveInstruction("checkpoint",turns),/continue the interview naturally/);
+ assert.match(assessmentLiveInstruction("final",turns),/not learner speech/);
  const final=assessmentLiveInstruction("final",turns);
  assert.match(final,/record_english_assessment NOW/);
  assert.match(final,/before speaking any closing sentence/);
@@ -118,9 +118,12 @@ test("final tool request is mandatory, bounded, and retries only before the hard
 test("native assessment requests and repair use the same Live tool and never start a second model session",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
  const summary=readFileSync("web-spa/src/teacher/EnglishAssessmentSummary.tsx","utf8");
- assert.match(page,/current.sendControl\(assessmentLiveInstruction\("checkpoint",lastTurns.current\)\)/);
+ assert.doesNotMatch(page,/sendControl\(assessmentLiveInstruction\("checkpoint"|sendControl\("\[ASSESSMENT WRAP-UP\]/);
+ assert.match(page,/During the normal reply to the third independent learner answer/);
+ assert.match(page,/if\(left<=30\)setClosing\(true\)/);
+ assert.match(page,/if\(finalSent.current\)\{finalVerified.current=true/);
  assert.match(page,/current.sendControl\(assessmentLiveInstruction\("final",lastTurns.current\)\)/);
- assert.match(page,/if\(finalSent.current\)finalVerified.current=true/);
+
  assert.match(page,/error:"unverified-evidence"/);
  assert.match(page,/if\(left!==0\)return/);
  assert.match(page,/reason=result\?undefined:hasAssessmentEvidence\(turns\)\?"unverified":"insufficient"/);
@@ -187,6 +190,19 @@ test("learning plan banner stays a two-column link without an orphan arrow",()=>
  assert.doesNotMatch(body,/aria-hidden|crew-section-arrow|›/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry\{[^}]*grid-template-columns:36px minmax\(0,1fr\);grid-template-rows:auto;align-items:center;min-height:64px;padding:8px 10px;gap:8px/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry>\.crew-section-card-copy\{[^}]*overflow-wrap:anywhere/);
+});
+
+test("assessment does not inject an extra spoken turn at checkpoints, wrap-up or guest segment expiry",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
+ const tick=page.slice(page.indexOf("const tick=()=>"),page.indexOf("const leave=()=>"));
+ assert.equal((tick.match(/\.sendControl\(/g)||[]).length,1);
+ assert.match(tick,/!busy&&!current.openingProtected/);
+ assert.match(tick,/assessmentFinalRequestDue\(left,now,finalSentAt.current,finalAttempts.current,finalVerified.current\)/);
+ assert.match(page,/Never ask a second question/);
+ assert.match(page,/if you already asked a question, wait silently/);
+ assert.match(live,/left<=10[^\n]*configRef.current.promptMode!=="english-assessment"/);
+ const final=assessmentLiveInstruction("final",turns);
+ assert.match(final,/at most one brief English goodbye/);assert.match(final,/do not ask a question/);
 });
 
 test("assessment preparation shares initial account, configuration and paid status without issuing credentials",()=>{
