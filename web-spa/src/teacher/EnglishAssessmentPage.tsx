@@ -15,13 +15,13 @@ import {loadCoursePlacement,placementSummary} from "./coursePlacement";
 import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
 import {saveEnglishAssessment,type EnglishAssessmentResult} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
+import {selectAssessmentTopics,readAssessmentTopicHistory,rememberAssessmentTopics,assessmentTopicPrompts} from "./englishAssessmentTopics.mjs";
 import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish} from "../live/englishAssessment.mjs";
 import {FriendCallBubbleList} from "../friends/FriendCallBubbleList";
 import "../friends/friendCall.css";
 import "./teacherCall.css";
 import "./englishAssessment.css";
 const POLICY="You are an English speaking interviewer, not a tutor, during a four-minute interview with up to one additional minute for finalization. Never end before the final application instruction just because you have an estimate. The application controls the clock. Follow the timed closing instructions, never speak over a learner, and do not introduce a new question after the final-question signal. Speak ONLY English. Ask exactly one concise open question per actual learner answer, then wait silently for the learner to speak. Never ask a second question, repeat a question, fill a pause, or treat application control messages or tool acknowledgments as learner speech. After the initial greeting, no new spoken interview question is allowed without a new actual learner answer. Ask questions with no translations, corrections, model answers, answer choices, hints or praise about level. Start with an everyday question suited to the quiz clues if available; explore past experiences, future plans, reasons and viewpoints, adapting to actual independent responses. If the learner struggles, simplify in English without supplying an answer. During the four-minute interview, converse naturally without calling any assessment tool. Only after the explicit [APPLICATION ASSESSMENT FINAL] instruction may you call the assessment tool. If an unexpected early tool acknowledgment arrives, do not retry; if you already asked a question, wait silently. The final application instruction requires a tool call before any closing sentence. Use only exact evidence from completed learner answers; after a rejected final tool call, repair the result silently. Never speak during finalization. The app hangs up on acceptance. The tool complete flag never controls call timing. Never speak the assessment or teach during the interview. Never count your own words, copied answers, noise or other languages. Quiz clues are tentative recognition evidence, not speaking ability. Progress from familiar daily topics to past and future narration, reasons, then comparison and justified viewpoints if the learner demonstrates readiness. Do not award B1 without connected independent explanations or B2 without sustained comparison and flexible language. Keep questions short and never reward mere confidence. Evaluate pronunciation and fluency from actual learner audio only; never from text. Use unassessed for any dimension without sufficient evidence. No certified level or acoustic measurement claims.";
-const OPENING="Begin the English assessment now. Give one brief English introduction and ask one open everyday question, then wait silently until the learner answers. Never supply a sample answer.";
 type Proposal=NonNullable<ReturnType<typeof validateAssessmentProposal>>;
 export default function EnglishAssessmentPage(){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
@@ -58,13 +58,22 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean;reason?:"insufficient"|"unverified";evidence?:{turns:number;words:number}}|null>(null);
  const proposals=useRef<Proposal[]>([]),deadline=useRef(0),finished=useRef(false),stopping=useRef(false),epoch=useRef(0);
  const lastTurns=useRef<LiveTurn[]>([]);
+ const accountId=String(account.user?.id??"");
+ const [topicPlan]=useState(()=>{
+  try{
+   const epoch=getPersonalMemoryEpoch(),enabled=personalMemoryEnabled();
+   return {epoch,topics:selectAssessmentTopics(enabled?readAssessmentTopicHistory(localStorage,accountId,epoch):[])};
+  }catch{return {epoch:-1,topics:selectAssessmentTopics()}}
+ });
+ const topicPrompts=assessmentTopicPrompts(topicPlan.topics);
+ const topicHistoryRecorded=useRef(false);
  const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled());return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
  const live=useLiveSession({
   pageKey:"teacher",title:t("title"),sessionKind:"teacher",promptRoleId:profileId,promptMode:"english-assessment",
   recoveryCaptionScope:"english-assessment:"+profileId,language:"英文",nativeLanguage:"en",
-  system:POLICY+"\n"+placement+voiceIdentityPrompt("teacher",profileId,"英文")+"\n"+POLICY,
-  languageDirective:POLICY,openingPrompt:OPENING,voice:normalizeLiveVoice(voice),protectOpening:true,
+  system:POLICY+"\n"+placement+voiceIdentityPrompt("teacher",profileId,"英文")+"\n"+topicPrompts.policy,
+  languageDirective:POLICY+"\n"+topicPrompts.policy,openingPrompt:topicPrompts.opening,voice:normalizeLiveVoice(voice),protectOpening:true,
   persistHistory:false,teacherReport:false,trackSpeakingLevel:false,learningFeedback:false,
   teacherVisual:{mode:"assessment",policy:"",fallbackPolicy:""},
   tools:[{functionDeclarations:[ASSESSMENT_TOOL]}],
@@ -101,6 +110,14 @@ function MemberEnglishAssessment({account,prepared,byok}:{account:AccountSession
  const finishRef=useRef(finish);finishRef.current=finish;
  const ready=live.state==="listening"||live.state==="speaking";
  const liveRef=useRef(live);liveRef.current=live;
+ useEffect(()=>{
+  if(!ready||topicHistoryRecorded.current)return;
+  topicHistoryRecorded.current=true;
+  try{
+   if(personalMemoryEnabled()&&getPersonalMemoryEpoch()===topicPlan.epoch)
+    rememberAssessmentTopics(localStorage,accountId,topicPlan.epoch,topicPlan.topics);
+  }catch{/* Topic history is optional. */}
+ },[ready,accountId,topicPlan]);
  useEffect(()=>{
   if(ready&&!deadline.current)deadline.current=performance.now()+ASSESSMENT_SECONDS*1000;
   if(!deadline.current||outcome)return;
