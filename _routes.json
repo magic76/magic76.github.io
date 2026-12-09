@@ -6,7 +6,6 @@
     "/api/auth/*",
     "/api/membership/*",
     "/api/fortune/*",
-    "/fortune/report-lab",
     "/admin/payment-test",
     "/api/voice/*",
     "/api/books",

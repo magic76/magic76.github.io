@@ -27,12 +27,22 @@ test("Pages Functions only run on allowlisted APIs, protected admin and Fortune 
  const guides=["2027-bazi-luck","2027-personal-year","2027-goat-zodiac"];
  const prefix=locale=>locale?"/"+locale:"";
  assert.deepEqual(routes.include,[
-  "/api/usage/*","/api/feedback","/api/auth/*","/api/membership/*","/api/fortune/*","/fortune/report-lab","/admin/payment-test","/api/voice/*","/api/books","/api/ops/pages-deployment",
+  "/api/usage/*","/api/feedback","/api/auth/*","/api/membership/*","/api/fortune/*","/admin/payment-test","/api/voice/*","/api/books","/api/ops/pages-deployment",
   ...locales.flatMap(locale=>[prefix(locale)+"/fortune",prefix(locale)+"/fortune/*"]),
   "/",...locales.slice(1).flatMap(locale=>[prefix(locale),prefix(locale)+"/"]),
   ...["","en"].flatMap(locale=>guides.flatMap(slug=>[prefix(locale)+"/guides/"+slug,prefix(locale)+"/guides/"+slug+"/"])),
   "/robots.txt","/sitemap.xml"
  ]);
+ // Cloudflare Pages rejects overlapping rules in the same list (error 8000057).
+ // Include/exclude intersections are intentional: exclusions take precedence.
+ for(const rules of [routes.include,routes.exclude]){
+  assert.equal(new Set(rules).size,rules.length,"duplicate Pages route");
+  for(const wildcard of rules.filter(rule=>rule.endsWith("*"))){
+   for(const other of rules){
+    if(other!==wildcard)assert.ok(!other.startsWith(wildcard.slice(0,-1)),`${other} overlaps ${wildcard}`);
+   }
+  }
+ }
  // Guest APIs stay outside Pages Functions; static Fortune assets bypass middleware.
  assert.deepEqual(routes.exclude,["/api/guest/*","/fortune/modes/*","/fortune/identity/*","/fortune/migration.mjs"]);
  assert.ok(!routes.include.includes("/api/fortune/site-status"),"site status is covered by /api/fortune/*");

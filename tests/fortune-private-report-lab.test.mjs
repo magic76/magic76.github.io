@@ -104,7 +104,10 @@ test("owner-only acceptance HTML has 10 pages, is hidden from normal app navigat
  assert.doesNotMatch(guard,/KOOLO_FORTUNE_LAB_USER_IDS/);
  assert.match(guard,/await verifyAdmin\(request,env\)===true/);
  const pagesRoutes=JSON.parse(readFileSync("_routes.json","utf8"));
- assert.ok(pagesRoutes.include.includes("/fortune/report-lab"));
+ const labPath="/fortune/report-lab";
+ const matches=rule=>rule.endsWith("*")?labPath.startsWith(rule.slice(0,-1)):rule===labPath;
+ assert.equal(pagesRoutes.include.filter(matches).length,1,"private report lab has exactly one covering route");
+ assert.ok(!pagesRoutes.exclude.some(matches),"private report lab must reach its protected Function");
  const browserJs=readFortuneLabSource();
  assert.match(html,/<script type="module" src="\/assets\/js\/fortune-report-lab\.js\?v=20261206-ui"><\/script>/);
  for(const name of ["fortune-report-lab-reader.js","fortune-report-lab-bazi-samples.js","fortune-report-lab-tarot-sample.js","fortune-report-lab-vedic-sample.js","fortune-book-visuals.js"]){
