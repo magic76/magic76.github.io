@@ -1,3 +1,4 @@
+import {ASSESSMENT_TOOL_NAME} from "./englishAssessment.mjs";
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
 import {useTeacherStore} from "../store/teacherStore";
@@ -284,9 +285,9 @@ export function useLiveSession(config:Config){
   };
   const feedbackAllowed=Boolean(memoryConfig.learningFeedback&&(!grant||grant.learningFeedback===true));
    const visualMode=memoryConfig.teacherVisual?.mode;
-   const guestVisualNames=visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:visualMode==="reading"?["render_reply","focus_teaching_board","show_reading_passage"]:["render_reply","focus_teaching_board"];
+   const guestVisualNames=visualMode==="assessment"?[ASSESSMENT_TOOL_NAME]:visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:visualMode==="reading"?["render_reply","focus_teaching_board","show_reading_passage"]:["render_reply","focus_teaching_board"];
    const guestVisualTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>guestVisualNames.includes(String(tool.name))):[])??[];
-   const guestVisualAllowed=Boolean(grant&&(memoryConfig.pageKey==="teacher"&&visualMode!=="reading"||memoryConfig.pageKey==="teacher_pronunciation"&&visualMode==="reading")&&visualMode&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
+   const guestVisualAllowed=Boolean(grant&&(memoryConfig.pageKey==="teacher"&&visualMode!=="reading"||memoryConfig.pageKey==="teacher_pronunciation"&&visualMode==="reading")&&visualMode&&(visualMode!=="assessment"||memoryConfig.promptMode==="english-assessment")&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
    const guestTools=[...(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:[]),...(guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:[])];
     const baseTools=grant?(guestTools.length?guestTools:undefined):memoryConfig.tools?.filter(group=>"functionDeclarations" in group);
    const visualPolicy=memoryConfig.teacherVisual?(!grant||guestVisualAllowed?memoryConfig.teacherVisual.policy:memoryConfig.teacherVisual.fallbackPolicy):"";
@@ -468,7 +469,7 @@ export function useLiveSession(config:Config){
         return callScope.onToolCall?.(call)||{ok:false,error:"not-handled"};
        }
        if(!grant)return configRef.current.onToolCall?.(call)||{ok:false,error:"not-handled"};
-       return guestVisualAllowed&&guestVisualNames.includes(call.name)?memoryConfig.onToolCall?.(call)||{ok:false,error:"not-handled"}:{ok:false,error:"guest-tools-disabled"};
+       return guestVisualAllowed&&guestVisualNames.includes(call.name)&&(visualMode!=="assessment"||sameCallScope())?memoryConfig.onToolCall?.(call)||{ok:false,error:"not-handled"}:{ok:false,error:"guest-tools-disabled"};
       },
      onToolsUnavailable:()=>{if(isActive())configRef.current.onToolsUnavailable?.()},
      onReadingDebug:memoryConfig.pageKey==="teacher_pronunciation"&&memoryConfig.onReadingDebug?event=>{if(isActive())memoryConfig.onReadingDebug?.(event)}:undefined,

@@ -24,7 +24,7 @@ import{voiceIdentityPrompt,normalizeLiveVoice}from"../live/voiceIdentity";
 import{hasMeaningfulLearnerSpeech,rememberTeacherConversation}from"./studentMemory";
 import{recordCompletedTutorSession}from"./teacherPracticeHistory";
 import{consumeReviewFocus,markReviewPracticed}from"./learningReview";
-import{useEffect,useMemo,useRef,useState}from"react";import{Link,useNavigate,useSearchParams}from"react-router-dom";
+import{lazy,Suspense,useEffect,useMemo,useRef,useState}from"react";import{Link,useNavigate,useSearchParams}from"react-router-dom";
 import{LiveControls}from"../live/LiveControls";import{GuestLiveStarter}from"../live/GuestLiveStarter";import{GuestTrialFinish}from"../live/GuestTrialExperience";
 import{PinyinHint}from"./PinyinHint";
 import{DesktopLivePanel}from"../components/DesktopLivePanel";import{useLiveSession}from"../live/useLiveSession";
@@ -46,7 +46,9 @@ import{nativeLanguageName}from"./teacherLocale";
 import{friendSpokenLanguage}from"../friends/friendLanguage";
 import{useTranslation}from"react-i18next";import"./boardEntry.css";import{teacherLanguageReminder,unexpectedTeacherKorean}from"./teacherLanguage";import{TeacherAvatar}from"./TeacherAvatar";import{TeacherProfilePicker}from"./TeacherProfilePicker";
 import{teacherProfileDisplay}from"./teacherProfileLocale";
-export function TeacherLivePage(){const materials=useTeacherCallMaterials();return <TopicCourseGate lesson={materials.course}><TeacherNativeCourseGate lesson={materials.course}>{hint=><TeacherLiveSession {...materials} nativeHint={hint}/>}</TeacherNativeCourseGate></TopicCourseGate>}
+const EnglishAssessmentPage=lazy(()=>import("./EnglishAssessmentPage"));
+export function TeacherLivePage(){const [params]=useSearchParams();return params.get("intent")==="assessment"?<Suspense fallback={<p role="status">Loading assessment…</p>}><EnglishAssessmentPage/></Suspense>:<RegularTeacherLivePage/>}
+function RegularTeacherLivePage(){const materials=useTeacherCallMaterials();return <TopicCourseGate lesson={materials.course}><TeacherNativeCourseGate lesson={materials.course}>{hint=><TeacherLiveSession {...materials} nativeHint={hint}/>}</TeacherNativeCourseGate></TopicCourseGate>}
 function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,nativeHint}:TeacherCallMaterials&{nativeHint:string}){
  const [guestAuxiliaryToken,setGuestAuxiliaryToken]=useState<string>(),[guestStarted,setGuestStarted]=useState(false),[guestVisualGranted,setGuestVisualGranted]=useState(false);
  const {t,i18n:locale}=useTranslation(["lesson","teacher"]);const english=locale.language==="en",zh=locale.language==="zh-TW";

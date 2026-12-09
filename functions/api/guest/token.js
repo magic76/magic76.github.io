@@ -1,4 +1,5 @@
 import {appendLearningFeedbackTool} from "../../../web-spa/src/live/learningFeedback.mjs";
+import {ASSESSMENT_TOOL} from "../../../web-spa/src/live/englishAssessment.mjs";
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
 import {quotaV2,readFreeQuotaPolicy,freeQuotaDay,reserveVoiceCapacity,releaseVoiceCapacity,reserveGuestVoice,releaseGuestVoice,GUEST_VOICE_LIMIT} from "../../../server/free-quota.mjs";
 import {readVoiceWindow,resumableUntil,beginVoiceWindow,publishVoiceWindow,abandonVoiceWindow,reserveVoiceReissue} from "../../../server/voice-trial-window.mjs";
@@ -202,12 +203,15 @@ const GUEST_COURSE_STAGE={
 };
 const GUEST_READING_PASSAGE={name:"show_reading_passage",description:"Display one complete fresh reading passage before inviting the learner to read. Only use for a new reading assignment, never for corrections. Do not read it aloud.",parameters:{type:"OBJECT",properties:{text:{type:"STRING",description:"Complete reading text, maximum 1200 characters."}},required:["text"]}};
 export function guestTeacherVisualTools(mode){
+ if(mode==="assessment")return [{functionDeclarations:[ASSESSMENT_TOOL]}];
  return ["reply","course","reading"].includes(mode)?[{functionDeclarations:[GUEST_RENDER_REPLY,GUEST_FOCUS,...(mode==="course"?[GUEST_COURSE_STAGE]:mode==="reading"?[GUEST_READING_PASSAGE]:[])]}]:[];
 }
 function guestTeacherVisualRequested(input,env){
+ if(input?.teacherVisual==="assessment")return input.role==="teacher"&&input.friendMemory!==true&&input.learningFeedback!==true&&input.teacherAuxiliary!==true?"assessment":undefined;
  return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course","reading"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
 export function guestVoiceTools(friendMemory,learningFeedback,teacherVisual){
+ if(teacherVisual==="assessment")return guestTeacherVisualTools(teacherVisual);
  const baseTools=[...(friendMemory===true&&teacherVisual!=="reading"?GUEST_FRIEND_MEMORY_TOOLS:[]),...guestTeacherVisualTools(teacherVisual)];
  return learningFeedback?appendLearningFeedbackTool(baseTools):baseTools;
 }
