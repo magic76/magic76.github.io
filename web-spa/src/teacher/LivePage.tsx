@@ -81,7 +81,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
  const system=useMemo(()=>(buildTeacherSessionPolicy({
   language:s.targetLanguage,scene:scene||"日常生活",goals:mission?.goals||[],
   rolePrompt:mission?.rolePrompt,mode:isRoleplay?"roleplay":"tutor",
-  profile,teachingMode:s.teachingMode,conversationMode:mode,
+  profile,teachingMode:s.teachingMode,conversationMode:mode,spokenCorrections:!fortuneKind,
   languageStyle:s.languageStyle,accentStrength:s.accentStrength,customAccent:s.customAccent,speakingPace:s.speakingPace,nativeLanguage:s.nativeLanguage,level:vocabularyLevel(),learnerSpeakingLevel:effectiveLevel
  })+(isRoleplay?"":voiceIdentityPrompt("teacher",profile.id,s.targetLanguage,s.languageStyle==="auto"?undefined:"auto"))+(fortuneKind?fortuneSpeakingPolicy(fortuneKind,fortuneContext):"")+(news?news.policy:grammarContext?"\n"+grammar!.grammarExplanationPolicy(grammarContext):isReview?
   "\n[TARGETED RETRIEVAL PRACTICE — user selected review]\n"+
