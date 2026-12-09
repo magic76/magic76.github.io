@@ -12,6 +12,6 @@ export function EnglishAssessmentSummary({result,showActions=false,saved=true,re
   <p className="meta">{t("verified")}</p>
   {result.focus.length>0&&<p><b>{t("practiceNext")}</b>{result.focus.map(f=>t(f)).join(" · ")}</p>}
   {!saved&&<p className="meta">{t("unsaved")}</p>}</>:<><p role="status">{reason==="unverified"?t("unverified"):t("insufficient")}</p>{evidence&&<p className="meta">{t("evidence",evidence)}</p>}</>}
-  {showActions&&<><Link className="btn primary" to="/learn/plan">{t("returnPlan")}</Link>{result&&<Link className="btn secondary" to="/teacher/live?intent=continue">{t("practice")}</Link>}</>}
+  {showActions&&<div className="english-assessment-actions"><Link className="btn primary" to="/learn/plan">{t("returnPlan")}</Link>{result&&<Link className="btn secondary" to="/teacher/live?intent=continue">{t("practice")}</Link>}</div>}
  </section>
 }
