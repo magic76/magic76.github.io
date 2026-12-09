@@ -16,10 +16,10 @@ body.fortune-home-theme #crew-main-content{padding-top:0;padding-bottom:0}
 .fortune-journey-home h1,.fortune-journey-home h2,.fortune-journey-home h3,.fortune-journey-home p{margin:0}
 .fortune-journey-home h2{font-size:22px;line-height:1.35;font-weight:800}
 .fortune-journey-home a:focus-visible,.fortune-journey-home button:focus-visible,.fortune-home-header a:focus-visible,.fortune-home-footer a:focus-visible{outline:3px solid #7C5CFF;outline-offset:3px}
-.fortune-journey-hero{padding:30px 0 8px}
-.fortune-home-eyebrow,.fortune-home-kicker{font-size:12px;letter-spacing:.18em;font-weight:700;color:#71648E}
-.fortune-home-eyebrow{color:#6D28D9}
-.fortune-journey-hero h1{font-size:34px;line-height:1.25;font-weight:800;letter-spacing:-.01em;margin:12px 0 14px;overflow-wrap:anywhere}
+.fortune-journey-home .fortune-journey-hero{padding:30px 0 8px}
+.fortune-journey-hero .fortune-home-eyebrow,.fortune-home-kicker{font-size:12px;letter-spacing:.18em;font-weight:700;color:#71648E}
+.fortune-journey-hero .fortune-home-eyebrow{color:#6D28D9}
+.fortune-journey-home .fortune-journey-hero h1{font-size:34px;line-height:1.25;font-weight:800;letter-spacing:-.01em;margin:12px 0 14px;overflow-wrap:anywhere}
 .fortune-journey-hero h1 span{color:#7C5CFF}
 .fortune-journey-home .fortune-home-lede{font-size:16px;line-height:1.75;color:#6B6580}
 .fortune-home-cta{display:flex;gap:10px;margin-top:22px;align-items:stretch}
@@ -89,5 +89,7 @@ body.fortune-home-theme #crew-main-content{padding-top:0;padding-bottom:0}
 .fortune-journey-guides>a>span:first-child{min-width:0;overflow-wrap:anywhere}
 .fortune-journey-guides .crew-arrow{margin-left:auto}
 .fortune-journey-home .fortune-journey-disclaimer{margin-top:34px;font-size:12px;line-height:1.8;color:#6B6580;border-top:1px solid #EDE4D3;padding-top:18px}
+/* Keep the desktop center navigation clear; the homepage content stays 430px. */
+@media(min-width:1100px){body.fortune-home-theme .fortune-home-header{width:min(1320px,calc(100% - 72px));max-width:none;padding-inline:0}}
 @media(max-width:360px){.fortune-sample-card{padding:20px 14px}.fortune-sample-pillars{gap:5px}.fortune-sample-pillar b{font-size:20px}.fortune-home-secondary{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){.fortune-journey-home,.fortune-journey-home *{scroll-behavior:auto}}

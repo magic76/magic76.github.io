@@ -45,7 +45,7 @@ export function FortuneHomePage(){
   {invite&&<FortuneInviteLanding invite={invite} locale={locale}/>}
   {dailyIntent?dailySection:null}
   {!dailyIntent&&<>
-   <section className="fortune-journey-hero">
+   <section className="hero fortune-journey-hero">
     <p className="fortune-home-eyebrow">KOOLO FORTUNE</p>
     <h1>{t("home.titleLine1")}<br/>{locale==="zh-TW"?<>看懂<span>自己的節奏</span>。</>:locale==="zh-CN"?<>看懂<span>自己的节奏</span>。</>:<span>{t("home.titleLine2")}</span>}</h1>
     <p className="fortune-home-lede">{copy.intro}</p>
