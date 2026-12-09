@@ -29,7 +29,8 @@ body:has(.koolo-ad){padding:0!important;background:#fbfaf6}
 .koolo-ad-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:32px}
 .koolo-ad-textlink{font-weight:750;display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .koolo-ad-textlink:hover{text-decoration:underline}
-.koolo-ad-note{font-size:14px!important;line-height:1.6;color:#f0f7f0!important;margin-top:18px!important;display:block}
+.koolo-ad-note{font-size:14px!important;line-height:1.6;color:#f0f7f0!important;margin-top:18px!important;display:grid;grid-template-columns:minmax(0,1fr)}
+.koolo-ad-note-copy,.koolo-ad-note-balance{min-width:0}
 .koolo-ad-note strong{font-variant-numeric:tabular-nums}
 .koolo-ad-note-balance[aria-hidden="true"]{visibility:hidden}
 .koolo-ad-note-time{display:inline-block;min-inline-size:5ch;text-align:end;white-space:nowrap}
