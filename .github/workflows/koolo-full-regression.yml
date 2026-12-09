@@ -39,4 +39,4 @@ jobs:
         run: |
           npm run build:cloudflare
           npm run test:cloudflare
-          npm run check:bundle
+          npm run check:bundle -- dist
