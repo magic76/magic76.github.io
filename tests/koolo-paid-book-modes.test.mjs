@@ -441,3 +441,28 @@ test("new Tarot and Vedic orders reject a stale client month and fix missing mon
   assert.equal(JSON.parse(paidBookSeed(facts,mode)).facts.forecastStart,undefined);
  }
 });
+
+for(const [mode,sku,makeFacts] of [["tarot",TAROT_PAID_BOOK_SKU,tarotFacts],["vedic",VEDIC_PAID_BOOK_SKU,vedicFacts]]){
+ test("fully checkpointed "+mode+" book completes without model calls",async()=>{
+  const {sql,db}=setup();
+  try{
+   const id=await insertPending({sql,db,sku,mode,facts:makeFacts()});
+   const row=()=>sql.prepare("SELECT * FROM koolo_fortune_reports WHERE id=?").get(id);
+   const p=JSON.parse(row().content_json),parts=paidModeParts(mode);
+   p.chapters=Object.fromEntries(parts.map(part=>[part,chapterText(mode,part,true)]));
+   assert.ok(validatePaidModeChapters(mode,p.chapters,p.facts));
+   p.lease={token:"expired",until:1};
+   sql.prepare("UPDATE koolo_fortune_reports SET content_json=? WHERE id=?").run(JSON.stringify(p),id);
+   const points=[];let calls=0;
+   const retry=()=>advancePaidBook({db,userId:"u1",reportId:id,env:{KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(point){points.push(point)}}},fetcher:()=>{calls++;throw Error("must not call model")}});
+   assert.equal((await retry()).status,"ready");
+   assert.equal(row().status,"ready");
+   const raw=row().content_json;
+   assert.deepEqual(JSON.parse(raw),{sections:parts.map(part=>({title:paidModePageTitle(mode,part,p.facts),body:p.chapters[part]})),facts:p.facts});
+   assert.equal((await retry()).status,"ready");
+   assert.equal(row().content_json,raw);
+   assert.equal(calls,0);
+   assert.deepEqual(points.map(point=>point.blobs[0]),["fortune_paid_generation_completed"]);
+  }finally{sql.close()}
+ });
+}
