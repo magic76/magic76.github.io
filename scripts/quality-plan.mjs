@@ -22,7 +22,7 @@ groups.teacher.push('english-reading-comprehension.test.js','teacher-conversatio
 groups.live.push('text-openers-easy.test.js','text-chat-next-replies.test.js','prompt-inspection.test.mjs');
 groups.shared.push('koolo-desktop-home.test.js','mobile-home-phase1.test.js','mobile-home-hero-v3.test.js','home-frost-cards.test.js','mobile-home-effects-p1.test.js','mobile-home-first-screen.test.js','lean-home-shortcuts.test.js');
 const source = 'web-spa/src/';
-export const isLintSource = p => /\.(?:[cm]?js|jsx|tsx?)$/.test(p) && !/(?:^|\/)(?:vendor|node_modules|dist|generated)(?:\/|$)|\.min\.js$|\.d\.ts$/.test(p) && (/^(?:web-spa\/src|functions|workers|features|scripts|tests|tools\/quality)\//.test(p) || /^(?:crew[^/]*\.js|vite\.web\.config\.ts)$/.test(p));
+export const isLintSource = p => /\.(?:[cm]?js|jsx|tsx?)$/.test(p) && !/(?:^|\/)(?:vendor|node_modules|dist|generated)(?:\/|$)|\.min\.js$|\.d\.ts$/.test(p) && (/^(?:web-spa\/src|functions|workers|server|features|scripts|tests|tools\/quality)\//.test(p) || /^(?:crew[^/]*\.js|vite\.web\.config\.ts)$/.test(p));
 groups.teacher.push('japanese-lessons.test.js','english-daily-self-study.test.js','teacher-textbook-camera-webview.test.js','live-end-return-navigation.test.js');
 export function plan(paths, available) {
   const selected = new Set(), names = new Set(), missing = [];
