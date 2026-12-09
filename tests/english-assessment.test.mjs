@@ -198,7 +198,7 @@ test("learning plan banner stays a two-column link without an orphan arrow",()=>
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry>\.crew-section-card-copy\{[^}]*overflow-wrap:anywhere/);
 });
 
-test("assessment does not inject an extra spoken turn at checkpoints, wrap-up or guest segment expiry",()=>{
+test("assessment sends a final-question cue and a completed final control turn",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
  const tick=page.slice(page.indexOf("const tick=()=>"),page.indexOf("const leave=()=>"));
  assert.equal((tick.match(/\.sendControl\(/g)||[]).length,1);
@@ -244,7 +244,7 @@ test("higher levels require more independent evidence",()=>{
  const five=[...four,{input:"Although cities offer many opportunities for employment and education, rural areas often provide a quieter lifestyle and stronger connections with neighbors. I would prefer the city because public transportation makes it easier to travel without a car, but I understand why families might value the space and peace of the countryside. That tradeoff matters because people have different needs at different stages of their lives.",output:"Thanks"}];
  assert.equal(verifiedAssessment([high],five).level,"B2");
 });
-test("assessment observes complete ordered transcript and waits for final turn and playback",()=>{
+test("assessment observes complete ordered transcript and finishes on verified tool result",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
  assert.match(page,/onAssessmentTranscript:turns=>\{lastTurns.current=turns/);
  assert.match(page,/assessmentShouldFinish\(left,finalVerified.current\)/);
