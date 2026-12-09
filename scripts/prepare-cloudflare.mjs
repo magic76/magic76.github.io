@@ -218,7 +218,8 @@ for(const locale of ["zh","en"]){
 }
 
 // The invite-only /circle board remains noindex and separate from Crew SSG.
-const circleHtml=viteHtml.replace("<title>Crew</title>","<title>媽媽友小圈圈｜交流板</title>");
+const circleHtml=viteHtml.replace(/<title>[^<]*<\/title>/,"<title>媽媽友小圈圈｜交流板</title>");
+if(!circleHtml.includes("<title>媽媽友小圈圈｜交流板</title>"))throw Error("Circle title replacement failed");
 if(!circleHtml.includes('name="robots" content="noindex,follow"'))throw Error("Circle pilot must remain noindex");
 mkdirSync(join(out,"circle"),{recursive:true});
 writeFileSync(join(out,"circle","index.html"),circleHtml);
@@ -253,7 +254,8 @@ const privatePaths=[
  ...["gomoku"].map(s=>"/games/"+s)
 ];
 const privatePatterns=["/story/edit/*","/story/read/*","/story/physical/*","/briefing/*"];
-const privateShell=viteHtml.replace("<title>Crew</title>","<title>Koolo · Interactive App</title>");
+const privateShell=viteHtml.replace(/<title>[^<]*<\/title>/,"<title>Koolo · Interactive App</title>");
+if(!privateShell.includes("<title>Koolo · Interactive App</title>"))throw Error("Private shell title replacement failed");
 if(!privateShell.includes('name="robots" content="noindex,follow"'))throw Error("Private shell must be noindex");
 // Cloudflare Pages canonicalizes *.html to extensionless URLs, even when
 // the filename is used as a 200 proxy destination. That leaked /_app-noindex
