@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readdirSync,readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {linkStart,linkConfirm,linkInfo,callbackHandler,start,sessionInfo} from "../server/crew-auth.mjs";
+import {adminVoiceCredits} from "../server/koolo-admin-voice-credits.mjs";
+const dir=new URL("../migrations/crew-auth/",import.meta.url);
+const load=n=>readFileSync(new URL(n,dir),"utf8");
+const hash=s=>createHash("sha256").update(s).digest("hex");
+const host="https://koolo.app",raw="a".repeat(43),cookie="__Host-crew_session="+raw,now=()=>Math.floor(Date.now()/1000);
+function setup(){
+ const sql=new DatabaseSync(":memory:");
+ sql.exec("PRAGMA foreign_keys=ON");
+ for(const n of readdirSync(dir).filter(n=>n.endsWith(".sql")).sort()){
+  sql.exec("BEGIN");try{sql.exec(load(n));if(n==="0092_unify_billing_orders.sql")sql.exec(load("0007_fortune_report_immutable_trigger.sql"));sql.exec("COMMIT")}catch(e){sql.exec("ROLLBACK");throw e}
+ }
+ sql.exec("INSERT INTO crew_auth_users VALUES ('keep','Keep',1),('other','Other',1); INSERT INTO crew_auth_identities VALUES ('google','g','keep',1),('github','7','other',1)");
+ sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?,?)").run(hash(raw),"keep",now(),now()+3600);
+ sql.prepare("INSERT INTO crew_auth_sessions VALUES (?,?,?,?)").run(hash("b".repeat(43)),"other",now(),now()+3600);
+ const db={prepare(query){let args=[];return {bind(...v){args=v;return this},async first(){return sql.prepare(query).get(...args)||null},async all(){return {results:sql.prepare(query).all(...args)}},async run(){return this.execute()},execute(){return /^SELECT\b/.test(query)?{results:sql.prepare(query).all(...args)}:{meta:{changes:Number(sql.prepare(query).run(...args).changes)}}}}},async batch(statements){sql.exec("BEGIN");try{const result=statements.map(s=>s.execute());sql.exec("COMMIT");return result}catch(e){sql.exec("ROLLBACK");throw e}}};
+ const env={CREW_AUTH_DB:db,CREW_AUTH_GOOGLE_CLIENT_ID:"g",CREW_AUTH_GOOGLE_CLIENT_SECRET:"gs",CREW_AUTH_GITHUB_CLIENT_ID:"h",CREW_AUTH_GITHUB_CLIENT_SECRET:"hs",KOOLO_ADMIN_EMAILS:"admin@example.com"};
+ const request=(path,headers={},body)=>new Request(host+path,{method:body?"POST":"GET",headers:{Cookie:cookie,...headers,...(body?{Origin:host}: {})},body:body?new URLSearchParams(body):undefined});
+ const ctx=(path,headers,body)=>({request:request(path,headers,body),env});
+ function pending(target="other",id="7",challenge="c".repeat(43)){
+  sql.prepare("INSERT INTO koolo_account_link_requests(id,source_user_id,source_session_hash,provider,target_provider_id,target_user_id,target_name,created_at,expires_at,status) VALUES(?,?,?,?,?,?,?,?,?,'verified')").run(hash(challenge),"keep",hash(raw),"github",id,target,"Other",now(),now()+600);
+  return cookie+"; __Host-crew_link="+challenge;
+ }
+ return {sql,db,env,ctx,pending};
+}
+test("verified merge preserves paid book, wallet and events, consumes combined quota and revokes old sessions",async()=>{
+ const f=setup();try{
+  f.sql.exec("INSERT INTO koolo_voice_wallets VALUES ('keep',80,0,1,1),('other',220,0,2,1); INSERT INTO koolo_voice_credit_ledger VALUES ('credit','other','topup',220,0,'billing_order','pack',1); INSERT INTO koolo_billing_orders(id,user_id,product_kind,product_id,amount_twd,provider,status,created_at,updated_at,paid_at) VALUES ('book','other','fortune_report','bazi-deep-v1',79,'newebpay','paid',1,1,1); INSERT INTO koolo_fortune_reports(id,order_id,user_id,mode,title,status,content_json,created_at,updated_at) VALUES ('report','book','other','bazi','Book','ready','{}',1,1); INSERT INTO crew_guest_voice_usage(visitor_hash,day,used,free_used_seconds) VALUES ('metered:member:keep','2026-12-09',0,180),('metered:member:other','2026-12-09',0,170)");
+  const c=f.pending();
+  const response=await linkConfirm(f.ctx("/api/auth/link",{Cookie:c},{action:"confirm"}));
+  assert.match(response.headers.get("Location"),/link=done/);
+  assert.equal(f.sql.prepare("SELECT available_seconds FROM koolo_voice_wallets WHERE user_id='keep'").get().available_seconds,300);
+  assert.equal(f.sql.prepare("SELECT user_id FROM koolo_voice_credit_ledger WHERE id='credit'").get().user_id,"keep");
+  assert.deepEqual({...f.sql.prepare("SELECT user_id,content_json FROM koolo_fortune_reports WHERE id='report'").get()},{user_id:"keep",content_json:"{}"});
+  assert.equal(f.sql.prepare("SELECT user_id FROM koolo_billing_orders WHERE id='book'").get().user_id,"keep");
+  assert.equal(f.sql.prepare("SELECT free_used_seconds+free_admin_offset_seconds AS used FROM crew_guest_voice_usage WHERE visitor_hash='metered:member:keep'").get().used,300);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_identities WHERE user_id='keep'").get().n,2);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_sessions WHERE user_id='other'").get().n,0);
+  assert.equal(f.sql.prepare("SELECT provider FROM crew_auth_session_providers WHERE token_hash=?").get(hash(raw)).provider,"google");
+  assert.deepEqual(f.sql.prepare("PRAGMA foreign_key_check").all(),[]);
+  assert.throws(()=>f.sql.exec("UPDATE koolo_fortune_reports SET content_json='[]' WHERE id='report'"),/ready_report_immutable/);
+  assert.match((await linkConfirm(f.ctx("/api/auth/link",{Cookie:c},{action:"confirm"}))).headers.get("Location"),/link=expired/);
+  assert.equal(f.sql.prepare("SELECT available_seconds FROM koolo_voice_wallets WHERE user_id='keep'").get().available_seconds,300);
+ }finally{f.sql.close()}
+});
+test("busy or wrong session leaves both accounts and paid projection unchanged",async()=>{
+ const f=setup();try{
+  f.sql.exec("INSERT INTO koolo_voice_wallets VALUES ('other',220,1,2,1)");
+  const c=f.pending();
+  const wrong=await linkConfirm(f.ctx("/api/auth/link",{Cookie:"__Host-crew_session="+"b".repeat(43)+"; __Host-crew_link="+"c".repeat(43)},{action:"confirm"}));
+  assert.match(wrong.headers.get("Location"),/link=expired/);
+  const blocked=await linkConfirm(f.ctx("/api/auth/link",{Cookie:c},{action:"confirm"}));
+  assert.match(blocked.headers.get("Location"),/link=busy/);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_users").get().n,2);
+  assert.equal(f.sql.prepare("SELECT available_seconds FROM koolo_voice_wallets WHERE user_id='other'").get().available_seconds,220);
+  assert.equal(f.sql.prepare("SELECT status FROM koolo_account_link_requests").get().status,"verified");
+  assert.equal((await linkConfirm({request:new Request(host+"/api/auth/link",{method:"POST",headers:{Origin:"https://evil.example",Cookie:c},body:new URLSearchParams({action:"confirm"})}),env:f.env})).status,403);
+ }finally{f.sql.close()}
+});
+test("explicit OAuth link is bound to original session, requires confirmation and adds new identity without new user",async()=>{
+ const f=setup(),original=globalThis.fetch;try{
+  const begin=await linkStart(f.ctx("/api/auth/link/start",{}, {provider:"github"}));
+  assert.equal(begin.status,302);
+  const state=new URL(begin.headers.get("Location")).searchParams.get("state");
+  const flow=begin.headers.get("Set-Cookie").split(";")[0];
+  globalThis.fetch=async url=>String(url).includes("access_token")?Response.json({access_token:"private"}):Response.json({id:8,name:"New GitHub"});
+  const result=await callbackHandler(f.ctx("/api/auth/github/callback?state="+state+"&code=abc",{Cookie:cookie+"; "+flow}),"github");
+  assert.match(result.headers.get("Location"),/link=review/);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_identities WHERE user_id='keep'").get().n,1);
+  const reviewCookie=result.headers.getSetCookie().find(x=>x.startsWith("__Host-crew_link=")).split(";")[0];
+  const c=cookie+"; "+reviewCookie;
+  assert.deepEqual((await (await linkInfo(f.ctx("/api/auth/link",{Cookie:c}))).json()).pending,{provider:"github",name:"New GitHub",merge:false});
+  const done=await linkConfirm(f.ctx("/api/auth/link",{Cookie:c},{action:"confirm"}));
+  assert.match(done.headers.get("Location"),/link=done/);
+  assert.equal(f.sql.prepare("SELECT user_id FROM crew_auth_identities WHERE provider_id='8'").get().user_id,"keep");
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_users").get().n,2);
+  const login=await start(f.ctx("/api/auth/github/start"),"github");
+  const s=new URL(login.headers.get("Location")).searchParams.get("state");
+  const cb=await callbackHandler(f.ctx("/api/auth/github/callback?state="+s+"&code=abc",{Cookie:login.headers.get("Set-Cookie").split(";")[0]}),"github");
+  const sessionCookie=cb.headers.getSetCookie().find(x=>x.startsWith("__Host-crew_session=")).split(";")[0];
+  const user=(await (await sessionInfo(f.ctx("/api/auth/session",{Cookie:sessionCookie}))).json()).user;
+  assert.equal(user.id,"keep");assert.equal(user.provider,"github");
+  f.sql.exec("INSERT INTO crew_auth_verified_emails VALUES ('google','g','admin@example.com',1)");
+  assert.equal((await adminVoiceCredits(f.ctx("/api/usage/voice-credits?q=keep",{Cookie:sessionCookie}))).status,403);
+  assert.equal((await adminVoiceCredits(f.ctx("/api/usage/voice-credits?q=keep"))).status,200);
+ }finally{globalThis.fetch=original;f.sql.close()}
+});
+test("cancelled and expired challenges cannot merge even with valid session",async()=>{
+ const f=setup();try{
+  const c=f.pending();
+  assert.match((await linkConfirm(f.ctx("/api/auth/link",{Cookie:c},{action:"cancel"}))).headers.get("Location"),/link=cancelled/);
+  assert.match((await linkConfirm(f.ctx("/api/auth/link",{Cookie:c},{action:"confirm"}))).headers.get("Location"),/link=expired/);
+  const expired=f.pending("other","7","d".repeat(43));
+  f.sql.prepare("UPDATE koolo_account_link_requests SET expires_at=? WHERE id=?").run(now()-1,hash("d".repeat(43)));
+  assert.match((await linkConfirm(f.ctx("/api/auth/link",{Cookie:expired},{action:"confirm"}))).headers.get("Location"),/link=expired/);
+  assert.equal(f.sql.prepare("SELECT COUNT(*) AS n FROM crew_auth_users").get().n,2);
+ }finally{f.sql.close()}
+});

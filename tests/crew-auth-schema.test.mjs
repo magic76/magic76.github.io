@@ -32,11 +32,12 @@ test("fresh auth D1 migrations produce all required runtime tables and valid for
     }catch(error){db.exec("ROLLBACK");throw error;}
    }else db.exec(load(name));
   }
-  const required=["crew_auth_users","crew_auth_identities","crew_auth_sessions","crew_auth_verified_emails","crew_character_voice_config","crew_free_quota_policy","crew_guest_text_daily","crew_guest_text_sessions","crew_guest_text_usage","crew_guest_ticket_claims","crew_guest_usage","crew_guest_voice_daily","crew_guest_voice_usage","crew_guest_voice_windows","crew_video_tts_jobs","koolo_billing_events","koolo_billing_orders","koolo_ecpay_live_test_orders","koolo_ecpay_stage_query_limits","koolo_fortune_lab_reports","koolo_fortune_reports","koolo_fortune_stage_book_lifecycle","koolo_fortune_stage_book_orders","koolo_fortune_stage_orders","koolo_memberships","koolo_newebpay_live_test_orders","koolo_voice_admin_adjustments","koolo_voice_credit_ledger","koolo_voice_wallets"];
+  const required=["crew_auth_users","crew_auth_identities","crew_auth_sessions","crew_auth_verified_emails","crew_auth_session_providers","koolo_account_link_requests","crew_character_voice_config","crew_free_quota_policy","crew_guest_text_daily","crew_guest_text_sessions","crew_guest_text_usage","crew_guest_ticket_claims","crew_guest_usage","crew_guest_voice_daily","crew_guest_voice_usage","crew_guest_voice_windows","crew_video_tts_jobs","koolo_billing_events","koolo_billing_orders","koolo_ecpay_live_test_orders","koolo_ecpay_stage_query_limits","koolo_fortune_lab_reports","koolo_fortune_reports","koolo_fortune_stage_book_lifecycle","koolo_fortune_stage_book_orders","koolo_fortune_stage_orders","koolo_memberships","koolo_newebpay_live_test_orders","koolo_voice_admin_adjustments","koolo_voice_credit_ledger","koolo_voice_wallets"];
   const exists=db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?");
   for(const name of required)assert.ok(exists.get(name),"Missing required table: "+name);
   assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(),[]);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='koolo_fortune_reports_lock_ready'").get());
+  assert.ok(db.prepare("SELECT 1 FROM sqlite_schema WHERE type=\x27trigger\x27 AND name=\x27koolo_account_link_apply\x27").get());
   assert.equal(db.prepare("SELECT text_cap FROM crew_free_quota_policy WHERE id=1").get().text_cap,1500);
  }finally{db.close();}
 });
