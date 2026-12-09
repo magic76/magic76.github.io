@@ -2,7 +2,7 @@
 // Gemini frame interface. One real socket carries up to three logical sockets.
 const PREFIX="koolo-relay-v1.";
 const PAID_PREFIX="koolo-paid-relay-v1.";
-const parse=token=>typeof token==="string"?( /^koolo-relay-v1\.([A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+)\.([012])$/.exec(token)||/^koolo-paid-relay-v1\.((?:f[01]-l[01]-v(?:none|reply|course|reading)-a[01]|scene-[23])\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\.([012])$/.exec(token)):null;
+const parse=token=>typeof token==="string"?( /^koolo-relay-v1\.([A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+)\.([012])$/.exec(token)||/^koolo-paid-relay-v1\.((?:f[01]-l[01]-v(?:none|reply|course|reading|assessment)-a[01]|scene-[23])\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\.([012])$/.exec(token)):null;
 export const isMeteredVoiceToken=token=>typeof token==="string"&&(token.startsWith(PREFIX)||token.startsWith(PAID_PREFIX));
 export function makeMeteredSocketFactory({Socket,endpoint,refresh,arm=setTimeout,disarm=clearTimeout}){
  const groups=new Map();

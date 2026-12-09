@@ -11,7 +11,7 @@ import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "./teacherProfiles";
 import {TeacherAvatar} from "./TeacherAvatar";
 import {normalizeLiveVoice,voiceIdentityPrompt} from "../live/voiceIdentity";
-import {coursePlacementContext} from "./coursePlacement";
+import {loadCoursePlacement,placementSummary} from "./coursePlacement";
 import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
 import {saveEnglishAssessment,type EnglishAssessmentResult} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
@@ -31,7 +31,7 @@ export default function EnglishAssessmentPage(){
  const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean}|null>(null);
  const proposals=useRef<Proposal[]>([]),deadline=useRef(0),finished=useRef(false),stopping=useRef(false),epoch=useRef(0);
  const lastTurns=useRef<LiveTurn[]>([]);
- const [placement]=useState(()=>coursePlacementContext("英文",personalMemoryEnabled()));
+ const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled());return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
  useEffect(()=>{let active=true;
   void loadUiLocale("en").then(()=>{if(active)setEnglish(i18n.cloneInstance({lng:"en",fallbackLng:"en"}))}).catch(()=>{if(active)setUnavailable(true)});
   return()=>{active=false};
@@ -59,7 +59,7 @@ export default function EnglishAssessmentPage(){
  const stopRef=useRef(stop);stopRef.current=stop;
  const finalize=(turns:LiveTurn[])=>{
   if(finished.current)return;finished.current=true;
-  const result=verifiedAssessment(proposals.current,turns) as EnglishAssessmentResult|null;
+  const result=verifiedAssessment(proposals.current,turns);
   const saved=Boolean(result&&saveEnglishAssessment(result,personalMemoryEnabled()&&getPersonalMemoryEpoch()===epoch.current));
   proposals.current=[];lastTurns.current=[];setOutcome({result,saved});setEnding(false);
  };
@@ -74,9 +74,11 @@ export default function EnglishAssessmentPage(){
  useEffect(()=>{
   if(ready&&!deadline.current)deadline.current=performance.now()+ASSESSMENT_SECONDS*1000;
   if(!deadline.current||outcome)return;
-  const tick=()=>{const left=assessmentSecondsLeft(deadline.current,performance.now());setRemaining(left);if(left===0)void finishRef.current()};
-  tick();const timer=window.setInterval(tick,200);
-  return()=>window.clearInterval(timer);
+  const tick=()=>{const left=assessmentSecondsLeft(deadline.current,performance.now());setRemaining(left);if(left===0||left<=90&&proposals.current.at(-1)?.complete&&verifiedAssessment(proposals.current,lastTurns.current))void finishRef.current()};
+  const leave=()=>{if(document.visibilityState==="hidden")void finishRef.current()};
+  tick();const timer=window.setInterval(tick,200),hardStop=window.setTimeout(()=>void finishRef.current(),Math.max(0,deadline.current-performance.now()));
+  document.addEventListener("visibilitychange",leave);
+  return()=>{window.clearInterval(timer);window.clearTimeout(hardStop);document.removeEventListener("visibilitychange",leave)};
  },[ready,outcome]);
  useEffect(()=>{
   if(!started||stopping.current||finished.current)return;

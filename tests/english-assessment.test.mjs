@@ -10,7 +10,7 @@ test("assessment tool is isolated from feedback and memory even if flags are req
  assert.ok(!guestVoiceTools(true,true,"reply").flatMap(x=>x.functionDeclarations.map(t=>t.name)).includes(ASSESSMENT_TOOL_NAME));
 });
 test("assessment verifies three independent learner turns and does not store quotes",()=>{
- const result=verifiedAssessment([proposal],turns);assert.equal(result.level,"B1");assert.equal(result.evidenceTurns,3);assert.equal("quotes" in result,false);
+ const result=verifiedAssessment([proposal],turns);assert.equal(result.level,"B1");assert.equal(result.evidenceTurns,3);assert.equal("quotes" in result,false);assert.equal("complete" in result,false);
  assert.equal(verifiedAssessment([proposal],turns.slice(0,2)),null);
  assert.equal(verifiedAssessment([{...proposal,quotes:turns.map(t=>t.output)}],turns),null);
  assert.equal(verifiedAssessment([{...proposal,quotes:[turns[0].input,turns[0].input,turns[1].input]}],turns),null);
@@ -30,3 +30,5 @@ test("dedicated page does not mount teaching helpers or use global language swit
  const card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
  assert.match(card,/intent=assessment/);assert.match(card,/EnglishAssessmentSummary/);
 });
+
+test("paid relay recognizes the signed assessment scope",()=>{const source=readFileSync("web-spa/src/lib/meteredGuestSocket.mjs","utf8");assert.match(source,/none\|reply\|course\|reading\|assessment/);});
