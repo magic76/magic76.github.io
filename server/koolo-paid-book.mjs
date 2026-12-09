@@ -147,14 +147,34 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
   if(Number(p.lease?.until)>Date.now())return outcome("busy",p);
   const parts=paidBookPartsForMode(p.mode);
   const missing=parts.filter(k=>typeof p.chapters[k]!=="string");
+  const analytics=analyticsFor(row);
+  // Both a normal batch and a fully checkpointed retry share the same scoped CAS delivery.
+  const finalize=async(progress,progressRaw)=>{
+   const done=parts.every(part=>typeof progress.chapters[part]==="string");
+   const sections=done?paidBookSections(progress):null;
+   if(done&&!sections){
+    const released={...progress,lease:null};
+    if((await save("failed",snapshot(released),progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
+    writePaidEvent(env,"fortune_paid_generation_failed",analytics);
+    return outcome("failed",released);
+   }
+   const released={...progress,lease:null};
+   // Preserve already-normalized derived facts for the same personal reader in all modes.
+   const final=snapshot(done?{sections,facts:released.facts}:released);
+   if((await save(done?"ready":"generating",final,progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
+   if(done){
+    writePaidEvent(env,"fortune_paid_generation_completed",analytics);
+    return {status:"ready"};
+   }
+   return outcome("generating",released);
+  };
+  if(!missing.length)return await finalize(p,row.content_json);
   const batch=missing.slice(0,BOOK28_BATCH_SIZE);
-  if(!batch.length)return {status:"unavailable"};
   const leaseMs=BOOK28_LEASE_MS;
   const reserved=snapshot({...p,lease:{token:crypto.randomUUID(),until:Date.now()+leaseMs}});
   if((await save("generating",reserved,row.content_json,row.version)).meta?.changes!==1)return {status:"busy"};
   const owned=await load();
   if(!owned||owned.content_json!==reserved||owned.status!=="generating")return {status:"not_found"};
-  const analytics=analyticsFor(row);
   writePaidEvent(env,"fortune_paid_generation_started",analytics);
 
   let progress=JSON.parse(reserved),progressRaw=reserved,writeQueue=Promise.resolve(),checkpointError=null;
@@ -183,22 +203,6 @@ export async function advancePaidBook({db,userId,reportId,env,fetcher=fetch,back
    writePaidEvent(env,"fortune_paid_generation_failed",analytics);
    return {...outcome("failed",released),...(background?{retryable:(!checkpointError||retryableGenerationError(checkpointError))&&tasks.filter(task=>task.status==="rejected").every(task=>retryableGenerationError(task.reason))}:{})};
   }
-  const done=parts.every(part=>typeof progress.chapters[part]==="string");
-  const sections=done?paidBookSections(progress):null;
-  if(done&&!sections){
-   const released={...progress,lease:null};
-   if((await save("failed",snapshot(released),progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
-   writePaidEvent(env,"fortune_paid_generation_failed",analytics);
-   return outcome("failed",released);
-  }
-  const released={...progress,lease:null};
-  // Preserve already-normalized derived facts for the same personal reader in all modes.
-  const final=snapshot(done?{sections,facts:released.facts}:released);
-  if((await save(done?"ready":"generating",final,progressRaw,row.version)).meta?.changes!==1)return {status:"not_found"};
-  if(done){
-   writePaidEvent(env,"fortune_paid_generation_completed",analytics);
-   return {status:"ready"};
-  }
-  return outcome("generating",released);
+  return await finalize(progress,progressRaw);
  }catch{return {status:"unavailable"}}
 }
