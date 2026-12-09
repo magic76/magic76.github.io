@@ -66,7 +66,7 @@ test("reader serves saved snapshot only to the owning account with paid, ready o
  for(const opts of [{userId:"other-user"},{orderStatus:"pending"},{orderStatus:"refunded"},{orderStatus:"chargeback"},{reportStatus:"generating"},{reportStatus:"revoked"}]){
   assert.equal((await readFortuneReport(ctx(opts,"/api/fortune/reports/"+ID))).status,404,JSON.stringify(opts));
  }
- {const res=await readFortuneReport(ctx({},"/api/fortune/reports/not-uuid","not-uuid"));assert.equal(res.status,404);assert.equal(await res.text(),'{"error":"NOT_FOUND"}');}
+ {const res=await readFortuneReport(ctx({},"/api/fortune/reports/not-uuid","not-uuid"));assert.equal(res.status,404);assert.equal(await res.text(),'{"error":"REPORT_NOT_FOUND"}');}
 });
 test("malformed completed report never leaks raw database JSON",()=>{
  assert.equal(safeReportContent("{invalid"),null);
