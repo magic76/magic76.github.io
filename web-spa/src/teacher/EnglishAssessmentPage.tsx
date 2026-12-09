@@ -1,8 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
-import {I18nextProvider,useTranslation} from "react-i18next";
-import type {i18n as I18n} from "i18next";
-import {loadUiLocale} from "../i18n";
+import {useTranslation} from "react-i18next";
 import {useLiveSession} from "../live/useLiveSession";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import {geminiKey,type LiveTurn} from "../lib/runtime";
@@ -27,16 +25,16 @@ const POLICY="You are an English speaking interviewer, not a tutor, during a fiv
 const OPENING="Begin the English assessment now. Give a brief English introduction and ask one open everyday question. Never supply a sample answer.";
 type Proposal=NonNullable<ReturnType<typeof validateAssessmentProposal>>;
 export default function EnglishAssessmentPage(){
+ const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const {loading,account,failed}=useAssessmentAccount();
- if(loading)return <main className="session-shell" lang="en"><p role="status">Checking membership…</p></main>;
- if(!account?.user)return <main className="session-shell" lang="en"><section className="panel"><h1>English assessment</h1><p>{failed?"Unable to verify your membership. Please try again.":"Sign in to access your personalized English assessment."}</p><Link className="btn primary" to="/account?returnTo=%2Fteacher%2Flive%3Fintent%3Dassessment">Sign in</Link><Link className="btn secondary" to="/learn">Back to learning</Link></section></main>;
+ if(loading)return <main className="session-shell"><p role="status">{t("checkingMember")}</p></main>;
+ if(!account?.user)return <main className="session-shell"><section className="panel"><h1>{t("title")}</h1><p>{failed?t("memberFailed"):t("signInRequired")}</p><Link className="btn primary" to="/account?returnTo=%2Fteacher%2Flive%3Fintent%3Dassessment">{t("signIn")}</Link><Link className="btn secondary" to="/learn">{t("back")}</Link></section></main>;
  return <MemberEnglishAssessment key={account.user.id} account={account}/>;
 }
 function MemberEnglishAssessment({account}:{account:AccountSession}){
- const {i18n}=useTranslation();
+ const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const profileId=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice);
  const profile=getTeacherProfile(profileId);
- const [english,setEnglish]=useState<I18n|null>(null);
  const [started,setStarted]=useState(false),[unavailable,setUnavailable]=useState(false);
  const [access,setAccess]=useState<"checking"|"ready"|"insufficient"|"unavailable">("checking");
  const [closing,setClosing]=useState(false);
@@ -57,13 +55,9 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
  const proposals=useRef<Proposal[]>([]),deadline=useRef(0),finished=useRef(false),stopping=useRef(false),epoch=useRef(0);
  const lastTurns=useRef<LiveTurn[]>([]),verifiedCheckpoint=useRef<Proposal|null>(null);
  const [placement]=useState(()=>{const answers=loadCoursePlacement("英文",personalMemoryEnabled());return answers?"[Tentative objective quiz observations; not a speaking score] "+JSON.stringify(placementSummary(answers)):""});
- useEffect(()=>{let active=true;
-  void loadUiLocale("en").then(()=>{if(active)setEnglish(i18n.cloneInstance({lng:"en",fallbackLng:"en"}))}).catch(()=>{if(active)setUnavailable(true)});
-  return()=>{active=false};
- },[i18n]);
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
  const live=useLiveSession({
-  pageKey:"teacher",title:"English assessment",sessionKind:"teacher",promptRoleId:profileId,promptMode:"english-assessment",
+  pageKey:"teacher",title:t("title"),sessionKind:"teacher",promptRoleId:profileId,promptMode:"english-assessment",
   recoveryCaptionScope:"english-assessment:"+profileId,language:"英文",nativeLanguage:"en",
   system:POLICY+"\n"+placement+voiceIdentityPrompt("teacher",profileId,"英文")+"\n"+POLICY,
   languageDirective:POLICY,openingPrompt:OPENING,voice:normalizeLiveVoice(voice),protectOpening:true,
@@ -166,20 +160,20 @@ function MemberEnglishAssessment({account}:{account:AccountSession}){
  };
  const clock=[Math.floor(remaining/60),remaining%60].map(n=>String(n).padStart(2,"0")).join(":");
  if(outcome)return <main className="session-shell"><EnglishAssessmentSummary result={outcome.result} saved={outcome.saved} reason={outcome.reason} evidence={outcome.evidence} showActions/></main>;
- return <><header className="app-header" lang="en"><div className="shell inner"><Link className="back-btn" to="/learn" aria-label="Back to learning" onClick={e=>{if(started){e.preventDefault();void finish()}}}>‹</Link><strong>English assessment</strong><span role="timer" aria-label="Assessment time remaining" style={{fontVariantNumeric:"tabular-nums"}}>{clock}</span></div></header>
- <main className="session-shell teacher-call-page friend-live-page english-assessment-page" lang="en">
+ return <><header className="app-header"><div className="shell inner"><Link className="back-btn" to="/learn" aria-label={t("back")} onClick={e=>{if(started){e.preventDefault();void finish()}}}>‹</Link><strong>{t("title")}</strong><span role="timer" aria-label={t("timeLabel")} style={{fontVariantNumeric:"tabular-nums"}}>{clock}</span></div></header>
+ <main className="session-shell teacher-call-page friend-live-page english-assessment-page">
   <section className="live-stage teacher-live-stage friend-phone-stage">
-   <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>English only · 5 minutes</p></div>
-   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">Answer independently in English. No translations, hints or suggested replies. Your initial result appears after the call. Please allow five minutes of voice time. The last 30 seconds are reserved for finishing your answer and verifying your assessment.</p>{unavailable?<p role="alert">Assessment is currently unavailable. Please return and try again.</p>:access==="checking"?<p role="status">Checking voice balance…</p>:access==="unavailable"?<p role="alert">Unable to verify voice balance. Please try again.</p>:access==="insufficient"?<><p role="status">You need at least 5 minutes of available voice time to start.</p><Link className="btn secondary" to="/me/voice-credits">Voice balance</Link><Link className="btn secondary" to="/learn">Back to learning</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>Start assessment</button>:english?<I18nextProvider i18n={english}><GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/></I18nextProvider>:<p role="status">Loading assessment…</p>}</div>:<>
-    <p className="english-assessment-status" role="status">{ending?"Finishing assessment…":finalizing?"Verifying your English assessment · Please wait":closing?"Finishing the interview · Please complete your last answer":ready?live.state==="speaking"?"Interviewer is speaking":"Listening": "Connecting…"}</p>
+   <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>{t("duration")}</p></div>
+   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">{t("intro")}</p>{unavailable?<p role="alert">{t("unavailable")}</p>:access==="checking"?<p role="status">{t("checkingBalance")}</p>:access==="unavailable"?<p role="alert">{t("balanceFailed")}</p>:access==="insufficient"?<><p role="status">{t("insufficientBalance")}</p><Link className="btn secondary" to="/me/voice-credits">{t("balance")}</Link><Link className="btn secondary" to="/learn">{t("back")}</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>{t("start")}</button>:<GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/>}</div>:<>
+    <p className="english-assessment-status" role="status">{ending?t("finishing"):finalizing?t("verifying"):closing?t("closing"):ready?live.state==="speaking"?t("speaking"):t("listening"): t("connecting")}</p>
     <FriendCallBubbleList name={profile.name} turns={live.captionTurns} input={live.input} output={live.output}
      source="en" nativeLanguage="en" speaking={live.state==="speaking"}
      translationRows={[]} historicalTranslations={new Map()} translationEnabled={false} needTranslation={false}
-     suggestions={[]} suggestionsEnabled={false} waitingText="Waiting for your interviewer…"
-     youLabel="You" recognizingLabel="Listening" recognizedLabel="Recognized" translateStatus={()=>""}/>
+     suggestions={[]} suggestionsEnabled={false} waitingText={t("waiting")}
+     youLabel={t("you")} recognizingLabel={t("listening")} recognizedLabel={t("recognized")} translateStatus={()=>""}/>
     <div className="teacher-call-voice-dock english-assessment-controls">
-     <button className="btn secondary" disabled={!ready||ending} onClick={live.toggleMute}>{live.muted?"Unmute microphone":"Mute microphone"}</button>
-     <button className="btn primary" disabled={ending} onClick={()=>void finish()}>Finish assessment</button>
+     <button className="btn secondary" disabled={!ready||ending} onClick={live.toggleMute}>{live.muted?t("unmute"):t("mute")}</button>
+     <button className="btn primary" disabled={ending} onClick={()=>void finish()}>{t("finish")}</button>
     </div>
    </>}
   </section>
