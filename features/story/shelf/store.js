@@ -1,3 +1,4 @@
+/* global CrewDB */
 (function(global){
   "use strict";
   var STORE="story_books";
