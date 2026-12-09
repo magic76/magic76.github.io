@@ -441,6 +441,12 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
  if(!input||typeof input.challengeToken!=="string"||input.challengeToken.length<10
     ||input.challengeToken.length>2048)return json({error:"Verification required"},400);
  if(input.sceneRoles!==undefined&&(!discussion||input.meteredVoice!==true||![2,3].includes(input.sceneRoles)))return json({code:"INVALID_SCOPE"},400);
+ // Assessment is a member-only metered scope, never a legacy anonymous token.
+ if(input.teacherVisual==="assessment"){
+  if(discussion||guestTeacherVisualRequested(input,env)!=="assessment")return json({code:"INVALID_SCOPE"},400);
+  if(typeof input.authTicket!=="string"||!input.authTicket)return json({code:"SIGNIN_REQUIRED"},401);
+  if(!publicEnabled&&input.meteredVoice!==true)return json({code:"VOICE_UPGRADE_REQUIRED"},409);
+ }
  try{
   if(!await verifyCaptcha(input.challengeToken,ip,env.GUEST_TURNSTILE_SECRET,url.hostname))
    return json({error:"Verification failed"},403);

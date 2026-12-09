@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -18,13 +18,13 @@ test("assessment verifies three independent learner turns and does not store quo
  assert.equal(validateAssessmentProposal({...proposal,level:"C2"}),null);
  assert.equal(validateAssessmentProposal({...proposal,focus:["invented"]}),null);
 });
-test("three minute wall clock has a hard upper bound",()=>{assert.equal(ASSESSMENT_SECONDS,180);assert.equal(assessmentSecondsLeft(180000,0),180);assert.equal(assessmentSecondsLeft(180000,179999),1);assert.equal(assessmentSecondsLeft(180000,180000),0);assert.equal(assessmentSecondsLeft(180000,999999),0)});
+test("five minute wall clock and closing phases",()=>{assert.equal(ASSESSMENT_SECONDS,300);assert.equal(assessmentSecondsLeft(300000,0),300);assert.equal(assessmentSecondsLeft(300000,299999),1);assert.equal(assessmentSecondsLeft(300000,300000),0);assert.equal(assessmentSecondsLeft(300000,999999),0);assert.equal(assessmentClosingAction(31,false,false),null);assert.equal(assessmentClosingAction(30,false,false),"wrap");assert.equal(assessmentClosingAction(20,true,false),null);assert.equal(assessmentClosingAction(15,true,false),"final");assert.equal(assessmentClosingAction(10,false,false),"final");assert.equal(assessmentClosingAction(10,true,true),null);assert.equal(assessmentClosingAction(0,false,false),null)});
 test("dedicated page does not mount teaching helpers or use global language switches",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
  assert.match(page,/teacherVisual:\{mode:"assessment"/);
  assert.match(page,/learningFeedback:false/);
  assert.match(page,/persistHistory:false/);
- assert.match(page,/assessmentSecondsLeft\(deadline.current,performance.now\(\)\)/);
+ assert.match(page,/assessmentSecondsLeft\(deadline.current,now\)/);
  assert.match(page,/await stopRef.current\(\)/);
  assert.doesNotMatch(page,/useSuggestedReplies|useAuxiliaryLiveSession|FriendCallCaptions|LiveComposer|useInlineTeacherBoard|\.changeLanguage\(/);
  const card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
@@ -71,4 +71,17 @@ test("assessment quota notice uses a single full-width scrollable column, with c
  assert.match(css,/>\.live-identity\{order:0/);
  assert.match(css,/>\.friend-phone-captions\{order:3[^}]*min-height:0[^}]*overflow-y:auto/);
  assert.match(css,/>\.english-assessment-controls\{order:5;flex:0 0 auto/);
+});
+
+test("assessment membership, minimum displayed balance and end timing are isolated",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8"),token=readFileSync("functions/api/guest/token.js","utf8"),free=readFileSync("server/koolo-free-voice-grant.mjs","utf8");
+ assert.match(page,/if\(!account\?\.user\)/);assert.match(card,/if\(account\?\.user\)return <PlacementSession/);
+ assert.match(page,/free.availableSeconds\+\(paid\?\.availableSeconds\?\?0\)>=ASSESSMENT_SECONDS/);
+ assert.match(token,/if\(input.teacherVisual==="assessment"\)\{[\s\S]*?SIGNIN_REQUIRED/);
+ assert.match(free,/if\(canary\|\|scopes.teacherVisual==="assessment"\|\|env.GUEST_REQUIRE_SIGNIN/);
+ assert.match(free,/body.teacherVisual==="assessment"&&\(!body.identity.startsWith\("member:"\)/);
+ assert.doesNotMatch(page,/proposals.current.at\(-1\)\?\.complete/);
+ assert.match(page,/current.state==="listening"&&!busy/);
+ assert.match(page,/current.guestSecondsLeft>16/);
+ assert.match(page,/deadline.current\+15000-performance.now\(\)/);
 });

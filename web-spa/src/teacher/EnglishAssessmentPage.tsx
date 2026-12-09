@@ -6,6 +6,9 @@ import {loadUiLocale} from "../i18n";
 import {useLiveSession} from "../live/useLiveSession";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import {geminiKey,type LiveTurn} from "../lib/runtime";
+import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
+import {fetchPaidVoiceStatus} from "../lib/paidVoice";
+import {useAssessmentAccount} from "./useAssessmentAccount";
 import type {GuestTrialGrant} from "../lib/guestTrial";
 import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "./teacherProfiles";
@@ -15,20 +18,38 @@ import {loadCoursePlacement,placementSummary} from "./coursePlacement";
 import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
 import {saveEnglishAssessment,type EnglishAssessmentResult} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
-import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment} from "../live/englishAssessment.mjs";
+import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,assessmentClosingAction,validateAssessmentProposal,verifiedAssessment} from "../live/englishAssessment.mjs";
 import {FriendCallBubbleList} from "../friends/FriendCallBubbleList";
 import "../friends/friendCall.css";
 import "./teacherCall.css";
 import "./englishAssessment.css";
-const POLICY="You are an English speaking interviewer, not a tutor, during a maximum three-minute assessment. Speak ONLY English. Ask one concise open question at a time, with no translations, corrections, model answers, answer choices, hints or praise about level. Start with an everyday question suited to the quiz clues if available; explore past experiences, future plans, reasons and viewpoints, adapting to actual independent responses. If the learner struggles, simplify in English without supplying an answer. Use the assessment tool silently after enough independent answers and update with later evidence; never speak the assessment or teach during the interview. Never count your own words, copied answers, noise or other languages. Quiz clues are tentative recognition evidence, not speaking ability. No certified level or pronunciation claims.";
+const POLICY="You are an English speaking interviewer, not a tutor, during a five-minute assessment. Never end the interview early just because you have an estimate. The application controls the clock. Follow the timed closing instructions, never speak over a learner, and do not introduce a new question after the final-question signal. Speak ONLY English. Ask one concise open question at a time, with no translations, corrections, model answers, answer choices, hints or praise about level. Start with an everyday question suited to the quiz clues if available; explore past experiences, future plans, reasons and viewpoints, adapting to actual independent responses. If the learner struggles, simplify in English without supplying an answer. Use the assessment tool silently after enough independent answers and update with later evidence; never speak the assessment or teach during the interview. Never count your own words, copied answers, noise or other languages. Quiz clues are tentative recognition evidence, not speaking ability. No certified level or pronunciation claims.";
 const OPENING="Begin the English assessment now. Give a brief English introduction and ask one open everyday question. Never supply a sample answer.";
 type Proposal=NonNullable<ReturnType<typeof validateAssessmentProposal>>;
 export default function EnglishAssessmentPage(){
+ const {loading,account,failed}=useAssessmentAccount();
+ if(loading)return <main className="session-shell" lang="en"><p role="status">Checking membership…</p></main>;
+ if(!account?.user)return <main className="session-shell" lang="en"><section className="panel"><h1>English assessment</h1><p>{failed?"Unable to verify your membership. Please try again.":"Sign in to access your personalized English assessment."}</p><Link className="btn primary" to="/account?returnTo=%2Fteacher%2Flive%3Fintent%3Dassessment">Sign in</Link><Link className="btn secondary" to="/learn">Back to learning</Link></section></main>;
+ return <MemberEnglishAssessment key={account.user.id} account={account}/>;
+}
+function MemberEnglishAssessment({account}:{account:AccountSession}){
  const {i18n}=useTranslation();
  const profileId=useTeacherStore(s=>s.teacherProfile),voice=useTeacherStore(s=>s.voice);
  const profile=getTeacherProfile(profileId);
  const [english,setEnglish]=useState<I18n|null>(null);
  const [started,setStarted]=useState(false),[unavailable,setUnavailable]=useState(false);
+ const [access,setAccess]=useState<"checking"|"ready"|"insufficient"|"unavailable">("checking");
+ const [closing,setClosing]=useState(false);
+ const wrapSent=useRef(false),finalSent=useRef(false),graceUntil=useRef(0),activeSpeech=useRef(false),lastSpeechAt=useRef(0);
+ const byok=Boolean(geminiKey());
+ useEffect(()=>{let active=true;
+  if(byok){setAccess("ready");return}
+  const free=account.freeVoiceTime;
+  if(!free||free.status!=="ready"||free.reservedSeconds!==0){setAccess("unavailable");return}
+  if(free.availableSeconds>=ASSESSMENT_SECONDS){setAccess("ready");return}
+  void fetchPaidVoiceStatus().then(paid=>{if(active)setAccess(free.availableSeconds+(paid?.availableSeconds??0)>=ASSESSMENT_SECONDS?"ready":"insufficient")});
+  return()=>{active=false};
+ },[account,byok]);
  const [remaining,setRemaining]=useState(ASSESSMENT_SECONDS),[ending,setEnding]=useState(false);
  const [outcome,setOutcome]=useState<{result:EnglishAssessmentResult|null;saved:boolean}|null>(null);
  const proposals=useRef<Proposal[]>([]),deadline=useRef(0),finished=useRef(false),stopping=useRef(false),epoch=useRef(0);
@@ -55,7 +76,8 @@ export default function EnglishAssessmentPage(){
    return {ok:true};
   },
   onSessionStart:()=>{epoch.current=getPersonalMemoryEpoch();proposals.current=[];lastTurns.current=[]},
-  onObservedExchange:turn=>{lastTurns.current=[...lastTurns.current,turn]}
+  onInputSpeech:()=>{lastSpeechAt.current=performance.now()},
+  onObservedExchange:turn=>{lastTurns.current=[...lastTurns.current,turn];lastSpeechAt.current=0}
  });
  const stop=live.stop;
  const stopRef=useRef(stop);stopRef.current=stop;
@@ -73,12 +95,31 @@ export default function EnglishAssessmentPage(){
  };
  const finishRef=useRef(finish);finishRef.current=finish;
  const ready=live.state==="listening"||live.state==="speaking";
+ const liveRef=useRef(live);liveRef.current=live;
+ activeSpeech.current=live.state==="speaking"||live.voicePhase==="hearing"||live.voicePhase==="processing"||performance.now()-lastSpeechAt.current<1200&&lastSpeechAt.current>0;
  useEffect(()=>{
   if(ready&&!deadline.current)deadline.current=performance.now()+ASSESSMENT_SECONDS*1000;
   if(!deadline.current||outcome)return;
-  const tick=()=>{const left=assessmentSecondsLeft(deadline.current,performance.now());setRemaining(left);if(left===0||left<=90&&proposals.current.at(-1)?.complete&&verifiedAssessment(proposals.current,lastTurns.current))void finishRef.current()};
+  const tick=()=>{
+   if(stopping.current||finished.current)return;
+   const now=performance.now(),left=assessmentSecondsLeft(deadline.current,now),current=liveRef.current;
+   const busy=activeSpeech.current||lastSpeechAt.current>0&&now-lastSpeechAt.current<1200;
+   setRemaining(left);
+   if(left<=30)setClosing(true);
+   // Send control only between speech turns; never use the model's complete flag to end a call.
+   if(left>0&&current.state==="listening"&&!busy){
+    const action=assessmentClosingAction(left,wrapSent.current,finalSent.current);
+    if(action==="wrap"&&current.sendControl("[ASSESSMENT WRAP-UP] Thirty seconds remain. Do not start a new topic. Ask no more than one very short final question if needed. Wait for the learner to finish."))wrapSent.current=true;
+    if(action==="final"&&current.sendControl("[ASSESSMENT FINAL] Do not ask any more questions. Let the learner finish their answer, then give one brief English closing statement: Thank you. Your assessment is complete. Update the silent assessment tool if needed.")){finalSent.current=true;wrapSent.current=true}
+   }
+   if(left!==0)return;
+   // A small grace period is available only when the current metered segment
+   // has enough time left (or BYOK). Never extend the server's hard deadline.
+   if(!graceUntil.current&&busy&&(!current.guestMode||current.guestSecondsLeft>16))graceUntil.current=now+15000;
+   if(!busy||!graceUntil.current||now>=graceUntil.current||current.guestMode&&current.guestSecondsLeft<=1)void finishRef.current();
+  };
   const leave=()=>{if(document.visibilityState==="hidden")void finishRef.current()};
-  tick();const timer=window.setInterval(tick,200),hardStop=window.setTimeout(()=>void finishRef.current(),Math.max(0,deadline.current-performance.now()));
+  tick();const timer=window.setInterval(tick,200),hardStop=window.setTimeout(()=>void finishRef.current(),Math.max(0,deadline.current+15000-performance.now()));
   document.addEventListener("visibilitychange",leave);
   return()=>{window.clearInterval(timer);window.clearTimeout(hardStop);document.removeEventListener("visibilitychange",leave)};
  },[ready,outcome]);
@@ -87,7 +128,8 @@ export default function EnglishAssessmentPage(){
   if(live.state==="ended"||live.state==="error")finalizeRef.current(live.turns.length?live.turns:lastTurns.current);
  },[started,live.state,live.turns]);
  const begin=async(grant?:GuestTrialGrant)=>{
-  if(started||finished.current)return;
+  if(started||finished.current||access!=="ready")return;
+  if(!grant){try{invalidateAccountSession();const fresh=await fetchAccountSession();if(fresh.user?.id!==account.user?.id){setUnavailable(true);return}}catch{setUnavailable(true);return}}
   if(grant&&grant.teacherVisual!=="assessment"){setUnavailable(true);return}
   setStarted(true);await live.start(grant);
  };
@@ -96,9 +138,9 @@ export default function EnglishAssessmentPage(){
  return <><header className="app-header" lang="en"><div className="shell inner"><Link className="back-btn" to="/learn" aria-label="Back to learning" onClick={e=>{if(started){e.preventDefault();void finish()}}}>‹</Link><strong>English assessment</strong><span role="timer" aria-label="Assessment time remaining" style={{fontVariantNumeric:"tabular-nums"}}>{clock}</span></div></header>
  <main className="session-shell teacher-call-page friend-live-page english-assessment-page" lang="en">
   <section className="live-stage teacher-live-stage friend-phone-stage">
-   <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>English only · Up to 3 minutes</p></div>
-   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">Answer independently in English. No translations, hints or suggested replies. Your initial result appears after the call.</p>{unavailable?<p role="alert">Assessment is currently unavailable. Please return and try again.</p>:geminiKey()?<button className="btn primary" onClick={()=>void begin()}>Start assessment</button>:english?<I18nextProvider i18n={english}><GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/></I18nextProvider>:<p role="status">Loading assessment…</p>}</div>:<>
-    <p className="english-assessment-status" role="status">{ending?"Finishing assessment…":ready?live.state==="speaking"?"Interviewer is speaking":"Listening": "Connecting…"}</p>
+   <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>English only · 5 minutes</p></div>
+   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">Answer independently in English. No translations, hints or suggested replies. Your initial result appears after the call. Please allow five minutes of voice time. The last 30 seconds are reserved for finishing your answer.</p>{unavailable?<p role="alert">Assessment is currently unavailable. Please return and try again.</p>:access==="checking"?<p role="status">Checking voice balance…</p>:access==="unavailable"?<p role="alert">Unable to verify voice balance. Please try again.</p>:access==="insufficient"?<><p role="status">You need at least 5 minutes of available voice time to start.</p><Link className="btn secondary" to="/me/voice-credits">Voice balance</Link><Link className="btn secondary" to="/learn">Back to learning</Link></>:byok?<button className="btn primary" onClick={()=>void begin()}>Start assessment</button>:english?<I18nextProvider i18n={english}><GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/></I18nextProvider>:<p role="status">Loading assessment…</p>}</div>:<>
+    <p className="english-assessment-status" role="status">{ending?"Analyzing your English level…":closing?"Finishing the interview · Please complete your last answer":ready?live.state==="speaking"?"Interviewer is speaking":"Listening": "Connecting…"}</p>
     <FriendCallBubbleList name={profile.name} turns={live.captionTurns} input={live.input} output={live.output}
      source="en" nativeLanguage="en" speaking={live.state==="speaking"}
      translationRows={[]} historicalTranslations={new Map()} translationEnabled={false} needTranslation={false}

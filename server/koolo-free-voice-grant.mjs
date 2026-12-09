@@ -33,7 +33,7 @@ async function unseal(raw,env){
    typeof body.canary!=="boolean"||typeof body.discussion!=="boolean"||typeof body.auxiliary!=="boolean"||
    typeof body.friendMemory!=="boolean"||typeof body.learningFeedback!=="boolean"||
    ![null,"reply","course","reading","assessment"].includes(body.teacherVisual)||
-   body.teacherVisual==="assessment"&&(body.friendMemory||body.learningFeedback||body.auxiliary||body.discussion)||
+   body.teacherVisual==="assessment"&&(!body.identity.startsWith("member:")||body.friendMemory||body.learningFeedback||body.auxiliary||body.discussion)||
    (body.sceneRoles!==undefined&&(!body.discussion||![2,3].includes(body.sceneRoles)))||
    (body.discussionAuxiliary!==undefined&&(body.discussionAuxiliary!==true||!body.discussion||body.sceneRoles!==undefined))||
    body.discussion&&(body.auxiliary||body.friendMemory||body.learningFeedback||body.teacherVisual!==null)||
@@ -53,7 +53,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
  if(sceneRoles!==undefined&&(!discussion||![2,3].includes(sceneRoles)))return json({code:"INVALID_SCOPE"},400);
  if(input.discussionAuxiliary!==undefined&&(input.discussionAuxiliary!==true||!discussion||sceneRoles!==undefined))return json({code:"INVALID_SCOPE"},400);
  let member=null,identity,ipKey=null;
- if(canary||env.GUEST_REQUIRE_SIGNIN==="1"||Object.prototype.hasOwnProperty.call(input,"authTicket")){
+ if(canary||scopes.teacherVisual==="assessment"||env.GUEST_REQUIRE_SIGNIN==="1"||Object.prototype.hasOwnProperty.call(input,"authTicket")){
   member=await memberTicket(input.authTicket,canary?adminMeterSigner(env):env.CREW_GUEST_TICKET_SECRET);
   if(!member)return json({code:"SIGNIN_REQUIRED"},401);
   identity="member:"+member.userId;
