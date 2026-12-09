@@ -169,7 +169,7 @@ test("radar never maps missing skills to the center or invents numeric scores; s
  assert.match(radar,/v===null\?null:point/);assert.match(radar,/all\?<polygon/);assert.match(radar,/result\[skill\]\?\?unassessed/);
  assert.match(summary,/<EnglishAssessmentRadar/);assert.match(store,/v===undefined\|\|validLevel\(v\)/);
  assert.match(store,/focus:focus.filter/);
- assert.match(radar,/fill="#bfdbfe" fillOpacity="1"/);
+ assert.match(radar,/fill="#93c5fd" fillOpacity="\.40" stroke="#3b82f6"/);
  assert.match(radar,/english-assessment-radar-result/);
 });
 
@@ -267,3 +267,14 @@ test("assessment tool is final-only and early calls never validate or store scor
  assert.doesNotMatch(live,/canRecoverAssessmentReply/);
  assert.doesNotMatch(runtime,/ASSESSMENT REPLY RECOVERY|assessmentToolPending|assessmentReplyRescueSent/);
 });
+
+ test("assessment paired actions share a responsive row and preserve single action width",()=>{
+ const root="web-spa/src/teacher/";
+ const summary=readFileSync(root+"EnglishAssessmentSummary.tsx","utf8"),card=readFileSync(root+"CoursePlacementCard.tsx","utf8"),css=readFileSync(root+"englishAssessment.css","utf8");
+ assert.match(summary,/showActions&&<div className="english-assessment-actions">/);
+ assert.match(card,/<div className="english-assessment-actions">\{assessment\|\|result\?/);
+ assert.match(css,/\.english-assessment-actions\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.english-assessment-actions>\.btn\{[^}]*min-height:44px[^}]*overflow-wrap:anywhere/);
+ assert.match(css,/\.english-assessment-actions>\.btn:only-child\{grid-column:1\/-1\}/);
+ assert.match(css,/english-assessment-expand\{from\{transform:scale\(0\)\}to\{transform:scale\(1\)\}\}/);
+ });
