@@ -134,7 +134,7 @@ test("last AI friend tracks verified Live exchanges, including guest and text-fi
  assert.ok(callback,"friend conversation must observe real completed exchanges");
  assert.match(callback[1],/recordFriendActivity\(sessionId,"voice"\)/);
  assert.match(live,/if\(turn\.hasValidOutput&&turn\.input\?\.trim\(\)&&turn\.output\?\.trim\(\)&&observed\)\{/);
- assert.match(live,/configRef\.current\.onObservedExchange\?\.\(observed\)/);
+ assert.match(live,/configRef\.current\.onObservedExchange\?\.\(observed,attempt\.assessmentMemberId\)/);
  assert.match(live,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete/);
  assert.match(history,/const LAST_FRIEND_KEY="crew_friend_last_exchange_v1"/);
 });
