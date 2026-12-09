@@ -48,6 +48,7 @@ type Config={
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
  onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
  onInputSpeech?:()=>void;
+ canRecoverAssessmentReply?:()=>boolean;
  onLearnerTranscript?:(text:string)=>void;
  onConfirmedTranscript?:(turn:LiveTurn)=>void; // optional board observer, read-only; no transport changes
  // Opt-in observer for a completed two-sided exchange, including guest trials.
@@ -443,6 +444,7 @@ export function useLiveSession(config:Config){
     allowMicUpgrade:configRef.current.sessionKind==="friend",
     trackTextTurns:configRef.current.sessionKind==="friend",
     turnWatchdog:sharedVoiceWatchdog||configRef.current.manualReading===true,
+     ...(memoryConfig.promptMode==="english-assessment"?{canRecoverAssessmentReply:()=>configRef.current.canRecoverAssessmentReply?.()===true}:{}),
     manualReading:configRef.current.manualReading,
     onReadingPhase:phase=>{if(isActive())setReadingPhase(phase)},
     onTurnWatchdog:phase=>{if(isActive()){cancelRescue();setFriendPhase(phase==="no-transcript"?"no-transcript":"recovering")}},
