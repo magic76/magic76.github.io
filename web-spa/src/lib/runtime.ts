@@ -62,6 +62,7 @@ export interface LiveSession{
  getDurationMs():number;
  getMicHealth?():{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number};
  getHealthSnapshot?():{socketState:number|null;audioContextState:string|null;micTrackState:string|null;bufferedBytes:number;lastAudioSentAgoMs:number|null;lastServerEventAgoMs:number|null;lastTranscriptAgoMs:number|null;lastModelOutputAgoMs:number|null};
+ hasPendingPlayback?():boolean;
  waitForPlaybackDrain(maxMs?:number):Promise<void>;
 }
 type StoryBook={id:string;title?:string;summary?:string;idea?:string;coverIndex?:number;images?:any[];pages?:any[];currentPage?:number;updatedAt?:string};

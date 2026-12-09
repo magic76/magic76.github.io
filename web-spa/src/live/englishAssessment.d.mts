@@ -18,3 +18,9 @@ export function assessmentFinalRequestDue(left:number,now:number,sentAt:number,a
 
 export const ASSESSMENT_AXES:ReadonlyArray<"grammar"|"vocabulary"|"interaction"|"pronunciation"|"listening"|"fluency">;
 export function assessmentAxisValues(result:AssessmentResult):Array<number|null>;
+
+export const ASSESSMENT_INTERVIEW_SECONDS:number;
+export const ASSESSMENT_BUFFER_SECONDS:number;
+export function assessmentInterviewSecondsLeft(hardDeadline:number,now:number):number;
+export function assessmentShouldFinish(left:number,verified:boolean,turnComplete:boolean,busy:boolean):boolean;
+export function assessmentComprehensionOptions(turns:Array<{input?:string;output?:string}>):Array<{question:string;answer:string}>;
