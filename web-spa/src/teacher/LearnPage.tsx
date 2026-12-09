@@ -1,4 +1,5 @@
 import {Arrow} from "../components/Arrow";
+import {CoursePlacementCard} from "./CoursePlacementCard";
 import{Link}from"react-router-dom";
 import{useTranslation}from"react-i18next";
 import{Icon,type IconName}from"../components/Icon";
@@ -20,6 +21,7 @@ const items:Array<{to:string;icon:IconName;key:string}>=[
 
 export function LearnPage(){const {t}=useTranslation("teacher");const {t:tLesson}=useTranslation("lesson");const stringsReady=useRouteNamespace("lesson");const clientReady=useClientReady();const textCount=clientReady?textCompletedLessons():0;return <>
  <section className="hero"><span className="kicker">Learn</span><h1>{t("learn.title")}</h1><p>{t("learn.intro")}</p></section>
+ <CoursePlacementCard/>
  <section className="section"><TodayLearningCard/></section>
  <section className="section"><ContinueLearningCard compact/></section>
  <LearningSnapshot/>
