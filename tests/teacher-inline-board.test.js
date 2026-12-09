@@ -137,7 +137,7 @@ test("guided lesson launch uses local card independent of tool result and tools 
  assert.match(ui,/guidedCanAdvance\(board\.guided\)/);
  assert.match(live,/useInlineTeacherBoard\(!isRoleplay&&!fortuneKind&&\(!course\|\|isGuidedCourse\),s\.targetLanguage/);
  assert.match(live,/const showVisual=inlineBoard\.enabled&&\(!!geminiKey\(\)\|\|granted&&visualGranted\)/);
- assert.match(live,/setGuestVisualGranted\(grant\.teacherVisual===visualMode\)/);
+ assert.match(live,/setVisualGranted\(grant\.teacherVisual===visualMode\)/);
  assert.match(ui,/schema:4,renderReply:\{\.\.\.directStats\.current,entries:directRef\.current\.length\},model:wire\.current\.model/);
  assert.match(live,/onToolDiagnostics:inlineBoard\.diagnostics/);
 });
