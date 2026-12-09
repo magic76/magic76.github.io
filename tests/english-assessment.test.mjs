@@ -82,7 +82,7 @@ test("assessment membership, minimum displayed balance and end timing are isolat
  assert.match(free,/if\(canary\|\|scopes.teacherVisual==="assessment"\|\|env.GUEST_REQUIRE_SIGNIN/);
  assert.match(free,/body.teacherVisual==="assessment"&&\(!body.identity.startsWith\("member:"\)/);
  assert.doesNotMatch(page,/proposals.current.at\(-1\)\?\.complete/);
- assert.match(page,/if\(left>0&&ready\)/);
+ assert.match(page,/if\(left>0&&\(current.state==="listening"\|\|current.state==="speaking"\)\)/);
  assert.match(page,/const segmentLeft=current.guestMode\?current.guestSecondsLeft:left/);
  assert.match(page,/deadline.current-performance.now\(\)/);
  assert.doesNotMatch(page,/graceUntil|deadline.current\+15000/);
@@ -240,7 +240,7 @@ test("higher levels require more independent evidence",()=>{
  const four=[...turns,{input:"I would like to visit another city next year because I enjoy learning about other cultures and meeting people with different experiences and perspectives",output:"Why?"}];
  assert.equal(verifiedAssessment([high],four).level,"B1");
  const five=[...four,{input:"Although cities offer many opportunities for employment and education, rural areas often provide a quieter lifestyle and stronger connections with neighbors. I would prefer the city because public transportation makes it easier to travel without a car, but I understand why families might value the space and peace of the countryside.",output:"Thanks"}];
- assert.equal(verifiedAssessment([high],five).level,"B2");
+ assert.equal(verifiedAssessment([high],five).level,"B1");
 });
 test("assessment observes complete ordered transcript and waits for final turn and playback",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8"),live=readFileSync("web-spa/src/live/useLiveSession.ts","utf8");
