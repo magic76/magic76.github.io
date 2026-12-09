@@ -1,6 +1,6 @@
 import {fetchAccountSession,getAssessmentMemberId,subscribeAssessmentMember} from "../lib/accountSession";
 import {ASSESSMENT_TOOL_NAME} from "./englishAssessment.mjs";
-import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
+import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,type LearningFeedback,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
 import {useTeacherStore} from "../store/teacherStore";
 import {resolveCharacterVoice} from "./characterVoices";
@@ -52,7 +52,7 @@ type Config={
  onLearnerTranscript?:(text:string)=>void;
  onConfirmedTranscript?:(turn:LiveTurn)=>void; // optional board observer, read-only; no transport changes
  // Opt-in observer for a completed two-sided exchange, including guest trials.
- onObservedExchange?:(turn:LiveTurn,memberId?:string|null)=>void;
+ onObservedExchange?:(turn:LiveTurn,memberId?:string|null,feedback?:LearningFeedback["type"])=>void;
  // Local assessment only: include interviewer-only opening and all completed turns.
  onAssessmentTranscript?:(turns:LiveTurn[])=>void;
  // Explicit, local-only Friend memory observer; not the general guest page callbacks.
@@ -427,6 +427,7 @@ export function useLiveSession(config:Config){
     :configRef.current.pageKey.startsWith("friend-")&&!configRef.current.pageKey.startsWith("friend-game-")?"friend"
     :configRef.current.pageKey.startsWith("timeline-")?"timeline":null;
    let learnerSpoke=false,aiReplied=false,voiceUsageReported=false;
+   let exchangeFeedback:{turn:LiveTurn;type:LearningFeedback["type"]}|null=null;
    if(attempt.assessmentMemberId&&getAssessmentMemberId()!==attempt.assessmentMemberId)throw Error("Session invalidated");
    const sessionContext=configRef.current.resolveSessionContext?.()||configRef.current;
    const session=new window.CrewLive.Session({
@@ -595,7 +596,7 @@ export function useLiveSession(config:Config){
     },
     onRecovered:event=>{
        if(!isActive())return;
-      feedbackQueue.current.clear();configRef.current.onRecovered?.();
+      exchangeFeedback=null;feedbackQueue.current.clear();configRef.current.onRecovered?.();
       cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();
       setFriendPhase(awaitingTutorRef.current?"processing":"idle");
       // Reconnected transports can reuse an older system instruction: reassert
@@ -630,9 +631,10 @@ export function useLiveSession(config:Config){
        if(configRef.current.sessionKind==="friend")scheduleFriendReplyCheck();
       }else recoveryRequestRef.current=false;
     },
-     onTranscriptTurn:(turn,all)=>{if(!isActive())return;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=[...priorTurns,...all];setTurns(turnsRef.current);if(memoryConfig.promptMode==="english-assessment"&&(!grant||guestVisualAllowed)){try{configRef.current.onAssessmentTranscript?.(turnsRef.current.slice())}catch{/* Read-only observer. */}}if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction)setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn);if(transcriptionOnly)setInput("");if(translationTargetLanguage&&memoryConfig.translationCaptionsOnly){setInput("");setOutput("")}},
+     onTranscriptTurn:(turn,all)=>{if(!isActive())return;exchangeFeedback=null;pendingCaption.current={};appendCaption(turn);cadenceRef.current.observe(turn);turnsRef.current=[...priorTurns,...all];setTurns(turnsRef.current);if(memoryConfig.promptMode==="english-assessment"&&(!grant||guestVisualAllowed)){try{configRef.current.onAssessmentTranscript?.(turnsRef.current.slice())}catch{/* Read-only observer. */}}if(feedbackAllowed){const correction=feedbackQueue.current.complete(turn.input,memoryConfig.language);if(correction){const observed=turnsRef.current.at(-1);if(observed)exchangeFeedback={turn:observed,type:correction.type};setLearningFeedback(previous=>({...previous,[attempt.captionOffset+currentCaptionsRef.current.length-1]:correction}))}}if(!guestModeRef.current)configRef.current.onConfirmedTranscript?.(turn);if(transcriptionOnly)setInput("");if(translationTargetLanguage&&memoryConfig.translationCaptionsOnly){setInput("");setOutput("")}},
     onTurnComplete:turn=>{
        if(!isActive())return;
+       const feedback=exchangeFeedback;exchangeFeedback=null;
        if(interpreterSession)awaitingTutorRef.current=false;
        feedbackQueue.current.clear();
       if(turn.hasValidOutput){awaitingTutorRef.current=false;recoveryRequestRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
@@ -658,7 +660,7 @@ export function useLiveSession(config:Config){
       }
        const observed=turnsRef.current.at(-1);
        if(turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()&&observed){
-        try{configRef.current.onObservedExchange?.(observed,attempt.assessmentMemberId)}catch{/* An observer must not interrupt the Live session. */}
+        try{configRef.current.onObservedExchange?.(observed,attempt.assessmentMemberId,feedback?.turn===observed?feedback.type:undefined)}catch{/* An observer must not interrupt the Live session. */}
        }
       if(attempt.topicMemoryAllowed&&turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()){
         attempt.topicMemoryComplete?.(turnsRef.current.slice());
