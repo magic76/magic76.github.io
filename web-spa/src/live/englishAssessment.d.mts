@@ -9,12 +9,11 @@ export function validateAssessmentProposal(value:unknown):AssessmentProposal|nul
 export function verifiedAssessment(proposals:AssessmentProposal[],turns:Array<{input?:string;output?:string}>):AssessmentResult|null;
 export function assessmentSecondsLeft(deadline:number,now:number):number;
 
-export function assessmentClosingAction(left:number,wrapSent:boolean,finalSent:boolean):"wrap"|"final"|null;
 
 export function assessmentEvidence(turns:Array<{input?:string;output?:string}>):{turns:number;words:number};
 export function hasAssessmentEvidence(turns:Array<{input?:string;output?:string}>):boolean;
 export function assessmentQuoteOptions(turns:Array<{input?:string;output?:string}>):string[];
-export function assessmentLiveInstruction(kind:"checkpoint"|"final",turns:Array<{input?:string;output?:string}>):string;
+export function assessmentLiveInstruction(kind:"final",turns:Array<{input?:string;output?:string}>):string;
 export function assessmentFinalRequestDue(left:number,now:number,sentAt:number,attempts:number,verified:boolean):boolean;
 
 export const ASSESSMENT_AXES:ReadonlyArray<"grammar"|"vocabulary"|"interaction"|"pronunciation"|"listening"|"fluency">;

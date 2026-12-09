@@ -183,7 +183,7 @@ export function useLiveSession(config:Config){
     setGuestSecondsLeft(left);
     if(guestPaidRef.current)setPaidRemainingSeconds(paidRemainingTime(paidOutsideSegmentRef.current,left));
     // One-time, best-effort wrap-up. The hard deadline never changes.
-    if(left>0&&left<=10&&!guestWrapUpSentRef.current&&!continuationEnabledRef.current){
+    if(left>0&&left<=10&&!guestWrapUpSentRef.current&&!continuationEnabledRef.current&&configRef.current.promptMode!=="english-assessment"){
      guestWrapUpSentRef.current=true;
      try{sessionRef.current?.sendControl?.("[GUEST TRIAL] If you next respond, finish with one brief natural goodbye. Do not ask a new question or mention the countdown.");}catch{}
     }
