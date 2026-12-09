@@ -5,6 +5,7 @@ import {useTeacherStore} from "../store/teacherStore";
 import {isEnglishPlacement} from "../teacher/coursePlacement";
 import {CoursePlacementCard} from "../teacher/CoursePlacementCard";
 import "./crewSections.css";
+import "./learningPlan.css";
 export default function LearningPlanPage(){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  const ready=useClientReady(),language=useTeacherStore(s=>s.targetLanguage);

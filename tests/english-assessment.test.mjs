@@ -352,3 +352,18 @@ test("unanswered final request retries on the same Live socket via alternate tex
  assert.equal(send(current,{current:1},input,assessmentLiveInstruction),true);
  assert.deepEqual(events,[["clientContent",assessmentLiveInstruction("final",turns),false],["realtimeInput",assessmentLiveInstruction("final",turns)]]);
 });
+
+test("personalized learning plan has scoped visual hierarchy without fabricating progress",()=>{
+ const root="web-spa/src/";
+ const page=readFileSync(root+"pages/LearningPlanPage.tsx","utf8");
+ const placement=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
+ const css=readFileSync(root+"pages/learningPlan.css","utf8");
+ assert.match(page,/import "\.\/learningPlan\.css"/);
+ assert.match(placement,/className="section panel crew-learning-plan-session"/);
+ assert.match(placement,/className="crew-learning-plan-profile"/);
+ assert.match(css,/\.crew-learning-plan-session>section:has\(>ol\)>\.panel\{[^}]*background:var\(--plan-tint\)/);
+ assert.match(css,/\.crew-learning-plan-session>section>ol>li>a\{[^}]*min-height:58px/);
+ assert.match(css,/\.crew-learning-plan-session>section:has\(>ol\)>div:has\(>progress\)/);
+ assert.match(css,/\.crew-learning-plan-session>section>ol>li>a:focus-visible/);
+ assert.doesNotMatch(placement,/<progress/);
+});
