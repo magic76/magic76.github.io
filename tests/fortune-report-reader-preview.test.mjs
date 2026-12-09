@@ -501,6 +501,24 @@ test("traditional natal charts are grounded in the same four pillars and fixed D
  const hiddenRow=chart.children.filter(e=>e.y==="158");
  assert.deepEqual(hiddenRow.map(e=>[e.x,e.textContent]),[["32","藏干"],["101","癸"],["175","己 癸 辛"],["249","甲 丙 戊"],["323","乙"]]);
  assert.ok(chart.children.some(e=>e.textContent==="日主"));
+ const rowValues=y=>chart.children.filter(e=>e.y===String(y)&&Number(e.x)>64).map(e=>e.textContent);
+ assert.deepEqual(rowValues(238),["胎","養","長生","沐浴"]);
+ assert.deepEqual(rowValues(264),["沐浴","衰","長生","病"]);
+ assert.deepEqual(rowValues(290),["海中金","海中金","爐中火","爐中火"]);
+ assert.deepEqual(rowValues(316),["戌亥","戌亥","戌亥","戌亥"]);
+ assert.deepEqual(chart.children.filter(e=>e.y==="84").map(e=>e.fill),["#38734a","#38734a","#b63b31","#b63b31"]);
+ assert.deepEqual(chart.children.filter(e=>e.y==="125").map(e=>e.fill),["#315c98","#895a35","#38734a","#38734a"]);
+ assert.equal(chart.viewBox,"0 0 360 325");
+ const enChart=visual.traditionalNatalChart(doc,"bazi",bazi,"en");
+ assert.ok(enChart.children.some(e=>e.textContent==="Life stage"));
+ assert.equal(visual.traditionalNatalChart(doc,"bazi",{fourPillars:"甲丑 乙丑 丙寅 丁卯"}),null);
+ for(let n=0;n<60;n++){
+  const pillar=stems[n%10]+"子丑寅卯辰巳午未申酉戌亥"[n%12];
+  const single=visual.traditionalNatalChart(doc,"bazi",{fourPillars:Array(4).fill(pillar).join(" ")});
+  assert.ok(single,pillar);
+  assert.equal(single.children.filter(e=>e.y==="290").length,4);
+  assert.equal(single.children.filter(e=>e.y==="316").length,4);
+ }
  assert.equal(visual.traditionalNatalChart(doc,"bazi",{...bazi,dayMaster:"甲"}),null);
  assert.equal(visual.traditionalNatalChart(doc,"bazi",{}),null);
  assert.ok(visual.chapterVisuals(doc,{mode:"bazi",index:0,title:"命盤總論",body:"正文",facts:bazi}).children.some(e=>e.class==="book-bazi-natal"));

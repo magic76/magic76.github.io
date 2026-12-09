@@ -47,18 +47,37 @@ function natalText(doc,svg,x,y,value,size=12,extra={}){
 function natalRect(doc,svg,x,y,width,height,fill="#fffdf7",extra={}){
  svg.appendChild(svgElement(doc,"rect",{x,y,width,height,fill,stroke:"#8b7c67","stroke-width":0.8,...extra}));
 }
+// The sixty valid stem-branch pairs determine Na Yin and the two empty branches.
+// In sexagenary order (two consecutive pillars per Na Yin).
+const chartNaYinOrder="海中金 爐中火 大林木 路旁土 劍鋒金 山頭火 澗下水 城頭土 白蠟金 楊柳木 泉中水 屋上土 霹靂火 松柏木 長流水 沙中金 山下火 平地木 壁上土 金箔金 覆燈火 天河水 大驛土 釵釧金 桑柘木 大溪水 沙中土 天上火 石榴木 大海水".split(" ");
+const chartStages="長生 沐浴 冠帶 臨官 帝旺 衰 病 死 墓 絕 胎 養".split(" ");
+const stageEnglish="Birth Bath Crown Office Peak Decline Illness Death Tomb End Womb Nurture".split(" ");
+const stageStarts="亥午寅酉寅酉巳子申卯";
+const chartElementColors=["#38734a","#b63b31","#895a35","#88621a","#315c98"];
+function chartCycleIndex(pillar){
+ const stem=chartStems.indexOf(pillar[0]),branch=chartBranches.indexOf(pillar[1]);
+ for(let n=stem;n<60;n+=10)if(n%12===branch)return n;
+ return -1;
+}
+function chartStage(stem,branch,zh){
+ const i=chartStems.indexOf(stem),start=chartBranches.indexOf(stageStarts[i]),end=chartBranches.indexOf(branch);
+ const n=((end-start)*(i%2===0?1:-1)+12)%12;
+ return (zh?chartStages:stageEnglish)[n];
+}
 export function baziNatalChart(doc,facts,locale="zh-TW"){
  const f=facts||{},zh=/^zh(?:-|$)/i.test(locale);
  const p=typeof f.fourPillars==="string"?f.fourPillars.trim().split(/\s+/):[f.yearPillar,f.monthPillar,f.dayPillar,f.timePillar];
  if(p.length!==4||p.some(x=>typeof x!=="string"||x.length!==2||!chartStems.includes(x[0])||!chartBranches.includes(x[1])))return null;
+ const cycles=p.map(chartCycleIndex);
+ if(cycles.some(n=>n<0))return null;
  const day=p[2][0];
  if(f.dayMaster&&f.dayMaster!==day)return null;
- const rows=zh?["十神","天干","地支","藏干","藏干十神"]:["Ten gods","Stem","Branch","Hidden","Hidden gods"];
+ const rows=zh?["十神","天干","地支","藏干","藏干十神","星運","自坐","納音","空亡"]:["Ten gods","Stem","Branch","Hidden","Hidden gods","Life stage","Own stage","Na Yin","Void"];
  const headings=zh?["年柱","月柱","日柱","時柱"]:["Year","Month","Day","Hour"];
  const names={比肩:"Peer",劫財:"Rob wealth",食神:"Eating god",傷官:"Hurting off.",偏財:"Indirect W.",正財:"Direct W.",七殺:"Seven kills",正官:"Direct off.",偏印:"Indirect R.",正印:"Direct R."};
  const god=g=>zh?g:names[g]||g;
- const svg=natalSvg(doc,"book-bazi-natal",360,221,zh?"本命八字四柱命盤":"BaZi natal four-pillar chart");
- const ys=[0,28,57,98,139,169,221];
+ const svg=natalSvg(doc,"book-bazi-natal",360,325,zh?"本命八字四柱命盤":"BaZi natal four-pillar chart");
+ const ys=[0,28,57,98,139,169,221,247,273,299,325];
  for(let row=0;row<ys.length-1;row++){
   natalRect(doc,svg,0,ys[row],64,ys[row+1]-ys[row],"#eee7d8");
   natalText(doc,svg,32,(ys[row]+ys[row+1])/2+4,row===0?(zh?"四柱":"Pillars"):rows[row-1],zh?12:10);
@@ -68,10 +87,15 @@ export function baziNatalChart(doc,facts,locale="zh-TW"){
   for(let row=0;row<ys.length-1;row++)natalRect(doc,svg,x,ys[row],74,ys[row+1]-ys[row],i===2?"#f2ead8":"#fffdf7");
   natalText(doc,svg,c,18,headings[i],13,{"font-weight":700});
   natalText(doc,svg,c,46,i===2?(zh?"日主":"Day master"):god(natalTenGod(day,pillar[0])),zh?12:10);
-  natalText(doc,svg,c,84,pillar[0],25,{"font-weight":700});
-  natalText(doc,svg,c,125,pillar[1],25,{"font-weight":700});
+  natalText(doc,svg,c,84,pillar[0],25,{"font-weight":700,fill:chartElementColors[Math.floor(chartStems.indexOf(pillar[0])/2)]});
+  natalText(doc,svg,c,125,pillar[1],25,{"font-weight":700,fill:chartElementColors[Number("420021123324"[chartBranches.indexOf(pillar[1])])]});
   natalText(doc,svg,c,158,hidden.join(" "),14);
   hidden.forEach((stem,j)=>natalText(doc,svg,c,182+j*15,god(natalTenGod(day,stem)),zh?11:9));
+  natalText(doc,svg,c,238,chartStage(day,pillar[1],zh),12);
+  natalText(doc,svg,c,264,chartStage(pillar[0],pillar[1],zh),12);
+  natalText(doc,svg,c,290,chartNaYinOrder[Math.floor(cycles[i]/2)],13);
+  const firstVoid=(Math.floor(cycles[i]/10)*10+10)%12;
+  natalText(doc,svg,c,316,chartBranches[firstVoid]+chartBranches[(firstVoid+1)%12],13);
  });
  return svg;
 }
