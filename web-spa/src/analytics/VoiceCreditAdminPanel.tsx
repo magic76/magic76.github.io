@@ -4,7 +4,7 @@ type Member={userId:string;displayName:string;email:string|null;availableSeconds
 type Audit={id:string;actorUserId:string;reason:string;deltaSeconds:number;beforeSeconds:number;afterSeconds:number;createdAt:number};
 type FreeBalance={status:"ready";day:string;dailySeconds:number;availableSeconds:number;reservedSeconds:number}|{status:"invalid"|"unavailable"};
 type FreeAudit={id:string;actorUserId:string;day:string;beforeSeconds:number;afterSeconds:number;createdAt:number};
-type FreeVoice={balance:FreeBalance;history:FreeAudit[]};
+type FreeVoice={balance:FreeBalance;history:FreeAudit[];maxRemainingSeconds?:number};
 type Lookup={members:Member[];history:Audit[];freeVoice?:FreeVoice|null};
 type Adjustment={userId:string;operationId:string;deltaSeconds:number;expectedVersion:number;reason:string};
 const endpoint="/api/usage/voice-credits";
@@ -29,8 +29,9 @@ export function VoiceCreditAdminPanel(){
   finally{lock.current=false;setBusy(false)}
  }
  const freeBalance=freeVoice?.balance;
+ const freeMax=freeVoice?.maxRemainingSeconds??300;
  const freeAmount=Number(freeSeconds);
- const freeValid=!!selected&&freeBalance?.status==="ready"&&freeBalance.reservedSeconds===0&&freeSeconds.trim()!==""&&Number.isInteger(freeAmount)&&freeAmount>=0&&freeAmount<=freeBalance.dailySeconds;
+ const freeValid=!!selected&&freeBalance?.status==="ready"&&freeBalance.reservedSeconds===0&&freeSeconds.trim()!==""&&Number.isInteger(freeAmount)&&freeAmount>=0&&freeAmount<=freeMax;
  async function applyFree(){
   if(lock.current||!selected||!freeValid||freeBalance?.status!=="ready")return;
   if(!window.confirm("確認將 "+selected.displayName+" 今日剩餘免費通話設定為 "+freeAmount+" 秒？"))return;
@@ -88,10 +89,10 @@ export function VoiceCreditAdminPanel(){
    </form>
    <h3>免費轉付費驗收</h3>
    {freeBalance?.status==="ready"?<>
-    <p>今日剩餘免費：{freeBalance.availableSeconds} 秒（預留 {freeBalance.reservedSeconds} 秒）。設定指定秒數，不變更付費餘額，台灣午夜重置。</p>
+    <p>今日剩餘免費：{freeBalance.availableSeconds} 秒（預留 {freeBalance.reservedSeconds} 秒）。可設定 0–{freeMax} 秒，不變更付費餘額，台灣午夜重置。</p>
     <form onSubmit={e=>{e.preventDefault();void applyFree()}}>
-     <label>今日免費剩餘秒數 <input className="field" type="number" min="0" max={freeBalance.dailySeconds} step="1" required value={freeSeconds} onChange={e=>setFreeSeconds(e.target.value)} disabled={busy}/></label>
-     <div className="usage-toolbar">{[0,15,30,60,freeBalance.dailySeconds].map(n=><button key={n} type="button" disabled={busy} onClick={()=>setFreeSeconds(String(n))}>{n} 秒</button>)}</div>
+     <label>今日免費剩餘秒數 <input className="field" type="number" min="0" max={freeMax} step="1" required value={freeSeconds} onChange={e=>setFreeSeconds(e.target.value)} disabled={busy}/></label>
+     <div className="usage-toolbar">{[...new Set([0,15,30,60,300,freeMax])].map(n=><button key={n} type="button" disabled={busy} onClick={()=>setFreeSeconds(String(n))}>{n} 秒</button>)}</div>
      {freeBalance.reservedSeconds>0&&<p>請先結束並結算免費通話。</p>}
      <button type="submit" disabled={busy||!freeValid}>套用免費秒數</button>
     </form>

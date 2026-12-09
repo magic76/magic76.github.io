@@ -1,6 +1,6 @@
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
 import {publicVoicePack} from "./koolo-voice-products.mjs";
-import {freeVoiceRolloutBalance,FREE_VOICE_MEMBER_SECONDS} from "./free-voice-meter.mjs";
+import {freeVoiceRolloutBalance,FREE_VOICE_MEMBER_SECONDS,ADMIN_FREE_VOICE_MAX_SECONDS} from "./free-voice-meter.mjs";
 import {freeQuotaDay} from "./free-quota.mjs";
 const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","Vary":"Cookie","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -53,12 +53,12 @@ export async function adjustVoiceCredit({db,actorUserId,input,now=Math.floor(Dat
 // The audit insert and offset update share one D1 transaction with reservation admission.
 export async function setAdminFreeVoice({db,actorUserId,input,timestamp=Date.now()}){
  const {userId,operationId,remainingSeconds,day}=input||{};
- if(!validUser(actorUserId)||!validUser(userId)||typeof operationId!=="string"||!uuid.test(operationId)||!Number.isSafeInteger(remainingSeconds)||remainingSeconds<0||remainingSeconds>FREE_VOICE_MEMBER_SECONDS||typeof day!=="string"||Object.keys(input).some(k=>!["action","userId","operationId","remainingSeconds","day"].includes(k)))return {status:"invalid"};
+ if(!validUser(actorUserId)||!validUser(userId)||typeof operationId!=="string"||!uuid.test(operationId)||!Number.isSafeInteger(remainingSeconds)||remainingSeconds<0||remainingSeconds>ADMIN_FREE_VOICE_MAX_SECONDS||typeof day!=="string"||Object.keys(input).some(k=>!["action","userId","operationId","remainingSeconds","day"].includes(k)))return {status:"invalid"};
  if(day!==freeQuotaDay(timestamp))return {status:"conflict"};
  const key="metered:member:"+userId,writeId=crypto.randomUUID(),now=Math.floor(timestamp/1000),dayStart=Math.floor(Date.parse(day+"T00:00:00+08:00")/1000);
  try{
   const result=await db.batch([
-   db.prepare("INSERT INTO koolo_free_voice_admin_adjustments(id,write_id,user_id,actor_user_id,quota_day,before_seconds,after_seconds,actual_used_seconds,created_at) SELECT ?,?,u.id,?,?,?-COALESCE(v.free_used_seconds,0)-COALESCE(v.free_admin_offset_seconds,0),?,COALESCE(v.free_used_seconds,0),? FROM crew_auth_users u LEFT JOIN crew_guest_voice_usage v ON v.visitor_hash=? AND v.day=? WHERE u.id=? AND COALESCE(v.free_reserved_seconds,0)=0 AND COALESCE(v.free_used_seconds,0)+COALESCE(v.free_admin_offset_seconds,0) BETWEEN 0 AND ? AND NOT EXISTS (SELECT 1 FROM crew_guest_voice_windows WHERE identity=? AND ready<>2) AND NOT EXISTS (SELECT 1 FROM crew_guest_usage WHERE user_id=u.id AND used>0 AND updated_at>=?) ON CONFLICT(id) DO NOTHING").bind(operationId,writeId,actorUserId,day,FREE_VOICE_MEMBER_SECONDS,remainingSeconds,now,key,day,userId,FREE_VOICE_MEMBER_SECONDS,key,dayStart),
+   db.prepare("INSERT INTO koolo_free_voice_admin_adjustments(id,write_id,user_id,actor_user_id,quota_day,before_seconds,after_seconds,actual_used_seconds,created_at) SELECT ?,?,u.id,?,?,?-COALESCE(v.free_used_seconds,0)-COALESCE(v.free_admin_offset_seconds,0),?,COALESCE(v.free_used_seconds,0),? FROM crew_auth_users u LEFT JOIN crew_guest_voice_usage v ON v.visitor_hash=? AND v.day=? WHERE u.id=? AND COALESCE(v.free_reserved_seconds,0)=0 AND COALESCE(v.free_used_seconds,0)+COALESCE(v.free_admin_offset_seconds,0) BETWEEN ? AND ? AND NOT EXISTS (SELECT 1 FROM crew_guest_voice_windows WHERE identity=? AND ready<>2) AND NOT EXISTS (SELECT 1 FROM crew_guest_usage WHERE user_id=u.id AND used>0 AND updated_at>=?) ON CONFLICT(id) DO NOTHING").bind(operationId,writeId,actorUserId,day,FREE_VOICE_MEMBER_SECONDS,remainingSeconds,now,key,day,userId,FREE_VOICE_MEMBER_SECONDS-ADMIN_FREE_VOICE_MAX_SECONDS,FREE_VOICE_MEMBER_SECONDS,key,dayStart),
    db.prepare("INSERT INTO crew_guest_voice_usage(visitor_hash,day,used,free_admin_offset_seconds) SELECT ?,quota_day,0,?-after_seconds-actual_used_seconds FROM koolo_free_voice_admin_adjustments WHERE write_id=? ON CONFLICT(visitor_hash,day) DO UPDATE SET free_admin_offset_seconds=excluded.free_admin_offset_seconds").bind(key,FREE_VOICE_MEMBER_SECONDS,writeId),
    db.prepare("SELECT user_id,actor_user_id,quota_day,before_seconds,after_seconds FROM koolo_free_voice_admin_adjustments WHERE id=?").bind(operationId)
   ]);
@@ -71,7 +71,7 @@ export async function setAdminFreeVoice({db,actorUserId,input,timestamp=Date.now
 async function freeVoiceDetails(db,userId){
  const balance=await freeVoiceRolloutBalance({db,identity:"member:"+userId});
  const history=(await db.prepare("SELECT id,actor_user_id AS actorUserId,quota_day AS day,before_seconds AS beforeSeconds,after_seconds AS afterSeconds,created_at AS createdAt FROM koolo_free_voice_admin_adjustments WHERE user_id=? ORDER BY created_at DESC,rowid DESC LIMIT 50").bind(userId).all()).results;
- return {balance,history};
+ return {balance,history,maxRemainingSeconds:ADMIN_FREE_VOICE_MAX_SECONDS};
 }
 // Self-service acceptance is an audited adjustment, never a payment or top-up.
 // The SKU and recipient are resolved on the server; retries retain the original wallet version.

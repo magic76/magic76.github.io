@@ -729,6 +729,11 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
   assert.equal(resolve(config,member(299,0,2),allowResume).phase,"unavailable","inconsistent balance must fail closed");
   assert.equal(resolve(config,member(270,30,0),allowResume).phase,"ready","a reservation is not consumption; server must be able to recover an unclaimed lease");
  }
+ const boosted=(dailySeconds,usedSeconds,reservedSeconds,availableSeconds)=>({user:{id:"member"},freeVoiceTime:{status:"ready",dailySeconds,usedSeconds,reservedSeconds,availableSeconds}});
+ assert.deepEqual(resolve(config,boosted(3000,0,0,3000),true),{member:true,remaining:3000,limit:3000,resumeUntil:0,phase:"ready"});
+ assert.equal(resolve(config,boosted(3300,300,300,2700),true).phase,"ready");
+ assert.equal(resolve(config,boosted(3001,0,0,3001),true).phase,"unavailable");
+ assert.equal(resolve({...config,voiceTime:boosted(3000,0,0,3000).freeVoiceTime},undefined,true).phase,"unavailable");
  const legacy={...config,meteredVoice:false};
  assert.equal(resolve(legacy,member(300,0,0),true).phase,"unavailable","mixed deployment cannot use a retired count");
  assert.equal(resolve(legacy,{user:{id:"member"},trial:{used:5,limit:5}},true).phase,"exhausted","existing legacy count gate remains enforced");
