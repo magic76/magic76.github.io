@@ -21,11 +21,21 @@ function request(data=payload,extra={}){
   headers:{"content-type":"application/json","origin":"https://www.3sssi.com",...extra},
   body:JSON.stringify(data)});
 }
-test("Pages Functions only run on allowlisted APIs and protected admin routes",()=>{
+test("Pages Functions only run on allowlisted APIs, protected admin and Fortune cutover routes",()=>{
  const routes=JSON.parse(fs.readFileSync(path.join(root,"_routes.json"),"utf8"));
- assert.deepEqual(routes.include,["/api/usage/*","/api/feedback","/api/auth/*","/api/membership/*","/api/fortune/*","/fortune/report-lab","/admin/payment-test","/api/voice/*","/api/books","/api/ops/pages-deployment"]);
- // Even if included in a future Pages config, guest APIs must never be served by Pages Functions.
- assert.deepEqual(routes.exclude,["/api/guest/*"]);
+ const locales=["","en","ja","es","pt-BR","id","fr","de","ko","vi","th","zh-CN","zh-TW"];
+ const guides=["2027-bazi-luck","2027-personal-year","2027-goat-zodiac"];
+ const prefix=locale=>locale?"/"+locale:"";
+ assert.deepEqual(routes.include,[
+  "/api/usage/*","/api/feedback","/api/auth/*","/api/membership/*","/api/fortune/*","/fortune/report-lab","/admin/payment-test","/api/voice/*","/api/books","/api/ops/pages-deployment",
+  ...locales.flatMap(locale=>[prefix(locale)+"/fortune",prefix(locale)+"/fortune/*"]),
+  "/",...locales.slice(1).flatMap(locale=>[prefix(locale),prefix(locale)+"/"]),
+  ...["","en"].flatMap(locale=>guides.flatMap(slug=>[prefix(locale)+"/guides/"+slug,prefix(locale)+"/guides/"+slug+"/"])),
+  "/robots.txt","/sitemap.xml"
+ ]);
+ // Guest APIs stay outside Pages Functions; static Fortune assets bypass middleware.
+ assert.deepEqual(routes.exclude,["/api/guest/*","/fortune/modes/*","/fortune/identity/*","/fortune/migration.mjs"]);
+ assert.ok(!routes.include.includes("/api/fortune/site-status"),"site status is covered by /api/fortune/*");
  const adapter=fs.readFileSync(path.join(root,"scripts/prepare-cloudflare.mjs"),"utf8");
  assert.ok(adapter.includes('"_routes.json"'));
 });

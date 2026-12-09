@@ -70,6 +70,7 @@ export function FortuneHomePage(){
    <FortuneDailyCard/>
   </details>}
   <DailyProfileManager/>
+  <p><a className="text-button" href="/fortune/migrate">{i18n.language.startsWith("zh")?"搬移舊網站命盤資料":"Transfer saved chart data"}</a></p>
   <details className="fortune-journey-other">
    <summary>{t("landing.exploreOther")}</summary>
    <div className="fortune-journey-guides">
