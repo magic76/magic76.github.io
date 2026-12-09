@@ -16,8 +16,10 @@ import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
 import {saveEnglishAssessment,type EnglishAssessmentResult} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
 import {ASSESSMENT_SECONDS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment} from "../live/englishAssessment.mjs";
+import {FriendCallBubbleList} from "../friends/FriendCallBubbleList";
 import "../friends/friendCall.css";
 import "./teacherCall.css";
+import "./englishAssessment.css";
 const POLICY="You are an English speaking interviewer, not a tutor, during a maximum three-minute assessment. Speak ONLY English. Ask one concise open question at a time, with no translations, corrections, model answers, answer choices, hints or praise about level. Start with an everyday question suited to the quiz clues if available; explore past experiences, future plans, reasons and viewpoints, adapting to actual independent responses. If the learner struggles, simplify in English without supplying an answer. Use the assessment tool silently after enough independent answers and update with later evidence; never speak the assessment or teach during the interview. Never count your own words, copied answers, noise or other languages. Quiz clues are tentative recognition evidence, not speaking ability. No certified level or pronunciation claims.";
 const OPENING="Begin the English assessment now. Give a brief English introduction and ask one open everyday question. Never supply a sample answer.";
 type Proposal=NonNullable<ReturnType<typeof validateAssessmentProposal>>;
@@ -92,16 +94,17 @@ export default function EnglishAssessmentPage(){
  const clock=[Math.floor(remaining/60),remaining%60].map(n=>String(n).padStart(2,"0")).join(":");
  if(outcome)return <main className="session-shell"><EnglishAssessmentSummary result={outcome.result} saved={outcome.saved} showActions/></main>;
  return <><header className="app-header" lang="en"><div className="shell inner"><Link className="back-btn" to="/learn" aria-label="Back to learning" onClick={e=>{if(started){e.preventDefault();void finish()}}}>‹</Link><strong>English assessment</strong><span role="timer" aria-label="Assessment time remaining" style={{fontVariantNumeric:"tabular-nums"}}>{clock}</span></div></header>
- <main className="session-shell teacher-call-page friend-live-page" lang="en">
+ <main className="session-shell teacher-call-page friend-live-page english-assessment-page" lang="en">
   <section className="live-stage teacher-live-stage friend-phone-stage">
    <div className="live-identity"><div className="teacher-live-avatar"><TeacherAvatar profile={profile}/></div><h1>{profile.name}</h1><p>English only · Up to 3 minutes</p></div>
-   {!started?<div className="notice"><p>Answer independently in English. No translations, hints or suggested replies. Your initial result appears after the call.</p>{unavailable?<p role="alert">Assessment is currently unavailable. Please return and try again.</p>:geminiKey()?<button className="btn primary" onClick={()=>void begin()}>Start assessment</button>:english?<I18nextProvider i18n={english}><GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/></I18nextProvider>:<p role="status">Loading assessment…</p>}</div>:<>
-    <p role="status">{ending?"Finishing assessment…":ready?live.state==="speaking"?"Interviewer is speaking":"Listening": "Connecting…"}</p>
-    <div style={{display:"grid",gap:12,width:"100%",overflowWrap:"anywhere"}} aria-live="polite">
-     {live.captionTurns.slice(-3).map((turn,i)=><div key={turn.id||i}>{turn.input&&<p><b>You:</b> {turn.input}</p>}{turn.output&&<p><b>{profile.name}:</b> {turn.output}</p>}</div>)}
-     {live.input&&<p><b>You:</b> {live.input}</p>}{live.output&&<p><b>{profile.name}:</b> {live.output}</p>}
-    </div>
-    <div className="teacher-call-voice-dock" style={{display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap"}}>
+   {!started?<div className="english-assessment-entry"><p className="english-assessment-intro">Answer independently in English. No translations, hints or suggested replies. Your initial result appears after the call.</p>{unavailable?<p role="alert">Assessment is currently unavailable. Please return and try again.</p>:geminiKey()?<button className="btn primary" onClick={()=>void begin()}>Start assessment</button>:english?<I18nextProvider i18n={english}><GuestLiveStarter role="teacher" allowPaid teacherVisual="assessment" onGrant={begin}/></I18nextProvider>:<p role="status">Loading assessment…</p>}</div>:<>
+    <p className="english-assessment-status" role="status">{ending?"Finishing assessment…":ready?live.state==="speaking"?"Interviewer is speaking":"Listening": "Connecting…"}</p>
+    <FriendCallBubbleList name={profile.name} turns={live.captionTurns} input={live.input} output={live.output}
+     source="en" nativeLanguage="en" speaking={live.state==="speaking"}
+     translationRows={[]} historicalTranslations={new Map()} translationEnabled={false} needTranslation={false}
+     suggestions={[]} suggestionsEnabled={false} waitingText="Waiting for your interviewer…"
+     youLabel="You" recognizingLabel="Listening" recognizedLabel="Recognized" translateStatus={()=>""}/>
+    <div className="teacher-call-voice-dock english-assessment-controls">
      <button className="btn secondary" disabled={!ready||ending} onClick={live.toggleMute}>{live.muted?"Unmute microphone":"Mute microphone"}</button>
      <button className="btn primary" disabled={ending} onClick={()=>void finish()}>Finish assessment</button>
     </div>

@@ -43,3 +43,32 @@ test("assessment dispatch is isolated before normal teacher material and helper 
  assert.doesNotMatch(entry,/useTeacherCallMaterials\(|useLiveSession\(/);
  assert.ok(Buffer.byteLength(regular)<26000);
 });
+
+test("assessment reuses the caption-only bubble renderer instead of appending stale live text twice",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ assert.match(page,/<FriendCallBubbleList name=\{profile.name\} turns=\{live.captionTurns\} input=\{live.input\} output=\{live.output\}/);
+ assert.match(page,/translationEnabled=\{false\} needTranslation=\{false\}/);
+ assert.match(page,/suggestions=\{\[\]\} suggestionsEnabled=\{false\}/);
+ assert.doesNotMatch(page,/live\.captionTurns\.slice|\{live\.input&&|\{live\.output&&/);
+ const bubbles=readFileSync("web-spa/src/friends/FriendCallBubbleList.tsx","utf8");
+ const last=bubbles.slice(bubbles.indexOf(" const lastInput="),bubbles.indexOf(" const completed="));
+ const current=bubbles.slice(bubbles.indexOf(" const currentOutput="),bubbles.indexOf(" const latestAiKey="));
+ const visible=new Function("turns","input","output",last+"\nconst completed=turns;\n"+current+"\nreturn {showCurrentInput,showCurrentOutput}");
+ const completed=[{input:"I work from home.",output:"How do you stay productive?"}];
+ assert.deepEqual(visible(completed,"I work from home.","How do you stay productive?"),{showCurrentInput:false,showCurrentOutput:false});
+ assert.deepEqual(visible(completed,"I plan my day.","How do you stay productive?"),{showCurrentInput:true,showCurrentOutput:false});
+ assert.deepEqual(visible(completed,"I work from home.","What did you do yesterday?"),{showCurrentInput:false,showCurrentOutput:true});
+});
+test("assessment quota notice uses a single full-width scrollable column, with captions between identity and controls",()=>{
+ const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
+ const css=readFileSync("web-spa/src/teacher/englishAssessment.css","utf8");
+ assert.match(page,/className="english-assessment-entry"><p className="english-assessment-intro"/);
+ assert.doesNotMatch(page,/<div className="notice"><p>Answer independently/);
+ assert.match(page,/import "\.\/englishAssessment.css"/);
+ assert.match(css,/\.english-assessment-entry\{[^}]*flex-direction:column[^}]*min-width:0[^}]*overflow-y:auto/);
+ assert.match(css,/\.english-assessment-entry>\.notice\.guest-live-entry\{[^}]*flex-direction:column[^}]*width:100%[^}]*min-width:0/);
+ assert.match(css,/\.english-assessment-page \.guest-live-entry \.btn\{[^}]*white-space:normal/);
+ assert.match(css,/>\.live-identity\{order:0/);
+ assert.match(css,/>\.friend-phone-captions\{order:3[^}]*min-height:0[^}]*overflow-y:auto/);
+ assert.match(css,/>\.english-assessment-controls\{order:5;flex:0 0 auto/);
+});
