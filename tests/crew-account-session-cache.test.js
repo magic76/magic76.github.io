@@ -6,7 +6,7 @@ const {stripTypeScriptTypes}=require("node:module");
 const source=fs.readFileSync(path.join(__dirname,"../web-spa/src/lib/accountSession.ts"),"utf8");
 function compile(fetch,clock){
  const js=stripTypeScriptTypes(source,{mode:"strip"}).replace(/^export /gm,"");
- return new Function("fetch","Date",js+"\nreturn {fetchAccountSession,invalidateAccountSession};")(fetch,clock);
+ return new Function("fetch","Date",js+"\nreturn {fetchAccountSession,invalidateAccountSession,getAssessmentMemberId,subscribeAssessmentMember};")(fetch,clock);
 }
 const value={enabled:true,providers:{google:true,github:false},user:{id:"u",name:"User",provider:"google"},trial:{used:1,limit:5}};
 const response=(v=value)=>({ok:true,json:async()=>v});
@@ -61,4 +61,17 @@ test("guest text quota updates invalidate shared account display cache outside t
  const panel=fs.readFileSync(path.join(__dirname,"../web-spa/src/live/TextChatPanel.tsx"),"utf8");
  assert.match(panel,/if\(typeof data\.remaining==="number"\)setRemaining\(data\.remaining\)/);
  assert.ok(Buffer.byteLength(panel)<26000);
+});
+
+test("assessment member is confirmed in memory only and stale responses cannot restore it",async()=>{
+ let id="A",resolveOld;
+ const response=()=>({ok:true,json:async()=>({enabled:true,providers:{google:true,github:true},user:id?{id,name:id,provider:"google"}:null})});
+ let hold=false;
+ const s=compile(async()=>{if(hold){const saved=response();await new Promise(r=>{resolveOld=r});return saved}return response()});
+ const changes=[];const unsubscribe=s.subscribeAssessmentMember(()=>changes.push(s.getAssessmentMemberId()));
+ assert.equal(s.getAssessmentMemberId(),null);await s.fetchAccountSession();assert.equal(s.getAssessmentMemberId(),"A");
+ s.invalidateAccountSession();assert.equal(s.getAssessmentMemberId(),null);
+ hold=true;const stale=s.fetchAccountSession();s.invalidateAccountSession();hold=false;id="B";await s.fetchAccountSession();resolveOld();await assert.rejects(stale,/Session invalidated/);
+ assert.equal(s.getAssessmentMemberId(),"B");s.invalidateAccountSession();id=null;await s.fetchAccountSession();assert.equal(s.getAssessmentMemberId(),null);
+ assert.deepEqual(changes,["A",null,"B",null]);unsubscribe();
 });
