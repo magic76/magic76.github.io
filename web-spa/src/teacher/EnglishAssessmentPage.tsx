@@ -38,7 +38,7 @@ export default function EnglishAssessmentPage(){
  },[i18n]);
  useEffect(()=>{document.body.className="teacher-theme session-page";return()=>{document.body.className=""}},[]);
  const live=useLiveSession({
-  pageKey:"teacher",sessionKind:"teacher",promptRoleId:profileId,promptMode:"english-assessment",
+  pageKey:"teacher",title:"English assessment",sessionKind:"teacher",promptRoleId:profileId,promptMode:"english-assessment",
   recoveryCaptionScope:"english-assessment:"+profileId,language:"英文",nativeLanguage:"en",
   system:POLICY+"\n"+placement+voiceIdentityPrompt("teacher",profileId,"英文")+"\n"+POLICY,
   languageDirective:POLICY,openingPrompt:OPENING,voice:normalizeLiveVoice(voice),protectOpening:true,
