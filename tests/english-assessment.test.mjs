@@ -130,7 +130,7 @@ test("native assessment requests and repair use the same Live tool and never sta
 
 test("assessment UI follows all supported interface locales while dialogue stays English",()=>{
  const root="web-spa/src/";
- const page=readFileSync(root+"teacher/EnglishAssessmentPage.tsx","utf8"),entry=readFileSync(root+"teacher/TeacherLiveEntry.tsx","utf8"),summary=readFileSync(root+"teacher/EnglishAssessmentSummary.tsx","utf8"),card=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
+ const page=readFileSync(root+"teacher/EnglishAssessmentPage.tsx","utf8"),summary=readFileSync(root+"teacher/EnglishAssessmentSummary.tsx","utf8"),card=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
  const source=[page,summary,card];
  for(const text of source)assert.match(text,/useTranslation\("teacher",\{keyPrefix:"englishAssessment"\}\)/);
  assert.doesNotMatch(page,/I18nextProvider|cloneInstance|loadUiLocale\("en"\)|lang="en"/);
