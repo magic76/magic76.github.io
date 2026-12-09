@@ -1,7 +1,8 @@
 import {ASSESSMENT_AXES,assessmentAxisValues} from "../live/englishAssessment.mjs";
+import "./englishAssessment.css";
 import type {EnglishAssessmentResult} from "./englishAssessmentResult";
 const point=(index:number,radius:number)=>{
- const angle=index*Math.PI/3-Math.PI/2;
+ const angle=index*2*Math.PI/ASSESSMENT_AXES.length-Math.PI/2;
  return [120+Math.cos(angle)*radius,108+Math.sin(angle)*radius] as const;
 };
 const points=(radius:number)=>ASSESSMENT_AXES.map((_,i)=>point(i,radius).join(",")).join(" ");
@@ -13,8 +14,10 @@ export function EnglishAssessmentRadar({result,labels,title,unassessed,note}:{re
   <svg viewBox="0 0 240 216" role="img" aria-label={title+": "+ASSESSMENT_AXES.map((skill,i)=>labels[i]+" "+(result[skill]??unassessed)).join(" · ")} style={{width:"100%",maxWidth:340,margin:"0 auto",display:"block",color:"inherit"}}>
    {[20,40,60,80].map(r=><polygon key={r} points={points(r)} fill="none" stroke="currentColor" strokeOpacity=".19"/>)}
    {ASSESSMENT_AXES.map((skill,i)=>{const [x,y]=point(i,80),[lx,ly]=point(i,97);return <g key={skill}><line x1="120" y1="108" x2={x} y2={y} stroke="currentColor" strokeOpacity=".2"/><text x={lx} y={ly} dy=".35em" textAnchor="middle" fontSize="11" fill="currentColor">{i+1}</text></g>})}
-   {all?<polygon points={coords.map(c=>c?.join(",")).join(" ")} fill="#3b82f6" fillOpacity=".20" stroke="#3b82f6" strokeWidth="2"/>:coords.map((c,i)=>{const next=coords[(i+1)%coords.length];return c&&next?<line key={i} x1={c[0]} y1={c[1]} x2={next[0]} y2={next[1]} stroke="#3b82f6" strokeWidth="2"/>:null})}
+   <g className="english-assessment-radar-result">
+   {all?<polygon points={coords.map(c=>c?.join(",")).join(" ")} fill="#3b82f6" fillOpacity="1" stroke="#3b82f6" strokeWidth="2"/>:coords.map((c,i)=>{const next=coords[(i+1)%coords.length];return c&&next?<line key={i} x1={c[0]} y1={c[1]} x2={next[0]} y2={next[1]} stroke="#3b82f6" strokeWidth="2"/>:null})}
    {coords.map((c,i)=>c?<circle key={i} cx={c[0]} cy={c[1]} r="4" fill="#3b82f6" stroke="currentColor" strokeOpacity=".35"/>:null)}
+   </g>
   </svg>
   <div className="meta" style={{textAlign:"center"}}>A1 · A2 · B1 · B2</div>
   <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>

@@ -594,7 +594,7 @@
     "pronunciation": "Pronunciation",
     "fluency": "Fluency",
     "chartTitle": "English skill profile",
-    "chartNote": "From inner to outer: A1, A2, B1, B2. Unassessed is not a low score. Pronunciation and fluency are provisional AI observations of speech audio; listening reflects conversational understanding (captions may be visible), not an independent listening test.",
+    "chartNote": "From inner to outer: A1, A2, B1, B2. Unassessed is not a low score. Pronunciation and fluency are provisional AI observations of speech audio.",
     "verified": "Three distinct learner utterances verified. Additional skills appear only when supporting evidence is available.",
     "practiceNext": "Practice next: ",
     "unsaved": "This result was not saved to your learning profile.",

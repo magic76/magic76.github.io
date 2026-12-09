@@ -594,7 +594,7 @@
     "pronunciation": "Prononciation",
     "fluency": "Fluidité",
     "chartTitle": "Profil des compétences en anglais",
-    "chartNote": "De l'intérieur vers l'extérieur : A1, A2, B1, B2. Non évalué ne signifie pas un niveau faible. La prononciation et la fluidité sont des observations provisoires de l'IA à partir de l'audio réel. L'écoute reflète la compréhension en conversation (les sous-titres peuvent être visibles), pas un test d'écoute indépendant.",
+    "chartNote": "De l'intérieur vers l'extérieur : A1, A2, B1, B2. Non évalué ne signifie pas un niveau faible. La prononciation et la fluidité sont des observations provisoires de l'IA à partir de l'audio réel.",
     "verified": "Trois interventions distinctes de l'apprenant ont été vérifiées. Les compétences supplémentaires ne sont affichées que si elles sont étayées.",
     "practiceNext": "À travailler ensuite : ",
     "unsaved": "Ce résultat n'a pas été enregistré dans votre profil d'apprentissage.",
