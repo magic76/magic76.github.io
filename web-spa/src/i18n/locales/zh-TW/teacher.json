@@ -619,7 +619,7 @@
     "playAudio": "播放音訊",
     "audioFail": "無法播放，可跳過這題。",
     "initialProfile": "初步學習資料",
-    "placementNote": "這是少量題目的觀察，不是正式程度認證。口說與發音尚未評估。",
+    "placementNote": "此結果僅反映本次快速測驗的答題表現，並非正式程度認證。",
     "placementSaved": "下一步：進行 5 分鐘全英文訪談，取得 AI 程度評估。",
     "placementUnsaved": "結果未儲存；開啟個人化記憶才能提供給老師。",
     "interview": "與 AI 老師完成程度評估",
