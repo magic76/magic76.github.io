@@ -22,4 +22,4 @@ export function assessmentAxisValues(result:AssessmentResult):Array<number|null>
 export const ASSESSMENT_INTERVIEW_SECONDS:number;
 export const ASSESSMENT_BUFFER_SECONDS:number;
 export function assessmentInterviewSecondsLeft(hardDeadline:number,now:number):number;
-export function assessmentShouldFinish(left:number,verified:boolean,turnComplete:boolean,busy:boolean):boolean;
+export function assessmentShouldFinish(left:number,verified:boolean):boolean;
