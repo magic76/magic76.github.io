@@ -2,7 +2,8 @@ import {Component,type ReactNode} from "react";
 import {recordGameRouteAssetError,recordRouteAssetError} from "../analytics/gameRouteDiagnostics";
 import {trackUsageEvent} from "../analytics/usage";
 import {currentBuild} from "../runtime/buildUpdates";
-import {prepareChunkRecoveryWorker,retryFailedChunkOnce} from "../runtime/chunkRecovery";
+import {canReloadDocument,prepareChunkRecoveryWorker,retryFailedChunkOnce} from "../runtime/chunkRecovery";
+import {isCrewAndroidShell} from "../lib/platform";
 
 // A browser caches a rejected import() in its module map. An HTML SPA fallback
 // returned with MIME text/html is also a chunk failure, not a runtime exception.
@@ -40,9 +41,12 @@ function recoveryLocale():Locale{
  const normalized=browser.toLowerCase()==="pt-br"?"pt-BR":browser.split("-")[0].toLowerCase();
  return normalized in copy?normalized as Locale:"zh-TW";
 }
-function reloadLatest(){
+function latestReloadUrl(){
  const url=new URL(window.location.href);
  url.searchParams.set(RETRY_QUERY,Date.now().toString(36));
+ return url;
+}
+function reloadLatest(url=latestReloadUrl()){
  try{
   if("serviceWorker" in navigator)void navigator.serviceWorker.getRegistration()
    .then(registration=>registration?.update()).catch(()=>{});
@@ -60,6 +64,8 @@ type Props={children:ReactNode};
 type State={error:unknown|null;recovering:boolean};
 export class RouteErrorBoundary extends Component<Props,State>{
  state:State={error:null,recovering:false};
+ private recoveryGeneration=0;
+ componentWillUnmount(){this.recoveryGeneration++;}
  static getDerivedStateFromError(error:unknown):State{
   return {error,recovering:isAssetLoadError(error)};
  }
@@ -93,6 +99,8 @@ export class RouteErrorBoundary extends Component<Props,State>{
   void this.recoverAsset(error);
  }
  private async recoverAsset(error:unknown){
+  const startUrl=window.location.href,generation=this.recoveryGeneration;
+  const stillCurrent=()=>this.recoveryGeneration===generation&&window.location.href===startUrl;
   // A query on the failed top-level import can miss a poisoned edge entry;
   // its STATIC imports retain their original URLs. The worker repairs those
   // during the subsequent document navigation, including on first visits.
@@ -103,11 +111,20 @@ export class RouteErrorBoundary extends Component<Props,State>{
     prepareChunkRecoveryWorker()
    ]);
   }catch{/* A failed probe must not prevent the guarded full navigation. */}
+  // Global tabs remain available during recovery. An abandoned route must
+  // never reload whichever page the user subsequently opened.
+  if(!stillCurrent())return;
+  const url=latestReloadUrl();
+  if(isCrewAndroidShell()){
+   const ready=await canReloadDocument(url);
+   if(!stillCurrent())return;
+   if(!ready){this.setState({recovering:false});return;}
+  }
   try{
-   reloadLatest();
+   reloadLatest(url);
    // If navigation is blocked or stalls, do not leave an endless spinner.
-   setTimeout(()=>this.setState({recovering:false}),4000);
-  }catch{this.setState({recovering:false});}
+   setTimeout(()=>{if(stillCurrent())this.setState({recovering:false});},4000);
+  }catch{if(stillCurrent())this.setState({recovering:false});}
  }
  render(){
   if(this.state.error===null)return this.props.children;
@@ -119,7 +136,7 @@ export class RouteErrorBoundary extends Component<Props,State>{
     <h1 style={{fontSize:23,margin:"0 0 12px"}}>{messages[1]}</h1>
     <p style={{fontSize:14,lineHeight:1.7,color:"#374151"}}>{isAssetLoadError(this.state.error)?messages[2]:messages[3]}</p>
     <div style={{display:"flex",justifyContent:"center",gap:12,flexWrap:"wrap",marginTop:22}}>
-     <button type="button" onClick={reloadLatest} style={{minHeight:44,minWidth:110,padding:"10px 18px",fontSize:14,color:"#fff",background:"#155c80",border:"1px solid #155c80",borderRadius:12,cursor:"pointer"}}>{messages[4]}</button>
+     <button type="button" onClick={()=>reloadLatest()} style={{minHeight:44,minWidth:110,padding:"10px 18px",fontSize:14,color:"#fff",background:"#155c80",border:"1px solid #155c80",borderRadius:12,cursor:"pointer"}}>{messages[4]}</button>
      <a href={home} style={{minHeight:44,minWidth:110,padding:"10px 18px",display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:14,color:"#16476a",background:"#eef7ff",border:"1px solid #9ac2db",borderRadius:12}}>{messages[5]}</a>
     </div>
    </section>
