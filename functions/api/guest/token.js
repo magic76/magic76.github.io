@@ -1,3 +1,4 @@
+import {wordGameTools,validWordGameRequest} from "../../../web-spa/src/games/wordGameTools.mjs";
 import {appendLearningFeedbackTool} from "../../../web-spa/src/live/learningFeedback.mjs";
 import {ASSESSMENT_TOOL} from "../../../web-spa/src/live/englishAssessment.mjs";
 /** Crew guest Live trial. All long-lived credentials stay on the Worker. */
@@ -210,12 +211,13 @@ function guestTeacherVisualRequested(input,env){
  if(input?.teacherVisual==="assessment")return input.role==="teacher"&&input.friendMemory!==true&&input.learningFeedback!==true&&input.teacherAuxiliary!==true?"assessment":undefined;
  return env.GUEST_TEACHER_VISUAL_ENABLED!=="0"&&input?.role==="teacher"&&["reply","course","reading"].includes(input?.teacherVisual)?input.teacherVisual:undefined;
 }
-export function guestVoiceTools(friendMemory,learningFeedback,teacherVisual){
+export function guestVoiceTools(friendMemory,learningFeedback,teacherVisual,wordGame){
+ if(wordGame!==undefined)return wordGameTools(wordGame);
  if(teacherVisual==="assessment")return guestTeacherVisualTools(teacherVisual);
  const baseTools=[...(friendMemory===true&&teacherVisual!=="reading"?GUEST_FRIEND_MEMORY_TOOLS:[]),...guestTeacherVisualTools(teacherVisual)];
  return learningFeedback?appendLearningFeedbackTool(baseTools):baseTools;
 }
-async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline){
+async function mintToken(key,now,friendMemory=false,learningFeedback=false,teacherVisual,discussion=false,deadline,wordGame){
  const body={
   uses:1,
   expireTime:deadline?new Date(deadline+10000).toISOString():discussion?new Date(now+DISCUSSION_SECONDS*1000+10000).toISOString():new Date(now+310000).toISOString(),
@@ -225,7 +227,7 @@ async function mintToken(key,now,friendMemory=false,learningFeedback=false,teach
   bidiGenerateContentSetup:{
    model:"models/"+LIVE_MODEL,
    generationConfig:{responseModalities:["AUDIO"]},
-   tools:guestVoiceTools(friendMemory,learningFeedback,teacherVisual)
+   tools:guestVoiceTools(friendMemory,learningFeedback,teacherVisual,wordGame)
   },
   fieldMask:"model,generationConfig.responseModalities,tools"
  };
@@ -440,6 +442,7 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
  }catch{return json({error:"Invalid request"},400)}
  if(!input||typeof input.challengeToken!=="string"||input.challengeToken.length<10
     ||input.challengeToken.length>2048)return json({error:"Verification required"},400);
+ if(input.wordGame!==undefined&&(discussion||input.meteredVoice!==true||!validWordGameRequest(input)))return json({code:"INVALID_SCOPE"},400);
  if(input.sceneRoles!==undefined&&(!discussion||input.meteredVoice!==true||![2,3].includes(input.sceneRoles)))return json({code:"INVALID_SCOPE"},400);
  // Assessment is a member-only metered scope, never a legacy anonymous token.
  if(input.teacherVisual==="assessment"){
