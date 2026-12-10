@@ -25,12 +25,14 @@ function MemberPlacement({language}:{language:string}){
 }
 function PlacementSession({language,memberId}:{language:string;memberId:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
+ const {t:commonT}=useTranslation("common");
  const [result,setResult]=useState(()=>loadCoursePlacement(language,personalMemoryEnabled()));
  const [assessment]=useState(()=>loadEnglishAssessment(personalMemoryEnabled()));
  const [active,setActive]=useState(false),[history,setHistory]=useState<PlacementAnswer[]>([]);
  const [seed,setSeed]=useState(0),[epoch,setEpoch]=useState(0),[saved,setSaved]=useState(Boolean(result));
  const [playing,setPlaying]=useState(false),[heard,setHeard]=useState(false),[audioError,setAudioError]=useState(false);
  const q=active?nextPlacementItem(history,seed):null;
+ const hasPlan=Boolean(assessment&&personalMemoryEnabled());
  useEffect(()=>()=>stopLearningSpeech(),[]);
  function start(){stopLearningSpeech();setHistory([]);setSeed(Math.floor(Math.random()*10000));setEpoch(getPersonalMemoryEpoch());setHeard(false);setPlaying(false);setAudioError(false);setActive(true)}
  function respond(answer:number|null){
@@ -48,7 +50,7 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
   try{await speakLearningText(q.passage,"en");setHeard(true)}catch{setAudioError(true)}finally{setPlaying(false)}
  }
  return <section className="section panel crew-learning-plan-session" aria-label={t("personalized")} style={{display:"grid",gap:12}}>
-  <h2>{t("personalized")}</h2>
+  {q?<h2>{t("placementStart")}</h2>:!hasPlan&&<h2>{t("planStart")}</h2>}
   {q?<><p className="meta" role="status">{history.length+1} / {PLACEMENT_LENGTH} · {t(q.skill==="listening"?"listeningSkill":q.skill)}</p>
    {q.skill==="reading"&&<p lang="en">{q.passage}</p>}
    {q.skill==="listening"&&<><button className="btn secondary" type="button" disabled={playing} onClick={()=>void play()}>{t("playAudio")}</button>{audioError&&<p role="status">{t("audioFail")}</p>}</>}
@@ -56,9 +58,34 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
    <div style={{display:"grid",gap:8}}>{placementOptions(q).map(option=><button key={option.index} type="button" lang="en" className="btn secondary" style={{whiteSpace:"normal",textAlign:"left",justifyContent:"flex-start",minHeight:44}} disabled={playing||q.skill==="listening"&&!heard} onClick={()=>respond(option.index)}>{option.label}</button>)}</div>
    <button className="btn secondary small" type="button" disabled={playing} onClick={()=>respond(null)}>{t("unknown")}</button>
    <button className="btn secondary small" type="button" disabled={playing} onClick={()=>setActive(false)}>{t("cancel")}</button>
-  </>:<>{assessment&&personalMemoryEnabled()&&<PersonalizedCoursePlanCard assessment={assessment} answers={saved?result:null}/>} {result?<><h3>{t("initialProfile")}</h3><div className="crew-learning-plan-profile" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{placementSummary(result).map(s=><div key={s.skill}><strong>{t(s.skill==="listening"?"listeningSkill":s.skill)}</strong><p className="meta">{s.attempted?s.correct+" / "+s.attempted+" "+t("correct"):t("notAssessed")}</p></div>)}</div><p className="meta">{t("placementNote")}</p>{(!saved||!assessment)&&<p className="meta" role="status">{saved?t("placementSaved"):t("placementUnsaved")}</p>}</>:!assessment?<p>{t("placementIntro")}</p>:null}
-   {assessment&&<EnglishAssessmentSummary result={assessment}/>}
-   <div className="english-assessment-actions">{assessment||result?<><Link className="btn primary" to="/teacher/live?intent=assessment">{assessment?t("retake"):t("interview")}</Link><button className="btn secondary" type="button" onClick={start}>{t(result?"placementAgain":"placementStart")}</button></>:<><button className="btn primary" type="button" onClick={start}>{t("placementStart")}</button><Link className="btn secondary" to="/teacher/live?intent=assessment">{t("placementSkip")}</Link></>}</div>
+  </>:<>
+   {assessment&&personalMemoryEnabled()&&<PersonalizedCoursePlanCard assessment={assessment} answers={saved?result:null}/>}
+   {!hasPlan&&<div className="crew-learning-plan-setup">
+    {!assessment&&!result&&<p>{t("placementIntro")}</p>}
+    {result&&!assessment&&saved&&<p role="status">{t("placementSaved")}</p>}
+    <div className="english-assessment-actions">
+     {assessment||result?<Link className="btn primary" to="/teacher/live?intent=assessment">{assessment?t("retake"):t("interview")}</Link>:<><button className="btn primary" type="button" onClick={start}>{t("placementStart")}</button><Link className="btn secondary" to="/teacher/live?intent=assessment">{t("placementSkip")}</Link></>}
+    </div>
+   </div>}
+   {result&&!saved&&<p className="meta" role="status">{t("placementUnsaved")}</p>}
+   {(assessment||result)&&<details className="crew-learning-plan-disclosure">
+    <summary>{t(assessment?"reportTitle":"initialProfile")}</summary>
+    <div className="crew-learning-plan-details">
+     {assessment&&<EnglishAssessmentSummary result={assessment}/>}
+     {result&&<section className="crew-learning-plan-initial">
+      <h3>{t("initialProfile")}</h3>
+      <div className="crew-learning-plan-profile" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{placementSummary(result).map(s=><div key={s.skill}><strong>{t(s.skill==="listening"?"listeningSkill":s.skill)}</strong><p className="meta">{s.attempted?s.correct+" / "+s.attempted+" "+t("correct"):t("notAssessed")}</p></div>)}</div>
+      <p className="meta">{t("placementNote")}</p>
+     </section>}
+    </div>
+   </details>}
+   {(assessment||result)&&<details className="crew-learning-plan-disclosure">
+    <summary>{commonT("nav.settings")}</summary>
+    <div className="crew-learning-plan-details english-assessment-actions">
+     {hasPlan&&<Link className="btn secondary" to="/teacher/live?intent=assessment">{t("retake")}</Link>}
+     <button className="btn secondary" type="button" onClick={start}>{t(result?"placementAgain":"placementStart")}</button>
+    </div>
+   </details>}
   </>}
  </section>
 }

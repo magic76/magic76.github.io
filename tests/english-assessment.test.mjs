@@ -184,7 +184,7 @@ test("learning plan is a separate route with a compact English-only entry and pr
  assert.doesNotMatch(entry,/EnglishAssessmentSummary|EnglishAssessmentRadar|CoursePlacementCard/);
  assert.match(plan,/<CoursePlacementCard\/>/);assert.match(plan,/if\(!isEnglishPlacement\(language\)\)return <Navigate to="\/learn" replace\/>/);
  assert.match(app,/<Route path="\/learn\/plan" element=\{<AppChrome product="teacher"><LearningPlanPage\/><\/AppChrome>\}/);
- assert.match(card,/account\?returnTo=%2Flearn%2Fplan/);assert.match(card,/assessment\|\|result\?<><Link/);assert.doesNotMatch(card,/removeItem|setAssessment\(/);
+ assert.match(card,/account\?returnTo=%2Flearn%2Fplan/);assert.match(card,/assessment\|\|result\?<Link className="btn primary" to="\/teacher\/live\?intent=assessment"/);assert.doesNotMatch(card,/removeItem|setAssessment\(/);
  assert.match(read("teacher/EnglishAssessmentSummary.tsx"),/to="\/learn\/plan"\>\{t\("returnPlan"\)\}/);
  assert.match(read("teacher/EnglishAssessmentPage.tsx"),/to="\/learn\/plan"/);
  assert.match(read("i18n/index.ts"),/path==="\/learn\/plan"/);
@@ -230,8 +230,9 @@ test("assessment preparation shares initial account, configuration and paid stat
 
 test("completed speaking assessment does not show outdated quiz next steps",()=>{
  const card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
- assert.match(card,/\(!saved\|\|!assessment\)&&<p className="meta" role="status">\{saved\?t\("placementSaved"\):t\("placementUnsaved"\)\}/);
- assert.match(card,/!assessment\?<p>\{t\("placementIntro"\)\}<\/p>:null/);
+ assert.match(card,/result&&!assessment&&saved&&<p role="status">\{t\("placementSaved"\)\}/);
+ assert.match(card,/result&&!saved&&<p className="meta" role="status">\{t\("placementUnsaved"\)\}/);
+ assert.match(card,/!assessment&&!result&&<p>\{t\("placementIntro"\)\}<\/p>/);
  assert.match(card,/assessment&&<EnglishAssessmentSummary result=\{assessment\}\/>/);
  assert.match(card,/assessment\?t\("retake"\):t\("interview"\)/);
  const zh=JSON.parse(readFileSync("web-spa/src/i18n/locales/zh-TW/teacher.json","utf8")).englishAssessment;
@@ -366,4 +367,24 @@ test("personalized learning plan has scoped visual hierarchy without fabricating
  assert.match(css,/\.crew-learning-plan-session>section:has\(>ol\)>div:has\(>progress\)/);
  assert.match(css,/\.crew-learning-plan-session>section>ol>li>a:focus-visible/);
  assert.doesNotMatch(placement,/<progress/);
+});
+
+test("learning plan prioritizes the guided lesson and keeps assessment and retests in closed disclosures",()=>{
+ const root="web-spa/src/";
+ const placement=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
+ const card=readFileSync(root+"teacher/PersonalizedCoursePlanCard.tsx","utf8");
+ const css=readFileSync(root+"pages/learningPlan.css","utf8");
+ const plan=placement.indexOf("<PersonalizedCoursePlanCard");
+ const report=placement.indexOf('<details className="crew-learning-plan-disclosure">');
+ const settings=placement.lastIndexOf('<details className="crew-learning-plan-disclosure">');
+ assert.ok(plan>=0&&plan<report&&report<settings);
+ assert.match(placement,/!hasPlan&&<div className="crew-learning-plan-setup">/);
+ assert.match(placement.slice(report,settings),/<EnglishAssessmentSummary result=\{assessment\}\/>/);
+ assert.match(placement.slice(settings),/hasPlan&&<Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("retake"\)\}/);
+ assert.match(placement.slice(settings),/onClick=\{start\}>\{t\(result\?"placementAgain":"placementStart"\)\}/);
+ assert.doesNotMatch(placement,/<details[^>]*\sopen(?:\s|=|>)/);
+ assert.ok(card.indexOf('className="crew-learning-plan-overview"')<card.indexOf('className="btn primary"'));
+ assert.ok(card.indexOf('className="btn primary"')<card.indexOf("<progress"));
+ assert.match(card,/aria-current=\{lesson.id===first.id\?"step":undefined\}/);
+ assert.doesNotMatch(css,/grid-row:1/);
 });
