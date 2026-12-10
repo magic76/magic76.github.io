@@ -2,6 +2,12 @@
   "controls": {
     "connectingTo": "Verbindung mit {{name}} wird hergestellt…",
     "myTurn": "Ich bin dran",
+    "speechMode": "Sprechmodus",
+    "speechAutomatic": "Automatische Erkennung",
+    "speechManual": "Manuelle Sprecherwechsel",
+    "manualStart": "Tippen zum Sprechen",
+    "manualFinish": "Fertig gesprochen",
+    "manualWaiting": "Auf die Lehrkraft warten",
     "friendVoice": "Stimme",
     "muteFriend": "Stimme des Freundes stummschalten",
     "unmuteFriend": "Stimme des Freundes einschalten",

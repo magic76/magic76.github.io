@@ -2,6 +2,12 @@
   "controls": {
     "connectingTo": "Menghubungkan ke {{name}}…",
     "myTurn": "Giliranku",
+    "speechMode": "Mode bicara",
+    "speechAutomatic": "Deteksi otomatis",
+    "speechManual": "Giliran manual",
+    "manualStart": "Ketuk untuk bicara",
+    "manualFinish": "Selesai bicara",
+    "manualWaiting": "Menunggu guru",
     "friendVoice": "Suara teman",
     "muteFriend": "Bisukan suara teman",
     "unmuteFriend": "Aktifkan suara teman",
