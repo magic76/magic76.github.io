@@ -31,6 +31,8 @@ if(!existsSync(join(out,"index.html")))throw Error("Missing Vite output. Run CRE
 const viteHtml=readFileSync(join(out,"index.html"),"utf8");
 // Reuse the pre-React loader in SSG shells only when the route guard hides a mismatched snapshot.
 const bootStyle=viteHtml.match(/<style id="koolo-boot-style">[\s\S]*?<\/style>/)?.[0];
+const scrollbarStyle=viteHtml.match(/<style id="koolo-scrollbar-style">[\s\S]*?<\/style>/)?.[0];
+if(!scrollbarStyle)throw Error("Missing Koolo scrollbar style in Vite HTML");
 const bootMarkup=viteHtml.match(/<div class="koolo-boot-loader"[^>]*>[\s\S]*?<\/div>/)?.[0];
 if(!bootStyle||!bootMarkup)throw Error("Missing Koolo boot loader in Vite HTML");
 const viteAssetTags=[...viteHtml.matchAll(/<(?:script|link)\b[^>]*>/g)]
@@ -63,7 +65,7 @@ const {href:cssHref,content:compiledCss}=coreStylesheets[0];
 if(compiledCss.length<10000)throw Error("Compiled CSS is missing the functional Koolo UI styles");
 const linkedCssAssets=new Set(viteStylesheets.map(({href})=>href.slice(1)));
 // Keep core styles first and link ALL Vite entry CSS in every SSG document.
-const linkedAppStylesheet=[coreStylesheets[0],...viteStylesheets.filter(item=>item!==coreStylesheets[0])]
+const linkedAppStylesheet=scrollbarStyle+"\n  "+[coreStylesheets[0],...viteStylesheets.filter(item=>item!==coreStylesheets[0])]
  .map(({href})=>'<link rel="stylesheet" href="'+href+'">').join("\n  ");
 const appTags=viteAssetTags.filter(tag=>!tag.includes('rel="stylesheet"')).join("\n  ");
 const linkedJsAssets=new Set(viteAssetTags.flatMap(tag=>{

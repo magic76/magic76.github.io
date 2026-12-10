@@ -1,3 +1,4 @@
+import {SCROLLBAR_POLICY_CSS} from "./scrollbar-policy-css.mjs";
 /** Build-only editorial SEO pages. Drafts and candidates never reach the public build. */
 import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
@@ -31,7 +32,7 @@ function header(en){return '<header><div class="wrap top"><a class="brand" href=
 function image(item){return BASE+"/social/og/"+item.image+"-koolo-v1.png";}
 function head(title,description,slug,en,img,ld){
  const canonical=url(slug,en),zh=url(slug,false),english=url(slug,true);
- return '<!doctype html><html lang="'+(en?"en":"zh-Hant")+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(title)+' | Koolo</title><meta name="description" content="'+E(description)+'"><meta name="robots" content="index,follow"><link rel="canonical" href="'+canonical+'"><link rel="alternate" hreflang="zh-Hant" href="'+zh+'"><link rel="alternate" hreflang="en" href="'+english+'"><link rel="alternate" hreflang="x-default" href="'+zh+'"><meta property="og:type" content="'+(slug?"article":"website")+'"><meta property="og:title" content="'+E(title)+'"><meta property="og:description" content="'+E(description)+'"><meta property="og:url" content="'+canonical+'"><meta property="og:image" content="'+img+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+img+'"><script type="application/ld+json">'+J(ld)+'</script><style>'+css+'</style></head>';
+ return '<!doctype html><html lang="'+(en?"en":"zh-Hant")+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(title)+' | Koolo</title><meta name="description" content="'+E(description)+'"><meta name="robots" content="index,follow"><link rel="canonical" href="'+canonical+'"><link rel="alternate" hreflang="zh-Hant" href="'+zh+'"><link rel="alternate" hreflang="en" href="'+english+'"><link rel="alternate" hreflang="x-default" href="'+zh+'"><meta property="og:type" content="'+(slug?"article":"website")+'"><meta property="og:title" content="'+E(title)+'"><meta property="og:description" content="'+E(description)+'"><meta property="og:url" content="'+canonical+'"><meta property="og:image" content="'+img+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+img+'"><script type="application/ld+json">'+J(ld)+'</script><style>'+css+SCROLLBAR_POLICY_CSS+'</style></head>';
 }
 function card(item,en){
  const x=item[en?"en":"zh"],to=href(item.slug,en);

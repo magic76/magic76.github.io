@@ -1,3 +1,4 @@
+import {SCROLLBAR_POLICY_CSS} from "./scrollbar-policy-css.mjs";
 /**
  * Public Tarot Numerology educational SSG only. Results are still calculated by
  * features/fortune/tarot/calculator.js in the private reading flow.
@@ -111,7 +112,7 @@ function render(slug,en){
  const links=siblings.map(s=>'<li><a href="'+rel(s,en)+'">'+esc(data(s,en).heading)+'</a></li>').join("");
  const css=':root{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#252d46;background:#f7f8fc}*{box-sizing:border-box}body{margin:0;line-height:1.8}a{color:#4f4da2}header,main,footer{max-width:940px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;border-bottom:1px solid #e2e5ef}header a{text-decoration:none;font-weight:700}.brand{font-size:25px}article{background:white;border:1px solid #e4e7f0;border-radius:24px;padding:clamp(20px,5vw,50px);margin:20px 0}h1{font-size:clamp(29px,5vw,43px);line-height:1.24}h2{font-size:22px;margin-top:30px}p{color:#515c77}.lead{font-size:18px}.hero{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:16px;background:#f4f2fc;aspect-ratio:16/9}.cta-box{background:#f2f0fb;border-radius:16px;padding:17px 22px;margin:20px 0}.cta{display:inline-block;padding:12px 24px;background:#3f3a83;color:white;border-radius:12px;min-height:48px;text-decoration:none;font-weight:700}.qa details{border-bottom:1px solid #e4e7f0;padding:12px 0}.qa summary{font-weight:650;cursor:pointer}.notice{font-size:13px;background:#f4f4f9;padding:15px;border-radius:14px}.related ul{padding-left:22px;columns:2}.related li{break-inside:avoid;margin:8px 0}@media(max-width:600px){header,main,footer{padding:14px}.cta{display:block;text-align:center}.related ul{columns:1}}';
  return '<!doctype html><html lang="'+(en?"en":"zh-Hant")+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+head(slug,en,d)+
- '<style>'+css+'</style></head><body>'+
+ '<style>'+css+SCROLLBAR_POLICY_CSS+'</style></head><body>'+
  '<header><a class="brand" href="'+(en?"/en/":"/")+'">Koolo</a><div><a href="'+url(slug,false)+'" lang="zh-Hant">中文</a> · <a href="'+url(slug,true)+'" lang="en">EN</a></div></header>'+
  '<main><article><a href="'+rel("numerology",en)+'">'+(en?"Tarot Numerology":"塔羅生命靈數")+'</a><h1>'+esc(d.heading)+'</h1><p class="lead">'+esc(d.intro)+'</p>'+
  '<div class="cta-box">'+cta("top")+'</div><img class="hero" src="'+image(slug)+'" width="1536" height="864" alt="'+esc(d.heading+(en?" Tarot Numerology illustration":"塔羅生命靈數主題插畫"))+'" loading="eager" decoding="async">'+

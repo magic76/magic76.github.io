@@ -1,3 +1,4 @@
+import {SCROLLBAR_POLICY_CSS} from "./scrollbar-policy-css.mjs";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -729,6 +730,7 @@ return `<!doctype html>
   <meta property="og:image:alt" content="${escapeHTML(p.slug?p.title:"Koolo AI friends")}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${ogImage}">
+  <style id="koolo-static-scrollbar-style">${SCROLLBAR_POLICY_CSS}</style>
   <link rel="stylesheet" href="/seo.css">
   <script type="application/ld+json">${jsonld(p,locale)}</script>
 </head>
