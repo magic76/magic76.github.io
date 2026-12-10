@@ -80,7 +80,7 @@ Legacy 介面層 crew-live-ui.js（舊 DOM 頁面自己的 bind/session/保存/�
 
 主要合法路徑：未啟動 → requesting-mic（語音）/ connecting（文字）→ connecting → ready → stopped；恢復時 ready → connecting → ready，失敗可 error；使用者取消可以從 connecting/requesting-mic 直接 stopped。onTerminal 到達時 ready/running 為 false。手動朗讀與開場階段是獨立觀察維度，不以單一狀態取代。
 
-`tests/voice-event-replay.test.js` 直接從 Git object 讀取固定 base 的 crew-live.js，再在隔離 VM 重播當前檔案：五種情境（開場、斷線、手動朗讀、主、輔 session）；fake WebSocket、假時鐘、假媒體、無真實憑證；比較 callback 參數、時序、每筆 ready/running/model/micMuted、wire 與清理紀錄。需要保留指定 base Git history（CI checkout fetch-depth:0；本機若 shallow 須先取得指定 commit）。不儲存第二份引擎或硬編碼 callback 快照；覆蓋性斷言防止空 trace 等價。
+`tests/voice-event-replay.test.js` 直接從 Git object 讀取固定 base 的 crew-live.js，再在隔離 VM 重播當前檔案：五種情境（開場、斷線、手動朗讀、主、輔 session）；fake WebSocket、假時鐘、假媒體、無真實憑證；比較 callback 參數、時序、每筆 ready/running/model/micMuted、wire 與清理紀錄。CI checkout 使用 shallow clone（fetch-depth:1）：測試先執行 `git show <base>:crew-live.js`；若指定 base object 不在本機，執行 `git fetch --depth=1 origin <base>` 後重試 `git show`。仍取不到時直接讓測試失敗；不得 skip、複製引擎或改用固定事件快照。本機若 shallow 亦依此取得指定 commit。不儲存第二份引擎或硬編碼 callback 快照；覆蓋性斷言防止空 trace 等價。
 
 ### 2a 純政策切片與機制邊界
 
