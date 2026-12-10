@@ -28,7 +28,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
  const {t,i18n}=useTranslation(["home","common"]);
  const label=(key:string)=>t("sectionHubs.me.groups."+key);
  const ready=useClientReady();
- const [session,setSession]=useState<AccountSession|null>(null);
+ const [session,setSession]=useState<AccountSession|null>(null),[sessionFailed,setSessionFailed]=useState(false);
  const [dialog,setDialog]=useState<"credits"|"key"|null>(null),[walletRevision,setWalletRevision]=useState(0);
  const [balance,setBalance]=useState<{owner:string;seconds:number|null}|null>(null);
  useEffect(()=>{
@@ -36,7 +36,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   let revision=0;
   let controller:AbortController|undefined;
   const refresh=()=>{
-   controller?.abort();
+   controller?.abort();setSessionFailed(false);
    const current=++revision,request=new AbortController();
    controller=request;
    const valid=()=>active&&current===revision&&!request.signal.aborted;
@@ -54,7 +54,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
      if(data.unit!=="seconds"||typeof seconds!=="number"||!Number.isSafeInteger(seconds)||seconds<0)throw Error("Invalid wallet");
      if(valid())setBalance({owner,seconds});
     }catch{if(valid())setBalance({owner,seconds:null})}
-   }).catch(()=>{if(valid()){setSession(null);setBalance(null)}});
+   }).catch(()=>{if(valid()){setSession(null);setBalance(null);setSessionFailed(true)}});
   };
   const visible=()=>{if(document.visibilityState==="visible")refresh()};
   refresh();
@@ -64,7 +64,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
  },[walletRevision]);
  const detail=session?.user?t("common:auth.signedIn"):session?.enabled?t("common:auth.choose"):undefined;
  const ownBalance=session?.user&&balance?.owner===session.user.id?balance:null;
- const creditDetail=!session?undefined:!session.user?label("signIn"):!ownBalance?label("loading"):ownBalance.seconds===null?label("unavailable"):undefined;
+ const creditDetail=!session?(sessionFailed?label("unavailable"):undefined):!session.user?label("signIn"):!ownBalance?label("loading"):ownBalance.seconds===null?label("unavailable"):undefined;
  const creditSeconds=ownBalance?.seconds??null;
  const keyStatus=ready?geminiVerified()?t("common:auth.byokActive"):geminiKey()?t("common:auth.byokPending"):t("common:auth.byokSetup"):undefined;
  function row(item:RowItem){return <AccountRow key={item.to} {...item}/>}
@@ -72,7 +72,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   <div className="koolo-account-list koolo-account-identity">
    <AccountRow to="/account" icon="profile" title={session?.user?.name||t("common:auth.account")} detail={detail}/>
   </div>
-  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={creditDetail} onOpen={()=>{setDialog("credits");setWalletRevision(n=>n+1)}}>{creditSeconds!==null?formatPaidVoiceTime(creditSeconds,i18n.resolvedLanguage||i18n.language):null}</AccountRow></div>
+  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={creditDetail} onOpen={()=>{setSession(null);setBalance(null);setSessionFailed(false);setDialog("credits");setWalletRevision(n=>n+1)}}>{creditSeconds!==null?formatPaidVoiceTime(creditSeconds,i18n.resolvedLanguage||i18n.language):null}</AccountRow></div>
   <section className="koolo-account-group"><h2>{label("content")}</h2><div className="koolo-account-list">
    {items.filter(item=>item.to!=="/settings").map(row)}
   </div></section>
