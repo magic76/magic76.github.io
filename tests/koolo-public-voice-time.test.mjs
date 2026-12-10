@@ -311,6 +311,23 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   const sceneRelay=async({lease,channelSpecs,settle,paidAvailableSeconds})=>{assert.equal(lease.reservedSeconds,180);assert.equal(paidAvailableSeconds,3400);assert.equal(channelSpecs.length,3);assert.ok(channelSpecs.every(s=>s.required&&s.tools.length===0));await settle("connect_failed",time);return new Response("offline");};
   assert.equal((await adminPaidRelay(redeem(sceneProof),{openRelay:sceneRelay})).status,200);
   assert.equal(wallet().available_seconds,3580);
+  for(const [wordGame,name] of [["twenty-questions","record_twenty_action"],["mystery","record_mystery_action"]]){
+   for(const extra of [{role:"teacher"},{auxiliary:true},{friendMemory:true},{learningFeedback:true},{teacherVisual:"reply"},{sceneRoles:2}]){
+    assert.equal((await adminPaidGrant(context("POST",{role:"friend",wordGame,...extra}))).status,400);
+   }
+   const response=await adminPaidGrant(context("POST",{role:"friend",wordGame,tools:[{name:"untrusted"}]}));
+   assert.equal(response.status,200);const game=await response.json();
+   assert.equal(game.wordGame,wordGame);assert.equal(game.seconds,600);assert.equal(game.auxiliaryToken,undefined);
+   const ticket=game.token.split(".").slice(1,-1).join(".");
+   assert.equal((await adminPaidRelay(redeem(ticket.replace("word-"+wordGame,"word-"+(wordGame==="mystery"?"twenty-questions":"mystery"))),deniedRelay)).status,403);
+   const play=async({key,channelSpecs,lease,settle})=>{
+    assert.equal(key,env.KOOLO_PAID_GEMINI_KEY);assert.equal(channelSpecs.length,1);
+    assert.deepEqual(channelSpecs[0].tools.flatMap(x=>x.functionDeclarations.map(t=>t.name)),[name]);
+    assert.equal(lease.reservedSeconds,600);await settle("connect_failed",time);return new Response("offline");
+   };
+   assert.equal((await adminPaidRelay(redeem(ticket),{openRelay:play})).status,200);
+   assert.equal(wallet().available_seconds,3580);
+  }
  }finally{Date.now=old;f.sql.close()}
 });
 
@@ -466,4 +483,30 @@ test("anonymous free voice grants enforce secondary IP-only daily cap across Use
   assert.equal(blocked.status,429);
   assert.equal((await blocked.json()).code,"DAILY_LIMIT");
  }finally{Date.now=old;f.sql.close()}
+});
+
+test("free word-game grants seal one fixed tool without auxiliary access or additional quota",async()=>{
+ for(const [wordGame,name] of [["twenty-questions","record_twenty_action"],["mystery","record_mystery_action"]]){
+  const f=setup(),old=Date.now;Date.now=()=>now;
+  try{
+   const input={meteredVoice:true,role:"friend",wordGame};
+   for(const extra of [{role:"teacher"},{wordGame:"unknown"},{teacherAuxiliary:true},{friendMemory:true},{learningFeedback:true},{teacherVisual:"reply"},{sceneRoles:2}]){
+    assert.equal((await f.issue({...input,...extra},true,{scopes:{}})).status,400);
+   }
+   const response=await f.issue({...input,tools:[{name:"untrusted"}]},true,{scopes:{}});
+   assert.equal(response.status,200);const grant=await response.json();assert.equal(grant.seconds,180);
+   assert.equal(grant.wordGame,wordGame);assert.equal(grant.auxiliaryToken,undefined);
+   assert.deepEqual(guestVoiceTools(false,false,null,wordGame).flatMap(x=>x.functionDeclarations.map(t=>t.name)),[name]);
+   assert.deepEqual(guestVoiceTools(false,false,null,"unknown"),[]);
+   let mints=0;
+   const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"offline-test",mintToken:async(...args)=>{mints++;assert.equal(args.at(-1),wordGame);throw Error("offline")}};
+   const raw=grant.token.split(".").slice(1,-1).join(".");
+   const upgrade=new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw,"cf-connecting-ip":"203.0.113.1","user-agent":"Test Browser"}});
+   assert.equal((await publicFreeVoiceSocket({request:upgrade,env:f.env,ctx:{waitUntil(){}},deps,publicEnabled:true})).status,503);
+   assert.equal(mints,1);
+   const hash=await fingerprint("203.0.113.1","Test Browser",f.env.GUEST_TURNSTILE_SECRET);
+   assert.equal((await freeVoiceBalance({db:f.db,identity:"guest:"+hash,timestamp:now})).availableSeconds,180);
+   assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
+  }finally{Date.now=old;f.sql.close()}
+ }
 });
