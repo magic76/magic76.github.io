@@ -389,7 +389,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
 
  // Physical files are served by Pages at their clean, extensionless paths.
  // /teacher/roles?mode=friends must never become /_app-noindex?mode=friends.
- for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles"]){
+ for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles","/learn/plan","/me/voice-credits","/fortune/purchases"]){
   for(const prefix of ["","/en"]){
    const publicPath=prefix+route;
    const file=publicPath.slice(1)+".html";
@@ -408,7 +408,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
    assert.ok(!redirects.split("\n").some(line=>line.startsWith(publicPath+" ")),"private route unexpectedly redirected: "+publicPath);
   }
  }
- for(const route of ["/story/read/*","/en/story/read/*","/briefing/*"]){
+ for(const route of ["/story/read/*","/en/story/read/*","/briefing/*","/fortune/purchases/*","/en/fortune/purchases/*"]){
   assert.ok(redirects.includes(route+" /_app-noindex 200"),"missing clean-path dynamic route proxy "+route);
  }
  assert.doesNotMatch(redirects,/\.html 200(?:\n|$)/,"HTML rewrite targets trigger Cloudflare's clean URL redirect");
@@ -417,6 +417,97 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
  }
 });
  
+check("every SPA route has a built direct-entry contract in both published locales",async()=>{
+ // Discover JSX declarations rather than depending on App.tsx's location.
+ const routes=new Set();
+ function scan(directory){
+  for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+   const file=path.join(directory,entry.name);
+   if(entry.isDirectory()){scan(file);continue;}
+   if(!/\.[jt]sx$/.test(file))continue;
+   const source=fs.readFileSync(file,"utf8");
+   const parents=[];
+   const tokens=/<\/Route\s*>|<Route\b([\s\S]*?)\}\s*(\/?)>/g;
+   let openings=0;
+   for(const token of source.matchAll(tokens)){
+    if(token[0].startsWith("</")){assert.ok(parents.length,"unmatched Route close: "+file);parents.pop();continue;}
+    openings++;
+    const attrs=token[1],literal=attrs.match(/^\s*path\s*=\s*(["'])(.*?)\1/);
+    const parent=parents.at(-1)||"";
+    assert.ok(literal||/^\s*index\b/.test(attrs),"unsupported Route declaration: "+file+" "+attrs.slice(0,100));
+    const value=literal?.[2]||"";
+    assert.ok(value.startsWith("/")||value==="*"||parent,"relative Route without parent: "+file+" "+value);
+    const route=value.startsWith("/")||value==="*"?value:(parent.replace(/\/$/,"")+(value?"/"+value:""));
+    routes.add(route);
+    if(!token[2])parents.push(route);
+   }
+   assert.equal(openings,(source.match(/<Route\b/g)||[]).length,"unparsed Route declaration: "+file);
+   assert.equal(parents.length,0,"unclosed Route declaration: "+file);
+  }
+ }
+ scan(path.join(ROOT,"web-spa/src"));
+ assert.ok(routes.has("/")&&routes.has("*"),"SPA route discovery must find root and fallback");
+ const excluded=new Set(["/timeline/simulate","/timeline/observe","/timeline/observe/classic","/zh-TW/*","*"]);
+ const rules=read("_redirects").split(/\r?\n/).map(line=>line.trim().split(/\s+/));
+ // Match a declaration's entire path space, not a single sample ID.
+ // Only existing clean shell proxies or permanent redirects count.
+ const coveredByRule=route=>rules.some(([pattern,target,status])=>{
+  if(status!=="301"&&!(status==="200"&&target==="/_app-noindex"))return false;
+  const from=pattern.replace(/\/$/,"").split("/"),to=route.replace(/\/$/,"").split("/");
+  return from.every((part,i)=>part==="*"?i===from.length-1&&i<to.length:part.startsWith(":")?Boolean(to[i]):part===to[i])&&
+   (from.at(-1)==="*"||from.length===to.length);
+ });
+ const exists=file=>fs.existsSync(path.join(DIST,file));
+ const covered=route=>exists(route.slice(1).replace(/\/$/,"")+"/index.html")||
+  exists(route.slice(1)+".html")||coveredByRule(route);
+ // Load the same finite catalogs used by the publisher, without duplicating
+ // slug lists. Scenario details are finite private shells, not public SSG.
+ const {GAME_SEO_SLUGS}=await import("../scripts/game-seo.mjs");
+ const {COURSE_SEO}=await import("../scripts/course-seo.mjs");
+ const {readPublishedResearch,articlePath}=await import("../scripts/research-seo.mjs");
+ const {createServer}=await import("vite");
+ const vite=await createServer({configFile:path.join(ROOT,"vite.web.config.ts"),server:{middlewareMode:true},appType:"custom",logLevel:"warn"});
+ try{
+  const {guideSlugs}=await vite.ssrLoadModule("/src/guides/catalog.ts");
+  const {confusingWordsSeoPages}=await vite.ssrLoadModule("/src/teacher/confusingWordsSeo.ts");
+  const {ENGLISH_SCENARIOS}=await vite.ssrLoadModule("/src/teacher/englishScenarios.ts");
+  const {days}=readPublishedResearch(ROOT);
+  const families=new Map([
+   ["/games/:gameId",GAME_SEO_SLUGS.map(slug=>"/games/"+slug)],
+   ["/teacher/course/:slug",COURSE_SEO.map(course=>"/teacher/course/"+course.slug)],
+   ["/guides/:slug",guideSlugs.map(slug=>"/guides/"+slug)],
+   ["/teacher/confusing-words/:slug",confusingWordsSeoPages().filter(page=>page.locale==="zh-TW"&&page.slug).map(page=>page.path)],
+   ["/research/:date/:id",[...days].flatMap(([date,day])=>day.items.map(item=>articlePath(date,item).replace(/\/$/,"")))],
+   ["/teacher/scenarios/:slug",ENGLISH_SCENARIOS.map(item=>"/teacher/scenarios/"+item.slug)]
+  ]);
+  for(const route of routes){
+   if(excluded.has(route))continue;
+   if(route==="/circle"){assert.ok(exists("circle/index.html"),"missing dedicated circle shell");continue;}
+   const family=families.get(route);
+   if(family)assert.ok(family.length,"empty route catalog: "+route);
+   for(const concrete of family||[route])for(const prefix of ["","/en"]){
+    const url=prefix+(concrete==="/"?"/":concrete);
+    assert.ok(covered(url),"uncovered SPA route: "+url+" ("+route+")");
+   }
+  }
+ }finally{await vite.close();}
+});
+
+check("private direct-entry headers mirror zh rules and legacy redirects preserve locale",()=>{
+ const blocks=new Map(read("_headers").split(/\r?\n\s*\r?\n/).map(block=>{
+  const [pattern,...directives]=block.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith("#"));
+  return [pattern,directives];
+ }));
+ for(const [route,robots,cache] of [["/fortune/purchases*","noindex, nofollow",true],["/me/voice-credits*","noindex, nofollow",true],["/usage*","noindex",true],["/feedback*","noindex",false],["/fortune/ecpay/test*","noindex, nofollow",true]]){
+  const expected=["X-Robots-Tag: "+robots,...(cache?["Cache-Control: no-store"]:[])];
+  for(const prefix of ["","/en"])assert.deepEqual(blocks.get(prefix+route),expected,prefix+route);
+ }
+ const redirects=read("_redirects").split(/\r?\n/);
+ for(const [route,target] of [["/play","/games/"],["/fortune/ecpay/test","/fortune/"]])for(const prefix of ["","/en"])for(const suffix of ["","/"]){
+  assert.ok(redirects.includes(prefix+route+suffix+" "+prefix+target+" 301"),"missing locale-preserving redirect: "+prefix+route+suffix);
+ }
+});
+
 check("existing runtime scripts, shared services and daily research feed are available from the domain root",()=>{
  for(const file of ["crew.js","crew-live.js","crew-live-ui.js","features/shared/db.js",
   "features/story/shelf/store.js","features/fortune/shared/profile.js","briefings/index.json",

@@ -245,6 +245,8 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz","/news",
+ "/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
+ "/teacher/sync/live","/souls","/explore/translate","/sandbox-lab","/teacher/chinese","/teacher/japanese","/try",
  "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
@@ -253,7 +255,7 @@ const privatePaths=[
  ...["history","reading","live"].map(s=>"/fortune/"+s),
  ...["gomoku"].map(s=>"/games/"+s)
 ];
-const privatePatterns=["/story/edit/*","/story/read/*","/story/physical/*","/briefing/*"];
+const privatePatterns=["/story/edit/*","/story/read/*","/story/physical/*","/briefing/*","/fortune/purchases/*","/teacher/shorts/*","/teacher/chinese/*","/teacher/japanese/*"];
 const privateShell=viteHtml.replace(/<title>[^<]*<\/title>/,"<title>Koolo · Interactive App</title>");
 if(!privateShell.includes("<title>Koolo · Interactive App</title>"))throw Error("Private shell title replacement failed");
 if(!privateShell.includes('name="robots" content="noindex,follow"'))throw Error("Private shell must be noindex");
@@ -298,6 +300,7 @@ for(const prefix of ["","/en"]){
 // Use two exact-depth placeholder rules; /en/research/ hub remains untouched.
 // Cloudflare Pages _redirects supports these dynamic placeholder 301 rules.
 const rules=[
+ ...["","/en"].flatMap(prefix=>[["/play","/games/"],["/fortune/ecpay/test","/fortune/"]].flatMap(([route,target])=>[prefix+route+" "+prefix+target+" 301",prefix+route+"/ "+prefix+target+" 301"])),
  ...["","/en"].flatMap(prefix=>["/timeline","/timeline/compare","/timeline/live"].flatMap(route=>[prefix+route+" "+prefix+"/explore/ 301",prefix+route+"/ "+prefix+"/explore/ 301"])),
  "/temp.html / 301",
  "/legacy-connect4.html /games/connect4 301",
