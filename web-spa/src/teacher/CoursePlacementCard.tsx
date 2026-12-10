@@ -1,5 +1,6 @@
 import {getAssessmentMemberId} from "../lib/accountSession";
-import {useEffect,useId,useRef,useState,type ReactNode} from "react";
+import {useEffect,useState} from "react";
+import {QuickDialog} from "../components/QuickDialog";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
@@ -17,20 +18,6 @@ function PlanHeading({level,onOpen,disabled=false}:{level?:string;onOpen?:()=>vo
   <Link to="/learn" className="btn secondary small">{t("back")}</Link><h1>{t("planTitle")}</h1>
   {onOpen&&<button type="button" className="btn secondary crew-learning-plan-level" aria-haspopup="dialog" aria-label={t("reportTitle")+" · "+(level??t("notAssessed"))} disabled={disabled} onClick={onOpen}>{level??t("notAssessed")}<span aria-hidden="true">›</span></button>}
  </header>;
-}
-function AssessmentDialog({children,onClose}:{children:ReactNode;onClose:()=>void}){
- const {t}=useTranslation("teacher");
- const ref=useRef<HTMLDialogElement>(null),titleId=useId();
- useEffect(()=>{
-  const dialog=ref.current;if(!dialog)return;
-  const focused=document.activeElement instanceof HTMLElement?document.activeElement:null,overflow=document.body.style.overflow;
-  dialog.showModal();document.body.style.overflow="hidden";
-  return()=>{if(dialog.open)dialog.close();document.body.style.overflow=overflow;if(focused?.isConnected)focused.focus()};
- },[]);
- return <dialog ref={ref} className="crew-learning-plan-dialog" aria-labelledby={titleId} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose()}}}>
-  <header className="crew-learning-plan-dialog-header"><h2 id={titleId}>{t("englishAssessment.reportTitle")}</h2><button className="btn secondary small" type="button" autoFocus onClick={onClose} aria-label={t("picker.close")}>×</button></header>
-  {children}
- </dialog>;
 }
 export function CoursePlacementCard(){
  const ready=useClientReady(),language=useTeacherStore(s=>s.targetLanguage);
@@ -92,7 +79,7 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
 
   </>}
  </section>
- {reportOpen&&<AssessmentDialog onClose={()=>setReportOpen(false)}>
+ {reportOpen&&<QuickDialog title={t("reportTitle")} onClose={()=>setReportOpen(false)}>
     <div className="crew-learning-plan-details">
      {assessment&&<EnglishAssessmentSummary result={assessment} embedded/>}
      {!assessment&&<section className="crew-learning-plan-initial"><strong>{t("notAssessed")}</strong>{!result&&<p>{t("placementIntro")}</p>}</section>}
@@ -107,6 +94,6 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
      <Link className="btn secondary" to="/teacher/live?intent=assessment">{assessment?t("retake"):t("interview")}</Link>
      <button className="btn secondary" type="button" onClick={start}>{t(result?"placementAgain":"placementStart")}</button>
     </div>
- </AssessmentDialog>}
+ </QuickDialog>}
  </>;
 }
