@@ -303,7 +303,7 @@ export function useLiveSession(config:Config){
    const guestVisualAllowed=Boolean(grant&&(memoryConfig.pageKey==="teacher"&&visualMode!=="reading"||memoryConfig.pageKey==="teacher_pronunciation"&&visualMode==="reading")&&visualMode&&(visualMode!=="assessment"||memoryConfig.promptMode==="english-assessment")&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
    const guestGameName=grant?.wordGame==="twenty-questions"?"record_twenty_action":grant?.wordGame==="mystery"?"record_mystery_action":null;
    const guestGameTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>tool.name===guestGameName):[])??[];
-   const guestGameAllowed=Boolean(grant?.meteredVoice&&guestGameName&&memoryConfig.sessionKind==="friend"&&memoryConfig.pageKey.startsWith("crew-play-"+grant.wordGame+"-")&&guestGameTools.length===1);
+   const guestGameAllowed=Boolean(grant?.meteredVoice&&isMeteredVoiceToken(grant.token)&&guestGameName&&memoryConfig.sessionKind==="friend"&&memoryConfig.pageKey.startsWith("crew-play-"+grant.wordGame+"-")&&guestGameTools.length===1);
    const guestTools=[...(guestGameAllowed?[{functionDeclarations:guestGameTools}]:[]),...(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:[]),...(guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:[])];
     const baseTools=grant?(guestTools.length?guestTools:undefined):memoryConfig.tools?.filter(group=>"functionDeclarations" in group);
    const visualPolicy=memoryConfig.teacherVisual?(!grant||guestVisualAllowed?memoryConfig.teacherVisual.policy:memoryConfig.teacherVisual.fallbackPolicy):"";
