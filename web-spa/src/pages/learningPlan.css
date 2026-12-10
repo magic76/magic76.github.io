@@ -91,9 +91,9 @@
 .crew-learning-plan-level>span{font-size:20px;line-height:1;flex:none}
 .crew-learning-plan-dialog{box-sizing:border-box;width:min(480px,calc(100% - 24px));max-width:100%;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;margin:auto;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--text)}
 .crew-learning-plan-dialog::backdrop{background:rgba(0,0,0,.58)}
-.crew-learning-plan-dialog-close{display:flex;justify-content:flex-end;margin-bottom:8px}
-.crew-learning-plan-dialog-close>.btn{min-width:44px;min-height:44px;font-size:24px}
-.crew-learning-plan-dialog .crew-learning-plan-initial>h2{margin:0;font-size:20px}
+.crew-learning-plan-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.crew-learning-plan-dialog-header>h2{flex:1;min-width:0;margin:0;font-size:clamp(18px,4.5vw,22px);line-height:1.3;overflow-wrap:anywhere}
+.crew-learning-plan-dialog-header>.btn{flex:none;min-width:44px;min-height:44px;font-size:24px}
 .crew-learning-plan-session>section>ol>li>a[aria-current="step"]{border-color:var(--plan-blue);background:var(--plan-tint)}
 .crew-learning-plan-setup{display:grid;gap:12px}
 .crew-learning-plan-setup>p{margin:0}
