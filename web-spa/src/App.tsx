@@ -1,5 +1,6 @@
 import{Navigate,Route,Routes,useLocation,useParams}from"react-router-dom";
-import{fortuneDomainDestination,isFortuneDomain}from"./lib/fortuneDomain";
+import{isFortuneDomain}from"./lib/fortuneDomain";
+import{useFortuneDomainRedirect}from"./lib/useFortuneDomainRedirect";
 import{useEffect,useLayoutEffect,use,lazy as reactLazy,Suspense,type ReactNode}from"react";
 import{useTranslation}from"react-i18next";
 import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,warmProductCatalogs,usesSharedBaseCatalogs,type RouteNamespace}from"./i18n";
@@ -138,8 +139,7 @@ function ProductCatalogGateForPath({pathname,children}:{pathname:string;children
  return usesSharedBaseCatalogs(pathname) ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
 }
 export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);
- const fortuneDestination=isFortuneDomain()?fortuneDomainDestination(window.location.origin,window.location.pathname,window.location.search,window.location.hash,window.location.pathname.slice(0,window.location.pathname.length-pathname.length)):null;
- useEffect(()=>{if(fortuneDestination)window.location.replace(fortuneDestination)},[fortuneDestination]);
+ const fortuneDestination=useFortuneDomainRedirect(pathname);
  useEffect(()=>{
   // Remember the last opened play/friend destination locally; never persist speech or messages.
   const game=/^\/games\/(friend-gomoku|connect4|twenty-questions|reversi|mystery|1a2b|number-bomb|memory|taboo|crazy-court)$/.test(pathname);

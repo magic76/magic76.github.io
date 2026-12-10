@@ -187,6 +187,7 @@ test("useLiveSession only runs its 500ms ticker while a session is active",async
   "../teacher/studentMemory":{getPersonalMemoryEpoch:()=>0,reportMemoryContext:()=>[],ingestStudentReport:()=>{},personalMemoryEnabled:()=>false},
   "../lib/accountSession":{fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{}},
   "../teacher/speakingLevelMemory":{effectiveSpeakingLevel:()=>"beginner"},
+  "./englishAssessment.mjs":{ASSESSMENT_TOOL_NAME:"record_english_assessment"},
   "./promptInspection":{promptSetupObserver:()=>undefined},
   "./adminLiveModel":{resolveAdminLiveModel:async()=>null},
   "./characterVoices":{resolveCharacterVoice:async(_r,v)=>v},

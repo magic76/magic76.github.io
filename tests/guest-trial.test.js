@@ -877,7 +877,8 @@ test("guest Teacher visual tool set matches the web and cannot be expanded by th
  const {onRequestPost,guestTeacherVisualTools}=await backend;
  const read=p=>fs.readFileSync(path.join(root,"web-spa/src/teacher",p),"utf8");
  const layout=read("liveReplyLayout.ts"),gate=read("inlineBoardGate.ts"),course=read("liveCourseGuide.ts");
- const render=new Function("RENDER_REPLY_FUNCTION","REPLY_KINDS","return "+layout.match(/export const RENDER_REPLY_DECLARATION=(\{[\s\S]*?\n\});/)[1])("render_reply",["paragraph","heading","list","table","quote","steps","dialogue","formula"]);
+ const kinds=JSON.parse(layout.match(/export const REPLY_KINDS=(\[[\s\S]*?\]) as const;/)[1]);
+ const render=new Function("RENDER_REPLY_FUNCTION","REPLY_KINDS","return "+layout.match(/export const RENDER_REPLY_DECLARATION=(\{[\s\S]*?\n\});/)[1])("render_reply",kinds);
  const focus=new Function("INLINE_FOCUS_FUNCTION","inlineString","return "+gate.match(/\{name:INLINE_FOCUS_FUNCTION,description:[^\n]+?(?=\]\}\];)/)[0])("focus_teaching_board",{type:"STRING"});
  const stage=new Function("COURSE_STAGE_FUNCTION","COURSE_STAGES","return "+course.match(/export const COURSE_STAGE_TOOL=(\{[\s\S]*?\n\});/)[1])("advance_course_stage",["intro","model","practice","roleplay","recap"]);
  assert.deepEqual(guestTeacherVisualTools("reply"),[{functionDeclarations:[render,focus]}]);

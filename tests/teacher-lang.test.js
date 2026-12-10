@@ -95,5 +95,13 @@ test("LivePage remains wired to the unchanged six-argument live hint",()=>{
  const live=read("web-spa/src/teacher/LivePage.tsx");
  const ux=teacher("teacherLanguageUx.ts");
  assert.match(ux,/export function teacherLanguageLiveHint\(mode:string,level:string,native:string,target:string,en:boolean,locale="zh-TW"\)/);
- assert.match(live,/teacherLanguageLiveHint\(/);
+ assert.match(live,/import\s*\{[^}]*\bTeacherConversationSettings\b[^}]*\}\s*from\s*"\.\/TeacherConversationSettings";/);
+ assert.match(live,/<TeacherConversationSettings\s/);
+ assert.match(live,/import\s*\{\s*useTeacherLiveEntryOptions\s*\}\s*from\s*"\.\/useTeacherLiveEntryOptions";/);
+ assert.match(live,/const teacherOptions=useTeacherLiveEntryOptions\(/);
+ assert.match(live,/\{teacherOptions\}/);
+ const settings=teacher("TeacherConversationSettings.tsx"),entry=teacher("useTeacherLiveEntryOptions.tsx");
+ for(const source of [settings,entry])assert.match(source,/import\s*\{\s*teacherLanguageLiveHint\s*\}\s*from\s*"\.\/teacherLanguageUx";/);
+ assert.match(settings,/teacherLanguageLiveHint\(\s*mode,\s*level,\s*nativeLanguageName\(s\.nativeLanguage\),\s*locale==="zh-TW"\?s\.targetLanguage:friendSpokenLanguage\(s\.targetLanguage\),\s*locale==="en",\s*locale\s*\)/);
+ assert.match(entry,/teacherLanguageLiveHint\(\s*s\.teachingMode,\s*effectiveLevel,\s*nativeLanguageName\(s\.nativeLanguage\),\s*zh\?s\.targetLanguage:friendSpokenLanguage\(s\.targetLanguage\),\s*english,\s*locale\.resolvedLanguage\|\|"en"\s*\)/);
 });

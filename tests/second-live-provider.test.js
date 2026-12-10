@@ -18,7 +18,8 @@ test("both roles use one text-only Live 4 auxiliary with structured tools and no
  assert.match(live,/this\.textOnly=this\.options\.textOnly===true/);
  assert.match(live,/_resumeAfterGoAway/);
  assert.match(live,/self\.textOnly&&self\.options\.auxiliaryToolMode===true&&model==="gemini-4-live"\?\{thinkingConfig:\{thinkingLevel:"MINIMAL"\}\}/);
- assert.match(live,/self\.textOnly&&self\.options\.auxiliaryToolMode===true&&attempt\.model==="gemini-4-live"\?\{scheduling:"SILENT"\}/);
+ assert.match(live,/var silentAuxiliary=self\.textOnly&&self\.options\.auxiliaryToolMode===true;/);
+ assert.match(live,/attempt\.model==="gemini-4-live"&&\(silentDisplay\|\|silentAuxiliary\)\?\{scheduling:"SILENT"\}:\{\}/);
 });
 test("secondary requests prioritize queued translation, validate and fail closed",()=>{
  assert.match(provider,/onTerminal:/);assert.match(provider,/onError:/);
