@@ -10,13 +10,17 @@ import {normalizeLiveVoice} from "../live/voiceIdentity";
 import {GameVoicePicker,useGameVoice,resolveGameVoice} from "./GameVoicePicker";
 import {useLiveSession} from "../live/useLiveSession";
 import {LiveControls} from "../live/LiveControls";
+import {GuestLiveStarter} from "../live/GuestLiveStarter";
+import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import {liveStatusText} from "../live/liveStatusText";
 import {useTeacherStore} from "../store/teacherStore";
 import {CrewBoardGames} from "./CrewBoardGames";
 import {matchesBoardNarration,type ExpectedBoardSpeech} from "./boardVoiceTurn";
 import {CrewWordGames} from "./CrewWordGames";
 import {copy,mysteryCases,twentyItems,type MysteryCase,type TwentyItem} from "./playPuzzles";
-import {TWENTY_ACTION_NAME,TWENTY_ACTION_TOOL,createTwentyTurnGate,validateTwentyAction,type TwentyActionHandler} from "./judgeTwentySpeech";
+import {createTwentyTurnGate,validateTwentyAction,type TwentyActionHandler} from "./judgeTwentySpeech";
+import {validateMysteryAction,type MysteryActionHandler} from "./judgeMysterySpeech";
+import {TWENTY_ACTION_NAME,TWENTY_ACTION_TOOL,MYSTERY_ACTION_NAME,MYSTERY_ACTION_TOOL} from "./wordGameTools.mjs";
 import {generateCrewMystery,rememberGeneratedMystery} from "./generateMystery";
 import {generateTwentyItem,rememberGeneratedTwentyItem} from "./generateTwentyItem";
 import {chooseFallbackPuzzle} from "./puzzleDiversity";
@@ -101,9 +105,8 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  const [questionStatus,setQuestionStatus]=useState<"generating"|"generated"|"fallback"|"local">(
   ()=>kind==="twenty-questions"&&typeof window!=="undefined"&&Boolean(geminiKey())?"generating":"local"
  );
- const [voiceTurns,setVoiceTurns]=useState<{id:number;text:string;round:number}[]>([]);
  const syncedRoundRef=useRef(round);
- const voiceSequence=useRef(0);
+ const mysteryHandlerRef=useRef<MysteryActionHandler>(null);
  const twentyHandlerRef=useRef<TwentyActionHandler>(null);
  const twentyGateRef=useRef(createTwentyTurnGate());
  useEffect(()=>{
@@ -174,28 +177,27 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
   system,openingPrompt:directive+"\n[GAME OPENING] Say one short, relaxed in-character greeting about "+gameLabel+". Don't give away any secret or solution. Then let the user play.",
   voice:resolveGameVoice(gameVoice,normalizeLiveVoice(friend.voice)),language,nativeLanguage,languageDirective:directive,
   persistHistory:false,sessionKind:"friend",
-  ...(kind==="twenty-questions"?{
-   tools:[{functionDeclarations:[TWENTY_ACTION_TOOL]}],
-   onSessionStart:()=>twentyGateRef.current.reset(),
+  ...(isWord?{
+   tools:[{functionDeclarations:[kind==="twenty-questions"?TWENTY_ACTION_TOOL:MYSTERY_ACTION_TOOL]}],
+   onSessionStart:()=>{twentyGateRef.current.reset();syncedRoundRef.current=round},
+   onMeteredContinuation:()=>twentyGateRef.current.reset(),
    onLearnerTranscript:(text:string)=>twentyGateRef.current.observe(text),
    onToolCall:(call:{id?:string;name:string;args?:unknown})=>{
-    if(call.name!==TWENTY_ACTION_NAME||questionStatus==="generating"||loadedRound!==round||syncedRoundRef.current!==round||!twentyHandlerRef.current)return {ok:false,error:"round-not-ready",attemptUsed:false};
-    return twentyGateRef.current.handle(call.id,(transcript,source)=>{
+    if(loadedRound!==round||syncedRoundRef.current!==round||questionStatus==="generating"||mysteryStatus==="generating")return {ok:false,error:"round-not-ready",attemptUsed:false};
+    if(kind==="twenty-questions"&&call.name===TWENTY_ACTION_NAME&&twentyHandlerRef.current)return twentyGateRef.current.handle(call.id,(transcript,source)=>{
      const action=validateTwentyAction(question,round,transcript,call.args);
      return action&&twentyHandlerRef.current?twentyHandlerRef.current(action,source):{ok:false,error:"invalid-action",attemptUsed:false};
     });
+    if(kind==="mystery"&&call.name===MYSTERY_ACTION_NAME&&mysteryHandlerRef.current)return twentyGateRef.current.handle(call.id,transcript=>{
+     const action=validateMysteryAction(mystery,round,transcript,call.args);
+     return action&&mysteryHandlerRef.current?mysteryHandlerRef.current(action):{ok:false,error:"invalid-action",attemptUsed:false};
+    });
+    return {ok:false,error:"game-tool-unavailable",attemptUsed:false};
    }
   }:{}),
   // A model turn can finish before its audio stops playing.
   onTurnComplete:(spokenTurn)=>{
-   if(kind==="twenty-questions")twentyGateRef.current.complete();
-   if(kind==="mystery"&&mysteryStatus!=="generating"&&syncedRoundRef.current===round){
-    const transcript=String((spokenTurn as {input?:string}).input||"").trim();
-    if(transcript){
-     const id=++voiceSequence.current;
-     setVoiceTurns(prev=>[...prev.slice(-24),{id,text:transcript,round}]);
-    }
-   }
+   if(isWord)twentyGateRef.current.complete();
    const turn=boardVoiceRef.current;
    // A completed user-chat response is not necessarily the board-move cue.
    // Only the narrator actually saying the current AI move can release it.
@@ -313,13 +315,12 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
   voiceActive?(english?"In a voice session":"語音進行中"):
   english?"Ready to play":"準備開始";
  const hasKey=typeof window!=="undefined"&&Boolean(geminiKey());
- const wordCanStart=isWord&&hasKey&&!voicePreparing;
  const wordStarting=isWord&&(live.state==="requesting-mic"||live.state==="connecting");
  const wordError=isWord&&live.state==="error";
  const voiceStartLabel=english?(isWord?"Start speaking with ":"Turn on voice with ")+friend.name:
   (isWord?"開始與 ":"開啟 ")+friend.name+(isWord?" 語音遊戲":" 的語音陪玩");
  const voiceActions=live.state==="idle"||live.state==="ended"?
-  <button type="button" className="crew-play-voice-start" disabled={voicePreparing||isWord&&!hasKey} onClick={()=>void live.start()}>{voicePreparing?(english?"Preparing the mystery…":"正在準備新題目…"):voiceStartLabel}</button>:
+  <button type="button" className="crew-play-voice-start" disabled={voicePreparing} onClick={()=>void live.start()}>{voicePreparing?(english?"Preparing the mystery…":"正在準備新題目…"):voiceStartLabel}</button>:
   <LiveControls live={live} interruptLabel={t("friendLive.interrupt")} prominentInterrupt compact english={english}/>;
  return <div className={"crew-play-session"+(isWord?" crew-play-session--word":"")+(twenty?" crew-play-session--twenty":"")}>
   <div className="crew-play-voice-pref"><GamePanel label={english?"Voice settings":"語音設定"} title={english?"Game voice settings":"遊戲語音設定"}><GameVoicePicker value={gameVoice} onChange={setGameVoice} defaultVoice={normalizeLiveVoice(friend.voice)} english={english} disabled={voiceActive}/></GamePanel></div>
@@ -342,22 +343,21 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
     (english?"I've picked something. Ask me a question!":"我已經想好一個東西了，直接開口問我吧！"))}/>
    {!voiceActive?<div className="crew-play-voice-entrance">
     <strong>{english?"Start voice to unlock this game":"開啟語音，才能開始遊戲"}</strong>
-    <p>{english?"Gemini Key and microphone required.":"需要 Gemini Key 與麥克風。"}</p>
+    <p>{hasKey?(english?"Uses your own Gemini key.":"使用自備 Gemini Key。"):(english?"Uses shared daily free or purchased voice time.":"與老師及朋友共用免費／購買語音時間。")}</p>
     <CrewPlaySamplePreview english={english} twenty={twenty} friendName={friend.name}/>
-     {!hasKey?<GeminiSetupNotice/>:null}
     {voicePreparing?<div className="crew-play-generation-state" role="status"><span className="crew-play-mystery-spinner" aria-hidden="true"/><span>{english?"Preparing story and clues…":"準備題目與線索中。"}</span></div>:null}
     {wordError?<div className="crew-play-voice-recovery" role="alert">
       <p>{liveStatusText(live.status)|| (english?"Voice connection failed.":"語音連線失敗，請檢查麥克風或網路。")}</p>
-      {live.errorKind==="key"?<GeminiSetupNotice force/>:
-       <button type="button" className="crew-play-voice-start" onClick={()=>void live.start()}>{english?"Retry voice connection":"重新連線語音"}</button>}
-     </div>:
-      <button type="button" className="crew-play-voice-start" disabled={!wordCanStart}
-       onClick={()=>void live.start()}>{english?"Start voice game with "+friend.name:"開始與 "+friend.name+" 語音遊戲"}</button>}
+     </div>:null}
+    {!voicePreparing&&(hasKey?(wordError&&live.errorKind==="key"?<GeminiSetupNotice force/>:
+      <button type="button" className="crew-play-voice-start" onClick={()=>void live.start()}>{wordError?(english?"Retry voice connection":"重新連線語音"):voiceStartLabel}</button>):
+      <GuestLiveStarter role="friend" allowPaid wordGame={twenty?"twenty-questions":"mystery"} startLabel={voiceStartLabel} onGrant={async grant=>{await live.start(grant)}}/>)}
    </div>:null}
    {wordStarting?<p className="crew-play-voice-connecting" role="status">{english?"Connecting the microphone and your friend…":"正在連接麥克風與 AI 朋友…"}</p>:null}
   </section>:null}
   {isWord&&voiceActive?<section className="crew-play-voice-dock-shell" aria-label={english?"Voice controls":"語音控制"}>
    {voiceActions}
+   {live.guestMode&&<small role="timer">{t("common:guestTrial.timeLeft")} · {live.paidVoice?(live.paidRemainingSeconds===null?"—":formatCallClock(live.paidRemainingSeconds)):formatCallClock(live.guestSecondsLeft)}</small>}
    <small>{english?"Voice is not saved to friend memory.":"語音不寫入朋友記憶。"}</small>
   </section>:null}
   {isWord&&wordEverReady&&!wordReady?<section className="crew-play-voice-paused" role="status">
@@ -380,7 +380,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
    </section>:null}
   {isWord&&wordEverReady&&!voicePreparing?
    <div className={"crew-play-word-stage"+(!wordReady&&!roundEnded?" is-paused":"")} inert={!wordReady&&!roundEnded} aria-disabled={!wordReady&&!roundEnded}>
-    <CrewWordGames key={round} kind={kind as "twenty-questions"|"mystery"} english={english} friendName={friend.name} item={question} caseFile={mystery} onEvent={onEvent} onNext={()=>{twentyGateRef.current.reset();pending.current=null;setRoundEnded(false);setVoiceTurns([]);nextRound()}} onFinished={finishWordRound} mysterySource={mysteryStatus} itemSource={questionStatus} voiceTurns={voiceTurns.filter(turn=>turn.round===round)} twentyHandlerRef={kind==="twenty-questions"?twentyHandlerRef:undefined} onTextQuestion={kind==="twenty-questions"?submitTwentyText:undefined}/>
+    <CrewWordGames key={round} kind={kind as "twenty-questions"|"mystery"} english={english} friendName={friend.name} item={question} caseFile={mystery} onEvent={onEvent} onNext={()=>{twentyGateRef.current.reset();pending.current=null;setRoundEnded(false);nextRound()}} onFinished={finishWordRound} mysterySource={mysteryStatus} itemSource={questionStatus} mysteryHandlerRef={kind==="mystery"?mysteryHandlerRef:undefined} twentyHandlerRef={kind==="twenty-questions"?twentyHandlerRef:undefined} onTextQuestion={kind==="twenty-questions"?submitTwentyText:undefined}/>
    </div>:null}
   {!isWord?<GameVoiceDock className="crew-play-voice">
    <div className="crew-play-voice-person"><FriendAvatar friend={friend} className={live.state==="speaking"?"is-speaking":""}/><div><strong>{friend.name}</strong><GameSpeechBubble text={live.output||(english?"Let's play. Voice chat is optional.":"來玩吧！語音聊天可以自由開啟。")} english={english}/></div></div>
