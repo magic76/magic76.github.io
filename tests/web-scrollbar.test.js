@@ -50,3 +50,87 @@ test("Shared product chrome exposes the contact email as a mail link", () => {
  assert.equal(common.contact.label,"聯絡我們");
   assert.ok(styles.includes(".crew-contact-footer"));
 });
+
+
+const readSource = file => fs.readFileSync(path.join(root, file), "utf8");
+const compactPolicy = css => css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim().replace(/\s*([{},:;])\s*/g, "$1");
+const canonicalPolicy = compactPolicy(readSource("web-spa/src/scrollbar-policy.css"));
+function assertRenderedPolicy(html, label) {
+  const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map(match => compactPolicy(match[1]));
+  assert.ok(styles.some(style => style.includes(canonicalPolicy)), label + ": complete inline scrollbar policy");
+}
+
+test("Non-SPA scrollbar policies match the complete SPA policy and preserve overflow", async () => {
+  const scripts = await import("../scripts/scrollbar-policy-css.mjs");
+  const server = await import("../server/koolo-scrollbar-css.mjs");
+  for (const policy of [scripts.SCROLLBAR_POLICY_CSS, server.SCROLLBAR_POLICY_CSS]) {
+    assert.equal(compactPolicy(policy), canonicalPolicy);
+    assert.doesNotMatch(policy, /(?:^|[;{])\s*overflow(?:-x|-y)?\s*:/);
+  }
+  for (const file of ["web-spa/public/fortune/migrate.html", "web-spa/public/offline.html", "web-spa/public/tv/index.html", "web-spa/tv/app/index.html"]) {
+    assertRenderedPolicy(readSource(file), file);
+  }
+});
+
+test("SEO writers publish the scrollbar policy in both languages", async () => {
+  const os = require("node:os");
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "koolo-scrollbar-"));
+  try {
+    const bazi = await import("../scripts/bazi-seo.mjs");
+    const numerology = await import("../scripts/numerology-seo.mjs");
+    const intent = await import("../scripts/intent-seo.mjs");
+    const editorial = await import("../scripts/editorial-articles.mjs");
+    bazi.writeBaziSeoPages(out);
+    numerology.writeNumerologySeoPages(out);
+    intent.writeIntentSeoPages(out);
+    for (const prefix of ["", "en/"]) {
+      for (const slug of [...bazi.BAZI_SEO_SLUGS, ...numerology.NUMEROLOGY_SEO_SLUGS]) {
+        const file = prefix + "fortune/" + slug + "/index.html";
+        assertRenderedPolicy(fs.readFileSync(path.join(out, file), "utf8"), file);
+      }
+      for (const slug of intent.INTENT_SEO_SLUGS) {
+        const file = prefix + "guides/" + slug + "/index.html";
+        assertRenderedPolicy(fs.readFileSync(path.join(out, file), "utf8"), file);
+      }
+      assertRenderedPolicy(editorial.renderEditorialHub([], Boolean(prefix)), "editorial hub " + prefix);
+    }
+  } finally {
+    fs.rmSync(out, {recursive: true, force: true});
+  }
+  // The legacy generator writes checked-in files at module import; inspect its template instead.
+  const legacy = readSource("scripts/generate-seo.mjs");
+  assert.ok(legacy.includes('import {SCROLLBAR_POLICY_CSS} from "./scrollbar-policy-css.mjs"'));
+  assert.ok(legacy.includes('<style id="koolo-static-scrollbar-style">' + '$' + '{SCROLLBAR_POLICY_CSS}</style>'));
+});
+
+test("Server HTML hides scrollbar chrome without changing the existing CSP", async () => {
+  const lab = await import("../server/koolo-fortune-lab-html.mjs");
+  const labHtml = lab.reportLabHtml("scrollbar-test-nonce");
+  assertRenderedPolicy(labHtml, "fortune lab");
+  assert.ok(labHtml.includes('<style nonce="scrollbar-test-nonce">'));
+  const checkout = await import("../server/koolo-fortune-checkout-view.mjs");
+  const response = checkout.bookCheckoutConfirmation({mode: "bazi", amountTwd: 99, order: {fields: {}, orderNo: "SCROLLBAR-TEST"}, headers: {}, locale: "zh-TW"});
+  assert.equal(response.status, 201);
+  assertRenderedPolicy(await response.text(), "fortune checkout");
+  // Other acceptance/checkout handlers require authentication and orders.
+  for (const file of ["koolo-book-acceptance", "koolo-ecpay-live-test", "koolo-newebpay-live-test", "koolo-public-voice-checkout", "koolo-voice-payment-acceptance"]) {
+    const source = readSource("server/" + file + ".mjs");
+    assert.ok(source.includes('import {SCROLLBAR_POLICY_CSS} from "./koolo-scrollbar-css.mjs"'), file);
+    assert.match(source, /<style>[\s\S]*?\+SCROLLBAR_POLICY_CSS\+'<\/style>/, file);
+  }
+});
+
+test("SSG reuses the Vite scrollbar style before stylesheet links and fails if missing", () => {
+  const html = readSource("web-spa/index.html");
+  const prepare = readSource("scripts/prepare-cloudflare.mjs");
+  const style = html.match(/<style id="koolo-scrollbar-style">([\s\S]*?)<\/style>/);
+  assert.ok(style);
+  assert.match(style[1], /scrollbar-width:\s*none\s*!important/);
+  assert.doesNotMatch(style[1], /(?:^|[;{])\s*overflow(?:-x|-y)?\s*:/);
+  assert.ok(prepare.includes('const scrollbarStyle=viteHtml.match(/<style id="koolo-scrollbar-style">'));
+  assert.ok(prepare.includes('if(!scrollbarStyle)throw Error("Missing Koolo scrollbar style in Vite HTML")'));
+  assert.ok(prepare.includes('const linkedAppStylesheet=scrollbarStyle+"\\n  "+['));
+  assert.equal([...prepare.matchAll(/\.replace\('<link rel="stylesheet" href="\/seo\.css">',linkedAppStylesheet/g)].length, 5);
+  // Localized shells inherit the entire Vite head, including the inline style.
+  assert.ok(prepare.includes('const head=viteHtml.slice(0,viteHtml.indexOf("</head>"))'));
+});
