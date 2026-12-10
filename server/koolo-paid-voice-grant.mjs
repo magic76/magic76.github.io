@@ -1,3 +1,4 @@
+import {validWordGameRequest} from "../web-spa/src/games/wordGameTools.mjs";
 // Authenticated paid calls; the separate admin-only acceptance lab remains restricted.
 import {authenticatedVoiceOwner} from "./koolo-voice-credits.mjs";
 import {PUBLIC_VOICE_PACKS,publicVoiceEnabled} from "./koolo-voice-products.mjs";
@@ -13,6 +14,8 @@ const reply=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Contro
 const unavailable=()=>reply({code:"TEMP_UNAVAILABLE"},503);
 const secretFor=(env,scope)=>{const s=adminMeterSigner(env);return s?s+":paid-relay-v1:"+scope:null};
 function parseScope(scope){
+ const game=/^word-(twenty-questions|mystery)$/.exec(scope||"");
+ if(game)return {wordGame:game[1],friendMemory:false,learningFeedback:false,teacherVisual:undefined,auxiliary:false};
  const scene=/^scene-([23])$/.exec(scope||"");
  if(scene)return {sceneRoles:Number(scene[1]),friendMemory:false,learningFeedback:false,teacherVisual:undefined,auxiliary:false};
  const m=/^f([01])-l([01])-v(none|reply|course|reading|assessment)-a([01])$/.exec(scope||"");
@@ -21,6 +24,7 @@ function parseScope(scope){
 }
 function inputScope(input){
  if(!input||typeof input!=="object"||Array.isArray(input))return null;
+ if(input.wordGame!==undefined)return validWordGameRequest(input)?"word-"+input.wordGame:null;
  if(input.sceneRoles!==undefined){
   if(![2,3].includes(input.sceneRoles)||input.friendMemory===true||input.learningFeedback===true||input.teacherVisual!==undefined||input.auxiliary===true)return null;
   return "scene-"+input.sceneRoles;
@@ -91,7 +95,7 @@ export async function adminPaidGrant(ctx){
   // This is a signed admission proof, not a reservation or a provider token.
   // The actual wallet reservation and debit occur only in the authorized relay.
   return reply({token,...(options.auxiliary?{auxiliaryToken:token.slice(0,-1)+"1"}:{}),...(options.sceneRoles?{partnerToken:token.slice(0,-1)+"1",member:true}:{}),...(options.sceneRoles===3?{thirdToken:token.slice(0,-1)+"2"}:{}),model:"gemini-4-live",seconds,issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(issuedAt+90000).toISOString(),meteredVoice:true,source:"paid",paidContinuation:true,
-   ...(options.friendMemory?{friendMemory:true}:{}),...(options.learningFeedback?{learningFeedback:true}:{}),...(options.teacherVisual?{teacherVisual:options.teacherVisual}:{})});
+   ...(options.friendMemory?{friendMemory:true}:{}),...(options.learningFeedback?{learningFeedback:true}:{}),...(options.teacherVisual?{teacherVisual:options.teacherVisual}:{}),...(options.wordGame?{wordGame:options.wordGame}:{})});
  }catch{return unavailable()}
 }
 export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
@@ -118,8 +122,8 @@ export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
  const id=r.session.id;
  const balance=await paidBalance(db,userId).catch(()=>null);
  const paidAvailableSeconds=balance&&balance.reservedSeconds===r.session.reservedSeconds&&Number.isSafeInteger(balance.availableSeconds)&&balance.availableSeconds>=0?balance.availableSeconds:undefined;
- const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual),
-  mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,Boolean(options.sceneRoles),deadline)};
+ const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual,options.wordGame),
+  mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,Boolean(options.sceneRoles),deadline,options.wordGame)};
  const channelSpecs=options.sceneRoles?Array.from({length:options.sceneRoles},()=>({...primary})):options.auxiliary?[primary,{required:false,tools:GUEST_AUXILIARY_TOOLS,mint:mintTeacherAuxiliary}]:[primary];
  return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,paidAvailableSeconds,
   activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),
