@@ -278,9 +278,8 @@ test("assessment tool is final-only and early calls never validate or store scor
  // Setup keeps a full-width interview action after placement, or a paired
  // placement/skip row before it; whitespace in the JSX is not a layout contract.
  assert.match(card,/<div className="english-assessment-actions">\s*\{assessment\|\|result\?<Link className="btn primary" to="\/teacher\/live\?intent=assessment">\{assessment\?t\("retake"\):t\("interview"\)\}<\/Link>:<><button className="btn primary" type="button" onClick=\{start\}>\{t\("placementStart"\)\}<\/button><Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("placementSkip"\)\}<\/Link><\/>\}\s*<\/div>/);
- // The settings disclosure uses the same grid: two actions with a plan,
- // a full-width retest when only the placement result exists.
- assert.match(card,/<div className="crew-learning-plan-details english-assessment-actions">\s*\{hasPlan&&<Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("retake"\)\}<\/Link>\}\s*<button className="btn secondary" type="button" onClick=\{start\}>\{t\(result\?"placementAgain":"placementStart"\)\}<\/button>\s*<\/div>/);
+ // The assessment dialog uses the same responsive action grid.
+ assert.match(card,/<div className="crew-learning-plan-details english-assessment-actions">\s*<Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{assessment\?t\("retake"\):t\("interview"\)\}<\/Link>\s*<button className="btn secondary" type="button" onClick=\{start\}>\{t\(result\?"placementAgain":"placementStart"\)\}<\/button>\s*<\/div>/);
  assert.match(css,/\.english-assessment-actions\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.english-assessment-actions>\.btn\{[^}]*min-height:44px[^}]*overflow-wrap:anywhere/);
  assert.match(css,/\.english-assessment-actions>\.btn:only-child\{grid-column:1\/-1\}/);
@@ -378,22 +377,34 @@ test("personalized learning plan has scoped visual hierarchy without fabricating
  assert.doesNotMatch(placement,/<progress/);
 });
 
-test("learning plan prioritizes the guided lesson and keeps assessment and retests in closed disclosures",()=>{
+test("learning plan prioritizes the guided lesson and opens existing assessment and retests from the header",()=>{
  const root="web-spa/src/";
  const placement=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
  const card=readFileSync(root+"teacher/PersonalizedCoursePlanCard.tsx","utf8");
  const css=readFileSync(root+"pages/learningPlan.css","utf8");
  const plan=placement.indexOf("<PersonalizedCoursePlanCard");
- const report=placement.indexOf('<details className="crew-learning-plan-disclosure">');
- const settings=placement.lastIndexOf('<details className="crew-learning-plan-disclosure">');
- assert.ok(plan>=0&&plan<report&&report<settings);
+ const report=placement.indexOf("{reportOpen&&<AssessmentDialog");
+ assert.ok(plan>=0&&plan<report);
  assert.match(placement,/!hasPlan&&<div className="crew-learning-plan-setup">/);
- assert.match(placement.slice(report,settings),/<EnglishAssessmentSummary result=\{assessment\}\/>/);
- assert.match(placement.slice(settings),/hasPlan&&<Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("retake"\)\}/);
- assert.match(placement.slice(settings),/onClick=\{start\}>\{t\(result\?"placementAgain":"placementStart"\)\}/);
- assert.doesNotMatch(placement,/<details[^>]*\sopen(?:\s|=|>)/);
- assert.ok(card.indexOf('className="crew-learning-plan-overview"')<card.indexOf('className="btn primary"'));
+ assert.match(placement,/<PlanHeading level=\{assessment\?\.level\} onOpen=\{\(\)=>setReportOpen\(true\)\} disabled=\{active\}\/>/);
+ assert.match(placement,/aria-haspopup="dialog"/);
+ assert.match(placement,/level\?\?t\("notAssessed"\)/);
+ assert.match(placement,/const \[reportOpen,setReportOpen\]=useState\(false\)/);
+ assert.match(placement,/dialog\.showModal\(\)/);
+ assert.match(placement,/onCancel=\{e=>\{e\.preventDefault\(\);onClose\(\)\}\}/);
+ assert.match(placement,/focused\?\.isConnected/);
+ assert.match(placement,/document\.body\.style\.overflow=overflow/);
+ assert.match(placement.slice(report),/<EnglishAssessmentSummary result=\{assessment\}\/>/);
+ assert.match(placement.slice(report),/!assessment&&<section[^>]*>[\s\S]*?t\("notAssessed"\)/);
+ assert.match(placement.slice(report),/placementSummary\(result\)/);
+ assert.match(placement.slice(report),/to="\/teacher\/live\?intent=assessment">\{assessment\?t\("retake"\):t\("interview"\)\}/);
+ assert.match(placement.slice(report),/onClick=\{start\}>\{t\(result\?"placementAgain":"placementStart"\)\}/);
+ assert.match(placement,/function start\(\)\{setReportOpen\(false\)/);
+ assert.doesNotMatch(placement,/<details className="crew-learning-plan-disclosure">/);
+ assert.doesNotMatch(card,/crew-learning-plan-overview|assessment\.level/);
  assert.ok(card.indexOf('className="btn primary"')<card.indexOf("<progress"));
  assert.match(card,/aria-current=\{lesson.id===first.id\?"step":undefined\}/);
+ assert.match(css,/\.crew-learning-plan-level\{[^}]*margin-inline-start:auto/);
+ assert.match(css,/\.crew-learning-plan-dialog\{[^}]*max-height:calc\(100dvh - 32px\);overflow:auto/);
  assert.doesNotMatch(css,/div:has\(>progress\)\{[^}]*grid-row:/);
 });
