@@ -152,11 +152,13 @@ test("production default Worker advertises seconds and rejects obsolete direct c
   assert.equal(get.headers.get("access-control-allow-origin"),origin);
   const config=await get.json();assert.equal(config.meteredVoice,true);assert.equal(config.voiceTime.availableSeconds,180);assert.equal(config.trial,undefined);
   const old=await worker.fetch(request({}),env);assert.equal(old.status,409);assert.equal((await old.json()).code,"VOICE_UPGRADE_REQUIRED");
-  const guest=await worker.fetch(request({meteredVoice:true}),env);assert.equal(guest.status,200);
+  const guest=await worker.fetch(request({meteredVoice:true,role:"friend",teacherAuxiliary:true}),env);assert.equal(guest.status,200);
   const grant=await guest.json();assert.equal(grant.seconds,180);assert.match(grant.token,/^koolo-relay-v1\./);
+  assert.equal(grant.auxiliaryToken,grant.token.slice(0,-1)+"1");
   assert.equal((await (await worker.fetch(request(),env)).json()).voiceTime.reservedSeconds,180);
   const ticket=await createGuestTicket(uid,env.CREW_GUEST_TICKET_SECRET);
-  const member=await worker.fetch(request({meteredVoice:true,authTicket:ticket}),env);assert.equal(member.status,200);assert.equal((await member.json()).seconds,300);
+  const member=await worker.fetch(request({meteredVoice:true,authTicket:ticket,role:"friend",teacherAuxiliary:true,friendMemory:true}),env);assert.equal(member.status,200);
+  const memberGrant=await member.json();assert.equal(memberGrant.seconds,300);assert.equal(memberGrant.auxiliaryToken,memberGrant.token.slice(0,-1)+"1");
   const legacyDiscussion=await worker.fetch(request({},"https://p.koolo.app","discussion"),env);assert.equal(legacyDiscussion.status,409);
   // The same Pages handler cannot be used to obtain a legacy credential.
   assert.equal((await onRequestPost({request:request({},"https://koolo.app"),env})).status,409);
@@ -255,6 +257,10 @@ test("admin ordinary paid relay requires exhausted settled free time, bound one-
   assert.equal((await status()).canStart,true);
   assert.equal((await grant({env:{KOOLO_PAID_GEMINI_KEY:undefined}})).status,409);
   assert.equal((await adminPaidGrant(context("POST",{friendMemory:true,auxiliary:true}))).status,400);
+  assert.equal((await adminPaidGrant(context("POST",{role:"friend",friendMemory:true,teacherVisual:"reply",auxiliary:true}))).status,400);
+  const friendGrant=await adminPaidGrant(context("POST",{role:"friend",friendMemory:true,learningFeedback:true,auxiliary:true}));
+  assert.equal(friendGrant.status,200);const friendData=await friendGrant.json();
+  assert.equal(friendData.auxiliaryToken,friendData.token.slice(0,-1)+"1");assert.equal(friendData.friendMemory,true);assert.equal(friendData.teacherVisual,undefined);
   const issued=await grant();assert.equal(issued.status,200);
   const data=await issued.json();assert.equal(data.seconds,600);assert.equal(data.source,"paid");assert.equal(data.meteredVoice,true);
   assert.equal(data.auxiliaryToken,data.token.slice(0,-1)+"1");assert.equal(data.teacherVisual,"reply");assert.equal(data.friendMemory,true);

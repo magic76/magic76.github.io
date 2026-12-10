@@ -27,8 +27,8 @@ function inputScope(input){
  }
  const v=input.teacherVisual??"none";
  if(!["none","reply","course","reading","assessment"].includes(v)||v==="assessment"&&input.role!=="teacher")return null;
- // Only an explicitly selected teacher call may combine memory with visual/auxiliary tools.
- if(input.friendMemory===true&&(v!=="none"||input.auxiliary===true)&&input.role!=="teacher")return null;
+ // Visual tools remain teacher-only when combined with memory; a friend may use silent language assistance.
+ if(input.friendMemory===true&&input.role!=="teacher"&&(v!=="none"||input.auxiliary===true&&input.role!=="friend"))return null;
  const scope="f"+Number(input.friendMemory===true)+"-l"+Number(input.learningFeedback===true)+"-v"+v+"-a"+Number(input.auxiliary===true);
  return parseScope(scope)?scope:null;
 }

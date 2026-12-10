@@ -28,7 +28,7 @@ test("secondary requests prioritize queued translation, validate and fail closed
  assert.match(provider,/job\.signal\?\.aborted/);
  assert.match(provider,/parseSuggestedReplies\(args,1\)/);
 });
-test("friend call owns secondary session only while active and with a BYOK key",()=>{
+test("friend call owns secondary session only while active with BYOK or an authorized auxiliary grant",()=>{
  const lifecycle=read("web-spa/src/live/useAuxiliaryLiveSession.ts");
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
  const captions=read("web-spa/src/friends/FriendCallCaptions.tsx");
@@ -36,7 +36,12 @@ test("friend call owns secondary session only while active and with a BYOK key",
  assert.match(lifecycle,/!active\|\|textMode\|\|\(!guestToken&&!geminiKey\(\)\)/);
  assert.match(lifecycle,/startAuxiliarySession\(guestToken\)/);
  assert.match(lifecycle,/return stopAuxiliarySession/);
- assert.match(friend,/useAuxiliaryLiveSession\(active,false\)/);
+ assert.match(friend,/useAuxiliaryLiveSession\(active,false,guestAuxiliaryToken\)/);
+ assert.match(friend,/guestAuxiliary:Boolean\(guestAuxiliaryToken\)/);
+ assert.match(friend,/guestAuxiliary=\{Boolean\(guestAuxiliaryToken\)\}/);
+ assert.match(friend,/guestAuxiliaryToken&&active\)generateGuestHints\(live.turns\)/);
+ assert.match(friend,/!active&&guestAuxiliaryToken\)\{setGuestAuxiliaryToken\(undefined\);resetGuestHints\(\)\}/);
+ assert.match(friend,/onMeteredContinuation:grant=>setGuestAuxiliaryToken\(grant.auxiliaryToken\)/);
  assert.match(captions,/translateWithProvider\(part\.source,source,nativeLanguage,onText,controller\.signal\)/);
  assert.match(hints,/suggestWithProvider\(turns,language,nativeLanguage,controller\.signal\)/);
  assert.ok(Buffer.byteLength(friend)<26000);

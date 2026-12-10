@@ -455,6 +455,18 @@ test("verified free cutoff continues purchased time without ended UI or duplicat
  settledLimit(app,{availableSeconds:0,reservedSeconds:0});
  await new Promise(setImmediate);assert.equal(app.render().state,"ended");assert.equal(requests,1);
 });
+test("friend free cutoff preserves authorized auxiliary and memory scope with the new paid grant",async()=>{
+ const next={...paidGrant,auxiliaryToken:paidGrant.token.slice(0,-1)+"1",friendMemory:true};
+ const grants=[],continuations=[];
+ const app=harness({key:"",requestPaidVoiceGrant:async scope=>{grants.push(scope);return next}});
+ await app.render({pageKey:"friend-theo",sessionKind:"friend",onMeteredContinuation:grant=>continuations.push(grant)}).start({...freeGrant,friendMemory:true,auxiliaryToken:freeGrant.token.slice(0,-1)+"1"});
+ settledLimit(app,{status:"ready",availableSeconds:0,reservedSeconds:0});
+ await new Promise(setImmediate);
+ assert.equal(grants.length,1);assert.equal(grants[0].role,"friend");assert.equal(grants[0].auxiliary,true);assert.equal(grants[0].friendMemory,true);
+ assert.equal(continuations.length,1);assert.equal(continuations[0].auxiliaryToken,next.auxiliaryToken);
+ assert.equal(app.sessions.length,2);assert.equal(app.render().paidVoice,true);
+ await app.render().stop();
+});
 test("paid call shows the whole wallet across a capped relay segment and corrects on settlement",async()=>{
  const {paidRemainingTime,formatCallClock}=require("../web-spa/src/live/paidVoiceContinuation.mjs");
  assert.equal(formatCallClock(297),"4:57");assert.equal(formatCallClock(1500),"25:00");

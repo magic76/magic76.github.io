@@ -103,11 +103,14 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  const style=read("web-spa/src/live/liveComposer.css");
  assert.match(route,/FriendLiveConversation/);
  assert.doesNotMatch(friend,/TextChatPanel|crew-chat-mode-switch/);
- assert.match(friend,/FriendCallCaptions name=\{friend\.name\} turns=\{live\.captionTurns\}/);
+ assert.match(friend,/FriendCallCaptions name=\{friend\.name\} guestAuxiliary=\{Boolean\(guestAuxiliaryToken\)\} turns=\{live\.captionTurns\}/);
+ assert.equal((friend.match(/<FriendCallCaptions\b/g)||[]).length,1,"one shared caption timeline");
+ assert.equal((friend.match(/\buseLiveSession\(/g)||[]).length,1,"one primary conversation session");
+ assert.equal((friend.match(/<LiveComposer\b/g)||[]).length,1,"one shared composer");
  assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.doesNotMatch(friend,/focusOnMount=|textFirst|onTextGrant/);
- assert.match(friend,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
- assert.match(friend,/useAuxiliaryLiveSession\(active,false\)/);
+ assert.match(friend,/onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}/);
+ assert.match(friend,/useAuxiliaryLiveSession\(active,false,guestAuxiliaryToken\)/);
  assert.doesNotMatch(composer,/live\.start\(/);
  assert.match(composer,/live\.sendText\(text,true\)/);
  assert.match(composer,/!connected\|\|!live\.micEnabled/);

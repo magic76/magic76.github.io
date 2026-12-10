@@ -32,7 +32,7 @@ Browser / PWA
 
 - 以語音互動為主要體驗。不要將仍存在的文字輸入輔助元件或歷史文字路由視為獨立文字聊天產品。
 - [useLiveSession.ts](../web-spa/src/live/useLiveSession.ts) 是共用會話入口。角色與教材策略位於各領域，避免另外建立一套 Live lifecycle。
-- 教師等支援場景的輔助即時會話由 [useAuxiliaryLiveSession.ts](../web-spa/src/live/useAuxiliaryLiveSession.ts) 與 [secondLiveProvider.ts](../web-spa/src/live/secondLiveProvider.ts) 管理；僅在相應 active、非 text 狀態且有適當憑證時啟動。翻譯、建議回覆與主對話的模型、資格、時序與回退條件看實際實作，不假設所有角色都有此功能。
+- AI 朋友、教師等支援場景的輔助即時會話由 [useAuxiliaryLiveSession.ts](../web-spa/src/live/useAuxiliaryLiveSession.ts) 與 [secondLiveProvider.ts](../web-spa/src/live/secondLiveProvider.ts) 管理；僅在相應 active、非 text 狀態且有適當憑證時啟動。朋友與一般教師共用靜默翻譯及建議回覆的輔助通道；訪客、會員、付費語音沿用既有雙通道授權，個人通話秒數只計一次、免費共享憑證容量依通道數保留。其他場景的模型、資格、時序與回退條件看實際實作。
 - 三種憑證隔離：BYOK 使用使用者自身 Key；免費試用使用 Guest Worker 的短期憑證；顧客已付費 AI workload 必須使用伺服器專用 `KOOLO_PAID_GEMINI_KEY`，由伺服器驗證資格後才可使用，不允許跨類別 fallback。付費規範見 AGENTS.md；實際付費語音是否啟用不能由規範推知。
 
 ## 身分、資料與費用

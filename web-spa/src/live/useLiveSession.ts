@@ -678,7 +678,7 @@ export function useLiveSession(config:Config){
        clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);
        cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
        durationBaseRef.current=carry.durationMs;sessionRef.current=null;setState("connecting");setStatus("正在接續購買時間…");
-       void requestPaidVoiceGrant({role:memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_pronunciation"?"teacher":undefined,friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken)}).then(async next=>{
+       void requestPaidVoiceGrant({role:memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_pronunciation"?"teacher":memoryConfig.sessionKind==="friend"?"friend":undefined,friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken)}).then(async next=>{
         if(!isActive()||!mountedRef.current)return;
         attempt.active=false;
         if(next&&!geminiKey()&&sameCallScope()){
