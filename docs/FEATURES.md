@@ -19,7 +19,7 @@
 | 功能 | 程式入口／路由 |
 | --- | --- |
 | AI 朋友 | `/friend/live`；朋友目錄由 `/chat` 進入 |
-| AI 老師 | `/teacher/live`、`/teacher/practice`；一般老師通話前可選自動偵測（預設）或手動發言，手動模式點一下說話、再點一下送出；本次連線內不切換模式。 |
+| AI 老師 | `/teacher/live`、`/teacher/practice`；一般老師通話前可選自動偵測（預設）或手動發言，手動模式點一下說話、再點一下送出；模式切換列位於老師頭像下方，通話中持續顯示目前模式並提示結束後才可切換。 |
 | 日文自學教材 | `/teacher/japanese`，共 60 堂：五十音 10、文法 18、旅遊會話 12、日常表達 8、單字記憶 6、閱讀 6 堂；學習語言設為日文後於學習頁顯示；透過首次學習語言確認、對話偏好或設定切換。教材可離線閱讀（載入後），裝置日語語音可用時播放，AI 練習沿用既有額度與複習／朗讀入口；完成標記不是能力認證。 |
 | 朗讀糾音、教材陪讀 | `/teacher/pronunciation`、`/teacher/textbook` |
 | 單字、片語、課程、學習報告 | `/teacher/vocabulary`、`/teacher/phrasebook`、`/teacher/course`、`/teacher/reports` |

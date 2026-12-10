@@ -36,9 +36,14 @@ export function TeacherConversationSettings({live,roleplay,level,hints,display}:
 
 /** A manual turn policy is selected before Live setup, never changed on an open socket. */
 export function useTeacherSpeechMode(available:boolean){
- const {t}=useTranslation("voice");
+ const {t}=useTranslation(["voice","lesson"]);
  const [selected,setSelected]=useState(false),manual=available&&selected;
- const picker=available?<label className="live-mode-shortcut">{t("controls.speechMode")} <select value={selected?"manual":"auto"} onChange={event=>setSelected(event.target.value==="manual")}><option value="auto">{t("controls.speechAutomatic")}</option><option value="manual">{t("controls.speechManual")}</option></select></label>:null;
+ const picker=(locked:boolean)=>available?<div className="teacher-speech-mode" role="group" aria-label={t("controls.speechMode")}>
+  <div className="teacher-speech-mode-options">
+   {([false,true] as const).map(value=><button type="button" key={String(value)} aria-pressed={selected===value} disabled={locked} onClick={()=>{if(!locked)setSelected(value)}}>{t(value?"controls.speechManual":"controls.speechAutomatic")}</button>)}
+  </div>
+  {locked&&<small className="teacher-speech-mode-hint">{t("lesson:live.tools.switchLater")}</small>}
+ </div>:null;
  const status=(live:ReturnType<typeof useLiveSession>)=>manual&&live.micEnabled&&(live.state==="listening"||live.state==="speaking")&&!live.openingProtected
   ?t(live.readingPhase==="reading"?"controls.manualFinish":live.readingPhase==="reviewing"||live.state==="speaking"?"controls.manualWaiting":"controls.manualStart"):"";
  const blocked=(live:ReturnType<typeof useLiveSession>)=>manual&&(live.openingProtected||live.readingPhase!=="ready"||live.state==="speaking");
