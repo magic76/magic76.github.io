@@ -352,6 +352,35 @@ async function run(){
    headless:true,
    args:["--no-sandbox"]
   });
+  // Exact public Home snapshots must paint while the browser entry is still blocked.
+  // This is a deterministic correctness check, not a machine-dependent latency budget.
+  for(const route of ["/","/en/","/ja/"]){
+   const startupContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+   let release;
+   const gate=new Promise(resolve=>{release=resolve});
+   try{
+    const page=await startupContext.newPage();
+    const errors=[];checkConsole(page,errors);
+    await page.route(/\\/assets\\/build\\/[^/?]+\\.js(?:\\?|$)/,async request=>{await gate;await request.continue()});
+    await page.goto(origin+route,{waitUntil:"commit",timeout:30000});
+    await page.locator("header.app-header").waitFor({state:"visible",timeout:15000});
+    await page.locator("main").waitFor({state:"visible",timeout:15000});
+    assert.equal(await page.locator("#root").getAttribute("data-crew-ssg-path"),route.replace(/\\/$/,"")||"/");
+    assert.equal(await page.locator(".koolo-boot-loader").count(),1);
+    assert.equal(await page.locator(".koolo-boot-loader").isVisible(),false,"Matching SSG must not show the boot logo: "+route);
+    assert.equal(await page.evaluate(()=>performance.getEntriesByName("koolo:startup:entry-ready").length),0,"Entry must still be blocked");
+    release();
+    await page.waitForFunction(()=>performance.getEntriesByName("koolo:primary:mounted:home").length>0,null,{timeout:20000});
+    const marks=await page.evaluate(()=>Object.fromEntries(performance.getEntriesByType("mark").filter(mark=>mark.name.startsWith("koolo:startup:")||mark.name==="koolo:primary:mounted:home").map(mark=>[mark.name,Math.round(mark.startTime)])));
+    for(const phase of ["entry-ready","ssg-present","home-module-start","locale-ready","hydrate-requested","home-module-ready"]){
+     assert.ok(Number.isFinite(marks["koolo:startup:"+phase]),"Missing startup mark: "+phase+" "+route);
+    }
+    assert.ok(marks["koolo:startup:home-module-start"]<=marks["koolo:startup:locale-ready"],"Home preload must start before locale settles");
+    assert.equal(await page.locator(".koolo-boot-loader").isVisible(),false);
+    assert.deepEqual(errors,[],"Startup hydration errors: "+route);
+    process.stdout.write("HOME_STARTUP "+route+" "+JSON.stringify(marks)+"\n");
+   }finally{release();await startupContext.close()}
+  }
   // Fresh visitors on both phone and desktop must reach Home without any modal.
   for(const [width,height] of [[390,844],[1280,800]]){
    const onboardingContext=await browser.newContext({viewport:{width,height},locale:"zh-TW"});
