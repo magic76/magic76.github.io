@@ -275,10 +275,19 @@ test("assessment tool is final-only and early calls never validate or store scor
  const root="web-spa/src/teacher/";
  const summary=readFileSync(root+"EnglishAssessmentSummary.tsx","utf8"),card=readFileSync(root+"CoursePlacementCard.tsx","utf8"),css=readFileSync(root+"englishAssessment.css","utf8");
  assert.match(summary,/showActions&&<div className="english-assessment-actions">/);
- assert.match(card,/<div className="english-assessment-actions">\{assessment\|\|result\?/);
+ // Setup keeps a full-width interview action after placement, or a paired
+ // placement/skip row before it; whitespace in the JSX is not a layout contract.
+ assert.match(card,/<div className="english-assessment-actions">\s*\{assessment\|\|result\?<Link className="btn primary" to="\/teacher\/live\?intent=assessment">\{assessment\?t\("retake"\):t\("interview"\)\}<\/Link>:<><button className="btn primary" type="button" onClick=\{start\}>\{t\("placementStart"\)\}<\/button><Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("placementSkip"\)\}<\/Link><\/>\}\s*<\/div>/);
+ // The settings disclosure uses the same grid: two actions with a plan,
+ // a full-width retest when only the placement result exists.
+ assert.match(card,/<div className="crew-learning-plan-details english-assessment-actions">\s*\{hasPlan&&<Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("retake"\)\}<\/Link>\}\s*<button className="btn secondary" type="button" onClick=\{start\}>\{t\(result\?"placementAgain":"placementStart"\)\}<\/button>\s*<\/div>/);
  assert.match(css,/\.english-assessment-actions\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.english-assessment-actions>\.btn\{[^}]*min-height:44px[^}]*overflow-wrap:anywhere/);
  assert.match(css,/\.english-assessment-actions>\.btn:only-child\{grid-column:1\/-1\}/);
+ const planCss=readFileSync("web-spa/src/pages/learningPlan.css","utf8");
+ // Page-scoped styles must not replace the shared two-column grid or sole-child span.
+ assert.doesNotMatch(planCss,/[^{}]*(?:\.english-assessment-actions|\.crew-learning-plan-details)[^{}]*\{[^}]*grid-template-columns\s*:/);
+ assert.doesNotMatch(planCss,/[^{}]*(?:\.english-assessment-actions|\.crew-learning-plan-details|\.crew-learning-plan-setup)[^{}]*\{[^}]*grid-column\s*:/);
  assert.match(css,/english-assessment-expand\{from\{transform:scale\(0\)\}to\{transform:scale\(1\)\}\}/);
  });
 
