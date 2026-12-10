@@ -135,3 +135,7 @@ https://:version.magic76-github-io.pages.dev/*
 # Staged Fortune hostname: avoid duplicate indexing until canonical cutover.
 https://fortune.koolo.app/*
   X-Robots-Tag: noindex
+
+# Zoe is an admin-only UI experiment, not a public SEO entry point.
+/zoe-avatar/*
+  X-Robots-Tag: noindex, nofollow

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Zoe</title>
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent!important}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui,#cam,#showui{display:none!important}
+</style>
+</head>
+<body class="bg-transparent">
+<canvas id="view"></canvas>
+<video id="cam" playsinline muted></video>
+<div id="ui" hidden inert aria-hidden="true">
+  <div class="uihead">
+    <span class="brand">Keshin2D<small id="modelname"></small></span>
+    <select id="modelsel" title="モデルを切り替えます" hidden></select>
+    <button id="hide" class="ghost" title="パネルを隠す（H キーでも切り替え）">隠す ✕</button>
+  </div>
+
+  <h2>動かし方</h2>
+  <div class="seg" id="modes">
+    <button data-mode="mouse" title="カーソルの方を向きます">マウス</button>
+    <button data-mode="camera" title="Web カメラで、顔の動きに合わせます">カメラ</button>
+    <button data-mode="demo" title="ひとり芝居を、くり返し再生します">おまかせ</button>
+  </div>
+  <div class="row" id="camopts"><label class="chk"><input type="checkbox" id="mirror" checked> 鏡写し（自分が右を向くと、画面でも右へ）</label></div>
+  <div id="status"></div>
+
+  <h2>声と口</h2>
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="mic"> マイクで口パク</label>
+    <div id="micmeter" title="マイクの音の大きさ"><i></i></div><span id="micvowel"></span>
+  </div>
+  <div class="row" id="demos" style="margin-top:6px"></div>
+
+  <h2>表情</h2>
+  <div id="exprs"><div class="row favs"></div><div class="row more"></div></div>
+  <div class="hint"><button id="exprtoggle" class="ghost">▸ ほかの表情</button></div>
+
+  <h2 id="handsh" hidden>手</h2>
+  <div class="row" id="hands" hidden></div>
+
+  <h2 id="actsh" hidden>演技</h2>
+  <div class="row" id="acts" hidden></div>
+
+  <h2>背景と配置</h2>
+  <div class="row" id="bgs">
+    <button class="sw" data-bg="room" title="明るい色"></button>
+    <button class="sw" data-bg="dark" title="暗い色"></button>
+    <button class="sw" data-bg="white" title="白"></button>
+    <button class="sw" data-bg="green" title="緑（クロマキー）"></button>
+    <button class="sw" data-bg="transparent" title="透過（OBS のブラウザソース用）"></button>
+  </div>
+  <div class="hint">画面をドラッグで位置、ホイールで大きさ。<button id="viewreset" class="ghost">配置を戻す</button></div>
+
+  <div class="sec main" data-sec="prefs"><button class="sechead">好みに合わせる<small>動き・髪の色・向きの上限・口</small></button><div class="secbody" id="prefs">
+    <div class="blk" id="p_feel"></div>
+    <div class="blk" id="p_hair"></div>
+    <div class="blk" id="p_limits"></div>
+    <div class="blk" id="p_lip"></div>
+    <div class="blk" id="vowels"></div>
+    <div class="blk" id="p_reset"></div>
+  </div></div>
+
+  <div class="sec" data-sec="author"><button class="sechead">キャラを作る人向け<small>細かい値と書き出し</small></button><div class="secbody" id="author">
+    <div class="hint" style="margin-top:0">キャラの初期値を決めるための項目です。ふだん使うだけなら、開かなくてかまいません。</div>
+    <div class="row" style="margin-top:8px"><label class="chk"><input type="checkbox" id="hair"> 髪を表示（外すと、顔の確認用）</label></div>
+    <div class="sec" data-sec="manual"><button class="sechead">手で動かす（表情・向き・口）</button><div class="secbody" id="sliders"></div></div>
+    <div class="sec" data-sec="tune"><button class="sechead">顔の動き・髪の揺れ（くわしく）</button><div class="secbody" id="tune"></div></div>
+    <div id="sections"></div>
+  </div></div>
+
+  <div class="foot"><button id="obsurl" class="wide" title="今の配置・背景・動かし方・好みの値を入れた URL を作ります">OBS 用の URL をコピー</button></div>
+  <div id="obsmsg" class="hint"></div>
+</div>
+<button id="showui" title="パネルを出す（H キーでも切り替え）">☰</button>
+<script type="module">
+// Keep the original engine DOM contract but never expose its authoring controls.
+const mini = new URLSearchParams(location.search).get('view') === 'mini';
+const params = new URLSearchParams({model:'zoe',view:mini?'mini':'full',mode:'mouse',bg:'transparent',ui:'0',zoom:mini?'3.2':'1.1',cy:mini?'800':'830'});
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  params.set('sway','0');
+  params.set('life','0');
+  params.set('set',JSON.stringify({user:{sway:0,body:0,puru:0}}));
+}
+history.replaceState(null,'','?'+params);
+const expressions = {smile:'にこ',laugh:'笑顔',wink:'ウインク',surprise:'びっくり',normal:'通常'};
+let gaze = true;
+let timer;
+// Block only the engine's window-level gaze listener, not its canvas drag handlers.
+window.addEventListener('pointermove',event=>{if(!gaze)event.stopImmediatePropagation()});
+function talk() {
+  const button = document.getElementById('talkdemo');
+  if (!button) return;
+  clearTimeout(timer);
+  if (button.classList.contains('on')) button.click();
+  button.click();
+  timer=setTimeout(()=>{if(button.classList.contains('on'))button.click()},3000);
+}
+try {
+  await import('./js/avatar.js?v=zoe-20261210');
+  // The import resolves only after the model, textures and controls are ready.
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin||event.source!==parent||!event.data||typeof event.data!=='object')return;
+    const data=event.data;
+    if(data.type==='zoe-expr'&&Object.hasOwn(expressions,data.name)){
+      for(const button of document.querySelectorAll('#exprs button'))if(button.dataset.name===expressions[data.name]){button.click();break}
+    }else if(data.type==='zoe-talk')talk();
+    else if(data.type==='zoe-gaze'&&typeof data.on==='boolean'){
+      if(!data.on&&gaze)window.dispatchEvent(new PointerEvent('pointermove',{clientX:innerWidth/2,clientY:innerHeight/2}));
+      gaze=data.on;
+    }
+  });
+  requestAnimationFrame(()=>parent.postMessage({type:'zoe-ready'},location.origin));
+}catch(error){
+  console.error('Zoe avatar initialization failed',error);
+  parent.postMessage({type:'zoe-error'},location.origin);
+}
+</script>
+</body>
+</html>
