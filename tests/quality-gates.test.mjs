@@ -121,8 +121,8 @@ test('auth code and account migration changes select account linking coverage',(
 
 test('Souls changes select all feature tests without losing existing coverage',()=>{
   for(const [file,expectedGroups,count] of [
-    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],135],
-    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],177]
+    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],136],
+    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],178]
   ]){
     const p=plan([file],available);
     assert.deepEqual(p.groups,expectedGroups,file);
@@ -140,7 +140,7 @@ test('Souls changes select all feature tests without losing existing coverage',(
 test('unrelated changes retain their existing selection scope',()=>{
   for(const [file,expectedGroups,count] of [
     ['docs/quality-gates.md',[],0],
-    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],123],
+    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],124],
     // Backend coverage retains account linking; the retired sandbox lifecycle suite is removed.
     ['server/koolo-voice-credits.mjs',['backend'],43]
   ]){
@@ -164,6 +164,14 @@ test("voice contract is selected for the runtime declarations and all three lega
   for(const file of ['web-spa/src/lib/runtime.ts','crew-live.js','crew-live-ui.js','crew.js']){
     const p=plan([file],available);
     assert.ok(p.tests.includes('tests/voice-engine-contract.test.js'),file);
+    assert.deepEqual(p.missing,[],file);
+  }
+});
+
+test("voice event replay remains in the engine and policy regression path",()=>{
+  for(const file of ['crew-live.js','web-spa/src/lib/runtime.ts','web-spa/src/live/readingOpeningPolicy.ts','web-spa/src/teacher/PronunciationPage.tsx']){
+    const p=plan([file],available);
+    assert.ok(p.tests.includes('tests/voice-event-replay.test.js'),file);
     assert.deepEqual(p.missing,[],file);
   }
 });

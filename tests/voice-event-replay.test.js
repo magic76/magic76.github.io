@@ -103,8 +103,16 @@ const scenarios={
   await h.time.advance(2000);c.sockets[0].message(passage);
   await h.time.advance(10000);await h.time.advance(13000);
   c.record("result","next passage",c.session.requestNextPassage());
+  await h.time.advance(15000);
   c.sockets[0].message(passage);c.record("result","skip",c.session.skipFastReadingOpening());
   await h.time.advance(25000);await c.stop();
+  const missing=h.make("reading-missing",{fastReadingOpening:true,protectOpening:true,openingRequiresQuote:true,requireOpeningAudio:true,
+   openingPrompt:"Invite reading",tools:[{functionDeclarations:[{name:"show_reading_passage"}]}],...policy});
+  await missing.start();await h.time.advance(25000);
+  missing.record("result","retry article",missing.session.retryOpeningArticle());
+  missing.sockets[0].message(passage);
+  missing.record("result","skip after retry",missing.session.skipFastReadingOpening());
+  await missing.stop();
  },
  async "disconnect recovery"(h){
   const c=h.make("recovery",{openingPrompt:"Hello"});await c.start();
@@ -150,8 +158,10 @@ function verifyCoverage(name,trace){
  assert.ok(trace.some(row=>row.event==="onState"&&row.args[0]==="ready"&&row.state.ready&&row.state.running));
  assert.ok(trace.some(row=>row.event==="onTerminal"&&!row.state.running&&!row.state.ready));
  if(name==="protected opening"){
-  for(const phase of ["article-waiting","voice-preparing","slow","audio-timeout","skipped"])assert.ok(trace.some(row=>row.event==="onOpeningProgress"&&row.args[0]===phase),phase);
+  for(const phase of ["article-waiting","voice-preparing","slow","article-slow","audio-timeout","article-timeout","skipped"])assert.ok(trace.some(row=>row.event==="onOpeningProgress"&&row.args[0]===phase),phase);
   assert.ok(events.includes("onPassageRequestChange"));
+  for(const value of [true,false])assert.ok(trace.some(row=>row.event==="onOpeningProtectionChange"&&row.args[0]===value));
+  assert.ok(trace.some(row=>row.event==="result"&&row.args[0]==="retry article"&&row.args[1]===true));
   assert.ok(trace.some(row=>row.event==="result"&&row.args[0]==="next passage"&&row.args[1]===true));
  }
  if(name==="disconnect recovery"){assert.ok(events.includes("onRecovered"));assert.ok(events.includes("onResumed"))}
@@ -179,7 +189,7 @@ test("pronunciation policy is actually invoked by head and a timing mutation cha
  const observedPolicy={...readingOpeningPolicy,hasPassage(...args){calls.push("hasPassage");return readingOpeningPolicy.hasPassage(...args)},retryPrompt(...args){calls.push("retryPrompt");return readingOpeningPolicy.retryPrompt(...args)},timeout(...args){calls.push("timeout");return readingOpeningPolicy.timeout(...args)}};
  const after=await replay(headSource,scenarios["protected opening"],{readingOpeningPolicy:observedPolicy});
  assert.deepEqual(after,before);
- assert.ok(calls.includes("hasPassage"));assert.ok(calls.includes("timeout"));
+ assert.ok(calls.includes("hasPassage"));assert.ok(calls.includes("retryPrompt"));assert.ok(calls.includes("timeout"));
  const changed=await replay(headSource,scenarios["protected opening"],{readingOpeningPolicy:{...readingOpeningPolicy,voiceStage:{...readingOpeningPolicy.voiceStage,retryMs:9000}}});
  assert.notDeepEqual(changed,before,"a changed policy deadline must alter the actual trace");
 });
