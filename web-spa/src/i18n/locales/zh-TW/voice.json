@@ -2,6 +2,12 @@
   "controls": {
     "connectingTo": "正在連線 {{name}}…",
     "myTurn": "換我說",
+    "speechMode": "發言模式",
+    "speechAutomatic": "自動偵測",
+    "speechManual": "手動發言",
+    "manualStart": "點擊說話",
+    "manualFinish": "說完了",
+    "manualWaiting": "等待老師回應",
     "friendVoice": "朋友聲音",
     "muteFriend": "關閉朋友的聲音",
     "unmuteFriend": "開啟朋友的聲音",

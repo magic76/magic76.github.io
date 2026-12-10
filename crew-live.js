@@ -112,7 +112,8 @@
   }
 
   function LiveSession(options){
-    this.options=options||{};
+    // Reuse the explicit audio-activity lifecycle for manual teacher turns.
+    this.options=options&&options.manualSpeaking?Object.assign({},options,{manualReading:true}):options||{};
     // Ephemeral guest credentials are never read from persistent BYOK storage.
     this.guestMode=Boolean(this.options.guestAccessToken);
     // Keyboard-only Live sessions still request audio + output transcription,
@@ -401,6 +402,7 @@
   // Ignore late chunks from the canceled answer until a new utterance is
   // recognized. This also prevents the worklet from restarting old speech.
   LiveSession.prototype.interrupt=function(){
+    if(this.options.manualSpeaking)return false; // Wait for the current explicit turn to finish.
     if(this.options.translationTargetLanguage||this.options.transcriptionOnly)return false; // Translation accepts audio only.
     var attempt=this.activeAttempt;
     if(!this.ready||!this._isActiveAttempt(attempt))return false;
@@ -982,6 +984,7 @@
     text=String(text||"").trim();
     var attempt=this.activeAttempt;
     if(!text||!this.ready||!this._isActiveAttempt(attempt))return false;
+    if(this.options.manualSpeaking&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()))return false;
     if(attempt.openingProtected&&!this.interrupt())return false;
     try{
       attempt.socket.send(JSON.stringify({
@@ -996,6 +999,11 @@
         if(this.options.onInputTranscript)this.options.onInputTranscript(text);
       }
       if(this.interruptPending)this.interruptInputSeen=true;
+      if(this.options.manualSpeaking){
+        attempt.readingPending=true;
+        if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
+        this._armTurnWatchdog(attempt);
+      }
       return true;
     }catch(error){
       this._beginRecovery(attempt,"text-send",error);
@@ -1014,6 +1022,7 @@
       if(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback())return false;
       // A completed clientContent turn is required with automatic VAD disabled.
       if(!this.sendText(instruction,false))return false;
+      if(this.options.manualSpeaking)return true;
       attempt.readingPending=true;
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
       this._armTurnWatchdog(attempt);
@@ -1446,7 +1455,8 @@
         self._clearTurnWatchdog(attempt);
         if(!active()||!attempt.readingPending)return;
         // A long passage may require multiple tool events before the spoken review.
-        self._terminal("error",new Error("朗讀分析逾時，請重新連線後重念"),"朗讀分析逾時，請重新連線後重念");
+        var message=self.options.manualSpeaking?"老師回覆逾時，請重新連線":"朗讀分析逾時，請重新連線後重念";
+        self._terminal("error",new Error(message),message);
       },45000);
       return;
     }
@@ -2105,7 +2115,8 @@
   LiveSession.prototype._resumeAfterGoAway=function(attempt,goAway,watchdog){
     if(!this._isActiveAttempt(attempt)||this.stopping||this.recovering)return;
     if(this.options.manualReading&&(attempt.readingOpen||attempt.readingPending)){
-      this._terminal("error",new Error("朗讀連線中斷，請重新連線後重念"),"朗讀連線中斷，請重新連線後重念");return;
+      var message=this.options.manualSpeaking?"語音連線中斷，請重新連線":"朗讀連線中斷，請重新連線後重念";
+      this._terminal("error",new Error(message),message);return;
     }
 
     if(this._canRetryOpeningConnection()){

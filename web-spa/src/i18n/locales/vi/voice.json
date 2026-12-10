@@ -2,6 +2,12 @@
   "controls": {
     "connectingTo": "Đang kết nối với {{name}}…",
     "myTurn": "Đến lượt tôi",
+    "speechMode": "Chế độ nói",
+    "speechAutomatic": "Tự động phát hiện",
+    "speechManual": "Lượt nói thủ công",
+    "manualStart": "Chạm để nói",
+    "manualFinish": "Nói xong",
+    "manualWaiting": "Chờ giáo viên trả lời",
     "friendVoice": "Giọng bạn chat",
     "muteFriend": "Tắt tiếng bạn chat",
     "unmuteFriend": "Bật tiếng bạn chat",
