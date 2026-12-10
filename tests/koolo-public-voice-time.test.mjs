@@ -498,12 +498,12 @@ test("free word-game grants seal one fixed tool without auxiliary access or addi
    assert.equal(grant.wordGame,wordGame);assert.equal(grant.auxiliaryToken,undefined);
    assert.deepEqual(guestVoiceTools(false,false,null,wordGame).flatMap(x=>x.functionDeclarations.map(t=>t.name)),[name]);
    assert.deepEqual(guestVoiceTools(false,false,null,"unknown"),[]);
-   let mints=0;
-   const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"offline-test",mintToken:async(...args)=>{mints++;assert.equal(args.at(-1),wordGame);throw Error("offline")}};
+   let mints=0,grantedScope;
+   const deps={fingerprint,guestVoiceTools,guestAuxiliaryTools:GUEST_AUXILIARY_TOOLS,selectGuestGeminiKey:()=>"offline-test",mintToken:async(...args)=>{mints++;grantedScope=args.at(-1);throw Error("offline")}};
    const raw=grant.token.split(".").slice(1,-1).join(".");
    const upgrade=new Request("https://p.koolo.app/api/guest/voice-relay",{headers:{Origin:origin,Upgrade:"websocket","Sec-WebSocket-Protocol":"koolo-metered-v1, grant."+raw,"cf-connecting-ip":"203.0.113.1","user-agent":"Test Browser"}});
    assert.equal((await publicFreeVoiceSocket({request:upgrade,env:f.env,ctx:{waitUntil(){}},deps,publicEnabled:true})).status,503);
-   assert.equal(mints,1);
+   assert.equal(mints,1);assert.equal(grantedScope,wordGame);
    const hash=await fingerprint("203.0.113.1","Test Browser",f.env.GUEST_TURNSTILE_SECRET);
    assert.equal((await freeVoiceBalance({db:f.db,identity:"guest:"+hash,timestamp:now})).availableSeconds,180);
    assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
