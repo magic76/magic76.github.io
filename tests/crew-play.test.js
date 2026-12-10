@@ -222,7 +222,7 @@ test("Only the two word games require active Live voice; chess remains playable 
  assert.match(hub,/playHub\.voiceRequired/);
  assert.match(hub,/playHub\.offlineOptional/);
  const home=JSON.parse(read("web-spa/src/i18n/locales/zh-TW/home.json"));
- assert.equal(home.playHub.voiceRequired,"AI 語音");
+ assert.equal(home.playHub.voiceRequired,"AI 語音 · 共用額度");
  assert.match(home.playHub.offlineOptional,/語音選用/);
  assert.match(css,/\.page\.page-enter:has\(\.crew-play-page--voice-required\)\{animation:none\}/);
 });
@@ -484,4 +484,21 @@ test("Mystery Live classification requires current real input and derives answer
  assert.equal(gate.handle("duplicate",apply).count,1);
  gate.complete();assert.equal(gate.handle("question",apply).count,1);
  gate.observe(text);assert.equal(gate.handle("next",apply).count,2);
+});
+
+test("word games show the shared voice-time requirement and localized entry copy in every enabled locale",()=>{
+ const locales=JSON.parse(read("config/ui-locales.json")).locales;
+ const page=read("web-spa/src/games/CrewPlayGamePage.tsx");
+ for(const {code} of locales){
+  const home=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/home.json")).playHub;
+  for(const key of ["voiceRequired","wordGameAccess","wordGameByok","wordGameStart"])assert.ok(home[key]?.trim(),code+" "+key);
+  assert.match(home.wordGameStart,/\{\{name\}\}/);
+  const friends=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/friends.json"));
+  assert.doesNotMatch(friends.gameEntryDescription,/Gemini/i);
+ }
+ assert.match(page,/home:playHub.wordGameAccess/);
+ assert.match(page,/home:playHub.wordGameByok/);
+ assert.match(page,/home:playHub.wordGameStart/);
+ assert.match(page,/formatCallClock\(live.guestSecondsLeft\)/);
+ assert.match(page,/formatCallClock\(live.paidRemainingSeconds\)/);
 });
