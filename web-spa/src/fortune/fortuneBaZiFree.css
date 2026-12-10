@@ -41,3 +41,5 @@
 }
 @keyframes fortune-bazi-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fortune-bazi-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+.fortune-local-house-grid>.fortune-natal-birth-card{display:grid;gap:5px;text-align:left;min-width:0;padding:10px;border:1px solid var(--border,#d9e2eb);border-radius:10px;background:var(--surface-secondary,#f1f5f9);color:inherit;cursor:pointer;overflow-wrap:anywhere}.fortune-local-house-grid>.fortune-natal-birth-card[data-highlighted=true]{border-color:var(--accent,#447ac2)}

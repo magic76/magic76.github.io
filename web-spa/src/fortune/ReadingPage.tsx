@@ -105,7 +105,7 @@ export function FortuneReadingPage(){
  <section id="fortune-deep-exploration" className="fortune-deep-exploration" tabIndex={-1}>
   {reading!.mode==="bazi"&&<FortuneBaZiFreeSummary result={reading!.result} identityEntry={identityEntry} identityDetails={<FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/>}/>}
   {reading!.mode!=="bazi"&&<FortuneReadingOverview mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} identityEntry={identityEntry} identityDetails={<FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/>}/>}
-  {reading!.mode!=="bazi"&&<FortuneSummaryCard mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai="" loading={false} onHeadline={setOneLine}/>}
+  {reading!.mode!=="bazi"&&<FortuneSummaryCard mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai="" loading={false} onHeadline={setOneLine} showHighlights={false}/>}
   {reading!.mode!=="bazi"&&<details className="fortune-reading-extra"><summary>{t("reading.topic.keyYears")}</summary><div className="fortune-reading-extra-body"><FortuneYearHighlights mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())}/></div></details>}
   <section className="fortune-reading-services" aria-label={labels.services}>
    <PaidBookEntry mode={reading!.mode} result={reading!.result} key={reading!.id}/>

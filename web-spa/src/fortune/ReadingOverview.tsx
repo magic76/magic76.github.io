@@ -39,14 +39,14 @@ function TopicSection({chapter,expanded,onToggle}:{chapter:FortuneChapter;expand
 
 // Use existing localized symbolic meanings; these are chart indicators, not scores.
 function LocalChartDetails({mode,result:r,translate,locale}:{mode:FortuneMode;result:any;translate: (key:string)=>string;locale:string}){
- const display=(value:unknown)=>formatVedicTerm(value,locale);
  const zh=/^zh(?:-|$)/i.test(locale);
  const label=(a:string,b:string)=>zh?a:b;
+ const[selectedCard,setSelectedCard]=useState<number|null>(null);
  const numberTheme=(n:unknown)=>[1,2,3,4,5,6,7,8,9,11,22,33].includes(Number(n))?translate("glossary.numbers."+n):"";
  if(mode==="vedic")return <div className="fortune-local-chart"><details className="fortune-reading-more"><summary>{label("行星、宮位與行運細節","Planet, house and transit details")}</summary><VedicTabs result={r} ai="" detailsOnly/></details></div>;
  if(mode==="tarot")return <div className="fortune-local-chart">
   <h4>{label("你的核心數字與出生牌","Core numbers and birth cards")}</h4><p>{r.birthCardDisplay}</p>
-  <div className="fortune-local-house-grid">{(r.birthCards||[]).map((v:any,i:number)=><div key={i}><strong>{v.number} · {v.name}</strong><small>{v.keywords}</small></div>)}{[[label("生命道路","Life path"),r.lifePathDisplay],[label("態度數","Attitude"),r.attitudeNumber],[label("今年流年","Personal year"),r.personalYear],[label("本月","Personal month"),r.personalMonth]].map(([name,n])=><div key={name}><strong>{name} · {n}</strong><small>{numberTheme(n)}</small></div>)}</div>
+  <div className="fortune-local-house-grid">{(r.birthCards||[]).map((v:any,i:number)=><button type="button" className="fortune-selectable fortune-natal-birth-card" key={i} aria-pressed={selectedCard===i} data-highlighted={selectedCard===i?"true":"false"} onClick={()=>setSelectedCard(selectedCard===i?null:i)}><strong>{v.number} · {v.name}</strong><small>{v.keywords}</small>{selectedCard===i&&<span>{numberTheme(v.number)}</span>}</button>)}{[[label("生命道路","Life path"),r.lifePathDisplay],[label("態度數","Attitude"),r.attitudeNumber],[label("今年流年","Personal year"),r.personalYear],[label("本月","Personal month"),r.personalMonth]].map(([name,n])=><div key={name}><strong>{name} · {n}</strong><small>{numberTheme(n)}</small>{name===label("今年流年","Personal year")&&<span>{r.personalYearCardName}</span>}</div>)}</div>
   <details className="fortune-reading-more"><summary>{label("四大人生階段與挑戰","Four life phases and challenges")}</summary><div className="fortune-local-cycle-list">{(r.pinnacles||[]).map((n:any,i:number)=><div key={i}><strong>{i+1} · {n} · {numberTheme(n)}</strong><small>{r.pinnacleTiming?.[i]} · {label("挑戰","Challenge")} {r.challenges?.[i]??"—"} {numberTheme(r.challenges?.[i])}</small></div>)}</div></details>
   <details className="fortune-reading-more"><summary>{label("個人流年與流月","Personal years and months")}</summary><div className="fortune-local-house-grid">{(r.personalYearTimeline||[]).map((v:any)=><YearEvidence mode="tarot" item={v} key={v.year}/>)}</div><div className="fortune-local-house-grid">{(r.personalMonthTimeline||[]).map((v:any)=><div key={v.month}><strong>{v.month} / {r.personalYearCalendarYear} · {v.personalMonth}</strong><small>{numberTheme(v.personalMonth)}</small><span>{v.cardName} · {v.keywords}</span></div>)}</div></details>
  </div>;
