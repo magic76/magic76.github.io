@@ -1,3 +1,4 @@
+import {fortuneUxText} from "./fortuneJourneyI18n";
 import{useTranslation}from"react-i18next";
 import{useRouteNamespace}from"../i18n/useRouteNamespace";
 import{formatVedicTerm}from"./fortuneTerminology";
@@ -30,9 +31,12 @@ function termsFor(mode:FortuneMode,r:any):Entry[]{
  }
  return entries;
 }
-export function FortuneGlossary({mode,result}:{mode:FortuneMode;result:any}){
+export function FortuneGlossary({mode,result,baziBasics=false}:{mode:FortuneMode;result:any;baziBasics?:boolean}){
+ const basics=useTranslation("fortune");
+ const journeyT=(key:string)=>basics.t("journey."+key,{defaultValue:fortuneUxText(basics.i18n.resolvedLanguage||basics.i18n.language,key)});
  const loaded=useRouteNamespace("fortuneReport");
  const{t,i18n}=useTranslation("fortuneReport");
+ if(baziBasics&&mode==="bazi")return <div className="fortune-glossary fortune-bazi-glossary">{["tenGods","hiddenStems","starCycle","nayin","void","strength"].map(term=><details key={term}><summary>{journeyT("terms."+term+".label")}</summary><p>{journeyT("terms."+term+".description")}</p></details>)}</div>;
  if(!loaded)return null;
  const items=termsFor(mode,result);
  if(!items.length)return null;

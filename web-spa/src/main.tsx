@@ -106,7 +106,7 @@ if(destination){
      (localStorage.getItem("crew_teacher_lang")||"英文")!=="英文");
    }catch{alternateCourse=true}
   }
-  if(!isFortuneDomain()&&!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse){
+  if(!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse){
    markHomeStartup("hydrate-requested");
    hydrateRoot(root,app);
   }else{

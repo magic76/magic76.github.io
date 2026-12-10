@@ -69,7 +69,7 @@ test("free reading remains chart-scoped while the only library is paid books",()
  // Only the freshly calculated chart and the explicit voice handoff update
  // the in-memory reading; retired AI generation/follow-up no longer writes it.
  for(const value of ["item","reading","null"])assert.ok(reading.includes("setCurrentFortuneReading("+value+")"));
- assert.match(reading,/readCurrentFortuneReading\(historyId\)/);
+ assert.match(reading,/readCurrentFortuneReading\(route\.historyId\)/);
  assert.doesNotMatch(reading,/setCurrentFortuneReading\((?:updated|merged)\)|CrewAI\.call|FortuneFollowUp/);
  assert.match(reading,/<PaidBookEntry mode=\{reading!\.mode\} result=\{reading!\.result\}/);
  assert.ok(reading.includes("CrewFortuneProfile.save({...resolved,mode})"));

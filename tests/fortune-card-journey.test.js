@@ -301,7 +301,7 @@ test("reading flow and manual share preview remain connected without automatic r
  assert.equal((reading.match(/identityEntry=\{identityEntry\}/g)||[]).length,2);
  const bazi=read(fortune("FortuneBaZiFreeSummary.tsx"));
  const overview=read(fortune("ReadingOverview.tsx"));
- assert.ok(bazi.indexOf('className="fortune-bazi-elements"')<bazi.indexOf("{identityEntry}")&&bazi.indexOf("{identityEntry}")<bazi.indexOf('className="fortune-bazi-free-grid"'));
+ assert.ok(bazi.indexOf("{identityEntry}")<bazi.indexOf('className="fortune-bazi-toc"')&&bazi.indexOf('className="fortune-bazi-toc"')<bazi.indexOf('className="fortune-bazi-free-grid"')&&bazi.indexOf('className="fortune-bazi-free-grid"')<bazi.indexOf('className="fortune-bazi-elements"'));
  assert.ok(overview.indexOf("<LocalChartDetails")<overview.indexOf("{identityEntry}")&&overview.indexOf("{identityEntry}")<overview.indexOf('className="fortune-reading-chapters"'));
  const landing=read(fortune("FortuneInviteLanding.tsx"));
  assert.match(landing,/to=\{fortuneInviteNextUrl\(invite\)\}/);
@@ -320,8 +320,8 @@ test("reading flow and manual share preview remain connected without automatic r
   assert.ok(localized.intro.includes(free),locale);
   assert.ok(Object.values(localized).every(value=>typeof value==="string"&&value.length>0),locale);
  }
- const run=reading.slice(reading.indexOf("async function run()"),reading.indexOf("function ask("));
- assert.match(run,/const result=calculate\(resolved\)/);
+ const run=reading.slice(reading.indexOf("function completeReading("),reading.indexOf("function ask("));
+ assert.match(run,/const result=calculate\(resolved,selectedMode\)/);
  assert.doesNotMatch(run,/login|auth|geminiKey|fetch\(/i);
  assert.match(reading,/\{showInput&&<section className="hero">/,"generic top hero should not precede results");
  assert.match(reading,/fortune-deep-exploration/);

@@ -1,5 +1,7 @@
+import {fortuneUxText} from "./fortuneJourneyI18n";
 import {Arrow} from "../components/Arrow";
-import type {MouseEvent} from "react";
+import {useEffect,useState,type MouseEvent} from "react";
+import {readDailyProfiles,DAILY_PROFILE_EVENT,type DailyChart} from "./dailyProfileSelection";
 import {useTranslation} from "react-i18next";
 import {Link,useSearchParams} from "react-router-dom";
 import {ProductDiscoverability} from "../components/ProductDiscoverability";
@@ -30,11 +32,19 @@ function scrollToHomeSection(event:MouseEvent<HTMLAnchorElement>){
 }
 export function FortuneHomePage(){
  const {t,i18n}=useTranslation("fortune");
+ const journeyT=(key:string)=>t("journey."+key,{defaultValue:fortuneUxText(i18n.resolvedLanguage||i18n.language,key)});
  const locale=i18n.resolvedLanguage||i18n.language,zh=locale.startsWith("zh"),copy=fortuneHomeCopy(locale);
  const guidePrefix=zh?"":"/en";
  const [searchParams]=useSearchParams();
  const invite=parseFortuneInvite(searchParams);
  const dailyIntent=searchParams.get("daily")==="1";
+ const [recent,setRecent]=useState<DailyChart|undefined>(undefined);
+ useEffect(()=>{
+  const update=()=>setRecent(readDailyProfiles()[0]);
+  update();window.addEventListener("focus",update);window.addEventListener("storage",update);window.addEventListener(DAILY_PROFILE_EVENT,update);
+  return()=>{window.removeEventListener("focus",update);window.removeEventListener("storage",update);window.removeEventListener(DAILY_PROFILE_EVENT,update)};
+ },[]);
+ const returnChart=recent?"/fortune/reading?mode="+recent.mode+"&from=profile&chart="+encodeURIComponent(recent.hash):"/fortune/reading?mode=bazi";
  const chartHash=/^[a-f0-9]{64}$/.test(searchParams.get("chart")||"")?searchParams.get("chart")!:undefined;
  const dailySection=<section id="fortune-today" className="fortune-home-section fortune-journey-today">
   <p className="fortune-home-kicker">TODAY · {t("dailyQuote.personalTitle",{ns:"home"})}</p>
@@ -50,11 +60,12 @@ export function FortuneHomePage(){
     <h1>{t("home.titleLine1")}<br/>{locale==="zh-TW"?<>看懂<span>自己的節奏</span>。</>:locale==="zh-CN"?<>看懂<span>自己的节奏</span>。</>:<span>{t("home.titleLine2")}</span>}</h1>
     <p className="fortune-home-lede">{copy.intro}</p>
     <div className="fortune-home-cta">
-     <a className="fortune-home-primary" href="#fortune-new-reading" onClick={scrollToHomeSection}>{copy.create}</a>
-     <a className="fortune-home-secondary" href="#fortune-sample" onClick={scrollToHomeSection}>{copy.sample}</a>
+     <Link className="fortune-home-primary" to={returnChart}>{journeyT(recent?"openChart":"startChart")}</Link>
+     <a className="fortune-home-secondary" href="#fortune-new-reading" onClick={scrollToHomeSection}>{t("home.choose")}</a>
     </div>
     <p className="fortune-home-hint">{zh?(locale==="zh-CN"?"免费测算：":"免費測算："):""}{copy.privacy}</p>
    </section>
+   {recent&&dailySection}
    <section id="fortune-sample" className="fortune-sample-card" tabIndex={-1} aria-labelledby="fortune-sample-title">
     <p className="fortune-sample-label">{zh?(locale==="zh-CN"?"示例命盘 · SAMPLE":"範例命盤 · SAMPLE"):"SAMPLE · BaZi"}</p>
     <h2 id="fortune-sample-title">{copy.sampleTitle}</h2>
@@ -64,7 +75,7 @@ export function FortuneHomePage(){
     </div>
     <div className="fortune-sample-foot"><p>{copy.sampleFoot}</p><a href={guidePrefix+"/fortune/bazi/"}>{copy.read} <span aria-hidden="true">→</span></a></div>
    </section>
-   {dailySection}
+   {!recent&&dailySection}
   </>}
   <section className="fortune-home-section fortune-journey-create" id="fortune-new-reading" tabIndex={-1}>
    <p className="fortune-home-kicker">EXPLORE · {t("home.choose")}</p>
@@ -87,7 +98,7 @@ export function FortuneHomePage(){
   </section>
   <DailyProfileManager/>
   <p><a className="fortune-home-transfer" href="/fortune/migrate">{copy.transfer}</a></p>
-  <details className="fortune-journey-other">
+  {!recent&&<details className="fortune-journey-other">
    <summary>{t("landing.exploreOther")}</summary>
    <div className="fortune-journey-guides">
     <a href="/fortune/bazi/"><span>{t("home.bazi")} · {t("home.baziDesc")}</span><Arrow className="crew-arrow--plain"/></a>
@@ -95,7 +106,7 @@ export function FortuneHomePage(){
    </div>
    <div className="fortune-journey-other-links"><Link to="/fortune/live?from=culture">{t("landing.talkCulture")} <Arrow/></Link></div>
    <ProductDiscoverability product="fortune"/>
-  </details>
+  </details>}
   <p className="fortune-journey-disclaimer">{copy.disclaimer}</p>
  </div>;
 }

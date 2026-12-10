@@ -4,19 +4,19 @@ const fs=require("node:fs");
 const path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
 
-test("approved Fortune home keeps sample, daily, mode selection and guides in order without free history",()=>{
+test("Fortune home prioritizes BaZi, retains all methods and adapts to local profile without free history",()=>{
  const src=read("web-spa/src/fortune/HomePage.tsx");
- const sample=src.indexOf('id="fortune-sample"'),daily=src.indexOf('{dailySection}',sample),create=src.indexOf('id="fortune-new-reading"',daily),year=src.indexOf('className="fortune-home-section fortune-home-year"',create);
- assert.ok(sample>=0&&sample<daily&&daily<create&&create<year);
- assert.match(src,/<a className="fortune-home-primary" href="#fortune-new-reading" onClick=\{scrollToHomeSection\}>/);
- assert.match(src,/<a className="fortune-home-secondary" href="#fortune-sample" onClick=\{scrollToHomeSection\}>/);
+ const sample=src.indexOf('id="fortune-sample"'),daily=src.indexOf('{!recent&&dailySection}',sample),create=src.indexOf('id="fortune-new-reading"',daily),year=src.indexOf('className="fortune-home-section fortune-home-year"',create);
+ assert.ok(sample>=0&&sample<daily&&daily<create&&create<year);assert.ok(src.indexOf("{recent&&dailySection}")<sample&&src.indexOf("{recent&&dailySection}")>src.indexOf('className="hero fortune-journey-hero"'));
+ assert.match(src,/<Link className="fortune-home-primary" to=\{returnChart\}>/);assert.match(src,/returnChart=recent\?"\/fortune\/reading\?mode="\+recent\.mode\+"&from=profile&chart="/);assert.match(src,/:\s*"\/fortune\/reading\?mode=bazi"/);
+ assert.match(src,/<a className="fortune-home-secondary" href="#fortune-new-reading" onClick=\{scrollToHomeSection\}>/);
  assert.match(src,/範例命盤 · SAMPLE/);
  for(const pillar of ["甲子","丙寅","戊辰","壬戌"])assert.ok(src.includes(pillar),pillar);
  for(const mode of ["bazi","tarot","vedic"])assert.match(src,new RegExp('to="/fortune/reading\\?mode='+mode+'"'));
  assert.equal((src.match(/<FortuneDailyCard chartHash=\{chartHash\}\/>/g)||[]).length,1);
  assert.doesNotMatch(src,/readFortuneHistoryPreviews|fortune-history-row|fortune-journey-history|fortune-journey-primary|landing\.continue|\/fortune\/live\?from=daily/);
  const other=src.indexOf('<details className="fortune-journey-other">');
- assert.ok(other>year&&src.indexOf('className="fortune-journey-guides"')>other);
+ assert.ok(other>year&&src.indexOf('className="fortune-journey-guides"')>other);assert.match(src,/\{!recent&&<details className="fortune-journey-other">/);
  assert.ok(src.indexOf('<ProductDiscoverability product="fortune"/>')>other);
  assert.match(src,/href="\/fortune\/migrate"/);
 });
@@ -42,7 +42,7 @@ test("Fortune home keeps the exact shared SSG header and the approved inner layo
  assert.ok(header.startsWith('{fortuneHome?<header className="app-header"><div className="fortune-home-header">'));
  assert.match(header,/<Link className="fortune-home-brand" to="\/fortune"/);
  assert.match(header,/<small>FORTUNE<\/small><\/Link>\{headerAction\}<\/div><\/header>$/);
- assert.match(layout,/headerAction=\{<Link className="fortune-header-history" to="\/fortune\/purchases">/);
+ assert.match(layout,/headerAction=\{signedIn\?<Link className="fortune-header-history" to="\/fortune\/purchases">/);assert.match(layout,/fetchAccountSession\(\)\.then\(session=>\{if\(active\)setSignedIn\(Boolean\(session\.user\)\)\}/);
  assert.match(css,/body\.fortune-home-theme \.app-header\{position:static;background:transparent;backdrop-filter:none;border-bottom:0\}/);
  assert.match(css,/\.fortune-home-header\{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:18px;padding-bottom:6px\}/);
  assert.match(read("web-spa/src/App.tsx"),/<GlobalNav active=\{active\}/);
@@ -63,7 +63,7 @@ test("PR integration groups deeper actions after the free reading instead of res
  assert.equal((finalActions.match(/<PaidBookEntry/g)||[]).length,1);
  assert.match(finalActions,/<AdminBaZiVoiceEntry>/);
  assert.equal((src.match(/className="fortune-ai-entry-button"/g)||[]).length,0);
- assert.equal((src.match(/const teacherAction=<button/g)||[]).length,1);
+ assert.equal((src.match(/className="fortune-teacher-primary-action"/g)||[]).length,1);assert.match(src,/\["career","keyYears","relationships"\]\.map\(topic=>[\s\S]*?onClick=\{\(\)=>ask\(topic\)\}/);
  assert.match(src,/reading!\.mode==="bazi"\?<AdminBaZiVoiceEntry>\{teacherAction\}\{showAiSetup==="voice"&&teacherSetup\}<\/AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">\{teacherAction\}\{showAiSetup==="voice"&&teacherSetup\}/);
  assert.doesNotMatch(src,/role="tablist"|fortune-teacher-invite|fortune-teacher-followup/);
  assert.match(overview,/fortune-reading-data/);
@@ -76,7 +76,7 @@ test("ordinary Fortune hub keeps creation prominent, daily deep links start with
  const home=read("web-spa/src/fortune/HomePage.tsx");
  const profiles=read("web-spa/src/fortune/DailyProfileManager.tsx");
  assert.ok(home.indexOf("{dailyIntent?dailySection:null}")<home.indexOf('id="fortune-sample"'));
- assert.ok(home.indexOf("{dailySection}",home.indexOf('id="fortune-sample"'))<home.indexOf('id="fortune-new-reading"'));
+ assert.ok(home.indexOf("{!recent&&dailySection}",home.indexOf('id="fortune-sample"'))<home.indexOf('id="fortune-new-reading"'));assert.ok(home.indexOf("{recent&&dailySection}")<home.indexOf('id="fortune-sample"'));
  assert.ok(home.indexOf('className="fortune-home-section fortune-home-year"')<home.indexOf("<DailyProfileManager/>"));
  assert.match(profiles,/<details ref=\{detailsRef\} className="section daily-profile-manager" id="daily-profiles">/);
  assert.match(profiles,/location.hash==="#daily-profiles"/);

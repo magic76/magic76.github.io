@@ -48,3 +48,11 @@ test("production browser smoke detects minified React #418 on all affected SSG r
  assert.match(smoke,/Minified React error #\(\?:418\|423\|425\)/);
  for(const route of ["/en/","/ja/","/en/fortune/"])assert.ok(smoke.includes('"'+route+'"'),route+" must be checked");
 });
+
+test("Fortune subdomain hydrates matching SSG snapshots with the same guards as the main site",()=>{
+ const entry=read("web-spa/src/main.tsx");
+ assert.match(entry,/if\(!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse\)\{\s*markHomeStartup\("hydrate-requested"\);\s*hydrateRoot\(root,app\);\s*\}else\{\s*markHomeStartup\("client-render-requested"\);\s*createRoot\(root\)\.render\(app\);/);
+ assert.doesNotMatch(entry,/if\([^)]*isFortuneDomain\(\)[^\n]*prerenderedPath===pathname/);
+ assert.match(entry,/const initialHome=!legacy&&!isFortuneDomain\(\)&&initialPath==="\/";/);
+ assert.match(entry,/if\(initialHome\)\{\s*markHomeStartup\("home-module-start"\);\s*void preloadInitialHome\(\)/);
+});

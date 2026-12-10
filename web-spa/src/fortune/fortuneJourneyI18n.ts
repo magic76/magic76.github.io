@@ -171,3 +171,244 @@ export function assertFortuneCopyComplete():boolean{
   &&Boolean(inviteCopy[code]?.lead&&inviteCopy[code]?.question&&inviteCopy[code]?.action)
   &&Boolean(textShareCopy[code]?.textOnly&&textShareCopy[code]?.copyPost&&textShareCopy[code]?.downloadCard&&textShareCopy[code]?.help));
 }
+
+// Fortune journey UI: three reviewed locales; other locales use English fallback.
+const FORTUNE_UX_COPY={
+ "zh-TW": {
+  "startChart": "用八字看我的命盤",
+  "openChart": "看我的命盤",
+  "calendarHint": "請填國曆日期；若只記得農曆生日，請先換算成國曆。",
+  "precision": {
+   "exact": "知道時間",
+   "shichen": "只知道時辰",
+   "unknown": "不知道"
+  },
+  "shichen": [
+   "子時 23:00–00:59",
+   "丑時 01:00–02:59",
+   "寅時 03:00–04:59",
+   "卯時 05:00–06:59",
+   "辰時 07:00–08:59",
+   "巳時 09:00–10:59",
+   "午時 11:00–12:59",
+   "未時 13:00–14:59",
+   "申時 15:00–16:59",
+   "酉時 17:00–18:59",
+   "戌時 19:00–20:59",
+   "亥時 21:00–22:59"
+  ],
+  "estimateHint": "以時辰代表時間或正午推估；查到確切時間後可補填。",
+  "genderHint": "影響大運順逆方向",
+  "genderRequired": "請選擇性別",
+  "confirm": "送出前確認：這是你自己的出生資料嗎？",
+  "calculate": "開始解讀",
+  "estimated": "時柱為推估，與出生時間有關的解讀可能不同。",
+  "completeTime": "補填確切出生時間",
+  "contents": "解讀目錄",
+  "topics": {
+   "personality": "性格",
+   "career": "事業",
+   "wealth": "財富",
+   "love": "感情",
+   "life": "大運：人生階段",
+   "years": "流年：未來五年",
+   "evidence": "命盤依據"
+  },
+  "bookPrice": "完整命書 · NT$99",
+  "bookValue": "25 章個人化解讀，可儲存 PDF。",
+  "bookAction": "查看命書",
+  "bookLogin": "登入後購買",
+  "questions": {
+   "career": "我適合什麼事業方向？",
+   "keyYears": "今年的重點是什麼？",
+   "relationships": "感情上應留意什麼？"
+  },
+  "terms": {
+   "tenGods": {
+    "label": "十神",
+    "description": "以日主與其他干支的五行關係描述不同角色。"
+   },
+   "hiddenStems": {
+    "label": "藏干",
+    "description": "地支內所包含的天干，補充表面五行資訊。"
+   },
+   "starCycle": {
+    "label": "星運",
+    "description": "用十二長生階段描述氣勢的相對變化。"
+   },
+   "nayin": {
+    "label": "納音",
+    "description": "六十甲子的傳統五行分類，並非單一吉凶判斷。"
+   },
+   "void": {
+    "label": "空亡",
+    "description": "依干支旬序得出的兩個地支，屬傳統輔助參考。"
+   },
+   "strength": {
+    "label": "旺衰",
+    "description": "依季節與命盤關係評估日主的相對強弱。"
+   }
+  },
+  "choosePeriod": "請選擇時辰"
+ },
+ "zh-CN": {
+  "startChart": "用八字看我的命盘",
+  "openChart": "看我的命盘",
+  "calendarHint": "请填写公历日期；若只记得农历生日，请先换算成公历。",
+  "precision": {
+   "exact": "知道时间",
+   "shichen": "只知道时辰",
+   "unknown": "不知道"
+  },
+  "shichen": [
+   "子时 23:00–00:59",
+   "丑时 01:00–02:59",
+   "寅时 03:00–04:59",
+   "卯时 05:00–06:59",
+   "辰时 07:00–08:59",
+   "巳时 09:00–10:59",
+   "午时 11:00–12:59",
+   "未时 13:00–14:59",
+   "申时 15:00–16:59",
+   "酉时 17:00–18:59",
+   "戌时 19:00–20:59",
+   "亥时 21:00–22:59"
+  ],
+  "estimateHint": "以时辰代表时间或正午推估；查到准确时间后可补填。",
+  "genderHint": "影响大运顺逆方向",
+  "genderRequired": "请选择性别",
+  "confirm": "提交前确认：这是你自己的出生资料吗？",
+  "calculate": "开始解读",
+  "estimated": "时柱为推估，与出生时间有关的解读可能不同。",
+  "completeTime": "补填准确出生时间",
+  "contents": "解读目录",
+  "topics": {
+   "personality": "性格",
+   "career": "事业",
+   "wealth": "财富",
+   "love": "感情",
+   "life": "大运：人生阶段",
+   "years": "流年：未来五年",
+   "evidence": "命盘依据"
+  },
+  "bookPrice": "完整命书 · NT$99",
+  "bookValue": "25 章个性化解读，可保存 PDF。",
+  "bookAction": "查看命书",
+  "bookLogin": "登录后购买",
+  "questions": {
+   "career": "我适合什么事业方向？",
+   "keyYears": "今年的重点是什么？",
+   "relationships": "感情上应留意什么？"
+  },
+  "terms": {
+   "tenGods": {
+    "label": "十神",
+    "description": "以日主与其他干支的五行关系描述不同角色。"
+   },
+   "hiddenStems": {
+    "label": "藏干",
+    "description": "地支内所包含的天干，补充表面五行信息。"
+   },
+   "starCycle": {
+    "label": "星运",
+    "description": "用十二长生阶段描述气势的相对变化。"
+   },
+   "nayin": {
+    "label": "纳音",
+    "description": "六十甲子的传统五行分类，并非单一吉凶判断。"
+   },
+   "void": {
+    "label": "空亡",
+    "description": "依干支旬序得出的两个地支，属传统辅助参考。"
+   },
+   "strength": {
+    "label": "旺衰",
+    "description": "依季节与命盘关系评估日主的相对强弱。"
+   }
+  },
+  "choosePeriod": "请选择时辰"
+ },
+ "en": {
+  "startChart": "Discover my BaZi chart",
+  "openChart": "View my chart",
+  "calendarHint": "Use the Gregorian calendar. Convert a lunar birthday to Gregorian first.",
+  "precision": {
+   "exact": "Exact time",
+   "shichen": "Two-hour period",
+   "unknown": "Unknown"
+  },
+  "shichen": [
+   "Rat · 23:00–00:59",
+   "Ox · 01:00–02:59",
+   "Tiger · 03:00–04:59",
+   "Rabbit · 05:00–06:59",
+   "Dragon · 07:00–08:59",
+   "Snake · 09:00–10:59",
+   "Horse · 11:00–12:59",
+   "Goat · 13:00–14:59",
+   "Monkey · 15:00–16:59",
+   "Rooster · 17:00–18:59",
+   "Dog · 19:00–20:59",
+   "Pig · 21:00–22:59"
+  ],
+  "estimateHint": "We use a representative time or noon. Update it when you know the exact time.",
+  "genderHint": "Determines the direction of luck cycles",
+  "genderRequired": "Choose your gender",
+  "confirm": "Before continuing: are these your own birth details?",
+  "calculate": "Start reading",
+  "estimated": "The hour pillar is estimated. Time-dependent interpretations may change.",
+  "completeTime": "Add exact birth time",
+  "contents": "Reading contents",
+  "topics": {
+   "personality": "Personality",
+   "career": "Career",
+   "wealth": "Wealth",
+   "love": "Relationships",
+   "life": "Da Yun · Life stages",
+   "years": "Liu Nian · Next five years",
+   "evidence": "Chart evidence"
+  },
+  "bookPrice": "Complete life book · NT$99",
+  "bookValue": "25 personalized chapters with a downloadable PDF.",
+  "bookAction": "View book",
+  "bookLogin": "Sign in to buy",
+  "questions": {
+   "career": "Which career direction fits me?",
+   "keyYears": "What should I focus on this year?",
+   "relationships": "What should I watch for in relationships?"
+  },
+  "terms": {
+   "tenGods": {
+    "label": "Ten Gods",
+    "description": "Roles derived from the elemental relationships of the day master and other stems and branches."
+   },
+   "hiddenStems": {
+    "label": "Hidden stems",
+    "description": "Heavenly stems contained within earthly branches, adding detail to the visible elements."
+   },
+   "starCycle": {
+    "label": "Life stages",
+    "description": "The twelve growth stages describe relative changes in elemental vitality."
+   },
+   "nayin": {
+    "label": "Na Yin",
+    "description": "Traditional elemental classification of the sixty stem-branch pairs, not a standalone prediction."
+   },
+   "void": {
+    "label": "Void",
+    "description": "Two earthly branches derived from a ten-day cycle, used as supplementary traditional context."
+   },
+   "strength": {
+    "label": "Strength",
+    "description": "The relative strength of the day master based on the season and chart relationships."
+   }
+  },
+  "choosePeriod": "Choose a two-hour period"
+ }
+};
+export function fortuneUxCopy(locale:string){return FORTUNE_UX_COPY[locale==="zh-CN"?"zh-CN":locale.startsWith("zh")?"zh-TW":"en"]}
+export function fortuneUxText(locale:string,key:string):string{
+ let value:unknown=fortuneUxCopy(locale);
+ for(const part of key.split(".")){if(!value||typeof value!=="object")return "";value=(value as Record<string,unknown>)[part]}
+ return typeof value==="string"?value:"";
+}
