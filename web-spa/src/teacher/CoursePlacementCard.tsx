@@ -1,5 +1,5 @@
 import {getAssessmentMemberId} from "../lib/accountSession";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
@@ -11,6 +11,27 @@ import {loadEnglishAssessment} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
 import {PersonalizedCoursePlanCard} from "./PersonalizedCoursePlanCard";
 import {useAssessmentAccount} from "./useAssessmentAccount";
+function PlanHeading({level,onOpen,disabled=false}:{level?:string;onOpen?:()=>void;disabled?:boolean}){
+ const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
+ return <header className="crew-section-heading">
+  <Link to="/learn" className="btn secondary small">{t("back")}</Link><h1>{t("planTitle")}</h1>
+  {onOpen&&<button type="button" className="btn secondary crew-learning-plan-level" aria-haspopup="dialog" aria-label={t("reportTitle")+" · "+(level??t("notAssessed"))} disabled={disabled} onClick={onOpen}>{level??t("notAssessed")}<span aria-hidden="true">›</span></button>}
+ </header>;
+}
+function AssessmentDialog({children,onClose}:{children:ReactNode;onClose:()=>void}){
+ const {t}=useTranslation("teacher");
+ const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{
+  const dialog=ref.current;if(!dialog)return;
+  const focused=document.activeElement instanceof HTMLElement?document.activeElement:null,overflow=document.body.style.overflow;
+  dialog.showModal();document.body.style.overflow="hidden";
+  return()=>{if(dialog.open)dialog.close();document.body.style.overflow=overflow;if(focused?.isConnected)focused.focus()};
+ },[]);
+ return <dialog ref={ref} className="crew-learning-plan-dialog" aria-label={t("englishAssessment.reportTitle")} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose()}}}>
+  <div className="crew-learning-plan-dialog-close"><button className="btn secondary small" type="button" autoFocus onClick={onClose} aria-label={t("picker.close")}>×</button></div>
+  {children}
+ </dialog>;
+}
 export function CoursePlacementCard(){
  const ready=useClientReady(),language=useTeacherStore(s=>s.targetLanguage);
  // A language change unmounts the entire in-progress test.
@@ -19,13 +40,13 @@ export function CoursePlacementCard(){
 function MemberPlacement({language}:{language:string}){
  const {loading,account,failed}=useAssessmentAccount();
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
- if(loading)return null;
+ if(loading)return <PlanHeading/>;
  if(account?.user)return <PlacementSession key={account.user.id+":"+language} language={language} memberId={account.user.id}/>;
- return <section className="section panel"><h2>{t("personalized")}</h2><p>{t(failed?"memberFailed":"placementSignIn")}</p><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")}</Link></section>;
+ return <><PlanHeading/><section className="section panel"><h2>{t("personalized")}</h2><p>{t(failed?"memberFailed":"placementSignIn")}</p><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")}</Link></section></>;
 }
 function PlacementSession({language,memberId}:{language:string;memberId:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
- const {t:commonT}=useTranslation("common");
+ const [reportOpen,setReportOpen]=useState(false);
  const [result,setResult]=useState(()=>loadCoursePlacement(language,personalMemoryEnabled()));
  const [assessment]=useState(()=>loadEnglishAssessment(personalMemoryEnabled()));
  const [active,setActive]=useState(false),[history,setHistory]=useState<PlacementAnswer[]>([]);
@@ -34,7 +55,7 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
  const q=active?nextPlacementItem(history,seed):null;
  const hasPlan=Boolean(assessment&&personalMemoryEnabled());
  useEffect(()=>()=>stopLearningSpeech(),[]);
- function start(){stopLearningSpeech();setHistory([]);setSeed(Math.floor(Math.random()*10000));setEpoch(getPersonalMemoryEpoch());setHeard(false);setPlaying(false);setAudioError(false);setActive(true)}
+ function start(){setReportOpen(false);stopLearningSpeech();setHistory([]);setSeed(Math.floor(Math.random()*10000));setEpoch(getPersonalMemoryEpoch());setHeard(false);setPlaying(false);setAudioError(false);setActive(true)}
  function respond(answer:number|null){
   if(!q||playing||answer!==null&&q.skill==="listening"&&!heard)return;
   stopLearningSpeech();
@@ -49,7 +70,7 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
   setPlaying(true);setAudioError(false);
   try{await speakLearningText(q.passage,"en");setHeard(true)}catch{setAudioError(true)}finally{setPlaying(false)}
  }
- return <section className="section panel crew-learning-plan-session" aria-label={t("personalized")} style={{display:"grid",gap:12}}>
+ return <><PlanHeading level={assessment?.level} onOpen={()=>setReportOpen(true)} disabled={active}/><section className="section panel crew-learning-plan-session" aria-label={t("personalized")} style={{display:"grid",gap:12}}>
   {q?<h2>{t("placementStart")}</h2>:!hasPlan&&<h2>{t("planStart")}</h2>}
   {q?<><p className="meta" role="status">{history.length+1} / {PLACEMENT_LENGTH} · {t(q.skill==="listening"?"listeningSkill":q.skill)}</p>
    {q.skill==="reading"&&<p lang="en">{q.passage}</p>}
@@ -68,24 +89,24 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
     </div>
    </div>}
    {result&&!saved&&<p className="meta" role="status">{t("placementUnsaved")}</p>}
-   {(assessment||result)&&<details className="crew-learning-plan-disclosure">
-    <summary>{t(assessment?"reportTitle":"initialProfile")}</summary>
+
+  </>}
+ </section>
+ {reportOpen&&<AssessmentDialog onClose={()=>setReportOpen(false)}>
     <div className="crew-learning-plan-details">
      {assessment&&<EnglishAssessmentSummary result={assessment}/>}
+     {!assessment&&<section className="crew-learning-plan-initial"><h2>{t("reportTitle")}</h2><strong>{t("notAssessed")}</strong>{!result&&<p>{t("placementIntro")}</p>}</section>}
      {result&&<section className="crew-learning-plan-initial">
       <h3>{t("initialProfile")}</h3>
       <div className="crew-learning-plan-profile" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{placementSummary(result).map(s=><div key={s.skill}><strong>{t(s.skill==="listening"?"listeningSkill":s.skill)}</strong><p className="meta">{s.attempted?s.correct+" / "+s.attempted+" "+t("correct"):t("notAssessed")}</p></div>)}</div>
       <p className="meta">{t("placementNote")}</p>
      </section>}
+     {result&&!saved&&<p className="meta" role="status">{t("placementUnsaved")}</p>}
     </div>
-   </details>}
-   {(assessment||result)&&<details className="crew-learning-plan-disclosure">
-    <summary>{commonT("nav.settings")}</summary>
     <div className="crew-learning-plan-details english-assessment-actions">
-     {hasPlan&&<Link className="btn secondary" to="/teacher/live?intent=assessment">{t("retake")}</Link>}
+     <Link className="btn secondary" to="/teacher/live?intent=assessment">{assessment?t("retake"):t("interview")}</Link>
      <button className="btn secondary" type="button" onClick={start}>{t(result?"placementAgain":"placementStart")}</button>
     </div>
-   </details>}
-  </>}
- </section>
+ </AssessmentDialog>}
+ </>;
 }
