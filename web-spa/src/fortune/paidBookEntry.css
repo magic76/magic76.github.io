@@ -7,3 +7,5 @@
 @media(max-width:600px){.fortune-paid-book-entry{grid-template-columns:minmax(0,1fr);gap:10px}.fortune-paid-book-entry>.btn{width:100%}}
 
 .fortune-paid-book-entry-copy{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}.fortune-paid-book-cover{display:grid;justify-items:center;align-content:center;gap:5px;aspect-ratio:3/4;background:#234a3e;color:#f4ddb1;border-left:4px solid #c7a96d;border-radius:5px 9px 9px 5px}.fortune-paid-book-cover.tarot{background:#56415f}.fortune-paid-book-cover.vedic{background:#29415c}.fortune-paid-book-cover small{font-size:9px}.fortune-paid-book-cover strong{font-size:24px;line-height:1}
+
+.fortune-paid-book-light{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--border,#ded7e7);border-radius:14px;padding:14px;background:var(--surface,#fff)}.fortune-paid-book-light strong{font-size:16px}.fortune-paid-book-light p{font-size:14px;line-height:1.5;margin:4px 0 0}.fortune-paid-book-light button{min-height:44px;flex-shrink:0}@media(max-width:480px){.fortune-paid-book-light{align-items:stretch;flex-direction:column}}

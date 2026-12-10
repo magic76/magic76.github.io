@@ -122,6 +122,7 @@ export function FortuneReadingPage(){
  const locale=i18n.resolvedLanguage||i18n.language;
  const labels=fortuneCopy(locale);
  const teacherAction=<button type="button" className="fortune-teacher-primary-action" onClick={()=>ask()}>{teacherReady?labels.voice:t("reading.askTeacherSetup")} <Arrow/></button>;
+ const teacherChips=<div className="fortune-question-chips">{["career","keyYears","relationships"].map(topic=><button key={topic} type="button" className="text-button" onClick={()=>ask(topic)}>{t("journey.questions."+topic)}</button>)}</div>;
  const teacherSetup=reading&&showAiSetup&&!geminiKey()?<div className="fortune-ai-entry-setup" id="fortune-ai-setup"><p>{t("reading.needKey")}</p><GeminiSetupNotice returnTo={"/fortune/reading?history="+encodeURIComponent(reading.id)}/></div>:null;
  const cardView=reading?buildFortuneCardModel(reading.mode,reading.result,locale,oneLine):null;
  // Return to the originating daily card only for the explicit daily setup journey.
@@ -134,6 +135,12 @@ export function FortuneReadingPage(){
   target?.focus({preventScroll:true});
   target?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
  }
+ function editReading(exact=false){
+  setShowAiSetup(null);setShareOpen(false);setCurrentFortuneReading(null);setReading(null);
+  if(exact)choosePrecision("exact");
+  setParams({mode},{replace:true});setShowInput(true);
+  window.scrollTo({top:0,behavior:"auto"});
+ }
  const identityEntry=reading&&cardView?<div className={"fortune-collectible-hero "+reading.mode}>
   <div className="fortune-collectible-art">
    {cardView.artSrc?<img src={cardView.artSrc} alt="" loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true}}/>:null}
@@ -142,6 +149,8 @@ export function FortuneReadingPage(){
   <div className="fortune-collectible-copy">
    <span className="fortune-identity-kicker">{labels.myCharacter}</span>
    <h3>{cardView.title}</h3>
+   {reading.mode==="bazi"&&<p className="fortune-identity-core">{cardView.tagline}</p>}
+   {reading.mode==="bazi"&&<button className="fortune-reading-edit" type="button" onClick={()=>editReading()}>{t("reading.edit")}</button>}
    <div className="fortune-identity-chips">{cardView.chips.map(chip=><span key={chip}>{chip}</span>)}</div>
   </div>
   <button className="fortune-reading-secondary-action fortune-hero-share" type="button" aria-label={labels.share} onClick={()=>setShareOpen(true)}>{labels.shareShort}</button>
@@ -151,16 +160,16 @@ export function FortuneReadingPage(){
  {showInput?<section className="fortune-input-page section"><div className="panel fortune-profile-form"><div className="section-head"><h2>{t("reading.yourProfile")}</h2><small>{t("reading.once")}</small></div>{fromDaily&&<p className="fortune-daily-setup-hint">{t("reading.dailySetupHint")}</p>}{mode!=="bazi"&&<><label className="label">{t("reading.mode")}</label><select className="field" value={mode} onChange={e=>setMode(e.target.value as FortuneMode)}><option value="bazi">{t("home.bazi")}</option><option value="tarot">{t("home.tarot")}</option><option value="vedic">{t("home.vedic")}</option></select></>}<label className="label">{t("reading.birthday")}</label><input className="field" type="date" value={p.birthDate} onChange={field("birthDate")}/>{mode==="bazi"&&<p className="fortune-form-note">{t("journey.calendarHint")}</p>}{mode==="bazi"?<fieldset className="fortune-time-precision"><legend className="label">{t("reading.birthTime")}</legend><div className="fortune-precision-options">{(["exact","shichen","unknown"] as const).map(precision=><label key={precision}><input type="radio" name="fortune-time-precision" checked={(p.timePrecision||"exact")===precision} onChange={()=>choosePrecision(precision)}/><span>{t("journey.precision."+precision)}</span></label>)}</div>{(p.timePrecision||"exact")==="exact"?<input aria-label={t("reading.birthTime")} className="field" type="time" value={p.birthTime} onChange={field("birthTime")}/>:p.timePrecision==="shichen"?<select className="field" aria-label={t("journey.precision.shichen")} value={p.birthTime} onChange={field("birthTime")}>{SHICHEN_HOURS.map((hour,index)=><option key={hour} value={hour}>{t("journey.shichen."+index)}</option>)}</select>:null}{p.timePrecision&&p.timePrecision!=="exact"&&<p className="fortune-form-note">{t("journey.estimateHint")}</p>}</fieldset>:mode==="vedic"&&<><label className="label">{t("reading.birthTime")}</label><input className="field" type="time" value={p.birthTime} onChange={field("birthTime")}/></>}{mode==="bazi"&&<><label className="label" htmlFor="fortune-gender">{t("reading.gender")} · {t("journey.genderHint")}</label><select id="fortune-gender" className="field" value={p.gender} onChange={field("gender")} required><option value="" disabled>{t("journey.genderRequired")}</option><option value="1">{t("reading.male")}</option><option value="0">{t("reading.female")}</option></select></>}{mode==="vedic"&&<><FortuneProfileTools mode={mode} profile={p} onChange={setP}/><details className="fortune-advanced-place"><summary>{t("reading.advancedBirth")}</summary><div className="two"><label><span className="label">Latitude</span><input className="field" value={p.latitude} onChange={field("latitude")}/></label><label><span className="label">Longitude</span><input className="field" value={p.longitude} onChange={field("longitude")}/></label></div><label className="label">{t("reading.timeZone")}</label><input className="field" value={p.timeZoneId} onChange={field("timeZoneId")} placeholder="Asia/Taipei"/><label className="label">{t("reading.offset")}</label><input className="field" value={p.utcOffset} onChange={field("utcOffset")}/></details></>}{mode!=="vedic"&&<FortuneProfileTools mode={mode} profile={p} onChange={setP}/>}{formError&&<div className="spa-error" role="alert">{formError}</div>}{mode==="bazi"&&<p className="fortune-form-note fortune-profile-confirm">{t("journey.confirm")}</p>}<div className="actions fortune-calc-actions"><button className="btn" disabled={busy||!ready} onClick={()=>void run()}>{busy?t("reading.calculating"):mode==="bazi"?t("journey.calculate"):t("reading.calculate")}</button></div></div></section>:
  <section className="fortune-result-page section" data-new-reveal={reading?.id===revealId?"true":"false"}>
  <section id="fortune-deep-exploration" className="fortune-deep-exploration" tabIndex={-1}>
-  {reading!.mode==="bazi"&&<FortuneBaZiFreeSummary result={reading!.result} identityEntry={identityEntry} identityDetails={<FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/>}/>}
+  {reading!.mode==="bazi"&&<FortuneBaZiFreeSummary result={reading!.result} identityEntry={identityEntry} identityDetails={<FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/>} estimatedNotice={reading!.profile.timePrecision&&reading!.profile.timePrecision!=="exact"?<div className="fortune-estimated-notice"><p>{t("journey.estimated")}</p><button type="button" className="fortune-reading-edit" onClick={()=>editReading(true)}>{t("journey.completeTime")}</button></div>:null}/>}
   {reading!.mode!=="bazi"&&<FortuneReadingOverview mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} identityEntry={identityEntry} identityDetails={<FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/>}/>}
   {reading!.mode!=="bazi"&&<FortuneSummaryCard mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())} ai="" loading={false} onHeadline={setOneLine} showHighlights={false}/>}
   {reading!.mode!=="bazi"&&<details className="fortune-reading-extra"><summary>{t("reading.topic.keyYears")}</summary><div className="fortune-reading-extra-body"><FortuneYearHighlights mode={reading!.mode} result={reading!.result} phase={computeCurrentPhase(reading!.mode,reading!.result,reading!.profile.birthDate,new Date())}/></div></details>}
-  <section className="fortune-reading-services" aria-label={labels.services}>
+  <section className="fortune-reading-services" id="fortune-reading-services" tabIndex={-1} aria-label={labels.services}>
    <PaidBookEntry mode={reading!.mode} result={reading!.result} key={reading!.id}/>
-   {reading!.mode==="bazi"?<AdminBaZiVoiceEntry>{teacherAction}{showAiSetup==="voice"&&teacherSetup}</AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">{teacherAction}{showAiSetup==="voice"&&teacherSetup}</div>}
+   {reading!.mode==="bazi"?<AdminBaZiVoiceEntry>{teacherAction}{teacherChips}{showAiSetup==="voice"&&teacherSetup}</AdminBaZiVoiceEntry>:<div className="fortune-conversation-actions">{teacherAction}{showAiSetup==="voice"&&teacherSetup}</div>}
   </section>
   <footer className="fortune-reading-end">
-   <button className="fortune-reading-edit" type="button" onClick={()=>{setShowAiSetup(null);setShareOpen(false);setCurrentFortuneReading(null);setReading(null);setParams({mode},{replace:true});setShowInput(true)}}>{t("reading.edit")}</button>
+   <button className="fortune-reading-edit" type="button" onClick={()=>editReading()}>{t("reading.edit")}</button>
   </footer>
  </section></section>}
  {reading&&!showInput&&<FortuneShareDialog reading={reading} oneLine={oneLine} open={shareOpen} onClose={()=>setShareOpen(false)}/>}

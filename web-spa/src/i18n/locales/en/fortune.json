@@ -217,6 +217,53 @@
     "genderHint": "Determines the direction of luck cycles",
     "genderRequired": "Choose your gender",
     "confirm": "Before continuing: are these your own birth details?",
-    "calculate": "Start reading"
+    "calculate": "Start reading",
+    "estimated": "The hour pillar is estimated. Time-dependent interpretations may change.",
+    "completeTime": "Add exact birth time",
+    "contents": "Reading contents",
+    "topics": {
+      "personality": "Personality",
+      "career": "Career",
+      "wealth": "Wealth",
+      "love": "Relationships",
+      "life": "Da Yun · Life stages",
+      "years": "Liu Nian · Next five years",
+      "evidence": "Chart evidence"
+    },
+    "bookPrice": "Complete life book · NT$99",
+    "bookValue": "25 personalized chapters with a downloadable PDF.",
+    "bookAction": "View book",
+    "bookLogin": "Sign in to buy",
+    "questions": {
+      "career": "Which career direction fits me?",
+      "keyYears": "What should I focus on this year?",
+      "relationships": "What should I watch for in relationships?"
+    },
+    "terms": {
+      "tenGods": {
+        "label": "Ten Gods",
+        "description": "Roles derived from the elemental relationships of the day master and other stems and branches."
+      },
+      "hiddenStems": {
+        "label": "Hidden stems",
+        "description": "Heavenly stems contained within earthly branches, adding detail to the visible elements."
+      },
+      "starCycle": {
+        "label": "Life stages",
+        "description": "The twelve growth stages describe relative changes in elemental vitality."
+      },
+      "nayin": {
+        "label": "Na Yin",
+        "description": "Traditional elemental classification of the sixty stem-branch pairs, not a standalone prediction."
+      },
+      "void": {
+        "label": "Void",
+        "description": "Two earthly branches derived from a ten-day cycle, used as supplementary traditional context."
+      },
+      "strength": {
+        "label": "Strength",
+        "description": "The relative strength of the day master based on the season and chart relationships."
+      }
+    }
   }
 }

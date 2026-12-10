@@ -217,6 +217,53 @@
     "genderHint": "影響大運順逆方向",
     "genderRequired": "請選擇性別",
     "confirm": "送出前確認：這是你自己的出生資料嗎？",
-    "calculate": "開始解讀"
+    "calculate": "開始解讀",
+    "estimated": "時柱為推估，與出生時間有關的解讀可能不同。",
+    "completeTime": "補填確切出生時間",
+    "contents": "解讀目錄",
+    "topics": {
+      "personality": "性格",
+      "career": "事業",
+      "wealth": "財富",
+      "love": "感情",
+      "life": "大運：人生階段",
+      "years": "流年：未來五年",
+      "evidence": "命盤依據"
+    },
+    "bookPrice": "完整命書 · NT$99",
+    "bookValue": "25 章個人化解讀，可儲存 PDF。",
+    "bookAction": "查看命書",
+    "bookLogin": "登入後購買",
+    "questions": {
+      "career": "我適合什麼事業方向？",
+      "keyYears": "今年的重點是什麼？",
+      "relationships": "感情上應留意什麼？"
+    },
+    "terms": {
+      "tenGods": {
+        "label": "十神",
+        "description": "以日主與其他干支的五行關係描述不同角色。"
+      },
+      "hiddenStems": {
+        "label": "藏干",
+        "description": "地支內所包含的天干，補充表面五行資訊。"
+      },
+      "starCycle": {
+        "label": "星運",
+        "description": "用十二長生階段描述氣勢的相對變化。"
+      },
+      "nayin": {
+        "label": "納音",
+        "description": "六十甲子的傳統五行分類，並非單一吉凶判斷。"
+      },
+      "void": {
+        "label": "空亡",
+        "description": "依干支旬序得出的兩個地支，屬傳統輔助參考。"
+      },
+      "strength": {
+        "label": "旺衰",
+        "description": "依季節與命盤關係評估日主的相對強弱。"
+      }
+    }
   }
 }

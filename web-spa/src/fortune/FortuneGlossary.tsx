@@ -30,9 +30,11 @@ function termsFor(mode:FortuneMode,r:any):Entry[]{
  }
  return entries;
 }
-export function FortuneGlossary({mode,result}:{mode:FortuneMode;result:any}){
+export function FortuneGlossary({mode,result,baziBasics=false}:{mode:FortuneMode;result:any;baziBasics?:boolean}){
+ const basics=useTranslation("fortune");
  const loaded=useRouteNamespace("fortuneReport");
  const{t,i18n}=useTranslation("fortuneReport");
+ if(baziBasics&&mode==="bazi")return <div className="fortune-glossary fortune-bazi-glossary">{["tenGods","hiddenStems","starCycle","nayin","void","strength"].map(term=><details key={term}><summary>{basics.t("journey.terms."+term+".label")}</summary><p>{basics.t("journey.terms."+term+".description")}</p></details>)}</div>;
  if(!loaded)return null;
  const items=termsFor(mode,result);
  if(!items.length)return null;
