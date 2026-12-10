@@ -188,10 +188,10 @@ function guestLearningFeedbackRequested(input,env){
 // Fixed local-only display declarations; parity with the web declarations is tested.
 const GUEST_RENDER_REPLY={
  name:"render_reply",
- description:"Display your own structured answer before or during speech. Call proactively for explanations, comparisons, examples, procedures, formulas and dialogue. Combine any blocks; no interactive controls. Ordinary chat needs no call. Continue speaking the same content.",
+ description:"Display your own structured answer before or during speech. Call proactively for explanations, comparisons, examples, procedures, formulas and dialogue. Combine any blocks; quiz or fill_blank only for explicit practice, at most one exercise per reply. Ordinary chat needs no call. Continue speaking the same content.",
  parameters:{type:"OBJECT",properties:{blocks:{type:"ARRAY",items:{type:"OBJECT",properties:{
-  kind:{type:"STRING",enum:["paragraph","heading","list","table","quote","steps","dialogue","formula"]},
-  parts:{type:"ARRAY",items:{type:"STRING"},description:"Text for one paragraph/heading/quote/formula, one string per list/step item, or row-major cells for table/dialogue."},
+  kind:{type:"STRING",enum:["paragraph","heading","list","table","quote","steps","dialogue","formula","sentence_parts","pronunciation","word_tree","correction","timeline","quiz","fill_blank"]},
+  parts:{type:"ARRAY",items:{type:"STRING"},description:"One string for paragraph/heading/quote/formula; list/steps items; row-major cells for table/dialogue; alternating chunk/role, syllable/note, morpheme/meaning, wrong/right, or time/event for sentence_parts/pronunciation/word_tree/correction/timeline; quiz: question then 2–4 options; fill_blank: one prompt with ___."},
   columns:{type:"INTEGER",description:"For table only, 2 or 3 columns."}
  },required:["kind","parts"]}}},required:["blocks"]}
 };

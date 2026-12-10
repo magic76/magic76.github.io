@@ -114,7 +114,7 @@ export async function createProductOrder({db,config,userId,id,product,bookFacts,
  }catch{return {status:"unavailable"}}
 }
 
-// Only a verified signed provider notice can transition an existing pending order.
+// A verified signed provider notice can also settle an unpaid canceled checkout.
 export async function settleProductReceipt({db,config,fields,expectedProductId,expectedProductIds,timestamp=now(),env}){
  if(!db||!config?.ready||config.environment!=="production"||!Number.isSafeInteger(timestamp)||timestamp<=0)return {status:"unavailable"};
  const receipt=await readPaymentReceipt(fields,config);
@@ -130,21 +130,26 @@ export async function settleProductReceipt({db,config,fields,expectedProductId,e
   // An explicit voice SKU allowlist is required. Existing book callbacks cannot settle it.
   const voicePack=voiceAcceptance?VOICE_ACCEPTANCE_PACK:publicVoicePack(row.product_id);
   if(voicePack&&(!matchesVoicePack({kind:row.product_kind,amountTwd:row.amount_twd,creditSeconds:row.credit_seconds},voicePack)||!(expectedProductId===voicePack.id||expectedProductIds?.includes(voicePack.id))))return {status:"invalid"};
-  if(isPaidBookSku(row.product_id)||voicePack){
+  const settleCanceled=Boolean(isPaidBookSku(row.product_id)||voicePack);
+  if(settleCanceled){
    const marker=await sha("checkout:"+config.merchant+":"+id);
    const bound=await db.prepare("SELECT 1 AS ok FROM koolo_billing_events WHERE order_id=? AND provider='newebpay' AND provider_event_hash=? AND event_type='checkout_created'").bind(id,marker).first();
    if(!bound)return {status:"invalid"};
   }
   const tradeHash=await sha("trade:"+config.merchant+":"+receipt.tradeNo);
   const eventHash=await sha("paid:"+config.merchant+":"+receipt.tradeNo);
-  if(row.status!=="pending"&&!(row.paid_at&&row.provider_payment_id_hash===tradeHash&&["paid","refunded","chargeback"].includes(row.status)))return {status:"conflict"};
+  const unpaidCanceled=settleCanceled&&row.status==="canceled"&&row.paid_at===null&&row.provider_payment_id_hash===null;
+  if(row.status!=="pending"&&!unpaidCanceled&&!(row.paid_at&&row.provider_payment_id_hash===tradeHash&&["paid","refunded","chargeback"].includes(row.status)))return {status:"conflict"};
   const grantId=crypto.randomUUID();
   const grantStatements=voicePack?[
    db.prepare("INSERT INTO koolo_voice_credit_ledger(id,user_id,event_type,delta_available_seconds,delta_reserved_seconds,source_type,source_id,created_at) SELECT ?,user_id,'topup',credit_seconds,0,'billing_order',id,? FROM koolo_billing_orders WHERE id=? AND status='paid' AND provider='newebpay' AND provider_payment_id_hash=? AND product_kind='voice_pack' AND product_id=? AND amount_twd=? AND credit_seconds=? AND NOT EXISTS (SELECT 1 FROM koolo_voice_credit_ledger WHERE source_type='billing_order' AND source_id=? AND event_type='topup')").bind(grantId,timestamp,id,tradeHash,voicePack.id,voicePack.amountTwd,voicePack.creditSeconds,id),
    db.prepare("INSERT INTO koolo_voice_wallets(user_id,available_seconds,reserved_seconds,version,updated_at) SELECT user_id,delta_available_seconds,0,1,? FROM koolo_voice_credit_ledger WHERE id=? ON CONFLICT(user_id) DO UPDATE SET available_seconds=available_seconds+excluded.available_seconds,version=version+1,updated_at=excluded.updated_at").bind(timestamp,grantId)
   ]:[];
-  const result=await db.batch([
-   db.prepare("UPDATE koolo_billing_orders SET status='paid',paid_at=?,updated_at=?,provider_payment_id_hash=? WHERE id=? AND provider='newebpay' AND currency='TWD' AND amount_twd=? AND status='pending' AND paid_at IS NULL AND provider_payment_id_hash IS NULL").bind(timestamp,timestamp,tradeHash,id,receipt.amount),
+  // Cancel newer unpaid retries only if the original is still canceled and eligible
+  // at transaction time. A duplicate must never cancel a later independent checkout.
+  const [, ...result]=await db.batch([
+   db.prepare("UPDATE koolo_billing_orders SET status='canceled',updated_at=? WHERE provider='newebpay' AND status='pending' AND paid_at IS NULL AND provider_payment_id_hash IS NULL AND EXISTS (SELECT 1 FROM koolo_billing_orders original WHERE original.id=? AND original.provider='newebpay' AND original.currency='TWD' AND original.amount_twd=? AND original.status='canceled' AND original.paid_at IS NULL AND original.provider_payment_id_hash IS NULL AND ?=1 AND original.user_id=koolo_billing_orders.user_id AND original.product_kind=koolo_billing_orders.product_kind AND original.product_id=koolo_billing_orders.product_id AND original.created_at<koolo_billing_orders.created_at)").bind(timestamp,id,receipt.amount,Number(settleCanceled)),
+   db.prepare("UPDATE koolo_billing_orders SET status='paid',paid_at=?,updated_at=?,provider_payment_id_hash=? WHERE id=? AND provider='newebpay' AND currency='TWD' AND amount_twd=? AND (status='pending' OR (status='canceled' AND ?=1)) AND paid_at IS NULL AND provider_payment_id_hash IS NULL").bind(timestamp,timestamp,tradeHash,id,receipt.amount,Number(settleCanceled)),
    db.prepare("INSERT INTO koolo_billing_events(id,order_id,provider,provider_event_hash,event_type,created_at) SELECT ?,id,'newebpay',?,'paid',? FROM koolo_billing_orders WHERE id=? AND status='paid' AND provider='newebpay' AND provider_payment_id_hash=? AND NOT EXISTS (SELECT 1 FROM koolo_billing_events WHERE order_id=? AND provider='newebpay' AND provider_event_hash=? AND event_type='paid')").bind(crypto.randomUUID(),eventHash,timestamp,id,tradeHash,id,eventHash),
    ...grantStatements,
    db.prepare("SELECT o.status,o.paid_at,o.provider_payment_id_hash,e.id AS event_id FROM koolo_billing_orders o LEFT JOIN koolo_billing_events e ON e.order_id=o.id AND e.provider='newebpay' AND e.provider_event_hash=? AND e.event_type='paid' WHERE o.id=?").bind(eventHash,id)

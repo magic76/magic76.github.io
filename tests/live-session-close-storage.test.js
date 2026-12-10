@@ -42,6 +42,7 @@ function mountCall({failWrites=false,withTurn=true}={}){
   useRef:initial=>({current:initial}),
   useState:initial=>[typeof initial==="function"?initial():initial,value=>{if(typeof value==="string")startStatus=value}],
   useMemo:factory=>factory(),
+  useSyncExternalStore:(_subscribe,getSnapshot)=>getSnapshot(),
   useCallback:callback=>callback,
   useEffect:effect=>{const cleanup=effect();if(typeof cleanup==="function")cleanups.push(cleanup)}
  };
@@ -50,6 +51,7 @@ function mountCall({failWrites=false,withTurn=true}={}){
   .replace(/\bexport\s+(?=(?:type|function|const)\b)/g,"");
  const scope={
   ...hooks,window,localStorage:storage,
+  fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{},
   setTimeout:()=>1,clearTimeout:()=>{},clearInterval:()=>{},
   performance:{now:()=>1000},
   ensureLive:async()=>{},geminiKey:()=>"test-only",Error,

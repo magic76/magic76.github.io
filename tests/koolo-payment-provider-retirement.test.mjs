@@ -24,3 +24,15 @@ test("NewebPay is the default and provider-less legacy POSTs cannot be converted
  const legacy=readFileSync(new URL("../functions/api/fortune/ecpay/live-test-notify.js",import.meta.url),"utf8");
  assert.match(legacy,/liveTestNotify/,"existing real receipts remain verifiable");
 });
+
+test("retired sandbox module exposes only the shared CheckMacValue helper",async()=>{
+ const stage=await import("../server/koolo-ecpay-stage.mjs");
+ assert.deepEqual(Object.keys(stage),["ecpayCheckMac"]);
+ const source=readFileSync(new URL("../server/koolo-ecpay-stage.mjs",import.meta.url),"utf8");
+ assert.doesNotMatch(source,/\b(?:stageConfig|stageOrder|stageOrders|stageOrderStatus|stageNotify|stageOrderAction|stageQuery|compactFacts|buildTestReport)\b/);
+ const fields={TradeDesc:"促銷方案",PaymentType:"aio",MerchantTradeDate:"2023/03/12 15:30:23",
+  MerchantTradeNo:"ecpay20230312153023",MerchantID:"3002607",
+  ReturnURL:"https://www.ecpay.com.tw/receive.php",ItemName:"Apple iphone 15",
+  TotalAmount:"30000",ChoosePayment:"ALL",EncryptType:"1"};
+ assert.equal(await stage.ecpayCheckMac(fields),"6C51C9E6888DE861FD62FB1DD17029FC742634498FD813DC43D4243B5685B840");
+});

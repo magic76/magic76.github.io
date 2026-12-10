@@ -1,9 +1,9 @@
+import {readSessionToken,isSessionTokenFormat,findValidSession} from "./koolo-session.mjs";
 import {fortuneBackgroundStart,LAB_BOOK28_PROGRESS_VERSIONS} from "./koolo-fortune-background-config.mjs";
 import {reportLabHtml} from "./koolo-fortune-lab-html.mjs";
 import {normalizeLabFacts,validateLabChapters,generateLabChapters,generateLabPart,PARTS,BOOK28_PARTS,BOOK28_VERSION,BOOK28_MODEL,BOOK28_BATCH_SIZE,BOOK28_TIMEOUT_MS,BOOK28_LEASE_MS,normalizeBook28Facts,validateBook28Chapters,book28PagePrompt,normalizePaidModeBookFacts,paidModeParts,validatePaidModeChapters,labPartPrompt} from "./koolo-fortune-lab-core.mjs";
 /** Private acceptance lab. No real checkout or grants. Admin permission is delegated to the existing /usage verifyAccess guard on every request. */
 const ORIGINS=new Set(["https://koolo.app","https://www.3sssi.com"]);
-const SESSION="__Host-crew_session";
 const UUID=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store",
  "X-Koolo-Fortune-Lab-API":"v1",
@@ -12,7 +12,6 @@ const HEADERS={"Content-Type":"application/json; charset=utf-8","Cache-Control":
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:HEADERS});
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(n=>n.toString(16).padStart(2,"0")).join("");
 const nowSec=()=>Math.floor(Date.now()/1000);
-const taipeiStart=n=>Math.floor((n+28800)/86400)*86400-28800;
 // The owner explicitly authorized paid-key use only for the administrator book28 lab.
 const labKey=(env,book28)=>book28?env?.KOOLO_PAID_GEMINI_KEY:env?.KOOLO_FORTUNE_LAB_GEMINI_KEY;
 const validLabKey=key=>typeof key==="string"&&key.trim().length>=15;
@@ -23,13 +22,11 @@ async function owner({request,env,verifyAdmin},method){
  if(!ORIGINS.has(origin))return {error:reply({error:"NOT_FOUND"},404)};
  if(request.method!==method)return {error:reply({error:"METHOD_NOT_ALLOWED"},405)};
  if(!env?.CREW_AUTH_DB)return {error:reply({error:"UNAVAILABLE"},503)};
- const token=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim())
-  .find(x=>x.startsWith(SESSION+"="))?.slice(SESSION.length+1)||"";
- if(!/^[A-Za-z0-9_-]{43}$/.test(token))return {error:reply({error:"LOGIN_REQUIRED"},401)};
+ const token=readSessionToken(request);
+ if(!isSessionTokenFormat(token))return {error:reply({error:"LOGIN_REQUIRED"},401)};
  try{
-  const r=await env.CREW_AUTH_DB.prepare("SELECT user_id FROM crew_auth_sessions WHERE token_hash=? AND expires_at>?")
-   .bind(await hash(token),nowSec()).first();
-  if(!r||typeof r.user_id!=="string")return {error:reply({error:"LOGIN_REQUIRED"},401)};
+  const r=await findValidSession(env.CREW_AUTH_DB,token);
+  if(!r)return {error:reply({error:"LOGIN_REQUIRED"},401)};
   // Requires a real Koolo account for per-user report ownership AND the
   // *same* server-side authorization that protects /usage and its report API.
   // Never trust the SPA admin card, a client-supplied flag, or a second allowlist.
@@ -37,7 +34,7 @@ async function owner({request,env,verifyAdmin},method){
   let admin=false;
   try{admin=await verifyAdmin(request,env)===true}catch{/* fail closed */}
   if(!admin)return {error:reply({error:"NOT_FOUND"},404)};
-  return {db:env.CREW_AUTH_DB,userId:r.user_id};
+  return {db:env.CREW_AUTH_DB,userId:r.userId};
  }catch{return {error:reply({error:"UNAVAILABLE"},503)}}
 }
 const PROGRESS_VERSION="bazi-private-lab-progress-v1";
@@ -187,8 +184,7 @@ export async function labPost(ctx){
  const now=nowSec();
  let id=crypto.randomUUID();
  try{
-  // A completed failed attempt should not permanently consume the daily 3-slot
-  // acceptance quota. Mark abandoned synchronous attempts stale after 15 min.
+  // Mark abandoned synchronous attempts stale after 15 min.
   const background=fortuneBackgroundStart(ctx.env);
   // A queued background book may legitimately wait longer than 15 minutes.
   const preserve=background?" AND NOT (updated_at>=? AND CASE WHEN json_valid(content_json) THEN COALESCE(json_extract(content_json,'$.version'),'') ELSE '' END IN (?,?,?))":"";
@@ -196,14 +192,13 @@ export async function labPost(ctx){
    .bind(now,a.userId,now-900,now-900,...(background?[background,...LAB_BOOK28_PROGRESS_VERSIONS]:[])).run();
   const insertion=await a.db.prepare(
    "INSERT INTO koolo_fortune_lab_reports(id,user_id,request_id,status,model,content_json,created_at,updated_at) "+
-   "SELECT ?,?,?,'generating',?,?,?,? WHERE "+
-   "(SELECT COUNT(1) FROM koolo_fortune_lab_reports WHERE user_id=? AND created_at>=? AND status IN ('generating','ready'))<3 "+
+   "VALUES (?,?,?,'generating',?,?,?,?) "+
    "ON CONFLICT(user_id,request_id) DO NOTHING"
-  ).bind(id,a.userId,payload.requestId,model,progressSeed,now,now,a.userId,taipeiStart(now)).run();
+  ).bind(id,a.userId,payload.requestId,model,progressSeed,now,now).run();
   if(Number(insertion.meta?.changes)!==1){
    const query="SELECT id,user_id,status,created_at,model,prompt_tokens,output_tokens,content_json FROM koolo_fortune_lab_reports WHERE user_id=? AND request_id=? LIMIT 1";
    const earlier=await a.db.prepare(query).bind(a.userId,payload.requestId).first();
-   if(!earlier)return reply({error:"DAILY_LIMIT",limit:3},429);
+   if(!earlier)return reply({error:"UNAVAILABLE"},503);
    const existing=existingReportResponse(earlier);
    if(existing){
     if(book28&&background&&earlier.status==="generating")return advanceLabReport(a,ctx,String(earlier.id),true);
@@ -218,18 +213,17 @@ export async function labPost(ctx){
    }
    // A failed attempt may be explicitly retried with the SAME request ID.
    // Conditional update is atomic: concurrent requests cannot run two Gemini
-   // generations. The active/ready count retains the existing daily limit.
+   // generations.
    const claimed=await a.db.prepare(
     "UPDATE koolo_fortune_lab_reports SET status='generating',model=?,created_at=?,updated_at=?,content_json=CASE WHEN ?=1 THEN COALESCE(content_json,?) ELSE NULL END,prompt_tokens=0,output_tokens=0 "+
-    "WHERE user_id=? AND request_id=? AND status='failed' AND "+
-    "(SELECT COUNT(1) FROM koolo_fortune_lab_reports WHERE user_id=? AND created_at>=? AND status IN ('generating','ready'))<3"
-   ).bind(model,now,now,incremental?1:0,progressSeed,a.userId,payload.requestId,a.userId,taipeiStart(now)).run();
+    "WHERE user_id=? AND request_id=? AND status='failed'"
+   ).bind(model,now,now,incremental?1:0,progressSeed,a.userId,payload.requestId).run();
    if(Number(claimed.meta?.changes)!==1){
     // Another caller may have claimed the failed row while this caller waited.
     const latest=await a.db.prepare(query).bind(a.userId,payload.requestId).first();
     const resolved=latest&&existingReportResponse(latest);
     if(resolved)return resolved;
-    return reply({error:"DAILY_LIMIT",limit:3},429);
+    return reply({error:"UNAVAILABLE"},503);
    }
    id=String(earlier.id);
   }
@@ -287,14 +281,13 @@ export async function advanceLabReport(a,ctx,id,queueOnly=false,backgroundRunId)
   try{claim=await a.db.prepare(
    "UPDATE koolo_fortune_lab_reports SET status='generating',created_at=?,updated_at=? "+
    (requeue?",content_json=json_remove(content_json,'$.backgroundRun') ":"")+
-   "WHERE id=? AND user_id=? AND status='failed' AND "+
-   "(SELECT COUNT(1) FROM koolo_fortune_lab_reports WHERE user_id=? AND created_at>=? AND status IN ('generating','ready'))<3"+
+   "WHERE id=? AND user_id=? AND status='failed'"+
    ((requeue||backgroundRunId)?" AND content_json=?":"")
-  ).bind(now,now,id,a.userId,a.userId,taipeiStart(now),...((requeue||backgroundRunId)?[row.content_json]:[])).run()}
+  ).bind(now,now,id,a.userId,...((requeue||backgroundRunId)?[row.content_json]:[])).run()}
   catch{return reply({error:"UNAVAILABLE"},503)}
   if(Number(claim.meta?.changes)!==1){
    const latest=await load();
-   return latest&&existingReportResponse(latest)||reply({error:"DAILY_LIMIT",limit:3},429);
+   return latest&&existingReportResponse(latest)||reply({error:"UNAVAILABLE"},503);
   }
   row.status="generating";row.created_at=now;row.updated_at=now;
   if(requeue){row=await load();if(!row)return reply({error:"UNAVAILABLE"},503);progress=parseProgress(row);if(!progress)return reply({error:"REPORT_INVALID"},409);}

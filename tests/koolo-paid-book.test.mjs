@@ -131,3 +131,74 @@ test("expired lease resumes the same uncompleted page",async()=>{
   assert.deepEqual(calls,BOOK28_PARTS.slice(0,3));
  }finally{f.sql.close()}
 });
+
+async function completeCheckpoint(f){
+ await f.seed().run();f.paid();
+ // Simulate the final delivery write failing after every chapter checkpoint.
+ f.sql.exec("CREATE TRIGGER fixture_block_ready BEFORE UPDATE ON koolo_fortune_reports WHEN NEW.status='ready' BEGIN SELECT RAISE(IGNORE); END");
+ const calls=[];
+ for(let i=0;i<BOOK28_PARTS.length;i+=3){
+  const result=await f.advance(provider(calls));
+  assert.equal(result.status,i+3>=BOOK28_PARTS.length?"not_found":"generating");
+ }
+ f.sql.exec("DROP TRIGGER fixture_block_ready");
+ assert.equal(calls.length,BOOK28_PARTS.length);
+ assert.equal(f.row().status,"generating");
+ const p=JSON.parse(f.row().content_json);
+ p.lease={token:"expired",until:1};
+ f.sql.prepare("UPDATE koolo_fortune_reports SET content_json=?").run(JSON.stringify(p));
+ assert.deepEqual(paidBookProgress(f.row().content_json),{completed:BOOK28_PARTS.length,total:BOOK28_PARTS.length,busy:false});
+ return p;
+}
+for(const scenario of ["generating","failed","concurrent","refunded","invalid"]){
+ test("fully checkpointed BaZi retry: "+scenario,async()=>{
+  const f=setup(),points=[];let calls=0;
+  const fetcher=()=>{calls++;throw Error("must not call model")};
+  const env={KOOLO_PAID_GEMINI_KEY:"paid-fixture-key",ANALYTICS_ENGINE:{writeDataPoint(p){points.push(p)}}};
+  const retry=()=>f.advance(fetcher,{env});
+  try{
+   const p=await completeCheckpoint(f);
+   const expected=JSON.stringify({sections:BOOK28_PARTS.map(part=>({title:book28PageTitle(part),body:p.chapters[part]})),facts:p.facts});
+   if(scenario==="failed")f.sql.exec("UPDATE koolo_fortune_reports SET status='failed'");
+   if(scenario==="refunded")f.sql.exec("UPDATE koolo_billing_orders SET status='refunded'");
+   if(scenario==="invalid"){
+    p.chapters[BOOK28_PARTS[1]]=p.chapters[BOOK28_PARTS[0]];
+    f.sql.prepare("UPDATE koolo_fortune_reports SET content_json=?").run(JSON.stringify(p));
+   }
+   const before=f.row();
+   if(scenario==="concurrent"){
+    const results=await Promise.all([retry(),retry()]);
+    assert.deepEqual(results.map(r=>r.status).sort(),["not_found","ready"]);
+   }else{
+    assert.equal((await retry()).status,scenario==="refunded"?"not_found":scenario==="invalid"?"failed":"ready");
+   }
+   const names=points.map(point=>point.blobs[0]);
+   if(scenario==="refunded"){
+    assert.deepEqual(f.row(),before);
+    assert.deepEqual(names,[]);
+    assert.equal((await readFortuneReport(f.ctx())).status,404);
+   }else if(scenario==="invalid"){
+    assert.equal(f.row().status,"failed");
+    assert.deepEqual(JSON.parse(f.row().content_json).chapters,p.chapters);
+    assert.equal(JSON.parse(f.row().content_json).lease,null);
+    assert.deepEqual(names,["fortune_paid_generation_failed"]);
+   }else{
+    assert.equal(f.row().status,"ready");
+    assert.equal(f.row().content_json,expected);
+    assert.equal(JSON.parse(f.row().content_json).sections.length,BOOK28_PARTS.length);
+    assert.equal((await retry()).status,"ready");
+    assert.equal(f.row().content_json,expected);
+    assert.deepEqual(points.map(point=>point.blobs[0]),["fortune_paid_generation_completed"]);
+    if(scenario==="generating"){
+     const normal=setup(),normalCalls=[];
+     try{
+      await normal.seed().run();normal.paid();
+      for(let i=0;i<BOOK28_PARTS.length;i+=3)assert.equal((await normal.advance(provider(normalCalls))).status,i+3>=BOOK28_PARTS.length?"ready":"generating");
+      assert.equal(normal.row().content_json,expected);
+     }finally{normal.sql.close()}
+    }
+   }
+   assert.equal(calls,0);
+  }finally{f.sql.close()}
+ });
+}

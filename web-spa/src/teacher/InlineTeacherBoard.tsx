@@ -2,6 +2,7 @@ import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {COURSE_STAGE_FUNCTION,COURSE_STAGE_TOOL,nextCourseStage} from "./liveCourseGuide";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {TeachingCard} from "./TeachingCard";
+import {ComposerMaterial} from "./ComposerMaterial";
 import {LiveCaptionText,LiveReplyLayout,PassiveTeachingMaterial} from "./PassiveTeacherReply";
 import {LIVE_RENDER_POLICY,RENDER_REPLY_FUNCTION,RENDER_REPLY_DECLARATION,parseLiveReply,directReplyAt,appendDirectReply,sealDirectReply,resolveDirectReplyCompletion,closeDeferredReply,liveExerciseMessage,type DirectReplyWait,type LiveRenderedReply} from "./liveReplyLayout";
 import {appendVisualReply,sealVisualReplies,updateVisualReply,discardPendingVisualReplies,visualRepliesAt,type VisualReply} from "./visualReplyJournal";
@@ -199,10 +200,6 @@ type Board=ReturnType<typeof useInlineTeacherBoard>;
 function VisualReplyCard({entryId,board,current,children}:{entryId:number;board:Board;current:boolean;children:ReactNode}){
  useEffect(()=>{board.markRendered(entryId)},[entryId]);
  return <div className="teacher-visual-reply" data-visual-current={current?"true":undefined}>{children}</div>;
-}
-function ComposerMaterial({card,english,send,canSend}:{card:BoardCard;english:boolean;send:Send;canSend:boolean}){
- const [answers,setAnswers]=useState<Record<string,number>>({});
- return <div className="teacher-visual-reply" data-visual-source="composer"><TeachingCard card={card} answers={answers} english={english} disabled={!canSend} onAnswer={(c,i,selected)=>{const q=c.questions[i],key=c.id+":"+i;if(!canSend||!q||answers[key]!==undefined||!Number.isInteger(selected)||selected<0||selected>=q.options.length)return;if(send("[LEARNER QUIZ ANSWER] "+JSON.stringify({question:q.question,selected:q.options[selected]})+". Give brief feedback."))setAnswers(old=>({...old,[key]:selected}))}} onExplain={text=>{if(canSend)send("[LEARNER MATERIAL QUESTION] Please explain this item: "+JSON.stringify(text))}}/></div>
 }
 export function VisualReplyContent({board,english,send,canSend,turn,template,latest}:{board:Board;english:boolean;send:Send;canSend:boolean;turn:number|"stream";template?:TeacherReplyTemplate;latest?:boolean}){
  if(!board.enabled)return null;

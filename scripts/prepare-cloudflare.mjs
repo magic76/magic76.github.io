@@ -221,7 +221,8 @@ for(const locale of ["zh","en"]){
 }
 
 // The invite-only /circle board remains noindex and separate from Crew SSG.
-const circleHtml=viteHtml.replace("<title>Crew</title>","<title>媽媽友小圈圈｜交流板</title>");
+const circleHtml=viteHtml.replace(/<title>[^<]*<\/title>/,"<title>媽媽友小圈圈｜交流板</title>");
+if(!circleHtml.includes("<title>媽媽友小圈圈｜交流板</title>"))throw Error("Circle title replacement failed");
 if(!circleHtml.includes('name="robots" content="noindex,follow"'))throw Error("Circle pilot must remain noindex");
 mkdirSync(join(out,"circle"),{recursive:true});
 writeFileSync(join(out,"circle","index.html"),circleHtml);
@@ -247,6 +248,8 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz","/news",
+ "/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
+ "/teacher/sync/live","/souls","/explore/translate","/sandbox-lab","/teacher/chinese","/teacher/japanese","/try",
  "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
@@ -255,8 +258,9 @@ const privatePaths=[
  ...["history","reading","live"].map(s=>"/fortune/"+s),
  ...["gomoku"].map(s=>"/games/"+s)
 ];
-const privatePatterns=["/story/edit/*","/story/read/*","/story/physical/*","/briefing/*"];
-const privateShell=viteHtml.replace("<title>Crew</title>","<title>Koolo · Interactive App</title>");
+const privatePatterns=["/story/edit/*","/story/read/*","/story/physical/*","/briefing/*","/fortune/purchases/*","/teacher/shorts/*","/teacher/chinese/*","/teacher/japanese/*"];
+const privateShell=viteHtml.replace(/<title>[^<]*<\/title>/,"<title>Koolo · Interactive App</title>");
+if(!privateShell.includes("<title>Koolo · Interactive App</title>"))throw Error("Private shell title replacement failed");
 if(!privateShell.includes('name="robots" content="noindex,follow"'))throw Error("Private shell must be noindex");
 // Cloudflare Pages canonicalizes *.html to extensionless URLs, even when
 // the filename is used as a 200 proxy destination. That leaked /_app-noindex
@@ -299,6 +303,7 @@ for(const prefix of ["","/en"]){
 // Use two exact-depth placeholder rules; /en/research/ hub remains untouched.
 // Cloudflare Pages _redirects supports these dynamic placeholder 301 rules.
 const rules=[
+ ...["","/en"].flatMap(prefix=>[["/play","/games/"],["/fortune/ecpay/test","/fortune/"]].flatMap(([route,target])=>[prefix+route+" "+prefix+target+" 301",prefix+route+"/ "+prefix+target+" 301"])),
  ...["","/en"].flatMap(prefix=>["/timeline","/timeline/compare","/timeline/live"].flatMap(route=>[prefix+route+" "+prefix+"/explore/ 301",prefix+route+"/ "+prefix+"/explore/ 301"])),
  "/temp.html / 301",
  "/legacy-connect4.html /games/connect4 301",
