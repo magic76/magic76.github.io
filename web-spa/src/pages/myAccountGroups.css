@@ -19,7 +19,7 @@
 .crew-section-me{gap:16px}
 
 button.koolo-account-row{font:inherit;width:100%;text-align:start;border:0;background:transparent;cursor:pointer}
-button.koolo-account-row+button.koolo-account-row, .koolo-account-row+button.koolo-account-row{border-top:1px solid var(--line)}
+.koolo-account-row+button.koolo-account-row{border-top:1px solid var(--line)}
 .crew-voice-balance-preview{display:grid;gap:16px}
 .crew-voice-balance-preview>div{display:grid;gap:4px;min-width:0}
 .crew-voice-balance-preview>div>span,.crew-voice-balance-preview>div>small{color:var(--muted);font-size:13px}
