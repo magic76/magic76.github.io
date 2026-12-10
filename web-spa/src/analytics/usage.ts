@@ -15,7 +15,7 @@ export type UsageEvent=
   |"game_open"|"game_started"|"game_completed"
   |"game_route_loaded"|"game_route_stalled"|"game_route_asset_error"
   |"teacher_session_end"|"friend_session_end"
-  |"seo_quiz_started"|"seo_quiz_completed"|"seo_quiz_cta_click"
+  |"seo_quiz_started"|"seo_quiz_completed"|"seo_quiz_cta_click"|"guide_cta_click"
   |"vocabulary_practice"|"textbook_open"|"textbook_study"
   |"shorts_view"|"shorts_chat_click"|"shorts_conversation"|"shorts_hook_click"|"shorts_story_followup"
   |"story_reading"|"story_narration"|"story_created"
@@ -39,6 +39,7 @@ export type UsageEvent=
   |"circle_thread_open"|"circle_post_published"|"circle_comment_posted";
 type HomeFriendStage = `${"funny"|"casual"|"resume"|"fresh"}_${"pick"|"verify"|"reply"|"second"}`;
 type Detail=HomeFriendStage|"bazi_admin"|"tarot_admin"|"vedic_admin"|"voice_admin"|"ed_ending"|"travel_english"|""|"bazi"|"tarot"|"vedic"|"bazi_yes"|"bazi_partly"|"bazi_no"|"tarot_yes"|"tarot_partly"|"tarot_no"|"vedic_yes"|"vedic_partly"|"vedic_no"|"shorts_home"|"shorts_feed"
+  |"ai-english-speaking"|"ai-conversation-partner"|"travel-english-dialogues"|"english-pronunciation"|"gemini-key-for-ai-practice"|"ai-reading-aloud"|"japanese-learning"|"english-prefix-re"|"employee-english-training"
   |"under_1m"|"from_1_to_3m"|"from_3_to_10m"|"over_10m"
   |"under_1s"|"from_1_to_3s"|"from_3_to_8s"|"over_8s"
   |"guest_config_unavailable"|"guest_login_required"|"guest_quota_exhausted"|"guest_capacity_limited"|"guest_verification_error"|"guest_verification_expired"|"guest_ticket_rejected"|"guest_ticket_request_failed"|"guest_token_rejected"|"guest_token_request_failed"|"guest_runtime_failed"|"guest_mic_failed"|"guest_session_failed"|"guest_voice_start"|"guest_text_start"

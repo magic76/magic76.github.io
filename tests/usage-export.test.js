@@ -137,6 +137,21 @@ test("export event/detail vocabulary equals existing event tracker",()=>{
  assert.match(usage,/export type UsageEvent=/);
 });
 
+test("guide CTA export preserves catalog slugs and drops arbitrary details",()=>{
+ const {data}=fixture();
+ const slugs=["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training"];
+ for(const detail of [...slugs,"/guides/private","private search term"]){
+  data.rows.push({day:"2026-11-12",event:"guide_cta_click",detail,count:1,users:1});
+ }
+ data.eventUsers.push({event:"guide_cta_click",users:9});
+ const payload=buildUsageExport(data,7,{id:"learning",label:"學習"},[],0);
+ assert.deepEqual(payload.rows.filter(row=>row.event==="guide_cta_click").map(row=>row.detail),slugs);
+ assert.ok(payload.eventUsers.some(row=>row.event==="guide_cta_click"&&row.users===9));
+ const csv=usageExportCsv(payload);
+ for(const slug of slugs)assert.ok(csv.includes('"guide_cta_click","'+slug+'"'),slug);
+ assert.doesNotMatch(csv,/private/);
+});
+
 test("fortune has a dedicated paid view, uses the existing aggregate report, and fits small screens",()=>{
  const panel=read("web-spa/src/analytics/FortuneUsagePanel.tsx");
  const source=read("web-spa/src/analytics/UsageDashboardPage.tsx");
