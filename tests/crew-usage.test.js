@@ -444,7 +444,8 @@ test("WAL distinguishes a measured zero from missing or failed data",async()=>{
   assert.match(overview,/data\.journey\.opened/);
   assert.equal((overview.match(/<article className="panel">/g)||[]).length,4);
   assert.match(overview,/AI 語音使用瀏覽器/);
-  assert.match(overview,/voiceUsageRate\(data\.chatUsers,data\.journey\?\.opened\)/);
+  assert.match(overview,/browserUsageRate\(data\.chatUsers,data\.journey\?\.opened\)/);
+  assert.match(overview,/有效使用率：<b>\{browserUsageRate\(data\.activeUsers,data\.journey\?\.opened\)\}<\/b>（同期間比例）/);
   assert.doesNotMatch(overview,/有效對話次數|真的聊過天|網站開啟次數|totalMany/);
   const voiceEvents=source.match(/const chatEvents="([^"]+)"/)[1].split(",").map(event=>event.slice(1,-1));
   assert.deepEqual(voiceEvents,["ai_voice_exchange"]);
