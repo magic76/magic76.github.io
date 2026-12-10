@@ -94,7 +94,7 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
  </section>
  {reportOpen&&<AssessmentDialog onClose={()=>setReportOpen(false)}>
     <div className="crew-learning-plan-details">
-     {assessment&&<EnglishAssessmentSummary result={assessment}/>}
+     {assessment&&<EnglishAssessmentSummary result={assessment} embedded/>}
      {!assessment&&<section className="crew-learning-plan-initial"><h2>{t("reportTitle")}</h2><strong>{t("notAssessed")}</strong>{!result&&<p>{t("placementIntro")}</p>}</section>}
      {result&&<section className="crew-learning-plan-initial">
       <h3>{t("initialProfile")}</h3>

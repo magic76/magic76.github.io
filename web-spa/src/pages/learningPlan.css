@@ -100,5 +100,4 @@
 .crew-learning-plan-setup .english-assessment-actions{display:grid;gap:8px}
 .crew-learning-plan-setup .btn,.crew-learning-plan-details .btn{min-height:44px;white-space:normal;height:auto;text-align:center}
 .crew-learning-plan-details,.crew-learning-plan-initial{display:grid;gap:8px;min-width:0;padding-bottom:8px}
-.crew-learning-plan-details>.panel{margin:0;box-shadow:none}
 .crew-learning-plan-initial>h3,.crew-learning-plan-initial>p{margin:0}

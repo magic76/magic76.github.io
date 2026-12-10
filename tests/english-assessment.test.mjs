@@ -233,7 +233,7 @@ test("completed speaking assessment does not show outdated quiz next steps",()=>
  assert.match(card,/result&&!assessment&&saved&&<p role="status">\{t\("placementSaved"\)\}/);
  assert.match(card,/result&&!saved&&<p className="meta" role="status">\{t\("placementUnsaved"\)\}/);
  assert.match(card,/!assessment&&!result&&<p>\{t\("placementIntro"\)\}<\/p>/);
- assert.match(card,/assessment&&<EnglishAssessmentSummary result=\{assessment\}\/>/);
+ assert.match(card,/assessment&&<EnglishAssessmentSummary result=\{assessment\} embedded\/>/);
  assert.match(card,/assessment\?t\("retake"\):t\("interview"\)/);
  const zh=JSON.parse(readFileSync("web-spa/src/i18n/locales/zh-TW/teacher.json","utf8")).englishAssessment;
  assert.equal(zh.placementNote,"此結果僅反映本次快速測驗的答題表現，並非正式程度認證。");
@@ -296,6 +296,9 @@ test("assessment report omits redundant footnotes while preserving the certifica
  assert.doesNotMatch(summary,/t\("(?:chartNote|verified)"\)/);
  assert.doesNotMatch(radar,/\{note\}/);
  assert.match(summary,/t\("reportNote"\)/);
+ assert.match(summary,/embedded=false/);
+ assert.match(summary,/className=\{embedded\?undefined:"panel"\}/);
+ assert.match(summary,/padding:embedded\?0:16/);
  assert.match(summary,/t\("practiceNext"\)/);
  assert.match(radar,/A1 · A2 · B1 · B2/);
 });
@@ -394,7 +397,7 @@ test("learning plan prioritizes the guided lesson and opens existing assessment 
  assert.match(placement,/onCancel=\{e=>\{e\.preventDefault\(\);onClose\(\)\}\}/);
  assert.match(placement,/focused\?\.isConnected/);
  assert.match(placement,/document\.body\.style\.overflow=overflow/);
- assert.match(placement.slice(report),/<EnglishAssessmentSummary result=\{assessment\}\/>/);
+ assert.match(placement.slice(report),/<EnglishAssessmentSummary result=\{assessment\} embedded\/>/);
  assert.match(placement.slice(report),/!assessment&&<section[^>]*>[\s\S]*?t\("notAssessed"\)/);
  assert.match(placement.slice(report),/placementSummary\(result\)/);
  assert.match(placement.slice(report),/to="\/teacher\/live\?intent=assessment">\{assessment\?t\("retake"\):t\("interview"\)\}/);
