@@ -317,8 +317,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
  const hasKey=typeof window!=="undefined"&&Boolean(geminiKey());
  const wordStarting=isWord&&(live.state==="requesting-mic"||live.state==="connecting");
  const wordError=isWord&&live.state==="error";
- const voiceStartLabel=english?(isWord?"Start speaking with ":"Turn on voice with ")+friend.name:
-  (isWord?"開始與 ":"開啟 ")+friend.name+(isWord?" 語音遊戲":" 的語音陪玩");
+ const voiceStartLabel=isWord?t("home:playHub.wordGameStart",{name:friend.name}):(english?"Turn on voice with "+friend.name:"開啟 "+friend.name+" 的語音陪玩");
  const voiceActions=live.state==="idle"||live.state==="ended"?
   <button type="button" className="crew-play-voice-start" disabled={voicePreparing} onClick={()=>void live.start()}>{voicePreparing?(english?"Preparing the mystery…":"正在準備新題目…"):voiceStartLabel}</button>:
   <LiveControls live={live} interruptLabel={t("friendLive.interrupt")} prominentInterrupt compact english={english}/>;
@@ -343,7 +342,7 @@ function CrewPlaySession({kind,friend,english,round,nextRound,onChangeFriend}:{k
     (english?"I've picked something. Ask me a question!":"我已經想好一個東西了，直接開口問我吧！"))}/>
    {!voiceActive?<div className="crew-play-voice-entrance">
     <strong>{english?"Start voice to unlock this game":"開啟語音，才能開始遊戲"}</strong>
-    <p>{hasKey?(english?"Uses your own Gemini key.":"使用自備 Gemini Key。"):(english?"Uses shared daily free or purchased voice time.":"與老師及朋友共用免費／購買語音時間。")}</p>
+    <p>{t(hasKey?"home:playHub.wordGameByok":"home:playHub.wordGameAccess")}</p>
     <CrewPlaySamplePreview english={english} twenty={twenty} friendName={friend.name}/>
     {voicePreparing?<div className="crew-play-generation-state" role="status"><span className="crew-play-mystery-spinner" aria-hidden="true"/><span>{english?"Preparing story and clues…":"準備題目與線索中。"}</span></div>:null}
     {wordError?<div className="crew-play-voice-recovery" role="alert">
