@@ -386,5 +386,5 @@ test("learning plan prioritizes the guided lesson and keeps assessment and retes
  assert.ok(card.indexOf('className="crew-learning-plan-overview"')<card.indexOf('className="btn primary"'));
  assert.ok(card.indexOf('className="btn primary"')<card.indexOf("<progress"));
  assert.match(card,/aria-current=\{lesson.id===first.id\?"step":undefined\}/);
- assert.doesNotMatch(css,/grid-row:1/);
+ assert.doesNotMatch(css,/div:has\(>progress\)\{[^}]*grid-row:/);
 });
