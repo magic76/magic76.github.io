@@ -53,7 +53,6 @@ test("internal destination arrows elsewhere do not point up-right",()=>{
   "web-spa/src/pages/HomePage.tsx",
   "web-spa/src/teacher/ShortsPage.tsx",
   "web-spa/src/teacher/ShortsProfilePage.tsx",
-  "web-spa/src/timeline/TimelinePage.tsx",
   "web-spa/src/teacher/PracticePage.tsx",
   "web-spa/src/guides/GuideHub.tsx"
  ])assert.doesNotMatch(read(file),/<Arrow direction="up-right"/,file);

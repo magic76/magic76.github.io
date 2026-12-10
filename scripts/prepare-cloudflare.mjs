@@ -305,6 +305,7 @@ for(const prefix of ["","/en"]){
 const rules=[
  ...["","/en"].flatMap(prefix=>[["/play","/games/"],["/fortune/ecpay/test","/fortune/"]].flatMap(([route,target])=>[prefix+route+" "+prefix+target+" 301",prefix+route+"/ "+prefix+target+" 301"])),
  ...["","/en"].flatMap(prefix=>["/timeline","/timeline/compare","/timeline/live"].flatMap(route=>[prefix+route+" "+prefix+"/explore/ 301",prefix+route+"/ "+prefix+"/explore/ 301"])),
+ ...["","/en"].flatMap(prefix=>["/timeline/simulate","/timeline/observe","/timeline/observe/classic"].flatMap(route=>[prefix+route+" "+prefix+"/games/ 301",prefix+route+"/ "+prefix+"/games/ 301"])),
  "/temp.html / 301",
  "/legacy-connect4.html /games/connect4 301",
  "/games/truth-news /games/ 301",

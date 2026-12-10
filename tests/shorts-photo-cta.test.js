@@ -78,5 +78,4 @@ test("photo CTA, fixed-in-view return, accessible controls, no microphone autopl
  assert.match(live,/if\(!geminiKey\(\)\|\|shortsPost\|\|dailyLookupPending/);
   assert.doesNotMatch(live,/voiceRecapReady/);
  assert.match(chrome,/chrome\.shortsSection/);
- assert.match(chrome,/chrome\.timelineTitle/);
 });

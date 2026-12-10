@@ -24,7 +24,7 @@ test("Explore preserves its illustrated destinations and hides Circle from navig
  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- for(const kind of ["fortune","timeline","games","story","research","circle"]){
+ for(const kind of ["fortune","games","story","research","circle"]){
   if(kind!=="fortune")assert.match(css,new RegExp('data-kind="'+kind+'"'),kind);
   else assert.match(css,/--art:#f4ecfc/,"Fortune uses the common artwork theme");
   assert.ok(art.includes(kind),kind);
@@ -40,16 +40,17 @@ test("Explore keeps Circle configuration for later re-enabling without duplicate
   assert.doesNotMatch(copy,/\/teacher\/fortune|\/teacher\/shorts/);
  }
 });
-test("Illustrations reuse official timeline portraits without decorative network fonts",()=>{
+test("Illustrations omit retired Timeline artwork and decorative network fonts",()=>{
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
- for(const age of ["7","25","70"])assert.match(art,new RegExp('/assets/timeline/mira-'+age+'\\.webp'));
+ assert.doesNotMatch(art,/timeline/i);
  assert.doesNotMatch(art,/https?:\/\/|@import/);
  assert.match(art,/aria-hidden="true"/);
  const css=read("web-spa/src/pages/crewExplore.css");
  assert.match(css,/focus-visible/);
+ assert.doesNotMatch(css,/crew-explore-life|data-kind="timeline"/);
 });
 
-test("Remaining non-Timeline cards use local 3:2 Explore illustrations",()=>{
+test("Remaining cards use local 3:2 Explore illustrations",()=>{
  const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");

@@ -12,14 +12,14 @@ test("New version notice does not interrupt any long-running Crew workflow",()=>
  assert.ok(start>=0&&end>start);
  const method=stripTypeScriptTypes(source.slice(start,end),{mode:"strip"}).replace("export function","function");
  const canOffer=new Function(method+"\nreturn canOfferCrewRefresh;")();
- for(const safe of ["/","/chat","/learn","/explore","/me","/settings","/teacher/roles","/research","/en/learn","/ja/teacher/roles"]){
+ for(const safe of ["/","/chat","/learn","/explore","/me","/settings","/teacher/roles","/research","/en/learn","/ja/teacher/roles","/timeline/compare"]){
   assert.equal(canOffer(safe),true,safe);
  }
  for(const unsafe of ["/mate","/magic","/town","/orb","/games","/games/taboo","/en/games/1a2b",
   "/teacher/live","/friend/live","/story/live","/fortune/live","/timeline/live",
   "/teacher/board","/teacher/textbook","/teacher/course",
   "/teacher/practice","/teacher/pronunciation","/story/create","/story/edit/private",
-  "/story/read/private","/story/physical","/fortune/reading","/timeline/compare",
+  "/story/read/private","/story/physical","/fortune/reading",
   "/ja/magic","/en/mate","/circle","/lab/ai-talk","/explore/translate","/ja/explore/translate",
   "/teacher/pronunciation-practice","/teacher/reading-library"]){
   assert.equal(canOffer(unsafe),false,unsafe);

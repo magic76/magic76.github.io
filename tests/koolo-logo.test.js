@@ -37,7 +37,6 @@ test("approved C SVGs remain immutable and AppChrome uses v2 shorter-smile wordm
  assert.match(chrome,/headerContext\?\.\[0\]/);
  assert.match(chrome,/headerContext\?\.\[1\]/);
  assert.match(chrome,/"chrome\.shortsSection"/);
- assert.match(chrome,/"chrome\.timelineTitle"/);
  assert.match(chrome,/briefing:"Briefing"/);
 });
 

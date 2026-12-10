@@ -13,7 +13,6 @@
  box-shadow:none;
  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease
 }
-.crew-explore-tile[data-kind="timeline"]{--art:#e5f2f1;--art-2:#d4e8e6;--art-ink:#547e85;--art-border:#d3e6e3}
 .crew-explore-tile[data-kind="games"]{--art:#e8f2df;--art-2:#d9ead0;--art-ink:#577968;--art-border:#d9e9d4}
 .crew-explore-tile[data-kind="story"]{--art:#eaf1fb;--art-2:#dce8f5;--art-ink:#567aa4;--art-border:#dce6f2}
 .crew-explore-tile[data-kind="research"]{--art:#e8f1f0;--art-2:#dce9ed;--art-ink:#4a8089;--art-border:#d9e8eb}
@@ -36,16 +35,6 @@
  display:block;width:100%;height:100%;aspect-ratio:3/2;object-fit:cover;object-position:center;
  transition:transform 240ms var(--crew-motion-ease,ease-out)
 }
-.crew-explore-life{height:100%;width:100%;display:flex;align-items:center;justify-content:center;gap:12px;position:relative;z-index:1;padding:13px 8px}
-.crew-explore-life-track{position:absolute;width:70%;height:3px;background:#99c8c4;left:15%;top:53%;border-radius:5px}
-.crew-explore-life img{
- display:block;position:relative;width:72px;height:85px;min-width:0;object-fit:cover;object-position:center 18%;
- background:#fff;border:3px solid #fff;border-radius:17px;
- box-shadow:0 8px 19px rgba(34,82,87,.13)
-}
-.crew-explore-life img:first-of-type{transform:translateY(12px) rotate(-8deg);width:63px;height:76px}
-.crew-explore-life img:nth-of-type(2){z-index:1;width:81px;height:100px}
-.crew-explore-life img:nth-of-type(3){transform:translateY(10px) rotate(8deg);width:63px;height:76px}
 .crew-explore-text{display:grid;align-content:start;gap:6px;padding:18px 18px 21px}
 .crew-explore-text strong{font-size:17px;line-height:1.45;letter-spacing:-.035em;font-weight:700}
 .crew-explore-text small{font-size:12px;line-height:1.65;color:var(--muted)}
@@ -63,9 +52,6 @@
  .crew-explore-grid{gap:10px}
  .crew-explore-tile{border-radius:17px}
  .crew-explore-art{height:108px}
- .crew-explore-life{gap:5px}
- .crew-explore-life img:first-of-type,.crew-explore-life img:nth-of-type(3){width:44px;height:59px;border-width:2px;border-radius:12px}
- .crew-explore-life img:nth-of-type(2){width:56px;height:79px;border-width:2px;border-radius:12px}
  .crew-explore-text{padding:12px;gap:5px}
  .crew-explore-text strong{font-size:16px}
  .crew-explore-text small{font-size:12px;line-height:1.5}
@@ -80,15 +66,13 @@
 .crew-explore-tile[data-kind="research"],.crew-explore-tile[data-kind="circle"]{box-shadow:none}
 @media(hover:hover) and (pointer:fine){
  .crew-explore-tile:hover .crew-explore-photo img{transform:scale(1.03)}
- .crew-explore-tile:hover .crew-explore-life img:nth-of-type(2){transform:translateY(-3px)}
 }
-.crew-explore-life img:nth-of-type(2){transition:transform 240ms var(--crew-motion-ease)}
 @media(max-width:700px){
  .crew-explore-tile:first-child{grid-template-columns:1fr;min-height:auto}
  .crew-explore-tile:first-child .crew-explore-art{min-height:150px;height:150px}
  .crew-explore-tile:first-child .crew-explore-text{padding:15px 16px 20px;min-height:0}
 }
-@media(prefers-reduced-motion:reduce){.crew-explore-photo img,.crew-explore-life img:nth-of-type(2){transition:none!important}}
+@media(prefers-reduced-motion:reduce){.crew-explore-photo img{transition:none!important}}
 
 
 /* Crew Town is a single preview destination; keep existing Explore cards intact. */
@@ -106,16 +90,12 @@
  to{opacity:1;transform:translateY(0) scale(1)}
 }
 .crew-explore-tile:is(:hover,:focus-visible,:active) .crew-explore-photo img{transform:scale(1.03)}
-.crew-explore-life img{transition:transform 220ms var(--crew-motion-ease,ease-out)}
-.crew-explore-tile:is(:hover,:focus-visible,:active) .crew-explore-life img:first-of-type{transform:translateY(9px) rotate(-11deg)}
-.crew-explore-tile:is(:hover,:focus-visible,:active) .crew-explore-life img:nth-of-type(3){transform:translateY(7px) rotate(11deg)}
 @media(hover:none){
- .crew-explore-tile:is(:hover,:active) .crew-explore-photo img,.crew-explore-tile:hover .crew-explore-life img:nth-of-type(2){transform:none}
+ .crew-explore-tile:is(:hover,:active) .crew-explore-photo img{transform:none}
 }
 @media(prefers-reduced-motion:reduce){
  .crew-explore-grid .crew-explore-photo img{animation:none!important;transform:none!important;transition:none!important}
  .crew-explore-illustration::after{display:none}
- .crew-explore-life img{transition:none!important}
 }
 
 /* Crew Magic — a floating-island preview using existing Explore styling. */

@@ -29,7 +29,6 @@ export function canOfferCrewRefresh(pathname: string) {
   /^\/(?:lab\/ai-talk|explore\/translate)(?:\/|$)/.test(path) ||
   /^\/teacher\/(?:board|textbook|course|practice|vocabulary|pronunciation(?:-practice)?|reading-library)(?:\/|$)/.test(path) ||
   /^\/story\/(?:edit|create|read|physical)(?:\/|$)/.test(path) ||
-  /^\/timeline\/compare(?:\/|$)/.test(path) ||
   /^\/fortune\/reading(?:\/|$)/.test(path));
 }
 
