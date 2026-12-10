@@ -249,7 +249,10 @@ test("strict pronunciation has its own teaching strategy and demands a specific 
 test("reading opts into existing native ASR hints without treating mismatched subtitles as errors",()=>{
  assert.match(page,/inputTranscriptionLanguageCodes\(target,s\.nativeLanguage\)/);
  assert.match(page,/nativeLanguage:s\.nativeLanguage,inputLanguageCodes/);
- assert.match(page,/unexpectedReadingScript\(live\.input,inputLanguageCodes\)/);
+ assert.match(pageSource,/const uncertainTranscript=unexpectedReadingScript\(visibleInput,inputLanguageCodes\)/);
+ assert.match(pageSource,/onLearnerTranscript:observeReading/);
+ assert.match(pageSource,/if\(input\.trim\(\)\)\{setVisibleInput\(input\)/);
+ assert.match(callView,/uncertainTranscript\?label\("語音辨識不確定"/);
  assert.match(page,/Do not interpret a third-language transcript as a language switch/);
  assert.match(page,/語音辨識不確定/);
  assert.match(page,/\{visibleInput\}<\/span>/);
@@ -433,7 +436,9 @@ test("strict reading audits all attempted phrases and treats substantial transcr
  assert.match(page,/request a short repeat if uncertain/);
  assert.match(page,/if\(call\.name==="render_reply"&&result\.ok===true\)/);
  assert.match(page,/readingRecognitionHint:\{targetPhrase:gap/);
- assert.match(page,/if\(turn\.input\?\.trim\(\)\)setRecognitionGap\(readingGap\(turn\.input\)\)/);
+ assert.match(pageSource,/onVisualTurnComplete:finishReadingTurn/);
+ assert.match(pageSource,/if\(readingInput\.current\.trim\(\)&&turn\.input\?\.trim\(\)\)\{setRecognitionGap\(readingGap\(turn\.input\)\);setVoiceNote\(turn\.output\?\.trim\(\)\|\|""\)\}/);
+ assert.match(pageSource,/readingInput\.current="";setRecognitionGap\(null\);setVisibleInput\(""\);setVoiceNote\(""\)/);
  assert.match(page,/data-testid="pronunciation-recognition-gap"/);
  assert.match(page,/不代表你發音錯誤/);
  assert.match(page,/target==="英文"\?readingRecognitionGap/);
