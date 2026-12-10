@@ -26,6 +26,7 @@ const baseSource=loadBaseSource();
 const headSource=fs.readFileSync(path.join(root,"crew-live.js"),"utf8");
 const policySource=stripTypeScriptTypes(fs.readFileSync(path.join(root,"web-spa/src/live/readingOpeningPolicy.ts"),"utf8"),{mode:"strip"}).replace(/^export /gm,"");
 const readingOpeningPolicy=vm.runInNewContext(policySource+"\nreadingOpeningPolicy;");
+const pronunciationReadingOpeningPolicy=vm.runInNewContext(policySource+"\npronunciationReadingOpeningPolicy;");
 
 async function flush(){for(let i=0;i<100;i++)await Promise.resolve()}
 function clock(){
@@ -204,4 +205,25 @@ test("pronunciation policy is actually invoked by head and a timing mutation cha
  assert.ok(calls.includes("hasPassage"));assert.ok(calls.includes("retryPrompt"));assert.ok(calls.includes("timeout"));
  const changed=await replay(headSource,scenarios["protected opening"],{readingOpeningPolicy:{...readingOpeningPolicy,voiceStage:{...readingOpeningPolicy.voiceStage,retryMs:9000}}});
  assert.notDeepEqual(changed,before,"a changed policy deadline must alter the actual trace");
+});
+
+test("web next passage accepts tool-only completion without speech or a second opening",async()=>{
+ const h=replayHarness(headSource),c=h.make("silent-next",{fastReadingOpening:true,protectOpening:true,openingRequiresQuote:true,requireOpeningAudio:true,openingPrompt:"Invite reading",tools:[{functionDeclarations:[{name:"show_reading_passage"}]}],readingOpeningPolicy:pronunciationReadingOpeningPolicy});
+ await c.start();c.sockets[0].message(passage);c.sockets[0].message(audio);c.sockets[0].message({serverContent:{turnComplete:true}});await h.time.advance(25000);
+ assert.equal(c.session.requestNextPassage(),true);
+ assert.equal(c.session.requestNextPassage(),false);
+ const start=h.trace.length;
+ c.sockets[0].message({toolCall:{functionCalls:[{id:"p2",name:"show_reading_passage",args:{text:"Another reading."}}]}});
+ assert.equal(c.session.activeAttempt.openingProtected,true,"mic is gated until the server completes");
+ c.sockets[0].message(audio);
+ c.sockets[0].message({serverContent:{outputTranscription:{text:"Please read."},turnComplete:true}});
+ await h.time.advance(25000);
+ const trace=h.trace.slice(start);
+ assert.equal(c.session.activeAttempt.openingProtected,false);
+ assert.ok(trace.some(row=>row.event==="onPassageRequestChange"&&row.args[0]==="ready"));
+ assert.ok(!trace.some(row=>row.event==="onSpeaking"&&row.args[0]===true));
+ assert.ok(!trace.some(row=>row.event==="onOutputTranscript"||row.event==="onVoiceExchange"));
+ assert.ok(!trace.some(row=>row.event==="wire"&&row.args[1]?.clientContent),"no voice retry");
+ assert.equal(c.sockets.length,1);
+ await c.stop();
 });
