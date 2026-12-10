@@ -17,6 +17,6 @@ export function VoiceBalancePreview({session,paidSeconds,paidDetail}:{session:Ac
  return <div className="crew-voice-balance-preview">
   <div><span>{label("credits")}</span><strong>{paidSeconds!==null?formatPaidVoiceTime(paidSeconds,locale):paidDetail??label("loading")}</strong></div>
   {typeof remaining==="number"&&<div><span>{t("common:guestTrial.dailyTime")}</span><strong>{formatPaidVoiceTime(remaining,locale)}</strong><small>{t("common:guestTrial.dailyReset")}</small></div>}
-  {session?.user?<Link className="btn primary" to="/me/voice-credits">{/^zh(?:-|$)/i.test(locale)?locale==="zh-CN"?"购买语音时间与额度记录":"購買語音時間與額度紀錄":"Buy voice time & credit history"}</Link>:session&&<Link className="btn primary" to="/account">{label("signIn")}</Link>}
+  {!session||session.user?<Link className="btn primary" to="/me/voice-credits">{/^zh(?:-|$)/i.test(locale)?locale==="zh-CN"?"购买语音时间与额度记录":"購買語音時間與額度紀錄":"Buy voice time & credit history"}</Link>:<Link className="btn primary" to="/account">{label("signIn")}</Link>}
  </div>;
 }
