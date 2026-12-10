@@ -1,5 +1,5 @@
 import {getAssessmentMemberId} from "../lib/accountSession";
-import {useEffect,useRef,useState,type ReactNode} from "react";
+import {useEffect,useId,useRef,useState,type ReactNode} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
@@ -20,15 +20,15 @@ function PlanHeading({level,onOpen,disabled=false}:{level?:string;onOpen?:()=>vo
 }
 function AssessmentDialog({children,onClose}:{children:ReactNode;onClose:()=>void}){
  const {t}=useTranslation("teacher");
- const ref=useRef<HTMLDialogElement>(null);
+ const ref=useRef<HTMLDialogElement>(null),titleId=useId();
  useEffect(()=>{
   const dialog=ref.current;if(!dialog)return;
   const focused=document.activeElement instanceof HTMLElement?document.activeElement:null,overflow=document.body.style.overflow;
   dialog.showModal();document.body.style.overflow="hidden";
   return()=>{if(dialog.open)dialog.close();document.body.style.overflow=overflow;if(focused?.isConnected)focused.focus()};
  },[]);
- return <dialog ref={ref} className="crew-learning-plan-dialog" aria-label={t("englishAssessment.reportTitle")} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose()}}}>
-  <div className="crew-learning-plan-dialog-close"><button className="btn secondary small" type="button" autoFocus onClick={onClose} aria-label={t("picker.close")}>×</button></div>
+ return <dialog ref={ref} className="crew-learning-plan-dialog" aria-labelledby={titleId} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose()}}}>
+  <header className="crew-learning-plan-dialog-header"><h2 id={titleId}>{t("englishAssessment.reportTitle")}</h2><button className="btn secondary small" type="button" autoFocus onClick={onClose} aria-label={t("picker.close")}>×</button></header>
   {children}
  </dialog>;
 }
@@ -95,7 +95,7 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
  {reportOpen&&<AssessmentDialog onClose={()=>setReportOpen(false)}>
     <div className="crew-learning-plan-details">
      {assessment&&<EnglishAssessmentSummary result={assessment} embedded/>}
-     {!assessment&&<section className="crew-learning-plan-initial"><h2>{t("reportTitle")}</h2><strong>{t("notAssessed")}</strong>{!result&&<p>{t("placementIntro")}</p>}</section>}
+     {!assessment&&<section className="crew-learning-plan-initial"><strong>{t("notAssessed")}</strong>{!result&&<p>{t("placementIntro")}</p>}</section>}
      {result&&<section className="crew-learning-plan-initial">
       <h3>{t("initialProfile")}</h3>
       <div className="crew-learning-plan-profile" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{placementSummary(result).map(s=><div key={s.skill}><strong>{t(s.skill==="listening"?"listeningSkill":s.skill)}</strong><p className="meta">{s.attempted?s.correct+" / "+s.attempted+" "+t("correct"):t("notAssessed")}</p></div>)}</div>
