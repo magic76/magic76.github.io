@@ -29,9 +29,9 @@ export function FortuneFollowUp({reading,isCurrent,onSave}:Props){
   const lang=UI_LOCALE_CATALOG.find(x=>x.code===i18n.resolvedLanguage||x.code===i18n.language)?.label||"繁體中文";
   const prompt=buildFortuneQuestionPrompt(reading.result,parsed.summary,formatFortuneLocalDate(new Date()),lang,question,followups);
   try{
-   const answer=await window.CrewAI.call(prompt,FOLLOWUP_CONFIG);
+   const answer=await window.CrewAI!.call(prompt,FOLLOWUP_CONFIG);
    if(!mounted.current||latest.current!==id||!isCurrent())return;
-   const entry={q:question,a:String(answer),at:new Date().toISOString(),model:window.CrewAI.lastModel?.()};
+   const entry={q:question,a:String(answer),at:new Date().toISOString(),model:window.CrewAI!.lastModel?.()};
    onSave({...reading,followups:[...followups,entry].slice(-10)});
    setQ("");
   }catch(err:unknown){

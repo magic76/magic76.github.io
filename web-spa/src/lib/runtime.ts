@@ -53,21 +53,112 @@ export type LiveSessionOptions={
  onGenerationComplete?:(output:string)=>void;
  onError?:(error:Error)=>void;onTerminal?:(info?:{status?:string;state?:string})=>void;onRecovered?:(event:{model:string;resumed:boolean})=>void;
 };
+/** Observable engine state; mode-specific methods exist in every session.
+ * Unsupported operations return false or reject, rather than being absent. */
 export interface LiveSession{
- ready:boolean;running:boolean;model:string;micMuted:boolean;textOnly?:boolean;
- start():Promise<void>;stop(options?:Record<string,unknown>):Promise<void>;setVolume(value:number):void;
- switchInterpreter?(config:{system:string;voice:string|Promise<string>;translationTargetLanguage?:string}):Promise<boolean>;
- beginReading?():boolean;finishReading?():boolean;
- toggleMic():void;enableMicrophone?():Promise<void>;interrupt():boolean;sendText(text:string,trackAsLearnerInput?:boolean):boolean;sendControl?(instruction:string):boolean;retryOpeningArticle?():boolean;retryFastReadingOpening?():boolean;skipFastReadingOpening?():boolean;requestNextPassage?():boolean;sendImage(image:unknown,options?:Record<string,unknown>):boolean;sendVideoFrame?(frame:unknown):boolean;
+ ready:boolean;
+ running:boolean;
+ model:string;
+ micMuted:boolean;
+ textOnly:boolean;
+ start():Promise<LiveSession>;
+ stop(options?:LiveStopOptions):Promise<void>;
+ setVolume(value:number):number;
+ switchInterpreter(config:{system:string;voice:string|Promise<string>;translationTargetLanguage?:string}):Promise<boolean>;
+ beginReading():boolean;
+ finishReading():boolean;
+ toggleMic():boolean;
+ setMicMuted(muted:boolean):boolean;
+ enableMicrophone():Promise<void>;
+ interrupt():boolean;
+ sendText(text:string,trackAsLearnerInput?:boolean):boolean;
+ sendControl(instruction:string):boolean;
+ retryOpeningArticle():boolean;
+ retryFastReadingOpening():boolean;
+ skipFastReadingOpening():boolean;
+ requestNextPassage():boolean;
+ // Raw image/frame inputs are checked by the engine before sending.
+ sendImage(image:unknown,options?:{prompt?:string;statusText?:string}):boolean;
+ sendVideoFrame(frame:unknown):boolean;
  getDurationMs():number;
- getMicHealth?():{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number};
- getHealthSnapshot?():{socketState:number|null;audioContextState:string|null;micTrackState:string|null;bufferedBytes:number;lastAudioSentAgoMs:number|null;lastServerEventAgoMs:number|null;lastTranscriptAgoMs:number|null;lastModelOutputAgoMs:number|null};
- hasPendingPlayback?():boolean;
+ getTranscript():LiveTurn[];
+ getMicHealth():LiveMicHealth;
+ getHealthSnapshot():LiveHealthSnapshot;
+ hasPendingPlayback():boolean;
+ getPlaybackRemainingMs():number;
  waitForPlaybackDrain(maxMs?:number):Promise<void>;
+}
+export type LiveStopOptions={reason?:string;silentStatus?:boolean;emitState?:boolean;emitTerminal?:boolean};
+export interface LiveMicHealth{
+ captureMode:string;
+ trackState:string;
+ muted:boolean;
+ rms:number;
+ dbfs:number;
+ lastFrameAt:number;
+ lastVoiceAt:number;
+ setupBufferedMs:number;
+}
+export interface LiveHealthSnapshot{
+ socketState:number|null;
+ audioContextState:string|null;
+ outputContextState:string|null;
+ playbackGraph:"element"|"direct"|"separate"|null;
+ pendingMediaReleases:number;
+ mediaReleaseAgoMs:number|null;
+ micTrackState:string|null;
+ bufferedBytes:number;
+ lastAudioSentAgoMs:number|null;
+ lastServerEventAgoMs:number|null;
+ lastTranscriptAgoMs:number|null;
+ lastModelOutputAgoMs:number|null;
+ openingDecision:string;
+ firstAudioPlayback:string;
+ micMuted:boolean;
+ resumeAttempts:number;
+ pendingReplyAgoMs:number|null;
+ lastAudioStreamEndAgoMs:number|null;
+ online:boolean|null;
+}
+export interface CrewLiveExports{
+ Session:new(options:LiveSessionOptions)=>LiveSession;
+ models:string[];
+ sanitizeDetail(value:unknown):string;
+ bytesToBase64(bytes:Uint8Array):string;
+}
+export interface PreparedLiveImage{
+ data:string;
+ mimeType:"image/jpeg";
+ preview:string;
+ width:number;
+ height:number;
+ bytes:number;
+ name:string;
+}
+export interface CrewLiveUIExports{
+ prepareImage(file:Blob,options?:{maxSide?:number;quality?:number}):Promise<PreparedLiveImage>;
+}
+export type CrewAICallOptions={preferLive?:boolean;temperature?:number;maxOutputTokens?:number;timeoutMs?:number;textBudgetMs?:number;requireComplete?:boolean;thinking?:string;strictModels?:boolean;models?:string[];system?:string;json?:boolean};
+export interface CrewAIExports{
+ call(prompt:string,opt?:CrewAICallOptions):Promise<string>;
+ lastModel():string;
+ key():string;
+ saveKey(value:string,remember:boolean):void;
+ clearKey():void;
+ refreshStatus():void;
+ requireKey():boolean;
+ test():Promise<{ok:boolean;model:string}>;
+ toast(message:string):void;
+ busy(button:HTMLButtonElement|null,on:boolean,label?:string):void;
+ nav(active:string):void;
+ // Persisted JSON may be malformed; callers must validate before using it.
+ historyGet(name:string):unknown;
+ historyAdd(name:string,item:Record<string,unknown>):unknown[];
+ esc(value:unknown):string;
 }
 type StoryBook={id:string;title?:string;summary?:string;idea?:string;coverIndex?:number;images?:any[];pages?:any[];currentPage?:number;updatedAt?:string};
 declare global{interface Window{
- CrewAI?:{call:(prompt:string,opt?:{preferLive?:boolean;temperature?:number;maxOutputTokens?:number;timeoutMs?:number;textBudgetMs?:number;requireComplete?:boolean;thinking?:string;strictModels?:boolean;models?:string[];system?:string;json?:boolean})=>Promise<string>;[key:string]:any} & any;CrewLive?:{Session:new(options:LiveSessionOptions)=>LiveSession};CrewLiveUI?:any;CrewTeacherReport?:any;
+ CrewAI?:CrewAIExports;CrewLive?:CrewLiveExports;CrewLiveUI?:CrewLiveUIExports;CrewTeacherReport?:any;
  CrewDB?:any;CrewGeminiVision?:any;CrewTextbookStore?:any;CrewTextbookLesson?:any;
  CrewStoryStore?:{save(book:StoryBook):Promise<StoryBook>;savePage(id:string,page:number):Promise<void>;get(id:string):Promise<StoryBook|null>;list():Promise<StoryBook[]>;remove(id:string):Promise<void>;last():Promise<StoryBook|null>};
  CrewStoryGenerator?:any;CrewBookAnalyzer?:any;CrewFortuneProfile?:any;CrewFortuneBaZi?:any;CrewFortuneTarot?:any;CrewFortuneVedic?:any;CrewFortuneVedicEnrich?:any;
