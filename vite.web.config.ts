@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -57,6 +57,24 @@ export default defineConfig(({ command }) => {
       this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify(buildInfo, null, 2) + "\n" });
     }
   };
+  // Zoe is a standalone static player, not a dependency of the SPA entry.
+  // Capture its bytes before Vite clears the legacy crew-app output directory.
+  const zoeAvatarAssets: Plugin = {
+    name: "koolo-zoe-avatar-assets",
+    apply: "build",
+    buildStart() {
+      const source = resolve(process.cwd(), "crew-app/zoe-avatar");
+      const emit = (folder: string, prefix: string) => {
+        for (const entry of readdirSync(folder, { withFileTypes: true })) {
+          const path = resolve(folder, entry.name);
+          const name = prefix + entry.name;
+          if (entry.isDirectory()) emit(path, name + "/");
+          else if (entry.isFile()) this.emitFile({ type: "asset", fileName: name, source: readFileSync(path) });
+        }
+      };
+      emit(source, "zoe-avatar/");
+    }
+  };
   // Keep only a redirect for the previously retired Creature Lab.
   const retiredCreatureRedirect: Plugin = {
     name: "crew-retired-creature-redirect",
@@ -74,7 +92,7 @@ export default defineConfig(({ command }) => {
     root: "web-spa",
     // GitHub Pages continues serving the legacy HashRouter build until DNS cutover.
     base: isCloudflareBuild ? "/" : "./",
-    plugins: [react(), versionAsset, retiredCreatureRedirect, {
+    plugins: [react(), versionAsset, zoeAvatarAssets, retiredCreatureRedirect, {
       name: "crew-pwa-icons",
       apply: "build",
       generateBundle() {
