@@ -43,7 +43,7 @@ test("BaZi estimated birth times, validation, result hierarchy and commerce stay
  assert.match(page,/profile:resolved,result/);
  assert.match(page,/estimatedNotice=\{reading!\.profile\.timePrecision&&reading!\.profile\.timePrecision!=="exact"/);
  assert.match(page,/if\(exact\)choosePrecision\("exact"\)/);
- assert.match(page,/recent&&!validate\(next,nextMode\)/);
+ assert.match(page,/recent&&!actions\.validate\(next,nextMode\)/);
  assert.doesNotMatch(page,/CrewFortuneProfile\.addHistory/);
  const positions=["{identityEntry}",'className="fortune-bazi-toc"','className="fortune-bazi-free-grid"','id="fortune-book-light-slot"','id="fortune-topic-evidence"','className="fortune-bazi-elements"'].map(value=>summary.indexOf(value));
  assert.ok(positions.every((value,index)=>value>=0&&(index===0||value>positions[index-1])));
