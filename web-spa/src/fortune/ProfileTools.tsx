@@ -9,6 +9,7 @@ export function FortuneProfileTools({mode,profile,onChange}:{mode:FortuneMode;pr
  const compatible=useMemo(()=>presets.filter(x=>x.mode===mode),[presets,mode]);
  function save(){
   if(!profile.birthDate){setMessage(t("profile.birthdayRequired"));return}
+  if(mode==="bazi"&&!["0","1"].includes(profile.gender)){setMessage(t("journey.genderRequired"));return}
   if(mode!=="tarot"&&!profile.birthTime){setMessage(t("profile.birthTimeRequired"));return}
   if(mode==="vedic"&&(!profile.latitude||!profile.longitude||!(profile.timeZoneId||profile.utcOffset))){setMessage(t("profile.vedicRequired"));return}
   setPresets(saveFortunePreset(mode,profile));setMessage(t("profile.saved"));
@@ -26,7 +27,7 @@ export function FortuneProfileTools({mode,profile,onChange}:{mode:FortuneMode;pr
  }
  return <div className="fortune-profile-tools">
   <div className="fortune-preset-row">
-   <button className="btn secondary small" onClick={save}>{t("profile.save")}</button>
+   <button className="text-button fortune-save-preset" type="button" onClick={save}>{t("profile.save")}</button>
    {compatible.length>0&&<select className="field compact-field" defaultValue="" onChange={e=>{const x=compatible[Number(e.target.value)];if(x){onChange({...x.profile});setQuery(x.profile.city||"")}}}><option value="" disabled>{t("profile.select")}</option>{compatible.map((x,i)=><option key={i} value={i}>{presetLabel(x)}</option>)}</select>}
    {presets.length>0&&<button className="text-button" onClick={()=>{clearFortunePresets();setPresets([]);setMessage(t("profile.cleared"))}}>{t("profile.clear")}</button>}
   </div>

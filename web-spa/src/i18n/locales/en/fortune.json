@@ -189,5 +189,34 @@
     "talkCulture": "Talk about fortune traditions",
     "todayReflection": "Today's reflection topic",
     "disclaimer": "Cultural conversation and daily reflection are not personalized forecasts. Stored charts remain in this browser, not synchronized between devices."
+  },
+  "journey": {
+    "startChart": "Discover my BaZi chart",
+    "openChart": "View my chart",
+    "calendarHint": "Use the Gregorian calendar. Convert a lunar birthday to Gregorian first.",
+    "precision": {
+      "exact": "Exact time",
+      "shichen": "Two-hour period",
+      "unknown": "Unknown"
+    },
+    "shichen": [
+      "Rat · 23:00–00:59",
+      "Ox · 01:00–02:59",
+      "Tiger · 03:00–04:59",
+      "Rabbit · 05:00–06:59",
+      "Dragon · 07:00–08:59",
+      "Snake · 09:00–10:59",
+      "Horse · 11:00–12:59",
+      "Goat · 13:00–14:59",
+      "Monkey · 15:00–16:59",
+      "Rooster · 17:00–18:59",
+      "Dog · 19:00–20:59",
+      "Pig · 21:00–22:59"
+    ],
+    "estimateHint": "We use a representative time or noon. Update it when you know the exact time.",
+    "genderHint": "Determines the direction of luck cycles",
+    "genderRequired": "Choose your gender",
+    "confirm": "Before continuing: are these your own birth details?",
+    "calculate": "Start reading"
   }
 }

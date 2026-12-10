@@ -1,15 +1,24 @@
 import {Arrow} from "../components/Arrow";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
-import{useEffect,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{GeminiSetupNotice}from"../components/GeminiSetupNotice";import{useTranslation}from"react-i18next";import{Link,useNavigate,useSearchParams}from"react-router-dom";import{ensureFortuneServices,geminiKey}from"../lib/runtime";import{FortuneProfileTools}from"./ProfileTools";import{FortuneYearHighlights}from"./YearHighlights";import{FortuneReadingOverview}from"./ReadingOverview";import type{FortuneMode,FortuneProfile,FortuneReading}from"./types";import{computeCurrentPhase}from"./currentPhase";import{FortuneSummaryCard}from"./FortuneSummaryCard";import{resolveBirthOffset}from"./birthPlaceSearch";import"./result/depth.css";import{FortuneShareDialog}from"./FortuneShareDialog";
+import{useEffect,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{GeminiSetupNotice}from"../components/GeminiSetupNotice";import{useTranslation}from"react-i18next";import{Link,useNavigate,useSearchParams}from"react-router-dom";import{ensureFortuneServices,geminiKey}from"../lib/runtime";import{FortuneProfileTools}from"./ProfileTools";import{FortuneYearHighlights}from"./YearHighlights";import{FortuneReadingOverview}from"./ReadingOverview";import type{FortuneMode,FortuneProfile,FortuneReading,TimePrecision}from"./types";import{computeCurrentPhase}from"./currentPhase";import{FortuneSummaryCard}from"./FortuneSummaryCard";import{resolveBirthOffset}from"./birthPlaceSearch";import"./result/depth.css";import{FortuneShareDialog}from"./FortuneShareDialog";
 import{readCurrentFortuneReading,setCurrentFortuneReading}from"./premiumStore";
 import{PaidBookEntry}from"./PaidBookEntry";
 import{FortuneBaZiFreeSummary}from"./FortuneBaZiFreeSummary";
 import{FortuneIdentityCard}from"./FortuneIdentityCard";
 import{buildFortuneCardModel}from"./fortuneCardModel";
-import{fortuneCopy}from"./fortuneJourneyI18n";import{dailyProfileHash}from"./dailyCard";import{readDailyKindChoice,resolveDailyKind}from"./dailyStore";
+import{fortuneCopy}from"./fortuneJourneyI18n";import{readDailyProfiles}from"./dailyProfileSelection";import{dailyProfileHash}from"./dailyCard";import{readDailyKindChoice,resolveDailyKind}from"./dailyStore";
 
 const copy:Record<FortuneMode,[string,string]>={bazi:["八字","看懂你的基本性格、做事方式，以及目前正走到哪一段。"],tarot:["塔羅生命靈數","從核心性格、人生主題與時間節奏，整理現在最值得看的重點。"],vedic:["印度星盤","從出生底盤、人生週期與目前行運，整理現在最值得看的重點。"]};
-const EMPTY:FortuneProfile={birthDate:"",birthTime:"",gender:"1",city:"",latitude:"",longitude:"",utcOffset:"",timeZoneId:"",aiStyle:"normal"};
+const EMPTY:FortuneProfile={birthDate:"",birthTime:"",timePrecision:"exact",gender:"",city:"",latitude:"",longitude:"",utcOffset:"",timeZoneId:"",aiStyle:"normal"};
+
+// Midpoints of the traditional two-hour periods; the calculator owns day-boundary rules.
+const SHICHEN_HOURS=["00:00","02:00","04:00","06:00","08:00","10:00","12:00","14:00","16:00","18:00","20:00","22:00"] as const;
+function normalizeProfile(profile:Partial<FortuneProfile>,mode:FortuneMode):FortuneProfile{
+ const next:FortuneProfile={...EMPTY,...profile,timePrecision:profile.timePrecision||"exact"};
+ if(!next.birthDate)next.gender="";
+ if(mode==="vedic"&&next.timePrecision!=="exact"){next.birthTime="";next.timePrecision="exact"}
+ return next;
+}
 
 // Display-only preview: keep the existing Fortune Live authorization and billing unchanged.
 function AdminBaZiVoiceEntry({children}:{children:React.ReactNode}){
@@ -52,22 +61,61 @@ export function FortuneReadingPage(){
   }
   return()=>{restore.reverse().forEach(fn=>fn())};
  },[]);
- useEffect(()=>{void ensureFortuneServices().then(()=>{const saved=window.CrewFortuneProfile.load();setP(x=>({...x,...saved}));const historyId=params.get("history");if(historyId){const old=readCurrentFortuneReading(historyId);if(old){setModeState(old.mode);setP(old.profile);setReading(old);setShareOpen(false);setShowInput(false)}else{setCurrentFortuneReading(null)}}else{setCurrentFortuneReading(null)}setReady(true)}).catch(()=>setLoadError(t("reading.moduleError")))},[]);
- const setMode=(m:FortuneMode)=>{setFormError("");setModeState(m);setParams(fromDaily?{mode:m,from:"daily"}:{mode:m});setCurrentFortuneReading(null);setReading(null);setShareOpen(false);setShowInput(true)};
+ useEffect(()=>{
+  let active=true;
+  void ensureFortuneServices().then(()=>{
+   if(!active)return;
+   const saved=window.CrewFortuneProfile.load();
+   const historyId=params.get("history");
+   const old=historyId?readCurrentFortuneReading(historyId):null;
+   if(old){setModeState(old.mode);setP(normalizeProfile(old.profile,old.mode));setReading(old);setShareOpen(false);setShowInput(false)}
+   else{
+    setCurrentFortuneReading(null);
+    const hash=params.get("chart");
+    const recent=params.get("from")==="profile"&&hash?readDailyProfiles().find(chart=>chart.hash===hash):undefined;
+    const nextMode=recent?.mode||mode;
+    const next=normalizeProfile(recent?.profile||saved,nextMode);
+    setP(next);setModeState(nextMode);
+    if(recent&&!validate(next,nextMode)){
+     try{completeReading({...next,utcOffset:resolveBirthOffset(next)},nextMode,true)}catch{setLoadError(t("reading.calcFailed"))}
+    }
+   }
+   setReady(true);
+  }).catch(()=>{if(active)setLoadError(t("reading.moduleError"))});
+  return()=>{active=false};
+ },[]);
+ const setMode=(m:FortuneMode)=>{setFormError("");setModeState(m);setP(previous=>normalizeProfile(previous,m));setParams(fromDaily?{mode:m,from:"daily"}:{mode:m});setCurrentFortuneReading(null);setReading(null);setShareOpen(false);setShowInput(true)};
  const field=(k:keyof FortuneProfile)=>(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>{setFormError("");const next={...p,[k]:e.target.value};setP(k==="birthDate"||k==="birthTime"||k==="timeZoneId"?{...next,utcOffset:resolveBirthOffset(next)}:next)};
- function validate(){if(!p.birthDate)return t("reading.birthdayRequired");if((mode==="bazi"||mode==="vedic")&&!p.birthTime)return t("reading.timeRequired");if(mode==="vedic"&&(!p.latitude||!p.longitude||!resolveBirthOffset(p)))return t("reading.locationRequired");return""}
- function calculate(profile:FortuneProfile=p){
-  if(mode==="bazi")return window.CrewFortuneBaZi.calculate(profile.birthDate,profile.birthTime,Number(profile.gender),new Date());
-  if(mode==="tarot")return window.CrewFortuneTarot.calculate(profile.birthDate,new Date());
+ function validate(profile:FortuneProfile=p,selectedMode:FortuneMode=mode){
+  if(!profile.birthDate)return t("reading.birthdayRequired");
+  if((selectedMode==="bazi"||selectedMode==="vedic")&&!profile.birthTime)return t("reading.timeRequired");
+  if(selectedMode==="bazi"&&!["0","1"].includes(profile.gender))return t("journey.genderRequired");
+  if(selectedMode==="vedic"&&(!profile.latitude||!profile.longitude||!resolveBirthOffset(profile)))return t("reading.locationRequired");
+  return "";
+ }
+ function choosePrecision(timePrecision:TimePrecision){
+  setFormError("");setP(previous=>{
+   const birthTime=timePrecision==="unknown"?"12:00":timePrecision==="shichen"?SHICHEN_HOURS[0]:"";
+   const next={...previous,timePrecision,birthTime};
+   return {...next,utcOffset:resolveBirthOffset(next)};
+  });
+ }
+ function calculate(profile:FortuneProfile=p,selectedMode:FortuneMode=mode){
+  if(selectedMode==="bazi")return window.CrewFortuneBaZi.calculate(profile.birthDate,profile.birthTime,Number(profile.gender),new Date());
+  if(selectedMode==="tarot")return window.CrewFortuneTarot.calculate(profile.birthDate,new Date());
   const base=window.CrewFortuneVedic.calculate(profile,new Date());return window.CrewFortuneVedicEnrich.enrich(base,profile,new Date());
  }
+ function completeReading(resolved:FortuneProfile,selectedMode:FortuneMode,resume=false){
+  const result=calculate(resolved,selectedMode);if(!result||typeof result!=="object")throw new Error("Invalid fortune calculation");
+  const item:FortuneReading={id:"reading_"+Date.now(),mode:selectedMode,createdAt:new Date().toISOString(),profile:resolved,result,summary:t("home."+selectedMode)+" · "+(result.fourPillars||result.birthCardDisplay||("Lagna "+result.lagnaSign))};
+  if(!resume){trackUsageEvent("fortune_calculated",selectedMode);setRevealId(item.id)}
+  setReading(item);setShareOpen(false);setShowInput(false);setCurrentFortuneReading(item);setParams(fromDaily?{mode:selectedMode,history:item.id,from:"daily"}:{mode:selectedMode,history:item.id},{replace:true});
+ }
  async function run(){
-  if(!ready)return;const error=validate();if(error){setFormError(error);return}setFormError("");setBusy(true);const resolved={...p,utcOffset:resolveBirthOffset(p)};window.CrewFortuneProfile.save({...resolved,mode});
-  try{
-   const result=calculate(resolved);if(!result||typeof result!=="object")throw new Error("Invalid fortune calculation");
-   const item:FortuneReading={id:"reading_"+Date.now(),mode,createdAt:new Date().toISOString(),profile:resolved,result,summary:t("home."+mode)+" · "+(result.fourPillars||result.birthCardDisplay||("Lagna "+result.lagnaSign))};
-   trackUsageEvent("fortune_calculated",mode);setRevealId(item.id);setReading(item);setShareOpen(false);setShowInput(false);setCurrentFortuneReading(item);setParams(fromDaily?{mode,history:item.id,from:"daily"}:{mode,history:item.id},{replace:true});
-  }catch{setLoadError(t("reading.calcFailed"))}finally{setBusy(false)}
+  if(!ready)return;const error=validate();if(error){setFormError(error);return}setFormError("");setBusy(true);
+  const resolved:FortuneProfile={...p,timePrecision:p.timePrecision||"exact",utcOffset:resolveBirthOffset(p)};
+  try{window.CrewFortuneProfile.save({...resolved,mode});completeReading(resolved,mode)}
+  catch{setLoadError(t("reading.calcFailed"))}finally{setBusy(false)}
  }
  function ask(topic?:string){if(!reading)return;if(!geminiKey()){setShowAiSetup("voice");window.requestAnimationFrame(()=>document.getElementById("fortune-ai-setup")?.scrollIntoView({behavior:"smooth",block:"center"}));return}localStorage.removeItem("crew_fortune_live_prompt");if(topic){const topics:Record<string,string>={overview:"整體底盤",personality:"性格與天賦",career:"事業與職涯",wealth:"財富與資源",relationships:"感情與人際",family:"家庭與生活",currentCycle:"人生階段",longTerm:"長期節奏",keyYears:"重要年份",advice:"如何使用解讀"};localStorage.setItem("crew_fortune_live_prompt","請先針對這份已計算命盤的「"+(topics[topic]||topic)+"」主題做白話講解，說明實際命盤依據及傳統上的意義，不編造事件或機率。")}setCurrentFortuneReading(reading);nav("/fortune/live?from=reading&history="+encodeURIComponent(reading.id))}
  const teacherReady=Boolean(geminiKey());
@@ -100,7 +148,7 @@ export function FortuneReadingPage(){
  </div>:null;
  return <><Link className="text-button" to={returnHref}><Arrow direction="left" className="crew-arrow--plain"/> Koolo Fortune</Link>{showInput&&<section className="hero"><span className="kicker">Koolo Fortune</span><h1>{t("home."+mode)}</h1><p>{t("reading.intro."+mode)}</p></section>}
  {loadError&&<div className="spa-error" role="alert">{loadError}<button className="btn secondary" onClick={()=>window.location.reload()}>{t("reading.retry")}</button></div>}
- {showInput?<section className="fortune-input-page section"><div className="panel fortune-profile-form"><div className="section-head"><h2>{t("reading.yourProfile")}</h2><small>{t("reading.once")}</small></div>{fromDaily&&<p className="fortune-daily-setup-hint">{t("reading.dailySetupHint")}</p>}{mode!=="bazi"&&<><label className="label">{t("reading.mode")}</label><select className="field" value={mode} onChange={e=>setMode(e.target.value as FortuneMode)}><option value="bazi">{t("home.bazi")}</option><option value="tarot">{t("home.tarot")}</option><option value="vedic">{t("home.vedic")}</option></select></>}<label className="label">{t("reading.birthday")}</label><input className="field" type="date" value={p.birthDate} onChange={field("birthDate")}/>{mode!=="tarot"&&<><label className="label">{t("reading.birthTime")}</label><input className="field" type="time" value={p.birthTime} onChange={field("birthTime")}/></>}{mode==="bazi"&&<><label className="label">{t("reading.gender")}</label><select className="field" value={p.gender} onChange={field("gender")}><option value="1">{t("reading.male")}</option><option value="0">{t("reading.female")}</option></select></>}{mode==="vedic"&&<><FortuneProfileTools mode={mode} profile={p} onChange={setP}/><details className="fortune-advanced-place"><summary>{t("reading.advancedBirth")}</summary><div className="two"><label><span className="label">Latitude</span><input className="field" value={p.latitude} onChange={field("latitude")}/></label><label><span className="label">Longitude</span><input className="field" value={p.longitude} onChange={field("longitude")}/></label></div><label className="label">{t("reading.timeZone")}</label><input className="field" value={p.timeZoneId} onChange={field("timeZoneId")} placeholder="Asia/Taipei"/><label className="label">{t("reading.offset")}</label><input className="field" value={p.utcOffset} onChange={field("utcOffset")}/></details></>}{mode!=="vedic"&&<FortuneProfileTools mode={mode} profile={p} onChange={setP}/>}{formError&&<div className="spa-error" role="alert">{formError}</div>}<div className="actions fortune-calc-actions"><button className="btn" disabled={busy||!ready} onClick={()=>void run()}>{busy?t("reading.calculating"):t("reading.calculate")}</button></div></div></section>:
+ {showInput?<section className="fortune-input-page section"><div className="panel fortune-profile-form"><div className="section-head"><h2>{t("reading.yourProfile")}</h2><small>{t("reading.once")}</small></div>{fromDaily&&<p className="fortune-daily-setup-hint">{t("reading.dailySetupHint")}</p>}{mode!=="bazi"&&<><label className="label">{t("reading.mode")}</label><select className="field" value={mode} onChange={e=>setMode(e.target.value as FortuneMode)}><option value="bazi">{t("home.bazi")}</option><option value="tarot">{t("home.tarot")}</option><option value="vedic">{t("home.vedic")}</option></select></>}<label className="label">{t("reading.birthday")}</label><input className="field" type="date" value={p.birthDate} onChange={field("birthDate")}/>{mode==="bazi"&&<p className="fortune-form-note">{t("journey.calendarHint")}</p>}{mode==="bazi"?<fieldset className="fortune-time-precision"><legend className="label">{t("reading.birthTime")}</legend><div className="fortune-precision-options">{(["exact","shichen","unknown"] as const).map(precision=><label key={precision}><input type="radio" name="fortune-time-precision" checked={(p.timePrecision||"exact")===precision} onChange={()=>choosePrecision(precision)}/><span>{t("journey.precision."+precision)}</span></label>)}</div>{(p.timePrecision||"exact")==="exact"?<input aria-label={t("reading.birthTime")} className="field" type="time" value={p.birthTime} onChange={field("birthTime")}/>:p.timePrecision==="shichen"?<select className="field" aria-label={t("journey.precision.shichen")} value={p.birthTime} onChange={field("birthTime")}>{SHICHEN_HOURS.map((hour,index)=><option key={hour} value={hour}>{t("journey.shichen."+index)}</option>)}</select>:null}{p.timePrecision&&p.timePrecision!=="exact"&&<p className="fortune-form-note">{t("journey.estimateHint")}</p>}</fieldset>:mode==="vedic"&&<><label className="label">{t("reading.birthTime")}</label><input className="field" type="time" value={p.birthTime} onChange={field("birthTime")}/></>}{mode==="bazi"&&<><label className="label" htmlFor="fortune-gender">{t("reading.gender")} · {t("journey.genderHint")}</label><select id="fortune-gender" className="field" value={p.gender} onChange={field("gender")} required><option value="" disabled>{t("journey.genderRequired")}</option><option value="1">{t("reading.male")}</option><option value="0">{t("reading.female")}</option></select></>}{mode==="vedic"&&<><FortuneProfileTools mode={mode} profile={p} onChange={setP}/><details className="fortune-advanced-place"><summary>{t("reading.advancedBirth")}</summary><div className="two"><label><span className="label">Latitude</span><input className="field" value={p.latitude} onChange={field("latitude")}/></label><label><span className="label">Longitude</span><input className="field" value={p.longitude} onChange={field("longitude")}/></label></div><label className="label">{t("reading.timeZone")}</label><input className="field" value={p.timeZoneId} onChange={field("timeZoneId")} placeholder="Asia/Taipei"/><label className="label">{t("reading.offset")}</label><input className="field" value={p.utcOffset} onChange={field("utcOffset")}/></details></>}{mode!=="vedic"&&<FortuneProfileTools mode={mode} profile={p} onChange={setP}/>}{formError&&<div className="spa-error" role="alert">{formError}</div>}{mode==="bazi"&&<p className="fortune-form-note fortune-profile-confirm">{t("journey.confirm")}</p>}<div className="actions fortune-calc-actions"><button className="btn" disabled={busy||!ready} onClick={()=>void run()}>{busy?t("reading.calculating"):mode==="bazi"?t("journey.calculate"):t("reading.calculate")}</button></div></div></section>:
  <section className="fortune-result-page section" data-new-reveal={reading?.id===revealId?"true":"false"}>
  <section id="fortune-deep-exploration" className="fortune-deep-exploration" tabIndex={-1}>
   {reading!.mode==="bazi"&&<FortuneBaZiFreeSummary result={reading!.result} identityEntry={identityEntry} identityDetails={<FortuneIdentityCard reading={reading!} onContinue={goDeep} compact/>}/>}
