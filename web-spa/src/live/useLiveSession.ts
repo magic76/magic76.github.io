@@ -44,6 +44,7 @@ type Config={
  onSessionStart?:()=>void;
  onMeteredContinuation?:(grant:GuestTrialGrant)=>void;
  protectOpening?:boolean;openingRequiresQuote?:boolean;manualReading?:boolean;manualSpeaking?:boolean;
+ readingOpeningPolicy?:LiveSessionOptions["readingOpeningPolicy"];
  language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;roleplay?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
  onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
@@ -477,6 +478,7 @@ export function useLiveSession(config:Config){
     openingPrompt:continuation?"":sessionContext.openingPrompt,voice:selectedVoice,volume:volumeRef.current,
     protectOpening:configRef.current.protectOpening,
     fastReadingOpening:configRef.current.pageKey==="teacher_pronunciation",
+    readingOpeningPolicy:configRef.current.readingOpeningPolicy,
     openingRequiresQuote:configRef.current.openingRequiresQuote,
     requireOpeningAudio:configRef.current.pageKey==="teacher"||configRef.current.pageKey==="teacher_pronunciation"||configRef.current.manualReading===true,
     onOpeningProtectionChange:value=>{if(isActive())setOpeningProtected(value)},
