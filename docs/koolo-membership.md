@@ -2,7 +2,7 @@
 
 Plus/Pro subscription plans have never been sold and are retired from the runtime. The former `/api/membership` returns 410 and the unused diagnostics panel is removed. Google/GitHub login, daily guest/member quotas, account ownership, and `/api/membership/orders` remain unchanged. The word member refers to an authenticated account, not a paid subscription.
 
-Historical migrations remain intact. The empty legacy `koolo_memberships` table is not used by the application; any schema removal requires explicit owner approval and a dependency check. Six other empty placeholders were already retired by 0091. Do not rerun historical migrations against a retired schema.
+Historical migrations remain intact. Migration 0103 retires the empty legacy `koolo_memberships` table and four retired ECPay sandbox tables after an atomic emptiness check; it also removes their obsolete account-link trigger dependencies. Six other empty placeholders were already retired by 0091. Do not rerun historical migrations against a retired schema. See [crew-auth.md](crew-auth.md) for deployment prerequisites.
 
 Future commerce uses one-time purchases in `koolo_billing_orders` (NewebPay only), not subscription tiers. Do not infer voice entitlement from login, plan claims or email equality. See koolo-purchase-readiness.md and koolo-voice-credits.md.
 
