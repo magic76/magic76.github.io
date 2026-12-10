@@ -74,7 +74,7 @@ export async function evaluateCourseSession(lesson:CourseLesson,turns:LiveTurn[]
   "Transcript:\n"+transcript.slice(-13000)
  ].join("\n");
  const request=(async()=>{
-  const raw=await window.CrewAI.call(prompt,{preferLive:false,temperature:0,maxOutputTokens:850,json:true});
+  const raw=await window.CrewAI!.call(prompt,{preferLive:false,temperature:0,maxOutputTokens:850,json:true});
   let data:any;try{data=typeof raw==="string"?JSON.parse(raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\x60{3}$/,"")):raw}catch{throw new Error("課程評分格式不完整")}
   const result=validate(data);
   if(!result)throw new Error("課程評估資料不完整。");
