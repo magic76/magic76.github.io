@@ -770,15 +770,15 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
 
 test("authorized paid call starts without a second click, but not while hidden or after an error",()=>{
  const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
- const start=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||!paidStart)return;');
+ const start=starter.indexOf(' useEffect(()=>{\n  if(phase!=="ready"||!paidStart||wordGame)return;');
  const end=starter.indexOf('\n if(allowPaid&&(phase==="checking"',start);
  assert.ok(start>=0&&end>start);
- const run=new Function("useEffect","phase","paidStart","document","begin",starter.slice(start,end));
- function check(phase,paidStart,visibilityState){
+ const run=new Function("useEffect","phase","paidStart","document","begin","wordGame",starter.slice(start,end));
+ function check(phase,paidStart,visibilityState,wordGame){
   let starts=0,cleanup;
   const listeners=new Map();
   const document={visibilityState,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name)}};
-  run(effect=>{cleanup=effect()},phase,paidStart,document,()=>{starts++});
+  run(effect=>{cleanup=effect()},phase,paidStart,document,()=>{starts++},wordGame);
   return {get starts(){return starts},listeners,reveal(){document.visibilityState="visible";listeners.get("visibilitychange")?.()},cleanup};
  }
  const paid=check("ready",true,"visible");assert.equal(paid.starts,1);paid.cleanup();assert.equal(paid.listeners.size,0);
@@ -787,11 +787,15 @@ test("authorized paid call starts without a second click, but not while hidden o
   const free=check(phase,false,"visible");assert.equal(free.starts,0);assert.equal(free.listeners.size,0);
   if(phase!=="ready"){const blocked=check(phase,true,"visible");assert.equal(blocked.starts,0);assert.equal(blocked.listeners.size,0)}
  }
+ for(const game of ["twenty-questions","mystery"]){
+  const entry=check("ready",true,"visible",game);assert.equal(entry.starts,0);assert.equal(entry.listeners.size,0);
+ }
  const render=starter.slice(end);
  assert.doesNotMatch(render,/開始付費通話|Start paid call/);
- assert.match(render,/if\(allowPaid&&\(phase==="checking"\|\|paidStart&&\(phase==="ready"\|\|phase==="starting"\)\)\)return <p className="guest-call-connecting" role="status" aria-live="polite">\{t\("guestTrial.connecting"\)\}/);
+ assert.match(render,/if\(allowPaid&&\(phase==="checking"\|\|paidStart&&\(!wordGame\|\|phase==="starting"\)&&\(phase==="ready"\|\|phase==="starting"\)\)\)return <p className="guest-call-connecting" role="status" aria-live="polite">\{t\("guestTrial.connecting"\)\}/);
+ assert.match(render,/\{paidStart&&!wordGame\?<p role="status"/);
  assert.match(render,/\{!paidStart&&remaining!==null/);
- assert.match(render,/disabled=\{!challenge\} onClick=\{\(\)=>void begin\(\)\}/);
+ assert.match(render,/disabled=\{!paidStart&&!challenge\} onClick=\{\(\)=>void begin\(\)\}/);
  assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge\)\|\|paidStart&&micUnavailable/);
  const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));
  const grant=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);

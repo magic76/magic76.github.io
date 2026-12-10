@@ -3,7 +3,7 @@
   "intro": "ここは授業ではありません。日常の出来事を話したり、覚えている話題を続けたり、頼まない限り訂正されずに会話できます。",
   "language": "学習する言語",
   "gameEntryTitle": "Koolo Play・友達とゲーム",
-  "gameEntryDescription": "ボードゲームや 1A2B は音声なしで遊べます。推理ゲームやミステリーには Gemini Key が必要です。",
+  "gameEntryDescription": "ボードゲームや 1A2B は音声なしで遊べます。20 Questions とミステリーは共通の音声利用枠を使用します。",
   "pace": "話す速さ",
   "slow": "ゆっくり",
   "normal": "普通",

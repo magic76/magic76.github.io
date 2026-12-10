@@ -10,7 +10,7 @@ import {loadCharacterVoices} from "./characterVoices";
 import {trackUsageEvent} from "../analytics/usage";
 import {GuestVoiceLimitNotice} from "./GuestVoiceLimitNotice";
 import {fetchPaidVoiceStatus,requestPaidVoiceGrant} from "../lib/paidVoice";
-import {formatVoiceTime,resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode,type GuestTrialConfig} from "../lib/guestTrial";
+import {formatVoiceTime,resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode,type GuestTrialConfig,type GuestWordGame} from "../lib/guestTrial";
 
 type WidgetApi={
  render:(el:HTMLElement,options:{sitekey:string;action:string;language:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
@@ -20,7 +20,7 @@ export type PreparedGuestAccess={account:AccountSession;config:GuestTrialConfig;
 const turnstile=()=> (window as Window&{turnstile?:WidgetApi}).turnstile;
 /** Guest start gate in the normal Teacher/Friend UI. Never persists credentials.
  * teacherAuxiliary is the existing wire flag for either role’s silent language assistant. */
-export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,preparedAccess}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;teacherAuxiliary?:boolean;allowPaid?:boolean;preparedAccess?:PreparedGuestAccess}){
+export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerified=false,linksInNewTab=false,friendMemory=false,learningFeedback=false,teacherVisual,teacherAuxiliary=false,allowPaid=false,preparedAccess,wordGame,startLabel}:{onGrant:(grant:GuestTrialGrant)=>Promise<void>;role:"teacher"|"friend";precall?:boolean;focusStartOnVerified?:boolean;linksInNewTab?:boolean;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;teacherAuxiliary?:boolean;allowPaid?:boolean;preparedAccess?:PreparedGuestAccess;wordGame?:GuestWordGame;startLabel?:string}){
  const {t,i18n}=useTranslation(["common","voice"]);
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const copy=(a:string,b:string)=>zh?a:b;
@@ -67,7 +67,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   const paidRequest=initial?Promise.resolve(initial.paid):accountRequest?.then(account=>account?.user?fetchPaidVoiceStatus():null);
   void (initial?Promise.resolve(initial.config):fetchGuestTrialConfig()).then(async config=>{
    if(!active.current)return;
-   if(!config.enabled||!config.siteKey){
+   if(!config.enabled||!config.siteKey||wordGame&&config.meteredVoice!==true){
     if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}
     setPhase("unavailable");return;
    }
@@ -94,7 +94,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    trackUsageEvent("guest_trial_entry_view",role);setSiteKey(config.siteKey);setPhase("ready");
   }).catch(()=>{if(active.current){if(guestTrialDiscoveryEnabled()){trackUsageEvent("guest_trial_unavailable",role);trackUsageEvent("guest_trial_diagnostic","guest_config_unavailable")}setPhase("unavailable")}});
   return()=>{active.current=false};
- },[quotaRefresh,allowPaid,preparedAccess]);
+ },[quotaRefresh,allowPaid,preparedAccess,wordGame]);
  useEffect(()=>{
   if(!siteKey||phase!=="ready"||paidStart)return;
   let cancelled=false;
@@ -142,7 +142,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  async function begin(){
   if(busy.current||(!paidStart&&!challenge)||(phase!=="ready"&&!(paidStart&&phase==="error"&&micUnavailable)&&!canRetryGuestMicrophone(phase,micUnavailable,challenge)))return;
   busy.current=true;setMicPermissionDenied(false);setMicUnavailable(false);setPhase("starting");setMessage("");
-  if(!paidStart||phase==="error")trackUsageEvent("guest_trial_start_click",role);
+  if(wordGame||!paidStart||phase==="error")trackUsageEvent("guest_trial_start_click",role);
   trackUsageEvent("guest_trial_diagnostic","guest_voice_start");
   let tokenRequested=false;
   const timingRole=role==="friend"?"friend":location.pathname.replace(/\/+$/,"")==="/teacher/pronunciation"?"reading":"teacher";
@@ -185,7 +185,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     const isPageHidden=():boolean=>document.visibilityState==="hidden";
     if(isPageHidden()){setPhase("ready");return}
     stage="token";setStartStage(stage);tokenRequested=true;
-    const data=await requestPaidVoiceGrant({role,friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:teacherAuxiliary});
+    const data=await requestPaidVoiceGrant({role,friendMemory,learningFeedback,teacherVisual:role==="teacher"?teacherVisual:undefined,auxiliary:teacherAuxiliary,wordGame});
     if(!active.current)return;
     // An unused proof does not reserve or charge purchased time.
     if(isPageHidden()){setPhase("ready");return}
@@ -221,14 +221,14 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    stage="token";setStartStage(stage);tokenRequested=true;
    const {res,data}=await guestStartRequest(async signal=>{
     const res=await fetch(GUEST_TOKEN_ENDPOINT,{method:"POST",cache:"no-store",signal,
-     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(friendMemory?{role,friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(teacherAuxiliary?{role,teacherAuxiliary:true}:{}),...(authTicket?{authTicket}:{})})});
+     headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken:challenge,...(meteredVoice?{meteredVoice:true,...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(friendMemory?{role,friendMemory:true}:{}),...(learningFeedback?{role,learningFeedback:true}:{}),...(role==="teacher"&&teacherVisual?{role,teacherVisual}:{}),...(teacherAuxiliary?{role,teacherAuxiliary:true}:{}),...(authTicket?{authTicket}:{}),...(wordGame?{role,wordGame}:{})})});
     if(!res.headers.get("content-type")?.includes("application/json"))throw Error("invalid response");
     const data=await res.json() as GuestTrialGrant&{code?:string;error?:string};
     return {res,data};
    },stage);
    if(!active.current)return;
    recordStage(stage);
-   if(!res.ok||!data.token||!data.model||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>300||meteredVoice&&data.meteredVoice!==true){
+   if(!res.ok||!data.token||!data.model||!Number.isInteger(data.seconds)||data.seconds<1||data.seconds>300||meteredVoice&&data.meteredVoice!==true||wordGame&&data.wordGame!==wordGame){
     trackUsageEvent("guest_trial_token_failed",role);
     trackUsageEvent("guest_trial_diagnostic",isGuestVoiceVerificationExpired(res.status,data)?"guest_verification_expired":data.code==="SIGNIN_REQUIRED"?"guest_login_required":data.code==="ALREADY_USED"?"guest_quota_exhausted":data.code==="DAILY_LIMIT"?"guest_capacity_limited":"guest_token_rejected");
     if(active.current){
@@ -271,13 +271,13 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
  // confirms the member's free time is exhausted and purchased time is available.
  // Do not start in a hidden tab; errors remain explicit retries rather than loops.
  useEffect(()=>{
-  if(phase!=="ready"||!paidStart)return;
+  if(phase!=="ready"||!paidStart||wordGame)return;
   const startPaid=()=>{if(document.visibilityState!=="hidden")void begin()};
   startPaid();
   document.addEventListener("visibilitychange",startPaid);
   return()=>document.removeEventListener("visibilitychange",startPaid);
  });
- if(allowPaid&&(phase==="checking"||paidStart&&(phase==="ready"||phase==="starting")))return <p className="guest-call-connecting" role="status" aria-live="polite">{t("guestTrial.connecting")}</p>;
+ if(allowPaid&&(phase==="checking"||paidStart&&(!wordGame||phase==="starting")&&(phase==="ready"||phase==="starting")))return <p className="guest-call-connecting" role="status" aria-live="polite">{t("guestTrial.connecting")}</p>;
  return <div className="notice guest-live-entry" role="region" aria-label={phase==="full"?t("guestTrial.limit"):phase==="exhausted"?t("guestTrial.usedUpTitle"):t(meteredVoice?"guestTrial.title":"guestTrial.homeTitle")}>
   {precall&&!paidStart&&(phase==="checking"||phase==="ready"||phase==="starting")&&<p className="friend-precall-steps">{t("voice:friendLive.preCallSteps")}</p>}
   <div style={{display:"grid",gap:10,width:"100%"}}>
@@ -289,7 +289,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
     <p className={"friend-precall-verification"+(challenge?" is-verified":"")} role="status" aria-live="polite">{t(challenge?"voice:friendLive.preCallVerified":"voice:friendLive.preCallWaiting")}</p></>}
     <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{t("guestTrial.microphoneNotice")}</p>
     {location.pathname.replace(/\/$/,"")==="/teacher/pronunciation"&&!precall&&!challenge&&<p className="crew-verification-hint" role="status">{t("quickWins.verifyFirst")}</p>}
-    {paidStart?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:<button ref={startButton} type="button" className="btn" disabled={!challenge} onClick={()=>void begin()}>{precall?t("voice:friendLive.preCallStart"):t("guestTrial.start")}</button>}</>}
+    {paidStart&&!wordGame?<p role="status" aria-live="polite">{copy("正在使用購買時間連線…","Connecting with purchased time…")}</p>:<button ref={startButton} type="button" className="btn" disabled={!paidStart&&!challenge} onClick={()=>void begin()}>{startLabel??(precall?t("voice:friendLive.preCallStart"):t("guestTrial.start"))}</button>}</>}
    {phase==="starting"&&<p role="status">{t(startStage==="microphone"?"guestTrial.startingMic":startStage==="runtime"?"loading":startStage==="ticket"||startStage==="token"?"guestTrial.checking":"guestTrial.connecting")}</p>}
    {phase==="login"&&<><p role="status">{t("guestTrial.signInToTry")}</p>
     <Link className="btn" to="/account" {...linkTarget}>{t("guestTrial.signInAction")}</Link></>}

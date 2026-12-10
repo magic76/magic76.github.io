@@ -242,7 +242,10 @@
     "back": "首页",
     "heading": "今天和朋友玩什么？",
     "intro": "选一位 Koolo 朋友，一起下棋、猜数字、玩文字游戏，或用语音解谜。",
-    "voiceRequired": "AI 语音",
+    "voiceRequired": "AI 语音 · 共用额度",
+    "wordGameAccess": "与老师及朋友共用免费／购买语音时间，无需自备 Gemini Key。",
+    "wordGameByok": "使用自备 Gemini Key，不扣平台语音额度。",
+    "wordGameStart": "开始与 {{name}} 的语音游戏",
     "offlineOptional": "脱机可玩 · 语音选用",
     "games": {
       "number-bomb": {

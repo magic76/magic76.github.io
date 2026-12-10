@@ -57,7 +57,8 @@ test("pre-Key examples and per-game requirements are available without starting 
  assert.match(hub,/t\("playHub.offlineOptional"\)/);
  assert.match(game("CrewPlaySamplePreview.tsx"),/crew-play-sample/);
  assert.match(game("CrewPlaySamplePreview.tsx"),/示範回合/);
- assert.ok(page.indexOf('CrewPlaySamplePreview english')<page.indexOf('!hasKey?<GeminiSetupNotice'));
+ assert.ok(page.indexOf('CrewPlaySamplePreview english')<page.indexOf('<GuestLiveStarter role="friend" allowPaid wordGame='));
+ assert.doesNotMatch(page,/Gemini Key and microphone required|需要 Gemini Key 與麥克風/);
 });
 test("board games emit local persona reactions, independent of Live",()=>{
  const board=game("CrewBoardGames.tsx");

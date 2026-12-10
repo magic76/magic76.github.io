@@ -17,8 +17,8 @@ Source inventory baseline: master `e8b1b2352dc17f6cca13f5803012610306fd847f`. St
 | shared.text-provider | `crew.js`, `workers/guest-trial/text-chat.mjs` |
 | labs.talk | `web-spa/src/labs/talkSession.mjs`, `guidedTalk.mjs`, `debateTalk.mjs` |
 | labs.sandbox | `web-spa/src/sandbox/SandboxLab.tsx`, `web-spa/src/pages/GeminiConnectionPanel.tsx` |
-| games.live | `web-spa/src/games/MiniGameFrame.tsx`, `FriendGomokuPage.tsx`, `CrewPlayGamePage.tsx`, `TabooGamePage.tsx`, `judgeTwentySpeech.ts` |
-| games.generate | `web-spa/src/games/generateMystery.ts`, `generateTwentyItem.ts`, `judgeMysterySpeech.ts` |
+| games.live | `web-spa/src/games/MiniGameFrame.tsx`, `FriendGomokuPage.tsx`, `CrewPlayGamePage.tsx`, `TabooGamePage.tsx`, `judgeTwentySpeech.ts`, `judgeMysterySpeech.ts`, `wordGameTools.mjs` |
+| games.generate | `web-spa/src/games/generateMystery.ts`, `generateTwentyItem.ts` |
 | story.live | `web-spa/src/story/LivePage.tsx`, `player/useStoryNarrator.ts`, `features/story/create/generator.js`, `features/story/physical/analyzer.js`, `features/shared/gemini-vision.js` |
 | fortune.live | `web-spa/src/fortune/LivePage.tsx`, `dailyAi.ts`, `zoeDailyReading.ts`, `FortuneFollowUp.tsx`, `web-spa/src/teacher/fortuneSpeaking.ts` |
 | fortune.report | `server/koolo-fortune-report-lab.mjs`, `server/koolo-fortune-lab-core.mjs` |

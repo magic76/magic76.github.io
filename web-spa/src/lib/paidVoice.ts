@@ -1,5 +1,5 @@
-import type {GuestTrialGrant,GuestTeacherVisualMode} from "./guestTrial";
-export type PaidVoiceScope={role?:"friend"|"teacher";sceneRoles?:2|3;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;auxiliary?:boolean};
+import type {GuestTrialGrant,GuestTeacherVisualMode,GuestWordGame} from "./guestTrial";
+export type PaidVoiceScope={wordGame?:GuestWordGame;role?:"friend"|"teacher";sceneRoles?:2|3;friendMemory?:boolean;learningFeedback?:boolean;teacherVisual?:GuestTeacherVisualMode;auxiliary?:boolean};
 type Status={availableSeconds:number;reservedSeconds:number;ready:boolean;canStart:boolean};
 const ENDPOINT="/api/voice/paid-grant";
 async function paidRequest<T>(read:(signal:AbortSignal)=>Promise<T>,ms:number):Promise<T>{
@@ -19,7 +19,7 @@ export async function requestPaidVoiceGrant(scope:PaidVoiceScope):Promise<GuestT
   const res=await paidRequest(signal=>fetch(ENDPOINT,{method:"POST",credentials:"same-origin",cache:"no-store",signal,headers:{"content-type":"application/json"},body:JSON.stringify(scope)}),15000);
   if(!res.ok)return null;
   const data=await res.json() as GuestTrialGrant;
-  if(data.source!=="paid"||data.meteredVoice!==true||!data.token?.startsWith("koolo-paid-relay-v1.")||data.model!=="gemini-4-live"||!Number.isSafeInteger(data.seconds)||data.seconds<1||data.seconds>600)return null;
+  if(data.wordGame!==scope.wordGame||data.source!=="paid"||data.meteredVoice!==true||!data.token?.startsWith("koolo-paid-relay-v1.")||data.model!=="gemini-4-live"||!Number.isSafeInteger(data.seconds)||data.seconds<1||data.seconds>600)return null;
   return data;
  }catch{return null}
 }

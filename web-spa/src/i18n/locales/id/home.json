@@ -242,7 +242,10 @@
     "back": "Beranda",
     "heading": "Mau main apa bersama teman Koolo?",
     "intro": "Pilih teman Koolo dan main bersama: permainan papan, tebak angka, permainan kata, atau misteri lewat suara.",
-    "voiceRequired": "Suara AI",
+    "voiceRequired": "Suara AI · kuota bersama",
+    "wordGameAccess": "Kuota suara gratis dan berbayar digunakan bersama guru dan teman. Tidak perlu kunci Gemini.",
+    "wordGameByok": "Menggunakan kunci Gemini sendiri tanpa mengurangi kuota suara platform.",
+    "wordGameStart": "Mulai permainan suara dengan {{name}}",
     "offlineOptional": "Offline · suara opsional",
     "games": {
       "number-bomb": {"title":"Bom angka","desc":"Tebak angka rahasia dengan petunjuk teman AI."},

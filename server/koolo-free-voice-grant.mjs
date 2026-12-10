@@ -1,3 +1,4 @@
+import {isWordGameScope,validWordGameRequest} from "../web-spa/src/games/wordGameTools.mjs";
 // Verified guest admission issues an encrypted, one-use relay grant, never a
 // provider access token. The existing metered window is the redemption fence.
 import {FREE_VOICE_TIME_PUBLIC,adminMeterSigner,freeVoiceRolloutBalance,reserveFreeVoice,releaseUnclaimedFreeVoice,recoverExpiredFreeVoice,claimFreeVoiceRelay,activateFreeVoice,settleFreeVoice} from "./free-voice-meter.mjs";
@@ -36,6 +37,7 @@ async function unseal(raw,env){
    body.teacherVisual==="assessment"&&(!body.identity.startsWith("member:")||body.friendMemory||body.learningFeedback||body.auxiliary||body.discussion)||
    (body.sceneRoles!==undefined&&(!body.discussion||![2,3].includes(body.sceneRoles)))||
    (body.discussionAuxiliary!==undefined&&(body.discussionAuxiliary!==true||!body.discussion||body.sceneRoles!==undefined))||
+   (body.wordGame!==undefined&&(!isWordGameScope(body.wordGame)||body.discussion||body.auxiliary||body.friendMemory||body.learningFeedback||body.teacherVisual!==null))||
    body.discussion&&(body.auxiliary||body.friendMemory||body.learningFeedback||body.teacherVisual!==null)||
    body.canary&&!body.identity.startsWith("member:"))return null;
   return body;
@@ -49,6 +51,7 @@ const exhausted=()=>json({code:"ALREADY_USED"},429);
 export async function issueFreeVoiceGrant({request,input,env,discussion=false,issueTextSession,memberTicket,fingerprint,scopes,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
  const db=env.CREW_AUTH_DB,origin=new URL(request.url).origin,canary=input.meteredAdmin===true;
  if(!origins.has(origin)||!db||!input.meteredVoice||!publicEnabled&&!canary)return json({code:"VOICE_UPGRADE_REQUIRED"},409);
+ if(input.wordGame!==undefined&&(discussion||!validWordGameRequest(input)||scopes.auxiliary||scopes.friendMemory||scopes.learningFeedback||scopes.teacherVisual))return json({code:"INVALID_SCOPE"},400);
  const sceneRoles=input.sceneRoles;
  if(sceneRoles!==undefined&&(!discussion||![2,3].includes(sceneRoles)))return json({code:"INVALID_SCOPE"},400);
  if(input.discussionAuxiliary!==undefined&&(input.discussionAuxiliary!==true||!discussion||sceneRoles!==undefined))return json({code:"INVALID_SCOPE"},400);
@@ -108,7 +111,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   lease=r.session;
   const issuedAt=Date.now();
   const body={v:1,identity,id:lease.id,day:lease.day,origin,exp:lease.deadlineMs,canary,discussion,auxiliary,...(sceneRoles?{sceneRoles}:{}),...(discussionAuxiliary?{discussionAuxiliary:true}:{}),
-   friendMemory:!discussion&&scopes.friendMemory===true,learningFeedback:!discussion&&scopes.learningFeedback===true,teacherVisual:discussion?null:scopes.teacherVisual||null};
+   friendMemory:!discussion&&scopes.friendMemory===true,learningFeedback:!discussion&&scopes.learningFeedback===true,teacherVisual:discussion?null:scopes.teacherVisual||null,...(input.wordGame?{wordGame:input.wordGame}:{})};
   const sealed=await seal(body,env);
   const token=tokenPrefix+sealed+".0",partner=tokenPrefix+sealed+".1";
   let translationSession;
@@ -117,7 +120,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
   return json({token,...(auxiliary?{auxiliaryToken:partner}:discussionAuxiliary?{auxiliaryToken:token.slice(0,-1)+"2"}:{}),...(discussion?{partnerToken:partner,member:Boolean(member)}:{}),...(sceneRoles===3?{thirdToken:token.slice(0,-1)+"2"}:{}),
    ...(translationSession?{translationSession}:{}),model:"gemini-4-live",seconds:lease.reservedSeconds,
    issuedAt:new Date(issuedAt).toISOString(),expiresAt:new Date(lease.deadlineMs+lease.reservedSeconds*1000).toISOString(),meteredVoice:true,
-   ...(body.friendMemory?{friendMemory:true}:{}),...(body.learningFeedback?{learningFeedback:true}:{}),...(body.teacherVisual?{teacherVisual:body.teacherVisual}:{})});
+   ...(body.friendMemory?{friendMemory:true}:{}),...(body.learningFeedback?{learningFeedback:true}:{}),...(body.teacherVisual?{teacherVisual:body.teacherVisual}:{}),...(body.wordGame?{wordGame:body.wordGame}:{})});
  }catch{
   if(ipReservedDay)await db.prepare("UPDATE crew_guest_voice_usage SET used=MAX(0,used-1) WHERE visitor_hash=? AND day=?").bind(ipKey,ipReservedDay).run().catch(()=>{});
   if(lease)await settleFreeVoice({db,identity,id:lease.id,reason:"connect_failed",unclaimedOnly:true}).catch(()=>{});
@@ -149,8 +152,8 @@ export async function publicFreeVoiceSocket({request,env,ctx,deps,publicEnabled=
  try{
   if(!await reserveVoiceCapacity(db,day,policy.voiceCap,slots)){await settle("connect_failed",Date.now());return meterError(429)}
  }catch{await settle("connect_failed",Date.now());return meterError()}
- const primary={required:true,tools:deps.guestVoiceTools(body.friendMemory,body.learningFeedback,body.teacherVisual),
-  mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline)};
+ const primary={required:true,tools:deps.guestVoiceTools(body.friendMemory,body.learningFeedback,body.teacherVisual,body.wordGame),
+  mint:(key,now,deadline)=>deps.mintToken(key,now,body.friendMemory,body.learningFeedback,body.teacherVisual,body.discussion,deadline,body.wordGame)};
  const silent={required:false,tools:deps.guestAuxiliaryTools,mint:deps.mintTeacherAuxiliary};
  const channelSpecs=body.discussion?Array.from({length:slots-(body.discussionAuxiliary?1:0)},()=>({...primary})).concat(body.discussionAuxiliary?[{...silent,allowUnavailable:true}]:[]):body.auxiliary?[primary,silent]:[primary];
  return openMeteredRelay({key,lease,ctx,protocol:true,multiplex:true,channelSpecs,

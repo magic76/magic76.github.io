@@ -615,3 +615,34 @@ test("anonymous friend guest keeps all guest milestones and does not save member
  assert.equal(app.render().guestMode,true);assert.deepEqual(guestEvents(app),completedGuestEvents);
  assert.equal(app.saved.length,0);assert.equal(app.usage.find(event=>event.name==="guest_trial_connected").detail,"friend");
 });
+
+test("metered word game dispatches only the signed tool, uses fresh round handler, and continues paid without saving history",async()=>{
+ for(const [wordGame,name,other] of [["twenty-questions","record_twenty_action","record_mystery_action"],["mystery","record_mystery_action","record_twenty_action"]]){
+  const scopes=[],calls=[];let completed=0,continued=0;
+  const next={...paidGrant,token:["koolo-paid-relay-v1","word-"+wordGame,"abc","def","0"].join("."),wordGame,learningFeedback:undefined};
+  const app=harness({key:"",requestPaidVoiceGrant:async scope=>{scopes.push(scope);return next}});
+  await app.render({pageKey:"crew-play-"+wordGame+"-zoe",sessionKind:"friend",persistHistory:false,tools:[{functionDeclarations:[{name},{name:other},{name:"arbitrary"}]}],onToolCall:call=>{calls.push(call.name);return {ok:true}},onTurnComplete:()=>completed++,onMeteredContinuation:()=>continued++}).start({...freeGrant,wordGame,learningFeedback:undefined});
+  const first=app.sessions[0].options;
+  assert.deepEqual(Array.from(first.tools.flatMap(g=>g.functionDeclarations),t=>t.name),[name]);
+  assert.equal(first.onToolCall({name:other}).ok,false);
+  assert.equal(first.onToolCall({name:"arbitrary"}).ok,false);
+  assert.equal(first.onToolCall({name}).ok,true);
+  app.render({onToolCall:()=>({ok:true,round:2})});
+  assert.equal(first.onToolCall({name}).round,2);
+  emitTeacherExchange(app);assert.equal(completed,1);
+  settledLimit(app,{status:"ready",availableSeconds:0,reservedSeconds:0});await new Promise(setImmediate);
+  assert.equal(scopes[0].wordGame,wordGame);assert.equal(continued,1);assert.equal(app.sessions.length,2);
+  assert.equal(app.sockets[1].endpoint,"wss://koolo.app/api/voice/paid-relay");
+  assert.equal(app.sessions[1].options.onToolCall({name}).round,2);
+  await app.render().stop();assert.equal(app.saved.length,0);
+ }
+});
+test("ordinary guest cannot enable word game callbacks and mismatched game scope cannot dispatch",async()=>{
+ for(const [pageKey,wordGame] of [["friend-zoe","mystery"],["crew-play-twenty-questions-zoe","mystery"],["crew-play-mystery-zoe",undefined]]){
+  let called=0,completed=0;const app=harness({key:""});
+  await app.render({pageKey,sessionKind:"friend",persistHistory:false,tools:[{functionDeclarations:[{name:"record_mystery_action"}]}],onToolCall:()=>{called++;return {ok:true}},onTurnComplete:()=>completed++}).start({...freeGrant,wordGame,learningFeedback:undefined});
+  assert.equal(app.sessions[0].options.onToolCall({name:"record_mystery_action"}).ok,false);
+  emitTeacherExchange(app);assert.equal(called,0);assert.equal(completed,0);
+  await app.render().stop();
+ }
+});

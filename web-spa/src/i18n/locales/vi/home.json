@@ -242,7 +242,10 @@
     "back": "Trang chủ",
     "heading": "Chơi gì cùng bạn bè Koolo hôm nay?",
     "intro": "Chọn một người bạn Koolo và cùng chơi cờ, đoán số, trò chơi chữ hoặc giải đố bằng giọng nói.",
-    "voiceRequired": "Giọng nói AI",
+    "voiceRequired": "Giọng nói AI · thời lượng chung",
+    "wordGameAccess": "Dùng chung thời lượng giọng nói miễn phí và đã mua với giáo viên, bạn bè. Không cần khóa Gemini.",
+    "wordGameByok": "Dùng khóa Gemini riêng, không trừ thời lượng giọng nói của nền tảng.",
+    "wordGameStart": "Bắt đầu trò chơi giọng nói với {{name}}",
     "offlineOptional": "Ngoại tuyến · có thể bật giọng nói",
     "games": {
       "number-bomb": {"title":"Bom số","desc":"Đoán số bí mật theo gợi ý của bạn AI."},

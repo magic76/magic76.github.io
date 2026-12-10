@@ -242,7 +242,10 @@
     "back": "홈",
     "heading": "Koolo 친구들과 무엇을 할까요?",
     "intro": "Koolo 친구를 골라 보드게임, 숫자 맞히기, 단어 게임, 음성 추리 게임을 함께 즐겨 보세요.",
-    "voiceRequired": "AI 음성",
+    "voiceRequired": "AI 음성 · 공용 이용 시간",
+    "wordGameAccess": "선생님 및 친구와 무료·구매 음성 이용 시간을 공유합니다. Gemini 키가 필요하지 않습니다.",
+    "wordGameByok": "개인 Gemini 키를 사용하며 플랫폼 음성 이용 시간은 차감하지 않습니다.",
+    "wordGameStart": "{{name}}와 음성 게임 시작",
     "offlineOptional": "오프라인 · 음성 선택",
     "games": {
       "number-bomb": {"title":"숫자 폭탄","desc":"AI 친구의 힌트로 비밀 숫자를 맞혀 보세요."},

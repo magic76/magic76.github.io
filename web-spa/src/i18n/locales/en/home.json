@@ -242,7 +242,10 @@
     "back": "Home",
     "heading": "Play with your Koolo Friends",
     "intro": "Pick a Koolo Friend and play board games, number puzzles, word games, or voice mysteries together.",
-    "voiceRequired": "AI voice",
+    "voiceRequired": "AI voice · shared time",
+    "wordGameAccess": "Shares daily free and purchased voice time with teachers and friends. No Gemini key required.",
+    "wordGameByok": "Uses your own Gemini key, not platform voice time.",
+    "wordGameStart": "Start voice game with {{name}}",
     "offlineOptional": "Offline · optional voice",
     "games": {
       "number-bomb": {"title":"Number Bomb","desc":"Guess a secret number while your Koolo friend hosts."},

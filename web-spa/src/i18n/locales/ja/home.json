@@ -242,7 +242,10 @@
     "back": "ホーム",
     "heading": "Koolo の友だちと何して遊ぶ？",
     "intro": "Koolo の友だちを選んで、ボードゲーム、数当て、言葉遊び、音声の謎解きを一緒に楽しもう。",
-    "voiceRequired": "AI 音声",
+    "voiceRequired": "AI 音声・共通利用枠",
+    "wordGameAccess": "講師や友達と無料・購入済みの音声利用枠を共有します。Gemini キーは不要です。",
+    "wordGameByok": "自分の Gemini キーを使用し、サイトの音声利用枠は消費しません。",
+    "wordGameStart": "{{name}} と音声ゲームを始める",
     "offlineOptional": "オフライン対応 · 音声は任意",
     "games": {
       "number-bomb": {"title":"数字爆弾","desc":"AIの友だちのヒントを頼りに数字を当てよう。"},
