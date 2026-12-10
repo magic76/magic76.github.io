@@ -1,5 +1,6 @@
 import {lazy,Suspense,useState} from "react";
 import {useTranslation} from "react-i18next";
+import {QuickDialog} from "../components/QuickDialog";
 import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
 import {CurrentTeacherCard} from "../teacher/CurrentTeacherCard";
@@ -36,22 +37,21 @@ export function LearnSectionPage(){
  ];
  return <SectionFrame section="learn">
   <header className="crew-section-heading crew-learn-heading">
-   <div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div>
+   <div className="crew-learn-heading-row"><div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div><button type="button" className="btn secondary small crew-learn-progress-trigger" aria-haspopup="dialog" aria-expanded={progressOpen} onClick={()=>setProgressOpen(true)}>{tTeacher("my.kicker")}</button></div>
    <RolePreferenceSummary role="teacher"/>
   </header>
   <CurrentTeacherCard/>
   <LearningPlanEntry/>
   <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
   <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
-  <details className="crew-learn-progress-details" onToggle={event=>setProgressOpen(event.currentTarget.open)}>
-   <summary>{tTeacher("my.kicker")}</summary>
-   {progressOpen&&<div className="crew-learn-progress-content">
+  {progressOpen&&<QuickDialog title={tTeacher("my.kicker")} onClose={()=>setProgressOpen(false)}>
+   <div className="crew-learn-progress-content">
     <Suspense fallback={<p className="meta" role="status">{t("common:loading")}</p>}>
      <LearningFocusCard/>
      <LearningSnapshot compact/>
     </Suspense>
-   </div>}
-  </details>
+   </div>
+  </QuickDialog>}
  </SectionFrame>;
 }
 export default LearnSectionPage;
