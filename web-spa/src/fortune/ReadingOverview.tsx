@@ -9,6 +9,9 @@ import{formatVedicTerm}from"./fortuneTerminology";
 import{useRouteNamespace}from"../i18n/useRouteNamespace";
 import{FortuneGlossary}from"./FortuneGlossary";
 import{TraditionalNatalChart}from"./TraditionalNatalChart";
+import{YearEvidence,profileEvidence}from"./result/Common";
+import{VedicTabs}from"./result/VedicTabs";
+import "./fortuneBaZiFree.css";
 
 const primary:FortuneChapterId[]=["personality","career","wealth","relationships","family","currentCycle","keyYears","advice"];
 type Metric={label:string;value:string};
@@ -36,27 +39,21 @@ function TopicSection({chapter,expanded,onToggle}:{chapter:FortuneChapter;expand
 
 // Use existing localized symbolic meanings; these are chart indicators, not scores.
 function LocalChartDetails({mode,result:r,translate,locale}:{mode:FortuneMode;result:any;translate: (key:string)=>string;locale:string}){
- const display=(value:unknown)=>formatVedicTerm(value,locale);
  const zh=/^zh(?:-|$)/i.test(locale);
  const label=(a:string,b:string)=>zh?a:b;
+ const[selectedCard,setSelectedCard]=useState<number|null>(null);
  const numberTheme=(n:unknown)=>[1,2,3,4,5,6,7,8,9,11,22,33].includes(Number(n))?translate("glossary.numbers."+n):"";
- const planetTheme=(n:unknown)=>["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"].includes(String(n))?translate("glossary.planets."+n):"";
- if(mode==="vedic")return <div className="fortune-local-chart">
-  <h4>{label("十二宮與行星分布","Twelve houses and planetary placements")}</h4>
-  <div className="fortune-local-house-grid">{(r.houses||[]).map((h:any)=><div key={h.house}><strong>{h.house} · {display(h.sign)}</strong><small>{translate("glossary.houses."+h.house)}</small><span>{(r.planets||[]).filter((p:any)=>Number(p.house)===Number(h.house)).map((p:any)=>display(p.name)).join(" · ")||"—"}</span></div>)}</div>
-  <details className="fortune-reading-more"><summary>{label("九大行星的象徵主題","Nine planetary themes")}</summary><div className="fortune-local-house-grid">{(r.planets||[]).map((p:any)=><div key={p.name}><strong>{display(p.name)}</strong><small>{planetTheme(p.name)}</small><span>{display(p.sign)} · {p.house}</span></div>)}</div></details>
-  <details className="fortune-reading-more"><summary>{label("人生大運時間軸","Life-period timeline")}</summary><div className="fortune-local-cycle-list">{(r.mahadashaTimeline||[]).map((v:any,i:number)=><div key={i} data-current={v.startDate===r.currentMahadasha?.startDate}><strong>{display(v.lord)} · {planetTheme(v.lord)}</strong><small>{v.startDate} – {v.endDate}</small></div>)}</div></details>
- </div>;
+ if(mode==="vedic")return <div className="fortune-local-chart"><details className="fortune-reading-more"><summary>{label("行星、宮位與行運細節","Planet, house and transit details")}</summary><VedicTabs result={r} ai="" detailsOnly/></details></div>;
  if(mode==="tarot")return <div className="fortune-local-chart">
-  <h4>{label("你的核心數字與出生牌","Core numbers and birth cards")}</h4>
-  <div className="fortune-local-house-grid">{(r.birthCards||[]).map((v:any,i:number)=><div key={i}><strong>{v.number} · {v.name}</strong><small>{v.keywords}</small></div>)}{[[label("生命道路","Life path"),r.lifePathDisplay],[label("態度數","Attitude"),r.attitudeNumber]].map(([name,n])=><div key={name}><strong>{name} · {n}</strong><small>{numberTheme(n)}</small></div>)}</div>
+  <h4>{label("你的核心數字與出生牌","Core numbers and birth cards")}</h4><p>{r.birthCardDisplay}</p>
+  <div className="fortune-local-house-grid">{(r.birthCards||[]).map((v:any,i:number)=><button type="button" className="fortune-selectable fortune-natal-birth-card" key={i} aria-pressed={selectedCard===i} data-highlighted={selectedCard===i?"true":"false"} onClick={()=>setSelectedCard(selectedCard===i?null:i)}><strong>{v.number} · {v.name}</strong><small>{v.keywords}</small>{selectedCard===i&&<span>{numberTheme(v.number)}</span>}</button>)}{[[label("生命道路","Life path"),r.lifePathDisplay],[label("態度數","Attitude"),r.attitudeNumber],[label("今年流年","Personal year"),r.personalYear],[label("本月","Personal month"),r.personalMonth]].map(([name,n])=><div key={name}><strong>{name} · {n}</strong><small>{numberTheme(n)}</small>{name===label("今年流年","Personal year")&&<span>{r.personalYearCardName}</span>}</div>)}</div>
   <details className="fortune-reading-more"><summary>{label("四大人生階段與挑戰","Four life phases and challenges")}</summary><div className="fortune-local-cycle-list">{(r.pinnacles||[]).map((n:any,i:number)=><div key={i}><strong>{i+1} · {n} · {numberTheme(n)}</strong><small>{r.pinnacleTiming?.[i]} · {label("挑戰","Challenge")} {r.challenges?.[i]??"—"} {numberTheme(r.challenges?.[i])}</small></div>)}</div></details>
-  <details className="fortune-reading-more"><summary>{label("個人流年與流月","Personal years and months")}</summary><div className="fortune-local-house-grid">{(r.personalYearTimeline||[]).map((v:any)=><div key={v.year}><strong>{v.year} · {v.personalYear}</strong><small>{numberTheme(v.personalYear)}</small><span>{v.cardName}</span></div>)}</div><div className="fortune-local-house-grid">{(r.personalMonthTimeline||[]).map((v:any)=><div key={v.month}><strong>{v.month} / {r.personalYearCalendarYear} · {v.personalMonth}</strong><small>{numberTheme(v.personalMonth)}</small></div>)}</div></details>
+  <details className="fortune-reading-more"><summary>{label("個人流年與流月","Personal years and months")}</summary><div className="fortune-local-house-grid">{(r.personalYearTimeline||[]).map((v:any)=><YearEvidence mode="tarot" item={v} key={v.year}/>)}</div><div className="fortune-local-house-grid">{(r.personalMonthTimeline||[]).map((v:any)=><div key={v.month}><strong>{v.month} / {r.personalYearCalendarYear} · {v.personalMonth}</strong><small>{numberTheme(v.personalMonth)}</small><span>{v.cardName} · {v.keywords}</span></div>)}</div></details>
  </div>;
  return null;
 }
 
-export function FortuneReadingOverview({mode,result,phase,identityEntry}:{mode:FortuneMode;result:any;phase?:CurrentPhase;identityEntry?:React.ReactNode}){
+export function FortuneReadingOverview({mode,result,phase,identityEntry,identityDetails}:{mode:FortuneMode;result:any;phase?:CurrentPhase;identityEntry?:React.ReactNode;identityDetails?:React.ReactNode}){
  const{t,i18n}=useTranslation("fortune");
  const{t:reportT}=useTranslation("fortuneReport");
  const reportReady=useRouteNamespace("fortuneReport");
@@ -75,6 +72,7 @@ export function FortuneReadingOverview({mode,result,phase,identityEntry}:{mode:F
   {mode==="vedic"&&<TraditionalNatalChart mode="vedic" facts={result} locale={i18n.resolvedLanguage||i18n.language}/>}
   {reportReady&&<LocalChartDetails mode={mode} result={result} locale={i18n.resolvedLanguage||i18n.language} translate={key=>String(reportT(key))}/>}
   {identityEntry}
+  {identityDetails}
   <div className="fortune-reading-focus-head"><div><h4>{t("reading.exploreTitle")}</h4></div></div>
   <div className="fortune-reading-chapters">{main.map(chapter=><TopicSection key={chapter.id} chapter={chapter} expanded={active===chapter.id} onToggle={()=>setActive(active===chapter.id?null:chapter.id)}/>)}</div>
   {more.length>0&&<details className="fortune-reading-more"><summary>{t("reading.moreTopics")}</summary>
@@ -89,6 +87,8 @@ export function FortuneReadingOverview({mode,result,phase,identityEntry}:{mode:F
     <strong>{formatFortuneValue(item.value,true)}</strong>
    </div>)}</div>
   </div>}
+  {mode==="tarot"&&<details className="fortune-source-details"><summary>{t("reading.evidence")}</summary><ul>{[...new Set([result.identityProfile,result.careerProfile,result.wealthProfile,result.relationshipProfile].flatMap(profileEvidence))].map(x=><li key={x}>{x}</li>)}</ul></details>}
+  {mode==="vedic"&&<details className="fortune-source-details"><summary>{t("reading.evidence")}</summary><ul>{[...new Set([result.personalityProfile,result.careerProfile,result.wealthProfile,result.relationshipProfile,result.familyChildrenProfile].flatMap(profileEvidence))].map(x=><li key={x}>{formatVedicTerm(x,i18n.resolvedLanguage||i18n.language)}</li>)}</ul></details>}
   <FortuneGlossary mode={mode} result={result}/></details><small className="fortune-reading-disclaimer">{t("reading.disclaimer")}</small>
  </section>;
 }
