@@ -299,6 +299,7 @@ test("assessment report omits redundant footnotes while preserving the certifica
  assert.match(summary,/embedded=false/);
  assert.match(summary,/className=\{embedded\?undefined:"panel"\}/);
  assert.match(summary,/padding:embedded\?0:16/);
+ assert.match(summary,/\{!embedded&&<h2>\{t\("reportTitle"\)\}<\/h2>\}/);
  assert.match(summary,/t\("practiceNext"\)/);
  assert.match(radar,/A1 · A2 · B1 · B2/);
 });
@@ -394,6 +395,11 @@ test("learning plan prioritizes the guided lesson and opens existing assessment 
  assert.match(placement,/level\?\?t\("notAssessed"\)/);
  assert.match(placement,/const \[reportOpen,setReportOpen\]=useState\(false\)/);
  assert.match(placement,/dialog\.showModal\(\)/);
+ assert.match(placement,/<dialog[^>]*aria-labelledby=\{titleId\}/);
+ assert.match(placement,/<header className="crew-learning-plan-dialog-header"><h2 id=\{titleId\}>\{t\("englishAssessment.reportTitle"\)\}<\/h2><button[^>]*onClick=\{onClose\}[^>]*>×<\/button><\/header>/);
+ assert.doesNotMatch(placement.slice(report),/<h2>\{t\("reportTitle"\)\}<\/h2>/);
+ assert.match(css,/\.crew-learning-plan-dialog-header\{[^}]*display:flex;align-items:center;justify-content:space-between/);
+ assert.match(css,/\.crew-learning-plan-dialog-header>\.btn\{[^}]*flex:none;min-width:44px;min-height:44px/);
  assert.match(placement,/onCancel=\{e=>\{e\.preventDefault\(\);onClose\(\)\}\}/);
  assert.match(placement,/focused\?\.isConnected/);
  assert.match(placement,/document\.body\.style\.overflow=overflow/);
