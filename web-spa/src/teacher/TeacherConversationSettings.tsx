@@ -37,10 +37,11 @@ export function TeacherConversationSettings({live,roleplay,level,hints,display}:
 /** A manual turn policy is selected before Live setup, never changed on an open socket. */
 export function useTeacherSpeechMode(available:boolean){
  const {t}=useTranslation(["voice","lesson"]);
- const [selected,setSelected]=useState(false),manual=available&&selected;
- const picker=(locked:boolean)=>available?<div className="teacher-speech-mode" role="group" aria-label={t("controls.speechMode")}>
-  <div className="teacher-speech-mode-options">
-   {([false,true] as const).map(value=><button type="button" key={String(value)} aria-pressed={selected===value} disabled={locked} onClick={()=>{if(!locked)setSelected(value)}}>{t(value?"controls.speechManual":"controls.speechAutomatic")}</button>)}
+ const [selected,setSelected]=useState(true),manual=available&&selected;
+ const picker=(locked:boolean)=>available?<div className="friend-language-switch teacher-speech-mode" role="group" aria-label={t("controls.speechMode")}>
+  <span className="friend-language-switch-title">{t("controls.speechMode")}</span>
+  <div className="friend-language-options teacher-speech-mode-options">
+   {([false,true] as const).map(value=><button type="button" key={String(value)} className={selected===value?"selected":""} aria-pressed={selected===value} disabled={locked} onClick={()=>{if(!locked)setSelected(value)}}>{t(value?"controls.speechManual":"controls.speechAutomatic")}</button>)}
   </div>
   {locked&&<small className="teacher-speech-mode-hint">{t("lesson:live.tools.switchLater")}</small>}
  </div>:null;

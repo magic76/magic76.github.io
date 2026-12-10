@@ -32,21 +32,35 @@ test("Mobile live controls keep only conversation actions visible until options 
  assert.match(css,/\.teacher-live-avatar\{width:92px;height:92px\}/);
 });
 
-test("teacher speech mode stays visible in the identity area throughout the call without pretending to switch VAD",()=>{
+test("teacher speech mode defaults to manual and stays inside the settings dialog, not the call layout",()=>{
  const settings=read("web-spa/src/teacher/TeacherConversationSettings.tsx");
  const style=read("web-spa/src/teacher/teacherCall.css");
- const identity=page.indexOf('className="live-identity"');
+ const sharedStyle=read("web-spa/src/friends/friendCall.css");
+ const menu=page.indexOf('<FriendCallMenu inCall');
  const picker=page.indexOf('sp.picker(sessionActive)');
- const dock=page.indexOf('className="teacher-call-voice-dock"');
- assert.ok(identity>=0&&identity<picker&&picker<dock);
+ const end=page.indexOf('</FriendCallMenu>',menu);
+ assert.ok(menu>=0&&menu<picker&&picker<end);
+ assert.ok(picker<page.indexOf('<TeacherConversationSettings live='));
  assert.equal((page.match(/sp\.picker\(/g)||[]).length,1);
  assert.doesNotMatch(page,/!sessionActive[^}\n]*sp\.picker/);
- assert.match(settings,/available\?<div className="teacher-speech-mode" role="group"/);
+ assert.match(settings,/useState\(true\),manual=available&&selected/);
+ assert.match(page,/manualSpeaking=\{sp\.manual\}/);
+ assert.match(settings,/available\?<div className="friend-language-switch teacher-speech-mode" role="group"/);
  assert.doesNotMatch(settings,/<select\b/);
  assert.match(settings,/aria-pressed=\{selected===value\} disabled=\{locked\} onClick=\{\(\)=>\{if\(!locked\)setSelected\(value\)\}\}/);
  assert.match(settings,/locked&&<small className="teacher-speech-mode-hint">\{t\("lesson:live.tools.switchLater"\)\}/);
- assert.match(style,/\.teacher-speech-mode-options\{[^}]*background:#18191d/);
- assert.match(style,/\.teacher-speech-mode-options button\{[^}]*min-height:44px/);
- assert.match(style,/\.teacher-speech-mode-options button\[aria-pressed="true"\]\{[^}]*color:#fff/);
- assert.match(style,/\.teacher-speech-mode-options button:focus-visible\{/);
+ assert.match(style,/\.friend-call-menu-panel \.teacher-speech-mode-options\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(sharedStyle,/body \.friend-call-menu-panel \.friend-language-options button\{[^}]*min-height:44px/);
+ assert.match(sharedStyle,/body \.friend-call-menu-panel \.friend-language-options button\.selected\{[^}]*color:#fff/);
+ assert.match(sharedStyle,/\.friend-call-menu-panel button:focus-visible/);
+});
+test("teacher settings retain controls and expose only one pace picker per conversation kind",()=>{
+ const settings=read("web-spa/src/teacher/TeacherConversationSettings.tsx");
+ const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
+ for(const name of ["LanguageModePicker","LivePacePicker","FriendCallMenuPreferences"])assert.ok(settings.includes(name),name);
+ for(const name of ["teacherOptions","quickActions","InlineTeacherBoardMenu","TeacherLiveTools","FriendChatHistory","GroundingSources"])assert.ok(page.includes(name),name);
+ assert.match(page,/!fortuneKind&&<TeacherConversationSettings/);
+ assert.match(page,/!guest&&<TeacherLiveTools includePace=\{!!fortuneKind\}/);
+ assert.match(tools,/\{includePace&&<label><span className="label">\{t\("tutor.paceLabel"\)\}/);
+ for(const name of ["setTargetLanguage","setConversationMode","setLearnerSpeakingLevel","setLanguageStyle","TeacherPinyinSetting","cameraFile","galleryFile"])assert.ok(tools.includes(name),name);
 });

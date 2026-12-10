@@ -15,11 +15,12 @@ type Props={
  store:ReturnType<typeof useTeacherStore.getState>;
  profile:ReturnType<typeof getTeacherProfile>;
  sessionActive:boolean;
+ includePace?:boolean;
  onPickTeacher:()=>void;
 };
 
 /** Optional teacher settings and image input, separate from Live turn management. */
-export function TeacherLiveTools({live,store:s,profile,sessionActive,onPickTeacher}:Props){
+export function TeacherLiveTools({live,store:s,profile,sessionActive,includePace=false,onPickTeacher}:Props){
  const {t,i18n}=useTranslation(["lesson","teacher"]),zh=i18n.language==="zh-TW";
  const cameraFile=useRef<HTMLInputElement>(null);
  const galleryFile=useRef<HTMLInputElement>(null);
@@ -30,7 +31,7 @@ export function TeacherLiveTools({live,store:s,profile,sessionActive,onPickTeach
     <label><span className="label">{t("live.tools.chatMode")}</span><select className="field" disabled={sessionActive} value={s.conversationMode} onChange={e=>s.setConversationMode(e.target.value as any)}><option value="natural">{t("tutor.modes.natural")}</option><option value="scenario">{t("live.tools.scenarioChat")}</option><option value="practice">{t("live.tools.practiceChat")}</option></select></label>
     <label><span className="label">{t("live.tools.level")}</span><select className="field" disabled={sessionActive} value={s.learnerSpeakingLevel} onChange={e=>s.setLearnerSpeakingLevel(e.target.value as typeof s.learnerSpeakingLevel)}><option value="auto">{t("live.tools.levelAuto")}</option><option value="A1">A1</option><option value="A2">A2</option><option value="B1">B1</option><option value="B2">B2+</option></select></label>{s.learnerSpeakingLevel==="auto"&&storedSpeakingLevel(s.targetLanguage,personalMemoryEnabled())&&
        <p className="live-config-note">{t("live.tools.levelNote",{level:storedSpeakingLevel(s.targetLanguage,personalMemoryEnabled())})}</p>}
-    <label><span className="label">{t("tutor.paceLabel")}</span><select className="field" disabled={sessionActive} value={s.speakingPace} onChange={e=>s.setSpeakingPace(e.target.value as any)}><option value="slow">{t("tutor.shortSpeed.slow")}</option><option value="normal">{t("tutor.shortSpeed.normal")}</option><option value="fast">{t("tutor.shortSpeed.fast")}</option></select></label>
+    {includePace&&<label><span className="label">{t("tutor.paceLabel")}</span><select className="field" disabled={sessionActive} value={s.speakingPace} onChange={e=>s.setSpeakingPace(e.target.value as any)}><option value="slow">{t("tutor.shortSpeed.slow")}</option><option value="normal">{t("tutor.shortSpeed.normal")}</option><option value="fast">{t("tutor.shortSpeed.fast")}</option></select></label>}
     <label><span className="label">{t("tutor.accent")}</span><select className="field" disabled={sessionActive} value={normalizedAccent(s.targetLanguage,s.languageStyle)} onChange={e=>s.setLanguageStyle(e.target.value as any)}>{accentOptions(s.targetLanguage).map(a=><option key={a.value} value={a.value}>{accentLabel(s.targetLanguage,a.value,i18n.resolvedLanguage||i18n.language,t("settings:group.automatic"),t("teacher:tutor.customAccent"))}</option>)}</select></label>
    </div>{sessionActive&&<p className="live-config-note">{t("live.tools.nextNote")}</p>}</div>
    <TeacherPinyinSetting targetLanguage={s.targetLanguage} value={s.pronunciationAidMode} onChange={s.setPronunciationAidMode} english={i18n.language==="en"} />

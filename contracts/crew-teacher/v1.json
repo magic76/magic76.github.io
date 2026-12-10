@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-10.1",
+  "revision": "2026-12-10.2",
   "owner": "magic76/crew-teacher",
   "canonical": "https://github.com/magic76/crew-teacher/blob/main/contracts/crew-teacher/v1.json",
   "platforms": [
@@ -180,7 +180,7 @@
     "turnTaking": {
       "provider": "Gemini Live automatic server VAD",
       "sessionSetupOnly": true,
-      "webManualSpeech": "Optional pre-call mode for general Teacher only: disable server VAD, start/end one explicit audio activity on button clicks, never submit on pauses, gate audio outside activity, wait for reply before next turn. Automatic VAD remains the default.",
+      "webManualSpeech": "Manual speech is the default for eligible general Web Teacher calls: disable server VAD, start/end one explicit audio activity on button clicks, never submit on pauses, gate audio outside activity, wait for reply before next turn. Automatic VAD remains selectable in the pre-call settings dialog. The mode is locked during the call; other routes retain their existing behavior.",
       "levelsMs": {
         "A1": 2000,
         "A2": 1400,
