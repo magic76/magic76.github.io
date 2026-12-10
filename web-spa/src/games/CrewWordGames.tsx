@@ -2,7 +2,7 @@ import {Arrow} from "../components/Arrow";
 import {useCallback,useEffect,useImperativeHandle,useRef,useState,type FormEvent,type Ref} from "react";
 import {copy,correctGuess,twentyQuestions,type TwentyItem,type MysteryCase} from "./playPuzzles";
 import type {TwentyAction, TwentyActionHandler} from "./judgeTwentySpeech";
-import {judgeMysterySpeech} from "./judgeMysterySpeech";
+import type {MysteryAction,MysteryActionHandler} from "./judgeMysterySpeech";
 import {trackUsageEvent} from "../analytics/usage";
 
 type Props={
@@ -10,7 +10,7 @@ type Props={
  item:TwentyItem;caseFile:MysteryCase;onEvent:(message:string)=>void;onNext:()=>void;onFinished?:()=>void;
  mysterySource?:"generating"|"generated"|"fallback"|"local";
  itemSource?:"generating"|"generated"|"fallback"|"local";
- voiceTurns?:{id:number;text:string}[];
+ mysteryHandlerRef?:Ref<MysteryActionHandler>;
  twentyHandlerRef?:Ref<TwentyActionHandler>;
  onTextQuestion?:(text:string)=>boolean;
 };
@@ -18,20 +18,17 @@ type Asked={id:string;question:string;answer:string;source?:"voice"|"screen"};
 type Outcome="won"|"lost"|"revealed"|null;
 export function CrewWordGames({
  kind,english,friendName,item,caseFile,onEvent,onNext,onFinished,mysterySource="local",
- itemSource="local",voiceTurns=[],twentyHandlerRef,onTextQuestion
+ itemSource="local",mysteryHandlerRef,twentyHandlerRef,onTextQuestion
 }:Props){
  const [asked,setAsked]=useState<Asked[]>([]);
  const [guess,setGuess]=useState("");
  const [freeQuestion,setFreeQuestion]=useState("");
- const [processing,setProcessing]=useState(false);
  const [speechNotice,setSpeechNotice]=useState("");
  const [result,setResult]=useState<Outcome>(null);
  const askedRef=useRef<Asked[]>([]);
  const resultRef=useRef<Outcome>(null);
  const playedRef=useRef(false);
  const notePlayed=useCallback(()=>{if(!playedRef.current){playedRef.current=true;trackUsageEvent("game_started",kind)}},[kind]);
- const handledRef=useRef<Set<number>>(new Set());
- const voiceQueueRef=useRef<Promise<void>>(Promise.resolve());
  const mountedRef=useRef(true);
  useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false}},[]);
  const questionMode=kind==="twenty-questions";
@@ -97,39 +94,21 @@ export function CrewWordGames({
   return {ok:true,attemptUsed:true,answer:action.answer,remaining,ended:remaining===0,...(remaining===0?{secret:item.name.en}:{})};
  }
  useImperativeHandle(twentyHandlerRef,()=>applyTwentyAction);
- const evaluateMysteryVoice=useCallback(async(value:string)=>{
-  const speech=value.trim().slice(0,300);
-  if(!speech||resultRef.current||askedRef.current.length>=limit||!mountedRef.current)return;
-  setProcessing(true);setSpeechNotice("");
-  try{
-   const verdict=await judgeMysterySpeech(caseFile,speech);
-   if(!mountedRef.current||resultRef.current||askedRef.current.length>=limit)return;
-   if(verdict.type==="chat")return;
-   if(verdict.type==="solved"){
-    notePlayed();finish("won");
-    onEvent("[MYSTERY SOLVED] The learner correctly explained the full mystery. Reveal the established solution and celebrate briefly: "+caseFile.solution.en);
-    return;
-   }
-   const answer=verdict.answer==="yes"?yes:verdict.answer==="no"?no:unknown;
-   if(!record({id:"mystery-voice-"+(askedRef.current.length+1),question:speech,answer,source:"voice"}))return;
-   onEvent("[MYSTERY VERIFIED ANSWER] The learner asked "+JSON.stringify(speech)+". The verified result is "+verdict.answer.toUpperCase()+". Speak only this answer with a brief natural reaction. UNKNOWN means the established story does not confirm it; never invent additional clues."+(askedRef.current.length>=limit?" The clue limit is exhausted. Now reveal the established solution: "+caseFile.solution.en:""));
-  }catch{
-   if(mountedRef.current)setSpeechNotice(english?"Could not verify that clue. No question used.":"這條線索暫時無法驗證，不計入提問。");
-  }finally{if(mountedRef.current)setProcessing(false)}
- },[caseFile,english,finish,notePlayed,no,onEvent,record,unknown,yes]);
- useEffect(()=>{
-  if(questionMode)return;
-  for(const turn of voiceTurns){
-   if(handledRef.current.has(turn.id))continue;
-   handledRef.current.add(turn.id);
-   voiceQueueRef.current=voiceQueueRef.current.then(()=>
-    evaluateMysteryVoice(turn.text)
-   ).catch(()=>{});
+ function applyMysteryAction(action:MysteryAction):Record<string,unknown>{
+  if(questionMode||!mountedRef.current||resultRef.current||askedRef.current.length>=limit)return {ok:false,error:"round-ended",attemptUsed:false};
+  if(action.kind==="solved"){
+   notePlayed();finish("won");
+   return {ok:true,attemptUsed:false,answer:"solved",ended:true,solution:caseFile.solution.en};
   }
- },[voiceTurns,questionMode,evaluateMysteryVoice]);
+  const answer=action.answer==="yes"?yes:action.answer==="no"?no:unknown;
+  if(!record({id:"mystery-voice-"+(askedRef.current.length+1),question:action.text,answer,source:"voice"}))return {ok:false,error:"round-ended",attemptUsed:false};
+  const remaining=limit-askedRef.current.length;
+  return {ok:true,attemptUsed:true,answer:action.answer,remaining,ended:remaining===0,...(remaining===0?{solution:caseFile.solution.en}:{})};
+ }
+ useImperativeHandle(mysteryHandlerRef,()=>applyMysteryAction);
  function submitFreeQuestion(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
-  if(!freeQuestion.trim()||processing||ended)return;
+  if(!freeQuestion.trim()||ended)return;
   const phrase=freeQuestion;
   if(onTextQuestion?.(phrase)){setFreeQuestion("");setSpeechNotice("")}
   else setSpeechNotice(english?"Voice is busy. Please try again.":"語音目前忙碌，請再試一次。");
@@ -195,7 +174,7 @@ export function CrewWordGames({
   {questionMode&&canAskFree&&!ended?<form className="crew-play-free-form" onSubmit={submitFreeQuestion}>
    <label htmlFor="crew-free-question">{english?"Or ask your own yes/no question":"或輸入你自己的英文／中文問題"}</label>
    <div><input id="crew-free-question" value={freeQuestion} onChange={event=>setFreeQuestion(event.target.value)} maxLength={250} placeholder={english?"Is it bigger than a chair?":"Is it bigger than a chair?"}/>
-   <button type="submit" disabled={processing||!freeQuestion.trim()}>{processing?(english?"Checking…":"判斷中…"):(english?"Ask":"提問")}</button></div>
+   <button type="submit" disabled={!freeQuestion.trim()}>{english?"Ask":"提問"}</button></div>
   </form>:null}
   {speechNotice?<p className="crew-play-speech-notice" role="status">{speechNotice}</p>:null}
   {!questionMode&&!ended?questionOptions:null}
@@ -220,7 +199,7 @@ export function CrewWordGames({
   {!questionMode&&!ended?<button type="button" className="crew-play-reveal" onClick={reveal}>{english?"Reveal the solution":"揭曉答案"}</button>:null}
   <p className="crew-play-hint">{questionMode
    ?english?"Voice and on-screen questions share the same 20-attempt counter. Normal conversation is not counted.":"語音提問、語音猜答案與畫面操作都會計入同一個 20 次額度；一般聊天不扣次數。"
-   :english?"Each new round creates a fresh Gemini puzzle when your Key is available; otherwise, a built-in mystery is used.":"有 Gemini Key 時，每次新局都會產生新海龜湯；沒有 Key 或生成失敗則使用內建題庫。"}
+   :english?"Play with built-in stories; your own key can also generate new puzzles.":"使用內建題庫即可遊玩；自備 Key 時也可生成新謎題。"}
   </p>
  </section>;
 }
