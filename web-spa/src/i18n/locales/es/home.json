@@ -242,7 +242,10 @@
     "back": "Inicio",
     "heading": "¿A qué jugamos con tus amigos Koolo?",
     "intro": "Elige a un amigo Koolo y jueguen juntos a juegos de mesa, retos de números, juegos de palabras o misterios por voz.",
-    "voiceRequired": "Voz de IA",
+    "voiceRequired": "Voz IA · tiempo compartido",
+    "wordGameAccess": "Comparte el tiempo de voz gratuito y comprado con profesores y amigos. No necesitas una clave Gemini.",
+    "wordGameByok": "Usa tu propia clave Gemini sin consumir tiempo de voz de la plataforma.",
+    "wordGameStart": "Iniciar juego de voz con {{name}}",
     "offlineOptional": "Sin conexión · voz opcional",
     "games": {
       "number-bomb": {"title":"Bomba numérica","desc":"Adivina el número secreto con las pistas de tu amigo IA."},
