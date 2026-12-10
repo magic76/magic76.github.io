@@ -292,6 +292,9 @@
 
 .crew-live-course-recommendation{display:grid;gap:2px;min-width:0}
 .crew-section-learn .crew-learn-tools>.crew-learn-scenario,.crew-section-learn .crew-live-course-recommendation .crew-learn-scenario{background:#5143bc;color:#fff;border:0;min-height:80px;padding:12px 14px;gap:12px}
+/* Reserve the recommendation's three text rows before the optional modules
+   resolve; longer translated content can still wrap without clipping. */
+.crew-section-learn .crew-live-course-recommendation .crew-learn-scenario{min-height:112px}
 .crew-section-learn .crew-learn-scenario .crew-section-card-icon{background:#7063ce;color:#fff}
 .crew-section-learn .crew-learn-scenario .crew-section-card-copy small{color:#f2efff}
 .crew-section-learn .crew-learn-scenario .crew-section-card-copy strong{font-size:17px;color:#fff}

@@ -161,7 +161,10 @@ cpSync(briefing,join(out,"briefings"),{recursive:true});
 // The actual React App is rendered at build time for public routes. Vite handles
 // TSX/assets; we reuse the old SEO files ONLY for their head metadata (title,
 // canonical, hreflang, social images and JSON-LD). No marketing HTML is shipped.
-const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages}=await prerenderPublicRoutes(root);
+const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages,homeShortsSeed}=await prerenderPublicRoutes(root);
+// Put the public hydration seed AFTER the visible markup so it does not delay
+// discovery of the LCP photo. No new runtime request or JS bundle import.
+const homeShortsTag=path=>path==="/"&&homeShortsSeed?'<script id="crew-home-shorts-seed" type="application/json">'+safeJson(homeShortsSeed)+'</script>':"";
 // Static 1200x630 OG PNGs, emitted at build time only.
 writeStaticPreviews(out,{
  courseSlugs:COURSE_SEO.map(c=>c.slug),
@@ -209,8 +212,8 @@ for(const locale of ["zh","en"]){
   const html=marketing
    .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags)
    .replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>")
-   .replace(/<body>[\s\S]*?<\/body>/,
-    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+bootMarkup+'</body>');
+   .replace(/<body>[\s\S]*?<\/body>/,()=>
+    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+homeShortsTag(path)+bootMarkup+'</body>');
   const target=join(out,relative);
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,html);
@@ -571,7 +574,7 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
   .replace(/<html lang="[^"]*">/,'<html lang="'+htmlLanguage(entry.locale)+'">')
   .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="index,follow">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
- return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
+ return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+homeShortsTag(path)+bootMarkup+'</body></html>';
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});

@@ -3,10 +3,11 @@ const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
 const read=path=>readFileSync(path,"utf8");
 
-test("home Shorts request waits for its preview, but not an explicit share or legacy entry",()=>{
+test("unseeded home Shorts request waits for its preview, but not an explicit share or legacy entry",()=>{
  const home=read("web-spa/src/pages/HomePage.tsx");
  assert.match(home,/readHomeDeepLink\(search\)\.short/);
- assert.match(home,/const shouldLoadShorts=shortsNear\|\|sharedShort\|\|renderLegacy/);
+ assert.match(home,/const shouldLoadShorts=!shortsFeed&&\(shortsNear\|\|sharedShort\|\|renderLegacy\)/);
+ assert.match(home,/if\(shortsFeed\|\|shortsNear\|\|sharedShort\|\|renderLegacy\)return/);
  assert.match(home,/if\(!shouldLoadShorts\)return;\s*const controller=new AbortController/);
  assert.match(home,/querySelectorAll\("\.crew-home-shorts"\)/);
  assert.match(home,/rootMargin:"200px 0px"/);
