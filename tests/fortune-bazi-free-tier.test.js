@@ -59,6 +59,9 @@ test("BaZi estimated birth times, validation, result hierarchy and commerce stay
  assert.equal((paid.match(/form\.action="\/api\/fortune\/book-checkout"/g)||[]).length,1);
  for(const locale of ["zh-TW","zh-CN","en"]){
   const copy=fortuneUxCopy(locale);
+  assert.equal(fortuneUxText(locale,"startChart"),copy.startChart);
+  assert.equal(fortuneUxText(locale,"terms.tenGods.label"),copy.terms.tenGods.label);
+  assert.equal(fortuneUxText(locale,"shichen.0"),copy.shichen[0]);
   assert.equal(copy.shichen.length,12);assert.equal(Object.keys(copy.terms).length,6);
   for(const entry of Object.values(copy.terms))assert.ok(entry.label&&entry.description);
   for(const key of ["startChart","openChart","estimated","completeTime","bookLogin","bookValue"])assert.ok(copy[key]);
