@@ -80,3 +80,20 @@ test("Opening a home photo previews the selected full post instead of dialing Li
  assert.match(feed,/const focusPostId=searchParams\.get\("post"\)/);
  assert.match(feed,/ordered\.unshift\(\.\.\.ordered\.splice\(at,1\)\)/);
 });
+
+test("public home uses the same build snapshot during SSG and hydration, retaining the network fallback",()=>{
+ const home=read("web-spa/src/pages/HomePage.tsx"),seed=read("web-spa/src/pages/homeShortsSeed.tsx"),renderer=read("scripts/ssg-renderer.mjs");
+ const preview=read("web-spa/src/teacher/HomeShortsPreview.tsx");
+ assert.match(home,/useState<ShortFeed\|null>\(\(\)=>publicShortsSeed\?\?readHomeShortsSeed\(\)\)/);
+ assert.match(home,/const shouldLoadShorts=!shortsFeed&&\(shortsNear\|\|sharedShort\|\|renderLegacy\)/);
+ assert.match(home,/fetchShortsFeed\(controller.signal\)/);
+ assert.match(home,/rootMargin:"200px 0px"/);
+ assert.match(seed,/dataset\.crewSsgPath!==path/);
+ assert.match(seed,/normalizeShortFeed\(raw\)/);
+ assert.match(seed,/rank\.get\(a\.id\)!-rank\.get\(b\.id\)!/);
+ assert.match(renderer,/page\.posts\.length>50/);
+ assert.match(renderer,/posts:\[feed\.posts\[0\],\.\.\.shuffleShortsPosts\(feed\.posts\.slice\(1\)\)\]/);
+ assert.match(preview,/clientReady\?shortsStoryFollowUps\(feed\?\.posts\|\|\[\]\):\[\]/);
+ assert.match(preview,/rect\.right>bounds\.left&&rect\.left<bounds\.right/);
+ assert.ok(preview.indexOf('card.dataset.photoEntered="true"')<preview.indexOf('slider.dataset.motionReady="true"'));
+});

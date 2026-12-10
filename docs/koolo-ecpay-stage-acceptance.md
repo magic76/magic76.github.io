@@ -1,5 +1,7 @@
 # ECPay AIO sandbox: Koolo BaZi NT$99 — owner-only acceptance
 
+> **已退役（#1353）**：沙盒端點已回 410，業務處理器已移除。下列內容僅供歷史參考，請勿執行；正式驗證請見 [正式綠界驗證](koolo-ecpay-live-test.md)。
+
 This PR is a **sandbox harness only**. It cannot take real payments, grant any `koolo_fortune_orders` entitlement, modify `koolo_billing_orders`, or add voice credits. ECPay's **public stage merchant credentials are public** and must never be interpreted as cryptographic proof of actual money transfer. Never use these stage keys to mark a real purchase paid.
 
 ## Deployment steps (run in order)

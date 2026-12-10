@@ -371,18 +371,25 @@ check("English research detail deep links redirect to zh articles rather than th
  assert.ok(fs.existsSync(path.join(DIST,"research","index.html")),"Chinese research hub must remain published");
 });
 
+check("circle board keeps its dedicated title and noindex shell",()=>{
+ const circle=read("circle/index.html");
+ assert.ok(circle.includes("<title>媽媽友小圈圈｜交流板</title>"));
+ assert.ok(circle.includes('name="robots" content="noindex,follow"'));
+});
+
 check("deep interactive routes keep their URLs and noindex SPA shell, including query strings",async()=>{
  const {v2BundleReady,privateShareHead}=await import("../scripts/seo-image-v2.mjs");
  const v2=v2BundleReady(DIST);
  const shell=read("_app-noindex.html");
  const redirects=read("_redirects");
+ assert.ok(shell.includes("<title>Koolo · Interactive App</title>"));
  assert.ok(shell.includes('name="robots" content="noindex,follow"'));
  assert.ok(!shell.includes('rel="canonical"'));
  assert.ok(shell.includes('src="/assets/')&&shell.includes('id="root"'),"private shell must boot the React app");
 
  // Physical files are served by Pages at their clean, extensionless paths.
  // /teacher/roles?mode=friends must never become /_app-noindex?mode=friends.
- for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles"]){
+ for(const route of ["/me","/magic","/settings","/teacher/live","/teacher/roles","/learn/plan","/me/voice-credits","/fortune/purchases"]){
   for(const prefix of ["","/en"]){
    const publicPath=prefix+route;
    const file=publicPath.slice(1)+".html";
@@ -401,7 +408,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
    assert.ok(!redirects.split("\n").some(line=>line.startsWith(publicPath+" ")),"private route unexpectedly redirected: "+publicPath);
   }
  }
- for(const route of ["/story/read/*","/en/story/read/*","/briefing/*"]){
+ for(const route of ["/story/read/*","/en/story/read/*","/briefing/*","/fortune/purchases/*","/en/fortune/purchases/*"]){
   assert.ok(redirects.includes(route+" /_app-noindex 200"),"missing clean-path dynamic route proxy "+route);
  }
  assert.doesNotMatch(redirects,/\.html 200(?:\n|$)/,"HTML rewrite targets trigger Cloudflare's clean URL redirect");
@@ -410,6 +417,97 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
  }
 });
  
+check("every SPA route has a built direct-entry contract in both published locales",async()=>{
+ // Discover JSX declarations rather than depending on App.tsx's location.
+ const routes=new Set();
+ function scan(directory){
+  for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+   const file=path.join(directory,entry.name);
+   if(entry.isDirectory()){scan(file);continue;}
+   if(!/\.[jt]sx$/.test(file))continue;
+   const source=fs.readFileSync(file,"utf8");
+   const parents=[];
+   const tokens=/<\/Route\s*>|<Route\b([\s\S]*?)\}\s*(\/?)>/g;
+   let openings=0;
+   for(const token of source.matchAll(tokens)){
+    if(token[0].startsWith("</")){assert.ok(parents.length,"unmatched Route close: "+file);parents.pop();continue;}
+    openings++;
+    const attrs=token[1],literal=attrs.match(/^\s*path\s*=\s*(["'])(.*?)\1/);
+    const parent=parents.at(-1)||"";
+    assert.ok(literal||/^\s*index\b/.test(attrs),"unsupported Route declaration: "+file+" "+attrs.slice(0,100));
+    const value=literal?.[2]||"";
+    assert.ok(value.startsWith("/")||value==="*"||parent,"relative Route without parent: "+file+" "+value);
+    const route=value.startsWith("/")||value==="*"?value:(parent.replace(/\/$/,"")+(value?"/"+value:""));
+    routes.add(route);
+    if(!token[2])parents.push(route);
+   }
+   assert.equal(openings,(source.match(/<Route\b/g)||[]).length,"unparsed Route declaration: "+file);
+   assert.equal(parents.length,0,"unclosed Route declaration: "+file);
+  }
+ }
+ scan(path.join(ROOT,"web-spa/src"));
+ assert.ok(routes.has("/")&&routes.has("*"),"SPA route discovery must find root and fallback");
+ const excluded=new Set(["/timeline/simulate","/timeline/observe","/timeline/observe/classic","/zh-TW/*","*"]);
+ const rules=read("_redirects").split(/\r?\n/).map(line=>line.trim().split(/\s+/));
+ // Match a declaration's entire path space, not a single sample ID.
+ // Only existing clean shell proxies or permanent redirects count.
+ const coveredByRule=route=>rules.some(([pattern,target,status])=>{
+  if(status!=="301"&&!(status==="200"&&target==="/_app-noindex"))return false;
+  const from=pattern.replace(/\/$/,"").split("/"),to=route.replace(/\/$/,"").split("/");
+  return from.every((part,i)=>part==="*"?i===from.length-1&&i<to.length:part.startsWith(":")?Boolean(to[i]):part===to[i])&&
+   (from.at(-1)==="*"||from.length===to.length);
+ });
+ const exists=file=>fs.existsSync(path.join(DIST,file));
+ const covered=route=>exists(route.slice(1).replace(/\/$/,"")+"/index.html")||
+  exists(route.slice(1)+".html")||coveredByRule(route);
+ // Load the same finite catalogs used by the publisher, without duplicating
+ // slug lists. Scenario details are finite private shells, not public SSG.
+ const {GAME_SEO_SLUGS}=await import("../scripts/game-seo.mjs");
+ const {COURSE_SEO}=await import("../scripts/course-seo.mjs");
+ const {readPublishedResearch,articlePath}=await import("../scripts/research-seo.mjs");
+ const {createServer}=await import("vite");
+ const vite=await createServer({configFile:path.join(ROOT,"vite.web.config.ts"),server:{middlewareMode:true},appType:"custom",logLevel:"warn"});
+ try{
+  const {guideSlugs}=await vite.ssrLoadModule("/src/guides/catalog.ts");
+  const {confusingWordsSeoPages}=await vite.ssrLoadModule("/src/teacher/confusingWordsSeo.ts");
+  const {ENGLISH_SCENARIOS}=await vite.ssrLoadModule("/src/teacher/englishScenarios.ts");
+  const {days}=readPublishedResearch(ROOT);
+  const families=new Map([
+   ["/games/:gameId",GAME_SEO_SLUGS.map(slug=>"/games/"+slug)],
+   ["/teacher/course/:slug",COURSE_SEO.map(course=>"/teacher/course/"+course.slug)],
+   ["/guides/:slug",guideSlugs.map(slug=>"/guides/"+slug)],
+   ["/teacher/confusing-words/:slug",confusingWordsSeoPages().filter(page=>page.locale==="zh-TW"&&page.slug).map(page=>page.path)],
+   ["/research/:date/:id",[...days].flatMap(([date,day])=>day.items.map(item=>articlePath(date,item).replace(/\/$/,"")))],
+   ["/teacher/scenarios/:slug",ENGLISH_SCENARIOS.map(item=>"/teacher/scenarios/"+item.slug)]
+  ]);
+  for(const route of routes){
+   if(excluded.has(route))continue;
+   if(route==="/circle"){assert.ok(exists("circle/index.html"),"missing dedicated circle shell");continue;}
+   const family=families.get(route);
+   if(family)assert.ok(family.length,"empty route catalog: "+route);
+   for(const concrete of family||[route])for(const prefix of ["","/en"]){
+    const url=prefix+(concrete==="/"?"/":concrete);
+    assert.ok(covered(url),"uncovered SPA route: "+url+" ("+route+")");
+   }
+  }
+ }finally{await vite.close();}
+});
+
+check("private direct-entry headers mirror zh rules and legacy redirects preserve locale",()=>{
+ const blocks=new Map(read("_headers").split(/\r?\n\s*\r?\n/).map(block=>{
+  const [pattern,...directives]=block.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith("#"));
+  return [pattern,directives];
+ }));
+ for(const [route,robots,cache] of [["/fortune/purchases*","noindex, nofollow",true],["/me/voice-credits*","noindex, nofollow",true],["/usage*","noindex",true],["/feedback*","noindex",false],["/fortune/ecpay/test*","noindex, nofollow",true]]){
+  const expected=["X-Robots-Tag: "+robots,...(cache?["Cache-Control: no-store"]:[])];
+  for(const prefix of ["","/en"])assert.deepEqual(blocks.get(prefix+route),expected,prefix+route);
+ }
+ const redirects=read("_redirects").split(/\r?\n/);
+ for(const [route,target] of [["/play","/games/"],["/fortune/ecpay/test","/fortune/"]])for(const prefix of ["","/en"])for(const suffix of ["","/"]){
+  assert.ok(redirects.includes(prefix+route+suffix+" "+prefix+target+" 301"),"missing locale-preserving redirect: "+prefix+route+suffix);
+ }
+});
+
 check("existing runtime scripts, shared services and daily research feed are available from the domain root",()=>{
  for(const file of ["crew.js","crew-live.js","crew-live-ui.js","features/shared/db.js",
   "features/story/shelf/store.js","features/fortune/shared/profile.js","briefings/index.json",
@@ -919,4 +1017,42 @@ check("retired werewolf routes redirect to the games hub without published pages
   for(const suffix of ["","/"])assert.ok(redirects.includes(prefix+"/games/werewolf"+suffix+" "+prefix+"/games/ 301"));
  }
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
+});
+
+check("home SSG renders a published Shorts photo before hydration and serializes the same bounded snapshot",()=>{
+ const page=JSON.parse(fs.readFileSync(path.join(ROOT,"features/teacher/shorts/v2/pages/00001.json"),"utf8"));
+ const published=new Map(page.posts.map(post=>[post.id,post]));
+ for(const file of ["index.html","en/index.html"]){
+  const html=read(file),match=html.match(/<script id="crew-home-shorts-seed" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(match,"public home snapshot: "+file);
+  const seed=JSON.parse(match[1]);
+  assert.equal(seed.schema,1);assert.equal(seed.kind,"crew-shorts");
+  assert.equal(seed.posts.length,page.posts.length);
+  assert.equal(new Set(seed.posts.map(post=>post.id)).size,page.posts.length);
+  assert.equal(seed.posts[0].id,page.posts[0].id,"first published photo stays fixed");
+  for(const post of seed.posts)assert.equal(post.image,published.get(post.id)?.image);
+  const first=seed.posts[0],hash=path.basename(first.image);
+  const body=html.slice(html.indexOf('<div id="root"'),match.index);
+  assert.match(body,/class="crew-home-short-card"/);
+  assert.ok(body.includes(first.image),"first photo is present in HTML before seed");
+  assert.ok(body.includes("/features/teacher/shorts/thumbnails/"+hash),"mobile thumbnail in initial HTML");
+  assert.ok(fs.existsSync(path.join(DIST,"features/teacher/shorts/thumbnails",hash)));
+  const photos=[...body.matchAll(/<img\b[^>]*>/gi)].map(match=>match[0]).filter(tag=>tag.includes('src="'+first.image+'"'));
+  assert.ok(photos.length,"first published image is not just a seed URL");
+  for(const photo of photos){assert.match(photo,/\bloading="eager"/i);assert.match(photo,/\bfetchpriority="high"/i);}
+  assert.doesNotMatch(body,/class="crew-home-shorts-loading"/);
+ }
+ assert.doesNotMatch(read("learn/index.html"),/id="crew-home-shorts-seed"/);
+});
+
+check("Learn SSG includes the English plan and usable course slot before hydration",()=>{
+ for(const file of ["learn/index.html","en/learn/index.html"]){
+  const html=read(file);
+  assert.match(html,/<a\b[^>]*class="crew-section-card crew-learn-tool crew-learning-plan-entry"[^>]*href="[^"]*\/learn\/plan"/);
+  const recommendation=html.match(/<div class="crew-live-course-recommendation">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(recommendation,"stable course slot: "+file);
+  assert.match(recommendation,/href="[^"]*\/teacher\/course"/);
+  assert.ok(html.indexOf('crew-learning-plan-entry')<html.indexOf('crew-learn-native-help'));
+  assert.ok(html.indexOf('class="crew-live-course-recommendation"')<html.indexOf('class="crew-section-grid crew-learn-tool-grid"'));
+ }
 });

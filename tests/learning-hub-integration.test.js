@@ -38,7 +38,9 @@ test("study navigation keeps original routes and shares the same collection",()=
  assert.match(rendered,/\{structuredCourses\}/);
  assert.match(rendered,/tool\.to!=="\/teacher\/textbook"&&tool\.to!=="\/teacher\/pronunciation"/);
  assert.doesNotMatch(rendered,/to="\/teacher\/(?:mixed-quiz|english-games|english-tools|irregular-verbs|confusing-words|pronunciation-practice|workplace-english)/);
- assert.match(hub,/to=\{liveCourseHref\(lesson\.id\)\}/);
+ assert.match(hub,/to=\{lesson\?liveCourseHref\(lesson\.id\):"\/teacher\/course"\}/);
+ assert.match(hub,/\{englishSelfStudy&&<div className="crew-live-course-recommendation"/);
+ assert.match(hub,/lesson\?lesson\.title:tTeacher\("learn.course"\)/);
  assert.match(rendered,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
  });
 

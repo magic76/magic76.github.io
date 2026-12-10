@@ -161,7 +161,10 @@ cpSync(briefing,join(out,"briefings"),{recursive:true});
 // The actual React App is rendered at build time for public routes. Vite handles
 // TSX/assets; we reuse the old SEO files ONLY for their head metadata (title,
 // canonical, hreflang, social images and JSON-LD). No marketing HTML is shipped.
-const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages}=await prerenderPublicRoutes(root);
+const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages,homeShortsSeed}=await prerenderPublicRoutes(root);
+// Put the public hydration seed AFTER the visible markup so it does not delay
+// discovery of the LCP photo. No new runtime request or JS bundle import.
+const homeShortsTag=path=>path==="/"&&homeShortsSeed?'<script id="crew-home-shorts-seed" type="application/json">'+safeJson(homeShortsSeed)+'</script>':"";
 // Static 1200x630 OG PNGs, emitted at build time only.
 writeStaticPreviews(out,{
  courseSlugs:COURSE_SEO.map(c=>c.slug),
@@ -209,8 +212,8 @@ for(const locale of ["zh","en"]){
   const html=marketing
    .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags)
    .replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>")
-   .replace(/<body>[\s\S]*?<\/body>/,
-    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+bootMarkup+'</body>');
+   .replace(/<body>[\s\S]*?<\/body>/,()=>
+    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+homeShortsTag(path)+bootMarkup+'</body>');
   const target=join(out,relative);
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,html);
@@ -218,7 +221,8 @@ for(const locale of ["zh","en"]){
 }
 
 // The invite-only /circle board remains noindex and separate from Crew SSG.
-const circleHtml=viteHtml.replace("<title>Crew</title>","<title>媽媽友小圈圈｜交流板</title>");
+const circleHtml=viteHtml.replace(/<title>[^<]*<\/title>/,"<title>媽媽友小圈圈｜交流板</title>");
+if(!circleHtml.includes("<title>媽媽友小圈圈｜交流板</title>"))throw Error("Circle title replacement failed");
 if(!circleHtml.includes('name="robots" content="noindex,follow"'))throw Error("Circle pilot must remain noindex");
 mkdirSync(join(out,"circle"),{recursive:true});
 writeFileSync(join(out,"circle","index.html"),circleHtml);
@@ -244,6 +248,8 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz","/news",
+ "/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
+ "/teacher/sync/live","/souls","/explore/translate","/sandbox-lab","/teacher/chinese","/teacher/japanese","/try",
  "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
  "/briefing","/briefing/board","/friend/live","/teacher/live","/teacher/board",
@@ -252,8 +258,9 @@ const privatePaths=[
  ...["history","reading","live"].map(s=>"/fortune/"+s),
  ...["gomoku"].map(s=>"/games/"+s)
 ];
-const privatePatterns=["/story/edit/*","/story/read/*","/story/physical/*","/briefing/*"];
-const privateShell=viteHtml.replace("<title>Crew</title>","<title>Koolo · Interactive App</title>");
+const privatePatterns=["/story/edit/*","/story/read/*","/story/physical/*","/briefing/*","/fortune/purchases/*","/teacher/shorts/*","/teacher/chinese/*","/teacher/japanese/*"];
+const privateShell=viteHtml.replace(/<title>[^<]*<\/title>/,"<title>Koolo · Interactive App</title>");
+if(!privateShell.includes("<title>Koolo · Interactive App</title>"))throw Error("Private shell title replacement failed");
 if(!privateShell.includes('name="robots" content="noindex,follow"'))throw Error("Private shell must be noindex");
 // Cloudflare Pages canonicalizes *.html to extensionless URLs, even when
 // the filename is used as a 200 proxy destination. That leaked /_app-noindex
@@ -296,6 +303,7 @@ for(const prefix of ["","/en"]){
 // Use two exact-depth placeholder rules; /en/research/ hub remains untouched.
 // Cloudflare Pages _redirects supports these dynamic placeholder 301 rules.
 const rules=[
+ ...["","/en"].flatMap(prefix=>[["/play","/games/"],["/fortune/ecpay/test","/fortune/"]].flatMap(([route,target])=>[prefix+route+" "+prefix+target+" 301",prefix+route+"/ "+prefix+target+" 301"])),
  ...["","/en"].flatMap(prefix=>["/timeline","/timeline/compare","/timeline/live"].flatMap(route=>[prefix+route+" "+prefix+"/explore/ 301",prefix+route+"/ "+prefix+"/explore/ 301"])),
  "/temp.html / 301",
  "/legacy-connect4.html /games/connect4 301",
@@ -565,7 +573,7 @@ const makeLocalizedHtml=(entry,body,htmlLinks)=>{
   .replace(/<html lang="[^"]*">/,'<html lang="'+htmlLanguage(entry.locale)+'">')
   .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="index,follow">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
- return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
+ return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+homeShortsTag(path)+bootMarkup+'</body></html>';
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});

@@ -220,9 +220,10 @@ test("route-scoped catalogs load with their route instead of the entry bundle",(
  assert.doesNotMatch(index,/export type RouteNamespace=[^;]*"magic"/);
  assert.match(app,/withNamespace\(\["games","voice"\],import\("\.\/games\/TabooGamePage"\)\)/);
  assert.match(app,/withNamespace\("mate",import\("\.\/mate\/MatePage"\)\)/);
- assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/LivePage"\)\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(read("web-spa/src/teacher/TeacherLiveEntry.tsx"),/export\s*\{TeacherLivePage\}\s*from\s*"\.\/LivePage";/);
  // Every lazy route that renders LiveControls or DesktopLivePanel preloads the voice catalog.
- for(const page of ["fortune/LivePage","friends/FriendLivePage","games/CrazyCourtPage","games/CrewPlayGamePage","games/FriendGomokuPage","games/NumberGamePage","games/TabooGamePage","story/LivePage","teacher/LivePage","teacher/PronunciationPage","teacher/TeacherBoardPage","teacher/TextbookPage"]){
+ for(const page of ["fortune/LivePage","friends/FriendLivePage","games/CrazyCourtPage","games/CrewPlayGamePage","games/FriendGomokuPage","games/NumberGamePage","games/TabooGamePage","story/LivePage","teacher/TeacherLiveEntry","teacher/PronunciationPage","teacher/TeacherBoardPage","teacher/TextbookPage"]){
   const at=app.indexOf('import("./'+page+'")');
   assert.ok(at>0,page);
   assert.match(app.slice(app.lastIndexOf("lazy(()=>",at),at),/withNamespace\([^)]*"voice"/,page+" must preload voice");

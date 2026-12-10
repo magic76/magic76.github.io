@@ -56,7 +56,7 @@ function database(){
      if(sql.includes("SET status='generating',created_at=?")){
       if(db.row.id!==args[2]||db.row.user_id!==args[3]||db.row.status!=="failed")
        return {meta:{changes:0}};
-      if(args.length>6&&db.row.content_json!==args[6])return {meta:{changes:0}};
+      if(args.length>4&&db.row.content_json!==args[4])return {meta:{changes:0}};
       Object.assign(db.row,{status:"generating",created_at:args[0],updated_at:args[1]});
       if(sql.includes("json_remove")){const obj=JSON.parse(db.row.content_json);delete obj.backgroundRun;db.row.content_json=JSON.stringify(obj);}
       return {meta:{changes:1}};

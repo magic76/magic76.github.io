@@ -23,3 +23,10 @@ body.teacher-theme.session-page main.english-assessment-page{flex:1 1 0;min-heig
 .english-assessment-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
 .english-assessment-actions>.btn{width:100%;min-width:0;min-height:44px;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;justify-content:center;text-align:center;height:auto;padding:10px 8px}
 .english-assessment-actions>.btn:only-child{grid-column:1/-1}
+
+/* Cover the header, captions and controls together while Live submits its result. */
+.english-assessment-finalizing{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:rgba(0,0,0,.68);color:#fff;text-align:center;box-sizing:border-box;overscroll-behavior:contain;touch-action:none}
+.english-assessment-finalizing>strong{font-size:18px;line-height:1.5;overflow-wrap:anywhere}
+.english-assessment-spinner{width:36px;height:36px;box-sizing:border-box;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:english-assessment-spin .8s linear infinite}
+@keyframes english-assessment-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.english-assessment-spinner{animation:none}}

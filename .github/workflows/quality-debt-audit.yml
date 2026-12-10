@@ -4,6 +4,9 @@ on:
     paths:
       - 'scripts/quality-debt-*.mjs'
       - 'scripts/debt-*.mjs'
+      - 'scripts/quality-plan.mjs'
+      - 'scripts/quality.mjs'
+      - 'scripts/lean-baseline.mjs'
       - 'tests/quality-debt-audit.test.mjs'
       - 'tests/helpers/shorts-archive.cjs'
       - 'tests/shorts-content-5-39.test.js'

@@ -289,8 +289,8 @@ test("public voice uses original Teacher and Friend UI; QA endpoint is gone",asy
 test("Guest mode skips BYOK-only teacher grading and friend reconnect",()=>{
  const teacher=fs.readFileSync(path.join(root,"web-spa/src/teacher/LivePage.tsx"),"utf8");
  const friend=fs.readFileSync(path.join(root,"web-spa/src/friends/FriendLiveConversation.tsx"),"utf8");
- assert.match(teacher,/if\(guestStarted\|\|live\.state!=="ended"/);
- assert.match(teacher,/if\(guestStarted\|\|course\?\.specialty==="writing"\)\{await live\.stop\(true\);navigate\("\/learn"\)/);
+ assert.match(teacher,/if\(guest\|\|live\.state!=="ended"/);
+ assert.match(teacher,/if\(guest\|\|course\?\.specialty==="writing"\)\{await live\.stop\(true\);navigate\("\/learn"\)/);
  assert.match(friend,/live\.voicePhase==="no-reply"&&!guestStarted/);
 });
 
@@ -877,7 +877,8 @@ test("guest Teacher visual tool set matches the web and cannot be expanded by th
  const {onRequestPost,guestTeacherVisualTools}=await backend;
  const read=p=>fs.readFileSync(path.join(root,"web-spa/src/teacher",p),"utf8");
  const layout=read("liveReplyLayout.ts"),gate=read("inlineBoardGate.ts"),course=read("liveCourseGuide.ts");
- const render=new Function("RENDER_REPLY_FUNCTION","REPLY_KINDS","return "+layout.match(/export const RENDER_REPLY_DECLARATION=(\{[\s\S]*?\n\});/)[1])("render_reply",["paragraph","heading","list","table","quote","steps","dialogue","formula"]);
+ const kinds=JSON.parse(layout.match(/export const REPLY_KINDS=(\[[\s\S]*?\]) as const;/)[1]);
+ const render=new Function("RENDER_REPLY_FUNCTION","REPLY_KINDS","return "+layout.match(/export const RENDER_REPLY_DECLARATION=(\{[\s\S]*?\n\});/)[1])("render_reply",kinds);
  const focus=new Function("INLINE_FOCUS_FUNCTION","inlineString","return "+gate.match(/\{name:INLINE_FOCUS_FUNCTION,description:[^\n]+?(?=\]\}\];)/)[0])("focus_teaching_board",{type:"STRING"});
  const stage=new Function("COURSE_STAGE_FUNCTION","COURSE_STAGES","return "+course.match(/export const COURSE_STAGE_TOOL=(\{[\s\S]*?\n\});/)[1])("advance_course_stage",["intro","model","practice","roleplay","recap"]);
  assert.deepEqual(guestTeacherVisualTools("reply"),[{functionDeclarations:[render,focus]}]);
@@ -898,7 +899,7 @@ test("guest teacher visual completion is opt-in without enabling history or arbi
  const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
  assert.match(hook,/grant\.teacherVisual===visualMode/);
  assert.match(hook,/guestVisualAllowed&&guestVisualNames\.includes\(call\.name\)/);
- assert.match(hook,/if\(!guestModeRef\.current\|\|guestVisualAllowed\)configRef\.current\.onVisualTurnComplete/);
+ assert.match(hook,/if\(!grant\|\|guestVisualAllowed\)configRef\.current\.onVisualTurnComplete/);
  assert.match(hook,/if\(!guestModeRef\.current\)configRef\.current\.onTurnComplete/);
  assert.match(hook,/if\(!guestMode\)finishedConfig\.onSessionFinished/);
  assert.match(hook,/memoryConfig\.teacherVisual\.fallbackPolicy/);

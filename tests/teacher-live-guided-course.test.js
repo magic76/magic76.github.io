@@ -26,7 +26,7 @@ test("guided course is additive and roleplay remains accessible",()=>{
  assert.match(page,/<LiveCourseProgress/);
  assert.match(brief,/liveCourseHref\(lesson.id\)/);
  assert.match(brief,/mode=course&lesson=/);
- assert.match(read("pages/LearnHubExtras.tsx"),/to=\{liveCourseHref\(lesson.id\)\}/);
+ assert.match(read("pages/LearnHubExtras.tsx"),/to=\{lesson\?liveCourseHref\(lesson.id\):"\/teacher\/course"\}/);
 });
 
 
