@@ -2,6 +2,12 @@
   "controls": {
     "connectingTo": "{{name}} 연결 중…",
     "myTurn": "내가 말할게",
+    "speechMode": "발화 모드",
+    "speechAutomatic": "자동 감지",
+    "speechManual": "수동 발화",
+    "manualStart": "눌러서 말하기",
+    "manualFinish": "말하기 완료",
+    "manualWaiting": "선생님 답변 대기",
     "friendVoice": "친구 음성",
     "muteFriend": "친구 음성 끄기",
     "unmuteFriend": "친구 음성 켜기",

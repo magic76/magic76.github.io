@@ -2,6 +2,12 @@
   "controls": {
     "connectingTo": "Conectando con {{name}}…",
     "myTurn": "Mi turno",
+    "speechMode": "Modo de habla",
+    "speechAutomatic": "Detección automática",
+    "speechManual": "Turnos manuales",
+    "manualStart": "Toca para hablar",
+    "manualFinish": "Terminé de hablar",
+    "manualWaiting": "Esperando al profesor",
     "friendVoice": "Voz del amigo",
     "muteFriend": "Silenciar la voz de tu amigo",
     "unmuteFriend": "Activar la voz de tu amigo",

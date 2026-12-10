@@ -2,6 +2,12 @@
   "controls": {
     "connectingTo": "กำลังเชื่อมต่อกับ {{name}}…",
     "myTurn": "ขอพูดบ้าง",
+    "speechMode": "โหมดการพูด",
+    "speechAutomatic": "ตรวจจับอัตโนมัติ",
+    "speechManual": "กำหนดรอบพูดเอง",
+    "manualStart": "แตะเพื่อพูด",
+    "manualFinish": "พูดจบแล้ว",
+    "manualWaiting": "รอครูตอบ",
     "friendVoice": "เสียงเพื่อน",
     "muteFriend": "ปิดเสียงเพื่อน",
     "unmuteFriend": "เปิดเสียงเพื่อน",

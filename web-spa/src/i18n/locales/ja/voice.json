@@ -2,6 +2,12 @@
   "controls": {
     "connectingTo": "{{name}} に接続中…",
     "myTurn": "私の番",
+    "speechMode": "発話モード",
+    "speechAutomatic": "自動検出",
+    "speechManual": "手動発話",
+    "manualStart": "タップして話す",
+    "manualFinish": "話し終わり",
+    "manualWaiting": "先生の返答を待つ",
     "friendVoice": "相手の音声",
     "muteFriend": "相手の音声をミュート",
     "unmuteFriend": "相手の音声をオン",

@@ -33,3 +33,14 @@ export function TeacherConversationSettings({live,roleplay,level,hints,display}:
   <LivePacePicker role="teacher" live={live}/><FriendCallMenuPreferences hintsEnabled={hints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={hints.toggle} translationEnabled={display.enabled} onTranslationToggle={display.toggle}/>
  </>;
 }
+
+/** A manual turn policy is selected before Live setup, never changed on an open socket. */
+export function useTeacherSpeechMode(available:boolean){
+ const {t}=useTranslation("voice");
+ const [selected,setSelected]=useState(false),manual=available&&selected;
+ const picker=available?<label className="live-mode-shortcut">{t("controls.speechMode")} <select value={selected?"manual":"auto"} onChange={event=>setSelected(event.target.value==="manual")}><option value="auto">{t("controls.speechAutomatic")}</option><option value="manual">{t("controls.speechManual")}</option></select></label>:null;
+ const status=(live:ReturnType<typeof useLiveSession>)=>manual&&live.micEnabled&&(live.state==="listening"||live.state==="speaking")&&!live.openingProtected
+  ?t(live.readingPhase==="reading"?"controls.manualFinish":live.readingPhase==="reviewing"||live.state==="speaking"?"controls.manualWaiting":"controls.manualStart"):"";
+ const blocked=(live:ReturnType<typeof useLiveSession>)=>manual&&(live.openingProtected||live.readingPhase!=="ready"||live.state==="speaking");
+ return {available,manual,picker,status,blocked};
+}
