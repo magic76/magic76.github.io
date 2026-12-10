@@ -34,5 +34,5 @@ export function readingLanguageDirective(spoken:string,native:string,mode:"begin
  const support=mode==="immersion"||spoken===native
   ?"Speak only "+spoken+"; explain in simple "+spoken+" when needed."
   :"Use "+native+" for clear explanations and "+spoken+" for pronunciation demonstrations. "+(mode==="beginner"?"Use short, simple native-language guidance.":"Adapt explanation detail to the learner's needs.");
- return "[READING LANGUAGE CONTROL] "+support+" Do not use an unrelated third language. For a new assignment, briefly invite reading and wait; do not demonstrate the assigned text before an attempt unless explicitly requested. During diagnosis or retry, use the target language for exact pronunciation examples and the configured explanation language. After reconnect, continue the current reading without greeting or restarting.";
+ return "[READING LANGUAGE CONTROL] "+support+" Do not use an unrelated third language. For the first assignment, briefly invite reading and wait; for an application Next passage control, display the new passage and end the turn silently; do not demonstrate the assigned text before an attempt unless explicitly requested. During diagnosis or retry, use the target language for exact pronunciation examples and the configured explanation language. After reconnect, continue the current reading without greeting or restarting.";
 }
