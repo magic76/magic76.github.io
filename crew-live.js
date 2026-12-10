@@ -821,6 +821,10 @@
   };
   LiveSession.prototype._fastOpeningFinish=function(attempt){
     if(!this._isActiveAttempt(attempt)||!attempt.openingProtected)return;
+    if(attempt.nextPassagePending&&attempt.nextPassageAccepted&&this.options.readingOpeningPolicy?.silentNextPassage){
+      this._finishSilentPassage(attempt);
+      return;
+    }
     if(attempt.fastOpeningAudioSeen){
       this.openingSettled=true;
       this.openingDecision="spoken";
@@ -874,10 +878,24 @@
     this._status("老師尚未開口，可直接朗讀；未收到語音不會評分");
     return true;
   };
+  // A reading product can explicitly opt into tool-only next-passage turns.
+  // The engine still owns the microphone gate, turn completion and deadline.
+  LiveSession.prototype._finishSilentPassage=function(attempt){
+    if(!this._isActiveAttempt(attempt)||!attempt.openingProtected||!attempt.nextPassagePending||!attempt.nextPassageAccepted)return;
+    this.openingSettled=true;
+    this.openingDecision="passage-ready";
+    attempt.openingToolPending=false;
+    this._releaseOpeningProtection(attempt);
+    this.modelSpeaking=false;
+    if(this.options.onSpeaking)this.options.onSpeaking(false);
+    this._fastOpeningProgress("idle");
+    this._status("新文章已準備好，可以直接朗讀");
+  };
   LiveSession.prototype._fastOpeningArticleReady=function(attempt){
     if(!this.options.fastReadingOpening||!attempt.openingProtected||!this._fastOpeningHasPassage(attempt)||attempt.fastOpeningAudioStage)return;
     attempt.fastOpeningAudioStage=true;
     this._fastOpeningClearStage(attempt);
+    if(attempt.nextPassagePending&&this.options.readingOpeningPolicy?.silentNextPassage)return;
     if(attempt.fastOpeningAudioSeen)return;
     var self=this,remaining=Math.max(0,this.fastOpeningDeadlineAt-this._deps.now());
     var stage=this.options.readingOpeningPolicy?.voiceStage;
@@ -1574,7 +1592,8 @@
     // clears local playback. Do not admit them to audio, transcripts or history.
     // The next answer is allowed only after BOTH the canceled turn has ended
     // and the server has transcribed new user speech.
-    var suppressOutput=this.interruptPending||interrupted;
+    var silentPassage=!!(attempt.openingProtected&&attempt.nextPassagePending&&this.options.readingOpeningPolicy?.silentNextPassage);
+    var suppressOutput=this.interruptPending||interrupted||silentPassage;
     if(this.interruptPending&&this.interruptStopSeen&&this.interruptInputSeen&&!turnComplete&&!interrupted){
       this.interruptPending=false;
       suppressOutput=false;
@@ -1618,6 +1637,12 @@
     }
     if(turnComplete){
       if(this.options.onReadingDebug)this._readingDebug({kind:"server-turn",input:this.inputTurn,output:this.outputTurn,hadAudio:this.currentTurnHadAudio,interrupted:interrupted});
+      if(silentPassage&&!interrupted&&!this.interruptPending){
+        // Tool-only completion is expected; never manufacture a learner exchange.
+        attempt.openingToolPending=false;
+        if(attempt.nextPassageAccepted)this._finishSilentPassage(attempt);
+        return;
+      }
       if((this.options.manualReading&&attempt.readingToolPending||attempt.openingProtected&&this._expectsOpeningQuote(attempt)&&attempt.openingToolPending)&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
         // Tool acknowledgment is not the end of a reading or opening response.
         // Retain input and wait for the audio that follows the board update.
