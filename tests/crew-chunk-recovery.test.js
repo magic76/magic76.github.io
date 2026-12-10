@@ -60,3 +60,34 @@ test("all 11 languages have local recovery text, accessible controls, and allowl
  assert.equal((src.match(/trackUsageEvent\(/g)||[]).length,1);
  assert.doesNotMatch(src,/trackUsageEvent\("(?!route_load_error)/);
 });
+
+test("Android document recovery rejects 503, invalid HTML and network failure without navigating",async()=>{
+ const check=vm.runInNewContext(code+"\ncanReloadDocument",{URL,Error,AbortSignal});
+ const url=new URL("https://koolo.app/?__crew_reload=one");
+ const outcomes=[
+  [new Response("<html></html>",{status:200,headers:{"content-type":"text/html; charset=utf-8"}}),true],
+  [new Response("Unavailable",{status:503,headers:{"content-type":"text/html"}}),false],
+  [new Response("{}",{status:200,headers:{"content-type":"application/json"}}),false],
+  [new Response(null,{status:204}),false]
+ ];
+ for(const [response,expected] of outcomes){
+  assert.equal(await check(url,async (target,options)=>{
+   assert.equal(target,url.toString());
+   assert.equal(options.cache,"no-store");
+   assert.equal(options.credentials,"same-origin");
+   assert.equal(options.redirect,"error");
+   assert.equal(options.headers.Accept,"text/html");
+   assert.ok(options.signal instanceof AbortSignal);
+   return response;
+  }),expected);
+ }
+ assert.equal(await check(url,async()=>{throw new Error("offline")}),false);
+});
+
+test("abandoned route recovery and failed Android preflight cannot trigger automatic reload",()=>{
+ const src=read("web-spa/src/components/RouteErrorBoundary.tsx");
+ assert.match(src,/componentWillUnmount\(\)\{this\.recoveryGeneration\+\+;\}/);
+ assert.match(src,/const stillCurrent=\(\)=>this\.recoveryGeneration===generation&&window\.location\.href===startUrl/);
+ const recovery=src.slice(src.indexOf("private async recoverAsset"),src.indexOf(" render(){"));
+ assert.match(recovery,/await Promise\.all\([\s\S]*?if\(!stillCurrent\(\)\)return;[\s\S]*?if\(isCrewAndroidShell\(\)\)\{\s*const ready=await canReloadDocument\(url\);\s*if\(!stillCurrent\(\)\)return;\s*if\(!ready\)\{this\.setState\(\{recovering:false\}\);return;\}[\s\S]*?reloadLatest\(url\)/);
+});
