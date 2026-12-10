@@ -184,7 +184,7 @@ test("learning plan is a separate route with a compact English-only entry and pr
  assert.doesNotMatch(entry,/EnglishAssessmentSummary|EnglishAssessmentRadar|CoursePlacementCard/);
  assert.match(plan,/<CoursePlacementCard\/>/);assert.match(plan,/if\(!isEnglishPlacement\(language\)\)return <Navigate to="\/learn" replace\/>/);
  assert.match(app,/<Route path="\/learn\/plan" element=\{<AppChrome product="teacher"><LearningPlanPage\/><\/AppChrome>\}/);
- assert.match(card,/account\?returnTo=%2Flearn%2Fplan/);assert.match(card,/assessment\|\|result\?<><Link/);assert.doesNotMatch(card,/removeItem|setAssessment\(/);
+ assert.match(card,/account\?returnTo=%2Flearn%2Fplan/);assert.match(card,/assessment\|\|result\?<Link className="btn primary" to="\/teacher\/live\?intent=assessment"/);assert.doesNotMatch(card,/removeItem|setAssessment\(/);
  assert.match(read("teacher/EnglishAssessmentSummary.tsx"),/to="\/learn\/plan"\>\{t\("returnPlan"\)\}/);
  assert.match(read("teacher/EnglishAssessmentPage.tsx"),/to="\/learn\/plan"/);
  assert.match(read("i18n/index.ts"),/path==="\/learn\/plan"/);
@@ -230,8 +230,9 @@ test("assessment preparation shares initial account, configuration and paid stat
 
 test("completed speaking assessment does not show outdated quiz next steps",()=>{
  const card=readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
- assert.match(card,/\(!saved\|\|!assessment\)&&<p className="meta" role="status">\{saved\?t\("placementSaved"\):t\("placementUnsaved"\)\}/);
- assert.match(card,/!assessment\?<p>\{t\("placementIntro"\)\}<\/p>:null/);
+ assert.match(card,/result&&!assessment&&saved&&<p role="status">\{t\("placementSaved"\)\}/);
+ assert.match(card,/result&&!saved&&<p className="meta" role="status">\{t\("placementUnsaved"\)\}/);
+ assert.match(card,/!assessment&&!result&&<p>\{t\("placementIntro"\)\}<\/p>/);
  assert.match(card,/assessment&&<EnglishAssessmentSummary result=\{assessment\}\/>/);
  assert.match(card,/assessment\?t\("retake"\):t\("interview"\)/);
  const zh=JSON.parse(readFileSync("web-spa/src/i18n/locales/zh-TW/teacher.json","utf8")).englishAssessment;
@@ -274,10 +275,19 @@ test("assessment tool is final-only and early calls never validate or store scor
  const root="web-spa/src/teacher/";
  const summary=readFileSync(root+"EnglishAssessmentSummary.tsx","utf8"),card=readFileSync(root+"CoursePlacementCard.tsx","utf8"),css=readFileSync(root+"englishAssessment.css","utf8");
  assert.match(summary,/showActions&&<div className="english-assessment-actions">/);
- assert.match(card,/<div className="english-assessment-actions">\{assessment\|\|result\?/);
+ // Setup keeps a full-width interview action after placement, or a paired
+ // placement/skip row before it; whitespace in the JSX is not a layout contract.
+ assert.match(card,/<div className="english-assessment-actions">\s*\{assessment\|\|result\?<Link className="btn primary" to="\/teacher\/live\?intent=assessment">\{assessment\?t\("retake"\):t\("interview"\)\}<\/Link>:<><button className="btn primary" type="button" onClick=\{start\}>\{t\("placementStart"\)\}<\/button><Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("placementSkip"\)\}<\/Link><\/>\}\s*<\/div>/);
+ // The settings disclosure uses the same grid: two actions with a plan,
+ // a full-width retest when only the placement result exists.
+ assert.match(card,/<div className="crew-learning-plan-details english-assessment-actions">\s*\{hasPlan&&<Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("retake"\)\}<\/Link>\}\s*<button className="btn secondary" type="button" onClick=\{start\}>\{t\(result\?"placementAgain":"placementStart"\)\}<\/button>\s*<\/div>/);
  assert.match(css,/\.english-assessment-actions\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.english-assessment-actions>\.btn\{[^}]*min-height:44px[^}]*overflow-wrap:anywhere/);
  assert.match(css,/\.english-assessment-actions>\.btn:only-child\{grid-column:1\/-1\}/);
+ const planCss=readFileSync("web-spa/src/pages/learningPlan.css","utf8");
+ // Page-scoped styles must not replace the shared two-column grid or sole-child span.
+ assert.doesNotMatch(planCss,/[^{}]*(?:\.english-assessment-actions|\.crew-learning-plan-details)[^{}]*\{[^}]*grid-template-columns\s*:/);
+ assert.doesNotMatch(planCss,/[^{}]*(?:\.english-assessment-actions|\.crew-learning-plan-details|\.crew-learning-plan-setup)[^{}]*\{[^}]*grid-column\s*:/);
  assert.match(css,/english-assessment-expand\{from\{transform:scale\(0\)\}to\{transform:scale\(1\)\}\}/);
  });
 
@@ -366,4 +376,24 @@ test("personalized learning plan has scoped visual hierarchy without fabricating
  assert.match(css,/\.crew-learning-plan-session>section:has\(>ol\)>div:has\(>progress\)/);
  assert.match(css,/\.crew-learning-plan-session>section>ol>li>a:focus-visible/);
  assert.doesNotMatch(placement,/<progress/);
+});
+
+test("learning plan prioritizes the guided lesson and keeps assessment and retests in closed disclosures",()=>{
+ const root="web-spa/src/";
+ const placement=readFileSync(root+"teacher/CoursePlacementCard.tsx","utf8");
+ const card=readFileSync(root+"teacher/PersonalizedCoursePlanCard.tsx","utf8");
+ const css=readFileSync(root+"pages/learningPlan.css","utf8");
+ const plan=placement.indexOf("<PersonalizedCoursePlanCard");
+ const report=placement.indexOf('<details className="crew-learning-plan-disclosure">');
+ const settings=placement.lastIndexOf('<details className="crew-learning-plan-disclosure">');
+ assert.ok(plan>=0&&plan<report&&report<settings);
+ assert.match(placement,/!hasPlan&&<div className="crew-learning-plan-setup">/);
+ assert.match(placement.slice(report,settings),/<EnglishAssessmentSummary result=\{assessment\}\/>/);
+ assert.match(placement.slice(settings),/hasPlan&&<Link className="btn secondary" to="\/teacher\/live\?intent=assessment">\{t\("retake"\)\}/);
+ assert.match(placement.slice(settings),/onClick=\{start\}>\{t\(result\?"placementAgain":"placementStart"\)\}/);
+ assert.doesNotMatch(placement,/<details[^>]*\sopen(?:\s|=|>)/);
+ assert.ok(card.indexOf('className="crew-learning-plan-overview"')<card.indexOf('className="btn primary"'));
+ assert.ok(card.indexOf('className="btn primary"')<card.indexOf("<progress"));
+ assert.match(card,/aria-current=\{lesson.id===first.id\?"step":undefined\}/);
+ assert.doesNotMatch(css,/div:has\(>progress\)\{[^}]*grid-row:/);
 });

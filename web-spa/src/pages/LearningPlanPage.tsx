@@ -11,7 +11,7 @@ export default function LearningPlanPage(){
  const ready=useClientReady(),language=useTeacherStore(s=>s.targetLanguage);
  if(!ready)return <p role="status">{t("loading")}</p>;
  if(!isEnglishPlacement(language))return <Navigate to="/learn" replace/>;
- return <div className="crew-section-hub crew-section-learn" style={{maxWidth:640}}>
+ return <div className="crew-section-hub crew-section-learn crew-learning-plan-page" style={{maxWidth:640}}>
   <header className="crew-section-heading"><Link to="/learn" className="btn secondary small">{t("back")}</Link><h1>{t("planTitle")}</h1></header>
   <CoursePlacementCard/>
  </div>;

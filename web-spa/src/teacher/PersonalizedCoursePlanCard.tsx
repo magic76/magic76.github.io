@@ -20,8 +20,12 @@ export function PersonalizedCoursePlanCard({assessment,answers}:{assessment:Engl
  const done=plan.filter(lesson=>progress[lesson.id]?.practiced).length;
  if(!first)return null;
  return <section aria-label={t("englishAssessment.planTitle")} style={{display:"grid",gap:12}}>
+  <div className="crew-learning-plan-overview">
+   <strong className="crew-learning-plan-level">{assessment.level}</strong>
+   <div><strong>{t("englishAssessment.reportTitle")}</strong>{assessment.focus.length>0&&<p className="meta">{t("englishAssessment.practiceNext")} {assessment.focus.map(f=>t("englishAssessment."+(f==="listening"?"listeningSkill":f))).join(" · ")}</p>}</div>
+  </div>
   <div className="panel" style={{display:"grid",gap:8,padding:16}}>
-   <p className="meta" style={{margin:0}}>{assessment.level} · {review&&labelsReady?t("lesson:learnToday.reviewTitle"):t(finished||review?"course.review":"course.nextLesson")}</p>
+   <p className="meta" style={{margin:0}}>{review&&labelsReady?t("lesson:learnToday.reviewTitle"):t(finished||review?"course.review":"course.nextLesson")}</p>
    <h3 style={{margin:0}}>{courseDisplayTitle(first,locale)}</h3>
    <p style={{margin:0}}>{courseDisplayDescription(first,locale)}</p>
    <Link className="btn primary" to={liveCourseHref(first.id)+"&plan=1"}>{t(finished||review?"course.review":"course.continue")}</Link>
@@ -31,7 +35,7 @@ export function PersonalizedCoursePlanCard({assessment,answers}:{assessment:Engl
   <ol style={{display:"grid",gap:8,listStyle:"none",margin:0,padding:0}}>
    {plan.map((lesson,index)=><li key={lesson.id} style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}>
     <span className="meta" aria-hidden="true">{progress[lesson.id]?.practiced?"✓":String(index+1).padStart(2,"0")}</span>
-    <Link to={liveCourseHref(lesson.id)+"&plan=1"} style={{flex:1,minWidth:0,overflowWrap:"anywhere"}}><strong>{courseDisplayTitle(lesson,locale)}</strong>{(lesson.level||progress[lesson.id])&&<small className="meta" style={{display:"block"}}>{lesson.level}{lesson.level&&progress[lesson.id]?" · ":""}{progress[lesson.id]&&<>{labelsReady?t("lesson:live.practiceExchanges"):""} {progress[lesson.id].exchanges}{progress[lesson.id].practiced?" · "+t("course.review"):""}</>}</small>}</Link>
+    <Link to={liveCourseHref(lesson.id)+"&plan=1"} aria-current={lesson.id===first.id?"step":undefined} style={{flex:1,minWidth:0,overflowWrap:"anywhere"}}><strong>{courseDisplayTitle(lesson,locale)}</strong>{(lesson.level||progress[lesson.id])&&<small className="meta" style={{display:"block"}}>{lesson.level}{lesson.level&&progress[lesson.id]?" · ":""}{progress[lesson.id]&&<>{labelsReady?t("lesson:live.practiceExchanges"):""} {progress[lesson.id].exchanges}{progress[lesson.id].practiced?" · "+t("course.review"):""}</>}</small>}</Link>
    </li>)}
   </ol>
  </section>;

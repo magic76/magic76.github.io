@@ -38,7 +38,7 @@
 /* Progress is rendered only when supplied by the course card; never invent
    a completion count or infer mastery from ordinary course history. */
 .crew-learning-plan-session>section:has(>ol)>div:has(>progress){
- grid-row:1;border:1px solid var(--line);background:var(--surface);
+ border:1px solid var(--line);background:var(--surface);
  border-radius:14px;padding:12px 14px;min-width:0
 }
 .crew-learning-plan-session>section:has(>ol)>div>progress{
@@ -83,3 +83,24 @@
  .crew-learning-plan-session>section>ol>li>a{padding:9px 10px}
  .crew-learning-plan-profile>div{padding:9px}
 }
+
+/* Plan-first reading order: compact profile, next lesson, progress, then details. */
+.crew-learning-plan-page>.crew-section-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crew-learning-plan-page>.crew-section-heading>h1{font-size:clamp(22px,4.5vw,30px)}
+.crew-learning-plan-overview{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:4px 0}
+.crew-learning-plan-level{display:grid;place-items:center;min-width:50px;min-height:50px;border-radius:12px;background:var(--plan-tint);color:var(--text);font-size:22px}
+.crew-learning-plan-overview p{margin:3px 0 0;line-height:1.5}
+.crew-learning-plan-session>section>ol>li>a[aria-current="step"]{border-color:var(--plan-blue);background:var(--plan-tint)}
+.crew-learning-plan-setup{display:grid;gap:12px}
+.crew-learning-plan-setup>p{margin:0}
+.crew-learning-plan-setup .english-assessment-actions{display:grid;gap:8px}
+.crew-learning-plan-setup .btn,.crew-learning-plan-details .btn{min-height:44px;white-space:normal;height:auto;text-align:center}
+.crew-learning-plan-disclosure{min-width:0;border-top:1px solid var(--line);padding:0}
+.crew-learning-plan-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer;list-style:none;font-weight:600;color:var(--text)}
+.crew-learning-plan-disclosure>summary::-webkit-details-marker{display:none}
+.crew-learning-plan-disclosure>summary::after{content:"";width:8px;height:8px;flex:0 0 8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin-right:5px}
+.crew-learning-plan-disclosure[open]>summary::after{transform:rotate(45deg)}
+.crew-learning-plan-disclosure>summary:focus-visible{outline:3px solid var(--plan-blue);outline-offset:2px}
+.crew-learning-plan-details,.crew-learning-plan-initial{display:grid;gap:8px;min-width:0;padding-bottom:8px}
+.crew-learning-plan-details>.panel{margin:0;box-shadow:none}
+.crew-learning-plan-initial>h3,.crew-learning-plan-initial>p{margin:0}
