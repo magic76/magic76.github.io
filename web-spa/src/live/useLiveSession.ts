@@ -4,7 +4,6 @@ import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK
 import {promptSetupObserver} from "./promptInspection";
 import {useTeacherStore} from "../store/teacherStore";
 import {resolveCharacterVoice} from "./characterVoices";
-import {resolveAdminLiveModel} from "./adminLiveModel";
 import {trackUsageEvent} from "../analytics/usage";
 import{ingestStudentReport,reportMemoryContext,getPersonalMemoryEpoch,personalMemoryEnabled}from"../teacher/studentMemory";
 import{recordSpeakingLevel,effectiveSpeakingLevel}from"../teacher/speakingLevelMemory";import type{NativeLanguage}from"../teacher/teacherLocale";
@@ -93,6 +92,8 @@ function classifyError(value:unknown):Exclude<LiveErrorKind,null>{
  if(/network|websocket|socket|timeout|timed out|連線|connection|\b1006\b/.test(text))return"network";
  return"generic";
 }
+// Admin selection is optional until a BYOK session actually starts.
+const resolveAdminLiveModel=()=>import("./adminLiveModel").then(m=>m.resolveAdminLiveModel());
 export function useLiveSession(config:Config){
  const assessmentMemberId=useSyncExternalStore(subscribeAssessmentMember,getAssessmentMemberId,()=>null);
  const teacherScope=config.pageKey==="teacher"||config.pageKey==="teacher-board"||Boolean(config.trackSpeakingLevel);

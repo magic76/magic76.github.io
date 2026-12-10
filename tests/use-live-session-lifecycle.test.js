@@ -7,6 +7,7 @@ const vm = require("node:vm");
 
 const source = stripTypeScriptTypes(readFileSync(path.join(__dirname, "../web-spa/src/live/useLiveSession.ts"), "utf8"))
   .replace(/\bimport\s*(\{[^}]*\})\s*from\s*("[^"]+");/g, "const $1 = require($2);")
+  .replace('import("./adminLiveModel")', 'Promise.resolve(require("./adminLiveModel"))')
   .replace("export function useLiveSession", "exports.useLiveSession = function useLiveSession");
 
 function deferred() {
