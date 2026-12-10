@@ -1,3 +1,4 @@
+import {fortuneUxText} from "./fortuneJourneyI18n";
 import "./fortuneBaZiFree.css";
 import {FortuneGlossary} from "./FortuneGlossary";
 import {useTranslation} from "react-i18next";
@@ -18,6 +19,7 @@ const MEANING:Record<string,[string,string]>={
 const num=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?Math.max(0,v):0;
 export function FortuneBaZiFreeSummary({result,identityEntry,identityDetails,estimatedNotice}:{result:any;identityEntry?:React.ReactNode;identityDetails?:React.ReactNode;estimatedNotice?:React.ReactNode}){
  const {t,i18n}=useTranslation("fortune");
+ const journeyT=(key:string)=>t("journey."+key,{defaultValue:fortuneUxText(i18n.resolvedLanguage||i18n.language,key)});
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const words=(z:string,e:string)=>zh?z:e;
  const locale=i18n.resolvedLanguage||i18n.language;
@@ -40,15 +42,15 @@ export function FortuneBaZiFreeSummary({result,identityEntry,identityDetails,est
  return <section className="fortune-bazi-free" id="fortune-reading-report" tabIndex={-1} aria-label={t("reading.reportTitle")}>
   {identityEntry}
   {estimatedNotice}
-  <nav className="fortune-bazi-toc" aria-label={t("journey.contents")}>{["personality","career","wealth","love","life","years","evidence"].map(id=><a key={id} href={"#fortune-topic-"+id} onClick={event=>{
+  <nav className="fortune-bazi-toc" aria-label={journeyT("contents")}>{["personality","career","wealth","love","life","years","evidence"].map(id=><a key={id} href={"#fortune-topic-"+id} onClick={event=>{
    const target=document.getElementById("fortune-topic-"+id);if(!target)return;
    event.preventDefault();if(target instanceof HTMLDetailsElement)target.open=true;
    (target.querySelector("summary")||target).focus({preventScroll:true});
    target.scrollIntoView({block:"start"});
-  }}>{t("journey.topics."+id)}</a>)}</nav>
-  <div className="fortune-bazi-free-grid">{model.topics.map((topic,i)=><div className="fortune-bazi-topic-slot" key={topic.id}><details className="fortune-bazi-free-topic" id={"fortune-topic-"+topic.id} open={i===0?true:undefined}><summary><strong>{topic.id==="life"||topic.id==="years"?t("journey.topics."+topic.id):topic.title[zh?0:1]}</strong><span className="fortune-bazi-topic-toggle" aria-hidden="true"/></summary><div className="fortune-bazi-topic-body"><BaziReadingTopicContent topic={topic} model={model} locale={locale}/>{topic.id==="life"&&<div className="fortune-bazi-cycle-ages">{model.cycles.filter(x=>Number.isFinite(x.startAge)&&Number.isFinite(x.endAge)).map(x=><span key={x.startYear}>{x.ganZhi} · {x.startAge}–{x.endAge} {words("歲","years old")}</span>)}</div>}{topic.id==="years"&&annualEvidence.length>0&&<div className="fortune-bazi-annual-evidence"><h4>{words("今年與明年流年依據","Current and next year evidence")}</h4>{annualEvidence.map((item:any)=><YearEvidence key={item.year} mode="bazi" item={item}/>)}</div>}</div></details>{i===0&&<>{identityDetails}<div id="fortune-book-light-slot"/></>}</div>)}</div>
+  }}>{journeyT("topics."+id)}</a>)}</nav>
+  <div className="fortune-bazi-free-grid">{model.topics.map((topic,i)=><div className="fortune-bazi-topic-slot" key={topic.id}><details className="fortune-bazi-free-topic" id={"fortune-topic-"+topic.id} open={i===0?true:undefined}><summary><strong>{topic.id==="life"||topic.id==="years"?journeyT("topics."+topic.id):topic.title[zh?0:1]}</strong><span className="fortune-bazi-topic-toggle" aria-hidden="true"/></summary><div className="fortune-bazi-topic-body"><BaziReadingTopicContent topic={topic} model={model} locale={locale}/>{topic.id==="life"&&<div className="fortune-bazi-cycle-ages">{model.cycles.filter(x=>Number.isFinite(x.startAge)&&Number.isFinite(x.endAge)).map(x=><span key={x.startYear}>{x.ganZhi} · {x.startAge}–{x.endAge} {words("歲","years old")}</span>)}</div>}{topic.id==="years"&&annualEvidence.length>0&&<div className="fortune-bazi-annual-evidence"><h4>{words("今年與明年流年依據","Current and next year evidence")}</h4>{annualEvidence.map((item:any)=><YearEvidence key={item.year} mode="bazi" item={item}/>)}</div>}</div></details>{i===0&&<>{identityDetails}<div id="fortune-book-light-slot"/></>}</div>)}</div>
   <section id="fortune-topic-evidence" className="fortune-bazi-evidence" tabIndex={-1}>
-   <h3>{t("journey.topics.evidence")}</h3>
+   <h3>{journeyT("topics.evidence")}</h3>
   <div className="fortune-bazi-chart-reveal"><TraditionalNatalChart mode="bazi" facts={result} locale={locale}/></div>
   <section className="fortune-bazi-elements" aria-label={words("五行分布","Five-element distribution")}>
    <h4>{words("你的五行分布","Your five-element distribution")}</h4>

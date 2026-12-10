@@ -423,6 +423,6 @@ test("D3 estimated BaZi still selects the existing daily kind with a representat
  const profile={birthDate:"1995-06-15",birthTime:"",gender:"1",city:"",latitude:"",longitude:"",utcOffset:"",timeZoneId:"",aiStyle:"normal"};
  const estimated=setBirthTimePrecision(profile,"unknown");
  assert.equal(estimated.timePrecision,"unknown");
- assert.equal(store.resolveDailyKind("bazi",estimated.birthTime,undefined),"bazi");
- assert.equal(store.resolveDailyKind("bazi",setBirthTimePrecision(profile,"shichen").birthTime,undefined),"numerology");
+ assert.equal(store.resolveDailyKind("bazi",estimated.birthTime,null),"bazi");
+ assert.equal(store.resolveDailyKind("bazi",setBirthTimePrecision(profile,"shichen").birthTime,null),"numerology");
 });

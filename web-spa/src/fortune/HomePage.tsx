@@ -1,3 +1,4 @@
+import {fortuneUxText} from "./fortuneJourneyI18n";
 import {Arrow} from "../components/Arrow";
 import {useEffect,useState,type MouseEvent} from "react";
 import {readDailyProfiles,DAILY_PROFILE_EVENT,type DailyChart} from "./dailyProfileSelection";
@@ -31,6 +32,7 @@ function scrollToHomeSection(event:MouseEvent<HTMLAnchorElement>){
 }
 export function FortuneHomePage(){
  const {t,i18n}=useTranslation("fortune");
+ const journeyT=(key:string)=>t("journey."+key,{defaultValue:fortuneUxText(i18n.resolvedLanguage||i18n.language,key)});
  const locale=i18n.resolvedLanguage||i18n.language,zh=locale.startsWith("zh"),copy=fortuneHomeCopy(locale);
  const guidePrefix=zh?"":"/en";
  const [searchParams]=useSearchParams();
@@ -58,7 +60,7 @@ export function FortuneHomePage(){
     <h1>{t("home.titleLine1")}<br/>{locale==="zh-TW"?<>看懂<span>自己的節奏</span>。</>:locale==="zh-CN"?<>看懂<span>自己的节奏</span>。</>:<span>{t("home.titleLine2")}</span>}</h1>
     <p className="fortune-home-lede">{copy.intro}</p>
     <div className="fortune-home-cta">
-     <Link className="fortune-home-primary" to={returnChart}>{t(recent?"journey.openChart":"journey.startChart")}</Link>
+     <Link className="fortune-home-primary" to={returnChart}>{journeyT(recent?"openChart":"startChart")}</Link>
      <a className="fortune-home-secondary" href="#fortune-new-reading" onClick={scrollToHomeSection}>{t("home.choose")}</a>
     </div>
     <p className="fortune-home-hint">{zh?(locale==="zh-CN"?"免费测算：":"免費測算："):""}{copy.privacy}</p>

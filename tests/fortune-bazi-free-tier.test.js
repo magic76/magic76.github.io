@@ -25,6 +25,7 @@ test("BaZi voice preview is only displayed after the shared admin capability che
 
 test("BaZi estimated birth times, validation, result hierarchy and commerce stay in the existing journey",async()=>{
  const {SHICHEN_HOURS,getTimePrecision,setBirthTimePrecision,hasFortuneGender}=await import("../web-spa/src/fortune/types.ts");
+ const {fortuneUxCopy,fortuneUxText}=await import("../web-spa/src/fortune/fortuneJourneyI18n.ts");
  const original={birthDate:"1995-06-15",birthTime:"14:30",gender:"0",city:"Taipei",latitude:"",longitude:"",utcOffset:"+08:00",timeZoneId:"Asia/Taipei",aiStyle:"normal"};
  assert.equal(getTimePrecision(original),"exact");
  const unknown=setBirthTimePrecision(original,"unknown");
@@ -53,11 +54,11 @@ test("BaZi estimated birth times, validation, result hierarchy and commerce stay
  assert.match(paid,/if\(!config\?\.enabled\)return null/);
  assert.match(paid,/createPortal\(<aside className="fortune-paid-book-light"/);
  assert.match(paid,/getElementById\("fortune-reading-services"\)/);
- assert.match(paid,/config.loggedIn\?"journey.bookAction":"journey.bookLogin"/);
+ assert.match(paid,/config.loggedIn\?"bookAction":"bookLogin"/);
  assert.equal((paid.match(/form\.submit\(\)/g)||[]).length,1);
  assert.equal((paid.match(/form\.action="\/api\/fortune\/book-checkout"/g)||[]).length,1);
  for(const locale of ["zh-TW","zh-CN","en"]){
-  const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/fortune.json")).journey;
+  const copy=fortuneUxCopy(locale);
   assert.equal(copy.shichen.length,12);assert.equal(Object.keys(copy.terms).length,6);
   for(const entry of Object.values(copy.terms))assert.ok(entry.label&&entry.description);
   for(const key of ["startChart","openChart","estimated","completeTime","bookLogin","bookValue"])assert.ok(copy[key]);

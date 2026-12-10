@@ -1,3 +1,4 @@
+import {fortuneUxText} from "./fortuneJourneyI18n";
 import{useMemo,useState}from"react";import{useTranslation}from"react-i18next";
 import{hasFortuneGender,type FortuneMode,type FortuneProfile}from"./types";
 import{clearFortunePresets,loadFortunePresets,presetLabel,saveFortunePreset,type FortunePreset}from"./profileStore";
@@ -5,11 +6,12 @@ import{searchBirthPlaces,utcOffsetForBirth,resolveBirthOffset,type BirthPlaceRes
 
 export function FortuneProfileTools({mode,profile,onChange}:{mode:FortuneMode;profile:FortuneProfile;onChange:(p:FortuneProfile)=>void}){
  const {t,i18n}=useTranslation("fortune");
+ const journeyT=(key:string)=>t("journey."+key,{defaultValue:fortuneUxText(i18n.resolvedLanguage||i18n.language,key)});
  const[presets,setPresets]=useState<FortunePreset[]>(()=>loadFortunePresets()),[query,setQuery]=useState(profile.city||""),[places,setPlaces]=useState<BirthPlaceResult[]>([]),[searching,setSearching]=useState(false),[message,setMessage]=useState("");
  const compatible=useMemo(()=>presets.filter(x=>x.mode===mode),[presets,mode]);
  function save(){
   if(!profile.birthDate){setMessage(t("profile.birthdayRequired"));return}
-  if(mode==="bazi"&&!hasFortuneGender(profile.gender)){setMessage(t("journey.genderRequired"));return}
+  if(mode==="bazi"&&!hasFortuneGender(profile.gender)){setMessage(journeyT("genderRequired"));return}
   if(mode!=="tarot"&&!profile.birthTime){setMessage(t("profile.birthTimeRequired"));return}
   if(mode==="vedic"&&(!profile.latitude||!profile.longitude||!(profile.timeZoneId||profile.utcOffset))){setMessage(t("profile.vedicRequired"));return}
   setPresets(saveFortunePreset(mode,profile));setMessage(t("profile.saved"));

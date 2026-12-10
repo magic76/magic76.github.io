@@ -1,3 +1,4 @@
+import {fortuneUxText} from "./fortuneJourneyI18n";
 import{useEffect,useState}from"react";
 import{createPortal}from"react-dom";
 import{Link}from"react-router-dom";
@@ -13,6 +14,7 @@ const labels:Record<FortuneMode,[string,string]>={bazi:["八字專屬一生命�
 
 export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
  const{t,i18n}=useTranslation("fortune"),zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
+ const journeyT=(key:string)=>t("journey."+key,{defaultValue:fortuneUxText(i18n.resolvedLanguage||i18n.language,key)});
  const copy=(a:string,b:string)=>zh?a:b;
  const[config,setConfig]=useState<Config|null>(null),[error,setError]=useState("");
  useEffect(()=>{
@@ -42,7 +44,7 @@ export function PaidBookEntry({mode,result}:{mode:FortuneMode;result:any}){
  if(!config?.enabled)return null;
  const [title,english]=labels[mode];
  const lightTarget=mode==="bazi"&&typeof document!=="undefined"?document.getElementById("fortune-book-light-slot"):null;
- return <>{lightTarget&&createPortal(<aside className="fortune-paid-book-light"><div><strong>{t("journey.bookPrice")}</strong><p>{t("journey.bookValue")}</p></div><button className="btn secondary" type="button" onClick={()=>{const target=document.getElementById("fortune-reading-services");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"})}}>{t(config.loggedIn?"journey.bookAction":"journey.bookLogin")}</button></aside>,lightTarget)}<section ref={offerRef} className="fortune-paid-book-entry" aria-label={copy(title,english)}>
+ return <>{lightTarget&&createPortal(<aside className="fortune-paid-book-light"><div><strong>{journeyT("bookPrice")}</strong><p>{journeyT("bookValue")}</p></div><button className="btn secondary" type="button" onClick={()=>{const target=document.getElementById("fortune-reading-services");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"})}}>{journeyT(config.loggedIn?"bookAction":"bookLogin")}</button></aside>,lightTarget)}<section ref={offerRef} className="fortune-paid-book-entry" aria-label={copy(title,english)}>
   <div className="fortune-paid-book-entry-copy">
    <div className={"fortune-paid-book-cover "+mode} aria-hidden="true"><small>KOOLO</small><strong>{mode==="tarot"?"◇":mode==="vedic"?"✺":"✦"}</strong></div>
    <div><h3>{copy(title,english)}</h3>
