@@ -301,7 +301,10 @@ export function useLiveSession(config:Config){
    const guestVisualNames=visualMode==="assessment"?[ASSESSMENT_TOOL_NAME]:visualMode==="course"?["render_reply","focus_teaching_board","advance_course_stage"]:visualMode==="reading"?["render_reply","focus_teaching_board","show_reading_passage"]:["render_reply","focus_teaching_board"];
    const guestVisualTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>guestVisualNames.includes(String(tool.name))):[])??[];
    const guestVisualAllowed=Boolean(grant&&(memoryConfig.pageKey==="teacher"&&visualMode!=="reading"||memoryConfig.pageKey==="teacher_pronunciation"&&visualMode==="reading")&&visualMode&&(visualMode!=="assessment"||memoryConfig.promptMode==="english-assessment")&&grant.teacherVisual===visualMode&&guestVisualTools.length===guestVisualNames.length&&guestVisualNames.every(name=>guestVisualTools.some(tool=>tool.name===name)));
-   const guestTools=[...(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:[]),...(guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:[])];
+   const guestGameName=grant?.wordGame==="twenty-questions"?"record_twenty_action":grant?.wordGame==="mystery"?"record_mystery_action":null;
+   const guestGameTools=memoryConfig.tools?.flatMap(group=>"functionDeclarations" in group?group.functionDeclarations.filter(tool=>tool.name===guestGameName):[])??[];
+   const guestGameAllowed=Boolean(grant?.meteredVoice&&guestGameName&&memoryConfig.sessionKind==="friend"&&memoryConfig.pageKey.startsWith("crew-play-"+grant.wordGame+"-")&&guestGameTools.length===1);
+   const guestTools=[...(guestGameAllowed?[{functionDeclarations:guestGameTools}]:[]),...(guestMemoryAllowed?[{functionDeclarations:guestMemoryTools!}]:[]),...(guestVisualAllowed?[{functionDeclarations:guestVisualTools}]:[])];
     const baseTools=grant?(guestTools.length?guestTools:undefined):memoryConfig.tools?.filter(group=>"functionDeclarations" in group);
    const visualPolicy=memoryConfig.teacherVisual?(!grant||guestVisualAllowed?memoryConfig.teacherVisual.policy:memoryConfig.teacherVisual.fallbackPolicy):"";
    feedbackQueue.current=createLearningFeedbackQueue();
@@ -492,6 +495,7 @@ export function useLiveSession(config:Config){
         return callScope.onToolCall?.(call)||{ok:false,error:"not-handled"};
        }
        if(!grant)return configRef.current.onToolCall?.(call)||{ok:false,error:"not-handled"};
+       if(guestGameAllowed&&call.name===guestGameName&&sameCallScope())return configRef.current.onToolCall?.(call)||{ok:false,error:"not-handled"};
        return guestVisualAllowed&&guestVisualNames.includes(call.name)&&(visualMode!=="assessment"||sameCallScope())?memoryConfig.onToolCall?.(call)||{ok:false,error:"not-handled"}:{ok:false,error:"guest-tools-disabled"};
       },
      onToolsUnavailable:()=>{if(isActive())configRef.current.onToolsUnavailable?.()},
@@ -669,6 +673,7 @@ export function useLiveSession(config:Config){
        }
        if(!grant||guestVisualAllowed)configRef.current.onVisualTurnComplete?.(turn,(turn.input||turn.output)&&currentCaptionsRef.current.length?attempt.captionOffset+currentCaptionsRef.current.length-1:null);
        if(!guestModeRef.current)configRef.current.onTurnComplete?.(turn,turnsRef.current.slice());
+       else if(guestGameAllowed&&sameCallScope())configRef.current.onTurnComplete?.(turn,turnsRef.current.slice());
      },
      onError:e=>{if(!isActive())return;recordGuestFailure();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");const kind=classifyError(e.message);if(kind==="key"&&!grant)setGeminiVerified(false);clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setErrorKind(kind);setStatus(uiMessage(e.message))},
      onTerminal:info=>{
@@ -678,10 +683,10 @@ export function useLiveSession(config:Config){
        clearGuestTimer();guestDeadlineRef.current=0;setGuestSecondsLeft(0);setMicEnabled(false);
        cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
        durationBaseRef.current=carry.durationMs;sessionRef.current=null;setState("connecting");setStatus("正在接續購買時間…");
-       void requestPaidVoiceGrant({role:memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_pronunciation"?"teacher":memoryConfig.sessionKind==="friend"?"friend":undefined,friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken)}).then(async next=>{
+       void requestPaidVoiceGrant({role:memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher_pronunciation"?"teacher":memoryConfig.sessionKind==="friend"?"friend":undefined,friendMemory:grant?.friendMemory,learningFeedback:grant?.learningFeedback,teacherVisual:grant?.teacherVisual,auxiliary:Boolean(grant?.auxiliaryToken),wordGame:grant?.wordGame}).then(async next=>{
         if(!isActive()||!mountedRef.current)return;
         attempt.active=false;
-        if(next&&!geminiKey()&&sameCallScope()){
+        if(next&&next.wordGame===grant?.wordGame&&!geminiKey()&&sameCallScope()){
          if(guestMode&&memoryConfig.pageKey==="teacher")recordGuestEnd();
          configRef.current.onMeteredContinuation?.(next);
          await startSegment(next,false,true,carry);return;
