@@ -35,11 +35,12 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredV
  const ctx={
   DOMException,Error,Event,window:{dispatchEvent(){}},console:{warn(){}},
   navigator:{mediaDevices:microphone?{getUserMedia:microphone}:undefined},
-  busy:{current:false},phase:'ready',challenge:'unused-challenge',micUnavailable:false,role:'friend',friendMemory:false,learningFeedback:false,active:{current:true},
+  busy:{current:false},phase:'ready',challenge:options.challenge??'unused-challenge',micUnavailable:false,role:'friend',friendMemory:false,learningFeedback:false,active:{current:true},
+  wordGame:options.wordGame,
   ...retryApi.rules,
   paidStart:options.paid===true,paidSeconds:0,signinRequired:false,memberSignedIn:options.member===true,meteredVoice,meteredAdmin:false,teacherVisual:undefined,teacherAuxiliary:false,textFallback:fallback,
   document:{visibilityState:'visible'},
-  requestPaidVoiceGrant:async()=>{actions.push(['paidGrant','paid']);return {token:'paid-proof',model:'gemini-3.8-live',seconds,meteredVoice:true}},
+  requestPaidVoiceGrant:async scope=>{actions.push(['paidGrant','paid',scope]);return {token:'paid-proof',model:'gemini-3.8-live',seconds,meteredVoice:true,...(scope.wordGame?{wordGame:scope.wordGame}:{})}},
   ensureLive:async()=>{actions.push(['prepare','runtime-start']);if(options.runtime)await options.runtime;actions.push(['prepare','runtime-ready'])},invalidateGuestTrialConfig:()=>actions.push(['invalidate']),trackUsageEvent:(name)=>events.push(name),
   offerGuestChallengeToken:token=>actions.push(['offer',token]),
   navigate:(href,options)=>actions.push(['navigate',href,options]),
@@ -48,7 +49,7 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredV
   setChallenge:value=>{ctx.challenge=value;actions.push(['challenge',value])},
   setPhase:value=>{ctx.phase=value;actions.push(['phase',value])},
   setMessage:value=>messages.push(value),setStartStage:value=>actions.push(['stage',value]),
-  t:(key)=>key,fetch:async(url,request)=>{actions.push(['fetch',url,JSON.parse(request.body)]);if(url==='/api/auth/guest-ticket')return {ok:true,json:async()=>({ticket:'member-proof'})};if(afterToken)throw new DOMException('token failed','NotAllowedError');return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>({token:'token-one',model:'gemini-3.8-live',seconds,...(responseMetered?{meteredVoice:true}:{})})}},
+  t:(key)=>key,fetch:async(url,request)=>{actions.push(['fetch',url,JSON.parse(request.body)]);if(url==='/api/auth/guest-ticket')return {ok:true,json:async()=>({ticket:'member-proof'})};if(afterToken)throw new DOMException('token failed','NotAllowedError');return {ok:true,status:200,headers:{get:()=> 'application/json'},json:async()=>({token:'token-one',model:'gemini-3.8-live',seconds,...(responseMetered?{meteredVoice:true}:{}),...(options.responseWordGame?{wordGame:options.responseWordGame}:{})})}},
   GUEST_TOKEN_ENDPOINT:'/guest/token',onGrant:async grant=>actions.push(['grant',grant]),
  };
  vm.runInNewContext(body+'\nthis.begin=begin',ctx);
@@ -212,7 +213,12 @@ test('voice verification bounds stalled scripts, exposes a retry without refetch
  assert.match(starter,/cancelled=true;clearWait\(\)/);
  assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
  assert.match(starter,/\[siteKey,phase,verificationAttempt,paidStart\]/);
- assert.match(starter,/disabled=\{!challenge\}/);
+ const disabled=starter.match(/disabled=\{(!paidStart&&!challenge)\} onClick=\{\(\)=>void begin\(\)\}/);
+ assert.ok(disabled,'explicit start must require verification unless server-authorized paid access is active');
+ const isDisabled=new Function('paidStart','challenge','return '+disabled[1]);
+ assert.equal(isDisabled(false,''),true,'unverified free start stays disabled');
+ assert.equal(isDisabled(false,'verified'),false);
+ assert.equal(isDisabled(true,''),false,'authorized paid start needs no free verification token');
 });
 
 // A seconds-mode entry must never consume a legacy direct grant during a staggered deployment.
@@ -274,5 +280,45 @@ test('microphone denial, runtime failure and cancellation never issue a credenti
   assert.equal(h.actions.filter(x=>x[0]==='micStop').length,failure==='mic'?0:1);
   if(failure==='mic')assert.ok(h.events.includes('guest_trial_mic_denied'));
   if(failure==='runtime')assert.ok(h.events.includes('guest_trial_setup_failed'));
+ }
+});
+
+
+test('word-game startup retains verification, metered scope and paid authorization',async()=>{
+ for(const wordGame of ['twenty-questions','mystery']){
+  const otherGame=wordGame==='mystery'?'twenty-questions':'mystery';
+  for(const member of [false,true]){
+   const missing=trial(null,true,false,80,true,true,{wordGame,member,challenge:''});
+   await missing.begin();
+   assert.equal(startupRequests(missing).length,0,'unverified game must not request a credential');
+   assert.equal(missing.actions.filter(x=>x[0]==='grant').length,0);
+   const allowed=trial(null,true,false,80,true,true,{wordGame,member,responseWordGame:wordGame});
+   await allowed.begin();
+   const requests=startupRequests(allowed);
+   assert.deepEqual(requests.map(x=>x[1]),member?['/api/auth/guest-ticket','/guest/token']:['/guest/token']);
+   assert.equal(requests.at(-1)[2].challengeToken,'unused-challenge');
+   assert.equal(requests.at(-1)[2].meteredVoice,true);
+   assert.equal(requests.at(-1)[2].role,'friend');
+   assert.equal(requests.at(-1)[2].wordGame,wordGame);
+   if(member)assert.equal(requests.at(-1)[2].authTicket,'member-proof');
+   assert.equal(allowed.actions.find(x=>x[0]==='grant')[1].wordGame,wordGame);
+   for(const [responseMetered,responseWordGame] of [[true,undefined],[true,otherGame],[false,wordGame]]){
+    const rejected=trial(null,true,false,80,true,responseMetered,{wordGame,member,responseWordGame});
+    await rejected.begin();
+    assert.equal(rejected.phase,'error');
+    assert.equal(rejected.actions.filter(x=>x[0]==='grant').length,0,'wrong or legacy scope must never start a game');
+    assert.ok(rejected.events.includes('guest_trial_token_failed'));
+   }
+  }
+  const paid=trial(null,true,false,80,true,true,{wordGame,paid:true,challenge:''});
+  await paid.begin();
+  const requests=startupRequests(paid);
+  assert.deepEqual(requests.map(x=>x[1]),['paid']);
+  assert.equal(requests[0][2].role,'friend');
+  assert.equal(requests[0][2].wordGame,wordGame);
+  assert.equal(requests[0][2].auxiliary,false);
+  assert.equal(requests[0][2].friendMemory,false);
+  assert.equal(requests[0][2].learningFeedback,false);
+  assert.equal(paid.actions.find(x=>x[0]==='grant')[1].wordGame,wordGame);
  }
 });
