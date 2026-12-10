@@ -52,3 +52,17 @@ export async function prepareChunkRecoveryWorker():Promise<void>{
   });
  }catch{/* Worker unavailable: the guarded navigation remains the fallback. */}
 }
+
+/** A WebView turns a failed main-document navigation into a native full-screen
+ * error. Check the exact cache-busted HTML first, without navigating the view. */
+export async function canReloadDocument(url:URL,request:typeof fetch=fetch):Promise<boolean>{
+ try{
+  const response=await request(url.toString(),{
+   cache:"no-store",credentials:"same-origin",redirect:"error",
+   headers:{Accept:"text/html"},signal:AbortSignal.timeout(3000)
+  });
+  const ready=response.ok&&/^text\/html(?:;|$)/i.test(response.headers.get("content-type")||"");
+  void response.body?.cancel().catch(()=>{});
+  return ready;
+ }catch{return false;}
+}
