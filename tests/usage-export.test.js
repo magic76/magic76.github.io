@@ -12,10 +12,10 @@ const css=read("web-spa/src/analytics/usage-dashboard.css");
 
 function compilePure(){
  const source=stripTypeScriptTypes(utilSource,{mode:"strip"}).replace(/\bexport (const|function)\b/g,"$1");
- const names=["buildUsageExport","usageExportFilename","usageExportCsv","usageExportSummary","voiceUsageRate"];
+ const names=["buildUsageExport","usageExportFilename","usageExportCsv","usageExportSummary","browserUsageRate"];
  return new Function(source+"\nreturn {"+names.join(",")+"};")();
 }
-const {buildUsageExport,usageExportFilename,usageExportCsv,usageExportSummary,voiceUsageRate}=compilePure();
+const {buildUsageExport,usageExportFilename,usageExportCsv,usageExportSummary,browserUsageRate}=compilePure();
 function fixture(){
  const secrets={authorization:"LEAK_AUTH",token:"LEAK_TOKEN",cookie:"LEAK_COOKIE",jwt:"LEAK_JWT",visitorId:"LEAK_VISITOR",sessionId:"LEAK_SESSION",email:"LEAK_EMAIL",ip:"LEAK_IP"};
  const rows=[
@@ -48,7 +48,7 @@ test("export uses a strict aggregate allowlist and strips sensitive keys and poi
   {day:"2026-11-11",count:2,token:"LEAK_BARS"},{day:"2026-11-12",count:10}
  ],12,new Date("2026-11-13T05:00:00.000Z"));
  assert.deepEqual(Object.keys(payload),["exportedAt","source","days","category","generatedAt","headlines","journey","retention","platforms","chatFunnel","entryClicks","categoryBars","categoryEventTotal","eventUsers","rows","paidEvents","caveats"]);
- assert.deepEqual(Object.keys(payload.headlines),["activeUsers","previousActiveUsers","chatUsers","previousChatUsers","effectiveConversations","appOpened"]);
+ assert.deepEqual(Object.keys(payload.headlines),["activeUsers","previousActiveUsers","effectiveUsageRate","chatUsers","previousChatUsers","effectiveConversations","appOpened"]);
  assert.deepEqual(Object.keys(payload.rows[0]),["day","event","detail","count","users"]);
  assert.deepEqual(Object.keys(payload.categoryBars[0]),["day","count"]);
  assert.deepEqual(Object.keys(payload.eventUsers[0]),["event","users"]);
@@ -64,6 +64,7 @@ test("export uses a strict aggregate allowlist and strips sensitive keys and poi
  assert.deepEqual(payload.entryClicks.home_entry_click,{friend:20,voice:12});
  assert.equal(payload.headlines.effectiveConversations,12);
  assert.equal(payload.headlines.appOpened,70);
+ assert.equal(payload.headlines.effectiveUsageRate,"60.00%");
  assert.deepEqual(payload.journey,{opened:50,clicked:35,started:25,engaged:30,returned:11});
  assert.deepEqual(payload.category,{id:"chat",label:"AI 語音"});
  assert.equal(payload.categoryEventTotal,12);
@@ -86,17 +87,30 @@ test("copy summary includes every requested aggregate, both entry clicks and tra
  const {data,secrets}=fixture();
  const payload=buildUsageExport(data,7,{id:"all",label:"所有有效互動"},[{day:"2026-11-12",count:12}],12);
  const summary=usageExportSummary(payload);
- for(const text of ["最近 7 天","產生時間","有效使用瀏覽器","AI 語音使用瀏覽器：12","AI 語音轉換率：24.00%","網站訪客瀏覽器：50","Journey","opened=50","returned=11","聊天漏斗","完成有效雙向對話=12","home_entry_click","voice=12","friend=20","2026-11-12:12","未分開追蹤","一般文字聊天","不含 Android","類別篩選","平台分布","android_shell"]){assert.ok(summary.includes(text),text)}
+ for(const text of ["最近 7 天","產生時間","有效使用瀏覽器","有效使用率：60.00%","AI 語音使用瀏覽器：12","AI 語音轉換率：24.00%","網站訪客瀏覽器：50","Journey","opened=50","returned=11","聊天漏斗","完成有效雙向對話=12","home_entry_click","voice=12","friend=20","2026-11-12:12","未分開追蹤","一般文字聊天","不含 Android","類別篩選","平台分布","android_shell"]){assert.ok(summary.includes(text),text)}
  assert.doesNotMatch(summary,/真的聊過天：|有效對話次數：|網站開啟次數：/);
  for(const leak of Object.values(secrets)){assert.ok(!summary.includes(leak),leak)}
 });
 
-test("voice usage ratio uses period-wide browser totals and handles unavailable denominators",()=>{
- assert.equal(voiceUsageRate(1,194),"0.52%");
- assert.equal(voiceUsageRate(0,194),"0.00%");
- assert.equal(voiceUsageRate(1,0),"—");
- assert.equal(voiceUsageRate(1),"—");
- assert.equal(voiceUsageRate(3,2),"150.00%");
+test("browser usage ratio uses period-wide browser totals and handles unavailable denominators",()=>{
+ assert.equal(browserUsageRate(1,194),"0.52%");
+ assert.equal(browserUsageRate(0,194),"0.00%");
+ assert.equal(browserUsageRate(1,0),"—");
+ assert.equal(browserUsageRate(1),"—");
+ assert.equal(browserUsageRate(3,2),"150.00%");
+ assert.equal(browserUsageRate(-1,10),"—");
+ assert.equal(browserUsageRate(NaN,10),"—");
+ assert.equal(browserUsageRate(1,Infinity),"—");
+});
+
+test("effective usage rate in JSON and summary uses period totals, not event sums or category",()=>{
+ const {data}=fixture();
+ for(const [activeUsers,opened,expected] of [[30,50,"60.00%"],[0,50,"0.00%"],[60,50,"120.00%"],[30,0,"—"],[30,undefined,"—"],[NaN,50,"—"]]){
+  const journey=opened===undefined?undefined:{...data.journey,opened};
+  const payload=buildUsageExport({...data,activeUsers,journey},7,{id:"chat",label:"AI 語音"},[],0);
+  assert.equal(payload.headlines.effectiveUsageRate,expected);
+  assert.ok(usageExportSummary(payload).includes("有效使用率："+expected));
+ }
 });
 
 test("CSV has only the 7/30 day period rows, fixed headers, and safe escaped values",()=>{
