@@ -7,6 +7,8 @@ test("Learn and Chat preferences open a local dialog, not the legacy role URL",(
  assert.doesNotMatch(summary,/\/teacher\/roles/);
  assert.match(summary,/aria-haspopup="dialog" aria-expanded=\{open\}/);
  assert.match(summary,/<RolePreferencesDialog role=\{role\}/);
+ assert.match(summary,/const RolePreferencesDialog=lazy\(\(\)=>import\("\.\/RolePreferencesDialog"\)/);
+ assert.match(summary,/\{open&&<Suspense[\s\S]*?<RolePreferencesDialog role=\{role\} onClose=\{\(\)=>setOpen\(false\)\}/);
  assert.match(dialog,/dialog.showModal\(\)/);
  assert.match(dialog,/onCancel=/);
  assert.match(dialog,/focused\?\.isConnected/);

@@ -14,7 +14,7 @@ export function TeacherProfilePicker(props:ComponentProps<typeof Picker>){
  const {t}=useTranslation("teacher");
  return <Suspense fallback={createPortal(
   <div className="teacher-picker-backdrop"><section className="teacher-picker teacher-gallery-dialog" role="dialog" aria-label={t("picker.choose")} aria-modal="true" onKeyDown={event=>{if(event.key==="Escape")props.onClose()}}>
-   <header className="teacher-gallery-header"><h2>{t("picker.choose")}</h2><button type="button" className="teacher-picker-close" onClick={props.onClose} aria-label={t("picker.close")} autoFocus>×</button></header>
+   <header className="teacher-gallery-header"><h2>{t("picker.choose")}</h2><button type="button" className="teacher-picker-close" onClick={props.onClose} aria-label={t("picker.close")}>×</button></header>
    <p className="meta" role="status">{t("common:loading")}</p>
   </section></div>,document.body)}><Picker {...props}/></Suspense>;
 }

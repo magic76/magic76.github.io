@@ -48,13 +48,15 @@ async function measure(profile,run){
   await page.goto(new URL(course,target).href,{waitUntil:"networkidle",timeout:90000});
   const originTime=await page.evaluate(()=>performance.timeOrigin);
   const link=page.locator('a.crew-course-lesson[href*="briefing='+lesson+'"]').first();
+  const courseClickEpoch=await page.evaluate(()=>performance.timeOrigin+performance.now());
   await link.click({timeout:60000});
   await page.locator(".crew-course-briefing #crew-briefing-title").waitFor({state:"visible",timeout:60000});
   const briefingEpoch=await page.evaluate(()=>performance.timeOrigin+performance.now());
   const title=await page.locator("#crew-briefing-title").innerText();
   const start=page.locator(cta).first();
   await start.waitFor({state:"visible",timeout:60000});
-  if(run===1)await page.screenshot({path:join(out,name+"-briefing.png"),animations:"disabled"});
+  // Screenshots use a separate run (run=0) so capture does not warm measured samples.
+  if(run===0)await page.screenshot({path:join(out,name+"-briefing.png"),animations:"disabled"});
   await page.waitForTimeout(dwell);
   await page.evaluate(selector=>{
    document.addEventListener("click",event=>{if(event.target instanceof Element&&event.target.closest(selector))performance.mark("koolo:perf4:live-click")},{capture:true,once:true});
@@ -73,13 +75,13 @@ async function measure(profile,run){
   const clickEpoch=ready.timeOrigin+ready.click;
   // Fixed minimum 10 seconds after click; retain slower samples through ready + 2s.
   await page.waitForTimeout(Math.max(2000,10000-(ready.ready-ready.click)));
-  if(run===1)await page.screenshot({path:join(out,name+"-live.png"),animations:"disabled"});
+  if(run===0)await page.screenshot({path:join(out,name+"-live.png"),animations:"disabled"});
   const rows=[...requests.values()].map(row=>({...row,relativeStartMs:row.startEpochMs-clickEpoch}));
   const asset=row=>row.url.startsWith(target.origin+"/")&&/\.(?:js|css|json|mjs)$/.test(row.url);
-  const assets=rows.filter(asset),after=assets.filter(row=>row.relativeStartMs>=0),during=assets.filter(row=>row.startEpochMs>=briefingEpoch&&row.relativeStartMs<0);
+  const assets=rows.filter(asset),after=assets.filter(row=>row.relativeStartMs>=0),during=assets.filter(row=>row.startEpochMs>=courseClickEpoch&&row.relativeStartMs<0);
   const bytes=items=>items.reduce((n,row)=>n+(row.transferBytes??0),0);
   const engine=assets.filter(row=>/\/crew-live\.js$/.test(row.url)).map(row=>row.relativeStartMs);
-  return {mode:name,run,dwellMs:dwell,readyMs:ready.ready-ready.click,crewLiveStartMs:engine.length?Math.min(...engine):null,entryRequests:after.length,entryBytes:bytes(after),entryIncomplete:after.filter(row=>row.transferBytes===undefined).length,briefingRequests:during.length,briefingBytes:bytes(during),allAssetRequests:assets.length,allAssetBytes:bytes(assets),guestCard:await page.locator(".guest-live-entry").isVisible(),verificationSlot:await page.locator('[aria-label="Turnstile verification"]').count()>0,overflow:ready.overflow,errors,requests:rows};
+  return {mode:name,run,dwellMs:dwell,actualDwellMs:clickEpoch-briefingEpoch,readyMs:ready.ready-ready.click,crewLiveStartMs:engine.length?Math.min(...engine):null,entryRequests:after.length,entryBytes:bytes(after),entryIncomplete:after.filter(row=>row.transferBytes===undefined).length,briefingRequests:during.length,briefingBytes:bytes(during),allAssetRequests:assets.length,allAssetBytes:bytes(assets),guestCard:await page.locator(".guest-live-entry").isVisible(),verificationSlot:await page.locator('[aria-label="Turnstile verification"]').count()>0,overflow:ready.overflow,errors,requests:rows};
  }finally{await context.close()}
 }
 try{
@@ -87,6 +89,7 @@ try{
   samples.push(await measure(profile,run));
   await writeFile(join(out,"samples.json"),JSON.stringify(samples,null,2));
  }
+ for(const profile of profiles)await measure(profile,0);
 }finally{await browser.close()}
 const keys=["readyMs","crewLiveStartMs","entryRequests","entryBytes","entryIncomplete","briefingRequests","briefingBytes","allAssetRequests","allAssetBytes"];
 const summary=profiles.map(profile=>{const group=samples.filter(s=>s.mode===profile.name);return {mode:profile.name,runs:group.length,dwellMs:dwell,...Object.fromEntries(keys.map(key=>[key,median(group.map(s=>s[key]))])),missingEngineSamples:group.filter(s=>s.crewLiveStartMs===null).length};});

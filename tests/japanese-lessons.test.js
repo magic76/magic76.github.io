@@ -25,7 +25,7 @@ test("Japanese materials are lazy, explicitly scoped and reuse Japanese speech a
  assert.match(learn,/learningRouteAvailable\(tool\.to,shownTarget\)/);
  assert.match(app,/<LearningLanguageGate pathname=\{pathname\}\/>/);
  assert.match(read("onboarding/LearningLanguageGate.tsx"),/if\(applySelection&&draft!==target\)setTargetLanguage\(draft\)/);
- assert.match(read("components/ConversationPreferences.tsx"),/open&&<RolePreferencesDialog role=\{role\}/);
+ assert.match(read("components/ConversationPreferences.tsx"),/open&&<Suspense[^>]*[\s\S]*?<RolePreferencesDialog role=\{role\}/);
  assert.match(read("components/RolePreferencesDialog.tsx"),/s\.setTargetLanguage\(event\.target\.value\)/);
  assert.match(read("pages/SettingsPage.tsx"),/setTarget=useTeacherStore\(s=>s\.setTargetLanguage\)/);
  assert.ok(page.includes('speakLearningText(text,"ja")'));
