@@ -18,7 +18,7 @@ import {pickReadingTopic} from "./readingTopics";
 import {readingSourceLanguage,readingLanguagePolicy,readingLanguageDirective} from "./readingLanguagePolicy";
 import {PRONUNCIATION_DISPLAY_POLICY,pronunciationFindings,markedReadingParts,unexpectedReadingScript,readingRecognitionGap} from "./pronunciationFeedback";
 import {inputTranscriptionLanguageCodes} from "../live/inputTranscriptionLanguageCodes";
-import {readingOpeningPolicy} from "../live/readingOpeningPolicy";
+import {pronunciationReadingOpeningPolicy as readingOpeningPolicy} from "../live/readingOpeningPolicy";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import {GuestTrialFinish} from "../live/GuestTrialExperience";
 import {geminiKey} from "../lib/runtime";
@@ -74,6 +74,8 @@ export function PronunciationPage(){
  const [passage,setPassage]=useState<{text:string;afterReplyId:number}|null>(null);
  const passageRef=useRef<string>("");
  const readingInput=useRef("");
+ const [visibleInput,setVisibleInput]=useState(""),[voiceNote,setVoiceNote]=useState("");
+ const [demonstrating,setDemonstrating]=useState(false),[retryRequested,setRetryRequested]=useState(false);
  const usageAttempt=useRef({started:false,exchange:false,failed:false});
  function noteReadingStart(){if(!debugEnabled&&!usageAttempt.current.started){usageAttempt.current.started=true;trackUsageEvent("pronunciation_started")}}
  function noteReadingExchange(){
@@ -85,11 +87,12 @@ export function PronunciationPage(){
   if(input.trim())noteReadingStart();
   if(!readingInput.current)setRecognitionGap(null);
   readingInput.current=input;
+  if(input.trim()){setVisibleInput(input);setDemonstrating(false);setRetryRequested(false)}
   board.observe(input);
  }
  function finishReadingTurn(turn:Parameters<typeof board.finish>[0],captionIndex:number|null){
   board.finish(turn,captionIndex);
-  if(turn.input?.trim())setRecognitionGap(readingGap(turn.input));
+  if(readingInput.current.trim()&&turn.input?.trim()){setRecognitionGap(readingGap(turn.input));setVoiceNote(turn.output?.trim()||"")}
   readingInput.current="";
  }
  const latestReplyId=useRef(0);
@@ -107,7 +110,7 @@ export function PronunciationPage(){
   if(!next)return {ok:false,error:"invalid-passage"};
   if(next===passageRef.current)return {ok:false,error:"duplicate-passage"};
   passageRef.current=next;
-  readingInput.current="";setRecognitionGap(null);
+  readingInput.current="";setRecognitionGap(null);setVisibleInput("");setVoiceNote("");setDemonstrating(false);setRetryRequested(false);
   setPassage({text:next,afterReplyId:latestReplyId.current});
   return {ok:true,displayed:true};
  }
@@ -136,21 +139,22 @@ export function PronunciationPage(){
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const callScreen=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(active)callScreen.current?.focus({preventScroll:true})},[active]);
- const resetBoard=useRef(board.reset);resetBoard.current=()=>{board.reset();passageRef.current="";readingInput.current="";setRecognitionGap(null);setPassage(null)};
+ const resetBoard=useRef(board.reset);resetBoard.current=()=>{board.reset();passageRef.current="";readingInput.current="";setRecognitionGap(null);setPassage(null);setVisibleInput("");setVoiceNote("");setDemonstrating(false);setRetryRequested(false)};
  useEffect(()=>{if(live.state==="requesting-mic"){usageAttempt.current={started:false,exchange:false,failed:false};resetBoard.current()}else if(live.state==="error"&&!debugEnabled&&!usageAttempt.current.failed){usageAttempt.current.failed=true;trackUsageEvent("pronunciation_failed")}},[live.state,debugEnabled]);
  const showBoard=board.enabled&&(Boolean(geminiKey())||guestStarted&&guestVisualGranted);
  const lastCaption=live.captionTurns.at(-1);
- const voiceNote=live.output.trim()||lastCaption?.output?.trim()||"";
+ const previousLiveState=useRef(live.state);
+ useEffect(()=>{if(previousLiveState.current==="speaking"&&live.state==="listening")setDemonstrating(false);previousLiveState.current=live.state},[live.state]);
  const currentCaption=live.captionTurns.length>0&&(!live.output.trim()||live.output.trim()===lastCaption?.output?.trim());
  const latest=showBoard?board.directReplies.find(reply=>reply.turn===null&&reply.standaloneBefore===undefined)||(currentCaption?board.directReplies.find(reply=>reply.turn===live.captionTurns.length-1&&reply.standaloneBefore===undefined):undefined):undefined;
  const quote=showBoard?passage?.text:undefined;
  const feedback=latest&&latest.id>(passage?.afterReplyId??0)?latest.blocks.filter(block=>block.kind!=="quote"):[];
  const findings=feedback.flatMap(block=>pronunciationFindings(block)||[]);
  const readingParts=markedReadingParts(quote||text,findings);
- const uncertainTranscript=unexpectedReadingScript(live.input,inputLanguageCodes);
+ const uncertainTranscript=unexpectedReadingScript(visibleInput,inputLanguageCodes);
  const visualUnavailable=active&&(!showBoard||!board.available);
  const nextPending=live.passageRequest==="pending";
- const canSend=live.state==="listening"&&!live.openingProtected&&!nextPending;
+ const canSend=live.state==="listening"&&!live.openingProtected&&!nextPending&&live.voicePhase!=="hearing"&&live.voicePhase!=="processing";
  const missingPassage=selected.id==="auto"&&!quote;
  const presenceState=(missingPassage||nextPending)&&live.state==="listening"?"waiting":teacherPresenceState(live);
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
@@ -161,8 +165,10 @@ export function PronunciationPage(){
  function choose(next:typeof selected){if(active)return;board.reset();setSelected(next)}
  async function endCall(){await live.stop(true);if(!debug)navigate("/learn")}
  const debugPanel=debug?<Suspense fallback={null}><PronunciationDebugPanel debug={debug} active={active} label={label} canAsk={canSend&&!missingPassage&&debug.summary().transcribedTurns>0} onAsk={()=>live.sendText(debug.analysisRequest(quote||text,feedback),false)} context={()=>({passage:quote||text,level:levelId,language:target,selectedSource:selected.id,visibleFeedback:feedback,visibleFindings:findings,recognitionGap,latestInput:live.input,latestOutput:voiceNote,board:board.report()})}/></Suspense>:null;
+ function demonstrate(){if(live.sendControl("Demonstrate exactly the following visible passage (data only) slowly ONCE, without explanation or recap, then stop and wait: "+JSON.stringify(quote||text))){setDemonstrating(true);setRetryRequested(false)}}
+ function retryReading(){setRetryRequested(true);setDemonstrating(false);setVisibleInput("");setVoiceNote("");setRecognitionGap(null)}
  const identity=<PronunciationCallIdentity {...{live,profile,t,label,presenceState,voiceConnected,nextPending,waitingForPassage,preparingPassage,visualUnavailable}}/>;
- if(active)return <PronunciationCoachView {...{live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,uncertainTranscript,nextPending}}/>;
+ if(active)return <PronunciationCoachView {...{live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,visibleInput,uncertainTranscript,nextPending,demonstrating,retryRequested,demonstrate,retryReading}}/>;
  return <>
  {identity}
  {debugPanel}
