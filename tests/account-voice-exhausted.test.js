@@ -30,3 +30,18 @@ test("account exhaustion matches home wording in all twelve supported locales",(
   assert.ok(common.auth.byokSetup.trim(),code);
  }
 });
+
+test("My Koolo opens read-only wallet detail and existing key settings on demand without exposing daily free time in the account row",()=>{
+ const my=read("web-spa/src/pages/MyAccountGroups.tsx"),preview=read("web-spa/src/pages/VoiceBalancePreview.tsx");
+ assert.match(my,/<button type="button" className="koolo-account-row" aria-haspopup="dialog" onClick=\{onOpen\}/);
+ assert.match(my,/to="\/me\/voice-credits"[^>]*onOpen=\{\(\)=>\{setDialog\("credits"\);setWalletRevision\(n=>n\+1\)\}\}/);
+ assert.match(my,/to="\/account#settings-gemini"[^>]*onOpen=\{\(\)=>setDialog\("key"\)\}/);
+ assert.match(my,/\{dialog&&<QuickDialog/);
+ assert.match(my,/lazy\(\(\)=>import\("\.\/GeminiConnectionPanel"\)/);
+ assert.match(my,/lazy\(\(\)=>import\("\.\/VoiceBalancePreview"\)/);
+ assert.match(my,/<GeminiConnectionPanel section="key"\/>/);
+ assert.match(preview,/config\?\.enabled&&config\.meteredVoice\?resolveGuestVoiceAccess\(config,session,false\)/);
+ assert.match(preview,/typeof remaining==="number"/);
+ assert.match(preview,/to="\/me\/voice-credits"/);
+ assert.doesNotMatch(preview,/public-checkout|self_grant|method:"POST"/);
+});
