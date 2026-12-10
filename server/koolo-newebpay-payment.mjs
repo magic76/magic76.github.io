@@ -83,6 +83,8 @@ export function newebpayLangType(locale){
   return language==="zh"?"zh-tw":language==="ja"||language==="jp"?"jp":"en";
 }
 
+const MPG_ALLOWED_ORIGINS=new Set(["https://koolo.app","https://fortune.koolo.app"]);
+
 // Server-only MPG construction. All arguments are trusted, server-selected order data;
 // callers are responsible for authentication, order persistence and release approval.
 export async function buildMpgCheckout(c,{orderNo,amount,itemDesc,notifyURL,returnURL,clientBackURL,timestamp,locale}){
@@ -92,7 +94,7 @@ export async function buildMpgCheckout(c,{orderNo,amount,itemDesc,notifyURL,retu
     throw Error("INVALID_MPG_ORDER");
   for(const url of [notifyURL,returnURL,clientBackURL]){
     const u=new URL(url);
-    if(u.origin!=="https://koolo.app"||u.username||u.password||u.hash)throw Error("INVALID_MPG_URL");
+    if(!MPG_ALLOWED_ORIGINS.has(u.origin)||u.username||u.password||u.hash)throw Error("INVALID_MPG_URL");
   }
   if(notifyURL===returnURL)throw Error("INVALID_MPG_URL");
   const Version="2.3";

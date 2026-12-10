@@ -234,3 +234,23 @@ test("MPG checkout signs only supported languages and preserves amount, order an
   assert.equal(fields.TradeSha,independentSha(fields.TradeInfo));
  }
 });
+
+test("MPG checkout accepts only main and fortune origins for all signed URLs",async()=>{
+ const opts={orderNo:"KL123456",amount:99,itemDesc:"Koolo book",timestamp:1234567890,
+  notifyURL:host+"/notify",returnURL:"https://fortune.koolo.app/return",clientBackURL:"https://fortune.koolo.app/fortune/purchases"};
+ for(const notifyURL of [opts.notifyURL,"https://fortune.koolo.app/notify"]){
+  const fields=await buildMpgCheckout(config,{...opts,notifyURL});
+  const decipher=createDecipheriv("aes-256-cbc",config.key,config.iv);
+  const data=new URLSearchParams(decipher.update(fields.TradeInfo,"hex","utf8")+decipher.final("utf8"));
+  assert.equal(data.get("NotifyURL"),notifyURL);
+  assert.equal(data.get("ReturnURL"),opts.returnURL);
+  assert.equal(data.get("ClientBackURL"),opts.clientBackURL);
+  assert.equal(fields.TradeSha,independentSha(fields.TradeInfo));
+ }
+ for(const key of ["notifyURL","returnURL","clientBackURL"]){
+  for(const url of ["https://evil.example/path","https://fortune.koolo.app.evil.example/path","https://other.koolo.app/path","http://fortune.koolo.app/path","https://fortune.koolo.app:8443/path","https://user@fortune.koolo.app/path","https://:pass@fortune.koolo.app/path","https://fortune.koolo.app/path#fragment"]){
+   await assert.rejects(buildMpgCheckout(config,{...opts,[key]:url}),/INVALID_MPG_URL/,key+": "+url);
+  }
+ }
+ await assert.rejects(buildMpgCheckout(config,{...opts,notifyURL:opts.returnURL}),/INVALID_MPG_URL/);
+});
