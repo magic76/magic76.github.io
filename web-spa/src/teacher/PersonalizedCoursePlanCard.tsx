@@ -20,10 +20,6 @@ export function PersonalizedCoursePlanCard({assessment,answers}:{assessment:Engl
  const done=plan.filter(lesson=>progress[lesson.id]?.practiced).length;
  if(!first)return null;
  return <section aria-label={t("englishAssessment.planTitle")} style={{display:"grid",gap:12}}>
-  <div className="crew-learning-plan-overview">
-   <strong className="crew-learning-plan-level">{assessment.level}</strong>
-   <div><strong>{t("englishAssessment.reportTitle")}</strong>{assessment.focus.length>0&&<p className="meta">{t("englishAssessment.practiceNext")} {assessment.focus.map(f=>t("englishAssessment."+(f==="listening"?"listeningSkill":f))).join(" · ")}</p>}</div>
-  </div>
   <div className="panel" style={{display:"grid",gap:8,padding:16}}>
    <p className="meta" style={{margin:0}}>{review&&labelsReady?t("lesson:learnToday.reviewTitle"):t(finished||review?"course.review":"course.nextLesson")}</p>
    <h3 style={{margin:0}}>{courseDisplayTitle(first,locale)}</h3>
