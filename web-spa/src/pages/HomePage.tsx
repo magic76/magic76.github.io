@@ -23,6 +23,7 @@ import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
 import {readLatestFriendActivity} from "../live/sessionTranscript";
 import {readUnfinishedNumberRound} from "../games/unfinishedNumberRound";
 import {fetchShortsFeed,shuffleShortsPosts,type ShortFeed} from "../teacher/shortsFeed";
+import {readHomeShortsSeed,useHomeShortsSeed} from "./homeShortsSeed";
 import {geminiKey,geminiVerified,history,loadScript} from "../lib/runtime";
 import {useClientReady} from "../lib/useClientReady";
 import {useGuestTrialQuota} from "../lib/useGuestTrialQuota";
@@ -156,22 +157,24 @@ export function HomePage(){
  const market=internationalLearningCopy(locale.resolvedLanguage||locale.language);
  const ready=useClientReady();
  const [orbAvailable,setOrbAvailable]=useState(false);
- const [shortsFeed,setShortsFeed]=useState<ShortFeed|null>(null);
- const [shortsStatus,setShortsStatus]=useState<"loading"|"ready"|"error">("loading");
+ const publicShortsSeed=useHomeShortsSeed();
+ const [shortsFeed,setShortsFeed]=useState<ShortFeed|null>(()=>publicShortsSeed??readHomeShortsSeed());
+ const [shortsStatus,setShortsStatus]=useState<"loading"|"ready"|"error">(()=>shortsFeed?"ready":"loading");
  const [shortsNear,setShortsNear]=useState(false);
  const {search}=useLocation();
  const sharedShort=Boolean(readHomeDeepLink(search).short);
  useEffect(()=>{
-  if(shortsNear||sharedShort||renderLegacy)return;
-  // Keep the SSG preview and its reserved space; only defer the network work.
+  if(shortsFeed||shortsNear||sharedShort||renderLegacy)return;
+  // The initial public SSG snapshot already contains the photos. SPA entries
+  // without that snapshot retain the existing near-viewport network fallback.
   if(typeof IntersectionObserver==="undefined"){setShortsNear(true);return;}
   const observer=new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.isIntersecting)){setShortsNear(true);observer.disconnect();}
   },{rootMargin:"200px 0px"});
   document.querySelectorAll(".crew-home-shorts").forEach(section=>observer.observe(section));
   return()=>observer.disconnect();
- },[layout,shortsNear,sharedShort,renderLegacy]);
- const shouldLoadShorts=shortsNear||sharedShort||renderLegacy;
+ },[layout,shortsFeed,shortsNear,sharedShort,renderLegacy]);
+ const shouldLoadShorts=!shortsFeed&&(shortsNear||sharedShort||renderLegacy);
  useEffect(()=>{
   if(!shouldLoadShorts)return;
   const controller=new AbortController();

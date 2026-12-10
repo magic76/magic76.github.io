@@ -1018,3 +1018,41 @@ check("retired werewolf routes redirect to the games hub without published pages
  }
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
+
+check("home SSG renders a published Shorts photo before hydration and serializes the same bounded snapshot",()=>{
+ const page=JSON.parse(fs.readFileSync(path.join(ROOT,"features/teacher/shorts/v2/pages/00001.json"),"utf8"));
+ const published=new Map(page.posts.map(post=>[post.id,post]));
+ for(const file of ["index.html","en/index.html"]){
+  const html=read(file),match=html.match(/<script id="crew-home-shorts-seed" type="application\/json">([\s\S]*?)<\/script>/);
+  assert.ok(match,"public home snapshot: "+file);
+  const seed=JSON.parse(match[1]);
+  assert.equal(seed.schema,1);assert.equal(seed.kind,"crew-shorts");
+  assert.equal(seed.posts.length,page.posts.length);
+  assert.equal(new Set(seed.posts.map(post=>post.id)).size,page.posts.length);
+  assert.equal(seed.posts[0].id,page.posts[0].id,"first published photo stays fixed");
+  for(const post of seed.posts)assert.equal(post.image,published.get(post.id)?.image);
+  const first=seed.posts[0],hash=path.basename(first.image);
+  const body=html.slice(html.indexOf('<div id="root"'),match.index);
+  assert.match(body,/class="crew-home-short-card"/);
+  assert.ok(body.includes(first.image),"first photo is present in HTML before seed");
+  assert.ok(body.includes("/features/teacher/shorts/thumbnails/"+hash),"mobile thumbnail in initial HTML");
+  assert.ok(fs.existsSync(path.join(DIST,"features/teacher/shorts/thumbnails",hash)));
+  const photos=[...body.matchAll(/<img\b[^>]*>/gi)].map(match=>match[0]).filter(tag=>tag.includes('src="'+first.image+'"'));
+  assert.ok(photos.length,"first published image is not just a seed URL");
+  for(const photo of photos){assert.match(photo,/\bloading="eager"/i);assert.match(photo,/\bfetchpriority="high"/i);}
+  assert.doesNotMatch(body,/class="crew-home-shorts-loading"/);
+ }
+ assert.doesNotMatch(read("learn/index.html"),/id="crew-home-shorts-seed"/);
+});
+
+check("Learn SSG includes the English plan and usable course slot before hydration",()=>{
+ for(const file of ["learn/index.html","en/learn/index.html"]){
+  const html=read(file);
+  assert.match(html,/<a\b[^>]*class="crew-section-card crew-learn-tool crew-learning-plan-entry"[^>]*href="[^"]*\/learn\/plan"/);
+  const recommendation=html.match(/<div class="crew-live-course-recommendation">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(recommendation,"stable course slot: "+file);
+  assert.match(recommendation,/href="[^"]*\/teacher\/course"/);
+  assert.ok(html.indexOf('crew-learning-plan-entry')<html.indexOf('crew-learn-native-help'));
+  assert.ok(html.indexOf('class="crew-live-course-recommendation"')<html.indexOf('class="crew-section-grid crew-learn-tool-grid"'));
+ }
+});

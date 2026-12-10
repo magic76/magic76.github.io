@@ -125,7 +125,11 @@ test("English scenarios have one material entry and retain AI course navigation"
  assert.equal((source.match(/to="\/teacher\/scenarios"/g)||[]).length,1);
  assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,1);
  assert.match(source,/\{!englishSelfStudy&&!japaneseSelfStudy&&!chineseSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="\/teacher\/course"/);
- assert.match(source,/\{lesson&&<div className="crew-live-course-recommendation"/);
+ assert.match(source,/\{englishSelfStudy&&<div className="crew-live-course-recommendation"/);
+ assert.match(source,/to=\{lesson\?liveCourseHref\(lesson.id\):"\/teacher\/course"\}/);
+ assert.match(source,/lesson\?lesson.title:tTeacher\("learn.course"\)/);
+ assert.match(source,/lesson\?lesson.description:tTeacher\("learn.courseDesc"\)/);
+ assert.match(read("web-spa/src/pages/crewSections.css"),/\.crew-live-course-recommendation \.crew-learn-scenario\{min-height:112px\}/);
  assert.match(scenarios,/to="\/teacher\/course"/);
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
  assert.doesNotMatch(nav,/to="\/teacher\/course"/);

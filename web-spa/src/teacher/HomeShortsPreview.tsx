@@ -3,6 +3,7 @@ import {Arrow} from "../components/Arrow";
 import {useEffect,useRef,useState,type TouchEvent} from "react";
 import {Link,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
+import {useClientReady} from "../lib/useClientReady";
 import {fetchShortsFeed,shuffleShortsPosts,type ShortFeed} from "./shortsFeed";
 import {trackUsageEvent} from "../analytics/usage";
 import {shortsReplyPromptKey,shortsChatUrl,shortsStoryEpisodes,shortsStoryFollowUps} from "./shortsSocial";
@@ -74,7 +75,9 @@ export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],
   if(seen.has(post.friendId)||excludeFriendIds.includes(post.friendId))return false;
   seen.add(post.friendId);return true;
  }).slice(0,maxPosts)||[];
- const followUps=shortsStoryFollowUps(feed?.posts||[]);
+ // Personal story history is never part of the public first render.
+ const clientReady=useClientReady();
+ const followUps=clientReady?shortsStoryFollowUps(feed?.posts||[]):[];
  const visiblePostIds=posts.map(post=>post.id).join("|");
  useEffect(()=>{
   const slider=sliderRef.current;
@@ -87,7 +90,16 @@ export function HomeShortsPreview({maxPosts=3,compact=false,excludeFriendIds=[],
     if(entry.isIntersecting)(entry.target as HTMLElement).dataset.photoEntered="true";
    }
   },{root:slider,threshold:0.35});
-  cards.forEach(card=>observer.observe(card));
+  // Already-visible photos must not be faded/moved after the initial paint.
+  // Retain the existing entry animation for cards reached by later scrolling.
+  const bounds=slider.getBoundingClientRect();
+  cards.forEach(card=>{
+   const rect=card.getBoundingClientRect();
+   if(bounds.width>0&&rect.width>0&&rect.right>bounds.left&&rect.left<bounds.right){
+    card.dataset.photoEntered="true";card.toggleAttribute("data-visible",true);
+   }
+   observer.observe(card);
+  });
   slider.dataset.motionReady="true";
   return()=>{observer.disconnect();delete slider.dataset.motionReady};
  },[status,visiblePostIds,motionEnabled]);
