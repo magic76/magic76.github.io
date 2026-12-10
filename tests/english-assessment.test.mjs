@@ -193,11 +193,13 @@ test("learning plan is a separate route with a compact English-only entry and pr
 test("learning plan banner stays a two-column link without an orphan arrow",()=>{
  const entry=readFileSync("web-spa/src/teacher/LearningPlanEntry.tsx","utf8"),css=readFileSync("web-spa/src/pages/crewSections.css","utf8");
  assert.match(entry,/<Link className="crew-section-card crew-learn-tool crew-learning-plan-entry" to="\/learn\/plan">/);
- const body=entry.slice(entry.indexOf("return <Link"),entry.indexOf("</Link>"));
+ const body=entry.slice(entry.indexOf("const banner=<Link"),entry.indexOf("</Link>"));
  assert.equal((body.match(/<span\b/g)||[]).length,2);
  assert.doesNotMatch(body,/aria-hidden|crew-section-arrow|›/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry\{[^}]*grid-template-columns:36px minmax\(0,1fr\);grid-template-rows:auto;align-items:center;min-height:64px;padding:8px 10px;gap:8px/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry>\.crew-section-card-copy\{[^}]*overflow-wrap:anywhere/);
+ assert.match(entry,/if\(!result\)return banner;/);
+ assert.match(entry,/answers=\{loadCoursePlacement\("英文",personalMemoryEnabled\(\)\)\} compact/);
 });
 
 test("assessment sends a final-question cue and a completed final control turn",()=>{
@@ -416,6 +418,8 @@ test("learning plan prioritizes the guided lesson and opens existing assessment 
  assert.doesNotMatch(card,/crew-learning-plan-overview|assessment\.level/);
  assert.ok(card.indexOf('className="btn primary"')<card.indexOf("<progress"));
  assert.match(card,/aria-current=\{lesson.id===first.id\?"step":undefined\}/);
+ assert.match(card,/!compact&&<><h3[^>]*>\{t\("course.courseMap"\)\}/);
+ assert.match(card,/liveCourseHref\(first.id\)\+"\&plan=1"/);
  assert.match(css,/\.crew-learning-plan-level\{[^}]*margin-inline-start:auto/);
  assert.match(dialogCss,/\.crew-quick-dialog\{[^}]*max-height:calc\(100dvh - 24px\)/);
  assert.match(dialogCss,/\.crew-quick-dialog-body\{[^}]*overflow:auto/);

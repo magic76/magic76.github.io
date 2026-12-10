@@ -321,3 +321,6 @@
 .crew-section-card.crew-learning-plan-entry>.crew-section-card-copy{min-width:0;gap:2px;overflow-wrap:anywhere}
 .crew-learning-plan-entry .crew-section-card-copy strong{line-height:1.3}
 .crew-learning-plan-entry .crew-section-card-copy small{line-height:1.3}
+.crew-learning-plan-home{display:grid;gap:8px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.crew-learning-plan-home .crew-learning-plan-entry{border:0;background:transparent}
+.crew-learning-plan-home .btn.primary{min-height:44px;white-space:normal;text-align:center}
