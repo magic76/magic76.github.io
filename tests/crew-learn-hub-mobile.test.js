@@ -65,6 +65,7 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
  const focus=read("web-spa/src/teacher/LearningFocusCard.tsx");
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  const css=read("web-spa/src/pages/crewSections.css");
+ assert.ok(hub.indexOf("<LearningPlanEntry/>")<hub.indexOf("<CurrentTeacherCard/>"));
  assert.ok(hub.indexOf("<CurrentTeacherCard/>")<hub.indexOf("<LearnHubExtras tools="));
  assert.ok(hub.indexOf("<LearnHubExtras tools=")<hub.indexOf("<LearningFocusCard/>"));
  assert.ok(hub.indexOf("<LearningFocusCard/>")<hub.indexOf("<LearningSnapshot compact/>"));
@@ -123,13 +124,13 @@ test("Vertical Learn tool cards override horizontal tracks and omit decorative a
 test("English scenarios have one material entry and retain AI course navigation",()=>{
  const source=read("web-spa/src/pages/LearnHubExtras.tsx"),scenarios=read("web-spa/src/teacher/EnglishScenariosPage.tsx");
  assert.equal((source.match(/to="\/teacher\/scenarios"/g)||[]).length,1);
- assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,1);
+ assert.equal((source.match(/to="\/teacher\/course"/g)||[]).length,2);
  assert.match(source,/\{!englishSelfStudy&&!japaneseSelfStudy&&!chineseSelfStudy&&<Link className="crew-section-card crew-learn-scenario" to="\/teacher\/course"/);
- assert.match(source,/\{englishSelfStudy&&<div className="crew-live-course-recommendation"/);
- assert.match(source,/to=\{lesson\?liveCourseHref\(lesson.id\):"\/teacher\/course"\}/);
- assert.match(source,/lesson\?lesson.title:tTeacher\("learn.course"\)/);
- assert.match(source,/lesson\?lesson.description:tTeacher\("learn.courseDesc"\)/);
- assert.match(read("web-spa/src/pages/crewSections.css"),/\.crew-live-course-recommendation \.crew-learn-scenario\{min-height:112px\}/);
+ assert.match(source,/\{englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="\/teacher\/course"/);
+ assert.ok(source.indexOf('tTeacher("hub.materials")')<source.indexOf('{englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/teacher/course"'));
+ assert.doesNotMatch(source,/bestNextLesson|recommendedLesson|liveCourseHref/);
+ assert.match(source,/tTeacher\("learn.course"\)/);
+ assert.match(source,/tTeacher\("learn.courseDesc"\)/);
  assert.match(scenarios,/to="\/teacher\/course"/);
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
  assert.doesNotMatch(nav,/to="\/teacher\/course"/);
@@ -165,14 +166,18 @@ test("AI activities share one mobile grid and static route-specific colors",()=>
  assert.match(css,/\.crew-learn-teacher-shortcuts a:focus-visible/);
 });
 
-test("learning hub defers heavy progress and course recommendation without the retired daily study module",()=>{
+test("learning hub defers heavy progress and loads the single personalized recommendation only for assessed members",()=>{
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  assert.doesNotMatch(hub,/from "\.\.\/teacher\/(LearningFocusCard|LearningSnapshot)"/);
  assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningFocusCard"\)/);
  assert.match(hub,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningSnapshot"\)/);
  assert.doesNotMatch(extras,/from "\.\.\/teacher\/(courseProgress|DailySelfStudyPanel)"/);
- assert.match(extras,/useEffect\(\(\)=>\{[\s\S]*?import\("\.\.\/teacher\/courseProgress"\)/);
+ const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
+ assert.doesNotMatch(extras,/courseProgress|recommendedLesson|bestNextLesson/);
+ assert.match(entry,/lazy\(\(\)=>import\("\.\/PersonalizedCoursePlanCard"\)/);
+ assert.match(entry,/if\(!result\)return banner;/);
+ assert.match(entry,/<Suspense fallback=\{null\}><PersonalizedCoursePlanCard[^>]+compact\/>/);
  assert.doesNotMatch(extras,/DailySelfStudyPanel|crew-learn-daily-speaking/);
 });
 
@@ -183,7 +188,7 @@ test("first speaking entry and core tools do not wait for optional picker, lesso
  assert.match(card,/<Link className="crew-learn-teacher-start" to=\{startPath\}>\s*<Icon name="mic"\/>/);
  assert.match(card,/try\{setScene\(localStorage\.getItem/);
  assert.doesNotMatch(extras,/useRouteNamespace\("lesson"\)|if\(!ready\)return null|from "\.\.\/teacher\/courseLocale"/);
- assert.match(extras,/Promise\.all\(\[import\("\.\.\/teacher\/courseProgress"\),import\("\.\.\/teacher\/courseLocale"\)\]\)/);
+ assert.doesNotMatch(extras,/courseProgress|courseLocale|recommendedLesson/);
  const rendered=extras.slice(extras.indexOf('return <section className="crew-learn-tools"'));
  assert.ok(rendered.indexOf('crew-learn-teacher-shortcuts')<rendered.indexOf('{structuredCourses}'));
  assert.match(rendered,/to="\/teacher\/live"/);
