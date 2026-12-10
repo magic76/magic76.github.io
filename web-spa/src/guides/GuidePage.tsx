@@ -4,6 +4,7 @@ import {useEffect} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {getGuide,guideSlugs,type GuideSlug} from "./catalog";
+import {trackUsageEvent} from "../analytics/usage";
 import {EdEndingQuiz} from "./EdEndingQuiz";
 import {TravelEnglishQuiz} from "./TravelEnglishQuiz";
 
@@ -13,12 +14,13 @@ const url=(slug:GuideSlug)=>"/guides/"+slug+"/";
 const canonicalGuideTarget=(target:string)=>/^\/guides\/[a-z0-9-]+$/.test(target)?target+"/":target;
 
 export function GuidePage(){
- const {slug}=useParams();
+ const {slug:routeSlug}=useParams();
+ const slug=guideSlugs.find(item=>item===routeSlug);
  const {t,i18n}=useTranslation("friends");
  const locale=getLocale(i18n.language),english=locale==="en";
  const guide=getGuide(slug,locale);
  useEffect(()=>{if(guide)document.title=guide.title},[guide]);
- if(!guide)return <section className="guide-error section"><h1>{english?"Guide not found":"找不到這篇指南"}</h1><Link to="/teacher">{english?"Back to Koolo Teacher":"返回 Koolo Teacher"}</Link></section>;
+ if(!guide||!slug)return <section className="guide-error section"><h1>{english?"Guide not found":"找不到這篇指南"}</h1><Link to="/teacher">{english?"Back to Koolo Teacher":"返回 Koolo Teacher"}</Link></section>;
  const related=guideSlugs.filter(other=>other!==slug).slice(0,4);
  return <article className="crew-guide">
   <nav className="crew-guide-breadcrumbs" aria-label={english?"Breadcrumb":"麵包屑導覽"}>
@@ -31,7 +33,7 @@ export function GuidePage(){
    <h1>{guide.headline}</h1>
    <p>{guide.intro}</p>
    <div className="crew-guide-actions">
-    <Link className="btn" to={guide.target}>{guide.cta} <Arrow direction="right"/></Link>
+    <Link className="btn" to={guide.target} onClick={()=>trackUsageEvent("guide_cta_click",slug)}>{guide.cta} <Arrow direction="right"/></Link>
     <Link className="btn secondary" to={canonicalGuideTarget(guide.secondaryTarget)}>{guide.secondary}</Link>
    </div>
    <small className="crew-guide-requirement">{english?
@@ -69,7 +71,7 @@ export function GuidePage(){
       <Link className="crew-guide-chat-primary" to={"/friend/live?id=zoe&topic=guide-"+slug}>{t("contentChat.articleText")}</Link>
       <Link className="crew-guide-chat-secondary" to="/fortune?daily=1">{t("contentChat.todayFortune")}</Link>
      </div>
-     <Link className="btn secondary" to={guide.target}>{guide.cta} <Arrow/></Link>
+     <Link className="btn secondary" to={guide.target} onClick={()=>trackUsageEvent("guide_cta_click",slug)}>{guide.cta} <Arrow/></Link>
     </section>
    </div>
    <aside className="crew-guide-aside" aria-label={english?"Other useful guides":"其他指南"}>
