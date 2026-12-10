@@ -31,3 +31,22 @@ test("Mobile live controls keep only conversation actions visible until options 
  assert.match(css,/\.crew-voice-dock \.crew-voice-end\{grid-column:auto/);
  assert.match(css,/\.teacher-live-avatar\{width:92px;height:92px\}/);
 });
+
+test("teacher speech mode stays visible in the identity area throughout the call without pretending to switch VAD",()=>{
+ const settings=read("web-spa/src/teacher/TeacherConversationSettings.tsx");
+ const style=read("web-spa/src/teacher/teacherCall.css");
+ const identity=page.indexOf('className="live-identity"');
+ const picker=page.indexOf('sp.picker(sessionActive)');
+ const dock=page.indexOf('className="teacher-call-voice-dock"');
+ assert.ok(identity>=0&&identity<picker&&picker<dock);
+ assert.equal((page.match(/sp\.picker\(/g)||[]).length,1);
+ assert.doesNotMatch(page,/!sessionActive[^}\n]*sp\.picker/);
+ assert.match(settings,/available\?<div className="teacher-speech-mode" role="group"/);
+ assert.doesNotMatch(settings,/<select\b/);
+ assert.match(settings,/aria-pressed=\{selected===value\} disabled=\{locked\} onClick=\{\(\)=>\{if\(!locked\)setSelected\(value\)\}\}/);
+ assert.match(settings,/locked&&<small className="teacher-speech-mode-hint">\{t\("lesson:live.tools.switchLater"\)\}/);
+ assert.match(style,/\.teacher-speech-mode-options\{[^}]*background:#18191d/);
+ assert.match(style,/\.teacher-speech-mode-options button\{[^}]*min-height:44px/);
+ assert.match(style,/\.teacher-speech-mode-options button\[aria-pressed="true"\]\{[^}]*color:#fff/);
+ assert.match(style,/\.teacher-speech-mode-options button:focus-visible\{/);
+});
