@@ -17,3 +17,14 @@
 .koolo-account-detail{display:block;margin-top:2px;font-size:12px;line-height:1.4;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
 .koolo-account-identity .koolo-account-row{min-height:64px}
 .crew-section-me{gap:16px}
+
+button.koolo-account-row{font:inherit;width:100%;text-align:start;border:0;background:transparent;cursor:pointer}
+.koolo-account-row+button.koolo-account-row{border-top:1px solid var(--line)}
+.crew-voice-balance-preview{display:grid;gap:16px}
+.crew-voice-balance-preview>div{display:grid;gap:4px;min-width:0}
+.crew-voice-balance-preview>div>span,.crew-voice-balance-preview>div>small{color:var(--muted);font-size:13px}
+.crew-voice-balance-preview>div>strong{font-size:clamp(20px,5vw,30px);overflow-wrap:anywhere}
+.crew-voice-balance-preview>.btn{min-height:44px;height:auto;white-space:normal;text-align:center;overflow-wrap:anywhere}
+.crew-key-dialog-content>#settings-gemini{margin:0;padding:0;border:0;background:transparent;box-shadow:none;min-width:0}
+.crew-key-dialog-content>.settings-connected-card{grid-template-columns:minmax(0,1fr)}
+.crew-key-dialog-content .actions>.btn{min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere}

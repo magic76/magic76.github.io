@@ -272,7 +272,9 @@
 /* Compact learning cards use the shared horizontal icon/copy tracks. */
 
 /* Teacher-first learning hub: keep the activity dashboard available on demand. */
-.crew-learn-progress-details{margin:0;min-width:0;border:1px solid var(--line);border-radius:var(--crew-card-radius);background:var(--surface);padding:0 14px}.crew-learn-progress-details>summary{display:list-item;min-height:44px;padding:12px 0;box-sizing:border-box;font-weight:700;cursor:pointer}.crew-learn-progress-content{display:grid;gap:12px;padding:0 0 14px;min-width:0}.crew-learn-progress-details>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.crew-learn-progress-trigger{min-height:44px;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+.crew-learn-progress-content{display:grid;gap:12px;min-width:0}
+.crew-learn-progress-content>.crew-learn-snapshot-compact{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
 
 .crew-section-chat-life .crew-home-short-content .crew-short-reply-prompt{display:block;overflow:visible;min-height:0;line-clamp:unset;-webkit-line-clamp:unset;font-weight:650;overflow-wrap:anywhere}
 .crew-short-translation-details{font-size:13px;line-height:1.5;color:var(--muted)}

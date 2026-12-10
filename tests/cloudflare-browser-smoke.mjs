@@ -269,11 +269,15 @@ async function verifyLearningResponsiveLayout(browser){
     assert.ok(geometry.shell>=250&&geometry.card>=geometry.shell*.9,path+" must not become a narrow column at "+width+": "+JSON.stringify(geometry));
     assert.ok(geometry.scroll<=geometry.viewport+2,path+" must not overflow at "+width+": "+JSON.stringify(geometry));
     if(path==="/learn/"){
-     const progress=page.locator(".crew-learn-progress-details");
-     assert.equal(await progress.evaluate(el=>el.open),false);
-     await progress.locator("summary").click();
+     const progress=page.locator(".crew-learn-progress-trigger"),dialog=page.locator("dialog.crew-quick-dialog");
+     assert.equal(await dialog.count(),0);
+     await progress.click();
+     await dialog.waitFor({state:"visible"});
+     assert.equal(await dialog.evaluate(el=>el.open),true);
      const textWidth=await page.locator(".crew-section-focus-card-content").evaluate(el=>el.getBoundingClientRect().width);
-     await progress.locator("summary").click();
+     await dialog.locator(".crew-quick-dialog-close").click();
+     await dialog.waitFor({state:"detached"});
+     assert.equal(await progress.evaluate(el=>document.activeElement===el),true);
      assert.ok(textWidth>(width<500?160:280),"Learn heading must remain readable at "+width);
      const start=await page.locator(".crew-learn-teacher-start").evaluate(el=>{
       const svg=el.querySelector(":scope > svg"),rect=svg.getBoundingClientRect(),style=getComputedStyle(svg),button=el.getBoundingClientRect();

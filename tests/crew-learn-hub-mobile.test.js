@@ -58,7 +58,7 @@ test("Learn removes duplicate secondary shortcuts while preserving canonical des
 });
 
 
-test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed",()=>{
+test("Learn prioritizes teacher speaking and opens the daily dashboard only on demand",()=>{
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const picker=read("web-spa/src/teacher/CurrentTeacherCard.tsx");
  const tutor=read("web-spa/src/teacher/TutorPage.tsx");
@@ -68,9 +68,9 @@ test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed
  assert.ok(hub.indexOf("<CurrentTeacherCard/>")<hub.indexOf("<LearnHubExtras tools="));
  assert.ok(hub.indexOf("<LearnHubExtras tools=")<hub.indexOf("<LearningFocusCard/>"));
  assert.ok(hub.indexOf("<LearningFocusCard/>")<hub.indexOf("<LearningSnapshot compact/>"));
- assert.match(hub,/<details className="crew-learn-progress-details" onToggle=\{event=>setProgressOpen\(event.currentTarget.open\)\}>/);
- assert.match(hub,/\{progressOpen&&<div className="crew-learn-progress-content">/);
- assert.match(hub,/<summary>\{tTeacher\("my\.kicker"\)\}<\/summary>/);
+ assert.match(hub,/<button[^>]*className="btn secondary small crew-learn-progress-trigger"[^>]*aria-haspopup="dialog"[^>]*onClick=\{\(\)=>setProgressOpen\(true\)\}>\{tTeacher\("my.kicker"\)\}<\/button>/);
+ assert.match(hub,/\{progressOpen&&<QuickDialog title=\{tTeacher\("my.kicker"\)\} onClose=\{\(\)=>setProgressOpen\(false\)\}>/);
+ assert.doesNotMatch(hub,/crew-learn-progress-details/);
  assert.match(picker,/<button[^>]+className="crew-learn-teacher-pick"[^>]+onClick=\{\(\)=>setPicker\(true\)\}/);
  assert.match(picker,/<TeacherProfilePicker onClose=\{closePicker\}/);
  assert.ok(picker.includes('className="crew-learn-teacher-start" to={startPath}'));
@@ -96,7 +96,7 @@ test("Learn prioritizes teacher speaking and keeps the daily dashboard collapsed
 test("Issue 811 reuses the existing plan and shows compact lesson/review counts",()=>{
  const hub=read("web-spa/src/pages/LearnSectionPage.tsx");
  const snapshot=read("web-spa/src/teacher/LearningSnapshot.tsx");
- assert.match(hub,/<details className="crew-learn-progress-details"[^>]*>[\s\S]*?\{progressOpen&&<div[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>[\s\S]*?<\/details>/);
+ assert.match(hub,/\{progressOpen&&<QuickDialog[\s\S]*?<LearningFocusCard\/>\s*<LearningSnapshot compact\/>[\s\S]*?<\/QuickDialog>/);
  assert.match(snapshot,/COURSE_LESSONS\.length/);
  assert.match(snapshot,/dueDeckItems\(deck\)/);
  assert.match(snapshot,/to="\/teacher\/phrasebook\?view=review&due=1"/);
@@ -194,4 +194,21 @@ test("start speaking CTA bounds the direct microphone SVG and uses an outlined c
  const rule=css.match(/\.crew-learn-teacher-start>svg\{([^}]+)\}/);
  assert.ok(rule);
  for(const property of ["width:20px","height:20px","flex:0 0 20px","fill:none","stroke:currentColor","stroke-linecap:round","stroke-linejoin:round"])assert.ok(rule[1].split(";").includes(property),property);
+});
+
+test("shared quick dialog opens and closes with bounded motion, native modal semantics and reduced-motion support",()=>{
+ const dialog=read("web-spa/src/components/QuickDialog.tsx"),css=read("web-spa/src/components/quickDialog.css");
+ assert.match(dialog,/dialog\.showModal\(\)/);
+ assert.match(dialog,/aria-labelledby=\{titleId\}/);
+ assert.match(dialog,/onCancel=\{event=>\{event\.preventDefault\(\);requestClose\(\)\}\}/);
+ assert.match(dialog,/dataset\.closing="true"/);
+ assert.match(dialog,/event\.animationName==="crew-quick-dialog-out"/);
+ assert.match(dialog,/window\.setTimeout\(finish,200\)/);
+ assert.match(dialog,/prefers-reduced-motion: reduce/);
+ assert.match(dialog,/if\(focused\?\.isConnected\)focused\.focus\(\)/);
+ assert.match(dialog,/document\.body\.style\.overflow=overflow/);
+ assert.match(css,/\.crew-quick-dialog\[open\]\{[^}]*crew-quick-dialog-in 180ms/);
+ assert.match(css,/\.crew-quick-dialog\[data-closing\]\{[^}]*crew-quick-dialog-out 140ms/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*animation:none/);
+ assert.match(css,/\.crew-quick-dialog-body\{[^}]*overflow:auto/);
 });
