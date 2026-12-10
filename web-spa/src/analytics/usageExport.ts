@@ -37,7 +37,7 @@ export const USAGE_CAVEATS=[
  "新版回訪以台灣日期判定，舊版 UTC 回訪不回填；D1／D7 只用完整台灣回訪日與成熟 cohort；JSON／複製摘要提供正式分母與分子，CSV 仍為事件彙總。",
  "類別篩選只影響每日長條；主卡、journey、聊天漏斗採用現行產品口徑（不含退役 Timeline／Town），rows 保留所選期間原始事件。一般與入口診斷事件可能重疊，類別事件數不是去重對話數。",
  "語音與一般文字聊天有效回合分開追蹤；舊資料未分開追蹤且不回填。home_entry_click 是入口點擊，不是完成對話。",
- "chatUsers、previousChatUsers 與平台 chat 僅計新版 ai_voice_exchange 的期間去重瀏覽器；不回填舊事件。聊天漏斗及有效對話總數為獨立的舊口徑診斷，可能含鍵盤輸入。JSON 保留歷史有效對話總數欄位（含一般文字聊天）及網站開啟次數。語音轉換率為同期間比例，非逐人漏斗。"
+ "chatUsers、previousChatUsers 與平台 chat 僅計新版 ai_voice_exchange 的期間去重瀏覽器；不回填舊事件。聊天漏斗及有效對話總數為獨立的舊口徑診斷，可能含鍵盤輸入。JSON 保留歷史有效對話總數欄位（含一般文字聊天）及網站開啟次數。有效使用率與語音轉換率為同期間比例，非逐人漏斗。"
 ] as const;
 
 const count=(value:unknown)=>typeof value==="number"&&Number.isFinite(value)&&value>=0?value:0;
@@ -48,7 +48,7 @@ const safeInstant=(value:unknown)=>{
  return Number.isNaN(date.getTime())?"":date.toISOString();
 };
 export const num=(n:number)=>Math.round(n).toLocaleString("zh-TW");
-export const voiceUsageRate=(voice:number,opened?:number)=>typeof opened==="number"&&Number.isFinite(opened)&&opened>0&&Number.isFinite(voice)&&voice>=0?(voice/opened*100).toFixed(2)+"%":"—";
+export const browserUsageRate=(users:number,opened?:number)=>typeof opened==="number"&&Number.isFinite(opened)&&opened>0&&Number.isFinite(users)&&users>=0?(users/opened*100).toFixed(2)+"%":"—";
 export const total=(rows:Row[],event:string,detail?:string)=>rows.filter(r=>r.event===event&&(detail===undefined||r.detail===detail)).reduce((sum,r)=>sum+r.count,0);
 export const totalMany=(rows:Row[],events:string[])=>events.reduce((sum,event)=>sum+total(rows,event),0);
 export const comparison=(current:number,previous:number)=>previous===0
@@ -96,6 +96,7 @@ export function buildUsageExport(data:UsageReport,days:1|7|30,category:UsageCate
   category:{id:categoryId,label:CATEGORY_LABELS[categoryId]},generatedAt:safeInstant(data.generatedAt),
   headlines:{
    activeUsers:count(data.activeUsers),previousActiveUsers:count(data.previousActiveUsers),
+   effectiveUsageRate:browserUsageRate(data.activeUsers,data.journey?.opened),
    chatUsers:count(data.chatUsers),previousChatUsers:count(data.previousChatUsers),
    effectiveConversations:sumMany(rows,CHAT_ALL_EFFECTIVE),appOpened:sum(rows,"app_opened")
   },
@@ -135,8 +136,8 @@ export function usageExportSummary(payload:ReturnType<typeof buildUsageExport>){
  return [
   `Crew Usage｜${payload.days===1?"最近 24 小時":`最近 ${payload.days} 天`}｜類別：${payload.category.label}（${payload.category.id}）`,
   `產生時間：${payload.generatedAt||"未提供"}｜匯出時間：${payload.exportedAt}`,
-  `網站訪客瀏覽器：${payload.journey.opened}；有效使用瀏覽器：${h.activeUsers}（前期 ${h.previousActiveUsers}）`,
-  `AI 語音使用瀏覽器：${h.chatUsers}（前期 ${h.previousChatUsers}）；AI 語音轉換率：${voiceUsageRate(h.chatUsers,payload.journey.opened)}`,
+  `網站訪客瀏覽器：${payload.journey.opened}；有效使用瀏覽器：${h.activeUsers}（前期 ${h.previousActiveUsers}）；有效使用率：${h.effectiveUsageRate}`,
+  `AI 語音使用瀏覽器：${h.chatUsers}（前期 ${h.previousChatUsers}）；AI 語音轉換率：${browserUsageRate(h.chatUsers,payload.journey.opened)}`,
   `成熟新訪客留存（完整台灣回訪日）：${Object.entries(payload.retention).map(([key,value])=>key.toUpperCase()+" "+(value?`${value.returned}/${value.eligible} (${value.rate}%)`:"尚無可用樣本")).join("；")}`,
   `Journey：${JOURNEY_STAGES.map(stage=>`${stage}=${payload.journey[stage]}`).join("、")}`,
   `平台分布（新版 Web 事件）：${payload.platforms.length?payload.platforms.map(row=>`${row.platform}: 開啟 ${row.opened}／有效 ${row.active}／AI 語音 ${row.chat}／遊戲 ${row.gamesCompleted}／回訪 ${row.returned}`).join("；"):"尚無可辨識的新資料"}`,
