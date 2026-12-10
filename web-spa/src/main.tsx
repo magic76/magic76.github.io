@@ -14,7 +14,7 @@ import "./scrollbar-policy.css";
 import "./i18n";
 import {localeResourcesReady} from "./i18n";
 import {localeFromPublicPath,localePrefix} from "./i18n/localeCatalog";
-import { App } from "./App";
+import { App,preloadInitialHome } from "./App";
 import {fortuneDomainDestination,isFortuneDomain} from "./lib/fortuneDomain";
 
 import {PublicResearchProvider,type PublicResearchSeed} from "./briefing/PublicResearchContext";
@@ -66,6 +66,14 @@ const app = (
 );
 const pathname=window.location.pathname.replace(/\/+$/,"")||"/";
 const prerenderedPath=root.dataset.crewSsgPath;
+// The URL, not a saved preference or mismatched SSG shell, selects the initial route.
+const initialPath=(languagePrefix?pathname.slice(languagePrefix.length):pathname)||"/";
+const initialHome=!legacy&&!isFortuneDomain()&&initialPath==="/";
+// Local User Timing only. Navigation/Resource Timing supplies HTML and asset costs;
+// koolo:primary:mounted:home (HomePage) supplies the actual route commit.
+function markHomeStartup(phase:string){
+ if(initialHome)try{performance.mark("koolo:startup:"+phase)}catch{/* Optional diagnostics. */}
+}
 // Only hydrate when the delivered SSG HTML belongs to this exact route.
 // The root-index SPA fallback is intentionally NOT hydrated for deep links.
 // Wait only for the active locale, never for all nine languages.
@@ -74,10 +82,15 @@ const prerenderedPath=root.dataset.crewSsgPath;
 const kooloCanonicalDestination=window.location.origin==="https://www.koolo.app"
  ? "https://koolo.app"+window.location.pathname+window.location.search+window.location.hash:null;
 const destination=kooloCanonicalDestination||fortuneDomainDestination(window.location.origin,window.location.pathname,window.location.search,window.location.hash,languagePrefix);
+if(!destination){
+ markHomeStartup("entry-ready");
+ markHomeStartup(prerenderedPath===pathname&&root.hasChildNodes()?"ssg-present":"spa-shell");
+}
 if(destination){
  window.location.replace(destination);
 } else {
  void localeResourcesReady.then(()=>{
+  markHomeStartup("locale-ready");
   // History state can open a different hub screen on reload than the default SSG.
   const hubState=window.history.state?.usr;
   const barePath=languagePrefix?pathname.slice(languagePrefix.length):pathname;
@@ -93,7 +106,19 @@ if(destination){
      (localStorage.getItem("crew_teacher_lang")||"英文")!=="英文");
    }catch{alternateCourse=true}
   }
-  if(!isFortuneDomain()&&!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse)hydrateRoot(root,app);
-  else createRoot(root).render(app);
+  if(!isFortuneDomain()&&!legacy&&prerenderedPath===pathname&&!alternateHub&&!alternateCourse){
+   markHomeStartup("hydrate-requested");
+   hydrateRoot(root,app);
+  }else{
+   markHomeStartup("client-render-requested");
+   createRoot(root).render(app);
+  }
  });
+ // Start before the locale promise settles. Do not delay mounting or force
+ // HomePage into the entry bundle; an optional preload failure can be retried
+ // by the existing lazy loader when React actually renders the route.
+ if(initialHome){
+  markHomeStartup("home-module-start");
+  void preloadInitialHome().then(()=>markHomeStartup("home-module-ready"),()=>markHomeStartup("home-module-error"));
+ }
 }

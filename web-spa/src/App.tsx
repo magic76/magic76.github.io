@@ -87,6 +87,8 @@ const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
 const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
+export const preloadInitialHome=HomePage.preload;
+
 // Only public entry routes are eligible. Keep the current route's existing
 // catalog gate and lazy chunk as the single source of loading truth.
 const routeWarmers:Record<string,()=>Promise<unknown>>={
