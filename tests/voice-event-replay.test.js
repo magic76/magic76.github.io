@@ -10,7 +10,19 @@ const root=path.resolve(__dirname,"..");
 const BASE="e7fc72cde3a373ebb5b1836ef49fc0e5f2cdb90a";
 // Compare real historical source with the working tree, never a copied event
 // snapshot. The exact baseline must be available in the Git object database.
-const baseSource=execFileSync("git",["show",BASE+":crew-live.js"],{cwd:root,encoding:"utf8"});
+function loadBaseSource(){
+ const spec=BASE+":crew-live.js";
+ const options={cwd:root,encoding:"utf8"};
+ try{
+  return execFileSync("git",["show",spec],options);
+ }catch{
+  // GitHub Actions uses a shallow checkout. Fetch only the pinned baseline
+  // object, then retry; a second failure must fail this test loudly.
+  execFileSync("git",["fetch","--depth=1","origin",BASE],{cwd:root});
+  return execFileSync("git",["show",spec],options);
+ }
+}
+const baseSource=loadBaseSource();
 const headSource=fs.readFileSync(path.join(root,"crew-live.js"),"utf8");
 const policySource=stripTypeScriptTypes(fs.readFileSync(path.join(root,"web-spa/src/live/readingOpeningPolicy.ts"),"utf8"),{mode:"strip"}).replace(/^export /gm,"");
 const readingOpeningPolicy=vm.runInNewContext(policySource+"\nreadingOpeningPolicy;");
