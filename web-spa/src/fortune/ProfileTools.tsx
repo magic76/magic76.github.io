@@ -1,5 +1,5 @@
 import{useMemo,useState}from"react";import{useTranslation}from"react-i18next";
-import type{FortuneMode,FortuneProfile}from"./types";
+import{hasFortuneGender,type FortuneMode,type FortuneProfile}from"./types";
 import{clearFortunePresets,loadFortunePresets,presetLabel,saveFortunePreset,type FortunePreset}from"./profileStore";
 import{searchBirthPlaces,utcOffsetForBirth,resolveBirthOffset,type BirthPlaceResult}from"./birthPlaceSearch";
 
@@ -9,7 +9,7 @@ export function FortuneProfileTools({mode,profile,onChange}:{mode:FortuneMode;pr
  const compatible=useMemo(()=>presets.filter(x=>x.mode===mode),[presets,mode]);
  function save(){
   if(!profile.birthDate){setMessage(t("profile.birthdayRequired"));return}
-  if(mode==="bazi"&&!["0","1"].includes(profile.gender)){setMessage(t("journey.genderRequired"));return}
+  if(mode==="bazi"&&!hasFortuneGender(profile.gender)){setMessage(t("journey.genderRequired"));return}
   if(mode!=="tarot"&&!profile.birthTime){setMessage(t("profile.birthTimeRequired"));return}
   if(mode==="vedic"&&(!profile.latitude||!profile.longitude||!(profile.timeZoneId||profile.utcOffset))){setMessage(t("profile.vedicRequired"));return}
   setPresets(saveFortunePreset(mode,profile));setMessage(t("profile.saved"));

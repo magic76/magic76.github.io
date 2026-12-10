@@ -3,13 +3,14 @@ import{Link,Outlet,useLocation}from"react-router-dom";
 import{useEffect,useState}from"react";
 import{useTranslation}from"react-i18next";
 import{AppChrome}from"../components/AppChrome";
+import{fetchAccountSession}from"../lib/accountSession";
 export function FortuneLayout(){const {t}=useTranslation("fortune");const {pathname}=useLocation();
  const [signedIn,setSignedIn]=useState(false);
  useEffect(()=>{
-  const controller=new AbortController();
-  const update=()=>{void fetch("/api/fortune/book-checkout?mode=bazi",{credentials:"same-origin",cache:"no-store",signal:controller.signal}).then(async response=>response.ok?response.json():null).then(data=>{if(!controller.signal.aborted)setSignedIn(data?.loggedIn===true)}).catch(()=>{if(!controller.signal.aborted)setSignedIn(false)})};
+  let active=true;
+  const update=()=>{void fetchAccountSession().then(session=>{if(active)setSignedIn(Boolean(session.user))}).catch(()=>{if(active)setSignedIn(false)})};
   update();window.addEventListener("focus",update);
-  return()=>{controller.abort();window.removeEventListener("focus",update)};
+  return()=>{active=false;window.removeEventListener("focus",update)};
  },[pathname]);
  useEffect(()=>{
   if(window.location.origin!=="https://koolo.app"||!["/fortune","/fortune/","/fortune/reading","/fortune/reading/"].includes(pathname))return;

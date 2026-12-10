@@ -264,6 +264,7 @@
         "label": "Strength",
         "description": "The relative strength of the day master based on the season and chart relationships."
       }
-    }
+    },
+    "choosePeriod": "Choose a two-hour period"
   }
 }

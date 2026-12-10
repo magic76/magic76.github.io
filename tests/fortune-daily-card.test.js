@@ -416,3 +416,13 @@ test("daily summary grows with content without task or detail actions",()=>{
  assert.doesNotMatch(ui,/<details|fortune-daily-reveal|fortune-daily-week/);
  assert.match(ui,/dailyProfileName\(profileHash,t\(kind\)\)/);
 });
+
+
+test("D3 estimated BaZi still selects the existing daily kind with a representative time",async()=>{
+ const {setBirthTimePrecision}=await import("../web-spa/src/fortune/types.ts");
+ const profile={birthDate:"1995-06-15",birthTime:"",gender:"1",city:"",latitude:"",longitude:"",utcOffset:"",timeZoneId:"",aiStyle:"normal"};
+ const estimated=setBirthTimePrecision(profile,"unknown");
+ assert.equal(estimated.timePrecision,"unknown");
+ assert.equal(store.resolveDailyKind("bazi",estimated.birthTime,undefined),"bazi");
+ assert.equal(store.resolveDailyKind("bazi",setBirthTimePrecision(profile,"shichen").birthTime,undefined),"numerology");
+});
