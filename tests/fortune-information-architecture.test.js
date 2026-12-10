@@ -56,7 +56,8 @@ test("PR integration groups deeper actions after the free reading instead of res
  assert.ok(src.indexOf('className="fortune-reading-services"')<src.indexOf("<PaidBookEntry"));
  assert.doesNotMatch(src,/FortunePriceInterest|fortune-reading-services-title|<summary>\{labels\.details\}/);
  assert.match(src,/<FortuneReadingOverview mode=\{reading!\.mode\}/);
- assert.match(src,/<details className="fortune-reading-extra"><summary>\{labels\.rawChart\}/);
+ assert.doesNotMatch(src,/labels\.rawChart|labels\.deep|<Result result=/);
+ assert.equal((src.match(/identityDetails=\{<FortuneIdentityCard/g)||[]).length,2);
  const finalActions=src.slice(src.indexOf('className="fortune-reading-services"'),src.indexOf('className="fortune-reading-end"'));
  assert.doesNotMatch(finalActions,/fortune-ai-entry-button|FortuneFollowUp|FortunePriceInterest|<h3/);
  assert.equal((finalActions.match(/<PaidBookEntry/g)||[]).length,1);

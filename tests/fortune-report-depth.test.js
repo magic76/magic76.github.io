@@ -128,7 +128,8 @@ test("結果頁免費非 AI 內容在前，付費命書與語音集中於深入�
  assert.ok(reading.indexOf('className="fortune-reading-services"')<reading.indexOf("<PaidBookEntry"));
  assert.doesNotMatch(reading,/FortunePriceInterest|fortune-reading-services-title|<summary>\{labels\.details\}/);
  assert.match(reading,/<FortuneReadingOverview mode=\{reading!\.mode\}/);
- assert.match(reading,/<details className="fortune-reading-extra"><summary>\{labels\.rawChart\}/);
+ assert.doesNotMatch(reading,/labels\.rawChart|labels\.deep|<Result result=/);
+ assert.equal((reading.match(/identityDetails=\{<FortuneIdentityCard/g)||[]).length,2);
  const finalActions=reading.slice(reading.indexOf('className="fortune-reading-services"'),reading.indexOf('className="fortune-reading-end"'));
  assert.doesNotMatch(finalActions,/fortune-ai-entry-button|FortuneFollowUp|FortunePriceInterest|<h3/);
  assert.equal((finalActions.match(/<PaidBookEntry/g)||[]).length,1);

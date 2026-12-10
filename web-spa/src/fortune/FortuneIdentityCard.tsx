@@ -28,7 +28,7 @@ export function FortuneIdentityCard({reading,onContinue,onShare,compact=false}:{
      <summary>{zh?"命盤依據":"Chart evidence"}</summary>
      <ul>{card.evidence.map(evidence=><li key={evidence}>{evidence}</li>)}</ul>
     </details>
-    <p className="fortune-identity-note">{labels.symbolic}</p>
+    <p className="fortune-identity-note">{labels.fallback}</p>
    </div>;
  return <section className={"fortune-identity"+(compact?" fortune-identity-compact":"")} aria-label={labels.details}>
   {!compact&&<div className="fortune-identity-card">

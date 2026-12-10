@@ -296,7 +296,8 @@ test("reading flow and manual share preview remain connected without automatic r
  const home=read(fortune("HomePage.tsx"));
  assert.match(reading,/fortune-collectible-hero/);
  assert.doesNotMatch(reading,/fortune-collectible-date|formatFortuneShareDate/);
- assert.match(reading,/<details className="fortune-reading-extra"><summary>\{labels\.deep\}<\/summary><div className="fortune-reading-extra-body"><FortuneIdentityCard reading=\{reading!\} onContinue=\{goDeep\} compact\/>/);
+ assert.equal((reading.match(/identityDetails=\{<FortuneIdentityCard reading=\{reading!\} onContinue=\{goDeep\} compact\/>\}/g)||[]).length,2);
+ assert.doesNotMatch(reading,/labels\.deep|labels\.rawChart/);
  assert.equal((reading.match(/identityEntry=\{identityEntry\}/g)||[]).length,2);
  const bazi=read(fortune("FortuneBaZiFreeSummary.tsx"));
  const overview=read(fortune("ReadingOverview.tsx"));

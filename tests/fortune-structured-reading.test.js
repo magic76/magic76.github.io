@@ -36,7 +36,8 @@ test("Fortune full reading stays reachable with explicit evidence and disclosure
  assert.match(css,/fortune-reading-chapter-content\[hidden\]/);
  assert.match(css,/prefers-reduced-motion/);
  assert.match(page,/<FortuneYearHighlights/);
- assert.match(page,/<Result result=\{reading!\.result\}/);
+ assert.doesNotMatch(page,/<Result result=|labels\.rawChart/);
+ assert.match(overview,/<VedicTabs result=\{r\} ai="" detailsOnly\/>/);
 });
 
 test("Fortune keeps one optional Friend entry and never repeats topic question buttons",()=>{
