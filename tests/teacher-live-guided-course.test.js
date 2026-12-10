@@ -26,7 +26,19 @@ test("guided course is additive and roleplay remains accessible",()=>{
  assert.match(page,/<LiveCourseProgress/);
  assert.match(brief,/liveCourseHref\(lesson.id\)/);
  assert.match(brief,/mode=course&lesson=/);
- assert.match(read("pages/LearnHubExtras.tsx"),/to=\{lesson\?liveCourseHref\(lesson.id\):"\/teacher\/course"\}/);
+ const hub=read("pages/LearnHubExtras.tsx"),course=read("teacher/CoursePage.tsx");
+ const entry=read("teacher/LearningPlanEntry.tsx"),plan=read("teacher/PersonalizedCoursePlanCard.tsx");
+ assert.match(hub,/tTeacher\("hub.materials"\)[\s\S]*?\{englishSelfStudy&&<Link[^>]*to="\/teacher\/course"/);
+ assert.doesNotMatch(hub,/bestNextLesson|recommendedLesson|liveCourseHref/);
+ assert.match(read("App.tsx"),/<Route path="course" element=\{<CoursePage\/>\}\/><Route path="course\/:slug" element=\{<CoursePage\/>\}\/>/);
+ assert.match(course,/const route=\(id:string\)=>"\/teacher\/course\/"\+track.id\+"\?briefing="\+encodeURIComponent\(id\)/);
+ assert.match(course,/to=\{route\(lesson.id\)\}/);
+ assert.match(course,/if\(briefing&&lessonUnlocked\(briefing.id\)\)return <CourseBriefing lesson=\{briefing\}\/>/);
+ assert.match(brief,/!lesson.specialty&&<Link[^>]*to=\{liveCourseHref\(lesson.id\)\}/);
+ assert.match(brief,/<Link[^>]*to=\{"\/teacher\/live\?mode=course&lesson="\+encodeURIComponent\(lesson.id\)\}/);
+ assert.match(entry,/if\(!result\)return banner;/);
+ assert.match(entry,/<PersonalizedCoursePlanCard[^>]*compact\/>/);
+ assert.match(plan,/to=\{liveCourseHref\(first.id\)\+"&plan=1"\}/);
 });
 
 
