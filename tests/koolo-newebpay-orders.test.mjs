@@ -373,3 +373,26 @@ test("late public voice receipt settles original once, cancels only newer matchi
   assert.equal(f.count("koolo_voice_credit_ledger"),1);assert.equal(wallet(),pack.creditSeconds);
  }finally{f.sql.close()}
 });
+
+test("public paid book checkout signs the selected return origin and keeps notify on the main site",async()=>{
+ const {PAID_BOOK_SKU}=await import("../server/koolo-paid-book.mjs");
+  const year=new Date(Date.now()+8*3600*1000).getUTCFullYear(),gan="甲乙丙丁戊己庚辛壬癸",zhi="子丑寅卯辰巳午未申酉戌亥";
+  const bookFacts={fourPillars:"甲子 乙丑 丙寅 丁卯",dayMaster:"丙",dayMasterElement:"火",strength:"中和",weighted:{木:4,火:3,土:2,金:1,水:2},counts:{resource:3,output:1,officer:2,directWealth:1,indirectWealth:2},luck:{ganZhi:"庚午"},luckPillars:[{ganZhi:"庚午",startYear:year-1,endYear:year+8}],annual:Array.from({length:5},(_,i)=>{const y=year+i,n=((y-4)%60+60)%60;return {year:y,ganZhi:gan[n%10]+zhi[n%12],themes:["學習"],stemTenGod:"食神",luckPillar:"庚午"}}),relations:["子午 六沖"]};
+  const publicBook={id:PAID_BOOK_SKU,kind:"fortune_report",name:"八字專屬命書",amountTwd:99};
+ for(const checkoutOrigin of ["https://koolo.app","https://fortune.koolo.app"]){
+  const f=setup();try{
+   f.sql.exec("PRAGMA foreign_keys=ON");
+   f.sql.exec(load("0095_fortune_report_modes.sql"));
+   const r=await f.create({product:publicBook,bookFacts,checkoutOrigin});
+   assert.equal(r.status,"created",checkoutOrigin);
+   const decipher=createDecipheriv("aes-256-cbc",config.key,config.iv);
+   const fields=new URLSearchParams(decipher.update(r.fields.TradeInfo,"hex","utf8")+decipher.final("utf8"));
+   assert.equal(fields.get("NotifyURL"),"https://koolo.app/api/fortune/newebpay/product-notify");
+   assert.equal(fields.get("ReturnURL"),checkoutOrigin+"/api/fortune/newebpay/product-return");
+   assert.equal(fields.get("ClientBackURL"),checkoutOrigin+"/fortune/purchases");
+   assert.equal(fields.get("Amt"),"99");
+   assert.equal(r.fields.TradeSha,hash(r.fields.TradeInfo));
+   assert.equal(f.row().status,"pending");
+  }finally{f.sql.close()}
+ }
+});
