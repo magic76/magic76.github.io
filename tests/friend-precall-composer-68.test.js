@@ -23,7 +23,7 @@ test("#68: voice pre-call never mounts the sticky composer over its gate buttons
 
 test("#68: active-call path keeps its unified input",()=>{
  assert.doesNotMatch(page,/textEntry|onVerificationNeeded|onTextGrant/);
- assert.match(page,/onGrant=\{async grant=>\{setGuestStarted\(true\);await live\.start\(grant\)\}\}/);
+ assert.match(page,/onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant.auxiliaryToken\);await live\.start\(grant\)\}\}/);
  assert.match(page,/\{active\|\|interruptedCaptions\?<FriendCallCaptions\b/);
  // Connected sessions still switch from the pre-call to phone-stage class.
  assert.match(page,/active\|\|interruptedCaptions\?" friend-phone-stage":" friend-precall-stage"/);
