@@ -87,9 +87,7 @@ const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
 const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
-// Start the same cached HomePage import while the selected locale initializes.
-// This only loads the module; React still owns the route and its error boundary.
-export function preloadInitialHome(){return HomePage.preload()}
+export const preloadInitialHome=HomePage.preload;
 
 // Only public entry routes are eligible. Keep the current route's existing
 // catalog gate and lazy chunk as the single source of loading truth.

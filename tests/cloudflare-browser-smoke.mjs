@@ -361,11 +361,11 @@ async function run(){
    try{
     const page=await startupContext.newPage();
     const errors=[];checkConsole(page,errors);
-    await page.route(/\\/assets\\/build\\/[^/?]+\\.js(?:\\?|$)/,async request=>{await gate;await request.continue()});
+    await page.route(/\/assets\/build\/[^/?]+\.js(?:\?|$)/,async request=>{await gate;await request.continue()});
     await page.goto(origin+route,{waitUntil:"commit",timeout:30000});
     await page.locator("header.app-header").waitFor({state:"visible",timeout:15000});
     await page.locator("main").waitFor({state:"visible",timeout:15000});
-    assert.equal(await page.locator("#root").getAttribute("data-crew-ssg-path"),route.replace(/\\/$/,"")||"/");
+    assert.equal(await page.locator("#root").getAttribute("data-crew-ssg-path"),route.replace(/\/$/,"")||"/");
     assert.equal(await page.locator(".koolo-boot-loader").count(),1);
     assert.equal(await page.locator(".koolo-boot-loader").isVisible(),false,"Matching SSG must not show the boot logo: "+route);
     assert.equal(await page.evaluate(()=>performance.getEntriesByName("koolo:startup:entry-ready").length),0,"Entry must still be blocked");
