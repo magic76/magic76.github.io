@@ -1,5 +1,6 @@
 import {currentBuild} from "../runtime/buildUpdates";
 import type {PlaybackRoute} from "../live/createElementPlayback";
+import type {ReadingOpeningPolicy} from "../live/readingOpeningPolicy";
 export type LiveTurn={id?:string;input?:string;output?:string};
 export type LiveCaptionSnapshot={source:string;translation:string;pending:boolean};
 export type LiveToolDiagnostic={event:"setup-ack";model:string;tools:string[]}|{event:"tool-received";model:string;name:string};
@@ -31,6 +32,8 @@ export type LiveSessionOptions={
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
  system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;
  protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;fastReadingOpening?:boolean;
+ // Optional product policy: classic/standalone Session keeps its existing defaults.
+ readingOpeningPolicy?:ReadingOpeningPolicy;
  onOpeningProgress?:(phase:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>void;
  onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
@@ -48,10 +51,12 @@ export type LiveSessionOptions={
  onListeningPhase?:(phase:"speaking"|"waiting")=>void;onLocalUtteranceEnd?:()=>void;
  onMicHealth?:(status:{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number})=>void;
  onOutputLevel?:(level:number)=>void; // optional output-only PCM envelope
- onMicMuted?:()=>void;onInputTranscript?:(text:string)=>void;onOutputTranscript?:(text:string)=>void;
- onVoiceExchange?:()=>void;onTranscriptTurn?:(turn:LiveTurn,turns:LiveTurn[])=>void;onTurnComplete?:(turn:{hasValidOutput?:boolean;input?:string;output?:string})=>void;
+ onMicMuted?:(muted:boolean)=>void;onInputTranscript?:(text:string)=>void;onOutputTranscript?:(text:string)=>void;
+ onVoiceExchange?:()=>void;onTranscriptTurn?:(turn:LiveTurn,turns:LiveTurn[])=>void;onTurnComplete?:(turn:{hasValidOutput:boolean;hadAudio:boolean;input:string;output:string;model:string})=>void;
  onGenerationComplete?:(output:string)=>void;
- onError?:(error:Error)=>void;onTerminal?:(info?:{status?:string;state?:string})=>void;onRecovered?:(event:{model:string;resumed:boolean})=>void;
+ onError?:(error:Error)=>void;onTerminal?:(info:{status:string;state:string;error:Error|null})=>void;onRecovered?:(event:{model:string;resumed:boolean})=>void;
+ onResumed?:(event:{model:string;resumeCount:number})=>void;onResumptionHandle?:(handle:string)=>void;
+ onVolumeChange?:(percent:number)=>void;onVisionSent?:(event:{seq:number;mimeType:string;bytes:number;ts:string})=>void;
 };
 /** Observable engine state; mode-specific methods exist in every session.
  * Unsupported operations return false or reject, rather than being absent. */

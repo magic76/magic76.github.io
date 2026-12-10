@@ -4,6 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {execFileSync}=require("node:child_process");
+const {stripTypeScriptTypes}=require("node:module");
 
 const root=path.resolve(__dirname,"..");
 const BASE="e7fc72cde3a373ebb5b1836ef49fc0e5f2cdb90a";
@@ -11,6 +12,8 @@ const BASE="e7fc72cde3a373ebb5b1836ef49fc0e5f2cdb90a";
 // snapshot. The exact baseline must be available in the Git object database.
 const baseSource=execFileSync("git",["show",BASE+":crew-live.js"],{cwd:root,encoding:"utf8"});
 const headSource=fs.readFileSync(path.join(root,"crew-live.js"),"utf8");
+const policySource=stripTypeScriptTypes(fs.readFileSync(path.join(root,"web-spa/src/live/readingOpeningPolicy.ts"),"utf8"),{mode:"strip"}).replace(/^export /gm,"");
+const readingOpeningPolicy=vm.runInNewContext(policySource+"\nreadingOpeningPolicy;");
 
 async function flush(){for(let i=0;i<100;i++)await Promise.resolve()}
 function clock(){
@@ -164,8 +167,19 @@ function verifyCoverage(name,trace){
 }
 for(const [name,scenario] of Object.entries(scenarios)){
  test("voice replay base/head: "+name,{timeout:10000},async()=>{
-  const before=await replay(baseSource,scenario),after=await replay(headSource,scenario);
+  const before=await replay(baseSource,scenario),after=await replay(headSource,scenario,{readingOpeningPolicy});
   verifyCoverage(name,before);verifyCoverage(name,after);
   assert.deepEqual(after,before,"ordered callbacks, state checkpoints, wire messages and resource releases");
  });
 }
+
+test("pronunciation policy is actually invoked by head and a timing mutation changes the replay",{timeout:10000},async()=>{
+ const before=await replay(baseSource,scenarios["protected opening"]);
+ const calls=[];
+ const observedPolicy={...readingOpeningPolicy,hasPassage(...args){calls.push("hasPassage");return readingOpeningPolicy.hasPassage(...args)},retryPrompt(...args){calls.push("retryPrompt");return readingOpeningPolicy.retryPrompt(...args)},timeout(...args){calls.push("timeout");return readingOpeningPolicy.timeout(...args)}};
+ const after=await replay(headSource,scenarios["protected opening"],{readingOpeningPolicy:observedPolicy});
+ assert.deepEqual(after,before);
+ assert.ok(calls.includes("hasPassage"));assert.ok(calls.includes("timeout"));
+ const changed=await replay(headSource,scenarios["protected opening"],{readingOpeningPolicy:{...readingOpeningPolicy,voiceStage:{...readingOpeningPolicy.voiceStage,retryMs:9000}}});
+ assert.notDeepEqual(changed,before,"a changed policy deadline must alter the actual trace");
+});
