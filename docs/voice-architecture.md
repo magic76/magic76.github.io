@@ -21,7 +21,7 @@ Legacy 介面層 crew-live-ui.js（舊 DOM 頁面自己的 bind/session/保存/�
               └─ crew.js（相鄰共用 CrewAI 核心：文字模型、key、舊 UI helpers）
 ```
 
-基準實查：crew-live.js 2809 個以換行分割的行（含末尾空行），LiveSession.prototype 85 個方法，24 個公開方法、61 個底線開頭的內部方法；crew-live-ui.js 456 行（含末尾空行），匯出 6 個方法；crew.js 238 行（含末尾空行），匯出 14 個方法。數量不是日後固定預算，契約以真實檔案為準。
+基準實查：crew-live.js 2809 個以換行分割的行（含末尾空行），LiveSession.prototype 85 個方法，25 個公開方法、60 個底線開頭的內部方法；crew-live-ui.js 456 行（含末尾空行），匯出 6 個方法；crew.js 238 行（含末尾空行），匯出 14 個方法。數量不是日後固定預算，契約以真實檔案為準。
 
 ## 所有權及新功能落點
 
@@ -37,7 +37,7 @@ Legacy 介面層 crew-live-ui.js（舊 DOM 頁面自己的 bind/session/保存/�
 
 ## 介面與契約
 
-- `web-spa/src/lib/runtime.ts` 是現階段型別橋接：LiveSession 的 24 個公開方法與 5 個可觀察狀態字段；方法均存在，模式不支援時回 false 或拒絕 Promise，而非方法不存在。Window 的三個全域仍 optional（腳本尚未載入時確實不存在）。start() 成功回 session，setVolume() 回實際百分比，toggleMic()/setMicMuted() 回實際靜音狀態。
+- `web-spa/src/lib/runtime.ts` 是現階段型別橋接：LiveSession 的 25 個公開方法與 5 個可觀察狀態字段；方法均存在，模式不支援時回 false 或拒絕 Promise，而非方法不存在。Window 的三個全域仍 optional（腳本尚未載入時確實不存在）。start() 成功回 session，setVolume() 回實際百分比，toggleMic()/setMicMuted() 回實際靜音狀態。
 - CrewLive 的 Session、models、sanitizeDetail、bytesToBase64 全部宣告；__test 僅測試用。底線開頭原型方法及未公開的 constructor 內部狀態不成為 React 契約。
 - CrewLiveUI.prepareImage 接收影像 Blob/File 與可選尺寸、品質；回 JPEG data、mimeType、preview、width、height、bytes、name。bind、last、patchSession、durationText、transcriptText 仍是 legacy-only，逐項列在測試 allowlist，非 React 公開 API。CrewAI 的 14 個實際匯出均具明確型別，未經驗證的儲存 JSON 用 unknown 而非 any。
 - ensureCore / ensureLive 的初始化驗證、預載、平行 fetch、保序執行與重試完全維持效能第四輪。既有防禦判斷保留，這輪不改任何運行時分支。使用端的 type-only 非空斷言僅在既有 guard 之後（課程評估、既有 fortune 追問 hasKey 路徑）。
