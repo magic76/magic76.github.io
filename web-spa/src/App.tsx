@@ -52,8 +52,8 @@ const CrewPlayGamePage=lazy(()=>withNamespace(["voice","games"],import("./games/
 const NumberGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/NumberGamePage")).then(m=>({default:m.NumberGamePage})));
 const QuickPlayGamePage=lazy(()=>import("./games/QuickPlayGamePage").then(m=>({default:m.QuickPlayGamePage})));
 const TabooGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/TabooGamePage")).then(m=>({default:m.TabooGamePage})));
-const CrazyCourtPage=lazy(()=>withNamespace("voice",import("./games/CrazyCourtPage")).then(m=>({default:m.CrazyCourtPage})));
-const NonsenseLiveNewsPage=lazy(()=>import("./games/NonsenseLiveNewsPage").then(m=>({default:m.NonsenseLiveNewsPage})));
+const CrazyCourtPage=lazy(()=>withNamespace(["voice","lesson"],import("./games/CrazyCourtPage")).then(m=>({default:m.CrazyCourtPage})));
+const NonsenseLiveNewsPage=lazy(()=>withNamespace(["voice","lesson"],import("./games/NonsenseLiveNewsPage")).then(m=>({default:m.NonsenseLiveNewsPage})));
 const NewsPage=lazy(()=>import("./news/NewsPage"));
 const BriefingPage=lazy(()=>import("./briefing/BriefingPage").then(m=>({default:m.BriefingPage})));
 const BriefingDetailPage=lazy(()=>import("./briefing/BriefingDetailPage").then(m=>({default:m.BriefingDetailPage})));
