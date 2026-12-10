@@ -28,9 +28,10 @@ test("teacher explanations and Friend mode stay separate",()=>{
 });
 test("localized role promises and Android canonical contract revision",()=>{
  const contract=JSON.parse(read("contracts/crew-teacher/v1.json"));
- assert.equal(contract.revision,"2026-12-10.1");
+ assert.equal(contract.revision,"2026-12-10.2");
  assert.match(contract.rules.turnTaking.webManualSpeech,/disable server VAD/);
- assert.match(contract.rules.turnTaking.webManualSpeech,/Automatic VAD remains the default/);
+ assert.match(contract.rules.turnTaking.webManualSpeech,/Manual speech is the default for eligible general Web Teacher calls/);
+ assert.match(contract.rules.turnTaking.webManualSpeech,/Automatic VAD remains selectable/);
  assert.equal(contract.rules.turnTaking.levelsMs.A1,2000);
  assert.equal(contract.rules.turnTaking.levelsMs.A2,1400);
  assert.equal(contract.rules.teacherLanguageSupport.nativeLanguageQuestionsWelcomed,true);
