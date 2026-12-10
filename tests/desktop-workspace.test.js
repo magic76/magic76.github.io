@@ -94,3 +94,18 @@ test("teacher desktop history is opt-in and shares the existing call without a b
  assert.match(css,/\.teacher-desktop-workspace:not\(:has\(>\.desktop-live-panel\)\)>\.teacher-live-stage\.friend-phone-stage\{width:100%;max-width:840px;justify-self:center/);
  assert.ok(Buffer.byteLength(page)<=26000);
 });
+
+test("optional teacher history and profile selection have local suspense boundaries and load only when opened",()=>{
+ const page=read("web-spa/src/teacher/LivePage.tsx"),panels=read("web-spa/src/teacher/LazyLivePanels.tsx");
+ assert.match(page,/import\{DesktopLivePanel,TeacherProfilePicker\}from"\.\/LazyLivePanels"/);
+ assert.doesNotMatch(page,/from"\.\.\/components\/DesktopLivePanel"|from"\.\/TeacherProfilePicker"/);
+ assert.match(page,/\{historyOpen&&!endingCourse&&<DesktopLivePanel/);
+ assert.match(page,/\{picker&&<TeacherProfilePicker onClose=\{\(\)=>setPicker\(false\)\}/);
+ assert.match(panels,/const History=lazy\(\(\)=>import\("\.\.\/components\/DesktopLivePanel"\)/);
+ assert.match(panels,/const Picker=lazy\(\(\)=>import\("\.\/TeacherProfilePicker"\)/);
+ assert.match(panels,/<Suspense fallback=\{<aside className="desktop-live-panel" role="status" aria-busy="true"/);
+ assert.match(panels,/<History \{\.\.\.props\}\/>/);
+ assert.match(panels,/<Picker \{\.\.\.props\}\/>/);
+ assert.match(panels,/onClick=\{props.onClose\}/);
+ assert.match(read("web-spa/src/teacher/TeacherProfilePicker.tsx"),/from"\.\/teacherVoicePreview"/);
+});

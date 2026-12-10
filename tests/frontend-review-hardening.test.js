@@ -136,6 +136,7 @@ test("FriendLiveConversation avoids render-time resolveSessionContext and memoiz
 test("useLiveSession only runs its 500ms ticker while a session is active",async()=>{
  const source=stripTypeScriptTypes(read("web-spa/src/live/useLiveSession.ts"))
   .replace(/\bimport\s*(\{[^}]*\})\s*from\s*("[^"]+");/g,"const $1 = require($2);")
+  .replace('import("./adminLiveModel")','Promise.resolve(require("./adminLiveModel"))')
   .replace("export function useLiveSession","exports.useLiveSession = function useLiveSession");
  const slots=[],effects=[],intervals=new Set();
  let cursor=0,effectIndex=0,nextId=1,intervalStarts=0;

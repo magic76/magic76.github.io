@@ -4,7 +4,9 @@ import {grammarScroll} from "./grammarExplanation";
 import {TopicCourseMaterial} from "./TopicCourseMaterial";
 import {Arrow} from "../components/Arrow";
 import {useTranslation} from "react-i18next";
-import {lazy,Suspense,useLayoutEffect} from "react";
+import {lazy,Suspense,useEffect,useLayoutEffect} from "react";
+import {preloadLiveResources} from "../lib/runtime";
+import {loadUiNamespace} from "../i18n";
 import {Link,useLocation} from "react-router-dom";
 import type {CourseLesson} from "./courseCatalog";
 import {courseDisplayTitle,courseDisplayDescription,courseDisplayMission,courseDisplayWarmupGloss} from "./courseLocale";
@@ -19,6 +21,12 @@ const CourseChineseExplanation=lazy(()=>import("./CourseChineseExplanation"));
 export function CourseBriefing({lesson}:{lesson:CourseLesson}){
  const {t,i18n}=useTranslation("teacher");
  const location=useLocation();
+ // Only a mounted mission briefing signals likely intent to enter Live. The
+ // course list and build-time SSG never execute this effect. No session starts.
+ useEffect(()=>{
+  preloadLiveResources();
+  void Promise.all([import("./TeacherLiveEntry"),loadUiNamespace("lesson"),loadUiNamespace("voice")]).catch(()=>{});
+ },[]);
  // The course list and article can share a pathname; reset on each article navigation.
  useLayoutEffect(()=>{
   const top=lesson.specialty==="grammar"?grammarScroll(location.state?.grammarScroll):null;

@@ -14,8 +14,9 @@ test("Live preloads exact versioned script URLs without executing or connecting"
  assert.doesNotMatch(preload,/loadScript\(|getUserMedia|WebSocket|guest|new .*Session/);
  assert.match(runtime,/src=runtimeScriptUrl\(src\)/);
  const ensure=runtime.slice(runtime.indexOf("export async function ensureLive()"),runtime.indexOf("export async function ensureVision"));
- assert.match(ensure,/preloadLiveResources\(\);\s*await ensureCore\(\);\s*await requireLegacyGlobal\("CrewLive",\(\)=>loadScript\(liveScriptPath\(\)\)/);
- assert.match(ensure,/await requireLegacyGlobal\("CrewLiveUI"/);
+ assert.match(ensure,/preloadLiveResources\(\)/);
+ assert.match(ensure,/await Promise\.all\(\[\s*ensureCore\(\),\s*requireLegacyGlobal\("CrewLive",\(\)=>loadScript\(liveScriptPath\(\)\),\(\)=>window\.CrewLive\),\s*requireLegacyGlobal\("CrewLiveUI",\(\)=>loadScript\("\/crew-live-ui\.js"\),\(\)=>window\.CrewLiveUI\)\s*\]\)/);
+ assert.match(runtime,/s\.src=src;s\.async=false/);
  assert.match(runtime,/currentBuild\.buildId\|\|"dev"/);
 });
 
@@ -47,4 +48,49 @@ test("learning page warmup prepares the teacher route only on fast networks, wit
  assert.ok(home.includes("./LearnSectionPage"));
  assert.ok(!home.includes("../teacher/LivePage"));
  assert.doesNotMatch(warm.replace(/\/\/[^\n]*/g,""),/preloadLiveResources|ensureLive\(|getUserMedia|WebSocket|new .*Session/);
+});
+
+function runtimeHarness({pathname="/",globals={}}={}){
+ const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
+ const source=read("web-spa/src/lib/runtime.ts");
+ const window={location:{pathname},...globals};
+ const scripts=[],links=[];
+ const document={createElement(tag){return {tag,setAttribute(){},remove(){this.removed=true}}},head:{appendChild(node){(node.tag==="script"?scripts:links).push(node)}}};
+ const code=stripTypeScriptTypes(source.slice(source.indexOf("const loaded=new Map"),source.indexOf("export async function ensureVision")),{mode:"strip"}).replace(/\bexport\s+(?=(?:async )?function\b)/g,"");
+ const api=vm.runInNewContext(code+"\n;({ensureLive,ensureCore,preloadLiveResources})",{window,document,currentBuild:{buildId:"test build"},setTimeout:()=>1,clearTimeout:()=>{}});
+ const complete=(script,name)=>{window[name]={};script.onload()};
+ return {api,scripts,links,window,complete};
+}
+test("ensureLive enqueues ordered classic scripts before any response and deduplicates concurrent callers",async()=>{
+ for(const pathname of ["/teacher/live","/tv/app/"]){
+  const h=runtimeHarness({pathname}),prefix=pathname.startsWith("/tv/")?"/tv/app":"";
+  const first=h.api.ensureLive(),second=h.api.ensureLive();
+  const urls=["/crew.js","/crew-live.js?v=test%20build","/crew-live-ui.js"].map(url=>prefix+url);
+  assert.deepEqual(h.scripts.map(s=>s.src),urls);
+  assert.deepEqual(h.links.map(s=>s.href),urls);
+  assert.ok(h.scripts.every(s=>s.async===false),"browser ordered classic-script queue");
+  let resolved=false;void first.then(()=>{resolved=true});
+  h.complete(h.scripts[0],"CrewAI");await Promise.resolve();assert.equal(resolved,false);
+  h.complete(h.scripts[1],"CrewLive");await Promise.resolve();assert.equal(resolved,false);
+  h.complete(h.scripts[2],"CrewLiveUI");await Promise.all([first,second]);
+  assert.equal(resolved,true);await h.api.ensureLive();assert.equal(h.scripts.length,3);
+ }
+});
+test("parallel runtime rejects missing globals and retries a failed script without duplicating successful siblings",async()=>{
+ const missing=runtimeHarness(),bad=missing.api.ensureLive();
+ missing.complete(missing.scripts[0],"CrewAI");missing.scripts[1].onload();missing.complete(missing.scripts[2],"CrewLiveUI");
+ await assert.rejects(bad,/Legacy runtime did not initialize: CrewLive/);
+ const h=runtimeHarness(),initial=h.api.ensureLive();
+ h.complete(h.scripts[0],"CrewAI");h.scripts[1].onerror();h.complete(h.scripts[2],"CrewLiveUI");
+ await assert.rejects(initial,/無法載入/);
+ const retry=h.api.ensureLive();assert.equal(h.scripts.length,4);assert.match(h.scripts[3].src,/crew-live\.js/);
+ h.complete(h.scripts[3],"CrewLive");await retry;
+});
+test("only mounted course briefings warm the actual teacher route and both namespaces without starting a session",()=>{
+ const briefing=read("web-spa/src/teacher/CourseBriefing.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),app=read("web-spa/src/App.tsx");
+ assert.match(briefing,/useEffect\(\(\)=>\{\s*preloadLiveResources\(\);\s*void Promise\.all\(\[import\("\.\/TeacherLiveEntry"\),loadUiNamespace\("lesson"\),loadUiNamespace\("voice"\)\]\)\.catch\(\(\)=>\{\}\);\s*\},\[\]\)/);
+ assert.match(app,/withNamespace\(\["lesson","voice"\],import\("\.\/teacher\/TeacherLiveEntry"\)\)/);
+ assert.match(course,/if\(briefing&&lessonUnlocked\(briefing.id\)\)return <CourseBriefing lesson=\{briefing\}\/>/);
+ assert.doesNotMatch(course,/preloadLiveResources\(|import\("\.\/TeacherLiveEntry"\)/);
+ assert.doesNotMatch(briefing,/ensureLive\(|getUserMedia|new WebSocket|new .*Session/);
 });

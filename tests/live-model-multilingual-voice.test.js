@@ -68,3 +68,10 @@ test("Textbook uses the selected teacher model, mapped voice and delivery prefer
  assert.match(page,/openingPrompt:""/);
  assert.match(page,/live.sendPreparedImage\(image,prompt\)/);
 });
+
+test("admin Live module is not a static dependency of the shared call hook",()=>{
+ const hook=read("web-spa/src/live/useLiveSession.ts");
+ assert.doesNotMatch(hook,/from "\.\/adminLiveModel"/);
+ assert.match(hook,/const resolveAdminLiveModel=\(\)=>import\("\.\/adminLiveModel"\)\.then\(m=>m\.resolveAdminLiveModel\(\)\)/);
+ assert.match(hook,/const adminModel=interpreterSession&&!grant\?await resolveAdminLiveModel\(\):teacherVoiceSession&&!grant\?await resolveAdminLiveModel\(\):null/);
+});

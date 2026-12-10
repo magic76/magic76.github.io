@@ -127,9 +127,14 @@ async function requireLegacyGlobal<T>(name:string,load:()=>Promise<void>,read:()
 export async function ensureCore(){await requireLegacyGlobal("CrewAI",()=>loadScript("/crew.js"),()=>window.CrewAI)}
 export async function ensureLive(){
  preloadLiveResources();
- await ensureCore();
- await requireLegacyGlobal("CrewLive",()=>loadScript(liveScriptPath()),()=>window.CrewLive);
- await requireLegacyGlobal("CrewLiveUI",()=>loadScript("/crew-live-ui.js"),()=>window.CrewLiveUI);
+ // Enqueue all missing scripts synchronously, in dependency order. Dynamic
+ // classic scripts with async=false fetch concurrently but execute in order.
+ // Each promise still validates its own global before the caller may start.
+ await Promise.all([
+  ensureCore(),
+  requireLegacyGlobal("CrewLive",()=>loadScript(liveScriptPath()),()=>window.CrewLive),
+  requireLegacyGlobal("CrewLiveUI",()=>loadScript("/crew-live-ui.js"),()=>window.CrewLiveUI)
+ ]);
 }
 export async function ensureVision(){await ensureLive();if(!window.CrewDB)await loadScript("/features/shared/db.js");if(!window.CrewGeminiVision)await loadScript("/features/shared/gemini-vision.js")}
 export async function ensureTeacherServices(){await ensureVision();if(!window.CrewTextbookStore)await loadScript("/features/teacher/textbook/store.js");if(!window.CrewTextbookLesson)await loadScript("/features/teacher/textbook/lesson.js");if(!window.CrewTeacherReport)await loadScript("/features/teacher/reports/session-report.js")}
