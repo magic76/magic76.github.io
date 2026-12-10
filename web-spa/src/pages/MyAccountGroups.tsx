@@ -1,4 +1,5 @@
-import {useEffect,useState,type ReactNode} from "react";
+import {lazy,Suspense,useEffect,useState,type ReactNode} from "react";
+import {QuickDialog} from "../components/QuickDialog";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
@@ -11,12 +12,15 @@ import {useClientReady} from "../lib/useClientReady";
 import {geminiKey,geminiVerified} from "../lib/runtime";
 import "./myAccountGroups.css";
 
+const GeminiConnectionPanel=lazy(()=>import("./GeminiConnectionPanel").then(m=>({default:m.GeminiConnectionPanel})));
+const VoiceBalancePreview=lazy(()=>import("./VoiceBalancePreview").then(m=>({default:m.VoiceBalancePreview})));
+
 type RowItem={to:string;title:string;icon:IconName};
-function AccountRow({to,icon,title,detail,children}:{to:string;icon:IconName;title:string;detail?:string;children?:ReactNode}){
- return <Link className="koolo-account-row" to={to}>
-  <Icon name={icon}/><span className="koolo-account-label">{title}{detail&&<small className="koolo-account-detail">{detail}</small>}</span>
-  {children&&<span className="koolo-account-value">{children}</span>}<Arrow direction="chevron-right" size={16}/>
- </Link>;
+function AccountRow({to,icon,title,detail,children,onOpen}:{to:string;icon:IconName;title:string;detail?:string;children?:ReactNode;onOpen?:()=>void}){
+ const content=<><Icon name={icon}/><span className="koolo-account-label">{title}{detail&&<small className="koolo-account-detail">{detail}</small>}</span>
+  {children&&<span className="koolo-account-value">{children}</span>}<Arrow direction="chevron-right" size={16}/></>;
+ if(onOpen)return <button type="button" className="koolo-account-row" aria-haspopup="dialog" onClick={onOpen}>{content}</button>;
+ return <Link className="koolo-account-row" to={to}>{content}</Link>;
 }
 // UI rollout only: keep direct account-owned history routes and server authorization unchanged.
 const PAID_ACCOUNT_FEATURES_PUBLIC=false;
@@ -25,6 +29,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
  const label=(key:string)=>t("sectionHubs.me.groups."+key);
  const ready=useClientReady();
  const [session,setSession]=useState<AccountSession|null>(null);
+ const [dialog,setDialog]=useState<"credits"|"key"|null>(null),[walletRevision,setWalletRevision]=useState(0);
  const [balance,setBalance]=useState<{owner:string;seconds:number|null}|null>(null);
  useEffect(()=>{
   let active=true;
@@ -56,7 +61,7 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   document.addEventListener("visibilitychange",visible);
   window.addEventListener("crew:guest-trial-used",refresh);
   return()=>{active=false;controller?.abort();document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
- },[]);
+ },[walletRevision]);
  const detail=session?.user?t("common:auth.signedIn"):session?.enabled?t("common:auth.choose"):undefined;
  const ownBalance=session?.user&&balance?.owner===session.user.id?balance:null;
  const creditDetail=!session?undefined:!session.user?label("signIn"):!ownBalance?label("loading"):ownBalance.seconds===null?label("unavailable"):undefined;
@@ -67,16 +72,21 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   <div className="koolo-account-list koolo-account-identity">
    <AccountRow to="/account" icon="profile" title={session?.user?.name||t("common:auth.account")} detail={detail}/>
   </div>
-  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={creditDetail}>{creditSeconds!==null?formatPaidVoiceTime(creditSeconds,i18n.resolvedLanguage||i18n.language):null}</AccountRow></div>
+  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={creditDetail} onOpen={()=>{setDialog("credits");setWalletRevision(n=>n+1)}}>{creditSeconds!==null?formatPaidVoiceTime(creditSeconds,i18n.resolvedLanguage||i18n.language):null}</AccountRow></div>
   <section className="koolo-account-group"><h2>{label("content")}</h2><div className="koolo-account-list">
    {items.filter(item=>item.to!=="/settings").map(row)}
   </div></section>
   <section className="koolo-account-group"><h2>{label("support")}</h2><div className="koolo-account-list">
-   <AccountRow to="/account#settings-gemini" icon="sparkles" title={t("common:auth.byokTitle")} detail={keyStatus}/>
+   <AccountRow to="/account#settings-gemini" icon="sparkles" title={t("common:auth.byokTitle")} detail={keyStatus} onOpen={()=>setDialog("key")}/>
    {items.filter(item=>item.to==="/settings").map(row)}
    <AccountRow to="/purchase-info" icon="book" title={internationalLearningCopy(i18n.resolvedLanguage||i18n.language)?.pricing??(/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language)?"服務與收費":"Services & pricing")}/>
   </div></section>
   {PAID_ACCOUNT_FEATURES_PUBLIC&&<section className="koolo-account-group"><h2>{label("payments")}</h2><div className="koolo-account-list"><AccountRow to="/me/orders" icon="history" title={label("orders")}/></div></section>}
   <KooloAdminEntry>{!PAID_ACCOUNT_FEATURES_PUBLIC&&<AccountRow to="/me/orders" icon="history" title={label("orders")}/>}</KooloAdminEntry>
+  {dialog&&<QuickDialog title={dialog==="credits"?label("credits"):t("common:auth.byokTitle")} onClose={()=>setDialog(null)}>
+   <Suspense fallback={<p role="status">{label("loading")}</p>}>
+    {dialog==="credits"?<VoiceBalancePreview session={session} paidSeconds={creditSeconds} paidDetail={creditDetail}/>:<div className="crew-key-dialog-content"><GeminiConnectionPanel section="key"/></div>}
+   </Suspense>
+  </QuickDialog>}
  </>;
 }
