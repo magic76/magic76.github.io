@@ -447,7 +447,7 @@ check("every SPA route has a built direct-entry contract in both published local
  }
  scan(path.join(ROOT,"web-spa/src"));
  assert.ok(routes.has("/")&&routes.has("*"),"SPA route discovery must find root and fallback");
- const excluded=new Set(["/timeline/simulate","/timeline/observe","/timeline/observe/classic","/zh-TW/*","*"]);
+ const excluded=new Set(["/zh-TW/*","*"]);
  const rules=read("_redirects").split(/\r?\n/).map(line=>line.trim().split(/\s+/));
  // Match a declaration's entire path space, not a single sample ID.
  // Only existing clean shell proxies or permanent redirects count.

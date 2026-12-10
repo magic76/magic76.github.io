@@ -30,9 +30,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  const homeMotion=useHomeAmbientMotion(homeLogo);
  const [logoTap,setLogoTap]=useState(0);
  const headerContext=location.pathname==="/teacher/shorts"||location.pathname==="/teacher/shorts/"
-  ?[t("chrome.shortsSection"),t("chrome.shortsTitle")]
-  :location.pathname==="/timeline"||location.pathname.startsWith("/timeline/")
-  ?[t("chrome.timelineSection"),t("chrome.timelineTitle")]:null;
+  ?[t("chrome.shortsSection"),t("chrome.shortsTitle")]:null;
  // Apply the theme class before first paint so themed chrome (e.g. the role switcher) does not shift layout.
  const fortuneHome=product==="fortune"&&/^\/fortune\/*$/.test(location.pathname);
  const theme=product==="teacher"||product==="story"||product==="fortune"?product+"-theme":"";

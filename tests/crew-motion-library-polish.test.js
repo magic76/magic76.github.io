@@ -16,11 +16,10 @@ test("homepage keeps one title while ambient effects respect motion preferences"
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/max-width:700px/);
 });
-test("character, board, story and timeline effects are state-triggered",()=>{
+test("character, board and story effects are state-triggered",()=>{
  const roles=read("web-spa/src/teacher/TeacherProfilePicker.tsx");
  const motion=read("web-spa/src/motion.css");
  const board=read("web-spa/src/teacher/teachingBoard.css");
- const timeline=read("web-spa/src/timeline/timeline.css");
  const friends=read("web-spa/src/friends/friends.css");
  assert.match(roles,/viewTransitionName:"crew-teacher-"/);
  assert.match(roles,/transitionUI\(\(\)=>setDetail/);
@@ -28,6 +27,5 @@ test("character, board, story and timeline effects are state-triggered",()=>{
  assert.match(motion,/prefers-reduced-motion:reduce/);
  assert.match(board,/crew-board-confirm-spring/);
  assert.match(board,/crew-board-gentle-shake/);
- assert.match(timeline,/timeline-motion-chapter/);
  assert.match(friends,/crew-friend-detail-in/);
 });

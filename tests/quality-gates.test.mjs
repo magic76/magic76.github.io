@@ -52,6 +52,12 @@ test('backend and locale changes select security and localization tests',()=>{co
 test('changed tests run directly and generated files are not linted',()=>{assert.deepEqual(plan(['tests/quality-gates.test.mjs'],available).tests,['tests/quality-gates.test.mjs']);assert.equal(isLintSource('crew-app/assets/index.js'),false);assert.equal(isLintSource('web-spa/src/App.tsx'),true);assert.equal(isLintSource('workers/guest-trial/index.js'),true);});
 test('shared changes and dependency changes broaden coverage',()=>{assert.ok(plan(['web-spa/src/components/Button.tsx'],available).groups.includes('live'));assert.equal(plan(['package-lock.json'],available).full,true);});
 test('baseline comparison preserves duplicates and blocks new identities',()=>{assert.deepEqual(additions(['a','a','b'],['a','a','a','c']),['a','c']);assert.deepEqual(additions(['a'],['a']),[]);});
+test('retired Timeline selects only surviving mapped suites',()=>{
+  const p=plan(['web-spa/src/timeline/portraitAssetPolicy.mjs'],available);
+  assert.deepEqual(p.groups,['timeline']);
+  assert.deepEqual(p.tests,['tests/timeline-characters.test.js','tests/timeline-contract.test.js','tests/timeline-experiences.test.js','tests/timeline-life-book.test.js']);
+  assert.deepEqual(p.missing,[]);
+});
 test('docs only does not launch unrelated suites',()=>assert.deepEqual(plan(['docs/quality-gates.md'],available).tests,[]));
 
 test('scoped checks do not depend on PR naming',()=>{

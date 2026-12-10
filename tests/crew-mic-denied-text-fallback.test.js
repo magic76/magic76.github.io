@@ -30,7 +30,7 @@ test("microphone guidance appears only after denied getUserMedia; other callers 
  assert.match(after,/navigator\.mediaDevices\.getUserMedia\(\{audio:true\}\)/);
  assert.match(after,/if\(denied\)\{[\s\S]*?setMicPermissionDenied\(true\)/);
  assert.match(guest,/phase==="error"&&micPermissionDenied&&<p/);
- for(const caller of ["web-spa/src/timeline/TimelineLivePage.tsx","web-spa/src/souls/SoulChat.tsx"]){
+ for(const caller of ["web-spa/src/souls/SoulChat.tsx"]){
   assert.match(read(caller),/<GuestLiveStarter role="friend"/);
   assert.doesNotMatch(read(caller),/textFallback=/);
  }
