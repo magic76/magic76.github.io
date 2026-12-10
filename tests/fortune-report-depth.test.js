@@ -170,6 +170,24 @@ test("non-AI reading exposes all eight topics and chart-backed visual sections",
  const required=["personality","career","wealth","relationships","family","currentCycle","keyYears","advice"];
  for(const mode of ["tarot","vedic"]){const chapters=buildLocalReport(mode,{});for(const id of required)assert.ok(chapters.some(c=>c.id===id&&c.text.length>20),mode+":"+id);}
  const overview=fs.readFileSync(require.resolve("../web-spa/src/fortune/ReadingOverview.tsx"),"utf8");
- assert.match(overview,/r\.houses/);assert.match(overview,/r\.planets/);assert.match(overview,/r\.mahadashaTimeline/);assert.match(overview,/r\.pinnacles/);assert.match(overview,/r\.personalMonthTimeline/);assert.doesNotMatch(overview,/parseAiReading|AiPanel/);
+ const vedic=fs.readFileSync(require.resolve("../web-spa/src/fortune/result/VedicTabs.tsx"),"utf8");
+ // The deduplicated overview delegates Vedic chart details to the existing renderer.
+ assert.match(overview,/<LocalChartDetails mode=\{mode\} result=\{result\}/);
+ assert.match(overview,/if\(mode==="vedic"\)return[^\n]*<VedicTabs result=\{r\} ai="" detailsOnly\/>/);
+ assert.match(overview,/mode==="vedic"&&<TraditionalNatalChart mode="vedic" facts=\{result\}/);
+ assert.match(vedic,/<>\{!detailsOnly&&<ResultTabs/);
+ assert.match(vedic,/\{!detailsOnly&&tab==="overview"/);
+ assert.match(vedic,/\{!detailsOnly&&tab==="topics"/);
+ const detailStart=vedic.indexOf('{(detailsOnly||tab==="details")&&');
+ assert.ok(detailStart>=0,"Vedic detail-only rendering must be reachable without duplicate tabs");
+ const details=vedic.slice(detailStart);
+ assert.match(details,/\(r\.houses\|\|\[\]\)\.map/);
+ assert.match(details,/\(r\.planets\|\|\[\]\)\.map/);
+ assert.match(details,/\(r\.mahadashaTimeline\|\|\[\]\)\.map/);
+ assert.match(details,/<YearEvidence mode="vedic" item=\{x\}/);
+ assert.match(overview,/\(r\.pinnacles\|\|\[\]\)\.map/);
+ assert.match(overview,/\(r\.personalMonthTimeline\|\|\[\]\)\.map/);
+ assert.doesNotMatch(overview,/parseAiReading|AiPanel/);
+ assert.doesNotMatch(vedic,/parseAiReading|AiPanel|CrewAI\.call/);
  const page=fs.readFileSync(require.resolve("../web-spa/src/fortune/ReadingPage.tsx"),"utf8");assert.doesNotMatch(page,/CrewAI\.call|FortuneFollowUp|interpret\(item\)/);assert.match(page,/<PaidBookEntry/);assert.match(page,/<FortuneBaZiFreeSummary/);
 });
