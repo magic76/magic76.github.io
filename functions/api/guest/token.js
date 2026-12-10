@@ -370,7 +370,7 @@ async function issueDailyAnonymousTrial(request,env,day,friendMemory=false,learn
 async function issueV2Trial(request,input,env,discussion=false,issueTextSession){
  const db=env.CREW_AUTH_DB,day=freeQuotaDay();
  let reserved=false,issued=false,identity,windowId;
- const auxiliary=!discussion&&input.role==="teacher"&&input.teacherAuxiliary===true;
+ const auxiliary=!discussion&&(input.role==="teacher"||input.role==="friend")&&input.teacherAuxiliary===true;
  const slots=discussion||auxiliary?2:1;
  // Only release the extra reserved slot when no auxiliary credential is returned.
  const releaseUnusedAuxiliary=async data=>{
@@ -456,7 +456,7 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
  if(publicEnabled||input.meteredVoice===true){
   if(!quotaV2(env))return json({code:"TEMP_UNAVAILABLE"},503);
   return issueFreeVoiceGrant({request,input,env,discussion,issueTextSession,memberTicket,fingerprint,publicEnabled,scopes:{
-   friendMemory,learningFeedback,teacherVisual,auxiliary:input.role==="teacher"&&input.teacherAuxiliary===true
+   friendMemory,learningFeedback,teacherVisual,auxiliary:(input.role==="teacher"||input.role==="friend")&&input.teacherAuxiliary===true
   }});
  }
  if(quotaV2(env))return issueV2Trial(request,input,env,discussion,issueTextSession);
