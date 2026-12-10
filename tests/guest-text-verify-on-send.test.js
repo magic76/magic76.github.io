@@ -10,7 +10,7 @@ const css=read("web-spa/src/live/TextChatPanel.css");
 
 // Minimal hook renderer: exercise the actual helper with a fake DOM/Turnstile,
 // not just a copy of the implementation or a mocked successful network call.
-function harness(){
+function harness(locale="zh-TW"){
  const hooks=[],events=[],scripts=new Map(),timers=new Map();
  let cursor=0,nextTimer=0;
  const same=(a,b)=>a?.length===b?.length&&a?.every((v,i)=>Object.is(v,b[i]));
@@ -24,6 +24,7 @@ function harness(){
  function useEffect(callback,deps){const i=cursor++;const h=hooks[i]??={};if(!same(h.deps,deps)){h.deps=deps;h.next=callback}hooks[i]=h}
  function flush(){for(const h of hooks){if(h.next){h.cleanup?.();h.cleanup=h.next();h.next=null}}}
  const document={
+  documentElement:{lang:locale},
   getElementById:id=>scripts.get(id)||null,
   createElement:()=>({listeners:new Map(),addEventListener(name,callback){this.listeners.set(name,callback)},
    removeEventListener(name,callback){if(this.listeners.get(name)===callback)this.listeners.delete(name)},
@@ -66,6 +67,7 @@ test("entry has no Turnstile host/script; Send or starter uses one on-demand pat
  h.createApi();h.scripts.get("crew-guest-turnstile").listeners.get("load")();
  assert.deepEqual(h.events.slice(-2),["render","execute:widget-1"]);
  assert.equal(h.widgets[0].action,"crew-guest-trial");
+ assert.equal(h.widgets[0].language,"zh-tw");
  assert.equal(h.widgets[0].execution,"execute");
  assert.equal(h.widgets[0].appearance,"interaction-only");
  assert.equal(h.widgets[0].size,"flexible");
@@ -136,4 +138,14 @@ test("Worker contract, layout constraints and locale status copy are preserved",
   for(const k of ["checkingHuman","interactionHint","connecting","sending","challengeTimeout","challengeUnavailable"])
    assert.ok(typeof group[k]==="string"&&group[k].trim(),locale+" "+k);
  }
+});
+
+ test("Turnstile uses the selected site locale rather than the browser default",async()=>{
+ for(const [locale,expected] of [["zh-TW","zh-tw"],["zh-CN","zh-cn"],["en","en"],["pt-BR","pt-br"]]){
+  const h=harness(locale);h.render();h.createApi();
+  const wait=h.latest.waitForChallenge();h.render();
+  assert.equal(h.widgets[0].language,expected);
+  h.widgets[0].callback("fresh-token");assert.equal(await wait,"fresh-token");h.render();h.unmount();
+ }
+ assert.match(read("web-spa/src/live/GuestLiveStarter.tsx"),/language:\(document\.documentElement\?\.lang\|\|"zh-TW"\)\.toLowerCase\(\)/);
 });

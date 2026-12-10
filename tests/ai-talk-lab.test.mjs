@@ -638,3 +638,10 @@ test("dual AI interface has localized setup, roles, topics, call controls and tr
  assert.equal(Object.keys(en.roles).length,32);
  assert.match(read("web-spa/src/App.tsx"),/withNamespace\("lesson",import\("\.\/labs\/AiTalkLab"\)\)/);
 });
+
+ test("Direct game routes load the discussion and voice catalogs before rendering",()=>{
+ const app=readFileSync(new URL("../web-spa/src/App.tsx",import.meta.url),"utf8");
+ for(const page of ["CrazyCourtPage","NonsenseLiveNewsPage"]){
+  assert.ok(app.includes('withNamespace(["voice","lesson"],import("./games/'+page+'"))'),page);
+ }
+});

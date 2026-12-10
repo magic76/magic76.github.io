@@ -13,7 +13,7 @@ import {fetchPaidVoiceStatus,requestPaidVoiceGrant} from "../lib/paidVoice";
 import {formatVoiceTime,resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,guestTrialDiscoveryEnabled,GUEST_TOKEN_ENDPOINT,type GuestTrialGrant,type GuestTeacherVisualMode,type GuestTrialConfig} from "../lib/guestTrial";
 
 type WidgetApi={
- render:(el:HTMLElement,options:{sitekey:string;action:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
+ render:(el:HTMLElement,options:{sitekey:string;action:string;language:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
  remove:(id:string)=>void;
 };
 export type PreparedGuestAccess={account:AccountSession;config:GuestTrialConfig;paid:Awaited<ReturnType<typeof fetchPaidVoiceStatus>>};
@@ -109,7 +109,7 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    if(cancelled||!host.current||widget.current!==null)return;
    const api=turnstile();if(!api)return;
    try{widget.current=api.render(host.current,{
-    sitekey:siteKey,action:"crew-guest-trial",
+    sitekey:siteKey,action:"crew-guest-trial",language:(document.documentElement?.lang||"zh-TW").toLowerCase(),
     callback:token=>{
      if(cancelled||!active.current)return;
      clearWait();setVerificationFailed(false);setChallenge(token);

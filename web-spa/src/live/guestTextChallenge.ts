@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 
 type ChallengeApi={
- render:(host:HTMLElement,options:{sitekey:string;action:string;execution:"execute";appearance:"interaction-only";size:"flexible";callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
+ render:(host:HTMLElement,options:{sitekey:string;action:string;language:string;execution:"execute";appearance:"interaction-only";size:"flexible";callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;
  execute:(id:string)=>void;
  remove:(id:string)=>void;
 };
@@ -69,7 +69,7 @@ export function useGuestTextChallenge(guestMode:boolean,phase:string,siteKey:str
    const api=turnstile();if(!api)return;
    try{
     widget.current=api.render(host.current,{
-     sitekey:siteKey,action:"crew-guest-trial",execution:"execute",appearance:"interaction-only",size:"flexible",
+     sitekey:siteKey,action:"crew-guest-trial",language:(document.documentElement?.lang||"zh-TW").toLowerCase(),execution:"execute",appearance:"interaction-only",size:"flexible",
      callback:token=>{if(!cancelled)settle(null,token)},
      "expired-callback":()=>{if(!cancelled)settle(Error("TURNSTILE_EXPIRED"))},
      "error-callback":()=>{if(!cancelled)settle(Error("TURNSTILE_ERROR"))}
