@@ -156,6 +156,22 @@ test("new game and experience events survive ingestion without personal payloads
  assert.equal((await onRequestPost({request:request({...payload,event:"research_article_open",detail:"private article title"}),env})).status,400);
 });
 
+test("guide CTA ingestion accepts all catalog slugs and rejects arbitrary details",async()=>{
+ const {onRequestPost}=compile("functions/api/usage/event.ts");
+ const points=[],env={ANALYTICS_ENGINE:{writeDataPoint:p=>points.push(p)}};
+ const slugs=["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training"];
+ const catalog=fs.readFileSync(path.join(root,"web-spa/src/guides/catalog.ts"),"utf8");
+ assert.deepEqual([...catalog.match(/export const guideSlugs=\[([\s\S]*?)\] as const/)[1].matchAll(/"([^"]+)"/g)].map(match=>match[1]),slugs);
+ for(const detail of slugs){
+  assert.equal((await onRequestPost({request:request({...payload,event:"guide_cta_click",detail}),env})).status,204,detail);
+ }
+ assert.deepEqual(points.map(point=>[point.blobs[0],point.blobs[2]]),slugs.map(slug=>["guide_cta_click",slug]));
+ for(const detail of ["https://koolo.app/guides/ai-reading-aloud/","private search term","unknown-guide"]){
+  assert.equal((await onRequestPost({request:request({...payload,event:"guide_cta_click",detail}),env})).status,400);
+ }
+ assert.equal(points.length,slugs.length);
+});
+
 test("GA4 keeps known product routes while redacting dynamic paths",()=>{
  const source=fs.readFileSync(path.join(root,"web-spa/src/analytics/ga4.ts"),"utf8");
  const section=source.slice(source.indexOf("const reserved"),source.indexOf("function command"));
@@ -406,7 +422,7 @@ test("WAL uses one distinct-browser count over seven complete Taipei dates and e
  assert.ok(queries[0].includes("formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') < '2026-12-02'"));
  assert.ok(queries[0].includes("blob1 IN ('teacher_conversation','vocabulary_practice')"));
  assert.ok(queries[0].includes("blob1 = 'seo_quiz_completed' AND blob3 IN ('ed_ending','travel_english')"));
- assert.doesNotMatch(queries[0],/friend_conversation|textbook_study|guest_trial_connected|app_opened|GROUP BY/);
+ assert.doesNotMatch(queries[0],/friend_conversation|textbook_study|guest_trial_connected|app_opened|guide_cta_click|GROUP BY/);
 });
 test("WAL distinguishes a measured zero from missing or failed data",async()=>{
  for(const [rows,expected] of [[[{users:0}],{start:"2026-11-25",end:"2026-12-01",users:0}],[[],null],[[{users:""}],null],[[{users:-1}],null],[[{users:"1.5"}],null]]){
