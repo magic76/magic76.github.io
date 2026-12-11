@@ -11,7 +11,7 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
   assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
  }
  const controls=read("friends/FriendCallControls.tsx");
- assert.match(controls,/friend-phone-buttons">\s*\{keyboard\}/);
+ assert.match(controls,/className="friend-call-side">\{keyboard\|\|\(header&&<button[^>]*disabled/);
 });
 test("keyboard opens in the user gesture, hides without unmounting, and closes only after successful send",()=>{
  const composer=read("live/LiveComposer.tsx");
@@ -26,7 +26,10 @@ test("keyboard opens in the user gesture, hides without unmounting, and closes o
  assert.match(composer,/catch\{\s*setDraft\(current=>current\|\|text\)/);
  const css=read("live/liveComposer.css");
  assert.match(css,/\.friend-unified-composer\[data-collapsed="true"\][\s\S]*?\[hidden\]\{display:none!important\}/);
- assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ const dock=read("live/callDock.css");
+ assert.match(dock,/\.friend-phone-controls \.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
+ assert.match(dock,/\.friend-phone-buttons\.is-modern \.friend-call-side\{[^}]*min-width:0/);
+ assert.match(dock,/\.friend-phone-buttons\.is-modern \.friend-phone-button\{[^}]*min-width:44px;min-height:44px/);
 });
 
 
