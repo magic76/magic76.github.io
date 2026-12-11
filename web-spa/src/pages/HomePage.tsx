@@ -16,7 +16,6 @@ import {probeNativeDeviceCapabilities} from "../lib/deviceCapabilities";
 const HomePortal=lazy(()=>import("./HomePortal").then(m=>({default:m.HomePortal})));
 import {formatResumePreview} from "./formatResumePreview";
 const HomeLiveBubble=lazy(()=>import("./HomeLiveBubble").then(m=>({default:m.HomeLiveBubble})));
-import {DailyLearningHome} from "./DailyLearningHome";
 import {MobileHomePage} from "./MobileHomePage";
 import {DesktopHomePage} from "./DesktopHomePage";
 import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
@@ -217,7 +216,7 @@ export function HomePage(){
   })().catch(()=>{/* Book progress is optional when browser storage is unavailable. */});
   return()=>{live=false};
  },[renderDesktop]);
- return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1><DailyLearningHome/><details className="crew-home-more-tools" open={Boolean(readHomeDeepLink(search).tab)}><summary>{locale.language.startsWith("zh")?"更多功能與朋友動態":"More tools and friend moments"}</summary>{renderDesktop&&<DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
+ return <><h1 className="sr-only">{t("showcase29.firstPractice")}</h1>{renderDesktop&&<DesktopHomePage recents={recents} shortsFeed={shortsFeed} shortsStatus={shortsStatus} featuredGame={featuredGame}/>}<div className="crew-home-legacy" aria-hidden="true" inert>{renderLegacy&&<Suspense fallback={null}><div className="crew-home">
   {orbAvailable&&<div className="crew-home-content"><Link to="/orb" className="crew-home-orb-quick">
    <span className="crew-home-orb-icon" aria-hidden="true">◉</span>
    <span className="crew-home-orb-quick-copy"><strong>Cyber Orb</strong><small>{market?.orb??(locale.language.startsWith("zh")?"選角色，開始背景語音聊天":"Choose a character for hands-free chat")}</small></span>
@@ -290,6 +289,6 @@ export function HomePage(){
   </div>
   <HomeLiveBubble/>
  </div></Suspense>}</div>
- {renderMobile&&<MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>}</details>
+ {renderMobile&&<MobileHomePage shortsFeed={shortsFeed} shortsStatus={shortsStatus}/>}
  </>;
 }
