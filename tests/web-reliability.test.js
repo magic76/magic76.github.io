@@ -60,11 +60,13 @@ test("Backup omits keys and restores only nonexisting records",()=>{
  assert.equal(zh.backup.import,"匯入備份");
 });
 
-test("global navigation exposes all five intent tabs and keeps Settings reachable",()=>{
+test("global navigation exposes exactly four intent tabs and keeps Settings reachable",()=>{
  const app=read("App.tsx"),chrome=read("components/AppChrome.tsx"),styles=read("styles.css"),motion=read("motion.css");
  const hub=read("pages/MeSectionPage.tsx");
  assert.ok(app.includes('path="/settings"'));
- for(const id of ["home","chat","explore","learn","me"])assert.ok(chrome.includes('id:"'+id+'"'),"missing tab "+id);
+ const items=chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0];
+ assert.deepEqual([...items.matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","chat","me"]);
+ assert.match(read("pages/crewNavigation.ts"),/\["settings","account","privacy","usage","feedback"\]\.includes\(root\)\)return "me"/);
  for(const route of ['to:"/"','to:"/chat"','to:"/learn"','to:"/me"'])assert.ok(chrome.includes(route),"missing "+route);
  assert.ok(chrome.includes("active===item.id"));
  assert.ok(hub.includes('to:"/settings"'),"Settings must remain reachable from My Crew");
