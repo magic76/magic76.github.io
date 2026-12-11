@@ -1940,12 +1940,15 @@
         // Native display is a side effect of the current spoken reply, not a
         // new request. Live 4 defaults to WHEN_IDLE for non-blocking results.
         // Reading assignments and other tools still require their existing acknowledgements.
-        var silentDisplay=call.name==="render_reply"&&!self.textOnly&&(!self.options.manualReading||self.options.manualSpeaking)&&!self.options.openingRequiresQuote;
+        // During an opening that still requires spoken audio, never silence a
+        // pre-audio render_reply or swallow its turnComplete without retrying.
+        var openingAwaitsAudio=attempt.openingProtected&&self.options.requireOpeningAudio&&!self.openingSettled&&!self.currentTurnHadAudio;
+        var silentDisplay=call.name==="render_reply"&&!self.textOnly&&(!self.options.manualReading||self.options.manualSpeaking)&&!self.options.openingRequiresQuote&&!openingAwaitsAudio;
         var silentAuxiliary=self.textOnly&&self.options.auxiliaryToolMode===true;
         responses.push({id:call.id,name:call.name,response:result,...(attempt.model==="gemini-4-live"&&(silentDisplay||silentAuxiliary)?{scheduling:"SILENT"}:{})});
       });
       if(responses.length){
-        if(this.options.manualReading&&(!this.options.manualSpeaking||(attempt.manualReplyOpen&&!attempt.readingOpen&&!this.interruptPending)))attempt.readingToolPending=true;
+        if(this.options.manualReading&&(!this.options.manualSpeaking||(attempt.manualReplyOpen&&!attempt.readingOpen&&!attempt.openingProtected&&!this.interruptPending)))attempt.readingToolPending=true;
         try{attempt.socket.send(JSON.stringify({toolResponse:{functionResponses:responses}}));}
         catch(error){this._beginRecovery(attempt,"tool-response-send",error);}
       }

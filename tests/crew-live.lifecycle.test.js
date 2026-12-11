@@ -1736,6 +1736,32 @@ test("manual teacher display acknowledgement stays silent and a completed turn c
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
 
+test("manual teacher opening pre-audio render_reply is not silenced and retries when no audio follows",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),turns=[],tools=[];
+ const session=new CrewLive.Session({models:["gemini-4-live"],maxLiveAttempts:1,manualSpeaking:true,
+  protectOpening:true,requireOpeningAudio:true,openingPrompt:"Welcome the learner.",deps,
+  onToolCall:call=>{tools.push(call.id);return {ok:true,displayed:true}},
+  onTranscriptTurn:turn=>turns.push(turn)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(socket.sent.filter(m=>m.clientContent).length,1);
+  assert.equal(session.beginReading(),false);
+  socket.message({toolCall:{functionCalls:[{id:"opening-board",name:"render_reply",args:{}}]},serverContent:{turnComplete:true}});
+  const toolResp=socket.sent.find(m=>m.toolResponse);
+  assert.ok(toolResp);
+  assert.equal(toolResp.toolResponse.functionResponses[0].scheduling,undefined,"pre-audio opening render_reply must not use SILENT scheduling");
+  assert.equal(socket.sent.filter(m=>m.clientContent).length,2,"tool-only opening turnComplete must trigger opening audio retry");
+  const pcm=Buffer.alloc(2400).toString("base64");
+  socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:pcm}}]},outputTranscription:{text:"Hi! Let's talk about how you relax."},turnComplete:true}});
+  await session.waitForPlaybackDrain(1000);await wait(30);
+  assert.deepEqual(tools,["opening-board"]);
+  assert.equal(turns.length,1);
+  assert.equal(session.beginReading(),true);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
 test("manual teacher interruption opens one real activity and discards canceled audio before the next explicit reply",async()=>{
  resetSockets();
  const {deps}=makeDeps([]),phases=[],turns=[],outputs=[];
