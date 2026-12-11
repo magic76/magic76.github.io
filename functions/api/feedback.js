@@ -4,7 +4,7 @@ const headers={"Content-Type":"application/json; charset=utf-8","Cache-Control":
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
 const configured=env=>Boolean(env?.CREW_FEEDBACK_DB&&typeof env.CREW_FEEDBACK_DB.prepare==="function");
 const limited=(value,max)=>typeof value==="string"&&value.trim().length<=max?value.trim():null;
-const feedbackTable="CREATE TABLE IF NOT EXISTS crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)";
+const feedbackTable="CREATE TABLE IF NOT EXISTS crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','working','done')), reviewed_at TEXT)";
 const limitsTable="CREATE TABLE IF NOT EXISTS crew_feedback_limit (rate_key TEXT PRIMARY KEY, hour INTEGER NOT NULL, hits INTEGER NOT NULL)";
 // Optional owner-only notification. The public submission response never depends on Telegram.
 // Send the submitted message and source path to the owner's private Telegram chat.

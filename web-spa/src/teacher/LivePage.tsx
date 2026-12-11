@@ -212,17 +212,16 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
  {isReview&&<div className="notice live-mission"><div><b>{news?(zh?"新聞口說":"News discussion"):grammarContext?(zh?"文法講解":"Grammar explanation"):t("learnToday.reviewTitle")}</b><p>{reviewFocus||t("learnToday.reviewFallback")}</p></div></div>}
  </>;
  const quickActions=<TeacherLiveQuickActions live={live} english={english} sessionActive={sessionActive} isRoleplay={isRoleplay} guestStarted={guest} targetLanguage={s.targetLanguage} languageDirective={languageDirective} guidedCourse={isGuidedCourse}/>;
- const teacherOptions=useTeacherLiveEntryOptions({live,sessionActive,course:!!course,endingCourse,fortuneKind:!!fortuneKind,mission:!!mission,profile,isRoleplay,effectiveLevel});
+ const teacherOptions=useTeacherLiveEntryOptions({live,sessionActive,course:!!course,endingCourse,compact:sp.available});
  return <><header className="app-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn()}} aria-label={t("voice:friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link><div className="app-title"><strong>{profile.name}</strong><small>Koolo Teacher · {s.targetLanguage}</small></div></div><div className="friend-call-header-actions"><span className="status connected" data-setup={live.state==="error"&&live.errorKind==="key"||undefined} data-state={presenceState} role="status" aria-live="polite"><i className="status-dot"/><span>{voiceStatus}</span></span><TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)} canRefresh={canRefresh}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/></div></div></header>
  <main className="session-shell teacher-call-page friend-live-page" data-course-ended={endingCourse||undefined}>
 
  <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className="live-stage teacher-live-stage friend-phone-stage" data-state={live.state} aria-label={t("live.status.idle")}>
    <FriendCallMenu inCall open={callOptions} onClose={()=>setCallOptions(false)} title={t("voice:callCaptions.more")} closeLabel={t("voice:callCaptions.closeMenu")}>
   <div className="friend-call-settings">
-   {!endingCourse&&sp.picker(sessionActive,live)}
    {!fortuneKind&&<TeacherConversationSettings live={live} roleplay={isRoleplay} level={effectiveLevel} hints={replyHints} display={display}/>}
-   {missionNotes}{teacherOptions}{quickActions}
-   {!isGuidedCourse&&<InlineTeacherBoardMenu board={showVisual?inlineBoard:{...inlineBoard,enabled:false}} zh={zh} send={live.sendText} canSend={live.state==="listening"} onRequested={()=>setCallOptions(false)}/>}
+   {missionNotes}{teacherOptions}{!sp.available&&quickActions}
+   {!isGuidedCourse&&(!sp.available||p.get("qa")==="1")&&<InlineTeacherBoardMenu board={showVisual?inlineBoard:{...inlineBoard,enabled:false}} zh={zh} send={live.sendText} canSend={live.state==="listening"} onRequested={()=>setCallOptions(false)} qa={p.get("qa")==="1"} showLessons={!sp.available}/>}
    {!guest&&<TeacherLiveTools includePace={!!fortuneKind} live={live} store={s} profile={profile} sessionActive={sessionActive} onPickTeacher={()=>setPicker(true)}/>}
   </div>
   <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>

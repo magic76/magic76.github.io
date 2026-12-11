@@ -158,9 +158,7 @@ const feedbackKinds=new Set(["all","bug","idea","other"]);
 const feedbackFilters=new Set(["all","new","working","done"]);
 async function ensureFeedbackTables(db:FeedbackDb){
  // Matches the public POST bootstrap: the inbox can be opened before anyone submits.
- await db.prepare("CREATE TABLE IF NOT EXISTS crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
- // Separate review table means existing feedback rows work without an ALTER TABLE migration.
- await db.prepare("CREATE TABLE IF NOT EXISTS crew_feedback_review (feedback_id INTEGER PRIMARY KEY, status TEXT NOT NULL CHECK(status IN ('new','working','done')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','working','done')), reviewed_at TEXT)").run();
 }
 async function listFeedback(request:Request,env:Context["env"]):Promise<Response>{
  const db=env.CREW_FEEDBACK_DB;
@@ -173,8 +171,8 @@ async function listFeedback(request:Request,env:Context["env"]):Promise<Response
  const before=beforeRaw?Number(beforeRaw):Number.MAX_SAFE_INTEGER;
  try{
   await ensureFeedbackTables(db);
-  const summary=await db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN COALESCE(r.status,'new')='new' THEN 1 ELSE 0 END) AS newCount, SUM(CASE WHEN r.status='working' THEN 1 ELSE 0 END) AS workingCount, SUM(CASE WHEN r.status='done' THEN 1 ELSE 0 END) AS doneCount FROM crew_feedback f LEFT JOIN crew_feedback_review r ON r.feedback_id=f.id").first<{total:number;newCount:number;workingCount:number;doneCount:number}>();
-  const result=await db.prepare("SELECT f.id,f.kind,f.message,f.contact,f.page,f.created_at,COALESCE(r.status,'new') AS status,r.updated_at AS reviewed_at FROM crew_feedback f LEFT JOIN crew_feedback_review r ON r.feedback_id=f.id WHERE (?='all' OR f.kind=?) AND (?='all' OR COALESCE(r.status,'new')=?) AND f.id < ? ORDER BY f.id DESC LIMIT 31")
+  const summary=await db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='new' THEN 1 ELSE 0 END) AS newCount, SUM(CASE WHEN status='working' THEN 1 ELSE 0 END) AS workingCount, SUM(CASE WHEN status='done' THEN 1 ELSE 0 END) AS doneCount FROM crew_feedback").first<{total:number;newCount:number;workingCount:number;doneCount:number}>();
+  const result=await db.prepare("SELECT id,kind,message,contact,page,created_at,status,reviewed_at FROM crew_feedback WHERE (?='all' OR kind=?) AND (?='all' OR status=?) AND id < ? ORDER BY id DESC LIMIT 31")
    .bind(kind,kind,status,status,before).all<FeedbackRow>();
   if(!result.success||!Array.isArray(result.results))throw Error("DB query failed");
   const items=result.results.slice(0,30);
@@ -205,11 +203,11 @@ async function updateFeedback(request:Request,env:Context["env"]):Promise<Respon
   return respond({error:"Invalid update"},400);
  try{
   await ensureFeedbackTables(db);
-  const present=await db.prepare("SELECT id FROM crew_feedback WHERE id=?").bind(Number(input.id)).first<{id:number}>();
-  if(!present)return respond({error:"Feedback not found"},404);
-  const updated=await db.prepare("INSERT INTO crew_feedback_review (feedback_id,status,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(feedback_id) DO UPDATE SET status=excluded.status,updated_at=CURRENT_TIMESTAMP")
-   .bind(Number(input.id),String(input.status)).run();
+  const updated=await db.prepare("UPDATE crew_feedback SET status=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?")
+   .bind(String(input.status),Number(input.id)).run();
   if(!updated.success)return respond({error:"Feedback update failed"},502);
+  if(updated.meta?.changes===0)return respond({error:"Feedback not found"},404);
+  if(updated.meta?.changes!==1)return respond({error:"Feedback update failed"},502);
   return respond({ok:true,id:Number(input.id),status:String(input.status)});
  }catch{return respond({error:"Feedback update failed"},502)}
 }

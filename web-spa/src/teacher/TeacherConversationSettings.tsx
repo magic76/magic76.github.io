@@ -41,15 +41,8 @@ export function useTeacherSpeechMode(available:boolean){
  const change=(live:ReturnType<typeof useLiveSession>,next:boolean)=>{if(!available||next===selected||!live.setAutomaticSpeaking(!next))return false;setSelected(next);return true};
  const transport={manualSpeaking:available,automaticSpeaking:available?!manual:undefined};
  const switcher=(live:ReturnType<typeof useLiveSession>)=>available&&live.micEnabled&&(live.state==="listening"||live.state==="speaking")?(next:boolean)=>change(live,next):undefined;
- const picker=(locked:boolean,live:ReturnType<typeof useLiveSession>)=>available?<div className="friend-language-switch teacher-speech-mode" role="group" aria-label={t("controls.speechMode")}>
-  <span className="friend-language-switch-title">{t("controls.speechMode")}</span>
-  <div className="friend-language-options teacher-speech-mode-options">
-   {([false,true] as const).map(value=><button type="button" key={String(value)} className={selected===value?"selected":""} aria-pressed={selected===value} disabled={locked&&!switcher(live)} onClick={()=>{if(locked)change(live,value);else setSelected(value)}}>{t(value?"controls.speechManual":"controls.speechAutomatic")}</button>)}
-  </div>
-  {locked&&!switcher(live)&&<small className="teacher-speech-mode-hint">{t("lesson:live.tools.switchLater")}</small>}
- </div>:null;
  const status=(live:ReturnType<typeof useLiveSession>)=>manual&&live.micEnabled&&(live.state==="listening"||live.state==="speaking")&&!live.openingProtected
   ?t(live.readingPhase==="reading"?"controls.manualFinish":live.readingPhase==="reviewing"||live.state==="speaking"?"controls.manualWaiting":"controls.manualStart"):"";
  const blocked=(live:ReturnType<typeof useLiveSession>)=>available&&(live.openingProtected||live.readingPhase!=="ready"||live.state==="speaking");
- return {available,manual,picker,status,blocked,transport,switcher};
+ return {available,manual,status,blocked,transport,switcher};
 }
