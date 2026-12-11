@@ -32,12 +32,12 @@ test("Mobile live controls keep only conversation actions visible until options 
  assert.match(css,/\.teacher-live-avatar\{width:92px;height:92px\}/);
 });
 
-test("teacher speech mode defaults to manual and stays inside the settings dialog, not the call layout",()=>{
+test("teacher speech mode defaults to manual and settings reuse the live switch when connected",()=>{
  const settings=read("web-spa/src/teacher/TeacherConversationSettings.tsx");
  const style=read("web-spa/src/teacher/teacherCall.css");
  const sharedStyle=read("web-spa/src/friends/friendCall.css");
  const menu=page.indexOf('<FriendCallMenu inCall');
- const picker=page.indexOf('sp.picker(sessionActive)');
+ const picker=page.indexOf('sp.picker(sessionActive,live)');
  const end=page.indexOf('</FriendCallMenu>',menu);
  assert.ok(menu>=0&&menu<picker&&picker<end);
  assert.ok(picker<page.indexOf('<TeacherConversationSettings live='));
@@ -47,8 +47,8 @@ test("teacher speech mode defaults to manual and stays inside the settings dialo
  assert.match(page,/manualSpeaking=\{sp\.manual\}/);
  assert.match(settings,/available\?<div className="friend-language-switch teacher-speech-mode" role="group"/);
  assert.doesNotMatch(settings,/<select\b/);
- assert.match(settings,/aria-pressed=\{selected===value\} disabled=\{locked\} onClick=\{\(\)=>\{if\(!locked\)setSelected\(value\)\}\}/);
- assert.match(settings,/locked&&<small className="teacher-speech-mode-hint">\{t\("lesson:live.tools.switchLater"\)\}/);
+ assert.match(settings,/aria-pressed=\{selected===value\} disabled=\{locked&&!switcher\(live\)\} onClick=\{\(\)=>\{if\(locked\)change\(live,value\);else setSelected\(value\)\}\}/);
+ assert.match(settings,/locked&&!switcher\(live\)&&<small className="teacher-speech-mode-hint">\{t\("lesson:live.tools.switchLater"\)\}/);
  assert.match(style,/\.friend-call-menu-panel \.teacher-speech-mode-options\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(sharedStyle,/body \.friend-call-menu-panel \.friend-language-options button\{[^}]*min-height:44px/);
  assert.match(sharedStyle,/body \.friend-call-menu-panel \.friend-language-options button\.selected\{[^}]*color:#fff/);

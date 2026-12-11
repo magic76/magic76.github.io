@@ -217,7 +217,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
  <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className="live-stage teacher-live-stage friend-phone-stage" data-state={live.state} aria-label={t("live.status.idle")}>
    <FriendCallMenu inCall open={callOptions} onClose={()=>setCallOptions(false)} title={t("voice:callCaptions.more")} closeLabel={t("voice:callCaptions.closeMenu")}>
   <div className="friend-call-settings">
-   {!endingCourse&&sp.picker(sessionActive)}
+   {!endingCourse&&sp.picker(sessionActive,live)}
    {!fortuneKind&&<TeacherConversationSettings live={live} roleplay={isRoleplay} level={effectiveLevel} hints={replyHints} display={display}/>}
    {missionNotes}{teacherOptions}{quickActions}
    {!isGuidedCourse&&<InlineTeacherBoardMenu board={showVisual?inlineBoard:{...inlineBoard,enabled:false}} zh={zh} send={live.sendText} canSend={live.state==="listening"} onRequested={()=>setCallOptions(false)}/>}
