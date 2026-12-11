@@ -26,7 +26,10 @@ test("keyboard opens in the user gesture, hides without unmounting, and closes o
  assert.match(composer,/catch\{\s*setDraft\(current=>current\|\|text\)/);
  const css=read("live/liveComposer.css");
  assert.match(css,/\.friend-unified-composer\[data-collapsed="true"\][\s\S]*?\[hidden\]\{display:none!important\}/);
- assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ const dock=read("live/callDock.css");
+ assert.match(dock,/\.friend-phone-controls \.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
+ assert.match(dock,/\.friend-phone-buttons\.is-modern \.friend-call-side\{[^}]*min-width:0/);
+ assert.match(dock,/\.friend-phone-buttons\.is-modern \.friend-phone-button\{[^}]*min-width:44px;min-height:44px/);
 });
 
 
