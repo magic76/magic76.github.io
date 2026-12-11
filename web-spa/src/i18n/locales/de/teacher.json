@@ -505,6 +505,8 @@
     "skipped": "Begrüßung übersprungen. Du kannst jetzt vorlesen."
   },
   "hub": {
+    "emperor": "Ich erwachte als Kaiser",
+    "emperorDesc": "Interaktive Geschichte · Englisch sprechen",
     "ai": "Mit KI lernen",
     "speaking": "Einzelgespräch",
     "speakingDesc": "Natürlich sprechen",
