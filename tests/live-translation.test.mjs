@@ -19,7 +19,8 @@ test("Explore lazy-loads a standalone interpreter with Friend timbre only",()=>{
  const page=read("web-spa/src/translation/LiveTranslationPage.tsx"),hook=read("web-spa/src/live/useLiveSession.ts");
  assert.match(app,/path="\/explore\/translate"/);
  assert.match(app,/import\("\.\/translation\/LiveTranslationPage"\)/);
- assert.match(explore,/to="\/explore\/translate"/);
+ assert.doesNotMatch(explore,/to="\/explore\/translate"/);
+  assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/explore\/translate"/);
  assert.match(page,/CREW_FRIENDS\.map/);
  assert.match(page,/interpreterVoiceRoleId:listening\?undefined:friend\.id/);
  assert.match(page,/openingPrompt:""/);
@@ -42,7 +43,7 @@ test("translation uses a black immersive session and never mounts global navigat
  for(const path of ["/fortune","/fortune/reading","/fortune/purchases","/account","/","/explore/translate"])assert.equal(visible(path,false,true),false,path);
  assert.match(page,/useLayoutEffect\(\(\)=>\{document\.body\.classList\.add\("teacher-theme","session-page","translation-session-page"\)/);
  assert.match(page,/classList\.remove\("teacher-theme","session-page","translation-session-page"\)/);
- assert.match(page,/<Link to="\/explore"/);
+ assert.match(page,/<Link to="\/me"/);
  assert.match(page,/<LiveControls live=\{live\}/);
  assert.match(css,/body\.translation-session-page\{background:#000000;padding:0;color-scheme:dark\}/);
  assert.match(css,/\.live-translation-page\{[^}]*background:#000000/);

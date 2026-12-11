@@ -7,7 +7,7 @@
 ```text
 Browser / PWA
   React + TypeScript + Vite; locale-aware routing / SSG hydration
-  ├─ Home / Learn / Explore / Chat / Me
+  ├─ Home / Learn / Chat / Me（Explore 舊落地頁）
   ├─ Live UI → shared Live session → Gemini Live
   │    └─ supported auxiliary session → translations / suggested replies
   ├─ Pages Functions /api/* → server modules → existing D1 / Analytics Engine
@@ -19,7 +19,7 @@ Browser / PWA
 | --- | --- |
 | [package.json](../package.json)、[vite.web.config.ts](../vite.web.config.ts) | 根目錄套件、建置與驗證 |
 | [web-spa/src/main.tsx](../web-spa/src/main.tsx)、[App.tsx](../web-spa/src/App.tsx) | 入口、語系、路由、lazy imports、SSG hydration 與 PWA |
-| [web-spa/src/pages/](../web-spa/src/pages/) | 五大導覽與共用頁面；[crewNavigation.ts](../web-spa/src/pages/crewNavigation.ts) 定義分流 |
+| [web-spa/src/pages/](../web-spa/src/pages/) | 四大導覽與共用頁面；[crewNavigation.ts](../web-spa/src/pages/crewNavigation.ts) 定義分流 |
 | [web-spa/src/live/](../web-spa/src/live/) | 共用語音流程、音色、字幕、建議回覆、訪客開始與錯誤處理 |
 | [web-spa/src/teacher/](../web-spa/src/teacher/)、[friends/](../web-spa/src/friends/) | 教師／朋友角色與各自的對話策略 |
 | [web-spa/src/games/](../web-spa/src/games/)、[story/](../web-spa/src/story/)、[fortune/](../web-spa/src/fortune/) | 各產品領域的 UI 與行為 |

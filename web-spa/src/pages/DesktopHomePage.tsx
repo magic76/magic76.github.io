@@ -10,7 +10,6 @@ import {useHomeFriendTopic} from "./useHomeFriendTopic";
 import {HomeShortsPreview} from "../teacher/HomeShortsPreview";
 import {CREW_FRIENDS} from "../friends/friendProfiles";
 import {readLatestFriendActivity,type FriendActivity} from "../live/sessionTranscript";
-import {DailyTopicCards} from "./DailyTopicCards";
 import type {ShortFeed} from "../teacher/shortsFeed";
 import {GuideHub} from "../guides/GuideHub";
 import {HomeGeminiVerify} from "./HomeGeminiVerify";
@@ -96,7 +95,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
    </div>
   </section>}
   <section className="kdh-shortcuts-section" aria-label={t("showcase29.desktop.quick")}>
-   <div className="kdh-section-title"><h2>{t("showcase29.desktop.heading")}</h2><Link to="/explore">{t("showcase29.desktop.all")} <Arrow/></Link></div>
+   <div className="kdh-section-title"><h2>{t("showcase29.desktop.heading")}</h2></div>
    <div className="kdh-shortcuts">{SHORTCUTS.map(item=><Link className={"kdh-shortcut kdh-shortcut-"+item.id} key={item.id} to={item.to} onClick={()=>track(item.event)}>
     <span className="kdh-shortcut-icon"><Icon name={item.icon}/></span>
     <strong>{t("showcase29.apps."+item.id)}</strong>
@@ -105,7 +104,6 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
   <section className="kdh-moments">
    <HomeShortsPreview maxPosts={10} sharedFeed={shortsFeed} sharedStatus={shortsStatus} compact/>
   </section>
-  <section className="kdh-daily"><DailyTopicCards variant="desktop"/></section>
   <section className="kdh-more"><GuideHub/></section>
  </div>;
 }

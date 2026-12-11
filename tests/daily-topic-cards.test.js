@@ -104,8 +104,11 @@ test("SSG placeholder, local midnight + visibility refresh; personalized Zoe CTA
  assert.match(read(root+"storedChart.ts"),/crew_fortune_profile_v2/);
  const mobile=read(root+"MobileHomePage.tsx"),desktop=read(root+"HomePage.tsx");
  assert.doesNotMatch(mobile,/cmh-allowance-slot/);
- assert.ok(mobile.indexOf('<DailyTopicCards variant="mobile"/>')<mobile.indexOf('<section className="cmh-apps"'));
- assert.match(desktop,/className="crew-home-world-inner">\s*<DailyTopicCards variant="desktop"\/>/);
+ assert.doesNotMatch(mobile,/<DailyTopicCards\b/);
+ assert.match(mobile,/className="cmh-apps"/);
+ assert.doesNotMatch(desktop,/<DailyTopicCards\b/);
+ assert.doesNotMatch(read(root+"DesktopHomePage.tsx"),/<DailyTopicCards\b/);
+ assert.match(read(root+"homeShortcuts.ts"),/id:"fortune"[^}]*to:"\/fortune"/);
 });
 
 test("quote starter is allowlisted, same-language, opt-in and Shorts retains priority",()=>{

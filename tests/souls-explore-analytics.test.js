@@ -15,18 +15,13 @@ const panel=read("web-spa/src/analytics/SoulsUsagePanel.tsx");
 const dashboard=read("web-spa/src/analytics/UsageDashboardPage.tsx");
 const definitions=read("web-spa/src/analytics/usageDashboardDefinitions.ts");
 
-test("Souls is a visible Explore tile, with a working existing route and entry click",()=>{
- assert.match(hub,/data-kind="souls" to="\/souls"/);
- assert.match(hub,/trackUsageEvent\("explore_entry_click","souls"\)/);
- assert.match(hub,/<ExploreArtwork kind="souls"\/>/);
- assert.ok(hub.includes('t("sectionExplore.souls.title")'));
- assert.equal(JSON.parse(read("web-spa/src/i18n/locales/zh-TW/home.json")).sectionExplore.souls.title,"讓照片開口說話");
- assert.ok(artwork.includes('src={"/assets/explore/"+kind+".webp"}'));
- assert.doesNotMatch(artwork,/crew-explore-souls-art/);
- assert.match(css,/\.crew-explore-tile\[data-kind="souls"\]/);
- assert.match(nav,/,"souls"\]\.includes\(root\)/);
- assert.ok(hub.indexOf('data-kind="creature"')<hub.indexOf('data-kind="souls"'));
- assert.ok(hub.indexOf('data-kind="souls"')<hub.indexOf('data-kind={kind}'),"Souls tile remains before the regular category artwork tiles");
+test("Souls is retired from public navigation and its old route returns home",()=>{
+ const app=read("web-spa/src/App.tsx");
+ assert.doesNotMatch(hub,/data-kind="souls"|to="\/souls"/);
+ assert.doesNotMatch(read("web-spa/src/components/CrewFeatureMenuPanel.tsx"),/to:"\/souls"/);
+ assert.doesNotMatch(read("web-spa/src/pages/HomeDiscoveryLine.tsx"),/to:"\/souls"/);
+ assert.match(app,/<Route path="\/souls" element=\{<Navigate to="\/" replace\/>\}\/?>/);
+ assert.doesNotMatch(app,/import\("\.\/souls\/SoulsPage"\)/);
 });
 
 test("Souls lifecycle events are emitted only for meaningful browser actions",()=>{

@@ -17,10 +17,11 @@ const css=read("web-spa/src/souls/souls.css");
 const app=read("web-spa/src/App.tsx");
 const nav=read("web-spa/src/pages/crewNavigation.ts");
 
-test("Crew Souls is a first-class Explore destination",()=>{
+test("Crew Souls public route is retired while historical implementation remains covered",()=>{
  assert.match(app,/path="\/souls"/);
- assert.match(app,/withNamespace\("voice",import\("\.\/souls\/SoulsPage"\)\)/);
- assert.match(explore,/to="\/souls"/);
+ assert.doesNotMatch(app,/import\("\.\/souls\/SoulsPage"\)/);
+ assert.match(app,/<Route path="\/souls" element=\{<Navigate to="\/" replace\/>\}/);
+ assert.doesNotMatch(explore,/to="\/souls"/);
  assert.match(nav,/,"souls"\]/);
 });
 test("photo-first camera/gallery inputs create exactly one new image, no live camera",()=>{

@@ -90,7 +90,7 @@ test("the phone hero is five real one-tap slides with the teacher in the first s
  assert.doesNotMatch(css,/\.cmh-featured\{/);
 });
 
-test("every ordinary mobile route uses one shared five-tab dock and desktop retains five",()=>{
+test("every ordinary mobile route uses one shared four-tab dock and desktop retains four",()=>{
  const nav=read("web-spa/src/components/AppChrome.tsx");
  const css=read("web-spa/src/components/mobileNavigation.css");
  const app=read("web-spa/src/App.tsx");
@@ -103,13 +103,13 @@ test("every ordinary mobile route uses one shared five-tab dock and desktop reta
  assert.match(nav,/data-active=\{active\}/);
  assert.match(nav,/NAV_SECTIONS\.map/);
  for(const section of ["home","chat","explore","learn","me"])assert.ok(nav.includes('id:"'+section+'"'));
- for(const path of ["/","/chat","/explore","/learn","/me"])assert.ok(nav.includes('to:"'+path+'"'));
+ for(const path of ["/","/chat","/learn","/me"])assert.ok(nav.includes('to:"'+path+'"'));
  assert.doesNotMatch(nav,/to:"\/friend\/live\?id=zoe&from=nav/);
  assert.match(nav,/crew-mobile-dock-item/);
  assert.match(nav,/aria-current=\{active===item.id\?"page":undefined\}/);
  assert.match(css,/\.global-nav\{display:none!important\}/);
  assert.match(css,/\.crew-mobile-dock-inner\{/);
- assert.match(css,/repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(css,/repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(css,/\.crew-mobile-dock-item\.active/);
  assert.match(css,/\.app-header \.crew-feature-menu-trigger\{display:none!important\}/);
  assert.match(css,/\.crew-mobile-dock--immersive\{display:none!important\}/);

@@ -727,9 +727,9 @@ async function run(){
           await heading.waitFor({state:"visible",timeout:15000});
           assert.equal((await heading.textContent())?.trim(),homeStrings.sectionExplore.title,locale+" Explore localized heading");
           const tiles=page.locator(".crew-explore-grid .crew-explore-tile");
-          assert.equal(await tiles.count(),9,locale+" Explore offers visible destinations");
+          assert.equal(await tiles.count(),1,locale+" legacy Explore retains only Fortune");
           assert.equal(await page.locator('.crew-explore-grid a[href="/circle"]').count(),0,locale+" Circle is hidden from Explore");
-          for(const [position,kind] of ["fortune","games","research"].entries()){
+          for(const [position,kind] of ["fortune"].entries()){
             assert.equal((await tiles.nth(position).locator("strong").textContent())?.trim(),homeStrings.sectionExplore[kind].title,locale+" Explore translated "+kind);
           }
         }
@@ -971,40 +971,36 @@ async function run(){
   await home.setViewportSize({width:1280,height:800});
   // Global navigation now groups user intent instead of showing product names.
   const globalTabs=home.locator(".global-nav a.navitem");
-  assert.equal(await globalTabs.count(),5,"Crew primary navigation must have five tabs");
-  for(const target of ["/","/chat","/explore","/learn","/me"])
+  assert.equal(await globalTabs.count(),4,"Crew primary navigation must have four tabs");
+  for(const target of ["/","/chat","/learn","/me"])
    assert.equal(await home.locator('.global-nav a[href="'+target+'"]').count(),1,"Missing "+target);
   await home.locator('.global-nav a[href="/learn"]').click();
   await home.waitForURL(url=>url.pathname.replace(/\/$/,"")==="/learn");
   await home.locator("header.app-header").waitFor({state:"visible"});
   await home.locator(".crew-section-heading h1").waitFor({state:"visible",timeout:15000});
   assert.ok(await home.locator(".crew-section-heading h1").textContent(),"Navigation did not render Learn");
-  await home.locator('.global-nav a[href="/explore"]').click();
-  await home.waitForURL(url=>url.pathname.replace(/\/$/,"")==="/explore");
-  await home.locator('a[href="/fortune"]').first().waitFor({state:"visible",timeout:15000});
-  assert.ok(await home.locator('a[href="/fortune"]').count(),"Fortune must remain accessible in Explore");
-  // Only active Explore destinations are visible.
-  const exploreCards=home.locator(".crew-explore-grid .crew-explore-tile");
-  await exploreCards.first().waitFor({state:"visible",timeout:15000});
-  assert.equal(await exploreCards.count(),4,"Explore must expose four visible destinations");
-  assert.equal(await home.locator('.crew-explore-grid a[href="/circle"]').count(),0,"Circle must stay hidden in Explore");
-  assert.equal(await home.locator('.crew-explore-grid a[href="/discover"]').count(),0,"Discover must stay retired");
-  for(const destination of ["/fortune","/games","/research","/souls"])
-   assert.equal(await home.locator('.crew-explore-grid a[href="'+destination+'"]').count(),1,"Explore missing "+destination);
-  assert.equal(await home.locator(".crew-section-explore .crew-section-hero").count(),0,"Explore should not promote one giant hero");
-  assert.equal(await home.locator(".crew-section-explore .crew-section-discover").count(),0,"No second 'more destinations' list");
-  for(const viewport of [{width:390,height:844,cols:2},{width:1280,height:800,cols:3}]){
-   await home.setViewportSize({width:viewport.width,height:viewport.height});
-   const rects=await exploreCards.evaluateAll(cards=>cards.map(card=>({
-    x:Math.round(card.getBoundingClientRect().x),
-    y:Math.round(card.getBoundingClientRect().y),
-    width:Math.round(card.getBoundingClientRect().width)
-   })));
-   assert.ok(rects[0].width>rects[1].width,"Featured Explore destination spans more columns");
-   assert.ok(viewport.cols===2?rects[1].y>rects[0].y:Math.abs(rects[1].y-rects[0].y)<=2,"Explore follows responsive featured-grid layout");
-   assert.ok(rects.every(r=>r.width>=140),"Explore cards must be tappable");
-   assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Explore must not overflow");
-   }
+  assert.equal(await home.locator('.global-nav a[href="/explore"]').count(),0,"Explore is no longer a primary tab");
+  await home.locator('.global-nav a[href="/"]').click();
+  await home.locator('.kdh-shortcut-fortune[href="/fortune"]').waitFor({state:"visible",timeout:15000});
+  assert.equal(await home.locator(".daily-quote").count(),0,"Home no longer mounts daily fortune");
+  await home.locator('.global-nav a[href="/me"]').click();
+  await home.waitForURL(url=>url.pathname.replace(/\/$/,"")==="/me");
+  await home.locator('a[href="/explore/translate"]').waitFor({state:"visible",timeout:15000});
+  await home.goto(origin+"/explore/",{waitUntil:"domcontentloaded"});
+  await home.locator('.crew-explore-grid a[href="/fortune"]').waitFor({state:"visible",timeout:15000});
+  assert.equal(await home.locator(".crew-explore-grid .crew-explore-tile").count(),1);
+  for(const destination of ["/circle","/discover","/souls","/explore/translate"])
+   assert.equal(await home.locator('.crew-explore-grid a[href="'+destination+'"]').count(),0,"Legacy Explore must not expose "+destination);
+  for(const viewport of [{width:390,height:844},{width:1280,height:800}]){
+   await home.setViewportSize(viewport);
+   assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Legacy Explore must not overflow");
+  }
+  await home.goto(origin+"/souls/",{waitUntil:"domcontentloaded"});
+  await home.waitForURL(url=>url.pathname==="/",{timeout:15000});
+  await home.setViewportSize({width:390,height:844});
+  assert.equal(await home.locator(".crew-mobile-dock a").count(),4);
+  await home.locator('.cmh-app[href="/fortune"]').waitFor({state:"visible",timeout:15000});
+  assert.equal(await home.locator(".daily-quote").count(),0,"Mobile Home no longer mounts daily fortune");
 
   await home.close();
   process.stdout.write("PASS React client navigation\n");

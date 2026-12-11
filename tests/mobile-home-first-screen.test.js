@@ -4,16 +4,17 @@ const {readFileSync}=require("node:fs");
 const {resolve}=require("node:path");
 const read=path=>readFileSync(resolve(__dirname,"..",path),"utf8");
 
-test("mobile first screen prioritizes daily fortune and six shortcuts",()=>{
+test("mobile first screen prioritizes carousel and six shortcuts without daily fortune",()=>{
  const page=read("web-spa/src/pages/MobileHomePage.tsx");
  const carousel=page.indexOf('className="cmh-carousel"');
  const apps=page.indexOf('<section className="cmh-apps"');
- const fortune=page.indexOf('<DailyTopicCards variant="mobile"/>');
+ assert.doesNotMatch(page,/<DailyTopicCards\b/);
  const shorts=page.indexOf('<div className="cmh-shorts">');
- assert.ok(carousel>=0&&carousel<fortune&&fortune<apps&&apps<shorts,
-  "Zoe carousel → daily fortune → 6 apps → Moments");
+ assert.ok(carousel>=0&&carousel<apps&&apps<shorts,
+  "Zoe carousel → 6 apps → Moments");
  const items=read("web-spa/src/pages/homeShortcuts.ts");
  assert.match(page,/HOME_SHORTCUTS as APPS/);
+ assert.match(items,/id:"fortune"[^}]*to:"\/fortune"/);
  assert.equal((items.match(/\{id:"/g)||[]).length,6);
  assert.match(page,/className="cmh-app-grid">\{APPS.map/);
 });

@@ -1,5 +1,5 @@
 /** Primary-tab warmup and local-only User Timing diagnostics. No new network APIs. */
-const primaryRoutes=new Set(["/","/chat","/learn","/explore","/me"]);
+const primaryRoutes=new Set(["/","/chat","/learn","/me"]);
 const normalize=(path:string)=>path.replace(/\/+$/,"")||"/";
 export function isPrimaryRoute(path:string){return primaryRoutes.has(normalize(path))}
 type ConnectionHint={saveData?:boolean;effectiveType?:string;downlink?:number};
@@ -96,7 +96,7 @@ export function observePrimaryNavigation(){
   if(target.origin!==current.origin)return;
   const path=(url:URL)=>normalize(url.hash.startsWith("#/")?url.hash.slice(1).split("?")[0]:url.pathname);
   if(path(target)===path(current))return;
-  // Only the five fixed navigation links match the selector; locale prefixes
+  // Only the four fixed navigation links match the selector; locale prefixes
   // and legacy HashRouter paths are reduced to the final tab segment.
   const tab="/"+path(target).split("/").pop();
   beginPrimaryNavigation(current.href,isPrimaryRoute(tab)?tab:"/");

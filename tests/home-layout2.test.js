@@ -55,9 +55,9 @@ test("Desktop modes and deep links stay intact; mobile slide actions use origina
 test("Mobile home omits quota, preserves carousel/fortune/apps order and friend chooser beside the primary chat action",()=>{
  const a=mobile.indexOf('className="cmh-zoe-primary"');
  const dots=mobile.indexOf('className="cmh-carousel-dots"');
- const fortune=mobile.indexOf('<DailyTopicCards variant="mobile"/>');
+ assert.doesNotMatch(mobile,/<DailyTopicCards\b/);
  const apps=mobile.indexOf('<section className="cmh-apps"');
- assert.ok(a>=0&&dots>a&&fortune>dots&&apps>fortune);
+ assert.ok(a>=0&&dots>a&&apps>dots);
  assert.doesNotMatch(mobile,/cmh-allowance-slot|cmh-free-allowance|world\.freeAllowance\./);
  assert.match(desktop,/!hasKey&&<div className="crew-portal-status-slot">/);
  assert.match(desktop,/trial.seconds\/60/);
@@ -90,9 +90,9 @@ test("Last friend resumes in the Zoe mobile slide and desktop without removing t
  assert.match(home,/className="crew-home-continue"/);
 });
 
-test("Daily thought replaces topics, six focused cards, Shorts and SEO remain",()=>{
- assert.match(mobile,/<DailyTopicCards variant="mobile"\/>/);
- assert.match(home,/<DailyTopicCards variant="desktop"\/>/);
+test("Daily thought removed from home, six focused cards, Shorts and SEO remain",()=>{
+ assert.doesNotMatch(mobile,/<DailyTopicCards\b/);
+ assert.doesNotMatch(home,/<DailyTopicCards\b/);
  const shortcuts=read("web-spa/src/pages/homeShortcuts.ts");
  assert.deepEqual([...shortcuts.matchAll(/\{id:"([^"]+)"/g)].map(m=>m[1]),["friends","teacher","games","fortune","shorts","scenarios"]);
  assert.match(shortcuts,/\{id:"games",[^}]*to:"\/games"/);

@@ -6,6 +6,7 @@ import "./crewSections.css";
 // Shared shell: no destination-specific components or lesson catalog imports.
 export function SectionFrame({section,children}:{section:"chat"|"learn"|"explore"|"me";children:ReactNode}){
  useEffect(()=>{
+  if(section==="explore")return; // Legacy SEO landing is not a primary tab.
   observePrimaryNavigation();
   finishPrimaryNavigation("/"+section);
   if(import.meta.env.MODE==="tv-compat")return;

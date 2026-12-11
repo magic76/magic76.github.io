@@ -65,11 +65,11 @@ test("global navigation exposes all five intent tabs and keeps Settings reachabl
  const hub=read("pages/MeSectionPage.tsx");
  assert.ok(app.includes('path="/settings"'));
  for(const id of ["home","chat","explore","learn","me"])assert.ok(chrome.includes('id:"'+id+'"'),"missing tab "+id);
- for(const route of ['to:"/"','to:"/chat"','to:"/explore"','to:"/learn"','to:"/me"'])assert.ok(chrome.includes(route),"missing "+route);
+ for(const route of ['to:"/"','to:"/chat"','to:"/learn"','to:"/me"'])assert.ok(chrome.includes(route),"missing "+route);
  assert.ok(chrome.includes("active===item.id"));
  assert.ok(hub.includes('to:"/settings"'),"Settings must remain reachable from My Crew");
- assert.ok(styles.includes("grid-template-columns:repeat(5,minmax(0,1fr))"));
- assert.ok(motion.includes("width:20%"),"sliding indicator should match five tabs");
+ assert.ok(styles.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
+ assert.ok(motion.includes("width:25%"),"sliding indicator should match four tabs");
 });
 
 test("Gemini Key is managed once globally, not separately per product",()=>{
