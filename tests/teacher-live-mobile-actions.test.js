@@ -107,7 +107,7 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  assert.match(style,/\.friend-phone-buttons\.is-modern \.friend-phone-button small\{display:none/);
  assert.match(style,/\.friend-call-mode button\{[^}]*min-width:44px;min-height:44px/);
  assert.match(style,/\.friend-call-mode button\[aria-pressed="true"\]\{background:[^}]+color:#fff/);
- assert.match(style,/\.friend-phone-buttons\.is-modern::before\{[^}]*pointer-events:none[^}]*radial-gradient\(circle at 50% 8px,transparent 49px/);
+ assert.match(style,/\.friend-phone-buttons\.is-modern::before\{[^}]*pointer-events:none[^}]*radial-gradient\(circle at 50% 8px,transparent 40px/);
 });
 
 test("mode selection vibrates only after the same session accepts a different mode",()=>{
