@@ -37,7 +37,7 @@ export type LiveSessionOptions={
  onOpeningProgress?:(phase:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>void;
  onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
- manualReading?:boolean;manualSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;
+ manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
  tools?:Array<{functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>}>;
   onGrounding?:(metadata:unknown)=>void;
@@ -70,6 +70,7 @@ export interface LiveSession{
  stop(options?:LiveStopOptions):Promise<void>;
  setVolume(value:number):number;
  switchInterpreter(config:{system:string;voice:string|Promise<string>;translationTargetLanguage?:string}):Promise<boolean>;
+ setAutomaticSpeaking(automatic:boolean):boolean;
  beginReading():boolean;
  finishReading():boolean;
  toggleMic():boolean;

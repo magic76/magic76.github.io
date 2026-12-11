@@ -189,3 +189,25 @@
   min-width:0;width:100%;max-width:80px;box-sizing:border-box
  }
 }
+
+/* Ordinary teacher speech mode switch: a reserved horizontal slot prevents
+   transcript reflow; only the alternate circle and rail expand on drag. */
+.teacher-speech-slider{position:relative;isolation:isolate;box-sizing:border-box;width:144px;max-width:100%;min-width:112px;min-height:82px;touch-action:pan-y;display:flex;align-items:center;justify-content:center}
+.teacher-speech-slider::before{content:"";position:absolute;inset:4px 0 auto;height:64px;border-radius:40px;background:#252831;transform:scaleX(.72);opacity:0;transition:transform .2s,opacity .2s;pointer-events:none}
+.teacher-speech-slider[data-dragging="true"]::before{opacity:1;transform:scaleX(1)}
+.teacher-speech-main{position:absolute;z-index:2;top:0;left:50%;width:50%;display:flex;justify-content:center;transition:left .2s;touch-action:none}
+.teacher-speech-slider[data-manual="false"] .teacher-speech-main{left:0}
+.teacher-speech-slider[data-dragging="true"] .teacher-speech-main{transition:none}
+.teacher-speech-main>.friend-phone-button{min-width:0;width:100%;min-height:76px;touch-action:none;cursor:grab;box-sizing:border-box}
+.teacher-speech-slider[data-dragging="true"] .teacher-speech-main>.friend-phone-button{cursor:grabbing}
+.teacher-speech-other{appearance:none;position:absolute;z-index:1;top:10px;left:25%;transform:translateX(-50%);width:44px;height:44px;padding:7px;border:0;border-radius:50%;background:transparent;color:#bfc3d2;display:grid;place-items:center;cursor:pointer}
+.teacher-speech-slider[data-manual="false"] .teacher-speech-other{left:75%}
+.teacher-speech-other svg{display:block;width:30px;height:30px;box-sizing:border-box;padding:7px;border:1px solid #41444f;border-radius:50%;background:#252831;transition:width .2s,height .2s,padding .2s}
+.teacher-speech-slider[data-dragging="true"] .teacher-speech-other svg{width:58px;height:58px;padding:15px}
+.teacher-speech-slider[data-dragging="true"] .teacher-speech-other{top:3px;width:58px;height:58px;padding:0}
+.teacher-speech-other:focus-visible{outline:2px solid #b8adff;outline-offset:2px}
+@media(max-width:640px){
+ body.teacher-theme.session-page .teacher-call-page .friend-phone-stage .friend-phone-buttons:has(>.teacher-speech-slider){grid-template-columns:minmax(44px,1fr) minmax(112px,144px) minmax(44px,1fr);align-items:center;gap:4px}
+ body.teacher-theme.session-page .teacher-call-page .friend-phone-stage .friend-phone-buttons:has(>.teacher-speech-slider[data-manual="false"]){grid-template-columns:minmax(44px,1fr) minmax(112px,144px) minmax(44px,1fr) minmax(44px,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.teacher-speech-slider::before,.teacher-speech-main,.teacher-speech-other svg{transition:none}}

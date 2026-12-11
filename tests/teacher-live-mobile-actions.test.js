@@ -69,8 +69,28 @@ test("manual teacher call uses one speech button for start, finish and interrupt
  const dock=read("web-spa/src/friends/FriendCallControls.tsx");
  assert.match(dock,/const interruptible=!recording&&\(waiting\|\|live\.openingProtected\)/);
  assert.match(dock,/recording\?"controls\.manualFinish":interruptible\?"controls\.interruptTeacher":"controls\.manualStart"/);
- assert.match(dock,/if\(recording\)live\.finishReading\(\);else if\(interruptible\)\{if\(live\.interrupt\(\)\)window\.dispatchEvent\(new Event\("crew-friend-call-interrupt"\)\)\}else live\.beginReading\(\)/);
- assert.match(dock,/disabled=\{!ready\|\|!live\.micEnabled\|\|\(!recording&&\(live\.muted\|\|\(interruptible&&disableInterrupt\)\)\)\}/);
+ assert.match(dock,/if\(live\.muted\)live\.toggleMute\(\);else if\(recording\)live\.finishReading\(\);else if\(interruptible\)\{if\(live\.interrupt\(\)\)window\.dispatchEvent\(new Event\("crew-friend-call-interrupt"\)\)\}else live\.beginReading\(\)/);
+ assert.match(dock,/disabled=\{!ready\|\|!live\.micEnabled\|\|\(!recording&&!live\.muted&&interruptible&&disableInterrupt\)\}/);
  assert.match(dock,/\{!manualSpeaking&&<button/);
  assert.equal(voiceZh.controls.interruptTeacher,"打斷老師");
+});
+
+test("ordinary teacher speech slider is wired to the live engine and does not replace tap actions",()=>{
+ const slider=read("web-spa/src/friends/SpeechModeSlider.tsx");
+ const dock=read("web-spa/src/friends/FriendCallControls.tsx");
+ const hook=read("web-spa/src/live/useLiveSession.ts");
+ const settings=read("web-spa/src/teacher/TeacherConversationSettings.tsx");
+ const style=read("web-spa/src/live/liveComposer.css");
+ assert.match(page,/manualSpeaking:sp.available,automaticSpeaking:sp.available\?!sp.manual:undefined/);
+ assert.match(page,/speechMode=\{sp.available&&voiceConnected\?next=>sp.change\(live,next\):undefined\}/);
+ assert.match(settings,/live.setAutomaticSpeaking\(!next\)\)setSelected\(next\)/);
+ assert.match(hook,/sessionRef.current\?\.setAutomaticSpeaking\(automatic\)/);
+ assert.match(dock,/<SpeechModeSlider manual=\{manualSpeaking\} onChange=\{speechMode\}>\{primary\}/);
+ assert.match(slider,/setPointerCapture\(event.pointerId\)/);
+ assert.match(slider,/delta<=-30\)onChange\(false\)/);
+ assert.match(slider,/delta>=30\)onChange\(true\)/);
+ assert.match(slider,/event.preventDefault\(\);event.stopPropagation\(\)/);
+ assert.match(slider,/onPointerCancel/);
+ assert.match(style,/\.teacher-speech-other svg\{[^}]*width:30px;height:30px/);
+ assert.match(style,/\[data-dragging="true"\] \.teacher-speech-other svg\{width:58px;height:58px/);
 });

@@ -2282,3 +2282,34 @@ test("desktop stalled PCM fails closed even with a live socket and running Audio
   assert.equal(terminals[0].state,"error");
   assert.match(terminals[0].status,/麥克風收音中斷/);
 });
+
+
+test("ordinary teacher switches automatic local VAD and manual turns on the same guest socket",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),phases=[];
+ const session=new CrewLive.Session({models:["m1"],guestAccessToken:"test-grant",manualSpeaking:true,automaticSpeaking:false,turnWatchdog:true,deps,onReadingPhase:p=>phases.push(p)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const voiced=new Float32Array(960).fill(.05),quiet=new Float32Array(960);
+  const feed=(n,samples,rms)=>{for(let i=0;i<n;i++)session._handleMicFrame(samples,48000,rms)};
+  const count=kind=>socket.sent.filter(m=>m.realtimeInput?.[kind]).length;
+  feed(10,voiced,.05);assert.equal(count("activityStart"),0);
+  assert.equal(session.setAutomaticSpeaking(true),true);
+  feed(5,voiced,.05);assert.equal(count("activityStart"),0,"short noise cannot start a turn");
+  feed(1,quiet,0);feed(6,voiced,.05);assert.equal(count("activityStart"),1);
+  assert.ok(count("audio")>=6,"preroll preserves speech");
+  feed(44,quiet,0);assert.equal(count("activityEnd"),0);
+  feed(1,quiet,0);assert.equal(count("activityEnd"),1);
+  feed(20,voiced,.05);assert.equal(count("activityStart"),1,"no overlap while reply is pending");
+  assert.equal(session.setAutomaticSpeaking(false),true,"may switch while teacher replies");
+  socket.message({serverContent:{outputTranscription:{text:"Good."},turnComplete:true}});
+  await wait(30);
+  feed(10,voiced,.05);assert.equal(count("activityStart"),1);
+  assert.equal(session.beginReading(),true);feed(10,voiced,.05);feed(60,quiet,0);assert.equal(count("activityEnd"),1,"manual pauses do not finish");
+  assert.equal(session.setAutomaticSpeaking(true),true,"switch does not discard the open turn");
+  feed(45,quiet,0);assert.equal(count("activityEnd"),2);
+  assert.equal(MockWebSocket.instances.length,1);assert.equal(session.activeAttempt.socket,socket);
+  assert.deepEqual(phases,["ready","reading","reviewing","ready","reading","reviewing"]);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
