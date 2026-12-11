@@ -1,4 +1,13 @@
 {
+  "customScenario": {
+    "title": "Eigenes Szenario",
+    "description": "Beschreibe eine Übungssituation. Die KI übernimmt die Gegenrolle in deiner Lernsprache.",
+    "label": "Was möchtest du üben?",
+    "placeholder": "Beispiel: Hotel-Check-out, Rechnung prüfen und Kaution zurückbekommen.",
+    "privacy": "Gib keine echten Namen, Kartennummern oder sensiblen Daten ein.",
+    "start": "Übung starten",
+    "goal": "Die gewählte Alltagssituation bewältigen"
+  },
   "tabs": {
     "practice": "Üben",
     "learn": "Lernen",

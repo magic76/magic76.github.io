@@ -1,4 +1,13 @@
 {
+  "customScenario": {
+    "title": "Tình huống tùy chỉnh",
+    "description": "Mô tả tình huống muốn luyện tập. AI sẽ đóng vai đối thoại bằng ngôn ngữ bạn đang học.",
+    "label": "Bạn muốn luyện tập gì?",
+    "placeholder": "Ví dụ: Trả phòng khách sạn, kiểm tra hóa đơn và hoàn tiền đặt cọc.",
+    "privacy": "Không nhập tên thật, số thẻ hoặc thông tin nhạy cảm.",
+    "start": "Bắt đầu luyện tập",
+    "goal": "Hoàn thành nhiệm vụ thực tế bạn đã chọn"
+  },
   "tabs": {
     "practice": "Luyện tập",
     "learn": "Học",

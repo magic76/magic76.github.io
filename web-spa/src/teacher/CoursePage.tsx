@@ -6,6 +6,7 @@ import {Link,Navigate,useLocation,useNavigate,useParams,useSearchParams} from "r
 import {COURSE_TRACKS,COURSE_UNITS,COURSE_LESSONS,courseLesson,lessonsForUnit,unitsForTrack,type CourseLesson,type CourseTrack,type CourseUnit} from "./courseCatalog";
 import {courseDisplayTitle,courseDisplayDescription,courseDisplayMission} from "./courseLocale";
 import {CourseBriefing} from "./CourseBriefing";
+import {CustomScenarioEntry} from "./CustomScenarioEntry";
 import {FreeGrammarPanel} from "./FreeGrammarPanel";
 import {COURSE_SEO_TITLES} from "./courseSeoTitles";
 import {bestNextLesson,completedLessons,lessonCompleted,lessonProgress,lessonUnlocked,nextUnlockedLesson,textLessonCompleted,totalStars} from "./courseProgress";
@@ -98,6 +99,8 @@ export function CoursePage(){
     <Link to={route(next.id)} className="btn primary crew-learning-full-cta">{t("course.continue")} <Arrow/></Link>
    </>}
   </section>
+
+  <CustomScenarioEntry/>
 
   <section className="crew-course-selector" aria-label={t("course.selectTrack")}>
    <h2>{t("course.selectTrack")}</h2>

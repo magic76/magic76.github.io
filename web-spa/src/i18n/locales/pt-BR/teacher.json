@@ -1,4 +1,13 @@
 {
+  "customScenario": {
+    "title": "Cenário personalizado",
+    "description": "Descreva uma situação que deseja praticar. A IA interpreta a outra pessoa no idioma que você estuda.",
+    "label": "O que você quer praticar?",
+    "placeholder": "Exemplo: check-out do hotel, conferir a conta e recuperar o depósito.",
+    "privacy": "Não informe nomes reais, números de cartão ou dados sensíveis.",
+    "start": "Começar a praticar",
+    "goal": "Concluir a tarefa prática escolhida"
+  },
   "tabs": {
     "practice": "Praticar",
     "learn": "Aprender",
