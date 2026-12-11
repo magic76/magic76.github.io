@@ -105,7 +105,7 @@ export function FortuneReadingPage(){
     const nextMode=recent?.mode||route.mode;
     const next=normalizeProfile(birthDate?{...(recent?.profile||saved),birthDate}:recent?.profile||saved,nextMode);
     setP(next);setModeState(nextMode);
-    if(recent&&!birthDate&&!actions.validate(next,nextMode)){
+    if(!birthDate&&recent&&!actions.validate(next,nextMode)){
      try{actions.completeReading({...next,utcOffset:resolveBirthOffset(next)},nextMode,true)}catch{setLoadError(actions.t("reading.calcFailed"))}
     }
    }

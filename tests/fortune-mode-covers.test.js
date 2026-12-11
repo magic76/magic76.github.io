@@ -5,7 +5,7 @@ const path=require("node:path");
 const root=path.join(__dirname,"..");
 const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 
-test("Fortune SEO assets remain intact while homepage uses approved pictograms",()=>{
+test("Fortune SEO assets remain intact while homepage uses the new banners",()=>{
  const home=read("web-spa/src/fortune/HomePage.tsx");
  assert.equal((home.match(/className="fortune-home-mode /g)||[]).length,3);
  assert.equal((home.match(/className="fortune-mode-banner"/g)||[]).length,3);
@@ -29,11 +29,11 @@ test("Fortune SEO assets remain intact while homepage uses approved pictograms",
 
 test("mode cards use the approved three colors, full links and readable names",()=>{
  const home=read("web-spa/src/fortune/HomePage.tsx"),css=read("web-spa/src/fortune/unifiedHome.css");
- for(const [mode,bg,fg] of [["bazi","#FFF3E8","#C77725"],["tarot","#EAF7F0","#2BA471"],["vedic","#EAF2FF","#3F78D7"]]){
+ for(const [mode,fg] of [["bazi","#C77725"],["tarot","#2BA471"],["vedic","#3F78D7"]]){
   assert.ok(home.includes('t("home.'+mode+'")'));
   assert.ok(home.includes('t("home.'+mode+'Desc")'));
   assert.ok(home.includes('className="fortune-home-mode '+mode+'" to="/fortune/reading?mode='+mode+'"'));
-  assert.ok(css.includes(".fortune-home-mode."+mode+" .mode-icon{background:"+bg+";color:"+fg+"}"));
+  assert.ok(css.includes(".fortune-home-mode."+mode+" .fortune-mode-go{color:"+fg+"}"));
  }
  assert.match(css,/\.fortune-home-mode\{[^}]*flex-direction:column;align-items:stretch/);
  assert.match(css,/\.fortune-mode-copy p\{font-size:15px/);
