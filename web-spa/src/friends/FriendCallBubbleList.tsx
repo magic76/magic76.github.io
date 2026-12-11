@@ -51,7 +51,7 @@ export function FriendCallBubbleList({name,turns,learningFeedback={},learningLan
   if(!translationEnabled||!needTranslation)return null;
   const rows=turnId?historicalTranslations.get(turnId)||[]:latest?translationRows:[];
   const expanded=openTranslation===index;
-  return rows.length?<div className="friend-bubble-assist is-translation" data-expanded={expanded}>
+  return rows.length?<div className="friend-bubble-assist is-translation" data-expanded={expanded} data-latest={latest||undefined}>
    {expanded&&<div className="friend-bubble-translation" lang={nativeLanguage}>{rows.map((row,i)=><span key={i}>{row.kind==="text"?row.value:translateStatus(row.value)}</span>)}</div>}
    <button type="button" className="friend-bubble-assist-toggle" data-assist="translation" aria-expanded={expanded} onClick={()=>toggleTranslation(index)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg><span>{t(expanded?"callCaptions.hideTranslation":"callCaptions.showTranslation")}</span></button>
   </div>:null;
@@ -123,7 +123,7 @@ export function FriendCallBubbleList({name,turns,learningFeedback={},learningLan
    </section>})():null}
   </div></Fragment>)}
   {renderStandalone(completed.at(-1)?.index??-1,Infinity)}
-  {showCurrentInput?<section className="friend-bubble friend-bubble-user" aria-label={youLabel}><small>{youLabel}{recognizingLabel?" · "+recognizingLabel:""}</small><p lang={source}>{currentInput}</p></section>:null}
+  {showCurrentInput?<section className="friend-bubble friend-bubble-user" data-recognizing={recognizingLabel?"true":undefined} aria-label={youLabel}><small>{youLabel}{recognizingLabel?" · "+recognizingLabel:""}</small><p lang={source}>{currentInput}</p></section>:null}
   {showCurrentOutput||hasVisual("stream")?(()=>{const hasTr=showCurrentOutput&&translationRowsFor(true).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual("stream")?" has-visual-reply":"")} data-reply-key={visualReply?"stream":undefined} data-reply-template={visualReply?.kind?.("stream")} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turns.length,hasTr)} aria-label={name}>
    {speakerAvatar?<div className="friend-caption-speaker"><span className="friend-caption-avatar teacher-call-caption-avatar">{speakerAvatar}</span><small>{name}{speaking?" · …":""}</small></div>:<small>{name}</small>}
    {visualReply?.passive&&visualReply.render("stream")}

@@ -115,8 +115,11 @@
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity:not(:has(>.crew-conversation-summary))>h1{
   grid-row:1/span 2
  }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity:has(>.crew-conversation-summary)>h1{
+  display:none
+ }
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity>.crew-conversation-summary{
-  grid-column:2;grid-row:2;justify-content:flex-start;box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;margin:0;padding:0;gap:5px;font-size:12px;border:0;background:transparent;color:#cbd5e1
+  grid-column:2;grid-row:1/span 2;justify-content:flex-start;box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;margin:0;padding:0;gap:5px;font-size:12.5px;border:0;background:transparent;color:#cbd5e1
  }
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls)>.live-identity .friend-voice-avatar-anchor>.friend-voice-volume{
   position:absolute;inset-inline-start:auto;inset-inline-end:0;top:4px;transform:none
@@ -132,6 +135,7 @@
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-chat-bubbles .friend-bubble:not(.has-visual-reply)>p{font-size:15px;line-height:1.55;font-weight:450;margin:0}
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply)>small{display:none}
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-chat-bubbles .friend-bubble-user>small{font-size:11px;font-weight:500;color:#cbd5e1;margin-bottom:3px}
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-chat-bubbles .friend-bubble-user:not([data-recognizing="true"])>small{display:none}
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply) :is(.friend-bubble-translation,.friend-bubble-suggestion,.friend-bubble-suggestion small){color:#e2e8f0}
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply) :is(.friend-bubble-translation,.friend-bubble-suggestions){border-color:#66719c;margin-top:7px;padding-top:7px}
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-controls{

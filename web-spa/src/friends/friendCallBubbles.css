@@ -1,5 +1,5 @@
 /* Existing call palette: pale AI cards and translucent navy learner cards. */
-.friend-phone-stage .friend-chat-bubbles{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:auto;padding:8px 3px 4px;box-sizing:border-box}
+.friend-phone-stage .friend-chat-bubbles{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:auto;padding:14px 3px 4px;box-sizing:border-box;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 18px,#000 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 18px,#000 100%)}
 .friend-chat-bubbles .friend-bubble-turn{display:contents}
 .friend-chat-bubbles .friend-bubble{box-sizing:border-box;max-width:86%;min-width:0;flex:0 0 auto;padding:11px 13px;border-radius:16px;overflow-wrap:anywhere;white-space:pre-wrap}
 .friend-chat-bubbles .friend-bubble-ai{align-self:flex-start;background:#f6f9ff;color:#182640;border-bottom-left-radius:5px}
@@ -23,10 +23,13 @@
 .friend-chat-bubbles .friend-bubble-assist{display:flex;flex-direction:column;align-items:flex-end;max-width:100%;margin-top:6px}
 .friend-chat-bubbles .friend-bubble-assist[data-expanded="true"]{align-items:stretch}
 .friend-chat-bubbles .friend-bubble-assist[data-expanded="true"] .friend-bubble-assist-toggle[data-assist="translation"]{align-self:flex-end;margin-top:6px}
-.friend-chat-bubbles .friend-bubble-assist-toggle{appearance:none;display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff1c;background:#ffffff12;color:inherit;opacity:.82;font:inherit;font-size:11.5px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;text-decoration:none;cursor:pointer;transition:background .16s ease,opacity .16s ease,border-color .16s ease}
+.friend-chat-bubbles .friend-bubble-assist-toggle{appearance:none;display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff16;background:#ffffff0d;color:inherit;opacity:.78;font:inherit;font-size:11.5px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;text-decoration:none;cursor:pointer;transition:background .16s ease,opacity .16s ease,border-color .16s ease}
 .friend-chat-bubbles .friend-bubble-assist-toggle svg{width:13px;height:13px;flex:none;opacity:.9}
 .friend-chat-bubbles .friend-bubble-assist-toggle:hover,.friend-chat-bubbles .friend-bubble-assist-toggle[aria-expanded="true"]{opacity:1;background:#ffffff22;border-color:#ffffff33}
 .friend-chat-bubbles .friend-bubble-assist-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.friend-chat-bubbles .friend-bubble-assist.is-translation:not([data-latest="true"]):not([data-expanded="true"]) .friend-bubble-assist-toggle[data-assist="translation"]{padding:4px 7px;background:transparent;border-color:transparent;opacity:.5}
+.friend-chat-bubbles .friend-bubble-assist.is-translation:not([data-latest="true"]):not([data-expanded="true"]) .friend-bubble-assist-toggle[data-assist="translation"]:hover{opacity:.9;background:#ffffff14}
+.friend-chat-bubbles .friend-bubble-assist.is-translation:not([data-latest="true"]):not([data-expanded="true"]) .friend-bubble-assist-toggle[data-assist="translation"] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .friend-chat-bubbles .friend-bubble-assist .friend-bubble-translation{margin-top:0;border-top:1px solid #ffffff24;padding-top:7px}
 
 .friend-chat-bubbles .friend-floating-hints{position:sticky;bottom:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:auto;padding-top:8px;pointer-events:none}

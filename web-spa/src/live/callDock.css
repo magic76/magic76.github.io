@@ -27,6 +27,8 @@
 .friend-call-end svg{width:20px;height:20px}
 .friend-call-end:disabled{opacity:.5}
 .friend-call-end:focus-visible,.friend-call-mode button:focus-visible{outline:2px solid #b8adff;outline-offset:2px}
+.friend-header-clock{color:#aeb4c7;font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em;padding:0 4px}
+.friend-phone-duration[data-header-clock="true"]{display:none}
 .friend-call-dock-status{color:#cfd3e2;font-size:13px;font-weight:500;letter-spacing:.02em;line-height:1.3;text-align:center}
 .friend-call-dock-status:is(:empty,[data-idle="true"]){display:none}
 .friend-phone-controls .friend-phone-buttons.is-modern{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;justify-items:center;gap:4px;box-sizing:border-box;width:100%;max-width:560px;margin:34px auto 0;padding:0 8px;position:relative;isolation:isolate;background:transparent;border:0;border-radius:26px;min-height:52px}
