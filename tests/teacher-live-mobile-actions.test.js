@@ -121,13 +121,15 @@ test("raised call button reflects real state and respects reduced motion; hangup
   assert.match(route,/\{sp.available&&voiceConnected&&<FriendCallEnd live=\{live\} onEnd=\{endAndReturn\}\/>\}/);
   assert.match(route,/\{!\(sp.available&&voiceConnected\)&&<span className="status connected"/);
  }
- assert.match(dock,/const phase=live.muted\?"muted":recording\?"recording":interruptible\?"replying":!manualSpeaking\?"listening":"ready"/);
+ assert.match(dock,/const phase=live.muted\?"muted":recording\?"recording":live.state==="speaking"\?"replying":interruptible\?"waiting":!manualSpeaking\?"listening":"ready"/);
  assert.match(dock,/role="status" aria-live="polite">\{statusLabel\|\|speechLabel\}/);
  assert.match(dock,/modern\?<div className="friend-phone-buttons is-modern"/);
  assert.match(dock,/:<div className="friend-phone-buttons">[\s\S]*className="friend-phone-button is-end"/);
  assert.match(dock,/className="friend-call-menu-trigger friend-call-end"[^>]*onClick=\{\(\)=>void onEnd\(\)\}/);
  assert.match(style,/\[data-call-phase="recording"\][^{]*\{--call-orbit:[^}]*--call-button:/);
  assert.match(style,/\[data-call-phase="replying"\][^{]*\{--call-orbit:[^}]*--call-button:/);
+ assert.match(style,/\[data-call-phase="waiting"\][^{]*\{animation-duration:2\.6s\}/);
+ assert.match(style,/\[data-call-phase="replying"\][^{]*\{animation-duration:1\.2s\}/);
  assert.match(style,/@keyframes koolo-call-breathe/);
  assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{[^}]*animation:none/);
 });
