@@ -11,13 +11,14 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterru
  const label=live.paidVoice?(zh?"餘額":"Balance"):t("common:guestTrial.timeLeft");
  const soon=typeof remaining==="number"&&remaining>0&&remaining<60;
  const recording=live.readingPhase==="reading",waiting=live.readingPhase==="reviewing"||live.state==="speaking";
- const speechLabel=t(recording?"controls.manualFinish":waiting?"controls.manualWaiting":"controls.manualStart");
+ const interruptible=!recording&&(waiting||live.openingProtected);
+ const speechLabel=t(recording?"controls.manualFinish":interruptible?"controls.interruptTeacher":"controls.manualStart");
  return <div className="friend-phone-controls" aria-label={t("callCaptions.callControls")}>
   <span className="friend-phone-duration">{formatCallClock(Math.floor(live.durationMs/1000))}{showBalance&&<span className={"friend-phone-balance"+(soon?" is-soon":"")} role="timer" aria-label={label}>{typeof remaining==="number"&&remaining>0?` · ${label} ${formatCallClock(remaining)}`:live.paidVoice?(zh?" · 付費通話":" · Paid call"):null}</span>}</span>
   <div className="friend-phone-buttons">
    {keyboard}
-   {manualSpeaking?<button type="button" data-primary-action="true" className={"friend-phone-button"+(recording?" is-muted":"")} onClick={()=>recording?live.finishReading():live.beginReading()} disabled={!ready||!live.micEnabled||(!recording&&(waiting||live.openingProtected||live.muted))} aria-pressed={recording} aria-label={speechLabel}>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{recording?<rect x="6" y="6" width="12" height="12" rx="2"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>}</svg><small>{speechLabel}</small>
+   {manualSpeaking?<button type="button" data-primary-action="true" className={"friend-phone-button"+(recording?" is-muted":"")} onClick={()=>{if(recording)live.finishReading();else if(interruptible){if(live.interrupt())window.dispatchEvent(new Event("crew-friend-call-interrupt"))}else live.beginReading()}} disabled={!ready||!live.micEnabled||(!recording&&(live.muted||(interruptible&&disableInterrupt)))} aria-pressed={recording} aria-label={speechLabel}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{recording?<rect x="6" y="6" width="12" height="12" rx="2"/>:interruptible?<path d="M4 5v14M8 8v8M12 3v18M16 8v8M20 5v14"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>}</svg><small>{speechLabel}</small>
    </button>:<button type="button" data-primary-action="true" className={"friend-phone-button"+(live.muted?" is-muted":"")} onClick={live.toggleMute} disabled={!ready} aria-pressed={live.muted} aria-label={t(live.muted?"controls.unmute":"controls.mute")}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>{live.muted?<path d="M3 3l18 18"/>:null}</svg>
     <small>{t(live.muted?"controls.unmute":"controls.mute")}</small>

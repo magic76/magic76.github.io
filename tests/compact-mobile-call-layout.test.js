@@ -49,7 +49,8 @@ test("ordinary mobile dialogue is distinct and larger without changing visual le
  assert.match(rule(" .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply)>small"),/display:none/);
  const controls=read("web-spa/src/friends/FriendCallControls.tsx");
  assert.equal((controls.match(/data-primary-action="true"/g)||[]).length,2);
- assert.match(controls,/live.finishReading\(\):live.beginReading\(\)/);
+ assert.match(controls,/if\(recording\)live\.finishReading\(\);else if\(interruptible\)\{if\(live\.interrupt\(\)\)window\.dispatchEvent\(new Event\("crew-friend-call-interrupt"\)\)\}else live\.beginReading\(\)/);
+ assert.match(controls,/disabled=\{!ready\|\|!live\.micEnabled\|\|\(!recording&&\(live\.muted\|\|\(interruptible&&disableInterrupt\)\)\)\}/);
  assert.match(controls,/onClick=\{live.toggleMute\}/);
  assert.match(controls,/live.interrupt\(\)/);
  assert.match(controls,/void onEnd\(\)/);
