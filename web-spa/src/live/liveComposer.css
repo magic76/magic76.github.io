@@ -181,8 +181,9 @@
 .friend-phone-keyboard:focus-visible{outline:2px solid #9bc7ff;outline-offset:2px;border-radius:12px}
 @media(max-width:640px){
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage .friend-phone-buttons:has(>.friend-phone-keyboard){
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;align-items:center;gap:4px
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;align-items:start;gap:4px
  }
+ body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-buttons:has(>.friend-phone-keyboard){align-items:center}
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-buttons:has(>.friend-phone-keyboard):has(>.friend-phone-button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage .friend-phone-buttons:has(>.friend-phone-keyboard)>.friend-phone-button{
   min-width:0;width:100%;max-width:80px;box-sizing:border-box
