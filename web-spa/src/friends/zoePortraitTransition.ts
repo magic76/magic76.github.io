@@ -1,4 +1,4 @@
-import type {MouseEvent} from "react";
+import {useEffect,useRef,type MouseEvent} from "react";
 
 type PortraitSnapshot={
  href:string;
@@ -71,4 +71,10 @@ export function playZoePortraitTransition(avatar:HTMLDivElement|null){
   void animation.finished.then(cleanup,cleanup);
  });
  return()=>{cancelAnimationFrame(frame);cancel()};
+}
+
+export function useZoePortraitTransition(friendId:string){
+ const portraitRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{if(friendId==="zoe")return playZoePortraitTransition(portraitRef.current)},[friendId]);
+ return portraitRef;
 }

@@ -9,21 +9,21 @@ import {trackUsageEvent,sessionDurationDetail} from "../analytics/usage";
 import {advanceHomeFriendJourney} from "../analytics/homeFriendJourney";
 import {normalizeLiveVoice} from "../live/voiceIdentity";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {playZoePortraitTransition} from "./zoePortraitTransition";
+import {useZoePortraitTransition} from "./zoePortraitTransition";
 import {DesktopLivePanel} from "../components/DesktopLivePanel";
 import {Link,useNavigate,useSearchParams} from "react-router-dom";
 import {useTeacherStore} from "../store/teacherStore";
 import {detectNativeLanguage} from "../teacher/teacherLocale";
 import {useLiveSession} from "../live/useLiveSession";
 import {inputTranscriptionLanguageCodes} from "../live/inputTranscriptionLanguageCodes";
-import {createElementPlayback} from "../live/createElementPlayback";
+import {useCallSpeechMode} from "../live/useCallSpeechMode";
 import {LiveControls} from "../live/LiveControls";
 import {FriendCallControls} from "./FriendCallControls";
 import {FriendVoiceMute} from "./FriendVoiceMute";
 import {FriendCallCaptions} from "./FriendCallCaptions";
 import {buildFriendVoiceOpening,CURRENT_FACTS,FORTUNE_HANDOFF} from "../live/friendVoiceOpening";
 import {useFriendTextViewport,useFriendBodyTheme,useFriendVoiceTheme} from "./useFriendTextViewport";
-import {friendVoiceStatusKey} from "./friendVoiceStatusKey";
+import {friendVoiceStatusKey,friendVisualStateKey,isFriendCallActive} from "./friendVoiceStatusKey";
 import {FriendChatHistory} from "./FriendChatHistory";
 import {FriendCallMenu,FriendCallMenuTrigger} from "./FriendCallMenu";
 import {FriendCallMenuPreferences} from "./FriendCallMenuPreferences";
@@ -134,11 +134,9 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   };
  };
  const replyHints=useSuggestedReplies({allowed:true,language,nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
- // Direct Web Audio avoids Bluetooth distortion; keep mic capture.
- const separatePlayback=false;
+ const sp=useCallSpeechMode(!shortsPost&&!canvasEnabled&&!dailyHandoff);
  const live=useLiveSession({
-  createPlaybackRoute:separatePlayback?createElementPlayback:undefined,
-  separateCaptureContext:separatePlayback,
+  ...sp.transport,
   rememberPlaybackVolume:true,recoveryCaptionScope:JSON.stringify([friend.id,shortsPost?.id,intent,selectedScene?.friendId,language]),
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
   system:"",openingPrompt:"",resolveSessionContext,languageDirective,
@@ -190,7 +188,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
  useEffect(()=>{if(!geminiKey()||shortsPost||dailyLookupPending||quotePending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,shortsPost,dailyLookupPending,quotePending]);
  useFriendBodyTheme(false);
- const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
+ const active=isFriendCallActive(live.state);
  useAuxiliaryLiveSession(active,false,guestAuxiliaryToken);
  const generateGuestHints=replyHints.generate,resetGuestHints=replyHints.reset;
  useEffect(()=>{if(guestAuxiliaryToken&&active)generateGuestHints(live.turns)},[guestAuxiliaryToken,active,live.turns,generateGuestHints]);
@@ -203,17 +201,14 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const interruptedCaptions=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  const reopenGuestGate=()=>setGuestStarted(false);
  const needsKey=live.state==="error"&&live.errorKind==="key";
- const friendVisualState=live.state==="listening"&&["processing","recovering","no-transcript","no-reply"].includes(live.voicePhase)?"waiting":live.state==="requesting-mic"?"connecting":live.state==="reporting"?"waiting":needsKey?"idle":live.state;
- const friendVoiceStatus=t(friendVoiceStatusKey(live.state,live.voicePhase,needsKey,active,live.micEnabled,live.muted),{name:friend.name});
+ const friendVisualState=friendVisualStateKey(live.state,live.voicePhase,needsKey);
+ const friendVoiceStatus=sp.status(live,t("liveStatus.processing"))||t(friendVoiceStatusKey(live.state,live.voicePhase,needsKey,active,live.micEnabled,live.muted),{name:friend.name});
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const composerDock=useCallComposerDock(voiceConnected);
  const voiceMuteProps=voiceConnected
   ?{volume:live.volume,onVolume:live.setVolume}:null;
  useFriendTextViewport(true,textStage);
- const portraitRef=useRef<HTMLDivElement>(null);
- useEffect(()=>{
-  if(friend.id==="zoe")return playZoePortraitTransition(portraitRef.current);
- },[friend.id]);
+ const portraitRef=useZoePortraitTransition(friend.id);
  const changeFriendChatMode=(chosen:FriendChatLanguageMode)=>{
   if(chosen===friendChatMode)return;
   const connected=["listening","speaking"].includes(live.state);
@@ -232,7 +227,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   {shortsPost&&geminiKey()&&live.state==="idle"?<p className="friend-shorts-start-hint" role="status">{t("home:shorts.startVoiceHint",{name:friend.name})}</p>:null}
   {!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice}/>
-   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}
+   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}
  </>;
  return <>
   <header className="app-header"><div className="shell inner">
@@ -289,7 +284,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
      speaking={live.state==="speaking"} completedAssists={replyHints.assists} suggestionsEnabled={replyHints.enabled}/>:null}
     {/* Keyboard input belongs to the connected voice session only. */}
     {(active||interruptedCaptions)&&<LiveComposer live={live}
-     {...composerDock.composerProps} blocked={dailyLookupPending}
+     {...composerDock.composerProps} blocked={dailyLookupPending||sp.blocked(live)}
      starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,sceneStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
     <p className="friend-live-footnote">{t("friendLive.footnote")}</p>
    </section>{active&&live.micEnabled&&<DesktopLivePanel kind="friend" label={friend.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>

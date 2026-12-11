@@ -34,11 +34,12 @@ test("Mobile live controls keep only conversation actions visible until options 
 
 test("ordinary teacher speech defaults to manual and uses only the dock switch",()=>{
  const settings=read("web-spa/src/teacher/TeacherConversationSettings.tsx");
+ const speech=read("web-spa/src/live/useCallSpeechMode.ts");
  const menu=page.slice(page.indexOf("<FriendCallMenu inCall"),page.indexOf("</FriendCallMenu>"));
  assert.doesNotMatch(menu,/sp\.picker|teacher-speech-mode/);
  assert.doesNotMatch(settings,/const picker=/);
- assert.match(settings,/useState\(true\),manual=available&&selected/);
- assert.match(settings,/live\.setAutomaticSpeaking\(!next\)/);
+ assert.match(speech,/useState\(true\),manual=available&&selected/);
+ assert.match(speech,/live\.setAutomaticSpeaking\(!next\)/);
  assert.match(page,/manualSpeaking=\{sp\.manual\}/);
  assert.match(page,/speechMode=\{sp\.switcher\(live\)\}/);
  assert.match(menu,/\{!sp\.available&&quickActions\}/);
@@ -76,13 +77,13 @@ test("ordinary teacher speech slider is wired to the live engine and does not re
  const slider=read("web-spa/src/friends/SpeechModeSlider.tsx");
  const dock=read("web-spa/src/friends/FriendCallControls.tsx");
  const hook=read("web-spa/src/live/useLiveSession.ts");
- const settings=read("web-spa/src/teacher/TeacherConversationSettings.tsx");
+ const speech=read("web-spa/src/live/useCallSpeechMode.ts");
  const style=read("web-spa/src/live/liveComposer.css");
  assert.match(page,/\.\.\.sp\.transport/);
- assert.match(settings,/manualSpeaking:available,automaticSpeaking:available\?!manual:undefined/);
+ assert.match(speech,/manualSpeaking:available,automaticSpeaking:available\?!manual:undefined/);
  assert.match(page,/speechMode=\{sp.switcher\(live\)\}/);
- assert.match(settings,/\(next:boolean\)=>change\(live,next\)/);
- assert.match(settings,/!live.setAutomaticSpeaking\(!next\)\)return false;setSelected\(next\);return true/);
+ assert.match(speech,/\(next:boolean\)=>change\(live,next\)/);
+ assert.match(speech,/!live.setAutomaticSpeaking\(!next\)\)return false;setSelected\(next\);return true/);
  assert.match(hook,/sessionRef.current\?\.setAutomaticSpeaking\?\.\(automatic\)/);
  assert.match(dock,/<SpeechModeSlider manual=\{manualSpeaking\} onChange=\{speechMode\} label=\{manualSpeaking\?speechLabel:autoLabel\}>\{primary\}/);
  assert.match(slider,/setPointerCapture\(event.pointerId\)/);
@@ -171,4 +172,19 @@ test("waterdrop rail mirrors the selected mode and expands to a capsule without 
  assert.match(auto,/C120 11 130 21 130 33 C130 45 120 55 108 55/);
  assert.match(style,/\.friend-phone-buttons:has\(>\.teacher-speech-slider\)\{[^}]*border-radius:999px/);
  assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-speech-rail path,[^}]*transition:none/);
+});
+
+test("ordinary friend and teacher use the same explicitly negotiated speech mode without enabling special sessions",()=>{
+ const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
+ const speech=read("web-spa/src/live/useCallSpeechMode.ts");
+ const controls=read("web-spa/src/friends/FriendCallControls.tsx");
+ assert.match(friend,/useCallSpeechMode\(!shortsPost&&!canvasEnabled&&!dailyHandoff\)/);
+ assert.match(page,/useCallSpeechMode\(!course&&!mission&&!isRoleplay&&!isReview&&!fortuneKind\)/);
+ assert.match(friend,/useLiveSession\(\{\s*\.\.\.sp.transport/);
+ assert.match(friend,/manualSpeaking=\{sp.manual\} speechMode=\{sp.switcher\(live\)\}/);
+ assert.match(friend,/blocked=\{dailyLookupPending\|\|sp.blocked\(live\)\}/);
+ assert.match(friend,/sp.status\(live,t\("liveStatus.processing"\)\)/);
+ assert.match(controls,/interruptible&&!live.muted&&interruptLabel\?interruptLabel/);
+ assert.match(speech,/!live.muted&&!\["recovering","no-transcript","no-reply"\].includes\(live.voicePhase\)/);
+ assert.match(speech,/available&&live.micEnabled/);
 });

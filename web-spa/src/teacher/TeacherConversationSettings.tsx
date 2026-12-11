@@ -33,16 +33,3 @@ export function TeacherConversationSettings({live,roleplay,level,hints,display}:
   <LivePacePicker role="teacher" live={live}/><FriendCallMenuPreferences hintsEnabled={hints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={hints.toggle} translationEnabled={display.enabled} onTranslationToggle={display.toggle}/>
  </>;
 }
-
-/** Ordinary teacher modes share one explicit-activity socket. */
-export function useTeacherSpeechMode(available:boolean){
- const {t}=useTranslation(["voice","lesson"]);
- const [selected,setSelected]=useState(true),manual=available&&selected;
- const change=(live:ReturnType<typeof useLiveSession>,next:boolean)=>{if(!available||next===selected||!live.setAutomaticSpeaking(!next))return false;setSelected(next);return true};
- const transport={manualSpeaking:available,automaticSpeaking:available?!manual:undefined};
- const switcher=(live:ReturnType<typeof useLiveSession>)=>available&&live.micEnabled&&(live.state==="listening"||live.state==="speaking")?(next:boolean)=>change(live,next):undefined;
- const status=(live:ReturnType<typeof useLiveSession>)=>manual&&live.micEnabled&&(live.state==="listening"||live.state==="speaking")&&!live.openingProtected
-  ?t(live.readingPhase==="reading"?"controls.manualFinish":live.readingPhase==="reviewing"||live.state==="speaking"?"controls.manualWaiting":"controls.manualStart"):"";
- const blocked=(live:ReturnType<typeof useLiveSession>)=>available&&(live.openingProtected||live.readingPhase!=="ready"||live.state==="speaking");
- return {available,manual,status,blocked,transport,switcher};
-}

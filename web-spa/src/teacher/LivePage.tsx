@@ -4,7 +4,8 @@ import {usePersonalizedPractice} from "./usePersonalizedPractice";
 import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";
 import{TopicCourseGate}from"./TopicCourseGate";
 import {LiveCourseProgress} from "./LiveCourseProgress";
-import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay,useTeacherSpeechMode}from"./TeacherConversationSettings";
+import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";
+import{useCallSpeechMode}from"../live/useCallSpeechMode";
 import{DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,REVIEW_TEACHER_POLICY,TEACHER_CURRENT_FACTS}from"./teacherOpeningPrompts";
 import{useInlineTeacherBoard,visualReplyProps,InlineTeacherBoardMenu}from"./InlineTeacherBoard";
 import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";
@@ -74,7 +75,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
  const personalized=Boolean(isGuidedCourse&&course&&p.get("plan")==="1"&&s.targetLanguage==="英文");
  const planPractice=usePersonalizedPractice(personalized?course!.id:null);
  const isRoleplay=!isGuidedCourse&&!isReview&&!fortuneKind&&intent!=="continue"&&(Boolean(mission)||s.conversationMode==="scenario");
- const sp=useTeacherSpeechMode(!course&&!mission&&!isRoleplay&&!isReview&&!fortuneKind);
+ const sp=useCallSpeechMode(!course&&!mission&&!isRoleplay&&!isReview&&!fortuneKind);
  const mode=isGuidedCourse||isReview?"practice":intent==="continue"?"natural":s.conversationMode;
  const quiet=!fortuneKind&&!isRoleplay&&mode==="natural";
  const effectiveLevel=effectiveSpeakingLevel(s.targetLanguage,s.learnerSpeakingLevel,personalMemoryEnabled());
