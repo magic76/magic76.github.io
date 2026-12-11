@@ -32,22 +32,22 @@ const profile={id:"emma",sceneDemeanor:"warm"};
 const input={language:"英文",scene:"日常生活",goals:[],mode:"tutor",profile,
  teachingMode:"bilingual",conversationMode:"natural",languageStyle:"auto",
  level:"B1",nativeLanguage:"zh-TW"};
-test("natural teacher proactively corrects clear errors aloud and continues the conversation",()=>{
+test("natural teacher silently marks clear errors and continues the conversation",()=>{
  const prompt=buildPolicy()(input);
  assert.equal(prompt.split("[CREW TEACHER SPOKEN LANGUAGE]").length-1,1,"exact duplicate language rule is emitted only once");
  assert.match(prompt,/NATURAL CHAT/);
- assert.match(prompt,/After the learner finishes speaking, proactively correct a clear language error ALOUD in the next reply/);
- assert.match(prompt,/without waiting for a correction request/);
+ assert.match(prompt,/After the learner finishes speaking, respond to the learner's meaning naturally/);
+ assert.match(prompt,/quietly use the local learning-feedback tool/);
  assert.match(prompt,/at most ONE high-value issue per turn/);
- assert.match(prompt,/explicitly identify the wrong wording, model the corrected sentence, briefly explain why, then return to the learner's actual topic/);
- assert.match(prompt,/yesterday requires went rather than go/);
- assert.match(prompt,/If the same error recurs, briefly invite the learner to apply the correction in a fresh sentence/);
+ assert.match(prompt,/Do not speak a correction, recast, grammar explanation or correction-driven repetition unless the learner explicitly requests/);
+ assert.match(prompt,/Mark go versus went in the silent feedback/);
+ assert.match(prompt,/If the same error recurs, keep the correction in the visual channel/);
  assert.match(prompt,/If the sentence is correct, respond naturally without inventing an error/);
  assert.match(prompt,/accept legitimate variants and skip uncertain errors/);
- assert.match(prompt,/optional silent visual supplement, never a substitute for the spoken correction/);
- assert.match(prompt,/Teach aloud even when no card tool is available/);
+ assert.match(prompt,/If the feedback tool is unavailable, continue natural conversation without unsolicited correction/);
+ assert.match(prompt,/Explicit requests for teaching are answered normally/);
  assert.match(prompt,/repeat the correction after a tool acknowledgement/);
- assert.doesNotMatch(prompt,/use it for unsolicited corrections instead of speaking them/);
+ assert.doesNotMatch(prompt,/proactively correct a clear language error ALOUD/);
  assert.match(prompt,/TEACHER CONVERSATION RHYTHM/);
  assert.match(prompt,/NOT a casual friend/);
  assert.match(prompt,/model one natural target-language equivalent/);
@@ -104,7 +104,7 @@ test("teacher natural coaching respects all language modes and does not inject c
  for(const teachingMode of ["beginner","bilingual","immersion"]){
   const prompt=build({...input,teachingMode});
   assert.match(prompt,/selected teaching mode/);
-  assert.match(prompt,/proactively correct a clear language error ALOUD/);
+  assert.match(prompt,/quietly use the local learning-feedback tool/);
   assert.match(prompt,/Respect explicit requests to chat without corrections/);
   assert.match(prompt,/Do not turn personal anecdotes into the center/);
  }

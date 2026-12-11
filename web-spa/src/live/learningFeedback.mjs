@@ -24,6 +24,27 @@ function matchingSentence(input,original){
  const candidates=[input.trim(),...input.match(/[^.!?。！？\n]+[.!?。！？]*/gu)||[]];
  return candidates.find(sentence=>sentenceKey(sentence)===sentenceKey(original))?.trim()||null;
 }
+// Display-only span: keep the exact learner text. A missing/ambiguous original
+// gets a correction button without a fabricated highlight; insertions and
+// unsegmented writing systems use the whole original sentence as the anchor.
+export function feedbackTranscriptMark(transcript,feedback){
+ if(typeof transcript!=="string"||!feedback?.original||!feedback?.corrected)return null;
+ const original=feedback.original;
+ const at=transcript.indexOf(original);
+ if(at<0||transcript.indexOf(original,at+1)>=0)return null;
+ let from=0,to=original.length;
+ if(feedback.type!=="natural"&&/\s/u.test(original)){
+  const a=[...original.matchAll(/\S+/gu)],b=[...feedback.corrected.matchAll(/\S+/gu)];
+  let prefix=0,suffix=0;
+  while(prefix<a.length&&prefix<b.length&&a[prefix][0]===b[prefix][0])prefix++;
+  while(suffix<a.length-prefix&&suffix<b.length-prefix&&a[a.length-1-suffix][0]===b[b.length-1-suffix][0])suffix++;
+  if(prefix<a.length-suffix){
+   from=a[prefix].index;const last=a[a.length-1-suffix];to=last.index+last[0].length;
+  }
+ }
+ return {before:transcript.slice(0,at+from),marked:transcript.slice(at+from,at+to),after:transcript.slice(at+to)};
+}
+
 // Conservative English grammar gate, not a semantic model. Unrecognized lexical
 // substitutions are suppressed rather than inventing a learner's meaning.
 const grammarWords=new Set("a an the am is are was were be been being do does did have has had to of in on at for from by with as than".split(" "));

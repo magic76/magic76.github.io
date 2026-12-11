@@ -1078,7 +1078,7 @@
     },
     {
       "id": "web_natural_teacher_spoken_correction",
-      "steps": "In ordinary natural teacher chat, with no explicit request or screen viewing, say Yesterday I go to the park. Expect one audible correction identifying go versus went and the corrected sentence, then a response to the topic. Repeat the mistake and expect a brief fresh practice opportunity. A correct sentence receives a natural reply without invented feedback. Verify with cards enabled and unavailable, guest, BYOK and paid continuation; respect opt-out and immersion. Friend, fortune, roleplay, reading and assessment keep their distinct rules.",
+      "steps": "In ordinary natural teacher chat, say Yesterday I go to the park. Expect the spoken reply to continue the park topic and a grounded silent correction marking go versus went in the original subtitle. Tap the mark to inspect the original, correction and explanation. With the tool unavailable, expect natural conversation without unsolicited spoken correction; an explicit correction request is answered normally. Repeat the mistake and verify silent feedback, not compulsory repetition. A correct sentence receives a natural reply without invented feedback. Verify guest, BYOK and paid continuation; respect opt-out and immersion. Focused practice, guided lessons, friend, fortune, roleplay, reading and assessment keep their distinct rules.",
       "platforms": ["web"]
     },
     {
