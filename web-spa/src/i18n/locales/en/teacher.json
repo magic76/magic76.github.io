@@ -273,6 +273,8 @@
     "nonEnglishNext": "Real-life scenario practice (existing lessons)",
     "nextLesson": "Continue learning",
     "continue": "Start lesson",
+    "liveContinue": "Start lesson with AI teacher",
+    "liveReview": "Practice again with AI teacher",
     "trackComplete": "Track complete",
     "trackCompleteDesc": "You've completed every lesson in this track. Choose another theme or review a lesson.",
     "selectTrack": "Choose a topic",

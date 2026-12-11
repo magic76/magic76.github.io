@@ -273,6 +273,8 @@
     "nonEnglishNext": "Latihan situasi sehari-hari (materi yang ada)",
     "nextLesson": "Pelajaran berikutnya",
     "continue": "Mulai pelajaran",
+    "liveContinue": "Mulai pelajaran dengan guru AI",
+    "liveReview": "Berlatih lagi dengan guru AI",
     "trackComplete": "Jalur selesai",
     "trackCompleteDesc": "Anda menyelesaikan semua pelajaran di jalur ini. Pilih tema lain atau tinjau pelajaran.",
     "selectTrack": "Pilih topik",

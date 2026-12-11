@@ -273,6 +273,8 @@
     "nonEnglishNext": "생활 상황 연습 (기존 교재)",
     "nextLesson": "다음 수업",
     "continue": "수업 시작",
+    "liveContinue": "AI 선생님과 수업 시작",
+    "liveReview": "AI 선생님과 다시 연습",
     "trackComplete": "과정 완료",
     "trackCompleteDesc": "이 과정의 모든 수업을 완료했습니다. 다른 주제를 선택하거나 수업을 복습하세요.",
     "selectTrack": "주제 선택",

@@ -273,6 +273,8 @@
     "nonEnglishNext": "場面別の会話練習（既存教材）",
     "nextLesson": "次のレッスンへ",
     "continue": "レッスン開始",
+    "liveContinue": "AI先生とレッスンを始める",
+    "liveReview": "AI先生ともう一度練習する",
     "trackComplete": "トラック完了",
     "trackCompleteDesc": "このトラックの全レッスンを完了しました。ほかのテーマを選ぶか復習しましょう。",
     "selectTrack": "テーマを選ぶ",

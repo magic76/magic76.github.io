@@ -420,6 +420,16 @@ test("learning plan prioritizes the guided lesson and opens existing assessment 
  assert.match(card,/aria-current=\{lesson.id===first.id\?"step":undefined\}/);
  assert.match(card,/!compact&&<><h3[^>]*>\{t\("course.courseMap"\)\}/);
  assert.match(card,/liveCourseHref\(first.id\)\+"\&plan=1"/);
+ assert.match(card,/<Link className="btn primary" to=\{liveCourseHref\(first.id\)\+"&plan=1"\}><Icon name="mic"\/><span>\{t\(finished\|\|review\?"course.liveReview":"course.liveContinue"\)\}<\/span><\/Link>/);
+ const voiceCss=readFileSync(root+"teacher/personalizedCoursePlan.css","utf8");
+ assert.match(voiceCss,/\.crew-personalized-course-plan>\.panel>\.btn\.primary>svg\{[^}]*width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor/);
+ for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-CN","zh-TW"]){
+  const {course}=JSON.parse(readFileSync(root+"i18n/locales/"+locale+"/teacher.json","utf8"));
+  assert.match(course.liveContinue,/AI|IA|KI/);
+  assert.match(course.liveReview,/AI|IA|KI/);
+  assert.notEqual(course.liveContinue,course.continue);
+  assert.notEqual(course.liveReview,course.review);
+ }
  assert.match(css,/\.crew-learning-plan-level\{[^}]*margin-inline-start:auto/);
  assert.match(dialogCss,/\.crew-quick-dialog\{[^}]*max-height:calc\(100dvh - 24px\)/);
  assert.match(dialogCss,/\.crew-quick-dialog-body\{[^}]*overflow:auto/);

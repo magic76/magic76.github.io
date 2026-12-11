@@ -273,6 +273,8 @@
     "nonEnglishNext": "生活情境練習（現有教材）",
     "nextLesson": "下一堂 · 接著學",
     "continue": "開始這堂課",
+    "liveContinue": "與 AI 老師開始這堂課",
+    "liveReview": "與 AI 老師再次練習",
     "trackComplete": "本系列已全部完成",
     "trackCompleteDesc": "你已完成這個主題的所有課程，可以選其他主題，或重練熟悉的課。",
     "selectTrack": "選擇情境主題",

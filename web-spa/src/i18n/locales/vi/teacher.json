@@ -273,6 +273,8 @@
     "nonEnglishNext": "Luyện tình huống hằng ngày (bài hiện có)",
     "nextLesson": "Bài học tiếp theo",
     "continue": "Bắt đầu bài học",
+    "liveContinue": "Bắt đầu bài học với giáo viên AI",
+    "liveReview": "Luyện lại với giáo viên AI",
     "trackComplete": "Hoàn thành lộ trình",
     "trackCompleteDesc": "Bạn đã hoàn thành mọi bài học trong lộ trình này. Chọn chủ đề khác hoặc ôn lại bài.",
     "selectTrack": "Chọn chủ đề",
