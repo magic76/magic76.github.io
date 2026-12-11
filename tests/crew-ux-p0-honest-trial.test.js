@@ -58,7 +58,7 @@ test("Exhausted Live entry hides the offer and uses no retry for consumed grants
  const starter=read("web-spa/src/live/GuestLiveStarter.tsx");
  const render=starter.slice(starter.indexOf('return <div className="notice guest-live-entry"'));
  assert.match(starter,/resolveGuestVoiceAccess\(config,account,true\)/);
- assert.ok(starter.indexOf('access.phase==="exhausted"')<starter.indexOf('setSiteKey(config.siteKey)'));
+ assert.ok(starter.indexOf('access.phase==="exhausted"')<starter.indexOf('setSiteKey(requiresGuestVoiceVerification(config,access.member)?config.siteKey:"")'));
  assert.match(starter,/data.code==="ALREADY_USED"\)\{if\(paidSeconds>0\)\{setChallenge\(""\);invalidateGuestTrialConfig\(\);setPhase\("checking"\);setQuotaRefresh\(count=>count\+1\)\}else setPhase\("exhausted"\)\}/);
  assert.match(starter,/data.code==="DAILY_LIMIT"\)setPhase\("full"\)/);
  assert.doesNotMatch(starter,/data.code==="ALREADY_USED"\|\|data.code==="DAILY_LIMIT"/);

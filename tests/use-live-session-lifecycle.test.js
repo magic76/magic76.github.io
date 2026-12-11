@@ -542,26 +542,22 @@ const teacherGuestExpr=teacherPage.match(/const guest=([^;]+);/)[1];
 const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
 const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
-function teacherEndScope(live,emperor=null){
+function teacherEndScope(live){
  const results=[],history=[],progress=[],navigation=[];
- const scope={live,emperor,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
+ const scope={live,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
   setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:false,fortuneKind:null,
   api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
  return {results,history,progress,navigation,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
 }
-test("emperor call returns to the story once without creating tutor practice records",async()=>{
- const turns=[{input:"Let's investigate.",output:"I will look at the books."}],marks=[];
- let stops=0;
- const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}},{url:"/teacher/scenarios?story=emperor",finish:value=>marks.push(value)});
- await end.end();await end.end();
- assert.equal(stops,1);assert.equal(marks.length,1);assert.equal(marks[0],turns);
- assert.deepEqual(end.navigation,["/teacher/scenarios?story=emperor"]);
- assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+test("guest scenario returns to Learn without writing tutor history or course progress",async()=>{
+ const turns=[{input:"I would like to check out.",output:"Certainly."}];let stops=0;
+ const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}});
+ await end.end();
+ assert.equal(stops,1);assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
 });
-test("emperor return after automatic call end uses the completed exchanges still on screen",async()=>{
- const turns=[{input:"Investigate",output:"I will investigate the missing money, Your Majesty."}],finished=[];
- const end=teacherEndScope({guestMode:true,turns,stop:async()=>({turns:[]})},{url:"/teacher/scenarios?story=emperor",finish:value=>finished.push(value)});
- await end.end();assert.equal(finished[0],turns);assert.deepEqual(end.navigation,["/teacher/scenarios?story=emperor"]);
+test("guest scenario can return after transport already ended without saving invented progress",async()=>{
+ const end=teacherEndScope({guestMode:true,turns:[],stop:async()=>null});
+ await end.end();assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
 });
 function emitTeacherExchange(app){
  const options=app.sessions.at(-1).options;
@@ -701,5 +697,31 @@ test("ordinary checkpoint never restores a different member or a discarded conve
   assert.equal(live.resumePending,true);live.chooseResume(resume);await next.render().start();
   live=next.render();assert.equal(next.sessions[0].options.openingPrompt,"Start new");assert.equal(live.captionTurns.length,0);assert.equal(checkpointStorage.size,0);
   await live.stop();
+ }
+});
+
+test("free friend voice milestones do not repeat after the paid continuation",async()=>{
+ let requests=0;
+ const app=harness({key:"",requestPaidVoiceGrant:async scope=>{requests++;assert.equal(scope.role,"friend");return paidGrant}});
+ await app.render({pageKey:"friend-theo",sessionKind:"friend"}).start(freeGrant);
+ emitTeacherExchange(app);
+ const first=app.sessions[0];first.options.onState("ready");emitTeacherExchange(app);
+ assert.deepEqual(guestEvents(app),completedGuestEvents.filter(event=>event!=="guest_trial_ended"));
+ // This settlement describes the exhausted free allowance, not the paid wallet.
+ settledLimit(app,{status:"ready",availableSeconds:0,reservedSeconds:0});
+ assert.equal(requests,1);assert.equal(app.render().state,"connecting");
+ await new Promise(setImmediate);
+ assert.equal(app.sessions.length,2);assert.equal(app.render().paidVoice,true);
+ assert.equal(app.render().state,"listening");
+ assert.equal(app.render().guestMode,true,"privacy policy stays independent");
+ assert.deepEqual(guestEvents(app),completedGuestEvents);
+ emitTeacherExchange(app);await app.render().stop();
+ assert.deepEqual(guestEvents(app),completedGuestEvents);assert.equal(app.saved.length,0);
+});
+test("paid-only friend and guest text do not enter the free voice funnel",async()=>{
+ for(const [grant,textOnly] of [[paidGrant,false],[freeGrant,true]]){
+  const app=harness({key:""});await app.render({pageKey:"friend-theo",sessionKind:"friend"}).start(grant,textOnly);
+  emitTeacherExchange(app);await app.render().stop();
+  assert.deepEqual(guestEvents(app),[]);assert.equal(app.saved.length,0);
  }
 });

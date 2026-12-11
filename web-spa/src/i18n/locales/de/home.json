@@ -218,7 +218,7 @@
     "discovery": {
       "backLearn": "Zurück zum Lernen",
       "backFriends": "Zurück zu Freunden",
-      "speaking": "Sprechspiele",
+      "speaking": "KI-Gesprächsspiele",
       "friends": "Mit Freunden spielen",
       "voiceIntro": "Übe das Sprechen im direkten Sprachdialog mit KI.",
       "friendsIntro": "Spiele ohne Sprache oder starte bei Bedarf einen Sprachchat.",
@@ -226,7 +226,7 @@
       "resume": "Letztes Spiel erneut spielen",
       "categories": "Spielkategorien",
       "all": "Alle",
-      "independent": "Ohne Sprache spielen",
+      "independent": "Einzelspielerspiele",
       "search": "Spiele suchen",
       "searchPlaceholder": "Spiele oder Aktivitäten suchen",
       "count": "{{count}} Spiele",
@@ -240,8 +240,8 @@
       "showAll": "Alle Spiele anzeigen"
     },
     "back": "Startseite",
-    "heading": "Was spielen wir mit deinen Koolo-Freunden?",
-    "intro": "Wähle einen Koolo-Freund und spielt zusammen: Brettspiele, Zahlenrätsel oder Wortspiele.",
+    "heading": "Spiele",
+    "intro": "Spiele allein oder übe Gespräche mit KI.",
     "voiceRequired": "KI-Stimme · gemeinsame Zeit",
     "wordGameAccess": "Kostenlose und gekaufte Sprachzeit wird mit Lehrern und Freunden geteilt. Kein Gemini-Schlüssel nötig.",
     "wordGameByok": "Nutzt deinen eigenen Gemini-Schlüssel, ohne Sprachzeit der Plattform zu verbrauchen.",

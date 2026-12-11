@@ -3,7 +3,7 @@ const root=path.join(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"
 test("Every enabled UI locale provides all learning hub and teacher card translations",()=>{
  const {locales}=json("config/ui-locales.json"),prefix="web-spa/src/i18n/locales/";
  const en=json(prefix+"en/teacher.json").hub;
- const required=["ai","speaking","speakingDesc","games","gamesDesc","materials","myLearning","words","wordsDesc","wordBuilding","wordBuildingDesc","gradedReading","scenarios","scenariosDesc","emperor","emperorDesc","level","levelDesc","saved","due","count","chinesePinyin","chineseDaily","chineseGrammar","chineseTravel","chineseVocab","chineseReading","japaneseKana","japaneseGrammar","japaneseTravel","japaneseDaily","japaneseVocab","japaneseReading","englishGrammar","englishWriting","pronunciationShort","textbookShort"];
+ const required=["ai","speaking","speakingDesc","games","gamesDesc","materials","myLearning","words","wordsDesc","wordBuilding","wordBuildingDesc","gradedReading","scenarios","scenariosDesc","level","levelDesc","saved","due","count","chinesePinyin","chineseDaily","chineseGrammar","chineseTravel","chineseVocab","chineseReading","japaneseKana","japaneseGrammar","japaneseTravel","japaneseDaily","japaneseVocab","japaneseReading","englishGrammar","englishWriting","pronunciationShort","textbookShort"];
  const ids=[...read("web-spa/src/teacher/teacherProfiles.ts").matchAll(/\{id:"([^"]+)",name:"[^"]+"/g)].map(m=>m[1]);
  assert.equal(ids.length,16);
  for(const {code} of locales){
@@ -21,8 +21,7 @@ test("Learning hub UI copy goes through i18n instead of locale ternaries",()=>{
  const hub=read("web-spa/src/pages/LearnHubExtras.tsx"),section=read("web-spa/src/pages/LearnSectionPage.tsx"),card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx");
  assert.doesNotMatch(hub,/locale\.startsWith|\bzh\?|\bja\?|topic\.(zh|ja|cn|en)\b/);
  assert.match(hub,/tTeacher\("hub\.ai"\)/);
- assert.match(hub,/tTeacher\("hub\.emperor"\)/);
- assert.match(hub,/tTeacher\("hub\.emperorDesc"\)/);
+ assert.doesNotMatch(hub,/hub\.emperor(?:Desc)?/);
  assert.match(hub,/tTeacher\("hub\.count",\{count:topic.count\}\)/);
  assert.match(section,/tTeacher\("hub\.words"\)/);
  assert.match(card,/t\("hub\.profile\."\+teacher\.id\)/);

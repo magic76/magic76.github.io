@@ -749,13 +749,13 @@ test("optional member metering checks exhausted quota before Turnstile or ticket
  assert.match(starter,/if\(access.phase==="exhausted"&&paid\?\.canStart!==true\)\{[^}]*setPhase\("exhausted"\);return\}/);
  const check=starter.indexOf("const access=resolveGuestVoiceAccess(config,account,true)");
  const exhausted=starter.indexOf('if(access.phase==="exhausted"&&paid?.canStart!==true)',check);
- const ready=starter.indexOf('setSiteKey(config.siteKey);setPhase("ready")',check);
+ const ready=starter.indexOf('setSiteKey(requiresGuestVoiceVerification(config,access.member)?config.siteKey:"");setPhase("ready")',check);
  const verify=starter.indexOf('if(!siteKey||phase!=="ready"||paidStart)return;',ready);
  const render=starter.indexOf('api.render(host.current',verify);
  const begin=starter.indexOf("async function begin()",render);
  const ticket=starter.indexOf('fetch(meteredAdmin?',begin);
  assert.ok(check>=0&&exhausted>check&&ready>exhausted&&verify>ready&&render>verify&&begin>render&&ticket>begin,"quota decision must precede challenge setup and ticket issuance");
- assert.match(starter.slice(begin,ticket),/if\(busy\.current\|\|\(!paidStart&&!challenge\)\|\|\(phase!=="ready"&&!\(paidStart&&phase==="error"&&micUnavailable\)&&!canRetryGuestMicrophone\(phase,micUnavailable,challenge\)\)\)return/);
+ assert.match(starter.slice(begin,ticket),/if\(busy\.current\|\|\(!paidStart&&verificationRequired&&!challenge\)\|\|\(phase!=="ready"&&!\(paidStart&&phase==="error"&&micUnavailable\)&&!canRetryGuestMicrophone\(phase,micUnavailable,challenge,verificationRequired\)\)\)return/);
  const paidBranch=starter.indexOf("if(paidStart){",begin);
  const paidRequest=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
  assert.ok(paidBranch>begin&&paidRequest>paidBranch&&paidRequest<ticket,"authorized paid path must not issue a free ticket");
@@ -795,8 +795,8 @@ test("authorized paid call starts without a second click, but not while hidden o
  assert.match(render,/if\(allowPaid&&\(phase==="checking"\|\|paidStart&&\(!wordGame\|\|phase==="starting"\)&&\(phase==="ready"\|\|phase==="starting"\)\)\)return <p className="guest-call-connecting" role="status" aria-live="polite">\{t\("guestTrial.connecting"\)\}/);
  assert.match(render,/\{paidStart&&!wordGame\?<p role="status"/);
  assert.match(render,/\{!paidStart&&remaining!==null/);
- assert.match(render,/disabled=\{!paidStart&&!challenge\} onClick=\{\(\)=>void begin\(\)\}/);
- assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge\)\|\|paidStart&&micUnavailable/);
+ assert.match(render,/disabled=\{!paidStart&&verificationRequired&&!challenge\} onClick=\{\(\)=>void begin\(\)\}/);
+ assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge,verificationRequired\)\|\|paidStart&&micUnavailable/);
  const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));
  const grant=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);
  assert.ok(starter.indexOf("getUserMedia({audio:true})",starter.indexOf("async function begin()"))<grant);

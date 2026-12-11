@@ -218,7 +218,7 @@
     "discovery": {
       "backLearn": "Back to learning",
       "backFriends": "Back to friends",
-      "speaking": "Speaking games",
+      "speaking": "AI conversation games",
       "friends": "Play with friends",
       "voiceIntro": "Practice speaking through live AI interaction.",
       "friendsIntro": "Play without voice, or start an optional voice chat.",
@@ -226,7 +226,7 @@
       "resume": "Play last game again",
       "categories": "Game categories",
       "all": "All",
-      "independent": "Play without voice",
+      "independent": "Single-player games",
       "search": "Search games",
       "searchPlaceholder": "Search games or activities",
       "count": "{{count}} games",
@@ -240,8 +240,8 @@
       "showAll": "Show all games"
     },
     "back": "Home",
-    "heading": "Play with your Koolo Friends",
-    "intro": "Pick a Koolo Friend and play board games, number puzzles or word games together.",
+    "heading": "Games",
+    "intro": "Play on your own or challenge yourself in live AI conversations.",
     "voiceRequired": "AI voice · shared time",
     "wordGameAccess": "Shares daily free and purchased voice time with teachers and friends. No Gemini key required.",
     "wordGameByok": "Uses your own Gemini key, not platform voice time.",

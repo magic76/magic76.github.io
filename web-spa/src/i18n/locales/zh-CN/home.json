@@ -218,7 +218,7 @@
     "discovery": {
       "backLearn": "返回学习",
       "backFriends": "返回朋友",
-      "speaking": "趣味口语",
+      "speaking": "AI 对话游戏",
       "friends": "和朋友一起玩",
       "voiceIntro": "透过 AI 语音交互练习表达。",
       "friendsIntro": "不用打开语音也能玩；想聊天时再打开语音陪玩。",
@@ -226,7 +226,7 @@
       "resume": "再玩上次的游戏",
       "categories": "游戏分类",
       "all": "全部",
-      "independent": "可独立游玩",
+      "independent": "单人游戏",
       "search": "搜索游戏",
       "searchPlaceholder": "搜索游戏名称或玩法",
       "count": "找到 {{count}} 款游戏",
@@ -240,8 +240,8 @@
       "showAll": "显示全部游戏"
     },
     "back": "首页",
-    "heading": "今天和朋友玩什么？",
-    "intro": "选一位 Koolo 朋友，一起下棋、猜数字、玩文字游戏。",
+    "heading": "游戏",
+    "intro": "自己玩，或通过 AI 对话挑战语言能力。",
     "voiceRequired": "AI 语音 · 共用额度",
     "wordGameAccess": "与老师及朋友共用免费／购买语音时间，无需自备 Gemini Key。",
     "wordGameByok": "使用自备 Gemini Key，不扣平台语音额度。",

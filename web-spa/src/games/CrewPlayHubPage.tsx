@@ -84,11 +84,13 @@ export function CrewPlayHubPage(){
    </div>
   </div>
   <div className="crew-play-catalog">
+   <h2 className="crew-play-category-heading" hidden={!crewGames.some(game=>visible(game.id,titleFor(game.id),descFor(game.id)))}>{t("playHub.discovery.independent")}</h2>
    {crewGames.map((game,index)=><Link className="crew-play-game-card" hidden={!visible(game.id,titleFor(game.id),descFor(game.id))} onClick={()=>remember(game.id)} to={"/games/"+game.id} key={game.id}>
     <div className={`crew-play-game-art game-${index}`} aria-hidden="true"><Icon name={gameIcons[game.id]}/></div>
     <div className="crew-play-game-info"><strong>{titleFor(game.id)}</strong><small>{descFor(game.id)}</small><span className="crew-play-game-voice-tag">{gameRequiresVoice(game.id)?t("playHub.voiceRequired"):game.id==="taboo"?(t("playHub.discovery.typingTag")):game.id==="1a2b"?(t("playHub.discovery.dailyTag")):game.id==="number-bomb"||game.id==="memory"?(t("playHub.discovery.optionalTag")):t("playHub.offlineOptional")}</span></div>
     <Arrow direction="right" className="crew-play-open"/>
    </Link>)}
+   <h2 className="crew-play-category-heading" hidden={!extraGames.some(id=>visible(id,titleFor(id),descFor(id)))}>{t("playHub.discovery.speaking")}</h2>
    <Link className="crew-play-game-card nonsense-hub-card" to="/games/nonsense" hidden={!visible("nonsense",titleFor("nonsense"),descFor("nonsense"))} onClick={()=>remember("nonsense")}>
     <div className="crew-play-game-art nonsense-hub-art" aria-hidden="true"><Icon name="mic"/></div>
     <div className="crew-play-game-info"><strong>{titleFor("nonsense")}</strong><small>{descFor("nonsense")}</small><span className="crew-play-game-voice-tag">{t("playHub.discovery.liveTag")}</span></div>

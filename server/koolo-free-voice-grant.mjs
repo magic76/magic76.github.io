@@ -46,7 +46,8 @@ async function unseal(raw,env){
 const unavailable=()=>json({code:"TEMP_UNAVAILABLE"},503);
 const exhausted=()=>json({code:"ALREADY_USED"},429);
 
-// The caller has already validated origin, request shape and Turnstile. An
+// The caller has already validated origin, request shape and the applicable
+// anonymous Turnstile policy. Member proof is always validated here. An
 // ordinary member ticket cannot select the admin canary or bypass the release gate.
 export async function issueFreeVoiceGrant({request,input,env,discussion=false,issueTextSession,memberTicket,fingerprint,scopes,publicEnabled=FREE_VOICE_TIME_PUBLIC}){
  const db=env.CREW_AUTH_DB,origin=new URL(request.url).origin,canary=input.meteredAdmin===true;
@@ -70,7 +71,7 @@ export async function issueFreeVoiceGrant({request,input,env,discussion=false,is
  try{
   const policy=await readFreeQuotaPolicy(env);
   if(!policy.enabled)return unavailable();
-  // Metered grants are already fenced by Turnstile, one unsettled D1 window
+  // Metered grants are fenced by admission policy, one unsettled D1 window
   // per identity, and the atomic daily provider-credential cap at redemption.
   // Do not reuse the legacy shared one-request-per-minute edge limiter:
   // a settled short call may immediately spend its remaining seconds, and

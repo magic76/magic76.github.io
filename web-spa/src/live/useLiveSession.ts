@@ -130,20 +130,22 @@ export function useLiveSession(config:Config){
  const continuationEnabledRef=useRef(false),durationBaseRef=useRef(0),guestPaidRef=useRef(false);
  const guestConnectedAtRef=useRef(0),guestEndedReportedRef=useRef(false),guestConnectFailedReportedRef=useRef(false);
  const guestEffectiveReportedRef=useRef(false);
+ // Free voice analytics are independent of guest-mode privacy/history policy.
+ const freeVoiceTrialRef=useRef(false);
  const clearGuestTimer=()=>{if(guestTimerRef.current!==null){clearTimeout(guestTimerRef.current);guestTimerRef.current=null}};
  const guestRole=useCallback(()=>configRef.current.sessionKind==="friend"?"friend":"teacher",[]);
  const recordGuestConnect=useCallback(()=>{
-  if(!guestModeRef.current||guestConnectedAtRef.current>0)return;
+  if(!freeVoiceTrialRef.current||guestConnectedAtRef.current>0)return;
   guestConnectedAtRef.current=performance.now();
   trackUsageEvent("guest_trial_connected",guestRole());
  },[guestRole]);
  const recordGuestFailure=useCallback(()=>{
-  if(!guestModeRef.current||guestConnectedAtRef.current>0||guestConnectFailedReportedRef.current)return;
+  if(!freeVoiceTrialRef.current||guestConnectedAtRef.current>0||guestConnectFailedReportedRef.current)return;
   guestConnectFailedReportedRef.current=true;
   trackUsageEvent("guest_trial_connect_failed",guestRole());
  },[guestRole]);
  const recordGuestEnd=()=>{
-  if(!guestModeRef.current||guestConnectedAtRef.current<=0||guestEndedReportedRef.current)return;
+  if(!freeVoiceTrialRef.current||guestConnectedAtRef.current<=0||guestEndedReportedRef.current)return;
   guestEndedReportedRef.current=true;
   const elapsed=Math.max(0,performance.now()-guestConnectedAtRef.current);
   trackUsageEvent("guest_trial_ended",elapsed<15000?"under_15s":elapsed<45000?"from_15_to_45s":elapsed<60000?"from_45_to_60s":elapsed<120000?"from_60_to_120s":elapsed<180000?"from_120_to_180s":"from_180_to_300s");
@@ -276,6 +278,9 @@ export function useLiveSession(config:Config){
   // Only the Teacher page changes its record policy; keep other relay consumers unchanged.
   const guestMode=Boolean(grant)&&!(grant?.source==="paid"&&memoryConfig.pageKey==="teacher");
   guestModeRef.current=guestMode;guestPaidRef.current=grant?.source==="paid";
+  const freeVoiceTrial=Boolean(grant)&&grant?.source!=="paid"&&!textOnly;
+  freeVoiceTrialRef.current=freeVoiceTrial;
+  if(!continuation){guestConnectedAtRef.current=0;guestEndedReportedRef.current=false;guestConnectFailedReportedRef.current=false;guestEffectiveReportedRef.current=false;}
   const callScope=memoryConfig;
   const sameCallScope=()=>{const current=configRef.current;return current.pageKey===callScope.pageKey&&current.promptRoleId===callScope.promptRoleId&&current.language===callScope.language&&current.recoveryCaptionScope===captionScope};
   const sameMemoryScope=()=>sameCallScope()&&Boolean(configRef.current.guestFriendMemory);
@@ -340,7 +345,6 @@ export function useLiveSession(config:Config){
    paidOutsideSegmentRef.current=null;
    if(!continuation||grant?.source!=="paid")setPaidRemainingSeconds(null);
    guestWrapUpSentRef.current=false;continuationEnabledRef.current=continuePaid;setGuestExpired(false);
-   if(!continuation){guestConnectedAtRef.current=0;guestEndedReportedRef.current=false;guestConnectFailedReportedRef.current=false;guestEffectiveReportedRef.current=false;}
    cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();friendReplyRescueSentRef.current=false;setFriendPhase("idle");
    cadenceRef.current=new ConversationFlowState();rescueCountRef.current=0;
    awaitingTutorRef.current=false;recoveryRequestRef.current=false;languageRepairRef.current=false;savedRef.current=false;
@@ -350,7 +354,9 @@ export function useLiveSession(config:Config){
    // One event per stage of this voice attempt; reconnects share the same tracker.
    const guestVoiceStages=new Set<"ready"|"audio"|"spoke"|"exchange">();
    const recordGuestVoiceStage=(stage:"ready"|"audio"|"spoke"|"exchange")=>{
-    if(!guestMode||textOnly||guestVoiceStages.has(stage))return;
+    if(!freeVoiceTrial||guestVoiceStages.has(stage))return;
+    if(stage==="ready")recordGuestConnect();
+    if(guestConnectedAtRef.current<=0)return;
     guestVoiceStages.add(stage);
     trackUsageEvent(stage==="ready"?"guest_trial_voice_ready":stage==="audio"?"guest_trial_voice_audio":stage==="spoke"?"guest_trial_voice_spoke":"guest_trial_voice_exchange",guestRole());
    };
@@ -540,7 +546,7 @@ export function useLiveSession(config:Config){
      if(v==="connecting"||v==="error"){cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle")}
      if(v==="requesting-mic")setState(continuation?"connecting":"requesting-mic");
      else if(v==="connecting"){if(connectingAt===undefined&&readyAt===undefined)connectingAt=clock();setReadingPhase("ready");setOpeningProtected(false);setOpeningProgress("idle");setState("connecting")}
-     else if(v==="ready"){markReady();recordGuestConnect();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
+     else if(v==="ready"){markReady();recordGuestVoiceStage("ready");setState("listening");setFriendPhase("idle")}
      else if(v==="error"){recordGuestFailure();setState("ending")}
     },
     onSpeaking:v=>{
@@ -712,7 +718,7 @@ export function useLiveSession(config:Config){
         if(!isActive()||!mountedRef.current)return;
         attempt.active=false;
         if(next&&next.wordGame===grant?.wordGame&&!geminiKey()&&sameCallScope()){
-         if(guestMode&&memoryConfig.pageKey==="teacher")recordGuestEnd();
+         if(freeVoiceTrial)recordGuestEnd();
          configRef.current.onMeteredContinuation?.(next);
          await startSegment(next,false,true,carry);return;
         }
@@ -769,7 +775,7 @@ export function useLiveSession(config:Config){
    if(isActive())timing("media-and-connect",mediaAt);
    if(!isActive()||!session.running)return;
    if(session.ready)markReady();
-   if(grant&&session.ready){recordGuestConnect();recordGuestVoiceStage("ready")}
+   if(grant&&session.ready)recordGuestVoiceStage("ready");
    session.setVolume(volumeRef.current);setState("listening");setMicEnabled(!textOnly);
   }catch(e){
    if(!isActive())return;

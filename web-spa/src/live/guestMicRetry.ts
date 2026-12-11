@@ -1,6 +1,6 @@
-/** A microphone retry must reuse a verified challenge when it is still available. */
-export function canRetryGuestMicrophone(phase:string,micUnavailable:boolean,challenge:string):boolean{
- return phase==="error"&&micUnavailable&&Boolean(challenge);
+/** A microphone retry must reuse a verified challenge when required by the voice policy. */
+export function canRetryGuestMicrophone(phase:string,micUnavailable:boolean,challenge:string,verificationRequired=true):boolean{
+ return phase==="error"&&micUnavailable&&(!verificationRequired||Boolean(challenge));
 }
 
 /** The voice token endpoint has legacy error strings rather than error codes. */

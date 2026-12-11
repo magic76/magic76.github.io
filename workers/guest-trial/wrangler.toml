@@ -13,6 +13,9 @@ custom_domain = true
 
 [vars]
 GUEST_TRIAL_ENABLED = "1"
+# Anonymous public metered voice only. Set to "true" to restore Turnstile.
+# Missing/unknown values require verification; text and legacy grants are unchanged.
+GUEST_VOICE_TURNSTILE_REQUIRED = "false"
 # Shared D1 daily quotas; existing member signer/metering must be configured.
 GUEST_DAILY_QUOTAS_V2 = "1"
 # Crew Video TTS: max new jobs per UTC day (valid 1–50; invalid/missing -> 20).
