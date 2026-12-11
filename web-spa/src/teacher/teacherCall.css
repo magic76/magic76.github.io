@@ -196,3 +196,10 @@ body:has(.teacher-call-page[data-course-ended="true"]) .app-header .status .stat
 /* Reuse the portal's conversation preference styling; no stage layout space. */
 body .friend-call-menu-panel .teacher-speech-mode-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 body .friend-call-menu-panel .teacher-speech-mode-options button:disabled[aria-pressed="true"]{opacity:1}
+
+/* Reconnect is a single header action; it must not reserve stage height. */
+.teacher-call-refresh{display:grid;place-items:center;flex:none}
+.teacher-call-refresh[aria-busy="true"] svg{animation:teacher-call-refresh-spin 1s linear infinite}
+.teacher-call-refresh:disabled{cursor:default;opacity:.65}
+@keyframes teacher-call-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.teacher-call-refresh[aria-busy="true"] svg{animation:none}}

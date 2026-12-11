@@ -37,6 +37,7 @@ import{TeacherLiveTools}from"./TeacherLiveTools";
 import{TeacherLiveResults, type VoicePracticeResult}from"./TeacherLiveResults";
 import{legacyMissionsJa,legacyMissions}from"./legacyMissions";
 import{FriendCallMenu,FriendCallMenuTrigger}from"../friends/FriendCallMenu";
+import{TeacherCallHeaderButtons}from"./TeacherCallHeaderButtons";
 import{FriendCallControls}from"../friends/FriendCallControls";
 import{FriendCallCaptions}from"../friends/FriendCallCaptions";
 import{FriendVoiceMute}from"../friends/FriendVoiceMute";
@@ -204,6 +205,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
  const composerDock=useCallComposerDock(voiceConnected&&!endingCourse);
  const stage=useRef<HTMLElement>(null);
  useFriendTextViewport(true,stage);
+ const canRefresh=sp.available&&!guest&&!live.paidVoice&&live.micEnabled&&sessionActive;
  const voiceStatus=sp.status(live)||t(endingCourse?"live.endingTitle":teacherCallStatusKey(live),{name:profile.name});
  const missionNotes=<>
  {mission&&<div className="notice live-mission"><div><b>{t("live.missionGoal")}</b><p>{(course&&!zh?course.missions.map(m=>m.titleEn):mission.goals).join(" · ")}</p></div></div>}
@@ -211,7 +213,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
  </>;
  const quickActions=<TeacherLiveQuickActions live={live} english={english} sessionActive={sessionActive} isRoleplay={isRoleplay} guestStarted={guest} targetLanguage={s.targetLanguage} languageDirective={languageDirective} guidedCourse={isGuidedCourse}/>;
  const teacherOptions=useTeacherLiveEntryOptions({live,sessionActive,course:!!course,endingCourse,compact:sp.available});
- return <><header className="app-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn()}} aria-label={t("voice:friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link><div className="app-title"><strong>{profile.name}</strong><small>Koolo Teacher · {s.targetLanguage}</small></div></div><div className="friend-call-header-actions"><span className="status connected" data-setup={live.state==="error"&&live.errorKind==="key"||undefined} data-state={presenceState} role="status" aria-live="polite"><i className="status-dot"/><span>{voiceStatus}</span></span>{!endingCourse&&<button type="button" className="teacher-history-toggle" aria-expanded={historyOpen} aria-label={t("voice:workspace.title.teacher")} title={t("voice:workspace.title.teacher")} onClick={()=>setHistoryOpen(v=>!v)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></button>}<FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/></div></div></header>
+ return <><header className="app-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn()}} aria-label={t("voice:friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link><div className="app-title"><strong>{profile.name}</strong><small>Koolo Teacher · {s.targetLanguage}</small></div></div><div className="friend-call-header-actions"><span className="status connected" data-setup={live.state==="error"&&live.errorKind==="key"||undefined} data-state={presenceState} role="status" aria-live="polite"><i className="status-dot"/><span>{voiceStatus}</span></span><TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)} canRefresh={canRefresh}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/></div></div></header>
  <main className="session-shell teacher-call-page friend-live-page" data-course-ended={endingCourse||undefined}>
 
  <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className="live-stage teacher-live-stage friend-phone-stage" data-state={live.state} aria-label={t("live.status.idle")}>
