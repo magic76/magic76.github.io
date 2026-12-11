@@ -37,3 +37,5 @@
  .crew-game-voice-controls .crew-game-voice-actions{padding:3px;gap:4px;border-radius:24px}
  .friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button{min-height:66px}
 }
+
+:is(.crew-voice-dock,.crew-game-voice-controls,.story-player-live-tools) button:disabled{opacity:.5;cursor:default}

@@ -76,3 +76,8 @@ test("shared voice dock is available without a mode slider and preserves each ro
  assert.match(story,/type="range" min="0" max="300"/);
  assert.match(story,/onClick=\{\(\)=>void live.stop\(\)\}/);
 });
+
+test("shared ordinary captions use readable regular text without changing teaching material",()=>{
+ const style=read("web-spa/src/friends/friendCallBubbles.css");
+ assert.match(style,/\.friend-phone-stage \.friend-chat-bubbles \.friend-bubble:not\(\.has-visual-reply\)>p\{font-size:15px;line-height:1\.55;font-weight:450;margin:0\}/);
+});
