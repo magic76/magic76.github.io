@@ -5,6 +5,7 @@ export const LEARNING_FEEDBACK_FUNCTION:string;
 export const LEARNING_FEEDBACK_TOOL:Record<string,unknown>;
 export const LEARNING_FEEDBACK_POLICY:string;
 export const TEACHER_LEARNING_FEEDBACK_POLICY:string;
+export function feedbackTranscriptMark(transcript:string,feedback:LearningFeedback):{before:string;marked:string;after:string}|null;
 export function validateLearningFeedback(args:unknown):LearningFeedback|null;
 export function preservesEnglishGrammarContent(original:string,corrected:string):boolean;
 export function createLearningFeedbackQueue():{propose(call:{id?:string;args?:unknown}):Record<string,unknown>;complete(input?:string,language?:string):LearningFeedback|null;clear():void};

@@ -16,3 +16,11 @@
 .friend-chat-bubbles .friend-bubble-suggestion small{color:#42627b;font-weight:400;margin-top:2px}
 @media(max-width:640px){.friend-chat-bubbles .friend-bubble{max-width:92%;padding:9px 11px}}
 @media(prefers-reduced-motion:reduce){.friend-phone-stage .friend-chat-bubbles{scroll-behavior:auto}}
+
+/* Collapse assistance by default; labels use the existing locale keys. */
+.friend-chat-bubbles .friend-bubble-assist{display:inline-block;max-width:100%;vertical-align:top;margin-inline-end:8px}
+.friend-chat-bubbles .friend-bubble-assist[data-expanded="true"]{display:block;margin-inline-end:0}
+.friend-chat-bubbles .friend-bubble-assist-toggle{appearance:none;border:0;background:transparent;color:inherit;opacity:.85;font:inherit;font-size:12px;min-height:44px;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.friend-chat-bubbles .friend-bubble-assist-toggle[aria-expanded="true"]{opacity:1}
+.friend-chat-bubbles .friend-bubble-assist-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.friend-chat-bubbles .friend-bubble-assist .friend-bubble-translation,.friend-chat-bubbles .friend-bubble-assist .friend-bubble-suggestions{margin-top:0}

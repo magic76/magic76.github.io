@@ -7,3 +7,12 @@
 .live-learning-feedback-body button{min-height:44px;max-width:100%;margin-top:4px;padding:6px 10px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
 .live-learning-feedback-body button:disabled{opacity:.7;cursor:default}
 .teaching-board-tutor .live-learning-feedback{max-width:100%}
+
+.friend-chat-bubbles .live-feedback-mark{appearance:none;display:inline;padding:0;border:0;background:transparent;color:#f5c773;font:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}
+.friend-chat-bubbles .live-feedback-mark[data-kind="natural"]{color:#a7dfcf;text-decoration-style:dotted}
+.friend-chat-bubbles .live-feedback-trigger{appearance:none;display:block;margin-inline-start:auto;border:0;background:transparent;color:#f5c773;font:inherit;font-size:12px;min-height:44px;padding:3px 0;cursor:pointer}
+.friend-chat-bubbles .live-feedback-trigger[data-kind="natural"]{color:#a7dfcf}
+.friend-chat-bubbles :is(.live-feedback-mark,.live-feedback-trigger):focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.live-feedback-dialog{color:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.live-feedback-dialog .live-feedback-corrected{font-weight:650;line-height:1.55;margin:0 0 12px;color:inherit}
+.live-feedback-dialog .live-learning-feedback-body p{font-size:14px;line-height:1.55}

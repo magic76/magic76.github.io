@@ -102,3 +102,23 @@ test("completed voice replies resume bottom follow once, after playback and touc
   }
  }
 });
+
+test("ordinary bubble feedback preserves the original transcript and opens a correction dialog on demand",()=>{
+ const card=read("web-spa/src/live/LearningFeedbackCard.tsx");
+ assert.match(list,/transcript=\{turn.input.trim\(\)\}/);
+ assert.match(card,/feedbackTranscriptMark\(transcript,feedback\)/);
+ assert.match(card,/\{mark.before\}[\s\S]*?\{mark.marked\}[\s\S]*?\{mark.after\}/);
+ assert.match(card,/open&&<QuickDialog/);
+ assert.match(card,/rememberLearningCorrection/);
+ assert.match(card,/data-kind=\{type\}/);
+});
+test("translation and latest reply hints default closed, expand only on the associated turn",()=>{
+ assert.match(list,/\[openTranslation,setOpenTranslation\]=useState<number\|null>\(null\)/);
+ assert.match(list,/\[openHints,setOpenHints\]=useState<number\|null>\(null\)/);
+ assert.match(list,/openTranslation===index&&<div className="friend-bubble-translation"/);
+ assert.match(list,/openHints===\(key==="stream"\?turns.length:key\)&&<div className="friend-bubble-suggestions"/);
+ assert.match(list,/aria-expanded=\{openTranslation===index\}/);
+ assert.match(list,/turn.id\|\|"caption:"\+turn.index,turn.index/);
+ assert.match(list,/if\(!translationEnabled\|\|!needTranslation\)return null/);
+ assert.match(list,/suggestionsEnabled&&latestAiKey===key/);
+});

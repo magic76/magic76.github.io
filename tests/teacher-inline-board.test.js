@@ -265,7 +265,15 @@ test("actual React reply markup includes caption-derived teaching card before su
   assert.match(html,/data-visual-source="caption"/);
   assert.match(html,/data-kind="comparison"/);
   assert.match(html,/\/ɪd\//);
-  assert.ok(html.indexOf('data-kind="comparison"')<html.indexOf("A suggestion"));
+  // P0: the teaching card stays before its reply-hints affordance, but
+  // the suggestion itself is intentionally absent until the learner opens it.
+  const material=html.indexOf('data-reply-key="1" data-reply-template="material"');
+  const comparison=html.indexOf('data-kind="comparison"',material);
+  const hint=html.indexOf('class="friend-bubble-assist-toggle"',comparison);
+  assert.ok(material>=0&&comparison>material&&hint>comparison,"caption-derived material precedes the hint toggle");
+  assert.match(html,/<button[^>]*class="friend-bubble-assist-toggle"[^>]*aria-expanded="false"[^>]*>/);
+  assert.equal((html.match(/class="friend-bubble-assist-toggle"/g)||[]).length,1,"only the latest reply offers suggestions");
+  assert.doesNotMatch(html,/A suggestion|class="friend-bubble-suggestions"/,"suggestions must be closed initially");
   const choice=api.parseComposerChoice({kind:"material",card:{type:"vocabulary",title:"Semantic material",pairs:[{source:"walked",target:"走路",pronunciation:"/wɔːkt/"},{source:"played",target:"玩",pronunciation:"/pleɪd/"}]}});
   const decisions={1:{fingerprint:api.replyFingerprint(turns[1]),status:"ready",choice}};
   const composed=visualReplyProps(board,true,()=>false,true,turns,"","","英文",decisions);
