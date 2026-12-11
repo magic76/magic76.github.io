@@ -38,9 +38,20 @@ When D1 is not bound or cannot write, the form retains the user's draft and show
 
 The owner opens **`/usage/feedback`** from the private `/usage` dashboard. It uses the existing Cloudflare Access application on `www.3sssi.com/usage*`. **Verify this wildcard includes `/usage/feedback` in your Access policy**; do not publish the inbox without edge protection. Existing Access-protected `/api/usage/report?view=feedback` handles D1 reads/updates after independently verifying the JWT's issuer, audience, expiration, signature and owner email, just like the analytics report. No extra Token, Secret, or Access application is needed if `/usage*` already works.
 
-The owner can filter kind and review status (待處理 `new`, 處理中 `working`, 已完成 `done`), read 30 submissions per page and update status. Review status lives in an auto-created `crew_feedback_review` D1 table (no migration for existing records); missing status is `new`. GET and POST both require a signed owner JWT; POST additionally verifies Origin and JSON input. Public `/api/feedback` continues to accept anonymous submissions only.
+The owner can filter kind and review status (待處理 `new`, 處理中 `working`, 已完成 `done`), read 30 submissions per page and update status. Review status lives directly in `crew_feedback.status` (default `new`) and `crew_feedback.reviewed_at` (nullable). The rate-limit table remains independent. GET and POST both require a signed owner JWT; POST additionally verifies Origin and JSON input. Public `/api/feedback` continues to accept anonymous submissions only.
 
 Private data, including optional email, is served with `Cache-Control: no-store` and is not linked from the public form. Verify: when signed out, both `/usage/feedback` and `/api/usage/report?view=feedback` deny access; when signed in, filtering, paging and status updates work. If the Cloudflare Access UI uses a non-wildcard `/usage` path, extend it to `/usage*` to protect the new page.
+
+## Existing database migration (one-time, before deployment)
+
+Fresh bindings bootstrap the consolidated schema automatically. Existing legacy bindings require [0001_consolidate_review.sql](../migrations/crew-feedback/0001_consolidate_review.sql). This is an explicitly coordinated operation, not a runtime migration.
+
+1. Verify exact-head CI, take a D1 backup / Time Travel bookmark, check schema and count feedback rows, review rows and orphan reviews (must be zero). Pause administrator status edits until rollout completes; public submissions may continue.
+2. Apply the migration once to each existing legacy binding (including any independent preview binding before inbox testing). Do not re-run ALTER statements on an already migrated database. Verify row counts and that every old status and timestamp matches the corresponding new columns, and unreviewed feedback is still new with a null timestamp.
+3. Deploy the consolidated code; verify the production deployment SHA, authenticated listing/filter/update, anonymous denial and public submission/rate limit. Keep administrator status edits paused apart from controlled acceptance checks until verified.
+4. After verification, remove the legacy table with `DROP TABLE crew_feedback_review;`. Do not remove the feedback or rate-limit table. Resume normal status edits.
+
+Rollback: before deploying old code again, recreate the legacy review table if removed (same original schema: feedback_id INTEGER PRIMARY KEY, status TEXT NOT NULL CHECK(status IN ('new','working','done')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP) and copy the current status and reviewed_at from feedback rows where reviewed_at IS NOT NULL using an UPSERT on feedback_id. Pause edits until rollback completes; never overwrite newer statuses with the old snapshot. Keep the added columns to avoid rewriting feedback IDs or content. Reconcile the legacy statuses again before a future forward deployment.
 
 ## Optional Telegram notifications (owner only)
 

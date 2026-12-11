@@ -16,50 +16,43 @@ const makeEnv=db=>({
  CREW_USAGE_ACCESS_ISS:issuer,CREW_USAGE_ACCESS_AUD:aud,
  CREW_USAGE_ADMIN_EMAIL:email,CREW_FEEDBACK_DB:db
 });
+const {DatabaseSync}=require("node:sqlite");
+const migration=fs.readFileSync(path.join(__dirname,"../migrations/crew-feedback/0001_consolidate_review.sql"),"utf8");
+const legacySchema="CREATE TABLE crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP); CREATE TABLE crew_feedback_review (feedback_id INTEGER PRIMARY KEY, status TEXT NOT NULL CHECK(status IN ('new','working','done')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);";
 function fakeDb(){
- const feedback=[
-  {id:11,kind:"bug",message:"The browser could not send feedback.",contact:"hi@example.com",page:"/games",created_at:"2026-11-15 06:00:00"},
-  {id:10,kind:"idea",message:"Please add better lesson summaries.",contact:"",page:"/learn",created_at:"2026-11-15 05:00:00"}
- ],review=new Map(),log=[];
- return {feedback,review,log,prepare(sql){
+ const sqlite=new DatabaseSync(":memory:"),log=[];
+ sqlite.exec(legacySchema);
+ sqlite.exec("INSERT INTO crew_feedback (id,kind,message,contact,page,created_at) VALUES (11,'bug','The browser could not send feedback.','hi@example.com','/games','2026-11-15 06:00:00'),(10,'idea','Please add better lesson summaries.','','/learn','2026-11-15 05:00:00')");
+ sqlite.exec(migration);
+ sqlite.exec("DROP TABLE crew_feedback_review");
+ return {sqlite,log,prepare(sql){
   let args=[];
   return {bind(...values){args=values;return this},
-   async run(){
-    log.push({sql,args});
-    if(sql.startsWith("CREATE TABLE"))return {success:true};
-    if(sql.startsWith("INSERT INTO crew_feedback_review")){
-     review.set(args[0],{status:args[1],updated_at:"2026-11-15 08:00:00"});
-     return {success:true,meta:{changes:1}};
-    }
-    throw Error("Unexpected statement: "+sql);
-   },
-   async first(){
-    log.push({sql,args});
-    if(sql.startsWith("SELECT COUNT(*)"))return {
-     total:feedback.length,
-     newCount:feedback.filter(row=>!review.has(row.id)||review.get(row.id).status==="new").length,
-     workingCount:feedback.filter(row=>review.get(row.id)?.status==="working").length,
-     doneCount:feedback.filter(row=>review.get(row.id)?.status==="done").length
-    };
-    if(sql.startsWith("SELECT id FROM crew_feedback WHERE id="))return feedback.find(row=>row.id===args[0])||null;
-    throw Error("Unexpected first query: "+sql);
-   },
-   async all(){
-    log.push({sql,args});
-    if(!sql.startsWith("SELECT f.id"))throw Error("Unexpected list query: "+sql);
-    const [kind,,status,,before]=args;
-    const items=feedback.filter(row=>
-     (kind==="all"||row.kind===kind)&&
-     (status==="all"||(review.get(row.id)?.status||"new")===status)&&row.id<before)
-     .sort((a,b)=>b.id-a.id).map(row=>({
-      ...row,status:review.get(row.id)?.status||"new",
-      reviewed_at:review.get(row.id)?.updated_at||null
-     }));
-    return {success:true,results:items};
-   }
+   async run(){log.push({sql,args});return {success:true,meta:{changes:Number(sqlite.prepare(sql).run(...args).changes)}}},
+   async first(){log.push({sql,args});return sqlite.prepare(sql).get(...args)||null},
+   async all(){log.push({sql,args});return {success:true,results:sqlite.prepare(sql).all(...args)}}
   };
  }};
 }
+test("review consolidation preserves IDs, messages, all statuses and timestamps; new feedback defaults to new",()=>{
+ const db=new DatabaseSync(":memory:");
+ db.exec(legacySchema);
+ db.exec("INSERT INTO crew_feedback (id,kind,message) VALUES (1,'bug','unreviewed'),(2,'idea','working'),(3,'other','done'),(4,'bug','explicit new')");
+ db.exec("INSERT INTO crew_feedback_review VALUES (2,'working','2026-11-15 08:00:00'),(3,'done','2026-11-16 08:00:00'),(4,'new','2026-11-17 08:00:00')");
+ db.exec(migration);
+ const rows=db.prepare("SELECT id,message,status,reviewed_at FROM crew_feedback ORDER BY id").all().map(row=>({...row}));
+ assert.deepEqual(rows,[
+  {id:1,message:"unreviewed",status:"new",reviewed_at:null},
+  {id:2,message:"working",status:"working",reviewed_at:"2026-11-15 08:00:00"},
+  {id:3,message:"done",status:"done",reviewed_at:"2026-11-16 08:00:00"},
+  {id:4,message:"explicit new",status:"new",reviewed_at:"2026-11-17 08:00:00"}
+ ]);
+ db.exec("DROP TABLE crew_feedback_review");
+ db.exec("INSERT INTO crew_feedback (kind,message) VALUES ('bug','fresh')");
+ assert.deepEqual({...db.prepare("SELECT id,status,reviewed_at FROM crew_feedback WHERE message='fresh'").get()},{id:5,status:"new",reviewed_at:null});
+ assert.throws(()=>db.exec("UPDATE crew_feedback SET status='invalid' WHERE id=1"));
+ db.close();
+});
 function req(method="GET",query="view=feedback",token="",data=null,origin="https://www.3sssi.com"){
  const headers={"cf-access-jwt-assertion":token};
  if(method==="POST"){headers.origin=origin;headers["content-type"]="application/json"}
@@ -119,7 +112,9 @@ test("private listing, filtering, paging, mutations, and no-secret response",asy
  const update=await api.onRequestPost({request:req("POST","view=feedback",t.token,{id:11,status:"working"}),env});
  assert.equal(update.status,200);
  assert.deepEqual(await update.json(),{ok:true,id:11,status:"working"});
- assert.equal(db.review.get(11).status,"working");
+ const stored=db.sqlite.prepare("SELECT status,reviewed_at FROM crew_feedback WHERE id=11").get();
+ assert.equal(stored.status,"working");
+ assert.match(stored.reviewed_at,/^\d{4}-\d{2}-\d{2} /);
  const selected=await api.onRequestGet({request:req("GET","view=feedback&kind=bug&status=working",t.token),env});
  assert.deepEqual((await selected.json()).items.map(item=>item.id),[11]);
  assert.equal((await api.onRequestPost({request:req("POST","view=stats",t.token,{id:11,status:"done"}),env})).status,400);
