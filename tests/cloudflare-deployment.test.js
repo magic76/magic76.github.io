@@ -1063,3 +1063,17 @@ check("Learn SSG includes the English plan, current teacher and course entry bef
   assert.ok(html.indexOf('crew-learn-native-help')<materialsStart);
  }
 });
+
+check("Cloudflare SPA documents install one boot recovery guard before the entry module",()=>{
+ const paths=["index.html","learn/index.html","explore/index.html","en/index.html","friend/live.html","teacher/live.html","guides/free-english-speaking/index.html","en/guides/free-english-speaking/index.html"];
+ for(const file of paths){
+  const html=read(file);
+  const entry=html.match(/<script\b(?=[^>]*\btype="module")(?=[^>]*\bsrc="\/assets\/build\/[^"/]+-[^"/]+\.js")[^>]*>/);
+  assert.ok(entry,file+" must have a fingerprinted entry");
+  assert.equal((html.match(/id="crew-boot-recovery"/g)||[]).length,1,file);
+  assert.ok(html.indexOf('id="crew-boot-recovery"')<entry.index,file+" recovery must run first");
+ }
+ for(const file of ["assets/build/404.html","offline.html","tv/app/index.html"]){
+  assert.doesNotMatch(read(file),/id="crew-boot-recovery"/,file+" must remain independent");
+ }
+});
