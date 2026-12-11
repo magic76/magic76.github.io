@@ -37,6 +37,7 @@ export type LiveSessionOptions={
  onOpeningProgress?:(phase:"idle"|"article-waiting"|"voice-preparing"|"slow"|"article-slow"|"audio-timeout"|"article-timeout"|"spoken"|"skipped"|"retrying")=>void;
  onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
+ teacherReconnectDirective?:()=>string;
  manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
  tools?:Array<{functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>}>;
@@ -54,7 +55,7 @@ export type LiveSessionOptions={
  onMicMuted?:(muted:boolean)=>void;onInputTranscript?:(text:string)=>void;onOutputTranscript?:(text:string)=>void;
  onVoiceExchange?:()=>void;onTranscriptTurn?:(turn:LiveTurn,turns:LiveTurn[])=>void;onTurnComplete?:(turn:{hasValidOutput:boolean;hadAudio:boolean;input:string;output:string;model:string})=>void;
  onGenerationComplete?:(output:string)=>void;
- onError?:(error:Error)=>void;onTerminal?:(info:{status:string;state:string;error:Error|null})=>void;onRecovered?:(event:{model:string;resumed:boolean})=>void;
+ onError?:(error:Error)=>void;onTerminal?:(info:{status:string;state:string;error:Error|null})=>void;onRecovered?:(event:{model:string;resumed:boolean;refreshed?:boolean})=>void;
  onResumed?:(event:{model:string;resumeCount:number})=>void;onResumptionHandle?:(handle:string)=>void;
  onVolumeChange?:(percent:number)=>void;onVisionSent?:(event:{seq:number;mimeType:string;bytes:number;ts:string})=>void;
 };
@@ -71,6 +72,7 @@ export interface LiveSession{
  setVolume(value:number):number;
  switchInterpreter(config:{system:string;voice:string|Promise<string>;translationTargetLanguage?:string}):Promise<boolean>;
  setAutomaticSpeaking(automatic:boolean):boolean;
+ refreshConnection(automatic?:boolean):boolean;
  beginReading():boolean;
  finishReading():boolean;
  toggleMic():boolean;

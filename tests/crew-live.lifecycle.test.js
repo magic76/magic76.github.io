@@ -2313,3 +2313,73 @@ test("ordinary teacher switches automatic local VAD and manual turns on the same
   assert.deepEqual(phases,["ready","reading","reviewing","ready","reading","reviewing"]);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
+
+test("ordinary BYOK teacher refresh replaces only the socket and preserves conversation, mode and clock",async()=>{
+ resetSockets();const {deps,track}=makeDeps([]),recovered=[];
+ let now=1000;deps.now=()=>now;
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,automaticSpeaking:false,turnWatchdog:true,teacherReconnectDirective:()=>"English only",system:"Teacher policy",deps,onRecovered:e=>recovered.push(e)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.sendText("First question",true),true);
+  socket.message({serverContent:{outputTranscription:{text:"First answer"},turnComplete:true}});
+  await wait(30);
+  assert.equal(session.setAutomaticSpeaking(true),true);
+  assert.equal(session.sendText("Pending question",true),true);
+  now=250000;
+  assert.equal(session.refreshConnection(),true);
+  assert.equal(session.refreshConnection(),false,"no parallel reconnect");
+  assert.equal(session.ready,false);
+  assert.equal(socket.clientClose.reason,"teacher-refresh");
+  socket.message({serverContent:{outputTranscription:{text:"Stale answer"},turnComplete:true}});
+  const next=await waitForSocket(1);next.open();
+  assert.match(next.sent[0].setup.systemInstruction.parts[0].text,/First question.*First answer.*Pending question/);
+  assert.match(next.sent[0].setup.systemInstruction.parts[0].text,/English only/);
+  assert.deepEqual(next.sent[0].setup.sessionResumption,{});
+  next.message({setupComplete:{}});await wait(5);
+  assert.equal(session.ready,true);
+  assert.equal(session.options.automaticSpeaking,true);
+  assert.equal(track.stopped,false);
+  assert.equal(session.getDurationMs(),249000);
+  assert.equal(session.getTranscript().length,1);
+  assert.deepEqual(recovered,[{model:"m1",resumed:false,refreshed:true}]);
+  assert.equal(next.sent.some(m=>m.clientContent),false,"never replay draft or greet");
+  assert.equal(session.sendText("Continue",true),true);
+  next.message({serverContent:{outputTranscription:{text:"New answer"},turnComplete:true}});
+  assert.deepEqual(session.getTranscript().map(t=>t.output),["First answer","New answer"]);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("ordinary BYOK teacher recovers a stalled or partial response once at 15 seconds",async()=>{
+ resetSockets();const {deps,track}=makeDeps([]),timers=new Map(),terminals=[];
+ deps.setTimeout=(fn,ms)=>{if(ms===15000){const id=Symbol();timers.set(id,fn);return id}return setTimeout(fn,ms)};
+ deps.clearTimeout=id=>{if(typeof id==="symbol")timers.delete(id);else clearTimeout(id)};
+ const fire=()=>{assert.equal(timers.size,1);const [id,fn]=[...timers][0];timers.delete(id);fn()};
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,turnWatchdog:true,teacherReconnectDirective:()=>"English",deps,onTerminal:e=>terminals.push(e)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.sendText("Question",true),true);
+  socket.message({serverContent:{outputTranscription:{text:"Partial"}}});
+  fire();
+  const next=await waitForSocket(1);next.open();next.message({setupComplete:{}});await wait(5);
+  assert.equal(session.ready,true);assert.equal(track.stopped,false);
+  assert.equal(session.sendText("Retry question",true),true);
+  fire();await wait(10);
+  assert.equal(MockWebSocket.instances.length,2);
+  assert.equal(terminals[0]?.state,"error");
+  assert.equal(track.stopped,true);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("teacher refresh cannot reuse a metered credential",async()=>{
+ resetSockets();const {deps}=makeDeps([]);
+ const session=new CrewLive.Session({models:["m1"],guestAccessToken:"test-grant",manualSpeaking:true,teacherReconnectDirective:()=>"English",deps});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.refreshConnection(),false);
+  assert.equal(session.refreshConnection(true),false);
+  assert.equal(MockWebSocket.instances.length,1);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});

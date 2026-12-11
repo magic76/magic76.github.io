@@ -469,6 +469,7 @@ export function useLiveSession(config:Config){
     turnWatchdog:sharedVoiceWatchdog||configRef.current.manualReading===true,
     manualReading:configRef.current.manualReading,
     manualSpeaking:configRef.current.manualSpeaking,
+    teacherReconnectDirective:!grant&&memoryConfig.pageKey==="teacher"&&memoryConfig.manualSpeaking?()=>configRef.current.languageDirective||"":undefined,
     automaticSpeaking:configRef.current.automaticSpeaking,
     onReadingPhase:phase=>{if(isActive())setReadingPhase(phase)},
     onTurnWatchdog:phase=>{if(isActive()){cancelRescue();setFriendPhase(phase==="no-transcript"?"no-transcript":"recovering")}},
@@ -607,6 +608,13 @@ export function useLiveSession(config:Config){
        if(!isActive())return;
       exchangeFeedback=null;feedbackQueue.current.clear();configRef.current.onRecovered?.();
       cancelRescue();cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();
+      if(event.refreshed){
+       const partial=pendingCaption.current;
+       if(partial.input?.trim()||partial.output?.trim())appendCaption({...partial});
+       pendingCaption.current={};setInput("");setOutput("");
+       awaitingTutorRef.current=false;recoveryRequestRef.current=false;setFriendPhase("idle");
+       return; // Fresh setup already includes the latest language and recent context.
+      }
       setFriendPhase(awaitingTutorRef.current?"processing":"idle");
       // Reconnected transports can reuse an older system instruction: reassert
       // the learner's latest friend language mode without a fabricated turn.
@@ -796,6 +804,7 @@ export function useLiveSession(config:Config){
    if(answer.searchSuggestions)setSearchSuggestions(answer.searchSuggestions);
   },[]);
  const setAutomaticSpeaking=useCallback((automatic:boolean)=>sessionRef.current?.setAutomaticSpeaking?.(automatic)??false,[]);
+ const refreshConnection=useCallback(()=>configRef.current.pageKey==="teacher"&&configRef.current.manualSpeaking&&!guestModeRef.current&&!guestPaidRef.current?(sessionRef.current?.refreshConnection?.()??false):false,[]);
  const beginReading=useCallback(()=>sessionRef.current?.beginReading?.()??false,[]);
  const finishReading=useCallback(()=>sessionRef.current?.finishReading?.()??false,[]);
  const sendControl=useCallback((text:string)=>sessionRef.current?.sendControl?.(text)??false,[]);
@@ -875,5 +884,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot]);
- return{state,status,readingPhase,setAutomaticSpeaking,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }
