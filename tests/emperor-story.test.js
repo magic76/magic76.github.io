@@ -28,8 +28,9 @@ test("emperor story only advances after actual learner exchange and explicit val
  assert.equal(a.normalizeEmperorProgress({choices:[9],ready:true}).choices.length,0);
 });
 test("emperor entry preserves existing scenarios and reuses teacher Live without saving transcript history",()=>{
- const hub=read("pages/LearnHubExtras.tsx"),page=read("teacher/EnglishScenariosPage.tsx"),live=read("teacher/LivePage.tsx");
- assert.match(hub,/\/teacher\/scenarios\?story=emperor/);
+ const hub=read("pages/LearnHubExtras.tsx"),adventure=read("pages/AdventurePage.tsx"),page=read("teacher/EnglishScenariosPage.tsx"),live=read("teacher/LivePage.tsx");
+ assert.match(adventure,/\/teacher\/scenarios\?story=emperor/);
+ assert.match(hub,/to="\/chat"/);
  assert.match(hub,/to="\/teacher\/scenarios"/);
  assert.match(page,/EmperorStoryPage/);
  assert.match(live,/emperor\.policy\(effectiveLevel\)/);

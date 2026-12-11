@@ -94,8 +94,8 @@ test("warmup targets prioritize home and learning without loading all pages; net
  assert.ok(match);
  const neighbors=JSON.parse(match[1]);
  assert.deepEqual(neighbors,{
-  "/":["/learn","/chat"],"/chat":["/","/learn"],"/learn":["/","/chat","/me"],
-  "/me":["/chat","/"]
+  "/":["/learn","/adventure"],"/adventure":["/","/learn"],"/learn":["/","/adventure","/me"],
+  "/me":["/adventure","/"]
  });
  for(const [path,targets] of Object.entries(neighbors)){
   assert.equal(new Set(targets).size,targets.length,path);

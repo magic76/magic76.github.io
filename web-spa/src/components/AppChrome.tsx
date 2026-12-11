@@ -10,7 +10,7 @@ import {OptionalWidgetBoundary} from "./OptionalWidgetBoundary";
 const CrewInstallEntry=lazy(()=>import("./CrewInstallEntry").then(module=>({default:module.CrewInstallEntry})));
 import "./mobileNavigation.css";
 import "./desktopNavigation.css";
-import {CREW_SECTIONS,type CrewSection} from "../pages/crewNavigation";
+import {CREW_SECTIONS,adventureLabel,type CrewSection} from "../pages/crewNavigation";
 import publicHubSeo from "../pages/publicHubSeo.json";
 
 export type Product="home"|"teacher"|"story"|"fortune"|"settings"|"briefing";
@@ -46,7 +46,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  return <>
   <a className="crew-skip-link" href="#crew-main-content" onClick={event=>{const main=document.getElementById("crew-main-content");if(main){event.preventDefault();main.focus();main.scrollIntoView({block:"start"})}}}>{t("quickWins.skipMain")}</a>
   {fortuneHome?<header className="app-header"><div className="fortune-home-header"><Link className="fortune-home-brand" to="/fortune" aria-label={t("brand.homeLink",{name:"Koolo Fortune"})}><span>Koolo<b>.</b></span><small>FORTUNE</small></Link>{headerAction}</div></header>:<header className="app-header"><div className="shell inner">{!isFortuneDomain()&&<CrewFeatureMenu/>}<Link className="app-brand" to={isFortuneDomain()?"/fortune":product==="teacher"?"/teacher":"/"} aria-label={t("brand.homeLink",{name:"Koolo"+(productName?" "+productName:"")})} data-home-blink={homeMotion?"on":"off"} data-logo-tapped={logoTap>0?"true":"false"} onClick={event=>{if(homeLogo&&homeMotion){event.preventDefault();setLogoTap(count=>count+1)}}}><span className="koolo-wordmark-frame"><img className="app-wordmark" src="/brand/koolo-wordmark-koo-v2.svg" alt="" aria-hidden="true" width="160" height="48"/>{homeLogo&&<svg key={logoTap} className="koolo-home-blink" viewBox="0 0 160 48" focusable="false" aria-hidden="true"><g fill="#fcf9f9"><ellipse cx="55" cy="22.7" rx="4.8" ry="4"/><ellipse cx="81" cy="22.7" rx="4.8" ry="4"/></g><g fill="none" stroke="#153A35" strokeLinecap="round" strokeWidth="2.2"><path d="M51 23q4 3 8 0"/><path d="M77 23q4 3 8 0"/></g></svg>}</span><span className="app-title">{(headerContext||productName)&&<strong>{headerContext?.[0]||productName}</strong>}<small>{headerContext?.[1]||t("brand."+product)}</small></span></Link><div className="app-header-actions"><LanguageSwitcher/>{headerAction} </div></div></header>}
-  <main id="crew-main-content" tabIndex={-1} key={location.pathname} className="shell page page-enter" data-primary-route={/^\/(?:chat|learn|me)?\/*$/.test(location.pathname)?"true":undefined}>{children||<Outlet/>}</main>
+  <main id="crew-main-content" tabIndex={-1} key={location.pathname} className="shell page page-enter" data-primary-route={/^\/(?:adventure|learn|me)?\/*$/.test(location.pathname)?"true":undefined}>{children||<Outlet/>}</main>
   {fortuneHome?<footer className="fortune-home-footer"><span>© Koolo · Fortune</span><div className="fortune-home-footer-tools"><LanguageSwitcher/><a href="mailto:cs@koolo.app">{t("contact.label")}</a><Link to={"/feedback?from="+encodeURIComponent(location.pathname)}>{t("contact.feedback")}</Link>{!isFortuneDomain()&&<><CrewFeatureMenu/><OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallEntry/></Suspense></OptionalWidgetBoundary></>}</div></footer>:<footer className="crew-contact-footer shell" aria-label={t("contact.region")}>
    <span>{t("contact.label")}</span>
    <a href="mailto:cs@koolo.app">cs@koolo.app</a>
@@ -62,13 +62,13 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
 const NAV_SECTIONS=[
  {id:"home",to:"/",icon:"nav-home"},
  {id:"learn",to:"/learn",icon:"graduation"},
- {id:"chat",to:"/chat",icon:"chat-heart"},
+ {id:"adventure",to:"/adventure",icon:"compass"},
  {id:"me",to:"/me",icon:"profile"}
 ] as const;
 
 /** Single mobile dock on every regular Crew page, independent of product themes. */
 export function MobileBottomNav({active,hiddenOnMobile=false}:{active:CrewSection;hiddenOnMobile?:boolean}){
- const {t}=useTranslation("common");
+ const {t,i18n}=useTranslation("common");
  return <nav className={"crew-mobile-dock"+(hiddenOnMobile?" crew-mobile-dock--immersive":"")}
   aria-label={t("nav.label")} data-active={active}>
   <div className="crew-mobile-dock-inner">
@@ -76,14 +76,14 @@ export function MobileBottomNav({active,hiddenOnMobile=false}:{active:CrewSectio
     className={"crew-mobile-dock-item "+(active===item.id?"active":"")}
     aria-current={active===item.id?"page":undefined}>
     <span className="crew-mobile-dock-icon"><Icon name={item.icon}/></span>
-    <span className="crew-mobile-dock-label">{t("nav."+item.id)}</span>
+    <span className="crew-mobile-dock-label">{item.id==="adventure"?adventureLabel(i18n.resolvedLanguage||i18n.language):t("nav."+item.id)}</span>
    </Link>)}
   </div>
  </nav>;
 }
 /** Desktop retains the four-item global rail and SSG-required class. */
 export function GlobalNav({active,mobileImmersive=false}:{active:CrewSection;mobileImmersive?:boolean}){
- const {t}=useTranslation("common");
+ const {t,i18n}=useTranslation("common");
  const index=CREW_SECTIONS.indexOf(active);
  return <>
   <nav className="global-nav" aria-label={t("nav.label")}>
@@ -93,7 +93,7 @@ export function GlobalNav({active,mobileImmersive=false}:{active:CrewSection;mob
     {NAV_SECTIONS.map(item=><NavLink key={item.id} to={item.to} end
      className={"navitem "+(active===item.id?"active":"")}
      aria-current={active===item.id?"page":undefined}>
-     <span className="nav-icon"><Icon name={item.icon}/></span><span>{t("nav."+item.id)}</span>
+     <span className="nav-icon"><Icon name={item.icon}/></span><span>{item.id==="adventure"?adventureLabel(i18n.resolvedLanguage||i18n.language):t("nav."+item.id)}</span>
     </NavLink>)}
    </div>
   </nav>

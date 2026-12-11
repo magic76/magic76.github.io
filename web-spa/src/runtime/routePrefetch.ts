@@ -2,10 +2,10 @@
 type Task=()=>Promise<unknown>;
 type NetworkInfo={saveData?:boolean;effectiveType?:string;downlink?:number};
 type PrefetchWindow=Window&{navigator:Navigator&{connection?:NetworkInfo}};
-const hubs=["/learn","/chat","/me","/"] as const;
+const hubs=["/learn","/adventure","/me","/"] as const;
 const next:Record<string,readonly string[]>={
- "/learn":["/teacher/live","/teacher/pronunciation","/lab/ai-talk","/games"],
- "/chat":["/friend/live","/games"],
+ "/learn":["/teacher/live","/teacher/pronunciation","/lab/ai-talk","/chat"],
+ "/adventure":["/games"],
  "/me":["/explore/translate"]
 };
 export function routePrefetchPlan(pathname:string):string[]{

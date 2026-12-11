@@ -103,10 +103,10 @@ test("every ordinary mobile route uses one shared four-tab dock and desktop reta
  assert.match(nav,/data-active=\{active\}/);
  assert.match(nav,/NAV_SECTIONS\.map/);
  const items=nav.split("const NAV_SECTIONS=[")[1].split("] as const")[0];
- assert.deepEqual([...items.matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","chat","me"]);
+ assert.deepEqual([...items.matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","adventure","me"]);
  assert.equal((nav.match(/NAV_SECTIONS\.map/g)||[]).length,2,"mobile and desktop must share the same four items");
  assert.match(read("web-spa/src/components/desktopNavigation.css"),/\.global-nav \.inner\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
- for(const path of ["/","/chat","/learn","/me"])assert.ok(nav.includes('to:"'+path+'"'));
+ for(const path of ["/","/adventure","/learn","/me"])assert.ok(nav.includes('to:"'+path+'"'));
  assert.doesNotMatch(nav,/to:"\/friend\/live\?id=zoe&from=nav/);
  assert.match(nav,/crew-mobile-dock-item/);
  assert.match(nav,/aria-current=\{active===item.id\?"page":undefined\}/);

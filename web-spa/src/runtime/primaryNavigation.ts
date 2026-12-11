@@ -1,5 +1,5 @@
 /** Primary-tab warmup and local-only User Timing diagnostics. No new network APIs. */
-const primaryRoutes=new Set(["/","/chat","/learn","/me"]);
+const primaryRoutes=new Set(["/","/adventure","/learn","/me"]);
 const normalize=(path:string)=>path.replace(/\/+$/,"")||"/";
 export function isPrimaryRoute(path:string){return primaryRoutes.has(normalize(path))}
 type ConnectionHint={saveData?:boolean;effectiveType?:string;downlink?:number};
