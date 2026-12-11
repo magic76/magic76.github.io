@@ -22,12 +22,12 @@ test("actual teacher mode expressions preserve all ordinary cases and treat news
  const expressions=["isReview","isRoleplay","mode","quiet"].map(name=>{
   const line=page.split("\n").find(l=>l.trimStart().startsWith("const "+name+"="));assert.ok(line,name);return line;
  }).join("\n");
- function mode({news=null,intent="",course=null,fortuneKind=null,isGuidedCourse=false,mission=null,emperor=null,conversationMode="natural"}={}){
-  return JSON.parse(vm.runInNewContext(expressions+"\nJSON.stringify({isReview,isRoleplay,mode,quiet})",{p:new URLSearchParams(intent?"intent="+intent:""),news,course,fortuneKind,isGuidedCourse,mission,emperor,intent,s:{conversationMode}}));
+ function mode({news=null,intent="",course=null,fortuneKind=null,isGuidedCourse=false,mission=null,conversationMode="natural"}={}){
+  return JSON.parse(vm.runInNewContext(expressions+"\nJSON.stringify({isReview,isRoleplay,mode,quiet})",{p:new URLSearchParams(intent?"intent="+intent:""),news,course,fortuneKind,isGuidedCourse,mission,intent,s:{conversationMode}}));
  }
  assert.deepEqual(mode(),{isReview:false,isRoleplay:false,mode:"natural",quiet:true});
- assert.deepEqual(mode({emperor:{}}),{isReview:false,isRoleplay:true,mode:"natural",quiet:false});
- assert.deepEqual(mode({emperor:{},news:teacherNewsContext(p,state,"英文")}),{isReview:true,isRoleplay:false,mode:"practice",quiet:false});
+ assert.deepEqual(mode({mission:{}}),{isReview:false,isRoleplay:true,mode:"natural",quiet:false});
+ assert.deepEqual(mode({mission:{},news:teacherNewsContext(p,state,"英文")}),{isReview:true,isRoleplay:false,mode:"practice",quiet:false});
  assert.deepEqual(mode({intent:"continue",conversationMode:"scenario",mission:{}}),{isReview:false,isRoleplay:false,mode:"natural",quiet:true});
  assert.deepEqual(mode({conversationMode:"scenario",mission:{}}),{isReview:false,isRoleplay:true,mode:"scenario",quiet:false});
  assert.deepEqual(mode({isGuidedCourse:true,course:{},conversationMode:"scenario",mission:{}}),{isReview:false,isRoleplay:false,mode:"practice",quiet:false});

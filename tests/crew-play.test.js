@@ -66,9 +66,9 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(read("web-spa/src/components/CrewFeatureMenuPanel.tsx"),/id:"games",to:"\/games"/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/to:"\/games\?mode=friend"/);
  const adventure=read("web-spa/src/pages/AdventurePage.tsx");
- assert.match(adventure,/to:"\/games\/nonsense"/);
- assert.match(adventure,/to:"\/games\/crazy-court"/);
- assert.match(adventure,/<Link className="crew-section-card" key=\{entry.to\} to=\{entry.to\}/);
+ assert.match(adventure,/CrewPlayHubPage as default/);
+ assert.match(hub,/to="\/games\/nonsense"/);
+ assert.match(hub,/to="\/games\/crazy-court"/);
  assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/kind!=="story"&&kind!=="games"/,"Explore must not render a standalone games card");
  assert.match(game,/persistHistory:false/);
  assert.match(game,/sessionKind:"friend"/);
@@ -377,9 +377,9 @@ test("game catalog deep links select the proper section while the original all-g
  assert.equal(gameCatalogMode("?mode=unknown"),null);
  assert.equal(gameCatalogMode("?mode=voice"),"voice");
  assert.equal(gameCatalogMode("?mode=friend"),"friend");
- assert.equal(sectionForRoute("/games"),"home");
+ assert.equal(sectionForRoute("/games"),"adventure");
  assert.equal(sectionForRoute("/games","?mode=voice"),"adventure");
- assert.equal(sectionForRoute("/games","?mode=friend"),"learn");
+ assert.equal(sectionForRoute("/games","?mode=friend"),"adventure");
  for(const id of voiceRequiredGameIds){
   assert.equal(gameRequiresVoice(id),true,id);
   assert.equal(sectionForRoute("/games/"+id),"adventure",id);
@@ -388,8 +388,8 @@ test("game catalog deep links select the proper section while the original all-g
  }
  for(const id of companionGameIds){
   assert.equal(gameRequiresVoice(id),false,id);
-  assert.equal(sectionForRoute("/games/"+id),"learn",id);
-  assert.equal(sectionForRoute("/games/"+id,"?mode=voice"),"learn",id);
+  assert.equal(sectionForRoute("/games/"+id),"adventure",id);
+  assert.equal(sectionForRoute("/games/"+id,"?mode=voice"),"adventure",id);
  }
 });
 

@@ -58,7 +58,7 @@ test("teacher settings retain controls and expose only one pace picker per conve
  for(const name of ["LanguageModePicker","LivePacePicker","FriendCallMenuPreferences"])assert.ok(settings.includes(name),name);
  for(const name of ["teacherOptions","quickActions","InlineTeacherBoardMenu","TeacherLiveTools","FriendChatHistory","GroundingSources"])assert.ok(page.includes(name),name);
  assert.match(page,/!fortuneKind&&<TeacherConversationSettings/);
- assert.match(page,/!guest&&!emperor&&<TeacherLiveTools includePace=\{!!fortuneKind\}/);
+ assert.match(page,/!guest&&<TeacherLiveTools includePace=\{!!fortuneKind\}/);
  assert.match(tools,/\{includePace&&<div className=\{"live-config /);
  assert.match(tools,/<label><span className="label">\{t\("tutor.paceLabel"\)\}/);
  for(const name of ["TeacherPinyinSetting","cameraFile","galleryFile","onPickTeacher","sendImageFile","visionSending"])assert.ok(tools.includes(name),name);

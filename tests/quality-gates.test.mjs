@@ -120,13 +120,13 @@ test('auth code and account migration changes select account linking coverage',(
   }
 });
 
-test('emperor story coverage follows teacher and shared UI changes, not unrelated backend or docs',()=>{
-  for(const file of ['web-spa/src/teacher/emperorStory.ts','web-spa/src/teacher/EmperorStoryPage.tsx','web-spa/src/teacher/useEmperorScene.ts','web-spa/src/teacher/LivePage.tsx','web-spa/src/pages/LearnHubExtras.tsx','web-spa/src/components/Button.tsx','web-spa/src/souls/SoulsPage.tsx','web-spa/src/analytics/SoulsUsagePanel.tsx']){
+test('retired story regression coverage follows teacher and shared UI changes, not unrelated backend or docs',()=>{
+  for(const file of ['web-spa/src/teacher/EnglishScenariosPage.tsx','web-spa/src/teacher/TeacherLiveEntry.tsx','web-spa/src/teacher/teacherPolicy.ts','web-spa/src/teacher/LivePage.tsx','web-spa/src/pages/LearnHubExtras.tsx','web-spa/src/components/Button.tsx','web-spa/src/souls/SoulsPage.tsx','web-spa/src/analytics/SoulsUsagePanel.tsx']){
     const p=plan([file],available);
-    assert.ok(p.tests.includes('tests/emperor-story.test.js'),file);
+    assert.ok(p.tests.includes('tests/retired-emperor-story.test.js'),file);
     assert.deepEqual(p.missing,[],file);
   }
-  for(const file of ['docs/quality-gates.md','server/koolo-voice-credits.mjs']) assert.ok(!plan([file],available).tests.includes('tests/emperor-story.test.js'),file);
+  for(const file of ['docs/quality-gates.md','server/koolo-voice-credits.mjs']) assert.ok(!plan([file],available).tests.includes('tests/retired-emperor-story.test.js'),file);
 });
 
 test('Souls changes select all feature tests without losing existing coverage',()=>{

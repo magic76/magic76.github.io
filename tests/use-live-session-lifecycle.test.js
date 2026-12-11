@@ -542,26 +542,22 @@ const teacherGuestExpr=teacherPage.match(/const guest=([^;]+);/)[1];
 const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
 const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
-function teacherEndScope(live,emperor=null){
+function teacherEndScope(live){
  const results=[],history=[],progress=[],navigation=[];
- const scope={live,emperor,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
+ const scope={live,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
   setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:false,fortuneKind:null,
   api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
  return {results,history,progress,navigation,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
 }
-test("emperor call returns to the story once without creating tutor practice records",async()=>{
- const turns=[{input:"Let's investigate.",output:"I will look at the books."}],marks=[];
- let stops=0;
- const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}},{url:"/teacher/scenarios?story=emperor",finish:value=>marks.push(value)});
- await end.end();await end.end();
- assert.equal(stops,1);assert.equal(marks.length,1);assert.equal(marks[0],turns);
- assert.deepEqual(end.navigation,["/teacher/scenarios?story=emperor"]);
- assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+test("guest scenario returns to Learn without writing tutor history or course progress",async()=>{
+ const turns=[{input:"I would like to check out.",output:"Certainly."}];let stops=0;
+ const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}});
+ await end.end();
+ assert.equal(stops,1);assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
 });
-test("emperor return after automatic call end uses the completed exchanges still on screen",async()=>{
- const turns=[{input:"Investigate",output:"I will investigate the missing money, Your Majesty."}],finished=[];
- const end=teacherEndScope({guestMode:true,turns,stop:async()=>({turns:[]})},{url:"/teacher/scenarios?story=emperor",finish:value=>finished.push(value)});
- await end.end();assert.equal(finished[0],turns);assert.deepEqual(end.navigation,["/teacher/scenarios?story=emperor"]);
+test("guest scenario can return after transport already ended without saving invented progress",async()=>{
+ const end=teacherEndScope({guestMode:true,turns:[],stop:async()=>null});
+ await end.end();assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
 });
 function emitTeacherExchange(app){
  const options=app.sessions.at(-1).options;
