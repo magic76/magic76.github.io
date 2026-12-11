@@ -7,8 +7,9 @@ const {stripTypeScriptTypes}=require("node:module");
 // Reuse the project's node:vm hook-test pattern: mock React hooks and the
 // transport while exercising the actual TypeScript persistence/closure code.
 const strip=code=>stripTypeScriptTypes(code,{mode:"strip"});
-function mountCall({failWrites=false,withTurn=true}={}){
- const data=new Map(),listeners=new Map(),cleanups=[];
+function mountCall({failWrites=false,withTurn=true,checkpointEnabled=false,failCheckpointWrites=false}={}){
+ const data=new Map(),checkpointData=new Map(),listeners=new Map(),cleanups=[];
+ let checkpointWrites=0;
  let writeAttempts=0,stopCalls=0,lastSession,startStatus;
  const storage={
   getItem:key=>data.get(key)||null,
@@ -30,6 +31,8 @@ function mountCall({failWrites=false,withTurn=true}={}){
  }
  const window={
   localStorage:storage,
+  location:{search:""},
+  sessionStorage:{getItem:key=>checkpointData.get(key)??null,setItem:(key,value)=>{checkpointWrites++;if(failCheckpointWrites)throw new Error("QuotaExceededError");checkpointData.set(key,String(value))},removeItem:key=>checkpointData.delete(key)},
   CrewLive:{Session},
   setInterval:()=>1,setTimeout:()=>1,
   clearInterval:()=>{},clearTimeout:()=>{},
@@ -51,7 +54,7 @@ function mountCall({failWrites=false,withTurn=true}={}){
   .replace(/\bexport\s+(?=(?:type|function|const)\b)/g,"");
  const scope={
   ...hooks,window,localStorage:storage,
-  fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{},
+  fetchAccountSession:async()=>({enabled:true,user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{},
   setTimeout:()=>1,clearTimeout:()=>{},clearInterval:()=>{},
   performance:{now:()=>1000},
   ensureLive:async()=>{},geminiKey:()=>"test-only",Error,
@@ -66,8 +69,16 @@ function mountCall({failWrites=false,withTurn=true}={}){
   getPersonalMemoryEpoch:()=>0,turnTimingForLevel:()=>({}),
   getLgRemoteMic:()=>null,trackUsageEvent:()=>{},promptSetupObserver:()=>undefined
  };
+ // Load the real checkpoint hook and its pure storage helpers rather than
+ // mocking away the new lifecycle dependency after stripping imports.
+ const checkpoint=require("../web-spa/src/live/callCheckpoint.mjs");
+ const checkpointSource=fs.readFileSync("web-spa/src/live/useCallCheckpoint.ts","utf8")
+  .replace(/^import[^\n]*\n/gm,"").replace(/\bexport\s+(?=function\b)/g,"");
+ Object.assign(scope,checkpoint);
+ scope.useCallCheckpoint=vm.runInNewContext("(function(){"+strip(checkpointSource)+";return useCallCheckpoint;})()",scope);
  const hook=vm.runInNewContext("(function(){"+strip(source)+";return useLiveSession;})()",scope)({
-  pageKey:"test-call",title:"Test call",system:"",openingPrompt:"",voice:"test"
+  pageKey:checkpointEnabled?"friend-noah":"test-call",title:"Test call",system:"",openingPrompt:"",voice:"test",
+  ...(checkpointEnabled?{manualSpeaking:true,recoveryCaptionScope:"noah-en",checkpointEpoch:()=>"1",persistHistory:false}:{})
  });
  return {
   hook,
@@ -77,13 +88,16 @@ function mountCall({failWrites=false,withTurn=true}={}){
    if(withTurn){
     const turn={input:"example",output:"reply"};
     lastSession.options.onTranscriptTurn(turn,[turn]);
+    if(checkpointEnabled)lastSession.options.onTurnComplete({...turn,hasValidOutput:true});
    }
   },
   unmount:()=>{for(const cleanup of cleanups.slice().reverse())cleanup()},
   pagehide:()=>{for(const handler of [...(listeners.get("pagehide")||[])])handler()},
   get stopCalls(){return stopCalls},
   get writeAttempts(){return writeAttempts},
-  get data(){return data}
+  get data(){return data},
+  get checkpointWrites(){return checkpointWrites},
+  get checkpointData(){return checkpointData}
  };
 }
 for(const operation of ["hangup","unmount","pagehide"]){
@@ -110,3 +124,29 @@ for(const operation of ["hangup","unmount","pagehide"]){
   }
  }
 }
+
+ // Exercise the real, enabled checkpoint independently of the original history
+ // storage. A failed optional write must not change transport ownership.
+ for(const operation of ["hangup","unmount","pagehide"]){
+  for(const failCheckpointWrites of [false,true]){
+   for(const withTurn of [false,true]){
+    test("checkpoint "+operation+" stops once (storage "+(failCheckpointWrites?"throws":"works")+", "+(withTurn?"one turn":"no turns")+")",async()=>{
+     const call=mountCall({checkpointEnabled:true,failCheckpointWrites,withTurn});
+     await call.start();
+     assert.equal(call.checkpointWrites,withTurn?1:0,"one confirmed exchange produces one optional checkpoint write");
+     if(operation==="hangup")await call.hook.stop(true);
+     else if(operation==="unmount")call.unmount();
+     else call.pagehide();
+     assert.equal(call.stopCalls,1);
+     call.pagehide();call.unmount();
+     // Assert preservation before explicit stop; that stop intentionally discards.
+     assert.equal(call.checkpointData.size,operation==="hangup"||failCheckpointWrites||!withTurn?0:1);
+     await call.hook.stop(true);
+     assert.equal(call.stopCalls,1);
+     assert.equal(call.checkpointWrites,withTurn?1:0,"close must never replay or rewrite an exchange");
+     assert.equal(call.checkpointData.size,0);
+     assert.equal(call.writeAttempts,0,"ordinary friend checkpoint does not enable history persistence");
+    });
+   }
+  }
+ }
