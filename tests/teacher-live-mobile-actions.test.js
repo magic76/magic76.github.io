@@ -77,14 +77,16 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  const dock=read("web-spa/src/friends/FriendCallControls.tsx");
  const hook=read("web-spa/src/live/useLiveSession.ts");
  const speech=read("web-spa/src/live/useCallSpeechMode.ts");
- const style=read("web-spa/src/live/liveComposer.css");
+ const style=read("web-spa/src/live/callDock.css");
  assert.match(page,/\.\.\.sp\.transport/);
  assert.match(speech,/manualSpeaking:available,automaticSpeaking:available\?!manual:undefined/);
  assert.match(page,/speechMode=\{sp.switcher\(live\)\}/);
- assert.match(speech,/\(next:boolean\)=>change\(live,next\)/);
+ assert.match(speech,/\(next:boolean\)=>live.micEnabled&&\(live.state==="listening"\|\|live.state==="speaking"\)&&change\(live,next\)/);
  assert.match(speech,/!live.setAutomaticSpeaking\(!next\)\)return false;setSelected\(next\);return true/);
  assert.match(hook,/sessionRef.current\?\.setAutomaticSpeaking\?\.\(automatic\)/);
- assert.match(dock,/const modern=Boolean\(speechMode\)/);
+ assert.doesNotMatch(dock,/const modern=Boolean\(speechMode\)/);
+ assert.match(dock,/<div className="friend-phone-buttons is-modern" data-call-phase=\{phase\}>/);
+ assert.match(dock,/\{speechMode\?<div className="friend-call-mode"/);
  assert.match(dock,/<div className="friend-call-primary">\{primary\}<\/div>/);
  assert.match(dock,/className="friend-call-mode" role="group"/);
  assert.match(dock,/aria-pressed=\{!manualSpeaking\}[^>]*onClick=\{\(\)=>choose\(false\)\}/);
@@ -94,8 +96,8 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  assert.match(dock,/aria-label=\{speechLabel\}/);
  assert.match(dock,/aria-label=\{t\("callCaptions.hangUp"\)\}/);
  assert.match(read("web-spa/src/live/LiveComposer.tsx"),/aria-label=\{t\("textChat.ui.message"\)\} aria-expanded/);
- assert.match(style,/\.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 76px minmax\(0,1fr\)/);
- assert.match(style,/\.friend-call-primary\{[^}]*margin-top:-16px/);
+ assert.match(style,/\.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
+ assert.match(style,/\.friend-call-primary\{[^}]*margin-top:-34px/);
  assert.match(style,/\.friend-phone-buttons\.is-modern \.friend-phone-button small\{display:none\}/);
  assert.match(style,/\.friend-call-mode button\{[^}]*width:44px;height:44px/);
 });
@@ -113,21 +115,25 @@ test("mode selection vibrates only after the same session accepts a different mo
  assert.deepEqual(attempts,[false,false,true]);assert.deepEqual(feedback,[12,12]);
 });
 
-test("raised call button reflects real state and respects reduced motion; hangup moves only for ordinary connected calls",()=>{
+test("raised call button reflects real state and respects reduced motion; hangup stays in header throughout active calls and elsewhere in the dock",()=>{
  const dock=read("web-spa/src/friends/FriendCallControls.tsx");
  const friend=read("web-spa/src/friends/FriendLiveConversation.tsx");
- const style=read("web-spa/src/live/liveComposer.css");
- for(const route of [friend,page]){
-  assert.match(route,/\{sp.available&&voiceConnected&&<FriendCallEnd live=\{live\} onEnd=\{endAndReturn\}\/>\}/);
-  assert.match(route,/\{!\(sp.available&&voiceConnected\)&&<CallStatus setup=\{[^}]+\} state=\{[^}]+\} label=\{[^}]+\}\/>\}/);
- }
+ const style=read("web-spa/src/live/callDock.css");
+ assert.match(friend,/\{active&&<FriendCallEnd live=\{live\} onEnd=\{endAndReturn\}\/>\}/);
+ assert.match(page,/\{sessionActive&&!endingCourse&&<FriendCallEnd live=\{live\} onEnd=\{endAndReturn\}\/>\}/);
+ assert.match(friend,/\{!active&&<CallStatus/);
+ assert.match(page,/\{\(!sessionActive\|\|endingCourse\)&&<CallStatus/);
+ for(const route of [friend,page])assert.match(route,/<FriendCallControls [^>]* header /);
  assert.match(dock,/<span className="status connected" data-setup=\{setup\|\|undefined\} data-state=\{state\} role="status" aria-live="polite"><i className="status-dot"\/><span>\{label\}<\/span><\/span>/);
  assert.match(page,/<CallStatus setup=\{live.state==="error"&&live.errorKind==="key"\} state=\{presenceState\} label=\{voiceStatus\}\/>/);
  assert.match(friend,/<CallStatus setup=\{needsKey\} state=\{friendVisualState\} label=\{friendVoiceStatus\}\/>/);
- assert.match(dock,/const phase=live.muted\?"muted":recording\?"recording":live.state==="speaking"\?"replying":interruptible\?"waiting":!manualSpeaking\?"listening":"ready"/);
- assert.match(dock,/role="status" aria-live="polite">\{statusLabel\|\|speechLabel\}/);
- assert.match(dock,/modern\?<div className="friend-phone-buttons is-modern"/);
- assert.match(dock,/:<div className="friend-phone-buttons">[\s\S]*className="friend-phone-button is-end"/);
+ assert.match(dock,/const phase=!ready\?"inactive":live.muted\?"muted":recording\?"recording":live.state==="speaking"\?"replying":interruptible\?"waiting":!manualSpeaking\?"listening":"ready"/);
+ assert.match(dock,/role="status" aria-live="polite">\{statusLabel\|\|t\(!ready/);
+ assert.match(dock,/<div className="friend-phone-buttons is-modern"/);
+ assert.doesNotMatch(dock,/<div className="friend-phone-buttons">/);
+ assert.match(dock,/\{!header&&<FriendCallEnd live=\{live\} onEnd=\{onEnd\}\/>\}/);
+ assert.match(dock,/disabled=\{!ready\|\|!live.micEnabled\} aria-pressed=\{manualSpeaking\}/);
+ assert.match(dock,/keyboard\|\|\(header&&<button[^>]*disabled/);
  assert.match(dock,/className="friend-call-menu-trigger friend-call-end"[^>]*onClick=\{\(\)=>void onEnd\(\)\}/);
  assert.match(style,/\[data-call-phase="recording"\][^{]*\{--call-orbit:[^}]*--call-button:/);
  assert.match(style,/\[data-call-phase="replying"\][^{]*\{--call-orbit:[^}]*--call-button:/);
@@ -149,5 +155,5 @@ test("ordinary friend and teacher use the same explicitly negotiated speech mode
  assert.match(friend,/sp.status\(live,t\("liveStatus.processing"\)\)/);
  assert.match(controls,/interruptible&&!live.muted&&interruptLabel\?interruptLabel/);
  assert.match(speech,/!live.muted&&!\["recovering","no-transcript","no-reply"\].includes\(live.voicePhase\)/);
- assert.match(speech,/available&&live.micEnabled/);
+ assert.match(speech,/available\?\(next:boolean\)=>live.micEnabled&&\(live.state==="listening"\|\|live.state==="speaking"\)&&change\(live,next\):undefined/);
 });
