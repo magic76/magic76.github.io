@@ -85,7 +85,7 @@ test("ordinary teacher speech slider is wired to the live engine and does not re
  assert.match(speech,/\(next:boolean\)=>change\(live,next\)/);
  assert.match(speech,/!live.setAutomaticSpeaking\(!next\)\)return false;setSelected\(next\);return true/);
  assert.match(hook,/sessionRef.current\?\.setAutomaticSpeaking\?\.\(automatic\)/);
- assert.match(dock,/<SpeechModeSlider manual=\{manualSpeaking\} onChange=\{speechMode\} label=\{manualSpeaking\?speechLabel:autoLabel\}>\{primary\}/);
+ assert.match(dock,/<SpeechModeSlider manual=\{manualSpeaking\} onChange=\{speechMode\}>\{primary\}/);
  assert.match(slider,/setPointerCapture\(event.pointerId\)/);
  assert.match(slider,/delta<=-threshold\)choose\(false\)/);
  assert.match(slider,/delta>=threshold\)choose\(true\)/);
@@ -96,7 +96,12 @@ test("ordinary teacher speech slider is wired to the live engine and does not re
  assert.match(style,/\.teacher-speech-rail path\{[^}]*stroke:#454955;stroke-width:1;vector-effect:non-scaling-stroke/);
  assert.match(style,/\.teacher-speech-slider\[data-dragging="true"\] \.teacher-speech-main\{transition:none\}/);
  assert.match(style,/transition:left \.2s var\(--speech-motion\)/);
- assert.match(style,/\.teacher-speech-label\{[^}]*text-align:center/);
+ assert.doesNotMatch(slider,/teacher-speech-label/);
+ assert.match(style,/\.friend-phone-stage \.friend-phone-buttons:has\(>\.teacher-speech-slider\) \.friend-phone-button small\{display:none\}/);
+ assert.match(style,/\.teacher-speech-slider\{[^}]*min-height:var\(--speech-rail\)/);
+ assert.match(dock,/aria-label=\{speechLabel\}/);
+ assert.match(dock,/aria-label=\{t\("callCaptions.hangUp"\)\}/);
+ assert.match(read("web-spa/src/live/LiveComposer.tsx"),/aria-label=\{t\("textChat.ui.message"\)\} aria-expanded/);
  assert.match(style,/\.friend-phone-buttons:has\(>\.teacher-speech-slider\)\{display:grid;grid-template-columns:minmax\(48px,1fr\) minmax\(112px,144px\) minmax\(48px,1fr\)/);
  assert.match(slider,/next!==manual&&onChange\(next\)/);
  assert.match(slider,/navigator\.vibrate\?\.\(12\)/);
@@ -161,11 +166,12 @@ test("waterdrop rail mirrors the selected mode and expands to a capsule without 
  }
  assert.ok(slider.includes('d={manual?"'+manual+'":"'+auto+'"}'),"SVG attributes retain the idle shape without CSS path support");
  assert.match(style,/\.teacher-speech-slider\[data-manual="false"\] \.teacher-speech-rail path\{d:path/);
- assert.match(style,/\.teacher-speech-slider:is\(:active,:has\(button:focus-visible\),\[data-dragging="true"\]\) \.teacher-speech-rail path\{d:path[^}]*transition-delay:0s/);
+ assert.match(style,/\.teacher-speech-slider\[data-dragging="true"\] \.teacher-speech-rail path\{d:path[^}]*transition-delay:0s/);
  assert.match(style,/transition:d \.2s var\(--speech-motion\) \.18s/);
+ assert.doesNotMatch(style,/\.teacher-speech-slider[^{\n]*(?:\:active|focus-visible)[^{\n]*\.teacher-speech-rail path/);
  // Each end is made from two quarter-circle cubics, with mirrored radii
  // and vertical tangents at the outermost points. Keep the larger knob
- // centered at x108 or x36; do not alter the drag or label coordinates.
+ // centered at x108 or x36; do not alter the drag coordinates.
  for(const shape of [manual,open])assert.match(shape,/C126 1 140 15 140 33 C140 51 126 65 108 65/);
  for(const shape of [auto,open])assert.match(shape,/C18 65 4 51 4 33 C4 15 18 1 36 1/);
  assert.match(manual,/C24 55 14 45 14 33 C14 21 24 11 36 11/);
