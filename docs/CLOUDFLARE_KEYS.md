@@ -49,6 +49,7 @@ D1 建表程式：`migrations/crew-auth/0001.sql`（登入三表）、`migration
 | `GUEST_TURNSTILE_SECRET` | **Secret**（可選替代名） | Worker 程式接受的 Turnstile Secret 名稱。與 `TURNSTILE_SECRET_KEY` 二選一即可，避免設成不同值 |
 | `GUEST_TURNSTILE_SITE_KEY` | **Text／公開站台 Key** | 瀏覽器顯示 Turnstile 挑戰；此值可公開，**不是** Server Secret。現已在 `wrangler.toml` 的 `[vars]` 宣告 |
 | `GUEST_TRIAL_RATE_LIMITER` | **Rate Limiting Binding**（不是 Text） | Worker 每節點約 60 秒 1 次的發 Token 速率限制；保護服務但**不是全球／每帳號硬成本上限**；設定見 `wrangler.toml` |
+| `GUEST_VOICE_TURNSTILE_REQUIRED` | **Text**：`true`／`false` | 公開計量語音的匿名訪客驗證開關。`false` 不載入或呼叫 Turnstile；`true` 或缺失／其他值恢復匿名驗證。有效會員票券仍必須驗簽且單次使用，會員不做 Turnstile。既有訪客 IP、個人秒數、並行及全站容量防護不變。獨立文字、舊版及管理員驗收流程不受影響。以 Worker `wrangler.toml` 為部署來源；緊急 Dashboard 調整後亦須同步該檔以免下次部署覆寫。保留 Site Key／Secret（匿名指紋與文字仍使用）。 |
 | `GUEST_TRIAL_ENABLED` | **Text**：`1`／`0` | `1` 開放試用；`0` 緊急關閉免費試用。已在 `wrangler.toml` 設 `1`；不影響使用者自己的 Gemini Key |
 | `CREW_AUTH_DB` | **D1 Binding** → 同一個 `crew-auth` | 會員試用扣次數、一次性票券 nonce；會員計次模式必要。不能誤綁匿名配額的 `GUEST_DB` |
 | `CREW_GUEST_TICKET_SECRET` | **Secret** | 驗證 Pages 簽發的會員 HMAC 票券；必須跟 Pages Production **完全同值**，長度至少 32 字元 |
