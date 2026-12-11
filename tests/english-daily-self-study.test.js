@@ -12,7 +12,14 @@ test("Learn no longer mounts the retired daily English checklist or its extra sp
 
 test("Removing the checklist preserves direct learning, speaking and review entry points",()=>{
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
- for(const route of ['/teacher/live','/teacher/scenarios','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
+ for(const route of ['/teacher/scenarios','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
+ const entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx");
+ assert.match(section,/<LearningPlanEntry withTeacher\/>/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\}\/>/);
+ assert.match(teacher,/const startPath="\/teacher\/live"\+/);
+ assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{next\?\.href\?\?startPath\}>/);
+ assert.match(teacher,/\{next&&<Link className="crew-learn-teacher-free" to=\{startPath\}>/);
+ assert.doesNotMatch(hub,/to="\/teacher\/live"/);
  assert.match(hub,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
  assert.match(section,/to:"\/teacher\/vocabulary"/);
  assert.match(section,/<LearningSnapshot compact\/>/);

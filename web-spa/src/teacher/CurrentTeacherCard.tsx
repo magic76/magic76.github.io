@@ -11,7 +11,8 @@ import {TeacherAvatar} from "./TeacherAvatar";
 const TeacherProfilePicker=lazy(()=>import("./TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 
 /** Start speaking with the selected teacher, with teacher selection as an optional action. */
-export function CurrentTeacherCard(){
+export type TeacherHomeLesson={href:string;title:string;review:boolean};
+export function CurrentTeacherCard({next=null}:{next?:TeacherHomeLesson|null}={}){
  const {t}=useTranslation("teacher");
  const ready=useClientReady();
  const location=useLocation(),navigate=useNavigate();
@@ -38,9 +39,11 @@ export function CurrentTeacherCard(){
     {t("tutor.change")}
    </button>
   </div>
-  <Link className="crew-learn-teacher-start" to={startPath}>
-   <Icon name="mic"/> {t("tutor.start",{name:teacher.name})} <Arrow/>
+  {next&&<p className="crew-learn-teacher-lesson"><strong>{t(next.review?"course.review":"course.nextLesson")}</strong> · {next.title}</p>}
+  <Link className="crew-learn-teacher-start" to={next?.href??startPath}>
+   <Icon name="mic"/> {next?t(next.review?"course.liveReview":"course.liveContinue"):t("tutor.start",{name:teacher.name})} <Arrow/>
   </Link>
+  {next&&<Link className="crew-learn-teacher-free" to={startPath}>{t("tutor.start",{name:teacher.name})}</Link>}
   {picker&&<Suspense fallback={<p role="status" className="meta">{t("common:loading")}</p>}><TeacherProfilePicker onClose={closePicker}/></Suspense>}
  </section>;
 }

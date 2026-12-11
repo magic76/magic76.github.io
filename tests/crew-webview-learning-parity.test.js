@@ -27,10 +27,10 @@ test("main Learn tab prioritizes teacher speaking and retains native-equivalent 
  // #1299 deliberately retired the duplicate Zoe shortcut from the main Learn hub.
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx"),teacher=read("web-spa/src/teacher/CurrentTeacherCard.tsx");
  assert.doesNotMatch(hub+extras,/crew-learn-three-minute|threeMinuteSpeakingPath|\/friend\/live\?id=zoe&intent=speak/);
- assert.match(hub,/<CurrentTeacherCard\/>/);
+ assert.match(hub,/<LearningPlanEntry withTeacher\/>/);assert.match(read("web-spa/src/teacher/LearningPlanEntry.tsx"),/<CurrentTeacherCard next=\{next\}\/>/);
  assert.match(hub,/\{progressOpen&&<div className="crew-learn-progress-content">/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
- assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{startPath\}>/);
+ assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{next\?\.href\?\?startPath\}>/);
  assert.match(hub,/crew-learn-tool-grid/);
  assert.match(hub,/<RolePreferenceSummary/);
  assert.match(read("web-spa/src/components/RolePreferencesDialog.tsx"),/onChange=\{event=>s\.setTargetLanguage\(event\.target\.value\)\}/);

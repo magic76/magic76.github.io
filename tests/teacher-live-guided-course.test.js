@@ -36,8 +36,8 @@ test("guided course is additive and roleplay remains accessible",()=>{
  assert.match(course,/if\(briefing&&lessonUnlocked\(briefing.id\)\)return <CourseBriefing lesson=\{briefing\}\/>/);
  assert.match(brief,/!lesson.specialty&&<Link[^>]*to=\{liveCourseHref\(lesson.id\)\}/);
  assert.match(brief,/<Link[^>]*to=\{"\/teacher\/live\?mode=course&lesson="\+encodeURIComponent\(lesson.id\)\}/);
- assert.match(entry,/if\(!result\)return banner;/);
- assert.match(entry,/<PersonalizedCoursePlanCard[^>]*compact\/>/);
+ assert.match(entry,/if\(!key\|\|!owner\)return;/);
+ assert.match(entry,/guide\.liveCourseHref\(first\.id\)\+"&plan=1"/);assert.match(entry,/planner\.selectPersonalizedLesson/);
  assert.match(plan,/to=\{liveCourseHref\(first.id\)\+"&plan=1"\}/);
 });
 

@@ -5,7 +5,7 @@ import type {EnglishAssessmentResult} from "./englishAssessmentResult";
 import {placementSummary,type PlacementAnswer} from "./coursePlacement";
 import {loadTeacherCourse} from "./teacherCallMaterials";
 import {liveCourseHref} from "./liveCourseGuide";
-import {selectPersonalizedBatch} from "./personalizedCoursePlan";
+import {selectPersonalizedLesson} from "./personalizedCoursePlan";
 import {readPersonalizedProgress,selectDuePersonalizedReview} from "./personalizedProgress";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {Icon} from "../components/Icon";
@@ -16,9 +16,9 @@ export function PersonalizedCoursePlanCard({assessment,answers,compact=false}:{a
  const {COURSE_LESSONS,courseDisplayTitle,courseDisplayDescription}=use(loadTeacherCourse());
  const labelsReady=useRouteNamespace("lesson");
  const progress=readPersonalizedProgress();
- const {plan,group,finished}=selectPersonalizedBatch(assessment,answers?placementSummary(answers):[],COURSE_LESSONS,progress);
  const review=selectDuePersonalizedReview(progress,COURSE_LESSONS);
- const first=review||plan.find(lesson=>!progress[lesson.id]?.practiced)||plan[0],locale=i18n.resolvedLanguage||"en";
+ const {plan,group,finished,first}=selectPersonalizedLesson(assessment,answers?placementSummary(answers):[],COURSE_LESSONS,progress,review);
+ const locale=i18n.resolvedLanguage||"en";
  const done=plan.filter(lesson=>progress[lesson.id]?.practiced).length;
  if(!first)return null;
  return <section aria-label={t("englishAssessment.planTitle")} className="crew-personalized-course-plan" style={{display:"grid",gap:12}}>
