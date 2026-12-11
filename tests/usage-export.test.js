@@ -307,3 +307,10 @@ test("purchase intent never exports a provisional order number or member identit
  assert.equal(result.paidEvents[0].orderNo,"");
  assert.doesNotMatch(JSON.stringify(result),/PRIVATE_MEMBER|PRIVATE_NAME/);
 });
+
+test("verification diagnostic subtypes survive export without raw errors",()=>{
+ const {data}=fixture();const details=["guest_verification_script_error","guest_verification_render_error","guest_verification_challenge_error","guest_verification_timeout"];
+ for(const detail of [...details,"private-error-message"])data.rows.push({day:"2026-11-12",event:"guest_trial_diagnostic",detail,count:1,users:1});
+ const result=buildUsageExport(data,7,{id:"guest",label:"免費試用"},[],0);
+ assert.deepEqual(result.rows.filter(row=>row.event==="guest_trial_diagnostic").map(row=>row.detail).sort(),details.sort());
+});
