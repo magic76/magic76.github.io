@@ -11,7 +11,7 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
   assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
  }
  const controls=read("friends/FriendCallControls.tsx");
- assert.match(controls,/friend-phone-buttons">\s*\{keyboard\}/);
+ assert.match(controls,/className="friend-call-side">\{keyboard\|\|\(header&&<button[^>]*disabled/);
 });
 test("keyboard opens in the user gesture, hides without unmounting, and closes only after successful send",()=>{
  const composer=read("live/LiveComposer.tsx");
