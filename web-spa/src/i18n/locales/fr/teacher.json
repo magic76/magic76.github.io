@@ -273,6 +273,8 @@
     "nonEnglishNext": "Pratique en situation (cours existants)",
     "nextLesson": "Leçon suivante",
     "continue": "Commencer la leçon",
+    "liveContinue": "Commencer avec le professeur IA",
+    "liveReview": "S’entraîner à nouveau avec le professeur IA",
     "trackComplete": "Parcours terminé",
     "trackCompleteDesc": "Vous avez terminé toutes les leçons de ce parcours. Choisissez un autre thème ou révisez une leçon.",
     "selectTrack": "Choisissez un thème",

@@ -8,6 +8,8 @@ import {liveCourseHref} from "./liveCourseGuide";
 import {selectPersonalizedBatch} from "./personalizedCoursePlan";
 import {readPersonalizedProgress,selectDuePersonalizedReview} from "./personalizedProgress";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
+import {Icon} from "../components/Icon";
+import "./personalizedCoursePlan.css";
 
 export function PersonalizedCoursePlanCard({assessment,answers,compact=false}:{assessment:EnglishAssessmentResult;answers:PlacementAnswer[]|null;compact?:boolean}){
  const {t,i18n}=useTranslation("teacher");
@@ -19,12 +21,12 @@ export function PersonalizedCoursePlanCard({assessment,answers,compact=false}:{a
  const first=review||plan.find(lesson=>!progress[lesson.id]?.practiced)||plan[0],locale=i18n.resolvedLanguage||"en";
  const done=plan.filter(lesson=>progress[lesson.id]?.practiced).length;
  if(!first)return null;
- return <section aria-label={t("englishAssessment.planTitle")} style={{display:"grid",gap:12}}>
+ return <section aria-label={t("englishAssessment.planTitle")} className="crew-personalized-course-plan" style={{display:"grid",gap:12}}>
   <div className="panel" style={{display:"grid",gap:8,padding:16}}>
    <p className="meta" style={{margin:0}}>{review&&labelsReady?t("lesson:learnToday.reviewTitle"):t(finished||review?"course.review":"course.nextLesson")}</p>
    <h3 style={{margin:0}}>{courseDisplayTitle(first,locale)}</h3>
    <p style={{margin:0}}>{courseDisplayDescription(first,locale)}</p>
-   <Link className="btn primary" to={liveCourseHref(first.id)+"&plan=1"}>{t(finished||review?"course.review":"course.continue")}</Link>
+   <Link className="btn primary" to={liveCourseHref(first.id)+"&plan=1"}><Icon name="mic"/><span>{t(finished||review?"course.liveReview":"course.liveContinue")}</span></Link>
   </div>
   <div style={{display:"grid",gap:4}}><span className="meta">{t("course.progress")} · #{group} · {done}/{plan.length}</span><progress aria-label={t("course.progress")} value={done} max={plan.length} style={{width:"100%"}}/></div>
   {!compact&&<><h3 style={{margin:0}}>{t("course.courseMap")}</h3>

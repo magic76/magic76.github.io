@@ -273,6 +273,8 @@
     "nonEnglishNext": "Practicar situaciones cotidianas (lecciones actuales)",
     "nextLesson": "Siguiente lección",
     "continue": "Empezar lección",
+    "liveContinue": "Empezar con el profesor de IA",
+    "liveReview": "Volver a practicar con el profesor de IA",
     "trackComplete": "Itinerario completado",
     "trackCompleteDesc": "Has completado todas las lecciones de este itinerario. Elige otro tema o repasa alguna.",
     "selectTrack": "Elige un tema",

@@ -1,0 +1,3 @@
+.crew-personalized-course-plan>.panel>.btn.primary{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;height:auto;white-space:normal;text-align:center}
+.crew-personalized-course-plan>.panel>.btn.primary>svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.crew-personalized-course-plan>.panel>.btn.primary>span{min-width:0;overflow-wrap:anywhere}

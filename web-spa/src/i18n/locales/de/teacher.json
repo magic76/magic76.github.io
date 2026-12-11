@@ -273,6 +273,8 @@
     "nonEnglishNext": "Alltagssituationen üben (vorhandene Lektionen)",
     "nextLesson": "Nächste Lektion",
     "continue": "Lektion beginnen",
+    "liveContinue": "Lektion mit KI-Lehrkraft starten",
+    "liveReview": "Mit KI-Lehrkraft erneut üben",
     "trackComplete": "Lernpfad abgeschlossen",
     "trackCompleteDesc": "Du hast alle Lektionen dieses Pfads abgeschlossen. Wähle ein anderes Thema oder wiederhole eine Lektion.",
     "selectTrack": "Thema wählen",
