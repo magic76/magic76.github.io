@@ -5,6 +5,10 @@ import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import "../live/guestTrialExperience.css";
 import "../live/callDock.css";
 function HangupIcon(){return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-1.6 0-3.15.25-4.6.72V13c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.65 1.86-.18.18-.43.29-.7.29-.28 0-.53-.11-.71-.29L.29 13.27A1 1 0 0 1 0 12.56c0-.28.11-.53.29-.71C3.34 8.94 7.46 7.15 12 7.15s8.66 1.79 11.71 4.7c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.49 2.49a1 1 0 0 1-1.41 0c-.78-.74-1.67-1.37-2.65-1.86-.33-.16-.56-.51-.56-.9V9.72A14.8 14.8 0 0 0 12 9Z"/></svg>}
+/** Shared header status; the ordinary connected dock owns its own status announcement. */
+export function CallStatus({setup,state,label}:{setup:boolean;state:string;label:string}){
+ return <span className="status connected" data-setup={setup||undefined} data-state={state} role="status" aria-live="polite"><i className="status-dot"/><span>{label}</span></span>;
+}
 export function FriendCallEnd({live,onEnd}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>}){
  const {t}=useTranslation("voice");
  return <button type="button" className="friend-call-menu-trigger friend-call-end" disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void onEnd()} aria-label={t("callCaptions.hangUp")} title={t("callCaptions.hangUp")}><HangupIcon/></button>;
