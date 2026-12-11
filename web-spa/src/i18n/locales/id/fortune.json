@@ -189,5 +189,50 @@
     "talkCulture": "Ngobrol soal tradisi ramalan",
     "todayReflection": "Renungan hari ini",
     "disclaimer": "Obrolan budaya dan renungan harian bukan ramalan pribadi. Bagan tersimpan di browser ini dan tidak tersinkron otomatis antarpiranti."
+  },
+  "homeV2": {
+    "title": "Apa tipe dirimu?",
+    "subtitle": "Pahami ritmemu dalam 30 detik.",
+    "birthday": "Tanggal lahir",
+    "start": "Mulai pembacaan",
+    "free": "Pembacaan gratis",
+    "noLogin": "Tanpa login",
+    "noTime": "Jam lahir tidak wajib",
+    "fast": "Hasil dalam 5 detik",
+    "examples": "Arketipe apa yang mungkin cocok denganmu?",
+    "example": "Contoh",
+    "exampleCta": "Lihat tipe dirimu",
+    "faq": "Pertanyaan umum",
+    "timeQuestion": "Bagaimana jika saya tidak tahu jam lahir?",
+    "timeAnswer": "Untuk BaZi, kamu dapat memilih tidak tahu jam lahir dan melihat hasil perkiraan. Astrologi Weda tetap memerlukan waktu lahir yang tepat.",
+    "payQuestion": "Apakah perlu membayar?",
+    "payAnswer": "Pembacaan dasar gratis tanpa perlu login. Buku lengkap berbayar bersifat opsional.",
+    "guides": "Panduan dan buku",
+    "dailyTitle": "Peruntungan hari ini",
+    "dailyEmpty": "Buat bagan kelahiran terlebih dahulu untuk mendapatkan peruntungan harian yang dipersonalisasi.",
+    "roles": {
+      "illuminator": {
+        "title": "Penerang yang Fokus",
+        "core": "Kamu mungkin memperhatikan detail kecil yang terlewat oleh orang lain dan memusatkan perhatian pada hal yang layak ditelaah lebih dalam."
+      },
+      "anchor": {
+        "title": "Jangkar yang Teguh",
+        "core": "Dalam situasi rumit, kamu mungkin memilih menstabilkan keadaan terlebih dahulu daripada mengejar perubahan cepat."
+      },
+      "explorer": {
+        "title": "Penjelajah Cakrawala",
+        "core": "Kamu mungkin melihat gambaran besarnya sebelum menentukan arah yang ingin dijelajahi lebih jauh."
+      }
+    },
+    "banner": {
+      "bazi": "BaZi",
+      "tarot": "Numerologi Tarot",
+      "vedic": "Astrologi Weda"
+    },
+    "modeDesc": {
+      "bazi": "Kepribadian · Karier · Keuangan · Siklus hidup",
+      "tarot": "Kepribadian inti · Tema kehidupan",
+      "vedic": "Siklus hidup · Planet · Dasha"
+    }
   }
 }

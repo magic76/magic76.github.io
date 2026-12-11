@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {Link} from "react-router-dom";
+import {Link,useLocation} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useRouteNamespace} from "../i18n/useRouteNamespace";
 import {readDailyProfiles,readDailyChartMeta,saveDailyChartMeta,readDailyPreference,chooseDailyProfile,saveDailyProfileChoice,dailyProfileLabel,DAILY_PROFILE_EVENT,type DailyChart} from "./dailyProfileSelection";
@@ -30,12 +30,13 @@ function ProfileRow({chart,active,self,onChange}:{chart:DailyChart;active:boolea
 }
 export function DailyProfileManager(){
  const {t,i18n}=useTranslation("fortuneDaily");
+ const {hash}=useLocation();
  const ready=useRouteNamespace("fortuneDaily");
  const [charts,setCharts]=useState<DailyChart[]|null>(null);
  const detailsRef=useRef<HTMLDetailsElement|null>(null);
  const refresh=()=>setCharts(readDailyProfiles(true));
  useEffect(()=>{refresh();window.addEventListener("storage",refresh);window.addEventListener(DAILY_PROFILE_EVENT,refresh);return()=>{window.removeEventListener("storage",refresh);window.removeEventListener(DAILY_PROFILE_EVENT,refresh);};},[]);
- useEffect(()=>{const openFromHash=()=>{if(window.location.hash==="#daily-profiles"&&detailsRef.current){detailsRef.current.open=true;detailsRef.current.scrollIntoView({block:"start"});}};openFromHash();window.addEventListener("hashchange",openFromHash);return()=>window.removeEventListener("hashchange",openFromHash);},[ready,charts===null]);
+ useEffect(()=>{const openFromHash=()=>{if((hash==="#daily-profiles"||window.location.hash==="#daily-profiles")&&detailsRef.current){detailsRef.current.open=true;detailsRef.current.scrollIntoView({block:"start"});}};openFromHash();window.addEventListener("hashchange",openFromHash);return()=>window.removeEventListener("hashchange",openFromHash);},[ready,charts===null,hash]);
  const active=chooseDailyProfile((charts||[]).filter(c=>!readDailyChartMeta(c.hash).hidden));
  const self=readDailyPreference().selfHash;
  if(!ready||charts===null)return null;

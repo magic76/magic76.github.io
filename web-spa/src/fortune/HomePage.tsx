@@ -1,28 +1,15 @@
 import {fortuneUxText} from "./fortuneJourneyI18n";
 import {Arrow} from "../components/Arrow";
-import {useEffect,useState,type MouseEvent} from "react";
+import {useEffect,useState,type MouseEvent,type FormEvent} from "react";
 import {readDailyProfiles,DAILY_PROFILE_EVENT,type DailyChart} from "./dailyProfileSelection";
 import {useTranslation} from "react-i18next";
-import {Link,useSearchParams} from "react-router-dom";
+import {Link,useNavigate,useSearchParams} from "react-router-dom";
 import {ProductDiscoverability} from "../components/ProductDiscoverability";
 import "./unifiedHome.css";
 import {FortuneDailyCard} from "./FortuneDailyCard";
 import {parseFortuneInvite} from "./fortuneInvite";
-import {fortuneHomeCopy} from "./fortuneHomeCopy";
-import {DailyProfileManager} from "./DailyProfileManager";
+import {fortuneHomeCopy,validHomeBirthDate} from "./fortuneHomeCopy";
 import {FortuneInviteLanding} from "./FortuneInviteLanding";
-
-const samplePillars=[
- ["年柱","Year","甲子","木 · 鼠","Wood · Rat"],
- ["月柱","Month","丙寅","火 · 虎","Fire · Tiger"],
- ["日柱 · 日主","Day · Master","戊辰","土 · 龍","Earth · Dragon"],
- ["時柱","Hour","壬戌","水 · 狗","Water · Dog"]
-] as const;
-const annualGuides=[
- ["2027-bazi-luck","2027 八字流年","2027 BaZi annual cycle"],
- ["2027-personal-year","2027 個人年試算","2027 personal year calculator"],
- ["2027-goat-zodiac","2027 羊年換年日期","2027 Year of the Goat dates"]
-] as const;
 
 // Native anchor destinations stay usable even on the legacy HashRouter.
 function scrollToHomeSection(event:MouseEvent<HTMLAnchorElement>){
@@ -33,8 +20,10 @@ function scrollToHomeSection(event:MouseEvent<HTMLAnchorElement>){
 export function FortuneHomePage(){
  const {t,i18n}=useTranslation("fortune");
  const journeyT=(key:string)=>t("journey."+key,{defaultValue:fortuneUxText(i18n.resolvedLanguage||i18n.language,key)});
- const locale=i18n.resolvedLanguage||i18n.language,zh=locale.startsWith("zh"),copy=fortuneHomeCopy(locale);
- const guidePrefix=zh?"":"/en";
+ const locale=i18n.resolvedLanguage||i18n.language,copy=fortuneHomeCopy(locale);
+ const nav=useNavigate();
+ const [birthDate,setBirthDate]=useState("");
+ function start(event:FormEvent<HTMLFormElement>){event.preventDefault();if(validHomeBirthDate(birthDate))nav("/fortune/reading?mode=bazi&birthDate="+encodeURIComponent(birthDate));}
  const [searchParams]=useSearchParams();
  const invite=parseFortuneInvite(searchParams);
  const dailyIntent=searchParams.get("daily")==="1";
@@ -57,56 +46,45 @@ export function FortuneHomePage(){
   {!dailyIntent&&<>
    <section className="hero fortune-journey-hero">
     <p className="fortune-home-eyebrow">KOOLO FORTUNE</p>
-    <h1>{t("home.titleLine1")}<br/>{locale==="zh-TW"?<>看懂<span>自己的節奏</span>。</>:locale==="zh-CN"?<>看懂<span>自己的节奏</span>。</>:<span>{t("home.titleLine2")}</span>}</h1>
+    <h1>{t("homeV2.title")}<br/><span>{t("homeV2.subtitle")}</span></h1>
     <p className="fortune-home-lede">{copy.intro}</p>
-    <div className="fortune-home-cta">
-     <Link className="fortune-home-primary" to={returnChart}>{journeyT(recent?"openChart":"startChart")}</Link>
-     <a className="fortune-home-secondary" href="#fortune-new-reading" onClick={scrollToHomeSection}>{t("home.choose")}</a>
-    </div>
-    <p className="fortune-home-hint">{zh?(locale==="zh-CN"?"免费测算：":"免費測算："):""}{copy.privacy}</p>
+    {recent?<div className="fortune-home-return">
+     <p>{t("home."+recent.mode)} · <time dateTime={recent.profile.birthDate}>{recent.profile.birthDate}</time></p>
+     <div className="fortune-home-cta"><Link className="fortune-home-primary" to={returnChart}>{journeyT("openChart")}</Link><a className="fortune-home-secondary" href="#fortune-new-reading" onClick={scrollToHomeSection}>{t("home.choose")}</a></div>
+    </div>:<form className="fortune-home-mini" onSubmit={start}>
+     <label htmlFor="fortune-home-birthday">{t("homeV2.birthday")}</label>
+     <div className="fortune-home-mini-row"><input id="fortune-home-birthday" type="date" required value={birthDate} onChange={event=>setBirthDate(event.target.value)}/><button type="submit" className="fortune-home-primary" disabled={!validHomeBirthDate(birthDate)}>{t("homeV2.start")}</button></div>
+    </form>}
+    <ul className="fortune-home-trust">{["free","noLogin","noTime","fast"].map(key=><li key={key}>{t("homeV2."+key)}</li>)}</ul>
+    <p className="fortune-home-hint">{copy.privacy}</p>
    </section>
-   {recent&&dailySection}
-   <section id="fortune-sample" className="fortune-sample-card" tabIndex={-1} aria-labelledby="fortune-sample-title">
-    <p className="fortune-sample-label">{zh?(locale==="zh-CN"?"示例命盘 · SAMPLE":"範例命盤 · SAMPLE"):"SAMPLE · BaZi"}</p>
-    <h2 id="fortune-sample-title">{copy.sampleTitle}</h2>
-    <p className="fortune-sample-sub">{copy.sampleDesc}</p>
-    <div className="fortune-sample-pillars">
-     {samplePillars.map(([label,en,pillar,element,enElement],index)=><div key={pillar} className={"fortune-sample-pillar"+(index===2?" day":"")}><small>{zh?label:en}</small><b>{pillar}</b><span>{zh?element:enElement}</span></div>)}
-    </div>
-    <div className="fortune-sample-foot"><p>{copy.sampleFoot}</p><a href={guidePrefix+"/fortune/bazi/"}>{copy.read} <span aria-hidden="true">→</span></a></div>
+   <section className="fortune-home-section fortune-identity-examples" aria-labelledby="fortune-examples-title">
+    <h2 id="fortune-examples-title">{t("homeV2.examples")}</h2>
+    <div className="fortune-example-grid">{["illuminator","anchor","explorer"].map((role,index)=><article className={"fortune-example-card "+role} key={role}><small>{t("homeV2.example")}</small><span aria-hidden="true">{["✦","◆","≈"][index]}</span><h3>{t("homeV2.roles."+role+".title")}</h3><p>{t("homeV2.roles."+role+".core")}</p></article>)}</div>
+    <Link className="fortune-example-cta" to="/fortune/reading?mode=bazi">{t("homeV2.exampleCta")} <Arrow/></Link>
    </section>
-   {!recent&&dailySection}
   </>}
   <section className="fortune-home-section fortune-journey-create" id="fortune-new-reading" tabIndex={-1}>
    <p className="fortune-home-kicker">EXPLORE · {t("home.choose")}</p>
    <h2>{copy.explore}</h2><p className="fortune-home-sub">{copy.exploreSub}</p>
    <div className="fortune-home-grid">
     <Link className="fortune-home-mode bazi" to="/fortune/reading?mode=bazi">
-     <span className="mode-icon" aria-hidden="true">八</span><div className="fortune-mode-copy"><h3>{t("home.bazi")}</h3><p>{locale==="zh-TW"?"性格、工作、財運與大運，傳統命理最完整的時間地圖。":t("home.baziDesc")}</p><span className="fortune-mode-go">{copy.go} →</span></div>
+     <img className="fortune-mode-banner" src="/fortune/banners/banner-bazi.webp" alt={t("homeV2.banner.bazi")} loading="lazy" width={1536} height={864}/><div className="fortune-mode-copy"><h3>{t("home.bazi")}</h3><p>{t("homeV2.modeDesc.bazi",{defaultValue:t("home.baziDesc")})}</p><span className="fortune-mode-go">{copy.go} →</span></div>
     </Link>
     <Link className="fortune-home-mode tarot" to="/fortune/reading?mode=tarot">
-     <span className="mode-icon" aria-hidden="true">✦</span><div className="fortune-mode-copy"><h3>{t("home.tarot")}</h3><p>{locale==="zh-TW"?"從出生日期算出核心數字，整理核心性格與人生主題。":t("home.tarotDesc")}</p><span className="fortune-mode-go">{copy.go} →</span></div>
+     <img className="fortune-mode-banner" src="/fortune/banners/banner-tarot.webp" alt={t("homeV2.banner.tarot")} loading="lazy" width={1536} height={864}/><div className="fortune-mode-copy"><h3>{t("home.tarot")}</h3><p>{t("homeV2.modeDesc.tarot",{defaultValue:t("home.tarotDesc")})}</p><span className="fortune-mode-go">{copy.go} →</span></div>
     </Link>
     <Link className="fortune-home-mode vedic" to="/fortune/reading?mode=vedic">
-     <span className="mode-icon" aria-hidden="true">◎</span><div className="fortune-mode-copy"><h3>{t("home.vedic")}</h3><p>{locale==="zh-TW"?"行星、人生週期與 Dasha，看懂人生的節奏與轉折。":t("home.vedicDesc")}</p><span className="fortune-mode-go">{copy.go} →</span></div>
+     <img className="fortune-mode-banner" src="/fortune/banners/banner-vedic.webp" alt={t("homeV2.banner.vedic")} loading="lazy" width={1536} height={864}/><div className="fortune-mode-copy"><h3>{t("home.vedic")}</h3><p>{t("homeV2.modeDesc.vedic",{defaultValue:t("home.vedicDesc")})}</p><span className="fortune-mode-go">{copy.go} →</span></div>
     </Link>
    </div>
   </section>
-  <section className="fortune-home-section fortune-home-year">
-   <p className="fortune-home-kicker">2027 · {copy.year}</p><h2>{copy.yearTitle}</h2>
-   <div className="fortune-home-year-list">{annualGuides.map(([slug,zhLabel,en])=><a key={slug} href={guidePrefix+"/guides/"+slug+"/"}><span>{zh?zhLabel:en}</span><span aria-hidden="true">→</span></a>)}</div>
+  <section className="fortune-home-section fortune-home-faq">
+   <h2>{t("homeV2.faq")}</h2>
+   <dl><dt>{t("homeV2.timeQuestion")}</dt><dd>{t("homeV2.timeAnswer")}</dd><dt>{t("homeV2.payQuestion")}</dt><dd>{t("homeV2.payAnswer")}</dd></dl>
+   <nav className="fortune-home-guide-links" aria-label={t("homeV2.guides")}><a href="/fortune/bazi/">{t("home.bazi")} <Arrow/></a><a href="/fortune/numerology/">{t("home.tarot")} <Arrow/></a><Link to="/fortune/purchases">{t("home.historyButton")} <Arrow/></Link></nav>
   </section>
-  <DailyProfileManager/>
-  <p><a className="fortune-home-transfer" href="/fortune/migrate">{copy.transfer}</a></p>
-  {!recent&&<details className="fortune-journey-other">
-   <summary>{t("landing.exploreOther")}</summary>
-   <div className="fortune-journey-guides">
-    <a href="/fortune/bazi/"><span>{t("home.bazi")} · {t("home.baziDesc")}</span><Arrow className="crew-arrow--plain"/></a>
-    <a href="/fortune/numerology/"><span>{t("home.tarot")} · {t("home.tarotDesc")}</span><Arrow className="crew-arrow--plain"/></a>
-   </div>
-   <div className="fortune-journey-other-links"><Link to="/fortune/live?from=culture">{t("landing.talkCulture")} <Arrow/></Link></div>
-   <ProductDiscoverability product="fortune"/>
-  </details>}
+  <ProductDiscoverability product="fortune"/>
   <p className="fortune-journey-disclaimer">{copy.disclaimer}</p>
  </div>;
 }

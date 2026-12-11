@@ -1,6 +1,6 @@
 import {Arrow} from "../components/Arrow";
 import {useEffect,useMemo,useState} from "react";
-import {Link,useSearchParams} from "react-router-dom";
+import {Link,useLocation,useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {ensureFortuneServices} from "../lib/runtime";
 import {useClientReady} from "../lib/useClientReady";
@@ -35,6 +35,8 @@ function useLocalDay(){
 }
 export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
  const {t,i18n}=useTranslation("fortuneDaily");
+ const {pathname}=useLocation();
+ const onBooks=pathname==="/fortune/purchases"||pathname==="/fortune/purchases/";
  const ready=useRouteNamespace("fortuneDaily");
  // Keep the SSG and first hydration pass identical, regardless of saved profile.
  const clientReady=useClientReady();
@@ -98,7 +100,7 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
  }
  if(!profile?.birthDate)return <section className="fortune-daily panel">
   <span className="kicker">Koolo FORTUNE · {t("today")}</span><h2>{t("emptyTitle")}</h2>
-  <p>{t("emptyDescription")}</p>{readDailyProfiles(true).length>0?<a className="btn" href="#daily-profiles" onClick={openDailyProfiles}>{t("profiles.title")} <Arrow/></a>:<Link className="btn" to="/fortune/reading?mode=tarot">{t("addBirthday")} <Arrow/></Link>}
+  <p>{t("emptyDescription")}</p>{readDailyProfiles(true).length>0?(onBooks?<a className="btn" href="#daily-profiles" onClick={openDailyProfiles}>{t("profiles.title")} <Arrow/></a>:<Link className="btn" to="/fortune/purchases#daily-profiles">{t("profiles.title")} <Arrow/></Link>):<Link className="btn" to="/fortune/reading?mode=tarot">{t("addBirthday")} <Arrow/></Link>}
  </section>;
  function changeKind(next:DailyKind){
   if(next==="bazi"&&!profile?.birthTime)return;
@@ -115,7 +117,7 @@ export function FortuneDailyCard({chartHash}:{chartHash?:string}={}){
     <span className="kicker">✦ {t("today")}</span>
     <small><time dateTime={date}>{date}</time> · {dailyProfileName(profileHash,t(kind))}</small>
    </div>
-   <a href="#daily-profiles" className="text-button fortune-daily-manage" onClick={openDailyProfiles}>{t("profiles.title")}</a>
+   {onBooks?<a href="#daily-profiles" className="text-button fortune-daily-manage" onClick={openDailyProfiles}>{t("profiles.title")}</a>:<Link className="text-button fortune-daily-manage" to="/fortune/purchases#daily-profiles">{t("profiles.title")}</Link>}
   </div>
   <div className="fortune-daily-kind" role="group" aria-label={t("selectKind")}>
    <button type="button" className={kind==="numerology"?"active":""} aria-pressed={kind==="numerology"} onClick={()=>changeKind("numerology")}>{t("numerology")}</button>

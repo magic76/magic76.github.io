@@ -1,6 +1,7 @@
 import {Arrow} from "../components/Arrow";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import{useEffect,useRef,useState}from"react";import{trackUsageEvent}from"../analytics/usage";import{GeminiSetupNotice}from"../components/GeminiSetupNotice";import{useTranslation}from"react-i18next";import{Link,useNavigate,useSearchParams}from"react-router-dom";import{ensureFortuneServices,geminiKey}from"../lib/runtime";import{FortuneProfileTools}from"./ProfileTools";import{FortuneYearHighlights}from"./YearHighlights";import{FortuneReadingOverview}from"./ReadingOverview";import {SHICHEN_HOURS,getTimePrecision,setBirthTimePrecision,hasFortuneGender,type FortuneMode,type FortuneProfile,type FortuneReading,type TimePrecision}from"./types";import{computeCurrentPhase}from"./currentPhase";import{FortuneSummaryCard}from"./FortuneSummaryCard";import{resolveBirthOffset}from"./birthPlaceSearch";import"./result/depth.css";import{FortuneShareDialog}from"./FortuneShareDialog";
+import{validHomeBirthDate}from"./fortuneHomeCopy";
 import{readCurrentFortuneReading,setCurrentFortuneReading}from"./premiumStore";
 import{PaidBookEntry}from"./PaidBookEntry";
 import{FortuneBaZiFreeSummary}from"./FortuneBaZiFreeSummary";
@@ -40,7 +41,7 @@ export function FortuneReadingPage(){
  useEffect(()=>{if(!revealId)return;const timer=window.setTimeout(()=>setRevealId(null),480);return()=>window.clearTimeout(timer)},[revealId]);
  const[params,setParams]=useSearchParams(),nav=useNavigate(),initial=(params.get("mode") as FortuneMode)||"bazi",fromDaily=params.get("from")==="daily";
  const[mode,setModeState]=useState<FortuneMode>(copy[initial]?initial:"bazi"),[p,setP]=useState<FortuneProfile>(EMPTY),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[reading,setReading]=useState<FortuneReading|null>(null),[showInput,setShowInput]=useState(true),[loadError,setLoadError]=useState("");
- const initialRouteRef=useRef({historyId:params.get("history"),chartHash:params.get("chart"),fromProfile:params.get("from")==="profile",mode});
+ const initialRouteRef=useRef({historyId:params.get("history"),chartHash:params.get("chart"),fromProfile:params.get("from")==="profile",birthDate:params.get("birthDate"),mode});
  const initialActionsRef=useRef({t,validate,completeReading});
  useEffect(()=>{
   // Social crawlers use the server-side shell; these tags cover in-app SPA navigation.
@@ -95,15 +96,16 @@ export function FortuneReadingPage(){
   void ensureFortuneServices().then(()=>{
    if(!active)return;
    const saved=window.CrewFortuneProfile.load();
-   const old=route.historyId?readCurrentFortuneReading(route.historyId):null;
+   const birthDate=validHomeBirthDate(route.birthDate)?route.birthDate:null;
+   const old=!birthDate&&route.historyId?readCurrentFortuneReading(route.historyId):null;
    if(old){setModeState(old.mode);setP(normalizeProfile(old.profile,old.mode));setReading(old);setShareOpen(false);setShowInput(false)}
    else{
     setCurrentFortuneReading(null);
     const recent=route.fromProfile&&route.chartHash?readDailyProfiles().find(chart=>chart.hash===route.chartHash):undefined;
     const nextMode=recent?.mode||route.mode;
-    const next=normalizeProfile(recent?.profile||saved,nextMode);
+    const next=normalizeProfile(birthDate?{...(recent?.profile||saved),birthDate}:recent?.profile||saved,nextMode);
     setP(next);setModeState(nextMode);
-    if(recent&&!actions.validate(next,nextMode)){
+    if(!birthDate&&recent&&!actions.validate(next,nextMode)){
      try{actions.completeReading({...next,utcOffset:resolveBirthOffset(next)},nextMode,true)}catch{setLoadError(actions.t("reading.calcFailed"))}
     }
    }

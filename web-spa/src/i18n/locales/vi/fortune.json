@@ -189,5 +189,50 @@
     "talkCulture": "Trò chuyện về các truyền thống bói toán",
     "todayReflection": "Chủ đề suy ngẫm hôm nay",
     "disclaimer": "Trao đổi văn hóa và suy ngẫm hằng ngày không phải dự báo vận mệnh cá nhân. Lá số chỉ lưu trên trình duyệt này, không tự đồng bộ giữa các thiết bị."
+  },
+  "homeV2": {
+    "title": "Bạn thuộc kiểu người nào?",
+    "subtitle": "Hiểu nhịp điệu của chính mình trong 30 giây.",
+    "birthday": "Ngày sinh của bạn",
+    "start": "Bắt đầu luận giải",
+    "free": "Luận giải miễn phí",
+    "noLogin": "Không cần đăng nhập",
+    "noTime": "Không cần giờ sinh",
+    "fast": "Có kết quả sau 5 giây",
+    "examples": "Bạn có thể thuộc kiểu tính cách nào?",
+    "example": "Ví dụ",
+    "exampleCta": "Khám phá kiểu của bạn",
+    "faq": "Câu hỏi thường gặp",
+    "timeQuestion": "Nếu tôi không biết giờ sinh thì sao?",
+    "timeAnswer": "Với Bát Tự, bạn có thể chọn không biết giờ sinh để xem kết quả ước tính. Chiêm tinh Vệ Đà vẫn cần giờ sinh chính xác.",
+    "payQuestion": "Có mất phí không?",
+    "payAnswer": "Các lượt luận giải cơ bản miễn phí và không cần đăng nhập. Sách vận mệnh đầy đủ là tùy chọn trả phí.",
+    "guides": "Hướng dẫn và sách luận giải",
+    "dailyTitle": "Vận may hôm nay",
+    "dailyEmpty": "Hãy lập lá số trước để cá nhân hóa phần vận may hằng ngày.",
+    "roles": {
+      "illuminator": {
+        "title": "Người soi sáng tập trung",
+        "core": "Bạn có thể nhận ra những chi tiết nhỏ mà người khác bỏ qua và tập trung vào điều đáng để tìm hiểu sâu hơn."
+      },
+      "anchor": {
+        "title": "Điểm tựa vững vàng",
+        "core": "Khi gặp tình huống phức tạp, bạn có thể ưu tiên ổn định mọi việc thay vì chạy theo thay đổi nhanh chóng."
+      },
+      "explorer": {
+        "title": "Nhà thám hiểm chân trời rộng",
+        "core": "Bạn có thể nhìn toàn cảnh trước khi quyết định hướng nào cần khám phá sâu hơn."
+      }
+    },
+    "banner": {
+      "bazi": "Bát Tự",
+      "tarot": "Thần số học Tarot",
+      "vedic": "Chiêm tinh Vệ Đà"
+    },
+    "modeDesc": {
+      "bazi": "Tính cách · Sự nghiệp · Tài lộc · Chu kỳ cuộc đời",
+      "tarot": "Tính cách cốt lõi · Chủ đề cuộc đời",
+      "vedic": "Chu kỳ cuộc đời · Hành tinh · Dasha"
+    }
   }
 }
