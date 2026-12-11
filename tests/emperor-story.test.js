@@ -7,7 +7,7 @@ const read=name=>fs.readFileSync("web-spa/src/"+name,"utf8");
 const code=stripTypeScriptTypes(read("teacher/emperorStory.ts"),{mode:"strip"}).replace(/\bexport\s+(?=(?:const|function)\b)/g,"");
 function fixture(){
  const api={},data=new Map();
- vm.runInNewContext(code+"\nObject.assign(api,{emperorChapters,normalizeEmperorProgress,readEmperorProgress,saveEmperorProgress,advanceEmperor,markEmperorExchange,emperorContext,emperorPolicy})",{api,localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}});
+ vm.runInNewContext(code+"\nObject.assign(api,{emperorChapters,normalizeEmperorProgress,readEmperorProgress,saveEmperorProgress,advanceEmperor,markEmperorExchange,emperorConfirmedChoice,finishEmperorExchange,emperorContext,emperorPolicy})",{api,localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}});
  return {api,data};
 }
 test("emperor story only advances after actual learner exchange and explicit valid decree",()=>{
@@ -35,6 +35,49 @@ test("emperor entry preserves existing scenarios and reuses teacher Live without
  assert.match(page,/EmperorStoryPage/);
  assert.match(live,/emperor\.policy\(effectiveLevel\)/);
  assert.match(live,/persistHistory:!emperor/);
- assert.match(live,/emperor\?\.mark\(live.turns\)/);
+ assert.match(live,/emperor\?\.panel\(live,endAndReturn\)/);
+ assert.match(live,/emperor\.finish\(saved\?\.turns\.length\?saved\.turns:live\.turns\)/);
+ assert.match(read("teacher/useEmperorScene.ts"),/api\.markEmperorExchange\(progress,turns\)/);
+ assert.match(read("teacher/useEmperorScene.ts"),/api\.finishEmperorExchange\(progress,turns\)/);
+ assert.match(read("teacher/EmperorStoryPage.tsx"),/聖旨已執行/);
  assert.match(live,/navigate\(emperor.url\)/);
+});
+
+test("a confirmed spoken decree advances directly; questions, stale or incomplete exchanges do not",()=>{
+ const {api:a,data}=fixture(),p=a.readEmperorProgress();
+ const ack="I will investigate the missing money, Your Majesty.";
+ const other="I will use the royal reserves to buy food, Your Majesty.";
+ assert.equal(a.emperorConfirmedChoice(p,[{output:ack}]),null);
+ assert.equal(a.emperorConfirmedChoice(p,[{input:"Investigate"}]),null);
+ assert.equal(a.emperorConfirmedChoice(p,[{input:"調查",output:ack}]),null);
+ assert.equal(a.emperorConfirmedChoice(p,[{input:"What are my options?",output:ack+" Or "+other}]),null);
+ assert.equal(a.emperorConfirmedChoice(p,[{input:"Investigate",output:ack+" Is that what you want?"}]),null);
+ const chosen=[{input:"Find out who took the money.",output:"As you command. "+ack}];
+ assert.equal(a.emperorConfirmedChoice(p,chosen),0);
+ assert.equal(a.emperorConfirmedChoice(p,[...chosen,{input:"Wait, what happened?",output:"I am not sure."}]),null);
+ assert.equal(a.emperorConfirmedChoice(p,[...chosen,{input:"Actually buy food.",output:other.toUpperCase()}]),1);
+ assert.equal(a.finishEmperorExchange(p,[{output:ack}]),false);
+ assert.equal(a.finishEmperorExchange(p,[{input:"Why?",output:"We need money."}]),true);
+ assert.equal(a.readEmperorProgress().ready,true);
+ assert.equal(a.readEmperorProgress().choices.length,0);
+ assert.equal(a.finishEmperorExchange(p,chosen),true);
+ assert.equal(a.readEmperorProgress().choices.join(","),"0");
+ assert.equal(a.readEmperorProgress().ready,false);
+ assert.match(a.emperorContext(a.readEmperorProgress()).history,/suspicious military payment/);
+ assert.equal(a.finishEmperorExchange(p,chosen),false);
+ assert.doesNotMatch([...data.values()].join(""),/investigate|Find out/i);
+ for(const [choice,reply] of [[1,"I will question the officials privately, Your Majesty."],[0,"I will accept an independent investigation, Your Majesty."]]){
+  const current=a.readEmperorProgress();
+  assert.equal(a.emperorConfirmedChoice(current,[{input:"Do it.",output:reply}]),choice);
+  assert.equal(a.finishEmperorExchange(current,[{input:"Do it.",output:reply}]),true);
+ }
+ assert.equal(a.emperorContext(a.readEmperorProgress()),null);
+});
+test("NPC policy requires an actual decree and provides both exact audible commitments",()=>{
+ const {api:a}=fixture();
+ const policy=a.emperorPolicy(a.emperorContext(a.readEmperorProgress()),"A2");
+ assert.match(policy,/obtain an explicit final decision/);
+ assert.match(policy,/tentative ideas/);
+ assert.match(policy,/I will investigate the missing money, Your Majesty/);
+ assert.match(policy,/I will use the royal reserves to buy food, Your Majesty/);
 });

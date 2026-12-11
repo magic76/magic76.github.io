@@ -8,3 +8,5 @@
 .emperor-story-npc details{padding:10px 0}
 .emperor-story-decisions .btn{display:grid;gap:4px;white-space:normal;text-align:start;justify-content:start}
 .emperor-story-npc .btn,.emperor-story-decisions .btn{min-height:44px}
+
+.emperor-story-result{background:color-mix(in srgb,#c29851 12%,transparent);border-color:color-mix(in srgb,#c29851 48%,transparent)}

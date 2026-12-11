@@ -552,11 +552,16 @@ function teacherEndScope(live,emperor=null){
 test("emperor call returns to the story once without creating tutor practice records",async()=>{
  const turns=[{input:"Let's investigate.",output:"I will look at the books."}],marks=[];
  let stops=0;
- const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}},{url:"/teacher/scenarios?story=emperor",mark:value=>marks.push(value)});
+ const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}},{url:"/teacher/scenarios?story=emperor",finish:value=>marks.push(value)});
  await end.end();await end.end();
  assert.equal(stops,1);assert.equal(marks.length,1);assert.equal(marks[0],turns);
  assert.deepEqual(end.navigation,["/teacher/scenarios?story=emperor"]);
  assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+});
+test("emperor return after automatic call end uses the completed exchanges still on screen",async()=>{
+ const turns=[{input:"Investigate",output:"I will investigate the missing money, Your Majesty."}],finished=[];
+ const end=teacherEndScope({guestMode:true,turns,stop:async()=>({turns:[]})},{url:"/teacher/scenarios?story=emperor",finish:value=>finished.push(value)});
+ await end.end();assert.equal(finished[0],turns);assert.deepEqual(end.navigation,["/teacher/scenarios?story=emperor"]);
 });
 function emitTeacherExchange(app){
  const options=app.sessions.at(-1).options;

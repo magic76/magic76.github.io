@@ -15,6 +15,14 @@ export const emperorChapters:Chapter[]=[
  {line:"We need a fair investigation before deciding.",meaning:"我們應該公正調查後再決定。",result:{zh:"你成立獨立調查，糧倉重新開放。將軍被迫退讓，但密信最後一行仍未解開：皇帝不是真正的皇帝。",en:"You authorize a fair inquiry and reopen the granary. Zhao backs down, but the final line of the letter remains unexplained: the emperor is not the real emperor."}},
  {line:"Release the grain and explain everything to the people.",meaning:"發放糧食，並向百姓解釋一切。",result:{zh:"你公開糧倉真相，民心回升，將軍卻突然請辭。當夜，一封新密信出現在枕邊：有人知道你不是原來的皇帝。",en:"You reveal the truth and public trust rises, but Zhao suddenly resigns. That night a letter appears beside your pillow: someone knows you are not the original emperor."}}]}
 ];
+// Natural, audible commitments distinguish a final decree from an ordinary reply.
+const decreeConfirmations=[
+ ["I will investigate the missing money, Your Majesty.","I will use the royal reserves to buy food, Your Majesty."],
+ ["I will follow the suspect, Your Majesty.","I will question the officials privately, Your Majesty."],
+ ["I will accept an independent investigation, Your Majesty.","I will release the grain and inform the people, Your Majesty."]
+] as const;
+type Exchange={input?:string;output?:string};
+const speechKey=(text:string)=>text.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 export type EmperorProgress={choices:number[];ready:boolean};
 export function normalizeEmperorProgress(value:unknown):EmperorProgress{
  if(!value||typeof value!=="object")return {choices:[],ready:false};
@@ -40,6 +48,25 @@ export function markEmperorExchange(progress:EmperorProgress,turns:readonly {inp
  const current=readEmperorProgress();
  if(current.choices.join(",")===progress.choices.join(",")&&current.choices.length<emperorChapters.length&&!current.ready)saveEmperorProgress({...current,ready:true});
 }
+/** Only the latest completed exchange may establish a decree. An opening,
+ * partial caption, old chapter, or ambiguous response cannot advance the story. */
+export function emperorConfirmedChoice(progress:EmperorProgress,turns:readonly Exchange[]):number|null{
+ const confirmations=decreeConfirmations[progress.choices.length];
+ const last=turns.at(-1);
+ if(!confirmations||!last||!emperorHasExchange([last]))return null;
+ const answer=speechKey(last.output||"");
+ const matches=confirmations.map((line,index)=>({key:speechKey(line),index})).filter(({key})=>(" "+answer+" ").includes(" "+key+" "));
+ if(matches.length!==1)return null;
+ const {key,index}=matches[0];
+ return answer===key||answer.endsWith(" "+key)?index:null;
+}
+export function finishEmperorExchange(progress:EmperorProgress,turns:readonly Exchange[]):boolean{
+ const current=readEmperorProgress();
+ if(current.choices.join(",")!==progress.choices.join(",")||!emperorHasExchange(turns)||current.choices.length>=emperorChapters.length)return false;
+ const choice=emperorConfirmedChoice(current,turns);
+ const ready={...current,ready:true};
+ return saveEmperorProgress(choice===null?ready:advanceEmperor(ready,choice));
+}
 export function emperorContext(progress:EmperorProgress){
  const chapter=emperorChapters[progress.choices.length];
  if(!chapter)return null;
@@ -47,5 +74,5 @@ export function emperorContext(progress:EmperorProgress){
  return {chapter,history,progress};
 }
 export function emperorPolicy(context:NonNullable<ReturnType<typeof emperorContext>>,level:string){
- return ["[FICTIONAL EMPEROR STORY — immersive roleplay, not tutoring]", "You are only "+context.chapter.npc.en+", speaking English to the player, a fictional emperor. Stay in character; do not narrate in Chinese or mention learning instructions. Match "+(level==="auto"?"A2":level)+" English. Ask one short question at a time; wait for an actual reply. React to the player's meaning, ask for reasons or clarification, and never fabricate their answer. If they struggle, simplify the question. Do not give unsolicited grammar corrections. Do not decide the final decree or invent future chapters; the player confirms the decision on the story page. No real-world claims.", "Previous fictional consequences: "+context.history,"Current setting: "+context.chapter.intro.en,"Private speaking goal: "+context.chapter.goal,"Opening question: "+context.chapter.question].join("\n");
+ return ["[FICTIONAL EMPEROR STORY — immersive roleplay, not tutoring]", "You are only "+context.chapter.npc.en+", speaking English to the player, a fictional emperor. Stay in character; do not narrate in Chinese or mention learning instructions. Match "+(level==="auto"?"A2":level)+" English. Ask one short question at a time; wait for an actual reply. React to the player's meaning, ask for reasons or clarification, and never fabricate their answer. If they struggle, simplify the question. Do not give unsolicited grammar corrections. Do not choose for the player or invent future chapters. Discuss the dilemma, then obtain an explicit final decision in English. Questions, tentative ideas, sample answers, and requests for hints are not decrees. If unclear, ask whether the player really wants to issue the order. If the player requests a different action, explore it in character but ask which supported order they want to pursue; never falsely claim a choice. Once the player clearly decides, briefly acknowledge the consequence and finish your response with exactly the matching natural English commitment below. Use only one commitment, never quote it as a suggestion, and do not ask another question after it. No real-world claims.", "Previous fictional consequences: "+context.history,"Current setting: "+context.chapter.intro.en,"Private speaking goal: "+context.chapter.goal,"Opening question: "+context.chapter.question,"Supported decrees and exact final spoken commitments: "+context.chapter.decisions.map((d,i)=>d.line+" => "+decreeConfirmations[context.progress.choices.length][i]).join(" | ")].join("\n");
 }
