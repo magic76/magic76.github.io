@@ -65,7 +65,8 @@ test("shared voice dock is available without a mode slider and preserves each ro
  assert.match(friend,/import "\.\.\/live\/callDock\.css"/);
  assert.match(live,/import "\.\/callDock\.css"/);
  assert.match(story,/import "\.\.\/\.\.\/live\/callDock\.css"/);
- assert.match(style,/\.friend-phone-controls>\.friend-phone-buttons:not\(\.is-modern\)\{[^}]*border-radius:999px/);
+ assert.match(style,/\.friend-phone-controls \.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
+ assert.match(style,/background:radial-gradient\(circle at 50% 0,transparent 45px/);
  assert.match(style,/--call-primary:#5546c8;--call-end:#792b38/);
  assert.match(style,/\.crew-voice-dock \.crew-voice-dock-main/);
  assert.match(style,/\.crew-game-voice-controls \.crew-game-voice-actions/);
