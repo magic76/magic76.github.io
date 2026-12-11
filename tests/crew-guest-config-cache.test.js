@@ -65,3 +65,20 @@ test("voice access uses account quota, rejects exhausted grants and preserves on
  assert.equal(resolve(config,member({used:-1,limit:5}),true).remaining,null);
  assert.equal(resolve(config,member({used:1.5,limit:5}),true).remaining,null);
 });
+
+test("voice verification policy is explicit, fail-closed for old Workers and independent of member quota",async()=>{
+ const ts=file.replace(/^import .*;\s*$/gm,"");
+ const js=stripTypeScriptTypes(ts,{mode:"strip"}).replace(/^export /gm,"");
+ const requires=new Function("window","isCrewAndroidShell","Date",js+"\nreturn requiresGuestVoiceVerification;")({},()=>false,{now:()=>1000});
+ for(const member of [false,true]){
+  assert.equal(requires({enabled:true,meteredVoice:true},member),true);
+  assert.equal(requires({enabled:true,meteredVoice:true,voiceTurnstileRequired:false},member),false);
+  assert.equal(requires({enabled:true,meteredVoice:true,voiceTurnstileRequired:true},member),!member);
+  assert.equal(requires({enabled:true,meteredVoice:true,meteredAdmin:true,voiceTurnstileRequired:false},member),true);
+  assert.equal(requires({enabled:true,voiceTurnstileRequired:false},member),true);
+ }
+ for(const flag of [true,false]){
+  const get=compile(async()=>Response.json({...enabled,meteredVoice:true,voiceTurnstileRequired:flag}),{now:()=>1000});
+  assert.equal((await get()).voiceTurnstileRequired,flag);
+ }
+});
