@@ -60,5 +60,5 @@ test("static identity examples use three model archetypes and no calculation",()
 });
 
 test("new banner assets are present and are WebP",()=>{
- for(const mode of ["bazi","tarot","vedic"]){const asset=path.join(root,"crew-app/fortune/banners","banner-"+mode+".webp");const data=fs.readFileSync(asset);assert.equal(data.toString("ascii",0,4),"RIFF");assert.equal(data.toString("ascii",8,12),"WEBP");}
+ for(const mode of ["bazi","tarot","vedic"]){const asset=path.join(root,"web-spa/public/fortune/banners","banner-"+mode+".webp");assert.ok(fs.existsSync(asset),"served banner asset exists: "+mode);const data=fs.readFileSync(asset);assert.equal(data.toString("ascii",0,4),"RIFF");assert.equal(data.toString("ascii",8,12),"WEBP");}
 });
