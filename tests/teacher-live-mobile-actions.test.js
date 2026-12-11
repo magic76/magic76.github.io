@@ -42,7 +42,9 @@ test("ordinary teacher speech defaults to manual and uses only the dock switch",
  assert.match(page,/manualSpeaking=\{sp\.manual\}/);
  assert.match(page,/speechMode=\{sp\.switcher\(live\)\}/);
  assert.match(menu,/\{!sp\.available&&quickActions\}/);
- assert.doesNotMatch(options,/teacherProfileDisplay|teacherLanguageLiveHint|teacher-live-language-hint/);
+ assert.match(page,/compact:sp\.available/);
+ assert.match(options,/!compact&&<p>\{teacherProfileDisplay\(profile,locale\.resolvedLanguage\|\|"en"\)\.description\}/);
+ assert.doesNotMatch(options,/teacherLanguageLiveHint|teacher-live-language-hint/);
  assert.match(menu,/qa=\{p\.get\("qa"\)==="1"\} showLessons=\{!sp\.available\}/);
  const board=read("web-spa/src/teacher/InlineTeacherBoard.tsx");
  assert.match(board,/if\(!qa\)\{setAdmin\(false\);return;\}/);
