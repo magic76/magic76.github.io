@@ -218,7 +218,7 @@
     "discovery": {
       "backLearn": "学習に戻る",
       "backFriends": "友だちに戻る",
-      "speaking": "楽しいスピーキング",
+      "speaking": "AI会話ゲーム",
       "friends": "友だちと遊ぶ",
       "voiceIntro": "AIとの音声会話で表現力を練習しよう。",
       "friendsIntro": "音声なしでも遊べます。話したいときは音声会話をオンにできます。",
@@ -226,7 +226,7 @@
       "resume": "前回のゲームをもう一度",
       "categories": "ゲームの分類",
       "all": "すべて",
-      "independent": "音声なしで遊ぶ",
+      "independent": "一人用ゲーム",
       "search": "ゲームを検索",
       "searchPlaceholder": "ゲーム名や遊び方を検索",
       "count": "{{count}}件のゲーム",
@@ -240,8 +240,8 @@
       "showAll": "すべてのゲームを表示"
     },
     "back": "ホーム",
-    "heading": "Koolo の友だちと何して遊ぶ？",
-    "intro": "Koolo の友だちを選んで、ボードゲーム、数当て、言葉遊びを一緒に楽しもう。",
+    "heading": "ゲーム",
+    "intro": "一人で遊んだり、AIとの会話に挑戦したりできます。",
     "voiceRequired": "AI 音声・共通利用枠",
     "wordGameAccess": "講師や友達と無料・購入済みの音声利用枠を共有します。Gemini キーは不要です。",
     "wordGameByok": "自分の Gemini キーを使用し、サイトの音声利用枠は消費しません。",

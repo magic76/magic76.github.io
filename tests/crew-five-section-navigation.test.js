@@ -35,7 +35,7 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
  assert.match(model,/\["adventure","learn","me"\]\.includes\(root\)/);
  assert.match(model,/root==="explore"[^\n]*"me":"home"/);
  assert.doesNotMatch(chrome,/id:"explore"/);
- assert.match(model,/\["fortune","timeline","games","story","research"/);
+ assert.match(model,/\["fortune","timeline","story","research"/);
  assert.match(model,/\["settings","account","privacy","usage","feedback"\]/);
 });
 
@@ -79,7 +79,7 @@ test("shared nav and feature directory use semantic vector icons without changin
  const mobile=read("web-spa/src/components/mobileNavigation.css");
  const desktop=read("web-spa/src/components/desktopNavigation.css");
  const menuCss=read("web-spa/src/components/crewFeatureMenu.css");
- assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","graduation","compass","profile"]);
+ assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","graduation","gamepad","profile"]);
  for(const [,name] of (chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0]+panel).matchAll(/icon:"([a-z-]+)"/g))assert.ok(icons.includes('"'+name+'"'),name+" is registered");
  assert.ok(trigger.includes('<Icon name="grid"/>'));
  assert.ok(panel.includes("<Icon name={group.icon}/>"));
@@ -110,10 +110,9 @@ test("legacy learning records redirect to Learn while personal settings and hist
 });
 
 
-test("game routes follow their learning or companion intent",()=>{
+test("all game routes select the unified game tab",()=>{
  const model=read("web-spa/src/pages/crewNavigation.ts");
- assert.match(model,/if\(gameRequiresVoice\(id\)\)return "adventure"/);
- assert.match(model,/if\(companionGameIds\.has\(id\)\)return "learn"/);
+ assert.match(model,/if\(root==="games"\)return "adventure"/);
 });
 
 test("chat friend portraits and text use separate card regions on desktop and mobile",()=>{
@@ -141,5 +140,8 @@ test("chat friend portraits and text use separate card regions on desktop and mo
  assert.match(deploy,/const privatePaths=\[[\s\S]*?"\/adventure"/);
  assert.match(model,/if\(root==="chat"\|\|root==="friend"\)return "learn"/);
  assert.match(extras,/to="\/chat"/);assert.doesNotMatch(extras,/story=emperor/);
- for(const route of ["/teacher/scenarios?story=emperor","/games/nonsense","/games/crazy-court"])assert.ok(adventure.includes(route));
+ assert.match(adventure,/CrewPlayHubPage as default/);
+ assert.doesNotMatch(adventure,/story=emperor/);
+ const hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
+ for(const route of ["/games/nonsense","/games/crazy-court"])assert.ok(hub.includes(route));
  });

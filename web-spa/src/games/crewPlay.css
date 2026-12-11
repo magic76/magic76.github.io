@@ -456,3 +456,6 @@
  .crew-play-hero h1{grid-column:1;grid-row:1;font-size:27px;line-height:1.2;margin:0}
  .crew-play-hero>.crew-play-eyebrow,.crew-play-hero>p{display:none}
 }
+
+.crew-play-category-heading{grid-column:1/-1;font-size:16px;margin:8px 0 0;color:var(--text)}
+.crew-play-category-heading[hidden]{display:none}

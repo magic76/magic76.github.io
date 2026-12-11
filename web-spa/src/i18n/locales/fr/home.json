@@ -218,7 +218,7 @@
     "discovery": {
       "backLearn": "Retour à l’apprentissage",
       "backFriends": "Retour aux amis",
-      "speaking": "Jeux de conversation",
+      "speaking": "Jeux de conversation avec l’IA",
       "friends": "Jouer avec des amis",
       "voiceIntro": "Entraînez-vous à parler en interagissant avec une IA en direct.",
       "friendsIntro": "Jouez sans voix ou activez la conversation vocale à tout moment.",
@@ -226,7 +226,7 @@
       "resume": "Rejouer au dernier jeu",
       "categories": "Catégories de jeux",
       "all": "Tous",
-      "independent": "Jouer sans voix",
+      "independent": "Jeux en solo",
       "search": "Rechercher des jeux",
       "searchPlaceholder": "Rechercher des jeux ou des activités",
       "count": "{{count}} jeux",
@@ -240,8 +240,8 @@
       "showAll": "Afficher tous les jeux"
     },
     "back": "Accueil",
-    "heading": "À quoi jouer avec vos amis Koolo ?",
-    "intro": "Choisissez un ami Koolo et jouez ensemble : jeux de plateau, défis de chiffres ou jeux de mots.",
+    "heading": "Jeux",
+    "intro": "Jouez en solo ou relevez des défis de conversation avec l’IA.",
     "voiceRequired": "Voix IA · temps partagé",
     "wordGameAccess": "Partagez le temps vocal gratuit et acheté avec les professeurs et amis. Aucune clé Gemini nécessaire.",
     "wordGameByok": "Utilise votre propre clé Gemini sans déduire de temps vocal de la plateforme.",

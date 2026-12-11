@@ -62,7 +62,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
 const NAV_SECTIONS=[
  {id:"home",to:"/",icon:"nav-home"},
  {id:"learn",to:"/learn",icon:"graduation"},
- {id:"adventure",to:"/adventure",icon:"compass"},
+ {id:"adventure",to:"/adventure",icon:"gamepad"},
  {id:"me",to:"/me",icon:"profile"}
 ] as const;
 

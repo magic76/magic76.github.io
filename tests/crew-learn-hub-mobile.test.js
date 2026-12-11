@@ -242,11 +242,11 @@ test("teacher home recommends one action, with deliberate alternatives and safe 
  assert.match(card,/personalMemoryEnabled\(\)\?String\(getPersonalMemoryEpoch\(\)\):null/);
  assert.match(card,/JSON.stringify\(\[teacher.id,targetLanguage,"",null,null,"",undefined\]\)/);
  const expression=live.match(/recoveryCaptionScope:(JSON\.stringify\(\[.*?\]\)),learningFeedback:/)[1];
- const scope=Function("profile","s","scene","p","fortuneKind","grammarId","news","emperor","return "+expression);
+ const scope=Function("profile","s","scene","p","fortuneKind","grammarId","news","return "+expression);
  const args=[{id:"emma"},{targetLanguage:"英文"},"",new URLSearchParams(),null,"",null];
- assert.equal(scope(...args,null),JSON.stringify(["emma","英文","",null,null,"",undefined]));
- assert.notEqual(scope(...args,{scope:[0]}),scope(...args,null));
- assert.notEqual(scope(...args,{scope:[0]}),scope(...args,{scope:[1]}));
+ assert.equal(scope(...args),JSON.stringify(["emma","英文","",null,null,"",undefined]));
+ assert.notEqual(scope(...args.slice(0,2),"Hotel",...args.slice(3)),scope(...args));
+ assert.notEqual(scope(...args.slice(0,2),"Hotel",...args.slice(3)),scope(...args.slice(0,2),"Airport",...args.slice(3)));
  assert.match(card,/selection\?\.key===choiceKey\?selection.id:null/);
  assert.match(card,/choicesOpen&&<QuickDialog/);
  assert.doesNotMatch(card,/crew-learn-teacher-free|saved\.turns|writeCheckpoint/);
