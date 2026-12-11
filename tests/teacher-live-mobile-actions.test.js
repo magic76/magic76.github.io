@@ -95,7 +95,7 @@ test("ordinary teacher speech slider is wired to the live engine and does not re
  assert.match(slider,/onPointerCancel/);
  assert.match(style,/\.teacher-speech-other svg\{[^}]*transform:scale\(\.54\)/);
  assert.match(style,/\[data-dragging="true"\] \.teacher-speech-other svg\{transform:scale\(1\)/);
- assert.match(style,/\.teacher-speech-slider::before\{[^}]*border:1px solid/);
+ assert.match(style,/\.teacher-speech-rail path\{[^}]*stroke:#454955;stroke-width:1;vector-effect:non-scaling-stroke/);
  assert.match(style,/\.teacher-speech-slider\[data-dragging="true"\] \.teacher-speech-main\{transition:none\}/);
  assert.match(style,/transition:left \.2s var\(--speech-motion\)/);
  assert.match(style,/\.teacher-speech-label\{[^}]*text-align:center/);
@@ -139,4 +139,31 @@ test("drag progress follows the pointer and only an accepted mode change vibrate
  make(true,value=>{attempts.push(value);return true},{vibrate:n=>feedback.push(n)})(false);
  make(true,()=>true,{})(false);
  assert.deepEqual(attempts,[false,false]);assert.deepEqual(feedback,[12]);
+});
+
+test("waterdrop rail mirrors the selected mode and expands to a capsule without moving controls",()=>{
+ const slider=read("web-spa/src/friends/SpeechModeSlider.tsx");
+ const style=read("web-spa/src/live/liveComposer.css");
+ assert.match(slider,/<svg className="teacher-speech-rail" viewBox="0 0 144 66" preserveAspectRatio="none" aria-hidden="true" focusable="false">/);
+ assert.match(style,/\.teacher-speech-rail\{[^}]*position:absolute[^}]*pointer-events:none/);
+ const shapes=[...style.matchAll(/d:path\("([^"]+)"\)/g)].map(match=>match[1]);
+ assert.equal(shapes.length,3);
+ const [manual,auto,open]=shapes;
+ const coords=value=>value.match(/-?\d+(?:\.\d+)?/g).map(Number);
+ const structure=value=>value.replace(/-?\d+(?:\.\d+)?/g,"#");
+ assert.equal(structure(manual),structure(auto));
+ assert.equal(structure(manual),structure(open));
+ assert.match(manual,/^M36 11 C62 11 82 1 108 1/);
+ assert.match(auto,/^M36 1 C62 1 82 11 108 11/);
+ assert.match(open,/^M36 1 C62 1 82 1 108 1/);
+ for(const shape of shapes){
+  const points=coords(shape);
+  assert.equal(points.length,38);
+  for(let i=0;i<points.length;i+=2){assert.ok(points[i]>=1&&points[i]<=143);assert.ok(points[i+1]>=1&&points[i+1]<=65)}
+ }
+ assert.ok(slider.includes('d={manual?"'+manual+'":"'+auto+'"}'),"SVG attributes retain the idle shape without CSS path support");
+ assert.match(style,/\.teacher-speech-slider\[data-manual="false"\] \.teacher-speech-rail path\{d:path/);
+ assert.match(style,/\.teacher-speech-slider:is\(:active,:has\(button:focus-visible\),\[data-dragging="true"\]\) \.teacher-speech-rail path\{d:path[^}]*transition-delay:0s/);
+ assert.match(style,/transition:d \.2s var\(--speech-motion\) \.18s/);
+ assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-speech-rail path,[^}]*transition:none/);
 });
