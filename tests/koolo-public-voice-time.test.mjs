@@ -534,8 +534,8 @@ test("public voice Turnstile is operator-controlled; member proof stays mandator
   assert.equal((await (await run()).json()).voiceTurnstileRequired,false);
   const guest=await run(metered);assert.equal(guest.status,200);assert.equal((await guest.json()).seconds,180);
   assert.equal(captcha,2);
-  assert.equal((await run(metered)).status,429,"unsettled guest reservation still blocks duplicate grants");
-  const paired=await run(metered,"203.0.113.3","discussion");assert.equal(paired.status,200);assert.equal((await paired.json()).seconds,180);
+  assert.equal((await run(metered)).status,503,"unsettled guest reservation still blocks duplicate grants");
+  const paired=await run({...metered,discussionAuxiliary:true},"203.0.113.3","discussion");assert.equal(paired.status,200);assert.equal((await paired.json()).seconds,180);
   assert.equal((await run({})).status,400,"legacy clients cannot skip verification");
   assert.equal((await run({action:"start"},"203.0.113.4","text")).status,400,"independent text verification stays required");
   env.GUEST_VOICE_TURNSTILE_REQUIRED="true";
