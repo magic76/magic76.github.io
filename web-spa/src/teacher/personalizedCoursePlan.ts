@@ -86,5 +86,6 @@ export function selectPersonalizedBatch(assessment:EnglishAssessmentResult,quiz:
 export function selectPersonalizedLesson(assessment:EnglishAssessmentResult,quiz:QuizSummary,catalog:CourseLesson[],progress:PlanProgress,review:CourseLesson|null){
  const batch=selectPersonalizedBatch(assessment,quiz,catalog,progress);
  const first=review||batch.plan.find(lesson=>!progress[lesson.id]?.practiced)||batch.plan[0]||null;
- return {...batch,first};
+ const done=batch.plan.filter(lesson=>progress[lesson.id]?.practiced).length;
+ return {...batch,first,done,total:batch.plan.length,reviewing:batch.finished||Boolean(review)};
 }
