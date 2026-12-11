@@ -33,7 +33,7 @@ test("PWA service worker is network first for navigation and never caches dynami
  });
  function intercept(url,mode="cors"){
   let handled=false;
-  const event={request:{method:"GET",url,mode},respondWith(){handled=true;}};
+  const event={request:{method:"GET",url,mode},respondWith(){handled=true;},waitUntil(){}};
   handlers.fetch(event);
   return handled;
  }

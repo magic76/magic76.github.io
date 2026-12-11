@@ -39,10 +39,13 @@ self.addEventListener("fetch",event=>{
  }
  // Vite content-hashed, immutable build assets are the only runtime cache.
  if(!/^\/assets\/build\/[^/]+\.(?:js|css|woff2?)$/.test(url.pathname)||url.search)return;
- event.respondWith((async()=>{
-  const cache=await caches.open(STATIC_CACHE);
-  const cached=await cache.match(request);
-  if(cached&&isValidAssetResponse(url,cached))return cached;
+ const asset=(async()=>{
+  let cache,cached;
+  try{
+   cache=await caches.open(STATIC_CACHE);
+   cached=await cache.match(request);
+  }catch{/* Cache Storage is optional; continue to the network. */}
+  if(cached&&isValidAssetResponse(url,cached))return {response:cached};
   if(cached)try{await cache.delete(request)}catch{/* Never reuse an invalid cached asset. */}
   let response;
   try{response=await fetch(request)}catch{/* A transient network failure gets one repair attempt below. */}
@@ -56,17 +59,23 @@ self.addEventListener("fetch",event=>{
     if(isValidAssetResponse(url,repaired))response=repaired;
    }catch{/* Original response remains uncached and reports a MIME failure. */}
   }
-  if(!response)return Response.error();
-  if(isValidAssetResponse(url,response)){
-   try{
-    await cache.put(request,response.clone());
-    const keys=await cache.keys();
-    if(keys.length>MAX_BUNDLES){
-     const removable=keys.find(item=>new URL(item.url).pathname!==OFFLINE_URL);
-     if(removable)await cache.delete(removable);
-    }
-   }catch{/* Storage quotas must never break app loading. */}
+  if(!response)return {response:Response.error()};
+  // Clone before handing the streaming body to the browser.
+  if(cache&&isValidAssetResponse(url,response)){
+   try{return {response,cache,copy:response.clone()}}catch{/* Return the original response. */}
   }
-  return response;
- })());
+  return {response};
+ })();
+ event.respondWith(asset.then(({response})=>response));
+ // Register the lifetime extension synchronously; disk writes and eviction
+ // must not delay delivery of the asset or outlive the fetch event.
+ event.waitUntil(asset.then(async({cache,copy})=>{
+  if(!copy)return;
+  await cache.put(request,copy);
+  const keys=await cache.keys();
+  if(keys.length>MAX_BUNDLES){
+   const removable=keys.filter(item=>new URL(item.url).pathname!==OFFLINE_URL).slice(0,keys.length-MAX_BUNDLES);
+   await Promise.all(removable.map(item=>cache.delete(item)));
+  }
+ }).catch(()=>{/* Storage quotas must never break app loading. */}));
 });
