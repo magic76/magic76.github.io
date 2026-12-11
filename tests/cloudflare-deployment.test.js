@@ -1045,14 +1045,20 @@ check("home SSG renders a published Shorts photo before hydration and serializes
  assert.doesNotMatch(read("learn/index.html"),/id="crew-home-shorts-seed"/);
 });
 
-check("Learn SSG includes the English plan and usable course slot before hydration",()=>{
+check("Learn SSG includes the English plan, current teacher and course entry before hydration",()=>{
  for(const file of ["learn/index.html","en/learn/index.html"]){
   const html=read(file);
   assert.match(html,/<a\b[^>]*class="crew-section-card crew-learn-tool crew-learning-plan-entry"[^>]*href="[^"]*\/learn\/plan"/);
-  const recommendation=html.match(/<div class="crew-live-course-recommendation">([\s\S]*?)<\/div>/)?.[1];
-  assert.ok(recommendation,"stable course slot: "+file);
-  assert.match(recommendation,/href="[^"]*\/teacher\/course"/);
-  assert.ok(html.indexOf('crew-learning-plan-entry')<html.indexOf('crew-learn-native-help'));
-  assert.ok(html.indexOf('class="crew-live-course-recommendation"')<html.indexOf('class="crew-section-grid crew-learn-tool-grid"'));
+  const teacherCard=html.match(/<section class="crew-learn-teacher-card"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(teacherCard,"current teacher card is server-rendered: "+file);
+  assert.match(teacherCard,/<a\b[^>]*class="crew-learn-teacher-start"[^>]*href="[^"]*\/teacher\/live"/);
+  const materialsStart=html.indexOf('class="crew-section-grid crew-learn-tool-grid"');
+  const materialsEnd=html.indexOf("</div>",materialsStart);
+  assert.ok(materialsStart>=0&&materialsEnd>materialsStart,"English materials grid is present: "+file);
+  const materials=html.slice(materialsStart,materialsEnd);
+  assert.match(materials,/href="[^"]*\/teacher\/course"/,"English guided course remains available: "+file);
+  assert.ok(html.indexOf('crew-learning-plan-entry')<html.indexOf('crew-learn-teacher-card'));
+  assert.ok(html.indexOf('crew-learn-teacher-card')<html.indexOf('crew-learn-native-help'));
+  assert.ok(html.indexOf('crew-learn-native-help')<materialsStart);
  }
 });
