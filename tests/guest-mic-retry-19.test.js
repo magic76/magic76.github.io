@@ -74,3 +74,10 @@ test("both startup prerequisites remain ahead of free and paid grants",()=>{
  const token=starter.indexOf("fetch(GUEST_TOKEN_ENDPOINT",ticket);
  assert.ok(begin>=0&&mic>begin&&runtime>mic&&waitMic>runtime&&waitRuntime>waitMic&&gate>waitRuntime&&paid>gate&&ticket>paid&&token>ticket);
 });
+
+test("microphone retry needs no synthetic challenge when voice verification is disabled",()=>{
+ assert.equal(api.canRetryGuestMicrophone("error",true,"",false),true);
+ assert.equal(api.canRetryGuestMicrophone("error",true,"",true),false);
+ assert.equal(api.canRetryGuestMicrophone("ready",true,"",false),false);
+ assert.equal(api.canRetryGuestMicrophone("error",false,"",false),false);
+});

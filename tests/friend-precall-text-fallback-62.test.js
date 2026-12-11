@@ -9,7 +9,7 @@ const styles=read(root+"friends/friendCall.css");
 
 test("unverified pre-call exposes only the gated voice action",()=>{
  assert.doesNotMatch(friend,/focusOnMount=|onTextGrant|textFirst/);
- assert.match(starter,/disabled=\{!challenge\}/);
+ assert.match(starter,/disabled=\{!paidStart&&verificationRequired&&!challenge\}/);
  for(const phase of ["checking","ready","unavailable"])assert.ok(starter.includes('phase==="'+phase+'"'),phase);
  assert.match(starter,/onClick=\{\(\)=>void begin\(\)\}/);
  assert.match(starter,/navigator\.mediaDevices\.getUserMedia\(\{audio:true\}\)/);
@@ -17,7 +17,7 @@ test("unverified pre-call exposes only the gated voice action",()=>{
 });
 test("microphone error exposes recovery, not a new text session",()=>{
  assert.doesNotMatch(starter,/textFallback|onTextGrant|offerGuestChallengeToken|preCallTextFallback/);
- assert.match(starter,/canRetryGuestMicrophone\(phase,micUnavailable,challenge\)/);
+ assert.match(starter,/canRetryGuestMicrophone\(phase,micUnavailable,challenge,verificationRequired\)/);
  assert.match(starter,/guestTrial\.retryMic/);
  assert.match(styles,/\.friend-precall-stage \.guest-live-entry \.btn/);
 });

@@ -21,6 +21,9 @@ const previewHost=/^[a-z0-9-]+\.magic76-github-io\.pages\.dev$/;
 const MAX_GEMINI_KEYS=20;
 const MEMBER_SIGNIN_FLAG="GUEST_REQUIRE_SIGNIN",MEMBER_METER_FLAG="GUEST_ACCOUNT_METER_ENABLED";
 const memberMeterEnabled=env=>env[MEMBER_SIGNIN_FLAG]==="1"||env[MEMBER_METER_FLAG]==="1";
+// Only an explicit operator setting disables anonymous verification. Legacy and
+// admin rollback paths always retain their existing challenge requirements.
+const guestVoiceTurnstileRequired=env=>env.GUEST_VOICE_TURNSTILE_REQUIRED!=="false";
 // Accept one/multiple keys as comma/newline text, JSON array/string or {keys:[...]}.
 // Fail closed on invalid multi-key settings even when the legacy secret exists.
 function parseGuestGeminiKeyList(raw){
@@ -121,7 +124,7 @@ export async function onRequestGet({request,env,publicEnabled=FREE_VOICE_TIME_PU
   return disabled();
  }
  const config={enabled:true,siteKey:env.GUEST_TURNSTILE_SITE_KEY,seconds:SESSION_SECONDS,
-  ...(publicEnabled?{meteredVoice:true}:{}),
+  ...(publicEnabled?{meteredVoice:true,voiceTurnstileRequired:guestVoiceTurnstileRequired(env)}:{}),
   ...(quotaV2(env)?{roleSceneMaxRoles:3}:{}),
   ...(env[MEMBER_SIGNIN_FLAG]==="1"?{signinRequired:true}:{}),
   ...(memberMeterEnabled(env)?{memberMetering:true}:{})};
@@ -440,8 +443,15 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
   if(raw.length>4096)return json({error:"Request too large"},413);
   input=JSON.parse(raw);
  }catch{return json({error:"Invalid request"},400)}
- if(!input||typeof input.challengeToken!=="string"||input.challengeToken.length<10
-    ||input.challengeToken.length>2048)return json({error:"Verification required"},400);
+ if(!input||typeof input!=="object"||Array.isArray(input))return json({error:"Invalid request"},400);
+ // Only the bounded public relay grant path can omit a challenge. The grant
+ // handler verifies the signed member proof and consumes its nonce before
+ // reserving any allowance; an invalid supplied proof never becomes a guest.
+ const publicMetered=publicEnabled&&input.meteredVoice===true&&input.meteredAdmin!==true;
+ const memberProof=publicMetered&&(env[MEMBER_SIGNIN_FLAG]==="1"||Object.prototype.hasOwnProperty.call(input,"authTicket"));
+ const requireCaptcha=!publicMetered||!memberProof&&guestVoiceTurnstileRequired(env);
+ if(requireCaptcha&&(typeof input.challengeToken!=="string"||input.challengeToken.length<10
+    ||input.challengeToken.length>2048))return json({error:"Verification required"},400);
  if(input.wordGame!==undefined&&(discussion||input.meteredVoice!==true||!validWordGameRequest(input)))return json({code:"INVALID_SCOPE"},400);
  if(input.sceneRoles!==undefined&&(!discussion||input.meteredVoice!==true||![2,3].includes(input.sceneRoles)))return json({code:"INVALID_SCOPE"},400);
  // Assessment is a member-only metered scope, never a legacy anonymous token.
@@ -450,7 +460,7 @@ export async function onRequestPost({request,env,discussion=false,issueTextSessi
   if(typeof input.authTicket!=="string"||!input.authTicket)return json({code:"SIGNIN_REQUIRED"},401);
   if(!publicEnabled&&input.meteredVoice!==true)return json({code:"VOICE_UPGRADE_REQUIRED"},409);
  }
- try{
+ if(requireCaptcha)try{
   if(!await verifyCaptcha(input.challengeToken,ip,env.GUEST_TURNSTILE_SECRET,url.hostname))
    return json({error:"Verification failed"},403);
  }catch{return json({error:"Verification temporarily unavailable"},503)}

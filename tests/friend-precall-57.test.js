@@ -16,7 +16,7 @@ test("#57 guest CTA is verification-gated and settings are secondary",()=>{
  assert.match(page,/GuestLiveStarter role="friend" allowPaid learningFeedback precall/);
  assert.match(page,/FriendCallMenuTrigger active=\{true\}/);
  assert.match(page,/<FriendCallMenu inCall=\{true\}/);
- assert.match(gate,/disabled=\{!challenge\}/);
+ assert.match(gate,/disabled=\{!paidStart&&verificationRequired&&!challenge\}/);
  for(const key of ["preCallSteps","preCallWaiting","preCallVerified","preCallStart"])assert.ok(gate.includes(key),key);
  assert.match(css,/\.guest-live-entry \.btn:disabled\{opacity:1/);
  assert.match(css,/\.guest-live-entry \.btn\{[^}]*min-height:54px/);

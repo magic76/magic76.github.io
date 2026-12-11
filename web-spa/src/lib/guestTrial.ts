@@ -11,7 +11,7 @@ export const GUEST_TOKEN_ENDPOINT=typeof window!=="undefined"&&
 export function guestTrialDiscoveryEnabled():boolean{
  return typeof window!=="undefined"&&(!isCrewAndroidShell()||["https://koolo.app","https://www.koolo.app"].includes(window.location.origin));
 }
-export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;roleSceneMaxRoles?:3;meteredVoice?:true;meteredAdmin?:true;voiceTime?:FreeVoiceTime;trial?:{used:number;limit:number;resumeUntil?:number}};
+export type GuestTrialConfig={enabled:boolean;siteKey?:string;seconds?:number;signinRequired?:boolean;memberMetering?:boolean;dailyQuota?:boolean;discussionSeconds?:number;roleSceneMaxRoles?:3;meteredVoice?:true;meteredAdmin?:true;voiceTurnstileRequired?:boolean;voiceTime?:FreeVoiceTime;trial?:{used:number;limit:number;resumeUntil?:number}};
 
 const CANARY_PREF="koolo_voice_time_canary";
 export function meteredVoiceCanaryEnabled(){try{return typeof window!=="undefined"&&window.sessionStorage.getItem(CANARY_PREF)==="1"}catch{return false}}
@@ -23,6 +23,12 @@ export const formatVoiceTime=(seconds:number)=>Math.floor(seconds/60)+":"+String
 function validTimeBalance(value:unknown,member=false):value is FreeVoiceTime{
  const v=value as FreeVoiceTime|undefined;
  return Boolean(v?.status==="ready"&&Number.isSafeInteger(v.dailySeconds)&&(member?v.dailySeconds>=300:v.dailySeconds===180)&&[v.availableSeconds,v.reservedSeconds,v.usedSeconds].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.availableSeconds+v.reservedSeconds<=(member?3000:180)&&v.availableSeconds+v.reservedSeconds+v.usedSeconds===v.dailySeconds);
+}
+
+// An explicit policy field also advertises Worker support for member exemption.
+// An older Worker or admin rollback still requires a challenge.
+export function requiresGuestVoiceVerification(config:GuestTrialConfig,member:boolean):boolean{
+ return config.meteredVoice!==true||config.meteredAdmin===true||typeof config.voiceTurnstileRequired!=="boolean"||(!member&&config.voiceTurnstileRequired);
 }
 
 // Display-only decision; the Worker remains authoritative for every grant.
@@ -75,7 +81,7 @@ export async function fetchGuestTrialConfig():Promise<GuestTrialConfig>{
    ?{enabled:true,siteKey:value.siteKey,seconds:300,signinRequired:value.signinRequired===true,
      memberMetering:value.memberMetering===true||value.signinRequired===true,
      ...(value.dailyQuota===true?{dailyQuota:true}:{}),
-     ...(value.meteredVoice===true?{meteredVoice:true,...(validTimeBalance(value.voiceTime)?{voiceTime:value.voiceTime}:{})}:{}),
+     ...(value.meteredVoice===true?{meteredVoice:true,...(validTimeBalance(value.voiceTime)?{voiceTime:value.voiceTime}:{}),...(typeof value.voiceTurnstileRequired==="boolean"?{voiceTurnstileRequired:value.voiceTurnstileRequired}:{})}:{}),
      ...(value.dailyQuota===true&&value.discussionSeconds===180?{discussionSeconds:180}:{}),
      ...(value.roleSceneMaxRoles===3?{roleSceneMaxRoles:3 as const}:{}),
       ...(Number.isInteger(value.trial?.used)&&Number.isInteger(value.trial?.limit)&&value.trial.limit>0&&value.trial.used>=0&&value.trial.used<=value.trial.limit
