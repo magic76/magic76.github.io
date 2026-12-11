@@ -39,3 +39,25 @@ test("prepaid balance is publicly read-only while unreleased order entries remai
  assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/to:"\/fortune\/purchases"/);
  assert.match(read("web-spa/src/fortune/HistoryPage.tsx"),/<Navigate to="\/fortune\/purchases" replace\/>/);
 });
+
+test("learning preference pilot is reachable only under the existing admin gate and rechecks before local writes",()=>{
+ const entry=read("web-spa/src/pages/KooloAdminEntry.tsx");
+ const row=read("web-spa/src/pages/AdminLearningPreferencesEntry.tsx");
+ const wizard=read("web-spa/src/teacher/LearningPreferencePilot.tsx");
+ const helper=read("web-spa/src/teacher/learningPreferencePilot.ts");
+ assert.ok(entry.indexOf("if(!authorized)return null")<entry.indexOf("<AdminLearningPreferencesEntry/>"));
+ assert.match(row,/invalidateAdminDisplayAccess\(\);[\s\S]*?await fetchAdminDisplayAccess\(\)[\s\S]*?if\(allowed\)setOpen\(true\)/);
+ assert.match(row,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningPreferencePilot"\)/);
+ assert.match(wizard,/useState\(0\)/);
+ assert.match(wizard,/progress value=\{step\+1\} max=\{4\}/);
+ assert.match(wizard,/invalidateAdminDisplayAccess\(\);[\s\S]*?await fetchAdminDisplayAccess\(\)[\s\S]*?if\(!allowed\)[\s\S]*?applyPilotPreferences\(draft\)/);
+ assert.match(wizard,/onClick=\{onClose\}>\{copy.skip\}/);
+ assert.equal((wizard.match(/applyPilotPreferences\(draft\)/g)||[]).length,1);
+ assert.match(helper,/if\(draft.goal&&canSavePilotGoal\(\)\)/);
+ assert.match(helper,/s.setLearnerSpeakingLevel\(draft.level\)/);
+ assert.match(helper,/s.setConversationMode\(draft.correction\)/);
+ assert.match(helper,/s.setSpeakingPace\(draft.pace\)/);
+ assert.doesNotMatch(helper,/saveEnglishAssessment|setPersonalMemoryEnabled|fetch\(/);
+ const home=read("web-spa/src/pages/LearnSectionPage.tsx");
+ assert.doesNotMatch(home,/LearningPreferencePilot|AdminLearningPreferencesEntry/);
+});
