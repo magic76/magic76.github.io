@@ -1063,3 +1063,25 @@ check("Learn SSG includes the English plan, current teacher and course entry bef
   assert.ok(html.indexOf('crew-learn-native-help')<materialsStart);
  }
 });
+
+check("Cloudflare SPA documents install one boot recovery guard before the entry module",()=>{
+ const paths=["index.html","learn/index.html","explore/index.html","en/index.html","friend/live.html","teacher/live.html","guides/ai-english-speaking/index.html","en/guides/ai-english-speaking/index.html"];
+ for(const file of paths){
+  const html=read(file);
+  const entry=html.match(/<script\b(?=[^>]*\btype="module")(?=[^>]*\bsrc="\/assets\/build\/[^"/]+-[^"/]+\.js")[^>]*>/);
+  assert.ok(entry,file+" must have a fingerprinted entry");
+  assert.equal((html.match(/id="crew-boot-recovery"/g)||[]).length,1,file);
+  assert.ok(html.indexOf('id="crew-boot-recovery"')<entry.index,file+" recovery must run first");
+ }
+ // Intent SEO articles are standalone HTML, unlike the React SSG guides above.
+ for(const prefix of ["","en/"]){
+  const file=prefix+"guides/free-english-speaking/index.html",html=read(file);
+  assert.ok(html.includes("<main><article>"),file+" must retain its static article");
+  assert.ok(html.includes('data-seo-cta="top"'),file+" must retain its CTA");
+  assert.doesNotMatch(html,/<script\b[^>]*\btype="module"|<script\b[^>]*\bsrc="\/assets\/build\//i,file+" must not depend on the SPA entry");
+  assert.doesNotMatch(html,/id="crew-boot-recovery"/,file+" must not install SPA recovery");
+ }
+ for(const file of ["assets/build/404.html","offline.html","tv/app/index.html"]){
+  assert.doesNotMatch(read(file),/id="crew-boot-recovery"/,file+" must remain independent");
+ }
+});

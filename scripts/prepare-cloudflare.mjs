@@ -1,4 +1,5 @@
 import {COURSE_SEO} from "./course-seo.mjs";
+import {addBootRecovery} from "./prepare-cloudflare-boot-recovery.mjs";
 import {buildTvCompat} from "./build-tv-compat.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
 import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
@@ -639,7 +640,9 @@ function addPwaHeadToHtml(directory){
   const original=readFileSync(file,"utf8");
   if(!original.includes("</head>"))continue;
   const missing=pwaHead.split(newline).filter(tag=>!original.includes(tag));
-  if(missing.length)writeFileSync(file,original.replace("</head>",missing.join(newline)+newline+"</head>"));
+  const withPwa=missing.length?original.replace("</head>",missing.join(newline)+newline+"</head>"):original;
+  const withRecovery=addBootRecovery(withPwa);
+  if(withRecovery!==original)writeFileSync(file,withRecovery);
  }
 }
 for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","favicon.ico","favicon-koolo-v4.png","brand/koolo-wordmark-C.svg","brand/koolo-wordmark-C-dark.svg","brand/koolo-icon-C.svg","brand/koolo-icon-C-dark.svg","brand/koolo-wordmark-koo-v2.svg","brand/koolo-wordmark-koo-v2-dark.svg","brand/koolo-icon-koo-v2.svg","brand/koolo-icon-koo-v2-dark.svg","icons/koolo-v4-180.png","icons/koolo-v4-192.png","icons/koolo-v4-512.png","icons/koolo-v4-maskable-512.png",

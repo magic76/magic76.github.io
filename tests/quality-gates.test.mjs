@@ -67,6 +67,7 @@ test('scoped checks do not depend on PR naming',()=>{
     ['web-spa/src/fortune/FortunePage.tsx','koolo-payment-provider-retirement.test.mjs'],
     ['scripts/video-tts.mjs','video-tts.test.mjs'],
     ['web-spa/public/manifest.json','crew-pwa.test.js'],
+    ['scripts/prepare-cloudflare-boot-recovery.mjs','crew-boot-recovery.test.mjs'],
     ['social/og/v2/home.jpg','seo-live.test.js'],
     ['web-spa/src/teacher/LivePage.tsx','teacher-inline-board.test.js']
   ]) assert.ok(plan([file],available).tests.includes('tests/'+required),file);
@@ -121,8 +122,8 @@ test('auth code and account migration changes select account linking coverage',(
 
 test('Souls changes select all feature tests without losing existing coverage',()=>{
   for(const [file,expectedGroups,count] of [
-    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],136],
-    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],178]
+    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],137],
+    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],179]
   ]){
     const p=plan([file],available);
     assert.deepEqual(p.groups,expectedGroups,file);
@@ -140,7 +141,7 @@ test('Souls changes select all feature tests without losing existing coverage',(
 test('unrelated changes retain their existing selection scope',()=>{
   for(const [file,expectedGroups,count] of [
     ['docs/quality-gates.md',[],0],
-    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],124],
+    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],125],
     // Backend coverage retains account linking; the retired sandbox lifecycle suite is removed.
     ['server/koolo-voice-credits.mjs',['backend'],43]
   ]){
