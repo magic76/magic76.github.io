@@ -96,9 +96,7 @@ const ssgRouteEntries={
  "/games/crazy-court":["src/games/CrazyCourtPage.tsx"],
  "/games/nonsense":["src/games/NonsenseLiveNewsPage.tsx"],
  "/games/connect4":["src/games/CrewPlayGamePage.tsx"],
- "/games/twenty-questions":["src/games/CrewPlayGamePage.tsx"],
  "/games/reversi":["src/games/CrewPlayGamePage.tsx"],
- "/games/mystery":["src/games/CrewPlayGamePage.tsx"],
  "/teacher":["src/teacher/TeacherLayout.tsx","src/teacher/PracticePage.tsx"],
  "/story":["src/story/StoryLayout.tsx","src/story/ShelfPage.tsx"],
  "/fortune":["src/fortune/FortuneLayout.tsx","src/fortune/HomePage.tsx"]
@@ -315,6 +313,7 @@ const rules=[
  "/games/truth-news/ /games/ 301",
  "/en/games/truth-news /en/games/ 301",
  "/en/games/truth-news/ /en/games/ 301",
+ ...["","/en"].flatMap(prefix=>["twenty-questions","mystery"].flatMap(id=>["","/"].map(suffix=>prefix+"/games/"+id+suffix+" "+prefix+"/games/ 301"))),
  "/games/werewolf /games/ 301",
  "/games/werewolf/ /games/ 301",
  "/en/games/werewolf /en/games/ 301",

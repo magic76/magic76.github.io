@@ -59,8 +59,16 @@ test("teacher settings retain controls and expose only one pace picker per conve
  for(const name of ["teacherOptions","quickActions","InlineTeacherBoardMenu","TeacherLiveTools","FriendChatHistory","GroundingSources"])assert.ok(page.includes(name),name);
  assert.match(page,/!fortuneKind&&<TeacherConversationSettings/);
  assert.match(page,/!guest&&!emperor&&<TeacherLiveTools includePace=\{!!fortuneKind\}/);
- assert.match(tools,/\{includePace&&<label><span className="label">\{t\("tutor.paceLabel"\)\}/);
- for(const name of ["setTargetLanguage","setConversationMode","setLearnerSpeakingLevel","setLanguageStyle","TeacherPinyinSetting","cameraFile","galleryFile"])assert.ok(tools.includes(name),name);
+ assert.match(tools,/\{includePace&&<div className=\{"live-config /);
+ assert.match(tools,/<label><span className="label">\{t\("tutor.paceLabel"\)\}/);
+ for(const name of ["TeacherPinyinSetting","cameraFile","galleryFile","onPickTeacher","sendImageFile","visionSending"])assert.ok(tools.includes(name),name);
+ const tutor=read("web-spa/src/teacher/TutorPage.tsx"),preferences=read("web-spa/src/components/RolePreferencesDialog.tsx"),regional=read("web-spa/src/components/RegionalStyleSettings.tsx");
+ for(const name of ["setTargetLanguage","setConversationMode","setLearnerSpeakingLevel"]){assert.ok(!tools.includes(name),name);assert.ok(tutor.includes(name),name);assert.ok(preferences.includes(name),name)}
+ assert.doesNotMatch(tools,/setLanguageStyle|live\.tools\.(chatMode|levelAuto|levelNote)|TARGET_LANGUAGES/);
+ assert.match(preferences,/<RegionalStyleSettings role=\{role\}/);
+ assert.match(regional,/setLanguageStyle/);
+ assert.match(tools,/disabled=\{sessionActive\} onClick=\{onPickTeacher\}/);
+ assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,2);
 });
 
 test("manual teacher call uses one speech button for start, finish and interrupt",()=>{

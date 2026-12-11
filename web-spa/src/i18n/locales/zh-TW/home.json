@@ -241,7 +241,7 @@
     },
     "back": "首頁",
     "heading": "今天和朋友玩什麼？",
-    "intro": "選一位 Koolo 朋友，一起下棋、猜數字、玩文字遊戲，或用語音解謎。",
+    "intro": "選一位 Koolo 朋友，一起下棋、猜數字、玩文字遊戲。",
     "voiceRequired": "AI 語音 · 共用額度",
     "wordGameAccess": "與老師及朋友共用免費／購買語音時間，不必自備 Gemini Key。",
     "wordGameByok": "使用自備 Gemini Key，不扣平台語音額度。",
@@ -483,7 +483,7 @@
     },
     "games": {
       "title": "互動遊戲",
-      "desc": "玩一局猜數字或海龜湯。"
+      "desc": "玩一局猜數字或猜詞。"
     },
     "story": {
       "title": "互動故事",

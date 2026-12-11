@@ -29,9 +29,7 @@ const THEMES={
  "gemini-key-for-ai-practice":{bg:[232,249,244],accent:[60,147,116],tag:"AI SETUP",sub:"KOOLO STUDY GUIDE",scene:"laptop"},
  "friend-gomoku":{bg:[234,244,255],accent:[57,122,191],tag:"GOMOKU",sub:"KOOLO PLAY",scene:"board"},
  connect4:{bg:[255,242,229],accent:[210,120,61],tag:"CONNECT FOUR",sub:"KOOLO PLAY",scene:"board"},
- "twenty-questions":{bg:[242,241,255],accent:[109,102,190],tag:"20 QUESTIONS",sub:"KOOLO PLAY",scene:"people"},
  reversi:{bg:[239,248,244],accent:[52,143,117],tag:"REVERSI",sub:"KOOLO PLAY",scene:"board"},
- mystery:{bg:[247,238,255],accent:[130,93,177],tag:"MYSTERY",sub:"KOOLO PLAY",scene:"cards"},
  "1a2b":{bg:[241,246,255],accent:[81,107,174],tag:"1A2B",sub:"KOOLO PLAY",scene:"board"},
  taboo:{bg:[255,238,239],accent:[193,88,108],tag:"TABOO",sub:"KOOLO PLAY",scene:"people"}
 };

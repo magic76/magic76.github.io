@@ -353,12 +353,15 @@ test("game discovery distinguishes required Live voice from optional companion v
  const navigation=read("web-spa/src/pages/crewNavigation.ts");
  const hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
  const setFor=name=>JSON.parse(navigation.match(new RegExp(name+':ReadonlySet<string>=new Set\\((\\[[^\\]]+\\])\\)'))[1]);
- assert.deepEqual(setFor("voiceRequiredGameIds").sort(),["crazy-court","mystery","nonsense","twenty-questions"]);
+ assert.deepEqual(setFor("voiceRequiredGameIds").sort(),["crazy-court","nonsense"]);
  assert.deepEqual(setFor("companionGameIds").sort(),["1a2b","connect4","friend-gomoku","gomoku","memory","number-bomb","reversi","taboo"]);
  assert.match(hub,/if\(mode\)return required===\(mode==="voice"\)/);
  assert.match(hub,/if\(!matchesCategory\(id\)\)return false/);
  assert.match(hub,/recentId&&matchesCategory\(recentId\)/);
  assert.match(hub,/gameRequiresVoice\(game.id\)/);
+ assert.doesNotMatch(hub,/id:"(?:twenty-questions|mystery)"/);
+ const app=read("web-spa/src/App.tsx");
+ for(const id of ["twenty-questions","mystery"])assert.ok(app.includes(`<Route path="/games/${id}" element={<Navigate to="/games" replace/>}/>`));
 });
 
 
