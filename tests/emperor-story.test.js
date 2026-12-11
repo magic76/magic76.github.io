@@ -7,7 +7,7 @@ const read=name=>fs.readFileSync("web-spa/src/"+name,"utf8");
 const code=stripTypeScriptTypes(read("teacher/emperorStory.ts"),{mode:"strip"}).replace(/\bexport\s+(?=(?:const|function)\b)/g,"");
 function fixture(){
  const api={},data=new Map();
- vm.runInNewContext(code+"\nObject.assign(api,{emperorChapters,normalizeEmperorProgress,readEmperorProgress,saveEmperorProgress,advanceEmperor,markEmperorExchange,emperorConfirmedChoice,finishEmperorExchange,emperorContext,emperorPolicy})",{api,localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}});
+ vm.runInNewContext(code+"\nObject.assign(api,{emperorChapters,normalizeEmperorProgress,readEmperorProgress,saveEmperorProgress,advanceEmperor,markEmperorExchange,emperorConfirmedChoice,finishEmperorExchange,emperorContext,emperorPolicy,emperorBeatPolicy})",{api,localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}});
  return {api,data};
 }
 test("emperor story only advances after actual learner exchange and explicit valid decree",()=>{
@@ -80,4 +80,34 @@ test("NPC policy requires an actual decree and provides both exact audible commi
  assert.match(policy,/tentative ideas/);
  assert.match(policy,/I will investigate the missing money, Your Majesty/);
  assert.match(policy,/I will use the royal reserves to buy food, Your Majesty/);
+});
+
+test("novel beat asks only one question, accepts one short reply and retains the existing branch contract",()=>{
+ const {api:a}=fixture();
+ for(let chapter=0;chapter<a.emperorChapters.length;chapter++){
+  const p={choices:Array(chapter).fill(0),ready:false};
+  const context=a.emperorContext(p),policy=a.emperorBeatPolicy(context,"A1");
+  assert.match(policy,/One short English answer from the player is enough/);
+  assert.match(policy,/Do not ask for a reason, a repeat, another sentence/);
+  assert.match(policy,/matching exact commitment/);
+  assert.ok(policy.includes(context.chapter.question));
+  assert.equal(context.chapter.intro.zh.split("\n\n").length,3);
+ }
+});
+test("novel stays on its page, mounts the shared voice gate on demand and automatically closes a verified exchange",()=>{
+ const page=read("teacher/EmperorStoryPage.tsx"),voice=read("teacher/EmperorVoiceBeat.tsx");
+ assert.doesNotMatch(page,/navigate\(|\/teacher\/live\?emperor=/);
+ assert.match(page,/lazy\(\(\)=>import\("\.\/EmperorVoiceBeat"\)/);
+ assert.match(page,/finishEmperorExchange\(progress,\[turn\]\)/);
+ assert.match(page,/setProgress\(current\)/);
+ assert.match(voice,/onObservedExchange:turn=>setExchange\(previous=>previous\|\|turn\)/);
+ assert.match(voice,/manualSpeaking:true,automaticSpeaking:false/);
+ assert.match(voice,/persistHistory:false,teacherReport:false,trackSpeakingLevel:false/);
+ assert.match(voice,/GuestLiveStarter role="teacher" allowPaid/);
+ assert.match(voice,/if\(!requested\)return/);
+ assert.match(voice,/state==="listening"&&!hasPendingPlayback\(\)/);
+ assert.match(voice,/await stop\(true\)\}finally\{if\(mounted.current\)onFinish\(turn\)/);
+ assert.match(voice,/if\(closing.current\)return/);
+ assert.match(voice,/recording\?live.finishReading\(\):live.beginReading\(\)/);
+ assert.doesNotMatch(voice,/FriendCallControls|sendText\(|teacherAuxiliary|guestFriendMemory/);
 });

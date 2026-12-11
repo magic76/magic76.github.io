@@ -1,15 +1,15 @@
-import {useEffect,useState} from "react";
-import {Link,useNavigate} from "react-router-dom";
+import {lazy,Suspense,useCallback,useEffect,useState} from "react";
+import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {useTeacherStore} from "../store/teacherStore";
-import {advanceEmperor,emperorChapters,readEmperorProgress,saveEmperorProgress} from "./emperorStory";
+import type {LiveTurn} from "../lib/runtime";
+import {advanceEmperor,emperorChapters,emperorHasExchange,finishEmperorExchange,readEmperorProgress,saveEmperorProgress} from "./emperorStory";
 import "./emperorStory.css";
 
+const EmperorVoiceBeat=lazy(()=>import("./EmperorVoiceBeat").then(m=>({default:m.EmperorVoiceBeat})));
 export function EmperorStoryPage(){
  const {i18n}=useTranslation("teacher"),zh=(i18n.resolvedLanguage||i18n.language).startsWith("zh");
  const L=(a:string,b:string)=>zh?a:b;
- const navigate=useNavigate(),target=useTeacherStore(s=>s.targetLanguage),setTarget=useTeacherStore(s=>s.setTargetLanguage);
- const [progress,setProgress]=useState(readEmperorProgress),[storageError,setStorageError]=useState(false);
+ const [progress,setProgress]=useState(readEmperorProgress),[storageError,setStorageError]=useState(false),[attempt,setAttempt]=useState(0),[retry,setRetry]=useState(false);
  const index=progress.choices.length,chapter=emperorChapters[index];
  useEffect(()=>{window.scrollTo(0,0)},[index]);
  const previous=index?emperorChapters[index-1].decisions[progress.choices[index-1]].result:null;
@@ -17,7 +17,12 @@ export function EmperorStoryPage(){
   if(!saveEmperorProgress(next)){setStorageError(true);return false}
   setStorageError(false);setProgress(next);return true;
  }
- function start(){if(save(progress))navigate("/teacher/live?emperor="+index)}
+ const finish=useCallback((turn:LiveTurn|null)=>{
+  setAttempt(n=>n+1);
+  if(!turn||!emperorHasExchange([turn])){setRetry(Boolean(turn));return}
+  const saved=finishEmperorExchange(progress,[turn]);
+  const current=readEmperorProgress();setProgress(current);setStorageError(!saved&&current.choices.join(",")===progress.choices.join(","));setRetry(false);
+ },[progress]);
  function choose(choice:number){const current=readEmperorProgress();if(current.choices.join(",")!==progress.choices.join(",")){setProgress(current);return}save(advanceEmperor(current,choice))}
  return <div className="crew-learning-focus emperor-story">
   <Link className="btn secondary small" to="/adventure">{L("返回冒險","Back to adventures")}</Link>
@@ -26,14 +31,14 @@ export function EmperorStoryPage(){
   {storageError&&<p role="alert">{L("無法儲存進度，請確認瀏覽器允許本機儲存後重試。","Cannot save progress. Enable browser storage and try again.")}</p>}
   {previous&&<section className="emperor-story-passage emperor-story-result" aria-live="polite"><h2>{L("聖旨已執行","Your decree takes effect")}</h2><p>{zh?previous.zh:previous.en}</p><small>{L("接下來…","What happens next…")}</small></section>}
   {chapter?<article className="emperor-story-passage">
-   <h2>{zh?chapter.title.zh:chapter.title.en}</h2><p>{zh?chapter.intro.zh:chapter.intro.en}</p>
-   {progress.ready&&<section className="emperor-story-decisions"><h3>{L("尚未確認聖旨","Decree not confirmed")}</h3><p>{L("如果剛才的對話沒有明確確認命令，選擇聖旨即可揭曉劇情結果。","If the conversation did not confirm a clear decree, choose one to reveal what happens next.")}</p>{chapter.decisions.map((d,i)=><button type="button" key={d.line} className="btn primary" onClick={()=>choose(i)}><span lang="en">{d.line}</span>{zh&&<small>{d.meaning}</small>}</button>)}</section>}
-   <section className="emperor-story-npc"><small>{L("關鍵對話","Key conversation")}</small><h3>{zh?chapter.npc.zh:chapter.npc.en}</h3>
-    <p>{L("用英文向角色提問、討論並下達聖旨。角色確認後，直接查看劇情結果。","Ask questions, discuss and issue your decree in English. Once the character confirms it, see what happens next.")}</p>
-    <details><summary>{L("需要提示？","Need a hint?")}</summary><p lang="en">{chapter.question}</p>{zh&&<p>{chapter.translation}</p>}{chapter.decisions.map(d=><p key={d.line}><span lang="en">{d.line}</span>{zh&&<small> — {d.meaning}</small>}</p>)}</details>
-    {target!=="英文"?<button className="btn secondary" type="button" onClick={()=>setTarget("英文")}>{L("切換學習語言為英文","Switch learning language to English")}</button>:<button className={"btn "+(progress.ready?"secondary":"primary")} type="button" onClick={start}>{progress.ready?L("再次與角色對話","Talk again"):L("與角色語音對話","Speak with the character")}</button>}
-   </section>
-   {!progress.ready&&<p className="meta">{L("用英文與角色討論，明確下旨即可推進故事。","Discuss in English and give a clear decree to advance the story.")}</p>}
+   <h2>{zh?chapter.title.zh:chapter.title.en}</h2>{(zh?chapter.intro.zh:chapter.intro.en).split("\n\n").map(paragraph=><p key={paragraph}>{paragraph}</p>)}
+   {progress.ready&&<section className="emperor-story-decisions"><h3>{L("尚未確認聖旨","Decree not confirmed")}</h3><p>{L("剛才的回答未對應明確聖旨。選擇你的決定即可繼續，不必再說一次。","Your reply did not match a clear decree. Choose your decision to continue without speaking again.")}</p>{chapter.decisions.map((d,i)=><button type="button" key={d.line} className="btn primary" onClick={()=>choose(i)}><span lang="en">{d.line}</span>{zh&&<small>{d.meaning}</small>}</button>)}</section>}
+   {!progress.ready&&<section className="emperor-story-npc"><small>{L("關鍵時刻","Key moment")}</small><h3>{zh?chapter.npc.zh:chapter.npc.en}</h3>
+    <p className="emperor-question" lang="en">{chapter.question}</p>
+    <details><summary>{L("翻譯與回答提示","Translation and answer hints")}</summary>{zh&&<p>{chapter.translation}</p>}{chapter.decisions.map(d=><p key={d.line}><span lang="en">{d.line}</span>{zh&&<small> — {d.meaning}</small>}</p>)}</details>
+    {retry&&<p role="status" className="meta">{L("剛才未辨識到英文回答，請再試一次。","No English answer was recognized. Please try again.")}</p>}
+    <Suspense fallback={<p role="status">{L("準備互動…","Preparing the interaction…")}</p>}><EmperorVoiceBeat key={index+":"+attempt} progress={progress} zh={zh} onFinish={finish}/></Suspense>
+   </section>}
   </article>:<section className="emperor-story-passage"><h2>{L("第一季・序章完","Season one · Prologue complete")}</h2><p>{L("你已完成三場宮廷對話，但穿越的真相仍未揭開。","You completed three court conversations, but the mystery of your arrival remains.")}</p><button className="btn secondary" type="button" onClick={()=>{if(window.confirm(L("重新開始將清除本機劇情進度，確定嗎？","Restart and clear this story's progress?")))save({choices:[],ready:false})}}>{L("重新開始","Start over")}</button></section>}
  </div>;
 }
