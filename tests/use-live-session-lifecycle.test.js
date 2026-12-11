@@ -542,10 +542,10 @@ const teacherGuestExpr=teacherPage.match(/const guest=([^;]+);/)[1];
 const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
 const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
-function teacherEndScope(live){
+function teacherEndScope(live,customScenario=null){
  const results=[],history=[],progress=[],navigation=[];
- const scope={live,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
-  setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:false,fortuneKind:null,
+ const scope={live,customScenario,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:customScenario?null:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
+  setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:Boolean(customScenario),fortuneKind:null,
   api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
  return {results,history,progress,navigation,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
 }
@@ -558,6 +558,17 @@ test("guest scenario returns to Learn without writing tutor history or course pr
 test("guest scenario can return after transport already ended without saving invented progress",async()=>{
  const end=teacherEndScope({guestMode:true,turns:[],stop:async()=>null});
  await end.end();assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+});
+test("custom scenario returns to course once without writing curriculum progress for either access mode",async()=>{
+ const turns=[{input:"I'd like to check out.",output:"Certainly."}];
+ for(const guestMode of [true,false]){
+  const calls=[];
+  const end=teacherEndScope({guestMode,turns,stop:async(...args)=>{calls.push(args);return {turns}}},"Hotel checkout");
+  await end.end();await end.end();
+  assert.deepEqual(calls,[[true]]);
+  assert.deepEqual(end.navigation,["/teacher/course"]);
+  assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+ }
 });
 function emitTeacherExchange(app){
  const options=app.sessions.at(-1).options;
