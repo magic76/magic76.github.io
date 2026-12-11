@@ -114,10 +114,12 @@ test("teacher natural coaching respects all language modes and does not inject c
  assert.doesNotMatch(live,/nextTeacherLifeOpening|teacherLifeBookPrompt/);
  assert.match(live,/fortuneSpeakingOpening\(fortuneKind,fortuneContext\)/);
  assert.match(live,/conversationOpening\(intent,"teacher"\)/);
- assert.match(live,/Enter the.*role-play NOW/);
- assert.match(live,/Continue the existing practice NOW/);
+ assert.match(live,/teacherRoleplayOpening\(mission\?\.title\|\|scene\|\|"selected"\)/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/Enter the.*role-play NOW/);
+ assert.match(live,/teacherResumeOpening\(previous\.turns\)/);
+ assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/Continue the existing practice NOW/);
  assert.match(read("web-spa/src/teacher/teacherOpeningPrompts.ts"),/COACH CONTROL — review mode/);
- assert.match(live,/const system=useMemo\(\(\)=>\(buildTeacherSessionPolicy\(/);
+ assert.match(live,/const system=useMemo\(\(\)=>emperor\?emperor\.policy\(effectiveLevel\):\(buildTeacherSessionPolicy\(/);
  assert.match(live,/const live=useLiveSession\(\{[\s\S]*?system:system\+/); assert.doesNotMatch(live,/TeacherTextCourseChat|textMode|textFirst/);
 });
 

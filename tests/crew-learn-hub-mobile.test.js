@@ -241,7 +241,12 @@ test("teacher home recommends one action, with deliberate alternatives and safe 
  assert.match(card,/saved&&saved.owner===\(account.user\?\.id\?\?null\)/);
  assert.match(card,/personalMemoryEnabled\(\)\?String\(getPersonalMemoryEpoch\(\)\):null/);
  assert.match(card,/JSON.stringify\(\[teacher.id,targetLanguage,"",null,null,"",undefined\]\)/);
- assert.match(live,/recoveryCaptionScope:JSON.stringify\(\[profile.id,s.targetLanguage,scene,p.get\("lesson"\),fortuneKind,grammarId,news\?\.returnHref\]\)/);
+ const expression=live.match(/recoveryCaptionScope:(JSON\.stringify\(\[.*?\]\)),learningFeedback:/)[1];
+ const scope=Function("profile","s","scene","p","fortuneKind","grammarId","news","emperor","return "+expression);
+ const args=[{id:"emma"},{targetLanguage:"英文"},"",new URLSearchParams(),null,"",null];
+ assert.equal(scope(...args,null),JSON.stringify(["emma","英文","",null,null,"",undefined]));
+ assert.notEqual(scope(...args,{scope:[0]}),scope(...args,null));
+ assert.notEqual(scope(...args,{scope:[0]}),scope(...args,{scope:[1]}));
  assert.match(card,/selection\?\.key===choiceKey\?selection.id:null/);
  assert.match(card,/choicesOpen&&<QuickDialog/);
  assert.doesNotMatch(card,/crew-learn-teacher-free|saved\.turns|writeCheckpoint/);

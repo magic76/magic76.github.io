@@ -180,8 +180,8 @@ test("Teacher session openings stay natural across new sessions and reconnects",
  assert.ok(profiles.includes("Hi there"));
  assert.ok(profiles.includes("after an interruption, reconnect, session resumption, or topic transition"));
  assert.ok(live.includes("DEFAULT_TEACHER_OPENING")&&opening.includes("This is the only proactive opening for this session"));
- assert.ok(live.includes("Do not greet, re-introduce yourself, or restart the session"));
- assert.ok(live.includes("Skip generic greetings"));
+ assert.ok(live.includes("teacherResumeOpening(previous.turns)")&&opening.includes("Do not greet, re-introduce yourself, or restart the session"));
+ assert.ok(live.includes("teacherRoleplayOpening(mission?.title||scene||\"selected\")")&&opening.includes("Skip generic greetings"));
  assert.ok(pronunciation.includes("Do not greet"));
  assert.ok(textbook.includes("Do not greet or restart the conversation"));
  assert.ok(core.includes("this.openingSent=false"));
