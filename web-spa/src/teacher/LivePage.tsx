@@ -1,5 +1,5 @@
 import {useTeacherCallMaterials,type TeacherCallMaterials} from "./teacherCallMaterials";
-import {liveCoursePolicy,liveCourseOpening,COURSE_STAGE_FUNCTION} from "./liveCourseGuide";
+import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
 import {usePersonalizedPractice} from "./usePersonalizedPractice";
 import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";
 import{TopicCourseGate}from"./TopicCourseGate";
@@ -118,8 +118,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
   teacherVisual:inlineBoard.enabled?{mode:visualMode,policy:visualPolicy,fallbackPolicy:visualFallback}:undefined,
   onMeteredContinuation:grant=>{setVisualGranted(grant.teacherVisual===visualMode);setGuestAuxiliaryToken(grant.auxiliaryToken)},
   ...memory.config,onToolsUnavailable:inlineBoard.onToolsUnavailable,
-  onSessionStart:planPractice.begin,onObservedExchange:(turn,owner,feedback)=>{const reached=inlineBoard.observeCourse(turn);if(reached!==null)planPractice.stageReached(reached);planPractice.observe(turn,owner,feedback)},
-  onToolCall:call=>{const result=memory.config.onToolCall(call);if(call.name===COURSE_STAGE_FUNCTION&&result?.ok&&"stage" in result)planPractice.stageReached(result.stage);return result},
+  onSessionStart:planPractice.begin,...planPractice.callbacks(inlineBoard.observeCourse,memory.config.onToolCall),
   onLearnerTranscript:inlineBoard.observe,onToolDiagnostics:inlineBoard.diagnostics,
   onVisualTurnComplete:inlineBoard.finish,onRecovered:inlineBoard.recover,
   onTurnComplete:(_turn,completedTurns)=>{
