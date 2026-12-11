@@ -2,11 +2,12 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const source=fs.readFileSync(path.join(__dirname,"../functions/api/feedback.js"),"utf8");
-const load=()=>import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+const {pathToFileURL}=require("node:url");
+const load=()=>import("data:text/javascript;base64,"+Buffer.from(source.replace("../../server/koolo-session.mjs",pathToFileURL(path.join(__dirname,"../server/koolo-session.mjs")).href)).toString("base64"));
 const token="123456:"+("A".repeat(35)),chatId="7788990011";
 const payload={kind:"bug",message:"My game did not save the last move. Please fix this.\nIt happened twice.",contact:"someone@example.com",page:"/chat",website:""};
-const request=(body=payload)=>new Request("https://www.3sssi.com/api/feedback",{
- method:"POST",headers:{"origin":"https://www.3sssi.com","content-type":"application/json","cf-connecting-ip":"203.0.113.12"},
+const request=(body=payload,extra={})=>new Request("https://www.3sssi.com/api/feedback",{
+ method:"POST",headers:{"origin":"https://www.3sssi.com","content-type":"application/json","cf-connecting-ip":"203.0.113.12",...extra},
  body:JSON.stringify(body)
 });
 function fakeDb(){
@@ -131,5 +132,21 @@ test("rejected submissions and 4th same-IP hourly submission never send a Telegr
   assert.equal(calls.length,3);
   assert.equal(jobs.length,3);
   assert.equal(db.rows.length,3);
+ }finally{globalThis.fetch=old}
+});
+
+test("authenticated feedback never forwards auto-filled verified email or account ID to Telegram",async()=>{
+ const api=await load(),db=fakeDb(),jobs=[],calls=[],old=globalThis.fetch;
+ const auth={prepare(sql){return {bind(){return {async first(){return sql.includes("crew_auth_sessions")?{user_id:"private-member-id"}:{email:"verified@example.com"}}}}}}};
+ globalThis.fetch=async(url,options)=>{calls.push(JSON.parse(options.body));return new Response(JSON.stringify({ok:true}))};
+ try{
+  const response=await api.onRequestPost({request:request({...payload,contact:""},{cookie:"__Host-crew_session="+"a".repeat(43)}),env:config(db,{CREW_AUTH_DB:auth}),waitUntil:job=>jobs.push(job)});
+  assert.equal(response.status,201);
+  await Promise.all(jobs);
+  assert.equal(db.rows[0][2],"verified@example.com");
+  assert.equal(db.rows[0][4],"private-member-id");
+  assert.equal(calls.length,1);
+  assert.ok(!calls[0].text.includes("verified@example.com"));
+  assert.ok(!calls[0].text.includes("private-member-id"));
  }finally{globalThis.fetch=old}
 });

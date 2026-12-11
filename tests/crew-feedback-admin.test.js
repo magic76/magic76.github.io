@@ -18,6 +18,7 @@ const makeEnv=db=>({
 });
 const {DatabaseSync}=require("node:sqlite");
 const migration=fs.readFileSync(path.join(__dirname,"../migrations/crew-feedback/0001_consolidate_review.sql"),"utf8");
+const identityMigration=fs.readFileSync(path.join(__dirname,"../migrations/crew-feedback/0002_feedback_member_identity.sql"),"utf8");
 const legacySchema="CREATE TABLE crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP); CREATE TABLE crew_feedback_review (feedback_id INTEGER PRIMARY KEY, status TEXT NOT NULL CHECK(status IN ('new','working','done')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);";
 function fakeDb(){
  const sqlite=new DatabaseSync(":memory:"),log=[];
@@ -25,6 +26,8 @@ function fakeDb(){
  sqlite.exec("INSERT INTO crew_feedback (id,kind,message,contact,page,created_at) VALUES (11,'bug','The browser could not send feedback.','hi@example.com','/games','2026-11-15 06:00:00'),(10,'idea','Please add better lesson summaries.','','/learn','2026-11-15 05:00:00')");
  sqlite.exec(migration);
  sqlite.exec("DROP TABLE crew_feedback_review");
+ sqlite.exec(identityMigration);
+ sqlite.exec("UPDATE crew_feedback SET user_id=\'member-a\' WHERE id=11");
  return {sqlite,log,prepare(sql){
   let args=[];
   return {bind(...values){args=values;return this},
@@ -102,6 +105,8 @@ test("private listing, filtering, paging, mutations, and no-secret response",asy
  assert.deepEqual(data.items.map(row=>row.id),[11,10]);
  assert.deepEqual(data.items.map(row=>row.status),["new","new"]);
  assert.equal(data.items[0].contact,"hi@example.com");
+ assert.equal(data.items[0].user_id,"member-a");
+ assert.equal(data.items[1].user_id,null);
  assert.equal(data.summary.new,2);
  assert.equal(data.summary.total,2);
  assert.equal((await api.onRequestGet({request:req("GET","view=feedback&before=bad",t.token),env})).status,400);
@@ -132,4 +137,18 @@ test("admin endpoint stays under /usage Access route; public feedback API has no
  assert.match(source,/verifyAccess\(request,env\)/);
  assert.match(source,/if\(view==="feedback"\)return listFeedback/);
  assert.match(source,/return updateFeedback\(request,env\)/);
+});
+
+test("additive feedback identity migration preserves legacy records and defaults to null",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec(legacySchema);
+  db.exec("INSERT INTO crew_feedback (kind,message,contact) VALUES ('bug','original','original@example.com')");
+  db.exec(migration);
+  db.exec("DROP TABLE crew_feedback_review");
+  db.exec(identityMigration);
+  assert.deepEqual({...db.prepare("SELECT id,message,contact,status,reviewed_at,user_id FROM crew_feedback").get()},{id:1,message:"original",contact:"original@example.com",status:"new",reviewed_at:null,user_id:null});
+  db.exec("INSERT INTO crew_feedback (kind,message) VALUES ('idea','guest')");
+  assert.equal(db.prepare("SELECT user_id FROM crew_feedback WHERE id=2").get().user_id,null);
+ }finally{db.close()}
 });

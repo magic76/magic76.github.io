@@ -1,10 +1,11 @@
 /** Cloudflare Pages Function: feedback stored privately in D1. No user-facing fallback. */
+import {readSessionToken,isSessionTokenFormat,findValidSession} from "../../server/koolo-session.mjs";
 const TYPES=new Set(["bug","idea","other"]);
 const headers={"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
 const configured=env=>Boolean(env?.CREW_FEEDBACK_DB&&typeof env.CREW_FEEDBACK_DB.prepare==="function");
 const limited=(value,max)=>typeof value==="string"&&value.trim().length<=max?value.trim():null;
-const feedbackTable="CREATE TABLE IF NOT EXISTS crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','working','done')), reviewed_at TEXT)";
+const feedbackTable="CREATE TABLE IF NOT EXISTS crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','working','done')), reviewed_at TEXT, user_id TEXT)";
 const limitsTable="CREATE TABLE IF NOT EXISTS crew_feedback_limit (rate_key TEXT PRIMARY KEY, hour INTEGER NOT NULL, hits INTEGER NOT NULL)";
 // Optional owner-only notification. The public submission response never depends on Telegram.
 // Send the submitted message and source path to the owner's private Telegram chat.
@@ -35,6 +36,21 @@ async function sendTelegramNotification({token,chatId},id,kind,message,page){
   console.warn("Crew feedback Telegram notification unsuccessful for FB-"+id);
  }
 }
+// The cookie, not JSON identity fields, is the source of account ownership.
+async function feedbackIdentity(request,env,contact){
+ const token=readSessionToken(request);
+ if(!isSessionTokenFormat(token))return {userId:null,contact};
+ const db=env.CREW_AUTH_DB;
+ if(!db||typeof db.prepare!=="function")throw Error("Auth unavailable");
+ const session=await findValidSession(db,token);
+ if(!session)return {userId:null,contact};
+ // A manually supplied contact takes precedence. Only the existing verified
+ // Google identity is eligible for automatic email; never trust a client claim.
+ if(contact)return {userId:session.userId,contact};
+ const row=await db.prepare("SELECT v.email FROM crew_auth_identities i JOIN crew_auth_verified_emails v ON v.provider=i.provider AND v.provider_id=i.provider_id WHERE i.user_id=? AND i.provider='google' ORDER BY v.verified_at DESC,v.provider_id LIMIT 1").bind(session.userId).first();
+ const email=limited(row?.email,160);
+ return {userId:session.userId,contact:email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:""};
+}
 export async function onRequestGet({env}){
  return reply({enabled:configured(env)});
 }
@@ -62,6 +78,7 @@ export async function onRequestPost(context){
  if(!ip||ip.length>80)return reply({error:"ORIGIN_REJECTED"},403);
  const hour=Math.floor(Date.now()/3600000);
  try{
+  const identity=await feedbackIdentity(request,env,contact);
   const rawKey=new TextEncoder().encode("crew-feedback-hour-v1:"+hour+":"+ip);
   const digest=await crypto.subtle.digest("SHA-256",rawKey);
   const rateKey=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
@@ -73,7 +90,7 @@ export async function onRequestPost(context){
   const allowed=await db.prepare("INSERT INTO crew_feedback_limit (rate_key,hour,hits) VALUES (?, ?, 1) ON CONFLICT(rate_key) DO UPDATE SET hits=hits+1 WHERE hits < 3").bind(rateKey,hour).run();
   if(!allowed.success)return reply({error:"SUBMISSION_UNAVAILABLE"},503);
   if(allowed.meta?.changes!==1)return reply({error:"RATE_LIMITED"},429);
-  const result=await db.prepare("INSERT INTO crew_feedback (kind,message,contact,page) VALUES (?, ?, ?, ?)").bind(kind,message,contact,page).run();
+  const result=await db.prepare("INSERT INTO crew_feedback (kind,message,contact,page,user_id) VALUES (?, ?, ?, ?, ?)").bind(kind,message,identity.contact,page,identity.userId).run();
   const id=result?.meta?.last_row_id;
   if(!result?.success||!Number.isSafeInteger(id)||id<=0)return reply({error:"SUBMISSION_UNAVAILABLE"},503);
   // Cloudflare keeps the job alive after response; Telegram failure cannot roll back D1.

@@ -13,7 +13,7 @@
   "emailLabel": "E-mail de contact (facultatif)",
   "emailPlaceholder": "you@example.com",
   "pageLabel": "Page d'origine",
-  "privacy": "Koolo conserve votre message, votre e-mail facultatif et le chemin de la page dans une base privée. Si les notifications Telegram sont activées, le message et le chemin sont envoyés à l’administrateur via Telegram, mais pas le champ e-mail distinct. N’indiquez aucune donnée sensible.",
+  "privacy": "Koolo conserve votre message, votre e-mail facultatif et le chemin de la page dans une base privée. Si les notifications Telegram sont activées, le message et le chemin sont envoyés à l’administrateur via Telegram, mais pas le champ e-mail distinct. N’indiquez aucune donnée sensible. Si vous êtes connecté, votre identifiant de compte est enregistré avec votre retour. Si le champ de contact est vide, votre adresse e-mail vérifiée est utilisée si elle est disponible. Ni l’identifiant ni l’adresse e-mail ne sont transmis à Telegram.",
   "send": "Envoyer",
   "sending": "Envoi…",
   "successTitle": "Merci d'aider Koolo !",

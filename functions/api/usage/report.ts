@@ -151,14 +151,14 @@ type FeedbackStatement={
 type FeedbackDb={prepare(sql:string):FeedbackStatement};
 type FeedbackRow={
  id:number;kind:"bug"|"idea"|"other";message:string;contact:string;page:string;created_at:string;
- status:"new"|"working"|"done";reviewed_at:string|null
+ status:"new"|"working"|"done";reviewed_at:string|null;user_id:string|null
 };
 const feedbackStatuses=new Set(["new","working","done"]);
 const feedbackKinds=new Set(["all","bug","idea","other"]);
 const feedbackFilters=new Set(["all","new","working","done"]);
 async function ensureFeedbackTables(db:FeedbackDb){
  // Matches the public POST bootstrap: the inbox can be opened before anyone submits.
- await db.prepare("CREATE TABLE IF NOT EXISTS crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','working','done')), reviewed_at TEXT)").run();
+ await db.prepare("CREATE TABLE IF NOT EXISTS crew_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, message TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', page TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','working','done')), reviewed_at TEXT, user_id TEXT)").run();
 }
 async function listFeedback(request:Request,env:Context["env"]):Promise<Response>{
  const db=env.CREW_FEEDBACK_DB;
@@ -172,7 +172,7 @@ async function listFeedback(request:Request,env:Context["env"]):Promise<Response
  try{
   await ensureFeedbackTables(db);
   const summary=await db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='new' THEN 1 ELSE 0 END) AS newCount, SUM(CASE WHEN status='working' THEN 1 ELSE 0 END) AS workingCount, SUM(CASE WHEN status='done' THEN 1 ELSE 0 END) AS doneCount FROM crew_feedback").first<{total:number;newCount:number;workingCount:number;doneCount:number}>();
-  const result=await db.prepare("SELECT id,kind,message,contact,page,created_at,status,reviewed_at FROM crew_feedback WHERE (?='all' OR kind=?) AND (?='all' OR status=?) AND id < ? ORDER BY id DESC LIMIT 31")
+  const result=await db.prepare("SELECT id,kind,message,contact,page,created_at,status,reviewed_at,user_id FROM crew_feedback WHERE (?='all' OR kind=?) AND (?='all' OR status=?) AND id < ? ORDER BY id DESC LIMIT 31")
    .bind(kind,kind,status,status,before).all<FeedbackRow>();
   if(!result.success||!Array.isArray(result.results))throw Error("DB query failed");
   const items=result.results.slice(0,30);
