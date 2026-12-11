@@ -218,7 +218,7 @@
     "discovery": {
       "backLearn": "학습으로 돌아가기",
       "backFriends": "친구로 돌아가기",
-      "speaking": "말하기 게임",
+      "speaking": "AI 대화 게임",
       "friends": "친구와 함께 놀기",
       "voiceIntro": "AI 음성 대화로 표현력을 연습하세요.",
       "friendsIntro": "음성 없이도 플레이하고 원할 때 음성 대화를 시작하세요.",
@@ -226,7 +226,7 @@
       "resume": "지난 게임 다시 하기",
       "categories": "게임 분류",
       "all": "전체",
-      "independent": "음성 없이 플레이",
+      "independent": "혼자 하는 게임",
       "search": "게임 검색",
       "searchPlaceholder": "게임 이름이나 활동 검색",
       "count": "게임 {{count}}개",
@@ -240,8 +240,8 @@
       "showAll": "모든 게임 보기"
     },
     "back": "홈",
-    "heading": "Koolo 친구들과 무엇을 할까요?",
-    "intro": "Koolo 친구를 골라 보드게임, 숫자 맞히기, 단어 게임을 함께 즐겨 보세요.",
+    "heading": "게임",
+    "intro": "혼자 게임을 하거나 AI와 대화하며 실력을 키워 보세요.",
     "voiceRequired": "AI 음성 · 공용 이용 시간",
     "wordGameAccess": "선생님 및 친구와 무료·구매 음성 이용 시간을 공유합니다. Gemini 키가 필요하지 않습니다.",
     "wordGameByok": "개인 Gemini 키를 사용하며 플랫폼 음성 이용 시간은 차감하지 않습니다.",

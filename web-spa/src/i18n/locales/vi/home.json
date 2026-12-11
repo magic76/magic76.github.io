@@ -218,7 +218,7 @@
     "discovery": {
       "backLearn": "Về trang học",
       "backFriends": "Về trang bạn bè",
-      "speaking": "Trò chơi luyện nói",
+      "speaking": "Trò chơi hội thoại AI",
       "friends": "Chơi cùng bạn bè",
       "voiceIntro": "Luyện diễn đạt qua tương tác giọng nói trực tiếp với AI.",
       "friendsIntro": "Chơi không cần giọng nói hoặc bật trò chuyện khi muốn.",
@@ -226,7 +226,7 @@
       "resume": "Chơi lại trò vừa chơi",
       "categories": "Danh mục trò chơi",
       "all": "Tất cả",
-      "independent": "Chơi không cần giọng nói",
+      "independent": "Trò chơi một người",
       "search": "Tìm trò chơi",
       "searchPlaceholder": "Tìm tên trò chơi hoặc hoạt động",
       "count": "{{count}} trò chơi",
@@ -240,8 +240,8 @@
       "showAll": "Hiện tất cả trò chơi"
     },
     "back": "Trang chủ",
-    "heading": "Chơi gì cùng bạn bè Koolo hôm nay?",
-    "intro": "Chọn một người bạn Koolo và cùng chơi cờ, đoán số hoặc trò chơi chữ.",
+    "heading": "Trò chơi",
+    "intro": "Chơi một mình hoặc thử thách giao tiếp với AI.",
     "voiceRequired": "Giọng nói AI · thời lượng chung",
     "wordGameAccess": "Dùng chung thời lượng giọng nói miễn phí và đã mua với giáo viên, bạn bè. Không cần khóa Gemini.",
     "wordGameByok": "Dùng khóa Gemini riêng, không trừ thời lượng giọng nói của nền tảng.",
