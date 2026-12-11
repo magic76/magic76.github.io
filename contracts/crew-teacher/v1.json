@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-10.2",
+  "revision": "2026-12-11.1",
   "owner": "magic76/crew-teacher",
   "canonical": "https://github.com/magic76/crew-teacher/blob/main/contracts/crew-teacher/v1.json",
   "platforms": [
@@ -71,7 +71,10 @@
       "mayPromptForRepetition": true,
       "roleplayStaysInCharacter": true,
       "freeChatRulesDoNotOverrideLessons": true,
-      "webNaturalTeacherCorrectsClearErrorsAloud": true
+      "webNaturalTeacherCorrectsClearErrorsAloud": true,
+      "guidedCourseStageNavigationIsNotMastery": true,
+      "guidedCourseManualAdvanceUsesLocalState": true,
+      "guidedCourseFallbackRequiresCompletedLearnerExchange": true
     },
     "shortsHomepage": {
       "displayBeforeSecondaryFeatureCards": true,
