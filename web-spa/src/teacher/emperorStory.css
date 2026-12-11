@@ -10,3 +10,11 @@
 .emperor-story-npc .btn,.emperor-story-decisions .btn{min-height:44px}
 
 .emperor-story-result{background:color-mix(in srgb,#c29851 12%,transparent);border-color:color-mix(in srgb,#c29851 48%,transparent)}
+
+.emperor-story-passage>p{margin:0 0 1em;line-height:1.95}
+.emperor-story-passage>p:last-child{margin-bottom:0}
+.emperor-question{font-size:1.05rem;font-weight:600;line-height:1.65;margin:0}
+.emperor-beat{display:grid;gap:8px}
+.emperor-beat-status{font-size:.85rem;margin:0}
+.emperor-beat-answer{font-size:.95rem;margin:0;overflow-wrap:anywhere}
+.emperor-beat-main{width:100%;min-height:48px}
