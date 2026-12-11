@@ -1,0 +1,43 @@
+import {useRef,useState,type PointerEvent,type ReactNode} from "react";
+import {useTranslation} from "react-i18next";
+
+/** The main button still owns tap/keyboard actions; only a real drag changes mode. */
+export function SpeechModeSlider({manual,onChange,children}:{manual:boolean;onChange:(manual:boolean)=>void;children:ReactNode}){
+ const {t}=useTranslation("voice");
+ const [offset,setOffset]=useState<number|null>(null);
+ const gesture=useRef<{id:number;start:number;dragged:boolean}|null>(null),suppressClick=useRef(false);
+ const other=manual?"controls.speechAutomatic":"controls.speechManual";
+ const down=(event:PointerEvent<HTMLDivElement>)=>{
+  if(!event.isPrimary||event.button!==0||!(event.target instanceof Element))return;
+  suppressClick.current=false;
+  const target=event.target.closest<HTMLButtonElement>("[data-primary-action]");
+  if(!target||target.disabled)return;
+  gesture.current={id:event.pointerId,start:event.clientX,dragged:false};
+  target.setPointerCapture(event.pointerId);
+ };
+ const move=(event:PointerEvent<HTMLDivElement>)=>{
+  const g=gesture.current;if(!g||g.id!==event.pointerId)return;
+  const delta=event.clientX-g.start;
+  if(!g.dragged&&Math.abs(delta)<8)return;
+  g.dragged=true;suppressClick.current=true;
+  const max=event.currentTarget.clientWidth/2;
+  setOffset(manual?Math.max(-max,Math.min(0,delta)):Math.max(0,Math.min(max,delta)));
+ };
+ const finish=(event:PointerEvent<HTMLDivElement>,cancel=false)=>{
+  const g=gesture.current;if(!g||g.id!==event.pointerId)return;
+  gesture.current=null;setOffset(null);
+  if(cancel||!g.dragged)return;
+  const delta=event.clientX-g.start;
+  if(manual&&delta<=-30)onChange(false);
+  else if(!manual&&delta>=30)onChange(true);
+ };
+ return <div className="teacher-speech-slider" role="group" aria-label={t("controls.speechMode")} data-manual={manual} data-dragging={offset!==null}
+  onPointerDown={down} onPointerMove={move} onPointerUp={event=>finish(event)} onPointerCancel={event=>finish(event,true)} onLostPointerCapture={event=>finish(event,true)}
+  onClickCapture={event=>{if(suppressClick.current&&event.detail!==0){suppressClick.current=false;event.preventDefault();event.stopPropagation()}}}
+  onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();onChange(event.key==="ArrowRight")}}}>
+  <button type="button" className="teacher-speech-other" onClick={()=>onChange(!manual)} aria-label={t(other)} title={t(other)}>
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{manual?<path d="M3 10v4M7 6v12M12 3v18M17 6v12M21 10v4"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>}</svg>
+  </button>
+  <div className="teacher-speech-main" style={offset===null?undefined:{transform:"translateX("+offset+"px)"}}>{children}</div>
+ </div>;
+}

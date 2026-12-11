@@ -326,12 +326,23 @@
       return true;
     }catch(error){this._beginRecovery(attempt,"reading-start",error);return false;}
   };
+  // Both selectable teacher modes use one explicit-activity transport. Switching
+  // only changes who starts/ends the learner turn, never the socket or credentials.
+  LiveSession.prototype.setAutomaticSpeaking=function(automatic){
+    var attempt=this.activeAttempt;
+    if(typeof this.options.automaticSpeaking!=="boolean"||!this.options.manualSpeaking||
+       !this.running||!this.ready||this.stopping||!this._isActiveAttempt(attempt))return false;
+    this.options.automaticSpeaking=!!automatic;
+    attempt.autoSpeech=null;
+    return true;
+  };
+
   LiveSession.prototype.finishReading=function(){
     var attempt=this.activeAttempt;
     if(!this.options.manualReading||!this.ready||!this._isActiveAttempt(attempt)||!attempt.readingOpen)return false;
     try{
       attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
-      attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;
+      attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;attempt.autoSpeech=null;
       if(this.options.manualSpeaking)attempt.manualReplyOpen=true;
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
@@ -346,6 +357,10 @@
     if(this.micMuted){
       this.preSetupFrames=[];this.preSetupSamples=0;
       var attempt=this.activeAttempt;
+      if(attempt&&typeof this.options.automaticSpeaking==="boolean"){
+        attempt.autoSpeech=null;
+        if(changed&&attempt.readingOpen)this.finishReading();
+      }
       // End the audio stream on explicit mute, not on ordinary local VAD pauses.
       if(this.options.rollingCaptionAudio&&changed&&this.ready&&this._isActiveAttempt(attempt)){
         try{this._flushCaptionAudio(attempt,true);}catch(error){this._beginRecovery(attempt,"caption-send",error);}
@@ -1337,11 +1352,42 @@
     return true;
   };
 
+  // Local VAD is used only by the switchable ordinary teacher session.
+  // Require 120 ms sustained speech, retain <= 240 ms preroll, end after 900 ms
+  // of silence. All audio uses the existing explicit activity and transcript path.
+  LiveSession.prototype._handleAutomaticSpeech=function(attempt,frame){
+    if(!this.ready||!this._isActiveAttempt(attempt))return;
+    if(attempt.openingProtected||attempt.readingPending||this.modelSpeaking||this.hasPendingPlayback()){
+      attempt.autoSpeech=null;return;
+    }
+    var vad=attempt.autoSpeech||(attempt.autoSpeech={frames:[],samples:0,voiced:0,quiet:0});
+    if(!attempt.readingOpen){
+      vad.frames.push(frame);vad.samples+=frame.samples;
+      while(vad.samples>3840&&vad.frames.length>1)vad.samples-=vad.frames.shift().samples;
+      vad.voiced=frame.voiced?vad.voiced+frame.samples:0;
+      if(vad.voiced<1920)return;
+      if(!this.beginReading()){attempt.autoSpeech=null;return;}
+      if(this.options.onListeningPhase)this.options.onListeningPhase("speaking");
+      for(var i=0;i<vad.frames.length;i++)this._sendMicFrame(attempt,vad.frames[i]);
+      vad.frames=[];vad.samples=0;vad.quiet=0;
+      return;
+    }
+    // An explicit interruption may open the turn before the learner speaks.
+    // Never submit an empty activity just because the learner is thinking.
+    if(!frame.voiced&&!attempt.audioStreamOpen)return;
+    this._sendMicFrame(attempt,frame);
+    vad.quiet=frame.voiced?0:vad.quiet+frame.samples;
+    if(vad.quiet>=14400){
+      if(this.options.onListeningPhase)this.options.onListeningPhase("waiting");
+      this.finishReading();
+    }
+  };
+
   LiveSession.prototype._handleMicFrame=function(samples,rate,rms){
     if(samples&&samples.length)this.lastCaptureFrameAt=this._deps.now();
     if(!this.running||this.stopping||this.micMuted)return;
     if(this.options.onReadingDebug&&samples&&samples.length&&rate>0)this._readingDebug({kind:"capture",ms:samples.length*1000/rate});
-    if(this.options.manualReading&&(!this.ready||!this.activeAttempt||!this.activeAttempt.readingOpen))return;
+    if(this.options.manualReading&&(!this.ready||!this.activeAttempt||(!this.activeAttempt.readingOpen&&!this.options.automaticSpeaking)))return;
     if(this._awaitsOpeningArticle()||(this.activeAttempt&&this.activeAttempt.openingProtected)||
        (!this.ready&&this._wantsProtectedOpening()))return;
     if(this.manualInterruptOnly&&this.modelSpeaking)return;
@@ -1354,6 +1400,16 @@
     }
     this.lastMicFrameAt=now;
     this.lastMicRms=rms;
+    if(this.options.automaticSpeaking){
+      if(rms>=0.013)this.lastMicVoiceAt=now;
+      if(this.options.onMicHealth&&now-this.lastMicHealthAt>=750){
+        this.lastMicHealthAt=now;this.options.onMicHealth(this.getMicHealth());
+      }
+      var autoAttempt=this.activeAttempt;
+      try{this._handleAutomaticSpeech(autoAttempt,{audio:pcm16Base64(samples,rate,16000),samples:Math.max(1,Math.round(samples.length*16000/rate)),voiced:rms>=0.013});}
+      catch(error){this._beginRecovery(autoAttempt,"audio-send",error);}
+      return;
+    }
     if(rms>=0.013){
       this.localVoicedFrames=Math.min(200,this.localVoicedFrames+1);
       this.lastMicVoiceAt=now;
@@ -1399,6 +1455,7 @@
   };
 
   LiveSession.prototype._endRemoteMicTurn=function(){
+    if(this.options.automaticSpeaking){this.finishReading();return;}
     if(this.options.manualReading)return;
     var attempt=this.activeAttempt;
     if(!this.running||this.stopping||!this.ready||!this._isActiveAttempt(attempt)||!attempt.audioStreamOpen)return;
