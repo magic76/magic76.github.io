@@ -66,7 +66,7 @@ test("Desktop top navigation reuses the four existing routes and leaves phone do
  const css=read("web-spa/src/components/desktopNavigation.css");
  const phone=read("web-spa/src/components/mobileNavigation.css");
  assert.match(chrome,/import "\.\/desktopNavigation\.css"/);
- for(const route of ["/","/chat","/learn","/me"])assert.ok(chrome.includes('to:"'+route+'"'));
+ for(const route of ["/","/adventure","/learn","/me"])assert.ok(chrome.includes('to:"'+route+'"'));
  assert.match(css,/@media\(min-width:768px\)/);
  assert.match(css,/@media\(min-width:1100px\)/);
  assert.match(css,/\.global-nav,body:has\(\.crew-home-legacy\) \.global-nav/);

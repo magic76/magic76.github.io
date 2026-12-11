@@ -82,6 +82,7 @@ const viteManifest=JSON.parse(readFileSync(join(out,".vite","manifest.json"),"ut
 const ssgRouteEntries={
  "/":["src/pages/HomePage.tsx"],
  "/chat":["src/pages/ChatSectionPage.tsx"],
+ "/adventure":["src/pages/AdventurePage.tsx"],
  "/learn":["src/pages/LearnSectionPage.tsx"],
  "/explore":["src/pages/ExploreSectionPage.tsx"],
  "/features":["src/pages/FeaturesLandingPage.tsx"],
@@ -249,7 +250,7 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz","/news",
- "/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
+ "/adventure","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
  "/teacher/sync/live","/souls","/explore/translate","/sandbox-lab","/teacher/chinese","/teacher/japanese","/try",
  "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",

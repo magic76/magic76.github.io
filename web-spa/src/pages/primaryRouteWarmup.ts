@@ -2,16 +2,16 @@ import {loadUiNamespace} from "../i18n";
 
 // Only adjacent destinations are warmed. Import expressions stay route-local lazy.
 const neighbors={
- "/":["/learn","/chat"],
- "/chat":["/","/learn"],
- "/learn":["/","/chat","/me"],
- "/me":["/chat","/"]
+ "/":["/learn","/adventure"],
+ "/adventure":["/","/learn"],
+ "/learn":["/","/adventure","/me"],
+ "/me":["/adventure","/"]
 } as const;
 export type PrimaryTab=keyof typeof neighbors;
 export function primaryRouteWarmupTargets(path:PrimaryTab):readonly string[]{return neighbors[path]}
 const loadRoute:Record<string,()=>Promise<unknown>>={
  "/":()=>import("./HomePage"),
- "/chat":()=>import("./ChatSectionPage"),
+ "/adventure":()=>import("./AdventurePage"),
  "/learn":()=>Promise.all([import("./LearnSectionPage"),loadUiNamespace("lesson")]),
  "/me":()=>import("./MeSectionPage")
 };

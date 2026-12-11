@@ -19,7 +19,7 @@ export function EmperorStoryPage(){
  function start(){if(save(progress))navigate("/teacher/live?emperor="+index)}
  function choose(choice:number){const current=readEmperorProgress();if(current.choices.join(",")!==progress.choices.join(",")){setProgress(current);return}save(advanceEmperor(current,choice))}
  return <div className="crew-learning-focus emperor-story">
-  <Link className="btn secondary small" to="/learn">{L("返回學習","Back to learning")}</Link>
+  <Link className="btn secondary small" to="/adventure">{L("返回冒險","Back to adventures")}</Link>
   <header className="emperor-story-header"><span className="kicker">{L("沉浸式人生 · 英文試玩","Immersive life · English pilot")}</span><h1>{L("穿越後，我成了皇帝","I woke up as the emperor")}</h1><p>{L("大晟王朝 · 虛構故事","The fictional Sheng dynasty")}</p><progress max={emperorChapters.length} value={index} aria-label={L("劇情進度","Story progress")}/><small>{index} / {emperorChapters.length}</small></header>
   <p className="meta">{L("進度僅保存在此瀏覽器，不同步帳號；不儲存對話內容。","Story progress stays in this browser, not your account. Dialogue is not stored by the story.")}</p>
   {storageError&&<p role="alert">{L("無法儲存進度，請確認瀏覽器允許本機儲存後重試。","Cannot save progress. Enable browser storage and try again.")}</p>}

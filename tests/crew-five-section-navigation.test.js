@@ -8,16 +8,16 @@ test("bottom navigation is genuinely regrouped by intent, not merely a home card
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  const model=read("web-spa/src/pages/crewNavigation.ts");
  const app=read("web-spa/src/App.tsx");
- assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","chat","me"]);
- assert.ok(model.includes('["home","learn","chat","me"]'));
+ assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","adventure","me"]);
+ assert.ok(model.includes('["home","learn","adventure","me"]'));
  assert.match(chrome,/CREW_SECTIONS\.indexOf\(active\)/);
- for(const tab of ["home","chat","learn","me"]){
+ for(const tab of ["home","adventure","learn","me"]){
   assert.match(model,new RegExp('"'+tab+'"'));
   assert.match(chrome,new RegExp('id:"'+tab+'"'));
  }
  assert.doesNotMatch(chrome,/active==="story"/);
  assert.doesNotMatch(chrome,/active==="fortune"/);
- for(const route of ["/chat","/explore","/learn","/me"]){
+ for(const route of ["/adventure","/chat","/explore","/learn","/me"]){
   assert.ok(app.includes('path="'+route+'"'),"Missing section "+route);
  }
 });
@@ -32,7 +32,7 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
  assert.match(app,/sectionForRoute\(pathname,search\)/);
  assert.match(model,/pathname\.startsWith\("\/teacher\/shorts"\)/);
  assert.doesNotMatch(model,/\/teacher\/roles/);
- assert.match(model,/\["chat","learn","me"\]\.includes\(root\)/);
+ assert.match(model,/\["adventure","learn","me"\]\.includes\(root\)/);
  assert.match(model,/root==="explore"[^\n]*"me":"home"/);
  assert.doesNotMatch(chrome,/id:"explore"/);
  assert.match(model,/\["fortune","timeline","games","story","research"/);
@@ -79,7 +79,7 @@ test("shared nav and feature directory use semantic vector icons without changin
  const mobile=read("web-spa/src/components/mobileNavigation.css");
  const desktop=read("web-spa/src/components/desktopNavigation.css");
  const menuCss=read("web-spa/src/components/crewFeatureMenu.css");
- assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","graduation","chat-heart","profile"]);
+ assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","graduation","compass","profile"]);
  for(const [,name] of (chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0]+panel).matchAll(/icon:"([a-z-]+)"/g))assert.ok(icons.includes('"'+name+'"'),name+" is registered");
  assert.ok(trigger.includes('<Icon name="grid"/>'));
  assert.ok(panel.includes("<Icon name={group.icon}/>"));
@@ -112,8 +112,8 @@ test("legacy learning records redirect to Learn while personal settings and hist
 
 test("game routes follow their learning or companion intent",()=>{
  const model=read("web-spa/src/pages/crewNavigation.ts");
- assert.match(model,/if\(gameRequiresVoice\(id\)\)return "learn"/);
- assert.match(model,/if\(companionGameIds\.has\(id\)\)return "chat"/);
+ assert.match(model,/if\(gameRequiresVoice\(id\)\)return "adventure"/);
+ assert.match(model,/if\(companionGameIds\.has\(id\)\)return "learn"/);
 });
 
 test("chat friend portraits and text use separate card regions on desktop and mobile",()=>{
@@ -134,3 +134,12 @@ test("chat friend portraits and text use separate card regions on desktop and mo
  assert.ok(chat.indexOf('className="crew-section-friend-photo"')<chat.indexOf('className="crew-section-friend-copy"'));
  assert.match(css,/\.crew-section-friend-copy:has\(\.crew-section-friend-bio\) \.crew-section-friend-cta\{display:none\}/);
 });
+
+ test("adventure has its own direct-entry app shell while legacy chat remains free speaking",()=>{
+ const model=read("web-spa/src/pages/crewNavigation.ts"),deploy=read("scripts/prepare-cloudflare.mjs"),adventure=read("web-spa/src/pages/AdventurePage.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
+ assert.match(deploy,/"\/adventure":\["src\/pages\/AdventurePage.tsx"\]/);
+ assert.match(deploy,/const privatePaths=\[[\s\S]*?"\/adventure"/);
+ assert.match(model,/if\(root==="chat"\|\|root==="friend"\)return "learn"/);
+ assert.match(extras,/to="\/chat"/);assert.doesNotMatch(extras,/story=emperor/);
+ for(const route of ["/teacher/scenarios?story=emperor","/games/nonsense","/games/crazy-court"])assert.ok(adventure.includes(route));
+ });

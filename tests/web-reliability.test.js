@@ -65,9 +65,9 @@ test("global navigation exposes exactly four intent tabs and keeps Settings reac
  const hub=read("pages/MeSectionPage.tsx");
  assert.ok(app.includes('path="/settings"'));
  const items=chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0];
- assert.deepEqual([...items.matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","chat","me"]);
+ assert.deepEqual([...items.matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","adventure","me"]);
  assert.match(read("pages/crewNavigation.ts"),/\["settings","account","privacy","usage","feedback"\]\.includes\(root\)\)return "me"/);
- for(const route of ['to:"/"','to:"/chat"','to:"/learn"','to:"/me"'])assert.ok(chrome.includes(route),"missing "+route);
+ for(const route of ['to:"/"','to:"/adventure"','to:"/learn"','to:"/me"'])assert.ok(chrome.includes(route),"missing "+route);
  assert.ok(chrome.includes("active===item.id"));
  assert.ok(hub.includes('to:"/settings"'),"Settings must remain reachable from My Crew");
  assert.ok(styles.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));

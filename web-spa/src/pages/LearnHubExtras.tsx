@@ -28,9 +28,8 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
  return <section className="crew-learn-tools" aria-label={tTeacher("learn.method")}>
   <h2>{tTeacher("hub.ai")}</h2>
   <nav className="crew-learn-teacher-shortcuts" aria-label={tTeacher("hub.ai")}>
-   {englishSelfStudy&&<Link className="crew-section-card crew-learn-tool" to="/teacher/scenarios?story=emperor"><span className="crew-section-card-icon"><Icon name="scene"/></span><span className="crew-section-card-copy"><strong>{tTeacher("hub.emperor")}</strong><small>{tTeacher("hub.emperorDesc")}</small></span></Link>}
+   <Link className="crew-section-card crew-learn-tool" to="/chat"><span className="crew-section-card-icon"><Icon name="messages-square"/></span><span className="crew-section-card-copy"><strong>{locale.startsWith("zh")?"自由口說":"Free conversation"}</strong><small>{locale.startsWith("zh")?"選擇 AI 朋友，自由練習外語":"Choose an AI friend and practice freely"}</small></span></Link>
    <AiTalkLabEntry locale={locale}/>
-   <Link className="crew-section-card crew-learn-tool" to="/games?mode=voice"><span className="crew-section-card-icon"><Icon name="play"/></span><span className="crew-section-card-copy"><strong>{tTeacher("hub.games")}</strong><small>{tTeacher("hub.gamesDesc")}</small></span></Link>
    {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}><span className="crew-section-card-icon"><Icon name={tool.to==="/teacher/pronunciation"?"learn-pronunciation":"learn-reading"}/></span><span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{tTeacher(tool.to==="/teacher/pronunciation"?"hub.pronunciationShort":"hub.textbookShort")}</small></span></Link>)}
   </nav>
   {structuredCourses}

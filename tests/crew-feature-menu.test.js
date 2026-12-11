@@ -47,7 +47,7 @@ test("drawer is discoverable across the site while preserving the four-tab navig
  assert.ok(read(menuFile).includes("component.loadCrewFeatureMenuLocale()"),"feature names must be lazy-loaded");
  assert.ok(read("web-spa/src/components/crewFeatureMenuLocale.ts").includes("import.meta.glob"),"locale catalogs stay out of the main loader");
  assert.ok(read(menuFile).includes('import("./CrewFeatureMenuPanel")'),"full overlay must be lazy-loaded");
- for(const id of ["home","chat","learn","me"])assert.ok(chrome.includes('id:"'+id+'"'),id+" tab remains");
+ for(const id of ["home","adventure","learn","me"])assert.ok(chrome.includes('id:"'+id+'"'),id+" tab remains");
  assert.match(menu,/aria-haspopup="dialog"/);
  assert.match(menu,/aria-expanded=\{open\}/);
  assert.match(menu,/aria-modal="true"/);

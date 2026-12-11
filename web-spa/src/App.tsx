@@ -79,6 +79,7 @@ const EnglishScenariosPage=lazy(()=>import("./teacher/EnglishScenariosPage").the
 const ConfusingWordsPage=lazy(()=>import("./teacher/ConfusingWordsPage").then(m=>({default:m.ConfusingWordsPage})));
 const LearningMaterialGate=lazy(()=>import("./teacher/LearningMaterialGate").then(m=>({default:m.LearningMaterialGate})));
 const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate").then(m=>({default:m.LearningLanguageGate})));
+const AdventurePage=lazy(()=>import("./pages/AdventurePage"));
 const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage"));
 const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")));
 const LearningPlanPage=lazy(()=>import("./pages/LearningPlanPage"));
@@ -94,6 +95,7 @@ const routeWarmers:Record<string,()=>Promise<unknown>>={
  "/":HomePage.preload,
  "/learn":LearnSectionPage.preload,
  "/chat":ChatSectionPage.preload,
+ "/adventure":AdventurePage.preload,
  "/explore":ExploreSectionPage.preload,
  "/me":MeSectionPage.preload,
  "/teacher/live":TeacherLivePage.preload,
@@ -149,7 +151,8 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
   try{localStorage.setItem("crew_home_last_activity_v1",JSON.stringify({path:pathname,friendId:friendId||undefined,at:Date.now()}))}catch{/* Optional navigation history. */}
  },[pathname,search]);if(fortuneDestination)return null;const active=sectionForRoute(pathname,search);const privateBoardRoute=pathname.startsWith("/circle");return <>{uiLocaleFailedToLoad&&<div className="crew-locale-error" role="alert">{t("language.loadError")}</div>}<RouteErrorBoundary key={pathname}><GameRouteMonitor pathname={pathname}><Suspense fallback={<KooloLoader label={t("loading")}/>}><ProductCatalogGateForPath pathname={pathname}><Routes>
 <Route path="/" element={<AppChrome product="home"><HomePage/></AppChrome>}/>
-<Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
+<Route path="/adventure" element={<AppChrome product="home"><AdventurePage/></AppChrome>}/>
+ <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
 <Route path="/explore" element={<AppChrome product="home"><ExploreSectionPage/></AppChrome>}/>
 <Route path="/features" element={<FeaturesLandingPage/>}/>
 <Route path="/explore/translate" element={<LiveTranslationPage/>}/>
