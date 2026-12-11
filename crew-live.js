@@ -332,6 +332,7 @@
     try{
       attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
       attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;
+      if(this.options.manualSpeaking)attempt.manualReplyOpen=true;
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
       this._armTurnWatchdog(attempt);
@@ -402,10 +403,32 @@
   // Ignore late chunks from the canceled answer until a new utterance is
   // recognized. This also prevents the worklet from restarting old speech.
   LiveSession.prototype.interrupt=function(){
-    if(this.options.manualSpeaking)return false; // Wait for the current explicit turn to finish.
     if(this.options.translationTargetLanguage||this.options.transcriptionOnly)return false; // Translation accepts audio only.
     var attempt=this.activeAttempt;
     if(!this.ready||!this._isActiveAttempt(attempt))return false;
+    if(this.options.manualSpeaking){
+      // Explicit activityStart interrupts the model and starts the actual learner
+      // turn. Never send an artificial completed text turn in this mode.
+      if(attempt.readingOpen)return true;
+      if(this.micMuted||(!attempt.readingPending&&!attempt.openingProtected&&!this.modelSpeaking&&!this.hasPendingPlayback()))return false;
+      var serverTurnEnded=!attempt.manualReplyOpen;
+      try{
+        attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
+      }catch(error){this._beginRecovery(attempt,"manual-interrupt",error);return false;}
+      if(attempt.openingProtected)this.openingSettled=true;
+      this._releaseOpeningProtection(attempt);
+      this._clearTurnWatchdog(attempt);
+      this.interruptPending=true;this.interruptStopSeen=serverTurnEnded;this.interruptInputSeen=false;
+      attempt.manualReplyOpen=false;attempt.readingPending=false;attempt.readingOpen=true;
+      attempt.readingToolPending=false;attempt.openingToolPending=false;
+      this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
+      this.currentTurnHadAudio=false;this.currentTurnHadValidOutput=false;
+      this._clearPlayback();
+      if(this.options.onSpeaking)this.options.onSpeaking(false);
+      if(this.options.onReadingPhase)this.options.onReadingPhase("reading");
+      this._status("已打斷，正在聽你說");
+      return true;
+    }
     if(this.interruptPending)return true;
     if(!attempt.openingProtected&&!this.modelSpeaking&&!this.hasPendingPlayback())return false;
     if(attempt.openingProtected&&this.options.requireOpeningAudio)this.openingSettled=true;
@@ -952,7 +975,7 @@
       // The deadline guards a missing opening, not a normal spoken response.
       // Do not clear queued audio or cancel a response that is still arriving.
       // Reading article watchdogs keep their existing independent deadlines.
-      if(!self.options.manualReading&&!self._expectsOpeningQuote(attempt)&&
+      if((!self.options.manualReading||self.options.manualSpeaking)&&!self._expectsOpeningQuote(attempt)&&
          (self.hasPendingPlayback()||(self.currentTurnHadAudio&&self._deps.now()-self.lastModelOutputAt<openingTimeoutMs))){
         attempt.openingTimer=self._deps.setTimeout(expireOpening,1000);
         return;
@@ -973,6 +996,11 @@
           return;
         }
         self.openingDecision="no-audio";
+      }
+      // A timeout is not the learner's explicit request to open the mic.
+      if(self.options.manualSpeaking){
+        self._terminal("error",new Error("Teacher opening timed out"),"老師開場逾時，請重新連線");
+        return;
       }
       self.interrupt();
     }
@@ -995,6 +1023,7 @@
         }
       }));
       this.openingSent=true;
+      if(this.options.manualSpeaking)attempt.manualReplyOpen=true;
       this.openingDecision="sent";
       if(this._deps.logger&&this._deps.logger.info){
         this._deps.logger.info("[CrewLive opening]",{decision:"sent"});
@@ -1035,6 +1064,7 @@
       }
       if(this.interruptPending)this.interruptInputSeen=true;
       if(this.options.manualSpeaking){
+        attempt.manualReplyOpen=true;
         attempt.readingPending=true;
         if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
         this._armTurnWatchdog(attempt);
@@ -1568,18 +1598,21 @@
     var generationComplete=!!(server.generationComplete||server.generation_complete);
     var interrupted=!!server.interrupted;
 
+    // Capture the old-turn boundary before processing this event; the canceled
+    // turnComplete itself must never be mistaken for the new reply.
+    var manualCanResume=this.options.manualSpeaking&&this.interruptPending&&this.interruptStopSeen&&attempt.manualReplyOpen&&!attempt.readingOpen;
     if(interrupted){
       if(this.options.onReadingDebug)this._readingDebug({kind:"interrupted"});
       if(!(attempt.openingProtected&&this.options.requireOpeningAudio&&!this.openingSettled))this._releaseOpeningProtection(attempt);
       this._clearPlayback();
       if(this.options.onSpeaking)this.options.onSpeaking(false);
-      if(this.interruptPending)this.interruptStopSeen=true;
+      if(this.interruptPending&&!this.options.manualSpeaking)this.interruptStopSeen=true;
       if(!attempt.openingProtected)this._status("已打斷，正在聽你說");
     }
     if(turnComplete&&this.interruptPending)this.interruptStopSeen=true;
 
     var input=server.inputTranscription||server.input_transcription;
-    if(input&&input.text){
+    if(input&&input.text&&(!this.options.manualSpeaking||attempt.readingOpen||attempt.manualReplyOpen)){
       if(input.text.trim())this.voiceInputSeen=true;
       this.lastInputTranscriptAt=this._deps.now();
       this.inputTurn=mergeTranscript(this.inputTurn,input.text);
@@ -1593,8 +1626,10 @@
     // The next answer is allowed only after BOTH the canceled turn has ended
     // and the server has transcribed new user speech.
     var silentPassage=!!(attempt.openingProtected&&attempt.nextPassagePending&&this.options.readingOpeningPolicy?.silentNextPassage);
-    var suppressOutput=this.interruptPending||interrupted||silentPassage;
-    if(this.interruptPending&&this.interruptStopSeen&&this.interruptInputSeen&&!turnComplete&&!interrupted){
+    var manualClosed=this.options.manualSpeaking&&(!attempt.manualReplyOpen||attempt.readingOpen);
+    var suppressOutput=this.interruptPending||interrupted||silentPassage||manualClosed;
+    var manualFreshOutput=manualCanResume&&!interrupted&&!!((server.outputTranscription||server.output_transcription)?.text||(server.modelTurn||server.model_turn)?.parts?.length);
+    if(manualFreshOutput||(!this.options.manualSpeaking&&this.interruptPending&&this.interruptStopSeen&&this.interruptInputSeen&&!turnComplete&&!interrupted)){
       this.interruptPending=false;
       suppressOutput=false;
       this.outputTurn="";
@@ -1683,7 +1718,7 @@
         this.outputTurn="";
         this.currentTurnHadAudio=false;
         this.currentTurnHadValidOutput=false;
-        if(!this.interruptInputSeen){this.inputTurn="";this.voiceInputSeen=false;}
+        if(!this.options.manualSpeaking&&!this.interruptInputSeen){this.inputTurn="";this.voiceInputSeen=false;}
         return;
       }
       if(this.outputWorkletNode){
@@ -1697,6 +1732,9 @@
         model:this.model
       };
 
+      // Close the reply permission at the server boundary, not after audio
+      // drains. Late tool acknowledgements/unsolicited turns cannot reopen it.
+      if(this.options.manualSpeaking&&(result.hasValidOutput||!attempt.readingPending))attempt.manualReplyOpen=false;
       if(this.currentTurnHadValidOutput)this.completedTurns++;
 
       if(result.input||result.output){
@@ -1806,7 +1844,9 @@
         if(!call||typeof call.name!=="string")return;
         if(self.options.onToolDiagnostics){try{self.options.onToolDiagnostics({event:"tool-received",model:attempt.model,name:call.name});}catch(_){/* read-only observer */}}
         var result;
-        try{result=self.options.onToolCall(call)||{ok:true};}
+        var manualStale=self.options.manualSpeaking&&(!attempt.manualReplyOpen||attempt.readingOpen||(self.interruptPending&&!self.interruptStopSeen));
+        if(self.options.manualSpeaking&&!manualStale&&self.interruptPending)self.interruptPending=false;
+        try{result=manualStale?{ok:false,error:"stale-turn"}:self.options.onToolCall(call)||{ok:true};}
         catch(_){result={ok:false,error:"tool-rejected"};}
         if(self._expectsOpeningQuote(attempt)){
           if(attempt.openingProtected)attempt.openingToolPending=true;
@@ -1828,12 +1868,12 @@
         // Native display is a side effect of the current spoken reply, not a
         // new request. Live 4 defaults to WHEN_IDLE for non-blocking results.
         // Reading assignments and other tools still require their existing acknowledgements.
-        var silentDisplay=call.name==="render_reply"&&!self.textOnly&&!self.options.manualReading&&!self.options.openingRequiresQuote;
+        var silentDisplay=call.name==="render_reply"&&!self.textOnly&&(!self.options.manualReading||self.options.manualSpeaking)&&!self.options.openingRequiresQuote;
         var silentAuxiliary=self.textOnly&&self.options.auxiliaryToolMode===true;
         responses.push({id:call.id,name:call.name,response:result,...(attempt.model==="gemini-4-live"&&(silentDisplay||silentAuxiliary)?{scheduling:"SILENT"}:{})});
       });
       if(responses.length){
-        if(this.options.manualReading)attempt.readingToolPending=true;
+        if(this.options.manualReading&&(!this.options.manualSpeaking||(attempt.manualReplyOpen&&!attempt.readingOpen&&!this.interruptPending)))attempt.readingToolPending=true;
         try{attempt.socket.send(JSON.stringify({toolResponse:{functionResponses:responses}}));}
         catch(error){this._beginRecovery(attempt,"tool-response-send",error);}
       }
@@ -1959,7 +1999,7 @@
               sessionResumption:connectOptions.resumeHandle?{handle:connectOptions.resumeHandle}:{},
               // Only teacher/friend sessions opt into level-aware VAD. Story and
               // Fortune keep their previous server defaults.
-              ...(self.options.rollingCaptionAudio?{realtimeInputConfig:{automaticActivityDetection:{disabled:true},activityHandling:"NO_INTERRUPTION"}}:self.options.manualReading?{realtimeInputConfig:{automaticActivityDetection:{disabled:true}}}:self.options.turnTiming?{
+              ...(self.options.rollingCaptionAudio?{realtimeInputConfig:{automaticActivityDetection:{disabled:true},activityHandling:"NO_INTERRUPTION"}}:self.options.manualReading?{realtimeInputConfig:{automaticActivityDetection:{disabled:true},...(self.options.manualSpeaking?{activityHandling:"START_OF_ACTIVITY_INTERRUPTS"}:{})}}:self.options.turnTiming?{
                 realtimeInputConfig:{automaticActivityDetection:{
                   disabled:false,
                   endOfSpeechSensitivity:self.options.turnTiming.endOfSpeechSensitivity,
