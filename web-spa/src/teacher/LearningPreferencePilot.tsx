@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {fetchAdminDisplayAccess,invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {learningPreferencePilotCopy,type LearningGoal} from "./learningPreferencePilotCopy";
-import {readPilotPreferences,applyPilotPreferences,canSavePilotGoal,type PilotPreferences} from "./learningPreferencePilot";
+import {readPilotPreferences,applyPilotPreferences,canSavePilotGoal,type PilotPreferences} from "./learningPreferencePilotState";
 import "./learningPreferencePilot.css";
 
 const LEVELS=["auto","A1","A2","B1","B2"] as const;

@@ -5,7 +5,7 @@ function fixture({memory=true,mode="natural",items=[]}={}){
  const calls=[],state={targetLanguage:"英文",learnerSpeakingLevel:"auto",conversationMode:mode,speakingPace:"normal",setLearnerSpeakingLevel:v=>calls.push(["level",v]),setConversationMode:v=>calls.push(["mode",v]),setSpeakingPace:v=>calls.push(["pace",v])};
  const context={useTeacherStore:{getState:()=>state},personalMemoryEnabled:()=>memory,studentMemories:()=>items,saveStudentMemory:(...args)=>calls.push(["goal",...args]),updateStudentMemory:(...args)=>calls.push(["update",...args]),api:{}};
  const strip=name=>stripTypeScriptTypes(read(name),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/^export /gm,"");
- vm.runInNewContext(strip("learningPreferencePilotCopy.ts")+"\n"+strip("learningPreferencePilot.ts")+"\nObject.assign(api,{readPilotPreferences,applyPilotPreferences,LEARNING_GOALS})",context);
+ vm.runInNewContext(strip("learningPreferencePilotCopy.ts")+"\n"+strip("learningPreferencePilotState.ts")+"\nObject.assign(api,{readPilotPreferences,applyPilotPreferences,LEARNING_GOALS})",context);
  return {calls,...context.api};
 }
 test("opening the pilot reads current preferences without writes; applying uses existing teacher settings",()=>{

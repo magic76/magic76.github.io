@@ -44,7 +44,7 @@ test("learning preference pilot is reachable only under the existing admin gate 
  const entry=read("web-spa/src/pages/KooloAdminEntry.tsx");
  const row=read("web-spa/src/pages/AdminLearningPreferencesEntry.tsx");
  const wizard=read("web-spa/src/teacher/LearningPreferencePilot.tsx");
- const helper=read("web-spa/src/teacher/learningPreferencePilot.ts");
+ const helper=read("web-spa/src/teacher/learningPreferencePilotState.ts");
  assert.ok(entry.indexOf("if(!authorized)return null")<entry.indexOf("<AdminLearningPreferencesEntry/>"));
  assert.match(row,/invalidateAdminDisplayAccess\(\);[\s\S]*?await fetchAdminDisplayAccess\(\)[\s\S]*?if\(allowed\)setOpen\(true\)/);
  assert.match(row,/lazy\(\(\)=>import\("\.\.\/teacher\/LearningPreferencePilot"\)/);
