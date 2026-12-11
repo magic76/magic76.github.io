@@ -5,6 +5,7 @@ import type{ReturnTypeOfLive}from"./types";
 import{liveStatusKey}from"./liveStatusText";
 import{useRouteNamespace}from"../i18n/useRouteNamespace";
 import "./gameVoiceCompact.css";
+import "./callDock.css";
 
 function clock(ms:number){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 
@@ -26,7 +27,7 @@ export function LiveControls({live,interruptLabel:customInterrupt,prominentInter
     <div className={"crew-game-voice-state"+(speaking?" is-speaking":listening?" is-listening":"")} role="status" aria-live="polite" aria-atomic="true"><span className="crew-game-voice-dot" aria-hidden="true"/><span className="crew-game-voice-state-label">{stateText}</span><span className="crew-game-voice-timer" aria-hidden="true">{clock(live.durationMs)}</span></div>
     <div className="crew-game-voice-actions">
      {prominentInterrupt&&speaking?<button type="button" className="crew-game-voice-btn is-interrupt" onClick={()=>live.interrupt()} aria-label={interruptLabel}>{t("compact.interrupt")}</button>:null}
-     <button type="button" className={"crew-game-voice-btn"+(live.muted?" is-muted":"")} onClick={live.toggleMute} disabled={!speaking&&!listening} aria-pressed={live.muted} aria-label={t(live.muted?"compact.unmuteAria":"compact.muteAria")}>{t(live.muted?"compact.unmute":"compact.mute")}</button>
+     <button type="button" data-primary-action="true" className={"crew-game-voice-btn"+(live.muted?" is-muted":"")} onClick={live.toggleMute} disabled={!speaking&&!listening} aria-pressed={live.muted} aria-label={t(live.muted?"compact.unmuteAria":"compact.muteAria")}>{t(live.muted?"compact.unmute":"compact.mute")}</button>
      <button type="button" className="crew-game-voice-btn is-end" onClick={()=>void (onEnd?onEnd():live.stop())} disabled={live.state==="ending"||live.state==="reporting"}>{t(live.state==="reporting"?"compact.wrapping":"compact.end")}</button>
     </div>
    </div>
@@ -45,7 +46,7 @@ export function LiveControls({live,interruptLabel:customInterrupt,prominentInter
    <div className="live-timer">{clock(live.durationMs)}</div>
    <div className="live-call-actions">
     {keyboard}
-    <button className={"live-tool-btn "+(live.muted?"active":"")} onClick={live.toggleMute} disabled={live.state!=="listening"&&live.state!=="speaking"} aria-pressed={live.muted}>{live.muted?t("controls.unmute"):t("controls.mute")}</button>
+    <button data-primary-action="true" className={"live-tool-btn "+(live.muted?"active":"")} onClick={live.toggleMute} disabled={live.state!=="listening"&&live.state!=="speaking"} aria-pressed={live.muted}>{live.muted?t("controls.unmute"):t("controls.mute")}</button>
     {!prominentInterrupt&&<button className="live-tool-btn" onClick={()=>live.interrupt()} disabled={live.state!=="speaking"}>{interruptLabel}</button>}
    </div>
   </div><button type="button" className="live-btn end crew-voice-end" onClick={()=>void (onEnd?onEnd():live.stop())} disabled={live.state==="ending"||live.state==="reporting"}>{live.state==="reporting"?t("controls.finishing"):t("controls.end")}</button></div>
