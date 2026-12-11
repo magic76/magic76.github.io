@@ -203,8 +203,9 @@
 .friend-phone-buttons.is-modern[data-call-phase="replying"] .friend-call-primary{--call-orbit:#9a82ff;--call-button:#6651d7}
 .friend-phone-buttons.is-modern[data-call-phase="muted"] .friend-call-primary{--call-orbit:#738094;--call-button:#465568}
 .friend-call-primary::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:var(--call-orbit);opacity:.2;pointer-events:none}
-.friend-phone-buttons.is-modern:is([data-call-phase="recording"],[data-call-phase="listening"],[data-call-phase="replying"]) .friend-call-primary::before{animation:koolo-call-breathe 1.8s ease-in-out infinite}
+.friend-phone-buttons.is-modern:is([data-call-phase="recording"],[data-call-phase="listening"],[data-call-phase="replying"],[data-call-phase="waiting"]) .friend-call-primary::before{animation:koolo-call-breathe 1.8s ease-in-out infinite}
 .friend-phone-buttons.is-modern[data-call-phase="replying"] .friend-call-primary::before{animation-duration:1.2s}
+.friend-phone-buttons.is-modern[data-call-phase="waiting"] .friend-call-primary::before{animation-duration:2.6s}
 @keyframes koolo-call-breathe{0%,100%{transform:scale(.91);opacity:.18}50%{transform:scale(1.04);opacity:.34}}
 .friend-phone-stage .friend-phone-buttons.is-modern .friend-phone-button{min-width:44px;min-height:44px;width:44px;flex:0 0 44px;padding:0;gap:0;justify-content:center;align-items:center}
 .friend-phone-stage .friend-phone-buttons.is-modern .friend-phone-button svg{box-sizing:border-box;width:44px;height:44px;padding:11px;flex:none}
