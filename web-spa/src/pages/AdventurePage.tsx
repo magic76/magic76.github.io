@@ -5,6 +5,7 @@ import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
 import {SectionFrame} from "./SectionFrame";
 import {adventureLabel} from "./crewNavigation";
+import "./adventurePage.css";
 
 export default function AdventurePage(){
  const {i18n}=useTranslation("common");
@@ -17,11 +18,11 @@ export default function AdventurePage(){
  ];
  return <SectionFrame section="adventure">
   <header className="crew-section-heading"><h1>{adventureLabel(locale)}</h1><p>{zh?"用語言體驗另一種人生。":"Experience another life through language."}</p></header>
-  <section className="crew-section-card" style={{display:"grid",gap:12,padding:20,background:"linear-gradient(135deg,#382550,#664126)",color:"#fff"}}>
-   <Icon name="compass"/><small>{zh?"沉浸式英文劇情 · 三章試玩":"Immersive English story · Three-chapter pilot"}</small>
-   <h2>{zh?"穿越後，我成了皇帝":"I woke up as the emperor"}</h2>
+  <section className="crew-adventure-hero" aria-labelledby="crew-adventure-emperor-title">
+   <div className="crew-adventure-kicker"><span className="crew-adventure-icon" aria-hidden="true"><Icon name="compass"/></span><small>{zh?"沉浸式英文劇情 · 三章試玩":"Immersive English story · Three-chapter pilot"}</small></div>
+   <h2 id="crew-adventure-emperor-title">{zh?"穿越後，我成了皇帝":"I woke up as the emperor"}</h2>
    <p>{zh?"面對異國使者，用英文作出影響王朝的選擇。":"Meet a foreign envoy and make choices that shape your dynasty in English."}</p>
-   {english?<Link className="btn" to="/teacher/scenarios?story=emperor">{zh?"開始／繼續冒險":"Start or continue adventure"}</Link>:<Link className="btn" to="/learn">{zh?"請先在學習頁選擇英文":"Choose English in Learn first"}</Link>}
+   {english?<Link className="crew-adventure-start btn" to="/teacher/scenarios?story=emperor">{zh?"開始／繼續冒險":"Start or continue adventure"}</Link>:<Link className="crew-adventure-start btn" to="/learn">{zh?"請先在學習頁選擇英文":"Choose English in Learn first"}</Link>}
   </section>
   <section className="crew-section-discover"><h2>{zh?"語言挑戰":"Language challenges"}</h2><div className="crew-section-grid">{entries.map(entry=><Link className="crew-section-card" key={entry.to} to={entry.to}><span className="crew-section-card-icon"><Icon name={entry.icon}/></span><span className="crew-section-card-copy"><strong>{entry.title}</strong><small>{entry.desc}</small></span></Link>)}</div></section>
  </SectionFrame>;
