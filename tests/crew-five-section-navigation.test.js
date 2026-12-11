@@ -134,3 +134,12 @@ test("chat friend portraits and text use separate card regions on desktop and mo
  assert.ok(chat.indexOf('className="crew-section-friend-photo"')<chat.indexOf('className="crew-section-friend-copy"'));
  assert.match(css,/\.crew-section-friend-copy:has\(\.crew-section-friend-bio\) \.crew-section-friend-cta\{display:none\}/);
 });
+
+ test("adventure has its own direct-entry app shell while legacy chat remains free speaking",()=>{
+ const model=read("web-spa/src/pages/crewNavigation.ts"),deploy=read("scripts/prepare-cloudflare.mjs"),adventure=read("web-spa/src/pages/AdventurePage.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
+ assert.match(deploy,/"\/adventure":\["src\/pages\/AdventurePage.tsx"\]/);
+ assert.match(deploy,/const privatePaths=\[[\s\S]*?"\/adventure"/);
+ assert.match(model,/if\(root==="chat"\|\|root==="friend"\)return "learn"/);
+ assert.match(extras,/to="\/chat"/);assert.doesNotMatch(extras,/story=emperor/);
+ for(const route of ["/teacher/scenarios?story=emperor","/games/nonsense","/games/crazy-court"])assert.ok(adventure.includes(route));
+ });

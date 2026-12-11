@@ -374,19 +374,19 @@ test("game catalog deep links select the proper section while the original all-g
  assert.equal(gameCatalogMode("?mode=unknown"),null);
  assert.equal(gameCatalogMode("?mode=voice"),"voice");
  assert.equal(gameCatalogMode("?mode=friend"),"friend");
- assert.equal(sectionForRoute("/games"),"explore");
- assert.equal(sectionForRoute("/games","?mode=voice"),"learn");
- assert.equal(sectionForRoute("/games","?mode=friend"),"chat");
+ assert.equal(sectionForRoute("/games"),"home");
+ assert.equal(sectionForRoute("/games","?mode=voice"),"adventure");
+ assert.equal(sectionForRoute("/games","?mode=friend"),"learn");
  for(const id of voiceRequiredGameIds){
   assert.equal(gameRequiresVoice(id),true,id);
-  assert.equal(sectionForRoute("/games/"+id),"learn",id);
-  assert.equal(sectionForRoute("/games/"+id,"?mode=friend"),"learn",id);
+  assert.equal(sectionForRoute("/games/"+id),"adventure",id);
+  assert.equal(sectionForRoute("/games/"+id,"?mode=friend"),"adventure",id);
   assert.equal(companionGameIds.has(id),false,id);
  }
  for(const id of companionGameIds){
   assert.equal(gameRequiresVoice(id),false,id);
-  assert.equal(sectionForRoute("/games/"+id),"chat",id);
-  assert.equal(sectionForRoute("/games/"+id,"?mode=voice"),"chat",id);
+  assert.equal(sectionForRoute("/games/"+id),"learn",id);
+  assert.equal(sectionForRoute("/games/"+id,"?mode=voice"),"learn",id);
  }
 });
 
