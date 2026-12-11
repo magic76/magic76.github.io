@@ -59,3 +59,25 @@ test("home and full plan share the next lesson and fall back for an empty catalo
  assert.equal(select(assessment,[],catalog,progress,initial.first).first.id,initial.first.id);
  assert.equal(select(assessment,[],[],{},null).first,null);
 });
+
+ test("home and plan share actual group progress, review state and empty-catalog semantics",()=>{
+ const assessment=profile("A2"),select=subject.selectPersonalizedLesson;
+ const first=select(assessment,[],catalog,{},null);
+ assert.equal(first.done,0);assert.equal(first.total,first.plan.length);assert.equal(first.reviewing,false);
+ const progress={[first.first.id]:{exchanges:2,practiced:false}};
+ assert.equal(select(assessment,[],catalog,progress,null).done,0);
+ progress[first.first.id]={exchanges:3,practiced:true};
+ const next=select(assessment,[],catalog,progress,null);
+ assert.equal(next.done,1);assert.equal(next.group,first.group);assert.notEqual(next.first.id,first.first.id);
+ const review=select(assessment,[],catalog,progress,first.first);
+ assert.equal(review.first.id,first.first.id);assert.equal(review.reviewing,true);assert.equal(review.done,1);
+ for(const lesson of first.plan)progress[lesson.id]={exchanges:3,practiced:true};
+ const later=select(assessment,[],catalog,progress,null);
+ assert.equal(later.group,2);assert.equal(later.done,0);
+ const empty=select(assessment,[],[],{},null);assert.equal(empty.first,null);assert.equal(empty.total,0);
+ const entry=read("LearningPlanEntry.tsx"),card=read("PersonalizedCoursePlanCard.tsx");
+ assert.match(entry,/planner\.selectPersonalizedLesson/);assert.match(card,/selectPersonalizedLesson/);
+ assert.match(entry,/value=\{summary.done\} max=\{summary.total\}/);
+ assert.match(card,/value=\{done\} max=\{Math.max\(1,total\)\}/);
+ assert.match(entry,/getAssessmentMemberId\(\)!==owner/);assert.match(entry,/removeEventListener\("focus",refresh\)/);
+ });

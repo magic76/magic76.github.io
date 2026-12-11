@@ -17,18 +17,17 @@ export function PersonalizedCoursePlanCard({assessment,answers,compact=false}:{a
  const labelsReady=useRouteNamespace("lesson");
  const progress=readPersonalizedProgress();
  const review=selectDuePersonalizedReview(progress,COURSE_LESSONS);
- const {plan,group,finished,first}=selectPersonalizedLesson(assessment,answers?placementSummary(answers):[],COURSE_LESSONS,progress,review);
+ const {plan,group,first,done,total,reviewing}=selectPersonalizedLesson(assessment,answers?placementSummary(answers):[],COURSE_LESSONS,progress,review);
  const locale=i18n.resolvedLanguage||"en";
- const done=plan.filter(lesson=>progress[lesson.id]?.practiced).length;
  if(!first)return null;
  return <section aria-label={t("englishAssessment.planTitle")} className="crew-personalized-course-plan" style={{display:"grid",gap:12}}>
   <div className="panel" style={{display:"grid",gap:8,padding:16}}>
-   <p className="meta" style={{margin:0}}>{review&&labelsReady?t("lesson:learnToday.reviewTitle"):t(finished||review?"course.review":"course.nextLesson")}</p>
+   <p className="meta" style={{margin:0}}>{review&&labelsReady?t("lesson:learnToday.reviewTitle"):t(reviewing?"course.review":"course.nextLesson")}</p>
    <h3 style={{margin:0}}>{courseDisplayTitle(first,locale)}</h3>
    <p style={{margin:0}}>{courseDisplayDescription(first,locale)}</p>
-   <Link className="btn primary" to={liveCourseHref(first.id)+"&plan=1"}><Icon name="mic"/><span>{t(finished||review?"course.liveReview":"course.liveContinue")}</span></Link>
+   <Link className="btn primary" to={liveCourseHref(first.id)+"&plan=1"}><Icon name="mic"/><span>{t(reviewing?"course.liveReview":"course.liveContinue")}</span></Link>
   </div>
-  <div style={{display:"grid",gap:4}}><span className="meta">{t("course.progress")} · #{group} · {done}/{plan.length}</span><progress aria-label={t("course.progress")} value={done} max={plan.length} style={{width:"100%"}}/></div>
+  <div style={{display:"grid",gap:4}}><span className="meta">{t("course.progress")} · #{group} · {done}/{total}</span><progress aria-label={t("course.progress")} value={done} max={Math.max(1,total)} style={{width:"100%"}}/></div>
   {!compact&&<><h3 style={{margin:0}}>{t("course.courseMap")}</h3>
   <ol style={{display:"grid",gap:8,listStyle:"none",margin:0,padding:0}}>
    {plan.map((lesson,index)=><li key={lesson.id} style={{display:"flex",alignItems:"center",gap:12,minWidth:0}}>
