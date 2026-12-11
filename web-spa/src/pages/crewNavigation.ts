@@ -17,15 +17,9 @@ export function sectionForRoute(pathname:string,search=""):CrewSection{
  if(root==="explore")return pathname.startsWith("/explore/translate")?"me":"home";
  if(["adventure","learn","me"].includes(root))return root as CrewSection;
  if(root==="chat"||root==="friend")return "learn";
- if(root==="games"){
-  const id=pathname.split("/")[2];
-  if(gameRequiresVoice(id))return "adventure";
-  if(companionGameIds.has(id))return "learn";
-  if(!id){const mode=gameCatalogMode(search);if(mode)return mode==="voice"?"adventure":"learn";}
- }
+ if(root==="games")return "adventure";
  if(root==="teacher"){
   if(pathname.startsWith("/teacher/shorts")||pathname.startsWith("/teacher/friends"))return "learn";
-  if(pathname.startsWith("/teacher/scenarios")&&new URLSearchParams(search).get("story")==="emperor")return "adventure";
   if(pathname.startsWith("/teacher/fortune"))return "home";
   // Personal storage stays in Mine; reports, phrasebook and practice are learning tools.
   if(pathname.startsWith("/teacher/me")||pathname.startsWith("/teacher/memory"))return "me";
@@ -34,10 +28,10 @@ export function sectionForRoute(pathname:string,search=""):CrewSection{
  // Personal collections reached from Mine stay on Mine, not Home.
  if(pathname==="/story/me"||pathname==="/fortune/history"||(pathname==="/fortune/premium"&&!new URLSearchParams(search).has("history"))||pathname.startsWith("/fortune/purchases"))return "me";
  if(root==="lab"||root==="town"||root==="magic"||root==="discover"||root==="orb"||root==="guides")return "home";
- if(["fortune","timeline","games","story","research","briefing","circle","books","mate","souls"].includes(root))return "home";
+ if(["fortune","timeline","story","research","briefing","circle","books","mate","souls"].includes(root))return "home";
  if(["settings","account","privacy","usage","feedback"].includes(root))return "me";
  return "home";
 }
 
-const adventureLabels:Record<string,string>={"zh-TW":"冒險","zh-CN":"冒险",en:"Adventure",ja:"冒険",ko:"모험",vi:"Phiêu lưu",th:"ผจญภัย",id:"Petualangan",ms:"Pengembaraan",fr:"Aventure",de:"Abenteuer",es:"Aventura",pt:"Aventura",it:"Avventura",ru:"Приключения",ar:"مغامرة",hi:"साहसिक यात्रा",tr:"Macera",nl:"Avontuur",pl:"Przygoda"};
-export function adventureLabel(locale:string){return adventureLabels[locale]??adventureLabels[locale.split("-")[0]]??(locale.startsWith("zh")?"冒險":"Adventure")}
+const adventureLabels:Record<string,string>={"zh-TW":"遊戲","zh-CN":"游戏",en:"Games",ja:"ゲーム",ko:"게임",vi:"Trò chơi",th:"เกม",id:"Permainan",ms:"Permainan",fr:"Jeux",de:"Spiele",es:"Juegos",pt:"Jogos",it:"Giochi",ru:"Игры",ar:"ألعاب",hi:"खेल",tr:"Oyunlar",nl:"Spellen",pl:"Gry"};
+export function adventureLabel(locale:string){return adventureLabels[locale]??adventureLabels[locale.split("-")[0]]??(locale.startsWith("zh")?"遊戲":"Games")}

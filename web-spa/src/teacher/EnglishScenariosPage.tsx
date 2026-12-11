@@ -1,7 +1,6 @@
 import {useManualStudyMarks,ManualStudyFilter,ManualStudyMark,ManualStudyStatus} from "./ManualStudyMarks";
-import {lazy,Suspense,useEffect,useRef,useState} from "react";
-import {useClientReady} from "../lib/useClientReady";
-import {Link,useParams,useSearchParams} from "react-router-dom";
+import {useEffect,useRef,useState} from "react";
+import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
 import {ENGLISH_SCENARIOS,englishScenario,type EnglishScenario} from "./englishScenarios";
@@ -56,12 +55,7 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
   <Link className="btn secondary crew-learning-full-cta" to={"/teacher/course/"+scenario.track}>{zh?"延伸學習：相關課程":ja?"関連コースで学ぶ":"Explore related courses"} <Arrow/></Link>
  </article>;
 }
-const EmperorStoryPage=lazy(()=>import("./EmperorStoryPage").then(m=>({default:m.EmperorStoryPage})));
 export function EnglishScenariosPage(){
- const [params]=useSearchParams(),ready=useClientReady(),{slug}=useParams();
- return ready&&!slug&&params.get("story")==="emperor"?<Suspense fallback={<p role="status">…</p>}><EmperorStoryPage/></Suspense>:<EnglishScenarioMaterials/>;
-}
-function EnglishScenarioMaterials(){
  const {slug}=useParams(),{i18n}=useTranslation("teacher");
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),scenario=slug?englishScenario(slug):undefined;
  const marks=useManualStudyMarks("en-scenarios");
