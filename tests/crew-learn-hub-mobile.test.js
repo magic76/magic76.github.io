@@ -49,7 +49,7 @@ test("Learn removes duplicate secondary shortcuts while preserving canonical des
  assert.match(me,/to:"\/settings"/);assert.doesNotMatch(me,/\/teacher\/reports/);
  assert.match(source,/to="\/teacher\/reports"/);
  assert.match(snapshot,/to="\/teacher\/reports"/);
- assert.match(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?<\/nav>/);
+ assert.doesNotMatch(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?<\/nav>/);
  for(const [route,icon] of [['vocabulary','cards'],['pronunciation','mic'],['textbook','book']])assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
  assert.match(source,/to="\/teacher\/phrasebook\?view=word-building"/);
  assert.doesNotMatch(source,/to="\/teacher\/phrasebook\?view=listening"/);
@@ -65,8 +65,9 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
  const focus=read("web-spa/src/teacher/LearningFocusCard.tsx");
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  const css=read("web-spa/src/pages/crewSections.css");
- assert.ok(hub.indexOf("<LearningPlanEntry/>")<hub.indexOf("<CurrentTeacherCard/>"));
- assert.ok(hub.indexOf("<CurrentTeacherCard/>")<hub.indexOf("<LearnHubExtras tools="));
+ const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
+ assert.ok(hub.indexOf("<LearningPlanEntry withTeacher/>")>=0&&hub.indexOf("<LearningPlanEntry withTeacher/>")<hub.indexOf("<LearnHubExtras tools="));
+ assert.match(entry,/<CurrentTeacherCard next=\{next\}\/>\}\s*\{banner\}/);
  assert.ok(hub.indexOf("<LearnHubExtras tools=")<hub.indexOf("<LearningFocusCard/>"));
  assert.ok(hub.indexOf("<LearningFocusCard/>")<hub.indexOf("<LearningSnapshot compact/>"));
  assert.match(hub,/<button[^>]*className="btn secondary small crew-learn-progress-trigger"[^>]*aria-haspopup="dialog"[^>]*onClick=\{\(\)=>setProgressOpen\(true\)\}>\{tTeacher\("my.kicker"\)\}<\/button>/);
@@ -74,10 +75,10 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
  assert.doesNotMatch(hub,/crew-learn-progress-details/);
  assert.match(picker,/<button[^>]+className="crew-learn-teacher-pick"[^>]+onClick=\{\(\)=>setPicker\(true\)\}/);
  assert.match(picker,/<TeacherProfilePicker onClose=\{closePicker\}/);
- assert.ok(picker.includes('className="crew-learn-teacher-start" to={startPath}'));
+ assert.ok(picker.includes('className="crew-learn-teacher-start" to={next?.href??startPath}'));
  assert.match(picker,/const startPath="\/teacher\/live"/);
  assert.ok(picker.includes('t("tutor.start",{name:teacher.name})'));
- assert.match(picker,/<div className="crew-learn-teacher-identity">[\s\S]*?teacher\.name[\s\S]*?crew-learn-teacher-pick[\s\S]*?<\/div>\s*<Link className="crew-learn-teacher-start"/);
+ assert.match(picker,/<div className="crew-learn-teacher-identity">[\s\S]*?teacher\.name[\s\S]*?crew-learn-teacher-pick[\s\S]*?<\/div>[\s\S]*?<Link className="crew-learn-teacher-start"/);
  assert.match(picker,/crew-learn-teacher-identity/);
  assert.ok(css.includes('.crew-learn-teacher-start{display:flex'));
  assert.ok(css.includes('min-height:48px'));
@@ -139,7 +140,7 @@ test("English scenarios have one material entry and retain AI course navigation"
 test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const source=read("web-spa/src/pages/LearnHubExtras.tsx");
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
- assert.ok(nav.includes('<Icon name="learn-speaking"/>'));
+ assert.doesNotMatch(nav,/learn-speaking|hub\.speaking/);
  assert.match(source,/to="\/teacher\/scenarios"[^\n]*<Icon name="messages-square"\/>/);
  assert.ok(nav.includes('tool.to==="/teacher/pronunciation"?"learn-pronunciation":"learn-reading"'));
  assert.match(read("web-spa/src/labs/AiTalkLabEntry.tsx"),/<Icon name="learn-duet"\/>/);
@@ -175,9 +176,9 @@ test("learning hub defers heavy progress and loads the single personalized recom
  assert.doesNotMatch(extras,/from "\.\.\/teacher\/(courseProgress|DailySelfStudyPanel)"/);
  const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
  assert.doesNotMatch(extras,/courseProgress|recommendedLesson|bestNextLesson/);
- assert.match(entry,/lazy\(\(\)=>import\("\.\/PersonalizedCoursePlanCard"\)/);
- assert.match(entry,/if\(!result\)return banner;/);
- assert.match(entry,/<Suspense fallback=\{null\}><PersonalizedCoursePlanCard[^>]+compact\/>/);
+ assert.match(entry,/if\(!key\|\|!owner\)return;[\s\S]*?import\("\.\/teacherCallMaterials"\)/);
+ assert.match(entry,/const key=withTeacher&&result\?JSON\.stringify\(\[owner,locale,result\]\):null/);
+ assert.match(entry,/const next=key&&selection\?\.key===key\?selection\.lesson:null/); assert.doesNotMatch(entry,/<PersonalizedCoursePlanCard/);
  assert.doesNotMatch(extras,/DailySelfStudyPanel|crew-learn-daily-speaking/);
 });
 
@@ -185,13 +186,13 @@ test("first speaking entry and core tools do not wait for optional picker, lesso
  const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  assert.match(card,/const TeacherProfilePicker=lazy\(\(\)=>import\("\.\/TeacherProfilePicker"\)/);
  assert.match(card,/\{picker&&<Suspense[^>]*[\s\S]*?<TeacherProfilePicker onClose=\{closePicker\}\/>/);
- assert.match(card,/<Link className="crew-learn-teacher-start" to=\{startPath\}>\s*<Icon name="mic"\/>/);
+ assert.match(card,/<Link className="crew-learn-teacher-start" to=\{next\?\.href\?\?startPath\}>\s*<Icon name="mic"\/>/);
  assert.match(card,/try\{setScene\(localStorage\.getItem/);
  assert.doesNotMatch(extras,/useRouteNamespace\("lesson"\)|if\(!ready\)return null|from "\.\.\/teacher\/courseLocale"/);
  assert.doesNotMatch(extras,/courseProgress|courseLocale|recommendedLesson/);
  const rendered=extras.slice(extras.indexOf('return <section className="crew-learn-tools"'));
  assert.ok(rendered.indexOf('crew-learn-teacher-shortcuts')<rendered.indexOf('{structuredCourses}'));
- assert.match(rendered,/to="\/teacher\/live"/);
+ assert.doesNotMatch(rendered,/to="\/teacher\/live"/);
 });
 
 test("start speaking CTA bounds the direct microphone SVG and uses an outlined current-color icon",()=>{

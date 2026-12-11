@@ -81,3 +81,10 @@ export function selectPersonalizedBatch(assessment:EnglishAssessmentResult,quiz:
  }
  return {plan:last,group:1,finished:true};
 }
+
+/** The home CTA and the full plan must choose the same real lesson. */
+export function selectPersonalizedLesson(assessment:EnglishAssessmentResult,quiz:QuizSummary,catalog:CourseLesson[],progress:PlanProgress,review:CourseLesson|null){
+ const batch=selectPersonalizedBatch(assessment,quiz,catalog,progress);
+ const first=review||batch.plan.find(lesson=>!progress[lesson.id]?.practiced)||batch.plan[0]||null;
+ return {...batch,first};
+}

@@ -3,7 +3,7 @@ const {stripTypeScriptTypes}=require("node:module");
 const read=name=>fs.readFileSync("web-spa/src/teacher/"+name,"utf8");
 const source=name=>stripTypeScriptTypes(read(name),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function))/g,"");
 const subject={};
-vm.runInNewContext(source("topicCourseCatalog.ts")+"\n"+source("personalizedCoursePlan.ts")+"\nObject.assign(subject,{TOPIC_LESSONS,buildPersonalizedCoursePlan,selectPersonalizedBatch})",{subject});
+vm.runInNewContext(source("topicCourseCatalog.ts")+"\n"+source("personalizedCoursePlan.ts")+"\nObject.assign(subject,{TOPIC_LESSONS,buildPersonalizedCoursePlan,selectPersonalizedBatch,selectPersonalizedLesson})",{subject});
 const {TOPIC_LESSONS,buildPersonalizedCoursePlan,selectPersonalizedBatch}=subject;
 const scenarios=["daily_u1_l1","travel_u1_l1","biz_u1_l1","teamwork_u1_l1","tickets_u1_l1","services_u1_l1"].map(id=>({id,trackId:id.split("_")[0]}));
 const catalog=[...scenarios,...TOPIC_LESSONS];
@@ -34,7 +34,7 @@ test("speaking focus changes order and skipped quiz does not become a weakness",
 test("plan card uses actual guided-course links and appears only after a saved assessment",()=>{
  const card=read("PersonalizedCoursePlanCard.tsx"),placement=read("CoursePlacementCard.tsx");
  assert.match(card,/liveCourseHref\(first.id\)\+"\&plan=1"/);
- assert.match(card,/selectPersonalizedBatch\(assessment,answers\?placementSummary\(answers\):\[\],COURSE_LESSONS,progress\)/);
+ assert.match(card,/selectPersonalizedLesson\(assessment,answers\?placementSummary\(answers\):\[\],COURSE_LESSONS,progress,review\)/);
  assert.match(placement,/assessment&&personalMemoryEnabled\(\)&&<PersonalizedCoursePlanCard/);
  assert.doesNotMatch(card,/fetch\(|generateContent|useLiveSession/);
 });
@@ -47,4 +47,15 @@ test("partial practice leaves the first batch unchanged; completing it opens a n
  for(const lesson of first.plan)progress[lesson.id]={exchanges:3,practiced:true};
  const next=selectPersonalizedBatch(assessment,[],catalog,progress);
  assert.equal(next.group,2);assert.ok(next.plan.length>0);assert.ok(next.plan.every(lesson=>!progress[lesson.id]));
+});
+
+test("home and full plan share the next lesson and fall back for an empty catalog",()=>{
+ const assessment=profile("A2"),select=subject.selectPersonalizedLesson;
+ const initial=select(assessment,[],catalog,{},null);
+ assert.equal(initial.first.id,initial.plan[0].id);
+ const progress={[initial.first.id]:{exchanges:3,practiced:true}};
+ const continued=select(assessment,[],catalog,progress,null);
+ assert.notEqual(continued.first.id,initial.first.id);
+ assert.equal(select(assessment,[],catalog,progress,initial.first).first.id,initial.first.id);
+ assert.equal(select(assessment,[],[],{},null).first,null);
 });

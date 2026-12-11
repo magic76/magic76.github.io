@@ -103,5 +103,5 @@ test("plan review uses transcript-bound feedback on the same authorized Live cal
  assert.match(page,/learningFeedback:quiet\|\|personalized/);
  assert.match(page,/learningFeedback=\{quiet\|\|personalized\}/);
  assert.match(card,/const review=selectDuePersonalizedReview\(progress,COURSE_LESSONS\)/);
- assert.match(card,/const first=review\|\|plan.find/);
+ assert.match(card,/selectPersonalizedLesson\(assessment,answers\?placementSummary\(answers\):\[\],COURSE_LESSONS,progress,review\)/);assert.match(read("personalizedCoursePlan.ts"),/const first=review\|\|batch\.plan\.find/);
 });

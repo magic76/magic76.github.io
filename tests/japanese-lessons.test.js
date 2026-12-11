@@ -19,8 +19,8 @@ test("Japanese materials are lazy, explicitly scoped and reuse Japanese speech a
  assert.ok(hub.includes('target==="日文"'));
  for(const group of ["kana","grammar","travel","daily","vocab","reading"])assert.ok(hub.includes('"/teacher/japanese/'+group+'"'));
  assert.ok(!hub.includes("japaneseLessons.mjs"));
- assert.match(learn,/<RolePreferenceSummary role="teacher"\/>\s*<\/header>\s*<LearningPlanEntry\/>\s*<CurrentTeacherCard\/>/);
- assert.match(read("teacher/LearningPlanEntry.tsx"),/return isEnglishPlacement\(ready\?language:"英文"\)\?<PlanEntry ready=\{ready\}\/>:null/);
+ assert.match(learn,/<RolePreferenceSummary role="teacher"\/>\s*<\/header>\s*<LearningPlanEntry withTeacher\/>/);
+ assert.match(read("teacher/LearningPlanEntry.tsx"),/return isEnglishPlacement\(ready\?language:"英文"\)\?<PlanEntry ready=\{ready\} withTeacher=\{withTeacher\}\/>:withTeacher\?<CurrentTeacherCard\/>:null/);
  assert.match(read("teacher/coursePlacement.ts"),/export const isEnglishPlacement=.*?\/\^\(英文\|英語\|英语\|english\|en\(\?:\[-_\]\(\?:us\|gb\)\)\?\)\$\/i\.test\(language\.trim\(\)\)/);
  assert.match(hub,/const japaneseSelfStudy=clientReady&&target==="日文";/);
  assert.match(hub,/\{japaneseSelfStudy&&\[\{to:"\/teacher\/japanese\/kana"/);

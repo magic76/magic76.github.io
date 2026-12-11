@@ -3,7 +3,6 @@ import {useTranslation} from "react-i18next";
 import {QuickDialog} from "../components/QuickDialog";
 import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
-import {CurrentTeacherCard} from "../teacher/CurrentTeacherCard";
 import {LearningPlanEntry} from "../teacher/LearningPlanEntry";
 import {LearnHubExtras} from "./LearnHubExtras";
 import {useClientReady} from "../lib/useClientReady";
@@ -40,8 +39,7 @@ export function LearnSectionPage(){
    <div className="crew-learn-heading-row"><div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div><button type="button" className="btn secondary small crew-learn-progress-trigger" aria-haspopup="dialog" aria-expanded={progressOpen} onClick={()=>setProgressOpen(true)}>{tTeacher("my.kicker")}</button></div>
    <RolePreferenceSummary role="teacher"/>
   </header>
-  <LearningPlanEntry/>
-  <CurrentTeacherCard/>
+  <LearningPlanEntry withTeacher/>
   <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
   <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
   {progressOpen&&<QuickDialog title={tTeacher("my.kicker")} onClose={()=>setProgressOpen(false)}>

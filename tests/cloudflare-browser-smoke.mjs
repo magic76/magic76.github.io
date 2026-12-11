@@ -291,6 +291,9 @@ async function verifyLearningResponsiveLayout(browser){
      assert.equal(await page.locator(".crew-learn-secondary-links").count(),0);
      assert.equal(await page.locator('.crew-learn-tool[href$="/teacher/scenarios"]').count(),1);
      assert.equal(await page.locator('.crew-learn-teacher-shortcuts a[href$="/teacher/course"]').count(),0);
+     assert.equal(await page.locator('.crew-learn-teacher-shortcuts a[href$="/teacher/live"]').count(),0);
+     assert.equal(await page.locator(".crew-learn-teacher-start").count(),1);
+     assert.equal(await page.locator(".crew-learn-teacher-free").count(),0);
      assert.equal(await page.locator(".crew-learn-three-minute").count(),0);
      const activity=await page.locator(".crew-learn-teacher-shortcuts .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect(),icon=el.querySelector(".crew-section-card-icon").getBoundingClientRect(),copy=el.querySelector(".crew-section-card-copy").getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,iconBottom:icon.bottom,copyTop:copy.top,copyRight:copy.right,copyBottom:copy.bottom,iconCenter:icon.left+icon.width/2,copyCenter:copy.left+copy.width/2,textAlign:getComputedStyle(el.querySelector(".crew-section-card-copy")).textAlign,iconWidth:icon.width,iconHeight:icon.height,svgWidth:el.querySelector(".crew-section-card-icon svg").getBoundingClientRect().width,shape:el.querySelector(".crew-section-card-icon svg").innerHTML};}));
      assert.equal(activity.length,4);

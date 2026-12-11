@@ -179,8 +179,8 @@ test("learning plan is a separate route with a compact English-only entry and pr
  const root="web-spa/src/";
  const read=path=>readFileSync(root+path,"utf8");
  const hub=read("pages/LearnSectionPage.tsx"),legacy=read("teacher/LearnPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),plan=read("pages/LearningPlanPage.tsx"),app=read("App.tsx"),card=read("teacher/CoursePlacementCard.tsx");
- for(const source of [hub,legacy]){assert.match(source,/<LearningPlanEntry\/>/);assert.doesNotMatch(source,/CoursePlacementCard/);}
- assert.match(entry,/to="\/learn\/plan"/);assert.match(entry,/isEnglishPlacement\(ready\?language:"英文"\)\?<PlanEntry ready=\{ready\}\/>:null/);assert.match(entry,/ready&&account\?\.user\?loadEnglishAssessment/);
+ assert.match(hub,/<LearningPlanEntry withTeacher\/>/);assert.match(legacy,/<LearningPlanEntry\/>/);for(const source of [hub,legacy])assert.doesNotMatch(source,/CoursePlacementCard/);
+ assert.match(entry,/to="\/learn\/plan"/);assert.match(entry,/isEnglishPlacement\(ready\?language:"英文"\)\?<PlanEntry ready=\{ready\} withTeacher=\{withTeacher\}\/>:withTeacher\?<CurrentTeacherCard\/>:null/);assert.match(entry,/ready&&!loading&&!failed&&account\?\.enabled\?account\.user\?\.id:null/);assert.match(entry,/owner&&owner===getAssessmentMemberId\(\)\?loadEnglishAssessment/);
  assert.doesNotMatch(entry,/EnglishAssessmentSummary|EnglishAssessmentRadar|CoursePlacementCard/);
  assert.match(plan,/<CoursePlacementCard\/>/);assert.match(plan,/if\(!isEnglishPlacement\(language\)\)return <Navigate to="\/learn" replace\/>/);
  assert.match(app,/<Route path="\/learn\/plan" element=\{<AppChrome product="teacher"><LearningPlanPage\/><\/AppChrome>\}/);
@@ -198,8 +198,8 @@ test("learning plan banner stays a two-column link without an orphan arrow",()=>
  assert.doesNotMatch(body,/aria-hidden|crew-section-arrow|›/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry\{[^}]*grid-template-columns:36px minmax\(0,1fr\);grid-template-rows:auto;align-items:center;min-height:64px;padding:8px 10px;gap:8px/);
  assert.match(css,/\.crew-section-card\.crew-learning-plan-entry>\.crew-section-card-copy\{[^}]*overflow-wrap:anywhere/);
- assert.match(entry,/if\(!result\)return banner;/);
- assert.match(entry,/answers=\{loadCoursePlacement\("英文",personalMemoryEnabled\(\)\)\} compact/);
+ assert.match(entry,/return <>\{withTeacher&&<CurrentTeacherCard next=\{next\}\/>\} \{banner\}<\/>/);
+ assert.match(entry,/answers=loadCoursePlacement\("英文",personalMemoryEnabled\(\)\)/);assert.doesNotMatch(entry,/<PersonalizedCoursePlanCard/);
 });
 
 test("assessment sends a final-question cue and a completed final control turn",()=>{

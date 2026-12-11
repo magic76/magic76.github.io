@@ -1058,8 +1058,8 @@ check("Learn SSG includes the English plan, current teacher and course entry bef
   const materials=html.slice(materialsStart,materialsEnd);
   assert.match(materials,/href="[^"]*\/teacher\/course"/,"English guided course remains available: "+file);
   assert.doesNotMatch(html,/crew-live-course-recommendation/,"retired duplicate course recommendation stays removed: "+file);
-  assert.ok(html.indexOf('crew-learning-plan-entry')<html.indexOf('crew-learn-teacher-card'));
-  assert.ok(html.indexOf('crew-learn-teacher-card')<html.indexOf('crew-learn-native-help'));
+  assert.ok(html.indexOf('crew-learn-teacher-card')<html.indexOf('crew-learning-plan-entry'));
+  assert.ok(html.indexOf('crew-learning-plan-entry')<html.indexOf('crew-learn-native-help'));
   assert.ok(html.indexOf('crew-learn-native-help')<materialsStart);
  }
 });
