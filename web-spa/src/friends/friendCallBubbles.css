@@ -6,6 +6,7 @@
 .friend-chat-bubbles .friend-bubble-user{align-self:flex-end;background:#c9ddff18;border:1px solid #bed4f038;color:#fff;border-bottom-right-radius:5px}
 .friend-chat-bubbles .friend-bubble p{font-size:12px;line-height:1.5;margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .friend-chat-bubbles .friend-bubble-ai p{font-weight:650}
+.friend-phone-stage .friend-chat-bubbles .friend-bubble:not(.has-visual-reply)>p{font-size:15px;line-height:1.55;font-weight:450;margin:0}
 .friend-chat-bubbles .friend-bubble small{display:block;font-size:12px;font-weight:700}
 .friend-chat-bubbles .friend-bubble-ai small{color:#4a6184}
 .friend-chat-bubbles .friend-bubble-user small{color:#c5d7f3}

@@ -4,6 +4,7 @@ import {useTranslation} from "react-i18next";
 import type {ReturnTypeOfLive} from "../live/types";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import "../live/guestTrialExperience.css";
+import "../live/callDock.css";
 export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterrupt=false,showVoiceBalance=false,manualSpeaking=false,speechMode,interruptLabel}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;disableInterrupt?:boolean;showVoiceBalance?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;interruptLabel?:string}){
  const {t,i18n}=useTranslation(["voice","common"]);const ready=live.state==="listening"||live.state==="speaking";
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);

@@ -1,0 +1,41 @@
+/* Shared call chrome, independent of the speech-mode capability.
+   Keep compact game/board layouts and role-specific controls intact. */
+:is(.friend-phone-controls,.crew-voice-dock,.crew-game-voice-controls,.story-player-live-tools){
+ --call-dock:#181a21;--call-line:#343843;--call-primary:#5546c8;--call-end:#792b38;--call-muted:#465568;--call-text:#f5f5f5;
+}
+.friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider)){
+ box-sizing:border-box;background:var(--call-dock);border:1px solid var(--call-line);border-radius:999px;
+ padding:4px 6px;gap:4px;align-items:center;justify-content:space-evenly;
+}
+.friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button{
+ flex:1 1 0;min-width:0;min-height:76px;justify-content:flex-start;gap:4px;padding:4px 0;color:var(--call-text);
+}
+.friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button svg{
+ width:48px;height:48px;padding:12px;box-sizing:border-box;flex:none;
+}
+.friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button[data-primary-action="true"] svg{
+ width:58px;height:58px;padding:15px;background:var(--call-primary);color:#fff;
+}
+.friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button.is-end svg{background:var(--call-end);color:#fff}
+.friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button[data-primary-action="true"].is-muted svg{background:var(--call-muted)}
+.friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button:disabled svg{background:#2b3039;color:#dce2e9}
+.friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button small{font-size:12px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+:is(.crew-voice-dock .crew-voice-dock-main,.crew-game-voice-controls .crew-game-voice-actions,.story-player-live-tools){
+ box-sizing:border-box;background:var(--call-dock);border:1px solid var(--call-line);border-radius:24px;padding:6px;max-width:100%;
+}
+.crew-voice-dock .crew-voice-dock-main .live-callbar{background:transparent;border:0;box-shadow:none;color:var(--call-text)}
+.crew-voice-dock .live-timer{color:var(--call-text);font-variant-numeric:tabular-nums}
+:is(.crew-voice-dock .live-tool-btn,.crew-voice-dock .live-manual-interrupt,.crew-voice-dock .crew-voice-end,.crew-game-voice-controls .crew-game-voice-btn,.story-player-live-tools .live-tool-btn){
+ box-sizing:border-box;border-radius:999px;min-height:44px;background:#292d38;border:1px solid #454955;color:var(--call-text);white-space:normal;overflow-wrap:anywhere;
+}
+:is(.crew-voice-dock,.crew-game-voice-controls,.story-player-live-tools) [data-primary-action="true"]{background:var(--call-primary);color:#fff;border-color:transparent}
+:is(.crew-voice-dock,.crew-game-voice-controls,.story-player-live-tools) [data-primary-action="true"]:is(.active,.is-muted){background:var(--call-muted)}
+:is(.crew-voice-dock .crew-voice-end,.crew-game-voice-controls .crew-game-voice-btn.is-end,.story-player-live-tools .live-tool-btn.is-end){background:var(--call-end);color:#fff;border-color:transparent}
+.story-player-live-tools .live-volume{min-width:0;color:var(--call-text)}
+:is(.crew-voice-dock,.crew-game-voice-controls,.story-player-live-tools,.friend-phone-controls) button:focus-visible{outline:2px solid #b8adff;outline-offset:2px}
+@media(max-width:430px){
+ .crew-game-voice-controls .crew-game-voice-actions{padding:3px;gap:4px;border-radius:24px}
+ .friend-phone-controls>.friend-phone-buttons:not(:has(>.teacher-speech-slider))>.friend-phone-button{min-height:66px}
+}
+
+:is(.crew-voice-dock,.crew-game-voice-controls,.story-player-live-tools) button:disabled{opacity:.5;cursor:default}
