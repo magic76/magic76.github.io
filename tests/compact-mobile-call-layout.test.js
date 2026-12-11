@@ -23,18 +23,36 @@ test("mobile voice layout keeps the same shared composer and excludes pre-call, 
 });
 test("compact identity preserves keyboard hiding and places a complete avatar beside settings",()=>{
  const identity=rule(":not(:has(>.friend-unified-composer textarea:focus))>.live-identity");
- assert.match(identity,/display:grid;grid-template-columns:56px minmax\(0,1fr\)/);
+ assert.match(identity,/display:grid;grid-template-columns:44px minmax\(0,1fr\)/);
  assert.match(identity,/overflow:visible/);
  assert.match(rule(">.live-identity>.crew-conversation-summary"),/min-height:44px/);
- assert.match(rule(">.live-identity :is(.teacher-presence-shell,.teacher-live-avatar,.friend-live-avatar)"),/width:56px;height:56px/);
+ assert.match(rule(">.live-identity :is(.teacher-presence-shell,.teacher-live-avatar,.friend-live-avatar)"),/width:44px;height:44px/);
  assert.match(rule(">.live-identity:has(.friend-voice-volume)"),/padding-inline-end:56px/);
  assert.match(rule(">.live-identity .friend-voice-avatar-anchor>.friend-voice-volume"),/inset-inline-end:0/);
 });
 test("captions retain their scroll pane; dock controls and composer remain touch-sized",()=>{
  assert.match(rule(">.friend-phone-captions"),/flex:1 1 0;min-height:0;overflow-y:auto/);
- assert.match(rule(" .friend-phone-button svg"),/width:48px;height:48px/);
+ assert.match(rule(" .friend-phone-button svg"),/width:44px;height:44px/);
+ assert.match(rule(" .friend-phone-button[data-primary-action=\"true\"] svg"),/width:58px;height:58px/);
+ assert.match(rule(" .friend-phone-button"),/min-width:44px;min-height:60px/);
+ assert.match(rule(" .friend-phone-button.is-end svg"),/background:#792b38;color:#fff/);
  assert.match(rule(" .friend-unified-input-row textarea"),/min-height:44px/);
  assert.match(rule(" .friend-unified-input-row button"),/min-height:44px;min-width:44px/);
  assert.match(rule(""),/safe-area-inset-bottom/);
  assert.match(rule(">.friend-unified-composer"),/padding:0/);
+});
+
+test("ordinary mobile dialogue is distinct and larger without changing visual lessons or assist content",()=>{
+ assert.match(rule(" .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply)"),/background:#303967;color:#fff/);
+ assert.match(rule(" .friend-chat-bubbles .friend-bubble-user"),/background:#25272f;color:#fff/);
+ assert.match(rule(" .friend-chat-bubbles .friend-bubble:not(.has-visual-reply)>p"),/font-size:15px;line-height:1.55/);
+ assert.match(rule(" .friend-chat-bubbles .friend-bubble-ai:not(.has-visual-reply)>small"),/display:none/);
+ const controls=read("web-spa/src/friends/FriendCallControls.tsx");
+ assert.equal((controls.match(/data-primary-action="true"/g)||[]).length,2);
+ assert.match(controls,/if\(recording\)live\.finishReading\(\);else if\(interruptible\)\{if\(live\.interrupt\(\)\)window\.dispatchEvent\(new Event\("crew-friend-call-interrupt"\)\)\}else live\.beginReading\(\)/);
+ assert.match(controls,/disabled=\{!ready\|\|!live\.micEnabled\|\|\(!recording&&\(live\.muted\|\|\(interruptible&&disableInterrupt\)\)\)\}/);
+ assert.match(controls,/onClick=\{live.toggleMute\}/);
+ assert.match(controls,/live.interrupt\(\)/);
+ assert.match(controls,/void onEnd\(\)/);
+ assert.match(controls,/friend-phone-balance/);
 });
