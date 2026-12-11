@@ -56,3 +56,23 @@ test("ordinary mobile dialogue is distinct and larger without changing visual le
  assert.match(controls,/void onEnd\(\)/);
  assert.match(controls,/friend-phone-balance/);
 });
+
+test("shared voice dock is available without a mode slider and preserves each role's actions",()=>{
+ const style=read("web-spa/src/live/callDock.css");
+ const friend=read("web-spa/src/friends/FriendCallControls.tsx");
+ const live=read("web-spa/src/live/LiveControls.tsx");
+ const story=read("web-spa/src/story/player/StoryPlayerView.tsx");
+ assert.match(friend,/import "\.\.\/live\/callDock\.css"/);
+ assert.match(live,/import "\.\/callDock\.css"/);
+ assert.match(story,/import "\.\.\/\.\.\/live\/callDock\.css"/);
+ assert.match(style,/\.friend-phone-controls>\.friend-phone-buttons:not\(:has\(>\.teacher-speech-slider\)\)\{[^}]*border-radius:999px/);
+ assert.match(style,/--call-primary:#5546c8;--call-end:#792b38/);
+ assert.match(style,/\.crew-voice-dock \.crew-voice-dock-main/);
+ assert.match(style,/\.crew-game-voice-controls \.crew-game-voice-actions/);
+ assert.match(style,/\.story-player-live-tools/);
+ assert.equal((live.match(/data-primary-action="true"/g)||[]).length,2);
+ assert.match(live,/onClick=\{live.toggleMute\}/);
+ assert.match(live,/onEnd\?onEnd\(\):live.stop\(\)/);
+ assert.match(story,/type="range" min="0" max="300"/);
+ assert.match(story,/onClick=\{\(\)=>void live.stop\(\)\}/);
+});

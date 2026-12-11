@@ -48,3 +48,5 @@ OAuth、Session、會員識別與共用 D1 使用 [server/crew-auth.mjs](../serv
 路由與對應語系 namespace 由 App.tsx 懶載入，[routePrefetch.ts](../web-spa/src/runtime/routePrefetch.ts) 管理預載；預載不得掛載隱藏 UI。保留正式網址、語系前綴、SSG/hydration、PWA 及既有 TV/legacy 相容性。
 
 PR 的 Crew SPA build 與 master 的 Cloudflare Pages Git deployment 分離；Worker 獨立發布。以 [quality-gates.md](quality-gates.md) 為準，不推 generated SPA，不因文件描述觸發額外部署。Secret 與 Binding 見 [CLOUDFLARE_KEYS.md](CLOUDFLARE_KEYS.md)。跨 Repo Android 契約變更須走 canonical-first 流程：[APP_PARITY.md](APP_PARITY.md)。
+
+共用語音控制外觀：`web-spa/src/live/callDock.css` 讓 `FriendCallControls`（朋友、老師、朗讀、教材與使用該元件的遊戲）、`LiveControls`（一般與嵌入式通話、翻譯、命理等）及 Story 播放控制共用圓角、主操作／掛斷／靜音配色。無雙模式滑塊仍使用相同視覺，緊湊版保留原有布局及特殊功能。這是視覺共用，不改語音傳輸政策。
