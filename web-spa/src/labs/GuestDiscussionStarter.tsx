@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {GuestVoiceLimitNotice} from "../live/GuestVoiceLimitNotice";
-import {formatVoiceTime,resolveGuestVoiceAccess,fetchGuestTrialConfig,invalidateGuestTrialConfig,GUEST_DISCUSSION_ENDPOINT,type GuestDiscussionGrant} from "../lib/guestTrial";
+import {formatVoiceTime,resolveGuestVoiceAccess,requiresGuestVoiceVerification,fetchGuestTrialConfig,invalidateGuestTrialConfig,GUEST_DISCUSSION_ENDPOINT,type GuestDiscussionGrant} from "../lib/guestTrial";
 import {useGuestTextChallenge} from "../live/guestTextChallenge";
 import {guestStartDeadline} from "../live/guestMicRetry";
 import {fetchPaidVoiceStatus,requestPaidVoiceGrant} from "../lib/paidVoice";
@@ -24,7 +24,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,scene
  const [refresh,setRefresh]=useState(0);
  const alive=useRef(false);
  const pending=useRef<AbortController|null>(null);
- const {host,requested,waitForChallenge}=useGuestTextChallenge(true,phase,siteKey);
+ const {host,requested,waitForChallenge}=useGuestTextChallenge(Boolean(siteKey),phase,siteKey);
  useEffect(()=>{
   alive.current=true;
   const controller=new AbortController();
@@ -45,7 +45,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,scene
    const paid=sceneRoles&&access.member&&access.phase==="exhausted"?await fetchPaidVoiceStatus():null;
    if(controller.signal.aborted)return;
    setPaidStart(paid?.canStart===true);
-   setSiteKey(config.siteKey);setPhase(paid?.canStart===true?"ready":access.phase);
+   setSiteKey(requiresGuestVoiceVerification(config,access.member)?config.siteKey:"");setPhase(paid?.canStart===true?"ready":access.phase);
   })().catch(()=>{if(!controller.signal.aborted)setPhase("unavailable")});
   const visibility=()=>{if(document.hidden)pending.current?.abort()};
   const hide=()=>pending.current?.abort();
@@ -69,7 +69,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,scene
     if(!grant||grant.seconds>180||grant.partnerToken!==grant.token.slice(0,-1)+"1"||sceneRoles===3&&grant.thirdToken!==grant.token.slice(0,-1)+"2")throw Error("Invalid scene grant");
     handedOff=true;await onGrant(grant as GuestDiscussionGrant,ctx);return;
    }
-   const challengeToken=await waitForChallenge();
+   const challengeToken=siteKey?await waitForChallenge():undefined;
    if(controller.signal.aborted||document.hidden)return;
    let authTicket="";
    if(member){
@@ -82,7 +82,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,scene
    }
    if(controller.signal.aborted||document.hidden)return;
    const result=await guestStartDeadline((async()=>{
-    const response=await fetch(GUEST_DISCUSSION_ENDPOINT,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:JSON.stringify({challengeToken,...(sceneRoles?{sceneRoles}:{}),...(meteredVoice?{meteredVoice:true,...(!sceneRoles?{discussionAuxiliary:true}:{}),...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(authTicket?{authTicket}:{})})});
+    const response=await fetch(GUEST_DISCUSSION_ENDPOINT,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"content-type":"application/json"},body:JSON.stringify({...(challengeToken?{challengeToken}:{}),...(sceneRoles?{sceneRoles}:{}),...(meteredVoice?{meteredVoice:true,...(!sceneRoles?{discussionAuxiliary:true}:{}),...(meteredAdmin?{meteredAdmin:true}:{})}:{}),...(authTicket?{authTicket}:{})})});
     const data=await response.json();return {response,data};
    })(),20000,"discussion",undefined,()=>controller.abort());
    if(controller.signal.aborted||!alive.current||document.hidden)return;
@@ -91,6 +91,7 @@ export function GuestDiscussionStarter({disabled,onBusy,onGrant,sceneRoles,scene
     if(data.code==="ALREADY_USED"){setPhase("exhausted");setRemaining(0)}
     else if(data.code==="DAILY_LIMIT")setPhase("full");
     else if(data.code==="SIGNIN_REQUIRED")setPhase("login");
+    else if(!siteKey&&(data.error==="Verification required"||data.code==="VERIFY_REQUIRED")){invalidateGuestTrialConfig();setPhase("checking");setRefresh(count=>count+1)}
     else setNotice(t("lesson:aiTalk.guestStartFail"));
     return;
    }
