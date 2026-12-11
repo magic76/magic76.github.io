@@ -75,7 +75,9 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
  assert.doesNotMatch(hub,/crew-learn-progress-details/);
  assert.match(picker,/<button[^>]+className="crew-learn-teacher-pick"[^>]+onClick=\{\(\)=>setPicker\(true\)\}/);
  assert.match(picker,/<TeacherProfilePicker onClose=\{closePicker\}/);
- assert.ok(picker.includes('className="crew-learn-teacher-start" to={next?.href??startPath}'));
+ assert.ok(picker.includes('className="crew-learn-teacher-start" to={selected.href}'));
+ assert.match(picker,/teacherHomeChoices\(next,startPath,resume\)/);
+ assert.equal((picker.match(/className="crew-learn-teacher-start"/g)||[]).length,1);
  assert.match(picker,/const startPath="\/teacher\/live"/);
  assert.ok(picker.includes('t("tutor.start",{name:teacher.name})'));
  assert.match(picker,/<div className="crew-learn-teacher-identity">[\s\S]*?teacher\.name[\s\S]*?crew-learn-teacher-pick[\s\S]*?<\/div>[\s\S]*?<Link className="crew-learn-teacher-start"/);
@@ -186,7 +188,7 @@ test("first speaking entry and core tools do not wait for optional picker, lesso
  const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  assert.match(card,/const TeacherProfilePicker=lazy\(\(\)=>import\("\.\/TeacherProfilePicker"\)/);
  assert.match(card,/\{picker&&<Suspense[^>]*[\s\S]*?<TeacherProfilePicker onClose=\{closePicker\}\/>/);
- assert.match(card,/<Link className="crew-learn-teacher-start" to=\{next\?\.href\?\?startPath\}>\s*<Icon name="mic"\/>/);
+ assert.match(card,/<Link className="crew-learn-teacher-start" to=\{selected.href\}>\s*<Icon name="mic"\/>/);
  assert.match(card,/try\{setScene\(localStorage\.getItem/);
  assert.doesNotMatch(extras,/useRouteNamespace\("lesson"\)|if\(!ready\)return null|from "\.\.\/teacher\/courseLocale"/);
  assert.doesNotMatch(extras,/courseProgress|courseLocale|recommendedLesson/);
@@ -217,4 +219,30 @@ test("shared quick dialog opens and closes with bounded motion, native modal sem
  assert.match(css,/\.crew-quick-dialog\[data-closing\]\{[^}]*crew-quick-dialog-out 140ms/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*animation:none/);
  assert.match(css,/\.crew-quick-dialog-body\{[^}]*overflow:auto/);
+});
+
+test("teacher home recommends one action, with deliberate alternatives and safe resume scope",async()=>{
+ const {teacherHomeChoices,selectTeacherHomeChoice}=await import("../web-spa/src/teacher/teacherHomeChoice.mjs");
+ const course={href:"/teacher/live?lesson=grammar-1&mode=guided-course&plan=1",title:"Grammar",review:false};
+ const ordinary="/teacher/live",scenario="/teacher/live?mission=hotel_checkin";
+ for(const startPath of [ordinary,scenario])for(const next of [null,course])for(const resume of [false,true]){
+  const choices=teacherHomeChoices(next,startPath,resume);
+  const selected=selectTeacherHomeChoice(choices,null);
+  assert.equal(selected.id,resume?"resume":next?"course":"conversation");
+  if(!resume||startPath===scenario)assert.equal(selectTeacherHomeChoice(choices,"conversation").href,startPath);
+  assert.equal(new Set(choices.map(c=>c.href)).size,choices.length,"no duplicate destinations");
+  assert.equal(selectTeacherHomeChoice(choices,"missing"),selected);
+  assert.equal(choices.some(c=>c.href===course.href),Boolean(next));
+  assert.equal(choices.some(c=>c.id==="resume"),resume);
+  if(startPath===scenario&&!resume)assert.equal(selectTeacherHomeChoice(choices,"free").href,"/teacher/live?intent=continue");
+ }
+ const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),live=read("web-spa/src/teacher/LivePage.tsx");
+ assert.match(card,/ready&&!loading&&!failed&&account\?\.enabled/);
+ assert.match(card,/saved&&saved.owner===\(account.user\?\.id\?\?null\)/);
+ assert.match(card,/personalMemoryEnabled\(\)\?String\(getPersonalMemoryEpoch\(\)\):null/);
+ assert.match(card,/JSON.stringify\(\[teacher.id,targetLanguage,"",null,null,"",undefined\]\)/);
+ assert.match(live,/recoveryCaptionScope:JSON.stringify\(\[profile.id,s.targetLanguage,scene,p.get\("lesson"\),fortuneKind,grammarId,news\?\.returnHref\]\)/);
+ assert.match(card,/selection\?\.key===choiceKey\?selection.id:null/);
+ assert.match(card,/choicesOpen&&<QuickDialog/);
+ assert.doesNotMatch(card,/crew-learn-teacher-free|saved\.turns|writeCheckpoint/);
 });

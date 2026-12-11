@@ -7,6 +7,12 @@ import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
 import {getTeacherProfile} from "./teacherProfiles";
 import {TeacherAvatar} from "./TeacherAvatar";
+import {QuickDialog} from "../components/QuickDialog";
+import {useAssessmentAccount} from "./useAssessmentAccount";
+import {getAssessmentMemberId} from "../lib/accountSession";
+import {personalMemoryEnabled,getPersonalMemoryEpoch} from "./studentMemory";
+import {checkpointScope,readCheckpoint} from "../live/callCheckpoint.mjs";
+import {teacherHomeChoices,selectTeacherHomeChoice} from "./teacherHomeChoice.mjs";
 
 const TeacherProfilePicker=lazy(()=>import("./TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 
@@ -26,6 +32,25 @@ export function CurrentTeacherCard({next=null}:{next?:TeacherHomeLesson|null}={}
  const startPath="/teacher/live"+(ready&&conversationMode==="scenario"?"?mission="+encodeURIComponent(scene):"");
  const selectedProfile=useTeacherStore(s=>s.teacherProfile);
  const teacher=getTeacherProfile(ready?selectedProfile:"emma");
+ const targetLanguage=useTeacherStore(s=>s.targetLanguage),nativeLanguage=useTeacherStore(s=>s.nativeLanguage),teachingMode=useTeacherStore(s=>s.teachingMode);
+ const {account,loading,failed}=useAssessmentAccount();
+ const [choicesOpen,setChoicesOpen]=useState(false);
+ const [selection,setSelection]=useState<{key:string;id:string}|null>(null);
+ // No transcript is displayed here. Only a current, server-confirmed owner
+ // with the matching ordinary-call scope may see the resume recommendation.
+ let resume=false;
+ if(ready&&!loading&&!failed&&account?.enabled&&(account.user?.id??null)===getAssessmentMemberId()){
+  try{
+   const scope=checkpointScope({pageKey:"teacher",manualSpeaking:true,recoveryCaptionScope:JSON.stringify([teacher.id,targetLanguage,"",null,null,"",undefined]),promptMode:teachingMode,nativeLanguage,checkpointEpoch:()=>personalMemoryEnabled()?String(getPersonalMemoryEpoch()):null});
+   const saved=readCheckpoint(sessionStorage,scope);
+   resume=Boolean(saved&&saved.owner===(account.user?.id??null));
+  }catch{/* Optional tab storage must not block practice. */}
+ }
+ const choices=teacherHomeChoices(next,startPath,resume);
+ const choiceKey=JSON.stringify([teacher.id,targetLanguage,nativeLanguage,teachingMode,account?.user?.id??null,choices.map(choice=>[choice.id,choice.href])]);
+ const selected=selectTeacherHomeChoice(choices,selection?.key===choiceKey?selection.id:null);
+ const label=(choice:typeof selected)=>choice.id==="resume"?t("practiceEntry.continueTitle"):choice.id==="course"?t(next?.review?"course.liveReview":"course.liveContinue"):choice.id==="free"?t("tutor.modes.natural"):t("tutor.start",{name:teacher.name});
+
  return <section className="crew-learn-teacher-card" aria-label={t("tutor.current")}>
   <div className="crew-learn-teacher-identity">
    <span className="crew-learn-teacher-portrait" aria-hidden="true">
@@ -39,11 +64,14 @@ export function CurrentTeacherCard({next=null}:{next?:TeacherHomeLesson|null}={}
     {t("tutor.change")}
    </button>
   </div>
-  {next&&<p className="crew-learn-teacher-lesson"><strong>{t(next.review?"course.review":"course.nextLesson")}</strong> · {next.title}</p>}
-  <Link className="crew-learn-teacher-start" to={next?.href??startPath}>
-   <Icon name="mic"/> {next?t(next.review?"course.liveReview":"course.liveContinue"):t("tutor.start",{name:teacher.name})} <Arrow/>
+  {selected.id==="course"&&next&&<p className="crew-learn-teacher-lesson"><strong>{t(next.review?"course.review":"course.nextLesson")}</strong> · {next.title}</p>}
+  <Link className="crew-learn-teacher-start" to={selected.href}>
+   <Icon name="mic"/> {label(selected)} <Arrow/>
   </Link>
-  {next&&<Link className="crew-learn-teacher-free" to={startPath}>{t("tutor.start",{name:teacher.name})}</Link>}
+  {choices.length>1&&<button type="button" className="crew-learn-teacher-mode" aria-haspopup="dialog" aria-expanded={choicesOpen} onClick={()=>setChoicesOpen(true)}>{t("practice.choose")}</button>}
+  {choicesOpen&&<QuickDialog title={t("practice.choose")} onClose={()=>setChoicesOpen(false)}>
+   <div className="crew-learn-teacher-choices">{choices.map(choice=><button type="button" className="btn secondary" key={choice.id} aria-pressed={selected.id===choice.id} onClick={()=>{setSelection({key:choiceKey,id:choice.id});setChoicesOpen(false)}}>{label(choice)}{choice.id==="course"&&next&&<small>{next.title}</small>}</button>)}</div>
+  </QuickDialog>}
   {picker&&<Suspense fallback={<p role="status" className="meta">{t("common:loading")}</p>}><TeacherProfilePicker onClose={closePicker}/></Suspense>}
  </section>;
 }

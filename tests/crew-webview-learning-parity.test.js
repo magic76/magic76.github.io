@@ -30,7 +30,8 @@ test("main Learn tab prioritizes teacher speaking and retains native-equivalent 
  assert.match(hub,/<LearningPlanEntry withTeacher\/>/);assert.match(read("web-spa/src/teacher/LearningPlanEntry.tsx"),/<CurrentTeacherCard next=\{next\}\/>/);
  assert.match(hub,/\{progressOpen&&<div className="crew-learn-progress-content">/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
- assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{next\?\.href\?\?startPath\}>/);
+ assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\}>/);
+ assert.match(teacher,/teacherHomeChoices\(next,startPath,resume\)/);
  assert.match(hub,/crew-learn-tool-grid/);
  assert.match(hub,/<RolePreferenceSummary/);
  assert.match(read("web-spa/src/components/RolePreferencesDialog.tsx"),/onChange=\{event=>s\.setTargetLanguage\(event\.target\.value\)\}/);
