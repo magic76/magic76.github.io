@@ -111,6 +111,23 @@
     return base+(needsSpace?" ":"")+tail;
   }
 
+  function trimRepetitionLoop(text){
+    var s=String(text||"");
+    if(s.length<18)return null;
+    // Detect a substantial phrase repeated 3+ times consecutively at the tail.
+    var match=s.match(/(.{6,140}?)(?:\s*\1){2,}\s*$/);
+    if(!match)return null;
+    var unit=match[1].trim();
+    var hasCjk=/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(unit);
+    if(hasCjk){
+      if(unit.length<6)return null;
+    }else{
+      var words=unit.split(/\s+/).filter(Boolean);
+      if(unit.length<12||words.length<3)return null;
+    }
+    return (s.slice(0,match.index)+match[1]).trim();
+  }
+
   function LiveSession(options){
     // Reuse the explicit audio-activity lifecycle for manual teacher turns.
     this.options=options&&options.manualSpeaking?Object.assign({},options,{manualReading:true}):options||{};
@@ -435,7 +452,7 @@
       this._clearTurnWatchdog(attempt);
       this.interruptPending=true;this.interruptStopSeen=serverTurnEnded;this.interruptInputSeen=false;
       attempt.manualReplyOpen=false;attempt.readingPending=false;attempt.readingOpen=true;
-      attempt.readingToolPending=false;attempt.openingToolPending=false;
+      attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
       this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
       this.currentTurnHadAudio=false;this.currentTurnHadValidOutput=false;
       this._clearPlayback();
@@ -1710,18 +1727,26 @@
     }
 
     var output=server.outputTranscription||server.output_transcription;
-    if(!suppressOutput&&output&&output.text){
+    if(!suppressOutput&&!attempt.loopSuppressed&&output&&output.text){
       // The explicit audio transcript supersedes any inline text fragments.
       if(this.textOnly&&this.textOutputSource==="text")this.outputTurn="";
       if(this.textOnly)this.textOutputSource="transcript";
       this.outputTurn=mergeTranscript(this.outputTurn,output.text);
+      if(!this.textOnly&&!this.options.translationTargetLanguage){
+        var trimmedLoop=trimRepetitionLoop(this.outputTurn);
+        if(trimmedLoop){
+          attempt.loopSuppressed=true;
+          this.outputTurn=trimmedLoop;
+          this._clearPlayback();
+        }
+      }
       this._markValidOutput(attempt,false);
       if(this.options.onOutputTranscript)this.options.onOutputTranscript(this.outputTurn);
     }
 
     var turn=server.modelTurn||server.model_turn;
     var parts=turn&&turn.parts;
-    if(!suppressOutput&&Array.isArray(parts)){
+    if(!suppressOutput&&!attempt.loopSuppressed&&Array.isArray(parts)){
       parts.forEach(function(part){
         if(self.textOnly&&part&&typeof part.text==="string"&&self.textOutputSource!=="transcript"){
           self.textOutputSource="text";
@@ -1753,11 +1778,11 @@
       if((this.options.manualReading&&attempt.readingToolPending||attempt.openingProtected&&this._expectsOpeningQuote(attempt)&&attempt.openingToolPending)&&!this.currentTurnHadAudio&&!this.outputTurn.trim()&&!suppressOutput){
         // Tool acknowledgment is not the end of a reading or opening response.
         // Retain input and wait for the audio that follows the board update.
-        attempt.readingToolPending=false;attempt.openingToolPending=false;
+        attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
         if(attempt.readingPending)this._armTurnWatchdog(attempt);
         return;
       }
-      attempt.readingToolPending=false;attempt.openingToolPending=false;
+      attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
       // Reading fast openings use stage timers, never the old 30s re-arm loops.
       if(this.options.fastReadingOpening&&attempt.openingProtected&&!this.currentTurnHadAudio){
         this.modelSpeaking=false;
@@ -1787,6 +1812,7 @@
         return;
       }
       if(suppressOutput){
+        attempt.loopSuppressed=false;
         this.outputTurn="";
         this.currentTurnHadAudio=false;
         this.currentTurnHadValidOutput=false;

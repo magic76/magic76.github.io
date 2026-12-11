@@ -2413,6 +2413,28 @@ test("rejected render_reply never sends SILENT scheduling on gemini-4-live",asyn
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
 
+test("3x consecutive phrase loop trims transcript and cuts off looped audio without affecting short drills",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),turns=[],outputs=[];
+ const session=new CrewLive.Session({models:["gemini-4-live"],maxLiveAttempts:1,deps,
+  onTranscriptTurn:t=>turns.push(t),onOutputTranscript:t=>outputs.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ const pcm=Buffer.alloc(2400).toString("base64");
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:pcm}}]},outputTranscription:{text:"Socks are definitely important for keeping your feet cozy!"}}});
+  socket.message({serverContent:{outputTranscription:{text:" important for keeping your feet cozy!"}}});
+  socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:pcm}}]},outputTranscription:{text:" important for keeping your feet cozy!"}}});
+  socket.message({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:"audio/pcm;rate=24000",data:pcm}}]},outputTranscription:{text:" important for keeping your feet cozy!"},turnComplete:true}});
+  assert.equal(turns.length,1);
+  assert.equal(turns[0].output,"Socks are definitely important for keeping your feet cozy!");
+  assert.equal(session.hasPendingPlayback(),false);
+  socket.message({serverContent:{outputTranscription:{text:"Repeat after me: apple, apple, apple."},turnComplete:true}});
+  assert.equal(turns.length,2);
+  assert.equal(turns[1].output,"Repeat after me: apple, apple, apple.");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
 test("teacher refresh cannot reuse a metered credential",async()=>{
  resetSockets();const {deps}=makeDeps([]);
  const session=new CrewLive.Session({models:["m1"],guestAccessToken:"test-grant",manualSpeaking:true,teacherReconnectDirective:()=>"English",deps});

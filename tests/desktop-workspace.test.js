@@ -64,7 +64,7 @@ test("desktop and call headers use Koolo branding",()=>{
 
 test("teacher desktop uses independent bounded scroll areas and readable dark call surfaces",()=>{
  const css=read("web-spa/src/teacher/teacherCall.css");
- assert.match(css,/\.friend-bubble-ai\{background:#202126;color:#f5f5f5/);
+ assert.match(css,/\.friend-bubble-ai\{background:#303967;color:#f5f5f5/);
  assert.match(css,/\.friend-bubble-translation\{color:#cbd5e1;border-color:#50535d/);
  assert.match(css,/\.guest-trial-finish h2\{color:#f5f5f5/);
  assert.match(css,/\.live-recovery \.live-btn\{background:#5045bd;color:#fff/);

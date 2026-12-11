@@ -1,4 +1,4 @@
-import type {ReactNode} from "react";
+import {useEffect,useState,type ReactNode} from "react";
 import {useTranslation} from "react-i18next";
 import type {ReturnTypeOfLive} from "../live/types";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
@@ -30,6 +30,14 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterru
  const speechLabel=interruptible&&!live.muted&&interruptLabel?interruptLabel:t(live.muted?"controls.unmute":recording?"controls.manualFinish":interruptible?"controls.interruptTeacher":"controls.manualStart");
  const autoLabel=t(live.muted?"controls.unmute":"controls.mute");
  const phase=!ready?"inactive":live.muted?"muted":recording?"recording":live.state==="speaking"?"replying":interruptible?"waiting":!manualSpeaking?"listening":"ready";
+ const manualIdle=manualSpeaking&&phase==="ready"&&live.micEnabled&&!["recovering","no-transcript","no-reply"].includes(live.voicePhase);
+ const hideDockStatus=manualIdle||(manualSpeaking&&recording);
+ const [showIdleTip,setShowIdleTip]=useState(false);
+ useEffect(()=>{
+  if(!manualIdle){setShowIdleTip(false);return}
+  const timer=window.setTimeout(()=>setShowIdleTip(true),10_000);
+  return()=>window.clearTimeout(timer);
+ },[manualIdle]);
  const primary=manualSpeaking?<button type="button" data-primary-action="true" className={"friend-phone-button"+(recording?" is-muted":"")} onClick={()=>{if(live.muted)live.toggleMute();else if(recording)live.finishReading();else if(interruptible){if(live.interrupt())window.dispatchEvent(new Event("crew-friend-call-interrupt"))}else live.beginReading()}} disabled={!ready||!live.micEnabled||(!recording&&!live.muted&&interruptible&&disableInterrupt)} aria-pressed={recording} aria-label={speechLabel} title={speechLabel}>
     {live.muted?<MicIcon muted/>:recording?<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>:interruptible?<TurnIcon/>:<MicIcon/>}
    </button>:<button type="button" data-primary-action="true" className={"friend-phone-button"+(live.muted?" is-muted":"")} onClick={live.toggleMute} disabled={!ready} aria-pressed={live.muted} aria-label={autoLabel} title={autoLabel}>
@@ -41,10 +49,11 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterru
  const choose=(next:boolean)=>{if(next!==manualSpeaking&&speechMode?.(next)){try{navigator.vibrate?.(12)}catch{/* optional device feedback */}}};
  return <div className="friend-phone-controls" aria-label={t("callCaptions.callControls")}>
   <span className="friend-phone-duration">{formatCallClock(Math.floor(live.durationMs/1000))}{showBalance&&<span className={"friend-phone-balance"+(soon?" is-soon":"")} role="timer" aria-label={label}>{typeof remaining==="number"&&remaining>0?` · ${label} ${formatCallClock(remaining)}`:live.paidVoice?(zh?" · 付費通話":" · Paid call"):null}</span>}</span>
-  <span className="friend-call-dock-status" role="status" aria-live="polite">{statusLabel||t(!ready?live.state==="ending"||live.state==="reporting"?"compact.finishing":"compact.connecting":live.state==="speaking"?"compact.speaking":live.muted?"controls.unmute":"compact.listening")}</span>
+  <span className="friend-call-dock-status" data-idle={hideDockStatus||undefined} role="status" aria-live="polite">{statusLabel||t(!ready?live.state==="ending"||live.state==="reporting"?"compact.finishing":"compact.connecting":live.state==="speaking"?"compact.speaking":live.muted?"controls.unmute":"compact.listening")}</span>
   <div className="friend-phone-buttons is-modern" data-call-phase={phase}>
    <div className="friend-call-side">{keyboard||(header&&<button type="button" className="friend-phone-button friend-phone-keyboard" disabled aria-label={t("textChat.ui.message")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg></button>)}{speechMode&&!manualSpeaking&&interrupt}{accessory}</div>
    <div className="friend-call-primary">{primary}</div>
+   {showIdleTip&&<span className="friend-call-idle-tip" role="status" aria-live="polite">{t("controls.manualStart")}</span>}
    {speechMode?<div className="friend-call-mode" role="group" aria-label={t("controls.speechMode")}>
     <button type="button" disabled={!ready||!live.micEnabled} aria-pressed={!manualSpeaking} aria-label={t("controls.speechAutomatic")} title={t("controls.speechAutomatic")} onClick={()=>choose(false)}><InputModeIcon manual={false}/></button>
     <button type="button" disabled={!ready||!live.micEnabled} aria-pressed={manualSpeaking} aria-label={t("controls.speechManual")} title={t("controls.speechManual")} onClick={()=>choose(true)}><InputModeIcon manual/></button>

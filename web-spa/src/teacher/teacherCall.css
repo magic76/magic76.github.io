@@ -154,7 +154,7 @@ body.teacher-theme.session-page main.teacher-call-page[data-course-ended="true"]
 body:has(.teacher-call-page[data-course-ended="true"]) .app-header .status .status-dot{background:#aaa}
 
 /* Teacher call surfaces must use explicit paired foreground/background colors. */
-.teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-ai{background:#202126;color:#f5f5f5;border:1px solid #383a42}
+.teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-ai{background:#303967;color:#f5f5f5;border:1px solid #455087}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-ai>small,.teacher-call-page .teacher-live-stage.friend-phone-stage .friend-caption-speaker small{color:#dce1eb}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-ai>p{color:#f5f5f5}
 .teacher-call-page .teacher-live-stage.friend-phone-stage .friend-bubble-translation{color:#cbd5e1;border-color:#50535d}
