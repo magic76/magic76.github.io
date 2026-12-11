@@ -5,7 +5,7 @@ import type {ReturnTypeOfLive} from "../live/types";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import "../live/guestTrialExperience.css";
 import "../live/callDock.css";
-export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterrupt=false,showVoiceBalance=false,manualSpeaking=false,speechMode}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;disableInterrupt?:boolean;showVoiceBalance?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean}){
+export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterrupt=false,showVoiceBalance=false,manualSpeaking=false,speechMode,interruptLabel}:{live:ReturnTypeOfLive;onEnd:()=>void|Promise<unknown>;accessory?:ReactNode;keyboard?:ReactNode;disableInterrupt?:boolean;showVoiceBalance?:boolean;manualSpeaking?:boolean;speechMode?:(manual:boolean)=>boolean;interruptLabel?:string}){
  const {t,i18n}=useTranslation(["voice","common"]);const ready=live.state==="listening"||live.state==="speaking";
  const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const showBalance=showVoiceBalance&&live.guestMode;
@@ -14,7 +14,7 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterru
  const soon=typeof remaining==="number"&&remaining>0&&remaining<60;
  const recording=live.readingPhase==="reading",waiting=live.readingPhase==="reviewing"||live.state==="speaking";
  const interruptible=!recording&&(waiting||live.openingProtected);
- const speechLabel=t(live.muted?"controls.unmute":recording?"controls.manualFinish":interruptible?"controls.interruptTeacher":"controls.manualStart");
+ const speechLabel=interruptible&&!live.muted&&interruptLabel?interruptLabel:t(live.muted?"controls.unmute":recording?"controls.manualFinish":interruptible?"controls.interruptTeacher":"controls.manualStart");
  const autoLabel=t(live.muted?"controls.unmute":speechMode?"controls.speechAutomatic":"controls.mute");
  const primary=manualSpeaking?<button type="button" data-primary-action="true" className={"friend-phone-button"+(recording?" is-muted":"")} onClick={()=>{if(live.muted)live.toggleMute();else if(recording)live.finishReading();else if(interruptible){if(live.interrupt())window.dispatchEvent(new Event("crew-friend-call-interrupt"))}else live.beginReading()}} disabled={!ready||!live.micEnabled||(!recording&&!live.muted&&interruptible&&disableInterrupt)} aria-pressed={recording} aria-label={speechLabel}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{recording?<rect x="6" y="6" width="12" height="12" rx="2"/>:interruptible?<path d="M4 5v14M8 8v8M12 3v18M16 8v8M20 5v14"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>}</svg><small>{speechLabel}</small>

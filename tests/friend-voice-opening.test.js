@@ -50,7 +50,16 @@ test("unified friend page never mounts recap or delays start waiting for one",()
  assert.match(page,/<LiveComposer live=\{live\}/);
  assert.match(page,/<FriendChatHistory turns=\{live\.captionTurns\}/);
  assert.doesNotMatch(page,/VoiceTextRecap|useVoiceTextRecap|voiceTextContext|voiceRecapReady/);
- assert.match(page,/blocked=\{dailyLookupPending\}/);
+ // Composer gating protects an explicit learner turn; it is not a startup gate.
+ assert.match(page,/blocked=\{dailyLookupPending\|\|sp\.blocked\(live\)\}/);
+ const speech=read("web-spa/src/live/useCallSpeechMode.ts");
+ assert.match(speech,/const blocked=\(live:ReturnTypeOfLive\)=>available&&\(live\.openingProtected\|\|live\.readingPhase!=="ready"\|\|live\.state==="speaking"\)/);
+ // BYOK starts directly after the existing route-specific content checks.
+ assert.match(page,/useEffect\(\(\)=>\{if\(!geminiKey\(\)\|\|shortsPost\|\|dailyLookupPending\|\|quotePending\)return;const timer=window\.setTimeout\(\(\)=>\{void live\.start\(\)\},0\);return\(\)=>window\.clearTimeout\(timer\)\},\[live\.start,shortsPost,dailyLookupPending,quotePending\]\)/);
+ // Guest and paid sessions retain the exact granted credential and auxiliary token.
+ assert.match(page,/<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory=\{topicMemoryEnabled\} focusStartOnVerified=\{homeFirstAction\} onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}\/>/);
+ assert.equal((page.match(/sp\.blocked\(live\)/g)||[]).length,1,"turn guard belongs only to the composer");
+ assert.match(read("web-spa/src/live/LiveComposer.tsx"),/if\(blocked\)\{setNotice\([^}]+\);return\}/);
  assert.ok(Buffer.byteLength(page)<26000);
  assert.ok(Buffer.byteLength(opener)<26000);
 });

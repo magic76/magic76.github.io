@@ -15,3 +15,8 @@ export function friendVoiceStatusKey(state:string,voicePhase:string,needsKey:boo
  if(state==="error")return "liveStatus.error";
  return active?"liveStatus.preparing":"liveStatus.free";
 }
+
+export function isFriendCallActive(state:string){return ["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(state)}
+export function friendVisualStateKey(state:string,voicePhase:string,needsKey:boolean){
+ return state==="listening"&&["processing","recovering","no-transcript","no-reply"].includes(voicePhase)?"waiting":state==="requesting-mic"?"connecting":state==="reporting"?"waiting":needsKey?"idle":state;
+}
