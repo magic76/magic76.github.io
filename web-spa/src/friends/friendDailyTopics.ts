@@ -47,6 +47,5 @@ export function friendDailyScene(friendId:string,params:URLSearchParams,blocked:
   selectedScene,
   scenePrompt:selectedScene?friendDailyTopicPrompt(selectedScene):"",
   sceneLabel:selectedScene?(zh?selectedScene.zh:selectedScene.en):undefined,
-  sceneStarter:selectedScene?(zh?"跟我說說這件事吧。":"Tell me more about this."):undefined,
  };
 }

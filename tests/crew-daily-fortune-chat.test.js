@@ -42,7 +42,7 @@ test("daily default never persists; manual tab changes still use existing store 
 test("only the daily entry substitutes translated fortune starters",()=>{
  assert.match(friend,/starters=\{\[gameRoundStarter\(/);
  assert.match(friend,/dailyFortuneStarter=dailyFortune\?t\("dailyFortuneStarter"\):undefined/);
- assert.match(friend,/shortsStarter,sceneStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter/);
+ assert.match(friend,/shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter/);
  assert.match(friend,/<LiveComposer live=\{live\}/);
  assert.match(panel,/starters\?:string\[\]/);
  assert.match(panel,/firstStarter=\{firstStarter\} starters=\{starters\}\/\>/);

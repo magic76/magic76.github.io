@@ -115,7 +115,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const region=useTeacherStore(s=>s.friendLanguageStyle),accentStrength=useTeacherStore(s=>s.friendAccentStrength),customAccent=useTeacherStore(s=>s.friendCustomAccent);
  const sessionId=friend.id;
  const liveMemory=useMemo(()=>createFriendLiveMemory(sessionId,language),[sessionId,language]);
- const {selectedScene,scenePrompt,sceneLabel,sceneStarter}=friendDailyScene(friend.id,params,Boolean(shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||dailyEntry),lifeBookLocale(dailyLocale)==="zh-TW");
+ const {selectedScene,scenePrompt,sceneLabel}=friendDailyScene(friend.id,params,Boolean(shortsPost||postUnavailable||intent||dailyTopic||selectedQuote||dailyEntry),lifeBookLocale(dailyLocale)==="zh-TW");
  const topicMemoryEnabled=friendMemoryEnabled()&&!selectedScene&&!dailyEntry&&!shortsPost;
  const canvas=useFriendCanvas(canvasEnabled,friendLiveMemoryConfig(liveMemory,topicMemoryEnabled),english);
  const [defaultLifeOpening]=useState(()=>!shortsPost&&!intent&&!selectedScene?nextFriendLifeOpening(friend.id):"");
@@ -284,7 +284,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
     {/* Keyboard input belongs to the connected voice session only. */}
     {(active||interruptedCaptions)&&<LiveComposer live={live}
      {...composerDock.composerProps} blocked={dailyLookupPending||sp.blocked(live)}
-     starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,sceneStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
+     starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
     <p className="friend-live-footnote">{t("friendLive.footnote")}</p>
    </section>{active&&live.micEnabled&&<DesktopLivePanel kind="friend" label={friend.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>
   </main>

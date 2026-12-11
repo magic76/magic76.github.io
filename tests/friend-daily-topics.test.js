@@ -48,12 +48,10 @@ test("scene resolution respects identity, entry priority and UI locale",async()=
  const scene=m.friendDailyScene("zoe",params,false,true);
  assert.equal(scene.selectedScene.friendId,"zoe");
  assert.equal(scene.sceneLabel,scene.selectedScene.zh);
- assert.equal(scene.sceneStarter,"跟我說說這件事吧。");
  assert.ok(scene.scenePrompt.includes(scene.selectedScene.en));
  assert.equal(m.friendDailyScene("zoe",params,false,false).sceneLabel,scene.selectedScene.en);
  for(const invalid of [m.friendDailyScene("zoe",params,true,true),m.friendDailyScene("noah",params,false,true),m.friendDailyScene("zoe",new URLSearchParams("id=zoe&scene=bad"),false,true)]){
   assert.equal(invalid.selectedScene,undefined);
-  assert.equal(invalid.sceneStarter,undefined);
   assert.equal(invalid.scenePrompt,"");
  }
 });
