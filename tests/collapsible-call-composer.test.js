@@ -19,7 +19,7 @@ test("keyboard opens in the user gesture, hides without unmounting, and closes o
  assert.match(composer,/flushSync\(\(\)=>setExpanded\(true\)\)/);
  assert.match(composer,/querySelector\("textarea"\)\?\.focus/);
  assert.match(composer,/aria-expanded=\{expanded\} aria-controls=\{inputId\}/);
- assert.match(composer,/collapsed:enabled&&!expanded/);
+ assert.match(composer,/collapsed:!enabled\\|\\|!expanded/);
  assert.match(composer,/<form id=\{inputId\} className="friend-unified-input-row" hidden=\{collapsed\}/);
  assert.match(composer,/value=\{draft\}/);
  assert.match(composer,/throw Error\("Live unavailable"\);\s*setDraft\([\s\S]*?if\(onClose\)onClose\(\);/);
@@ -27,4 +27,16 @@ test("keyboard opens in the user gesture, hides without unmounting, and closes o
  const css=read("live/liveComposer.css");
  assert.match(css,/\.friend-unified-composer\[data-collapsed="true"\][\s\S]*?\[hidden\]\{display:none!important\}/);
  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+});
+
+
+test("voice keyboard stays collapsed before connection and during recovery",()=>{
+ const composer=read("live/LiveComposer.tsx");
+ const expression=composer.match(/composerProps:\{collapsed:([^,]+),inputId/)[1];
+ const collapsed=Function("enabled","expanded","return ("+expression+")");
+ assert.equal(collapsed(false,false),true,"initial mic request / connecting");
+ assert.equal(collapsed(false,true),true,"recovering while the keyboard was open");
+ assert.equal(collapsed(true,false),true,"connected, before user opens keyboard");
+ assert.equal(collapsed(true,true),false,"connected, explicit keyboard opening");
+ assert.match(composer,/if\(!enabled\)setExpanded\(false\)/);
 });
