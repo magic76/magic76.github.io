@@ -101,9 +101,11 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
   let cancelled=false;
   let timeout:number|undefined;
   const clearWait=()=>{if(timeout!==undefined){window.clearTimeout(timeout);timeout=undefined}};
-  const fail=()=>{
+  let failureReported=false;
+  const fail=(detail:"guest_verification_script_error"|"guest_verification_render_error"|"guest_verification_challenge_error"|"guest_verification_timeout")=>{
    if(cancelled||!active.current)return;
-   clearWait();trackUsageEvent("guest_trial_diagnostic","guest_verification_error");
+   clearWait();
+   if(!failureReported){failureReported=true;trackUsageEvent("guest_trial_diagnostic",detail)}
    setVerificationFailed(true);setChallenge("");
   };
   const render=()=>{
@@ -119,8 +121,8 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
      void ensureLive().catch(()=>{/* begin() surfaces retryable load errors. */});
     },
     "expired-callback":()=>{if(!cancelled&&active.current){setVerificationFailed(true);setChallenge("")}},
-    "error-callback":fail
-   })}catch{fail()}
+    "error-callback":()=>fail("guest_verification_challenge_error")
+   })}catch{fail("guest_verification_render_error")}
   };
   let script=document.getElementById("crew-guest-turnstile");
   const created=!script;
@@ -129,9 +131,9 @@ export function GuestLiveStarter({onGrant,role,precall=false,focusStartOnVerifie
    el.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
    el.async=true;el.defer=true;script=el;
   }
-  const onScriptError=()=>{if(!cancelled&&active.current){script?.remove();fail()}};
+  const onScriptError=()=>{if(!cancelled&&active.current){script?.remove();fail("guest_verification_script_error")}};
   script.addEventListener("error",onScriptError);
-  timeout=window.setTimeout(()=>{if(!turnstile())script?.remove();fail()},40_000);
+  timeout=window.setTimeout(()=>{if(!turnstile())script?.remove();fail("guest_verification_timeout")},40_000);
   if(turnstile())render();else script.addEventListener("load",render);
   if(created&&!turnstile())document.head.appendChild(script);
   return()=>{

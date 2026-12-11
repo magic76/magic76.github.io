@@ -399,10 +399,10 @@ test("home friend journey accepts only the six fixed stages",async()=>{
 test("guest startup diagnostics accept only bounded codes and remain distinct from legacy totals",async()=>{
  const {onRequestPost}=compile("functions/api/usage/event.ts");
  const points=[],env={ANALYTICS_ENGINE:{writeDataPoint:p=>points.push(p)}};
- for(const detail of ["guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start"])assert.equal((await onRequestPost({request:request({...payload,event:"guest_trial_diagnostic",detail}),env})).status,204,detail);
+ for(const detail of ["guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_script_error","guest_verification_render_error","guest_verification_challenge_error","guest_verification_timeout","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start"])assert.equal((await onRequestPost({request:request({...payload,event:"guest_trial_diagnostic",detail}),env})).status,204,detail);
  for(const detail of ["teacher","private-token","https://example.test/private"])assert.equal((await onRequestPost({request:request({...payload,event:"guest_trial_diagnostic",detail}),env})).status,400);
  assert.equal((await onRequestPost({request:request({...payload,event:"app_opened",detail:"guest_voice_start"}),env})).status,400);
- assert.equal(points.length,15);
+ assert.equal(points.length,19);
  const starter=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
  assert.ok(starter.includes('else if(stage!=="session")trackUsageEvent'));
  assert.ok(starter.includes('invalidateGuestTrialConfig();setChallenge("")'));
@@ -626,4 +626,29 @@ test("purchase intent and actual D1 orders are separate; historical identity is 
  assert.match(orders[0].orderNo,/^KP[0-7][0-9A-V]{25}$/);
  assert.equal(orders[0].status,"pending");
  assert.equal(orders[0].member.id,member);
+});
+
+// Run the actual verification effect with deterministic widget/script/timer callbacks.
+test("Turnstile diagnostics distinguish the first failure per effect and ignore stale callbacks",()=>{
+ const source=fs.readFileSync(path.join(root,"web-spa/src/live/GuestLiveStarter.tsx"),"utf8");
+ const start=source.indexOf('useEffect(()=>{\n  if(!siteKey||phase!=="ready"||paidStart)return;');
+ const end=source.indexOf(',[siteKey,phase,verificationAttempt,paidStart]);',start);
+ assert.ok(start>=0&&end>start);
+ const js=stripTypeScriptTypes(source.slice(start+"useEffect(".length,end),{mode:"strip"});
+ function setup(kind){
+  let options,timer,cleanup,loaded=kind!=="script";const errors=[],listeners={};
+  const script={addEventListener:(name,fn)=>{listeners[name]=fn},removeEventListener:()=>{},remove:()=>{}};
+  const widget={current:null};
+  const api={render:(_host,opts)=>{options=opts;if(kind==="render")throw Error("render");return "widget"},remove:()=>{}};
+  const env={siteKey:"public-site-key",phase:"ready",paidStart:false,active:{current:true},host:{current:{}},widget,turnstile:()=>loaded?api:undefined,document:{getElementById:()=>script,documentElement:{lang:"zh-TW"}},window:{setTimeout:fn=>{timer=fn;return 1},clearTimeout:()=>{}},trackUsageEvent:(name,detail)=>errors.push([name,detail]),setVerificationFailed:()=>{},setChallenge:()=>{},ensureLive:async()=>{}};
+  cleanup=new Function(...Object.keys(env),"return ("+js+")()")(...Object.values(env));
+  return {errors,challenge:()=>options["error-callback"](),success:()=>options.callback("opaque-token"),scriptError:()=>listeners.error(),timeout:()=>timer(),cleanup};
+ }
+ for(const [kind,fire,code] of [["script","scriptError","guest_verification_script_error"],["render",null,"guest_verification_render_error"],["challenge","challenge","guest_verification_challenge_error"],["timeout","timeout","guest_verification_timeout"]]){
+  const app=setup(kind);if(fire)app[fire]();if(fire)app[fire]();
+  assert.deepEqual(app.errors,[["guest_trial_diagnostic",code]],kind);
+  app.cleanup();if(fire)app[fire]();assert.equal(app.errors.length,1);
+ }
+ const retry=setup("challenge");retry.challenge();retry.challenge();assert.equal(retry.errors.length,1);
+ const successful=setup("challenge");successful.success();successful.cleanup();successful.challenge();assert.deepEqual(successful.errors,[]);
 });

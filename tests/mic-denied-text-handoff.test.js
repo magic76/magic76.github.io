@@ -206,9 +206,9 @@ test('recovered voice grant accepts remaining seconds and refreshes quota withou
 });
 
 test('voice verification bounds stalled scripts, exposes a retry without refetching config and catches widget exceptions',()=>{
- assert.match(starter,/timeout=window\.setTimeout\(\(\)=>\{if\(!turnstile\(\)\)script\?\.remove\(\);fail\(\)\},40_000\)/);
+ assert.match(starter,/timeout=window\.setTimeout\(\(\)=>\{if\(!turnstile\(\)\)script\?\.remove\(\);fail\("guest_verification_timeout"\)\},40_000\)/);
  assert.match(starter,/try\{widget\.current=api\.render/);
- assert.match(starter,/\}\)\}catch\{fail\(\)\}/);
+ assert.match(starter,/\}\)\}catch\{fail\("guest_verification_render_error"\)\}/);
  assert.ok(starter.indexOf('script.addEventListener("load",render)')<starter.indexOf('document.head.appendChild(script)'));
  assert.match(starter,/cancelled=true;clearWait\(\)/);
  assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
