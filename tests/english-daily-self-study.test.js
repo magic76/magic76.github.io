@@ -17,8 +17,10 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  assert.match(section,/<LearningPlanEntry withTeacher\/>/);
  assert.match(entry,/<CurrentTeacherCard next=\{next\}\/>/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
- assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{next\?\.href\?\?startPath\}>/);
- assert.match(teacher,/\{next&&<Link className="crew-learn-teacher-free" to=\{startPath\}>/);
+ assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\}>/);
+ assert.match(teacher,/\{choices.length>1&&<button[^>]*className="crew-learn-teacher-mode"/);
+ assert.match(teacher,/<QuickDialog title=\{t\("practice.choose"\)\}/);
+ assert.doesNotMatch(teacher,/crew-learn-teacher-free/);
  assert.doesNotMatch(hub,/to="\/teacher\/live"/);
  assert.match(hub,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
  assert.match(section,/to:"\/teacher\/vocabulary"/);

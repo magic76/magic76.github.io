@@ -323,5 +323,9 @@
 .crew-learning-plan-entry .crew-section-card-copy small{line-height:1.3}
 
 .crew-learn-teacher-lesson{margin:0;color:var(--muted);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
-.crew-learn-teacher-free{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--accent);font-size:13px;text-align:center;overflow-wrap:anywhere}
-.crew-learn-teacher-free:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.crew-learn-teacher-mode{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 8px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:13px;text-align:center;overflow-wrap:anywhere;cursor:pointer}
+.crew-learn-teacher-mode:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.crew-learn-teacher-choices{display:grid;gap:8px}
+.crew-learn-teacher-choices>.btn{display:grid;gap:4px;min-height:48px;white-space:normal;overflow-wrap:anywhere;text-align:start}
+.crew-learn-teacher-choices>.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.crew-learn-teacher-choices small{font-weight:400}
