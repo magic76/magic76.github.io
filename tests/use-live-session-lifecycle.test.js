@@ -705,12 +705,19 @@ test("ordinary checkpoint never restores a different member or a discarded conve
 });
 
 test("free friend voice milestones do not repeat after the paid continuation",async()=>{
- const app=harness({key:"",requestPaidVoiceGrant:async()=>paidGrant});
+ let requests=0;
+ const app=harness({key:"",requestPaidVoiceGrant:async scope=>{requests++;assert.equal(scope.role,"friend");return paidGrant}});
  await app.render({pageKey:"friend-theo",sessionKind:"friend"}).start(freeGrant);
  emitTeacherExchange(app);
  const first=app.sessions[0];first.options.onState("ready");emitTeacherExchange(app);
- settledLimit(app,{status:"ready",availableSeconds:300,reservedSeconds:0});await new Promise(setImmediate);
- assert.equal(app.sessions.length,2);assert.equal(app.render().guestMode,true,"privacy policy stays independent");
+ assert.deepEqual(guestEvents(app),completedGuestEvents.filter(event=>event!=="guest_trial_ended"));
+ // This settlement describes the exhausted free allowance, not the paid wallet.
+ settledLimit(app,{status:"ready",availableSeconds:0,reservedSeconds:0});
+ assert.equal(requests,1);assert.equal(app.render().state,"connecting");
+ await new Promise(setImmediate);
+ assert.equal(app.sessions.length,2);assert.equal(app.render().paidVoice,true);
+ assert.equal(app.render().state,"listening");
+ assert.equal(app.render().guestMode,true,"privacy policy stays independent");
  assert.deepEqual(guestEvents(app),completedGuestEvents);
  emitTeacherExchange(app);await app.render().stop();
  assert.deepEqual(guestEvents(app),completedGuestEvents);assert.equal(app.saved.length,0);
