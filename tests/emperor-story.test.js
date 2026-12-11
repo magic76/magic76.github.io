@@ -32,8 +32,8 @@ test("emperor entry preserves existing scenarios and reuses teacher Live without
  assert.match(hub,/\/teacher\/scenarios\?story=emperor/);
  assert.match(hub,/to="\/teacher\/scenarios"/);
  assert.match(page,/EmperorStoryPage/);
- assert.match(live,/emperorPolicy\(emperor,effectiveLevel\)/);
+ assert.match(live,/emperor\.policy\(effectiveLevel\)/);
  assert.match(live,/persistHistory:!emperor/);
- assert.match(live,/markEmperorExchange\(emperor.progress,live.turns\)/);
- assert.match(live,/navigate\(EMPEROR_STORY_URL\)/);
+ assert.match(live,/emperor\?\.mark\(live.turns\)/);
+ assert.match(live,/navigate\(emperor.url\)/);
 });
