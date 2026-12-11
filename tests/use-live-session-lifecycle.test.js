@@ -542,13 +542,22 @@ const teacherGuestExpr=teacherPage.match(/const guest=([^;]+);/)[1];
 const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
 const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
-function teacherEndScope(live){
+function teacherEndScope(live,emperor=null){
  const results=[],history=[],progress=[],navigation=[];
- const scope={live,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
+ const scope={live,emperor,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
   setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:false,fortuneKind:null,
   api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
  return {results,history,progress,navigation,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
 }
+test("emperor call returns to the story once without creating tutor practice records",async()=>{
+ const turns=[{input:"Let's investigate.",output:"I will look at the books."}],marks=[];
+ let stops=0;
+ const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}},{url:"/teacher/scenarios?story=emperor",mark:value=>marks.push(value)});
+ await end.end();await end.end();
+ assert.equal(stops,1);assert.equal(marks.length,1);assert.equal(marks[0],turns);
+ assert.deepEqual(end.navigation,["/teacher/scenarios?story=emperor"]);
+ assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+});
 function emitTeacherExchange(app){
  const options=app.sessions.at(-1).options;
  const turn={input:"I went to the park.",output:"What did you do there?",hasValidOutput:true};

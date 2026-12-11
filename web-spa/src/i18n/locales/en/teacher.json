@@ -505,6 +505,8 @@
     "skipped": "Opening skipped. You can read aloud now."
   },
   "hub": {
+    "emperor": "I woke up as the emperor",
+    "emperorDesc": "Immersive story · English speaking",
     "ai": "Learn with AI",
     "speaking": "One-on-one speaking",
     "speakingDesc": "Speak naturally",
