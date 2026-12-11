@@ -8,17 +8,9 @@ export const GAME_SEO_PAGES={
   zh:{name:"四子棋",title:"免費線上四子棋｜Koolo Play 四連棋遊戲",description:"在瀏覽器和 Koolo 朋友玩四子棋，輪流落下棋子，先連成四顆的一方獲勝。開啟遊戲即可開始對弈。"},
   en:{name:"Connect Four",title:"Play Connect Four Online with Koolo Friends | Koolo Play",description:"Play Connect Four in your browser. Take turns dropping pieces and try to connect four before your Koolo friend does."}
  },
- "twenty-questions":{
-  zh:{name:"20 Questions",title:"20 Questions 猜物品｜和 AI 玩二十問遊戲",description:"透過是非問題逐步縮小範圍，和 Koolo 朋友玩 20 Questions 猜物品。探索用 AI 語音進行推理的互動玩法。"},
-  en:{name:"20 Questions",title:"20 Questions AI Guessing Game | Koolo Play",description:"Narrow down a mystery object by asking yes-or-no questions. Play a conversational 20 Questions guessing game with Koolo."}
- },
  "reversi":{
   zh:{name:"黑白棋",title:"免費線上黑白棋｜和 Koolo 朋友玩 Reversi",description:"在瀏覽器玩經典黑白棋，學習翻轉棋子的規則，和 Koolo 朋友一局一局對戰。"},
   en:{name:"Reversi",title:"Play Reversi Online with a Koolo Friend | Koolo Play",description:"Play Reversi in your browser, capture pieces by surrounding them, and compete against a Koolo friend."}
- },
- "mystery":{
-  zh:{name:"海龜湯",title:"海龜湯推理遊戲｜和 AI 朋友一起猜故事",description:"玩海龜湯情境推理，透過提問拼湊故事的真相。跟 Koolo 朋友展開一場互動式謎題對話。"},
-  en:{name:"Mystery Stories",title:"Mystery Stories: AI Lateral Thinking Game | Koolo Play",description:"Investigate a strange story by asking questions and piecing together clues in Koolo's interactive mystery game."}
  },
  "1a2b":{
   zh:{name:"1A2B 猜數字",title:"免費 1A2B 猜數字遊戲｜線上挑戰 Koolo Play",description:"不用安裝，也不需要 Gemini API Key，直接在瀏覽器玩 1A2B 猜數字，根據位置與數字線索推理答案。"},

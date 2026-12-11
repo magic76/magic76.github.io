@@ -5,14 +5,12 @@ import {gameCatalogMode,gameRequiresVoice} from "../pages/crewNavigation";
 import {useTranslation} from "react-i18next";
 import "./crewPlay.css";
 import {Icon,type IconName} from "../components/Icon";
-const gameIcons:Record<string,IconName>={"friend-gomoku":"disc",connect4:"grid","twenty-questions":"chat",reversi:"disc",mystery:"sparkles","1a2b":"number","number-bomb":"bomb",memory:"cards",taboo:"messages-square"};
+const gameIcons:Record<string,IconName>={"friend-gomoku":"disc",connect4:"grid",reversi:"disc","1a2b":"number","number-bomb":"bomb",memory:"cards",taboo:"messages-square"};
 
 export const crewGames=[
  {id:"friend-gomoku",icon:"●"},
  {id:"connect4",icon:"◉"},
- {id:"twenty-questions",icon:"?"},
  {id:"reversi",icon:"◐"},
- {id:"mystery",icon:"✦"},
  {id:"1a2b",icon:"1A2B"},
  {id:"number-bomb",icon:"💣"},
  {id:"memory",icon:"🃏"},

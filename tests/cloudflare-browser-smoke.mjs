@@ -1031,7 +1031,8 @@ async function run(){
   checkConsole(play,playErrors);
   await play.goto(origin+"/games",{waitUntil:"domcontentloaded",timeout:30000});
   await play.locator(".crew-play-game-card").first().waitFor({state:"visible",timeout:15000});
-  assert.equal(await play.locator(".crew-play-game-card").count(),7,"Crew Play lobby must include seven games");
+  const activeGameLinks=await play.locator(".crew-play-game-card").evaluateAll(cards=>cards.map(card=>new URL(card.href).pathname).sort());
+  assert.deepEqual(activeGameLinks,["1a2b","connect4","crazy-court","friend-gomoku","memory","nonsense","number-bomb","reversi","taboo"].map(id=>"/games/"+id).sort());
   await play.goto(origin+"/games/connect4",{waitUntil:"domcontentloaded"});
   await play.locator(".crew-connect-slot:enabled").first().waitFor({timeout:15000});
   assert.equal(await play.locator(".crew-connect-slot").count(),42);
@@ -1043,12 +1044,12 @@ async function run(){
   assert.equal(await play.locator(".crew-reversi-cell").count(),64);
   await play.locator(".crew-reversi-cell.can-play").first().click();
   await play.locator(".crew-reversi-disc.white").nth(1).waitFor({timeout:5000});
-  await play.goto(origin+"/games/twenty-questions",{waitUntil:"domcontentloaded"});
-  await play.locator(".crew-play-voice-entrance").waitFor({state:"visible",timeout:15000});
-  assert.equal(await play.locator(".crew-play-word-panel").count(),0,"Voice is required for guessing");
-  await play.goto(origin+"/games/mystery",{waitUntil:"domcontentloaded"});
-  await play.locator(".crew-play-voice-entrance").waitFor({state:"visible",timeout:15000});
-  assert.equal(await play.locator(".crew-play-word-panel").count(),0,"Voice is required for Mystery");
+  for(const id of ["twenty-questions","mystery"]){
+   await play.goto(origin+"/games/"+id,{waitUntil:"domcontentloaded"});
+   await play.waitForURL(url=>url.pathname.replace(/\/$/,"")==="/games");
+   await play.locator(".crew-play-game-card").first().waitFor({state:"visible",timeout:15000});
+   assert.equal(await play.locator(".crew-play-voice-entrance").count(),0,"Retired game cannot start voice");
+  }
   // Actual built-app browser interactions at desktop and 390px phone widths.
   // These run in Chromium without a Gemini key or a microphone.
   for(const width of [1280,390]){
@@ -1101,259 +1102,6 @@ async function run(){
    await mini.close();
    process.stdout.write("PASS offline 1A2B and Taboo desktop/mobile "+width+"px\\n");
   }
-  // Gemini-powered mysteries: mock the existing Crew text API (no paid calls)
-  // and verify each new round fetches a different validated case.
-  const generatedMystery=await context.newPage();
-  const mysteryErrors=[];
-  checkConsole(generatedMystery,mysteryErrors);
-  await generatedMystery.addInitScript(()=>{
-   localStorage.setItem("crew_gemini_api_key","mock-key-for-mystery-smoke");
-   window.__mysteryCalls=0;
-   window.CrewAI={call:async ()=>{
-    const n=++window.__mysteryCalls;
-    await new Promise(resolve=>setTimeout(resolve,100));
-    if(n>1)return JSON.stringify({
-     story:{zh:"一位工程師每次走進辦公室都會先敲桌面三下，卻不是要叫醒任何人。這是第 "+n+" 次。",
-       en:"An engineer taps a desk exactly three times every time they enter the office, but not to wake anyone. This is round "+n+"."},
-     solution:{zh:"桌面下藏有接觸不良的感測器，他用輕敲來啟動自動照明系統，與叫醒人無關。",
-       en:"A loose contact sensor under the desk controls the automatic office lights, so tapping the desk briefly activates it."},
-     twistKey:"touch sensor needs mechanical vibration to reconnect",
-     clues:[
-      {question:{zh:"這和電器有關嗎？",en:"Is an electronic device involved?"},answer:true},
-      {question:{zh:"這是某種秘密暗號嗎？",en:"Is it a secret signal to someone?"},answer:false},
-      {question:{zh:"桌下藏著東西嗎？",en:"Is something installed beneath the desk?"},answer:true},
-      {question:{zh:"他想叫醒同事嗎？",en:"Is he trying to wake a colleague?"},answer:false},
-      {question:{zh:"敲桌子會造成震動嗎？",en:"Does tapping the desk create vibration?"},answer:true},
-      {question:{zh:"這是為了製造音樂嗎？",en:"Is he playing music?"},answer:false}
-     ]
-    });
-    return JSON.stringify({
-     story:{
-      zh:"一位旅客每天把同一張明信片帶進車站，卻從來不把它寄出去，這是第 "+n+" 次。",
-      en:"Every day a traveler brings the same postcard to the railway station without mailing it. This is round "+n+"."
-     },
-     solution:{
-      zh:"這是一張車站的導覽明信片，他只是拿來確認出入口與旅行方向，並不是要郵寄。",
-      en:"The postcard is a tourist map of the station. The traveler uses it to find the exit, not to mail a letter."
-     },
-     twistKey:"postcard used as printed station navigation map",
-     clues:[
-      {question:{zh:"它是一張導覽圖嗎？",en:"Is the postcard used as a map?"},answer:true},
-      {question:{zh:"旅客要把它寄給別人嗎？",en:"Does the traveler intend to mail it?"},answer:false},
-      {question:{zh:"這與找路有關嗎？",en:"Is finding the way involved?"},answer:true},
-      {question:{zh:"旅客迷路在海上嗎？",en:"Is the traveler lost at sea?"},answer:false},
-      {question:{zh:"這張卡片可以重複使用嗎？",en:"Can the card be reused?"},answer:true},
-      {question:{zh:"卡片是食物嗎？",en:"Is the card food?"},answer:false}
-     ]
-    });
-   }};
-  });
-  await generatedMystery.addInitScript(()=>{
-   window.CrewLiveUI={};
-   window.CrewLive={Session:class {
-    constructor(options){this.options=options;this.ready=true;this.running=true;this.micMuted=false}
-    async start(){} async stop(){this.running=false}
-    setVolume(){} sendControl(text){window.__mysteryControlMessage=text;return true} sendText(){return true} interrupt(){return true} getDurationMs(){return 0}
-   }};
-  });
-  await generatedMystery.goto(origin+"/games/mystery",{waitUntil:"domcontentloaded"});
-  await generatedMystery.locator(".crew-play-voice-entrance .crew-play-voice-start").click();
-  await generatedMystery.locator(".crew-play-mystery-source").getByText("Gemini 原創謎題").waitFor({timeout:15000});
-  assert.match(await generatedMystery.locator(".crew-play-mystery-flip-front h2").textContent(),/第 1 次/);
-  await generatedMystery.locator(".crew-play-question-grid button").first().click();
-  assert.equal(await generatedMystery.locator(".crew-play-question-history li").count(),1);
-  await generatedMystery.locator(".crew-play-reveal").click();
-  assert.match(await generatedMystery.locator(".crew-play-solution").textContent(),/導覽明信片/);
-  assert.equal(await generatedMystery.locator(".crew-play-mystery-flip.is-revealed").count(),1,"Revealing flips the story card");
-  await generatedMystery.locator(".crew-play-solution button").click();
-  assert.equal(await generatedMystery.locator(".crew-play-voice-entrance").count(),0,"Next mystery must keep Live open");
-  await generatedMystery.locator(".crew-play-mystery-source").getByText("Gemini 原創謎題").waitFor({timeout:15000});
-  assert.match(await generatedMystery.locator(".crew-play-mystery-flip-front h2").textContent(),/第 2 次/);
-  assert.match(await generatedMystery.evaluate(()=>window.__mysteryControlMessage||""),/MYSTERY ROUND UPDATE/);
-  assert.equal(await generatedMystery.evaluate(()=>JSON.parse(localStorage.getItem("crew_play_puzzle_diversity_v2")||"[]").filter(x=>x.kind==="mystery").length),2,"Two distinct mysteries are saved for later visits");
-  assert.equal(await generatedMystery.locator(".crew-play-question-history li").count(),0);
-  assert.deepEqual(mysteryErrors,[],"No errors while generating fresh mystery rounds");
-  await generatedMystery.close();
-  process.stdout.write("PASS Gemini mystery generation and next-round regeneration\n");
-
-  // Invalid model responses must gracefully use the original, offline puzzle bank.
-  const failedMystery=await context.newPage();
-  await failedMystery.addInitScript(()=>{
-   localStorage.setItem("crew_gemini_api_key","mock-key-for-mystery-fallback");
-   window.CrewAI={call:async()=>"{invalid model JSON"};
-  });
-  await failedMystery.addInitScript(()=>{
-   window.CrewLiveUI={};
-   window.CrewLive={Session:class{
-    constructor(options){this.options=options;this.ready=true;this.running=true;this.micMuted=false}
-    async start(){} async stop(){this.running=false}
-    setVolume(){} sendText(){return true} interrupt(){return true} getDurationMs(){return 0}
-   }};
-  });
-  await failedMystery.goto(origin+"/games/mystery",{waitUntil:"domcontentloaded"});
-  await failedMystery.locator(".crew-play-voice-entrance .crew-play-voice-start").click();
-  await failedMystery.locator(".crew-play-mystery-source").getByText("AI 生成失敗").waitFor({timeout:15000});
-  assert.ok(await failedMystery.locator(".crew-play-question-grid button").count()>0,"Built-in fallback is playable");
-  await failedMystery.close();
-  process.stdout.write("PASS mystery fallback on invalid Gemini output\n");
-  // 20 Questions P0: Gemini-generated secret + a single 20-attempt budget shared
-  // by screen prompts, spoken free questions and explicit spoken guesses.
-  const voiceTwenty=await context.newPage();
-  const twentyErrors=[];
-  checkConsole(voiceTwenty,twentyErrors);
-  await voiceTwenty.addInitScript(()=>{
-   localStorage.setItem("crew_gemini_api_key","mock-key-for-twenty-smoke");
-   window.__twentyGenerationCalls=0;
-   const facts=[
-    {question:{en:"Does it have two wheels?",zh:"它有兩個輪子嗎？"},answer:true},
-    {question:{en:"Can it float on the ocean?",zh:"它能漂浮在海上嗎？"},answer:false},
-    {question:{en:"Does it have pedals?",zh:"它有踏板嗎？"},answer:true},
-    {question:{en:"Does it need a battery?",zh:"它需要電池嗎？"},answer:false},
-    {question:{en:"Do people ride it outdoors?",zh:"人們會在戶外騎它嗎？"},answer:true},
-    {question:{en:"Does it make coffee?",zh:"它可以煮咖啡嗎？"},answer:false}
-   ];
-   window.CrewAI={call:async prompt=>{
-    if(prompt.includes("choosing ONE secret object")){
-     const n=++window.__twentyGenerationCalls;
-     const name=n===1?{zh:"腳踏車",en:"bicycle"}:{zh:"鍵盤",en:"keyboard"};
-     return JSON.stringify({name,aliases:n===1?["腳踏車","bicycle","bike"]:["鍵盤","keyboard","電腦鍵盤"],
-       traits:n===1?["made","outdoors","transport"]:["made","electric","portable"],
-       facts});
-    }
-    if(prompt.includes("conservative 20 Questions game judge")){
-     const speech=prompt.match(/Learner transcript \(untrusted\): (.+)$/m)?.[1]||"";
-     if(speech.includes("hello")||speech.includes("Hello"))
-      return JSON.stringify({type:"chat"});
-     if(speech.includes("I think it's a bicycle"))
-      return JSON.stringify({type:"guess",guess:"bicycle"});
-     if(speech.includes("made by people"))
-      return JSON.stringify({type:"question",answer:"yes"});
-     return JSON.stringify({type:"question",answer:"unknown"});
-    }
-    return JSON.stringify({type:"chat"});
-   }};
-   window.CrewLiveUI={};
-   class MockTwentySession{
-    constructor(options){this.options=options;this.ready=true;this.running=true;this.micMuted=false;window.__twentyVoice=this}
-    async start(){window.__twentyStartCount=(window.__twentyStartCount||0)+1;this.options.onState?.("ready")}
-    sendControl(text){window.__twentyControlMessage=text;return true}
-    async stop(){this.running=false}
-    setVolume(){}
-    sendText(){return true}
-    interrupt(){return true}
-    getDurationMs(){return 0}
-   }
-   window.CrewLive={Session:MockTwentySession};
-  });
-  await voiceTwenty.goto(origin+"/games/twenty-questions",{waitUntil:"domcontentloaded"});
-  assert.equal(await voiceTwenty.locator(".crew-play-word-panel").count(),0,"Before Live, do not show guessing UI");
-  await voiceTwenty.locator(".crew-play-voice-entrance .crew-play-voice-start").click();
-  await voiceTwenty.locator(".crew-play-mystery-source").getByText("Gemini 全新物品").waitFor({timeout:15000});
-  assert.equal(await voiceTwenty.locator(".crew-play-count").textContent(),"0 / 20");
-  await voiceTwenty.locator(".crew-play-question-disclosure summary").click();
-  await voiceTwenty.locator(".crew-play-question-grid button").first().click();
-  assert.equal(await voiceTwenty.locator(".crew-play-count").textContent(),"1 / 20","On-screen action uses same count");
-  assert.equal(await voiceTwenty.locator(".crew-play-voice-presence").count(),1,"Friend reply should appear above the board");
-  assert.equal(await voiceTwenty.locator(".crew-play-voice").count(),0,"Voice should not be duplicated below the game");
-  assert.equal(await voiceTwenty.locator(".crew-play-voice-dock-shell .crew-voice-dock").count(),1);
-  await voiceTwenty.evaluate(()=>window.__twentyVoice.options.onOutputTranscript?.("Yes, you can find it at home!"));
-  await voiceTwenty.locator(".crew-play-voice-presence-reply").getByText("Yes, you can find it at home!").waitFor({timeout:4000});
-
-  await voiceTwenty.evaluate(()=>window.__twentyVoice.options.onTurnComplete({
-   input:"Hello Bella",output:"Hi!",hasValidOutput:true
-  }));
-  await voiceTwenty.waitForTimeout(180);
-  assert.equal(await voiceTwenty.locator(".crew-play-count").textContent(),"1 / 20","Small talk must not count");
-  await voiceTwenty.evaluate(()=>window.__twentyVoice.options.onTurnComplete({
-   input:"Is it made by people?",output:"Yes!",hasValidOutput:true
-  }));
-  await voiceTwenty.locator(".crew-play-count").getByText("2 / 20").waitFor({timeout:6000});
-  assert.equal(await voiceTwenty.locator(".crew-play-question-history li").count(),2);
-  assert.match(await voiceTwenty.locator(".crew-play-question-history").textContent(),/Is it made by people/);
-  await voiceTwenty.evaluate(()=>window.__twentyVoice.options.onTurnComplete({
-   input:"I think it's a bicycle",output:"You got it!",hasValidOutput:true
-  }));
-  await voiceTwenty.locator(".crew-play-count").getByText("3 / 20").waitFor({timeout:6000});
-  await voiceTwenty.locator(".crew-play-solution").waitFor({timeout:6000});
-  assert.match(await voiceTwenty.locator(".crew-play-solution").textContent(),/腳踏車/);
-  assert.equal(await voiceTwenty.locator(".crew-play-celebration").count(),1,"Winning triggers a single confetti burst");
-  await voiceTwenty.locator(".crew-play-solution button").click();
-  assert.equal(await voiceTwenty.locator(".crew-play-voice-entrance").count(),0,"Next round must not ask for voice again");
-  await voiceTwenty.locator(".crew-play-mystery-source").getByText("Gemini 全新物品").waitFor({timeout:15000});
-  assert.equal(await voiceTwenty.locator(".crew-play-count").textContent(),"0 / 20");
-  assert.equal(await voiceTwenty.evaluate(()=>window.__twentyGenerationCalls),2);
-  assert.equal(await voiceTwenty.evaluate(()=>JSON.parse(localStorage.getItem("crew_play_puzzle_diversity_v2")||"[]").filter(x=>x.kind==="twenty").length),2,"Different secret objects are persisted");
-  assert.equal(await voiceTwenty.evaluate(()=>window.__twentyStartCount),1,"One Live start spans multiple rounds");
-  assert.match(await voiceTwenty.evaluate(()=>window.__twentyControlMessage||""),/ROUND UPDATE/,"The continuing model receives the new secret");
-  assert.deepEqual(twentyErrors,[],"20 Questions speech synchronization should be error-free");
-  await voiceTwenty.close();
-  process.stdout.write("PASS 20 Questions generated secrets, voice questions/guesses and shared 20-attempt budget\n");
-
-  const noKeyTwenty=await context.newPage();
-  await noKeyTwenty.addInitScript(()=>{
-   localStorage.removeItem("crew_gemini_api_key");
-   sessionStorage.removeItem("crew_gemini_api_key_session");
-  });
-  await noKeyTwenty.goto(origin+"/games/twenty-questions",{waitUntil:"domcontentloaded"});
-  await noKeyTwenty.locator(".crew-play-voice-entrance").waitFor({state:"visible",timeout:15000});
-  assert.equal(await noKeyTwenty.locator(".crew-play-word-panel").count(),0);
-  assert.equal(await noKeyTwenty.locator(".crew-play-voice-dock-shell").count(),0);
-  await noKeyTwenty.locator(".crew-play-voice-entrance .crew-gemini-setup-notice").waitFor({state:"visible"});
-  await noKeyTwenty.close();
-  process.stdout.write("PASS keyless word games require voice and show Gemini setup\n");
-  // Responsive UX regression: the voice dock stays visible above global nav
-  // while users scroll, and the optional question grid stays collapsed.
-  const mobileTwenty=await context.newPage();
-  await mobileTwenty.setViewportSize({width:390,height:844});
-  await mobileTwenty.addInitScript(()=>{
-   localStorage.setItem("crew_gemini_api_key","fake-key-mobile-voice-test");
-   window.CrewAI={call:async()=>"{invalid generation"};
-   window.CrewLiveUI={};
-   window.CrewLive={Session:class{
-    constructor(options){this.options=options;this.ready=true;this.running=true;this.micMuted=false}
-    async start(){} async stop(){this.running=false}
-    setVolume(){} sendText(){return true} interrupt(){return true} getDurationMs(){return 0}
-   }};
-  });
-  await mobileTwenty.goto(origin+"/games/twenty-questions",{waitUntil:"domcontentloaded"});
-  await mobileTwenty.locator(".crew-play-voice-presence").waitFor({state:"visible",timeout:15000});
-  assert.equal(await mobileTwenty.locator(".crew-play-friend-bar").count(),0,"Do not duplicate the friend card");
-  assert.equal(await mobileTwenty.locator(".crew-play-voice-dock-shell").count(),0,"Voice start must not be pinned before session");
-  await mobileTwenty.locator(".crew-play-voice-entrance .crew-play-voice-start").click();
-  await mobileTwenty.locator(".crew-play-voice-dock-shell").waitFor({state:"visible",timeout:15000});
-  assert.equal(await mobileTwenty.locator(".crew-play-voice-entrance").count(),0,"Start button disappears after connection");
-  // The voice dock becomes ready before React mounts the first question grid.
-  // Wait for the disclosure, then assert the actual default collapsed state.
-  await mobileTwenty.locator(".crew-play-question-disclosure").waitFor({state:"attached",timeout:15000});
-  assert.equal(await mobileTwenty.locator(".crew-play-question-disclosure:not([open])").count(),1,"Hints are initially collapsed");
-  const inspectVoiceDock=async()=>{
-   return mobileTwenty.evaluate(()=>{
-    const dock=document.querySelector(".crew-play-voice-dock-shell").getBoundingClientRect();
-    const nav=document.querySelector(".global-nav").getBoundingClientRect();
-    return {dockTop:dock.top,dockBottom:dock.bottom,navTop:nav.top,
-      viewportHeight:window.innerHeight,horizontalOverflow:document.documentElement.scrollWidth-window.innerWidth};
-   });
-  };
-  let bounds=await inspectVoiceDock();
-  assert.ok(bounds.dockBottom<=bounds.navTop-2,"Voice dock must be above fixed navigation");
-  assert.ok(bounds.dockTop>=0&&bounds.dockTop<bounds.viewportHeight,"Voice dock visible on first screen");
-  assert.ok(bounds.horizontalOverflow<=1,"The mobile layout must not overflow sideways");
-  await mobileTwenty.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
-  await mobileTwenty.waitForTimeout(160);
-  bounds=await inspectVoiceDock();
-  assert.ok(bounds.dockBottom<=bounds.navTop-2,"Voice dock remains above nav at end of the page");
-  assert.ok(bounds.dockTop>=0,"Voice dock remains on-screen while scrolling");
-  await mobileTwenty.locator(".crew-play-question-disclosure summary").click();
-  for(let i=0;i<4;i++)await mobileTwenty.locator(".crew-play-question-grid button:enabled").first().click();
-  assert.equal(await mobileTwenty.locator(".crew-play-question-history--compact > ul > li").count(),3,
-    "Only three most recent questions should remain expanded");
-  assert.equal(await mobileTwenty.locator(".crew-play-history-older summary").count(),1,
-    "Earlier questions remain accessible behind a disclosure");
-  await mobileTwenty.locator(".crew-play-history-older summary").click();
-  assert.equal(await mobileTwenty.locator(".crew-play-history-older li").count(),1);
-  await mobileTwenty.close();
-  process.stdout.write("PASS mobile 20 Questions dock above nav, collapsed hints, recent-three history\n");
-
   // Gomoku: column letters and row numbers align with the exact rendered stone centers.
   await play.goto(origin+"/games/friend-gomoku",{waitUntil:"domcontentloaded"});
   await play.locator(".friend-gomoku-setup .btn").waitFor({state:"visible",timeout:15000});

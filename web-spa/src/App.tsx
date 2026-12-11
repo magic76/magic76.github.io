@@ -143,7 +143,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
  const fortuneDestination=useFortuneDomainRedirect(pathname);
  useEffect(()=>{
   // Remember the last opened play/friend destination locally; never persist speech or messages.
-  const game=/^\/games\/(friend-gomoku|connect4|twenty-questions|reversi|mystery|1a2b|number-bomb|memory|taboo|crazy-court)$/.test(pathname);
+  const game=/^\/games\/(friend-gomoku|connect4|reversi|1a2b|number-bomb|memory|taboo|crazy-court)$/.test(pathname);
   const friendId=pathname==="/friend/live"?new URLSearchParams(search).get("id"):null;
   if(!game&&!(friendId&&/^[a-z0-9-]{1,32}$/.test(friendId)))return;
   try{localStorage.setItem("crew_home_last_activity_v1",JSON.stringify({path:pathname,friendId:friendId||undefined,at:Date.now()}))}catch{/* Optional navigation history. */}
@@ -198,6 +198,8 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/games/memory" element={<AppChrome product="home"><GameRouteReady/><QuickPlayGamePage kind="memory"/></AppChrome>}/>
 <Route path="/games/taboo" element={<AppChrome product="home"><GameRouteReady/><TabooGamePage/></AppChrome>}/>
 <Route path="/games/crazy-court" element={<AppChrome product="home"><GameRouteReady/><CrazyCourtPage/></AppChrome>}/>
+<Route path="/games/twenty-questions" element={<Navigate to="/games" replace/>}/>
+<Route path="/games/mystery" element={<Navigate to="/games" replace/>}/>
 <Route path="/games/werewolf" element={<Navigate to="/games" replace/>}/>
 <Route path="/games/truth-news" element={<Navigate to="/games" replace/>}/>
  <Route path="/games/nonsense" element={<AppChrome product="home"><GameRouteReady/><NonsenseLiveNewsPage/></AppChrome>}/>

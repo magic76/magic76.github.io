@@ -1,6 +1,6 @@
 import {Arrow} from "../components/Arrow";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {Link,useParams} from "react-router-dom";
+import {Link,Navigate,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {CREW_FRIENDS,getCrewFriend} from "../friends/friendProfiles";
 import {FriendAvatar} from "../friends/FriendAvatar";
@@ -51,6 +51,7 @@ export function CrewPlayGamePage(){
  const [round,setRound]=useState(()=>Math.floor(Math.random()*100));
  const friend=getCrewFriend(friendId);
  useEffect(()=>{if(isGame(gameId))trackUsageEvent("game_open",gameId)},[gameId]);
+ if(new Set<string>(["twenty-questions","mystery"]).has(gameId||""))return <Navigate to="/games" replace/>;
  if(!isGame(gameId))return <div className="crew-play-page crew-play-not-found">
   <div className="panel"><span className="crew-play-eyebrow">CREW PLAY · 404</span>
    <h1>找不到這個遊戲</h1><p>網址可能已變更，請從遊戲中心選擇目前提供的遊戲。</p>

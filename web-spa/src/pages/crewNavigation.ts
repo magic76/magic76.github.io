@@ -3,7 +3,7 @@ export type CrewSection = "home" | "chat" | "learn" | "me";
 export const CREW_SECTIONS:readonly CrewSection[]=["home","learn","chat","me"];
 
 // Categorize by whether Live voice is necessary to play, not by socket count.
-export const voiceRequiredGameIds:ReadonlySet<string>=new Set(["twenty-questions","mystery","nonsense","crazy-court"]);
+export const voiceRequiredGameIds:ReadonlySet<string>=new Set(["nonsense","crazy-court"]);
 export const companionGameIds:ReadonlySet<string>=new Set(["friend-gomoku","gomoku","connect4","reversi","1a2b","number-bomb","memory","taboo"]);
 export function gameCatalogMode(search:string):"voice"|"friend"|null{
  const mode=new URLSearchParams(search).get("mode");

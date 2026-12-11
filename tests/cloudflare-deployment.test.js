@@ -334,14 +334,35 @@ check("Crew Play SSG has real game cards with correct bilingual canonical and JS
   const schema=html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
   assert.ok(schema,"missing JSON-LD: "+url);
   const list=JSON.parse(schema)["@graph"].find(x=>x["@type"]==="ItemList");
-  assert.equal(list?.itemListElement?.length,7,"missing games in indexed directory: "+url);
+  // The hub's existing curated JSON-LD list is a subset of the actual catalog.
+  const indexedGames=["friend-gomoku","connect4","reversi","1a2b","taboo"];
+  const playableGames=[...indexedGames,"number-bomb","memory","nonsense","crazy-court"];
+  assert.ok(Array.isArray(list?.itemListElement),"missing ItemList: "+url);
+  assert.deepEqual(list.itemListElement.map(item=>item.url),indexedGames.map(id=>url+id+"/"),"wrong games in indexed directory: "+url);
+  assert.deepEqual(list.itemListElement.map(item=>item.position),indexedGames.map((_,i)=>i+1),"invalid game list positions: "+url);
+  const cards=[...html.matchAll(/<a\b[^>]*class="[^"]*\bcrew-play-game-card\b[^"]*"[^>]*>/g)];
+  const cardGames=cards.map(([tag])=>{
+   const href=tag.match(/\bhref="([^"]+)"/)?.[1];
+   assert.ok(href,"game card missing href: "+url);
+   const route=new URL(href,origin).pathname;
+   const game=route.match(/^\/(?:en\/)?games\/([^/]+)\/?$/)?.[1];
+   assert.ok(game,"invalid game card route: "+href);
+   return game;
+  });
+  assert.deepEqual(cardGames.sort(),playableGames.sort(),"wrong rendered game catalog: "+url);
+  for(const id of ["twenty-questions","mystery"]){
+   assert.ok(!sitemap.includes("<loc>"+url+id+"/</loc>"),"retired game indexed: "+url+id);
+   assert.doesNotMatch(html,new RegExp('href="/(?:en/)?games/'+id+'/?\"'),"retired game linked: "+url+id);
+  }
+  assert.ok(html.includes('<link rel="alternate" hreflang="zh-Hant" href="'+origin+'/games/">'),"wrong Chinese alternate: "+url);
+  assert.ok(html.includes('<link rel="alternate" hreflang="en" href="'+origin+'/en/games/">'),"wrong English alternate: "+url);
   assert.ok(html.includes('meta name="robots" content="index,follow"'),"games hub should be indexable: "+url);
  }
 });
 
 
 check("indexed game URLs each ship route-specific hydrated SSG HTML, metadata and accessible links",()=>{
- const games=["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"];
+ const games=["friend-gomoku","connect4","reversi","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"];
  const sitemap=read("sitemap.xml");
  for(const locale of ["","en/"])for(const game of games){
   const path=locale+"games/"+game+"/";
@@ -609,7 +630,7 @@ check("production SEO metadata, sitemap and preview noindex are consistent",asyn
   expected.push(domain+"/guides/"+slug+"/");
   expected.push(domain+"/en/guides/"+slug+"/");
  }
- for(const slug of ["games/friend-gomoku","games/connect4","games/twenty-questions","games/reversi","games/mystery","games/1a2b","games/taboo","games/number-bomb","games/memory","games/crazy-court","games/nonsense"]){
+ for(const slug of ["games/friend-gomoku","games/connect4","games/reversi","games/1a2b","games/taboo","games/number-bomb","games/memory","games/crazy-court","games/nonsense"]){
   expected.push(domain+"/"+slug+"/");expected.push(domain+"/en/"+slug+"/");
  }
  for(const slug of ["bazi","bazi/jia-wood","bazi/yi-wood","bazi/bing-fire","bazi/ding-fire","bazi/wu-earth","bazi/ji-earth","bazi/geng-metal","bazi/xin-metal","bazi/ren-water","bazi/gui-water","bazi/five-elements","bazi/ten-gods","bazi/luck-cycles"]){expected.push(domain+"/fortune/"+slug+"/",domain+"/en/fortune/"+slug+"/")}
@@ -803,7 +824,7 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
   for(const slug of pages)push(lang+(slug?slug+"/":""));
   for(const slug of ["travel","business","daily","teamwork","tickets","services","grammar","writing"])push(lang+"teacher/course/"+slug+"/");
   for(const slug of ["ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training"])push(lang+"guides/"+slug+"/");
-  for(const slug of ["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"])push(lang+"games/"+slug+"/");
+  for(const slug of ["friend-gomoku","connect4","reversi","1a2b","taboo","number-bomb","memory","crazy-court","nonsense"])push(lang+"games/"+slug+"/");
  }
  const {readPublishedResearch}=await import("../scripts/research-seo.mjs");
  const {days}=readPublishedResearch(ROOT);
@@ -1009,6 +1030,15 @@ check("retired truth news routes redirect to the games hub without published pag
   for(const suffix of ["","/"])assert.ok(redirects.includes(prefix+"/games/truth-news"+suffix+" "+prefix+"/games/ 301"));
  }
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/truth-news\//);
+});
+
+check("retired word games redirect to the games hub without published pages",()=>{
+ const redirects=read("_redirects").trim().split(/\r?\n/);
+ for(const prefix of ["","/en"])for(const id of ["twenty-questions","mystery"])for(const suffix of ["","/"]){
+  assert.ok(redirects.includes(prefix+"/games/"+id+suffix+" "+prefix+"/games/ 301"));
+  assert.ok(!fs.existsSync(path.join(DIST,prefix.slice(1),"games",id,"index.html")));
+ }
+ assert.doesNotMatch(read("sitemap.xml"),/\/games\/(twenty-questions|mystery)\//);
 });
 
 check("retired werewolf routes redirect to the games hub without published pages",()=>{
