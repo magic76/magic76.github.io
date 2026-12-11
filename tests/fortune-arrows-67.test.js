@@ -7,17 +7,24 @@ const read=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
 test("Fortune explainer links keep their SEO destinations without orphan arrows",()=>{
  const home=read("web-spa/src/fortune/HomePage.tsx");
  const css=read("web-spa/src/fortune/unifiedHome.css");
- assert.match(home,/className="fortune-journey-guides"/);
- assert.ok(home.indexOf('<details className="fortune-journey-other">')<home.indexOf('className="fortune-journey-guides"'));
- assert.ok(home.indexOf('className="fortune-journey-guides"')>home.indexOf('<DailyProfileManager/>'));
+ const faq=home.indexOf('className="fortune-home-section fortune-home-faq"');
+ const guides=home.indexOf('<nav className="fortune-home-guide-links"');
+ assert.ok(faq>=0&&guides>faq,"SEO guides stay below the new FAQ section");
+ const end=home.indexOf("</nav>",guides);
+ assert.ok(end>guides,"guide navigation is complete");
+ const nav=home.slice(guides,end);
  for(const [route,mode] of [["bazi","bazi"],["numerology","tarot"]]){
-  assert.ok(home.includes('<a href="/fortune/'+route+'/"><span>{t("home.'+mode+'")} · {t("home.'+mode+'Desc")}</span><Arrow className="crew-arrow--plain"/></a>'));
+  assert.ok(nav.includes('<a href="/fortune/'+route+'/">{t("home.'+mode+'")} <Arrow/></a>'),route+" keeps its canonical guide destination and paired arrow");
  }
+ assert.match(nav,/to="\/fortune\/purchases"/,"paid library remains discoverable");
+ const links=[...nav.matchAll(/<(?:a|Link)\b/g)];
+ const arrows=[...nav.matchAll(/<Arrow\/>/g)];
+ assert.equal(links.length,3,"each guide/library link has one destination");
+ assert.equal(arrows.length,links.length,"no decorative arrow is left without a link");
+ assert.doesNotMatch(home,/fortune-journey-guides|fortune-journey-other|<DailyProfileManager\/>/,"retired homepage details and profile manager stay removed");
  assert.doesNotMatch(home,/<a className="text-button" href="\/fortune\/(?:bazi|numerology)\//);
- assert.match(css,/\.fortune-journey-guides>a\{[\s\S]*?display:flex;align-items:center;gap:12px;min-width:0;min-height:44px/);
- assert.match(css,/\.fortune-journey-guides>a>span:first-child\{min-width:0;overflow-wrap:anywhere\}/);
- assert.match(css,/\.fortune-journey-guides \.crew-arrow\{margin-left:auto\}/);
- assert.match(css,/\.fortune-journey-guides\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/\.fortune-home-guide-links a\{[^}]*display:inline-flex;align-items:center;gap:4px;min-height:44px/);
+ assert.match(css,/\.fortune-home-guide-links\{display:flex;flex-wrap:wrap/);
 });
 
 test("Fortune home removes duplicate continuation card while retaining paid library navigation",()=>{
@@ -33,7 +40,7 @@ test("Fortune arrow fixes are local and require no new translated labels",()=>{
  const home=read("web-spa/src/fortune/HomePage.tsx");
  const css=read("web-spa/src/fortune/unifiedHome.css");
  assert.ok(Buffer.byteLength(home)<26000);
- assert.match(css,/\.fortune-journey-guides>a\{[^}]*color:#26223C;font-size:13px/);
+ assert.match(css,/\.fortune-home-guide-links a\{[^}]*font-size:13px;color:#554575/);
  assert.match(css,/\.fortune-journey-home a:focus-visible/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
 });

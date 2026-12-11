@@ -189,5 +189,50 @@
     "talkCulture": "Über Wahrsagetraditionen sprechen",
     "todayReflection": "Heutiges Reflexionsthema",
     "disclaimer": "Kulturelle Gespräche und tägliche Reflexionen sind keine persönlichen Vorhersagen. Horoskope bleiben in diesem Browser und werden nicht zwischen Geräten synchronisiert."
+  },
+  "homeV2": {
+    "title": "Welcher Typ bist du?",
+    "subtitle": "Entdecke deinen eigenen Rhythmus in 30 Sekunden.",
+    "birthday": "Dein Geburtsdatum",
+    "start": "Deutung starten",
+    "free": "Kostenlose Deutung",
+    "noLogin": "Ohne Anmeldung",
+    "noTime": "Geburtszeit nicht erforderlich",
+    "fast": "Ergebnis in 5 Sekunden",
+    "examples": "Welcher Archetyp könnte zu dir passen?",
+    "example": "Beispiel",
+    "exampleCta": "Finde deinen Typ",
+    "faq": "Häufige Fragen",
+    "timeQuestion": "Was, wenn ich meine Geburtszeit nicht kenne?",
+    "timeAnswer": "Bei BaZi kannst du eine unbekannte Geburtszeit angeben und eine Schätzung erhalten. Für vedische Astrologie ist eine genaue Geburtszeit erforderlich.",
+    "payQuestion": "Muss ich bezahlen?",
+    "payAnswer": "Die grundlegenden Deutungen sind kostenlos und ohne Anmeldung verfügbar. Vollständige kostenpflichtige Bücher sind optional.",
+    "guides": "Ratgeber und Bücher",
+    "dailyTitle": "Dein Tageshoroskop",
+    "dailyEmpty": "Erstelle zuerst dein Geburtshoroskop, um deine persönliche Tagesdeutung zu erhalten.",
+    "roles": {
+      "illuminator": {
+        "title": "Fokussierter Wegweiser",
+        "core": "Du bemerkst vielleicht kleine Details, die anderen entgehen, und konzentrierst dich auf das, was genauer betrachtet werden sollte."
+      },
+      "anchor": {
+        "title": "Stabiler Anker",
+        "core": "In einer komplexen Situation möchtest du vielleicht erst Stabilität schaffen, statt schnellen Veränderungen nachzujagen."
+      },
+      "explorer": {
+        "title": "Horizont-Entdecker",
+        "core": "Du betrachtest vielleicht zuerst das große Ganze, bevor du entscheidest, welche Richtung du vertiefen möchtest."
+      }
+    },
+    "banner": {
+      "bazi": "BaZi",
+      "tarot": "Tarot-Numerologie",
+      "vedic": "Vedische Astrologie"
+    },
+    "modeDesc": {
+      "bazi": "Persönlichkeit · Beruf · Finanzen · Lebenszyklen",
+      "tarot": "Kernpersönlichkeit · Lebensthemen",
+      "vedic": "Lebenszyklen · Planeten · Dasha"
+    }
   }
 }

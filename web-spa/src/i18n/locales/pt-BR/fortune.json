@@ -189,5 +189,50 @@
     "talkCulture": "Conversar sobre tradições divinatórias",
     "todayReflection": "Reflexão de hoje",
     "disclaimer": "Conversas culturais e reflexões diárias não são previsões pessoais. Os mapas ficam neste navegador, sem sincronização automática entre dispositivos."
+  },
+  "homeV2": {
+    "title": "Que tipo de pessoa você é?",
+    "subtitle": "Entenda seu ritmo em 30 segundos.",
+    "birthday": "Data de nascimento",
+    "start": "Começar leitura",
+    "free": "Leitura gratuita",
+    "noLogin": "Sem precisar entrar",
+    "noTime": "Não precisa informar a hora de nascimento",
+    "fast": "Resultado em 5 segundos",
+    "examples": "Qual arquétipo combina com você?",
+    "example": "Exemplo",
+    "exampleCta": "Descubra seu tipo",
+    "faq": "Perguntas frequentes",
+    "timeQuestion": "E se eu não souber a hora do nascimento?",
+    "timeAnswer": "Na leitura BaZi, você pode informar que não sabe o horário e receber um resultado estimado. A astrologia védica exige o horário exato.",
+    "payQuestion": "Preciso pagar?",
+    "payAnswer": "As leituras básicas são gratuitas e não exigem login. Os livros completos pagos são opcionais.",
+    "guides": "Guias e livros",
+    "dailyTitle": "Sua fortuna de hoje",
+    "dailyEmpty": "Crie seu mapa primeiro para personalizar sua previsão diária.",
+    "roles": {
+      "illuminator": {
+        "title": "Iluminador atento",
+        "core": "Você pode perceber pequenos detalhes que passam despercebidos e concentrar sua atenção no que merece ser investigado."
+      },
+      "anchor": {
+        "title": "Âncora firme",
+        "core": "Diante de uma situação complexa, você pode preferir estabilizar as coisas antes de buscar mudanças rápidas."
+      },
+      "explorer": {
+        "title": "Explorador de novos horizontes",
+        "core": "Você pode observar o panorama geral antes de decidir qual direção explorar a fundo."
+      }
+    },
+    "banner": {
+      "bazi": "BaZi",
+      "tarot": "Numerologia do Tarô",
+      "vedic": "Astrologia védica"
+    },
+    "modeDesc": {
+      "bazi": "Personalidade · Carreira · Finanças · Ciclos de vida",
+      "tarot": "Personalidade essencial · Temas de vida",
+      "vedic": "Ciclos de vida · Planetas · Dasha"
+    }
   }
 }

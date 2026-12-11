@@ -189,5 +189,50 @@
     "talkCulture": "Hablar sobre tradiciones adivinatorias",
     "todayReflection": "Tema de reflexión de hoy",
     "disclaimer": "Las conversaciones culturales y reflexiones diarias no son predicciones personales. Tus cartas se guardan en este navegador y no se sincronizan entre dispositivos."
+  },
+  "homeV2": {
+    "title": "¿Qué tipo de persona eres?",
+    "subtitle": "Descubre tu ritmo en 30 segundos.",
+    "birthday": "Tu fecha de nacimiento",
+    "start": "Empezar lectura",
+    "free": "Lectura gratuita",
+    "noLogin": "Sin iniciar sesión",
+    "noTime": "No necesitas la hora de nacimiento",
+    "fast": "Resultados en 5 segundos",
+    "examples": "¿Qué arquetipo podría describirte?",
+    "example": "Ejemplo",
+    "exampleCta": "Descubre qué tipo eres",
+    "faq": "Preguntas frecuentes",
+    "timeQuestion": "¿Y si no conozco mi hora de nacimiento?",
+    "timeAnswer": "En BaZi puedes indicar que desconoces la hora y obtener una lectura estimada. La astrología védica sí requiere una hora exacta.",
+    "payQuestion": "¿Tengo que pagar?",
+    "payAnswer": "Las lecturas básicas son gratuitas y no requieren iniciar sesión. Los libros completos de pago son opcionales.",
+    "guides": "Guías y libros",
+    "dailyTitle": "Tu fortuna de hoy",
+    "dailyEmpty": "Crea primero tu carta para personalizar tu fortuna diaria.",
+    "roles": {
+      "illuminator": {
+        "title": "Iluminador enfocado",
+        "core": "Puedes notar pequeños detalles que otros pasan por alto y concentrarte en lo que merece una mirada más profunda."
+      },
+      "anchor": {
+        "title": "Ancla serena",
+        "core": "Ante una situación compleja, quizá prefieras estabilizar las cosas antes que perseguir cambios rápidos."
+      },
+      "explorer": {
+        "title": "Explorador de horizontes",
+        "core": "Puedes observar el panorama general antes de decidir qué dirección explorar a fondo."
+      }
+    },
+    "banner": {
+      "bazi": "BaZi",
+      "tarot": "Numerología del tarot",
+      "vedic": "Astrología védica"
+    },
+    "modeDesc": {
+      "bazi": "Personalidad · Carrera · Riqueza · Ciclos de vida",
+      "tarot": "Personalidad esencial · Temas de vida",
+      "vedic": "Ciclos de vida · Planetas · Dasha"
+    }
   }
 }
