@@ -164,7 +164,7 @@ test("production default Worker advertises seconds and rejects obsolete direct c
   assert.equal((await onRequestPost({request:request({},"https://koolo.app"),env})).status,409);
   assert.equal((await (await onRequestGet({request:request(undefined,"https://koolo.app"),env})).json()).meteredVoice,true);
   assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0);
-  assert.equal(captcha,5);
+  assert.equal(captcha,4,"member proof bypasses Turnstile; anonymous and legacy requests retain it");
  }finally{globalThis.fetch=oldFetch;Date.now=oldNow;f.sql.close()}
 });
 
@@ -509,4 +509,44 @@ test("free word-game grants seal one fixed tool without auxiliary access or addi
    assert.equal(f.sql.prepare("SELECT used FROM crew_guest_voice_daily").get().used,0);
   }finally{Date.now=old;f.sql.close()}
  }
+});
+
+test("public voice Turnstile is operator-controlled; member proof stays mandatory and single-use",async()=>{
+ const f=setup(),oldFetch=globalThis.fetch,oldNow=Date.now;Date.now=()=>now;
+ const worker=(await import("../workers/guest-trial/worker.mjs")).default;
+ const env={...f.env,GUEST_ACCOUNT_METER_ENABLED:"1",GUEST_REQUIRE_SIGNIN:"0",GEMINI_GUEST_API_KEY:"offline-provider-key-for-testing",GUEST_TURNSTILE_SITE_KEY:"offline-site-key"};
+ const request=(body,ip="203.0.113.1",route="token")=>new Request("https://p.koolo.app/api/guest/"+route,{method:body?"POST":"GET",headers:{Origin:origin,"cf-connecting-ip":ip,"user-agent":"Test Browser","content-type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+ let captcha=0,valid=false;
+ globalThis.fetch=async url=>{assert.match(String(url),/siteverify/,"no provider token before redemption");captcha++;return Response.json({success:valid,hostname:"koolo.app",action:"crew-guest-trial"})};
+ const run=(body,ip,route)=>worker.fetch(request(body,ip,route),env);
+ const metered={meteredVoice:true};
+ try{
+  for(const flag of [undefined,"invalid","true"]){
+   env.GUEST_VOICE_TURNSTILE_REQUIRED=flag;
+   assert.equal((await (await run()).json()).voiceTurnstileRequired,true);
+   assert.equal((await run(metered)).status,400);
+  }
+  assert.equal(captcha,0);
+  assert.equal((await run({...metered,challengeToken:"test-challenge-value"})).status,403);assert.equal(captcha,1);
+  valid=true;
+  const verified=await run({...metered,challengeToken:"test-challenge-value"},"203.0.113.2");assert.equal(verified.status,200);assert.equal(captcha,2);
+  env.GUEST_VOICE_TURNSTILE_REQUIRED="false";
+  assert.equal((await (await run()).json()).voiceTurnstileRequired,false);
+  const guest=await run(metered);assert.equal(guest.status,200);assert.equal((await guest.json()).seconds,180);
+  assert.equal(captcha,2);
+  assert.equal((await run(metered)).status,429,"unsettled guest reservation still blocks duplicate grants");
+  const paired=await run(metered,"203.0.113.3","discussion");assert.equal(paired.status,200);assert.equal((await paired.json()).seconds,180);
+  assert.equal((await run({})).status,400,"legacy clients cannot skip verification");
+  assert.equal((await run({action:"start"},"203.0.113.4","text")).status,400,"independent text verification stays required");
+  env.GUEST_VOICE_TURNSTILE_REQUIRED="true";
+  assert.equal((await run(metered,"203.0.113.5")).status,400,"operator can re-enable immediately despite stale UI");
+  assert.equal((await run({...metered,authTicket:"forged"},"203.0.113.5")).status,401);
+  Date.now=()=>now-100000;const expired=await createGuestTicket(uid,env.CREW_GUEST_TICKET_SECRET);Date.now=()=>now;
+  assert.equal((await run({...metered,authTicket:expired})).status,401);
+  const ticket=await createGuestTicket(uid,env.CREW_GUEST_TICKET_SECRET);
+  const member=await run({...metered,authTicket:ticket});assert.equal(member.status,200);assert.equal((await member.json()).seconds,300);
+  assert.equal((await run({...metered,authTicket:ticket})).status,429);
+  assert.equal(captcha,2,"member path does not call Siteverify, even when anonymous verification is enabled");
+  assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM crew_guest_voice_daily").get().n,0,"provider capacity remains reserved at relay redemption");
+ }finally{globalThis.fetch=oldFetch;Date.now=oldNow;f.sql.close()}
 });
