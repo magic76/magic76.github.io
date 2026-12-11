@@ -2,11 +2,12 @@ import {useRef,useState,type PointerEvent,type ReactNode} from "react";
 import {useTranslation} from "react-i18next";
 
 /** The main button still owns tap/keyboard actions; only a real drag changes mode. */
-export function SpeechModeSlider({manual,onChange,children}:{manual:boolean;onChange:(manual:boolean)=>void;children:ReactNode}){
+export function SpeechModeSlider({manual,onChange,label,children}:{manual:boolean;onChange:(manual:boolean)=>boolean;label:string;children:ReactNode}){
  const {t}=useTranslation("voice");
  const [offset,setOffset]=useState<number|null>(null);
  const gesture=useRef<{id:number;start:number;dragged:boolean}|null>(null),suppressClick=useRef(false);
  const other=manual?"controls.speechAutomatic":"controls.speechManual";
+ const choose=(next:boolean)=>{if(next!==manual&&onChange(next)){try{navigator.vibrate?.(12)}catch{/* optional device feedback */}}};
  const down=(event:PointerEvent<HTMLDivElement>)=>{
   if(!event.isPrimary||event.button!==0||!(event.target instanceof Element))return;
   suppressClick.current=false;
@@ -28,16 +29,18 @@ export function SpeechModeSlider({manual,onChange,children}:{manual:boolean;onCh
   gesture.current=null;setOffset(null);
   if(cancel||!g.dragged)return;
   const delta=event.clientX-g.start;
-  if(manual&&delta<=-30)onChange(false);
-  else if(!manual&&delta>=30)onChange(true);
+  const threshold=event.currentTarget.clientWidth*.22;
+  if(manual&&delta<=-threshold)choose(false);
+  else if(!manual&&delta>=threshold)choose(true);
  };
  return <div className="teacher-speech-slider" role="group" aria-label={t("controls.speechMode")} data-manual={manual} data-dragging={offset!==null}
   onPointerDown={down} onPointerMove={move} onPointerUp={event=>finish(event)} onPointerCancel={event=>finish(event,true)} onLostPointerCapture={event=>finish(event,true)}
   onClickCapture={event=>{if(suppressClick.current&&event.detail!==0){suppressClick.current=false;event.preventDefault();event.stopPropagation()}}}
-  onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();onChange(event.key==="ArrowRight")}}}>
-  <button type="button" className="teacher-speech-other" onClick={()=>onChange(!manual)} aria-label={t(other)} title={t(other)}>
+  onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();choose(event.key==="ArrowRight")}}}>
+  <button type="button" className="teacher-speech-other" onClick={()=>choose(!manual)} aria-label={t(other)} title={t(other)}>
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{manual?<path d="M3 10v4M7 6v12M12 3v18M17 6v12M21 10v4"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>}</svg>
   </button>
-  <div className="teacher-speech-main" style={offset===null?undefined:{transform:"translateX("+offset+"px)"}}>{children}</div>
+  <div className="teacher-speech-main" style={offset===null?undefined:{left:`calc(${manual?75:25}% + ${offset}px)`}}>{children}</div>
+  <span className="teacher-speech-label" aria-hidden="true">{label}</span>
  </div>;
 }
