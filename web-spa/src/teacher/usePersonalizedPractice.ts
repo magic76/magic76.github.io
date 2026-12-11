@@ -1,4 +1,5 @@
 import {useRef} from "react";
+import {COURSE_STAGE_FUNCTION} from "./liveCourseGuide";
 import type {LiveTurn} from "../lib/runtime";
 import type {LearningFeedback} from "../live/learningFeedback.mjs";
 import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
@@ -39,5 +40,15 @@ export function usePersonalizedPractice(id:string|null){
   const support=prior?.reviewNeedsSupport?" Prior feedback suggests more support: use short prompts, one worked example and a simpler independent task at the same curriculum level.":"";
   return "\n[PERSONALIZED COURSE] Estimated English level: "+assessment.level+". Suggested practice focus: "+assessment.focus.join(", ")+". Prior recorded practice exchanges for this lesson: "+(prior?.exchanges||0)+". Use the lesson's authored objectives. Adapt the difficulty, proactively correct one important error at a time, and use a fresh independent task. Prior exchanges are practice only, not evidence of mastery. If this is a continuation, briefly check the learner's understanding before continuing; do not pretend to remember the content of previous answers. Give a concise recap when the learner is ready. Use the existing silent feedback tool for one grounded grammar or wording suggestion when warranted; an optional natural alternative is not an error. If corrections recur, reduce the next task's complexity and offer scaffolding; remove scaffolding only after the learner independently demonstrates the skill. Do not change their CEFR estimate."+review+support;
  }
- return {begin,stageReached,observe,guidance};
+ function callbacks(onCourseExchange:(turn:LiveTurn)=>unknown,handle:(call:{id?:string;name:string;args?:unknown})=>Record<string,unknown>){
+  return {
+   onObservedExchange:(turn:LiveTurn,owner?:string|null,feedback?:LearningFeedback["type"])=>{onCourseExchange(turn);observe(turn,owner,feedback)},
+   onToolCall:(call:{id?:string;name:string;args?:unknown})=>{
+    const result=handle(call);
+    if(call.name===COURSE_STAGE_FUNCTION&&result?.ok&&"stage" in result)stageReached(result.stage);
+    return result;
+   }
+  };
+ }
+ return {begin,stageReached,observe,guidance,callbacks};
 }
