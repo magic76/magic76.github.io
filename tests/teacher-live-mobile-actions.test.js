@@ -119,8 +119,11 @@ test("raised call button reflects real state and respects reduced motion; hangup
  const style=read("web-spa/src/live/liveComposer.css");
  for(const route of [friend,page]){
   assert.match(route,/\{sp.available&&voiceConnected&&<FriendCallEnd live=\{live\} onEnd=\{endAndReturn\}\/>\}/);
-  assert.match(route,/\{!\(sp.available&&voiceConnected\)&&<span className="status connected"/);
+  assert.match(route,/\{!\(sp.available&&voiceConnected\)&&<CallStatus setup=\{[^}]+\} state=\{[^}]+\} label=\{[^}]+\}\/>\}/);
  }
+ assert.match(dock,/<span className="status connected" data-setup=\{setup\|\|undefined\} data-state=\{state\} role="status" aria-live="polite"><i className="status-dot"\/><span>\{label\}<\/span><\/span>/);
+ assert.match(page,/<CallStatus setup=\{live.state==="error"&&live.errorKind==="key"\} state=\{presenceState\} label=\{voiceStatus\}\/>/);
+ assert.match(friend,/<CallStatus setup=\{needsKey\} state=\{friendVisualState\} label=\{friendVoiceStatus\}\/>/);
  assert.match(dock,/const phase=live.muted\?"muted":recording\?"recording":live.state==="speaking"\?"replying":interruptible\?"waiting":!manualSpeaking\?"listening":"ready"/);
  assert.match(dock,/role="status" aria-live="polite">\{statusLabel\|\|speechLabel\}/);
  assert.match(dock,/modern\?<div className="friend-phone-buttons is-modern"/);
