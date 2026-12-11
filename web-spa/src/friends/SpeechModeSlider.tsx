@@ -2,7 +2,7 @@ import {useRef,useState,type PointerEvent,type ReactNode} from "react";
 import {useTranslation} from "react-i18next";
 
 /** The main button still owns tap/keyboard actions; only a real drag changes mode. */
-export function SpeechModeSlider({manual,onChange,label,children}:{manual:boolean;onChange:(manual:boolean)=>boolean;label:string;children:ReactNode}){
+export function SpeechModeSlider({manual,onChange,children}:{manual:boolean;onChange:(manual:boolean)=>boolean;children:ReactNode}){
  const {t}=useTranslation("voice");
  const [offset,setOffset]=useState<number|null>(null);
  const gesture=useRef<{id:number;start:number;dragged:boolean}|null>(null),suppressClick=useRef(false);
@@ -42,6 +42,5 @@ export function SpeechModeSlider({manual,onChange,label,children}:{manual:boolea
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{manual?<path d="M3 10v4M7 6v12M12 3v18M17 6v12M21 10v4"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>}</svg>
   </button>
   <div className="teacher-speech-main" style={offset===null?undefined:{left:`${manual?75-50*offset:25+50*offset}%`}}>{children}</div>
-  <span className="teacher-speech-label" aria-hidden="true">{offset!==null&&offset>=.44?t(other):label}</span>
  </div>;
 }
