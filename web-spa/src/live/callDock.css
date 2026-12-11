@@ -28,8 +28,9 @@
 .friend-call-end:disabled{opacity:.5}
 .friend-call-end:focus-visible,.friend-call-mode button:focus-visible{outline:2px solid #b8adff;outline-offset:2px}
 .friend-call-dock-status{color:#e1e4ec;font-size:13px;line-height:1.3;text-align:center}
-.friend-phone-controls .friend-phone-buttons.is-modern{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;justify-items:center;gap:4px;box-sizing:border-box;width:100%;max-width:560px;margin:36px auto 0;padding:0 4px;background:radial-gradient(circle at 50% 0,transparent 45px,#202129 46px);border:0;border-radius:20px 20px 12px 12px;min-height:56px}
-.friend-phone-buttons.is-modern .friend-call-side{display:flex;align-items:center;justify-content:center;gap:0;min-width:0;width:100%}
+.friend-phone-controls .friend-phone-buttons.is-modern{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;justify-items:center;gap:4px;box-sizing:border-box;width:100%;max-width:560px;margin:36px auto 0;padding:0 4px;position:relative;isolation:isolate;background:transparent;border:0;border-radius:20px 20px 12px 12px;min-height:64px}
+.friend-phone-controls .friend-phone-buttons.is-modern::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at 50% 8px,transparent 49px,#202129 50px)}
+.friend-phone-buttons.is-modern .friend-call-side{display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;width:100%}
 .friend-phone-buttons.is-modern .friend-call-primary{position:relative;align-self:start;margin-top:-34px;width:84px;height:84px;display:grid;place-items:center;isolation:isolate;--call-orbit:#a18cff;--call-button:#7459eb}
 .friend-phone-buttons.is-modern[data-call-phase="recording"] .friend-call-primary{--call-orbit:#f36d83;--call-button:#d94462}
 .friend-phone-buttons.is-modern[data-call-phase="replying"] .friend-call-primary{--call-orbit:#9a82ff;--call-button:#6651d7}
@@ -41,16 +42,20 @@
 @keyframes koolo-call-breathe{0%,100%{transform:scale(.91);opacity:.3}50%{transform:scale(1.04);opacity:.65}}
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-phone-button{min-width:44px;min-height:44px;width:44px;flex:0 0 44px;padding:0;gap:0;justify-content:center;align-items:center}
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-phone-button svg{box-sizing:border-box;width:44px;height:44px;padding:11px;flex:none}
-.friend-phone-controls .friend-phone-buttons.is-modern .friend-phone-button small{display:none}
+.friend-phone-controls .friend-phone-buttons.is-modern .friend-phone-button small{display:block;font-size:10px;line-height:1.2;overflow-wrap:anywhere;text-align:center}
+.friend-phone-buttons.is-modern .friend-call-side .friend-phone-button{height:auto;min-height:44px}
+.friend-phone-buttons.is-modern .friend-call-side .friend-phone-button svg{width:28px;height:28px;padding:3px;background:transparent}
+.friend-phone-buttons.is-modern .friend-call-primary .friend-phone-button small{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);width:100px;font-size:10px;line-height:1.2;color:#d8d7e1;pointer-events:none}
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button{width:64px;height:64px;min-height:64px;border:0;border-radius:50%;background:linear-gradient(145deg,#ffffff22,transparent 65%),var(--call-button);color:#fff;box-shadow:0 6px 16px #0006}
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button[data-primary-action="true"] svg{width:64px;height:64px;padding:17px;background:transparent;color:#fff}
 .friend-phone-controls .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button:disabled{background:#465568;opacity:.65}
-.friend-call-mode{display:flex;justify-self:center;align-items:center;border-radius:24px;background:#30323d;padding:0;flex-shrink:0}
-.friend-call-mode button{appearance:none;border:0;background:transparent;color:#bfc1ce;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;padding:0;cursor:pointer}
-.friend-call-mode button[aria-pressed="true"]{background:#5e566f;color:#fff}
+.friend-call-mode{display:flex;justify-self:center;align-items:center;border-radius:24px;background:#30323d;padding:0;max-width:100%;min-width:0}
+.friend-call-mode button{appearance:none;border:0;background:transparent;color:#bfc1ce;border-radius:50%;min-width:44px;min-height:44px;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px;cursor:pointer}
+.friend-call-mode button:active{background:#5e566f;color:#fff}
+.friend-call-mode button small{font-size:11px;line-height:1.25;color:#fff;overflow-wrap:anywhere;text-align:center}
 .friend-call-mode button:disabled,.friend-phone-buttons.is-modern .friend-phone-button:disabled{opacity:.42;cursor:default}
 .friend-phone-buttons.is-modern[data-call-phase="inactive"] .friend-call-primary{--call-orbit:#738094;--call-button:#465568}
 .friend-call-dock-status{min-height:17px}
 .friend-phone-buttons.is-modern .friend-call-side .friend-call-end{width:44px;height:44px;border-radius:50%;flex:none}
-.friend-call-mode button svg{width:20px;height:20px}
+.friend-call-mode button svg{width:20px;height:20px;flex:none}
 @media(prefers-reduced-motion:reduce){.friend-phone-buttons.is-modern .friend-call-primary::before{animation:none!important}}

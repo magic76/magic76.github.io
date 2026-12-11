@@ -53,7 +53,7 @@ test("unified friend page never mounts recap or delays start waiting for one",()
  // Composer gating protects an explicit learner turn; it is not a startup gate.
  assert.match(page,/blocked=\{dailyLookupPending\|\|sp\.blocked\(live\)\}/);
  const speech=read("web-spa/src/live/useCallSpeechMode.ts");
- assert.match(speech,/const blocked=\(live:ReturnTypeOfLive\)=>available&&\(live\.openingProtected\|\|live\.readingPhase!=="ready"\|\|live\.state==="speaking"\)/);
+ assert.match(speech,/const blocked=\(live:ReturnTypeOfLive\)=>switchable&&\(live\.openingProtected\|\|live\.readingPhase!=="ready"\|\|live\.state==="speaking"\)/);
  // BYOK starts directly after the existing route-specific content checks.
  assert.match(page,/useEffect\(\(\)=>\{if\(!geminiKey\(\)\|\|shortsPost\|\|dailyLookupPending\|\|quotePending\)return;const timer=window\.setTimeout\(\(\)=>\{void live\.start\(\)\},0\);return\(\)=>window\.clearTimeout\(timer\)\},\[live\.start,shortsPost,dailyLookupPending,quotePending\]\)/);
  // Guest and paid sessions retain the exact granted credential and auxiliary token.
