@@ -89,12 +89,14 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  assert.match(dock,/\{speechMode\?<div className="friend-call-mode"/);
  assert.match(dock,/<div className="friend-call-primary">\{primary\}<\/div>/);
  assert.match(dock,/className="friend-call-mode"/);
- assert.match(dock,/const modeLabel=t\(manualSpeaking\?"controls.speechManual":"controls.speechAutomatic"\)/);
- assert.match(dock,/aria-label=\{t\("controls.speechMode"\)\+": "\+modeLabel\+" → "\+nextMode\}[^>]*onClick=\{\(\)=>choose\(!manualSpeaking\)\}/);
- assert.match(dock,/<small>\{modeLabel\}<\/small>/);
- assert.match(dock,/<small>\{speechLabel\}<\/small>/);
- assert.match(dock,/<small>\{autoLabel\}<\/small>/);
- assert.match(dock,/<small>\{t\("controls.myTurn"\)\}<\/small>/);
+ assert.match(dock,/className="friend-call-mode" role="group" aria-label=\{t\("controls.speechMode"\)\}/);
+ assert.match(dock,/aria-pressed=\{!manualSpeaking\} aria-label=\{t\("controls.speechAutomatic"\)\}[^>]*onClick=\{\(\)=>choose\(false\)\}><InputModeIcon manual=\{false\}\/>/);
+ assert.match(dock,/aria-pressed=\{manualSpeaking\} aria-label=\{t\("controls.speechManual"\)\}[^>]*onClick=\{\(\)=>choose\(true\)\}><InputModeIcon manual\/>/);
+ assert.match(dock,/function InputModeIcon\(\{manual\}/);
+ assert.match(dock,/live.muted\?<MicIcon muted\/>:recording\?<svg[^>]*>[\s\S]*?:interruptible\?<TurnIcon\/>:<MicIcon\/>/);
+ assert.match(dock,/<MicIcon muted=\{live.muted\}\/>/);
+ assert.match(dock,/aria-label=\{t\("controls.myTurn"\)\} title=\{t\("controls.myTurn"\)\}>\s*<TurnIcon\/>/);
+ assert.doesNotMatch(dock,/<small>/);
  assert.doesNotMatch(dock,/SpeechModeSlider|onPointerDown|onPointerMove/);
  assert.doesNotMatch(style,/teacher-speech-rail|teacher-speech-slider/);
  assert.match(dock,/aria-label=\{speechLabel\}/);
@@ -102,9 +104,9 @@ test("ordinary call dock keeps the main action stationary and mode switching ind
  assert.match(read("web-spa/src/live/LiveComposer.tsx"),/aria-label=\{t\("textChat.ui.message"\)\} aria-expanded/);
  assert.match(style,/\.friend-phone-buttons\.is-modern\{[^}]*grid-template-columns:minmax\(0,1fr\) 84px minmax\(0,1fr\)/);
  assert.match(style,/\.friend-call-primary\{[^}]*margin-top:-34px/);
- assert.match(style,/\.friend-phone-buttons\.is-modern \.friend-phone-button small\{display:block/);
+ assert.match(style,/\.friend-phone-buttons\.is-modern \.friend-phone-button small\{display:none/);
  assert.match(style,/\.friend-call-mode button\{[^}]*min-width:44px;min-height:44px/);
- assert.match(style,/\.friend-call-mode button small\{[^}]*overflow-wrap:anywhere/);
+ assert.match(style,/\.friend-call-mode button\[aria-pressed="true"\]\{background:[^}]+color:#fff/);
  assert.match(style,/\.friend-phone-buttons\.is-modern::before\{[^}]*pointer-events:none[^}]*radial-gradient\(circle at 50% 8px,transparent 49px/);
 });
 
@@ -139,7 +141,8 @@ test("raised call button reflects real state and respects reduced motion; hangup
  assert.match(dock,/<div className="friend-phone-buttons is-modern"/);
  assert.doesNotMatch(dock,/<div className="friend-phone-buttons">/);
  assert.match(dock,/\{!header&&<FriendCallEnd live=\{live\} onEnd=\{onEnd\}\/>\}/);
- assert.match(dock,/disabled=\{!ready\|\|!live.micEnabled\} aria-label=\{t\("controls.speechMode"\)/);
+ assert.match(dock,/disabled=\{!ready\|\|!live.micEnabled\} aria-pressed=\{!manualSpeaking\}/);
+ assert.match(dock,/disabled=\{!ready\|\|!live.micEnabled\} aria-pressed=\{manualSpeaking\}/);
  assert.match(dock,/keyboard\|\|\(header&&<button[^>]*disabled/);
  assert.match(dock,/className="friend-call-menu-trigger friend-call-end"[^>]*onClick=\{\(\)=>void onEnd\(\)\}/);
  assert.match(style,/\[data-call-phase="recording"\][^{]*\{--call-orbit:[^}]*--call-button:/);
