@@ -9,17 +9,19 @@ const js=stripTypeScriptTypes(source,{mode:"strip"}).replace(/^import .*?;\s*/,"
  .replace(/export (function|const) /g,"$1 ")+"\nthis.api={trackAppOpen,trackPageView,trackUsageEvent,setUsageDisabled};";
 function browser(search="",saved={},blocked=false){
  const calls=[],ga=[],views=[],local=new Map(),session=new Map(Object.entries(saved));
- const listeners=new Map(),idle=new Map();let nextIdle=0;
+ const listeners=new Map(),idle=new Map(),timers=new Map();let nextIdle=0;
  const storage=map=>({getItem:k=>{if(blocked&&map===session)throw Error("blocked");return map.get(k)||null},setItem:(k,v)=>{if(blocked&&map===session)throw Error("blocked");map.set(k,v)},removeItem:k=>map.delete(k)});
  const location={hostname:"koolo.app",pathname:"/learn",search};
  const context={URLSearchParams,location,window:{location,
   addEventListener:(type,fn)=>listeners.set(type,fn),
   removeEventListener:(type,fn)=>{if(listeners.get(type)===fn)listeners.delete(type)},
+  setTimeout:(fn,ms)=>{timers.set(++nextIdle,{fn,ms});return nextIdle},
+  clearTimeout:id=>timers.delete(id),
   requestIdleCallback:fn=>{idle.set(++nextIdle,fn);return nextIdle},
   cancelIdleCallback:id=>idle.delete(id)
  },document:{referrer:"",readyState:"loading"},navigator:{},localStorage:storage(local),sessionStorage:storage(session),crypto:{randomUUID:()=>"uuid"},Date,Map,Set,Promise,usagePlatform:()=>"web",
  fetch:(...args)=>{calls.push(args);return Promise.resolve()},loadGa4Mock:()=>{ga.push("load");return Promise.resolve({setGa4Enabled:()=>{},sendGa4PageView:(pathname,at)=>{ga.push("view");views.push({pathname,at})},sendGa4Event:()=>ga.push("event")})}};
- vm.runInNewContext(js,context);return {api:context.api,location,session,calls,ga,views,listeners,idle,fire:type=>listeners.get(type)?.(),flushIdle:()=>{for(const [id,fn] of [...idle]){idle.delete(id);fn()}}};
+ vm.runInNewContext(js,context);return {api:context.api,location,session,calls,ga,views,listeners,idle,fire:type=>listeners.get(type)?.(),flushIdle:()=>{for(const [id,fn] of [...idle]){idle.delete(id);fn()}},deadline:()=>{for(const {fn,ms} of [...timers.values()])if(ms===5000)fn()}};
 }
 test("preview suppresses all GA and usage traffic across navigation and reload",async()=>{
  const b=browser("?kooloPreview=1");
@@ -71,4 +73,11 @@ test("Preview stays private even when load and idle or a gesture occurs",async()
  b.fire("load");b.flushIdle();b.fire("pointerdown");
  await new Promise(setImmediate);
  assert.deepEqual(b.ga,[]);assert.equal(b.calls.length,0);
+});
+
+test("GA4 startup has a deadline even if window load never fires",async()=>{
+ const b=browser();
+ b.api.trackPageView("/learn");await new Promise(setImmediate);assert.deepEqual(b.ga,[]);
+ b.deadline();await new Promise(setImmediate);
+ assert.deepEqual(b.views.map(view=>view.pathname),["/learn"]);assert.equal(b.listeners.size,0);
 });

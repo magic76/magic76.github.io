@@ -106,11 +106,12 @@ let ga4Promise:Promise<Ga4Module>|null=null;
 let landing:{pathname:string;search:string;referrer:string}|null=null;
 let ga4Start:Promise<void>|null=null;
 let ga4Epoch=0;
+const STARTUP_MAX_WAIT=5000;
 // Let the first interaction win, otherwise wait until the initial page has
 // loaded and the browser has idle time. No third-party request is made here.
 function waitForGa4Start(){
  return ga4Start??=new Promise<void>(resolve=>{
-  let idle:number|undefined,timer:number|undefined;
+  let idle:number|undefined,timer:number|undefined,deadline:number|undefined;
   let started=false;
   const start=()=>{
    if(started)return;
@@ -120,6 +121,8 @@ function waitForGa4Start(){
    window.removeEventListener("load",schedule);
    if(idle!==undefined)window.cancelIdleCallback(idle);
    if(timer!==undefined)window.clearTimeout(timer);
+   if(deadline!==undefined)window.clearTimeout(deadline);
+   flushStartupUsage();
    resolve();
   };
   const schedule=()=>{
@@ -128,6 +131,8 @@ function waitForGa4Start(){
     idle=window.requestIdleCallback(start,{timeout:5000});
    }else timer=window.setTimeout(start,1000);
   };
+  // Bound the wait even when a slow image or third-party resource delays load.
+  deadline=window.setTimeout(start,STARTUP_MAX_WAIT);
   window.addEventListener("pointerdown",start,{capture:true,passive:true});
   window.addEventListener("keydown",start,true);
   if(document.readyState==="complete")schedule();
@@ -152,6 +157,7 @@ function withGa4(send:(ga:Ga4Module)=>void){
 function updateGa4State(){
  if(!allowed()){
   ga4Epoch++;
+  discardStartupUsage();
   if(!ga4Promise)landing=null;
   if(ga4Promise)void ga4Promise.then(ga=>ga.setGa4Enabled(false)).catch(()=>{});
   return;
@@ -185,6 +191,52 @@ export function taipeiDayGap(first:string,next:string){
 const effectiveEvents=new Set<UsageEvent>(["ai_voice_exchange","teacher_conversation","friend_conversation","game_completed","vocabulary_practice","textbook_study","story_reading","story_narration","story_created","fortune_calculated","fortune_ai_interpreted","mate_briefing_ready","mate_handoff_completed","souls_created","souls_conversation","research_article_completed","text_chat_exchange","pronunciation_exchange","ai_talk_exchange","ai_talk_learner_joined","self_study_completed","self_study_marked","seo_quiz_completed","guest_trial_voice_exchange","shorts_conversation"]);
 // Preserve the historical schema and exports; stop low-value or retired emissions.
 const retiredEvents=new Set<UsageEvent>(["home_friend_chat","home_gift_view","home_gift_open","home_gift_result","home_gift_go","home_gift_minimize","timeline_view","timeline_conversation_start","timeline_user_spoke","timeline_ai_replied","timeline_conversation","timeline_session_end","town_enter","town_interaction","town_chat_click","town_3d_fallback","magic_enter","magic_spell","magic_challenge_answer","magic_panel_choice","magic_voice_connected","magic_voice_failed","magic_3d_fallback","magic_world_reset","menu_open","pwa_install_dismiss"]);
+// Only passive startup observations may wait. The existing single-event API,
+// dedupe, IDs and event vocabulary are unchanged; actual interactions stay immediate.
+const startupEvents=new Set<UsageEvent>(["visitor_first_seen","retention_cohort_started","app_opened","user_returned","retention_d1_returned","retention_d7_returned","pwa_install_view","home_live_bubble_view","guest_trial_entry_view","guest_trial_unavailable"]);
+let startupUsageReady=false;
+let startupListening=false;
+const startupPending:string[]=[];
+function postUsage(body:string){
+ try{void fetch("/api/usage/event",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body,keepalive:true,credentials:"same-origin"
+ }).catch(()=>{/* Analytics never interrupts Crew functions. */})}catch{/* best effort */}
+}
+function stopStartupListeners(){
+ if(!startupListening)return;
+ startupListening=false;
+ window.removeEventListener("pagehide",flushStartupUsage);
+ document.removeEventListener("visibilitychange",onStartupVisibility);
+}
+function discardStartupUsage(){
+ startupPending.length=0;
+ stopStartupListeners();
+}
+function flushStartupUsage(){
+ startupUsageReady=true;
+ stopStartupListeners();
+ const pending=startupPending.splice(0);
+ if(allowed())for(const body of pending)postUsage(body);
+}
+function onStartupVisibility(){
+ if(document.visibilityState==="hidden")flushStartupUsage();
+}
+function queueStartupUsage(event:UsageEvent,body:string,now:number){
+ // The server records ingestion time, so do not defer across Taipei midnight.
+ const untilMidnight=86400000-((now+8*3600000)%86400000);
+ if(startupUsageReady||!startupEvents.has(event)||document.visibilityState!=="visible"||
+    untilMidnight<=STARTUP_MAX_WAIT*2||startupPending.length>=16){
+  flushStartupUsage();
+  if(allowed())postUsage(body);
+  return;
+ }
+ startupPending.push(body);
+ if(startupListening)return;
+ startupListening=true;
+ window.addEventListener("pagehide",flushStartupUsage);
+ document.addEventListener("visibilitychange",onStartupVisibility);
+}
 /** Authorized emitter. Does not call day synchronization, avoiding recursive events. */
 function sendUsageEvent(event:UsageEvent,detail:Detail="",collectFirstParty=true){
  const key=event+":"+detail,now=Date.now();
@@ -198,10 +250,7 @@ function sendUsageEvent(event:UsageEvent,detail:Detail="",collectFirstParty=true
  const visitorId=local(KEY),sessionId=session();
  if(!visitorId||!sessionId)return;
  const payload={event,detail,visitorId,sessionId,platform:usagePlatform()};
- try{void fetch("/api/usage/event",{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify(payload),keepalive:true,credentials:"same-origin"
- }).catch(()=>{/* Analytics never interrupts Crew functions. */})}catch{/* best effort */}
+ queueStartupUsage(event,JSON.stringify(payload),now);
 }
 /** Start a cohort only for a genuinely new UUID; legacy UUIDs lack a reliable Taiwan day. */
 function syncVisitDay(){
