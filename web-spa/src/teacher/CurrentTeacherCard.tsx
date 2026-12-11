@@ -49,7 +49,7 @@ export function CurrentTeacherCard({next=null}:{next?:TeacherHomeLesson|null}={}
  const choices=teacherHomeChoices(next,startPath,resume);
  const choiceKey=JSON.stringify([teacher.id,targetLanguage,nativeLanguage,teachingMode,account?.user?.id??null,choices.map(choice=>[choice.id,choice.href])]);
  const selected=selectTeacherHomeChoice(choices,selection?.key===choiceKey?selection.id:null);
- const label=(choice:typeof selected)=>choice.id==="resume"?t("practice.continue"):choice.id==="course"?t(next?.review?"course.liveReview":"course.liveContinue"):choice.id==="free"?t("tutor.modes.natural"):t("tutor.start",{name:teacher.name});
+ const label=(choice:typeof selected)=>choice.id==="resume"?t("practiceEntry.continueTitle"):choice.id==="course"?t(next?.review?"course.liveReview":"course.liveContinue"):choice.id==="free"?t("tutor.modes.natural"):t("tutor.start",{name:teacher.name});
 
  return <section className="crew-learn-teacher-card" aria-label={t("tutor.current")}>
   <div className="crew-learn-teacher-identity">

@@ -188,7 +188,7 @@ test("first speaking entry and core tools do not wait for optional picker, lesso
  const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  assert.match(card,/const TeacherProfilePicker=lazy\(\(\)=>import\("\.\/TeacherProfilePicker"\)/);
  assert.match(card,/\{picker&&<Suspense[^>]*[\s\S]*?<TeacherProfilePicker onClose=\{closePicker\}\/>/);
- assert.match(card,/<Link className="crew-learn-teacher-start" to=\{next\?\.href\?\?startPath\}>\s*<Icon name="mic"\/>/);
+ assert.match(card,/<Link className="crew-learn-teacher-start" to=\{selected.href\}>\s*<Icon name="mic"\/>/);
  assert.match(card,/try\{setScene\(localStorage\.getItem/);
  assert.doesNotMatch(extras,/useRouteNamespace\("lesson"\)|if\(!ready\)return null|from "\.\.\/teacher\/courseLocale"/);
  assert.doesNotMatch(extras,/courseProgress|courseLocale|recommendedLesson/);
@@ -229,11 +229,12 @@ test("teacher home recommends one action, with deliberate alternatives and safe 
   const choices=teacherHomeChoices(next,startPath,resume);
   const selected=selectTeacherHomeChoice(choices,null);
   assert.equal(selected.id,resume?"resume":next?"course":"conversation");
-  assert.equal(selectTeacherHomeChoice(choices,"conversation").href,startPath);
+  if(!resume||startPath===scenario)assert.equal(selectTeacherHomeChoice(choices,"conversation").href,startPath);
+  assert.equal(new Set(choices.map(c=>c.href)).size,choices.length,"no duplicate destinations");
   assert.equal(selectTeacherHomeChoice(choices,"missing"),selected);
   assert.equal(choices.some(c=>c.href===course.href),Boolean(next));
   assert.equal(choices.some(c=>c.id==="resume"),resume);
-  if(startPath===scenario)assert.equal(selectTeacherHomeChoice(choices,"free").href,"/teacher/live?intent=continue");
+  if(startPath===scenario&&!resume)assert.equal(selectTeacherHomeChoice(choices,"free").href,"/teacher/live?intent=continue");
  }
  const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),live=read("web-spa/src/teacher/LivePage.tsx");
  assert.match(card,/ready&&!loading&&!failed&&account\?\.enabled/);
