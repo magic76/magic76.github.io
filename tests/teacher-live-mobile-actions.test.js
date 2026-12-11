@@ -165,5 +165,13 @@ test("waterdrop rail mirrors the selected mode and expands to a capsule without 
  assert.match(style,/\.teacher-speech-slider\[data-manual="false"\] \.teacher-speech-rail path\{d:path/);
  assert.match(style,/\.teacher-speech-slider:is\(:active,:has\(button:focus-visible\),\[data-dragging="true"\]\) \.teacher-speech-rail path\{d:path[^}]*transition-delay:0s/);
  assert.match(style,/transition:d \.2s var\(--speech-motion\) \.18s/);
+ // Each end is made from two quarter-circle cubics, with mirrored radii
+ // and vertical tangents at the outermost points. Keep the larger knob
+ // centered at x108 or x36; do not alter the drag or label coordinates.
+ for(const shape of [manual,open])assert.match(shape,/C126 1 140 15 140 33 C140 51 126 65 108 65/);
+ for(const shape of [auto,open])assert.match(shape,/C18 65 4 51 4 33 C4 15 18 1 36 1/);
+ assert.match(manual,/C24 55 14 45 14 33 C14 21 24 11 36 11/);
+ assert.match(auto,/C120 11 130 21 130 33 C130 45 120 55 108 55/);
+ assert.match(style,/\.friend-phone-buttons:has\(>\.teacher-speech-slider\)\{[^}]*border-radius:999px/);
  assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-speech-rail path,[^}]*transition:none/);
 });
