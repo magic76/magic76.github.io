@@ -9,7 +9,7 @@ const {stripTypeScriptTypes}=require("node:module");
 const strip=code=>stripTypeScriptTypes(code,{mode:"strip"});
 function mountCall({failWrites=false,withTurn=true,checkpointEnabled=false,failCheckpointWrites=false}={}){
  const data=new Map(),checkpointData=new Map(),listeners=new Map(),cleanups=[];
- let checkpointWrites=0;
+ let checkpointWrites=0,adminModelRequests=0;
  let writeAttempts=0,stopCalls=0,lastSession,startStatus;
  const storage={
   getItem:key=>data.get(key)||null,
@@ -51,9 +51,12 @@ function mountCall({failWrites=false,withTurn=true,checkpointEnabled=false,failC
  };
  const source=fs.readFileSync("web-spa/src/live/useLiveSession.ts","utf8")
   .replace(/^import[^\n]*\n/gm,"")
+  // Match the existing lifecycle VM harness: stub only admin-model I/O.
+  .replace('import("./adminLiveModel")', 'Promise.resolve(require("./adminLiveModel"))')
   .replace(/\bexport\s+(?=(?:type|function|const)\b)/g,"");
  const scope={
   ...hooks,window,localStorage:storage,
+  require:name=>{assert.equal(name,"./adminLiveModel");return {resolveAdminLiveModel:async()=>{adminModelRequests++;return null}}},
   fetchAccountSession:async()=>({enabled:true,user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{},
   setTimeout:()=>1,clearTimeout:()=>{},clearInterval:()=>{},
   performance:{now:()=>1000},
@@ -78,13 +81,16 @@ function mountCall({failWrites=false,withTurn=true,checkpointEnabled=false,failC
  scope.useCallCheckpoint=vm.runInNewContext("(function(){"+strip(checkpointSource)+";return useCallCheckpoint;})()",scope);
  const hook=vm.runInNewContext("(function(){"+strip(source)+";return useLiveSession;})()",scope)({
   pageKey:checkpointEnabled?"friend-noah":"test-call",title:"Test call",system:"",openingPrompt:"",voice:"test",
-  ...(checkpointEnabled?{manualSpeaking:true,recoveryCaptionScope:"noah-en",checkpointEpoch:()=>"1",persistHistory:false}:{})
+  ...(checkpointEnabled?{sessionKind:"friend",manualSpeaking:true,recoveryCaptionScope:"noah-en",checkpointEpoch:()=>"1",persistHistory:false}:{})
  });
  return {
   hook,
   async start(){
    await hook.start();
    assert.ok(lastSession,"session must start: "+startStatus);
+   assert.equal(adminModelRequests,checkpointEnabled?1:0,"ordinary BYOK model selection must run once");
+   assert.ok(lastSession.running&&lastSession.ready,"transport must actually be ready");
+   if(checkpointEnabled)assert.equal(lastSession.options.manualSpeaking,true);
    if(withTurn){
     const turn={input:"example",output:"reply"};
     lastSession.options.onTranscriptTurn(turn,[turn]);
