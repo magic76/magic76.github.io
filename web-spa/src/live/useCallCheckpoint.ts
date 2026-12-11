@@ -44,7 +44,7 @@ export function useCallCheckpoint(config:Config){
    if(owner!==getAssessmentMemberId())return null;
    const gate=gateRef.current,previous=prefixRef.current;
    const saved=read(currentScope);
-   const restore=Boolean(!continuing&&!keep&&gate.scope===currentScope&&gate.resume&&saved&&saved.owner===owner);
+   const restore=Boolean(!continuing&&gate.scope===currentScope&&gate.resume&&saved&&saved.owner===owner);
    const prefix=continuing&&previous?.scope===currentScope&&previous.owner===owner?previous.turns
     :((restore||keep)&&saved?.owner===owner?saved.turns:[]);
    if(saved&&saved.owner!==owner)discard(currentScope);

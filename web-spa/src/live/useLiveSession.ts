@@ -104,9 +104,10 @@ export function useLiveSession(config:Config){
  useEffect(()=>{if(teacherScope)void fetchAccountSession().catch(()=>{})},[teacherScope,assessmentMemberId]);
  const renderedAssessmentOwner=useRef(assessmentMemberId);renderedAssessmentOwner.current=assessmentMemberId;
  const configRef=useRef(config);configRef.current=config;
- const {resumePending,pending:resumeBlocked,choose:chooseResume,offer:offerResume,clear:clearResume,prepare:prepareResume,write:writeResume}=useCallCheckpoint(config);
+ const {resumePending,pending:resumeBlocked,choose:chooseCheckpoint,offer:offerResume,clear:clearResume,prepare:prepareResume,write:writeResume}=useCallCheckpoint(config);
  const sessionRef=useRef<LiveSession|null>(null),turnsRef=useRef<LiveTurn[]>([]),savedRef=useRef(false);
  const attemptRef=useRef<LiveAttempt|null>(null),mountedRef=useRef(true);
+ const chooseResume=useCallback((resume:boolean)=>{if(!resume&&resumeBlocked())attemptRef.current=null;chooseCheckpoint(resume)},[resumeBlocked,chooseCheckpoint]);
  const closingRef=useRef<{session:LiveSession;done:Promise<void>}|null>(null);
  const interpreterSwitcherRef=useRef<(()=>Promise<boolean>)|null>(null);
  const switchInterpreter=useCallback(async()=>await interpreterSwitcherRef.current?.()??false,[]);
@@ -331,7 +332,7 @@ export function useLiveSession(config:Config){
    const resumeRun=await resumeRequest;if(!isActive())return;
    if(resumeRun?.restore){
     const restored=resumeRun.prefix.map((turn,index)=>({...turn,id:"checkpoint:"+index}));
-    attempt.captionOffset=restored.length;setEarlierCaptions(restored);
+    attempt.captionOffset=restored.length;setEarlierCaptions(restored);setLearningFeedback({});
    }
    timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
