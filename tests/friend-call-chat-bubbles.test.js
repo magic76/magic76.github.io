@@ -12,12 +12,11 @@ test("AI bubble is left, learner bubble is right using existing call colors",()=
  assert.match(list,/friend-bubble-ai/);
  assert.match(list,/friend-bubble-user/);
 });
-test("translation and 2-3 suggestions are nested below their AI utterance",()=>{
+test("translation stays in AI bubble and 2-3 latest suggestions float at bottom",()=>{
  const original=list.indexOf("{turn.output.trim()}</p>"),translation=list.indexOf('{renderTranslation(turn.output?.trim()||""');
  assert.ok(original>=0&&translation>original,"translation follows AI text");
- assert.match(list,/\{renderSuggestions\(turn\.index\)\}/);
+ assert.match(list,/\{renderFloatingSuggestions\(latestAiKey\)\}/);
  assert.match(list,/replies\.slice\(0,3\)/);
- assert.match(list,/latestAiKey===key/);
 });
 test("suggestions are replaced, cleared on new Zoe output, and old transcript remains",()=>{
  assert.match(hints,/setAssists\(new Map\(\[\[id,\{replies\}\]\]\)\)/);
@@ -115,9 +114,10 @@ test("ordinary bubble feedback preserves the original transcript and opens a cor
 test("translation and latest reply hints default closed, expand only on the associated turn",()=>{
  assert.match(list,/\[openTranslation,setOpenTranslation\]=useState<number\|null>\(null\)/);
  assert.match(list,/\[openHints,setOpenHints\]=useState<number\|null>\(null\)/);
- assert.match(list,/openTranslation===index&&<div className="friend-bubble-translation"/);
- assert.match(list,/openHints===\(key==="stream"\?turns.length:key\)&&<div className="friend-bubble-suggestions"/);
- assert.match(list,/aria-expanded=\{openTranslation===index\}/);
+ assert.match(list,/openTranslation===index/);
+ assert.match(list,/expanded&&<div className="friend-bubble-translation"/);
+ assert.match(list,/hintsOpen&&<div className="friend-bubble-suggestions/);
+ assert.match(list,/aria-expanded=\{expanded\}/);
  assert.match(list,/turn.id\|\|"caption:"\+turn.index,turn.index/);
  assert.match(list,/if\(!translationEnabled\|\|!needTranslation\)return null/);
  assert.match(list,/suggestionsEnabled&&latestAiKey===key/);

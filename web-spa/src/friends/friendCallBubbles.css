@@ -18,10 +18,23 @@
 @media(max-width:640px){.friend-chat-bubbles .friend-bubble{max-width:92%;padding:9px 11px}}
 @media(prefers-reduced-motion:reduce){.friend-phone-stage .friend-chat-bubbles{scroll-behavior:auto}}
 
-/* Collapse assistance by default; labels use the existing locale keys. */
-.friend-chat-bubbles .friend-bubble-assist{display:inline-block;max-width:100%;vertical-align:top;margin-inline-end:8px}
-.friend-chat-bubbles .friend-bubble-assist[data-expanded="true"]{display:block;margin-inline-end:0}
-.friend-chat-bubbles .friend-bubble-assist-toggle{appearance:none;border:0;background:transparent;color:inherit;opacity:.85;font:inherit;font-size:12px;min-height:44px;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.friend-chat-bubbles .friend-bubble-assist-toggle[aria-expanded="true"]{opacity:1}
-.friend-chat-bubbles .friend-bubble-assist-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
-.friend-chat-bubbles .friend-bubble-assist .friend-bubble-translation,.friend-chat-bubbles .friend-bubble-assist .friend-bubble-suggestions{margin-top:0}
+/* Option A: click bubble or subtle pill for translation; latest reply hints float at bottom. */
+.friend-chat-bubbles .friend-bubble-ai[data-has-translation="true"]{cursor:pointer}
+.friend-chat-bubbles .friend-bubble-assist{display:flex;flex-direction:column;align-items:flex-end;max-width:100%;margin-top:6px}
+.friend-chat-bubbles .friend-bubble-assist[data-expanded="true"]{align-items:stretch}
+.friend-chat-bubbles .friend-bubble-assist[data-expanded="true"] .friend-bubble-assist-toggle[data-assist="translation"]{align-self:flex-end;margin-top:6px}
+.friend-chat-bubbles .friend-bubble-assist-toggle{appearance:none;display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff1c;background:#ffffff12;color:inherit;opacity:.82;font:inherit;font-size:11.5px;font-weight:500;line-height:1;padding:5px 10px;border-radius:999px;text-decoration:none;cursor:pointer;transition:background .16s ease,opacity .16s ease,border-color .16s ease}
+.friend-chat-bubbles .friend-bubble-assist-toggle svg{width:13px;height:13px;flex:none;opacity:.9}
+.friend-chat-bubbles .friend-bubble-assist-toggle:hover,.friend-chat-bubbles .friend-bubble-assist-toggle[aria-expanded="true"]{opacity:1;background:#ffffff22;border-color:#ffffff33}
+.friend-chat-bubbles .friend-bubble-assist-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.friend-chat-bubbles .friend-bubble-assist .friend-bubble-translation{margin-top:0;border-top:1px solid #ffffff24;padding-top:7px}
+
+.friend-chat-bubbles .friend-floating-hints{position:sticky;bottom:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:auto;padding-top:8px;pointer-events:none}
+.friend-chat-bubbles .friend-floating-hints>*{pointer-events:auto}
+.friend-chat-bubbles .friend-bubble-assist-toggle[data-assist="hints"]{min-height:36px;padding:7px 14px;font-size:12.5px;color:#e6e2ff;background:#202232eb;border:1px solid #9d86ff55;box-shadow:0 6px 18px #00000066,inset 0 1px 0 #ffffff1c;backdrop-filter:blur(12px);opacity:1}
+.friend-chat-bubbles .friend-bubble-assist-toggle[data-assist="hints"][aria-expanded="true"]{background:#302b4deb;border-color:#b4a2ff88;color:#fff}
+.friend-chat-bubbles .friend-floating-hints-panel{width:100%;max-width:440px;margin-top:0;padding:10px 12px;border-radius:16px;background:#191b27f2;border:1px solid #ffffff1c;box-shadow:0 12px 28px #00000080,inset 0 1px 0 #ffffff14;backdrop-filter:blur(14px);gap:8px}
+.friend-chat-bubbles .friend-floating-hints-panel .friend-bubble-suggestion{align-items:flex-start;gap:9px;padding:6px 8px;border-radius:10px;background:#ffffff08;color:#f5f7ff}
+.friend-chat-bubbles .friend-floating-hints-panel .friend-hint-index{width:20px;height:20px;border-radius:50%;background:#7558ee38;color:#c7bcff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.friend-chat-bubbles .friend-floating-hints-panel .friend-bubble-suggestion strong{display:block;font-size:14px;line-height:1.4;font-weight:600;color:#fff}
+.friend-chat-bubbles .friend-floating-hints-panel .friend-bubble-suggestion small{display:block;font-size:12px;line-height:1.4;color:#a9b4cc;margin-top:2px}

@@ -75,7 +75,7 @@ test("legacy text helper remains isolated; call hints use only the auxiliary Liv
  assert.doesNotMatch(source,/sendControl|suggest_replies/);
 });
 
-test("latest suggestions are nested inside the AI bubble and transcript remains scrollable",()=>{
+test("latest suggestions float at the bottom of the transcript and transcript remains scrollable",()=>{
  const bubbles=readFileSync("web-spa/src/friends/FriendCallBubbleList.tsx","utf8");
  const css=readFileSync("web-spa/src/friends/friendCallBubbles.css","utf8");
  const page=readFileSync("web-spa/src/friends/FriendLiveConversation.tsx","utf8");
@@ -85,7 +85,7 @@ test("latest suggestions are nested inside the AI bubble and transcript remains 
  assert.match(bubbles,/latestAiKey===key/);
  assert.match(bubbles,/replies\.slice\(0,3\)/);
  assert.match(bubbles,/renderTranslation\(turn\.output\?\.trim\(\)\|\|""/);
- assert.match(bubbles,/renderSuggestions\(turn\.index\)/);
+ assert.match(bubbles,/renderFloatingSuggestions\(latestAiKey\)/);
  assert.match(css,/overflow-y:auto/);
  assert.match(css,/overflow-x:hidden/);
  assert.match(hook,/setAssists\(new Map\(\[\[id,\{replies\}\]\]\)\)/);
