@@ -109,6 +109,9 @@ export default defineConfig(({ command }) => {
       // illustrations. Only /assets/build/ receives an immutable cache header.
       rolldownOptions: {
         output: {
+          // Preview experiment: coalesce the existing startup dependency graph.
+          // Keep dynamic route and locale entries lazy; no dependency upgrades.
+          ...(isCloudflareBuild ? {codeSplitting:{groups:[{name:"startup",tags:["$initial" as const]}]}} : {}),
           entryFileNames: "assets/build/[name]-[hash].js",
           chunkFileNames: "assets/build/[name]-[hash].js",
           assetFileNames: "assets/build/[name]-[hash][extname]"
