@@ -59,6 +59,8 @@ The voice-depth panel follows the rolling 1/7/30-day period and makes one additi
 
 A separate legacy voice-depth section uses two read-only queries with the same rolling period and a fixed upper bound of 2026-12-05 04:31:07 UTC (12:31:07 Taipei, canonical-event merge, not a verified deployment time). Teacher/friend mixed-mode exchanges are grouped together by anonymous browser; the pure guest voice exchange is grouped independently. These series may overlap and must not be added or used as the canonical voice metric. The legacy section naturally ages out of the rolling window. Errors remain isolated; no identifier, migration, fallback or backfill is introduced.
 
+Passive initial usage observations wait for the existing analytics startup gate (first interaction, document load followed by idle, or a five-second maximum wait). The first-party queue flushes synchronously on pagehide/hidden or before a real interaction, clears on opt-out/test mode, and bypasses deferral near Taipei midnight. Requests remain individual keepalive POSTs; no endpoint, event vocabulary or storage change. GA4 is lazy and uses the same bounded startup gate; a brief visit may still leave before the third-party script finishes.
+
 ## Google Analytics 4 (GA4) Web stream
 
 - Property's **Web** stream Measurement ID: `G-563JSM2X68`. Android retains its separate **Android** Firebase Analytics data stream in the GA4 property. Data streams share the GA4 reports, but no cross-device user identity is inferred.

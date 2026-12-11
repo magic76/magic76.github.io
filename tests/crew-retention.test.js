@@ -19,15 +19,26 @@ function browserTracker(start,search="",storageMode={}){
   };
  };
  const localStorage=makeStore(storageMode.local),sessionStorage=makeStore(storageMode.session),events=[],payloads=[];
- let nextId=0;
+ let nextId=0,nextTask=0;
+ const listeners=new Map(),docListeners=new Map(),timers=new Map(),idles=new Map();
+ const listenerApi=map=>({addEventListener:(name,fn)=>map.set(name,fn),removeEventListener:(name,fn)=>{if(map.get(name)===fn)map.delete(name)}});
+ const document={referrer:"",readyState:"loading",visibilityState:storageMode.deferStartup?"visible":"hidden",...listenerApi(docListeners)};
+ const browser={...listenerApi(listeners),dispatchEvent:()=>{},
+  setTimeout:(fn,ms)=>{timers.set(++nextTask,{fn,ms});return nextTask},clearTimeout:id=>timers.delete(id),
+  requestIdleCallback:fn=>{idles.set(++nextTask,fn);return nextTask},cancelIdleCallback:id=>idles.delete(id)};
  const location={hostname:"koolo.app",pathname:"/",search};
  const fakeFetch=(url,opts)=>{const payload=JSON.parse(opts.body);payloads.push(payload);events.push(payload.event);return Promise.resolve(new Response(null,{status:204}))};
  const tracker=new Function("Date","localStorage","sessionStorage","location","navigator","window","document","fetch","crypto","usagePlatform","Event",js+
-  "\nreturn {trackAppOpen,trackUsageEvent,taipeiUsageDay,taipeiDayGap};")(
+  "\nreturn {trackAppOpen,trackUsageEvent,taipeiUsageDay,taipeiDayGap,setUsageDisabled,setDeveloperUsageMode};")(
   FakeDate,localStorage,sessionStorage,location,
-  {doNotTrack:"0"}, {location,dispatchEvent:()=>{}},{referrer:""},fakeFetch,
+  {doNotTrack:"0"}, {...browser,location},document,fakeFetch,
   {randomUUID:()=> "aab11919-1a11-4c99-a011-"+String(++nextId).padStart(12,"0")},()=>"web",class Event{});
- return {clock,events,payloads,localStorage,sessionStorage,...tracker};
+ return {clock,events,payloads,localStorage,sessionStorage,...tracker,
+  fire:name=>listeners.get(name)?.(),load:()=>{document.readyState="complete";listeners.get("load")?.()},
+  idle:()=>{for(const fn of [...idles.values()])fn()},
+  deadline:()=>{for(const {fn,ms} of [...timers.values()])if(ms===5000)fn()},
+  hide:()=>{document.visibilityState="hidden";docListeners.get("visibilitychange")?.()}};
+
 }
 test("QA and workbench preview do not create analytics or retention events",()=>{
  for(const query of ["?qa=1","?kooloPreview=1"]){
@@ -120,4 +131,42 @@ test("cohort, app open and later interactions share the persisted visitor and se
  assert.deepEqual(t.events,["visitor_first_seen","retention_cohort_started","app_opened","game_completed","game_completed"]);
  assert.deepEqual([...new Set(t.payloads.map(p=>p.visitorId))],[t.localStorage.getItem("crew_usage_visitor_v1")]);
  assert.deepEqual([...new Set(t.payloads.map(p=>p.sessionId))],[t.sessionStorage.getItem("crew_usage_session_v1")]);
+});
+
+test("visible startup observations wait for load and idle, preserving IDs, order and dedupe",()=>{
+ const t=browserTracker("2026-12-04T00:00:00.000Z","",{deferStartup:true});
+ t.trackAppOpen();t.trackAppOpen();t.trackUsageEvent("pwa_install_view","nudge");t.trackUsageEvent("pwa_install_view","nudge");
+ assert.deepEqual(t.events,[]);
+ t.load();assert.deepEqual(t.events,[]);
+ t.idle();assert.deepEqual(t.events,["visitor_first_seen","retention_cohort_started","app_opened","pwa_install_view"]);
+ assert.equal(new Set(t.payloads.map(p=>p.visitorId)).size,1);
+ assert.equal(new Set(t.payloads.map(p=>p.sessionId)).size,1);
+ t.fire("pagehide");t.deadline();assert.equal(t.events.length,4);
+});
+test("startup delivery is bounded without load and flushes synchronously on gesture or exit",()=>{
+ for(const release of [t=>t.deadline(),t=>t.fire("pointerdown"),t=>t.fire("pagehide"),t=>t.hide()]){
+  const t=browserTracker("2026-12-04T00:00:00.000Z","",{deferStartup:true});
+  t.trackAppOpen();assert.deepEqual(t.events,[]);release(t);
+  assert.deepEqual(t.events,["visitor_first_seen","retention_cohort_started","app_opened"]);
+  t.load();t.idle();t.deadline();assert.equal(t.events.length,3);
+ }
+});
+test("actual interactions never wait and preserve earlier startup event order",()=>{
+ const t=browserTracker("2026-12-04T00:00:00.000Z","",{deferStartup:true});
+ t.trackAppOpen();t.trackUsageEvent("game_completed");
+ assert.deepEqual(t.events,["visitor_first_seen","retention_cohort_started","app_opened","game_completed"]);
+});
+test("opt-out, test mode, and preview discard queued startup events before transmission",()=>{
+ for(const suppress of [t=>{t.setUsageDisabled(true);t.setUsageDisabled(false)},t=>{t.setDeveloperUsageMode(true);t.setDeveloperUsageMode(false)}]){
+  const t=browserTracker("2026-12-04T00:00:00.000Z","",{deferStartup:true});
+  t.trackAppOpen();suppress(t);t.deadline();assert.deepEqual(t.events,[]);
+ }
+ for(const search of ["?qa=1","?kooloPreview=1"]){
+  const t=browserTracker("2026-12-04T00:00:00.000Z",search,{deferStartup:true});
+  t.trackAppOpen();t.deadline();assert.deepEqual(t.events,[]);
+ }
+});
+test("startup near Taiwan midnight does not defer retention attribution",()=>{
+ const t=browserTracker("2026-12-04T15:59:55.000Z","",{deferStartup:true});
+ t.trackAppOpen();assert.deepEqual(t.events,["visitor_first_seen","retention_cohort_started","app_opened"]);
 });
