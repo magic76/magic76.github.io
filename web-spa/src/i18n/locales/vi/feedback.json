@@ -13,7 +13,7 @@
   "emailLabel": "Email liên hệ (không bắt buộc)",
   "emailPlaceholder": "you@example.com",
   "pageLabel": "Trang nguồn",
-  "privacy": "Koolo lưu nội dung góp ý, email tùy chọn và đường dẫn trang trong cơ sở dữ liệu riêng. Nếu bật thông báo Telegram, nội dung và đường dẫn trang sẽ được gửi cho quản trị viên qua Telegram, nhưng không gồm ô email liên hệ riêng. Đừng nhập thông tin nhạy cảm.",
+  "privacy": "Koolo lưu nội dung góp ý, email tùy chọn và đường dẫn trang trong cơ sở dữ liệu riêng. Nếu bật thông báo Telegram, nội dung và đường dẫn trang sẽ được gửi cho quản trị viên qua Telegram, nhưng không gồm ô email liên hệ riêng. Đừng nhập thông tin nhạy cảm. Nếu đã đăng nhập, mã tài khoản của bạn sẽ được lưu cùng phản hồi. Nếu để trống ô liên hệ, email tài khoản đã xác minh sẽ được sử dụng nếu có. Mã tài khoản và email không được gửi qua Telegram.",
   "send": "Gửi góp ý",
   "sending": "Đang gửi…",
   "successTitle": "Cảm ơn bạn đã giúp Koolo tốt hơn!",

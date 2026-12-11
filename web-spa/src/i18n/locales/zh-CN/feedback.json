@@ -13,7 +13,7 @@
   "emailLabel": "联系信箱（选填）",
   "emailPlaceholder": "your@email.com",
   "pageLabel": "来源页面",
-  "privacy": "回馈内容、选填信箱与来源页面会保存在 Koolo 的私有数据库。若激活 Telegram 通知，回馈内容与来源页面会透过 Telegram 传给管理员，但不包含另外填写的联系信箱。请勿输入敏感数据。",
+  "privacy": "回馈内容、选填信箱与来源页面会保存在 Koolo 的私有数据库。若激活 Telegram 通知，回馈内容与来源页面会透过 Telegram 传给管理员，但不包含另外填写的联系信箱。请勿输入敏感数据。 如果已登录，提交时会一并记录会员标识；未填写联系邮箱时，将使用账户已验证的邮箱（如有）。会员标识和邮箱不会通过 Telegram 发送。",
   "send": "送出回馈",
   "sending": "发送中…",
   "successTitle": "收到！谢谢你帮 Koolo 变得更好",

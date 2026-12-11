@@ -13,7 +13,7 @@
   "emailLabel": "Contact email (optional)",
   "emailPlaceholder": "you@example.com",
   "pageLabel": "From page",
-  "privacy": "Your feedback, optional email, and source page path are stored privately by Koolo. If Telegram notifications are enabled, your feedback text and page path are sent to the site owner via Telegram, but the separate contact email field is excluded. Do not include sensitive information.",
+  "privacy": "Your feedback, optional email, and source page path are stored privately by Koolo. If Telegram notifications are enabled, your feedback text and page path are sent to the site owner via Telegram, but the separate contact email field is excluded. Do not include sensitive information. If you are signed in, your account ID is saved with the feedback; if the contact field is blank, your verified account email is used when available. Neither the account ID nor the email is sent to Telegram.",
   "send": "Send feedback",
   "sending": "Sending…",
   "successTitle": "Thanks for helping Koolo improve!",

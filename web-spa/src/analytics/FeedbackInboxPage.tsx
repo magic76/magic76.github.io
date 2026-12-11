@@ -4,7 +4,7 @@ import "./feedback-inbox.css";
 
 type Kind="all"|"bug"|"idea"|"other";
 type Status="all"|"new"|"working"|"done";
-type Row={id:number;kind:Exclude<Kind,"all">;status:Exclude<Status,"all">;message:string;contact:string;page:string;created_at:string;reviewed_at:string|null};
+type Row={id:number;kind:Exclude<Kind,"all">;status:Exclude<Status,"all">;message:string;contact:string;page:string;created_at:string;reviewed_at:string|null;user_id:string|null};
 type Summary={total:number;new:number;working:number;done:number};
 type Result={items:Row[];hasMore:boolean;summary:Summary};
 const kinds:{key:Kind;label:string}[]=[
@@ -127,6 +127,8 @@ export function FeedbackInboxPage(){
      <div className="crew-inbox-meta">
       {item.page&&<span>來源：{item.page}</span>}
       {item.contact&&<span>聯絡：{item.contact}</span>}
+      <span>{item.user_id?"會員":"訪客／未記錄身分"}</span>
+      {item.user_id&&<span>會員 ID：{item.user_id}</span>}
      </div>
      <div className="crew-inbox-actions" role="group" aria-label={"設定 FB-"+item.id+" 處理狀態"}>
       {statuses.filter(option=>option.key!=="all").map(option=><button key={option.key} type="button"

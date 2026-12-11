@@ -1,6 +1,6 @@
 # Crew Web Feedback (Cloudflare D1, no fallback)
 
-Visitors can submit problem reports, feature suggestions, and general feedback at `/feedback` without signing in. The submission includes only the message, optional contact email, category, and origin **pathname** (never query strings, full URLs, chat messages, recordings, keys, or GA identifiers).
+Visitors can submit problem reports, feature suggestions, and general feedback at `/feedback` without signing in. The submission includes the message, optional contact email, category, and origin **pathname** (never query strings, full URLs, chat messages, recordings, keys, or GA identifiers). When signed in, the server records the validated session's account ID in nullable `user_id` and uses the existing Google-verified account email if the visitor leaves contact blank. A supplied contact email takes precedence; GitHub-only accounts without a verified email can enter a contact address. Expired or malformed sessions have no member attribution. Auth D1 failures for a well-formed session cookie return an error rather than misattribute the member; anonymous submissions without such a cookie do not query auth D1. No additional endpoint, binding or table is needed.
 
 ## Setup: one binding, zero secrets or external services
 
@@ -16,7 +16,7 @@ No SQL console step is needed: the API creates the `crew_feedback` and `crew_fee
 Open the D1 database > Console and run:
 
 ```sql
-SELECT id, kind, message, contact, page, created_at
+SELECT id, kind, message, contact, page, created_at, user_id
 FROM crew_feedback
 ORDER BY id DESC
 LIMIT 100;
@@ -38,7 +38,7 @@ When D1 is not bound or cannot write, the form retains the user's draft and show
 
 The owner opens **`/usage/feedback`** from the private `/usage` dashboard. It uses the existing Cloudflare Access application on `www.3sssi.com/usage*`. **Verify this wildcard includes `/usage/feedback` in your Access policy**; do not publish the inbox without edge protection. Existing Access-protected `/api/usage/report?view=feedback` handles D1 reads/updates after independently verifying the JWT's issuer, audience, expiration, signature and owner email, just like the analytics report. No extra Token, Secret, or Access application is needed if `/usage*` already works.
 
-The owner can filter kind and review status (待處理 `new`, 處理中 `working`, 已完成 `done`), read 30 submissions per page and update status. Review status lives directly in `crew_feedback.status` (default `new`) and `crew_feedback.reviewed_at` (nullable). The rate-limit table remains independent. GET and POST both require a signed owner JWT; POST additionally verifies Origin and JSON input. Public `/api/feedback` continues to accept anonymous submissions only.
+The owner can filter kind and review status (待處理 `new`, 處理中 `working`, 已完成 `done`), read 30 submissions per page and update status. Review status lives directly in `crew_feedback.status` (default `new`) and `crew_feedback.reviewed_at` (nullable). The rate-limit table remains independent. GET and POST both require a signed owner JWT; POST additionally verifies Origin and JSON input. Public `/api/feedback` accepts anonymous and signed-in submissions. The private inbox shows the recorded member ID or guest/unrecorded identity (historical submissions are not backfilled).
 
 Private data, including optional email, is served with `Cache-Control: no-store` and is not linked from the public form. Verify: when signed out, both `/usage/feedback` and `/api/usage/report?view=feedback` deny access; when signed in, filtering, paging and status updates work. If the Cloudflare Access UI uses a non-wildcard `/usage` path, extend it to `/usage*` to protect the new page.
 
@@ -53,9 +53,13 @@ Fresh bindings bootstrap the consolidated schema automatically. Existing legacy 
 
 Rollback: before deploying old code again, recreate the legacy review table if removed (same original schema: feedback_id INTEGER PRIMARY KEY, status TEXT NOT NULL CHECK(status IN ('new','working','done')), updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP) and copy the current status and reviewed_at from feedback rows where reviewed_at IS NOT NULL using an UPSERT on feedback_id. Pause edits until rollback completes; never overwrite newer statuses with the old snapshot. Keep the added columns to avoid rewriting feedback IDs or content. Reconcile the legacy statuses again before a future forward deployment.
 
+## Member attribution migration (0002, before deployment)
+
+After exact-head CI, verify that the existing feedback binding already has the consolidated schema, count existing records, and apply [0002_feedback_member_identity.sql](../migrations/crew-feedback/0002_feedback_member_identity.sql) once to each existing feedback D1 binding. The single nullable column is backward-compatible with the old insert and no backfill is needed. Verify unchanged records and null historical IDs; after the verified deployment, test anonymous submission, a Google member with blank contact, a GitHub-only member, an explicit alternate contact, expired/spoofed sessions, admin-only listing and Telegram exclusion. The existing auth DB is read only; no cross-D1 foreign key or new persistent identifier is introduced. Rollback can leave the nullable column in place and revert code; do not discard feedback data.
+
 ## Optional Telegram notifications (owner only)
 
-The submission API sends a **best-effort Telegram Bot message after a successful D1 insert**. The owner notification includes the **full user-submitted feedback text** (up to 1,500 characters, preserving line breaks), the feedback reference, fixed category label, submitted source pathname (if present), and private inbox URL. The **separate optional contact email field is never appended**. However, personally identifying information typed directly into the message **will be forwarded as part of that message**. Do not forward raw IPs, API keys, headers, or other data not intentionally submitted as feedback. Telegram is a third-party service: the public feedback form explicitly discloses that the content and source pathname may be delivered via Telegram, and cautions against including sensitive information. Telegram content is sent as plain text with no Markdown/HTML parsing or link previews. Notification failures do not turn a stored feedback into an error, do not retry automatically, and do not claim delivery to the visitor. Failures log only the feedback reference to server-side Cloudflare logs. No new D1 tables or public endpoints are required.
+The submission API sends a **best-effort Telegram Bot message after a successful D1 insert**. The owner notification includes the **full user-submitted feedback text** (up to 1,500 characters, preserving line breaks), the feedback reference, fixed category label, submitted source pathname (if present), and private inbox URL. The **separate contact email field and account ID are never appended** (including verified account emails). However, personally identifying information typed directly into the message **will be forwarded as part of that message**. Do not forward raw IPs, API keys, headers, or other data not intentionally submitted as feedback. Telegram is a third-party service: the public feedback form explicitly discloses that the content and source pathname may be delivered via Telegram, and cautions against including sensitive information. Telegram content is sent as plain text with no Markdown/HTML parsing or link previews. Notification failures do not turn a stored feedback into an error, do not retry automatically, and do not claim delivery to the visitor. Failures log only the feedback reference to server-side Cloudflare logs. No new D1 tables or public endpoints are required.
 
 1. In Telegram, open the verified **@BotFather** and send `/newbot`. Copy the generated Bot Token. **Never paste the Token into a GitHub issue, client bundle, chat, or frontend configuration.**
 2. Open the newly created bot's chat and press **Start**, or send `/start`. Bots cannot message users who have not started them.
