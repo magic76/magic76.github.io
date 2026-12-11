@@ -65,7 +65,10 @@ test("Crew Play is navigable, keeps old Gomoku and does not require voice to pla
  assert.match(read("web-spa/src/pages/MobileHomePage.tsx"),/APPS.map\(app=><Link to=\{app.to\} key=\{app.id\}/);
  assert.match(read("web-spa/src/components/CrewFeatureMenuPanel.tsx"),/id:"games",to:"\/games"/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/to:"\/games\?mode=friend"/);
- assert.match(read("web-spa/src/pages/LearnHubExtras.tsx"),/to="\/games\?mode=voice"/);
+ const adventure=read("web-spa/src/pages/AdventurePage.tsx");
+ assert.match(adventure,/to:"\/games\/nonsense"/);
+ assert.match(adventure,/to:"\/games\/crazy-court"/);
+ assert.match(adventure,/<Link className="crew-section-card" key=\{entry.to\} to=\{entry.to\}/);
  assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/kind!=="story"&&kind!=="games"/,"Explore must not render a standalone games card");
  assert.match(game,/persistHistory:false/);
  assert.match(game,/sessionKind:"friend"/);
