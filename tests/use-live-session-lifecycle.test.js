@@ -532,7 +532,7 @@ const teacherPage=readFileSync(path.join(__dirname,"../web-spa/src/teacher/LiveP
 const teacherGuestExpr=teacherPage.match(/const guest=([^;]+);/)[1];
 const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
 const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
-const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async()=>"),teacherPage.indexOf(" const sessionActive=")));
+const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
 function teacherEndScope(live){
  const results=[],history=[],progress=[],navigation=[];
  const scope={live,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},

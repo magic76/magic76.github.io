@@ -22,6 +22,7 @@ export function useTeacherMemory(teacherId:string,language:string,eligible:boole
   config:{
    tools:enabled?[...(board.tools||[]),...FRIEND_MEMORY_TOOLS]:board.tools,
    guestFriendMemory:enabled,guestMemoryTools:enabled?FRIEND_MEMORY_TOOLS:undefined,
+   checkpointEpoch:()=>enabled&&personalMemoryEnabled()?String(getPersonalMemoryEpoch()):null,
    topicMemoryContext:()=>enabled&&personalMemoryEnabled()?teacherTopicContext(teacherId,language)+TEACHER_TOPIC_POLICY+(assessmentOwner&&getAssessmentMemberId()===assessmentOwner?coursePlacementContext(language,true)+assessmentContext():""):"",
    onMemorySessionStart:()=>{
     memory.reset();checkpoint.current=false;

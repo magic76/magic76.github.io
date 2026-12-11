@@ -6,8 +6,8 @@ const source=p=>fs.readFileSync(path.join(root,p),"utf8");
 
 test("friend End and toolbar Back both close after saving conversation",()=>{
  const live=source("web-spa/src/friends/FriendLiveConversation.tsx");
- assert.match(live,/const endAndReturn=async\(\)=>/);
- assert.match(live,/await live\.stop\(true\)/);
+ assert.match(live,/const endAndReturn=async\(preserve=false\)=>/);
+ assert.match(live,/await live\.stop\(true,preserve\)/);
  assert.match(live,/shortsReturnTo=shortsPost\?"\/teacher\/shorts\?post="\+encodeURIComponent\(shortsPost\.id\)/);
  assert.match(live,/finally\{navigate\(shortsReturnTo\|\|/);
  assert.match(live,/to=\{shortsReturnTo\|\|/);

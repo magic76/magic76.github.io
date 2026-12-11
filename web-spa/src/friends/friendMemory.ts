@@ -1,3 +1,4 @@
+import {discardCheckpoint} from "../live/callCheckpoint.mjs";
 import {voiceIdentityPrompt} from "../live/voiceIdentity";
 import {friendLifeBookPrompt} from "../characters/lifeBook";
 import {recordFriendActivity} from "../live/sessionTranscript";
@@ -72,7 +73,7 @@ function captureFinished(id:string,language:string,request:number,status:FriendC
 }
 const recentKey=(language:string)=>DATES+langKey(language);
 const epoch=()=>Number(localStorage.getItem(EPOCH)||0);
-const bump=()=>localStorage.setItem(EPOCH,String(epoch()+1));
+const bump=()=>{localStorage.setItem(EPOCH,String(epoch()+1));try{discardCheckpoint(sessionStorage)}catch{/* Optional tab storage. */}};
 const validFriend=(id:string)=>CREW_FRIENDS.some(f=>f.id===id);
 export const friendMemoryEnabled=()=>localStorage.getItem(CONSENT)!=="0";
 export const hasFriendMemoryDecision=()=>localStorage.getItem(CONSENT)!==null;
@@ -313,6 +314,7 @@ export function friendLiveMemoryConfig(memory:ReturnType<typeof createFriendLive
  return {
   tools:enabled&&friendMemoryEnabled()&&geminiKey()?FRIEND_MEMORY_TOOLS:undefined,
   guestFriendMemory:enabled,
+  checkpointEpoch:()=>enabled&&friendMemoryEnabled()?String(epoch()):null,
   guestMemoryTools:enabled?FRIEND_MEMORY_TOOLS:undefined,
   onMemorySessionStart:()=>memory.reset(),
   onGuestMemoryTurn:(turns:LiveTurn[])=>memory.complete(turns),

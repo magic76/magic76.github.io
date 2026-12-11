@@ -52,8 +52,8 @@ test("course track has featured next lesson and accessible expandable units inst
 
 test("course completion uses local practice and keeps prior scores without generating new ones",()=>{
  const live=read("web-spa/src/teacher/LivePage.tsx")+"\n"+read("web-spa/src/teacher/TeacherLiveResults.tsx");
- const method=live.slice(live.indexOf(" const endAndReturn=async()=>{"),live.indexOf(" const sessionActive="));
- const stop=method.indexOf("await live.stop(true)");
+ const method=live.slice(live.indexOf(" const endAndReturn=async(preserve=false)=>{"),live.indexOf(" const sessionActive="));
+ const stop=method.indexOf("await live.stop(true,preserve)");
  const save=method.indexOf("saveVoicePracticeProgress(course.id,saved.turns)");
  const finished=method.indexOf("setCourseResult({durationMs:");
  assert.ok(stop>=0&&save>stop&&finished>save);
