@@ -85,14 +85,58 @@ test("ordinary teacher speech slider is wired to the live engine and does not re
  assert.match(settings,/manualSpeaking:available,automaticSpeaking:available\?!manual:undefined/);
  assert.match(page,/speechMode=\{sp.switcher\(live\)\}/);
  assert.match(settings,/\(next:boolean\)=>change\(live,next\)/);
- assert.match(settings,/live.setAutomaticSpeaking\(!next\)\)setSelected\(next\)/);
+ assert.match(settings,/!live.setAutomaticSpeaking\(!next\)\)return false;setSelected\(next\);return true/);
  assert.match(hook,/sessionRef.current\?\.setAutomaticSpeaking\?\.\(automatic\)/);
- assert.match(dock,/<SpeechModeSlider manual=\{manualSpeaking\} onChange=\{speechMode\}>\{primary\}/);
+ assert.match(dock,/<SpeechModeSlider manual=\{manualSpeaking\} onChange=\{speechMode\} label=\{manualSpeaking\?speechLabel:autoLabel\}>\{primary\}/);
  assert.match(slider,/setPointerCapture\(event.pointerId\)/);
- assert.match(slider,/delta<=-30\)onChange\(false\)/);
- assert.match(slider,/delta>=30\)onChange\(true\)/);
+ assert.match(slider,/delta<=-threshold\)choose\(false\)/);
+ assert.match(slider,/delta>=threshold\)choose\(true\)/);
  assert.match(slider,/event.preventDefault\(\);event.stopPropagation\(\)/);
  assert.match(slider,/onPointerCancel/);
- assert.match(style,/\.teacher-speech-other svg\{[^}]*width:30px;height:30px/);
- assert.match(style,/\[data-dragging="true"\] \.teacher-speech-other svg\{width:58px;height:58px/);
+ assert.match(style,/\.teacher-speech-other svg\{[^}]*transform:scale\(\.54\)/);
+ assert.match(style,/\[data-dragging="true"\] \.teacher-speech-other svg\{transform:scale\(1\)/);
+ assert.match(style,/\.teacher-speech-slider::before\{[^}]*border:1px solid/);
+ assert.match(style,/\.teacher-speech-slider\[data-dragging="true"\] \.teacher-speech-main\{transition:none\}/);
+ assert.match(style,/transition:left \.2s var\(--speech-motion\)/);
+ assert.match(style,/\.teacher-speech-label\{[^}]*text-align:center/);
+ assert.match(style,/\.friend-phone-buttons:has\(>\.teacher-speech-slider\)\{display:grid;grid-template-columns:minmax\(48px,1fr\) minmax\(112px,144px\) minmax\(48px,1fr\)/);
+ assert.match(slider,/next!==manual&&onChange\(next\)/);
+ assert.match(slider,/navigator\.vibrate\?\.\(12\)/);
+ assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{[^}]*transition:none/);
+});
+
+test("speech drag switches only after a directional threshold, and cancellation does not change the mode",()=>{
+ const slider=read("web-spa/src/friends/SpeechModeSlider.tsx");
+ const finish=slider.slice(slider.indexOf(" const finish="),slider.indexOf(" return <div")).replace("event:PointerEvent<HTMLDivElement>","event");
+ const run=Function("gesture","setOffset","manual","choose",finish+";return finish");
+ for(const manual of [true,false]){
+  const direction=manual?-1:1;
+  for(const [distance,cancel,dragged,expected] of [[8,false,true,[]],[35,false,true,[!manual]],[35,true,true,[]],[-40,false,true,[]],[35,false,false,[]]]){
+   const choices=[],offsets=[],gesture={current:{id:1,start:100,dragged}};
+   run(gesture,x=>offsets.push(x),manual,x=>choices.push(x))({pointerId:1,clientX:100+direction*distance,currentTarget:{clientWidth:144}},cancel);
+   assert.deepEqual(choices,expected);assert.equal(gesture.current,null);assert.deepEqual(offsets,[null]);
+  }
+ }
+});
+
+test("drag progress follows the pointer and only an accepted mode change vibrates",()=>{
+ const slider=read("web-spa/src/friends/SpeechModeSlider.tsx");
+ const move=slider.slice(slider.indexOf(" const move="),slider.indexOf(" const finish=")).replace("event:PointerEvent<HTMLDivElement>","event");
+ const run=Function("gesture","suppressClick","setOffset","manual",move+";return move");
+ for(const manual of [true,false]){
+  const values=[],gesture={current:{id:1,start:100,dragged:false}},suppressClick={current:false};
+  const drag=run(gesture,suppressClick,x=>values.push(x),manual);
+  const direction=manual?-1:1;
+  for(const d of [4,18,36,72,120,-40])drag({pointerId:1,clientX:100+direction*d,currentTarget:{clientWidth:144}});
+  assert.deepEqual(values,[.25,.5,1,1,0]);
+  assert.equal(suppressClick.current,true);
+ }
+ const choose=slider.slice(slider.indexOf(" const choose="),slider.indexOf(" const down=")).replace("next:boolean","next");
+ const make=Function("manual","onChange","navigator",choose+";return choose");
+ const feedback=[],attempts=[];
+ make(true,value=>{attempts.push(value);return false},{vibrate:n=>feedback.push(n)})(false);
+ make(true,value=>{attempts.push(value);return true},{vibrate:n=>feedback.push(n)})(true);
+ make(true,value=>{attempts.push(value);return true},{vibrate:n=>feedback.push(n)})(false);
+ make(true,()=>true,{})(false);
+ assert.deepEqual(attempts,[false,false]);assert.deepEqual(feedback,[12]);
 });
