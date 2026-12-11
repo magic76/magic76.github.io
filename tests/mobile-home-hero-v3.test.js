@@ -87,7 +87,7 @@ test("mobile-only art has four color directions, layered motion and reduced-moti
  assert.match(art,/\.cmh-chat-pop-first\{top:179px/);
  assert.match(art,/\.cmh-friends-art\{width:151px/);
  const nav=read("web-spa/src/components/mobileNavigation.css");
- assert.match(nav,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(nav,/\.crew-mobile-dock-inner\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
 
 test("compact phone hero keeps all four scenes and fits a 16:11 first-screen card",()=>{

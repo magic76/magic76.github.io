@@ -19,11 +19,11 @@ test("mobile banner/dots spacing is 8px and dots/fortune spacing is 16px",()=>{
  assert.ok(22>10.5);
 });
 
-test("home has no quota slot and preserves the dots-to-fortune order",()=>{
+test("home has no quota or daily fortune slot and shortcuts follow the dots",()=>{
  const page=read("web-spa/src/pages/MobileHomePage.tsx");
  const dots=page.indexOf('className="cmh-carousel-dots"');
- const fortune=page.indexOf('<DailyTopicCards variant="mobile"/>');
+ assert.doesNotMatch(page,/<DailyTopicCards\b/);
  const apps=page.indexOf('<section className="cmh-apps"');
- assert.ok(dots>=0&&dots<fortune&&fortune<apps);
+ assert.ok(dots>=0&&dots<apps);
  assert.doesNotMatch(page,/cmh-allowance-slot|cmh-free-allowance/);
 });

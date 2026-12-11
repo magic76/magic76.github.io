@@ -39,7 +39,6 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
   {id:"memoryGame",to:"/games/memory",icon:"cards",detail:"play"}
  ]},
  {id:"explore",icon:"sparkles",items:[
-  {id:"souls",to:"/souls",icon:"sparkles",detail:"souls"},
   {id:"fortune",to:"/fortune",icon:"fortune",detail:"fortune"}
  ]},
  {id:"me",icon:"profile",items:[

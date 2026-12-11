@@ -4,9 +4,8 @@ import {loadUiNamespace} from "../i18n";
 const neighbors={
  "/":["/learn","/chat"],
  "/chat":["/","/learn"],
- "/learn":["/","/chat","/explore"],
- "/explore":["/learn","/me"],
- "/me":["/explore","/"]
+ "/learn":["/","/chat","/me"],
+ "/me":["/chat","/"]
 } as const;
 export type PrimaryTab=keyof typeof neighbors;
 export function primaryRouteWarmupTargets(path:PrimaryTab):readonly string[]{return neighbors[path]}
@@ -14,7 +13,6 @@ const loadRoute:Record<string,()=>Promise<unknown>>={
  "/":()=>import("./HomePage"),
  "/chat":()=>import("./ChatSectionPage"),
  "/learn":()=>Promise.all([import("./LearnSectionPage"),loadUiNamespace("lesson")]),
- "/explore":()=>import("./ExploreSectionPage"),
  "/me":()=>import("./MeSectionPage")
 };
 export async function warmAdjacentPrimaryRoutes(path:PrimaryTab){

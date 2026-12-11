@@ -47,7 +47,7 @@ test("Koolo desktop home preserves shared product entry points alongside the mob
  assert.match(desktop,/HomeShortsPreview maxPosts=\{10\} sharedFeed=\{shortsFeed\} sharedStatus=\{shortsStatus\}/);
  assert.match(mobile,/HomeShortsPreview maxPosts=\{6\} sharedFeed=\{shortsFeed\}/);
  assert.match(desktop,/className="kdh-moments"/);
- assert.match(desktop,/<DailyTopicCards variant="desktop"\/>/);
+ assert.doesNotMatch(desktop,/<DailyTopicCards\b|to="\/explore"/);
  assert.match(desktop,/<GuideHub\/>/);
  assert.match(desktop,/readLatestFriendActivity\(\)/);
  assert.doesNotMatch(desktop,/PREVIEW_HIDDEN_KEY|formatResumePreview|activity\?\.resume/);
@@ -61,12 +61,12 @@ test("Koolo desktop home preserves shared product entry points alongside the mob
  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
 
-test("Desktop top navigation reuses the five existing routes and leaves phone dock rules intact",()=>{
+test("Desktop top navigation reuses the four existing routes and leaves phone dock rules intact",()=>{
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  const css=read("web-spa/src/components/desktopNavigation.css");
  const phone=read("web-spa/src/components/mobileNavigation.css");
  assert.match(chrome,/import "\.\/desktopNavigation\.css"/);
- for(const route of ["/","/chat","/explore","/learn","/me"])assert.ok(chrome.includes('to:"'+route+'"'));
+ for(const route of ["/","/chat","/learn","/me"])assert.ok(chrome.includes('to:"'+route+'"'));
  assert.match(css,/@media\(min-width:768px\)/);
  assert.match(css,/@media\(min-width:1100px\)/);
  assert.match(css,/\.global-nav,body:has\(\.crew-home-legacy\) \.global-nav/);

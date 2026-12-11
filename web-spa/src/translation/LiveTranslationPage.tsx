@@ -84,7 +84,7 @@ export function LiveTranslationPage(){
  useEffect(()=>()=>{speechEpoch.current++},[]);
  useLayoutEffect(()=>{document.body.classList.add("teacher-theme","session-page","translation-session-page");return()=>{document.body.classList.remove("teacher-theme","session-page","translation-session-page")}},[]);
  return <div className="live-translation-page">
-  <header className="translation-header"><Link to="/explore" aria-label={label("返回探索","Back to Explore")}><Arrow direction="left"/></Link><h1>{title}</h1></header>
+  <header className="translation-header"><Link to="/me" aria-label={label("返回我的","Back to My account")}><Arrow direction="left"/></Link><h1>{title}</h1></header>
   <main className="translation-main">
    <fieldset className="translation-settings" disabled={active||switching}>
     <legend>{label("翻譯設定","Translation settings")}</legend>

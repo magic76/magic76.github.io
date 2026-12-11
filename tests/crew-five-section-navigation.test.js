@@ -8,10 +8,10 @@ test("bottom navigation is genuinely regrouped by intent, not merely a home card
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  const model=read("web-spa/src/pages/crewNavigation.ts");
  const app=read("web-spa/src/App.tsx");
- assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","explore","chat","me"]);
- assert.ok(model.includes('["home","learn","explore","chat","me"]'));
+ assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/id:"([^"]+)"/g)].map(m=>m[1]),["home","learn","chat","me"]);
+ assert.ok(model.includes('["home","learn","chat","me"]'));
  assert.match(chrome,/CREW_SECTIONS\.indexOf\(active\)/);
- for(const tab of ["home","chat","explore","learn","me"]){
+ for(const tab of ["home","chat","learn","me"]){
   assert.match(model,new RegExp('"'+tab+'"'));
   assert.match(chrome,new RegExp('id:"'+tab+'"'));
  }
@@ -24,6 +24,7 @@ test("bottom navigation is genuinely regrouped by intent, not merely a home card
 
 test("legacy product routes and contextual bottom-nav selection remain reachable",()=>{
  const app=read("web-spa/src/App.tsx");
+ const chrome=read("web-spa/src/components/AppChrome.tsx");
  const model=read("web-spa/src/pages/crewNavigation.ts");
  for(const route of ["/teacher","/story","/fortune","/timeline","/games","/settings"]){
   assert.ok(app.includes('path="'+route+'"'),route+" disappeared");
@@ -31,7 +32,9 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
  assert.match(app,/sectionForRoute\(pathname,search\)/);
  assert.match(model,/pathname\.startsWith\("\/teacher\/shorts"\)/);
  assert.doesNotMatch(model,/\/teacher\/roles/);
- assert.match(model,/\["chat","explore","learn","me"\]\.includes\(root\)/);
+ assert.match(model,/\["chat","learn","me"\]\.includes\(root\)/);
+ assert.match(model,/root==="explore"[^\n]*"me":"home"/);
+ assert.doesNotMatch(chrome,/id:"explore"/);
  assert.match(model,/\["fortune","timeline","games","story","research"/);
  assert.match(model,/\["settings","account","privacy","usage","feedback"\]/);
 });
@@ -58,7 +61,7 @@ test("new sections link to existing real screens and preserve the main Shorts fe
  assert.match(home,/<HomeShortsPreview\b/);
 });
 
-test("five global labels exist in both available interface languages",()=>{
+test("four global labels exist in both available interface languages",()=>{
  for(const language of ["en","zh-TW"]){
   const json=JSON.parse(read("web-spa/src/i18n/locales/"+language+"/common.json"));
   for(const tab of ["home","chat","explore","learn","me","label"]){
@@ -76,7 +79,7 @@ test("shared nav and feature directory use semantic vector icons without changin
  const mobile=read("web-spa/src/components/mobileNavigation.css");
  const desktop=read("web-spa/src/components/desktopNavigation.css");
  const menuCss=read("web-spa/src/components/crewFeatureMenu.css");
- assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","graduation","sparkles","chat-heart","profile"]);
+ assert.deepEqual([...chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0].matchAll(/icon:"([^"]+)"/g)].map(m=>m[1]),["nav-home","graduation","chat-heart","profile"]);
  for(const [,name] of (chrome.split("const NAV_SECTIONS=[")[1].split("] as const")[0]+panel).matchAll(/icon:"([a-z-]+)"/g))assert.ok(icons.includes('"'+name+'"'),name+" is registered");
  assert.ok(trigger.includes('<Icon name="grid"/>'));
  assert.ok(panel.includes("<Icon name={group.icon}/>"));

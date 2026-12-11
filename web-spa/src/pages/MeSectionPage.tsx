@@ -8,6 +8,7 @@ export function MeSectionPage(){
  const items:{title:string;to:string;icon:IconName}[]=[
   {title:t("sectionHubs.me.groups.purchased"),to:"/fortune/purchases",icon:"book"},
   {title:t("sectionHubs.me.items.stories.title"),to:"/story/me",icon:"story"},
+  {title:t("shorts.translation"),to:"/explore/translate",icon:"audio-lines"},
   {title:t("common:nav.settings"),to:"/settings",icon:"settings"}
  ];
  return <SectionFrame section="me">

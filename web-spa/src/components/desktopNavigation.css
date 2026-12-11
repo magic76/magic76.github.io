@@ -1,9 +1,9 @@
-/* PC uses the same five destinations as the phone dock, positioned in the header.
+/* PC uses the same four destinations as the phone dock, positioned in the header.
  * The mobile dock and immersive routes remain unchanged below 768px. */
 @media(min-width:768px){
  body:not(.session-page){padding-bottom:0}
  .global-nav{position:fixed;z-index:42;bottom:auto!important;padding:0;border:0;box-shadow:none;backdrop-filter:none}
- .global-nav .inner{height:100%;max-width:none;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
+ .global-nav .inner{height:100%;max-width:none;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
  .global-nav .navitem{min-height:44px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;padding:4px 7px;font-size:13px;font-weight:760;text-align:center;white-space:nowrap;border-radius:13px}
  .global-nav .navitem span:not(.nav-icon){font-size:13px;line-height:1.2;white-space:nowrap;text-align:center}
  .global-nav .navitem .nav-icon{height:30px;width:36px;display:grid;place-items:center;border-radius:999px;flex:none}

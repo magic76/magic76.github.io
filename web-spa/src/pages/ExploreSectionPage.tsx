@@ -1,7 +1,6 @@
-import {Fragment} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {Icon,type IconName} from "../components/Icon";
+import type {IconName} from "../components/Icon";
 import {trackUsageEvent} from "../analytics/usage";
 import {ExploreArtwork,type ExploreKind} from "./ExploreArtwork";
 import {SectionFrame} from "./SectionFrame";
@@ -53,25 +52,10 @@ export function ExploreSectionPage(){
    <span className="kicker">{x.eyebrow}</span><h1>{x.title}</h1><p>{x.intro}</p>
   </header>
   <section className="crew-explore-grid" aria-label={t("sectionExplore.destinations")}>
-   {[x.hero,...x.items].map((item,i)=>({item,kind:exploreKinds[i]})).filter(({kind})=>kind!=="story"&&kind!=="games").map(({item,kind})=><Fragment key={item.to}>
-    {kind==="research"&&
-     <Link className="crew-explore-tile crew-explore-souls" data-kind="souls" to="/souls" onClick={()=>trackUsageEvent("explore_entry_click","souls")}>
-      <div className="crew-explore-art"><ExploreArtwork kind="souls"/></div>
-      <span className="crew-explore-text">
-       <strong>{t("sectionExplore.souls.title")}</strong>
-       <small>{t("sectionExplore.souls.desc")}</small>
-      </span>
-     </Link>
-    }
-    {kind!=="research"&&<Link className="crew-explore-tile" to={item.to} onClick={()=>recordExploreEntry(item.to)} data-kind={kind}>
+   {[x.hero,...x.items].map((item,i)=>({item,kind:exploreKinds[i]})).filter(({kind})=>kind!=="story"&&kind!=="games"&&kind!=="research").map(({item,kind})=><Link key={item.to} className="crew-explore-tile" to={item.to} onClick={()=>recordExploreEntry(item.to)} data-kind={kind}>
      <div className="crew-explore-art"><ExploreArtwork kind={kind}/></div>
      <span className="crew-explore-text"><strong>{item.title}</strong><small>{item.desc}</small></span>
-    </Link>}
-   </Fragment>)}
-   <Link className="crew-explore-tile" data-kind="translation" to="/explore/translate">
-    <div className="crew-explore-art crew-explore-translation-art" aria-hidden="true"><span>文</span><Icon name="audio-lines"/><span>A</span></div>
-    <span className="crew-explore-text"><strong>{i18n.language==="zh-TW"?"即時翻譯":"Live translation"}</strong><small>{i18n.language==="zh-TW"?"雙向語音翻譯，選擇喜歡的朋友音色。":"Two-way voice translation with your favorite Friend’s voice."}</small></span>
-   </Link>
+    </Link>)}
   </section>
  </SectionFrame>;
 }

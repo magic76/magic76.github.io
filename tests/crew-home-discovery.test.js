@@ -49,7 +49,7 @@ test("Mobile portrait keeps discovery visible without affecting compact landscap
  assert.match(css,/\.crew-portal-discovery-link\{[^}]*min-height:44px/);
  assert.match(css,/\.crew-home-portal \.crew-portal-discovery-slot\{display:none\}/);
  const line=read("web-spa/src/pages/HomeDiscoveryLine.tsx");
- for(const [url,key] of [["/games/1a2b","item0"],["/souls","item1"],["/teacher/vocabulary","item3"],["/story","item4"]]){
+ for(const [url,key] of [["/games/1a2b","item0"],["/teacher/vocabulary","item3"],["/story","item4"]]){
   assert.ok(line.includes('to:"'+url+'"')&&line.includes('phrase:"'+key+'"'),url);
  }
  assert.match(line,/t\("world\.discovery\."\+item\.phrase\)/);

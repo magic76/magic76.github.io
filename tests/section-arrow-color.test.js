@@ -36,10 +36,10 @@ test("Explore destination cards remain accessible full-card links without decora
  const css=read("web-spa/src/pages/crewExplore.css");
  assert.doesNotMatch(cards,/<Arrow\b|crew-explore-arrow/);
  assert.doesNotMatch(css,/crew-explore-arrow/);
- assert.equal((cards.match(/<Link className="crew-explore-tile/g)||[]).length,3);
+ assert.equal((cards.match(/<Link[^>]*className="crew-explore-tile/g)||[]).length,1);
  assert.match(cards,/to=\{item.to\}/);
- assert.match(cards,/to="\/souls"/);
- assert.match(cards,/to="\/explore\/translate"/);
+ assert.doesNotMatch(cards,/to="\/souls"/);
+ assert.doesNotMatch(cards,/to="\/explore\/translate"/);
  assert.match(css,/\.crew-explore-tile:focus-visible\{outline:3px/);
  assert.match(css,/\.crew-explore-text\{padding:12px;gap:5px\}/);
  assert.doesNotMatch(css,/\.crew-explore-text\{[^}]*min-height:(?!0\b)/);

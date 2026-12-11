@@ -39,16 +39,17 @@ test("no duplicate homepage chat bubble; single direct-chat CTA plus a friend di
  assert.match(hero,/\.cmh-chat-pop-first/);
 });
 
-test("removing the bubble restores the untouched carousel-to-daily layout at 360 and 390 widths",()=>{
+test("removing the bubble restores the carousel-to-shortcuts layout at 360 and 390 widths",()=>{
  const home=read("web-spa/src/pages/MobileHomePage.tsx");
  const art=read("web-spa/src/pages/mobileHomeEffects.css");
  const hero=read("web-spa/src/pages/mobileHomeHeroV3.css");
  const css=read("web-spa/src/pages/mobileHome.css");
  const nav=read("web-spa/src/components/mobileNavigation.css");
  const pager=home.indexOf('className="cmh-carousel-dots"');
- const daily=home.indexOf('<DailyTopicCards variant="mobile"/>');
- assert.ok(pager>=0&&daily>pager,"daily recommendation still follows the carousel");
- const between=home.slice(pager,daily);
+ const apps=home.indexOf('<section className="cmh-apps"');
+ assert.doesNotMatch(home,/<DailyTopicCards\b/);
+ assert.ok(pager>=0&&apps>pager,"shortcuts follow the carousel");
+ const between=home.slice(pager,apps);
  assert.doesNotMatch(between,/<Link|cmh-friend-invite/,"no floating link after the pager");
  assert.match(hero,/\.cmh-slide\{height:180px;min-height:180px/);
  assert.match(hero,/@media\(max-width:380px\)\{\s*\.cmh-slide\{height:176px;min-height:176px/);
@@ -57,9 +58,9 @@ test("removing the bubble restores the untouched carousel-to-daily layout at 360
  assert.match(css,/\.cmh-app-grid\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(art,/@media\(prefers-reduced-motion:reduce\)/);
  assert.doesNotMatch(art,/cmh-friend-pop/);
- // Keep the original two-row shortcut and five-tab geometry at 360 and 390 widths.
+ // Keep the original two-row shortcut and four-tab geometry at 360 and 390 widths.
  assert.match(css,/\.cmh-app\{min-height:76px;gap:4px;padding:6px 3px\}/);
- assert.match(nav,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(nav,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
 
 test("motion gates keep battery saver, low-end and reduced-motion experience usable",()=>{

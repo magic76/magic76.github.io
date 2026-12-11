@@ -27,15 +27,15 @@ function fakeBrowser({idle=true,ready="complete",connection={effectiveType:"4g",
  const take=queue=>{const item=queue.entries().next().value;if(item){queue.delete(item[0]);item[1]()}};
  return {browser,timers,idles,load(){browser.document.readyState="complete";const fn=listeners.get("load");listeners.delete("load");fn?.()},async step(){take(timers);take(idles);await turn()}};
 }
-test("home warms all four tabs; contextual routes are prioritized; immersive and admin routes stay cold",()=>{
- assert.deepEqual(Array.from(routePrefetchPlan("/")),["/learn","/chat","/explore","/me"]);
- for(const [route,first] of [["/learn","/teacher/live"],["/chat","/friend/live"],["/explore","/explore/translate"]]){
+test("home warms all three other tabs; contextual routes are prioritized; immersive and admin routes stay cold",()=>{
+ assert.deepEqual(Array.from(routePrefetchPlan("/")),["/learn","/chat","/me"]);
+ for(const [route,first] of [["/learn","/teacher/live"],["/chat","/friend/live"],["/me","/explore/translate"]]){
   const plan=Array.from(routePrefetchPlan(route));
   assert.equal(plan[0],first);
   assert.ok(!plan.includes(route));
   assert.equal(new Set(plan).size,plan.length);
  }
- for(const route of ["/teacher/live","/friend/live","/fortune/live","/lab/ai-talk","/explore/translate","/games/1a2b","/usage","/me/orders"]){
+ for(const route of ["/explore","/teacher/live","/friend/live","/fortune/live","/lab/ai-talk","/explore/translate","/games/1a2b","/usage","/me/orders"]){
   assert.equal(routePrefetchPlan(route).length,0,route);
  }
 });
