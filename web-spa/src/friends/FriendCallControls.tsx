@@ -26,10 +26,10 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,disableInterru
   <span className="friend-phone-duration">{formatCallClock(Math.floor(live.durationMs/1000))}{showBalance&&<span className={"friend-phone-balance"+(soon?" is-soon":"")} role="timer" aria-label={label}>{typeof remaining==="number"&&remaining>0?` · ${label} ${formatCallClock(remaining)}`:live.paidVoice?(zh?" · 付費通話":" · Paid call"):null}</span>}</span>
   <div className="friend-phone-buttons">
    {keyboard}
-   {speechMode?<SpeechModeSlider manual={manualSpeaking} onChange={speechMode} label={manualSpeaking?speechLabel:autoLabel}>{primary}</SpeechModeSlider>:primary}
+   {speechMode?<SpeechModeSlider manual={manualSpeaking} onChange={speechMode}>{primary}</SpeechModeSlider>:primary}
    {accessory}
    <button type="button" className="friend-phone-button is-end" disabled={live.state==="ending"||live.state==="reporting"} onClick={()=>void onEnd()} aria-label={t("callCaptions.hangUp")}>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 15c5-4 13-4 18 0l-3 5-4-3h-4l-4 3-3-5Z"/></svg>
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-1.6 0-3.15.25-4.6.72V13c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.65 1.86-.18.18-.43.29-.7.29-.28 0-.53-.11-.71-.29L.29 13.27A1 1 0 0 1 0 12.56c0-.28.11-.53.29-.71C3.34 8.94 7.46 7.15 12 7.15s8.66 1.79 11.71 4.7c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.49 2.49a1 1 0 0 1-1.41 0c-.78-.74-1.67-1.37-2.65-1.86-.33-.16-.56-.51-.56-.9V9.72A14.8 14.8 0 0 0 12 9Z"/></svg>
     <small>{t("callCaptions.hangUp")}</small>
    </button>
    {!manualSpeaking&&<button type="button" className="friend-phone-button" disabled={disableInterrupt||!ready||(speechMode?!interruptible||live.muted:(live.state!=="speaking"&&!live.openingProtected))} onClick={()=>{window.dispatchEvent(new Event("crew-friend-call-interrupt"));live.interrupt()}} aria-label={t("controls.myTurn")}>
