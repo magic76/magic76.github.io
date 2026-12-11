@@ -17,6 +17,7 @@ const definitions=read("web-spa/src/analytics/usageDashboardDefinitions.ts");
 
 test("Souls is retired from public navigation and its old route returns home",()=>{
  const app=read("web-spa/src/App.tsx");
+ assert.match(nav,/,"souls"\]\.includes\(root\)\)return "home"/);
  assert.doesNotMatch(hub,/data-kind="souls"|to="\/souls"/);
  assert.doesNotMatch(read("web-spa/src/components/CrewFeatureMenuPanel.tsx"),/to:"\/souls"/);
  assert.doesNotMatch(read("web-spa/src/pages/HomeDiscoveryLine.tsx"),/to:"\/souls"/);

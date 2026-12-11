@@ -24,6 +24,7 @@ test("bottom navigation is genuinely regrouped by intent, not merely a home card
 
 test("legacy product routes and contextual bottom-nav selection remain reachable",()=>{
  const app=read("web-spa/src/App.tsx");
+ const chrome=read("web-spa/src/components/AppChrome.tsx");
  const model=read("web-spa/src/pages/crewNavigation.ts");
  for(const route of ["/teacher","/story","/fortune","/timeline","/games","/settings"]){
   assert.ok(app.includes('path="'+route+'"'),route+" disappeared");
