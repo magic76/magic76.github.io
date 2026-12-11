@@ -5,7 +5,7 @@ const vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
 const read=p=>fs.readFileSync(require("node:path").join(__dirname,"..","web-spa/src",p),"utf8");
 const api={};
-vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{nextCourseStage,liveCourseHref,liveCoursePolicy,COURSE_STAGES})",{api});
+vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{nextCourseStage,liveCourseHref,liveCoursePolicy,COURSE_STAGES,newCourseFlow,advanceCourseFlow,observeCourseExchange,settleCourseFlow,courseSkipMessage})",{api});
 test("guided course stage is sequential and refuses malformed, repeated or skipped stage",()=>{
  assert.equal(api.nextCourseStage(0,{stage:"model"}),1);
  assert.equal(api.nextCourseStage(1,{stage:"practice"}),2);
@@ -108,4 +108,39 @@ test("guided lessons never inherit natural chat silence rescue and tools cannot 
   assert.match(policy,/Tool acknowledgements are part of the current teaching response, never a new learner turn/);
   assert.match(policy,/or call a visual or stage tool after inviting the learner to answer/);
  }
+});
+
+test("course fallback advances on completed exchanges, not opening, silence, or repeated tool acknowledgements",()=>{
+ const exchange={input:"My answer",output:"Teacher response"};
+ let flow=api.newCourseFlow();
+ for(const turn of [{},{input:"",output:"Welcome"},{input:"hello",output:""}])assert.equal(api.observeCourseExchange(flow,turn),flow);
+ flow=api.observeCourseExchange(flow,exchange);assert.equal(flow.stage,1);
+ assert.equal(api.observeCourseExchange(flow,exchange),flow);
+ assert.equal(api.advanceCourseFlow(flow,2),null);
+ assert.equal(api.settleCourseFlow(flow,false),flow);
+ flow=api.settleCourseFlow(flow,true);
+ flow=api.advanceCourseFlow(flow,2);assert.equal(flow.stage,2);
+ assert.equal(api.observeCourseExchange(flow,exchange),flow);
+ flow=api.settleCourseFlow(flow,true);
+ flow=api.observeCourseExchange(flow,exchange);assert.equal(flow.stage,2);assert.equal(flow.exchanges,1);
+ flow=api.observeCourseExchange(flow,exchange);assert.equal(flow.stage,3);
+ flow=api.settleCourseFlow(flow,true);
+ flow=api.observeCourseExchange(flow,exchange);assert.equal(flow.stage,4);
+ flow=api.settleCourseFlow(flow,true);
+ assert.equal(api.observeCourseExchange(flow,exchange),flow);
+ assert.equal(api.advanceCourseFlow(flow,5),null);
+});
+test("manual stage control commits only after successful send and rejects double advance",()=>{
+ const board=read("teacher/InlineTeacherBoard.tsx"),page=read("teacher/LivePage.tsx"),panel=read("teacher/LiveCourseProgress.tsx");
+ const source=board.match(/ function skipCourseStage\(send:Send\)\{([\s\S]*?)\n \}/)[1];
+ let flow=api.newCourseFlow(),sent=[];
+ const scope={courseTeaching:true,enabled:true,courseFlowRef:{current:flow},advanceCourseFlow:api.advanceCourseFlow,courseSkipMessage:api.courseSkipMessage,syncCourse:next=>{flow=next;scope.courseFlowRef.current=next}};
+ const skip=vm.runInNewContext("(function(send){"+source+"})",scope);
+ assert.equal(skip(()=>false),false);assert.equal(flow.stage,0);
+ assert.equal(skip(message=>{sent.push(message);return true}),true);assert.equal(flow.stage,1);
+ assert.match(sent[0],/already moved to stage model/);assert.match(sent[0],/do not call advance_course_stage/);
+ assert.equal(skip(()=>true),false);
+ assert.ok(page.includes("inlineBoard.skipCourseStage(live.sendControl)"));
+ assert.ok(page.includes("planPractice.callbacks(inlineBoard.observeCourse,memory.config.onToolCall)"));
+ assert.ok(panel.includes("onClick={onNext}"));assert.ok(panel.includes("onClick={onFinish}"));
 });

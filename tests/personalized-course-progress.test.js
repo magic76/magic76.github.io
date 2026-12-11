@@ -41,9 +41,11 @@ test("recap navigation alone and incomplete exchanges cannot complete practice",
 test("personal plan uses the existing Live callback for metered and BYOK practice and clears scoped progress",()=>{
  const live=fs.readFileSync("web-spa/src/live/useLiveSession.ts","utf8"),page=read("LivePage.tsx"),memory=read("speakingLevelMemory.ts");
  assert.match(live,/onObservedExchange\?\.\(observed,attempt.assessmentMemberId,feedback\?\.turn===observed\?feedback.type:undefined\)/);
- assert.match(page,/onObservedExchange:planPractice.observe/);
+ const hook=read("usePersonalizedPractice.ts");
+ assert.ok(page.includes("planPractice.callbacks(inlineBoard.observeCourse,memory.config.onToolCall)"));
+ assert.ok(hook.includes("onCourseExchange(turn);observe(turn,owner,feedback)"));
  assert.match(page,/onSessionStart:planPractice.begin/);
- assert.match(page,/planPractice.stageReached\(result.stage\)/);
+ assert.ok(hook.includes("call.name===COURSE_STAGE_FUNCTION&&result?.ok&&\"stage\" in result)stageReached(result.stage)"));
  assert.match(memory,/removeItem\(placement\+"_plan"\)/);
 });
 

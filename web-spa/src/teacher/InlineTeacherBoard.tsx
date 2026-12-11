@@ -1,5 +1,5 @@
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
-import {COURSE_STAGE_FUNCTION,COURSE_STAGE_TOOL,nextCourseStage} from "./liveCourseGuide";
+import {COURSE_STAGE_FUNCTION,COURSE_STAGE_TOOL,nextCourseStage,newCourseFlow,advanceCourseFlow,observeCourseExchange,settleCourseFlow,courseSkipMessage,type CourseFlow} from "./liveCourseGuide";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {TeachingCard} from "./TeachingCard";
 import {ComposerMaterial} from "./ComposerMaterial";
@@ -20,8 +20,25 @@ import "./inlineTeacherBoard.css";
 type Send=(text:string)=>boolean;
 export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTeaching=false){
  const enabled=INLINE_TEACHER_BOARD_ENABLED&&eligible;
- const [courseStage,setCourseStage]=useState(0),courseStageRef=useRef(0);
- function resetCourseStage(){courseStageRef.current=0;setCourseStage(0)}
+ const [courseFlow,setCourseFlow]=useState(newCourseFlow),courseFlowRef=useRef(courseFlow);
+ function syncCourse(next:CourseFlow){courseFlowRef.current=next;setCourseFlow(next)}
+ function resetCourseStage(){syncCourse(newCourseFlow())}
+ function observeCourse(turn:{input?:string;output?:string}){
+  if(!courseTeaching||!enabled)return null;
+  const before=courseFlowRef.current,next=observeCourseExchange(before,turn);
+  if(next!==before)syncCourse(next);
+  return next.stage>before.stage?next.stage+1:null;
+ }
+ function skipCourseStage(send:Send){
+  if(!courseTeaching||!enabled)return false;
+  const before=courseFlowRef.current,next=advanceCourseFlow(before,before.stage+1);
+  if(!next||!send(courseSkipMessage(next.stage)))return false;
+  syncCourse(next);return true;
+ }
+ function settleCourse(valid:boolean){
+  const before=courseFlowRef.current,next=settleCourseFlow(before,valid);
+  if(next!==before)syncCourse(next);
+ }
  const gate=useRef(newInlineGate());
  const [focus,setFocus]=useState(-1);
  const [guided,setGuided]=useState<GuidedSession|null>(null);
@@ -60,7 +77,7 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
  function markRendered(id:number){if(committed.current.has(id))return;committed.current.add(id);rendered.current++;recordInlineEvent(gate.current,"card-react-committed")}
  function clearCard(){activeEntry.current=null;setFocus(-1);cardRef.current=null;setCard(null);answerRef.current={};setAnswers({});quizRef.current=0;setQuizIndex(0)}
  function reset(){directWait.current=null;nextCaptionIndex.current=0;pendingBefore.current=0;publishDirect([]);directStats.current={received:0,accepted:0,rejected:0,completedWithoutReply:0,deferred:0,sealed:0,discarded:0,archived:0,lastReason:""};publish([]);setLatestReplyTurn(null);entryRef.current=0;committed.current.clear();setMissingTurn(null);syncGuided(null);gate.current=newInlineGate();rendered.current=0;wire.current={model:"",setupAcknowledged:0,setupTools:[],received:{renderReply:0,whiteboard:0,learningFeedback:0,other:0}};clearCard();setAvailable(true);setDelivery("idle")}
- function recover(){discardInterrupted()}
+ function recover(){discardInterrupted();settleCourse(true)}
  function preservePendingReply(reason:string){
   const wait=directWait.current;directWait.current=null;
   if(!directReplyAt(directRef.current,"stream"))return;
@@ -85,10 +102,11 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
  function tool(call:{name:string;args?:unknown}){
   if(!enabled)return {ok:false,error:"disabled"};
   if(courseTeaching&&call.name===COURSE_STAGE_FUNCTION){
-   const next=nextCourseStage(courseStageRef.current,call.args);
-   if(next===null)return {ok:false,error:"invalid-stage-transition"};
-   courseStageRef.current=next;setCourseStage(next);
-   return {ok:true,stage:next+1};
+   const before=courseFlowRef.current,index=nextCourseStage(before.stage,call.args);
+   const next=index===null?null:advanceCourseFlow(before,index);
+   if(!next)return {ok:false,error:"invalid-stage-transition",stage:before.stage+1};
+   syncCourse(next);
+   return {ok:true,stage:next.stage+1};
   }
   if(call.name===RENDER_REPLY_FUNCTION){
    const stats=directStats.current;stats.received++;
@@ -149,6 +167,7 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
   setDelivery("idle"); // The composer owns free-form fallback decisions.
  }
  function finish(turn:{input?:string;output?:string;hasValidOutput?:boolean},captionIndex:number|null){
+  if(courseTeaching)settleCourse(turn.hasValidOutput===true);
   if(captionIndex!==null)nextCaptionIndex.current=Math.max(nextCaptionIndex.current,captionIndex+1);
   if(enabled&&!guidedRef.current&&turn.hasValidOutput&&!directReplyAt(directRef.current,"stream"))directStats.current.completedWithoutReply++;
   const resolution=resolveDirectReplyCompletion(directRef.current,turn,captionIndex,directWait.current);
@@ -189,7 +208,7 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
  return {
   enabled,available,delivery,missingTurn,recover,focus,card,journal,directReplies,latestReplyTurn,activeEntry:activeEntry.current,answers,quizIndex,navigate,reset,markRendered,request,answer,finish,observe,report,diagnostics,guided,lessons,beginLesson,endLesson,nextLesson,submitPractice,answerLiveExercise,
   policy:enabled?LIVE_RENDER_POLICY+"\nTeach "+target+"; use examples in this target language, not English unless English is the target. A guided lesson control from the app supersedes automatic board generation; focus calls remain available.":"",
-  courseStage,resetCourseStage,
+  courseStage:courseFlow.stage,coursePending:courseFlow.advanced,resetCourseStage,observeCourse,skipCourseStage,
   tools:enabled?[{functionDeclarations:[RENDER_REPLY_DECLARATION,...INLINE_BOARD_TOOLS[0].functionDeclarations.filter(tool=>tool.name===INLINE_FOCUS_FUNCTION),...(courseTeaching?[COURSE_STAGE_TOOL]:[])]}]:undefined,
   onToolCall:tool,
   onToolsUnavailable:unavailable
