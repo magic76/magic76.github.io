@@ -143,7 +143,6 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
    if(memory.needsFinal(item.turns))
     void rememberTeacherConversation(s.targetLanguage,item.turns,geminiKey());
   }});
- useEffect(()=>{emperor?.mark(live.turns)},[emperor,live.turns]);
  const guest=live.guestMode;
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("teacher_conversation_start")}},[live.state]);
  useEffect(()=>{if(live.state==="requesting-mic"){courseSavedRef.current=false;setCourseResult(null);inlineBoard.resetCourseStage()}},[live.state]);
@@ -165,7 +164,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
    live.turns.filter(turn=>Boolean(turn.input?.trim())).length,isRoleplay);
  },[live.state,live.durationMs,live.turns,profile.id,s.targetLanguage,isRoleplay,guest]);
  const endAndReturn=async(preserve=false)=>{
-  if(emperor){if(endRequestedRef.current)return;endRequestedRef.current=true;try{const saved=await live.stop(true);emperor.mark(saved?.turns||live.turns)}finally{navigate(emperor.url)}return}
+  if(emperor){if(endRequestedRef.current)return;endRequestedRef.current=true;try{const saved=await live.stop(true);emperor.finish(saved?.turns.length?saved.turns:live.turns)}finally{navigate(emperor.url)}return}
   if(personalized){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{navigate("/learn/plan")}return}
   if(grammarReturn){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}catch{/* Returning must not be blocked by a failed snapshot. */}finally{returnFromGrammar()}return}
   if(guest||course?.specialty==="writing"){await live.stop(true,preserve);navigate("/learn");return}
@@ -235,6 +234,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,native
     {!fortuneKind&&!emperor&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}
   </div>
   {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} stage={showVisual&&inlineBoard.available?inlineBoard.courseStage:null} canSend={live.state==="listening"&&!inlineBoard.coursePending} send={live.sendControl} onNext={()=>inlineBoard.skipCourseStage(live.sendControl)} onFinish={()=>void endAndReturn()}/>}
+  {emperor?.panel(live,endAndReturn)}
   <div className="teacher-call-voice-dock">
   <ResumeGate live={live}>{endingCourse?null
    :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={quiet||personalized} teacherVisual={inlineBoard.enabled?visualMode:undefined} onGrant={async grant=>{inlineBoard.reset();inlineBoard.resetCourseStage();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>

@@ -206,3 +206,11 @@ body .friend-call-menu-panel .teacher-speech-mode-options button:disabled[aria-p
 .teacher-call-refresh:disabled{cursor:default;opacity:.65}
 @keyframes teacher-call-refresh-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.teacher-call-refresh[aria-busy="true"] svg{animation:none}}
+
+/* Story-only progress sits between the captions and the existing call dock. */
+.teacher-call-page .teacher-live-stage.friend-phone-stage>.emperor-scene-progress{order:4;display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;gap:8px;width:100%;max-width:560px;align-self:center;color:#f5f5f5}
+.emperor-scene-progress p{min-width:0;margin:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.emperor-scene-progress .btn{flex:0 1 auto;min-height:44px;border-radius:12px;padding:8px 12px;font-size:13px;white-space:normal;text-align:center}
+.emperor-scene-progress .btn.primary{background:#f1cc85;color:#302013;border:1px solid #f1cc85}
+.emperor-scene-progress .btn.secondary{background:#242424;color:#f5f5f5;border:1px solid #777}
+.emperor-scene-progress .btn:disabled{opacity:.55}

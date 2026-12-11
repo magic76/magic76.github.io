@@ -24,6 +24,7 @@
 | 朗讀糾音、教材陪讀 | `/teacher/pronunciation`、`/teacher/textbook` |
 | 單字、片語、課程、學習報告 | `/teacher/vocabulary`、`/teacher/phrasebook`、`/teacher/course`、`/teacher/reports` |
 | 朋友動態 | `/teacher/shorts` |
+| 沉浸式英文劇情 | `/teacher/scenarios?story=emperor`（冒險入口）；中文／英文敘事與英文 NPC 通話。完成明確聖旨並由 NPC 確認後，通話畫面提供查看劇情結果，結束時直接儲存分支及進入下一章；未明確確認則保留手動確認。僅儲存既有本機分支索引與旗標，不新增 AI 呼叫、資料庫或額度規則。 |
 | 遊戲 | `/games`、`/games?mode=voice`、`/games?mode=friend`；語音遊戲保留荒謬新聞、荒謬法庭。 |
 | 雙 AI 對話 | `/lab/ai-talk` |
 | 即時翻譯 | 「我的」入口；保留 `/explore/translate` 書籤及既有語音流程 |
