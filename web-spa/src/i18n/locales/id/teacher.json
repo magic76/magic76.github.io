@@ -1,4 +1,13 @@
 {
+  "customScenario": {
+    "title": "Skenario kustom",
+    "description": "Jelaskan situasi yang ingin dilatih. AI berperan sebagai lawan bicara dalam bahasa yang sedang dipelajari.",
+    "label": "Apa yang ingin Anda latih?",
+    "placeholder": "Contoh: Check-out hotel, memeriksa tagihan dan pengembalian deposit.",
+    "privacy": "Jangan masukkan nama asli, nomor kartu, atau informasi sensitif.",
+    "start": "Mulai latihan",
+    "goal": "Selesaikan tugas praktis yang dipilih"
+  },
   "tabs": {
     "practice": "Latihan",
     "learn": "Belajar",

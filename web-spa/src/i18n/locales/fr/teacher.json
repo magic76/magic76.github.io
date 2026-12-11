@@ -1,4 +1,13 @@
 {
+  "customScenario": {
+    "title": "Scénario personnalisé",
+    "description": "Décrivez une situation à pratiquer. L’IA joue votre interlocuteur dans la langue que vous apprenez.",
+    "label": "Que souhaitez-vous pratiquer ?",
+    "placeholder": "Exemple : quitter l’hôtel, vérifier la facture et récupérer la caution.",
+    "privacy": "Ne saisissez pas de vrai nom, numéro de carte ou donnée sensible.",
+    "start": "Commencer à pratiquer",
+    "goal": "Mener à bien la tâche pratique choisie"
+  },
   "tabs": {
     "practice": "Pratiquer",
     "learn": "Apprendre",

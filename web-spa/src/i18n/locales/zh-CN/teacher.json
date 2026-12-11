@@ -1,4 +1,13 @@
 {
+  "customScenario": {
+    "title": "自定义情景",
+    "description": "输入你想练习的情景，AI 将扮演相应角色，用当前学习语言与你对话。",
+    "label": "想练习什么？",
+    "placeholder": "例如：酒店 checkout，确认账单与退还押金。",
+    "privacy": "请勿输入真实姓名、卡号等敏感信息。",
+    "start": "开始练习",
+    "goal": "在真实情景中完成你想练习的任务"
+  },
   "tabs": {
     "practice": "练习",
     "learn": "学习",

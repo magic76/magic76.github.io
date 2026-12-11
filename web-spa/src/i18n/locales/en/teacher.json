@@ -1,4 +1,13 @@
 {
+  "customScenario": {
+    "title": "Custom scenario",
+    "description": "Describe a situation you want to practice. AI plays the other role in your selected learning language.",
+    "label": "What would you like to practice?",
+    "placeholder": "Example: Hotel checkout, checking the bill and getting the deposit back.",
+    "privacy": "Do not enter real names, card numbers or other sensitive information.",
+    "start": "Start practice",
+    "goal": "Complete the practical task you chose"
+  },
   "tabs": {
     "practice": "Practice",
     "learn": "Learn",
