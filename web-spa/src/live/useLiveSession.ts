@@ -795,7 +795,7 @@ export function useLiveSession(config:Config){
    setSearchSources(previous=>mergeGroundingSources(previous,answer.sources));
    if(answer.searchSuggestions)setSearchSuggestions(answer.searchSuggestions);
   },[]);
- const setAutomaticSpeaking=useCallback((automatic:boolean)=>sessionRef.current?.setAutomaticSpeaking(automatic)??false,[]);
+ const setAutomaticSpeaking=useCallback((automatic:boolean)=>sessionRef.current?.setAutomaticSpeaking?.(automatic)??false,[]);
  const beginReading=useCallback(()=>sessionRef.current?.beginReading?.()??false,[]);
  const finishReading=useCallback(()=>sessionRef.current?.finishReading?.()??false,[]);
  const sendControl=useCallback((text:string)=>sessionRef.current?.sendControl?.(text)??false,[]);

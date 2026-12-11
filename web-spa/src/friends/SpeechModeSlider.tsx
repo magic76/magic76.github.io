@@ -9,9 +9,10 @@ export function SpeechModeSlider({manual,onChange,children}:{manual:boolean;onCh
  const other=manual?"controls.speechAutomatic":"controls.speechManual";
  const down=(event:PointerEvent<HTMLDivElement>)=>{
   if(!event.isPrimary||event.button!==0||!(event.target instanceof Element))return;
+  suppressClick.current=false;
   const target=event.target.closest<HTMLButtonElement>("[data-primary-action]");
   if(!target||target.disabled)return;
-  suppressClick.current=false;gesture.current={id:event.pointerId,start:event.clientX,dragged:false};
+  gesture.current={id:event.pointerId,start:event.clientX,dragged:false};
   target.setPointerCapture(event.pointerId);
  };
  const move=(event:PointerEvent<HTMLDivElement>)=>{

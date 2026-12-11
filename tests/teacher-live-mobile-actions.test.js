@@ -81,10 +81,12 @@ test("ordinary teacher speech slider is wired to the live engine and does not re
  const hook=read("web-spa/src/live/useLiveSession.ts");
  const settings=read("web-spa/src/teacher/TeacherConversationSettings.tsx");
  const style=read("web-spa/src/live/liveComposer.css");
- assert.match(page,/manualSpeaking:sp.available,automaticSpeaking:sp.available\?!sp.manual:undefined/);
- assert.match(page,/speechMode=\{sp.available&&voiceConnected\?next=>sp.change\(live,next\):undefined\}/);
+ assert.match(page,/\.\.\.sp\.transport/);
+ assert.match(settings,/manualSpeaking:available,automaticSpeaking:available\?!manual:undefined/);
+ assert.match(page,/speechMode=\{sp.switcher\(live\)\}/);
+ assert.match(settings,/\(next:boolean\)=>change\(live,next\)/);
  assert.match(settings,/live.setAutomaticSpeaking\(!next\)\)setSelected\(next\)/);
- assert.match(hook,/sessionRef.current\?\.setAutomaticSpeaking\(automatic\)/);
+ assert.match(hook,/sessionRef.current\?\.setAutomaticSpeaking\?\.\(automatic\)/);
  assert.match(dock,/<SpeechModeSlider manual=\{manualSpeaking\} onChange=\{speechMode\}>\{primary\}/);
  assert.match(slider,/setPointerCapture\(event.pointerId\)/);
  assert.match(slider,/delta<=-30\)onChange\(false\)/);
