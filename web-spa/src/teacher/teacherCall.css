@@ -131,7 +131,10 @@ body.teacher-theme.session-page .friend-call-menu-panel .live-more .live-config 
 .teacher-live-course-stage .teacher-live-course-actions button{min-height:44px;white-space:nowrap}
 .teacher-live-course-steps li[aria-current="step"]{color:#8ed6bb;font-weight:600}
 .teacher-live-course-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.teacher-live-course-track span{height:4px;border-radius:4px;background:#555}
+.teacher-live-course-track span{height:4px;border-radius:4px;background:#555;transition:background-color 240ms ease}
+@media(prefers-reduced-motion:reduce){.teacher-live-course-track span{transition:none}}
+.teacher-call-page .friend-call-settings .live-mission{background:#24262c;color:#f5f5f5;border-color:#41444d}
+.teacher-call-page .friend-call-settings .live-mission :is(b,p){color:inherit}
 .teacher-live-course-track span[data-active="true"]{background:#8ed6bb}
 .teacher-live-course-progress summary{font-size:12px;color:#d1d1d5;min-height:30px;display:flex;align-items:center;cursor:pointer}
 .teacher-live-course-progress summary::after{content:"+";margin-inline-start:auto}.teacher-live-course-progress details[open] summary::after{content:"−"}
