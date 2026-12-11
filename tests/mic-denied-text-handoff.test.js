@@ -35,7 +35,7 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredV
  const ctx={
   DOMException,Error,Event,window:{dispatchEvent(){}},console:{warn(){}},
   navigator:{mediaDevices:microphone?{getUserMedia:microphone}:undefined},
-  busy:{current:false},phase:'ready',challenge:options.challenge??'unused-challenge',micUnavailable:false,role:'friend',friendMemory:false,learningFeedback:false,active:{current:true},
+  busy:{current:false},phase:'ready',verificationRequired:options.verificationRequired!==false,challenge:options.challenge??'unused-challenge',micUnavailable:false,role:'friend',friendMemory:false,learningFeedback:false,active:{current:true},
   wordGame:options.wordGame,
   ...retryApi.rules,
   paidStart:options.paid===true,paidSeconds:0,signinRequired:false,memberSignedIn:options.member===true,meteredVoice,meteredAdmin:false,teacherVisual:undefined,teacherAuxiliary:false,textFallback:fallback,
@@ -213,12 +213,13 @@ test('voice verification bounds stalled scripts, exposes a retry without refetch
  assert.match(starter,/cancelled=true;clearWait\(\)/);
  assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
  assert.match(starter,/\[siteKey,phase,verificationAttempt,paidStart\]/);
- const disabled=starter.match(/disabled=\{(!paidStart&&!challenge)\} onClick=\{\(\)=>void begin\(\)\}/);
+ const disabled=starter.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{\(\)=>void begin\(\)\}/);
  assert.ok(disabled,'explicit start must require verification unless server-authorized paid access is active');
- const isDisabled=new Function('paidStart','challenge','return '+disabled[1]);
- assert.equal(isDisabled(false,''),true,'unverified free start stays disabled');
- assert.equal(isDisabled(false,'verified'),false);
- assert.equal(isDisabled(true,''),false,'authorized paid start needs no free verification token');
+ const isDisabled=new Function('paidStart','verificationRequired','challenge','return '+disabled[1]);
+ assert.equal(isDisabled(false,true,''),true,'unverified free start stays disabled');
+ assert.equal(isDisabled(false,true,'verified'),false);
+ assert.equal(isDisabled(true,true,''),false,'authorized paid start needs no free verification token');
+ assert.equal(isDisabled(false,false,''),false,'operator-disabled verification permits explicit free start');
 });
 
 // A seconds-mode entry must never consume a legacy direct grant during a staggered deployment.
@@ -321,4 +322,19 @@ test('word-game startup retains verification, metered scope and paid authorizati
   assert.equal(requests[0][2].learningFeedback,false);
   assert.equal(paid.actions.find(x=>x[0]==='grant')[1].wordGame,wordGame);
  }
+});
+
+test("free voice without verification still requires microphone/runtime and member proof where applicable",async()=>{
+ for(const member of [false,true]){
+  const h=trial(null,true,false,80,true,true,{member,challenge:"",verificationRequired:false});await h.begin();
+  const requests=h.actions.filter(x=>x[0]==="fetch");
+  assert.equal(requests.length,member?2:1);
+  assert.equal(Object.hasOwn(requests.at(-1)[2],"challengeToken"),false);
+  assert.equal(Object.hasOwn(requests.at(-1)[2],"authTicket"),member);
+  assert.equal(h.actions.filter(x=>x[0]==="grant").length,1);
+  assert.ok(h.actions.findIndex(x=>x[0]==="micStop")<h.actions.findIndex(x=>x[0]==="fetch"));
+ }
+ const denied=trial("NotAllowedError",true,false,80,true,true,{challenge:"",verificationRequired:false});await denied.begin();
+ assert.equal(denied.actions.filter(x=>x[0]==="fetch").length,0);
+ denied.allowMicrophone();await denied.begin();assert.equal(denied.actions.filter(x=>x[0]==="grant").length,1);
 });
