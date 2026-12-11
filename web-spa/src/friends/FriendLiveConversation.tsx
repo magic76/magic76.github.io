@@ -18,7 +18,7 @@ import {useLiveSession} from "../live/useLiveSession";
 import {inputTranscriptionLanguageCodes} from "../live/inputTranscriptionLanguageCodes";
 import {useCallSpeechMode} from "../live/useCallSpeechMode";
 import {LiveControls,ResumeGate} from "../live/LiveControls";
-import {FriendCallControls,FriendCallEnd} from "./FriendCallControls";
+import {FriendCallControls,FriendCallEnd,CallStatus} from "./FriendCallControls";
 import {FriendVoiceMute} from "./FriendVoiceMute";
 import {FriendCallCaptions} from "./FriendCallCaptions";
 import {buildFriendVoiceOpening,CURRENT_FACTS,FORTUNE_HANDOFF} from "../live/friendVoiceOpening";
@@ -233,7 +233,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    <div className="app-brand"><Link className="back-btn" to={shortsReturnTo||(intent==="speak"?"/learn":"/chat")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link>
     <div className="app-title"><strong>{friend.name}</strong><small>{t("friendLive.brand",{language:t("languages."+language,{defaultValue:language})})}</small></div>
    </div>
-   <div className="friend-call-header-actions">{!(sp.available&&voiceConnected)&&<span className="status connected" data-setup={needsKey||undefined} data-state={friendVisualState} role="status" aria-live="polite"><i className="status-dot"/><span>{friendVoiceStatus}</span></span>}{shortsPost&&voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps} compact/>}<FriendCallMenuTrigger active={true} open={showCallOptions} label={t("callCaptions.more")} onToggle={()=>setShowCallOptions(v=>!v)}/>{sp.available&&voiceConnected&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div>
+   <div className="friend-call-header-actions">{!(sp.available&&voiceConnected)&&<CallStatus setup={needsKey} state={friendVisualState} label={friendVoiceStatus}/>}{shortsPost&&voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps} compact/>}<FriendCallMenuTrigger active={true} open={showCallOptions} label={t("callCaptions.more")} onToggle={()=>setShowCallOptions(v=>!v)}/>{sp.available&&voiceConnected&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div>
   </div></header>
   <main className="session-shell friend-live-page">
    <div className="desktop-live-workspace friend-desktop-workspace"><section ref={textStage} className={"live-stage friend-live-stage"+(active||interruptedCaptions?" friend-phone-stage":" friend-precall-stage")+(active&&shortsPost?" friend-shorts-voice-compact":"")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:friend.name})}>
