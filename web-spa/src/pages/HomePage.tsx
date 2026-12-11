@@ -36,7 +36,7 @@ type Book={id:string;title?:string;summary?:string;updatedAt?:string;createdAt?:
 const LAST_ACTIVITY_KEY="crew_home_last_activity_v1";
 // Stable Taiwan-local daily pick. The first render stays deterministic for SSG hydration.
 const DAILY_GAMES=["1a2b","connect4","reversi"] as const;
-const GAME_IDS=new Set(["friend-gomoku","connect4","twenty-questions","reversi","mystery","1a2b","taboo"]);
+const GAME_IDS=new Set(["friend-gomoku","connect4","reversi","1a2b","taboo"]);
 
 const time=(value:unknown)=>{const n=Date.parse(typeof value==="string"?value:"");return Number.isFinite(n)?n:0};
 const description=(value:unknown,fallback:string)=>typeof value==="string"&&value.trim()?value.trim():fallback;

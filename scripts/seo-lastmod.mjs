@@ -24,8 +24,6 @@ const SOURCE_PATHS={
  "games/memory":"web-spa/src/games/QuickPlayGamePage.tsx",
  "games/connect4":"web-spa/src/games/CrewPlayGamePage.tsx",
  "games/reversi":"web-spa/src/games/CrewPlayGamePage.tsx",
- "games/twenty-questions":"web-spa/src/games/CrewPlayGamePage.tsx",
- "games/mystery":"web-spa/src/games/CrewPlayGamePage.tsx",
  "games/crazy-court":"web-spa/src/games/CrazyCourtPage.tsx",
  "games/nonsense":"web-spa/src/games/NonsenseLiveNewsPage.tsx"
 };
