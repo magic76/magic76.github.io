@@ -2377,11 +2377,11 @@ test("ordinary BYOK teacher refresh replaces only the socket and preserves conve
 });
 
 test("ordinary BYOK teacher recovers a stalled or partial response once at 15 seconds",async()=>{
- resetSockets();const {deps,track}=makeDeps([]),timers=new Map(),terminals=[];
+ resetSockets();const {deps,track}=makeDeps([]),timers=new Map(),terminals=[],recovered=[];
  deps.setTimeout=(fn,ms)=>{if(ms===15000){const id=Symbol();timers.set(id,fn);return id}return setTimeout(fn,ms)};
  deps.clearTimeout=id=>{if(typeof id==="symbol")timers.delete(id);else clearTimeout(id)};
  const fire=()=>{assert.equal(timers.size,1);const [id,fn]=[...timers][0];timers.delete(id);fn()};
- const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,turnWatchdog:true,teacherReconnectDirective:()=>"English",deps,onTerminal:e=>terminals.push(e)});
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,turnWatchdog:true,teacherReconnectDirective:()=>"English",deps,onRecovered:e=>recovered.push(e),onTerminal:e=>terminals.push(e)});
  const starting=session.start(),socket=await waitForSocket(0);
  try{
   socket.open();socket.message({setupComplete:{}});await starting;
@@ -2390,11 +2390,26 @@ test("ordinary BYOK teacher recovers a stalled or partial response once at 15 se
   fire();
   const next=await waitForSocket(1);next.open();next.message({setupComplete:{}});await wait(5);
   assert.equal(session.ready,true);assert.equal(track.stopped,false);
+  assert.deepEqual(recovered,[{model:"m1",resumed:false,refreshed:true,automatic:true}]);
   assert.equal(session.sendText("Retry question",true),true);
   fire();await wait(10);
   assert.equal(MockWebSocket.instances.length,2);
   assert.equal(terminals[0]?.state,"error");
   assert.equal(track.stopped,true);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("rejected render_reply never sends SILENT scheduling on gemini-4-live",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]);
+ const session=new CrewLive.Session({models:["gemini-4-live"],maxLiveAttempts:1,manualSpeaking:true,deps,
+  onToolCall:()=>({ok:false,error:"invalid-card"})});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.sendText("Show pronunciation",true),true);
+  socket.message({toolCall:{functionCalls:[{id:"bad-card",name:"render_reply",args:{}}]}});
+  assert.equal(socket.sent.at(-1).toolResponse.functionResponses[0].scheduling,undefined);
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
 

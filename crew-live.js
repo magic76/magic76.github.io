@@ -1943,7 +1943,7 @@
         // During an opening that still requires spoken audio, never silence a
         // pre-audio render_reply or swallow its turnComplete without retrying.
         var openingAwaitsAudio=attempt.openingProtected&&self.options.requireOpeningAudio&&!self.openingSettled&&!self.currentTurnHadAudio;
-        var silentDisplay=call.name==="render_reply"&&!self.textOnly&&(!self.options.manualReading||self.options.manualSpeaking)&&!self.options.openingRequiresQuote&&!openingAwaitsAudio;
+        var silentDisplay=call.name==="render_reply"&&result.ok===true&&!self.textOnly&&(!self.options.manualReading||self.options.manualSpeaking)&&!self.options.openingRequiresQuote&&!openingAwaitsAudio;
         var silentAuxiliary=self.textOnly&&self.options.auxiliaryToolMode===true;
         responses.push({id:call.id,name:call.name,response:result,...(attempt.model==="gemini-4-live"&&(silentDisplay||silentAuxiliary)?{scheduling:"SILENT"}:{})});
       });
@@ -1987,7 +1987,7 @@
       openingProtected:false,
       openingTimer:null,
       socket:null,
-      resumed:!!connectOptions.resumeHandle,refreshed:!!connectOptions.refreshed
+      resumed:!!connectOptions.resumeHandle,refreshed:!!connectOptions.refreshed,refreshAutomatic:!!connectOptions.refreshAutomatic
     };
 
     this.activeAttempt=attempt;
@@ -2250,7 +2250,7 @@
     if(this.textOnly){
       // No speech opening or VAD: the first turn is always the typed message.
       this.openingDecision="not-requested";
-      if(this.recoveryStarted){this.recoveryStarted=false;if(this.options.onRecovered)this.options.onRecovered({model:this.model,resumed:!!attempt.resumed,...(attempt.refreshed?{refreshed:true}:{})});}
+      if(this.recoveryStarted){this.recoveryStarted=false;if(this.options.onRecovered)this.options.onRecovered({model:this.model,resumed:!!attempt.resumed,...(attempt.refreshed?{refreshed:true}:{}),...(attempt.refreshAutomatic?{automatic:true}:{})});}
       return;
     }
     // Other products retain the existing early-learner-speech priority.
@@ -2268,7 +2268,7 @@
     if(!attempt.resumed)this._sendOpening(attempt);
     else if(this.openingDecision==="pending")this.openingDecision="resumed";
     this._armReplyTimeout(attempt);
-    if(this.recoveryStarted){this.recoveryStarted=false;if(this.options.onRecovered)this.options.onRecovered({model:this.model,resumed:!!attempt.resumed,...(attempt.refreshed?{refreshed:true}:{})});}
+    if(this.recoveryStarted){this.recoveryStarted=false;if(this.options.onRecovered)this.options.onRecovered({model:this.model,resumed:!!attempt.resumed,...(attempt.refreshed?{refreshed:true}:{}),...(attempt.refreshAutomatic?{automatic:true}:{})});}
   };
 
   // Ordinary BYOK teacher calls may replace the transport without replacing
@@ -2297,7 +2297,7 @@
     this.resumptionHandle="";this.openingSent=true;this.openingSettled=true;
     this._state("connecting");this._status("正在重新連線…");
     var self=this;
-    this._connectCandidate(attempt.model,attempt.index,{countAttempt:false,refreshed:true,systemOverride:system}).then(function(nextAttempt){
+    this._connectCandidate(attempt.model,attempt.index,{countAttempt:false,refreshed:true,refreshAutomatic:!!automatic,systemOverride:system}).then(function(nextAttempt){
       if(!self._isActiveAttempt(nextAttempt))return;
       self.recovering=false;
       self._activateAttempt(nextAttempt);
