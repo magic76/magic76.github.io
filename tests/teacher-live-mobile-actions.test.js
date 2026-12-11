@@ -118,3 +118,25 @@ test("speech drag switches only after a directional threshold, and cancellation 
   }
  }
 });
+
+test("drag progress follows the pointer and only an accepted mode change vibrates",()=>{
+ const slider=read("web-spa/src/friends/SpeechModeSlider.tsx");
+ const move=slider.slice(slider.indexOf(" const move="),slider.indexOf(" const finish=")).replace("event:PointerEvent<HTMLDivElement>","event");
+ const run=Function("gesture","suppressClick","setOffset","manual",move+";return move");
+ for(const manual of [true,false]){
+  const values=[],gesture={current:{id:1,start:100,dragged:false}},suppressClick={current:false};
+  const drag=run(gesture,suppressClick,x=>values.push(x),manual);
+  const direction=manual?-1:1;
+  for(const d of [4,18,36,72,120,-40])drag({pointerId:1,clientX:100+direction*d,currentTarget:{clientWidth:144}});
+  assert.deepEqual(values,[.25,.5,1,1,0]);
+  assert.equal(suppressClick.current,true);
+ }
+ const choose=slider.slice(slider.indexOf(" const choose="),slider.indexOf(" const down=")).replace("next:boolean","next");
+ const make=Function("manual","onChange","navigator",choose+";return choose");
+ const feedback=[],attempts=[];
+ make(true,value=>{attempts.push(value);return false},{vibrate:n=>feedback.push(n)})(false);
+ make(true,value=>{attempts.push(value);return true},{vibrate:n=>feedback.push(n)})(true);
+ make(true,value=>{attempts.push(value);return true},{vibrate:n=>feedback.push(n)})(false);
+ make(true,()=>true,{})(false);
+ assert.deepEqual(attempts,[false,false]);assert.deepEqual(feedback,[12]);
+});

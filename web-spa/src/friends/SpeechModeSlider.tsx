@@ -22,7 +22,7 @@ export function SpeechModeSlider({manual,onChange,label,children}:{manual:boolea
   if(!g.dragged&&Math.abs(delta)<8)return;
   g.dragged=true;suppressClick.current=true;
   const max=event.currentTarget.clientWidth/2;
-  setOffset(manual?Math.max(-max,Math.min(0,delta)):Math.max(0,Math.min(max,delta)));
+  setOffset(Math.max(0,Math.min(1,(manual?-delta:delta)/Math.max(1,max))));
  };
  const finish=(event:PointerEvent<HTMLDivElement>,cancel=false)=>{
   const g=gesture.current;if(!g||g.id!==event.pointerId)return;
@@ -33,14 +33,14 @@ export function SpeechModeSlider({manual,onChange,label,children}:{manual:boolea
   if(manual&&delta<=-threshold)choose(false);
   else if(!manual&&delta>=threshold)choose(true);
  };
- return <div className="teacher-speech-slider" role="group" aria-label={t("controls.speechMode")} data-manual={manual} data-dragging={offset!==null}
+ return <div className="teacher-speech-slider" role="group" aria-label={t("controls.speechMode")} data-manual={manual} data-dragging={offset!==null} data-near-target={offset!==null&&offset>.65}
   onPointerDown={down} onPointerMove={move} onPointerUp={event=>finish(event)} onPointerCancel={event=>finish(event,true)} onLostPointerCapture={event=>finish(event,true)}
   onClickCapture={event=>{if(suppressClick.current&&event.detail!==0){suppressClick.current=false;event.preventDefault();event.stopPropagation()}}}
   onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowRight"){event.preventDefault();choose(event.key==="ArrowRight")}}}>
   <button type="button" className="teacher-speech-other" onClick={()=>choose(!manual)} aria-label={t(other)} title={t(other)}>
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{manual?<path d="M3 10v4M7 6v12M12 3v18M17 6v12M21 10v4"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>}</svg>
   </button>
-  <div className="teacher-speech-main" style={offset===null?undefined:{left:`calc(${manual?75:25}% + ${offset}px)`}}>{children}</div>
-  <span className="teacher-speech-label" aria-hidden="true">{label}</span>
+  <div className="teacher-speech-main" style={offset===null?undefined:{left:`${manual?75-50*offset:25+50*offset}%`}}>{children}</div>
+  <span className="teacher-speech-label" aria-hidden="true">{offset!==null&&offset>=.44?t(other):label}</span>
  </div>;
 }
