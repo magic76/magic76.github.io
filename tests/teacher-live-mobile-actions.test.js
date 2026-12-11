@@ -64,3 +64,13 @@ test("teacher settings retain controls and expose only one pace picker per conve
  assert.match(tools,/\{includePace&&<label><span className="label">\{t\("tutor.paceLabel"\)\}/);
  for(const name of ["setTargetLanguage","setConversationMode","setLearnerSpeakingLevel","setLanguageStyle","TeacherPinyinSetting","cameraFile","galleryFile"])assert.ok(tools.includes(name),name);
 });
+
+test("manual teacher call uses one speech button for start, finish and interrupt",()=>{
+ const dock=read("web-spa/src/friends/FriendCallControls.tsx");
+ assert.match(dock,/const interruptible=!recording&&\(waiting\|\|live\.openingProtected\)/);
+ assert.match(dock,/recording\?"controls\.manualFinish":interruptible\?"controls\.interruptTeacher":"controls\.manualStart"/);
+ assert.match(dock,/if\(recording\)live\.finishReading\(\);else if\(interruptible\)\{if\(live\.interrupt\(\)\)window\.dispatchEvent\(new Event\("crew-friend-call-interrupt"\)\)\}else live\.beginReading\(\)/);
+ assert.match(dock,/disabled=\{!ready\|\|!live\.micEnabled\|\|\(!recording&&\(live\.muted\|\|\(interruptible&&disableInterrupt\)\)\)\}/);
+ assert.match(dock,/\{!manualSpeaking&&<button/);
+ assert.equal(voiceZh.controls.interruptTeacher,"打斷老師");
+});
