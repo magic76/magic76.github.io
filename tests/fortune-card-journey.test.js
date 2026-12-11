@@ -339,3 +339,15 @@ test("reading flow and manual share preview remain connected without automatic r
  assert.match(dialog,/role="status"/);
  assert.doesNotMatch(dialog,/await fetch\(/);
 });
+
+test("home date query validates real calendar dates and only prefills",()=>{
+ const {validHomeBirthDate}=load("fortuneHomeCopy.ts",["validHomeBirthDate"]);
+ for(const date of ["2000-02-29","1985-07-06","2024-12-31"])assert.equal(validHomeBirthDate(date),true,date);
+ for(const date of [null,"","2023-02-29","1900-02-29","2026-04-31","2026-13-01","0000-01-01","2026-1-01","2026-01-00","2026-01-01T00:00:00"])assert.equal(validHomeBirthDate(date),false,String(date));
+ const reading=read(fortune("ReadingPage.tsx"));
+ assert.match(reading,/birthDate:params.get\("birthDate"\)/);
+ assert.match(reading,/const birthDate=validHomeBirthDate\(route.birthDate\)\?route.birthDate:null/);
+ assert.match(reading,/normalizeProfile\(birthDate\?\{\.\.\.\(recent\?\.profile\|\|saved\),birthDate\}:recent\?\.profile\|\|saved,nextMode\)/);
+ assert.match(reading,/if\(recent&&!birthDate&&!actions.validate\(next,nextMode\)\)/);
+ assert.match(reading,/const old=!birthDate&&route.historyId\?/);
+});

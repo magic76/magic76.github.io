@@ -189,5 +189,50 @@
     "talkCulture": "Talk about fortune traditions",
     "todayReflection": "Today's reflection topic",
     "disclaimer": "Cultural conversation and daily reflection are not personalized forecasts. Stored charts remain in this browser, not synchronized between devices."
+  },
+  "homeV2": {
+    "title": "Which type are you?",
+    "subtitle": "Understand your rhythm in 30 seconds.",
+    "birthday": "Your birthday",
+    "start": "Start reading",
+    "free": "Free reading",
+    "noLogin": "No sign-in",
+    "noTime": "Birth time optional",
+    "fast": "Results in 5 seconds",
+    "examples": "Which archetype might you be?",
+    "example": "Example",
+    "exampleCta": "Discover your type",
+    "faq": "Frequently asked questions",
+    "timeQuestion": "What if I don't know my birth time?",
+    "timeAnswer": "Choose unknown birth time for an estimated BaZi reading. Vedic astrology still requires an exact time.",
+    "payQuestion": "Do I need to pay?",
+    "payAnswer": "Basic readings are free without signing in. Complete paid books are optional.",
+    "guides": "Guides and books",
+    "dailyTitle": "Today's fortune",
+    "dailyEmpty": "Create a chart first to personalize your daily fortune.",
+    "roles": {
+      "illuminator": {
+        "title": "Focused Illuminator",
+        "core": "You may notice overlooked details and concentrate your energy on what deserves a closer look."
+      },
+      "anchor": {
+        "title": "Steady Anchor",
+        "core": "In a messy situation, you may focus on keeping things steady before chasing quick changes."
+      },
+      "explorer": {
+        "title": "Open-Horizon Explorer",
+        "core": "You may survey the bigger picture before deciding which direction to explore in depth."
+      }
+    },
+    "banner": {
+      "bazi": "BaZi",
+      "tarot": "Tarot Numerology",
+      "vedic": "Vedic Astrology"
+    },
+    "modeDesc": {
+      "bazi": "Personality · Career · Wealth · Life cycles",
+      "tarot": "Core personality · Life themes",
+      "vedic": "Life cycles · Planets · Dasha"
+    }
   }
 }

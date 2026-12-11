@@ -3,6 +3,9 @@ import {useEffect,useRef,useState} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import "./purchasedReports.css";
+import {FortuneDailyCard} from "./FortuneDailyCard";
+import {DailyProfileManager} from "./DailyProfileManager";
+import {readDailyProfiles,DAILY_PROFILE_EVENT} from "./dailyProfileSelection";
 import {chapterVisuals,localizeVedic} from "../../../assets/js/fortune-book-visuals.js";
 import {createReader} from "../../../assets/js/fortune-report-lab-reader.js";
 import {bookReaderCss} from "../../../server/koolo-fortune-lab-html.mjs";
@@ -23,8 +26,14 @@ const bookTitle=(item:Pick<ReportItem,"version"|"mode"|"title">,zh:boolean)=>isP
 const progressPercent=(progress:BookProgress)=>progress.total>0?Math.round(Math.min(1,Math.max(0,progress.completed/progress.total))*100):0;
 
 export function FortunePurchasedReportsPage(){
- const {i18n}=useTranslation();const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
+ const {t,i18n}=useTranslation("fortune");const zh=/^zh(?:-|$)/i.test(i18n.resolvedLanguage||i18n.language);
  const copy=(a:string,b:string)=>zh?a:b;
+ const [hasProfile,setHasProfile]=useState<boolean|null>(null);
+ useEffect(()=>{
+  const refresh=()=>setHasProfile(readDailyProfiles().length>0);
+  refresh();window.addEventListener("focus",refresh);window.addEventListener("storage",refresh);window.addEventListener(DAILY_PROFILE_EVENT,refresh);
+  return()=>{window.removeEventListener("focus",refresh);window.removeEventListener("storage",refresh);window.removeEventListener(DAILY_PROFILE_EVENT,refresh)};
+ },[]);
  const[status,setStatus]=useState<LoadState>("loading");
  const [revision,setRevision]=useState(0);
  const[items,setItems]=useState<ReportItem[]>([]);
@@ -89,6 +98,11 @@ export function FortunePurchasedReportsPage(){
  return <main className="fortune-purchases">
   <Link className="text-button" to="/fortune">‹ {copy("返回命理首頁","Back to Fortune")}</Link>
   <header className="hero"><h1>{copy("我的命書","My books")}</h1></header>
+  <section className="fortune-purchases-daily" aria-labelledby="fortune-books-daily-title">
+   <h2 id="fortune-books-daily-title">{t("homeV2.dailyTitle")}</h2>
+   {hasProfile===true?<FortuneDailyCard/>:hasProfile===false?<div className="panel fortune-purchases-daily-empty"><p>{t("homeV2.dailyEmpty")}</p><Link className="btn" to="/fortune">{t("homeV2.start")}</Link></div>:<p aria-live="polite">{t("home.loading")}</p>}
+   <DailyProfileManager/>
+  </section>
   {status==="loading"&&<AccountListLoading label={copy("正在載入命書…","Loading your books…")}/>}
   {status==="login"&&<section className="panel section fortune-purchases-message"><h2>{copy("請先登入","Sign in to continue")}</h2><p>{copy("登入購買時使用的帳號，即可查看命書。","Sign in with the purchasing account to view your books.")}</p><Link className="btn" to="/account">{copy("前往登入","Sign in")}</Link></section>}
   {(status==="unavailable"||status==="error")&&<section className="panel section fortune-purchases-message" role="alert"><p>{copy("暫時無法讀取命書。","Your books are temporarily unavailable.")}</p>{retry}</section>}
