@@ -17,7 +17,7 @@ import {detectNativeLanguage} from "../teacher/teacherLocale";
 import {useLiveSession} from "../live/useLiveSession";
 import {inputTranscriptionLanguageCodes} from "../live/inputTranscriptionLanguageCodes";
 import {useCallSpeechMode} from "../live/useCallSpeechMode";
-import {LiveControls} from "../live/LiveControls";
+import {LiveControls,ResumeGate} from "../live/LiveControls";
 import {FriendCallControls} from "./FriendCallControls";
 import {FriendVoiceMute} from "./FriendVoiceMute";
 import {FriendCallCaptions} from "./FriendCallCaptions";
@@ -141,15 +141,14 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   pageKey:"friend-"+sessionId,promptRoleId:friend.id,promptMode:friendChatMode,promptNativeLanguage:friendNativeLanguage,title:"Koolo 朋友 · "+friend.name,
   system:"",openingPrompt:"",resolveSessionContext,languageDirective,
   voice:normalizeLiveVoice(friend.voice),language,nativeLanguage,teacherReport:false,
-  // URL-scoped comparison: the existing voice WS, never a second ASR request.
-  // All reply modes receive the same mother-tongue + target-language hints.
+  // ASR hints use the existing voice WS.
   inputLanguageCodes:params.get("asrHints")==="1"?inputTranscriptionLanguageCodes(language,friendNativeLanguage):undefined,
   learningFeedback:true,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
   onMeteredContinuation:grant=>setGuestAuxiliaryToken(grant.auxiliaryToken),
   ...canvas.config,
   onInputSpeech:canvasEnabled?()=>canvas.cancel?.():undefined,
   onObservedExchange:()=>{
-   // Confirmed two-sided exchange only, including guest Live and keyboard; store no transcript.
+   // Activity metadata only.
    recordFriendActivity(sessionId,"voice");
    recordFriendVoiceExchange(sessionId,language);
    if(bubbleEntry)advanceHomeFriendJourney(sessionId,"reply");
@@ -179,11 +178,11 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    trackUsageEvent("home_live_bubble_conversation");
   }
  },[bubbleEntry,live.turns]);
- const endAndReturn=async()=>{
+ const endAndReturn=async(preserve=false)=>{
   if(closingRef.current)return;
   closingRef.current=true;
   canvas.reset?.();
-  try{await live.stop(true)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"))}
+  try{await live.stop(true,preserve)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"))}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
  useEffect(()=>{if(!geminiKey()||shortsPost||dailyLookupPending||quotePending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,shortsPost,dailyLookupPending,quotePending]);
@@ -225,13 +224,13 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   :[t("home:chatChoices.funny"),t("home:chatChoices.casual")]):[];
  const voiceStart=!active&&(dailyLookupPending||quotePending)?<p role="status">{t("friendLive.preparingPost")}</p>:<>
   {shortsPost&&geminiKey()&&live.state==="idle"?<p className="friend-shorts-start-hint" role="status">{t("home:shorts.startVoiceHint",{name:friend.name})}</p>:null}
-  {!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
+  <ResumeGate live={live}>{!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice}/>
-   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}
+   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
  </>;
  return <>
   <header className="app-header"><div className="shell inner">
-   <div className="app-brand"><Link className="back-btn" to={shortsReturnTo||(intent==="speak"?"/learn":"/chat")} onClick={e=>{e.preventDefault();void endAndReturn()}} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link>
+   <div className="app-brand"><Link className="back-btn" to={shortsReturnTo||(intent==="speak"?"/learn":"/chat")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link>
     <div className="app-title"><strong>{friend.name}</strong><small>{t("friendLive.brand",{language:t("languages."+language,{defaultValue:language})})}</small></div>
    </div>
    <div className="friend-call-header-actions"><span className="status connected" data-setup={needsKey||undefined} data-state={friendVisualState} role="status" aria-live="polite"><i className="status-dot"/><span>{friendVoiceStatus}</span></span>{shortsPost&&voiceMuteProps&&<FriendVoiceMute {...voiceMuteProps} compact/>}<FriendCallMenuTrigger active={true} open={showCallOptions} label={t("callCaptions.more")} onToggle={()=>setShowCallOptions(v=>!v)}/></div>

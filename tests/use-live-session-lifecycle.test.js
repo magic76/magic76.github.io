@@ -25,6 +25,7 @@ function harness({
   key = "test-key",
   requestPaidVoiceGrant = async () => null,
   memoryEnabled = false,
+  checkpointStorage = new Map(), memberId = null,
 } = {}) {
   const sessions = [], saved = [], slots = [], cleanups = [], sockets = [], usage = [], memoryWrites = [];
   let cursor = 0, effects = 0, callsToEnsureLive = 0;
@@ -81,7 +82,8 @@ function harness({
   const events = new EventTarget();
   const window = {
     addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent:events.dispatchEvent.bind(events),
-    CrewLive: { Session }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app"},
+    CrewLive: { Session }, CrewTeacherReport: teacherReport, WebSocket:Socket,location:{host:"koolo.app",search:""},
+    sessionStorage:{getItem:key=>checkpointStorage.get(key)??null,setItem:(key,value)=>checkpointStorage.set(key,value),removeItem:key=>checkpointStorage.delete(key)},
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setInterval: () => 0, setTimeout: () => 0, clearTimeout: () => {},
   };
@@ -104,9 +106,10 @@ function harness({
       getPersonalMemoryEpoch: () => 0, reportMemoryContext: () => [],
       ingestStudentReport: () => memoryWrites.push("report"), personalMemoryEnabled: () => memoryEnabled,
     },
-    "../lib/accountSession": {fetchAccountSession:async()=>({user:null}),getAssessmentMemberId:()=>null,subscribeAssessmentMember:()=>()=>{}},
+    "../lib/accountSession": {fetchAccountSession:async()=>({enabled:true,user:memberId?{id:memberId}:null}),getAssessmentMemberId:()=>memberId,subscribeAssessmentMember:()=>()=>{}},
     "../teacher/speakingLevelMemory": { effectiveSpeakingLevel: () => "beginner", recordSpeakingLevel: () => memoryWrites.push("level") },
     "./promptInspection": { promptSetupObserver: () => undefined },
+    "./callCheckpoint.mjs": require("../web-spa/src/live/callCheckpoint.mjs"),
     "./adminLiveModel": { resolveAdminLiveModel: async () => null },
     "./characterVoices": { resolveCharacterVoice: async (_role,voice) => voice },
     "./turnTiming": { turnTimingForLevel: () => undefined },
@@ -128,6 +131,12 @@ function harness({
     // Keep the VM lifecycle harness loading the actual hook with the same opt-in default.
     "../tv/remoteMic": { getLgRemoteMic: () => undefined },
   };
+  const checkpointHook=stripTypeScriptTypes(readFileSync(path.join(__dirname,"../web-spa/src/live/useCallCheckpoint.ts"),"utf8"))
+    .replace(/\bimport\s*(\{[^}]*\})\s*from\s*("[^"]+");/g,"const $1 = require($2);")
+    .replace("export function useCallCheckpoint","exports.useCallCheckpoint = function useCallCheckpoint");
+  const checkpointExports={};
+  vm.runInNewContext(checkpointHook,{exports:checkpointExports,window,require:name=>{assert.ok(Object.hasOwn(deps,name),name);return deps[name]}});
+  deps["./useCallCheckpoint"]=checkpointExports;
   vm.runInNewContext(source, {
     exports, window, performance, AbortSignal, Event, require: name => {assert.ok(Object.hasOwn(deps,name),name);return deps[name]}, clearInterval: () => {},
   });
@@ -532,7 +541,7 @@ const teacherPage=readFileSync(path.join(__dirname,"../web-spa/src/teacher/LiveP
 const teacherGuestExpr=teacherPage.match(/const guest=([^;]+);/)[1];
 const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
 const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
-const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async()=>"),teacherPage.indexOf(" const sessionActive=")));
+const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
 function teacherEndScope(live){
  const results=[],history=[],progress=[],navigation=[];
  const scope={live,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
@@ -644,5 +653,39 @@ test("ordinary guest cannot enable word game callbacks and mismatched game scope
   assert.equal(app.sessions[0].options.onToolCall({name:"record_mystery_action"}).ok,false);
   emitTeacherExchange(app);assert.equal(called,0);assert.equal(completed,0);
   await app.render().stop();
+ }
+});
+
+test("interrupted ordinary call resumes from the same tab only after choice, without replaying turns",async()=>{
+ const checkpointStorage=new Map(),config={pageKey:"friend-noah",sessionKind:"friend",recoveryCaptionScope:"noah-en",manualSpeaking:true,checkpointEpoch:()=>"1",persistHistory:false,openingPrompt:"Start new"};
+ const first=harness({checkpointStorage,memberId:"member-a"});
+ await first.render(config).start();
+ emitTeacherExchange(first);
+ assert.equal(checkpointStorage.size,1);
+ await first.render().stop(true,true);
+ first.unmount();
+ const returning=harness({checkpointStorage,memberId:"member-a"});
+ let live=returning.render(config);
+ assert.equal(live.resumePending,true);
+ await live.start();assert.equal(returning.sessions.length,0);
+ live.chooseResume(true);live=returning.render();
+ await live.start();live=returning.render();
+ assert.equal(returning.sessions.length,1);
+ assert.match(returning.sessions[0].options.openingPrompt,/RESUME CONVERSATION/);
+ assert.equal(live.captionTurns.length,1);assert.equal(live.turns.length,0);
+ emitTeacherExchange(returning);live=returning.render();
+ assert.equal(live.captionTurns.length,2);assert.equal(live.turns.length,1);
+ await live.stop();assert.equal(checkpointStorage.size,0);
+});
+test("ordinary checkpoint never restores a different member or a discarded conversation",async()=>{
+ const config={pageKey:"teacher",recoveryCaptionScope:"teacher-en",manualSpeaking:true,checkpointEpoch:()=>"1",openingPrompt:"Start new"};
+ for(const [memberId,resume] of [["member-b",true],["member-a",false]]){
+  const checkpointStorage=new Map();
+  const first=harness({checkpointStorage,memberId:"member-a"});
+  await first.render(config).start();emitTeacherExchange(first);await first.render().stop(true,true);first.unmount();
+  const next=harness({checkpointStorage,memberId});let live=next.render(config);
+  assert.equal(live.resumePending,true);live.chooseResume(resume);await next.render().start();
+  live=next.render();assert.equal(next.sessions[0].options.openingPrompt,"Start new");assert.equal(live.captionTurns.length,0);assert.equal(checkpointStorage.size,0);
+  await live.stop();
  }
 });

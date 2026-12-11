@@ -6,20 +6,20 @@ const source=p=>fs.readFileSync(path.join(root,p),"utf8");
 
 test("friend End and toolbar Back both close after saving conversation",()=>{
  const live=source("web-spa/src/friends/FriendLiveConversation.tsx");
- assert.match(live,/const endAndReturn=async\(\)=>/);
- assert.match(live,/await live\.stop\(true\)/);
+ assert.match(live,/const endAndReturn=async\(preserve=false\)=>/);
+ assert.match(live,/await live\.stop\(true,preserve\)/);
  assert.match(live,/shortsReturnTo=shortsPost\?"\/teacher\/shorts\?post="\+encodeURIComponent\(shortsPost\.id\)/);
  assert.match(live,/finally\{navigate\(shortsReturnTo\|\|/);
  assert.match(live,/to=\{shortsReturnTo\|\|/);
  assert.match(live,/onEnd=\{endAndReturn\}/);
- assert.match(live,/preventDefault\(\);void endAndReturn\(\)/);
+ assert.match(live,/preventDefault\(\);void endAndReturn\(true\)/);
  assert.match(live,/recordFriendChat\(sessionId,language,item\.turns,item\.durationMs\)/);
 });
 
 test("teacher End uses local practice data without requesting a report or assessment",()=>{
  const live=source("web-spa/src/teacher/LivePage.tsx");
- assert.match(live,/const endAndReturn=async\(\)=>/);
- assert.match(live,/await live\.stop\(true\)/);
+ assert.match(live,/const endAndReturn=async\(preserve=false\)=>/);
+ assert.match(live,/await live\.stop\(true,preserve\)/);
  assert.match(live,/recordCompletedTutorSession\(profile\.id/);
  assert.match(live,/teacherReport:false/);
  assert.match(live,/saveVoicePracticeProgress\(course\.id,saved\.turns\)/);

@@ -1,0 +1,10 @@
+import type {LiveTurn} from "../lib/runtime";
+type ScopeConfig={pageKey:string;manualSpeaking?:boolean;recoveryCaptionScope?:string;checkpointEpoch?:()=>string|null;promptMode?:string;nativeLanguage?:string;courseTeaching?:boolean;roleplay?:boolean};
+export type CallCheckpoint={scope:string;owner:string|null;at:number;turns:LiveTurn[]};
+export const CHECKPOINT_TTL:number;
+export function checkpointScope(config:ScopeConfig,search?:string):string;
+export function checkpointTurns(turns:LiveTurn[]):LiveTurn[];
+export function readCheckpoint(store:Storage,scope:string,now?:number):CallCheckpoint|null;
+export function writeCheckpoint(store:Storage,scope:string,owner:string|null,turns:LiveTurn[],now?:number):boolean;
+export function discardCheckpoint(store:Storage,scope?:string):void;
+export function checkpointOpening(turns:LiveTurn[],languageDirective?:string):string;

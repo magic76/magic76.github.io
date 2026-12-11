@@ -2,6 +2,8 @@ import {fetchAccountSession,getAssessmentMemberId,subscribeAssessmentMember} fro
 import {ASSESSMENT_TOOL_NAME} from "./englishAssessment.mjs";
 import {appendLearningFeedbackTool,createLearningFeedbackQueue,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,type LearningFeedback,type LearningFeedbackByTurn} from "./learningFeedback.mjs";
 import {promptSetupObserver} from "./promptInspection";
+import {useCallCheckpoint} from "./useCallCheckpoint";
+import {checkpointOpening} from "./callCheckpoint.mjs";
 import {useTeacherStore} from "../store/teacherStore";
 import {resolveCharacterVoice} from "./characterVoices";
 import {trackUsageEvent} from "../analytics/usage";
@@ -30,6 +32,7 @@ type Config={
  separateCaptureContext?:boolean;
  rememberPlaybackVolume?:boolean;
  recoveryCaptionScope?:string;
+ checkpointEpoch?:()=>string|null;
  inputLanguageCodes?:LiveSessionOptions["inputLanguageCodes"];
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
  resolveSessionContext?:()=>{system:string;openingPrompt:string};
@@ -101,8 +104,10 @@ export function useLiveSession(config:Config){
  useEffect(()=>{if(teacherScope)void fetchAccountSession().catch(()=>{})},[teacherScope,assessmentMemberId]);
  const renderedAssessmentOwner=useRef(assessmentMemberId);renderedAssessmentOwner.current=assessmentMemberId;
  const configRef=useRef(config);configRef.current=config;
+ const {resumePending,pending:resumeBlocked,choose:chooseCheckpoint,offer:offerResume,clear:clearResume,prepare:prepareResume,write:writeResume}=useCallCheckpoint(config);
  const sessionRef=useRef<LiveSession|null>(null),turnsRef=useRef<LiveTurn[]>([]),savedRef=useRef(false);
  const attemptRef=useRef<LiveAttempt|null>(null),mountedRef=useRef(true);
+ const chooseResume=useCallback((resume:boolean)=>{if(!resume&&resumeBlocked())attemptRef.current=null;chooseCheckpoint(resume)},[resumeBlocked,chooseCheckpoint]);
  const closingRef=useRef<{session:LiveSession;done:Promise<void>}|null>(null);
  const interpreterSwitcherRef=useRef<(()=>Promise<boolean>)|null>(null);
  const switchInterpreter=useCallback(async()=>await interpreterSwitcherRef.current?.()??false,[]);
@@ -201,13 +206,14 @@ export function useLiveSession(config:Config){
   return()=>clearInterval(id);
  },[sessionTickerActive]);
  const snapshot=useCallback((reason:string)=>{
+  if(reason==="guest-limit")clearResume();
   recordGuestEnd();
   const s=sessionRef.current;if(savedRef.current||!turnsRef.current.length)return null;savedRef.current=true;
   const text=turnsRef.current.map(t=>[t.input?"你："+t.input:"",t.output?"AI："+t.output:""].filter(Boolean).join("\n")).filter(Boolean).join("\n\n");
   const item={id:Date.now(),title:configRef.current.title,preview:text.slice(0,180),turns:turnsRef.current.slice(),durationMs:durationBaseRef.current+(s?.getDurationMs()||0),reason,ts:new Date().toISOString()};
   if(configRef.current.persistHistory!==false&&!guestModeRef.current)saveLive(configRef.current.pageKey,item);
   return item;
- },[]);
+ },[clearResume]);
  const finish=useCallback(async(item:any,attempt:LiveAttempt,finishedConfig:Config,guestMode:boolean,terminalStatus?:string)=>{
   const updateView=()=>mountedRef.current&&attemptRef.current===attempt;
   let reportFailed=false;
@@ -242,7 +248,7 @@ export function useLiveSession(config:Config){
   return {turns:(item?.turns||[]) as LiveTurn[],durationMs:Number(item?.durationMs||0),report:completedReport};
  },[]);
  const start=useCallback(async function startSegment(grant?:GuestTrialGrant,textOnly=false,continueCaptions=false,continuation?:VoiceContinuation):Promise<void>{
-  if(!mountedRef.current||attemptRef.current?.active||sessionRef.current)return;
+  if(!mountedRef.current||attemptRef.current?.active||sessionRef.current||resumeBlocked())return;
   setPassageRequest("idle");
   if(!geminiKey()&&!grant){trackUsageEvent("gemini_key_missing");setErrorKind("key");setState("error");setStatus("尚未設定 Gemini API key。");return}
   const promptOwner=renderedAssessmentOwner.current;
@@ -316,11 +322,17 @@ export function useLiveSession(config:Config){
    // Quota refresh invalidates the account cache even for a signed-in learner.
    // Resolve only the assessment owner, independently of voice authorization.
    const ownerRequest=memoryConfig.pageKey==="teacher"||memoryConfig.pageKey==="teacher-board"||memoryConfig.trackSpeakingLevel?fetchAccountSession().then(()=>getAssessmentMemberId()).catch(()=>null):null;
+   const resumeRequest=prepareResume(keepCaptions,Boolean(continuation),textOnly);
    await ensureLive();
    if(!isActive())return;
    if(ownerRequest){const owner=await ownerRequest;if(!isActive())return;
     if(promptOwner&&owner!==promptOwner||continuation&&attempt.assessmentMemberId&&owner!==attempt.assessmentMemberId)throw Error("Session invalidated");
     if(!continuation)attempt.assessmentMemberId=owner;
+   }
+   const resumeRun=await resumeRequest;if(!isActive())return;
+   if(resumeRun?.restore){
+    const restored=resumeRun.prefix.map((turn,index)=>({...turn,id:"checkpoint:"+index}));
+    attempt.captionOffset=restored.length;setEarlierCaptions(restored);setLearningFeedback({});
    }
    timing("runtime",runtimeAt);
    if(!window.CrewLive)throw new Error("Live runtime 未載入");
@@ -477,7 +489,7 @@ export function useLiveSession(config:Config){
      ?"\n[TABOO DIRECT GUESS] Speak "+tabooTongue+" only. For raw learner descriptions, make ONE clear, concise guess in varied natural "+tabooTongue+". No reaction before the guess, no second sentence, and never announce correctness. On verified cues follow the game result."
      :"\n[TABOO GAME SPEECH OVERRIDE] All game speech must be in "+tabooTongue+". After a verified game cue, answer once and wait for the learner. Do not generate your own clue questions or repeat the same question. Raw player speech is processed by the game engine, not by you."): ""),
     onPromptSetup:promptSetupObserver(memoryConfig.pageKey,memoryConfig.sessionKind,memoryConfig.promptRoleId,memoryConfig.promptMode,memoryConfig.language,memoryConfig.promptNativeLanguage??memoryConfig.nativeLanguage),
-    openingPrompt:continuation?"":sessionContext.openingPrompt,voice:selectedVoice,volume:volumeRef.current,
+    openingPrompt:continuation?"":resumeRun?.restore?checkpointOpening(resumeRun.prefix,memoryConfig.languageDirective):sessionContext.openingPrompt,voice:selectedVoice,volume:volumeRef.current,
     protectOpening:configRef.current.protectOpening,
     fastReadingOpening:configRef.current.pageKey==="teacher_pronunciation",
     readingOpeningPolicy:configRef.current.readingOpeningPolicy,
@@ -677,6 +689,7 @@ export function useLiveSession(config:Config){
       }
        const observed=turnsRef.current.at(-1);
        if(turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()&&observed){
+        writeResume(resumeRun,turnsRef.current);
         try{configRef.current.onObservedExchange?.(observed,attempt.assessmentMemberId,feedback?.turn===observed?feedback.type:undefined)}catch{/* An observer must not interrupt the Live session. */}
        }
       if(attempt.topicMemoryAllowed&&turn.hasValidOutput&&turn.input?.trim()&&turn.output?.trim()){
@@ -714,6 +727,7 @@ export function useLiveSession(config:Config){
       const item=snapshot(info?.status||"terminal");
       sessionRef.current=null;
       setMicEnabled(false);setOpeningProtected(false);
+      if(!limitClosing)offerResume();
       if(info?.state==="error"){attempt.failed=true;setState("error");return}
       void finish(item,attempt,configRef.current,guestMode,info?.status==="background-hidden"?"已離開通話畫面，語音通話已停止。":undefined);
      }
@@ -765,8 +779,9 @@ export function useLiveSession(config:Config){
    if(kind==="key"&&!grant)setGeminiVerified(false);
    setErrorKind(kind);setState("error");setStatus(uiMessage(message));
   }
- },[closeSession,finish,snapshot,recordGuestConnect,recordGuestFailure,guestRole,appendCaption]);
- const stop=useCallback(async(deferReport=false)=>{
+ },[closeSession,finish,snapshot,recordGuestConnect,recordGuestFailure,guestRole,appendCaption,resumeBlocked,prepareResume,writeResume,offerResume]);
+ const stop=useCallback(async(deferReport=false,preserveCheckpoint=false)=>{
+  if(!preserveCheckpoint)clearResume();
   const closing=closingRef.current;
   if(closing){await closing.done;return null}
   const attempt=attemptRef.current;
@@ -785,7 +800,7 @@ export function useLiveSession(config:Config){
   const completion=finish(item,attempt,finishedConfig,guestMode);
   if(!deferReport)await completion;
   return {turns:(item?.turns||[]) as LiveTurn[],durationMs:Number(item?.durationMs||0),completion};
- },[closeSession,finish,snapshot]);
+ },[closeSession,finish,snapshot,clearResume]);
  const interrupt=useCallback(()=>{
   feedbackQueue.current.clear();awaitingTutorRef.current=false;recoveryRequestRef.current=false;cancelFriendReplyTimer();cancelUnrecognizedSpeechTimer();setFriendPhase("idle");
   if(!sessionRef.current?.interrupt())return false;
@@ -873,7 +888,7 @@ export function useLiveSession(config:Config){
    mountedRef.current=true;
    if(page.endedCall){
     setMicEnabled(false);setOpeningProtected(false);setGuestSecondsLeft(0);setFriendPhase("idle");
-    setStatus("已結束。");setState("ended");
+    offerResume();setStatus("已結束。");setState("ended");
    }
   };
   window.addEventListener?.("pagehide",leave);
@@ -883,6 +898,6 @@ export function useLiveSession(config:Config){
    window.removeEventListener?.("pageshow",restore);
    leave();
   };
- },[closeSession,snapshot]);
- return{state,status,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ },[closeSession,snapshot,offerResume]);
+ return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }

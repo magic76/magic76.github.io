@@ -1,4 +1,5 @@
 import type {ReactNode} from "react";
+import {geminiKey} from "../lib/runtime";
 import{GeminiSetupNotice}from"../components/GeminiSetupNotice";
 import{useTranslation}from"react-i18next";
 import type{ReturnTypeOfLive}from"./types";
@@ -52,4 +53,15 @@ export function LiveControls({live,interruptLabel:customInterrupt,prominentInter
   </div><button type="button" className="live-btn end crew-voice-end" onClick={()=>void (onEnd?onEnd():live.stop())} disabled={live.state==="ending"||live.state==="reporting"}>{live.state==="reporting"?t("controls.finishing"):t("controls.end")}</button></div>
   </div>}
  </>;
+}
+
+export function ResumeGate({live,children}:{live:ReturnTypeOfLive;children:ReactNode}){
+ const {t}=useTranslation("voice");
+ if(!live.resumePending)return <>{children}</>;
+ const choose=(resume:boolean)=>{live.chooseResume(resume);if(geminiKey())void live.start()};
+ return <div className="live-recovery" role="group" aria-label={t("friendLive.historySummary")}>
+  <p>{t("friendLive.historySummary")}</p>
+  <button type="button" className="live-btn" onClick={()=>choose(true)}>{t("storyLive.presets.continue")}</button>
+  <button type="button" className="live-btn" onClick={()=>choose(false)}>{t("controls.restart")}</button>
+ </div>;
 }

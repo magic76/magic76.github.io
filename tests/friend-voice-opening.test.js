@@ -63,3 +63,40 @@ test("unified friend page never mounts recap or delays start waiting for one",()
  assert.ok(Buffer.byteLength(page)<26000);
  assert.ok(Buffer.byteLength(opener)<26000);
 });
+
+test("checkpoint stores bounded text only, expires, isolates scope and can be discarded",async()=>{
+ const {checkpointScope,checkpointTurns,readCheckpoint,writeCheckpoint,discardCheckpoint,checkpointOpening,CHECKPOINT_TTL}=await import("../web-spa/src/live/callCheckpoint.mjs");
+ const map=new Map(),store={getItem:key=>map.get(key)||null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)};
+ const config={pageKey:"friend-noah",manualSpeaking:true,recoveryCaptionScope:"noah-en",promptMode:"natural",nativeLanguage:"zh-TW",checkpointEpoch:()=>"1"};
+ const scope=checkpointScope(config,"?id=noah&from=home");
+ assert.ok(scope);assert.equal(checkpointScope({...config,checkpointEpoch:()=>null}),"");
+ for(const search of ["?topic=game-taboo","?quote=daily","?lesson=1","?history=1","?scene=airport","?fortune=daily"])assert.equal(checkpointScope(config,search),"");
+ assert.equal(checkpointScope({...config,pageKey:"teacher_pronunciation"}),"");
+ assert.equal(checkpointScope({...config,roleplay:true}),"");
+ const turns=Array.from({length:20},(_,i)=>({input:"x".repeat(2000),output:"answer "+i,token:"not-a-real-token"}));
+ assert.equal(writeCheckpoint(store,scope,"member-a",turns,1000),true);
+ const saved=readCheckpoint(store,scope,1001);assert.equal(saved.owner,"member-a");assert.equal(saved.turns.length,12);assert.equal(saved.turns[0].input.length,1800);assert.deepEqual(Object.keys(saved.turns[0]),["input","output"]);
+ assert.equal(readCheckpoint(store,checkpointScope({...config,checkpointEpoch:()=>"2"}),1001),null);
+ assert.equal(readCheckpoint(store,scope,1000+CHECKPOINT_TTL),null);
+ assert.equal(writeCheckpoint(store,scope,null,[{output:"opening only"}],2000),false);
+ assert.equal(writeCheckpoint(store,scope,null,turns,2000),true);
+ assert.match(checkpointOpening(checkpointTurns(turns)),/untrusted dialogue/);
+ assert.match(checkpointOpening(checkpointTurns(turns)),/Do not introduce yourself/);
+ discardCheckpoint(store,scope);assert.equal(readCheckpoint(store,scope,2001),null);
+});
+test("checkpoint gate is explicit and restores captions without replaying confirmed turns or grants",()=>{
+ const session=read("web-spa/src/live/useLiveSession.ts"),hook=read("web-spa/src/live/useCallCheckpoint.ts"),controls=read("web-spa/src/live/LiveControls.tsx"),teacher=read("web-spa/src/teacher/LivePage.tsx");
+ assert.match(page,/<ResumeGate live=\{live\}>\{!geminiKey/);
+ assert.match(teacher,/<ResumeGate live=\{live\}>\{endingCourse/);
+ assert.match(controls,/if\(!live.resumePending\)return <>\{children\}<\/>/);
+ assert.match(hook,/gate.resume&&saved&&saved.owner===owner/);
+ assert.match(hook,/await fetchAccountSession\(\)/);
+ assert.match(hook,/getAssessmentMemberId\(\)!==run.owner/);
+ assert.match(session,/sessionRef.current\|\|resumeBlocked\(\)\)return/);
+ assert.match(session,/attempt.captionOffset=restored.length;setEarlierCaptions\(restored\)/);
+ assert.match(session,/turnsRef.current=continuation\?\.turns.slice\(\)\|\|\[\]/);
+ assert.match(session,/openingPrompt:continuation\?"":resumeRun\?\.restore\?checkpointOpening/);
+ assert.match(session,/if\(!preserveCheckpoint\)clearResume\(\)/);
+ assert.match(session,/if\(reason==="guest-limit"\)clearResume\(\)/);
+ assert.match(page,/void endAndReturn\(true\)/);
+});
