@@ -84,7 +84,7 @@ test("teacher desktop history is opt-in and shares the existing call without a b
  assert.match(header,/onClick=\{onHistoryToggle\}/);
  assert.match(header,/canRefresh&&<button type="button" className="friend-call-menu-trigger teacher-call-refresh"/);
  assert.match(header,/disabled=\{live.state!=="listening"&&live.state!=="speaking"\} onClick=\{\(\)=>live.refreshConnection\(\)\}/);
- assert.match(page,/onClick=\{\(\)=>setHistoryOpen\(v=>!v\)\}/);
+ assert.match(header,/onClick=\{onHistoryToggle\}/);
  assert.match(page,/\{historyOpen&&!endingCourse&&<DesktopLivePanel kind="teacher"/);
  assert.equal((page.match(/<DesktopLivePanel\b/g)||[]).length,1);
  assert.match(page,/if\(!desktop.matches\)setHistoryOpen\(false\)/);
