@@ -229,3 +229,11 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-course-warmup.crew-kana-playback-row{flex-direction:row;align-items:center;gap:8px}
 .crew-kana-playback-text{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:clamp(1.1rem,4.5vw,1.4rem);line-height:1.6}
 .crew-kana-playback-text span{display:inline-block}
+
+.crew-custom-scenario h2{margin:0 0 8px;font-size:clamp(19px,4vw,24px)}
+.crew-custom-scenario p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.6}
+.crew-custom-scenario form{display:grid;gap:8px}
+.crew-custom-scenario label{font-size:14px;font-weight:650}
+.crew-custom-scenario textarea{box-sizing:border-box;width:100%;min-height:92px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;line-height:1.5}
+.crew-custom-scenario small{color:var(--muted);line-height:1.5}
+.crew-custom-scenario .crew-learning-full-cta{margin-top:4px}
