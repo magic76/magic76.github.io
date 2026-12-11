@@ -1673,7 +1673,7 @@ test("manual teacher speech gates audio across pauses and serializes keyboard tu
  const starting=session.start(),socket=await waitForSocket(0);
  try{
   socket.open();
-  assert.deepEqual(socket.sent[0].setup.realtimeInputConfig,{automaticActivityDetection:{disabled:true}});
+  assert.deepEqual(socket.sent[0].setup.realtimeInputConfig,{automaticActivityDetection:{disabled:true},activityHandling:"START_OF_ACTIVITY_INTERRUPTS"});
   socket.message({setupComplete:{}});await starting;
   const voiced=new Float32Array(960).fill(.05),silence=new Float32Array(960);
   session._handleMicFrame(voiced,48000,.05);
@@ -1691,7 +1691,7 @@ test("manual teacher speech gates audio across pauses and serializes keyboard tu
   session._handleMicFrame(voiced,48000,.05);
   assert.equal(socket.sent.filter(m=>m.realtimeInput?.audio).length,2);
   assert.equal(session.sendText("typing during reply",true),false);
-  assert.equal(session.interrupt(),false);
+  assert.equal(session.activeAttempt.readingPending,true,"the explicit reply owns the turn until completion or interruption");
   assert.deepEqual(socket.sent.at(-1),{realtimeInput:{activityEnd:{}}});
   socket.message({serverContent:{outputTranscription:{text:"Keep going."},turnComplete:true}});
   await wait(30);
@@ -1702,6 +1702,95 @@ test("manual teacher speech gates audio across pauses and serializes keyboard tu
   socket.message({serverContent:{outputTranscription:{text:"You are welcome."},turnComplete:true}});
   await wait(30);
   assert.equal(session.beginReading(),true);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("manual teacher display acknowledgement stays silent and a completed turn cannot speak again",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),turns=[],outputs=[],tools=[];
+ const session=new CrewLive.Session({models:["gemini-4-live"],maxLiveAttempts:1,manualSpeaking:true,turnWatchdog:true,deps,
+  onToolCall:call=>{tools.push(call.id);return {ok:true,displayed:true}},
+  onTranscriptTurn:turn=>turns.push(turn),onOutputTranscript:text=>outputs.push(text)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.beginReading(),true);
+  session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
+  assert.equal(session.finishReading(),true);
+  socket.message({serverContent:{inputTranscription:{text:"Maybe forest."}}});
+  socket.message({toolCall:{functionCalls:[{id:"board",name:"render_reply",args:{}}]},serverContent:{turnComplete:true}});
+  assert.equal(socket.sent.at(-1).toolResponse.functionResponses[0].scheduling,"SILENT");
+  assert.equal(turns.length,0,"a board-only event does not consume the spoken reply");
+  assert.equal(session.beginReading(),false);
+  socket.message({serverContent:{outputTranscription:{text:"Let's walk in the forest."},turnComplete:true}});
+  const lateAudio={inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(2400).toString("base64")}};
+  socket.message({toolCall:{functionCalls:[{id:"stale",name:"render_reply",args:{}}]}});
+  assert.deepEqual(tools,["board"]);
+  socket.message({serverContent:{outputTranscription:{text:"Unsolicited second answer"},modelTurn:{parts:[lateAudio]},turnComplete:true}});
+  assert.deepEqual(outputs,["Let's walk in the forest."]);
+  assert.equal(turns.length,1);
+  assert.equal(turns[0].input,"Maybe forest.");
+  assert.equal(session.hasPendingPlayback(),false);
+  await wait(30);
+  assert.equal(session.beginReading(),true);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("manual teacher interruption opens one real activity and discards canceled audio before the next explicit reply",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),phases=[],turns=[],outputs=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,turnWatchdog:true,deps,
+  onReadingPhase:p=>phases.push(p),onTranscriptTurn:t=>turns.push(t),onOutputTranscript:t=>outputs.push(t)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.sendText("First question",true),true);
+  assert.equal(session.interrupt(),true,"also interrupt while waiting before any PCM arrives");
+  assert.equal(session.interrupt(),true,"repeated interrupt cannot open another activity");
+  assert.equal(phases.at(-1),"reading");
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.activityStart).length,1);
+  assert.equal(socket.sent.filter(m=>m.clientContent?.turns?.[0]?.parts?.[0]?.text?.includes("[INTERRUPT CONTROL]")).length,0);
+  const audio={inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(2400).toString("base64")}};
+  socket.message({serverContent:{modelTurn:{parts:[audio]},outputTranscription:{text:"Canceled"}}});
+  socket.message({serverContent:{interrupted:true}});
+  session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
+  assert.equal(socket.sent.filter(m=>m.realtimeInput?.audio).length,1);
+  socket.message({serverContent:{inputTranscription:{text:"New question"}}});
+  assert.equal(session.finishReading(),true);
+  socket.message({serverContent:{turnComplete:true}});
+  assert.equal(turns.length,0,"old turn boundary must not consume the new utterance");
+  socket.message({serverContent:{outputTranscription:{text:"Fresh answer"},turnComplete:true}});
+  assert.deepEqual(outputs,["Fresh answer"]);
+  assert.equal(turns.length,1);
+  assert.equal(turns[0].input,"New question");
+  await wait(30);
+  assert.equal(phases.at(-1),"ready");
+  assert.equal(session.beginReading(),true);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+test("manual teacher can interrupt already-completed generation while its audio is still queued",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),turns=[],phases=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,turnWatchdog:true,deps,
+  onTranscriptTurn:t=>turns.push(t),onReadingPhase:p=>phases.push(p)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  assert.equal(session.sendText("First",true),true);
+  const audio={inlineData:{mimeType:"audio/pcm;rate=24000",data:Buffer.alloc(24000).toString("base64")}};
+  socket.message({serverContent:{modelTurn:{parts:[audio]},outputTranscription:{text:"First answer"},turnComplete:true}});
+  assert.equal(session.hasPendingPlayback(),true);
+  assert.equal(session.interrupt(),true);
+  assert.equal(session.hasPendingPlayback(),false);
+  assert.equal(phases.at(-1),"reading");
+  socket.message({serverContent:{inputTranscription:{text:"Next question"}}});
+  assert.equal(session.finishReading(),true);
+  // No second cancellation acknowledgement is expected for an already ended turn.
+  socket.message({serverContent:{outputTranscription:{text:"Next answer"},turnComplete:true}});
+  assert.deepEqual(turns.map(t=>t.output),["First answer","Next answer"]);
+  await wait(30);
+  assert.equal(phases.at(-1),"ready");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
 
