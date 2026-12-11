@@ -75,7 +75,7 @@
 .teacher-call-page .teacher-live-spoken{margin-top:8px;border-top:1px solid #d7e2da;padding-top:7px;color:#43564c}
 .teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-live-spoken p{font-size:12px;font-weight:400}
 .teacher-reply-transcript{margin-top:7px;border-top:1px solid #d7e2da;padding-top:5px;font-size:12px;color:#43564c}
-.teacher-reply-transcript summary{cursor:pointer;min-height:32px;display:list-item;padding:6px 0}
+.teacher-reply-transcript>small{display:block;margin:0 0 4px;color:inherit;font-weight:500}
 .teacher-call-page .friend-chat-bubbles .friend-bubble-ai .teacher-reply-transcript p{font-size:12px;font-weight:400;line-height:1.55;white-space:pre-wrap}
 
 /* The phone stage is always dark, regardless of the app's selected theme.

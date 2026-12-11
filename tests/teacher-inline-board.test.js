@@ -348,7 +348,18 @@ test("actual React reply markup includes caption-derived teaching card before su
   const completedCaption=visualReplyProps({...board,directReplies:directSealed,markRendered:()=>{}},true,()=>false,true,[{input:"Airport",output:actual}],"","","英文",undefined,true);
   assert.deepEqual(Array.from(completedCaption.keys),[0]);
   assert.match(renderToStaticMarkup(completedCaption.render(0)),/<table>/);
-  assert.match(renderToStaticMarkup(completedCaption.renderCaption(actual,"en",0)),/<details/);
+  const completedTranscript=renderToStaticMarkup(completedCaption.renderCaption(actual,"en",0));
+  assert.match(completedTranscript,/<div class="teacher-reply-transcript" data-caption-layout="text">/);
+  assert.ok(completedTranscript.includes(actual),"the full spoken original stays visible after completion");
+  assert.doesNotMatch(completedTranscript,/<details|<summary|\shidden(?:[\s=>])/);
+  const completedBubble=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{name:"Lina",turns:[{id:"native-0",input:"Airport",output:actual}],input:"",output:"",source:"en",nativeLanguage:"zh-TW",translationRows:[],historicalTranslations:new Map([["native-0",[{kind:"text",value:"翻譯測試"}]]]),suggestions:[],suggestionsEnabled:false,translationEnabled:true,needTranslation:true,speaking:false,waitingText:"Waiting",youLabel:"You",recognizingLabel:"Recognizing",recognizedLabel:"Recognized",translateStatus:x=>x,visualReply:completedCaption}));
+  const nativeCard=completedBubble.indexOf('data-visual-source="live-tool"');
+  const visibleOriginal=completedBubble.indexOf(actual);
+  const translationToggle=completedBubble.indexOf('class="friend-bubble-assist-toggle"');
+  assert.ok(nativeCard>=0&&visibleOriginal>nativeCard&&translationToggle>visibleOriginal,"card, original and translation action retain their order");
+  assert.equal(completedBubble.split(actual).length-1,1,"the original is not duplicated");
+  assert.match(completedBubble,/<button[^>]*class="friend-bubble-assist-toggle"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(completedBubble,/翻譯測試|<details class="teacher-reply-transcript"/);
   // Actual bubble rendering: an acknowledged tool-only reply survives delayed
   // learner transcription and remains before subsequent speech, without being
   // attached to that speech or preventing another tool call.
