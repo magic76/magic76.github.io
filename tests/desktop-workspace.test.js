@@ -78,7 +78,12 @@ test("teacher desktop history is opt-in and shares the existing call without a b
  const page=read("web-spa/src/teacher/LivePage.tsx");
  const css=read("web-spa/src/teacher/teacherCall.css");
  assert.match(page,/\[historyOpen,setHistoryOpen\]=useState\(false\)/);
- assert.match(page,/className="teacher-history-toggle" aria-expanded=\{historyOpen\}/);
+ assert.match(page,/<TeacherCallHeaderButtons live=\{live\} endingCourse=\{endingCourse\} historyOpen=\{historyOpen\} onHistoryToggle=\{\(\)=>setHistoryOpen\(v=>!v\)\}/);
+ const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
+ assert.match(header,/className="teacher-history-toggle" aria-expanded=\{historyOpen\}/);
+ assert.match(header,/onClick=\{onHistoryToggle\}/);
+ assert.match(header,/canRefresh&&<button type="button" className="friend-call-menu-trigger teacher-call-refresh"/);
+ assert.match(header,/disabled=\{live.state!=="listening"&&live.state!=="speaking"\} onClick=\{\(\)=>live.refreshConnection\(\)\}/);
  assert.match(page,/onClick=\{\(\)=>setHistoryOpen\(v=>!v\)\}/);
  assert.match(page,/\{historyOpen&&!endingCourse&&<DesktopLivePanel kind="teacher"/);
  assert.equal((page.match(/<DesktopLivePanel\b/g)||[]).length,1);
