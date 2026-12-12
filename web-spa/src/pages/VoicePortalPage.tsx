@@ -1,7 +1,7 @@
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,type MouseEvent} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {LanguageSwitcher} from "../i18n/LanguageSwitcher";
+import {HeaderControls} from "../components/HeaderControls";
 import {Icon,type IconName} from "../components/Icon";
 import {useLearningPlanRecommendation} from "../teacher/LearningPlanEntry";
 import {useClientReady} from "../lib/useClientReady";
@@ -11,7 +11,6 @@ import {trackUsageEvent} from "../analytics/usage";
 import {portalCopy} from "./voicePortalCopy";
 import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "../teacher/teacherProfiles";
-import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {VoicePortalOrb} from "./VoicePortalOrb";
 import {GuideHub} from "../guides/GuideHub";
@@ -30,9 +29,6 @@ function Chevron(){
  return <svg className="vp-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg>;
 }
 
-function languageName(code:string,fallback:string,locale:string){
- try{return new Intl.DisplayNames([locale],{type:"language"}).of(code)||fallback}catch{return fallback}
-}
 function motionRestricted(){
  return typeof window!=="undefined"&&(window.matchMedia("(prefers-reduced-motion: reduce)").matches||Boolean((navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData));
 }
@@ -44,7 +40,7 @@ export default function VoicePortalPage(){
  const isHome=location.pathname.replace(/\/+$/,"")==="";
  const [mode,setMode]=useState<PortalMode>("free");
  const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(ready?selectedProfile:"emma");
- const savedTarget=useTeacherStore(s=>s.targetLanguage),setTarget=useTeacherStore(s=>s.setTargetLanguage),target=ready?savedTarget:"英文";
+ const savedTarget=useTeacherStore(s=>s.targetLanguage),target=ready?savedTarget:"英文";
  const english=isEnglishPlacement(target);
  const {next,pending}=useLearningPlanRecommendation(ready,mode==="course"&&english);
  const modeCopy=copy.modes[mode];
@@ -121,10 +117,7 @@ export default function VoicePortalPage(){
   <div className="vp-space" aria-hidden="true"><i className="vp-nebula vp-nebula-a"/><i className="vp-nebula vp-nebula-b"/><i className="vp-horizon"/><div className="vp-stars">{Array.from({length:32},(_,i)=><i key={i} style={{left:((i*37+13)%101)+"%",top:((i*53+7)%97)+"%",animationDelay:-(i%9)*.7+"s",opacity:.25+(i%5)*.13}}/>)}</div></div>
   <header className="vp-header">
    <Link to="/" className="vp-logo" aria-label={copy.home}><img src="/brand/koolo-wordmark-koo-v2.svg" alt="Koolo" width="160" height="48"/></Link>
-   <div className="vp-header-tools">
-    <label className="vp-language"><span className="vp-language-code" aria-hidden="true">{(TARGET_LANGUAGES.find(lang=>lang.value===target)?.code||"en").toUpperCase()}</span><select aria-label={t("tutor.language")} value={target} disabled={launching} onChange={event=>setTarget(event.target.value)}>{TARGET_LANGUAGES.map(lang=><option key={lang.code} value={lang.value}>{languageName(lang.code,lang.spoken,locale)}</option>)}</select></label>
-    <details className="vp-settings"><summary aria-label={common("nav.settings")}><Icon name="settings"/></summary><div className="vp-settings-panel"><LanguageSwitcher/><button type="button" aria-pressed={paused} onClick={()=>setPaused(value=>!value)}>{paused?copy.motionOn:copy.motionOff}</button></div></details>
-   </div>
+   <HeaderControls dark disabled={launching} motion={{paused,onToggle:()=>setPaused(value=>!value),enableLabel:copy.motionOn,disableLabel:copy.motionOff}}/>
   </header>
   <div className="vp-content">
    <div className="vp-intro"><h1>{copy.title}</h1><p>{modeCopy.description}</p></div>
