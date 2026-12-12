@@ -11,6 +11,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import {portalCopy} from "./voicePortalCopy";
 import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "../teacher/teacherProfiles";
+import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {VoicePortalOrb} from "./VoicePortalOrb";
 import {GuideHub} from "../guides/GuideHub";
@@ -42,9 +43,11 @@ export default function VoicePortalPage(){
  const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(ready?selectedProfile:"emma");
  const savedTarget=useTeacherStore(s=>s.targetLanguage),target=ready?savedTarget:"英文";
  const english=isEnglishPlacement(target);
- const {next,pending}=useLearningPlanRecommendation(ready,mode==="course"&&english);
+ const {next,pending,member}=useLearningPlanRecommendation(ready,mode==="course"&&english);
  const destinationFor=(mode:PortalMode)=>mode==="free"?TEACHER:mode==="course"?(english?next?.href||"/learn/plan":"/learn"):mode==="scenario"?"/teacher/course":"/teacher/pronunciation";
  const destination=destinationFor(mode);
+ const targetCode=(TARGET_LANGUAGES.find(lang=>lang.value===target)||TARGET_LANGUAGES[0]).code.toUpperCase();
+ const modeLabel=(choice:PortalMode,kind:"label"|"start")=>choice==="course"&&mode==="course"&&english&&!next?t(member?"englishAssessment.planTitle":"englishAssessment.reportTitle"):copy.modes[choice][kind];
  const preparing=mode==="course"&&english&&(!ready||pending);
  const [picker,setPicker]=useState(false);
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
@@ -123,11 +126,11 @@ export default function VoicePortalPage(){
   <div className="vp-content">
    <div className="vp-intro"><h1>{copy.title}</h1><div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div></div>
    <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>
-   <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name}</strong><Chevron/></button>
+   <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {t("learn.targetLabel")} {targetCode}</strong><Chevron/></button>
    {picker&&<Suspense fallback={null}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
    <div className="vp-launch-rail" ref={rail} onScroll={syncMode} role="group" aria-label={copy.other} inert={launching}>
-    {MODES.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={copy.modes[item.id].start} onClick={event=>launch(event,item.id)} aria-disabled={launching||(mode===item.id&&preparing)} tabIndex={mode===item.id&&preparing?-1:undefined}>
-     <Icon name={item.icon}/><span>{mode===item.id&&preparing?common("loading"):copy.modes[item.id].label}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+    {MODES.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={modeLabel(item.id,"start")} onClick={event=>launch(event,item.id)} aria-disabled={launching||(mode===item.id&&preparing)} tabIndex={mode===item.id&&preparing?-1:undefined}>
+     <Icon name={item.icon}/><span>{mode===item.id&&preparing?common("loading"):modeLabel(item.id,"label")}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
     </Link>)}
    </div>
    <div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>
