@@ -547,7 +547,7 @@ const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
 function teacherEndScope(live,customScenario=null){
  const results=[],history=[],progress=[],navigation=[],leaving=[],ending=[];
- const scope={live,customScenario,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:customScenario?null:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
+ const scope={live,customScenario,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:customScenario?null:{id:"lesson",trackId:"travel",specialty:"speaking"},usageStartedRef:{current:live.state!=="connecting"&&live.state!=="requesting-mic"&&live.state!=="idle"&&live.state!=="error"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
   setLeavingCall:value=>leaving.push(value),setEndingCourse:value=>ending.push(value),setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:Boolean(customScenario),fortuneKind:null,
   api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
  return {results,history,progress,navigation,leaving,ending,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
@@ -588,6 +588,12 @@ test("guest stop failure still returns to Learn without invented records",async(
  const end=teacherEndScope({guestMode:true,turns:[],stop:async()=>{throw Error("stop failed")}});
  await assert.rejects(end.end(),/stop failed/);await end.end();
  assert.deepEqual(end.navigation,["/learn"]);assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.history,[]);assert.deepEqual(end.progress,[]);assert.deepEqual(end.results,[]);
+});
+test("unconnected course exit returns to briefing without inventing settlement",async()=>{
+ for(const guestMode of [false,true])for(const state of ["idle","requesting-mic","connecting","error"]){
+  const end=teacherEndScope({guestMode,state,durationMs:0,turns:[],stop:async()=>null});
+  await end.end();assert.deepEqual(end.navigation,["/teacher/course/travel?briefing=lesson"]);assert.deepEqual(end.results,[]);assert.deepEqual(end.progress,[]);assert.deepEqual(end.history,[]);
+ }
 });
 function emitTeacherExchange(app){
  const options=app.sessions.at(-1).options;

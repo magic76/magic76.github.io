@@ -147,7 +147,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("teacher_conversation_start")}},[live.state]);
  useEffect(()=>{if(live.state==="requesting-mic"){courseSavedRef.current=false;setCourseResult(null)}},[live.state]);
  useEffect(()=>{
-  if(guest||live.state!=="ended"||!course||course.specialty==="writing"||courseSavedRef.current||personalized)return;
+  if(guest||!usageStartedRef.current||live.state!=="ended"||!course||course.specialty==="writing"||courseSavedRef.current||personalized)return;
   courseSavedRef.current=true;
   setEndingCourse(true);
   setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchanges(live.turns),recorded:false});
@@ -173,6 +173,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   if(customScenario){try{await live.stop(true)}finally{navigate("/teacher/course")}return}
   if(personalized){try{await live.stop(true)}finally{navigate("/learn/plan")}return}
   if(grammarReturn){try{await live.stop(true)}catch{}finally{returnFromGrammar()}return}
+  if(course&&!usageStartedRef.current&&!live.durationMs&&!live.turns.length&&live.state!=="listening"&&live.state!=="speaking"){courseSavedRef.current=true;tutorHistoryRecorded.current=true;setLeavingCall(true);try{await live.stop(true,preserve)}finally{navigate("/teacher/course/"+course.trackId+"?briefing="+encodeURIComponent(course.id))}return}
   if(guest||course?.specialty==="writing"){try{await live.stop(true,preserve)}finally{navigate("/learn")}return}
   tutorHistoryRecorded.current=true;
   if(course){
@@ -217,7 +218,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const quickActions=<TeacherLiveQuickActions live={live} english={english} sessionActive={sessionActive} isRoleplay={isRoleplay} guestStarted={guest} targetLanguage={s.targetLanguage} languageDirective={languageDirective} guidedCourse={isGuidedCourse}/>;
  const teacherOptions=useTeacherLiveEntryOptions({live,sessionActive,course:!!course,endingCourse,compact:sp.available});
  if(leavingCall)return <main className="session-shell"><p role="status">{t("live.endingTitle")}</p></main>;
- return <><header className="app-header teacher-call-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={customScenario?"/teacher/course":grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={t("voice:friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link><TeacherHeaderIdentity live={live} profile={profile} language={s.targetLanguage} connected={voiceConnected&&!endingCourse}/></div><div className="friend-call-header-actions">{voiceConnected&&!endingCourse&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}{(!sessionActive||endingCourse)&&<CallStatus live={live} state={presenceState} label={voiceStatus}/>}<TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/>{sessionActive&&!endingCourse&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div></div></header>
+ return <><header className="app-header teacher-call-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={customScenario?"/teacher/course":grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={course?t("briefing.back"):t("voice:controls.end")}><Arrow direction="left" className="crew-arrow--plain"/></Link><TeacherHeaderIdentity live={live} profile={profile} language={s.targetLanguage} connected={voiceConnected&&!endingCourse}/></div><div className="friend-call-header-actions">{voiceConnected&&!endingCourse&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}{(!sessionActive||endingCourse)&&<CallStatus live={live} state={presenceState} label={voiceStatus}/>}<TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/>{sessionActive&&!endingCourse&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div></div></header>
  <main className="session-shell teacher-call-page friend-live-page" data-course-ended={endingCourse||undefined}>
  <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className="live-stage teacher-live-stage friend-phone-stage" data-state={live.state} aria-label={t("live.status.idle")}>
    <FriendCallMenu inCall open={callOptions} onClose={()=>setCallOptions(false)} title={t("voice:callCaptions.more")} closeLabel={t("voice:callCaptions.closeMenu")}>
