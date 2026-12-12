@@ -85,6 +85,7 @@ const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSect
 const LearningPlanPage=lazy(()=>import("./pages/LearningPlanPage"));
 const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
 const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
+const VoicePortalPage=lazy(()=>import("./pages/VoicePortalPage"));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
 export const preloadInitialHome=HomePage.preload;
@@ -155,6 +156,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
  <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
 <Route path="/explore" element={<AppChrome product="home"><ExploreSectionPage/></AppChrome>}/>
 <Route path="/features" element={<FeaturesLandingPage/>}/>
+<Route path="/portal" element={<VoicePortalPage/>}/>
 <Route path="/explore/translate" element={<LiveTranslationPage/>}/>
 <Route path="/discover" element={<Navigate to="/explore" replace/>}/>
  <Route path="/mate" element={<AppChrome product="home"><MatePage/></AppChrome>}/>
@@ -221,4 +223,4 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/fortune/live" element={<FortuneLivePage/>}/>
 <Route path="/zh-TW/*" element={<ZhTwCanonicalRedirect/>}/>
 <Route path="*" element={<Navigate to="/" replace/>}/>
-</Routes><RoutePrefetch pathname={pathname}/>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!isFortuneDomain()&&!privateBoardRoute&&!/^\/features\/*$/.test(pathname)&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&!/^\/explore\/translate\/*$/.test(pathname)&&<GlobalNav active={active} mobileImmersive={false}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{(pathname==="/learn"||pathname==="/teacher"||pathname==="/teacher/practice")&&<OptionalWidgetBoundary><Suspense fallback={null}><LearningLanguageGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}
+</Routes><RoutePrefetch pathname={pathname}/>{/^\/teacher\/(?:live|pronunciation)\/*$/.test(pathname)&&<VoiceRouteReady/>}</ProductCatalogGateForPath></Suspense></GameRouteMonitor></RouteErrorBoundary>{!isFortuneDomain()&&!privateBoardRoute&&!/^\/features\/*$/.test(pathname)&&!/^\/portal\/*$/.test(pathname)&&!pathname.endsWith("/live")&&pathname!=="/teacher/board"&&pathname!=="/lab/ai-talk"&&pathname!=="/lab/ai-talk/"&&!/^\/explore\/translate\/*$/.test(pathname)&&<GlobalNav active={active} mobileImmersive={false}/>}{(pathname==="/"||pathname==="/settings")&&<OptionalWidgetBoundary><Suspense fallback={null}><OnboardingGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}{(pathname==="/learn"||pathname==="/teacher"||pathname==="/teacher/practice")&&<OptionalWidgetBoundary><Suspense fallback={null}><LearningLanguageGate pathname={pathname}/></Suspense></OptionalWidgetBoundary>}<OptionalWidgetBoundary><Suspense fallback={null}><CrewUpdateNotice pathname={pathname}/></Suspense></OptionalWidgetBoundary>{pathname==="/"&&<OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallNudge/></Suspense></OptionalWidgetBoundary>}</>}
