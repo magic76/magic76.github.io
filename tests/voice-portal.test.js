@@ -61,11 +61,18 @@ test("portal binds teacher, target language and actual accent to shared state an
  assert.match(page,/<strong>\{profile.name\}<\/strong>/);
  assert.doesNotMatch(page,/TeacherAvatar|vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
 });
-test("voice-first orb is a real layered animation with independent motion, not a photo or recording",()=>{
+test("voice-first glass orb retains independent ambient motion, not a photo or recording",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
  assert.match(page,/<VoicePortalOrb\/>/);
  assert.match(orb,/<svg[^>]*aria-hidden="true"/);
- for(const suffix of ["a","b","c"]){assert.ok(orb.includes("vp-orb-layer-"+suffix));assert.ok(css.includes("@keyframes vp-membrane-"+suffix));assert.ok(css.includes("animation:vp-membrane-"+suffix))}
+ assert.match(orb,/<radialGradient id="vp-orb-body"[^>]*>\s*<stop[^>]*stopOpacity="\.025"\/>/);
+ assert.match(orb,/<stop[^>]*offset="\.48"[^>]*stopOpacity="\.045"\/>/);
+ assert.match(orb,/<circle[^>]*className="vp-orb-glass-rim"[^>]*fill="none"/);
+ assert.match(orb,/vp-glass-reflection/);
+ assert.match(orb,/vp-orb-mist/);
+ assert.match(css,/animation:vp-glass-drift/);
+ assert.match(css,/animation:vp-highlight/);
+ assert.doesNotMatch(orb+css,/vp-orb-layer|vp-membrane-|vp-orb-liquid|vp-liquid-flow|vp-liquid-glow/);
  assert.match(css,/@keyframes vp-orb-breathe/);
  assert.match(css,/@keyframes vp-orb-rotate/);
  assert.match(css,/@keyframes vp-orbit-tilt/);
@@ -97,9 +104,9 @@ test("four mode choices share a single CTA and use the existing personalized cou
  assert.match(entry,/const \{next,summary,result\}=useLearningPlanRecommendation\(ready,withTeacher\)/);
  assert.match(page,/data-mode=\{mode\}/);
  for(const mode of ["course","scenario","reading"])assert.ok(css.includes('data-mode="'+mode+'"'));
- assert.match(orb,/vp-liquid-glow/);
+ assert.match(orb,/vp-glass-mist/);
  assert.match(css,/transition:stop-color/);
- assert.match(css,/animation:vp-liquid-flow/);
+ assert.match(css,/animation:vp-glass-drift/);
 });
 test("portal return is allowlisted and carried through existing course routes without changing other callers",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),journey=read("web-spa/src/pages/portalJourney.ts"),live=read("web-spa/src/teacher/LivePage.tsx"),reading=read("web-spa/src/teacher/PronunciationPage.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),briefing=read("web-spa/src/teacher/CourseBriefing.tsx"),results=read("web-spa/src/teacher/TeacherLiveResults.tsx");
