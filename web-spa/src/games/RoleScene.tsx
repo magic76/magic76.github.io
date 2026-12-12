@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {ensureCore,geminiKey} from "../lib/runtime";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {trackUsageEvent} from "../analytics/usage";
-import {GeminiSetupNotice} from "../components/GeminiSetupNotice";
+import {Link} from "react-router-dom";
 import type {RoleSceneSpec} from "./roleScenePlans";
 import "./roleScene.css";
 
@@ -23,12 +23,13 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
   epoch.current+=1;pending.current=false;setBusy(false);setStarted(false);setFinished(false);setIndex(0);setLines([]);setAnswer("");setNotice("");
  };
  async function advance(step:number,history:Line[],input:string,spec:RoleSceneSpec={title,language,roles,scene}){
-  if(pending.current||!geminiKey()||step>=spec.scene.steps.length)return;
+  if(pending.current||!hasKey||step>=spec.scene.steps.length)return;
   const generation=epoch.current,stage=spec.scene.steps[step],role=spec.roles[stage.actor];
   pending.current=true;setBusy(true);setNotice("");
   const submitted=input.trim();
   const context=submitted?[...history,{speaker:L("你","You"),text:submitted}]:history;
   try{
+   if(!geminiKey())throw Error("Gemini Key required");
    await ensureCore();if(epoch.current!==generation)return;
    if(!window.CrewAI?.call)throw Error("Text generation unavailable");
    const prompt=[
@@ -56,7 +57,7 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
   {!started?<><div className="role-scene-setup">{setup}</div>
    <label className="role-scene-language">{L("演出語言","Scene language")}<select value={selectedLanguage} onChange={e=>setSelectedLanguage(e.target.value)}>{supportedLanguages.map(item=><option key={item}>{item}</option>)}</select></label>
    <p>{L("純文字互動，每次按下一段或輸入一句話即可繼續。需自備 Gemini Key，不扣語音額度。","Text only. Continue or type a reply at each step. Your Gemini Key is required; no voice minutes are used.")}</p>
-   {!hasKey?<GeminiSetupNotice force compactLabel={L("設定 Gemini Key","Set up Gemini Key")}/>:<button type="button" className="role-scene-primary" disabled={startDisabled} onClick={start}>{L("開始演出","Start scene")}</button>}
+   {!hasKey?<Link className="role-scene-primary" to="/me">{L("設定 Gemini Key","Set up Gemini Key")}</Link>:<button type="button" className="role-scene-primary" disabled={startDisabled} onClick={start}>{L("開始演出","Start scene")}</button>}
   </>:<>
    <div className="role-scene-heading"><h2>{title}</h2><span className="role-scene-fiction">{L("虛構","Fiction")}</span><small>{index} / {scene.steps.length}</small></div>
    <div className="role-scene-lines" ref={transcript} role="log" tabIndex={0} aria-live="polite">

@@ -134,22 +134,12 @@ test("Taboo speaks one natural guess while accepting multiple safe phrasings",()
  ])assert.equal(taboo.parseTabooLiveGuess(utterance),"",utterance);
 });
 
-test("Taboo voice scoring validates an already-spoken guess without scheduling a second speech",()=>{
- const source=fs.readFileSync(path.join(__dirname,"../web-spa/src/games/TabooGamePage.tsx"),"utf8");
- const voice=fs.readFileSync(path.join(__dirname,"../web-spa/src/games/MiniGameFrame.tsx"),"utf8");
- assert.match(source,/const spokenGuess=parseTabooLiveGuess\(liveReply,tongue\)/);
- assert.match(source,/correct\(spokenGuess,true\)/);
- assert.match(source,/setRoundSeconds]=useState\(120\)/);
- assert.match(source,/\[120,180,0\]\.map/);
- assert.match(source,/if\(phase!=="playing"\|\|deadline===0\)return/);
- assert.match(voice,/directGuess\?"crew-play-mini-taboo-direct-/);
- assert.match(voice,/vary the wording and intonation naturally/);
- assert.doesNotMatch(voice,/COMPLETE spoken reply must be exactly/);
- const live=fs.readFileSync(path.join(__dirname,"../web-spa/src/live/useLiveSession.ts"),"utf8");
- assert.match(live,/varied natural /);
- assert.match(live,/const tabooChinese=/);
- assert.match(live,/tabooTongue/);
- assert.doesNotMatch(live,/Speak English only, regardless of friend preference/);
+test("Taboo is retired and the remaining mini game has no voice controls",()=>{
+ const app=fs.readFileSync(path.join(__dirname,"../web-spa/src/App.tsx"),"utf8");
+ assert.match(app,/path="\/games\/taboo"[^>]*Navigate/);
+ assert.equal(fs.existsSync(path.join(__dirname,"../web-spa/src/games/TabooGamePage.tsx")),false);
+ const shell=fs.readFileSync(path.join(__dirname,"../web-spa/src/games/MiniGameFrame.tsx"),"utf8");
+ assert.doesNotMatch(shell,/useLiveSession|GameVoiceDock|GameVoicePicker/);
 });
 
 test("Taboo shuffle bag consumes 100 words per level across saved game sessions",()=>{

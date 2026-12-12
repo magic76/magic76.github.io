@@ -68,7 +68,7 @@ export function CrewBoardGames({kind,english,friendName,onReaction}:Props){
  useEffect(()=>{
   if(connect?.turn==="player"&&!connectDrop)playerMoveLockRef.current=false;
   if(reversi?.turn==="black")playerMoveLockRef.current=false;
- },[connect?.turn,reversi?.turn,connectDrop]);
+ },[connect,reversi,connectDrop]);
  const roundEpochRef=useRef(0);
  const playedRef=useRef(false),completedRef=useRef(false);
  const noteMove=()=>{if(!playedRef.current){playedRef.current=true;trackUsageEvent("game_started",kind)}};
