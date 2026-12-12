@@ -20,6 +20,7 @@ import type {GuestTrialGrant,GuestTeacherVisualMode} from "../lib/guestTrial";
 import {isMeteredVoiceToken,meteredGuestOptions} from "../lib/meteredGuestVoice";
 import {requestPaidVoiceGrant} from "../lib/paidVoice";
 import {canContinueMeteredVoice,paidRemainingTime} from "./paidVoiceContinuation.mjs";
+import {createCallQualityMonitor} from "./callConnectionQuality.mjs";
 
 export type LiveState="idle"|"requesting-mic"|"connecting"|"listening"|"speaking"|"ending"|"reporting"|"ended"|"error";
 export type FriendVoicePhase="idle"|"hearing"|"pause"|"processing"|"recovering"|"no-transcript"|"no-reply";
@@ -154,6 +155,7 @@ export function useLiveSession(config:Config){
  };
  const [readingPhase,setReadingPhase]=useState<"ready"|"reading"|"reviewing">("ready");
  const [state,setState]=useState<LiveState>("idle"),[status,setStatus]=useState("按開始後就可以直接說話。");
+ const [connectionHint,setConnectionHint]=useState<ReturnType<ReturnType<typeof createCallQualityMonitor>>>("healthy");
  const [voicePhase,setVoicePhase]=useState<FriendVoicePhase>("idle");
  const voicePhaseRef=useRef<FriendVoicePhase>("idle");
  const setFriendPhase=(phase:FriendVoicePhase)=>{voicePhaseRef.current=phase;setVoicePhase(phase)};
@@ -198,7 +200,24 @@ export function useLiveSession(config:Config){
  const sessionTickerActive=state!=="idle"&&state!=="ended"&&state!=="error"&&state!=="reporting";
  useEffect(()=>{
   if(!sessionTickerActive)return;
+  let monitored:LiveSession|null=null;
+  let monitor=createCallQualityMonitor(),ticks=0,lastHint:ReturnType<typeof monitor>="healthy";
   const id=window.setInterval(()=>{
+   const current=sessionRef.current;
+   if(current!==monitored){monitored=current;monitor=createCallQualityMonitor();ticks=0;lastHint="healthy";setConnectionHint("healthy")}
+   if(current?.textOnly&&lastHint!=="healthy"){monitor=createCallQualityMonitor();lastHint="healthy";setConnectionHint("healthy")}
+   if(current&&!current.textOnly&&ticks++%10===0){
+    const snapshot=current.getHealthSnapshot?.();
+    if(snapshot){
+     // Network Information API is optional and estimates HTTP RTT, not Gemini RTT.
+     const connection=typeof navigator==="undefined"?undefined:(navigator as Navigator&{connection?:{rtt?:number}}).connection;
+     const hint=monitor(snapshot,current.ready,connection?.rtt);
+     if(hint!==lastHint){
+      lastHint=hint;setConnectionHint(hint);
+      console.info("[CrewLive connection quality]",{hint,socketState:snapshot.socketState,bufferedBytes:snapshot.bufferedBytes,online:snapshot.online});
+     }
+    }
+   }
    if(sessionRef.current)setDurationMs(durationBaseRef.current+sessionRef.current.getDurationMs());
    if((guestModeRef.current||guestPaidRef.current)&&guestDeadlineRef.current>0){
     const left=Math.max(0,Math.ceil((guestDeadlineRef.current-performance.now())/1000));
@@ -257,7 +276,7 @@ export function useLiveSession(config:Config){
  },[]);
  const start=useCallback(async function startSegment(grant?:GuestTrialGrant,textOnly=false,continueCaptions=false,continuation?:VoiceContinuation):Promise<void>{
   if(!mountedRef.current||attemptRef.current?.active||sessionRef.current||resumeBlocked())return;
-  setPassageRequest("idle");
+  setPassageRequest("idle");setConnectionHint("healthy");
   if(!geminiKey()&&!grant){trackUsageEvent("gemini_key_missing");setErrorKind("key");setState("error");setStatus("尚未設定 Gemini API key。");return}
   const promptOwner=renderedAssessmentOwner.current;
   const captionScope=configRef.current.recoveryCaptionScope;
@@ -939,5 +958,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot,offerResume]);
- return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,connectionHint:state==="connecting"||state==="listening"||state==="speaking"?connectionHint:"healthy" as const,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
 }

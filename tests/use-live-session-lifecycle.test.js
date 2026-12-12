@@ -123,6 +123,7 @@ function harness({
     "../lib/meteredGuestVoice": relayAdapter,
     "../lib/paidVoice": {requestPaidVoiceGrant},
     "./paidVoiceContinuation.mjs": require("../web-spa/src/live/paidVoiceContinuation.mjs"),
+    "./callConnectionQuality.mjs":require("../web-spa/src/live/callConnectionQuality.mjs"),
     "./conversationFlow": { ConversationFlowState: class { observe() {} } },
     "./grounding": {},
     "./learningFeedback.mjs": require("../web-spa/src/live/learningFeedback.mjs"),

@@ -197,6 +197,7 @@ test("useLiveSession only runs its 500ms ticker while a session is active",async
   "../lib/meteredGuestVoice":{isMeteredVoiceToken:()=>false,meteredGuestOptions:()=>({})},
   "../lib/paidVoice":{requestPaidVoiceGrant:async()=>null},
   "./paidVoiceContinuation.mjs":require("../web-spa/src/live/paidVoiceContinuation.mjs"),
+  "./callConnectionQuality.mjs":require("../web-spa/src/live/callConnectionQuality.mjs"),
   "./conversationFlow":{ConversationFlowState:class{observe(){}}},
   "./grounding":{},
   "./learningFeedback.mjs":require("../web-spa/src/live/learningFeedback.mjs"),

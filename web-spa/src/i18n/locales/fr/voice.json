@@ -31,6 +31,13 @@
     "volumeUp": "Augmenter le volume de l’IA de 20 %",
     "volumeHint": "Touchez − / + pour un réglage rapide ou faites glisser le curseur. Au-delà de 100 % la voix est amplifiée : évitez de trop monter."
   },
+  "connectionQuality": {
+    "unstable": "Réseau instable ; la voix peut être retardée",
+    "poor": "Réseau faible ; la voix peut se couper",
+    "disconnected": "Connexion interrompue ; vérifiez votre réseau",
+    "recovered": "Connexion rétablie",
+    "slow": "La réponse prend plus de temps que prévu"
+  },
   "status": {
     "idle": "Appuyez sur Commencer, puis parlez.",
     "reporting": "Préparation du bilan de la séance…",

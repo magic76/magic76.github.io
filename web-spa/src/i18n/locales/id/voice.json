@@ -31,6 +31,13 @@
     "volumeUp": "Naikkan volume AI 20%",
     "volumeHint": "Ketuk − / + untuk penyesuaian cepat atau geser penggeser untuk lebih halus. Di atas 100% suara diperkuat, jadi jangan terlalu tinggi."
   },
+  "connectionQuality": {
+    "unstable": "Jaringan tidak stabil; suara mungkin terlambat",
+    "poor": "Jaringan buruk; suara mungkin terputus",
+    "disconnected": "Koneksi terputus; periksa jaringan Anda",
+    "recovered": "Koneksi pulih",
+    "slow": "Respons lebih lama dari biasanya"
+  },
   "status": {
     "idle": "Tekan Mulai, lalu langsung bicara.",
     "reporting": "Menyiapkan laporan pelajaran…",
