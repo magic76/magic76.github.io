@@ -9,10 +9,10 @@ test("Crew Teacher Web carries all 16 Android 1.9.30 tutors with photographic po
  for(const id of roster){assert.ok(fs.existsSync(path.join(root,"assets/teacher/teacher-"+id+".webp")),id+" photo missing")}
  assert.match(src,/SIGNATURE TEACHING STRATEGY/);
 });
-test("Tutor picker has filters, portrait gallery, role style, preview and grounded history",()=>{
+test("Tutor picker has all 16 portraits in a carousel, role style, preview and grounded history",()=>{
  const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx"),policy=read("web-spa/src/teacher/teacherPolicy.ts");
  const preview=read("web-spa/src/teacher/teacherVoicePreview.ts"),history=read("web-spa/src/teacher/teacherPracticeHistory.ts");
- assert.match(picker,/createPortal/);assert.match(picker,/TEACHER_CATEGORIES/);assert.match(picker,/teacher-gallery-grid/);
+ assert.match(picker,/createPortal/);assert.match(picker,/TEACHER_PROFILES\.map/);assert.match(picker,/teacher-gallery-track/);assert.doesNotMatch(picker,/TEACHER_CATEGORIES|teacher-gallery-search|teacher-gallery-filter/);
  assert.match(picker,/previewStop\.current=previewTeacherVoiceRecorded\(detail,targetLanguage,setPreview/);assert.match(picker,/completedTutorSessions/);
  assert.match(picker,/t\("picker\.previewError"\)/);
  assert.ok(JSON.parse(read("web-spa/src/i18n/locales/zh-TW/teacher.json")).picker.previewError.includes("試聽失敗"));assert.match(picker,/detail\.id===active\?activeVoice:detail\.recommendedVoice/);
