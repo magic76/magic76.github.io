@@ -65,3 +65,12 @@ test("Gemini Key removal is visible in both configured states, confirmed, and re
  assert.match(removal,/setVoiceResult\("idle"\)/);
  assert.match(runtime,/export function clearGeminiKey\(\)\{setGeminiVerified\(false\);localStorage\.removeItem\("crew_gemini_api_key"\);sessionStorage\.removeItem\("crew_gemini_api_key_session"\);emitGeminiKeyChanged\(\)\}/);
 });
+
+test("guest account prompt is a single label and balance status uses the compact value column",()=>{
+ const my=read("web-spa/src/pages/MyAccountGroups.tsx");
+ assert.ok(my.includes('session?.enabled&&!session.user?t("common:auth.choose")'));
+ assert.ok(my.includes('title={accountTitle} detail={detail}'));
+ assert.ok(my.includes('const detail=session?.user?t("common:auth.signedIn"):undefined'));
+ assert.ok(my.includes(':creditDetail}</AccountRow>'));
+ assert.ok(my.includes('paidDetail={creditDetail}'));
+});
