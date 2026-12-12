@@ -431,3 +431,11 @@ test("portal mode changes reserve description and lesson space without moving th
  assert.match(css,/\.vp-mode-descriptions p\{grid-area:1\/1;align-self:center;visibility:hidden\}/);
  assert.match(css,/\.vp-mode-descriptions p\[data-active="true"\]\{visibility:visible\}/);
 });
+
+
+test("home teacher picker loads silently without changing other loading states",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx");
+ assert.match(page,/\{picker&&<Suspense fallback=\{null\}><TeacherProfilePicker onClose=\{\(\)=>setPicker\(false\)\}\/>/);
+ assert.match(page,/const TeacherProfilePicker=lazy\(/);
+ assert.match(page,/mode===item.id&&preparing\?common\("loading"\)/);
+});
