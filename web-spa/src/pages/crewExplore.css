@@ -118,3 +118,9 @@
 .crew-explore-portal-links a{display:flex;align-items:center;gap:10px;min-width:0;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;background:var(--surface,#fff);font-size:14px;overflow-wrap:anywhere}
 .crew-explore-portal-links a svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .crew-explore-portal-links a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* Admin-only compact experiment entry; the public three-card grid is unchanged. */
+.crew-explore-tile.crew-explore-canvas{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:12px 16px;--art-ink:#8067ae}
+.crew-explore-canvas-icon{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#f0e8fa;color:var(--art-ink)}
+.crew-explore-canvas-icon svg{width:28px;height:28px}
+.crew-explore-canvas .crew-explore-text{padding:0;gap:3px;min-width:0}
