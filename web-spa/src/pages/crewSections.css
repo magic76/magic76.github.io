@@ -200,11 +200,11 @@
 .crew-section-focus-card button.crew-action-primary:disabled{opacity:.65;cursor:wait;box-shadow:none;pointer-events:none}
 
 /* Direct teacher conversation is the primary action; changing teachers stays optional. */
-.crew-learn-teacher-card{display:grid;gap:8px;box-sizing:border-box;min-width:0;padding:12px 14px;border:0;border-radius:var(--crew-card-radius);background:var(--surface)}
-.crew-learn-teacher-identity{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(44px,auto);gap:12px;align-items:center;min-width:0}
-.crew-learn-teacher-portrait{display:block;width:56px;height:56px;overflow:hidden;border-radius:12px;background:var(--accent-soft)}
+.crew-learn-teacher-card{display:grid;gap:8px;box-sizing:border-box;min-width:0;padding:12px 14px;border:0;border-radius:20px;background:var(--surface);background:linear-gradient(135deg,color-mix(in srgb,var(--surface) 60%,#dceaff),color-mix(in srgb,var(--surface) 60%,#e8dfff))}
+.crew-learn-teacher-identity{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(44px,auto);gap:12px;align-items:center;min-width:0}
+.crew-learn-teacher-portrait{display:block;width:72px;height:72px;overflow:hidden;border-radius:50%;background:var(--accent-soft);box-shadow:0 0 0 2px #dcd5ff}
 .crew-learn-teacher-portrait .teacher-avatar-image{display:block;width:100%;height:100%}
-.crew-learn-teacher-copy{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.crew-learn-teacher-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
 .crew-learn-teacher-copy strong{font-size:19px;line-height:1.3}
 .crew-learn-teacher-copy small{color:var(--muted);font-size:12px;line-height:1.5}
 .crew-learn-teacher-start{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:10px 16px;box-sizing:border-box;border-radius:12px;background:var(--accent);color:#fff;font-size:15px;font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
@@ -213,10 +213,9 @@
 .crew-learn-teacher-start:focus-visible,.crew-learn-teacher-pick:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(hover:hover) and (pointer:fine){.crew-learn-teacher-start:hover{filter:brightness(.94)}.crew-learn-teacher-pick:hover{text-decoration-thickness:2px}}
 @media(max-width:600px){
- .crew-learn-teacher-card{padding:12px;gap:8px}
- .crew-learn-teacher-start{min-height:44px;padding:8px 12px}
- .crew-learn-teacher-identity{grid-template-columns:48px minmax(0,1fr) fit-content(38%);gap:8px}
- .crew-learn-teacher-portrait{width:48px;height:48px}
+ .crew-learn-teacher-card{padding:9px 12px;gap:8px}
+ .crew-learn-teacher-start{padding:8px 12px}
+ .crew-learn-teacher-identity{grid-template-columns:72px minmax(0,1fr) fit-content(38%);gap:8px}
  .crew-section-learn .crew-section-focus-card{padding:16px}
 }
 
