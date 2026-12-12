@@ -73,3 +73,16 @@ test("Legacy Explore keeps Fortune without retired photos or moved translation",
  assert.match(grid,/data-kind=\{kind\}/);
  assert.doesNotMatch(grid,/data-kind="souls"|\/souls|\/explore\/translate/);
 });
+
+test("Friends use the shared local companionship illustration instead of an icon",()=>{
+ const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
+ const art=read("web-spa/src/pages/ExploreArtwork.tsx");
+ const css=read("web-spa/src/pages/crewExplore.css");
+ assert.match(page,/<div className="crew-explore-art"><ExploreArtwork kind=\{kind\}\/><\/div>/);
+ assert.match(art,/destination==="friends"\?"souls":destination/);
+ assert.doesNotMatch(page,/crew-explore-friend-icon|chat-heart/);
+ assert.doesNotMatch(css,/crew-explore-friend-icon/);
+ const asset=readFileSync(path.resolve(__dirname,"../assets/explore/souls.webp"));
+ assert.equal(asset.toString("ascii",0,4),"RIFF");
+ assert.equal(asset.toString("ascii",8,12),"WEBP");
+});
