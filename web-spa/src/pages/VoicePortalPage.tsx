@@ -107,7 +107,7 @@ export default function VoicePortalPage(){
   if(preparing)return;
   busy.current=true;
   trackUsageEvent("home_entry_click","learn");
-  const go=()=>navigate(destination,{state:portalState(mode)});
+  const go=()=>navigate(destination,{state:{...portalState(mode),startVoice:true}});
   if(paused||motionRestricted()||!visible){go();return}
   setLaunching(true);
   timer.current=window.setTimeout(go,WARP_MS);
