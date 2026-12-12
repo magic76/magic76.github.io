@@ -24,7 +24,7 @@ test("teacher End uses local practice data without requesting a report or assess
  assert.match(live,/teacherReport:false/);
  assert.match(live,/saveVoicePracticeProgress\(course\.id,saved\.turns\)/);
  assert.match(live,/onEnd=\{endAndReturn\}/);
- assert.match(live,/if\(!course\)navigate\(fortuneKind\?/);
+ assert.match(live,/if\(!course\)\{if\(portalMode&&!fortuneKind\)navigate\("\/portal",\{state:portalState\(portalMode\)\}\);else navigate\(fortuneKind\?/);
  assert.match(live,/setEndingCourse\(true\)/);
  assert.doesNotMatch(live,/evaluateCourseSession|saved\.completion|Promise\.race\(\[/);
 });

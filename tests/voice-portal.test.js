@@ -81,7 +81,7 @@ test("voice-first orb is a real layered animation with independent motion, not a
  assert.doesNotMatch(page,/vp-footer/);
  const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
  assert.equal(locales["zh-TW"].title,"開口，就開始。");
- for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(Object.values(locales[code]).join(" "),/穿越|傳送門|传送门|Zoe/);
+ for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(JSON.stringify(locales[code]),/穿越|傳送門|传送门|Zoe/);
 });
 
 test("four mode choices share a single CTA and use the existing personalized course and scenario catalog",()=>{

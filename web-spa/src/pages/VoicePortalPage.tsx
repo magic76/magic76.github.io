@@ -53,7 +53,8 @@ export default function VoicePortalPage(){
  const launch=(event:MouseEvent<HTMLAnchorElement>)=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
-  if(busy.current||preparing)return;
+  if(busy.current)return;
+  if(preparing)return;
   busy.current=true;
   trackUsageEvent("home_entry_click","learn");
   const go=()=>navigate(destination,{state:portalState(mode)});
