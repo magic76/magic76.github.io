@@ -325,6 +325,22 @@ test("actual React reply markup includes caption-derived teaching card before su
   const friendHtml=renderBubbles({speakerAvatar:undefined,output:"Streaming reply",speaking:true});
   assert.equal(avatarCount(friendHtml),0);
   assert.match(friendHtml,/You · Recognizing/);
+  const {formatCaptionMarkdown}=await server.ssrLoadModule("/src/live/CaptionMarkdown.tsx");
+  const markdown="### Topic\n**Useful** words\n- First\n- Second\n1. One\n2. Two\n<script>alert(1)</script>";
+  const formatted=renderToStaticMarkup(formatCaptionMarkdown(markdown,"en"));
+  assert.match(formatted,/<h4>Topic<\/h4>/);
+  assert.match(formatted,/<strong>Useful<\/strong>/);
+  assert.match(formatted,/<ul><li>First<\/li><li>Second<\/li><\/ul>/);
+  assert.match(formatted,/<ol><li>One<\/li><li>Two<\/li><\/ol>/);
+  assert.match(formatted,/&lt;script&gt;/);assert.doesNotMatch(formatted,/<script>/);
+  assert.equal(formatCaptionMarkdown("Ordinary speech","en"),null);
+  const fallbackMarkdown=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{...assistProps,speakerAvatar:React.createElement("img",{alt:""}),turns:[{output:markdown}],output:""}));
+  assert.match(fallbackMarkdown,/<h4>Topic<\/h4>/);
+  const {LiveCaptionText}=await server.ssrLoadModule("/src/teacher/PassiveTeacherReply.tsx");
+  for(const structured of [true,false]){
+   const visualMarkdown=renderToStaticMarkup(React.createElement(LiveCaptionText,{text:markdown,language:"en",structured,completed:true}));
+   assert.match(visualMarkdown,/<h4>Topic<\/h4>/);assert.doesNotMatch(visualMarkdown,/<script>/);
+  }
   const assistCss=fs.readFileSync(root+"/web-spa/src/friends/friendCallBubbles.css","utf8");
   assert.match(assistCss,/\.teacher-call-caption-avatar\[data-speaking="true"\]\{[^}]*animation:teacher-caption-speaking/);
   assert.match(assistCss,/@media\(prefers-reduced-motion:reduce\)\{\.friend-chat-bubbles \.teacher-call-caption-avatar\[data-speaking="true"\]\{animation:none\}/);
