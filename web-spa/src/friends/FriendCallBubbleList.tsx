@@ -7,10 +7,10 @@ import type {SuggestedReply} from "../live/suggestReplies";
 import type {TurnAssist} from "../live/useSuggestedReplies";
 import "./friendCallBubbles.css";
 
-type Turn={id?:string;input?:string;output?:string};
+type Turn={id?:string;input?:string;output?:string;photo?:string};
 type TranslationRow={kind:string;value:string};
-type Props={inlineLearning?:boolean;learningFeedback?:LearningFeedbackByTurn;learningLanguage?:string;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;source:string;nativeLanguage:string;translationRows:TranslationRow[];historicalTranslations:ReadonlyMap<string,TranslationRow[]>;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions:SuggestedReply[];suggestionsEnabled:boolean;translationEnabled:boolean;needTranslation:boolean;speaking:boolean;speakerAvatar?:ReactNode;waitingText:string;youLabel:string;recognizingLabel:string;recognizedLabel:string;translateStatus:(value:string)=>string;headerAccessory?:ReactNode;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;learnerPronunciation?:(key:number)=>PronunciationFinding|null;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode}};
-export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFeedback={},learningLanguage,input,output,source,nativeLanguage,translationRows,historicalTranslations,completedAssists,suggestions,suggestionsEnabled,translationEnabled,needTranslation,speaking,speakerAvatar,waitingText,youLabel,recognizingLabel,recognizedLabel,translateStatus,headerAccessory,replyExtra,visualReply}:Props){
+type Props={photo?:string;recognizingPending?:boolean;learnerDraft?:string;inlineLearning?:boolean;learningFeedback?:LearningFeedbackByTurn;learningLanguage?:string;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;source:string;nativeLanguage:string;translationRows:TranslationRow[];historicalTranslations:ReadonlyMap<string,TranslationRow[]>;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions:SuggestedReply[];suggestionsEnabled:boolean;translationEnabled:boolean;needTranslation:boolean;speaking:boolean;speakerAvatar?:ReactNode;waitingText:string;youLabel:string;recognizingLabel:string;recognizedLabel:string;translateStatus:(value:string)=>string;headerAccessory?:ReactNode;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;learnerPronunciation?:(key:number)=>PronunciationFinding|null;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode}};
+export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPending=false,learnerDraft,name,turns,learningFeedback={},learningLanguage,input,output,source,nativeLanguage,translationRows,historicalTranslations,completedAssists,suggestions,suggestionsEnabled,translationEnabled,needTranslation,speaking,speakerAvatar,waitingText,youLabel,recognizingLabel,recognizedLabel,translateStatus,headerAccessory,replyExtra,visualReply}:Props){
  const {t}=useTranslation("voice");
  const [openTranslation,setOpenTranslation]=useState<number|null>(null),[openHints,setOpenHints]=useState<number|null>(null);
  const scrollRef=useRef<HTMLDivElement>(null),followRef=useRef(true);
@@ -18,14 +18,14 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
  const autoTop=useRef<number|null>(null),lastTop=useRef(0),touchStart=useRef<number|null>(null);
  const lastInput=[...turns].reverse().find(turn=>turn.input?.trim())?.input?.trim()||"";
  const lastOutput=[...turns].reverse().find(turn=>turn.output?.trim())?.output?.trim()||"";
- const completed=turns.map((turn,index)=>({...turn,index})).filter(turn=>turn.input?.trim()||turn.output?.trim());
+ const completed=turns.map((turn,index)=>({...turn,index})).filter(turn=>turn.input?.trim()||turn.output?.trim()||turn.photo);
  const standalone=visualReply?.standalone||[];
  const renderStandalone=(after:number,through:number)=>standalone.filter(entry=>entry.before>after&&entry.before<=through).map(entry=><section className="friend-bubble friend-bubble-ai has-visual-reply" key={"visual-"+entry.id} data-reply-key={"visual-"+entry.id} data-reply-template="material" aria-label={name}><small>{name}</small>{entry.content}</section>);
  const currentOutput=output.trim();
- const currentInput=input.trim();
+ const currentInput=(learnerDraft??input).trim();
  const lastCompletedOutput=completed.filter(turn=>turn.output?.trim()).at(-1)?.output?.trim()||"";
  const showCurrentOutput=!!currentOutput&&currentOutput!==lastCompletedOutput;
- const showCurrentInput=!!currentInput&&currentInput!==lastInput;
+ const showCurrentInput=!!currentInput&&(learnerDraft!==undefined||currentInput!==lastInput);
  const latestAiKey=showCurrentOutput?"stream":completed.filter(turn=>turn.output?.trim()).at(-1)?.index;
  const latestHintKey=latestAiKey===undefined?null:latestAiKey==="stream"?turns.length:latestAiKey;
  useEffect(()=>{if(speaking&&!inlineLearning)setOpenHints(null)},[speaking,latestHintKey,inlineLearning]);
@@ -79,8 +79,8 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
  },[completionKey,speaking]);
  // Compare visible content, not newly allocated arrays or unrelated Live state.
  const contentKey=JSON.stringify([
-  completed.map(turn=>[turn.input?.trim()||"",turn.output?.trim()||"",completedAssists?.get(turn.id||""),translationEnabled&&needTranslation?historicalTranslations.get(turn.id||"caption:"+turn.index)?.filter(row=>row.kind==="text"):undefined]),
-  showCurrentInput?currentInput:"",showCurrentOutput?currentOutput:"",learningFeedback,
+  completed.map(turn=>[turn.input?.trim()||"",turn.output?.trim()||"",Boolean(turn.photo),completedAssists?.get(turn.id||""),translationEnabled&&needTranslation?historicalTranslations.get(turn.id||"caption:"+turn.index)?.filter(row=>row.kind==="text"):undefined]),
+  showCurrentInput?currentInput:"",showCurrentOutput?currentOutput:"",learningFeedback,Boolean(photo),recognizingPending,
   translationEnabled&&needTranslation?translationRows.filter(row=>row.kind==="text").map(row=>row.value):[],
   suggestionsEnabled?suggestions.slice(0,3).map(item=>[item.text,item.translation]):[],visualReply?.revision||""
  ]);
@@ -117,7 +117,7 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
  }} onTouchEnd={finishTouch} onTouchCancel={finishTouch} onScroll={event=>onScroll(event.currentTarget)} className="friend-phone-captions friend-chat-bubbles" aria-label={name}>
   {headerAccessory}
   {completed.map((turn,index)=><Fragment key={turn.index}>{renderStandalone(completed[index-1]?.index??-1,turn.index)}<div className="friend-bubble-turn">
-   {turn.input?.trim()?<section className="friend-bubble friend-bubble-user" aria-label={youLabel}><small>{youLabel}</small>{learningFeedback[turn.index]?<LearningFeedbackCard inline={inlineLearning} feedback={learningFeedback[turn.index]} language={learningLanguage||source} transcript={turn.input.trim()} transcriptLanguage={source}/>:<p lang={source}>{turn.input.trim()}</p>}{inlineLearning&&(()=>{const finding=visualReply?.learnerPronunciation?.(turn.index);return finding?<details className="teacher-inline-pronunciation"><summary><span>{t("lesson:pronunciation.title",{defaultValue:"Pronunciation"})}</span><strong lang={source}>{finding.word} · {finding.ipa}</strong></summary><p lang={nativeLanguage}>{finding.guidance}</p></details>:null})()}</section>:null}
+   {turn.input?.trim()||turn.photo?<section className="friend-bubble friend-bubble-user" aria-label={youLabel}><small>{youLabel}</small>{turn.photo&&<img className="friend-caption-photo" src={turn.photo} alt={t("lesson:live.tools.latestAlt")}/>} {turn.input?.trim()?(learningFeedback[turn.index]?<LearningFeedbackCard inline={inlineLearning} feedback={learningFeedback[turn.index]} language={learningLanguage||source} transcript={turn.input.trim()} transcriptLanguage={source}/>:<p lang={source}>{turn.input.trim()}</p>):null}{inlineLearning&&(()=>{const finding=visualReply?.learnerPronunciation?.(turn.index);return finding?<details className="teacher-inline-pronunciation"><summary><span>{t("lesson:pronunciation.title",{defaultValue:"Pronunciation"})}</span><strong lang={source}>{finding.word} · {finding.ipa}</strong></summary><p lang={nativeLanguage}>{finding.guidance}</p></details>:null})()}</section>:null}
    {turn.output?.trim()||hasVisual(turn.index)?(()=>{const hasTr=translationRowsFor(!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual(turn.index)?" has-visual-reply":"")} data-reply-key={visualReply?turn.index:undefined} data-reply-template={visualReply?.kind?.(turn.index)} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turn.index,hasTr)} aria-label={name}>
     <small>{name}</small>{visualReply?.passive&&visualReply.render(turn.index)}{turn.output?.trim()&&(visualReply?.renderCaption?visualReply.renderCaption(turn.output.trim(),source,turn.index):<p lang={source}>{turn.output.trim()}</p>)}
     {inlineLearning&&!visualReply?.passive&&visualReply?.render(turn.index)}
@@ -129,7 +129,7 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
    </section>})():null}
   </div></Fragment>)}
   {renderStandalone(completed.at(-1)?.index??-1,Infinity)}
-  {showCurrentInput?<section className="friend-bubble friend-bubble-user" data-recognizing={recognizingLabel?"true":undefined} aria-label={youLabel}><small>{youLabel}{recognizingLabel?" · "+recognizingLabel:""}</small><p lang={source}>{currentInput}</p></section>:null}
+  {showCurrentInput||photo||recognizingPending?<section className="friend-bubble friend-bubble-user" data-recognizing={recognizingLabel&&(showCurrentInput||recognizingPending)?"true":undefined} aria-label={youLabel}><small>{youLabel}{recognizingLabel&&(showCurrentInput||recognizingPending)?" · "+recognizingLabel:""}</small>{photo&&<img className="friend-caption-photo" src={photo} alt={t("lesson:live.tools.latestAlt")}/>} {showCurrentInput?<p lang={source}>{currentInput}</p>:recognizingPending?<p role="status" className="friend-caption-pending">{recognizingLabel}…</p>:null}</section>:null}
   {showCurrentOutput||hasVisual("stream")?(()=>{const hasTr=showCurrentOutput&&translationRowsFor(true).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual("stream")?" has-visual-reply":"")} data-reply-key={visualReply?"stream":undefined} data-reply-template={visualReply?.kind?.("stream")} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turns.length,hasTr)} aria-label={name}>
    {speakerAvatar?<div className="friend-caption-speaker"><span className="friend-caption-avatar teacher-call-caption-avatar">{speakerAvatar}</span><small>{name}{speaking?" · …":""}</small></div>:<small>{name}</small>}
    {visualReply?.passive&&visualReply.render("stream")}
@@ -141,7 +141,7 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
    </div>
    {!inlineLearning&&!visualReply?.passive&&visualReply?.render("stream")}
   </section>})():null}
-  {!completed.length&&!showCurrentOutput&&!showCurrentInput&&!hasVisual("stream")&&!standalone.length?<section className="friend-bubble friend-bubble-ai" aria-label={name}><small>{name}</small><p>{waitingText}</p></section>:null}
+  {!completed.length&&!showCurrentOutput&&!showCurrentInput&&!photo&&!recognizingPending&&!hasVisual("stream")&&!standalone.length?<section className="friend-bubble friend-bubble-ai" aria-label={name}><small>{name}</small><p>{waitingText}</p></section>:null}
   {!inlineLearning&&renderFloatingSuggestions(latestAiKey)}
  </div>;
 }

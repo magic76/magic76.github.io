@@ -39,7 +39,7 @@ export type LiveSessionOptions={
  onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  teacherReconnectDirective?:()=>string;
- manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;
+ manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;onVoiceActivityEnd?:()=>void;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
  tools?:Array<{functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>}>;
   onGrounding?:(metadata:unknown)=>void;
@@ -58,7 +58,7 @@ export type LiveSessionOptions={
  onGenerationComplete?:(output:string)=>void;
  onError?:(error:Error)=>void;onTerminal?:(info:{status:string;state:string;error:Error|null})=>void;onRecovered?:(event:{model:string;resumed:boolean;refreshed?:boolean;automatic?:boolean})=>void;
  onResumed?:(event:{model:string;resumeCount:number})=>void;onResumptionHandle?:(handle:string)=>void;
- onVolumeChange?:(percent:number)=>void;onVisionSent?:(event:{seq:number;mimeType:string;bytes:number;ts:string})=>void;
+ onVolumeChange?:(percent:number)=>void;onVisionSent?:(event:{seq:number;mimeType:string;bytes:number;ts:string;staged?:boolean})=>void;
 };
 /** Observable engine state; mode-specific methods exist in every session.
  * Unsupported operations return false or reject, rather than being absent. */
@@ -87,7 +87,7 @@ export interface LiveSession{
  skipFastReadingOpening():boolean;
  requestNextPassage():boolean;
  // Raw image/frame inputs are checked by the engine before sending.
- sendImage(image:unknown,options?:{prompt?:string;statusText?:string}):boolean;
+ sendImage(image:unknown,options?:{prompt?:string;statusText?:string;stage?:boolean;clear?:boolean;usePending?:boolean;learnerText?:string}):boolean;
  sendVideoFrame(frame:unknown):boolean;
  getDurationMs():number;
  getTranscript():LiveTurn[];

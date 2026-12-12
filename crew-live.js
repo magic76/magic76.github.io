@@ -358,10 +358,15 @@
     var attempt=this.activeAttempt;
     if(!this.options.manualReading||!this.ready||!this._isActiveAttempt(attempt)||!attempt.readingOpen)return false;
     try{
+      var photo=attempt.pendingPhoto,voiceActivity=attempt.audioStreamOpen;
+      if(photo)this._writePhoto(attempt,photo,"",true);
       attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
+      if(photo)attempt.pendingPhoto=null;
       attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;attempt.autoSpeech=null;
       if(this.options.manualSpeaking)attempt.manualReplyOpen=true;
       this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
+      if(photo)this._notifyPhoto(photo,true);
+      if(voiceActivity&&this.options.onVoiceActivityEnd){try{this.options.onVoiceActivityEnd();}catch(_){}}
       if(this.options.onReadingPhase)this.options.onReadingPhase("reviewing");
       this._armTurnWatchdog(attempt);
       return true;
@@ -1084,6 +1089,7 @@
     var attempt=this.activeAttempt;
     if(!text||!this.ready||!this._isActiveAttempt(attempt))return false;
     if(this.options.manualSpeaking&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()))return false;
+    if(this.options.manualSpeaking&&trackAsLearnerInput&&attempt.pendingPhoto)return this.sendImage(null,{usePending:true,prompt:text,learnerText:text});
     if(attempt.openingProtected&&!this.interrupt())return false;
     try{
       attempt.socket.send(JSON.stringify({
@@ -1141,6 +1147,8 @@
     options=options||{};
     var attempt=this.activeAttempt;
     if(!this.ready||!this._isActiveAttempt(attempt))return false;
+    if(options.clear){attempt.pendingPhoto=null;return true;}
+    if(options.usePending){image=attempt.pendingPhoto;if(!image)return false;}
 
     var data="";
     var mimeType="image/jpeg";
@@ -1163,43 +1171,53 @@
     if(!/^image\/(?:jpeg|jpg|png|webp)$/.test(mimeType))return false;
     if(mimeType==="image/jpg")mimeType="image/jpeg";
 
+    var photo={data:data,mimeType:mimeType};
+    if(options.stage){
+      if(!this.options.manualSpeaking)return false;
+      attempt.pendingPhoto=photo;
+      return true;
+    }
+    var explicit=this.options.manualSpeaking===true;
+    if(explicit&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()||attempt.pendingPhoto&&!options.usePending))return false;
     try{
-      this.visionSeq+=1;
-      var prompt=String(options.prompt||"").trim();
-      var visionText=prompt
-        ?"[NEW PHOTO "+this.visionSeq+"] This photo is the newest visual input. Ignore all earlier photos in this session and answer only from this newly attached photo. "+prompt
-        :"[NEW PHOTO "+this.visionSeq+"] This photo is the newest visual input. Ignore all earlier photos in this session.";
-
-      // Keep the still image and its instruction in the same realtimeInput.
-      // Gemini Live processes realtime modalities concurrently and does not
-      // guarantee ordering when realtimeInput is mixed with clientContent.
-      // Sending one atomic realtime message prevents a new prompt from being
-      // paired with the previous visual frame.
-      attempt.socket.send(JSON.stringify({
-        realtimeInput:{
-          video:{
-            data:data,
-            mimeType:mimeType
-          },
-          text:visionText
-        }
-      }));
-
-      if(this.options.onVisionSent){
-        this.options.onVisionSent({
-          seq:this.visionSeq,
-          mimeType:mimeType,
-          bytes:Math.floor(data.length*3/4),
-          ts:new Date(this._deps.now()).toISOString()
-        });
+      // Explicit still/typed activities use the same reply gate as speech.
+      if(explicit){
+        attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
+        attempt.readingOpen=true;
       }
-
+      this._writePhoto(attempt,photo,options.prompt,false);
+      if(options.usePending)attempt.pendingPhoto=null;
+      if(explicit&&!this.finishReading())return false;
+      if(options.learnerText){
+        this.inputTurn=String(options.learnerText);
+        this.voiceInputSeen=false;
+        if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
+      }
+      this._notifyPhoto(photo,!!options.usePending);
       this._status(options.statusText||"最新照片已送出");
       if(this.interruptPending)this.interruptInputSeen=true;
       return true;
     }catch(error){
       this._beginRecovery(attempt,"vision-send",error);
       return false;
+    }
+  };
+
+  LiveSession.prototype._writePhoto=function(attempt,photo,prompt,withSpeech){
+    this.visionSeq+=1;
+    var realtimeInput={video:{data:photo.data,mimeType:photo.mimeType}};
+    // For speech, the learner's audio supplies the question. For typed/photo
+    // turns, keep the still image and instruction in one realtime message.
+    if(!withSpeech){
+      var instruction=String(prompt||"").trim();
+      realtimeInput.text="[NEW PHOTO "+this.visionSeq+"] This photo is the newest visual input. Ignore all earlier photos in this session."+(instruction?" Answer only from this newly attached photo. "+instruction:"");
+    }
+    attempt.socket.send(JSON.stringify({realtimeInput:realtimeInput}));
+  };
+
+  LiveSession.prototype._notifyPhoto=function(photo,staged){
+    if(this.options.onVisionSent){
+      try{this.options.onVisionSent({seq:this.visionSeq,mimeType:photo.mimeType,bytes:Math.floor(photo.data.length*3/4),ts:new Date(this._deps.now()).toISOString(),...(staged?{staged:true}:{})});}catch(_){}
     }
   };
 
