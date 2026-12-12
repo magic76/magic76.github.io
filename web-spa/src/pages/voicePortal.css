@@ -88,3 +88,24 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 @media(max-height:740px){.vp-content{gap:8px;padding-top:10px;padding-bottom:4px}.vp-orb-stage{width:min(100%,280px)}.vp-launch-dots{margin-top:-6px}}
 
 @media(max-height:660px) and (max-width:767px){.voice-portal .vp-content{padding-top:8px}.voice-portal .vp-orb-stage{width:min(100%,240px)}}
+
+/* Indexable practice resources sit beyond the launcher's first viewport. */
+.vp-home-resources{background:#0b1120;color:#e1e7f5;padding:20px 16px calc(var(--nav-h,68px) + 30px + env(safe-area-inset-bottom,0px));overflow-wrap:anywhere}
+.vp-home-resources-inner{max-width:680px;margin:0 auto}
+.vp-home-resources h2{color:#e9edfa;font-size:18px;line-height:1.45;margin:0 0 10px}
+.vp-home-resources p{color:#b7c4dc;font-size:14px;line-height:1.6}
+.vp-home-resources .crew-guide-hub{background:#131d30;border-color:#35425b;color:#e1e7f5}
+.vp-home-resources .crew-guide-hub a,.vp-home-resources .crew-guide-hub .notice{background:#1c2940;color:#e1e7f5;border-color:#35425b}
+.vp-home-resources .crew-guide-hub .meta{color:#b7c4dc}
+.vp-home-footer{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px}
+.vp-home-footer a{color:#b9c8eb;font-size:13px;padding:8px 0}
+
+/* One real disclosure and one set of crawlable links at every viewport width.
+ * Desktop opens it on mount and breakpoint changes; without JS, summary remains usable. */
+.vp-resource-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 0;cursor:pointer;list-style:none;color:#b9c8eb;font-size:14px;font-weight:600}
+.vp-resource-disclosure>summary::-webkit-details-marker{display:none}
+.vp-resource-disclosure>summary:focus-visible{outline:2px solid #b9c8eb;outline-offset:3px;border-radius:4px}
+.vp-resource-disclosure>summary .vp-chevron{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vp-resource-disclosure[open]>summary .vp-chevron{transform:rotate(180deg)}
+.vp-resource-disclosure .vp-resource-content{padding-top:10px}
+@media(min-width:768px){.vp-resource-disclosure[open]>summary{display:none}.vp-resource-disclosure .vp-resource-content{padding-top:0}}

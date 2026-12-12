@@ -1,5 +1,5 @@
 import {useRef,useState} from "react";
-import {Link} from "react-router-dom";
+import {Link,useLocation} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {Arrow} from "../components/Arrow";
@@ -46,10 +46,13 @@ export function ChatSectionPage(){
   items:source.items.map((item,i)=>({...item,title:t(prefix+"items."+itemKeys[i]+".title"),desc:t(prefix+"items."+itemKeys[i]+".desc")}))
  };
  const clientReady=useClientReady();
+ const sharedFriendId=new URLSearchParams(useLocation().search).get("friend");
  const lastChatFriend=clientReady?readLatestFriendActivity()?.friendId:undefined;
  const resumeTopic=useHomeFriendTopic(lastChatFriend);
  const returningFriend=resumeTopic?CREW_FRIENDS.find(friend=>friend.id===lastChatFriend):undefined;
- const featuredFriends=returningFriend?[returningFriend,...CREW_FRIENDS.filter(friend=>friend.id!==returningFriend.id)].slice(0,6):CREW_FRIENDS.slice(0,6);
+ const sharedFriend=clientReady?CREW_FRIENDS.find(friend=>friend.id===sharedFriendId):undefined;
+ const firstFriend=sharedFriend||returningFriend;
+ const featuredFriends=firstFriend?[firstFriend,...CREW_FRIENDS.filter(friend=>friend.id!==firstFriend.id)].slice(0,6):CREW_FRIENDS.slice(0,6);
  const friendsSliderRef=useRef<HTMLDivElement|null>(null);
  const [friendsPosition,setFriendsPosition]=useState({start:true,end:false});
  const syncFriends=()=>{

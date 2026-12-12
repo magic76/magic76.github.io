@@ -38,15 +38,25 @@ test("learning page warmup prepares the teacher route only on fast networks, wit
  assert.ok(loaded.includes("../teacher/LivePage"));
  assert.ok(loaded.includes("ns:lesson"));
  assert.ok(loaded.includes("ns:voice"));
- for(const network of [undefined,{effectiveType:"3g",downlink:1},{effectiveType:"4g",downlink:1.6},{...fast,saveData:true}]){
+ // The public homepage is now VoicePortalPage; the old HomePage is TV-only.
+ for(const network of [undefined,{effectiveType:"3g",downlink:1},{effectiveType:"4g",downlink:1.6},{effectiveType:"4g",downlink:4.9},{effectiveType:"4g"},{...fast,saveData:true}]){
   const calls=await execute("/learn",network);
-  assert.ok(calls.includes("./HomePage"));
+  assert.ok(calls.includes("./VoicePortalPage"));
+  assert.ok(!calls.includes("./HomePage"));
   assert.ok(!calls.includes("../teacher/LivePage"));
   assert.ok(!calls.includes("ns:voice"));
  }
+ assert.ok(loaded.includes("./VoicePortalPage"));
+ assert.ok(loaded.includes("./ExploreSectionPage"));
+ assert.ok(!loaded.includes("./HomePage"));
+ const threshold=await execute("/learn",{...fast,downlink:5});
+ assert.ok(threshold.includes("../teacher/LivePage"));
+ assert.ok(threshold.includes("ns:voice"));
  const home=await execute("/",fast);
  assert.ok(home.includes("./LearnSectionPage"));
+ assert.ok(home.includes("./ExploreSectionPage"));
  assert.ok(!home.includes("../teacher/LivePage"));
+ assert.ok(!home.includes("ns:voice"));
  assert.doesNotMatch(warm.replace(/\/\/[^\n]*/g,""),/preloadLiveResources|ensureLive\(|getUserMedia|WebSocket|new .*Session/);
 });
 

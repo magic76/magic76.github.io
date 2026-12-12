@@ -36,7 +36,8 @@
     "friends": "AI 朋友",
     "moments": "朋友動態",
     "explore": "探索",
-    "moreOptions": "更多功能"
+    "moreOptions": "更多功能",
+    "resources": "語言學習資源"
   },
   "zh-CN": {
     "kicker": "AI 语音对话",
@@ -75,7 +76,8 @@
     "friends": "AI 朋友",
     "moments": "朋友动态",
     "explore": "探索",
-    "moreOptions": "更多功能"
+    "moreOptions": "更多功能",
+    "resources": "语言学习资源"
   },
   "en": {
     "kicker": "LIVE AI CONVERSATION",
@@ -114,7 +116,8 @@
     "friends": "AI friends",
     "moments": "Moments",
     "explore": "Explore",
-    "moreOptions": "More features"
+    "moreOptions": "More features",
+    "resources": "Language learning resources"
   },
   "ja": {
     "kicker": "AI 音声会話",
@@ -153,7 +156,8 @@
     "friends": "AIフレンド",
     "moments": "友達の近況",
     "explore": "探索",
-    "moreOptions": "その他の機能"
+    "moreOptions": "その他の機能",
+    "resources": "語学学習リソース"
   },
   "es": {
     "kicker": "CONVERSACIÓN CON IA",
@@ -192,7 +196,8 @@
     "friends": "Amigos IA",
     "moments": "Momentos",
     "explore": "Explorar",
-    "moreOptions": "Más funciones"
+    "moreOptions": "Más funciones",
+    "resources": "Recursos para aprender idiomas"
   },
   "pt-BR": {
     "kicker": "CONVERSA COM IA",
@@ -231,7 +236,8 @@
     "friends": "Amigos IA",
     "moments": "Momentos",
     "explore": "Explorar",
-    "moreOptions": "Mais recursos"
+    "moreOptions": "Mais recursos",
+    "resources": "Recursos para aprender idiomas"
   },
   "id": {
     "kicker": "PERCAKAPAN AI",
@@ -270,7 +276,8 @@
     "friends": "Teman AI",
     "moments": "Momen",
     "explore": "Jelajahi",
-    "moreOptions": "Fitur lainnya"
+    "moreOptions": "Fitur lainnya",
+    "resources": "Sumber belajar bahasa"
   },
   "fr": {
     "kicker": "CONVERSATION AVEC L’IA",
@@ -309,7 +316,8 @@
     "friends": "Amis IA",
     "moments": "Moments",
     "explore": "Explorer",
-    "moreOptions": "Autres fonctions"
+    "moreOptions": "Autres fonctions",
+    "resources": "Ressources d’apprentissage des langues"
   },
   "de": {
     "kicker": "KI-SPRACHGESPRÄCH",
@@ -348,7 +356,8 @@
     "friends": "KI-Freunde",
     "moments": "Momente",
     "explore": "Entdecken",
-    "moreOptions": "Weitere Funktionen"
+    "moreOptions": "Weitere Funktionen",
+    "resources": "Ressourcen zum Sprachenlernen"
   },
   "ko": {
     "kicker": "AI 음성 대화",
@@ -387,7 +396,8 @@
     "friends": "AI 친구",
     "moments": "친구 소식",
     "explore": "탐색",
-    "moreOptions": "더 많은 기능"
+    "moreOptions": "더 많은 기능",
+    "resources": "언어 학습 자료"
   },
   "vi": {
     "kicker": "TRÒ CHUYỆN VỚI AI",
@@ -426,7 +436,8 @@
     "friends": "Bạn AI",
     "moments": "Khoảnh khắc",
     "explore": "Khám phá",
-    "moreOptions": "Tính năng khác"
+    "moreOptions": "Tính năng khác",
+    "resources": "Tài nguyên học ngoại ngữ"
   },
   "th": {
     "kicker": "สนทนาด้วยเสียงกับ AI",
@@ -465,6 +476,7 @@
     "friends": "เพื่อน AI",
     "moments": "โมเมนต์",
     "explore": "สำรวจ",
-    "moreOptions": "ฟีเจอร์เพิ่มเติม"
+    "moreOptions": "ฟีเจอร์เพิ่มเติม",
+    "resources": "แหล่งเรียนรู้ภาษา"
   }
 }

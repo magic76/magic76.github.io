@@ -17,7 +17,7 @@ function PlanHeading({level,onOpen,disabled=false}:{level?:string;onOpen?:()=>vo
  const portalMode=readPortalMode(useLocation().state);
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  return <header className="crew-section-heading">
-  <Link to={portalMode?"/portal":"/learn"} state={portalState(portalMode)} className="btn secondary small">{portalMode?t("common:nav.home"):t("back")}</Link><h1>{t("planTitle")}</h1>
+  <Link to={portalMode?"/":"/learn"} state={portalState(portalMode)} className="btn secondary small">{portalMode?t("common:nav.home"):t("back")}</Link><h1>{t("planTitle")}</h1>
   {onOpen&&<button type="button" className="btn secondary crew-learning-plan-level" aria-haspopup="dialog" aria-label={t("reportTitle")+" · "+(level??t("notAssessed"))} disabled={disabled} onClick={onOpen}>{level??t("notAssessed")}<span aria-hidden="true">›</span></button>}
  </header>;
 }

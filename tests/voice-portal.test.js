@@ -2,11 +2,12 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const read=p=>fs.readFileSync(p,"utf8");
-test("portal is a separate lazy route with a noindex app shell, not a new homepage",()=>{
+test("portal is the public home while the previous experimental URL remains compatible",()=>{
  const app=read("web-spa/src/App.tsx"),deploy=read("scripts/prepare-cloudflare.mjs");
  assert.match(app,/const VoicePortalPage=lazy\(\(\)=>import\("\.\/pages\/VoicePortalPage"\)\)/);
  assert.match(app,/<Route path="\/portal" element=\{<VoicePortalPage\/>\}\/\>/);
- assert.match(app,/<Route path="\/" element=\{<AppChrome product="home"><HomePage\/>/);
+ assert.match(app,/<Route path="\/" element=\{legacyTvHome\?<AppChrome product="home"><HomePage\/><\/AppChrome>:<VoicePortalPage\/>\}/);
+ assert.match(app,/preloadInitialHome=legacyTvHome\?HomePage.preload:VoicePortalPage.preload/);
  assert.doesNotMatch(app,/!\/\^\\\/portal\\\/\*\$\/\.test\(pathname\)/);
  assert.match(deploy,/const privatePaths=\[[\s\S]*?"\/portal"/);
  assert.doesNotMatch(read("web-spa/src/pages/HomePage.tsx"),/VoicePortalPage|voicePortal\.css/);
@@ -46,7 +47,7 @@ test("portal copy covers every supported UI locale",()=>{
 test("portal binds teacher portrait and target language to shared state and preserves voice audition",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx"),store=read("web-spa/src/store/teacherStore.ts");
  assert.match(page,/useTeacherStore\(s=>s.teacherProfile\)/);
- assert.match(page,/profile=getTeacherProfile\(selectedProfile\)/);
+ assert.match(page,/profile=getTeacherProfile\(ready\?selectedProfile:"emma"\)/);
  assert.match(page,/useTeacherStore\(s=>s.targetLanguage\)/);
  assert.match(page,/useTeacherStore\(s=>s.setTargetLanguage\)/);
  assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-teacher-avatar" decorative\/>/);
@@ -121,7 +122,7 @@ test("portal return is allowlisted and carried through existing course routes wi
  assert.match(page,/readPortalMode\(location.state\)\|\|"free"/);
  assert.match(journey,/export function usePortalNavigate\(\)/);
  assert.match(journey,/mode&&!options\?\.state&&\(to==="\/learn"\|\|to==="\/learn\/plan"\|\|to==="\/teacher\/course"\)/);
- assert.match(journey,/navigate\("\/portal",\{\.\.\.options,state:portalState\(mode\)\}\)/);
+ assert.match(journey,/navigate\("\/",\{\.\.\.options,state:portalState\(mode\)\}\)/);
  assert.match(journey,/return navigate\(to,options\)/);
  assert.match(live,/usePortalNavigate as nav/);
  assert.match(live,/const navigate=nav\(\)/);
@@ -131,7 +132,7 @@ test("portal return is allowlisted and carried through existing course routes wi
  assert.match(reading,/async function endCall\(\)\{await live.stop\(true\);if\(!debug\)navigate\("\/learn"\)\}/);
  assert.match(course,/to=\{route\(lesson.id\)\} state=\{journey\}/);
  assert.match(briefing,/to=\{liveCourseHref\(lesson.id\)\} state=\{journey\}/);
- assert.match(results,/to="\/portal" state=\{journey\}/);
+ assert.match(results,/to="\/" state=\{journey\}/);
 });
 
 test("organic glass contours use closed tangent-continuous cubic curves and leave the center open",()=>{
@@ -221,10 +222,10 @@ test("rear orbital paths are elliptical and their rotating particles remain on t
 
 test("portal merges practice options into a launch rail and keeps secondary destinations reachable",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),home=read("web-spa/src/pages/homeShortcuts.ts"),explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
- assert.doesNotMatch(page,/vp-shortcuts|className="vp-modes"|HomeShortsPreview|GuideHub|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
+ assert.doesNotMatch(page,/vp-shortcuts|className="vp-modes"|HomeShortsPreview|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
  assert.doesNotMatch(page,/<nav className="vp-dock"/);
- assert.match(explore,/get\("from"\)==="portal"/);
- const links=explore.match(/\{fromPortal&&<nav className="crew-explore-portal-links"[^>]*>([\s\S]*?)<\/nav>\}/);
+ assert.doesNotMatch(explore,/fromPortal/);
+ const links=explore.match(/<nav className="crew-explore-portal-links"[^>]*>([\s\S]*?)<\/nav>/);
  assert.ok(links);
  assert.deepEqual(Array.from(links[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/chat","/teacher/shorts","/adventure"]);
  assert.match(explore,/to:"\/fortune"/);
@@ -272,11 +273,12 @@ test("portal and ordinary tabs share one persistent dock with scoped dark and li
  assert.match(app,/<\/RouteErrorBoundary>\{[^}]*<GlobalNav active=\{active\} mobileImmersive=\{false\} portalPreview=\{portalPreview\}\/>/);
  assert.match(app,/!pathname.endsWith\("\/live"\)/);
  assert.match(chrome,/data-surface=\{dark\?"dark":"light"\}/);
- assert.match(chrome,/dark=\/\^\\\/portal\\\/\*\$\//);
+ assert.match(chrome,/dark=portalPreview&&\/\^\\\/\(\?:portal\)\?\\\/\*\$\//);
  assert.match(chrome,/if\(!portalPreview\)return item.to/);
- assert.match(chrome,/if\(item.id==="home"\)return "\/portal"/);
- assert.match(chrome,/if\(item.id==="adventure"\)return "\/explore\?from=portal"/);
- assert.match(chrome,/return item.to\+"\?from=portal"/);
+ assert.match(chrome,/if\(item.id==="adventure"\)return "\/explore"/);
+ assert.match(chrome,/return item.to/);
+ assert.doesNotMatch(chrome,/from=portal/);
+ assert.match(app,/const portalPreview=!legacyTvHome/);
  assert.match(css,/\.crew-mobile-dock\[data-surface="dark"\]\{/);
  assert.match(css,/\.crew-mobile-dock-inner::after\{[^}]*transition:left \.2s ease/);
  assert.match(css,/\.crew-mobile-dock\[data-preview="true"\]\{display:block\}/);
@@ -284,20 +286,83 @@ test("portal and ordinary tabs share one persistent dock with scoped dark and li
  assert.match(desktop,/body:has\(\.crew-mobile-dock\[data-preview="true"\]\):not\(\.session-page\)/);
 });
 
-test("portal navigation survives tab reload and immersive subroutes without replacing public home",()=>{
+test("public navigation selects Explore on direct loads and keeps personal collections separate",()=>{
  const vm=require("node:vm"),{transformSync}=require("esbuild"),module={exports:{}};
  vm.runInNewContext(transformSync(read("web-spa/src/pages/crewNavigation.ts"),{loader:"ts",format:"cjs",target:"es2022"}).code,{module,exports:module.exports,URLSearchParams});
- const {portalNavVisit:visit,portalSectionForRoute:section}=module.exports;
- assert.equal(visit("/portal",""),true);
- assert.equal(visit("/learn","?from=portal"),true);
- assert.equal(visit("/explore","?from=portal"),true);
- assert.equal(visit("/me","?from=portal"),true);
- assert.equal(visit("/teacher/live","",true),true);
- assert.equal(visit("/learn",""),false);
- assert.equal(visit("/teacher/live","?from=portal"),false);
- assert.equal(visit("/","",true),false);
+ const {portalSectionForRoute:section}=module.exports;
+ for(const path of ["/","/portal"])assert.equal(section(path),"home");
  for(const path of ["/explore","/chat","/teacher/shorts","/adventure","/games","/fortune"])assert.equal(section(path),"adventure");
  assert.equal(section("/learn/plan"),"learn");
+ assert.equal(section("/me"),"me");
  assert.equal(section("/fortune/purchases"),"me");
  assert.equal(section("/explore/translate"),"me");
+ assert.equal(module.exports.portalNavVisit,undefined);
+});
+
+test("homepage SSG is deterministic and keeps real guide links beyond the launch viewport",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),deploy=read("scripts/prepare-cloudflare.mjs"),renderer=read("scripts/ssg-renderer.mjs");
+ assert.match(page,/getTeacherProfile\(ready\?selectedProfile:"emma"\)/);
+ assert.match(page,/target=ready\?savedTarget:"英文"/);
+ assert.match(page,/useState<PortalMode>\("free"\)/);
+ assert.match(page,/<\/main>\{isHome&&<section className="vp-home-resources"/);
+ assert.match(page,/<GuideHub\/>/);
+ assert.match(page,/finishPrimaryNavigation\("\/"\)/);
+ assert.match(page,/homeDeepLinkDestination\(location.search\)/);
+ assert.match(deploy,/"\/":\["src\/pages\/VoicePortalPage.tsx"\]/);
+ assert.doesNotMatch(deploy+renderer,/crew-home-shorts-seed|homeShortsSeed/);
+});
+
+
+test("public home SSG contract rejects incomplete renderings and is shared by renderer and publisher",async()=>{
+ const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
+ const render=read("scripts/ssg-renderer.mjs"),publish=read("scripts/prepare-cloudflare.mjs");
+ const fixture='<main class="voice-portal"><header class="vp-header"></header><h1>開口，就開始。</h1><div class="vp-launch-rail">'+
+  ["free","course","scenario","reading"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">Practice</a>').join("")+
+  '</div></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
+  '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="dark"></nav>';
+ assert.equal(hasPublicHomeShell(fixture),true);
+ for(const incomplete of [undefined,"",'<header class="app-header"></header><h1>Old home</h1>',
+  ...["voice-portal","vp-header","vp-launch-rail","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock","data-choice=\"free\"","data-choice=\"course\"","data-choice=\"scenario\"","data-choice=\"reading\"","data-surface=\"dark\"","href=\"/guides/ai-english-speaking/\"","開口，就開始。"].map(marker=>fixture.replace(marker,"missing"))]){
+  // Removing heading text must actually leave an empty heading rather than substitute a word.
+  const html=typeof incomplete==="string"?incomplete.replace("<h1>missing</h1>","<h1></h1>"):incomplete;
+  assert.equal(hasPublicHomeShell(html),false,html);
+ }
+ assert.match(render,/path==="\/"\?\s*!hasPublicHomeShell\(html\)/);
+ assert.match(render,/path==="\/"\?hasPublicHomeShell\(html\)/);
+ assert.match(publish,/path==="\/"\?\s*!hasPublicHomeShell\(page\):!page\|\|!page.includes\("app-header"\)/);
+ assert.match(publish,/path==="\/"&&!hasPublicHomeShell\(body\)/);
+});
+
+
+test("home resources are one native mobile disclosure, open at desktop width, without removing SEO links",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ assert.match(page,/<details className="vp-resource-disclosure" ref=\{resources\}>\s*<summary><span>\{copy.resources\}<\/span><Chevron\/><\/summary>/);
+ assert.match(page,/<div className="vp-resource-content"><h2>[\s\S]*?<GuideHub\/><\/div>\s*<\/details><footer className="vp-home-footer"/);
+ assert.equal((page.match(/<GuideHub\/>/g)||[]).length,1);
+ assert.match(page,/const desktop=window.matchMedia\("\(min-width:768px\)"\)/);
+ assert.match(page,/const sync=\(\)=>\{disclosure.open=desktop.matches\};\s*sync\(\);/);
+ assert.match(page,/desktop.addEventListener\("change",sync\)/);
+ assert.match(page,/return\(\)=>desktop.removeEventListener\("change",sync\)/);
+ assert.match(css,/@media\(min-width:768px\)\{\.vp-resource-disclosure\[open\]>summary\{display:none\}/);
+ assert.match(css,/\.vp-resource-disclosure>summary\{[^}]*min-height:44px/);
+ assert.match(css,/\.vp-resource-disclosure>summary:focus-visible/);
+ const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
+ for(const copy of Object.values(locales))assert.ok(typeof copy.resources==="string"&&copy.resources.trim());
+ // Exercise the actual breakpoint callback, including resize and cleanup.
+ const vm=require("node:vm");
+ const effect=page.match(/useLayoutEffect\(\(\)=>\{\s*const disclosure=resources.current;([\s\S]*?)\},\[isHome\]\);/);
+ assert.ok(effect);
+ const body="const disclosure=resources.current;"+effect[1];
+ for(const initial of [false,true]){
+  const disclosure={open:!initial};
+  let listener;
+  const desktop={matches:initial,addEventListener(type,cb){assert.equal(type,"change");listener=cb},removeEventListener(type,cb){assert.equal(type,"change");assert.equal(cb,listener);listener=undefined}};
+  const cleanup=vm.runInNewContext("(()=>{"+body+"})()",{resources:{current:disclosure},window:{matchMedia(query){assert.equal(query,"(min-width:768px)");return desktop}}});
+  assert.equal(disclosure.open,initial);
+  disclosure.open=!initial; // Native user toggle survives until the breakpoint changes.
+  assert.equal(disclosure.open,!initial);
+  desktop.matches=!initial;listener();assert.equal(disclosure.open,!initial);
+  desktop.matches=initial;listener();assert.equal(disclosure.open,initial);
+  cleanup();assert.equal(listener,undefined);
+ }
 });

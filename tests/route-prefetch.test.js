@@ -28,18 +28,19 @@ function fakeBrowser({idle=true,ready="complete",connection={effectiveType:"4g",
  return {browser,timers,idles,load(){browser.document.readyState="complete";const fn=listeners.get("load");listeners.delete("load");fn?.()},async step(){take(timers);take(idles);await turn()}};
 }
 test("home warms all three other tabs; contextual routes are prioritized; immersive and admin routes stay cold",()=>{
- assert.deepEqual(Array.from(routePrefetchPlan("/")),["/learn","/adventure","/me"]);
+ assert.deepEqual(Array.from(routePrefetchPlan("/")),["/learn","/explore","/me"]);
  for(const [route,first] of [["/learn","/teacher/live"],["/adventure","/games"]]){
   const plan=Array.from(routePrefetchPlan(route));
   assert.equal(plan[0],first);
   assert.ok(!plan.includes(route));
   assert.equal(new Set(plan).size,plan.length);
  }
- assert.deepEqual(Array.from(routePrefetchPlan("/me")),["/learn","/adventure","/"]);
+ assert.deepEqual(Array.from(routePrefetchPlan("/me")),["/learn","/explore","/"]);
+ assert.deepEqual(Array.from(routePrefetchPlan("/explore")),["/learn","/me","/"]);
  for(const path of ["/learn","/me"])for(const optional of ["/teacher/pronunciation","/lab/ai-talk","/chat","/explore/translate"]){
   assert.ok(!routePrefetchPlan(path).includes(optional),optional+" stays demand-loaded");
  }
- for(const route of ["/chat","/explore","/teacher/live","/friend/live","/fortune/live","/lab/ai-talk","/explore/translate","/games/1a2b","/usage","/me/orders"]){
+ for(const route of ["/chat","/teacher/live","/friend/live","/fortune/live","/lab/ai-talk","/explore/translate","/games/1a2b","/usage","/me/orders"]){
   assert.equal(routePrefetchPlan(route).length,0,route);
  }
 });

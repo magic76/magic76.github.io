@@ -232,3 +232,23 @@ test("teacher image dock reuses authorized image input without a second connecti
  assert.match(dockStyle,/\.teacher-still-camera video\{[^}]*max-height:42dvh/);
  assert.match(read("crew-live.js"),/if\(self\.mobileLifecycle&&doc\.hidden\)\{stopBackground\(\);return;\}/);
 });
+
+
+test("connected teacher header uses one identity row and optional non-modal speaking portrait",()=>{
+ const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx"),style=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\}/);
+ assert.match(page,/\{!voiceConnected&&<div className="live-identity">/);
+ assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\}/);
+ assert.match(page,/<FriendVoiceMute volume=\{live.volume\} onVolume=\{live.setVolume\} compact\/>/);
+ assert.match(page,/\{canRefresh&&<TeacherCallReconnect live=\{live\} onClose=\{\(\)=>setCallOptions\(false\)\}/);
+ assert.match(header,/const speaking=connected&&live.state==="speaking"/);
+ assert.match(header,/connected&&expanded&&createPortal/);
+ assert.match(header,/if\(!connected\)setExpanded\(false\)/);
+ assert.match(header,/aria-expanded=\{expanded\} onClick=\{\(\)=>setExpanded\(v=>!v\)\}/);
+ assert.match(header,/event.key==="Escape"\)\{setExpanded\(false\)/);
+ assert.match(header,/live.refreshConnection\(\);onClose\(\)/);
+ assert.doesNotMatch(header,/live\.start\(|live\.stop\(/);
+ assert.match(style,/\.teacher-floating-portrait\{position:fixed;[^}]*pointer-events:none/);
+ assert.match(style,/\.teacher-floating-portrait-button\[data-speaking="true"\]::after\{[^}]*animation:teacher-portrait-speak/);
+ assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-floating-portrait-button,[^}]*animation:none!important/);
+});

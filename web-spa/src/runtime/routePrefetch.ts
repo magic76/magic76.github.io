@@ -2,7 +2,7 @@
 type Task=()=>Promise<unknown>;
 type NetworkInfo={saveData?:boolean;effectiveType?:string;downlink?:number};
 type PrefetchWindow=Window&{navigator:Navigator&{connection?:NetworkInfo}};
-const hubs=["/learn","/adventure","/me","/"] as const;
+const hubs=["/learn","/explore","/me","/"] as const;
 const next:Record<string,readonly string[]>={
  // Warm the most likely next destination only. Pronunciation, experimental
  // AI talk, legacy chat and translation are loaded by their normal route on demand.
@@ -11,7 +11,7 @@ const next:Record<string,readonly string[]>={
 };
 export function routePrefetchPlan(pathname:string):string[]{
  const path=pathname.replace(/\/+$/,"")||"/";
- if(!hubs.some(hub=>hub===path))return [];
+ if(!hubs.some(hub=>hub===path)&&path!=="/adventure")return [];
  return [...new Set([...(next[path]??[]),...hubs])].filter(route=>route!==path);
 }
 const complete=new WeakSet<Task>();

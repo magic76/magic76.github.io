@@ -18,7 +18,7 @@ export function usePortalNavigate(){
  const navigate=useNavigate(),mode=readPortalMode(useLocation().state);
  return useCallback((to:string,options?:NavigateOptions)=>{
   if(mode&&!options?.state&&(to==="/learn"||to==="/learn/plan"||to==="/teacher/course")){
-   return navigate("/portal",{...options,state:portalState(mode)});
+   return navigate("/",{...options,state:portalState(mode)});
   }
   return navigate(to,options);
  },[navigate,mode]);

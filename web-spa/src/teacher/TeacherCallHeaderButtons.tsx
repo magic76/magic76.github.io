@@ -1,10 +1,37 @@
 import {useTranslation} from "react-i18next";
+import {useEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
+import {TeacherAvatar} from "./TeacherAvatar";
+import type {TeacherProfile} from "./teacherProfiles";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import type {ReturnTypeOfLive} from "../live/types";
 
-/** The optional desktop history and BYOK refresh actions share the compact call header. */
-export function TeacherCallHeaderButtons({live,endingCourse,historyOpen,onHistoryToggle,canRefresh}:{live:ReturnTypeOfLive;endingCourse:boolean;historyOpen:boolean;onHistoryToggle:()=>void;canRefresh:boolean}){
+/** Retain desktop history and the connection clock before the microphone is ready. */
+export function TeacherCallHeaderButtons({live,endingCourse,historyOpen,onHistoryToggle}:{live:ReturnTypeOfLive;endingCourse:boolean;historyOpen:boolean;onHistoryToggle:()=>void}){
  const {t}=useTranslation("voice");
- const active=!endingCourse&&["requesting-mic","connecting","listening","speaking"].includes(live.state);
- return <>{active&&<span className="friend-header-clock" aria-hidden="true">{formatCallClock(Math.floor(live.durationMs/1000))}</span>}{!endingCourse&&<button type="button" className="teacher-history-toggle" aria-expanded={historyOpen} aria-label={t("workspace.title.teacher")} title={t("workspace.title.teacher")} onClick={onHistoryToggle}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></button>}{canRefresh&&<button type="button" className="friend-call-menu-trigger teacher-call-refresh" aria-label={t("controls.reconnect")} title={t("controls.reconnect")} aria-busy={live.state==="connecting"} disabled={live.state!=="listening"&&live.state!=="speaking"} onClick={()=>live.refreshConnection()}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .3 4"/></svg></button>}</>;
+ const active=!endingCourse&&["requesting-mic","connecting","listening","speaking"].includes(live.state)&&!(live.micEnabled&&(live.state==="listening"||live.state==="speaking"));
+ return <>{active&&<span className="friend-header-clock" aria-hidden="true">{formatCallClock(Math.floor(live.durationMs/1000))}</span>}{!endingCourse&&<button type="button" className="teacher-history-toggle" aria-expanded={historyOpen} aria-label={t("workspace.title.teacher")} title={t("workspace.title.teacher")} onClick={onHistoryToggle}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></button>}</>;
+}
+
+/** Keep the existing larger identity on the pre-call and recovery screen. */
+export function TeacherPrecallPortrait({profile,state}:{profile:TeacherProfile;state:string}){
+ return <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={state}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+state}><TeacherAvatar profile={profile}/></div></div></div>;
+}
+
+/** Connected portrait and clock replace the second identity row. */
+export function TeacherHeaderIdentity({live,profile,language,connected}:{live:ReturnTypeOfLive;profile:TeacherProfile;language:string;connected:boolean}){
+ const {t}=useTranslation("lesson");
+ const [expanded,setExpanded]=useState(false),trigger=useRef<HTMLButtonElement>(null);
+ const speaking=connected&&live.state==="speaking";
+ const close=()=>{setExpanded(false);trigger.current?.focus({preventScroll:true})};
+ useEffect(()=>{if(!connected)setExpanded(false)},[connected]);
+ useEffect(()=>{if(!expanded)return;const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){setExpanded(false);trigger.current?.focus({preventScroll:true})}};window.addEventListener("keydown",escape);return()=>window.removeEventListener("keydown",escape)},[expanded]);
+ const label=profile.name+" · "+t(expanded?"textbook.camera.restore":"textbook.camera.enlarge");
+ return <>{connected&&<button ref={trigger} type="button" className="teacher-header-portrait" data-speaking={speaking} aria-label={label} title={label} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}><TeacherAvatar profile={profile} decorative/></button>}<div className="app-title"><strong>{profile.name}</strong><small>{connected?language+" · "+formatCallClock(Math.floor(live.durationMs/1000)):"Koolo Teacher · "+language}</small></div>{connected&&expanded&&createPortal(<div className="teacher-floating-portrait"><button type="button" className="teacher-floating-portrait-button" data-speaking={speaking} aria-label={label} title={label} onClick={close}><TeacherAvatar profile={profile} decorative/></button></div>,document.body)}</>;
+}
+
+/** Keep the existing BYOK reconnect action in the options sheet. */
+export function TeacherCallReconnect({live,onClose}:{live:ReturnTypeOfLive;onClose:()=>void}){
+ const {t}=useTranslation("voice");
+ return <button type="button" className="teacher-call-refresh" aria-label={t("controls.reconnect")} aria-busy={live.state==="connecting"} disabled={live.state!=="listening"&&live.state!=="speaking"} onClick={()=>{live.refreshConnection();onClose()}}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8 8 0 1 0 .3 4"/></svg>{t("controls.reconnect")}</button>;
 }

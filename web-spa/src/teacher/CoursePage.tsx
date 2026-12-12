@@ -79,7 +79,7 @@ export function CoursePage(){
  if(slug==="grammar"&&params.has("study"))return <FreeGrammarPanel locale={locale} selectedId={params.get("study")||""}/>;
 
  return <div className="crew-learning-focus crew-course-focus">
-  {portalMode&&<Link className="btn secondary small" to="/portal" state={journey}><Arrow direction="left" className="crew-arrow--plain"/> {t("common:nav.home")}</Link>}
+  {portalMode&&<Link className="btn secondary small" to="/" state={journey}><Arrow direction="left" className="crew-arrow--plain"/> {t("common:nav.home")}</Link>}
   <header className="crew-learning-page-heading">
    <span className="kicker">{t("course.kicker")}</span>
    <h1>{pathTrack?title(track):t("course.title")}</h1>
