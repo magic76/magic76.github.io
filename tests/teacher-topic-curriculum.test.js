@@ -16,7 +16,10 @@ test("topic routes use guided voice teaching, static materials, and English-only
  assert.match(read("teacher/courseCatalog.ts"),/TOPIC_LESSONS/);
  assert.match(read("teacher/courseProgress.ts"),/function lessonUnlocked\(id:string\)\{\s*return Boolean\(courseLesson\(id\)\)/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/lesson\?\.specialty&&target!=="英文"/);
- assert.match(read("teacher/liveCourseGuide.ts"),/roleplay = independent transfer/);
+ const guide=read("teacher/liveCourseGuide.ts");
+ assert.match(guide,/independent application at the learner's pace/);
+ assert.match(guide,/Never give away an independent task before the learner attempts it/);
+ assert.match(guide,/no fixed stage, forced sequence, exchange quota or stage advancement tool/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/#teaching-material/);
  assert.doesNotMatch(read("teacher/liveCourseGuide.ts"),/chat=text/);
  assert.match(read("teacher/CourseBriefing.tsx"),/閱讀教學文件/);
