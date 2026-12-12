@@ -46,14 +46,12 @@ const FeedbackInboxPage=lazy(()=>import("./analytics/FeedbackInboxPage").then(m=
 const AccountPage=lazy(()=>withNamespace("voice",import("./pages/AccountPage")).then(m=>({default:m.AccountPage})));const VoiceCreditsPage=lazy(()=>import("./pages/VoiceCreditsPage").then(m=>({default:m.VoiceCreditsPage})));
 
 
-const FriendsPage=lazy(()=>import("./friends/FriendsPage").then(m=>({default:m.FriendsPage})));const FriendLivePage=lazy(()=>withNamespace("voice",import("./friends/FriendLivePage")).then(m=>({default:m.FriendLivePage})));const FriendGomokuPage=lazy(()=>withNamespace(["voice","games"],import("./games/FriendGomokuPage")).then(m=>({default:m.FriendGomokuPage})));
+const FriendsPage=lazy(()=>import("./friends/FriendsPage").then(m=>({default:m.FriendsPage})));const FriendLivePage=lazy(()=>withNamespace("voice",import("./friends/FriendLivePage")).then(m=>({default:m.FriendLivePage})));const FriendGomokuPage=lazy(()=>withNamespace("games",import("./games/FriendGomokuPage")).then(m=>({default:m.FriendGomokuPage})));
 const CrewPlayHubPage=lazy(()=>import("./games/CrewPlayHubPage").then(m=>({default:m.CrewPlayHubPage})));
-const CrewPlayGamePage=lazy(()=>withNamespace(["voice","games"],import("./games/CrewPlayGamePage")).then(m=>({default:m.CrewPlayGamePage})));
-const NumberGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/NumberGamePage")).then(m=>({default:m.NumberGamePage})));
-const QuickPlayGamePage=lazy(()=>import("./games/QuickPlayGamePage").then(m=>({default:m.QuickPlayGamePage})));
-const TabooGamePage=lazy(()=>withNamespace(["games","voice"],import("./games/TabooGamePage")).then(m=>({default:m.TabooGamePage})));
-const CrazyCourtPage=lazy(()=>withNamespace(["voice","lesson"],import("./games/CrazyCourtPage")).then(m=>({default:m.CrazyCourtPage})));
-const NonsenseLiveNewsPage=lazy(()=>withNamespace(["voice","lesson"],import("./games/NonsenseLiveNewsPage")).then(m=>({default:m.NonsenseLiveNewsPage})));
+const CrewPlayGamePage=lazy(()=>withNamespace("games",import("./games/CrewPlayGamePage")).then(m=>({default:m.CrewPlayGamePage})));
+const NumberGamePage=lazy(()=>withNamespace("games",import("./games/NumberGamePage")).then(m=>({default:m.NumberGamePage})));
+const CrazyCourtPage=lazy(()=>import("./games/CrazyCourtPage").then(m=>({default:m.CrazyCourtPage})));
+const NonsenseLiveNewsPage=lazy(()=>import("./games/NonsenseLiveNewsPage").then(m=>({default:m.NonsenseLiveNewsPage})));
 const NewsPage=lazy(()=>import("./news/NewsPage"));
 const BriefingPage=lazy(()=>import("./briefing/BriefingPage").then(m=>({default:m.BriefingPage})));
 const BriefingDetailPage=lazy(()=>import("./briefing/BriefingDetailPage").then(m=>({default:m.BriefingDetailPage})));
@@ -199,9 +197,9 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
 <Route path="/games/friend-gomoku" element={<AppChrome product="home"><GameRouteReady/><FriendGomokuPage/></AppChrome>}/>
 <Route path="/games/gomoku" element={<Navigate to="/games/friend-gomoku" replace/>}/>
 <Route path="/games/1a2b" element={<AppChrome product="home"><GameRouteReady/><NumberGamePage/></AppChrome>}/>
-<Route path="/games/number-bomb" element={<AppChrome product="home"><GameRouteReady/><QuickPlayGamePage kind="number-bomb"/></AppChrome>}/>
-<Route path="/games/memory" element={<AppChrome product="home"><GameRouteReady/><QuickPlayGamePage kind="memory"/></AppChrome>}/>
-<Route path="/games/taboo" element={<AppChrome product="home"><GameRouteReady/><TabooGamePage/></AppChrome>}/>
+<Route path="/games/number-bomb" element={<Navigate to="/games" replace/>}/>
+<Route path="/games/memory" element={<Navigate to="/games" replace/>}/>
+<Route path="/games/taboo" element={<Navigate to="/games" replace/>}/>
 <Route path="/games/crazy-court" element={<AppChrome product="home"><GameRouteReady/><CrazyCourtPage/></AppChrome>}/>
 <Route path="/games/twenty-questions" element={<Navigate to="/games" replace/>}/>
 <Route path="/games/mystery" element={<Navigate to="/games" replace/>}/>

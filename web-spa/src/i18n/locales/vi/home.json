@@ -219,9 +219,9 @@
       "backLearn": "Về trang học",
       "backFriends": "Về trang bạn bè",
       "speaking": "Trò chơi hội thoại AI",
-      "friends": "Chơi cùng bạn bè",
-      "voiceIntro": "Luyện diễn đạt qua tương tác giọng nói trực tiếp với AI.",
-      "friendsIntro": "Chơi không cần giọng nói hoặc bật trò chuyện khi muốn.",
+      "friends": "Trò chơi một người",
+      "voiceIntro": "Chỉ dùng văn bản, cần khóa Gemini cá nhân.",
+      "friendsIntro": "Chơi với máy tính không cần khóa Gemini.",
       "find": "Chọn trò chơi",
       "resume": "Chơi lại trò vừa chơi",
       "categories": "Danh mục trò chơi",
@@ -237,21 +237,34 @@
       "empty": "Không tìm thấy trò chơi",
       "emptyHint": "Thử từ khóa khác hoặc xem tất cả trò chơi.",
       "clear": "Xóa tìm kiếm",
-      "showAll": "Hiện tất cả trò chơi"
+      "showAll": "Hiện tất cả trò chơi",
+      "textTag": "Văn bản · Cần khóa Gemini"
     },
     "back": "Trang chủ",
     "heading": "Trò chơi",
-    "intro": "Chơi một mình hoặc thử thách giao tiếp với AI.",
+    "intro": "Chơi một mình hoặc trò chuyện với AI bằng văn bản.",
     "voiceRequired": "Giọng nói AI · thời lượng chung",
     "wordGameAccess": "Dùng chung thời lượng giọng nói miễn phí và đã mua với giáo viên, bạn bè. Không cần khóa Gemini.",
     "wordGameByok": "Dùng khóa Gemini riêng, không trừ thời lượng giọng nói của nền tảng.",
     "wordGameStart": "Bắt đầu trò chơi giọng nói với {{name}}",
-    "offlineOptional": "Ngoại tuyến · có thể bật giọng nói",
+    "offlineOptional": "Ngoại tuyến · Miễn phí",
     "games": {
-      "number-bomb": {"title":"Bom số","desc":"Đoán số bí mật theo gợi ý của bạn AI."},
-      "memory": {"title":"Lật thẻ trí nhớ","desc":"Tìm các cặp hình giống nhau và thi tài với bạn AI."},
-      "nonsense": {"title":"Tin tức kỳ quặc trực tiếp","desc":"150 tình huống hư cấu, hai giọng AI; nghe hoặc tham gia."},
-      "crazy-court": {"title":"Phiên tòa kỳ quặc","desc":"Ba vai AI trong phiên tòa hư cấu; nghe hoặc tham gia."},
+      "number-bomb": {
+        "title": "Bom số",
+        "desc": "Đoán số bí mật theo gợi ý của bạn AI."
+      },
+      "memory": {
+        "title": "Lật thẻ trí nhớ",
+        "desc": "Tìm các cặp hình giống nhau và thi tài với bạn AI."
+      },
+      "nonsense": {
+        "title": "Tin tức phi lý",
+        "desc": "Hai vai AI diễn tin hư cấu, tham gia bằng chữ."
+      },
+      "crazy-court": {
+        "title": "Phiên tòa kỳ quặc",
+        "desc": "Ba vai AI tranh luận vụ án hư cấu, tham gia bằng chữ."
+      },
       "friend-gomoku": {
         "title": "Cờ ca-rô năm quân",
         "desc": "Xếp năm quân liên tiếp"
@@ -320,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo Play · Cờ ca-rô",
-      "intro": "Chơi cờ ca-rô với máy và bật giọng nói của bạn Koolo bất cứ khi nào bạn muốn trò chuyện."
+      "intro": "Chơi cờ caro với máy tính không cần khóa Gemini."
     }
   },
   "timeline": {

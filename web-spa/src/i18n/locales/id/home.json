@@ -219,9 +219,9 @@
       "backLearn": "Kembali ke belajar",
       "backFriends": "Kembali ke teman",
       "speaking": "Permainan percakapan AI",
-      "friends": "Bermain bersama teman",
-      "voiceIntro": "Latih kemampuan berbicara lewat interaksi suara AI langsung.",
-      "friendsIntro": "Bermain tanpa suara atau aktifkan obrolan suara kapan saja.",
+      "friends": "Permainan solo",
+      "voiceIntro": "Adegan teks saja, perlu kunci Gemini milik Anda.",
+      "friendsIntro": "Lawan komputer tanpa kunci Gemini.",
       "find": "Pilih gim",
       "resume": "Mainkan lagi gim terakhir",
       "categories": "Kategori gim",
@@ -237,21 +237,34 @@
       "empty": "Gim tidak ditemukan",
       "emptyHint": "Coba kata kunci lain atau tampilkan semua gim.",
       "clear": "Hapus pencarian",
-      "showAll": "Tampilkan semua gim"
+      "showAll": "Tampilkan semua gim",
+      "textTag": "Teks saja · Perlu kunci Gemini"
     },
     "back": "Beranda",
     "heading": "Permainan",
-    "intro": "Bermain sendiri atau berlatih berbicara dengan AI.",
+    "intro": "Bermain sendiri atau mengobrol dengan AI lewat teks.",
     "voiceRequired": "Suara AI · kuota bersama",
     "wordGameAccess": "Kuota suara gratis dan berbayar digunakan bersama guru dan teman. Tidak perlu kunci Gemini.",
     "wordGameByok": "Menggunakan kunci Gemini sendiri tanpa mengurangi kuota suara platform.",
     "wordGameStart": "Mulai permainan suara dengan {{name}}",
-    "offlineOptional": "Offline · suara opsional",
+    "offlineOptional": "Offline · gratis",
     "games": {
-      "number-bomb": {"title":"Bom angka","desc":"Tebak angka rahasia dengan petunjuk teman AI."},
-      "memory": {"title":"Permainan memori","desc":"Cocokkan kartu dan kalahkan teman AI."},
-      "nonsense": {"title":"Berita absurd langsung","desc":"150 situasi fiktif, dua suara AI; dengarkan atau ikut serta."},
-      "crazy-court": {"title":"Pengadilan kocak","desc":"Tiga peran AI dalam sidang fiktif; dengarkan atau ikut serta."},
+      "number-bomb": {
+        "title": "Bom angka",
+        "desc": "Tebak angka rahasia dengan petunjuk teman AI."
+      },
+      "memory": {
+        "title": "Permainan memori",
+        "desc": "Cocokkan kartu dan kalahkan teman AI."
+      },
+      "nonsense": {
+        "title": "Berita Absurd",
+        "desc": "Dua tokoh AI berimprovisasi. Ikut lewat teks."
+      },
+      "crazy-court": {
+        "title": "Pengadilan kocak",
+        "desc": "Tiga tokoh AI berdebat. Ikut lewat teks."
+      },
       "friend-gomoku": {
         "title": "Gomoku",
         "desc": "Susun lima batu sebaris"
@@ -320,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo Play · Gomoku",
-      "intro": "Main Gomoku melawan komputer, lalu nyalakan suara teman Koolo kapan pun kamu ingin mengobrol."
+      "intro": "Main Gomoku melawan komputer tanpa kunci Gemini."
     }
   },
   "timeline": {

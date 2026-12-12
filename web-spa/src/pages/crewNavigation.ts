@@ -2,14 +2,14 @@
 export type CrewSection = "home" | "adventure" | "learn" | "me";
 export const CREW_SECTIONS:readonly CrewSection[]=["home","learn","adventure","me"];
 
-// Categorize by whether Live voice is necessary to play, not by socket count.
-export const voiceRequiredGameIds:ReadonlySet<string>=new Set(["nonsense","crazy-court"]);
-export const companionGameIds:ReadonlySet<string>=new Set(["friend-gomoku","gomoku","connect4","reversi","1a2b","number-bomb","memory","taboo"]);
+// Categorize local games separately from text-model games. Keep old filter URLs as aliases.
+export const aiRequiredGameIds:ReadonlySet<string>=new Set(["nonsense","crazy-court"]);
+export const companionGameIds:ReadonlySet<string>=new Set(["friend-gomoku","gomoku","connect4","reversi","1a2b"]);
 export function gameCatalogMode(search:string):"voice"|"friend"|null{
  const mode=new URLSearchParams(search).get("mode");
  return mode==="voice"||mode==="friend"?mode:null;
 }
-export function gameRequiresVoice(id:string){return voiceRequiredGameIds.has(id)}
+export function gameRequiresAI(id:string){return aiRequiredGameIds.has(id)}
 
 export function sectionForRoute(pathname:string,search=""):CrewSection{
  const root=pathname.split("/")[1];

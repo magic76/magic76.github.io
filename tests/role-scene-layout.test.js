@@ -4,34 +4,25 @@ const fs=require("node:fs");
 const path=require("node:path");
 const read=name=>fs.readFileSync(path.resolve(__dirname,"../web-spa/src/games",name),"utf8");
 
-test("court and news share a compact cast strip with real friend portraits and accessible role labels",()=>{
+test("court and news share an accessible role-labelled text transcript",()=>{
  const ui=read("RoleScene.tsx"),css=read("roleScene.css");
- for(const page of ["CrazyCourtPage.tsx","NonsenseLiveNewsPage.tsx"]){
-  assert.match(read(page),/crew-play-page role-scene-page/);
- }
- assert.match(ui,/<FriendAvatar friend=\{cast\[index\]\} className="role-scene-avatar" decorative/);
- assert.match(ui,/\["zoe","noah"\]:\["noah","max","zoe"\]/);
- assert.match(ui,/cast\[index\]\?\.voice\?\?role\.voice/);
- assert.match(ui,/<small>\{role.name\}<\/small>/);
- assert.doesNotMatch(ui,/◉|◆|▲|L\("角色","Cast"\)/);
- assert.match(css,/\.role-scene-actor\.is-speaking \.role-scene-avatar\{outline:3px/);
- assert.match(css,/\.role-scene-actor\{[^}]*display:flex/);
+ for(const page of ["CrazyCourtPage.tsx","NonsenseLiveNewsPage.tsx"])assert.match(read(page),/crew-play-page role-scene-page/);
+ assert.match(ui,/role="log"/);
+ assert.match(ui,/<strong>\{line\.speaker\}<\/strong>/);
  assert.match(css,/\.role-scene-lines\{flex:1 1 auto;min-height:112px;overflow:auto/);
  assert.match(css,/\.role-scene--stage\{[^}]*100dvh/);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
-test("active stage hides repeated help and keeps accessible transcript and action buttons",()=>{
+test("active stage supports reading, continuing and optional typed contributions",()=>{
  const ui=read("RoleScene.tsx"),css=read("roleScene.css");
- assert.match(ui,/status==="idle"&&<p>\{L\("旁聽或隨時插話/);
- assert.match(ui,/className="role-scene-lines" role="log" tabIndex=\{0\}/);
- assert.match(ui,/speaker===index&&\(status==="talking"\|\|status==="waiting"\)/);
- assert.match(ui,/className="role-scene-speaking" aria-label=/);
+ assert.match(ui,/role="log" tabIndex=\{0\}/);
  assert.match(ui,/className="role-scene-fiction"/);
+ assert.match(ui,/maxLength=\{500\}/);
+ assert.match(ui,/disabled=\{busy\|\|index===0\|\|!answer\.trim\(\)\}/);
+ assert.match(ui,/advance\(index,lines,answer\)/);
+ assert.match(ui,/advance\(index,lines,""\)/);
  assert.match(css,/\.role-scene-input,\.role-scene-controls\{[^}]*flex-shrink:0/);
- assert.match(ui,/submitInterruptionText/);
- assert.match(ui,/onClick=\{\(\)=>void record\(\)\}/);
- assert.match(ui,/onClick=\{backToSetup\}/);
 });
 
 test("court and news use the page width without a redundant outer card at any viewport",()=>{
@@ -55,26 +46,18 @@ test("role scene follows website theme for readable setup and stage surfaces",()
  assert.match(css,/\.role-scene \.role-scene-primary\{[^}]*color:#fff/);
 });
 
-test("multi-role scenes show one compact deadline and distinguish paid wallet from scene limit",()=>{
- const ui=read("RoleScene.tsx"),css=read("roleScene.css");
- assert.match(ui,/if\(index!==0\)return openMeteredGuestSocket\(token\)/);
- assert.match(ui,/performance\.now\(\)\+Math\.max\(0,event\.deadlineMs-event\.serverNowMs\)/);
- assert.match(ui,/deadline:Math\.min\(localDeadline,serverDeadline\)/);
- assert.match(ui,/paidRemainingTime\(clock\.paidOutside,Math\.max\(0,Math\.ceil\(\(clock\.serverDeadline-now\)\/1000\)\)\)/);
- assert.match(ui,/formatCallClock\(left\)/);
- assert.match(ui,/formatCallClock\(paid\)/);
- assert.match(ui,/window\.clearInterval\(id\)/);
- assert.match(css,/\.role-scene-clock\{[^}]*font-size:11px/);
+test("Text scenes use personal Gemini keys without voice metering",()=>{
+ const ui=read("RoleScene.tsx");
+ assert.match(ui,/geminiKey\(\)/);
+ assert.match(ui,/preferLive:false,strictModels:true/);
+ assert.doesNotMatch(ui,/openMeteredGuestSocket|paidRemainingTime|GuestDiscussionStarter|formatCallClock/);
 });
-test("manual hangup preserves transcript and waits for relay settlement before replay",()=>{
- const ui=read("RoleScene.tsx"),starter=fs.readFileSync(path.resolve(__dirname,"../web-spa/src/labs/GuestDiscussionStarter.tsx"),"utf8");
- assert.match(ui,/run\.current=null;\s*if\(r\)\{r\.live\?\.stop\(\);release\(r\)\}/);
- assert.match(ui,/if\(event\.type==="settled"\)\{confirmed=true;finishSettlement\(true\)\}/);
- assert.match(ui,/socket\.addEventListener\("close",\(\)=>finishSettlement\(confirmed\),\{once:true\}\)/);
- assert.match(ui,/if\(settlement\.current!==current\)return/);
- assert.match(ui,/settlement\.current=null;setSettling\(false\);setSettlementUnconfirmed\(!confirmed\)/);
- assert.match(ui,/settling\?<p className="role-scene-notice" role="status">/);
- assert.match(ui,/disabled=\{sceneBusy\|\|settling\|\|startDisabled\}/);
- assert.match(starter,/access\.remaining===0&&\(balance\?\.reservedSeconds\?\?0\)>0/);
- for(const reason of ["service","capability","balance","reserved"])assert.match(starter,new RegExp(reason+":sceneZh"));
+
+test("Ending a scene invalidates pending responses and prevents duplicate steps",()=>{
+ const ui=read("RoleScene.tsx");
+ assert.match(ui,/epoch\.current\+=1;pending\.current=false/);
+ assert.match(ui,/if\(epoch\.current!==generation\)return/);
+ assert.match(ui,/if\(pending\.current\|\|!hasKey/);
+ assert.match(ui,/if\(step\+1===spec\.scene\.steps\.length\)/);
+ assert.match(ui,/onClick=\{reset\}/);
 });

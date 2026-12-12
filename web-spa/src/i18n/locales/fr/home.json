@@ -219,9 +219,9 @@
       "backLearn": "Retour à l’apprentissage",
       "backFriends": "Retour aux amis",
       "speaking": "Jeux de conversation avec l’IA",
-      "friends": "Jouer avec des amis",
-      "voiceIntro": "Entraînez-vous à parler en interagissant avec une IA en direct.",
-      "friendsIntro": "Jouez sans voix ou activez la conversation vocale à tout moment.",
+      "friends": "Jeux en solo",
+      "voiceIntro": "Scènes textuelles avec votre propre clé Gemini.",
+      "friendsIntro": "Jouez contre l’ordinateur sans clé Gemini.",
       "find": "Choisir un jeu",
       "resume": "Rejouer au dernier jeu",
       "categories": "Catégories de jeux",
@@ -237,21 +237,34 @@
       "empty": "Aucun jeu trouvé",
       "emptyHint": "Essayez un autre mot-clé ou affichez tous les jeux.",
       "clear": "Effacer la recherche",
-      "showAll": "Afficher tous les jeux"
+      "showAll": "Afficher tous les jeux",
+      "textTag": "Texte uniquement · clé Gemini requise"
     },
     "back": "Accueil",
     "heading": "Jeux",
-    "intro": "Jouez en solo ou relevez des défis de conversation avec l’IA.",
+    "intro": "Jouez en solo ou discutez avec l’IA par écrit.",
     "voiceRequired": "Voix IA · temps partagé",
     "wordGameAccess": "Partagez le temps vocal gratuit et acheté avec les professeurs et amis. Aucune clé Gemini nécessaire.",
     "wordGameByok": "Utilise votre propre clé Gemini sans déduire de temps vocal de la plateforme.",
     "wordGameStart": "Commencer le jeu vocal avec {{name}}",
-    "offlineOptional": "Hors ligne · voix facultative",
+    "offlineOptional": "Hors ligne · gratuit",
     "games": {
-      "number-bomb": {"title":"Bombe numérique","desc":"Devinez le nombre secret avec les indices de votre ami IA."},
-      "memory": {"title":"Jeu de mémoire","desc":"Trouvez les paires et défiez votre ami IA."},
-      "nonsense": {"title":"Infos absurdes en direct","desc":"150 situations fictives, deux voix IA ; écoutez ou participez."},
-      "crazy-court": {"title":"Tribunal loufoque","desc":"Trois rôles IA dans un procès fictif ; écoutez ou participez."},
+      "number-bomb": {
+        "title": "Bombe numérique",
+        "desc": "Devinez le nombre secret avec les indices de votre ami IA."
+      },
+      "memory": {
+        "title": "Jeu de mémoire",
+        "desc": "Trouvez les paires et défiez votre ami IA."
+      },
+      "nonsense": {
+        "title": "Actualités absurdes",
+        "desc": "Deux rôles IA improvisent des nouvelles fictives. Participez par écrit."
+      },
+      "crazy-court": {
+        "title": "Tribunal loufoque",
+        "desc": "Trois rôles IA débattent de procès fictifs. Participez par écrit."
+      },
       "friend-gomoku": {
         "title": "Gomoku",
         "desc": "Alignez cinq pions"
@@ -320,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo Play · Gomoku",
-      "intro": "Jouez au Gomoku contre l’ordinateur et activez la voix de votre ami Koolo dès que vous voulez discuter."
+      "intro": "Jouez au gomoku contre l’ordinateur sans clé Gemini."
     }
   },
   "timeline": {

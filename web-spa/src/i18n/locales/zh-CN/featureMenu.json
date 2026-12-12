@@ -92,7 +92,7 @@
     },
     "gomoku": {
       "title": "五子棋",
-      "desc": "和 AI 下棋"
+      "desc": "与电脑下棋"
     },
     "onea2b": {
       "title": "1A2B 猜数字",
@@ -105,14 +105,6 @@
     "reversi": {
       "title": "黑白棋",
       "desc": "翻转棋局"
-    },
-    "numberBomb": {
-      "title": "终极密码",
-      "desc": "猜出秘密数字"
-    },
-    "memoryGame": {
-      "title": "翻牌记忆",
-      "desc": "训练观察与记忆"
     },
     "reports": {
       "title": "学习报告",
