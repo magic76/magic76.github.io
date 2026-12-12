@@ -374,4 +374,3 @@ test("Text scenes disclose their key requirement and explicitly skip Live",()=>{
  assert.match(scene,/strictModels:true/);
  assert.doesNotMatch(scene,/GuestDiscussionStarter|openMeteredGuestSocket|useLiveSession/);
 });
-

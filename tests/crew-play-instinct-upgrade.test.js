@@ -58,4 +58,3 @@ test("Board games preserve local progress and winner events without a voice depe
  assert.match(board,/onReaction\?\.\(winner/);
  assert.doesNotMatch(game("CrewPlayGamePage.tsx"),/GameVoiceDock|useLiveSession/);
 });
-

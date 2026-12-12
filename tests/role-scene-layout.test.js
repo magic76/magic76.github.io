@@ -61,4 +61,3 @@ test("Ending a scene invalidates pending responses and prevents duplicate steps"
  assert.match(ui,/if\(step\+1===spec\.scene\.steps\.length\)/);
  assert.match(ui,/onClick=\{reset\}/);
 });
-

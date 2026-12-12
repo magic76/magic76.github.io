@@ -90,7 +90,7 @@ export function FriendGomokuPage(){
         {lastCoordinate?<strong>{english?"Last move":"上一手"}：{lastCoordinate}</strong>:null}
       </p>
       {engine.winner?<GameEndCard game="gomoku" result={engine.winner==="draw"?"draw":engine.winner==="black"?"win":"lose"} moves={engine.moveHistory.length} friendName={computer} onRematch={newGame}/>:null}
-      
+
       {lastEvent?<p className="friend-gomoku-last-event" aria-live="polite">{lastEvent}</p>:null}
     </section>:null}
   </div>;

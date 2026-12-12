@@ -43,4 +43,3 @@ test("Both fictional games send the selected language and role to a text model",
  assert.match(scene,/preferLive:false/);
  assert.doesNotMatch(scene,/drawSceneAccents|resolveCharacterVoice|TalkSession/);
 });
-
