@@ -548,7 +548,7 @@ check("private direct-entry headers mirror zh rules and legacy redirects preserv
 check("existing runtime scripts, shared services and daily research feed are available from the domain root",()=>{
  for(const file of ["crew.js","crew-live.js","crew-live-ui.js","features/shared/db.js",
   "features/story/shelf/store.js","features/fortune/shared/profile.js","briefings/index.json",
-  "sitemap.xml","robots.txt","seo.css","social/teacher.png","features/teacher/shorts/posts.json"]){
+  "sitemap.xml","robots.txt","seo.css","social/og/teacher-koolo-v2.png","features/teacher/shorts/posts.json"]){
   assert.ok(fs.existsSync(path.join(DIST,file)),"missing required asset: "+file);
  }
  const index=JSON.parse(read("briefings/index.json"));
@@ -874,12 +874,12 @@ check("all published SSG OG images are present, 1200x630 PNG, and route-specific
    assert.deepEqual([...data.subarray(0,8)],[137,80,78,71,13,10,26,10],"bad PNG "+page);
    assert.equal(data.readUInt32BE(16),1200,"wrong width "+page);
    assert.equal(data.readUInt32BE(20),630,"wrong height "+page);
-   if(page==="index.html"||page==="en/index.html")assert.equal(og,origin+"/social/koolo-shared-v1.png");
+   if(page==="index.html"||page==="en/index.html")assert.equal(og,origin+"/social/koolo-shared-v2.png");
   }
   assert.ok(meta('property="og:image:alt"'),"missing accessible OG alt "+page);
  }
  for(const slug of ["teacher","story","fortune","research","games"]){
-  const url=origin+"/social/og/"+slug+"-koolo-v1.png";
+  const url=origin+"/social/og/"+slug+"-koolo-v2.png";
   for(const lang of ["","en/"]){
    const selected=v2?v2ShareFor("/"+lang+slug):null;
    assert.ok(read(lang+slug+"/index.html").includes('<meta property="og:image" content="'+(selected?.url||url)+'">'));
@@ -935,7 +935,7 @@ check("Fortune challenge URL is readable by link preview crawlers without runnin
    assert.match(head,new RegExp('(?:property|name)="'+name+'"'),relative+" missing "+name);
   }
   assert.ok(head.includes("我算出了自己的命格身份！換你看看，你是哪一型？"),relative);
-  assert.ok(head.includes("https://koolo.app/social/og/fortune-koolo-v1.png"),relative);
+  assert.ok(head.includes("https://koolo.app/social/og/fortune-koolo-v2.png"),relative);
   assert.ok(head.includes('content="summary_large_image"'),relative);
   assert.ok(!head.includes("birthDate")&&!head.includes("dayMaster"),"Never expose a personal chart in public OG");
   assert.ok(head.includes('name="robots" content="noindex,follow"'),"Private reading must not become indexable");

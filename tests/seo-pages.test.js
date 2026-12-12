@@ -28,7 +28,7 @@ test("each locale has crawlable content with its own canonical and reciprocal hr
     }
     assert.ok(html.includes('href="/crew-app/#/'));
     assert.ok(html.includes('<meta name="robots" content="index,follow">'));
-    const expectedImage=slug?ORIGIN+"/social/og/"+slug+"-koolo-v1.png":ORIGIN+"/social/koolo-shared-v1.png";
+    const expectedImage=slug?ORIGIN+"/social/og/"+slug+"-koolo-v2.png":ORIGIN+"/social/koolo-shared-v2.png";
     for(const tag of ['<meta property="og:image"','<meta property="og:image:secure_url"','<meta name="twitter:image"']){
       assert.ok(html.includes(tag+' content="'+expectedImage+'">'),file+" missing "+tag);
     }
@@ -60,7 +60,7 @@ test("sitemap enumerates public and game URLs with matching language alternates"
   assert.match(read("robots.txt"),/Sitemap: https:\/\/koolo\.app\/sitemap\.xml/);
 });
 test("referenced social image assets exist and are PNG files",()=>{
-  for(const name of ["crew","teacher","story","fortune","research","crew-shared-v2"]){
+  for(const name of ["koolo-shared-v2",...["teacher","story","fortune","research","games"].map(slug=>"og/"+slug+"-koolo-v2")]){
     const png=fs.readFileSync(path.join(ROOT,"social",name+".png"));
     assert.deepEqual(Array.from(png.subarray(0,8)),[137,80,78,71,13,10,26,10]);
     assert.equal(png.readUInt32BE(16),1200);
@@ -101,8 +101,22 @@ test("OG PNG renderer creates deterministic, distinct full-size imagery without 
    assert.ok(png.length>4000,"must have real nonempty visual content");
   }
   assert.notDeepEqual(pngA,pngB,"different topics must not share a preview image");
-  assert.equal(previewUrl("home"),ORIGIN+"/social/koolo-shared-v1.png");
-  assert.equal(previewUrl("feature","teacher"),ORIGIN+"/social/og/teacher-koolo-v1.png");
+  writePreview(tmp,"course","travel");
+  assert.deepEqual(fs.readFileSync(path.join(tmp,new URL(urlA).pathname.slice(1))),pngA,"same input must render identically");
+  // Renderer writes RGBA PNG rows with filter zero. Verify gradient and sticker pixels.
+  const {inflateSync}=require("node:zlib");
+  const scan=inflateSync(pngA.subarray(41,pngA.length-16));
+  const pixel=(x,y)=>[...scan.subarray(y*(1200*4+1)+1+x*4,y*(1200*4+1)+5+x*4)];
+  assert.deepEqual(pixel(0,0),[255,218,235,255]);
+  assert.deepEqual(pixel(1199,0),[222,200,250,255]);
+  let whiteStickerPixels=0;
+  for(let y=38;y<150;y++)for(let x=74;x<394;x++){
+   const [r,g,b]=pixel(x,y);
+   if(r>=248&&g>=248&&b>=248)whiteStickerPixels++;
+  }
+  assert.ok(whiteStickerPixels>100,"sticker white outline must be rendered");
+  assert.equal(previewUrl("home"),ORIGIN+"/social/koolo-shared-v2.png");
+  assert.equal(previewUrl("feature","teacher"),ORIGIN+"/social/og/teacher-koolo-v2.png");
   assert.throws(()=>writePreview(tmp,"feature","teacher"),/curated/i);
   assert.equal(previewUrl("course","travel","en"),ORIGIN+"/social/og/course/travel-en.png");
   assert.equal(previewUrl("guide","ai-english-speaking","zh"),ORIGIN+"/social/og/guide/ai-english-speaking-zh.png");
@@ -111,11 +125,11 @@ test("OG PNG renderer creates deterministic, distinct full-size imagery without 
 });
 
 
-test("five curated Koolo Q-style OG images are real, distinct 1200x630 PNGs",()=>{
+test("five curated Koolo sticker-brand OG images are real, distinct 1200x630 PNGs",()=>{
  const crypto=require("node:crypto");
  const sums=new Set();
  for(const slug of ["teacher","story","fortune","research","games"]){
-  const file=path.join(ROOT,"social","og",slug+"-koolo-v1.png");
+  const file=path.join(ROOT,"social","og",slug+"-koolo-v2.png");
   const image=fs.readFileSync(file);
   assert.deepEqual([...image.subarray(0,8)],[137,80,78,71,13,10,26,10],slug);
   assert.equal(image.readUInt32BE(16),1200,slug);

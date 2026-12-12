@@ -24,7 +24,7 @@ test("editorial catalog exposes six bilingual, substantial published articles on
    assert.ok(item[name].sections.every(s=>s.length>=3));
    assert.ok(item[name].description.length>=24);
   }
-  const og=path.join(ROOT,"social/og",item.image+"-koolo-v1.png");
+  const og=path.join(ROOT,"social/og",item.image+"-koolo-v2.png");
   assert.ok(fs.existsSync(og),"Missing curated article cover "+item.slug);
  }
 });
