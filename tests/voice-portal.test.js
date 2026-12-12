@@ -61,3 +61,17 @@ test("portal displays the actual selected tutor and reuses the shared horizontal
  assert.equal(locales["zh-TW"].title,"今天，聊點什麼？");
  for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(Object.values(locales[code]).join(" "),/穿越|傳送門|传送门/);
 });
+
+test("portal keeps the teacher portrait clean and places a single sized voice action beneath it",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ const stage=page.slice(page.indexOf('<div className="vp-stage">'),page.indexOf('<div className="vp-teacher-controls">'));
+ assert.match(stage,/<TeacherAvatar profile=\{profile\} className="vp-core-portrait" decorative\/>/);
+ assert.doesNotMatch(stage,/<Link|<button|<strong>|copy.start|name="mic"/);
+ assert.equal((page.match(/<Link to=\{TEACHER\}/g)||[]).length,1);
+ assert.match(page,/<Link to=\{TEACHER\} className="vp-start" onClick=\{event=>follow\(event,teacher\)\}/);
+ assert.match(page,/<span className="vp-start-icon"><Icon name="mic"\/><\/span><span>\{copy.start\}<\/span>/);
+ assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:54px;[^}]*border-radius:999px/);
+ assert.match(css,/\.voice-portal \.vp-start \.vp-start-icon svg\{[^}]*width:22px;height:22px;max-width:22px;max-height:22px/);
+ assert.doesNotMatch(css,/\.vp-core:after|\.vp-mic\b/);
+ assert.match(css,/\.vp-teacher-identity\{[^}]*flex-wrap:wrap/);
+});

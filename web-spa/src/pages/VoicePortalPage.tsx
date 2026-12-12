@@ -72,13 +72,15 @@ export default function VoicePortalPage(){
     <div className="vp-orbit vp-orbit-outer" aria-hidden="true"/><div className="vp-orbit vp-orbit-mid" aria-hidden="true"/><div className="vp-orbit vp-orbit-inner" aria-hidden="true"/>
     <div className="vp-orbit vp-orbit-tilt" aria-hidden="true"><i/><i/></div>
     <span className="vp-axis vp-axis-left" aria-hidden="true">01 — LIVE</span><span className="vp-axis vp-axis-right" aria-hidden="true">VOICE — 02</span>
-    <Link to={TEACHER} className="vp-core" onClick={event=>follow(event,teacher)} aria-disabled={launching} aria-label={copy.start+" · "+profile.name}>
+    <div className="vp-core">
      <span className="vp-core-glass" aria-hidden="true"/><span className="vp-core-shine" aria-hidden="true"/><span className="vp-core-rim" aria-hidden="true"/>
      <TeacherAvatar profile={profile} className="vp-core-portrait" decorative/>
-     <span className="vp-core-label"><strong>{profile.name}</strong><span className="vp-core-action"><Icon name="mic"/>{copy.start}</span></span>
-    </Link>
+    </div>
    </div>
-   <div className="vp-teacher-controls"><button type="button" className="vp-teacher-switch" aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><Icon name="profile"/>{t("tutor.change")}<span aria-hidden="true">⌄</span></button><p className="vp-hint">{copy.hint}</p></div>
+   <div className="vp-teacher-controls">
+    <div className="vp-teacher-identity"><span className="vp-core-label"><strong>{profile.name}</strong></span><button type="button" className="vp-teacher-switch" aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}>{t("tutor.change")}<span aria-hidden="true">⌄</span></button></div>
+    <Link to={TEACHER} className="vp-start" onClick={event=>follow(event,teacher)} aria-disabled={launching} aria-label={copy.start+" · "+profile.name}><span className="vp-start-icon"><Icon name="mic"/></span><span>{copy.start}</span></Link>
+   </div>
    {picker&&<Suspense fallback={<p role="status" className="vp-hint">{t("common:loading")}</p>}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
    <nav className="vp-destinations" aria-label={copy.other}>
     <Link className="vp-mini vp-mini-friend" to={FRIEND} onClick={event=>follow(event,friend)} aria-disabled={launching}>{mini("chat",copy.friend,copy.friendDetail)}</Link>
