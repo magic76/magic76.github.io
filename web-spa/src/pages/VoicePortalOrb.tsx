@@ -25,11 +25,23 @@ function GlassCurves({motion}:{motion:boolean}){
  },[motion]);
  return <g className="vp-orb-breath">
   <path d={frame[0].outerPath} fill="url(#vp-orb-body)"/>
+  <path className="vp-orb-mist" d={frame[0].outerPath} fill="url(#vp-core-mist)"/>
   {frame.map(layer=><g key={layer.id}>
    <path d={layer.bandPath} fill="url(#vp-glass-band)" fillRule="evenodd" opacity={layer.id===1?".7":".86"}/>
+   <path d={layer.outerPath} fill="none" stroke="url(#vp-edge-refraction)" strokeWidth="3.4" opacity={layer.id===0?".62":".32"}/>
    <path d={layer.outerPath} className="vp-orb-glass-rim" fill="none" stroke="url(#vp-glass-rim)" strokeWidth={layer.id===0?"1.5":".85"} opacity={layer.id===0?".8":".48"}/>
    <path d={layer.innerPath} fill="none" stroke="url(#vp-glass-reflection)" strokeWidth=".7" opacity=".44"/>
   </g>)}
+  <g fill="none" strokeLinecap="round" aria-hidden="true">
+   <path className="vp-orb-specular" d={frame[0].outerPath} pathLength="100" stroke="url(#vp-specular-sweep)" strokeWidth="2.5"/>
+   <path className="vp-orb-specular vp-orb-specular-secondary" d={frame[1].innerPath} pathLength="100" stroke="url(#vp-specular-sweep)" strokeWidth="1.25"/>
+  </g>
+  <g className="vp-orb-shimmer" aria-hidden="true">
+   {[0,1,2].map((id)=>{
+    const [x,y]=frame[id].outer[(id*7+3)%20];
+    return <circle key={id} cx={x} cy={y} r={id===0?"1.5":"1"} fill="url(#vp-pearl-point)"/>;
+   })}
+  </g>
  </g>;
 }
 export function VoicePortalOrb({motion}:{motion:boolean}){
@@ -63,6 +75,29 @@ export function VoicePortalOrb({motion}:{motion:boolean}){
     <stop className="vp-orb-pearl" offset=".67" stopColor="#e0faff" stopOpacity=".38"/>
     <stop className="vp-orb-secondary" offset="1" stopColor="#be9cf8" stopOpacity="0"/>
    </linearGradient>
+   <radialGradient id="vp-core-mist" cx="35%" cy="30%" r="60%">
+    <stop className="vp-orb-pearl" stopColor="#e0faff" stopOpacity=".065"/>
+    <stop className="vp-orb-primary" offset=".35" stopColor="#83e7f2" stopOpacity=".04"/>
+    <stop className="vp-orb-secondary" offset=".7" stopColor="#be9cf8" stopOpacity=".018"/>
+    <stop className="vp-orb-secondary" offset="1" stopColor="#be9cf8" stopOpacity="0"/>
+   </radialGradient>
+   <linearGradient id="vp-edge-refraction" x1="8%" y1="0%" x2="92%" y2="100%">
+    <stop className="vp-orb-pearl" stopColor="#e0faff" stopOpacity=".52"/>
+    <stop className="vp-orb-primary" offset=".23" stopColor="#83e7f2" stopOpacity=".32"/>
+    <stop className="vp-orb-depth" offset=".48" stopColor="#283b79" stopOpacity=".08"/>
+    <stop className="vp-orb-secondary" offset=".76" stopColor="#be9cf8" stopOpacity=".39"/>
+    <stop className="vp-orb-pearl" offset="1" stopColor="#e0faff" stopOpacity=".48"/>
+   </linearGradient>
+   <linearGradient id="vp-specular-sweep" x1="10%" y1="0%" x2="90%" y2="100%">
+    <stop className="vp-orb-primary" stopColor="#83e7f2" stopOpacity=".35"/>
+    <stop className="vp-orb-pearl" offset=".28" stopColor="#e0faff" stopOpacity=".96"/>
+    <stop className="vp-orb-secondary" offset=".58" stopColor="#be9cf8" stopOpacity=".35"/>
+    <stop className="vp-orb-pearl" offset="1" stopColor="#e0faff" stopOpacity=".8"/>
+   </linearGradient>
+   <radialGradient id="vp-pearl-point">
+    <stop className="vp-orb-pearl" stopColor="#e0faff" stopOpacity=".9"/>
+    <stop className="vp-orb-primary" offset="1" stopColor="#83e7f2" stopOpacity="0"/>
+   </radialGradient>
    <linearGradient id="vp-orb-ring" x1="0" y1=".15" x2="1" y2=".85"><stop className="vp-orb-primary" stopColor="#5ce8ff"/><stop offset=".5" stopColor="#686bbb" stopOpacity=".22"/><stop className="vp-orb-secondary" offset="1" stopColor="#d99aff"/></linearGradient>
   </defs>
   <ellipse cx="180" cy="160" rx="178" ry="158" fill="url(#vp-orb-halo)"/>
