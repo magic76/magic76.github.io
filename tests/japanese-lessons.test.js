@@ -34,9 +34,9 @@ test("Japanese materials are lazy, explicitly scoped and reuse Japanese speech a
  assert.match(read("pages/SettingsPage.tsx"),/setTarget=useTeacherStore\(s=>s\.setTargetLanguage\)/);
  assert.ok(page.includes('speakLearningText(text,"ja")'));
  assert.ok(page.includes('state={{phrase:jp,language:"ja"}}'));
- assert.ok(page.includes('queueReviewFocus("日文"'));
- assert.ok(page.includes('navigate("/teacher/live?intent=review")'));
- assert.ok(page.includes('useManualStudyMarks("ja-lessons")'));
+ assert.ok(page.includes('setTargetLanguage("日文")'));
+ assert.ok(page.includes('navigate("/teacher/live?intent=review&material=ja:"+encodeURIComponent(lesson.id))'));
+ assert.ok(page.includes('useManualStudyMarks("ja-lessons",lesson?.id??null)'));
  assert.doesNotMatch(page,/useLiveSession|getUserMedia|fetch\(/);
 });
 test("P1 preserves original P0 lesson IDs and includes real reading passages and suggested answers",async()=>{

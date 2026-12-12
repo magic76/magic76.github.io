@@ -28,3 +28,13 @@ test("manual marks only change through user controls, with independent filters a
  }
  assert.match(read("EnglishPronunciationPracticePage.tsx"),/marks\.setView\(next\)/);
 });
+
+test("language reading scopes auto-mark only opened authored items, without emitting manual completion",()=>{
+ const ui=read("ManualStudyMarks.tsx");
+ assert.match(ui,/if\(open&&readId&&!next\.marked\.includes\(readId\)\)/);
+ assert.match(ui,/sync\(true\);window\.addEventListener/);
+ assert.match(ui,/if\(raw===null&&readId!==undefined\)next=\{\.\.\.next,filter:"all"\}/);
+ for(const [file,scope] of [["JapaneseLessonsPage.tsx","ja-lessons"],["ChineseLessonsPage.tsx","zh-lessons"]]){
+  const page=read(file);assert.ok(page.includes('useManualStudyMarks("'+scope+'",lesson?.id??null)'));assert.doesNotMatch(page,/<ManualStudyMark\s/);assert.match(page,/<ManualStudyStatus/);
+ }
+});
