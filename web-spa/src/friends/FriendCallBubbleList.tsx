@@ -5,6 +5,7 @@ import {Fragment,useEffect,useRef,useState,type MouseEvent,type ReactNode} from 
 import {useTranslation} from "react-i18next";
 import type {SuggestedReply} from "../live/suggestReplies";
 import type {TurnAssist} from "../live/useSuggestedReplies";
+import {formatCaptionMarkdown} from "../live/CaptionMarkdown";
 import "./friendCallBubbles.css";
 
 type Turn={id?:string;input?:string;output?:string;photo?:string};
@@ -154,7 +155,7 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   {completed.map((turn,index)=><Fragment key={turn.index}>{renderStandalone(completed[index-1]?.index??-1,turn.index)}<div className="friend-bubble-turn">
    {turn.input?.trim()||turn.photo?<section className="friend-bubble friend-bubble-user" aria-label={youLabel}>{!speakerAvatar&&<small>{youLabel}</small>}{turn.photo&&<img className="friend-caption-photo" src={turn.photo} alt={t("lesson:live.tools.latestAlt")}/>}{turn.input?.trim()?(learningFeedback[turn.index]?<LearningFeedbackCard inline={inlineLearning} feedback={learningFeedback[turn.index]} language={learningLanguage||source} transcript={turn.input.trim()} transcriptLanguage={source}/>:<p lang={source}>{turn.input.trim()}</p>):null}{inlineLearning&&(()=>{const finding=visualReply?.learnerPronunciation?.(turn.index);return finding?<details className="teacher-inline-pronunciation"><summary><span>{t("lesson:pronunciation.title",{defaultValue:"Pronunciation"})}</span><strong lang={source}>{finding.word} · {finding.ipa}</strong></summary><p lang={nativeLanguage}>{finding.guidance}</p></details>:null})()}</section>:null}
    {turn.output?.trim()||hasVisual(turn.index)?(()=>{const hasTr=translationRowsFor(!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual(turn.index)?" has-visual-reply":"")} data-reply-key={visualReply?turn.index:undefined} data-reply-template={visualReply?.kind?.(turn.index)} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turn.index,hasTr)} aria-label={name}>
-    {renderSpeaker(activeSpeakerKey===turn.index)}{visualReply?.passive&&visualReply.render(turn.index)}{turn.output?.trim()&&(visualReply?.renderCaption?visualReply.renderCaption(turn.output.trim(),source,turn.index):<p lang={source}>{turn.output.trim()}</p>)}
+    {renderSpeaker(activeSpeakerKey===turn.index)}{visualReply?.passive&&visualReply.render(turn.index)}{turn.output?.trim()&&(visualReply?.renderCaption?visualReply.renderCaption(turn.output.trim(),source,turn.index):speakerAvatar&&formatCaptionMarkdown(turn.output.trim(),source)||<p lang={source}>{turn.output.trim()}</p>)}
     {inlineLearning&&!visualReply?.passive&&visualReply?.render(turn.index)}
     <div className={inlineLearning?"teacher-inline-assists":"friend-bubble-assist-group"}>
      {renderTranslation(turn.output?.trim()||"",!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index,turn.index)}
@@ -168,7 +169,7 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   {showCurrentOutput||hasVisual("stream")?(()=>{const hasTr=showCurrentOutput&&translationRowsFor(true).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual("stream")?" has-visual-reply":"")} data-reply-key={visualReply?"stream":undefined} data-reply-template={visualReply?.kind?.("stream")} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turns.length,hasTr)} aria-label={name}>
    {renderSpeaker(activeSpeakerKey==="stream")}
    {visualReply?.passive&&visualReply.render("stream")}
-   {showCurrentOutput&&<>{visualReply?.renderCaption?visualReply.renderCaption(currentOutput,source,"stream"):<p lang={source}>{currentOutput}</p>}{replyExtra}</>}
+   {showCurrentOutput&&<>{visualReply?.renderCaption?visualReply.renderCaption(currentOutput,source,"stream"):speakerAvatar&&formatCaptionMarkdown(currentOutput,source)||<p lang={source}>{currentOutput}</p>}{replyExtra}</>}
    {inlineLearning&&!visualReply?.passive&&visualReply?.render("stream")}
    <div className={inlineLearning?"teacher-inline-assists":"friend-bubble-assist-group"}>
     {showCurrentOutput&&renderTranslation(currentOutput,true)}
