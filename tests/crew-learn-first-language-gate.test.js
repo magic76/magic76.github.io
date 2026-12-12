@@ -22,6 +22,8 @@ test("only a first learning-hub visit asks once; direct chats, live calls, games
  assert.equal(p.isLearningLanguageEntry("/learn"),true);
  assert.equal(p.isLearningLanguageEntry("/teacher"),true);
  assert.equal(p.isLearningLanguageEntry("/teacher/practice"),true);
+ for(const path of ["/learn/","/teacher/","/teacher/practice/"])assert.equal(p.isLearningLanguageEntry(path),true,path);
+ for(const path of ["/teacher/live/","/teacher/course/","/chat/","/learn/plan/"])assert.equal(p.isLearningLanguageEntry(path),false,path);
  for(const path of ["/","/chat","/games","/friend/live","/teacher/live","/teacher/course","/settings"]){
   assert.equal(p.isLearningLanguageEntry(path),false,path);
  }
@@ -42,7 +44,8 @@ test("a prior explicit Friend or Teacher language choice suppresses the dialog; 
 test("welcome step 2 confirms language, but its early Learn shortcut still opens the one-time prompt",()=>{
  const old=read("web-spa/src/onboarding/OnboardingGate.tsx"),app=read("web-spa/src/App.tsx");
  assert.match(app,/const LearningLanguageGate=lazy\(\(\)=>import\("\.\/onboarding\/LearningLanguageGate"\)/);
- assert.match(app,/pathname==="\/learn"\|\|pathname==="\/teacher"\|\|pathname==="\/teacher\/practice"/);
+ assert.match(app,/import \{isLearningLanguageEntry\} from "\.\/onboarding\/learningLanguagePreference"/);
+ assert.match(app,/isLearningLanguageEntry\(pathname\)&&<OptionalWidgetBoundary>/);
  assert.match(app,/<LearningLanguageGate pathname=\{pathname\}\/>/);
  assert.match(old,/if\(begin&&chosenGoal==="learn"&&step===2\)markLearningLanguageConfirmed\(localStorage\)/);
  assert.match(old,/onClick=\{\(\)=>finish\(true,item\.id\)\}/);
