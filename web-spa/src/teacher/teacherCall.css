@@ -206,3 +206,9 @@ body .friend-call-menu-panel .teacher-speech-mode-options button:disabled[aria-p
 .teacher-call-refresh:disabled{cursor:default;opacity:.65}
 @keyframes teacher-call-refresh-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.teacher-call-refresh[aria-busy="true"] svg{animation:none}}
+
+/* Teacher-only attachment action: keep the shared microphone centered, even with the automatic interrupt control. */
+.teacher-call-page .friend-phone-buttons.is-modern .friend-call-side:has(.teacher-image-dock-button){flex-wrap:wrap;gap:4px}
+.teacher-image-dock-content .vision-box{margin:0;background:var(--surface);color:var(--text)}
+.teacher-image-dock-content .vision-actions button{min-height:44px}
+.teacher-image-dock-content .vision-latest img{max-width:100%;object-fit:contain}
