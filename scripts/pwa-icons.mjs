@@ -3,14 +3,13 @@ import {Buffer} from "node:buffer";
 import {deflateSync,inflateSync} from "node:zlib";
 
 /*
- * Koolo PWA icon v4 uses the complete header wordmark at 192px.
- * Source is brand/koolo-wordmark-koo-v2.svg rasterized at 160x48,
- * centered on a 192px #fcf9f9 square and stored as an indexed PNG.
+ * Koolo PWA icon v5 uses the approved double-o sticker face,
+ * centered in a transparent 192px indexed PNG.
  *
  * Generate 180/192/512 and maskable icons without extra npm dependencies.
  * The shortcut icons are drawn as real PNG pictograms, never font/emoji glyphs.
  */
-const nativeBytes=readFileSync(new URL("../web-spa/public/icons/koolo-source-v4.png",import.meta.url));
+const nativeBytes=readFileSync(new URL("../web-spa/public/icons/koolo-source-v5.png",import.meta.url));
 const signature=Buffer.from([137,80,78,71,13,10,26,10]);
 const crcTable=Uint32Array.from({length:256},(_,index)=>{
  let value=index;
@@ -101,7 +100,7 @@ function sample(x,y){
 }
 function renderNative(size,maskable){
  const image=Buffer.alloc(size*size*4);
- // Retain the wordmark inside the Android maskable safe zone.
+ // Retain the mascot inside the Android maskable safe zone.
  const area=maskable?0.89:1;
  // RGB pre-multiplied bilinear resampling avoids dark fringes around the
  // alpha edges of the approved Koolo icon.
@@ -132,7 +131,7 @@ function renderNative(size,maskable){
 }
 export function createCrewPwaIcon(size,maskable=false){
  if(!Number.isInteger(size)||size<16||size>1024)throw Error("Invalid PWA icon size");
- // The canonical 192px Koolo v4 PNG is preserved byte for byte.
+ // The canonical 192px Koolo v5 PNG is preserved byte for byte.
  if(size===native.width&&!maskable)return Buffer.from(nativeBytes);
  return renderNative(size,maskable);
 }

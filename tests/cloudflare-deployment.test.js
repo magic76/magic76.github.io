@@ -434,7 +434,7 @@ check("deep interactive routes keep their URLs and noindex SPA shell, including 
    // Ignore only their ordering while retaining exact checks for the shell and OG tags.
    const pwaTags=[
     '<link rel="manifest" href="/site.webmanifest">',
-    '<link rel="apple-touch-icon" sizes="180x180" href="/icons/koolo-v4-180.png">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/icons/koolo-v5-180.png">',
     '<meta name="apple-mobile-web-app-capable" content="yes">',
     '<meta name="apple-mobile-web-app-title" content="Koolo">'
    ];

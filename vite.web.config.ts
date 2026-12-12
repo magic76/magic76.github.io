@@ -95,7 +95,7 @@ export default defineConfig(({ command }) => {
       name: "crew-pwa-icons",
       apply: "build",
       generateBundle() {
-        for (const [name,size,maskable] of [["koolo-v4-180.png",180,false],["koolo-v4-192.png",192,false],["koolo-v4-512.png",512,false],["koolo-v4-maskable-512.png",512,true]] as const) {
+        for (const [name,size,maskable] of [["koolo-v5-180.png",180,false],["koolo-v5-192.png",192,false],["koolo-v5-512.png",512,false],["koolo-v5-maskable-512.png",512,true]] as const) {
           this.emitFile({type:"asset",fileName:"icons/"+name,source:createCrewPwaIcon(size,maskable)});
         }
         // The conventional /favicon.ico fallback also uses the approved PWA artwork.

@@ -15,12 +15,12 @@ test("PWA manifest uses Koolo app name on the canonical domain with installable 
  assert.equal(m.short_name,"Koolo");
  assert.match(m.name,/Koolo/);
  assert.ok(m.icons.some(x=>x.sizes==="192x192"&&x.type==="image/png"));
- assert.deepEqual(m.icons.map(icon=>icon.src),["/icons/koolo-v4-192.png","/icons/koolo-v4-512.png","/icons/koolo-v4-maskable-512.png"],"change icon URLs so Chrome 144+ re-fetches updated logo");
+ assert.deepEqual(m.icons.map(icon=>icon.src),["/icons/koolo-v5-192.png","/icons/koolo-v5-512.png","/icons/koolo-v5-maskable-512.png"],"change icon URLs so Chrome 144+ re-fetches updated logo");
  assert.ok(m.icons.some(x=>x.sizes==="512x512"&&x.purpose==="maskable"));
  const html=read("web-spa/index.html");
  assert.match(html,/rel="manifest"/);
  assert.match(html,/apple-touch-icon/);
- assert.match(html,/href="\/icons\/koolo-v4-180\.png"/);
+ assert.match(html,/href="\/icons\/koolo-v5-180\.png"/);
 });
 test("PWA service worker is network first for navigation and never caches dynamic requests",()=>{
  const script=read("web-spa/public/sw.js");
@@ -49,7 +49,7 @@ test("PWA service worker is network first for navigation and never caches dynami
 });
 test("PWA icon renderer emits a valid PNG for required device sizes",async()=>{
  const {createCrewPwaIcon,createCrewShortcutIcon}=await import("../scripts/pwa-icons.mjs");
- const official=fs.readFileSync(path.join(ROOT,"web-spa/public/icons/koolo-source-v4.png"));
+ const official=fs.readFileSync(path.join(ROOT,"web-spa/public/icons/koolo-source-v5.png"));
  assert.deepEqual(createCrewPwaIcon(192),official,"192px PWA icon must be byte-identical to approved Koolo artwork");
  for(const [size,maskable] of [[180,false],[192,false],[512,false],[512,true]]){
   const png=createCrewPwaIcon(size,maskable);
@@ -59,7 +59,7 @@ test("PWA icon renderer emits a valid PNG for required device sizes",async()=>{
   assert.ok(png.length>1000);
  }
 });
-test("Maskable full Koolo wordmark fills its safe zone without clipping",async()=>{
+test("Maskable Koolo mascot fills its safe zone without clipping",async()=>{
  const {createCrewPwaIcon}=await import("../scripts/pwa-icons.mjs");
  const size=512,png=createCrewPwaIcon(size,true),parts=[];
  for(let offset=8;offset+12<=png.length;){
@@ -75,7 +75,7 @@ test("Maskable full Koolo wordmark fills its safe zone without clipping",async()
   for(let x=0;x<size;x++){
    const p=y*stride+1+x*4;
    assert.equal(raw[p+3],255,"maskable background must be opaque");
-   // The light background is opaque; identify the colored wordmark.
+   // The light background is opaque; identify the colored mascot.
    if(Math.max(Math.abs(raw[p]-252),Math.abs(raw[p+1]-249),Math.abs(raw[p+2]-249))<24)continue;
    left=Math.min(left,x);right=Math.max(right,x);
    assert.ok(Math.hypot(x+.5-size/2,y+.5-size/2)<=size*.4,"logo must fit inside the maskable safe circle");
@@ -119,11 +119,11 @@ test("PWA is opt-in, excluded from Android WebView and keeps existing build upda
 test("Cloudflare build publishes PWA assets and metadata on SSG and private pages",()=>{
  if(process.env.CREW_CLOUDFLARE_TEST!=="1")return;
  const dist=path.join(ROOT,"dist");
- for(const file of ["site.webmanifest","sw.js","offline.html","favicon.svg","favicon.ico","favicon-koolo-v4.png","brand/koolo-wordmark-koo-v2.svg","icons/koolo-v4-180.png","icons/koolo-v4-192.png","icons/koolo-v4-512.png","icons/koolo-v4-maskable-512.png","icons/shortcut-chat-96.png","icons/shortcut-chat-192.png","icons/shortcut-learn-96.png","icons/shortcut-learn-192.png","icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){
+ for(const file of ["site.webmanifest","sw.js","offline.html","favicon.svg","favicon.ico","favicon-koolo-v5.png","brand/koolo-wordmark-sticker.png","icons/koolo-v5-180.png","icons/koolo-v5-192.png","icons/koolo-v5-512.png","icons/koolo-v5-maskable-512.png","icons/shortcut-chat-96.png","icons/shortcut-chat-192.png","icons/shortcut-learn-96.png","icons/shortcut-learn-192.png","icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){
   assert.ok(fs.existsSync(path.join(dist,file)),file);
  }
- const favicon=fs.readFileSync(path.join(dist,"favicon-koolo-v4.png"));
- assert.deepEqual(favicon,fs.readFileSync(path.join(ROOT,"web-spa/public/icons/koolo-source-v4.png")));
+ const favicon=fs.readFileSync(path.join(dist,"favicon-koolo-v5.png"));
+ assert.deepEqual(favicon,fs.readFileSync(path.join(ROOT,"web-spa/public/icons/koolo-source-v5.png")));
  const ico=fs.readFileSync(path.join(dist,"favicon.ico"));
  assert.equal(ico.readUInt16LE(2),1);
  assert.equal(ico.readUInt16LE(4),1);
@@ -143,9 +143,9 @@ test("Cloudflare build publishes PWA assets and metadata on SSG and private page
   const html=fs.readFileSync(path.join(dist,file),"utf8");
   assert.match(html,/rel="manifest" href="\/site\.webmanifest"/,file);
   assert.equal([...html.matchAll(/<link\b[^>]*\brel="icon"[^>]*>/g)].length,1,file);
-  assert.ok(html.includes('<link rel="icon" type="image/png" sizes="192x192" href="/favicon-koolo-v4.png">'),file);
+  assert.ok(html.includes('<link rel="icon" type="image/png" sizes="192x192" href="/favicon-koolo-v5.png">'),file);
   assert.match(html,/rel="apple-touch-icon"/,file);
-  assert.match(html,/href="\/icons\/koolo-v4-180\.png"/,file);
+  assert.match(html,/href="\/icons\/koolo-v5-180\.png"/,file);
  }
  const headers=fs.readFileSync(path.join(dist,"_headers"),"utf8");
  assert.match(headers,/\/sw\.js[\s\S]+?Cache-Control: no-store/);
