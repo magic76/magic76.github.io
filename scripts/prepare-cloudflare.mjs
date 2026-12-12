@@ -212,6 +212,7 @@ for(const locale of ["zh","en"]){
    ?{index:research.index,day:research.days.get(research.index.days[0])}:null;
   const seedTag=seed?'<script id="crew-research-seed" type="application/json">'+safeJson(seed)+'</script>':"";
   const html=marketing
+   .replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
    .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags)
    .replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>")
    .replace(/<body>[\s\S]*?<\/body>/,()=>
@@ -411,7 +412,8 @@ for(const locale of ["zh","en"])for(const slug of GAME_SEO_SLUGS){
  head=head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,
   '<script type="application/ld+json">'+safeJson(ld)+'</script>');
  head=head.replace("</head>",alternates+newline+"</head>");
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags);
+ head=head.replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
+   .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags);
  head=head.replace("</head>",dynamicGuard+newline+"</head>");
  let page=prerendered.get((locale==="en"?"en":"zh-TW")+":"+path);
  if(!page||!page.includes("<h1"))throw Error("Missing SSG game "+path+" "+locale);
@@ -448,7 +450,8 @@ for(const locale of BASE_SEO_LOCALES)for(const course of COURSE_SEO){
   description:meta.description,url:canonical,inLanguage:locale==="en"?"en":"zh-Hant"};
  head=head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,
   '<script type="application/ld+json">'+safeJson(ld)+'</script>');
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
+ head=head.replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
+   .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
  head=head.replace("</head>",dynamicGuard+newline+"</head>");
  let page=prerendered.get(locale+":"+route);
  if(!page||!page.includes("<h1"))throw Error("Missing SSG course "+route+" "+locale);
@@ -500,7 +503,8 @@ for(const [id,{slug,locale,content:guide}] of guides){
  };
  head=head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,
   '<script type="application/ld+json">'+safeJson(ld)+'</script>');
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+newline+"  "+appTags);
+ head=head.replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
+   .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+newline+"  "+appTags);
  head=head.replace("</head>",dynamicGuard+newline+"</head>");
  let body=prerendered.get(id);
  const heading=body?.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i);
@@ -538,7 +542,8 @@ for(const [route,{day,item,seed}] of articles){
  if(!rendered||!rendered.includes('<article class="briefing briefing-detail">'))throw Error("SSG article missing actual detail: "+route);
  const page=rendered.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
  const seedTag='<script id="crew-research-seed" type="application/json">'+safeJson(seed)+'</script>';
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
+ head=head.replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
+   .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
  head=head.replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>");
  const html=researchTemplate.replace(/<head>[\s\S]*?<\/head>/,head)
   .replace(/<body>[\s\S]*?<\/body>/,
