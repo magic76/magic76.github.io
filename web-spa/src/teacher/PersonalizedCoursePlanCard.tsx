@@ -16,7 +16,7 @@ import {Icon} from "../components/Icon";
 import "./personalizedCoursePlan.css";
 
 export function PersonalizedCoursePlanCard({assessment,answers,compact=false}:{assessment:EnglishAssessmentResult;answers:PlacementAnswer[]|null;compact?:boolean}){
- const journey=portalState(readPortalMode(useLocation().state));
+ const journey={...portalState(readPortalMode(useLocation().state)),startVoice:true};
  const {t,i18n}=useTranslation("teacher");
  const {COURSE_LESSONS,courseDisplayTitle,courseDisplayDescription}=use(loadTeacherCourse());
  const labelsReady=useRouteNamespace("lesson");
