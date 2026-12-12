@@ -175,7 +175,7 @@ check("twelve static SEO entry points boot the same functional React bundle",()=
   return css.includes(".app-header")&&css.includes(".global-nav");
  });
  assert.deepEqual(functionalCss,["assets/build/"+cssFiles[0]],"keep exactly one verified functional stylesheet");
- // HomePage imports HomeShortsPreview, whose CSS is extracted separately.
+ // The actual launcher and its practice-guide CSS are route-local.
  function expectedRouteCss(name){
   const visited=new Set(),assets=new Set();
   function visit(key){
@@ -190,11 +190,11 @@ check("twelve static SEO entry points boot the same functional React bundle",()=
   return assets;
  }
  const pageStyles={
-  "":expectedRouteCss("src/pages/HomePage.tsx"),
+  "":expectedRouteCss("src/pages/VoicePortalPage.tsx"),
   games:expectedRouteCss("src/games/CrewPlayHubPage.tsx"),
   research:expectedRouteCss("src/briefing/BriefingPage.tsx")
  };
- assert.ok(pageStyles[""].size>=2,"homepage must include its own and imported preview CSS");
+ assert.ok([...pageStyles[""]].some(asset=>read(asset).includes(".voice-portal")),"homepage must preload the portal CSS");
  assert.ok(pageStyles.games.size>=1,"games page must include route CSS");
  assert.ok(pageStyles.research.size>=1,"research must include route CSS");
  const researchCss=[...pageStyles.research].filter(asset=>read(asset).includes(".briefing-reader"));
@@ -217,14 +217,14 @@ check("twelve static SEO entry points boot the same functional React bundle",()=
   assert.ok(html.includes('<link rel="canonical" href="'+canonical+'">'),pathname);
   assert.ok(html.includes('<html lang="'+(locale==="en"?"en":"zh-Hant")+'">'),pathname);
   assert.ok(html.includes('data-crew-ssg-path="'),"must contain route-specific SSG marker");
-  assert.ok(html.includes('<header class="app-header">'),"HTML must contain actual React app shell: "+pathname);
+  assert.ok(html.includes(slug?'<header class="app-header">':'<header class="vp-header">'),"HTML must contain actual React app shell: "+pathname);
   assert.ok(html.includes('class="global-nav"'),"SSG must include actual React navigation: "+pathname);
   assert.ok(!/<section\b[^>]*class="[^"]*crew-build-section/.test(html),"Build version must not appear on non-settings routes: "+pathname);
   assert.ok(html.includes("<h1"),"SSG must contain real product heading: "+pathname);
   assert.ok(!html.includes('class="seo-fallback"'),"old marketing fallback is not SSG: "+pathname);
   assert.ok(!html.includes("crew-bootstrap-shell"),"no duplicate bootstrap page: "+pathname);
   assert.ok(!html.includes('class="site-header"'),"must not ship marketing HTML: "+pathname);
-  assert.ok(html.includes('class="crew-home"')||html.includes('class="koolo-desktop-home')||html.includes('class="crew-mobile-home')||html.includes('class="hero"')||html.includes('class="hero ')||html.includes('class="briefing')||html.includes('class="crew-play-hero"'),"product screen missing: "+pathname);
+  assert.ok(html.includes('class="voice-portal"')||html.includes('class="hero"')||html.includes('class="hero ')||html.includes('class="briefing')||html.includes('class="crew-play-hero"'),"product screen missing: "+pathname);
   assert.ok(html.includes('html.crew-dynamic-route #root{visibility:hidden!important}'),"deep-route fallback must hide wrong SSG");
   assert.ok(!html.includes('/@fs/'),"Vite dev-only image URL leaked into deployment");
   assert.ok(html.includes(script[1]),pathname);
@@ -803,7 +803,7 @@ check("international locale routes only index explicitly reviewed pages; other p
    assert.ok(html.includes('<html lang="'+htmlLanguage(code)+'">'));
    assert.ok(html.includes('name="robots" content="index,follow"'));
    assert.ok(html.includes('rel="canonical" href="'+canonical+'"'));
-   assert.ok(html.includes("<h1")&&(entry.path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):html.includes('class="app-header"')));
+   assert.ok(html.includes("<h1")&&(entry.path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):entry.path==="/"?html.includes('class="vp-header"')&&html.includes('class="voice-portal"'):html.includes('class="app-header"')));
    if(entry.path==="/features"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/featuresLandingLocales.json"),"utf8"))[code];
     assert.ok(html.includes('<div class="crew-section-features koolo-ad" lang="'+htmlLanguage(code)+'">'),code+" marketing content language");
@@ -1065,30 +1065,20 @@ check("retired werewolf routes redirect to the games hub without published pages
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
 
-check("home SSG renders a published Shorts photo before hydration and serializes the same bounded snapshot",()=>{
- const page=JSON.parse(fs.readFileSync(path.join(ROOT,"features/teacher/shorts/v2/pages/00001.json"),"utf8"));
- const published=new Map(page.posts.map(post=>[post.id,post]));
- for(const file of ["index.html","en/index.html"]){
-  const html=read(file),match=html.match(/<script id="crew-home-shorts-seed" type="application\/json">([\s\S]*?)<\/script>/);
-  assert.ok(match,"public home snapshot: "+file);
-  const seed=JSON.parse(match[1]);
-  assert.equal(seed.schema,1);assert.equal(seed.kind,"crew-shorts");
-  assert.equal(seed.posts.length,page.posts.length);
-  assert.equal(new Set(seed.posts.map(post=>post.id)).size,page.posts.length);
-  assert.equal(seed.posts[0].id,page.posts[0].id,"first published photo stays fixed");
-  for(const post of seed.posts)assert.equal(post.image,published.get(post.id)?.image);
-  const first=seed.posts[0],hash=path.basename(first.image);
-  const body=html.slice(html.indexOf('<div id="root"'),match.index);
-  assert.match(body,/class="crew-home-short-card"/);
-  assert.ok(body.includes(first.image),"first photo is present in HTML before seed");
-  assert.ok(body.includes("/features/teacher/shorts/thumbnails/"+hash),"mobile thumbnail in initial HTML");
-  assert.ok(fs.existsSync(path.join(DIST,"features/teacher/shorts/thumbnails",hash)));
-  const photos=[...body.matchAll(/<img\b[^>]*>/gi)].map(match=>match[0]).filter(tag=>tag.includes('src="'+first.image+'"'));
-  assert.ok(photos.length,"first published image is not just a seed URL");
-  for(const photo of photos){assert.match(photo,/\bloading="eager"/i);assert.match(photo,/\bfetchpriority="high"/i);}
-  assert.doesNotMatch(body,/class="crew-home-shorts-loading"/);
+check("public home SSG renders the real four-mode launcher and guide links without loading Shorts",()=>{
+ for(const prefix of ["","en/"]){
+  const html=read(prefix+"index.html"),body=html.slice(html.indexOf("<body"));
+  assert.ok(body.includes('class="voice-portal"'));
+  assert.ok(body.includes('class="vp-launch-rail"'));
+  assert.ok(body.includes('class="vp-home-resources"'));
+  assert.ok(body.includes('class="crew-guide-hub"'));
+  for(const mode of ["free","course","scenario","reading"])assert.ok(body.includes('data-choice="'+mode+'"'));
+  for(const route of ["teacher/live?intent=continue","teacher/course","teacher/pronunciation","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
+  assert.ok(body.includes('href="/'+prefix+'explore"'));
+  assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
+  assert.ok(body.includes('data-surface="dark"'));
  }
- assert.doesNotMatch(read("learn/index.html"),/id="crew-home-shorts-seed"/);
+ for(const file of ["learn/index.html","explore/index.html","me/index.html"])assert.ok(read(file).includes('data-surface="light"'),file);
 });
 
 check("Learn SSG includes the English plan, current teacher and course entry before hydration",()=>{
