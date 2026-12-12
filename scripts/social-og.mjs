@@ -3,7 +3,7 @@
  * Runs at Cloudflare build time, never in the visitor's browser.
  * Curated Koolo home and feature PNGs use versioned filenames.
  */
-import {deflateSync} from "node:zlib";
+import {deflateSync,inflateSync} from "node:zlib";
 import {mkdirSync,writeFileSync,readFileSync,existsSync} from "node:fs";
 import {dirname,join} from "node:path";
 
@@ -54,8 +54,45 @@ const FONT={
 };
 const clamp=v=>Math.max(0,Math.min(255,Math.round(v)));
 const tint=(a,b,t)=>a.map((v,i)=>clamp(v*(1-t)+b[i]*t));
+// Decode the checked-in 8-bit indexed sticker once per build. Preserve PNG
+// palette transparency and scanline filters without adding a dependency.
+let sticker;
+function readSticker(){
+ if(sticker)return sticker;
+ const data=readFileSync(new URL("../web-spa/public/brand/koolo-wordmark-sticker.png",import.meta.url));
+ const width=data.readUInt32BE(16),height=data.readUInt32BE(20);
+ if(data.length<33||!data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||
+    data[24]!==8||data[25]!==3||data[26]!==0||data[27]!==0||data[28]!==0||
+    !width||!height||width>320||height>112)throw Error("Unsupported Koolo sticker PNG");
+ let palette,alpha;
+ const parts=[];
+ for(let pos=8;pos+12<=data.length;){
+  const length=data.readUInt32BE(pos),end=pos+12+length;
+  if(end>data.length)throw Error("Invalid Koolo sticker PNG chunk");
+  const type=data.toString("ascii",pos+4,pos+8),body=data.subarray(pos+8,end-4);
+  if(type==="PLTE")palette=body;
+  if(type==="tRNS")alpha=body;
+  if(type==="IDAT")parts.push(body);
+  pos=end;
+ }
+ const scan=inflateSync(Buffer.concat(parts)),pixels=new Uint8Array(width*height);
+ if(!palette||scan.length!==(width+1)*height)throw Error("Invalid Koolo sticker PNG data");
+ for(let y=0;y<height;y++){
+  const filter=scan[y*(width+1)];
+  if(filter>4)throw Error("Invalid Koolo sticker PNG filter");
+  for(let x=0;x<width;x++){
+   const i=y*width+x,a=x?pixels[i-1]:0,b=y?pixels[i-width]:0,c=x&&y?pixels[i-width-1]:0;
+   const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);
+   const predictor=filter===1?a:filter===2?b:filter===3?Math.floor((a+b)/2):filter===4?(pa<=pb&&pa<=pc?a:pb<=pc?b:c):0;
+   pixels[i]=(scan[y*(width+1)+x+1]+predictor)&255;
+   if(pixels[i]*3+2>=palette.length)throw Error("Invalid Koolo sticker palette index");
+  }
+ }
+ sticker={width,height,pixels,palette,alpha};
+ return sticker;
+}
 function render({kind,tag,sub,locale="zh",date=""}){
- const t=THEMES[kind]||THEMES.research, rgb=t.bg,acc=t.accent, p=new Uint8Array(W*H*4);
+ const t=THEMES[kind]||THEMES.research, rgb=[248,218,239],acc=t.accent, p=new Uint8Array(W*H*4);
  function pixel(x,y,c,a=1){x=Math.round(x);y=Math.round(y);if(x<0||x>=W||y<0||y>=H)return;const i=(y*W+x)*4,s=1-a;p[i]=clamp(p[i]*s+c[0]*a);p[i+1]=clamp(p[i+1]*s+c[1]*a);p[i+2]=clamp(p[i+2]*s+c[2]*a);p[i+3]=255}
  function rect(x,y,w,h,c,a=1){const x0=Math.max(0,Math.floor(x)),y0=Math.max(0,Math.floor(y));for(let j=y0;j<Math.min(H,y+h);j++)for(let i=x0;i<Math.min(W,x+w);i++)pixel(i,j,c,a)}
  function disk(cx,cy,r,c,a=1){const x0=Math.max(0,Math.floor(cx-r)),x1=Math.min(W-1,Math.ceil(cx+r)),y0=Math.max(0,Math.floor(cy-r)),y1=Math.min(H-1,Math.ceil(cy+r)),rr=r*r;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if((x-cx)**2+(y-cy)**2<=rr)pixel(x,y,c,a)}
@@ -65,27 +102,30 @@ function render({kind,tag,sub,locale="zh",date=""}){
  function star(x,y,r,c){line(x-r,y,x+r,y,2,c);line(x,y-r,x,y+r,2,c);disk(x,y,3,c)}
  function txt(s,x,y,scale,c,limit=530){s=String(s).toUpperCase().replace(/[^A-Z0-9 &-]/g," ");const width=s.length*6*scale;if(width>limit)scale=Math.max(3,Math.floor(limit/(s.length*6)));for(const ch of s){const glyph=FONT[ch]||FONT[" "];for(let row=0;row<7;row++)for(let col=0;col<5;col++)if(glyph[row][col]==="1")rect(x+col*scale,y+row*scale,scale,scale,c);x+=scale*6}}
  function bubble(x,y,r){disk(x,y,r,[255,255,255]);disk(x,y,r-6,tint(rgb,acc,.16));disk(x-r*.18,y-r*.12,5,acc);disk(x+r*.15,y-r*.12,5,acc);line(x-r*.18,y+r*.22,x+r*.15,y+r*.22,4,acc)}
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const q=(x/W*.10+y/H*.06);const c=tint(rgb,[255,255,255],q);const i=(y*W+x)*4;p[i]=c[0];p[i+1]=c[1];p[i+2]=c[2];p[i+3]=255}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const q=.75*x/(W-1)+.25*y/(H-1);const c=tint([255,218,235],[211,194,255],q);const i=(y*W+x)*4;p[i]=c[0];p[i+1]=c[1];p[i+2]=c[2];p[i+3]=255}
  // Full-bleed atmosphere, no blurry rectangular margins.
  disk(982,296,243,tint(acc,[255,255,255],.70),.68);
  disk(1170,510,185,tint(acc,[255,255,255],.82),.60);
  disk(675,585,115,tint(acc,[255,255,255],.85),.6);
  for(const s of [[824,90,13],[1095,99,18],[731,434,9],[1060,550,12]])star(...s,tint(acc,[255,255,255],.35));
- // One full Koolo wordmark; no separate small-logo badge.
- txt("KOOLO",88,74,9,[21,58,53],410);
- // The two adjacent O glyphs have centers at x=164.5 and 218.5.
- // Keep the detached smile centered at x=191.5, below the OO (not the LO).
- // Glyphs end at y=137; the smile remains visibly separated from them.
- for(let n=0;n<=24;n++){const t=n/24;disk(160+63*t,149+4*Math.sin(Math.PI*t),2.3,[85,182,141]);}
- disk(350,79,4.5,[255,150,120]);
+ // Composite the same sticker used by the site, at its native resolution.
+ const logo=readSticker();
+ for(let y=0;y<logo.height;y++)for(let x=0;x<logo.width;x++){
+  const index=logo.pixels[y*logo.width+x],opacity=(logo.alpha?.[index]??255)/255;
+  const color=logo.palette.subarray(index*3,index*3+3);
+  // The sticker uses a warm off-white cutline. Keep that outline pure white
+  // over the pink-purple OG gradient so its contrast is not lost in compositing.
+  const stickerWhite=color[0]>=248&&color[1]>=240&&color[2]>=232;
+  if(opacity)pixel(74+x,38+y,stickerWhite?[255,255,255]:color,opacity);
+ }
  round(74,161,Math.min(440,95+(tag||t.tag).length*16),52,25,tint(acc,[255,255,255],.74));
- txt(tag||t.tag,99,174,5,acc,420);
+ txt(tag||t.tag,99,174,5,[75,39,110],420);
  const headline=tag||t.tag;
  const titleScale=headline.length>12?9:headline.length>8?11:14;
- txt(headline,74,277,titleScale,[31,43,70],590);
+ txt(headline,74,277,titleScale,[58,30,92],590);
  rect(76,399,74,6,acc);
- txt(sub||t.sub,75,439,5,tint(acc,[40,50,71],.38),595);
- txt("KOOLO.APP",76,558,4,[101,113,135],250);
+ txt(sub||t.sub,75,439,5,[87,51,121],595);
+ txt("KOOLO.APP",76,558,4,[94,61,129],250);
  // Illustration language is shared; subject changes, not random AI art.
  const scene=t.scene;
  if(scene==="people"){
@@ -150,8 +190,8 @@ function png(p){const scan=Buffer.alloc((W*4+1)*H);for(let y=0;y<H;y++)scan.set(
 }
 export const OG_ORIGIN="https://koolo.app";
 export function previewUrl(category,slug,locale="zh"){
- if(category==="home")return OG_ORIGIN+"/social/koolo-shared-v1.png";
- if(category==="feature"){if(!["teacher","story","fortune","research","games"].includes(slug))throw Error("Invalid feature OG preview");return OG_ORIGIN+"/social/og/"+slug+"-koolo-v1.png";}
+ if(category==="home")return OG_ORIGIN+"/social/koolo-shared-v2.png";
+ if(category==="feature"){if(!["teacher","story","fortune","research","games"].includes(slug))throw Error("Invalid feature OG preview");return OG_ORIGIN+"/social/og/"+slug+"-koolo-v2.png";}
  if(category==="article"){if(!/^\d{4}-\d\d-\d\d\/[a-zA-Z0-9_-]{4,100}$/.test(slug))throw Error("Invalid article image id");return OG_ORIGIN+"/social/og/research/"+slug+".png"}
  if(!/^[a-z0-9-]{1,64}$/.test(slug)||!["course","guide","game"].includes(category))throw Error("Invalid OG preview key");
  return OG_ORIGIN+"/social/og/"+category+"/"+slug+(category==="game"?"":"-"+(locale==="en"?"en":"zh"))+".png";
@@ -168,11 +208,11 @@ export function writePreview(out,category,slug,locale="zh",date=""){
  return src;
 }
 export function writeStaticPreviews(out,{courseSlugs,guideSlugs,gameSlugs}){
- // Published feature art is curated from original chibi illustrations.
+ // Published feature art is curated with the Koolo sticker brand.
  // The assets folder is copied into /dist before this function runs.
  // Fail closed rather than silently replacing artwork with geometric placeholders.
  for(const slug of ["teacher","story","fortune","research","games"]){
-  const curated=join(out,"social","og",slug+"-koolo-v1.png");
+  const curated=join(out,"social","og",slug+"-koolo-v2.png");
   if(!existsSync(curated))throw Error("Missing curated Koolo OG image: "+curated);
   const data=readFileSync(curated);
   const magic=[137,80,78,71,13,10,26,10];

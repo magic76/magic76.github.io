@@ -11,7 +11,7 @@ const routes={
  "/learn":{id:"learn",zh:"Koolo 英文學習｜文法、閱讀、寫作與聽力",en:"Koolo English learning | Grammar, reading, writing and listening"},
  "/lab/ai-talk":{id:"ai-talk",zh:"Koolo AI 雙人對談｜聆聽、翻譯與加入討論",en:"Koolo AI Talk Lab | Listen, translate and join in"}
 };
-export const V2_FILES=Object.freeze(Object.values(routes).flatMap(({id})=>["zh-TW","en"].map(locale=>V2_DIRECTORY+"/"+id+"-"+locale+"-v2.jpg")));
+export const V2_FILES=Object.freeze(Object.values(routes).flatMap(({id})=>["zh-TW","en"].map(locale=>V2_DIRECTORY+"/"+id+"-"+locale+"-v3.jpg")));
 
 export function jpegDimensions(data){
  if(data.length<4||data[0]!==0xff||data[1]!==0xd8||data[data.length-2]!==0xff||data[data.length-1]!==0xd9)throw Error("Invalid JPEG signature");
@@ -38,10 +38,10 @@ export function jpegDimensions(data){
 export function v2BundleReady(out){
  const present=V2_FILES.filter(file=>existsSync(join(out,file)));
  if(!present.length)return false;
- if(present.length!==V2_FILES.length)throw Error("Incomplete Koolo OG V2 bundle: "+V2_FILES.filter(file=>!present.includes(file)).join(", "));
+ if(present.length!==V2_FILES.length)throw Error("Incomplete Koolo OG V3 bundle: "+V2_FILES.filter(file=>!present.includes(file)).join(", "));
  for(const file of V2_FILES){
   const data=readFileSync(join(out,file)),{width,height}=jpegDimensions(data);
-  if(width!==1200||height!==630||data.length>300*1024)throw Error("Invalid Koolo OG V2 dimensions or size: "+file);
+  if(width!==1200||height!==630||data.length>300*1024)throw Error("Invalid Koolo OG V3 dimensions or size: "+file);
  }
  return true;
 }
@@ -55,7 +55,7 @@ export function v2ShareFor(pathname){
  const route="/"+(localized?parts.slice(1):parts).join("/");
  const item=routes[route];
  if(!item)return null;
- return {url:ORIGIN+"/"+V2_DIRECTORY+"/"+item.id+"-"+locale+"-v2.jpg",title:locale==="en"?item.en:item.zh};
+ return {url:ORIGIN+"/"+V2_DIRECTORY+"/"+item.id+"-"+locale+"-v3.jpg",title:locale==="en"?item.en:item.zh};
 }
 
 const esc=value=>String(value).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
