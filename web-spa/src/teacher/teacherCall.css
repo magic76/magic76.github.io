@@ -214,3 +214,23 @@ body .friend-call-menu-panel .teacher-speech-mode-options button:disabled[aria-p
 .teacher-image-dock-content .vision-box{margin:0;background:var(--surface);color:var(--text)}
 .teacher-image-dock-content .vision-actions button{min-height:44px}
 .teacher-image-dock-content .vision-latest img{max-width:100%;object-fit:contain}
+
+/* Connected teacher: one compact header, no second identity row. */
+body:has(.teacher-call-page) .teacher-call-header .app-brand{display:flex;align-items:center;gap:6px}
+body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) .app-title small{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b9becb}
+body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) .friend-call-header-actions{gap:5px;flex:none}
+.teacher-call-header .friend-voice-volume.is-compact{display:block}
+.teacher-call-header .friend-voice-volume-panel{z-index:35}
+.teacher-header-portrait,.teacher-floating-portrait-button{position:relative;display:grid;place-items:center;box-sizing:border-box;flex:none;padding:3px;border:1px solid #737a91;border-radius:50%;background:#171821;color:#fff;cursor:pointer;isolation:isolate}
+.teacher-header-portrait{width:44px;height:44px}
+.teacher-header-portrait .teacher-avatar-image,.teacher-floating-portrait-button .teacher-avatar-image{display:block;width:100%;height:100%;border-radius:50%}
+.teacher-header-portrait[data-speaking="true"],.teacher-floating-portrait-button[data-speaking="true"]{border-color:#a99aff;box-shadow:0 0 12px #8066ed88}
+.teacher-floating-portrait{position:fixed;top:calc(env(safe-area-inset-top,0px) + 76px);inset-inline-end:16px;z-index:25;pointer-events:none}
+.teacher-floating-portrait-button{pointer-events:auto;width:min(160px,38vw,32dvh);height:min(160px,38vw,32dvh);padding:5px;box-shadow:0 8px 24px #0009;animation:teacher-portrait-enter .2s ease-out both}
+.teacher-floating-portrait-button[data-speaking="true"]::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #ab9cff;box-shadow:0 0 20px #8066ed88;pointer-events:none;animation:teacher-portrait-speak 1.65s ease-in-out infinite}
+.teacher-header-portrait:focus-visible,.teacher-floating-portrait-button:focus-visible{outline:2px solid #d4e6ff;outline-offset:2px}
+.friend-call-menu-panel .teacher-call-refresh{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;border:1px solid #777;border-radius:10px;background:#242424;color:#f5f5f5;font:inherit}
+@keyframes teacher-portrait-enter{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+@keyframes teacher-portrait-speak{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.05);opacity:1}}
+@media(max-width:380px){body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) .shell.inner{gap:4px;padding-inline:8px}body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) .app-brand{gap:4px}}
+@media(prefers-reduced-motion:reduce){.teacher-floating-portrait-button,.teacher-floating-portrait-button[data-speaking="true"]::after{animation:none!important;transition:none!important}}
