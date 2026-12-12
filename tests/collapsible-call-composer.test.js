@@ -89,3 +89,12 @@ test("single alternate-mode button is right-aligned with stable status space",()
  assert.match(css,/\[data-composer-mode\] .friend-phone-buttons\.is-modern .friend-phone-keyboard\{display:none\}/);
  assert.match(composer,/document.getElementById\(inputId\+"-mode"\)\|\|buttonRef.current/);
 });
+
+test("recording keeps the stop control visible even if keyboard is expanded",()=>{
+ const controls=read("friends/FriendCallControls.tsx");
+ const mode=Function("dock","recording","return "+controls.match(/data-composer-mode=\{([^}]+)\}/)[1]);
+ for(const recording of [false,true])for(const expanded of [false,true]){
+  assert.equal(mode({button:{},expanded},recording),expanded&&!recording?"text":"voice");
+ }
+ assert.match(controls,/else if\(recording\)live\.finishReading\(\)/);
+});

@@ -59,7 +59,11 @@ test("unified friend page never mounts recap or delays start waiting for one",()
  // Guest and paid sessions retain the exact granted credential and auxiliary token.
  assert.match(page,/<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory=\{topicMemoryEnabled\} focusStartOnVerified=\{homeFirstAction\} onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}\/>/);
  assert.equal((page.match(/sp\.blocked\(live\)/g)||[]).length,1,"turn guard belongs only to the composer");
- assert.match(read("web-spa/src/live/LiveComposer.tsx"),/if\(blocked\)\{setNotice\([^}]+\);return\}/);
+ const composer=read("web-spa/src/live/LiveComposer.tsx");
+ assert.match(composer,/if\(blocked\)return;/);
+ assert.match(composer,/blockedNotice=blocked&&!collapsed/);
+ assert.match(page,/postPending=\{dailyLookupPending\}/);
+ assert.match(composer,/postPending\?"friendLive\.preparingPost"/);
  assert.ok(Buffer.byteLength(page)<26000);
  assert.ok(Buffer.byteLength(opener)<26000);
 });
