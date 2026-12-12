@@ -59,7 +59,7 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
      <p>{zh?question.explanationZh:question.explanationEn}</p>
     </div>
     {answerContext}
-    {!correct&&<button type="button" className="btn secondary small" onClick={()=>advance(question.id)}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>}
+    {!correct&&<button type="button" className="btn primary crew-learning-full-cta" onClick={()=>advance(question.id)}>{state.index+1===questions.length?(zh?"查看結果":ja?"結果を見る":"See result"):(zh?"下一題":ja?"次の問題":"Next")}</button>}
    </div>}
   </>}
  </section>;

@@ -118,3 +118,11 @@ test("custom scenario extends existing roleplay and keeps regular courses and qu
   for(const key of ["title","description","label","placeholder","privacy","start","goal"])assert.ok(copy[key]?.trim(),code+"/"+key);
  }
 });
+
+test("scenario reading stays primary and quiz completion promotes related practice",()=>{
+ const page=read("teacher/EnglishScenariosPage.tsx"),quiz=read("teacher/SelfStudyQuiz.tsx");
+ assert.ok(page.indexOf('to="/teacher/course"')>page.indexOf('ENGLISH_SCENARIOS.filter'));
+ assert.ok(page.includes('onComplete={()=>setQuizComplete(true)} onRestart={()=>setQuizComplete(false)}'));
+ assert.ok(page.includes('quizComplete?"primary":"secondary"'));
+ assert.ok(quiz.includes('className="btn primary crew-learning-full-cta" onClick={()=>advance(question.id)}'));
+});
