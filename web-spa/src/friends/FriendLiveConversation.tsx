@@ -58,7 +58,7 @@ import {useFriendCanvas} from "./useFriendCanvas";
 
 export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled=false}:{shortsPost:ShortPost|null;postUnavailable:boolean;canvasEnabled?:boolean}){
  const [guestStarted,setGuestStarted]=useState(false),[guestAuxiliaryToken,setGuestAuxiliaryToken]=useState<string>();
- const [showCallOptions,setShowCallOptions]=useState(false);
+ const [showCallOptions,setShowCallOptions]=useState(false),[leavingCall,setLeavingCall]=useState(false);
  const {enabled:translationEnabled,toggle:toggleTranslation}=useCallTranslationPreference();
  const bubbleEffectiveRef=useRef(false);
  const {t,i18n:locale}=useTranslation(["friends","voice"]);const english=locale.language==="en";
@@ -180,9 +180,9 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  },[bubbleEntry,live.turns]);
  const endAndReturn=async(preserve=false)=>{
   if(closingRef.current)return;
-  closingRef.current=true;
+  closingRef.current=true;setLeavingCall(true);
   canvas.reset?.();
-  try{await live.stop(true,preserve)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"))}
+  try{await live.stop(true,preserve)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"),{replace:true})}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
  useEffect(()=>{if(!geminiKey()||shortsPost||dailyLookupPending||quotePending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,shortsPost,dailyLookupPending,quotePending]);
@@ -228,6 +228,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice}/>
    :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
  </>;
+ if(leavingCall)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
  return <>
   <header className="app-header"><div className="shell inner">
    <div className="app-brand"><Link className="back-btn" to={shortsReturnTo||(intent==="speak"?"/learn":"/chat")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link>

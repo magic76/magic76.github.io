@@ -122,14 +122,14 @@ test("portal return is allowlisted and carried through existing course routes wi
  assert.match(page,/readPortalMode\(location.state\)\|\|"free"/);
  assert.match(journey,/export function usePortalNavigate\(\)/);
  assert.match(journey,/mode&&!options\?\.state&&\(to==="\/learn"\|\|to==="\/learn\/plan"\|\|to==="\/teacher\/course"\)/);
- assert.match(journey,/navigate\("\/",\{\.\.\.options,state:portalState\(mode\)\}\)/);
- assert.match(journey,/return navigate\(to,options\)/);
+ assert.match(journey,/navigate\("\/",\{\.\.\.options,replace:true,state:portalState\(mode\)\}\)/);
+ assert.match(journey,/return navigate\(to,\{\.\.\.options,replace:true\}\)/);
  assert.match(live,/usePortalNavigate as nav/);
  assert.match(live,/const navigate=nav\(\)/);
  assert.match(reading,/const navigate=usePortalNavigate\(\)/);
  assert.match(live,/navigate\("\/learn\/plan"\)/);
  assert.match(live,/navigate\("\/teacher\/course"\)/);
- assert.match(reading,/async function endCall\(\)\{await live.stop\(true\);if\(!debug\)navigate\("\/learn"\)\}/);
+ assert.match(reading,/async function endCall\(\)\{[^\n]*try\{await live.stop\(true\)\}finally\{if\(!debug\)navigate\("\/learn"\)\}\}/);
  assert.match(course,/to=\{route\(lesson.id\)\} state=\{journey\}/);
  assert.match(briefing,/to=\{liveCourseHref\(lesson.id\)\} state=\{startJourney\}/);
  assert.match(results,/to="\/" state=\{journey\}/);
