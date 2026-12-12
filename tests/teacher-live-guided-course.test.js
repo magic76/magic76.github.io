@@ -77,6 +77,9 @@ test("course next stage is visible without expanding the outline and uses the ex
  const outline=panel.indexOf("<details>"),next=panel.indexOf("{copy.skip}");
  assert.ok(next>=0&&next<outline);
  assert.match(panel,/aria-current=\{i===stage\?"step":undefined\}/);
+ assert.match(panel,/!hideProgress&&<div className="teacher-live-course-track"/);
+ assert.match(panel,/!hideProgress&&stage!==null&&<ol/);
+ assert.match(page,/<LiveCourseProgress hideProgress=\{personalized\}/);
  assert.match(panel,/disabled=\{!canSend\}/);
  assert.match(page,/send=\{live.sendControl\}/);
 });
