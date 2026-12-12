@@ -467,7 +467,7 @@ test("an explicit voice launch skips duplicate Start without replaying on reload
 });
 
 
-test("launch warp is a circular perspective tunnel centered on the orb without extra navigation delay",()=>{
+test("launch warp is a gentle three-ring circular tunnel centered on the orb with synchronized navigation",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
  assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible\}\/>\{launching&&<div className="vp-warp" aria-hidden="true"\/>\}<\/div>/);
  assert.equal((page.match(/className="vp-warp"/g)||[]).length,1);
@@ -477,11 +477,21 @@ test("launch warp is a circular perspective tunnel centered on the orb without e
  assert.match(warp,/radial-gradient\(circle closest-side/);
  assert.doesNotMatch(warp,/ellipse/);
  assert.match(warp,/pointer-events:none;opacity:0/);
- assert.match(css,/\.vp-warp:before\{background:radial-gradient\(circle closest-side,[\s\S]*?animation:vp-warp-rings \.28s/);
- assert.match(css,/\.vp-warp:after\{background:repeating-conic-gradient[\s\S]*?animation:vp-warp-rays \.28s/);
+ const rings=css.match(/\.vp-warp:before\{background:radial-gradient\(circle closest-side,([\s\S]*?)\);animation:vp-warp-rings \.45s cubic-bezier\(\.3,\.1,\.65,\.65\) forwards\}/);
+ assert.ok(rings);
+ assert.equal((rings[1].match(/var\(--vp-(?:primary|secondary)\) [\d.]+%/g)||[]).length,4,"three luminous bands, with two colored stops in the outer band");
+ assert.equal((rings[1].match(/transparent [\d.]+%/g)||[]).length,6,"exactly three separated circular bands");
+ assert.match(css,/\.vp-warp:after\{background:repeating-conic-gradient\(from 7deg,transparent 0deg 21deg,var\(--vp-primary\) 21\.5deg,transparent 22deg 45deg\);[\s\S]*?animation:vp-warp-rays \.45s/);
+ assert.match(css,/@keyframes vp-warp-rays\{from\{transform:scale\(\.16\);opacity:0\}to\{transform:scale\(1\.45\);opacity:\.16\}\}/);
  assert.match(css,/@keyframes vp-warp-rings\{from\{transform:scale\(\.12\);opacity:\.65\}to\{transform:scale\(1\.65\);opacity:\.86\}\}/);
  assert.match(css,/\.vp-status\{position:absolute;/);
- assert.match(page,/const WARP_MS=280;/);
+ assert.match(page,/const WARP_MS=450;/);
+ const duration=Number(page.match(/const WARP_MS=(\d+);/)[1]);
+ for(const layer of ["vp-warp","vp-warp-rings","vp-warp-rays"]){
+  const timing=css.match(new RegExp("animation:"+layer+" ([\\d.]+)s "));
+  assert.ok(timing,layer);
+  assert.equal(Number(timing[1])*1000,duration,layer+" must finish at navigation");
+ }
  assert.match(page,/if\(paused\|\|motionRestricted\(\)\|\|!visible\)\{go\(\);return\}/);
  assert.match(page,/timer.current=window.setTimeout\(go,WARP_MS\)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.voice-portal \*,\.voice-portal \*:before,\.voice-portal \*:after\{animation:none!important;transition:none!important\}\}/);
