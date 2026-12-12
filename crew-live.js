@@ -111,6 +111,21 @@
     return base+(needsSpace?" ":"")+tail;
   }
 
+  // The native-audio service can leak private visual markup into its transcript.
+  // Keep the merged raw turn private so even a split tag or cumulative snapshot
+  // cannot publish visual content as spoken text. Do not interpret HTML or tools.
+  function cleanSpokenTranscript(text){
+    var value=String(text||"");
+    function gap(match,offset,source){
+      return /[A-Za-z0-9]$/.test(source.slice(0,offset))&&/^[A-Za-z0-9]/.test(source.slice(offset+match.length))?" ":"";
+    }
+    return value
+      .replace(/<\s*L\s*M\s*D\s*X\s*>[\s\S]*?(?:<\s*\/\s*L\s*M\s*D\s*X\s*>|$)/gi,gap)
+      .replace(/<\s*\/\s*L\s*M\s*D\s*X\s*>/gi,gap)
+      .replace(/<\s*\/?\s*(?:L(?:\s*M(?:\s*D(?:\s*X)?)?)?)?\s*$/i,"")
+      .trim();
+  }
+
   function trimRepetitionLoop(text){
     var s=String(text||"");
     if(s.length<18)return null;
@@ -199,6 +214,7 @@
     this.currentTurnHadValidOutput=false;
     this.inputTurn="";this.voiceInputSeen=false;
     this.outputTurn="";
+    this.rawOutputTurn="";
     this.textOutputSource="";
 
     this.mediaStream=null;
@@ -459,6 +475,7 @@
       attempt.manualReplyOpen=false;attempt.readingPending=false;attempt.readingOpen=true;
       attempt.readingToolPending=false;attempt.openingToolPending=false;attempt.loopSuppressed=false;
       this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
+      this.rawOutputTurn="";
       this.currentTurnHadAudio=false;this.currentTurnHadValidOutput=false;
       this._clearPlayback();
       if(this.options.onSpeaking)this.options.onSpeaking(false);
@@ -476,6 +493,7 @@
     this.interruptInputSeen=false;
     this.inputTurn="";this.voiceInputSeen=false;
     this.outputTurn="";
+    this.rawOutputTurn="";
     this.currentTurnHadAudio=false;
     this.currentTurnHadValidOutput=false;
     this._clearPlayback();
@@ -1315,6 +1333,7 @@
       c.queuedSamples-=frame.samples;c.samples+=frame.samples;added+=frame.samples;
     }
     c.pending=true;this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";
+    this.rawOutputTurn="";
     this.currentTurnHadValidOutput=false;this.currentTurnHadAudio=false;
     this._publishRollingCaption(attempt);
     attempt.socket.send(JSON.stringify({realtimeInput:{activityStart:{}}}));
@@ -1359,6 +1378,7 @@
     c.translation=this.outputTurn;
     if(this.inputTurn.trim()&&this.options.onVoiceExchange)this.options.onVoiceExchange();
     this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";
+    this.rawOutputTurn="";
     // Freeze completed older blocks at ten seconds of captured audio.
     if(c.samples>=160000){
       c.fixedSource=[c.fixedSource,c.source].filter(Boolean).join("\n\n");
@@ -1750,6 +1770,7 @@
       this.interruptPending=false;
       suppressOutput=false;
       this.outputTurn="";
+      this.rawOutputTurn="";
       this.currentTurnHadAudio=false;
       this.currentTurnHadValidOutput=false;
     }
@@ -1759,7 +1780,10 @@
       // The explicit audio transcript supersedes any inline text fragments.
       if(this.textOnly&&this.textOutputSource==="text")this.outputTurn="";
       if(this.textOnly)this.textOutputSource="transcript";
-      this.outputTurn=mergeTranscript(this.outputTurn,output.text);
+      if(!this.textOnly&&!this.options.translationTargetLanguage){
+        this.rawOutputTurn=mergeTranscript(this.rawOutputTurn||this.outputTurn,output.text);
+        this.outputTurn=cleanSpokenTranscript(this.rawOutputTurn);
+      }else this.outputTurn=mergeTranscript(this.outputTurn,output.text);
       if(!this.textOnly&&!this.options.translationTargetLanguage){
         var trimmedLoop=trimRepetitionLoop(this.outputTurn);
         if(trimmedLoop){
@@ -1768,7 +1792,7 @@
           this._clearPlayback();
         }
       }
-      this._markValidOutput(attempt,false);
+      if(this.outputTurn||this.textOnly||this.options.translationTargetLanguage)this._markValidOutput(attempt,false);
       if(this.options.onOutputTranscript)this.options.onOutputTranscript(this.outputTurn);
     }
 
@@ -1822,6 +1846,7 @@
       if(attempt.openingProtected&&!attempt.nextPassagePending&&this.options.requireOpeningAudio&&!this.openingSettled&&!this.interruptPending){
         this.inputTurn="";this.voiceInputSeen=false;
         this.outputTurn="";
+        this.rawOutputTurn="";
         this.currentTurnHadAudio=false;
         this.currentTurnHadValidOutput=false;
         if(this.options.onOutputTranscript)this.options.onOutputTranscript("");
@@ -1842,6 +1867,7 @@
       if(suppressOutput){
         attempt.loopSuppressed=false;
         this.outputTurn="";
+        this.rawOutputTurn="";
         this.currentTurnHadAudio=false;
         this.currentTurnHadValidOutput=false;
         if(!this.options.manualSpeaking&&!this.interruptInputSeen){this.inputTurn="";this.voiceInputSeen=false;}
@@ -1884,6 +1910,7 @@
 
       this.inputTurn="";this.voiceInputSeen=false;
       this.outputTurn="";
+      this.rawOutputTurn="";
       this.textOutputSource="";
       this.currentTurnHadAudio=false;
       this.currentTurnHadValidOutput=false;
@@ -2349,6 +2376,7 @@
     this._clearPlayback();
     this.preSetupFrames=[];this.preSetupSamples=0;
     this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
+    this.rawOutputTurn="";
     this.currentTurnHadAudio=false;this.currentTurnHadValidOutput=false;
     this.interruptPending=false;this.interruptStopSeen=false;this.interruptInputSeen=false;
     this.localVoicedFrames=0;this.lastLearnerVoiceAt=0;this.learnerListeningPhase="";
@@ -2482,6 +2510,7 @@
       this.openingSent=false;
       this.inputTurn="";this.voiceInputSeen=false;
       this.outputTurn="";
+      this.rawOutputTurn="";
       this.currentTurnHadAudio=false;
       this.currentTurnHadValidOutput=false;
       if(this.options.onOutputTranscript)this.options.onOutputTranscript("");
@@ -2953,6 +2982,7 @@
     this.currentTurnHadValidOutput=false;
     this.inputTurn="";this.voiceInputSeen=false;
     this.outputTurn="";
+    this.rawOutputTurn="";
     this.textOutputSource="";
     this.turns=[];
     this.resumptionHandle="";
@@ -3014,6 +3044,7 @@
     this._status("正在切換翻譯方向…");
     this.preSetupFrames=[];this.preSetupSamples=0;
     this.inputTurn="";this.voiceInputSeen=false;this.outputTurn="";this.textOutputSource="";
+    this.rawOutputTurn="";
     this.turns=[];this.completedTurns=0;this.attemptsUsed=0;
     this.validOutputSeen=false;this.currentTurnHadValidOutput=false;this.currentTurnHadAudio=false;
     this.resumptionHandle="";this.resumeAttempts=0;this.recoveryStarted=false;
@@ -3059,6 +3090,7 @@
     bytesToBase64:bytesToBase64,
     __test:{
       mergeTranscript:mergeTranscript,
+      cleanSpokenTranscript:cleanSpokenTranscript,
       safeApiError:safeApiError,
       decodeWsData:decodeWsData
     }
