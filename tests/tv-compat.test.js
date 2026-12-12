@@ -125,6 +125,7 @@ test("legacy script loader redirects only the three TV runtime scripts and prese
   const requested = [];
   const context = {
     window: {location:{pathname:"/tv/app/"}},
+    currentBuild: {buildId:"tv build"},
     document: {
       createElement() { return {}; },
       head: {appendChild(script) { requested.push(script.src); script.onload(); }}
@@ -142,7 +143,7 @@ test("legacy script loader redirects only the three TV runtime scripts and prese
   await load("/crew-live.js?v=exact");
   context.window.location.pathname="/tv/app-other";
   await load("/crew.js");
-  assert.deepEqual(requested,["/tv/app/crew.js","/tv/app/crew-live.js?v=exact","/tv/app/crew-live-ui.js","/features/shared/db.js","https://cdn.example.test/crew-live.js","/crew-live.js?v=exact","/crew.js"]);
+  assert.deepEqual(requested,["/tv/app/crew.js?v=tv%20build","/tv/app/crew-live.js?v=exact","/tv/app/crew-live-ui.js?v=tv%20build","/features/shared/db.js","https://cdn.example.test/crew-live.js","/crew-live.js?v=exact","/crew.js?v=tv%20build"]);
 });
 
 test("TV boot diagnostics execute before modules and report blocked storage without exposing pairing credentials",()=>{

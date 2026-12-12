@@ -50,14 +50,14 @@ test("learning page warmup prepares the teacher route only on fast networks, wit
  assert.doesNotMatch(warm.replace(/\/\/[^\n]*/g,""),/preloadLiveResources|ensureLive\(|getUserMedia|WebSocket|new .*Session/);
 });
 
-function runtimeHarness({pathname="/",globals={}}={}){
+function runtimeHarness({pathname="/",globals={},buildId="test build"}={}){
  const {stripTypeScriptTypes}=require("node:module"),vm=require("node:vm");
  const source=read("web-spa/src/lib/runtime.ts");
  const window={location:{pathname},...globals};
  const scripts=[],links=[];
  const document={createElement(tag){return {tag,setAttribute(){},remove(){this.removed=true}}},head:{appendChild(node){(node.tag==="script"?scripts:links).push(node)}}};
  const code=stripTypeScriptTypes(source.slice(source.indexOf("const loaded=new Map"),source.indexOf("export async function ensureVision")),{mode:"strip"}).replace(/\bexport\s+(?=(?:async )?function\b)/g,"");
- const api=vm.runInNewContext(code+"\n;({ensureLive,ensureCore,preloadLiveResources})",{window,document,currentBuild:{buildId:"test build"},setTimeout:()=>1,clearTimeout:()=>{}});
+ const api=vm.runInNewContext(code+"\n;({ensureLive,ensureCore,preloadLiveResources})",{window,document,currentBuild:{buildId},setTimeout:()=>1,clearTimeout:()=>{}});
  const complete=(script,name)=>{window[name]={};script.onload()};
  return {api,scripts,links,window,complete};
 }
@@ -65,7 +65,7 @@ test("ensureLive enqueues ordered classic scripts before any response and dedupl
  for(const pathname of ["/teacher/live","/tv/app/"]){
   const h=runtimeHarness({pathname}),prefix=pathname.startsWith("/tv/")?"/tv/app":"";
   const first=h.api.ensureLive(),second=h.api.ensureLive();
-  const urls=["/crew.js","/crew-live.js?v=test%20build","/crew-live-ui.js"].map(url=>prefix+url);
+  const urls=["/crew.js","/crew-live.js","/crew-live-ui.js"].map(url=>prefix+url+"?v=test%20build");
   assert.deepEqual(h.scripts.map(s=>s.src),urls);
   assert.deepEqual(h.links.map(s=>s.href),urls);
   assert.ok(h.scripts.every(s=>s.async===false),"browser ordered classic-script queue");
@@ -75,6 +75,17 @@ test("ensureLive enqueues ordered classic scripts before any response and dedupl
   h.complete(h.scripts[2],"CrewLiveUI");await Promise.all([first,second]);
   assert.equal(resolved,true);await h.api.ensureLive();assert.equal(h.scripts.length,3);
  }
+});
+test("core-only load shares its versioned URL with later live preloads, including development builds",async()=>{
+ const h=runtimeHarness({buildId:null});
+ const core=h.api.ensureCore();
+ assert.equal(h.scripts[0].src,"/crew.js?v=dev");
+ h.api.preloadLiveResources();
+ assert.deepEqual(h.links.map(link=>link.href),["/crew-live.js?v=dev","/crew-live-ui.js?v=dev"]);
+ h.complete(h.scripts[0],"CrewAI");await core;
+ const live=h.api.ensureLive();
+ assert.deepEqual(h.scripts.map(script=>script.src),["/crew.js?v=dev","/crew-live.js?v=dev","/crew-live-ui.js?v=dev"]);
+ h.complete(h.scripts[1],"CrewLive");h.complete(h.scripts[2],"CrewLiveUI");await live;
 });
 test("parallel runtime rejects missing globals and retries a failed script without duplicating successful siblings",async()=>{
  const missing=runtimeHarness(),bad=missing.api.ensureLive();

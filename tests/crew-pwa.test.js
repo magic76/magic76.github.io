@@ -37,7 +37,7 @@ test("PWA service worker is network first for navigation and never caches dynami
   handlers.fetch(event);
   return handled;
  }
- for(const p of ["/api/guest/trial","/api/auth/me","/api/video/tts","/api/usage/event","/auth/callback","/usage","/version.json?check=123","/sw.js"]){
+ for(const p of ["/api/guest/trial","/api/auth/me","/api/video/tts","/api/usage/event","/auth/callback","/usage","/version.json?check=123","/sw.js","/crew.js?v=build","/crew-live.js?v=build","/crew-live-ui.js?v=build","/tv/app/crew.js?v=build","/tv/app/crew-live.js?v=build","/tv/app/crew-live-ui.js?v=build"]){
   assert.equal(intercept("https://www.3sssi.com"+p),false,p);
  }
  assert.equal(intercept("https://www.3sssi.com/assets/build/index-123abc.js"),true);
