@@ -22,7 +22,7 @@ import "./voicePortal.css";
 
 const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 const TEACHER="/teacher/live?intent=continue";
-const WARP_MS=280;
+const WARP_MS=450;
 const MODES:{id:PortalMode;icon:IconName}[]=[{id:"free",icon:"messages-square"},{id:"course",icon:"graduation"},{id:"scenario",icon:"scene"},{id:"reading",icon:"book-open"}];
 
 function Chevron(){
