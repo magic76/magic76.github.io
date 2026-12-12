@@ -1,19 +1,22 @@
-import {useEffect,useState} from "react";
+import {Fragment,useEffect,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {addDeckItem,rememberLearningCorrection} from "../teacher/learningDeck";
 import {normalizeLearningLanguage} from "../teacher/learningSpeech";
 import {feedbackTranscriptMark,type LearningFeedback} from "./learningFeedback.mjs";
 import {QuickDialog} from "../components/QuickDialog";
 import "./learningFeedback.css";
-export function LearningFeedbackCard({feedback,language,transcript,transcriptLanguage,inline=false}:{inline?:boolean;feedback:LearningFeedback;language:string;transcript?:string;transcriptLanguage?:string}){
+export function LearningFeedbackCard({feedback,language,transcript,transcriptLanguage,inline=false,detailsOnly=false}:{inline?:boolean;detailsOnly?:boolean;feedback:LearningFeedback;language:string;transcript?:string;transcriptLanguage?:string}){
  const {t}=useTranslation("voice");
  const [saved,setSaved]=useState(false),[failed,setFailed]=useState(false),[open,setOpen]=useState(false);
- const {type,original,corrected,explanation}=feedback;
+ const {type,corrected}=feedback;
  useEffect(()=>{
-  if(type==="natural")return;
-  try{rememberLearningCorrection({originalText:corrected,notes:original+" → "+explanation,language:normalizeLearningLanguage(language)});setSaved(true);setFailed(false)}
-  catch{setFailed(true)}
- },[type,original,corrected,explanation,language]);
+  const items=feedback.corrections??[feedback];
+  try{
+   for(const item of items)if(item.type!=="natural")rememberLearningCorrection({originalText:item.corrected,notes:item.original+" → "+item.explanation,language:normalizeLearningLanguage(language)});
+   if(type!=="natural")setSaved(true);
+   setFailed(false);
+  }catch{setFailed(true)}
+ },[feedback,type,language]);
  const label=t("learningFeedback."+feedback.type,{defaultValue:feedback.type==="natural"?"More natural":feedback.type==="grammar"?"Grammar":"Word choice"});
  const save=()=>{try{addDeckItem({category:"correction",originalText:feedback.corrected,translation:"",notes:feedback.original+" → "+feedback.explanation,language:normalizeLearningLanguage(language)});setSaved(true);setFailed(false)}catch{setFailed(true)}};
  const body=<div className="live-learning-feedback-body">
@@ -22,6 +25,8 @@ export function LearningFeedbackCard({feedback,language,transcript,transcriptLan
    <button type="button" disabled={saved} onClick={save}>{t(saved?"learningFeedback.saved":"learningFeedback.save",{defaultValue:saved?"Saved":"Save to phrases"})}</button>
    {failed&&<small role="status">{t("learningFeedback.failed",{defaultValue:"Could not save. Try again."})}</small>}
   </div>;
+ if(detailsOnly)return <><p dir="auto" className="live-feedback-corrected">{corrected}</p>{body}</>;
+ if(transcript!==undefined&&feedback.corrections)return <AuxiliaryFeedbackMarks transcript={transcript} transcriptLanguage={transcriptLanguage} corrections={feedback.corrections} language={language}/>;
  if(transcript!==undefined){
   const mark=feedbackTranscriptMark(transcript,feedback);
   return <>
@@ -35,4 +40,20 @@ export function LearningFeedbackCard({feedback,language,transcript,transcriptLan
   <summary><span>{label}</span><strong dir="auto">{feedback.corrected}</strong></summary>
   {body}
  </details>;
+}
+
+function AuxiliaryFeedbackMarks({transcript,transcriptLanguage,corrections,language}:{transcript:string;transcriptLanguage?:string;corrections:LearningFeedback[];language:string}){
+ const {t}=useTranslation("voice");
+ const [selected,setSelected]=useState<LearningFeedback|null>(null);
+ let end=0;
+ const spans=corrections.map(item=>({item,start:transcript.indexOf(item.original)})).filter(row=>row.start>=0).sort((a,b)=>a.start-b.start);
+ const label=(item:LearningFeedback)=>t("learningFeedback."+item.type,{defaultValue:item.type==="grammar"?"Grammar":item.type==="wording"?"Word choice":"More natural"});
+ return <>
+  <p lang={transcriptLanguage} dir="auto">{spans.map(({item,start})=>{
+   if(start<end)return null;
+   const before=transcript.slice(end,start);end=start+item.original.length;
+   return <Fragment key={start}>{before}<button type="button" className="live-feedback-mark live-feedback-strict" data-kind={item.type} aria-haspopup="dialog" aria-label={label(item)+": "+item.original} onClick={()=>setSelected(item)}>{item.original}</button></Fragment>;
+  })}{transcript.slice(end)}</p>
+  {selected&&<QuickDialog title={label(selected)} onClose={()=>setSelected(null)}><div className="live-feedback-dialog"><LearningFeedbackCard key={selected.original} feedback={selected} language={language} detailsOnly/></div></QuickDialog>}
+ </>;
 }

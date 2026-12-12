@@ -27,3 +27,6 @@
 .friend-chat-bubbles[data-inline-learning] .teacher-inline-hints{margin-top:5px;text-align:end}
 .friend-chat-bubbles[data-inline-learning] .teacher-inline-hints .friend-bubble-assist-toggle[data-assist=hints]{min-height:44px;color:inherit;background:transparent;border-color:currentColor;box-shadow:none;backdrop-filter:none}
 .friend-chat-bubbles[data-inline-learning] .teacher-inline-hints .friend-bubble-suggestions{text-align:start}
+
+.friend-chat-bubbles .live-feedback-mark.live-feedback-strict{color:#ff9696;text-decoration-style:solid}
+.friend-chat-bubbles .live-feedback-mark.live-feedback-strict[data-kind="natural"]{color:#f5c773;text-decoration-style:dotted}

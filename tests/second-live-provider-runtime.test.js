@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import {transformSync} from "esbuild";
+import {parseAuxiliaryCorrections} from "../web-spa/src/live/learningFeedback.mjs";
 
 // Execute the real TS provider module with only its network/clock dependencies replaced.
 function harness({mode="live-ws",startError=false,send,clock=false,key="test-key"}={}){
@@ -30,6 +31,7 @@ function harness({mode="live-ws",startError=false,send,clock=false,key="test-key
   "../lib/runtime":{ensureLive:async()=>{},geminiKey:()=>key},
   "../lib/meteredGuestVoice":{meteredGuestOptions:token=>{assert.ok(!token?.startsWith("koolo-relay-v1."),"real relay behavior is exercised separately");return {}}},
   "./suggestReplies":{parseSuggestedReplies},
+  "./learningFeedback.mjs":{parseAuxiliaryCorrections},
   "../friends/callTranslate":{translateCallSentence:fallback.translateCallSentence},
   "./replyHintText":{generateReplyHints:fallback.generateReplyHints}
  };
@@ -51,7 +53,7 @@ function harness({mode="live-ws",startError=false,send,clock=false,key="test-key
 }
 const settle=async()=>{for(let i=0;i<50;i++)await Promise.resolve()};
 function result(session,request,value,complete=true){
- const ack=session.options.onToolCall({name:request.task==="translate"?"deliver_translation":"deliver_replies",args:{requestId:request.requestId,...value}});
+ const ack=session.options.onToolCall({name:request.task==="translate"?"deliver_translation":request.task==="correct"?"deliver_corrections":"deliver_replies",args:{requestId:request.requestId,...value}});
  if(complete)session.options.onTurnComplete({output:""});
  return ack;
 }
@@ -68,7 +70,7 @@ test("translation and hints share exactly one silent Live 4 socket, with separat
  assert.notEqual(calls[0].requestId,calls[1].requestId);
  assert.equal(h.sessions.length,1);const options=h.sessions[0].options;
  assert.equal(options.textOnly,true);assert.equal(options.auxiliaryToolMode,true);
- assert.equal(options.tools[0].functionDeclarations.length,2);
+ assert.equal(options.tools[0].functionDeclarations.length,3);
  assert.equal(options.models.join(","),"gemini-4-live");assert.equal(options.maxLiveAttempts,1);
  assert.deepEqual(h.stats(),{httpTranslations:0,httpHints:0});
 });
@@ -190,7 +192,30 @@ test("guest auxiliary uses its one-use credential without BYOK and cannot re-red
  h.api.startAuxiliarySession("ephemeral-auxiliary-test");t.after(()=>h.api.stopAuxiliarySession());
  assert.equal(await h.translate(),"你好");assert.equal((await h.suggest()).length,1);
  assert.equal(h.sessions.length,1);assert.equal(h.sessions[0].options.guestAccessToken,"ephemeral-auxiliary-test");
+ assert.equal(h.sessions[0].options.tools[0].functionDeclarations.length,2);
+ await assert.rejects(h.api.correctWithProvider("I goes.",[],"en","zh-TW"),/auxiliary unavailable/);
  h.sessions[0].options.onTerminal();
  await assert.rejects(h.suggest(),/credential spent/);
  assert.equal(h.sessions.length,1);
+});
+
+test("strict corrections share the BYOK socket, keep multiple exact spans and allow an empty result",async t=>{
+ const calls=[];
+ const h=harness({send:(session,prompt)=>{
+  const request=JSON.parse(prompt);calls.push(request);
+  if(request.task==="correct"){
+   const corrections=request.input==="I go."?[]:[
+    {original:"does you",corrected:"do you",explanation:"Subject agreement.",type:"grammar"},
+    {original:"how how how",corrected:"how",explanation:"Repetition.",type:"natural"},
+    {original:"invented",corrected:"wrong",explanation:"Not present.",type:"wording"}
+   ];
+   assert.equal(result(session,request,{corrections}).ok,true);
+  }else result(session,request,{translation:"你好"});
+ }});
+ h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
+ const fixes=await h.api.correctWithProvider("So how how how does you",[],"en","zh-TW");
+ assert.equal(fixes.length,2);assert.equal(fixes[0].original,"how how how");assert.equal(fixes[1].corrected,"do you");
+ assert.equal((await h.api.correctWithProvider("I go.",[],"en","zh-TW")).length,0);
+ assert.equal(await h.translate(),"你好");assert.equal(h.sessions.length,1);
+ assert.equal(calls.map(v=>v.task).join(","),"correct,correct,translate");
 });
