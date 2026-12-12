@@ -52,7 +52,7 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,dock,disableIn
     <TurnIcon/>
    </button>;
  const choose=(next:boolean)=>{if(next!==manualSpeaking&&speechMode?.(next)){try{navigator.vibrate?.(12)}catch{/* optional device feedback */}}};
- return <div className="friend-phone-controls" data-composer-mode={dock?.button?(dock.expanded?"text":"voice"):undefined} onTouchStart={dock?.button?swipeStart:undefined} onTouchEnd={dock?.button?swipeEnd:undefined} onTouchCancel={()=>{touch.current=null}} aria-label={t("callCaptions.callControls")}>
+ return <div className="friend-phone-controls" data-composer-mode={dock?.button?(dock.expanded&&!recording?"text":"voice"):undefined} onTouchStart={dock?.button?swipeStart:undefined} onTouchEnd={dock?.button?swipeEnd:undefined} onTouchCancel={()=>{touch.current=null}} aria-label={t("callCaptions.callControls")}>
   <span className="friend-phone-duration" data-header-clock={header&&!showBalance?"true":undefined}>{formatCallClock(Math.floor(live.durationMs/1000))}{showBalance&&<span className={"friend-phone-balance"+(soon?" is-soon":"")} role="timer" aria-label={label}>{typeof remaining==="number"&&remaining>0?` · ${label} ${formatCallClock(remaining)}`:live.paidVoice?(zh?" · 付費通話":" · Paid call"):null}</span>}</span>
   <CallConnectionHint hint={live.connectionHint}/>
   <div className="call-composer-switch-row">

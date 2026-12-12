@@ -8,6 +8,7 @@ import "./liveComposer.css";
 type Props={
  live:ReturnTypeOfLive;
  blocked?:boolean;
+ postPending?:boolean;
  starters?:string[];
  collapsed?:boolean;
  inputId?:string;
@@ -42,17 +43,18 @@ export function useCallComposerDock(enabled:boolean,buttonClassName="friend-phon
 }
 
 /** Keyboard input on the existing voice connection; never starts a new session. */
-export function LiveComposer({live,blocked=false,starters=[],collapsed=false,inputId,onClose}:Props){
+export function LiveComposer({live,blocked=false,postPending=false,starters=[],collapsed=false,inputId,onClose}:Props){
  const {t}=useTranslation("voice");
  const inputRef=useRef<HTMLTextAreaElement>(null);
  const [draft,setDraft]=useState("");
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
  const connected=live.state==="listening"||live.state==="speaking";
+ const blockedNotice=blocked&&!collapsed?t(live.readingPhase==="reading"?"controls.manualFinish":postPending?"friendLive.preparingPost":"controls.manualWaiting"):"";
  const send=async(value:string)=>{
   const text=value.trim();
   if(!text||busy||!connected||!live.micEnabled)return;
-  if(blocked){setNotice(t("friendLive.preparingPost"));return}
+  if(blocked)return;
   setBusy(true);setNotice("");
   try{
    if(!live.sendText(text,true))throw Error("Live unavailable");
@@ -82,6 +84,6 @@ export function LiveComposer({live,blocked=false,starters=[],collapsed=false,inp
     maxLength={2000}/>
    <button type="submit" disabled={!draft.trim()||busy||!connected||!live.micEnabled||blocked} aria-label={t("textChat.ui.send")}><Arrow direction="up" className="crew-arrow--plain"/></button>
   </form>
-  {notice&&<p className="friend-unified-notice" role="status">{notice}</p>}
+  {(blockedNotice||notice)&&<p className="friend-unified-notice" role="status">{blockedNotice||notice}</p>}
  </div>;
 }
