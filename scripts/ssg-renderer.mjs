@@ -1,6 +1,5 @@
 import {createServer} from "vite";
 import {join} from "node:path";
-import {readFileSync} from "node:fs";
 import {readPublishedResearch,hasArticleHeading,articleHeadingText,decodeHtmlText} from "./research-seo.mjs";
 import {recommendPublishedResearch} from "./research-discovery.mjs";
 import {GAME_SEO_SLUGS} from "./game-seo.mjs";
@@ -36,19 +35,6 @@ export async function prerenderPublicRoutes(root){
    logLevel:"warn"
   });
   const {renderStaticRoute}=await vite.ssrLoadModule("/src/ssg-entry.tsx");
-  const {normalizeShortFeed,shuffleShortsPosts}=await vite.ssrLoadModule("/src/teacher/shortsFeed.ts");
-  // Reuse the first published archive page (at most 50 posts), not the editorial
-  // queue or all history. A single build snapshot is shared by every home locale.
-  let homeShortsSeed=null;
-  try{
-   const index=JSON.parse(readFileSync(join(root,"features/teacher/shorts/v2/index.json"),"utf8"));
-   const url=index.pages?.[0]?.url;
-   if(index.schema!==2||index.kind!=="crew-short-index"||!/^\/features\/teacher\/shorts\/v2\/pages\/[0-9]{5}\.json$/.test(url))throw Error("Invalid published Shorts index");
-   const page=JSON.parse(readFileSync(join(root,url.slice(1)),"utf8"));
-   if(page.schema!==2||page.kind!=="crew-short-page"||!Array.isArray(page.posts)||page.posts.length>50||!["seed","daily"].includes(page.source))throw Error("Invalid published Shorts page");
-   const feed=normalizeShortFeed({schema:1,kind:"crew-shorts",source:page.source,generatedAt:page.generatedAt,posts:page.posts});
-   homeShortsSeed={...feed,posts:[feed.posts[0],...shuffleShortsPosts(feed.posts.slice(1))]};
-  }catch(error){console.warn("Home Shorts SSG snapshot unavailable; keeping network preview:",error.message)}
   const {guideSlugs,getGuide}=await vite.ssrLoadModule("/src/guides/catalog.ts");
   const {confusingWordsSeoPages}=await vite.ssrLoadModule("/src/teacher/confusingWordsSeo.ts");
   const confusingPages=confusingWordsSeoPages();
@@ -59,8 +45,8 @@ export async function prerenderPublicRoutes(root){
   for(const locale of BASE_SEO_LOCALES){
    for(const path of [...CORE_SEO_ROUTES,...PUBLIC_HUB_ROUTES]){
     const seed=path==="/research"&&latest?{index:research.index,day:latest}:null;
-    const html=await renderStaticRoute(path,locale,seed,homeShortsSeed);
-    if(path==="/features"?!html.includes('class="koolo-ad-header"')||html.includes('class="global-nav"')||!html.includes('class="koolo-ad-end"'):!html.includes("class=\"app-header\"")||!html.includes("class=\"global-nav\"")){
+    const html=await renderStaticRoute(path,locale,seed);
+    if(path==="/features"?!html.includes('class="koolo-ad-header"')||html.includes('class="global-nav"')||!html.includes('class="koolo-ad-end"'):path==="/"?(!html.includes('class="vp-header"')||!html.includes('class="voice-portal"')||!html.includes('class="crew-mobile-dock"')):!html.includes("class=\"app-header\"")||!html.includes("class=\"global-nav\"")){
      throw Error("React SSG output missing app shell: "+locale+" "+path);
     }
     if(!html.includes("<h1"))throw Error("React SSG output missing heading: "+locale+" "+path);
@@ -109,8 +95,8 @@ export async function prerenderPublicRoutes(root){
   }
   const internationalPages=readInternationalPages(root);
   for(const {locale,path} of internationalPages){
-   const html=await renderStaticRoute(path,locale,null,homeShortsSeed);
-   if(!(path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):html.includes('class="app-header"'))||!html.includes("<h1"))throw Error("International SSG missing UI: "+locale+" "+path);
+   const html=await renderStaticRoute(path,locale);
+   if(!(path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):path==="/"?html.includes('class="vp-header"')&&html.includes('class="voice-portal"')&&html.includes('class="crew-mobile-dock"'):html.includes('class="app-header"'))||!html.includes("<h1"))throw Error("International SSG missing UI: "+locale+" "+path);
    result.set(locale+":"+path,html);
   }
   const articles=new Map();
@@ -124,7 +110,7 @@ export async function prerenderPublicRoutes(root){
     articles.set(path,{day,item,seed});
    }
   }
-  return {pages:result,articles,research,related,guides,internationalPages,confusingPages,homeShortsSeed};
+  return {pages:result,articles,research,related,guides,internationalPages,confusingPages};
  }finally{
   if(vite)await vite.close();
   for(const [key,value] of Object.entries(saved)){

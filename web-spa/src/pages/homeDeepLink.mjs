@@ -19,3 +19,14 @@ export function readHomeDeepLink(search){
    game:tab==="play"&&GAMES.has(rawGame)?rawGame:null,short:null};
  }catch{return empty}
 }
+
+/** Old homepage share links now open their real destination, without starting a call. */
+export function homeDeepLinkDestination(search){
+ const {tab,friend,game,short}=readHomeDeepLink(search);
+ if(short)return "/teacher/shorts?post="+encodeURIComponent(short);
+ if(tab==="chat")return friend?"/chat?friend="+encodeURIComponent(friend):"/chat";
+ if(tab==="play")return game?"/games/"+game:"/adventure";
+ if(tab==="learn")return "/learn";
+ if(tab==="fortune")return "/fortune";
+ return null;
+}
