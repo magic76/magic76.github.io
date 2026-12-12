@@ -222,7 +222,9 @@ test("teacher image dock reuses authorized image input without a second connecti
  assert.match(tools,/if\(!active\|\|document\.hidden\|\|!video\)\{next\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\);return\}/);
  assert.match(tools,/return\(\)=>\{alive\.current=false;active=false;document\.removeEventListener\("visibilitychange",hide\);release\(\)\}/);
  assert.match(tools,/stream\?\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
- assert.match(tools,/if\(await live\.sendImageFile\(new File\(\[blob\],"photo.jpg",\{type:"image\/jpeg"\}\),IMAGE_PROMPT\)\)\{if\(alive\.current\)onClose\(\)\}/);
+ assert.match(tools,/if\(await live\.sendImageFile\(new File\(\[blob\],"photo.jpg",\{type:"image\/jpeg"\}\),"",true\)\)\{if\(alive\.current\)onSelected\(\)\}/);
+ assert.match(tools,/live\.sendImageFile\(f,"",true\)\.then\(ok=>\{if\(ok\)onSelected\?\.\(\)\}\)/);
+ assert.match(tools,/<TeacherImageTools live=\{live\} profile=\{profile\} onSelected=\{\(\)=>setOpen\(false\)\}/);
  assert.equal((tools.match(/disabled=\{live\.state!=="listening"\|\|live\.visionSending\}/g)||[]).length,2);
  assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,2);
  assert.doesNotMatch(tools,/live\.start\(|live\.stop\(|new WebSocket/);

@@ -188,3 +188,11 @@
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-buttons.is-modern .friend-phone-button{min-height:44px;padding:0;gap:0}
  body.teacher-theme.session-page .friend-live-page .friend-phone-stage:not(.friend-shorts-voice-compact,.friend-text-first-stage):has(>.friend-unified-composer):has(.friend-phone-controls) .friend-phone-buttons.is-modern .friend-call-primary>.friend-phone-button[data-primary-action="true"] svg{width:64px;height:64px;padding:17px;background:transparent}
 }
+
+.teacher-photo-draft{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 8px;border-radius:12px;background:#25272f;color:#f5f5f5}
+.teacher-photo-draft img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none}
+.teacher-photo-draft div{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;font-size:13px}
+.teacher-photo-draft small{color:#cbd5e1;font-size:12px}
+.teacher-photo-draft button{min-height:44px;min-width:44px;padding:5px 8px;border:0;border-radius:9px;background:#405e91;color:#fff;cursor:pointer;font:inherit}
+.teacher-photo-draft button:disabled{opacity:.5;cursor:default}
+.teacher-photo-draft .teacher-photo-remove{background:transparent;font-size:22px}

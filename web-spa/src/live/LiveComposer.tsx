@@ -70,10 +70,11 @@ export function LiveComposer({live,blocked=false,starters=[],collapsed=false,inp
   }
  };
  const quick=[...new Set(starters.map(v=>v.trim()).filter(Boolean))].slice(0,2);
- return <div className="friend-unified-composer" data-live-input="unified" data-collapsed={collapsed&&!notice&&!(quick.length>0&&live.turns.length===0)||undefined}>
+ return <div className="friend-unified-composer" data-live-input="unified" data-collapsed={collapsed&&!notice&&!live.pendingImage&&!(quick.length>0&&live.turns.length===0)||undefined}>
   {quick.length>0&&live.turns.length===0&&<div className="friend-unified-starters" aria-label={t("friendLive.stageAria",{name:""})}>
    {quick.map(value=><button type="button" key={value} onClick={()=>void send(value)} disabled={busy||!connected||!live.micEnabled||blocked}>{value}</button>)}
   </div>}
+  {live.pendingImage&&<div className="teacher-photo-draft"><img src={live.pendingImage.preview} alt={t("lesson:live.tools.latest")}/><div><strong>{t("lesson:live.tools.latest")}</strong><small>{t("teacher:board.ready")}</small></div><button type="button" onClick={()=>{if(!live.sendStagedImage())setNotice(t("common:guestTrial.serviceUnavailable"));else setNotice("")}} disabled={!connected||blocked||busy||live.visionSending} aria-label={t("textChat.ui.send")}>{t("textChat.ui.send")}</button><button type="button" className="teacher-photo-remove" onClick={()=>{live.discardStagedImage();setNotice("")}} aria-label={t("teacher:englishAssessment.cancel")}>×</button></div>}
   <form id={inputId} className="friend-unified-input-row" hidden={collapsed} onSubmit={submit}>
    <textarea ref={inputRef} rows={1} value={draft} onChange={event=>setDraft(event.target.value)} onKeyDown={keyDown}
     aria-label={t("textChat.ui.message")} placeholder={t("textChat.ui.placeholder")} disabled={!connected||!live.micEnabled}

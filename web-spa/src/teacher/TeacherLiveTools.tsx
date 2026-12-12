@@ -31,14 +31,12 @@ export function TeacherLiveTools({live,store:s,profile,sessionActive,includePace
   </div></details>;
 }
 
-const IMAGE_PROMPT="請先真的看最新這張圖，再以目前目標語言直接帶我學。先問一個和圖片直接相關的問題，不要重新打招呼。";
-
 /** The existing image sender is shared by the pre-call settings and the connected dock. */
-function TeacherImageTools({live,profile}:Pick<Props,"live"|"profile">){
+function TeacherImageTools({live,profile,onSelected}:Pick<Props,"live"|"profile">&{onSelected?:()=>void}){
  const {t}=useTranslation("lesson");
  const [camera,setCamera]=useState(false);
  const galleryFile=useRef<HTMLInputElement>(null);
- return <div className="vision-box"><div className="vision-head"><strong>{t("live.tools.showImage",{name:profile.name})}</strong><span>{t("live.tools.imageExamples")}</span></div>{camera?<TeacherStillCamera live={live} onClose={()=>setCamera(false)}/>:<div className="vision-actions"><button className="vision-btn" disabled={live.state!=="listening"||live.visionSending} onClick={()=>setCamera(true)}>{live.visionSending?t("live.tools.sending"):t("live.tools.takePhoto")}</button><button className="vision-btn" disabled={live.state!=="listening"||live.visionSending} onClick={()=>galleryFile.current?.click()}>{t("live.tools.fromGallery")}</button></div>}<input ref={galleryFile} type="file" accept="image/*" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void live.sendImageFile(f,IMAGE_PROMPT);e.currentTarget.value=""}}/>{live.lastImage&&<div className="vision-latest"><img src={live.lastImage.preview} alt={t("live.tools.latestAlt")}/><span><b>{t("live.tools.sentTo",{name:profile.name})}</b><small>{t("live.tools.latest")}{live.lastImage.width&&live.lastImage.height?" · "+live.lastImage.width+"×"+live.lastImage.height:""}</small></span></div>}{live.visionError&&<p className="vision-error">{live.visionError}</p>}</div>;
+ return <div className="vision-box"><div className="vision-head"><strong>{t("live.tools.showImage",{name:profile.name})}</strong><span>{t("live.tools.imageExamples")}</span></div>{camera?<TeacherStillCamera live={live} onClose={()=>setCamera(false)} onSelected={()=>{setCamera(false);onSelected?.()}}/>:<div className="vision-actions"><button className="vision-btn" disabled={live.state!=="listening"||live.visionSending} onClick={()=>setCamera(true)}>{live.visionSending?t("live.tools.sending"):t("live.tools.takePhoto")}</button><button className="vision-btn" disabled={live.state!=="listening"||live.visionSending} onClick={()=>galleryFile.current?.click()}>{t("live.tools.fromGallery")}</button></div>}<input ref={galleryFile} type="file" accept="image/*" hidden onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value="";if(f)void live.sendImageFile(f,"",true).then(ok=>{if(ok)onSelected?.()})}}/>{live.lastImage&&<div className="vision-latest"><img src={live.lastImage.preview} alt={t("live.tools.latestAlt")}/><span><b>{t("live.tools.sentTo",{name:profile.name})}</b><small>{t("live.tools.latest")}{live.lastImage.width&&live.lastImage.height?" · "+live.lastImage.width+"×"+live.lastImage.height:""}</small></span></div>}{live.visionError&&<p className="vision-error">{live.visionError}</p>}</div>;
 }
 
 /** No extra session or credentials: open the existing image tools on demand. */
@@ -47,7 +45,7 @@ function TeacherImageDock({live,profile,composer}:Pick<Props,"live"|"profile">&{
  const [open,setOpen]=useState(false);
  const label=t("voice:textChat.ui.message")+" / "+t("live.tools.showImage",{name:profile.name});
  const connected=live.state==="listening"||live.state==="speaking";
- return <><button ref={composer.buttonRef} type="button" className="friend-phone-button teacher-image-dock-button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} disabled={!connected} onClick={()=>setOpen(true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>{open&&<QuickDialog title={label} onClose={()=>setOpen(false)}><div className="teacher-image-dock-content"><button type="button" className="btn secondary teacher-image-text-action" onClick={()=>{flushSync(()=>setOpen(false));composer.open()}}>{t("voice:textChat.ui.message")}</button><TeacherImageTools live={live} profile={profile}/></div></QuickDialog>}</>;
+ return <><button ref={composer.buttonRef} type="button" className="friend-phone-button teacher-image-dock-button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} disabled={!connected} onClick={()=>setOpen(true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>{open&&<QuickDialog title={label} onClose={()=>setOpen(false)}><div className="teacher-image-dock-content"><button type="button" className="btn secondary teacher-image-text-action" onClick={()=>{flushSync(()=>setOpen(false));composer.open()}}>{t("voice:textChat.ui.message")}</button><TeacherImageTools live={live} profile={profile} onSelected={()=>setOpen(false)}/></div></QuickDialog>}</>;
 }
 
 /** A single input slot keeps the microphone and automatic interrupt on one row. */
@@ -57,7 +55,7 @@ export function inputDock(live:Props["live"],profile:Props["profile"],composer:R
 }
 
 /** Still capture stays in the call document; no external camera activity or video-frame uploads. */
-function TeacherStillCamera({live,onClose}:{live:Props["live"];onClose:()=>void}){
+function TeacherStillCamera({live,onClose,onSelected}:{live:Props["live"];onClose:()=>void;onSelected:()=>void}){
  const {t}=useTranslation("lesson");
  const videoRef=useRef<HTMLVideoElement>(null),alive=useRef(false);
  const [ready,setReady]=useState(false),[taking,setTaking]=useState(false),[error,setError]=useState("");
@@ -88,7 +86,7 @@ function TeacherStillCamera({live,onClose}:{live:Props["live"];onClose:()=>void}
    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",.84));
    if(!alive.current||document.hidden)return;
    if(!blob)throw Error("camera frame");
-   if(await live.sendImageFile(new File([blob],"photo.jpg",{type:"image/jpeg"}),IMAGE_PROMPT)){if(alive.current)onClose()}
+   if(await live.sendImageFile(new File([blob],"photo.jpg",{type:"image/jpeg"}),"",true)){if(alive.current)onSelected()}
    else if(alive.current)setError(t("textbook.camera.errStartVoice"));
   }catch{if(alive.current)setError(t("textbook.camera.errFrame"))}
   finally{if(alive.current)setTaking(false)}
