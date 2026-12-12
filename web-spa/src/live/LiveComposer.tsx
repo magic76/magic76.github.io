@@ -36,7 +36,8 @@ export function useCallComposerDock(enabled:boolean,buttonClassName="friend-phon
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg>
   <small>{t("textChat.ui.message").replace(/^(輸入|输入)(?:訊息|消息)$/u,"$1")}</small>
  </button>:undefined;
- return {button,composerProps:{collapsed:!enabled||!expanded,inputId,onClose:enabled?close:undefined}};
+ const open=()=>{if(!enabled)return;if(expanded)document.getElementById(inputId)?.querySelector("textarea")?.focus({preventScroll:true});else toggle()};
+ return {button,buttonRef,open,composerProps:{collapsed:!enabled||!expanded,inputId,onClose:enabled?close:undefined}};
 }
 
 /** Keyboard input on the existing voice connection; never starts a new session. */

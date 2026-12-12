@@ -207,8 +207,10 @@ body .friend-call-menu-panel .teacher-speech-mode-options button:disabled[aria-p
 @keyframes teacher-call-refresh-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.teacher-call-refresh[aria-busy="true"] svg{animation:none}}
 
-/* Teacher-only attachment action: keep the shared microphone centered, even with the automatic interrupt control. */
-.teacher-call-page .friend-phone-buttons.is-modern .friend-call-side:has(.teacher-image-dock-button){flex-wrap:wrap;gap:4px}
+/* One input action in the existing dock; keep capture in the on-demand modal. */
+.teacher-image-dock-content .teacher-image-text-action{width:100%;min-height:44px;margin-bottom:12px}
+.teacher-still-camera{display:flex;flex-direction:column;gap:8px}
+.teacher-still-camera video{display:block;width:100%;max-height:42dvh;object-fit:contain;background:#111;border-radius:12px}
 .teacher-image-dock-content .vision-box{margin:0;background:var(--surface);color:var(--text)}
 .teacher-image-dock-content .vision-actions button{min-height:44px}
 .teacher-image-dock-content .vision-latest img{max-width:100%;object-fit:contain}

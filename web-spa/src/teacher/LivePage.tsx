@@ -1,16 +1,16 @@
-import {useTeacherCallMaterials,type TeacherCallMaterials} from "./teacherCallMaterials";
+import{useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";
 import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
 import {usePersonalizedPractice} from "./usePersonalizedPractice";
 import {TeacherNativeCourseGate} from "./TeacherNativeCourseGate";
 import{TopicCourseGate}from"./TopicCourseGate";
-import {LiveCourseProgress} from "./LiveCourseProgress";
+import{LiveCourseProgress}from"./LiveCourseProgress";
 import{TeacherConversationSettings,TeacherConversationSummary,useTeacherCallDisplay}from"./TeacherConversationSettings";
 import{useCallSpeechMode}from"../live/useCallSpeechMode";
 import{DEFAULT_TEACHER_OPENING,REVIEW_TEACHER_OPENING,teacherReviewPolicy,teacherResumeOpening,teacherRoleplayOpening,TEACHER_CURRENT_FACTS}from"./teacherOpeningPrompts";
 import{useInlineTeacherBoard,visualReplyProps,InlineTeacherBoardMenu}from"./InlineTeacherBoard";
 import{LiveComposer,useCallComposerDock}from"../live/LiveComposer";
 import{useFriendTextViewport}from"../friends/useFriendTextViewport";
-import {teacherCallStatusKey,teacherPresenceState} from "./teacherCallStatus";
+import{teacherCallStatusKey,teacherPresenceState}from"./teacherCallStatus";
 import{Arrow}from"../components/Arrow";
 import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
 import{useSuggestedReplies}from"../live/useSuggestedReplies";
@@ -33,8 +33,8 @@ import{history,lastLive,vocabularyLevel,geminiKey}from"../lib/runtime";import{us
 import{getTeacherProfile}from"./teacherProfiles";
 import{buildPacePrompt}from"./teacherAccent";
 import{buildTeacherSessionPolicy}from"./teacherPolicy";
-import {useTeacherLiveEntryOptions} from "./useTeacherLiveEntryOptions";
-import{TeacherLiveTools,TeacherImageDock}from"./TeacherLiveTools";
+import{useTeacherLiveEntryOptions}from"./useTeacherLiveEntryOptions";
+import{TeacherLiveTools,inputDock}from"./TeacherLiveTools";
 import{TeacherLiveResults, type VoicePracticeResult}from"./TeacherLiveResults";
 import{legacyMissionsJa,legacyMissions}from"./legacyMissions";
 import{customScenarioMission}from"./customScenario";
@@ -236,7 +236,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   <ResumeGate live={live}>{endingCourse?null
    :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={quiet||personalized} teacherVisual={inlineBoard.enabled?visualMode:undefined} onGrant={async grant=>{inlineBoard.reset();inlineBoard.resetCourseStage();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
     :guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>setGranted(false)} metered={live.guestMetered} paid={live.paidVoice}/>
-    :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={voiceStatus} header showVoiceBalance accessory={!guest&&<TeacherImageDock live={live} profile={profile}/>}/>:<LiveControls live={live.paidVoice?{...live,start:async()=>setGranted(false)}:live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}</ResumeGate>
+    :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={inputDock(live,profile,composerDock)} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={voiceStatus} header showVoiceBalance/>:<LiveControls live={live.paidVoice?{...live,start:async()=>setGranted(false)}:live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}</ResumeGate>
   </div>
   {sessionActive||interruptedCaptions?<FriendCallCaptions inlineLearning={inlineBoard.conversationFeedback} guestAuxiliary={Boolean(guestAuxiliaryToken)} recognitionInterrupted={live.state==="error"} name={profile.name} turns={live.captionTurns} learningFeedback={live.learningFeedback} input={live.input} output={live.output} learningLanguage={s.targetLanguage} nativeLanguage={s.nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={<TeacherAvatar profile={profile} decorative/>} suggestionsEnabled={replyHints.enabled} translationEnabled={display.enabled} completedAssists={replyHints.assists} waitingText={t("voice:callCaptions.waitingForTeacher")} visualReply={showVisual?visualReplyProps(inlineBoard,!zh,live.sendText,live.state==="listening",live.captionTurns,live.input,live.output,s.targetLanguage,undefined,true):undefined} replyExtra={<PinyinHint text={live.output} targetLanguage={s.targetLanguage} mode={s.pronunciationAidMode} teachingMode={s.teachingMode} english={english}/>}/>:null}
   {(sessionActive||interruptedCaptions)&&!endingCourse&&<LiveComposer live={live} blocked={sp.blocked(live)} {...composerDock.composerProps}/>}
