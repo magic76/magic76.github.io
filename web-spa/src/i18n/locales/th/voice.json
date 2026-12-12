@@ -8,6 +8,8 @@
     "manualStart": "แตะเพื่อพูด",
     "manualFinish": "พูดจบแล้ว",
     "manualWaiting": "รอครูตอบ",
+    "composerFinishRecording": "จบการบันทึกเสียงก่อนส่งข้อความ",
+    "composerWaitForReply": "ส่งข้อความได้เมื่อ AI พูดจบ",
     "friendVoice": "เสียงเพื่อน",
     "muteFriend": "ปิดเสียงเพื่อน",
     "unmuteFriend": "เปิดเสียงเพื่อน",

@@ -8,6 +8,8 @@
     "manualStart": "Tippen zum Sprechen",
     "manualFinish": "Fertig gesprochen",
     "manualWaiting": "Auf die Lehrkraft warten",
+    "composerFinishRecording": "Beende die Aufnahme, bevor du eine Nachricht sendest.",
+    "composerWaitForReply": "Sobald die KI fertig gesprochen hat, kannst du deine Nachricht senden.",
     "friendVoice": "Stimme",
     "muteFriend": "Stimme des Freundes stummschalten",
     "unmuteFriend": "Stimme des Freundes einschalten",

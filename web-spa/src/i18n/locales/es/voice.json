@@ -8,6 +8,8 @@
     "manualStart": "Toca para hablar",
     "manualFinish": "Terminé de hablar",
     "manualWaiting": "Esperando al profesor",
+    "composerFinishRecording": "Termina la grabación antes de enviar un mensaje.",
+    "composerWaitForReply": "Puedes enviar tu mensaje cuando la IA termine de hablar.",
     "friendVoice": "Voz del amigo",
     "muteFriend": "Silenciar la voz de tu amigo",
     "unmuteFriend": "Activar la voz de tu amigo",

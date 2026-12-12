@@ -8,6 +8,8 @@
     "manualStart": "눌러서 말하기",
     "manualFinish": "말하기 완료",
     "manualWaiting": "선생님 답변 대기",
+    "composerFinishRecording": "녹음을 끝낸 후 메시지를 보내세요.",
+    "composerWaitForReply": "AI가 말을 마치면 메시지를 보낼 수 있어요.",
     "friendVoice": "친구 음성",
     "muteFriend": "친구 음성 끄기",
     "unmuteFriend": "친구 음성 켜기",

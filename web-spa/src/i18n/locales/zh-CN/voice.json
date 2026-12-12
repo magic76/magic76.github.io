@@ -8,6 +8,8 @@
     "manualStart": "点击说话",
     "manualFinish": "说完了",
     "manualWaiting": "等待老师回复",
+    "composerFinishRecording": "请先结束录音，再发送文字。",
+    "composerWaitForReply": "等 AI 说完后，即可发送文字。",
     "friendVoice": "朋友声音",
     "muteFriend": "关闭朋友的声音",
     "unmuteFriend": "打开朋友的声音",
