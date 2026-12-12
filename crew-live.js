@@ -1174,6 +1174,8 @@
     var photo={data:data,mimeType:mimeType};
     if(options.stage){
       if(!this.options.manualSpeaking)return false;
+      // Once audio has started, a new attachment cannot replace this turn's visual input.
+      if(attempt.readingOpen&&attempt.audioStreamOpen)return false;
       attempt.pendingPhoto=photo;
       return true;
     }
@@ -1257,6 +1259,14 @@
     if(!this._isActiveAttempt(attempt)||!this.ready||!attempt.socket||attempt.socket.readyState!==1)return;
     if(this.options.rollingCaptionAudio){this._queueCaptionFrame(attempt,frame);return;}
     if(this._awaitsOpeningArticle()||this.options.manualReading&&!attempt.readingOpen)return;
+    // Realtime video and audio are processed concurrently by Gemini. Send the
+    // staged still before the first PCM frame, not immediately before activityEnd.
+    if(this.options.manualSpeaking&&attempt.readingOpen&&!attempt.audioStreamOpen&&attempt.pendingPhoto){
+      var photo=attempt.pendingPhoto;
+      this._writePhoto(attempt,photo,"",true);
+      attempt.pendingPhoto=null;
+      this._notifyPhoto(photo,true);
+    }
     attempt.socket.send(JSON.stringify({realtimeInput:{audio:{
       data:frame.audio,mimeType:"audio/pcm;rate=16000"
     }}}));
