@@ -2503,31 +2503,3 @@ test("teacher staged still image stays local until a voice, typed or photo-only 
   assert.equal(session.beginReading(),true);assert.equal(phases.at(-1),"reading");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
-
-
-test("shared camera caches locally and attaches only fresh bounded frames to learner activities",async()=>{
- resetSockets();
- const {deps}=makeDeps([]),sent=[];
- const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,automaticSpeaking:false,turnWatchdog:true,deps,onVisionSent:v=>sent.push(v)});
- const starting=session.start(),socket=await waitForSocket(0);
- try{
-  socket.open();socket.message({setupComplete:{}});await starting;
-  const img={data:"YWJj",mimeType:"image/jpeg"},wire=()=>socket.sent.filter(m=>m.realtimeInput?.video);
-  assert.equal(session.setSharedCameraFrame(img),true);assert.equal(wire().length,0);
-  assert.equal(session.setSharedCameraFrame({...img,data:"x".repeat(200001)}),false);
-  assert.equal(session.beginReading(),true);
-  session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
-  assert.equal(session.finishReading(),true);
-  assert.equal(wire().length,1);assert.equal(wire()[0].realtimeInput.video.data,img.data);
-  assert.deepEqual(socket.sent.at(-1),{realtimeInput:{activityEnd:{}}});assert.equal(sent.length,0);
-  socket.message({serverContent:{outputTranscription:{text:"Page"},turnComplete:true}});await wait(30);
-  session.activeAttempt.lastSharedCameraAt=undefined;
-  assert.equal(session.setSharedCameraFrame(img),true);
-  assert.equal(session.sendText("What does this mean?",true),true);
-  assert.match(wire().at(-1).realtimeInput.text,/What does this mean/);assert.equal(sent.length,0);
-  socket.message({serverContent:{outputTranscription:{text:"Answer"},turnComplete:true}});await wait(30);
-  assert.equal(session.setSharedCameraFrame(null),true);
-  assert.equal(session.sendText("Next question",true),true);assert.equal(wire().length,2);
-  assert.equal(MockWebSocket.instances.length,1);
- }finally{await session.stop({silentStatus:true,emitTerminal:false})}
-});

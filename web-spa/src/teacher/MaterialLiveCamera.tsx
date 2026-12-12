@@ -18,27 +18,22 @@ function capture(video:HTMLVideoElement){
  const preview=canvas.toDataURL("image/jpeg",.66);
  return{data:preview.split(",")[1],mimeType:"image/jpeg",preview,width:canvas.width,height:canvas.height};
 }
-// Encode off the synchronous toDataURL path; keep at most one local frame.
-async function captureShared(video:HTMLVideoElement){
+// Capture only on an explicit attachment gesture, not on a timer.
+async function captureAttachment(video:HTMLVideoElement){
  const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return null;
- const scale=Math.min(1,1280/Math.max(w,h)),canvas=document.createElement("canvas");
+ const scale=Math.min(1,1600/Math.max(w,h)),canvas=document.createElement("canvas");
  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
  const ctx=canvas.getContext("2d");if(!ctx)return null;ctx.drawImage(video,0,0,canvas.width,canvas.height);
- for(const quality of [.72,.5]){
-  const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
-  if(!blob||blob.size>149000)continue;
-  const url=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(blob)});
-  return {data:url.split(",")[1],mimeType:"image/jpeg"};
- }
- return null;
+ return await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",.84));
 }
 export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClose}:{live:ReturnTypeOfLive;expanded:boolean;setExpanded:Dispatch<SetStateAction<boolean>>;shared?:boolean;onClose?:()=>void}){
  const{t}=useTranslation(["lesson","teacher","voice"]);
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
- const [still,setStill]=useState(""),[error,setError]=useState("");
- const autoOpened=useRef(false),requestVersion=useRef(0);
- const connected=live.state==="listening"||live.state==="speaking";
+ const [still,setStill]=useState(""),[error,setError]=useState(""),[attaching,setAttaching]=useState(false);
+ const autoOpened=useRef(false),requestVersion=useRef(0),attachmentBusy=useRef(false);
+ const {state,sendVideoFrame}=live;
+ const connected=state==="listening"||state==="speaking";
  const closeShared=()=>{stopCamera();onClose?.()};
  useEffect(()=>{
   if(!expanded)return;
@@ -49,7 +44,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  const stopCamera=useCallback(()=>{
   requestVersion.current++;
   streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;
-  setRequesting(false);
+  setRequesting(false);setAttaching(false);
   if(videoRef.current)videoRef.current.srcObject=null;
   lockedFrame.current=null;setActive(false);setLocked(false);setPaused(false);setStill("");setExpanded(false);
  },[setExpanded]);
@@ -88,20 +83,26 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  useEffect(()=>{if(!connected||autoOpened.current||document.hidden)return;autoOpened.current=true;void openCamera()},[connected,openCamera]);
  // A video frame is observational data only: never inject a new chat turn or restart tutor speech.
  useEffect(()=>{
-  if(shared||!active||paused||locked||!(live.state==="listening"||live.state==="speaking"))return;
+  if(shared||!active||paused||locked||!connected)return;
   const send=()=>{if(document.hidden||!streamRef.current||!videoRef.current)return;
-   const frame=capture(videoRef.current);if(frame)live.sendVideoFrame(frame)};
+   const frame=capture(videoRef.current);if(frame)sendVideoFrame(frame)};
   const timer=window.setInterval(send,FRAME_INTERVAL_MS);
   return()=>window.clearInterval(timer);
- },[shared,active,paused,locked,live.state,live.sendVideoFrame]);
- // No idle uploads: refresh a bounded local JPEG and attach it inside the next learner activity.
- useEffect(()=>{
-  if(!shared||!active||paused||!connected)return;
-  let current=true,busy=false;
-  const refresh=async()=>{if(busy||document.hidden||!streamRef.current||!videoRef.current)return;busy=true;try{const frame=await captureShared(videoRef.current);if(current&&!document.hidden&&streamRef.current)live.setSharedCameraFrame(frame)}catch{if(current)live.setSharedCameraFrame(null)}finally{busy=false}};
-  void refresh();const timer=window.setInterval(()=>void refresh(),1000);
-  return()=>{current=false;window.clearInterval(timer);live.setSharedCameraFrame(null)};
- },[shared,active,paused,connected,live.setSharedCameraFrame]);
+ },[shared,active,paused,locked,connected,sendVideoFrame]);
+ // The shared preview is local-only until the user attaches a still.
+ const attach=async()=>{
+  const video=videoRef.current;
+  if(!shared||!active||!video||attachmentBusy.current||live.visionSending||state!=="listening"||document.hidden||!streamRef.current)return;
+  const version=requestVersion.current;attachmentBusy.current=true;setAttaching(true);setError("");
+  try{
+   const blob=await captureAttachment(video);
+   if(version!==requestVersion.current||document.hidden||!streamRef.current)return;
+   if(!blob)throw Error("camera frame");
+   const ok=await live.sendImageFile(new File([blob],"material.jpg",{type:"image/jpeg"}),"",true);
+   if(version===requestVersion.current&&!ok)setError(t("textbook.camera.errStartVoice"));
+  }catch{if(version===requestVersion.current)setError(t("textbook.camera.errFrame"))}
+  finally{attachmentBusy.current=false;if(version===requestVersion.current)setAttaching(false)}
+ };
  useEffect(()=>{if(!shared)return;const hide=()=>{if(document.hidden)onClose?.()};document.addEventListener("visibilitychange",hide);return()=>document.removeEventListener("visibilitychange",hide)},[shared,onClose]);
  const snap=()=>{
   if(!videoRef.current)return;
@@ -110,7 +111,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
   setError("");lockedFrame.current=frame;setStill(frame.preview);setLocked(true);setPaused(false);
  };
- if(shared)return <section className={"teacher-shared-camera"+(expanded?" is-expanded":"")} aria-label={t("textbook.camera.lookTogether")}><div className="teacher-shared-preview"><video ref={videoRef} muted playsInline autoPlay aria-label={t("textbook.camera.previewAria")}/><span className="teacher-shared-status" role="status">{active?(paused?t("textbook.camera.paused"):t("textbook.camera.on")):requesting?t("textbook.camera.starting"):t("textbook.camera.off")}</span><div className="teacher-shared-actions"><button type="button" disabled={!active} onClick={()=>{live.setSharedCameraFrame(null);setPaused(v=>!v)}} aria-label={t(paused?"textbook.camera.resumeSync":"textbook.camera.pauseSync")} title={t(paused?"textbook.camera.resumeSync":"textbook.camera.pauseSync")}>{paused?"▶":"Ⅱ"}</button><button type="button" onClick={()=>setExpanded(v=>!v)} aria-label={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} title={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")}>{expanded?"−":"⛶"}</button><button type="button" onClick={closeShared} aria-label={t("textbook.camera.close")} title={t("textbook.camera.close")}>×</button></div></div>{error&&<p role="alert">{error} <button type="button" disabled={requesting||!connected} onClick={()=>void openCamera()}>{t("textbook.camera.open")}</button></p>}</section>;
+ if(shared)return <section className={"teacher-shared-camera"+(expanded?" is-expanded":"")} aria-label={t("textbook.camera.lookTogether")}><div className="teacher-shared-preview"><video ref={videoRef} muted playsInline autoPlay aria-label={t("textbook.camera.previewAria")}/><span className="teacher-shared-status" role="status">{active?t("textbook.camera.on"):requesting?t("textbook.camera.starting"):t("textbook.camera.off")}</span><div className="teacher-shared-actions"><button type="button" className="teacher-shared-attach" disabled={!active||attaching||live.visionSending||state!=="listening"} onClick={()=>void attach()} aria-label={t("textbook.camera.lookPage")} title={t("textbook.camera.lookPage")}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L15 3a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg> {t("textbook.camera.lookPage")}</button><button type="button" onClick={()=>setExpanded(v=>!v)} aria-label={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} title={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")}>{expanded?"−":"⛶"}</button><button type="button" onClick={closeShared} aria-label={t("textbook.camera.close")} title={t("textbook.camera.close")}>×</button></div></div>{error&&<p role="alert">{error} <button type="button" disabled={requesting||!connected} onClick={()=>void openCamera()}>{t("textbook.camera.open")}</button></p>}</section>;
  return <section className={"section panel material-live-camera "+(expanded?"expanded":"")}>
  <div className="section-head textbook-camera-heading"><h2>{t("textbook.modeCamera")}</h2><small role="status">{active?(locked?t("textbook.camera.locked"):paused?t("textbook.camera.paused"):t("textbook.camera.on")):t("textbook.camera.off")}</small></div>
  <div className="material-camera-layout">
