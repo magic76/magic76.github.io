@@ -17,6 +17,10 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 .voice-portal .crew-language-trigger{min-height:44px}.voice-portal .crew-language-dialog{color:var(--text)}
 .vp-content{width:min(calc(100% - 2 * clamp(14px,4vw,32px)),570px);flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.6vh,16px);min-width:0;padding:clamp(10px,2.5vh,24px) 0 6px}
 .vp-intro{display:grid;gap:7px;justify-items:center}.vp-intro h1{margin:0;font-size:clamp(26px,6.7vw,42px);font-weight:800;line-height:1.18;text-wrap:balance;color:#f7f7ff;letter-spacing:-.035em}.vp-intro p{margin:0;color:#aebbd1;font-size:clamp(12px,3.4vw,16px);line-height:1.5;text-wrap:balance}
+/* Overlap localized descriptions so the tallest one determines the shared row. */
+.vp-mode-descriptions{display:grid;min-width:0}
+.vp-mode-descriptions p{grid-area:1/1;align-self:center;visibility:hidden}
+.vp-mode-descriptions p[data-active="true"]{visibility:visible}
 .vp-orb-stage{display:grid;place-items:center;width:min(100%,335px);margin:-5px 0 -15px;pointer-events:none;aspect-ratio:360/320}
 .vp-orb{display:block;width:100%;height:100%;overflow:visible}
 .vp-orb-breath,.vp-orb-track,.vp-orb-orbit{transform-origin:180px 160px;transform-box:view-box}
@@ -77,7 +81,7 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 .vp-orb stop{transition:stop-color .55s ease}
 .vp-orb-primary{stop-color:var(--vp-primary)}.vp-orb-secondary{stop-color:var(--vp-secondary)}.vp-orb-pearl{stop-color:var(--vp-pearl)}.vp-orb-depth{stop-color:var(--vp-depth)}
 .voice-portal[data-launching="true"] .vp-orb-stage{transform:scale(1.12);transition:transform .28s ease}
-.vp-next-lesson{margin:0;max-width:100%;font-size:12px;color:#c5d0e4;overflow-wrap:anywhere}
+.vp-next-lesson{margin:0;width:100%;flex:none;block-size:3em;font-size:12px;line-height:1.5;color:#c5d0e4;overflow-wrap:anywhere;overflow-y:auto}
 .voice-portal .vp-start[aria-disabled="true"]{opacity:.62}
 .voice-portal[data-motion="off"] *,.voice-portal[data-motion="off"] *:before,.voice-portal[data-motion="off"] *:after{animation-play-state:paused!important;transition:none!important}
 @media(max-height:740px){.vp-content{gap:8px;padding-top:10px;padding-bottom:4px}.vp-orb-stage{width:min(100%,280px)}.vp-launch-dots{margin-top:-6px}}
