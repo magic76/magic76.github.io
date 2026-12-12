@@ -112,12 +112,7 @@ export default function VoicePortalPage(){
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
 
   </div>
-  <nav className="vp-dock" aria-label={common("nav.label")}>
-   <Link to="/portal" aria-current="page"><Icon name="nav-home"/><span>{common("nav.home")}</span></Link>
-   <Link to="/learn"><Icon name="graduation"/><span>{common("nav.learn")}</span></Link>
-   <Link to="/explore?from=portal"><Icon name="compass"/><span>{copy.explore}</span></Link>
-   <Link to="/me"><Icon name="profile"/><span>{common("nav.me")}</span></Link>
-  </nav>
+
   <div className="vp-warp" aria-hidden="true"/>
  </main>;
 }

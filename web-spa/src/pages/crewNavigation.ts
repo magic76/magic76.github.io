@@ -35,3 +35,19 @@ export function sectionForRoute(pathname:string,search=""):CrewSection{
 
 const adventureLabels:Record<string,string>={"zh-TW":"遊戲","zh-CN":"游戏",en:"Games",ja:"ゲーム",ko:"게임",vi:"Trò chơi",th:"เกม",id:"Permainan",ms:"Permainan",fr:"Jeux",de:"Spiele",es:"Juegos",pt:"Jogos",it:"Giochi",ru:"Игры",ar:"ألعاب",hi:"खेल",tr:"Oyunlar",nl:"Spellen",pl:"Gry"};
 export function adventureLabel(locale:string){return adventureLabels[locale]??adventureLabels[locale.split("-")[0]]??(locale.startsWith("zh")?"遊戲":"Games")}
+
+/** Preview navigation is explicit and confined to this SPA visit.
+ * The public root always exits the experiment; primary tab URLs support reload. */
+export function portalNavVisit(pathname:string,search:string,previous=false){
+ const path=pathname.replace(/\/+$/,"")||"/";
+ if(path==="/")return false;
+ if(path==="/portal")return true;
+ if(["/learn","/explore","/me"].includes(path)&&new URLSearchParams(search).get("from")==="portal")return true;
+ return previous;
+}
+export function portalSectionForRoute(pathname:string,search=""):CrewSection{
+ const active=sectionForRoute(pathname,search);
+ if(pathname.startsWith("/explore/translate")||active==="me")return active;
+ if(/^\/(?:explore|adventure|games|chat|friend|fortune)(?:\/|$)/.test(pathname)||/^\/teacher\/(?:shorts|friends)(?:\/|$)/.test(pathname))return "adventure";
+ return active;
+}
