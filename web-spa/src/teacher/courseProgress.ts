@@ -48,7 +48,7 @@ export function saveVoicePracticeProgress(id:string,turns:Array<{input?:string;o
  }catch{return false}
 }
 export function lessonUnlocked(id:string){
- const lesson=courseLesson(id);if(!lesson)return false;if(lesson.specialty)return true;const list=lessonsForTrack(lesson.trackId),i=list.findIndex(x=>x.id===id);if(i<=0)return true;return lessonCompleted(list[i-1].id)
+ return Boolean(courseLesson(id))
 }
 // Read each storage record once per calculation; never cache across writes.
 function completionSnapshot(){
@@ -56,7 +56,7 @@ function completionSnapshot(){
  return (id:string)=>Boolean(scored[id]?.completed||textDone(text,id));
 }
 function nextFromTrack(list:CourseLesson[],done:(id:string)=>boolean){
- return list.find((lesson,i)=>!done(lesson.id)&&(lesson.specialty||i===0||done(list[i-1].id)))||null;
+ return list.find(lesson=>!done(lesson.id))||null;
 }
 export function nextUnlockedLesson(trackId:string){return nextFromTrack(lessonsForTrack(trackId),completionSnapshot())}
 export function completedLessons(trackId?:string){
