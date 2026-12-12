@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createCanvasPlayback} from "../web-spa/src/friends/friendCanvasPlayback.mjs";
+import {createCanvasPlayback,createCanvasReview,canvasReviewKey} from "../web-spa/src/friends/friendCanvasPlayback.mjs";
 import {applyCanvasPatch,compileCanvasCommand,EMPTY_SCENE,KINDS,CANVAS_TOOL,CANVAS_TOOLS} from "../web-spa/src/friends/friendCanvasProtocol.mjs";
 const node=(id,kind="cat",x=80)=>({id,kind,x,y:90,size:45});
 test("canvas composes and edits local objects without mutating the previous scene",()=>{
@@ -164,4 +164,65 @@ test("canvas rejections identify the failing sequence step without exposing raw 
  assert.equal(frames,null);
  assert.match(issues[0],/^steps\[1\]\. nodes\[0\]\.size:/);
  assert.equal(EMPTY_SCENE.nodes.length,0);
+});
+
+test("visual review waits for a completed drawing, deduplicates and caps two rounds per user request",()=>{
+ const review=createCanvasReview();
+ const a=applyCanvasPatch(EMPTY_SCENE,{action:"replace",nodes:[node("cat")]});
+ const b=applyCanvasPatch(a,{action:"upsert",nodes:[{id:"cat",x:110}]});
+ const c=applyCanvasPatch(b,{action:"upsert",nodes:[{id:"cat",x:140}]});
+ assert.equal(review.completeTurn(),null);
+ review.queue(EMPTY_SCENE,a,1500);
+ const first=review.completeTurn();
+ assert.equal(first.round,1);
+ assert.equal(first.settleAt,1500);
+ assert.equal(first.key,canvasReviewKey(a));
+ assert.equal(review.finish(first,true),true);
+ assert.equal(review.finish(first,true),false);
+ review.queue(a,{...a,title:"new caption"},2000);
+ assert.equal(review.completeTurn(),null);
+ review.queue(a,b,2300);
+ const second=review.completeTurn();
+ assert.equal(second.round,2);
+ assert.equal(review.finish(second,true),true);
+ review.queue(b,c,2500);
+ assert.equal(review.completeTurn(),null);
+ review.cancel();
+ review.queue(b,c,3000);
+ assert.equal(review.completeTurn().round,1);
+});
+test("visual review invalidates snapshots on replacement, user speech, clearing and failed send",()=>{
+ const review=createCanvasReview();
+ const a=applyCanvasPatch(EMPTY_SCENE,{action:"replace",nodes:[node("cat")]});
+ const b=applyCanvasPatch(a,{action:"upsert",nodes:[{id:"cat",x:110}]});
+ review.queue(EMPTY_SCENE,a,100);
+ const stale=review.completeTurn();
+ review.queue(a,b,200);
+ assert.equal(review.isCurrent(stale),false);
+ assert.equal(review.finish(stale,true),false);
+ const second=review.completeTurn();
+ review.cancel();
+ assert.equal(review.isCurrent(second),false);
+ review.queue(a,b,300);
+ review.queue(b,EMPTY_SCENE,400);
+ assert.equal(review.completeTurn(),null);
+ review.queue(a,b,500);
+ assert.equal(review.finish(review.completeTurn(),false),true);
+ review.queue(b,a,600);
+ assert.equal(review.completeTurn(),null);
+});
+test("canvas feedback is scoped to the lab, waits for rendering and speech, and uses the existing image transport",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const hook=read("friends/useFriendCanvas.tsx"),view=read("friends/FriendCanvasView.tsx"),conversation=read("friends/FriendLiveConversation.tsx");
+ assert.match(hook,/if\(!enabled\)return \{config:base,policy:"",view:null\}/);
+ assert.match(hook,/review.current\?\.isCurrent\(job\)/);
+ assert.match(hook,/CANVAS SELF-REVIEW/);
+ assert.match(view,/canvasReviewKey\(scene\) !== reviewJob.key/);
+ assert.match(view,/cloneNode\(true\)/);
+ assert.match(view,/canvas.width = 768/);
+ assert.match(view,/active && !document.hidden/);
+ assert.match(conversation,/canvas.completeTurn\?\.\(\)/);
+ assert.match(conversation,/onLocalSpeechStart:canvasEnabled\?/);
+ assert.match(conversation,/live.sendPreparedImage/);
+ assert.match(conversation,/!live.hasPendingPlayback\(\)/);
 });
