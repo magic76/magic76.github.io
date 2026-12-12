@@ -65,7 +65,7 @@ test("portal binds teacher portrait and target language to shared state and pres
 });
 test("voice-first curved glass orb retains transparency, independent motion and safe lifecycle",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
- assert.match(page,/<VoicePortalOrb motion=\{!paused&&visible\}\/>/);
+ assert.match(page,/<VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/>/);
  assert.match(orb,/<svg[^>]*aria-hidden="true"/);
  assert.match(orb,/<radialGradient id="vp-orb-body"[^>]*>\s*<stop[^>]*stopOpacity="\.025"\/>/);
  assert.match(orb,/<stop[^>]*offset="\.48"[^>]*stopOpacity="\.045"\/>/);
@@ -467,30 +467,27 @@ test("an explicit voice launch skips duplicate Start without replaying on reload
 });
 
 
-test("launch warp is a gentle three-ring circular tunnel centered on the orb with synchronized navigation",()=>{
- const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
- assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible\}\/>\{launching&&<div className="vp-warp" aria-hidden="true"\/>\}<\/div>/);
- assert.equal((page.match(/className="vp-warp"/g)||[]).length,1);
- assert.match(css,/\.vp-orb-stage\{position:relative;/);
- const warp=css.match(/\.vp-warp\{([^}]+)\}/)?.[1];assert.ok(warp);
- assert.match(warp,/top:50%;left:50%;width:200vmax;height:200vmax;transform:translate\(-50%,-50%\)/);
- assert.match(warp,/radial-gradient\(circle closest-side/);
- assert.doesNotMatch(warp,/ellipse/);
- assert.match(warp,/pointer-events:none;opacity:0/);
- const rings=css.match(/\.vp-warp:before\{background:radial-gradient\(circle closest-side,([\s\S]*?)\);animation:vp-warp-rings \.45s cubic-bezier\(\.3,\.1,\.65,\.65\) forwards\}/);
- assert.ok(rings);
- assert.equal((rings[1].match(/var\(--vp-(?:primary|secondary)\) [\d.]+%/g)||[]).length,4,"three luminous bands, with two colored stops in the outer band");
- assert.equal((rings[1].match(/transparent [\d.]+%/g)||[]).length,6,"exactly three separated circular bands");
- assert.match(css,/\.vp-warp:after\{background:repeating-conic-gradient\(from 7deg,transparent 0deg 21deg,var\(--vp-primary\) 21\.5deg,transparent 22deg 45deg\);[\s\S]*?animation:vp-warp-rays \.45s/);
- assert.match(css,/@keyframes vp-warp-rays\{from\{transform:scale\(\.16\);opacity:0\}to\{transform:scale\(1\.45\);opacity:\.16\}\}/);
- assert.match(css,/@keyframes vp-warp-rings\{from\{transform:scale\(\.12\);opacity:\.65\}to\{transform:scale\(1\.65\);opacity:\.86\}\}/);
+test("launch expands the same glass orb from its current center and fades the home chrome with synchronized navigation",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
+ assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/><\/div>/);
+ assert.equal((page.match(/<VoicePortalOrb /g)||[]).length,1,"reuse the mounted orb");
+ assert.doesNotMatch(page+css,/vp-warp|repeating-conic-gradient/,"no separate tunnel overlay");
+ assert.match(orb,/viewBox="0 0 360 320"/);
+ assert.match(orb,/<GlassCurves motion=\{motion\}\/>/);
+ assert.match(css,/\.vp-orb-stage\{position:relative;[^}]*aspect-ratio:360\/320/);
+ assert.match(css,/\.voice-portal\[data-launching="true"\]\[data-motion="on"\] \.vp-orb-stage\{z-index:2;transform-origin:center;animation:vp-glass-open \.45s cubic-bezier\(\.25,\.1,\.55,1\) both\}/);
+ assert.match(css,/\.voice-portal\[data-launching="true"\] \.vp-orb \*\{animation-play-state:paused\}/);
+ assert.match(css,/@keyframes vp-glass-open\{0%\{transform:scale\(1\);opacity:1\}45%\{transform:scale\(2\.2\);opacity:1\}80%\{opacity:\.8\}100%\{transform:scale\(7\);opacity:0\}\}/);
+ assert.match(css,/\.voice-portal\[data-launching="true"\]\[data-motion="on"\] :is\(\.vp-header,\.vp-intro,\.vp-teacher-switch,\.vp-launch-rail,\.vp-launch-dots,\.vp-next-lesson,\.vp-status,\.vp-space\)\{animation:vp-launch-fade \.45s ease-out both\}/);
+ assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\{\s*body:has\(\.voice-portal\[data-launching="true"\]\[data-motion="on"\]\) :is\(\.crew-mobile-dock,\.global-nav\)\{animation:vp-launch-fade \.45s ease-out both\}/);
+ assert.match(css,/@keyframes vp-launch-fade\{from\{opacity:1\}65%,100%\{opacity:0\}\}/);
  assert.match(css,/\.vp-status\{position:absolute;/);
  assert.match(page,/const WARP_MS=450;/);
  const duration=Number(page.match(/const WARP_MS=(\d+);/)[1]);
- for(const layer of ["vp-warp","vp-warp-rings","vp-warp-rays"]){
-  const timing=css.match(new RegExp("animation:"+layer+" ([\\d.]+)s "));
-  assert.ok(timing,layer);
-  assert.equal(Number(timing[1])*1000,duration,layer+" must finish at navigation");
+ for(const layer of ["vp-glass-open","vp-launch-fade"]){
+  const timings=[...css.matchAll(new RegExp("animation:"+layer+" ([\\d.]+)s ","g"))];
+  assert.ok(timings.length,layer);
+  for(const timing of timings)assert.equal(Number(timing[1])*1000,duration,layer+" must finish at navigation");
  }
  assert.match(page,/if\(paused\|\|motionRestricted\(\)\|\|!visible\)\{go\(\);return\}/);
  assert.match(page,/timer.current=window.setTimeout\(go,WARP_MS\)/);
