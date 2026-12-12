@@ -8,6 +8,8 @@
     "manualStart": "Ketuk untuk bicara",
     "manualFinish": "Selesai bicara",
     "manualWaiting": "Menunggu guru",
+    "composerFinishRecording": "Selesaikan perekaman sebelum mengirim pesan.",
+    "composerWaitForReply": "Kamu dapat mengirim pesan setelah AI selesai berbicara.",
     "friendVoice": "Suara teman",
     "muteFriend": "Bisukan suara teman",
     "unmuteFriend": "Aktifkan suara teman",

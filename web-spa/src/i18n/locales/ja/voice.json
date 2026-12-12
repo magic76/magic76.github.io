@@ -8,6 +8,8 @@
     "manualStart": "タップして話す",
     "manualFinish": "話し終わり",
     "manualWaiting": "先生の返答を待つ",
+    "composerFinishRecording": "録音を終了してからメッセージを送信してください。",
+    "composerWaitForReply": "AIが話し終わるとメッセージを送信できます。",
     "friendVoice": "相手の音声",
     "muteFriend": "相手の音声をミュート",
     "unmuteFriend": "相手の音声をオン",

@@ -8,6 +8,8 @@
     "manualStart": "Tap to speak",
     "manualFinish": "Done speaking",
     "manualWaiting": "Waiting for teacher",
+    "composerFinishRecording": "Finish recording before sending a message.",
+    "composerWaitForReply": "You can send your message when the AI finishes speaking.",
     "friendVoice": "Friend’s voice",
     "muteFriend": "Mute friend’s voice",
     "unmuteFriend": "Unmute friend’s voice",

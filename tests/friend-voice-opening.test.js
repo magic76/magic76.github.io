@@ -133,3 +133,8 @@ test("continuation payload is valid bounded JSON, newest first in selection, wit
  assert.equal(saved[0].output.length,1509);
  assert.equal(continuityContext([]),"[]");
 });
+
+test("shared composer waiting labels distinguish recording, photo preparation and AI reply",()=>{
+ const composer=read("web-spa/src/live/LiveComposer.tsx");
+ assert.ok(composer.includes('live.readingPhase==="reading"?"controls.composerFinishRecording":postPending?"friendLive.preparingPost":"controls.composerWaitForReply"'));
+});

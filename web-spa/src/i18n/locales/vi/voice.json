@@ -8,6 +8,8 @@
     "manualStart": "Chạm để nói",
     "manualFinish": "Nói xong",
     "manualWaiting": "Chờ giáo viên trả lời",
+    "composerFinishRecording": "Hãy kết thúc ghi âm trước khi gửi tin nhắn.",
+    "composerWaitForReply": "Bạn có thể gửi tin nhắn khi AI nói xong.",
     "friendVoice": "Giọng bạn chat",
     "muteFriend": "Tắt tiếng bạn chat",
     "unmuteFriend": "Bật tiếng bạn chat",

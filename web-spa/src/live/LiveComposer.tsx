@@ -50,7 +50,7 @@ export function LiveComposer({live,blocked=false,postPending=false,starters=[],c
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
  const connected=live.state==="listening"||live.state==="speaking";
- const blockedNotice=blocked&&!collapsed?t(live.readingPhase==="reading"?"controls.manualFinish":postPending?"friendLive.preparingPost":"controls.manualWaiting"):"";
+ const blockedNotice=blocked&&!collapsed?t(live.readingPhase==="reading"?"controls.composerFinishRecording":postPending?"friendLive.preparingPost":"controls.composerWaitForReply"):"";
  const send=async(value:string)=>{
   const text=value.trim();
   if(!text||busy||!connected||!live.micEnabled)return;
