@@ -63,6 +63,17 @@ img{display:block;max-width:100%}
    .app-header .inner{height:52px}
    .app-header .app-wordmark{width:88px;height:26px}
  }
+ /* Both ordinary and portal headers use the viewport, not the content column,
+    as their anchor. Keep the dimensions identical across route transitions. */
+ :root{--crew-header-width:min(760px,calc(100vw - 28px));--crew-header-height:58px;--crew-header-logo-width:103px;--crew-header-logo-height:31px}
+ @media(max-width:620px){:root{--crew-header-width:min(760px,calc(100vw - 20px))}}
+ @media(max-width:767px){:root{--crew-header-height:52px;--crew-header-logo-width:88px;--crew-header-logo-height:26px}}
+ @media(min-width:1100px){:root{--crew-header-width:min(1320px,calc(100vw - 72px))}}
+ .app-header:has(>.shell.inner){padding-top:env(safe-area-inset-top,0px)}
+ .app-header .shell.inner,.voice-portal .vp-header{width:var(--crew-header-width);max-width:none;height:var(--crew-header-height);min-height:var(--crew-header-height);margin-inline:auto}
+ .app-header .app-wordmark,.voice-portal .vp-logo img{display:block;width:var(--crew-header-logo-width);height:var(--crew-header-logo-height);max-width:none;object-fit:contain;flex:none}
+ .app-header .koolo-wordmark-frame{flex:none;display:block}
+ .app-header .app-header-actions>.crew-feature-menu-trigger{flex:none}
 .app-title{min-width:0}
 .app-title strong{display:block;font-size:14px;line-height:1.1;letter-spacing:-.02em}
 .app-title small{display:block;min-width:0;color:var(--muted);font-size:12px;margin-top:3px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
