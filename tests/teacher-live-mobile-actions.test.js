@@ -212,7 +212,10 @@ test("teacher image dock reuses authorized image input without a second connecti
  assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
  assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
  assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);
- assert.match(tools,/flushSync\(\(\)=>setOpen\(false\)\);composer\.open\(\)/);
+ assert.match(tools,/const \[camera,setCamera\]=useState\(compact\)/);
+ assert.doesNotMatch(tools,/teacher-image-text-action/);
+ assert.match(tools,/teacher-camera-shutter/);
+ assert.match(tools,/teacher-camera-gallery/);
  assert.match(tools,/!sessionActive&&<TeacherImageTools live=\{live\} profile=\{profile\}\/>/);
  assert.match(tools,/open&&<QuickDialog title=\{label\} onClose=\{\(\)=>setOpen\(false\)\}/);
  assert.match(tools,/aria-haspopup="dialog" aria-expanded=\{open\} disabled=\{!connected\}/);
@@ -224,7 +227,7 @@ test("teacher image dock reuses authorized image input without a second connecti
  assert.match(tools,/stream\?\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
  assert.match(tools,/if\(await live\.sendImageFile\(new File\(\[blob\],"photo.jpg",\{type:"image\/jpeg"\}\),"",true\)\)\{if\(alive\.current\)onSelected\(\)\}/);
  assert.match(tools,/live\.sendImageFile\(f,"",true\)\.then\(ok=>\{if\(ok\)onSelected\?\.\(\)\}\)/);
- assert.match(tools,/<TeacherImageTools live=\{live\} profile=\{profile\} onSelected=\{\(\)=>setOpen\(false\)\}/);
+ assert.match(tools,/<TeacherImageTools live=\{live\} profile=\{profile\} compact onSelected=\{\(\)=>setOpen\(false\)\}/);
  assert.equal((tools.match(/disabled=\{live\.state!=="listening"\|\|live\.visionSending\}/g)||[]).length,2);
  assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,2);
  assert.doesNotMatch(tools,/live\.start\(|live\.stop\(|new WebSocket/);
