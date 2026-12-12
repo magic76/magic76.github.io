@@ -470,20 +470,21 @@
     }
   },
   "sectionExplore": {
+    "friends": {"title":"KI-Freunde","desc":"Erzähle von deinem Alltag, lass Frust raus und lernt euch besser kennen."},
     "title": "Entdecken",
-    "intro": "Entdecke etwas zum Lesen oder Spielen.",
+    "intro": "Auch abseits des Lernens: plaudern, entspannen und Neues entdecken.",
     "destinations": "Entdeckungsbereiche",
     "fortune": {
-      "title": "Tageshoroskop",
-      "desc": "Lies dein Tageshoroskop oder öffne dein Horoskop."
+      "title": "Astrologie entdecken",
+      "desc": "BaZi, vedische Astrologie und Numerologie."
     },
     "timeline": {
       "title": "Lebenszeitreise",
       "desc": "Erlebe das Leben und die Entscheidungen der Figuren in verschiedenen Lebensphasen."
     },
     "games": {
-      "title": "Interaktive Spiele",
-      "desc": "Errate eine Zahl oder löse ein Denkrätsel."
+      "title": "Spiele",
+      "desc": "Gomoku, Rätsel und interaktive KI-Spiele."
     },
     "story": {
       "title": "Interaktive Geschichten",

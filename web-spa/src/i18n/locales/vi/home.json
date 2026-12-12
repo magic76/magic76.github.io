@@ -470,20 +470,21 @@
     }
   },
   "sectionExplore": {
+    "friends": {"title":"Bạn AI","desc":"Chia sẻ cuộc sống, tâm sự và dần hiểu nhau hơn."},
     "title": "Khám phá",
-    "intro": "Tìm bài để đọc hoặc chọn một trò chơi.",
+    "intro": "Ngoài học tập, hãy trò chuyện, thư giãn và khám phá niềm vui.",
     "destinations": "Các mục khám phá",
     "fortune": {
-      "title": "Vận may hôm nay",
-      "desc": "Xem vận may hôm nay hoặc mở lá số của bạn."
+      "title": "Khám phá vận mệnh",
+      "desc": "Bát tự, chiêm tinh Vệ Đà và thần số học."
     },
     "timeline": {
       "title": "Dòng thời gian cuộc đời",
       "desc": "Khám phá cuộc sống và lựa chọn của nhân vật ở những độ tuổi khác nhau."
     },
     "games": {
-      "title": "Trò chơi tương tác",
-      "desc": "Chơi đoán số hoặc giải câu đố suy luận."
+      "title": "Trò chơi",
+      "desc": "Cờ caro, câu đố và trò chơi tương tác AI."
     },
     "story": {
       "title": "Truyện tương tác",

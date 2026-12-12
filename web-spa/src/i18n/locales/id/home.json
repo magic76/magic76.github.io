@@ -470,20 +470,21 @@
     }
   },
   "sectionExplore": {
+    "friends": {"title":"Teman AI","desc":"Ceritakan keseharian, curhat, dan saling mengenal seiring waktu."},
     "title": "Jelajahi",
-    "intro": "Temukan bacaan atau permainan yang menarik.",
+    "intro": "Di luar belajar, berbagi cerita, bersantai, dan bersenang-senang.",
     "destinations": "Pilihan eksplorasi",
     "fortune": {
-      "title": "Ramalan hari ini",
-      "desc": "Baca ramalan hari ini atau buka bagan kelahiranmu."
+      "title": "Eksplorasi ramalan",
+      "desc": "BaZi, astrologi Weda, dan numerologi."
     },
     "timeline": {
       "title": "Linimasa kehidupan",
       "desc": "Kenali kehidupan dan pilihan tokoh di berbagai usia."
     },
     "games": {
-      "title": "Game interaktif",
-      "desc": "Main tebak angka atau pecahkan teka-teki."
+      "title": "Game",
+      "desc": "Gomoku, teka-teki, dan game interaktif AI."
     },
     "story": {
       "title": "Cerita interaktif",
