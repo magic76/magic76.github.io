@@ -92,7 +92,7 @@
     },
     "gomoku": {
       "title": "Gomoku",
-      "desc": "Jogue contra a IA"
+      "desc": "Jogue contra o computador"
     },
     "onea2b": {
       "title": "Adivinhe 1A2B",
@@ -105,14 +105,6 @@
     "reversi": {
       "title": "Reversi",
       "desc": "Vire as peças do rival"
-    },
-    "numberBomb": {
-      "title": "Número secreto",
-      "desc": "Adivinhe o número"
-    },
-    "memoryGame": {
-      "title": "Jogo da memória",
-      "desc": "Treine a memória"
     },
     "reports": {
       "title": "Relatórios de estudo",

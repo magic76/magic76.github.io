@@ -92,7 +92,7 @@
     },
     "gomoku": {
       "title": "Gomoku",
-      "desc": "Gegen KI spielen"
+      "desc": "Spiele gegen den Computer"
     },
     "onea2b": {
       "title": "1A2B Zahlenraten",
@@ -105,14 +105,6 @@
     "reversi": {
       "title": "Reversi",
       "desc": "Steine umdrehen"
-    },
-    "numberBomb": {
-      "title": "Geheimzahl",
-      "desc": "Die Zahl erraten"
-    },
-    "memoryGame": {
-      "title": "Memory-Spiel",
-      "desc": "Gedächtnis trainieren"
     },
     "reports": {
       "title": "Lernberichte",
