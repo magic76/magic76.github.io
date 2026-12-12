@@ -154,17 +154,21 @@ test("locale dialog fits mobile viewports without beta badges beside language na
 });
 
 
-test("Explore uses translations for all six cards and all 12 selectable UI languages",()=>{
+test("Explore uses translations for all visible cards and retains legacy catalog translations in all 12 selectable UI languages",()=>{
  const hub=["Chat","Learn","Explore","Me"].map(name=>read("web-spa/src/pages/"+name+"SectionPage.tsx")).join("\n");
  assert.ok(hub.includes('useTranslation("home")'));
  assert.ok(hub.includes('t("sectionExplore.title")'));
- assert.ok(hub.includes('const kinds=["games","story","research","circle"]'));
+ const explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
+ const kinds=[...explore.matchAll(/\{kind:"([^"]+)",to:/g)].map(m=>m[1]);
+ assert.deepEqual(kinds,["friends","games","fortune"]);
+ assert.ok(explore.includes('t("sectionExplore."+kind+".title")'));
+ assert.ok(explore.includes('t("sectionExplore."+kind+".desc")'));
  const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code);
  assert.equal(locales.length,12);
  for(const language of locales){
   const copy=load(language,"home").sectionExplore;
   assert.ok(copy.title&&copy.intro&&copy.destinations,language+" heading");
-  for(const kind of ["fortune","timeline","games","story","research","circle"])
+  for(const kind of ["friends","fortune","timeline","games","story","research","circle"])
    assert.ok(copy[kind].title&&copy[kind].desc,language+" "+kind+" translated card");
  }
  assert.notEqual(load("ja","home").sectionExplore.title,load("zh-TW","home").sectionExplore.title);
