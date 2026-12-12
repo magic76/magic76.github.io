@@ -255,3 +255,23 @@ test("connected teacher header uses one identity row and optional non-modal spea
  assert.match(style,/\.teacher-floating-portrait-button\[data-speaking="true"\]::after\{[^}]*animation:teacher-portrait-speak/);
  assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-floating-portrait-button,[^}]*animation:none!important/);
 });
+
+
+test("shared material camera is explicit, direct-key and manual-attachment only",()=>{
+ const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),engine=read("crew-live.js");
+ assert.match(tools,/const canShare=!live.guestMode&&!live.paidVoice&&!!geminiKey\(\)/);
+ assert.match(tools,/setOpen\(false\);setSharing\(true\)/);
+ assert.match(tools,/createPortal\(<MaterialLiveCamera[^>]* shared onClose=\{closeShared\}/);
+ assert.match(camera,/if\(shared\|\|!active\|\|paused\|\|locked\|\|!connected\)return/);
+ assert.match(camera,/const \{state,sendVideoFrame\}=live/);
+ assert.match(camera,/\[shared,active,paused,locked,connected,sendVideoFrame\]/);
+ assert.equal((camera.match(/window\.setInterval\(/g)||[]).length,1,"only original textbook observation timer remains, disabled in shared mode");
+ assert.match(camera,/canvas\.toBlob\(resolve,"image\/jpeg",\.84\)/);
+ assert.match(camera,/onClick=\{\(\)=>void attach\(\)\}/);
+ assert.match(camera,/version!==requestVersion.current\|\|document.hidden\|\|!streamRef.current/);
+ assert.equal((camera.match(/live\.sendImageFile\(/g)||[]).length,1);
+ assert.match(camera,/live\.sendImageFile\(new File\(\[blob\],"material.jpg",\{type:"image\/jpeg"\}\),"",true\)/);
+ assert.doesNotMatch(camera+engine,/setSharedCameraFrame|_sharedCameraPhoto/);
+ assert.match(engine,/if\(options.stage\)\{\s*if\(!this.options.manualSpeaking\)return false;\s*attempt.pendingPhoto=photo;\s*return true/);
+ assert.match(engine,/if\(photo\)attempt.pendingPhoto=null/);
+});
