@@ -17,7 +17,11 @@ test("Tutor picker has all 16 portraits in a carousel, role style, preview and g
  assert.match(picker,/t\("picker\.previewError"\)/);
  assert.ok(JSON.parse(read("web-spa/src/i18n/locales/zh-TW/teacher.json")).picker.previewError.includes("試聽失敗"));assert.match(picker,/detail\.id===active\?activeVoice:detail\.recommendedVoice/);
  assert.match(preview,/generationConfig/);assert.match(preview,/turnComplete:true/);
- assert.match(preview,/const selectedVoice=catalogVoice\|\|await resolveCharacterVoice\("teacher:"\+profile\.id,normalizeLiveVoice\(opts\?\.voice\|\|profile\.recommendedVoice\),selectedModel\)/);
+ assert.match(preview,/const selectedVoice=catalogVoice\|\|customVoice\|\|await resolveCharacterVoice\("teacher:"\+profile\.id,normalizeLiveVoice\(opts\?\.voice\|\|profile\.recommendedVoice\),selectedModel\)/);
+ // The normal teacher picker must not opt into the private custom-character audition.
+ assert.doesNotMatch(picker,/customCharacterVoiceId/);
+ assert.match(preview,/catalogVoice&&\(!validVoiceId\(catalogVoice\)\|\|!await checkAdminLiveAccess\(\)\)/);
+ assert.match(preview,/customVoice&&!validVoiceId\(customVoice\)/);
  assert.match(preview,/voiceName:selectedVoice/);assert.match(preview,/function previewLine/);
  assert.match(preview,/GenerativeService\.BidiGenerateContent/);assert.match(preview,/v1alpha/);
  assert.match(policy,/sceneDemeanor/);assert.match(history,/durationMs<25000/);
