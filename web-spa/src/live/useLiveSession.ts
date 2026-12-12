@@ -55,6 +55,7 @@ type Config={
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
  onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;hadVoiceInput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
  onInputSpeech?:()=>void;
+ onLocalSpeechStart?:()=>void;
  onLearnerTranscript?:(text:string)=>void;
  onConfirmedTranscript?:(turn:LiveTurn)=>void; // optional board observer, read-only; no transport changes
  // Opt-in observer for a completed two-sided exchange, including guest trials.
@@ -611,6 +612,7 @@ export function useLiveSession(config:Config){
     // UI microphone heuristics never finish Gemini's server-managed audio turn.
     onListeningPhase:phase=>setStatus((()=>{
      if(!isActive()||translationTargetLanguage||transcriptionOnly||rollingCaptionAudio)return (previous:string)=>previous;
+     if(phase==="speaking")configRef.current.onLocalSpeechStart?.();
      if(sharedVoiceWatchdog){
       if(phase==="speaking"){
        cancelRescue();cancelUnrecognizedSpeechTimer();
