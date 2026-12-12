@@ -1,0 +1,53 @@
+name: Bundle strategy experiment
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/bundle-strategy-experiment.yml'
+      - 'scripts/measure-bundle-closure.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: Bundle trial (${{ matrix.trial }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        trial: [baseline, strict, inline-5k, inline-16k]
+    env:
+      CREW_BUNDLE_TRIAL: ${{ matrix.trial }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:cloudflare
+      - name: Record static asset closure and enforce existing budgets
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/measure-bundle-closure.mjs dist | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run check:bundle -- dist
+      - run: npm run test:cloudflare
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Measure mobile cold starts and Home to Learn navigation
+        shell: bash
+        run: |
+          set -euo pipefail
+          CREW_DEPLOY_TARGET=cloudflare node node_modules/vite/bin/vite.js preview --config vite.web.config.ts --host 127.0.0.1 --port 4179 --strictPort > /tmp/koolo-bundle-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4179/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4179/ >/dev/null
+          node scripts/measure-cold-start.mjs http://127.0.0.1:4179 | tee /tmp/koolo-bundle-results.log
+          grep '^COLD_' /tmp/koolo-bundle-results.log >> "$GITHUB_STEP_SUMMARY"
