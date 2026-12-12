@@ -1,4 +1,4 @@
-import {useEffect} from "react";
+import {useEffect,useState} from "react";
 import {Link,useNavigate,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -22,6 +22,7 @@ function localeKey(locale:string){return locale.startsWith("zh")?"zh":locale.sta
 function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
  const key=localeKey(locale),copy=words[key],navigate=useNavigate();
  const ready=useClientReady(),target=useTeacherStore(s=>s.targetLanguage);
+ const [selectedKana,setSelectedKana]=useState<string|null>(null);
  const {activeId,error,toggle}=useLessonPlayback(text=>speakLearningText(text,"ja"));
  function practice(){
   if(!ready)return;
@@ -33,7 +34,8 @@ function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
  return <article className="crew-course-briefing-card crew-topic-material">
   <p>{lesson.explanation[key]}</p>
   {lesson.kana&&<div className="crew-course-warmup-list">
-   {lesson.kana.split(" / ").map((row,index)=><div className="crew-course-warmup crew-kana-playback-row" key={index}><div className="crew-kana-playback-text" lang="ja">{row.split(" ").map((kana,i)=><span key={i}>{kana}</span>)}</div>{play("kana-"+index,row)}</div>)}
+   {lesson.kana.split(" / ").map((row,index)=><div className="crew-course-warmup crew-kana-playback-row" key={index}><div className="crew-kana-playback-text" lang="ja">{row.split(" ").filter(Boolean).map((kana,i)=>{const id="kana-"+index+"-"+i;return <button key={i} type="button" className="btn secondary small crew-kana-character" aria-label={(activeId===id?copy.stop:copy.play)+": "+kana} aria-pressed={activeId===id} onClick={()=>{setSelectedKana(kana);void toggle(id,kana)}}>{kana}</button>})}</div>{play("kana-"+index,row)}</div>)}
+   {selectedKana&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:selectedKana,language:"ja"}}>{copy.read}: {selectedKana}</Link>}
   </div>}
   <h2>{lesson.group==="reading"?copy.passage:copy.examples}</h2>
   <div className="crew-course-warmup-list">{lesson.examples.map(([jp,zh,en],index)=>{
@@ -59,10 +61,10 @@ export function JapaneseLessonsPage(){
  const groupLessons=(id:JapaneseGroup)=>JAPANESE_LESSONS.filter(item=>item.group===id);
  return <div className="crew-learning-focus">
   <Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?copy.all:copy.back}</Link>
-  <header className="crew-learning-page-heading"><h1>{lesson?lesson.title[key]:group?group[key]:copy.title}</h1><p>{copy.intro}</p></header>
+  <header className="crew-learning-page-heading"><h1>{lesson?lesson.title[key]:group?group[key]+" · "+groupLessons(group.id).length+" "+copy.count:copy.title}</h1>{!slug&&<p>{copy.intro}</p>}</header>
   {lesson?<><ManualStudyStatus marks={marks} id={lesson.id} locale={locale}/><Lesson key={lesson.id} lesson={lesson} locale={locale}/></>:slug&&!group?<p role="status">{copy.missing} <Link to={root}>{copy.all}</Link></p>:<>
    <ManualStudyFilter marks={marks} locale={locale}/>
-   {shown.map(item=><section className="section" key={item.id}><h2>{item[key]} · {groupLessons(item.id).length} {copy.count}</h2>
+   {shown.map(item=><section className="section" key={item.id}>{!group&&<h2>{item[key]} · {groupLessons(item.id).length} {copy.count}</h2>}
     <div className="crew-course-lessons">{groupLessons(item.id).filter(material=>marks.visible(material.id)).map((material,i)=><Link className="crew-course-lesson unlocked" to={root+"/"+material.id} key={material.id}>
      <span className="crew-course-lesson-index">{i+1}</span><span className="crew-course-lesson-copy"><strong>{material.title[key]}</strong><small lang="ja">{material.group==="reading"?material.examples[0][0].slice(0,30)+"…":material.examples[0][0]}</small><ManualStudyStatus marks={marks} id={material.id} locale={locale}/></span><Arrow/>
     </Link>)}</div>

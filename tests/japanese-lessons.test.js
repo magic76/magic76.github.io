@@ -52,3 +52,13 @@ test("P1 preserves original P0 lesson IDs and includes real reading passages and
  assert.match(page,/lesson\.group==="reading"&&index===0\?<details/);
  assert.ok(page.includes('state={{phrase:jp,language:"ja"}}'));
 });
+
+test("kana characters and rows share playback and selected character uses existing pronunciation route",()=>{
+ const page=read("teacher/JapaneseLessonsPage.tsx"),css=read("teacher/learningFlow.css");
+ assert.ok(page.includes('void toggle(id,kana)'));
+ assert.ok(page.includes('play("kana-"+index,row)'));
+ assert.ok(page.includes('state={{phrase:selectedKana,language:"ja"}}'));
+ assert.ok(page.includes('aria-pressed={activeId===id}'));
+ assert.ok(page.includes('{!slug&&<p>{copy.intro}</p>}'));
+ assert.match(css,/crew-kana-character\{min-width:44px;min-height:44px/);
+});
