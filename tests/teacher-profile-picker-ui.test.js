@@ -51,3 +51,22 @@ test("teacher gallery uses the header close button without a duplicate footer ac
  assert.equal((picker.match(/t\("picker\.close"\)/g)||[]).length,1);
  assert.match(picker,/event\.key==="Escape"/);
 });
+
+test("teacher carousel presents the full roster, restores the viewed card and scrolls without choosing",()=>{
+ const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx");
+ const css=read("web-spa/src/styles.css"),motion=read("web-spa/src/motion.css");
+ assert.match(picker,/TEACHER_PROFILES\.map\(profile=>/);
+ assert.doesNotMatch(picker,/type="search"|setQuery|setCategory|teacher-gallery-filter/);
+ assert.match(picker,/lastViewed=useRef\(active\)/);
+ assert.match(picker,/lastViewed\.current=profile\.id/);
+ assert.match(picker,/scrollIntoView\(\{block:"nearest",inline:"center",behavior:"auto"\}\)/);
+ assert.match(picker,/rail\.scrollBy/);
+ assert.match(picker,/prefers-reduced-motion: reduce/);
+ assert.match(picker,/onClick=\{\(\)=>moveGallery\(-1\)\}/);
+ assert.match(picker,/onClick=\{\(\)=>moveGallery\(1\)\}/);
+ assert.equal((picker.match(/select\(profile\.id\)/g)||[]).length,1);
+ assert.match(picker,/onClick=\{\(\)=>choose\(detail\)\}/);
+ assert.match(css,/\.teacher-gallery-scroll\{[^}]*overflow:auto;[^}]*scroll-snap-type:x mandatory/);
+ assert.match(css,/\.teacher-profile-option\.teacher-gallery-card\{[^}]*flex:0 0 min\(78%,300px\);[^}]*scroll-snap-align:center/);
+ assert.match(motion,/\.teacher-gallery-card \.crew-role-portrait\{[^}]*width:min\(100%,36dvh\);aspect-ratio:1;border-radius:16px/);
+});
