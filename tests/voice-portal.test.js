@@ -14,7 +14,8 @@ test("portal is a separate lazy route with a noindex app shell, not a new homepa
 test("portal reuses real voice and bounded custom-scenario entry rather than opening a separate connection",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx");
  assert.match(page,/\/teacher\/live\?intent=continue/);
- assert.match(page,/\/friend\/live\?id=zoe&intent=speak/);
+ assert.match(page,/onClick=\{\(\)=>launch\(teacher\)\}/);
+ assert.doesNotMatch(page,/\/friend\/live\?id=zoe|Talk with Zoe/);
  assert.match(page,/normalizeCustomScenario\(script\)/);
  assert.match(page,/state:\{customScenario:destination.script\}/);
  assert.match(page,/maxLength=\{CUSTOM_SCENARIO_MAX\}/);
@@ -30,7 +31,7 @@ test("portal motion is scoped, pauses when hidden and respects reduced motion",(
  assert.match(page,/connection\?\.saveData/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/data-motion="off"/);
- assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.vp-destinations\{[^}]*overflow-x:auto/);
  assert.match(css,/min-height:100dvh/);
  assert.match(css,/\.vp-intro h1\{[^}]*text-wrap:balance/);
 });
@@ -40,47 +41,44 @@ test("portal copy covers every supported UI locale",()=>{
  for(const {code} of locales){assert.deepEqual(Object.keys(all[code]).sort(),Object.keys(all.en).sort());assert.ok(Object.values(all[code]).every(value=>typeof value==="string"&&value.trim()))}
 });
 
-test("portal displays the actual selected tutor and reuses the shared horizontal teacher picker",()=>{
- const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
- const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx"),store=read("web-spa/src/store/teacherStore.ts");
+test("portal binds teacher, target language and actual accent to shared state and preserves voice audition",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx"),store=read("web-spa/src/store/teacherStore.ts");
  assert.match(page,/useTeacherStore\(s=>s.teacherProfile\)/);
  assert.match(page,/profile=getTeacherProfile\(selectedProfile\)/);
- assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-featured-portrait" decorative\/>/);
- assert.match(page,/<h2 id="vp-teacher-name">\{profile.name\}<\/h2>/);
- assert.match(page,/aria-label=\{copy.start\+" · "\+profile.name\}/);
+ assert.match(page,/useTeacherStore\(s=>s.targetLanguage\)/);
+ assert.match(page,/useTeacherStore\(s=>s.setTargetLanguage\)/);
+ assert.match(page,/accentLabel\(target,region,locale\)/);
+ assert.match(page,/TARGET_LANGUAGES.map/);
  assert.match(page,/aria-haspopup="dialog" aria-expanded=\{picker\}/);
  assert.match(page,/<TeacherProfilePicker onClose=\{\(\)=>setPicker\(false\)\}/);
  assert.match(picker,/useTeacherStore\(s=>s.setTeacherProfile\)/);
  assert.match(picker,/TEACHER_PROFILES.map/);
  assert.match(picker,/select\(profile.id\);onCloseRef.current\(\)/);
+ assert.match(picker,/previewTeacherVoiceRecorded/);
  assert.match(store,/set\(\{teacherProfile:profile.id,voice:profile.recommendedVoice\}\)/);
- assert.match(css,/\.vp-showcase-portrait \.vp-featured-portrait\{[^}]*inset:0;[^}]*border-radius:0/);
- assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px/);
- assert.doesNotMatch(page,/getUserMedia|new WebSocket/);
- const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
- assert.equal(locales["zh-TW"].title,"找到今天最對味的老師");
- for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(Object.values(locales[code]).join(" "),/穿越|傳送門|传送门/);
+ assert.match(page,/className="vp-mini-tutor">· \{profile.name\}/);
+ assert.doesNotMatch(page,/TeacherAvatar|vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
 });
-
-test("portal matches the teacher showcase layout without a call-screen composition",()=>{
- const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
- const portrait=page.slice(page.indexOf('<div className="vp-showcase-portrait">'),page.indexOf('<div className="vp-showcase-copy">'));
- assert.match(portrait,/<TeacherAvatar profile=\{profile\} className="vp-featured-portrait" decorative\/>/);
- assert.doesNotMatch(portrait,/<Link|<button|<strong>|copy.start|name="mic"/);
- assert.equal((page.match(/<Link to=\{TEACHER\}/g)||[]).length,1);
+test("voice-first orb is a real layered animation with independent motion, not a photo or recording",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ assert.match(page,/<VoicePortalOrb\/>/);
+ assert.match(orb,/<svg[^>]*aria-hidden="true"/);
+ for(const suffix of ["a","b","c"]){assert.ok(orb.includes("vp-orb-layer-"+suffix));assert.ok(css.includes("@keyframes vp-membrane-"+suffix));assert.ok(css.includes("animation:vp-membrane-"+suffix))}
+ assert.match(css,/@keyframes vp-orb-breathe/);
+ assert.match(css,/@keyframes vp-orb-rotate/);
+ assert.match(css,/@keyframes vp-orbit-tilt/);
+ assert.doesNotMatch(orb,/requestAnimationFrame|setInterval|<image|<video|AudioContext|getUserMedia/);
  assert.match(page,/<Link to=\{TEACHER\} className="vp-start" onClick=\{event=>follow\(event,teacher\)\}/);
- assert.match(page,/t\("tutor.start",\{name:profile.name\}\)/);
- assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:48px;[^}]*border-radius:999px/);
- assert.match(css,/\.vp-showcase\{[^}]*grid-template-columns:minmax\(0,1.06fr\) minmax\(0,1fr\)/);
- assert.doesNotMatch(page,/vp-orbit|vp-core|name="mic"/);
- assert.doesNotMatch(css,/\.vp-core|\.vp-mic\b/);
- assert.match(page,/TEACHER_PROFILES.map\(item=>/);
- assert.match(page,/useTeacherStore\(s=>s.setTeacherProfile\)/);
- assert.match(page,/aria-pressed=\{profile.id===item.id\}/);
- assert.match(page,/selectTeacher\(item.id\)/);
- assert.match(page,/selectTeacher\(next.id\)/);
- assert.match(css,/\.vp-gallery-rail\{[^}]*overflow-x:auto/);
- assert.match(css,/\.vp-gallery-card\[aria-pressed="true"\]/);
+ assert.equal((page.match(/<Link to=\{TEACHER\}/g)||[]).length,1);
+ assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:54px/);
+ assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px/);
+ assert.match(css,/\.voice-portal \.vp-mini\{[^}]*min-height:44px/);
+ assert.match(page,/onClick=\{\(\)=>launch\(cafe\)\}/);
+ assert.match(page,/onClick=\{\(\)=>launch\(airport\)\}/);
  assert.match(page,/<nav className="vp-dock"/);
  for(const route of ["/portal","/learn","/adventure","/me"])assert.ok(page.includes('to="'+route+'"'));
+ assert.doesNotMatch(page,/vp-footer/);
+ const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
+ assert.equal(locales["zh-TW"].title,"開口，就開始。");
+ for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(Object.values(locales[code]).join(" "),/穿越|傳送門|传送门|Zoe/);
 });
