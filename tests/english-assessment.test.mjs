@@ -323,7 +323,7 @@ test("interview assessment keys are member-specific and only confirmed owners ca
   let memberId="A";
   const src=name=>stripTypeScriptTypes(readFileSync("web-spa/src/teacher/"+name+".ts","utf8"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:function|const))/g,"");
   const ctx={localStorage,ASSESSMENT_FOCUS,getAssessmentMemberId:()=>memberId,setMember:id=>{memberId=id}};
-  vm.runInNewContext(src("speakingLevelMemory")+"\n"+src("englishAssessmentResult").replace("const key=()=>","const assessmentKey=()=>").replaceAll("const storageKey=key();","const storageKey=assessmentKey();")+"\nObject.assign(globalThis,{loadEnglishAssessment,saveEnglishAssessment,clearSpeakingLevel,clearAllSpeakingLevels,clearLegacySpeakingLevels});",ctx);
+  vm.runInNewContext(src("speakingLevelMemory")+"\n"+src("englishAssessmentResult").replace("const key=()=>","const assessmentKey=()=>").replaceAll("const storageKey=key();","const storageKey=assessmentKey();")+"\nObject.assign(globalThis,{loadEnglishAssessment,loadInitialEnglishAssessment,saveEnglishAssessment,clearSpeakingLevel,clearAllSpeakingLevels,clearLegacySpeakingLevels});",ctx);
   return ctx;
  };
  const a=subject(),result=level=>({level,grammar:level,vocabulary:level,interaction:level,focus:[],evidenceTurns:3}),legacy="crew_teacher_speaking_level_v1_placement_en_assessment";
@@ -332,7 +332,14 @@ test("interview assessment keys are member-specific and only confirmed owners ca
  assert.equal(a.loadEnglishAssessment(true),null);assert.equal(a.saveEnglishAssessment(result("A2"),true),false);
  const b=subject();b.setMember("B");assert.equal(b.loadEnglishAssessment(true),null);assert.equal(b.saveEnglishAssessment(result("A2"),true),true);
  b.setMember("A");assert.equal(b.loadEnglishAssessment(true).level,"B1");assert.equal(b.loadEnglishAssessment(false),null);assert.equal(b.saveEnglishAssessment(result("A1"),false),false);
- b.clearAllSpeakingLevels();assert.equal(b.loadEnglishAssessment(true),null);b.setMember("B");assert.equal(b.loadEnglishAssessment(true).level,"A2");b.clearSpeakingLevel("英文");assert.equal(b.loadEnglishAssessment(true),null);
+ assert.equal(b.loadInitialEnglishAssessment(true),null);
+ assert.equal(b.saveEnglishAssessment(result("B2"),true),true);
+ assert.equal(b.loadInitialEnglishAssessment(true).level,"B1");assert.equal(b.loadEnglishAssessment(true).level,"B2");
+ assert.equal(b.saveEnglishAssessment(result("A2"),true),true);
+ assert.equal(b.loadInitialEnglishAssessment(true).level,"B1");assert.equal(b.loadEnglishAssessment(true).level,"A2");
+ assert.equal(b.loadInitialEnglishAssessment(false),null);
+ b.setMember("B");assert.equal(b.loadInitialEnglishAssessment(true),null);b.setMember("A");
+ b.clearAllSpeakingLevels();assert.equal(b.loadEnglishAssessment(true),null);assert.equal(b.loadInitialEnglishAssessment(true),null);b.setMember("B");assert.equal(b.loadEnglishAssessment(true).level,"A2");b.clearSpeakingLevel("英文");assert.equal(b.loadEnglishAssessment(true),null);
 });
 
 test("finalizing masks the entire interview at four minutes and blocks underlying actions",()=>{
@@ -376,10 +383,11 @@ test("personalized learning plan has scoped visual hierarchy without fabricating
  assert.match(page,/import "\.\/learningPlan\.css"/);
  assert.match(placement,/className="section panel crew-learning-plan-session"/);
  assert.match(placement,/className="crew-learning-plan-profile"/);
- assert.match(css,/\.crew-learning-plan-session>section:has\(>ol\)>\.panel\{[^}]*background:var\(--plan-tint\)/);
- assert.match(css,/\.crew-learning-plan-session>section>ol>li>a\{[^}]*min-height:58px/);
- assert.match(css,/\.crew-learning-plan-session>section:has\(>ol\)>div:has\(>progress\)/);
- assert.match(css,/\.crew-learning-plan-session>section>ol>li>a:focus-visible/);
+ assert.match(css,/\.crew-learning-plan-session>\.crew-personalized-course-plan>\.panel\{[^}]*background:var\(--plan-tint\)/);
+ const growth=readFileSync(root+"teacher/personalizedCoursePlan.css","utf8");
+ assert.match(growth,/\.crew-growth-topics li>a\{[^}]*min-height:48px/);
+ assert.match(growth,/\.crew-growth-stats\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.crew-growth-topics li>a:focus-visible/);
  assert.doesNotMatch(placement,/<progress/);
 });
 
@@ -416,15 +424,16 @@ test("learning plan prioritizes the guided lesson and opens existing assessment 
  assert.match(placement,/function start\(\)\{setReportOpen\(false\)/);
  assert.doesNotMatch(placement,/<details className="crew-learning-plan-disclosure">/);
  assert.doesNotMatch(card,/crew-learning-plan-overview|assessment\.level/);
- assert.ok(card.indexOf('className="btn primary"')<card.indexOf("<progress"));
+ assert.ok(card.indexOf('className="btn primary"')<card.indexOf("<EnglishAssessmentRadar"));assert.doesNotMatch(card,/<progress/);
  assert.match(card,/aria-current=\{lesson.id===first.id\?"step":undefined\}/);
- assert.match(card,/!compact&&<><h3[^>]*>\{t\("course.courseMap"\)\}/);
+ assert.match(card,/!compact&&<details className="crew-growth-topics"><summary>\{t\("course.courseMap"\)\}/);
  assert.match(card,/liveCourseHref\(first.id\)\+"\&plan=1"/);
- assert.match(card,/<Link className="btn primary" to=\{liveCourseHref\(first.id\)\+"&plan=1"\}><Icon name="mic"\/><span>\{t\(finished\|\|review\?"course.liveReview":"course.liveContinue"\)\}<\/span><\/Link>/);
+ assert.match(card,/<Link className="btn primary" to=\{liveCourseHref\(first.id\)\+"&plan=1"\} state=\{journey\}><Icon name="mic"\/><span>\{t\(reviewing\?"course.liveReview":"course.liveContinue"\)\}<\/span><\/Link>/);
  const voiceCss=readFileSync(root+"teacher/personalizedCoursePlan.css","utf8");
  assert.match(voiceCss,/\.crew-personalized-course-plan>\.panel>\.btn\.primary>svg\{[^}]*width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor/);
  for(const locale of ["de","en","es","fr","id","ja","ko","pt-BR","th","vi","zh-CN","zh-TW"]){
-  const {course}=JSON.parse(readFileSync(root+"i18n/locales/"+locale+"/teacher.json","utf8"));
+  const {course,englishAssessment}=JSON.parse(readFileSync(root+"i18n/locales/"+locale+"/teacher.json","utf8"));
+  for(const key of ["growthInitial","growthLatest","growthCompare","growthPractice","growthTime","growthDays","growthTopics","growthNote","growthLast","growthExchanges","growthCorrections"])assert.ok(englishAssessment[key],locale+":"+key);
   assert.match(course.liveContinue,/AI|IA|KI/);
   assert.match(course.liveReview,/AI|IA|KI/);
   assert.notEqual(course.liveContinue,course.continue);

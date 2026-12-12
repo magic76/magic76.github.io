@@ -3,20 +3,20 @@ import {COURSE_STAGE_FUNCTION} from "./liveCourseGuide";
 import type {LiveTurn} from "../lib/runtime";
 import type {LearningFeedback} from "../live/learningFeedback.mjs";
 import {getPersonalMemoryEpoch,personalMemoryEnabled} from "./studentMemory";
-import {readPersonalizedProgress,recordPersonalizedExchange,personalizedReviewDue} from "./personalizedProgress";
+import {readPersonalizedProgress,recordPersonalizedExchange,personalizedReviewDue,recordPersonalizedSession} from "./personalizedProgress";
 import {loadEnglishAssessment} from "./englishAssessmentResult";
 
-type Scope={id:string;epoch:number;seen:Set<string>;recap:boolean;reviewing?:boolean;reviewExchanges:number;reviewCorrections:number};
+type Scope={id:string;epoch:number;seen:Set<string>;recap:boolean;reviewing?:boolean;reviewExchanges:number;reviewCorrections:number;owner?:string;corrections:number;finished?:boolean};
 export function usePersonalizedPractice(id:string|null){
  const scope=useRef<Scope|null>(null);
  function begin(){
   scope.current=null;
-  if(id&&personalMemoryEnabled())scope.current={id,epoch:getPersonalMemoryEpoch(),seen:new Set(),recap:false,reviewExchanges:0,reviewCorrections:0};
+  if(id&&personalMemoryEnabled())scope.current={id,epoch:getPersonalMemoryEpoch(),seen:new Set(),recap:false,reviewExchanges:0,reviewCorrections:0,corrections:0};
  }
  function stageReached(stage:unknown){if(scope.current&&stage===5)scope.current.recap=true}
  function observe(turn:LiveTurn,owner?:string|null,feedback?:LearningFeedback["type"]){
   const current=scope.current;
-  if(!current||current.id!==id||!turn.output?.trim())return;
+  if(!current||current.finished||current.id!==id||!owner||current.owner&&current.owner!==owner||!turn.output?.trim())return;
   const input=String(turn.input||"").normalize("NFKC").toLowerCase().trim();
   // Keep the deduplication text in this call only; never persist learner speech.
   const words=input.match(/[a-z]+(?:['’][a-z]+)?/g)||[];
@@ -28,8 +28,14 @@ export function usePersonalizedPractice(id:string|null){
   const reviewExchanges=current.reviewExchanges+(reviewing?1:0),reviewCorrections=current.reviewCorrections+(reviewing&&correction?1:0);
   const reviewed=reviewing&&current.recap&&reviewExchanges>=3;
   if(recordPersonalizedExchange(current.id,owner,current.epoch,current.recap,{now,correction,reviewed,reviewHadCorrection:reviewCorrections>0})){
-   current.seen.add(signature);current.reviewing=reviewing&&!reviewed;current.reviewExchanges=reviewExchanges;current.reviewCorrections=reviewCorrections;
+   current.owner=owner;current.corrections+=correction?1:0;current.seen.add(signature);current.reviewing=reviewing&&!reviewed;current.reviewExchanges=reviewExchanges;current.reviewCorrections=reviewCorrections;
   }
+ }
+ function finish(durationMs:number){
+  const current=scope.current;
+  if(!current||current.finished||!current.owner||current.id!==id||!current.seen.size)return;
+  current.finished=true;
+  recordPersonalizedSession(current.id,current.owner,current.epoch,durationMs,current.seen.size,current.corrections);
  }
  function guidance(){
   const current=scope.current;
@@ -50,5 +56,5 @@ export function usePersonalizedPractice(id:string|null){
    }
   };
  }
- return {begin,stageReached,observe,guidance,callbacks};
+ return {begin,stageReached,observe,guidance,callbacks,finish};
 }
