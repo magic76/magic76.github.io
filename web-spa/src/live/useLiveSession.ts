@@ -78,13 +78,14 @@ type Config={
 };
 // Friend and teacher calls share one device-local playback preference.
 const CALL_VOLUME_KEY="koolo_live_call_volume_v1";
+const DEFAULT_CALL_VOLUME=40;
 function readCallVolume(){
  try{
   const raw=window.localStorage.getItem(CALL_VOLUME_KEY);
-  if(raw===null||raw.trim()==="")return 100;
+  if(raw===null||raw.trim()==="")return DEFAULT_CALL_VOLUME;
   const value=Number(raw);
-  return Number.isFinite(value)&&value>=0&&value<=100?value:100;
- }catch{return 100}
+  return Number.isFinite(value)&&value>=0&&value<=100?value:DEFAULT_CALL_VOLUME;
+ }catch{return DEFAULT_CALL_VOLUME}
 }
 function saveCallVolume(value:number){
  try{window.localStorage.setItem(CALL_VOLUME_KEY,String(value))}catch{/* Storage can be unavailable. */}
@@ -192,7 +193,7 @@ export function useLiveSession(config:Config){
  const cancelRescue=()=>{if(rescueTimerRef.current!==null){window.clearTimeout(rescueTimerRef.current);rescueTimerRef.current=null}};
  const cancelFriendReplyTimer=()=>{if(friendReplyTimerRef.current!==null){window.clearTimeout(friendReplyTimerRef.current);friendReplyTimerRef.current=null}};
  const cancelUnrecognizedSpeechTimer=()=>{if(unrecognizedSpeechTimerRef.current!==null){window.clearTimeout(unrecognizedSpeechTimerRef.current);unrecognizedSpeechTimerRef.current=null}};
- const [volume,setPlaybackVolume]=useState(()=>config.rememberPlaybackVolume?readCallVolume():100);
+ const [volume,setPlaybackVolume]=useState(()=>config.rememberPlaybackVolume?readCallVolume():DEFAULT_CALL_VOLUME);
  const volumeRef=useRef(volume);
  const sessionTickerActive=state!=="idle"&&state!=="ended"&&state!=="error"&&state!=="reporting";
  useEffect(()=>{
