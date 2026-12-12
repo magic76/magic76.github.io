@@ -7,6 +7,7 @@ import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import {GuestTrialCountdown,GuestTrialFinish} from "../live/GuestTrialExperience";
 import {geminiKey} from "../lib/runtime";
 import {normalizeLiveVoice} from "../live/voiceIdentity";
+import {validVoiceId} from "../live/characterVoicePolicy.mjs";
 import {trackUsageEvent} from "../analytics/usage";
 import {hasSoulExchange} from "./soulConversationMetrics";
 
@@ -41,7 +42,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
  const live=useLiveSession({
   pageKey:"friend-soul-"+soul.id,title:"Crew Souls · "+soul.name,system,
   openingPrompt:custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
-  voice:normalizeLiveVoice(soul.voice),language:en?"English":"中文",
+  voice:normalizeLiveVoice(soul.voice),customVoiceId:custom&&validVoiceId(soul.voice)?soul.voice:undefined,language:en?"English":"中文",
   teacherReport:false,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",
   onOutputLevel:level=>onAudioLevel?.(level),
   onTurnComplete:(_turn,turns)=>capture(turns),

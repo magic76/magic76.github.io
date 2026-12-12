@@ -28,7 +28,7 @@ function previewLine(language:string){
 }
 
 /** One response only, no microphone and no conversation/history side effects. */
-export function previewTeacherVoice(profile:TeacherProfile,targetLanguage:string,onStatus:(status:PreviewStatus)=>void,opts?:{voice?:string;languageStyle?:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;regionalSample?:boolean;catalogVoiceId?:string}):()=>void{
+export function previewTeacherVoice(profile:TeacherProfile,targetLanguage:string,onStatus:(status:PreviewStatus)=>void,opts?:{voice?:string;languageStyle?:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;regionalSample?:boolean;catalogVoiceId?:string;customCharacterVoiceId?:string}):()=>void{
  const key=geminiKey();
  if(!key){onStatus({state:"error",message:"請先到設定新增 Gemini Key，再使用試聽。"});return()=>{}}
  const AudioCtor=window.AudioContext;
@@ -85,15 +85,17 @@ export function previewTeacherVoice(profile:TeacherProfile,targetLanguage:string
    const model=useTeacherStore.getState().liveModel;
    const catalogVoice=opts?.catalogVoiceId;
    if(catalogVoice&&(!validVoiceId(catalogVoice)||!await checkAdminLiveAccess())){fail("聲線試聽需要管理員權限。");return}
-   const selectedModel=catalogVoice?EXPERIMENTAL_LIVE_MODEL:await resolveAdminLiveModel()||model;
-   const selectedVoice=catalogVoice||await resolveCharacterVoice("teacher:"+profile.id,normalizeLiveVoice(opts?.voice||profile.recommendedVoice),selectedModel);
+   const customVoice=opts?.customCharacterVoiceId;
+   if(customVoice&&!validVoiceId(customVoice)){fail("Invalid voice ID.");return}
+   const selectedModel=catalogVoice||customVoice?EXPERIMENTAL_LIVE_MODEL:await resolveAdminLiveModel()||model;
+   const selectedVoice=catalogVoice||customVoice||await resolveCharacterVoice("teacher:"+profile.id,normalizeLiveVoice(opts?.voice||profile.recommendedVoice),selectedModel);
    if(closed)return;
    socket=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage."+(selectedModel===EXPERIMENTAL_LIVE_MODEL?"v1beta":"v1alpha")+".GenerativeService.BidiGenerateContent?key="+encodeURIComponent(key));
    socket.onopen=()=>{
     if(closed)return;
     socket?.send(JSON.stringify({setup:{model:"models/"+selectedModel,
      generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:selectedVoice}}}},
-     systemInstruction:{parts:[{text:"You are "+profile.name+", a fictional Crew Teacher tutor. " + profile.personality + " Teaching strategy: " + profile.teachingStrategy + " "+voiceIdentityPrompt("teacher",profile.id,targetLanguage,(opts?.languageStyle||"auto")==="auto"?undefined:"auto")+" "+buildAccentPrompt(targetLanguage,opts?.languageStyle||"auto",opts?.accentStrength,opts?.customAccent)+" "+buildPacePrompt(opts?.speakingPace)+" Give exactly one natural, short spoken response in the target language. Never claim real credentials or introduce yourself."}]}}}));
+     systemInstruction:{parts:[{text:customVoice?"Read the requested sample in the selected language naturally. Do not add anything.":"You are "+profile.name+", a fictional Crew Teacher tutor. " + profile.personality + " Teaching strategy: " + profile.teachingStrategy + " "+voiceIdentityPrompt("teacher",profile.id,targetLanguage,(opts?.languageStyle||"auto")==="auto"?undefined:"auto")+" "+buildAccentPrompt(targetLanguage,opts?.languageStyle||"auto",opts?.accentStrength,opts?.customAccent)+" "+buildPacePrompt(opts?.speakingPace)+" Give exactly one natural, short spoken response in the target language. Never claim real credentials or introduce yourself."}]}}}));
    };
    socket.onmessage=async(event:MessageEvent)=>{
     if(closed)return;
@@ -102,7 +104,7 @@ export function previewTeacherVoice(profile:TeacherProfile,targetLanguage:string
      if(msg.setupComplete||msg.setup_complete){
       if(sent)return;sent=true;
       const sample=previewLine(targetLanguage);
-      socket?.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:opts?.regionalSample?"[REGIONAL PRONUNCIATION SAMPLE] Read this exact sentence in the selected target language and regional style. Do not add, translate or explain anything: "+sample:"[ONE-TURN AUDITION] Reply as the tutor to this learner: "+sample+" Correct at most one actual mistake, and ask one brief follow-up. No introduction, under 35 words."}]}],turnComplete:true}}));
+      socket?.send(JSON.stringify({clientContent:{turns:[{role:"user",parts:[{text:opts?.regionalSample||customVoice?"[REGIONAL PRONUNCIATION SAMPLE] Read this exact sentence in the selected target language and regional style. Do not add, translate or explain anything: "+sample:"[ONE-TURN AUDITION] Reply as the tutor to this learner: "+sample+" Correct at most one actual mistake, and ask one brief follow-up. No introduction, under 35 words."}]}],turnComplete:true}}));
      }
      const content=msg.serverContent||msg.server_content||{};
      for(const part of content.modelTurn?.parts||content.model_turn?.parts||[]){

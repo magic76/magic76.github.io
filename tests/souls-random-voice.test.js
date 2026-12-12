@@ -75,3 +75,23 @@ test("existing Souls only reroll after an explicit click and persist via origina
  assert.match(data,/indexedDB\.open\("crew-souls-local-v1",1\)/);
  assert.match(draft,/onClick=\{\(\)=>setDraftVoice\(previous=>randomSoulVoice\(previous\)\)\}/);
 });
+
+test("custom character catalog selection retains the exact provider ID and uses Live 4 without changing grant authority",()=>{
+ const picker=src("web-spa/src/souls/CustomFriendVoicePicker.tsx");
+ const custom=src("web-spa/src/souls/CustomFriendsPage.tsx");
+ const session=src("web-spa/src/live/useLiveSession.ts");
+ const preview=src("web-spa/src/teacher/teacherVoicePreview.ts");
+ assert.match(picker,/fetchLiveVoiceCatalog\(geminiKey\(\),controller.signal\)/);
+ assert.match(picker,/value=\{v.id\}/);
+ assert.match(picker,/customCharacterVoiceId:value/);
+ assert.match(picker,/request.current\?\.abort\(\);stopPreview.current\?\.\(\)/);
+ assert.match(custom,/voice:validVoiceId\(v.voice\)\?v.voice:"Kore"/);
+ assert.match(chat,/customVoiceId:custom&&validVoiceId\(soul.voice\)\?soul.voice:undefined/);
+ assert.match(session,/memoryConfig.pageKey.startsWith\("friend-soul-"\)&&memoryConfig.customVoiceId&&\(!grant\|\|grant.model==="gemini-4-live"\)/);
+ assert.match(session,/voice:memoryConfig.customVoiceId,models:\["gemini-4-live"\]/);
+ assert.ok(session.indexOf('...(grant?{models:[grant.model]')>session.indexOf('voice:memoryConfig.customVoiceId'));
+ assert.match(preview,/catalogVoice&&\(!validVoiceId\(catalogVoice\)\|\|!await checkAdminLiveAccess\(\)\)/);
+ assert.match(preview,/customVoice&&!validVoiceId\(customVoice\)/);
+ assert.match(preview,/selectedVoice=catalogVoice\|\|customVoice\|\|await resolveCharacterVoice/);
+ assert.doesNotMatch(picker,/getUserMedia|trackUsageEvent|\/api\/voice\/character-voices/);
+});

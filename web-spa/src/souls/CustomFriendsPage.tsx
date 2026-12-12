@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useState,type ChangeEvent,type FormEvent} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {LIVE_VOICES} from "../live/voiceIdentity";
+import {validVoiceId} from "../live/characterVoicePolicy.mjs";
+import {CustomFriendVoicePicker} from "./CustomFriendVoicePicker";
 import {trackUsageEvent} from "../analytics/usage";
 import {CUSTOM_FRIEND_KIND,list,save,update,remove,pid,photoFromFile,trim,type Photo,type Soul,type SoulHistoryEntry} from "./soulData";
 import {SoulChat} from "./SoulChat";
@@ -20,7 +21,7 @@ function importedRole(value:unknown):Soul{
  const history:SoulHistoryEntry[]=Array.isArray(v.history)?v.history.slice(-80).filter(row=>row&&typeof row==="object").map(row=>({id:pid(),input:typeof row.input==="string"?row.input.slice(0,2000):undefined,output:typeof row.output==="string"?row.output.slice(0,2000):undefined,photo:validPhoto(row.photo)?row.photo:undefined})).filter(row=>row.photo||row.input&&row.output):[];
  let imageCount=0;
  const now=Date.now();
- return {id:pid(),name:trim(v.name,40),description:trim(v.description,500),kind:CUSTOM_FRIEND_KIND,subjectType:"person",personality:"witty",voice:LIVE_VOICES.find(voice=>voice===v.voice)||"Kore",photos,notes,history:history.reverse().filter(row=>!row.photo||++imageCount<=5).reverse(),remember:v.remember===true,createdAt:now,lastSeenAt:now};
+ return {id:pid(),name:trim(v.name,40),description:trim(v.description,500),kind:CUSTOM_FRIEND_KIND,subjectType:"person",personality:"witty",voice:validVoiceId(v.voice)?v.voice:"Kore",photos,notes,history:history.reverse().filter(row=>!row.photo||++imageCount<=5).reverse(),remember:v.remember===true,createdAt:now,lastSeenAt:now};
 }
 export default function CustomFriendsPage(){
  const {i18n}=useTranslation();
@@ -78,7 +79,7 @@ export default function CustomFriendsPage(){
     {draft.photo&&<div><img className="custom-friend-photo" src={draft.photo.image} alt=""/><button type="button" disabled={busy} onClick={()=>setDraft(d=>d?{...d,photo:undefined}:d)}>{t("移除照片","Remove photo")}</button></div>}
     <label>{t("角色名稱","Name")}<input required maxLength={40} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
     <label>{t("個性、關係與背景","Personality, relationship and background")}<textarea required maxLength={500} value={draft.description} placeholder={t("例如：嘴硬、愛辯論的虛構死對頭","For example: a stubborn fictional rival who likes debating")} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
-    <label>{t("聲音","Voice")}<select value={draft.voice} onChange={e=>setDraft({...draft,voice:e.target.value})}>{LIVE_VOICES.map(v=><option key={v}>{v}</option>)}</select></label>
+    <CustomFriendVoicePicker key={draft.id||"new"} value={draft.voice} en={en} onChange={voice=>setDraft(d=>d?{...d,voice}:d)}/>
     <label className="souls-checkbox"><input type="checkbox" checked={draft.remember} onChange={e=>setDraft({...draft,remember:e.target.checked})}/>{t("完整 BYOK 通話保留本機紀錄與記憶","Keep local history and memories in full BYOK calls")}</label>
     <p className="souls-muted">{t("試用或短期授權不會自動保留對話或傳送圖片。開啟記憶時，有限的舊文字內容會在下次通話送給 Gemini。","Trial or short-lived grants do not automatically retain conversations or send images. With memory enabled, limited prior text is sent to Gemini in the next call.")}</p>
     <div className="souls-actions"><button className="souls-primary" disabled={busy||!draft.name.trim()||!draft.description.trim()}>{t("儲存角色","Save character")}</button><button type="button" disabled={busy} onClick={()=>setDraft(null)}>{t("取消","Cancel")}</button></div>

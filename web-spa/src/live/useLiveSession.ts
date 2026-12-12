@@ -38,6 +38,7 @@ type Config={
  checkpointEpoch?:()=>string|null;
  inputLanguageCodes?:LiveSessionOptions["inputLanguageCodes"];
  pageKey:string;title:string;system:string;openingPrompt:string;voice:string;
+ customVoiceId?:string; // Explicit local custom character selection; Live 4 only.
  resolveSessionContext?:()=>{system:string;openingPrompt:string};
  promptRoleId?:string;promptMode?:string;promptNativeLanguage?:string;
  // Standalone interpreter: reuse character timbre without adopting a Friend identity.
@@ -579,6 +580,7 @@ export function useLiveSession(config:Config){
     // The standalone interpreter uses the selected model but never resumes a partial translation.
     ...(interpreterSession?{models:[levelSetting.liveModel],maxLiveAttempts:1,maxResumeAttempts:0,interpreterSwitchable:!grant}:{}),
     ...(adminModel?{models:[adminModel]}:{}),
+    ...(memoryConfig.pageKey.startsWith("friend-soul-")&&memoryConfig.customVoiceId&&(!grant||grant.model==="gemini-4-live")?{voice:memoryConfig.customVoiceId,models:["gemini-4-live"],maxLiveAttempts:1}:{}),
     ...(grant?{models:[grant.model],maxLiveAttempts:1,maxResumeAttempts:0}:{}),
     ...(interpreterSession&&!grant&&!translationTargetLanguage&&!transcriptionOnly?{models:["gemini-4-live"]}:{}),
     ...(interpreterSession&&!translationTargetLanguage?{turnTiming:{silenceDurationMs:2000,endOfSpeechSensitivity:"END_SENSITIVITY_LOW" as const}}:{}),
