@@ -13,7 +13,7 @@ import {seoLastmod} from "./seo-lastmod.mjs";
 import {previewUrl,writePreview,writeStaticPreviews,replacePreviewMeta} from "./social-og.mjs";
 import {normalizePublicSeoImages} from "./seo-image-metadata.mjs";
 import {v2BundleReady,privateShareHead} from "./seo-image-v2.mjs";
-import {readFileSync, writeFileSync, cpSync, existsSync, mkdirSync, rmSync, readdirSync} from "node:fs";
+import {readFileSync, writeFileSync, cpSync, existsSync, mkdirSync, readdirSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -22,7 +22,7 @@ import {fileURLToPath} from "node:url";
  * custom-domain cutover; both environments run the exact same React App.
  *
  * Cloudflare Pages: npm run build:cloudflare, output directory: dist
- * No top-level 404.html: Pages serves index.html as SPA fallback for deep links.
+ * Known SPA deep links use generated shells or explicit redirects; unknown assets use 404.
  */
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const out=join(root,"dist");
@@ -610,9 +610,12 @@ writeFileSync(join(oldPath,"index.html"),`<!doctype html>
  location.replace(parsed.pathname+parsed.search+parsed.hash)
 })();
 </script></body></html>`);
-if(existsSync(join(out,"404.html")))rmSync(join(out,"404.html"));
-// Pages' asset handler looks upwards for the nearest 404.html before falling
-// back to /index.html. Scope this 404 to hashed assets; keep SPA deep links.
+// The complete route-coverage regression checks exact shells and explicit
+// redirects for every supported SPA route. Unknown paths must not serve the
+// indexable homepage. Keep preview-locale noindex rewrites and private proxies.
+const rootNotFoundHtml='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="robots" content="noindex,follow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 | Koolo</title><body><main><h1>找不到頁面 / Page not found</h1><p><a href="/">返回 Koolo 首頁</a> · <a href="/en/">English homepage</a></p></main></body></html>'+newline;
+writeFileSync(join(out,"404.html"),rootNotFoundHtml);
+// Keep the dedicated minimal hashed-asset 404 separate from the page 404.
 // On a 404 Pages strips user Cache-Control and sends no-store. Keep this HTML
 // headless so the PWA head injection below does not add app asset references.
 const buildAssetsDir=join(out,"assets","build");
@@ -620,8 +623,8 @@ if(!existsSync(buildAssetsDir))throw Error("Missing Vite build assets directory:
 const buildNotFound=join(buildAssetsDir,"404.html");
 const buildNotFoundHtml='<!doctype html><html lang="en"><meta name="robots" content="noindex"><title>404</title><body>Not Found</body></html>\n';
 writeFileSync(buildNotFound,buildNotFoundHtml,{flag:"wx"});
-if(readFileSync(buildNotFound,"utf8")!==buildNotFoundHtml||existsSync(join(out,"404.html"))){
- throw Error("Cloudflare build 404 must exist only at dist/assets/build/404.html");
+if(readFileSync(buildNotFound,"utf8")!==buildNotFoundHtml||readFileSync(join(out,"404.html"),"utf8")!==rootNotFoundHtml){
+ throw Error("Cloudflare build must retain both dedicated page and asset 404 documents");
 }
 console.log("Prepared Cloudflare Pages: "+(12+GAME_SEO_SLUGS.length*2+guides.size)+" public SSG routes and "+articles.size+" research articles (indexed "+[...articles.values()].filter(({item})=>indexableArticle(item)).length+"), private route noindex shells, no runtime SSR.");
 

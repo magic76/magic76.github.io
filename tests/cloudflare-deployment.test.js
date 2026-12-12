@@ -12,9 +12,13 @@ const pages=["","teacher","story","fortune","research","games"];
 // Cloudflare build job sets this flag after building the deployment artifact.
 const check=process.env.CREW_CLOUDFLARE_TEST==="1"?test:test.skip;
 
-check("Cloudflare build uses clean React routes and avoids a 404 SPA fallback blocker",()=>{
+check("Cloudflare build uses clean React routes and a dedicated unknown-page 404",()=>{
  assert.ok(fs.existsSync(path.join(DIST,"index.html")));
- assert.ok(!fs.existsSync(path.join(DIST,"404.html")));
+ const missing=read("404.html");
+ assert.match(missing,/<title>404 \| Koolo<\/title>/);
+ assert.match(missing,/name="robots" content="noindex,follow"/);
+ assert.doesNotMatch(missing,/<script\b|rel="canonical"|assets\/build\//);
+ assert.notEqual(missing,read("index.html"));
  const main=fs.readFileSync(path.join(ROOT,"web-spa/src/main.tsx"),"utf8");
  assert.match(main,/BrowserRouter/);
  assert.match(main,/HashRouter/);
@@ -28,8 +32,8 @@ check("Pages nearest 404 isolates missing hashed bundles while keeping SPA deep 
  const notFoundPath="assets/build/404.html";
  const notFoundFile=path.join(DIST,notFoundPath);
  assert.ok(fs.existsSync(notFoundFile),"build must emit the nested Pages 404 page");
- assert.ok(!fs.existsSync(path.join(DIST,"404.html")),"top-level 404 would disable SPA fallback");
- assert.ok(!fs.existsSync(path.join(DIST,"assets","404.html")),"unversioned images must retain SPA fallback");
+ assert.ok(fs.existsSync(path.join(DIST,"404.html")),"unknown URLs need a real root 404");
+ assert.ok(!fs.existsSync(path.join(DIST,"assets","404.html")),"unversioned assets use the root 404");
  assert.ok(fs.statSync(notFoundFile).size>0&&fs.statSync(notFoundFile).size<2048,"asset 404 must stay tiny");
  const notFound=read(notFoundPath);
  assert.match(notFound,/<title>404<\/title>/);
@@ -56,14 +60,18 @@ check("Pages nearest 404 isolates missing hashed bundles while keeping SPA deep 
   }
   return values.join(", ");
  }
- // Pure-node emulation of OSS Pages handler.ts: exact asset first, nearest
- // ancestor 404.html next, root /index.html SPA fallback only if none exists.
- // The real handler additionally redirects /404.html to extensionless /404.
+ // Emulate known explicit private 200 rewrites before asset/nearest-404
+ // lookup. This models the published Pages configuration, not a live HTTP probe.
+ const privateProxies=read("_redirects").split(/\r?\n/).map(line=>line.trim().split(/\s+/)).filter(([,target,status])=>target==="/_app-noindex"&&status==="200");
+ const proxyFor=requestPath=>privateProxies.some(([pattern])=>pattern.endsWith("/*")?requestPath.startsWith(pattern.slice(0,-1)):pattern===requestPath);
+ // Pages additionally redirects /404.html to extensionless /404.
  function pagesLookup(requestPath){
   assert.match(requestPath,/^\/[a-zA-Z0-9/_\-.]+$/);
   assert.ok(!requestPath.includes(".."));
   let asset=requestPath.slice(1),status=200;
-  if(fs.existsSync(path.join(DIST,asset))&&fs.statSync(path.join(DIST,asset)).isFile()){
+  if(proxyFor(requestPath)){
+   asset="_app-noindex.html";
+  }else if(fs.existsSync(path.join(DIST,asset))&&fs.statSync(path.join(DIST,asset)).isFile()){
    // Exact file.
   }else if(fs.existsSync(path.join(DIST,asset+".html"))){
    asset+=".html"; // Extensionless HTML alias.
@@ -99,25 +107,33 @@ check("Pages nearest 404 isolates missing hashed bundles while keeping SPA deep 
  assert.ok(real.body.equals(fs.readFileSync(path.join(DIST,hashed[1]))));
  assert.equal(real.cacheControl,"public, max-age=31536000, immutable");
 
- // Some deep links have a generated .html SPA shell (e.g. teacher/roles).
- // Others rely on the root index.html. Neither may become the nested 404.
- assert.ok(!fs.existsSync(path.join(DIST,"story/read/x.html")),"story/read/x must exercise the true SPA fallback");
+ // Known deep links use generated .html shells or explicit noindex proxies.
+ // Neither may become a root or nested 404.
+ assert.ok(!fs.existsSync(path.join(DIST,"story/read/x.html")),"story/read/x must exercise the explicit dynamic proxy");
+ assert.ok(proxyFor("/story/read/x"),"dynamic story route requires a real published proxy");
  for(const route of ["/teacher/roles","/story/read/x"]){
   const deep=pagesLookup(route);
   assert.equal(deep.status,200,route);
   assert.notEqual(deep.asset,notFoundPath,route);
   assert.notEqual(deep.body.toString(),notFound,route);
   const htmlAlias=route.slice(1)+".html";
-  const expectedAsset=fs.existsSync(path.join(DIST,htmlAlias))?htmlAlias:"index.html";
+  const expectedAsset=fs.existsSync(path.join(DIST,htmlAlias))?htmlAlias:"_app-noindex.html";
   assert.equal(deep.asset,expectedAsset,route);
   assert.ok(deep.body.equals(fs.readFileSync(path.join(DIST,expectedAsset))),route);
  }
  const missingPhoto="/assets/does-not-exist-character-123.webp";
  assert.ok(!fs.existsSync(path.join(DIST,missingPhoto.slice(1))));
  const photo=pagesLookup(missingPhoto);
- assert.equal(photo.status,200,"unversioned missing photos still SPA-fallback today");
- assert.equal(photo.asset,"index.html");
- assert.doesNotMatch(photo.cacheControl,/immutable/);
+ assert.equal(photo.status,404,"missing unversioned photos must not return HTML with 200");
+ assert.equal(photo.asset,"404.html");
+ assert.equal(photo.cacheControl,"no-store");
+ for(const unknown of ["/nonexistent-test-404","/manifest.json","/en/nonexistent-test-404","/guides/not-a-real-guide"]){
+  const missing=pagesLookup(unknown);
+  assert.equal(missing.status,404,unknown);
+  assert.equal(missing.asset,"404.html",unknown);
+  assert.equal(missing.cacheControl,"no-store",unknown);
+  assert.doesNotMatch(missing.body.toString(),/rel="canonical"/,unknown);
+ }
 
  // Direct requests to the 404 HTML are NOT 404-status responses: Pages can
  // redirect /404.html to /404 and serve its HTML as a normal 200 asset.
