@@ -7,8 +7,24 @@ const bubbles=read("web-spa/src/friends/FriendCallBubbleList.tsx");
 const hook=read("web-spa/src/live/useSuggestedReplies.ts");
 const session=read("web-spa/src/live/useLiveSession.ts");
 test("teacher call removes status dot from teacher avatar",()=>{
- assert.match(page,/teacher-presence-shell/);
- assert.doesNotMatch(page,/className="live-presence-dot"/);
+ const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
+ const avatar=read("web-spa/src/teacher/TeacherAvatar.tsx");
+ const style=read("web-spa/src/teacher/teacherCall.css");
+ // Verify the connected and pre-call portrait owners, not the old inline DOM.
+ assert.match(page,/\{!voiceConnected&&<div className="live-identity">/);
+ assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\}\/>/);
+ assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\}\/>/);
+ assert.match(header,/export function TeacherPrecallPortrait[\s\S]*?className="teacher-presence-shell" data-state=\{state\}[\s\S]*?className="teacher-presence-orbit" aria-hidden="true"[\s\S]*?<TeacherAvatar profile=\{profile\}\/>/);
+ assert.match(header,/className="teacher-header-portrait" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
+ assert.match(header,/connected&&expanded&&createPortal\([\s\S]*?className="teacher-floating-portrait-button" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
+ assert.match(avatar,/className=\{"teacher-avatar-image "\+className\}/);
+ for(const source of [page,header,avatar])assert.doesNotMatch(source,/\blive-presence-dot\b/);
+ // Preserve speaking feedback and the reduced-motion contract.
+ assert.match(header,/const speaking=connected&&live.state==="speaking"/);
+ assert.match(style,/\.teacher-header-portrait\[data-speaking="true"\],\.teacher-floating-portrait-button\[data-speaking="true"\]\{[^}]*box-shadow:/);
+ assert.match(style,/\.teacher-floating-portrait-button\[data-speaking="true"\]::after\{[^}]*animation:teacher-portrait-speak/);
+ assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-call-page[^}]*\.teacher-presence-orbit[^}]*animation:none!important;transition:none!important/);
+ assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-floating-portrait-button,\.teacher-floating-portrait-button\[data-speaking="true"\]::after\{animation:none!important;transition:none!important/);
 });
 test("teacher generates two or three suggestions after a valid completed AI reply",()=>{
  assert.match(page,/useSuggestedReplies\(\{language:s\.targetLanguage,nativeLanguage:s\.nativeLanguage,guestAuxiliary:Boolean\(guestAuxiliaryToken\)\}\)/);
