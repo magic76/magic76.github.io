@@ -91,7 +91,15 @@ test("custom scenario extends existing roleplay and keeps regular courses and qu
  const page=read("teacher/CoursePage.tsx"),entry=read("teacher/CustomScenarioEntry.tsx"),materials=read("teacher/teacherCallMaterials.ts"),gate=read("teacher/TopicCourseGate.tsx"),live=read("teacher/LivePage.tsx");
  assert.match(page,/<CustomScenarioEntry\/>/);
  assert.match(page,/lessonUnlocked\(briefing.id\)/);
- assert.match(entry,/navigate\(CUSTOM_SCENARIO_PATH,\{state:\{customScenario:valid,\.\.\.journey\}\}\)/);
+ const submit=entry.match(/onSubmit=\{(event=>\{event.preventDefault\(\);if\(valid\)navigate\(CUSTOM_SCENARIO_PATH,\{state:\{customScenario:valid,\.\.\.journey,startVoice:true\}\}\)\})\}/);
+ assert.ok(submit,"only a valid explicit submission may launch the custom scenario");
+ const makeSubmit=new Function("valid","journey","navigate","CUSTOM_SCENARIO_PATH","return "+submit[1]);
+ for(const valid of [null,"Hotel check-in"])for(const journey of [undefined,{portalMode:"scenario"}]){
+  let prevented=0;const calls=[];
+  makeSubmit(valid,journey,(...args)=>calls.push(args),"/teacher/live?custom=1")({preventDefault(){prevented++}});
+  assert.equal(prevented,1);
+  assert.deepEqual(calls,valid?[["/teacher/live?custom=1",{state:{customScenario:valid,...journey,startVoice:true}}]]:[]);
+ }
  assert.match(entry,/disabled=\{!valid\}/);
  assert.doesNotMatch(entry,/localStorage|sessionStorage|useLiveSession|fetch\s*\(|getUserMedia|geminiKey/);
  assert.match(materials,/customScenario:readCustomScenario\(params,state\)/);

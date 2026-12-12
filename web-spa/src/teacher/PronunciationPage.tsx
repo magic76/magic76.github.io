@@ -1,6 +1,7 @@
 import {trackUsageEvent} from "../analytics/usage";
 import{lazy,Suspense,use,useEffect,useMemo,useRef,useState}from"react";
 import{usePortalNavigate}from"../pages/portalJourney";
+import{useVoiceEntryStart}from"../live/useVoiceEntryStart";
 import{Link,useLocation,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
 import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";
 import{getTeacherProfile}from"./teacherProfiles";
@@ -137,6 +138,7 @@ export function PronunciationPage(){
  const live=useLiveSession({pageKey:"teacher_pronunciation",promptRoleId:profile.id,promptMode:s.teachingMode,title:"朗讀糾音 · "+profile.name+" · "+selected.title,system,openingPrompt:opening+"\n"+languagePolicy+"\n"+languageDirective,resolveSessionContext,languageDirective,languageDriftGuard:output=>unexpectedTeacherKorean(output,target,s.nativeLanguage,s.teachingMode),voice:normalizeLiveVoice(s.voice),language:target,nativeLanguage:s.nativeLanguage,inputLanguageCodes,rememberPlaybackVolume:true,protectOpening:true,openingRequiresQuote:selected.id==="auto",readingOpeningPolicy,teacherReport:false,
   teacherVisual:board.enabled?{mode:"reading",policy:board.policy+"\n"+coachPolicy+(targetInfo.code==="en"?"\n"+PRONUNCIATION_DISPLAY_POLICY:""),fallbackPolicy}:undefined,
   tools:board.tools?.map(group=>({functionDeclarations:[...group.functionDeclarations,READING_PASSAGE_TOOL]})),onToolCall:handleReadingTool,onToolsUnavailable:board.onToolsUnavailable,onLearnerTranscript:observeReading,onObservedExchange:noteReadingExchange,onToolDiagnostics:board.diagnostics,onReadingDebug:debug?.observe,onVisualTurnComplete:finishReadingTurn,onMeteredContinuation:grant=>setGuestVisualGranted(grant.teacherVisual==="reading"),onRecovered:()=>{readingInput.current="";board.recover()}});
+ const autoStart=useVoiceEntryStart(live,false,()=>{prepareNewReading();board.reset()});
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const callScreen=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(active)callScreen.current?.focus({preventScroll:true})},[active]);
@@ -184,7 +186,7 @@ export function PronunciationPage(){
  </section>
  <section className="section live-stage pronunciation-coach-live" data-state={live.state}>
   {live.state==="error"&&<p className="meta" role="alert">{live.status}</p>}
-  {!valid?<p role="status">{label("輸入內容後即可開始。","入力後に開始できます。","Enter text to start.")}</p>:!geminiKey()&&!guestStarted?<GuestLiveStarter role="teacher" allowPaid teacherVisual={board.enabled?"reading":undefined} onGrant={async grant=>{if(live.state!=="error")prepareNewReading();board.reset();setGuestVisualGranted(grant.teacherVisual==="reading");setGuestStarted(true);await live.start(grant)}}/>:guestStarted?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>{setGuestStarted(false);setGuestVisualGranted(false);board.reset()}} metered={live.guestMetered} paid={live.paidVoice}/>:live.state!=="error"?<button type="button" className="btn pronunciation-start-call" onClick={()=>{prepareNewReading();board.reset();void live.start()}}>{label("開始與老師通話","講師と通話を開始","Start call with teacher")}</button>:<LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true);navigate("/learn")}}/>}
+  {!valid?<p role="status">{label("輸入內容後即可開始。","入力後に開始できます。","Enter text to start.")}</p>:!geminiKey()&&!guestStarted?<GuestLiveStarter role="teacher" allowPaid teacherVisual={board.enabled?"reading":undefined} autoStart={autoStart} onGrant={async grant=>{if(live.state!=="error")prepareNewReading();board.reset();setGuestVisualGranted(grant.teacherVisual==="reading");setGuestStarted(true);await live.start(grant)}}/>:guestStarted?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>{setGuestStarted(false);setGuestVisualGranted(false);board.reset()}} metered={live.guestMetered} paid={live.paidVoice}/>:live.state!=="error"?<button type="button" className="btn pronunciation-start-call" onClick={()=>{prepareNewReading();board.reset();void live.start()}}>{label("開始與老師通話","講師と通話を開始","Start call with teacher")}</button>:<LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true);navigate("/learn")}}/>}
  </section>
  {target==="英文"&&<Link className="btn secondary small" to="/teacher/pronunciation-practice">{label("自主發音練習 · 音標與跟讀","発音練習・発音記号と音読","Self-study pronunciation · IPA and shadowing")}</Link>}
  </>

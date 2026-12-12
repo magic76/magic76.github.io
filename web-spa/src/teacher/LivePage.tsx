@@ -1,4 +1,5 @@
 import{usePortalNavigate as nav}from"../pages/portalJourney";
+import{useVoiceEntryStart}from"../live/useVoiceEntryStart";
 import{useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";
 import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
 import {usePersonalizedPractice} from "./usePersonalizedPractice";
@@ -153,7 +154,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchanges(live.turns),recorded:false});
  },[course,api,live.state,live.durationMs,live.turns,guest,personalized]);
  useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;navigate("/learn/plan")}},[personalized,live.state,navigate]);
- useEffect(()=>{if(sp.available||!geminiKey())return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,sp.available]);
+ const autoStart=useVoiceEntryStart(live,!sp.available);
  const tutorHistoryRecorded=useRef(false);
  useEffect(()=>{
   if(guest)return;
@@ -237,7 +238,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress hideProgress={personalized} lesson={course} locale={locale.resolvedLanguage||"en"} stage={showVisual&&inlineBoard.available?inlineBoard.courseStage:null} canSend={live.state==="listening"&&!inlineBoard.coursePending} send={live.sendControl} onNext={()=>inlineBoard.skipCourseStage(live.sendControl)} onFinish={()=>void endAndReturn()}/>}
   <div className="teacher-call-voice-dock">
   <ResumeGate live={live}>{endingCourse?null
-   :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={quiet||personalized} teacherVisual={inlineBoard.enabled?visualMode:undefined} onGrant={async grant=>{inlineBoard.reset();inlineBoard.resetCourseStage();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
+   :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={quiet||personalized} teacherVisual={inlineBoard.enabled?visualMode:undefined} autoStart={autoStart} onGrant={async grant=>{inlineBoard.reset();inlineBoard.resetCourseStage();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
     :guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>setGranted(false)} metered={live.guestMetered} paid={live.paidVoice}/>
     :sessionActive?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={inputDock(live,profile,composerDock)} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={voiceStatus} header showVoiceBalance/>:<LiveControls live={live.paidVoice?{...live,start:async()=>setGranted(false)}:live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("live.myTurn")}/>}</ResumeGate>
   </div>
