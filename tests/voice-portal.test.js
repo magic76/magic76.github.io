@@ -172,3 +172,30 @@ test("organic glass contours use closed tangent-continuous cubic curves and leav
   }
  }
 });
+
+
+test("glass material upgrades follow the existing curved geometry and remain translucent",()=>{
+ const orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ assert.match(orb,/<path className="vp-orb-mist" d=\{frame\[0\]\.outerPath\} fill="url\(#vp-core-mist\)"/);
+ const mist=orb.match(/<radialGradient id="vp-core-mist"[^>]*>([\s\S]*?)<\/radialGradient>/);
+ assert.ok(mist);
+ const opacity=Array.from(mist[1].matchAll(/stopOpacity="([\d.]+)"/g),m=>Number(m[1]));
+ assert.equal(opacity.length,4);
+ assert.ok(opacity.every(v=>v>=0&&v<=.065),"the additional mist must not obscure the transparent center");
+ assert.match(orb,/d=\{layer\.outerPath\} fill="none" stroke="url\(#vp-edge-refraction\)"/);
+ assert.match(orb,/className="vp-orb-specular" d=\{frame\[0\]\.outerPath\} pathLength="100"/);
+ assert.match(orb,/className="vp-orb-specular vp-orb-specular-secondary" d=\{frame\[1\]\.innerPath\} pathLength="100"/);
+ assert.match(orb,/\[0,1,2\]\.map\(\(id\)=>/);
+ assert.match(orb,/frame\[id\]\.outer\[\(id\*7\+3\)%20\]/);
+ assert.match(css,/stroke-dasharray:13 87/);
+ assert.match(css,/@keyframes vp-specular-travel\{from\{stroke-dashoffset:12\}to\{stroke-dashoffset:-88\}\}/);
+ for(const id of ["vp-core-mist","vp-edge-refraction","vp-specular-sweep","vp-pearl-point"]){
+  const gradient=orb.match(new RegExp('<(?:linear|radial)Gradient id="'+id+'"[^>]*>([\\s\\S]*?)<\\/(?:linear|radial)Gradient>'));
+  assert.ok(gradient);
+  assert.match(gradient[1],/className="vp-orb-(?:primary|secondary|pearl|depth)"/);
+ }
+ for(const animation of ["vp-mist-breathe","vp-specular-travel","vp-pearl-shimmer"])assert.ok(css.includes("animation:"+animation));
+ assert.match(css,/data-motion="off"/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.doesNotMatch(orb,/<filter|<feGaussianBlur|<canvas|<image|<video/);
+});
