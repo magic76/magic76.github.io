@@ -210,7 +210,8 @@ test("teacher image dock reuses authorized image input without a second connecti
  const dockStyle=read("web-spa/src/teacher/teacherCall.css");
  assert.match(page,/keyboard=\{inputDock\(live,profile,composerDock\)\}/);
  assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
- assert.match(tools,/return live\.guestMode\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\?composer\.button:<TeacherImageDock/);
+ assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
+ assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);
  assert.match(tools,/flushSync\(\(\)=>setOpen\(false\)\);composer\.open\(\)/);
  assert.match(tools,/!sessionActive&&<TeacherImageTools live=\{live\} profile=\{profile\}\/>/);
  assert.match(tools,/open&&<QuickDialog title=\{label\} onClose=\{\(\)=>setOpen\(false\)\}/);
