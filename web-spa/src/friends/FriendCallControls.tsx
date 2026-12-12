@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type ReactNode,type TouchEvent} from "react";
 import type {useCallComposerDock} from "../live/LiveComposer";
 import {useTranslation} from "react-i18next";
 import type {ReturnTypeOfLive} from "../live/types";
+import {CallConnectionHint} from "../live/CallConnectionHint";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import "../live/guestTrialExperience.css";
 import "../live/callDock.css";
@@ -53,6 +54,7 @@ export function FriendCallControls({live,onEnd,accessory,keyboard,dock,disableIn
  const choose=(next:boolean)=>{if(next!==manualSpeaking&&speechMode?.(next)){try{navigator.vibrate?.(12)}catch{/* optional device feedback */}}};
  return <div className="friend-phone-controls" data-composer-mode={dock?.button?(dock.expanded?"text":"voice"):undefined} onTouchStart={dock?.button?swipeStart:undefined} onTouchEnd={dock?.button?swipeEnd:undefined} onTouchCancel={()=>{touch.current=null}} aria-label={t("callCaptions.callControls")}>
   <span className="friend-phone-duration" data-header-clock={header&&!showBalance?"true":undefined}>{formatCallClock(Math.floor(live.durationMs/1000))}{showBalance&&<span className={"friend-phone-balance"+(soon?" is-soon":"")} role="timer" aria-label={label}>{typeof remaining==="number"&&remaining>0?` · ${label} ${formatCallClock(remaining)}`:live.paidVoice?(zh?" · 付費通話":" · Paid call"):null}</span>}</span>
+  <CallConnectionHint hint={live.connectionHint}/>
   <div className="call-composer-switch-row">
   <span className="friend-call-dock-status" data-idle={hideDockStatus||undefined} role="status" aria-live="polite">{statusLabel||t(!ready?live.state==="ending"||live.state==="reporting"?"compact.finishing":"compact.connecting":live.state==="speaking"?"compact.speaking":live.muted?"controls.unmute":"compact.listening")}</span>
   {dock?.button&&<button type="button" id={dock.composerProps.inputId+"-mode"} className="call-composer-switch" aria-label={t(dock.expanded?"compact.aria":"textChat.ui.message")} title={t(dock.expanded?"compact.aria":"textChat.ui.message")} aria-controls={dock.composerProps.inputId} onClick={dock.expanded?dock.close:dock.open}>{dock.expanded?<MicIcon/>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg>}</button>}

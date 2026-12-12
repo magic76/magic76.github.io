@@ -31,6 +31,13 @@
     "volumeUp": "Tăng âm lượng AI 20%",
     "volumeHint": "Nhấn − / + để chỉnh nhanh hoặc kéo thanh trượt để chỉnh chi tiết. Trên 100% sẽ khuếch đại âm thanh, tránh tăng quá cao."
   },
+  "connectionQuality": {
+    "unstable": "Mạng không ổn định; âm thanh có thể bị trễ",
+    "poor": "Mạng yếu; âm thanh có thể bị gián đoạn",
+    "disconnected": "Mất kết nối; hãy kiểm tra mạng",
+    "recovered": "Đã khôi phục kết nối",
+    "slow": "Phản hồi đang lâu hơn bình thường"
+  },
   "status": {
     "idle": "Nhấn Bắt đầu rồi nói luôn.",
     "reporting": "Đang tổng hợp báo cáo buổi học…",

@@ -30,6 +30,7 @@ Browser / PWA
 
 ## 語音與憑證
 
+- 共用 React 語音會話使用既有 500ms ticker 每 5 秒抽樣一次引擎 health snapshot，依 socket 狀態、發送積壓、可用時的瀏覽器 RTT 估計及待回覆時間顯示連線提示。正常不顯示，連續兩次品質不佳才警告、連續三次正常後短暫提示恢復；偵測到斷線時直接提示，初次連線不誤報。RTT 並非 Gemini 實測，慢回應不歸咎於網路；不另開連線、不發送探測請求、不改重連或額度。僅記錄本機粗略狀態轉換，不含對話、音訊或憑證。
 - 以語音互動為主要體驗。不要將仍存在的文字輸入輔助元件或歷史文字路由視為獨立文字聊天產品。
 - [useLiveSession.ts](../web-spa/src/live/useLiveSession.ts) 是共用會話入口。角色與教材策略位於各領域，避免另外建立一套 Live lifecycle。
 - AI 朋友、教師等支援場景的輔助即時會話由 [useAuxiliaryLiveSession.ts](../web-spa/src/live/useAuxiliaryLiveSession.ts) 與 [secondLiveProvider.ts](../web-spa/src/live/secondLiveProvider.ts) 管理；僅在相應 active、非 text 狀態且有適當憑證時啟動。朋友與一般教師共用靜默翻譯及建議回覆的輔助通道；訪客、會員、付費語音沿用既有雙通道授權，個人通話秒數只計一次、免費共享憑證容量依通道數保留。其他場景的模型、資格、時序與回退條件看實際實作。

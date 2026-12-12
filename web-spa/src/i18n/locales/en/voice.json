@@ -31,6 +31,13 @@
     "volumeUp": "Raise AI volume by 20%",
     "volumeHint": "Tap − / + for quick changes or drag the slider to fine-tune. Above 100% boosts the voice, so avoid going too high."
   },
+  "connectionQuality": {
+    "unstable": "Unstable network; voice may lag",
+    "poor": "Poor network; voice may cut out",
+    "disconnected": "Connection interrupted; check your network",
+    "recovered": "Connection restored",
+    "slow": "Response is taking longer than usual"
+  },
   "status": {
     "idle": "Press Start, then just talk.",
     "reporting": "Preparing your lesson report…",

@@ -31,6 +31,13 @@
     "volumeUp": "KI-Lautstärke um 20 % erhöhen",
     "volumeHint": "Tippe − / + für schnelle Änderungen oder ziehe den Regler zum Feinjustieren. Über 100 % wird die Stimme verstärkt – nicht zu hoch stellen."
   },
+  "connectionQuality": {
+    "unstable": "Instabiles Netzwerk; Ton kann verzögert sein",
+    "poor": "Schlechte Verbindung; Ton kann aussetzen",
+    "disconnected": "Verbindung unterbrochen; Netzwerk prüfen",
+    "recovered": "Verbindung wiederhergestellt",
+    "slow": "Die Antwort dauert länger als üblich"
+  },
   "status": {
     "idle": "Tippe auf Starten und sprich einfach los.",
     "reporting": "Lernbericht wird erstellt…",

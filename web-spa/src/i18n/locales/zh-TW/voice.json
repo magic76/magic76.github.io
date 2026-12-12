@@ -31,6 +31,13 @@
     "volumeUp": "AI 音量提高 20%",
     "volumeHint": "按 −／＋ 快速調整 AI 聲音，或拖動滑桿精細調整；100% 以上會增強音量，請避免調得過大。"
   },
+  "connectionQuality": {
+    "unstable": "網路不穩定，語音可能延遲",
+    "poor": "網路品質不佳，語音可能中斷",
+    "disconnected": "連線已中斷，請檢查網路",
+    "recovered": "連線已恢復",
+    "slow": "回應較慢，請稍候"
+  },
   "status": {
     "idle": "按開始後就可以直接說話。",
     "reporting": "正在整理課後學習報告…",

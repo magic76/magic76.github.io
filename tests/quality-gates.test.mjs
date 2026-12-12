@@ -23,6 +23,7 @@ test('shared voice changes select live, friend, teacher and translation tests in
     for(const file of groups[group]) assert.ok(p.tests.includes('tests/'+file),file);
   }
   assert.ok(p.tests.includes('tests/crew-live.lifecycle.test.js'));
+  assert.ok(p.tests.includes('tests/live-connection-quality.test.mjs'));
   assert.ok(p.tests.includes('tests/live-translation.test.mjs'));
   assert.deepEqual(p.missing,[]);
 });
@@ -134,8 +135,8 @@ test('retired story regression coverage follows teacher and shared UI changes, n
 
 test('Souls changes select all feature tests without losing existing coverage',()=>{
   for(const [file,expectedGroups,count] of [
-    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],140],
-    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],182]
+    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],141],
+    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],183]
   ]){
     const p=plan([file],available);
     assert.deepEqual(p.groups,expectedGroups,file);
@@ -153,7 +154,7 @@ test('Souls changes select all feature tests without losing existing coverage',(
 test('unrelated changes retain their existing selection scope',()=>{
   for(const [file,expectedGroups,count] of [
     ['docs/quality-gates.md',[],0],
-    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],128],
+    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],129],
     // Backend coverage retains account linking; the retired sandbox lifecycle suite is removed.
     ['server/koolo-voice-credits.mjs',['backend'],43]
   ]){

@@ -31,6 +31,13 @@
     "volumeUp": "AI 音量提高 20%",
     "volumeHint": "按 −／＋ 快速调整 AI 声音，或拖动滑杆精细调整；100% 以上会增强音量，请避免调得过大。"
   },
+  "connectionQuality": {
+    "unstable": "网络不稳定，语音可能延迟",
+    "poor": "网络质量不佳，语音可能中断",
+    "disconnected": "连接已中断，请检查网络",
+    "recovered": "连接已恢复",
+    "slow": "响应较慢，请稍候"
+  },
   "status": {
     "idle": "按开始后就可以直接说话。",
     "reporting": "正在整理课后学习报告…",
