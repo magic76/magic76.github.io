@@ -64,19 +64,16 @@ body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
 
 /* Square, orb-centered planes keep every ring circular on portrait and landscape.
  * The dark vanishing point stays still while progressively spaced rings fly past it. */
-.vp-warp{position:absolute;top:50%;left:50%;width:200vmax;height:200vmax;transform:translate(-50%,-50%);z-index:8;pointer-events:none;opacity:0;background:radial-gradient(circle closest-side,#070b14 0%,#070b14 3%,var(--vp-depth) 12%,#070b14 54%);animation:vp-warp .28s linear forwards}
+.vp-warp{position:absolute;top:50%;left:50%;width:200vmax;height:200vmax;transform:translate(-50%,-50%);z-index:8;pointer-events:none;opacity:0;background:radial-gradient(circle closest-side,#070b14 0%,#070b14 3%,var(--vp-depth) 12%,#070b14 54%);animation:vp-warp .45s linear forwards}
 .vp-warp:before,.vp-warp:after{content:"";position:absolute;inset:0;pointer-events:none;transform-origin:center}
 .vp-warp:before{background:radial-gradient(circle closest-side,
- transparent 6%,var(--vp-secondary) 6.3%,var(--vp-pearl) 6.5%,transparent 7.2%,
- transparent 13%,var(--vp-primary) 13.5%,var(--vp-pearl) 13.8%,transparent 14.6%,
- transparent 23%,var(--vp-secondary) 23.7%,var(--vp-pearl) 24%,transparent 25.2%,
- transparent 38%,var(--vp-primary) 39%,var(--vp-pearl) 39.4%,transparent 41%,
- transparent 60%,var(--vp-secondary) 61.5%,var(--vp-primary) 62%,transparent 64%,
- transparent 86%,var(--vp-primary) 88%,transparent 91%);animation:vp-warp-rings .28s cubic-bezier(.45,.05,.78,.45) forwards}
-.vp-warp:after{background:repeating-conic-gradient(from 7deg,transparent 0deg 14deg,var(--vp-primary) 14.5deg,transparent 15deg 30deg);mask-image:radial-gradient(circle closest-side,transparent 0 5%,#000 25%,transparent 86%);animation:vp-warp-rays .28s ease-in forwards}
+ transparent 9%,var(--vp-secondary) 9.5%,var(--vp-pearl) 9.8%,transparent 10.8%,
+ transparent 28%,var(--vp-primary) 29%,var(--vp-pearl) 29.4%,transparent 31%,
+ transparent 64%,var(--vp-secondary) 65.5%,var(--vp-primary) 66%,transparent 68%);animation:vp-warp-rings .45s cubic-bezier(.3,.1,.65,.65) forwards}
+.vp-warp:after{background:repeating-conic-gradient(from 7deg,transparent 0deg 21deg,var(--vp-primary) 21.5deg,transparent 22deg 45deg);mask-image:radial-gradient(circle closest-side,transparent 0 5%,#000 25%,transparent 86%);animation:vp-warp-rays .45s ease-in forwards}
 @keyframes vp-warp{0%{opacity:0}28%,84%{opacity:1}100%{opacity:.94}}
 @keyframes vp-warp-rings{from{transform:scale(.12);opacity:.65}to{transform:scale(1.65);opacity:.86}}
-@keyframes vp-warp-rays{from{transform:scale(.16);opacity:0}to{transform:scale(1.45);opacity:.24}}
+@keyframes vp-warp-rays{from{transform:scale(.16);opacity:0}to{transform:scale(1.45);opacity:.16}}
 .voice-portal[data-launching="true"] :is(.vp-launch-rail,.vp-start){pointer-events:none}
 
 @keyframes vp-drift{to{transform:translate(10%,5%) scale(1.12)}}@keyframes vp-twinkle{to{opacity:.18}}
