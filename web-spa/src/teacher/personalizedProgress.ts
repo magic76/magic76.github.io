@@ -45,16 +45,16 @@ export function selectDuePersonalizedReview(progress:PlanProgress,catalog:Course
  return catalog.filter(lesson=>personalizedReviewDue(progress[lesson.id],now))
   .sort((a,b)=>progress[a.id].reviewDueAt!-progress[b.id].reviewDueAt!)[0]||null;
 }
-/** Counts actual completed exchanges, never mastery. Require a real recap
- * exchange plus at least three practice exchanges before advancing.
+/** Counts actual completed exchanges, never mastery. The caller confirms
+ * at least three distinct valid exchanges in the session before marking practice.
  * Store only aggregate feedback counts and due dates, never learner speech.
  */
-export function recordPersonalizedExchange(id:string,owner:string|null|undefined,epoch:number,recap:boolean,evidence:PracticeEvidence={}):boolean{
+export function recordPersonalizedExchange(id:string,owner:string|null|undefined,epoch:number,practiceThresholdReached:boolean,evidence:PracticeEvidence={}):boolean{
  try{
   if(!validId(id)||!owner||getAssessmentMemberId()!==owner||!personalMemoryEnabled()||getPersonalMemoryEpoch()!==epoch||!loadEnglishAssessment(true))return false;
   const storageKey=key();if(!storageKey)return false;
   const data=readPersonalizedProgress(),previous=Object.hasOwn(data,id)?data[id]:undefined,exchanges=Math.min(9999,(previous?.exchanges||0)+1);
-  const row:PlanPractice={...previous,exchanges,practiced:Boolean(previous?.practiced||recap&&exchanges>=3)};
+  const row:PlanPractice={...previous,exchanges,practiced:Boolean(previous?.practiced||practiceThresholdReached&&exchanges>=3)};
   const now=evidence.now??Date.now();
   row.practiceDays=[...new Set([...(previous?.practiceDays||[]),dateKey(now)])].sort().slice(-366);
   if(evidence.correction){
