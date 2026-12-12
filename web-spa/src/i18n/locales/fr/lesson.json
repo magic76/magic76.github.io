@@ -324,6 +324,8 @@
       "open": "Ouvrir la caméra",
       "consent": "La caméra n’est utilisée que si tu l’actives",
       "lookPage": "Regarder cette page",
+      "tapAttach": "Touchez l’aperçu pour joindre la photo",
+      "attached": "Photo jointe",
       "unlock": "Déverrouiller",
       "lock": "Verrouiller la page",
       "resumeSync": "Reprendre la synchro",

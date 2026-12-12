@@ -249,15 +249,21 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 .teacher-camera-gallery svg{width:24px;height:24px}
 .teacher-camera-actions button:disabled{opacity:.45}
 
-/* The shared material camera stays inside the current call, above captions. */
-.teacher-live-stage>.teacher-shared-camera{order:2;flex:none;width:100%;max-width:560px;min-width:0;align-self:center;margin:0;box-sizing:border-box}
-.teacher-shared-preview{position:relative;height:clamp(96px,24dvh,240px);overflow:hidden;background:#181a21;border:1px solid #454653;border-radius:14px}
-.teacher-shared-camera.is-expanded .teacher-shared-preview{height:min(42dvh,420px)}
-.teacher-shared-preview video{display:block;width:100%;height:100%;object-fit:contain}
-.teacher-shared-status{position:absolute;inset-block-start:8px;inset-inline-start:8px;padding:5px 9px;border-radius:16px;background:#17191ee8;color:#d7fce9;font-size:12px}
+/* Shared camera: a direct 16:9 shutter, with controls independent of the capture gesture. */
+.teacher-live-stage>.teacher-shared-camera{order:2;flex:none;width:100%;max-width:min(560px,64dvh);min-width:0;align-self:center;margin:0;box-sizing:border-box}
+.teacher-shared-preview{position:relative;overflow:hidden;background:#181a21;border:1px solid #454653;border-radius:14px}
+.teacher-shared-attach{display:block;position:relative;width:100%;aspect-ratio:16/9;padding:0;border:0;background:#181a21;cursor:pointer;overflow:hidden}
+.teacher-shared-attach:disabled{cursor:default}
+.teacher-shared-attach:focus-visible{outline:3px solid #b8adff;outline-offset:-3px}
+.teacher-shared-preview video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+.teacher-shared-attach:not(:disabled):active video{filter:brightness(1.25)}
+.teacher-shared-status{position:absolute;inset-block-start:8px;inset-inline-start:8px;padding:5px 9px;border-radius:16px;background:#17191ee8;color:#d7fce9;font-size:12px;pointer-events:none}
+.teacher-shared-status[data-attached="true"]{background:#253c32;color:#d7fce9}
 .teacher-shared-actions{position:absolute;inset-block-end:6px;inset-inline-end:6px;display:flex;gap:6px}
-.teacher-shared-actions button,.teacher-share-camera-action{min-width:44px;min-height:44px;border:1px solid #626570;border-radius:12px;background:#292d38;color:#fff;font:inherit;cursor:pointer}
+.teacher-shared-actions button{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #626570;border-radius:12px;background:#292d38;color:#fff;font:inherit;cursor:pointer}
 .teacher-shared-actions button:disabled{opacity:.5}
-.teacher-share-camera-action{width:100%;margin-top:10px;background:#5146a5;border-color:#8875de}
+.teacher-image-dock-button[aria-pressed="true"]{background:#5146a5;border-color:#8875de}
 .teacher-shared-camera p{font-size:12px;color:#ffb4bd;margin:4px 0}
-@media(max-height:480px){.teacher-shared-preview{height:96px}.teacher-shared-camera.is-expanded .teacher-shared-preview{height:125px}}
+.teacher-live-stage>.teacher-shared-camera.is-expanded{position:fixed;inset:0;z-index:10000;max-width:none;width:100%;height:100dvh;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:8px}
+.teacher-shared-camera.is-expanded .teacher-shared-preview{width:min(100%,calc(177.777dvh - 64px));flex:none}
+@media(max-height:480px){.teacher-live-stage>.teacher-shared-camera:not(.is-expanded){max-width:min(560px,40dvh)}}

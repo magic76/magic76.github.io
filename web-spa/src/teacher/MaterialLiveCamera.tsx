@@ -21,12 +21,15 @@ function capture(video:HTMLVideoElement){
 // Capture only on an explicit attachment gesture, not on a timer.
 async function captureAttachment(video:HTMLVideoElement){
  const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return null;
- const scale=Math.min(1,1600/Math.max(w,h)),canvas=document.createElement("canvas");
- canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
- const ctx=canvas.getContext("2d");if(!ctx)return null;ctx.drawImage(video,0,0,canvas.width,canvas.height);
+ // The shared preview is always 16:9, with a centered cover crop.
+ const ratio=16/9,cropWidth=Math.min(w,h*ratio),cropHeight=Math.min(h,w/ratio);
+ const scale=Math.min(1,1600/Math.max(cropWidth,cropHeight)),canvas=document.createElement("canvas");
+ canvas.width=Math.max(1,Math.round(cropWidth*scale));canvas.height=Math.max(1,Math.round(cropHeight*scale));
+ const ctx=canvas.getContext("2d");if(!ctx)return null;
+ ctx.drawImage(video,(w-cropWidth)/2,(h-cropHeight)/2,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
  return await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",.84));
 }
-export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClose}:{live:ReturnTypeOfLive;expanded:boolean;setExpanded:Dispatch<SetStateAction<boolean>>;shared?:boolean;onClose?:()=>void}){
+export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClose,onGallery}:{live:ReturnTypeOfLive;expanded:boolean;setExpanded:Dispatch<SetStateAction<boolean>>;shared?:boolean;onClose?:()=>void;onGallery?:()=>void}){
  const{t}=useTranslation(["lesson","teacher","voice"]);
  const videoRef=useRef<HTMLVideoElement>(null),streamRef=useRef<MediaStream|null>(null),lockedFrame=useRef<ReturnType<typeof capture>>(null);
  const [active,setActive]=useState(false),[paused,setPaused]=useState(false),[locked,setLocked]=useState(false),[requesting,setRequesting]=useState(false);
@@ -59,7 +62,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   const version=++requestVersion.current;
   setRequesting(true);setError("");
   try{
-   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
+   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},...(shared?{aspectRatio:{ideal:16/9}}:{})},audio:false});
    if(document.hidden||!videoRef.current){stream.getTracks().forEach(t=>t.stop());return}
    if(version!==requestVersion.current){stream.getTracks().forEach(t=>t.stop());return}
    streamRef.current=stream;
@@ -76,7 +79,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
     :reason==="NotReadableError"?t("textbook.camera.errBusy")
     :t("textbook.camera.errGeneric"));
   }finally{if(version===requestVersion.current)setRequesting(false)}
- },[t]);
+ },[t,shared]);
  // The camera source card is an explicit request to start the call and camera.
  // Wait for the microphone/Live handshake before requesting the second permission.
  // A denied or manually closed camera is never automatically reopened.
@@ -92,7 +95,7 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
  // The shared preview is local-only until the user attaches a still.
  const attach=async()=>{
   const video=videoRef.current;
-  if(!shared||!active||!video||attachmentBusy.current||live.visionSending||state!=="listening"||document.hidden||!streamRef.current)return;
+  if(!shared||!active||!video||attachmentBusy.current||live.visionSending||!connected||document.hidden||!streamRef.current)return;
   const version=requestVersion.current;attachmentBusy.current=true;setAttaching(true);setError("");
   try{
    const blob=await captureAttachment(video);
@@ -111,7 +114,18 @@ export function MaterialLiveCamera({live,expanded,setExpanded,shared=false,onClo
   if(!ok){setError(t("textbook.camera.errStartVoice"));return}
   setError("");lockedFrame.current=frame;setStill(frame.preview);setLocked(true);setPaused(false);
  };
- if(shared)return <section className={"teacher-shared-camera"+(expanded?" is-expanded":"")} aria-label={t("textbook.camera.lookTogether")}><div className="teacher-shared-preview"><video ref={videoRef} muted playsInline autoPlay aria-label={t("textbook.camera.previewAria")}/><span className="teacher-shared-status" role="status">{active?t("textbook.camera.on"):requesting?t("textbook.camera.starting"):t("textbook.camera.off")}</span><div className="teacher-shared-actions"><button type="button" className="teacher-shared-attach" disabled={!active||attaching||live.visionSending||state!=="listening"} onClick={()=>void attach()} aria-label={t("textbook.camera.lookPage")} title={t("textbook.camera.lookPage")}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L15 3a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg> {t("textbook.camera.lookPage")}</button><button type="button" onClick={()=>setExpanded(v=>!v)} aria-label={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} title={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")}>{expanded?"−":"⛶"}</button><button type="button" onClick={closeShared} aria-label={t("textbook.camera.close")} title={t("textbook.camera.close")}>×</button></div></div>{error&&<p role="alert">{error} <button type="button" disabled={requesting||!connected} onClick={()=>void openCamera()}>{t("textbook.camera.open")}</button></p>}</section>;
+ if(shared)return <section className={"teacher-shared-camera"+(expanded?" is-expanded":"")} aria-label={t("textbook.camera.lookTogether")}>
+  <div className="teacher-shared-preview">
+   <button type="button" className="teacher-shared-attach" disabled={!active||attaching||live.visionSending||!connected} onClick={()=>void attach()} aria-label={t("textbook.camera.tapAttach",{defaultValue:t("textbook.camera.lookPage")})} title={t("textbook.camera.tapAttach",{defaultValue:t("textbook.camera.lookPage")})}><video ref={videoRef} muted playsInline autoPlay aria-label={t("textbook.camera.previewAria")}/></button>
+   <span className="teacher-shared-status" data-attached={!!live.pendingImage} role="status">{attaching||live.visionSending?t("live.tools.sending"):live.pendingImage?t("textbook.camera.attached",{defaultValue:t("live.tools.latest")+" · "+t("teacher:board.ready")}):active?t("textbook.camera.tapAttach",{defaultValue:t("textbook.camera.lookPage")}):requesting?t("textbook.camera.starting"):t("textbook.camera.off")}</span>
+   <div className="teacher-shared-actions">
+    {onGallery&&<button type="button" disabled={attaching||live.visionSending||!connected} onClick={onGallery} aria-label={t("live.tools.fromGallery")} title={t("live.tools.fromGallery")}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 5-6"/></svg></button>}
+    <button type="button" onClick={()=>setExpanded(v=>!v)} aria-pressed={expanded} aria-label={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")} title={t(expanded?"textbook.camera.restore":"textbook.camera.enlarge")}>{expanded?"−":"⛶"}</button>
+    <button type="button" onClick={closeShared} aria-label={t("textbook.camera.close")} title={t("textbook.camera.close")}>×</button>
+   </div>
+  </div>
+  {error&&<p role="alert">{error} {!active&&<button type="button" disabled={requesting||!connected} onClick={()=>void openCamera()}>{t("textbook.camera.open")}</button>}</p>}
+ </section>;
  return <section className={"section panel material-live-camera "+(expanded?"expanded":"")}>
  <div className="section-head textbook-camera-heading"><h2>{t("textbook.modeCamera")}</h2><small role="status">{active?(locked?t("textbook.camera.locked"):paused?t("textbook.camera.paused"):t("textbook.camera.on")):t("textbook.camera.off")}</small></div>
  <div className="material-camera-layout">
