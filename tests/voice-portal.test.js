@@ -61,16 +61,18 @@ test("portal binds teacher, target language and actual accent to shared state an
  assert.match(page,/<strong>\{profile.name\}<\/strong>/);
  assert.doesNotMatch(page,/TeacherAvatar|vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
 });
-test("voice-first faceted glass orb retains transparency, independent motion and safe lifecycle",()=>{
+test("voice-first curved glass orb retains transparency, independent motion and safe lifecycle",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
  assert.match(page,/<VoicePortalOrb motion=\{!paused&&visible\}\/>/);
  assert.match(orb,/<svg[^>]*aria-hidden="true"/);
  assert.match(orb,/<radialGradient id="vp-orb-body"[^>]*>\s*<stop[^>]*stopOpacity="\.025"\/>/);
  assert.match(orb,/<stop[^>]*offset="\.48"[^>]*stopOpacity="\.045"\/>/);
- assert.match(orb,/<polygon[^>]*className="vp-orb-glass-rim"[^>]*fill="none"/);
+ assert.match(orb,/<path[^>]*className="vp-orb-glass-rim"[^>]*fill="none"/);
  assert.match(orb,/vp-glass-reflection/);
- assert.match(orb,/vp-glass-face/);
- assert.match(orb,/frame\.facets\.map/);
+ assert.match(orb,/vp-glass-band/);
+ assert.match(orb,/frame\.map/);
+ assert.match(orb,/fillRule="evenodd"/);
+ assert.doesNotMatch(orb,/<polygon|frame\.facets/);
  assert.match(orb,/if\(!motion\)return/);
  assert.match(orb,/if\(!media.matches\)handle=window.requestAnimationFrame\(tick\)/);
  assert.match(orb,/now-previous>=1000\/30/);
@@ -108,9 +110,9 @@ test("four mode choices share a single CTA and use the existing personalized cou
  assert.match(entry,/const \{next,summary,result\}=useLearningPlanRecommendation\(ready,withTeacher\)/);
  assert.match(page,/data-mode=\{mode\}/);
  for(const mode of ["course","scenario","reading"])assert.ok(css.includes('data-mode="'+mode+'"'));
- assert.match(orb,/vp-glass-face/);
+ assert.match(orb,/vp-glass-band/);
  assert.match(css,/transition:stop-color/);
- assert.match(orb,/portalMeshFrame/);
+ assert.match(orb,/portalCurveFrame/);
 });
 test("portal return is allowlisted and carried through existing course routes without changing other callers",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),journey=read("web-spa/src/pages/portalJourney.ts"),live=read("web-spa/src/teacher/LivePage.tsx"),reading=read("web-spa/src/teacher/PronunciationPage.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),briefing=read("web-spa/src/teacher/CourseBriefing.tsx"),results=read("web-spa/src/teacher/TeacherLiveResults.tsx");
@@ -131,24 +133,42 @@ test("portal return is allowlisted and carried through existing course routes wi
  assert.match(results,/to="\/portal" state=\{journey\}/);
 });
 
-test("glass mesh rotates a shared 14-face solid with a gently changing silhouette",()=>{
+test("organic glass contours use closed tangent-continuous cubic curves and leave the center open",()=>{
  const vm=require("node:vm"),{transformSync}=require("esbuild");
  const source=read("web-spa/src/pages/portalMesh.ts"),module={exports:{}};
  vm.runInNewContext(transformSync(source,{loader:"ts",format:"cjs",target:"es2022"}).code,{module,exports:module.exports});
- const frame=module.exports.portalMeshFrame;
- const first=frame(0),later=frame(4),points=text=>text.split(" ").map(p=>p.split(",").map(Number));
- assert.equal(first.facets.length,14);
- assert.equal(first.facets.filter(f=>points(f.points).length===4).length,6);
- assert.equal(first.facets.filter(f=>points(f.points).length===3).length,8);
- assert.equal(new Set(first.facets.flatMap(f=>f.points.split(" "))).size,12,"all facets share the same vertices");
- assert.notEqual(first.outline,later.outline);
- assert.notDeepEqual(first.facets.map(f=>f.id),later.facets.map(f=>f.id),"front and back faces change depth order");
+ const frame=module.exports.portalCurveFrame;
+ const first=frame(0),later=frame(4);
+ assert.equal(first.length,3);
+ assert.notEqual(first[0].outerPath,later[0].outerPath);
+ assert.notEqual(first[0].outerPath,first[1].outerPath);
  for(let time=0;time<60;time+=.25){
-  const f=frame(time);
-  assert.equal(f.facets.length,14);
-  assert.ok(points(f.outline).length>=4);
-  assert.ok(f.facets.every(face=>face.fillOpacity<=.66&&face.edgeOpacity<=.54));
-  assert.ok(f.facets.every((face,i)=>i===0||f.facets[i-1].depth<=face.depth));
-  assert.ok(points(f.outline).every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x-180,y-160)<130));
+  const layers=frame(time);
+  assert.equal(layers.length,3);
+  for(const layer of layers){
+   assert.equal(layer.outer.length,20);
+   assert.equal(layer.inner.length,20);
+   for(const path of [layer.outerPath,layer.innerPath]){
+    assert.match(path,/^M[^C]+(?:C[^C]+){20}Z$/);
+    assert.doesNotMatch(path,/NaN|Infinity|L/);
+    const values=path.match(/-?\d+(?:\.\d+)?/g).map(Number);
+    const close=(a,b)=>Math.abs(a-b)<.04;
+    const start=values.slice(0,2),last=values.slice(-2);
+    assert.deepEqual(start,last,"closed curve");
+    // Incoming and outgoing tangent vectors are equal at every join.
+    for(let i=0;i<20;i++){
+     const j=2+6*i,k=2+6*((i+1)%20);
+     assert.ok(close(values[j+4]-values[j+2],values[k]-values[j+4]));
+     assert.ok(close(values[j+5]-values[j+3],values[k+1]-values[j+5]));
+    }
+   }
+   for(let i=0;i<20;i++){
+    const radius=([x,y])=>Math.hypot(x-180,y-160);
+    const outer=radius(layer.outer[i]),inner=radius(layer.inner[i]);
+    assert.ok(outer>84&&outer<110);
+    assert.ok(inner>49&&outer-inner>=4&&outer-inner<=34.001);
+   }
+   assert.equal(layer.bandPath,layer.outerPath+layer.innerPath);
+  }
  }
 });
