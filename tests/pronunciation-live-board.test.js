@@ -181,7 +181,8 @@ test("reading uses shared teacher avatar and live presence above a scrollable pa
  const controls=page.indexOf('<FriendCallControls');
  assert.ok(scroll>=0&&scroll<passage&&passage<dock&&dock<controls);
  assert.match(page,/<FriendCallControls live=\{live\} onEnd=\{endCall\}/);
- assert.match(page,/async function endCall\(\)\{await live\.stop\(true\);if\(!debug\)navigate\("\/learn"\)\}/);
+ assert.match(page,/async function endCall\(\)\{if\(leavingCall\)return;if\(!debug\)setLeavingCall\(true\);try\{await live\.stop\(true\)\}finally\{if\(!debug\)navigate\("\/learn"\)\}\}/);
+ assert.match(pageSource,/if\(leavingCall\)return <main[^>]*><p role="status">/);
  assert.match(page,/className="pronunciation-call-back"[^>]*onClick=\{\(\)=>void endCall\(\)\}/);
  const css=read("web-spa/src/teacher/pronunciationCoach.css");
  assert.match(css,/body:has\(>\.pronunciation-call-screen\)>#root\{display:none\}/);

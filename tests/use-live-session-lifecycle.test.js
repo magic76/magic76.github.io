@@ -546,21 +546,23 @@ const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
 const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
 function teacherEndScope(live,customScenario=null){
- const results=[],history=[],progress=[],navigation=[];
+ const results=[],history=[],progress=[],navigation=[],leaving=[],ending=[];
  const scope={live,customScenario,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:customScenario?null:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
-  setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:Boolean(customScenario),fortuneKind:null,
+  setLeavingCall:value=>leaving.push(value),setEndingCourse:value=>ending.push(value),setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:Boolean(customScenario),fortuneKind:null,
   api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
- return {results,history,progress,navigation,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
+ return {results,history,progress,navigation,leaving,ending,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
 }
 test("guest scenario returns to Learn without writing tutor history or course progress",async()=>{
  const turns=[{input:"I would like to check out.",output:"Certainly."}];let stops=0;
  const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}});
- await end.end();
+ await end.end();await end.end();
  assert.equal(stops,1);assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+ assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.ending,[]);assert.deepEqual(end.results,[]);
 });
 test("guest scenario can return after transport already ended without saving invented progress",async()=>{
  const end=teacherEndScope({guestMode:true,turns:[],stop:async()=>null});
  await end.end();assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+ assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.ending,[]);assert.deepEqual(end.results,[]);
 });
 test("custom scenario returns to course once without writing curriculum progress for either access mode",async()=>{
  const turns=[{input:"I'd like to check out.",output:"Certainly."}];
@@ -571,7 +573,21 @@ test("custom scenario returns to course once without writing curriculum progress
   assert.deepEqual(calls,[[true]]);
   assert.deepEqual(end.navigation,["/teacher/course"]);
   assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+  assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.ending,[]);assert.deepEqual(end.results,[]);
  }
+});
+test("guest exit hides the start screen before settlement, and a repeated exit does not stop or navigate twice",async()=>{
+ const pending=deferred();let stops=0;
+ const end=teacherEndScope({guestMode:true,turns:[],stop:()=>{stops++;return pending.promise}});
+ const first=end.end(true);await end.end();
+ assert.equal(stops,1);assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.navigation,[]);
+ pending.resolve(null);await first;
+ assert.deepEqual(end.navigation,["/learn"]);assert.deepEqual(end.history,[]);assert.deepEqual(end.progress,[]);assert.deepEqual(end.results,[]);
+});
+test("guest stop failure still returns to Learn without invented records",async()=>{
+ const end=teacherEndScope({guestMode:true,turns:[],stop:async()=>{throw Error("stop failed")}});
+ await assert.rejects(end.end(),/stop failed/);await end.end();
+ assert.deepEqual(end.navigation,["/learn"]);assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.history,[]);assert.deepEqual(end.progress,[]);assert.deepEqual(end.results,[]);
 });
 function emitTeacherExchange(app){
  const options=app.sessions.at(-1).options;
@@ -592,6 +608,9 @@ for(const [name,key,grant,guest] of [["anonymous","",freeGrant,true],["member fr
   const end=teacherEndScope(live);await end.end();await new Promise(setImmediate);
   assert.equal(end.history.length,guest?0:1);assert.equal(end.progress.length,guest?0:1);
   assert.equal(end.results.some(result=>result?.recorded),!guest);
+  assert.deepEqual(end.leaving,guest?[true]:[]);assert.deepEqual(end.ending,guest?[]:[true]);
+  assert.deepEqual(end.navigation,guest?["/learn"]:[]);
+  if(!guest){assert.equal(end.results.length,2);assert.equal(end.results[0],null);assert.equal(end.results[1].recorded,true);assert.equal(end.results[1].exchanges,1)}
   assert.equal(app.saved.length,guest?0:2);assert.equal(reports,guest?0:1);
   if(!guest)assert.equal(app.saved[0].item.id,app.saved[1].item.id,"report updates the same history item");
   assert.equal(finished,guest?0:1);assert.equal(memberTurns,guest?0:1);

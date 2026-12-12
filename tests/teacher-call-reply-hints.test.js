@@ -11,7 +11,8 @@ test("teacher call removes status dot from teacher avatar",()=>{
  const avatar=read("web-spa/src/teacher/TeacherAvatar.tsx");
  const style=read("web-spa/src/teacher/teacherCall.css");
  // Verify the connected and pre-call portrait owners, not the old inline DOM.
- assert.match(page,/\{!voiceConnected&&<div className="live-identity">/);
+ assert.match(page,/\{!voiceConnected&&!endingCourse&&<div className="live-identity">/);
+ assert.match(page,/if\(leavingCall\)return <main[^>]*><p role="status">/);
  assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\}\/>/);
  assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\}\/>/);
  assert.match(header,/export function TeacherPrecallPortrait[\s\S]*?className="teacher-presence-shell" data-state=\{state\}[\s\S]*?className="teacher-presence-orbit" aria-hidden="true"[\s\S]*?<TeacherAvatar profile=\{profile\}\/>/);
