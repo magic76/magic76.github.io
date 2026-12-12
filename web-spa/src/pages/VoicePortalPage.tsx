@@ -82,6 +82,11 @@ export default function VoicePortalPage(){
    {mode==="course"&&english&&next&&<p className="vp-next-lesson">{t(next.review?"course.review":"course.nextLesson")} · {next.title}</p>}
    <Link to={destination} state={portalState(mode)} className="vp-start" onClick={launch} aria-disabled={launching||preparing} tabIndex={preparing?-1:undefined}><span>{preparing?common("loading"):modeCopy.start}</span><span aria-hidden="true">→</span></Link>
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
+   <nav className="vp-shortcuts" aria-label={copy.moreOptions} inert={launching}>
+    <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><Icon name="chat-heart"/><span>{copy.friends}</span></Link>
+    <Link to="/teacher/shorts" onClick={()=>trackUsageEvent("home_entry_click","shorts")}><Icon name="image"/><span>{copy.moments}</span></Link>
+    <Link to="/explore" onClick={()=>trackUsageEvent("home_entry_click","explore")}><Icon name="compass"/><span>{copy.explore}</span></Link>
+   </nav>
   </div>
   <nav className="vp-dock" aria-label={common("nav.label")}>
    <Link to="/portal" aria-current="page"><Icon name="nav-home"/><span>{common("nav.home")}</span></Link>

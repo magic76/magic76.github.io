@@ -216,3 +216,31 @@ test("rear orbital paths are elliptical and their rotating particles remain on t
  assert.match(css,/\.vp-orb-track\{animation:vp-orb-rotate/);
  assert.match(orb,/<g className="vp-orb-orbit"[^>]*>\s*<ellipse cx="180" cy="160" rx="164" ry="55"/);
 });
+
+
+test("portal offers three quiet secondary links after its only primary CTA without adding another tab or feed",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),home=read("web-spa/src/pages/homeShortcuts.ts"),explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
+ const shortcuts=page.match(/<nav className="vp-shortcuts"[^>]*>([\s\S]*?)<\/nav>/);
+ assert.ok(shortcuts);
+ const links=Array.from(shortcuts[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]);
+ assert.deepEqual(links,["/chat","/teacher/shorts","/explore"]);
+ assert.match(shortcuts[1],/\{copy.friends\}/);
+ assert.match(shortcuts[1],/\{copy.moments\}/);
+ assert.match(shortcuts[1],/\{copy.explore\}/);
+ assert.match(shortcuts[0],/inert=\{launching\}/);
+ assert.match(home,/to:"\/chat"/);
+ assert.match(home,/to:"\/teacher\/shorts"/);
+ assert.ok(page.indexOf('className="vp-start"')<shortcuts.index);
+ assert.ok(shortcuts.index<page.indexOf('className="vp-dock"'));
+ const dock=page.match(/<nav className="vp-dock"[^>]*>([\s\S]*?)<\/nav>/);
+ assert.ok(dock);
+ assert.deepEqual(Array.from(dock[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/portal","/learn","/adventure","/me"]);
+ assert.match(css,/\.vp-shortcuts\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.voice-portal \.vp-shortcuts a\{[^}]*min-height:48px/);
+ assert.match(css,/\.voice-portal \.vp-shortcuts a\{min-height:44px/);
+ assert.doesNotMatch(page,/HomeShortsPreview|GuideHub|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
+ assert.match(explore,/showCircleInExplore=false/);
+ assert.match(explore,/kind!=="story"&&kind!=="games"&&kind!=="research"/);
+ const all=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
+ for(const copy of Object.values(all))for(const key of ["friends","moments","explore","moreOptions"])assert.ok(typeof copy[key]==="string"&&copy[key].trim());
+});

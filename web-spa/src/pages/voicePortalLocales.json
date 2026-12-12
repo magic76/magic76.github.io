@@ -32,7 +32,11 @@
         "description": "改善發音、節奏與流暢度",
         "start": "開始朗讀"
       }
-    }
+    },
+    "friends": "AI 朋友",
+    "moments": "朋友動態",
+    "explore": "更多探索",
+    "moreOptions": "更多功能"
   },
   "zh-CN": {
     "kicker": "AI 语音对话",
@@ -67,7 +71,11 @@
         "description": "改善发音、节奏与流利度",
         "start": "开始朗读"
       }
-    }
+    },
+    "friends": "AI 朋友",
+    "moments": "朋友动态",
+    "explore": "更多探索",
+    "moreOptions": "更多功能"
   },
   "en": {
     "kicker": "LIVE AI CONVERSATION",
@@ -102,7 +110,11 @@
         "description": "Improve pronunciation, rhythm and fluency",
         "start": "Start reading"
       }
-    }
+    },
+    "friends": "AI friends",
+    "moments": "Moments",
+    "explore": "Explore more",
+    "moreOptions": "More features"
   },
   "ja": {
     "kicker": "AI 音声会話",
@@ -137,7 +149,11 @@
         "description": "発音、リズム、流暢さを改善",
         "start": "音読を始める"
       }
-    }
+    },
+    "friends": "AIフレンド",
+    "moments": "友達の近況",
+    "explore": "もっと探す",
+    "moreOptions": "その他の機能"
   },
   "es": {
     "kicker": "CONVERSACIÓN CON IA",
@@ -172,7 +188,11 @@
         "description": "Mejora la pronunciación y la fluidez",
         "start": "Empezar a leer"
       }
-    }
+    },
+    "friends": "Amigos IA",
+    "moments": "Momentos",
+    "explore": "Explorar más",
+    "moreOptions": "Más funciones"
   },
   "pt-BR": {
     "kicker": "CONVERSA COM IA",
@@ -207,7 +227,11 @@
         "description": "Melhore a pronúncia e a fluência",
         "start": "Começar a ler"
       }
-    }
+    },
+    "friends": "Amigos IA",
+    "moments": "Momentos",
+    "explore": "Explorar mais",
+    "moreOptions": "Mais recursos"
   },
   "id": {
     "kicker": "PERCAKAPAN AI",
@@ -242,7 +266,11 @@
         "description": "Tingkatkan pelafalan dan kelancaran",
         "start": "Mulai membaca"
       }
-    }
+    },
+    "friends": "Teman AI",
+    "moments": "Momen",
+    "explore": "Jelajahi lainnya",
+    "moreOptions": "Fitur lainnya"
   },
   "fr": {
     "kicker": "CONVERSATION AVEC L’IA",
@@ -277,7 +305,11 @@
         "description": "Améliorez la prononciation et la fluidité",
         "start": "Commencer à lire"
       }
-    }
+    },
+    "friends": "Amis IA",
+    "moments": "Moments",
+    "explore": "Explorer plus",
+    "moreOptions": "Autres fonctions"
   },
   "de": {
     "kicker": "KI-SPRACHGESPRÄCH",
@@ -312,7 +344,11 @@
         "description": "Verbessere Aussprache und Sprachfluss",
         "start": "Vorlesen starten"
       }
-    }
+    },
+    "friends": "KI-Freunde",
+    "moments": "Momente",
+    "explore": "Mehr entdecken",
+    "moreOptions": "Weitere Funktionen"
   },
   "ko": {
     "kicker": "AI 음성 대화",
@@ -347,7 +383,11 @@
         "description": "발음과 리듬, 유창성을 개선하세요",
         "start": "읽기 시작"
       }
-    }
+    },
+    "friends": "AI 친구",
+    "moments": "친구 소식",
+    "explore": "더 둘러보기",
+    "moreOptions": "더 많은 기능"
   },
   "vi": {
     "kicker": "TRÒ CHUYỆN VỚI AI",
@@ -382,7 +422,11 @@
         "description": "Cải thiện phát âm, nhịp điệu và độ trôi chảy",
         "start": "Bắt đầu đọc"
       }
-    }
+    },
+    "friends": "Bạn AI",
+    "moments": "Khoảnh khắc",
+    "explore": "Khám phá thêm",
+    "moreOptions": "Tính năng khác"
   },
   "th": {
     "kicker": "สนทนาด้วยเสียงกับ AI",
@@ -417,6 +461,10 @@
         "description": "พัฒนาการออกเสียงและความคล่องแคล่ว",
         "start": "เริ่มอ่าน"
       }
-    }
+    },
+    "friends": "เพื่อน AI",
+    "moments": "โมเมนต์",
+    "explore": "สำรวจเพิ่มเติม",
+    "moreOptions": "ฟีเจอร์เพิ่มเติม"
   }
 }
