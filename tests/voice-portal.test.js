@@ -60,7 +60,7 @@ test("portal binds teacher portrait and target language to shared state and pres
  assert.match(picker,/select\(profile.id\);onCloseRef.current\(\)/);
  assert.match(picker,/previewTeacherVoiceRecorded/);
  assert.match(store,/set\(\{teacherProfile:profile.id,voice:profile.recommendedVoice\}\)/);
- assert.match(page,/<strong>\{profile.name\}<\/strong>/);
+ assert.match(page,/<strong>\{profile.name\} · \{t\("learn.targetLabel"\)\} \{targetCode\}<\/strong>/);
  assert.doesNotMatch(page,/vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
 });
 test("voice-first curved glass orb retains transparency, independent motion and safe lifecycle",()=>{
