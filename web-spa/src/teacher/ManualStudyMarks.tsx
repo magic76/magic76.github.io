@@ -25,7 +25,7 @@ export function useManualStudyMarks(scope:string,readId?:string|null){
 }
 type Marks=ReturnType<typeof useManualStudyMarks>;
 function copy(locale:string,reading=false){
- if(reading)return locale.startsWith("zh")?{all:"全部",pending:"未讀",done:"已讀",mark:"標記已讀",unmark:"已讀",filter:"教材篩選",storage:"目前無法保存閱讀紀錄。"}:locale.startsWith("ja")?{all:"すべて",pending:"未読",done:"既読",mark:"既読にする",unmark:"既読",filter:"教材の絞り込み",storage:"閲覧履歴を保存できません。"}:{all:"All",pending:"Unread",done:"Read",mark:"Mark read",unmark:"Read",filter:"Material filter",storage:"Reading history cannot be saved."};
+ if(reading)return locale.startsWith("zh")?{all:"全部",pending:"未讀",done:"已瀏覽",mark:"標記已瀏覽",unmark:"已瀏覽",filter:"教材篩選",storage:"目前無法保存閱讀紀錄。"}:locale.startsWith("ja")?{all:"すべて",pending:"未読",done:"閲覧済み",mark:"閲覧済みにする",unmark:"閲覧済み",filter:"教材の絞り込み",storage:"閲覧履歴を保存できません。"}:{all:"All",pending:"Unread",done:"Viewed",mark:"Mark viewed",unmark:"Viewed",filter:"Material filter",storage:"Reading history cannot be saved."};
  return locale.startsWith("zh")?{all:"全部",pending:"未完成",done:"已完成",mark:"標記完成",unmark:"已完成（可取消）",filter:"教材篩選",storage:"目前無法保存標記，重新載入後可能遺失。"}:
  locale.startsWith("ja")?{all:"すべて",pending:"未完了",done:"完了",mark:"完了にする",unmark:"完了（取り消し可）",filter:"教材の絞り込み",storage:"保存できないため、再読み込みでマークが失われる場合があります。"}:
  {all:"All",pending:"To do",done:"Completed",mark:"Mark complete",unmark:"Completed (undo)",filter:"Material filter",storage:"Marks cannot be saved and may be lost on reload."};

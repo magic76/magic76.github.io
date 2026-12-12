@@ -48,7 +48,7 @@ test("study navigation keeps original routes and shares the same collection",()=
 test("learning hub exposes Japanese UI copy without changing study routes",()=>{
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
  const ja=JSON.parse(read("i18n/locales/ja/teacher.json")).hub;
- for(const [key,label] of Object.entries({ai:"AIと一緒に学ぶ",materials:"学習教材",englishGrammar:"英文法",englishWriting:"ライティング・投稿",myLearning:"マイ学習",scenarios:"シーン別英会話",wordBuilding:"単語の成り立ち",saved:"保存した教材と復習"})){
+ for(const [key,label] of Object.entries({ai:"AIと一緒に学ぶ",materials:"学習教材",englishGrammar:"英文法",englishWriting:"ライティング・投稿",myLearning:"マイ学習",scenarios:"場面別リスニング・読解クイズ",wordBuilding:"単語の成り立ち",saved:"保存した教材と復習"})){
   assert.ok(hub.includes(key),key);assert.equal(ja[key],label);
  }
  assert.match(section,/tTeacher\("hub.words"\)/);

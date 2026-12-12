@@ -95,11 +95,11 @@ export function CoursePage(){
      <h2>{next?title(next):title(track)}</h2>
      <p>{next?description(next):t("course.trackCompleteDesc")}</p>
     </div>
-    <span className="crew-course-progress-pill">{tLesson("learnToday.trackProgress",{done:completed,total})}</span>
+    <span className="crew-course-progress-pill">{title(track)} · {tLesson("learnToday.trackProgress",{done:completed,total})}</span>
    </div>
    {next&&<>
     <div className="crew-course-mission-summary">
-     {next.missions.map((m,index)=><span key={m.titleZh}>✓ {courseDisplayMission(next,index,locale)}</span>)}
+     {next.missions.map((m,index)=><span key={m.titleZh}>{index+1}. {courseDisplayMission(next,index,locale)}</span>)}
     </div>
     <Link to={route(next.id)} state={journey} className="btn primary crew-learning-full-cta">{t("course.continue")} <Arrow/></Link>
    </>}

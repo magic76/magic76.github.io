@@ -114,3 +114,10 @@ test("grammar reader keeps its dedicated teacher action and restores the source 
  assert.match(extra,/\[selectedId,location\.key,location\.state\?\.grammarScroll\]\)/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/params.has\("grammar"\)&&target!=="英文"/);
 });
+
+test("free course recommendations label the track and number unverified goals",()=>{
+ const page=read("teacher/CoursePage.tsx");
+ assert.match(page,/title\(track\)\} · \{tLesson\("learnToday\.trackProgress"/);
+ assert.match(page,/\{index\+1\}\. \{courseDisplayMission\(next,index,locale\)\}/);
+ assert.doesNotMatch(page,/✓ \{courseDisplayMission\(next/);
+});
