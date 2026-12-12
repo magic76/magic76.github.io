@@ -1,9 +1,9 @@
 import {useEffect,useRef,useState} from "react";
-import {portalMeshFrame} from "./portalMesh";
+import {portalCurveFrame} from "./portalMesh";
 
-/** Only the small mesh updates, never the whole portal or its navigation. */
-function GlassMesh({motion}:{motion:boolean}){
- const [frame,setFrame]=useState(()=>portalMeshFrame(0));
+/** Only the curved glass layers update, never the portal or its navigation. */
+function GlassCurves({motion}:{motion:boolean}){
+ const [frame,setFrame]=useState(()=>portalCurveFrame(0));
  const elapsed=useRef(0);
  useEffect(()=>{
   if(!motion)return;
@@ -15,7 +15,7 @@ function GlassMesh({motion}:{motion:boolean}){
    if(now-previous>=1000/30){
     elapsed.current+=Math.min(now-previous,100)/1000;
     previous=now;
-    setFrame(portalMeshFrame(elapsed.current));
+    setFrame(portalCurveFrame(elapsed.current));
    }
    handle=window.requestAnimationFrame(tick);
   };
@@ -24,9 +24,12 @@ function GlassMesh({motion}:{motion:boolean}){
   return()=>{stop();media.removeEventListener("change",sync)};
  },[motion]);
  return <g className="vp-orb-breath">
-  <polygon points={frame.outline} fill="url(#vp-orb-body)"/>
-  {frame.facets.map(face=><polygon key={face.id} points={face.points} fill="url(#vp-glass-face)" fillOpacity={face.fillOpacity} stroke="url(#vp-glass-reflection)" strokeOpacity={face.edgeOpacity} strokeWidth=".85" strokeLinejoin="round"/>)}
-  <polygon className="vp-orb-glass-rim" points={frame.outline} fill="none" stroke="url(#vp-glass-rim)" strokeWidth="1.6" strokeLinejoin="round"/>
+  <path d={frame[0].outerPath} fill="url(#vp-orb-body)"/>
+  {frame.map(layer=><g key={layer.id}>
+   <path d={layer.bandPath} fill="url(#vp-glass-band)" fillRule="evenodd" opacity={layer.id===1?".7":".86"}/>
+   <path d={layer.outerPath} className="vp-orb-glass-rim" fill="none" stroke="url(#vp-glass-rim)" strokeWidth={layer.id===0?"1.5":".85"} opacity={layer.id===0?".8":".48"}/>
+   <path d={layer.innerPath} fill="none" stroke="url(#vp-glass-reflection)" strokeWidth=".7" opacity=".44"/>
+  </g>)}
  </g>;
 }
 export function VoicePortalOrb({motion}:{motion:boolean}){
@@ -37,8 +40,8 @@ export function VoicePortalOrb({motion}:{motion:boolean}){
     <stop className="vp-orb-primary" stopColor="#83e7f2" stopOpacity=".025"/>
     <stop className="vp-orb-secondary" offset=".48" stopColor="#be9cf8" stopOpacity=".045"/>
     <stop className="vp-orb-depth" offset=".76" stopColor="#283b79" stopOpacity=".13"/>
-    <stop className="vp-orb-primary" offset=".94" stopColor="#83e7f2" stopOpacity=".25"/>
-    <stop className="vp-orb-secondary" offset="1" stopColor="#be9cf8" stopOpacity=".48"/>
+    <stop className="vp-orb-primary" offset=".94" stopColor="#83e7f2" stopOpacity=".12"/>
+    <stop className="vp-orb-secondary" offset="1" stopColor="#be9cf8" stopOpacity=".18"/>
    </radialGradient>
    <linearGradient id="vp-glass-rim" x1="12%" y1="0%" x2="88%" y2="100%">
     <stop className="vp-orb-pearl" stopColor="#e0faff" stopOpacity=".9"/>
@@ -47,12 +50,12 @@ export function VoicePortalOrb({motion}:{motion:boolean}){
     <stop className="vp-orb-secondary" offset=".76" stopColor="#be9cf8" stopOpacity=".65"/>
     <stop className="vp-orb-pearl" offset="1" stopColor="#e0faff" stopOpacity=".85"/>
    </linearGradient>
-   <linearGradient id="vp-glass-face" x1="90" y1="65" x2="270" y2="255" gradientUnits="userSpaceOnUse">
-    <stop className="vp-orb-pearl" stopColor="#e0faff" stopOpacity=".21"/>
-    <stop className="vp-orb-primary" offset=".26" stopColor="#83e7f2" stopOpacity=".16"/>
-    <stop className="vp-orb-secondary" offset=".52" stopColor="#be9cf8" stopOpacity=".045"/>
-    <stop className="vp-orb-primary" offset=".75" stopColor="#83e7f2" stopOpacity=".12"/>
-    <stop className="vp-orb-secondary" offset="1" stopColor="#be9cf8" stopOpacity=".29"/>
+   <linearGradient id="vp-glass-band" x1="75" y1="75" x2="280" y2="245" gradientUnits="userSpaceOnUse">
+    <stop className="vp-orb-pearl" stopColor="#e0faff" stopOpacity=".32"/>
+    <stop className="vp-orb-primary" offset=".26" stopColor="#83e7f2" stopOpacity=".27"/>
+    <stop className="vp-orb-secondary" offset=".52" stopColor="#be9cf8" stopOpacity=".055"/>
+    <stop className="vp-orb-secondary" offset=".75" stopColor="#be9cf8" stopOpacity=".23"/>
+    <stop className="vp-orb-pearl" offset="1" stopColor="#e0faff" stopOpacity=".34"/>
    </linearGradient>
    <linearGradient id="vp-glass-reflection" x1="0%" y1="100%" x2="100%" y2="0%">
     <stop className="vp-orb-primary" stopColor="#83e7f2" stopOpacity="0"/>
@@ -68,7 +71,7 @@ export function VoicePortalOrb({motion}:{motion:boolean}){
    <g className="vp-orb-track"><circle cx="180" cy="160" r="126" strokeWidth="1.4" opacity=".6"/><circle className="vp-orb-point" cx="180" cy="34" r="3" fill="#a8faff" stroke="none"/><circle cx="180" cy="286" r="2" fill="#e2a7ff" stroke="none"/></g>
    <ellipse cx="180" cy="160" rx="162" ry="53" transform="rotate(-13 180 160)" strokeWidth="1" opacity=".24"/>
   </g>
-  <GlassMesh motion={motion}/>
+  <GlassCurves motion={motion}/>
   <g className="vp-orb-orbit" fill="none" stroke="url(#vp-orb-ring)">
    <ellipse cx="180" cy="160" rx="164" ry="55" strokeWidth="1.6" opacity=".72"/>
    <circle className="vp-orb-point" cx="344" cy="160" r="3.2" fill="#e7c0ff" stroke="none"/><circle cx="16" cy="160" r="2.3" fill="#83eeff" stroke="none"/>
