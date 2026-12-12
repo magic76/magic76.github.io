@@ -199,3 +199,20 @@ test("glass material upgrades follow the existing curved geometry and remain tra
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(orb,/<filter|<feGaussianBlur|<canvas|<image|<video/);
 });
+
+
+test("rear orbital paths are elliptical and their rotating particles remain on the track",()=>{
+ const orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ const rear=orb.slice(orb.indexOf('</defs>'),orb.indexOf('<GlassCurves motion={motion}/>'));
+ assert.match(rear,/<ellipse cx="180" cy="160" rx="145" ry="88" transform="rotate\(27 180 160\)"/);
+ const track=rear.match(/<g className="vp-orb-track"><ellipse cx="180" cy="160" rx="(\d+)" ry="(\d+)"[^>]*\/>([\s\S]*?)<\/g>/);
+ assert.ok(track);
+ const rx=Number(track[1]),ry=Number(track[2]);
+ assert.ok(rx>ry&&ry>0);
+ const particles=Array.from(track[3].matchAll(/<circle[^>]*cx="(\d+)" cy="(\d+)"/g));
+ assert.equal(particles.length,2);
+ for(const [,x,y] of particles)assert.ok(Math.abs(((Number(x)-180)/rx)**2+((Number(y)-160)/ry)**2-1)<.0001);
+ assert.doesNotMatch(rear,/<circle cx="180" cy="160"/);
+ assert.match(css,/\.vp-orb-track\{animation:vp-orb-rotate/);
+ assert.match(orb,/<g className="vp-orb-orbit"[^>]*>\s*<ellipse cx="180" cy="160" rx="164" ry="55"/);
+});

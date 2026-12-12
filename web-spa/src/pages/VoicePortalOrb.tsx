@@ -102,8 +102,8 @@ export function VoicePortalOrb({motion}:{motion:boolean}){
   </defs>
   <ellipse cx="180" cy="160" rx="178" ry="158" fill="url(#vp-orb-halo)"/>
   <g fill="none" stroke="url(#vp-orb-ring)">
-   <circle cx="180" cy="160" r="139" strokeWidth="1.2" opacity=".3"/>
-   <g className="vp-orb-track"><circle cx="180" cy="160" r="126" strokeWidth="1.4" opacity=".6"/><circle className="vp-orb-point" cx="180" cy="34" r="3" fill="#a8faff" stroke="none"/><circle cx="180" cy="286" r="2" fill="#e2a7ff" stroke="none"/></g>
+   <ellipse cx="180" cy="160" rx="145" ry="88" transform="rotate(27 180 160)" strokeWidth="1.2" opacity=".3"/>
+   <g className="vp-orb-track"><ellipse cx="180" cy="160" rx="130" ry="76" strokeWidth="1.4" opacity=".6"/><circle className="vp-orb-point" cx="180" cy="84" r="3" fill="#a8faff" stroke="none"/><circle cx="180" cy="236" r="2" fill="#e2a7ff" stroke="none"/></g>
    <ellipse cx="180" cy="160" rx="162" ry="53" transform="rotate(-13 180 160)" strokeWidth="1" opacity=".24"/>
   </g>
   <GlassCurves motion={motion}/>
