@@ -120,7 +120,7 @@ export default function VoicePortalPage(){
   </header>
   <div className="vp-content">
    <div className="vp-intro"><h1>{copy.title}</h1><div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div></div>
-   <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible}/>{launching&&<div className="vp-warp" aria-hidden="true"/>}</div>
+   <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>
    <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name}</strong><Chevron/></button>
    {picker&&<Suspense fallback={null}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
    <div className="vp-launch-rail" ref={rail} onScroll={syncMode} role="group" aria-label={copy.other} inert={launching}>
