@@ -62,7 +62,8 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
   window.addEventListener("crew:guest-trial-used",refresh);
   return()=>{active=false;controller?.abort();document.removeEventListener("visibilitychange",visible);window.removeEventListener("crew:guest-trial-used",refresh)};
  },[walletRevision]);
- const detail=session?.user?t("common:auth.signedIn"):session?.enabled?t("common:auth.choose"):undefined;
+ const accountTitle=session?.user?.name||(session?.enabled&&!session.user?t("common:auth.choose"):t("common:auth.account"));
+ const detail=session?.user?t("common:auth.signedIn"):undefined;
  const ownBalance=session?.user&&balance?.owner===session.user.id?balance:null;
  const creditDetail=!session?(sessionFailed?label("unavailable"):undefined):!session.user?label("signIn"):!ownBalance?label("loading"):ownBalance.seconds===null?label("unavailable"):undefined;
  const creditSeconds=ownBalance?.seconds??null;
@@ -70,9 +71,9 @@ export function MyAccountGroups({items}:{items:RowItem[]}){
  function row(item:RowItem){return <AccountRow key={item.to} {...item}/>}
  return <>
   <div className="koolo-account-list koolo-account-identity">
-   <AccountRow to="/account" icon="profile" title={session?.user?.name||t("common:auth.account")} detail={detail}/>
+   <AccountRow to="/account" icon="profile" title={accountTitle} detail={detail}/>
   </div>
-  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} detail={creditDetail} onOpen={()=>{setSession(null);setBalance(null);setSessionFailed(false);setDialog("credits");setWalletRevision(n=>n+1)}}>{creditSeconds!==null?formatPaidVoiceTime(creditSeconds,i18n.resolvedLanguage||i18n.language):null}</AccountRow></div>
+  <div className="koolo-account-list"><AccountRow to="/me/voice-credits" icon="mic" title={label("credits")} onOpen={()=>{setSession(null);setBalance(null);setSessionFailed(false);setDialog("credits");setWalletRevision(n=>n+1)}}>{creditSeconds!==null?formatPaidVoiceTime(creditSeconds,i18n.resolvedLanguage||i18n.language):creditDetail}</AccountRow></div>
   <section className="koolo-account-group"><h2>{label("content")}</h2><div className="koolo-account-list">
    {items.filter(item=>item.to!=="/settings").map(row)}
   </div></section>
