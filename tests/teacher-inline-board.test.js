@@ -301,7 +301,33 @@ test("actual React reply markup includes caption-derived teaching card before su
    assert.equal(actions.filter(action=>action.includes('data-assist="hints"')).length,1);
    assert.doesNotMatch(rendered,/Old translation|New translation|Streaming translation|Try this answer/);
   }
+  // Teacher identity survives the streaming-to-completed handoff; only the playing reply pulses.
+  const avatar=React.createElement("img",{src:"/teacher.webp",alt:""});
+  const bubbleProps={...assistProps,speakerAvatar:avatar,input:"My current words",turns:[{id:"a",input:"My old words",output:"Previous reply"},{id:"b",output:"Latest reply"}]};
+  const renderBubbles=(props)=>renderToStaticMarkup(React.createElement(FriendCallBubbleList,{...bubbleProps,...props}));
+  const streamHtml=renderBubbles({output:"Streaming reply",speaking:true});
+  const avatarCount=html=>(html.match(/class="friend-caption-avatar teacher-call-caption-avatar"/g)||[]).length;
+  const speakingCount=html=>(html.match(/data-speaking="true"/g)||[]).length;
+  assert.equal(avatarCount(streamHtml),3);
+  assert.equal(speakingCount(streamHtml),1);
+  assert.match(streamHtml,/data-speaking="true"[^>]*>[\s\S]*?Streaming reply/);
+  const completedHtml=renderBubbles({output:"Latest reply",speaking:true});
+  assert.equal(avatarCount(completedHtml),2);
+  assert.equal(speakingCount(completedHtml),1);
+  assert.match(completedHtml,/data-speaking="true"[^>]*>[\s\S]*?Latest reply/);
+  const idleHtml=renderBubbles({output:"Latest reply",speaking:false});
+  assert.equal(avatarCount(idleHtml),2);
+  assert.equal(speakingCount(idleHtml),0);
+  assert.doesNotMatch(idleHtml,/>You<|Recognizing/);
+  assert.match(idleHtml,/>My old words<\/p>/);
+  assert.match(idleHtml,/>My current words<\/p>/);
+  assert.match(renderBubbles({input:"",recognizingPending:true}),/role="status" class="friend-caption-pending">Recognizing/);
+  const friendHtml=renderBubbles({speakerAvatar:undefined,output:"Streaming reply",speaking:true});
+  assert.equal(avatarCount(friendHtml),0);
+  assert.match(friendHtml,/You · Recognizing/);
   const assistCss=fs.readFileSync(root+"/web-spa/src/friends/friendCallBubbles.css","utf8");
+  assert.match(assistCss,/\.teacher-call-caption-avatar\[data-speaking="true"\]\{[^}]*animation:teacher-caption-speaking/);
+  assert.match(assistCss,/@media\(prefers-reduced-motion:reduce\)\{\.friend-chat-bubbles \.teacher-call-caption-avatar\[data-speaking="true"\]\{animation:none\}/);
   assert.match(assistCss,/\.teacher-inline-assists\{display:flex;flex-wrap:wrap;justify-content:flex-end/);
   assert.match(assistCss,/\.teacher-inline-assists>:is\(\.friend-bubble-assist,\.teacher-inline-hints\)\{display:contents\}/);
   assert.match(assistCss,/\.teacher-inline-assists \.friend-bubble-assist-toggle\[data-assist\]\{[^}]*width:44px;height:44px/);
