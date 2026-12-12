@@ -101,7 +101,7 @@ test("custom scenario extends existing roleplay and keeps regular courses and qu
  assert.match(live,/Boolean\(mission\)/);
  assert.match(live,/useLiveSession\(/);
  assert.match(live,/saveVoicePracticeProgress\(course.id,saved.turns\)/);
- assert.match(live,/if\(customScenario\)\{if\(endRequestedRef.current\)return;endRequestedRef.current=true;try\{await live.stop\(true\)\}finally\{if\(portalMode\)navigate\("\/portal",\{state:portalState\(portalMode\)\}\);else navigate\("\/teacher\/course"\)\}return\}/);
+ assert.match(live,/if\(customScenario\)\{if\(endRequestedRef.current\)return;endRequestedRef.current=true;try\{await live.stop\(true\)\}finally\{navigate\("\/teacher\/course"\)\}return\}/);
  const locales=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")).locales;
  for(const {code} of locales){
   const copy=JSON.parse(read("i18n/locales/"+code+"/teacher.json")).customScenario;

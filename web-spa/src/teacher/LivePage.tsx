@@ -1,3 +1,4 @@
+import{usePortalNavigate as nav}from"../pages/portalJourney";
 import{useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";
 import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
 import {usePersonalizedPractice} from "./usePersonalizedPractice";
@@ -25,8 +26,7 @@ import{voiceIdentityPrompt,normalizeLiveVoice}from"../live/voiceIdentity";
 import{personalMemoryEnabled,hasMeaningfulLearnerSpeech,rememberTeacherConversation}from"./studentMemory";
 import{recordCompletedTutorSession}from"./teacherPracticeHistory";
 import{consumeReviewFocus,markReviewPracticed}from"./learningReview";
-import{readPortalMode,portalState}from"../pages/portalJourney";
-import{useEffect,useMemo,useRef,useState}from"react";import{Link,Navigate,useLocation,useNavigate,useSearchParams}from"react-router-dom";
+import{useEffect,useMemo,useRef,useState}from"react";import{Link,Navigate,useSearchParams}from"react-router-dom";
 import{LiveControls,ResumeGate}from"../live/LiveControls";import{GuestLiveStarter}from"../live/GuestLiveStarter";import{GuestTrialFinish}from"../live/GuestTrialExperience";
 import{PinyinHint}from"./PinyinHint";
 import{DesktopLivePanel,TeacherProfilePicker}from"./LazyLivePanels";import{useLiveSession}from"../live/useLiveSession";
@@ -51,8 +51,7 @@ export function TeacherLivePage(){const [params]=useSearchParams(),materials=use
 function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,customScenario,nativeHint}:TeacherCallMaterials&{nativeHint:string}){
  const [guestAuxiliaryToken,setGuestAuxiliaryToken]=useState<string>(),[granted,setGranted]=useState(false),[visualGranted,setVisualGranted]=useState(false);
  const {t,i18n:locale}=useTranslation(["lesson","teacher"]);const english=locale.language==="en",zh=locale.language==="zh-TW";
- const navigate=useNavigate(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
- const portalMode=readPortalMode(useLocation().state);
+ const navigate=nav(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
  const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[picker,setPicker]=useState(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
  const[endingCourse,setEndingCourse]=useState(false);
  const [callOptions,setCallOptions]=useState(false),[historyOpen,setHistoryOpen]=useState(false);
@@ -152,7 +151,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   setEndingCourse(true);
   setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchanges(live.turns),recorded:false});
  },[course,api,live.state,live.durationMs,live.turns,guest,personalized]);
- useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;if(portalMode)navigate("/portal",{state:portalState(portalMode)});else navigate("/learn/plan")}},[personalized,live.state,navigate,portalMode]);
+ useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;navigate("/learn/plan")}},[personalized,live.state,navigate]);
  useEffect(()=>{if(sp.available||!geminiKey())return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,sp.available]);
  const tutorHistoryRecorded=useRef(false);
  useEffect(()=>{
@@ -164,12 +163,12 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
    live.turns.filter(turn=>Boolean(turn.input?.trim())).length,isRoleplay);
  },[live.state,live.durationMs,live.turns,profile.id,s.targetLanguage,isRoleplay,guest]);
  const endAndReturn=async(preserve=false)=>{
-  if(customScenario){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{if(portalMode)navigate("/portal",{state:portalState(portalMode)});else navigate("/teacher/course")}return}
-  if(personalized){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{if(portalMode)navigate("/portal",{state:portalState(portalMode)});else navigate("/learn/plan")}return}
-  if(grammarReturn){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}catch{/* Returning must not be blocked by a failed snapshot. */}finally{returnFromGrammar()}return}
-  if(guest||course?.specialty==="writing"){await live.stop(true,preserve);if(portalMode)navigate("/portal",{state:portalState(portalMode)});else navigate("/learn");return}
+  if(customScenario){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{navigate("/teacher/course")}return}
+  if(personalized){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{navigate("/learn/plan")}return}
+  if(grammarReturn){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}catch{}finally{returnFromGrammar()}return}
+  if(guest||course?.specialty==="writing"){await live.stop(true,preserve);navigate("/learn");return}
   if(endRequestedRef.current||endingCourse){
-   if(course&&(courseResult||finishError)){if(portalMode)navigate("/portal",{state:portalState(portalMode)});else navigate("/learn");}
+   if(course&&(courseResult||finishError))navigate("/learn");
    return;
   }
   endRequestedRef.current=true;
@@ -193,7 +192,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   }catch{
    if(course)setFinishError(true);
   }finally{
-   if(!course){if(portalMode&&!fortuneKind)navigate("/portal",{state:portalState(portalMode)});else navigate(fortuneKind?"/teacher/fortune":"/learn");}
+   if(!course)navigate(fortuneKind?"/teacher/fortune":"/learn");
   }
  };
  const sessionActive=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
@@ -215,7 +214,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  </>;
  const quickActions=<TeacherLiveQuickActions live={live} english={english} sessionActive={sessionActive} isRoleplay={isRoleplay} guestStarted={guest} targetLanguage={s.targetLanguage} languageDirective={languageDirective} guidedCourse={isGuidedCourse}/>;
  const teacherOptions=useTeacherLiveEntryOptions({live,sessionActive,course:!!course,endingCourse,compact:sp.available});
- return <><header className="app-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={portalMode&&!fortuneKind&&!grammarReturn?"/portal":customScenario?"/teacher/course":grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={t("voice:friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link><div className="app-title"><strong>{profile.name}</strong><small>Koolo Teacher · {s.targetLanguage}</small></div></div><div className="friend-call-header-actions">{(!sessionActive||endingCourse)&&<CallStatus live={live} state={presenceState} label={voiceStatus}/>}<TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)} canRefresh={canRefresh}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/>{sessionActive&&!endingCourse&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div></div></header>
+ return <><header className="app-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={customScenario?"/teacher/course":grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={t("voice:friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link><div className="app-title"><strong>{profile.name}</strong><small>Koolo Teacher · {s.targetLanguage}</small></div></div><div className="friend-call-header-actions">{(!sessionActive||endingCourse)&&<CallStatus live={live} state={presenceState} label={voiceStatus}/>}<TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)} canRefresh={canRefresh}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/>{sessionActive&&!endingCourse&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div></div></header>
  <main className="session-shell teacher-call-page friend-live-page" data-course-ended={endingCourse||undefined}>
  <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className="live-stage teacher-live-stage friend-phone-stage" data-state={live.state} aria-label={t("live.status.idle")}>
    <FriendCallMenu inCall open={callOptions} onClose={()=>setCallOptions(false)} title={t("voice:callCaptions.more")} closeLabel={t("voice:callCaptions.closeMenu")}>

@@ -105,9 +105,16 @@ test("portal return is allowlisted and carried through existing course routes wi
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),journey=read("web-spa/src/pages/portalJourney.ts"),live=read("web-spa/src/teacher/LivePage.tsx"),reading=read("web-spa/src/teacher/PronunciationPage.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),briefing=read("web-spa/src/teacher/CourseBriefing.tsx"),results=read("web-spa/src/teacher/TeacherLiveResults.tsx");
  assert.match(journey,/mode==="free"\|\|mode==="course"\|\|mode==="scenario"\|\|mode==="reading"\?mode:null/);
  assert.match(page,/readPortalMode\(location.state\)\|\|"free"/);
- for(const source of [live,reading]){assert.match(source,/readPortalMode/);assert.match(source,/navigate\("\/portal",\{state:portalState\(portalMode\)\}\)/);assert.match(source,/else navigate\("\/learn"\)/)}
- assert.match(live,/else navigate\("\/learn\/plan"\)/);
- assert.match(live,/else navigate\("\/teacher\/course"\)/);
+ assert.match(journey,/export function usePortalNavigate\(\)/);
+ assert.match(journey,/mode&&!options\?\.state&&\(to==="\/learn"\|\|to==="\/learn\/plan"\|\|to==="\/teacher\/course"\)/);
+ assert.match(journey,/navigate\("\/portal",\{\.\.\.options,state:portalState\(mode\)\}\)/);
+ assert.match(journey,/return navigate\(to,options\)/);
+ assert.match(live,/usePortalNavigate as nav/);
+ assert.match(live,/const navigate=nav\(\)/);
+ assert.match(reading,/const navigate=usePortalNavigate\(\)/);
+ assert.match(live,/navigate\("\/learn\/plan"\)/);
+ assert.match(live,/navigate\("\/teacher\/course"\)/);
+ assert.match(reading,/async function endCall\(\)\{await live.stop\(true\);if\(!debug\)navigate\("\/learn"\)\}/);
  assert.match(course,/to=\{route\(lesson.id\)\} state=\{journey\}/);
  assert.match(briefing,/to=\{liveCourseHref\(lesson.id\)\} state=\{journey\}/);
  assert.match(results,/to="\/portal" state=\{journey\}/);
