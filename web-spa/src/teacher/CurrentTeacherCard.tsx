@@ -49,6 +49,7 @@ export function CurrentTeacherCard({next=null}:{next?:TeacherHomeLesson|null}={}
  const choices=teacherHomeChoices(next,startPath,resume);
  const choiceKey=JSON.stringify([teacher.id,targetLanguage,nativeLanguage,teachingMode,account?.user?.id??null,choices.map(choice=>[choice.id,choice.href])]);
  const selected=selectTeacherHomeChoice(choices,selection?.key===choiceKey?selection.id:null);
+ const avatarBridgeState=ready&&/^\/learn\/?$/.test(location.pathname)&&selected.id==="conversation"&&selected.href==="/teacher/live"?{learnAvatarBridge:teacher.id}:undefined;
  const label=(choice:typeof selected)=>choice.id==="resume"?t("practiceEntry.continueTitle"):choice.id==="course"?t(next?.review?"course.liveReview":"course.liveContinue"):choice.id==="free"?t("tutor.modes.natural"):t("tutor.start",{name:teacher.name});
 
  return <section className="crew-learn-teacher-card" aria-label={t("tutor.current")}>
@@ -65,7 +66,7 @@ export function CurrentTeacherCard({next=null}:{next?:TeacherHomeLesson|null}={}
    </button>
   </div>
   {selected.id==="course"&&next&&<p className="crew-learn-teacher-lesson"><strong>{t(next.review?"course.review":"course.nextLesson")}</strong> · {next.title}</p>}
-  <Link className="crew-learn-teacher-start" to={selected.href}>
+  <Link className="crew-learn-teacher-start" to={selected.href} state={avatarBridgeState}>
    <Icon name="mic"/> {label(selected)} <Arrow/>
   </Link>
   {choices.length>1&&<button type="button" className="crew-learn-teacher-mode" aria-haspopup="dialog" aria-expanded={choicesOpen} onClick={()=>setChoicesOpen(true)}>{t("practice.choose")}</button>}

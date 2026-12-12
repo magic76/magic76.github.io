@@ -265,3 +265,9 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 .teacher-live-stage>.teacher-shared-camera.is-expanded{position:fixed;inset:0;z-index:10000;max-width:none;width:100%;height:100dvh;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:8px}
 .teacher-shared-camera.is-expanded .teacher-shared-preview{width:min(100%,calc(177.777dvh - 64px));flex:none}
 @media(max-height:480px){.teacher-live-stage>.teacher-shared-camera:not(.is-expanded){max-width:min(560px,40dvh)}}
+
+/* Learn CTA: only the existing idle portrait gets a brief, non-interactive ring. */
+@media(prefers-reduced-motion:no-preference){
+ .teacher-call-page[data-learn-bridge] .live-identity .teacher-presence-shell[data-state="idle"]::after{content:"";position:absolute;inset:-2px;border:2px solid #dcd5ff;border-radius:50%;pointer-events:none;animation:teacher-learn-bridge 200ms ease-out 1 both}
+}
+@keyframes teacher-learn-bridge{from{transform:scale(1);opacity:.8}to{transform:scale(1.22);opacity:0}}

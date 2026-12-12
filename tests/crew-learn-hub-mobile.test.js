@@ -188,7 +188,7 @@ test("first speaking entry and core tools do not wait for optional picker, lesso
  const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  assert.match(card,/const TeacherProfilePicker=lazy\(\(\)=>import\("\.\/TeacherProfilePicker"\)/);
  assert.match(card,/\{picker&&<Suspense[^>]*[\s\S]*?<TeacherProfilePicker onClose=\{closePicker\}\/>/);
- assert.match(card,/<Link className="crew-learn-teacher-start" to=\{selected.href\}>\s*<Icon name="mic"\/>/);
+ assert.match(card,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>\s*<Icon name="mic"\/>/);
  assert.match(card,/try\{setScene\(localStorage\.getItem/);
  assert.doesNotMatch(extras,/useRouteNamespace\("lesson"\)|if\(!ready\)return null|from "\.\.\/teacher\/courseLocale"/);
  assert.doesNotMatch(extras,/courseProgress|courseLocale|recommendedLesson/);
