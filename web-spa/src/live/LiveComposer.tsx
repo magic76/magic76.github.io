@@ -25,7 +25,7 @@ export function useCallComposerDock(enabled:boolean,buttonClassName="friend-phon
   if(!enabled||!expanded)return;
   setExpanded(false);
   document.getElementById(inputId)?.querySelector("textarea")?.blur();
-  buttonRef.current?.focus({preventScroll:true});
+  (document.getElementById(inputId+"-mode")||buttonRef.current)?.focus({preventScroll:true});
  };
  const toggle=()=>{
   if(expanded){close();return}

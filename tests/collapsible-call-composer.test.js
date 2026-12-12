@@ -63,8 +63,10 @@ test("connected dock can swipe right to text and left to speech without replacin
  const controls=read("friends/FriendCallControls.tsx"),composer=read("live/LiveComposer.tsx"),teacher=read("teacher/LivePage.tsx"),friend=read("friends/FriendLiveConversation.tsx");
  for(const page of [teacher,friend])assert.match(page,/dock=\{composerDock\}/);
  assert.match(controls,/onTouchStart=\{dock\?\.button\?swipeStart:undefined\}/);
- assert.match(controls,/aria-pressed=\{!dock.expanded\}/);
- assert.match(controls,/aria-pressed=\{dock.expanded\}/);
+ assert.equal((controls.match(/className="call-composer-switch"/g)||[]).length,1);
+ assert.match(controls,/onClick=\{dock.expanded\?dock.close:dock.open\}/);
+ assert.match(controls,/dock.expanded\?<MicIcon\/>:<svg/);
+ assert.match(controls,/aria-label=\{t\(dock.expanded\?"compact.aria":"textChat.ui.message"\)\}/);
  assert.match(composer,/expanded:enabled&&expanded/);
  assert.match(composer,/querySelector\("textarea"\)\?\.blur/);
  const start=controls.indexOf("const swipeEnd="),end=controls.indexOf("\n",start);
@@ -75,4 +77,15 @@ test("connected dock can swipe right to text and left to speech without replacin
   run(touch,dock,{changedTouches:[{clientX:x,clientY:y}]});assert.equal(action,expected);assert.equal(touch.current,null);
  }
  assert.match(read("live/callDock.css"),/data-composer-mode=text[^\n]*\.friend-call-primary/);
+});
+
+
+test("single alternate-mode button is right-aligned with stable status space",()=>{
+ const css=read("live/callDock.css"),composer=read("live/LiveComposer.tsx");
+ assert.match(css,/\.call-composer-switch-row\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px/);
+ assert.match(css,/\.call-composer-switch\{[^}]*grid-column:3;grid-row:1;justify-self:end/);
+ assert.match(css,/\.call-composer-switch\{[^}]*min-width:44px;min-height:44px/);
+ assert.doesNotMatch(css,/\.call-composer-switch button span/);
+ assert.match(css,/\[data-composer-mode\] .friend-phone-buttons\.is-modern .friend-phone-keyboard\{display:none\}/);
+ assert.match(composer,/document.getElementById\(inputId\+"-mode"\)\|\|buttonRef.current/);
 });
