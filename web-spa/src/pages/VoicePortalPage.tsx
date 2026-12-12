@@ -56,6 +56,16 @@ export default function VoicePortalPage(){
  const [visible,setVisible]=useState(true);
  const timer=useRef<number|null>(null),busy=useRef(false);
  const rail=useRef<HTMLDivElement>(null);
+ const resources=useRef<HTMLDetailsElement>(null);
+ useLayoutEffect(()=>{
+  const disclosure=resources.current;
+  if(!disclosure)return;
+  const desktop=window.matchMedia("(min-width:768px)");
+  const sync=()=>{disclosure.open=desktop.matches};
+  sync();
+  desktop.addEventListener("change",sync);
+  return()=>desktop.removeEventListener("change",sync);
+ },[isHome]);
  const centerMode=(choice:PortalMode,behavior:ScrollBehavior="smooth")=>{
   const list=rail.current,card=list?.querySelector<HTMLElement>('[data-choice="'+choice+'"]');
   if(list&&card)list.scrollTo({left:card.offsetLeft+card.offsetWidth/2-list.clientWidth/2,behavior});
@@ -134,6 +144,9 @@ export default function VoicePortalPage(){
 
   <div className="vp-warp" aria-hidden="true"/>
  </main>{isHome&&<section className="vp-home-resources" aria-label={copy.moreOptions}>
-  <div className="vp-home-resources-inner"><h2>{market?.homeHeading??copy.teacher}</h2><p>{market?.homeBody??copy.subtitle}</p><GuideHub/><footer className="vp-home-footer"><Link to="/features">{copy.moreOptions}</Link><Link to="/feedback?from=%2F">{common("contact.feedback")}</Link><a href="mailto:cs@koolo.app">{common("contact.label")}</a></footer></div>
+  <div className="vp-home-resources-inner"><details className="vp-resource-disclosure" ref={resources}>
+   <summary><span>{copy.resources}</span><Chevron/></summary>
+   <div className="vp-resource-content"><h2>{market?.homeHeading??copy.teacher}</h2><p>{market?.homeBody??copy.subtitle}</p><GuideHub/></div>
+  </details><footer className="vp-home-footer"><Link to="/features">{copy.moreOptions}</Link><Link to="/feedback?from=%2F">{common("contact.feedback")}</Link><a href="mailto:cs@koolo.app">{common("contact.label")}</a></footer></div>
  </section>}</>;
 }

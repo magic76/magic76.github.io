@@ -332,3 +332,37 @@ test("public home SSG contract rejects incomplete renderings and is shared by re
  assert.match(publish,/path==="\/"\?\s*!hasPublicHomeShell\(page\):!page\|\|!page.includes\("app-header"\)/);
  assert.match(publish,/path==="\/"&&!hasPublicHomeShell\(body\)/);
 });
+
+
+test("home resources are one native mobile disclosure, open at desktop width, without removing SEO links",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ assert.match(page,/<details className="vp-resource-disclosure" ref=\{resources\}>\s*<summary><span>\{copy.resources\}<\/span><Chevron\/><\/summary>/);
+ assert.match(page,/<div className="vp-resource-content"><h2>[\s\S]*?<GuideHub\/><\/div>\s*<\/details><footer className="vp-home-footer"/);
+ assert.equal((page.match(/<GuideHub\/>/g)||[]).length,1);
+ assert.match(page,/const desktop=window.matchMedia\("\(min-width:768px\)"\)/);
+ assert.match(page,/const sync=\(\)=>\{disclosure.open=desktop.matches\};\s*sync\(\);/);
+ assert.match(page,/desktop.addEventListener\("change",sync\)/);
+ assert.match(page,/return\(\)=>desktop.removeEventListener\("change",sync\)/);
+ assert.match(css,/@media\(min-width:768px\)\{\.vp-resource-disclosure\[open\]>summary\{display:none\}/);
+ assert.match(css,/\.vp-resource-disclosure>summary\{[^}]*min-height:44px/);
+ assert.match(css,/\.vp-resource-disclosure>summary:focus-visible/);
+ const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
+ for(const copy of Object.values(locales))assert.ok(typeof copy.resources==="string"&&copy.resources.trim());
+ // Exercise the actual breakpoint callback, including resize and cleanup.
+ const vm=require("node:vm");
+ const effect=page.match(/useLayoutEffect\(\(\)=>\{\s*const disclosure=resources.current;([\s\S]*?)\},\[isHome\]\);/);
+ assert.ok(effect);
+ const body="const disclosure=resources.current;"+effect[1];
+ for(const initial of [false,true]){
+  const disclosure={open:!initial};
+  let listener;
+  const desktop={matches:initial,addEventListener(type,cb){assert.equal(type,"change");listener=cb},removeEventListener(type,cb){assert.equal(type,"change");assert.equal(cb,listener);listener=undefined}};
+  const cleanup=vm.runInNewContext("(()=>{"+body+"})()",{resources:{current:disclosure},window:{matchMedia(query){assert.equal(query,"(min-width:768px)");return desktop}}});
+  assert.equal(disclosure.open,initial);
+  disclosure.open=!initial; // Native user toggle survives until the breakpoint changes.
+  assert.equal(disclosure.open,!initial);
+  desktop.matches=!initial;listener();assert.equal(disclosure.open,!initial);
+  desktop.matches=initial;listener();assert.equal(disclosure.open,initial);
+  cleanup();assert.equal(listener,undefined);
+ }
+});

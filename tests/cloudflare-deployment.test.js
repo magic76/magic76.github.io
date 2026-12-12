@@ -1079,7 +1079,13 @@ check("public home SSG renders the real four-mode launcher and guide links witho
   assert.ok(body.includes('class="voice-portal"'));
   assert.ok(body.includes('class="vp-launch-rail"'));
   assert.ok(body.includes('class="vp-home-resources"'));
-  assert.ok(body.includes('class="crew-guide-hub"'));
+  const disclosure=body.match(/<details\b[^>]*class="vp-resource-disclosure"[^>]*>[\s\S]*?<\/details>/)?.[0];
+  assert.ok(disclosure,prefix+" native resources disclosure in SSG");
+  assert.doesNotMatch(disclosure.match(/^<details\b[^>]*>/)[0],/\sopen(?:=|\s|>)/);
+  assert.match(disclosure,/<summary>[\s\S]*?<\/summary>/);
+  assert.ok(disclosure.includes('class="crew-guide-hub"'),prefix+" guide links are inside the disclosure before hydration");
+  assert.ok(disclosure.includes('href="/'+prefix+'guides/ai-english-speaking/"'));
+  assert.match(body,/<\/details><footer class="vp-home-footer"/);
   for(const mode of ["free","course","scenario","reading"])assert.ok(body.includes('data-choice="'+mode+'"'));
   for(const route of ["teacher/live?intent=continue","teacher/course","teacher/pronunciation","guides/ai-english-speaking/"])assert.ok(body.includes('href="/'+prefix+route+'"'),route);
   assert.ok(body.includes('href="/'+prefix+'explore"'));
