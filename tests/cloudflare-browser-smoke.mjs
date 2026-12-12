@@ -359,6 +359,38 @@ async function run(){
    headless:true,
    args:["--no-sandbox"]
   });
+  // Android WebView's ordinary tabs must remain in one document, including
+  // returning to the previously loaded home. Native shell treats HTTP errors
+  // on main-frame navigation as a full-screen failure.
+  const apkContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+   userAgent:"Mozilla/5.0 (Linux; Android 15; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36 CrewAndroidShell/1"});
+  await apkContext.addInitScript(()=>{
+   localStorage.setItem("crew_onboarding_web_v1","existing");
+   localStorage.setItem("crew_learn_language_confirmed_v1","1");
+  });
+  try{
+   const apkPage=await apkContext.newPage();
+   const documentRequests=[];
+   apkPage.on("request",request=>{if(request.isNavigationRequest()&&request.frame()===apkPage.mainFrame())documentRequests.push(request.url());});
+   await apkPage.goto(origin+"/",{waitUntil:"networkidle"});
+   await apkPage.locator(".voice-portal").waitFor({state:"visible",timeout:15000});
+   await apkPage.waitForFunction(()=>performance.getEntriesByName("koolo:primary:mounted:home").length>0);
+   // A document reload on return would hit the reported 503; SPA navigation must not.
+   await apkPage.route(url=>url.origin===origin&&url.pathname==="/",route=>{
+    if(route.request().isNavigationRequest()&&route.request().frame()===apkPage.mainFrame())return route.fulfill({status:503,contentType:"text/plain",body:"Transient test failure"});
+    return route.continue();
+   });
+   for(let cycle=0;cycle<3;cycle++){
+    await apkPage.locator('.crew-mobile-dock-item[href="/learn"]').click();
+    await apkPage.waitForURL(url=>url.pathname==="/learn");
+    await apkPage.locator(".crew-section-learn").waitFor({state:"visible",timeout:15000});
+    await apkPage.locator('.crew-mobile-dock-item[href="/"]').click();
+    await apkPage.waitForURL(url=>url.pathname==="/");
+    await apkPage.locator(".voice-portal").waitFor({state:"visible",timeout:15000});
+   }
+   assert.deepEqual(documentRequests,[origin+"/"],"APK Home/Learn tab switches must never reload HTML");
+   process.stdout.write("PASS APK Home/Learn round-trip stays in one document\n");
+  }finally{await apkContext.close();}
   // Exact public Home snapshots must paint while the browser entry is still blocked.
   // This is a deterministic correctness check, not a machine-dependent latency budget.
   for(const route of ["/","/en/","/ja/"]){
@@ -840,32 +872,6 @@ async function run(){
   assert.deepEqual(timelineErrors,[],"Retired route redirects must not report errors");
   await timeline.close();
   process.stdout.write("PASS retired Timeline URLs redirect to Explore without loading Timeline\n");
-  // Android WebView's ordinary tabs must remain in one document, including
-  // returning to the previously loaded home. Native shell treats HTTP errors
-  // on main-frame navigation as a full-screen failure.
-  const apkContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
-   userAgent:"Mozilla/5.0 (Linux; Android 15; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36 CrewAndroidShell/1"});
-  await apkContext.addInitScript(()=>{
-   localStorage.setItem("crew_onboarding_web_v1","existing");
-   localStorage.setItem("crew_learn_language_confirmed_v1","1");
-  });
-  try{
-   const apkPage=await apkContext.newPage();
-   const documentRequests=[];
-   apkPage.on("request",request=>{if(request.isNavigationRequest()&&request.frame()===apkPage.mainFrame())documentRequests.push(request.url());});
-   await apkPage.goto(origin+"/",{waitUntil:"networkidle"});
-   await apkPage.locator(".crew-home-world").waitFor({state:"visible",timeout:15000});
-   for(let cycle=0;cycle<3;cycle++){
-    await apkPage.locator('.crew-mobile-dock-item[href="/learn"]').click();
-    await apkPage.waitForURL(url=>url.pathname==="/learn");
-    await apkPage.locator(".crew-section-learn").waitFor({state:"visible",timeout:15000});
-    await apkPage.locator('.crew-mobile-dock-item[href="/"]').click();
-    await apkPage.waitForURL(url=>url.pathname==="/");
-    await apkPage.locator(".crew-home-world").waitFor({state:"visible",timeout:15000});
-   }
-   assert.deepEqual(documentRequests,[origin+"/"],"APK Home/Learn tab switches must never reload HTML");
-   process.stdout.write("PASS APK Home/Learn round-trip stays in one document\n");
-  }finally{await apkContext.close();}
   // Regression: a cold first click from Home can fail to download the lazy
   // Crew Play module on a flaky connection or during a Pages deployment.
   // Recover with a single full-document refresh instead of leaving a blank app.
