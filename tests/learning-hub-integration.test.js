@@ -101,7 +101,10 @@ test("curated material pages offer explicit AI topic practice before quizzes and
   assert.match(source,/<SelfStudyQuiz[^>]+teacherTopic=/,name);
   assert.ok(source.indexOf("<StudyTeacherFollowUp")<source.indexOf("<SelfStudyQuiz"),name);
  }
- assert.match(read("teacher/TopicCourseMaterial.tsx"),/grammar&&ready&&target==="英文"&&createPortal/);
+ const grammar=read("teacher/TopicCourseMaterial.tsx");
+ assert.match(grammar,/grammar&&ready&&target==="英文"&&<div className="crew-grammar-teacher-action"/);
+ assert.match(grammar,/navigate\(grammarExplainHref\(lesson.id,window.scrollY\)\)/);
+ assert.doesNotMatch(grammar,/createPortal\(/);
  for(const name of ["EnglishScenariosPage","ReadingComprehensionPanel","ConfusingWordsPage","EnglishLookupToolsPage"])assert.match(read("teacher/"+name+".tsx"),/<SaveStudyItem[^>]+language="en"/,name);
  const lookup=read("teacher/EnglishLookupToolsPage.tsx");
  assert.doesNotMatch(lookup,/addDeckItem|learningDeck\(/);
