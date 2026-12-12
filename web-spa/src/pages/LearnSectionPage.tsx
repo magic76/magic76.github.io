@@ -5,6 +5,7 @@ import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
 import {LearningPlanEntry} from "../teacher/LearningPlanEntry";
 import {LearnHubExtras} from "./LearnHubExtras";
+import {LearnStartCard} from "./LearnStartCard";
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
 import {localizedNativeName} from "../teacher/teacherLocale";
@@ -39,9 +40,14 @@ export function LearnSectionPage(){
    <div className="crew-learn-heading-row"><div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div><button type="button" className="btn secondary small crew-learn-progress-trigger" aria-haspopup="dialog" aria-expanded={progressOpen} onClick={()=>setProgressOpen(true)}>{tTeacher("my.kicker")}</button></div>
    <RolePreferenceSummary role="teacher"/>
   </header>
-  <LearningPlanEntry withTeacher/>
-  <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
-  <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
+  <LearningPlanEntry withTeacher afterTeacher={(banner,continuation)=><>
+   <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
+   <LearnStartCard target={shownTarget} continuation={continuation}/>
+   <details className="crew-learn-more crew-learn-all">
+    <summary><span>{tTeacher("learnStart.all")}</span><span aria-hidden="true">⌄</span></summary>
+    <div className="crew-learn-tool-grid-host">{banner}<LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
+   </details>
+  </>}/>
   {progressOpen&&<QuickDialog title={tTeacher("my.kicker")} onClose={()=>setProgressOpen(false)}>
    <div className="crew-learn-progress-content">
     <Suspense fallback={<p className="meta" role="status">{t("common:loading")}</p>}>

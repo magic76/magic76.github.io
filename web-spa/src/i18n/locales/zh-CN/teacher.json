@@ -652,5 +652,33 @@
     "correct": "答对",
     "retake": "重新进行 AI 水平评估",
     "placementSignIn": "登录后开始专属水平评估。"
+  },
+  "learnStart": {
+    "title": "今天想练什么？",
+    "scenario": "情境口语",
+    "reading": "朗读纠音",
+    "study": "教材自学",
+    "all": "全部教材与工具",
+    "continue": "继续这堂课",
+    "continueHint": "回到已练习的课程准备页。",
+    "readTitle": "跟着句子练发音",
+    "readAction": "开始朗读练习",
+    "readHint": "按照当前学习语言选择朗读内容。",
+    "coffee": "咖啡厅点餐",
+    "ramen": "拉面店点餐",
+    "travelChinese": "旅游中文",
+    "scenarioAction": "查看情境与练习",
+    "scenarioHint": "先看情境、任务，再选择如何练习。",
+    "materialHint": "阅读情境与例句，再选择练习。",
+    "freeTitle": "自由情境对话",
+    "freeAction": "前往口语准备",
+    "freeHint": "和老师练习你想要的生活情境。",
+    "coffeeStudy": "咖啡厅对话与测验",
+    "kana": "五十音入门",
+    "pinyin": "拼音入门",
+    "ownMaterial": "自备教材",
+    "studyAction": "查看教材",
+    "studyHint": "先听读对话，再做理解测验。",
+    "ownMaterialHint": "选择学习语言，带着自己的教材练习。"
   }
 }

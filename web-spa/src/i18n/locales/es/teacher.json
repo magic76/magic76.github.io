@@ -652,5 +652,33 @@
     "correct": "correctas",
     "retake": "Repetir evaluación con IA",
     "placementSignIn": "Inicia sesión para comenzar tu evaluación personalizada."
+  },
+  "learnStart": {
+    "title": "¿Qué quieres practicar hoy?",
+    "scenario": "Conversación situacional",
+    "reading": "Pronunciación",
+    "study": "Autoaprendizaje",
+    "all": "Todos los materiales y herramientas",
+    "continue": "Continuar esta lección",
+    "continueHint": "Vuelve a la preparación de la lección que ya practicaste.",
+    "readTitle": "Lee una frase en voz alta",
+    "readAction": "Ir a pronunciación",
+    "readHint": "Elige una lectura en tu idioma de aprendizaje.",
+    "coffee": "Pedir café",
+    "ramen": "Pedir ramen",
+    "travelChinese": "Chino para viajar",
+    "scenarioAction": "Ver situación y práctica",
+    "scenarioHint": "Revisa la situación y los objetivos antes de elegir cómo practicar.",
+    "materialHint": "Lee la situación y los ejemplos, y elige cómo practicar.",
+    "freeTitle": "Conversación libre",
+    "freeAction": "Preparar conversación",
+    "freeHint": "Practica una situación cotidiana con tu profesor.",
+    "coffeeStudy": "Diálogo de cafetería y prueba",
+    "kana": "Introducción al kana",
+    "pinyin": "Introducción al pinyin",
+    "ownMaterial": "Tu propio material",
+    "studyAction": "Ver material",
+    "studyHint": "Escucha, lee y comprueba tu comprensión.",
+    "ownMaterialHint": "Elige el idioma y practica con tu propio material."
   }
 }

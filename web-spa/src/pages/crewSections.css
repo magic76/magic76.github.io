@@ -328,3 +328,20 @@
 .crew-learn-teacher-choices>.btn{display:grid;gap:4px;min-height:48px;white-space:normal;overflow-wrap:anywhere;text-align:start}
 .crew-learn-teacher-choices>.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .crew-learn-teacher-choices small{font-weight:400}
+
+/* Learn only: one quiet entry card and a native disclosure; all existing links stay rendered. */
+.crew-section-learn .crew-learn-start{display:grid;gap:10px;min-width:0;padding:14px;border-radius:18px;background:#fff;color:#202522}
+.crew-learn-start h2{margin:0;font-size:18px;line-height:1.3;color:#202522}
+.crew-learn-start-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.crew-learn-start-modes button{min-width:0;min-height:44px;padding:5px 4px;border:1px solid #e1e5e1;border-radius:10px;background:#fff;color:#424842;font:inherit;font-size:13px;font-weight:650;line-height:1.3;overflow-wrap:anywhere;cursor:pointer}
+.crew-learn-start-modes button[aria-pressed="true"]{border-color:#c8c0f5;background:#efedff;color:#4338a7;font-weight:750}
+.crew-learn-start-panel{display:grid;grid-template-rows:1fr auto;gap:10px;min-height:126px;min-width:0}
+.crew-learn-start-copy{display:grid;align-content:start;gap:4px;min-width:0;overflow-wrap:anywhere}
+.crew-learn-start-copy strong{font-size:17px;line-height:1.4;color:#202522}
+.crew-learn-start-copy p{margin:0;font-size:14px;line-height:1.5;color:#56615b}
+.crew-learn-start-action{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;box-sizing:border-box;background:#5145c5;color:#fff;font-size:14px;font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.crew-learn-start-modes button:focus-visible,.crew-learn-start-action:focus-visible{outline:3px solid #5145c5;outline-offset:2px}
+.crew-section-learn .crew-learn-all>summary{min-height:44px;box-sizing:border-box}
+.crew-learn-all>.crew-learn-tool-grid-host{display:grid;gap:12px;padding:8px 12px 12px;min-width:0}
+@media(prefers-reduced-motion:no-preference){.crew-learn-start-panel[data-switched]{animation:crew-learn-start-in 160ms ease-out both}}
+@keyframes crew-learn-start-in{from{opacity:0}to{opacity:1}}

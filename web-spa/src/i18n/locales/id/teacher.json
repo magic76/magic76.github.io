@@ -652,5 +652,33 @@
     "correct": "benar",
     "retake": "Ulangi penilaian AI",
     "placementSignIn": "Masuk untuk memulai penilaian pribadi Anda."
+  },
+  "learnStart": {
+    "title": "Apa yang ingin kamu latih hari ini?",
+    "scenario": "Percakapan situasi",
+    "reading": "Pelafalan",
+    "study": "Belajar mandiri",
+    "all": "Semua materi dan alat",
+    "continue": "Lanjutkan pelajaran ini",
+    "continueHint": "Kembali ke persiapan pelajaran yang sudah dilatih.",
+    "readTitle": "Baca kalimat dengan lantang",
+    "readAction": "Buka latihan pelafalan",
+    "readHint": "Pilih bacaan dalam bahasa yang sedang dipelajari.",
+    "coffee": "Memesan kopi",
+    "ramen": "Memesan ramen",
+    "travelChinese": "Bahasa Mandarin untuk perjalanan",
+    "scenarioAction": "Lihat situasi dan latihan",
+    "scenarioHint": "Lihat situasi dan tujuan, lalu pilih cara berlatih.",
+    "materialHint": "Baca situasi dan contoh, lalu pilih latihan.",
+    "freeTitle": "Percakapan bebas",
+    "freeAction": "Persiapan berbicara",
+    "freeHint": "Latih situasi sehari-hari pilihanmu bersama guru.",
+    "coffeeStudy": "Dialog kafe dan kuis",
+    "kana": "Pengenalan kana",
+    "pinyin": "Pengenalan pinyin",
+    "ownMaterial": "Materi sendiri",
+    "studyAction": "Lihat materi",
+    "studyHint": "Dengarkan, baca, lalu uji pemahaman.",
+    "ownMaterialHint": "Pilih bahasa belajar dan berlatih dengan materi sendiri."
   }
 }
