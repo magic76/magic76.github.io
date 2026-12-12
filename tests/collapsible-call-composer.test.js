@@ -57,3 +57,22 @@ test("voice keyboard stays collapsed before connection and during recovery",()=>
  assert.equal(collapsed(true,true),false,"connected, explicit keyboard opening");
  assert.match(composer,/if\(!enabled\)setExpanded\(false\)/);
 });
+
+
+test("connected dock can swipe right to text and left to speech without replacing the session",()=>{
+ const controls=read("friends/FriendCallControls.tsx"),composer=read("live/LiveComposer.tsx"),teacher=read("teacher/LivePage.tsx"),friend=read("friends/FriendLiveConversation.tsx");
+ for(const page of [teacher,friend])assert.match(page,/dock=\{composerDock\}/);
+ assert.match(controls,/onTouchStart=\{dock\?\.button\?swipeStart:undefined\}/);
+ assert.match(controls,/aria-pressed=\{!dock.expanded\}/);
+ assert.match(controls,/aria-pressed=\{dock.expanded\}/);
+ assert.match(composer,/expanded:enabled&&expanded/);
+ assert.match(composer,/querySelector\("textarea"\)\?\.blur/);
+ const start=controls.indexOf("const swipeEnd="),end=controls.indexOf("\n",start);
+ const gesture=controls.slice(start,end).replace("(event:TouchEvent<HTMLDivElement>)","(event)");
+ const run=Function("touch","dock","event",gesture+";swipeEnd(event)");
+ for(const [expanded,x,y,expected] of [[false,65,5,"open"],[true,-65,5,"close"],[false,-65,5,""],[true,65,5,""],[false,70,90,""],[false,20,0,""]]){
+  let action="";const touch={current:{x:0,y:0}},dock={button:{},expanded,open:()=>{action="open"},close:()=>{action="close"}};
+  run(touch,dock,{changedTouches:[{clientX:x,clientY:y}]});assert.equal(action,expected);assert.equal(touch.current,null);
+ }
+ assert.match(read("live/callDock.css"),/data-composer-mode=text[^\n]*\.friend-call-primary/);
+});

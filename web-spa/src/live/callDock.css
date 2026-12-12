@@ -81,3 +81,22 @@
 .live-resume-gate .live-resume-primary{background:#6254e8;color:#fff;border:1px solid #6254e8}
 .live-resume-gate .live-resume-secondary{background:transparent;color:#f5f5f5;border:1px solid #666}
 .live-resume-gate button:focus-visible{outline:3px solid #b8adff;outline-offset:2px}
+
+/* Swipe switches only the existing call composer, never the Live session. */
+.friend-phone-controls[data-composer-mode]{touch-action:pan-y}
+.call-composer-switch{display:flex;justify-content:center;align-items:center;gap:6px;margin:0 auto;touch-action:pan-y}
+.call-composer-switch button{display:grid;place-items:center;gap:2px;min-width:44px;min-height:32px;padding:2px 8px;border:0;background:transparent;color:#85899c;cursor:pointer}
+.call-composer-switch button svg{width:17px;height:17px}
+.call-composer-switch button span{height:3px;width:5px;background:currentColor;border-radius:6px;transition:width .2s ease}
+.call-composer-switch button[aria-pressed=true]{color:#b7a7ff}
+.call-composer-switch button[aria-pressed=true] span{width:18px}
+.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern{display:flex;min-height:0;margin:0 auto;padding:0;justify-content:center}
+.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern::before,.friend-phone-controls[data-composer-mode=text] .friend-call-primary,.friend-phone-controls[data-composer-mode=text] .friend-call-mode,.friend-phone-controls[data-composer-mode=text] .friend-call-idle-tip{display:none}
+.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern .friend-call-side{display:none}
+.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern .friend-call-side:has(.teacher-image-dock-button){display:flex;justify-content:flex-start}
+.friend-phone-controls[data-composer-mode=text] .friend-call-side>:not(.teacher-image-dock-button):not(dialog){display:none}
+.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern .teacher-image-dock-button{min-height:44px}
+.friend-phone-controls[data-composer-mode=text] .friend-phone-buttons.is-modern:not(:has(.teacher-image-dock-button)){display:none}
+.friend-phone-stage:has(.friend-phone-controls[data-composer-mode=text])>.friend-unified-composer .friend-unified-input-row{animation:call-composer-enter .2s ease-out}
+@keyframes call-composer-enter{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.call-composer-switch button span{transition:none}.friend-phone-stage:has(.friend-phone-controls[data-composer-mode=text])>.friend-unified-composer .friend-unified-input-row{animation:none}}

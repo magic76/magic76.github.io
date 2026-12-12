@@ -234,3 +234,17 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 @keyframes teacher-portrait-speak{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.05);opacity:1}}
 @media(max-width:380px){body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) .shell.inner{gap:4px;padding-inline:8px}body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) .app-brand{gap:4px}}
 @media(prefers-reduced-motion:reduce){.teacher-floating-portrait-button,.teacher-floating-portrait-button[data-speaking="true"]::after{animation:none!important;transition:none!important}}
+
+/* Camera-only sheet: no keyboard action, sample descriptions or duplicate photo card. */
+.crew-quick-dialog:has(.teacher-image-dock-content){background:#181a21;color:#f5f5f5;width:min(94vw,440px);border:1px solid #454653}
+.crew-quick-dialog:has(.teacher-image-dock-content) .crew-quick-dialog-header{background:#181a21;color:#f5f5f5;border-color:#343843}
+.crew-quick-dialog:has(.teacher-image-dock-content) .crew-quick-dialog-close{background:#292d38;color:#fff;border-color:#454955}
+.crew-quick-dialog:has(.teacher-image-dock-content) .crew-quick-dialog-body{background:#181a21;padding:12px}
+.teacher-image-dock-content .vision-box{padding:0;border:0;background:transparent;color:#fff;box-shadow:none}
+.teacher-image-dock-content .teacher-still-camera video{max-height:48dvh;border-radius:14px}
+.teacher-camera-actions{position:relative;display:flex;align-items:center;justify-content:center;min-height:70px}
+.teacher-camera-actions .teacher-camera-shutter{width:64px;height:64px;min-width:64px;flex:0 0 64px;padding:5px;border:2px solid #fff;border-radius:50%;background:transparent;display:grid;place-items:center}
+.teacher-camera-shutter span{display:block;width:100%;height:100%;background:#fff;border-radius:50%}
+.teacher-camera-actions .teacher-camera-gallery{position:absolute;inset-inline-start:6px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#292d38;color:#fff;border:1px solid #454955;padding:12px}
+.teacher-camera-gallery svg{width:24px;height:24px}
+.teacher-camera-actions button:disabled{opacity:.45}

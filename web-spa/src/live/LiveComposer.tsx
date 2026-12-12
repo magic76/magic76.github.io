@@ -24,6 +24,7 @@ export function useCallComposerDock(enabled:boolean,buttonClassName="friend-phon
  const close=()=>{
   if(!enabled||!expanded)return;
   setExpanded(false);
+  document.getElementById(inputId)?.querySelector("textarea")?.blur();
   buttonRef.current?.focus({preventScroll:true});
  };
  const toggle=()=>{
@@ -37,7 +38,7 @@ export function useCallComposerDock(enabled:boolean,buttonClassName="friend-phon
   <small>{t("textChat.ui.message").replace(/^(輸入|输入)(?:訊息|消息)$/u,"$1")}</small>
  </button>:undefined;
  const open=()=>{if(!enabled)return;if(expanded)document.getElementById(inputId)?.querySelector("textarea")?.focus({preventScroll:true});else toggle()};
- return {button,buttonRef,open,composerProps:{collapsed:!enabled||!expanded,inputId,onClose:enabled?close:undefined}};
+ return {button,buttonRef,open,close,expanded:enabled&&expanded,composerProps:{collapsed:!enabled||!expanded,inputId,onClose:enabled?close:undefined}};
 }
 
 /** Keyboard input on the existing voice connection; never starts a new session. */
