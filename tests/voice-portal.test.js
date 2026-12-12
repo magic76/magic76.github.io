@@ -377,7 +377,10 @@ test("portal and ordinary headers share one viewport logo anchor across mobile a
  assert.match(shared,/\.app-header \.shell\.inner,\.voice-portal \.vp-header\{width:var\(--crew-header-width\);max-width:none;height:var\(--crew-header-height\);min-height:var\(--crew-header-height\);margin-inline:auto\}/);
  assert.match(shared,/\.app-header \.app-wordmark,\.voice-portal \.vp-logo img\{[^}]*width:var\(--crew-header-logo-width\);height:var\(--crew-header-logo-height\)/);
  assert.match(shared,/\.app-header:has\(>\.shell\.inner\)\{padding-top:env\(safe-area-inset-top,0px\)\}/);
- assert.match(css,/\.voice-portal\{[^}]*padding:env\(safe-area-inset-top,0px\)/);
+ // The header's containing block is the whole viewport. A narrower padded
+ // flex parent can clamp auto margins and shift an oversized header on phones.
+ assert.match(css,/\.voice-portal\{[^}]*padding:env\(safe-area-inset-top,0px\) 0 /);
+ assert.match(css,/\.vp-content\{width:min\(calc\(100% - 2 \* clamp\(14px,4vw,32px\)\),570px\)/);
  assert.doesNotMatch(css,/\.vp-logo img\{[^}]*width:|\.vp-header\{[^}]*width:/);
  assert.doesNotMatch(desktop,/\.app-header \.shell\.inner\{[^}]*width:/);
  assert.match(chrome,/<div className="shell inner">\{legacyHeader&&!isFortuneDomain\(\)&&<CrewFeatureMenu\/>\}<Link className="app-brand"/);
