@@ -127,6 +127,7 @@ function harness({
     "./conversationFlow": { ConversationFlowState: class { observe() {} } },
     "./grounding": {},
     "./learningFeedback.mjs": require("../web-spa/src/live/learningFeedback.mjs"),
+    "./secondLiveProvider": {correctWithProvider:async()=>[]},
     "./englishAssessment.mjs": require("../web-spa/src/live/englishAssessment.mjs"),
     // Outside the embedded LG TV route, the optional remote microphone is absent.
     // Keep the VM lifecycle harness loading the actual hook with the same opt-in default.

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {appendLearningFeedbackTool,createLearningFeedbackQueue,validateLearningFeedback,preservesEnglishGrammarContent,feedbackTranscriptMark,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,LEARNING_FEEDBACK_TOOL} from "../web-spa/src/live/learningFeedback.mjs";
+import {parseAuxiliaryCorrections,appendLearningFeedbackTool,createLearningFeedbackQueue,validateLearningFeedback,preservesEnglishGrammarContent,feedbackTranscriptMark,LEARNING_FEEDBACK_FUNCTION,LEARNING_FEEDBACK_POLICY,TEACHER_LEARNING_FEEDBACK_POLICY,LEARNING_FEEDBACK_TOOL} from "../web-spa/src/live/learningFeedback.mjs";
 const correction={original:"Yesterday I go home.",corrected:"Yesterday I went home.",explanation:"Past tense.",type:"grammar"};
 test("feedback accepts bounded corrections, not unchanged text or pronunciation claims",()=>{
  assert.deepEqual(validateLearningFeedback(correction),correction);
@@ -78,4 +78,15 @@ test("inline feedback highlights the changed original words without modifying le
  assert.equal(feedbackTranscriptMark(original,natural).marked,original);
  const japanese={...correction,original:"昨日行きます。",corrected:"昨日行きました。"};
  assert.equal(feedbackTranscriptMark(japanese.original,japanese).marked,japanese.original);
+});
+
+test("strict auxiliary checks preserve multiple grounded spans without altering transcript",()=>{
+ const input="How how how does you like rain?";
+ const make=(original,corrected,type="grammar")=>({original,corrected,type,explanation:"Check"});
+ const fixes=parseAuxiliaryCorrections(input,[make("does you","do you"),make("How how how","How","natural"),make("rain","snow"),make("you like","you dislike","wording"),make("missing","word","wording")],"en");
+ assert.deepEqual(fixes.map(x=>x.original),["How how how","does you"]);
+ assert.deepEqual(parseAuxiliaryCorrections("I bought 2 books.",[make("2 books","3 books","wording")],"en"),[]);
+ assert.deepEqual(parseAuxiliaryCorrections("I don't like tea.",[make("don't like","like","wording")],"en"),[]);
+ assert.deepEqual(parseAuxiliaryCorrections("go go",[make("go","went")],"en"),[]);
+ assert.deepEqual(parseAuxiliaryCorrections("school",[make("chool","cold","wording")],"en"),[]);
 });
