@@ -27,7 +27,7 @@ export function TeacherLiveResults({guidedCourse=false,course,result,finishError
    {next&&<Link className="btn primary small" to={"/teacher/course?lesson="+encodeURIComponent(next.id)} state={journey}>{t("live.course.next")}</Link>}
    {result&&<Link reloadDocument className="btn secondary small" to={retryHref}>{t("learnToday.retryLesson")}</Link>}
    <Link className="btn secondary small" to={"/teacher/course?lesson="+encodeURIComponent(course.id)} state={journey}>{t("live.course.map")}</Link>
-   {portalMode?<Link className="btn secondary small" to="/portal" state={journey}>{t("common:nav.home")}</Link>:<Link className="btn secondary small" to="/learn">{t("lesson:learnToday.backToLearn")}</Link>}
+   {portalMode?<Link className="btn secondary small" to="/" state={journey}>{t("common:nav.home")}</Link>:<Link className="btn secondary small" to="/learn">{t("lesson:learnToday.backToLearn")}</Link>}
   </div>
  </section>;
 }

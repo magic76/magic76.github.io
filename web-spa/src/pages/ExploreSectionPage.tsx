@@ -1,4 +1,4 @@
-import {Link,useLocation} from "react-router-dom";
+import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {Icon,type IconName} from "../components/Icon";
 import {portalCopy} from "./voicePortalCopy";
@@ -41,7 +41,6 @@ function recordExploreEntry(to:string){
 }
 export function ExploreSectionPage(){
  const {t,i18n}=useTranslation("home");
- const fromPortal=new URLSearchParams(useLocation().search).get("from")==="portal";
  const locale=i18n.resolvedLanguage||i18n.language,portal=portalCopy(locale);
  const source=i18n.language!=="zh-TW"?englishCopy:copy;
  const kinds=["games","story","research","circle"] as const;
@@ -55,11 +54,11 @@ export function ExploreSectionPage(){
   <header className="crew-section-heading">
    <span className="kicker">{x.eyebrow}</span><h1>{x.title}</h1><p>{x.intro}</p>
   </header>
-  {fromPortal&&<nav className="crew-explore-portal-links" aria-label={portal.moreOptions}>
+  <nav className="crew-explore-portal-links" aria-label={portal.moreOptions}>
    <Link to="/chat" onClick={()=>trackUsageEvent("explore_entry_click","friend")}><Icon name="chat-heart"/><span>{portal.friends}</span></Link>
    <Link to="/teacher/shorts" onClick={()=>trackUsageEvent("explore_entry_click","shorts")}><Icon name="image"/><span>{portal.moments}</span></Link>
    <Link to="/adventure" onClick={()=>trackUsageEvent("explore_entry_click","play")}><Icon name="gamepad"/><span>{adventureLabel(locale)}</span></Link>
-  </nav>}
+  </nav>
   <section className="crew-explore-grid" aria-label={t("sectionExplore.destinations")}>
    {[x.hero,...x.items].map((item,i)=>({item,kind:exploreKinds[i]})).filter(({kind})=>kind!=="story"&&kind!=="games"&&kind!=="research").map(({item,kind})=><Link key={item.to} className="crew-explore-tile" to={item.to} onClick={()=>recordExploreEntry(item.to)} data-kind={kind}>
      <div className="crew-explore-art"><ExploreArtwork kind={kind}/></div>

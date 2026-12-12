@@ -1,7 +1,7 @@
 import{Navigate,Route,Routes,useLocation,useParams}from"react-router-dom";
 import{isFortuneDomain}from"./lib/fortuneDomain";
 import{useFortuneDomainRedirect}from"./lib/useFortuneDomainRedirect";
-import{useEffect,useLayoutEffect,useState,use,lazy as reactLazy,Suspense,type ReactNode}from"react";
+import{useEffect,useLayoutEffect,use,lazy as reactLazy,Suspense,type ReactNode}from"react";
 import{useTranslation}from"react-i18next";
 import{uiLocaleFailedToLoad,loadUiNamespace,pendingProductCatalogs,warmProductCatalogs,usesSharedBaseCatalogs,type RouteNamespace}from"./i18n";
 import{routePrefetchPlan,scheduleRoutePrefetch}from"./runtime/routePrefetch";
@@ -18,7 +18,7 @@ const withNamespace=<T,>(namespaces:RouteNamespace|RouteNamespace[],module:Promi
 import{trackAppOpen,trackPageView}from"./analytics/usage";
 import{GlobalNav}from"./components/AppChrome";
 import{KooloLoader}from"./components/KooloLoader";
-import{sectionForRoute,portalNavVisit,portalSectionForRoute}from"./pages/crewNavigation";
+import{sectionForRoute,portalSectionForRoute}from"./pages/crewNavigation";
 import{RouteErrorBoundary}from"./components/RouteErrorBoundary";
 import{OptionalWidgetBoundary}from"./components/OptionalWidgetBoundary";
 import{GameRouteMonitor,GameRouteReady,VoiceRouteReady}from"./analytics/gameRouteDiagnostics";
@@ -88,12 +88,14 @@ const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
 const VoicePortalPage=lazy(()=>import("./pages/VoicePortalPage"));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
-export const preloadInitialHome=HomePage.preload;
+const legacyTvHome=import.meta.env.MODE==="tv-compat";
+export const preloadInitialHome=legacyTvHome?HomePage.preload:VoicePortalPage.preload;
 
 // Only public entry routes are eligible. Keep the current route's existing
 // catalog gate and lazy chunk as the single source of loading truth.
 const routeWarmers:Record<string,()=>Promise<unknown>>={
- "/":HomePage.preload,
+ "/":preloadInitialHome,
+ "/portal":VoicePortalPage.preload,
  "/learn":LearnSectionPage.preload,
  "/chat":ChatSectionPage.preload,
  "/adventure":AdventurePage.preload,
@@ -143,9 +145,7 @@ function ProductCatalogGateForPath({pathname,children}:{pathname:string;children
  return usesSharedBaseCatalogs(pathname) ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
 }
 export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);
- const [preview,setPreview]=useState(()=>portalNavVisit(pathname,search));
- const portalPreview=portalNavVisit(pathname,search,preview);
- useLayoutEffect(()=>{if(portalPreview!==preview)setPreview(portalPreview)},[portalPreview,preview]);
+ const portalPreview=!legacyTvHome;
  const fortuneDestination=useFortuneDomainRedirect(pathname);
  useEffect(()=>{
   // Remember the last opened play/friend destination locally; never persist speech or messages.
@@ -154,7 +154,7 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
   if(!game&&!(friendId&&/^[a-z0-9-]{1,32}$/.test(friendId)))return;
   try{localStorage.setItem("crew_home_last_activity_v1",JSON.stringify({path:pathname,friendId:friendId||undefined,at:Date.now()}))}catch{/* Optional navigation history. */}
  },[pathname,search]);if(fortuneDestination)return null;const active=portalPreview?portalSectionForRoute(pathname,search):sectionForRoute(pathname,search);const privateBoardRoute=pathname.startsWith("/circle");return <>{uiLocaleFailedToLoad&&<div className="crew-locale-error" role="alert">{t("language.loadError")}</div>}<RouteErrorBoundary key={pathname}><GameRouteMonitor pathname={pathname}><Suspense fallback={<KooloLoader label={t("loading")}/>}><ProductCatalogGateForPath pathname={pathname}><Routes>
-<Route path="/" element={<AppChrome product="home"><HomePage/></AppChrome>}/>
+<Route path="/" element={legacyTvHome?<AppChrome product="home"><HomePage/></AppChrome>:<VoicePortalPage/>}/>
 <Route path="/adventure" element={<AppChrome product="home"><AdventurePage/></AppChrome>}/>
  <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
 <Route path="/explore" element={<AppChrome product="home"><ExploreSectionPage/></AppChrome>}/>

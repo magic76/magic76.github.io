@@ -46,7 +46,7 @@ export function AppChrome({product,children,headerAction}:{product:Product;child
  return <>
   <a className="crew-skip-link" href="#crew-main-content" onClick={event=>{const main=document.getElementById("crew-main-content");if(main){event.preventDefault();main.focus();main.scrollIntoView({block:"start"})}}}>{t("quickWins.skipMain")}</a>
   {fortuneHome?<header className="app-header"><div className="fortune-home-header"><Link className="fortune-home-brand" to="/fortune" aria-label={t("brand.homeLink",{name:"Koolo Fortune"})}><span>Koolo<b>.</b></span><small>FORTUNE</small></Link>{headerAction}</div></header>:<header className="app-header"><div className="shell inner">{!isFortuneDomain()&&<CrewFeatureMenu/>}<Link className="app-brand" to={isFortuneDomain()?"/fortune":product==="teacher"?"/teacher":"/"} aria-label={t("brand.homeLink",{name:"Koolo"+(productName?" "+productName:"")})} data-home-blink={homeMotion?"on":"off"} data-logo-tapped={logoTap>0?"true":"false"} onClick={event=>{if(homeLogo&&homeMotion){event.preventDefault();setLogoTap(count=>count+1)}}}><span className="koolo-wordmark-frame"><img className="app-wordmark" src="/brand/koolo-wordmark-koo-v2.svg" alt="" aria-hidden="true" width="160" height="48"/>{homeLogo&&<svg key={logoTap} className="koolo-home-blink" viewBox="0 0 160 48" focusable="false" aria-hidden="true"><g fill="#fcf9f9"><ellipse cx="55" cy="22.7" rx="4.8" ry="4"/><ellipse cx="81" cy="22.7" rx="4.8" ry="4"/></g><g fill="none" stroke="#153A35" strokeLinecap="round" strokeWidth="2.2"><path d="M51 23q4 3 8 0"/><path d="M77 23q4 3 8 0"/></g></svg>}</span><span className="app-title">{(headerContext||productName)&&<strong>{headerContext?.[0]||productName}</strong>}<small>{headerContext?.[1]||t("brand."+product)}</small></span></Link><div className="app-header-actions"><LanguageSwitcher/>{headerAction} </div></div></header>}
-  <main id="crew-main-content" tabIndex={-1} key={location.pathname} className="shell page page-enter" data-primary-route={/^\/(?:adventure|learn|me)?\/*$/.test(location.pathname)?"true":undefined}>{children||<Outlet/>}</main>
+  <main id="crew-main-content" tabIndex={-1} key={location.pathname} className="shell page page-enter" data-primary-route={/^\/(?:adventure|explore|learn|me)?\/*$/.test(location.pathname)?"true":undefined}>{children||<Outlet/>}</main>
   {fortuneHome?<footer className="fortune-home-footer"><span>© Koolo · Fortune</span><div className="fortune-home-footer-tools"><LanguageSwitcher/><a href="mailto:cs@koolo.app">{t("contact.label")}</a><Link to={"/feedback?from="+encodeURIComponent(location.pathname)}>{t("contact.feedback")}</Link>{!isFortuneDomain()&&<><CrewFeatureMenu/><OptionalWidgetBoundary><Suspense fallback={null}><CrewInstallEntry/></Suspense></OptionalWidgetBoundary></>}</div></footer>:<footer className="crew-contact-footer shell" aria-label={t("contact.region")}>
    <span>{t("contact.label")}</span>
    <a href="mailto:cs@koolo.app">cs@koolo.app</a>
@@ -67,9 +67,8 @@ const NAV_SECTIONS=[
 ] as const;
 function navDestination(item:(typeof NAV_SECTIONS)[number],portalPreview:boolean){
  if(!portalPreview)return item.to;
- if(item.id==="home")return "/portal";
- if(item.id==="adventure")return "/explore?from=portal";
- return item.to+"?from=portal";
+ if(item.id==="adventure")return "/explore";
+ return item.to;
 }
 function navIcon(item:(typeof NAV_SECTIONS)[number],portalPreview:boolean){
  return portalPreview&&item.id==="adventure"?"compass":item.icon;
@@ -93,7 +92,7 @@ export function MobileBottomNav({active,hiddenOnMobile=false,portalPreview=false
 /** Desktop retains the four-item global rail and SSG-required class. */
 export function GlobalNav({active,mobileImmersive=false,portalPreview=false}:{active:CrewSection;mobileImmersive?:boolean;portalPreview?:boolean}){
  const {t,i18n}=useTranslation("common");
- const index=CREW_SECTIONS.indexOf(active),dark=/^\/portal\/*$/.test(useLocation().pathname);
+ const index=CREW_SECTIONS.indexOf(active),pathname=useLocation().pathname,dark=portalPreview&&/^\/(?:portal)?\/*$/.test(pathname);
  return <>
   <nav className="global-nav" aria-label={t("nav.label")} data-preview={portalPreview}>
    <div className="inner">
