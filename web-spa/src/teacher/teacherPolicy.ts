@@ -11,6 +11,7 @@ import {targetSpokenLanguage} from "./targetLanguages";
 import {naturalSpeechDelivery} from "../live/naturalSpeechDelivery.mjs";
 import {composePrompt} from "../live/composePrompt";
 export type TeacherSessionMode="tutor"|"roleplay";
+const SPOKEN_CAPTION_POLICY="Speak naturally using only spoken words. Never emit LMDX, Markdown layout syntax or other display markup into the audio transcript. Send visual teaching material through the existing visual tool when available; otherwise continue speaking normally.";
 
 /** A conversational lesson, not the Friend persona or a continuous correction drill. */
 export function teacherNaturalRhythmPrompt(){
@@ -46,7 +47,7 @@ export function roleplayInstruction(input:{language:string;scene:string;goals:st
 export function buildTeacherSessionPolicy(input:{language:string;scene:string;goals:string[];rolePrompt?:string;
  mode:TeacherSessionMode;profile:TeacherProfile;teachingMode:TeachingMode;
  conversationMode:ConversationMode;spokenCorrections?:boolean;focus?:"pronunciation";languageStyle:string;accentStrength?:AccentStrength;customAccent?:string;speakingPace?:SpeakingPace;level:string;nativeLanguage:NativeLanguage;learnerSpeakingLevel:LearnerSpeakingLevel}){
- if(input.mode==="roleplay")return composePrompt([teacherLanguageRule(input.language,input.nativeLanguage,"immersion"),roleplayInstruction({...input,memory:buildRoleplayMemoryContext(input.language)}),buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent),buildPacePrompt(input.speakingPace),naturalSpeechDelivery("scene")]);
+ if(input.mode==="roleplay")return composePrompt([teacherLanguageRule(input.language,input.nativeLanguage,"immersion"),roleplayInstruction({...input,memory:buildRoleplayMemoryContext(input.language)}),buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent),buildPacePrompt(input.speakingPace),naturalSpeechDelivery("scene"),SPOKEN_CAPTION_POLICY]);
  const nativeLang=nativeLanguageName(input.nativeLanguage);
  const locale=buildAccentPrompt(input.language,input.languageStyle,input.accentStrength,input.customAccent);
  // Dedicated reading instruction: do not inherit generic conversation
@@ -55,7 +56,7 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
   readingLanguageDirective(targetSpokenLanguage(input.language),nativeLang,input.teachingMode),
   teacherIdentityPrompt({...input.profile,personality:"Attentive, exacting, direct and respectful.",teachingStrategy:"Act as a professional pronunciation examiner: listen closely to actual learner audio and assess precise target-accent production. Strict evidence-based correction is the priority, not casual chat or encouragement. Apply the same pronunciation standard across learner levels; distinguish clear errors, supported refinements and uncertain evidence. Report every supported pronunciation issue without a pedagogical count limit."},false),
   "Target language: "+input.language+". Native language: "+nativeLang+". Initial reading difficulty: "+input.level+".",
-  locale,buildPacePrompt(input.speakingPace)
+  locale,buildPacePrompt(input.speakingPace),SPOKEN_CAPTION_POLICY
  ]);
  const teaching=input.teachingMode==="beginner"?[
   "[TEACHING MODE: BEGINNER — native-language step-by-step support]",
@@ -93,6 +94,7 @@ export function buildTeacherSessionPolicy(input:{language:string;scene:string;go
  ];
  return composePrompt([
   teacherIdentityPrompt(input.profile),
+  SPOKEN_CAPTION_POLICY,
   "Target language: "+input.language+". Estimated vocabulary level: "+input.level+". Follow demonstrated ability, not a fixed level label.",
   "Native language: "+nativeLang+". "+locale,
   buildPacePrompt(input.speakingPace),
