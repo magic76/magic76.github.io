@@ -3,8 +3,8 @@ import {join} from "node:path";
 import {jpegDimensions,v2ShareFor} from "./seo-image-v2.mjs";
 
 const ORIGIN="https://koolo.app";
-const feature=slug=>ORIGIN+"/social/og/"+slug+"-koolo-v1.png";
-const HOME=ORIGIN+"/social/koolo-shared-v1.png";
+const feature=slug=>ORIGIN+"/social/og/"+slug+"-koolo-v2.png";
+const HOME=ORIGIN+"/social/koolo-shared-v2.png";
 const escape=value=>String(value).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 const decode=value=>value.replaceAll("&quot;",'"').replaceAll("&lt;","<").replaceAll("&gt;",">").replaceAll("&amp;","&");
 
