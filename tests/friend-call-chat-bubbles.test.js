@@ -48,7 +48,7 @@ test("new and modified TSX remain below 26000 bytes",()=>{
 
 test("identical rerenders leave manual scroll intact; streaming follows only with no active gesture",()=>{
  const fragment=list.slice(list.indexOf(" const contentKey=JSON.stringify"),list.indexOf(" function onScroll("));
- const render=Function("completed","showCurrentInput","currentInput","showCurrentOutput","currentOutput","translationEnabled","needTranslation","translationRows","suggestionsEnabled","suggestions","scrollRef","followRef","useEffect","learningFeedback","visualReply","touchStart","autoTop","lastTop","completedAssists","historicalTranslations",fragment);
+ const render=Function("completed","showCurrentInput","currentInput","showCurrentOutput","currentOutput","translationEnabled","needTranslation","translationRows","suggestionsEnabled","suggestions","scrollRef","followRef","useEffect","learningFeedback","visualReply","touchStart","autoTop","lastTop","completedAssists","historicalTranslations","photo","recognizingPending",fragment);
  let writes=0,prior,top=100;const pane={scrollHeight:900,clientHeight:300,get scrollTop(){return top},set scrollTop(value){top=Math.min(value,600);writes++}};
  const follow={current:true},touch={current:null},auto={current:null},last={current:0};
  const run=(output,rows=[],revision="")=>render([{input:"Hi",output:"Hello"}],false,"",true,output,true,true,rows,true,[],{current:pane},follow,(effect,[key])=>{if(key!==prior){prior=key;effect()}},{},{revision},touch,auto,last,undefined,new Map());
@@ -122,4 +122,18 @@ test("translation and latest reply hints default closed, expand only on the asso
  assert.match(list,/turn.id\|\|"caption:"\+turn.index,turn.index/);
  assert.match(list,/if\(!translationEnabled\|\|!needTranslation\)return null/);
  assert.match(list,/suggestionsEnabled&&latestAiKey===key/);
+});
+
+
+test("teacher photo and pending voice captions appear without a fabricated persisted turn",()=>{
+ assert.match(list,/turn\.input\?\.trim\(\)\|\|turn\.output\?\.trim\(\)\|\|turn\.photo/);
+ assert.match(list,/showCurrentInput\|\|photo\|\|recognizingPending\?<section/);
+ assert.match(list,/recognizingPending\?<p role="status" className="friend-caption-pending">/);
+ assert.match(list,/src=\{turn\.photo\}/);assert.match(list,/src=\{photo\}/);
+ assert.match(list,/learnerDraft!==undefined\|\|currentInput!==lastInput/);
+ const live=read("web-spa/src/live/useLiveSession.ts"),composer=read("web-spa/src/live/LiveComposer.tsx");
+ assert.match(live,/currentCaptionsRef\.current=\[\.\.\.currentCaptionsRef\.current,photo\?\{\.\.\.turn,photo\}:turn\]/);
+ assert.match(live,/turnsRef\.current=\[\.\.\.priorTurns,\.\.\.all\]/);
+ assert.match(composer,/!live\.pendingImage&&/);
+ assert.match(composer,/live\.sendStagedImage\(\)/);assert.match(composer,/live\.discardStagedImage\(\)/);
 });
