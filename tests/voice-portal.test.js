@@ -49,10 +49,10 @@ test("portal binds teacher portrait and target language to shared state and pres
  assert.match(page,/useTeacherStore\(s=>s.teacherProfile\)/);
  assert.match(page,/profile=getTeacherProfile\(ready\?selectedProfile:"emma"\)/);
  assert.match(page,/useTeacherStore\(s=>s.targetLanguage\)/);
- assert.match(page,/useTeacherStore\(s=>s.setTargetLanguage\)/);
+ assert.match(read("web-spa/src/components/HeaderControls.tsx"),/useTeacherStore\(s=>s.setTargetLanguage\)/);
  assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-teacher-avatar" decorative\/>/);
  assert.doesNotMatch(page,/accentLabel|vp-accent|vp-teacher-wave/);
- assert.match(page,/TARGET_LANGUAGES.map/);
+ assert.match(read("web-spa/src/components/HeaderControls.tsx"),/TARGET_LANGUAGES.map/);
  assert.match(page,/aria-haspopup="dialog" aria-expanded=\{picker\}/);
  assert.match(page,/<TeacherProfilePicker onClose=\{\(\)=>setPicker\(false\)\}/);
  assert.match(picker,/useTeacherStore\(s=>s.setTeacherProfile\)/);
@@ -384,9 +384,36 @@ test("portal and ordinary headers share one viewport logo anchor across mobile a
  assert.doesNotMatch(css,/\.vp-logo img\{[^}]*width:|\.vp-header\{[^}]*width:/);
  assert.doesNotMatch(desktop,/\.app-header \.shell\.inner\{[^}]*width:/);
  assert.match(chrome,/<div className="shell inner">\{legacyHeader&&!isFortuneDomain\(\)&&<CrewFeatureMenu\/>\}<Link className="app-brand"/);
- assert.match(chrome,/<div className="app-header-actions">\{!legacyHeader&&!isFortuneDomain\(\)&&<CrewFeatureMenu\/>\}<LanguageSwitcher\/>/);
+ assert.match(chrome,/<div className="app-header-actions">\{sharedHeader\?<HeaderControls\/>:<>\{!legacyHeader&&!isFortuneDomain\(\)&&<CrewFeatureMenu\/>\}<LanguageSwitcher\/>/);
  assert.match(chrome,/legacyHeader=import.meta.env.MODE==="tv-compat"/);
  assert.match(page,/<Link to="\/" className="vp-logo"[^>]*><img src="\/brand\/koolo-wordmark-koo-v2.svg" alt="Koolo" width="160" height="48"\/>/);
  assert.match(chrome,/<img className="app-wordmark" src="\/brand\/koolo-wordmark-koo-v2.svg"[^>]*width="160" height="48"\/>/);
  assert.match(css,/\.vp-logo img\{filter:brightness\(0\) invert\(1\)\}/);
+});
+
+
+test("ordinary and dark portal headers use one fixed-size target language and settings control",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),controls=read("web-spa/src/components/HeaderControls.tsx"),css=read("web-spa/src/components/headerControls.css"),portalCss=read("web-spa/src/pages/voicePortal.css");
+ assert.match(page,/<HeaderControls dark disabled=\{launching\} motion=\{\{paused,onToggle:\(\)=>setPaused\(value=>!value\),enableLabel:copy.motionOn,disableLabel:copy.motionOff\}\}\/>/);
+ assert.match(chrome,/sharedHeader=!legacyHeader&&!isFortuneDomain\(\)&&product!=="fortune"&&!headerAction/);
+ assert.match(chrome,/sharedHeader\?<HeaderControls\/>/);
+ assert.doesNotMatch(page+portalCss,/vp-header-tools|vp-language-code|vp-settings-panel/);
+ assert.match(controls,/data-surface=\{dark\?"dark":"light"\}/);
+ assert.match(controls,/ready\?savedTarget:"英文"/);
+ assert.match(controls,/onChange=\{event=>setTarget\(event.currentTarget.value\)\}/);
+ assert.match(controls,/disabled=\{disabled\}/);
+ assert.match(controls,/aria-label=\{t\("tutor.language"\)\}/);
+ assert.match(controls,/<details className="crew-header-settings">/);
+ assert.match(controls,/<LanguageSwitcher\/>\s*<Link className="crew-header-settings-link" to="\/settings">/);
+ assert.match(controls,/<div className="crew-header-desktop-features"><CrewFeatureMenu\/><\/div>/);
+ assert.match(css,/\.crew-header-controls\{[^}]*gap:6px;flex:none/);
+ assert.match(css,/\.crew-header-target,\.crew-header-settings>summary\{[^}]*height:44px;min-height:44px/);
+ assert.match(css,/\.crew-header-target\{[^}]*width:94px/);
+ assert.match(css,/\.crew-header-settings>summary\{width:44px/);
+ assert.match(css,/\.crew-header-target:focus-within/);
+ assert.match(css,/@media\(max-width:767px\)\{\.crew-header-desktop-features\{display:none\}/);
+ // The dark override may change tokens, not geometry.
+ const dark=css.match(/\.crew-header-controls\[data-surface="dark"\]\{([^}]+)\}/)?.[1];
+ assert.ok(dark);assert.ok(dark.split(";").filter(Boolean).every(decl=>decl.trim().startsWith("--ch-")));
+ assert.doesNotMatch(read("web-spa/src/i18n/LanguageSwitcher.tsx"),/setTargetLanguage/);
 });

@@ -1091,10 +1091,14 @@ check("public home SSG renders the real four-mode launcher and guide links witho
   assert.ok(body.includes('href="/'+prefix+'explore"'));
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
   assert.ok(body.includes('data-surface="dark"'));
+  assert.match(body,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="dark"/,prefix+" shared dark header");
+  assert.match(body,/<label class="crew-header-target">[\s\S]*?<select\b[\s\S]*?<\/select><\/label>/);
+  assert.match(body,/<details class="crew-header-settings">/);
  }
  for(const prefix of ["","en/"])for(const section of ["learn","explore"]){
   const file=prefix+section+"/index.html",html=read(file);
   assert.match(html,/<nav\b[^>]*class="crew-mobile-dock"[^>]*data-surface="light"/,file);
+  assert.match(html,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="light"/,file+" shared light header");
   assert.ok(html.includes('class="crew-section-hub crew-section-'+section+'"'),file+" actual prerendered content");
   assert.ok(html.includes('name="robots" content="index,follow"'),file);
  }
@@ -1126,6 +1130,7 @@ check("My account stays a private SPA asset, and its actual React route renders 
   for(const locale of ["zh-TW","en"]){
    const html=await renderStaticRoute("/me",locale);
    assert.match(html,/<div\b[^>]*class="crew-section-hub crew-section-me"/,locale+" actual React account page");
+   assert.match(html,/<div\b[^>]*class="crew-header-controls"[^>]*data-surface="light"/,locale+" shared light header");
    const dock=html.match(/<nav\b[^>]*class="crew-mobile-dock"[^>]*>[\s\S]*?<\/nav>/)?.[0];
    assert.ok(dock,locale+" shared dock");
    assert.match(dock,/<nav\b[^>]*data-active="me"[^>]*data-surface="light"/,locale);
