@@ -3,6 +3,7 @@ import {join,dirname} from "node:path";
 import {GAME_SEO_SLUGS} from "./game-seo.mjs";
 import {COURSE_SEO} from "./course-seo.mjs";
 import {previewUrl} from "./social-og.mjs";
+import {hasPublicHomeShell} from "./ssg-home-shell.mjs";
 
 export const SEO_ORIGIN="https://koolo.app";
 export const BASE_SEO_LOCALES=Object.freeze(["zh-TW","en"]);
@@ -104,7 +105,7 @@ export function publishInternationalPages({out,pages,rendered,makeHtml,sitemap})
    const canonical=canonicalUrl(entry.locale,path),key=entry.locale+":"+path;
    if(existing.has(canonical))throw Error("Duplicate sitemap URL: "+canonical);
    const body=rendered.get(key);
-   if(!body||!(entry.path==="/features"?body.includes('class="koolo-ad-header"')&&!body.includes('class="global-nav"'):body.includes('class="app-header"'))||!body.includes("<h1"))throw Error("Missing localized SSG: "+key);
+   if(!body||!(entry.path==="/features"?body.includes('class="koolo-ad-header"')&&!body.includes('class="global-nav"'):entry.path==="/"?hasPublicHomeShell(body):body.includes('class="app-header"'))||!body.includes("<h1"))throw Error("Missing localized SSG: "+key);
    const html=makeHtml(entry,body,htmlLinks);
    if(!html.includes('<html lang="'+htmlLanguage(entry.locale)+'">')||!html.includes('<link rel="canonical" href="'+canonical+'">')||!html.includes('name="robots" content="index,follow"')||html.includes('name="robots" content="noindex'))throw Error("Invalid localized HTML: "+key);
    const file=htmlFile(out,entry.locale,path);

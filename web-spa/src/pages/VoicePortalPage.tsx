@@ -14,6 +14,11 @@ import {getTeacherProfile} from "../teacher/teacherProfiles";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {VoicePortalOrb} from "./VoicePortalOrb";
+import {GuideHub} from "../guides/GuideHub";
+import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
+import {homeDeepLinkDestination} from "./homeDeepLink.mjs";
+import {warmAdjacentPrimaryRoutes} from "./primaryRouteWarmup";
+import {schedulePrimaryRouteWarmup,observePrimaryNavigation,finishPrimaryNavigation} from "../runtime/primaryNavigation";
 import "./voicePortal.css";
 
 const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
@@ -36,9 +41,10 @@ export default function VoicePortalPage(){
  const {i18n,t:common}=useTranslation("common"),locale=i18n.resolvedLanguage||i18n.language,copy=portalCopy(locale);
  const {t}=useTranslation("teacher");
  const navigate=useNavigate(),location=useLocation(),ready=useClientReady();
- const [mode,setMode]=useState<PortalMode>(()=>readPortalMode(location.state)||"free");
- const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(selectedProfile);
- const target=useTeacherStore(s=>s.targetLanguage),setTarget=useTeacherStore(s=>s.setTargetLanguage);
+ const isHome=location.pathname.replace(/\/+$/,"")==="";
+ const [mode,setMode]=useState<PortalMode>("free");
+ const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(ready?selectedProfile:"emma");
+ const savedTarget=useTeacherStore(s=>s.targetLanguage),setTarget=useTeacherStore(s=>s.setTargetLanguage),target=ready?savedTarget:"英文";
  const english=isEnglishPlacement(target);
  const {next,pending}=useLearningPlanRecommendation(ready,mode==="course"&&english);
  const modeCopy=copy.modes[mode];
@@ -46,8 +52,8 @@ export default function VoicePortalPage(){
  const destination=destinationFor(mode);
  const preparing=mode==="course"&&english&&(!ready||pending);
  const [picker,setPicker]=useState(false);
- const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(motionRestricted);
- const [visible,setVisible]=useState(()=>typeof document==="undefined"||document.visibilityState==="visible");
+ const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(false);
+ const [visible,setVisible]=useState(true);
  const timer=useRef<number|null>(null),busy=useRef(false);
  const rail=useRef<HTMLDivElement>(null);
  const centerMode=(choice:PortalMode,behavior:ScrollBehavior="smooth")=>{
@@ -56,6 +62,7 @@ export default function VoicePortalPage(){
  };
  useLayoutEffect(()=>{
   const list=rail.current,choice=readPortalMode(location.state)||"free";
+  setMode(choice);
   const card=list?.querySelector<HTMLElement>('[data-choice="'+choice+'"]');
   if(list&&card)list.scrollLeft=card.offsetLeft+card.offsetWidth/2-list.clientWidth/2;
  },[location.state]);
@@ -71,10 +78,22 @@ export default function VoicePortalPage(){
   if(nearest)setMode(nearest);
  };
  useEffect(()=>{
+  setPaused(motionRestricted());
   const update=()=>setVisible(document.visibilityState==="visible");
+  update();
   document.addEventListener("visibilitychange",update);
   return()=>{document.removeEventListener("visibilitychange",update);if(timer.current!==null)window.clearTimeout(timer.current)};
  },[]);
+ useEffect(()=>{
+  if(!isHome)return;
+  const target=homeDeepLinkDestination(location.search);
+  if(target){navigate(target,{replace:true});return}
+  observePrimaryNavigation();
+  finishPrimaryNavigation("/");
+  return schedulePrimaryRouteWarmup(()=>warmAdjacentPrimaryRoutes("/"),"/");
+ },[isHome,location.search,navigate]);
+ useEffect(()=>{if(isHome)document.title=common("seo.home")},[isHome,common]);
+ const market=internationalLearningCopy(locale);
  const launch=(event:MouseEvent<HTMLAnchorElement>,choice:PortalMode)=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
@@ -88,7 +107,7 @@ export default function VoicePortalPage(){
   setLaunching(true);
   timer.current=window.setTimeout(go,WARP_MS);
  };
- return <main className="voice-portal" data-mode={mode} data-motion={paused||!visible?"off":"on"} data-launching={launching?"true":"false"} aria-busy={launching}>
+ return <><main className="voice-portal" data-mode={mode} data-motion={paused||!visible?"off":"on"} data-launching={launching?"true":"false"} aria-busy={launching}>
   <div className="vp-space" aria-hidden="true"><i className="vp-nebula vp-nebula-a"/><i className="vp-nebula vp-nebula-b"/><i className="vp-horizon"/><div className="vp-stars">{Array.from({length:32},(_,i)=><i key={i} style={{left:((i*37+13)%101)+"%",top:((i*53+7)%97)+"%",animationDelay:-(i%9)*.7+"s",opacity:.25+(i%5)*.13}}/>)}</div></div>
   <header className="vp-header">
    <Link to="/" className="vp-logo" aria-label={copy.home}><img src="/brand/koolo-wordmark-koo-v2.svg" alt="Koolo" width="120" height="36"/></Link>
@@ -114,5 +133,7 @@ export default function VoicePortalPage(){
   </div>
 
   <div className="vp-warp" aria-hidden="true"/>
- </main>;
+ </main>{isHome&&<section className="vp-home-resources" aria-label={copy.moreOptions}>
+  <div className="vp-home-resources-inner"><h2>{market?.homeHeading??copy.teacher}</h2><p>{market?.homeBody??copy.subtitle}</p><GuideHub/><footer className="vp-home-footer"><Link to="/features">{copy.moreOptions}</Link><Link to="/feedback?from=%2F">{common("contact.feedback")}</Link><a href="mailto:cs@koolo.app">{common("contact.label")}</a></footer></div>
+ </section>}</>;
 }

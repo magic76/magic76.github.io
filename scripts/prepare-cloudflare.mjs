@@ -2,6 +2,7 @@ import {COURSE_SEO} from "./course-seo.mjs";
 import {addBootRecovery} from "./prepare-cloudflare-boot-recovery.mjs";
 import {buildTvCompat} from "./build-tv-compat.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
+import {hasPublicHomeShell} from "./ssg-home-shell.mjs";
 import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
 import {articleHead,articlePath,escapeHtml,safeJson,indexableArticle,decodeHtmlText} from "./research-seo.mjs";
 import {GAME_SEO_PAGES,GAME_SEO_SLUGS} from "./game-seo.mjs";
@@ -80,7 +81,7 @@ const linkedJsAssets=new Set(viteAssetTags.flatMap(tag=>{
 // document head, leaving unrelated lazy routes out of the critical path.
 const viteManifest=JSON.parse(readFileSync(join(out,".vite","manifest.json"),"utf8"));
 const ssgRouteEntries={
- "/":["src/pages/HomePage.tsx"],
+ "/":["src/pages/VoicePortalPage.tsx"],
  "/chat":["src/pages/ChatSectionPage.tsx"],
  "/adventure":["src/pages/AdventurePage.tsx"],
  "/learn":["src/pages/LearnSectionPage.tsx"],
@@ -163,10 +164,9 @@ cpSync(briefing,join(out,"briefings"),{recursive:true});
 // The actual React App is rendered at build time for public routes. Vite handles
 // TSX/assets; we reuse the old SEO files ONLY for their head metadata (title,
 // canonical, hreflang, social images and JSON-LD). No marketing HTML is shipped.
-const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages,homeShortsSeed}=await prerenderPublicRoutes(root);
+const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages}=await prerenderPublicRoutes(root);
 // Put the public hydration seed AFTER the visible markup so it does not delay
 // discovery of the LCP photo. No new runtime request or JS bundle import.
-const homeShortsTag=path=>path==="/"&&homeShortsSeed?'<script id="crew-home-shorts-seed" type="application/json">'+safeJson(homeShortsSeed)+'</script>':"";
 // Static 1200x630 OG PNGs, emitted at build time only.
 writeStaticPreviews(out,{
  courseSlugs:COURSE_SEO.map(c=>c.slug),
@@ -205,7 +205,7 @@ for(const locale of ["zh","en"]){
   // but Pages serves those same first-party assets at /assets/... (copied above).
   // Never publish dev-server file-system paths in an SSG document.
   if(page)page=page.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
-  if(!page||!page.includes("app-header"))throw Error("React SSG failed: "+relative);
+  if(path==="/"? !hasPublicHomeShell(page):!page||!page.includes("app-header"))throw Error("React SSG failed: "+relative);
   const publicPath=normalizePath((locale==="en"?"/en":"")+path);
   const bodyTheme=slug==="teacher"?"teacher-theme":slug==="story"?"story-theme":slug==="fortune"?"fortune-theme":"";
   const seed=slug==="research"&&research.days.get(research.index.days[0])
@@ -216,7 +216,7 @@ for(const locale of ["zh","en"]){
    .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags)
    .replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>")
    .replace(/<body>[\s\S]*?<\/body>/,()=>
-    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+homeShortsTag(path)+bootMarkup+'</body>');
+    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+bootMarkup+'</body>');
   const target=join(out,relative);
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,html);
@@ -576,13 +576,14 @@ writeEditorialPages(root,out);
 const fullSitemap=sitemap.replace("</urlset>",guideSitemapEntries+newline+baziSitemapEntries(seoLastmod)+newline+numerologySitemapEntries(seoLastmod)+newline+intentSitemapEntries(seoLastmod)+newline+editorialSitemapEntries(editorialItems)+newline+sitemapEntries+newline+"</urlset>");
 const makeLocalizedHtml=(entry,body,htmlLinks)=>{
  const path=entry.path,ssgPath=normalizePath(publicPath(entry.locale,path));
+ if(path==="/"&&!hasPublicHomeShell(body))throw Error("Localized home SSG failed: "+ssgPath);
  const page=body.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
  const theme=path.startsWith("/teacher")||path==="/learn"?"teacher-theme":path==="/story"?"story-theme":path==="/fortune"?"fortune-theme":"";
  const head=viteHtml.slice(0,viteHtml.indexOf("</head>"))
   .replace(/<html lang="[^"]*">/,'<html lang="'+htmlLanguage(entry.locale)+'">')
   .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="index,follow">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
- return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+homeShortsTag(path)+bootMarkup+'</body></html>';
+ return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
