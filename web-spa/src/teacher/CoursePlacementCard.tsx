@@ -13,11 +13,11 @@ import {loadEnglishAssessment} from "./englishAssessmentResult";
 import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
 import {PersonalizedCoursePlanCard} from "./PersonalizedCoursePlanCard";
 import {useAssessmentAccount} from "./useAssessmentAccount";
-function PlanHeading({level,onOpen,disabled=false}:{level?:string;onOpen?:()=>void;disabled?:boolean}){
+function PlanHeading({level,onOpen,disabled=false,member=false}:{level?:string;onOpen?:()=>void;disabled?:boolean;member?:boolean}){
  const portalMode=readPortalMode(useLocation().state);
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  return <header className="crew-section-heading">
-  <Link to={portalMode?"/":"/learn"} state={portalState(portalMode)} className="btn secondary small">{portalMode?t("common:nav.home"):t("back")}</Link><h1>{t("planTitle")}</h1>
+  <Link to={portalMode?"/":"/learn"} state={portalState(portalMode)} className="btn secondary small">{portalMode?t("common:nav.home"):t("back")}</Link><h1>{t(member?"planTitle":"reportTitle")}</h1>
   {onOpen&&<button type="button" className="btn secondary crew-learning-plan-level" aria-haspopup="dialog" aria-label={t("reportTitle")+" · "+(level??t("notAssessed"))} disabled={disabled} onClick={onOpen}>{level??t("notAssessed")}<span aria-hidden="true">›</span></button>}
  </header>;
 }
@@ -31,7 +31,7 @@ function MemberPlacement({language}:{language:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  if(loading)return <PlanHeading/>;
  if(account?.user)return <PlacementSession key={account.user.id+":"+language} language={language} memberId={account.user.id}/>;
- return <><PlanHeading/><section className="section panel"><h2>{t("personalized")}</h2><p>{t(failed?"memberFailed":"placementSignIn")}</p><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")}</Link></section></>;
+ return <><PlanHeading/><section className="section panel"><p>{t(failed?"memberFailed":"placementSignIn")}</p><p>{t("reportNote")}</p><div className="english-assessment-actions"><Link className="btn primary" to="/account?returnTo=%2Flearn%2Fplan">{t("signIn")} · {t("start")}</Link><Link className="btn secondary" to="/teacher/course">{t("practice")} · {t("teacher:learn.course")}</Link></div></section></>;
 }
 function PlacementSession({language,memberId}:{language:string;memberId:string}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
@@ -59,7 +59,7 @@ function PlacementSession({language,memberId}:{language:string;memberId:string})
   setPlaying(true);setAudioError(false);
   try{await speakLearningText(q.passage,"en");setHeard(true)}catch{setAudioError(true)}finally{setPlaying(false)}
  }
- return <><PlanHeading level={assessment?.level} onOpen={()=>setReportOpen(true)} disabled={active}/><section className="section panel crew-learning-plan-session" aria-label={t("personalized")} style={{display:"grid",gap:12}}>
+ return <><PlanHeading member level={assessment?.level} onOpen={()=>setReportOpen(true)} disabled={active}/><section className="section panel crew-learning-plan-session" aria-label={t("personalized")} style={{display:"grid",gap:12}}>
   {q?<h2>{t("placementStart")}</h2>:!hasPlan&&<h2>{t("planStart")}</h2>}
   {q?<><p className="meta" role="status">{history.length+1} / {PLACEMENT_LENGTH} · {t(q.skill==="listening"?"listeningSkill":q.skill)}</p>
    {q.skill==="reading"&&<p lang="en">{q.passage}</p>}

@@ -84,3 +84,12 @@ test("home and full plan share the next lesson and fall back for an empty catalo
  assert.match(card,/<details className="crew-growth-topics">/);
  assert.match(entry,/getAssessmentMemberId\(\)!==owner/);assert.match(entry,/removeEventListener\("focus",refresh\)/);
  });
+
+test("guest learning growth entry explains assessment and retains a public trial route",()=>{
+ const fs=require("node:fs");
+ const entry=fs.readFileSync("web-spa/src/teacher/LearningPlanEntry.tsx","utf8"),page=fs.readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
+ assert.match(entry,/t\(member\?"planTitle":"reportTitle"\)/);
+ assert.match(page,/to="\/account\?returnTo=%2Flearn%2Fplan"/);
+ assert.match(page,/to="\/teacher\/course"/);
+ assert.match(page,/if\(account\?\.user\)return <PlacementSession/);
+});
