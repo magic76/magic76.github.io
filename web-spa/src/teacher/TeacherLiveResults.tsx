@@ -1,11 +1,13 @@
 import {liveCourseHref} from "./liveCourseGuide";
 import {useTranslation} from "react-i18next";
-import {Link} from "react-router-dom";
+import {readPortalMode,portalState} from "../pages/portalJourney";
+import {Link,useLocation} from "react-router-dom";
 import {use} from "react";
 import {loadTeacherCourse} from "./teacherCallMaterials";
 import type {CourseLesson} from "./courseTypes";
 export type VoicePracticeResult={durationMs:number;exchanges:number;recorded:boolean};
 export function TeacherLiveResults({guidedCourse=false,course,result,finishError}:{guidedCourse?:boolean;course:CourseLesson;result:VoicePracticeResult|null;finishError:boolean}){
+ const portalMode=readPortalMode(useLocation().state),journey=portalState(portalMode);
  const {nextUnlockedLesson,courseDisplayTitle}=use(loadTeacherCourse());
  const {t,i18n}=useTranslation(["lesson","teacher"]);
  const retryHref=guidedCourse?liveCourseHref(course.id):"/teacher/live?mode=course&lesson="+encodeURIComponent(course.id);
@@ -22,10 +24,10 @@ export function TeacherLiveResults({guidedCourse=false,course,result,finishError
    <div className="report-body" role="status">{result.recorded?t("live.practiceRecorded",{defaultValue:"Your speaking practice is recorded (no score)."}):t("live.practiceNotRecorded",{defaultValue:"This session was not recorded as lesson completion."})}</div>
   </>}
   <div className="actions">
-   {next&&<Link className="btn primary small" to={"/teacher/course?lesson="+encodeURIComponent(next.id)}>{t("live.course.next")}</Link>}
+   {next&&<Link className="btn primary small" to={"/teacher/course?lesson="+encodeURIComponent(next.id)} state={journey}>{t("live.course.next")}</Link>}
    {result&&<Link reloadDocument className="btn secondary small" to={retryHref}>{t("learnToday.retryLesson")}</Link>}
-   <Link className="btn secondary small" to={"/teacher/course?lesson="+encodeURIComponent(course.id)}>{t("live.course.map")}</Link>
-   <Link className="btn secondary small" to="/learn">{t("lesson:learnToday.backToLearn")}</Link>
+   <Link className="btn secondary small" to={"/teacher/course?lesson="+encodeURIComponent(course.id)} state={journey}>{t("live.course.map")}</Link>
+   {portalMode?<Link className="btn secondary small" to="/portal" state={journey}>{t("common:nav.home")}</Link>:<Link className="btn secondary small" to="/learn">{t("lesson:learnToday.backToLearn")}</Link>}
   </div>
  </section>;
 }

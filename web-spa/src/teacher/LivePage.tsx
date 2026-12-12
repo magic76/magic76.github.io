@@ -1,3 +1,4 @@
+import{usePortalNavigate as nav}from"../pages/portalJourney";
 import{useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";
 import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
 import {usePersonalizedPractice} from "./usePersonalizedPractice";
@@ -25,7 +26,7 @@ import{voiceIdentityPrompt,normalizeLiveVoice}from"../live/voiceIdentity";
 import{personalMemoryEnabled,hasMeaningfulLearnerSpeech,rememberTeacherConversation}from"./studentMemory";
 import{recordCompletedTutorSession}from"./teacherPracticeHistory";
 import{consumeReviewFocus,markReviewPracticed}from"./learningReview";
-import{useEffect,useMemo,useRef,useState}from"react";import{Link,Navigate,useNavigate,useSearchParams}from"react-router-dom";
+import{useEffect,useMemo,useRef,useState}from"react";import{Link,Navigate,useSearchParams}from"react-router-dom";
 import{LiveControls,ResumeGate}from"../live/LiveControls";import{GuestLiveStarter}from"../live/GuestLiveStarter";import{GuestTrialFinish}from"../live/GuestTrialExperience";
 import{PinyinHint}from"./PinyinHint";
 import{DesktopLivePanel,TeacherProfilePicker}from"./LazyLivePanels";import{useLiveSession}from"../live/useLiveSession";
@@ -50,7 +51,7 @@ export function TeacherLivePage(){const [params]=useSearchParams(),materials=use
 function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,customScenario,nativeHint}:TeacherCallMaterials&{nativeHint:string}){
  const [guestAuxiliaryToken,setGuestAuxiliaryToken]=useState<string>(),[granted,setGranted]=useState(false),[visualGranted,setVisualGranted]=useState(false);
  const {t,i18n:locale}=useTranslation(["lesson","teacher"]);const english=locale.language==="en",zh=locale.language==="zh-TW";
- const navigate=useNavigate(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
+ const navigate=nav(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
  const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[picker,setPicker]=useState(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
  const[endingCourse,setEndingCourse]=useState(false);
  const [callOptions,setCallOptions]=useState(false),[historyOpen,setHistoryOpen]=useState(false);
@@ -164,7 +165,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const endAndReturn=async(preserve=false)=>{
   if(customScenario){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{navigate("/teacher/course")}return}
   if(personalized){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{navigate("/learn/plan")}return}
-  if(grammarReturn){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}catch{/* Returning must not be blocked by a failed snapshot. */}finally{returnFromGrammar()}return}
+  if(grammarReturn){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}catch{}finally{returnFromGrammar()}return}
   if(guest||course?.specialty==="writing"){await live.stop(true,preserve);navigate("/learn");return}
   if(endRequestedRef.current||endingCourse){
    if(course&&(courseResult||finishError))navigate("/learn");

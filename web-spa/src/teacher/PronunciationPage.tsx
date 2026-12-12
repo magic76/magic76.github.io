@@ -1,6 +1,7 @@
 import {trackUsageEvent} from "../analytics/usage";
 import{lazy,Suspense,use,useEffect,useMemo,useRef,useState}from"react";
-import{Link,useLocation,useNavigate,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
+import{usePortalNavigate}from"../pages/portalJourney";
+import{Link,useLocation,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
 import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";
 import{getTeacherProfile}from"./teacherProfiles";
 
@@ -46,7 +47,7 @@ const levels=[
 const automatic={id:"auto",title:"AI pronunciation coach",source:"Koolo",level:"Practice",seconds:20,focus:"pronunciation · rhythm",category:"AI",text:""};
 const custom={...automatic,id:"custom",title:"Custom reading",text:""};
 export function PronunciationPage(){
- const navigate=useNavigate();
+ const navigate=usePortalNavigate();
  const practice=useLocation().state as {phrase?:string;language?:string}|null;
  const {t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");

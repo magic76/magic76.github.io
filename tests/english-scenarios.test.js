@@ -91,7 +91,7 @@ test("custom scenario extends existing roleplay and keeps regular courses and qu
  const page=read("teacher/CoursePage.tsx"),entry=read("teacher/CustomScenarioEntry.tsx"),materials=read("teacher/teacherCallMaterials.ts"),gate=read("teacher/TopicCourseGate.tsx"),live=read("teacher/LivePage.tsx");
  assert.match(page,/<CustomScenarioEntry\/>/);
  assert.match(page,/lessonUnlocked\(briefing.id\)/);
- assert.match(entry,/navigate\(CUSTOM_SCENARIO_PATH,\{state:\{customScenario:valid\}\}\)/);
+ assert.match(entry,/navigate\(CUSTOM_SCENARIO_PATH,\{state:\{customScenario:valid,\.\.\.journey\}\}\)/);
  assert.match(entry,/disabled=\{!valid\}/);
  assert.doesNotMatch(entry,/localStorage|sessionStorage|useLiveSession|fetch\s*\(|getUserMedia|geminiKey/);
  assert.match(materials,/customScenario:readCustomScenario\(params,state\)/);

@@ -7,20 +7,32 @@
     "teacher": "AI 老師 · 即時口說",
     "hint": "沿用你的語言與老師設定",
     "other": "更多對話方式",
-    "friend": "自由對談",
-    "friendDetail": "自由對談",
-    "scene": "情境對話",
-    "sceneDetail": "咖啡廳點餐",
-    "custom": "自訂劇本",
-    "customDetail": "輸入你的劇本",
-    "placeholder": "例如：飯店退房時，發現帳單多算一晚。",
-    "privacy": "請勿輸入敏感個資",
-    "enter": "開始對話",
     "warp": "正在準備對話…",
     "home": "返回首頁",
     "motionOn": "開啟動效",
     "motionOff": "暫停動效",
-    "airport": "機場過海關"
+    "modes": {
+      "free": {
+        "label": "自由對談",
+        "description": "想聊什麼都可以",
+        "start": "開始對談"
+      },
+      "course": {
+        "label": "AI 課程",
+        "description": "跟著學習計畫，循序提升口說",
+        "start": "開始學習"
+      },
+      "scenario": {
+        "label": "情境練習",
+        "description": "練習真實生活中的對話",
+        "start": "選擇情境"
+      },
+      "reading": {
+        "label": "朗讀糾音",
+        "description": "改善發音、節奏與流暢度",
+        "start": "開始朗讀"
+      }
+    }
   },
   "zh-CN": {
     "kicker": "AI 语音对话",
@@ -30,20 +42,32 @@
     "teacher": "AI 老师 · 即时口语",
     "hint": "沿用你的语言与老师设置",
     "other": "更多对话方式",
-    "friend": "自由对话",
-    "friendDetail": "自由对话",
-    "scene": "情景对话",
-    "sceneDetail": "咖啡厅点餐",
-    "custom": "自定义剧本",
-    "customDetail": "输入你的剧本",
-    "placeholder": "例如：酒店退房时发现账单多算一晚。",
-    "privacy": "请勿输入敏感个人信息",
-    "enter": "开始对话",
     "warp": "正在准备对话…",
     "home": "返回首页",
     "motionOn": "开启动效",
     "motionOff": "暂停动效",
-    "airport": "机场过海关"
+    "modes": {
+      "free": {
+        "label": "自由对话",
+        "description": "想聊什么都可以",
+        "start": "开始对话"
+      },
+      "course": {
+        "label": "AI 课程",
+        "description": "跟着学习计划，逐步提升口语",
+        "start": "开始学习"
+      },
+      "scenario": {
+        "label": "情景练习",
+        "description": "练习真实生活中的对话",
+        "start": "选择情景"
+      },
+      "reading": {
+        "label": "朗读纠音",
+        "description": "改善发音、节奏与流利度",
+        "start": "开始朗读"
+      }
+    }
   },
   "en": {
     "kicker": "LIVE AI CONVERSATION",
@@ -53,20 +77,32 @@
     "teacher": "AI tutor · Live practice",
     "hint": "Uses your current language and tutor settings",
     "other": "More conversation options",
-    "friend": "Free conversation",
-    "friendDetail": "Free conversation",
-    "scene": "Roleplay",
-    "sceneDetail": "Order at a café",
-    "custom": "Custom script",
-    "customDetail": "Write your scenario",
-    "placeholder": "Example: At hotel checkout, the bill includes an extra night.",
-    "privacy": "Do not enter sensitive personal information",
-    "enter": "Start conversation",
     "warp": "Preparing your conversation…",
     "home": "Back to home",
     "motionOn": "Enable motion",
     "motionOff": "Pause motion",
-    "airport": "Airport immigration"
+    "modes": {
+      "free": {
+        "label": "Free conversation",
+        "description": "Talk about anything you like",
+        "start": "Start conversation"
+      },
+      "course": {
+        "label": "AI lessons",
+        "description": "Follow your learning plan and build speaking skills",
+        "start": "Start learning"
+      },
+      "scenario": {
+        "label": "Roleplay",
+        "description": "Practice real-life conversations",
+        "start": "Choose a scenario"
+      },
+      "reading": {
+        "label": "Read aloud",
+        "description": "Improve pronunciation, rhythm and fluency",
+        "start": "Start reading"
+      }
+    }
   },
   "ja": {
     "kicker": "AI 音声会話",
@@ -76,20 +112,32 @@
     "teacher": "AI 講師 · 音声練習",
     "hint": "現在の言語と講師の設定を使用",
     "other": "その他の会話方法",
-    "friend": "自由会話",
-    "friendDetail": "自由会話",
-    "scene": "場面別会話",
-    "sceneDetail": "カフェで注文",
-    "custom": "自分のシナリオ",
-    "customDetail": "シナリオを入力",
-    "placeholder": "例：ホテルの会計に一泊分多く請求された。",
-    "privacy": "個人の機密情報は入力しないでください",
-    "enter": "会話を始める",
     "warp": "会話を準備しています…",
     "home": "ホームに戻る",
     "motionOn": "動きを有効にする",
     "motionOff": "動きを止める",
-    "airport": "空港の入国審査"
+    "modes": {
+      "free": {
+        "label": "自由会話",
+        "description": "好きな話題で自由に話そう",
+        "start": "会話を始める"
+      },
+      "course": {
+        "label": "AI レッスン",
+        "description": "学習プランで段階的に会話力を伸ばす",
+        "start": "学習を始める"
+      },
+      "scenario": {
+        "label": "場面別練習",
+        "description": "日常の場面で会話を練習",
+        "start": "場面を選ぶ"
+      },
+      "reading": {
+        "label": "音読・発音",
+        "description": "発音、リズム、流暢さを改善",
+        "start": "音読を始める"
+      }
+    }
   },
   "es": {
     "kicker": "CONVERSACIÓN CON IA",
@@ -99,20 +147,32 @@
     "teacher": "Tutor IA · Práctica en vivo",
     "hint": "Usa tus ajustes de idioma y tutor",
     "other": "Más opciones de conversación",
-    "friend": "Conversación libre",
-    "friendDetail": "Conversación libre",
-    "scene": "Juego de roles",
-    "sceneDetail": "Pedir en un café",
-    "custom": "Guion propio",
-    "customDetail": "Escribe tu escenario",
-    "placeholder": "Ejemplo: el hotel cobró una noche extra.",
-    "privacy": "No introduzcas datos personales sensibles",
-    "enter": "Iniciar conversación",
     "warp": "Preparando la conversación…",
     "home": "Volver al inicio",
     "motionOn": "Activar animación",
     "motionOff": "Pausar animación",
-    "airport": "Control de pasaportes"
+    "modes": {
+      "free": {
+        "label": "Conversación libre",
+        "description": "Habla de lo que quieras",
+        "start": "Iniciar conversación"
+      },
+      "course": {
+        "label": "Clases con IA",
+        "description": "Mejora tu expresión oral con tu plan",
+        "start": "Empezar a aprender"
+      },
+      "scenario": {
+        "label": "Simulación",
+        "description": "Practica conversaciones reales",
+        "start": "Elegir situación"
+      },
+      "reading": {
+        "label": "Lectura en voz alta",
+        "description": "Mejora la pronunciación y la fluidez",
+        "start": "Empezar a leer"
+      }
+    }
   },
   "pt-BR": {
     "kicker": "CONVERSA COM IA",
@@ -122,20 +182,32 @@
     "teacher": "Tutor IA · Prática ao vivo",
     "hint": "Usa suas preferências de idioma e tutor",
     "other": "Mais opções de conversa",
-    "friend": "Conversa livre",
-    "friendDetail": "Conversa livre",
-    "scene": "Simulação",
-    "sceneDetail": "Pedir em um café",
-    "custom": "Roteiro próprio",
-    "customDetail": "Escreva seu cenário",
-    "placeholder": "Exemplo: o hotel cobrou uma noite a mais.",
-    "privacy": "Não insira dados pessoais sensíveis",
-    "enter": "Iniciar conversa",
     "warp": "Preparando a conversa…",
     "home": "Voltar ao início",
     "motionOn": "Ativar animação",
     "motionOff": "Pausar animação",
-    "airport": "Imigração no aeroporto"
+    "modes": {
+      "free": {
+        "label": "Conversa livre",
+        "description": "Converse sobre o que quiser",
+        "start": "Iniciar conversa"
+      },
+      "course": {
+        "label": "Aulas com IA",
+        "description": "Melhore a fala com seu plano de estudos",
+        "start": "Começar a aprender"
+      },
+      "scenario": {
+        "label": "Simulação",
+        "description": "Pratique conversas reais",
+        "start": "Escolher cenário"
+      },
+      "reading": {
+        "label": "Leitura em voz alta",
+        "description": "Melhore a pronúncia e a fluência",
+        "start": "Começar a ler"
+      }
+    }
   },
   "id": {
     "kicker": "PERCAKAPAN AI",
@@ -145,20 +217,32 @@
     "teacher": "Tutor AI · Latihan langsung",
     "hint": "Gunakan pengaturan bahasa dan tutor saat ini",
     "other": "Pilihan percakapan lainnya",
-    "friend": "Obrolan bebas",
-    "friendDetail": "Obrolan bebas",
-    "scene": "Bermain peran",
-    "sceneDetail": "Pesan di kafe",
-    "custom": "Skenario sendiri",
-    "customDetail": "Tulis skenariomu",
-    "placeholder": "Contoh: tagihan hotel kelebihan satu malam.",
-    "privacy": "Jangan masukkan informasi pribadi sensitif",
-    "enter": "Mulai percakapan",
     "warp": "Menyiapkan percakapan…",
     "home": "Kembali ke beranda",
     "motionOn": "Aktifkan animasi",
     "motionOff": "Jeda animasi",
-    "airport": "Imigrasi bandara"
+    "modes": {
+      "free": {
+        "label": "Obrolan bebas",
+        "description": "Bicarakan apa saja",
+        "start": "Mulai mengobrol"
+      },
+      "course": {
+        "label": "Pelajaran AI",
+        "description": "Tingkatkan kemampuan bicara dengan rencana belajar",
+        "start": "Mulai belajar"
+      },
+      "scenario": {
+        "label": "Bermain peran",
+        "description": "Latih percakapan sehari-hari",
+        "start": "Pilih situasi"
+      },
+      "reading": {
+        "label": "Membaca nyaring",
+        "description": "Tingkatkan pelafalan dan kelancaran",
+        "start": "Mulai membaca"
+      }
+    }
   },
   "fr": {
     "kicker": "CONVERSATION AVEC L’IA",
@@ -168,20 +252,32 @@
     "teacher": "Tuteur IA · Pratique en direct",
     "hint": "Utilise vos réglages de langue et de tuteur",
     "other": "Autres modes de conversation",
-    "friend": "Conversation libre",
-    "friendDetail": "Conversation libre",
-    "scene": "Jeu de rôle",
-    "sceneDetail": "Commander au café",
-    "custom": "Scénario personnel",
-    "customDetail": "Écrivez votre scénario",
-    "placeholder": "Exemple : l'hôtel a facturé une nuit de trop.",
-    "privacy": "Ne saisissez pas de données personnelles sensibles",
-    "enter": "Démarrer la conversation",
     "warp": "Préparation de la conversation…",
     "home": "Retour à l'accueil",
     "motionOn": "Activer les animations",
     "motionOff": "Mettre en pause",
-    "airport": "Contrôle des passeports"
+    "modes": {
+      "free": {
+        "label": "Conversation libre",
+        "description": "Parlez de ce que vous voulez",
+        "start": "Démarrer la conversation"
+      },
+      "course": {
+        "label": "Cours avec IA",
+        "description": "Progressez à l’oral avec votre programme",
+        "start": "Commencer à apprendre"
+      },
+      "scenario": {
+        "label": "Jeu de rôle",
+        "description": "Pratiquez des conversations du quotidien",
+        "start": "Choisir une situation"
+      },
+      "reading": {
+        "label": "Lecture à voix haute",
+        "description": "Améliorez la prononciation et la fluidité",
+        "start": "Commencer à lire"
+      }
+    }
   },
   "de": {
     "kicker": "KI-SPRACHGESPRÄCH",
@@ -191,20 +287,32 @@
     "teacher": "KI-Tutor · Live-Übung",
     "hint": "Nutzt deine Sprach- und Tutoreinstellungen",
     "other": "Weitere Gesprächsoptionen",
-    "friend": "Freies Gespräch",
-    "friendDetail": "Freies Gespräch",
-    "scene": "Rollenspiel",
-    "sceneDetail": "Im Café bestellen",
-    "custom": "Eigenes Szenario",
-    "customDetail": "Schreibe dein Szenario",
-    "placeholder": "Beispiel: Das Hotel berechnet eine Nacht zu viel.",
-    "privacy": "Keine sensiblen personenbezogenen Daten eingeben",
-    "enter": "Gespräch starten",
     "warp": "Gespräch wird vorbereitet…",
     "home": "Zur Startseite",
     "motionOn": "Animation aktivieren",
     "motionOff": "Animation pausieren",
-    "airport": "Einreisekontrolle"
+    "modes": {
+      "free": {
+        "label": "Freies Gespräch",
+        "description": "Sprich über alles, was dich interessiert",
+        "start": "Gespräch starten"
+      },
+      "course": {
+        "label": "KI-Lektionen",
+        "description": "Verbessere dein Sprechen mit deinem Lernplan",
+        "start": "Lernen starten"
+      },
+      "scenario": {
+        "label": "Rollenspiel",
+        "description": "Übe Gespräche aus dem Alltag",
+        "start": "Situation wählen"
+      },
+      "reading": {
+        "label": "Vorlesen",
+        "description": "Verbessere Aussprache und Sprachfluss",
+        "start": "Vorlesen starten"
+      }
+    }
   },
   "ko": {
     "kicker": "AI 음성 대화",
@@ -214,20 +322,32 @@
     "teacher": "AI 튜터 · 실시간 연습",
     "hint": "현재 언어 및 튜터 설정 사용",
     "other": "다른 대화 방식",
-    "friend": "자유 대화",
-    "friendDetail": "자유 대화",
-    "scene": "상황별 대화",
-    "sceneDetail": "카페 주문",
-    "custom": "맞춤 시나리오",
-    "customDetail": "시나리오 입력",
-    "placeholder": "예: 호텔 요금에 하루 숙박비가 더 청구되었다.",
-    "privacy": "민감한 개인정보를 입력하지 마세요",
-    "enter": "대화 시작",
     "warp": "대화 준비 중…",
     "home": "홈으로",
     "motionOn": "애니메이션 켜기",
     "motionOff": "애니메이션 일시정지",
-    "airport": "공항 입국 심사"
+    "modes": {
+      "free": {
+        "label": "자유 대화",
+        "description": "원하는 주제로 자유롭게 대화하세요",
+        "start": "대화 시작"
+      },
+      "course": {
+        "label": "AI 수업",
+        "description": "학습 계획으로 말하기 실력을 높이세요",
+        "start": "학습 시작"
+      },
+      "scenario": {
+        "label": "상황 연습",
+        "description": "실생활 대화를 연습하세요",
+        "start": "상황 선택"
+      },
+      "reading": {
+        "label": "소리 내어 읽기",
+        "description": "발음과 리듬, 유창성을 개선하세요",
+        "start": "읽기 시작"
+      }
+    }
   },
   "vi": {
     "kicker": "TRÒ CHUYỆN VỚI AI",
@@ -237,20 +357,32 @@
     "teacher": "Gia sư AI · Luyện nói trực tiếp",
     "hint": "Dùng cài đặt ngôn ngữ và gia sư hiện tại",
     "other": "Các cách trò chuyện khác",
-    "friend": "Trò chuyện tự do",
-    "friendDetail": "Trò chuyện tự do",
-    "scene": "Hội thoại nhập vai",
-    "sceneDetail": "Gọi món ở quán cà phê",
-    "custom": "Kịch bản riêng",
-    "customDetail": "Viết tình huống của bạn",
-    "placeholder": "Ví dụ: khách sạn tính thêm một đêm.",
-    "privacy": "Không nhập thông tin cá nhân nhạy cảm",
-    "enter": "Bắt đầu trò chuyện",
     "warp": "Đang chuẩn bị cuộc trò chuyện…",
     "home": "Về trang chủ",
     "motionOn": "Bật hiệu ứng",
     "motionOff": "Tạm dừng hiệu ứng",
-    "airport": "Nhập cảnh sân bay"
+    "modes": {
+      "free": {
+        "label": "Trò chuyện tự do",
+        "description": "Nói về bất cứ chủ đề nào bạn thích",
+        "start": "Bắt đầu trò chuyện"
+      },
+      "course": {
+        "label": "Bài học AI",
+        "description": "Nâng cao kỹ năng nói theo kế hoạch học",
+        "start": "Bắt đầu học"
+      },
+      "scenario": {
+        "label": "Hội thoại nhập vai",
+        "description": "Luyện hội thoại trong đời thực",
+        "start": "Chọn tình huống"
+      },
+      "reading": {
+        "label": "Đọc thành tiếng",
+        "description": "Cải thiện phát âm, nhịp điệu và độ trôi chảy",
+        "start": "Bắt đầu đọc"
+      }
+    }
   },
   "th": {
     "kicker": "สนทนาด้วยเสียงกับ AI",
@@ -260,19 +392,31 @@
     "teacher": "ครู AI · ฝึกพูดสด",
     "hint": "ใช้การตั้งค่าภาษาและครูปัจจุบัน",
     "other": "ตัวเลือกการสนทนาอื่น ๆ",
-    "friend": "สนทนาอิสระ",
-    "friendDetail": "สนทนาอิสระ",
-    "scene": "สนทนาตามสถานการณ์",
-    "sceneDetail": "สั่งอาหารในคาเฟ่",
-    "custom": "สถานการณ์ของคุณ",
-    "customDetail": "เขียนสถานการณ์ของคุณ",
-    "placeholder": "ตัวอย่าง: โรงแรมคิดค่าห้องเกินหนึ่งคืน",
-    "privacy": "อย่าป้อนข้อมูลส่วนบุคคลที่ละเอียดอ่อน",
-    "enter": "เริ่มสนทนา",
     "warp": "กำลังเตรียมการสนทนา…",
     "home": "กลับหน้าแรก",
     "motionOn": "เปิดภาพเคลื่อนไหว",
     "motionOff": "หยุดภาพเคลื่อนไหว",
-    "airport": "ตรวจคนเข้าเมือง"
+    "modes": {
+      "free": {
+        "label": "สนทนาอิสระ",
+        "description": "คุยได้ทุกเรื่องที่คุณสนใจ",
+        "start": "เริ่มสนทนา"
+      },
+      "course": {
+        "label": "บทเรียน AI",
+        "description": "พัฒนาการพูดตามแผนการเรียน",
+        "start": "เริ่มเรียน"
+      },
+      "scenario": {
+        "label": "ฝึกตามสถานการณ์",
+        "description": "ฝึกสนทนาในชีวิตจริง",
+        "start": "เลือกสถานการณ์"
+      },
+      "reading": {
+        "label": "อ่านออกเสียง",
+        "description": "พัฒนาการออกเสียงและความคล่องแคล่ว",
+        "start": "เริ่มอ่าน"
+      }
+    }
   }
 }

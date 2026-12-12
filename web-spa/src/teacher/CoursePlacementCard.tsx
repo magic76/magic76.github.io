@@ -1,7 +1,8 @@
 import {getAssessmentMemberId} from "../lib/accountSession";
 import {useEffect,useState} from "react";
 import {QuickDialog} from "../components/QuickDialog";
-import {Link} from "react-router-dom";
+import {readPortalMode,portalState} from "../pages/portalJourney";
+import {Link,useLocation} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
@@ -13,9 +14,10 @@ import {EnglishAssessmentSummary} from "./EnglishAssessmentSummary";
 import {PersonalizedCoursePlanCard} from "./PersonalizedCoursePlanCard";
 import {useAssessmentAccount} from "./useAssessmentAccount";
 function PlanHeading({level,onOpen,disabled=false}:{level?:string;onOpen?:()=>void;disabled?:boolean}){
+ const portalMode=readPortalMode(useLocation().state);
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
  return <header className="crew-section-heading">
-  <Link to="/learn" className="btn secondary small">{t("back")}</Link><h1>{t("planTitle")}</h1>
+  <Link to={portalMode?"/portal":"/learn"} state={portalState(portalMode)} className="btn secondary small">{portalMode?t("common:nav.home"):t("back")}</Link><h1>{t("planTitle")}</h1>
   {onOpen&&<button type="button" className="btn secondary crew-learning-plan-level" aria-haspopup="dialog" aria-label={t("reportTitle")+" · "+(level??t("notAssessed"))} disabled={disabled} onClick={onOpen}>{level??t("notAssessed")}<span aria-hidden="true">›</span></button>}
  </header>;
 }
