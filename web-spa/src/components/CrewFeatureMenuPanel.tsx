@@ -34,9 +34,7 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
   {id:"gomoku",to:"/games/gomoku",icon:"disc",detail:"play"},
   {id:"onea2b",to:"/games/1a2b",icon:"number",detail:"play"},
   {id:"connect4",to:"/games/connect4",icon:"play",detail:"play"},
-  {id:"reversi",to:"/games/reversi",icon:"disc",detail:"play"},
-  {id:"numberBomb",to:"/games/number-bomb",icon:"bomb",detail:"play"},
-  {id:"memoryGame",to:"/games/memory",icon:"cards",detail:"play"}
+  {id:"reversi",to:"/games/reversi",icon:"disc",detail:"play"}
  ]},
  {id:"explore",icon:"sparkles",items:[
   {id:"fortune",to:"/fortune",icon:"fortune",detail:"fortune"}
