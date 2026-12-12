@@ -203,3 +203,18 @@ test("course defaults to automatic, ordinary conversation to manual, and unsuppo
  }
  const rejected=mount(false,true,false);assert.equal(rejected.render().switcher(rejected.live)(true),false);assert.equal(rejected.render().manual,false);
 });
+
+
+test("teacher image dock reuses authorized image input without a second connection or duplicate active settings controls",()=>{
+ const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
+ const dockStyle=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(page,/accessory=\{!guest&&<TeacherImageDock live=\{live\} profile=\{profile\}\/>\}/);
+ assert.match(tools,/!sessionActive&&<TeacherImageTools live=\{live\} profile=\{profile\}\/>/);
+ assert.match(tools,/open&&<QuickDialog title=\{label\} onClose=\{\(\)=>setOpen\(false\)\}/);
+ assert.match(tools,/aria-haspopup="dialog" aria-expanded=\{open\} disabled=\{!connected\}/);
+ assert.match(tools,/capture="environment"/);
+ assert.equal((tools.match(/disabled=\{live\.state!=="listening"\|\|live\.visionSending\}/g)||[]).length,2);
+ assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,2);
+ assert.doesNotMatch(tools,/live\.start\(|live\.stop\(|new WebSocket/);
+ assert.match(dockStyle,/\.friend-call-side:has\(\.teacher-image-dock-button\)\{flex-wrap:wrap;gap:4px\}/);
+});
