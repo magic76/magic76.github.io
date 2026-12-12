@@ -258,6 +258,11 @@ test("portal horizontal snap launch rail preserves mode-specific links and preve
  assert.match(page,/navigate\(destination,\{state:\{\.\.\.portalState\(mode\),startVoice:true\}\}\)/);
  assert.match(page,/list.scrollLeft=card.offsetLeft\+card.offsetWidth\/2-list.clientWidth\/2/);
  assert.match(page,/const delta=Math.abs\(card.offsetLeft\+card.offsetWidth\/2-center\)/);
+ assert.match(page,/card\.style\.setProperty\("--vp-scroll-emphasis",`\$\{100\*Math\.max\(0,1-delta\/Math\.max\(1,card\.offsetWidth\)\)\}%`\)/);
+ assert.match(css,/--vp-emphasis:var\(--vp-scroll-emphasis,var\(--vp-rest-emphasis,0%\)\)/);
+ for(const choice of ["free","course","scenario","reading"])assert.ok(css.includes(`.vp-start[data-choice="${choice}"]{--vp-primary:`));
+ assert.match(css,/background:linear-gradient\(120deg,color-mix\(in srgb,#182236,var\(--vp-pearl\) var\(--vp-emphasis\)\)/);
+ assert.match(css,/data-motion="off"\] \.vp-start\[data-choice\]\{--vp-emphasis:var\(--vp-rest-emphasis,0%\)\}/);
  assert.match(css,/\.vp-launch-rail\{[^}]*overflow-x:auto;scroll-snap-type:x mandatory/);
  assert.match(css,/\.voice-portal \.vp-start\[aria-current="true"\]\{[^}]*background:linear-gradient/);
  assert.match(css,/\.vp-launch-dots i\[data-active="true"\]/);
