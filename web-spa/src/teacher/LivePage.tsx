@@ -54,7 +54,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const {t,i18n:locale}=useTranslation(["lesson","teacher"]);const english=locale.language==="en",zh=locale.language==="zh-TW";
  const navigate=nav(),endRequestedRef=useRef(false),usageSentRef=useRef(false),usageStartedRef=useRef(false),memoryCheckpointRef=useRef(false);
  const[p]=useSearchParams(),s=useTeacherStore(),courseSavedRef=useRef(false),[picker,setPicker]=useState(false),[courseResult,setCourseResult]=useState<VoicePracticeResult|null>(null),[finishError,setFinishError]=useState(false);
- const[endingCourse,setEndingCourse]=useState(false);
+ const[endingCourse,setEndingCourse]=useState(false),[leavingCall,setLeavingCall]=useState(false);
  const [callOptions,setCallOptions]=useState(false),[historyOpen,setHistoryOpen]=useState(false);
  useEffect(()=>{
   if(!historyOpen)return;
@@ -153,7 +153,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   setEndingCourse(true);
   setCourseResult({durationMs:live.durationMs,exchanges:api!.completedVoiceExchanges(live.turns),recorded:false});
  },[course,api,live.state,live.durationMs,live.turns,guest,personalized]);
- useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;navigate("/learn/plan")}},[personalized,live.state,navigate]);
+ useEffect(()=>{if(personalized&&live.state==="ended"&&!endRequestedRef.current){endRequestedRef.current=true;setLeavingCall(true);navigate("/learn/plan")}},[personalized,live.state,navigate]);
  const autoStart=useVoiceEntryStart(live,!sp.available);
  const tutorHistoryRecorded=useRef(false);
  useEffect(()=>{
@@ -165,15 +165,16 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
    live.turns.filter(turn=>Boolean(turn.input?.trim())).length,isRoleplay);
  },[live.state,live.durationMs,live.turns,profile.id,s.targetLanguage,isRoleplay,guest]);
  const endAndReturn=async(preserve=false)=>{
-  if(customScenario){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{navigate("/teacher/course")}return}
-  if(personalized){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}finally{navigate("/learn/plan")}return}
-  if(grammarReturn){if(endRequestedRef.current)return;endRequestedRef.current=true;try{await live.stop(true)}catch{}finally{returnFromGrammar()}return}
-  if(guest||course?.specialty==="writing"){await live.stop(true,preserve);navigate("/learn");return}
   if(endRequestedRef.current||endingCourse){
    if(course&&(courseResult||finishError))navigate("/learn");
    return;
   }
   endRequestedRef.current=true;
+  if(customScenario||personalized||grammarReturn||guest||course?.specialty==="writing"||!course)setLeavingCall(true);
+  if(customScenario){try{await live.stop(true)}finally{navigate("/teacher/course")}return}
+  if(personalized){try{await live.stop(true)}finally{navigate("/learn/plan")}return}
+  if(grammarReturn){try{await live.stop(true)}catch{}finally{returnFromGrammar()}return}
+  if(guest||course?.specialty==="writing"){try{await live.stop(true,preserve)}finally{navigate("/learn")}return}
   tutorHistoryRecorded.current=true;
   if(course){
    courseSavedRef.current=true;
@@ -216,6 +217,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  </>;
  const quickActions=<TeacherLiveQuickActions live={live} english={english} sessionActive={sessionActive} isRoleplay={isRoleplay} guestStarted={guest} targetLanguage={s.targetLanguage} languageDirective={languageDirective} guidedCourse={isGuidedCourse}/>;
  const teacherOptions=useTeacherLiveEntryOptions({live,sessionActive,course:!!course,endingCourse,compact:sp.available});
+ if(leavingCall)return <main className="session-shell"><p role="status">{t("live.endingTitle")}</p></main>;
  return <><header className="app-header teacher-call-header"><div className="shell inner"><div className="app-brand"><Link className="back-btn" to={customScenario?"/teacher/course":grammarReturn||(fortuneKind?"/teacher/fortune":"/learn")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={t("voice:friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link><TeacherHeaderIdentity live={live} profile={profile} language={s.targetLanguage} connected={voiceConnected&&!endingCourse}/></div><div className="friend-call-header-actions">{voiceConnected&&!endingCourse&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume} compact/>}{(!sessionActive||endingCourse)&&<CallStatus live={live} state={presenceState} label={voiceStatus}/>}<TeacherCallHeaderButtons live={live} endingCourse={endingCourse} historyOpen={historyOpen} onHistoryToggle={()=>setHistoryOpen(v=>!v)}/><FriendCallMenuTrigger active={true} open={callOptions} label={t("voice:callCaptions.more")} onToggle={()=>setCallOptions(v=>!v)}/>{sessionActive&&!endingCourse&&<FriendCallEnd live={live} onEnd={endAndReturn}/>}</div></div></header>
  <main className="session-shell teacher-call-page friend-live-page" data-course-ended={endingCourse||undefined}>
  <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className="live-stage teacher-live-stage friend-phone-stage" data-state={live.state} aria-label={t("live.status.idle")}>
@@ -230,7 +232,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
   {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={profile.name} youLabel={t("voice:friendLive.youLabel")} summary={t("voice:friendLive.historySummary")}/>:null}
  </FriendCallMenu>
-{!voiceConnected&&<div className="live-identity">
+{!voiceConnected&&!endingCourse&&<div className="live-identity">
    <TeacherPrecallPortrait profile={profile} state={presenceState}/>
    <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
     {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}

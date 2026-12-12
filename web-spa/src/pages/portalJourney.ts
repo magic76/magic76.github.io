@@ -13,13 +13,14 @@ export function portalState(mode:PortalMode|null){
 
 /** Only the normal call-exit destinations are redirected. Other routes, including
  * grammar scroll restoration and fortune, preserve their original behavior.
+ * Replace the completed call entry so browser/Android Back cannot reopen it.
  * The call remains responsible for stopping, recording and settling exactly once. */
 export function usePortalNavigate(){
  const navigate=useNavigate(),mode=readPortalMode(useLocation().state);
  return useCallback((to:string,options?:NavigateOptions)=>{
   if(mode&&!options?.state&&(to==="/learn"||to==="/learn/plan"||to==="/teacher/course")){
-   return navigate("/",{...options,state:portalState(mode)});
+   return navigate("/",{...options,replace:true,state:portalState(mode)});
   }
-  return navigate(to,options);
+  return navigate(to,{...options,replace:true});
  },[navigate,mode]);
 }
