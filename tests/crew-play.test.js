@@ -88,6 +88,10 @@ test("Guessing and mystery games provide locally verified yes-no clues",()=>{
 test("Connect Four and Reversi apply local computer moves without speech",()=>{
  const board=read("web-spa/src/games/CrewBoardGames.tsx");
  assert.match(board,/setConnect\(next\);animateConnectDrop\(next\)/);
+ assert.match(board,/const finishConnectDrop=useCallback\(\(id:number\)=>\{/);
+ assert.match(board,/const animateConnectDrop=useCallback\(\(next:CrewConnect4State\)=>\{/);
+ assert.match(board,/\},\[finishConnectDrop\]\);/);
+ assert.match(board,/\},\[connect,kind,api,connectDrop,animateConnectDrop\]\);/);
  assert.match(board,/applyReversiMove\(reversi,next\)/);
  assert.match(board,/if\(roundEpochRef\.current!==epoch\)return/);
  assert.match(board,/roundEpochRef\.current\+=1/);
@@ -137,10 +141,14 @@ test("20 Questions is Gemini-generated, records voice actions, and preserves the
  assert.match(word,/caseFile\.solution/);
 });
 
-test("Voice-first 20 Questions shows the friend at top, a single dock, and compact clues",()=>{
+test("Retired 20 Questions cannot mount Live controls; retained clue and layout contracts stay intact",()=>{
+ const page=read("web-spa/src/games/CrewPlayGamePage.tsx");
+ const app=read("web-spa/src/App.tsx");
  const word=read("web-spa/src/games/CrewWordGames.tsx");
  const css=read("web-spa/src/games/crewPlay.css");
- assert.equal(page.match(/<LiveControls live=\{live\}/g)?.length,1,"The same Live controls must not render twice");
+ assert.equal((page.match(/<LiveControls live=\{live\}/g)||[]).length,0,"Retired word games must not mount Live controls");
+ assert.doesNotMatch(page,/useLiveSession|GameVoiceDock|CrewWordGames/);
+ assert.ok(app.includes('<Route path="/games/twenty-questions" element={<Navigate to="/games" replace/>}/>'));
  assert.match(word,/crew-play-question-disclosure/);
  assert.match(word,/crew-play-history-older/);
  assert.match(word,/asked\.slice\(-3\)/);

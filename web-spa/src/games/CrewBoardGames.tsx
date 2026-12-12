@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from "react";
 import {loadScript} from "../lib/runtime";
 import {trackUsageEvent} from "../analytics/usage";
 import {GameEndCard} from "./GameEndCard";
@@ -25,14 +25,14 @@ export function CrewBoardGames({kind,english,friendName,onReaction}:Props){
   if(connectDropTimerRef.current!==null)clearTimeout(connectDropTimerRef.current);
   connectDropIdRef.current=null;
  },[]);
- const finishConnectDrop=(id:number)=>{
+ const finishConnectDrop=useCallback((id:number)=>{
   if(connectDropIdRef.current!==id)return;
   connectDropIdRef.current=null;
   if(connectDropTimerRef.current!==null)clearTimeout(connectDropTimerRef.current);
   connectDropTimerRef.current=null;
   setConnectDrop(null);
- };
- const animateConnectDrop=(next:CrewConnect4State)=>{
+ },[]);
+ const animateConnectDrop=useCallback((next:CrewConnect4State)=>{
   const index=next.lastMove;
   if(index===null)return;
   if(connectDropTimerRef.current!==null)clearTimeout(connectDropTimerRef.current);
@@ -47,7 +47,7 @@ export function CrewBoardGames({kind,english,friendName,onReaction}:Props){
   setConnectDrop({id,index,duration});
   // A fallback timer only releases the turn if animationend is not delivered.
   connectDropTimerRef.current=setTimeout(()=>finishConnectDrop(id),duration+120);
- };
+ },[finishConnectDrop]);
  const applyReversiMove=(previous:CrewReversiState,next:CrewReversiState)=>{
   if(flipTimerRef.current!==null)clearTimeout(flipTimerRef.current);
   flipTimerRef.current=null;
@@ -127,7 +127,7 @@ export function CrewBoardGames({kind,english,friendName,onReaction}:Props){
    setConnect(next);animateConnectDrop(next);
   },60);
   return()=>clearTimeout(timer);
- },[connect,kind,api,connectDrop]);
+ },[connect,kind,api,connectDrop,animateConnectDrop]);
  const score=reversi&&api?api.reversiCount(reversi.cells):null;
  const legal=useMemo(()=>reversi&&api?api.reversiMoves(reversi,"black"):[],[reversi,api]);
  const allowed=new Set(legal.map(move=>move.y*8+move.x));
