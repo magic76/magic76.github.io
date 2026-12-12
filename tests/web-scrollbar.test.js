@@ -131,6 +131,7 @@ test("SSG reuses the Vite scrollbar style before stylesheet links and fails if m
   assert.ok(prepare.includes('if(!scrollbarStyle)throw Error("Missing Koolo scrollbar style in Vite HTML")'));
   assert.ok(prepare.includes('const linkedAppStylesheet=scrollbarStyle+"\\n  "+['));
   assert.equal([...prepare.matchAll(/\.replace\('<link rel="stylesheet" href="\/seo\.css">',linkedAppStylesheet/g)].length, 5);
+  assert.equal(prepare.split('id="koolo-static-scrollbar-style"').length-1,5,"each React SSG template removes its old static policy");
   // Localized shells inherit the entire Vite head, including the inline style.
   assert.ok(prepare.includes('const head=viteHtml.slice(0,viteHtml.indexOf("</head>"))'));
 });

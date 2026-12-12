@@ -1115,3 +1115,12 @@ check("Cloudflare SPA documents install one boot recovery guard before the entry
   assert.doesNotMatch(read(file),/id="crew-boot-recovery"/,file+" must remain independent");
  }
 });
+
+check("React SSG uses one inline scrollbar policy, without duplicating the marketing template",()=>{
+ for(const file of ["index.html","en/index.html","learn/index.html","games/index.html","teacher/index.html"]){
+  const html=read(file);
+  assert.equal([...html.matchAll(/<style id="koolo-scrollbar-style">/g)].length,1,file);
+  assert.doesNotMatch(html,/<style id="koolo-static-scrollbar-style">/,file);
+  assert.match(html,/<style id="koolo-scrollbar-style">[\s\S]*?scrollbar-width\s*:\s*none\s*!important/);
+ }
+});
