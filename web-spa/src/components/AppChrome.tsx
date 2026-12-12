@@ -65,38 +65,47 @@ const NAV_SECTIONS=[
  {id:"adventure",to:"/adventure",icon:"gamepad"},
  {id:"me",to:"/me",icon:"profile"}
 ] as const;
+function navDestination(item:(typeof NAV_SECTIONS)[number],portalPreview:boolean){
+ if(!portalPreview)return item.to;
+ if(item.id==="home")return "/portal";
+ if(item.id==="adventure")return "/explore?from=portal";
+ return item.to+"?from=portal";
+}
+function navIcon(item:(typeof NAV_SECTIONS)[number],portalPreview:boolean){
+ return portalPreview&&item.id==="adventure"?"compass":item.icon;
+}
 
 /** Single mobile dock on every regular Crew page, independent of product themes. */
-export function MobileBottomNav({active,hiddenOnMobile=false}:{active:CrewSection;hiddenOnMobile?:boolean}){
+export function MobileBottomNav({active,hiddenOnMobile=false,portalPreview=false,dark=false}:{active:CrewSection;hiddenOnMobile?:boolean;portalPreview?:boolean;dark?:boolean}){
  const {t,i18n}=useTranslation("common");
  return <nav className={"crew-mobile-dock"+(hiddenOnMobile?" crew-mobile-dock--immersive":"")}
-  aria-label={t("nav.label")} data-active={active}>
-  <div className="crew-mobile-dock-inner">
-   {NAV_SECTIONS.map(item=><Link key={item.id} to={item.to}
+  aria-label={t("nav.label")} data-active={active} data-preview={portalPreview} data-surface={dark?"dark":"light"}>
+  <div className="crew-mobile-dock-inner" style={{"--nav-index":Math.max(0,CREW_SECTIONS.indexOf(active))} as React.CSSProperties}>
+   {NAV_SECTIONS.map(item=><Link key={item.id} to={navDestination(item,portalPreview)}
     className={"crew-mobile-dock-item "+(active===item.id?"active":"")}
     aria-current={active===item.id?"page":undefined}>
-    <span className="crew-mobile-dock-icon"><Icon name={item.icon}/></span>
-    <span className="crew-mobile-dock-label">{item.id==="adventure"?adventureLabel(i18n.resolvedLanguage||i18n.language):t("nav."+item.id)}</span>
+    <span className="crew-mobile-dock-icon"><Icon name={navIcon(item,portalPreview)}/></span>
+    <span className="crew-mobile-dock-label">{item.id==="adventure"?(portalPreview?t("nav.explore"):adventureLabel(i18n.resolvedLanguage||i18n.language)):t("nav."+item.id)}</span>
    </Link>)}
   </div>
  </nav>;
 }
 /** Desktop retains the four-item global rail and SSG-required class. */
-export function GlobalNav({active,mobileImmersive=false}:{active:CrewSection;mobileImmersive?:boolean}){
+export function GlobalNav({active,mobileImmersive=false,portalPreview=false}:{active:CrewSection;mobileImmersive?:boolean;portalPreview?:boolean}){
  const {t,i18n}=useTranslation("common");
- const index=CREW_SECTIONS.indexOf(active);
+ const index=CREW_SECTIONS.indexOf(active),dark=/^\/portal\/*$/.test(useLocation().pathname);
  return <>
-  <nav className="global-nav" aria-label={t("nav.label")}>
+  <nav className="global-nav" aria-label={t("nav.label")} data-preview={portalPreview}>
    <div className="inner">
     <span className="nav-indicator" aria-hidden="true" data-inactive={index<0?"true":"false"}
      style={{"--nav-index":Math.max(0,index)} as React.CSSProperties}/>
-    {NAV_SECTIONS.map(item=><NavLink key={item.id} to={item.to} end
+    {NAV_SECTIONS.map(item=><NavLink key={item.id} to={navDestination(item,portalPreview)} end
      className={"navitem "+(active===item.id?"active":"")}
      aria-current={active===item.id?"page":undefined}>
-     <span className="nav-icon"><Icon name={item.icon}/></span><span>{item.id==="adventure"?adventureLabel(i18n.resolvedLanguage||i18n.language):t("nav."+item.id)}</span>
+     <span className="nav-icon"><Icon name={navIcon(item,portalPreview)}/></span><span>{item.id==="adventure"?(portalPreview?t("nav.explore"):adventureLabel(i18n.resolvedLanguage||i18n.language)):t("nav."+item.id)}</span>
     </NavLink>)}
    </div>
   </nav>
-  <MobileBottomNav active={active} hiddenOnMobile={mobileImmersive}/>
+  <MobileBottomNav active={active} hiddenOnMobile={mobileImmersive} portalPreview={portalPreview} dark={dark}/>
  </>;
 }

@@ -56,7 +56,6 @@ export function ExploreSectionPage(){
    <span className="kicker">{x.eyebrow}</span><h1>{x.title}</h1><p>{x.intro}</p>
   </header>
   {fromPortal&&<nav className="crew-explore-portal-links" aria-label={portal.moreOptions}>
-   <Link to="/portal"><Icon name="nav-home"/><span>{portal.home}</span></Link>
    <Link to="/chat" onClick={()=>trackUsageEvent("explore_entry_click","friend")}><Icon name="chat-heart"/><span>{portal.friends}</span></Link>
    <Link to="/teacher/shorts" onClick={()=>trackUsageEvent("explore_entry_click","shorts")}><Icon name="image"/><span>{portal.moments}</span></Link>
    <Link to="/adventure" onClick={()=>trackUsageEvent("explore_entry_click","play")}><Icon name="gamepad"/><span>{adventureLabel(locale)}</span></Link>

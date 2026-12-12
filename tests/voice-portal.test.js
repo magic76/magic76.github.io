@@ -7,7 +7,7 @@ test("portal is a separate lazy route with a noindex app shell, not a new homepa
  assert.match(app,/const VoicePortalPage=lazy\(\(\)=>import\("\.\/pages\/VoicePortalPage"\)\)/);
  assert.match(app,/<Route path="\/portal" element=\{<VoicePortalPage\/>\}\/\>/);
  assert.match(app,/<Route path="\/" element=\{<AppChrome product="home"><HomePage\/>/);
- assert.match(app,/!\/\^\\\/portal\\\/\*\$\/\.test\(pathname\)/);
+ assert.doesNotMatch(app,/!\/\^\\\/portal\\\/\*\$\/\.test\(pathname\)/);
  assert.match(deploy,/const privatePaths=\[[\s\S]*?"\/portal"/);
  assert.doesNotMatch(read("web-spa/src/pages/HomePage.tsx"),/VoicePortalPage|voicePortal\.css/);
 });
@@ -90,8 +90,7 @@ test("voice-first curved glass orb retains transparency, independent motion and 
  assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px/);
  assert.match(css,/\.voice-portal \.vp-start\{[^}]*scroll-snap-align:center/);
  assert.doesNotMatch(page,/const CAFE|const airport|launch\(cafe\)|launch\(airport\)/);
- assert.match(page,/<nav className="vp-dock"/);
- for(const route of ["/portal","/learn","/explore?from=portal","/me"])assert.ok(page.includes('to="'+route+'"'));
+ assert.doesNotMatch(page,/<nav className="vp-dock"/);
  assert.doesNotMatch(page,/vp-footer/);
  const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
  assert.equal(locales["zh-TW"].title,"開口，就開始。");
@@ -223,25 +222,23 @@ test("rear orbital paths are elliptical and their rotating particles remain on t
 test("portal merges practice options into a launch rail and keeps secondary destinations reachable",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),home=read("web-spa/src/pages/homeShortcuts.ts"),explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
  assert.doesNotMatch(page,/vp-shortcuts|className="vp-modes"|HomeShortsPreview|GuideHub|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
- const dock=page.match(/<nav className="vp-dock"[^>]*>([\s\S]*?)<\/nav>/);
- assert.ok(dock);
- assert.deepEqual(Array.from(dock[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/portal","/learn","/explore?from=portal","/me"]);
+ assert.doesNotMatch(page,/<nav className="vp-dock"/);
  assert.match(explore,/get\("from"\)==="portal"/);
  const links=explore.match(/\{fromPortal&&<nav className="crew-explore-portal-links"[^>]*>([\s\S]*?)<\/nav>\}/);
  assert.ok(links);
- assert.deepEqual(Array.from(links[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/portal","/chat","/teacher/shorts","/adventure"]);
+ assert.deepEqual(Array.from(links[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/chat","/teacher/shorts","/adventure"]);
  assert.match(explore,/to:"\/fortune"/);
  assert.match(home,/to:"\/chat"/);
  assert.match(home,/to:"\/teacher\/shorts"/);
  assert.match(explore,/showCircleInExplore=false/);
  assert.match(explore,/kind!=="story"&&kind!=="games"&&kind!=="research"/);
- assert.match(css,/\.voice-portal \.vp-dock svg\{[^}]*fill:none;stroke:currentColor/);
+ assert.match(read("web-spa/src/components/mobileNavigation.css"),/\.crew-mobile-dock-icon svg\{[^}]*stroke:currentColor;fill:none/);
  assert.match(css,/\.voice-portal \.vp-teacher-avatar\{[^}]*width:34px;height:34px/);
  assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-teacher-avatar" decorative\/><strong>\{profile.name\}<\/strong><Chevron\/>/);
  assert.match(page,/<svg className="vp-start-arrow"/);
  assert.match(css,/\.voice-portal \.vp-chevron\{[^}]*stroke:currentColor/);
  assert.match(css,/\.vp-header\{[^}]*flex-shrink:0/);
- assert.match(css,/\.vp-dock\{[^}]*flex-shrink:0/);
+ assert.match(css,/\.voice-portal\{[^}]*var\(--nav-h,68px\)/);
  const all=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
  for(const copy of Object.values(all))for(const key of ["friends","moments","explore","moreOptions"])assert.ok(typeof copy[key]==="string"&&copy[key].trim());
 });
@@ -266,4 +263,41 @@ test("portal horizontal snap launch rail preserves mode-specific links and preve
  assert.match(css,/html:has\(\.voice-portal\),body:has\(\.voice-portal\),body:has\(\.voice-portal\) #root\{background:#070b14;min-height:100dvh\}/);
  assert.match(css,/body:has\(\.voice-portal\)\{margin:0;padding:0\}/);
  assert.match(css,/body:has\(\.voice-portal\) #root\{padding:0;width:100%;max-width:none\}/);
+});
+
+
+test("portal and ordinary tabs share one persistent dock with scoped dark and light surfaces",()=>{
+ const app=read("web-spa/src/App.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),css=read("web-spa/src/components/mobileNavigation.css"),desktop=read("web-spa/src/components/desktopNavigation.css"),page=read("web-spa/src/pages/VoicePortalPage.tsx");
+ assert.doesNotMatch(page,/vp-dock/);
+ assert.match(app,/<\/RouteErrorBoundary>\{[^}]*<GlobalNav active=\{active\} mobileImmersive=\{false\} portalPreview=\{portalPreview\}\/>/);
+ assert.match(app,/!pathname.endsWith\("\/live"\)/);
+ assert.match(chrome,/data-surface=\{dark\?"dark":"light"\}/);
+ assert.match(chrome,/dark=\/\^\\\/portal\\\/\*\$\//);
+ assert.match(chrome,/if\(!portalPreview\)return item.to/);
+ assert.match(chrome,/if\(item.id==="home"\)return "\/portal"/);
+ assert.match(chrome,/if\(item.id==="adventure"\)return "\/explore\?from=portal"/);
+ assert.match(chrome,/return item.to\+"\?from=portal"/);
+ assert.match(css,/\.crew-mobile-dock\[data-surface="dark"\]\{/);
+ assert.match(css,/\.crew-mobile-dock-inner::after\{[^}]*transition:left \.2s ease/);
+ assert.match(css,/\.crew-mobile-dock\[data-preview="true"\]\{display:block\}/);
+ assert.match(css,/\.global-nav\[data-preview="true"\]\{display:none!important\}/);
+ assert.match(desktop,/body:has\(\.crew-mobile-dock\[data-preview="true"\]\):not\(\.session-page\)/);
+});
+
+test("portal navigation survives tab reload and immersive subroutes without replacing public home",()=>{
+ const vm=require("node:vm"),{transformSync}=require("esbuild"),module={exports:{}};
+ vm.runInNewContext(transformSync(read("web-spa/src/pages/crewNavigation.ts"),{loader:"ts",format:"cjs",target:"es2022"}).code,{module,exports:module.exports,URLSearchParams});
+ const {portalNavVisit:visit,portalSectionForRoute:section}=module.exports;
+ assert.equal(visit("/portal",""),true);
+ assert.equal(visit("/learn","?from=portal"),true);
+ assert.equal(visit("/explore","?from=portal"),true);
+ assert.equal(visit("/me","?from=portal"),true);
+ assert.equal(visit("/teacher/live","",true),true);
+ assert.equal(visit("/learn",""),false);
+ assert.equal(visit("/teacher/live","?from=portal"),false);
+ assert.equal(visit("/","",true),false);
+ for(const path of ["/explore","/chat","/teacher/shorts","/adventure","/games","/fortune"])assert.equal(section(path),"adventure");
+ assert.equal(section("/learn/plan"),"learn");
+ assert.equal(section("/fortune/purchases"),"me");
+ assert.equal(section("/explore/translate"),"me");
 });

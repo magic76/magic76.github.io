@@ -28,3 +28,6 @@
  }
  .global-nav .inner{pointer-events:auto;padding:7px 0}
 }
+
+/* Preview uses the shared bottom dock rather than reserving the desktop rail. */
+@media(min-width:768px){body:has(.crew-mobile-dock[data-preview="true"]):not(.session-page){padding-top:0;padding-bottom:calc(var(--nav-h,68px) + env(safe-area-inset-bottom,0px))}}
