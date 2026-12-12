@@ -251,3 +251,20 @@ test("teacher home recommends one action, with deliberate alternatives and safe 
  assert.match(card,/choicesOpen&&<QuickDialog/);
  assert.doesNotMatch(card,/crew-learn-teacher-free|saved\.turns|writeCheckpoint/);
 });
+
+test("Learn first-screen teacher card keeps its compact 72px portrait and 48px primary action on phones",()=>{
+ const css=read("web-spa/src/pages/crewSections.css");
+ const card=css.match(/\.crew-learn-teacher-card\{([^}]+)\}/)[1];
+ assert.match(card,/border:0;border-radius:20px/);
+ assert.match(card,/background:linear-gradient\(135deg,/);
+ const portrait=[...css.matchAll(/\.crew-learn-teacher-portrait\{([^}]+)\}/g)];
+ assert.equal(portrait.length,1,"no smaller mobile portrait override");
+ assert.match(portrait[0][1],/width:72px;height:72px/);
+ assert.match(portrait[0][1],/border-radius:50%/);
+ assert.match(portrait[0][1],/box-shadow:0 0 0 2px #dcd5ff/);
+ const start=[...css.matchAll(/\.crew-learn-teacher-start\{([^}]+)\}/g)];
+ assert.match(start[0][1],/min-height:48px/);
+ assert.ok(start.slice(1).every(([,rule])=>!rule.includes("min-height")),"mobile must inherit the 48px target");
+ assert.match(css,/\.crew-learn-teacher-card\{padding:9px 12px;gap:8px\}/);
+ assert.match(css,/\.crew-learn-teacher-identity\{grid-template-columns:72px minmax\(0,1fr\) fit-content\(38%\);gap:8px\}/);
+});
