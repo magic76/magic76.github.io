@@ -61,22 +61,26 @@ test("portal binds teacher, target language and actual accent to shared state an
  assert.match(page,/<strong>\{profile.name\}<\/strong>/);
  assert.doesNotMatch(page,/TeacherAvatar|vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
 });
-test("voice-first glass orb retains independent ambient motion, not a photo or recording",()=>{
+test("voice-first faceted glass orb retains transparency, independent motion and safe lifecycle",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
- assert.match(page,/<VoicePortalOrb\/>/);
+ assert.match(page,/<VoicePortalOrb motion=\{!paused&&visible\}\/>/);
  assert.match(orb,/<svg[^>]*aria-hidden="true"/);
  assert.match(orb,/<radialGradient id="vp-orb-body"[^>]*>\s*<stop[^>]*stopOpacity="\.025"\/>/);
  assert.match(orb,/<stop[^>]*offset="\.48"[^>]*stopOpacity="\.045"\/>/);
- assert.match(orb,/<circle[^>]*className="vp-orb-glass-rim"[^>]*fill="none"/);
+ assert.match(orb,/<polygon[^>]*className="vp-orb-glass-rim"[^>]*fill="none"/);
  assert.match(orb,/vp-glass-reflection/);
- assert.match(orb,/vp-orb-mist/);
- assert.match(css,/animation:vp-glass-drift/);
- assert.match(css,/animation:vp-highlight/);
+ assert.match(orb,/vp-glass-face/);
+ assert.match(orb,/frame\.facets\.map/);
+ assert.match(orb,/if\(!motion\)return/);
+ assert.match(orb,/if\(!media.matches\)handle=window.requestAnimationFrame\(tick\)/);
+ assert.match(orb,/now-previous>=1000\/30/);
+ assert.match(orb,/window.cancelAnimationFrame\(handle\)/);
+ assert.match(orb,/return\(\)=>\{stop\(\);media.removeEventListener\("change",sync\)\}/);
  assert.doesNotMatch(orb+css,/vp-orb-layer|vp-membrane-|vp-orb-liquid|vp-liquid-flow|vp-liquid-glow/);
  assert.match(css,/@keyframes vp-orb-breathe/);
  assert.match(css,/@keyframes vp-orb-rotate/);
  assert.match(css,/@keyframes vp-orbit-tilt/);
- assert.doesNotMatch(orb,/requestAnimationFrame|setInterval|<image|<video|AudioContext|getUserMedia/);
+ assert.doesNotMatch(orb,/setInterval|<image|<video|AudioContext|getUserMedia/);
  assert.match(page,/<Link to=\{destination\} state=\{portalState\(mode\)\} className="vp-start" onClick=\{launch\}/);
  assert.equal((page.match(/className="vp-start"/g)||[]).length,1);
  assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:54px/);
@@ -104,9 +108,9 @@ test("four mode choices share a single CTA and use the existing personalized cou
  assert.match(entry,/const \{next,summary,result\}=useLearningPlanRecommendation\(ready,withTeacher\)/);
  assert.match(page,/data-mode=\{mode\}/);
  for(const mode of ["course","scenario","reading"])assert.ok(css.includes('data-mode="'+mode+'"'));
- assert.match(orb,/vp-glass-mist/);
+ assert.match(orb,/vp-glass-face/);
  assert.match(css,/transition:stop-color/);
- assert.match(css,/animation:vp-glass-drift/);
+ assert.match(orb,/portalMeshFrame/);
 });
 test("portal return is allowlisted and carried through existing course routes without changing other callers",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),journey=read("web-spa/src/pages/portalJourney.ts"),live=read("web-spa/src/teacher/LivePage.tsx"),reading=read("web-spa/src/teacher/PronunciationPage.tsx"),course=read("web-spa/src/teacher/CoursePage.tsx"),briefing=read("web-spa/src/teacher/CourseBriefing.tsx"),results=read("web-spa/src/teacher/TeacherLiveResults.tsx");
@@ -125,4 +129,26 @@ test("portal return is allowlisted and carried through existing course routes wi
  assert.match(course,/to=\{route\(lesson.id\)\} state=\{journey\}/);
  assert.match(briefing,/to=\{liveCourseHref\(lesson.id\)\} state=\{journey\}/);
  assert.match(results,/to="\/portal" state=\{journey\}/);
+});
+
+test("glass mesh rotates a shared 14-face solid with a gently changing silhouette",()=>{
+ const vm=require("node:vm"),{transformSync}=require("esbuild");
+ const source=read("web-spa/src/pages/portalMesh.ts"),module={exports:{}};
+ vm.runInNewContext(transformSync(source,{loader:"ts",format:"cjs",target:"es2022"}).code,{module,exports:module.exports});
+ const frame=module.exports.portalMeshFrame;
+ const first=frame(0),later=frame(4),points=text=>text.split(" ").map(p=>p.split(",").map(Number));
+ assert.equal(first.facets.length,14);
+ assert.equal(first.facets.filter(f=>points(f.points).length===4).length,6);
+ assert.equal(first.facets.filter(f=>points(f.points).length===3).length,8);
+ assert.equal(new Set(first.facets.flatMap(f=>f.points.split(" "))).size,12,"all facets share the same vertices");
+ assert.notEqual(first.outline,later.outline);
+ assert.notDeepEqual(first.facets.map(f=>f.id),later.facets.map(f=>f.id),"front and back faces change depth order");
+ for(let time=0;time<60;time+=.25){
+  const f=frame(time);
+  assert.equal(f.facets.length,14);
+  assert.ok(points(f.outline).length>=4);
+  assert.ok(f.facets.every(face=>face.fillOpacity<=.66&&face.edgeOpacity<=.54));
+  assert.ok(f.facets.every((face,i)=>i===0||f.facets[i-1].depth<=face.depth));
+  assert.ok(points(f.outline).every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x-180,y-160)<130));
+ }
 });
