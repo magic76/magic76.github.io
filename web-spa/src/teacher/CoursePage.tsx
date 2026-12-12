@@ -6,6 +6,7 @@ import {Link,Navigate,useLocation,useNavigate,useParams,useSearchParams} from "r
 import {COURSE_TRACKS,COURSE_UNITS,COURSE_LESSONS,courseLesson,lessonsForUnit,unitsForTrack,type CourseLesson,type CourseTrack,type CourseUnit} from "./courseCatalog";
 import {courseDisplayTitle,courseDisplayDescription,courseDisplayMission} from "./courseLocale";
 import {CourseBriefing} from "./CourseBriefing";
+import {readPortalMode,portalState} from "../pages/portalJourney";
 import {CustomScenarioEntry} from "./CustomScenarioEntry";
 import {FreeGrammarPanel} from "./FreeGrammarPanel";
 import {COURSE_SEO_TITLES} from "./courseSeoTitles";
@@ -30,6 +31,7 @@ export function CoursePage(){
  const target=ready?storedTarget:"英文",otherLanguage=target!=="英文";
  const learnerName=t("friends:languages."+target,{defaultValue:target});
  const [params]=useSearchParams();const {slug}=useParams();const navigate=useNavigate();const location=useLocation();
+ const portalMode=readPortalMode(location.state),journey=portalState(portalMode);
  const pathTrack=COURSE_TRACKS.find(item=>item.id===slug);
  const requested=courseLesson(params.get("lesson")||"");
  const briefing=courseLesson(params.get("briefing")||"");
@@ -63,7 +65,7 @@ export function CoursePage(){
 
  function chooseTrack(id:string){
   if(id===track.id)return;
-  setTrackId(id);navigate("/teacher/course/"+id);
+  setTrackId(id);navigate("/teacher/course/"+id,{state:journey});
   try{localStorage.setItem(TRACK_KEY,id)}catch{/* Optional local preference. */}
  }
  const title=(item:CourseTrack|CourseUnit|CourseLesson)=>neutralCourseCopy(courseDisplayTitle(item,locale),locale,target);
@@ -77,6 +79,7 @@ export function CoursePage(){
  if(slug==="grammar"&&params.has("study"))return <FreeGrammarPanel locale={locale} selectedId={params.get("study")||""}/>;
 
  return <div className="crew-learning-focus crew-course-focus">
+  {portalMode&&<Link className="btn secondary small" to="/portal" state={journey}><Arrow direction="left" className="crew-arrow--plain"/> {t("common:nav.home")}</Link>}
   <header className="crew-learning-page-heading">
    <span className="kicker">{t("course.kicker")}</span>
    <h1>{pathTrack?title(track):t("course.title")}</h1>
@@ -96,7 +99,7 @@ export function CoursePage(){
     <div className="crew-course-mission-summary">
      {next.missions.map((m,index)=><span key={m.titleZh}>✓ {courseDisplayMission(next,index,locale)}</span>)}
     </div>
-    <Link to={route(next.id)} className="btn primary crew-learning-full-cta">{t("course.continue")} <Arrow/></Link>
+    <Link to={route(next.id)} state={journey} className="btn primary crew-learning-full-cta">{t("course.continue")} <Arrow/></Link>
    </>}
   </section>
 
@@ -155,7 +158,7 @@ export function CoursePage(){
        </>;
        const className="crew-course-lesson "+(finished?"completed":unlocked?"unlocked":"locked")+(textDone?" text-completed":"")+(isNext?" is-next":"")+(requested?.id===lesson.id?" highlighted":"");
        return unlocked
-        ?<Link key={lesson.id} to={route(lesson.id)} className={className} aria-label={title(lesson)+" · "+(finished?t("course.review"):t("course.start"))}>{inner}</Link>
+        ?<Link key={lesson.id} to={route(lesson.id)} state={journey} className={className} aria-label={title(lesson)+" · "+(finished?t("course.review"):t("course.start"))}>{inner}</Link>
         :<div key={lesson.id} className={className} aria-disabled="true">{inner}</div>;
       })}
      </div>

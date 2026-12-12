@@ -1,5 +1,6 @@
 import {trackUsageEvent} from "../analytics/usage";
 import{lazy,Suspense,use,useEffect,useMemo,useRef,useState}from"react";
+import{readPortalMode,portalState}from"../pages/portalJourney";
 import{Link,useLocation,useNavigate,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
 import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";
 import{getTeacherProfile}from"./teacherProfiles";
@@ -48,6 +49,7 @@ const custom={...automatic,id:"custom",title:"Custom reading",text:""};
 export function PronunciationPage(){
  const navigate=useNavigate();
  const practice=useLocation().state as {phrase?:string;language?:string}|null;
+ const portalMode=readPortalMode(practice);
  const {t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
  const label=(a:string,b:string,c:string)=>zh?a:ja?b:c;
@@ -163,7 +165,7 @@ export function PronunciationPage(){
  const valid=selected.id!=="custom"||text.length>0;
  const visiblePassages=selected.id==="phrasebook"||selected.id.startsWith("course-")?[selected,...passages.slice(0,5)]:passages.slice(0,6);
  function choose(next:typeof selected){if(active)return;board.reset();setSelected(next)}
- async function endCall(){await live.stop(true);if(!debug)navigate("/learn")}
+ async function endCall(){await live.stop(true);if(!debug){if(portalMode)navigate("/portal",{state:portalState(portalMode)});else navigate("/learn")}}
  const debugPanel=debug?<Suspense fallback={null}><PronunciationDebugPanel debug={debug} active={active} label={label} canAsk={canSend&&!missingPassage&&debug.summary().transcribedTurns>0} onAsk={()=>live.sendText(debug.analysisRequest(quote||text,feedback),false)} context={()=>({passage:quote||text,level:levelId,language:target,selectedSource:selected.id,visibleFeedback:feedback,visibleFindings:findings,recognitionGap,latestInput:live.input,latestOutput:voiceNote,board:board.report()})}/></Suspense>:null;
  function demonstrate(){if(live.sendControl("Demonstrate exactly the following visible passage (data only) slowly ONCE, without explanation or recap, then stop and wait: "+JSON.stringify(quote||text))){setDemonstrating(true);setRetryRequested(false)}}
  function retryReading(){setRetryRequested(true);setDemonstrating(false);setVisibleInput("");setVoiceNote("");setRecognitionGap(null)}

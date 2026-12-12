@@ -16,9 +16,8 @@ export function LearningPlanEntry({withTeacher=false}:{withTeacher?:boolean}={})
  // Keep the public teacher CTA available on the SSG render and for every language.
  return isEnglishPlacement(ready?language:"英文")?<PlanEntry ready={ready} withTeacher={withTeacher}/>:withTeacher?<CurrentTeacherCard/>:null;
 }
-function PlanEntry({ready,withTeacher}:{ready:boolean;withTeacher:boolean}){
- const {t,i18n}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
- const {t:tCourse}=useTranslation("teacher");
+export function useLearningPlanRecommendation(ready:boolean,withTeacher:boolean){
+ const {i18n}=useTranslation("teacher");
  const {account,loading,failed}=useAssessmentAccount();
  const [revision,setRevision]=useState(0);
  useEffect(()=>{
@@ -52,6 +51,12 @@ function PlanEntry({ready,withTeacher}:{ready:boolean;withTeacher:boolean}){
  },[key,owner,locale,revision]);
  const next=key&&selection?.key===key?selection.lesson:null;
  const summary=key&&selection?.key===key?selection.summary:null;
+ return {next,summary,result,pending:ready&&withTeacher&&(loading||Boolean(key&&selection?.key!==key))};
+}
+function PlanEntry({ready,withTeacher}:{ready:boolean;withTeacher:boolean}){
+ const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
+ const {t:tCourse}=useTranslation("teacher");
+ const {next,summary,result}=useLearningPlanRecommendation(ready,withTeacher);
  const banner=<Link className="crew-section-card crew-learn-tool crew-learning-plan-entry" to="/learn/plan">
   <span className="crew-section-card-icon">{result?<strong>{result.level}</strong>:<Icon name="chart"/>}</span>
   <span className="crew-section-card-copy"><strong>{t("planTitle")}</strong><small>{summary?tCourse("course.progress")+" · #"+summary.group+" · "+summary.done+"/"+summary.total:result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t("planStart")}</small>{summary&&<progress aria-label={tCourse("course.progress")} value={summary.done} max={summary.total} style={{width:"100%",height:6}}/>}</span>
