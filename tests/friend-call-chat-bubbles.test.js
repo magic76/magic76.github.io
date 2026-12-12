@@ -15,7 +15,8 @@ test("AI bubble is left, learner bubble is right using existing call colors",()=
 test("translation stays in AI bubble and 2-3 latest suggestions float at bottom",()=>{
  const original=list.indexOf("{turn.output.trim()}</p>"),translation=list.indexOf('{renderTranslation(turn.output?.trim()||""');
  assert.ok(original>=0&&translation>original,"translation follows AI text");
- assert.match(list,/\{renderFloatingSuggestions\(latestAiKey\)\}/);
+ assert.match(list,/\{!inlineLearning&&renderFloatingSuggestions\(latestAiKey\)\}/);
+ assert.match(list,/\{inlineLearning&&renderFloatingSuggestions\(turn.index\)\}/);
  assert.match(list,/replies\.slice\(0,3\)/);
 });
 test("suggestions are replaced, cleared on new Zoe output, and old transcript remains",()=>{
@@ -116,7 +117,7 @@ test("translation and latest reply hints default closed, expand only on the asso
  assert.match(list,/\[openHints,setOpenHints\]=useState<number\|null>\(null\)/);
  assert.match(list,/openTranslation===index/);
  assert.match(list,/expanded&&<div className="friend-bubble-translation"/);
- assert.match(list,/hintsOpen&&<div className="friend-bubble-suggestions/);
+ assert.match(list,/hintsOpen&&<div className=\{inlineLearning\?"friend-bubble-suggestions"/);
  assert.match(list,/aria-expanded=\{expanded\}/);
  assert.match(list,/turn.id\|\|"caption:"\+turn.index,turn.index/);
  assert.match(list,/if\(!translationEnabled\|\|!needTranslation\)return null/);

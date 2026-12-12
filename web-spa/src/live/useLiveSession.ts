@@ -50,7 +50,7 @@ type Config={
  readingOpeningPolicy?:LiveSessionOptions["readingOpeningPolicy"];
  language?:string;nativeLanguage?:NativeLanguage;teacherReport?:boolean;courseTeaching?:boolean;roleplay?:boolean;trackSpeakingLevel?:boolean;missions?:string[];languageDirective?:string;languageDriftGuard?:(text:string)=>boolean;
  onTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},completedTurns:LiveTurn[])=>void;
- onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
+ onVisualTurnComplete?:(turn:{hasValidOutput?:boolean;hadVoiceInput?:boolean;output?:string;input?:string},captionIndex:number|null)=>void;
  onInputSpeech?:()=>void;
  onLearnerTranscript?:(text:string)=>void;
  onConfirmedTranscript?:(turn:LiveTurn)=>void; // optional board observer, read-only; no transport changes

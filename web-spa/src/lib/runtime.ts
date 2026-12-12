@@ -53,7 +53,7 @@ export type LiveSessionOptions={
  onMicHealth?:(status:{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number})=>void;
  onOutputLevel?:(level:number)=>void; // optional output-only PCM envelope
  onMicMuted?:(muted:boolean)=>void;onInputTranscript?:(text:string)=>void;onOutputTranscript?:(text:string)=>void;
- onVoiceExchange?:()=>void;onTranscriptTurn?:(turn:LiveTurn,turns:LiveTurn[])=>void;onTurnComplete?:(turn:{hasValidOutput:boolean;hadAudio:boolean;input:string;output:string;model:string})=>void;
+ onVoiceExchange?:()=>void;onTranscriptTurn?:(turn:LiveTurn,turns:LiveTurn[])=>void;onTurnComplete?:(turn:{hasValidOutput:boolean;hadAudio:boolean;hadVoiceInput?:boolean;input:string;output:string;model:string})=>void;
  onGenerationComplete?:(output:string)=>void;
  onError?:(error:Error)=>void;onTerminal?:(info:{status:string;state:string;error:Error|null})=>void;onRecovered?:(event:{model:string;resumed:boolean;refreshed?:boolean;automatic?:boolean})=>void;
  onResumed?:(event:{model:string;resumeCount:number})=>void;onResumptionHandle?:(handle:string)=>void;

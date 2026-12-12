@@ -1827,6 +1827,7 @@
         output:this.outputTurn,
         hasValidOutput:this.currentTurnHadValidOutput,
         hadAudio:this.currentTurnHadAudio,
+        hadVoiceInput:!this.textOnly&&this.voiceInputSeen,
         model:this.model
       };
 
