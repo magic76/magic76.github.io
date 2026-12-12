@@ -366,3 +366,24 @@ test("home resources are one native mobile disclosure, open at desktop width, wi
   cleanup();assert.equal(listener,undefined);
  }
 });
+
+
+test("portal and ordinary headers share one viewport logo anchor across mobile and desktop",()=>{
+ const shared=read("features/shared/design-system.css"),css=read("web-spa/src/pages/voicePortal.css"),desktop=read("web-spa/src/components/desktopNavigation.css"),chrome=read("web-spa/src/components/AppChrome.tsx"),page=read("web-spa/src/pages/VoicePortalPage.tsx");
+ assert.match(shared,/:root\{--crew-header-width:min\(760px,calc\(100vw - 28px\)\);--crew-header-height:58px;--crew-header-logo-width:103px;--crew-header-logo-height:31px\}/);
+ assert.match(shared,/@media\(max-width:620px\)\{:root\{--crew-header-width:min\(760px,calc\(100vw - 20px\)\)\}\}/);
+ assert.match(shared,/@media\(max-width:767px\)\{:root\{--crew-header-height:52px;--crew-header-logo-width:88px;--crew-header-logo-height:26px\}\}/);
+ assert.match(shared,/@media\(min-width:1100px\)\{:root\{--crew-header-width:min\(1320px,calc\(100vw - 72px\)\)\}\}/);
+ assert.match(shared,/\.app-header \.shell\.inner,\.voice-portal \.vp-header\{width:var\(--crew-header-width\);max-width:none;height:var\(--crew-header-height\);min-height:var\(--crew-header-height\);margin-inline:auto\}/);
+ assert.match(shared,/\.app-header \.app-wordmark,\.voice-portal \.vp-logo img\{[^}]*width:var\(--crew-header-logo-width\);height:var\(--crew-header-logo-height\)/);
+ assert.match(shared,/\.app-header:has\(>\.shell\.inner\)\{padding-top:env\(safe-area-inset-top,0px\)\}/);
+ assert.match(css,/\.voice-portal\{[^}]*padding:env\(safe-area-inset-top,0px\)/);
+ assert.doesNotMatch(css,/\.vp-logo img\{[^}]*width:|\.vp-header\{[^}]*width:/);
+ assert.doesNotMatch(desktop,/\.app-header \.shell\.inner\{[^}]*width:/);
+ assert.match(chrome,/<div className="shell inner">\{legacyHeader&&!isFortuneDomain\(\)&&<CrewFeatureMenu\/>\}<Link className="app-brand"/);
+ assert.match(chrome,/<div className="app-header-actions">\{!legacyHeader&&!isFortuneDomain\(\)&&<CrewFeatureMenu\/>\}<LanguageSwitcher\/>/);
+ assert.match(chrome,/legacyHeader=import.meta.env.MODE==="tv-compat"/);
+ assert.match(page,/<Link to="\/" className="vp-logo"[^>]*><img src="\/brand\/koolo-wordmark-koo-v2.svg" alt="Koolo" width="160" height="48"\/>/);
+ assert.match(chrome,/<img className="app-wordmark" src="\/brand\/koolo-wordmark-koo-v2.svg"[^>]*width="160" height="48"\/>/);
+ assert.match(css,/\.vp-logo img\{filter:brightness\(0\) invert\(1\)\}/);
+});

@@ -120,7 +120,7 @@ export default function VoicePortalPage(){
  return <><main className="voice-portal" data-mode={mode} data-motion={paused||!visible?"off":"on"} data-launching={launching?"true":"false"} aria-busy={launching}>
   <div className="vp-space" aria-hidden="true"><i className="vp-nebula vp-nebula-a"/><i className="vp-nebula vp-nebula-b"/><i className="vp-horizon"/><div className="vp-stars">{Array.from({length:32},(_,i)=><i key={i} style={{left:((i*37+13)%101)+"%",top:((i*53+7)%97)+"%",animationDelay:-(i%9)*.7+"s",opacity:.25+(i%5)*.13}}/>)}</div></div>
   <header className="vp-header">
-   <Link to="/" className="vp-logo" aria-label={copy.home}><img src="/brand/koolo-wordmark-koo-v2.svg" alt="Koolo" width="120" height="36"/></Link>
+   <Link to="/" className="vp-logo" aria-label={copy.home}><img src="/brand/koolo-wordmark-koo-v2.svg" alt="Koolo" width="160" height="48"/></Link>
    <div className="vp-header-tools">
     <label className="vp-language"><span className="vp-language-code" aria-hidden="true">{(TARGET_LANGUAGES.find(lang=>lang.value===target)?.code||"en").toUpperCase()}</span><select aria-label={t("tutor.language")} value={target} disabled={launching} onChange={event=>setTarget(event.target.value)}>{TARGET_LANGUAGES.map(lang=><option key={lang.code} value={lang.value}>{languageName(lang.code,lang.spoken,locale)}</option>)}</select></label>
     <details className="vp-settings"><summary aria-label={common("nav.settings")}><Icon name="settings"/></summary><div className="vp-settings-panel"><LanguageSwitcher/><button type="button" aria-pressed={paused} onClick={()=>setPaused(value=>!value)}>{paused?copy.motionOn:copy.motionOff}</button></div></details>
