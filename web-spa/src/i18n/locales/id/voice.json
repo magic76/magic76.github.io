@@ -133,6 +133,10 @@
     "otherFriends": "Lihat teman lain",
     "youSaid": "Kamu bilang",
     "historySummary": "Yang sudah dibahas",
+    "resumeTitle": "Lanjutkan percakapan terakhir?",
+    "resumeHint": "Lanjutkan dari topik sebelumnya.",
+    "resumeContinue": "Lanjutkan percakapan",
+    "resumeNew": "Mulai percakapan baru",
     "youLabel": "Kamu: ",
     "footnote": "Pesan hanya tampil di halaman ini. Obrolan terbaru hanya menyimpan tanggal; memori topik aktif secara default dan bisa dimatikan di Pengaturan."
   },

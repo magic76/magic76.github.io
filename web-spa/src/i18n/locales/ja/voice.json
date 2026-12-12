@@ -133,6 +133,10 @@
     "otherFriends": "ほかの友だちを見る",
     "youSaid": "あなたの発言",
     "historySummary": "今回話した内容",
+    "resumeTitle": "前回の会話を続けますか？",
+    "resumeHint": "前回の話題から続けられます。",
+    "resumeContinue": "会話を続ける",
+    "resumeNew": "新しい会話を始める",
     "youLabel": "あなた：",
     "footnote": "チャット内容はこのページにのみ表示されます。最近のチャットは日付のみ記録され、話題メモリーは既定でオン、設定でいつでもオフにできます。"
   },

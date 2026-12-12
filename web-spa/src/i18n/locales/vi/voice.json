@@ -133,6 +133,10 @@
     "otherFriends": "Xem bạn khác",
     "youSaid": "Bạn vừa nói",
     "historySummary": "Nội dung đã trò chuyện",
+    "resumeTitle": "Tiếp tục cuộc trò chuyện trước?",
+    "resumeHint": "Tiếp nối chủ đề trước đó.",
+    "resumeContinue": "Tiếp tục trò chuyện",
+    "resumeNew": "Bắt đầu cuộc trò chuyện mới",
     "youLabel": "Bạn: ",
     "footnote": "Nội dung chỉ hiển thị trên trang này. Cuộc trò chuyện gần đây chỉ lưu ngày; bộ nhớ chủ đề bật mặc định và có thể tắt trong Cài đặt."
   },

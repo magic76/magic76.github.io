@@ -100,3 +100,20 @@ test("checkpoint gate is explicit and restores captions without replaying confir
  assert.match(session,/if\(reason==="guest-limit"\)clearResume\(\)/);
  assert.match(page,/void endAndReturn\(true\)/);
 });
+
+test("resume choice has its own transparent surface, distinct actions and localized copy",()=>{
+ const controls=read("web-spa/src/live/LiveControls.tsx"),gate=controls.slice(controls.indexOf("export function ResumeGate")),css=read("web-spa/src/live/callDock.css");
+ assert.match(gate,/className="live-resume-gate"/);
+ assert.doesNotMatch(gate,/historySummary|className="live-recovery"/);
+ assert.match(gate,/className="live-resume-primary" onClick=\{\(\)=>choose\(true\)\}/);
+ assert.match(gate,/className="live-resume-secondary" onClick=\{\(\)=>choose\(false\)\}/);
+ assert.match(gate,/live.chooseResume\(resume\);if\(geminiKey\(\)\)void live.start\(\)/);
+ assert.match(css,/\.live-resume-gate\{[^}]*background:transparent/);
+ assert.match(css,/\.live-resume-gate \.live-resume-primary\{background:#6254e8/);
+ assert.match(css,/\.live-resume-gate \.live-resume-secondary\{background:transparent/);
+ for(const locale of ["zh-TW","zh-CN","en","ja","ko","de","fr","es","pt-BR","vi","th","id"]){
+  const {friendLive}=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/voice.json"));
+  for(const key of ["resumeTitle","resumeHint","resumeContinue","resumeNew"])assert.ok(friendLive[key]?.trim(),locale+" "+key);
+  assert.ok(friendLive.historySummary,locale+" history summary remains available");
+ }
+});

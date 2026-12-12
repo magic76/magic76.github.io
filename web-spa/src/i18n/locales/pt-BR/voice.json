@@ -133,6 +133,10 @@
     "otherFriends": "Ver outros amigos",
     "youSaid": "Você disse",
     "historySummary": "O que conversamos",
+    "resumeTitle": "Continuar a última conversa?",
+    "resumeHint": "Retome o assunto anterior.",
+    "resumeContinue": "Continuar conversa",
+    "resumeNew": "Iniciar nova conversa",
     "youLabel": "Você: ",
     "footnote": "As mensagens só aparecem nesta página. Conversas recentes guardam só a data; a memória de assuntos vem ativada e pode ser desligada nas Configurações."
   },

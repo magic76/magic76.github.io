@@ -133,6 +133,10 @@
     "otherFriends": "Andere Freunde ansehen",
     "youSaid": "Du hast gesagt",
     "historySummary": "Worüber wir gesprochen haben",
+    "resumeTitle": "Letztes Gespräch fortsetzen?",
+    "resumeHint": "Knüpfe an das vorherige Thema an.",
+    "resumeContinue": "Gespräch fortsetzen",
+    "resumeNew": "Neues Gespräch beginnen",
     "youLabel": "Du: ",
     "footnote": "Nachrichten erscheinen nur auf dieser Seite. Letzte Chats speichern nur das Datum; das Themengedächtnis ist standardmäßig an und lässt sich in den Einstellungen abschalten."
   },

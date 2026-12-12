@@ -133,6 +133,10 @@
     "otherFriends": "Ver otros amigos",
     "youSaid": "Dijiste",
     "historySummary": "Lo que hablamos",
+    "resumeTitle": "¿Continuar la última conversación?",
+    "resumeHint": "Retoma el tema anterior.",
+    "resumeContinue": "Continuar conversación",
+    "resumeNew": "Iniciar una nueva conversación",
     "youLabel": "Tú: ",
     "footnote": "Los mensajes solo se muestran en esta página. Los chats recientes guardan solo la fecha; la memoria de temas está activada y puedes desactivarla en Ajustes."
   },
