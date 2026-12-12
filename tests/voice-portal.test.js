@@ -261,7 +261,8 @@ test("portal horizontal snap launch rail preserves mode-specific links and preve
  assert.match(page,/card\.style\.setProperty\("--vp-scroll-emphasis",`\$\{100\*Math\.max\(0,1-delta\/Math\.max\(1,card\.offsetWidth\)\)\}%`\)/);
  assert.match(css,/--vp-emphasis:var\(--vp-scroll-emphasis,var\(--vp-rest-emphasis,0%\)\)/);
  for(const choice of ["free","course","scenario","reading"])assert.ok(css.includes(`.vp-start[data-choice="${choice}"]{--vp-primary:`));
- assert.match(css,/background:linear-gradient\(120deg,color-mix\(in srgb,#182236,var\(--vp-pearl\) var\(--vp-emphasis\)\)/);
+ assert.match(css,/--vp-glass-emphasis:calc\(var\(--vp-emphasis\) \* \.24\)/);
+ assert.match(css,/background:linear-gradient\(120deg,color-mix\(in srgb,#182236,var\(--vp-pearl\) var\(--vp-glass-emphasis\)\)/);
  assert.match(css,/data-motion="off"\] \.vp-start\[data-choice\]\{--vp-emphasis:var\(--vp-rest-emphasis,0%\)\}/);
  assert.match(css,/\.vp-launch-rail\{[^}]*overflow-x:auto;scroll-snap-type:x mandatory/);
  assert.match(css,/\.voice-portal \.vp-start\[aria-current="true"\]\{[^}]*background:linear-gradient/);
@@ -499,4 +500,21 @@ test("launch expands the same glass orb from its current center and fades the ho
  assert.match(page,/if\(paused\|\|motionRestricted\(\)\|\|!visible\)\{go\(\);return\}/);
  assert.match(page,/timer.current=window.setTimeout\(go,WARP_MS\)/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.voice-portal \*,\.voice-portal \*:before,\.voice-portal \*:after\{animation:none!important;transition:none!important\}\}/);
+});
+
+test("portal glass controls keep touch targets, readable labels and softly fading rail edges",()=>{
+ const css=read("web-spa/src/pages/voicePortal.css");
+ assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px;[^}]*border:1px solid transparent;[^}]*background:transparent/);
+ assert.match(css,/\.voice-portal \.vp-teacher-avatar\{[^}]*width:38px;height:38px/);
+ assert.match(css,/\.vp-launch-rail\{[^}]*mask-image:linear-gradient\(90deg,transparent,#000 9%,#000 91%,transparent\)/);
+ assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:54px;[^}]*color:#edf5ff/);
+ assert.match(css,/\.voice-portal \.vp-start\[aria-current="true"\]\{[^}]*color:#edf5ff/);
+ assert.match(css,/\.vp-launch-dots i\{width:13px;height:3px/);
+ assert.match(css,/\.vp-launch-dots i\[data-active="true"\]\{background:var\(--vp-primary\)\}/);
+ // The brightest endpoint of any palette still has WCAG AA contrast.
+ const luminance=rgb=>rgb.map(n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+ const rgb=hex=>hex.match(/.{2}/g).map(n=>parseInt(n,16));
+ const base=rgb("182236"),foreground=rgb("edf5ff");
+ const brightest=base.map(n=>n*.76+255*.24);
+ assert.ok((luminance(foreground)+.05)/(luminance(brightest)+.05)>=4.5);
 });
