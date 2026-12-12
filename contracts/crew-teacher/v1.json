@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-11.1",
+  "revision": "2026-12-12.1",
   "owner": "magic76/crew-teacher",
   "canonical": "https://github.com/magic76/crew-teacher/blob/main/contracts/crew-teacher/v1.json",
   "platforms": [
@@ -24,6 +24,7 @@
     "friends": {
       "inCharacter": true,
       "noUnsolicitedCoaching": true,
+      "listenBeforeAdvice": true,
       "selectedSpokenLanguageLocked": false,
       "languageLockSurvivesReconnect": true,
       "chatLanguageModes": [

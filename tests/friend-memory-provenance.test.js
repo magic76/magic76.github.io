@@ -133,3 +133,22 @@ test("homepage uses newest verified same-friend and language title only with exp
  api.setFriendMemoryEnabled(false);
  assert.equal(api.getHomeChatTopic("zoe","English"),undefined);
 });
+
+test("friend support listens before advice and recalls only relevant verified follow-up hints",()=>{
+ const {api,localStorage}=memoryHarness();
+ localStorage.setItem("crew_friend_topics_v1_zoe_English",JSON.stringify([
+  {id:"v",key:"work",title:"Work frustration",summary:"Requirements changed",followUp:"How did the project go?",manual:false,updatedAt:1},
+  {id:"m",key:"manual",title:"Manual note",summary:"Edited by user",followUp:"Manual follow-up",manual:true,updatedAt:2}
+ ]));
+ const context=api.friendTopicContext("zoe","English");
+ assert.match(context,/Optional follow-up: How did the project go/);
+ assert.doesNotMatch(context,/Manual follow-up/);
+ assert.match(context,/Do not reopen painful subjects unprompted/);
+ assert.match(context,/relative dates and emotions as past context/);
+ assert.match(file,/When the user vents or complains, listen first/);
+ assert.match(file,/Offer advice only if requested or clearly welcomed/);
+ assert.match(file,/Never imply exclusivity/);
+ assert.equal(contract.rules.friends.listenBeforeAdvice,true);
+ api.setFriendMemoryEnabled(false);
+ assert.equal(api.friendTopicContext("zoe","English"),"");
+});
