@@ -1,6 +1,6 @@
 import {lazy,Suspense,useCallback,useEffect,useRef,useState} from "react";
 import {CANVAS_TOOL,CANVAS_TOOLS,CANVAS_POLICY,EMPTY_SCENE,compileCanvasCommand,type CanvasFrame} from "./friendCanvasProtocol.mjs";
-import {createCanvasPlayback} from "./friendCanvasPlayback.mjs";
+import {createCanvasPlayback,createCanvasReview,type CanvasReviewJob} from "./friendCanvasPlayback.mjs";
 import type {friendLiveMemoryConfig} from "./friendMemory";
 import type {LiveToolDiagnostic} from "../lib/runtime";
 
@@ -18,29 +18,45 @@ export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiv
  const [model,setModel]=useState("");
  const [lastRejection,setLastRejection]=useState("");
  const [request,setRequest]=useState<"idle"|"sent"|"failed">("idle");
+ const review=useRef<ReturnType<typeof createCanvasReview>|null>(null);
+ review.current??=createCanvasReview();
+ const [reviewJob,setReviewJob]=useState<CanvasReviewJob|null>(null);
+ const [reviewStatus,setReviewStatus]=useState("");
+ const cancelReview=useCallback(()=>{
+  review.current?.cancel();
+  setReviewJob(null);
+  setReviewStatus("");
+ },[]);
+ const completeTurn=useCallback(()=>{
+  const job=review.current?.completeTurn()??null;
+  setReviewJob(job);
+ },[]);
 
  const cancel=useCallback(()=>{
+  cancelReview();
   playback.current?.cancel();
   if(scene.current.nodes.some(node=>node.motion!=="none")){
    scene.current={...scene.current,nodes:scene.current.nodes.map(node=>node.motion==="none"?node:{...node,motion:"none"})};
   }
   const current=scene.current;
   setVisible(frame=>frame.animations.length||frame.scene!==current?{scene:current,duration:0,animations:[]}:frame);
- },[]);
+ },[cancelReview]);
  const reset=useCallback(()=>{
+  cancelReview();
   playback.current?.cancel();
   scene.current=EMPTY_SCENE;
   setVisible(emptyFrame);
   setConnection("pending");
   setModel("");
   setRequest("idle");
- },[]);
+ },[cancelReview]);
  useEffect(()=>{
   if(!enabled)return;
   window.addEventListener("crew-friend-call-interrupt",cancel);
   return()=>{
    window.removeEventListener("crew-friend-call-interrupt",cancel);
    playback.current?.cancel();
+   review.current?.cancel();
   };
  },[enabled,cancel]);
 
@@ -74,15 +90,29 @@ export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiv
     scene.current=frame.scene;
     setVisible(frame);
    });
+   const finalFrame=frames.at(-1);
+   if(finalFrame){
+    setReviewJob(null);
+    review.current?.queue(scene.current,finalFrame.scene,Date.now()+frames.reduce((ms,frame)=>ms+frame.duration,0)+100);
+   }
    playback.current.play(frames);
    setUpdates(n=>n+1);
    return {ok:true,frames:frames.length,objects:frames.at(-1)?.scene.nodes.length??0};
   }
  };
- return {config,policy:CANVAS_POLICY,cancel,reset,view:(send:(sequence:boolean)=>boolean,ready:boolean)=>
+ return {config,policy:CANVAS_POLICY,cancel,reset,completeTurn,view:(send:(sequence:boolean)=>boolean,ready:boolean,sendReview:(image:unknown,prompt:string)=>boolean,reviewReady:boolean)=>
   <Suspense fallback={null}>
    <FriendCanvasView scene={visible.scene} animations={visible.animations} updates={updates} english={english} received={received} rejected={rejected}
     connection={connection} model={model} lastRejection={lastRejection} request={request} canTest={ready&&connection==="ready"}
-    onTest={()=>setRequest(send(false)?"sent":"failed")} onSequenceTest={()=>setRequest(send(true)?"sent":"failed")}/>
+    reviewJob={reviewJob} reviewReady={reviewReady&&connection==="ready"} reviewStatus={reviewStatus}
+    onReview={(job,image)=>{
+     if(!review.current?.isCurrent(job))return;
+     const sent=!!image&&sendReview(image,"[CANVAS SELF-REVIEW "+job.round+"/2] This is a screenshot of YOUR current rendered canvas, not a new user photo or request. Compare it with the most recent drawing request. If a meaningful visual error exists, use update_friend_canvas with stable IDs to correct only that error. Do not redraw for its own sake. Do not restart the conversation, narrate the review or ask a new question. If already correct, make no tool call. This is an internal review; preserve the selected conversation language.");
+     if(review.current.finish(job,sent)){
+      setReviewJob(null);
+      setReviewStatus((english?"Review ":"回看 ")+job.round+"/2 · "+(sent?(english?"sent":"已送出"):(english?"stopped":"已停止")));
+     }
+    }}
+    onTest={()=>{cancelReview();setRequest(send(false)?"sent":"failed")}} onSequenceTest={()=>{cancelReview();setRequest(send(true)?"sent":"failed")}}/>
   </Suspense>};
 }
