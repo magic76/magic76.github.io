@@ -60,7 +60,7 @@ type Config={
  onAssessmentTranscript?:(turns:LiveTurn[])=>void;
  // Explicit, local-only Friend memory observer; not the general guest page callbacks.
  learningFeedback?:boolean;
- teacherVisual?:{mode:GuestTeacherVisualMode;policy:string;fallbackPolicy:string};
+ teacherVisual?:{mode:GuestTeacherVisualMode;policy:string;fallbackPolicy:string;voiceInputEvidence?:boolean};
  guestFriendMemory?:boolean;
  guestMemoryTools?:Array<{functionDeclarations:Array<Record<string,unknown>>}>;
  topicMemoryContext?:()=>string;
@@ -484,6 +484,7 @@ export function useLiveSession(config:Config){
     textOnly:textOnly&&configRef.current.sessionKind==="friend",
     allowMicUpgrade:configRef.current.sessionKind==="friend",
     trackTextTurns:configRef.current.sessionKind==="friend",
+    includeVoiceInputEvidence:memoryConfig.pageKey==="teacher"&&visualMode==="reply"&&memoryConfig.teacherVisual?.voiceInputEvidence===true&&(!grant||guestVisualAllowed),
     turnWatchdog:sharedVoiceWatchdog||configRef.current.manualReading===true,
     manualReading:configRef.current.manualReading,
     manualSpeaking:configRef.current.manualSpeaking,
