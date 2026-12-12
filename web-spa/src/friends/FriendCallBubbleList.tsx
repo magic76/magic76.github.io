@@ -45,7 +45,7 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
   const hintsOpen=openHints===hintKey;
   return <div className={inlineLearning?"teacher-inline-hints":"friend-floating-hints"} data-expanded={hintsOpen}>
    {hintsOpen&&<div className={inlineLearning?"friend-bubble-suggestions":"friend-bubble-suggestions friend-floating-hints-panel"} aria-label={t("suggestReplies.label")}>{replies.slice(0,3).map((item,index)=><div className="friend-bubble-suggestion" key={index}><span className="friend-hint-index">{index+1}</span><div><strong lang={source}>{item.text}</strong>{item.translation?<small lang={nativeLanguage}>{item.translation}</small>:null}</div></div>)}</div>}
-   <button type="button" className="friend-bubble-assist-toggle" data-assist="hints" aria-expanded={hintsOpen} onClick={()=>setOpenHints(current=>current===hintKey?null:hintKey)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg><span>{t("suggestReplies.label")}</span></button>
+   <button type="button" className="friend-bubble-assist-toggle" data-assist="hints" aria-label={t("suggestReplies.label")} title={t("suggestReplies.label")} aria-expanded={hintsOpen} onClick={()=>setOpenHints(current=>current===hintKey?null:hintKey)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>{!inlineLearning&&<span>{t("suggestReplies.label")}</span>}</button>
   </div>;
  };
  const renderTranslation=(_key:string,latest:boolean,turnId?:string,index=turns.length)=>{
@@ -54,7 +54,7 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
   const expanded=openTranslation===index;
   return rows.length?<div className="friend-bubble-assist is-translation" data-expanded={expanded} data-latest={latest||undefined}>
    {expanded&&<div className="friend-bubble-translation" lang={nativeLanguage}>{rows.map((row,i)=><span key={i}>{row.kind==="text"?row.value:translateStatus(row.value)}</span>)}</div>}
-   <button type="button" className="friend-bubble-assist-toggle" data-assist="translation" aria-expanded={expanded} onClick={()=>toggleTranslation(index)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg><span>{t(expanded?"callCaptions.hideTranslation":"callCaptions.showTranslation")}</span></button>
+   <button type="button" className="friend-bubble-assist-toggle" data-assist="translation" aria-label={t(expanded?"callCaptions.hideTranslation":"callCaptions.showTranslation")} title={t(expanded?"callCaptions.hideTranslation":"callCaptions.showTranslation")} aria-expanded={expanded} onClick={()=>toggleTranslation(index)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>{!inlineLearning&&<span>{t(expanded?"callCaptions.hideTranslation":"callCaptions.showTranslation")}</span>}</button>
   </div>:null;
  };
  // Follow a completed reply once, after speech finishes, even if streaming follow was paused.
@@ -120,9 +120,12 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
    {turn.input?.trim()?<section className="friend-bubble friend-bubble-user" aria-label={youLabel}><small>{youLabel}</small>{learningFeedback[turn.index]?<LearningFeedbackCard inline={inlineLearning} feedback={learningFeedback[turn.index]} language={learningLanguage||source} transcript={turn.input.trim()} transcriptLanguage={source}/>:<p lang={source}>{turn.input.trim()}</p>}{inlineLearning&&(()=>{const finding=visualReply?.learnerPronunciation?.(turn.index);return finding?<details className="teacher-inline-pronunciation"><summary><span>{t("lesson:pronunciation.title",{defaultValue:"Pronunciation"})}</span><strong lang={source}>{finding.word} · {finding.ipa}</strong></summary><p lang={nativeLanguage}>{finding.guidance}</p></details>:null})()}</section>:null}
    {turn.output?.trim()||hasVisual(turn.index)?(()=>{const hasTr=translationRowsFor(!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual(turn.index)?" has-visual-reply":"")} data-reply-key={visualReply?turn.index:undefined} data-reply-template={visualReply?.kind?.(turn.index)} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turn.index,hasTr)} aria-label={name}>
     <small>{name}</small>{visualReply?.passive&&visualReply.render(turn.index)}{turn.output?.trim()&&(visualReply?.renderCaption?visualReply.renderCaption(turn.output.trim(),source,turn.index):<p lang={source}>{turn.output.trim()}</p>)}
-    {renderTranslation(turn.output?.trim()||"",!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index,turn.index)}
-    {!visualReply?.passive&&visualReply?.render(turn.index)}
-    {inlineLearning&&renderFloatingSuggestions(turn.index)}
+    {inlineLearning&&!visualReply?.passive&&visualReply?.render(turn.index)}
+    <div className={inlineLearning?"teacher-inline-assists":"friend-bubble-assist-group"}>
+     {renderTranslation(turn.output?.trim()||"",!showCurrentOutput&&latestAiKey===turn.index,turn.id||"caption:"+turn.index,turn.index)}
+     {inlineLearning&&renderFloatingSuggestions(turn.index)}
+    </div>
+    {!inlineLearning&&!visualReply?.passive&&visualReply?.render(turn.index)}
    </section>})():null}
   </div></Fragment>)}
   {renderStandalone(completed.at(-1)?.index??-1,Infinity)}
@@ -130,9 +133,13 @@ export function FriendCallBubbleList({inlineLearning=false,name,turns,learningFe
   {showCurrentOutput||hasVisual("stream")?(()=>{const hasTr=showCurrentOutput&&translationRowsFor(true).length>0;return <section className={"friend-bubble friend-bubble-ai"+(hasVisual("stream")?" has-visual-reply":"")} data-reply-key={visualReply?"stream":undefined} data-reply-template={visualReply?.kind?.("stream")} data-has-translation={hasTr||undefined} onClick={e=>onBubbleClick(e,turns.length,hasTr)} aria-label={name}>
    {speakerAvatar?<div className="friend-caption-speaker"><span className="friend-caption-avatar teacher-call-caption-avatar">{speakerAvatar}</span><small>{name}{speaking?" · …":""}</small></div>:<small>{name}</small>}
    {visualReply?.passive&&visualReply.render("stream")}
-   {showCurrentOutput&&<>{visualReply?.renderCaption?visualReply.renderCaption(currentOutput,source,"stream"):<p lang={source}>{currentOutput}</p>}{replyExtra}{renderTranslation(currentOutput,true)}</>}
-   {!visualReply?.passive&&visualReply?.render("stream")}
-   {inlineLearning&&renderFloatingSuggestions("stream")}
+   {showCurrentOutput&&<>{visualReply?.renderCaption?visualReply.renderCaption(currentOutput,source,"stream"):<p lang={source}>{currentOutput}</p>}{replyExtra}</>}
+   {inlineLearning&&!visualReply?.passive&&visualReply?.render("stream")}
+   <div className={inlineLearning?"teacher-inline-assists":"friend-bubble-assist-group"}>
+    {showCurrentOutput&&renderTranslation(currentOutput,true)}
+    {inlineLearning&&renderFloatingSuggestions("stream")}
+   </div>
+   {!inlineLearning&&!visualReply?.passive&&visualReply?.render("stream")}
   </section>})():null}
   {!completed.length&&!showCurrentOutput&&!showCurrentInput&&!hasVisual("stream")&&!standalone.length?<section className="friend-bubble friend-bubble-ai" aria-label={name}><small>{name}</small><p>{waitingText}</p></section>:null}
   {!inlineLearning&&renderFloatingSuggestions(latestAiKey)}
