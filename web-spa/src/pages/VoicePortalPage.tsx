@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useRef,useState,type MouseEvent} from "react";
+import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,type MouseEvent} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {LanguageSwitcher} from "../i18n/LanguageSwitcher";
@@ -42,21 +42,44 @@ export default function VoicePortalPage(){
  const english=isEnglishPlacement(target);
  const {next,pending}=useLearningPlanRecommendation(ready,mode==="course"&&english);
  const modeCopy=copy.modes[mode];
- const destination=mode==="free"?TEACHER:mode==="course"?(english?next?.href||"/learn/plan":"/learn"):mode==="scenario"?"/teacher/course":"/teacher/pronunciation";
+ const destinationFor=(mode:PortalMode)=>mode==="free"?TEACHER:mode==="course"?(english?next?.href||"/learn/plan":"/learn"):mode==="scenario"?"/teacher/course":"/teacher/pronunciation";
+ const destination=destinationFor(mode);
  const preparing=mode==="course"&&english&&(!ready||pending);
  const [picker,setPicker]=useState(false);
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(motionRestricted);
  const [visible,setVisible]=useState(()=>typeof document==="undefined"||document.visibilityState==="visible");
  const timer=useRef<number|null>(null),busy=useRef(false);
+ const rail=useRef<HTMLDivElement>(null);
+ const centerMode=(choice:PortalMode,behavior:ScrollBehavior="smooth")=>{
+  const list=rail.current,card=list?.querySelector<HTMLElement>('[data-choice="'+choice+'"]');
+  if(list&&card)list.scrollTo({left:card.offsetLeft+card.offsetWidth/2-list.clientWidth/2,behavior});
+ };
+ useLayoutEffect(()=>{
+  const list=rail.current,choice=readPortalMode(location.state)||"free";
+  const card=list?.querySelector<HTMLElement>('[data-choice="'+choice+'"]');
+  if(list&&card)list.scrollLeft=card.offsetLeft+card.offsetWidth/2-list.clientWidth/2;
+ },[location.state]);
+ const syncMode=()=>{
+  const list=rail.current;
+  if(!list||busy.current)return;
+  const center=list.scrollLeft+list.clientWidth/2;
+  let nearest:PortalMode|null=null,distance=Infinity;
+  for(const card of list.querySelectorAll<HTMLElement>("[data-choice]")){
+   const delta=Math.abs(card.offsetLeft+card.offsetWidth/2-center);
+   if(delta<distance){distance=delta;nearest=readPortalMode({portalMode:card.dataset.choice})}
+  }
+  if(nearest)setMode(nearest);
+ };
  useEffect(()=>{
   const update=()=>setVisible(document.visibilityState==="visible");
   document.addEventListener("visibilitychange",update);
   return()=>{document.removeEventListener("visibilitychange",update);if(timer.current!==null)window.clearTimeout(timer.current)};
  },[]);
- const launch=(event:MouseEvent<HTMLAnchorElement>)=>{
+ const launch=(event:MouseEvent<HTMLAnchorElement>,choice:PortalMode)=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
   if(busy.current)return;
+  if(choice!==mode){centerMode(choice,paused||motionRestricted()?"auto":"smooth");return}
   if(preparing)return;
   busy.current=true;
   trackUsageEvent("home_entry_click","learn");
@@ -79,13 +102,13 @@ export default function VoicePortalPage(){
    <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible}/></div>
    <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name}</strong><Chevron/></button>
    {picker&&<Suspense fallback={<p role="status" className="vp-hint">{t("common:loading")}</p>}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
-   <label className="vp-mode-select">
-    <Icon name={MODES.find(item=>item.id===mode)?.icon??"messages-square"}/>
-    <select aria-label={copy.other} value={mode} disabled={launching} onChange={event=>{if(busy.current)return;const choice=readPortalMode({portalMode:event.target.value});if(choice)setMode(choice)}}>{MODES.map(item=><option key={item.id} value={item.id}>{copy.modes[item.id].label}</option>)}</select>
-    <Chevron/>
-   </label>
    {mode==="course"&&english&&next&&<p className="vp-next-lesson">{t(next.review?"course.review":"course.nextLesson")} · {next.title}</p>}
-   <Link to={destination} state={portalState(mode)} className="vp-start" onClick={launch} aria-disabled={launching||preparing} tabIndex={preparing?-1:undefined}><span>{preparing?common("loading"):modeCopy.start}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></Link>
+   <div className="vp-launch-rail" ref={rail} onScroll={syncMode} role="group" aria-label={copy.other} inert={launching}>
+    {MODES.map(item=><Link key={item.id} data-choice={item.id} to={destinationFor(item.id)} state={portalState(item.id)} className="vp-start" aria-current={mode===item.id?"true":undefined} aria-label={copy.modes[item.id].start} onClick={event=>launch(event,item.id)} aria-disabled={launching||(mode===item.id&&preparing)} tabIndex={mode===item.id&&preparing?-1:undefined}>
+     <Icon name={item.icon}/><span>{mode===item.id&&preparing?common("loading"):copy.modes[item.id].label}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+    </Link>)}
+   </div>
+   <div className="vp-launch-dots" aria-hidden="true">{MODES.map(item=><i key={item.id} data-active={mode===item.id}/>)}</div>
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
 
   </div>
