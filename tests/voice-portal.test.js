@@ -33,7 +33,7 @@ test("portal motion is scoped, pauses when hidden and respects reduced motion",(
  assert.match(page,/connection\?\.saveData/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/data-motion="off"/);
- assert.match(css,/\.vp-mode-select\{[^}]*min-height:48px/);
+ assert.match(css,/\.vp-launch-rail\{[^}]*scroll-snap-type:x mandatory/);
  assert.match(css,/min-height:100dvh/);
  assert.match(css,/\.vp-intro h1\{[^}]*text-wrap:balance/);
 });
@@ -84,11 +84,11 @@ test("voice-first curved glass orb retains transparency, independent motion and 
  assert.match(css,/@keyframes vp-orb-rotate/);
  assert.match(css,/@keyframes vp-orbit-tilt/);
  assert.doesNotMatch(orb,/setInterval|<image|<video|AudioContext|getUserMedia/);
- assert.match(page,/<Link to=\{destination\} state=\{portalState\(mode\)\} className="vp-start" onClick=\{launch\}/);
+ assert.match(page,/<Link key=\{item.id\} data-choice=\{item.id\} to=\{destinationFor\(item.id\)\} state=\{portalState\(item.id\)\} className="vp-start"/);
  assert.equal((page.match(/className="vp-start"/g)||[]).length,1);
  assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:54px/);
  assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px/);
- assert.match(css,/\.voice-portal \.vp-mode-select select\{[^}]*min-height:48px/);
+ assert.match(css,/\.voice-portal \.vp-start\{[^}]*scroll-snap-align:center/);
  assert.doesNotMatch(page,/const CAFE|const airport|launch\(cafe\)|launch\(airport\)/);
  assert.match(page,/<nav className="vp-dock"/);
  for(const route of ["/portal","/learn","/explore?from=portal","/me"])assert.ok(page.includes('to="'+route+'"'));
@@ -100,9 +100,9 @@ test("voice-first curved glass orb retains transparency, independent motion and 
 
 test("four mode choices share a single CTA and use the existing personalized course and scenario catalog",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),entry=read("web-spa/src/teacher/LearningPlanEntry.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/<select aria-label=\{copy.other\} value=\{mode\} disabled=\{launching\}/);
- assert.match(page,/<option key=\{item.id\} value=\{item.id\}>\{copy.modes\[item.id\].label\}/);
- assert.match(page,/const choice=readPortalMode\(\{portalMode:event.target.value\}\);if\(choice\)setMode\(choice\)/);
+ assert.match(page,/className="vp-launch-rail" ref=\{rail\} onScroll=\{syncMode\}/);
+ assert.match(page,/MODES.map\(item=><Link key=\{item.id\}/);
+ assert.match(page,/if\(nearest\)setMode\(nearest\)/);
  assert.match(page,/useLearningPlanRecommendation\(ready,mode==="course"&&english\)/);
  assert.match(page,/english\?next\?\.href\|\|"\/learn\/plan":"\/learn"/);
  assert.match(page,/mode==="scenario"\?"\/teacher\/course":"\/teacher\/pronunciation"/);
@@ -220,7 +220,7 @@ test("rear orbital paths are elliptical and their rotating particles remain on t
 });
 
 
-test("portal collapses four practice options and secondary destinations without hiding existing public features",()=>{
+test("portal merges practice options into a launch rail and keeps secondary destinations reachable",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),home=read("web-spa/src/pages/homeShortcuts.ts"),explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
  assert.doesNotMatch(page,/vp-shortcuts|className="vp-modes"|HomeShortsPreview|GuideHub|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
  const dock=page.match(/<nav className="vp-dock"[^>]*>([\s\S]*?)<\/nav>/);
@@ -244,4 +244,26 @@ test("portal collapses four practice options and secondary destinations without 
  assert.match(css,/\.vp-dock\{[^}]*flex-shrink:0/);
  const all=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
  for(const copy of Object.values(all))for(const key of ["friends","moments","explore","moreOptions"])assert.ok(typeof copy[key]==="string"&&copy[key].trim());
+});
+
+
+test("portal horizontal snap launch rail preserves mode-specific links and prevents adjacent taps from launching",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ assert.doesNotMatch(page+css,/vp-mode-select/);
+ assert.match(page,/className="vp-launch-rail" ref=\{rail\} onScroll=\{syncMode\}/);
+ assert.match(page,/data-choice=\{item.id\} to=\{destinationFor\(item.id\)\} state=\{portalState\(item.id\)\}/);
+ assert.match(page,/aria-current=\{mode===item.id\?"true":undefined\}/);
+ assert.match(page,/onClick=\{event=>launch\(event,item.id\)\}/);
+ assert.match(page,/if\(choice!==mode\)\{centerMode\(choice,paused\|\|motionRestricted\(\)\?"auto":"smooth"\);return\}/);
+ assert.ok(page.indexOf("if(choice!==mode)")<page.indexOf("busy.current=true"));
+ assert.match(page,/if\(preparing\)return/);
+ assert.match(page,/navigate\(destination,\{state:portalState\(mode\)\}\)/);
+ assert.match(page,/list.scrollLeft=card.offsetLeft\+card.offsetWidth\/2-list.clientWidth\/2/);
+ assert.match(page,/const delta=Math.abs\(card.offsetLeft\+card.offsetWidth\/2-center\)/);
+ assert.match(css,/\.vp-launch-rail\{[^}]*overflow-x:auto;scroll-snap-type:x mandatory/);
+ assert.match(css,/\.voice-portal \.vp-start\[aria-current="true"\]\{[^}]*background:linear-gradient/);
+ assert.match(css,/\.vp-launch-dots i\[data-active="true"\]/);
+ assert.match(css,/html:has\(\.voice-portal\),body:has\(\.voice-portal\),body:has\(\.voice-portal\) #root\{background:#070b14;min-height:100dvh\}/);
+ assert.match(css,/body:has\(\.voice-portal\)\{margin:0;padding:0\}/);
+ assert.match(css,/body:has\(\.voice-portal\) #root\{padding:0;width:100%;max-width:none\}/);
 });
