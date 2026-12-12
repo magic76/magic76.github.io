@@ -470,20 +470,21 @@
     }
   },
   "sectionExplore": {
+    "friends": {"title":"AI friends","desc":"Share your day, vent and get to know each other over time."},
     "title": "Explore",
-    "intro": "Find something to read or a game to play.",
+    "intro": "Beyond learning, share life, unwind and discover more fun.",
     "destinations": "Explore destinations",
     "fortune": {
-      "title": "Daily fortune",
-      "desc": "Read today’s fortune or open your chart."
+      "title": "Fortune exploration",
+      "desc": "BaZi, Vedic astrology and numerology."
     },
     "timeline": {
       "title": "Koolo Timeline",
       "desc": "Meet the same character at different ages and life stages."
     },
     "games": {
-      "title": "Interactive games",
-      "desc": "Play a number game or solve a lateral-thinking puzzle."
+      "title": "Games",
+      "desc": "Gomoku, puzzles and interactive AI games."
     },
     "story": {
       "title": "Koolo Story",

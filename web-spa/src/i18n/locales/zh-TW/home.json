@@ -470,20 +470,21 @@
     }
   },
   "sectionExplore": {
+    "friends": {"title":"AI 朋友","desc":"分享生活、聽你抱怨，慢慢更了解你。"},
     "title": "探索",
-    "intro": "每天看點新鮮的，也可以玩一局遊戲。",
+    "intro": "學習之外，聊聊生活、放鬆一下，發現更多樂趣。",
     "destinations": "探索功能",
     "fortune": {
       "title": "命理探索",
-      "desc": "看今天的運勢，或打開你的命盤。"
+      "desc": "八字、印度星盤與生命靈數。"
     },
     "timeline": {
       "title": "人生時光機",
       "desc": "遇見角色在不同年紀的生活與選擇。"
     },
     "games": {
-      "title": "互動遊戲",
-      "desc": "玩一局猜數字或猜詞。"
+      "title": "遊戲",
+      "desc": "五子棋、益智遊戲與 AI 互動遊戲。"
     },
     "story": {
       "title": "互動故事",

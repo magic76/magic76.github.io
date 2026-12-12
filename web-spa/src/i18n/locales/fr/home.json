@@ -470,20 +470,21 @@
     }
   },
   "sectionExplore": {
+    "friends": {"title":"Amis IA","desc":"Racontez votre journée, confiez vos frustrations et apprenez à vous connaître."},
     "title": "Explorer",
-    "intro": "Découvre un article à lire ou un jeu à essayer.",
+    "intro": "Au-delà de l’apprentissage, discutez, détendez-vous et amusez-vous.",
     "destinations": "Destinations à explorer",
     "fortune": {
-      "title": "Horoscope du jour",
-      "desc": "Lis ton horoscope du jour ou consulte ton thème."
+      "title": "Découverte divinatoire",
+      "desc": "BaZi, astrologie védique et numérologie."
     },
     "timeline": {
       "title": "Frise de vie",
       "desc": "Découvrez la vie et les choix des personnages à différents âges."
     },
     "games": {
-      "title": "Jeux interactifs",
-      "desc": "Devine un nombre ou résous une énigme."
+      "title": "Jeux",
+      "desc": "Gomoku, casse-têtes et jeux interactifs avec l’IA."
     },
     "story": {
       "title": "Histoires interactives",

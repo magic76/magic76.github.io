@@ -1,10 +1,10 @@
 
-/* Crew Explore — nine destinations with image-backed illustrations and unchanged Timeline portraits. */
+/* Crew Explore — three destinations, with friends as the primary entry. */
 .crew-section-explore{max-width:1120px;gap:23px}
 .crew-section-explore .crew-section-heading{padding:8px 2px 0}
 .crew-section-explore .crew-section-heading h1{font-size:clamp(26px,4.5vw,40px)}
 .crew-section-explore .crew-section-heading p{font-size:14px}
-.crew-explore-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.crew-explore-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .crew-explore-tile{
  --art:#f4ecfc;--art-2:#e7dff8;--art-ink:#8067ae;--art-border:#e1d8f2;
  position:relative;min-width:0;display:flex;flex-direction:column;overflow:hidden;
@@ -58,19 +58,19 @@
 }
 @media(prefers-reduced-motion:reduce){.crew-explore-tile{transition:none}}
 
-/* Fortune remains the prominent editorial recommendation. */
-.crew-explore-tile:first-child{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);min-height:225px}
-.crew-explore-tile:first-child .crew-explore-art{height:100%;min-height:225px}
-.crew-explore-tile:first-child .crew-explore-text{align-content:center;padding:25px 22px}
-.crew-explore-tile:first-child .crew-explore-text strong{font-size:clamp(19px,2.2vw,24px)}
+/* Friends are the primary Explore entry. */
+.crew-explore-tile[data-kind="friends"]{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);min-height:225px}
+.crew-explore-tile[data-kind="friends"] .crew-explore-art{height:100%;min-height:225px}
+.crew-explore-tile[data-kind="friends"] .crew-explore-text{align-content:center;padding:25px 22px}
+.crew-explore-tile[data-kind="friends"] .crew-explore-text strong{font-size:clamp(19px,2.2vw,24px)}
 .crew-explore-tile[data-kind="research"],.crew-explore-tile[data-kind="circle"]{box-shadow:none}
 @media(hover:hover) and (pointer:fine){
  .crew-explore-tile:hover .crew-explore-photo img{transform:scale(1.03)}
 }
 @media(max-width:700px){
- .crew-explore-tile:first-child{grid-template-columns:1fr;min-height:auto}
- .crew-explore-tile:first-child .crew-explore-art{min-height:150px;height:150px}
- .crew-explore-tile:first-child .crew-explore-text{padding:15px 16px 20px;min-height:0}
+ .crew-explore-tile[data-kind="friends"]{grid-template-columns:1fr;min-height:auto}
+ .crew-explore-tile[data-kind="friends"] .crew-explore-art{min-height:150px;height:150px}
+ .crew-explore-tile[data-kind="friends"] .crew-explore-text{padding:15px 16px 20px;min-height:0}
 }
 @media(prefers-reduced-motion:reduce){.crew-explore-photo img{transition:none!important}}
 
@@ -118,3 +118,6 @@
 .crew-explore-portal-links a{display:flex;align-items:center;gap:10px;min-width:0;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;background:var(--surface,#fff);font-size:14px;overflow-wrap:anywhere}
 .crew-explore-portal-links a svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .crew-explore-portal-links a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+.crew-explore-friend-icon{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.75);z-index:1}
+.crew-explore-friend-icon svg{width:52px;height:52px}
