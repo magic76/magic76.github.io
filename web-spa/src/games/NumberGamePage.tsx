@@ -1,13 +1,13 @@
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
 import type {TFunction} from "i18next";
 import {trackUsageEvent} from "../analytics/usage";
-import {MiniGameVoice,MiniShell,useMiniFriend,type VoiceCue} from "./MiniGameFrame";
+import {MiniShell,useMiniFriend} from "./MiniGameFrame";
 import {GamePanel} from "./GamePanel";
 import {dailyNumberDate,dailyNumberSecret,readNumberRecord,readDailyResult,saveNumberResult} from "./dailyNumberChallenge";
 import {friendGameReaction} from "./friendGameReaction";
 import {readUnfinishedNumberRound,saveUnfinishedNumberRound,clearUnfinishedNumberRound,type UnfinishedNumberRound} from "./unfinishedNumberRound";
-import {legalNumber,secretNumber,scoreAB,parseSpokenNumber,parseSpokenAB,nextComputerGuess,candidateNumbers,type DigitCount,type GuessRow,type AB} from "./numberGameEngine";
+import {legalNumber,secretNumber,scoreAB,nextComputerGuess,candidateNumbers,type DigitCount,type GuessRow,type AB} from "./numberGameEngine";
 
 type Mode="guess"|"reverse";
 
@@ -83,8 +83,6 @@ function NumberRound({mode,digits,friend,onNew,onLeaveDaily,dailyDate,resume}:{
  const [history,setHistory]=useState<GuessRow[]>(()=>resume?.history||[]);
  const [guess,setGuess]=useState(""),[a,setA]=useState(0),[b,setB]=useState(0);
  const [error,setError]=useState("");
- const [cue,setCue]=useState<VoiceCue>({id:0,text:""});
- const emit=useCallback((text:string)=>setCue(old=>({id:old.id+1,text})),[]);
  const finalRow=history[history.length-1];
  const won=Boolean(finalRow&&finalRow.result.a===digits);
  const finished=won||history.length>=10;
@@ -108,12 +106,11 @@ function NumberRound({mode,digits,friend,onNew,onLeaveDaily,dailyDate,resume}:{
  const computerGuess=useMemo(()=>mode==="reverse"&&!finished?nextComputerGuess(digits,history):null,[mode,digits,history,finished]);
  const submitGuess=(value:string)=>{
   if(finished||submitLockRef.current)return;
-  if(!legalNumber(value,digits)){setError(t("playHub.number.errInvalid",{n:digits}));emit("The number was unclear or invalid. Ask the player to say each digit again, slowly.");return;}
+  if(!legalNumber(value,digits)){setError(t("playHub.number.errInvalid",{n:digits}));return;}
   const result=scoreAB(secret,value);
   submitLockRef.current=true;
   setHistory(prev=>[...prev,{guess:value,result}]);setGuess("");setError("");
-  emit("Player guessed "+value.split("").join(" ")+". Verified result: "+result.a+"A"+result.b+"B. "+
-   (result.a===digits?"Player wins.":history.length===9?"Ten attempts used. Round finished.":"Give a short witty reaction, without giving away the answer."));
+  
  };
  const submitReverse=(result:AB)=>{
   if(finished||!computerGuess||submitLockRef.current)return;
@@ -121,28 +118,15 @@ function NumberRound({mode,digits,friend,onNew,onLeaveDaily,dailyDate,resume}:{
   const updated=[...history,{guess:computerGuess,result}];
   if(candidateNumbers(digits,updated).length===0){
    setError(t("playHub.number.errContradict"));
-   emit("The submitted A/B hint contradicts earlier hints. Ask to check and repeat it.");
+   
    return;
   }
   submitLockRef.current=true;
   setHistory(updated);setError("");
-  emit("Your verified guess was "+computerGuess.split("").join(" ")+". Player reported "+result.a+"A"+result.b+"B. "+
-   (result.a===digits?"You guessed the secret correctly.":history.length===9?"Ten guesses reached.":"React briefly before the next guess."));
+  
   setA(0);setB(0);
  };
- const handleSpeech=(speech:string)=>{
-  if(finished)return;
-  if(mode==="guess"){
-   const number=parseSpokenNumber(speech,digits);
-   if(number)submitGuess(number);
-   else{setError(t("playHub.number.errHearNumber"));emit("Ask the player to repeat the digits slowly in English.");}
-  }else{
-   const report=parseSpokenAB(speech,digits);
-   if(report)submitReverse(report);
-   else{setError(t("playHub.number.errHearAB"));emit("Ask the player to repeat the A/B result clearly.");}
-  }
- };
- const undo=()=>{if(finished||!history.length)return;setHistory(old=>old.slice(0,-1));setError("");emit("The last submitted turn was undone. Ignore that result. Wait for a new game action.");};
+ const undo=()=>{if(finished||!history.length)return;setHistory(old=>old.slice(0,-1));setError("");};
  const remaining=Math.max(0,10-history.length);
  return <div className="crew-mini-stage">
   
@@ -202,7 +186,6 @@ function NumberRound({mode,digits,friend,onNew,onLeaveDaily,dailyDate,resume}:{
     <button className="crew-mini-primary" onClick={dailyDate?onLeaveDaily:onNew} type="button">{dailyDate?t("playHub.number.normalMode"):t("playHub.number.again")}</button>
    </div>
   </section>:null}
-  <MiniGameVoice kind="1a2b" friend={friend} cue={cue} onSpeech={handleSpeech}/>
   {!finished&&!dailyDate?<button className="crew-mini-restart" type="button" onClick={()=>{if(!history.length||window.confirm(t("playHub.number.confirmRestart")))onNew()}}>{t("playHub.number.restart")}</button>:null}
  </div>;
 }
