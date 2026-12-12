@@ -22,7 +22,7 @@ const CourseChineseExplanation=lazy(()=>import("./CourseChineseExplanation"));
 export function CourseBriefing({lesson}:{lesson:CourseLesson}){
  const {t,i18n}=useTranslation("teacher");
  const location=useLocation();
- const journey=portalState(readPortalMode(location.state));
+ const journey=portalState(readPortalMode(location.state)),startJourney={...journey,startVoice:true};
  // Only a mounted mission briefing signals likely intent to enter Live. The
  // course list and build-time SSG never execute this effect. No session starts.
  useEffect(()=>{
@@ -55,11 +55,11 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    <h1 id="crew-briefing-title">{title}</h1>
    {lesson.specialty==="grammar"&&zh&&<p className="crew-grammar-subtitle" lang="en">{lesson.titleEn}</p>}
    <p className="crew-course-briefing-description">{courseDisplayDescription(lesson,locale)}</p>
-   {!lesson.specialty&&<Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)} state={journey}>
+   {!lesson.specialty&&<Link className="btn primary crew-learning-full-cta" to={liveCourseHref(lesson.id)} state={startJourney}>
     {liveCourseCopy(locale).start} <Arrow/>
    </Link>}
-   {lesson.specialty==="grammar"?null:lesson.specialty?<Link className="btn secondary crew-learning-full-cta" to={{pathname:location.pathname,search:location.search,hash:"#teaching-material"}} state={journey}>{chinese?"閱讀教學文件":ja?"解説教材を読む":"Read teaching material"}</Link>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)} state={journey}>{t("briefing.start")}</Link>}
-   {lesson.specialty&&<Link className={"btn crew-learning-full-cta "+(lesson.specialty==="grammar"?"secondary":"primary")} to={liveCourseHref(lesson.id)} state={journey}>{lesson.specialty==="grammar"?(zh?"完整 AI 課程":ja?"AI レッスン":"Full AI lesson"):liveCourseCopy(locale).teacher} <Arrow/></Link>}
+   {lesson.specialty==="grammar"?null:lesson.specialty?<Link className="btn secondary crew-learning-full-cta" to={{pathname:location.pathname,search:location.search,hash:"#teaching-material"}} state={journey}>{chinese?"閱讀教學文件":ja?"解説教材を読む":"Read teaching material"}</Link>:<Link className="btn secondary crew-learning-full-cta" to={"/teacher/live?mode=course&lesson="+encodeURIComponent(lesson.id)} state={startJourney}>{t("briefing.start")}</Link>}
+   {lesson.specialty&&<Link className={"btn crew-learning-full-cta "+(lesson.specialty==="grammar"?"secondary":"primary")} to={liveCourseHref(lesson.id)} state={startJourney}>{lesson.specialty==="grammar"?(zh?"完整 AI 課程":ja?"AI レッスン":"Full AI lesson"):liveCourseCopy(locale).teacher} <Arrow/></Link>}
    {ready&&target!=="英文"&&<p className="crew-course-language-note" role="note">{t("course.materialNotice",{language:t("friends:languages."+target,{defaultValue:target}),native:localizedNativeName(native,locale)})}</p>}
    {lesson.specialty&&<TopicCourseMaterial lesson={lesson} locale={locale}/>}
    <h2>{t("briefing.goals",{count:lesson.missions.length})}</h2>
@@ -81,7 +81,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
        {chinese&&!!phrase.note&&<small className="crew-course-warmup-note">{phrase.note}</small>}
       </div>
       {ready&&target==="英文"&&<SaveStudyItem key={phrase.en} text={phrase.en} translation={phrase.zh} notes={phrase.note} language="en" category="phrase"/>}
-      <Link className="btn secondary small" to={"/teacher/pronunciation?passage="+encodeURIComponent(`course-${lesson.id}-${index}`)} state={journey}
+      <Link className="btn secondary small" to={"/teacher/pronunciation?passage="+encodeURIComponent(`course-${lesson.id}-${index}`)} state={startJourney}
        aria-label={lesson.specialty?(zh?"AI 發音練習：":ja?"AI 発音練習：":"AI pronunciation practice: ")+phrase.en:t("briefing.practiceAria",{phrase:phrase.en})}>{lesson.specialty?(zh?"AI 發音練習":ja?"AI 発音練習":"AI pronunciation practice"):t("briefing.practice")}</Link>
      </div>)}
     </div>
@@ -89,7 +89,7 @@ export function CourseBriefing({lesson}:{lesson:CourseLesson}){
    {lesson.specialty==="grammar"?null:lesson.specialty?<section className="crew-topic-optional-practice" aria-labelledby="topic-optional-practice-heading">
     <h2 id="topic-optional-practice-heading">{optionalTitle}</h2>
     <p>{lesson.specialty==="writing"?(zh?"自學與改寫完成後，可選擇和 AI 老師討論你的草稿並修改；不會自動評定寫作能力。":ja?"自習と書き直しの後、必要に応じて AI 講師と下書きを確認できます。作文能力の自動認定は行いません。":"After studying and revising, optionally discuss your draft with the AI teacher. Writing ability is not automatically certified."):(zh?"讀完教材後，可選擇讓 AI 老師帶你開口練習、解釋與糾錯。":ja?"教材を読んだ後、必要に応じて AI 講師と発話練習や解説、訂正を行えます。":"After studying, optionally practice speaking, ask for explanations and get corrections from the AI teacher.")}</p>
-    <Link className="btn secondary crew-learning-full-cta" to={liveCourseHref(lesson.id)} state={journey}>{liveCourseCopy(locale).teacher} <Arrow/></Link>
+    <Link className="btn secondary crew-learning-full-cta" to={liveCourseHref(lesson.id)} state={startJourney}>{liveCourseCopy(locale).teacher} <Arrow/></Link>
    </section>:<p className="crew-course-briefing-footnote">{t("briefing.footnote")}</p>}
   </section>
  </div>;
