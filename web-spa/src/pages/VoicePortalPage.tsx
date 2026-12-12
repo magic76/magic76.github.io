@@ -12,15 +12,18 @@ import {portalCopy} from "./voicePortalCopy";
 import {useTeacherStore} from "../store/teacherStore";
 import {getTeacherProfile} from "../teacher/teacherProfiles";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
-import {accentLabel} from "../teacher/teacherAccent";
+import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {VoicePortalOrb} from "./VoicePortalOrb";
-import {adventureLabel} from "./crewNavigation";
 import "./voicePortal.css";
 
 const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 const TEACHER="/teacher/live?intent=continue";
 const WARP_MS=280;
 const MODES:{id:PortalMode;icon:IconName}[]=[{id:"free",icon:"messages-square"},{id:"course",icon:"graduation"},{id:"scenario",icon:"scene"},{id:"reading",icon:"book-open"}];
+
+function Chevron(){
+ return <svg className="vp-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg>;
+}
 
 function languageName(code:string,fallback:string,locale:string){
  try{return new Intl.DisplayNames([locale],{type:"language"}).of(code)||fallback}catch{return fallback}
@@ -35,8 +38,8 @@ export default function VoicePortalPage(){
  const navigate=useNavigate(),location=useLocation(),ready=useClientReady();
  const [mode,setMode]=useState<PortalMode>(()=>readPortalMode(location.state)||"free");
  const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(selectedProfile);
- const target=useTeacherStore(s=>s.targetLanguage),setTarget=useTeacherStore(s=>s.setTargetLanguage),region=useTeacherStore(s=>s.languageStyle);
- const accent=accentLabel(target,region,locale),english=isEnglishPlacement(target);
+ const target=useTeacherStore(s=>s.targetLanguage),setTarget=useTeacherStore(s=>s.setTargetLanguage);
+ const english=isEnglishPlacement(target);
  const {next,pending}=useLearningPlanRecommendation(ready,mode==="course"&&english);
  const modeCopy=copy.modes[mode];
  const destination=mode==="free"?TEACHER:mode==="course"?(english?next?.href||"/learn/plan":"/learn"):mode==="scenario"?"/teacher/course":"/teacher/pronunciation";
@@ -74,24 +77,22 @@ export default function VoicePortalPage(){
   <div className="vp-content">
    <div className="vp-intro"><h1>{copy.title}</h1><p>{modeCopy.description}</p></div>
    <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible}/></div>
-   <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+accent} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><span className="vp-teacher-icon"><Icon name="audio-lines"/></span><strong>{profile.name}</strong><span className="vp-accent">· {accent}</span><span aria-hidden="true">⌄</span><span className="vp-teacher-wave" aria-hidden="true"><i/><i/><i/><i/><i/></span></button>
+   <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name}</strong><Chevron/></button>
    {picker&&<Suspense fallback={<p role="status" className="vp-hint">{t("common:loading")}</p>}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
-   <div className="vp-modes" role="group" aria-label={copy.other}>
-    {MODES.map(item=><button key={item.id} type="button" className="vp-mode" data-choice={item.id} aria-pressed={mode===item.id} disabled={launching} onClick={()=>{if(!busy.current)setMode(item.id)}}><span className="vp-mode-icon"><Icon name={item.icon}/></span><span>{copy.modes[item.id].label}</span></button>)}
-   </div>
+   <label className="vp-mode-select">
+    <Icon name={MODES.find(item=>item.id===mode)?.icon??"messages-square"}/>
+    <select aria-label={copy.other} value={mode} disabled={launching} onChange={event=>{if(busy.current)return;const choice=readPortalMode({portalMode:event.target.value});if(choice)setMode(choice)}}>{MODES.map(item=><option key={item.id} value={item.id}>{copy.modes[item.id].label}</option>)}</select>
+    <Chevron/>
+   </label>
    {mode==="course"&&english&&next&&<p className="vp-next-lesson">{t(next.review?"course.review":"course.nextLesson")} · {next.title}</p>}
-   <Link to={destination} state={portalState(mode)} className="vp-start" onClick={launch} aria-disabled={launching||preparing} tabIndex={preparing?-1:undefined}><span>{preparing?common("loading"):modeCopy.start}</span><span aria-hidden="true">→</span></Link>
+   <Link to={destination} state={portalState(mode)} className="vp-start" onClick={launch} aria-disabled={launching||preparing} tabIndex={preparing?-1:undefined}><span>{preparing?common("loading"):modeCopy.start}</span><svg className="vp-start-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></Link>
    <p className="vp-status" role="status">{launching?copy.warp:""}</p>
-   <nav className="vp-shortcuts" aria-label={copy.moreOptions} inert={launching}>
-    <Link to="/chat" onClick={()=>trackUsageEvent("home_entry_click","friend")}><Icon name="chat-heart"/><span>{copy.friends}</span></Link>
-    <Link to="/teacher/shorts" onClick={()=>trackUsageEvent("home_entry_click","shorts")}><Icon name="image"/><span>{copy.moments}</span></Link>
-    <Link to="/explore" onClick={()=>trackUsageEvent("home_entry_click","explore")}><Icon name="compass"/><span>{copy.explore}</span></Link>
-   </nav>
+
   </div>
   <nav className="vp-dock" aria-label={common("nav.label")}>
    <Link to="/portal" aria-current="page"><Icon name="nav-home"/><span>{common("nav.home")}</span></Link>
    <Link to="/learn"><Icon name="graduation"/><span>{common("nav.learn")}</span></Link>
-   <Link to="/adventure"><Icon name="gamepad"/><span>{adventureLabel(locale)}</span></Link>
+   <Link to="/explore?from=portal"><Icon name="compass"/><span>{copy.explore}</span></Link>
    <Link to="/me"><Icon name="profile"/><span>{common("nav.me")}</span></Link>
   </nav>
   <div className="vp-warp" aria-hidden="true"/>

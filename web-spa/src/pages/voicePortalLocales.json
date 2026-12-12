@@ -35,7 +35,7 @@
     },
     "friends": "AI 朋友",
     "moments": "朋友動態",
-    "explore": "更多探索",
+    "explore": "探索",
     "moreOptions": "更多功能"
   },
   "zh-CN": {
@@ -74,7 +74,7 @@
     },
     "friends": "AI 朋友",
     "moments": "朋友动态",
-    "explore": "更多探索",
+    "explore": "探索",
     "moreOptions": "更多功能"
   },
   "en": {
@@ -113,7 +113,7 @@
     },
     "friends": "AI friends",
     "moments": "Moments",
-    "explore": "Explore more",
+    "explore": "Explore",
     "moreOptions": "More features"
   },
   "ja": {
@@ -152,7 +152,7 @@
     },
     "friends": "AIフレンド",
     "moments": "友達の近況",
-    "explore": "もっと探す",
+    "explore": "探索",
     "moreOptions": "その他の機能"
   },
   "es": {
@@ -191,7 +191,7 @@
     },
     "friends": "Amigos IA",
     "moments": "Momentos",
-    "explore": "Explorar más",
+    "explore": "Explorar",
     "moreOptions": "Más funciones"
   },
   "pt-BR": {
@@ -230,7 +230,7 @@
     },
     "friends": "Amigos IA",
     "moments": "Momentos",
-    "explore": "Explorar mais",
+    "explore": "Explorar",
     "moreOptions": "Mais recursos"
   },
   "id": {
@@ -269,7 +269,7 @@
     },
     "friends": "Teman AI",
     "moments": "Momen",
-    "explore": "Jelajahi lainnya",
+    "explore": "Jelajahi",
     "moreOptions": "Fitur lainnya"
   },
   "fr": {
@@ -308,7 +308,7 @@
     },
     "friends": "Amis IA",
     "moments": "Moments",
-    "explore": "Explorer plus",
+    "explore": "Explorer",
     "moreOptions": "Autres fonctions"
   },
   "de": {
@@ -347,7 +347,7 @@
     },
     "friends": "KI-Freunde",
     "moments": "Momente",
-    "explore": "Mehr entdecken",
+    "explore": "Entdecken",
     "moreOptions": "Weitere Funktionen"
   },
   "ko": {
@@ -386,7 +386,7 @@
     },
     "friends": "AI 친구",
     "moments": "친구 소식",
-    "explore": "더 둘러보기",
+    "explore": "탐색",
     "moreOptions": "더 많은 기능"
   },
   "vi": {
@@ -425,7 +425,7 @@
     },
     "friends": "Bạn AI",
     "moments": "Khoảnh khắc",
-    "explore": "Khám phá thêm",
+    "explore": "Khám phá",
     "moreOptions": "Tính năng khác"
   },
   "th": {
@@ -464,7 +464,7 @@
     },
     "friends": "เพื่อน AI",
     "moments": "โมเมนต์",
-    "explore": "สำรวจเพิ่มเติม",
+    "explore": "สำรวจ",
     "moreOptions": "ฟีเจอร์เพิ่มเติม"
   }
 }
