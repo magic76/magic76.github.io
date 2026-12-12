@@ -115,7 +115,7 @@ export default function VoicePortalPage(){
  return <><main className="voice-portal" data-mode={mode} data-motion={paused||!visible?"off":"on"} data-launching={launching?"true":"false"} aria-busy={launching}>
   <div className="vp-space" aria-hidden="true"><i className="vp-nebula vp-nebula-a"/><i className="vp-nebula vp-nebula-b"/><i className="vp-horizon"/><div className="vp-stars">{Array.from({length:32},(_,i)=><i key={i} style={{left:((i*37+13)%101)+"%",top:((i*53+7)%97)+"%",animationDelay:-(i%9)*.7+"s",opacity:.25+(i%5)*.13}}/>)}</div></div>
   <header className="vp-header">
-   <Link to="/" className="vp-logo" aria-label={copy.home}><img src="/brand/koolo-wordmark-koo-v2.svg" alt="Koolo" width="160" height="48"/></Link>
+   <Link to="/" className="vp-logo" aria-label={copy.home}><img src="/brand/koolo-wordmark-sticker.png" alt="Koolo" width="160" height="56"/></Link>
    <HeaderControls dark disabled={launching} motion={{paused,onToggle:()=>setPaused(value=>!value),enableLabel:copy.motionOn,disableLabel:copy.motionOff}}/>
   </header>
   <div className="vp-content">

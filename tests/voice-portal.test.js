@@ -386,8 +386,8 @@ test("portal and ordinary headers share one viewport logo anchor across mobile a
  assert.match(chrome,/<div className="shell inner">\{legacyHeader&&!isFortuneDomain\(\)&&<CrewFeatureMenu\/>\}<Link className="app-brand"/);
  assert.match(chrome,/<div className="app-header-actions">\{sharedHeader\?<HeaderControls\/>:<>\{!legacyHeader&&!isFortuneDomain\(\)&&<CrewFeatureMenu\/>\}<LanguageSwitcher\/>/);
  assert.match(chrome,/legacyHeader=import.meta.env.MODE==="tv-compat"/);
- assert.match(page,/<Link to="\/" className="vp-logo"[^>]*><img src="\/brand\/koolo-wordmark-koo-v2.svg" alt="Koolo" width="160" height="48"\/>/);
- assert.match(chrome,/<img className="app-wordmark" src="\/brand\/koolo-wordmark-koo-v2.svg"[^>]*width="160" height="48"\/>/);
+ assert.match(page,/<Link to="\/" className="vp-logo"[^>]*><img src="\/brand\/koolo-wordmark-sticker.png" alt="Koolo" width="160" height="56"\/>/);
+ assert.match(chrome,/<img className="app-wordmark" src="\/brand\/koolo-wordmark-sticker.png"[^>]*width="160" height="56"\/>/);
  assert.match(css,/\.vp-logo img\{filter:brightness\(0\) invert\(1\)\}/);
 });
 

@@ -1,12 +1,12 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
-test("Koolo loading asset keeps the approved wordmark geometry and staggered letter motion",()=>{
- const svg=read("web-spa/public/brand/koolo-loading.svg");
- const wordmark=read("web-spa/public/brand/koolo-wordmark-koo-v2.svg");
- for(const geometry of ["M15 10V36M15 25 31 11M16 25 32 37","M105 10V37","M55 44Q66 47 77 44",'cx="53" cy="24"','cx="79" cy="24"','cx="130" cy="24"','cx="152" cy="33"']){
-  assert.ok(svg.includes(geometry)&&wordmark.includes(geometry),geometry);
- }
+test("Koolo loading asset keeps the approved sticker artwork and staggered letter motion",()=>{
+ const svg=read("web-spa/public/brand/koolo-loading-sticker.svg");
+ const artwork=fs.readFileSync(path.join(__dirname,"..","web-spa/public/brand/koolo-wordmark-sticker.png"));
+ assert.deepEqual(Buffer.from(svg.match(/data:image\/png;base64,([^"]+)/)[1],"base64"),artwork);
+ assert.equal((svg.match(/<clipPath id="slice/g)||[]).length,5);
+ assert.equal((svg.match(/<use href="#artwork"/g)||[]).length,5);
  assert.match(svg,/animation-delay: \.45s/);
  assert.match(svg,/prefers-reduced-motion: reduce/);
  assert.match(svg,/\.letter \{ animation: none; \}/);
@@ -15,7 +15,7 @@ test("HTML and route fallback share the loader without delaying a valid prerende
  const html=read("web-spa/index.html"),cf=read("scripts/prepare-cloudflare.mjs");
  const app=read("web-spa/src/App.tsx"),loader=read("web-spa/src/components/KooloLoader.tsx");
  const css=read("web-spa/src/styles.css");
- assert.ok(html.includes('src="/brand/koolo-loading.svg"'));
+ assert.ok(html.includes('src="/brand/koolo-loading-sticker.svg"'));
  assert.match(html,/#root:empty \+ \.koolo-boot-loader, html\.crew-dynamic-route \.koolo-boot-loader/);
  assert.match(html,/\.koolo-boot-loader \{ display:none/);
  assert.ok(html.indexOf('class="koolo-boot-loader"')<html.indexOf('src="/src/main.tsx"'));
@@ -24,10 +24,10 @@ test("HTML and route fallback share the loader without delaying a valid prerende
  assert.match(app,/Suspense fallback=\{<KooloLoader label=\{t\("loading"\)\}/);
  const routeEnd=app.indexOf("</ProductCatalogGateForPath></Suspense>");
  assert.ok(routeEnd>app.indexOf("<Routes>")&&routeEnd<app.indexOf("<GlobalNav active="));
- assert.match(loader,/BASE_URL\+"brand\/koolo-loading\.svg"/);
+ assert.match(loader,/BASE_URL\+"brand\/koolo-loading-sticker\.svg"/);
  assert.match(loader,/role="status" aria-label=\{label\}/);
  assert.doesNotMatch(loader,/<span>\{label\}<\/span>/);
- assert.match(html,/<img src="\/brand\/koolo-loading\.svg" width="120" height="48" alt=""/);
+ assert.match(html,/<img src="\/brand\/koolo-loading-sticker\.svg" width="120" height="48" alt=""/);
  assert.match(html,/\.koolo-boot-loader img \{ display:block; width:120px; height:48px; \}/);
  assert.match(loader,/width=\{inline\?72:120\} height=\{inline\?29:48\}/);
  assert.match(html,/\.koolo-boot-loader \{[^}]*background:#f7f8f6/);

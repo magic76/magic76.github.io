@@ -96,14 +96,17 @@ test("photo animation builds on existing observer and settles once",()=>{
 test("brand asset stays original; eyes blink only on mobile home while tapping preserves other routes",()=>{
  const chrome=read("web-spa/src/components/AppChrome.tsx");
  const effects=read("web-spa/src/pages/mobileHomeEffects.css");
- const logo=read("web-spa/public/brand/koolo-wordmark-koo-v2.svg");
- assert.ok(chrome.includes('<img className="app-wordmark" src="/brand/koolo-wordmark-koo-v2.svg"'));
+ const logo=readFileSync(resolve(__dirname,"..","web-spa/public/brand/koolo-wordmark-sticker.png"));
+ assert.ok(chrome.includes('<img className="app-wordmark" src="/brand/koolo-wordmark-sticker.png"'));
  assert.ok(chrome.includes('const homeLogo=product==="home"&&location.pathname==="/"'));
  assert.ok(chrome.includes("useHomeAmbientMotion(homeLogo)"));
  assert.ok(chrome.includes("if(homeLogo&&homeMotion){event.preventDefault();setLogoTap"));
  assert.ok(chrome.includes('key={logoTap} className="koolo-home-blink"'));
  assert.ok(chrome.includes('data-logo-tapped={logoTap>0?"true":"false"}'));
- assert.ok(logo.includes('<circle cx="55" cy="22.7"'));
+ assert.equal(logo.readUInt32BE(16),320);
+ assert.equal(logo.readUInt32BE(20),112);
+ assert.ok(chrome.includes('className="koolo-home-blink" viewBox="0 0 160 56"'));
+ assert.ok(chrome.includes('cx="49" cy="27"')&&chrome.includes('cx="74.3" cy="27"'));
  assert.ok(effects.includes("@keyframes koolo-logo-eyelids"));
  assert.ok(effects.includes('data-home-blink="on"'));
  assert.ok(effects.includes('data-home-blink="off"'));
