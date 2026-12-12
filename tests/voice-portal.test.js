@@ -33,7 +33,7 @@ test("portal motion is scoped, pauses when hidden and respects reduced motion",(
  assert.match(page,/connection\?\.saveData/);
  assert.match(css,/prefers-reduced-motion:reduce/);
  assert.match(css,/data-motion="off"/);
- assert.match(css,/\.vp-modes\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.vp-mode-select\{[^}]*min-height:48px/);
  assert.match(css,/min-height:100dvh/);
  assert.match(css,/\.vp-intro h1\{[^}]*text-wrap:balance/);
 });
@@ -43,13 +43,14 @@ test("portal copy covers every supported UI locale",()=>{
  for(const {code} of locales){assert.deepEqual(Object.keys(all[code]).sort(),Object.keys(all.en).sort());assert.ok(Object.entries(all[code]).every(([key,value])=>key==="modes"?Object.keys(value).sort().join(",")==="course,free,reading,scenario"&&Object.values(value).every(mode=>Object.keys(mode).sort().join(",")==="description,label,start"&&Object.values(mode).every(text=>typeof text==="string"&&text.trim())):typeof value==="string"&&value.trim()))}
 });
 
-test("portal binds teacher, target language and actual accent to shared state and preserves voice audition",()=>{
+test("portal binds teacher portrait and target language to shared state and preserves voice audition",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx"),store=read("web-spa/src/store/teacherStore.ts");
  assert.match(page,/useTeacherStore\(s=>s.teacherProfile\)/);
  assert.match(page,/profile=getTeacherProfile\(selectedProfile\)/);
  assert.match(page,/useTeacherStore\(s=>s.targetLanguage\)/);
  assert.match(page,/useTeacherStore\(s=>s.setTargetLanguage\)/);
- assert.match(page,/accentLabel\(target,region,locale\)/);
+ assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-teacher-avatar" decorative\/>/);
+ assert.doesNotMatch(page,/accentLabel|vp-accent|vp-teacher-wave/);
  assert.match(page,/TARGET_LANGUAGES.map/);
  assert.match(page,/aria-haspopup="dialog" aria-expanded=\{picker\}/);
  assert.match(page,/<TeacherProfilePicker onClose=\{\(\)=>setPicker\(false\)\}/);
@@ -59,7 +60,7 @@ test("portal binds teacher, target language and actual accent to shared state an
  assert.match(picker,/previewTeacherVoiceRecorded/);
  assert.match(store,/set\(\{teacherProfile:profile.id,voice:profile.recommendedVoice\}\)/);
  assert.match(page,/<strong>\{profile.name\}<\/strong>/);
- assert.doesNotMatch(page,/TeacherAvatar|vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
+ assert.doesNotMatch(page,/vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
 });
 test("voice-first curved glass orb retains transparency, independent motion and safe lifecycle",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx"),css=read("web-spa/src/pages/voicePortal.css");
@@ -87,10 +88,10 @@ test("voice-first curved glass orb retains transparency, independent motion and 
  assert.equal((page.match(/className="vp-start"/g)||[]).length,1);
  assert.match(css,/\.voice-portal \.vp-start\{[^}]*min-height:54px/);
  assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px/);
- assert.match(css,/\.voice-portal \.vp-mode\{[^}]*min-height:68px/);
+ assert.match(css,/\.voice-portal \.vp-mode-select select\{[^}]*min-height:48px/);
  assert.doesNotMatch(page,/const CAFE|const airport|launch\(cafe\)|launch\(airport\)/);
  assert.match(page,/<nav className="vp-dock"/);
- for(const route of ["/portal","/learn","/adventure","/me"])assert.ok(page.includes('to="'+route+'"'));
+ for(const route of ["/portal","/learn","/explore?from=portal","/me"])assert.ok(page.includes('to="'+route+'"'));
  assert.doesNotMatch(page,/vp-footer/);
  const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
  assert.equal(locales["zh-TW"].title,"開口，就開始。");
@@ -99,8 +100,9 @@ test("voice-first curved glass orb retains transparency, independent motion and 
 
 test("four mode choices share a single CTA and use the existing personalized course and scenario catalog",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),entry=read("web-spa/src/teacher/LearningPlanEntry.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/aria-pressed=\{mode===item.id\}/);
- assert.match(page,/onClick=\{\(\)=>\{if\(!busy.current\)setMode\(item.id\)\}\}/);
+ assert.match(page,/<select aria-label=\{copy.other\} value=\{mode\} disabled=\{launching\}/);
+ assert.match(page,/<option key=\{item.id\} value=\{item.id\}>\{copy.modes\[item.id\].label\}/);
+ assert.match(page,/const choice=readPortalMode\(\{portalMode:event.target.value\}\);if\(choice\)setMode\(choice\)/);
  assert.match(page,/useLearningPlanRecommendation\(ready,mode==="course"&&english\)/);
  assert.match(page,/english\?next\?\.href\|\|"\/learn\/plan":"\/learn"/);
  assert.match(page,/mode==="scenario"\?"\/teacher\/course":"\/teacher\/pronunciation"/);
@@ -218,29 +220,28 @@ test("rear orbital paths are elliptical and their rotating particles remain on t
 });
 
 
-test("portal offers three quiet secondary links after its only primary CTA without adding another tab or feed",()=>{
+test("portal collapses four practice options and secondary destinations without hiding existing public features",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),home=read("web-spa/src/pages/homeShortcuts.ts"),explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
- const shortcuts=page.match(/<nav className="vp-shortcuts"[^>]*>([\s\S]*?)<\/nav>/);
- assert.ok(shortcuts);
- const links=Array.from(shortcuts[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]);
- assert.deepEqual(links,["/chat","/teacher/shorts","/explore"]);
- assert.match(shortcuts[1],/\{copy.friends\}/);
- assert.match(shortcuts[1],/\{copy.moments\}/);
- assert.match(shortcuts[1],/\{copy.explore\}/);
- assert.match(shortcuts[0],/inert=\{launching\}/);
- assert.match(home,/to:"\/chat"/);
- assert.match(home,/to:"\/teacher\/shorts"/);
- assert.ok(page.indexOf('className="vp-start"')<shortcuts.index);
- assert.ok(shortcuts.index<page.indexOf('className="vp-dock"'));
+ assert.doesNotMatch(page,/vp-shortcuts|className="vp-modes"|HomeShortsPreview|GuideHub|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
  const dock=page.match(/<nav className="vp-dock"[^>]*>([\s\S]*?)<\/nav>/);
  assert.ok(dock);
- assert.deepEqual(Array.from(dock[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/portal","/learn","/adventure","/me"]);
- assert.match(css,/\.vp-shortcuts\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(css,/\.voice-portal \.vp-shortcuts a\{[^}]*min-height:48px/);
- assert.match(css,/\.voice-portal \.vp-shortcuts a\{min-height:44px/);
- assert.doesNotMatch(page,/HomeShortsPreview|GuideHub|HomePortal|fetchShortsFeed|MobileHomePage|DesktopHomePage/);
+ assert.deepEqual(Array.from(dock[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/portal","/learn","/explore?from=portal","/me"]);
+ assert.match(explore,/get\("from"\)==="portal"/);
+ const links=explore.match(/\{fromPortal&&<nav className="crew-explore-portal-links"[^>]*>([\s\S]*?)<\/nav>\}/);
+ assert.ok(links);
+ assert.deepEqual(Array.from(links[1].matchAll(/<Link to="([^"]+)"/g),m=>m[1]),["/portal","/chat","/teacher/shorts","/adventure"]);
+ assert.match(explore,/to:"\/fortune"/);
+ assert.match(home,/to:"\/chat"/);
+ assert.match(home,/to:"\/teacher\/shorts"/);
  assert.match(explore,/showCircleInExplore=false/);
  assert.match(explore,/kind!=="story"&&kind!=="games"&&kind!=="research"/);
+ assert.match(css,/\.voice-portal \.vp-dock svg\{[^}]*fill:none;stroke:currentColor/);
+ assert.match(css,/\.voice-portal \.vp-teacher-avatar\{[^}]*width:34px;height:34px/);
+ assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-teacher-avatar" decorative\/><strong>\{profile.name\}<\/strong><Chevron\/>/);
+ assert.match(page,/<svg className="vp-start-arrow"/);
+ assert.match(css,/\.voice-portal \.vp-chevron\{[^}]*stroke:currentColor/);
+ assert.match(css,/\.vp-header\{[^}]*flex-shrink:0/);
+ assert.match(css,/\.vp-dock\{[^}]*flex-shrink:0/);
  const all=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
  for(const copy of Object.values(all))for(const key of ["friends","moments","explore","moreOptions"])assert.ok(typeof copy[key]==="string"&&copy[key].trim());
 });
