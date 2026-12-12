@@ -137,3 +137,30 @@ test("teacher photo and pending voice captions appear without a fabricated persi
  assert.match(composer,/!live\.pendingImage&&/);
  assert.match(composer,/live\.sendStagedImage\(\)/);assert.match(composer,/live\.discardStagedImage\(\)/);
 });
+
+test("explicit latest translation and hints resume follow, historical translation stays visible in its own bubble",()=>{
+ const fragment=list.slice(list.indexOf(" // Explicit assistance"),list.indexOf(" const onBubbleClick=")).replace("querySelector<HTMLElement>","querySelector");
+ const render=Function("requestedAssist","scrollRef","openTranslation","openHints","latestHintKey","touchStart","followRef","autoTop","lastTop","useEffect",fragment);
+ const requested={current:"translation"},follow={current:false},auto={current:null},last={current:0},touch={current:null};
+ const pane={scrollTop:100,scrollHeight:900,clientHeight:300,getBoundingClientRect:()=>({top:0,bottom:300}),querySelector:()=>({getBoundingClientRect:()=>({top:250,bottom:390,height:140})})};
+ const run=(translation,hints,latest)=>render(requested,{current:pane},translation,hints,latest,touch,follow,auto,last,fn=>fn());
+ run(2,null,2);assert.equal(pane.scrollTop,900);assert.equal(follow.current,true);
+ pane.scrollTop=100;requested.current="hints";follow.current=false;run(null,2,2);assert.equal(pane.scrollTop,900);assert.equal(follow.current,true);
+ pane.scrollTop=100;requested.current="translation";run(0,null,2);assert.equal(pane.scrollTop,190);assert.equal(follow.current,false);
+ requested.current=null;run(0,null,2);assert.equal(pane.scrollTop,190,"unrelated rerender does not jump");
+ requested.current="translation";run(null,null,2);assert.equal(pane.scrollTop,190,"closing does not jump");
+ assert.match(list,/data-assist-kind="translation" data-assist-index=\{index\}/);
+ assert.match(list,/data-assist-kind="hints" data-assist-index=\{hintKey\}/);
+});
+test("a new message resumes follow, streaming of the same message does not interrupt manual reading",()=>{
+ const fragment=list.slice(list.indexOf(" // A new visible message"),list.indexOf(" // Follow a completed reply")).replaceAll(" as [number,boolean,boolean]","");
+ const render=Function("turns","showCurrentInput","recognizingPending","photo","showCurrentOutput","hasVisual","useRef","useEffect","pendingCompletionScroll","settleCompletionScroll",fragment);
+ const pending={current:false};let previous,settles=0;
+ const run=(count,user,ai)=>render(Array(count),user,false,null,ai,()=>false,value=>previous??(previous={current:value}),fn=>fn(),pending,()=>{settles++;pending.current=false});
+ run(0,false,false);assert.equal(settles,0);
+ run(0,true,false);assert.equal(settles,1);
+ run(0,true,false);assert.equal(settles,1);
+ run(0,true,true);assert.equal(settles,2);
+ run(1,false,false);assert.equal(settles,3);
+ run(1,false,false);assert.equal(settles,3);
+});

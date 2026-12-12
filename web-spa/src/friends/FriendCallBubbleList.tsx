@@ -29,7 +29,28 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
  const latestAiKey=showCurrentOutput?"stream":completed.filter(turn=>turn.output?.trim()).at(-1)?.index;
  const latestHintKey=latestAiKey===undefined?null:latestAiKey==="stream"?turns.length:latestAiKey;
  useEffect(()=>{if(speaking&&!inlineLearning)setOpenHints(null)},[speaking,latestHintKey,inlineLearning]);
- const toggleTranslation=(index:number)=>setOpenTranslation(current=>current===index?null:index);
+ const requestedAssist=useRef<"translation"|"hints"|null>(null);
+ const toggleTranslation=(index:number)=>{requestedAssist.current="translation";setOpenTranslation(current=>current===index?null:index)};
+ const toggleHints=(index:number)=>{requestedAssist.current="hints";setOpenHints(current=>current===index?null:index)};
+ // Explicit assistance should be visible after its expanded layout has committed.
+ useEffect(()=>{
+  const kind=requestedAssist.current;requestedAssist.current=null;
+  const pane=scrollRef.current;
+  if(!kind||!pane)return;
+  const index=kind==="translation"?openTranslation:openHints;
+  if(index===null||touchStart.current!==null)return;
+  if(index===latestHintKey){
+   followRef.current=true;pane.scrollTop=pane.scrollHeight;
+  }else{
+   const target=pane.querySelector<HTMLElement>('[data-assist-kind="'+kind+'"][data-assist-index="'+index+'"]');
+   if(!target)return;
+   const bounds=pane.getBoundingClientRect(),rect=target.getBoundingClientRect();
+   followRef.current=false;
+   if(rect.height>pane.clientHeight||rect.top<bounds.top)pane.scrollTop+=rect.top-bounds.top;
+   else if(rect.bottom>bounds.bottom)pane.scrollTop+=rect.bottom-bounds.bottom;
+  }
+  autoTop.current=lastTop.current=pane.scrollTop;
+ },[openTranslation,openHints,latestHintKey]);
  const onBubbleClick=(e:MouseEvent,index:number,hasRows:boolean)=>{
   if(!hasRows)return;
   if(window.getSelection?.()?.toString())return;
@@ -43,20 +64,33 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   if(!(suggestionsEnabled&&latestAiKey===key&&(completedAssists||visualReply?.kind?.(key)!=="missing")&&replies.length>0))return null;
   const hintKey=key==="stream"?turns.length:key;
   const hintsOpen=openHints===hintKey;
-  return <div className={inlineLearning?"teacher-inline-hints":"friend-floating-hints"} data-expanded={hintsOpen}>
+  return <div className={inlineLearning?"teacher-inline-hints":"friend-floating-hints"} data-expanded={hintsOpen} data-assist-kind="hints" data-assist-index={hintKey}>
    {hintsOpen&&<div className={inlineLearning?"friend-bubble-suggestions":"friend-bubble-suggestions friend-floating-hints-panel"} aria-label={t("suggestReplies.label")}>{replies.slice(0,3).map((item,index)=><div className="friend-bubble-suggestion" key={index}><span className="friend-hint-index">{index+1}</span><div><strong lang={source}>{item.text}</strong>{item.translation?<small lang={nativeLanguage}>{item.translation}</small>:null}</div></div>)}</div>}
-   <button type="button" className="friend-bubble-assist-toggle" data-assist="hints" aria-label={t("suggestReplies.label")} title={t("suggestReplies.label")} aria-expanded={hintsOpen} onClick={()=>setOpenHints(current=>current===hintKey?null:hintKey)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>{!inlineLearning&&<span>{t("suggestReplies.label")}</span>}</button>
+   <button type="button" className="friend-bubble-assist-toggle" data-assist="hints" aria-label={t("suggestReplies.label")} title={t("suggestReplies.label")} aria-expanded={hintsOpen} onClick={()=>toggleHints(hintKey)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>{!inlineLearning&&<span>{t("suggestReplies.label")}</span>}</button>
   </div>;
  };
  const renderTranslation=(_key:string,latest:boolean,turnId?:string,index=turns.length)=>{
   if(!translationEnabled||!needTranslation)return null;
   const rows=turnId?historicalTranslations.get(turnId)||[]:latest?translationRows:[];
   const expanded=openTranslation===index;
-  return rows.length?<div className="friend-bubble-assist is-translation" data-expanded={expanded} data-latest={latest||undefined}>
+  return rows.length?<div className="friend-bubble-assist is-translation" data-expanded={expanded} data-latest={latest||undefined} data-assist-kind="translation" data-assist-index={index}>
    {expanded&&<div className="friend-bubble-translation" lang={nativeLanguage}>{rows.map((row,i)=><span key={i}>{row.kind==="text"?row.value:translateStatus(row.value)}</span>)}</div>}
    <button type="button" className="friend-bubble-assist-toggle" data-assist="translation" aria-label={t(expanded?"callCaptions.hideTranslation":"callCaptions.showTranslation")} title={t(expanded?"callCaptions.hideTranslation":"callCaptions.showTranslation")} aria-expanded={expanded} onClick={()=>toggleTranslation(index)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>{!inlineLearning&&<span>{t(expanded?"callCaptions.hideTranslation":"callCaptions.showTranslation")}</span>}</button>
   </div>:null;
  };
+ // A new visible message resumes follow; subsequent chunks of the same message
+ // respect manual reading. Defer the jump if a finger is still on the transcript.
+ const messageKey=JSON.stringify([turns.length,showCurrentInput||recognizingPending||Boolean(photo),showCurrentOutput||hasVisual("stream")]);
+ const previousMessageKey=useRef(messageKey);
+ useEffect(()=>{
+  if(previousMessageKey.current===messageKey)return;
+  const [count,user,ai]=JSON.parse(messageKey) as [number,boolean,boolean];
+  const [oldCount,oldUser,oldAi]=JSON.parse(previousMessageKey.current) as [number,boolean,boolean];
+  previousMessageKey.current=messageKey;
+  if(count>oldCount||user&&!oldUser||ai&&!oldAi){
+   pendingCompletionScroll.current=true;settleCompletionScroll();
+  }
+ },[messageKey]);
  // Follow a completed reply once, after speech finishes, even if streaming follow was paused.
  const lastCompletedReply=completed.filter(turn=>turn.output?.trim()).at(-1);
  const completionKey=lastCompletedReply?JSON.stringify([lastCompletedReply.index,lastCompletedReply.output?.trim()]):"";
@@ -64,7 +98,6 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
  function settleCompletionScroll(){
   const pane=scrollRef.current;
   if(!pendingCompletionScroll.current||!pane||touchStart.current!==null)return;
-  if(pane.dataset?.inlineLearning==="true"&&!followRef.current){pendingCompletionScroll.current=false;return}
   pendingCompletionScroll.current=false;
   followRef.current=true;
   pane.scrollTop=pane.scrollHeight;
@@ -107,7 +140,7 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
   else if(top>previous)followRef.current=pane.scrollHeight-pane.clientHeight-pane.scrollTop<=48;
  }
  function finishTouch(){touchStart.current=null;settleCompletionScroll()}
- return <div ref={scrollRef} data-inline-learning={inlineLearning||undefined} onClickCapture={e=>{if(inlineLearning&&(e.target as HTMLElement).closest("button,summary"))followRef.current=false}} onWheel={e=>{
+ return <div ref={scrollRef} data-inline-learning={inlineLearning||undefined} onClickCapture={e=>{if(inlineLearning&&(e.target as HTMLElement).closest("button,summary")&&!(e.target as HTMLElement).closest("[data-assist]"))followRef.current=false}} onWheel={e=>{
   if(e.deltaY<0)followRef.current=false;
   else if(e.deltaY>0&&e.currentTarget.scrollHeight-e.currentTarget.clientHeight-e.currentTarget.scrollTop<=48)followRef.current=true;
  }} onTouchStart={e=>{touchStart.current=e.touches[0]?.clientY??null}} onTouchMove={e=>{
