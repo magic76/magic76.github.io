@@ -307,8 +307,9 @@ test("friend and teacher calls share saved playback volume, including zero befor
   const storage = new Map();
   const friend = harness({storage});
   const live = friend.render({rememberPlaybackVolume:true});
-  assert.equal(live.volume, 100);
+  assert.equal(live.volume, 40);
   await live.start();
+  assert.equal(friend.sessions[0].options.volume, 40);
   live.setVolume(17);
   assert.equal(friend.sessions[0].volume, 17);
   await live.stop();
@@ -332,7 +333,7 @@ test("friend and teacher calls share saved playback volume, including zero befor
   await muted.stop();
   const unrelated = harness({storage});
   const other = unrelated.render();
-  assert.equal(other.volume, 100);
+  assert.equal(other.volume, 40);
   other.setVolume(250);
   assert.equal(unrelated.render().volume, 250);
   assert.equal(harness({storage}).render({rememberPlaybackVolume:true}).volume, 0);
@@ -341,12 +342,12 @@ test("friend and teacher calls share saved playback volume, including zero befor
 test("invalid or inaccessible persisted volume falls back safely", () => {
   for(const value of ["", " ", "bad", "-1", "101", "Infinity"]){
     const storage = new Map([["koolo_live_call_volume_v1",value]]);
-    assert.equal(harness({storage}).render({rememberPlaybackVolume:true}).volume,100);
+    assert.equal(harness({storage}).render({rememberPlaybackVolume:true}).volume,40);
   }
   const storage={get(){throw Error("blocked")},set(){throw Error("blocked")}};
   const app=harness({storage});
   const live=app.render({rememberPlaybackVolume:true});
-  assert.equal(live.volume,100);
+  assert.equal(live.volume,40);
   live.setVolume(7);
   assert.equal(app.render().volume,7);
 });
