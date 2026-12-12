@@ -86,3 +86,19 @@ test("installation analytics use the same privacy-safe event vocabulary on clien
  }
  assert.match(read("web-spa/src/runtime/pwa.ts"),/trackUsageEvent\("pwa_install_success","native"\)/);
 });
+
+test("install nudge reuses the current brand logo and keeps readable, responsive controls",()=>{
+ const ui=read("web-spa/src/components/CrewInstallEntry.tsx");
+ const css=read("web-spa/src/components/crewInstallEntry.css");
+ const nudge=ui.slice(ui.indexOf("export function CrewInstallNudge"));
+ assert.match(nudge,/<span className="crew-install-nudge-icon" aria-hidden="true"><img src="\/brand\/koolo-wordmark-sticker\.png" alt="" width=\{160\} height=\{56\}/);
+ assert.ok(fs.existsSync(path.join(ROOT,"web-spa/public/brand/koolo-wordmark-sticker.png")));
+ assert.doesNotMatch(nudge,/✳/);
+ assert.match(css,/\.crew-install-nudge-primary\{[^}]*background:#5841bf;color:#fff/);
+ assert.match(css,/\.crew-install-nudge-close\{[^}]*min-width:44px;min-height:44px/);
+ assert.match(css,/\.crew-install-nudge-never\{[^}]*min-height:44px/);
+ assert.match(css,/\.crew-install-nudge\{[^}]*box-sizing:border-box;[^}]*max-height:calc\(100dvh/);
+ assert.match(nudge,/onClick=\{action\}/);
+ assert.equal((nudge.match(/onClick=\{\(\)=>dismiss\(false\)\}/g)||[]).length,2);
+ assert.match(nudge,/onClick=\{\(\)=>dismiss\(true\)\}/);
+});
