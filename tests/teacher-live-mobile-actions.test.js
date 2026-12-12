@@ -61,7 +61,7 @@ test("teacher settings retain controls and expose only one pace picker per conve
  assert.match(page,/!guest&&<TeacherLiveTools includePace=\{!!fortuneKind\}/);
  assert.match(tools,/\{includePace&&<div className=\{"live-config /);
  assert.match(tools,/<label><span className="label">\{t\("tutor.paceLabel"\)\}/);
- for(const name of ["TeacherPinyinSetting","cameraFile","galleryFile","onPickTeacher","sendImageFile","visionSending"])assert.ok(tools.includes(name),name);
+ for(const name of ["TeacherPinyinSetting","TeacherStillCamera","galleryFile","onPickTeacher","sendImageFile","visionSending"])assert.ok(tools.includes(name),name);
  const tutor=read("web-spa/src/teacher/TutorPage.tsx"),preferences=read("web-spa/src/components/RolePreferencesDialog.tsx"),regional=read("web-spa/src/components/RegionalStyleSettings.tsx");
  for(const name of ["setTargetLanguage","setConversationMode","setLearnerSpeakingLevel"]){assert.ok(!tools.includes(name),name);assert.ok(tutor.includes(name),name);assert.ok(preferences.includes(name),name)}
  assert.doesNotMatch(tools,/setLanguageStyle|live\.tools\.(chatMode|levelAuto|levelNote)|TARGET_LANGUAGES/);
@@ -208,13 +208,24 @@ test("course defaults to automatic, ordinary conversation to manual, and unsuppo
 test("teacher image dock reuses authorized image input without a second connection or duplicate active settings controls",()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
  const dockStyle=read("web-spa/src/teacher/teacherCall.css");
- assert.match(page,/accessory=\{!guest&&<TeacherImageDock live=\{live\} profile=\{profile\}\/>\}/);
+ assert.match(page,/keyboard=\{teacherInputDock\(guest,live,profile,composerDock\)\}/);
+ assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
+ assert.match(tools,/return guest\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\?composer\.button:<TeacherImageDock/);
+ assert.match(tools,/flushSync\(\(\)=>setOpen\(false\)\);composer\.open\(\)/);
  assert.match(tools,/!sessionActive&&<TeacherImageTools live=\{live\} profile=\{profile\}\/>/);
  assert.match(tools,/open&&<QuickDialog title=\{label\} onClose=\{\(\)=>setOpen\(false\)\}/);
  assert.match(tools,/aria-haspopup="dialog" aria-expanded=\{open\} disabled=\{!connected\}/);
- assert.match(tools,/capture="environment"/);
+ assert.doesNotMatch(tools,/capture="environment"|cameraFile|sendVideoFrame\(/);
+ assert.match(tools,/getUserMedia\(\{video:\{facingMode:\{ideal:"environment"\},width:\{ideal:1280\}\},audio:false\}\)/);
+ assert.match(tools,/muted playsInline autoPlay/);
+ assert.match(tools,/if\(!active\|\|document\.hidden\|\|!video\)\{next\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\);return\}/);
+ assert.match(tools,/return\(\)=>\{alive\.current=false;active=false;document\.removeEventListener\("visibilitychange",hide\);release\(\)\}/);
+ assert.match(tools,/stream\?\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+ assert.match(tools,/if\(await live\.sendImageFile\(new File\(\[blob\],"photo.jpg",\{type:"image\/jpeg"\}\),IMAGE_PROMPT\)\)\{if\(alive\.current\)onClose\(\)\}/);
  assert.equal((tools.match(/disabled=\{live\.state!=="listening"\|\|live\.visionSending\}/g)||[]).length,2);
  assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,2);
  assert.doesNotMatch(tools,/live\.start\(|live\.stop\(|new WebSocket/);
- assert.match(dockStyle,/\.friend-call-side:has\(\.teacher-image-dock-button\)\{flex-wrap:wrap;gap:4px\}/);
+ assert.doesNotMatch(dockStyle,/\.friend-call-side:has\(\.teacher-image-dock-button\)\{flex-wrap:wrap/);
+ assert.match(dockStyle,/\.teacher-still-camera video\{[^}]*max-height:42dvh/);
+ assert.match(read("crew-live.js"),/if\(self\.mobileLifecycle&&doc\.hidden\)\{stopBackground\(\);return;\}/);
 });
