@@ -32,7 +32,8 @@ test("friend and teacher calls remember playback gain without changing the share
  assert.doesNotMatch(controls,/live-audio-settings|friend-phone-volume|live-volume-quick|type="range"|setVolume\(/);
  assert.doesNotMatch(friendControls,/type="range"|live\.setVolume/);
  assert.doesNotMatch(settings,/crew-live-volume|crew_live_volume/);
- assert.match(hook,/useState\(\(\)=>config\.rememberPlaybackVolume\?readCallVolume\(\):100\)/);
+ assert.match(hook,/const DEFAULT_CALL_VOLUME=40;/);
+ assert.match(hook,/useState\(\(\)=>config\.rememberPlaybackVolume\?readCallVolume\(\):DEFAULT_CALL_VOLUME\)/);
  assert.match(hook,/if\(remember\)saveCallVolume\(next\)/);
  assert.match(hook,/volume:volumeRef\.current/);
  assert.match(friend,/rememberPlaybackVolume:true/);
