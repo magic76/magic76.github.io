@@ -417,3 +417,17 @@ test("ordinary and dark portal headers use one fixed-size target language and se
  assert.ok(dark);assert.ok(dark.split(";").filter(Boolean).every(decl=>decl.trim().startsWith("--ch-")));
  assert.doesNotMatch(read("web-spa/src/i18n/LanguageSwitcher.tsx"),/setTargetLanguage/);
 });
+
+
+test("portal mode changes reserve description and lesson space without moving the launch rail",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ const rail=page.indexOf('className="vp-launch-rail"'),dots=page.indexOf('className="vp-launch-dots"'),lesson=page.indexOf('<p className="vp-next-lesson">');
+ assert.ok(rail>=0&&rail<dots&&dots<lesson,"lesson hint follows the launch rail and dots");
+ assert.match(page,/<p className="vp-next-lesson">\{mode==="course"&&english&&next\?<>{t\(next.review\?"course.review":"course.nextLesson"\)} · \{next.title\}<\/>:null\}<\/p>/);
+ assert.equal((page.match(/className="vp-next-lesson"/g)||[]).length,1);
+ assert.match(css,/\.vp-next-lesson\{[^}]*flex:none;block-size:3em;[^}]*line-height:1\.5;[^}]*overflow-y:auto/);
+ assert.match(page,/<div className="vp-mode-descriptions">\{MODES.map\(item=><p key=\{item.id\} data-active=\{mode===item.id\} aria-hidden=\{mode!==item.id\}>\{copy.modes\[item.id\].description\}<\/p>\)\}<\/div>/);
+ assert.match(css,/\.vp-mode-descriptions\{display:grid;min-width:0\}/);
+ assert.match(css,/\.vp-mode-descriptions p\{grid-area:1\/1;align-self:center;visibility:hidden\}/);
+ assert.match(css,/\.vp-mode-descriptions p\[data-active="true"\]\{visibility:visible\}/);
+});
