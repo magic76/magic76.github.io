@@ -152,3 +152,19 @@ test("friend support listens before advice and recalls only relevant verified fo
  api.setFriendMemoryEnabled(false);
  assert.equal(api.friendTopicContext("zoe","English"),"");
 });
+
+test("friend context keeps scoped titles and prioritizes pinned/recent summaries within a bounded payload",()=>{
+ const {api,localStorage}=memoryHarness(),key="crew_friend_topics_v1_zoe_English";
+ const rows=Array.from({length:20},(_,i)=>({id:"t"+i,key:"k"+i,title:"topic-"+i+"-"+ "題".repeat(50),summary:"detail-"+i+"-"+ "文".repeat(165),followUp:"follow-"+i+"-"+ "問".repeat(85),manual:i===0,pinned:i===0,updatedAt:i+1}));
+ localStorage.setItem(key,JSON.stringify(rows));
+ const prompt=api.friendTopicContext("zoe","English");
+ const lines=prompt.split("\n").filter(line=>line.startsWith("[VERIFIED SAME-CHARACTER CHAT] - ")||line.startsWith("[USER-EDITED TOPIC NOTE] - "));
+ assert.equal(lines.length,20);
+ assert.ok(lines.join("\n").length<=2800);
+ assert.ok(lines[0].includes("detail-0-"));
+ assert.match(prompt,/\[USER-EDITED TOPIC NOTE\] - topic-0-/);
+ assert.equal(api.getFriendTopics("zoe","English").length,20);
+ assert.equal(api.friendTopicContext("zoe","French"),"");
+ assert.equal(api.friendTopicContext("yuna","English"),"");
+ api.setFriendMemoryEnabled(false);assert.equal(api.friendTopicContext("zoe","English"),"");
+});

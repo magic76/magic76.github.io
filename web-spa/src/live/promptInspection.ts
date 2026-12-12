@@ -2,7 +2,7 @@
 type Block={id:string;source:string;text:string};
 type Catalog={blocks:readonly Block[];roles:readonly string[];languages:readonly string[];voices:readonly string[];models:readonly string[];tools:readonly string[];blocksFor?:(feature:string,role:string,language:string,nativeLanguage:string)=>readonly Block[]};
 type Segment={id?:string;source?:string;text?:string;chars:number};
-type Channel={chars:number;redactedChars:number;segments:Segment[];duplicates:string[]};
+type Channel={chars:number;redactedChars:number;segments:Segment[];duplicates:string[];memoryChars:Record<string,number>};
 type Setup={model:string;voice:string;system:string;opening:string;tools:string[]};
 type Report={feature:string;role:string;mode:string;language:string;nativeLanguage:string;model:string;voice:string;tools:string[];system:Channel;opening:Channel;capturedAt:number};
 const ttl=10*60*1000;
@@ -39,7 +39,20 @@ export function redactPrompt(text:string,blocks:readonly Block[]):Channel{
   counts.set(next.id,(counts.get(next.id)??0)+1);
   cursor=at+next.text.length;
  }
- return {chars:text.length,redactedChars,segments,duplicates:[...counts].filter(([,count])=>count>1).map(([id])=>id)};
+ // Only report lengths of known sections. Never retain their content.
+ const memoryChars:Record<string,number>={};
+ for(const [name,start,end] of [
+  ["friendTopics","[SAVED TOPIC SOURCE ATTRIBUTION","[END FRIEND TOPIC MEMORY]"],
+  ["learner","[LEARNER MEMORY","[END LEARNER MEMORY]"],
+  ["roleplay","[SCENE BACKGROUND DATA","[END SCENE MEMORY]"],
+  ["teacherTopics","[VERIFIED SAME-CHARACTER CHAT — data","[END TEACHER TOPIC MEMORY]"],
+  ["resume","[RESUME CONVERSATION]","[END RESUME MEMORY]"],
+  ["continuation","[CALL CONTINUITY]","[END CALL CONTINUITY]"]
+ ]){
+  const a=text.indexOf(start),b=text.lastIndexOf(end);
+  if(a>=0&&b>a)memoryChars[name]=b+end.length-a;
+ }
+ return {chars:text.length,redactedChars,segments,memoryChars,duplicates:[...counts].filter(([,count])=>count>1).map(([id])=>id)};
 }
 export function promptSetupObserver(pageKey:string,sessionKind:string|undefined,role:string|undefined,mode:string|undefined,language:string|undefined,nativeLanguage:string|undefined){
  // Ordinary calls take the early return: no catalog, scans or network.
