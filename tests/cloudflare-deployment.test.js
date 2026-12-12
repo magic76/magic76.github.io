@@ -774,6 +774,7 @@ check("home SSG omits Gemini header status badges and false setup banners",()=>{
 
 check("international locale routes only index explicitly reviewed pages; other paths remain noindex",async()=>{
  const {readInternationalPages,publicPath,canonicalUrl,htmlLanguage,internationalRedirectRules,alternatesFor,BASE_SEO_LOCALES}=await import("../scripts/seo-publication.mjs");
+ const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  const locales=JSON.parse(fs.readFileSync(path.join(ROOT,"config/ui-locales.json"),"utf8")).locales;
  const approved=readInternationalPages(ROOT);
  assert.equal(htmlLanguage("zh-TW"),"zh-Hant");
@@ -803,7 +804,12 @@ check("international locale routes only index explicitly reviewed pages; other p
    assert.ok(html.includes('<html lang="'+htmlLanguage(code)+'">'));
    assert.ok(html.includes('name="robots" content="index,follow"'));
    assert.ok(html.includes('rel="canonical" href="'+canonical+'"'));
-   assert.ok(html.includes("<h1")&&(entry.path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):entry.path==="/"?html.includes('class="vp-header"')&&html.includes('class="voice-portal"'):html.includes('class="app-header"')));
+   assert.ok(html.includes("<h1")&&(entry.path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):entry.path==="/"?hasPublicHomeShell(html):html.includes('class="app-header"')));
+   if(entry.path==="/"){
+    const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/voicePortalLocales.json"),"utf8"))[code];
+    assert.ok(html.includes("<h1>"+copy.title+"</h1>"),code+" localized home headline");
+    for(const route of ["teacher/live?intent=continue","learn/plan","teacher/course","teacher/pronunciation"])assert.ok(html.includes('href="/'+code+"/"+route+'"'),code+" localized practice link "+route);
+   }
    if(entry.path==="/features"){
     const copy=JSON.parse(fs.readFileSync(path.join(ROOT,"web-spa/src/pages/featuresLandingLocales.json"),"utf8"))[code];
     assert.ok(html.includes('<div class="crew-section-features koolo-ad" lang="'+htmlLanguage(code)+'">'),code+" marketing content language");

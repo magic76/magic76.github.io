@@ -85,3 +85,46 @@ test("all twelve marketing locales publish matching HTML and sitemap hreflang, i
   checkReciprocalAlternates(pages,urls);
  }finally{rmSync(out,{recursive:true,force:true});}
 });
+
+
+test("all reviewed localized home pages publish the real portal shell and reciprocal SEO alternates",()=>{
+ const out=mkdtempSync(join(tmpdir(),"koolo-home-intl-"));
+ try{
+  const entries=readInternationalPages(process.cwd()).filter(entry=>entry.path==="/");
+  assert.ok(entries.some(entry=>entry.locale==="ja"));
+  const copy=JSON.parse(readFileSync(new URL("../web-spa/src/pages/voicePortalLocales.json",import.meta.url),"utf8"));
+  const shell=locale=>'<main class="voice-portal"><header class="vp-header"></header><h1>'+copy[locale].title+'</h1><div class="vp-launch-rail">'+
+   ["free","course","scenario","reading"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">'+copy[locale].modes[mode].label+'</a>').join("")+
+   '</div></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
+   '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="dark"></nav>';
+  const rendered=new Map(entries.map(entry=>[entry.locale+":/",shell(entry.locale)]));
+  const makeHtml=(entry,body,links)=>'<html lang="'+htmlLanguage(entry.locale)+'"><head><meta name="robots" content="index,follow">'+localizedSeoHead(entry,links)+'</head><body>'+body+'</body></html>';
+  const bases=["zh-TW","en"];
+  for(const locale of bases){
+   const folder=join(out,locale==="en"?"en":"");
+   mkdirSync(folder,{recursive:true});
+   writeFileSync(join(folder,"index.html"),makeHtml({locale,path:"/",title:copy[locale].title,description:copy[locale].subtitle},shell(locale),""));
+  }
+  const initial='<urlset>'+bases.map(locale=>'<url><loc>'+canonicalUrl(locale,"/")+'</loc></url>').join("")+'</urlset>';
+  const japanese=entries.find(entry=>entry.locale==="ja");
+  for(const invalid of [undefined,'<header class="app-header"></header><h1>Old home</h1>',shell("ja").replace('class="vp-launch-rail"','class="missing"'),shell("ja").replace('class="crew-guide-hub"','class="missing"'),shell("ja").replace('data-choice="reading"','data-choice="missing"')]){
+   assert.throws(()=>publishInternationalPages({out,pages:[japanese],rendered:new Map([["ja:/",invalid]]),makeHtml,sitemap:initial}),/Missing localized SSG: ja:\//);
+  }
+  const result=publishInternationalPages({out,pages:entries,rendered,makeHtml,sitemap:initial});
+  const expected=new Map(alternatesFor("/",[...bases,...entries.map(entry=>entry.locale)]).map(({language,href})=>[language,href]));
+  const urls=sitemapUrls(result),published=new Map();
+  assert.deepEqual(new Set(urls),new Set(expected.values()));
+  for(const locale of [...bases,...entries.map(entry=>entry.locale)]){
+   const url=canonicalUrl(locale,"/"),html=readFileSync(join(out,new URL(url).pathname.slice(1),"index.html"),"utf8");
+   assert.ok(html.includes('<h1>'+copy[locale].title+'</h1>'),locale+" actual localized heading");
+   assert.ok(html.includes('name="robots" content="index,follow"'));
+   assert.ok(html.includes('<link rel="canonical" href="'+url+'">'));
+   const links=alternateLinks(html);
+   assert.deepEqual(links,expected,locale+" reciprocal HTML alternates");
+   published.set(url,links);
+   const block=[...result.matchAll(/<url>[\s\S]*?<\/url>/g)].find(match=>match[0].includes("<loc>"+url+"</loc>"))[0];
+   assert.deepEqual(new Map([...block.matchAll(/<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/>/g)].map(match=>[match[1],match[2]])),expected,locale+" reciprocal sitemap alternates");
+  }
+  checkReciprocalAlternates(published,urls);
+ }finally{rmSync(out,{recursive:true,force:true});}
+});
