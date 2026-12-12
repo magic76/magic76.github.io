@@ -350,7 +350,7 @@ check("Crew Play SSG has real game cards with correct bilingual canonical and JS
    return game;
   });
   assert.deepEqual(cardGames.sort(),playableGames.sort(),"wrong rendered game catalog: "+url);
-  for(const id of ["twenty-questions","mystery"]){
+  for(const id of ["twenty-questions","mystery","number-bomb","memory","taboo"]){
    assert.ok(!sitemap.includes("<loc>"+url+id+"/</loc>"),"retired game indexed: "+url+id);
    assert.doesNotMatch(html,new RegExp('href="/(?:en/)?games/'+id+'/?\"'),"retired game linked: "+url+id);
   }

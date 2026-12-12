@@ -33,12 +33,14 @@ test("first-run destinations open real experiences, not feature indexes",()=>{
  const routes={
   chat:"/friend/live?id=zoe&from=home",
   learn:"/teacher/live?lesson=daily_u1_l1",
-  play:"/games/number-bomb",
+  play:"/games/1a2b",
   explore:"/fortune"
  };
  for(const [goal,path] of Object.entries(routes)){
   assert.ok(gate.includes(`${goal}:"${path}"`),`${goal} must route directly to its first action`);
  }
+ assert.ok(app.includes('path="/games/1a2b" element={<AppChrome'),"onboarding reaches the playable game rather than a redirect");
+ assert.doesNotMatch(gate,/games\/(number-bomb|memory|taboo)/);
  assert.match(gate,/if\(begin\)navigate\(destinations\[chosenGoal\]\)/);
  assert.match(gate,/onClick=\{\(\)=>finish\(true,item\.id\)\}/);
  assert.doesNotMatch(gate,/guestTrial\.onboardingCTA|guestAvailable|fetchGuestTrialConfig/);
@@ -67,6 +69,7 @@ test("onboarding text exists in all supported interface languages",()=>{
   for(const [key,value] of Object.entries(strings)){
    assert.ok(typeof value==="string"&&value.trim(),locale+" "+key);
   }
+  assert.match(strings.firstPlay,/1A2B/,locale+" first game must match the actual destination");
   for(const key of ["firstChat","firstLearn","firstPlay","firstExplore"]){
    assert.ok(strings[key],locale+" "+key+" must be localized");
   }

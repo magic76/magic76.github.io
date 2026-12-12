@@ -141,34 +141,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/1a2b/"/>
   </url>
   <url>
-    <loc>https://koolo.app/games/number-bomb/</loc>
-    <lastmod>2026-12-05</lastmod>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/number-bomb/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/number-bomb/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/number-bomb/"/>
-  </url>
-  <url>
-    <loc>https://koolo.app/en/games/number-bomb/</loc>
-    <lastmod>2026-12-05</lastmod>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/number-bomb/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/number-bomb/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/number-bomb/"/>
-  </url>
-  <url>
-    <loc>https://koolo.app/games/memory/</loc>
-    <lastmod>2026-12-05</lastmod>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/memory/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/memory/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/memory/"/>
-  </url>
-  <url>
-    <loc>https://koolo.app/en/games/memory/</loc>
-    <lastmod>2026-12-05</lastmod>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/memory/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/memory/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/memory/"/>
-  </url>
-  <url>
     <loc>https://koolo.app/games/crazy-court/</loc>
     <lastmod>2026-12-05</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/crazy-court/"/>
@@ -195,20 +167,6 @@
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/nonsense/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/nonsense/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/nonsense/"/>
-  </url>
-  <url>
-    <loc>https://koolo.app/games/taboo/</loc>
-    <lastmod>2026-12-08</lastmod>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/taboo/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/taboo/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/taboo/"/>
-  </url>
-  <url>
-    <loc>https://koolo.app/en/games/taboo/</loc>
-    <lastmod>2026-12-08</lastmod>
-    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://koolo.app/games/taboo/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://koolo.app/en/games/taboo/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://koolo.app/games/taboo/"/>
   </url>
   <url>
     <loc>https://koolo.app/teacher/course/travel/</loc>

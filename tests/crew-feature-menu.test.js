@@ -9,11 +9,11 @@ const menuFile="web-spa/src/components/CrewFeatureMenu.tsx";
 const menu=read(menuFile)+"\n"+read("web-spa/src/components/CrewFeatureMenuPanel.tsx");
 const css=read("web-spa/src/components/crewFeatureMenu.css");
 
-test("all 26 visible feature destinations are direct, existing Crew routes",()=>{
+test("all 24 visible feature destinations are direct, existing Crew routes",()=>{
  const targets=[...menu.matchAll(/\{id:"([a-zA-Z0-9]+)",to:"([^"]+)"/g)];
- assert.equal(targets.length,26,"the directory should expose 26 verified destinations");
- assert.equal(new Set(targets.map(item=>item[1])).size,26,"unique feature keys");
- assert.equal(new Set(targets.map(item=>item[2])).size,26,"unique deep links");
+ assert.equal(targets.length,24,"the directory should expose 24 verified destinations after retiring two menu entries");
+ assert.equal(new Set(targets.map(item=>item[1])).size,24,"unique feature keys");
+ assert.equal(new Set(targets.map(item=>item[2])).size,24,"unique deep links");
  for(const [,id,to] of targets)assert.ok(to.startsWith("/")&&!to.startsWith("//"),id+" must be an internal route");
  const app=read("web-spa/src/App.tsx");
  for(const route of ["/games","/souls","/mate","/story","/fortune","/timeline","/town","/magic","/research","/me","/settings","/feedback"]){
@@ -29,9 +29,15 @@ test("all 26 visible feature destinations are direct, existing Crew routes",()=>
  assert.ok(app.includes('path="shorts"'),"shorts feed exists");
  const teacherRoutes=["course","vocabulary","pronunciation","textbook","phrasebook","reading-library","reports","memory"];
  for(const route of teacherRoutes)assert.ok(app.includes('path="'+route+'"'),"teacher deep link "+route+" must exist");
- for(const route of ["/games/gomoku","/games/1a2b","/games/number-bomb","/games/memory"]){
-  assert.ok(app.includes('path="'+route+'"'),route+" must be directly routed");
+ for(const [id,route] of [["gomoku","/games/friend-gomoku"],["onea2b","/games/1a2b"],["connect4","/games/connect4"],["reversi","/games/reversi"]]){
+  assert.equal(targets.find(([,key])=>key===id)?.[2],route,id+" must link to its playable page");
  }
+ for(const route of ["/games/friend-gomoku","/games/1a2b","/games/nonsense","/games/crazy-court"])assert.ok(app.includes('path="'+route+'" element={<AppChrome'),route+" must have a playable page");
+ for(const id of ["number-bomb","memory","taboo"]){
+  assert.ok(!targets.some(([, ,to])=>to==="/games/"+id),"retired game must not appear in menu: "+id);
+  assert.ok(app.includes('path="/games/'+id+'" element={<Navigate to="/games" replace/>}'),id+" old route must redirect");
+ }
+ assert.ok(!targets.some(([,id])=>["numberBomb","memoryGame","taboo"].includes(id)));
  assert.ok(app.includes('path="/games/:gameId"'),"connect4 and reversi use the game-id route");
  for(const route of ["me","history","purchases","purchases/:reportId"])assert.ok(app.includes('path="'+route+'"'),route+" nested story/fortune route must exist");
  assert.equal(targets.find(([,id])=>id==="fortuneHistory")?.[2],"/fortune/purchases","The existing Fortune menu slot must open paid books directly");
@@ -64,8 +70,8 @@ test("drawer is discoverable across the site while preserving the four-tab navig
  assert.match(css, /prefers-reduced-motion:reduce/);
 });
 
-test("all 11 supported interface locales provide complete menu labels and descriptions",()=>{
- const locales=["zh-TW","en","ja","es","pt-BR","id","fr","de","ko","vi","th"];
+test("all 12 supported interface locales provide complete menu labels and descriptions",()=>{
+ const locales=["zh-TW","zh-CN","en","ja","es","pt-BR","id","fr","de","ko","vi","th"];
  const featureIds=[...menu.matchAll(/\{id:"([a-zA-Z0-9]+)",to:"/g)].map(match=>match[1]);
  for(const locale of locales){
   const common=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/common.json"));
@@ -76,6 +82,7 @@ test("all 11 supported interface locales provide complete menu labels and descri
   for(const key of ["chat","learn","games","explore","me"])assert.ok(dict.groups[key]?.trim(),locale+" group:"+key);
   assert.ok(dict.featureCount?.trim(),locale+": missing feature count label");
   assert.deepEqual(Object.keys(dict.items).filter(id=>!["story","timeline","town","mate","magic","souls"].includes(id)).sort(),featureIds.slice().sort(),locale+": visible feature parity; retain hidden translations");
+  for(const id of ["numberBomb","memoryGame","taboo"])assert.equal(dict.items[id],undefined,locale+": retired menu entry "+id);
   assert.ok(dict.items.fortuneHistory?.title?.trim()&&dict.items.fortuneHistory?.desc?.trim(),locale+": paid books entry");
   if(locale==="zh-TW")assert.deepEqual(dict.items.fortuneHistory,{title:"我的命書",desc:"查看已購買的命書與製作進度"});
   if(locale==="en")assert.deepEqual(dict.items.fortuneHistory,{title:"My fortune books",desc:"Read purchased books and check their progress"});

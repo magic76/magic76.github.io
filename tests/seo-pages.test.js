@@ -55,7 +55,12 @@ test("sitemap enumerates public and game URLs with matching language alternates"
   const dates=[...xml.matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)];
   assert.equal(dates.length,actual.length,"every indexable URL has lastmod");
   assert.ok(!actual.some(link=>link.endsWith("/games/gomoku/")),"redirect alias must not be indexed");
-  assert.ok(!actual.some(link=>/\/games\/(truth-news|werewolf|twenty-questions|mystery)\//.test(link)),"retired games must not be indexed");
+  assert.ok(!actual.some(link=>/\/games\/(truth-news|werewolf|twenty-questions|mystery|number-bomb|memory|taboo)\//.test(link)),"retired games must not be indexed");
+  for(const [,block] of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)){
+   const loc=block.match(/<loc>([^<]+)<\/loc>/)[1];
+   const slug=new URL(loc).pathname.replace(/^\/en(?:\/|$)/,"/").replace(/^\/|\/$/g,"");
+   assert.deepEqual([...block.matchAll(/<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/>/g)].map(m=>m.slice(1)),[["zh-Hant",url(slug,"zh")],["en",url(slug,"en")],["x-default",url(slug,"zh")]],loc+" reciprocal alternates");
+  }
   assert.match(xml,/xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.match(read("robots.txt"),/Sitemap: https:\/\/koolo\.app\/sitemap\.xml/);
 });

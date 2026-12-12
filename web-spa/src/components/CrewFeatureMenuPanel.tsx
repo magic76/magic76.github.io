@@ -31,7 +31,7 @@ export const FEATURE_MENU_GROUPS:readonly MenuGroup[]=[
  ]},
  {id:"games",icon:"gamepad",items:[
   {id:"games",to:"/games",icon:"gamepad",detail:"play"},
-  {id:"gomoku",to:"/games/gomoku",icon:"disc",detail:"play"},
+  {id:"gomoku",to:"/games/friend-gomoku",icon:"disc",detail:"play"},
   {id:"onea2b",to:"/games/1a2b",icon:"number",detail:"play"},
   {id:"connect4",to:"/games/connect4",icon:"play",detail:"play"},
   {id:"reversi",to:"/games/reversi",icon:"disc",detail:"play"}

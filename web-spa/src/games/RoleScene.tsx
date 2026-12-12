@@ -57,7 +57,7 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
   {!started?<><div className="role-scene-setup">{setup}</div>
    <label className="role-scene-language">{L("演出語言","Scene language")}<select value={selectedLanguage} onChange={e=>setSelectedLanguage(e.target.value)}>{supportedLanguages.map(item=><option key={item}>{item}</option>)}</select></label>
    <p>{L("純文字互動，每次按下一段或輸入一句話即可繼續。需自備 Gemini Key，不扣語音額度。","Text only. Continue or type a reply at each step. Your Gemini Key is required; no voice minutes are used.")}</p>
-   {!hasKey?<Link className="role-scene-primary" to="/me">{L("設定 Gemini Key","Set up Gemini Key")}</Link>:<button type="button" className="role-scene-primary" disabled={startDisabled} onClick={start}>{L("開始演出","Start scene")}</button>}
+   {!hasKey?<Link className="role-scene-primary" to="/account#settings-gemini">{L("設定 Gemini Key","Set up Gemini Key")}</Link>:<button type="button" className="role-scene-primary" disabled={startDisabled} onClick={start}>{L("開始演出","Start scene")}</button>}
   </>:<>
    <div className="role-scene-heading"><h2>{title}</h2><span className="role-scene-fiction">{L("虛構","Fiction")}</span><small>{index} / {scene.steps.length}</small></div>
    <div className="role-scene-lines" ref={transcript} role="log" tabIndex={0} aria-live="polite">
