@@ -103,7 +103,7 @@ test("all 40 grammar topics resolve curated explanation context and canonical re
 test("grammar reader keeps its dedicated teacher action and restores the source scroll without grading",()=>{
  const reader=read("teacher/TopicCourseMaterial.tsx"),live=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx"),extra=read("teacher/FreeGrammarPanel.tsx");
  assert.match(reader,/grammarExplainHref\(lesson.id,window.scrollY\)/);
- assert.match(reader,/createPortal\(/);
+ assert.match(reader,/className="crew-grammar-teacher-action"/);assert.doesNotMatch(reader,/createPortal\(/);
  assert.match(read("teacher/teacherCallMaterials.ts"),/grammarExplanationPolicy\(grammar\)/);
  assert.match(live,/grammarReturn\)\{[\s\S]*?live.stop\(true\)[\s\S]*?returnFromGrammar\(\)/);
  assert.match(live,/!material\)markReviewPracticed/);

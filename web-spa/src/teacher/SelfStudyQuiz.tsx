@@ -32,8 +32,8 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
   if(item){setHistoryFailed(!saveCurrentStudyAnswer(item,index,questions,next));onHistoryChange?.()}
  }
  if(retryQuestions)return <section><SelfStudyQuiz key={retryQuestions.map(q=>q.id).join("|")} questions={retryQuestions} locale={locale} answerContext={answerContext} onHistoryChange={onHistoryChange} teacherTopic={teacherTopic}/><button type="button" className="btn secondary small" onClick={()=>setRetryQuestions(null)}>{zh?"返回原題組結果":ja?"元の結果へ戻る":"Back to original results"}</button></section>;
- return <section aria-label={zh?"互動測驗":ja?"理解度クイズ":"Interactive quiz"}>
-  <h3>{zh?"互動測驗":ja?"理解度クイズ":"Interactive quiz"}</h3>
+ return <section className="crew-self-study-quiz" aria-label={zh?"互動測驗":ja?"理解度クイズ":"Interactive quiz"}>
+  <div className="crew-self-study-heading"><h3>{zh?"互動測驗":ja?"理解度クイズ":"Interactive quiz"}</h3>{question&&<span className="meta">{state.index+1} / {questions.length}</span>}</div>
   {historyFailed&&<p role="status" className="meta">{zh?"此題未能保存紀錄，仍可繼續練習。":ja?"記録を保存できませんでした。練習は続けられます。":"Could not save this answer. You can continue practicing."}</p>}
   {!question?<div className="crew-learning-answer-feedback">
    <strong role="status">{zh?"答對":ja?"正解":"Correct"} {result.correct} / {result.total}</strong>
@@ -42,7 +42,6 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
    {result.incorrect.length>0&&<button type="button" className="btn secondary small" onClick={()=>setRetryQuestions(incorrectQuizQuestions(state,questions))}>{zh?"只重做錯題":ja?"間違えた問題だけ復習":"Retry mistakes"} ({result.incorrect.length})</button>}
    <button type="button" className="btn secondary small" onClick={restart}>{zh?"重新練習":ja?"もう一度練習":"Try again"}</button>
   </div>:<>
-   <p className="meta">{state.index+1} / {questions.length}</p>
    <progress max={questions.length} value={result.answered} aria-label={zh?"答題進度":ja?"回答の進捗":"Quiz progress"}/>
    <p lang="en" className="crew-topic-example">{question.prompt}</p>
    <div className="crew-listening-choices" role="group" aria-label={zh?"選擇答案":ja?"答えを選ぶ":"Choose an answer"}>
@@ -51,7 +50,7 @@ export function SelfStudyQuiz({questions,locale,answerContext,onHistoryChange,on
      const revealed=picked!==undefined;
      const correct=revealed&&index===question.correctIndex,wrong=revealed&&index===picked&&!correct;
      return <button type="button" key={option} lang="en" className={"quiz-choice"+(correct?" correct":wrong?" wrong":"")} disabled={revealed}
-      onClick={()=>submit(question.id,index)}>{option}{correct?" ✓":wrong?" ✕":""}</button>;
+      onClick={()=>submit(question.id,index)}><span className="crew-self-study-letter" aria-hidden="true">{String.fromCharCode(65+index)}</span><span className="crew-self-study-option">{option}</span><span className="crew-self-study-indicator" aria-hidden="true">{correct?"✓":wrong?"✕":"○"}</span></button>;
     })}
    </div>
    {state.answers[question.id]!==undefined&&<div className="crew-learning-answer-feedback">
