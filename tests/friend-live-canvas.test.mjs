@@ -226,3 +226,17 @@ test("canvas feedback is scoped to the lab, waits for rendering and speech, and 
  assert.match(conversation,/live.sendPreparedImage/);
  assert.match(conversation,/!live.hasPendingPlayback\(\)/);
 });
+
+test("Explore adds a fail-closed admin-only Canvas link without changing public destinations or the fresh access gate",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const explore=read("pages/ExploreSectionPage.tsx"),gate=read("friends/FriendCanvasGate.tsx");
+ assert.match(explore,/useState\(false\)/);
+ assert.match(explore,/fetchAdminDisplayAccess\(\)\.then\(allowed=>\{/);
+ assert.match(explore,/if\(!controller.signal.aborted\)setAdminCanvas\(allowed\)/);
+ assert.match(explore,/return\(\)=>controller.abort\(\)/);
+ assert.match(explore,/\{adminCanvas&&<Link[^>]*to="\/friend\/live\?id=zoe&canvas=1"/);
+ assert.deepEqual([...explore.matchAll(/\{kind:"([^"]+)",to:"([^"]+)",detail:"([^"]+)"\}/g)].map(m=>m.slice(1)),[["friends","/chat","friend"],["games","/adventure","play"],["fortune","/fortune","fortune"]]);
+ assert.match(gate,/checkAdminLiveAccess\(abort.signal\)/);
+ assert.match(gate,/access==="allowed"&&geminiKey\(\)/);
+ assert.match(read("pages/crewExplore.css"),/\.crew-explore-tile\.crew-explore-canvas\{grid-column:1\/-1/);
+});
