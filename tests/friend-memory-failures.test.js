@@ -253,7 +253,8 @@ test("orphaned pending status is hidden, without deleting existing memories",()=
 test("Live topic memory is authorized by the original call scope, never the latest role or language",()=>{
  const shared=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
  const scope=shared.slice(shared.indexOf("const callScope=memoryConfig;"),shared.indexOf("const timingRole="));
- const capture=shared.slice(shared.indexOf("attempt.topicMemoryAllowed=Boolean("),shared.indexOf("const feedbackAllowed=Boolean("));
+ // Keep the memory authorization fixture independent of the following auxiliary feedback setup.
+ const capture=shared.slice(shared.indexOf("attempt.topicMemoryAllowed=Boolean("),shared.indexOf("const auxiliaryFeedback=Boolean("));
  const route=shared.match(/onToolCall:call=>\{([\s\S]*?)\n\s+\},\n\s+onToolsUnavailable:/);
  assert.ok(scope.startsWith("const callScope=memoryConfig;")&&capture.startsWith("attempt.topicMemoryAllowed=Boolean(")&&route);
  const setup=new Function("memoryConfig","configRef","captionScope","grant","guestMemoryAllowed","attempt","isActive","LEARNING_FEEDBACK_FUNCTION","feedbackAllowed","feedbackQueue","guestVisualAllowed","guestVisualNames",scope+capture+"return call=>{"+route[1]+"};");
