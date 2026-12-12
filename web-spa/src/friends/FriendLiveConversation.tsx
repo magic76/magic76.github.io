@@ -147,6 +147,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   onMeteredContinuation:grant=>setGuestAuxiliaryToken(grant.auxiliaryToken),
   ...canvas.config,
   onInputSpeech:canvasEnabled?()=>canvas.cancel?.():undefined,
+  onLocalSpeechStart:canvasEnabled?()=>canvas.cancel?.():undefined,
   onObservedExchange:()=>{
    // Activity metadata only.
    recordFriendActivity(sessionId,"voice");
@@ -154,6 +155,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    if(bubbleEntry)advanceHomeFriendJourney(sessionId,"reply");
   },
   onTurnComplete:(_turn,completedTurns)=>{
+   canvas.completeTurn?.();
    if(_turn.hasValidOutput)replyHints.generate(completedTurns);
    if(!usageSentRef.current&&completedTurns.some(turn=>Boolean(turn.input?.trim()&&turn.output?.trim()))){
     usageSentRef.current=true;trackUsageEvent("friend_conversation");
@@ -277,7 +279,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
       <span>{live.voicePhase==="no-transcript"?t("friendLive.noTranscript"):t("friendLive.noReply")}</span>
       {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,false,true))}>{t("controls.reconnect")}</button>:null}
      </div>:null}
-    {active&&canvas.view?.(sequence=>live.sendText(languageDirective+"\n[CANVAS LAB TEST] Call update_friend_canvas now. "+(sequence?"Use action sequence with 3 steps to act out a build failing, succeeding, then failing again. Use stable IDs and animate at least one character. Send all steps in one tool call.":"Actually draw a small house, a cat and a sun with action replace.")+" Then respond naturally.",false),voiceConnected&&live.state==="listening"&&!live.openingProtected)}
+    {active&&canvas.view?.(sequence=>live.sendText(languageDirective+"\n[CANVAS LAB TEST] Call update_friend_canvas now. "+(sequence?"Use action sequence with 3 steps to act out a build failing, succeeding, then failing again. Use stable IDs and animate at least one character. Send all steps in one tool call.":"Actually draw a small house, a cat and a sun with action replace.")+" Then respond naturally.",false),voiceConnected&&live.state==="listening"&&!live.openingProtected,live.sendPreparedImage,voiceConnected&&live.state==="listening"&&!live.openingProtected&&live.voicePhase==="idle"&&!live.hasPendingPlayback()&&!live.visionSending&&!live.pendingImage&&!live.captionMedia.recognizingPending)}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
     {active||interruptedCaptions?<FriendCallCaptions name={friend.name} guestAuxiliary={Boolean(guestAuxiliaryToken)} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
