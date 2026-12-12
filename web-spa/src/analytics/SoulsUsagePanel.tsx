@@ -9,7 +9,7 @@ export const SOULS_USAGE_NAMES:Record<string,string>={
 };
 export const SOULS_USAGE_EVENTS=Object.keys(SOULS_USAGE_NAMES);
 const stages=[
- {event:"explore_entry_click",label:"探索入口點擊",detail:"souls"},
+ {event:"explore_entry_click",label:"舊探索入口點擊（歷史）",detail:"souls"},
  {event:"souls_open",label:"開啟 Souls"},
  {event:"souls_photo_ready",label:"照片準備完成"},
  {event:"souls_created",label:"成功儲存角色"},
@@ -23,7 +23,7 @@ export function SoulsUsagePanel({rows,unique}:{rows:Array<Row&{detail?:string}>;
  const count=(event:string,detail?:string)=>rows.reduce((n,r)=>n+(r.event===event&&(detail===undefined||r.detail===detail)?r.count:0),0);
  const max=Math.max(1,...stages.map(stage=>count(stage.event,"detail" in stage?stage.detail:undefined)));
  return <section className="panel section" id="souls-usage">
-  <div className="section-head"><h2>Crew Souls 使用情況</h2><small>探索 → 建立 → 真正聊天</small></div>
+  <div className="section-head"><h2>自訂 AI 角色（Souls）使用情況</h2><small>開啟 → 建立 → 真正聊天</small></div>
   <div className="usage-funnel">
    {stages.map((stage,i)=>{
     const total=count(stage.event,"detail" in stage?stage.detail:undefined);
