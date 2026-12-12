@@ -1065,9 +1065,11 @@ check("retired werewolf routes redirect to the games hub without published pages
  assert.doesNotMatch(read("sitemap.xml"),/\/games\/werewolf\//);
 });
 
-check("public home SSG renders the real four-mode launcher and guide links without loading Shorts",()=>{
+check("public home SSG renders the real four-mode launcher and guide links without loading Shorts",async()=>{
+ const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
  for(const prefix of ["","en/"]){
   const html=read(prefix+"index.html"),body=html.slice(html.indexOf("<body"));
+  assert.ok(hasPublicHomeShell(body),prefix+" complete published home shell");
   assert.ok(body.includes('class="voice-portal"'));
   assert.ok(body.includes('class="vp-launch-rail"'));
   assert.ok(body.includes('class="vp-home-resources"'));

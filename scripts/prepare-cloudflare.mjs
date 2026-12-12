@@ -2,6 +2,7 @@ import {COURSE_SEO} from "./course-seo.mjs";
 import {addBootRecovery} from "./prepare-cloudflare-boot-recovery.mjs";
 import {buildTvCompat} from "./build-tv-compat.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
+import {hasPublicHomeShell} from "./ssg-home-shell.mjs";
 import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
 import {articleHead,articlePath,escapeHtml,safeJson,indexableArticle,decodeHtmlText} from "./research-seo.mjs";
 import {GAME_SEO_PAGES,GAME_SEO_SLUGS} from "./game-seo.mjs";
@@ -204,7 +205,7 @@ for(const locale of ["zh","en"]){
   // but Pages serves those same first-party assets at /assets/... (copied above).
   // Never publish dev-server file-system paths in an SSG document.
   if(page)page=page.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
-  if(!page||!page.includes("app-header"))throw Error("React SSG failed: "+relative);
+  if(path==="/"? !hasPublicHomeShell(page):!page||!page.includes("app-header"))throw Error("React SSG failed: "+relative);
   const publicPath=normalizePath((locale==="en"?"/en":"")+path);
   const bodyTheme=slug==="teacher"?"teacher-theme":slug==="story"?"story-theme":slug==="fortune"?"fortune-theme":"";
   const seed=slug==="research"&&research.days.get(research.index.days[0])
@@ -575,6 +576,7 @@ writeEditorialPages(root,out);
 const fullSitemap=sitemap.replace("</urlset>",guideSitemapEntries+newline+baziSitemapEntries(seoLastmod)+newline+numerologySitemapEntries(seoLastmod)+newline+intentSitemapEntries(seoLastmod)+newline+editorialSitemapEntries(editorialItems)+newline+sitemapEntries+newline+"</urlset>");
 const makeLocalizedHtml=(entry,body,htmlLinks)=>{
  const path=entry.path,ssgPath=normalizePath(publicPath(entry.locale,path));
+ if(path==="/"&&!hasPublicHomeShell(body))throw Error("Localized home SSG failed: "+ssgPath);
  const page=body.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
  const theme=path.startsWith("/teacher")||path==="/learn"?"teacher-theme":path==="/story"?"story-theme":path==="/fortune"?"fortune-theme":"";
  const head=viteHtml.slice(0,viteHtml.indexOf("</head>"))

@@ -311,3 +311,24 @@ test("homepage SSG is deterministic and keeps real guide links beyond the launch
  assert.match(deploy,/"\/":\["src\/pages\/VoicePortalPage.tsx"\]/);
  assert.doesNotMatch(deploy+renderer,/crew-home-shorts-seed|homeShortsSeed/);
 });
+
+
+test("public home SSG contract rejects incomplete renderings and is shared by renderer and publisher",async()=>{
+ const {hasPublicHomeShell}=await import("../scripts/ssg-home-shell.mjs");
+ const render=read("scripts/ssg-renderer.mjs"),publish=read("scripts/prepare-cloudflare.mjs");
+ const fixture='<main class="voice-portal"><header class="vp-header"></header><h1>開口，就開始。</h1><div class="vp-launch-rail">'+
+  ["free","course","scenario","reading"].map(mode=>'<a data-choice="'+mode+'" href="/teacher">Practice</a>').join("")+
+  '</div></main><section class="vp-home-resources"><section class="crew-guide-hub"><a href="/guides/ai-english-speaking/">Guide</a></section></section>'+
+  '<nav class="global-nav"></nav><nav class="crew-mobile-dock" data-surface="dark"></nav>';
+ assert.equal(hasPublicHomeShell(fixture),true);
+ for(const incomplete of [undefined,"",'<header class="app-header"></header><h1>Old home</h1>',
+  ...["voice-portal","vp-header","vp-launch-rail","vp-home-resources","crew-guide-hub","global-nav","crew-mobile-dock","data-choice=\"free\"","data-choice=\"course\"","data-choice=\"scenario\"","data-choice=\"reading\"","data-surface=\"dark\"","href=\"/guides/ai-english-speaking/\"","開口，就開始。"].map(marker=>fixture.replace(marker,"missing"))]){
+  // Removing heading text must actually leave an empty heading rather than substitute a word.
+  const html=typeof incomplete==="string"?incomplete.replace("<h1>missing</h1>","<h1></h1>"):incomplete;
+  assert.equal(hasPublicHomeShell(html),false,html);
+ }
+ assert.match(render,/path==="\/"\?\s*!hasPublicHomeShell\(html\)/);
+ assert.match(render,/path==="\/"\?hasPublicHomeShell\(html\)/);
+ assert.match(publish,/path==="\/"\?\s*!hasPublicHomeShell\(page\):!page\|\|!page.includes\("app-header"\)/);
+ assert.match(publish,/path==="\/"&&!hasPublicHomeShell\(body\)/);
+});

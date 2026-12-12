@@ -1,4 +1,5 @@
 import {createServer} from "vite";
+import {hasPublicHomeShell} from "./ssg-home-shell.mjs";
 import {join} from "node:path";
 import {readPublishedResearch,hasArticleHeading,articleHeadingText,decodeHtmlText} from "./research-seo.mjs";
 import {recommendPublishedResearch} from "./research-discovery.mjs";
@@ -46,7 +47,7 @@ export async function prerenderPublicRoutes(root){
    for(const path of [...CORE_SEO_ROUTES,...PUBLIC_HUB_ROUTES]){
     const seed=path==="/research"&&latest?{index:research.index,day:latest}:null;
     const html=await renderStaticRoute(path,locale,seed);
-    if(path==="/features"?!html.includes('class="koolo-ad-header"')||html.includes('class="global-nav"')||!html.includes('class="koolo-ad-end"'):path==="/"?(!html.includes('class="vp-header"')||!html.includes('class="voice-portal"')||!html.includes('class="crew-mobile-dock"')):!html.includes("class=\"app-header\"")||!html.includes("class=\"global-nav\"")){
+    if(path==="/features"?!html.includes('class="koolo-ad-header"')||html.includes('class="global-nav"')||!html.includes('class="koolo-ad-end"'):path==="/"? !hasPublicHomeShell(html):!html.includes("class=\"app-header\"")||!html.includes("class=\"global-nav\"")){
      throw Error("React SSG output missing app shell: "+locale+" "+path);
     }
     if(!html.includes("<h1"))throw Error("React SSG output missing heading: "+locale+" "+path);
@@ -96,7 +97,7 @@ export async function prerenderPublicRoutes(root){
   const internationalPages=readInternationalPages(root);
   for(const {locale,path} of internationalPages){
    const html=await renderStaticRoute(path,locale);
-   if(!(path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):path==="/"?html.includes('class="vp-header"')&&html.includes('class="voice-portal"')&&html.includes('class="crew-mobile-dock"'):html.includes('class="app-header"'))||!html.includes("<h1"))throw Error("International SSG missing UI: "+locale+" "+path);
+   if(!(path==="/features"?html.includes('class="koolo-ad-header"')&&!html.includes('class="global-nav"'):path==="/"?hasPublicHomeShell(html):html.includes('class="app-header"'))||!html.includes("<h1"))throw Error("International SSG missing UI: "+locale+" "+path);
    result.set(locale+":"+path,html);
   }
   const articles=new Map();
