@@ -60,7 +60,7 @@ test("portal binds teacher portrait and target language to shared state and pres
  assert.match(picker,/select\(profile.id\);onCloseRef.current\(\)/);
  assert.match(picker,/previewTeacherVoiceRecorded/);
  assert.match(store,/set\(\{teacherProfile:profile.id,voice:profile.recommendedVoice\}\)/);
- assert.match(page,/<strong>\{profile.name\}<\/strong>/);
+ assert.match(page,/<strong>\{profile.name\} · \{t\("learn.targetLabel"\)\} \{targetCode\}<\/strong>/);
  assert.doesNotMatch(page,/vp-showcase|vp-gallery-rail|new WebSocket|getUserMedia/);
 });
 test("voice-first curved glass orb retains transparency, independent motion and safe lifecycle",()=>{
@@ -517,4 +517,12 @@ test("portal glass controls keep touch targets, readable labels and softly fadin
  const base=rgb("182236"),foreground=rgb("edf5ff");
  const brightest=base.map(n=>n*.76+255*.24);
  assert.ok((luminance(foreground)+.05)/(luminance(brightest)+.05)>=4.5);
+});
+
+test("portal labels its practice language and identifies an assessment destination without changing routes",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx");
+ assert.ok(page.includes('t("learn.targetLabel")} {targetCode}'));
+ assert.ok(page.includes('choice==="course"&&mode==="course"&&english&&!next?t(member?"englishAssessment.planTitle":"englishAssessment.reportTitle")'));
+ assert.ok(page.includes('aria-label={modeLabel(item.id,"start")}'));
+ assert.ok(page.includes('next?.href||"/learn/plan"'));
 });
