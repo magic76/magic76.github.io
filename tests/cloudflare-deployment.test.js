@@ -1086,7 +1086,56 @@ check("public home SSG renders the real four-mode launcher and guide links witho
   assert.doesNotMatch(body,/crew-home-shorts-seed|crew-home-short-card|crew-home-portal|crew-mobile-home|koolo-desktop-home/);
   assert.ok(body.includes('data-surface="dark"'));
  }
- for(const file of ["learn/index.html","explore/index.html","me/index.html"])assert.ok(read(file).includes('data-surface="light"'),file);
+ for(const prefix of ["","en/"])for(const section of ["learn","explore"]){
+  const file=prefix+section+"/index.html",html=read(file);
+  assert.match(html,/<nav\b[^>]*class="crew-mobile-dock"[^>]*data-surface="light"/,file);
+  assert.ok(html.includes('class="crew-section-hub crew-section-'+section+'"'),file+" actual prerendered content");
+  assert.ok(html.includes('name="robots" content="index,follow"'),file);
+ }
+});
+
+check("My account stays a private SPA asset, and its actual React route renders the light shared dock",async()=>{
+ const sitemap=read("sitemap.xml");
+ for(const prefix of ["","en/"]){
+  const file=prefix+"me.html",html=read(file);
+  assert.ok(!fs.existsSync(path.join(DIST,prefix+"me/index.html")),file+" must not become directory SSG");
+  assert.match(html,/name="robots" content="noindex,follow"/,file);
+  assert.doesNotMatch(html,/name="robots" content="index,follow"|rel="canonical"|data-crew-ssg-path/);
+  assert.match(html,/<div\b[^>]*id="root"/,file);
+  assert.match(html,/<script\b[^>]*src="\/assets\/build\/[^"]+\.js"/,file);
+  assert.ok(!sitemap.includes("<loc>https://koolo.app/"+prefix+"me/</loc>"),file);
+ }
+ // Render the real router in memory with empty visitor storage, just as the
+ // public prerenderer does. Never emit this private route as a static page.
+ const {createServer}=await import("vite");
+ const globals={localStorage:{getItem(){return null},setItem(){},removeItem(){},clear(){}},
+  sessionStorage:{getItem(){return null},setItem(){},removeItem(){},clear(){}},
+  navigator:{language:"zh-TW",languages:["zh-TW"]}};
+ const saved=Object.fromEntries(Object.keys(globals).map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ let vite;
+ try{
+  for(const [key,value] of Object.entries(globals))Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});
+  vite=await createServer({configFile:path.join(ROOT,"vite.web.config.ts"),server:{middlewareMode:true},appType:"custom",logLevel:"warn"});
+  const {renderStaticRoute}=await vite.ssrLoadModule("/src/ssg-entry.tsx");
+  for(const locale of ["zh-TW","en"]){
+   const html=await renderStaticRoute("/me",locale);
+   assert.match(html,/<div\b[^>]*class="crew-section-hub crew-section-me"/,locale+" actual React account page");
+   const dock=html.match(/<nav\b[^>]*class="crew-mobile-dock"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+   assert.ok(dock,locale+" shared dock");
+   assert.match(dock,/<nav\b[^>]*data-active="me"[^>]*data-surface="light"/,locale);
+   const active=dock.match(/<a\b[^>]*aria-current="page"[^>]*>/g)||[];
+   assert.equal(active.length,1,locale+" exactly one active tab");
+   assert.ok(active[0].includes('href="'+(locale==="en"?"/en":"")+'/me"'),locale+" My account selected");
+   assert.equal((dock.match(/<a\b/g)||[]).length,4,locale+" four shared destinations");
+  }
+ }finally{
+  try{if(vite)await vite.close()}finally{
+   for(const [key,descriptor] of Object.entries(saved)){
+    if(descriptor)Object.defineProperty(globalThis,key,descriptor);
+    else delete globalThis[key];
+   }
+  }
+ }
 });
 
 check("Learn SSG includes the English plan, current teacher and course entry before hydration",()=>{
