@@ -7,6 +7,23 @@ import {createCrewPwaIcon,createCrewShortcutIcon} from "./scripts/pwa-icons.mjs"
 
 const isCloudflareBuild = process.env.CREW_DEPLOY_TARGET === "cloudflare";
 
+// Opt-in measurement only. Default production and GitHub Pages builds stay unchanged.
+const bundleTrial = process.env.CREW_BUNDLE_TRIAL || "baseline";
+if (!["baseline", "strict", "inline-5k", "inline-16k"].includes(bundleTrial)) {
+  throw new Error("Unknown CREW_BUNDLE_TRIAL: " + bundleTrial);
+}
+const bundleTrialOutput = bundleTrial === "baseline" ? {} : {
+  strictExecutionOrder: true,
+  ...(bundleTrial === "strict" ? {} : {
+    // Rolldown 1.2.12 uses the experimental name; do not upgrade dependencies.
+    codeSplitting: {
+      experimentalInlineCommonChunks: {
+        maxSize: (bundleTrial === "inline-5k" ? 5 : 16) * 1024
+      }
+    }
+  })
+};
+
 type BuildInfo = {
   schema: 1;
   buildId: string | null;
@@ -109,6 +126,7 @@ export default defineConfig(({ command }) => {
       // illustrations. Only /assets/build/ receives an immutable cache header.
       rolldownOptions: {
         output: {
+          ...bundleTrialOutput,
           entryFileNames: "assets/build/[name]-[hash].js",
           chunkFileNames: "assets/build/[name]-[hash].js",
           assetFileNames: "assets/build/[name]-[hash][extname]"
