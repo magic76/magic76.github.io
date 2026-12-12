@@ -22,7 +22,10 @@ function initialLocale(){
 }
 // Keep only the home/shared Traditional Chinese catalogs in the entry.
 // Other languages and product catalogs use the same cached dynamic loader.
-const localeImports=import.meta.glob("./locales/*/{common,home,settings,teacher,friends,story,fortune}.json",{import:"default"});
+// These five catalogs are already statically imported. Exclude them from the
+// dynamic graph so Rolldown need not create lazy-entry wrappers for eager data.
+const bundledZhBase={common:zhCommon,home:zhHome,settings:zhSettings,teacher:zhTeacher,friends:zhFriends};
+const localeImports=import.meta.glob(["./locales/*/{common,home,settings,teacher,friends,story,fortune}.json","!./locales/zh-TW/{common,home,settings,teacher,friends}.json"],{import:"default"});
 const homeNamespaces=["common","home","settings","teacher","friends"] as const;
 const namespaceNames=[...homeNamespaces,"story","fortune"] as const;
 type BaseNamespace=typeof namespaceNames[number];
@@ -31,6 +34,11 @@ const fullBaseLoads=new Map<string,Promise<void>>();
 function baseLocales(locale:string){return locale==="zh-TW"?["zh-TW"]:locale==="en"?["en","zh-TW"]:[locale,"en","zh-TW"]}
 function loadBaseBundle(locale:string,namespace:BaseNamespace):Promise<void>{
  if(i18n.hasResourceBundle(locale,namespace))return Promise.resolve();
+ // Restore an explicitly removed eager bundle from the same in-memory source.
+ if(locale==="zh-TW"&&namespace!=="story"&&namespace!=="fortune"){
+  i18n.addResourceBundle(locale,namespace,bundledZhBase[namespace],true,true);
+  return Promise.resolve();
+ }
  const id=locale+"/"+namespace;
  const cached=loadingLocales.get(id);
  if(cached)return cached;
@@ -112,7 +120,7 @@ void i18n.use(initReactI18next).init({
  ns:["common","home","settings","teacher","friends","story","fortune"],
  defaultNS:"common",
  resources:{
-  "zh-TW":{common:zhCommon,home:zhHome,settings:zhSettings,teacher:zhTeacher,friends:zhFriends}
+  "zh-TW":bundledZhBase
  },
  interpolation:{escapeValue:false},
  // Route pages call useTranslation(["lesson","teacher"]) etc.; look keys up in every listed namespace.
