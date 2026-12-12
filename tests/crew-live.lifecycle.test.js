@@ -2488,6 +2488,18 @@ test("teacher staged still image stays local until a voice, typed or photo-only 
   assert.equal(voiceEnds.length,1,"photo-only and typed activities do not invent voice recognition");
   await settle("A bowl of soup.");
   assert.equal(turns.at(-1).input,"");assert.equal(sent.length,3);
+  assert.equal(session.setAutomaticSpeaking(true),true);
+  assert.equal(session.sendImage(image,{stage:true}),true);
+  const voiced=new Float32Array(960).fill(.05),quiet=new Float32Array(960);
+  for(let i=0;i<6;i++)session._handleMicFrame(voiced,48000,.05);
+  for(let i=0;i<45;i++)session._handleMicFrame(quiet,48000,0);
+  assert.ok(wire().at(-2).realtimeInput.video,"automatic VAD attaches the same staged photo");
+  assert.equal(wire().at(-2).realtimeInput.text,undefined);
+  assert.deepEqual(wire().at(-1),{realtimeInput:{activityEnd:{}}});
+  assert.equal(voiceEnds.length,2);assert.equal(sent.length,4);
+  await settle("Another photo.");
+  assert.equal(MockWebSocket.instances.length,1);
+  assert.equal(session.setAutomaticSpeaking(false),true);
   assert.equal(session.beginReading(),true);assert.equal(phases.at(-1),"reading");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });
