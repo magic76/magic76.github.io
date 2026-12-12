@@ -247,7 +247,7 @@ test("game discovery distinguishes required Live voice from optional companion v
  assert.match(hub,/gameRequiresAI\(id\)/);
  assert.doesNotMatch(hub,/id:"(?:twenty-questions|mystery|number-bomb|memory|taboo)"/);
  const app=read("web-spa/src/App.tsx");
- for(const id of ["twenty-questions","mystery"])assert.ok(app.includes(`<Route path="/games/${id}" element={<Navigate to="/games" replace/>}/>`));
+ for(const id of ["twenty-questions","mystery","number-bomb","memory","taboo"])assert.ok(app.includes(`<Route path="/games/${id}" element={<Navigate to="/games" replace/>}/>`));
 });
 
 
@@ -285,7 +285,7 @@ test("game discovery and every game card have localized copy in all UI locales",
   const catalog=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/home.json")).playHub;
   for(const key of Object.keys(english.discovery))assert.ok(catalog.discovery[key]?.trim(),code+"/"+key);
   assert.match(catalog.discovery.count,/\{\{count\}\}/);
-  for(const id of ["number-bomb","memory","nonsense","crazy-court"]){
+  for(const id of ["nonsense","crazy-court"]){
    assert.ok(catalog.games[id].title.trim(),code+"/"+id);
    assert.ok(catalog.games[id].desc.trim(),code+"/"+id);
    if(code!=="en")assert.notEqual(catalog.games[id].desc,english.games[id].desc,code+"/"+id);

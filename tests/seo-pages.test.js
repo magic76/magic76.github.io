@@ -47,7 +47,7 @@ test("each locale has crawlable content with its own canonical and reciprocal hr
   }}
 });
 test("sitemap enumerates public and game URLs with matching language alternates",()=>{
-  const games=["games","games/friend-gomoku","games/connect4","games/reversi","games/1a2b","games/number-bomb","games/memory","games/crazy-court","games/nonsense","games/taboo"];
+  const games=["games","games/friend-gomoku","games/connect4","games/reversi","games/1a2b","games/crazy-court","games/nonsense"];
   const xml=read("sitemap.xml");
   const actual=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
   assert.deepEqual(actual,[...slugs,...games,...courses].flatMap(slug=>[url(slug,"zh"),url(slug,"en")]));

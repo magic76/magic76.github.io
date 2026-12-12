@@ -49,20 +49,6 @@ test("memory AI remembers flipped cards instead of cheating with hidden answers"
  assert.equal(api.memoryComputerPick(state),pair[1]);
  assert.equal(api.memoryComputerPick({...state,turn:"player"}),null);
 });
-test("quick play uses public routes, local engines and usage funnel",()=>{
- const app=read("web-spa/src/App.tsx");
- const hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
- const page=read("web-spa/src/games/QuickPlayGamePage.tsx");
- for(const slug of ["number-bomb","memory"]){
-  assert.ok(app.includes('/games/'+slug));
-  assert.ok(hub.includes('id:"'+slug+'"'));
-  assert.ok(page.includes('"game_open",kind'));
-  assert.ok(page.includes('"game_started","'+slug+'"'));
-  assert.ok(page.includes('"game_completed","'+slug+'"'));
- }
- assert.ok(page.includes('Free to play · Gemini Key needed for voice'));
-});
-
 test("matching pair grants another turn; a miss passes the turn",()=>{
  let game=api.newMemory(6,()=>.7);
  const first=game.cards.findIndex(x=>x===0);
@@ -105,40 +91,6 @@ test("wheel is native scroll-snapped with keyboard and clamped range",()=>{
  assert.match(css,/scroll-snap-type:y mandatory/);
 });
 
-test("quick games mount the existing Live voice companion without remounting on each round",()=>{
- const page=read("web-spa/src/games/QuickPlayGamePage.tsx");
- const shared=read("web-spa/src/games/MiniGameFrame.tsx");
- assert.match(page,/<MiniGameVoice key=\{kind\+":"\+friendId\}/);
- assert.match(page,/parseBombSpeech\(text\)/);
- assert.match(page,/parseMemorySpeech\(text\)/);
- assert.match(shared,/quick\?"\\n\[CREW PLAY TURN-VERIFIED VOICE/);
- assert.ok(page.includes("The same player gets another turn."));
-});
-
-test("Number Bomb is hosted and announces only verified player guesses",()=>{
- const page=read("web-spa/src/games/QuickPlayGamePage.tsx");
- const frame=read("web-spa/src/games/MiniGameFrame.tsx");
- assert.match(page,/Number Bomb HOST: The player CONFIRMED guess/);
- assert.match(page,/pendingNarration\.current=\{move:next\.history\.length/);
- assert.match(page,/\[state\.history\.length,onCue\]/);
- assert.match(page,/activeVoiceRef\.current/);
- assert.doesNotMatch(page,/bombGuess\(state,guess,"friend"\)/);
- assert.match(frame,/You are the HOST of Number Bomb, NEVER a contestant/);
- assert.match(frame,/Wait silently for the authoritative \[VERIFIED GAME\]/);
- assert.match(page,/waitingHost/);
-});
-test("Memory Match waits for completed pair and audio drain before another AI pair",()=>{
- const page=read("web-spa/src/games/QuickPlayGamePage.tsx");
- const frame=read("web-spa/src/games/MiniGameFrame.tsx");
- const resolved=page.indexOf('text:"Memory Match PAIR COMPLETED AND BOARD UPDATED.');
- assert.ok(resolved>0);
- assert.ok(page.indexOf("setState(next);",resolved)>resolved);
- assert.match(page,/pending\.move!==state\.moves/);
- assert.match(page,/waitingCueId!==null/);
- assert.match(page,/settledCueId>=waitingCueId/);
- assert.match(frame,/pending\.heardSpeaking=true/);
- assert.match(frame,/live\.state==="listening"&&pending\.heardSpeaking/);
-});
 test("range stays legible within number wheel even if page header scrolls away",()=>{
  const wheel=read("web-spa/src/games/NumberWheel.tsx");
  const css=read("web-spa/src/games/quickPlay.css");
@@ -148,14 +100,13 @@ test("range stays legible within number wheel even if page header scrolls away",
  assert.match(css,/\.crew-quick-stage>\.crew-quick-range\{position:sticky/);
 });
 
-test("starting voice later does not narrate stale keyless round events",()=>{
- const frame=read("web-spa/src/games/MiniGameFrame.tsx");
- assert.match(frame,/deliveredRef\.current=Math\.max\(deliveredRef\.current,cue\.id\)/);
-});
 
-test("changing voice connection state cannot cancel a committed post-turn cue",()=>{
- const page=read("web-spa/src/games/QuickPlayGamePage.tsx");
- assert.match(page,/activeVoiceRef\.current=voiceActive/);
- assert.match(page,/\[state\.history\.length,onCue\]/);
- assert.match(page,/\[state\.moves,onCue\]/);
+test("Retired quick games cannot appear in the catalog or load their old page",()=>{
+ const app=read("web-spa/src/App.tsx"),hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
+ for(const id of ["number-bomb","memory","taboo"]){
+  assert.ok(app.includes('<Route path="/games/'+id+'" element={<Navigate to="/games" replace/>}/>'));
+  assert.ok(!hub.includes('id:"'+id+'"'));
+ }
+ assert.equal(fs.existsSync(path.join(root,"web-spa/src/games/QuickPlayGamePage.tsx")),false);
+ assert.doesNotMatch(read("web-spa/src/games/MiniGameFrame.tsx"),/MiniGameVoice|GameVoiceDock/);
 });
