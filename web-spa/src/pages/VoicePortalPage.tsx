@@ -78,6 +78,8 @@ export default function VoicePortalPage(){
   let nearest:PortalMode|null=null,distance=Infinity;
   for(const card of list.querySelectorAll<HTMLElement>("[data-choice]")){
    const delta=Math.abs(card.offsetLeft+card.offsetWidth/2-center);
+   // Track the gesture without a React render for every scroll position.
+   card.style.setProperty("--vp-scroll-emphasis",`${100*Math.max(0,1-delta/Math.max(1,card.offsetWidth))}%`);
    if(delta<distance){distance=delta;nearest=readPortalMode({portalMode:card.dataset.choice})}
   }
   if(nearest)setMode(nearest);
