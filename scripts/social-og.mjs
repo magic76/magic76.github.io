@@ -112,7 +112,11 @@ function render({kind,tag,sub,locale="zh",date=""}){
  const logo=readSticker();
  for(let y=0;y<logo.height;y++)for(let x=0;x<logo.width;x++){
   const index=logo.pixels[y*logo.width+x],opacity=(logo.alpha?.[index]??255)/255;
-  if(opacity)pixel(74+x,38+y,logo.palette.subarray(index*3,index*3+3),opacity);
+  const color=logo.palette.subarray(index*3,index*3+3);
+  // The sticker uses a warm off-white cutline. Keep that outline pure white
+  // over the pink-purple OG gradient so its contrast is not lost in compositing.
+  const stickerWhite=color[0]>=248&&color[1]>=240&&color[2]>=232;
+  if(opacity)pixel(74+x,38+y,stickerWhite?[255,255,255]:color,opacity);
  }
  round(74,161,Math.min(440,95+(tag||t.tag).length*16),52,25,tint(acc,[255,255,255],.74));
  txt(tag||t.tag,99,174,5,[75,39,110],420);
