@@ -66,11 +66,18 @@ test("onboarding text exists in all supported interface languages",()=>{
   assert.deepEqual(Object.keys(strings).sort(),reference.slice().sort(),locale+" keys");
   for(const [key,value] of Object.entries(strings)){
    assert.ok(typeof value==="string"&&value.trim(),locale+" "+key);
+   assert.doesNotMatch(value,/\bCrew\b/i,locale+" "+key+" uses Koolo branding");
   }
   for(const key of ["firstChat","firstLearn","firstPlay","firstExplore"]){
    assert.ok(strings[key],locale+" "+key+" must be localized");
   }
  }
- assert.equal(getOnboardingCopy("zh-TW").welcomeTitle,"歡迎來到 Crew");
- assert.equal(getOnboardingCopy("unknown").welcomeTitle,"Welcome to Crew");
+ assert.equal(getOnboardingCopy("zh-TW").welcomeTitle,"歡迎來到 Koolo");
+ assert.equal(getOnboardingCopy("unknown").welcomeTitle,"Welcome to Koolo");
+});
+
+test("guide visible branding uses Koolo without changing persisted identifiers",()=>{
+ assert.match(gate,/<strong>Koolo<\/strong>/);
+ assert.match(gate,/✳<\/span> Koolo/);
+ assert.match(gate,/crew_onboarding_web_v1/);
 });
