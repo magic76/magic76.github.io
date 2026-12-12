@@ -176,7 +176,9 @@ declare global{interface Window{
 const loaded=new Map<string,Promise<void>>();
 function runtimeScriptUrl(src:string){
  // Only the known same-origin legacy runtime files have isolated TV copies.
- // Preserve the build-version query and never rewrite third-party scripts.
+ // Use the same build ID for every unversioned core runtime URL, including
+ // preloads, direct loads and the isolated TV copies. Leave other URLs alone.
+ if(/^\/(?:crew|crew-live|crew-live-ui)\.js$/.test(src))src+="?v="+encodeURIComponent(currentBuild.buildId||"dev");
  if(typeof window!=="undefined"&&/^\/tv\/app(?:\/|$)/.test(window.location.pathname)&&
   /^\/(?:crew|crew-live|crew-live-ui)\.js(?:\?|$)/.test(src))return "/tv/app"+src;
  return src;
