@@ -208,9 +208,9 @@ test("course defaults to automatic, ordinary conversation to manual, and unsuppo
 test("teacher image dock reuses authorized image input without a second connection or duplicate active settings controls",()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
  const dockStyle=read("web-spa/src/teacher/teacherCall.css");
- assert.match(page,/keyboard=\{teacherInputDock\(guest,live,profile,composerDock\)\}/);
+ assert.match(page,/keyboard=\{inputDock\(live,profile,composerDock\)\}/);
  assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
- assert.match(tools,/return guest\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\?composer\.button:<TeacherImageDock/);
+ assert.match(tools,/return live\.guestMode\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\?composer\.button:<TeacherImageDock/);
  assert.match(tools,/flushSync\(\(\)=>setOpen\(false\)\);composer\.open\(\)/);
  assert.match(tools,/!sessionActive&&<TeacherImageTools live=\{live\} profile=\{profile\}\/>/);
  assert.match(tools,/open&&<QuickDialog title=\{label\} onClose=\{\(\)=>setOpen\(false\)\}/);

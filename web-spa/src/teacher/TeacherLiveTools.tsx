@@ -51,8 +51,8 @@ function TeacherImageDock({live,profile,composer}:Pick<Props,"live"|"profile">&{
 }
 
 /** A single input slot keeps the microphone and automatic interrupt on one row. */
-export function teacherInputDock(guest:boolean,live:Props["live"],profile:Props["profile"],composer:ReturnType<typeof useCallComposerDock>){
- return guest||!live.micEnabled||!(live.state==="listening"||live.state==="speaking")?composer.button:<TeacherImageDock live={live} profile={profile} composer={composer}/>;
+export function inputDock(live:Props["live"],profile:Props["profile"],composer:ReturnType<typeof useCallComposerDock>){
+ return live.guestMode||!live.micEnabled||!(live.state==="listening"||live.state==="speaking")?composer.button:<TeacherImageDock live={live} profile={profile} composer={composer}/>;
 }
 
 /** Still capture stays in the call document; no external camera activity or video-frame uploads. */
@@ -62,14 +62,14 @@ function TeacherStillCamera({live,onClose}:{live:Props["live"];onClose:()=>void}
  const [ready,setReady]=useState(false),[taking,setTaking]=useState(false),[error,setError]=useState("");
  useEffect(()=>{
   alive.current=true;let active=true,stream:MediaStream|undefined;
-  const release=()=>{stream?.getTracks().forEach(track=>track.stop());stream=undefined;if(videoRef.current)videoRef.current.srcObject=null};
+  const video=videoRef.current;
+  const release=()=>{stream?.getTracks().forEach(track=>track.stop());stream=undefined;if(video)video.srcObject=null};
   const hide=()=>{if(document.hidden){active=false;release();setReady(false)}};
   async function open(){
    try{
     if(!window.isSecureContext){setError(t("textbook.camera.errSecure"));return}
     if(!navigator.mediaDevices?.getUserMedia){setError(t("textbook.camera.errUnsupported"));return}
     const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280}},audio:false});
-    const video=videoRef.current;
     if(!active||document.hidden||!video){next.getTracks().forEach(track=>track.stop());return}
     stream=next;video.srcObject=stream;await video.play();if(active)setReady(true);
    }catch(e){release();if(active)setError(t(e instanceof Error&&e.name==="NotAllowedError"?"textbook.camera.errDenied":"textbook.camera.errGeneric"))}
