@@ -34,11 +34,11 @@ test("actual teacher mode expressions preserve all ordinary cases and treat news
  assert.deepEqual(mode({intent:"review",conversationMode:"scenario"}),{isReview:true,isRoleplay:false,mode:"practice",quiet:false});
  assert.deepEqual(mode({fortuneKind:"daily"}),{isReview:false,isRoleplay:false,mode:"natural",quiet:false});
  for(const conversationMode of ["natural","scenario","practice"])assert.deepEqual(mode({news:teacherNewsContext(p,state,"英文"),conversationMode}),{isReview:true,isRoleplay:false,mode:"practice",quiet:false});
- assert.match(page,/news\?news\.policy:grammarContext/);
+ assert.match(page,/news\?news\.policy:material/);
  assert.match(page,/:news\s+\?news\.opening/);
- assert.match(page,/news\?\.returnHref\|\|grammarContext\?\.returnHref/);
- assert.match(page,/!news&&!grammarContext\)markReviewPracticed/);
- assert.match(page,/news\?\.title\|\|\(grammarContext\?grammarContext\.titleEn:isReview\?consumeReviewFocus/);
+ assert.match(page,/news\?\.returnHref\|\|material\?\.returnHref/);
+ assert.match(page,/!news&&!material\)markReviewPracticed/);
+ assert.match(page,/news\?\.title\|\|\(material\?material\.titleEn:isReview\?consumeReviewFocus/);
  assert.match(page,/learningFeedback:quiet\|\|personalized/);
  assert.match(page,/teacherAuxiliary learningFeedback=\{quiet\|\|personalized\}/);
  assert.ok(Buffer.byteLength(page)<26000);

@@ -104,9 +104,9 @@ test("grammar reader keeps its dedicated teacher action and restores the source 
  const reader=read("teacher/TopicCourseMaterial.tsx"),live=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx"),extra=read("teacher/FreeGrammarPanel.tsx");
  assert.match(reader,/grammarExplainHref\(lesson.id,window.scrollY\)/);
  assert.match(reader,/createPortal\(/);
- assert.match(live,/grammarExplanationPolicy\(grammarContext\)/);
+ assert.match(read("teacher/teacherCallMaterials.ts"),/grammarExplanationPolicy\(grammar\)/);
  assert.match(live,/grammarReturn\)\{[\s\S]*?live.stop\(true\)[\s\S]*?returnFromGrammar\(\)/);
- assert.match(live,/!grammarContext\)markReviewPracticed/);
+ assert.match(live,/!material\)markReviewPracticed/);
  for(const source of [brief,extra])assert.match(source,/grammarScroll\(location.state\?\.grammarScroll\)/);
  assert.match(extra,/\[selectedId,location\.key,location\.state\?\.grammarScroll\]\)/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/params.has\("grammar"\)&&target!=="英文"/);

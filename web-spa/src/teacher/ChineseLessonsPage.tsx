@@ -7,11 +7,10 @@ import {useClientReady} from "../lib/useClientReady";
 import {CHINESE_LESSONS,type ChineseLesson,type ChineseGroup} from "./chineseLessons.mjs";
 import {chineseLessonCopy,chineseMaterialLanguage,chineseLearningOrder,chineseGroupOrder,type ChineseMaterialLanguage} from "./chineseLessonCopy.mjs";
 import {detectNativeLanguage} from "./teacherLocale";
-import {ManualStudyFilter,ManualStudyMark,ManualStudyStatus,useManualStudyMarks} from "./ManualStudyMarks";
+import {ManualStudyFilter,ManualStudyStatus,useManualStudyMarks} from "./ManualStudyMarks";
 import {speakLearningText} from "./learningSpeech";
 import {useLessonPlayback} from "./useLessonPlayback";
 import {LessonSpeechButton} from "./LessonSpeechButton";
-import {queueReviewFocus} from "./learningReview";
 import "./learningFlow.css";
 
 const root="/teacher/chinese";
@@ -24,10 +23,10 @@ const groupNames:Record<ChineseGroup,Record<ChineseMaterialLanguage,string>>={
  reading:{"zh-TW":"中文閱讀","zh-CN":"中文阅读",ja:"中国語読解",en:"Chinese reading"}
 };
 const uiCopy={
- "zh-TW":{all:"全部中文教材",back:"返回學習",title:"中文教材",intro:"學習簡體漢字、漢語拼音與普通話。先閱讀、聽示範，再開口練習。",pinyin:"顯示拼音",examples:"練習例句",play:"播放普通話",slow:"慢速",coach:"AI 朗讀糾音",answer:"查看參考答案",stop:"停止",error:"目前裝置無法播放普通話，可繼續閱讀或使用 AI 朗讀糾音。",practice:"跟 AI 老師練習",switchPractice:"切換為中文並練習",next:"下一課",missing:"找不到教材。",count:"堂課",advanced:"進階句型 · 建議完成基礎後練習",fallback:"目前以英文提供教材講解。"},
+ "zh-TW":{all:"全部中文教材",back:"返回學習",title:"中文教材",intro:"學習簡體漢字、漢語拼音與普通話。先閱讀、聽示範，再開口練習。",pinyin:"顯示拼音",examples:"練習例句",play:"播放普通話",slow:"慢速",coach:"AI 朗讀糾音",answer:"查看參考答案",stop:"停止",error:"目前裝置無法播放普通話，可繼續閱讀或使用 AI 朗讀糾音。",practice:"跟老師上這堂課",switchPractice:"切換為中文並上課",next:"下一課",missing:"找不到教材。",count:"堂課",advanced:"進階句型 · 建議完成基礎後練習",fallback:"目前以英文提供教材講解。"},
  "zh-CN":{all:"全部中文教材",back:"返回学习",title:"中文教材",intro:"学习简体汉字、汉语拼音与普通话。先阅读、听示范，再开口练习。",pinyin:"显示拼音",examples:"练习例句",play:"播放普通话",slow:"慢速",coach:"AI 朗读纠音",answer:"查看参考答案",stop:"停止",error:"当前设备无法播放普通话，可继续阅读或使用 AI 朗读纠音。",practice:"跟 AI 老师练习",switchPractice:"切换为中文并练习",next:"下一课",missing:"找不到教材。",count:"课",advanced:"进阶句型 · 建议完成基础后练习",fallback:"目前以英文提供教材讲解。"},
  ja:{all:"中国語教材一覧",back:"学習に戻る",title:"中国語教材",intro:"簡体字、ピンイン、普通話を学びます。読んで、聞いて、話してみましょう。",pinyin:"ピンインを表示",examples:"練習例文",play:"普通話を再生",slow:"ゆっくり",coach:"AI 発音練習",answer:"解答例を見る",stop:"停止",error:"この端末では音声を再生できません。読解や AI 発音練習は利用できます。",practice:"AI 先生と練習",switchPractice:"中国語に切り替えて練習",next:"次のレッスン",missing:"教材が見つかりません。",count:"レッスン",advanced:"応用文型 · 基礎を学んだ後に練習",fallback:"教材の解説は現在英語で提供しています。"},
- en:{all:"All Chinese lessons",back:"Back to learning",title:"Chinese lessons",intro:"Study simplified characters, pinyin and Mandarin. Read, listen, then practice speaking.",pinyin:"Show pinyin",examples:"Practice examples",play:"Play Mandarin",slow:"Slow",coach:"AI pronunciation coach",answer:"Show suggested answer",stop:"Stop",error:"Mandarin audio is unavailable on this device. You can still read or use the AI coach.",practice:"Practice with AI teacher",switchPractice:"Switch to Chinese and practice",next:"Next lesson",missing:"Lesson not found.",count:"lessons",advanced:"More advanced patterns · practice after the basics",fallback:"Lesson explanations are currently available in English."}
+ en:{all:"All Chinese lessons",back:"Back to learning",title:"Chinese lessons",intro:"Study simplified characters, pinyin and Mandarin. Read, listen, then practice speaking.",pinyin:"Show pinyin",examples:"Practice examples",play:"Play Mandarin",slow:"Slow",coach:"AI pronunciation coach",answer:"Show suggested answer",stop:"Stop",error:"Mandarin audio is unavailable on this device. You can still read or use the AI coach.",practice:"Study with AI teacher",switchPractice:"Switch to Chinese and practice",next:"Next lesson",missing:"Lesson not found.",count:"lessons",advanced:"More advanced patterns · practice after the basics",fallback:"Lesson explanations are currently available in English."}
 };
 type Copy=typeof uiCopy.en;
 function preview(value:string,limit:number){return value.length>limit?value.slice(0,limit)+"…":value}
@@ -39,8 +38,7 @@ function Lesson({lesson,language,ui}:{lesson:ChineseLesson;language:ChineseMater
  function practice(){
   if(!ready)return;
   if(target!=="中文")useTeacherStore.getState().setTargetLanguage("中文");
-  queueReviewFocus("中文","Practice mainland Mandarin and simplified characters; correct tones. "+lesson.title.en+": "+lesson.examples.map(e=>e[0]).join(" / "));
-  navigate("/teacher/live?intent=review");
+  navigate("/teacher/live?intent=review&material=zh:"+encodeURIComponent(lesson.id));
  }
  const ordered=chineseLearningOrder(CHINESE_LESSONS),next=ordered[ordered.indexOf(lesson)+1];
  return <article className="crew-course-briefing-card crew-topic-material">
@@ -64,8 +62,8 @@ export function ChineseLessonsPage(){
  const native=useTeacherStore(s=>s.nativeLanguage),ready=useClientReady();
  const uiLanguage=chineseMaterialLanguage(detectNativeLanguage(locale)),ui=uiCopy[uiLanguage];
  const preferred=ready?native:detectNativeLanguage(locale),language=chineseMaterialLanguage(preferred);
- const marks=useManualStudyMarks("zh-lessons");
  const lesson=CHINESE_LESSONS.find(item=>item.id===slug),group=chineseGroupOrder.find(item=>item===slug);
+ const marks=useManualStudyMarks("zh-lessons",lesson?.id??null);
  const shown=chineseGroupOrder.filter(g=>(!group||g===group)&&CHINESE_LESSONS.some(item=>item.group===g));
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
  const renderLessons=(items:ChineseLesson[],offset=0)=><div className="crew-course-lessons">{items.map((item,i)=>{
@@ -85,7 +83,7 @@ export function ChineseLessonsPage(){
  return <div className="crew-learning-focus">
   <Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?ui.all:ui.back}</Link>
   <header className="crew-learning-page-heading"><h1 lang={lesson||group?language:uiLanguage}>{lesson?chineseLessonCopy(lesson,language).title:group?groupNames[group][language]:ui.title}</h1><p>{ui.intro}</p>{preferred!==language&&<p className="meta" role="note">{ui.fallback}</p>}</header>
-  {lesson?<>{lesson.id==="ba"&&<p className="meta">{ui.advanced}</p>}<ManualStudyMark marks={marks} id={lesson.id} locale={locale}/><Lesson key={lesson.id} lesson={lesson} language={language} ui={ui}/></>:slug&&!group?<p role="status">{ui.missing} <Link to={root}>{ui.all}</Link></p>:<>
+  {lesson?<>{lesson.id==="ba"&&<p className="meta">{ui.advanced}</p>}<ManualStudyStatus marks={marks} id={lesson.id} locale={locale}/><Lesson key={lesson.id} lesson={lesson} language={language} ui={ui}/></>:slug&&!group?<p role="status">{ui.missing} <Link to={root}>{ui.all}</Link></p>:<>
    <ManualStudyFilter marks={marks} locale={locale}/>
    {shown.map(g=>{const items=CHINESE_LESSONS.filter(x=>x.group===g&&x.id!=="ba");return <section className="section" key={g}><h2><span lang={language}>{groupNames[g][language]}</span> · {items.length} {ui.count}</h2>{renderLessons(items)}</section>})}
    {(!group||group==="grammar")&&<section className="section"><h2>{ui.advanced}</h2>{renderLessons(CHINESE_LESSONS.filter(x=>x.id==="ba"),11)}</section>}
