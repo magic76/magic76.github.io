@@ -1,5 +1,5 @@
-import {useEffect,useMemo,useRef,useState,type FormEvent} from "react";
-import {type Soul,systemFor,remember,soulSubjectType} from "./soulData";
+import {useEffect,useMemo,useRef,useState,type FormEvent,type ChangeEvent} from "react";
+import {type Soul,systemFor,remember,soulSubjectType,appendCustomHistory,photoFromFile,pid} from "./soulData";
 import {type SoulVisual} from "./soulVisual";
 import {useLiveSession} from "../live/useLiveSession";
 import {LiveControls} from "../live/LiveControls";
@@ -11,7 +11,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import {hasSoulExchange} from "./soulConversationMetrics";
 
 /** Both voice and typed messages travel through the SAME Crew Friends Live session. */
-export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false}:{soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
+export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false}:{custom?:boolean;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
  const [guest,setGuest]=useState(false),[draft,setDraft]=useState(""),[error,setError]=useState("");
  const [typed,setTyped]=useState<string[]>([]);
  const captured=useRef(new Set<string>()),system=useMemo(()=>systemFor(soul,en),[soul,en]);
@@ -27,15 +27,20 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   if(!countedReply.current){countedReply.current=true;trackUsageEvent("souls_ai_replied")}
   if(!countedConversation.current){countedConversation.current=true;trackUsageEvent("souls_conversation")}
  };
- const capture=(turns:Array<{input?:string;output?:string}>)=>{
+ const historyIds=useRef(new Set<string>()),historyObjects=useRef(new WeakSet<object>());
+ const capture=(turns:Array<{id?:string;input?:string;output?:string}>)=>{
   recordExchange(turns);
   const last=[...turns].reverse().find(t=>t.input?.trim()&&t.output?.trim());
+  if(custom&&soul.remember&&last?.input&&last.output&&!(last.id?historyIds.current.has(last.id):historyObjects.current.has(last))){
+   if(last.id)historyIds.current.add(last.id);else historyObjects.current.add(last);
+   void appendCustomHistory(soul.id,{id:last.id||pid(),input:last.input.slice(0,2000),output:last.output.slice(0,2000)}).catch(()=>setError(en?"Could not save local history.":"本機對話儲存失敗。"));
+  }
   if(!last?.input||captured.current.has(last.input))return;
   captured.current.add(last.input);void remember(soul.id,last.input,onChange);
  };
  const live=useLiveSession({
   pageKey:"friend-soul-"+soul.id,title:"Crew Souls · "+soul.name,system,
-  openingPrompt:en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
+  openingPrompt:custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
   voice:normalizeLiveVoice(soul.voice),language:en?"English":"中文",
   teacherReport:false,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",
   onOutputLevel:level=>onAudioLevel?.(level),
@@ -77,6 +82,15 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   if(live.input.trim()||live.turns.some(turn=>Boolean(turn.input?.trim())))recordInput();
   recordExchange(live.turns);
  },[live.input,live.turns]);
+ async function attach(event:ChangeEvent<HTMLInputElement>){
+  const file=event.target.files?.[0];event.target.value="";
+  if(!file||!ready||live.guestMode||live.visionSending)return;
+  try{
+   const photo=await photoFromFile(file);
+   if(!await live.sendImageFile(file,"Respond to this newest photo in the current role."))throw Error("send");
+   if(soul.remember)await appendCustomHistory(soul.id,{id:pid(),photo:photo.image});
+  }catch{setError(en?"Could not send or save the photo.":"照片傳送或本機儲存失敗。")}
+ }
  function send(event:FormEvent<HTMLFormElement>){
   event.preventDefault();const value=draft.trim().slice(0,1200);if(!value)return;
   if(!ready){setError(en?"Connect Gemini Live first.":"請先連接 Gemini Live。");return}
@@ -100,7 +114,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
    (en?"Start voice to bring your Soul to life.":"啟動語音，讓它開始跟你聊天。")}</p>}
   <div className="souls-voice">
    <div className="souls-live-console">
-    {!geminiKey()&&!guest?<GuestLiveStarter role="friend" onGrant={async grant=>{setGuest(true);await live.start(grant)}}/>:
+    {!geminiKey()&&!guest?<GuestLiveStarter role="friend" allowPaid={custom} onGrant={async grant=>{setGuest(true);await live.start(grant)}}/>:
      guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} metered={live.guestMetered} onRetry={()=>setGuest(false)}/>:
      <LiveControls live={live} compact={active} prominentInterrupt/>}
     {guest&&live.state!=="ended"&&live.state!=="error"&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}
@@ -131,6 +145,8 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
     <input value={draft} maxLength={1200} onChange={e=>setDraft(e.target.value)} aria-label={en?"Live text":"Live 文字"} disabled={!ready} placeholder={ready?(en?"Type into this Live session…":"在這段 Live 對話打字…"):(en?"Connect Live to type…":"連線後即可打字…")}/>
     <button disabled={!ready||!draft.trim()}>{en?"Send":"送出"}</button>
    </form>}
+   {custom&&ready&&!live.guestMode&&<label className="souls-muted">{en?"Send a photo to AI":"傳送照片給 AI"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={live.visionSending} onChange={e=>void attach(e)}/></label>}
+   {custom&&live.lastImage&&<img className="custom-friend-photo" src={live.lastImage.preview} alt={en?"Sent photo":"已傳送照片"}/>}
    {error&&<p role="alert" className="souls-error">{error}</p>}
   </div>
   {!geminiKey()&&<p className="souls-muted">{en?"Guest voice trial may be available. Auto-memory extraction requires a Gemini Key.":"可嘗試免費 Live 語音；自動擷取回憶需 Gemini Key。"}</p>}

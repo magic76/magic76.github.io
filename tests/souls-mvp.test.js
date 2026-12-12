@@ -108,3 +108,23 @@ test("preserve entire long or wide item when preparing reference photo",()=>{
  assert.match(data,/ctx\.drawImage\(img,\(640-outW\)\/2,\(640-outH\)\/2,outW,outH\)/);
  assert.doesNotMatch(data,/const side=Math\.min\(img\.naturalWidth,img\.naturalHeight\)/);
 });
+
+test("custom AI characters reuse local Souls storage and privacy-safe events without restoring the retired route",()=>{
+ const custom=read("web-spa/src/souls/CustomFriendsPage.tsx");
+ const hub=read("web-spa/src/pages/ChatSectionPage.tsx");
+ assert.match(hub,/to="\/chat\?custom=1"/);
+ assert.match(app,/import\("\.\/souls\/CustomFriendsPage"\)/);
+ assert.match(custom,/await photoFromFile\(file\)/);
+ assert.match(custom,/await save\(\{id:pid\(\),kind:CUSTOM_FRIEND_KIND/);
+ assert.match(custom,/trackUsageEvent\("souls_created","person"\)/);
+ assert.match(custom,/trackUsageEvent\("souls_photo_ready"\)/);
+ assert.match(custom,/\.filter\(s=>s\.kind===CUSTOM_FRIEND_KIND\)/);
+ assert.match(data,/s\.kind!==CUSTOM_FRIEND_KIND\|\|!s\.remember/);
+ assert.match(data,/rows\.slice\(-80\)/);
+ assert.match(data,/filter\(row=>row\.input&&row\.output\)\.slice\(-6\)/);
+ assert.match(chat,/custom&&ready&&!live\.guestMode/);
+ assert.match(chat,/custom&&soul\.remember&&last\?\.input/);
+ assert.doesNotMatch(custom,/fetch\(|trackUsageEvent\([^;\n]*(?:\.id|\.image|\.name|description)/);
+ assert.match(custom,/await remove\(id\)/);
+ assert.match(custom,/history:\[\],notes:\[\]/);
+});

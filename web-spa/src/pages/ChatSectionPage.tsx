@@ -70,6 +70,7 @@ export function ChatSectionPage(){
    <Link className="crew-chat-heading-all" to="/chat" state={{openFriendDirectory:true}}>{t("sectionHubs.chat.allFriends")} <Arrow/></Link>
    <RolePreferenceSummary role="friend"/>
   </header>
+  <Link className="crew-section-card" to="/chat?custom=1"><span className="crew-section-card-icon" aria-hidden="true">＋</span><span className="crew-section-card-copy"><strong>{en?"My AI characters":"我的 AI 角色"}</strong><small>{en?"Create a private character with your own photo and personality.":"用自己的照片與設定，建立私人 AI 角色。"}</small></span><Arrow className="crew-section-arrow"/></Link>
   <FriendDailyTopics/>
   <section className="crew-section-people" aria-label={t("sectionHubs.chat.meetFriends")}>
    <div className="crew-section-row-title"><h2>{t("sectionHubs.chat.meetFriends")}</h2>

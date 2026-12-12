@@ -81,6 +81,7 @@ const LearningMaterialGate=lazy(()=>import("./teacher/LearningMaterialGate").the
 const LearningLanguageGate=lazy(()=>import("./onboarding/LearningLanguageGate").then(m=>({default:m.LearningLanguageGate})));
 const AdventurePage=lazy(()=>import("./pages/AdventurePage"));
 const ChatSectionPage=lazy(()=>import("./pages/ChatSectionPage"));
+const CustomFriendsPage=lazy(()=>withNamespace("voice",import("./souls/CustomFriendsPage")));
 const LearnSectionPage=lazy(()=>withNamespace("lesson",import("./pages/LearnSectionPage")));
 const LearningPlanPage=lazy(()=>import("./pages/LearningPlanPage"));
 const ExploreSectionPage=lazy(()=>import("./pages/ExploreSectionPage"));
@@ -130,8 +131,9 @@ function LegacyRoleRedirect({destination}:{destination?:"/learn"|"/chat"}){
 function ChatPage(){
  const location=useLocation();
  const directory=Boolean((location.state as {openFriendDirectory?:boolean}|null)?.openFriendDirectory);
- useEffect(()=>{if(directory)window.scrollTo(0,0)},[directory]);
- return directory?<FriendsPage/>:<ChatSectionPage/>;
+ const custom=new URLSearchParams(location.search).get("custom")==="1";
+ useEffect(()=>{if(directory||custom)window.scrollTo(0,0)},[directory,custom]);
+ return custom?<CustomFriendsPage/>:directory?<FriendsPage/>:<ChatSectionPage/>;
 }
 function BriefingLegacyRedirect(){const {date="",id=""}=useParams();return <Navigate to={"/research/"+encodeURIComponent(date)+"/"+encodeURIComponent(id)} replace/>}
 // Home/shared catalogs are ready before mount; other product catalogs are
