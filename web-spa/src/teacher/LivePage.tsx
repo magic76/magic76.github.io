@@ -136,6 +136,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
    inlineBoard.reset();
    replyHints.reset();
    if(!item)return;
+   planPractice.finish(item.durationMs);
    if(item.durationMs>0)trackUsageEvent("teacher_session_end",sessionDurationDetail(item.durationMs));
    if(isReview&&item.turns.filter(t=>Boolean(t.input?.trim())).length>=2&&!news&&!grammarContext)markReviewPracticed(s.targetLanguage,reviewFocus);
    if(isRoleplay||!memory.canSaveProfile())return;
@@ -232,7 +233,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
    <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:course?api!.courseDisplayTitle(course,locale.resolvedLanguage||"en"):mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
     {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}
   </div>
-  {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} stage={showVisual&&inlineBoard.available?inlineBoard.courseStage:null} canSend={live.state==="listening"&&!inlineBoard.coursePending} send={live.sendControl} onNext={()=>inlineBoard.skipCourseStage(live.sendControl)} onFinish={()=>void endAndReturn()}/>}
+  {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress hideProgress={personalized} lesson={course} locale={locale.resolvedLanguage||"en"} stage={showVisual&&inlineBoard.available?inlineBoard.courseStage:null} canSend={live.state==="listening"&&!inlineBoard.coursePending} send={live.sendControl} onNext={()=>inlineBoard.skipCourseStage(live.sendControl)} onFinish={()=>void endAndReturn()}/>}
   <div className="teacher-call-voice-dock">
   <ResumeGate live={live}>{endingCourse?null
    :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={quiet||personalized} teacherVisual={inlineBoard.enabled?visualMode:undefined} onGrant={async grant=>{inlineBoard.reset();inlineBoard.resetCourseStage();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
