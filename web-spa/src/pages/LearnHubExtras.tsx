@@ -28,7 +28,7 @@ export function LearnHubExtras({tools}:{tools:Tool[]}){
  return <section className="crew-learn-tools" aria-label={tTeacher("learn.method")}>
   <h2>{tTeacher("hub.ai")}</h2>
   <nav className="crew-learn-teacher-shortcuts" aria-label={tTeacher("hub.ai")}>
-   <Link className="crew-section-card crew-learn-tool" to="/chat"><span className="crew-section-card-icon"><Icon name="messages-square"/></span><span className="crew-section-card-copy"><strong>{locale.startsWith("zh")?"自由口說":"Free conversation"}</strong><small>{locale.startsWith("zh")?"選擇 AI 朋友，自由練習外語":"Choose an AI friend and practice freely"}</small></span></Link>
+   <Link className="crew-section-card crew-learn-tool" to="/chat"><span className="crew-section-card-icon"><Icon name="messages-square"/></span><span className="crew-section-card-copy"><strong>{locale.startsWith("zh")?"找 AI 朋友練習":locale.startsWith("ja")?"AIフレンドと練習":"Practice with AI friends"}</strong><small>{locale.startsWith("zh")?"選擇 AI 朋友，自由練習外語":"Choose an AI friend and practice freely"}</small></span></Link>
    <AiTalkLabEntry locale={locale}/>
    {tools.filter(tool=>tool.to==="/teacher/pronunciation"||tool.to==="/teacher/textbook").map(tool=><Link className="crew-section-card crew-learn-tool" key={tool.to} to={tool.to}><span className="crew-section-card-icon"><Icon name={tool.to==="/teacher/pronunciation"?"learn-pronunciation":"learn-reading"}/></span><span className="crew-section-card-copy"><strong>{tool.title}</strong><small>{tTeacher(tool.to==="/teacher/pronunciation"?"hub.pronunciationShort":"hub.textbookShort")}</small></span></Link>)}
   </nav>

@@ -58,6 +58,9 @@ test("first-Learn gate confirms only the chosen learning language, keeps default
  assert.match(component,/onCancel=\{event=>\{event\.preventDefault\(\);finish\(false\)\}\}/);
  assert.match(component,/TARGET_LANGUAGES\.map\(/);
  assert.match(component,/onClick=\{\(\)=>finish\(false\)\}/);
+ assert.doesNotMatch(component,/CREW LEARN|copy\.friendNote/);
+ assert.match(component,/copy\.start\} · \{t\("languages\."\+draft/);
+ assert.match(component,/crew-learning-language-close/);
  assert.doesNotMatch(component,/setFriendChatMode|setVoice|setNativeLanguage|setLanguageStyle/);
  assert.match(store,/targetLanguage:read\("lang","英文"\)/);
  assert.match(store,/friendChatMode:explicitFriendChatMode\(\)/);

@@ -50,14 +50,14 @@ export function useLearningPlanRecommendation(ready:boolean,withTeacher:boolean)
   return()=>{active=false};
  },[key,owner,locale,revision]);
  const next=key&&selection?.key===key?selection.lesson:null;
- return {next,result,pending:ready&&withTeacher&&(loading||Boolean(key&&selection?.key!==key))};
+ return {next,result,member:Boolean(owner),pending:ready&&withTeacher&&(loading||Boolean(key&&selection?.key!==key))};
 }
 function PlanEntry({ready,withTeacher}:{ready:boolean;withTeacher:boolean}){
  const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
- const {next,result}=useLearningPlanRecommendation(ready,withTeacher);
+ const {next,result,member}=useLearningPlanRecommendation(ready,withTeacher);
  const banner=<Link className="crew-section-card crew-learn-tool crew-learning-plan-entry" to="/learn/plan">
   <span className="crew-section-card-icon">{result?<strong>{result.level}</strong>:<Icon name="chart"/>}</span>
-  <span className="crew-section-card-copy"><strong>{t("planTitle")}</strong><small>{result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t("planStart")}</small></span>
+  <span className="crew-section-card-copy"><strong>{t(member?"planTitle":"reportTitle")}</strong><small>{result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t(member?"planStart":"placementSignIn")}</small></span>
  </Link>;
  return <>{withTeacher&&<CurrentTeacherCard next={next}/>} {banner}</>;
 }
