@@ -133,6 +133,10 @@
     "otherFriends": "다른 친구 보기",
     "youSaid": "방금 한 말",
     "historySummary": "이번에 나눈 이야기",
+    "resumeTitle": "지난 대화를 이어갈까요?",
+    "resumeHint": "이전 주제에서 이어서 대화하세요.",
+    "resumeContinue": "대화 계속하기",
+    "resumeNew": "새 대화 시작",
     "youLabel": "나: ",
     "footnote": "대화 내용은 이 페이지에만 표시돼요. 최근 대화는 날짜만 기록하며, 주제 기억은 기본으로 켜져 있고 설정에서 언제든 끌 수 있어요."
   },

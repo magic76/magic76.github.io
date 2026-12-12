@@ -69,3 +69,15 @@
 .friend-call-idle-tip::after{content:"";position:absolute;left:10px;bottom:-4px;width:7px;height:7px;background:#252338f0;border-right:1px solid #9d86ff66;border-bottom:1px solid #9d86ff66;transform:rotate(45deg)}
 @keyframes koolo-tip-in{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.friend-phone-buttons.is-modern .friend-call-primary::before{animation:none!important}.friend-call-mode::before{transition:none!important}.friend-call-idle-tip{animation:none!important}}
+
+/* The resume choice is not an error card; blend with the black call surface. */
+.live-resume-gate{box-sizing:border-box;display:grid;justify-items:center;gap:8px;width:100%;max-width:360px;min-width:0;margin:0 auto;padding:12px 4px 4px;background:transparent;color:#f5f5f5;text-align:center;border:0;box-shadow:none}
+.friend-phone-stage>.live-resume-gate{order:5;flex:none;align-self:center;margin-top:auto}
+.friend-precall-stage>.live-resume-gate{margin-top:auto}
+.live-resume-gate .live-resume-icon{color:#aaa}
+.live-resume-gate .live-resume-title{margin:0;font-size:18px;font-weight:750;line-height:1.35}
+.live-resume-gate .live-resume-hint{margin:0 0 8px;color:#bcbcbc;font-size:13px;line-height:1.5}
+.live-resume-gate button{box-sizing:border-box;width:100%;min-height:48px;border-radius:14px;padding:10px 16px;font:inherit;font-size:15px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.live-resume-gate .live-resume-primary{background:#6254e8;color:#fff;border:1px solid #6254e8}
+.live-resume-gate .live-resume-secondary{background:transparent;color:#f5f5f5;border:1px solid #666}
+.live-resume-gate button:focus-visible{outline:3px solid #b8adff;outline-offset:2px}

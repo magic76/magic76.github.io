@@ -59,9 +59,11 @@ export function ResumeGate({live,children}:{live:ReturnTypeOfLive;children:React
  const {t}=useTranslation("voice");
  if(!live.resumePending)return <>{children}</>;
  const choose=(resume:boolean)=>{live.chooseResume(resume);if(geminiKey())void live.start()};
- return <div className="live-recovery" role="group" aria-label={t("friendLive.historySummary")}>
-  <p>{t("friendLive.historySummary")}</p>
-  <button type="button" className="live-btn" onClick={()=>choose(true)}>{t("storyLive.presets.continue")}</button>
-  <button type="button" className="live-btn" onClick={()=>choose(false)}>{t("controls.restart")}</button>
+ return <div className="live-resume-gate" role="group" aria-label={t("friendLive.resumeTitle")}>
+  <svg className="live-resume-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.64 6.36M3 12V5m0 7h7"/><path d="M12 7v5l3 2"/></svg>
+  <p className="live-resume-title">{t("friendLive.resumeTitle")}</p>
+  <p className="live-resume-hint">{t("friendLive.resumeHint")}</p>
+  <button type="button" className="live-resume-primary" onClick={()=>choose(true)}>{t("friendLive.resumeContinue")}</button>
+  <button type="button" className="live-resume-secondary" onClick={()=>choose(false)}>{t("friendLive.resumeNew")}</button>
  </div>;
 }

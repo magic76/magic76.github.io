@@ -133,6 +133,10 @@
     "otherFriends": "Voir d’autres amis",
     "youSaid": "Tu as dit",
     "historySummary": "Ce dont on a parlé",
+    "resumeTitle": "Reprendre la dernière conversation ?",
+    "resumeHint": "Reprenez le sujet précédent.",
+    "resumeContinue": "Continuer la conversation",
+    "resumeNew": "Commencer une nouvelle conversation",
     "youLabel": "Toi : ",
     "footnote": "Les messages ne s’affichent que sur cette page. Les discussions récentes ne gardent que la date ; la mémoire des sujets est activée par défaut et se désactive dans Réglages."
   },

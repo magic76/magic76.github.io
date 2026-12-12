@@ -133,6 +133,10 @@
     "otherFriends": "看看其他朋友",
     "youSaid": "你刚刚说",
     "historySummary": "这次聊过的内容",
+    "resumeTitle": "继续上次对话？",
+    "resumeHint": "接续之前的话题",
+    "resumeContinue": "继续对话",
+    "resumeNew": "开始新对话",
     "youLabel": "你：",
     "footnote": "聊天内容仅在这次页面显示。最近聊天只记录日期；话题记忆默认打开，可随时在设置关闭。"
   },
