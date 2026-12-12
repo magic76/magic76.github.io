@@ -134,8 +134,8 @@ export function CrewInstallNudge(){
  if(!visible)return null;
  return <aside className="crew-install-nudge" aria-label={copy.inviteTitle}>
   <div className="crew-install-nudge-heading">
-   <span className="crew-install-nudge-icon" aria-hidden="true">✳</span>
-   <span><strong>{copy.inviteTitle}</strong><small>{copy.inviteDesc}</small></span>
+   <span className="crew-install-nudge-icon" aria-hidden="true"><img src="/brand/koolo-wordmark-sticker.png" alt="" width={160} height={56} decoding="async"/></span>
+   <span className="crew-install-nudge-copy"><strong>{copy.inviteTitle}</strong><small>{copy.inviteDesc}</small></span>
    <button type="button" className="crew-install-nudge-close" aria-label={copy.close} onClick={()=>dismiss(false)}>×</button>
   </div>
   {guide&&<InstallGuide message={getGuide(copy)} closeLabel={copy.close} onClose={()=>setGuide(false)}/>}
