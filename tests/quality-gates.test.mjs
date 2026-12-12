@@ -95,6 +95,9 @@ test('high-value security, schema, bundle and content tests are mapped to owning
     ['web-spa/src/i18n/locales/en/common.json','bundle-i18n-scope.test.js'],
     ['web-spa/src/pages/HomePage.tsx','bundle-route-css.test.js'],
     ['web-spa/src/pages/HomePage.tsx','cold-entry-resources.test.js'],
+    ['web-spa/public/brand/koolo-wordmark-sticker.png','koolo-logo.test.js'],
+    ['web-spa/public/brand/koolo-loading-sticker.svg','koolo-loader.test.js'],
+    ['web-spa/public/icons/koolo-source-v5.png','koolo-logo.test.js'],
     ['content/crew-shorts/approved/posts.json','content-hub.test.js'],
     ['scripts/verify-teacher-contract.cjs','teacher-contract-parity.test.js'],
     ['scripts/verify-teacher-interfaces.cjs','teacher-contract-parity.test.js']
@@ -131,8 +134,8 @@ test('retired story regression coverage follows teacher and shared UI changes, n
 
 test('Souls changes select all feature tests without losing existing coverage',()=>{
   for(const [file,expectedGroups,count] of [
-    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],138],
-    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],180]
+    ['web-spa/src/souls/SoulsPage.tsx',['friends','live','shared','souls','teacher'],140],
+    ['web-spa/src/analytics/SoulsUsagePanel.tsx',['backend','friends','live','shared','souls','teacher'],182]
   ]){
     const p=plan([file],available);
     assert.deepEqual(p.groups,expectedGroups,file);
@@ -150,7 +153,7 @@ test('Souls changes select all feature tests without losing existing coverage',(
 test('unrelated changes retain their existing selection scope',()=>{
   for(const [file,expectedGroups,count] of [
     ['docs/quality-gates.md',[],0],
-    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],126],
+    ['web-spa/src/components/Button.tsx',['friends','live','shared','teacher'],128],
     // Backend coverage retains account linking; the retired sandbox lifecycle suite is removed.
     ['server/koolo-voice-credits.mjs',['backend'],43]
   ]){
