@@ -255,3 +255,17 @@ test("connected teacher header uses one identity row and optional non-modal spea
  assert.match(style,/\.teacher-floating-portrait-button\[data-speaking="true"\]::after\{[^}]*animation:teacher-portrait-speak/);
  assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-floating-portrait-button,[^}]*animation:none!important/);
 });
+
+
+test("shared material camera is explicitly enabled only for direct-key teacher calls",()=>{
+ const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),engine=read("crew-live.js");
+ assert.match(tools,/const canShare=!live.guestMode&&!live.paidVoice&&!!geminiKey\(\)/);
+ assert.match(tools,/setOpen\(false\);setSharing\(true\)/);
+ assert.match(tools,/createPortal\(<MaterialLiveCamera[^>]* shared onClose=\{closeShared\}/);
+ assert.match(camera,/if\(shared\|\|!active/);
+ assert.match(camera,/canvas\.toBlob\(resolve,"image\/jpeg",quality\)/);
+ assert.match(camera,/window.clearInterval\(timer\);live.setSharedCameraFrame\(null\)/);
+ assert.match(engine,/attempt.socket.bufferedAmount>131072/);
+ assert.match(engine,/now-frame.at>4000/);
+ assert.match(engine,/else if\(voiceActivity\)\{var shared=this._sharedCameraPhoto\(attempt\)/);
+});

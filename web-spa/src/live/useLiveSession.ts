@@ -891,6 +891,7 @@ export function useLiveSession(config:Config){
  const discardStagedImage=useCallback(()=>{sessionRef.current?.sendImage(null,{clear:true});stagedImageRef.current=null;setPendingImage(null);setVisionError("")},[]);
  const sendStagedImage=useCallback(()=>sessionRef.current?.sendImage(null,{usePending:true,prompt:"Explain the newest photo in our current conversation language, without restarting."})??false,[]);
  const sendVideoFrame=useCallback((frame:unknown)=>sessionRef.current?.sendVideoFrame?.(frame)??false,[]);
+ const setSharedCameraFrame=useCallback((frame:unknown)=>sessionRef.current?.setSharedCameraFrame?.(frame)??false,[]);
  const setVolume=useCallback((value:number)=>{
   if(!Number.isFinite(value))return;
   const remember=configRef.current.rememberPlaybackVolume;
@@ -938,5 +939,5 @@ export function useLiveSession(config:Config){
    leave();
   };
  },[closeSession,snapshot,offerResume]);
- return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setVolume};
+ return{state,status,resumePending,chooseResume,readingPhase,setAutomaticSpeaking,refreshConnection,beginReading,finishReading,micEnabled,openingProtected,openingProgress,retryOpening,skipOpening,enableMicrophone,guestMode:guestModeRef.current,guestMetered:guestMeteredRef.current,paidVoice:guestPaidRef.current,guestSecondsLeft,paidRemainingSeconds,guestExpired,voicePhase,turns,captionTurns,captionMedia:{photo:currentPhoto,recognizingPending,learnerDraft:pendingCaption.current.input||""},learningFeedback,input,output,searchSources,searchSuggestions,searchUnavailable,presentGrounding,muted,durationMs,report,volume,errorKind,visionSending,lastImage,pendingImage,discardStagedImage,sendStagedImage,visionError,start,stop,switchInterpreter,interrupt,toggleMute,sendText,sendControl,hasPendingPlayback,retryOpeningArticle,requestNextPassage,passageRequest,sendImageFile,sendPreparedImage,sendVideoFrame,setSharedCameraFrame,setVolume};
 }

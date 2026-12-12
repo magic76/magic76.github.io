@@ -360,6 +360,7 @@
     try{
       var photo=attempt.pendingPhoto,voiceActivity=attempt.audioStreamOpen;
       if(photo)this._writePhoto(attempt,photo,"",true);
+      else if(voiceActivity){var shared=this._sharedCameraPhoto(attempt);if(shared)this._writePhoto(attempt,shared,"",true);}
       attempt.socket.send(JSON.stringify({realtimeInput:{activityEnd:{}}}));
       if(photo)attempt.pendingPhoto=null;
       attempt.readingOpen=false;attempt.readingPending=true;attempt.audioStreamOpen=false;attempt.autoSpeech=null;
@@ -1090,6 +1091,7 @@
     if(!text||!this.ready||!this._isActiveAttempt(attempt))return false;
     if(this.options.manualSpeaking&&(attempt.readingOpen||attempt.readingPending||attempt.openingProtected||this.modelSpeaking||this.hasPendingPlayback()))return false;
     if(this.options.manualSpeaking&&trackAsLearnerInput&&attempt.pendingPhoto)return this.sendImage(null,{usePending:true,prompt:text,learnerText:text});
+    if(this.options.manualSpeaking&&trackAsLearnerInput){var shared=this._sharedCameraPhoto(attempt);if(shared)return this.sendImage(shared,{prompt:text,learnerText:text,sharedCamera:true});}
     if(attempt.openingProtected&&!this.interrupt())return false;
     try{
       attempt.socket.send(JSON.stringify({
@@ -1193,14 +1195,31 @@
         this.voiceInputSeen=false;
         if(this.options.onInputTranscript)this.options.onInputTranscript(this.inputTurn);
       }
-      this._notifyPhoto(photo,!!options.usePending);
-      this._status(options.statusText||"最新照片已送出");
+      if(!options.sharedCamera){this._notifyPhoto(photo,!!options.usePending);
+      this._status(options.statusText||"最新照片已送出");}
       if(this.interruptPending)this.interruptInputSeen=true;
       return true;
     }catch(error){
       this._beginRecovery(attempt,"vision-send",error);
       return false;
     }
+  };
+
+  // Shared camera is local, attempt-scoped, and never creates a turn on its own.
+  LiveSession.prototype.setSharedCameraFrame=function(frame){
+    var attempt=this.activeAttempt;
+    if(!attempt||!this._isActiveAttempt(attempt))return false;
+    if(!frame){attempt.sharedCameraFrame=null;return true;}
+    if(!this.ready||!this.options.manualSpeaking||typeof frame.data!=="string"||!frame.data||frame.data.length>200000||frame.mimeType!=="image/jpeg")return false;
+    attempt.sharedCameraFrame={data:frame.data,mimeType:frame.mimeType,at:this._deps.now()};
+    return true;
+  };
+
+  LiveSession.prototype._sharedCameraPhoto=function(attempt){
+    var frame=attempt.sharedCameraFrame,now=this._deps.now();
+    if(!frame||now-frame.at>4000||attempt.lastSharedCameraAt!=null&&now-attempt.lastSharedCameraAt<1000||attempt.socket.bufferedAmount>131072)return null;
+    attempt.lastSharedCameraAt=now;
+    return frame;
   };
 
   LiveSession.prototype._writePhoto=function(attempt,photo,prompt,withSpeech){

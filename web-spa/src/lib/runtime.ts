@@ -89,6 +89,7 @@ export interface LiveSession{
  // Raw image/frame inputs are checked by the engine before sending.
  sendImage(image:unknown,options?:{prompt?:string;statusText?:string;stage?:boolean;clear?:boolean;usePending?:boolean;learnerText?:string}):boolean;
  sendVideoFrame(frame:unknown):boolean;
+ setSharedCameraFrame?(frame:unknown):boolean;
  getDurationMs():number;
  getTranscript():LiveTurn[];
  getMicHealth():LiveMicHealth;

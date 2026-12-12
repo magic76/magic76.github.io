@@ -1,4 +1,7 @@
-import {useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
+import {geminiKey} from "../lib/runtime";
+import {MaterialLiveCamera} from "./MaterialLiveCamera";
 import type {useCallComposerDock} from "../live/LiveComposer";
 import {QuickDialog} from "../components/QuickDialog";
 import {useTranslation} from "react-i18next";
@@ -41,10 +44,13 @@ function TeacherImageTools({live,profile,onSelected,compact=false}:Pick<Props,"l
 /** No extra session or credentials: open the existing image tools on demand. */
 function TeacherImageDock({live,profile,composer}:Pick<Props,"live"|"profile">&{composer:ReturnType<typeof useCallComposerDock>}){
  const {t}=useTranslation("lesson");
- const [open,setOpen]=useState(false);
+ const [open,setOpen]=useState(false),[sharing,setSharing]=useState(false),[expanded,setExpanded]=useState(false);
+ const closeShared=useCallback(()=>{setSharing(false);setExpanded(false)},[]);
+ const canShare=!live.guestMode&&!live.paidVoice&&!!geminiKey();
+ const stage=sharing&&canShare?composer.buttonRef.current?.closest(".teacher-live-stage"):null;
  const label=t("live.tools.takePhoto");
  const connected=live.state==="listening"||live.state==="speaking";
- return <><button ref={composer.buttonRef} type="button" className="friend-phone-button teacher-image-dock-button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} disabled={!connected} onClick={()=>setOpen(true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>{open&&<QuickDialog title={label} onClose={()=>setOpen(false)}><div className="teacher-image-dock-content"><TeacherImageTools live={live} profile={profile} compact onSelected={()=>setOpen(false)}/></div></QuickDialog>}</>;
+ return <><button ref={composer.buttonRef} type="button" className="friend-phone-button teacher-image-dock-button" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} disabled={!connected} onClick={()=>{if(sharing)closeShared();else setOpen(true)}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>{open&&<QuickDialog title={label} onClose={()=>setOpen(false)}><div className="teacher-image-dock-content"><TeacherImageTools live={live} profile={profile} compact onSelected={()=>setOpen(false)}/>{canShare&&<button type="button" className="teacher-share-camera-action" onClick={()=>{setOpen(false);setSharing(true)}}>{t("textbook.camera.lookTogether")}</button>}</div></QuickDialog>}{stage&&createPortal(<MaterialLiveCamera live={live} expanded={expanded} setExpanded={setExpanded} shared onClose={closeShared}/>,stage)}</>;
 }
 
 /** A single input slot keeps the microphone and automatic interrupt on one row. */

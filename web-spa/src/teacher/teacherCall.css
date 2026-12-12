@@ -248,3 +248,16 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 .teacher-camera-actions .teacher-camera-gallery{position:absolute;inset-inline-start:6px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#292d38;color:#fff;border:1px solid #454955;padding:12px}
 .teacher-camera-gallery svg{width:24px;height:24px}
 .teacher-camera-actions button:disabled{opacity:.45}
+
+/* The shared material camera stays inside the current call, above captions. */
+.teacher-live-stage>.teacher-shared-camera{order:2;flex:none;width:100%;max-width:560px;min-width:0;align-self:center;margin:0;box-sizing:border-box}
+.teacher-shared-preview{position:relative;height:clamp(96px,24dvh,240px);overflow:hidden;background:#181a21;border:1px solid #454653;border-radius:14px}
+.teacher-shared-camera.is-expanded .teacher-shared-preview{height:min(42dvh,420px)}
+.teacher-shared-preview video{display:block;width:100%;height:100%;object-fit:contain}
+.teacher-shared-status{position:absolute;inset-block-start:8px;inset-inline-start:8px;padding:5px 9px;border-radius:16px;background:#17191ee8;color:#d7fce9;font-size:12px}
+.teacher-shared-actions{position:absolute;inset-block-end:6px;inset-inline-end:6px;display:flex;gap:6px}
+.teacher-shared-actions button,.teacher-share-camera-action{min-width:44px;min-height:44px;border:1px solid #626570;border-radius:12px;background:#292d38;color:#fff;font:inherit;cursor:pointer}
+.teacher-shared-actions button:disabled{opacity:.5}
+.teacher-share-camera-action{width:100%;margin-top:10px;background:#5146a5;border-color:#8875de}
+.teacher-shared-camera p{font-size:12px;color:#ffb4bd;margin:4px 0}
+@media(max-height:480px){.teacher-shared-preview{height:96px}.teacher-shared-camera.is-expanded .teacher-shared-preview{height:125px}}
