@@ -44,7 +44,7 @@ test("Remaining cards use local 3:2 Explore illustrations",()=>{
  const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");
- const photoKinds=["fortune","games","story","research","circle","mate","souls"];
+ const photoKinds=["friends","fortune","games","story","research","circle","mate","souls"];
  assert.match(art,/src=\{"\/assets\/explore\/"\+kind\+"\.webp"\}/);
  for(const kind of photoKinds){
   const url=`/assets/explore/${kind}.webp`;
@@ -74,15 +74,18 @@ test("Legacy Explore keeps Fortune without retired photos or moved translation",
  assert.doesNotMatch(grid,/data-kind="souls"|\/souls|\/explore\/translate/);
 });
 
-test("Friends use the shared local companionship illustration instead of an icon",()=>{
+test("Friends use their own compressed local companionship illustration instead of an icon",()=>{
  const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");
  assert.match(page,/<div className="crew-explore-art"><ExploreArtwork kind=\{kind\}\/><\/div>/);
- assert.match(art,/destination==="friends"\?"souls":destination/);
+ assert.match(art,/ExploreKind="friends"\|/);
+ assert.match(art,/src=\{"\/assets\/explore\/"\+kind\+"\.webp"\}/);
+ assert.doesNotMatch(art,/destination==="friends"/);
  assert.doesNotMatch(page,/crew-explore-friend-icon|chat-heart/);
  assert.doesNotMatch(css,/crew-explore-friend-icon/);
- const asset=readFileSync(path.resolve(__dirname,"../assets/explore/souls.webp"));
+ const asset=readFileSync(path.resolve(__dirname,"../assets/explore/friends.webp"));
  assert.equal(asset.toString("ascii",0,4),"RIFF");
  assert.equal(asset.toString("ascii",8,12),"WEBP");
+ assert.ok(asset.length<=60*1024,"Friends cover must stay below 60 KiB");
 });
