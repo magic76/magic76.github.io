@@ -652,5 +652,33 @@
     "correct": "정답",
     "retake": "AI 평가 다시 받기",
     "placementSignIn": "로그인하여 맞춤 평가를 시작하세요."
+  },
+  "learnStart": {
+    "title": "오늘 무엇을 연습할까요?",
+    "scenario": "상황 회화",
+    "reading": "발음 연습",
+    "study": "교재 자습",
+    "all": "모든 교재와 도구",
+    "continue": "이 수업 이어가기",
+    "continueHint": "연습했던 수업의 준비 화면으로 돌아갑니다.",
+    "readTitle": "문장을 소리 내어 읽기",
+    "readAction": "발음 연습 열기",
+    "readHint": "현재 학습 언어로 읽기 자료를 선택하세요.",
+    "coffee": "카페 주문",
+    "ramen": "라멘 주문",
+    "travelChinese": "여행 중국어",
+    "scenarioAction": "상황과 연습 보기",
+    "scenarioHint": "상황과 목표를 확인하고 연습 방법을 선택하세요.",
+    "materialHint": "상황과 예문을 읽고 연습을 선택하세요.",
+    "freeTitle": "자유 상황 대화",
+    "freeAction": "회화 준비 열기",
+    "freeHint": "선생님과 원하는 일상 상황을 연습하세요.",
+    "coffeeStudy": "카페 대화와 퀴즈",
+    "kana": "가나 입문",
+    "pinyin": "병음 입문",
+    "ownMaterial": "개인 교재",
+    "studyAction": "교재 보기",
+    "studyHint": "듣고 읽은 다음 이해도를 확인하세요.",
+    "ownMaterialHint": "학습 언어를 선택하고 자신의 교재로 연습하세요."
   }
 }

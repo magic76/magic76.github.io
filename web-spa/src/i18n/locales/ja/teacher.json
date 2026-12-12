@@ -652,5 +652,33 @@
     "correct": "正解",
     "retake": "AI評価をやり直す",
     "placementSignIn": "ログインして個別評価を始めてください。"
+  },
+  "learnStart": {
+    "title": "今日は何を練習しますか？",
+    "scenario": "場面別会話",
+    "reading": "発音練習",
+    "study": "教材で自習",
+    "all": "すべての教材とツール",
+    "continue": "このレッスンを続ける",
+    "continueHint": "練習済みレッスンの準備画面に戻ります。",
+    "readTitle": "例文を音読する",
+    "readAction": "発音練習へ",
+    "readHint": "現在の学習言語で音読教材を選びます。",
+    "coffee": "カフェで注文",
+    "ramen": "ラーメンの注文",
+    "travelChinese": "旅行中国語",
+    "scenarioAction": "場面と練習を見る",
+    "scenarioHint": "場面と目標を確認して練習方法を選びます。",
+    "materialHint": "場面と例文を読み、練習方法を選びます。",
+    "freeTitle": "自由な場面会話",
+    "freeAction": "会話の準備へ",
+    "freeHint": "先生と好きな日常場面を練習します。",
+    "coffeeStudy": "カフェの会話とクイズ",
+    "kana": "五十音入門",
+    "pinyin": "ピンイン入門",
+    "ownMaterial": "持参教材",
+    "studyAction": "教材を見る",
+    "studyHint": "会話を聞いて読み、理解度を確認します。",
+    "ownMaterialHint": "学習言語を選び、自分の教材で練習します。"
   }
 }

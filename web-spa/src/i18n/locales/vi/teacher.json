@@ -652,5 +652,33 @@
     "correct": "đúng",
     "retake": "Đánh giá AI lại",
     "placementSignIn": "Đăng nhập để bắt đầu đánh giá cá nhân hóa."
+  },
+  "learnStart": {
+    "title": "Hôm nay bạn muốn luyện gì?",
+    "scenario": "Hội thoại tình huống",
+    "reading": "Phát âm",
+    "study": "Tự học",
+    "all": "Tất cả tài liệu và công cụ",
+    "continue": "Tiếp tục bài học này",
+    "continueHint": "Trở lại phần chuẩn bị của bài đã luyện tập.",
+    "readTitle": "Đọc to một câu",
+    "readAction": "Mở bài luyện phát âm",
+    "readHint": "Chọn bài đọc bằng ngôn ngữ đang học.",
+    "coffee": "Gọi cà phê",
+    "ramen": "Gọi mì ramen",
+    "travelChinese": "Tiếng Trung du lịch",
+    "scenarioAction": "Xem tình huống và bài luyện",
+    "scenarioHint": "Xem tình huống và mục tiêu rồi chọn cách luyện.",
+    "materialHint": "Đọc tình huống và ví dụ rồi chọn bài luyện.",
+    "freeTitle": "Hội thoại tự do",
+    "freeAction": "Chuẩn bị hội thoại",
+    "freeHint": "Luyện một tình huống đời thường với giáo viên.",
+    "coffeeStudy": "Hội thoại quán cà phê và câu hỏi",
+    "kana": "Nhập môn kana",
+    "pinyin": "Nhập môn pinyin",
+    "ownMaterial": "Tài liệu của bạn",
+    "studyAction": "Xem tài liệu",
+    "studyHint": "Nghe, đọc rồi kiểm tra mức độ hiểu.",
+    "ownMaterialHint": "Chọn ngôn ngữ học và luyện với tài liệu của bạn."
   }
 }

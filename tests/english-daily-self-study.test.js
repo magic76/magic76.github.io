@@ -14,7 +14,7 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
  for(const route of ['/teacher/scenarios','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
  const entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx");
- assert.match(section,/<LearningPlanEntry withTeacher\/>/);
+ assert.match(section,/<LearningPlanEntry withTeacher afterTeacher=/);
  assert.match(entry,/<CurrentTeacherCard next=\{next\}\/>/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
  assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
@@ -25,4 +25,55 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  assert.match(hub,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
  assert.match(section,/to:"\/teacher\/vocabulary"/);
  assert.match(section,/<LearningSnapshot compact\/>/);
+});
+
+test("Learn start modes open existing public material or preparation without voice autostart",()=>{
+ const {stripTypeScriptTypes}=require("node:module");
+ const code=stripTypeScriptTypes(read("teacher/learnStartOptions.ts")).replace(/\bexport\s+(?=function)/g,"");
+ const {learnStartOption,unfinishedPracticeBriefing}=Function(code+"\nreturn {learnStartOption,unfinishedPracticeBriefing}")();
+ for(const [target,scenario,study,phrase,language] of [
+  ["英文","/teacher/course/travel?briefing=travel_u1_l1","/teacher/scenarios/cafe-order","Could I have a small latte, please?","en"],
+  ["日文","/teacher/japanese/ramen","/teacher/japanese/hira-1","これを一つお願いします。","ja"]
+ ]){
+  assert.equal(learnStartOption(target,"scenario",null).href,scenario);
+  assert.equal(learnStartOption(target,"study",null).href,study);
+  assert.equal(learnStartOption(target,"scenario",null).actionKey,"scenarioAction");
+  const reading=learnStartOption(target,"reading",null);
+  assert.deepEqual([reading.href,reading.phrase,reading.language],["/teacher/pronunciation",phrase,language]);
+ }
+ const lesson={id:"travel_u1_l1",trackId:"travel"};
+ for(const row of [null,{}, {marked:["travel_u1_l1"]},{exchanges:0,practiced:false},{exchanges:"1",practiced:false},{exchanges:1},{exchanges:3,practiced:true},{exchanges:-1,practiced:false}])assert.equal(unfinishedPracticeBriefing(lesson,"Coffee",row),null);
+ const continuation=unfinishedPracticeBriefing(lesson,"Coffee",{exchanges:1,practiced:false});
+ assert.deepEqual(continuation,{href:"/teacher/course/travel?briefing=travel_u1_l1",title:"Coffee",mode:"scenario"});
+ assert.equal(learnStartOption("英文","scenario",continuation).actionKey,"continue");
+ assert.equal(learnStartOption("日文","scenario",continuation).href,"/teacher/japanese/ramen");
+ assert.notEqual(learnStartOption("英文","study",continuation).actionKey,"continue");
+ assert.equal(unfinishedPracticeBriefing({...lesson,specialty:"grammar"},"Grammar",{exchanges:2,practiced:false}).mode,"study");
+ assert.equal(learnStartOption("中文","scenario",null).href,"/teacher/chinese/travel");
+ assert.equal(learnStartOption("中文","study",null).href,"/teacher/chinese/pinyin");
+ for(const target of ["韓文","法文","西班牙文"]){
+  assert.equal(learnStartOption(target,"scenario",continuation).href,"/teacher/live?intent=continue");
+  assert.equal(learnStartOption(target,"study",continuation).href,"/teacher/textbook");
+  assert.equal(learnStartOption(target,"reading",continuation).phrase,undefined);
+ }
+ const card=read("pages/LearnStartCard.tsx"),hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),css=read("pages/crewSections.css");
+ assert.match(card,/role="group" aria-labelledby="crew-learn-start-title"/);
+ assert.match(card,/aria-pressed=\{mode===value\} onClick=\{\(\)=>setSelected\(value\)\}/);
+ assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
+ assert.doesNotMatch(card+code,/startVoice|fetch\(|getUserMedia|localStorage/);
+ assert.match(hub,/<details className="crew-learn-more crew-learn-all">[\s\S]*?<summary>[\s\S]*?\{banner\}<LearnHubExtras tools=/);
+ assert.match(entry,/ready&&!loading&&!failed&&account\?\.enabled\?account.user\?\.id:null/);
+ assert.match(entry,/if\(!active\|\|getAssessmentMemberId\(\)!==owner\)return/);
+ assert.match(entry,/first&&!reviewing\?unfinishedPracticeBriefing\(first,title,progress\[first.id\]\):null/);
+ assert.match(entry,/\.catch\(\(\)=>\{if\(active\)setSelection\(\{key,lesson:null\}\)\}\)/);
+ assert.match(css,/\.crew-learn-start-modes button\{[^}]*min-height:44px/);
+ assert.match(css,/\.crew-learn-start-action\{[^}]*min-height:48px/);
+ assert.match(css,/\.crew-learn-all>summary\{min-height:44px/);
+ assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\{\.crew-learn-start-panel\[data-switched\]\{animation:crew-learn-start-in 160ms ease-out both\}\}/);
+ const config=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")),english=JSON.parse(read("i18n/locales/en/teacher.json")).learnStart;
+ for(const {code} of config.locales){
+  const strings=JSON.parse(read("i18n/locales/"+code+"/teacher.json")).learnStart;
+  assert.deepEqual(Object.keys(strings).sort(),Object.keys(english).sort());
+  for(const value of Object.values(strings))assert.ok(typeof value==="string"&&value.trim(),code);
+ }
 });

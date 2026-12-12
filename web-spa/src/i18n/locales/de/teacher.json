@@ -652,5 +652,33 @@
     "correct": "richtig",
     "retake": "KI-Einstufung wiederholen",
     "placementSignIn": "Melde dich an, um deine persönliche Einstufung zu starten."
+  },
+  "learnStart": {
+    "title": "Was möchtest du heute üben?",
+    "scenario": "Situationsdialog",
+    "reading": "Aussprache",
+    "study": "Selbststudium",
+    "all": "Alle Materialien und Werkzeuge",
+    "continue": "Diese Lektion fortsetzen",
+    "continueHint": "Kehre zur Vorbereitung der bereits geübten Lektion zurück.",
+    "readTitle": "Einen Satz laut lesen",
+    "readAction": "Zur Ausspracheübung",
+    "readHint": "Wähle einen Lesetext in deiner Lernsprache.",
+    "coffee": "Kaffee bestellen",
+    "ramen": "Ramen bestellen",
+    "travelChinese": "Reisechinesisch",
+    "scenarioAction": "Situation und Übung ansehen",
+    "scenarioHint": "Sieh dir Situation und Ziele an und wähle eine Übung.",
+    "materialHint": "Lies die Situation und Beispiele und wähle eine Übung.",
+    "freeTitle": "Freies Situationsgespräch",
+    "freeAction": "Gespräch vorbereiten",
+    "freeHint": "Übe mit deiner Lehrkraft eine Alltagssituation deiner Wahl.",
+    "coffeeStudy": "Café-Dialog und Quiz",
+    "kana": "Einführung in Kana",
+    "pinyin": "Einführung in Pinyin",
+    "ownMaterial": "Eigenes Lernmaterial",
+    "studyAction": "Material ansehen",
+    "studyHint": "Höre, lies und prüfe dein Verständnis.",
+    "ownMaterialHint": "Wähle die Lernsprache und übe mit deinem eigenen Material."
   }
 }

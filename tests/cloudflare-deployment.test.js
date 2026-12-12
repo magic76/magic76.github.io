@@ -1162,9 +1162,15 @@ check("Learn SSG includes the English plan, current teacher and course entry bef
   const materials=html.slice(materialsStart,materialsEnd);
   assert.match(materials,/href="[^"]*\/teacher\/course"/,"English guided course remains available: "+file);
   assert.doesNotMatch(html,/crew-live-course-recommendation/,"retired duplicate course recommendation stays removed: "+file);
-  assert.ok(html.indexOf('crew-learn-teacher-card')<html.indexOf('crew-learning-plan-entry'));
-  assert.ok(html.indexOf('crew-learning-plan-entry')<html.indexOf('crew-learn-native-help'));
-  assert.ok(html.indexOf('crew-learn-native-help')<materialsStart);
+  const practiceStart=html.indexOf('class="crew-learn-start"');
+  const disclosureStart=html.indexOf('class="crew-learn-more crew-learn-all"');
+  const disclosureEnd=html.indexOf("</details>",disclosureStart);
+  assert.ok(practiceStart>html.indexOf('crew-learn-teacher-card'));
+  assert.ok(html.indexOf('crew-learn-native-help')<practiceStart&&practiceStart<disclosureStart);
+  assert.ok(disclosureStart<html.indexOf('crew-learning-plan-entry')&&html.indexOf('crew-learning-plan-entry')<materialsStart&&materialsStart<disclosureEnd);
+  assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/course\/travel\?briefing=travel_u1_l1"/);
+  assert.match(html.slice(disclosureStart,disclosureEnd),/href="[^"]*\/teacher\/pronunciation"/);
+  assert.match(html.slice(disclosureStart,disclosureEnd),/href="[^"]*\/teacher\/scenarios"/);
  }
 });
 

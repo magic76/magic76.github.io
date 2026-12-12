@@ -652,5 +652,33 @@
     "correct": "correct",
     "retake": "Retake AI assessment",
     "placementSignIn": "Sign in to start your personalized assessment."
+  },
+  "learnStart": {
+    "title": "What would you like to practice today?",
+    "scenario": "Scenario speaking",
+    "reading": "Pronunciation",
+    "study": "Self-study",
+    "all": "All materials and tools",
+    "continue": "Continue this lesson",
+    "continueHint": "Return to the briefing for your previously practiced lesson.",
+    "readTitle": "Practice a sentence aloud",
+    "readAction": "Open pronunciation practice",
+    "readHint": "Choose reading material in your current learning language.",
+    "coffee": "Ordering coffee",
+    "ramen": "Ordering ramen",
+    "travelChinese": "Travel Chinese",
+    "scenarioAction": "View scenario and practice",
+    "scenarioHint": "Review the situation and goals, then choose how to practice.",
+    "materialHint": "Read the situation and examples, then choose a practice.",
+    "freeTitle": "Free scenario conversation",
+    "freeAction": "Open speaking setup",
+    "freeHint": "Practice an everyday situation of your choice with your teacher.",
+    "coffeeStudy": "Café dialogue and quiz",
+    "kana": "Introduction to kana",
+    "pinyin": "Introduction to pinyin",
+    "ownMaterial": "Bring your own material",
+    "studyAction": "View material",
+    "studyHint": "Listen, read, then check your understanding.",
+    "ownMaterialHint": "Choose your learning language and practice with your own material."
   }
 }
