@@ -5,7 +5,7 @@ const strip=name=>stripTypeScriptTypes(read(name),{mode:"strip"}).replace(/^impo
 function setup(){
  let owner="A",epoch=1,enabled=true,assessed=true;const data=new Map(),api={};
  const context={api,getAssessmentMemberId:()=>owner,coursePlacementStorageKey:()=>owner?"member:"+owner+":en":null,getPersonalMemoryEpoch:()=>epoch,personalMemoryEnabled:()=>enabled,loadEnglishAssessment:()=>assessed?{}:null,localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},useRef:value=>({current:value})};
- vm.runInNewContext(strip("personalizedProgress.ts")+"\n"+strip("usePersonalizedPractice.ts")+"\nObject.assign(api,{readPersonalizedProgress,recordPersonalizedExchange,usePersonalizedPractice,personalizedReviewDue,selectDuePersonalizedReview})",context);
+ vm.runInNewContext(strip("personalizedProgress.ts")+"\n"+strip("usePersonalizedPractice.ts")+"\nObject.assign(api,{readPersonalizedProgress,recordPersonalizedExchange,usePersonalizedPractice,personalizedReviewDue,selectDuePersonalizedReview,summarizePersonalizedPractice,recordPersonalizedSession})",context);
  return {api,data,setOwner:v=>owner=v,setEpoch:v=>epoch=v,setEnabled:v=>enabled=v,setAssessment:v=>assessed=v};
 }
 test("partial practice is saved immediately and recap plus three exchanges advances without a mastery grade",()=>{
@@ -106,4 +106,30 @@ test("plan review uses transcript-bound feedback on the same authorized Live cal
  assert.match(page,/learningFeedback=\{quiet\|\|personalized\}/);
  assert.match(card,/const review=selectDuePersonalizedReview\(progress,COURSE_LESSONS\)/);
  assert.match(card,/selectPersonalizedLesson\(assessment,answers\?placementSummary\(answers\):\[\],COURSE_LESSONS,progress,review\)/);assert.match(read("personalizedCoursePlan.ts"),/const first=review\|\|batch\.plan\.find/);
+});
+
+test("growth counts recorded practice only, keeps days unique across topics, and finishes a session once",()=>{
+ const {api}=setup(),day=86400000,now=Date.now(),catalog=[{id:"one"},{id:"two"},{id:"three"}];
+ const old={one:{exchanges:3,practiced:true},missing:{exchanges:99,practiced:true}};
+ const before=api.summarizePersonalizedPractice(old,catalog,now);
+ assert.equal(before.topics,1);assert.equal(before.exchanges,3);assert.equal(before.days,0);assert.equal(before.durationMs,null);assert.equal(before.latest,null);
+ const a=api.usePersonalizedPractice("one");a.begin();
+ a.observe({input:"I went home",output:"Good"},"A","grammar");
+ a.observe({input:"I went home",output:"Good"},"A","grammar");
+ a.observe({input:"I ate lunch",output:"Good"},"A","natural");
+ a.finish(61000);a.finish(61000);
+ const b=api.usePersonalizedPractice("two");b.begin();b.observe({input:"I ate breakfast",output:"Good"},"A");b.finish(29000);
+ const stats=api.summarizePersonalizedPractice(api.readPersonalizedProgress(),catalog,Date.now());
+ assert.equal(stats.durationMs,90000);assert.equal(stats.days,1);assert.equal(stats.topics,0);assert.equal(stats.exchanges,3);
+ assert.equal(api.readPersonalizedProgress().one.lastSession.exchanges,2);
+ assert.equal(api.readPersonalizedProgress().one.lastSession.corrections,1);
+ assert.equal(api.summarizePersonalizedPractice(api.readPersonalizedProgress(),catalog,now+366*day).days,0);
+});
+test("growth session completion rejects another member, erased epoch and disabled memory",()=>{
+ const h=setup(),{api}=h;const hook=api.usePersonalizedPractice("lesson");hook.begin();
+ hook.observe({input:"I went home",output:"Good"},"A");h.setOwner("B");hook.finish(60000);
+ assert.deepEqual(Object.keys(api.readPersonalizedProgress()),[]);
+ h.setOwner("A");assert.equal(api.readPersonalizedProgress().lesson.durationMs,undefined);
+ assert.equal(api.recordPersonalizedSession("lesson","A",0,1000,1,0),false);
+ h.setEnabled(false);assert.equal(api.recordPersonalizedSession("lesson","A",1,1000,1,0),false);
 });
