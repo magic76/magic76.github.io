@@ -290,6 +290,21 @@ test("actual React reply markup includes caption-derived teaching card before su
   const chatHtml=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{inlineLearning:true,name:"Lina",turns:chatTurns,input:"",output:"",source:"en",nativeLanguage:"zh-TW",translationRows:[],historicalTranslations:new Map(),suggestions:[],suggestionsEnabled:false,translationEnabled:false,needTranslation:false,speaking:false,waitingText:"Waiting",youLabel:"You",recognizingLabel:"Recognizing",recognizedLabel:"Recognized",translateStatus:x=>x,visualReply:chatVisual}));
   assert.match(chatHtml,/friend-bubble-user[\s\S]*teacher-inline-pronunciation[\s\S]*friend-bubble-ai/);
   assert.doesNotMatch(chatHtml,/teacher-semantic-table/);
+  // Teacher assistance is an icon-only pair inside one group for completed and streaming replies.
+  const assistProps={inlineLearning:true,name:"Lina",turns:[{id:"assist-1",output:"Previous reply"},{id:"assist-2",output:"Latest reply"}],input:"",output:"",source:"en",nativeLanguage:"zh-TW",translationRows:[{kind:"text",value:"Streaming translation"}],historicalTranslations:new Map([["assist-1",[{kind:"text",value:"Old translation"}]],["assist-2",[{kind:"text",value:"New translation"}]]]),suggestions:[{text:"Try this answer",translation:"提示"}],suggestionsEnabled:true,translationEnabled:true,needTranslation:true,speaking:false,waitingText:"Waiting",youLabel:"You",recognizingLabel:"Recognizing",recognizedLabel:"Recognized",translateStatus:x=>x};
+  for(const output of ["","Streaming reply"]){
+   const rendered=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{...assistProps,output}));
+   const actions=[...rendered.matchAll(/<button[^>]*class="friend-bubble-assist-toggle"[^>]*>[\s\S]*?<\/button>/g)].map(match=>match[0]);
+   assert.equal(actions.length,output?4:3);
+   for(const action of actions){assert.match(action,/aria-label="[^"]+"[^>]*title="[^"]+"[^>]*aria-expanded="false"/);assert.match(action,/<svg[^>]*aria-hidden="true"/);assert.doesNotMatch(action,/<span>/)}
+   assert.match(rendered,/<div class="teacher-inline-assists">(?:(?!<\/section>)[\s\S])*?data-assist="translation"(?:(?!<\/section>)[\s\S])*?data-assist="hints"/);
+   assert.equal(actions.filter(action=>action.includes('data-assist="hints"')).length,1);
+   assert.doesNotMatch(rendered,/Old translation|New translation|Streaming translation|Try this answer/);
+  }
+  const assistCss=fs.readFileSync(root+"/web-spa/src/friends/friendCallBubbles.css","utf8");
+  assert.match(assistCss,/\.teacher-inline-assists\{display:flex;flex-wrap:wrap;justify-content:flex-end/);
+  assert.match(assistCss,/\.teacher-inline-assists>:is\(\.friend-bubble-assist,\.teacher-inline-hints\)\{display:contents\}/);
+  assert.match(assistCss,/\.teacher-inline-assists \.friend-bubble-assist-toggle\[data-assist\]\{[^}]*width:44px;height:44px/);
   const composed=visualReplyProps(board,true,()=>false,true,turns,"","","英文",decisions);
   const aiHtml=renderToStaticMarkup(composed.render(1));
   assert.match(aiHtml,/data-visual-source="composer"/);
