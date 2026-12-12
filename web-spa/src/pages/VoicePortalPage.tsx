@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type MouseEvent} from "react";
+import {lazy,Suspense,useEffect,useRef,useState,type MouseEvent} from "react";
 import {Link,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {LanguageSwitcher} from "../i18n/LanguageSwitcher";
@@ -6,8 +6,12 @@ import {Icon,type IconName} from "../components/Icon";
 import {CUSTOM_SCENARIO_MAX,CUSTOM_SCENARIO_PATH,normalizeCustomScenario} from "../teacher/customScenario";
 import {trackUsageEvent} from "../analytics/usage";
 import {portalCopy} from "./voicePortalCopy";
+import {useTeacherStore} from "../store/teacherStore";
+import {getTeacherProfile} from "../teacher/teacherProfiles";
+import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import "./voicePortal.css";
 
+const TeacherProfilePicker=lazy(()=>import("../teacher/TeacherProfilePicker").then(m=>({default:m.TeacherProfilePicker})));
 const TEACHER="/teacher/live?intent=continue";
 const FRIEND="/friend/live?id=zoe&intent=speak";
 const CAFE="We are in a fictional cafe. The AI is the barista and the learner is ordering a drink. Start with a greeting and ask what they would like. Use the learner's selected target language.";
@@ -23,7 +27,10 @@ function motionRestricted(){
 
 export default function VoicePortalPage(){
  const {i18n}=useTranslation("common"),copy=portalCopy(i18n.resolvedLanguage||i18n.language);
+ const {t}=useTranslation("teacher");
  const navigate=useNavigate();
+ const selectedProfile=useTeacherStore(s=>s.teacherProfile),profile=getTeacherProfile(selectedProfile);
+ const [picker,setPicker]=useState(false);
  const [launching,setLaunching]=useState(false),[paused,setPaused]=useState(motionRestricted);
  const [visible,setVisible]=useState(()=>typeof document==="undefined"||document.visibilityState==="visible");
  const [customOpen,setCustomOpen]=useState(false),[script,setScript]=useState("");
@@ -57,7 +64,7 @@ export default function VoicePortalPage(){
   <div className="vp-space" aria-hidden="true"><i className="vp-nebula vp-nebula-a"/><i className="vp-nebula vp-nebula-b"/><i className="vp-grid"/><div className="vp-stars">{Array.from({length:32},(_,i)=><i key={i} style={{left:((i*37+13)%101)+"%",top:((i*53+7)%97)+"%",animationDelay:-(i%9)*.7+"s",opacity:.25+(i%5)*.13}}/>)}</div></div>
   <header className="vp-header">
    <Link to="/" className="vp-logo" aria-label={copy.home}><img src="/brand/koolo-wordmark-koo-v2.svg" alt="Koolo" width="120" height="36"/></Link>
-   <div className="vp-header-tools"><span className="vp-lab">PORTAL / 01</span><LanguageSwitcher/></div>
+   <div className="vp-header-tools"><span className="vp-lab">LIVE / 01</span><LanguageSwitcher/></div>
   </header>
   <div className="vp-content">
    <div className="vp-intro"><span className="vp-kicker"><i aria-hidden="true"/> {copy.kicker}</span><h1>{copy.title}</h1><p>{copy.subtitle}</p></div>
@@ -65,12 +72,14 @@ export default function VoicePortalPage(){
     <div className="vp-orbit vp-orbit-outer" aria-hidden="true"/><div className="vp-orbit vp-orbit-mid" aria-hidden="true"/><div className="vp-orbit vp-orbit-inner" aria-hidden="true"/>
     <div className="vp-orbit vp-orbit-tilt" aria-hidden="true"><i/><i/></div>
     <span className="vp-axis vp-axis-left" aria-hidden="true">01 — LIVE</span><span className="vp-axis vp-axis-right" aria-hidden="true">VOICE — 02</span>
-    <Link to={TEACHER} className="vp-core" onClick={event=>follow(event,teacher)} aria-disabled={launching}>
+    <Link to={TEACHER} className="vp-core" onClick={event=>follow(event,teacher)} aria-disabled={launching} aria-label={copy.start+" · "+profile.name}>
      <span className="vp-core-glass" aria-hidden="true"/><span className="vp-core-shine" aria-hidden="true"/><span className="vp-core-rim" aria-hidden="true"/>
-     <span className="vp-core-label"><span className="vp-mic"><Icon name="mic"/></span><strong>{copy.start}</strong><small>{copy.teacher}</small></span>
+     <TeacherAvatar profile={profile} className="vp-core-portrait" decorative/>
+     <span className="vp-core-label"><strong>{profile.name}</strong><span className="vp-core-action"><Icon name="mic"/>{copy.start}</span></span>
     </Link>
    </div>
-   <p className="vp-hint">{copy.hint}</p>
+   <div className="vp-teacher-controls"><button type="button" className="vp-teacher-switch" aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><Icon name="profile"/>{t("tutor.change")}<span aria-hidden="true">⌄</span></button><p className="vp-hint">{copy.hint}</p></div>
+   {picker&&<Suspense fallback={<p role="status" className="vp-hint">{t("common:loading")}</p>}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
    <nav className="vp-destinations" aria-label={copy.other}>
     <Link className="vp-mini vp-mini-friend" to={FRIEND} onClick={event=>follow(event,friend)} aria-disabled={launching}>{mini("chat",copy.friend,copy.friendDetail)}</Link>
     <button className="vp-mini vp-mini-scene" type="button" disabled={launching} onClick={()=>launch(cafe)}>{mini("scene",copy.scene,copy.sceneDetail)}</button>
