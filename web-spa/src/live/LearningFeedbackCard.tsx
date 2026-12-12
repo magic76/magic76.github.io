@@ -8,7 +8,7 @@ import "./learningFeedback.css";
 export function LearningFeedbackCard({feedback,language,transcript,transcriptLanguage,inline=false,detailsOnly=false}:{inline?:boolean;detailsOnly?:boolean;feedback:LearningFeedback;language:string;transcript?:string;transcriptLanguage?:string}){
  const {t}=useTranslation("voice");
  const [saved,setSaved]=useState(false),[failed,setFailed]=useState(false),[open,setOpen]=useState(false);
- const {type,original,corrected,explanation}=feedback;
+ const {type,corrected}=feedback;
  useEffect(()=>{
   const items=feedback.corrections??[feedback];
   try{
