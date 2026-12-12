@@ -271,3 +271,13 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
  .teacher-call-page[data-learn-bridge] .live-identity .teacher-presence-shell[data-state="idle"]::after{content:"";position:absolute;inset:-2px;border:2px solid #dcd5ff;border-radius:50%;pointer-events:none;animation:teacher-learn-bridge 200ms ease-out 1 both}
 }
 @keyframes teacher-learn-bridge{from{transform:scale(1);opacity:.8}to{transform:scale(1.22);opacity:0}}
+
+/* A temporary reserved dock gap keeps the passive tip off the caption and input controls. */
+.teacher-call-page .friend-phone-controls[data-composer-mode="voice"] .friend-phone-buttons.is-modern:has(.teacher-camera-tip){margin-top:100px}
+.teacher-call-page .friend-call-side:has(.teacher-camera-tip){position:relative}
+.teacher-camera-tip{position:absolute;inset-inline-start:0;bottom:calc(100% + 8px);width:100%;max-width:180px;box-sizing:border-box;padding:6px 8px;border-radius:10px;background:#303a4c;color:#f1f5fb;font-size:12px;font-weight:500;line-height:1.35;text-align:start;overflow-wrap:anywhere;z-index:2;pointer-events:none;animation:teacher-camera-tip-in 180ms ease-out}
+.teacher-camera-tip::after{content:"";position:absolute;bottom:-5px;inset-inline-start:calc(50% - 5px);width:10px;height:10px;background:#303a4c;transform:rotate(45deg);pointer-events:none}
+.friend-call-side:has(>button:nth-of-type(2)) .teacher-camera-tip::after{inset-inline-start:calc(50% - 31px)}
+@keyframes teacher-camera-tip-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.teacher-camera-tip{animation:none}}
+@media(max-height:480px){.teacher-call-page .friend-phone-controls[data-composer-mode="voice"] .friend-phone-buttons.is-modern:has(.teacher-camera-tip){margin-top:34px}.teacher-camera-tip{display:none}}
