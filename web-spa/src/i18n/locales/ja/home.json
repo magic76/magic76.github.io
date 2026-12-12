@@ -219,9 +219,9 @@
       "backLearn": "学習に戻る",
       "backFriends": "友だちに戻る",
       "speaking": "AI会話ゲーム",
-      "friends": "友だちと遊ぶ",
-      "voiceIntro": "AIとの音声会話で表現力を練習しよう。",
-      "friendsIntro": "音声なしでも遊べます。話したいときは音声会話をオンにできます。",
+      "friends": "一人用ゲーム",
+      "voiceIntro": "テキストのみ。Geminiキーが必要です。",
+      "friendsIntro": "Geminiキー不要でコンピューターと対戦できます。",
       "find": "ゲームを選ぶ",
       "resume": "前回のゲームをもう一度",
       "categories": "ゲームの分類",
@@ -237,21 +237,34 @@
       "empty": "ゲームが見つかりません",
       "emptyHint": "別のキーワードで検索するか、すべてのゲームを表示してください。",
       "clear": "検索をクリア",
-      "showAll": "すべてのゲームを表示"
+      "showAll": "すべてのゲームを表示",
+      "textTag": "テキストのみ・Geminiキー必須"
     },
     "back": "ホーム",
     "heading": "ゲーム",
-    "intro": "一人で遊んだり、AIとの会話に挑戦したりできます。",
+    "intro": "一人用ゲームやAIとの文字会話を楽しもう。",
     "voiceRequired": "AI 音声・共通利用枠",
     "wordGameAccess": "講師や友達と無料・購入済みの音声利用枠を共有します。Gemini キーは不要です。",
     "wordGameByok": "自分の Gemini キーを使用し、サイトの音声利用枠は消費しません。",
     "wordGameStart": "{{name}} と音声ゲームを始める",
-    "offlineOptional": "オフライン対応 · 音声は任意",
+    "offlineOptional": "オフライン・無料",
     "games": {
-      "number-bomb": {"title":"数字爆弾","desc":"AIの友だちのヒントを頼りに数字を当てよう。"},
-      "memory": {"title":"神経衰弱","desc":"同じ絵柄を探して友だちと競おう。"},
-      "nonsense": {"title":"珍ニュースライブ","desc":"150の架空のニュースを2人のAIが即興でお届け。聞くだけでも参加してもOK。"},
-      "crazy-court": {"title":"おかしな法廷","desc":"AIの裁判官と弁護士が架空の事件を議論。聞くだけでも参加してもOK。"},
+      "number-bomb": {
+        "title": "数字爆弾",
+        "desc": "AIの友だちのヒントを頼りに数字を当てよう。"
+      },
+      "memory": {
+        "title": "神経衰弱",
+        "desc": "同じ絵柄を探して友だちと競おう。"
+      },
+      "nonsense": {
+        "title": "とんでもニュース",
+        "desc": "AIキャスターと記者の即興劇に文字で参加。"
+      },
+      "crazy-court": {
+        "title": "おかしな法廷",
+        "desc": "AI裁判官と弁護士の議論に文字で参加。"
+      },
       "friend-gomoku": {
         "title": "五目並べ",
         "desc": "先に五つ並べよう"
@@ -320,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo ゲーム · 五目並べ",
-      "intro": "コンピューターと五目並べ。おしゃべりしたくなったら、いつでも Koolo の友だちの音声をオンにできます。"
+      "intro": "Geminiキー不要でコンピューターと五目並べを楽しめます。"
     }
   },
   "timeline": {
