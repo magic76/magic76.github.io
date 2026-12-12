@@ -5,7 +5,7 @@ import {normalizeLearningLanguage} from "../teacher/learningSpeech";
 import {feedbackTranscriptMark,type LearningFeedback} from "./learningFeedback.mjs";
 import {QuickDialog} from "../components/QuickDialog";
 import "./learningFeedback.css";
-export function LearningFeedbackCard({feedback,language,transcript,transcriptLanguage}:{feedback:LearningFeedback;language:string;transcript?:string;transcriptLanguage?:string}){
+export function LearningFeedbackCard({feedback,language,transcript,transcriptLanguage,inline=false}:{inline?:boolean;feedback:LearningFeedback;language:string;transcript?:string;transcriptLanguage?:string}){
  const {t}=useTranslation("voice");
  const [saved,setSaved]=useState(false),[failed,setFailed]=useState(false),[open,setOpen]=useState(false);
  const {type,original,corrected,explanation}=feedback;
@@ -25,9 +25,10 @@ export function LearningFeedbackCard({feedback,language,transcript,transcriptLan
  if(transcript!==undefined){
   const mark=feedbackTranscriptMark(transcript,feedback);
   return <>
-   <p lang={transcriptLanguage} dir="auto">{mark?<>{mark.before}<button type="button" className="live-feedback-mark" data-kind={type} aria-haspopup="dialog" aria-label={label+": "+mark.marked} onClick={()=>setOpen(true)}>{mark.marked}</button>{mark.after}</>:transcript}</p>
+   <p lang={transcriptLanguage} dir="auto">{mark?<>{mark.before}<button type="button" className="live-feedback-mark" data-kind={type} aria-haspopup={inline?undefined:"dialog"} aria-expanded={inline?open:undefined} aria-label={label+": "+mark.marked} onClick={()=>setOpen(value=>inline?!value:true)}>{mark.marked}</button>{mark.after}</>:transcript}</p>
+   {inline?<div className="teacher-inline-correction"><button type="button" aria-expanded={open} onClick={()=>setOpen(value=>!value)}><span>{label}</span><strong dir="auto">{corrected}</strong></button>{open&&body}</div>:<>
    <button type="button" className="live-feedback-trigger" data-kind={type} aria-haspopup="dialog" onClick={()=>setOpen(true)}>{label}</button>
-   {open&&<QuickDialog title={label} onClose={()=>setOpen(false)}><div className="live-feedback-dialog"><p dir="auto" className="live-feedback-corrected">{corrected}</p>{body}</div></QuickDialog>}
+   {open&&<QuickDialog title={label} onClose={()=>setOpen(false)}><div className="live-feedback-dialog"><p dir="auto" className="live-feedback-corrected">{corrected}</p>{body}</div></QuickDialog>}</>}
   </>;
  }
  return <details className="live-learning-feedback">

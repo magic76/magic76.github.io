@@ -117,7 +117,13 @@ test("friend route renders one composer and one shared caption timeline",()=>{
  assert.match(bubble,/friend-bubble-user/);
  assert.match(bubble,/friend-bubble-ai/);
  assert.match(bubble,/\{renderTranslation\(turn\.output\?\.trim\(\)\|\|"",/);
- assert.match(bubble,/\{renderFloatingSuggestions\(latestAiKey\)\}/);
+ assert.match(bubble,/\{!inlineLearning&&renderFloatingSuggestions\(latestAiKey\)\}/);
+ assert.match(bubble,/\{inlineLearning&&renderFloatingSuggestions\(turn.index\)\}/);
+ const captions=read("web-spa/src/friends/FriendCallCaptions.tsx");
+ assert.match(captions,/FriendCallCaptions\(\{inlineLearning=false,/);
+ assert.match(captions,/<FriendCallBubbleList inlineLearning=\{inlineLearning\}/);
+ assert.match(bubble,/FriendCallBubbleList\(\{inlineLearning=false,/);
+ assert.doesNotMatch(friend,/\binlineLearning=/,"AI Friend keeps its original floating suggestions and shared caption timeline");
  assert.match(style,/min-height:44px/);
  assert.match(style,/--crew-friend-viewport-height/);
  assert.match(style,/overflow-y:auto/);

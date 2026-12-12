@@ -1829,6 +1829,9 @@
         hadAudio:this.currentTurnHadAudio,
         model:this.model
       };
+      // Only the conversational pronunciation consumer needs this local metadata.
+      // Preserve the existing completion payload for every other Live session.
+      if(this.options.includeVoiceInputEvidence===true)result.hadVoiceInput=!this.textOnly&&this.voiceInputSeen;
 
       // Close the reply permission at the server boundary, not after audio
       // drains. Late tool acknowledgements/unsolicited turns cannot reopen it.

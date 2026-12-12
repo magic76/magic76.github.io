@@ -196,6 +196,34 @@ for(const [name,scenario] of Object.entries(scenarios)){
  });
 }
 
+
+test("voice-input evidence is opt-in, local-only and resets after each completed turn",async()=>{
+ const scenario=async(h,options)=>{
+  const c=h.make("evidence",{openingPrompt:"",...options});await c.start();
+  c.sockets[0].message({serverContent:{outputTranscription:{text:"Welcome"},turnComplete:true}});
+  c.sockets[0].message(audio);c.sockets[0].message(reply);await h.time.advance(300);
+  assert.equal(c.session.sendText("Typed answer",true),true);
+  c.sockets[0].message({serverContent:{outputTranscription:{text:"Typed response"},turnComplete:true}});
+  c.sockets[0].message(audio);c.sockets[0].message(reply);await h.time.advance(300);
+  await c.stop();
+ };
+ const ordinary=await replay(headSource,scenario);
+ const optedIn=await replay(headSource,scenario,{includeVoiceInputEvidence:true});
+ const completions=trace=>trace.filter(row=>row.event==="onTurnComplete").map(row=>row.args[0]);
+ assert.equal(completions(ordinary).length,4);
+ assert.ok(completions(ordinary).every(turn=>!Object.hasOwn(turn,"hadVoiceInput")));
+ assert.deepEqual(completions(optedIn).map(turn=>turn.hadVoiceInput),[false,true,false,true]);
+ assert.deepEqual(completions(optedIn).map(turn=>turn.input),["","Hello","Typed answer","Hello"]);
+ // The only permitted difference is the opted-in metadata; every wire message,
+ // callback ordering, state, and cleanup must still match exactly.
+ const withoutEvidence=optedIn.map(row=>{
+  if(row.event!=="onTurnComplete")return row;
+  const {hadVoiceInput,...turn}=row.args[0];
+  return {...row,args:[turn,...row.args.slice(1)]};
+ });
+ assert.deepEqual(withoutEvidence,ordinary);
+});
+
 test("pronunciation policy is actually invoked by head and a timing mutation changes the replay",{timeout:10000},async()=>{
  const before=await replay(baseSource,scenarios["protected opening"]);
  const calls=[];

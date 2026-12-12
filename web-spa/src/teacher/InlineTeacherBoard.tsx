@@ -4,6 +4,7 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {TeachingCard} from "./TeachingCard";
 import {ComposerMaterial} from "./ComposerMaterial";
 import {LiveCaptionText,LiveReplyLayout,PassiveTeachingMaterial} from "./PassiveTeacherReply";
+import {CONVERSATION_PRONUNCIATION_POLICY,conversationPronunciationFinding,isConversationPronunciationTable} from "./pronunciationFeedback";
 import {LIVE_RENDER_POLICY,RENDER_REPLY_FUNCTION,RENDER_REPLY_DECLARATION,parseLiveReply,directReplyAt,appendDirectReply,sealDirectReply,resolveDirectReplyCompletion,closeDeferredReply,liveExerciseMessage,type DirectReplyWait,type LiveRenderedReply} from "./liveReplyLayout";
 import {appendVisualReply,sealVisualReplies,updateVisualReply,discardPendingVisualReplies,visualRepliesAt,type VisualReply} from "./visualReplyJournal";
 import type {BoardCard} from "./boardProtocol";
@@ -18,7 +19,8 @@ import "./teachingBoard.css";
 import "./inlineTeacherBoard.css";
 
 type Send=(text:string)=>boolean;
-export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTeaching=false){
+function withoutConversationNotes(entry:LiveRenderedReply){const blocks=entry.blocks.filter(block=>!isConversationPronunciationTable(block));return blocks.length?[{...entry,blocks}]:[]}
+export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTeaching=false,conversationFeedback=false){
  const enabled=INLINE_TEACHER_BOARD_ENABLED&&eligible;
  const [courseFlow,setCourseFlow]=useState(newCourseFlow),courseFlowRef=useRef(courseFlow);
  function syncCourse(next:CourseFlow){courseFlowRef.current=next;setCourseFlow(next)}
@@ -81,7 +83,8 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
  function preservePendingReply(reason:string){
   const wait=directWait.current;directWait.current=null;
   if(!directReplyAt(directRef.current,"stream"))return;
-  publishDirect(closeDeferredReply(directRef.current,wait??{anchor:null},pendingBefore.current));
+  const entries=conversationFeedback?directRef.current.flatMap(entry=>entry.turn===null&&entry.standaloneBefore===undefined?withoutConversationNotes(entry):[entry]):directRef.current;
+  publishDirect(closeDeferredReply(entries,wait??{anchor:null},pendingBefore.current));
   if(wait?.anchor!==null&&wait?.anchor!==undefined){
    directStats.current.sealed++;recordInlineEvent(gate.current,"render-reply-sealed-visual-only",reason);
   }else{
@@ -166,7 +169,7 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
   finishInlineTurn(gate.current,input,turn.hasValidOutput===true,enabled,Date.now(),undefined,turn.output||"");
   setDelivery("idle"); // The composer owns free-form fallback decisions.
  }
- function finish(turn:{input?:string;output?:string;hasValidOutput?:boolean},captionIndex:number|null){
+ function finish(turn:{input?:string;output?:string;hasValidOutput?:boolean;hadVoiceInput?:boolean},captionIndex:number|null){
   if(courseTeaching)settleCourse(turn.hasValidOutput===true);
   if(captionIndex!==null)nextCaptionIndex.current=Math.max(nextCaptionIndex.current,captionIndex+1);
   if(enabled&&!guidedRef.current&&turn.hasValidOutput&&!directReplyAt(directRef.current,"stream"))directStats.current.completedWithoutReply++;
@@ -180,7 +183,13 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
    if(!turn.hasValidOutput&&!turn.output?.trim())return;
   }
   if(resolution.action==="seal"&&resolution.index!==null){
-   publishDirect(sealDirectReply(directRef.current,resolution.index));
+   const pending=conversationFeedback?directRef.current.flatMap(entry=>{
+    if(entry.turn!==null||entry.standaloneBefore!==undefined)return [entry];
+    let accepted=false;
+    const blocks=entry.blocks.filter(block=>{if(!isConversationPronunciationTable(block))return true;if(accepted||guidedRef.current||!turn.hasValidOutput||!conversationPronunciationFinding(block,turn.input||"",turn.hadVoiceInput===true))return false;accepted=true;return true});
+    return blocks.length?[{...entry,blocks}]:[];
+   }):directRef.current;
+   publishDirect(sealDirectReply(pending,resolution.index));
    directStats.current.sealed++;recordInlineEvent(gate.current,"render-reply-sealed");
   }
   finishTurn(turn);
@@ -206,8 +215,8 @@ export function useInlineTeacherBoard(eligible:boolean,target="英文",courseTea
  }
  function navigate(index:number){quizRef.current=index;setQuizIndex(index);if(activeEntry.current!==null)publish(updateVisualReply(journalRef.current,activeEntry.current,{quizIndex:index}));if(cardRef.current?.type==="steps")setFocus(index)}
  return {
-  enabled,available,delivery,missingTurn,recover,focus,card,journal,directReplies,latestReplyTurn,activeEntry:activeEntry.current,answers,quizIndex,navigate,reset,markRendered,request,answer,finish,observe,report,diagnostics,guided,lessons,beginLesson,endLesson,nextLesson,submitPractice,answerLiveExercise,
-  policy:enabled?LIVE_RENDER_POLICY+"\nTeach "+target+"; use examples in this target language, not English unless English is the target. A guided lesson control from the app supersedes automatic board generation; focus calls remain available.":"",
+  enabled,conversationFeedback,available,delivery,missingTurn,recover,focus,card,journal,directReplies,latestReplyTurn,activeEntry:activeEntry.current,answers,quizIndex,navigate,reset,markRendered,request,answer,finish,observe,report,diagnostics,guided,lessons,beginLesson,endLesson,nextLesson,submitPractice,answerLiveExercise,
+  policy:enabled?LIVE_RENDER_POLICY+"\nTeach "+target+"; use examples in this target language, not English unless English is the target. A guided lesson control from the app supersedes automatic board generation; focus calls remain available."+(conversationFeedback?CONVERSATION_PRONUNCIATION_POLICY:""):"",
   courseStage:courseFlow.stage,coursePending:courseFlow.advanced,resetCourseStage,observeCourse,skipCourseStage,
   tools:enabled?[{functionDeclarations:[RENDER_REPLY_DECLARATION,...INLINE_BOARD_TOOLS[0].functionDeclarations.filter(tool=>tool.name===INLINE_FOCUS_FUNCTION),...(courseTeaching?[COURSE_STAGE_TOOL]:[])]}]:undefined,
   onToolCall:tool,
@@ -256,13 +265,19 @@ export function visualReplyProps(board:Board,english:boolean,send:Send,canSend:b
  const templates=teacherReplyTemplates(turns,{input,output},board.journal,inlineLessonLanguage(target),Boolean(board.guided),displayOnly?{}:decisions);
  const keys:Array<number|"stream">=Array.from(templates).filter(([,v])=>v.kind!=="text").map(([key])=>key);
  for(const entry of board.journal)if(!keys.includes(entry.turn??"stream"))keys.push(entry.turn??"stream");
- for(const entry of board.directReplies||[])if(entry.standaloneBefore===undefined&&!keys.includes(entry.turn??"stream"))keys.push(entry.turn??"stream");
- const standalone=(board.directReplies||[]).flatMap(entry=>entry.standaloneBefore===undefined?[]:[{id:entry.id,before:entry.standaloneBefore,content:<VisualReplyCard entryId={entry.id} board={board} current={false}><LiveReplyLayout blocks={entry.blocks} english={english} answer={entry.answer}/></VisualReplyCard>}]);
- const direct=(key:number|"stream")=>directReplyAt(board.directReplies||[],key);
+ const directEntries=board.directReplies||[];
+ const visibleEntries=board.conversationFeedback?directEntries.flatMap(withoutConversationNotes):directEntries;
+ for(const entry of visibleEntries)if(entry.standaloneBefore===undefined&&!keys.includes(entry.turn??"stream"))keys.push(entry.turn??"stream");
+ const standalone=visibleEntries.flatMap(entry=>entry.standaloneBefore===undefined?[]:[{id:entry.id,before:entry.standaloneBefore,content:<VisualReplyCard entryId={entry.id} board={board} current={false}><LiveReplyLayout blocks={entry.blocks} english={english} answer={entry.answer}/></VisualReplyCard>}]);
+ const direct=(key:number|"stream")=>directReplyAt(visibleEntries,key);
+ const learnerPronunciation=board.conversationFeedback?(key:number)=>{
+  const block=directReplyAt(directEntries,key)?.blocks.find(isConversationPronunciationTable);
+  return block&&turns[key]?.input?conversationPronunciationFinding(block,turns[key].input!,true):null;
+ }:undefined;
  if(!displayOnly&&board.delivery!=="idle")keys.push(board.delivery==="missing"?board.missingTurn??"stream":"stream");
  const activeCard=board.journal.find(e=>e.id===board.activeEntry);
  if(board.guided&&activeCard&&activeCard.turn!==null&&board.latestReplyTurn!==null)keys.push(board.latestReplyTurn);
- return {keys,standalone,passive:displayOnly,renderCaption:passive?(text:string,language:string,key:number|"stream"="stream")=><LiveCaptionText text={text} language={language} structured={Boolean(direct(key))} completed={key!=="stream"} english={english}/>:undefined,kind:(turn:number|"stream")=>direct(turn)?"material":templates.get(turn)?.kind??"text",revision:JSON.stringify([(board.directReplies||[]).map(e=>[e.id,e.turn,e.standaloneBefore,e.blocks,e.answer]),board.journal.map(e=>[e.id,e.turn,e.quizIndex,e.answers]),Array.from(templates).filter(([,v])=>v.kind!=="text").map(([key,v])=>[key,v.kind,v.kind==="material"?v.card:null]),board.delivery,board.missingTurn,board.guided?.index,board.guided?.explained,board.guided?.attempted,board.latestReplyTurn]),focusKey:board.focus>=0&&board.activeEntry!==null?board.activeEntry+":"+board.focus:"",render:(turn:number|"stream")=>direct(turn)?<VisualReplyCard entryId={direct(turn)!.id} board={board} current={turn==="stream"}><LiveReplyLayout blocks={direct(turn)!.blocks} english={english} answer={direct(turn)!.answer} onAnswer={canSend&&!board.guided&&turn!=="stream"&&turn===board.latestReplyTurn&&direct(turn)!.id===board.directReplies[board.directReplies.length-1]?.id?value=>board.answerLiveExercise(direct(turn)!.id,value,send):undefined}/></VisualReplyCard>:displayOnly?<>{visualRepliesAt(board.journal,turn).map(entry=><VisualReplyCard key={entry.id} entryId={entry.id} board={board} current={entry.id===board.activeEntry}><PassiveTeachingMaterial card={entry.card} english={english} focus={entry.id===board.activeEntry?board.focus:-1}/></VisualReplyCard>)}</>:<VisualReplyContent board={board} english={english} send={send} canSend={canSend} turn={turn} template={templates.get(turn)} latest={turn===turns.length-1&&!board.guided&&!input.trim()&&!output.trim()||turn===turns.length-1&&!board.guided&&output.trim()===(turns[turns.length-1]?.output||"").trim()}/>};
+ return {keys,standalone,learnerPronunciation,passive:displayOnly,renderCaption:passive?(text:string,language:string,key:number|"stream"="stream")=><LiveCaptionText text={text} language={language} structured={Boolean(direct(key))} completed={key!=="stream"} english={english}/>:undefined,kind:(turn:number|"stream")=>direct(turn)?"material":templates.get(turn)?.kind??"text",revision:JSON.stringify([(board.directReplies||[]).map(e=>[e.id,e.turn,e.standaloneBefore,e.blocks,e.answer]),board.journal.map(e=>[e.id,e.turn,e.quizIndex,e.answers]),Array.from(templates).filter(([,v])=>v.kind!=="text").map(([key,v])=>[key,v.kind,v.kind==="material"?v.card:null]),board.delivery,board.missingTurn,board.guided?.index,board.guided?.explained,board.guided?.attempted,board.latestReplyTurn]),focusKey:board.focus>=0&&board.activeEntry!==null?board.activeEntry+":"+board.focus:"",render:(turn:number|"stream")=>direct(turn)?<VisualReplyCard entryId={direct(turn)!.id} board={board} current={turn==="stream"}><LiveReplyLayout blocks={direct(turn)!.blocks} english={english} answer={direct(turn)!.answer} onAnswer={canSend&&!board.guided&&turn!=="stream"&&turn===board.latestReplyTurn&&direct(turn)!.id===board.directReplies[board.directReplies.length-1]?.id?value=>board.answerLiveExercise(direct(turn)!.id,value,send):undefined}/></VisualReplyCard>:displayOnly?<>{visualRepliesAt(board.journal,turn).map(entry=><VisualReplyCard key={entry.id} entryId={entry.id} board={board} current={entry.id===board.activeEntry}><PassiveTeachingMaterial card={entry.card} english={english} focus={entry.id===board.activeEntry?board.focus:-1}/></VisualReplyCard>)}</>:<VisualReplyContent board={board} english={english} send={send} canSend={canSend} turn={turn} template={templates.get(turn)} latest={turn===turns.length-1&&!board.guided&&!input.trim()&&!output.trim()||turn===turns.length-1&&!board.guided&&output.trim()===(turns[turns.length-1]?.output||"").trim()}/>};
 }
 
 export function InlineTeacherBoardMenu({board,zh,send,canSend,onRequested,qa=false,showLessons=true}:{board:Board;zh:boolean;send:Send;canSend:boolean;onRequested:()=>void;qa?:boolean;showLessons?:boolean}){

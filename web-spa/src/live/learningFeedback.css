@@ -16,3 +16,14 @@
 .live-feedback-dialog{color:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .live-feedback-dialog .live-feedback-corrected{font-weight:650;line-height:1.55;margin:0 0 12px;color:inherit}
 .live-feedback-dialog .live-learning-feedback-body p{font-size:14px;line-height:1.55}
+
+/* Teacher natural chat only: quiet notes stay with their completed learner turn. */
+.friend-chat-bubbles[data-inline-learning] :is(.teacher-inline-correction,.teacher-inline-pronunciation){margin-top:8px;padding-top:7px;border-top:1px solid #ffffff30;font-size:13px;line-height:1.45}
+.friend-chat-bubbles[data-inline-learning] .teacher-inline-correction>button,.friend-chat-bubbles[data-inline-learning] .teacher-inline-pronunciation>summary{display:block;width:100%;min-height:44px;padding:4px 0;border:0;background:transparent;text-align:start;color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.friend-chat-bubbles[data-inline-learning] :is(.teacher-inline-correction>button,.teacher-inline-pronunciation>summary)>span{display:block;color:#f5c778;font-size:11px}
+.friend-chat-bubbles[data-inline-learning] .teacher-inline-pronunciation>summary>span{color:#b9c6ff}
+.friend-chat-bubbles[data-inline-learning] :is(.teacher-inline-correction>button,.teacher-inline-pronunciation>summary)>strong{display:block;font-weight:600}
+.friend-chat-bubbles[data-inline-learning] :is(.teacher-inline-correction>button,.teacher-inline-pronunciation>summary):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.friend-chat-bubbles[data-inline-learning] .teacher-inline-hints{margin-top:5px;text-align:end}
+.friend-chat-bubbles[data-inline-learning] .teacher-inline-hints .friend-bubble-assist-toggle[data-assist=hints]{min-height:44px;color:inherit;background:transparent;border-color:currentColor;box-shadow:none;backdrop-filter:none}
+.friend-chat-bubbles[data-inline-learning] .teacher-inline-hints .friend-bubble-suggestions{text-align:start}
