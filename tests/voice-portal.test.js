@@ -388,7 +388,9 @@ test("portal and ordinary headers share one viewport logo anchor across mobile a
  assert.match(chrome,/legacyHeader=import.meta.env.MODE==="tv-compat"/);
  assert.match(page,/<Link to="\/" className="vp-logo"[^>]*><img src="\/brand\/koolo-wordmark-sticker.png" alt="Koolo" width="160" height="56"\/>/);
  assert.match(chrome,/<img className="app-wordmark" src="\/brand\/koolo-wordmark-sticker.png"[^>]*width="160" height="56"\/>/);
- assert.match(css,/\.vp-logo img\{filter:brightness\(0\) invert\(1\)\}/);
+ // The full-color sticker wordmark must retain its navy outline, cream and pink on the dark portal.
+ assert.doesNotMatch(css,/\.vp-logo(?:\s+img)?\s*\{[^}]*\b(?:-webkit-)?filter\s*:/);
+ assert.match(css,/\.vp-logo\{[^}]*min-height:44px/);
 });
 
 
