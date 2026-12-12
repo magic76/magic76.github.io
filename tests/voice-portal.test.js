@@ -39,3 +39,25 @@ test("portal copy covers every supported UI locale",()=>{
  const locales=JSON.parse(read("config/ui-locales.json")).locales;
  for(const {code} of locales){assert.deepEqual(Object.keys(all[code]).sort(),Object.keys(all.en).sort());assert.ok(Object.values(all[code]).every(value=>typeof value==="string"&&value.trim()))}
 });
+
+test("portal displays the actual selected tutor and reuses the shared horizontal teacher picker",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css");
+ const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx"),store=read("web-spa/src/store/teacherStore.ts");
+ assert.match(page,/useTeacherStore\(s=>s.teacherProfile\)/);
+ assert.match(page,/profile=getTeacherProfile\(selectedProfile\)/);
+ assert.match(page,/<TeacherAvatar profile=\{profile\} className="vp-core-portrait" decorative\/>/);
+ assert.match(page,/<strong>\{profile.name\}<\/strong>/);
+ assert.match(page,/aria-label=\{copy.start\+" · "\+profile.name\}/);
+ assert.match(page,/aria-haspopup="dialog" aria-expanded=\{picker\}/);
+ assert.match(page,/<TeacherProfilePicker onClose=\{\(\)=>setPicker\(false\)\}/);
+ assert.match(picker,/useTeacherStore\(s=>s.setTeacherProfile\)/);
+ assert.match(picker,/TEACHER_PROFILES.map/);
+ assert.match(picker,/select\(profile.id\);onCloseRef.current\(\)/);
+ assert.match(store,/set\(\{teacherProfile:profile.id,voice:profile.recommendedVoice\}\)/);
+ assert.match(css,/\.vp-core \.vp-core-portrait\{[^}]*inset:6px;[^}]*border-radius:50%/);
+ assert.match(css,/\.vp-teacher-switch\{[^}]*min-height:44px/);
+ assert.doesNotMatch(page,/getUserMedia|new WebSocket/);
+ const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
+ assert.equal(locales["zh-TW"].title,"今天，聊點什麼？");
+ for(const code of ["zh-TW","zh-CN"])assert.doesNotMatch(Object.values(locales[code]).join(" "),/穿越|傳送門|传送门/);
+});
