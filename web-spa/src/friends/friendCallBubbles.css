@@ -61,3 +61,9 @@
 
 .friend-chat-bubbles .friend-caption-photo{display:block;max-width:min(220px,100%);max-height:180px;object-fit:contain;border-radius:10px;margin-bottom:5px}
 .friend-chat-bubbles .friend-caption-pending{opacity:.78;font-style:italic}
+
+/* Lightweight fallback for formatted speech; never interpret model HTML. */
+.friend-chat-bubbles .live-caption-markdown{display:grid;gap:5px;min-width:0;white-space:normal}
+.friend-chat-bubbles .live-caption-markdown :is(p,h4,ul,ol){margin:0;font-size:inherit;line-height:1.55}
+.friend-chat-bubbles .live-caption-markdown :is(ul,ol){padding-inline-start:1.4em}
+.friend-chat-bubbles .live-caption-markdown p{white-space:pre-wrap;font-weight:inherit}

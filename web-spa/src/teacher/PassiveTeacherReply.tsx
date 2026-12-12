@@ -3,6 +3,7 @@ import {cardKindName} from "./TeachingCard";
 
 import {useState} from "react";
 import type {ReplyBlock} from "./liveReplyLayout";
+import {formatCaptionMarkdown} from "../live/CaptionMarkdown";
 function ExerciseBlock({block,english,answer,onAnswer}:{block:ReplyBlock;english:boolean;answer?:string;onAnswer?:(value:string)=>boolean}){
  const [draft,setDraft]=useState("");
  const disabled=!onAnswer||answer!==undefined;
@@ -39,8 +40,8 @@ export function LiveReplyLayout({blocks,english=true,answer,onAnswer}:{blocks:Re
  return <div className="teacher-live-caption teacher-native-reply" data-caption-layout="structured" data-visual-source="live-tool">{blocks.map((block,i)=><SemanticCaptionBlock key={i} block={block} english={english} answer={answer} onAnswer={onAnswer}/>)}</div>;
 }
 export function LiveCaptionText({text,language,structured=false,completed=false,english=true}:{text:string;language:string;structured?:boolean;completed?:boolean;english?:boolean}){
- if(structured&&completed)return <div className="teacher-reply-transcript" data-caption-layout="text"><small>{english?"Spoken transcript":"語音原文"}</small><p lang={language}>{text}</p></div>;
- return <div className={"teacher-live-caption"+(structured?" teacher-live-spoken":"")} lang={language} data-caption-layout="text"><p>{text}</p></div>;
+ if(structured&&completed)return <div className="teacher-reply-transcript" data-caption-layout="text"><small>{english?"Spoken transcript":"語音原文"}</small>{formatCaptionMarkdown(text,language)||<p lang={language}>{text}</p>}</div>;
+ return <div className={"teacher-live-caption"+(structured?" teacher-live-spoken":"")} lang={language} data-caption-layout="text">{formatCaptionMarkdown(text,language)||<p>{text}</p>}</div>;
 }
 /** Display-only content. No clickable cards, quiz answers, lesson controls or
  * audio requests; the existing Live voice session owns conversation. */

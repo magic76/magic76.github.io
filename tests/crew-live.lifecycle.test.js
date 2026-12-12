@@ -1591,6 +1591,36 @@ test("stream transcript preserves explicit word boundaries and English sentence 
 });
 
 
+test("native audio keeps LMDX out of streaming captions and completed turns",async()=>{
+ resetSockets();const {deps}=makeDeps([]),outputs=[],saved=[],completed=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,onOutputTranscript:v=>outputs.push(v),onTranscriptTurn:t=>saved.push(t),onTurnComplete:t=>completed.push(t)});
+ try{
+  const starting=session.start();const socket=await waitForSocket(0);socket.open();socket.message({setupComplete:{}});await starting;
+  const send=async(text,turnComplete=false)=>{socket.message({serverContent:{outputTranscription:{text},turnComplete}});await wait(0)};
+  await send("Balancing<LM");assert.equal(outputs.at(-1),"Balancing");
+  await send("DX>### Display");assert.equal(outputs.at(-1),"Balancing");
+  await send(" **private layout**</L");assert.equal(outputs.at(-1),"Balancing");
+  await send("MDX>UI/UX matters.",true);
+  assert.equal(outputs.at(-1),"Balancing UI/UX matters.");
+  assert.equal(saved.at(-1).output,"Balancing UI/UX matters.");
+  assert.equal(completed.at(-1).output,"Balancing UI/UX matters.");
+  assert.ok(outputs.every(text=>!/[<>]|private layout|Display/.test(text)));
+  await send("New turn.",true);assert.equal(saved.at(-1).output,"New turn.");
+  await send("Before <LMDX>unfinished layout",true);assert.equal(saved.at(-1).output,"Before");
+  await send("After reset.",true);assert.equal(saved.at(-1).output,"After reset.");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+test("caption filter handles cumulative snapshots, repeated blocks and ordinary math",()=>{
+ const {mergeTranscript:merge,cleanSpokenTranscript:clean}=CrewLive.__test;
+ let raw="";
+ for(const chunk of ["Hello <L","Hello <LMDX>hidden","Hello <LMDX>hidden</LMDX> world"]){raw=merge(raw,chunk);assert.doesNotMatch(clean(raw),/LMDX|hidden|</)}
+ assert.equal(clean(raw),"Hello  world");
+ assert.equal(clean("A<LMDX>one</LMDX>B<LMDX>two</LMDX>C"),"A B C");
+ assert.equal(clean("x < 5 and y > 2"),"x < 5 and y > 2");
+ assert.equal(clean("你好<LMDX>隱藏</LMDX>世界"),"你好世界");
+ assert.equal(clean("**bold**\n- visible"),"**bold**\n- visible");
+});
+
 test("explicit mute sends one audioStreamEnd while keeping capture active",async()=>{
  resetSockets();const {deps,track}=makeDeps([]);
  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps});
