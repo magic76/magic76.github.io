@@ -17,7 +17,7 @@ export function FriendGomokuPage(){
   trackUsageEvent("game_open","gomoku");let active=true;
   loadScript("/games/gomoku-engine.js").then(()=>{
    if(!active)return;if(!window.GomokuEngine)throw Error("engine unavailable");
-   engineRef.current=new window.GomokuEngine(15);setRevision(n=>n+1);setLoading(false);
+   const next=new window.GomokuEngine(15);next.reset();engineRef.current=next;setRevision(n=>n+1);setLoading(false);
   }).catch(()=>{if(active){setLoading(false);setEngineError(english?"Could not load the board. Refresh to retry.":"棋盤載入失敗，請重新整理。")}});
   return()=>{active=false;epochRef.current+=1};
  },[english]);
