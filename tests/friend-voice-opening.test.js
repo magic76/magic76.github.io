@@ -117,3 +117,15 @@ test("resume choice has its own transparent surface, distinct actions and locali
   assert.ok(friendLive.historySummary,locale+" history summary remains available");
  }
 });
+
+test("continuation payload is valid bounded JSON, newest first in selection, without altering stored captions",async()=>{
+ const {continuityContext,checkpointTurns}=await import("../web-spa/src/live/callCheckpoint.mjs");
+ const turns=Array.from({length:12},(_,i)=>({input:"question-"+i+" "+"\\\n".repeat(600),output:"answer-"+i+" "+"a".repeat(1500)}));
+ const saved=checkpointTurns(turns);
+ const payload=continuityContext(saved,10),rows=JSON.parse(payload);
+ assert.ok(payload.length<=2400);
+ assert.ok(rows.length>0&&rows.length<10);
+ assert.match(rows.at(-1).input,/question-11/);
+ assert.equal(saved[0].output.length,1509);
+ assert.equal(continuityContext([]),"[]");
+});

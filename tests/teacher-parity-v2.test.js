@@ -74,3 +74,13 @@ test("Web roleplay and camera parity remain enforced",()=>{
  assert.doesNotThrow(()=>new Function(socket));
  assert.doesNotThrow(()=>new Function(service));
 });
+
+test("learner context caps injected detail without changing stored memory",()=>{
+ const store=storage(),m=load("web-spa/src/teacher/studentMemory.ts",store);
+ for(let i=0;i<10;i++)m.saveStudentMemory("英文","goal","goal-"+i+" "+"字".repeat(160));
+ const context=m.buildTutorMemoryContext("英文");
+ assert.equal(m.studentMemories("英文").length,10);
+ assert.ok(m.studentMemories("英文").every(x=>x.detail.length>110));
+ assert.equal(context.split("\n").filter(x=>x.startsWith("- goal:")).length,3);
+ assert.ok(context.split("\n").filter(x=>x.startsWith("- goal:")).every(x=>x.length<=118));
+});
