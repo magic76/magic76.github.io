@@ -14,7 +14,7 @@ test("English-only original topic catalog has 36 unique lessons, 8 units and exp
 });
 test("topic routes use guided voice teaching, static materials, and English-only gating",()=>{
  assert.match(read("teacher/courseCatalog.ts"),/TOPIC_LESSONS/);
- assert.match(read("teacher/courseProgress.ts"),/if\(lesson.specialty\)return true/);
+ assert.match(read("teacher/courseProgress.ts"),/function lessonUnlocked\(id:string\)\{\s*return Boolean\(courseLesson\(id\)\)/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/lesson\?\.specialty&&target!=="英文"/);
  assert.match(read("teacher/liveCourseGuide.ts"),/roleplay = independent transfer/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/#teaching-material/);

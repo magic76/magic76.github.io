@@ -8,12 +8,16 @@ function setup(){
  vm.runInNewContext(js+"\nObject.assign(exports,{completedVoiceExchanges,saveVoicePracticeProgress,saveLessonProgress,lessonProgress,lessonUnlocked});",context);
  return{...exports,data};
 }
-test("local completion requires a real exchange, never awards points, and unlocks the next lesson",()=>{
+test("all authored lessons are selectable and practice requires a real exchange without awarding points",()=>{
  const p=setup();
  assert.equal(p.completedVoiceExchanges([{output:"Hello"},{input:" ",output:"Hi"},{input:"yes"},{input:"tea",output:"Okay"}]),1);
  assert.equal(p.saveVoicePracticeProgress("a",[{output:"Hello"}]),false);
- assert.equal(p.saveVoicePracticeProgress("b",[{input:"Hello",output:"Hi"}]),false);
- assert.equal(p.lessonUnlocked("b"),false);
+ assert.equal(p.lessonUnlocked("b"),true);
+ assert.equal(p.lessonUnlocked("missing"),false);
+ assert.equal(p.saveVoicePracticeProgress("missing",[{input:"Hello",output:"Hi"}]),false);
+ assert.equal(p.saveVoicePracticeProgress("b",[{input:"Hello",output:"Hi"}]),true);
+ assert.equal(p.lessonProgress("b").completed,true);
+ assert.equal(p.lessonProgress("a").completed,false);
  assert.equal(p.saveVoicePracticeProgress("a",[{input:"Hello",output:"Hi"}]),true);
  assert.equal(p.lessonProgress("a").stars,0);
  assert.equal(p.lessonProgress("a").bestScore,0);

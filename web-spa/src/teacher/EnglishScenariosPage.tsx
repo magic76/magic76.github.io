@@ -1,4 +1,4 @@
-import {useManualStudyMarks,ManualStudyFilter,ManualStudyMark,ManualStudyStatus} from "./ManualStudyMarks";
+import {useManualStudyMarks,ManualStudyFilter,ManualStudyStatus} from "./ManualStudyMarks";
 import {useEffect,useRef,useState} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -58,12 +58,12 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
 export function EnglishScenariosPage(){
  const {slug}=useParams(),{i18n}=useTranslation("teacher");
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja"),scenario=slug?englishScenario(slug):undefined;
- const marks=useManualStudyMarks("en-scenarios");
+ const marks=useManualStudyMarks("en-scenarios",scenario?.slug??null);
  useEffect(()=>{window.scrollTo(0,0)},[slug]);
  return <div className="crew-learning-focus crew-scenarios">
   <div><Link className="btn secondary small" to={slug?root:"/learn"}><Arrow direction="left" className="crew-arrow--plain"/> {slug?(zh?"全部情境":ja?"すべてのシーン":"All scenarios"):(zh?"返回學習":ja?"学習に戻る":"Back to learning")}</Link></div>
   <header className="crew-learning-page-heading"><span className="kicker">{zh?"英文自主學習":ja?"英語の自主学習":"English self-study"}</span><h1>{scenario?(zh?scenario.titleZh:scenario.titleEn):(zh?"情境英文":ja?"シーン別英会話":"English in everyday situations")}</h1><p>{zh?"先聽或讀對話，學習實用表達，再做理解測驗。":ja?"会話を聞いたり読んだりして、役立つ表現を学び、理解度クイズに挑戦しましょう。":"Listen or read, study useful expressions, then check your understanding."}</p></header>
-  {slug&&!scenario?<section role="status"><p>{zh?"找不到這個情境":ja?"シーンが見つかりません":"Scenario not found"}</p><Link to={root}>{zh?"瀏覽全部情境":ja?"すべてのシーンを見る":"Browse all scenarios"}</Link></section>:scenario?<><ManualStudyMark marks={marks} id={scenario.slug} locale={locale}/><ScenarioDetail key={scenario.slug} scenario={scenario} locale={locale}/></>:<div className="crew-scenario-groups">
+  {slug&&!scenario?<section role="status"><p>{zh?"找不到這個情境":ja?"シーンが見つかりません":"Scenario not found"}</p><Link to={root}>{zh?"瀏覽全部情境":ja?"すべてのシーンを見る":"Browse all scenarios"}</Link></section>:scenario?<><ManualStudyStatus marks={marks} id={scenario.slug} locale={locale}/><ScenarioDetail key={scenario.slug} scenario={scenario} locale={locale}/></>:<div className="crew-scenario-groups">
    <Link className="btn primary crew-learning-full-cta" to="/teacher/course">{zh?"跟 AI 老師上情境課程":ja?"AI講師とシーン別レッスン":"Scenario lessons with your AI teacher"} <Arrow/></Link>
    <ManualStudyFilter marks={marks} locale={locale}/>
    <div className="actions"><Link className="btn secondary small" to="/teacher/workplace-english?view=vocabulary">{zh?"職場詞彙":ja?"職場の単語":"Workplace vocabulary"}</Link><Link className="btn secondary small" to="/teacher/workplace-english?view=reading">{zh?"職場閱讀":ja?"職場の読解":"Workplace reading"}</Link><Link className="btn secondary small" to="/teacher/workplace-english?view=listening">{zh?"職場聽力":ja?"職場のリスニング":"Workplace listening"}</Link></div>

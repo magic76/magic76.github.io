@@ -13,6 +13,7 @@ import {COURSE_SEO_TITLES} from "./courseSeoTitles";
 import {bestNextLesson,completedLessons,lessonCompleted,lessonProgress,lessonUnlocked,nextUnlockedLesson,textLessonCompleted,totalStars} from "./courseProgress";
 import {useTeacherStore} from "../store/teacherStore";
 import {useClientReady} from "../lib/useClientReady";
+import {useManualStudyMarks,ManualStudyStatus} from "./ManualStudyMarks";
 import {localizedNativeName} from "./teacherLocale";
 import {neutralCourseCopy} from "./teacherLanguageUx";
 import "./learningFlow.css";
@@ -35,6 +36,7 @@ export function CoursePage(){
  const pathTrack=COURSE_TRACKS.find(item=>item.id===slug);
  const requested=courseLesson(params.get("lesson")||"");
  const briefing=courseLesson(params.get("briefing")||"");
+ const reading=useManualStudyMarks("en-course-reading",ready&&!otherLanguage?briefing?.id??null:null);
  const[trackId,setTrackId]=useState(()=>requested?.trackId||briefing?.trackId||pathTrack?.id||storedTrack());
  const visibleTracks=COURSE_TRACKS.filter(item=>!item.englishOnly||!otherLanguage);
  const track=visibleTracks.find(item=>item.id===trackId)||visibleTracks[0];
@@ -74,7 +76,7 @@ export function CoursePage(){
  // Unknown course URLs must not silently show a previously stored track.
  if(ready&&otherLanguage&&(pathTrack?.englishOnly||requested?.specialty||briefing?.specialty))return <Navigate to="/learn" replace/>;
  if(slug&&!pathTrack)return <Navigate to={"/teacher/course"+location.search} replace/>;
- // Locked deep links must not bypass the Android-style sequential unlock.
+ // Valid catalog lessons are freely selectable; language gates above remain.
  if(briefing&&lessonUnlocked(briefing.id))return <CourseBriefing lesson={briefing}/>;
  if(slug==="grammar"&&params.has("study"))return <FreeGrammarPanel locale={locale} selectedId={params.get("study")||""}/>;
 
@@ -151,7 +153,9 @@ export function CoursePage(){
         <span className="crew-course-lesson-copy">
          <strong>{title(lesson)}</strong>
          <small>{description(lesson)}</small>
-         {progress.completed&&(progress.stars>0?<em>★ {progress.stars} · {t("course.best",{score:progress.bestScore})}</em>:<em className="crew-course-text-badge">{tLesson("live.practiceBadge",{defaultValue:"Speaking practice completed"})}</em>)}
+         {!otherLanguage&&<ManualStudyStatus marks={reading} id={lesson.id} locale={locale}/>}
+         {progress.completed&&(progress.stars>0?<em>★ {progress.stars} · {t("course.best",{score:progress.bestScore})}</em>:<em className="crew-course-text-badge">{zh?"已口說練習":ja?"発話練習済み":"Speaking practiced"}</em>)}
+         {!lesson.specialty&&!progress.completed&&reading.ready&&!otherLanguage&&<small>{zh?"未口說練習":ja?"発話練習前":"Not yet speaking practiced"}</small>}
           {textDone&&<em className="crew-course-text-badge">{tLesson("live.textCourseBadge")}</em>}
         </span>
         <span className="crew-course-lesson-action" aria-hidden="true">{unlocked?<Arrow/>:"·"}</span>
