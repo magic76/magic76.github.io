@@ -59,7 +59,7 @@ async function measure(scenario){
    const overlap=(a,b)=>Math.max(0,Math.min(b,end)-Math.max(a,start));
    const tasks=window.__crewColdPerf.longTasks.filter(task=>overlap(task.start,task.start+task.duration)>0);
    const api=performance.getEntriesByType("resource").filter(item=>{
-    try{return /^\\/api\\//.test(new URL(item.name).pathname)&&overlap(item.startTime,item.responseEnd)>0}catch{return false}
+    try{return new URL(item.name).pathname.startsWith("/api/")&&overlap(item.startTime,item.responseEnd)>0}catch{return false}
    });
    const counts={};
    for(const item of api){
