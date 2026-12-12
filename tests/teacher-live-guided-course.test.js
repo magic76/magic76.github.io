@@ -55,7 +55,7 @@ test("specialty briefings expose material and AI coaching without requiring AI w
  assert.match(brief.slice(top,material),/完整 AI 課程/);
  assert.match(brief.slice(primary,material),/lesson\.specialty==="grammar"\?null:lesson\.specialty\?<Link/);
  const reader=read("teacher/TopicCourseMaterial.tsx");
- assert.match(reader,/grammar&&ready&&target==="英文"&&createPortal/);
+ assert.match(reader,/grammar&&ready&&target==="英文"&&<div className="crew-grammar-teacher-action"/);
  assert.match(reader,/navigate\(grammarExplainHref\(lesson\.id,window\.scrollY\)\)/);
  assert.doesNotMatch(brief,/免費自學|Free self-study|無料の自習教材/);
  assert.match(brief.slice(optional),/className="btn secondary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
