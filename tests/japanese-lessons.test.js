@@ -62,3 +62,19 @@ test("kana characters and rows share playback and selected character uses existi
  assert.ok(page.includes('{!slug&&<p>{copy.intro}</p>}'));
  assert.match(css,/crew-kana-character\{min-width:44px;min-height:44px/);
 });
+
+test("First hiragana lesson guides the original first example playback without starting AI",async()=>{
+ const {JAPANESE_LESSONS:lessons}=await import("../web-spa/src/teacher/japaneseLessons.mjs");
+ const first=lessons.find(x=>x.id==="hira-1");assert.equal(first.title.zh,"平假名：あ・か・さ行");assert.equal(first.examples[0][0],"あさ");assert.equal(lessons[lessons.indexOf(first)+1].id,"hira-2");
+ const page=read("teacher/JapaneseLessonsPage.tsx");
+ assert.match(page,/firstStep=lesson.id==="hira-1"&&lesson.group==="kana"/);
+ assert.match(page,/\{firstStep&&<p className="crew-study-first-step" id="crew-kana-first-step">\{t\("kanaFirstStep"\)\}/);
+ assert.match(page,/play\("example-"\+index,jp,firstStep&&index===0\)/);
+ assert.match(page,/slowLabel=\{first\?\(activeId===id\?copy.stop:t\("kanaFirstPlay"\)\):undefined\} onClick=\{\(\)=>void toggle\(id,text\)\}/);
+ assert.match(page,/\{!firstStep&&<><p>\{lesson.explanation\[key\]\}<\/p>\{kanaPractice\}<\/>\}/);
+ assert.match(page,/\{firstStep&&<><p>\{lesson.explanation\[key\]\}<\/p>\{kanaPractice\}<\/>\}/);
+ assert.ok(page.indexOf('id="crew-kana-first-step"')<page.indexOf('play("example-"+index,jp,firstStep&&index===0)'));
+ assert.ok(page.indexOf('play("example-"+index,jp,firstStep&&index===0)')<page.indexOf('{firstStep&&<><p>'));
+ assert.match(page,/to=\{root\+"\/"\+next.id\}/);
+ assert.doesNotMatch(page,/useEffect\([^;]*\b(?:toggle|speakLearningText|practice)\(/);
+});

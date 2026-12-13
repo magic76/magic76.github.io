@@ -657,7 +657,7 @@
     "title": "Apa yang ingin kamu latih hari ini?",
     "scenario": "Percakapan situasi",
     "reading": "Pelafalan",
-    "study": "Belajar mandiri",
+    "study": "Latihan dengan materi",
     "all": "Jelajahi materi",
     "expand": "Buka",
     "collapse": "Tutup",
@@ -680,12 +680,17 @@
     "freeTitle": "Percakapan bebas",
     "freeAction": "Persiapan berbicara",
     "freeHint": "Latih situasi sehari-hari pilihanmu bersama guru.",
-    "coffeeStudy": "Dialog kafe dan kuis",
-    "kana": "Pengenalan kana",
+    "coffeeStudy": "Memesan di kafe",
+    "kana": "Hiragana: baris A, K, S",
     "pinyin": "Pengenalan pinyin",
     "ownMaterial": "Materi sendiri",
     "studyAction": "Lihat materi",
-    "studyHint": "Dengarkan, baca, lalu uji pemahaman.",
-    "ownMaterialHint": "Pilih bahasa belajar dan berlatih dengan materi sendiri."
+    "studyHint": "Dengarkan dan baca dialog pemesanan, lalu jawab 3 soal.",
+    "ownMaterialHint": "Pilih bahasa belajar dan berlatih dengan materi sendiri.",
+    "kanaStudyHint": "Dengarkan contoh kata dan latih baris A, K, S.",
+    "startLesson": "Mulai pelajaran ini",
+    "coffeeFirstStep": "Dengarkan dialog sekali, lalu jawab {{questionCount}} soal.",
+    "kanaFirstStep": "Dengarkan contoh kata pertama, lalu tirukan.",
+    "kanaFirstPlay": "Putar contoh pertama"
   }
 }

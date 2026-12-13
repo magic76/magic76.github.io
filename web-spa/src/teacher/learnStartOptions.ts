@@ -23,8 +23,8 @@ export function learnStartOption(target:string,mode:LearnMode,continuation:Learn
   if(target==="中文")return {href:"/teacher/chinese/travel",titleKey:"travelChinese",actionKey:"scenarioAction",detailKey:"materialHint"};
   return {href:"/teacher/live?intent=continue",titleKey:"freeTitle",actionKey:"freeAction",detailKey:"freeHint"};
  }
- if(target==="英文")return {href:"/teacher/scenarios/cafe-order",titleKey:"coffeeStudy",actionKey:"studyAction",detailKey:"studyHint"};
- if(target==="日文")return {href:"/teacher/japanese/hira-1",titleKey:"kana",actionKey:"studyAction",detailKey:"materialHint"};
+ if(target==="英文")return {href:"/teacher/scenarios/cafe-order",titleKey:"coffeeStudy",actionKey:"startLesson",detailKey:"studyHint"};
+ if(target==="日文")return {href:"/teacher/japanese/hira-1",titleKey:"kana",actionKey:"startLesson",detailKey:"kanaStudyHint"};
  if(target==="中文")return {href:"/teacher/chinese/pinyin",titleKey:"pinyin",actionKey:"studyAction",detailKey:"materialHint"};
  return {href:"/teacher/textbook",titleKey:"ownMaterial",actionKey:"studyAction",detailKey:"ownMaterialHint"};
 }

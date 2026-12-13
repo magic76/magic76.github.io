@@ -657,7 +657,7 @@
     "title": "今天想练什么？",
     "scenario": "情境口语",
     "reading": "朗读纠音",
-    "study": "教材自学",
+    "study": "跟着教材练",
     "all": "浏览教材",
     "expand": "展开",
     "collapse": "收起",
@@ -680,12 +680,17 @@
     "freeTitle": "自由情境对话",
     "freeAction": "前往口语准备",
     "freeHint": "和老师练习你想要的生活情境。",
-    "coffeeStudy": "咖啡厅对话与测验",
-    "kana": "五十音入门",
+    "coffeeStudy": "咖啡店点餐",
+    "kana": "平假名：あ・か・さ行",
     "pinyin": "拼音入门",
     "ownMaterial": "自备教材",
     "studyAction": "查看教材",
-    "studyHint": "先听读对话，再做理解测验。",
-    "ownMaterialHint": "选择学习语言，带着自己的教材练习。"
+    "studyHint": "先听读点餐对话，再答 3 题。",
+    "ownMaterialHint": "选择学习语言，带着自己的教材练习。",
+    "kanaStudyHint": "听读例词，练习あ・か・さ行的发音。",
+    "startLesson": "开始这一课",
+    "coffeeFirstStep": "先听一遍对话，再答 {{questionCount}} 题。",
+    "kanaFirstStep": "先听第一个例词，再跟着念。",
+    "kanaFirstPlay": "播放第一个例词"
   }
 }

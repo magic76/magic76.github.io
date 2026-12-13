@@ -657,7 +657,7 @@
     "title": "Que voulez-vous pratiquer aujourd’hui ?",
     "scenario": "Conversation en situation",
     "reading": "Prononciation",
-    "study": "Étude autonome",
+    "study": "Pratique avec les leçons",
     "all": "Parcourir les supports",
     "expand": "Développer",
     "collapse": "Réduire",
@@ -680,12 +680,17 @@
     "freeTitle": "Conversation libre",
     "freeAction": "Préparer la conversation",
     "freeHint": "Pratiquez une situation quotidienne avec votre professeur.",
-    "coffeeStudy": "Dialogue au café et quiz",
-    "kana": "Introduction aux kana",
+    "coffeeStudy": "Commander au café",
+    "kana": "Hiragana : lignes A, K et S",
     "pinyin": "Introduction au pinyin",
     "ownMaterial": "Votre propre support",
     "studyAction": "Voir le support",
-    "studyHint": "Écoutez, lisez, puis vérifiez votre compréhension.",
-    "ownMaterialHint": "Choisissez la langue et pratiquez avec votre propre support."
+    "studyHint": "Écoute et lis le dialogue de commande, puis réponds à 3 questions.",
+    "ownMaterialHint": "Choisissez la langue et pratiquez avec votre propre support.",
+    "kanaStudyHint": "Écoute les mots d'exemple et entraîne-toi aux lignes A, K et S.",
+    "startLesson": "Commencer cette leçon",
+    "coffeeFirstStep": "Écoute le dialogue une fois, puis réponds à {{questionCount}} questions.",
+    "kanaFirstStep": "Écoute le premier mot d'exemple, puis répète-le.",
+    "kanaFirstPlay": "Écouter le premier exemple"
   }
 }

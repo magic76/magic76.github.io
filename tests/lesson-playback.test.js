@@ -51,7 +51,7 @@ test("same item stops, failed playback resets, unmount cancels owned speech only
 });
 test("Japanese kana and examples plus Chinese normal and slow controls have independent IDs and no global disable",()=>{
  const ja=read("JapaneseLessonsPage.tsx"),zh=read("ChineseLessonsPage.tsx"),button=read("LessonSpeechButton.tsx");
- assert.ok(ja.includes('play("kana-"+index,row)'));assert.ok(ja.includes('play("example-"+index,jp)'));
+ assert.ok(ja.includes('play("kana-"+index,row)'));assert.ok(ja.includes('play("example-"+index,jp,firstStep&&index===0)'));
  assert.ok(ja.includes("active={activeId===id}"));
  for(const speed of ["normal","slow"])assert.ok(zh.includes('active={activeId==="'+speed+'-"+index}'));
  assert.doesNotMatch(ja+zh,/disabled=\{playing\}/);

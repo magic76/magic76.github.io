@@ -657,7 +657,7 @@
     "title": "Hôm nay bạn muốn luyện gì?",
     "scenario": "Hội thoại tình huống",
     "reading": "Phát âm",
-    "study": "Tự học",
+    "study": "Luyện theo bài học",
     "all": "Xem tài liệu",
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
@@ -680,12 +680,17 @@
     "freeTitle": "Hội thoại tự do",
     "freeAction": "Chuẩn bị hội thoại",
     "freeHint": "Luyện một tình huống đời thường với giáo viên.",
-    "coffeeStudy": "Hội thoại quán cà phê và câu hỏi",
-    "kana": "Nhập môn kana",
+    "coffeeStudy": "Gọi món tại quán cà phê",
+    "kana": "Hiragana: hàng A, K, S",
     "pinyin": "Nhập môn pinyin",
     "ownMaterial": "Tài liệu của bạn",
     "studyAction": "Xem tài liệu",
-    "studyHint": "Nghe, đọc rồi kiểm tra mức độ hiểu.",
-    "ownMaterialHint": "Chọn ngôn ngữ học và luyện với tài liệu của bạn."
+    "studyHint": "Nghe và đọc hội thoại gọi món, rồi trả lời 3 câu hỏi.",
+    "ownMaterialHint": "Chọn ngôn ngữ học và luyện với tài liệu của bạn.",
+    "kanaStudyHint": "Nghe từ ví dụ và luyện phát âm hàng A, K, S.",
+    "startLesson": "Bắt đầu bài này",
+    "coffeeFirstStep": "Nghe hội thoại một lần rồi trả lời {{questionCount}} câu hỏi.",
+    "kanaFirstStep": "Nghe từ ví dụ đầu tiên rồi đọc theo.",
+    "kanaFirstPlay": "Phát ví dụ đầu tiên"
   }
 }

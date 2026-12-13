@@ -21,6 +21,7 @@ const words={
 function localeKey(locale:string){return locale.startsWith("zh")?"zh":locale.startsWith("ja")?"ja":"en"}
 function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
  const key=localeKey(locale),copy=words[key],navigate=useNavigate();
+ const {t}=useTranslation("teacher",{keyPrefix:"learnStart"}),firstStep=lesson.id==="hira-1"&&lesson.group==="kana";
  const ready=useClientReady(),target=useTeacherStore(s=>s.targetLanguage);
  const [selectedKana,setSelectedKana]=useState<string|null>(null);
  const {activeId,error,toggle}=useLessonPlayback(text=>speakLearningText(text,"ja"));
@@ -30,21 +31,23 @@ function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
   navigate("/teacher/live?intent=review&material=ja:"+encodeURIComponent(lesson.id));
  }
  const next=JAPANESE_LESSONS[JAPANESE_LESSONS.indexOf(lesson)+1];
- const play=(id:string,text:string)=><LessonSpeechButton active={activeId===id} label={copy.play+": "+text} stopLabel={copy.stop+": "+text} onClick={()=>void toggle(id,text)}/>;
- return <article className="crew-course-briefing-card crew-topic-material">
-  <p>{lesson.explanation[key]}</p>
-  {lesson.kana&&<div className="crew-course-warmup-list">
+ const play=(id:string,text:string,first=false)=><LessonSpeechButton active={activeId===id} label={copy.play+": "+text} stopLabel={copy.stop+": "+text} slowLabel={first?(activeId===id?copy.stop:t("kanaFirstPlay")):undefined} onClick={()=>void toggle(id,text)}/>;
+ const kanaPractice=lesson.kana&&<div className="crew-course-warmup-list">
    {lesson.kana.split(" / ").map((row,index)=><div className="crew-course-warmup crew-kana-playback-row" key={index}><div className="crew-kana-playback-text" lang="ja">{row.split(" ").filter(Boolean).map((kana,i)=>{const id="kana-"+index+"-"+i;return <button key={i} type="button" className="btn secondary small crew-kana-character" aria-label={(activeId===id?copy.stop:copy.play)+": "+kana} aria-pressed={activeId===id} onClick={()=>{setSelectedKana(kana);void toggle(id,kana)}}>{kana}</button>})}</div>{play("kana-"+index,row)}</div>)}
    {selectedKana&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:selectedKana,language:"ja"}}>{copy.read}: {selectedKana}</Link>}
-  </div>}
+  </div>;
+ return <article className="crew-course-briefing-card crew-topic-material">
+  {firstStep&&<p className="crew-study-first-step" id="crew-kana-first-step">{t("kanaFirstStep")}</p>}
+  {!firstStep&&<><p>{lesson.explanation[key]}</p>{kanaPractice}</>}
   <h2>{lesson.group==="reading"?copy.passage:copy.examples}</h2>
   <div className="crew-course-warmup-list">{lesson.examples.map(([jp,zh,en],index)=>{
-   const content=<div className="crew-course-warmup" key={jp}>
+   const content=<div className="crew-course-warmup" key={jp} data-first-example={firstStep&&index===0||undefined} aria-describedby={firstStep&&index===0?"crew-kana-first-step":undefined}>
     <div><strong lang="ja">{jp}</strong>{key!=="ja"&&(lesson.group==="reading"&&index===0?<details><summary>{key==="zh"?"查看中文翻譯":"Show English translation"}</summary><p>{key==="zh"?zh:en}</p></details>:<p>{key==="zh"?zh:en}</p>)}</div>
-    <div className="actions">{!jp.includes("→")&&play("example-"+index,jp)}{!jp.includes("→")&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:jp,language:"ja"}}>{copy.read}</Link>}</div>
+    <div className="actions">{!jp.includes("→")&&play("example-"+index,jp,firstStep&&index===0)}{!jp.includes("→")&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:jp,language:"ja"}}>{copy.read}</Link>}</div>
    </div>;
    return lesson.group==="reading"&&index>0?<details key={jp}><summary>{copy.answer}</summary>{content}</details>:content;
   })}</div>
+  {firstStep&&<><p>{lesson.explanation[key]}</p>{kanaPractice}</>}
   {error&&<p role="status" className="meta">{copy.speakError}</p>}
   {ready&&<button type="button" className="btn primary crew-learning-full-cta" onClick={practice}>{target==="日文"?copy.teacher:copy.switchTarget}</button>}
   {next&&<Link className="btn secondary crew-learning-full-cta" to={root+"/"+next.id}>{copy.next}: {next.title[key]} <Arrow/></Link>}

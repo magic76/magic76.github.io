@@ -263,3 +263,6 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-order-answer>.meta{font-size:13px;color:var(--muted,#667085)}
 .crew-order-answer .btn,.crew-order-bank .btn,.crew-order-reset,.crew-order-check{min-height:44px;max-width:100%;padding:6px 12px;white-space:normal;overflow-wrap:anywhere}
 .crew-order-check{justify-self:start;margin:0}
+
+.crew-topic-material .crew-study-first-step{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#f0edff;color:#40368c;font-size:14px;font-weight:700;line-height:1.5}
+.crew-course-warmup[data-first-example] .crew-lesson-speech-button{background:#5145c5;color:#fff;border-color:#5145c5}

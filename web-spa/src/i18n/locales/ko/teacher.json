@@ -657,7 +657,7 @@
     "title": "오늘 무엇을 연습할까요?",
     "scenario": "상황 회화",
     "reading": "발음 연습",
-    "study": "교재 자습",
+    "study": "교재로 연습",
     "all": "교재 둘러보기",
     "expand": "펼치기",
     "collapse": "접기",
@@ -680,12 +680,17 @@
     "freeTitle": "자유 상황 대화",
     "freeAction": "회화 준비 열기",
     "freeHint": "선생님과 원하는 일상 상황을 연습하세요.",
-    "coffeeStudy": "카페 대화와 퀴즈",
-    "kana": "가나 입문",
+    "coffeeStudy": "카페에서 주문하기",
+    "kana": "히라가나: あ・か・さ행",
     "pinyin": "병음 입문",
     "ownMaterial": "개인 교재",
     "studyAction": "교재 보기",
-    "studyHint": "듣고 읽은 다음 이해도를 확인하세요.",
-    "ownMaterialHint": "학습 언어를 선택하고 자신의 교재로 연습하세요."
+    "studyHint": "주문 대화를 듣고 읽은 뒤 3문제에 답하세요.",
+    "ownMaterialHint": "학습 언어를 선택하고 자신의 교재로 연습하세요.",
+    "kanaStudyHint": "예시 단어를 듣고 あ・か・さ행의 발음을 연습하세요.",
+    "startLesson": "이 수업 시작하기",
+    "coffeeFirstStep": "대화를 한 번 듣고 {{questionCount}}문제에 답하세요.",
+    "kanaFirstStep": "첫 번째 예시 단어를 듣고 따라 말하세요.",
+    "kanaFirstPlay": "첫 번째 예시 재생"
   }
 }
