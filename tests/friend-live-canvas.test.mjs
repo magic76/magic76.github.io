@@ -55,6 +55,7 @@ test("canvas accepts diverse illustrated parts and independent character attribu
  assert.equal(new Set(KINDS).size,KINDS.length);
  for (const kind of KINDS) {
   const part=kind==="label"?{...node("part",kind),text:"已完成"}:node("part",kind);
+  if (kind==="drawing") part.strokes=[{d:"M0 0L10 10"}];
   assert.ok(compileCanvasCommand(EMPTY_SCENE,{action:"replace",nodes:[part]}),kind);
  }
  const person={...node("friend","person"),pose:"sit",hair:"curly",outfit:"suit",expression:"worried"};
@@ -295,4 +296,31 @@ test("inspiration draft path is inert until existing composer submission, preser
  assert.equal(prefill("畫一間森林小屋。"),true);
  assert.equal(draft,"我想用暖色\n畫一間森林小屋。");
  assert.deepEqual(calls,{open:3,send:0,mic:0});
+});
+
+test("freehand strokes survive recoloring, animation and visual review",()=>{
+ const strokes=[{d:"M-22 5Q0 -30 22 5Z",fill:"rose"},{d:"M 0 5 C 0 30 14 25 14 16",color:"blue",width:3}];
+ const umbrella={...node("umbrella","drawing"),strokes};
+ const schema=CANVAS_TOOLS[0].functionDeclarations[0].parameters.properties;
+ for(const frame of [schema,schema.steps.items.properties]){
+  assert.deepEqual(frame.nodes.items.properties.strokes.items.required,["d"]);
+ }
+ const first=applyCanvasPatch(EMPTY_SCENE,{action:"replace",nodes:[umbrella,node("cat")]});
+ const [next]=compileCanvasCommand(first,{action:"upsert",nodes:[{id:"umbrella",color:"gold"}],animations:[{id:"umbrella",effect:"move",x:180,y:65}]});
+ assert.equal(next.scene.nodes[0].x,180);
+ assert.equal(next.scene.nodes[0].color,"gold");
+ assert.deepEqual(next.scene.nodes[0].strokes,first.nodes[0].strokes);
+ assert.equal(first.nodes[0].strokes[0].d,"M -22 5 Q 0 -30 22 5 Z");
+ const edited=applyCanvasPatch(next.scene,{action:"upsert",nodes:[{id:"umbrella",strokes:[{d:"M0 0L5 10"}]}]});
+ assert.notEqual(canvasReviewKey(next.scene),canvasReviewKey(edited));
+ assert.deepEqual(edited.nodes[1],first.nodes[1]);
+ assert.equal(next.scene.nodes[0].strokes.length,2);
+});
+
+test("freehand paths reject invalid geometry, markup, unsafe paint and excess data atomically",()=>{
+ const draw=(strokes,kind="drawing")=>compileCanvasCommand(EMPTY_SCENE,{action:"replace",nodes:[node("cat"),{...node("part",kind),strokes}]});
+ const line={d:"M0 0L1 1"};
+ for(const d of ["M0 0","M0 0 Q1 1","M0 0L1 61","M0 0L1 NaN","M0 0L1 1ZL0 0","M0 0L1 1<script/>","M0 0"+"L1 1".repeat(100)]) assert.equal(draw([{d}]),null);
+ for(const strokes of [undefined,[],Array(17).fill(line),[{...line,fill:"url(#x)"}],[{...line,color:"red"}],[{...line,width:Infinity}],[{...line,onload:"bad"}]]) assert.equal(draw(strokes),null);
+ assert.equal(draw([line],"tree"),null);
 });

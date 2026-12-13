@@ -4,7 +4,7 @@ import {EXTRA_KINDS, EXPRESSIONS, POSES, HAIR, OUTFITS} from "./friendCanvasAsse
 export const CANVAS_TOOL = "update_friend_canvas";
 export const KINDS = [
  "person","cat","house","tree","car","coffee","cloud","sun","desk","book","heart","star","phone","bag","circle","square","line","label",
- ...EXTRA_KINDS
+ "drawing",...EXTRA_KINDS
 ];
 export const COLORS = ["rose","blue","mint","gold","purple","ink","white"];
 export const MOTIONS = ["none","bounce","wiggle","pop"];
@@ -24,6 +24,43 @@ const xPosition = value => number(value,0,320);
 const yPosition = value => number(value,0,180);
 const objectSize = value => number(value,12,120);
 const opacity = value => number(value,0,1);
+
+// One absolute subpath per stroke. Rebuild from validated tokens only.
+const arity = {M:2,L:2,Q:4,C:6};
+function strokePath(d) {
+ if (!text(d,384) || !/^[MLQCZ0-9., -]+$/.test(d)) return null;
+ const tokens = d.replace(/([MLQCZ])/g," $1 ").trim().split(/[ ,]+/);
+ if (tokens[0]!=="M" || tokens.length<6) return null;
+ const closed=tokens.at(-1)==="Z";
+ if (closed) tokens.pop();
+ const output=[];
+ for (let i=0;i<tokens.length;) {
+  const command=tokens[i++];
+  if (!arity[command] || (command==="M" && output.length)) return null;
+  output.push(command);
+  for (let j=0;j<arity[command];j++) {
+   const token=tokens[i++];
+   if (!/^-?\d+(?:\.\d+)?$/.test(token) || !number(Number(token),-60,60)) return null;
+   output.push(token);
+  }
+ }
+ return output.join(" ")+(closed?" Z":"");
+}
+
+function drawingStrokes(strokes) {
+ if (!Array.isArray(strokes) || !strokes.length || strokes.length>16) return null;
+ const result=[];
+ for (const stroke of strokes) {
+  if (!obj(stroke) || !ownKeys(stroke,["d","color","fill","width"])) return null;
+  const {color,fill,width}=stroke;
+  if (color!==undefined && !COLORS.includes(color) || fill!==undefined && !COLORS.includes(fill)
+      || width!==undefined && !number(width,0.25,8)) return null;
+  const d=strokePath(stroke.d);
+  if (!d || d.length>384) return null;
+  result.push({...stroke,d});
+ }
+ return result;
+}
 
 function node(value) {
  if (!obj(value) || !ownKeys(value,nodeKeys)) return null;
@@ -75,8 +112,13 @@ export function applyCanvasPatch(scene, args, report=ignoreIssue) {
      return reject(report,path+"."+key+": choose a supported value; this field is only for person.");
     }
    }
+   const drawing=value.kind==="drawing";
+   if (!drawing && value.strokes!==undefined) return reject(report,path+".strokes: only for drawing.");
+   const strokes=drawing && drawingStrokes(value.strokes);
+   if (drawing && !strokes) return reject(report,path+".strokes: use 1–16 strokes. Each d starts with M then explicit L/Q/C commands, optional final Z, coordinates -60 to 60, max 384 characters. Use palette colors and width 0.25–8.");
    const next = node(value);
    if (!next) return reject(report,path+": check color, rotation, motion, text, opacity and person-only appearance fields.");
+   if (strokes) next.strokes=strokes;
    seen.add(next.id);
    if (index<0) nodes.push(next);
    else nodes[index]=next;
@@ -198,6 +240,7 @@ const array = items => ({type:"ARRAY",items});
 const object = properties => ({type:"OBJECT",properties});
 const nodeProperties = {
  id:str,kind:choice(KINDS),x:num,y:num,size:num,color:choice(COLORS),rotation:num,motion:choice(MOTIONS),text:str,opacity:num,
+ strokes:array({...object({d:{...str,description:"One absolute path: M x y then explicit L x y, Q cx cy x y or C ax ay bx by x y; optional Z. Local coordinates -60 to 60."},color:choice(COLORS),fill:choice(COLORS),width:num}),required:["d"]}),
  expression:choice(EXPRESSIONS),pose:choice(POSES),hair:choice(HAIR),outfit:choice(OUTFITS)
 };
 const nodeKeys = Object.keys(nodeProperties);
@@ -217,6 +260,7 @@ export const CANVAS_TOOLS = [{functionDeclarations:[{
 export const CANVAS_POLICY = `
 [OPTIONAL CREATIVE CANVAS — ADMIN WEB EXPERIMENT]
 When the user asks to draw, edit, animate, or erase, call update_friend_canvas in that turn before describing the result. Use it on your own when a visual joke or imagined scene fits the conversation. Let your established personality guide the visual style.
-Compose 2–8 objects at varied scales and positions. Try oversized props, expressive faces, playful timing, surprising reversals, or silent reaction shots. Set a person's expression, pose, hair, and outfit as needed. For a short skit use one sequence with 2–4 beats, such as failure, relief, and a new mishap. Use stable IDs and action upsert to add or edit objects while preserving the scene. For a dog or tree that is not present yet, send its id, kind, x, y and size. Animal shapes do not accept person-only expression, pose, hair or outfit. For example, a lively dog can use motion bounce or a pulse effect. If a draw fails, follow the returned hint and retry once before describing the result. For a rainy night without losing the current scene, upsert a rain prop with background night.
+Draw the main subject yourself with kind "drawing", even when a preset exists. Invent a distinct silhouette, then add features in stroke order. Reserve presets for supporting props or explicit requests. Use one node per independently editable part. Local (0,0) is the node center, y down; -30 to 30 spans its size. Use 1–16 strokes per drawing, each d up to 384 characters, width 0.25–8 (default 2), optional palette fill, outline defaults to node color. Example wing: {"id":"wing","kind":"drawing","x":160,"y":90,"size":80,"strokes":[{"d":"M -24 12 Q -12 -28 25 -20 Q 16 10 -24 12 Z","fill":"mint"},{"d":"M -20 10 L 8 -8","width":1}]}. To reshape a part upsert its full strokes list. For large sketches add details in later upserts.
+Compose objects at varied scales and positions. Try oversized props, expressive faces, playful timing, surprising reversals, or silent reaction shots. Set a person's expression, pose, hair, and outfit as needed. For a short skit use one sequence with 2–4 beats, such as failure, relief, and a new mishap. Use stable IDs and action upsert to add or edit objects while preserving the scene. For a dog or tree that is not present yet, send its id, kind, x, y and size. Animal shapes do not accept person-only expression, pose, hair or outfit. For example, a lively dog can use motion bounce or a pulse effect. If a draw fails, follow the returned hint and retry once before describing the result. For a rainy night without losing the current scene, upsert a rain prop with background night.
 After a drawing, the app may send up to two screenshots of your own rendered scene tagged CANVAS SELF-REVIEW. Treat them as internal visual feedback, not as learner input. Check the last requested composition and correct only meaningful errors with stable IDs. If the scene is good enough, make no tool call. Never start a new subject or ask a new question during this review. Keep the selected chat language for any labels and speech. Continue talking naturally. Do not interrupt the user, turn the conversation into a quiz or fixed game, draw every turn, read tool arguments aloud, or claim a failed call rendered. If unavailable, continue normal voice chat. The canvas is fictional illustration.
 `;
