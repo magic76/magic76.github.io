@@ -35,4 +35,3 @@
 .crew-scenario-line p.meta{margin:4px 0 0;font-size:14px;line-height:1.6}
 .crew-scenario-line>button{flex:none;align-self:flex-start}
 @media(max-width:480px){.crew-scenario-grid{grid-template-columns:minmax(0,1fr)}}
-
