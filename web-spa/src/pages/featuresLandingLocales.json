@@ -28,7 +28,7 @@
     "multiCta": "体验多 AI 互动",
     "multiTopic": "双角色英语辩论",
     "multiJoin": "加入语音讨论",
-    "explore": "04 / 探索",
+    "explore": "05 / 探索",
     "exploreTitle": "也可以边玩边开口。",
     "exploreDesc": "用语音互动游戏练习表达。",
     "gamesCta": "探索语音游戏",
@@ -42,7 +42,13 @@
     "title": "Koolo｜AI 实时语音英语口语练习",
     "description": "专为 I 人打造，与 AI 老师、AI 朋友实时语音对话，自在练英语口语，还能加入双角色英语讨论。免费资格与额度以体验页为准。",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "专为 I 人打造的 AI 语音学习体验"
+    "introvert": "专为 I 人打造的 AI 语音学习体验",
+    "byok": "04 / 自备 AI 密钥",
+    "byokTitle": "免费开始，更多使用方式由你决定。",
+    "byokDesc": "除了 Koolo 提供的符合资格的免费语音额度，也可以免费创建自己的 Gemini API Key，使用 Google 支持的 AI 功能。",
+    "byokCard": "免费创建密钥",
+    "byokNote": "符合 Google 免费方案资格时无需绑定信用卡。免费模型、配额与使用资格由 Google 决定；部分模型或用量可能需要付费。",
+    "byokCta": "查看免费申请图文教程"
   },
   "ja": {
     "kicker": "KOOLO · リアルタイムAI音声サービス",
@@ -73,7 +79,7 @@
     "multiCta": "複数AIの会話を体験",
     "multiTopic": "2人のAIによる英語討論",
     "multiJoin": "音声で討論に参加",
-    "explore": "04 / 発見",
+    "explore": "05 / 発見",
     "exploreTitle": "遊びながら、英語を話そう。",
     "exploreDesc": "音声で参加するゲームで表現力を練習できます。",
     "gamesCta": "音声ゲームを見る",
@@ -87,7 +93,13 @@
     "title": "Koolo｜リアルタイムAI音声で英会話練習",
     "description": "内向的な人にも寄り添うAI英会話。ブラウザでAI講師やAIの友だちとリアルタイムで話し、2人のAIとの英語討論にも参加。無料利用の条件と残り時間は練習画面でご確認ください。",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "内向的な人にも寄り添うAI英会話"
+    "introvert": "内向的な人にも寄り添うAI英会話",
+    "byok": "04 / 自分の AI キー",
+    "byokTitle": "無料で始め、使い方を自分で選ぶ。",
+    "byokDesc": "条件を満たす場合の Koolo の無料音声枠に加え、Gemini API キーを無料で作成し、対応する AI 機能を利用できます。",
+    "byokCard": "キーの作成は無料",
+    "byokNote": "Google の無料枠の対象プロジェクトはクレジットカード不要です。モデル、利用枠、利用資格は Google が定め、一部のモデルや利用量には料金がかかる場合があります。",
+    "byokCta": "無料キーの取得ガイド（英語）"
   },
   "ko": {
     "kicker": "KOOLO · 실시간 AI 음성 서비스",
@@ -118,7 +130,7 @@
     "multiCta": "멀티 AI 체험하기",
     "multiTopic": "두 AI의 영어 토론",
     "multiJoin": "음성 토론 참여",
-    "explore": "04 / 탐색",
+    "explore": "05 / 탐색",
     "exploreTitle": "게임을 하면서 영어를 말해 보세요.",
     "exploreDesc": "음성으로 참여하는 게임을 통해 표현을 연습하세요.",
     "gamesCta": "음성 게임 탐색",
@@ -132,7 +144,13 @@
     "title": "Koolo｜실시간 AI 음성 영어 회화 연습",
     "description": "내향적인 사람도 편하게 영어를 연습할 수 있도록 설계된 AI 음성 서비스. AI 선생님과 친구, 두 AI의 토론을 체험하세요. 무료 이용 자격과 잔여 시간은 연습 화면에서 확인하세요.",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "내향적인 사람을 위한 AI 영어 회화"
+    "introvert": "내향적인 사람을 위한 AI 영어 회화",
+    "byok": "04 / 내 AI 키",
+    "byokTitle": "무료로 시작하고 사용 방법을 선택하세요.",
+    "byokDesc": "조건을 충족하면 제공되는 Koolo 무료 음성 사용량 외에도 Gemini API 키를 무료로 만들어 지원되는 AI 기능을 이용할 수 있습니다.",
+    "byokCard": "무료 키 생성",
+    "byokNote": "Google 무료 등급 대상 프로젝트는 신용카드가 필요하지 않습니다. 모델, 한도 및 자격은 Google이 결정하며 일부 모델이나 사용량에는 요금이 부과될 수 있습니다.",
+    "byokCta": "무료 키 발급 그림 안내 (영어)"
   },
   "vi": {
     "kicker": "KOOLO · DỊCH VỤ GIỌNG NÓI AI THỜI GIAN THỰC",
@@ -163,7 +181,7 @@
     "multiCta": "Thử tương tác nhiều AI",
     "multiTopic": "Tranh luận tiếng Anh giữa hai AI",
     "multiJoin": "Tham gia thảo luận bằng giọng nói",
-    "explore": "04 / KHÁM PHÁ",
+    "explore": "05 / KHÁM PHÁ",
     "exploreTitle": "Vừa chơi, vừa luyện nói.",
     "exploreDesc": "Luyện cách diễn đạt qua trò chơi tương tác bằng giọng nói.",
     "gamesCta": "Khám phá trò chơi giọng nói",
@@ -177,7 +195,13 @@
     "title": "Koolo – Luyện nói tiếng Anh với AI qua giọng nói trực tiếp",
     "description": "Luyện nói tiếng Anh dành cho người hướng nội với giáo viên và bạn bè AI theo thời gian thực, tham gia tranh luận giữa hai AI. Xem điều kiện miễn phí và thời lượng tại trang luyện tập.",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "Thiết kế dành cho người hướng nội"
+    "introvert": "Thiết kế dành cho người hướng nội",
+    "byok": "04 / AI CỦA RIÊNG BẠN",
+    "byokTitle": "Bắt đầu miễn phí và tự chọn cách dùng AI.",
+    "byokDesc": "Ngoài thời lượng thoại miễn phí của Koolo khi đủ điều kiện, bạn có thể tạo khóa API Gemini riêng miễn phí để dùng các tính năng AI được hỗ trợ.",
+    "byokCard": "Tạo khóa miễn phí",
+    "byokNote": "Dự án đủ điều kiện dùng gói miễn phí của Google không cần thẻ tín dụng. Google quy định mô hình, hạn mức và điều kiện; một số mô hình hoặc mức sử dụng có thể mất phí.",
+    "byokCta": "Hướng dẫn tạo khóa miễn phí có hình (tiếng Anh)"
   },
   "th": {
     "kicker": "KOOLO · บริการเสียง AI แบบเรียลไทม์",
@@ -208,7 +232,7 @@
     "multiCta": "ลองคุยกับ AI หลายตัว",
     "multiTopic": "อภิปรายภาษาอังกฤษโดย AI สองตัว",
     "multiJoin": "เข้าร่วมอภิปรายด้วยเสียง",
-    "explore": "04 / สำรวจ",
+    "explore": "05 / สำรวจ",
     "exploreTitle": "เล่นไปด้วย ฝึกพูดไปด้วย",
     "exploreDesc": "ฝึกการสื่อสารผ่านเกมโต้ตอบด้วยเสียง",
     "gamesCta": "สำรวจเกมเสียง",
@@ -222,7 +246,13 @@
     "title": "Koolo – ฝึกพูดภาษาอังกฤษกับ AI แบบเรียลไทม์",
     "description": "ฝึกพูดภาษาอังกฤษสำหรับคนเก็บตัวกับครูและเพื่อน AI ผ่านเสียงแบบเรียลไทม์ ร่วมอภิปรายกับ AI สองตัวได้ ตรวจสอบสิทธิ์ฟรีและเวลาคงเหลือที่หน้าฝึก",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "ออกแบบโดยคำนึงถึงคนเก็บตัว"
+    "introvert": "ออกแบบโดยคำนึงถึงคนเก็บตัว",
+    "byok": "04 / AI ของคุณเอง",
+    "byokTitle": "เริ่มฟรีและเลือกวิธีใช้ AI ได้เอง",
+    "byokDesc": "นอกจากโควตาเสียงฟรีของ Koolo เมื่อมีสิทธิ์แล้ว คุณยังสร้างคีย์ Gemini API ของตัวเองได้ฟรีเพื่อใช้ฟีเจอร์ AI ที่รองรับ",
+    "byokCard": "สร้างคีย์ฟรี",
+    "byokNote": "โปรเจกต์ที่มีสิทธิ์ใช้แพ็กเกจฟรีของ Google ไม่ต้องใช้บัตรเครดิต Google เป็นผู้กำหนดโมเดล โควตา และสิทธิ์ บางโมเดลหรือการใช้งานอาจมีค่าใช้จ่าย",
+    "byokCta": "คู่มือสร้างคีย์ฟรีพร้อมภาพ (ภาษาอังกฤษ)"
   },
   "id": {
     "kicker": "KOOLO · LAYANAN SUARA AI REAL-TIME",
@@ -253,7 +283,7 @@
     "multiCta": "Coba interaksi multi-AI",
     "multiTopic": "Debat bahasa Inggris dua karakter",
     "multiJoin": "Ikut diskusi lewat suara",
-    "explore": "04 / EKSPLORASI",
+    "explore": "05 / EKSPLORASI",
     "exploreTitle": "Bermain sambil berlatih bicara.",
     "exploreDesc": "Latih kemampuan berekspresi melalui permainan interaktif berbasis suara.",
     "gamesCta": "Jelajahi permainan suara",
@@ -267,7 +297,13 @@
     "title": "Koolo – Latihan Bicara Bahasa Inggris dengan Suara AI Real-Time",
     "description": "Latihan bahasa Inggris untuk introvert dengan tutor dan teman AI melalui suara real-time, serta debat dua karakter AI. Cek kelayakan gratis dan sisa waktu di halaman latihan.",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "Dirancang dengan mempertimbangkan para introvert"
+    "introvert": "Dirancang dengan mempertimbangkan para introvert",
+    "byok": "04 / AI MILIKMU",
+    "byokTitle": "Mulai gratis dan pilih cara menggunakan AI.",
+    "byokDesc": "Selain jatah suara gratis Koolo jika memenuhi syarat, kamu dapat membuat kunci API Gemini sendiri secara gratis untuk menggunakan fitur AI yang didukung.",
+    "byokCard": "Buat kunci gratis",
+    "byokNote": "Proyek yang memenuhi syarat paket gratis Google tidak memerlukan kartu kredit. Model, kuota, dan kelayakan ditentukan Google; model atau penggunaan tertentu mungkin berbayar.",
+    "byokCta": "Panduan bergambar kunci gratis (Inggris)"
   },
   "es": {
     "kicker": "KOOLO · SERVICIO DE VOZ IA EN TIEMPO REAL",
@@ -298,7 +334,7 @@
     "multiCta": "Prueba la interacción con varias IA",
     "multiTopic": "Debate en inglés entre dos personajes",
     "multiJoin": "Participa por voz",
-    "explore": "04 / DESCUBRIMIENTO",
+    "explore": "05 / DESCUBRIMIENTO",
     "exploreTitle": "Habla mientras juegas.",
     "exploreDesc": "Practica cómo expresarte con juegos interactivos por voz.",
     "gamesCta": "Explora los juegos de voz",
@@ -312,7 +348,13 @@
     "title": "Koolo – Practica inglés oral con voz IA en tiempo real",
     "description": "Practica inglés a tu ritmo con tutores y amigos de IA por voz en tiempo real, pensado para personas introvertidas. Participa en debates entre dos personajes. Consulta las condiciones de uso gratuito y el tiempo disponible en la página de práctica.",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "Pensado para personas introvertidas"
+    "introvert": "Pensado para personas introvertidas",
+    "byok": "04 / TU PROPIA IA",
+    "byokTitle": "Empieza gratis y elige cómo usar la IA.",
+    "byokDesc": "Además del tiempo de voz gratuito de Koolo cuando cumplas los requisitos, puedes crear tu propia clave de API de Gemini gratis para utilizar funciones de IA compatibles.",
+    "byokCard": "Crea una clave gratis",
+    "byokNote": "Los proyectos que cumplan los requisitos del nivel gratuito de Google no necesitan tarjeta de crédito. Google determina los modelos, las cuotas y la elegibilidad; algunos modelos o usos pueden ser de pago.",
+    "byokCta": "Guía ilustrada de la clave gratuita (inglés)"
   },
   "pt-BR": {
     "kicker": "KOOLO · SERVIÇO DE VOZ IA EM TEMPO REAL",
@@ -343,7 +385,7 @@
     "multiCta": "Experimente várias IAs",
     "multiTopic": "Debate em inglês entre dois personagens",
     "multiJoin": "Participe por voz",
-    "explore": "04 / DESCOBERTA",
+    "explore": "05 / DESCOBERTA",
     "exploreTitle": "Fale enquanto joga.",
     "exploreDesc": "Pratique como se expressar com jogos interativos por voz.",
     "gamesCta": "Explore jogos por voz",
@@ -357,7 +399,13 @@
     "title": "Koolo – Pratique inglês falado com IA por voz em tempo real",
     "description": "Pratique inglês no seu ritmo com professores e amigos de IA por voz em tempo real, pensado para pessoas introvertidas. Participe de debates entre dois personagens. Confira os requisitos e o tempo gratuito na página de prática.",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "Pensado para pessoas introvertidas"
+    "introvert": "Pensado para pessoas introvertidas",
+    "byok": "04 / SUA PRÓPRIA IA",
+    "byokTitle": "Comece grátis e escolha como usar a IA.",
+    "byokDesc": "Além do tempo de voz gratuito do Koolo quando elegível, você pode criar sua própria chave de API Gemini gratuitamente para usar os recursos de IA compatíveis.",
+    "byokCard": "Crie uma chave grátis",
+    "byokNote": "Projetos elegíveis ao plano gratuito do Google não precisam de cartão de crédito. O Google define modelos, cotas e elegibilidade; alguns modelos ou usos podem exigir pagamento.",
+    "byokCta": "Guia ilustrado da chave gratuita (inglês)"
   },
   "fr": {
     "kicker": "KOOLO · SERVICE VOCAL IA EN TEMPS RÉEL",
@@ -388,7 +436,7 @@
     "multiCta": "Essayer plusieurs IA",
     "multiTopic": "Débat en anglais entre deux personnages",
     "multiJoin": "Participer à l’oral",
-    "explore": "04 / DÉCOUVERTE",
+    "explore": "05 / DÉCOUVERTE",
     "exploreTitle": "Parlez tout en jouant.",
     "exploreDesc": "Entraînez-vous à vous exprimer grâce à des jeux interactifs à la voix.",
     "gamesCta": "Découvrir les jeux vocaux",
@@ -402,7 +450,13 @@
     "title": "Koolo – Pratique de l’anglais oral avec une IA vocale en temps réel",
     "description": "Pratiquez l’anglais à votre rythme avec des professeurs et amis IA à la voix en temps réel, une expérience pensée pour les personnes introverties. Participez à des débats entre deux personnages. Vérifiez les conditions d’accès gratuit et le temps restant sur la page de pratique.",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "Pensé pour les personnes introverties"
+    "introvert": "Pensé pour les personnes introverties",
+    "byok": "04 / VOTRE PROPRE IA",
+    "byokTitle": "Commencez gratuitement et choisissez votre usage de l’IA.",
+    "byokDesc": "En plus du quota vocal gratuit de Koolo sous réserve d’éligibilité, vous pouvez créer gratuitement votre clé API Gemini pour utiliser les fonctionnalités IA compatibles.",
+    "byokCard": "Créez une clé gratuitement",
+    "byokNote": "Les projets éligibles à l’offre gratuite Google n’exigent pas de carte bancaire. Google définit les modèles, quotas et conditions ; certains modèles ou usages peuvent être payants.",
+    "byokCta": "Guide illustré de la clé gratuite (anglais)"
   },
   "de": {
     "kicker": "KOOLO · KI-SPRACHDIENST IN ECHTZEIT",
@@ -433,7 +487,7 @@
     "multiCta": "Mehrere KIs ausprobieren",
     "multiTopic": "Englische Debatte zwischen zwei KI-Charakteren",
     "multiJoin": "Per Stimme mitdiskutieren",
-    "explore": "04 / ENTDECKEN",
+    "explore": "05 / ENTDECKEN",
     "exploreTitle": "Beim Spielen sprechen üben.",
     "exploreDesc": "Trainiere deinen Ausdruck in interaktiven Sprachspielen.",
     "gamesCta": "Sprachspiele entdecken",
@@ -447,6 +501,12 @@
     "title": "Koolo – Englisch sprechen üben mit KI-Stimme in Echtzeit",
     "description": "Englisch in deinem Tempo mit KI-Lehrern und KI-Freunden per Stimme in Echtzeit üben, auch für Introvertierte. Beteilige dich an Debatten zwischen zwei KI-Charakteren. Prüfe die Bedingungen für die kostenlose Nutzung und die Restzeit auf der Übungsseite.",
     "example": "Could you recommend a local restaurant?",
-    "introvert": "Für introvertierte Menschen mitgedacht"
+    "introvert": "Für introvertierte Menschen mitgedacht",
+    "byok": "04 / DEINE EIGENE KI",
+    "byokTitle": "Starte kostenlos und entscheide selbst, wie du KI nutzt.",
+    "byokDesc": "Neben dem kostenlosen Sprachkontingent von Koolo bei entsprechender Berechtigung kannst du kostenlos einen eigenen Gemini-API-Schlüssel erstellen und unterstützte KI-Funktionen nutzen.",
+    "byokCard": "Kostenlosen Schlüssel erstellen",
+    "byokNote": "Berechtigte Projekte im kostenlosen Google-Tarif benötigen keine Kreditkarte. Google bestimmt Modelle, Kontingente und Berechtigung; manche Modelle oder Nutzungen können kostenpflichtig sein.",
+    "byokCta": "Bildanleitung zum kostenlosen Schlüssel (Englisch)"
   }
 }

@@ -168,3 +168,17 @@ test("feature quota note keeps copy at the start and reserves a separate balance
  assert.match(css,/\.koolo-ad-note-time\{[^}]*display:inline-block;min-inline-size:5ch;[^}]*white-space:nowrap/);
  assert.match(css,/\.koolo-ad-note strong\{font-variant-numeric:tabular-nums\}/);
 });
+
+test("Features offers optional free-key education in every locale without replacing the trial",()=>{
+ const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
+ const localized=JSON.parse(readFileSync("web-spa/src/pages/featuresLandingLocales.json","utf8"));
+ const section=page.slice(page.indexOf('<section className="koolo-ad-band koolo-ad-byok">'),page.indexOf('{/* Evidence slot'));
+ assert.ok(section.includes('gemini-key-for-ai-practice/'));
+ assert.match(section,/locale==="zh-TW"\|\|locale==="zh-CN"\?"": "\/en"|locale==="zh-TW"\|\|locale==="zh-CN"\?"":"\/en"/);
+ assert.match(section,/\{x.byokNote\}/);
+ assert.ok(page.indexOf('koolo-ad-band koolo-ad-byok')<page.indexOf('className="koolo-ad-end"'));
+ assert.match(page,/符合 Google 免費方案資格時不必綁定信用卡/);
+ assert.match(page,/some models or usage may require payment/);
+ for(const [locale,copy] of Object.entries(localized))for(const k of ["byok","byokTitle","byokDesc","byokCard","byokNote","byokCta"])assert.ok(copy[k],locale+" "+k);
+ assert.match(page,/to=\{cta\("\/teacher\/live"\)\}/);
+});
