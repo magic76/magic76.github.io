@@ -36,14 +36,14 @@ function Lesson({lesson,locale}:{lesson:JapaneseLesson;locale:string}){
    {lesson.kana.split(" / ").map((row,index)=><div className="crew-course-warmup crew-kana-playback-row" key={index}><div className="crew-kana-playback-text" lang="ja">{row.split(" ").filter(Boolean).map((kana,i)=>{const id="kana-"+index+"-"+i;return <button key={i} type="button" className="btn secondary small crew-kana-character" aria-label={(activeId===id?copy.stop:copy.play)+": "+kana} aria-pressed={activeId===id} onClick={()=>{setSelectedKana(kana);void toggle(id,kana)}}>{kana}</button>})}</div>{play("kana-"+index,row)}</div>)}
    {selectedKana&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:selectedKana,language:"ja"}}>{copy.read}: {selectedKana}</Link>}
   </div>;
- return <article className="crew-course-briefing-card crew-topic-material">
+ return <article className="crew-course-briefing-card crew-topic-material crew-japanese-study">
   {firstStep&&<p className="crew-study-first-step" id="crew-kana-first-step">{t("kanaFirstStep")}</p>}
   {!firstStep&&<><p>{lesson.explanation[key]}</p>{kanaPractice}</>}
   <h2>{lesson.group==="reading"?copy.passage:copy.examples}</h2>
   <div className="crew-course-warmup-list">{lesson.examples.map(([jp,zh,en],index)=>{
    const content=<div className="crew-course-warmup" key={jp} data-first-example={firstStep&&index===0||undefined} aria-describedby={firstStep&&index===0?"crew-kana-first-step":undefined}>
     <div><strong lang="ja">{jp}</strong>{key!=="ja"&&(lesson.group==="reading"&&index===0?<details><summary>{key==="zh"?"查看中文翻譯":"Show English translation"}</summary><p>{key==="zh"?zh:en}</p></details>:<p>{key==="zh"?zh:en}</p>)}</div>
-    <div className="actions">{!jp.includes("→")&&play("example-"+index,jp,firstStep&&index===0)}{!jp.includes("→")&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:jp,language:"ja"}}>{copy.read}</Link>}</div>
+    <div className="actions crew-japanese-study-actions">{!jp.includes("→")&&play("example-"+index,jp,firstStep&&index===0)}{!jp.includes("→")&&<Link className="btn secondary small" to="/teacher/pronunciation" state={{phrase:jp,language:"ja"}}>{copy.read}</Link>}</div>
    </div>;
    return lesson.group==="reading"&&index>0?<details key={jp}><summary>{copy.answer}</summary>{content}</details>:content;
   })}</div>
