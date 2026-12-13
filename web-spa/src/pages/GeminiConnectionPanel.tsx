@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import {trackUsageEvent} from "../analytics/usage";
 import {useTranslation} from "react-i18next";
-import {useLocation,useNavigate,useSearchParams} from "react-router-dom";
+import {Link,useLocation,useNavigate,useSearchParams} from "react-router-dom";
 import i18n from "../i18n";
 import {clearGeminiKey,ensureLive,geminiKey,geminiVerified,saveGeminiKey,setGeminiVerified} from "../lib/runtime";
 import {fetchGuestTrialConfig,guestTrialDiscoveryEnabled} from "../lib/guestTrial";
@@ -253,7 +253,7 @@ export function GeminiConnectionPanel({section="all"}:{section?:"key"|"voice"|"a
      <div className="step"><b>2</b><span><strong>{t("gemini.step2")}</strong><small>{t("gemini.step2Desc")}</small></span></div>
      <div className="step"><b>3</b><span><strong>{t("gemini.step3")}</strong><small>{t("gemini.step3Desc")}</small></span></div>
     </div>
-    <div className="actions"><a className="btn settings-gemini-open" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">{t("gemini.openStudio")}</a></div>
+    <div className="actions"><a className="btn settings-gemini-open" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">{t("gemini.openStudio")}</a><Link className="btn secondary" to="/guides/gemini-key-for-ai-practice/">{t("gemini.guide")}</Link></div>
     <p className="meta settings-gemini-pricing">{t("gemini.pricingNote")} <a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener noreferrer">{t("gemini.pricingLink")}</a></p>
     <label className="label" htmlFor="crew-gemini-key">Gemini API Key</label>
     <input id="crew-gemini-key" className="field" type="password" value={key} onChange={event=>setKey(event.target.value)} placeholder={t("gemini.keyPlaceholder")} autoComplete="off"/>

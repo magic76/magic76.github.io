@@ -54,6 +54,7 @@
     "step3": "Koolo に貼り付け",
     "step3Desc": "確認して保存します。必要ならマイクは後でテストできます。",
     "openStudio": "Google で無料キーを作成 ↗",
+    "guide": "無料 API キー取得ガイド（画像付き）",
     "keyPlaceholder": "API キーを貼り付け",
     "privacy": "キーはこのブラウザに保存されます。利用量と料金は Google プロジェクトで管理されます。",
     "remember": "この端末に保存",
