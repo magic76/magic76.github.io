@@ -9,6 +9,7 @@ import {StudyTeacherFollowUp} from "./StudyTeacherFollowUp";
 import {SaveStudyItem} from "./LearningStudyNav";
 import {speakLearningText,stopLearningSpeech} from "./learningSpeech";
 import {getDeviceCapabilities} from "../lib/deviceCapabilities";
+import {LessonSpeechButton} from "./LessonSpeechButton";
 import "./learningFlow.css";
 import "./englishScenarios.css";
 
@@ -34,25 +35,30 @@ function ScenarioDetail({scenario,locale}:{scenario:EnglishScenario;locale:strin
   finally{if(run.current===token){setActive(null);ownedSpeech.current=false}}
  }
  function stop(){run.current++;if(ownedSpeech.current)stopLearningSpeech();ownedSpeech.current=false;setActive(null)}
+ const stoppable=active!==null&&canStop;
+ const stopLabel=zh?"停止":ja?"停止":"Stop",playingLabel=zh?"播放中":ja?"再生中":"Playing…";
  function play(text:string,id:string,label:string){
-  return <button type="button" className="btn secondary small" disabled={active!==null} aria-label={label} onClick={()=>void listen(text,id)}>{active===id?(zh?"播放中":ja?"再生中":"Playing…"):(zh?"播放":ja?"再生":"Play")}</button>;
+  return <LessonSpeechButton active={active===id} label={label} stopLabel={canStop?stopLabel+": "+text:playingLabel} disabled={active!==null&&!(active===id&&canStop)} onClick={()=>{if(active===id&&canStop)stop();else if(active===null)void listen(text,id)}}/>;
  }
  return <article className="crew-course-briefing-card crew-topic-material crew-scenario-detail">
   <span className="kicker">{scenario.level} · {zh?"自主學習":ja?"自主学習":"Self-study"}</span>
   <h2>{zh?"情境對話":ja?"シーン別会話":"Dialogue"}</h2>
-  {!firstStep&&<StudyTeacherFollowUp topic={scenario.titleEn} locale={locale} compact/>}
   {firstStep&&<p id="crew-coffee-first-step" className="crew-study-first-step">{t("coffeeFirstStep",{questionCount:scenario.questions.length})}</p>}
   <div className="crew-scenario-controls">
-   <button type="button" className={firstStep?"btn primary small crew-scenario-first-play":"btn secondary small"} aria-describedby={firstStep?"crew-coffee-first-step":undefined} disabled={active!==null} onClick={()=>void listen(scenario.lines.map(line=>line[1]).join(" "),"all")}>{active==="all"?(zh?"播放中":ja?"再生中":"Playing…"):(zh?"播放完整對話":ja?"会話をすべて再生":"Play full dialogue")}</button>
-   {canStop&&<button type="button" className="btn secondary small" disabled={active===null} onClick={stop}>{zh?"停止":ja?"停止":"Stop"}</button>}
-   <label><input type="checkbox" checked={slow} disabled={active!==null} onChange={e=>setSlow(e.target.checked)}/>{zh?"慢速":ja?"ゆっくり":"Slow"}</label>
-   {zh&&<label><input type="checkbox" checked={translations} onChange={e=>setTranslations(e.target.checked)}/>{zh?"顯示中文":"Show Chinese"}</label>}
+   <button type="button" className="btn primary crew-scenario-first-play" aria-describedby={firstStep?"crew-coffee-first-step":undefined} disabled={active!==null&&!canStop} onClick={()=>{if(stoppable)stop();else if(active===null)void listen(scenario.lines.map(line=>line[1]).join(" "),"all")}}>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">{stoppable?<rect x="6" y="6" width="12" height="12" rx="2"/>:<path d="M8 5v14l11-7z"/>}</svg>
+    {stoppable?stopLabel:active!==null?playingLabel:(zh?"播放完整對話":ja?"会話をすべて再生":"Play full dialogue")}
+   </button>
+   <div className="crew-scenario-settings">
+    <label><input type="checkbox" checked={slow} disabled={active!==null} onChange={e=>setSlow(e.target.checked)}/>{zh?"慢速":ja?"ゆっくり":"Slow"}</label>
+    {zh&&<label><input type="checkbox" checked={translations} onChange={e=>setTranslations(e.target.checked)}/>{zh?"顯示中文":"Show Chinese"}</label>}
+   </div>
   </div>
-  {firstStep&&<StudyTeacherFollowUp topic={scenario.titleEn} locale={locale} compact/>}
   {speechError&&<p role="status" className="meta">{zh?"裝置語音暫時無法播放，你仍可以閱讀對話與完成測驗。":ja?"音声を再生できません。会話を読んでクイズに回答できます。":"Speech is unavailable. You can still read the dialogue and complete the quiz."}</p>}
   <ol className="crew-scenario-dialogue">{scenario.lines.map(([speaker,en,translation],i)=><li key={i}>
    <div className="crew-scenario-line"><div><small>{(zh?scenario.rolesZh:scenario.roles)[speaker]}</small><p lang="en">{en}</p>{zh&&translations&&<p className="meta">{translation}</p>}</div>{play(en,"line-"+i,(zh?"播放第 ":ja?"再生：":"Play line ")+(i+1))}</div>
   </li>)}</ol>
+  <div className="crew-scenario-teacher"><StudyTeacherFollowUp topic={scenario.titleEn} locale={locale} compact/></div>
   <h2>{zh?"實用表達":ja?"役立つ表現":"Useful expressions"}</h2>
   <ul className="crew-scenario-phrases">{scenario.phrases.map(([en,translation],i)=><li key={en}><div><strong lang="en">{en}</strong>{zh&&translations&&<p className="meta">{translation}</p>}</div><div className="actions">{play(en,"phrase-"+i,(zh?"播放 ":ja?"再生：":"Play ")+en)}<SaveStudyItem text={en} translation={translation} language="en" category="phrase"/></div></li>)}</ul>
   <SelfStudyQuiz key={scenario.slug} questions={scenario.questions} locale={locale} teacherTopic={scenario.titleEn} onComplete={()=>setQuizComplete(true)} onRestart={()=>setQuizComplete(false)}/>
