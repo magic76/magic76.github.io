@@ -33,7 +33,7 @@ export function CustomFriendCallView({soul,en,live,sp,guest,setGuest,onReturn,er
  const active=isFriendCallActive(live.state),connected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const interrupted=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  const dock=useCallComposerDock(connected);
- const photo=usePhotoPreview(live,connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""});
+ const photo=usePhotoPreview(connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""});
  useFriendBodyTheme(false);useFriendVoiceTheme(!active);useFriendTextViewport(true,stage);
  const needsKey=live.state==="error"&&live.errorKind==="key";
  const visual=friendVisualStateKey(live.state,live.voicePhase,needsKey);

@@ -928,7 +928,7 @@ export function useLiveSession(config:Config){
  const discardStagedImage=useCallback(()=>{sessionRef.current?.sendImage(null,{clear:true});stagedImageRef.current=null;setPendingImage(null);setVisionError("")},[]);
  const sendStagedImage=useCallback(()=>sessionRef.current?.sendImage(null,{usePending:true,prompt:"Explain the newest photo in our current conversation language, without restarting."})??false,[]);
  const sendVideoFrame=useCallback((frame:unknown)=>sessionRef.current?.sendVideoFrame?.(frame)??false,[]);
- const observeOutputLevel=useCallback((listener:(level:number,tone?:number)=>void)=>sessionRef.current?.observeOutputLevel(listener),[]);
+ const observeOutputLevel=useCallback((listener:(level:number)=>void)=>sessionRef.current?.observeOutputLevel(listener),[]);
  const setVolume=useCallback((value:number)=>{
   if(!Number.isFinite(value))return;
   const remember=configRef.current.rememberPlaybackVolume;

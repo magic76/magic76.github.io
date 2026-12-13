@@ -14,7 +14,7 @@ test("teacher call removes status dot from teacher avatar",()=>{
  // Verify the connected and pre-call portrait owners, not the old inline DOM.
  assert.match(page,/\{!voiceConnected&&!endingCourse&&<div className="live-identity">/);
  assert.match(page,/if\(leavingCall\)return <main[^>]*><p role="status">/);
- assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\}\/>/);
+ assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} fullPhoto=\{sp.available&&!material\}\/>/);
  assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\}\/>/);
  assert.match(header,/export function TeacherPrecallPortrait[\s\S]*?className="teacher-presence-shell" data-state=\{state\}[\s\S]*?className="teacher-presence-orbit" aria-hidden="true"[\s\S]*?<TeacherAvatar profile=\{profile\}\/>/);
  assert.match(header,/className="teacher-header-portrait" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
@@ -77,4 +77,21 @@ test("learn avatar bridge is visual only, scoped to a new ordinary same-teacher 
  const duplicate=fixture();assert.equal(duplicate.render(),true);duplicate.route.key="second";assert.equal(duplicate.render(),false);duplicate.effect();duplicate.route.key="first";assert.equal(duplicate.render(),false);
  const started=fixture();assert.equal(started.render(),true);started.live.state="connecting";assert.equal(started.render(),false);started.effect();started.live.state="idle";assert.equal(started.render(),false);
  const preference=fixture();assert.equal(preference.render(),true);preference.effect();preference.reduce();assert.equal(preference.render(),false);
+});
+
+test("ordinary pre-call and expanded header show full static teacher portraits without changing the connected controls",()=>{
+ const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
+ const css=read("web-spa/src/teacher/teacherCall.css");
+ const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx");
+ assert.match(header,/if\(fullPhoto\)return [^\n]*className="teacher-precall-photo"[^\n]*<img key=\{profile.id\} src=\{profile.avatar\} alt="" width=\{384\} height=\{384\}/);
+ assert.match(page,/<TeacherPrecallPortrait[^>]+\/>\s*<h1>/);
+ assert.match(css,/\.teacher-precall-photo\{[^}]*width:min\(56vw,22dvh,200px\)[^}]*aspect-ratio:1[^}]*border-radius:18px/);
+ assert.match(css,/\.teacher-precall-photo>img\{[^}]*object-fit:contain/);
+ assert.match(css,/@media\(max-height:660px\)\{[^}]*width:min\(48vw,18dvh,160px\)/);
+ assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*\.teacher-precall-photo>img\{animation:none/);
+ assert.match(css,/\.teacher-floating-portrait-button\{border-radius:16px/);
+ assert.match(css,/\.teacher-floating-portrait-button \.teacher-avatar-image\{[^}]*background-size:contain!important/);
+ assert.match(header,/aria-expanded=\{expanded\} onClick=\{\(\)=>setExpanded\(v=>!v\)\}/);
+ assert.match(picker,/previewTeacherVoiceRecorded\(detail,targetLanguage/);
+ assert.match(picker,/select\(profile.id\);onCloseRef.current\(\)/);
 });

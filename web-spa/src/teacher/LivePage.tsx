@@ -209,7 +209,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const presenceState=teacherPresenceState(live),bridge=useAvatarBridge(profile.id,live,sp.available);
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const composerDock=useCallComposerDock(voiceConnected&&!endingCourse);
- const photo=usePhotoPreview(live,voiceConnected&&!endingCourse&&sp.available&&!material,zh,setCallOptions,"teacher",profile);
+ const photo=usePhotoPreview(voiceConnected&&!endingCourse&&sp.available&&!material,zh,setCallOptions,"teacher",profile);
  const stage=useRef<HTMLElement>(null);
  useFriendTextViewport(true,stage);
  const canRefresh=sp.available&&!guest&&!live.paidVoice&&live.micEnabled&&sessionActive;
@@ -237,7 +237,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
   {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={profile.name} youLabel={t("voice:friendLive.youLabel")} summary={t("voice:friendLive.historySummary")}/>:null}
  </FriendCallMenu>
 {!voiceConnected&&!endingCourse&&<div className="live-identity">
-   <TeacherPrecallPortrait profile={profile} state={presenceState}/>
+   <TeacherPrecallPortrait profile={profile} state={presenceState} fullPhoto={sp.available&&!material}/>
    <h1>{fortuneKind?t("live.fortuneTitle",{name:profile.name}):grammarTitle?grammarTitle:mission?mission.title:t("live.teacherName",{name:profile.name})}</h1>
     {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}
   </div>}

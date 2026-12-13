@@ -147,8 +147,8 @@ test("an avatar can meter an ongoing call and detach without interrupting playba
  assert.equal(session.outputMeter,null);
 });
 
-test("only a live portrait samples speech resonances and silence resets to neutral",t=>{
- let tick,bin=8,silent=false,reads=0;
+test("shared output envelope never samples retired mouth-shape frequencies and resets to zero in silence",t=>{
+ let tick,silent=false,reads=0;
  t.mock.method(global,"setInterval",fn=>{tick=fn;return 1});
  t.mock.method(global,"clearInterval",()=>{tick=null});
  const node=()=>({gain:{value:1},connect(){},disconnect(){}});
@@ -159,7 +159,7 @@ test("only a live portrait samples speech resonances and silence resets to neutr
   sampleRate:48000,destination:{},createGain:node,
   createAnalyser:()=>({...node(),frequencyBinCount:256,
    getByteTimeDomainData:samples=>samples.fill(silent?128:136),
-   getFloatFrequencyData:bands=>{reads++;bands.fill(-Infinity);bands[bin]=-32}
+   getFloatFrequencyData:()=>{reads++}
   })
  };
  const watched=[];
@@ -170,42 +170,36 @@ test("only a live portrait samples speech resonances and silence resets to neutr
  session._stopOutputMeter();
  const detach=session.observeOutputLevel((...args)=>watched.push(args));
  tick();
- bin=26;
- tick();
  silent=true;
  tick();
- assert.equal(reads,2);
- assert.deepEqual(watched.slice(1),[[watched[0][0],0],[watched[0][0],1],[0,0.5]]);
+ assert.equal(reads,0);
+ assert.deepEqual(watched.slice(1),[[watched[0][0]],[0]]);
  detach();
  assert.equal(tick,null);
 });
 
-test("call photo mode keeps calibrated mouths isolated and retires video and art",()=>{
- const calibration=source("web-spa/src/live/callPhotoCalibration.ts");
+test("call photo preview is static for every role and retains the original admin gate",()=>{
  const preview=source("web-spa/src/live/CallPhotoPreview.tsx");
- const avatar=source("web-spa/src/live/CallPhotoAvatar.tsx");
- const mesh=source("web-spa/src/live/photoMesh.ts");
- assert.match(calibration,/role === 'teacher' && id === 'emma' && photo === emmaPhoto/);
- assert.match(calibration,/return undefined/);
  assert.match(preview,/fetchAdminDisplayAccess\(\)/);
  assert.match(preview,/if\(!allowed\)return null/);
  assert.match(preview,/eligible&&opened===identity/);
- assert.match(preview,/calibration&&!failed&&<OptionalWidgetBoundary>/);
  assert.match(preview,/src=\{photo\}/);
- assert.match(avatar,/visibility:active\?'visible':'hidden'/);
- assert.doesNotMatch(avatar+mesh,/HTMLVideoElement|emmaIdle|emmaMotion|Show stylized|setMode\(/);
+ assert.doesNotMatch(preview,/observeOutputLevel|CallPhotoAvatar|photoCalibration|<canvas|<video|setMode\(/);
+ assert.match(preview,/photo&&!failed\?<img/);
+ assert.match(preview,/onError=\{\(\)=>setFailed\(true\)\}/);
+ assert.match(preview,/name\.slice\(0,1\)/);
  assert.match(preview,/const \{id,name,avatar:photo\}=profile/);
  assert.match(preview,/const character=\{role,id,name,photo\}/);
  for(const [file,wiring] of [
-  ["teacher/LivePage.tsx",'usePhotoPreview(live,voiceConnected&&!endingCourse&&sp.available&&!material,zh,setCallOptions,"teacher",profile)'],
-  ["friends/FriendLiveConversation.tsx",'usePhotoPreview(live,voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend)'],
-  ["souls/CustomFriendCallView.tsx",'usePhotoPreview(live,connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""})']
+  ["teacher/LivePage.tsx",'usePhotoPreview(voiceConnected&&!endingCourse&&sp.available&&!material,zh,setCallOptions,"teacher",profile)'],
+  ["friends/FriendLiveConversation.tsx",'usePhotoPreview(voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend)'],
+  ["souls/CustomFriendCallView.tsx",'usePhotoPreview(connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""})']
  ]){
   const call=source("web-spa/src/"+file);
   assert.ok(call.includes(wiring),file+" keeps the original character and eligibility");
   assert.ok(call.includes("photo.button")&&call.includes("photo.portrait"));
  }
- for(const file of ["EmmaAvatar.tsx","EmmaCallPreview.tsx","emmaMesh.ts","emmaMotion.ts","emmaIdle.mp4","emma.webp"]){
+ for(const file of ["EmmaAvatar.tsx","EmmaCallPreview.tsx","emmaMesh.ts","emmaMotion.ts","emmaIdle.mp4","emma.webp","CallPhotoAvatar.tsx","callPhotoCalibration.ts","photoMesh.ts","emmaLips.webp"]){
   assert.equal(fs.existsSync(path.join(root,"web-spa/src/live",file)),false,file);
  }
  assert.match(source("web-spa/src/live/callPhotoPreview.css"),/width:min\(100%,28dvh,300px\)/);

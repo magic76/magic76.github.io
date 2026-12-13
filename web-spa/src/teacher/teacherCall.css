@@ -224,8 +224,8 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 .teacher-header-portrait .teacher-avatar-image,.teacher-floating-portrait-button .teacher-avatar-image{display:block;width:100%;height:100%;border-radius:50%}
 .teacher-header-portrait[data-speaking="true"],.teacher-floating-portrait-button[data-speaking="true"]{border-color:#a99aff;box-shadow:0 0 12px #8066ed88}
 .teacher-floating-portrait{position:fixed;top:calc(env(safe-area-inset-top,0px) + 76px);inset-inline-end:16px;z-index:25;pointer-events:none}
-.teacher-floating-portrait-button{pointer-events:auto;width:min(160px,38vw,32dvh);height:min(160px,38vw,32dvh);padding:5px;box-shadow:0 8px 24px #0009;animation:teacher-portrait-enter .2s ease-out both}
-.teacher-floating-portrait-button[data-speaking="true"]::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #ab9cff;box-shadow:0 0 20px #8066ed88;pointer-events:none;animation:teacher-portrait-speak 1.65s ease-in-out infinite}
+.teacher-floating-portrait-button{border-radius:16px;pointer-events:auto;width:min(160px,38vw,32dvh);height:min(160px,38vw,32dvh);padding:5px;box-shadow:0 8px 24px #0009;animation:teacher-portrait-enter .2s ease-out both}
+.teacher-floating-portrait-button[data-speaking="true"]::after{content:"";position:absolute;inset:-6px;border-radius:20px;border:2px solid #ab9cff;box-shadow:0 0 20px #8066ed88;pointer-events:none;animation:teacher-portrait-speak 1.65s ease-in-out infinite}
 .teacher-header-portrait:focus-visible,.teacher-floating-portrait-button:focus-visible{outline:2px solid #d4e6ff;outline-offset:2px}
 .friend-call-menu-panel .teacher-call-refresh{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;border:1px solid #777;border-radius:10px;background:#242424;color:#f5f5f5;font:inherit}
 @keyframes teacher-portrait-enter{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
@@ -281,3 +281,12 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 @keyframes teacher-camera-tip-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.teacher-camera-tip{animation:none}}
 @media(max-height:480px){.teacher-call-page .friend-phone-controls[data-composer-mode="voice"] .friend-phone-buttons.is-modern:has(.teacher-camera-tip){margin-top:34px}.teacher-camera-tip{display:none}}
+
+/* Ordinary teacher pre-call: preserve the whole square photo and the existing dock. */
+.teacher-call-page .teacher-live-stage .teacher-precall-photo{position:relative;flex:none;width:min(56vw,22dvh,200px);max-width:100%;aspect-ratio:1;overflow:hidden;border-radius:18px;background:#171821;margin-inline:auto}
+.teacher-call-page .teacher-live-stage .teacher-precall-photo>img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;animation:teacher-precall-photo-in 140ms ease-out both}
+.teacher-call-page .teacher-live-stage.friend-phone-stage:has(>.live-identity .teacher-precall-photo){overflow-y:auto}
+.teacher-floating-portrait-button .teacher-avatar-image{border-radius:12px;background-size:contain!important;background-position:center!important}
+@media(max-height:660px){.teacher-call-page .teacher-live-stage .teacher-precall-photo{width:min(48vw,18dvh,160px)}}
+@keyframes teacher-precall-photo-in{from{opacity:.7}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.teacher-call-page .teacher-live-stage .teacher-precall-photo>img{animation:none}}

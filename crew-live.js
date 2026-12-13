@@ -2705,7 +2705,7 @@
   // A call can opt in after connection without restarting the audio graph.
   LiveSession.prototype.observeOutputLevel=function(listener){
     if(this.outputMeter||!this.outputContext||this.stopping)return;
-    this._startOutputMeter(listener,this.outputLimiter||this.outputContext.destination,true);
+    this._startOutputMeter(listener,this.outputLimiter||this.outputContext.destination);
     var session=this,meter=this.outputMeter;
     return function(){if(meter&&session.outputMeter===meter)session._stopOutputMeter();};
   };
@@ -2716,7 +2716,7 @@
     if(this.outputMeterSink){try{this.outputMeterSink.disconnect();}catch(_){}this.outputMeterSink=null;}
   };
 
-  LiveSession.prototype._startOutputMeter=function(listener,playbackDestination,withTone){
+  LiveSession.prototype._startOutputMeter=function(listener,playbackDestination){
     // Optional, privacy-preserving *output* PCM envelope. No microphone data
     // or audio samples leave this session. All other pages remain unchanged.
     if(!this.outputMeter&&this.outputContext&&typeof this.outputContext.createAnalyser==="function"){
@@ -2732,11 +2732,6 @@
         this.outputMeter=meter;
         this.outputMeterSink=zero;
         var samples=new Uint8Array(meter.fftSize);
-        // Only the live portrait requests a spectral cue. Skip fundamental pitch
-        // and compare low vs high vowel resonances, independent of playback gain.
-        var hz=this.outputContext.sampleRate/meter.fftSize;
-        var bands=withTone&&hz>0&&typeof meter.getFloatFrequencyData==="function"
-          ?new Float32Array(Math.min(meter.frequencyBinCount,Math.ceil(3500/hz))):null;
         var self=this;
         this.outputMeterTimer=global.setInterval(function(){
           if(!self.outputMeter||self.stopping||!self.running)return;
@@ -2749,20 +2744,7 @@
           var rms=Math.sqrt(power/samples.length);
           // Normalized RMS, with a noise floor and hard cap.
           var level=Math.max(0,Math.min(1,(rms-0.008)*9));
-          var tone=0.5;
-          if(level&&bands){
-            try{
-              meter.getFloatFrequencyData(bands);
-              var low=0,high=0;
-              for(var j=Math.ceil(450/hz);j<bands.length;j++){
-                var amplitude=Math.pow(10,bands[j]/20);
-                if(j*hz<1500)low+=amplitude;
-                else high+=amplitude;
-              }
-              if(low+high>0)tone=high/(low+high);
-            }catch(_){bands=null}
-          }
-          try{if(withTone)listener(level,tone);else listener(level);}catch(_){}
+          try{listener(level);}catch(_){}
         },65);
       }catch(_){ /* Playback must never depend on metering. */ }
     }

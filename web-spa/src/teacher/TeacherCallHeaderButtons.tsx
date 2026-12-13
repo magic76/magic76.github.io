@@ -14,7 +14,8 @@ export function TeacherCallHeaderButtons({live,endingCourse,historyOpen,onHistor
 }
 
 /** Keep the existing larger identity on the pre-call and recovery screen. */
-export function TeacherPrecallPortrait({profile,state}:{profile:TeacherProfile;state:string}){
+export function TeacherPrecallPortrait({profile,state,fullPhoto=false}:{profile:TeacherProfile;state:string;fullPhoto?:boolean}){
+ if(fullPhoto)return <div className="friend-voice-avatar-anchor"><div className="teacher-precall-photo" data-state={state}><img key={profile.id} src={profile.avatar} alt="" width={384} height={384}/></div></div>;
  return <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={state}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+state}><TeacherAvatar profile={profile}/></div></div></div>;
 }
 
