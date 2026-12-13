@@ -89,6 +89,27 @@ test("event handler rejects unconfigured deployment and invalid or spoofed event
  assert.equal((await onRequestPost({request:request({...payload,event:"vocabulary_practice"}),env})).status,204);
 });
 
+test("voice source detail is private, fixed and backward compatible",async()=>{
+ const {onRequestPost}=compile("functions/api/usage/event.ts");
+ const points=[],env={ANALYTICS_ENGINE:{writeDataPoint:point=>points.push(point)}};
+ for(const detail of ["","free","byok","paid"]){
+  assert.equal((await onRequestPost({request:request({...payload,event:"ai_voice_exchange",detail}),env})).status,204);
+  assert.deepEqual(points.at(-1).blobs,["ai_voice_exchange",payload.visitorId,detail,payload.sessionId,"legacy"]);
+ }
+ for(const detail of ["teacher","voice","private credential"]){
+  assert.equal((await onRequestPost({request:request({...payload,event:"ai_voice_exchange",detail}),env})).status,400);
+ }
+ assert.equal((await onRequestPost({request:request({...payload,detail:"byok"}),env})).status,400);
+ assert.equal(points.length,4);
+ const hook=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
+ const lab=fs.readFileSync(path.join(root,"web-spa/src/labs/AiTalkLab.tsx"),"utf8");
+ assert.ok(hook.includes('trackUsageEvent("ai_voice_exchange",grant?.source==="paid"?"paid":grant?"free":"byok")'));
+ assert.ok(lab.includes('trackUsageEvent("ai_voice_exchange",grant?"free":"byok")'));
+ const dashboard=fs.readFileSync(path.join(root,"web-spa/src/analytics/UsageDashboardPage.tsx"),"utf8");
+ assert.ok(dashboard.includes('row.day===day&&row.event==="ai_voice_exchange"'));
+ assert.ok(dashboard.includes('voiceRows.find(row=>row.detail===detail)?.users'));
+});
+
 test("report handler fails closed without verified Cloudflare Access JWT",async()=>{
  const {onRequestGet}=compile("functions/api/usage/report.ts");
  const blank=await onRequestGet({request:new Request("https://www.3sssi.com/api/usage/report"),env:{}});

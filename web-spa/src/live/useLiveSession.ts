@@ -487,7 +487,7 @@ export function useLiveSession(config:Config){
    if(attempt.assessmentMemberId&&getAssessmentMemberId()!==attempt.assessmentMemberId)throw Error("Session invalidated");
    const sessionContext=configRef.current.resolveSessionContext?.()||configRef.current;
    const session=new window.CrewLive.Session({
-    onVoiceExchange:()=>{if(isActive()&&!voiceUsageReported&&!memoryConfig.pageKey.startsWith("timeline-")){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange")}},
+    onVoiceExchange:()=>{if(isActive()&&!voiceUsageReported&&!memoryConfig.pageKey.startsWith("timeline-")){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange",grant?.source==="paid"?"paid":grant?"free":"byok")}},
     remoteMic:configRef.current.pageKey==="teacher"?getLgRemoteMic():undefined,
     createPlaybackRoute:configRef.current.createPlaybackRoute,
     separateCaptureContext:configRef.current.separateCaptureContext,

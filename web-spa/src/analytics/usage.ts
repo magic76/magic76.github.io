@@ -38,7 +38,7 @@ export type UsageEvent=
   |"pronunciation_started"|"pronunciation_exchange"|"pronunciation_failed"|"ai_talk_started"|"ai_talk_exchange"|"ai_talk_learner_joined"|"text_chat_exchange"|"self_study_started"|"self_study_completed"|"self_study_marked"
   |"circle_thread_open"|"circle_post_published"|"circle_comment_posted";
 type HomeFriendStage = `${"funny"|"casual"|"resume"|"fresh"}_${"pick"|"verify"|"reply"|"second"}`;
-type Detail=HomeFriendStage|"bazi_admin"|"tarot_admin"|"vedic_admin"|"voice_admin"|"ed_ending"|"travel_english"|""|"bazi"|"tarot"|"vedic"|"bazi_yes"|"bazi_partly"|"bazi_no"|"tarot_yes"|"tarot_partly"|"tarot_no"|"vedic_yes"|"vedic_partly"|"vedic_no"|"shorts_home"|"shorts_feed"
+type Detail=HomeFriendStage|"free"|"byok"|"paid"|"bazi_admin"|"tarot_admin"|"vedic_admin"|"voice_admin"|"ed_ending"|"travel_english"|""|"bazi"|"tarot"|"vedic"|"bazi_yes"|"bazi_partly"|"bazi_no"|"tarot_yes"|"tarot_partly"|"tarot_no"|"vedic_yes"|"vedic_partly"|"vedic_no"|"shorts_home"|"shorts_feed"
   |"ai-english-speaking"|"ai-conversation-partner"|"travel-english-dialogues"|"english-pronunciation"|"gemini-key-for-ai-practice"|"ai-reading-aloud"|"japanese-learning"|"english-prefix-re"|"employee-english-training"
   |"under_1m"|"from_1_to_3m"|"from_3_to_10m"|"over_10m"
   |"under_1s"|"from_1_to_3s"|"from_3_to_8s"|"over_8s"
