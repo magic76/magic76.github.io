@@ -14,11 +14,11 @@ test("teacher call removes status dot from teacher avatar",()=>{
  // Verify the connected and pre-call portrait owners, not the old inline DOM.
  assert.match(page,/\{!voiceConnected&&!endingCourse&&<div className="live-identity">/);
  assert.match(page,/if\(leavingCall\)return <main[^>]*><p role="status">/);
- assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} fullPhoto=\{sp.available&&!material\}\/>/);
- assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\}\/>/);
+ assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\} hidden=\{pic\}\/>/);
+ assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\} movable=\{pic\}\/>/);
  assert.match(header,/export function TeacherPrecallPortrait[\s\S]*?className="teacher-presence-shell" data-state=\{state\}[\s\S]*?className="teacher-presence-orbit" aria-hidden="true"[\s\S]*?<TeacherAvatar profile=\{profile\}\/>/);
  assert.match(header,/className="teacher-header-portrait" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
- assert.match(header,/connected&&expanded&&createPortal\([\s\S]*?className="teacher-floating-portrait-button" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
+ assert.match(header,/!movable&&connected&&expanded&&createPortal\([\s\S]*?className="teacher-floating-portrait-button" data-speaking=\{speaking\}(?:(?!<\/button>)[\s\S])*?<TeacherAvatar profile=\{profile\} decorative\/><\/button>/);
  assert.match(avatar,/className=\{"teacher-avatar-image "\+className\}/);
  for(const source of [page,header,avatar])assert.doesNotMatch(source,/\blive-presence-dot\b/);
  // Preserve speaking feedback and the reduced-motion contract.
@@ -79,19 +79,49 @@ test("learn avatar bridge is visual only, scoped to a new ordinary same-teacher 
  const preference=fixture();assert.equal(preference.render(),true);preference.effect();preference.reduce();assert.equal(preference.render(),false);
 });
 
-test("ordinary pre-call and expanded header show full static teacher portraits without changing the connected controls",()=>{
+test("ordinary teacher photo starts closed and only mounts from the original header trigger",()=>{
  const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx");
+ const widget=read("web-spa/src/teacher/TeacherMovablePhoto.tsx");
  const css=read("web-spa/src/teacher/teacherCall.css");
  const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx");
- assert.match(header,/if\(fullPhoto\)return [^\n]*className="teacher-precall-photo"[^\n]*<img key=\{profile.id\} src=\{profile.avatar\} alt="" width=\{384\} height=\{384\}/);
- assert.match(page,/<TeacherPrecallPortrait[^>]+\/>\s*<h1>/);
- assert.match(css,/\.teacher-precall-photo\{[^}]*width:min\(56vw,22dvh,200px\)[^}]*aspect-ratio:1[^}]*border-radius:18px/);
- assert.match(css,/\.teacher-precall-photo>img\{[^}]*object-fit:contain/);
- assert.match(css,/@media\(max-height:660px\)\{[^}]*width:min\(48vw,18dvh,160px\)/);
- assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*\.teacher-precall-photo>img\{animation:none/);
- assert.match(css,/\.teacher-floating-portrait-button\{border-radius:16px/);
- assert.match(css,/\.teacher-floating-portrait-button \.teacher-avatar-image\{[^}]*background-size:contain!important/);
+ assert.match(page,/const pic=sp.available&&!material&&!endingCourse/);
+ assert.match(header,/if\(hidden\)return null/);
+ assert.doesNotMatch(header+css,/teacher-precall-photo/);
+ assert.match(header,/\[expanded,setExpanded\]=useState\(false\)/);
+ assert.match(header,/showPortrait=connected\|\|movable/);
+ assert.match(header,/movable&&showPortrait&&expanded&&<TeacherMovablePhoto profile=\{profile\} onClose=\{close\}\/>/);
+ assert.match(header,/useEffect\(\(\)=>\{setExpanded\(false\)\},\[profile.id,movable\]\)/);
+ assert.match(header,/\["idle","ended","error","requesting-mic","connecting"\].includes\(live.state\)/);
  assert.match(header,/aria-expanded=\{expanded\} onClick=\{\(\)=>setExpanded\(v=>!v\)\}/);
+ assert.match(widget,/<img src=\{profile.avatar\} alt=\{profile.name\} draggable=\{false\}/);
+ assert.match(widget,/className="teacher-photo-dismiss"[^>]*onClick=\{onClose\}/);
+ assert.match(widget,/className="teacher-photo-move"[^>]*aria-label=\{moveLabel\}/);
+ assert.match(css,/\.teacher-photo-layer\{[^}]*pointer-events:none/);
+ assert.match(css,/\.teacher-movable-photo\{[^}]*touch-action:none[^}]*border-radius:16px/);
+ assert.match(css,/\.teacher-movable-photo>img\{[^}]*object-fit:contain/);
+ assert.match(css,/\.teacher-floating-portrait-button\{border-radius:16px/);
  assert.match(picker,/previewTeacherVoiceRecorded\(detail,targetLanguage/);
  assert.match(picker,/select\(profile.id\);onCloseRef.current\(\)/);
+ assert.doesNotMatch(widget+header,/localStorage|sessionStorage|CallPhotoAvatar/);
+});
+
+test("photo positions clamp at all four edges and after viewport rotation",()=>{
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/teacherPhotoPosition.ts")).replace(/^export /gm,"");
+ const clamp=Function(source+";return clampTeacherPhoto")();
+ for(const [width,height] of [[360,640],[390,844],[430,932],[844,390]]){
+  const b={left:8,top:76,right:width-8,bottom:height-100},size=Math.min(160,width*.38,height*.32,b.right-b.left,b.bottom-b.top);
+  assert.deepEqual(clamp({x:-100,y:-100},b,size),{x:8,y:76});
+  assert.deepEqual(clamp({x:1000,y:1000},b,size),{x:b.right-size,y:b.bottom-size});
+  assert.deepEqual(clamp({x:8,y:76},b,size),{x:8,y:76});
+ }
+ const sourceText=read("web-spa/src/teacher/teacherPhotoPosition.ts");
+ assert.match(sourceText,/panel.setPointerCapture\(event.pointerId\)/);
+ assert.match(sourceText,/event.target.closest\("button"\)/);
+ assert.match(sourceText,/panel.addEventListener\("pointercancel",end\)/);
+ assert.match(sourceText,/panel.addEventListener\("lostpointercapture",end\)/);
+ assert.match(sourceText,/move.addEventListener\("click",nextCorner\)/);
+ assert.match(sourceText,/move.addEventListener\("keydown",keys\)/);
+ assert.match(sourceText,/viewport\?\.addEventListener\("resize",layout\)/);
+ assert.match(sourceText,/observer\?\.disconnect\(\)/);
+ assert.doesNotMatch(sourceText,/window.addEventListener\("pointer/);
 });

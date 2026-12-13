@@ -2,6 +2,7 @@ import {useTranslation} from "react-i18next";
 import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {TeacherAvatar} from "./TeacherAvatar";
+import {TeacherMovablePhoto} from "./TeacherMovablePhoto";
 import type {TeacherProfile} from "./teacherProfiles";
 import {formatCallClock} from "../live/paidVoiceContinuation.mjs";
 import type {ReturnTypeOfLive} from "../live/types";
@@ -14,21 +15,22 @@ export function TeacherCallHeaderButtons({live,endingCourse,historyOpen,onHistor
 }
 
 /** Keep the existing larger identity on the pre-call and recovery screen. */
-export function TeacherPrecallPortrait({profile,state,fullPhoto=false}:{profile:TeacherProfile;state:string;fullPhoto?:boolean}){
- if(fullPhoto)return <div className="friend-voice-avatar-anchor"><div className="teacher-precall-photo" data-state={state}><img key={profile.id} src={profile.avatar} alt="" width={384} height={384}/></div></div>;
+export function TeacherPrecallPortrait({profile,state,hidden=false}:{profile:TeacherProfile;state:string;hidden?:boolean}){
+ if(hidden)return null;
  return <div className="friend-voice-avatar-anchor"><div className="teacher-presence-shell" data-state={state}><span className="teacher-presence-orbit" aria-hidden="true"/><div className={"teacher-live-avatar teacher-presence "+state}><TeacherAvatar profile={profile}/></div></div></div>;
 }
 
 /** Connected portrait and clock replace the second identity row. */
-export function TeacherHeaderIdentity({live,profile,language,connected}:{live:ReturnTypeOfLive;profile:TeacherProfile;language:string;connected:boolean}){
+export function TeacherHeaderIdentity({live,profile,language,connected,movable=false}:{live:ReturnTypeOfLive;profile:TeacherProfile;language:string;connected:boolean;movable?:boolean}){
  const {t}=useTranslation("lesson");
  const [expanded,setExpanded]=useState(false),trigger=useRef<HTMLButtonElement>(null);
- const speaking=connected&&live.state==="speaking";
+ const speaking=connected&&live.state==="speaking",showPortrait=connected||movable;
  const close=()=>{setExpanded(false);trigger.current?.focus({preventScroll:true})};
- useEffect(()=>{if(!connected)setExpanded(false)},[connected]);
+ useEffect(()=>{setExpanded(false)},[profile.id,movable]);
+ useEffect(()=>{if(!showPortrait||movable&&["idle","ended","error","requesting-mic","connecting"].includes(live.state))setExpanded(false)},[showPortrait,movable,live.state]);
  useEffect(()=>{if(!expanded)return;const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){setExpanded(false);trigger.current?.focus({preventScroll:true})}};window.addEventListener("keydown",escape);return()=>window.removeEventListener("keydown",escape)},[expanded]);
  const label=profile.name+" · "+t(expanded?"textbook.camera.restore":"textbook.camera.enlarge");
- return <>{connected&&<button ref={trigger} type="button" className="teacher-header-portrait" data-speaking={speaking} aria-label={label} title={label} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}><TeacherAvatar profile={profile} decorative/></button>}<div className="app-title"><strong>{profile.name}</strong><small>{connected?language+" · "+formatCallClock(Math.floor(live.durationMs/1000)):"Koolo Teacher · "+language}</small></div>{connected&&expanded&&createPortal(<div className="teacher-floating-portrait"><button type="button" className="teacher-floating-portrait-button" data-speaking={speaking} aria-label={label} title={label} onClick={close}><TeacherAvatar profile={profile} decorative/></button></div>,document.body)}</>;
+ return <>{showPortrait&&<button ref={trigger} type="button" className="teacher-header-portrait" data-speaking={speaking} aria-label={label} title={label} aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}><TeacherAvatar profile={profile} decorative/></button>}<div className="app-title"><strong>{profile.name}</strong><small>{connected?language+" · "+formatCallClock(Math.floor(live.durationMs/1000)):"Koolo Teacher · "+language}</small></div>{movable&&showPortrait&&expanded&&<TeacherMovablePhoto profile={profile} onClose={close}/>}{!movable&&connected&&expanded&&createPortal(<div className="teacher-floating-portrait"><button type="button" className="teacher-floating-portrait-button" data-speaking={speaking} aria-label={label} title={label} onClick={close}><TeacherAvatar profile={profile} decorative/></button></div>,document.body)}</>;
 }
 
 /** Keep the existing BYOK reconnect action in the options sheet. */
