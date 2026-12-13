@@ -79,3 +79,6 @@
 .crew-travel-quiz-options .crew-ed-quiz-option{font-size:15px;text-align:left;padding:10px 14px;line-height:1.5;overflow-wrap:anywhere}
 .crew-ed-quiz-question .crew-travel-quiz-prompt{font-size:clamp(20px,4vw,26px);overflow-wrap:anywhere}
 .crew-ed-quiz-actions a.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;white-space:normal}
+
+/* Cropped, credential-free Google AI Studio screenshots; only this guide loads them. */
+.crew-guide-screenshot{display:block;max-width:100%;height:auto;margin:16px 0;border:1px solid #dbe2eb;border-radius:12px;background:#fff}

@@ -54,6 +54,7 @@
     "step3": "貼回 Koolo",
     "step3Desc": "驗證並儲存；需要語音時再測試麥克風。",
     "openStudio": "前往 Google 免費建立 Key ↗",
+    "guide": "免費申請圖文教學",
     "keyPlaceholder": "貼上 API key",
     "privacy": "Key 僅儲存在這台瀏覽器。用量與費用由你的 Google 專案管理。",
     "remember": "記住在這台裝置",

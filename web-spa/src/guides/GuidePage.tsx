@@ -33,8 +33,9 @@ export function GuidePage(){
    <h1>{guide.headline}</h1>
    <p>{guide.intro}</p>
    <div className="crew-guide-actions">
-    <Link className="btn" to={guide.target} onClick={()=>trackUsageEvent("guide_cta_click",slug)}>{guide.cta} <Arrow direction="right"/></Link>
-    <Link className="btn secondary" to={canonicalGuideTarget(guide.secondaryTarget)}>{guide.secondary}</Link>
+    {slug==="gemini-key-for-ai-practice"&&<a className="btn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">{english?"Create a free key with Google":"前往 Google 免費申請"} <Arrow direction="up-right"/></a>}
+    <Link className={slug==="gemini-key-for-ai-practice"?"btn secondary":"btn"} to={guide.target} onClick={()=>trackUsageEvent("guide_cta_click",slug)}>{guide.cta} <Arrow direction="right"/></Link>
+    {slug!=="gemini-key-for-ai-practice"&&<Link className="btn secondary" to={canonicalGuideTarget(guide.secondaryTarget)}>{guide.secondary}</Link>}
    </div>
    <small className="crew-guide-requirement">{english?
     "Use daily free AI voice without an API key. Check current limits and sign-in options.":
@@ -52,6 +53,7 @@ export function GuidePage(){
      <span className="crew-guide-step">0{index+1}</span>
      <h2>{section.heading}</h2>
      {section.paragraphs.map(p=><p key={p}>{p}</p>)}
+     {section.image&&<img className="crew-guide-screenshot" src={section.image.src} alt={section.image.alt} width={section.image.width} height={section.image.height} loading="lazy" decoding="async"/>}
      {section.sample&&<div className="crew-guide-sample">
       <strong>{section.sample.label}</strong>
       {section.sample.text.startsWith("https://")?
@@ -63,6 +65,7 @@ export function GuidePage(){
     <section className="crew-guide-faq" aria-label={english?"Frequently asked questions":"常見問題"}>
      <h2>{english?"Frequently asked questions":"常見問題"}</h2>
      {guide.faq.map(entry=><details key={entry.question}><summary>{entry.question}</summary><p>{entry.answer}</p></details>)}
+     {slug==="gemini-key-for-ai-practice"&&<p><a href="https://ai.google.dev/gemini-api/docs/billing" target="_blank" rel="noopener noreferrer">{english?"Google billing and free-tier eligibility":"Google 官方計費與免費資格"}</a> · <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">{english?"Gemini API terms":"Gemini API 使用條款"}</a></p>}
     </section>
     <section className="crew-guide-end">
      <h2>{english?"Ready to try it yourself?":"想自己試試看？"}</h2>
