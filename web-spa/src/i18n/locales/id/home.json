@@ -34,9 +34,9 @@
   },
   "productInfo": {
     "about": "Kenali Koolo",
-    "freeKey": "Kunci AI gratis (panduan Inggris)",
+    "freeKey": "Kunci AI gratis",
     "freeKeyRibbon": "Kunci AI gratis",
-    "freeKeyRibbonSub": "Panduan Inggris"
+    "freeKeyRibbonSub": "Lihat panduan"
   },
   "setup": {
     "title": "Buat Gemini API Key gratis",

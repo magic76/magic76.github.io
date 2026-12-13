@@ -1,12 +1,12 @@
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {normalizeUiLocale} from "../i18n/localeCatalog";
+import {normalizeUiLocale,localePrefix} from "../i18n/localeCatalog";
 import {trackUsageEvent} from "../analytics/usage";
 
 export function freeKeyGuideHref(language:string){
  const locale=normalizeUiLocale(language)||"zh-TW";
  const guide="/guides/gemini-key-for-ai-practice/";
- return (locale==="zh-TW"||locale==="zh-CN"?"":"/en")+guide;
+ return localePrefix(locale)+guide;
 }
 
 /** Public information, not a prerequisite for starting practice. */

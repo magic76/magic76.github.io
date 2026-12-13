@@ -56,3 +56,30 @@ test("Gemini tutorial visual layout is scoped and has a direct fifth-step setup 
  assert.match(css,/\.crew-guide-hero--gemini \.crew-guide-actions\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
  assert.match(css,/\.crew-gemini-step-card>figure[^\n]*grid-column:1\/-1/);
 });
+
+test("all ten additional Gemini tutorial translations preserve the original five steps, screenshots, help and FAQ",()=>{
+ const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code).filter(code=>!["zh-TW","en"].includes(code));
+ const translations=JSON.parse(read("web-spa/src/guides/geminiGuideLocales.json"));
+ assert.deepEqual(Object.keys(translations).sort(),locales.sort());
+ for(const [code,value] of Object.entries(translations)){
+  assert.ok(value.headline&&value.description&&value.intro,code);
+  assert.equal(value.bullets.length,3,code);
+  assert.equal(value.sections.length,7,code);
+  assert.equal(value.faq.length,6,code);
+  assert.ok(value.sections.every(s=>s.heading&&s.paragraphs.every(Boolean)),code);
+  assert.ok(value.sections.slice(0,4).every(s=>s.alt),code);
+  assert.ok(value.sections[0].paragraphs.join(" ").includes("Create API key"),code);
+  assert.ok(value.sections[2].paragraphs.join(" ").includes("Free tier"),code);
+  assert.ok(value.sections[6].paragraphs.join(" ").includes("429"),code);
+  assert.ok(value.faq[1].answer.includes("18"),code);
+  assert.ok(Object.values(value.ui).every(s=>typeof s==="string"&&s.trim()),code);
+  assert.equal(Object.keys(value.ui).length,24,code);
+ }
+ const page=read("web-spa/src/guides/GuidePage.tsx"),copy=read("web-spa/src/guides/geminiGuideCopy.ts");
+ assert.match(page,/isGemini&&baseGuide\?localizedGeminiGuide\(baseGuide,i18n.language\)/);
+ assert.match(copy,/\.\.\.base,title:headline\+" \| Koolo"/);
+ assert.match(copy,/\.\.\.section.image,alt:translated.alt/);
+ assert.match(copy,/\.\.\.section.sample,label:sample\[0\],note:sample\[1\]/);
+ assert.match(read("web-spa/src/pages/HomeProductLinks.tsx"),/return localePrefix\(locale\)\+guide/);
+ assert.match(read("web-spa/src/pages/FeaturesLandingPage.tsx"),/cta\(freeKeyGuideHref\(locale\)\)/);
+});

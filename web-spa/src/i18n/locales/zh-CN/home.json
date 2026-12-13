@@ -34,9 +34,9 @@
   },
   "productInfo": {
     "about": "认识 Koolo",
-    "freeKey": "免费 AI 密钥（繁中教程）",
+    "freeKey": "免费 AI 密钥",
     "freeKeyRibbon": "免费 AI 密钥",
-    "freeKeyRibbonSub": "繁中申请教程"
+    "freeKeyRibbonSub": "查看申请教程"
   },
   "setup": {
     "title": "Gemini API Key 可以免费创建",

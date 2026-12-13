@@ -8,6 +8,7 @@ import {fetchAccountSession} from "../lib/accountSession";
 import seo from "./publicHubSeo.json";
 import localizedCopy from "./featuresLandingLocales.json";
 import {normalizeUiLocale,type UiLocale} from "../i18n/localeCatalog";
+import {freeKeyGuideHref} from "./HomeProductLinks";
 import jamesPortrait from "../../../assets/teacher/teacher-james.webp";
 import "./featuresLanding.css";
 
@@ -123,7 +124,7 @@ export default function FeaturesLandingPage(){
    <section className="koolo-ad-band koolo-ad-byok">
     <div className="koolo-ad-wrap koolo-ad-split">
      <div className="koolo-ad-section-copy"><p className="koolo-ad-kicker">{x.byok}</p><h2>{x.byokTitle}</h2><p>{x.byokDesc}</p></div>
-     <div className="koolo-ad-byok-card"><div className="koolo-ad-byok-mark" aria-hidden="true"><span>✳</span></div><h3>{x.byokCard}</h3><p>{x.byokNote}</p><a className="koolo-ad-button" href={cta((locale==="zh-TW"||locale==="zh-CN"?"":"/en")+"/guides/gemini-key-for-ai-practice/")}>{x.byokCta} <span aria-hidden="true">→</span></a></div>
+     <div className="koolo-ad-byok-card"><div className="koolo-ad-byok-mark" aria-hidden="true"><span>✳</span></div><h3>{x.byokCard}</h3><p>{x.byokNote}</p><a className="koolo-ad-button" href={cta(freeKeyGuideHref(locale))}>{x.byokCta} <span aria-hidden="true">→</span></a></div>
     </div>
    </section>
    {/* Evidence slot: publish only owner-approved metrics or testimonials with sources. */}

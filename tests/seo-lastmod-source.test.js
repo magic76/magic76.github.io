@@ -173,7 +173,7 @@ test("Features offers optional free-key education in every locale without replac
  const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
  const localized=JSON.parse(readFileSync("web-spa/src/pages/featuresLandingLocales.json","utf8"));
  const section=page.slice(page.indexOf('<section className="koolo-ad-band koolo-ad-byok">'),page.indexOf('{/* Evidence slot'));
- assert.ok(section.includes('gemini-key-for-ai-practice/'));
+ assert.ok(section.includes('freeKeyGuideHref(locale)'));
  assert.match(section,/locale==="zh-TW"\|\|locale==="zh-CN"\?"": "\/en"|locale==="zh-TW"\|\|locale==="zh-CN"\?"":"\/en"/);
  assert.match(section,/\{x.byokNote\}/);
  assert.ok(page.indexOf('koolo-ad-band koolo-ad-byok')<page.indexOf('className="koolo-ad-end"'));

@@ -34,9 +34,9 @@
   },
   "productInfo": {
     "about": "Découvrir Koolo",
-    "freeKey": "Clé IA gratuite (guide en anglais)",
+    "freeKey": "Clé IA gratuite",
     "freeKeyRibbon": "Clé IA gratuite",
-    "freeKeyRibbonSub": "Guide en anglais"
+    "freeKeyRibbonSub": "Voir le guide"
   },
   "setup": {
     "title": "Créez gratuitement une clé API Gemini",

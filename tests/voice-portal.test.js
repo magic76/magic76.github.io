@@ -538,7 +538,7 @@ test("the actual public voice portal mounts one free-key sticker on the orb, not
  assert.match(page,/<strong>\{copy.freeKeyRibbon\}<\/strong><span>\{copy.freeKeyRibbonSub\}/);
  assert.match(shared,/export function freeKeyGuideHref\(language:string\)/);
  assert.match(shared,/const guide="\/guides\/gemini-key-for-ai-practice\/"/);
- assert.match(shared,/return \(locale==="zh-TW"\|\|locale==="zh-CN"\?"":"\/en"\)\+guide/);
+ assert.match(shared,/return localePrefix\(locale\)\+guide/);
  assert.match(css,/\.vp-orb-stage\{[^}]*pointer-events:none/);
  assert.match(css,/\.voice-portal \.vp-free-key-ribbon\{position:absolute;top:7%;right:0;[^}]*pointer-events:auto;[^}]*min-height:44px;[^}]*transform:rotate\(7deg\)/);
  const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));

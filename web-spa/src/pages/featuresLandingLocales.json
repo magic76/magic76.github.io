@@ -99,7 +99,7 @@
     "byokDesc": "条件を満たす場合の Koolo の無料音声枠に加え、Gemini API キーを無料で作成し、対応する AI 機能を利用できます。",
     "byokCard": "キーの作成は無料",
     "byokNote": "Google の無料枠の対象プロジェクトはクレジットカード不要です。モデル、利用枠、利用資格は Google が定め、一部のモデルや利用量には料金がかかる場合があります。",
-    "byokCta": "無料キーの取得ガイド（英語）"
+    "byokCta": "無料キーの取得ガイド"
   },
   "ko": {
     "kicker": "KOOLO · 실시간 AI 음성 서비스",
@@ -150,7 +150,7 @@
     "byokDesc": "조건을 충족하면 제공되는 Koolo 무료 음성 사용량 외에도 Gemini API 키를 무료로 만들어 지원되는 AI 기능을 이용할 수 있습니다.",
     "byokCard": "무료 키 생성",
     "byokNote": "Google 무료 등급 대상 프로젝트는 신용카드가 필요하지 않습니다. 모델, 한도 및 자격은 Google이 결정하며 일부 모델이나 사용량에는 요금이 부과될 수 있습니다.",
-    "byokCta": "무료 키 발급 그림 안내 (영어)"
+    "byokCta": "무료 키 발급 그림 안내"
   },
   "vi": {
     "kicker": "KOOLO · DỊCH VỤ GIỌNG NÓI AI THỜI GIAN THỰC",
@@ -201,7 +201,7 @@
     "byokDesc": "Ngoài thời lượng thoại miễn phí của Koolo khi đủ điều kiện, bạn có thể tạo khóa API Gemini riêng miễn phí để dùng các tính năng AI được hỗ trợ.",
     "byokCard": "Tạo khóa miễn phí",
     "byokNote": "Dự án đủ điều kiện dùng gói miễn phí của Google không cần thẻ tín dụng. Google quy định mô hình, hạn mức và điều kiện; một số mô hình hoặc mức sử dụng có thể mất phí.",
-    "byokCta": "Hướng dẫn tạo khóa miễn phí có hình (tiếng Anh)"
+    "byokCta": "Hướng dẫn tạo khóa miễn phí có hình"
   },
   "th": {
     "kicker": "KOOLO · บริการเสียง AI แบบเรียลไทม์",
@@ -252,7 +252,7 @@
     "byokDesc": "นอกจากโควตาเสียงฟรีของ Koolo เมื่อมีสิทธิ์แล้ว คุณยังสร้างคีย์ Gemini API ของตัวเองได้ฟรีเพื่อใช้ฟีเจอร์ AI ที่รองรับ",
     "byokCard": "สร้างคีย์ฟรี",
     "byokNote": "โปรเจกต์ที่มีสิทธิ์ใช้แพ็กเกจฟรีของ Google ไม่ต้องใช้บัตรเครดิต Google เป็นผู้กำหนดโมเดล โควตา และสิทธิ์ บางโมเดลหรือการใช้งานอาจมีค่าใช้จ่าย",
-    "byokCta": "คู่มือสร้างคีย์ฟรีพร้อมภาพ (ภาษาอังกฤษ)"
+    "byokCta": "คู่มือสร้างคีย์ฟรีพร้อมภาพ"
   },
   "id": {
     "kicker": "KOOLO · LAYANAN SUARA AI REAL-TIME",
@@ -303,7 +303,7 @@
     "byokDesc": "Selain jatah suara gratis Koolo jika memenuhi syarat, kamu dapat membuat kunci API Gemini sendiri secara gratis untuk menggunakan fitur AI yang didukung.",
     "byokCard": "Buat kunci gratis",
     "byokNote": "Proyek yang memenuhi syarat paket gratis Google tidak memerlukan kartu kredit. Model, kuota, dan kelayakan ditentukan Google; model atau penggunaan tertentu mungkin berbayar.",
-    "byokCta": "Panduan bergambar kunci gratis (Inggris)"
+    "byokCta": "Panduan bergambar kunci gratis"
   },
   "es": {
     "kicker": "KOOLO · SERVICIO DE VOZ IA EN TIEMPO REAL",
@@ -354,7 +354,7 @@
     "byokDesc": "Además del tiempo de voz gratuito de Koolo cuando cumplas los requisitos, puedes crear tu propia clave de API de Gemini gratis para utilizar funciones de IA compatibles.",
     "byokCard": "Crea una clave gratis",
     "byokNote": "Los proyectos que cumplan los requisitos del nivel gratuito de Google no necesitan tarjeta de crédito. Google determina los modelos, las cuotas y la elegibilidad; algunos modelos o usos pueden ser de pago.",
-    "byokCta": "Guía ilustrada de la clave gratuita (inglés)"
+    "byokCta": "Guía ilustrada de la clave gratuita"
   },
   "pt-BR": {
     "kicker": "KOOLO · SERVIÇO DE VOZ IA EM TEMPO REAL",
@@ -405,7 +405,7 @@
     "byokDesc": "Além do tempo de voz gratuito do Koolo quando elegível, você pode criar sua própria chave de API Gemini gratuitamente para usar os recursos de IA compatíveis.",
     "byokCard": "Crie uma chave grátis",
     "byokNote": "Projetos elegíveis ao plano gratuito do Google não precisam de cartão de crédito. O Google define modelos, cotas e elegibilidade; alguns modelos ou usos podem exigir pagamento.",
-    "byokCta": "Guia ilustrado da chave gratuita (inglês)"
+    "byokCta": "Guia ilustrado da chave gratuita"
   },
   "fr": {
     "kicker": "KOOLO · SERVICE VOCAL IA EN TEMPS RÉEL",
@@ -456,7 +456,7 @@
     "byokDesc": "En plus du quota vocal gratuit de Koolo sous réserve d’éligibilité, vous pouvez créer gratuitement votre clé API Gemini pour utiliser les fonctionnalités IA compatibles.",
     "byokCard": "Créez une clé gratuitement",
     "byokNote": "Les projets éligibles à l’offre gratuite Google n’exigent pas de carte bancaire. Google définit les modèles, quotas et conditions ; certains modèles ou usages peuvent être payants.",
-    "byokCta": "Guide illustré de la clé gratuite (anglais)"
+    "byokCta": "Guide illustré de la clé gratuite"
   },
   "de": {
     "kicker": "KOOLO · KI-SPRACHDIENST IN ECHTZEIT",
@@ -507,6 +507,6 @@
     "byokDesc": "Neben dem kostenlosen Sprachkontingent von Koolo bei entsprechender Berechtigung kannst du kostenlos einen eigenen Gemini-API-Schlüssel erstellen und unterstützte KI-Funktionen nutzen.",
     "byokCard": "Kostenlosen Schlüssel erstellen",
     "byokNote": "Berechtigte Projekte im kostenlosen Google-Tarif benötigen keine Kreditkarte. Google bestimmt Modelle, Kontingente und Berechtigung; manche Modelle oder Nutzungen können kostenpflichtig sein.",
-    "byokCta": "Bildanleitung zum kostenlosen Schlüssel (Englisch)"
+    "byokCta": "Bildanleitung zum kostenlosen Schlüssel"
   }
 }
