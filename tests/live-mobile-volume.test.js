@@ -146,3 +146,36 @@ test("an avatar can meter an ongoing call and detach without interrupting playba
  detachAgain();
  assert.equal(session.outputMeter,null);
 });
+
+test("only a live portrait samples speech resonances and silence resets to neutral",t=>{
+ let tick,bin=8,silent=false,reads=0;
+ t.mock.method(global,"setInterval",fn=>{tick=fn;return 1});
+ t.mock.method(global,"clearInterval",()=>{tick=null});
+ const node=()=>({gain:{value:1},connect(){},disconnect(){}});
+ const session=new CrewLive.Session();
+ session.running=true;
+ session.outputGain=node();
+ session.outputContext={
+  sampleRate:48000,destination:{},createGain:node,
+  createAnalyser:()=>({...node(),frequencyBinCount:256,
+   getByteTimeDomainData:samples=>samples.fill(silent?128:136),
+   getFloatFrequencyData:bands=>{reads++;bands.fill(-Infinity);bands[bin]=-32}
+  })
+ };
+ const watched=[];
+ session._startOutputMeter((...args)=>watched.push(args),session.outputContext.destination);
+ tick();
+ assert.equal(reads,0);
+ assert.equal(watched[0].length,1);
+ session._stopOutputMeter();
+ const detach=session.observeOutputLevel((...args)=>watched.push(args));
+ tick();
+ bin=26;
+ tick();
+ silent=true;
+ tick();
+ assert.equal(reads,2);
+ assert.deepEqual(watched.slice(1),[[watched[0][0],0],[watched[0][0],1],[0,0.5]]);
+ detach();
+ assert.equal(tick,null);
+});
