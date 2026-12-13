@@ -129,3 +129,24 @@ test("photo positions clamp at all four edges and after viewport rotation",()=>{
  assert.match(sourceText,/observer\?\.disconnect\(\)/);
  assert.doesNotMatch(sourceText,/window.addEventListener\("pointer/);
 });
+
+test("photo controls handle a touch tap once, ignore a swipe and still accept keyboard and mouse",()=>{
+ const source=stripTypeScriptTypes(read("web-spa/src/teacher/teacherPhotoPosition.ts")).replace(/^export /gm,"");
+ const bind=Function(source+";return bindPhotoButton")();
+ const handlers=new Map(),button={
+  getBoundingClientRect:()=>({left:0,top:0,right:44,bottom:44}),
+  addEventListener:(name,fn)=>handlers.set(name,fn),
+  removeEventListener:(name,fn)=>{assert.equal(handlers.get(name),fn);handlers.delete(name)}
+ };
+ let actions=0;
+ const cleanup=bind(button,()=>actions++);
+ const touch={pointerType:"touch",isPrimary:true,pointerId:1,clientX:20,clientY:20,preventDefault(){}};
+ const send=(name,props)=>handlers.get(name)(props);
+ send("pointerdown",touch);send("pointerup",touch);assert.equal(actions,1);
+ send("click",{detail:1});assert.equal(actions,1,"compatibility click cannot repeat the touch action");
+ send("pointerdown",touch);send("pointerup",{...touch,clientX:40});send("click",{detail:1});assert.equal(actions,1,"a swipe is not a tap");
+ send("pointerdown",touch);send("pointercancel",touch);assert.equal(actions,1);
+ send("click",{detail:0});assert.equal(actions,2,"keyboard activation");
+ send("pointerdown",{pointerType:"mouse"});send("click",{detail:1});assert.equal(actions,3);
+ cleanup();assert.equal(handlers.size,0);
+});
