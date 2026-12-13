@@ -19,7 +19,7 @@ const withNamespace=<T,>(namespaces:RouteNamespace|RouteNamespace[],module:Promi
 import{trackAppOpen,trackPageView}from"./analytics/usage";
 import{GlobalNav}from"./components/AppChrome";
 import{KooloLoader}from"./components/KooloLoader";
-import{sectionForRoute,portalSectionForRoute}from"./pages/crewNavigation";
+import{portalSectionForRoute}from"./pages/crewNavigation";
 import{RouteErrorBoundary}from"./components/RouteErrorBoundary";
 import{OptionalWidgetBoundary}from"./components/OptionalWidgetBoundary";
 import{GameRouteMonitor,GameRouteReady,VoiceRouteReady}from"./analytics/gameRouteDiagnostics";
@@ -32,7 +32,7 @@ const CyberOrbPage=lazy(()=>import("./pages/CyberOrbPage").then(m=>({default:m.C
 
 const FeedbackPage=lazy(()=>withNamespace("feedback",import("./pages/FeedbackPage")).then(m=>({default:m.FeedbackPage})));
 const PurchaseInfoPage=lazy(()=>import("./pages/PurchaseSupportPage").then(m=>({default:m.PurchaseInfoPage})));const PurchaseOrdersPage=lazy(()=>import("./pages/PurchaseSupportPage").then(m=>({default:m.PurchaseOrdersPage})));
-const PrivacyPage=lazy(()=>import("./pages/PrivacyPage").then(m=>({default:m.PrivacyPage})));const HomePage=lazy(()=>import("./pages/HomePage").then(m=>({default:m.HomePage})));const SettingsPage=lazy(()=>import("./pages/SettingsPage").then(m=>({default:m.SettingsPage})));
+const PrivacyPage=lazy(()=>import("./pages/PrivacyPage").then(m=>({default:m.PrivacyPage})));const SettingsPage=lazy(()=>import("./pages/SettingsPage").then(m=>({default:m.SettingsPage})));
 const TeacherFortunePage=lazy(()=>import("./teacher/TeacherFortunePage").then(m=>({default:m.TeacherFortunePage})));const TeacherLayout=lazy(()=>import("./teacher/TeacherLayout").then(m=>({default:m.TeacherLayout})));const PracticePage=lazy(()=>withNamespace("lesson",import("./teacher/PracticePage")).then(m=>({default:m.PracticePage})));const VocabularyPage=lazy(()=>import("./teacher/VocabularyPage").then(m=>({default:m.VocabularyPage})));const CoursePage=lazy(()=>withNamespace("lesson",import("./teacher/CoursePage")).then(m=>({default:m.CoursePage})));const PronunciationPage=lazy(()=>withNamespace(["lesson","voice"],import("./teacher/PronunciationPage")).then(m=>({default:m.PronunciationPage})));const TextbookPage=lazy(()=>withNamespace(["lesson","voice"],import("./teacher/TextbookPage")).then(m=>({default:m.TextbookPage})));const PhrasebookPage=lazy(()=>import("./teacher/PhrasebookPage").then(m=>({default:m.PhrasebookPage})));const ReportsPage=lazy(()=>import("./teacher/ReportsPage").then(m=>({default:m.ReportsPage})));const ReadingLibraryPage=lazy(()=>import("./teacher/ReadingLibraryPage").then(m=>({default:m.ReadingLibraryPage})));const TeacherLivePage=lazy(()=>withNamespace(["lesson","voice"],import("./teacher/TeacherLiveEntry")).then(m=>({default:m.TeacherLivePage})));
 const EnglishAssessmentPage=lazy(()=>withNamespace("voice",import("./teacher/EnglishAssessmentPage")));
 const SyncTeacherPage=lazy(()=>withNamespace("voice",import("./teacher/SyncTeacherPage")).then(m=>({default:m.SyncTeacherPage})));
@@ -88,8 +88,7 @@ const FeaturesLandingPage=lazy(()=>import("./pages/FeaturesLandingPage"));
 const VoicePortalPage=lazy(()=>import("./pages/VoicePortalPage"));
 const MeSectionPage=lazy(()=>import("./pages/MeSectionPage"));
 const GuidePage=lazy(()=>import("./guides/GuidePage").then(m=>({default:m.GuidePage})));
-const legacyTvHome=import.meta.env.MODE==="tv-compat";
-export const preloadInitialHome=legacyTvHome?HomePage.preload:VoicePortalPage.preload;
+export const preloadInitialHome=VoicePortalPage.preload;
 
 // Only public entry routes are eligible. Keep the current route's existing
 // catalog gate and lazy chunk as the single source of loading truth.
@@ -146,7 +145,7 @@ function ProductCatalogGateForPath({pathname,children}:{pathname:string;children
  return usesSharedBaseCatalogs(pathname) ? children : <ProductCatalogGate>{children}</ProductCatalogGate>;
 }
 export function App(){const {t}=useTranslation("common");useEffect(()=>{trackAppOpen()},[]);const {pathname,search}=useLocation();useEffect(()=>{trackPageView(pathname)},[pathname]);
- const portalPreview=!legacyTvHome;
+ const portalPreview=true;
  const fortuneDestination=useFortuneDomainRedirect(pathname);
  useEffect(()=>{
   // Remember the last opened play/friend destination locally; never persist speech or messages.
@@ -154,8 +153,8 @@ export function App(){const {t}=useTranslation("common");useEffect(()=>{trackApp
   const friendId=pathname==="/friend/live"?new URLSearchParams(search).get("id"):null;
   if(!game&&!(friendId&&/^[a-z0-9-]{1,32}$/.test(friendId)))return;
   try{localStorage.setItem("crew_home_last_activity_v1",JSON.stringify({path:pathname,friendId:friendId||undefined,at:Date.now()}))}catch{/* Optional navigation history. */}
- },[pathname,search]);if(fortuneDestination)return null;const active=portalPreview?portalSectionForRoute(pathname,search):sectionForRoute(pathname,search);const privateBoardRoute=pathname.startsWith("/circle");return <>{uiLocaleFailedToLoad&&<div className="crew-locale-error" role="alert">{t("language.loadError")}</div>}<RouteErrorBoundary key={pathname}><GameRouteMonitor pathname={pathname}><Suspense fallback={<KooloLoader label={t("loading")}/>}><ProductCatalogGateForPath pathname={pathname}><Routes>
-<Route path="/" element={legacyTvHome?<AppChrome product="home"><HomePage/></AppChrome>:<VoicePortalPage/>}/>
+ },[pathname,search]);if(fortuneDestination)return null;const active=portalSectionForRoute(pathname,search);const privateBoardRoute=pathname.startsWith("/circle");return <>{uiLocaleFailedToLoad&&<div className="crew-locale-error" role="alert">{t("language.loadError")}</div>}<RouteErrorBoundary key={pathname}><GameRouteMonitor pathname={pathname}><Suspense fallback={<KooloLoader label={t("loading")}/>}><ProductCatalogGateForPath pathname={pathname}><Routes>
+<Route path="/" element={<VoicePortalPage/>}/>
 <Route path="/adventure" element={<AppChrome product="home"><AdventurePage/></AppChrome>}/>
  <Route path="/chat" element={<AppChrome product="home"><ChatPage/></AppChrome>}/>
 <Route path="/explore" element={<AppChrome product="home"><ExploreSectionPage/></AppChrome>}/>

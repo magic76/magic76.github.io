@@ -2,15 +2,15 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const read=p=>fs.readFileSync(p,"utf8");
-test("portal is the public home while the previous experimental URL remains compatible",()=>{
+test("portal is the sole public and TV home while the previous experimental URL remains compatible",()=>{
  const app=read("web-spa/src/App.tsx"),deploy=read("scripts/prepare-cloudflare.mjs");
  assert.match(app,/const VoicePortalPage=lazy\(\(\)=>import\("\.\/pages\/VoicePortalPage"\)\)/);
  assert.match(app,/<Route path="\/portal" element=\{<VoicePortalPage\/>\}\/\>/);
- assert.match(app,/<Route path="\/" element=\{legacyTvHome\?<AppChrome product="home"><HomePage\/><\/AppChrome>:<VoicePortalPage\/>\}/);
- assert.match(app,/preloadInitialHome=legacyTvHome\?HomePage.preload:VoicePortalPage.preload/);
+ assert.match(app,/<Route path="\/" element=\{<VoicePortalPage\/>\}\/>/);
+ assert.match(app,/preloadInitialHome=VoicePortalPage\.preload/);
  assert.doesNotMatch(app,/!\/\^\\\/portal\\\/\*\$\/\.test\(pathname\)/);
  assert.match(deploy,/const privatePaths=\[[\s\S]*?"\/portal"/);
- assert.doesNotMatch(read("web-spa/src/pages/HomePage.tsx"),/VoicePortalPage|voicePortal\.css/);
+ assert.doesNotMatch(app,/legacyTvHome|import\("\.\/pages\/HomePage"\)|\bHomePage\.preload|<HomePage\/>/);
 });
 test("portal reuses real voice and bounded custom-scenario entry rather than opening a separate connection",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx");
@@ -284,7 +284,7 @@ test("portal and ordinary tabs share one persistent dock with scoped dark and li
  assert.match(chrome,/if\(item.id==="adventure"\)return "\/explore"/);
  assert.match(chrome,/return item.to/);
  assert.doesNotMatch(chrome,/from=portal/);
- assert.match(app,/const portalPreview=!legacyTvHome/);
+ assert.match(app,/const portalPreview=true/);
  assert.match(css,/\.crew-mobile-dock\[data-surface="dark"\]\{/);
  assert.match(css,/\.crew-mobile-dock-inner::after\{[^}]*transition:left \.2s ease/);
  assert.match(css,/\.crew-mobile-dock\[data-preview="true"\]\{display:block\}/);
@@ -532,7 +532,7 @@ test("portal labels its practice language and identifies an assessment destinati
 
 test("the actual public voice portal mounts one free-key sticker on the orb, not only on the legacy home",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),shared=read("web-spa/src/pages/HomeProductLinks.tsx");
- assert.match(read("web-spa/src/App.tsx"),/<Route path="\/" element=\{legacyTvHome\?<AppChrome product="home"><HomePage\/><\/AppChrome>:<VoicePortalPage\/>\}/);
+ assert.match(read("web-spa/src/App.tsx"),/<Route path="\/" element=\{<VoicePortalPage\/>\}\/>/);
  assert.equal((page.match(/className="vp-free-key-ribbon"/g)||[]).length,1);
  assert.match(page,/\{isHome&&!launching&&<a className="vp-free-key-ribbon" href=\{freeKeyGuideHref\(locale\)\} onClick=\{\(\)=>trackUsageEvent\("home_entry_click","gemini-key-for-ai-practice"\)\}/);
  assert.match(page,/<strong>\{copy.freeKeyRibbon\}<\/strong><span>\{copy.freeKeyRibbonSub\}/);
@@ -547,4 +547,19 @@ test("the actual public voice portal mounts one free-key sticker on the orb, not
   assert.equal(value.freeKeyRibbon,existing.freeKeyRibbon);
   assert.equal(value.freeKeyRibbonSub,existing.freeKeyRibbonSub);
  }
+});
+
+test("shared homepage media listeners also support legacy TV WebViews without EventTarget methods",()=>{
+ const vm=require("node:vm");
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
+ const effect=page.match(/useLayoutEffect\(\(\)=>\{\s*const disclosure=resources.current;([\s\S]*?)\},\[isHome\]\);/);
+ assert.ok(effect);
+ const disclosure={open:false};let listener;
+ const desktop={matches:true,addListener(cb){listener=cb},removeListener(cb){assert.equal(cb,listener);listener=undefined}};
+ const cleanup=vm.runInNewContext("(()=>{const disclosure=resources.current;"+effect[1]+"})()",{resources:{current:disclosure},window:{matchMedia(){return desktop}}});
+ assert.equal(disclosure.open,true);
+ desktop.matches=false;listener();assert.equal(disclosure.open,false);cleanup();assert.equal(listener,undefined);
+ assert.match(orb,/if\(typeof media.addEventListener==="function"\)/);
+ assert.match(orb,/media.addListener\(sync\)/);
+ assert.match(orb,/return\(\)=>\{stop\(\);media.removeListener\(sync\)\}/);
 });

@@ -36,7 +36,7 @@ function summarize(files){
  },{files:0,raw:0,gzip:0,brotli:0});
 }
 const entry=entries[0][0];
-const routes=["HomePage.tsx","LearnSectionPage.tsx","TeacherLiveEntry.tsx"];
+const routes=["VoicePortalPage.tsx","LearnSectionPage.tsx","TeacherLiveEntry.tsx"];
 const keys=routes.map(name=>{
  const found=Object.keys(manifest).find(key=>key.endsWith("/"+name));
  if(!found)throw Error("Expected lazy route "+name);
