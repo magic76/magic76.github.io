@@ -44,10 +44,10 @@ test("admin canvas exposes wire diagnostics and a real model test request, not a
  assert.match(hook,/setRejected\(n=>n\+1\)/);
  assert.match(hook,/compileCanvasCommand\(scene\.current,call\.args,/);
  assert.match(view,/onClick=\{onTest\}/);
- assert.match(conversation,/canvas\.view\?\.\(sequence=>live\.sendText/);
- assert.match(conversation,/Call update_friend_canvas now/);
+ assert.match(conversation,/canvas\.view\?\.\(prompt=>live\.sendText\(languageDirective\+prompt,false\)/);
+ assert.match(hook,/Call update_friend_canvas now/);
  assert.match(view,/onClick=\{onSequenceTest\}/);
- assert.match(conversation,/action sequence/);
+ assert.match(hook,/action sequence/);
 });
 
 test("canvas accepts diverse illustrated parts and independent character attributes",()=>{
@@ -239,4 +239,60 @@ test("Explore adds a fail-closed admin-only Canvas link without changing public 
  assert.match(gate,/checkAdminLiveAccess\(abort.signal\)/);
  assert.match(gate,/access==="allowed"&&geminiKey\(\)/);
  assert.match(read("pages/crewExplore.css"),/\.crew-explore-tile\.crew-explore-canvas\{grid-column:1\/-1/);
+});
+
+test("first stroke is a one-time Zoe canvas opening, not a second Live request",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const page=read("friends/FriendLiveConversation.tsx"),hook=read("friends/useFriendCanvas.tsx");
+ assert.match(page,/canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening\?\.\(\)/);
+ assert.match(hook,/if\(!enabled\)return \{config:base,policy:"",view:null\}/);
+ assert.match(hook,/if\(openingTaken.current\)return false;\s*openingTaken.current=true;return true;/);
+ assert.doesNotMatch(hook,/openingTaken.current=false/);
+ assert.equal((page.match(/\buseLiveSession\(/g)||[]).length,1);
+});
+test("empty first stroke offers three accessible drafts and keeps diagnostics off the drawing",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const view=read("friends/FriendCanvasView.tsx"),css=read("friends/friendCanvas.css"),hook=read("friends/useFriendCanvas.tsx"),page=read("friends/FriendLiveConversation.tsx"),composer=read("live/LiveComposer.tsx");
+ assert.match(view,/\{scene.nodes.length === 0 && <section className="friend-canvas-first-stroke"/);
+ for(const label of ["橘貓","森林小屋","星空","Orange cat","Forest cabin","Starry sky"])assert.ok(view.includes("label:'"+label+"'"));
+ assert.match(view,/type="button" disabled=\{!canInspire\} onClick=\{\(\)=>setDraftUnavailable\(!onInspiration\(prompt\)\)\}/);
+ assert.match(view,/<\/svg>\s*\{scene.nodes.length === 0/);
+ const diagnostics=view.slice(view.indexOf("<details>"),view.indexOf("</details>"));
+ assert.match(diagnostics,/onClick=\{onTest\}/);
+ assert.match(diagnostics,/onClick=\{onSequenceTest\}/);
+ assert.doesNotMatch(view.slice(0,view.indexOf("<details>")),/onClick=\{on(?:Sequence)?Test\}/);
+ assert.match(css,/\.friend-canvas-inspirations button \{[^}]*min-height: 44px; min-width: 44px;/);
+ assert.match(css,/\.friend-canvas-inspirations button:focus-visible/);
+ assert.match(hook,/canInspire=\{ready&&connection==="ready"\} onInspiration=\{prefill\}/);
+ assert.match(page,/composerDock.prefill/);
+ const prefill=composer.slice(composer.indexOf(" const prefill="),composer.indexOf(" return {button,buttonRef,open,close,prefill"));
+ assert.match(prefill,/draftRef.current\(value\);\s*open\(\);/);
+ assert.doesNotMatch(prefill,/sendText|sendImage|\.start\(|enableMicrophone/);
+ assert.match(composer,/useImperativeHandle\(draftRef,\(\)=>value=>setDraft/);
+ assert.match(composer,/live.sendText\(text,true\)/);
+});
+
+test("inspiration draft path is inert until existing composer submission, preserves edits, and declines unavailable input",()=>{
+ const composer=readFileSync("web-spa/src/live/LiveComposer.tsx","utf8");
+ const prefillSource=composer.match(/const prefill=(\(value:string\)=>\{[\s\S]*?\n \});/);
+ const draftSource=composer.match(/useImperativeHandle\(draftRef,\(\)=>(value=>setDraft\(current=>\{[\s\S]*?\n \}\)),\[\]\)/);
+ assert.ok(prefillSource&&draftSource);
+ const calls={open:0,send:0,mic:0};
+ let draft="";
+ const setDraft=update=>{draft=update(draft)};
+ const callback=new Function("setDraft","return "+draftSource[1])(setDraft);
+ const makePrefill=(enabled,ref)=>new Function("enabled","draftRef","open","return "+prefillSource[1].replace("(value:string)","(value)"))(enabled,ref,()=>calls.open++);
+ assert.equal(makePrefill(false,{current:callback})("畫一隻橘貓。"),false);
+ assert.equal(makePrefill(true,{current:null})("畫一隻橘貓。"),false);
+ const prefill=makePrefill(true,{current:callback});
+ assert.equal(prefill(" "),false);
+ assert.deepEqual(calls,{open:0,send:0,mic:0});
+ assert.equal(prefill("畫一隻橘貓。"),true);
+ assert.equal(draft,"畫一隻橘貓。");
+ draft="我想用暖色";
+ assert.equal(prefill("畫一間森林小屋。"),true);
+ assert.equal(draft,"我想用暖色\n畫一間森林小屋。");
+ assert.equal(prefill("畫一間森林小屋。"),true);
+ assert.equal(draft,"我想用暖色\n畫一間森林小屋。");
+ assert.deepEqual(calls,{open:3,send:0,mic:0});
 });

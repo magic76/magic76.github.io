@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { canvasReviewKey, type CanvasReviewJob } from './friendCanvasPlayback.mjs';
 import type { CanvasAnimation, CanvasNode, CanvasScene } from './friendCanvasProtocol.mjs';
 import { FriendCanvasIllustration } from './FriendCanvasIllustration';
@@ -82,6 +82,8 @@ type CanvasViewProps = {
   canTest: boolean;
   onTest: () => void;
   onSequenceTest: () => void;
+  canInspire: boolean;
+  onInspiration: (value:string)=>boolean;
   reviewJob: CanvasReviewJob|null;
   reviewReady: boolean;
   reviewStatus: string;
@@ -90,7 +92,7 @@ type CanvasViewProps = {
 
 export function FriendCanvasView({
   scene, animations, updates, english, received, rejected, connection, model, lastRejection, request, canTest, onTest, onSequenceTest,
-  reviewJob, reviewReady, reviewStatus, onReview,
+  reviewJob, reviewReady, reviewStatus, onReview, canInspire, onInspiration,
 }: CanvasViewProps) {
   const ref = useRef<SVGSVGElement>(null);
   useFriendCanvasAnimation(ref, scene, animations);
@@ -113,6 +115,10 @@ export function FriendCanvasView({
     return () => {active=false;window.clearTimeout(timer);};
   },[reviewJob,reviewReady,scene]);
   const name = english ? 'Live Canvas' : '即時創意畫布';
+  const [draftUnavailable,setDraftUnavailable] = useState(false);
+  const inspirations = english
+    ? [{label:'Orange cat',prompt:'Draw an orange cat.'},{label:'Forest cabin',prompt:'Draw a little cabin in the forest.'},{label:'Starry sky',prompt:'Draw a starry night sky.'}]
+    : [{label:'橘貓',prompt:'畫一隻橘貓。'},{label:'森林小屋',prompt:'畫一間森林小屋。'},{label:'星空',prompt:'畫一片星空。'}];
   const connectionLabel = connection === 'ready' ? (english ? 'Tool ready' : '工具已註冊')
     : connection === 'unavailable' ? (english ? 'Tool unavailable' : '工具未註冊')
       : (english ? 'Connecting' : '等待工具連線');
@@ -122,16 +128,11 @@ export function FriendCanvasView({
   return <figure className="friend-canvas" aria-label={name}>
     <figcaption>
       <strong>{scene.title || name}</strong>
-      <div className="friend-canvas-actions">
-        <button type="button" disabled={!canTest} onClick={onTest}>{english ? 'Test drawing' : '測試繪圖'}</button>
-        <button type="button" disabled={!canTest} onClick={onSequenceTest}>{english ? 'Test sequence' : '測試動畫序列'}</button>
-      </div>
+
     </figcaption>
+    <div className="friend-canvas-stage">
     <svg ref={ref} viewBox="0 0 320 180" role="img" aria-label={scene.title || name}>
       <rect width="320" height="180" fill={backgrounds[scene.background] || backgrounds.paper} />
-      {scene.nodes.length === 0 && <text x="160" y="90" textAnchor="middle" fill={scene.background === 'night' ? '#FFF3DF' : '#505568'} fontSize="12">
-        {connection === 'unavailable' ? connectionLabel : english ? 'Ask your friend to draw something!' : '試試請朋友畫點什麼！'}
-      </text>}
       <g data-canvas-camera="" className="friend-canvas-position" style={{ transform: cameraTransform(scene.camera) }}>
         {scene.nodes.map(node => <g key={node.id} data-canvas-node={node.id} className="friend-canvas-position"
           style={{ transform: nodeTransform(node), opacity: node.opacity ?? 1 }}>
@@ -141,6 +142,16 @@ export function FriendCanvasView({
         </g>)}
       </g>
     </svg>
+    {scene.nodes.length === 0 && <section className="friend-canvas-first-stroke" aria-label={english?'Drawing ideas':'繪畫靈感'}>
+      <strong>{english?'What shall we draw today?':'今天想畫什麼？'}</strong>
+      <div className="friend-canvas-inspirations">
+        {inspirations.map(({label,prompt})=><button key={label} type="button" disabled={!canInspire} onClick={()=>setDraftUnavailable(!onInspiration(prompt))}>{label}</button>)}
+      </div>
+      <p role="status">{canInspire&&!draftUnavailable
+        ? (english?'Choose an idea to edit and send, or say it aloud.':'選個靈感，編輯後送出，也可以直接說。')
+        : connection==='unavailable'?connectionLabel:(english?'When ready, say: “Draw an orange cat.”':'準備好後，可以直接說：「畫一隻橘貓。」')}</p>
+    </section>}
+    </div>
     <div className="friend-canvas-status">
       <details>
         <summary>{english ? 'Diagnostics' : '診斷資訊'}</summary>
@@ -151,6 +162,10 @@ export function FriendCanvasView({
           {reviewStatus && <span>{reviewStatus}</span>}
           {lastRejection && <span>{english ? "Last rejection" : "最近拒絕"} · {lastRejection}</span>}
         </div>
+      <div className="friend-canvas-actions">
+        <button type="button" disabled={!canTest} onClick={onTest}>{english ? 'Test drawing' : '測試繪圖'}</button>
+        <button type="button" disabled={!canTest} onClick={onSequenceTest}>{english ? 'Test sequence' : '測試動畫序列'}</button>
+      </div>
       </details>
       {requestLabel && <span role="status">{requestLabel}</span>}
     </div>

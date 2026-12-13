@@ -138,3 +138,15 @@ test("shared composer waiting labels distinguish recording, photo preparation an
  const composer=read("web-spa/src/live/LiveComposer.tsx");
  assert.ok(composer.includes('live.readingPhase==="reading"?"controls.composerFinishRecording":postPending?"friendLive.preparingPost":"controls.composerWaitForReply"'));
 });
+
+test("Zoe canvas first-stroke opening invites a choice and does not draw or repeat",()=>{
+ const prompt=opening({canvasFirstStroke:true,returning:true,verifiedTopic:true});
+ assert.match(prompt,/ZOE CANVAS FIRST STROKE — OPENING ONLY/);
+ assert.match(prompt,/orange cat or a forest cabin/);
+ assert.match(prompt,/Wait for their choice/);
+ assert.match(prompt,/Do not draw, call a tool/);
+ assert.match(prompt,/or repeat this invitation later/);
+ assert.doesNotMatch(prompt,/SAME CHARACTER|A new day|Let's chat/);
+ assert.doesNotMatch(opening(),/CANVAS FIRST STROKE/);
+ assert.doesNotMatch(opening({returning:true}),/CANVAS FIRST STROKE/);
+});
