@@ -32,6 +32,10 @@
     "story": "이야기와 독서",
     "fortune": "운세 차트 탐색"
   },
+  "productInfo": {
+    "about": "Koolo 소개",
+    "freeKey": "무료 AI 키 (영어 안내)"
+  },
   "setup": {
     "title": "무료 Gemini API 키 만들기",
     "cta": "무료 설정 방법 보기",

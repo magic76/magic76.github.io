@@ -32,6 +32,10 @@
     "story": "เรื่องราวและการอ่าน",
     "fortune": "สำรวจดวงชะตา"
   },
+  "productInfo": {
+    "about": "รู้จัก Koolo",
+    "freeKey": "คีย์ AI ฟรี (คู่มือภาษาอังกฤษ)"
+  },
   "setup": {
     "title": "สร้าง Gemini API Key ฟรี",
     "cta": "ดูวิธีตั้งค่าฟรี",
