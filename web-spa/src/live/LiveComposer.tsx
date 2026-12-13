@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState,type FormEvent,type KeyboardEvent} from "react";
+import {useEffect,useId,useImperativeHandle,useRef,useState,type FormEvent,type KeyboardEvent,type Ref} from "react";
 import {flushSync} from "react-dom";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -13,6 +13,7 @@ type Props={
  collapsed?:boolean;
  inputId?:string;
  onClose?:()=>void;
+ draftRef?:Ref<(value:string)=>void>;
 };
 
 /** Keep the composer mounted so closing the keyboard never discards a draft. */
@@ -20,6 +21,7 @@ export function useCallComposerDock(enabled:boolean,buttonClassName="friend-phon
  const {t}=useTranslation("voice");
  const inputId=useId();
  const buttonRef=useRef<HTMLButtonElement>(null);
+ const draftRef=useRef<((value:string)=>void)|null>(null);
  const [expanded,setExpanded]=useState(false);
  useEffect(()=>{if(!enabled)setExpanded(false)},[enabled]);
  const close=()=>{
@@ -39,14 +41,26 @@ export function useCallComposerDock(enabled:boolean,buttonClassName="friend-phon
   <small>{t("textChat.ui.message").replace(/^(輸入|输入)(?:訊息|消息)$/u,"$1")}</small>
  </button>:undefined;
  const open=()=>{if(!enabled)return;if(expanded)document.getElementById(inputId)?.querySelector("textarea")?.focus({preventScroll:true});else toggle()};
- return {button,buttonRef,open,close,expanded:enabled&&expanded,composerProps:{collapsed:!enabled||!expanded,inputId,onClose:enabled?close:undefined}};
+ const prefill=(value:string)=>{
+  if(!enabled||!draftRef.current||!value.trim())return false;
+  draftRef.current(value);
+  open();
+  return true;
+ };
+ return {button,buttonRef,open,close,prefill,expanded:enabled&&expanded,composerProps:{collapsed:!enabled||!expanded,inputId,onClose:enabled?close:undefined,draftRef}};
 }
 
 /** Keyboard input on the existing voice connection; never starts a new session. */
-export function LiveComposer({live,blocked=false,postPending=false,starters=[],collapsed=false,inputId,onClose}:Props){
+export function LiveComposer({live,blocked=false,postPending=false,starters=[],collapsed=false,inputId,onClose,draftRef}:Props){
  const {t}=useTranslation("voice");
  const inputRef=useRef<HTMLTextAreaElement>(null);
  const [draft,setDraft]=useState("");
+ // Draft only. Keep any typed text; the existing submit/Enter action is the sole sender.
+ useImperativeHandle(draftRef,()=>value=>setDraft(current=>{
+  if(!current.trim()||current.trim()===value.trim())return value;
+  if(current.split("\n").includes(value))return current;
+  return (current+"\n"+value).slice(0,2000);
+ }),[]);
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
  const connected=live.state==="listening"||live.state==="speaking";
