@@ -150,3 +150,11 @@ test("Zoe canvas first-stroke opening invites a choice and does not draw or repe
  assert.doesNotMatch(opening(),/CANVAS FIRST STROKE/);
  assert.doesNotMatch(opening({returning:true}),/CANVAS FIRST STROKE/);
 });
+
+test("theater opening is scoped to the existing one-time canvas invitation",()=>{
+ const prompt=opening({canvasFirstStroke:true,canvasTheater:true});
+ assert.match(prompt,/ZOE CAFE THEATER — OPENING ONLY/);
+ assert.match(prompt,/ask what they would like to order/);
+ assert.match(prompt,/Do not call a tool before an order/);
+ assert.doesNotMatch(opening({canvasTheater:true}),/ZOE CAFE THEATER/);
+});

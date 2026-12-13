@@ -14,3 +14,9 @@ export const CANVAS_TOOLS:Array<{functionDeclarations:Array<Record<string,unknow
 export const CANVAS_POLICY:string;
 export function applyCanvasPatch(scene:CanvasScene,args:unknown):CanvasScene|null;
 export function compileCanvasCommand(scene:CanvasScene,args:unknown,report?:(issue:string)=>void):CanvasFrame[]|null;
+
+export const CAFE_SCENE:CanvasScene;
+export const CAFE_TOOLS:Array<{functionDeclarations:Array<Record<string,unknown>>}>;
+export const CAFE_POLICY:string;
+export function compileCafeCommand(scene:CanvasScene,args:unknown,report?:(issue:string)=>void):CanvasFrame[]|null;
+export function cafeSummary(scene:CanvasScene):{items:string[];mood:string};

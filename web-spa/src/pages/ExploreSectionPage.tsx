@@ -34,9 +34,9 @@ export function ExploreSectionPage(){
     <div className="crew-explore-art"><ExploreArtwork kind={kind}/></div>
     <span className="crew-explore-text"><strong>{t("sectionExplore."+kind+".title")}</strong><small>{t("sectionExplore."+kind+".desc")}</small></span>
    </Link>)}
-   {adminCanvas&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="canvas" to="/friend/live?id=zoe&canvas=1">
+   {adminCanvas&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="canvas" to="/friend/live?id=zoe&canvas=1&theater=1">
     <span className="crew-explore-canvas-icon" aria-hidden="true"><Icon name="image"/></span>
-    <span className="crew-explore-text"><strong>{zh?"AI 創意畫布":"AI Creative Canvas"}</strong><small>{zh?"實驗功能 · 用聲音創作，讓 AI 畫出你的想像":"Experiment · Bring your imagination to life with your voice"}</small></span>
+    <span className="crew-explore-text"><strong>{zh?"AI 互動劇場":"AI Live Theater"}</strong><small>{zh?"實驗功能 · 咖啡廳點餐，說話改變場景":"Experiment · Speak to change the cafe scene"}</small></span>
    </Link>}
   </section>
  </SectionFrame>;
