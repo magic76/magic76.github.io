@@ -248,8 +248,8 @@ async function captureCrewVisualQA(browser){
 
 // CSS collision regression: learn, vocabulary, and course all use their full width.
 async function verifyLearningResponsiveLayout(browser){
- for(const width of [390,430,1440]){
-  const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
+ for(const width of [360,390,430,1440]){
+  const context=await browser.newContext({viewport:{width,height:width===360?800:width===430?932:844},isMobile:width<500,hasTouch:width<500});
   await context.addInitScript(()=>localStorage.setItem("crew_onboarding_web_v1","existing"));
   const page=await context.newPage();
   try{
@@ -295,13 +295,38 @@ async function verifyLearningResponsiveLayout(browser){
      assert.equal(await page.locator(".crew-learn-teacher-start").count(),1);
      assert.equal(await page.locator(".crew-learn-teacher-free").count(),0);
      assert.equal(await page.locator(".crew-learn-three-minute").count(),0);
+     const disclosure=page.locator(".crew-learn-all"),summary=disclosure.locator("summary");
+     assert.equal(await disclosure.evaluate(el=>el.open),false);
+     const mode=page.locator(".crew-learn-start-modes button"),visibleAction=page.locator(".crew-learn-start-panel:not([hidden]) .crew-learn-start-action");
+     assert.equal(await visibleAction.count(),1);
+     const mainHref=await page.locator(".crew-learn-teacher-start").getAttribute("href");
+     const before=await visibleAction.getAttribute("href");
+     await mode.nth(1).click();
+     assert.equal(await mode.nth(1).getAttribute("aria-pressed"),"true");
+     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/pronunciation"));
+     await mode.nth(2).click();
+     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/scenarios/cafe-order"));
+     await mode.nth(0).click();
+     assert.equal(await visibleAction.getAttribute("href"),before);
+     assert.equal(await page.locator(".crew-learn-teacher-start").getAttribute("href"),mainHref);
+     assert.ok((await summary.boundingBox()).height>=48);
+     await summary.focus();await page.keyboard.press("Enter");
+     assert.equal(await disclosure.evaluate(el=>el.open),true);
+     assert.equal(await summary.evaluate(el=>document.activeElement===el),true);
+     assert.notEqual(await summary.evaluate(el=>getComputedStyle(el).outlineStyle),"none");
+     await page.keyboard.press("Space");
+     assert.equal(await disclosure.evaluate(el=>el.open),false);
+     await page.keyboard.press("Space");
+     assert.equal(await disclosure.evaluate(el=>el.open),true);
+     assert.equal(await disclosure.locator('a[href$="/teacher/pronunciation"],a[href$="/chat"]').count(),0);
+     for(const route of ["/teacher/textbook","/lab/ai-talk","/teacher/reports"])assert.equal(await disclosure.locator('a[href$="'+route+'"]').count(),1);
      const activity=await page.locator(".crew-learn-teacher-shortcuts .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{const r=el.getBoundingClientRect(),icon=el.querySelector(".crew-section-card-icon").getBoundingClientRect(),copy=el.querySelector(".crew-section-card-copy").getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,iconBottom:icon.bottom,copyTop:copy.top,copyRight:copy.right,copyBottom:copy.bottom,iconCenter:icon.left+icon.width/2,copyCenter:copy.left+copy.width/2,textAlign:getComputedStyle(el.querySelector(".crew-section-card-copy")).textAlign,iconWidth:icon.width,iconHeight:icon.height,svgWidth:el.querySelector(".crew-section-card-icon svg").getBoundingClientRect().width,shape:el.querySelector(".crew-section-card-icon svg").innerHTML};}));
-     assert.equal(activity.length,4);
+     assert.equal(activity.length,2);
      assert.ok(activity.every(card=>Math.abs(card.iconCenter-(card.x+card.right)/2)<1&&Math.abs(card.copyCenter-(card.x+card.right)/2)<1&&card.textAlign==="center"),"AI activity icons and copy must be centered at "+width);
-     assert.equal(new Set(activity.map(card=>card.shape)).size,4,"Each AI activity must have a distinct icon");
+     assert.equal(new Set(activity.map(card=>card.shape)).size,2,"Each AI activity must have a distinct icon");
      assert.ok(activity.every(card=>Math.abs(card.iconWidth-40)<1&&Math.abs(card.iconHeight-40)<1&&Math.abs(card.svgWidth-26)<1),"AI activity icon badges must be consistent at "+width);
      assert.ok(activity.every(card=>card.iconBottom<=card.copyTop+1&&card.copyRight<=card.right+1&&card.copyBottom<=card.bottom+1),"AI activity content must fit at "+width);
-     if(width<=700){assert.ok(Math.abs(activity[0].y-activity[1].y)<2&&Math.abs(activity[2].y-activity[3].y)<2&&activity[2].y>activity[0].y&&Math.abs(activity[0].x-activity[2].x)<2,"AI activities must form a complete 2x2 grid");}
+     assert.ok(Math.abs(activity[0].y-activity[1].y)<2&&activity[1].x>activity[0].x,"Retained AI activities must share one row");
      const cards=await page.locator(".crew-learn-tool-grid .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{
       const icon=el.querySelector(".crew-section-card-icon"),copy=el.querySelector(".crew-section-card-copy");
       const a=icon.getBoundingClientRect(),b=copy.getBoundingClientRect(),c=el.getBoundingClientRect();

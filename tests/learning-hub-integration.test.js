@@ -37,7 +37,8 @@ test("study navigation keeps original routes and shares the same collection",()=
  for(const heading of ["hub.ai","hub.materials","hub.myLearning"])assert.ok(rendered.includes(heading));
  assert.doesNotMatch(hub,/免費專題教室|免費自主練習|Free topic lessons|Free self-study/);
  assert.match(rendered,/\{structuredCourses\}/);
- assert.match(rendered,/tool\.to!=="\/teacher\/textbook"&&tool\.to!=="\/teacher\/pronunciation"/);
+ assert.match(rendered,/tool\.to!=="\/teacher\/textbook"/);
+ assert.doesNotMatch(rendered,/tool\.to==="\/teacher\/pronunciation"|to="\/chat"/);
  assert.doesNotMatch(rendered,/to="\/teacher\/(?:mixed-quiz|english-games|english-tools|irregular-verbs|confusing-words|pronunciation-practice|workplace-english)/);
  assert.doesNotMatch(hub,/bestNextLesson|recommendedLesson|liveCourseHref/);
  assert.match(rendered,/tTeacher\("hub.materials"\)[\s\S]*?englishSelfStudy&&<Link[^>]+to="\/teacher\/course"/);

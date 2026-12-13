@@ -139,7 +139,7 @@ test("chat friend portraits and text use separate card regions on desktop and mo
  assert.match(deploy,/"\/adventure":\["src\/pages\/AdventurePage.tsx"\]/);
  assert.match(deploy,/const privatePaths=\[[\s\S]*?"\/adventure"/);
  assert.match(model,/if\(root==="chat"\|\|root==="friend"\)return "learn"/);
- assert.match(extras,/to="\/chat"/);assert.doesNotMatch(extras,/story=emperor/);
+ assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/\{kind:"friends",to:"\/chat",detail:"friend"\}/);assert.doesNotMatch(extras,/to="\/chat"|story=emperor/);
  assert.match(adventure,/CrewPlayHubPage as default/);
  assert.doesNotMatch(adventure,/story=emperor/);
  const hub=read("web-spa/src/games/CrewPlayHubPage.tsx");

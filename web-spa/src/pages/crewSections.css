@@ -162,7 +162,6 @@
 .crew-learn-more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:51px;padding:12px 16px;font-size:14px;font-weight:700}
 .crew-learn-more>summary::-webkit-details-marker{display:none}
 .crew-learn-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-.crew-learn-more[open]>summary span:last-child{transform:rotate(180deg)}
 .crew-learn-more-list{display:grid;border-top:1px solid var(--line);padding:6px 10px}
 .crew-learn-more-list a{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px;color:var(--text);text-decoration:none;font-size:13px}
 .crew-learn-more-list a+a{border-top:1px solid var(--line)}
@@ -171,7 +170,6 @@
 .crew-learn-more-list a span:last-child{color:var(--accent)}
 @media(max-width:700px){.crew-section-learn .crew-learn-tool-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:430px){.crew-section-learn{gap:12px}.crew-learn-heading-row{align-items:center}.crew-learn-language{max-width:52%;min-width:128px}.crew-section-learn .crew-learn-tool{padding:9px;gap:7px}}
-@media(prefers-reduced-motion:reduce){.crew-learn-more[open]>summary span:last-child{transition:none}}
 
 /* A compact current-teacher entry precedes the single daily learning action. */
 .crew-section-learn .crew-section-focus-card{display:flex;flex-direction:column;align-items:stretch;gap:12px}
@@ -301,14 +299,13 @@
 .crew-section-learn .crew-live-course-recommendation .crew-learn-scenario .crew-section-card-copy strong{font-size:17px;color:#fff}
 
 /* One grid for all AI activities; use stable route suffixes even under locale prefixes. */
-.crew-learn-teacher-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.crew-learn-teacher-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-learn-tool{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;align-content:center;justify-items:center;text-align:center;min-height:98px;padding:10px 12px;gap:6px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon{grid-column:1;grid-row:1;width:40px;height:40px;border-radius:12px;background:var(--learn-tile,#ede7ff);color:var(--learn-icon,#5744a4)}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-icon svg{width:26px;height:26px;stroke-width:1.8}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy{grid-column:1;grid-row:2;justify-self:stretch;text-align:center;gap:2px}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy strong{font-size:16px;line-height:1.25;font-weight:700}
 .crew-section-learn .crew-learn-teacher-shortcuts .crew-section-card-copy small{color:var(--muted);font-size:12px;line-height:1.35}
-.crew-learn-teacher-shortcuts a[href$="/teacher/pronunciation"]{--learn-tile:#dff1eb;--learn-icon:#246f59}
 .crew-learn-teacher-shortcuts a[href$="/teacher/textbook"]{--learn-tile:#e1ecff;--learn-icon:#325b97}
 .crew-learn-teacher-shortcuts a[href$="/lab/ai-talk"]{--learn-tile:#fce9da;--learn-icon:#925027}
 .crew-learn-teacher-shortcuts a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -341,7 +338,14 @@
 .crew-learn-start-copy p{margin:0;font-size:14px;line-height:1.5;color:#56615b}
 .crew-learn-start-action{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;box-sizing:border-box;background:#5145c5;color:#fff;font-size:14px;font-weight:750;line-height:1.4;text-align:center;text-decoration:none;overflow-wrap:anywhere}
 .crew-learn-start-modes button:focus-visible,.crew-learn-start-action:focus-visible{outline:3px solid #5145c5;outline-offset:2px}
-.crew-section-learn .crew-learn-all>summary{min-height:44px;box-sizing:border-box}
+.crew-learn-start-panel[hidden]{display:none}
+.crew-section-learn .crew-learn-all{border:0;border-radius:14px}
+.crew-section-learn .crew-learn-all>summary{min-height:48px;box-sizing:border-box;padding:8px 12px;border-radius:14px;background:#efedf5;color:#403951}
+.crew-learn-all-label{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}
+.crew-learn-all-label svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.crew-learn-all-status{display:flex;flex:none;font-size:12px;font-weight:500;color:#59516d}
+.crew-learn-all-status>span:last-child,.crew-learn-all[open] .crew-learn-all-status>span:first-child{display:none}
+.crew-learn-all[open] .crew-learn-all-status>span:last-child{display:inline}
 .crew-learn-all>.crew-learn-tool-grid-host{display:grid;gap:12px;padding:8px 12px 12px;min-width:0}
 @media(prefers-reduced-motion:no-preference){.crew-learn-start-panel[data-switched]{animation:crew-learn-start-in 160ms ease-out both}}
 @keyframes crew-learn-start-in{from{opacity:0}to{opacity:1}}
