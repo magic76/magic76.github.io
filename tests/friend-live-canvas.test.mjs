@@ -271,3 +271,28 @@ test("empty first stroke offers three accessible drafts and keeps diagnostics of
  assert.match(composer,/useImperativeHandle\(draftRef,\(\)=>value=>setDraft/);
  assert.match(composer,/live.sendText\(text,true\)/);
 });
+
+test("inspiration draft path is inert until existing composer submission, preserves edits, and declines unavailable input",()=>{
+ const composer=readFileSync("web-spa/src/live/LiveComposer.tsx","utf8");
+ const prefillSource=composer.match(/const prefill=(\(value:string\)=>\{[\s\S]*?\n \});/);
+ const draftSource=composer.match(/useImperativeHandle\(draftRef,\(\)=>(value=>setDraft\(current=>\{[\s\S]*?\n \}\)),\[\]\)/);
+ assert.ok(prefillSource&&draftSource);
+ const calls={open:0,send:0,mic:0};
+ let draft="";
+ const setDraft=update=>{draft=update(draft)};
+ const callback=new Function("setDraft","return "+draftSource[1])(setDraft);
+ const makePrefill=(enabled,ref)=>new Function("enabled","draftRef","open","return "+prefillSource[1].replace("(value:string)","(value)"))(enabled,ref,()=>calls.open++);
+ assert.equal(makePrefill(false,{current:callback})("畫一隻橘貓。"),false);
+ assert.equal(makePrefill(true,{current:null})("畫一隻橘貓。"),false);
+ const prefill=makePrefill(true,{current:callback});
+ assert.equal(prefill(" "),false);
+ assert.deepEqual(calls,{open:0,send:0,mic:0});
+ assert.equal(prefill("畫一隻橘貓。"),true);
+ assert.equal(draft,"畫一隻橘貓。");
+ draft="我想用暖色";
+ assert.equal(prefill("畫一間森林小屋。"),true);
+ assert.equal(draft,"我想用暖色\n畫一間森林小屋。");
+ assert.equal(prefill("畫一間森林小屋。"),true);
+ assert.equal(draft,"我想用暖色\n畫一間森林小屋。");
+ assert.deepEqual(calls,{open:3,send:0,mic:0});
+});
