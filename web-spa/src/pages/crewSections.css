@@ -366,3 +366,16 @@
 .crew-learn-mission-shortcut>svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .crew-learn-mission-shortcut:focus-visible{outline:3px solid #5145c5;outline-offset:2px}
 @media(max-width:430px){.crew-learn-teacher-card[data-mission]{padding:12px;gap:8px}.crew-learn-teacher-card[data-mission] .crew-learn-start-copy{padding:10px}}
+
+.crew-learn-scene-strip{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;min-width:0;touch-action:pan-y}
+.crew-learn-scene-art,.crew-learn-scene-peek{background-color:#eee6fc;background-repeat:no-repeat;background-position:center;background-size:cover;border-radius:14px;min-height:clamp(78px,24vw,135px)}
+.crew-learn-scene-art[data-scene="coffee"],.crew-learn-scene-peek[data-scene="coffee"]{background-image:url("/assets/guides/learn-scene-coffee.webp")}
+.crew-learn-scene-art[data-scene="steakhouse"],.crew-learn-scene-peek[data-scene="steakhouse"]{background-image:url("/assets/guides/learn-scene-steakhouse.webp")}
+.crew-learn-scene-art[data-scene="ramen"],.crew-learn-scene-peek[data-scene="ramen"]{background-image:url("/assets/guides/learn-scene-ramen.webp")}
+.crew-learn-scene-art[data-scene="izakaya"],.crew-learn-scene-peek[data-scene="izakaya"]{background-image:url("/assets/guides/learn-scene-izakaya.webp")}
+.crew-learn-scene-peek{border:1px solid #c8b9e9;cursor:pointer;background-position:left center}
+.crew-learn-scene-dots{grid-column:1/-1;display:flex;justify-content:center;margin:-7px 0}
+.crew-learn-scene-dots button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer}
+.crew-learn-scene-dots button::after{content:"";width:8px;height:8px;border-radius:8px;background:#8c7eb0}
+.crew-learn-scene-dots button[aria-pressed="true"]::after{width:22px;background:#5145c5}
+.crew-learn-scene-strip button:focus-visible{outline:3px solid #5145c5;outline-offset:2px}
