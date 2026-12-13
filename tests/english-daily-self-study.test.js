@@ -140,7 +140,18 @@ test("Learn mission combines the teacher and real task, preserves direct choices
  assert.match(card,/coffee\?"challengeAction":option.actionKey/);
  assert.match(card,/coffee\?"coffeeMission":ramen\?"ramenMission":option.detailKey/);
  assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
- assert.doesNotMatch(card,/startVoice|useLiveSession|getUserMedia|onTouch|onPointer|localStorage|recordPersonalized/);
+ assert.doesNotMatch(card,/startVoice|useLiveSession|getUserMedia|onTouch|localStorage|recordPersonalized/);
  assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-start\{background:transparent;padding:0/);
  assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start,\.crew-learn-mission-shortcut\{[^}]*min-height:44px;[^}]*background:transparent/);
+});
+
+test("Learn scene gestures only change the selected scenario and preserve existing practice modes",()=>{
+ const card=read("pages/LearnStartCard.tsx");
+ assert.match(card,/value==="scenario"&&alternate!==null&&!option.title/);
+ assert.match(card,/crew_learn_scene_v1:"\+target/);
+ assert.match(card,/onPointerUp=\{event=>\{[\s\S]*?selectScene\(dx<0\?1:0\);\s*\}\}/);
+ assert.match(card,/event.key!=="ArrowLeft"&&event.key!=="ArrowRight"/);
+ assert.match(card,/to=\{second\?\.href\?\?option.href\}/);
+ assert.match(card,/travel\?briefing=travel_u1_l2/);
+ assert.match(card,/teacher\/japanese\/restaurant/);
 });

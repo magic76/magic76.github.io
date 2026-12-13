@@ -304,6 +304,21 @@ async function verifyLearningResponsiveLayout(browser){
      if(width<500&&dock)assert.ok(primary.y+primary.height<=dock.y+1,"primary mission CTA must not be obscured at "+width);
      const mainHref=await page.locator(".crew-learn-teacher-start").getAttribute("href");
      const before=await visibleAction.getAttribute("href");
+     const scenes=page.locator(".crew-learn-start-panel:not([hidden]) .crew-learn-scene-strip");
+     const sceneUrl=page.url();
+     await scenes.locator(".crew-learn-scene-peek").click();
+     assert.match(await visibleAction.getAttribute("href"),/travel_u1_l2$/);
+     assert.equal(page.url(),sceneUrl,"selecting a scene must not navigate");
+     await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
+     assert.equal(await visibleAction.getAttribute("href"),before);
+     if(width<500){
+      const art=scenes.locator(".crew-learn-scene-art");
+      await art.dispatchEvent("pointerdown",{pointerType:"touch",clientX:140,clientY:100});
+      await art.dispatchEvent("pointerup",{pointerType:"touch",clientX:40,clientY:110});
+      assert.match(await visibleAction.getAttribute("href"),/travel_u1_l2$/);
+      assert.equal(page.url(),sceneUrl,"swiping a scene must not navigate");
+      await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
+     }
      await mode.nth(1).focus();await page.keyboard.press("Enter");
      assert.equal(await mode.nth(1).getAttribute("aria-pressed"),"true");
      assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/pronunciation"));
@@ -330,6 +345,9 @@ async function verifyLearningResponsiveLayout(browser){
      const targetSelect=page.locator(".crew-header-target select");
      await targetSelect.selectOption("日文");
      await page.waitForFunction(()=>document.querySelector('.crew-learn-start-panel:not([hidden]) a')?.getAttribute("href")?.endsWith("/teacher/japanese/ramen"));
+     await scenes.locator(".crew-learn-scene-peek").click();
+     assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/japanese/restaurant"));
+     await scenes.locator(".crew-learn-scene-peek").press("ArrowLeft");
      await mode.nth(1).click();
      assert.match(await page.locator(".crew-learn-start-panel:not([hidden]) .crew-learn-mission-example").textContent(),/これを一つお願いします。/);
      assert.ok((await visibleAction.getAttribute("href")).endsWith("/teacher/pronunciation"));
