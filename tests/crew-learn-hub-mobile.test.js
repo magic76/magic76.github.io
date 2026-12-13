@@ -67,7 +67,7 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
  const css=read("web-spa/src/pages/crewSections.css");
  const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
  assert.ok(hub.indexOf("<LearningPlanEntry withTeacher afterTeacher=")>=0&&hub.indexOf("<LearningPlanEntry withTeacher afterTeacher=")<hub.indexOf("<LearnHubExtras tools="));
- assert.match(entry,/<CurrentTeacherCard next=\{next\}\/>\}\s*\{withTeacher&&afterTeacher\?afterTeacher\(banner,next\?\.continuation\?\?null\):banner\}/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>\}\s*\{withTeacher&&afterTeacher\?afterTeacher\(banner,next\?\.continuation\?\?null\):banner\}/);
  assert.ok(hub.indexOf("<LearnHubExtras tools=")<hub.indexOf("<LearningFocusCard/>"));
  assert.ok(hub.indexOf("<LearningFocusCard/>")<hub.indexOf("<LearningSnapshot compact/>"));
  assert.match(hub,/<button[^>]*className="btn secondary small crew-learn-progress-trigger"[^>]*aria-haspopup="dialog"[^>]*onClick=\{\(\)=>setProgressOpen\(true\)\}>\{tTeacher\("my.kicker"\)\}<\/button>/);

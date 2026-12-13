@@ -1166,7 +1166,10 @@ check("Learn SSG includes the English plan, current teacher and course entry bef
   const disclosureStart=html.indexOf('class="crew-learn-more crew-learn-all"');
   const disclosureEnd=html.indexOf("</details>",disclosureStart);
   assert.ok(practiceStart>html.indexOf('crew-learn-teacher-card'));
-  assert.ok(html.indexOf('crew-learn-native-help')<practiceStart&&practiceStart<disclosureStart);
+  assert.ok(practiceStart<html.indexOf('crew-learn-native-help')&&html.indexOf('crew-learn-native-help')<disclosureStart);
+  assert.ok(teacherCard.includes('class="crew-learn-start"'),"mission is nested with current teacher");
+  assert.equal((teacherCard.match(/class="crew-learn-start-panel"/g)||[]).length,3);
+  assert.equal((teacherCard.match(/class="crew-learn-start-panel"[^>]*hidden=""/g)||[]).length,2);
   assert.ok(disclosureStart<html.indexOf('crew-learning-plan-entry')&&html.indexOf('crew-learning-plan-entry')<materialsStart&&materialsStart<disclosureEnd);
   assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/course\/travel\?briefing=travel_u1_l1"/);
   assert.match(html.slice(practiceStart,disclosureStart),/href="[^"]*\/teacher\/pronunciation"/);
