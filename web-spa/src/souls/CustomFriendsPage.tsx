@@ -1,11 +1,10 @@
 import {useCallback,useEffect,useState,type ChangeEvent,type FormEvent} from "react";
-import {Link} from "react-router-dom";
+import {Link,useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {validVoiceId} from "../live/characterVoicePolicy.mjs";
 import {CustomFriendVoicePicker} from "./CustomFriendVoicePicker";
 import {trackUsageEvent} from "../analytics/usage";
 import {CUSTOM_FRIEND_KIND,list,save,update,remove,pid,photoFromFile,trim,type Photo,type Soul,type SoulHistoryEntry} from "./soulData";
-import {SoulChat} from "./SoulChat";
 import "./souls.css";
 import "./customFriends.css";
 
@@ -32,10 +31,10 @@ export default function CustomFriendsPage(){
  const {i18n}=useTranslation();
  const en=i18n.language!=="zh-TW"&&i18n.language!=="zh-CN";
  const t=(zh:string,english:string)=>en?english:zh;
- const [items,setItems]=useState<Soul[]>([]),[draft,setDraft]=useState<Draft|null>(null),[chat,setChat]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
+ const navigate=useNavigate();
+ const [items,setItems]=useState<Soul[]>([]),[draft,setDraft]=useState<Draft|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  const refresh=useCallback(async()=>{try{setItems((await list()).filter(s=>s.kind===CUSTOM_FRIEND_KIND))}catch{setError(true)}},[]);
  useEffect(()=>{trackUsageEvent("souls_open");void refresh()},[refresh]);
- const selected=items.find(s=>s.id===chat);
  async function pick(event:ChangeEvent<HTMLInputElement>){
   const file=event.target.files?.[0];event.target.value="";
   if(!file)return;
@@ -74,12 +73,11 @@ export default function CustomFriendsPage(){
  const avatar=(s:Soul)=><span className="custom-friend-avatar">{s.photos[0]?.image?<img src={s.photos[0].image} alt=""/>:s.name.slice(0,1)}</span>;
  return <main className="souls-page custom-friends">
   <header className="souls-header">
-   {selected?<button type="button" onClick={()=>{setChat(null);void refresh()}}>‹ {t("返回角色","Back to characters")}</button>:<Link to="/chat">‹ {t("AI 朋友","AI friends")}</Link>}
-   <h1>{selected?selected.name:t("我的 AI 角色","My AI characters")}</h1>
+   <Link to="/chat">‹ {t("AI 朋友","AI friends")}</Link>
+   <h1>{t("我的 AI 角色","My AI characters")}</h1>
    <p>{t("私人虛構角色，想聊天、吐苦水或辯論都可以。頭像與角色設定只保存在這個瀏覽器；通話設定與必要對話內容會交由 Gemini 處理。","Private fictional characters for chatting, venting or debate. Portraits and settings stay in this browser; call instructions and conversation content are processed by Gemini.")}</p>
   </header>
   {error&&<p role="alert">{t("操作失敗，請確認照片、備份格式或瀏覽器儲存空間後再試。","Could not complete the action. Check the image, backup format or browser storage and try again.")}</p>}
-  {selected?<>{avatar(selected)}<SoulChat key={selected.id} soul={selected} en={en} custom onChange={()=>void refresh()}/></>:<>
    <div className="souls-actions custom-friend-toolbar">{!draft&&<button type="button" className="souls-primary" disabled={busy} onClick={()=>setDraft(empty())}>＋ {t("新增角色","New character")}</button>}<label className="custom-friend-file custom-friend-import">↥ {t("匯入備份","Import backup")}<input className="souls-hidden" type="file" accept=".json,application/json" disabled={busy} onChange={e=>void restore(e)}/></label></div>
    {draft&&<form className="souls-panel souls-form" onSubmit={e=>void commit(e)}>
     <h2>{draft.id?t("編輯角色","Edit character"):t("新增角色","New character")}</h2>
@@ -95,11 +93,10 @@ export default function CustomFriendsPage(){
    </form>}
    {items.map(s=><section className="souls-panel custom-friend-card" key={s.id}>
     <div className="custom-friend-identity">{avatar(s)}<div><h2>{s.name}</h2><p>{s.description}</p></div></div>
-    <div className="souls-actions"><button type="button" className="souls-primary" disabled={busy} onClick={()=>{setDraft(null);setChat(s.id)}}>{t("開始通話","Start call")}</button><button type="button" disabled={busy} onClick={()=>setDraft({id:s.id,name:s.name,description:s.description,voice:s.voice,photo:s.photos[0],remember:s.remember})}>{t("編輯","Edit")}</button><button type="button" disabled={busy} onClick={()=>backup(s)}>{t("匯出","Export")}</button><button type="button" disabled={busy} onClick={()=>void action(s.id,true)}>{t("刪除","Delete")}</button></div>
+    <div className="souls-actions"><button type="button" className="souls-primary" disabled={busy} onClick={()=>navigate("/friend/live?custom=1",{state:{customFriendId:s.id}})}>{t("開始通話","Start call")}</button><button type="button" disabled={busy} onClick={()=>setDraft({id:s.id,name:s.name,description:s.description,voice:s.voice,photo:s.photos[0],remember:s.remember})}>{t("編輯","Edit")}</button><button type="button" disabled={busy} onClick={()=>backup(s)}>{t("匯出","Export")}</button><button type="button" disabled={busy} onClick={()=>void action(s.id,true)}>{t("刪除","Delete")}</button></div>
     <details><summary>{t("本機對話與記憶","Local conversations and memories")}</summary>{s.notes.map(n=><p key={n.id}>{n.text}</p>)}{(s.history||[]).map(row=><div key={row.id}>{row.input&&<p>{t("你：","You: ")}{row.input}</p>}{row.output&&<p>{s.name}：{row.output}</p>}{row.photo&&<img className="custom-friend-photo" src={row.photo} alt={t("已傳送照片","Sent photo")}/>}</div>)}<button type="button" disabled={busy} onClick={()=>void action(s.id,false)}>{t("清除對話與記憶","Clear history and memories")}</button></details>
    </section>)}
    {!items.length&&!draft&&<p>{t("還沒有角色。先建立一個自己的 AI 角色吧。","No characters yet. Create your own AI character.")}</p>}
-  </>}
   <p className="souls-muted">{t("清除網站資料或換裝置可能失去角色，請自行匯出備份。照片角色不代表照片中的真人。","Clearing site data or switching devices may remove characters. Export a backup. A photo-based character is not the real person.")}</p>
  </main>;
 }
