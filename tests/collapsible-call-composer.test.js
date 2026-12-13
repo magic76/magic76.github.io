@@ -7,7 +7,7 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
  assert.match(teacher,/useCallComposerDock\(voiceConnected&&!endingCourse\)/);
  assert.match(friend,/useCallComposerDock\(voiceConnected\)/);
  assert.match(friend,/keyboard=\{composerDock\.button\}/);
- assert.match(teacher,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available&&!grammarId&&!scene\)\}/);
+ assert.match(teacher,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
  assert.match(teacher,/const voiceConnected=live\.micEnabled&&\(live\.state==="listening"\|\|live\.state==="speaking"\)/);
  for(const page of [teacher,friend])assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
  const tools=read("teacher/TeacherLiveTools.tsx");
@@ -15,7 +15,7 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
  assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock live=\{live\} profile=\{profile\} composer=\{composer\} showCameraTip=\{showCameraTip\}\/>/);
  // Execute the actual input selector, substituting only the JSX element with a sentinel.
  const body=tools.slice(tools.indexOf("export function inputDock("),tools.indexOf("/** Still capture"));
- const select=Function(body.slice(body.indexOf("\n")+1,body.lastIndexOf("}")).replace("<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>","imageDock").replace(/^/,"return function(live,composer,imageDock){\n")+"\n}");
+ const select=Function(body.slice(body.indexOf("\n")+1,body.lastIndexOf("}")).replace("<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>","imageDock").replace(/^/,"return function(live,composer,imageDock,ordinary=false,params){\n")+"\n}");
  const input=select(),keyboard={},imageDock={};
  for(const state of ["idle","requesting-mic","connecting","listening","speaking","ending","reporting","ended","error"]){
   for(const micEnabled of [false,true])for(const guestMode of [false,true])for(const enabled of [false,true]){

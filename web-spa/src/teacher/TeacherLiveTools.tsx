@@ -56,8 +56,9 @@ function TeacherImageDock({live,profile,composer,showCameraTip}:Pick<Props,"live
 }
 
 /** A single input slot keeps the microphone and automatic interrupt on one row. */
-export function inputDock(live:Props["live"],profile:Props["profile"],composer:ReturnType<typeof useCallComposerDock>,showCameraTip=false){
+export function inputDock(live:Props["live"],profile:Props["profile"],composer:ReturnType<typeof useCallComposerDock>,ordinary=false,params?:URLSearchParams){
  if(!composer.button||!live.micEnabled||!(live.state==="listening"||live.state==="speaking"))return undefined;
+ const showCameraTip=ordinary&&!["grammar","material","scene","qa"].some(key=>params?.has(key));
  return live.guestMode?composer.button:<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>;
 }
 

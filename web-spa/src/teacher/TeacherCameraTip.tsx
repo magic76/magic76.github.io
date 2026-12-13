@@ -32,7 +32,7 @@ export function TeacherCameraTip({eligible}:{eligible:boolean}){
  const [visible,setVisible]=useState(false);
  useEffect(()=>{
   if(!eligible){setVisible(false);return}
-  if(checked.current)return;
+  if(checked.current||document.hidden||window.matchMedia?.("(max-height:480px)").matches)return;
   checked.current=true;
   try{if(claimCameraTip(window.localStorage))setVisible(true)}catch{/* Blocked storage: no repeated prompt. */}
  },[eligible]);
@@ -44,9 +44,8 @@ export function TeacherCameraTip({eligible}:{eligible:boolean}){
    if(event.target instanceof Element&&event.target.closest(".teacher-image-dock-button,.call-composer-switch,.friend-phone-keyboard,[data-primary-action],.friend-call-mode,textarea"))dismiss();
   };
   const timer=window.setTimeout(dismiss,4000);
-  stage?.addEventListener("pointerdown",onAction,true);
   stage?.addEventListener("click",onAction,true);
-  return()=>{window.clearTimeout(timer);stage?.removeEventListener("pointerdown",onAction,true);stage?.removeEventListener("click",onAction,true)};
+  return()=>{window.clearTimeout(timer);stage?.removeEventListener("click",onAction,true)};
  },[visible,eligible]);
  return visible&&eligible?<span ref={tip} className="teacher-camera-tip" role="status">{copy[normalizeUiLocale(i18n.resolvedLanguage||i18n.language)||"en"]}</span>:null;
 }

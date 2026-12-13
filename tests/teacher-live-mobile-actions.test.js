@@ -208,7 +208,7 @@ test("course defaults to automatic, ordinary conversation to manual, and unsuppo
 test("teacher image dock reuses authorized image input without a second connection or duplicate active settings controls",()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
  const dockStyle=read("web-spa/src/teacher/teacherCall.css");
- assert.match(page,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available&&!grammarId&&!scene\)\}/);
+ assert.match(page,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
  assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
  assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
  assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);
@@ -303,9 +303,13 @@ test("shared camera captures the visible 16:9 crop in portrait and landscape",as
 
 test("ordinary teacher camera tip is device-only, passive, one-time and limited to the usable dock",async()=>{
  const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx"),tip=read("web-spa/src/teacher/TeacherCameraTip.tsx"),style=read("web-spa/src/teacher/teacherCall.css");
- assert.match(page,/inputDock\(live,profile,composerDock,sp\.available&&!grammarId&&!scene\)/);
+ assert.match(page,/inputDock\(live,profile,composerDock,sp\.available,p\)/);
  assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);
  assert.match(tools,/showCameraTip&&canShare&&<TeacherCameraTip/);
+ const ordinaryScope=Function("ordinary","params","return "+tools.match(/const showCameraTip=([^;]+);/)[1]);
+ assert.equal(ordinaryScope(true,new URLSearchParams()),true);
+ assert.equal(ordinaryScope(false,new URLSearchParams()),false);
+ for(const key of ["grammar","material","scene","qa"])assert.equal(ordinaryScope(true,new URLSearchParams(key+"=1")),false,key);
  const eligible=Function("live","connected","open","sharing","composer","return "+tools.match(/<TeacherCameraTip eligible=\{([^}]+)\}/)[1]);
  const ready={state:"listening",readingPhase:"ready",turns:[]};
  assert.equal(eligible(ready,true,false,false,{expanded:false}),true);
@@ -321,7 +325,7 @@ test("ordinary teacher camera tip is device-only, passive, one-time and limited 
  const entries=tip.slice(tip.indexOf("const copy:"),tip.indexOf("const CAMERA_TIP_KEY"));
  for(const {code} of config)assert.ok(entries.includes(code.includes("-")?'"'+code+'":':" "+code+":"),code);
  assert.match(tip,/setTimeout\(dismiss,4000\)/);
- assert.match(tip,/pointerdown",onAction,true/);assert.match(tip,/click",onAction,true/);
+ assert.match(tip,/click",onAction,true/);assert.doesNotMatch(tip,/pointerdown/);
  assert.match(tip,/\.teacher-image-dock-button,\.call-composer-switch,\.friend-phone-keyboard,\[data-primary-action\]/);
  assert.doesNotMatch(tip,/sendImageFile|sendVideoFrame|getUserMedia|fetch\(|preventDefault|stopPropagation/);
  assert.match(style,/\.teacher-camera-tip\{[^}]*pointer-events:none;animation:teacher-camera-tip-in 180ms/);
