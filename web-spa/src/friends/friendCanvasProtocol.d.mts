@@ -1,5 +1,6 @@
 export type CanvasNode={
  id:string;kind:string;x:number;y:number;size:number;color:string;rotation:number;motion:string;text:string;
+ strokes?:{d:string;fill?:string;color?:string;width?:number}[];
  expression?:string;pose?:string;hair?:string;outfit?:string;opacity?:number;
 };
 export type CanvasCamera={x:number;y:number;zoom:number};

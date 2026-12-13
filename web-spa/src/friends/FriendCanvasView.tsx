@@ -11,6 +11,16 @@ const backgrounds:Record<string,string>={paper:"#F8EFE1",sky:"#D6EAF4",night:"#3
 function Part({node:n}:{node:CanvasNode}){
  const c=colors[n.color]||colors.ink;
  switch(n.kind){
+  case "drawing": {
+   const strokes=n.strokes ?? [];
+   const duration=Math.min(280,900/strokes.length);
+   return <g strokeLinecap="round" strokeLinejoin="round">
+    {strokes.map((stroke,index)=><path key={index+':'+stroke.d} className="friend-canvas-stroke"
+      d={stroke.d} pathLength={1} stroke={stroke.color ? colors[stroke.color] : c}
+      strokeWidth={stroke.width ?? 2} fill={stroke.fill ? colors[stroke.fill] : 'none'}
+      style={{animationDuration:duration+'ms',animationDelay:index*duration+'ms'}} />)}
+   </g>;
+  }
   case "person":return <FriendCanvasPerson node={n} color={c} />;
   case "cat":return <><path d="M-12 15Q-29 18 -25 -2" fill="none" stroke={c} strokeWidth="5" strokeLinecap="round"/><ellipse cx="-5" cy="12" rx="17" ry="12" fill={c}/><path d="M1 -6L2 -23L13 -14L24 -23L25 -5Z" fill={c}/><circle cx="13" cy="-3" r="14" fill={c}/><circle cx="8" cy="-4" r="1.7" fill="#3B3440"/><circle cx="19" cy="-4" r="1.7" fill="#3B3440"/><path d="M11 2L15 2L13 4Z" fill="#3B3440"/></>;
   case "house":return <><rect x="-21" y="-5" width="42" height="31" rx="2" fill="#EAD4AF"/><path d="M-29 -3L0 -28L29 -3Z" fill={c}/><rect x="-5" y="9" width="10" height="17" fill="#866C58"/><rect x="-17" y="1" width="9" height="10" fill="#8CB6CA"/><rect x="8" y="1" width="9" height="10" fill="#8CB6CA"/></>;
