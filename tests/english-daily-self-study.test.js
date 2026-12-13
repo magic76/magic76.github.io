@@ -15,7 +15,7 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  for(const route of ['/teacher/scenarios','/teacher/course','/teacher/phrasebook?view=review&due=1'])assert.ok(hub.includes('to="'+route+'"'),route);
  const entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx");
  assert.match(section,/<LearningPlanEntry withTeacher afterTeacher=/);
- assert.match(entry,/<CurrentTeacherCard next=\{next\}\/>/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
  assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
  assert.match(teacher,/\{choices.length>1&&<button[^>]*className="crew-learn-teacher-mode"/);
@@ -58,7 +58,7 @@ test("Learn start modes open existing public material or preparation without voi
  }
  const card=read("pages/LearnStartCard.tsx"),hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),css=read("pages/crewSections.css");
  assert.match(card,/role="group" aria-labelledby="crew-learn-start-title"/);
- assert.match(card,/aria-pressed=\{mode===value\} onClick=\{\(\)=>setSelected\(value\)\}/);
+ assert.match(card,/aria-pressed=\{mode===value\} onClick=\{\(\)=>selectMode\(value\)\}/);
  assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
  assert.doesNotMatch(card+code,/startVoice|fetch\(|getUserMedia|localStorage/);
  assert.match(hub,/<details className="crew-learn-more crew-learn-all">[\s\S]*?<summary>[\s\S]*?\{banner\}<LearnHubExtras tools=/);
@@ -94,4 +94,25 @@ test("Learn directory keeps native disclosure, accessible modes and nonduplicate
  assert.match(extras,/<AiTalkLabEntry locale=\{locale\}\/>/);
  assert.match(extras,/tools\.filter\(tool=>tool\.to==="\/teacher\/textbook"\)/);
  assert.match(extras,/to="\/teacher\/reports"/);
+});
+
+test("Learn mission combines the teacher and real task, preserves direct choices and tab-local mode preference",()=>{
+ const hub=read("pages/LearnSectionPage.tsx"),entry=read("teacher/LearningPlanEntry.tsx"),teacher=read("teacher/CurrentTeacherCard.tsx"),card=read("pages/LearnStartCard.tsx"),css=read("pages/crewSections.css");
+ assert.match(hub,/renderMission=\{continuation=><LearnStartCard target=\{shownTarget\} continuation=\{continuation\}\/>\}/);
+ assert.match(entry,/<CurrentTeacherCard mission=\{renderMission\?\.\(null\)\}\/>/);
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>/);
+ assert.match(teacher,/<section className="crew-learn-teacher-card" data-mission=\{mission\?true:undefined\}[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?\{mission\}[\s\S]*?<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
+ assert.match(teacher,/const extraChoices=mission\?choices.filter\(choice=>choice.id!==selected.id\):\[\]/);
+ assert.match(teacher,/\{extraChoices.map\(choice=><Link key=\{choice.id\} className="crew-learn-mission-shortcut" to=\{choice.href\} state=\{ready&&[\s\S]*?choice.id==="conversation"&&choice.href==="\/teacher\/live"\?\{learnAvatarBridge:teacher.id\}:undefined\}/);
+ assert.match(teacher,/!mission&&choices.length>1&&<button/);
+ assert.match(card,/storageKey="crew_learn_mode_v1:"\+target/);
+ assert.match(card,/const mode=selected\[target\]\?\?"scenario"/);
+ assert.match(card,/if\(!ready\)return;[\s\S]*?sessionStorage.getItem\(storageKey\)[\s\S]*?saved==="scenario"\|\|saved==="reading"\|\|saved==="study"/);
+ assert.match(card,/sessionStorage.setItem\(storageKey,value\)/);
+ assert.match(card,/coffee\?"challengeAction":option.actionKey/);
+ assert.match(card,/coffee\?"coffeeMission":ramen\?"ramenMission":option.detailKey/);
+ assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
+ assert.doesNotMatch(card,/startVoice|useLiveSession|getUserMedia|onTouch|onPointer|localStorage|recordPersonalized/);
+ assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-start\{background:transparent;padding:0/);
+ assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start,\.crew-learn-mission-shortcut\{[^}]*min-height:44px;[^}]*background:transparent/);
 });

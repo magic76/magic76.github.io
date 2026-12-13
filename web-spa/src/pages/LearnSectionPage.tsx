@@ -39,14 +39,13 @@ export function LearnSectionPage(){
    <div className="crew-learn-heading-row"><div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div><button type="button" className="btn secondary small crew-learn-progress-trigger" aria-haspopup="dialog" aria-expanded={progressOpen} onClick={()=>setProgressOpen(true)}>{tTeacher("my.kicker")}</button></div>
    <RolePreferenceSummary role="teacher"/>
   </header>
-  <LearningPlanEntry withTeacher afterTeacher={(banner,continuation)=><>
+  <LearningPlanEntry withTeacher afterTeacher={banner=><>
    <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
-   <LearnStartCard target={shownTarget} continuation={continuation}/>
    <details className="crew-learn-more crew-learn-all">
     <summary><span className="crew-learn-all-label"><Icon name="book-open"/>{tTeacher("learnStart.all")}</span><span className="crew-learn-all-status" aria-hidden="true"><span>{tTeacher("learnStart.expand")}</span><span>{tTeacher("learnStart.collapse")}</span></span></summary>
     <div className="crew-learn-tool-grid-host">{banner}<LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
    </details>
-  </>}/>
+  </>} renderMission={continuation=><LearnStartCard target={shownTarget} continuation={continuation}/>}/>
   {progressOpen&&<QuickDialog title={tTeacher("my.kicker")} onClose={()=>setProgressOpen(false)}>
    <div className="crew-learn-progress-content">
     <Suspense fallback={<p className="meta" role="status">{t("common:loading")}</p>}>
