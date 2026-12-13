@@ -5,8 +5,30 @@ export function clampTeacherPhoto(point:Point,bounds:Bounds,size:number):Point{
  return {x:Math.max(bounds.left,Math.min(point.x,bounds.right-size)),y:Math.max(bounds.top,Math.min(point.y,bounds.bottom-size))};
 }
 
+/** Touch taps also work when a browser suppresses the first compatibility click after a drag. */
+function bindPhotoButton(button:HTMLButtonElement,activate:()=>void){
+ let touch:{id:number;x:number;y:number}|null=null,skipClick=false;
+ function down(event:PointerEvent){
+  skipClick=false;
+  touch=event.pointerType==="touch"&&event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY}:null;
+ }
+ function up(event:PointerEvent){
+  if(touch?.id!==event.pointerId)return;
+  const start=touch,r=button.getBoundingClientRect();touch=null;skipClick=true;
+  if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>12||event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)return;
+  event.preventDefault();activate();
+ }
+ function cancel(){touch=null}
+ function click(event:MouseEvent){
+  if(skipClick&&event.detail!==0){skipClick=false;return}
+  activate();
+ }
+ button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointercancel",cancel);button.addEventListener("click",click);
+ return ()=>{button.removeEventListener("pointerdown",down);button.removeEventListener("pointerup",up);button.removeEventListener("pointercancel",cancel);button.removeEventListener("click",click)};
+}
+
 /** Mount only while the ordinary teacher photo is open. No global pointer listeners. */
-export function attachTeacherPhoto(layer:HTMLElement,panel:HTMLElement,move:HTMLButtonElement){
+export function attachTeacherPhoto(layer:HTMLElement,panel:HTMLElement,move:HTMLButtonElement,dismiss:HTMLButtonElement,onClose:()=>void){
  const viewport=window.visualViewport;
  const header=document.querySelector<HTMLElement>(".teacher-call-header");
  const controls=Array.from(document.querySelectorAll<HTMLElement>(".teacher-call-voice-dock,.friend-call-primary,.call-composer-switch-row,.friend-phone-keyboard,.friend-unified-composer"));
@@ -63,13 +85,14 @@ export function attachTeacherPhoto(layer:HTMLElement,panel:HTMLElement,move:HTML
  window.addEventListener("resize",layout);viewport?.addEventListener("resize",layout);viewport?.addEventListener("scroll",layout);
  panel.addEventListener("pointerdown",down);panel.addEventListener("pointermove",moving);
  panel.addEventListener("pointerup",end);panel.addEventListener("pointercancel",end);panel.addEventListener("lostpointercapture",end);
- move.addEventListener("click",nextCorner);move.addEventListener("keydown",keys);
+ const unbindMove=bindPhotoButton(move,nextCorner),unbindDismiss=bindPhotoButton(dismiss,onClose);
+ move.addEventListener("keydown",keys);
  layout();
  return ()=>{
   observer?.disconnect();window.removeEventListener("resize",layout);viewport?.removeEventListener("resize",layout);viewport?.removeEventListener("scroll",layout);
   panel.removeEventListener("pointerdown",down);panel.removeEventListener("pointermove",moving);
   panel.removeEventListener("pointerup",end);panel.removeEventListener("pointercancel",end);panel.removeEventListener("lostpointercapture",end);
-  move.removeEventListener("click",nextCorner);move.removeEventListener("keydown",keys);
+  unbindMove();unbindDismiss();move.removeEventListener("keydown",keys);
   if(drag&&panel.hasPointerCapture(drag.id))panel.releasePointerCapture(drag.id);
  };
 }

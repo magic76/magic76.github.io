@@ -95,7 +95,8 @@ test("ordinary teacher photo starts closed and only mounts from the original hea
  assert.match(header,/aria-expanded=\{expanded\} onClick=\{\(\)=>setExpanded\(v=>!v\)\}/);
  assert.match(widget,/<img src=\{profile.avatar\} alt=\{profile.name\} draggable=\{false\}/);
  assert.match(widget,/onClick=\{event=>event.stopPropagation\(\)\}/);
- assert.match(widget,/className="teacher-photo-dismiss"[^>]*onClick=\{onClose\}/);
+ assert.match(widget,/<button ref=\{dismiss\} type="button" className="teacher-photo-dismiss"/);
+ assert.match(widget,/attachTeacherPhoto\(layer.current,panel.current,move.current,dismiss.current,\(\)=>closeRef.current\(\)\)/);
  assert.match(widget,/className="teacher-photo-move"[^>]*aria-label=\{moveLabel\}/);
  assert.match(css,/\.teacher-photo-layer\{[^}]*pointer-events:none/);
  assert.match(css,/\.teacher-movable-photo\{[^}]*touch-action:none[^}]*border-radius:16px/);
@@ -120,7 +121,9 @@ test("photo positions clamp at all four edges and after viewport rotation",()=>{
  assert.match(sourceText,/event.target.closest\("button"\)/);
  assert.match(sourceText,/panel.addEventListener\("pointercancel",end\)/);
  assert.match(sourceText,/panel.addEventListener\("lostpointercapture",end\)/);
- assert.match(sourceText,/move.addEventListener\("click",nextCorner\)/);
+ assert.match(sourceText,/bindPhotoButton\(move,nextCorner\),unbindDismiss=bindPhotoButton\(dismiss,onClose\)/);
+ assert.match(sourceText,/skipClick&&event.detail!==0/);
+ assert.match(sourceText,/Math.hypot\(event.clientX-start.x,event.clientY-start.y\)>12/);
  assert.match(sourceText,/move.addEventListener\("keydown",keys\)/);
  assert.match(sourceText,/viewport\?\.addEventListener\("resize",layout\)/);
  assert.match(sourceText,/observer\?\.disconnect\(\)/);
