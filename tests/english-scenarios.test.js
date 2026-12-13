@@ -132,9 +132,26 @@ test("Café lesson leads with its existing optional full dialogue and the actual
  assert.equal(scenario.titleZh,"咖啡店點餐");assert.equal(scenario.questions.length,3);
  assert.match(page,/firstStep=scenario.slug==="cafe-order"/);
  assert.match(page,/\{firstStep&&<p id="crew-coffee-first-step" className="crew-study-first-step">\{t\("coffeeFirstStep",\{questionCount:scenario.questions.length\}\)\}/);
- assert.match(page,/aria-describedby=\{firstStep\?"crew-coffee-first-step":undefined\} disabled=\{active!==null\} onClick=\{\(\)=>void listen\(scenario.lines.map\(line=>line\[1\]\).join\(" "\),"all"\)\}/);
+ assert.match(page,/aria-describedby=\{firstStep\?"crew-coffee-first-step":undefined\} disabled=\{active!==null&&!canStop\}/);
+ assert.match(page,/const stoppable=active!==null&&canStop/);
+ const handler=page.match(/onClick=\{(\(\)=>\{if\(stoppable\)stop\(\);else if\(active===null\)void listen\(scenario.lines.map\(line=>line\[1\]\).join\(" "\),"all"\)\})\}/);
+ assert.ok(handler,"full dialogue action must reuse the existing explicit playback and cancellation");
+ for(const [active,canStop,expected] of [[null,false,"play"],["all",true,"stop"],["line-0",true,"stop"],["all",false,"none"]]){
+  const calls=[];
+  new Function("stoppable","active","stop","listen","scenario","return "+handler[1])(active!==null&&canStop,active,()=>calls.push("stop"),(text,id)=>{assert.equal(id,"all");assert.equal(text,scenario.lines.map(line=>line[1]).join(" "));calls.push("play")},scenario)();
+  assert.deepEqual(calls,expected==="none"?[]:[expected]);
+ }
  assert.ok(page.indexOf('id="crew-coffee-first-step"')<page.indexOf('className="crew-scenario-controls"'));
- assert.match(page,/\{firstStep&&<StudyTeacherFollowUp topic=\{scenario.titleEn\} locale=\{locale\} compact\/>/);
+ assert.match(page,/<div className="crew-scenario-teacher"><StudyTeacherFollowUp topic=\{scenario.titleEn\} locale=\{locale\} compact\/>/);
+ assert.ok(page.indexOf('className="crew-scenario-teacher"')>page.indexOf('className="crew-scenario-dialogue"'));
+ assert.match(page,/className="crew-scenario-settings"/);
+ assert.match(page,/checked=\{slow\} disabled=\{active!==null\}/);
+ assert.match(page,/checked=\{translations\}/);
+ assert.match(page,/<LessonSpeechButton active=\{active===id\}/);
+ const css=read("teacher/englishScenarios.css");
+ assert.match(css,/\.crew-scenario-controls\{display:grid;grid-template-columns:minmax\(0,1fr\);gap:8px/);
+ assert.match(css,/\.crew-scenario-settings\{display:flex;flex-wrap:wrap/);
+ assert.match(css,/\.crew-scenario-detail \.crew-lesson-speech-button\{[^}]*min-width:44px;min-height:44px/);
  assert.match(page,/<SelfStudyQuiz key=\{scenario.slug\} questions=\{scenario.questions\}/);
  assert.doesNotMatch(page,/useEffect\([^;]*\b(?:listen|speakLearningText)\(/);
 });
