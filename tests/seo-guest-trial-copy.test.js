@@ -43,3 +43,16 @@ test("Gemini free-key guide includes the four sanitized WebP screenshots and a l
  assert.match(read("web-spa/src/pages/GeminiConnectionPanel.tsx"),/to="\/guides\/gemini-key-for-ai-practice\/"[^\n]*gemini.guide/);
  for(const {code} of JSON.parse(read("config/ui-locales.json")).locales)assert.ok(JSON.parse(read("web-spa/src/i18n/locales/"+code+"/settings.json")).gemini.guide,code);
 });
+
+test("Gemini tutorial visual layout is scoped and has a direct fifth-step setup action",()=>{
+ const page=read("web-spa/src/guides/GuidePage.tsx"),css=read("web-spa/src/guides/guides.css");
+ assert.match(page,/const isGemini=slug==="gemini-key-for-ai-practice"/);
+ assert.match(page,/<article className="crew-guide">/);
+ assert.match(page,/isGemini\?"crew-guide-hero crew-guide-hero--gemini":"crew-guide-hero"/);
+ assert.match(page,/isGemini\?"crew-guide-layout crew-guide-layout--gemini":"crew-guide-layout"/);
+ assert.match(page,/isGemini\|\|index<5/);
+ assert.match(page,/isGemini&&index===4&&<Link[^>]*to=\{guide.target\}/);
+ assert.match(page,/<figcaption>\{section.image.alt\}<\/figcaption>/);
+ assert.match(css,/\.crew-guide-hero--gemini \.crew-guide-actions\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/\.crew-gemini-step-card>figure[^\n]*grid-column:1\/-1/);
+});

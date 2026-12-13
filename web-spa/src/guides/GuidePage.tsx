@@ -22,14 +22,16 @@ export function GuidePage(){
  useEffect(()=>{if(guide)document.title=guide.title},[guide]);
  if(!guide||!slug)return <section className="guide-error section"><h1>{english?"Guide not found":"找不到這篇指南"}</h1><Link to="/teacher">{english?"Back to Koolo Teacher":"返回 Koolo Teacher"}</Link></section>;
  const related=guideSlugs.filter(other=>other!==slug).slice(0,4);
+ const isGemini=slug==="gemini-key-for-ai-practice";
  return <article className="crew-guide">
   <nav className="crew-guide-breadcrumbs" aria-label={english?"Breadcrumb":"麵包屑導覽"}>
    <Link to="/">{english?"Home":"首頁"}</Link><Arrow className="crew-arrow--plain"/>
    <Link to="/teacher/">Koolo Teacher</Link><Arrow className="crew-arrow--plain"/>
    <span aria-current="page">{guide.label}</span>
   </nav>
-  <header className="crew-guide-hero">
+  <header className={isGemini?"crew-guide-hero crew-guide-hero--gemini":"crew-guide-hero"}>
    <span className="kicker">KOOLO GUIDES / {guide.label}</span>
+   {isGemini&&<div className="crew-gemini-eyebrow">{english?"GET STARTED · 5 STEPS":"新手入門 · 5 個步驟"}</div>}
    <h1>{guide.headline}</h1>
    <p>{guide.intro}</p>
    <div className="crew-guide-actions">
@@ -41,7 +43,7 @@ export function GuidePage(){
     "Use daily free AI voice without an API key. Check current limits and sign-in options.":
     "每日免費語音額度，無需自備 API Key；實際用量與登入選項以網站顯示為準。"}</small>
   </header>
-  <div className="crew-guide-layout">
+  <div className={isGemini?"crew-guide-layout crew-guide-layout--gemini":"crew-guide-layout"}>
    <div className="crew-guide-main">
     {slug==="english-pronunciation"&&<EdEndingQuiz english={english}/>}
     {slug==="travel-english-dialogues"&&<TravelEnglishQuiz english={english}/>}
@@ -49,11 +51,13 @@ export function GuidePage(){
      <h2>{english?"What to remember":"先記住這三件事"}</h2>
      <ul>{guide.bullets.map(item=><li key={item}>{item}</li>)}</ul>
     </section>
-    {guide.sections.map((section,index)=><section className="crew-guide-section" key={section.heading}>
-     <span className="crew-guide-step">0{index+1}</span>
+    {isGemini&&<h2 className="crew-gemini-flow-title">{english?"Create your key in five steps":"跟著 5 個步驟免費申請"}</h2>}
+    {guide.sections.map((section,index)=><section className={isGemini?(index<5?"crew-guide-section crew-gemini-step-card":"crew-guide-section crew-gemini-help-card"):"crew-guide-section"} key={section.heading}>
+     {(!isGemini||index<5)&&<span className="crew-guide-step">{isGemini?<><span className="crew-gemini-step-label">{english?"STEP":"步驟"}</span>{index+1}</>:<>0{index+1}</>}</span>}
      <h2>{section.heading}</h2>
      {section.paragraphs.map(p=><p key={p}>{p}</p>)}
-     {section.image&&<img className="crew-guide-screenshot" src={section.image.src} alt={section.image.alt} width={section.image.width} height={section.image.height} loading="lazy" decoding="async"/>}
+     {section.image&&<figure className={isGemini?"crew-gemini-screenshot":"crew-guide-image"}><img className="crew-guide-screenshot" src={section.image.src} alt={section.image.alt} width={section.image.width} height={section.image.height} loading="lazy" decoding="async"/>{isGemini&&<figcaption>{section.image.alt}</figcaption>}</figure>}
+     {isGemini&&index===4&&<Link className="btn crew-gemini-setup-cta" to={guide.target} onClick={()=>trackUsageEvent("guide_cta_click",slug)}>{guide.cta} <Arrow direction="right"/></Link>}
      {section.sample&&<div className="crew-guide-sample">
       <strong>{section.sample.label}</strong>
       {section.sample.text.startsWith("https://")?
