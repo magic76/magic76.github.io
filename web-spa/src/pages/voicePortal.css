@@ -1,18 +1,20 @@
 /* Voice-first experiment: real layered SVG motion, no video or WebGL. */
 /* The portal has its own dock; remove the global document safe-area/nav spacer only here. */
 html:has(.voice-portal),body:has(.voice-portal),body:has(.voice-portal) #root{background:#070b14;min-height:100dvh}
-html:has(.voice-portal){overscroll-behavior-y:none}
+html:has(.voice-portal){overscroll-behavior-y:none;scroll-padding-top:calc(var(--crew-header-height) + env(safe-area-inset-top,0px))}
 body:has(.voice-portal){margin:0;padding:0}
 body:has(.voice-portal):has(.crew-mobile-dock[data-preview="true"]){padding:0}
 body:has(.voice-portal) #root{padding:0;width:100%;max-width:none}
-.voice-portal{position:relative;isolation:isolate;box-sizing:border-box;width:100%;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding:env(safe-area-inset-top,0px) 0 calc(12px + var(--nav-h,68px) + env(safe-area-inset-bottom,0px));background:#070b14;color:#f6f7ff;font-family:inherit;text-align:center}
+.voice-portal{position:relative;isolation:isolate;box-sizing:border-box;width:100%;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding:calc(var(--crew-header-height) + env(safe-area-inset-top,0px)) 0 calc(12px + var(--nav-h,68px) + env(safe-area-inset-bottom,0px));background:#070b14;color:#f6f7ff;font-family:inherit;text-align:center}
 .voice-portal *{box-sizing:border-box}
 .voice-portal :is(a,button,select,summary,textarea):focus-visible{outline:2px solid #9ae9ff;outline-offset:3px}
 .vp-space{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 48% 39%,#15263c,transparent 55%),linear-gradient(155deg,#070b14,#0d1326)}
 .vp-nebula{position:absolute;width:75%;height:55%;border-radius:50%;background:radial-gradient(ellipse,#38bdf812,transparent 67%);animation:vp-drift 14s ease-in-out infinite alternate}
 .vp-nebula-a{top:10%;left:-20%}.vp-nebula-b{top:20%;right:-20%;background:radial-gradient(ellipse,#a855f71c,transparent 67%);animation-delay:-7s}
 .vp-horizon{display:none}.vp-stars{position:absolute;inset:0}.vp-stars i{position:absolute;width:1.5px;height:1.5px;border-radius:50%;background:#b4d9ff;animation:vp-twinkle 6s ease-in-out infinite alternate}
-.vp-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0}
+/* Keep the shared header geometry while the entire home document scrolls. */
+.vp-header{position:fixed;top:env(safe-area-inset-top,0px);inset-inline:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0}
+.vp-header::before{content:"";position:absolute;top:calc(-1 * env(safe-area-inset-top,0px));bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:#070b14;z-index:-1;pointer-events:none}
 .vp-logo{display:inline-flex;align-items:center;min-height:44px;flex-shrink:0}
 .voice-portal .crew-language-trigger{min-height:44px}.voice-portal .crew-language-dialog{color:var(--text)}
 .vp-content{width:min(calc(100% - 2 * clamp(14px,4vw,32px)),570px);flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.6vh,16px);min-width:0;padding:clamp(10px,2.5vh,24px) 0 6px}
