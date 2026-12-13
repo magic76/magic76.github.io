@@ -144,6 +144,18 @@ return Array.from({length:days+1},(_,i)=>{
   </div>
   </>}
   {view==="voice"&&<>
+  <section className="panel section" aria-label="每日語音來源">
+   <div className="section-head"><h2>每日有效語音來源</h2><small>台灣日期 · 各來源去重瀏覽器</small></div>
+   <div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"right",whiteSpace:"nowrap"}}>
+    <thead><tr><th scope="col" style={{textAlign:"left"}}>日期</th><th scope="col">免費</th><th scope="col">自備 Key</th><th scope="col">付費</th><th scope="col">未知</th></tr></thead>
+    <tbody>{[...bars].reverse().map(({day})=>{
+     const voiceRows=rows.filter(row=>row.day===day&&row.event==="ai_voice_exchange");
+     const count=(detail:string)=>num(voiceRows.find(row=>row.detail===detail)?.users||0);
+     return <tr key={day}><th scope="row" style={{textAlign:"left"}}>{day.slice(5)}</th><td>{count("free")}</td><td>{count("byok")}</td><td>{count("paid")}</td><td>{count("")}</td></tr>;
+    })}</tbody>
+   </table></div>
+   <p className="usage-explain">有效語音依實際通話憑證來源分類；舊事件沒有來源，列為未知，不回填。同一瀏覽器當日混用來源會分別計入，不可加總為總人數；跨日亦不可加總為期間去重人數。首尾可能不足一日，包含未關閉追蹤的管理員測試，資料可能抽樣。</p>
+  </section>
   <section className="panel section" aria-label="語音使用深度">
    <div className="section-head"><h2>語音使用深度</h2><small>所選期間 · 每個瀏覽器的有效通話次數</small></div>
    <VoiceFrequencyDistribution buckets={data.voiceFrequency}/>

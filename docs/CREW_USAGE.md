@@ -241,3 +241,7 @@ The private report accepts rolling 1/7/30 days (1 = past 24 hours); the daily ch
 
 ## 自訂 AI 角色（/chat?custom=1）
 重用既有 `souls_open`、`souls_photo_ready`、`souls_created`（固定 detail `person`）、`souls_live_attempt`、`souls_live_connected`、`souls_live_failed`、`souls_user_input`、`souls_ai_replied`、`souls_conversation`。角色成功存入本機後才記建立，照片成功壓縮後才記照片，雙向回合才記有效對話。沿用匿名埋點開關、GPC/DNT 與既有 Usage Dashboard；不新增事件欄位，不傳角色 ID、姓名、個性、照片、歷史或記憶。舊 Souls 歷史事件仍在同一分類，並非全新母體。
+
+### Voice credential source (2026-12-13)
+
+The existing `ai_voice_exchange` event carries a fixed `detail` of `free`, `byok` or `paid`, chosen from the actual session grant (including paid continuation) or direct user-key transport. The dual-AI lab supports free and BYOK. The empty legacy detail remains valid and is shown as unknown; no backfill or inference from trial events. The owner-only Voice tab reuses the existing day/event/detail SQL distinct-browser aggregates; each source is deduplicated independently, not additive across sources or days. The headline and frequency definitions remain unchanged. No additional event request, identifier, key, transcript, D1 table or Worker is introduced. Admin testing is included unless existing tracking suppression applies.

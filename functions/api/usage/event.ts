@@ -53,7 +53,7 @@ const events=new Set([
   "pronunciation_started","pronunciation_exchange","pronunciation_failed","ai_talk_started","ai_talk_exchange","ai_talk_learner_joined","text_chat_exchange","self_study_started","self_study_completed","self_study_marked",
   "circle_thread_open","circle_post_published","circle_comment_posted"
 ]);
-const details=new Set(["bazi_admin","tarot_admin","vedic_admin","voice_admin","","guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_script_error","guest_verification_render_error","guest_verification_challenge_error","guest_verification_timeout","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start","ed_ending","travel_english","bazi","tarot","vedic","bazi_yes","bazi_partly","bazi_no","tarot_yes","tarot_partly","tarot_no","vedic_yes","vedic_partly","vedic_no","shorts_home","shorts_feed",
+const details=new Set(["free","byok","paid","bazi_admin","tarot_admin","vedic_admin","voice_admin","","guest_config_unavailable","guest_login_required","guest_quota_exhausted","guest_capacity_limited","guest_verification_error","guest_verification_script_error","guest_verification_render_error","guest_verification_challenge_error","guest_verification_timeout","guest_verification_expired","guest_ticket_rejected","guest_ticket_request_failed","guest_token_rejected","guest_token_request_failed","guest_runtime_failed","guest_mic_failed","guest_session_failed","guest_voice_start","guest_text_start","ed_ending","travel_english","bazi","tarot","vedic","bazi_yes","bazi_partly","bazi_no","tarot_yes","tarot_partly","tarot_no","vedic_yes","vedic_partly","vedic_no","shorts_home","shorts_feed",
   "ai-english-speaking","ai-conversation-partner","travel-english-dialogues","english-pronunciation","gemini-key-for-ai-practice","ai-reading-aloud","japanese-learning","english-prefix-re","employee-english-training",
   "under_1m","from_1_to_3m","from_3_to_10m","over_10m",
   "under_1s","from_1_to_3s","from_3_to_8s","over_8s",
@@ -100,6 +100,7 @@ export async function onRequestPost({request,env}:Context):Promise<Response>{
      (value.platform!==undefined&&(typeof value.platform!=="string"||!platforms.has(value.platform)))){
     return json({error:"Invalid event"},400);
   }
+  if(value.event==="ai_voice_exchange"?!["","free","byok","paid"].includes(value.detail):["free","byok","paid"].includes(value.detail))return json({error:"Invalid voice source detail"},400);
   if(value.event.startsWith("voice_paid_"))return json({error:"Server event required"},400);
   if(value.event.startsWith("commerce_")&&!(value.event==="commerce_free_exhausted"?value.detail==="voice":["bazi","tarot","vedic","bazi_admin","tarot_admin","vedic_admin","voice","voice_admin"].includes(value.detail as string)))return json({error:"Invalid commerce detail"},400);
   const blobs=[value.event,value.visitorId,value.detail,value.sessionId,value.platform||"legacy"];

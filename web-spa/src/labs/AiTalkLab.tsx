@@ -183,7 +183,7 @@ function Playground({admin}:{admin:boolean}){
     transcript:(_index,text)=>{if(generation.current.value===token)setPartial(text)},
 
     prompt:round=>{if(generation.current.value===token){setPrompt(round);if(!isDebate)setAnswer("");setShowHints(false);if(round)followLatest.current=true}},
-    voiceExchange:()=>{if(generation.current.value===token&&!voiceUsageReported){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange")}},
+    voiceExchange:()=>{if(generation.current.value===token&&!voiceUsageReported){voiceUsageReported=true;trackUsageEvent("ai_voice_exchange",grant?"free":"byok")}},
     learner:text=>{if(generation.current.value===token){if(text.trim()&&!joined){joined=true;trackUsageEvent("ai_talk_learner_joined")}appendLine("你",text);setLearnerTurns(n=>n+1)}},
     cancelCapture:()=>{
      const recording=capture.current;capture.current=null;
