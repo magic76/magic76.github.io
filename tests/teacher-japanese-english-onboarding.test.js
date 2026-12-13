@@ -85,7 +85,10 @@ test("all 49 lessons, 6 tracks and 16 units have Japanese display copy with alig
 test("Japanese curriculum copy is used in the course map, briefing, daily focus and Live; Chinese gloss stays Chinese-only",()=>{
  const course=fromTeacher("CoursePage.tsx"),briefing=fromTeacher("CourseBriefing.tsx");
  const live=fromTeacher("LivePage.tsx"),focus=fromTeacher("LearningFocusCard.tsx");
- for(const source of [course,briefing,live])assert.match(source,/courseDisplayMission\(/);
+ for(const source of [course,briefing])assert.match(source,/courseDisplayMission\(/);
+ assert.match(live,/courseMission\(course,api!,locale\.resolvedLanguage\|\|"en"\)/);
+ const materials=fromTeacher("teacherCallMaterials.ts");
+ assert.match(materials,/course\.missions\.map\(\(_,i\)=>api\.courseDisplayMission\(course,i,locale\)\)/);
  assert.match(course,/courseDisplayTitle\(/);
  assert.match(briefing,/courseDisplayWarmupGloss\(lesson,index,locale\)/);
  assert.match(briefing,/chinese&&!!phrase\.note/);

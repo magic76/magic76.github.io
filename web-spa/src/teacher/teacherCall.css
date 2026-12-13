@@ -281,3 +281,7 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 @keyframes teacher-camera-tip-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.teacher-camera-tip{animation:none}}
 @media(max-height:480px){.teacher-call-page .friend-phone-controls[data-composer-mode="voice"] .friend-phone-buttons.is-modern:has(.teacher-camera-tip){margin-top:34px}.teacher-camera-tip{display:none}}
+
+.teacher-live-stage>.teacher-emma-preview{order:2;align-self:center;position:relative;flex:none;width:min(100%,32dvh,300px);height:min(32dvh,300px);aspect-ratio:1;overflow:hidden;border-radius:18px}
+.teacher-live-stage:has(>.teacher-shared-camera)>.teacher-emma-preview{display:none}
+@media(max-height:520px){.teacher-live-stage>.teacher-emma-preview{width:min(100%,20dvh);height:20dvh}}

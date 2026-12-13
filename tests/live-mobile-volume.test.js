@@ -115,3 +115,34 @@ test("Live core is loaded with the current app build ID",()=>{
  assert.match(runtime,/crew-live\.js\?v=/);
  assert.match(runtime,/currentBuild\.buildId/);
 });
+
+test("an avatar can meter an ongoing call and detach without interrupting playback",t=>{
+ const edges=new Set(),destination={},levels=[];
+ const gain={gain:{value:1},connect:target=>edges.add(target),disconnect:target=>edges.delete(target)};
+ const ctx={
+  destination,createGain:()=>({gain:{value:1},connect(){},disconnect(){}}),
+  createAnalyser:()=>({connect(){},disconnect(){},getByteTimeDomainData:samples=>samples.fill(136)})
+ };
+ let tick;
+ t.mock.method(global,"setInterval",fn=>{tick=fn;return 1});
+ t.mock.method(global,"clearInterval",()=>{tick=null});
+ const session=new CrewLive.Session();
+ session.running=true;
+ session.outputContext=ctx;
+ session.outputGain=gain;
+ gain.connect(destination);
+ assert.equal(session.outputMeter,null);
+ const detach=session.observeOutputLevel(level=>levels.push(level));
+ assert.equal(edges.size,2);
+ tick();
+ assert.ok(levels[0]>0&&levels[0]<1);
+ assert.equal(session.observeOutputLevel(()=>{}),undefined);
+ detach();
+ assert.equal(tick,null);
+ assert.deepEqual([...edges],[destination]);
+ const detachAgain=session.observeOutputLevel(()=>{});
+ detach();
+ assert.ok(session.outputMeter);
+ detachAgain();
+ assert.equal(session.outputMeter,null);
+});
