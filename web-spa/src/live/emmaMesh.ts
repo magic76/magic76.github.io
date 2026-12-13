@@ -1,3 +1,5 @@
+import { mouthOffset } from './emmaMotion'
+
 // Front portrait in source texels. The lips share a seam at rest, with a
 // separate strip between them for the teeth and oral cavity when speaking.
 const vertex = `
@@ -44,6 +46,7 @@ void main(){
 const photoVertex = `
 attribute vec2 grid;
 uniform vec4 pose;
+uniform vec2 offset;
 uniform mediump vec3 face;
 varying vec2 uv;
 varying vec2 mouth;
@@ -51,9 +54,9 @@ varying float lash;
 float bell(vec2 p){return exp(-dot(p,p));}
 void main(){
   float x=grid.x*384.;
-  float u=(x-201.)/28.;
+  float u=(x-201.-offset.x)/28.;
   float k=clamp(u,-1.,1.);
-  float seam=187.7-3.4*k-4.7*k*k+.5*sin(k*6.);
+  float seam=offset.y+187.7-3.4*k-4.7*k*k+.5*sin(k*6.);
   float lip=clamp(grid.y,0.,1.);
   float y=grid.y<0.?seam*(1.+grid.y):seam+(384.-seam)*max(0.,grid.y-1.);
   uv=vec2(x,y)/384.;
@@ -144,7 +147,7 @@ function geometry() {
   return { vertices: new Float32Array(vertices), indices: new Uint16Array(indices) }
 }
 
-export function createPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement, lips?: HTMLImageElement) {
+export function createPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement | HTMLVideoElement, lips?: HTMLImageElement) {
   const gl = canvas.getContext('webgl', { antialias: false, depth: false, premultipliedAlpha: false })
   if (!gl) return
   const program = gl.createProgram()
@@ -180,9 +183,16 @@ export function createPortrait(canvas: HTMLCanvasElement, image: HTMLImageElemen
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
     return texture
   })
+  const video = image instanceof HTMLVideoElement ? image : null
+  const offset = gl.getUniformLocation(program,'offset')
+  gl.activeTexture(gl.TEXTURE0)
   const pose = gl.getUniformLocation(program,'pose'), face = gl.getUniformLocation(program,'face')
   return {
     draw(yaw: number, nod: number, roll: number, breath: number, jaw: number, blink: number, tone = .5) {
+      if (video && video.readyState >= 2) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video)
+        gl.uniform2f(offset, ...mouthOffset(video.currentTime))
+      }
       gl.uniform4f(pose, yaw, nod, roll, breath)
       gl.uniform3f(face, jaw, blink, tone)
       gl.clear(gl.COLOR_BUFFER_BIT)

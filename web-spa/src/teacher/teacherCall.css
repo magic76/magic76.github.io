@@ -284,4 +284,8 @@ body:has(.teacher-call-page) .teacher-call-header:has(.teacher-header-portrait) 
 
 .teacher-live-stage>.teacher-emma-preview{order:2;align-self:center;position:relative;flex:none;width:min(100%,32dvh,300px);height:min(32dvh,300px);aspect-ratio:1;overflow:hidden;border-radius:18px}
 .teacher-live-stage:has(>.teacher-shared-camera)>.teacher-emma-preview{display:none}
-@media(max-height:520px){.teacher-live-stage>.teacher-emma-preview{width:min(100%,20dvh);height:20dvh}}
+.emma-portrait-modes{bottom:7px;left:50%;transform:translateX(-50%)}
+@media(max-height:520px){
+ .teacher-live-stage>.teacher-emma-preview{width:min(100%,calc(20dvh + 206px));height:20dvh}
+ .emma-portrait-modes{bottom:50%;left:auto;right:48px;transform:translateY(50%)}
+}
