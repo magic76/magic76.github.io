@@ -480,7 +480,7 @@ test("an explicit voice launch skips duplicate Start without replaying on reload
 
 test("launch expands the same glass orb from its current center and fades the home chrome with synchronized navigation",()=>{
  const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),orb=read("web-spa/src/pages/VoicePortalOrb.tsx");
- assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/><\/div>/);
+ assert.match(page,/<div className="vp-orb-stage"><VoicePortalOrb motion=\{!paused&&visible&&!launching\}\/>\s*\{isHome&&!launching&&<a className="vp-free-key-ribbon"[^]*?<\/a>\}\s*<\/div>/);
  assert.equal((page.match(/<VoicePortalOrb /g)||[]).length,1,"reuse the mounted orb");
  assert.doesNotMatch(page+css,/vp-warp|repeating-conic-gradient/,"no separate tunnel overlay");
  assert.match(orb,/viewBox="0 0 360 320"/);
@@ -528,4 +528,23 @@ test("portal labels its practice language and identifies an assessment destinati
  assert.ok(page.includes('choice==="course"&&mode==="course"&&english&&!next?t(member?"englishAssessment.planTitle":"englishAssessment.reportTitle")'));
  assert.ok(page.includes('aria-label={modeLabel(item.id,"start")}'));
  assert.ok(page.includes('next?.href||"/learn/plan"'));
+});
+
+test("the actual public voice portal mounts one free-key sticker on the orb, not only on the legacy home",()=>{
+ const page=read("web-spa/src/pages/VoicePortalPage.tsx"),css=read("web-spa/src/pages/voicePortal.css"),shared=read("web-spa/src/pages/HomeProductLinks.tsx");
+ assert.match(read("web-spa/src/App.tsx"),/<Route path="\/" element=\{legacyTvHome\?<AppChrome product="home"><HomePage\/><\/AppChrome>:<VoicePortalPage\/>\}/);
+ assert.equal((page.match(/className="vp-free-key-ribbon"/g)||[]).length,1);
+ assert.match(page,/\{isHome&&!launching&&<a className="vp-free-key-ribbon" href=\{freeKeyGuideHref\(locale\)\} onClick=\{\(\)=>trackUsageEvent\("home_entry_click","gemini-key-for-ai-practice"\)\}/);
+ assert.match(page,/<strong>\{copy.freeKeyRibbon\}<\/strong><span>\{copy.freeKeyRibbonSub\}/);
+ assert.match(shared,/export function freeKeyGuideHref\(language:string\)/);
+ assert.match(shared,/const guide="\/guides\/gemini-key-for-ai-practice\/"/);
+ assert.match(shared,/return \(locale==="zh-TW"\|\|locale==="zh-CN"\?"":"\/en"\)\+guide/);
+ assert.match(css,/\.vp-orb-stage\{[^}]*pointer-events:none/);
+ assert.match(css,/\.voice-portal \.vp-free-key-ribbon\{position:absolute;top:7%;right:0;[^}]*pointer-events:auto;[^}]*min-height:44px;[^}]*transform:rotate\(7deg\)/);
+ const locales=JSON.parse(read("web-spa/src/pages/voicePortalLocales.json"));
+ for(const [locale,value] of Object.entries(locales)){
+  const existing=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json")).productInfo;
+  assert.equal(value.freeKeyRibbon,existing.freeKeyRibbon);
+  assert.equal(value.freeKeyRibbonSub,existing.freeKeyRibbonSub);
+ }
 });
