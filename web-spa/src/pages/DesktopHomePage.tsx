@@ -13,6 +13,7 @@ import {readLatestFriendActivity,type FriendActivity} from "../live/sessionTrans
 import type {ShortFeed} from "../teacher/shortsFeed";
 import {GuideHub} from "../guides/GuideHub";
 import {HomeGeminiVerify} from "./HomeGeminiVerify";
+import {HomeProductLinks} from "./HomeProductLinks";
 import {captureZoePortrait} from "../friends/zoePortraitTransition";
 import zoePhoto from "../../../assets/friends/crew_friend_zoe.webp";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
@@ -78,6 +79,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
     </Link>
    </div>
   </section>
+  <HomeProductLinks/>
   <Link className="kdh-pronunciation-banner" to="/teacher/pronunciation" onClick={()=>track("learn")}>
    <span className="kdh-pronunciation-icon" aria-hidden="true"><Icon name="audio-lines"/></span>
    <span className="kdh-pronunciation-copy"><strong>{t("showcase29.slidePronunciation")}</strong><span>{t("showcase29.pronunciationDesc")}</span></span>

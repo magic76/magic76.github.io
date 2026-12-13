@@ -32,6 +32,10 @@
     "story": "故事與陪讀",
     "fortune": "探索命盤"
   },
+  "productInfo": {
+    "about": "認識 Koolo",
+    "freeKey": "免費 AI 金鑰"
+  },
   "setup": {
     "title": "Gemini API Key 可以免費建立",
     "cta": "查看免費申請步驟",

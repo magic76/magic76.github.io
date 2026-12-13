@@ -32,6 +32,10 @@
     "story": "物語と読書",
     "fortune": "命式を探索"
   },
+  "productInfo": {
+    "about": "Kooloについて",
+    "freeKey": "無料 AI キー（英語ガイド）"
+  },
   "setup": {
     "title": "無料で Gemini API キーを作成",
     "cta": "無料の設定方法を見る",

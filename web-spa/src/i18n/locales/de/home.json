@@ -32,6 +32,10 @@
     "story": "Geschichten und Lesen",
     "fortune": "Dein Horoskop erkunden"
   },
+  "productInfo": {
+    "about": "Koolo kennenlernen",
+    "freeKey": "Gratis KI-Schlüssel (englische Anleitung)"
+  },
   "setup": {
     "title": "Kostenlosen Gemini-API-Schlüssel erstellen",
     "cta": "Kostenlose Einrichtung ansehen",

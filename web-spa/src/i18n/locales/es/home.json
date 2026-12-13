@@ -32,6 +32,10 @@
     "story": "Historias y lectura",
     "fortune": "Explora tu carta"
   },
+  "productInfo": {
+    "about": "Conoce Koolo",
+    "freeKey": "Clave de IA gratis (guía en inglés)"
+  },
   "setup": {
     "title": "Crea gratis una clave API de Gemini",
     "cta": "Ver cómo configurarla gratis",

@@ -32,6 +32,10 @@
     "story": "Stories & reading",
     "fortune": "Explore your chart"
   },
+  "productInfo": {
+    "about": "About Koolo",
+    "freeKey": "Free AI key"
+  },
   "setup": {
     "title": "Create a Gemini API Key for free",
     "cta": "See free setup steps",

@@ -32,6 +32,10 @@
     "story": "Truyện và đọc sách",
     "fortune": "Khám phá lá số"
   },
+  "productInfo": {
+    "about": "Tìm hiểu Koolo",
+    "freeKey": "Khóa AI miễn phí (hướng dẫn tiếng Anh)"
+  },
   "setup": {
     "title": "Tạo Gemini API Key miễn phí",
     "cta": "Xem cách thiết lập miễn phí",

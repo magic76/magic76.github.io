@@ -320,3 +320,10 @@
 
 /* Minimum readable size for caps and small descriptions. */
 .crew-home-eyebrow,.crew-home-overline{letter-spacing:.08em}
+
+/* Shared, visible information links below the primary home stage. */
+.crew-home-product-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:10px;row-gap:0;min-width:0;color:#60596e;font-size:13px;line-height:1.35;text-align:center}
+.crew-home-product-links a{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;max-width:100%;padding:4px 6px;color:inherit;font-weight:650;text-decoration:none;overflow-wrap:anywhere}
+.crew-home-product-links a:hover{text-decoration:underline}
+.crew-home-product-links a:focus-visible{outline:2px solid #665ac1;outline-offset:2px;border-radius:5px}
+.crew-home-product-links a>span,.crew-home-product-separator{flex:none}

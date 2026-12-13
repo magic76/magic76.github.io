@@ -32,6 +32,10 @@
     "story": "Cerita dan membaca",
     "fortune": "Jelajahi bagan Anda"
   },
+  "productInfo": {
+    "about": "Kenali Koolo",
+    "freeKey": "Kunci AI gratis (panduan Inggris)"
+  },
   "setup": {
     "title": "Buat Gemini API Key gratis",
     "cta": "Lihat cara pengaturan gratis",
