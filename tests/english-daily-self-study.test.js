@@ -60,6 +60,8 @@ test("Learn start modes open existing public material or preparation without voi
  ]){
   assert.equal(learnStartOption(target,"scenario",null).href,scenario);
   assert.equal(learnStartOption(target,"study",null).href,study);
+  assert.equal(learnStartOption(target,"study",null).actionKey,"startLesson");
+  assert.equal(learnStartOption(target,"study",null).detailKey,target==="英文"?"studyHint":"kanaStudyHint");
   assert.equal(learnStartOption(target,"scenario",null).actionKey,"scenarioAction");
   const reading=learnStartOption(target,"reading",null);
   assert.deepEqual([reading.href,reading.phrase,reading.language],["/teacher/pronunciation",phrase,language]);
@@ -98,6 +100,9 @@ test("Learn start modes open existing public material or preparation without voi
   const strings=JSON.parse(read("i18n/locales/"+code+"/teacher.json")).learnStart;
   assert.deepEqual(Object.keys(strings).sort(),Object.keys(english).sort());
   for(const value of Object.values(strings))assert.ok(typeof value==="string"&&value.trim(),code);
+  for(const key of ["study","coffeeStudy","kana","studyHint","kanaStudyHint","startLesson","coffeeFirstStep","kanaFirstStep","kanaFirstPlay"])assert.ok(strings[key]?.trim(),code+"/"+key);
+  assert.ok(strings.coffeeFirstStep.includes("{{questionCount}}"),code);
+  if(code==="zh-TW"){assert.equal(strings.study,"跟著教材練");assert.equal(strings.startLesson,"開始這一課");assert.equal(strings.coffeeStudy,"咖啡店點餐");assert.equal(strings.kana,"平假名：あ・か・さ行")}
  }
 });
 

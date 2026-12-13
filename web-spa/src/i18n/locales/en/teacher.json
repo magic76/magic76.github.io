@@ -657,7 +657,7 @@
     "title": "What would you like to practice today?",
     "scenario": "Scenario speaking",
     "reading": "Pronunciation",
-    "study": "Self-study",
+    "study": "Practice with lessons",
     "all": "Browse materials",
     "expand": "Expand",
     "collapse": "Collapse",
@@ -680,12 +680,17 @@
     "freeTitle": "Free scenario conversation",
     "freeAction": "Open speaking setup",
     "freeHint": "Practice an everyday situation of your choice with your teacher.",
-    "coffeeStudy": "Café dialogue and quiz",
-    "kana": "Introduction to kana",
+    "coffeeStudy": "Ordering at a café",
+    "kana": "Hiragana: A, K, S rows",
     "pinyin": "Introduction to pinyin",
     "ownMaterial": "Bring your own material",
     "studyAction": "View material",
-    "studyHint": "Listen, read, then check your understanding.",
-    "ownMaterialHint": "Choose your learning language and practice with your own material."
+    "studyHint": "Listen to and read the ordering dialogue, then answer 3 questions.",
+    "ownMaterialHint": "Choose your learning language and practice with your own material.",
+    "kanaStudyHint": "Listen to example words and practice the A, K and S rows.",
+    "startLesson": "Start this lesson",
+    "coffeeFirstStep": "Listen to the dialogue once, then answer {{questionCount}} questions.",
+    "kanaFirstStep": "Listen to the first example word, then repeat it.",
+    "kanaFirstPlay": "Play first example"
   }
 }

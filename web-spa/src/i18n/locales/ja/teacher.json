@@ -657,7 +657,7 @@
     "title": "今日は何を練習しますか？",
     "scenario": "場面別会話",
     "reading": "発音練習",
-    "study": "教材で自習",
+    "study": "教材で練習",
     "all": "教材を見る",
     "expand": "開く",
     "collapse": "閉じる",
@@ -680,12 +680,17 @@
     "freeTitle": "自由な場面会話",
     "freeAction": "会話の準備へ",
     "freeHint": "先生と好きな日常場面を練習します。",
-    "coffeeStudy": "カフェの会話とクイズ",
-    "kana": "五十音入門",
+    "coffeeStudy": "カフェで注文",
+    "kana": "ひらがな：あ・か・さ行",
     "pinyin": "ピンイン入門",
     "ownMaterial": "持参教材",
     "studyAction": "教材を見る",
-    "studyHint": "会話を聞いて読み、理解度を確認します。",
-    "ownMaterialHint": "学習言語を選び、自分の教材で練習します。"
+    "studyHint": "注文の会話を聞いて読み、3問に答えましょう。",
+    "ownMaterialHint": "学習言語を選び、自分の教材で練習します。",
+    "kanaStudyHint": "例の単語を聞いて、あ・か・さ行の発音を練習します。",
+    "startLesson": "このレッスンを始める",
+    "coffeeFirstStep": "まず会話を一度聞いてから、{{questionCount}}問に答えましょう。",
+    "kanaFirstStep": "まず最初の例の単語を聞いて、まねして読みましょう。",
+    "kanaFirstPlay": "最初の例を再生"
   }
 }

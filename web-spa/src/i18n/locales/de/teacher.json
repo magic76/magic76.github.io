@@ -657,7 +657,7 @@
     "title": "Was möchtest du heute üben?",
     "scenario": "Situationsdialog",
     "reading": "Aussprache",
-    "study": "Selbststudium",
+    "study": "Mit Lektionen üben",
     "all": "Materialien ansehen",
     "expand": "Öffnen",
     "collapse": "Schließen",
@@ -680,12 +680,17 @@
     "freeTitle": "Freies Situationsgespräch",
     "freeAction": "Gespräch vorbereiten",
     "freeHint": "Übe mit deiner Lehrkraft eine Alltagssituation deiner Wahl.",
-    "coffeeStudy": "Café-Dialog und Quiz",
-    "kana": "Einführung in Kana",
+    "coffeeStudy": "Im Café bestellen",
+    "kana": "Hiragana: A-, K- und S-Reihe",
     "pinyin": "Einführung in Pinyin",
     "ownMaterial": "Eigenes Lernmaterial",
     "studyAction": "Material ansehen",
-    "studyHint": "Höre, lies und prüfe dein Verständnis.",
-    "ownMaterialHint": "Wähle die Lernsprache und übe mit deinem eigenen Material."
+    "studyHint": "Höre und lies den Bestelldialog, dann beantworte 3 Fragen.",
+    "ownMaterialHint": "Wähle die Lernsprache und übe mit deinem eigenen Material.",
+    "kanaStudyHint": "Höre Beispielwörter und übe die A-, K- und S-Reihe.",
+    "startLesson": "Diese Lektion starten",
+    "coffeeFirstStep": "Höre den Dialog einmal an und beantworte dann {{questionCount}} Fragen.",
+    "kanaFirstStep": "Höre das erste Beispielwort und sprich es nach.",
+    "kanaFirstPlay": "Erstes Beispiel abspielen"
   }
 }

@@ -126,3 +126,15 @@ test("scenario reading stays primary and quiz completion promotes related practi
  assert.ok(page.includes('quizComplete?"primary":"secondary"'));
  assert.ok(quiz.includes('className="btn primary crew-learning-full-cta" onClick={()=>advance(question.id)}'));
 });
+
+test("Café lesson leads with its existing optional full dialogue and the actual question count",()=>{
+ const page=read("teacher/EnglishScenariosPage.tsx"),scenario=bank.englishScenario("cafe-order");
+ assert.equal(scenario.titleZh,"咖啡店點餐");assert.equal(scenario.questions.length,3);
+ assert.match(page,/firstStep=scenario.slug==="cafe-order"/);
+ assert.match(page,/\{firstStep&&<p id="crew-coffee-first-step" className="crew-study-first-step">\{t\("coffeeFirstStep",\{questionCount:scenario.questions.length\}\)\}/);
+ assert.match(page,/aria-describedby=\{firstStep\?"crew-coffee-first-step":undefined\} disabled=\{active!==null\} onClick=\{\(\)=>void listen\(scenario.lines.map\(line=>line\[1\]\).join\(" "\),"all"\)\}/);
+ assert.ok(page.indexOf('id="crew-coffee-first-step"')<page.indexOf('className="crew-scenario-controls"'));
+ assert.match(page,/\{firstStep&&<StudyTeacherFollowUp topic=\{scenario.titleEn\} locale=\{locale\} compact\/>/);
+ assert.match(page,/<SelfStudyQuiz key=\{scenario.slug\} questions=\{scenario.questions\}/);
+ assert.doesNotMatch(page,/useEffect\([^;]*\b(?:listen|speakLearningText)\(/);
+});
