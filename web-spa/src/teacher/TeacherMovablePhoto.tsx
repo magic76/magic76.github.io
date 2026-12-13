@@ -6,16 +6,15 @@ import {attachTeacherPhoto} from "./teacherPhotoPosition";
 
 export function TeacherMovablePhoto({profile,onClose}:{profile:TeacherProfile;onClose:()=>void}){
  const {t,i18n}=useTranslation("lesson");
- const layer=useRef<HTMLDivElement>(null),panel=useRef<HTMLDivElement>(null),move=useRef<HTMLButtonElement>(null),dismiss=useRef<HTMLButtonElement>(null),closeRef=useRef(onClose);
+ const layer=useRef<HTMLDivElement>(null),panel=useRef<HTMLDivElement>(null),image=useRef<HTMLImageElement>(null),dismiss=useRef<HTMLButtonElement>(null),closeRef=useRef(onClose);
  closeRef.current=onClose;
  useLayoutEffect(()=>{
-  if(layer.current&&panel.current&&move.current&&dismiss.current)return attachTeacherPhoto(layer.current,panel.current,move.current,dismiss.current,()=>closeRef.current());
+  if(layer.current&&panel.current&&image.current&&dismiss.current)return attachTeacherPhoto(layer.current,panel.current,image.current,dismiss.current,()=>closeRef.current());
  },[]);
- const moveLabel=i18n.language.startsWith("zh")?"移動照片（點按換角落，方向鍵微調）":"Move photo (press to switch corners, arrow keys to adjust)";
+ const moveLabel=i18n.language.startsWith("zh")?"拖曳照片或使用方向鍵移動":"Drag photo or use arrow keys to move";
  return createPortal(<div className="teacher-photo-layer" ref={layer}>
-  <div className="teacher-movable-photo" ref={panel} role="group" aria-label={profile.name} onClick={event=>event.stopPropagation()}>
-   <img src={profile.avatar} alt={profile.name} draggable={false}/>
-   <button ref={move} type="button" className="teacher-photo-move" title={moveLabel} aria-label={moveLabel}>✥</button>
+  <div className="teacher-movable-photo" ref={panel} role="group" tabIndex={0} aria-label={profile.name+" · "+moveLabel} onClick={event=>event.stopPropagation()}>
+   <img ref={image} src={profile.avatar} alt={profile.name} draggable={false}/>
    <button ref={dismiss} type="button" className="teacher-photo-dismiss" aria-label={t("textbook.camera.restore")}>×</button>
   </div>
  </div>,document.body);

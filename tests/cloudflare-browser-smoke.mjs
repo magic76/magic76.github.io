@@ -429,6 +429,91 @@ function checkConsole(page,errors){
  });
 }
 
+async function verifyTeacherPhotoDirectDrag(browser){
+ for(const [width,height] of [[360,640],[390,844],[430,932]]){
+  const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,locale:"zh-TW",reducedMotion:"reduce"});
+  try{
+   await context.addInitScript(()=>{
+    localStorage.setItem("crew_onboarding_web_v1","completed");
+    localStorage.setItem("crew_learn_language_confirmed_v1","1");
+    localStorage.setItem("crew_gemini_api_key","mock-key-for-browser-smoke");
+    window.__photoSpeechActions=0;
+    window.CrewAI={};window.CrewLiveUI={};
+    window.CrewLive={Session:class {
+     constructor(options){this.options=options;this.running=false;this.ready=false;this.micMuted=false;window.__photoSession=this}
+     async start(){this.running=true;this.ready=true;this.options.onState?.("ready");return this}
+     setVolume(v){return v}
+     getDurationMs(){return 1000}
+     hasPendingPlayback(){return false}
+     beginReading(){window.__photoSpeechActions++;return true}
+     finishReading(){window.__photoSpeechActions++;return true}
+     interrupt(){window.__photoSpeechActions++;return true}
+     toggleMute(){window.__photoSpeechActions++;return false}
+     async stop(){this.running=false;this.ready=false}
+    }};
+   });
+   // Never call real Gemini, usage, quota, or payment services.
+   await context.route("**/*",route=>{
+    const u=new URL(route.request().url());
+    if(u.origin!==origin||u.pathname.startsWith("/api/"))return route.fulfill({status:503,contentType:"application/json",body:"{}"});
+    return route.continue();
+   });
+   const page=await context.newPage(),cdp=await context.newCDPSession(page);
+   await page.goto(origin+"/teacher/live",{waitUntil:"domcontentloaded"});
+   const trigger=page.locator(".teacher-header-portrait"),photo=page.locator(".teacher-movable-photo"),image=photo.locator("img");
+   await trigger.waitFor({state:"visible",timeout:20000});
+   assert.equal(await photo.count(),0,"portrait initially closed");
+   await page.locator(".live-controls .live-btn").click();
+   await page.waitForFunction(()=>window.__photoSession?.ready&&document.querySelector(".teacher-call-header .friend-call-end"));
+   await page.evaluate(()=>{
+    const session=window.__photoSession,turns=[];
+    for(let i=0;i<10;i++){
+     const turn={id:"photo-turn-"+i,output:("This is a mock teacher reply for transcript scrolling. ").repeat(6)};
+     turns.push(turn);session.options.onTranscriptTurn?.(turn,turns.slice());
+    }
+   });
+   const captions=page.locator(".friend-chat-bubbles");
+   await captions.waitFor({state:"visible"});
+   await page.waitForFunction(()=>{const e=document.querySelector(".friend-chat-bubbles");return e&&e.scrollHeight>e.clientHeight+20});
+   await trigger.tap();await image.waitFor({state:"visible"});
+   assert.equal(await photo.locator(".teacher-photo-move").count(),0);
+   const rect=await image.boundingBox(),header=await page.locator(".teacher-call-header").boundingBox();
+   assert.ok(rect.x<24&&rect.y>=header.y+header.height,"opens inside top-left below header");
+   // Hit test the actual photo center, not the shell or the former corner button.
+   const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+   assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.matches(".teacher-movable-photo>img"),{x,y}),true);
+   const beforeScroll=await captions.evaluate(e=>e.scrollTop);
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+   for(let i=1;i<=5;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+i*12,y:y+i*12}]});
+   const moved=await image.boundingBox();
+   assert.ok(moved.x>rect.x+30&&moved.y>rect.y+30,"photo follows finger before touchend");
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   assert.equal(await captions.evaluate(e=>e.scrollTop),beforeScroll,"photo drag cannot scroll captions");
+   assert.equal(await page.evaluate(()=>window.__photoSpeechActions),0);
+   // Mouse drag on the image's current center; clamp at the viewport/control boundary.
+   await page.mouse.move(moved.x+moved.width/2,moved.y+moved.height/2);await page.mouse.down();
+   await page.mouse.move(width-2,height-2,{steps:8});await page.mouse.up();
+   const final=await photo.boundingBox(),dock=await page.locator(".teacher-call-voice-dock").boundingBox();
+   assert.ok(final.x>=0&&final.y>=header.y+header.height&&final.x+final.width<=width&&final.y+final.height<=dock.y+1,"clamp protects header and dock");
+   await photo.focus();await page.keyboard.press("ArrowLeft");
+   assert.ok((await photo.boundingBox()).x<final.x,"keyboard move");
+   await photo.locator(".teacher-photo-dismiss").tap();await photo.waitFor({state:"detached"});
+   // Verify real caption scrolling using touch after closing the photo.
+   const c=await captions.boundingBox(),start=await captions.evaluate(e=>e.scrollTop);
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:c.x+c.width/2,y:c.y+Math.min(50,c.height/3)}]});
+   for(let i=1;i<=5;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:c.x+c.width/2,y:c.y+Math.min(50,c.height/3)+i*Math.min(20,c.height/12)}]});
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   await page.waitForFunction(start=>document.querySelector(".friend-chat-bubbles").scrollTop<start,start);
+   await trigger.tap();await image.waitFor({state:"visible"});
+   assert.ok((await image.boundingBox()).x<24,"reopen resets left");
+   await trigger.tap();await photo.waitFor({state:"detached"});
+   await page.reload({waitUntil:"domcontentloaded"});await trigger.waitFor({state:"visible"});
+   assert.equal(await photo.count(),0,"new route mount starts closed");
+   process.stdout.write("PASS teacher/live direct photo touch/mouse drag, clamp, close and transcript scroll "+width+"x"+height+"\n");
+  }finally{await context.close()}
+ }
+}
+
 async function run(){
  const vite=spawn(process.execPath,["node_modules/vite/bin/vite.js","preview","--config","vite.web.config.ts","--host","127.0.0.1","--port","4179","--strictPort"],{
   cwd:process.cwd(),
@@ -445,6 +530,7 @@ async function run(){
    headless:true,
    args:["--no-sandbox"]
   });
+  await verifyTeacherPhotoDirectDrag(browser);
   // Android WebView's ordinary tabs must remain in one document, including
   // returning to the previously loaded home. Native shell treats HTTP errors
   // on main-frame navigation as a full-screen failure.
