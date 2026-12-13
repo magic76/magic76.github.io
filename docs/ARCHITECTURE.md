@@ -52,4 +52,4 @@ PR 的 Crew SPA build 與 master 的 Cloudflare Pages Git deployment 分離；Wo
 
 共用語音控制外觀：`web-spa/src/live/callDock.css` 讓 `FriendCallControls`（朋友、老師、朗讀、教材與使用該元件的遊戲）、`LiveControls`（一般與嵌入式通話、翻譯、命理等）及 Story 播放控制共用圓角、主操作／掛斷／靜音配色。無雙模式滑塊仍使用相同視覺，緊湊版保留原有布局及特殊功能。這是視覺共用，不改語音傳輸政策。
 
-- 管理員通話照片預覽共用 `web-spa/src/live/CallPhotoPreview.tsx`，沿用既有管理員顯示資格與播放音訊分析；一般老師（不含教材講解）、一般朋友（不含 Shorts 與創意畫布）與自訂角色使用當前自身頭像，僅精確匹配已校準的 Emma 原照時載入嘴型動畫。未校準、載入或 WebGL 失敗保留靜態頭像；不再提供影片／半寫實選項，不儲存模式、不改語音及角色資料。
+- 管理員通話照片預覽共用 `web-spa/src/live/CallPhotoPreview.tsx`，沿用既有管理員顯示資格；一般老師（不含教材講解）、一般朋友（不含 Shorts 與創意畫布）與自訂角色均使用自身靜態照片，無照片或載入失敗顯示首字，不再載入嘴型／影片／半寫實程式。一般老師通話前的中央照片及連線後按頭像展開的浮動照片採完整圓角方形；保留既有展收、選角與試聽。共享音訊的 RMS envelope 仍供既有功能使用，不改音訊播放、麥克風、權限或角色資料。
