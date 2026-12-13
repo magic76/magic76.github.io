@@ -20,8 +20,13 @@ function GlassCurves({motion}:{motion:boolean}){
    handle=window.requestAnimationFrame(tick);
   };
   const sync=()=>{stop();if(!media.matches)handle=window.requestAnimationFrame(tick)};
-  sync();media.addEventListener("change",sync);
-  return()=>{stop();media.removeEventListener("change",sync)};
+  sync();
+  if(typeof media.addEventListener==="function"){
+   media.addEventListener("change",sync);
+   return()=>{stop();media.removeEventListener("change",sync)};
+  }
+  media.addListener(sync);
+  return()=>{stop();media.removeListener(sync)};
  },[motion]);
  return <g className="vp-orb-breath">
   <path d={frame[0].outerPath} fill="url(#vp-orb-body)"/>

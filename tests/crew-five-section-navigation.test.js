@@ -29,7 +29,7 @@ test("legacy product routes and contextual bottom-nav selection remain reachable
  for(const route of ["/teacher","/story","/fortune","/timeline","/games","/settings"]){
   assert.ok(app.includes('path="'+route+'"'),route+" disappeared");
  }
- assert.match(app,/sectionForRoute\(pathname,search\)/);
+ assert.match(app,/portalSectionForRoute\(pathname,search\)/);
  assert.match(model,/pathname\.startsWith\("\/teacher\/shorts"\)/);
  assert.doesNotMatch(model,/\/teacher\/roles/);
  assert.match(model,/\["adventure","learn","me"\]\.includes\(root\)/);

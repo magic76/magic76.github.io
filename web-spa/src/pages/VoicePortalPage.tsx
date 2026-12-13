@@ -62,8 +62,12 @@ export default function VoicePortalPage(){
   const desktop=window.matchMedia("(min-width:768px)");
   const sync=()=>{disclosure.open=desktop.matches};
   sync();
-  desktop.addEventListener("change",sync);
-  return()=>desktop.removeEventListener("change",sync);
+  if(typeof desktop.addEventListener==="function"){
+   desktop.addEventListener("change",sync);
+   return()=>desktop.removeEventListener("change",sync);
+  }
+  desktop.addListener(sync);
+  return()=>desktop.removeListener(sync);
  },[isHome]);
  const centerMode=(choice:PortalMode,behavior:ScrollBehavior="smooth")=>{
   const list=rail.current,card=list?.querySelector<HTMLElement>('[data-choice="'+choice+'"]');
