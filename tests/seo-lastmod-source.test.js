@@ -173,8 +173,24 @@ test("Features offers optional free-key education in every locale without replac
  const page=readFileSync("web-spa/src/pages/FeaturesLandingPage.tsx","utf8");
  const localized=JSON.parse(readFileSync("web-spa/src/pages/featuresLandingLocales.json","utf8"));
  const section=page.slice(page.indexOf('<section className="koolo-ad-band koolo-ad-byok">'),page.indexOf('{/* Evidence slot'));
- assert.ok(section.includes('gemini-key-for-ai-practice/'));
- assert.match(section,/locale==="zh-TW"\|\|locale==="zh-CN"\?"": "\/en"|locale==="zh-TW"\|\|locale==="zh-CN"\?"":"\/en"/);
+ assert.ok(section.includes('freeKeyGuideHref(locale)'));
+ assert.match(section,/<a className="koolo-ad-button" href=\{cta\(freeKeyGuideHref\(locale\)\)\}>\{x.byokCta\}/);
+ // Exercise the real locale normalization and URL helper rather than the retired English fallback.
+ const {stripTypeScriptTypes}=require("node:module");
+ const vm=require("node:vm");
+ const definitions=JSON.parse(readFileSync("config/ui-locales.json","utf8"));
+ const catalog=readFileSync("web-spa/src/i18n/localeCatalog.ts","utf8")
+  .replace(/^import definitions from [^\n]+\n/,"").replace(/\bexport\s+/g,"");
+ const helper=readFileSync("web-spa/src/pages/HomeProductLinks.tsx","utf8").match(/export function freeKeyGuideHref\(language:string\)\{[\s\S]*?\n\}/)?.[0];
+ assert.ok(helper);
+ const href=vm.runInNewContext(stripTypeScriptTypes(catalog+"\n"+helper.replace(/^export /,"")+"\nfreeKeyGuideHref",{mode:"strip"}),{definitions});
+ for(const {code} of definitions.locales){
+  const prefix=code==="zh-TW"?"":"/"+code;
+  assert.equal(href(code),prefix+"/guides/gemini-key-for-ai-practice/",code);
+ }
+ // The optional guide never replaces the header, hero or final trial CTA.
+ assert.equal((page.match(/to=\{cta\("\/teacher\/live"\)\} aria-describedby="koolo-ad-trial-note">\{x.start\}/g)||[]).length,3);
+ assert.doesNotMatch(section,/to=\{cta\("\/teacher\/live"\)\}/);
  assert.match(section,/\{x.byokNote\}/);
  assert.ok(page.indexOf('koolo-ad-band koolo-ad-byok')<page.indexOf('className="koolo-ad-end"'));
  assert.match(page,/符合 Google 免費方案資格時不必綁定信用卡/);

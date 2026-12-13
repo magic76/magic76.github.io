@@ -81,7 +81,7 @@
     "moreOptions": "更多功能",
     "resources": "语言学习资源",
     "freeKeyRibbon": "免费 AI 密钥",
-    "freeKeyRibbonSub": "繁中申请教程"
+    "freeKeyRibbonSub": "查看申请教程"
   },
   "en": {
     "kicker": "LIVE AI CONVERSATION",
@@ -165,7 +165,7 @@
     "moreOptions": "その他の機能",
     "resources": "語学学習リソース",
     "freeKeyRibbon": "無料 AI キー",
-    "freeKeyRibbonSub": "取得ガイド（英語）"
+    "freeKeyRibbonSub": "取得ガイド"
   },
   "es": {
     "kicker": "CONVERSACIÓN CON IA",
@@ -207,7 +207,7 @@
     "moreOptions": "Más funciones",
     "resources": "Recursos para aprender idiomas",
     "freeKeyRibbon": "Clave de IA gratis",
-    "freeKeyRibbonSub": "Guía en inglés"
+    "freeKeyRibbonSub": "Ver la guía"
   },
   "pt-BR": {
     "kicker": "CONVERSA COM IA",
@@ -249,7 +249,7 @@
     "moreOptions": "Mais recursos",
     "resources": "Recursos para aprender idiomas",
     "freeKeyRibbon": "Chave de IA grátis",
-    "freeKeyRibbonSub": "Guia em inglês"
+    "freeKeyRibbonSub": "Ver o guia"
   },
   "id": {
     "kicker": "PERCAKAPAN AI",
@@ -291,7 +291,7 @@
     "moreOptions": "Fitur lainnya",
     "resources": "Sumber belajar bahasa",
     "freeKeyRibbon": "Kunci AI gratis",
-    "freeKeyRibbonSub": "Panduan Inggris"
+    "freeKeyRibbonSub": "Lihat panduan"
   },
   "fr": {
     "kicker": "CONVERSATION AVEC L’IA",
@@ -333,7 +333,7 @@
     "moreOptions": "Autres fonctions",
     "resources": "Ressources d’apprentissage des langues",
     "freeKeyRibbon": "Clé IA gratuite",
-    "freeKeyRibbonSub": "Guide en anglais"
+    "freeKeyRibbonSub": "Voir le guide"
   },
   "de": {
     "kicker": "KI-SPRACHGESPRÄCH",
@@ -375,7 +375,7 @@
     "moreOptions": "Weitere Funktionen",
     "resources": "Ressourcen zum Sprachenlernen",
     "freeKeyRibbon": "Gratis-KI-Schlüssel",
-    "freeKeyRibbonSub": "Anleitung (EN)"
+    "freeKeyRibbonSub": "Zur Anleitung"
   },
   "ko": {
     "kicker": "AI 음성 대화",
@@ -417,7 +417,7 @@
     "moreOptions": "더 많은 기능",
     "resources": "언어 학습 자료",
     "freeKeyRibbon": "무료 AI 키",
-    "freeKeyRibbonSub": "발급 안내 (영어)"
+    "freeKeyRibbonSub": "발급 안내"
   },
   "vi": {
     "kicker": "TRÒ CHUYỆN VỚI AI",
@@ -459,7 +459,7 @@
     "moreOptions": "Tính năng khác",
     "resources": "Tài nguyên học ngoại ngữ",
     "freeKeyRibbon": "Khóa AI miễn phí",
-    "freeKeyRibbonSub": "Hướng dẫn (EN)"
+    "freeKeyRibbonSub": "Xem hướng dẫn"
   },
   "th": {
     "kicker": "สนทนาด้วยเสียงกับ AI",
@@ -501,6 +501,6 @@
     "moreOptions": "ฟีเจอร์เพิ่มเติม",
     "resources": "แหล่งเรียนรู้ภาษา",
     "freeKeyRibbon": "คีย์ AI ฟรี",
-    "freeKeyRibbonSub": "คู่มือภาษาอังกฤษ"
+    "freeKeyRibbonSub": "ดูคู่มือการสมัคร"
   }
 }

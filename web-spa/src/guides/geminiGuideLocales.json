@@ -1,0 +1,1102 @@
+{
+  "zh-CN": {
+    "headline": "Gemini API Key 免费申请图文教程",
+    "description": "在 Google AI Studio 创建密钥、确认免费方案并设置 Koolo。",
+    "intro": "创建 Gemini API Key 本身免费。符合 Google 条件的免费项目无需开通付费或绑定信用卡。按照手机截图获取密钥并设置 Koolo；符合资格时，也可直接使用 Koolo 的免费语音额度。Google 模型权限和配额另计。",
+    "bullets": [
+      "通过 Google 官方 AI Studio 免费创建密钥。",
+      "确认 Free tier，符合资格时无需绑定信用卡。",
+      "免费不等于无限使用，模型、配额和资格由 Google 决定。"
+    ],
+    "sections": [
+      {
+        "heading": "登录 Google AI Studio 并创建密钥",
+        "paragraphs": [
+          "使用自己的 Google 账号打开 API Keys 页面。可沿用符合资格的免费项目密钥，或点击 Create API key。"
+        ],
+        "alt": "API Keys 页面右上方的 Create API key 按钮"
+      },
+      {
+        "heading": "选择未开通付费的项目",
+        "paragraphs": [
+          "名称可保留默认值。选择未关联付费账单的项目，例如 Default Gemini Project，然后点击 Create key。不要选择已开通付费的项目来期待免费用量。"
+        ],
+        "alt": "选择 Default Gemini Project，再点击 Create key"
+      },
+      {
+        "heading": "确认 Billing tier 显示 Free tier",
+        "paragraphs": [
+          "回到 API Keys 列表确认项目的 Billing tier 显示 Free tier。符合 Google 免费资格时，可使用支持的免费模型和有限额度。不必点击 Set up billing 或绑定信用卡；部分账号可能需要验证或不符合免费资格。"
+        ],
+        "alt": "Free tier 是免费方案；Set up billing 是付费入口"
+      },
+      {
+        "heading": "复制自己的 API Key",
+        "paragraphs": [
+          "点击密钥旁的双方框复制图标，或打开详情复制。不要分享完整密钥、含密钥的截图或项目标识。"
+        ],
+        "alt": "密钥旁的双方框复制图标"
+      },
+      {
+        "heading": "返回 Koolo，粘贴并验证密钥",
+        "paragraphs": [
+          "点击本页设置按钮，打开账号中的 Gemini API Key 区域。粘贴密钥，选择是否记住，然后保存并验证。配置完成后可选择 AI 老师或朋友。基本验证通过不保证所有 Live 模型可用。"
+        ]
+      },
+      {
+        "heading": "免费语音额度与自备密钥的区别",
+        "paragraphs": [
+          "符合资格时，可不申请密钥直接使用 Koolo 免费语音额度。更多用量可查看登录选项或自备密钥。自备密钥不等于无限免费；在 Google AI Studio 查看用量、速率限制和计费，语音与文本模型的条件可能不同。"
+        ]
+      },
+      {
+        "heading": "排查密钥和语音连接问题",
+        "paragraphs": [
+          "401 或 403：检查密钥有效性、项目权限及 API 限制。429：检查配额、速率和计费，不要反复重试。验证成功但没有声音时，检查麦克风权限、输出设备、设置中的语音测试和 Live 模型权限。"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "Gemini API Key 免费吗？",
+        "answer": "创建密钥免费。符合资格的项目可在部分模型使用有限免费额度，无需开通付费或绑定信用卡；请查看 Google 定价及实际 Live 模型。"
+      },
+      {
+        "question": "谁可以使用 Gemini API？",
+        "answer": "Google 开发者条款要求年满 18 岁、位于支持地区，并限制为专业或商业用途。向欧洲经济区、瑞士或英国用户提供 API 客户端时须使用付费服务。请确认用途和资格。"
+      },
+      {
+        "question": "免费方案的数据如何使用？",
+        "answer": "Google 可能根据条款使用免费服务的输入和输出改进产品。不要提交敏感、机密或个人信息。"
+      },
+      {
+        "question": "没有密钥可以语音聊天吗？",
+        "answer": "可以。符合资格时 Koolo 提供免费语音额度，以网站当前用量和登录选项为准。"
+      },
+      {
+        "question": "为什么验证成功但语音聊天失败？",
+        "answer": "基本验证不保证 Live 模型可用。检查模型、配额、计费和麦克风权限，并尝试设置中的语音测试。"
+      },
+      {
+        "question": "需要把密钥发给 Koolo 团队吗？",
+        "answer": "不需要。不要通过邮件、聊天或截图发送密钥。"
+      }
+    ],
+    "ui": {
+      "cta": "设置我的 Gemini API Key",
+      "secondary": "了解 AI 口语练习",
+      "eyebrow": "新手入门 · 5 个步骤",
+      "google": "前往 Google 免费申请",
+      "requirement": "每日免费语音额度无需自备密钥；以当前资格、额度及登录选项为准。",
+      "summaryAria": "重点整理",
+      "summary": "先记住这三件事",
+      "flow": "跟着 5 个步骤免费申请",
+      "step": "步骤",
+      "faq": "常见问题",
+      "billing": "Google 计费与免费资格",
+      "terms": "Gemini API 使用条款",
+      "end": "想自己试试吗？",
+      "endBody": "选择适合自己的 Koolo 练习方式；登录后查看额外额度。",
+      "asideAria": "其他指南",
+      "aside": "延伸阅读",
+      "home": "首页",
+      "breadcrumb": "面包屑导航",
+      "studioLabel": "前往 Google AI Studio",
+      "studioNote": "确认是 Google 官方网站。",
+      "pricingLabel": "Google 官方 Gemini API 定价",
+      "pricingNote": "确认实际模型及项目方案的价格。",
+      "troubleLabel": "Google 官方问题排查",
+      "troubleNote": "检查实际错误，不要分享完整密钥。"
+    }
+  },
+  "ja": {
+    "headline": "Gemini API キーを無料で取得する方法（画像付き）",
+    "description": "Google AI Studio でキーを作成し、無料枠を確認して Koolo に設定します。",
+    "intro": "Gemini API キーの作成は無料です。Google の条件を満たす無料プロジェクトなら、有料請求の有効化やクレジットカード登録は不要です。スマホの画像に沿ってキーを取得し、Koolo に設定しましょう。対象者はキーなしで Koolo の無料音声枠も利用できます。Google のモデル利用権限と割当量は別です。",
+    "bullets": [
+      "Google 公式の AI Studio で無料作成。",
+      "Free tier を確認。対象プロジェクトはカード登録不要。",
+      "無料枠は無制限ではなく、モデル・割当量・資格は Google が決定します。"
+    ],
+    "sections": [
+      {
+        "heading": "Google AI Studio にログインしてキーを作成",
+        "paragraphs": [
+          "自分の Google アカウントで API Keys ページを開きます。対象の既存無料プロジェクトのキーを使うか、Create API key を選びます。"
+        ],
+        "alt": "API Keys ページ上部の Create API key ボタン"
+      },
+      {
+        "heading": "有料請求が未設定のプロジェクトを選択",
+        "paragraphs": [
+          "名前は初期値のままで構いません。例の Default Gemini Project など、有料請求が未設定のプロジェクトを選び Create key を押します。有料プロジェクトで無料利用を期待しないでください。"
+        ],
+        "alt": "Default Gemini Project を選び Create key を押す画面"
+      },
+      {
+        "heading": "Billing tier が Free tier か確認",
+        "paragraphs": [
+          "API Keys 一覧で Billing tier に Free tier と表示されることを確認します。Google の無料利用条件を満たせば対象モデルの限られた無料枠が使えます。Set up billing やカード登録は不要です。追加確認が必要な場合や対象外のアカウントもあります。"
+        ],
+        "alt": "Free tier は無料枠、Set up billing は有料設定"
+      },
+      {
+        "heading": "自分の API キーをコピー",
+        "paragraphs": [
+          "キー横の四角が重なったコピーアイコン、または詳細画面からコピーします。完全なキー、キーを含む画像、プロジェクト識別子を他人と共有しないでください。"
+        ],
+        "alt": "API キー横のコピーアイコン"
+      },
+      {
+        "heading": "Koolo に戻り、貼り付けて確認",
+        "paragraphs": [
+          "このページの設定ボタンからアカウントの Gemini API Key 欄へ進みます。貼り付け、保存するか選び、保存と確認を行います。AI 講師やフレンドで練習できますが、基本確認の成功は全 Live モデルの利用を保証しません。"
+        ]
+      },
+      {
+        "heading": "無料音声枠と自分のキーの違い",
+        "paragraphs": [
+          "対象者はキーなしで Koolo の無料音声枠を試せます。追加利用はログインの選択肢や自分のキーを確認してください。自分のキーでも無制限ではありません。AI Studio で使用量・レート制限・請求を確認してください。音声とテキストモデルの条件は異なる場合があります。"
+        ]
+      },
+      {
+        "heading": "キーや音声接続のトラブル",
+        "paragraphs": [
+          "401/403 はキーの有効性、権限、API 制限を確認。429 は割当量・レート・請求を確認し、繰り返し再試行しないでください。確認成功後も音が出ない場合、マイク権限、出力先、設定の音声テスト、Live モデルの利用権限を確認します。"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "Gemini API キーは無料ですか？",
+        "answer": "作成は無料です。対象プロジェクトでは有料請求やカード登録なしで一部モデルの限られた無料枠が使えます。Google の価格と実際の Live モデルを確認してください。"
+      },
+      {
+        "question": "誰が Gemini API を使えますか？",
+        "answer": "Google の開発者規約には18歳以上、対応地域、職業上または商業目的の制限があります。EEA、スイス、英国の利用者に API クライアントを提供する場合は有料サービスが必要です。用途と資格を確認してください。"
+      },
+      {
+        "question": "無料枠のデータはどう扱われますか？",
+        "answer": "Google は規約に従い無料サービスの入出力を製品改善に使う場合があります。機密、センシティブ、個人情報を入力しないでください。"
+      },
+      {
+        "question": "キーなしで音声会話を試せますか？",
+        "answer": "はい。対象者には Koolo の無料音声枠があります。現在の上限とログイン条件を確認してください。"
+      },
+      {
+        "question": "キーの確認は成功したのに会話できないのは？",
+        "answer": "基本確認は Live モデルの利用を保証しません。モデル、割当量、請求、マイク権限と設定の音声テストを確認してください。"
+      },
+      {
+        "question": "Koolo チームにキーを送る必要は？",
+        "answer": "いいえ。メール、チャット、スクリーンショットでキーを送らないでください。"
+      }
+    ],
+    "ui": {
+      "cta": "Gemini API キーを設定",
+      "secondary": "AI 会話練習を見る",
+      "eyebrow": "はじめての方 · 5 ステップ",
+      "google": "Google で無料取得",
+      "requirement": "対象者はキーなしで毎日の無料音声枠を利用できます。現在の上限とログイン条件をご確認ください。",
+      "summaryAria": "要点",
+      "summary": "覚えておきたい3点",
+      "flow": "5 ステップで無料取得",
+      "step": "手順",
+      "faq": "よくある質問",
+      "billing": "Google の請求と無料枠の条件",
+      "terms": "Gemini API 利用規約",
+      "end": "さっそく試してみる",
+      "endBody": "目的に合う Koolo の練習を選び、ログイン後に追加枠をご確認ください。",
+      "asideAria": "その他のガイド",
+      "aside": "関連ガイド",
+      "home": "ホーム",
+      "breadcrumb": "パンくずリスト",
+      "studioLabel": "Google AI Studio を開く",
+      "studioNote": "Google 公式サイトか確認してください。",
+      "pricingLabel": "Gemini API 公式料金",
+      "pricingNote": "利用するモデルとプロジェクトの料金を確認してください。",
+      "troubleLabel": "公式トラブルシューティング",
+      "troubleNote": "実際のエラーを確認し、キー全体は共有しないでください。"
+    }
+  },
+  "ko": {
+    "headline": "Gemini API 키 무료 발급 방법 (그림 안내)",
+    "description": "Google AI Studio에서 키를 만들고 Free tier를 확인한 뒤 Koolo에 설정하세요.",
+    "intro": "Gemini API 키 생성 자체는 무료입니다. Google 조건을 충족하는 무료 프로젝트는 유료 결제나 카드 등록이 필요 없습니다. 휴대폰 화면을 따라 키를 발급받아 Koolo에 설정하세요. 자격이 되면 키 없이 Koolo 무료 음성 이용량도 사용할 수 있습니다. Google 모델 권한과 할당량은 별도입니다.",
+    "bullets": [
+      "Google 공식 AI Studio에서 무료로 키를 생성하세요.",
+      "Free tier를 확인하세요. 자격이 되면 카드 등록이 필요 없습니다.",
+      "무료는 무제한이 아닙니다. 모델, 할당량, 자격은 Google이 결정합니다."
+    ],
+    "sections": [
+      {
+        "heading": "Google AI Studio에 로그인하고 키 만들기",
+        "paragraphs": [
+          "본인 Google 계정으로 API Keys 페이지를 엽니다. 적격 무료 프로젝트의 기존 키를 사용하거나 Create API key를 선택하세요."
+        ],
+        "alt": "API Keys 페이지 상단의 Create API key 버튼"
+      },
+      {
+        "heading": "유료 결제가 설정되지 않은 프로젝트 선택",
+        "paragraphs": [
+          "이름은 기본값을 사용해도 됩니다. Default Gemini Project 같은 미결제 프로젝트를 선택하고 Create key를 누르세요. 결제 프로젝트에서 무료 사용을 기대하지 마세요."
+        ],
+        "alt": "Default Gemini Project 선택 후 Create key 클릭"
+      },
+      {
+        "heading": "Billing tier가 Free tier인지 확인",
+        "paragraphs": [
+          "API Keys 목록에서 Billing tier가 Free tier인지 확인하세요. Google 무료 자격이 되면 지원 모델의 제한된 무료 할당량을 사용할 수 있습니다. Set up billing이나 카드 등록은 필요 없습니다. 추가 인증이 필요하거나 무료 대상이 아닌 계정도 있습니다."
+        ],
+        "alt": "Free tier는 무료, Set up billing은 유료 설정"
+      },
+      {
+        "heading": "내 API 키 복사",
+        "paragraphs": [
+          "키 옆의 겹친 사각형 복사 아이콘이나 상세 화면에서 복사하세요. 전체 키, 키가 포함된 스크린샷, 프로젝트 식별자는 공유하지 마세요."
+        ],
+        "alt": "API 키 옆 복사 아이콘"
+      },
+      {
+        "heading": "Koolo로 돌아와 붙여넣고 확인",
+        "paragraphs": [
+          "이 페이지 설정 버튼으로 계정의 Gemini API Key 항목을 열고 키를 붙여넣으세요. 기억 여부를 선택한 후 저장하고 확인합니다. AI 튜터나 친구와 연습할 수 있습니다. 기본 확인 성공이 모든 Live 모델 접근을 보장하지는 않습니다."
+        ]
+      },
+      {
+        "heading": "무료 음성 이용량과 내 키의 차이",
+        "paragraphs": [
+          "자격이 되면 키 없이 Koolo 무료 음성을 체험할 수 있습니다. 추가 사용은 로그인 옵션이나 본인 키를 확인하세요. 내 키도 무제한 무료는 아닙니다. AI Studio에서 사용량, 속도 제한, 결제를 확인하세요. 음성과 텍스트 모델 조건은 다를 수 있습니다."
+        ]
+      },
+      {
+        "heading": "키 및 음성 연결 문제 해결",
+        "paragraphs": [
+          "401/403은 키 유효성, 프로젝트 권한, API 제한을 확인하세요. 429는 할당량, 속도, 결제 상태를 확인하고 반복 재시도하지 마세요. 확인 성공 후에도 음성이 없으면 마이크 권한, 출력 장치, 설정의 음성 테스트, Live 모델 권한을 확인하세요."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "Gemini API 키는 무료인가요?",
+        "answer": "생성은 무료입니다. 적격 프로젝트는 유료 설정이나 카드 없이 일부 모델의 제한된 무료 할당량을 사용할 수 있습니다. Google 가격과 실제 Live 모델을 확인하세요."
+      },
+      {
+        "question": "누가 Gemini API를 사용할 수 있나요?",
+        "answer": "Google 개발자 약관에는 만 18세 이상, 지원 지역, 전문 또는 사업 목적 제한이 있습니다. EEA, 스위스, 영국 사용자에게 API 클라이언트를 제공할 때는 유료 서비스를 사용해야 합니다. 용도와 자격을 확인하세요."
+      },
+      {
+        "question": "무료 서비스 데이터는 어떻게 사용되나요?",
+        "answer": "Google은 약관에 따라 무료 서비스의 입력과 출력을 제품 개선에 사용할 수 있습니다. 민감하거나 기밀인 정보 및 개인정보를 제출하지 마세요."
+      },
+      {
+        "question": "키 없이 음성 대화를 체험할 수 있나요?",
+        "answer": "네. 적격 사용자는 Koolo 무료 음성 이용량을 사용할 수 있습니다. 현재 한도와 로그인 옵션을 확인하세요."
+      },
+      {
+        "question": "키 확인은 성공했는데 음성 대화가 안 되나요?",
+        "answer": "기본 확인은 Live 모델 접근을 보장하지 않습니다. 모델, 할당량, 결제, 마이크 권한 및 설정의 음성 테스트를 확인하세요."
+      },
+      {
+        "question": "Koolo 팀에 키를 보내야 하나요?",
+        "answer": "아니요. 이메일, 채팅, 스크린샷으로 키를 보내지 마세요."
+      }
+    ],
+    "ui": {
+      "cta": "내 Gemini API 키 설정",
+      "secondary": "AI 말하기 연습 보기",
+      "eyebrow": "처음 시작하기 · 5단계",
+      "google": "Google에서 무료 발급",
+      "requirement": "자격이 되면 키 없이 매일 무료 음성을 사용할 수 있습니다. 현재 한도와 로그인 옵션을 확인하세요.",
+      "summaryAria": "핵심 정리",
+      "summary": "기억할 세 가지",
+      "flow": "5단계로 무료 발급",
+      "step": "단계",
+      "faq": "자주 묻는 질문",
+      "billing": "Google 결제 및 무료 자격",
+      "terms": "Gemini API 이용 약관",
+      "end": "직접 체험해 볼까요?",
+      "endBody": "목표에 맞는 Koolo 연습을 선택하고 로그인 후 추가 이용량을 확인하세요.",
+      "asideAria": "다른 안내",
+      "aside": "관련 안내",
+      "home": "홈",
+      "breadcrumb": "탐색 경로",
+      "studioLabel": "Google AI Studio 열기",
+      "studioNote": "Google 공식 사이트인지 확인하세요.",
+      "pricingLabel": "Gemini API 공식 가격",
+      "pricingNote": "실제 모델과 프로젝트의 가격을 확인하세요.",
+      "troubleLabel": "공식 문제 해결",
+      "troubleNote": "실제 오류를 확인하되 전체 키는 공유하지 마세요."
+    }
+  },
+  "es": {
+    "headline": "Cómo obtener gratis una clave de API de Gemini: guía ilustrada",
+    "description": "Crea una clave en Google AI Studio, comprueba el nivel gratuito y configúrala en Koolo.",
+    "intro": "Crear una clave de API de Gemini es gratis. Los proyectos que cumplen los requisitos de Google no necesitan activar la facturación de pago ni añadir una tarjeta. Sigue las capturas del móvil para obtener tu clave y configurarla en Koolo. También puedes probar el cupo de voz gratuito de Koolo sin clave si cumples los requisitos. El acceso a modelos y las cuotas de Google son independientes.",
+    "bullets": [
+      "Crea una clave gratis en el AI Studio oficial de Google.",
+      "Comprueba Free tier: los proyectos elegibles no necesitan tarjeta.",
+      "Gratis no significa ilimitado: Google determina los modelos, cuotas y requisitos."
+    ],
+    "sections": [
+      {
+        "heading": "Inicia sesión en Google AI Studio y crea una clave",
+        "paragraphs": [
+          "Abre API Keys con tu cuenta de Google. Reutiliza una clave de un proyecto gratuito elegible o selecciona Create API key."
+        ],
+        "alt": "Botón Create API key en la parte superior de API Keys"
+      },
+      {
+        "heading": "Elige un proyecto sin facturación de pago",
+        "paragraphs": [
+          "Puedes mantener el nombre predeterminado. Selecciona un proyecto sin facturación, como Default Gemini Project, y pulsa Create key. No elijas un proyecto de pago esperando uso gratuito."
+        ],
+        "alt": "Selecciona Default Gemini Project y pulsa Create key"
+      },
+      {
+        "heading": "Comprueba que Billing tier indica Free tier",
+        "paragraphs": [
+          "Vuelve a API Keys y comprueba que Billing tier indica Free tier. Si Google concede acceso gratuito, los modelos elegibles tienen cuotas limitadas. No pulses Set up billing ni añadas tarjeta. Algunas cuentas requieren verificación adicional o no son elegibles."
+        ],
+        "alt": "Free tier es el nivel gratuito; Set up billing activa el pago"
+      },
+      {
+        "heading": "Copia tu clave de API",
+        "paragraphs": [
+          "Pulsa el icono de dos cuadrados superpuestos o copia la clave desde sus detalles. No compartas la clave completa, capturas que la incluyan ni identificadores del proyecto."
+        ],
+        "alt": "Icono de copiar junto a la clave"
+      },
+      {
+        "heading": "Vuelve a Koolo, pega y verifica la clave",
+        "paragraphs": [
+          "Abre la sección Gemini API Key de tu cuenta con el botón de configuración de esta página. Pega la clave, elige si recordarla, guarda y verifica. Después elige un tutor o amigo IA. La verificación básica no garantiza el acceso a todos los modelos Live."
+        ]
+      },
+      {
+        "heading": "Cupo de voz gratuito frente a tu propia clave",
+        "paragraphs": [
+          "Si eres elegible, prueba Koolo sin clave con el cupo gratuito actual. Para más uso, consulta las opciones de inicio de sesión o usa tu clave para funciones compatibles. No es uso ilimitado: revisa consumo, límites de velocidad y facturación en AI Studio. Las condiciones de voz y texto pueden diferir."
+        ]
+      },
+      {
+        "heading": "Soluciona problemas de clave y voz",
+        "paragraphs": [
+          "Si aparece 401 o 403, revisa validez, permisos y restricciones de API. Ante 429, revisa cuotas, velocidad y facturación en vez de repetir intentos. Si la clave se verifica pero no hay voz, comprueba micrófono, salida de audio, prueba de voz en Ajustes y acceso al modelo Live."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "¿La clave de API de Gemini es gratis?",
+        "answer": "Crearla es gratis. Los proyectos elegibles tienen cuotas limitadas en algunos modelos sin facturación de pago ni tarjeta. Comprueba los precios y el modelo Live concreto."
+      },
+      {
+        "question": "¿Quién puede usar la API de Gemini?",
+        "answer": "Las condiciones de Google exigen al menos 18 años, regiones compatibles y restricciones de uso profesional o empresarial. Los clientes API ofrecidos a usuarios del EEE, Suiza o Reino Unido deben utilizar servicios de pago. Comprueba tu elegibilidad."
+      },
+      {
+        "question": "¿Cómo se usan los datos del nivel gratuito?",
+        "answer": "Google puede usar entradas y salidas de servicios gratuitos para mejorar sus productos según sus condiciones. No envíes información sensible, confidencial ni personal."
+      },
+      {
+        "question": "¿Puedo probar la voz sin clave?",
+        "answer": "Sí, Koolo ofrece un cupo gratuito a usuarios elegibles. Consulta límites y opciones de inicio de sesión actuales."
+      },
+      {
+        "question": "¿Por qué la clave se verifica pero falla la voz?",
+        "answer": "La verificación básica no garantiza acceso Live. Revisa modelo, cuota, facturación, micrófono y prueba de voz en Ajustes."
+      },
+      {
+        "question": "¿Debo enviar mi clave al equipo de Koolo?",
+        "answer": "No. Nunca envíes tu clave por correo, chat ni captura."
+      }
+    ],
+    "ui": {
+      "cta": "Configurar mi clave de API de Gemini",
+      "secondary": "Explorar práctica oral con IA",
+      "eyebrow": "PRIMEROS PASOS · 5 PASOS",
+      "google": "Crear una clave gratis en Google",
+      "requirement": "Cupo diario de voz gratuito sin clave para usuarios elegibles. Consulta límites y opciones de inicio de sesión.",
+      "summaryAria": "Puntos clave",
+      "summary": "Tres cosas que recordar",
+      "flow": "Crea tu clave en cinco pasos",
+      "step": "PASO",
+      "faq": "Preguntas frecuentes",
+      "billing": "Facturación y requisitos del nivel gratuito de Google",
+      "terms": "Condiciones de la API de Gemini",
+      "end": "¿Quieres probarlo?",
+      "endBody": "Elige la práctica de Koolo que mejor se adapte a ti. Inicia sesión para consultar cupos adicionales.",
+      "asideAria": "Otras guías",
+      "aside": "Sigue explorando",
+      "home": "Inicio",
+      "breadcrumb": "Ruta de navegación",
+      "studioLabel": "Abrir Google AI Studio",
+      "studioNote": "Comprueba que estás en el sitio oficial de Google.",
+      "pricingLabel": "Precios oficiales de la API de Gemini",
+      "pricingNote": "Comprueba el precio del modelo y proyecto que utilizas.",
+      "troubleLabel": "Solución de problemas oficial",
+      "troubleNote": "Consulta el error sin compartir tu clave completa."
+    }
+  },
+  "pt-BR": {
+    "headline": "Como obter uma chave de API do Gemini grátis: guia ilustrado",
+    "description": "Crie uma chave no Google AI Studio, confira o nível gratuito e configure-a no Koolo.",
+    "intro": "Criar uma chave de API do Gemini é grátis. Projetos elegíveis do Google não precisam ativar cobrança paga nem cadastrar cartão. Siga as imagens do celular para obter sua chave e configurá-la no Koolo. Se elegível, você também pode testar a cota de voz grátis do Koolo sem chave. Acesso aos modelos e cotas do Google são independentes.",
+    "bullets": [
+      "Crie a chave grátis no AI Studio oficial do Google.",
+      "Confira Free tier: projetos elegíveis não precisam de cartão.",
+      "Grátis não significa ilimitado: o Google define modelos, cotas e elegibilidade."
+    ],
+    "sections": [
+      {
+        "heading": "Entre no Google AI Studio e crie a chave",
+        "paragraphs": [
+          "Abra API Keys com sua conta Google. Use uma chave existente de um projeto gratuito elegível ou selecione Create API key."
+        ],
+        "alt": "Botão Create API key no topo de API Keys"
+      },
+      {
+        "heading": "Escolha um projeto sem cobrança paga",
+        "paragraphs": [
+          "Mantenha o nome padrão se quiser. Escolha um projeto sem cobrança, como Default Gemini Project, e clique em Create key. Não escolha um projeto pago esperando uso grátis."
+        ],
+        "alt": "Escolha Default Gemini Project e clique em Create key"
+      },
+      {
+        "heading": "Confira se Billing tier mostra Free tier",
+        "paragraphs": [
+          "Volte à lista API Keys e confira se Billing tier mostra Free tier. Se o Google conceder acesso grátis, modelos elegíveis têm cotas limitadas. Não clique em Set up billing nem cadastre cartão. Algumas contas exigem verificação extra ou não são elegíveis."
+        ],
+        "alt": "Free tier é o nível grátis; Set up billing ativa cobrança"
+      },
+      {
+        "heading": "Copie sua chave de API",
+        "paragraphs": [
+          "Use o ícone de dois quadrados sobrepostos ao lado da chave ou copie nos detalhes. Não compartilhe a chave completa, imagens que a contenham nem identificadores do projeto."
+        ],
+        "alt": "Ícone de copiar ao lado da chave"
+      },
+      {
+        "heading": "Volte ao Koolo, cole e verifique a chave",
+        "paragraphs": [
+          "Use o botão de configuração desta página para abrir Gemini API Key na sua conta. Cole a chave, escolha se deseja lembrá-la, salve e verifique. Depois escolha um tutor ou amigo IA. A verificação básica não garante acesso a todos os modelos Live."
+        ]
+      },
+      {
+        "heading": "Cota grátis de voz ou chave própria",
+        "paragraphs": [
+          "Se elegível, experimente o Koolo sem chave com a cota atual de voz grátis. Para mais uso, confira opções de login ou use sua chave em funções compatíveis. Isso não é uso ilimitado: confira consumo, limites de taxa e cobrança no AI Studio. Modelos de voz e texto podem ter condições diferentes."
+        ]
+      },
+      {
+        "heading": "Resolva problemas de chave e voz",
+        "paragraphs": [
+          "Em caso de 401 ou 403, confira validade, permissões e restrições da API. Para 429, confira cotas, limites e cobrança em vez de tentar repetidamente. Se a verificação funcionar, mas não houver voz, confira microfone, saída de áudio, teste de voz nas Configurações e acesso ao modelo Live."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "A chave de API do Gemini é grátis?",
+        "answer": "Criá-la é grátis. Projetos elegíveis podem usar cotas limitadas em alguns modelos sem ativar cobrança paga nem cartão. Confira preços do Google e o modelo Live utilizado."
+      },
+      {
+        "question": "Quem pode usar a API do Gemini?",
+        "answer": "Os termos do Google incluem idade mínima de 18 anos, regiões compatíveis e restrições de uso profissional ou comercial. Clientes API oferecidos a usuários do EEE, Suíça ou Reino Unido devem usar serviços pagos. Confira a elegibilidade."
+      },
+      {
+        "question": "Como são usados os dados do nível grátis?",
+        "answer": "O Google pode usar entradas e saídas de serviços gratuitos para melhorar seus produtos conforme os termos. Não envie dados sensíveis, confidenciais ou pessoais."
+      },
+      {
+        "question": "Posso testar voz sem chave?",
+        "answer": "Sim. O Koolo oferece cota grátis de voz quando elegível. Confira limites e opções de login atuais."
+      },
+      {
+        "question": "Por que a chave é verificada, mas a voz falha?",
+        "answer": "A verificação básica não garante acesso Live. Confira modelo, cota, cobrança, microfone e teste de voz nas Configurações."
+      },
+      {
+        "question": "Preciso enviar minha chave à equipe do Koolo?",
+        "answer": "Não. Nunca envie sua chave por e-mail, chat ou captura de tela."
+      }
+    ],
+    "ui": {
+      "cta": "Configurar minha chave de API do Gemini",
+      "secondary": "Explorar prática oral com IA",
+      "eyebrow": "PRIMEIROS PASSOS · 5 ETAPAS",
+      "google": "Criar chave grátis no Google",
+      "requirement": "Cota diária grátis de voz sem chave para usuários elegíveis. Confira limites e opções de login.",
+      "summaryAria": "Pontos principais",
+      "summary": "Três coisas para lembrar",
+      "flow": "Crie sua chave em cinco etapas",
+      "step": "ETAPA",
+      "faq": "Perguntas frequentes",
+      "billing": "Cobrança e elegibilidade do Google",
+      "terms": "Termos da API do Gemini",
+      "end": "Quer experimentar?",
+      "endBody": "Escolha a prática do Koolo que atende ao seu objetivo. Entre para conferir cotas adicionais.",
+      "asideAria": "Outros guias",
+      "aside": "Continue explorando",
+      "home": "Início",
+      "breadcrumb": "Caminho de navegação",
+      "studioLabel": "Abrir Google AI Studio",
+      "studioNote": "Confirme que está no site oficial do Google.",
+      "pricingLabel": "Preços oficiais da API do Gemini",
+      "pricingNote": "Confira preços do modelo e projeto utilizados.",
+      "troubleLabel": "Solução de problemas oficial",
+      "troubleNote": "Confira o erro sem compartilhar a chave completa."
+    }
+  },
+  "fr": {
+    "headline": "Obtenir gratuitement une clé API Gemini : guide illustré",
+    "description": "Créez une clé dans Google AI Studio, vérifiez le niveau gratuit et configurez Koolo.",
+    "intro": "La création d'une clé API Gemini est gratuite. Les projets éligibles n'ont pas besoin d'activer la facturation payante ni d'ajouter de carte bancaire. Suivez les captures sur mobile pour obtenir votre clé et la configurer dans Koolo. Vous pouvez aussi essayer le quota vocal gratuit de Koolo sans clé si vous êtes éligible. Les accès aux modèles et quotas Google sont distincts.",
+    "bullets": [
+      "Créez une clé gratuitement dans AI Studio, le site officiel de Google.",
+      "Vérifiez Free tier : aucune carte pour les projets éligibles.",
+      "Gratuit ne signifie pas illimité : Google fixe modèles, quotas et conditions."
+    ],
+    "sections": [
+      {
+        "heading": "Connectez-vous à Google AI Studio et créez une clé",
+        "paragraphs": [
+          "Ouvrez API Keys avec votre compte Google. Réutilisez une clé de projet gratuit éligible ou choisissez Create API key."
+        ],
+        "alt": "Bouton Create API key en haut de la page API Keys"
+      },
+      {
+        "heading": "Choisissez un projet sans facturation payante",
+        "paragraphs": [
+          "Gardez le nom par défaut si vous le souhaitez. Sélectionnez un projet sans facturation, par exemple Default Gemini Project, puis Create key. Ne choisissez pas un projet payant en pensant bénéficier d'un usage gratuit."
+        ],
+        "alt": "Sélectionnez Default Gemini Project puis Create key"
+      },
+      {
+        "heading": "Vérifiez que Billing tier indique Free tier",
+        "paragraphs": [
+          "Dans la liste API Keys, vérifiez que Billing tier indique Free tier. Si Google accorde l'accès gratuit, les modèles éligibles disposent de quotas limités. N'activez pas Set up billing et n'ajoutez pas de carte. Certains comptes nécessitent une vérification supplémentaire ou ne sont pas éligibles."
+        ],
+        "alt": "Free tier est gratuit ; Set up billing active la facturation"
+      },
+      {
+        "heading": "Copiez votre clé API",
+        "paragraphs": [
+          "Utilisez l'icône des deux carrés superposés ou copiez depuis les détails. Ne partagez jamais la clé complète, les captures qui la contiennent ni les identifiants du projet."
+        ],
+        "alt": "Icône de copie à côté de la clé"
+      },
+      {
+        "heading": "Revenez dans Koolo, collez et vérifiez la clé",
+        "paragraphs": [
+          "Le bouton de configuration ouvre la section Gemini API Key de votre compte. Collez la clé, choisissez de la mémoriser ou non, enregistrez et vérifiez. Choisissez ensuite un tuteur ou ami IA. La vérification de base ne garantit pas l'accès à tous les modèles Live."
+        ]
+      },
+      {
+        "heading": "Quota vocal gratuit ou clé personnelle",
+        "paragraphs": [
+          "Si vous êtes éligible, essayez le quota vocal actuel de Koolo sans clé. Pour davantage d'usage, vérifiez les options de connexion ou utilisez votre clé pour les fonctions compatibles. Ce n'est pas illimité : consultez usage, limites de débit et facturation dans AI Studio. Les conditions audio et texte peuvent différer."
+        ]
+      },
+      {
+        "heading": "Résoudre les problèmes de clé et de voix",
+        "paragraphs": [
+          "Pour 401 ou 403, vérifiez validité, autorisations et restrictions API. Pour 429, vérifiez quotas, débit et facturation au lieu de réessayer sans cesse. Si la clé est vérifiée mais sans voix, contrôlez microphone, sortie audio, test vocal dans les paramètres et accès au modèle Live."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "Une clé API Gemini est-elle gratuite ?",
+        "answer": "Sa création est gratuite. Les projets éligibles ont des quotas limités sur certains modèles sans facturation payante ni carte. Vérifiez les tarifs Google et le modèle Live utilisé."
+      },
+      {
+        "question": "Qui peut utiliser l'API Gemini ?",
+        "answer": "Les conditions Google prévoient un âge minimum de 18 ans, des régions prises en charge et des restrictions d'usage professionnel ou commercial. Les clients API proposés aux utilisateurs de l'EEE, de Suisse ou du Royaume-Uni doivent utiliser des services payants. Vérifiez votre éligibilité."
+      },
+      {
+        "question": "Comment les données gratuites sont-elles utilisées ?",
+        "answer": "Google peut utiliser les entrées et sorties des services gratuits pour améliorer ses produits conformément aux conditions. Ne transmettez pas d'informations sensibles, confidentielles ou personnelles."
+      },
+      {
+        "question": "Puis-je tester la voix sans clé ?",
+        "answer": "Oui. Koolo propose un quota vocal gratuit aux utilisateurs éligibles. Consultez limites et options de connexion actuelles."
+      },
+      {
+        "question": "Pourquoi la clé est-elle vérifiée mais la voix échoue ?",
+        "answer": "La vérification de base ne garantit pas l'accès Live. Vérifiez modèle, quota, facturation, microphone et test vocal dans les paramètres."
+      },
+      {
+        "question": "Dois-je envoyer ma clé à l'équipe Koolo ?",
+        "answer": "Non. N'envoyez jamais la clé par e-mail, chat ou capture."
+      }
+    ],
+    "ui": {
+      "cta": "Configurer ma clé API Gemini",
+      "secondary": "Découvrir la pratique orale IA",
+      "eyebrow": "DÉMARRER · 5 ÉTAPES",
+      "google": "Créer une clé gratuite chez Google",
+      "requirement": "Quota vocal quotidien gratuit sans clé pour les utilisateurs éligibles. Consultez limites et options de connexion.",
+      "summaryAria": "Points essentiels",
+      "summary": "Trois points à retenir",
+      "flow": "Créez votre clé en cinq étapes",
+      "step": "ÉTAPE",
+      "faq": "Questions fréquentes",
+      "billing": "Facturation et éligibilité Google",
+      "terms": "Conditions de l'API Gemini",
+      "end": "Prêt à essayer ?",
+      "endBody": "Choisissez une pratique Koolo adaptée. Connectez-vous pour consulter les quotas supplémentaires.",
+      "asideAria": "Autres guides",
+      "aside": "À découvrir aussi",
+      "home": "Accueil",
+      "breadcrumb": "Fil d'Ariane",
+      "studioLabel": "Ouvrir Google AI Studio",
+      "studioNote": "Vérifiez que vous êtes sur le site officiel de Google.",
+      "pricingLabel": "Tarifs officiels de l'API Gemini",
+      "pricingNote": "Vérifiez le prix du modèle et du projet utilisés.",
+      "troubleLabel": "Dépannage officiel",
+      "troubleNote": "Consultez l'erreur sans partager votre clé complète."
+    }
+  },
+  "de": {
+    "headline": "Kostenlosen Gemini-API-Schlüssel erstellen: Anleitung mit Bildern",
+    "description": "Schlüssel in Google AI Studio erstellen, Free tier prüfen und in Koolo einrichten.",
+    "intro": "Das Erstellen eines Gemini-API-Schlüssels ist kostenlos. Berechtigte Google-Projekte benötigen weder kostenpflichtige Abrechnung noch Kreditkarte. Folgen Sie den Smartphone-Bildern, um Ihren Schlüssel zu erstellen und in Koolo einzurichten. Berechtigte Personen können auch das kostenlose Sprachkontingent von Koolo ohne Schlüssel nutzen. Modellzugriff und Kontingente von Google sind separat.",
+    "bullets": [
+      "Schlüssel kostenlos im offiziellen Google AI Studio erstellen.",
+      "Free tier prüfen: Berechtigte Projekte benötigen keine Kreditkarte.",
+      "Kostenlos heißt nicht unbegrenzt: Google bestimmt Modelle, Kontingente und Berechtigung."
+    ],
+    "sections": [
+      {
+        "heading": "Bei Google AI Studio anmelden und Schlüssel erstellen",
+        "paragraphs": [
+          "Öffnen Sie API Keys mit Ihrem Google-Konto. Nutzen Sie einen bestehenden Schlüssel eines berechtigten Gratisprojekts oder wählen Sie Create API key."
+        ],
+        "alt": "Create API key oben auf der API-Keys-Seite"
+      },
+      {
+        "heading": "Projekt ohne kostenpflichtige Abrechnung wählen",
+        "paragraphs": [
+          "Der Standardname kann bleiben. Wählen Sie ein Projekt ohne Abrechnung, etwa Default Gemini Project, und klicken Sie Create key. Erwarten Sie bei einem abgerechneten Projekt keine kostenlose Nutzung."
+        ],
+        "alt": "Default Gemini Project auswählen und Create key klicken"
+      },
+      {
+        "heading": "Prüfen, ob Billing tier Free tier anzeigt",
+        "paragraphs": [
+          "Prüfen Sie in der API-Keys-Liste, ob Billing tier Free tier anzeigt. Bei kostenloser Berechtigung stehen begrenzte Kontingente unterstützter Modelle zur Verfügung. Set up billing und Kreditkarte sind nicht erforderlich. Manche Konten benötigen weitere Bestätigung oder sind nicht berechtigt."
+        ],
+        "alt": "Free tier ist kostenlos; Set up billing aktiviert die Abrechnung"
+      },
+      {
+        "heading": "Eigenen API-Schlüssel kopieren",
+        "paragraphs": [
+          "Kopieren Sie über das Symbol mit zwei Quadraten neben dem Schlüssel oder über die Detailansicht. Teilen Sie niemals den vollständigen Schlüssel, Bilder mit dem Schlüssel oder Projektkennungen."
+        ],
+        "alt": "Kopiersymbol neben dem API-Schlüssel"
+      },
+      {
+        "heading": "Zu Koolo zurückkehren, Schlüssel einfügen und prüfen",
+        "paragraphs": [
+          "Öffnen Sie mit der Schaltfläche den Bereich Gemini API Key im Konto. Schlüssel einfügen, Speicherung wählen, speichern und prüfen. Danach mit KI-Lehrkraft oder Freund üben. Die grundlegende Prüfung garantiert keinen Zugriff auf alle Live-Modelle."
+        ]
+      },
+      {
+        "heading": "Gratis-Sprachkontingent oder eigener Schlüssel",
+        "paragraphs": [
+          "Berechtigte können Koolos aktuelles Gratis-Sprachkontingent ohne Schlüssel testen. Für mehr Nutzung prüfen Sie Anmeldeoptionen oder nutzen Ihren Schlüssel für unterstützte Funktionen. Das ist nicht unbegrenzt: Prüfen Sie Nutzung, Ratenlimits und Abrechnung in AI Studio. Audio- und Textmodelle können unterschiedliche Bedingungen haben."
+        ]
+      },
+      {
+        "heading": "Schlüssel- und Sprachprobleme beheben",
+        "paragraphs": [
+          "Bei 401/403 Schlüsselgültigkeit, Projektberechtigungen und API-Beschränkungen prüfen. Bei 429 Kontingente, Ratenlimits und Abrechnung prüfen statt ständig erneut zu versuchen. Wenn trotz Prüfung keine Stimme hörbar ist, Mikrofonberechtigung, Ausgabe, Sprachtest in den Einstellungen und Live-Modellzugriff prüfen."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "Ist ein Gemini-API-Schlüssel kostenlos?",
+        "answer": "Die Erstellung ist kostenlos. Berechtigte Projekte haben begrenzte Gratis-Kontingente für einige Modelle ohne kostenpflichtige Abrechnung oder Kreditkarte. Prüfen Sie Preise und verwendetes Live-Modell."
+      },
+      {
+        "question": "Wer darf die Gemini API verwenden?",
+        "answer": "Googles Bedingungen umfassen Mindestalter 18, unterstützte Regionen und Einschränkungen auf berufliche oder geschäftliche Nutzung. API-Clients für Nutzer im EWR, der Schweiz oder im Vereinigten Königreich müssen kostenpflichtige Dienste nutzen. Prüfen Sie Ihre Berechtigung."
+      },
+      {
+        "question": "Wie werden Daten des kostenlosen Tarifs genutzt?",
+        "answer": "Google kann Ein- und Ausgaben kostenloser Dienste gemäß Bedingungen zur Produktverbesserung nutzen. Keine sensiblen, vertraulichen oder personenbezogenen Informationen übermitteln."
+      },
+      {
+        "question": "Kann ich Sprachchat ohne Schlüssel testen?",
+        "answer": "Ja. Berechtigte können Koolos Gratis-Sprachkontingent nutzen. Aktuelle Limits und Anmeldeoptionen prüfen."
+      },
+      {
+        "question": "Warum klappt die Schlüsselprüfung, aber nicht der Sprachchat?",
+        "answer": "Grundprüfung garantiert keinen Live-Zugriff. Modell, Kontingent, Abrechnung, Mikrofon und Sprachtest in den Einstellungen prüfen."
+      },
+      {
+        "question": "Muss ich meinen Schlüssel an Koolo senden?",
+        "answer": "Nein. Niemals per E-Mail, Chat oder Screenshot senden."
+      }
+    ],
+    "ui": {
+      "cta": "Meinen Gemini-API-Schlüssel einrichten",
+      "secondary": "KI-Sprechübungen entdecken",
+      "eyebrow": "ERSTE SCHRITTE · 5 SCHRITTE",
+      "google": "Kostenlosen Schlüssel bei Google erstellen",
+      "requirement": "Tägliches Gratis-Sprachkontingent ohne Schlüssel bei Berechtigung. Aktuelle Limits und Anmeldeoptionen prüfen.",
+      "summaryAria": "Wichtige Punkte",
+      "summary": "Drei Dinge zum Merken",
+      "flow": "Schlüssel in fünf Schritten erstellen",
+      "step": "SCHRITT",
+      "faq": "Häufige Fragen",
+      "billing": "Google-Abrechnung und Gratis-Berechtigung",
+      "terms": "Gemini-API-Nutzungsbedingungen",
+      "end": "Selbst ausprobieren?",
+      "endBody": "Wählen Sie passende Koolo-Übungen. Nach Anmeldung weitere Kontingente prüfen.",
+      "asideAria": "Weitere Anleitungen",
+      "aside": "Weiter entdecken",
+      "home": "Startseite",
+      "breadcrumb": "Brotkrümelnavigation",
+      "studioLabel": "Google AI Studio öffnen",
+      "studioNote": "Prüfen Sie, ob Sie auf der offiziellen Google-Seite sind.",
+      "pricingLabel": "Offizielle Gemini-API-Preise",
+      "pricingNote": "Preise für Ihr tatsächliches Modell und Projekt prüfen.",
+      "troubleLabel": "Offizielle Fehlerbehebung",
+      "troubleNote": "Fehler prüfen, ohne den vollständigen Schlüssel zu teilen."
+    }
+  },
+  "id": {
+    "headline": "Cara mendapatkan kunci API Gemini gratis: panduan bergambar",
+    "description": "Buat kunci di Google AI Studio, periksa Free tier, lalu atur di Koolo.",
+    "intro": "Pembuatan kunci API Gemini gratis. Proyek Google yang memenuhi syarat tidak perlu mengaktifkan penagihan berbayar atau menambahkan kartu kredit. Ikuti tangkapan layar ponsel untuk memperoleh kunci dan mengaturnya di Koolo. Anda juga dapat mencoba kuota suara gratis Koolo tanpa kunci jika memenuhi syarat. Akses model dan kuota Google terpisah.",
+    "bullets": [
+      "Buat kunci gratis di AI Studio resmi Google.",
+      "Periksa Free tier: proyek yang memenuhi syarat tidak perlu kartu kredit.",
+      "Gratis bukan tanpa batas: model, kuota dan kelayakan ditentukan Google."
+    ],
+    "sections": [
+      {
+        "heading": "Masuk ke Google AI Studio dan buat kunci",
+        "paragraphs": [
+          "Buka API Keys dengan akun Google sendiri. Gunakan kunci proyek gratis yang memenuhi syarat atau pilih Create API key."
+        ],
+        "alt": "Tombol Create API key di bagian atas API Keys"
+      },
+      {
+        "heading": "Pilih proyek tanpa penagihan berbayar",
+        "paragraphs": [
+          "Nama bawaan boleh digunakan. Pilih proyek tanpa penagihan, misalnya Default Gemini Project, lalu tekan Create key. Jangan memilih proyek berbayar dengan harapan penggunaan gratis."
+        ],
+        "alt": "Pilih Default Gemini Project lalu Create key"
+      },
+      {
+        "heading": "Pastikan Billing tier menampilkan Free tier",
+        "paragraphs": [
+          "Kembali ke daftar API Keys dan pastikan Billing tier menampilkan Free tier. Jika Google memberikan akses gratis, model yang didukung memiliki kuota gratis terbatas. Jangan memilih Set up billing atau menambahkan kartu kredit. Beberapa akun membutuhkan verifikasi tambahan atau tidak memenuhi syarat."
+        ],
+        "alt": "Free tier adalah tingkat gratis; Set up billing mengaktifkan penagihan"
+      },
+      {
+        "heading": "Salin kunci API sendiri",
+        "paragraphs": [
+          "Gunakan ikon dua kotak bertumpuk di samping kunci atau salin dari detail. Jangan bagikan kunci lengkap, tangkapan layar yang memuatnya atau identitas proyek."
+        ],
+        "alt": "Ikon salin di samping kunci"
+      },
+      {
+        "heading": "Kembali ke Koolo, tempel dan verifikasi",
+        "paragraphs": [
+          "Gunakan tombol pengaturan untuk membuka bagian Gemini API Key di akun. Tempel kunci, pilih apakah akan mengingatnya, simpan dan verifikasi. Pilih tutor atau teman AI untuk berlatih. Verifikasi dasar tidak menjamin akses ke semua model Live."
+        ]
+      },
+      {
+        "heading": "Kuota suara gratis atau kunci sendiri",
+        "paragraphs": [
+          "Jika memenuhi syarat, coba kuota suara gratis Koolo tanpa kunci. Untuk penggunaan tambahan, periksa opsi masuk atau gunakan kunci sendiri untuk fitur yang didukung. Bukan penggunaan gratis tanpa batas: periksa penggunaan, batas laju dan penagihan di AI Studio. Ketentuan model suara dan teks bisa berbeda."
+        ]
+      },
+      {
+        "heading": "Atasi masalah kunci dan koneksi suara",
+        "paragraphs": [
+          "Untuk 401/403, periksa validitas kunci, izin proyek dan batasan API. Untuk 429, periksa kuota, laju dan penagihan, jangan terus mencoba ulang. Jika verifikasi berhasil tanpa suara, periksa izin mikrofon, perangkat keluaran, tes suara di Pengaturan dan akses model Live."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "Apakah kunci API Gemini gratis?",
+        "answer": "Pembuatan gratis. Proyek yang memenuhi syarat dapat memakai kuota terbatas pada beberapa model tanpa penagihan berbayar atau kartu kredit. Periksa harga Google dan model Live yang dipakai."
+      },
+      {
+        "question": "Siapa yang dapat menggunakan Gemini API?",
+        "answer": "Ketentuan Google mencakup usia minimal 18 tahun, wilayah yang didukung dan pembatasan penggunaan profesional atau bisnis. Klien API untuk pengguna di EEA, Swiss atau Inggris Raya harus menggunakan layanan berbayar. Periksa kelayakan penggunaan."
+      },
+      {
+        "question": "Bagaimana data tingkat gratis digunakan?",
+        "answer": "Google dapat menggunakan masukan dan keluaran layanan gratis untuk peningkatan produk sesuai ketentuan. Jangan kirim informasi sensitif, rahasia atau pribadi."
+      },
+      {
+        "question": "Bisakah mencoba suara tanpa kunci?",
+        "answer": "Ya. Koolo menawarkan kuota suara gratis jika memenuhi syarat. Periksa batas dan opsi masuk saat ini."
+      },
+      {
+        "question": "Mengapa verifikasi berhasil tetapi suara gagal?",
+        "answer": "Verifikasi dasar tidak menjamin akses Live. Periksa model, kuota, penagihan, mikrofon dan tes suara di Pengaturan."
+      },
+      {
+        "question": "Perlukah mengirim kunci ke tim Koolo?",
+        "answer": "Tidak. Jangan kirim kunci lewat email, chat atau tangkapan layar."
+      }
+    ],
+    "ui": {
+      "cta": "Atur kunci API Gemini saya",
+      "secondary": "Jelajahi latihan berbicara AI",
+      "eyebrow": "MULAI · 5 LANGKAH",
+      "google": "Buat kunci gratis di Google",
+      "requirement": "Kuota suara gratis harian tanpa kunci bagi pengguna yang memenuhi syarat. Periksa batas dan opsi masuk.",
+      "summaryAria": "Poin penting",
+      "summary": "Tiga hal yang perlu diingat",
+      "flow": "Buat kunci dalam lima langkah",
+      "step": "LANGKAH",
+      "faq": "Pertanyaan umum",
+      "billing": "Penagihan dan kelayakan gratis Google",
+      "terms": "Ketentuan Gemini API",
+      "end": "Ingin mencoba sendiri?",
+      "endBody": "Pilih latihan Koolo sesuai tujuan. Masuk untuk memeriksa kuota tambahan.",
+      "asideAria": "Panduan lain",
+      "aside": "Jelajahi lebih lanjut",
+      "home": "Beranda",
+      "breadcrumb": "Jejak navigasi",
+      "studioLabel": "Buka Google AI Studio",
+      "studioNote": "Pastikan situs resmi Google.",
+      "pricingLabel": "Harga resmi Gemini API",
+      "pricingNote": "Periksa harga model dan proyek yang digunakan.",
+      "troubleLabel": "Pemecahan masalah resmi",
+      "troubleNote": "Periksa kesalahan tanpa membagikan kunci lengkap."
+    }
+  },
+  "vi": {
+    "headline": "Cách lấy khóa API Gemini miễn phí: hướng dẫn bằng hình ảnh",
+    "description": "Tạo khóa trong Google AI Studio, kiểm tra Free tier và thiết lập Koolo.",
+    "intro": "Tạo khóa API Gemini là miễn phí. Dự án đủ điều kiện của Google không cần bật thanh toán trả phí hay thêm thẻ tín dụng. Làm theo ảnh chụp điện thoại để lấy khóa và thiết lập Koolo. Nếu đủ điều kiện, bạn cũng có thể dùng hạn mức giọng nói miễn phí của Koolo mà không cần khóa. Quyền truy cập mô hình và hạn mức Google là riêng biệt.",
+    "bullets": [
+      "Tạo khóa miễn phí trên AI Studio chính thức của Google.",
+      "Kiểm tra Free tier: dự án đủ điều kiện không cần thẻ tín dụng.",
+      "Miễn phí không có nghĩa là vô hạn: Google quyết định mô hình, hạn mức và điều kiện."
+    ],
+    "sections": [
+      {
+        "heading": "Đăng nhập Google AI Studio và tạo khóa",
+        "paragraphs": [
+          "Mở API Keys bằng tài khoản Google của bạn. Dùng lại khóa dự án miễn phí đủ điều kiện hoặc chọn Create API key."
+        ],
+        "alt": "Nút Create API key ở đầu trang API Keys"
+      },
+      {
+        "heading": "Chọn dự án chưa bật thanh toán trả phí",
+        "paragraphs": [
+          "Có thể giữ tên mặc định. Chọn dự án chưa bật thanh toán như Default Gemini Project rồi nhấn Create key. Không chọn dự án đã thanh toán với kỳ vọng dùng miễn phí."
+        ],
+        "alt": "Chọn Default Gemini Project rồi Create key"
+      },
+      {
+        "heading": "Kiểm tra Billing tier hiển thị Free tier",
+        "paragraphs": [
+          "Quay lại danh sách API Keys, kiểm tra Billing tier có hiển thị Free tier hay không. Nếu Google cấp quyền miễn phí, các mô hình được hỗ trợ có hạn mức miễn phí giới hạn. Không cần chọn Set up billing hay thêm thẻ. Một số tài khoản cần xác minh thêm hoặc không đủ điều kiện."
+        ],
+        "alt": "Free tier là gói miễn phí; Set up billing bật thanh toán"
+      },
+      {
+        "heading": "Sao chép khóa API của bạn",
+        "paragraphs": [
+          "Nhấn biểu tượng hai ô vuông chồng nhau bên khóa hoặc sao chép trong chi tiết. Không chia sẻ toàn bộ khóa, ảnh chứa khóa hoặc mã định danh dự án."
+        ],
+        "alt": "Biểu tượng sao chép cạnh khóa API"
+      },
+      {
+        "heading": "Quay lại Koolo, dán và xác minh khóa",
+        "paragraphs": [
+          "Dùng nút thiết lập trên trang để mở mục Gemini API Key của tài khoản. Dán khóa, chọn có ghi nhớ hay không, lưu và xác minh. Sau đó chọn gia sư hoặc bạn AI. Xác minh cơ bản không bảo đảm truy cập mọi mô hình Live."
+        ]
+      },
+      {
+        "heading": "Hạn mức giọng nói miễn phí và khóa riêng",
+        "paragraphs": [
+          "Nếu đủ điều kiện, thử hạn mức giọng nói miễn phí của Koolo mà không cần khóa. Muốn dùng thêm, xem tùy chọn đăng nhập hoặc dùng khóa riêng cho tính năng hỗ trợ. Không phải miễn phí vô hạn: kiểm tra mức sử dụng, giới hạn tốc độ và thanh toán trong AI Studio. Điều kiện mô hình âm thanh và văn bản có thể khác."
+        ]
+      },
+      {
+        "heading": "Khắc phục sự cố khóa và kết nối giọng nói",
+        "paragraphs": [
+          "Với 401/403, kiểm tra hiệu lực khóa, quyền dự án và giới hạn API. Với 429, kiểm tra hạn mức, tốc độ và thanh toán thay vì thử lại liên tục. Nếu xác minh thành công nhưng không có tiếng, kiểm tra quyền micro, thiết bị đầu ra, thử giọng nói trong Cài đặt và quyền mô hình Live."
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "Khóa API Gemini có miễn phí không?",
+        "answer": "Tạo khóa miễn phí. Dự án đủ điều kiện dùng hạn mức giới hạn trên một số mô hình mà không cần thanh toán trả phí hoặc thẻ. Kiểm tra giá Google và mô hình Live thực tế."
+      },
+      {
+        "question": "Ai có thể dùng Gemini API?",
+        "answer": "Điều khoản Google yêu cầu từ 18 tuổi, khu vực hỗ trợ và giới hạn mục đích nghề nghiệp hoặc kinh doanh. Ứng dụng API cung cấp cho người dùng EEA, Thụy Sĩ hoặc Vương quốc Anh phải dùng dịch vụ trả phí. Kiểm tra điều kiện sử dụng."
+      },
+      {
+        "question": "Dữ liệu gói miễn phí được dùng thế nào?",
+        "answer": "Google có thể dùng đầu vào và đầu ra dịch vụ miễn phí để cải thiện sản phẩm theo điều khoản. Không gửi thông tin nhạy cảm, bí mật hoặc cá nhân."
+      },
+      {
+        "question": "Có thể thử trò chuyện giọng nói không cần khóa không?",
+        "answer": "Có. Koolo có hạn mức miễn phí cho người đủ điều kiện. Xem giới hạn và tùy chọn đăng nhập hiện tại."
+      },
+      {
+        "question": "Vì sao xác minh khóa thành công nhưng không trò chuyện được?",
+        "answer": "Xác minh cơ bản không bảo đảm truy cập Live. Kiểm tra mô hình, hạn mức, thanh toán, quyền micro và thử giọng nói trong Cài đặt."
+      },
+      {
+        "question": "Có cần gửi khóa cho đội ngũ Koolo không?",
+        "answer": "Không. Không gửi khóa qua email, chat hay ảnh chụp màn hình."
+      }
+    ],
+    "ui": {
+      "cta": "Thiết lập khóa API Gemini của tôi",
+      "secondary": "Khám phá luyện nói với AI",
+      "eyebrow": "BẮT ĐẦU · 5 BƯỚC",
+      "google": "Tạo khóa miễn phí trên Google",
+      "requirement": "Hạn mức giọng nói miễn phí hằng ngày không cần khóa khi đủ điều kiện. Xem giới hạn và tùy chọn đăng nhập.",
+      "summaryAria": "Điểm chính",
+      "summary": "Ba điều cần nhớ",
+      "flow": "Tạo khóa trong năm bước",
+      "step": "BƯỚC",
+      "faq": "Câu hỏi thường gặp",
+      "billing": "Thanh toán và điều kiện miễn phí của Google",
+      "terms": "Điều khoản Gemini API",
+      "end": "Bạn muốn thử ngay?",
+      "endBody": "Chọn cách luyện tập Koolo phù hợp. Đăng nhập để xem hạn mức bổ sung.",
+      "asideAria": "Hướng dẫn khác",
+      "aside": "Khám phá thêm",
+      "home": "Trang chủ",
+      "breadcrumb": "Đường dẫn điều hướng",
+      "studioLabel": "Mở Google AI Studio",
+      "studioNote": "Kiểm tra đúng trang chính thức của Google.",
+      "pricingLabel": "Giá Gemini API chính thức",
+      "pricingNote": "Kiểm tra giá mô hình và dự án thực tế.",
+      "troubleLabel": "Khắc phục sự cố chính thức",
+      "troubleNote": "Kiểm tra lỗi mà không chia sẻ toàn bộ khóa."
+    }
+  },
+  "th": {
+    "headline": "วิธีสร้างคีย์ Gemini API ฟรี พร้อมภาพประกอบ",
+    "description": "สร้างคีย์ใน Google AI Studio ตรวจสอบ Free tier แล้วตั้งค่าใน Koolo",
+    "intro": "การสร้างคีย์ Gemini API ฟรี โปรเจกต์ที่เข้าเงื่อนไขของ Google ไม่ต้องเปิดการเรียกเก็บเงินแบบชำระเงินหรือเพิ่มบัตรเครดิต ทำตามภาพจากมือถือเพื่อสร้างคีย์และตั้งค่า Koolo หากเข้าเงื่อนไข คุณยังทดลองโควตาเสียงฟรีของ Koolo ได้โดยไม่ต้องมีคีย์ สิทธิ์โมเดลและโควตาของ Google แยกกัน",
+    "bullets": [
+      "สร้างคีย์ฟรีผ่าน AI Studio ทางการของ Google",
+      "ตรวจสอบ Free tier โปรเจกต์ที่เข้าเงื่อนไขไม่ต้องใช้บัตรเครดิต",
+      "ฟรีไม่ได้หมายถึงไม่จำกัด Google กำหนดโมเดล โควตา และคุณสมบัติ"
+    ],
+    "sections": [
+      {
+        "heading": "เข้าสู่ Google AI Studio และสร้างคีย์",
+        "paragraphs": [
+          "เปิดหน้า API Keys ด้วยบัญชี Google ของคุณ ใช้คีย์เดิมของโปรเจกต์ฟรีที่เข้าเงื่อนไข หรือเลือก Create API key"
+        ],
+        "alt": "ปุ่ม Create API key ด้านบนหน้า API Keys"
+      },
+      {
+        "heading": "เลือกโปรเจกต์ที่ยังไม่เปิดการเรียกเก็บเงิน",
+        "paragraphs": [
+          "ใช้ชื่อเริ่มต้นได้ เลือกโปรเจกต์ที่ไม่เปิดการเรียกเก็บเงิน เช่น Default Gemini Project แล้วกด Create key อย่าเลือกโปรเจกต์แบบชำระเงินโดยคาดว่าจะใช้ฟรี"
+        ],
+        "alt": "เลือก Default Gemini Project แล้วกด Create key"
+      },
+      {
+        "heading": "ตรวจสอบว่า Billing tier แสดง Free tier",
+        "paragraphs": [
+          "กลับไปที่รายการ API Keys แล้วตรวจว่า Billing tier แสดง Free tier หาก Google ให้สิทธิ์ฟรี จะใช้โมเดลที่รองรับได้ในโควตาจำกัด ไม่ต้องกด Set up billing หรือเพิ่มบัตรเครดิต บางบัญชีอาจต้องยืนยันเพิ่มเติมหรือไม่เข้าเงื่อนไข"
+        ],
+        "alt": "Free tier คือระดับฟรี ส่วน Set up billing ใช้เปิดการเรียกเก็บเงิน"
+      },
+      {
+        "heading": "คัดลอกคีย์ API ของคุณ",
+        "paragraphs": [
+          "กดไอคอนรูปสี่เหลี่ยมซ้อนกันข้างคีย์ หรือคัดลอกจากหน้ารายละเอียด อย่าแชร์คีย์เต็ม ภาพที่มีคีย์ หรือรหัสโปรเจกต์"
+        ],
+        "alt": "ไอคอนคัดลอกข้างคีย์ API"
+      },
+      {
+        "heading": "กลับไป Koolo วางคีย์และตรวจสอบ",
+        "paragraphs": [
+          "กดปุ่มตั้งค่าในหน้านี้เพื่อเปิดส่วน Gemini API Key ในบัญชี วางคีย์ เลือกว่าจะจดจำหรือไม่ แล้วบันทึกและตรวจสอบ จากนั้นเลือกครูหรือเพื่อน AI การตรวจสอบพื้นฐานไม่รับประกันสิทธิ์เข้าถึงทุกโมเดล Live"
+        ]
+      },
+      {
+        "heading": "โควตาเสียงฟรีกับการใช้คีย์ของคุณ",
+        "paragraphs": [
+          "หากเข้าเงื่อนไข สามารถทดลองโควตาเสียงฟรีของ Koolo โดยไม่ต้องสร้างคีย์ หากต้องการใช้เพิ่ม ให้ตรวจตัวเลือกเข้าสู่ระบบหรือใช้คีย์เองกับฟีเจอร์ที่รองรับ ไม่ได้หมายถึงใช้ฟรีไม่จำกัด ตรวจการใช้งาน อัตราจำกัด และการเรียกเก็บเงินใน AI Studio เงื่อนไขโมเดลเสียงและข้อความอาจต่างกัน"
+        ]
+      },
+      {
+        "heading": "แก้ปัญหาคีย์และการเชื่อมต่อเสียง",
+        "paragraphs": [
+          "หากพบ 401/403 ตรวจความถูกต้องของคีย์ สิทธิ์โปรเจกต์และข้อจำกัด API หากพบ 429 ตรวจโควตา อัตราจำกัดและการเรียกเก็บเงินแทนการลองซ้ำ หากตรวจคีย์ผ่านแต่ไม่มีเสียง ให้ตรวจสิทธิ์ไมโครโฟน อุปกรณ์เสียงออก การทดสอบเสียงในตั้งค่า และสิทธิ์โมเดล Live"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "คีย์ Gemini API ฟรีหรือไม่",
+        "answer": "สร้างคีย์ฟรี โปรเจกต์ที่เข้าเงื่อนไขใช้บางโมเดลได้ในโควตาจำกัดโดยไม่เปิดการเรียกเก็บเงินหรือเพิ่มบัตร ตรวจราคา Google และโมเดล Live ที่ใช้จริง"
+      },
+      {
+        "question": "ใครใช้ Gemini API ได้",
+        "answer": "ข้อกำหนด Google ระบุอายุขั้นต่ำ 18 ปี พื้นที่ที่รองรับ และข้อจำกัดการใช้เพื่อวิชาชีพหรือธุรกิจ ไคลเอนต์ API ที่ให้ผู้ใช้ใน EEA สวิตเซอร์แลนด์ หรือสหราชอาณาจักรต้องใช้บริการแบบชำระเงิน ตรวจคุณสมบัติและวัตถุประสงค์"
+      },
+      {
+        "question": "ข้อมูลระดับฟรีถูกใช้อย่างไร",
+        "answer": "Google อาจใช้ข้อมูลเข้าและออกของบริการฟรีเพื่อปรับปรุงผลิตภัณฑ์ตามข้อกำหนด อย่าส่งข้อมูลอ่อนไหว ความลับ หรือข้อมูลส่วนบุคคล"
+      },
+      {
+        "question": "ทดลองสนทนาด้วยเสียงโดยไม่มีคีย์ได้ไหม",
+        "answer": "ได้ Koolo มีโควตาเสียงฟรีสำหรับผู้ที่เข้าเงื่อนไข ตรวจขีดจำกัดและตัวเลือกเข้าสู่ระบบปัจจุบัน"
+      },
+      {
+        "question": "ทำไมตรวจคีย์ผ่านแต่สนทนาด้วยเสียงไม่ได้",
+        "answer": "การตรวจสอบพื้นฐานไม่รับประกันการเข้าถึง Live ตรวจโมเดล โควตา การเรียกเก็บเงิน สิทธิ์ไมโครโฟน และทดสอบเสียงในตั้งค่า"
+      },
+      {
+        "question": "ต้องส่งคีย์ให้ทีม Koolo ไหม",
+        "answer": "ไม่ต้อง อย่าส่งคีย์ผ่านอีเมล แชต หรือภาพหน้าจอ"
+      }
+    ],
+    "ui": {
+      "cta": "ตั้งค่าคีย์ Gemini API ของฉัน",
+      "secondary": "สำรวจการฝึกพูดกับ AI",
+      "eyebrow": "เริ่มต้น · 5 ขั้นตอน",
+      "google": "สร้างคีย์ฟรีกับ Google",
+      "requirement": "โควตาเสียงฟรีรายวันโดยไม่ต้องมีคีย์สำหรับผู้ที่เข้าเงื่อนไข ตรวจขีดจำกัดและตัวเลือกเข้าสู่ระบบ",
+      "summaryAria": "ประเด็นสำคัญ",
+      "summary": "สามเรื่องที่ควรจำ",
+      "flow": "สร้างคีย์ในห้าขั้นตอน",
+      "step": "ขั้นตอน",
+      "faq": "คำถามที่พบบ่อย",
+      "billing": "การเรียกเก็บเงินและเงื่อนไขฟรีของ Google",
+      "terms": "ข้อกำหนด Gemini API",
+      "end": "พร้อมลองหรือยัง",
+      "endBody": "เลือกการฝึก Koolo ที่เหมาะกับเป้าหมาย เข้าสู่ระบบเพื่อดูโควตาเพิ่มเติม",
+      "asideAria": "คู่มืออื่น ๆ",
+      "aside": "อ่านเพิ่มเติม",
+      "home": "หน้าแรก",
+      "breadcrumb": "เส้นทางนำทาง",
+      "studioLabel": "เปิด Google AI Studio",
+      "studioNote": "ตรวจว่าเป็นเว็บไซต์ทางการของ Google",
+      "pricingLabel": "ราคา Gemini API ทางการ",
+      "pricingNote": "ตรวจราคาของโมเดลและโปรเจกต์ที่ใช้จริง",
+      "troubleLabel": "คู่มือแก้ปัญหาทางการ",
+      "troubleNote": "ตรวจข้อผิดพลาดโดยไม่แชร์คีย์เต็ม"
+    }
+  }
+}

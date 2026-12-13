@@ -22,7 +22,7 @@ test("both home layouts expose the same optional public links outside primary ac
  assert.equal((desktop.match(/<HomeProductLinks\/>/g)||[]).length,1);
  assert.match(links,/to="\/features\/"[^>]*>/);
  assert.match(links,/const guide="\/guides\/gemini-key-for-ai-practice\/"/);
- assert.match(links,/locale==="zh-TW"\|\|locale==="zh-CN"\?"":"\/en"/);
+ assert.match(links,/return localePrefix\(locale\)\+guide/);
  assert.match(links,/href=\{guideHref\}/);
  assert.doesNotMatch(links,/useEffect|fetch\(|<img|<button/);
  assert.match(css,/\.crew-home-product-links\{[^}]*flex-wrap:wrap/);
