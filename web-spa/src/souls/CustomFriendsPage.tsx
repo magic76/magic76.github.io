@@ -9,6 +9,11 @@ import {SoulChat} from "./SoulChat";
 import "./souls.css";
 import "./customFriends.css";
 
+const QUICK_SETTINGS=[
+ {zh:"關係",en:"Relationship",choices:[["好朋友","Close friend"],["知己","Confidant"],["戀人（虛構）","Fictional partner"],["死對頭","Rival"],["辯論對手","Debate partner"]]},
+ {zh:"個性",en:"Personality",choices:[["溫柔","Gentle"],["幽默","Funny"],["毒舌","Sarcastic"],["理性","Analytical"],["活潑","Lively"]]},
+ {zh:"說話風格",en:"Speaking style",choices:[["簡短","Concise"],["直接","Direct"],["細膩","Thoughtful"],["愛開玩笑","Playful"]]}
+] as const;
 type Draft={id?:string;name:string;description:string;voice:string;photo?:Photo;remember:boolean};
 const empty=():Draft=>({name:"",description:"",voice:"Kore",remember:true});
 const validPhoto=(value:unknown):value is string=>typeof value==="string"&&value.length<=1000000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value);
@@ -63,6 +68,9 @@ export default function CustomFriendsPage(){
   setBusy(true);setError(false);
   try{if(file.size>8*1024*1024)throw Error("size");await save(importedRole(JSON.parse(await file.text())));await refresh()}catch{setError(true)}finally{setBusy(false)}
  }
+ function addTrait(group:string,trait:string){
+  setDraft(d=>{if(!d)return d;const token=group+"： "+trait;const existing=d.description.trim();if(existing.split("；").some(part=>part.trim()===token))return d;const next=[existing,token].filter(Boolean).join("；");return next.length<=500?{...d,description:next}:d});
+ }
  const avatar=(s:Soul)=><span className="custom-friend-avatar">{s.photos[0]?.image?<img src={s.photos[0].image} alt=""/>:s.name.slice(0,1)}</span>;
  return <main className="souls-page custom-friends">
   <header className="souls-header">
@@ -72,13 +80,14 @@ export default function CustomFriendsPage(){
   </header>
   {error&&<p role="alert">{t("操作失敗，請確認照片、備份格式或瀏覽器儲存空間後再試。","Could not complete the action. Check the image, backup format or browser storage and try again.")}</p>}
   {selected?<>{avatar(selected)}<SoulChat key={selected.id} soul={selected} en={en} custom onChange={()=>void refresh()}/></>:<>
-   <div className="souls-actions"><button type="button" className="souls-primary" disabled={busy} onClick={()=>setDraft(empty())}>＋ {t("新增角色","New character")}</button><label className="custom-friend-import">{t("匯入備份","Import backup")}<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>void restore(e)}/></label></div>
+   <div className="souls-actions custom-friend-toolbar">{!draft&&<button type="button" className="souls-primary" disabled={busy} onClick={()=>setDraft(empty())}>＋ {t("新增角色","New character")}</button>}<label className="custom-friend-file custom-friend-import">↥ {t("匯入備份","Import backup")}<input className="souls-hidden" type="file" accept=".json,application/json" disabled={busy} onChange={e=>void restore(e)}/></label></div>
    {draft&&<form className="souls-panel souls-form" onSubmit={e=>void commit(e)}>
     <h2>{draft.id?t("編輯角色","Edit character"):t("新增角色","New character")}</h2>
-    <label>{t("頭像（選填）","Portrait (optional)")}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>void pick(e)}/></label>
-    {draft.photo&&<div><img className="custom-friend-photo" src={draft.photo.image} alt=""/><button type="button" disabled={busy} onClick={()=>setDraft(d=>d?{...d,photo:undefined}:d)}>{t("移除照片","Remove photo")}</button></div>}
+    <div className="custom-friend-portrait-editor"><label className="custom-friend-file"><span className="custom-friend-avatar">{draft.photo?<img src={draft.photo.image} alt=""/>:draft.name.slice(0,1)||"＋"}</span><span>{draft.photo?t("更換頭像","Change portrait"):t("加入頭像（選填）","Add portrait (optional)")}</span><input className="souls-hidden" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>void pick(e)}/></label>
+    {draft.photo&&<button type="button" disabled={busy} onClick={()=>setDraft(d=>d?{...d,photo:undefined}:d)}>{t("移除照片","Remove photo")}</button>}</div>
     <label>{t("角色名稱","Name")}<input required maxLength={40} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
-    <label>{t("個性、關係與背景","Personality, relationship and background")}<textarea required maxLength={500} value={draft.description} placeholder={t("例如：嘴硬、愛辯論的虛構死對頭","For example: a stubborn fictional rival who likes debating")} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
+    <div className="custom-friend-traits"><p className="souls-muted">{t("快速加入設定，也可在下方自由修改。","Add traits quickly, then edit them below.")}</p>{QUICK_SETTINGS.map(group=><fieldset key={group.en}><legend>{t(group.zh,group.en)}</legend><div className="souls-pills">{group.choices.map(([zh,english])=>{const title=t(group.zh,group.en),trait=t(zh,english),token=title+"： "+trait;const added=draft.description.split("；").some(part=>part.trim()===token);return <button key={english} type="button" aria-pressed={added} disabled={busy||(!added&&draft.description.trim().length+token.length+(draft.description.trim()?1:0)>500)} onClick={()=>added?setDraft(d=>d?{...d,description:d.description.split("；").filter(part=>part.trim()!==token).join("；")}:d):addTrait(title,trait)}>{trait}</button>})}</div></fieldset>)}</div>
+    <label>{t("個性、關係與背景","Personality, relationship and background")}<textarea required maxLength={500} value={draft.description} placeholder={t("例如：嘴硬、愛辯論的虛構死對頭","For example: a stubborn fictional rival who likes debating")} onChange={e=>setDraft({...draft,description:e.target.value})}/><small className="custom-friend-count">{draft.description.length}/500</small></label>
     <CustomFriendVoicePicker key={draft.id||"new"} value={draft.voice} en={en} onChange={voice=>setDraft(d=>d?{...d,voice}:d)}/>
     <label className="souls-checkbox"><input type="checkbox" checked={draft.remember} onChange={e=>setDraft({...draft,remember:e.target.checked})}/>{t("完整 BYOK 通話保留本機紀錄與記憶","Keep local history and memories in full BYOK calls")}</label>
     <p className="souls-muted">{t("試用或短期授權不會自動保留對話或傳送圖片。開啟記憶時，有限的舊文字內容會在下次通話送給 Gemini。","Trial or short-lived grants do not automatically retain conversations or send images. With memory enabled, limited prior text is sent to Gemini in the next call.")}</p>
@@ -86,7 +95,7 @@ export default function CustomFriendsPage(){
    </form>}
    {items.map(s=><section className="souls-panel custom-friend-card" key={s.id}>
     <div className="custom-friend-identity">{avatar(s)}<div><h2>{s.name}</h2><p>{s.description}</p></div></div>
-    <div className="souls-actions"><button type="button" className="souls-primary" disabled={busy} onClick={()=>{setDraft(null);setChat(s.id)}}>{t("開始聊天","Start chat")}</button><button type="button" disabled={busy} onClick={()=>setDraft({id:s.id,name:s.name,description:s.description,voice:s.voice,photo:s.photos[0],remember:s.remember})}>{t("編輯","Edit")}</button><button type="button" disabled={busy} onClick={()=>backup(s)}>{t("匯出","Export")}</button><button type="button" disabled={busy} onClick={()=>void action(s.id,true)}>{t("刪除","Delete")}</button></div>
+    <div className="souls-actions"><button type="button" className="souls-primary" disabled={busy} onClick={()=>{setDraft(null);setChat(s.id)}}>{t("開始通話","Start call")}</button><button type="button" disabled={busy} onClick={()=>setDraft({id:s.id,name:s.name,description:s.description,voice:s.voice,photo:s.photos[0],remember:s.remember})}>{t("編輯","Edit")}</button><button type="button" disabled={busy} onClick={()=>backup(s)}>{t("匯出","Export")}</button><button type="button" disabled={busy} onClick={()=>void action(s.id,true)}>{t("刪除","Delete")}</button></div>
     <details><summary>{t("本機對話與記憶","Local conversations and memories")}</summary>{s.notes.map(n=><p key={n.id}>{n.text}</p>)}{(s.history||[]).map(row=><div key={row.id}>{row.input&&<p>{t("你：","You: ")}{row.input}</p>}{row.output&&<p>{s.name}：{row.output}</p>}{row.photo&&<img className="custom-friend-photo" src={row.photo} alt={t("已傳送照片","Sent photo")}/>}</div>)}<button type="button" disabled={busy} onClick={()=>void action(s.id,false)}>{t("清除對話與記憶","Clear history and memories")}</button></details>
    </section>)}
    {!items.length&&!draft&&<p>{t("還沒有角色。先建立一個自己的 AI 角色吧。","No characters yet. Create your own AI character.")}</p>}

@@ -115,6 +115,11 @@ test("custom AI characters reuse local Souls storage and privacy-safe events wit
  assert.match(hub,/to="\/chat\?custom=1"/);
  assert.match(app,/import\("\.\/souls\/CustomFriendsPage"\)/);
  assert.match(custom,/await photoFromFile\(file\)/);
+ assert.match(custom,/QUICK_SETTINGS\.map/);
+ assert.match(custom,/aria-pressed=\{added\}/);
+ assert.match(custom,/next\.length<=500/);
+ assert.match(custom,/custom-friend-portrait-editor/);
+ assert.match(custom,/className="souls-hidden" type="file"/);
  assert.match(custom,/await save\(\{id:pid\(\),kind:CUSTOM_FRIEND_KIND/);
  assert.match(custom,/trackUsageEvent\("souls_created","person"\)/);
  assert.match(custom,/trackUsageEvent\("souls_photo_ready"\)/);
