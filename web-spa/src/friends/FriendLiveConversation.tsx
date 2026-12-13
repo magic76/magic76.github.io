@@ -1,4 +1,5 @@
-import {useCallPhotoPreview} from "../live/CallPhotoPreview";
+import {usePhotoPreview} from "../live/CallPhotoPreview";
+import {useHomeFriendStarters} from "./useHomeFriendStarters";
 import {ConversationSummary,LanguageModePicker,LivePacePicker,liveSettingLocked} from "../components/ConversationPreferences";
 import {Arrow} from "../components/Arrow";
 import {useAuxiliaryLiveSession} from "../live/useAuxiliaryLiveSession";
@@ -47,7 +48,7 @@ import {lifeBookLocale} from "../characters/lifeBookLocale";
 import {friendDailyScene} from "./friendDailyTopics";
 import "./friendDailyTopics.css";
 import {friendLanguageReminder,friendLanguageTransition,type FriendChatLanguageMode} from "./friendLanguage";
-import {buildFriendSystem,recordFriendChat,recordFriendVoiceExchange,friendVoiceOpeningRecall,getHomeChatTopic,friendMemoryEnabled,friendLiveMemoryConfig,createFriendLiveMemory} from "./friendMemory";
+import {buildFriendSystem,recordFriendChat,recordFriendVoiceExchange,friendVoiceOpeningRecall,friendMemoryEnabled,friendLiveMemoryConfig,createFriendLiveMemory} from "./friendMemory";
 import {recordFriendActivity,clearLegacyFriendChats} from "../live/sessionTranscript";
 import {conversationIntent,conversationOpening} from "../teacher/conversationIntent";
 import {buildShortsFriendContext,type ShortPost} from "../teacher/shortsFeed";
@@ -131,7 +132,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    system:scopedSystem+canvas.policy+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
   openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
    shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||(dailyQuoteStarter||dailyTopicStarter? "Start a natural discussion of this app-selected topic, without speaking on behalf of the learner: "+(dailyQuoteStarter||dailyTopicStarter):"")||conversationOpening(intent,"friend"),
-   conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall,canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening?.()}),
+   conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall,canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening?.(),canvasTheater:canvas.theater}),
   };
  };
  const replyHints=useSuggestedReplies({allowed:true,language,nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
@@ -207,7 +208,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  const friendVoiceStatus=sp.status(live,t("liveStatus.processing"))||t(friendVoiceStatusKey(live.state,live.voicePhase,needsKey,active,live.micEnabled,live.muted),{name:friend.name});
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const composerDock=useCallComposerDock(voiceConnected);
- const photoPreview=useCallPhotoPreview(live,voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),()=>setShowCallOptions(false),{role:"friend",id:friend.id,name:friend.name,photo:friend.avatar});
+ const photo=usePhotoPreview(live,voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend);
  const voiceMuteProps=voiceConnected
   ?{volume:live.volume,onVolume:live.setVolume}:null;
  useFriendTextViewport(true,textStage);
@@ -221,11 +222,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   if(applied||(!connected&&!pending))setActiveFriendChatMode(chosen);
   setModeNote(applied?t("chatModeChanged"):t("chatModeSavedNext"));
  };
- const showHomeStarters=fromHome&&voiceConnected&&live.turns.length===0;
- const homeTopic=useMemo(()=>showHomeStarters?getHomeChatTopic(friend.id,language):undefined,[showHomeStarters,friend.id,language]);
- const homeStarters=showHomeStarters?(homeTopic
-  ?[t("home:chatChoices.about",{topic:homeTopic.title}),t("home:chatChoices.fresh")]
-  :[t("home:chatChoices.funny"),t("home:chatChoices.casual")]):[];
+ const homeStarters=useHomeFriendStarters(fromHome&&voiceConnected&&live.turns.length===0,friend.id,language);
  const voiceStart=!active&&(dailyLookupPending||quotePending)?<p role="status">{t("friendLive.preparingPost")}</p>:<>
   {shortsPost&&geminiKey()&&live.state==="idle"?<p className="friend-shorts-start-hint" role="status">{t("home:shorts.startVoiceHint",{name:friend.name})}</p>:null}
   <ResumeGate live={live}>{!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
@@ -262,7 +259,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
     {postUnavailable?<p className="friend-live-post-unavailable" role="status">{t("friendLive.postUnavailable")}</p>:null}
     {shortsPost?<div className="friend-shorts-first-action" aria-label={t("friendLive.stageAria",{name:friend.name})}>{voiceStart}</div>:null}
     <FriendCallMenu inCall={true} open={showCallOptions} onClose={()=>setShowCallOptions(false)} title={t("callCaptions.more")} closeLabel={t("callCaptions.closeMenu")}><div className="friend-call-settings">
-    {photoPreview.button}
+    {photo.button}
     <LanguageModePicker role="friend" mode={friendChatMode} labels={{natural:t("chatModeNatural"),bilingual:t("chatModeBilingual"),immersion:t("chatModeImmersion")}} onChange={changeFriendChatMode} disabled={liveSettingLocked(live)} note={modeNote}/>
     <LivePacePicker role="friend" live={live}/>
     <FriendCallMenuPreferences hintsEnabled={replyHints.enabled} hintsLocked={replyHintsLocked(live.state)} onHintsToggle={replyHints.toggle} translationEnabled={translationEnabled} onTranslationToggle={toggleTranslation}/>
@@ -276,7 +273,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
     </div>
     {live.captionTurns.length?<FriendChatHistory turns={live.captionTurns} friendName={friend.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>:null}
     </FriendCallMenu>
-    {!composerDock.expanded&&photoPreview.portrait}
+    {!composerDock.expanded&&photo.portrait}
     {!shortsPost&&!homeFirstAction?voiceStart:null}
     {live.state==="listening"&&(live.voicePhase==="no-transcript"||live.voicePhase==="no-reply")?
      <div className="live-recovery" role="status">

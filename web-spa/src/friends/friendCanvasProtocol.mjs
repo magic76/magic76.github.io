@@ -264,3 +264,63 @@ Draw the main subject yourself with kind "drawing", even when a preset exists. I
 Compose objects at varied scales and positions. Try oversized props, expressive faces, playful timing, surprising reversals, or silent reaction shots. Set a person's expression, pose, hair, and outfit as needed. For a short skit use one sequence with 2–4 beats, such as failure, relief, and a new mishap. Use stable IDs and action upsert to add or edit objects while preserving the scene. For a dog or tree that is not present yet, send its id, kind, x, y and size. Animal shapes do not accept person-only expression, pose, hair or outfit. For example, a lively dog can use motion bounce or a pulse effect. If a draw fails, follow the returned hint and retry once before describing the result. For a rainy night without losing the current scene, upsert a rain prop with background night.
 After a drawing, the app may send up to two screenshots of your own rendered scene tagged CANVAS SELF-REVIEW. Treat them as internal visual feedback, not as learner input. Check the last requested composition and correct only meaningful errors with stable IDs. If the scene is good enough, make no tool call. Never start a new subject or ask a new question during this review. Keep the selected chat language for any labels and speech. Continue talking naturally. Do not interrupt the user, turn the conversation into a quiz or fixed game, draw every turn, read tool arguments aloud, or claim a failed call rendered. If unavailable, continue normal voice chat. The canvas is fictional illustration.
 `;
+
+/** Deterministic cafe theater: the model supplies intent, never coordinates. */
+const CAFE_MENU = Object.freeze({
+ coffee:{kind:"coffee",color:"ink",label:"Coffee"},
+ latte:{kind:"coffee",color:"white",label:"Latte"},
+ tea:{kind:"coffee",color:"mint",label:"Tea"},
+ cake:{kind:"cake",color:"rose",label:"Cake"},
+ sandwich:{kind:"sandwich",color:"gold",label:"Sandwich"}
+});
+const CAFE_MOODS = ["neutral","happy","worried","shocked"];
+const cafeBarista = (mood="happy")=>({id:"barista",kind:"person",x:160,y:72,size:96,color:"mint",hair:"bob",expression:mood,pose:"stand"});
+export const CAFE_SCENE=applyCanvasPatch(EMPTY_SCENE,{action:"replace",nodes:[cafeBarista()]});
+export const CAFE_TOOLS=[{functionDeclarations:[{
+ name:CANVAS_TOOL,
+ description:"Update the cafe theater. set_order replaces the complete visible order (maximum six total items); react changes only the barista expression; reset clears the order. No coordinates, drawing or markup.",
+ parameters:{...object({
+  action:choice(["set_order","react","reset"]),
+  items:array({...object({item:choice(Object.keys(CAFE_MENU)),quantity:{...num,description:"Whole number from 1 to 6"}}),required:["item","quantity"]}),
+  mood:choice(CAFE_MOODS)
+ }),required:["action"]}
+}]}];
+export const CAFE_POLICY=`
+[CAFE LIVE THEATER — ADMIN EXPERIMENT]
+You are Zoe, the cafe barista. Speak naturally in the selected conversation language; let the user order, change, cancel and joke. The cafe starts empty. The visible menu is coffee, latte, tea, cake and sandwich. For each confirmed order change, call update_friend_canvas with action set_order and the COMPLETE new order, combining duplicate items; max six displayed items in total. For example two lattes and cake: {"action":"set_order","items":[{"item":"latte","quantity":2},{"item":"cake","quantity":1}],"mood":"happy"}. Empty items cancels all; for an expression alone use {"action":"react","mood":"shocked"}. If a user asks for an unsupported item or over six items, explain or ask what subset to serve; do not falsely claim it appeared. The tool returns the current visible items and mood. Only claim success after ok:true. Use stable menu names and keep the conversation flowing; no coordinate calculations, drawing instructions, extra image requests or quizzes. Do not update the scene for unrelated conversation. The cafe is fictional.
+`;
+export function compileCafeCommand(scene,args,report=ignoreIssue){
+ if(!obj(args)||!ownKeys(args,["action","items","mood"]))return reject(report,"Use action, items and mood only.");
+ const {action,items,mood}=args;
+ if(mood!==undefined&&!CAFE_MOODS.includes(mood))return reject(report,"Choose a supported mood.");
+ if(action==="reset"){
+  if(items!==undefined||mood!==undefined)return reject(report,"Reset accepts only action.");
+  return [{scene:CAFE_SCENE,duration:0,animations:[]}];
+ }
+ if(action==="react"){
+  if(items!==undefined||mood===undefined)return reject(report,"React needs mood only.");
+  return compileCanvasCommand(scene,{action:"upsert",nodes:[{id:"barista",expression:mood}]},report);
+ }
+ if(action!=="set_order"||!Array.isArray(items)||items.length>5)return reject(report,"Provide set_order with an items array.");
+ let total=0;
+ const seen=new Set();
+ for(const entry of items){
+  if(!obj(entry)||!ownKeys(entry,["item","quantity"])||typeof entry.item!=="string"||!Object.hasOwn(CAFE_MENU,entry.item)||seen.has(entry.item)||!Number.isInteger(entry.quantity)||entry.quantity<1||entry.quantity>6)return reject(report,"Use unique supported menu items and integer quantities 1–6.");
+  seen.add(entry.item);total+=entry.quantity;
+ }
+ if(total>6)return reject(report,"The counter holds six items; choose a smaller order.");
+ const nodes=[cafeBarista(mood??"happy")];
+ let slot=0;
+ for(const {item,quantity} of items){
+  const preset=CAFE_MENU[item];
+  for(let i=0;i<quantity;i++){
+   const x=40+48*slot++;
+   nodes.push({id:"order-"+item+"-"+i,kind:preset.kind,x,y:132,size:39,color:preset.color});
+   nodes.push({id:"label-"+item+"-"+i,kind:"label",x,y:159,size:49,text:preset.label,color:"ink"});
+  }
+ }
+ return compileCanvasCommand(scene,{action:"replace",nodes},report);
+}
+export function cafeSummary(scene){
+ return {items:scene.nodes.filter(n=>n.id.startsWith("label-")).map(n=>n.text),mood:scene.nodes.find(n=>n.id==="barista")?.expression??"happy"};
+}

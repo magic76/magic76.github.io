@@ -194,16 +194,16 @@ test("call photo mode keeps calibrated mouths isolated and retires video and art
  assert.match(preview,/src=\{photo\}/);
  assert.match(avatar,/visibility:active\?'visible':'hidden'/);
  assert.doesNotMatch(avatar+mesh,/HTMLVideoElement|emmaIdle|emmaMotion|Show stylized|setMode\(/);
- for(const [file,role,photo] of [
-  ["teacher/LivePage.tsx","teacher","profile.avatar"],
-  ["friends/FriendLiveConversation.tsx","friend","friend.avatar"],
-  ["souls/CustomFriendCallView.tsx","custom","soul.photos[0]?.image"]
+ assert.match(preview,/const \{id,name,avatar:photo\}=profile/);
+ assert.match(preview,/const character=\{role,id,name,photo\}/);
+ for(const [file,wiring] of [
+  ["teacher/LivePage.tsx",'usePhotoPreview(live,voiceConnected&&!endingCourse&&sp.available&&!material,zh,setCallOptions,"teacher",profile)'],
+  ["friends/FriendLiveConversation.tsx",'usePhotoPreview(live,voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend)'],
+  ["souls/CustomFriendCallView.tsx",'usePhotoPreview(live,connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""})']
  ]){
   const call=source("web-spa/src/"+file);
-  assert.ok(call.includes("useCallPhotoPreview(live,"));
-  assert.ok(call.includes('role:"'+role+'"'));
-  assert.ok(call.includes(photo));
-  assert.ok(call.includes("photoPreview.button")&&call.includes("photoPreview.portrait"));
+  assert.ok(call.includes(wiring),file+" keeps the original character and eligibility");
+  assert.ok(call.includes("photo.button")&&call.includes("photo.portrait"));
  }
  for(const file of ["EmmaAvatar.tsx","EmmaCallPreview.tsx","emmaMesh.ts","emmaMotion.ts","emmaIdle.mp4","emma.webp"]){
   assert.equal(fs.existsSync(path.join(root,"web-spa/src/live",file)),false,file);

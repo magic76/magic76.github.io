@@ -43,14 +43,15 @@ function PhotoPreview({live,character,zh,onClose}:{live:Live;character:Character
 
 // There is no saved mode selector: old video/art sessions always open as photo.
 // Scope opening to the selected character, and close on disconnect.
-export function useCallPhotoPreview(live:Live,eligible:boolean,zh:boolean,closeMenu:()=>void,character:Character){
- const {role,id,photo}=character;
+export function usePhotoPreview(live:Live,eligible:boolean,zh:boolean,setMenu:(open:boolean)=>void,role:Character["role"],profile:{id:string;name:string;avatar:string}){
+ const {id,name,avatar:photo}=profile;
+ const character={role,id,name,photo};
  const identity=role+":"+id+":"+photo;
  const [opened,setOpened]=useState<string|null>(null);
  const open=eligible&&opened===identity;
  useEffect(()=>{if(!eligible||opened!==identity)setOpened(null)},[eligible,identity,opened]);
  return {
-  button:eligible&&<PhotoPreviewButton key={identity} open={open} zh={zh} onToggle={()=>{setOpened(open?null:identity);closeMenu()}}/>,
+  button:eligible&&<PhotoPreviewButton key={identity} open={open} zh={zh} onToggle={()=>{setOpened(open?null:identity);setMenu(false)}}/>,
   portrait:open&&<PhotoPreview key={identity} live={live} character={character} zh={zh} onClose={()=>setOpened(null)}/>
  };
 }
