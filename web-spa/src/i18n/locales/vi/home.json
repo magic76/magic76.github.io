@@ -34,7 +34,9 @@
   },
   "productInfo": {
     "about": "Tìm hiểu Koolo",
-    "freeKey": "Khóa AI miễn phí (hướng dẫn tiếng Anh)"
+    "freeKey": "Khóa AI miễn phí (hướng dẫn tiếng Anh)",
+    "freeKeyRibbon": "Khóa AI miễn phí",
+    "freeKeyRibbonSub": "Hướng dẫn (EN)"
   },
   "setup": {
     "title": "Tạo Gemini API Key miễn phí",

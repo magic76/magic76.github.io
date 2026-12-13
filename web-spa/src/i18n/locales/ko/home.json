@@ -34,7 +34,9 @@
   },
   "productInfo": {
     "about": "Koolo 소개",
-    "freeKey": "무료 AI 키 (영어 안내)"
+    "freeKey": "무료 AI 키 (영어 안내)",
+    "freeKeyRibbon": "무료 AI 키",
+    "freeKeyRibbonSub": "발급 안내 (영어)"
   },
   "setup": {
     "title": "무료 Gemini API 키 만들기",
