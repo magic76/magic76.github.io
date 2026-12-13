@@ -60,7 +60,7 @@ test("home and full plan share the next lesson and fall back for an empty catalo
  assert.equal(select(assessment,[],[],{},null).first,null);
 });
 
- test("home and plan share actual group progress, review state and empty-catalog semantics",()=>{
+ test("home and plan share actual background batch progress and review state without displaying completion ratios",()=>{
  const assessment=profile("A2"),select=subject.selectPersonalizedLesson;
  const first=select(assessment,[],catalog,{},null);
  assert.equal(first.done,0);assert.equal(first.total,first.plan.length);assert.equal(first.reviewing,false);
@@ -77,7 +77,19 @@ test("home and full plan share the next lesson and fall back for an empty catalo
  const empty=select(assessment,[],[],{},null);assert.equal(empty.first,null);assert.equal(empty.total,0);
  const entry=read("LearningPlanEntry.tsx"),card=read("PersonalizedCoursePlanCard.tsx");
  assert.match(entry,/planner\.selectPersonalizedLesson/);assert.match(card,/selectPersonalizedLesson/);
- assert.match(entry,/value=\{summary.done\} max=\{summary.total\}/);
- assert.match(card,/value=\{done\} max=\{Math.max\(1,total\)\}/);
+ assert.doesNotMatch(entry,/<progress|summary\.done/);
+ assert.doesNotMatch(card,/<progress|\{done\}\/\{total\}/);
+ assert.match(card,/summarizePersonalizedPractice\(progress,COURSE_LESSONS\)/);
+ assert.match(card,/<EnglishAssessmentRadar result=\{assessment\} initial=\{initial\}/);
+ assert.match(card,/<details className="crew-growth-topics">/);
  assert.match(entry,/getAssessmentMemberId\(\)!==owner/);assert.match(entry,/removeEventListener\("focus",refresh\)/);
  });
+
+test("guest learning growth entry explains assessment and retains a public trial route",()=>{
+ const fs=require("node:fs");
+ const entry=fs.readFileSync("web-spa/src/teacher/LearningPlanEntry.tsx","utf8"),page=fs.readFileSync("web-spa/src/teacher/CoursePlacementCard.tsx","utf8");
+ assert.match(entry,/t\(member\?"planTitle":"reportTitle"\)/);
+ assert.match(page,/to="\/account\?returnTo=%2Flearn%2Fplan"/);
+ assert.match(page,/to="\/teacher\/course"/);
+ assert.match(page,/if\(account\?\.user\)return <PlacementSession/);
+});

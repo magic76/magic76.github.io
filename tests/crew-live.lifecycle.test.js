@@ -1591,6 +1591,36 @@ test("stream transcript preserves explicit word boundaries and English sentence 
 });
 
 
+test("native audio keeps LMDX out of streaming captions and completed turns",async()=>{
+ resetSockets();const {deps}=makeDeps([]),outputs=[],saved=[],completed=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps,onOutputTranscript:v=>outputs.push(v),onTranscriptTurn:t=>saved.push(t),onTurnComplete:t=>completed.push(t)});
+ try{
+  const starting=session.start();const socket=await waitForSocket(0);socket.open();socket.message({setupComplete:{}});await starting;
+  const send=async(text,turnComplete=false)=>{socket.message({serverContent:{outputTranscription:{text},turnComplete}});await wait(0)};
+  await send("Balancing<LM");assert.equal(outputs.at(-1),"Balancing");
+  await send("DX>### Display");assert.equal(outputs.at(-1),"Balancing");
+  await send(" **private layout**</L");assert.equal(outputs.at(-1),"Balancing");
+  await send("MDX>UI/UX matters.",true);
+  assert.equal(outputs.at(-1),"Balancing UI/UX matters.");
+  assert.equal(saved.at(-1).output,"Balancing UI/UX matters.");
+  assert.equal(completed.at(-1).output,"Balancing UI/UX matters.");
+  assert.ok(outputs.every(text=>!/[<>]|private layout|Display/.test(text)));
+  await send("New turn.",true);assert.equal(saved.at(-1).output,"New turn.");
+  await send("Before <LMDX>unfinished layout",true);assert.equal(saved.at(-1).output,"Before");
+  await send("After reset.",true);assert.equal(saved.at(-1).output,"After reset.");
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+test("caption filter handles cumulative snapshots, repeated blocks and ordinary math",()=>{
+ const {mergeTranscript:merge,cleanSpokenTranscript:clean}=CrewLive.__test;
+ let raw="";
+ for(const chunk of ["Hello <L","Hello <LMDX>hidden","Hello <LMDX>hidden</LMDX> world"]){raw=merge(raw,chunk);assert.doesNotMatch(clean(raw),/LMDX|hidden|</)}
+ assert.equal(clean(raw),"Hello  world");
+ assert.equal(clean("A<LMDX>one</LMDX>B<LMDX>two</LMDX>C"),"A B C");
+ assert.equal(clean("x < 5 and y > 2"),"x < 5 and y > 2");
+ assert.equal(clean("你好<LMDX>隱藏</LMDX>世界"),"你好世界");
+ assert.equal(clean("**bold**\n- visible"),"**bold**\n- visible");
+});
+
 test("explicit mute sends one audioStreamEnd while keeping capture active",async()=>{
  resetSockets();const {deps,track}=makeDeps([]);
  const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,connectTimeoutMs:100,deps});
@@ -2444,5 +2474,93 @@ test("teacher refresh cannot reuse a metered credential",async()=>{
   assert.equal(session.refreshConnection(),false);
   assert.equal(session.refreshConnection(true),false);
   assert.equal(MockWebSocket.instances.length,1);
+ }finally{await session.stop({silentStatus:true,emitTerminal:false})}
+});
+
+
+test("teacher staged still image stays local until a voice, typed or photo-only activity",async()=>{
+ resetSockets();
+ const {deps}=makeDeps([]),phases=[],sent=[],inputs=[],turns=[],voiceEnds=[];
+ const session=new CrewLive.Session({models:["m1"],maxLiveAttempts:1,manualSpeaking:true,automaticSpeaking:false,turnWatchdog:true,deps,onReadingPhase:p=>phases.push(p),onVisionSent:v=>sent.push(v),onInputTranscript:v=>inputs.push(v),onTranscriptTurn:t=>turns.push(t),onVoiceActivityEnd:()=>voiceEnds.push(true)});
+ const starting=session.start(),socket=await waitForSocket(0);
+ try{
+  socket.open();socket.message({setupComplete:{}});await starting;
+  const image={data:"YWJj",mimeType:"image/jpeg"};
+  const wire=()=>socket.sent.filter(m=>m.realtimeInput?.activityStart||m.realtimeInput?.activityEnd||m.realtimeInput?.video||m.realtimeInput?.audio);
+  const settle=async(text)=>{socket.message({serverContent:{outputTranscription:{text},turnComplete:true}});await wait(30);assert.equal(session.activeAttempt.readingPending,false)};
+  assert.equal(session.sendImage(image,{stage:true}),true);
+  assert.equal(wire().length,0);assert.equal(sent.length,0);
+  assert.equal(session.sendImage(null,{clear:true}),true);
+  assert.equal(session.sendImage(null,{usePending:true,prompt:"Describe"}),false);
+  assert.equal(session.sendImage(image,{stage:true}),true);
+  const replacement={data:"eHl6",mimeType:"image/jpeg"};
+  assert.equal(session.sendImage(replacement,{stage:true}),true);
+  assert.equal(wire().length,0,"repeated attachment replaces locally without sending");
+  assert.equal(session.beginReading(),true);
+  session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
+  assert.ok(wire()[0].realtimeInput.activityStart);
+  assert.equal(wire()[1].realtimeInput.video.data,replacement.data);
+  assert.equal(wire()[1].realtimeInput.text,undefined);
+  assert.ok(wire()[2].realtimeInput.audio,"the latest still precedes the first PCM frame");
+  assert.equal(sent.length,1,"attachment is consumed before speech ends");
+  assert.equal(session.sendImage(image,{stage:true}),false,"a late tap cannot replace the already-started voice turn");
+  session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
+  assert.equal(session.finishReading(),true);
+  assert.equal(voiceEnds.length,1);
+  assert.equal(wire().filter(m=>m.realtimeInput.video).length,1);
+  assert.ok(wire().at(-2).realtimeInput.audio);
+  assert.deepEqual(wire().at(-1),{realtimeInput:{activityEnd:{}}});
+  assert.equal(sent.length,1);assert.equal(sent[0].staged,true);
+  assert.equal(session.beginReading(),false);assert.equal(session.sendImage(null,{usePending:true}),false);
+  socket.message({serverContent:{inputTranscription:{text:"What is this?"}}});
+  await settle("This is soup.");
+  assert.equal(turns.at(-1).input,"What is this?");
+  const nextTurnOffset=wire().length;
+  assert.equal(session.sendImage(image,{stage:true}),true);
+  assert.equal(session.beginReading(),true);
+  session._handleMicFrame(new Float32Array(960).fill(.05),48000,.05);
+  assert.equal(session.finishReading(),true);
+  const nextTurn=wire().slice(nextTurnOffset).map(m=>m.realtimeInput);
+  assert.ok(nextTurn[0].activityStart);
+  assert.equal(nextTurn[1].video.data,image.data,"second turn uses photo B, never photo A");
+  assert.ok(nextTurn[2].audio);
+  assert.equal(nextTurn.filter(m=>m.video).length,1);
+  assert.ok(nextTurn.at(-1).activityEnd);
+  await settle("Second photo.");
+  assert.equal(session.sendText("Next question without a photo",true),true);
+  assert.equal(wire().filter(m=>m.realtimeInput.video).length,2,"no implicit reuse of the prior image");
+  await settle("Next answer.");
+  assert.equal(session.sendImage(image,{stage:true}),true);
+  assert.equal(session.sendText("What is the price?",true),true);
+  assert.ok(wire().at(-3).realtimeInput.activityStart);
+  assert.match(wire().at(-2).realtimeInput.text,/What is the price\?/);
+  assert.ok(wire().at(-2).realtimeInput.video);assert.deepEqual(wire().at(-1),{realtimeInput:{activityEnd:{}}});
+  assert.equal(inputs.at(-1),"What is the price?");
+  assert.equal(session.beginReading(),false);await settle("It costs ten dollars.");
+  assert.equal(turns.at(-1).input,"What is the price?");
+  assert.equal(session.sendImage(image,{stage:true}),true);
+  assert.equal(session.sendImage(null,{usePending:true,prompt:"Describe this photo"}),true);
+  assert.equal(session.sendImage(null,{usePending:true}),false);
+  assert.equal(voiceEnds.length,2,"photo-only and typed activities do not invent voice recognition");
+  await settle("A bowl of soup.");
+  assert.equal(turns.at(-1).input,"");assert.equal(sent.length,4);
+  assert.equal(session.setAutomaticSpeaking(true),true);
+  const autoOffset=wire().length;
+  assert.equal(session.sendImage(image,{stage:true}),true);
+  const voiced=new Float32Array(960).fill(.05),quiet=new Float32Array(960);
+  for(let i=0;i<6;i++)session._handleMicFrame(voiced,48000,.05);
+  for(let i=0;i<45;i++)session._handleMicFrame(quiet,48000,0);
+  const autoTurn=wire().slice(autoOffset).map(m=>m.realtimeInput);
+  assert.ok(autoTurn[0].activityStart);
+  assert.equal(autoTurn[1].video.data,image.data,"automatic VAD attaches before the audio preroll");
+  assert.equal(autoTurn[1].text,undefined);
+  assert.ok(autoTurn[2].audio);
+  assert.equal(autoTurn.filter(m=>m.video).length,1);
+  assert.deepEqual(wire().at(-1),{realtimeInput:{activityEnd:{}}});
+  assert.equal(voiceEnds.length,3);assert.equal(sent.length,5);
+  await settle("Another photo.");
+  assert.equal(MockWebSocket.instances.length,1);
+  assert.equal(session.setAutomaticSpeaking(false),true);
+  assert.equal(session.beginReading(),true);assert.equal(phases.at(-1),"reading");
  }finally{await session.stop({silentStatus:true,emitTerminal:false})}
 });

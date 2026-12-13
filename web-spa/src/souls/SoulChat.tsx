@@ -1,17 +1,20 @@
-import {useEffect,useMemo,useRef,useState,type FormEvent} from "react";
-import {type Soul,systemFor,remember,soulSubjectType} from "./soulData";
+import {useEffect,useMemo,useRef,useState,type FormEvent,type ChangeEvent} from "react";
+import {type Soul,systemFor,remember,soulSubjectType,appendCustomHistory,photoFromFile,pid} from "./soulData";
 import {type SoulVisual} from "./soulVisual";
 import {useLiveSession} from "../live/useLiveSession";
 import {LiveControls} from "../live/LiveControls";
+import {useCallSpeechMode} from "../live/useCallSpeechMode";
+import {CustomFriendCallView} from "./CustomFriendCallView";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import {GuestTrialCountdown,GuestTrialFinish} from "../live/GuestTrialExperience";
 import {geminiKey} from "../lib/runtime";
 import {normalizeLiveVoice} from "../live/voiceIdentity";
+import {validVoiceId} from "../live/characterVoicePolicy.mjs";
 import {trackUsageEvent} from "../analytics/usage";
 import {hasSoulExchange} from "./soulConversationMetrics";
 
 /** Both voice and typed messages travel through the SAME Crew Friends Live session. */
-export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false}:{soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
+export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false,onReturn}:{custom?:boolean;onReturn?:()=>void;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
  const [guest,setGuest]=useState(false),[draft,setDraft]=useState(""),[error,setError]=useState("");
  const [typed,setTyped]=useState<string[]>([]);
  const captured=useRef(new Set<string>()),system=useMemo(()=>systemFor(soul,en),[soul,en]);
@@ -27,16 +30,23 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   if(!countedReply.current){countedReply.current=true;trackUsageEvent("souls_ai_replied")}
   if(!countedConversation.current){countedConversation.current=true;trackUsageEvent("souls_conversation")}
  };
- const capture=(turns:Array<{input?:string;output?:string}>)=>{
+ const historyIds=useRef(new Set<string>()),historyObjects=useRef(new WeakSet<object>());
+ const capture=(turns:Array<{id?:string;input?:string;output?:string}>)=>{
   recordExchange(turns);
   const last=[...turns].reverse().find(t=>t.input?.trim()&&t.output?.trim());
+  if(custom&&soul.remember&&last?.input&&last.output&&!(last.id?historyIds.current.has(last.id):historyObjects.current.has(last))){
+   if(last.id)historyIds.current.add(last.id);else historyObjects.current.add(last);
+   void appendCustomHistory(soul.id,{id:last.id||pid(),input:last.input.slice(0,2000),output:last.output.slice(0,2000)}).catch(()=>setError(en?"Could not save local history.":"本機對話儲存失敗。"));
+  }
   if(!last?.input||captured.current.has(last.input))return;
   captured.current.add(last.input);void remember(soul.id,last.input,onChange);
  };
+ const sp=useCallSpeechMode(custom);
  const live=useLiveSession({
+  ...(custom?{...sp.transport,rememberPlaybackVolume:true}:{}),
   pageKey:"friend-soul-"+soul.id,title:"Crew Souls · "+soul.name,system,
-  openingPrompt:en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
-  voice:normalizeLiveVoice(soul.voice),language:en?"English":"中文",
+  openingPrompt:custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
+  voice:normalizeLiveVoice(soul.voice),customVoiceId:custom&&validVoiceId(soul.voice)?soul.voice:undefined,language:en?"English":"中文",
   teacherReport:false,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",
   onOutputLevel:level=>onAudioLevel?.(level),
   onTurnComplete:(_turn,turns)=>capture(turns),
@@ -77,6 +87,15 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   if(live.input.trim()||live.turns.some(turn=>Boolean(turn.input?.trim())))recordInput();
   recordExchange(live.turns);
  },[live.input,live.turns]);
+ async function attach(event:ChangeEvent<HTMLInputElement>){
+  const file=event.target.files?.[0];event.target.value="";
+  if(!file||!ready||live.guestMode||live.visionSending)return;
+  try{
+   const photo=await photoFromFile(file);
+   if(!await live.sendImageFile(file,"Respond to this newest photo in the current role."))throw Error("send");
+   if(soul.remember)await appendCustomHistory(soul.id,{id:pid(),photo:photo.image});
+  }catch{setError(en?"Could not send or save the photo.":"照片傳送或本機儲存失敗。")}
+ }
  function send(event:FormEvent<HTMLFormElement>){
   event.preventDefault();const value=draft.trim().slice(0,1200);if(!value)return;
   if(!ready){setError(en?"Connect Gemini Live first.":"請先連接 Gemini Live。");return}
@@ -86,6 +105,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   setTyped(messages=>[...messages,value].slice(-15));setDraft("");setError("");
   void remember(soul.id,value,onChange);
  }
+ if(custom&&onReturn)return <CustomFriendCallView soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={custom&&ready&&!live.guestMode} onAttach={attach}/>;
  return <section className={(scene?"souls-chat-inline":"souls-panel")+(overlay?" souls-ar-chat":"")}>
   {scene?<div className="souls-live-conversation-head">
    <span className={"souls-live-presence"+(ready?" is-active":"")} aria-hidden="true"/>
@@ -100,7 +120,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
    (en?"Start voice to bring your Soul to life.":"啟動語音，讓它開始跟你聊天。")}</p>}
   <div className="souls-voice">
    <div className="souls-live-console">
-    {!geminiKey()&&!guest?<GuestLiveStarter role="friend" onGrant={async grant=>{setGuest(true);await live.start(grant)}}/>:
+    {!geminiKey()&&!guest?<GuestLiveStarter role="friend" allowPaid={custom} onGrant={async grant=>{setGuest(true);await live.start(grant)}}/>:
      guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} metered={live.guestMetered} onRetry={()=>setGuest(false)}/>:
      <LiveControls live={live} compact={active} prominentInterrupt/>}
     {guest&&live.state!=="ended"&&live.state!=="error"&&<GuestTrialCountdown secondsLeft={live.guestSecondsLeft}/>}

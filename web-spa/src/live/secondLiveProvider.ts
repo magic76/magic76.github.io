@@ -1,26 +1,29 @@
 import {ensureLive,geminiKey,type LiveSession,type LiveTurn} from "../lib/runtime";
 import {meteredGuestOptions} from "../lib/meteredGuestVoice";
 import {parseSuggestedReplies,type SuggestedReply} from "./suggestReplies";
+import {parseAuxiliaryCorrections,type LearningFeedback} from "./learningFeedback.mjs";
 import type {NativeLanguage} from "../teacher/teacherLocale";
 
 type Queued={prompt:Record<string,unknown>;signal?:AbortSignal;translation:boolean;queuedAt:number;resolve:(value:unknown)=>void;reject:(error:unknown)=>void};
 type Job={work:Queued;id:string;sentAt:number;deliveredAt?:number;timer:ReturnType<typeof setTimeout>;release:()=>void};
 const TIMEOUT_MS=10000,END_GRACE_MS=2000;
 const translationCache=new Map<string,string>();
-type Timing={task:"translate"|"suggest";queueMs:number;resultMs:number|null;totalMs:number;outcome:string};
+type Timing={task:"translate"|"suggest"|"correct";queueMs:number;resultMs:number|null;totalMs:number;outcome:string};
 const timings:Timing[]=[];
 export function getAuxiliaryTimings(){return timings.map(row=>({...row}))}
 function recordTiming(job:Job,outcome:string){
- const row:Timing={task:job.work.translation?"translate":"suggest",queueMs:job.sentAt-job.work.queuedAt,resultMs:job.deliveredAt===undefined?null:job.deliveredAt-job.sentAt,totalMs:Date.now()-job.work.queuedAt,outcome};
+ const row:Timing={task:job.work.translation?"translate":job.work.prompt.task==="correct"?"correct":"suggest",queueMs:job.sentAt-job.work.queuedAt,resultMs:job.deliveredAt===undefined?null:job.deliveredAt-job.sentAt,totalMs:Date.now()-job.work.queuedAt,outcome};
  timings.push(row);if(timings.length>50)timings.shift();
  // Opt-in local diagnostics, no transcript, credentials, analytics or network payload.
  try{if(localStorage.getItem("koolo_aux_debug")==="on")console.info("[Koolo auxiliary]",row)}catch{}
 }
 const requestId={type:"STRING",description:"Exact requestId copied from the current task"};
-const tools=[{functionDeclarations:[
+const baseTools=[{functionDeclarations:[
  {name:"deliver_translation",description:"Return the translation for the current task silently.",behavior:"NON_BLOCKING",parameters:{type:"OBJECT",properties:{requestId,translation:{type:"STRING"}},required:["requestId","translation"]}},
  {name:"deliver_replies",description:"Return short bilingual next-reply suggestions silently.",behavior:"NON_BLOCKING",parameters:{type:"OBJECT",properties:{requestId,replies:{type:"ARRAY",items:{type:"OBJECT",properties:{text:{type:"STRING"},translation:{type:"STRING"}},required:["text","translation"]}}},required:["requestId","replies"]}}
 ]}];
+// The third tool is BYOK-only until the server-issued auxiliary scope explicitly authorizes it.
+const correctionTool={name:"deliver_corrections",description:"Return zero or more grounded language corrections for the current completed learner transcript.",behavior:"NON_BLOCKING",parameters:{type:"OBJECT",properties:{requestId,corrections:{type:"ARRAY",items:{type:"OBJECT",properties:{original:{type:"STRING"},corrected:{type:"STRING"},explanation:{type:"STRING"},type:{type:"STRING",enum:["grammar","wording","natural"]}},required:["original","corrected","explanation","type"]}}},required:["requestId","corrections"]}};
 export class SecondLiveProvider{
  private session:LiveSession|null=null;
  private connecting:Promise<void>|null=null;
@@ -43,6 +46,7 @@ export class SecondLiveProvider{
    if(this.closed||!window.CrewLive)return;
    const previous=this.session;
    if(previous){this.session=null;try{await previous.stop()}catch{};if(this.closed)return}
+   const tools=this.guestToken?baseTools:[{functionDeclarations:[...baseTools[0].functionDeclarations,correctionTool]}];
    const session:LiveSession=new window.CrewLive.Session({
     textOnly:true,models:["gemini-4-live"],maxLiveAttempts:1,auxiliaryToolMode:true,tools,
     ...(this.guestToken?{guestAccessToken:this.guestToken}:{}),
@@ -65,11 +69,12 @@ export class SecondLiveProvider{
  private deliver(call:{name:string;args?:unknown}):Record<string,unknown>{
   const job=this.pending;
   if(!job||!call.args||typeof call.args!=="object"||Array.isArray(call.args))return {ok:false,error:"invalid-result"};
-  const args=call.args as {requestId?:unknown;translation?:unknown;replies?:unknown};
-  if(args.requestId!==job.id||call.name!==(job.work.translation?"deliver_translation":"deliver_replies"))return {ok:false,error:"wrong-task"};
+  const args=call.args as {requestId?:unknown;translation?:unknown;replies?:unknown;corrections?:unknown};
+  const correcting=job.work.prompt.task==="correct";
+  if(args.requestId!==job.id||call.name!==(job.work.translation?"deliver_translation":correcting?"deliver_corrections":"deliver_replies"))return {ok:false,error:"wrong-task"};
   if(job.deliveredAt!==undefined)return {ok:true};
   if(job.work.signal?.aborted)return {ok:false,error:"aborted"};
-  const value=job.work.translation?(typeof args.translation==="string"&&args.translation.trim()?{translation:args.translation.trim()}:null):{replies:parseSuggestedReplies(args,1)};
+  const value=job.work.translation?(typeof args.translation==="string"&&args.translation.trim()?{translation:args.translation.trim()}:null):correcting?(Array.isArray(args.corrections)?{corrections:parseAuxiliaryCorrections(String(job.work.prompt.input||""),args.corrections,String(job.work.prompt.language||""))}:null):{replies:parseSuggestedReplies(args,1)};
   if(!value||"replies" in value&&!value.replies?.length)return {ok:false,error:"invalid-result"};
   job.deliveredAt=Date.now();
   clearTimeout(job.timer);
@@ -91,7 +96,7 @@ export class SecondLiveProvider{
   this.finish(reason);
  }
  request(prompt:Record<string,unknown>,translation=false,signal?:AbortSignal):Promise<unknown>{
-  if(this.closed||signal?.aborted)return Promise.reject(new Error("auxiliary unavailable"));
+  if(this.closed||signal?.aborted||this.guestToken&&prompt.task==="correct")return Promise.reject(new Error("auxiliary unavailable"));
   return new Promise((resolve,reject)=>{
    this.queue.push({prompt,translation,signal,queuedAt:Date.now(),resolve,reject});
    void this.drain();
@@ -164,4 +169,12 @@ export async function suggestWithProvider(turns:LiveTurn[],language:string,nativ
  const result=await requireAuxiliary().request({task:"suggest",recent,language,nativeLanguage,instructions:"Call deliver_replies with requestId and 2 or 3 distinct short natural next replies in the learning language and their native-language translations. Never give away assessed answers. Do not speak."},false,signal);
  if(signal?.aborted)throw new DOMException("Aborted","AbortError");
  return parseSuggestedReplies(result,1);
+}
+
+/** Analyze a completed learner turn asynchronously; never send audio or block the primary call. */
+export async function correctWithProvider(input:string,turns:LiveTurn[],language:string,nativeLanguage:string):Promise<LearningFeedback[]>{
+ const recent=turns.slice(-3).map(turn=>({learner:(turn.input||"").slice(0,400),friend:(turn.output||"").slice(0,400)}));
+ if(!input.trim()||input.length>4000)return [];
+ const result=await requireAuxiliary().request({task:"correct",input,recent,language,nativeLanguage,instructions:"Call deliver_corrections with the exact requestId and an array, empty when nothing is reliably wrong. Strictly inspect EVERY clear grammar, tense, word choice, syntax and fluency issue in the current input only, not the context or AI replies. Return each distinct non-overlapping issue separately, with the smallest uniquely identifiable original span copied exactly from input and a replacement for that span, not a rewritten sentence. Keep names, facts, numbers, negation and intent; never invent missing words or finish an unfinished thought. Mark repetitions, hesitations and optional idiomatic improvements as natural, not grammar. Accept legitimate dialect and slang. Skip native-language speech, quoted material, ambiguous ASR, uncertain intent and assessment answers. Do not infer pronunciation from text. Respect explicit requests not to correct. Explain briefly in nativeLanguage. Never speak."});
+ return (result as {corrections:LearningFeedback[]}).corrections;
 }

@@ -61,14 +61,14 @@ test("teacher settings retain controls and expose only one pace picker per conve
  assert.match(page,/!guest&&<TeacherLiveTools includePace=\{!!fortuneKind\}/);
  assert.match(tools,/\{includePace&&<div className=\{"live-config /);
  assert.match(tools,/<label><span className="label">\{t\("tutor.paceLabel"\)\}/);
- for(const name of ["TeacherPinyinSetting","cameraFile","galleryFile","onPickTeacher","sendImageFile","visionSending"])assert.ok(tools.includes(name),name);
+ for(const name of ["TeacherPinyinSetting","TeacherStillCamera","galleryFile","onPickTeacher","sendImageFile","visionSending"])assert.ok(tools.includes(name),name);
  const tutor=read("web-spa/src/teacher/TutorPage.tsx"),preferences=read("web-spa/src/components/RolePreferencesDialog.tsx"),regional=read("web-spa/src/components/RegionalStyleSettings.tsx");
  for(const name of ["setTargetLanguage","setConversationMode","setLearnerSpeakingLevel"]){assert.ok(!tools.includes(name),name);assert.ok(tutor.includes(name),name);assert.ok(preferences.includes(name),name)}
  assert.doesNotMatch(tools,/setLanguageStyle|live\.tools\.(chatMode|levelAuto|levelNote)|TARGET_LANGUAGES/);
  assert.match(preferences,/<RegionalStyleSettings role=\{role\}/);
  assert.match(regional,/setLanguageStyle/);
  assert.match(tools,/disabled=\{sessionActive\} onClick=\{onPickTeacher\}/);
- assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,2);
+ assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,3);
 });
 
 test("manual teacher call uses one speech button for start, finish and interrupt",()=>{
@@ -202,4 +202,133 @@ test("course defaults to automatic, ordinary conversation to manual, and unsuppo
   x.live.readingPhase="reading";assert.equal(x.render().blocked(x.live),true);
  }
  const rejected=mount(false,true,false);assert.equal(rejected.render().switcher(rejected.live)(true),false);assert.equal(rejected.render().manual,false);
+});
+
+
+test("teacher image dock reuses authorized image input without a second connection or duplicate active settings controls",()=>{
+ const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx");
+ const dockStyle=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(page,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
+ assert.doesNotMatch(page,/accessory=\{[^}]*TeacherImageDock/);
+ assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
+ assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);
+ assert.match(tools,/const \[camera,setCamera\]=useState\(compact\)/);
+ assert.doesNotMatch(tools,/teacher-image-text-action/);
+ assert.match(tools,/teacher-camera-shutter/);
+ assert.match(tools,/teacher-camera-gallery/);
+ assert.match(tools,/!sessionActive&&<TeacherImageTools live=\{live\} profile=\{profile\}\/>/);
+ assert.match(tools,/open&&!canShare&&<QuickDialog title=\{label\} onClose=\{\(\)=>setOpen\(false\)\}/);
+ assert.match(tools,/aria-haspopup=\{canShare\?undefined:"dialog"\} aria-expanded=\{canShare\?sharing:open\} aria-pressed=\{canShare\?sharing:undefined\} disabled=\{!connected\}/);
+ assert.doesNotMatch(tools,/capture="environment"|cameraFile|sendVideoFrame\(/);
+ assert.match(tools,/getUserMedia\(\{video:\{facingMode:\{ideal:"environment"\},width:\{ideal:1280\}\},audio:false\}\)/);
+ assert.match(tools,/muted playsInline autoPlay/);
+ assert.match(tools,/if\(!active\|\|document\.hidden\|\|!video\)\{next\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\);return\}/);
+ assert.match(tools,/return\(\)=>\{alive\.current=false;active=false;document\.removeEventListener\("visibilitychange",hide\);release\(\)\}/);
+ assert.match(tools,/stream\?\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+ assert.match(tools,/if\(await live\.sendImageFile\(new File\(\[blob\],"photo.jpg",\{type:"image\/jpeg"\}\),"",true\)\)\{if\(alive\.current\)onSelected\(\)\}/);
+ assert.match(tools,/live\.sendImageFile\(f,"",true\)\.then\(ok=>\{if\(ok\)onSelected\?\.\(\)\}\)/);
+ assert.match(tools,/<TeacherImageTools live=\{live\} profile=\{profile\} compact onSelected=\{\(\)=>setOpen\(false\)\}/);
+ assert.equal((tools.match(/disabled=\{live\.state!=="listening"\|\|live\.visionSending\}/g)||[]).length,2);
+ assert.equal((tools.match(/live\.sendImageFile\(/g)||[]).length,3);
+ assert.doesNotMatch(tools,/live\.start\(|live\.stop\(|new WebSocket/);
+ assert.doesNotMatch(dockStyle,/\.friend-call-side:has\(\.teacher-image-dock-button\)\{flex-wrap:wrap/);
+ assert.match(dockStyle,/\.teacher-still-camera video\{[^}]*max-height:42dvh/);
+ assert.match(read("crew-live.js"),/if\(self\.mobileLifecycle&&doc\.hidden\)\{stopBackground\(\);return;\}/);
+});
+
+
+test("connected teacher header uses one identity row and optional non-modal speaking portrait",()=>{
+ const header=read("web-spa/src/teacher/TeacherCallHeaderButtons.tsx"),style=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(page,/<TeacherHeaderIdentity live=\{live\} profile=\{profile\} language=\{s.targetLanguage\} connected=\{voiceConnected&&!endingCourse\}/);
+ assert.match(page,/\{!voiceConnected&&<div className="live-identity">/);
+ assert.match(page,/<TeacherPrecallPortrait profile=\{profile\} state=\{presenceState\}/);
+ assert.match(page,/<FriendVoiceMute volume=\{live.volume\} onVolume=\{live.setVolume\} compact\/>/);
+ assert.match(page,/\{canRefresh&&<TeacherCallReconnect live=\{live\} onClose=\{\(\)=>setCallOptions\(false\)\}/);
+ assert.match(header,/const speaking=connected&&live.state==="speaking"/);
+ assert.match(header,/connected&&expanded&&createPortal/);
+ assert.match(header,/if\(!connected\)setExpanded\(false\)/);
+ assert.match(header,/aria-expanded=\{expanded\} onClick=\{\(\)=>setExpanded\(v=>!v\)\}/);
+ assert.match(header,/event.key==="Escape"\)\{setExpanded\(false\)/);
+ assert.match(header,/live.refreshConnection\(\);onClose\(\)/);
+ assert.doesNotMatch(header,/live\.start\(|live\.stop\(/);
+ assert.match(style,/\.teacher-floating-portrait\{position:fixed;[^}]*pointer-events:none/);
+ assert.match(style,/\.teacher-floating-portrait-button\[data-speaking="true"\]::after\{[^}]*animation:teacher-portrait-speak/);
+ assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-floating-portrait-button,[^}]*animation:none!important/);
+});
+
+
+test("shared material camera is explicit, direct-key and manual-attachment only",()=>{
+ const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx"),camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx"),engine=read("crew-live.js");
+ assert.match(tools,/const canShare=!live.guestMode&&!live.paidVoice&&!!geminiKey\(\)/);
+ assert.match(tools,/if\(canShare\)\{if\(sharing\)closeShared\(\);else setSharing\(true\)\}else setOpen\(true\)/);
+ assert.doesNotMatch(tools,/teacher-share-camera-action/);
+ assert.match(tools,/if\(f&&connected\)void live\.sendImageFile\(f,"",true\)/);
+ assert.match(tools,/createPortal\(<MaterialLiveCamera[^>]* shared onClose=\{closeShared\}/);
+ assert.match(camera,/if\(shared\|\|!active\|\|paused\|\|locked\|\|!connected\)return/);
+ assert.match(camera,/const \{state,sendVideoFrame\}=live/);
+ assert.match(camera,/\[shared,active,paused,locked,connected,sendVideoFrame\]/);
+ assert.equal((camera.match(/window\.setInterval\(/g)||[]).length,1,"only original textbook observation timer remains, disabled in shared mode");
+ assert.match(camera,/canvas\.toBlob\(resolve,"image\/jpeg",\.84\)/);
+ assert.match(camera,/<button type="button" className="teacher-shared-attach"[^>]*onClick=\{\(\)=>void attach\(\)\}[^>]*><video/);
+ assert.match(camera,/live\.visionSending\|\|!connected\|\|document\.hidden/);
+ assert.match(camera,/data-attached=\{!!live\.pendingImage\}/);
+ assert.match(camera,/onClick=\{onGallery\}/);
+ assert.match(camera,/if\(shared\)return/);
+ assert.match(camera,/version!==requestVersion.current\|\|document.hidden\|\|!streamRef.current/);
+ assert.equal((camera.match(/live\.sendImageFile\(/g)||[]).length,1);
+ assert.match(camera,/live\.sendImageFile\(new File\(\[blob\],"material.jpg",\{type:"image\/jpeg"\}\),"",true\)/);
+ const style=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(style,/\.teacher-shared-attach\{[^}]*aspect-ratio:16\/9/);
+ assert.match(style,/\.teacher-shared-preview video\{[^}]*object-fit:cover;object-position:center/);
+ assert.match(style,/\.teacher-shared-camera\.is-expanded\{position:fixed;inset:0/);
+ assert.doesNotMatch(camera+engine,/setSharedCameraFrame|_sharedCameraPhoto/);
+ assert.match(engine,/if\(options.stage\)\{\s*if\(!this.options.manualSpeaking\)return false;\s*attempt.pendingPhoto=photo;\s*return true/);
+ assert.match(engine,/if\(photo\)attempt.pendingPhoto=null/);
+});
+
+
+test("shared camera captures the visible 16:9 crop in portrait and landscape",async()=>{
+ const camera=read("web-spa/src/teacher/MaterialLiveCamera.tsx");
+ const source=camera.slice(camera.indexOf("async function captureAttachment("),camera.indexOf("export function MaterialLiveCamera"));
+ const {stripTypeScriptTypes}=await import("node:module"),{runInNewContext}=await import("node:vm");
+ let drawn;
+ const blob={type:"image/jpeg"},canvas={width:0,height:0,getContext:()=>({drawImage:(...args)=>{drawn=args.slice(1)}}),toBlob:resolve=>resolve(blob)};
+ const capture=runInNewContext(stripTypeScriptTypes(source,{mode:"strip"})+";captureAttachment",{document:{createElement:()=>canvas}});
+ assert.equal(await capture({videoWidth:720,videoHeight:1280}),blob);
+ assert.deepEqual(drawn,[0,437.5,720,405,0,0,720,405]);
+ assert.equal(await capture({videoWidth:1920,videoHeight:1080}),blob);
+ assert.deepEqual(drawn,[0,0,1920,1080,0,0,1600,900]);
+ assert.equal(await capture({videoWidth:0,videoHeight:1080}),null);
+});
+
+test("ordinary teacher camera tip is device-only, passive, one-time and limited to the usable dock",async()=>{
+ const tools=read("web-spa/src/teacher/TeacherLiveTools.tsx"),tip=read("web-spa/src/teacher/TeacherCameraTip.tsx"),style=read("web-spa/src/teacher/teacherCall.css");
+ assert.match(page,/inputDock\(live,profile,composerDock,sp\.available,p\)/);
+ assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock/);
+ assert.match(tools,/showCameraTip&&canShare&&<TeacherCameraTip/);
+ const ordinaryScope=Function("ordinary","params","return "+tools.match(/const showCameraTip=([^;]+);/)[1]);
+ assert.equal(ordinaryScope(true,new URLSearchParams()),true);
+ assert.equal(ordinaryScope(false,new URLSearchParams()),false);
+ for(const key of ["grammar","material","scene","qa"])assert.equal(ordinaryScope(true,new URLSearchParams(key+"=1")),false,key);
+ const eligible=Function("live","connected","open","sharing","composer","return "+tools.match(/<TeacherCameraTip eligible=\{([^}]+)\}/)[1]);
+ const ready={state:"listening",readingPhase:"ready",turns:[]};
+ assert.equal(eligible(ready,true,false,false,{expanded:false}),true);
+ for(const [patch,connected,open,sharing,expanded] of [[{},false,false,false,false],[{readingPhase:"reading"},true,false,false,false],[{state:"speaking"},true,false,false,false],[{pendingImage:{}},true,false,false,false],[{visionSending:true},true,false,false,false],[{openingProtected:true},true,false,false,false],[{muted:true},true,false,false,false],[{input:"hello"},true,false,false,false],[{turns:[{input:"hello"}]},true,false,false,false],[{},true,true,false,false],[{},true,false,true,false],[{},true,false,false,true]])assert.equal(eligible({...ready,...patch},connected,open,sharing,{expanded}),false);
+ const {stripTypeScriptTypes}=await import("node:module");
+ const source=tip.slice(tip.indexOf("const CAMERA_TIP_KEY"),tip.indexOf("/** Device-only")).replace("export function","function");
+ const claim=Function(stripTypeScriptTypes(source,{mode:"strip"})+";return claimCameraTip")();
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+ assert.equal(claim(storage),true);assert.equal(claim(storage),false);
+ assert.equal(claim({getItem:()=>null,setItem:()=>{throw Error("denied")}}),false);
+ assert.equal(claim({getItem:()=>{throw Error("denied")}}),false);
+ const config=JSON.parse(read("config/ui-locales.json")).locales;
+ const entries=tip.slice(tip.indexOf("const copy:"),tip.indexOf("const CAMERA_TIP_KEY"));
+ for(const {code} of config)assert.ok(entries.includes(code.includes("-")?'"'+code+'":':" "+code+":"),code);
+ assert.match(tip,/setTimeout\(dismiss,4000\)/);
+ assert.match(tip,/click",onAction,true/);assert.doesNotMatch(tip,/pointerdown/);
+ assert.match(tip,/\.teacher-image-dock-button,\.call-composer-switch,\.friend-phone-keyboard,\[data-primary-action\]/);
+ assert.doesNotMatch(tip,/sendImageFile|sendVideoFrame|getUserMedia|fetch\(|preventDefault|stopPropagation/);
+ assert.match(style,/\.teacher-camera-tip\{[^}]*pointer-events:none;animation:teacher-camera-tip-in 180ms/);
+ assert.match(style,/@media\(prefers-reduced-motion:reduce\)\{\.teacher-camera-tip\{animation:none\}/);
+ assert.match(style,/\.friend-phone-buttons\.is-modern:has\(\.teacher-camera-tip\)\{margin-top:100px\}/);
 });

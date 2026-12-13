@@ -276,6 +276,77 @@ test("actual React reply markup includes caption-derived teaching card before su
   assert.doesNotMatch(html,/A suggestion|class="friend-bubble-suggestions"/,"suggestions must be closed initially");
   const choice=api.parseComposerChoice({kind:"material",card:{type:"vocabulary",title:"Semantic material",pairs:[{source:"walked",target:"走路",pronunciation:"/wɔːkt/"},{source:"played",target:"玩",pronunciation:"/pleɪd/"}]}});
   const decisions={1:{fingerprint:api.replyFingerprint(turns[1]),status:"ready",choice}};
+  const {conversationPronunciationFinding}=await server.ssrLoadModule("/src/teacher/pronunciationFeedback.ts");
+  const note={kind:"table",columns:3,parts:["Word","Syllables / IPA","Assessment / guidance","beach","[beach]\n/biːtʃ/","REFINE\nLengthen the vowel."]};
+  const utterance="I went to the beach.";
+  assert.equal(conversationPronunciationFinding(note,utterance,true)?.word,"beach");
+  for(const [input,voice] of [[utterance,false],["I went home.",true],["beach beach",true]])assert.equal(conversationPronunciationFinding(note,input,voice),null);
+  assert.equal(conversationPronunciationFinding({...note,parts:[...note.parts.slice(0,5),"UNCERTAIN\nNot clear."]},utterance,true),null);
+  const chatTurns=[{input:utterance,output:"Did you swim?"}];
+  const chatBoard={...board,conversationFeedback:true,directReplies:[{id:1,turn:0,blocks:[note]}]};
+  const chatVisual=visualReplyProps(chatBoard,true,()=>false,true,chatTurns,"","","英文",undefined,true);
+  assert.equal(chatVisual.learnerPronunciation(0)?.word,"beach");
+  assert.equal(chatVisual.keys.includes(0),false,"a silent learner note is not teacher material");
+  const chatHtml=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{inlineLearning:true,name:"Lina",turns:chatTurns,input:"",output:"",source:"en",nativeLanguage:"zh-TW",translationRows:[],historicalTranslations:new Map(),suggestions:[],suggestionsEnabled:false,translationEnabled:false,needTranslation:false,speaking:false,waitingText:"Waiting",youLabel:"You",recognizingLabel:"Recognizing",recognizedLabel:"Recognized",translateStatus:x=>x,visualReply:chatVisual}));
+  assert.match(chatHtml,/friend-bubble-user[\s\S]*teacher-inline-pronunciation[\s\S]*friend-bubble-ai/);
+  assert.doesNotMatch(chatHtml,/teacher-semantic-table/);
+  // Teacher assistance is an icon-only pair inside one group for completed and streaming replies.
+  const assistProps={inlineLearning:true,name:"Lina",turns:[{id:"assist-1",output:"Previous reply"},{id:"assist-2",output:"Latest reply"}],input:"",output:"",source:"en",nativeLanguage:"zh-TW",translationRows:[{kind:"text",value:"Streaming translation"}],historicalTranslations:new Map([["assist-1",[{kind:"text",value:"Old translation"}]],["assist-2",[{kind:"text",value:"New translation"}]]]),suggestions:[{text:"Try this answer",translation:"提示"}],suggestionsEnabled:true,translationEnabled:true,needTranslation:true,speaking:false,waitingText:"Waiting",youLabel:"You",recognizingLabel:"Recognizing",recognizedLabel:"Recognized",translateStatus:x=>x};
+  for(const output of ["","Streaming reply"]){
+   const rendered=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{...assistProps,output}));
+   const actions=[...rendered.matchAll(/<button[^>]*class="friend-bubble-assist-toggle"[^>]*>[\s\S]*?<\/button>/g)].map(match=>match[0]);
+   assert.equal(actions.length,output?4:3);
+   for(const action of actions){assert.match(action,/aria-label="[^"]+"[^>]*title="[^"]+"[^>]*aria-expanded="false"/);assert.match(action,/<svg[^>]*aria-hidden="true"/);assert.doesNotMatch(action,/<span>/)}
+   assert.match(rendered,/<div class="teacher-inline-assists">(?:(?!<\/section>)[\s\S])*?data-assist="translation"(?:(?!<\/section>)[\s\S])*?data-assist="hints"/);
+   assert.equal(actions.filter(action=>action.includes('data-assist="hints"')).length,1);
+   assert.doesNotMatch(rendered,/Old translation|New translation|Streaming translation|Try this answer/);
+  }
+  // Teacher identity survives the streaming-to-completed handoff; only the playing reply pulses.
+  const avatar=React.createElement("img",{src:"/teacher.webp",alt:""});
+  const bubbleProps={...assistProps,speakerAvatar:avatar,input:"My current words",turns:[{id:"a",input:"My old words",output:"Previous reply"},{id:"b",output:"Latest reply"}]};
+  const renderBubbles=(props)=>renderToStaticMarkup(React.createElement(FriendCallBubbleList,{...bubbleProps,...props}));
+  const streamHtml=renderBubbles({output:"Streaming reply",speaking:true});
+  const avatarCount=html=>(html.match(/class="friend-caption-avatar teacher-call-caption-avatar"/g)||[]).length;
+  const speakingCount=html=>(html.match(/data-speaking="true"/g)||[]).length;
+  assert.equal(avatarCount(streamHtml),3);
+  assert.equal(speakingCount(streamHtml),1);
+  assert.match(streamHtml,/data-speaking="true"[^>]*>[\s\S]*?Streaming reply/);
+  const completedHtml=renderBubbles({output:"Latest reply",speaking:true});
+  assert.equal(avatarCount(completedHtml),2);
+  assert.equal(speakingCount(completedHtml),1);
+  assert.match(completedHtml,/data-speaking="true"[^>]*>[\s\S]*?Latest reply/);
+  const idleHtml=renderBubbles({output:"Latest reply",speaking:false});
+  assert.equal(avatarCount(idleHtml),2);
+  assert.equal(speakingCount(idleHtml),0);
+  assert.doesNotMatch(idleHtml,/>You<|Recognizing/);
+  assert.match(idleHtml,/>My old words<\/p>/);
+  assert.match(idleHtml,/>My current words<\/p>/);
+  assert.match(renderBubbles({input:"",recognizingPending:true}),/role="status" class="friend-caption-pending">Recognizing/);
+  const friendHtml=renderBubbles({speakerAvatar:undefined,output:"Streaming reply",speaking:true});
+  assert.equal(avatarCount(friendHtml),0);
+  assert.match(friendHtml,/You · Recognizing/);
+  const {formatCaptionMarkdown}=await server.ssrLoadModule("/src/live/CaptionMarkdown.tsx");
+  const markdown="### Topic\n**Useful** words\n- First\n- Second\n1. One\n2. Two\n<script>alert(1)</script>";
+  const formatted=renderToStaticMarkup(formatCaptionMarkdown(markdown,"en"));
+  assert.match(formatted,/<h4>Topic<\/h4>/);
+  assert.match(formatted,/<strong>Useful<\/strong>/);
+  assert.match(formatted,/<ul><li>First<\/li><li>Second<\/li><\/ul>/);
+  assert.match(formatted,/<ol><li>One<\/li><li>Two<\/li><\/ol>/);
+  assert.match(formatted,/&lt;script&gt;/);assert.doesNotMatch(formatted,/<script>/);
+  assert.equal(formatCaptionMarkdown("Ordinary speech","en"),null);
+  const fallbackMarkdown=renderToStaticMarkup(React.createElement(FriendCallBubbleList,{...assistProps,speakerAvatar:React.createElement("img",{alt:""}),turns:[{output:markdown}],output:""}));
+  assert.match(fallbackMarkdown,/<h4>Topic<\/h4>/);
+  const {LiveCaptionText}=await server.ssrLoadModule("/src/teacher/PassiveTeacherReply.tsx");
+  for(const structured of [true,false]){
+   const visualMarkdown=renderToStaticMarkup(React.createElement(LiveCaptionText,{text:markdown,language:"en",structured,completed:true}));
+   assert.match(visualMarkdown,/<h4>Topic<\/h4>/);assert.doesNotMatch(visualMarkdown,/<script>/);
+  }
+  const assistCss=fs.readFileSync(root+"/web-spa/src/friends/friendCallBubbles.css","utf8");
+  assert.match(assistCss,/\.teacher-call-caption-avatar\[data-speaking="true"\]\{[^}]*animation:teacher-caption-speaking/);
+  assert.match(assistCss,/@media\(prefers-reduced-motion:reduce\)\{\.friend-chat-bubbles \.teacher-call-caption-avatar\[data-speaking="true"\]\{animation:none\}/);
+  assert.match(assistCss,/\.teacher-inline-assists\{display:flex;flex-wrap:wrap;justify-content:flex-end/);
+  assert.match(assistCss,/\.teacher-inline-assists>:is\(\.friend-bubble-assist,\.teacher-inline-hints\)\{display:contents\}/);
+  assert.match(assistCss,/\.teacher-inline-assists \.friend-bubble-assist-toggle\[data-assist\]\{[^}]*width:44px;height:44px/);
   const composed=visualReplyProps(board,true,()=>false,true,turns,"","","英文",decisions);
   const aiHtml=renderToStaticMarkup(composed.render(1));
   assert.match(aiHtml,/data-visual-source="composer"/);

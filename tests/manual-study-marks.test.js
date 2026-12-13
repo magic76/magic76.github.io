@@ -23,8 +23,18 @@ test("manual marks only change through user controls, with independent filters a
  // Only a newly checked, unmarked item emits a fixed anonymous event, with no ID or detail.
  assert.deepEqual([...ui.matchAll(/trackUsageEvent\(([^)]*)\)/g)].map(m=>m[1]),['"self_study_marked"']);
  assert.match(ui,/if\(checked&&!wasMarked&&current\.current\.marked\.includes\(id\)\)trackUsageEvent\("self_study_marked"\)/);
- for(const file of ["EnglishPronunciationPracticePage.tsx","EnglishScenariosPage.tsx","ReadingComprehensionPanel.tsx","MixedQuizPage.tsx","IrregularVerbsPage.tsx","ConfusingWordsPage.tsx"]){
+ for(const file of ["EnglishPronunciationPracticePage.tsx","ReadingComprehensionPanel.tsx","MixedQuizPage.tsx","IrregularVerbsPage.tsx","ConfusingWordsPage.tsx"]){
   const page=read(file);assert.match(page,/useManualStudyMarks\("en-/);assert.match(page,/<ManualStudyFilter/);assert.match(page,/<ManualStudyMark/);assert.match(page,/marks\.visible\(/);
  }
  assert.match(read("EnglishPronunciationPracticePage.tsx"),/marks\.setView\(next\)/);
+});
+
+test("language reading scopes auto-mark only opened authored items, without emitting manual completion",()=>{
+ const ui=read("ManualStudyMarks.tsx");
+ assert.match(ui,/if\(open&&readId&&!next\.marked\.includes\(readId\)\)/);
+ assert.match(ui,/sync\(true\);window\.addEventListener/);
+ assert.match(ui,/if\(raw===null&&readId!==undefined\)next=\{\.\.\.next,filter:"all"\}/);
+ for(const [file,scope] of [["JapaneseLessonsPage.tsx","ja-lessons"],["ChineseLessonsPage.tsx","zh-lessons"],["EnglishScenariosPage.tsx","en-scenarios"]]){
+  const page=read(file);assert.ok(page.includes('useManualStudyMarks("'+scope+'",'+(scope==="en-scenarios"?"scenario?.slug":"lesson?.id")+'??null)'));assert.doesNotMatch(page,/<ManualStudyMark\s/);assert.match(page,/<ManualStudyStatus/);
+ }
 });

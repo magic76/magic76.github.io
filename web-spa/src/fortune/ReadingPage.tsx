@@ -45,7 +45,7 @@ export function FortuneReadingPage(){
  const initialActionsRef=useRef({t,validate,completeReading});
  useEffect(()=>{
   // Social crawlers use the server-side shell; these tags cover in-app SPA navigation.
-  const image="https://koolo.app/social/og/fortune-koolo-v1.png";
+  const image="https://koolo.app/social/og/fortune-koolo-v2.png";
   const title="我算出了自己的命格身份！換你看看，你是哪一型？";
   const desc="Koolo Fortune｜八字、塔羅生命靈數與印度星盤，看看你的命格身份是哪一型。";
   const fields:[string,string,string][]=[

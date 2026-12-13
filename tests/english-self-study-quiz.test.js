@@ -90,3 +90,19 @@ test("learning materials omit internal AI billing and course grading copy",()=>{
  const quiz=require("node:fs").readFileSync("web-spa/src/teacher/SelfStudyQuiz.tsx","utf8");assert.match(quiz,/saveCurrentStudyAnswer/);assert.match(quiz,/StudyTeacherFollowUp/);assert.match(quiz,/incorrectQuizQuestions/);
  const level=require("node:fs").readFileSync("web-spa/src/teacher/EnglishLevelCheckPage.tsx","utf8");assert.match(level,/not an official CEFR certification/);
 });
+
+test("shared quiz uses compact touch targets, a single progress header and readable feedback",()=>{
+ const ui=read("SelfStudyQuiz.tsx"),css=read("learningFlow.css"),material=read("TopicCourseMaterial.tsx");
+ assert.match(ui,/className="crew-self-study-quiz"/);
+ assert.match(ui,/className="crew-self-study-heading"[\s\S]*?state\.index\+1/);
+ assert.match(ui,/<progress max=\{questions.length\} value=\{result.answered\}/);
+ assert.match(ui,/onClick=\{\(\)=>submit\(question.id,index\)\}/);
+ assert.match(ui,/disabled=\{revealed\}/);
+ assert.match(ui,/useCorrectAnswerAdvance\(correct/);
+ assert.match(css,/\.crew-self-study-quiz \.crew-listening-choices \.quiz-choice\{[^}]*min-height:46px/);
+ assert.match(css,/\.crew-self-study-quiz progress\{[^}]*width:100%/);
+ assert.match(css,/\.crew-grammar-teacher-action\{display:flex/);
+ assert.doesNotMatch(css,/\.crew-grammar-teacher-dock/);
+ assert.ok(material.indexOf("crew-sample-answer-note")<material.indexOf("{grammar&&<GrammarOrderChallenge"));
+ assert.match(material,/navigate\(grammarExplainHref\(lesson.id,window.scrollY\)\)/);
+});

@@ -91,3 +91,24 @@ test("abandoned route recovery and failed Android preflight cannot trigger autom
  const recovery=src.slice(src.indexOf("private async recoverAsset"),src.indexOf(" render(){"));
  assert.match(recovery,/await Promise\.all\([\s\S]*?if\(!stillCurrent\(\)\)return;[\s\S]*?if\(isCrewAndroidShell\(\)\)\{\s*const ready=await canReloadDocument\(url\);\s*if\(!stillCurrent\(\)\)return;\s*if\(!ready\)\{this\.setState\(\{recovering:false\}\);return;\}[\s\S]*?reloadLatest\(url\)/);
 });
+
+test("Android primary route asset errors preserve the current document and never install a recovery worker",async()=>{
+ const src=read("web-spa/src/components/RouteErrorBoundary.tsx");
+ const method=stripTypeScriptTypes(src.slice(src.indexOf("private async recoverAsset"),src.indexOf(" render(){")).replace("private async recoverAsset","async function recoverAsset"),{mode:"strip"});
+ const primaryCode=stripTypeScriptTypes(read("web-spa/src/runtime/primaryNavigation.ts"),{mode:"strip"}).replace(/\bexport\s+/g,"");
+ const primary=vm.runInNewContext(primaryCode+"\nisPrimaryRoute");
+ const locales=JSON.parse(read("config/ui-locales.json")).locales.map(item=>item.code.toLowerCase());
+ for(const [android,pathname,expected] of [
+  [true,"/",[0,0,0,0,1]], [true,"/learn",[0,0,0,0,1]],
+  [true,"/en/",[0,0,0,0,1]], [true,"/zh-CN/explore",[0,0,0,0,1]],
+  [true,"/pt-BR/me/",[0,0,0,0,1]], [true,"/teacher/live",[1,0,1,1,0]],
+  [false,"/",[1,1,0,1,0]], [false,"/en/learn",[1,1,0,1,0]]
+ ]){
+  const calls=[0,0,0,0,0],location={href:"https://koolo.app"+pathname,pathname};
+  const recover=new Function("window","isCrewAndroidShell","isPrimaryRoute","localeFromPublicPath","currentBuild","retryFailedChunkOnce","prepareChunkRecoveryWorker","latestReloadUrl","canReloadDocument","reloadLatest","setTimeout",method+"\nreturn recoverAsset;")(
+   {location},()=>android,primary,path=>locales.includes(path.split("/")[1].toLowerCase()),{buildId:"test"},
+   async()=>{calls[0]++;return true;},async()=>{calls[1]++;},()=>({href:location.href}),async()=>{calls[2]++;return true;},()=>{calls[3]++;},()=>0);
+  await recover.call({recoveryGeneration:0,setState:state=>{assert.equal(state.recovering,false);calls[4]++;}},Error("chunk failed"));
+  assert.deepEqual(calls,expected,pathname+" android="+android);
+ }
+});

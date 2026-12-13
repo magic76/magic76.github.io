@@ -12,7 +12,11 @@ test("friend call uses actual two-way transcription and preserves the Live trans
  assert.match(page,/FriendCallControls live=\{live\}/);
  assert.match(page,/friend-phone-stage/);
  assert.match(page,/LiveComposer live=\{live\}/);
- assert.match(bubbles,/const showCurrentInput=!!currentInput&&currentInput!==lastInput/);
+ assert.match(bubbles,/const showCurrentInput=!!currentInput&&\(learnerDraft!==undefined\|\|currentInput!==lastInput\)/);
+ const showCurrent=Function("currentInput","lastInput","learnerDraft","return "+bubbles.match(/const showCurrentInput=([^;]+);/)[1]);
+ assert.equal(showCurrent("Hello","Hello",undefined),false,"legacy friend duplicate suppression remains");
+ assert.equal(showCurrent("Hello","Hello","Hello"),true,"a new teacher utterance may repeat the same words");
+ assert.equal(showCurrent("","Hello",""),false,"completed teacher input is not repeated");
  assert.match(captions,/output\.trim\(\)/);
  assert.match(captions,/splitCallSentences\(text\)/);
  assert.match(captions,/advance\(currentReply,false\)/);

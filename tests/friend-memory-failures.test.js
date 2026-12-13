@@ -253,7 +253,8 @@ test("orphaned pending status is hidden, without deleting existing memories",()=
 test("Live topic memory is authorized by the original call scope, never the latest role or language",()=>{
  const shared=fs.readFileSync(path.join(root,"web-spa/src/live/useLiveSession.ts"),"utf8");
  const scope=shared.slice(shared.indexOf("const callScope=memoryConfig;"),shared.indexOf("const timingRole="));
- const capture=shared.slice(shared.indexOf("attempt.topicMemoryAllowed=Boolean("),shared.indexOf("const feedbackAllowed=Boolean("));
+ // Keep the memory authorization fixture independent of the following auxiliary feedback setup.
+ const capture=shared.slice(shared.indexOf("attempt.topicMemoryAllowed=Boolean("),shared.indexOf("const auxiliaryFeedback=Boolean("));
  const route=shared.match(/onToolCall:call=>\{([\s\S]*?)\n\s+\},\n\s+onToolsUnavailable:/);
  assert.ok(scope.startsWith("const callScope=memoryConfig;")&&capture.startsWith("attempt.topicMemoryAllowed=Boolean(")&&route);
  const setup=new Function("memoryConfig","configRef","captionScope","grant","guestMemoryAllowed","attempt","isActive","LEARNING_FEEDBACK_FUNCTION","feedbackAllowed","feedbackQueue","guestVisualAllowed","guestVisualNames",scope+capture+"return call=>{"+route[1]+"};");
@@ -285,4 +286,27 @@ test("Live topic memory is authorized by the original call scope, never the late
   assert.equal(h.attempt.topicMemoryComplete,undefined);
   assert.equal(h.calls.length,0);
  }
+});
+
+test("Live saves verified everyday frustrations and updates the same topic without inventing outcomes",()=>{
+ const {friends}=setup(async()=>{throw Error("unexpected text call")});
+ const live=friends.createFriendLiveMemory("zoe","英文");
+ const first={key:"work-changes",title:"Work changes",summary:"User is frustrated by repeated requirement changes",followUp:"How did the project go?",evidence:"My requirements changed again and I am frustrated"};
+ live.onCall({name:"save_friend_memory",args:{topics:[first]}});
+ live.complete([{input:first.evidence,output:"That sounds frustrating."}]);
+ const saved=friends.getFriendTopics("zoe","英文")[0];
+ assert.equal(saved.summary,first.summary);
+ const next={...first,summary:"User says the project is finally stable",followUp:"",evidence:"The project is finally stable"};
+ live.onCall({name:"save_friend_memory",args:{topics:[next]}});
+ live.complete([{input:next.evidence,output:"Glad to hear that."}]);
+ const topics=friends.getFriendTopics("zoe","英文");
+ assert.equal(topics.length,1);
+ assert.equal(topics[0].id,saved.id);
+ assert.equal(topics[0].summary,next.summary);
+ assert.equal(topics[0].followUp,"");
+ assert.equal(friends.getFriendTopics("yuna","英文").length,0);
+ const unsafe={...first,key:"unsafe",followUp:"What is your passport number?"};
+ live.onCall({name:"save_friend_memory",args:{topics:[unsafe]}});
+ live.complete([{input:first.evidence,output:"I hear you."}]);
+ assert.equal(friends.getFriendTopics("zoe","英文").length,1);
 });

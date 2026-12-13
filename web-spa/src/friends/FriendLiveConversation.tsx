@@ -58,7 +58,7 @@ import {useFriendCanvas} from "./useFriendCanvas";
 
 export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled=false}:{shortsPost:ShortPost|null;postUnavailable:boolean;canvasEnabled?:boolean}){
  const [guestStarted,setGuestStarted]=useState(false),[guestAuxiliaryToken,setGuestAuxiliaryToken]=useState<string>();
- const [showCallOptions,setShowCallOptions]=useState(false);
+ const [showCallOptions,setShowCallOptions]=useState(false),[leavingCall,setLeavingCall]=useState(false);
  const {enabled:translationEnabled,toggle:toggleTranslation}=useCallTranslationPreference();
  const bubbleEffectiveRef=useRef(false);
  const {t,i18n:locale}=useTranslation(["friends","voice"]);const english=locale.language==="en";
@@ -130,7 +130,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    system:scopedSystem+canvas.policy+(dailyFortune?"\n"+dailyFortune.context:"")+(fortuneSystem?"\n"+fortuneSystem:"")+(!shortsPost?CURRENT_FACTS:""),
   openingPrompt:languageDirective+"\n"+buildFriendVoiceOpening({name:friend.name,shortsPost:!!shortsPost,
    shortsHook,selectedQuestion,lifeOpening:openingRecall.returning&&openingRecall.verifiedTopic?"":lifeOpening,conversationHint:fortuneContinue||gameRoundStarter(language,friend.name,window.location.search)||scenePrompt||(dailyQuoteStarter||dailyTopicStarter? "Start a natural discussion of this app-selected topic, without speaking on behalf of the learner: "+(dailyQuoteStarter||dailyTopicStarter):"")||conversationOpening(intent,"friend"),
-   conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall}),
+   conversationStyle:"one easy conversational observation",creatureContext:"",...openingRecall,canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening?.()}),
   };
  };
  const replyHints=useSuggestedReplies({allowed:true,language,nativeLanguage,guestAuxiliary:Boolean(guestAuxiliaryToken)});
@@ -143,10 +143,11 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   voice:normalizeLiveVoice(friend.voice),language,nativeLanguage,teacherReport:false,
   // ASR hints use the existing voice WS.
   inputLanguageCodes:params.get("asrHints")==="1"?inputTranscriptionLanguageCodes(language,friendNativeLanguage):undefined,
-  learningFeedback:true,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
+  learningFeedback:true,auxiliaryLearningFeedback:!dailyHandoff&&!canvasEnabled,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",protectOpening:true,
   onMeteredContinuation:grant=>setGuestAuxiliaryToken(grant.auxiliaryToken),
   ...canvas.config,
   onInputSpeech:canvasEnabled?()=>canvas.cancel?.():undefined,
+  onLocalSpeechStart:canvasEnabled?()=>canvas.cancel?.():undefined,
   onObservedExchange:()=>{
    // Activity metadata only.
    recordFriendActivity(sessionId,"voice");
@@ -154,6 +155,7 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
    if(bubbleEntry)advanceHomeFriendJourney(sessionId,"reply");
   },
   onTurnComplete:(_turn,completedTurns)=>{
+   canvas.completeTurn?.();
    if(_turn.hasValidOutput)replyHints.generate(completedTurns);
    if(!usageSentRef.current&&completedTurns.some(turn=>Boolean(turn.input?.trim()&&turn.output?.trim()))){
     usageSentRef.current=true;trackUsageEvent("friend_conversation");
@@ -180,9 +182,9 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
  },[bubbleEntry,live.turns]);
  const endAndReturn=async(preserve=false)=>{
   if(closingRef.current)return;
-  closingRef.current=true;
+  closingRef.current=true;setLeavingCall(true);
   canvas.reset?.();
-  try{await live.stop(true,preserve)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"))}
+  try{await live.stop(true,preserve)}finally{navigate(shortsReturnTo|| (intent==="speak"?"/learn":"/chat"),{replace:true})}
  };
  useEffect(()=>{if((live.state==="listening"||live.state==="speaking")&&!usageStartedRef.current){usageStartedRef.current=true;trackUsageEvent("friend_conversation_start");if(bubbleEntry){trackUsageEvent("home_live_bubble_connected");advanceHomeFriendJourney(sessionId,"verify")}}},[live.state]);
  useEffect(()=>{if(!geminiKey()||shortsPost||dailyLookupPending||quotePending)return;const timer=window.setTimeout(()=>{void live.start()},0);return()=>window.clearTimeout(timer)},[live.start,shortsPost,dailyLookupPending,quotePending]);
@@ -226,8 +228,9 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
   {shortsPost&&geminiKey()&&live.state==="idle"?<p className="friend-shorts-start-hint" role="status">{t("home:shorts.startVoiceHint",{name:friend.name})}</p>:null}
   <ResumeGate live={live}>{!geminiKey()&&!guestStarted?<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory={topicMemoryEnabled} focusStartOnVerified={homeFirstAction} onGrant={async grant=>{setGuestStarted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>
    :guestStarted&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} onRetry={reopenGuestGate} metered={live.guestMetered} paid={live.paidVoice}/>
-   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
+   :<div className={shortsPost&&live.state==="idle"?"friend-shorts-controls is-ready":"friend-shorts-controls"}>{active?<FriendCallControls live={live} onEnd={endAndReturn} keyboard={composerDock.button} dock={composerDock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={friendVoiceStatus} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={endAndReturn} prominentInterrupt interruptLabel={t("friendLive.interrupt")}/>}</div>}</ResumeGate>
  </>;
+ if(leavingCall)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
  return <>
   <header className="app-header"><div className="shell inner">
    <div className="app-brand"><Link className="back-btn" to={shortsReturnTo||(intent==="speak"?"/learn":"/chat")} onClick={e=>{e.preventDefault();void endAndReturn(true)}} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></Link>
@@ -276,14 +279,14 @@ export function FriendLiveConversation({shortsPost,postUnavailable,canvasEnabled
       <span>{live.voicePhase==="no-transcript"?t("friendLive.noTranscript"):t("friendLive.noReply")}</span>
       {live.voicePhase==="no-reply"&&!guestStarted?<button type="button" className="live-btn" onClick={()=>void live.stop(true).then(()=>live.start(undefined,false,true))}>{t("controls.reconnect")}</button>:null}
      </div>:null}
-    {active&&canvas.view?.(sequence=>live.sendText(languageDirective+"\n[CANVAS LAB TEST] Call update_friend_canvas now. "+(sequence?"Use action sequence with 3 steps to act out a build failing, succeeding, then failing again. Use stable IDs and animate at least one character. Send all steps in one tool call.":"Actually draw a small house, a cat and a sun with action replace.")+" Then respond naturally.",false),voiceConnected&&live.state==="listening"&&!live.openingProtected)}
+    {active&&canvas.view?.(prompt=>live.sendText(languageDirective+prompt,false),voiceConnected&&live.state==="listening"&&!live.openingProtected,live.sendPreparedImage,voiceConnected&&live.state==="listening"&&!live.openingProtected&&live.voicePhase==="idle"&&!live.hasPendingPlayback()&&!live.visionSending&&!live.pendingImage&&!live.captionMedia.recognizingPending,composerDock.prefill)}
     <GroundingSources sources={live.searchSources} searchSuggestions={live.searchSuggestions} english={english}/>
     {active||interruptedCaptions?<FriendCallCaptions name={friend.name} guestAuxiliary={Boolean(guestAuxiliaryToken)} turns={live.captionTurns} recognitionInterrupted={live.state==="error"} learningFeedback={live.learningFeedback} input={live.input} output={live.output}
      learningLanguage={language} nativeLanguage={friendNativeLanguage} translationEnabled={translationEnabled}
      speaking={live.state==="speaking"} completedAssists={replyHints.assists} suggestionsEnabled={replyHints.enabled}/>:null}
     {/* Keyboard input belongs to the connected voice session only. */}
     {(active||interruptedCaptions)&&<LiveComposer live={live}
-     {...composerDock.composerProps} blocked={dailyLookupPending||sp.blocked(live)}
+     {...composerDock.composerProps} blocked={dailyLookupPending||sp.blocked(live)} postPending={dailyLookupPending}
      starters={[gameRoundStarter(language,friend.name,window.location.search),shortsStarter,fortuneContinue,dailyFortuneStarter,dailyQuoteStarter,dailyTopicStarter,...(fortuneReplies||[]),...homeStarters].filter((v):v is string=>Boolean(v))}/>}
     <p className="friend-live-footnote">{t("friendLive.footnote")}</p>
    </section>{active&&live.micEnabled&&<DesktopLivePanel kind="friend" label={friend.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>

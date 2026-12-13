@@ -12,9 +12,19 @@ test("teacher conversation waits for course and grammar modules only on explicit
  assert.match(loader,/courseApi\?\.courseLesson\(lessonId\|\|""\)\?\?null/);
  assert.match(loader,/import\("\.\/courseCatalog"\)/);
  assert.match(loader,/import\("\.\/grammarExplanation"\)/);
- assert.match(page,/const \[params\]=useSearchParams\(\),materials=useTeacherCallMaterials\(\);if\(params.has\("emperor"\)\)return <Navigate to="\/teacher\/scenarios" replace\/>;return <TopicCourseGate lesson=\{materials.course\}><TeacherNativeCourseGate lesson=\{materials.course\}>\{hint=><TeacherLiveSession \{\.\.\.materials\} nativeHint=\{hint\}\/>\}<\/TeacherNativeCourseGate><\/TopicCourseGate>/);
+ assert.match(page,/const \[params\]=useSearchParams\(\),materials=useTeacherCallMaterials\(\);if\(params.has\("emperor"\)\)return <Navigate to="\/teacher\/scenarios" replace\/>;if\(params.has\("material"\)&&!materials.material\)return <Navigate to="\/learn" replace\/>;return <TopicCourseGate lesson=\{materials.course\}><TeacherNativeCourseGate lesson=\{materials.course\}>\{hint=><TeacherLiveSession \{\.\.\.materials\} nativeHint=\{hint\}\/>\}<\/TeacherNativeCourseGate><\/TopicCourseGate>/);
  assert.match(read("TopicCourseGate.tsx"),/lesson\?\.specialty&&target!=="英文"/);
  assert.match(read("TeacherTextCourseChat.tsx"),/course\?use\(loadTeacherCourse\(\)\):null/);
  assert.match(page,/saveVoicePracticeProgress\(course.id,saved.turns\)/);
  assert.ok(Buffer.byteLength(page)<26000,"Existing TeacherLivePage component size limit");
+});
+
+test("reading links select only authored language-scoped material without loading catalogs for ordinary calls",()=>{
+ const loader=read("teacherCallMaterials.ts"),page=read("LivePage.tsx");
+ assert.match(loader,/readingAllowed&&target==="日文"&&materialId\.startsWith\("ja:"\)/);
+ assert.match(loader,/readingAllowed&&target==="中文"&&materialId\.startsWith\("zh:"\)/);
+ assert.match(loader,/import\("\.\/japaneseLessons\.mjs"\)/);assert.match(loader,/import\("\.\/chineseLessons\.mjs"\)/);
+ assert.match(loader,/explanation:lesson\.explanation\.en,kana:lesson\.kana\|\|undefined,examples:lesson\.examples/);
+ assert.match(loader,/JSON\.stringify\(data\)/);assert.match(loader,/Do not impose stages, count exchanges, infer mastery/);
+ assert.match(page,/material\?material\.titleEn/);assert.match(page,/!news&&!material\)markReviewPracticed/);
 });

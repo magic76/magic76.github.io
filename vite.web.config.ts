@@ -7,6 +7,23 @@ import {createCrewPwaIcon,createCrewShortcutIcon} from "./scripts/pwa-icons.mjs"
 
 const isCloudflareBuild = process.env.CREW_DEPLOY_TARGET === "cloudflare";
 
+// Opt-in measurement only. Default production and GitHub Pages builds stay unchanged.
+const bundleTrial = process.env.CREW_BUNDLE_TRIAL || "baseline";
+if (!["baseline", "strict", "inline-5k", "inline-16k"].includes(bundleTrial)) {
+  throw new Error("Unknown CREW_BUNDLE_TRIAL: " + bundleTrial);
+}
+const bundleTrialOutput = bundleTrial === "baseline" ? {} : {
+  strictExecutionOrder: true,
+  ...(bundleTrial === "strict" ? {} : {
+    // Rolldown 1.2.12 uses the experimental name; do not upgrade dependencies.
+    codeSplitting: {
+      experimentalInlineCommonChunks: {
+        maxSize: (bundleTrial === "inline-5k" ? 5 : 16) * 1024
+      }
+    }
+  })
+};
+
 type BuildInfo = {
   schema: 1;
   buildId: string | null;
@@ -78,7 +95,7 @@ export default defineConfig(({ command }) => {
       name: "crew-pwa-icons",
       apply: "build",
       generateBundle() {
-        for (const [name,size,maskable] of [["koolo-v4-180.png",180,false],["koolo-v4-192.png",192,false],["koolo-v4-512.png",512,false],["koolo-v4-maskable-512.png",512,true]] as const) {
+        for (const [name,size,maskable] of [["koolo-v5-180.png",180,false],["koolo-v5-192.png",192,false],["koolo-v5-512.png",512,false],["koolo-v5-maskable-512.png",512,true]] as const) {
           this.emitFile({type:"asset",fileName:"icons/"+name,source:createCrewPwaIcon(size,maskable)});
         }
         // The conventional /favicon.ico fallback also uses the approved PWA artwork.
@@ -109,6 +126,7 @@ export default defineConfig(({ command }) => {
       // illustrations. Only /assets/build/ receives an immutable cache header.
       rolldownOptions: {
         output: {
+          ...bundleTrialOutput,
           entryFileNames: "assets/build/[name]-[hash].js",
           chunkFileNames: "assets/build/[name]-[hash].js",
           assetFileNames: "assets/build/[name]-[hash][extname]"

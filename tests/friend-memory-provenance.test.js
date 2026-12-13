@@ -133,3 +133,38 @@ test("homepage uses newest verified same-friend and language title only with exp
  api.setFriendMemoryEnabled(false);
  assert.equal(api.getHomeChatTopic("zoe","English"),undefined);
 });
+
+test("friend support listens before advice and recalls only relevant verified follow-up hints",()=>{
+ const {api,localStorage}=memoryHarness();
+ localStorage.setItem("crew_friend_topics_v1_zoe_English",JSON.stringify([
+  {id:"v",key:"work",title:"Work frustration",summary:"Requirements changed",followUp:"How did the project go?",manual:false,updatedAt:1},
+  {id:"m",key:"manual",title:"Manual note",summary:"Edited by user",followUp:"Manual follow-up",manual:true,updatedAt:2}
+ ]));
+ const context=api.friendTopicContext("zoe","English");
+ assert.match(context,/Optional follow-up: How did the project go/);
+ assert.doesNotMatch(context,/Manual follow-up/);
+ assert.match(context,/Do not reopen painful subjects unprompted/);
+ assert.match(context,/relative dates and emotions as past context/);
+ assert.match(file,/When the user vents or complains, listen first/);
+ assert.match(file,/Offer advice only if requested or clearly welcomed/);
+ assert.match(file,/Never imply exclusivity/);
+ assert.equal(contract.rules.friends.listenBeforeAdvice,true);
+ api.setFriendMemoryEnabled(false);
+ assert.equal(api.friendTopicContext("zoe","English"),"");
+});
+
+test("friend context keeps scoped titles and prioritizes pinned/recent summaries within a bounded payload",()=>{
+ const {api,localStorage}=memoryHarness(),key="crew_friend_topics_v1_zoe_English";
+ const rows=Array.from({length:20},(_,i)=>({id:"t"+i,key:"k"+i,title:"topic-"+i+"-"+ "題".repeat(50),summary:"detail-"+i+"-"+ "文".repeat(165),followUp:"follow-"+i+"-"+ "問".repeat(85),manual:i===0,pinned:i===0,updatedAt:i+1}));
+ localStorage.setItem(key,JSON.stringify(rows));
+ const prompt=api.friendTopicContext("zoe","English");
+ const lines=prompt.split("\n").filter(line=>line.startsWith("[VERIFIED SAME-CHARACTER CHAT] - ")||line.startsWith("[USER-EDITED TOPIC NOTE] - "));
+ assert.equal(lines.length,20);
+ assert.ok(lines.join("\n").length<=2800);
+ assert.ok(lines[0].includes("detail-0-"));
+ assert.match(prompt,/\[USER-EDITED TOPIC NOTE\] - topic-0-/);
+ assert.equal(api.getFriendTopics("zoe","English").length,20);
+ assert.equal(api.friendTopicContext("zoe","French"),"");
+ assert.equal(api.friendTopicContext("yuna","English"),"");
+ api.setFriendMemoryEnabled(false);assert.equal(api.friendTopicContext("zoe","English"),"");
+});

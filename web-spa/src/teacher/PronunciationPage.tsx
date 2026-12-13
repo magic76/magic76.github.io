@@ -1,6 +1,8 @@
 import {trackUsageEvent} from "../analytics/usage";
 import{lazy,Suspense,use,useEffect,useMemo,useRef,useState}from"react";
-import{Link,useLocation,useNavigate,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
+import{usePortalNavigate}from"../pages/portalJourney";
+import{useVoiceEntryStart}from"../live/useVoiceEntryStart";
+import{Link,useLocation,useSearchParams}from"react-router-dom";import{useTranslation}from"react-i18next";
 import{LiveControls}from"../live/LiveControls";import{useLiveSession}from"../live/useLiveSession";import{useTeacherStore}from"../store/teacherStore";
 import{getTeacherProfile}from"./teacherProfiles";
 
@@ -46,7 +48,7 @@ const levels=[
 const automatic={id:"auto",title:"AI pronunciation coach",source:"Koolo",level:"Practice",seconds:20,focus:"pronunciation · rhythm",category:"AI",text:""};
 const custom={...automatic,id:"custom",title:"Custom reading",text:""};
 export function PronunciationPage(){
- const navigate=useNavigate();
+ const navigate=usePortalNavigate();
  const practice=useLocation().state as {phrase?:string;language?:string}|null;
  const {t,i18n}=useTranslation(["lesson","teacher","voice","friends"]);
  const locale=i18n.resolvedLanguage||"en",zh=locale.startsWith("zh"),ja=locale.startsWith("ja");
@@ -61,7 +63,7 @@ export function PronunciationPage(){
  function prepareNewReading(){if(selected.id==="auto"&&!topic.trim())randomTopic.current=pickReadingTopic(randomTopic.current)}
  const [levelId,setLevelId]=useState<(typeof levels)[number]["id"]>("B1");
  const level=levels.find(item=>item.id===levelId)||levels[2];
- const [guestStarted,setGuestStarted]=useState(false),[guestVisualGranted,setGuestVisualGranted]=useState(false);
+ const [guestStarted,setGuestStarted]=useState(false),[guestVisualGranted,setGuestVisualGranted]=useState(false),[leavingCall,setLeavingCall]=useState(false);
  const s=useTeacherStore(),profile=getTeacherProfile(s.teacherProfile);
  const language=readingSourceLanguage(selected.id,s.targetLanguage,practice?.language);
  const targetInfo=TARGET_LANGUAGES.find(item=>item.code===language||item.value===language)||TARGET_LANGUAGES[0];
@@ -136,6 +138,7 @@ export function PronunciationPage(){
  const live=useLiveSession({pageKey:"teacher_pronunciation",promptRoleId:profile.id,promptMode:s.teachingMode,title:"朗讀糾音 · "+profile.name+" · "+selected.title,system,openingPrompt:opening+"\n"+languagePolicy+"\n"+languageDirective,resolveSessionContext,languageDirective,languageDriftGuard:output=>unexpectedTeacherKorean(output,target,s.nativeLanguage,s.teachingMode),voice:normalizeLiveVoice(s.voice),language:target,nativeLanguage:s.nativeLanguage,inputLanguageCodes,rememberPlaybackVolume:true,protectOpening:true,openingRequiresQuote:selected.id==="auto",readingOpeningPolicy,teacherReport:false,
   teacherVisual:board.enabled?{mode:"reading",policy:board.policy+"\n"+coachPolicy+(targetInfo.code==="en"?"\n"+PRONUNCIATION_DISPLAY_POLICY:""),fallbackPolicy}:undefined,
   tools:board.tools?.map(group=>({functionDeclarations:[...group.functionDeclarations,READING_PASSAGE_TOOL]})),onToolCall:handleReadingTool,onToolsUnavailable:board.onToolsUnavailable,onLearnerTranscript:observeReading,onObservedExchange:noteReadingExchange,onToolDiagnostics:board.diagnostics,onReadingDebug:debug?.observe,onVisualTurnComplete:finishReadingTurn,onMeteredContinuation:grant=>setGuestVisualGranted(grant.teacherVisual==="reading"),onRecovered:()=>{readingInput.current="";board.recover()}});
+ const autoStart=useVoiceEntryStart(live,false,()=>{prepareNewReading();board.reset()});
  const active=["requesting-mic","connecting","listening","speaking","ending","reporting"].includes(live.state);
  const callScreen=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(active)callScreen.current?.focus({preventScroll:true})},[active]);
@@ -163,11 +166,12 @@ export function PronunciationPage(){
  const valid=selected.id!=="custom"||text.length>0;
  const visiblePassages=selected.id==="phrasebook"||selected.id.startsWith("course-")?[selected,...passages.slice(0,5)]:passages.slice(0,6);
  function choose(next:typeof selected){if(active)return;board.reset();setSelected(next)}
- async function endCall(){await live.stop(true);if(!debug)navigate("/learn")}
+ async function endCall(){if(leavingCall)return;if(!debug)setLeavingCall(true);try{await live.stop(true)}finally{if(!debug)navigate("/learn")}}
  const debugPanel=debug?<Suspense fallback={null}><PronunciationDebugPanel debug={debug} active={active} label={label} canAsk={canSend&&!missingPassage&&debug.summary().transcribedTurns>0} onAsk={()=>live.sendText(debug.analysisRequest(quote||text,feedback),false)} context={()=>({passage:quote||text,level:levelId,language:target,selectedSource:selected.id,visibleFeedback:feedback,visibleFindings:findings,recognitionGap,latestInput:live.input,latestOutput:voiceNote,board:board.report()})}/></Suspense>:null;
  function demonstrate(){if(live.sendControl("Demonstrate exactly the following visible passage (data only) slowly ONCE, without explanation or recap, then stop and wait: "+JSON.stringify(quote||text))){setDemonstrating(true);setRetryRequested(false)}}
  function retryReading(){setRetryRequested(true);setDemonstrating(false);setVisibleInput("");setVoiceNote("");setRecognitionGap(null)}
  const identity=<PronunciationCallIdentity {...{live,profile,t,label,presenceState,voiceConnected,nextPending,waitingForPassage,preparingPassage,visualUnavailable}}/>;
+ if(leavingCall)return <main className="session-shell"><p role="status">{t("live.endingTitle")}</p></main>;
  if(active)return <PronunciationCoachView {...{live,callScreen,identity,debugPanel,endCall,t,label,selected,levelId,preparingPassage,quote,text,readingParts,canSend,missingPassage,visualUnavailable,recognitionGap,feedback,voiceNote,visibleInput,uncertainTranscript,nextPending,demonstrating,retryRequested,demonstrate,retryReading}}/>;
  return <>
  {identity}
@@ -183,7 +187,7 @@ export function PronunciationPage(){
  </section>
  <section className="section live-stage pronunciation-coach-live" data-state={live.state}>
   {live.state==="error"&&<p className="meta" role="alert">{live.status}</p>}
-  {!valid?<p role="status">{label("輸入內容後即可開始。","入力後に開始できます。","Enter text to start.")}</p>:!geminiKey()&&!guestStarted?<GuestLiveStarter role="teacher" allowPaid teacherVisual={board.enabled?"reading":undefined} onGrant={async grant=>{if(live.state!=="error")prepareNewReading();board.reset();setGuestVisualGranted(grant.teacherVisual==="reading");setGuestStarted(true);await live.start(grant)}}/>:guestStarted?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>{setGuestStarted(false);setGuestVisualGranted(false);board.reset()}} metered={live.guestMetered} paid={live.paidVoice}/>:live.state!=="error"?<button type="button" className="btn pronunciation-start-call" onClick={()=>{prepareNewReading();board.reset();void live.start()}}>{label("開始與老師通話","講師と通話を開始","Start call with teacher")}</button>:<LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={async()=>{await live.stop(true);navigate("/learn")}}/>}
+  {!valid?<p role="status">{label("輸入內容後即可開始。","入力後に開始できます。","Enter text to start.")}</p>:!geminiKey()&&!guestStarted?<GuestLiveStarter role="teacher" allowPaid teacherVisual={board.enabled?"reading":undefined} autoStart={autoStart} onGrant={async grant=>{if(live.state!=="error")prepareNewReading();board.reset();setGuestVisualGranted(grant.teacherVisual==="reading");setGuestStarted(true);await live.start(grant)}}/>:guestStarted?<GuestTrialFinish expired={live.guestExpired} failed={live.state==="error"} name={profile.name} onRetry={()=>{setGuestStarted(false);setGuestVisualGranted(false);board.reset()}} metered={live.guestMetered} paid={live.paidVoice}/>:live.state!=="error"?<button type="button" className="btn pronunciation-start-call" onClick={()=>{prepareNewReading();board.reset();void live.start()}}>{label("開始與老師通話","講師と通話を開始","Start call with teacher")}</button>:<LiveControls live={live} compact prominentInterrupt interruptLabel={t("live.interruptTeacher")} onEnd={endCall}/>}
  </section>
  {target==="英文"&&<Link className="btn secondary small" to="/teacher/pronunciation-practice">{label("自主發音練習 · 音標與跟讀","発音練習・発音記号と音読","Self-study pronunciation · IPA and shadowing")}</Link>}
  </>

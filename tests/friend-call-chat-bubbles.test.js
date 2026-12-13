@@ -15,7 +15,8 @@ test("AI bubble is left, learner bubble is right using existing call colors",()=
 test("translation stays in AI bubble and 2-3 latest suggestions float at bottom",()=>{
  const original=list.indexOf("{turn.output.trim()}</p>"),translation=list.indexOf('{renderTranslation(turn.output?.trim()||""');
  assert.ok(original>=0&&translation>original,"translation follows AI text");
- assert.match(list,/\{renderFloatingSuggestions\(latestAiKey\)\}/);
+ assert.match(list,/\{!inlineLearning&&renderFloatingSuggestions\(latestAiKey\)\}/);
+ assert.match(list,/\{inlineLearning&&renderFloatingSuggestions\(turn.index\)\}/);
  assert.match(list,/replies\.slice\(0,3\)/);
 });
 test("suggestions are replaced, cleared on new Zoe output, and old transcript remains",()=>{
@@ -47,7 +48,7 @@ test("new and modified TSX remain below 26000 bytes",()=>{
 
 test("identical rerenders leave manual scroll intact; streaming follows only with no active gesture",()=>{
  const fragment=list.slice(list.indexOf(" const contentKey=JSON.stringify"),list.indexOf(" function onScroll("));
- const render=Function("completed","showCurrentInput","currentInput","showCurrentOutput","currentOutput","translationEnabled","needTranslation","translationRows","suggestionsEnabled","suggestions","scrollRef","followRef","useEffect","learningFeedback","visualReply","touchStart","autoTop","lastTop","completedAssists","historicalTranslations",fragment);
+ const render=Function("completed","showCurrentInput","currentInput","showCurrentOutput","currentOutput","translationEnabled","needTranslation","translationRows","suggestionsEnabled","suggestions","scrollRef","followRef","useEffect","learningFeedback","visualReply","touchStart","autoTop","lastTop","completedAssists","historicalTranslations","photo","recognizingPending",fragment);
  let writes=0,prior,top=100;const pane={scrollHeight:900,clientHeight:300,get scrollTop(){return top},set scrollTop(value){top=Math.min(value,600);writes++}};
  const follow={current:true},touch={current:null},auto={current:null},last={current:0};
  const run=(output,rows=[],revision="")=>render([{input:"Hi",output:"Hello"}],false,"",true,output,true,true,rows,true,[],{current:pane},follow,(effect,[key])=>{if(key!==prior){prior=key;effect()}},{},{revision},touch,auto,last,undefined,new Map());
@@ -116,9 +117,50 @@ test("translation and latest reply hints default closed, expand only on the asso
  assert.match(list,/\[openHints,setOpenHints\]=useState<number\|null>\(null\)/);
  assert.match(list,/openTranslation===index/);
  assert.match(list,/expanded&&<div className="friend-bubble-translation"/);
- assert.match(list,/hintsOpen&&<div className="friend-bubble-suggestions/);
+ assert.match(list,/hintsOpen&&<div className=\{inlineLearning\?"friend-bubble-suggestions"/);
  assert.match(list,/aria-expanded=\{expanded\}/);
  assert.match(list,/turn.id\|\|"caption:"\+turn.index,turn.index/);
  assert.match(list,/if\(!translationEnabled\|\|!needTranslation\)return null/);
  assert.match(list,/suggestionsEnabled&&latestAiKey===key/);
+});
+
+
+test("teacher photo and pending voice captions appear without a fabricated persisted turn",()=>{
+ assert.match(list,/turn\.input\?\.trim\(\)\|\|turn\.output\?\.trim\(\)\|\|turn\.photo/);
+ assert.match(list,/showCurrentInput\|\|photo\|\|recognizingPending\?<section/);
+ assert.match(list,/recognizingPending\?<p role="status" className="friend-caption-pending">/);
+ assert.match(list,/src=\{turn\.photo\}/);assert.match(list,/src=\{photo\}/);
+ assert.match(list,/learnerDraft!==undefined\|\|currentInput!==lastInput/);
+ const live=read("web-spa/src/live/useLiveSession.ts"),composer=read("web-spa/src/live/LiveComposer.tsx");
+ assert.match(live,/currentCaptionsRef\.current=\[\.\.\.currentCaptionsRef\.current,photo\?\{\.\.\.turn,photo\}:turn\]/);
+ assert.match(live,/turnsRef\.current=\[\.\.\.priorTurns,\.\.\.all\]/);
+ assert.match(composer,/!live\.pendingImage&&/);
+ assert.match(composer,/live\.sendStagedImage\(\)/);assert.match(composer,/live\.discardStagedImage\(\)/);
+});
+
+test("explicit latest translation and hints resume follow, historical translation stays visible in its own bubble",()=>{
+ const fragment=list.slice(list.indexOf(" // Explicit assistance"),list.indexOf(" const onBubbleClick=")).replace("querySelector<HTMLElement>","querySelector");
+ const render=Function("requestedAssist","scrollRef","openTranslation","openHints","latestHintKey","touchStart","followRef","autoTop","lastTop","useEffect",fragment);
+ const requested={current:"translation"},follow={current:false},auto={current:null},last={current:0},touch={current:null};
+ const pane={scrollTop:100,scrollHeight:900,clientHeight:300,getBoundingClientRect:()=>({top:0,bottom:300}),querySelector:()=>({getBoundingClientRect:()=>({top:250,bottom:390,height:140})})};
+ const run=(translation,hints,latest)=>render(requested,{current:pane},translation,hints,latest,touch,follow,auto,last,fn=>fn());
+ run(2,null,2);assert.equal(pane.scrollTop,900);assert.equal(follow.current,true);
+ pane.scrollTop=100;requested.current="hints";follow.current=false;run(null,2,2);assert.equal(pane.scrollTop,900);assert.equal(follow.current,true);
+ pane.scrollTop=100;requested.current="translation";run(0,null,2);assert.equal(pane.scrollTop,190);assert.equal(follow.current,false);
+ requested.current=null;run(0,null,2);assert.equal(pane.scrollTop,190,"unrelated rerender does not jump");
+ requested.current="translation";run(null,null,2);assert.equal(pane.scrollTop,190,"closing does not jump");
+ assert.match(list,/data-assist-kind="translation" data-assist-index=\{index\}/);
+ assert.match(list,/data-assist-kind="hints" data-assist-index=\{hintKey\}/);
+});
+test("a new message resumes follow, streaming of the same message does not interrupt manual reading",()=>{
+ const fragment=list.slice(list.indexOf(" // A new visible message"),list.indexOf(" // Follow a completed reply")).replaceAll(" as [number,boolean,boolean]","");
+ const render=Function("turns","showCurrentInput","recognizingPending","photo","showCurrentOutput","hasVisual","useRef","useEffect","pendingCompletionScroll","settleCompletionScroll",fragment);
+ const pending={current:false};let previous,settles=0;
+ const run=(count,user,ai)=>render(Array(count),user,false,null,ai,()=>false,value=>previous??(previous={current:value}),fn=>fn(),pending,()=>{settles++;pending.current=false});
+ run(0,false,false);assert.equal(settles,0);
+ run(0,true,false);assert.equal(settles,1);
+ run(0,true,false);assert.equal(settles,1);
+ run(0,true,true);assert.equal(settles,2);
+ run(1,false,false);assert.equal(settles,3);
+ run(1,false,false);assert.equal(settles,3);
 });

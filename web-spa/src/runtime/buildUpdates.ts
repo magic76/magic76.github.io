@@ -25,6 +25,10 @@ function isBuildInfo(value: unknown): value is BuildInfo {
 
 let latest: BuildInfo | null = null;
 let pending = false;
+// Focus and visibilitychange often arrive together; successful public version
+// checks can be reused briefly. Failures/aborted checks never suppress retry.
+const BUILD_CHECK_COALESCE_MS = 5000;
+let lastSuccessfulCheck: number | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let controller: AbortController | null = null;
 const listeners = new Set<() => void>();
@@ -34,6 +38,8 @@ export async function checkCrewBuild() {
   // StrictMode subscription replay can abort an in-flight check and re-subscribe
   // immediately; do not stall the next attempt until the polling interval.
   if (pending && controller && !controller.signal.aborted) return;
+  const now = Date.now();
+  if (lastSuccessfulCheck !== null && now >= lastSuccessfulCheck && now - lastSuccessfulCheck < BUILD_CHECK_COALESCE_MS) return;
   pending = true;
   const request = new AbortController();
   controller = request;
@@ -42,7 +48,9 @@ export async function checkCrewBuild() {
     const response = await fetch(url, {cache: "no-store", signal: request.signal});
     if (!response.ok) return;
     const data: unknown = await response.json();
-    if (isBuildInfo(data) && data.buildId !== latest?.buildId) {
+    if (controller !== request || request.signal.aborted || !isBuildInfo(data)) return;
+    lastSuccessfulCheck = Date.now();
+    if (data.buildId !== latest?.buildId) {
       latest = data;
       listeners.forEach(listener => listener());
     }

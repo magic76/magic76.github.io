@@ -6,10 +6,24 @@ test("only connected voice calls opt into the keyboard dock, including Shorts",(
  const teacher=read("teacher/LivePage.tsx"),friend=read("friends/FriendLiveConversation.tsx");
  assert.match(teacher,/useCallComposerDock\(voiceConnected&&!endingCourse\)/);
  assert.match(friend,/useCallComposerDock\(voiceConnected\)/);
- for(const page of [teacher,friend]){
-  assert.match(page,/keyboard=\{composerDock\.button\}/);
-  assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
+ assert.match(friend,/keyboard=\{composerDock\.button\}/);
+ assert.match(teacher,/keyboard=\{inputDock\(live,profile,composerDock,sp\.available,p\)\}/);
+ assert.match(teacher,/const voiceConnected=live\.micEnabled&&\(live\.state==="listening"\|\|live\.state==="speaking"\)/);
+ for(const page of [teacher,friend])assert.match(page,/\{\.\.\.composerDock\.composerProps\}/);
+ const tools=read("teacher/TeacherLiveTools.tsx");
+ assert.match(tools,/if\(!composer\.button\|\|!live\.micEnabled\|\|!\(live\.state==="listening"\|\|live\.state==="speaking"\)\)return undefined/);
+ assert.match(tools,/return live\.guestMode\?composer\.button:<TeacherImageDock live=\{live\} profile=\{profile\} composer=\{composer\} showCameraTip=\{showCameraTip\}\/>/);
+ // Execute the actual input selector, substituting only the JSX element with a sentinel.
+ const body=tools.slice(tools.indexOf("export function inputDock("),tools.indexOf("/** Still capture"));
+ const select=Function(body.slice(body.indexOf("\n")+1,body.lastIndexOf("}")).replace("<TeacherImageDock live={live} profile={profile} composer={composer} showCameraTip={showCameraTip}/>","imageDock").replace(/^/,"return function(live,composer,imageDock,ordinary=false,params){\n")+"\n}");
+ const input=select(),keyboard={},imageDock={};
+ for(const state of ["idle","requesting-mic","connecting","listening","speaking","ending","reporting","ended","error"]){
+  for(const micEnabled of [false,true])for(const guestMode of [false,true])for(const enabled of [false,true]){
+   const connected=enabled&&micEnabled&&["listening","speaking"].includes(state);
+   assert.equal(input({state,micEnabled,guestMode},{button:enabled?keyboard:undefined},imageDock),connected?(guestMode?keyboard:imageDock):undefined,`${state}, mic=${micEnabled}, guest=${guestMode}, enabled=${enabled}`);
+  }
  }
+ assert.match(read("live/LiveComposer.tsx"),/const open=\(\)=>\{if\(!enabled\)return;/);
  const controls=read("friends/FriendCallControls.tsx");
  assert.match(controls,/className="friend-call-side">\{keyboard\|\|\(header&&<button[^>]*disabled/);
 });
@@ -42,4 +56,45 @@ test("voice keyboard stays collapsed before connection and during recovery",()=>
  assert.equal(collapsed(true,false),true,"connected, before user opens keyboard");
  assert.equal(collapsed(true,true),false,"connected, explicit keyboard opening");
  assert.match(composer,/if\(!enabled\)setExpanded\(false\)/);
+});
+
+
+test("connected dock can swipe right to text and left to speech without replacing the session",()=>{
+ const controls=read("friends/FriendCallControls.tsx"),composer=read("live/LiveComposer.tsx"),teacher=read("teacher/LivePage.tsx"),friend=read("friends/FriendLiveConversation.tsx");
+ for(const page of [teacher,friend])assert.match(page,/dock=\{composerDock\}/);
+ assert.match(controls,/onTouchStart=\{dock\?\.button\?swipeStart:undefined\}/);
+ assert.equal((controls.match(/className="call-composer-switch"/g)||[]).length,1);
+ assert.match(controls,/onClick=\{dock.expanded\?dock.close:dock.open\}/);
+ assert.match(controls,/dock.expanded\?<MicIcon\/>:<svg/);
+ assert.match(controls,/aria-label=\{t\(dock.expanded\?"compact.aria":"textChat.ui.message"\)\}/);
+ assert.match(composer,/expanded:enabled&&expanded/);
+ assert.match(composer,/querySelector\("textarea"\)\?\.blur/);
+ const start=controls.indexOf("const swipeEnd="),end=controls.indexOf("\n",start);
+ const gesture=controls.slice(start,end).replace("(event:TouchEvent<HTMLDivElement>)","(event)");
+ const run=Function("touch","dock","event",gesture+";swipeEnd(event)");
+ for(const [expanded,x,y,expected] of [[false,65,5,"open"],[true,-65,5,"close"],[false,-65,5,""],[true,65,5,""],[false,70,90,""],[false,20,0,""]]){
+  let action="";const touch={current:{x:0,y:0}},dock={button:{},expanded,open:()=>{action="open"},close:()=>{action="close"}};
+  run(touch,dock,{changedTouches:[{clientX:x,clientY:y}]});assert.equal(action,expected);assert.equal(touch.current,null);
+ }
+ assert.match(read("live/callDock.css"),/data-composer-mode=text[^\n]*\.friend-call-primary/);
+});
+
+
+test("single alternate-mode button is right-aligned with stable status space",()=>{
+ const css=read("live/callDock.css"),composer=read("live/LiveComposer.tsx");
+ assert.match(css,/\.call-composer-switch-row\{[^}]*grid-template-columns:44px minmax\(0,1fr\) 44px/);
+ assert.match(css,/\.call-composer-switch\{[^}]*grid-column:3;grid-row:1;justify-self:end/);
+ assert.match(css,/\.call-composer-switch\{[^}]*min-width:44px;min-height:44px/);
+ assert.doesNotMatch(css,/\.call-composer-switch button span/);
+ assert.match(css,/\[data-composer-mode\] .friend-phone-buttons\.is-modern .friend-phone-keyboard\{display:none\}/);
+ assert.match(composer,/document.getElementById\(inputId\+"-mode"\)\|\|buttonRef.current/);
+});
+
+test("recording keeps the stop control visible even if keyboard is expanded",()=>{
+ const controls=read("friends/FriendCallControls.tsx");
+ const mode=Function("dock","recording","return "+controls.match(/data-composer-mode=\{([^}]+)\}/)[1]);
+ for(const recording of [false,true])for(const expanded of [false,true]){
+  assert.equal(mode({button:{},expanded},recording),expanded&&!recording?"text":"voice");
+ }
+ assert.match(controls,/else if\(recording\)live\.finishReading\(\)/);
 });

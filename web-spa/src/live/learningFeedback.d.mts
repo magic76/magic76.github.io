@@ -1,4 +1,4 @@
-export type LearningFeedback={original:string;corrected:string;explanation:string;type:"grammar"|"wording"|"natural"};
+export type LearningFeedback={original:string;corrected:string;explanation:string;type:"grammar"|"wording"|"natural";corrections?:LearningFeedback[]};
 export type LearningFeedbackByTurn=Record<number,LearningFeedback>;
 type ToolGroup={functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>};
 export const LEARNING_FEEDBACK_FUNCTION:string;
@@ -10,3 +10,4 @@ export function validateLearningFeedback(args:unknown):LearningFeedback|null;
 export function preservesEnglishGrammarContent(original:string,corrected:string):boolean;
 export function createLearningFeedbackQueue():{propose(call:{id?:string;args?:unknown}):Record<string,unknown>;complete(input?:string,language?:string):LearningFeedback|null;clear():void};
 export function appendLearningFeedbackTool(tools?:ToolGroup[]):ToolGroup[];
+export function parseAuxiliaryCorrections(input:string,raw:unknown,language?:string):LearningFeedback[];

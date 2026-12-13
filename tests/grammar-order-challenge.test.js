@@ -26,3 +26,13 @@ test("ordering stays inside the existing grammar lesson and saves local results"
  assert.ok(ui.includes("submitted.current"));
  assert.doesNotMatch(ui,/useLiveSession|fetch\s*\(|getUserMedia/);
 });
+
+test("sentence order provides an empty workspace, reversible chunks and a reset without recording an attempt",()=>{
+ const ui=read("GrammarOrderChallenge.tsx"),css=read("learningFlow.css");
+ assert.match(ui,/className="crew-order-answer"[\s\S]*?!selected.length/);
+ assert.match(ui,/setSelected\(previous=>previous.filter/);
+ assert.match(ui,/onClick=\{\(\)=>setSelected\(\[\]\)\}/);
+ assert.match(ui,/disabled=\{selected.length!==item.chunks.length\} onClick=\{check\}/);
+ assert.match(css,/\.crew-order-answer\{min-height:56px/);
+ assert.match(css,/\.crew-order-answer \.btn,\.crew-order-bank \.btn,\.crew-order-reset,\.crew-order-check\{min-height:44px/);
+});

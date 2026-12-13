@@ -50,7 +50,7 @@ test("Learn removes duplicate secondary shortcuts while preserving canonical des
  assert.match(source,/to="\/teacher\/reports"/);
  assert.match(snapshot,/to="\/teacher\/reports"/);
  assert.doesNotMatch(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?<\/nav>/);
- for(const [route,icon] of [['vocabulary','cards'],['pronunciation','mic'],['textbook','book']])assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
+ for(const [route,icon] of [['vocabulary','cards'],['textbook','book']])assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
  assert.match(source,/to="\/teacher\/phrasebook\?view=word-building"/);
  assert.doesNotMatch(source,/to="\/teacher\/phrasebook\?view=listening"/);
  assert.match(hub,/LearnHubExtras tools=\{learnTools\.filter\(tool=>learningRouteAvailable\(tool\.to,shownTarget\)\)\}/);
@@ -66,8 +66,8 @@ test("Learn prioritizes teacher speaking and opens the daily dashboard only on d
  const extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  const css=read("web-spa/src/pages/crewSections.css");
  const entry=read("web-spa/src/teacher/LearningPlanEntry.tsx");
- assert.ok(hub.indexOf("<LearningPlanEntry withTeacher/>")>=0&&hub.indexOf("<LearningPlanEntry withTeacher/>")<hub.indexOf("<LearnHubExtras tools="));
- assert.match(entry,/<CurrentTeacherCard next=\{next\}\/>\}\s*\{banner\}/);
+ assert.ok(hub.indexOf("<LearningPlanEntry withTeacher afterTeacher=")>=0&&hub.indexOf("<LearningPlanEntry withTeacher afterTeacher=")<hub.indexOf("<LearnHubExtras tools="));
+ assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>\}\s*\{withTeacher&&afterTeacher\?afterTeacher\(banner,next\?\.continuation\?\?null\):banner\}/);
  assert.ok(hub.indexOf("<LearnHubExtras tools=")<hub.indexOf("<LearningFocusCard/>"));
  assert.ok(hub.indexOf("<LearningFocusCard/>")<hub.indexOf("<LearningSnapshot compact/>"));
  assert.match(hub,/<button[^>]*className="btn secondary small crew-learn-progress-trigger"[^>]*aria-haspopup="dialog"[^>]*onClick=\{\(\)=>setProgressOpen\(true\)\}>\{tTeacher\("my.kicker"\)\}<\/button>/);
@@ -144,7 +144,9 @@ test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
  assert.doesNotMatch(nav,/learn-speaking|hub\.speaking/);
  assert.match(source,/to="\/teacher\/scenarios"[^\n]*<Icon name="messages-square"\/>/);
- assert.ok(nav.includes('tool.to==="/teacher/pronunciation"?"learn-pronunciation":"learn-reading"'));
+ assert.match(nav,/<Icon name="learn-reading"\/>/);
+ assert.doesNotMatch(nav,/\/teacher\/pronunciation|to="\/chat"/);
+ assert.match(read("web-spa/src/pages/LearnStartCard.tsx"),/learnStartOption\(target,value,continuation\)/);
  assert.match(read("web-spa/src/labs/AiTalkLabEntry.tsx"),/<Icon name="learn-duet"\/>/);
  const icons=read("web-spa/src/components/Icon.tsx");
  for(const name of ["messages-square","audio-lines","book-open","learn-speaking","learn-duet","learn-pronunciation","learn-reading"])assert.ok(icons.includes('"'+name+'":<'));
@@ -159,7 +161,7 @@ test("AI activities share one mobile grid and static route-specific colors",()=>
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
  assert.match(nav,/<AiTalkLabEntry locale=\{locale\}\/>/);
  assert.match(css,/@media\(max-width:700px\)\{\.crew-learn-teacher-shortcuts\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
- for(const route of ["/teacher/pronunciation","/teacher/textbook","/lab/ai-talk"])assert.ok(css.includes('a[href$="'+route+'"]{--learn-tile:'));
+ for(const route of ["/teacher/textbook","/lab/ai-talk"])assert.ok(css.includes('a[href$="'+route+'"]{--learn-tile:'));
  assert.doesNotMatch(css,/crew-pronunciation-breathe/);
  assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-learn-tool\{[^}]*min-height:98px;[^}]*background:var\(--surface\)/);
  assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-section-card-icon\{[^}]*width:40px;height:40px;[^}]*background:var\(--learn-tile/);
@@ -188,7 +190,7 @@ test("first speaking entry and core tools do not wait for optional picker, lesso
  const card=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),extras=read("web-spa/src/pages/LearnHubExtras.tsx");
  assert.match(card,/const TeacherProfilePicker=lazy\(\(\)=>import\("\.\/TeacherProfilePicker"\)/);
  assert.match(card,/\{picker&&<Suspense[^>]*[\s\S]*?<TeacherProfilePicker onClose=\{closePicker\}\/>/);
- assert.match(card,/<Link className="crew-learn-teacher-start" to=\{selected.href\}>\s*<Icon name="mic"\/>/);
+ assert.match(card,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>\s*<Icon name="mic"\/>/);
  assert.match(card,/try\{setScene\(localStorage\.getItem/);
  assert.doesNotMatch(extras,/useRouteNamespace\("lesson"\)|if\(!ready\)return null|from "\.\.\/teacher\/courseLocale"/);
  assert.doesNotMatch(extras,/courseProgress|courseLocale|recommendedLesson/);
@@ -250,4 +252,21 @@ test("teacher home recommends one action, with deliberate alternatives and safe 
  assert.match(card,/selection\?\.key===choiceKey\?selection.id:null/);
  assert.match(card,/choicesOpen&&<QuickDialog/);
  assert.doesNotMatch(card,/crew-learn-teacher-free|saved\.turns|writeCheckpoint/);
+});
+
+test("Learn first-screen teacher card keeps its compact 72px portrait and 48px primary action on phones",()=>{
+ const css=read("web-spa/src/pages/crewSections.css");
+ const card=css.match(/\.crew-learn-teacher-card\{([^}]+)\}/)[1];
+ assert.match(card,/border:0;border-radius:20px/);
+ assert.match(card,/background:linear-gradient\(135deg,/);
+ const portrait=[...css.matchAll(/\.crew-learn-teacher-portrait\{([^}]+)\}/g)];
+ assert.equal(portrait.length,1,"no smaller mobile portrait override");
+ assert.match(portrait[0][1],/width:72px;height:72px/);
+ assert.match(portrait[0][1],/border-radius:50%/);
+ assert.match(portrait[0][1],/box-shadow:0 0 0 2px #dcd5ff/);
+ const start=[...css.matchAll(/\.crew-learn-teacher-start\{([^}]+)\}/g)];
+ assert.match(start[0][1],/min-height:48px/);
+ assert.ok(start.slice(1).every(([,rule])=>!rule.includes("min-height")),"mobile must inherit the 48px target");
+ assert.match(css,/\.crew-learn-teacher-card\{padding:9px 12px;gap:8px\}/);
+ assert.match(css,/\.crew-learn-teacher-identity\{grid-template-columns:72px minmax\(0,1fr\) fit-content\(38%\);gap:8px\}/);
 });

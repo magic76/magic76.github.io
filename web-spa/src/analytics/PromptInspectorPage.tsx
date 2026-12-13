@@ -68,6 +68,7 @@ const catalog={
 type Capture=NonNullable<ReturnType<typeof promptInspectionState>["report"]>;
 function Channel({label,channel}:{label:string;channel:Capture["system"]}){
  return <section className="panel section"><h2>{label}</h2><p>{channel.chars.toLocaleString()} 字元 · 遮蔽 {channel.redactedChars.toLocaleString()} · 已知重複區塊 {channel.duplicates.length}</p>
+ {Object.entries(channel.memoryChars).map(([name,chars])=><p className="meta" key={name}>記憶 {name}：{chars.toLocaleString()} 字元</p>)}
  {channel.duplicates.length>0&&<p role="status">重複：{channel.duplicates.join("、")}</p>}
  {channel.segments.map((segment,index)=>segment.id?<details key={index} className="usage-fold"><summary>{segment.id} · {segment.chars} 字元</summary><p className="meta">{segment.source}</p><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{segment.text}</pre></details>:<p key={index} className="meta">[未列入安全清單的內容已遮蔽：{segment.chars} 字元]</p>)}
  </section>;

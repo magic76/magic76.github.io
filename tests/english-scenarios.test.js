@@ -91,7 +91,15 @@ test("custom scenario extends existing roleplay and keeps regular courses and qu
  const page=read("teacher/CoursePage.tsx"),entry=read("teacher/CustomScenarioEntry.tsx"),materials=read("teacher/teacherCallMaterials.ts"),gate=read("teacher/TopicCourseGate.tsx"),live=read("teacher/LivePage.tsx");
  assert.match(page,/<CustomScenarioEntry\/>/);
  assert.match(page,/lessonUnlocked\(briefing.id\)/);
- assert.match(entry,/navigate\(CUSTOM_SCENARIO_PATH,\{state:\{customScenario:valid\}\}\)/);
+ const submit=entry.match(/onSubmit=\{(event=>\{event.preventDefault\(\);if\(valid\)navigate\(CUSTOM_SCENARIO_PATH,\{state:\{customScenario:valid,\.\.\.journey,startVoice:true\}\}\)\})\}/);
+ assert.ok(submit,"only a valid explicit submission may launch the custom scenario");
+ const makeSubmit=new Function("valid","journey","navigate","CUSTOM_SCENARIO_PATH","return "+submit[1]);
+ for(const valid of [null,"Hotel check-in"])for(const journey of [undefined,{portalMode:"scenario"}]){
+  let prevented=0;const calls=[];
+  makeSubmit(valid,journey,(...args)=>calls.push(args),"/teacher/live?custom=1")({preventDefault(){prevented++}});
+  assert.equal(prevented,1);
+  assert.deepEqual(calls,valid?[["/teacher/live?custom=1",{state:{customScenario:valid,...journey,startVoice:true}}]]:[]);
+ }
  assert.match(entry,/disabled=\{!valid\}/);
  assert.doesNotMatch(entry,/localStorage|sessionStorage|useLiveSession|fetch\s*\(|getUserMedia|geminiKey/);
  assert.match(materials,/customScenario:readCustomScenario\(params,state\)/);
@@ -101,10 +109,49 @@ test("custom scenario extends existing roleplay and keeps regular courses and qu
  assert.match(live,/Boolean\(mission\)/);
  assert.match(live,/useLiveSession\(/);
  assert.match(live,/saveVoicePracticeProgress\(course.id,saved.turns\)/);
- assert.match(live,/if\(customScenario\)\{if\(endRequestedRef.current\)return;endRequestedRef.current=true;try\{await live.stop\(true\)\}finally\{navigate\("\/teacher\/course"\)\}return\}/);
+ assert.match(live,/const endAndReturn=async\(preserve=false\)=>\{\s*if\(endRequestedRef.current\|\|endingCourse\)\{[^}]*return;\s*\}\s*endRequestedRef.current=true;/);
+ assert.match(live,/if\(customScenario\|\|personalized\|\|grammarReturn\|\|guest\|\|course\?\.specialty==="writing"\|\|!course\)setLeavingCall\(true\)/);
+ assert.match(live,/if\(customScenario\)\{try\{await live\.stop\(true\)\}finally\{navigate\("\/teacher\/course"\)\}return\}/);
  const locales=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")).locales;
  for(const {code} of locales){
   const copy=JSON.parse(read("i18n/locales/"+code+"/teacher.json")).customScenario;
   for(const key of ["title","description","label","placeholder","privacy","start","goal"])assert.ok(copy[key]?.trim(),code+"/"+key);
  }
+});
+
+test("scenario reading stays primary and quiz completion promotes related practice",()=>{
+ const page=read("teacher/EnglishScenariosPage.tsx"),quiz=read("teacher/SelfStudyQuiz.tsx");
+ assert.ok(page.indexOf('to="/teacher/course"')>page.indexOf('ENGLISH_SCENARIOS.filter'));
+ assert.ok(page.includes('onComplete={()=>setQuizComplete(true)} onRestart={()=>setQuizComplete(false)}'));
+ assert.ok(page.includes('quizComplete?"primary":"secondary"'));
+ assert.ok(quiz.includes('className="btn primary crew-learning-full-cta" onClick={()=>advance(question.id)}'));
+});
+
+test("Café lesson leads with its existing optional full dialogue and the actual question count",()=>{
+ const page=read("teacher/EnglishScenariosPage.tsx"),scenario=bank.englishScenario("cafe-order");
+ assert.equal(scenario.titleZh,"咖啡店點餐");assert.equal(scenario.questions.length,3);
+ assert.match(page,/firstStep=scenario.slug==="cafe-order"/);
+ assert.match(page,/\{firstStep&&<p id="crew-coffee-first-step" className="crew-study-first-step">\{t\("coffeeFirstStep",\{questionCount:scenario.questions.length\}\)\}/);
+ assert.match(page,/aria-describedby=\{firstStep\?"crew-coffee-first-step":undefined\} disabled=\{active!==null&&!canStop\}/);
+ assert.match(page,/const stoppable=active!==null&&canStop/);
+ const handler=page.match(/onClick=\{(\(\)=>\{if\(stoppable\)stop\(\);else if\(active===null\)void listen\(scenario.lines.map\(line=>line\[1\]\).join\(" "\),"all"\)\})\}/);
+ assert.ok(handler,"full dialogue action must reuse the existing explicit playback and cancellation");
+ for(const [active,canStop,expected] of [[null,false,"play"],["all",true,"stop"],["line-0",true,"stop"],["all",false,"none"]]){
+  const calls=[];
+  new Function("stoppable","active","stop","listen","scenario","return "+handler[1])(active!==null&&canStop,active,()=>calls.push("stop"),(text,id)=>{assert.equal(id,"all");assert.equal(text,scenario.lines.map(line=>line[1]).join(" "));calls.push("play")},scenario)();
+  assert.deepEqual(calls,expected==="none"?[]:[expected]);
+ }
+ assert.ok(page.indexOf('id="crew-coffee-first-step"')<page.indexOf('className="crew-scenario-controls"'));
+ assert.match(page,/<div className="crew-scenario-teacher"><StudyTeacherFollowUp topic=\{scenario.titleEn\} locale=\{locale\} compact\/>/);
+ assert.ok(page.indexOf('className="crew-scenario-teacher"')>page.indexOf('className="crew-scenario-dialogue"'));
+ assert.match(page,/className="crew-scenario-settings"/);
+ assert.match(page,/checked=\{slow\} disabled=\{active!==null\}/);
+ assert.match(page,/checked=\{translations\}/);
+ assert.match(page,/<LessonSpeechButton active=\{active===id\}/);
+ const css=read("teacher/englishScenarios.css");
+ assert.match(css,/\.crew-scenario-controls\{display:grid;grid-template-columns:minmax\(0,1fr\);gap:8px/);
+ assert.match(css,/\.crew-scenario-settings\{display:flex;flex-wrap:wrap/);
+ assert.match(css,/\.crew-scenario-detail \.crew-lesson-speech-button\{[^}]*min-width:44px;min-height:44px/);
+ assert.match(page,/<SelfStudyQuiz key=\{scenario.slug\} questions=\{scenario.questions\}/);
+ assert.doesNotMatch(page,/useEffect\([^;]*\b(?:listen|speakLearningText)\(/);
 });

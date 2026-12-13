@@ -324,6 +324,8 @@
       "open": "Open camera",
       "consent": "The camera is used only after you turn it on",
       "lookPage": "Look at this page",
+      "tapAttach": "Tap preview to attach",
+      "attached": "Photo attached",
       "unlock": "Unlock",
       "lock": "Lock this page",
       "resumeSync": "Resume sync",

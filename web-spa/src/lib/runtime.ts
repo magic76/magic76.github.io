@@ -30,6 +30,7 @@ export type LiveSessionOptions={
  auxiliaryToolMode?:boolean; // Live 4 text-only helper: MINIMAL thinking and silent tool acknowledgements
  allowMicUpgrade?:boolean; // Friend text-first Live: capture mic later on the same socket
  trackTextTurns?:boolean; // Include keyboard input in the same voice transcript
+ includeVoiceInputEvidence?:boolean; // Opt-in local completion metadata; no wire changes
  system:string;openingPrompt:string;voice:string;volume:number;models?:string[];manualInterruptOnly?:boolean;
  protectOpening?:boolean;openingRequiresQuote?:boolean;requireOpeningAudio?:boolean;fastReadingOpening?:boolean;
  // Optional product policy: classic/standalone Session keeps its existing defaults.
@@ -38,7 +39,7 @@ export type LiveSessionOptions={
  onOpeningProtectionChange?:(protectedOpening:boolean)=>void;onPassageRequestChange?:(state:"pending"|"ready"|"failed")=>void;
  maxLiveAttempts?:number;maxResumeAttempts?:number;connectTimeoutMs?:number;replyTimeoutMs?:number;
  teacherReconnectDirective?:()=>string;
- manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;
+ manualReading?:boolean;manualSpeaking?:boolean;automaticSpeaking?:boolean;onReadingPhase?:(phase:"ready"|"reading"|"reviewing")=>void;onVoiceActivityEnd?:()=>void;
  turnTiming?:{silenceDurationMs:number;endOfSpeechSensitivity:"END_SENSITIVITY_LOW"|"END_SENSITIVITY_HIGH"};
  tools?:Array<{functionDeclarations:Array<Record<string,unknown>>}|{googleSearch:Record<string,never>}>;
   onGrounding?:(metadata:unknown)=>void;
@@ -53,11 +54,11 @@ export type LiveSessionOptions={
  onMicHealth?:(status:{captureMode:string;trackState:string;muted:boolean;rms:number;dbfs:number;lastFrameAt:number;lastVoiceAt:number;setupBufferedMs:number})=>void;
  onOutputLevel?:(level:number)=>void; // optional output-only PCM envelope
  onMicMuted?:(muted:boolean)=>void;onInputTranscript?:(text:string)=>void;onOutputTranscript?:(text:string)=>void;
- onVoiceExchange?:()=>void;onTranscriptTurn?:(turn:LiveTurn,turns:LiveTurn[])=>void;onTurnComplete?:(turn:{hasValidOutput:boolean;hadAudio:boolean;input:string;output:string;model:string})=>void;
+ onVoiceExchange?:()=>void;onTranscriptTurn?:(turn:LiveTurn,turns:LiveTurn[])=>void;onTurnComplete?:(turn:{hasValidOutput:boolean;hadAudio:boolean;hadVoiceInput?:boolean;input:string;output:string;model:string})=>void;
  onGenerationComplete?:(output:string)=>void;
  onError?:(error:Error)=>void;onTerminal?:(info:{status:string;state:string;error:Error|null})=>void;onRecovered?:(event:{model:string;resumed:boolean;refreshed?:boolean;automatic?:boolean})=>void;
  onResumed?:(event:{model:string;resumeCount:number})=>void;onResumptionHandle?:(handle:string)=>void;
- onVolumeChange?:(percent:number)=>void;onVisionSent?:(event:{seq:number;mimeType:string;bytes:number;ts:string})=>void;
+ onVolumeChange?:(percent:number)=>void;onVisionSent?:(event:{seq:number;mimeType:string;bytes:number;ts:string;staged?:boolean})=>void;
 };
 /** Observable engine state; mode-specific methods exist in every session.
  * Unsupported operations return false or reject, rather than being absent. */
@@ -86,7 +87,7 @@ export interface LiveSession{
  skipFastReadingOpening():boolean;
  requestNextPassage():boolean;
  // Raw image/frame inputs are checked by the engine before sending.
- sendImage(image:unknown,options?:{prompt?:string;statusText?:string}):boolean;
+ sendImage(image:unknown,options?:{prompt?:string;statusText?:string;stage?:boolean;clear?:boolean;usePending?:boolean;learnerText?:string}):boolean;
  sendVideoFrame(frame:unknown):boolean;
  getDurationMs():number;
  getTranscript():LiveTurn[];
@@ -175,7 +176,9 @@ declare global{interface Window{
 const loaded=new Map<string,Promise<void>>();
 function runtimeScriptUrl(src:string){
  // Only the known same-origin legacy runtime files have isolated TV copies.
- // Preserve the build-version query and never rewrite third-party scripts.
+ // Use the same build ID for every unversioned core runtime URL, including
+ // preloads, direct loads and the isolated TV copies. Leave other URLs alone.
+ if(/^\/(?:crew|crew-live|crew-live-ui)\.js$/.test(src))src+="?v="+encodeURIComponent(currentBuild.buildId||"dev");
  if(typeof window!=="undefined"&&/^\/tv\/app(?:\/|$)/.test(window.location.pathname)&&
   /^\/(?:crew|crew-live|crew-live-ui)\.js(?:\?|$)/.test(src))return "/tv/app"+src;
  return src;

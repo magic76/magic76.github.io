@@ -4,6 +4,8 @@ import {trackUsageEvent} from "../analytics/usage";
 import {currentBuild} from "../runtime/buildUpdates";
 import {canReloadDocument,prepareChunkRecoveryWorker,retryFailedChunkOnce} from "../runtime/chunkRecovery";
 import {isCrewAndroidShell} from "../lib/platform";
+import {isPrimaryRoute} from "../runtime/primaryNavigation";
+import {localeFromPublicPath} from "../i18n/localeCatalog";
 
 // A browser caches a rejected import() in its module map. An HTML SPA fallback
 // returned with MIME text/html is also a chunk failure, not a runtime exception.
@@ -101,6 +103,14 @@ export class RouteErrorBoundary extends Component<Props,State>{
  private async recoverAsset(error:unknown){
   const startUrl=window.location.href,generation=this.recoveryGeneration;
   const stillCurrent=()=>this.recoveryGeneration===generation&&window.location.href===startUrl;
+  const pathname=window.location.pathname;
+  const route=localeFromPublicPath(pathname)?"/"+pathname.split("/").slice(2).join("/"):pathname;
+  // Native primary tabs must stay in this document. A successful fetch probe
+  // cannot guarantee that the following main-frame navigation will succeed.
+  // Leave the Web recovery controls and global navigation available instead.
+  if(isCrewAndroidShell()&&isPrimaryRoute(route)){
+   this.setState({recovering:false});return;
+  }
   // A query on the failed top-level import can miss a poisoned edge entry;
   // its STATIC imports retain their original URLs. The worker repairs those
   // during the subsequent document navigation, including on first visits.
@@ -108,7 +118,7 @@ export class RouteErrorBoundary extends Component<Props,State>{
   try{
    await Promise.all([
     Promise.race([retryFailedChunkOnce(error,nonce),new Promise(resolve=>setTimeout(resolve,2500))]),
-    prepareChunkRecoveryWorker()
+    isCrewAndroidShell()?Promise.resolve():prepareChunkRecoveryWorker()
    ]);
   }catch{/* A failed probe must not prevent the guarded full navigation. */}
   // Global tabs remain available during recovery. An abandoned route must

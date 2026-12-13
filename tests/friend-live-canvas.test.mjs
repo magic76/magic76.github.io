@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createCanvasPlayback} from "../web-spa/src/friends/friendCanvasPlayback.mjs";
+import {createCanvasPlayback,createCanvasReview,canvasReviewKey} from "../web-spa/src/friends/friendCanvasPlayback.mjs";
 import {applyCanvasPatch,compileCanvasCommand,EMPTY_SCENE,KINDS,CANVAS_TOOL,CANVAS_TOOLS} from "../web-spa/src/friends/friendCanvasProtocol.mjs";
 const node=(id,kind="cat",x=80)=>({id,kind,x,y:90,size:45});
 test("canvas composes and edits local objects without mutating the previous scene",()=>{
@@ -44,10 +44,10 @@ test("admin canvas exposes wire diagnostics and a real model test request, not a
  assert.match(hook,/setRejected\(n=>n\+1\)/);
  assert.match(hook,/compileCanvasCommand\(scene\.current,call\.args,/);
  assert.match(view,/onClick=\{onTest\}/);
- assert.match(conversation,/canvas\.view\?\.\(sequence=>live\.sendText/);
- assert.match(conversation,/Call update_friend_canvas now/);
+ assert.match(conversation,/canvas\.view\?\.\(prompt=>live\.sendText\(languageDirective\+prompt,false\)/);
+ assert.match(hook,/Call update_friend_canvas now/);
  assert.match(view,/onClick=\{onSequenceTest\}/);
- assert.match(conversation,/action sequence/);
+ assert.match(hook,/action sequence/);
 });
 
 test("canvas accepts diverse illustrated parts and independent character attributes",()=>{
@@ -164,4 +164,135 @@ test("canvas rejections identify the failing sequence step without exposing raw 
  assert.equal(frames,null);
  assert.match(issues[0],/^steps\[1\]\. nodes\[0\]\.size:/);
  assert.equal(EMPTY_SCENE.nodes.length,0);
+});
+
+test("visual review waits for a completed drawing, deduplicates and caps two rounds per user request",()=>{
+ const review=createCanvasReview();
+ const a=applyCanvasPatch(EMPTY_SCENE,{action:"replace",nodes:[node("cat")]});
+ const b=applyCanvasPatch(a,{action:"upsert",nodes:[{id:"cat",x:110}]});
+ const c=applyCanvasPatch(b,{action:"upsert",nodes:[{id:"cat",x:140}]});
+ assert.equal(review.completeTurn(),null);
+ review.queue(EMPTY_SCENE,a,1500);
+ const first=review.completeTurn();
+ assert.equal(first.round,1);
+ assert.equal(first.settleAt,1500);
+ assert.equal(first.key,canvasReviewKey(a));
+ assert.equal(review.finish(first,true),true);
+ assert.equal(review.finish(first,true),false);
+ review.queue(a,{...a,title:"new caption"},2000);
+ assert.equal(review.completeTurn(),null);
+ review.queue(a,b,2300);
+ const second=review.completeTurn();
+ assert.equal(second.round,2);
+ assert.equal(review.finish(second,true),true);
+ review.queue(b,c,2500);
+ assert.equal(review.completeTurn(),null);
+ review.cancel();
+ review.queue(b,c,3000);
+ assert.equal(review.completeTurn().round,1);
+});
+test("visual review invalidates snapshots on replacement, user speech, clearing and failed send",()=>{
+ const review=createCanvasReview();
+ const a=applyCanvasPatch(EMPTY_SCENE,{action:"replace",nodes:[node("cat")]});
+ const b=applyCanvasPatch(a,{action:"upsert",nodes:[{id:"cat",x:110}]});
+ review.queue(EMPTY_SCENE,a,100);
+ const stale=review.completeTurn();
+ review.queue(a,b,200);
+ assert.equal(review.isCurrent(stale),false);
+ assert.equal(review.finish(stale,true),false);
+ const second=review.completeTurn();
+ review.cancel();
+ assert.equal(review.isCurrent(second),false);
+ review.queue(a,b,300);
+ review.queue(b,EMPTY_SCENE,400);
+ assert.equal(review.completeTurn(),null);
+ review.queue(a,b,500);
+ assert.equal(review.finish(review.completeTurn(),false),true);
+ review.queue(b,a,600);
+ assert.equal(review.completeTurn(),null);
+});
+test("canvas feedback is scoped to the lab, waits for rendering and speech, and uses the existing image transport",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const hook=read("friends/useFriendCanvas.tsx"),view=read("friends/FriendCanvasView.tsx"),conversation=read("friends/FriendLiveConversation.tsx");
+ assert.match(hook,/if\(!enabled\)return \{config:base,policy:"",view:null\}/);
+ assert.match(hook,/review.current\?\.isCurrent\(job\)/);
+ assert.match(hook,/CANVAS SELF-REVIEW/);
+ assert.match(view,/canvasReviewKey\(scene\) !== reviewJob.key/);
+ assert.match(view,/cloneNode\(true\)/);
+ assert.match(view,/canvas.width = 768/);
+ assert.match(view,/active && !document.hidden/);
+ assert.match(conversation,/canvas.completeTurn\?\.\(\)/);
+ assert.match(conversation,/onLocalSpeechStart:canvasEnabled\?/);
+ assert.match(conversation,/live.sendPreparedImage/);
+ assert.match(conversation,/!live.hasPendingPlayback\(\)/);
+});
+
+test("Explore adds a fail-closed admin-only Canvas link without changing public destinations or the fresh access gate",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const explore=read("pages/ExploreSectionPage.tsx"),gate=read("friends/FriendCanvasGate.tsx");
+ assert.match(explore,/useState\(false\)/);
+ assert.match(explore,/fetchAdminDisplayAccess\(\)\.then\(allowed=>\{/);
+ assert.match(explore,/if\(!controller.signal.aborted\)setAdminCanvas\(allowed\)/);
+ assert.match(explore,/return\(\)=>controller.abort\(\)/);
+ assert.match(explore,/\{adminCanvas&&<Link[^>]*to="\/friend\/live\?id=zoe&canvas=1"/);
+ assert.deepEqual([...explore.matchAll(/\{kind:"([^"]+)",to:"([^"]+)",detail:"([^"]+)"\}/g)].map(m=>m.slice(1)),[["friends","/chat","friend"],["games","/adventure","play"],["fortune","/fortune","fortune"]]);
+ assert.match(gate,/checkAdminLiveAccess\(abort.signal\)/);
+ assert.match(gate,/access==="allowed"&&geminiKey\(\)/);
+ assert.match(read("pages/crewExplore.css"),/\.crew-explore-tile\.crew-explore-canvas\{grid-column:1\/-1/);
+});
+
+test("first stroke is a one-time Zoe canvas opening, not a second Live request",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const page=read("friends/FriendLiveConversation.tsx"),hook=read("friends/useFriendCanvas.tsx");
+ assert.match(page,/canvasFirstStroke:friend.id==="zoe"&&canvas.takeOpening\?\.\(\)/);
+ assert.match(hook,/if\(!enabled\)return \{config:base,policy:"",view:null\}/);
+ assert.match(hook,/if\(openingTaken.current\)return false;\s*openingTaken.current=true;return true;/);
+ assert.doesNotMatch(hook,/openingTaken.current=false/);
+ assert.equal((page.match(/\buseLiveSession\(/g)||[]).length,1);
+});
+test("empty first stroke offers three accessible drafts and keeps diagnostics off the drawing",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const view=read("friends/FriendCanvasView.tsx"),css=read("friends/friendCanvas.css"),hook=read("friends/useFriendCanvas.tsx"),page=read("friends/FriendLiveConversation.tsx"),composer=read("live/LiveComposer.tsx");
+ assert.match(view,/\{scene.nodes.length === 0 && <section className="friend-canvas-first-stroke"/);
+ for(const label of ["橘貓","森林小屋","星空","Orange cat","Forest cabin","Starry sky"])assert.ok(view.includes("label:'"+label+"'"));
+ assert.match(view,/type="button" disabled=\{!canInspire\} onClick=\{\(\)=>setDraftUnavailable\(!onInspiration\(prompt\)\)\}/);
+ assert.match(view,/<\/svg>\s*\{scene.nodes.length === 0/);
+ const diagnostics=view.slice(view.indexOf("<details>"),view.indexOf("</details>"));
+ assert.match(diagnostics,/onClick=\{onTest\}/);
+ assert.match(diagnostics,/onClick=\{onSequenceTest\}/);
+ assert.doesNotMatch(view.slice(0,view.indexOf("<details>")),/onClick=\{on(?:Sequence)?Test\}/);
+ assert.match(css,/\.friend-canvas-inspirations button \{[^}]*min-height: 44px; min-width: 44px;/);
+ assert.match(css,/\.friend-canvas-inspirations button:focus-visible/);
+ assert.match(hook,/canInspire=\{ready&&connection==="ready"\} onInspiration=\{prefill\}/);
+ assert.match(page,/composerDock.prefill/);
+ const prefill=composer.slice(composer.indexOf(" const prefill="),composer.indexOf(" return {button,buttonRef,open,close,prefill"));
+ assert.match(prefill,/draftRef.current\(value\);\s*open\(\);/);
+ assert.doesNotMatch(prefill,/sendText|sendImage|\.start\(|enableMicrophone/);
+ assert.match(composer,/useImperativeHandle\(draftRef,\(\)=>value=>setDraft/);
+ assert.match(composer,/live.sendText\(text,true\)/);
+});
+
+test("inspiration draft path is inert until existing composer submission, preserves edits, and declines unavailable input",()=>{
+ const composer=readFileSync("web-spa/src/live/LiveComposer.tsx","utf8");
+ const prefillSource=composer.match(/const prefill=(\(value:string\)=>\{[\s\S]*?\n \});/);
+ const draftSource=composer.match(/useImperativeHandle\(draftRef,\(\)=>(value=>setDraft\(current=>\{[\s\S]*?\n \}\)),\[\]\)/);
+ assert.ok(prefillSource&&draftSource);
+ const calls={open:0,send:0,mic:0};
+ let draft="";
+ const setDraft=update=>{draft=update(draft)};
+ const callback=new Function("setDraft","return "+draftSource[1])(setDraft);
+ const makePrefill=(enabled,ref)=>new Function("enabled","draftRef","open","return "+prefillSource[1].replace("(value:string)","(value)"))(enabled,ref,()=>calls.open++);
+ assert.equal(makePrefill(false,{current:callback})("畫一隻橘貓。"),false);
+ assert.equal(makePrefill(true,{current:null})("畫一隻橘貓。"),false);
+ const prefill=makePrefill(true,{current:callback});
+ assert.equal(prefill(" "),false);
+ assert.deepEqual(calls,{open:0,send:0,mic:0});
+ assert.equal(prefill("畫一隻橘貓。"),true);
+ assert.equal(draft,"畫一隻橘貓。");
+ draft="我想用暖色";
+ assert.equal(prefill("畫一間森林小屋。"),true);
+ assert.equal(draft,"我想用暖色\n畫一間森林小屋。");
+ assert.equal(prefill("畫一間森林小屋。"),true);
+ assert.equal(draft,"我想用暖色\n畫一間森林小屋。");
+ assert.deepEqual(calls,{open:3,send:0,mic:0});
 });

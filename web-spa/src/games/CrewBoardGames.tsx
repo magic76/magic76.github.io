@@ -197,6 +197,6 @@ export function CrewBoardGames({kind,english,friendName,onReaction}:Props){
   </>:null}
   {kind==="connect4"&&connect?.winner&&!connectDrop?<GameEndCard game="connect4" result={connect.winner==="draw"?"draw":connect.winner==="player"?"win":"lose"} moves={connect.moves} friendName={friendName} onRematch={restart}/>:null}
   {kind==="reversi"&&reversi?.winner?<GameEndCard game="reversi" result={reversi.winner==="draw"?"draw":reversi.winner==="black"?"win":"lose"} moves={reversi.moves} friendName={friendName} onRematch={restart}/>:null}
-  <small className="crew-play-hint">{english?"Rules and moves are calculated locally. Voice is optional. If it is enabled, your friend announces their move before the piece appears.":"棋步和勝負都在本機計算；開啟語音後，朋友會先說出下一步，說完才落子。"}</small>
+  <small className="crew-play-hint">{english?"Rules and moves are calculated locally. No Gemini key or microphone is needed.":"棋步和勝負都在本機計算，不需要 Gemini Key 或麥克風。"}</small>
  </section>;
 }

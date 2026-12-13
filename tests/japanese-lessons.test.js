@@ -19,8 +19,8 @@ test("Japanese materials are lazy, explicitly scoped and reuse Japanese speech a
  assert.ok(hub.includes('target==="日文"'));
  for(const group of ["kana","grammar","travel","daily","vocab","reading"])assert.ok(hub.includes('"/teacher/japanese/'+group+'"'));
  assert.ok(!hub.includes("japaneseLessons.mjs"));
- assert.match(learn,/<RolePreferenceSummary role="teacher"\/>\s*<\/header>\s*<LearningPlanEntry withTeacher\/>/);
- assert.match(read("teacher/LearningPlanEntry.tsx"),/return isEnglishPlacement\(ready\?language:"英文"\)\?<PlanEntry ready=\{ready\} withTeacher=\{withTeacher\}\/>:withTeacher\?<CurrentTeacherCard\/>:null/);
+ assert.match(learn,/<RolePreferenceSummary role="teacher"\/>\s*<\/header>\s*<LearningPlanEntry withTeacher afterTeacher=/);
+ assert.match(read("teacher/LearningPlanEntry.tsx"),/return isEnglishPlacement\(ready\?language:"英文"\)\?<PlanEntry ready=\{ready\} withTeacher=\{withTeacher\} afterTeacher=\{afterTeacher\} renderMission=\{renderMission\}\/>:withTeacher\?<><CurrentTeacherCard mission=\{renderMission\?\.\(null\)\}\/>\{afterTeacher\?\.\(null,null\)\}<\/>:null/);
  assert.match(read("teacher/coursePlacement.ts"),/export const isEnglishPlacement=.*?\/\^\(英文\|英語\|英语\|english\|en\(\?:\[-_\]\(\?:us\|gb\)\)\?\)\$\/i\.test\(language\.trim\(\)\)/);
  assert.match(hub,/const japaneseSelfStudy=clientReady&&target==="日文";/);
  assert.match(hub,/\{japaneseSelfStudy&&\[\{to:"\/teacher\/japanese\/kana"/);
@@ -34,9 +34,9 @@ test("Japanese materials are lazy, explicitly scoped and reuse Japanese speech a
  assert.match(read("pages/SettingsPage.tsx"),/setTarget=useTeacherStore\(s=>s\.setTargetLanguage\)/);
  assert.ok(page.includes('speakLearningText(text,"ja")'));
  assert.ok(page.includes('state={{phrase:jp,language:"ja"}}'));
- assert.ok(page.includes('queueReviewFocus("日文"'));
- assert.ok(page.includes('navigate("/teacher/live?intent=review")'));
- assert.ok(page.includes('useManualStudyMarks("ja-lessons")'));
+ assert.ok(page.includes('setTargetLanguage("日文")'));
+ assert.ok(page.includes('navigate("/teacher/live?intent=review&material=ja:"+encodeURIComponent(lesson.id))'));
+ assert.ok(page.includes('useManualStudyMarks("ja-lessons",lesson?.id??null)'));
  assert.doesNotMatch(page,/useLiveSession|getUserMedia|fetch\(/);
 });
 test("P1 preserves original P0 lesson IDs and includes real reading passages and suggested answers",async()=>{
@@ -51,4 +51,30 @@ test("P1 preserves original P0 lesson IDs and includes real reading passages and
  assert.match(page,/lesson\.group==="reading"&&index>0\?<details/);
  assert.match(page,/lesson\.group==="reading"&&index===0\?<details/);
  assert.ok(page.includes('state={{phrase:jp,language:"ja"}}'));
+});
+
+test("kana characters and rows share playback and selected character uses existing pronunciation route",()=>{
+ const page=read("teacher/JapaneseLessonsPage.tsx"),css=read("teacher/learningFlow.css");
+ assert.ok(page.includes('void toggle(id,kana)'));
+ assert.ok(page.includes('play("kana-"+index,row)'));
+ assert.ok(page.includes('state={{phrase:selectedKana,language:"ja"}}'));
+ assert.ok(page.includes('aria-pressed={activeId===id}'));
+ assert.ok(page.includes('{!slug&&<p>{copy.intro}</p>}'));
+ assert.match(css,/crew-kana-character\{min-width:44px;min-height:44px/);
+});
+
+test("First hiragana lesson guides the original first example playback without starting AI",async()=>{
+ const {JAPANESE_LESSONS:lessons}=await import("../web-spa/src/teacher/japaneseLessons.mjs");
+ const first=lessons.find(x=>x.id==="hira-1");assert.equal(first.title.zh,"平假名：あ・か・さ行");assert.equal(first.examples[0][0],"あさ");assert.equal(lessons[lessons.indexOf(first)+1].id,"hira-2");
+ const page=read("teacher/JapaneseLessonsPage.tsx");
+ assert.match(page,/firstStep=lesson.id==="hira-1"&&lesson.group==="kana"/);
+ assert.match(page,/\{firstStep&&<p className="crew-study-first-step" id="crew-kana-first-step">\{t\("kanaFirstStep"\)\}/);
+ assert.match(page,/play\("example-"\+index,jp,firstStep&&index===0\)/);
+ assert.match(page,/slowLabel=\{first\?\(activeId===id\?copy.stop:t\("kanaFirstPlay"\)\):undefined\} onClick=\{\(\)=>void toggle\(id,text\)\}/);
+ assert.match(page,/\{!firstStep&&<><p>\{lesson.explanation\[key\]\}<\/p>\{kanaPractice\}<\/>\}/);
+ assert.match(page,/\{firstStep&&<><p>\{lesson.explanation\[key\]\}<\/p>\{kanaPractice\}<\/>\}/);
+ assert.ok(page.indexOf('id="crew-kana-first-step"')<page.indexOf('play("example-"+index,jp,firstStep&&index===0)'));
+ assert.ok(page.indexOf('play("example-"+index,jp,firstStep&&index===0)')<page.indexOf('{firstStep&&<><p>'));
+ assert.match(page,/to=\{root\+"\/"\+next.id\}/);
+ assert.doesNotMatch(page,/useEffect\([^;]*\b(?:toggle|speakLearningText|practice)\(/);
 });

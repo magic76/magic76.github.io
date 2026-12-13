@@ -102,3 +102,13 @@ test("all Today entry points use the shared priority and do not invent duration"
  assert.match(hub,/<LearningFocusCard\/>/);
  assert.doesNotMatch(focus,/suggestedTime|Suggested: 5 min|\/teacher\/roles\?mode=teacher"\s*:\s*"/);
 });
+
+test("course list separates opened material from real voice practice",()=>{
+ const page=read("web-spa/src/teacher/CoursePage.tsx"),progress=read("web-spa/src/teacher/courseProgress.ts");
+ assert.match(page,/useManualStudyMarks\("en-course-reading",ready&&!otherLanguage\?briefing\?\.id\?\?null:null\)/);
+ assert.match(page,/<ManualStudyStatus marks=\{reading\} id=\{lesson.id\}/);
+ assert.match(page,/progress.completed&&/);
+ assert.match(progress,/function lessonUnlocked\(id:string\)\{\s*return Boolean\(courseLesson\(id\)\)/);
+ assert.match(progress,/list.find\(lesson=>!done\(lesson.id\)\)/);
+ assert.match(progress,/completedVoiceExchanges\(turns\)<1/);
+});

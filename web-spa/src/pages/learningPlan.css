@@ -1,86 +1,43 @@
-/* Dedicated learning-plan page. Keep the current and next-batch course
-   cards compatible without changing their course selection or progress data. */
+/* Dedicated learning-growth page. Keep the next-lesson CTA and expandable topics. */
 .crew-learning-plan-session{
  --plan-blue:#365b9b;
  --plan-tint:color-mix(in srgb,var(--surface) 88%,#86b4ff);
  --plan-line:color-mix(in srgb,var(--line) 65%,#8aaddf);
  min-width:0;overflow-wrap:anywhere
 }
-.crew-learning-plan-session:has(>section>ol){
+.crew-learning-plan-session:has(>section.crew-personalized-course-plan){
  margin:0;padding:4px 0 16px;border:0;background:transparent;box-shadow:none
 }
-.crew-learning-plan-session:has(>section>ol)>h2{
- margin:0;font-size:24px;line-height:1.3;letter-spacing:-.025em
-}
-/* The direct section with an ordered list is the personalized plan, not
-   the assessment summary. Both the existing and progress-enabled cards
-   have this structure; their inline layout stays intact. */
-.crew-learning-plan-session>section:has(>ol){min-width:0}
-.crew-learning-plan-session>section:has(>ol)>.panel{
+.crew-learning-plan-session>.crew-personalized-course-plan>.panel{
  border:1px solid var(--plan-line);border-radius:20px;background:var(--plan-tint);
  box-shadow:none;min-width:0;margin:0
 }
-.crew-learning-plan-session>section:has(>ol)>.panel>p.meta{
+.crew-learning-plan-session>.crew-personalized-course-plan>.panel>p.meta{
  justify-self:start;background:var(--surface);border-radius:999px;padding:5px 10px;
  color:var(--text);font-size:12px;font-weight:650;line-height:1.5
 }
-.crew-learning-plan-session>section:has(>ol)>.panel>h3{
+.crew-learning-plan-session>.crew-personalized-course-plan>.panel>h3{
  font-size:clamp(23px,5vw,30px);line-height:1.25;color:var(--text);letter-spacing:-.025em
 }
-.crew-learning-plan-session>section:has(>ol)>.panel>p:not(.meta){
+.crew-learning-plan-session>.crew-personalized-course-plan>.panel>p:not(.meta){
  color:var(--muted);font-size:14px;line-height:1.55
 }
-.crew-learning-plan-session>section:has(>ol)>.panel>.btn.primary{
+.crew-learning-plan-session>.crew-personalized-course-plan>.panel>.btn.primary{
  background:var(--plan-blue);border-color:var(--plan-blue);color:#fff;
  border-radius:12px;min-height:48px;height:auto;white-space:normal;text-align:center;
  overflow-wrap:anywhere;justify-content:center;margin-top:4px;box-sizing:border-box
 }
-/* Progress is rendered only when supplied by the course card; never invent
-   a completion count or infer mastery from ordinary course history. */
-.crew-learning-plan-session>section:has(>ol)>div:has(>progress){
- border:1px solid var(--line);background:var(--surface);
- border-radius:14px;padding:12px 14px;min-width:0
-}
-.crew-learning-plan-session>section:has(>ol)>div>progress{
- height:8px;accent-color:var(--plan-blue);border:0;border-radius:999px;overflow:hidden;
- background:var(--plan-tint)
-}
-.crew-learning-plan-session>section:has(>ol)>div>progress::-webkit-progress-bar{background:var(--plan-tint)}
-.crew-learning-plan-session>section:has(>ol)>div>progress::-webkit-progress-value{background:var(--plan-blue);border-radius:999px}
-.crew-learning-plan-session>section:has(>ol)>div>progress::-moz-progress-bar{background:var(--plan-blue);border-radius:999px}
-.crew-learning-plan-session>section:has(>ol)>h3,
-.crew-learning-plan-session>h3{font-size:18px;line-height:1.35;margin:8px 0 0}
-.crew-learning-plan-session>section>ol{
- background:linear-gradient(var(--plan-line),var(--plan-line)) 16px center/2px calc(100% - 54px) no-repeat
-}
-.crew-learning-plan-session>section>ol>li>.meta{
- flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;
- box-sizing:border-box;border:1px solid var(--plan-line);border-radius:50%;
- background:var(--plan-tint);color:var(--text);font-size:12px;font-weight:700;
- font-variant-numeric:tabular-nums
-}
-.crew-learning-plan-session>section>ol>li>a{
- display:grid;grid-template-columns:minmax(0,1fr) 12px;column-gap:8px;row-gap:3px;align-content:center;
- min-height:58px;padding:10px 12px;box-sizing:border-box;border-radius:14px;
- border:1px solid var(--line);background:var(--surface);color:var(--text);text-decoration:none
-}
-.crew-learning-plan-session>section>ol>li>a>strong{grid-column:1;font-size:15px;line-height:1.4}
-.crew-learning-plan-session>section>ol>li>a>small{grid-column:1;font-size:12px;line-height:1.4}
-.crew-learning-plan-session>section>ol>li>a::after{
- content:"";grid-column:2;grid-row:1/span 2;align-self:center;justify-self:center;
- width:7px;height:7px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg)
-}
-.crew-learning-plan-session>section>ol>li>a:focus-visible{outline:3px solid var(--plan-blue);outline-offset:2px}
+.crew-growth-topics li>a:focus-visible{outline:3px solid var(--plan-blue);outline-offset:2px}
 .crew-learning-plan-profile>div{
  min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)
 }
 .crew-learning-plan-profile>div>strong{font-size:14px;line-height:1.4}
 .crew-learning-plan-profile>div>p{margin:4px 0 0;font-size:12px;line-height:1.5}
 @media(hover:hover) and (pointer:fine){
- .crew-learning-plan-session>section>ol>li>a:hover{border-color:var(--plan-blue);background:var(--plan-tint)}
+ .crew-growth-topics li>a:hover{border-color:var(--plan-blue);background:var(--plan-tint)}
 }
 @media(max-width:360px){
- .crew-learning-plan-session>section>ol>li>a{padding:9px 10px}
+ .crew-growth-topics li>a{padding:9px 10px}
  .crew-learning-plan-profile>div{padding:9px}
 }
 
@@ -89,7 +46,7 @@
 .crew-learning-plan-page>.crew-section-heading>h1{font-size:clamp(20px,4.5vw,30px);flex:1 1 100px;min-width:0;overflow-wrap:anywhere}
 .crew-learning-plan-level{margin-inline-start:auto;min-height:44px;height:auto;display:inline-flex;align-items:center;gap:6px;max-width:45%;white-space:normal;overflow-wrap:anywhere;color:var(--text);font-weight:700}
 .crew-learning-plan-level>span{font-size:20px;line-height:1;flex:none}
-.crew-learning-plan-session>section>ol>li>a[aria-current="step"]{border-color:var(--plan-blue);background:var(--plan-tint)}
+.crew-growth-topics li>a[aria-current="step"]{border-color:var(--plan-blue);background:var(--plan-tint)}
 .crew-learning-plan-setup{display:grid;gap:12px}
 .crew-learning-plan-setup>p{margin:0}
 .crew-learning-plan-setup .english-assessment-actions{display:grid;gap:8px}

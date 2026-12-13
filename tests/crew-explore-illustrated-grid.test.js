@@ -4,41 +4,31 @@ const {readFileSync}=require("node:fs");
 const path=require("node:path");
 const read=filename=>readFileSync(path.resolve(__dirname,"..",filename),"utf8");
 
-test("Explore preserves its illustrated destinations and hides Circle from navigation",()=>{
+test("Explore presents friends, the full game catalog and Fortune in that order",()=>{
  const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
- const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");
  assert.match(page,/<SectionFrame section="explore">/);
  assert.match(page,/className="crew-explore-grid"/);
- assert.match(page,/\[x.hero,\.\.\.x.items\]\.map/);
- assert.match(page,/const showCircleInExplore=false;/);
- assert.match(page,/\.filter\(item=>showCircleInExplore\|\|item\.to!=="\/circle"\)/);
- assert.match(page,/className="crew-explore-tile"/);
- assert.match(page,/exploreKinds:readonly ExploreKind\[\]=\["fortune","games","story","research","circle"\]/);
+ const entries=[...page.matchAll(/\{kind:"([^"]+)",to:"([^"]+)",detail:"([^"]+)"\}/g)].map(m=>m.slice(1));
+ assert.deepEqual(entries,[["friends","/chat","friend"],["games","/adventure","play"],["fortune","/fortune","fortune"]]);
+ assert.match(page,/destinations\.map/);
+ assert.match(page,/trackUsageEvent\("explore_entry_click",detail\)/);
+ assert.doesNotMatch(page,/\/teacher\/shorts|\/circle|\/story|\/research|\/souls/);
  assert.match(page,/<ExploreArtwork kind=\{kind\}\/>/);
- assert.match(page,/map\(\(item,i\)=>\(\{item,kind:exploreKinds\[i\]\}\)\)\.filter\(\(\{kind\}\)=>kind!=="story"&&kind!=="games"&&kind!=="research"\)/);
- // Other top-level sections still use their original hero + link list.
+ assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.ok(css.includes('.crew-explore-tile[data-kind="friends"]{grid-column:span 2'));
+ assert.match(css,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(read("web-spa/src/pages/MeSectionPage.tsx"),/className="crew-section-hero"/);
  assert.match(read("web-spa/src/pages/MeSectionPage.tsx"),/<MyAccountGroups items=\{items\}\/>/);
  assert.match(read("web-spa/src/pages/ChatSectionPage.tsx"),/className="crew-section-discover"/);
- assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
- assert.match(css,/prefers-reduced-motion:reduce/);
- for(const kind of ["fortune","games","story","research","circle"]){
-  if(kind!=="fortune")assert.match(css,new RegExp('data-kind="'+kind+'"'),kind);
-  else assert.match(css,/--art:#f4ecfc/,"Fortune uses the common artwork theme");
-  assert.ok(art.includes(kind),kind);
- }
 });
-test("Explore keeps Circle configuration for later re-enabling without duplicate Fortune or Shorts",()=>{
- const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
- const zh=page.slice(page.indexOf("const copy:PageCopy="),page.indexOf("const englishCopy:PageCopy="));
- const en=page.slice(page.indexOf("const englishCopy:PageCopy="));
- for(const copy of [zh,en]){
-  const items=[...copy.matchAll(/to:"(\/[^"]+)",icon:/g)].map(x=>x[1]);
-  assert.deepEqual(items,["/fortune","/games","/story","/research","/circle"]);
-  assert.doesNotMatch(copy,/\/teacher\/fortune|\/teacher\/shorts/);
+test("Explore copy is localized and includes all three destinations",()=>{
+ for(const locale of ["zh-TW","zh-CN","en","ja","ko","de","fr","es","pt-BR","vi","th","id"]){
+  const copy=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/home.json")).sectionExplore;
+  assert.ok(copy.intro);
+  for(const kind of ["friends","games","fortune"])assert.ok(copy[kind].title&&copy[kind].desc,locale+" "+kind);
  }
+ assert.match(read("web-spa/src/i18n/locales/zh-TW/home.json"),/五子棋、益智遊戲與 AI 互動遊戲/);
 });
 test("Illustrations omit retired Timeline artwork and decorative network fonts",()=>{
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
@@ -54,7 +44,7 @@ test("Remaining cards use local 3:2 Explore illustrations",()=>{
  const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
  const art=read("web-spa/src/pages/ExploreArtwork.tsx");
  const css=read("web-spa/src/pages/crewExplore.css");
- const photoKinds=["fortune","games","story","research","circle","mate","souls"];
+ const photoKinds=["friends","fortune","games","story","research","circle","mate","souls"];
  assert.match(art,/src=\{"\/assets\/explore\/"\+kind\+"\.webp"\}/);
  for(const kind of photoKinds){
   const url=`/assets/explore/${kind}.webp`;
@@ -82,4 +72,20 @@ test("Legacy Explore keeps Fortune without retired photos or moved translation",
  const grid=page.slice(page.indexOf('<section className="crew-explore-grid"'),page.indexOf('</section>',page.indexOf('<section className="crew-explore-grid"')));
  assert.match(grid,/data-kind=\{kind\}/);
  assert.doesNotMatch(grid,/data-kind="souls"|\/souls|\/explore\/translate/);
+});
+
+test("Friends use their own compressed local companionship illustration instead of an icon",()=>{
+ const page=read("web-spa/src/pages/ExploreSectionPage.tsx");
+ const art=read("web-spa/src/pages/ExploreArtwork.tsx");
+ const css=read("web-spa/src/pages/crewExplore.css");
+ assert.match(page,/<div className="crew-explore-art"><ExploreArtwork kind=\{kind\}\/><\/div>/);
+ assert.match(art,/ExploreKind="friends"\|/);
+ assert.match(art,/src=\{"\/assets\/explore\/"\+kind\+"\.webp"\}/);
+ assert.doesNotMatch(art,/destination==="friends"/);
+ assert.doesNotMatch(page,/crew-explore-friend-icon|chat-heart/);
+ assert.doesNotMatch(css,/crew-explore-friend-icon/);
+ const asset=readFileSync(path.resolve(__dirname,"../assets/explore/friends.webp"));
+ assert.equal(asset.toString("ascii",0,4),"RIFF");
+ assert.equal(asset.toString("ascii",8,12),"WEBP");
+ assert.ok(asset.length<=60*1024,"Friends cover must stay below 60 KiB");
 });

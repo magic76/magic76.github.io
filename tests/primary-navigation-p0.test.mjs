@@ -60,11 +60,11 @@ test("measures only matching primary tab clicks and next-frame estimate",async t
  b.frames.shift()();assert.equal(performance.getEntriesByName(paint).length,0);
  b.frames.shift()();
  assert.equal(performance.getEntriesByName(paint).length,1);
- assert.equal(m.isPrimaryRoute("/learn/"),true);assert.equal(m.isPrimaryRoute("/teacher/live"),false);assert.equal(m.isPrimaryRoute("/learn/plan"),false);
+ assert.equal(m.isPrimaryRoute("/explore/"),true);assert.equal(m.isPrimaryRoute("/learn/"),true);assert.equal(m.isPrimaryRoute("/teacher/live"),false);assert.equal(m.isPrimaryRoute("/learn/plan"),false);
 });
 test("lazy pages own warmup and diagnostics, and primary-only motion stays scoped",()=>{
  const app=read("web-spa/src/App.tsx"),chrome=read("web-spa/src/components/AppChrome.tsx"),css=read("web-spa/src/motion.css");
- const home=read("web-spa/src/pages/HomePage.tsx"),section=read("web-spa/src/pages/SectionFrame.tsx");
+ const home=read("web-spa/src/pages/VoicePortalPage.tsx"),section=read("web-spa/src/pages/SectionFrame.tsx");
  for(const name of ["Chat","Learn","Explore","Me"])assert.match(app,new RegExp(name+"SectionPage=lazy\\("));
  assert.match(home,/schedulePrimaryRouteWarmup\(\(\)=>warmAdjacentPrimaryRoutes\("\/"\),"\/"\)/);
  assert.match(home,/finishPrimaryNavigation\("\/"\)/);

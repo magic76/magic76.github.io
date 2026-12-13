@@ -59,7 +59,11 @@ test("unified friend page never mounts recap or delays start waiting for one",()
  // Guest and paid sessions retain the exact granted credential and auxiliary token.
  assert.match(page,/<GuestLiveStarter role="friend" allowPaid learningFeedback precall teacherAuxiliary friendMemory=\{topicMemoryEnabled\} focusStartOnVerified=\{homeFirstAction\} onGrant=\{async grant=>\{setGuestStarted\(true\);resetGuestHints\(\);setGuestAuxiliaryToken\(grant\.auxiliaryToken\);await live\.start\(grant\)\}\}\/>/);
  assert.equal((page.match(/sp\.blocked\(live\)/g)||[]).length,1,"turn guard belongs only to the composer");
- assert.match(read("web-spa/src/live/LiveComposer.tsx"),/if\(blocked\)\{setNotice\([^}]+\);return\}/);
+ const composer=read("web-spa/src/live/LiveComposer.tsx");
+ assert.match(composer,/if\(blocked\)return;/);
+ assert.match(composer,/blockedNotice=blocked&&!collapsed/);
+ assert.match(page,/postPending=\{dailyLookupPending\}/);
+ assert.match(composer,/postPending\?"friendLive\.preparingPost"/);
  assert.ok(Buffer.byteLength(page)<26000);
  assert.ok(Buffer.byteLength(opener)<26000);
 });
@@ -99,4 +103,50 @@ test("checkpoint gate is explicit and restores captions without replaying confir
  assert.match(session,/if\(!preserveCheckpoint\)clearResume\(\)/);
  assert.match(session,/if\(reason==="guest-limit"\)clearResume\(\)/);
  assert.match(page,/void endAndReturn\(true\)/);
+});
+
+test("resume choice has its own transparent surface, distinct actions and localized copy",()=>{
+ const controls=read("web-spa/src/live/LiveControls.tsx"),gate=controls.slice(controls.indexOf("export function ResumeGate")),css=read("web-spa/src/live/callDock.css");
+ assert.match(gate,/className="live-resume-gate"/);
+ assert.doesNotMatch(gate,/historySummary|className="live-recovery"/);
+ assert.match(gate,/className="live-resume-primary" onClick=\{\(\)=>choose\(true\)\}/);
+ assert.match(gate,/className="live-resume-secondary" onClick=\{\(\)=>choose\(false\)\}/);
+ assert.match(gate,/live.chooseResume\(resume\);if\(geminiKey\(\)\)void live.start\(\)/);
+ assert.match(css,/\.live-resume-gate\{[^}]*background:transparent/);
+ assert.match(css,/\.live-resume-gate \.live-resume-primary\{background:#6254e8/);
+ assert.match(css,/\.live-resume-gate \.live-resume-secondary\{background:transparent/);
+ for(const locale of ["zh-TW","zh-CN","en","ja","ko","de","fr","es","pt-BR","vi","th","id"]){
+  const {friendLive}=JSON.parse(read("web-spa/src/i18n/locales/"+locale+"/voice.json"));
+  for(const key of ["resumeTitle","resumeHint","resumeContinue","resumeNew"])assert.ok(friendLive[key]?.trim(),locale+" "+key);
+  assert.ok(friendLive.historySummary,locale+" history summary remains available");
+ }
+});
+
+test("continuation payload is valid bounded JSON, newest first in selection, without altering stored captions",async()=>{
+ const {continuityContext,checkpointTurns}=await import("../web-spa/src/live/callCheckpoint.mjs");
+ const turns=Array.from({length:12},(_,i)=>({input:"question-"+i+" "+"\\\n".repeat(600),output:"answer-"+i+" "+"a".repeat(1500)}));
+ const saved=checkpointTurns(turns);
+ const payload=continuityContext(saved,10),rows=JSON.parse(payload);
+ assert.ok(payload.length<=2400);
+ assert.ok(rows.length>0&&rows.length<10);
+ assert.match(rows.at(-1).input,/question-11/);
+ assert.equal(saved[0].output.length,1509);
+ assert.equal(continuityContext([]),"[]");
+});
+
+test("shared composer waiting labels distinguish recording, photo preparation and AI reply",()=>{
+ const composer=read("web-spa/src/live/LiveComposer.tsx");
+ assert.ok(composer.includes('live.readingPhase==="reading"?"controls.composerFinishRecording":postPending?"friendLive.preparingPost":"controls.composerWaitForReply"'));
+});
+
+test("Zoe canvas first-stroke opening invites a choice and does not draw or repeat",()=>{
+ const prompt=opening({canvasFirstStroke:true,returning:true,verifiedTopic:true});
+ assert.match(prompt,/ZOE CANVAS FIRST STROKE — OPENING ONLY/);
+ assert.match(prompt,/orange cat or a forest cabin/);
+ assert.match(prompt,/Wait for their choice/);
+ assert.match(prompt,/Do not draw, call a tool/);
+ assert.match(prompt,/or repeat this invitation later/);
+ assert.doesNotMatch(prompt,/SAME CHARACTER|A new day|Let's chat/);
+ assert.doesNotMatch(opening(),/CANVAS FIRST STROKE/);
+ assert.doesNotMatch(opening({returning:true}),/CANVAS FIRST STROKE/);
 });

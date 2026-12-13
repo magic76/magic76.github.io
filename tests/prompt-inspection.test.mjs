@@ -73,3 +73,11 @@ test("dynamic candidate builders receive only allowlisted metadata",()=>{
  assert.equal(api.promptInspectionState().report.system.segments.at(-1).text,"SAFE DYNAMIC RULE");
  api.clearPromptInspection();
 });
+
+test("diagnostics count memory sections without retaining the private contents",()=>{
+ const privateText="[SAVED TOPIC SOURCE ATTRIBUTION] private secret\n[END FRIEND TOPIC MEMORY]";
+ const result=api.redactPrompt("STATIC RULE "+privateText,catalog.blocks);
+ assert.equal(result.memoryChars.friendTopics,privateText.length);
+ assert.equal(JSON.stringify(result).includes("private secret"),false);
+ assert.deepEqual(api.redactPrompt("STATIC RULE",catalog.blocks).memoryChars,{});
+});

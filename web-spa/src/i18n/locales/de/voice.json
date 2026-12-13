@@ -8,6 +8,8 @@
     "manualStart": "Tippen zum Sprechen",
     "manualFinish": "Fertig gesprochen",
     "manualWaiting": "Auf die Lehrkraft warten",
+    "composerFinishRecording": "Beende die Aufnahme, bevor du eine Nachricht sendest.",
+    "composerWaitForReply": "Sobald die KI fertig gesprochen hat, kannst du deine Nachricht senden.",
     "friendVoice": "Stimme",
     "muteFriend": "Stimme des Freundes stummschalten",
     "unmuteFriend": "Stimme des Freundes einschalten",
@@ -30,6 +32,13 @@
     "volumeRange": "KI-Lautstärke anpassen",
     "volumeUp": "KI-Lautstärke um 20 % erhöhen",
     "volumeHint": "Tippe − / + für schnelle Änderungen oder ziehe den Regler zum Feinjustieren. Über 100 % wird die Stimme verstärkt – nicht zu hoch stellen."
+  },
+  "connectionQuality": {
+    "unstable": "Instabiles Netzwerk; Ton kann verzögert sein",
+    "poor": "Schlechte Verbindung; Ton kann aussetzen",
+    "disconnected": "Verbindung unterbrochen; Netzwerk prüfen",
+    "recovered": "Verbindung wiederhergestellt",
+    "slow": "Die Antwort dauert länger als üblich"
   },
   "status": {
     "idle": "Tippe auf Starten und sprich einfach los.",
@@ -133,6 +142,10 @@
     "otherFriends": "Andere Freunde ansehen",
     "youSaid": "Du hast gesagt",
     "historySummary": "Worüber wir gesprochen haben",
+    "resumeTitle": "Letztes Gespräch fortsetzen?",
+    "resumeHint": "Knüpfe an das vorherige Thema an.",
+    "resumeContinue": "Gespräch fortsetzen",
+    "resumeNew": "Neues Gespräch beginnen",
     "youLabel": "Du: ",
     "footnote": "Nachrichten erscheinen nur auf dieser Seite. Letzte Chats speichern nur das Datum; das Themengedächtnis ist standardmäßig an und lässt sich in den Einstellungen abschalten."
   },

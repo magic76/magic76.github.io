@@ -29,9 +29,9 @@ function contrast(a,b){const [light,dark]=[luminance(a),luminance(b)].sort((x,y)
  });
 
 test("phone nav is floating, frosted and safely inset without changing reserved nav height",()=>{
- const dock=rule(".crew-mobile-dock"); // The visible display:none base rule remains intact.
+ const dock=rule(".crew-mobile-dock"); // Both themes and viewports share this geometry.
  const phone=css.slice(css.indexOf("@media(max-width:767px)"));
- const mobileDock=phone.match(/\.crew-mobile-dock\s*\{([^}]*)\}/)?.[1];
+ const mobileDock=dock;
  assert.ok(mobileDock,"missing phone dock styles");
  for(const token of ["bg","blur","border","shadow","radius","idle"]){
   assert.ok(mobileDock.includes("var(--crew-frost-"+token+")"),"dock must use shared token "+token);
@@ -46,7 +46,8 @@ test("phone nav is floating, frosted and safely inset without changing reserved 
  assert.match(mobileDock,/max-width:620px/);
  assert.doesNotMatch(mobileDock,/border-top/);
  assert.match(design,/--nav-h:68px/);
- assert.match(phone,/\.crew-mobile-dock-inner\s*\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.crew-mobile-dock-inner\s*\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(phone,/\.crew-mobile-dock\{display:block\}/);
  assert.match(phone,/\.crew-mobile-dock--immersive\{display:none!important\}/);
  assert.match(chrome,/aria-current=\{active===item.id\?"page":undefined\}/);
  assert.match(dock,/display:none/);
@@ -76,4 +77,16 @@ test("idle and active ink meet WCAG AA on the darkest translucent surface",()=>{
   assert.ok(contrast(ink,underlyingDark)>=4.5,"insufficient "+name+" contrast over a black Shorts photo");
   assert.ok(contrast(ink,fallbackDark)>=4.5,"insufficient "+name+" fallback contrast");
  }
+});
+
+
+test("dark dock text and indicator are readable even over a white surface",()=>{
+ const theme=rule('.crew-mobile-dock[data-surface="dark"]');
+ const [,r,g,b,a]=theme.match(/--crew-frost-bg:rgba\((\d+),(\d+),(\d+),([\d.]+)\)/).map(Number);
+ const worst=[r,g,b].map(v=>Math.round(v*a+255*(1-a)));
+ for(const name of ["idle","active"]){
+  const ink=rgb(theme.match(new RegExp("--crew-frost-"+name+":(#[0-9a-fA-F]{6})"))[1]);
+  assert.ok(contrast(ink,worst)>=4.5);
+ }
+ assert.match(css,/prefers-reduced-motion:reduce[\s\S]*?\.crew-mobile-dock-inner::after\{transition:none!important\}/);
 });

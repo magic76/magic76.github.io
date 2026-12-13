@@ -3,6 +3,7 @@ import {geminiKey} from "../lib/runtime";
 import{GeminiSetupNotice}from"../components/GeminiSetupNotice";
 import{useTranslation}from"react-i18next";
 import type{ReturnTypeOfLive}from"./types";
+import {CallConnectionHint} from "./CallConnectionHint";
 import{liveStatusKey}from"./liveStatusText";
 import{useRouteNamespace}from"../i18n/useRouteNamespace";
 import "./gameVoiceCompact.css";
@@ -24,6 +25,7 @@ export function LiveControls({live,interruptLabel:customInterrupt,prominentInter
   const speaking=live.state==="speaking",listening=live.state==="listening";
   const stateText=t(speaking?"compact.speaking":listening?"compact.listening":live.state==="connecting"||live.state==="requesting-mic"?"compact.connecting":"compact.finishing");
   return <div className="crew-game-voice-controls" aria-label={t("compact.aria")}>
+   <CallConnectionHint hint={live.connectionHint}/>
    <div className="crew-game-voice-row">
     <div className={"crew-game-voice-state"+(speaking?" is-speaking":listening?" is-listening":"")} role="status" aria-live="polite" aria-atomic="true"><span className="crew-game-voice-dot" aria-hidden="true"/><span className="crew-game-voice-state-label">{stateText}</span><span className="crew-game-voice-timer" aria-hidden="true">{clock(live.durationMs)}</span></div>
     <div className="crew-game-voice-actions">
@@ -36,6 +38,7 @@ export function LiveControls({live,interruptLabel:customInterrupt,prominentInter
  }
  return <>
   <div className={"live-status "+(error&&!needsKey?"error":"")} role="status">{needsKey?t("gemini.initialMissing"):error&&live.errorKind==="mic"?t("common:guestTrial.micDenied"):error&&live.errorKind==="network"?t("common:guestTrial.interrupted"):statusKey?t(statusKey):live.status}</div>
+  {active&&<CallConnectionHint hint={live.connectionHint}/>}
   {error?<div className="live-recovery">
    {live.errorKind==="key"?<GeminiSetupNotice force className="crew-gemini-setup-live"/>:
     <button className="live-btn" onClick={()=>void live.start()}>{live.errorKind==="mic"?t("controls.retryMic"):t("controls.reconnect")}</button>}
@@ -59,9 +62,11 @@ export function ResumeGate({live,children}:{live:ReturnTypeOfLive;children:React
  const {t}=useTranslation("voice");
  if(!live.resumePending)return <>{children}</>;
  const choose=(resume:boolean)=>{live.chooseResume(resume);if(geminiKey())void live.start()};
- return <div className="live-recovery" role="group" aria-label={t("friendLive.historySummary")}>
-  <p>{t("friendLive.historySummary")}</p>
-  <button type="button" className="live-btn" onClick={()=>choose(true)}>{t("storyLive.presets.continue")}</button>
-  <button type="button" className="live-btn" onClick={()=>choose(false)}>{t("controls.restart")}</button>
+ return <div className="live-resume-gate" role="group" aria-label={t("friendLive.resumeTitle")}>
+  <svg className="live-resume-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.64 6.36M3 12V5m0 7h7"/><path d="M12 7v5l3 2"/></svg>
+  <p className="live-resume-title">{t("friendLive.resumeTitle")}</p>
+  <p className="live-resume-hint">{t("friendLive.resumeHint")}</p>
+  <button type="button" className="live-resume-primary" onClick={()=>choose(true)}>{t("friendLive.resumeContinue")}</button>
+  <button type="button" className="live-resume-secondary" onClick={()=>choose(false)}>{t("friendLive.resumeNew")}</button>
  </div>;
 }

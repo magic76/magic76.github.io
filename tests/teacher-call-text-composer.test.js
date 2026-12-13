@@ -13,6 +13,8 @@ test("teacher keyboard uses only the current connected voice session",()=>{
  assert.match(composer,/!connected\|\|!live\.micEnabled/);
  assert.match(settings,/const blocked=\(live:ReturnType<typeof useLiveSession>\)=>manual&&\(live\.openingProtected\|\|live\.readingPhase!=="ready"\|\|live\.state==="speaking"\);/);
  assert.match(composer,/if\(!text\|\|busy\|\|!connected\|\|!live\.micEnabled\)return;\s*if\(blocked\)\{setNotice\(t\("friendLive\.preparingPost"\)\);return\}/);
+ assert.match(composer,/blockedNotice=blocked&&!collapsed\?t\(live\.readingPhase==="reading"\?"controls\.manualFinish":postPending\?"friendLive\.preparingPost":"controls\.manualWaiting"\):""/);
+ assert.match(composer,/\{blockedNotice\|\|notice\}/);
  assert.doesNotMatch(composer,/live\.start\(/);
  assert.match(composer,/live\.sendText\(text,true\)/);
  assert.match(composer,/!event\.nativeEvent\.isComposing/);

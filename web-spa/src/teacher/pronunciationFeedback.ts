@@ -113,3 +113,16 @@ export function readingRecognitionGap(passage:string,transcript:string):string|n
  const phrase=passage.slice(a[best.start].index,a[best.end].index+a[best.end].length);
  return phrase.length<=160?phrase:null;
 }
+
+// Natural conversation: reuse the reading table wire format, but only a single
+// supported, transcript-anchored finding from a completed actual voice turn.
+export const CONVERSATION_PRONUNCIATION_POLICY="\n[QUIET CONVERSATION PRONUNCIATION] Keep the spoken reply on the learner's meaning. If actual learner audio reveals one important, clearly audible English pronunciation issue or refinement, quietly include one three-column render_reply table with exact headers Word, Syllables / IPA, Assessment / guidance. Use the exact spoken word or short phrase, target syllables separated by · with primary stress in brackets, a newline then target IPA in slashes; the third cell starts ERROR or REFINE, newline, then a concise audible observation and practical advice in the explanation language. This table is a silent learner note, not part of your spoken answer. Do not infer pronunciation from ASR, typed text, quoted speech, or uncertain audio; skip it instead. No scores, unsolicited spoken correction or repetition requests. Use at most one such finding per turn, and skip when the learner opts out. A direct question about pronunciation is answered normally with the ordinary pronunciation/explanation blocks. Never restart speech after a tool acknowledgement. Do not use this table during app-controlled guided lessons.";
+export function isConversationPronunciationTable(block:ReplyBlock){return block.kind==="table"&&HEADERS.every((header,index)=>block.parts[index]===header)}
+export function conversationPronunciationFinding(block:ReplyBlock,input:string,hadVoiceInput:boolean){
+ if(!hadVoiceInput||!input.trim())return null;
+ const findings=pronunciationFindings(block);
+ if(!findings||findings.length!==1)return null;
+ const finding=findings[0];
+ if(finding.status!=="ERROR"&&finding.status!=="REFINE")return null;
+ return markedReadingParts(input,[finding]).filter(part=>part.marked).length===1?finding:null;
+}

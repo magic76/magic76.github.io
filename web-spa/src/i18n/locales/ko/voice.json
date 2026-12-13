@@ -8,6 +8,8 @@
     "manualStart": "눌러서 말하기",
     "manualFinish": "말하기 완료",
     "manualWaiting": "선생님 답변 대기",
+    "composerFinishRecording": "녹음을 끝낸 후 메시지를 보내세요.",
+    "composerWaitForReply": "AI가 말을 마치면 메시지를 보낼 수 있어요.",
     "friendVoice": "친구 음성",
     "muteFriend": "친구 음성 끄기",
     "unmuteFriend": "친구 음성 켜기",
@@ -30,6 +32,13 @@
     "volumeRange": "AI 재생 음량 조절",
     "volumeUp": "AI 음량 20% 높이기",
     "volumeHint": "− / + 로 빠르게, 슬라이더로 세밀하게 조절하세요. 100% 이상은 소리를 증폭하니 너무 높이지 마세요."
+  },
+  "connectionQuality": {
+    "unstable": "네트워크가 불안정하여 음성이 지연될 수 있습니다",
+    "poor": "네트워크 상태가 좋지 않아 음성이 끊길 수 있습니다",
+    "disconnected": "연결이 끊겼습니다. 네트워크를 확인하세요",
+    "recovered": "연결이 복구되었습니다",
+    "slow": "응답이 평소보다 오래 걸리고 있습니다"
   },
   "status": {
     "idle": "시작을 누르고 바로 말하세요.",
@@ -133,6 +142,10 @@
     "otherFriends": "다른 친구 보기",
     "youSaid": "방금 한 말",
     "historySummary": "이번에 나눈 이야기",
+    "resumeTitle": "지난 대화를 이어갈까요?",
+    "resumeHint": "이전 주제에서 이어서 대화하세요.",
+    "resumeContinue": "대화 계속하기",
+    "resumeNew": "새 대화 시작",
     "youLabel": "나: ",
     "footnote": "대화 내용은 이 페이지에만 표시돼요. 최근 대화는 날짜만 기록하며, 주제 기억은 기본으로 켜져 있고 설정에서 언제든 끌 수 있어요."
   },

@@ -77,7 +77,7 @@ export default function FeaturesLandingPage(){
  return <div className="crew-section-features koolo-ad" lang={lang}>
   <a className="koolo-ad-skip" href="#koolo-ad-main">{x.skip}</a>
   <header className="koolo-ad-header">
-   <Link className="koolo-ad-brand" to="/" aria-label="Koolo"><img src="/brand/koolo-wordmark-koo-v2.svg" width="160" height="48" alt="Koolo"/></Link>
+   <Link className="koolo-ad-brand" to="/" aria-label="Koolo"><img src="/brand/koolo-wordmark-sticker.png" width="160" height="56" alt="Koolo"/></Link>
    <nav aria-label={x.nav}><LanguageSwitcher/><Link className="koolo-ad-button koolo-ad-header-cta" to={cta("/teacher/live")} aria-describedby="koolo-ad-trial-note">{x.start}</Link></nav>
   </header>
   <main id="koolo-ad-main">
@@ -126,6 +126,6 @@ export default function FeaturesLandingPage(){
     <div className="koolo-ad-wrap koolo-ad-discovery-compact"><div><p className="koolo-ad-kicker">{x.explore}</p><h2>{x.exploreTitle}</h2><p>{x.exploreDesc}</p></div><Link className="koolo-ad-button" to={cta("/games?mode=voice")}>{x.gamesCta} →</Link></div>
    </section>
   </main>
-  <footer className="koolo-ad-footer"><Link to="/" aria-label="Koolo"><img src="/brand/koolo-wordmark-koo-v2.svg" width="104" height="32" alt="Koolo"/></Link><Link to="/privacy">{x.privacy}</Link><a href="mailto:cs@koolo.app">{x.contact}</a></footer>
+  <footer className="koolo-ad-footer"><Link to="/" aria-label="Koolo"><img src="/brand/koolo-wordmark-sticker.png" width="104" height="36" alt="Koolo"/></Link><Link to="/privacy">{x.privacy}</Link><a href="mailto:cs@koolo.app">{x.contact}</a></footer>
  </div>;
 }

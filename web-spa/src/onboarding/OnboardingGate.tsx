@@ -133,7 +133,7 @@ export function OnboardingGate({pathname}:{pathname:string}){
   onClose={()=>setOpen(false)}>
   <div className="crew-onboarding-panel">
    <header className="crew-onboarding-header">
-    <span className="crew-onboarding-brand"><span className="crew-onboarding-brand-icon">✳</span> CREW</span>
+    <span className="crew-onboarding-brand"><span className="crew-onboarding-brand-icon">✳</span> Koolo</span>
     <span className="crew-onboarding-progress">{c.step} {step+1} / 3</span>
    </header>
    <div className="crew-onboarding-track" aria-hidden="true">
@@ -141,7 +141,7 @@ export function OnboardingGate({pathname}:{pathname:string}){
    </div>
    <div className="crew-onboarding-content">
     {step===0?<section className="crew-onboarding-step">
-     <div className="crew-onboarding-hero" aria-hidden="true"><span>✧</span><strong>Crew</strong><span>✦</span></div>
+     <div className="crew-onboarding-hero" aria-hidden="true"><span>✧</span><strong>Koolo</strong><span>✦</span></div>
      <h2 id="crew-onboarding-title">{c.welcomeTitle}</h2>
      <p className="crew-onboarding-lead">{c.welcomeDesc}</p>
      <div className="crew-onboarding-preview">

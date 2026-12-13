@@ -4,10 +4,11 @@ type Parts={
  name:string;shortsPost:boolean;
  shortsHook:Parameters<typeof shortsOpeningHint>[0];selectedQuestion:string;
  lifeOpening:string;conversationHint:string;conversationStyle:string;creatureContext:string;
- returning:boolean;verifiedTopic:boolean;crossDay:boolean;
+ returning:boolean;verifiedTopic:boolean;crossDay:boolean;canvasFirstStroke?:boolean;
 };
 /** Fresh Live transport, enduring same-character relationship; never replay a raw transcript. */
-export function buildFriendVoiceOpening({name,shortsPost,shortsHook,selectedQuestion,lifeOpening,conversationHint,conversationStyle,creatureContext,returning,verifiedTopic,crossDay}:Parts){
+export function buildFriendVoiceOpening({name,shortsPost,shortsHook,selectedQuestion,lifeOpening,conversationHint,conversationStyle,creatureContext,returning,verifiedTopic,crossDay,canvasFirstStroke}:Parts){
+ if(canvasFirstStroke)return "[ZOE CANVAS FIRST STROKE — OPENING ONLY] Invite the user to draw a little world together. In the selected conversation language, briefly ask whether they want to start with an orange cat or a forest cabin. Wait for their choice. Do not draw, call a tool, claim a drawing is ready, or repeat this invitation later in the call.";
  const opening=shortsPost
   ?"[FRIEND POST REACTION] You are continuing your own Crew Shorts fictional photo story. Start with a short, casual comment about the caption from the post context (not a generic greeting). Don't say you saw a real-world photo or claim this happened to the learner. Use one language per reply."+
    shortsOpeningHint(shortsHook)+shortsQuestionOpeningHint(selectedQuestion)

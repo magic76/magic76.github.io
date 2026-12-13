@@ -37,7 +37,8 @@ test("study navigation keeps original routes and shares the same collection",()=
  for(const heading of ["hub.ai","hub.materials","hub.myLearning"])assert.ok(rendered.includes(heading));
  assert.doesNotMatch(hub,/免費專題教室|免費自主練習|Free topic lessons|Free self-study/);
  assert.match(rendered,/\{structuredCourses\}/);
- assert.match(rendered,/tool\.to!=="\/teacher\/textbook"&&tool\.to!=="\/teacher\/pronunciation"/);
+ assert.match(rendered,/tool\.to!=="\/teacher\/textbook"/);
+ assert.doesNotMatch(rendered,/tool\.to==="\/teacher\/pronunciation"|to="\/chat"/);
  assert.doesNotMatch(rendered,/to="\/teacher\/(?:mixed-quiz|english-games|english-tools|irregular-verbs|confusing-words|pronunciation-practice|workplace-english)/);
  assert.doesNotMatch(hub,/bestNextLesson|recommendedLesson|liveCourseHref/);
  assert.match(rendered,/tTeacher\("hub.materials"\)[\s\S]*?englishSelfStudy&&<Link[^>]+to="\/teacher\/course"/);
@@ -48,7 +49,7 @@ test("study navigation keeps original routes and shares the same collection",()=
 test("learning hub exposes Japanese UI copy without changing study routes",()=>{
  const hub=read("pages/LearnHubExtras.tsx"),section=read("pages/LearnSectionPage.tsx");
  const ja=JSON.parse(read("i18n/locales/ja/teacher.json")).hub;
- for(const [key,label] of Object.entries({ai:"AIと一緒に学ぶ",materials:"学習教材",englishGrammar:"英文法",englishWriting:"ライティング・投稿",myLearning:"マイ学習",scenarios:"シーン別英会話",wordBuilding:"単語の成り立ち",saved:"保存した教材と復習"})){
+ for(const [key,label] of Object.entries({ai:"AIと一緒に学ぶ",materials:"学習教材",englishGrammar:"英文法",englishWriting:"ライティング・投稿",myLearning:"マイ学習",scenarios:"場面別リスニング・読解クイズ",wordBuilding:"単語の成り立ち",saved:"保存した教材と復習"})){
   assert.ok(hub.includes(key),key);assert.equal(ja[key],label);
  }
  assert.match(section,/tTeacher\("hub.words"\)/);
@@ -101,7 +102,10 @@ test("curated material pages offer explicit AI topic practice before quizzes and
   assert.match(source,/<SelfStudyQuiz[^>]+teacherTopic=/,name);
   assert.ok(source.indexOf("<StudyTeacherFollowUp")<source.indexOf("<SelfStudyQuiz"),name);
  }
- assert.match(read("teacher/TopicCourseMaterial.tsx"),/grammar&&ready&&target==="英文"&&createPortal/);
+ const grammar=read("teacher/TopicCourseMaterial.tsx");
+ assert.match(grammar,/grammar&&ready&&target==="英文"&&<div className="crew-grammar-teacher-action"/);
+ assert.match(grammar,/navigate\(grammarExplainHref\(lesson.id,window.scrollY\)\)/);
+ assert.doesNotMatch(grammar,/createPortal\(/);
  for(const name of ["EnglishScenariosPage","ReadingComprehensionPanel","ConfusingWordsPage","EnglishLookupToolsPage"])assert.match(read("teacher/"+name+".tsx"),/<SaveStudyItem[^>]+language="en"/,name);
  const lookup=read("teacher/EnglishLookupToolsPage.tsx");
  assert.doesNotMatch(lookup,/addDeckItem|learningDeck\(/);

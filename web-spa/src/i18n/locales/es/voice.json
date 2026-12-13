@@ -8,6 +8,8 @@
     "manualStart": "Toca para hablar",
     "manualFinish": "Terminé de hablar",
     "manualWaiting": "Esperando al profesor",
+    "composerFinishRecording": "Termina la grabación antes de enviar un mensaje.",
+    "composerWaitForReply": "Puedes enviar tu mensaje cuando la IA termine de hablar.",
     "friendVoice": "Voz del amigo",
     "muteFriend": "Silenciar la voz de tu amigo",
     "unmuteFriend": "Activar la voz de tu amigo",
@@ -30,6 +32,13 @@
     "volumeRange": "Ajustar el volumen de la IA",
     "volumeUp": "Subir el volumen de la IA un 20 %",
     "volumeHint": "Toca − / + para ajustes rápidos o arrastra el control para afinar. Por encima del 100 % se amplifica la voz; evita subirlo demasiado."
+  },
+  "connectionQuality": {
+    "unstable": "Red inestable; el audio puede retrasarse",
+    "poor": "Red deficiente; el audio puede cortarse",
+    "disconnected": "Conexión interrumpida; comprueba tu red",
+    "recovered": "Conexión restablecida",
+    "slow": "La respuesta está tardando más de lo habitual"
   },
   "status": {
     "idle": "Pulsa Empezar y habla directamente.",
@@ -133,6 +142,10 @@
     "otherFriends": "Ver otros amigos",
     "youSaid": "Dijiste",
     "historySummary": "Lo que hablamos",
+    "resumeTitle": "¿Continuar la última conversación?",
+    "resumeHint": "Retoma el tema anterior.",
+    "resumeContinue": "Continuar conversación",
+    "resumeNew": "Iniciar una nueva conversación",
     "youLabel": "Tú: ",
     "footnote": "Los mensajes solo se muestran en esta página. Los chats recientes guardan solo la fecha; la memoria de temas está activada y puedes desactivarla en Ajustes."
   },

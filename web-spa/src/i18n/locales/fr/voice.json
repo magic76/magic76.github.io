@@ -8,6 +8,8 @@
     "manualStart": "Appuyer pour parler",
     "manualFinish": "J’ai fini",
     "manualWaiting": "En attente du professeur",
+    "composerFinishRecording": "Termine l’enregistrement avant d’envoyer un message.",
+    "composerWaitForReply": "Tu peux envoyer ton message quand l’IA a fini de parler.",
     "friendVoice": "Voix de l’ami",
     "muteFriend": "Couper la voix de l’ami",
     "unmuteFriend": "Rétablir la voix de l’ami",
@@ -30,6 +32,13 @@
     "volumeRange": "Régler le volume de l’IA",
     "volumeUp": "Augmenter le volume de l’IA de 20 %",
     "volumeHint": "Touchez − / + pour un réglage rapide ou faites glisser le curseur. Au-delà de 100 % la voix est amplifiée : évitez de trop monter."
+  },
+  "connectionQuality": {
+    "unstable": "Réseau instable ; la voix peut être retardée",
+    "poor": "Réseau faible ; la voix peut se couper",
+    "disconnected": "Connexion interrompue ; vérifiez votre réseau",
+    "recovered": "Connexion rétablie",
+    "slow": "La réponse prend plus de temps que prévu"
   },
   "status": {
     "idle": "Appuyez sur Commencer, puis parlez.",
@@ -133,6 +142,10 @@
     "otherFriends": "Voir d’autres amis",
     "youSaid": "Tu as dit",
     "historySummary": "Ce dont on a parlé",
+    "resumeTitle": "Reprendre la dernière conversation ?",
+    "resumeHint": "Reprenez le sujet précédent.",
+    "resumeContinue": "Continuer la conversation",
+    "resumeNew": "Commencer une nouvelle conversation",
     "youLabel": "Toi : ",
     "footnote": "Les messages ne s’affichent que sur cette page. Les discussions récentes ne gardent que la date ; la mémoire des sujets est activée par défaut et se désactive dans Réglages."
   },

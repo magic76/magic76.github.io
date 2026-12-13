@@ -20,7 +20,8 @@ function trial(errorName,withFallback=true,afterToken=false,seconds=300,meteredV
  const actions=[],events=[],messages=[];
  const fallback=withFallback?{href:'/friend/live?id=zoe&post=short01&quote=daily&chat=text',name:'Zoe'}:undefined;
  const start=starter.indexOf('async function begin(){');
- const end=starter.indexOf('\n }\n // Only the dedicated paid-enabled call entry',start);
+ // Match the function's closing indentation, not the comment of the next effect.
+ const end=starter.indexOf('\n }\n',start);
  assert.ok(start>=0&&end>start,'extract the complete begin function, before paid-entry effects and JSX');
  const beginSource=starter.slice(start,end+3);
  const body=stripTypeScriptTypes(beginSource,{mode:'strip'});
@@ -213,7 +214,7 @@ test('voice verification bounds stalled scripts, exposes a retry without refetch
  assert.match(starter,/cancelled=true;clearWait\(\)/);
  assert.match(starter,/if\(phase==="ready"\)\{setChallenge\(""\);setVerificationFailed\(false\);setVerificationAttempt\(count=>count\+1\);return\}/);
  assert.match(starter,/\[siteKey,phase,verificationAttempt,paidStart\]/);
- const disabled=starter.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{\(\)=>void begin\(\)\}/);
+ const disabled=starter.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{\(\)=>\{autoStart\?\.\(\);void begin\(\)\}\}/);
  assert.ok(disabled,'explicit start must require verification unless server-authorized paid access is active');
  const isDisabled=new Function('paidStart','verificationRequired','challenge','return '+disabled[1]);
  assert.equal(isDisabled(false,true,''),true,'unverified free start stays disabled');

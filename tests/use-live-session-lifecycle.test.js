@@ -123,9 +123,11 @@ function harness({
     "../lib/meteredGuestVoice": relayAdapter,
     "../lib/paidVoice": {requestPaidVoiceGrant},
     "./paidVoiceContinuation.mjs": require("../web-spa/src/live/paidVoiceContinuation.mjs"),
+    "./callConnectionQuality.mjs":require("../web-spa/src/live/callConnectionQuality.mjs"),
     "./conversationFlow": { ConversationFlowState: class { observe() {} } },
     "./grounding": {},
     "./learningFeedback.mjs": require("../web-spa/src/live/learningFeedback.mjs"),
+    "./secondLiveProvider": {correctWithProvider:async()=>[]},
     "./englishAssessment.mjs": require("../web-spa/src/live/englishAssessment.mjs"),
     // Outside the embedded LG TV route, the optional remote microphone is absent.
     // Keep the VM lifecycle harness loading the actual hook with the same opt-in default.
@@ -307,8 +309,9 @@ test("friend and teacher calls share saved playback volume, including zero befor
   const storage = new Map();
   const friend = harness({storage});
   const live = friend.render({rememberPlaybackVolume:true});
-  assert.equal(live.volume, 100);
+  assert.equal(live.volume, 40);
   await live.start();
+  assert.equal(friend.sessions[0].options.volume, 40);
   live.setVolume(17);
   assert.equal(friend.sessions[0].volume, 17);
   await live.stop();
@@ -332,7 +335,7 @@ test("friend and teacher calls share saved playback volume, including zero befor
   await muted.stop();
   const unrelated = harness({storage});
   const other = unrelated.render();
-  assert.equal(other.volume, 100);
+  assert.equal(other.volume, 40);
   other.setVolume(250);
   assert.equal(unrelated.render().volume, 250);
   assert.equal(harness({storage}).render({rememberPlaybackVolume:true}).volume, 0);
@@ -341,12 +344,12 @@ test("friend and teacher calls share saved playback volume, including zero befor
 test("invalid or inaccessible persisted volume falls back safely", () => {
   for(const value of ["", " ", "bad", "-1", "101", "Infinity"]){
     const storage = new Map([["koolo_live_call_volume_v1",value]]);
-    assert.equal(harness({storage}).render({rememberPlaybackVolume:true}).volume,100);
+    assert.equal(harness({storage}).render({rememberPlaybackVolume:true}).volume,40);
   }
   const storage={get(){throw Error("blocked")},set(){throw Error("blocked")}};
   const app=harness({storage});
   const live=app.render({rememberPlaybackVolume:true});
-  assert.equal(live.volume,100);
+  assert.equal(live.volume,40);
   live.setVolume(7);
   assert.equal(app.render().volume,7);
 });
@@ -543,21 +546,23 @@ const teacherVisualExpr=teacherPage.match(/const showVisual=([^;]+);/)[1];
 const teacherFinishExpr=teacherPage.match(/:([^?\n]+)\?<GuestTrialFinish /)[1];
 const teacherEndSource=stripTypeScriptTypes(teacherPage.slice(teacherPage.indexOf(" const endAndReturn=async(preserve=false)=>"),teacherPage.indexOf(" const sessionActive=")));
 function teacherEndScope(live,customScenario=null){
- const results=[],history=[],progress=[],navigation=[];
- const scope={live,customScenario,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:customScenario?null:{id:"lesson",specialty:"speaking"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
-  setEndingCourse(){},setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:Boolean(customScenario),fortuneKind:null,
+ const results=[],history=[],progress=[],navigation=[],leaving=[],ending=[];
+ const scope={live,customScenario,personalized:false,grammarReturn:null,endRequestedRef:{current:false},course:customScenario?null:{id:"lesson",trackId:"travel",specialty:"speaking"},usageStartedRef:{current:live.state!=="connecting"&&live.state!=="requesting-mic"&&live.state!=="idle"&&live.state!=="error"},endingCourse:false,courseResult:null,finishError:false,tutorHistoryRecorded:{current:false},courseSavedRef:{current:false},
+  setLeavingCall:value=>leaving.push(value),setEndingCourse:value=>ending.push(value),setFinishError(){},setCourseResult:value=>results.push(value),recordCompletedTutorSession:(...args)=>history.push(args),profile:{id:"emma"},s:{targetLanguage:"English"},isRoleplay:Boolean(customScenario),fortuneKind:null,
   api:{saveVoicePracticeProgress:(id,turns)=>{progress.push({id,turns});return true},completedVoiceExchanges:turns=>turns.length},navigate:href=>navigation.push(href)};
- return {results,history,progress,navigation,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
+ return {results,history,progress,navigation,leaving,ending,end:vm.runInNewContext("const guest="+teacherGuestExpr+";\n"+teacherEndSource+"\nendAndReturn",scope)};
 }
 test("guest scenario returns to Learn without writing tutor history or course progress",async()=>{
  const turns=[{input:"I would like to check out.",output:"Certainly."}];let stops=0;
  const end=teacherEndScope({guestMode:true,turns,stop:async()=>{stops++;return {turns}}});
- await end.end();
+ await end.end();await end.end();
  assert.equal(stops,1);assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+ assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.ending,[]);assert.deepEqual(end.results,[]);
 });
 test("guest scenario can return after transport already ended without saving invented progress",async()=>{
  const end=teacherEndScope({guestMode:true,turns:[],stop:async()=>null});
  await end.end();assert.deepEqual(end.navigation,["/learn"]);assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+ assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.ending,[]);assert.deepEqual(end.results,[]);
 });
 test("custom scenario returns to course once without writing curriculum progress for either access mode",async()=>{
  const turns=[{input:"I'd like to check out.",output:"Certainly."}];
@@ -568,6 +573,26 @@ test("custom scenario returns to course once without writing curriculum progress
   assert.deepEqual(calls,[[true]]);
   assert.deepEqual(end.navigation,["/teacher/course"]);
   assert.equal(end.history.length,0);assert.equal(end.progress.length,0);
+  assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.ending,[]);assert.deepEqual(end.results,[]);
+ }
+});
+test("guest exit hides the start screen before settlement, and a repeated exit does not stop or navigate twice",async()=>{
+ const pending=deferred();let stops=0;
+ const end=teacherEndScope({guestMode:true,turns:[],stop:()=>{stops++;return pending.promise}});
+ const first=end.end(true);await end.end();
+ assert.equal(stops,1);assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.navigation,[]);
+ pending.resolve(null);await first;
+ assert.deepEqual(end.navigation,["/learn"]);assert.deepEqual(end.history,[]);assert.deepEqual(end.progress,[]);assert.deepEqual(end.results,[]);
+});
+test("guest stop failure still returns to Learn without invented records",async()=>{
+ const end=teacherEndScope({guestMode:true,turns:[],stop:async()=>{throw Error("stop failed")}});
+ await assert.rejects(end.end(),/stop failed/);await end.end();
+ assert.deepEqual(end.navigation,["/learn"]);assert.deepEqual(end.leaving,[true]);assert.deepEqual(end.history,[]);assert.deepEqual(end.progress,[]);assert.deepEqual(end.results,[]);
+});
+test("unconnected course exit returns to briefing without inventing settlement",async()=>{
+ for(const guestMode of [false,true])for(const state of ["idle","requesting-mic","connecting","error"]){
+  const end=teacherEndScope({guestMode,state,durationMs:0,turns:[],stop:async()=>null});
+  await end.end();assert.deepEqual(end.navigation,["/teacher/course/travel?briefing=lesson"]);assert.deepEqual(end.results,[]);assert.deepEqual(end.progress,[]);assert.deepEqual(end.history,[]);
  }
 });
 function emitTeacherExchange(app){
@@ -589,6 +614,9 @@ for(const [name,key,grant,guest] of [["anonymous","",freeGrant,true],["member fr
   const end=teacherEndScope(live);await end.end();await new Promise(setImmediate);
   assert.equal(end.history.length,guest?0:1);assert.equal(end.progress.length,guest?0:1);
   assert.equal(end.results.some(result=>result?.recorded),!guest);
+  assert.deepEqual(end.leaving,guest?[true]:[]);assert.deepEqual(end.ending,guest?[]:[true]);
+  assert.deepEqual(end.navigation,guest?["/learn"]:[]);
+  if(!guest){assert.equal(end.results.length,2);assert.equal(end.results[0],null);assert.equal(end.results[1].recorded,true);assert.equal(end.results[1].exchanges,1)}
   assert.equal(app.saved.length,guest?0:2);assert.equal(reports,guest?0:1);
   if(!guest)assert.equal(app.saved[0].item.id,app.saved[1].item.id,"report updates the same history item");
   assert.equal(finished,guest?0:1);assert.equal(memberTurns,guest?0:1);

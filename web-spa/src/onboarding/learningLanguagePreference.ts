@@ -13,5 +13,6 @@ export function markLearningLanguageConfirmed(storage:Pick<Storage,"setItem">):v
  try{storage.setItem(LEARN_LANGUAGE_CONFIRMED_KEY,"1")}catch{/* Optional persistence. */}
 }
 export function isLearningLanguageEntry(pathname:string):boolean{
- return pathname==="/learn"||pathname==="/teacher"||pathname==="/teacher/practice";
+ const entry=pathname.replace(/\/+$/,"");
+ return entry==="/learn"||entry==="/teacher"||entry==="/teacher/practice";
 }

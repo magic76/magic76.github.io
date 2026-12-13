@@ -8,6 +8,8 @@
     "manualStart": "Ketuk untuk bicara",
     "manualFinish": "Selesai bicara",
     "manualWaiting": "Menunggu guru",
+    "composerFinishRecording": "Selesaikan perekaman sebelum mengirim pesan.",
+    "composerWaitForReply": "Kamu dapat mengirim pesan setelah AI selesai berbicara.",
     "friendVoice": "Suara teman",
     "muteFriend": "Bisukan suara teman",
     "unmuteFriend": "Aktifkan suara teman",
@@ -30,6 +32,13 @@
     "volumeRange": "Atur volume suara AI",
     "volumeUp": "Naikkan volume AI 20%",
     "volumeHint": "Ketuk − / + untuk penyesuaian cepat atau geser penggeser untuk lebih halus. Di atas 100% suara diperkuat, jadi jangan terlalu tinggi."
+  },
+  "connectionQuality": {
+    "unstable": "Jaringan tidak stabil; suara mungkin terlambat",
+    "poor": "Jaringan buruk; suara mungkin terputus",
+    "disconnected": "Koneksi terputus; periksa jaringan Anda",
+    "recovered": "Koneksi pulih",
+    "slow": "Respons lebih lama dari biasanya"
   },
   "status": {
     "idle": "Tekan Mulai, lalu langsung bicara.",
@@ -133,6 +142,10 @@
     "otherFriends": "Lihat teman lain",
     "youSaid": "Kamu bilang",
     "historySummary": "Yang sudah dibahas",
+    "resumeTitle": "Lanjutkan percakapan terakhir?",
+    "resumeHint": "Lanjutkan dari topik sebelumnya.",
+    "resumeContinue": "Lanjutkan percakapan",
+    "resumeNew": "Mulai percakapan baru",
     "youLabel": "Kamu: ",
     "footnote": "Pesan hanya tampil di halaman ini. Obrolan terbaru hanya menyimpan tanggal; memori topik aktif secara default dan bisa dimatikan di Pengaturan."
   },

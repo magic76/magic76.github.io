@@ -14,9 +14,12 @@ test("English-only original topic catalog has 36 unique lessons, 8 units and exp
 });
 test("topic routes use guided voice teaching, static materials, and English-only gating",()=>{
  assert.match(read("teacher/courseCatalog.ts"),/TOPIC_LESSONS/);
- assert.match(read("teacher/courseProgress.ts"),/if\(lesson.specialty\)return true/);
+ assert.match(read("teacher/courseProgress.ts"),/function lessonUnlocked\(id:string\)\{\s*return Boolean\(courseLesson\(id\)\)/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/lesson\?\.specialty&&target!=="英文"/);
- assert.match(read("teacher/liveCourseGuide.ts"),/roleplay = independent transfer/);
+ const guide=read("teacher/liveCourseGuide.ts");
+ assert.match(guide,/independent application at the learner's pace/);
+ assert.match(guide,/Never give away an independent task before the learner attempts it/);
+ assert.match(guide,/no fixed stage, forced sequence, exchange quota or stage advancement tool/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/#teaching-material/);
  assert.doesNotMatch(read("teacher/liveCourseGuide.ts"),/chat=text/);
  assert.match(read("teacher/CourseBriefing.tsx"),/閱讀教學文件/);
@@ -103,11 +106,18 @@ test("all 40 grammar topics resolve curated explanation context and canonical re
 test("grammar reader keeps its dedicated teacher action and restores the source scroll without grading",()=>{
  const reader=read("teacher/TopicCourseMaterial.tsx"),live=read("teacher/LivePage.tsx"),brief=read("teacher/CourseBriefing.tsx"),extra=read("teacher/FreeGrammarPanel.tsx");
  assert.match(reader,/grammarExplainHref\(lesson.id,window.scrollY\)/);
- assert.match(reader,/createPortal\(/);
- assert.match(live,/grammarExplanationPolicy\(grammarContext\)/);
+ assert.match(reader,/className="crew-grammar-teacher-action"/);assert.doesNotMatch(reader,/createPortal\(/);
+ assert.match(read("teacher/teacherCallMaterials.ts"),/grammarExplanationPolicy\(grammar\)/);
  assert.match(live,/grammarReturn\)\{[\s\S]*?live.stop\(true\)[\s\S]*?returnFromGrammar\(\)/);
- assert.match(live,/!grammarContext\)markReviewPracticed/);
+ assert.match(live,/!material\)markReviewPracticed/);
  for(const source of [brief,extra])assert.match(source,/grammarScroll\(location.state\?\.grammarScroll\)/);
  assert.match(extra,/\[selectedId,location\.key,location\.state\?\.grammarScroll\]\)/);
  assert.match(read("teacher/TopicCourseGate.tsx"),/params.has\("grammar"\)&&target!=="英文"/);
+});
+
+test("free course recommendations label the track and number unverified goals",()=>{
+ const page=read("teacher/CoursePage.tsx");
+ assert.match(page,/title\(track\)\} · \{tLesson\("learnToday\.trackProgress"/);
+ assert.match(page,/\{index\+1\}\. \{courseDisplayMission\(next,index,locale\)\}/);
+ assert.doesNotMatch(page,/✓ \{courseDisplayMission\(next/);
 });

@@ -12,7 +12,7 @@ Cloudflare Pages (branch `master`):
 
 The build first compiles the React client and CSS, then runs `scripts/prepare-cloudflare.mjs`. Its small `scripts/ssg-renderer.mjs` helper asks Vite to render the **real** `<App />` through React `renderToString` and `StaticRouter` for ten public URLs: `/`, `/teacher`, `/story`, `/fortune`, `/research` in zh-Hant and English `/en/`. The pre-existing SEO files supply **head metadata only** (canonical, social cards, hreflang and JSON-LD), not a second homepage. The legacy GitHub Pages SPA publisher is retired; its checked-in build output is retained for rollback only. Production builds use the source commit directly, with no generated SPA commit on master.
 
-Browser entry uses `hydrateRoot` only if the URL matches the embedded SSG route marker. Personal data (Gemini Key, memory, teacher profile and local records) is never read into build-time HTML; affected parts render an empty/default state and update after hydration. Deep routes, including `/teacher/live`, `/story/read/:id`, `/settings`, use the existing SPA fallback and `createRoot`; an early head guard hides a mismatched public-page snapshot before React takes over.
+Browser entry uses `hydrateRoot` only if the URL matches the embedded SSG route marker. Personal data (Gemini Key, memory, teacher profile and local records) is never read into build-time HTML; affected parts render an empty/default state and update after hydration. Deep routes, including `/teacher/live`, `/story/read/:id`, `/settings`, use generated noindex SPA shells or explicit private proxies and `createRoot`; an early head guard hides a mismatched public-page snapshot before React takes over.
 
 `dist` still includes runtime scripts, published research JSON, complete app CSS (inlined for reliable delivery), images and `sitemap.xml`. This migration does not change Gemini Live or Android apps.
 
@@ -40,12 +40,12 @@ On Pages preview or `www.3sssi.com`, check the page source for `data-crew-ssg-pa
 
 - A build-time snapshot cannot contain user-specific state. Personal content appears client-side after hydration; this is intentional for privacy.
 - Story shelf/user records and the newest research data are loaded by the browser; future article-level SSG is optional.
-- Dynamic paths still use the Vite SPA fallback, not request-time rendering.
+- Known dynamic paths still use explicit noindex SPA proxies, not request-time rendering.
 - When an app route lacks a dedicated prerendered HTML file, Cloudflare serves the root SPA HTML. The first-paint guard suppresses the incorrect snapshot until the correct React route mounts.
 
 ## Missing hashed assets on Cloudflare Pages
 
-`prepare-cloudflare.mjs` emits a tiny, headless `dist/assets/build/404.html`, **not** a top-level `dist/404.html`. Pages first looks for a real asset, then walks up from a missing path for the nearest `404.html`: a missing `/assets/build/*.js` receives that file with **404**; `/teacher/roles` and `/story/read/x` find no ancestor 404 and still receive `/index.html` with **200** (SPA fallback). A missing unversioned `/assets/*.webp` still falls back to the SPA HTML; this change intentionally protects only the hashed build directory.
+`prepare-cloudflare.mjs` emits a root `dist/404.html` for unknown documents and unversioned assets, plus a separate tiny `dist/assets/build/404.html` for missing hashed assets. Known SPA deep links use their generated shells (for example `/teacher/roles.html`) or explicit `_redirects` 200 proxies to the noindex app shell (for example `/story/read/x`). The existing route-coverage regression checks the finite public catalogs and parameterized routes. Preview locale noindex fallback rules remain unchanged. An actual Cloudflare preview should be checked before asserting HTTP behavior.
 
 This follows Cloudflare's [Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/) documentation and the Pages OSS asset server `packages/pages-shared/asset-server/handler.ts` (`notFound()` and `attachHeaders()`, commit `dc47e6d2a061748f47dc9cfba66ed3cffe944754`): after applying `_headers`, **404** responses lose user `Cache-Control` and receive `Cache-Control: no-store`. Real hashed bundles keep the existing immutable rule. The directly requested `404.html` asset redirects to its extensionless `/assets/build/404` URL and can be served with **200**, so `_headers` explicitly detaches the broad `Cache-Control` and sets `no-store` for **both** names *after* the broader rule. A more-specific rule alone would merge conflicting directives; see [Pages headers](https://developers.cloudflare.com/pages/configuration/headers/).
 

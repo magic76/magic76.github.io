@@ -99,7 +99,19 @@ test("silence countdown uses ephemeral engagement state, not a hardcoded 14/20 s
  const hook=read("web-spa/src/live/useLiveSession.ts");
  assert.match(hook,/cadenceRef\.current\.silenceDelayMs\(rescueCountRef\.current,kind\)/);
  assert.match(hook,/!cadenceRef\.current\.shouldRescue\(\)/);
- assert.match(hook,/if\(v==="connecting"\|\|v==="error"\)\{cancelRescue\(\);cancelFriendReplyTimer\(\);cancelUnrecognizedSpeechTimer\(\);setFriendPhase\("idle"\)\}/);
+ // The state guard also clears multimodal drafts. Execute the actual guard
+ // instead of requiring its closing brace immediately after the original cleanup.
+ const guard=hook.match(/if\(v==="connecting"\|\|v==="error"\)\{[^{}]*\}/)?.[0];
+ assert.ok(guard,"connection-loss cleanup guard");
+ const run=Function("v","cancelRescue","cancelFriendReplyTimer","cancelUnrecognizedSpeechTimer","setFriendPhase","stagedImageRef","setPendingImage","setRecognizingPending","utteranceEndedAt",guard+";return utteranceEndedAt");
+ for(const state of ["connecting","error","ready","speaking"]){
+  const calls=[],stagedImageRef={current:{preview:"local-photo"}};
+  const endedAt=run(state,()=>calls.push("rescue"),()=>calls.push("reply"),()=>calls.push("unrecognized"),phase=>calls.push("phase:"+phase),stagedImageRef,image=>calls.push("photo:"+image),pending=>calls.push("recognizing:"+pending),123);
+  const lost=state==="connecting"||state==="error";
+  assert.deepEqual(calls,lost?["rescue","reply","unrecognized","phase:idle","photo:null","recognizing:false"]:[],state);
+  assert.equal(stagedImageRef.current===null,lost,state);
+  assert.equal(endedAt,lost?undefined:123,state);
+ }
  assert.doesNotMatch(hook,/14000:20000/);
 });
 

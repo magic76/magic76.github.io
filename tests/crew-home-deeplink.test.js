@@ -79,3 +79,16 @@ test("deep-link translations are string leaves in all eleven locales",()=>{
   assert.doesNotMatch(world.chatTrialWith,/5/);
  }
 });
+
+test("old shared home links open existing destinations without auto-dialing a friend",async()=>{
+ const {homeDeepLinkDestination:destination}=await import("../web-spa/src/pages/homeDeepLink.mjs");
+ assert.equal(destination("?short=ada-20261103"),"/teacher/shorts?post=ada-20261103");
+ assert.equal(destination("?tab=chat&friend=zoe"),"/chat?friend=zoe");
+ assert.equal(destination("?tab=chat&friend=admin"),"/chat");
+ assert.equal(destination("?tab=play&game=1a2b"),"/games/1a2b");
+ assert.equal(destination("?tab=play"),"/adventure");
+ assert.equal(destination("?tab=learn"),"/learn");
+ assert.equal(destination("?tab=fortune"),"/fortune");
+ assert.equal(destination("?tab=admin"),null);
+ assert.equal(destination("?short=%3Cscript%3E"),null);
+});

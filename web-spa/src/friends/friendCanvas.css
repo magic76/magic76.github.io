@@ -24,9 +24,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.friend-canvas-actions { display: flex; flex: none; gap: 4px; }
+.friend-canvas-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; }
 .friend-canvas-actions button {
-  min-height: 34px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 3px 7px;
   border: 1px solid #766a97;
   border-radius: 8px;
@@ -75,3 +76,28 @@
 @media (prefers-reduced-motion: reduce) {
   .friend-canvas svg g { animation: none; }
 }
+
+/* Empty-canvas invitation is HTML outside the captured SVG. */
+.friend-canvas-stage { display: grid; min-width: 0; }
+.friend-canvas-stage > * { grid-area: 1 / 1; min-width: 0; }
+.friend-canvas-first-stroke {
+  z-index: 1; align-self: stretch; display: grid; align-content: center; gap: 8px;
+  box-sizing: border-box; padding: 12px 8px; border-radius: 9px;
+  background: #f8efe1; color: #42465b; text-align: center;
+}
+.friend-canvas-first-stroke strong { font-size: 16px; line-height: 1.35; }
+.friend-canvas-inspirations { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.friend-canvas-inspirations button {
+  box-sizing: border-box; min-height: 44px; min-width: 44px; padding: 4px;
+  border: 1px solid #b9a98f; border-radius: 10px; background: #fffaf3; color: #42465b;
+  font: inherit; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; cursor: pointer;
+}
+.friend-canvas-inspirations button:disabled { opacity: .65; cursor: default; }
+.friend-canvas-inspirations button:focus-visible,.friend-canvas-actions button:focus-visible,.friend-canvas-status summary:focus-visible {
+  outline: 3px solid #8067ae; outline-offset: 2px;
+}
+.friend-canvas-first-stroke p { margin: 0; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.friend-canvas-status summary { box-sizing: border-box; display: flex; align-items: center; min-height: 44px; min-width: 44px; list-style: none; }
+.friend-canvas-status summary::after { content: ' +'; margin-inline-start: 5px; }
+.friend-canvas-status details[open] summary::after { content: ' −'; }
+.friend-canvas-status > span { position: static; display: block; }

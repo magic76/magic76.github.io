@@ -10,7 +10,7 @@ test("Chinese materials are lazy, scoped to existing Chinese target and reuse lo
  const app=read("App.tsx"),hub=read("pages/LearnHubExtras.tsx"),page=read("teacher/ChineseLessonsPage.tsx");
  assert.ok(app.includes('lazy(()=>import("./teacher/ChineseLessonsPage")'));assert.ok(app.includes('path="chinese/:slug"'));
  assert.ok(hub.includes('target==="中文"'));assert.ok(!hub.includes("chineseLessons.mjs"));
- assert.ok(page.includes('speakLearningText(text,"zh-CN"'));assert.ok(page.includes('useManualStudyMarks("zh-lessons")'));assert.ok(page.includes('queueReviewFocus("中文"'));assert.ok(page.includes('language:"zh"'));
+ assert.ok(page.includes('speakLearningText(text,"zh-CN"'));assert.ok(page.includes('useManualStudyMarks("zh-lessons",lesson?.id??null)'));assert.ok(page.includes('setTargetLanguage("中文")'));assert.ok(page.includes('navigate("/teacher/live?intent=review&material=zh:"+encodeURIComponent(lesson.id))'));assert.ok(page.includes('language:"zh"'));
  assert.ok(page.includes("showPinyin"));assert.doesNotMatch(page,/useLiveSession|getUserMedia|fetch\(/);
  assert.match(read("teacher/learningSpeech.ts"),/\^zh-cn\$\/i\.test\(languageValue\)\?"zh-CN"/);
 });

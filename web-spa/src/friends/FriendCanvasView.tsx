@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { canvasReviewKey, type CanvasReviewJob } from './friendCanvasPlayback.mjs';
 import type { CanvasAnimation, CanvasNode, CanvasScene } from './friendCanvasProtocol.mjs';
 import { FriendCanvasIllustration } from './FriendCanvasIllustration';
 import { FriendCanvasPerson } from './FriendCanvasPerson';
@@ -31,6 +32,42 @@ function Part({node:n}:{node:CanvasNode}){
   default:return <FriendCanvasIllustration kind={n.kind} color={c} />;
  }
 }
+// Export the actual rendered SVG at its stable final geometry. CSS transforms are
+// converted to SVG attributes so the isolated image does not depend on page CSS.
+async function captureCanvas(svg: SVGSVGElement, scene: CanvasScene) {
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute('width', '768');
+  clone.setAttribute('height', '432');
+  clone.setAttribute('font-family', 'sans-serif');
+  const camera = clone.querySelector('[data-canvas-camera]');
+  camera?.removeAttribute('style');
+  if (scene.camera) camera?.setAttribute('transform', 'translate(160 90) scale('+scene.camera.zoom+') translate('+(-scene.camera.x)+' '+(-scene.camera.y)+')');
+  const elements = clone.querySelectorAll('[data-canvas-node]');
+  scene.nodes.forEach((node, index) => {
+    const element = elements[index];
+    if (!element) return;
+    element.removeAttribute('style');
+    element.setAttribute('transform', 'translate('+node.x+' '+node.y+') rotate('+node.rotation+') scale('+(node.size/60)+')');
+    element.setAttribute('opacity', String(node.opacity ?? 1));
+  });
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], {type:'image/svg+xml;charset=utf-8'}));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 768;
+    canvas.height = 432;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    const data = canvas.toDataURL('image/jpeg',.82);
+    return data.startsWith('data:image/jpeg;base64,') && data.length <= 350_000 ? {data:data.split(',')[1],mimeType:'image/jpeg'} : null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 type CanvasViewProps = {
   scene: CanvasScene;
   animations: readonly CanvasAnimation[];
@@ -45,14 +82,43 @@ type CanvasViewProps = {
   canTest: boolean;
   onTest: () => void;
   onSequenceTest: () => void;
+  canInspire: boolean;
+  onInspiration: (value:string)=>boolean;
+  reviewJob: CanvasReviewJob|null;
+  reviewReady: boolean;
+  reviewStatus: string;
+  onReview: (job:CanvasReviewJob,image:unknown)=>void;
 };
 
 export function FriendCanvasView({
   scene, animations, updates, english, received, rejected, connection, model, lastRejection, request, canTest, onTest, onSequenceTest,
+  reviewJob, reviewReady, reviewStatus, onReview, canInspire, onInspiration,
 }: CanvasViewProps) {
   const ref = useRef<SVGSVGElement>(null);
   useFriendCanvasAnimation(ref, scene, animations);
+  const reviewCallback = useRef(onReview);
+  reviewCallback.current = onReview;
+  useEffect(() => {
+    if (!reviewJob || !reviewReady || canvasReviewKey(scene) !== reviewJob.key) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (!ref.current || document.hidden || Date.now() > reviewJob.settleAt + 15_000) {
+        reviewCallback.current(reviewJob,null);
+        return;
+      }
+      void captureCanvas(ref.current,scene).then(image => {
+        if (active && !document.hidden && Date.now() <= reviewJob.settleAt + 15_000) reviewCallback.current(reviewJob,image);
+      }).catch(() => {
+        if (active) reviewCallback.current(reviewJob,null);
+      });
+    },Math.max(0,reviewJob.settleAt-Date.now()));
+    return () => {active=false;window.clearTimeout(timer);};
+  },[reviewJob,reviewReady,scene]);
   const name = english ? 'Live Canvas' : '即時創意畫布';
+  const [draftUnavailable,setDraftUnavailable] = useState(false);
+  const inspirations = english
+    ? [{label:'Orange cat',prompt:'Draw an orange cat.'},{label:'Forest cabin',prompt:'Draw a little cabin in the forest.'},{label:'Starry sky',prompt:'Draw a starry night sky.'}]
+    : [{label:'橘貓',prompt:'畫一隻橘貓。'},{label:'森林小屋',prompt:'畫一間森林小屋。'},{label:'星空',prompt:'畫一片星空。'}];
   const connectionLabel = connection === 'ready' ? (english ? 'Tool ready' : '工具已註冊')
     : connection === 'unavailable' ? (english ? 'Tool unavailable' : '工具未註冊')
       : (english ? 'Connecting' : '等待工具連線');
@@ -62,16 +128,11 @@ export function FriendCanvasView({
   return <figure className="friend-canvas" aria-label={name}>
     <figcaption>
       <strong>{scene.title || name}</strong>
-      <div className="friend-canvas-actions">
-        <button type="button" disabled={!canTest} onClick={onTest}>{english ? 'Test drawing' : '測試繪圖'}</button>
-        <button type="button" disabled={!canTest} onClick={onSequenceTest}>{english ? 'Test sequence' : '測試動畫序列'}</button>
-      </div>
+
     </figcaption>
+    <div className="friend-canvas-stage">
     <svg ref={ref} viewBox="0 0 320 180" role="img" aria-label={scene.title || name}>
       <rect width="320" height="180" fill={backgrounds[scene.background] || backgrounds.paper} />
-      {scene.nodes.length === 0 && <text x="160" y="90" textAnchor="middle" fill={scene.background === 'night' ? '#FFF3DF' : '#505568'} fontSize="12">
-        {connection === 'unavailable' ? connectionLabel : english ? 'Ask your friend to draw something!' : '試試請朋友畫點什麼！'}
-      </text>}
       <g data-canvas-camera="" className="friend-canvas-position" style={{ transform: cameraTransform(scene.camera) }}>
         {scene.nodes.map(node => <g key={node.id} data-canvas-node={node.id} className="friend-canvas-position"
           style={{ transform: nodeTransform(node), opacity: node.opacity ?? 1 }}>
@@ -81,6 +142,16 @@ export function FriendCanvasView({
         </g>)}
       </g>
     </svg>
+    {scene.nodes.length === 0 && <section className="friend-canvas-first-stroke" aria-label={english?'Drawing ideas':'繪畫靈感'}>
+      <strong>{english?'What shall we draw today?':'今天想畫什麼？'}</strong>
+      <div className="friend-canvas-inspirations">
+        {inspirations.map(({label,prompt})=><button key={label} type="button" disabled={!canInspire} onClick={()=>setDraftUnavailable(!onInspiration(prompt))}>{label}</button>)}
+      </div>
+      <p role="status">{canInspire&&!draftUnavailable
+        ? (english?'Choose an idea to edit and send, or say it aloud.':'選個靈感，編輯後送出，也可以直接說。')
+        : connection==='unavailable'?connectionLabel:(english?'When ready, say: “Draw an orange cat.”':'準備好後，可以直接說：「畫一隻橘貓。」')}</p>
+    </section>}
+    </div>
     <div className="friend-canvas-status">
       <details>
         <summary>{english ? 'Diagnostics' : '診斷資訊'}</summary>
@@ -88,8 +159,13 @@ export function FriendCanvasView({
           <span>{connectionLabel}</span>
           <span>{english ? 'Calls / Updates / Rejected' : '呼叫 / 更新 / 拒絕'} {received} / {updates} / {rejected}</span>
           {model && <span>{model}</span>}
+          {reviewStatus && <span>{reviewStatus}</span>}
           {lastRejection && <span>{english ? "Last rejection" : "最近拒絕"} · {lastRejection}</span>}
         </div>
+      <div className="friend-canvas-actions">
+        <button type="button" disabled={!canTest} onClick={onTest}>{english ? 'Test drawing' : '測試繪圖'}</button>
+        <button type="button" disabled={!canTest} onClick={onSequenceTest}>{english ? 'Test sequence' : '測試動畫序列'}</button>
+      </div>
       </details>
       {requestLabel && <span role="status">{requestLabel}</span>}
     </div>

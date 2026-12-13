@@ -8,6 +8,8 @@
     "manualStart": "タップして話す",
     "manualFinish": "話し終わり",
     "manualWaiting": "先生の返答を待つ",
+    "composerFinishRecording": "録音を終了してからメッセージを送信してください。",
+    "composerWaitForReply": "AIが話し終わるとメッセージを送信できます。",
     "friendVoice": "相手の音声",
     "muteFriend": "相手の音声をミュート",
     "unmuteFriend": "相手の音声をオン",
@@ -30,6 +32,13 @@
     "volumeRange": "AI の再生音量を調整",
     "volumeUp": "AI 音量を 20% 上げる",
     "volumeHint": "−／＋ で素早く、スライダーで細かく調整できます。100% を超えると音量が増幅されるので上げすぎに注意してください。"
+  },
+  "connectionQuality": {
+    "unstable": "ネットワークが不安定です。音声が遅れる場合があります",
+    "poor": "通信状態が悪く、音声が途切れる場合があります",
+    "disconnected": "接続が切れました。ネットワークをご確認ください",
+    "recovered": "接続が回復しました",
+    "slow": "応答に時間がかかっています"
   },
   "status": {
     "idle": "開始を押したら、そのまま話してください。",
@@ -133,6 +142,10 @@
     "otherFriends": "ほかの友だちを見る",
     "youSaid": "あなたの発言",
     "historySummary": "今回話した内容",
+    "resumeTitle": "前回の会話を続けますか？",
+    "resumeHint": "前回の話題から続けられます。",
+    "resumeContinue": "会話を続ける",
+    "resumeNew": "新しい会話を始める",
     "youLabel": "あなた：",
     "footnote": "チャット内容はこのページにのみ表示されます。最近のチャットは日付のみ記録され、話題メモリーは既定でオン、設定でいつでもオフにできます。"
   },

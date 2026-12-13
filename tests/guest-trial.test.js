@@ -795,7 +795,20 @@ test("authorized paid call starts without a second click, but not while hidden o
  assert.match(render,/if\(allowPaid&&\(phase==="checking"\|\|paidStart&&\(!wordGame\|\|phase==="starting"\)&&\(phase==="ready"\|\|phase==="starting"\)\)\)return <p className="guest-call-connecting" role="status" aria-live="polite">\{t\("guestTrial.connecting"\)\}/);
  assert.match(render,/\{paidStart&&!wordGame\?<p role="status"/);
  assert.match(render,/\{!paidStart&&remaining!==null/);
- assert.match(render,/disabled=\{!paidStart&&verificationRequired&&!challenge\} onClick=\{\(\)=>void begin\(\)\}/);
+ const manual=render.match(/disabled=\{(!paidStart&&verificationRequired&&!challenge)\} onClick=\{(\(\)=>\{autoStart\?\.\(\);void begin\(\)\})\}/);
+ assert.ok(manual,"manual start retains verification and consumes any pending explicit intent");
+ const disabled=new Function("paidStart","verificationRequired","challenge","return "+manual[1]);
+ for(const [paid,verify,proof,expected] of [[false,true,"",true],[false,true,"verified",false],[true,true,"",false],[false,false,"",false]])assert.equal(disabled(paid,verify,proof),expected);
+ const makeClick=new Function("autoStart","begin","return "+manual[2]);
+ for(const claim of [undefined,()=>false,()=>true]){
+  let starts=0,claims=0;
+  makeClick(claim?()=>{claims++;return claim()}:undefined,()=>{starts++})();
+  assert.equal(starts,1,"manual retry/start must never depend on an unused auto-start intent");
+  assert.equal(claims,claim?1:0);
+ }
+ const order=[];
+ makeClick(()=>order.push("claim"),()=>order.push("begin"))();
+ assert.deepEqual(order,["claim","begin"]);
  assert.match(render,/canRetryGuestMicrophone\(phase,micUnavailable,challenge,verificationRequired\)\|\|paidStart&&micUnavailable/);
  const paidBranch=starter.indexOf("if(paidStart){",starter.indexOf("async function begin()"));
  const grant=starter.indexOf("await requestPaidVoiceGrant(",paidBranch);

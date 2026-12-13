@@ -5,13 +5,7 @@ const vm=require("node:vm");
 const {stripTypeScriptTypes}=require("node:module");
 const read=p=>fs.readFileSync(require("node:path").join(__dirname,"..","web-spa/src",p),"utf8");
 const api={};
-vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{nextCourseStage,liveCourseHref,liveCoursePolicy,COURSE_STAGES,newCourseFlow,advanceCourseFlow,observeCourseExchange,settleCourseFlow,courseSkipMessage})",{api});
-test("guided course stage is sequential and refuses malformed, repeated or skipped stage",()=>{
- assert.equal(api.nextCourseStage(0,{stage:"model"}),1);
- assert.equal(api.nextCourseStage(1,{stage:"practice"}),2);
- for(const input of [null,{}, {stage:"intro"},{stage:"recap"},{stage:4}])assert.equal(api.nextCourseStage(0,input),null);
- assert.equal(api.nextCourseStage(4,{stage:"recap"}),null);
-});
+vm.runInNewContext(stripTypeScriptTypes(read("teacher/liveCourseGuide.ts"),{mode:"strip"}).replace(/^import .*;\s*$/gm,"").replace(/\bexport\s+(?=(?:const|function)\b)/g,"")+"\nObject.assign(api,{liveCourseHref,liveCoursePolicy,COURSE_STAGES})",{api});
 test("guided course policy uses native visual tool only when available",()=>{
  const lesson={titleEn:"Coffee",scene:"Cafe",missions:[{titleEn:"Order coffee"}]};
  assert.match(api.liveCoursePolicy(lesson,true),/Call render_reply proactively/);
@@ -55,7 +49,7 @@ test("specialty briefings expose material and AI coaching without requiring AI w
  assert.match(brief.slice(top,material),/完整 AI 課程/);
  assert.match(brief.slice(primary,material),/lesson\.specialty==="grammar"\?null:lesson\.specialty\?<Link/);
  const reader=read("teacher/TopicCourseMaterial.tsx");
- assert.match(reader,/grammar&&ready&&target==="英文"&&createPortal/);
+ assert.match(reader,/grammar&&ready&&target==="英文"&&<div className="crew-grammar-teacher-action"/);
  assert.match(reader,/navigate\(grammarExplainHref\(lesson\.id,window\.scrollY\)\)/);
  assert.doesNotMatch(brief,/免費自學|Free self-study|無料の自習教材/);
  assert.match(brief.slice(optional),/className="btn secondary crew-learning-full-cta" to=\{liveCourseHref\(lesson.id\)\}/);
@@ -72,24 +66,30 @@ test("specialty briefings expose material and AI coaching without requiring AI w
  assert.match(read("teacher/TopicCourseMaterial.tsx"),/id="teaching-material"/);
 });
 
-test("course next stage is visible without expanding the outline and uses the existing control path",()=>{
- const panel=read("teacher/LiveCourseProgress.tsx"),page=read("teacher/LivePage.tsx");
- const outline=panel.indexOf("<details>"),next=panel.indexOf("{copy.skip}");
- assert.ok(next>=0&&next<outline);
- assert.match(panel,/aria-current=\{i===stage\?"step":undefined\}/);
+test("course outline offers optional help without a stage indicator or advancement tool",()=>{
+ const panel=read("teacher/LiveCourseProgress.tsx"),page=read("teacher/LivePage.tsx"),board=read("teacher/InlineTeacherBoard.tsx");
+ assert.match(panel,/<details><summary>\{copy.outline\}/);
+ assert.match(panel,/lesson.missions.map/);
  assert.match(panel,/disabled=\{!canSend\}/);
+ assert.match(panel,/send\("\[COURSE LEARNER REQUEST\]/);
  assert.match(page,/send=\{live.sendControl\}/);
+ assert.match(page,/const visualMode="reply";/);
+ assert.match(page,/onObservedExchange:planPractice.observe/);
+ assert.doesNotMatch(panel+page+board,/advanceCourseFlow|skipCourseStage|resetCourseStage|coursePending|COURSE_STAGE_TOOL|observeCourseExchange/);
+ assert.doesNotMatch(panel,/progressbar|onNext|stage\+1/);
 });
-test("teacher leads the course and honors an explicit spoken or typed next-stage request",()=>{
- const lesson={titleEn:"Be verbs",scene:"Grammar",missions:[{titleEn:"Use am/is/are"}],specialty:"grammar"};
+test("teacher leads freely and honors learner requests without mandatory stages",()=>{
+ const lesson={titleEn:"Be verbs",scene:"Grammar",missions:[{titleEn:"Use am/is/are"}],specialty:"grammar",warmupPhrases:[{en:"I am here",zh:"我在這裡"}]};
  for(const visual of [true,false]){
   const policy=api.liveCoursePolicy(lesson,visual);
-  assert.match(policy,/can we move to the next chapter\?/);
-  assert.match(policy,/advance exactly one stage/);
-  assert.match(policy,/Do not ask what to practice next/);
+  assert.match(policy,/honor requests to move on or review/);
+  assert.match(policy,/Do not ask the learner to choose a topic/);
+  assert.match(policy,/no fixed stage, forced sequence, exchange quota or stage advancement tool/);
+  assert.match(policy,/I am here/);
+  assert.doesNotMatch(policy,/advance_course_stage|five-stage|transition to the next stage/);
  }
- assert.match(api.liveCoursePolicy(lesson,true),/Wait for its successful acknowledgement/);
- assert.doesNotMatch(api.liveCoursePolicy(lesson,false),/Call advance_course_stage exactly once/);
+ assert.match(api.liveCoursePolicy(lesson,true),/Call render_reply proactively/);
+ assert.doesNotMatch(api.liveCoursePolicy(lesson,false),/Call render_reply proactively/);
 });
 
 test("guided lessons never inherit natural chat silence rescue and tools cannot invite a second reply",()=>{
@@ -106,41 +106,6 @@ test("guided lessons never inherit natural chat silence rescue and tools cannot 
   const policy=api.liveCoursePolicy(lesson,visual);
   assert.match(policy,/end your spoken response and wait for a new learner utterance/);
   assert.match(policy,/Tool acknowledgements are part of the current teaching response, never a new learner turn/);
-  assert.match(policy,/or call a visual or stage tool after inviting the learner to answer/);
+  assert.match(policy,/or call a visual tool after inviting the learner to answer/);
  }
-});
-
-test("course fallback advances on completed exchanges, not opening, silence, or repeated tool acknowledgements",()=>{
- const exchange={input:"My answer",output:"Teacher response"};
- let flow=api.newCourseFlow();
- for(const turn of [{},{input:"",output:"Welcome"},{input:"hello",output:""}])assert.equal(api.observeCourseExchange(flow,turn),flow);
- flow=api.observeCourseExchange(flow,exchange);assert.equal(flow.stage,1);
- assert.equal(api.observeCourseExchange(flow,exchange),flow);
- assert.equal(api.advanceCourseFlow(flow,2),null);
- assert.equal(api.settleCourseFlow(flow,false),flow);
- flow=api.settleCourseFlow(flow,true);
- flow=api.advanceCourseFlow(flow,2);assert.equal(flow.stage,2);
- assert.equal(api.observeCourseExchange(flow,exchange),flow);
- flow=api.settleCourseFlow(flow,true);
- flow=api.observeCourseExchange(flow,exchange);assert.equal(flow.stage,2);assert.equal(flow.exchanges,1);
- flow=api.observeCourseExchange(flow,exchange);assert.equal(flow.stage,3);
- flow=api.settleCourseFlow(flow,true);
- flow=api.observeCourseExchange(flow,exchange);assert.equal(flow.stage,4);
- flow=api.settleCourseFlow(flow,true);
- assert.equal(api.observeCourseExchange(flow,exchange),flow);
- assert.equal(api.advanceCourseFlow(flow,5),null);
-});
-test("manual stage control commits only after successful send and rejects double advance",()=>{
- const board=read("teacher/InlineTeacherBoard.tsx"),page=read("teacher/LivePage.tsx"),panel=read("teacher/LiveCourseProgress.tsx");
- const source=board.match(/ function skipCourseStage\(send:Send\)\{([\s\S]*?)\n \}/)[1];
- let flow=api.newCourseFlow(),sent=[];
- const scope={courseTeaching:true,enabled:true,courseFlowRef:{current:flow},advanceCourseFlow:api.advanceCourseFlow,courseSkipMessage:api.courseSkipMessage,syncCourse:next=>{flow=next;scope.courseFlowRef.current=next}};
- const skip=vm.runInNewContext("(function(send){"+source+"})",scope);
- assert.equal(skip(()=>false),false);assert.equal(flow.stage,0);
- assert.equal(skip(message=>{sent.push(message);return true}),true);assert.equal(flow.stage,1);
- assert.match(sent[0],/already moved to stage model/);assert.match(sent[0],/do not call advance_course_stage/);
- assert.equal(skip(()=>true),false);
- assert.ok(page.includes("inlineBoard.skipCourseStage(live.sendControl)"));
- assert.ok(page.includes("planPractice.callbacks(inlineBoard.observeCourse,memory.config.onToolCall)"));
- assert.ok(panel.includes("onClick={onNext}"));assert.ok(panel.includes("onClick={onFinish}"));
 });

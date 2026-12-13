@@ -191,8 +191,7 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-topic-optional-practice p{font-size:14px;line-height:1.65;margin:0 0 10px}
 .crew-topic-optional-practice .meta{color:var(--muted,#667085);font-size:12px}
 
-/* Grammar is a reader first; the small teacher action stays above the shared mobile dock. */
-.crew-grammar-page{padding-bottom:150px}
+/* Grammar is a reader first; the teacher action is in the reading flow. */
 .crew-grammar-back{justify-self:start;min-height:44px}
 .crew-grammar-subtitle{margin:0 0 12px;color:var(--muted,#667085);font-size:15px;line-height:1.5}
 .crew-grammar-reader{margin-top:12px;padding-top:16px}
@@ -209,9 +208,9 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-grammar-wrong{color:#b42318;font-weight:700;flex:none}
 .crew-grammar-correct{color:#087443;font-weight:700;flex:none}
 .crew-grammar-reader summary{min-height:44px;display:flex;align-items:center}
-.crew-grammar-teacher-dock{position:fixed;z-index:69;right:20px;bottom:20px;width:min(360px,calc(100% - 32px));box-sizing:border-box}
-.crew-grammar-teacher-dock .btn{width:100%;min-height:48px;background:#171717;color:#fff;border-color:#171717;box-shadow:0 4px 16px #0003}
-@media(max-width:767px){.crew-grammar-teacher-dock{left:16px;right:16px;margin:auto;bottom:calc(var(--nav-h,68px) + 12px + env(safe-area-inset-bottom,0px));width:auto;max-width:620px}}
+.crew-grammar-teacher-action{display:flex;justify-content:flex-end;margin:12px 0 0}
+.crew-grammar-teacher-action .btn{min-height:44px;width:auto}
+.crew-grammar-reader .crew-sample-answer-note{font-size:12px;line-height:1.5;margin-top:6px}
 .crew-grammar-reader .crew-grammar-pattern{background:var(--surface-alt,#f8f7fa);border:1px solid var(--line,#e7e5ee);border-radius:12px;padding:12px;font-weight:700;line-height:1.6;margin-bottom:18px}
 .crew-grammar-reader .crew-grammar-example{font-weight:600;margin-bottom:2px}
 .crew-grammar-reader .crew-grammar-translation{color:var(--muted,#667085);font-size:15px}
@@ -228,7 +227,9 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-lesson-speech-button[aria-pressed="true"]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
 .crew-course-warmup.crew-kana-playback-row{flex-direction:row;align-items:center;gap:8px}
 .crew-kana-playback-text{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:clamp(1.1rem,4.5vw,1.4rem);line-height:1.6}
-.crew-kana-playback-text span{display:inline-block}
+.crew-kana-playback-text{min-width:0;gap:4px}
+.crew-kana-playback-text .crew-kana-character{min-width:44px;min-height:44px;padding:4px 8px;font:inherit}
+.crew-kana-character[aria-pressed="true"]{border-color:var(--accent);outline:2px solid currentColor;outline-offset:-2px}
 
 .crew-custom-scenario h2{margin:0 0 8px;font-size:clamp(19px,4vw,24px)}
 .crew-custom-scenario p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.6}
@@ -237,3 +238,41 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 .crew-custom-scenario textarea{box-sizing:border-box;width:100%;min-height:92px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;line-height:1.5}
 .crew-custom-scenario small{color:var(--muted);line-height:1.5}
 .crew-custom-scenario .crew-learning-full-cta{margin-top:4px}
+
+/* Shared self-study quizzes: compact vertical choices, native progress and a stable answer workspace. */
+.crew-self-study-quiz,.crew-grammar-order{min-width:0;display:grid;gap:10px}
+.crew-self-study-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.crew-self-study-heading h3,.crew-topic-material .crew-self-study-heading h3{margin:0;font-size:16px;line-height:1.4}
+.crew-self-study-heading>.meta{white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted,#667085)}
+.crew-self-study-quiz progress{display:block;width:100%;height:6px;border:0;border-radius:999px;overflow:hidden;appearance:none;background:var(--line,#e7e5ee);accent-color:#8978ce}
+.crew-self-study-quiz progress::-webkit-progress-bar{background:var(--line,#e7e5ee);border-radius:999px}
+.crew-self-study-quiz progress::-webkit-progress-value{background:#8978ce;border-radius:999px}
+.crew-self-study-quiz progress::-moz-progress-bar{background:#8978ce;border-radius:999px}
+.crew-self-study-quiz>.crew-topic-example,.crew-topic-material .crew-self-study-quiz>.crew-topic-example{margin:0;padding:10px 12px;font-size:clamp(16px,4vw,18px);line-height:1.5;font-weight:600}
+.crew-self-study-quiz .crew-listening-choices{grid-template-columns:minmax(0,1fr);gap:6px}
+.crew-self-study-quiz .crew-listening-choices .quiz-choice{display:grid;grid-template-columns:24px minmax(0,1fr) 20px;align-items:center;gap:8px;min-height:46px;padding:8px 12px;border-radius:10px;font-size:15px;line-height:1.45;text-align:start}
+.crew-self-study-letter,.crew-self-study-indicator{font-size:13px;color:var(--muted,#667085);text-align:center}
+.crew-self-study-option{overflow-wrap:anywhere;min-width:0}
+.crew-self-study-quiz .quiz-choice.correct .crew-self-study-indicator,.crew-self-study-quiz .quiz-choice.wrong .crew-self-study-indicator{color:inherit;font-weight:800}
+.crew-self-study-quiz .crew-learning-answer-feedback,.crew-grammar-order .crew-learning-answer-feedback{margin:0;padding:10px 12px;border-radius:10px}
+.crew-grammar-reader .crew-self-study-quiz .crew-learning-answer-feedback p,.crew-grammar-reader .crew-grammar-order .crew-learning-answer-feedback p{font-size:13px;line-height:1.5;margin:4px 0}
+.crew-grammar-reader .crew-self-study-quiz,.crew-grammar-reader .crew-grammar-order{border-top:1px solid var(--line,#e7e5ee);padding:16px 0 0;margin:16px 0 0}
+.crew-grammar-order>p,.crew-grammar-reader .crew-grammar-order>p{margin:0;font-size:14px;line-height:1.5}
+.crew-order-answer,.crew-order-bank{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.crew-order-answer{min-height:56px;padding:8px;border:1px dashed var(--line,#c5bfd8);border-radius:10px;background:var(--surface-alt,#f8f7fa)}
+.crew-order-answer>.meta{font-size:13px;color:var(--muted,#667085)}
+.crew-order-answer .btn,.crew-order-bank .btn,.crew-order-reset,.crew-order-check{min-height:44px;max-width:100%;padding:6px 12px;white-space:normal;overflow-wrap:anywhere}
+.crew-order-check{justify-self:start;margin:0}
+
+.crew-topic-material .crew-study-first-step{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#f0edff;color:#40368c;font-size:14px;font-weight:700;line-height:1.5}
+.crew-course-warmup[data-first-example] .crew-lesson-speech-button{background:#5145c5;color:#fff;border-color:#5145c5}
+
+/* Japanese self-study: keep playback and AI pronunciation in a separate, wrapping action row. */
+.crew-japanese-study .crew-study-first-step{padding:0;background:none;color:var(--muted,#667085);font-weight:600}
+.crew-japanese-study .crew-course-warmup:not(.crew-kana-playback-row){display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px}
+.crew-japanese-study .crew-japanese-study-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.crew-japanese-study .crew-japanese-study-actions>.btn{margin:0;min-height:44px;max-width:100%;white-space:normal}
+.crew-japanese-study .crew-lesson-speech-button:not(:has(span)){width:44px;height:44px;padding:0;border-radius:50%}
+.crew-japanese-study .crew-kana-playback-row{flex-wrap:wrap;gap:8px}
+.crew-japanese-study .crew-kana-playback-text{flex:1;gap:6px}
+.crew-japanese-study .crew-kana-character{margin:0}

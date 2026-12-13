@@ -8,3 +8,4 @@ export function readCheckpoint(store:Storage,scope:string,now?:number):CallCheck
 export function writeCheckpoint(store:Storage,scope:string,owner:string|null,turns:LiveTurn[],now?:number):boolean;
 export function discardCheckpoint(store:Storage,scope?:string):void;
 export function checkpointOpening(turns:LiveTurn[],languageDirective?:string):string;
+export function continuityContext(turns:LiveTurn[],maxTurns?:number):string;

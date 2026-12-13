@@ -26,6 +26,6 @@ test("Chinese Taboo has genuine Chinese prompts, words, and forbidden terms",()=
   assert.equal(draw.length,5);
   assert.equal(new Set(draw.map(c=>c.word)).size,5);
  }
- assert.match(read("web-spa/src/games/TabooGamePage.tsx"),/drawChineseTabooDeck/);
+ assert.equal(fs.existsSync(path.resolve(__dirname,"../web-spa/src/games/TabooGamePage.tsx")),false,"retired UI stays removed while pure card validation remains covered");
  assert.match(read("web-spa/src/games/tabooEngine.ts"),/Traditional Chinese noun/);
 });

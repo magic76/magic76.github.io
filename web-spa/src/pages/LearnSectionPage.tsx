@@ -5,12 +5,13 @@ import {RolePreferenceSummary} from "../components/ConversationPreferences";
 import {learningRouteAvailable} from "../teacher/learningLanguages";
 import {LearningPlanEntry} from "../teacher/LearningPlanEntry";
 import {LearnHubExtras} from "./LearnHubExtras";
+import {LearnStartCard} from "./LearnStartCard";
 import {useClientReady} from "../lib/useClientReady";
 import {useTeacherStore} from "../store/teacherStore";
 import {localizedNativeName} from "../teacher/teacherLocale";
 import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {SectionFrame} from "./SectionFrame";
-import type {IconName} from "../components/Icon";
+import {Icon,type IconName} from "../components/Icon";
 
 const LearningFocusCard=lazy(()=>import("../teacher/LearningFocusCard").then(m=>({default:m.LearningFocusCard})));
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
@@ -31,7 +32,6 @@ export function LearnSectionPage(){
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
  const learnTools=[
   {to:"/teacher/vocabulary",icon:"cards" as IconName,title:tTeacher("hub.words"),desc:tTeacher("hub.wordsDesc")},
-  {to:"/teacher/pronunciation",icon:"mic" as IconName,title:tTeacher("learn.pronunciation"),desc:tTeacher("learn.pronunciationDesc")},
   {to:"/teacher/textbook",icon:"book" as IconName,title:tTeacher("learn.textbook"),desc:tTeacher("learn.textbookDesc")}
  ];
  return <SectionFrame section="learn">
@@ -39,9 +39,13 @@ export function LearnSectionPage(){
    <div className="crew-learn-heading-row"><div className="crew-learn-heading-copy"><h1>{tTeacher("learn.title")}</h1></div><button type="button" className="btn secondary small crew-learn-progress-trigger" aria-haspopup="dialog" aria-expanded={progressOpen} onClick={()=>setProgressOpen(true)}>{tTeacher("my.kicker")}</button></div>
    <RolePreferenceSummary role="teacher"/>
   </header>
-  <LearningPlanEntry withTeacher/>
-  <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
-  <div className="crew-learn-tool-grid-host"><LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
+  <LearningPlanEntry withTeacher afterTeacher={banner=><>
+   <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
+   <details className="crew-learn-more crew-learn-all">
+    <summary><span className="crew-learn-all-label"><Icon name="book-open"/>{tTeacher("learnStart.all")}</span><span className="crew-learn-all-status" aria-hidden="true"><span>{tTeacher("learnStart.expand")}</span><span>{tTeacher("learnStart.collapse")}</span></span></summary>
+    <div className="crew-learn-tool-grid-host">{banner}<LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
+   </details>
+  </>} renderMission={continuation=><LearnStartCard target={shownTarget} continuation={continuation}/>}/>
   {progressOpen&&<QuickDialog title={tTeacher("my.kicker")} onClose={()=>setProgressOpen(false)}>
    <div className="crew-learn-progress-content">
     <Suspense fallback={<p className="meta" role="status">{t("common:loading")}</p>}>

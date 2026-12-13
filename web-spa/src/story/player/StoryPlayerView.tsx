@@ -1,4 +1,5 @@
 import {Arrow} from "../../components/Arrow";
+import {CallConnectionHint} from "../../live/CallConnectionHint";
 import{useCallback,useEffect,useRef,useState}from"react";
 import{Link,useNavigate}from"react-router-dom";
 import{addHistory}from"../../lib/runtime";
@@ -87,6 +88,7 @@ export function StoryPlayerView({initialBook}:{initialBook:StoryBook}){
    {(live.state==="requesting-mic"||live.state==="connecting"||live.state==="speaking"||live.paused||live.finished||live.state==="error")&&<div className="story-player-live-status" data-state={live.state}><i/><span>{live.finished?"故事說完了":live.paused?"故事已暫停":live.state==="speaking"?"阿奇在說故事":live.state==="error"?live.status:"阿奇正在準備故事…"}</span></div>}
    {!sleepMinutes&&active(live.state)&&!live.paused&&!live.finished&&<><button className="btn story-talk-btn" disabled={live.state!=="speaking"} onClick={live.interrupt}>{live.state==="speaking"?"打斷並說話":"可以直接說話"}</button><p className="story-player-interaction-hint">{live.state==="speaking"?"阿奇說完這頁會自動翻下一頁；想插話可按打斷。":"阿奇正在聽，你可以直接說話；故事會自動接續。"}</p></>}
    {book.readingMode!=="physical"&&<div className="story-bedtime-control"><span>☾ {sleepMinutes?("睡前模式 · "+sleepMinutes+" 分鐘後暫停"):"睡前模式"}</span><div className="actions">{(sleepMinutes?[0]:[5,10,15]).map(minutes=><button key={minutes} className="btn secondary small" onClick={()=>setSleepMinutes(minutes)}>{minutes===0?"關閉":minutes+" 分鐘"}</button>)}</div></div>}
+   {!live.paused&&!live.finished&&<CallConnectionHint hint={live.connectionHint}/>}
    <div className="story-player-controls"><button className="btn secondary small" disabled={index===0} onClick={()=>go(index-1)}>上一頁</button><button className="btn story-play-primary" disabled={live.state==="requesting-mic"||live.state==="connecting"||live.state==="ending"} onClick={()=>void live.startOrResume()}>{playLabel(live.state,live.paused,live.finished)}</button><button className="btn secondary small" disabled={index>=book.pages.length-1} onClick={()=>go(index+1)}>下一頁</button></div>
    <details className="story-player-more-controls"><summary>更多</summary><div className="story-player-secondary">
     {active(live.state)&&!live.paused&&!live.finished&&<div className="story-player-live-tools"><button data-primary-action="true" className={"live-tool-btn "+(live.muted?"active":"")} onClick={live.toggleMute}>{live.muted?"開啟麥克風":"麥克風靜音"}</button><label className="live-volume">音量 <input type="range" min="0" max="300" step="5" value={live.volume} onChange={e=>live.setVolume(Number(e.target.value))}/><span>{live.volume}%</span></label><button className="live-tool-btn is-end" onClick={()=>void live.stop()}>結束說故事</button></div>}

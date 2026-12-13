@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useState,type ReactNode} from "react";
 import {Link} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
@@ -10,15 +10,18 @@ import {loadEnglishAssessment} from "./englishAssessmentResult";
 import {personalMemoryEnabled} from "./studentMemory";
 import {useAssessmentAccount} from "./useAssessmentAccount";
 import {CurrentTeacherCard,type TeacherHomeLesson} from "./CurrentTeacherCard";
+import {unfinishedPracticeBriefing,type LearnContinuation} from "./learnStartOptions";
 
-export function LearningPlanEntry({withTeacher=false}:{withTeacher?:boolean}={}){
+type AfterTeacher=(banner:ReactNode,continuation:LearnContinuation|null)=>ReactNode;
+type RenderMission=(continuation:LearnContinuation|null)=>ReactNode;
+type PlanLesson=TeacherHomeLesson&{continuation:LearnContinuation|null};
+export function LearningPlanEntry({withTeacher=false,afterTeacher,renderMission}:{withTeacher?:boolean;afterTeacher?:AfterTeacher;renderMission?:RenderMission}={}){
  const ready=useClientReady(),language=useTeacherStore(s=>s.targetLanguage);
  // Keep the public teacher CTA available on the SSG render and for every language.
- return isEnglishPlacement(ready?language:"英文")?<PlanEntry ready={ready} withTeacher={withTeacher}/>:withTeacher?<CurrentTeacherCard/>:null;
+ return isEnglishPlacement(ready?language:"英文")?<PlanEntry ready={ready} withTeacher={withTeacher} afterTeacher={afterTeacher} renderMission={renderMission}/>:withTeacher?<><CurrentTeacherCard mission={renderMission?.(null)}/>{afterTeacher?.(null,null)}</>:null;
 }
-function PlanEntry({ready,withTeacher}:{ready:boolean;withTeacher:boolean}){
- const {t,i18n}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
- const {t:tCourse}=useTranslation("teacher");
+export function useLearningPlanRecommendation(ready:boolean,withTeacher:boolean){
+ const {i18n}=useTranslation("teacher");
  const {account,loading,failed}=useAssessmentAccount();
  const [revision,setRevision]=useState(0);
  useEffect(()=>{
@@ -33,7 +36,7 @@ function PlanEntry({ready,withTeacher}:{ready:boolean;withTeacher:boolean}){
  const result=owner&&owner===getAssessmentMemberId()?loadEnglishAssessment(personalMemoryEnabled()):null;
  const locale=i18n.resolvedLanguage||"en";
  const key=withTeacher&&result?JSON.stringify([owner,locale,result,revision]):null;
- const [selection,setSelection]=useState<{key:string;lesson:TeacherHomeLesson|null;summary:{group:number;done:number;total:number}|null}|null>(null);
+ const [selection,setSelection]=useState<{key:string;lesson:PlanLesson|null}|null>(null);
  useEffect(()=>{
   if(!key||!owner)return;
   let active=true;
@@ -45,16 +48,22 @@ function PlanEntry({ready,withTeacher}:{ready:boolean;withTeacher:boolean}){
     if(!assessment||JSON.stringify([owner,locale,assessment,revision])!==key)return;
     const answers=loadCoursePlacement("英文",personalMemoryEnabled()),progress=progressApi.readPersonalizedProgress();
     const review=progressApi.selectDuePersonalizedReview(progress,COURSE_LESSONS);
-    const {first,reviewing,group,done,total}=planner.selectPersonalizedLesson(assessment,answers?placementSummary(answers):[],COURSE_LESSONS,progress,review);
-    setSelection({key,lesson:first?{href:guide.liveCourseHref(first.id)+"&plan=1",title:courseDisplayTitle(first,locale),review:reviewing}:null,summary:first&&total>0?{group,done,total}:null});
-   }).catch(()=>{if(active)setSelection({key,lesson:null,summary:null})});
+    const {first,reviewing}=planner.selectPersonalizedLesson(assessment,answers?placementSummary(answers):[],COURSE_LESSONS,progress,review);
+    const title=first?courseDisplayTitle(first,locale):"";
+    const continuation=first&&!reviewing?unfinishedPracticeBriefing(first,title,progress[first.id]):null;
+    setSelection({key,lesson:first?{href:guide.liveCourseHref(first.id)+"&plan=1",title,review:reviewing,continuation}:null});
+   }).catch(()=>{if(active)setSelection({key,lesson:null})});
   return()=>{active=false};
  },[key,owner,locale,revision]);
  const next=key&&selection?.key===key?selection.lesson:null;
- const summary=key&&selection?.key===key?selection.summary:null;
+ return {next,result,member:Boolean(owner),pending:ready&&withTeacher&&(loading||Boolean(key&&selection?.key!==key))};
+}
+function PlanEntry({ready,withTeacher,afterTeacher,renderMission}:{ready:boolean;withTeacher:boolean;afterTeacher?:AfterTeacher;renderMission?:RenderMission}){
+ const {t}=useTranslation("teacher",{keyPrefix:"englishAssessment"});
+ const {next,result,member}=useLearningPlanRecommendation(ready,withTeacher);
  const banner=<Link className="crew-section-card crew-learn-tool crew-learning-plan-entry" to="/learn/plan">
   <span className="crew-section-card-icon">{result?<strong>{result.level}</strong>:<Icon name="chart"/>}</span>
-  <span className="crew-section-card-copy"><strong>{t("planTitle")}</strong><small>{summary?tCourse("course.progress")+" · #"+summary.group+" · "+summary.done+"/"+summary.total:result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t("planStart")}</small>{summary&&<progress aria-label={tCourse("course.progress")} value={summary.done} max={summary.total} style={{width:"100%",height:6}}/>}</span>
+  <span className="crew-section-card-copy"><strong>{t(member?"planTitle":"reportTitle")}</strong><small>{result?.focus.length? t("practiceNext")+" "+result.focus.map(f=>t(f==="listening"?"listeningSkill":f)).join(" · "):result?t("reportTitle"):t(member?"planStart":"placementSignIn")}</small></span>
  </Link>;
- return <>{withTeacher&&<CurrentTeacherCard next={next}/>} {banner}</>;
+ return <>{withTeacher&&<CurrentTeacherCard next={next} mission={renderMission?.(next?.continuation??null)}/>} {withTeacher&&afterTeacher?afterTeacher(banner,next?.continuation??null):banner}</>;
 }

@@ -26,3 +26,17 @@ test("primary hubs skip unrelated product catalogs in SPA and direct entry",()=>
  assert.match(source,/return usesSharedBaseCatalogs\(path\)/);
  assert.match(read("web-spa/src/App.tsx"),/usesSharedBaseCatalogs\(pathname\) \? children : <ProductCatalogGate>/);
 });
+
+
+test("eager Traditional Chinese base catalogs do not also enter the dynamic import graph",()=>{
+ const source=read("web-spa/src/i18n/index.ts");
+ const pattern=source.match(/const localeImports=import\.meta\.glob\((\[[^\]]+\])/);
+ assert.ok(pattern,"explicit positive and negative Vite glob patterns");
+ const [include,exclude]=JSON.parse(pattern[1]);
+ assert.equal(include,"./locales/*/{common,home,settings,teacher,friends,story,fortune}.json");
+ assert.equal(exclude,"!./locales/zh-TW/{common,home,settings,teacher,friends}.json");
+ const eager=[...source.matchAll(/^import (\w+) from "\.\/locales\/zh-TW\/([^"]+)\.json";$/gm)].map(match=>match[2]);
+ assert.deepEqual(eager.sort(),["common","friends","home","settings","teacher"]);
+ assert.match(source,/"zh-TW":bundledZhBase/);
+ assert.match(source,/i18n\.addResourceBundle\(locale,namespace,bundledZhBase\[namespace\],true,true\)/);
+});

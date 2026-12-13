@@ -70,10 +70,10 @@ export function TextbookPage(){const navigate=useNavigate();const{t}=useTranslat
  }
  async function move(i:number,d:number){const n=i+d;if(n<0||n>=draft.length)return;const a=draft.slice(),[x]=a.splice(i,1);a.splice(n,0,x);setDraft(a)}
  async function setPage(n:number){if(!session)return;const idx=Math.max(0,Math.min(n,session.images.length-1));setCurrent(idx);sentRef.current="";session.currentPage=idx;await window.CrewTextbookStore?.save(session)}
- async function completeMaterial(){if(!session)return;await live.stop(true);await window.CrewTextbookStore?.remove?.(session.id);setLast(null);setSession(null);setDraft([]);sentRef.current="";navigate("/learn");}
+ async function completeMaterial(){if(!session)return;await live.stop(true);await window.CrewTextbookStore?.remove?.(session.id);setLast(null);setSession(null);setDraft([]);sentRef.current="";navigate("/learn",{replace:true});}
  const active=textbookCallActive(live.state),immersive=callRequested||active||live.state==="error"||expanded;
  const endingRef=useRef(false);
- const endAndReturn=async()=>{if(endingRef.current)return;endingRef.current=true;try{await live.stop(true)}finally{navigate("/learn")}};
+ const endAndReturn=async()=>{if(endingRef.current)return;endingRef.current=true;try{await live.stop(true)}finally{navigate("/learn",{replace:true})}};
  const goBack=()=>{if(immersive||mode==="choose"){void endAndReturn();return}cancelOperation();setBusy(false);setPicking(false);setSourceError("");setSession(null);setMode("choose")};
  if(!ready)return <div className="spa-loading">{t("textbook.loading")}</div>;
  return <div className={"textbook-workspace"+(immersive?" friend-live-page teacher-call-page":"")} data-call={immersive?"true":undefined}>

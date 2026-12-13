@@ -22,3 +22,12 @@ test("Teacher timing separates runtime, connect and first speaking event without
  assert.match(guest,/performance.clearMeasures\(key\);performance.measure\(key,/);
  assert.match(guest,/recordStage\(stage\);[\s\S]*?if\(!res.ok\|\|!data.token/);
 });
+
+
+test("teacher records local activity-end, first transcript, speaking and completed turn timing without delaying playback",()=>{
+ const live=read("live/useLiveSession.ts"),engine=readFileSync("crew-live.js","utf8");
+ assert.match(engine,/if\(voiceActivity&&this\.options\.onVoiceActivityEnd\)/);
+ assert.match(live,/setRecognizingPending\(!firstUtteranceTranscript\)/);
+ for(const key of ["utterance-end-to-first-transcript","utterance-end-to-speaking","utterance-end-to-complete-turn"])assert.ok(live.includes(`timing("${key}",utteranceEndedAt)`),key);
+ assert.match(live,/setRecognizingPending\(false\);\s*recordGuestVoiceStage\("spoke"\)/);
+});

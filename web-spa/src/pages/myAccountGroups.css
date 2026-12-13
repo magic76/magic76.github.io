@@ -15,7 +15,7 @@
  .crew-section-me>.crew-section-heading h1{font-size:27px;line-height:1.2}
 }
 .koolo-account-detail{display:block;margin-top:2px;font-size:12px;line-height:1.4;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
-.koolo-account-identity .koolo-account-row{min-height:64px}
+.koolo-account-identity .koolo-account-row{min-height:56px}
 .crew-section-me{gap:16px}
 
 button.koolo-account-row{font:inherit;width:100%;text-align:start;border:0;background:transparent;cursor:pointer}

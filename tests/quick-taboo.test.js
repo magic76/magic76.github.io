@@ -26,15 +26,13 @@ test("only a genuine unambiguous model guess scores, and forbidden words take pr
  assert.equal(quick.judgeQuickTaboo(card,"A crunchy snack","Could it be a pear?").outcome,"retry");
  assert.equal(quick.judgeQuickTaboo(card,"","Apple").outcome,"retry");
 });
-test("quick taboo reuses one Live session and the authorized guest/paid gate",()=>{
- const page=read("QuickTabooChallenge.tsx"),classic=read("TabooGamePage.tsx");
- assert.equal((page.match(/useLiveSession\(\{/g)||[]).length,1);
- assert.match(page,/GuestLiveStarter role="friend" allowPaid/);
- assert.match(page,/onObservedExchange:observed/);
- assert.match(page,/persistHistory:false,teacherReport:false/);
- assert.match(page,/r.deadline=Date.now\(\)\+QUICK_TABOO_SECONDS\*1000/);
- assert.match(page,/stop\(true\)/);assert.match(page,/clearInterval/);
- assert.match(page,/r.seen.has\(id\)/);assert.match(page,/!r.pending/);
- assert.doesNotMatch(page,/generateTabooGuess|CrewAI|onTurnComplete:/);
- assert.match(classic,/mode=quick/);assert.match(classic,/<TabooSession/);
+test("retired Taboo modes cannot mount a Live session, including legacy quick bookmarks",()=>{
+ const app=fs.readFileSync("web-spa/src/App.tsx","utf8"),hub=read("CrewPlayHubPage.tsx"),shell=read("MiniGameFrame.tsx");
+ for(const name of ["QuickTabooChallenge.tsx","TabooGamePage.tsx","quickTaboo.css"])assert.equal(fs.existsSync("web-spa/src/games/"+name),false,name);
+ assert.match(app,/<Route path="\/games\/taboo" element=\{<Navigate to="\/games" replace\/>\}\/>/);
+ assert.doesNotMatch(app,/QuickTabooChallenge|TabooGamePage/);
+ assert.doesNotMatch(hub,/id:"taboo"|\/games\/taboo/);
+ assert.doesNotMatch(shell,/MiniGameVoice|useLiveSession|GameVoiceDock/);
+ assert.match(read("NumberGamePage.tsx"),/<MiniShell>/);
+ assert.doesNotMatch(read("NumberGamePage.tsx"),/QuickTabooChallenge|MiniFriend|useLiveSession/);
 });

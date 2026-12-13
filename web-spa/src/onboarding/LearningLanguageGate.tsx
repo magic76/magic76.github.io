@@ -2,8 +2,6 @@ import {Arrow} from "../components/Arrow";
 import {useEffect,useRef,useState} from "react";
 import {useTranslation} from "react-i18next";
 import {useTeacherStore} from "../store/teacherStore";
-import {useClientReady} from "../lib/useClientReady";
-import {localizedNativeName} from "../teacher/teacherLocale";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {getLearningLanguageCopy} from "./learningLanguageCopy";
 import {isLearningLanguageEntry,markLearningLanguageConfirmed,needsLearningLanguageConfirmation} from "./learningLanguagePreference";
@@ -14,12 +12,10 @@ import "./learningLanguage.css";
 export function LearningLanguageGate({pathname}:{pathname:string}){
  const {t,i18n}=useTranslation("friends");
  const copy=getLearningLanguageCopy(i18n.language);
- const ready=useClientReady();
  const dialog=useRef<HTMLDialogElement>(null);
  const [open,setOpen]=useState(false);
  const [draft,setDraft]=useState("英文");
  const target=useTeacherStore(s=>s.targetLanguage);
- const nativeLanguage=useTeacherStore(s=>s.nativeLanguage);
  const setTargetLanguage=useTeacherStore(s=>s.setTargetLanguage);
 
  useEffect(()=>{
@@ -49,7 +45,8 @@ export function LearningLanguageGate({pathname}:{pathname:string}){
   onClose={()=>setOpen(false)}>
   <div className="crew-onboarding-panel crew-learning-language-panel">
    <header className="crew-onboarding-header">
-    <span className="crew-onboarding-brand"><span className="crew-onboarding-brand-icon">文</span> CREW LEARN</span>
+    <span className="crew-onboarding-brand">Koolo</span>
+    <button type="button" className="btn secondary small crew-learning-language-close" aria-label={copy.skip} onClick={()=>finish(false)}>×</button>
    </header>
    <div className="crew-onboarding-content">
     <section className="crew-onboarding-step crew-learning-language-content">
@@ -63,14 +60,11 @@ export function LearningLanguageGate({pathname}:{pathname:string}){
        </option>)}
       </select>
      </label>
-     <p className="crew-learning-language-native">{copy.native}：<strong>{localizedNativeName(ready?nativeLanguage:"zh-TW",i18n.language)}</strong></p>
-     <p className="crew-onboarding-note">{copy.friendNote}</p>
      <p className="crew-learning-language-later">{copy.changeLater}</p>
     </section>
    </div>
    <footer className="crew-onboarding-footer">
-    <button type="button" className="crew-onboarding-primary" onClick={()=>finish(true)}>{copy.start}<Arrow/></button>
-    <button type="button" className="crew-onboarding-skip" onClick={()=>finish(false)}>{copy.skip}</button>
+    <button type="button" className="crew-onboarding-primary" onClick={()=>finish(true)}>{copy.start} · {t("languages."+draft,{defaultValue:draft})}<Arrow/></button>
    </footer>
   </div>
  </dialog>;

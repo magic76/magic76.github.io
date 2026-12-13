@@ -2,6 +2,7 @@ import {COURSE_SEO} from "./course-seo.mjs";
 import {addBootRecovery} from "./prepare-cloudflare-boot-recovery.mjs";
 import {buildTvCompat} from "./build-tv-compat.mjs";
 import {prerenderPublicRoutes} from "./ssg-renderer.mjs";
+import {hasPublicHomeShell} from "./ssg-home-shell.mjs";
 import {CORE_SEO_ROUTES,BASE_SEO_LOCALES,PUBLIC_HUB_PAGES,internationalRedirectRules,publishInternationalPages,localizedSeoHead,htmlLanguage,publicPath} from "./seo-publication.mjs";
 import {articleHead,articlePath,escapeHtml,safeJson,indexableArticle,decodeHtmlText} from "./research-seo.mjs";
 import {GAME_SEO_PAGES,GAME_SEO_SLUGS} from "./game-seo.mjs";
@@ -13,7 +14,7 @@ import {seoLastmod} from "./seo-lastmod.mjs";
 import {previewUrl,writePreview,writeStaticPreviews,replacePreviewMeta} from "./social-og.mjs";
 import {normalizePublicSeoImages} from "./seo-image-metadata.mjs";
 import {v2BundleReady,privateShareHead} from "./seo-image-v2.mjs";
-import {readFileSync, writeFileSync, cpSync, existsSync, mkdirSync, rmSync, readdirSync} from "node:fs";
+import {readFileSync, writeFileSync, cpSync, existsSync, mkdirSync, readdirSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -22,7 +23,7 @@ import {fileURLToPath} from "node:url";
  * custom-domain cutover; both environments run the exact same React App.
  *
  * Cloudflare Pages: npm run build:cloudflare, output directory: dist
- * No top-level 404.html: Pages serves index.html as SPA fallback for deep links.
+ * Known SPA deep links use generated shells or explicit redirects; unknown assets use 404.
  */
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const out=join(root,"dist");
@@ -80,7 +81,7 @@ const linkedJsAssets=new Set(viteAssetTags.flatMap(tag=>{
 // document head, leaving unrelated lazy routes out of the critical path.
 const viteManifest=JSON.parse(readFileSync(join(out,".vite","manifest.json"),"utf8"));
 const ssgRouteEntries={
- "/":["src/pages/HomePage.tsx"],
+ "/":["src/pages/VoicePortalPage.tsx"],
  "/chat":["src/pages/ChatSectionPage.tsx"],
  "/adventure":["src/pages/AdventurePage.tsx"],
  "/learn":["src/pages/LearnSectionPage.tsx"],
@@ -160,10 +161,9 @@ cpSync(briefing,join(out,"briefings"),{recursive:true});
 // The actual React App is rendered at build time for public routes. Vite handles
 // TSX/assets; we reuse the old SEO files ONLY for their head metadata (title,
 // canonical, hreflang, social images and JSON-LD). No marketing HTML is shipped.
-const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages,homeShortsSeed}=await prerenderPublicRoutes(root);
+const {pages:prerendered,articles,research,related,guides,internationalPages,confusingPages}=await prerenderPublicRoutes(root);
 // Put the public hydration seed AFTER the visible markup so it does not delay
 // discovery of the LCP photo. No new runtime request or JS bundle import.
-const homeShortsTag=path=>path==="/"&&homeShortsSeed?'<script id="crew-home-shorts-seed" type="application/json">'+safeJson(homeShortsSeed)+'</script>':"";
 // Static 1200x630 OG PNGs, emitted at build time only.
 writeStaticPreviews(out,{
  courseSlugs:COURSE_SEO.map(c=>c.slug),
@@ -202,17 +202,18 @@ for(const locale of ["zh","en"]){
   // but Pages serves those same first-party assets at /assets/... (copied above).
   // Never publish dev-server file-system paths in an SSG document.
   if(page)page=page.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
-  if(!page||!page.includes("app-header"))throw Error("React SSG failed: "+relative);
+  if(path==="/"? !hasPublicHomeShell(page):!page||!page.includes("app-header"))throw Error("React SSG failed: "+relative);
   const publicPath=normalizePath((locale==="en"?"/en":"")+path);
   const bodyTheme=slug==="teacher"?"teacher-theme":slug==="story"?"story-theme":slug==="fortune"?"fortune-theme":"";
   const seed=slug==="research"&&research.days.get(research.index.days[0])
    ?{index:research.index,day:research.days.get(research.index.days[0])}:null;
   const seedTag=seed?'<script id="crew-research-seed" type="application/json">'+safeJson(seed)+'</script>':"";
   const html=marketing
+   .replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
    .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags)
    .replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>")
    .replace(/<body>[\s\S]*?<\/body>/,()=>
-    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+homeShortsTag(path)+bootMarkup+'</body>');
+    '<body'+(bodyTheme?' class="'+bodyTheme+'"':"")+'><div id="root" data-crew-ssg-path="'+publicPath+'">'+page+'</div>'+bootMarkup+'</body>');
   const target=join(out,relative);
   mkdirSync(dirname(target),{recursive:true});
   writeFileSync(target,html);
@@ -247,7 +248,7 @@ const seoV2Ready=v2BundleReady(out);
 const privatePaths=[
  "/teacher/scenarios",...scenarioSlugs.map(slug=>"/teacher/scenarios/"+slug),
  "/teacher/mixed-quiz","/news",
- "/adventure","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
+ "/portal","/adventure","/learn/plan","/me/voice-credits","/fortune/purchases","/fortune/premium","/usage/voices","/usage/prompts",
  "/teacher/sync/live","/souls","/explore/translate","/sandbox-lab","/teacher/chinese","/teacher/japanese","/try",
  "/mate","/town","/magic","/lab/ai-talk","/me","/orb",
  "/settings","/account","/privacy","/usage","/usage/feedback","/feedback","/purchase-info","/me/orders","/research/board",
@@ -277,15 +278,15 @@ const readingShareMeta=[
  '<meta property="og:title" content="我算出了自己的命格身份！換你看看，你是哪一型？">',
  '<meta property="og:description" content="Koolo Fortune｜八字、塔羅生命靈數與印度星盤，看看你的命格身份是哪一型。">',
  '<meta property="og:url" content="https://koolo.app/fortune/reading">',
- '<meta property="og:image" content="https://koolo.app/social/og/fortune-koolo-v1.png">',
- '<meta property="og:image:secure_url" content="https://koolo.app/social/og/fortune-koolo-v1.png">',
+ '<meta property="og:image" content="https://koolo.app/social/og/fortune-koolo-v2.png">',
+ '<meta property="og:image:secure_url" content="https://koolo.app/social/og/fortune-koolo-v2.png">',
  '<meta property="og:image:type" content="image/png">',
  '<meta property="og:image:width" content="1200">',
  '<meta property="og:image:height" content="630">',
  '<meta name="twitter:card" content="summary_large_image">',
  '<meta name="twitter:title" content="我算出了自己的命格身份！換你看看，你是哪一型？">',
  '<meta name="twitter:description" content="Koolo Fortune｜看看你的命格身份是哪一型。">',
- '<meta name="twitter:image" content="https://koolo.app/social/og/fortune-koolo-v1.png">'
+ '<meta name="twitter:image" content="https://koolo.app/social/og/fortune-koolo-v2.png">'
 ].join(newline);
 for(const prefix of ["","/en"]){
  for(const route of privatePaths){
@@ -408,7 +409,8 @@ for(const locale of ["zh","en"])for(const slug of GAME_SEO_SLUGS){
  head=head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,
   '<script type="application/ld+json">'+safeJson(ld)+'</script>');
  head=head.replace("</head>",alternates+newline+"</head>");
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags);
+ head=head.replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
+   .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(path)+newline+"  "+appTags);
  head=head.replace("</head>",dynamicGuard+newline+"</head>");
  let page=prerendered.get((locale==="en"?"en":"zh-TW")+":"+path);
  if(!page||!page.includes("<h1"))throw Error("Missing SSG game "+path+" "+locale);
@@ -445,7 +447,8 @@ for(const locale of BASE_SEO_LOCALES)for(const course of COURSE_SEO){
   description:meta.description,url:canonical,inLanguage:locale==="en"?"en":"zh-Hant"};
  head=head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,
   '<script type="application/ld+json">'+safeJson(ld)+'</script>');
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
+ head=head.replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
+   .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
  head=head.replace("</head>",dynamicGuard+newline+"</head>");
  let page=prerendered.get(locale+":"+route);
  if(!page||!page.includes("<h1"))throw Error("Missing SSG course "+route+" "+locale);
@@ -497,7 +500,8 @@ for(const [id,{slug,locale,content:guide}] of guides){
  };
  head=head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,
   '<script type="application/ld+json">'+safeJson(ld)+'</script>');
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+newline+"  "+appTags);
+ head=head.replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
+   .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+newline+"  "+appTags);
  head=head.replace("</head>",dynamicGuard+newline+"</head>");
  let body=prerendered.get(id);
  const heading=body?.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i);
@@ -535,7 +539,8 @@ for(const [route,{day,item,seed}] of articles){
  if(!rendered||!rendered.includes('<article class="briefing briefing-detail">'))throw Error("SSG article missing actual detail: "+route);
  const page=rendered.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
  const seedTag='<script id="crew-research-seed" type="application/json">'+safeJson(seed)+'</script>';
- head=head.replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
+ head=head.replace(/<style id="koolo-static-scrollbar-style">[\s\S]*?<\/style>/g,"")
+   .replace('<link rel="stylesheet" href="/seo.css">',linkedAppStylesheet+routeCssLinks(route)+newline+"  "+appTags);
  head=head.replace("</head>",seedTag+newline+dynamicGuard+newline+"</head>");
  const html=researchTemplate.replace(/<head>[\s\S]*?<\/head>/,head)
   .replace(/<body>[\s\S]*?<\/body>/,
@@ -568,13 +573,14 @@ writeEditorialPages(root,out);
 const fullSitemap=sitemap.replace("</urlset>",guideSitemapEntries+newline+baziSitemapEntries(seoLastmod)+newline+numerologySitemapEntries(seoLastmod)+newline+intentSitemapEntries(seoLastmod)+newline+editorialSitemapEntries(editorialItems)+newline+sitemapEntries+newline+"</urlset>");
 const makeLocalizedHtml=(entry,body,htmlLinks)=>{
  const path=entry.path,ssgPath=normalizePath(publicPath(entry.locale,path));
+ if(path==="/"&&!hasPublicHomeShell(body))throw Error("Localized home SSG failed: "+ssgPath);
  const page=body.replace(/\/@fs\/[^"'\s<>)]*?\/assets\/([A-Za-z0-9_.\/-]+)/g,(_match,asset)=>"/assets/"+asset);
  const theme=path.startsWith("/teacher")||path==="/learn"?"teacher-theme":path==="/story"?"story-theme":path==="/fortune"?"fortune-theme":"";
  const head=viteHtml.slice(0,viteHtml.indexOf("</head>"))
   .replace(/<html lang="[^"]*">/,'<html lang="'+htmlLanguage(entry.locale)+'">')
   .replace(/<meta name="robots" content="noindex,follow"\s*\/?\s*>/,'<meta name="robots" content="index,follow">')
   .replace(/<title>[^<]*<\/title>/,"<title>"+escapeHtml(entry.title)+"</title>");
- return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+homeShortsTag(path)+bootMarkup+'</body></html>';
+ return head+routeCssLinks(path)+newline+localizedSeoHead(entry,htmlLinks)+newline+dynamicGuard+'</head><body'+(theme?' class="'+theme+'"':"")+'><div id="root" data-crew-ssg-path="'+ssgPath+'">'+page+'</div>'+bootMarkup+'</body></html>';
 };
 // The base-locale word lessons share the same validated HTML publisher and reciprocal alternates.
 const wordSitemap=publishInternationalPages({out,pages:confusingPages.map(entry=>({...entry,lastmod:seoLastmod(entry.path.slice(1))})),rendered:prerendered,sitemap:fullSitemap,makeHtml:makeLocalizedHtml});
@@ -602,9 +608,12 @@ writeFileSync(join(oldPath,"index.html"),`<!doctype html>
  location.replace(parsed.pathname+parsed.search+parsed.hash)
 })();
 </script></body></html>`);
-if(existsSync(join(out,"404.html")))rmSync(join(out,"404.html"));
-// Pages' asset handler looks upwards for the nearest 404.html before falling
-// back to /index.html. Scope this 404 to hashed assets; keep SPA deep links.
+// The complete route-coverage regression checks exact shells and explicit
+// redirects for every supported SPA route. Unknown paths must not serve the
+// indexable homepage. Keep preview-locale noindex rewrites and private proxies.
+const rootNotFoundHtml='<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="robots" content="noindex,follow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 | Koolo</title><body><main><h1>找不到頁面 / Page not found</h1><p><a href="/">返回 Koolo 首頁</a> · <a href="/en/">English homepage</a></p></main></body></html>'+newline;
+writeFileSync(join(out,"404.html"),rootNotFoundHtml);
+// Keep the dedicated minimal hashed-asset 404 separate from the page 404.
 // On a 404 Pages strips user Cache-Control and sends no-store. Keep this HTML
 // headless so the PWA head injection below does not add app asset references.
 const buildAssetsDir=join(out,"assets","build");
@@ -612,8 +621,8 @@ if(!existsSync(buildAssetsDir))throw Error("Missing Vite build assets directory:
 const buildNotFound=join(buildAssetsDir,"404.html");
 const buildNotFoundHtml='<!doctype html><html lang="en"><meta name="robots" content="noindex"><title>404</title><body>Not Found</body></html>\n';
 writeFileSync(buildNotFound,buildNotFoundHtml,{flag:"wx"});
-if(readFileSync(buildNotFound,"utf8")!==buildNotFoundHtml||existsSync(join(out,"404.html"))){
- throw Error("Cloudflare build 404 must exist only at dist/assets/build/404.html");
+if(readFileSync(buildNotFound,"utf8")!==buildNotFoundHtml||readFileSync(join(out,"404.html"),"utf8")!==rootNotFoundHtml){
+ throw Error("Cloudflare build must retain both dedicated page and asset 404 documents");
 }
 console.log("Prepared Cloudflare Pages: "+(12+GAME_SEO_SLUGS.length*2+guides.size)+" public SSG routes and "+articles.size+" research articles (indexed "+[...articles.values()].filter(({item})=>indexableArticle(item)).length+"), private route noindex shells, no runtime SSR.");
 
@@ -622,8 +631,8 @@ console.log("Prepared Cloudflare Pages: "+(12+GAME_SEO_SLUGS.length*2+guides.siz
 // subsequently generated HTML page misses the manifest or iOS home-screen icon.
 const pwaHead=[
  '<link rel="manifest" href="/site.webmanifest">',
- '<link rel="icon" type="image/png" sizes="192x192" href="/favicon-koolo-v4.png">',
- '<link rel="apple-touch-icon" sizes="180x180" href="/icons/koolo-v4-180.png">',
+ '<link rel="icon" type="image/png" sizes="192x192" href="/favicon-koolo-v5.png">',
+ '<link rel="apple-touch-icon" sizes="180x180" href="/icons/koolo-v5-180.png">',
  '<meta name="apple-mobile-web-app-capable" content="yes">',
  '<meta name="apple-mobile-web-app-title" content="Koolo">'
 ].join(newline);
@@ -642,7 +651,7 @@ function addPwaHeadToHtml(directory){
   if(withRecovery!==original)writeFileSync(file,withRecovery);
  }
 }
-for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","favicon.ico","favicon-koolo-v4.png","brand/koolo-wordmark-C.svg","brand/koolo-wordmark-C-dark.svg","brand/koolo-icon-C.svg","brand/koolo-icon-C-dark.svg","brand/koolo-wordmark-koo-v2.svg","brand/koolo-wordmark-koo-v2-dark.svg","brand/koolo-icon-koo-v2.svg","brand/koolo-icon-koo-v2-dark.svg","icons/koolo-v4-180.png","icons/koolo-v4-192.png","icons/koolo-v4-512.png","icons/koolo-v4-maskable-512.png",
+for(const name of ["site.webmanifest","sw.js","offline.html","favicon.svg","favicon.ico","favicon-koolo-v5.png","brand/koolo-wordmark-C.svg","brand/koolo-wordmark-C-dark.svg","brand/koolo-icon-C.svg","brand/koolo-icon-C-dark.svg","brand/koolo-wordmark-koo-v2.svg","brand/koolo-wordmark-koo-v2-dark.svg","brand/koolo-icon-koo-v2.svg","brand/koolo-icon-koo-v2-dark.svg","brand/koolo-wordmark-sticker.png","brand/koolo-loading-sticker.svg","icons/koolo-v5-180.png","icons/koolo-v5-192.png","icons/koolo-v5-512.png","icons/koolo-v5-maskable-512.png",
  "icons/shortcut-chat-96.png","icons/shortcut-chat-192.png",
  "icons/shortcut-learn-96.png","icons/shortcut-learn-192.png",
  "icons/shortcut-games-96.png","icons/shortcut-games-192.png"]){

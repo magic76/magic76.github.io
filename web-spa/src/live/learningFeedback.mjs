@@ -5,7 +5,7 @@ export const LEARNING_FEEDBACK_TOOL={
  description:"Before the normal reply, quietly show at most ONE useful correction or more natural expression for the learner's latest actual sentence in the configured learning language. Copy one complete sentence verbatim from the latest actual learner utterance, never from the conversation topic or your own example. Change only the smallest necessary language error. Preserve the learner's people, places, objects, actions, numbers, time and intended meaning. Never replace a school with a cafe just because the earlier topic was cafes. If the learner says 'I go to school today', never suggest 'I went to a new cafe today'; only suggest 'I went to school today' if past meaning is clear. If tense or meaning is ambiguous, ask naturally or skip the correction. Explain briefly in their native language. Do not correct native-language speech, background speech, names, quoted examples, control instructions or intentional slang. Skip correct sentences unless a clearly useful idiomatic alternative exists. Natural is an optional alternative, not an error. Never infer pronunciation from transcripts. No scores or HTML. No feedback on the opening or AI speech. Follow the session's spoken correction policy; the card itself is silent. Never announce the tool or start a second spoken response after acknowledgement.",
  parameters:{type:"OBJECT",properties:{original:{type:"STRING"},corrected:{type:"STRING"},explanation:{type:"STRING"},type:{type:"STRING",enum:["grammar","wording","natural"]}},required:["original","corrected","explanation","type"]}
 };
-const FEEDBACK_GROUNDING="\n[LOCAL LEARNING FEEDBACK] Use show_learning_feedback only on a genuine learner utterance in the selected learning language. Do not force a call on every turn. Respect explicit requests for no corrections, including cards. If you cannot confidently ground the correction or infer intended tense, skip it. Never claim you assessed pronunciation.";
+const FEEDBACK_GROUNDING="\n[LOCAL LEARNING FEEDBACK] Use show_learning_feedback only on a genuine learner utterance in the selected learning language. Do not force a call on every turn. Respect explicit requests for no corrections, including cards. If you cannot confidently ground the correction or infer intended tense, skip it. Never claim you assessed pronunciation through this text-correction tool.";
 export const LEARNING_FEEDBACK_POLICY=FEEDBACK_GROUNDING+" For unsolicited corrections in this session, use only the tool, not a spoken recast or explanation. The spoken response must respond to the latest learner statement on its own terms, not the previous topic, and must not verbally repeat or explain the card. If the learner explicitly asks for teaching or a correction, teach normally.";
 export const TEACHER_LEARNING_FEEDBACK_POLICY=FEEDBACK_GROUNDING+" In ordinary natural teacher conversation, a clear error requires one brief spoken correction, even without this tool. The card is an optional silent visual supplement to that same correction. Do not withhold spoken feedback because a card is shown or unavailable. Follow the teacher's language mode and continue the learner's actual topic. Never start a second reply or repeat the correction after a tool acknowledgement.";
 const normalize=value=>value.normalize("NFKC").toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu,"");
@@ -103,4 +103,29 @@ export function createLearningFeedbackQueue(){
 export function appendLearningFeedbackTool(tools=[]){
  const declarations=tools.flatMap(group=>group.functionDeclarations||[]);
  return [...tools.filter(group=>!group.functionDeclarations),{functionDeclarations:[...declarations.filter(tool=>tool.name!==LEARNING_FEEDBACK_FUNCTION),LEARNING_FEEDBACK_TOOL]}];
+}
+
+/** Exact transcript spans only: no fabricated highlights, ambiguous duplicates or overlaps. */
+export function parseAuxiliaryCorrections(input,raw,language){
+ if(typeof input!=="string"||!Array.isArray(raw))return [];
+ const accepted=[];
+ for(const candidate of raw.slice(0,40)){
+  const item=validateLearningFeedback(candidate);
+  if(!item)continue;
+  const start=input.indexOf(item.original),end=start+item.original.length;
+  if(start<0||input.indexOf(item.original,start+1)>=0)continue;
+  // Do not highlight a substring of an unrelated Latin-script word.
+  if(/[a-z0-9]/i.test(item.original[0])&&/[a-z0-9]/i.test(input[start-1]||"")||
+     /[a-z0-9]/i.test(item.original.at(-1))&&/[a-z0-9]/i.test(input[end]||""))continue;
+  if(item.type==="grammar"&&isEnglish(language)&&!preservesEnglishGrammarContent(item.original,item.corrected))continue;
+  const quantities=value=>value.match(/\p{N}+(?:[.,]\p{N}+)*/gu)||[];
+  if(JSON.stringify(quantities(item.original))!==JSON.stringify(quantities(item.corrected)))continue;
+  if(isEnglish(language)){
+   const negatives=value=>englishTokens(value).filter(word=>word==="not"||word==="never"||word==="no"||word.endsWith("n't")).length;
+   if(negatives(item.original)!==negatives(item.corrected))continue;
+  }
+  if(accepted.some(other=>start<other.end&&end>other.start))continue;
+  accepted.push({start,end,item});
+ }
+ return accepted.sort((a,b)=>a.start-b.start).map(value=>value.item);
 }

@@ -8,6 +8,8 @@
     "manualStart": "Tap to speak",
     "manualFinish": "Done speaking",
     "manualWaiting": "Waiting for teacher",
+    "composerFinishRecording": "Finish recording before sending a message.",
+    "composerWaitForReply": "You can send your message when the AI finishes speaking.",
     "friendVoice": "Friend’s voice",
     "muteFriend": "Mute friend’s voice",
     "unmuteFriend": "Unmute friend’s voice",
@@ -30,6 +32,13 @@
     "volumeRange": "Adjust AI playback volume",
     "volumeUp": "Raise AI volume by 20%",
     "volumeHint": "Tap − / + for quick changes or drag the slider to fine-tune. Above 100% boosts the voice, so avoid going too high."
+  },
+  "connectionQuality": {
+    "unstable": "Unstable network; voice may lag",
+    "poor": "Poor network; voice may cut out",
+    "disconnected": "Connection interrupted; check your network",
+    "recovered": "Connection restored",
+    "slow": "Response is taking longer than usual"
   },
   "status": {
     "idle": "Press Start, then just talk.",
@@ -133,6 +142,10 @@
     "otherFriends": "See other friends",
     "youSaid": "You said",
     "historySummary": "What we talked about",
+    "resumeTitle": "Continue your last conversation?",
+    "resumeHint": "Pick up where you left off.",
+    "resumeContinue": "Continue conversation",
+    "resumeNew": "Start a new conversation",
     "youLabel": "You: ",
     "footnote": "Messages only show on this page. Recent chats keep just the date; topic memory is on by default and can be turned off in Settings anytime."
   },

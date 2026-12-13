@@ -4,10 +4,18 @@ import {readFileSync,existsSync} from "node:fs";
 const read=path=>readFileSync(path,"utf8");
 test("canonical Learn and Chat use normal chrome without retired role landing exception",()=>{
  const chrome=read("web-spa/src/components/AppChrome.tsx");
+ const app=read("web-spa/src/App.tsx"),controls=read("web-spa/src/components/HeaderControls.tsx");
  assert.doesNotMatch(chrome,/rolesLanding|\/teacher\/roles/);
+ assert.match(app,/<Route path="\/learn" element=\{<AppChrome product="teacher"><LearnSectionPage\/><\/AppChrome>\}/);
+ assert.match(app,/<Route path="\/chat" element=\{<AppChrome product="home"><ChatPage\/><\/AppChrome>\}/);
  assert.match(chrome,/<span className="app-title">/);
  assert.match(chrome,/<LanguageSwitcher\/>/);
- assert.match(chrome,/koolo-wordmark-koo-v2\.svg/);
+ assert.match(chrome,/const sharedHeader=!legacyHeader&&!isFortuneDomain\(\)&&product!=="fortune"&&!headerAction;/);
+ assert.match(chrome,/<div className="app-header-actions">\{sharedHeader\?<HeaderControls\/>:/);
+ assert.match(controls,/<LanguageSwitcher\/>/);
+ assert.match(controls,/<Link className="crew-header-settings-link" to="\/settings">/);
+ assert.match(chrome,/<img className="app-wordmark" src="\/brand\/koolo-wordmark-sticker\.png"/);
+ assert.ok(existsSync("web-spa/public/brand/koolo-wordmark-sticker.png"));
 });
 test("retired role page and tabs are absent, while the friend directory remains available",()=>{
  const app=read("web-spa/src/App.tsx"),friends=read("web-spa/src/friends/FriendsPage.tsx"),tutor=read("web-spa/src/teacher/TutorPage.tsx");

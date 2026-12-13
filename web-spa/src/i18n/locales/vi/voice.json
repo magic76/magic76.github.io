@@ -8,6 +8,8 @@
     "manualStart": "Chạm để nói",
     "manualFinish": "Nói xong",
     "manualWaiting": "Chờ giáo viên trả lời",
+    "composerFinishRecording": "Hãy kết thúc ghi âm trước khi gửi tin nhắn.",
+    "composerWaitForReply": "Bạn có thể gửi tin nhắn khi AI nói xong.",
     "friendVoice": "Giọng bạn chat",
     "muteFriend": "Tắt tiếng bạn chat",
     "unmuteFriend": "Bật tiếng bạn chat",
@@ -30,6 +32,13 @@
     "volumeRange": "Điều chỉnh âm lượng AI",
     "volumeUp": "Tăng âm lượng AI 20%",
     "volumeHint": "Nhấn − / + để chỉnh nhanh hoặc kéo thanh trượt để chỉnh chi tiết. Trên 100% sẽ khuếch đại âm thanh, tránh tăng quá cao."
+  },
+  "connectionQuality": {
+    "unstable": "Mạng không ổn định; âm thanh có thể bị trễ",
+    "poor": "Mạng yếu; âm thanh có thể bị gián đoạn",
+    "disconnected": "Mất kết nối; hãy kiểm tra mạng",
+    "recovered": "Đã khôi phục kết nối",
+    "slow": "Phản hồi đang lâu hơn bình thường"
   },
   "status": {
     "idle": "Nhấn Bắt đầu rồi nói luôn.",
@@ -133,6 +142,10 @@
     "otherFriends": "Xem bạn khác",
     "youSaid": "Bạn vừa nói",
     "historySummary": "Nội dung đã trò chuyện",
+    "resumeTitle": "Tiếp tục cuộc trò chuyện trước?",
+    "resumeHint": "Tiếp nối chủ đề trước đó.",
+    "resumeContinue": "Tiếp tục trò chuyện",
+    "resumeNew": "Bắt đầu cuộc trò chuyện mới",
     "youLabel": "Bạn: ",
     "footnote": "Nội dung chỉ hiển thị trên trang này. Cuộc trò chuyện gần đây chỉ lưu ngày; bộ nhớ chủ đề bật mặc định và có thể tắt trong Cài đặt."
   },

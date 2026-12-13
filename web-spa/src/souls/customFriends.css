@@ -1,0 +1,28 @@
+.custom-friends .souls-header h1{font-size:clamp(28px,5vw,40px)}
+.custom-friends .souls-panel{max-width:640px;margin-inline:auto;border-color:var(--line,#ded7e8)}
+.custom-friends .souls-form label:not(.souls-checkbox),.custom-friends .souls-muted{color:inherit;opacity:.86}
+.custom-friends .souls-form select{min-height:44px;padding:8px;border-radius:10px;background:var(--surface,#fff);color:var(--text,#252238)}
+.custom-friend-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.custom-friend-identity>div{min-width:0;overflow-wrap:anywhere}
+.custom-friend-identity h2{margin:0}.custom-friend-identity p{margin:5px 0}
+.custom-friend-avatar{display:grid;place-items:center;width:80px;height:80px;flex:none;border-radius:50%;overflow:hidden;background:#eee4f9;color:#49356b;font-size:28px;font-weight:700}
+.custom-friend-avatar img{width:100%;height:100%;object-fit:cover}
+.custom-friend-photo{display:block;max-width:160px;width:100%;border-radius:12px;margin:8px 0}
+.custom-friend-import{display:grid;gap:4px;font-size:13px;max-width:100%}
+.custom-friends input[type=file]{max-width:100%}.custom-friends details p{overflow-wrap:anywhere}
+
+.custom-friends{max-width:680px;padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+.custom-friends .souls-header{padding-bottom:10px}.custom-friends .souls-header>a{margin-bottom:14px}.custom-friends .souls-header p{font-size:14px;line-height:1.6}
+.custom-friends .souls-form{gap:18px;padding:20px;border-radius:20px}.custom-friends .souls-form h2{margin:0;font-size:23px}
+.custom-friend-toolbar{align-items:center;margin:8px 0 18px}.custom-friend-toolbar .souls-primary{flex:1;min-width:150px}
+.custom-friends .custom-friend-file{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;cursor:pointer;border:1px solid var(--line,#ddd6e6);border-radius:13px;padding:10px 14px;font-weight:750;font-size:13px;color:var(--text,#352d46);background:var(--surface,#fff)}
+.custom-friends .custom-friend-file:focus-within{outline:3px solid #9774d3;outline-offset:2px}.custom-friends .custom-friend-file:has(input:disabled){opacity:.5;cursor:not-allowed}
+.custom-friend-portrait-editor{display:grid;justify-items:center;gap:8px}.custom-friends .custom-friend-portrait-editor .custom-friend-file{display:grid;justify-items:center;border:0;background:none;padding:8px}.custom-friend-portrait-editor .custom-friend-avatar{width:112px;height:112px;border:2px solid #d9c9ef;font-size:34px}
+.custom-friend-traits{display:grid;gap:12px}.custom-friend-traits p{margin:0}.custom-friend-traits .souls-pills{gap:7px}.custom-friend-traits .souls-pills button{min-height:44px;padding:8px 12px;border-radius:999px;background:var(--surface,#fff);color:var(--text,#352d46)}.custom-friend-traits .souls-pills button[aria-pressed=true]{background:#e9ddfa;color:#503474;border-color:#a98acd}
+.custom-friends .souls-form textarea{min-height:108px}.custom-friend-count{text-align:right;font-weight:400;color:var(--muted,#6c6775)}
+.custom-friends .custom-friend-voice-picker{min-width:0;padding:14px 0 0;border-top:1px solid var(--line,#ddd6e6)}.custom-friends .custom-friend-voice-picker select{width:100%;max-width:100%}.custom-friends .custom-friend-voice-picker .souls-actions{margin:10px 0 0}.custom-friends .souls-form>.souls-actions{margin:0}.custom-friends .souls-form>.souls-actions .souls-primary{flex:1}
+.custom-friends .custom-friend-card{padding:16px}.custom-friends .custom-friend-card .souls-actions{margin:14px 0}.custom-friends .custom-friend-card .souls-primary{flex:1;min-width:130px}.custom-friends .custom-friend-card summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px}
+@media(max-width:380px){.custom-friends .souls-form{padding:14px}.custom-friend-toolbar{gap:6px}.custom-friends .custom-friend-import{padding-inline:9px}}
+
+.custom-friend-call .custom-call-initial{display:grid;place-items:center;color:#49356b;background:#eee4f9;font-size:clamp(20px,5vw,42px);font-weight:750}
+.custom-call-photo{display:grid;gap:8px;margin:12px 0;min-width:0}.custom-call-photo input{max-width:100%}
