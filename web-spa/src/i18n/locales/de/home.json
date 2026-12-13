@@ -34,7 +34,9 @@
   },
   "productInfo": {
     "about": "Koolo kennenlernen",
-    "freeKey": "Gratis KI-Schlüssel (englische Anleitung)"
+    "freeKey": "Gratis KI-Schlüssel (englische Anleitung)",
+    "freeKeyRibbon": "Gratis-KI-Schlüssel",
+    "freeKeyRibbonSub": "Anleitung (EN)"
   },
   "setup": {
     "title": "Kostenlosen Gemini-API-Schlüssel erstellen",

@@ -327,3 +327,21 @@
 .crew-home-product-links a:hover{text-decoration:underline}
 .crew-home-product-links a:focus-visible{outline:2px solid #665ac1;outline-offset:2px;border-radius:5px}
 .crew-home-product-links a>span,.crew-home-product-separator{flex:none}
+
+/* Free-key sticker: an optional guide link, never an overlay on the primary CTA. */
+.home-free-key-ribbon{box-sizing:border-box;position:relative;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:max-content;min-height:44px;max-width:min(42%,184px);padding:7px 12px;border:1px solid #fff1be;border-radius:12px;background:linear-gradient(135deg,#ffdd72 0%,#ffad49 60%,#ff913d 100%);color:#45250b;text-align:center;text-decoration:none;box-shadow:0 5px 12px #8d4b2033,inset 0 1px 0 #fff6;transform:rotate(7deg);transform-origin:right bottom;overflow-wrap:anywhere;line-height:1.2;transition:box-shadow .16s ease}
+.home-free-key-ribbon strong{font-size:14px;font-weight:850;line-height:1.2}
+.home-free-key-ribbon>span{font-size:11px;font-weight:650;line-height:1.3}
+.home-free-key-ribbon:hover{box-shadow:0 7px 16px #8d4b2055}
+.home-free-key-ribbon:focus-visible{outline:3px solid #665ac1;outline-offset:3px}
+@media(max-width:767px){
+ /* Natural-flow space above the carousel keeps its compact card, faces and swipe targets intact. */
+ .cmh-carousel>.home-free-key-ribbon{margin:18px 14px -2px auto;max-width:min(48%,164px);padding:6px 10px}
+ .cmh-carousel>.home-free-key-ribbon strong{font-size:12px}
+}
+@media(min-width:768px){
+ .kdh-hero>.home-free-key-ribbon{position:absolute;top:28px;right:18px}
+ /* Reserve the sticker's own space in the decorative lane, away from the portrait and CTA. */
+ .kdh-hero:has(>.home-free-key-ribbon) .kdh-hero-visual{top:88px}
+}
+@media(prefers-reduced-motion:reduce){.home-free-key-ribbon{transition:none}}

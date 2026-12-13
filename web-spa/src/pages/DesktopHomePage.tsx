@@ -13,7 +13,7 @@ import {readLatestFriendActivity,type FriendActivity} from "../live/sessionTrans
 import type {ShortFeed} from "../teacher/shortsFeed";
 import {GuideHub} from "../guides/GuideHub";
 import {HomeGeminiVerify} from "./HomeGeminiVerify";
-import {HomeProductLinks} from "./HomeProductLinks";
+import {HomeProductLinks,HomeFreeKeyRibbon} from "./HomeProductLinks";
 import {captureZoePortrait} from "../friends/zoePortraitTransition";
 import zoePhoto from "../../../assets/friends/crew_friend_zoe.webp";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
@@ -56,6 +56,7 @@ export function DesktopHomePage({recents,shortsFeed,shortsStatus,featuredGame}:{
       <Link className="kdh-secondary" to="/learn" state={{openTeacherPicker:true}} onClick={()=>track("learn")}>{t("showcase29.changeTeacher")}</Link>
      </div>
     </div>
+    <HomeFreeKeyRibbon/>
     <div className="kdh-hero-visual" aria-hidden="true">
      <div className="kdh-orbit kdh-orbit-a"/><div className="kdh-orbit kdh-orbit-b"/>
      {teacher?<TeacherAvatar className="kdh-hero-portrait" profile={teacher.profile} decorative portrait/>:<img className="kdh-hero-portrait" src={oliviaPhoto} width="312" height="350" alt="" loading="eager" fetchPriority="high" decoding="async"/>}

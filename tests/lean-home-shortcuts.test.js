@@ -32,3 +32,23 @@ test("both home layouts expose the same optional public links outside primary ac
   assert.ok(info.about&&info.freeKey,code);
  }
 });
+
+test("free-key ribbon is a single localized guide link on each home layout, outside the swipe track and CTA",()=>{
+ const read=path=>readFileSync(path,"utf8");
+ const mobile=read("web-spa/src/pages/MobileHomePage.tsx"),desktop=read("web-spa/src/pages/DesktopHomePage.tsx");
+ const links=read("web-spa/src/pages/HomeProductLinks.tsx"),css=read("web-spa/src/pages/home.css");
+ assert.equal((mobile.match(/<HomeFreeKeyRibbon\/>/g)||[]).length,1);
+ assert.equal((desktop.match(/<HomeFreeKeyRibbon\/>/g)||[]).length,1);
+ assert.match(mobile,/<HomeFreeKeyRibbon\/>\s*<div className="cmh-carousel-viewport"/);
+ assert.match(desktop,/<HomeFreeKeyRibbon\/>\s*<div className="kdh-hero-visual" aria-hidden="true">/);
+ assert.match(links,/className="home-free-key-ribbon" href=\{freeKeyGuideHref\(i18n.language\)\}/);
+ assert.match(links,/trackUsageEvent\("home_entry_click","gemini-key-for-ai-practice"\)/);
+ assert.match(css,/\.home-free-key-ribbon\{[^}]*min-height:44px[^}]*transform:rotate\(7deg\)/);
+ assert.match(css,/\.cmh-carousel>\.home-free-key-ribbon\{margin:18px 14px -2px auto/);
+ assert.match(css,/\.kdh-hero:has\(>\.home-free-key-ribbon\) \.kdh-hero-visual\{top:88px\}/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.home-free-key-ribbon\{transition:none\}/);
+ for(const {code} of JSON.parse(read("config/ui-locales.json")).locales){
+  const info=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/home.json")).productInfo;
+  assert.ok(info.freeKeyRibbon&&info.freeKeyRibbonSub,code);
+ }
+});

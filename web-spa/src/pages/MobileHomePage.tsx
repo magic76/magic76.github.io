@@ -13,7 +13,7 @@ import {CREW_FRIENDS} from "../friends/friendProfiles";
 import {GuideHub} from "../guides/GuideHub";
 import {useHomeAmbientMotion} from "../lib/useHomeAmbientMotion";
 import {HomeGeminiVerify} from "./HomeGeminiVerify";
-import {HomeProductLinks} from "./HomeProductLinks";
+import {HomeProductLinks,HomeFreeKeyRibbon} from "./HomeProductLinks";
 import {captureZoePortrait} from "../friends/zoePortraitTransition";
 import zoePhoto from "../../../assets/friends/crew_friend_zoe.webp";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
@@ -105,6 +105,7 @@ export function MobileHomePage({shortsFeed,shortsStatus}:{shortsFeed:ShortFeed|n
      event.preventDefault();manualSlide(activeSlide+(event.key==="ArrowRight"?1:-1));
     }
    }}>
+   <HomeFreeKeyRibbon/>
    <div className="cmh-carousel-viewport" onTouchStart={touchBegin} onTouchEnd={touchFinish}
     onTouchCancel={()=>{startTouch.current=null}} onClickCapture={event=>{
      if(ignoreSwipeClick.current){event.preventDefault();event.stopPropagation();ignoreSwipeClick.current=false}
