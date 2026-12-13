@@ -3,7 +3,7 @@
 const vertex = `
 attribute vec2 grid;
 uniform vec4 pose; // yaw, nod, roll, breath
-uniform vec3 face; // jaw, blink
+uniform mediump vec3 face; // jaw, blink
 varying vec2 uv;
 varying vec2 mouth;
 varying float lash;
@@ -27,7 +27,7 @@ void main(){
   float lid=face.y*(1.-smoothstep(57.,79.,abs(eye.x)));
   p.y+=lid*(14.-.89*clamp(eye.y,-31.,31.))*(1.-smoothstep(31.,70.,abs(eye.y)));
   float opening=max(0.,1.-u*u);
-  p.y+=face.x*mix(-8.,37.,lip)*opening*(1.-smoothstep(0.,112.,abs(y-seam)));
+  p.y+=face.x*mix(-6.,29.,lip)*opening*(1.-smoothstep(0.,112.,abs(y-seam)));
   p.y+=face.x*12.*bell((p-vec2(0.,263.))/vec2(151.,78.));
   p.x-=face.x*17.*u*bell((p-vec2(12.,150.))/vec2(103.,75.));
   float weight=1.-smoothstep(762.,1010.,y);
@@ -44,7 +44,7 @@ void main(){
 const photoVertex = `
 attribute vec2 grid;
 uniform vec4 pose;
-uniform vec3 face;
+uniform mediump vec3 face;
 varying vec2 uv;
 varying vec2 mouth;
 varying float lash;
@@ -57,22 +57,27 @@ void main(){
   float lip=clamp(grid.y,0.,1.);
   float y=grid.y<0.?seam*(1.+grid.y):seam+(384.-seam)*max(0.,grid.y-1.);
   uv=vec2(x,y)/384.;
-  mouth=vec2(u,lip);
   vec2 p=vec2(x-191.,y-144.);
   vec2 eye=vec2(x-(x<194.?166.:224.),y-129.+.13*(x-194.));
   float lid=face.y*(1.-smoothstep(11.,18.,abs(eye.x)));
   // Preserve a soft lash line as the projected lid covers the sclera.
   lash=smoothstep(.55,.96,lid)*(1.-smoothstep(4.,8.,abs(eye.y)));
   p.y+=lid*(3.-.87*clamp(eye.y,-6.,6.))*(1.-smoothstep(6.,16.,abs(eye.y)));
-  // Blend rounded, neutral and spread lips over a continuous jaw opening.
-  float roundness=1.-face.z;
-  float jaw=face.x;
-  float gap=pow(max(0.,1.-u*u),1.+roundness*.65);
-  float falloff=bell(vec2(u*.87,(y-seam)/19.));
-  p.x+=jaw*(3.-12.*roundness)*u*falloff;
-  p.y+=jaw*(.73+.38*roundness)*mix(-1.9,11.,lip)*gap*(1.-smoothstep(0.,32.,abs(y-seam)));
-  p.y+=jaw*4.5*bell((p-vec2(9.,67.))/vec2(36.,22.));
-  p.y-=jaw*face.z*1.8*bell(vec2((abs(p.x-7.)-33.)/15.,(p.y-26.)/18.));
+  // Map both edges of the split mesh to the same photographed mouth.
+  // Keep the corners relaxed and carry the lower lip with the chin.
+  float jaw=smoothstep(.04,1.,face.x);
+  float gap=max(0.,1.-u*u);
+  float dy=y-seam;
+  float influence=1.-smoothstep(3.,24.,abs(dy));
+  float width=1.-smoothstep(.68,1.58,abs(u));
+  float spread=face.z-.5;
+  float open=jaw*(1.-.22*spread);
+  p.x+=jaw*(3.*spread-2.2)*u*width*influence;
+  p.y+=jaw*(3.2*k*k-.65)*width*influence;
+  p.y+=open*lip*8.8*gap*(1.-smoothstep(2.,36.,abs(dy)));
+  p.y+=jaw*3.2*bell((p-vec2(9.,70.))/vec2(37.,24.));
+  // 256x144 detail crop, corners (48,69) and (208,47).
+  mouth=vec2(128.+80.*u,62.-11.*k-4.*k*k+26.*gap*lip+dy*3.25)/vec2(256.,144.);
   float r=length(p/vec2(105.,130.));
   float weight=1.-smoothstep(.62,1.21,r);
   float z=59.*sqrt(max(0.,1.-r*r))+17.*bell((p-vec2(8.,17.))/vec2(11.,19.));
@@ -84,8 +89,24 @@ void main(){
   pos.y+=pose.w*.34*bell(vec2((x-186.)/131.,(y-246.)/76.))*(1.-smoothstep(320.,384.,y));
   gl_Position=vec4((pos-vec2(1.,48.))*vec2(1.,-1.)/190.,-q.z/210.,1.);
 }`
+const photoFragment = `
+precision mediump float;
+uniform sampler2D portrait;
+uniform sampler2D lips;
+uniform mediump vec3 face;
+varying vec2 uv;
+varying vec2 mouth;
+varying float lash;
+void main(){
+  vec4 base=texture2D(portrait,uv);
+  base.rgb=mix(base.rgb,vec3(.24,.105,.07),lash*.88);
+  float edge=length((mouth-vec2(.5,.5))*vec2(2.1,2.));
+  float blend=(1.-smoothstep(.69,.98,edge))*smoothstep(.06,.48,face.x);
+  gl_FragColor=mix(base,texture2D(lips,mouth),blend);
+}`
 const fragment = `
 precision mediump float;
+uniform mediump vec3 face;
 uniform sampler2D portrait;
 varying vec2 uv;
 varying vec2 mouth;
@@ -97,7 +118,8 @@ void main(){
     float shade=1.-smoothstep(.24,1.,abs(x));
     float teeth=1.-smoothstep(.32,.39,t+.09*x*x+.014*cos(x*30.));
     vec3 inside=mix(vec3(.20,.055,.07),vec3(.69,.26,.28),smoothstep(.52,.96,t)*shade);
-    vec3 ivory=vec3(1.,.94,.87)*(.72+.24*smoothstep(0.,.21,t));
+    vec3 ivory=vec3(.94,.85,.77)*(.64+.23*smoothstep(0.,.24,t));
+    teeth*=smoothstep(.14,.53,face.x);
     gl_FragColor=vec4(mix(inside,ivory,teeth*shade),1.);
   }else {
     gl_FragColor=texture2D(portrait,uv);
@@ -122,12 +144,12 @@ function geometry() {
   return { vertices: new Float32Array(vertices), indices: new Uint16Array(indices) }
 }
 
-export function createPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement, photo = false) {
+export function createPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement, lips?: HTMLImageElement) {
   const gl = canvas.getContext('webgl', { antialias: false, depth: false, premultipliedAlpha: false })
   if (!gl) return
   const program = gl.createProgram()
   if (!program) return
-  for (const [type, source] of [[gl.VERTEX_SHADER, photo ? photoVertex : vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+  for (const [type, source] of [[gl.VERTEX_SHADER, lips ? photoVertex : vertex], [gl.FRAGMENT_SHADER, lips ? photoFragment : fragment]] as const) {
     const shader = gl.createShader(type)
     if (!shader) { gl.deleteProgram(program); return }
     gl.shaderSource(shader, source)
@@ -139,7 +161,7 @@ export function createPortrait(canvas: HTMLCanvasElement, image: HTMLImageElemen
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { gl.deleteProgram(program); return }
   gl.useProgram(program)
   const { vertices, indices } = geometry()
-  const points = gl.createBuffer(), triangles = gl.createBuffer(), texture = gl.createTexture()
+  const points = gl.createBuffer(), triangles = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, points)
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles)
@@ -147,11 +169,17 @@ export function createPortrait(canvas: HTMLCanvasElement, image: HTMLImageElemen
   const grid = gl.getAttribLocation(program, 'grid')
   gl.enableVertexAttribArray(grid)
   gl.vertexAttribPointer(grid, 2, gl.FLOAT, false, 0, 0)
-  gl.bindTexture(gl.TEXTURE_2D, texture)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+  const textures = (lips ? [image,lips] : [image]).map((source,index) => {
+    const texture = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + index)
+    gl.uniform1i(gl.getUniformLocation(program,index ? 'lips' : 'portrait'),index)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+    return texture
+  })
   const pose = gl.getUniformLocation(program,'pose'), face = gl.getUniformLocation(program,'face')
   return {
     draw(yaw: number, nod: number, roll: number, breath: number, jaw: number, blink: number, tone = .5) {
@@ -163,7 +191,7 @@ export function createPortrait(canvas: HTMLCanvasElement, image: HTMLImageElemen
     dispose() {
       gl.deleteBuffer(points)
       gl.deleteBuffer(triangles)
-      gl.deleteTexture(texture)
+      textures.forEach(texture => gl.deleteTexture(texture))
       gl.useProgram(null)
       gl.deleteProgram(program)
     },

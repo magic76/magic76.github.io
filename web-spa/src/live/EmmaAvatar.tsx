@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import lipDetail from './emmaLips.webp'
 import teacher from '../../../assets/teacher/teacher-emma.webp'
 import illustrated from './emma.webp'
 import { createPortrait } from './emmaMesh'
@@ -43,15 +44,24 @@ export default function EmmaAvatar(props: Props) {
     }
     function fallback() { stop(); setActive(false) }
     node.addEventListener('webglcontextlost', fallback)
-    image.onload = () => {
+    const lips = photo ? new Image() : undefined
+    const start = () => {
+      if (!image.naturalWidth || (lips && !lips.naturalWidth) || model) return
       try {
-        model = createPortrait(node,image,photo)
+        model = createPortrait(node,image,lips)
         if (model) { setActive(true); frame = requestAnimationFrame(tick) }
       } catch { fallback() }
     }
+    if (lips) {
+      lips.onload = start
+      lips.onerror = fallback
+      lips.src = lipDetail
+    }
+    image.onload = start
     image.onerror = () => input.current.onClose()
     image.src = portrait
     return () => {
+      if (lips) lips.onload = lips.onerror = null
       image.onload = image.onerror = null
       node.removeEventListener('webglcontextlost', fallback)
       stop()
