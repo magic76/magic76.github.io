@@ -6,9 +6,11 @@ import type {LiveToolDiagnostic} from "../lib/runtime";
 
 const FriendCanvasView=lazy(()=>import("./FriendCanvasView").then(module=>({default:module.FriendCanvasView})));
 const emptyFrame:CanvasFrame={scene:EMPTY_SCENE,duration:0,animations:[]};
+const testPrompt=(sequence:boolean)=>"\n[CANVAS LAB TEST] Call update_friend_canvas now. "+(sequence?"Use action sequence with 3 steps to act out a build failing, succeeding, then failing again. Use stable IDs and animate at least one character. Send all steps in one tool call.":"Actually draw a small house, a cat and a sun with action replace.")+" Then respond naturally.";
 
 export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiveMemoryConfig>,english:boolean){
  const scene=useRef(EMPTY_SCENE);
+ const openingTaken=useRef(false);
  const playback=useRef<ReturnType<typeof createCanvasPlayback>|null>(null);
  const [visible,setVisible]=useState(emptyFrame);
  const [updates,setUpdates]=useState(0);
@@ -100,11 +102,15 @@ export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiv
    return {ok:true,frames:frames.length,objects:frames.at(-1)?.scene.nodes.length??0};
   }
  };
- return {config,policy:CANVAS_POLICY,cancel,reset,completeTurn,view:(send:(sequence:boolean)=>boolean,ready:boolean,sendReview:(image:unknown,prompt:string)=>boolean,reviewReady:boolean)=>
+ return {config,policy:CANVAS_POLICY,cancel,reset,completeTurn,takeOpening:()=>{
+  if(openingTaken.current)return false;
+  openingTaken.current=true;return true;
+ },view:(send:(prompt:string)=>boolean,ready:boolean,sendReview:(image:unknown,prompt:string)=>boolean,reviewReady:boolean,prefill:(value:string)=>boolean)=>
   <Suspense fallback={null}>
    <FriendCanvasView scene={visible.scene} animations={visible.animations} updates={updates} english={english} received={received} rejected={rejected}
     connection={connection} model={model} lastRejection={lastRejection} request={request} canTest={ready&&connection==="ready"}
     reviewJob={reviewJob} reviewReady={reviewReady&&connection==="ready"} reviewStatus={reviewStatus}
+    canInspire={ready&&connection==="ready"} onInspiration={prefill}
     onReview={(job,image)=>{
      if(!review.current?.isCurrent(job))return;
      const sent=!!image&&sendReview(image,"[CANVAS SELF-REVIEW "+job.round+"/2] This is a screenshot of YOUR current rendered canvas, not a new user photo or request. Compare it with the most recent drawing request. If a meaningful visual error exists, use update_friend_canvas with stable IDs to correct only that error. Do not redraw for its own sake. Do not restart the conversation, narrate the review or ask a new question. If already correct, make no tool call. This is an internal review; preserve the selected conversation language.");
@@ -113,6 +119,6 @@ export function useFriendCanvas(enabled:boolean,base:ReturnType<typeof friendLiv
       setReviewStatus((english?"Review ":"回看 ")+job.round+"/2 · "+(sent?(english?"sent":"已送出"):(english?"stopped":"已停止")));
      }
     }}
-    onTest={()=>{cancelReview();setRequest(send(false)?"sent":"failed")}} onSequenceTest={()=>{cancelReview();setRequest(send(true)?"sent":"failed")}}/>
+    onTest={()=>{cancelReview();setRequest(send(testPrompt(false))?"sent":"failed")}} onSequenceTest={()=>{cancelReview();setRequest(send(testPrompt(true))?"sent":"failed")}}/>
   </Suspense>};
 }
