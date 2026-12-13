@@ -1,6 +1,6 @@
 import{usePortalNavigate as nav}from"../pages/portalJourney";
 import{useVoiceEntryStart}from"../live/useVoiceEntryStart";
-import{useEmmaPreview}from"../live/EmmaCallPreview";
+import{usePhotoPreview}from"../live/CallPhotoPreview";
 import{useAvatarBridge}from"./useAvatarBridge";
 import{courseMission,previousCall,useTeacherCallMaterials,type TeacherCallMaterials}from"./teacherCallMaterials";
 import {liveCoursePolicy,liveCourseOpening} from "./liveCourseGuide";
@@ -209,7 +209,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  const presenceState=teacherPresenceState(live),bridge=useAvatarBridge(profile.id,live,sp.available);
  const voiceConnected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const composerDock=useCallComposerDock(voiceConnected&&!endingCourse);
- const emma=useEmmaPreview(live,voiceConnected&&!endingCourse&&profile.id==="emma"&&sp.available&&!material,zh,()=>setCallOptions(false));
+ const photo=usePhotoPreview(live,voiceConnected&&!endingCourse&&sp.available&&!material,zh,setCallOptions,"teacher",profile);
  const stage=useRef<HTMLElement>(null);
  useFriendTextViewport(true,stage);
  const canRefresh=sp.available&&!guest&&!live.paidVoice&&live.micEnabled&&sessionActive;
@@ -226,7 +226,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
  <div className="desktop-live-workspace teacher-desktop-workspace friend-desktop-workspace"><section ref={stage} className="live-stage teacher-live-stage friend-phone-stage" data-state={live.state} aria-label={t("live.status.idle")}>
    <FriendCallMenu inCall open={callOptions} onClose={()=>setCallOptions(false)} title={t("voice:callCaptions.more")} closeLabel={t("voice:callCaptions.closeMenu")}>
   <div className="friend-call-settings">
-   {emma.button}
+   {photo.button}
    {canRefresh&&<TeacherCallReconnect live={live} onClose={()=>setCallOptions(false)}/>}
    {!fortuneKind&&<TeacherConversationSettings live={live} roleplay={isRoleplay} level={effectiveLevel} hints={replyHints} display={display}/>}
    {missionNotes}{teacherOptions}{!sp.available&&quickActions}
@@ -242,7 +242,7 @@ function TeacherLiveSession({course,courseApi:api,grammarApi:grammar,news,custom
     {!fortuneKind&&<TeacherConversationSummary roleplay={isRoleplay} onOpen={()=>setCallOptions(true)}/>}
   </div>}
   {isGuidedCourse&&course&&!endingCourse&&<LiveCourseProgress lesson={course} locale={locale.resolvedLanguage||"en"} canSend={live.state==="listening"} send={live.sendControl}/>}
-  {!composerDock.expanded&&emma.portrait}
+  {!composerDock.expanded&&photo.portrait}
   <div className="teacher-call-voice-dock">
   <ResumeGate live={live}>{endingCourse?null
    :!geminiKey()&&!granted?<GuestLiveStarter role="teacher" allowPaid friendMemory={memory.enabled} teacherAuxiliary learningFeedback={quiet||personalized} teacherVisual={inlineBoard.enabled?visualMode:undefined} autoStart={autoStart} onGrant={async grant=>{inlineBoard.reset();setVisualGranted(grant.teacherVisual===visualMode);setGranted(true);resetGuestHints();setGuestAuxiliaryToken(grant.auxiliaryToken);await live.start(grant)}}/>

@@ -51,3 +51,5 @@ OAuth、Session、會員識別與共用 D1 使用 [server/crew-auth.mjs](../serv
 PR 的 Crew SPA build 與 master 的 Cloudflare Pages Git deployment 分離；Worker 獨立發布。以 [quality-gates.md](quality-gates.md) 為準，不推 generated SPA，不因文件描述觸發額外部署。Secret 與 Binding 見 [CLOUDFLARE_KEYS.md](CLOUDFLARE_KEYS.md)。跨 Repo Android 契約變更須走 canonical-first 流程：[APP_PARITY.md](APP_PARITY.md)。
 
 共用語音控制外觀：`web-spa/src/live/callDock.css` 讓 `FriendCallControls`（朋友、老師、朗讀、教材與使用該元件的遊戲）、`LiveControls`（一般與嵌入式通話、翻譯、命理等）及 Story 播放控制共用圓角、主操作／掛斷／靜音配色。無雙模式滑塊仍使用相同視覺，緊湊版保留原有布局及特殊功能。這是視覺共用，不改語音傳輸政策。
+
+- 管理員通話照片預覽共用 `web-spa/src/live/CallPhotoPreview.tsx`，沿用既有管理員顯示資格與播放音訊分析；一般老師（不含教材講解）、一般朋友（不含 Shorts 與創意畫布）與自訂角色使用當前自身頭像，僅精確匹配已校準的 Emma 原照時載入嘴型動畫。未校準、載入或 WebGL 失敗保留靜態頭像；不再提供影片／半寫實選項，不儲存模式、不改語音及角色資料。

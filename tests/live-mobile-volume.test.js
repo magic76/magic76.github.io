@@ -179,3 +179,34 @@ test("only a live portrait samples speech resonances and silence resets to neutr
  detach();
  assert.equal(tick,null);
 });
+
+test("call photo mode keeps calibrated mouths isolated and retires video and art",()=>{
+ const calibration=source("web-spa/src/live/callPhotoCalibration.ts");
+ const preview=source("web-spa/src/live/CallPhotoPreview.tsx");
+ const avatar=source("web-spa/src/live/CallPhotoAvatar.tsx");
+ const mesh=source("web-spa/src/live/photoMesh.ts");
+ assert.match(calibration,/role === 'teacher' && id === 'emma' && photo === emmaPhoto/);
+ assert.match(calibration,/return undefined/);
+ assert.match(preview,/fetchAdminDisplayAccess\(\)/);
+ assert.match(preview,/if\(!allowed\)return null/);
+ assert.match(preview,/eligible&&opened===identity/);
+ assert.match(preview,/calibration&&!failed&&<OptionalWidgetBoundary>/);
+ assert.match(preview,/src=\{photo\}/);
+ assert.match(avatar,/visibility:active\?'visible':'hidden'/);
+ assert.doesNotMatch(avatar+mesh,/HTMLVideoElement|emmaIdle|emmaMotion|Show stylized|setMode\(/);
+ assert.match(preview,/const \{id,name,avatar:photo\}=profile/);
+ assert.match(preview,/const character=\{role,id,name,photo\}/);
+ for(const [file,wiring] of [
+  ["teacher/LivePage.tsx",'usePhotoPreview(live,voiceConnected&&!endingCourse&&sp.available&&!material,zh,setCallOptions,"teacher",profile)'],
+  ["friends/FriendLiveConversation.tsx",'usePhotoPreview(live,voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend)'],
+  ["souls/CustomFriendCallView.tsx",'usePhotoPreview(live,connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""})']
+ ]){
+  const call=source("web-spa/src/"+file);
+  assert.ok(call.includes(wiring),file+" keeps the original character and eligibility");
+  assert.ok(call.includes("photo.button")&&call.includes("photo.portrait"));
+ }
+ for(const file of ["EmmaAvatar.tsx","EmmaCallPreview.tsx","emmaMesh.ts","emmaMotion.ts","emmaIdle.mp4","emma.webp"]){
+  assert.equal(fs.existsSync(path.join(root,"web-spa/src/live",file)),false,file);
+ }
+ assert.match(source("web-spa/src/live/callPhotoPreview.css"),/width:min\(100%,28dvh,300px\)/);
+});
