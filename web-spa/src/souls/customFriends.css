@@ -23,3 +23,6 @@
 .custom-friends .custom-friend-voice-picker{min-width:0;padding:14px 0 0;border-top:1px solid var(--line,#ddd6e6)}.custom-friends .custom-friend-voice-picker select{width:100%;max-width:100%}.custom-friends .custom-friend-voice-picker .souls-actions{margin:10px 0 0}.custom-friends .souls-form>.souls-actions{margin:0}.custom-friends .souls-form>.souls-actions .souls-primary{flex:1}
 .custom-friends .custom-friend-card{padding:16px}.custom-friends .custom-friend-card .souls-actions{margin:14px 0}.custom-friends .custom-friend-card .souls-primary{flex:1;min-width:130px}.custom-friends .custom-friend-card summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px}
 @media(max-width:380px){.custom-friends .souls-form{padding:14px}.custom-friend-toolbar{gap:6px}.custom-friends .custom-friend-import{padding-inline:9px}}
+
+.custom-friend-call .custom-call-initial{display:grid;place-items:center;color:#49356b;background:#eee4f9;font-size:clamp(20px,5vw,42px);font-weight:750}
+.custom-call-photo{display:grid;gap:8px;margin:12px 0;min-width:0}.custom-call-photo input{max-width:100%}

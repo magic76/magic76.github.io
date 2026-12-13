@@ -1,0 +1,73 @@
+import {useRef,useState,type ChangeEvent} from "react";
+import {useTranslation} from "react-i18next";
+import {Arrow} from "../components/Arrow";
+import {DesktopLivePanel} from "../components/DesktopLivePanel";
+import {FriendCallCaptions} from "../friends/FriendCallCaptions";
+import {FriendCallControls,FriendCallEnd,CallStatus} from "../friends/FriendCallControls";
+import {FriendCallMenu,FriendCallMenuTrigger} from "../friends/FriendCallMenu";
+import {FriendChatHistory} from "../friends/FriendChatHistory";
+import {FriendVoiceMute} from "../friends/FriendVoiceMute";
+import {useFriendBodyTheme,useFriendTextViewport,useFriendVoiceTheme} from "../friends/useFriendTextViewport";
+import {friendVisualStateKey,friendVoiceStatusKey,isFriendCallActive} from "../friends/friendVoiceStatusKey";
+import {LiveComposer,useCallComposerDock} from "../live/LiveComposer";
+import {LiveControls,ResumeGate} from "../live/LiveControls";
+import {GuestLiveStarter} from "../live/GuestLiveStarter";
+import {GuestTrialFinish} from "../live/GuestTrialExperience";
+import {useCallSpeechMode} from "../live/useCallSpeechMode";
+import type {ReturnTypeOfLive} from "../live/types";
+import {geminiKey} from "../lib/runtime";
+import type {Soul} from "./soulData";
+import "../friends/friends.css";
+import "../friends/friendCall.css";
+import "../friends/friendCallFocus.css";
+import "./customFriends.css";
+
+type Props={soul:Soul;en:boolean;live:ReturnTypeOfLive;sp:ReturnType<typeof useCallSpeechMode>;guest:boolean;setGuest:(value:boolean)=>void;onReturn:()=>void;error:string;canAttach:boolean;onAttach:(event:ChangeEvent<HTMLInputElement>)=>Promise<void>};
+
+/** The standard call presentation, with the original isolated Souls session and credential policy. */
+export function CustomFriendCallView({soul,en,live,sp,guest,setGuest,onReturn,error,canAttach,onAttach}:Props){
+ const {t}=useTranslation(["voice","friends"]);
+ const [menu,setMenu]=useState(false),[leaving,setLeaving]=useState(false);
+ const closing=useRef(false),stage=useRef<HTMLElement|null>(null);
+ const active=isFriendCallActive(live.state),connected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
+ const interrupted=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
+ const dock=useCallComposerDock(connected);
+ useFriendBodyTheme(false);useFriendVoiceTheme(!active);useFriendTextViewport(true,stage);
+ const needsKey=live.state==="error"&&live.errorKind==="key";
+ const visual=friendVisualStateKey(live.state,live.voicePhase,needsKey);
+ const status=sp.status(live,t("friends:liveStatus.processing"))||t(friendVoiceStatusKey(live.state,live.voicePhase,needsKey,active,live.micEnabled,live.muted),{ns:"friends",name:soul.name});
+ const language=en?"英文":"中文",nativeLanguage=en?"en":"zh-TW";
+ const end=async(preserve=false)=>{
+  if(closing.current)return;
+  closing.current=true;setLeaving(true);setMenu(false);
+  try{await live.stop(true,preserve)}finally{onReturn()}
+ };
+ const avatar=soul.photos[0]?.image?<img className="crew-friend-avatar" src={soul.photos[0].image} alt=""/>:<span className="crew-friend-avatar custom-call-initial" aria-hidden="true">{soul.name.slice(0,1)}</span>;
+ if(leaving)return <main className="session-shell"><p role="status">{t("compact.finishing")}</p></main>;
+ return <>
+  <header className="app-header"><div className="shell inner">
+   <div className="app-brand"><button type="button" className="back-btn" onClick={()=>void end(true)} aria-label={t("friendLive.backAria")}><Arrow direction="left" className="crew-arrow--plain"/></button>
+    <div className="app-title"><strong>{soul.name}</strong><small>{en?"My AI character":"我的 AI 角色"}</small></div>
+   </div>
+   <div className="friend-call-header-actions">{!active&&<CallStatus live={live} state={visual} label={status}/>}<FriendCallMenuTrigger active={active} open={menu} label={t("callCaptions.more")} onToggle={()=>setMenu(v=>!v)}/>{active&&<FriendCallEnd live={live} onEnd={end}/>}</div>
+  </div></header>
+  <main className="session-shell friend-live-page custom-friend-call">
+   <div className="desktop-live-workspace friend-desktop-workspace"><section ref={stage} className={"live-stage friend-live-stage"+(active||interrupted?" friend-phone-stage":" friend-precall-stage")} data-state={live.state} aria-label={t("friendLive.stageAria",{name:soul.name})}>
+    <div className="live-identity"><div className="friend-voice-avatar-anchor">
+     <div className={"friend-live-avatar "+(live.state==="speaking"?"speaking":"")} data-state={visual} data-voice-connected={connected||undefined} data-output-muted={(connected&&live.volume===0)||undefined}>{avatar}</div>
+     {connected&&<FriendVoiceMute volume={live.volume} onVolume={live.setVolume}/>}
+    </div><h1>{soul.name}</h1><p>{soul.description}</p></div>
+    <ResumeGate live={live}>{!geminiKey()&&!guest?<GuestLiveStarter role="friend" allowPaid precall onGrant={async grant=>{setGuest(true);await live.start(grant)}}/>:
+     guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish name={soul.name} expired={live.guestExpired} failed={live.state==="error"} metered={live.guestMetered} paid={live.paidVoice} onRetry={()=>setGuest(false)}/>:
+     <div className="friend-shorts-controls">{active?<FriendCallControls live={live} onEnd={end} keyboard={dock.button} dock={dock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={status} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={end} prominentInterrupt/>}</div>}</ResumeGate>
+    <FriendCallMenu inCall open={menu} onClose={()=>setMenu(false)} title={t("callCaptions.more")} closeLabel={t("callCaptions.closeMenu")}>
+     {canAttach&&<label className="custom-call-photo">{en?"Send a photo":"傳送照片給 AI"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={live.visionSending} onChange={event=>{setMenu(false);void onAttach(event)}}/></label>}
+     <FriendChatHistory turns={live.captionTurns} friendName={soul.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>
+    </FriendCallMenu>
+    {active||interrupted?<FriendCallCaptions name={soul.name} turns={live.captionTurns} input={live.input} output={live.output} photo={live.captionMedia.photo} recognizingPending={live.captionMedia.recognizingPending} learnerDraft={live.captionMedia.learnerDraft} recognitionInterrupted={interrupted} learningLanguage={language} nativeLanguage={nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={avatar} translationEnabled={false}/>:null}
+    {(active||interrupted)&&<LiveComposer live={live} {...dock.composerProps} blocked={sp.blocked(live)}/>}
+    {error&&<p role="alert">{error}</p>}
+   </section>{active&&live.micEnabled&&<DesktopLivePanel kind="friend" label={soul.name} language={language} turns={live.captionTurns} input={live.input} output={live.output} state={live.state}/>}</div>
+  </main>
+ </>;
+}
