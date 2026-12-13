@@ -70,6 +70,8 @@ test("all ten additional Gemini tutorial translations preserve the original five
   assert.ok(value.sections.slice(0,4).every(s=>s.alt),code);
   assert.ok(value.sections[0].paragraphs.join(" ").includes("Create API key"),code);
   assert.ok(value.sections[2].paragraphs.join(" ").includes("Free tier"),code);
+  assert.ok(value.sections[2].heading.includes("Free tier")&&value.sections[2].alt.includes("Free tier"),code);
+  assert.ok(value.sections[2].paragraphs.join(" ").includes("Set up billing"),code);
   assert.ok(value.sections[6].paragraphs.join(" ").includes("429"),code);
   assert.ok(value.faq[1].answer.includes("18"),code);
   assert.ok(Object.values(value.ui).every(s=>typeof s==="string"&&s.trim()),code);

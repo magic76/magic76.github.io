@@ -26,7 +26,7 @@
       {
         "heading": "确认 Billing tier 显示 Free tier",
         "paragraphs": [
-          "回到 API Keys 列表查看项目的 Billing tier。符合 Google 免费资格时，可使用支持的免费模型和有限额度。不必点击 Set up billing 或绑定信用卡；部分账号可能需要验证或不符合免费资格。"
+          "回到 API Keys 列表确认项目的 Billing tier 显示 Free tier。符合 Google 免费资格时，可使用支持的免费模型和有限额度。不必点击 Set up billing 或绑定信用卡；部分账号可能需要验证或不符合免费资格。"
         ],
         "alt": "Free tier 是免费方案；Set up billing 是付费入口"
       },
@@ -136,7 +136,7 @@
       {
         "heading": "Billing tier が Free tier か確認",
         "paragraphs": [
-          "API Keys 一覧で Billing tier を確認します。Google の無料利用条件を満たせば対象モデルの限られた無料枠が使えます。Set up billing やカード登録は不要です。追加確認が必要な場合や対象外のアカウントもあります。"
+          "API Keys 一覧で Billing tier に Free tier と表示されることを確認します。Google の無料利用条件を満たせば対象モデルの限られた無料枠が使えます。Set up billing やカード登録は不要です。追加確認が必要な場合や対象外のアカウントもあります。"
         ],
         "alt": "Free tier は無料枠、Set up billing は有料設定"
       },
@@ -246,7 +246,7 @@
       {
         "heading": "Billing tier가 Free tier인지 확인",
         "paragraphs": [
-          "API Keys 목록에서 Billing tier를 확인하세요. Google 무료 자격이 되면 지원 모델의 제한된 무료 할당량을 사용할 수 있습니다. Set up billing이나 카드 등록은 필요 없습니다. 추가 인증이 필요하거나 무료 대상이 아닌 계정도 있습니다."
+          "API Keys 목록에서 Billing tier가 Free tier인지 확인하세요. Google 무료 자격이 되면 지원 모델의 제한된 무료 할당량을 사용할 수 있습니다. Set up billing이나 카드 등록은 필요 없습니다. 추가 인증이 필요하거나 무료 대상이 아닌 계정도 있습니다."
         ],
         "alt": "Free tier는 무료, Set up billing은 유료 설정"
       },
@@ -356,7 +356,7 @@
       {
         "heading": "Comprueba que Billing tier indica Free tier",
         "paragraphs": [
-          "Vuelve a API Keys y revisa Billing tier. Si Google concede acceso gratuito, los modelos elegibles tienen cuotas limitadas. No pulses Set up billing ni añadas tarjeta. Algunas cuentas requieren verificación adicional o no son elegibles."
+          "Vuelve a API Keys y comprueba que Billing tier indica Free tier. Si Google concede acceso gratuito, los modelos elegibles tienen cuotas limitadas. No pulses Set up billing ni añadas tarjeta. Algunas cuentas requieren verificación adicional o no son elegibles."
         ],
         "alt": "Free tier es el nivel gratuito; Set up billing activa el pago"
       },
@@ -466,7 +466,7 @@
       {
         "heading": "Confira se Billing tier mostra Free tier",
         "paragraphs": [
-          "Volte à lista API Keys e confira Billing tier. Se o Google conceder acesso grátis, modelos elegíveis têm cotas limitadas. Não clique em Set up billing nem cadastre cartão. Algumas contas exigem verificação extra ou não são elegíveis."
+          "Volte à lista API Keys e confira se Billing tier mostra Free tier. Se o Google conceder acesso grátis, modelos elegíveis têm cotas limitadas. Não clique em Set up billing nem cadastre cartão. Algumas contas exigem verificação extra ou não são elegíveis."
         ],
         "alt": "Free tier é o nível grátis; Set up billing ativa cobrança"
       },
@@ -576,7 +576,7 @@
       {
         "heading": "Vérifiez que Billing tier indique Free tier",
         "paragraphs": [
-          "Dans la liste API Keys, vérifiez Billing tier. Si Google accorde l'accès gratuit, les modèles éligibles disposent de quotas limités. N'activez pas Set up billing et n'ajoutez pas de carte. Certains comptes nécessitent une vérification supplémentaire ou ne sont pas éligibles."
+          "Dans la liste API Keys, vérifiez que Billing tier indique Free tier. Si Google accorde l'accès gratuit, les modèles éligibles disposent de quotas limités. N'activez pas Set up billing et n'ajoutez pas de carte. Certains comptes nécessitent une vérification supplémentaire ou ne sont pas éligibles."
         ],
         "alt": "Free tier est gratuit ; Set up billing active la facturation"
       },
@@ -686,7 +686,7 @@
       {
         "heading": "Prüfen, ob Billing tier Free tier anzeigt",
         "paragraphs": [
-          "Prüfen Sie Billing tier in der API-Keys-Liste. Bei kostenloser Berechtigung stehen begrenzte Kontingente unterstützter Modelle zur Verfügung. Set up billing und Kreditkarte sind nicht erforderlich. Manche Konten benötigen weitere Bestätigung oder sind nicht berechtigt."
+          "Prüfen Sie in der API-Keys-Liste, ob Billing tier Free tier anzeigt. Bei kostenloser Berechtigung stehen begrenzte Kontingente unterstützter Modelle zur Verfügung. Set up billing und Kreditkarte sind nicht erforderlich. Manche Konten benötigen weitere Bestätigung oder sind nicht berechtigt."
         ],
         "alt": "Free tier ist kostenlos; Set up billing aktiviert die Abrechnung"
       },
@@ -796,7 +796,7 @@
       {
         "heading": "Pastikan Billing tier menampilkan Free tier",
         "paragraphs": [
-          "Kembali ke daftar API Keys dan periksa Billing tier. Jika Google memberikan akses gratis, model yang didukung memiliki kuota gratis terbatas. Jangan memilih Set up billing atau menambahkan kartu kredit. Beberapa akun membutuhkan verifikasi tambahan atau tidak memenuhi syarat."
+          "Kembali ke daftar API Keys dan pastikan Billing tier menampilkan Free tier. Jika Google memberikan akses gratis, model yang didukung memiliki kuota gratis terbatas. Jangan memilih Set up billing atau menambahkan kartu kredit. Beberapa akun membutuhkan verifikasi tambahan atau tidak memenuhi syarat."
         ],
         "alt": "Free tier adalah tingkat gratis; Set up billing mengaktifkan penagihan"
       },
@@ -906,7 +906,7 @@
       {
         "heading": "Kiểm tra Billing tier hiển thị Free tier",
         "paragraphs": [
-          "Quay lại danh sách API Keys, kiểm tra Billing tier. Nếu Google cấp quyền miễn phí, các mô hình được hỗ trợ có hạn mức miễn phí giới hạn. Không cần chọn Set up billing hay thêm thẻ. Một số tài khoản cần xác minh thêm hoặc không đủ điều kiện."
+          "Quay lại danh sách API Keys, kiểm tra Billing tier có hiển thị Free tier hay không. Nếu Google cấp quyền miễn phí, các mô hình được hỗ trợ có hạn mức miễn phí giới hạn. Không cần chọn Set up billing hay thêm thẻ. Một số tài khoản cần xác minh thêm hoặc không đủ điều kiện."
         ],
         "alt": "Free tier là gói miễn phí; Set up billing bật thanh toán"
       },
@@ -1016,7 +1016,7 @@
       {
         "heading": "ตรวจสอบว่า Billing tier แสดง Free tier",
         "paragraphs": [
-          "กลับไปที่รายการ API Keys แล้วตรวจ Billing tier หาก Google ให้สิทธิ์ฟรี จะใช้โมเดลที่รองรับได้ในโควตาจำกัด ไม่ต้องกด Set up billing หรือเพิ่มบัตรเครดิต บางบัญชีอาจต้องยืนยันเพิ่มเติมหรือไม่เข้าเงื่อนไข"
+          "กลับไปที่รายการ API Keys แล้วตรวจว่า Billing tier แสดง Free tier หาก Google ให้สิทธิ์ฟรี จะใช้โมเดลที่รองรับได้ในโควตาจำกัด ไม่ต้องกด Set up billing หรือเพิ่มบัตรเครดิต บางบัญชีอาจต้องยืนยันเพิ่มเติมหรือไม่เข้าเงื่อนไข"
         ],
         "alt": "Free tier คือระดับฟรี ส่วน Set up billing ใช้เปิดการเรียกเก็บเงิน"
       },
