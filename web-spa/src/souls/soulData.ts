@@ -37,7 +37,7 @@ export async function list():Promise<Soul[]>{
   r.onerror=()=>reject(r.error);
  });
 }
-async function get(id:string):Promise<Soul|null>{
+export async function get(id:string):Promise<Soul|null>{
  const db=await openDB();return new Promise((resolve,reject)=>{
   const r=db.transaction("souls","readonly").objectStore("souls").get(id);
   r.onsuccess=()=>resolve((r.result as Soul|undefined)||null);r.onerror=()=>reject(r.error);
