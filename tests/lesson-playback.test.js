@@ -57,3 +57,12 @@ test("Japanese kana and examples plus Chinese normal and slow controls have inde
  assert.doesNotMatch(ja+zh,/disabled=\{playing\}/);
  assert.ok(button.includes("aria-pressed={active}"));assert.ok(button.includes("onClick={onClick}"));
 });
+
+test("Japanese self-study separates example playback and AI practice with wrapping 44px controls",()=>{
+ const page=read("JapaneseLessonsPage.tsx"),css=read("learningFlow.css");
+ assert.match(page,/crew-topic-material crew-japanese-study/);
+ assert.match(page,/className="actions crew-japanese-study-actions"/);
+ assert.match(page,/state=\{\{phrase:jp,language:"ja"\}\}/);
+ assert.match(css,/\.crew-japanese-study \.crew-japanese-study-actions\{display:flex;flex-wrap:wrap;[^}]*gap:8px/);
+ assert.match(css,/\.crew-japanese-study \.crew-japanese-study-actions>\.btn\{[^}]*min-height:44px/);
+});
