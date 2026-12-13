@@ -2702,6 +2702,53 @@
     this._startCapture();
   };
 
+  // A call can opt in after connection without restarting the audio graph.
+  LiveSession.prototype.observeOutputLevel=function(listener){
+    if(this.outputMeter||!this.outputContext||this.stopping)return;
+    this._startOutputMeter(listener,this.outputLimiter||this.outputContext.destination);
+    var session=this,meter=this.outputMeter;
+    return function(){if(meter&&session.outputMeter===meter)session._stopOutputMeter();};
+  };
+
+  LiveSession.prototype._stopOutputMeter=function(){
+    if(this.outputMeterTimer!==null){global.clearInterval(this.outputMeterTimer);this.outputMeterTimer=null;}
+    if(this.outputMeter){try{this.outputGain.disconnect(this.outputMeter);}catch(_){}try{this.outputMeter.disconnect();}catch(_){}this.outputMeter=null;}
+    if(this.outputMeterSink){try{this.outputMeterSink.disconnect();}catch(_){}this.outputMeterSink=null;}
+  };
+
+  LiveSession.prototype._startOutputMeter=function(listener,playbackDestination){
+    // Optional, privacy-preserving *output* PCM envelope. No microphone data
+    // or audio samples leave this session. All other pages remain unchanged.
+    if(!this.outputMeter&&this.outputContext&&typeof this.outputContext.createAnalyser==="function"){
+      try{
+        var meter=this.outputContext.createAnalyser();
+        meter.fftSize=512;
+        meter.smoothingTimeConstant=0.45;
+        var zero=this.outputContext.createGain();
+        zero.gain.value=0;
+        this.outputGain.connect(meter);
+        meter.connect(zero);
+        zero.connect(playbackDestination);
+        this.outputMeter=meter;
+        this.outputMeterSink=zero;
+        var samples=new Uint8Array(meter.fftSize);
+        var self=this;
+        this.outputMeterTimer=global.setInterval(function(){
+          if(!self.outputMeter||self.stopping||!self.running)return;
+          meter.getByteTimeDomainData(samples);
+          var power=0;
+          for(var i=0;i<samples.length;i++){
+            var v=(samples[i]-128)/128;
+            power+=v*v;
+          }
+          var rms=Math.sqrt(power/samples.length);
+          // Normalized RMS, with a noise floor and hard cap.
+          try{listener(Math.max(0,Math.min(1,(rms-0.008)*9)));}catch(_){}
+        },65);
+      }catch(_){ /* Playback must never depend on metering. */ }
+    }
+  };
+
   LiveSession.prototype._openAudioGraph=async function(separate){
     // Keep both graphs off the physical sink when the audio element is output.
     var silent={type:"none"};
@@ -2740,36 +2787,7 @@
       }
     }
     this.outputGain.connect(playbackDestination);
-    // Optional, privacy-preserving *output* PCM envelope. No microphone data
-    // or audio samples leave this session. All other pages remain unchanged.
-    if(typeof this.options.onOutputLevel==="function"&&typeof this.outputContext.createAnalyser==="function"){
-      try{
-        var meter=this.outputContext.createAnalyser();
-        meter.fftSize=512;
-        meter.smoothingTimeConstant=0.45;
-        var zero=this.outputContext.createGain();
-        zero.gain.value=0;
-        this.outputGain.connect(meter);
-        meter.connect(zero);
-        zero.connect(playbackDestination);
-        this.outputMeter=meter;
-        this.outputMeterSink=zero;
-        var samples=new Uint8Array(meter.fftSize);
-        var self=this;
-        this.outputMeterTimer=global.setInterval(function(){
-          if(!self.outputMeter||self.stopping||!self.running)return;
-          meter.getByteTimeDomainData(samples);
-          var power=0;
-          for(var i=0;i<samples.length;i++){
-            var v=(samples[i]-128)/128;
-            power+=v*v;
-          }
-          var rms=Math.sqrt(power/samples.length);
-          // Normalized RMS, with a noise floor and hard cap.
-          try{self.options.onOutputLevel(Math.max(0,Math.min(1,(rms-0.008)*9)));}catch(_){}
-        },65);
-      }catch(_){ /* Playback must never depend on metering. */ }
-    }
+    if(typeof this.options.onOutputLevel==="function")this._startOutputMeter(this.options.onOutputLevel,playbackDestination);
 
     if(!separate){
       if(ctx.resume)await ctx.resume();
@@ -2889,9 +2907,7 @@
     var outputContext=this.outputContext;
     this.inputContext=null;
     this.outputContext=null;
-    if(this.outputMeterTimer!==null){global.clearInterval(this.outputMeterTimer);this.outputMeterTimer=null;}
-    if(this.outputMeter){try{this.outputMeter.disconnect();}catch(_){}this.outputMeter=null;}
-    if(this.outputMeterSink){try{this.outputMeterSink.disconnect();}catch(_){}this.outputMeterSink=null;}
+    this._stopOutputMeter();
     if(this.options.onOutputLevel){try{this.options.onOutputLevel(0);}catch(_){}}
     if(this.outputGain){
       try{this.outputGain.disconnect();}catch(_){}

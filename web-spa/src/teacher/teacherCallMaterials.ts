@@ -1,3 +1,4 @@
+import {history,lastLive} from "../lib/runtime";
 import {use,useMemo} from "react";
 import {useLocation,useSearchParams} from "react-router-dom";
 import {teacherNewsContext} from "../news/newsData";
@@ -49,4 +50,17 @@ export function useTeacherCallMaterials():TeacherCallMaterials{
  const grammar=!course&&!news&&!params.has("fortune")&&!params.has("material")&&target==="英文"&&grammarApi?grammarApi.grammarExplanation(grammarId||""):null;
  const material=reading||(grammar?{...grammar,policy:grammarApi!.grammarExplanationPolicy(grammar)}:null);
  return {course,courseApi,grammarApi,news,customScenario:readCustomScenario(params,state),material};
+}
+
+export function previousCall(params:URLSearchParams){
+ const id=params.get("history");
+ return id?history("teacher").find((item:{id:unknown})=>String(item.id)===id)||null:params.get("resume")==="1"?lastLive("teacher"):null;
+}
+
+export function courseMission(course:CourseLesson,api:CourseApi,locale:string){
+ return {
+  title:api.courseDisplayTitle(course,locale),scene:course.scene,
+  goals:course.missions.map((_,i)=>api.courseDisplayMission(course,i,locale)),
+  rolePrompt:course.rolePrompt
+ };
 }
