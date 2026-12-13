@@ -8,6 +8,51 @@ export function clampTeacherPhoto(point:Point,bounds:Bounds,size:number):Point{
 /** Touch taps also work when a browser suppresses the first compatibility click after a drag. */
 function bindPhotoButton(button:HTMLButtonElement,activate:()=>void){
  let touch:{id:number;x:number;y:number}|null=null,skipClick=false;
+ function down(event:PointerEvent){
+  skipClick=false;
+  touch=event.pointerType==="touch"&&event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY}:null;
+ }
+ function up(event:PointerEvent){
+  if(touch?.id!==event.pointerId)return;
+  const start=touch,r=button.getBoundingClientRect();touch=null;skipClick=true;
+  if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>12||event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)return;
+  event.preventDefault();activate();
+ }
+ function cancel(){touch=null}
+ function click(event:MouseEvent){
+  if(skipClick&&event.detail!==0){skipClick=false;return}
+  activate();
+ }
+ button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointercancel",cancel);button.addEventListener("click",click);
+ return ()=>{button.removeEventListener("pointerdown",down);button.removeEventListener("pointerup",up);button.removeEventListener("pointercancel",cancel);button.removeEventListener("click",click)};
+}
+
+/** Mount only while the ordinary teacher photo is open. No global pointer listeners. */
+export function attachTeacherPhoto(layer:HTMLElement,panel:HTMLElement,image:HTMLImageElement,dismiss:HTMLButtonElement,onClose:()=>void){
+ const viewport=window.visualViewport;
+ const header=document.querySelector<HTMLElement>(".teacher-call-header");
+ const controls=Array.from(document.querySelectorAll<HTMLElement>(".teacher-call-voice-dock,.friend-call-primary,.call-composer-switch-row,.friend-phone-keyboard,.friend-unified-composer"));
+ const stage=document.querySelector(".teacher-live-stage");
+ let bounds:Bounds={left:0,top:0,right:0,bottom:0},size=0,point:Point|null=null;
+ let drag:{id:number;dx:number;dy:number;touch:boolean}|null=null;
+ function place(next:Point){
+  point=clampTeacherPhoto(next,bounds,size);
+  panel.style.left=point.x+"px";panel.style.top=point.y+"px";
+ }
+ function layout(){
+  const x=viewport?.offsetLeft??0,y=viewport?.offsetTop??0,w=viewport?.width??window.innerWidth,h=viewport?.height??window.innerHeight;
+  const padding=getComputedStyle(layer),inset=(value:string)=>parseFloat(value)||8;
+  const top=y+inset(padding.paddingTop),bottom=y+h-inset(padding.paddingBottom);
+  bounds={left:x+inset(padding.paddingLeft),top:Math.max(top,(header?.getBoundingClientRect().bottom??top)+8),right:x+w-inset(padding.paddingRight),bottom};
+  for(const el of controls){
+   const r=el.getBoundingClientRect();
+   if(r.width>0&&r.height>0&&r.bottom>bounds.top&&r.top<bottom)bounds.bottom=Math.min(bounds.bottom,r.top-8);
+  }
+  size=Math.max(0,Math.min(160,w*.38,h*.32,bounds.right-bounds.left,bounds.bottom-bounds.top));
+  panel.style.width=size+"px";panel.style.height=size+"px";
+  panel.style.visibility=size>=88?"visible":"hidden";
+  place(point??{x:bounds.left,y:bounds.top});
+ }
  function begin(id:number,x:number,y:number,touch:boolean){
   const rect=panel.getBoundingClientRect();
   drag={id,dx:x-rect.left,dy:y-rect.top,touch};
