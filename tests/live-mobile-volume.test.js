@@ -191,7 +191,7 @@ test("call photo preview is static for every role and retains the original admin
  assert.match(preview,/const \{id,name,avatar:photo\}=profile/);
  assert.match(preview,/const character=\{role,id,name,photo\}/);
  for(const [file,wiring] of [
-  ["teacher/LivePage.tsx",'usePhotoPreview(voiceConnected&&!endingCourse&&sp.available&&!material,zh,setCallOptions,"teacher",profile)'],
+  ["teacher/LivePage.tsx",'usePhotoPreview(voiceConnected&&pic,zh,setCallOptions,"teacher",profile)'],
   ["friends/FriendLiveConversation.tsx",'usePhotoPreview(voiceConnected&&!shortsPost&&!canvasEnabled,locale.language.startsWith("zh"),setShowCallOptions,"friend",friend)'],
   ["souls/CustomFriendCallView.tsx",'usePhotoPreview(connected,!en,setMenu,"custom",{id:soul.id,name:soul.name,avatar:soul.photos[0]?.image||""})']
  ]){
