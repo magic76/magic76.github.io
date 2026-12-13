@@ -3,6 +3,8 @@ import {type Soul,systemFor,remember,soulSubjectType,appendCustomHistory,photoFr
 import {type SoulVisual} from "./soulVisual";
 import {useLiveSession} from "../live/useLiveSession";
 import {LiveControls} from "../live/LiveControls";
+import {useCallSpeechMode} from "../live/useCallSpeechMode";
+import {CustomFriendCallView} from "./CustomFriendCallView";
 import {GuestLiveStarter} from "../live/GuestLiveStarter";
 import {GuestTrialCountdown,GuestTrialFinish} from "../live/GuestTrialExperience";
 import {geminiKey} from "../lib/runtime";
@@ -12,7 +14,7 @@ import {trackUsageEvent} from "../analytics/usage";
 import {hasSoulExchange} from "./soulConversationMetrics";
 
 /** Both voice and typed messages travel through the SAME Crew Friends Live session. */
-export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false}:{custom?:boolean;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
+export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,scene=false,custom=false,onReturn}:{custom?:boolean;onReturn?:()=>void;soul:Soul;en:boolean;onChange:()=>void;onVisual?:(visual:SoulVisual)=>void;onAudioLevel?:(level:number)=>void;overlay?:boolean;scene?:boolean}){
  const [guest,setGuest]=useState(false),[draft,setDraft]=useState(""),[error,setError]=useState("");
  const [typed,setTyped]=useState<string[]>([]);
  const captured=useRef(new Set<string>()),system=useMemo(()=>systemFor(soul,en),[soul,en]);
@@ -39,7 +41,9 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   if(!last?.input||captured.current.has(last.input))return;
   captured.current.add(last.input);void remember(soul.id,last.input,onChange);
  };
+ const sp=useCallSpeechMode(custom);
  const live=useLiveSession({
+  ...(custom?{...sp.transport,rememberPlaybackVolume:true}:{}),
   pageKey:"friend-soul-"+soul.id,title:"Crew Souls · "+soul.name,system,
   openingPrompt:custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
   voice:normalizeLiveVoice(soul.voice),customVoiceId:custom&&validVoiceId(soul.voice)?soul.voice:undefined,language:en?"English":"中文",
@@ -101,6 +105,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
   setTyped(messages=>[...messages,value].slice(-15));setDraft("");setError("");
   void remember(soul.id,value,onChange);
  }
+ if(custom&&onReturn)return <CustomFriendCallView soul={soul} en={en} live={live} sp={sp} guest={guest} setGuest={setGuest} onReturn={onReturn} error={error} canAttach={custom&&ready&&!live.guestMode} onAttach={attach}/>;
  return <section className={(scene?"souls-chat-inline":"souls-panel")+(overlay?" souls-ar-chat":"")}>
   {scene?<div className="souls-live-conversation-head">
    <span className={"souls-live-presence"+(ready?" is-active":"")} aria-hidden="true"/>
@@ -146,8 +151,6 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
     <input value={draft} maxLength={1200} onChange={e=>setDraft(e.target.value)} aria-label={en?"Live text":"Live 文字"} disabled={!ready} placeholder={ready?(en?"Type into this Live session…":"在這段 Live 對話打字…"):(en?"Connect Live to type…":"連線後即可打字…")}/>
     <button disabled={!ready||!draft.trim()}>{en?"Send":"送出"}</button>
    </form>}
-   {custom&&ready&&!live.guestMode&&<label className="souls-muted">{en?"Send a photo to AI":"傳送照片給 AI"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={live.visionSending} onChange={e=>void attach(e)}/></label>}
-   {custom&&live.lastImage&&<img className="custom-friend-photo" src={live.lastImage.preview} alt={en?"Sent photo":"已傳送照片"}/>}
    {error&&<p role="alert" className="souls-error">{error}</p>}
   </div>
   {!geminiKey()&&<p className="souls-muted">{en?"Guest voice trial may be available. Auto-memory extraction requires a Gemini Key.":"可嘗試免費 Live 語音；自動擷取回憶需 Gemini Key。"}</p>}
