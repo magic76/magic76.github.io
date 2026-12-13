@@ -48,7 +48,6 @@ export function attachTeacherPhoto(layer:HTMLElement,panel:HTMLElement,move:HTML
   event.stopPropagation();drag=null;delete panel.dataset.dragging;
   if(panel.hasPointerCapture(event.pointerId))panel.releasePointerCapture(event.pointerId);
  }
- function stopClick(event:MouseEvent){event.stopPropagation()}
  function nextCorner(){
   corner=(corner+1)%4;
   place({x:corner===1||corner===2?bounds.right-size:bounds.left,y:corner>=2?bounds.bottom-size:bounds.top});
@@ -64,13 +63,13 @@ export function attachTeacherPhoto(layer:HTMLElement,panel:HTMLElement,move:HTML
  window.addEventListener("resize",layout);viewport?.addEventListener("resize",layout);viewport?.addEventListener("scroll",layout);
  panel.addEventListener("pointerdown",down);panel.addEventListener("pointermove",moving);
  panel.addEventListener("pointerup",end);panel.addEventListener("pointercancel",end);panel.addEventListener("lostpointercapture",end);
- panel.addEventListener("click",stopClick);move.addEventListener("click",nextCorner);move.addEventListener("keydown",keys);
+ move.addEventListener("click",nextCorner);move.addEventListener("keydown",keys);
  layout();
  return ()=>{
   observer?.disconnect();window.removeEventListener("resize",layout);viewport?.removeEventListener("resize",layout);viewport?.removeEventListener("scroll",layout);
   panel.removeEventListener("pointerdown",down);panel.removeEventListener("pointermove",moving);
   panel.removeEventListener("pointerup",end);panel.removeEventListener("pointercancel",end);panel.removeEventListener("lostpointercapture",end);
-  panel.removeEventListener("click",stopClick);move.removeEventListener("click",nextCorner);move.removeEventListener("keydown",keys);
+  move.removeEventListener("click",nextCorner);move.removeEventListener("keydown",keys);
   if(drag&&panel.hasPointerCapture(drag.id))panel.releasePointerCapture(drag.id);
  };
 }

@@ -94,6 +94,7 @@ test("ordinary teacher photo starts closed and only mounts from the original hea
  assert.match(header,/\["idle","ended","error","requesting-mic","connecting"\].includes\(live.state\)/);
  assert.match(header,/aria-expanded=\{expanded\} onClick=\{\(\)=>setExpanded\(v=>!v\)\}/);
  assert.match(widget,/<img src=\{profile.avatar\} alt=\{profile.name\} draggable=\{false\}/);
+ assert.match(widget,/onClick=\{event=>event.stopPropagation\(\)\}/);
  assert.match(widget,/className="teacher-photo-dismiss"[^>]*onClick=\{onClose\}/);
  assert.match(widget,/className="teacher-photo-move"[^>]*aria-label=\{moveLabel\}/);
  assert.match(css,/\.teacher-photo-layer\{[^}]*pointer-events:none/);

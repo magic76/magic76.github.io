@@ -12,7 +12,7 @@ export function TeacherMovablePhoto({profile,onClose}:{profile:TeacherProfile;on
  },[]);
  const moveLabel=i18n.language.startsWith("zh")?"移動照片（點按換角落，方向鍵微調）":"Move photo (press to switch corners, arrow keys to adjust)";
  return createPortal(<div className="teacher-photo-layer" ref={layer}>
-  <div className="teacher-movable-photo" ref={panel} role="group" aria-label={profile.name}>
+  <div className="teacher-movable-photo" ref={panel} role="group" aria-label={profile.name} onClick={event=>event.stopPropagation()}>
    <img src={profile.avatar} alt={profile.name} draggable={false}/>
    <button ref={move} type="button" className="teacher-photo-move" title={moveLabel} aria-label={moveLabel}>✥</button>
    <button type="button" className="teacher-photo-dismiss" aria-label={t("textbook.camera.restore")} onClick={onClose}>×</button>
