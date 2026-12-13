@@ -448,13 +448,16 @@ async function verifyTeacherPhotoDirectDrag(browser){
      beginReading(){window.__photoSpeechActions++;return true}
      finishReading(){window.__photoSpeechActions++;return true}
      interrupt(){window.__photoSpeechActions++;return true}
-     toggleMute(){window.__photoSpeechActions++;return false}
+     toggleMic(){window.__photoSpeechActions++;this.micMuted=!this.micMuted;return this.micMuted}
+     sendControl(){return true}
+     sendText(){return true}
      async stop(){this.running=false;this.ready=false}
     }};
    });
    // Never call real Gemini, usage, quota, or payment services.
    await context.route("**/*",route=>{
     const u=new URL(route.request().url());
+    if(u.origin===origin&&u.pathname==="/api/auth/session")return route.fulfill({status:200,json:{enabled:true,providers:{google:false,github:false},user:null}});
     if(u.origin!==origin||u.pathname.startsWith("/api/"))return route.fulfill({status:503,contentType:"application/json",body:"{}"});
     return route.continue();
    });
@@ -485,6 +488,7 @@ async function verifyTeacherPhotoDirectDrag(browser){
    const beforeScroll=await captions.evaluate(e=>e.scrollTop);
    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
    for(let i=1;i<=5;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+i*12,y:y+i*12}]});
+   await page.waitForFunction(({x,y})=>{const r=document.querySelector(".teacher-movable-photo>img").getBoundingClientRect();return r.x>x+30&&r.y>y+30},{x:rect.x,y:rect.y});
    const moved=await image.boundingBox();
    assert.ok(moved.x>rect.x+30&&moved.y>rect.y+30,"photo follows finger before touchend");
    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
@@ -494,11 +498,14 @@ async function verifyTeacherPhotoDirectDrag(browser){
    await page.mouse.move(moved.x+moved.width/2,moved.y+moved.height/2);await page.mouse.down();
    await page.mouse.move(width-2,height-2,{steps:8});await page.mouse.up();
    const final=await photo.boundingBox(),dock=await page.locator(".teacher-call-voice-dock").boundingBox();
+   assert.ok(final.x>moved.x&&final.y>moved.y,"mouse drags the actual image");
+   assert.equal(await page.evaluate(()=>window.__photoSpeechActions),0,"neither drag activates speech controls");
    assert.ok(final.x>=0&&final.y>=header.y+header.height&&final.x+final.width<=width&&final.y+final.height<=dock.y+1,"clamp protects header and dock");
    await photo.focus();await page.keyboard.press("ArrowLeft");
    assert.ok((await photo.boundingBox()).x<final.x,"keyboard move");
    await photo.locator(".teacher-photo-dismiss").tap();await photo.waitFor({state:"detached"});
    // Verify real caption scrolling using touch after closing the photo.
+   await page.waitForFunction(()=>document.querySelector(".friend-chat-bubbles").scrollTop>20);
    const c=await captions.boundingBox(),start=await captions.evaluate(e=>e.scrollTop);
    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:c.x+c.width/2,y:c.y+Math.min(50,c.height/3)}]});
    for(let i=1;i<=5;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:c.x+c.width/2,y:c.y+Math.min(50,c.height/3)+i*Math.min(20,c.height/12)}]});
