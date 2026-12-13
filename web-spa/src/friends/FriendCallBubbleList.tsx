@@ -10,7 +10,7 @@ import "./friendCallBubbles.css";
 
 type Turn={id?:string;input?:string;output?:string;photo?:string};
 type TranslationRow={kind:string;value:string};
-type Props={photo?:string;recognizingPending?:boolean;learnerDraft?:string;inlineLearning?:boolean;learningFeedback?:LearningFeedbackByTurn;learningLanguage?:string;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;source:string;nativeLanguage:string;translationRows:TranslationRow[];historicalTranslations:ReadonlyMap<string,TranslationRow[]>;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions:SuggestedReply[];suggestionsEnabled:boolean;translationEnabled:boolean;needTranslation:boolean;speaking:boolean;speakerAvatar?:ReactNode;waitingText:string;youLabel:string;recognizingLabel:string;recognizedLabel:string;translateStatus:(value:string)=>string;headerAccessory?:ReactNode;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;learnerPronunciation?:(key:number)=>PronunciationFinding|null;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode}};
+type Props={photo?:string;recognizingPending?:boolean;learnerDraft?:string;inlineLearning?:boolean;learningFeedback?:LearningFeedbackByTurn;learningLanguage?:string;name:string;turns:ReadonlyArray<Turn>;input:string;output:string;source:string;nativeLanguage:string;translationRows:TranslationRow[];historicalTranslations:ReadonlyMap<string,TranslationRow[]>;completedAssists?:ReadonlyMap<string,TurnAssist>;suggestions:SuggestedReply[];suggestionsEnabled:boolean;translationEnabled:boolean;needTranslation:boolean;speaking:boolean;speakerAvatar?:ReactNode;waitingText:string;youLabel:string;recognizingLabel:string;recognizedLabel:string;translateStatus:(value:string)=>string;headerAccessory?:ReactNode;replyExtra?:ReactNode;visualReply?:{keys:ReadonlyArray<number|"stream">;arrivalKeys?:ReadonlyArray<string>;standalone?:ReadonlyArray<{id:number;before:number;content:ReactNode}>;revision:string;focusKey:string;passive?:boolean;learnerPronunciation?:(key:number)=>PronunciationFinding|null;renderCaption?:(text:string,language:string,key?:number|"stream")=>ReactNode;kind?:(key:number|"stream")=>string;render:(key:number|"stream")=>ReactNode}};
 export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPending=false,learnerDraft,name,turns,learningFeedback={},learningLanguage,input,output,source,nativeLanguage,translationRows,historicalTranslations,completedAssists,suggestions,suggestionsEnabled,translationEnabled,needTranslation,speaking,speakerAvatar,waitingText,youLabel,recognizingLabel,recognizedLabel,translateStatus,headerAccessory,replyExtra,visualReply}:Props){
  const {t}=useTranslation("voice");
  const [openTranslation,setOpenTranslation]=useState<number|null>(null),[openHints,setOpenHints]=useState<number|null>(null);
@@ -83,14 +83,16 @@ export function FriendCallBubbleList({inlineLearning=false,photo,recognizingPend
  };
  // A new visible message resumes follow; subsequent chunks of the same message
  // respect manual reading. Defer the jump if a finger is still on the transcript.
- const messageKey=JSON.stringify([turns.length,showCurrentInput||recognizingPending||Boolean(photo),showCurrentOutput||hasVisual("stream")]);
+ // A newly delivered card can arrive inside an already visible AI bubble.
+ const visualArrivals=[...(visualReply?.arrivalKeys||[]),...(visualReply?.keys||[]).filter(key=>!["text","missing"].includes(visualReply?.kind?.(key)||"")).map(key=>"template:"+key+":"+visualReply?.kind?.(key)),...standalone.map(entry=>"standalone:"+entry.id)];
+ const messageKey=JSON.stringify([turns.length,showCurrentInput||recognizingPending||Boolean(photo),showCurrentOutput||hasVisual("stream"),visualArrivals]);
  const previousMessageKey=useRef(messageKey);
  useEffect(()=>{
   if(previousMessageKey.current===messageKey)return;
-  const [count,user,ai]=JSON.parse(messageKey) as [number,boolean,boolean];
-  const [oldCount,oldUser,oldAi]=JSON.parse(previousMessageKey.current) as [number,boolean,boolean];
+  const [count,user,ai,arrivals]=JSON.parse(messageKey) as [number,boolean,boolean,string[]];
+  const [oldCount,oldUser,oldAi,oldArrivals]=JSON.parse(previousMessageKey.current) as [number,boolean,boolean,string[]];
   previousMessageKey.current=messageKey;
-  if(count>oldCount||user&&!oldUser||ai&&!oldAi){
+  if(count>oldCount||user&&!oldUser||ai&&!oldAi||arrivals.some(key=>!oldArrivals.includes(key))){
    pendingCompletionScroll.current=true;settleCompletionScroll();
   }
  },[messageKey]);

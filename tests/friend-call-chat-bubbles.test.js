@@ -153,14 +153,22 @@ test("explicit latest translation and hints resume follow, historical translatio
  assert.match(list,/data-assist-kind="hints" data-assist-index=\{hintKey\}/);
 });
 test("a new message resumes follow, streaming of the same message does not interrupt manual reading",()=>{
- const fragment=list.slice(list.indexOf(" // A new visible message"),list.indexOf(" // Follow a completed reply")).replaceAll(" as [number,boolean,boolean]","");
- const render=Function("turns","showCurrentInput","recognizingPending","photo","showCurrentOutput","hasVisual","useRef","useEffect","pendingCompletionScroll","settleCompletionScroll",fragment);
+ const fragment=list.slice(list.indexOf(" // A new visible message"),list.indexOf(" // Follow a completed reply")).replaceAll(" as [number,boolean,boolean,string[]]","");
+ const render=Function("turns","showCurrentInput","recognizingPending","photo","showCurrentOutput","hasVisual","visualReply","standalone","useRef","useEffect","pendingCompletionScroll","settleCompletionScroll",fragment);
  const pending={current:false};let previous,settles=0;
- const run=(count,user,ai)=>render(Array(count),user,false,null,ai,()=>false,value=>previous??(previous={current:value}),fn=>fn(),pending,()=>{settles++;pending.current=false});
+ const run=(count,user,ai,visualReply,standalone=[])=>render(Array(count),user,false,null,ai,()=>false,visualReply,standalone,value=>previous??(previous={current:value}),fn=>fn(),pending,()=>{settles++;pending.current=false});
  run(0,false,false);assert.equal(settles,0);
  run(0,true,false);assert.equal(settles,1);
  run(0,true,false);assert.equal(settles,1);
  run(0,true,true);assert.equal(settles,2);
  run(1,false,false);assert.equal(settles,3);
  run(1,false,false);assert.equal(settles,3);
+ run(1,false,false,{keys:[0],kind:()=>"missing"});assert.equal(settles,3,"placeholder does not count as delivered material");
+ run(1,false,false,{keys:[0],kind:()=>"material",arrivalKeys:["direct:1"]});assert.equal(settles,4,"late card in existing turn resumes follow");
+ run(1,false,false,{keys:[0],kind:()=>"material",arrivalKeys:["direct:1"],revision:"changed"});assert.equal(settles,4,"same card revision does not force another jump");
+ run(1,false,false,{keys:[0],kind:()=>"material",arrivalKeys:["direct:1","direct:2"]});assert.equal(settles,5,"second card in same turn resumes follow");
+ run(1,false,false,{keys:[0],kind:()=>"material",arrivalKeys:["direct:1","direct:2"]},[{id:3}]);assert.equal(settles,6,"standalone material resumes follow");
+ run(1,false,false,{keys:[0],kind:()=>"material",arrivalKeys:["direct:1"]});assert.equal(settles,6,"removal does not jump");
+ const board=read("web-spa/src/teacher/InlineTeacherBoard.tsx");
+ assert.match(board,/arrivalKeys:\[\.\.\.visibleEntries\.map\(e=>"direct:"\+e\.id\),\.\.\.board\.journal\.map\(e=>"journal:"\+e\.id\)\]/);
 });
