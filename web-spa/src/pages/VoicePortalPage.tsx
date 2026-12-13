@@ -14,6 +14,7 @@ import {getTeacherProfile} from "../teacher/teacherProfiles";
 import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {TeacherAvatar} from "../teacher/TeacherAvatar";
 import {VoicePortalOrb} from "./VoicePortalOrb";
+import {freeKeyGuideHref} from "./HomeProductLinks";
 import {GuideHub} from "../guides/GuideHub";
 import {internationalLearningCopy} from "../i18n/internationalLearningCopy";
 import {homeDeepLinkDestination} from "./homeDeepLink.mjs";
@@ -125,7 +126,9 @@ export default function VoicePortalPage(){
   </header>
   <div className="vp-content">
    <div className="vp-intro"><h1>{copy.title}</h1><div className="vp-mode-descriptions">{MODES.map(item=><p key={item.id} data-active={mode===item.id} aria-hidden={mode!==item.id}>{copy.modes[item.id].description}</p>)}</div></div>
-   <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/></div>
+   <div className="vp-orb-stage"><VoicePortalOrb motion={!paused&&visible&&!launching}/>
+    {isHome&&!launching&&<a className="vp-free-key-ribbon" href={freeKeyGuideHref(locale)} onClick={()=>trackUsageEvent("home_entry_click","gemini-key-for-ai-practice")}><strong>{copy.freeKeyRibbon}</strong><span>{copy.freeKeyRibbonSub} <span aria-hidden="true">↗</span></span></a>}
+   </div>
    <button type="button" className="vp-teacher-switch" aria-label={t("tutor.change")+" · "+profile.name+" · "+t("learn.targetLabel")+" "+targetCode} aria-haspopup="dialog" aria-expanded={picker} disabled={launching} onClick={()=>setPicker(true)}><TeacherAvatar profile={profile} className="vp-teacher-avatar" decorative/><strong>{profile.name} · {t("learn.targetLabel")} {targetCode}</strong><Chevron/></button>
    {picker&&<Suspense fallback={null}><TeacherProfilePicker onClose={()=>setPicker(false)}/></Suspense>}
    <div className="vp-launch-rail" ref={rail} onScroll={syncMode} role="group" aria-label={copy.other} inert={launching}>

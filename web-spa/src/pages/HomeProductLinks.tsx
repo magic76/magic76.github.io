@@ -3,7 +3,7 @@ import {useTranslation} from "react-i18next";
 import {normalizeUiLocale} from "../i18n/localeCatalog";
 import {trackUsageEvent} from "../analytics/usage";
 
-function freeKeyGuideHref(language:string){
+export function freeKeyGuideHref(language:string){
  const locale=normalizeUiLocale(language)||"zh-TW";
  const guide="/guides/gemini-key-for-ai-practice/";
  return (locale==="zh-TW"||locale==="zh-CN"?"":"/en")+guide;
