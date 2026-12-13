@@ -50,7 +50,7 @@ test("Learn removes duplicate secondary shortcuts while preserving canonical des
  assert.match(source,/to="\/teacher\/reports"/);
  assert.match(snapshot,/to="\/teacher\/reports"/);
  assert.doesNotMatch(source,/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?to="\/teacher\/live"[\s\S]*?<\/nav>/);
- for(const [route,icon] of [['vocabulary','cards'],['pronunciation','mic'],['textbook','book']])assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
+ for(const [route,icon] of [['vocabulary','cards'],['textbook','book']])assert.ok(hub.includes('to:"/teacher/'+route+'",icon:"'+icon+'"'));
  assert.match(source,/to="\/teacher\/phrasebook\?view=word-building"/);
  assert.doesNotMatch(source,/to="\/teacher\/phrasebook\?view=listening"/);
  assert.match(hub,/LearnHubExtras tools=\{learnTools\.filter\(tool=>learningRouteAvailable\(tool\.to,shownTarget\)\)\}/);
@@ -144,7 +144,9 @@ test("Teacher shortcuts use distinct outlined SVGs with theme colors",()=>{
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
  assert.doesNotMatch(nav,/learn-speaking|hub\.speaking/);
  assert.match(source,/to="\/teacher\/scenarios"[^\n]*<Icon name="messages-square"\/>/);
- assert.ok(nav.includes('tool.to==="/teacher/pronunciation"?"learn-pronunciation":"learn-reading"'));
+ assert.match(nav,/<Icon name="learn-reading"\/>/);
+ assert.doesNotMatch(nav,/\/teacher\/pronunciation|to="\/chat"/);
+ assert.match(read("web-spa/src/pages/LearnStartCard.tsx"),/learnStartOption\(target,value,continuation\)/);
  assert.match(read("web-spa/src/labs/AiTalkLabEntry.tsx"),/<Icon name="learn-duet"\/>/);
  const icons=read("web-spa/src/components/Icon.tsx");
  for(const name of ["messages-square","audio-lines","book-open","learn-speaking","learn-duet","learn-pronunciation","learn-reading"])assert.ok(icons.includes('"'+name+'":<'));
@@ -159,7 +161,7 @@ test("AI activities share one mobile grid and static route-specific colors",()=>
  const nav=source.match(/<nav className="crew-learn-teacher-shortcuts"[\s\S]*?<\/nav>/)[0];
  assert.match(nav,/<AiTalkLabEntry locale=\{locale\}\/>/);
  assert.match(css,/@media\(max-width:700px\)\{\.crew-learn-teacher-shortcuts\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
- for(const route of ["/teacher/pronunciation","/teacher/textbook","/lab/ai-talk"])assert.ok(css.includes('a[href$="'+route+'"]{--learn-tile:'));
+ for(const route of ["/teacher/textbook","/lab/ai-talk"])assert.ok(css.includes('a[href$="'+route+'"]{--learn-tile:'));
  assert.doesNotMatch(css,/crew-pronunciation-breathe/);
  assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-learn-tool\{[^}]*min-height:98px;[^}]*background:var\(--surface\)/);
  assert.match(css,/\.crew-section-learn \.crew-learn-teacher-shortcuts \.crew-section-card-icon\{[^}]*width:40px;height:40px;[^}]*background:var\(--learn-tile/);

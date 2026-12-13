@@ -11,7 +11,7 @@ import {useTeacherStore} from "../store/teacherStore";
 import {localizedNativeName} from "../teacher/teacherLocale";
 import {friendSpokenLanguage} from "../friends/friendLanguage";
 import {SectionFrame} from "./SectionFrame";
-import type {IconName} from "../components/Icon";
+import {Icon,type IconName} from "../components/Icon";
 
 const LearningFocusCard=lazy(()=>import("../teacher/LearningFocusCard").then(m=>({default:m.LearningFocusCard})));
 const LearningSnapshot=lazy(()=>import("../teacher/LearningSnapshot").then(m=>({default:m.LearningSnapshot})));
@@ -32,7 +32,6 @@ export function LearnSectionPage(){
  const shownHint=t("teacher:languageHint."+(clientReady&&teachingMode==="immersion"?"immersion":"switchHelp"),{native:shownNativeName,target:shownTargetName});
  const learnTools=[
   {to:"/teacher/vocabulary",icon:"cards" as IconName,title:tTeacher("hub.words"),desc:tTeacher("hub.wordsDesc")},
-  {to:"/teacher/pronunciation",icon:"mic" as IconName,title:tTeacher("learn.pronunciation"),desc:tTeacher("learn.pronunciationDesc")},
   {to:"/teacher/textbook",icon:"book" as IconName,title:tTeacher("learn.textbook"),desc:tTeacher("learn.textbookDesc")}
  ];
  return <SectionFrame section="learn">
@@ -44,7 +43,7 @@ export function LearnSectionPage(){
    <p className="meta crew-learn-native-help" role="note">{shownHint}</p>
    <LearnStartCard target={shownTarget} continuation={continuation}/>
    <details className="crew-learn-more crew-learn-all">
-    <summary><span>{tTeacher("learnStart.all")}</span><span aria-hidden="true">⌄</span></summary>
+    <summary><span className="crew-learn-all-label"><Icon name="book-open"/>{tTeacher("learnStart.all")}</span><span className="crew-learn-all-status" aria-hidden="true"><span>{tTeacher("learnStart.expand")}</span><span>{tTeacher("learnStart.collapse")}</span></span></summary>
     <div className="crew-learn-tool-grid-host">{banner}<LearnHubExtras tools={learnTools.filter(tool=>learningRouteAvailable(tool.to,shownTarget))}/></div>
    </details>
   </>}/>

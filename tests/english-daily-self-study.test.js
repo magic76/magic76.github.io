@@ -68,7 +68,7 @@ test("Learn start modes open existing public material or preparation without voi
  assert.match(entry,/\.catch\(\(\)=>\{if\(active\)setSelection\(\{key,lesson:null\}\)\}\)/);
  assert.match(css,/\.crew-learn-start-modes button\{[^}]*min-height:44px/);
  assert.match(css,/\.crew-learn-start-action\{[^}]*min-height:48px/);
- assert.match(css,/\.crew-learn-all>summary\{min-height:44px/);
+ assert.match(css,/\.crew-learn-all>summary\{min-height:48px/);
  assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\{\.crew-learn-start-panel\[data-switched\]\{animation:crew-learn-start-in 160ms ease-out both\}\}/);
  const config=JSON.parse(fs.readFileSync("config/ui-locales.json","utf8")),english=JSON.parse(read("i18n/locales/en/teacher.json")).learnStart;
  for(const {code} of config.locales){
@@ -76,4 +76,22 @@ test("Learn start modes open existing public material or preparation without voi
   assert.deepEqual(Object.keys(strings).sort(),Object.keys(english).sort());
   for(const value of Object.values(strings))assert.ok(typeof value==="string"&&value.trim(),code);
  }
+});
+
+test("Learn directory keeps native disclosure, accessible modes and nonduplicate public routes",()=>{
+ const hub=read("pages/LearnSectionPage.tsx"),card=read("pages/LearnStartCard.tsx"),extras=read("pages/LearnHubExtras.tsx"),css=read("pages/crewSections.css"),explore=read("pages/ExploreSectionPage.tsx");
+ assert.match(hub,/<details className="crew-learn-more crew-learn-all">\s*<summary><span className="crew-learn-all-label"><Icon name="book-open"\/>\{tTeacher\("learnStart.all"\)\}<\/span><span className="crew-learn-all-status" aria-hidden="true"><span>\{tTeacher\("learnStart.expand"\)\}<\/span><span>\{tTeacher\("learnStart.collapse"\)\}<\/span><\/span><\/summary>/);
+ assert.doesNotMatch(hub,/⌄|to:"\/teacher\/pronunciation"/);
+ assert.match(card,/\{modes.map\(value=>\{[\s\S]*?learnStartOption\(target,value,continuation\)[\s\S]*?hidden=\{mode!==value\}/);
+ assert.match(css,/\.crew-learn-start-panel\[hidden\]\{display:none\}/);
+ assert.match(css,/\.crew-section-learn \.crew-learn-all\{border:0;border-radius:14px\}/);
+ assert.match(css,/\.crew-learn-all>summary\{min-height:48px;[^}]*border-radius:14px;background:#efedf5/);
+ assert.match(css,/\.crew-learn-more>summary:focus-visible\{outline:2px solid var\(--accent\);outline-offset:-3px\}/);
+ assert.match(css,/\.crew-learn-all\[open\] \.crew-learn-all-status>span:last-child\{display:inline\}/);
+ assert.doesNotMatch(css,/\.crew-learn-more\[open\]>summary span:last-child\{transform:rotate/);
+ assert.doesNotMatch(extras,/to="\/chat"|tool\.to==="?\/teacher\/pronunciation/);
+ assert.match(explore,/\{kind:"friends",to:"\/chat",detail:"friend"\}/);
+ assert.match(extras,/<AiTalkLabEntry locale=\{locale\}\/>/);
+ assert.match(extras,/tools\.filter\(tool=>tool\.to==="\/teacher\/textbook"\)/);
+ assert.match(extras,/to="\/teacher\/reports"/);
 });
