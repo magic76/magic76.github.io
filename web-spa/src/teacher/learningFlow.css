@@ -266,3 +266,13 @@ a.crew-course-lesson:hover,a.crew-course-lesson:focus-visible{border-color:#826c
 
 .crew-topic-material .crew-study-first-step{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#f0edff;color:#40368c;font-size:14px;font-weight:700;line-height:1.5}
 .crew-course-warmup[data-first-example] .crew-lesson-speech-button{background:#5145c5;color:#fff;border-color:#5145c5}
+
+/* Japanese self-study: keep playback and AI pronunciation in a separate, wrapping action row. */
+.crew-japanese-study .crew-study-first-step{padding:0;background:none;color:var(--muted,#667085);font-weight:600}
+.crew-japanese-study .crew-course-warmup:not(.crew-kana-playback-row){display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px}
+.crew-japanese-study .crew-japanese-study-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.crew-japanese-study .crew-japanese-study-actions>.btn{margin:0;min-height:44px;max-width:100%;white-space:normal}
+.crew-japanese-study .crew-lesson-speech-button:not(:has(span)){width:44px;height:44px;padding:0;border-radius:50%}
+.crew-japanese-study .crew-kana-playback-row{flex-wrap:wrap;gap:8px}
+.crew-japanese-study .crew-kana-playback-text{flex:1;gap:6px}
+.crew-japanese-study .crew-kana-character{margin:0}
