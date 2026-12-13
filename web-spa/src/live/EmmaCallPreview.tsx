@@ -19,15 +19,15 @@ function EmmaPreviewButton({open,zh,onToggle}:{open:boolean;zh:boolean;onToggle:
  </button></div>;
 }
 
-type PreviewProps={live:Pick<ReturnTypeOfLive,"observeOutputLevel"|"state"|"muted">;onClose:()=>void};
+type PreviewProps={zh:boolean;live:Pick<ReturnTypeOfLive,"observeOutputLevel"|"state"|"muted">;onClose:()=>void};
 
 // Keep meter updates local so the transcript and dock do not rerender at audio cadence.
-function MeteredPortrait({live,onClose}:PreviewProps){
- const [level,setLevel]=useState(0);
+function MeteredPortrait({live,zh,onClose}:PreviewProps){
+ const [level,setLevel]=useState(0),[tone,setTone]=useState(0.5);
  const {observeOutputLevel,state,muted}=live;
- useEffect(()=>observeOutputLevel(setLevel),[observeOutputLevel]);
+ useEffect(()=>observeOutputLevel((volume,shape)=>{setLevel(volume);setTone(shape??0.5)}),[observeOutputLevel]);
  return <div className="teacher-emma-preview">
-  <EmmaAvatar level={level} speaking={state==="speaking"} listening={state==="listening"&&!muted} onClose={onClose}/>
+  <EmmaAvatar level={level} tone={tone} zh={zh} speaking={state==="speaking"} listening={state==="listening"&&!muted} onClose={onClose}/>
  </div>;
 }
 
@@ -36,7 +36,7 @@ export function useEmmaPreview(live:PreviewProps["live"],eligible:boolean,zh:boo
  useEffect(()=>{if(!eligible)setOpen(false)},[eligible]);
  return {
   button:eligible&&<EmmaPreviewButton open={open} zh={zh} onToggle={()=>{setOpen(v=>!v);closeMenu()}}/>,
-  portrait:eligible&&open&&<EmmaCallPreview live={live} onClose={()=>setOpen(false)}/>
+  portrait:eligible&&open&&<EmmaCallPreview live={live} zh={zh} onClose={()=>setOpen(false)}/>
  };
 }
 
