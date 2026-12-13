@@ -128,6 +128,18 @@ test("custom AI characters reuse local Souls storage and privacy-safe events wit
  assert.match(data,/rows\.slice\(-80\)/);
  assert.match(data,/filter\(row=>row\.input&&row\.output\)\.slice\(-6\)/);
  assert.match(chat,/custom&&ready&&!live\.guestMode/);
+ const call=read("web-spa/src/souls/CustomFriendCallView.tsx"),entry=read("web-spa/src/souls/CustomFriendCallPage.tsx"),route=read("web-spa/src/friends/FriendLivePage.tsx");
+ assert.match(custom,/navigate\("\/friend\/live\?custom=1",\{state:\{customFriendId:s\.id\}\}\)/);
+ assert.match(route,/params\.get\("custom"\)==="1"\?<CustomFriendCallPage\/>/);
+ assert.match(entry,/soul\?\.kind===CUSTOM_FRIEND_KIND\?soul:null/);
+ assert.match(entry,/navigate\("\/chat\?custom=1",\{replace:true\}\)/);
+ assert.match(chat,/<CustomFriendCallView/);
+ assert.match(call,/<FriendCallControls/);
+ assert.match(call,/<FriendCallCaptions/);
+ assert.match(call,/<LiveComposer/);
+ assert.match(call,/await live\.stop\(true,preserve\)/);
+ assert.match(call,/<GuestLiveStarter role="friend" allowPaid/);
+ assert.doesNotMatch(call,/useLiveSession\(|recordFriendChat\(|createFriendLiveMemory\(/);
  assert.match(chat,/custom&&soul\.remember&&last\?\.input/);
  assert.doesNotMatch(custom,/fetch\(|trackUsageEvent\([^;\n]*(?:\.id|\.image|\.name|description)/);
  assert.match(custom,/await remove\(id\)/);
