@@ -111,3 +111,7 @@
 .friend-canvas-status summary::after { content: ' +'; margin-inline-start: 5px; }
 .friend-canvas-status details[open] summary::after { content: ' −'; }
 .friend-canvas-status > span { position: static; display: block; }
+
+/* In the cafe the invitation sits below, not over the visible scene. */
+.friend-canvas-theater .friend-canvas-first-stroke { grid-area: 2 / 1; padding: 6px; gap: 4px; margin-top: 4px; }
+.friend-canvas-theater .friend-canvas-first-stroke strong { font-size: 12px; }

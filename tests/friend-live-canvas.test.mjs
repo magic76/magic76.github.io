@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createCanvasPlayback,createCanvasReview,canvasReviewKey} from "../web-spa/src/friends/friendCanvasPlayback.mjs";
-import {applyCanvasPatch,compileCanvasCommand,EMPTY_SCENE,KINDS,CANVAS_TOOL,CANVAS_TOOLS} from "../web-spa/src/friends/friendCanvasProtocol.mjs";
+import {applyCanvasPatch,compileCanvasCommand,EMPTY_SCENE,KINDS,CANVAS_TOOL,CANVAS_TOOLS,CAFE_SCENE,CAFE_TOOLS,compileCafeCommand,cafeSummary} from "../web-spa/src/friends/friendCanvasProtocol.mjs";
 const node=(id,kind="cat",x=80)=>({id,kind,x,y:90,size:45});
 test("canvas composes and edits local objects without mutating the previous scene",()=>{
  const first=applyCanvasPatch(EMPTY_SCENE,{action:"replace",background:"garden",nodes:[node("cat"),node("house","house",160)]});
@@ -235,7 +235,7 @@ test("Explore adds a fail-closed admin-only Canvas link without changing public 
  assert.match(explore,/fetchAdminDisplayAccess\(\)\.then\(allowed=>\{/);
  assert.match(explore,/if\(!controller.signal.aborted\)setAdminCanvas\(allowed\)/);
  assert.match(explore,/return\(\)=>controller.abort\(\)/);
- assert.match(explore,/\{adminCanvas&&<Link[^>]*to="\/friend\/live\?id=zoe&canvas=1"/);
+ assert.match(explore,/\{adminCanvas&&<Link[^>]*to="\/friend\/live\?id=zoe&canvas=1&theater=1"/);
  assert.deepEqual([...explore.matchAll(/\{kind:"([^"]+)",to:"([^"]+)",detail:"([^"]+)"\}/g)].map(m=>m.slice(1)),[["friends","/chat","friend"],["games","/adventure","play"],["fortune","/fortune","fortune"]]);
  assert.match(gate,/checkAdminLiveAccess\(abort.signal\)/);
  assert.match(gate,/access==="allowed"&&geminiKey\(\)/);
@@ -254,10 +254,10 @@ test("first stroke is a one-time Zoe canvas opening, not a second Live request",
 test("empty first stroke offers three accessible drafts and keeps diagnostics off the drawing",()=>{
  const read=p=>readFileSync("web-spa/src/"+p,"utf8");
  const view=read("friends/FriendCanvasView.tsx"),css=read("friends/friendCanvas.css"),hook=read("friends/useFriendCanvas.tsx"),page=read("friends/FriendLiveConversation.tsx"),composer=read("live/LiveComposer.tsx");
- assert.match(view,/\{scene.nodes.length === 0 && <section className="friend-canvas-first-stroke"/);
+ assert.match(view,/\{\(scene.nodes.length === 0 \|\| theater && scene.nodes.length === 1\) && <section className="friend-canvas-first-stroke"/);
  for(const label of ["橘貓","森林小屋","星空","Orange cat","Forest cabin","Starry sky"])assert.ok(view.includes("label:'"+label+"'"));
  assert.match(view,/type="button" disabled=\{!canInspire\} onClick=\{\(\)=>setDraftUnavailable\(!onInspiration\(prompt\)\)\}/);
- assert.match(view,/<\/svg>\s*\{scene.nodes.length === 0/);
+ assert.match(view,/<\/svg>\s*\{\(scene.nodes.length === 0/);
  const diagnostics=view.slice(view.indexOf("<details>"),view.indexOf("</details>"));
  assert.match(diagnostics,/onClick=\{onTest\}/);
  assert.match(diagnostics,/onClick=\{onSequenceTest\}/);
@@ -323,4 +323,40 @@ test("freehand paths reject invalid geometry, markup, unsafe paint and excess da
  for(const d of ["M0 0","M0 0 Q1 1","M0 0L1 61","M0 0L1 NaN","M0 0L1 1ZL0 0","M0 0L1 1<script/>","M0 0"+"L1 1".repeat(100)]) assert.equal(draw([{d}]),null);
  for(const strokes of [undefined,[],Array(17).fill(line),[{...line,fill:"url(#x)"}],[{...line,color:"red"}],[{...line,width:Infinity}],[{...line,onload:"bad"}]]) assert.equal(draw(strokes),null);
  assert.equal(draw([line],"tree"),null);
+});
+
+test("cafe semantic order is deterministic, bounded and editable without coordinates",()=>{
+ assert.equal(CAFE_TOOLS[0].functionDeclarations[0].name,CANVAS_TOOL);
+ assert.deepEqual(Object.keys(CAFE_TOOLS[0].functionDeclarations[0].parameters.properties),["action","items","mood"]);
+ const order=(scene,items)=>compileCafeCommand(scene,{action:"set_order",items})?.[0].scene;
+ assert.deepEqual(cafeSummary(CAFE_SCENE),{items:[],mood:"happy"});
+ const a=order(CAFE_SCENE,[{item:"latte",quantity:2},{item:"cake",quantity:1}]);
+ assert.deepEqual(cafeSummary(a).items,["Latte","Latte","Cake"]);
+ assert.equal(a.nodes.find(n=>n.id==="order-latte-1").x,88);
+ const b=order(a,[{item:"tea",quantity:1},{item:"cake",quantity:1}]);
+ assert.deepEqual(cafeSummary(b).items,["Tea","Cake"]);
+ assert.deepEqual(cafeSummary(a).items,["Latte","Latte","Cake"]);
+ const reacted=compileCafeCommand(b,{action:"react",mood:"shocked"})[0].scene;
+ assert.deepEqual(cafeSummary(reacted),{items:["Tea","Cake"],mood:"shocked"});
+ assert.deepEqual(reacted.nodes.slice(1),b.nodes.slice(1));
+ assert.deepEqual(cafeSummary(order(reacted,[])).items,[]);
+ assert.deepEqual(compileCafeCommand(reacted,{action:"reset"})[0].scene,CAFE_SCENE);
+ assert.equal(order(a,[{item:"coffee",quantity:6}]).nodes.length,13);
+ for(const items of [[{item:"coffee",quantity:7}],[{item:"tea",quantity:4},{item:"cake",quantity:3}],[{item:"tea",quantity:1.5}],[{item:"tea",quantity:1},{item:"tea",quantity:1}],[{item:"constructor",quantity:1}],[{item:"cake",quantity:1,x:8}]]){
+  assert.equal(order(a,items),undefined);
+ }
+ assert.equal(compileCafeCommand(a,{action:"replace",nodes:[]}),null);
+ assert.equal(compileCafeCommand(a,{action:"react",mood:"shocked",items:[]}),null);
+});
+test("cafe is an isolated admin theater with fixed backdrop and no auto screenshot review",()=>{
+ const read=p=>readFileSync("web-spa/src/"+p,"utf8");
+ const hook=read("friends/useFriendCanvas.tsx"),view=read("friends/FriendCanvasView.tsx");
+ assert.match(hook,/enabled&&new URLSearchParams\(window.location.search\).get\("theater"\)==="1"/);
+ assert.match(hook,/theater\?CAFE_TOOLS:CANVAS_TOOLS/);
+ assert.match(hook,/theater\?compileCafeCommand/);
+ assert.match(hook,/if\(finalFrame&&!theater\)/);
+ assert.match(hook,/theater\?CAFE_POLICY:CANVAS_POLICY/);
+ assert.match(view,/theater && <CafeBackdrop\/>/);
+ assert.match(view,/label:'點杯拿鐵'/);
+ assert.match(read("friends/friendCanvas.css"),/\.friend-canvas-theater \.friend-canvas-first-stroke \{ grid-area: 2 \/ 1/);
 });

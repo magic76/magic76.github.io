@@ -78,7 +78,29 @@ async function captureCanvas(svg: SVGSVGElement, scene: CanvasScene) {
   }
 }
 
+function CafeBackdrop(){
+ return <g aria-hidden="true">
+  <rect width="320" height="106" fill="#F3E4D0"/>
+  <rect x="0" y="89" width="320" height="17" fill="#D8B99A"/>
+  <rect x="17" y="14" width="78" height="65" rx="5" fill="#8CAFA9" stroke="#A17C60" strokeWidth="4"/>
+  <path d="M56 16V77M19 47H93" stroke="#FFF1DD" strokeWidth="3"/>
+  <path d="M22 69L42 49 58 63 72 48 91 68V77H22Z" fill="#70958A" opacity=".7"/>
+  <rect x="218" y="14" width="88" height="67" rx="4" fill="#344B49" stroke="#A17C60" strokeWidth="4"/>
+  <g fill="#FFF2DB" fontFamily="sans-serif" textAnchor="middle">
+   <text x="262" y="30" fontSize="10" fontWeight="bold">MENU</text>
+   <text x="262" y="44" fontSize="8">Coffee · Latte · Tea</text>
+   <text x="262" y="58" fontSize="8">Cake · Sandwich</text>
+   <path d="M232 66H292" stroke="#D2AE80" strokeWidth="1"/>
+  </g>
+  <path d="M160 0V13" stroke="#B59576" strokeWidth="2"/>
+  <path d="M147 23Q148 10 160 10Q172 10 173 23Z" fill="#D6A263"/>
+  <rect y="106" width="320" height="74" fill="#E8C7A1"/>
+  <rect y="106" width="320" height="7" fill="#B88A65"/>
+  <path d="M0 172H320M0 177H320" stroke="#C9A17B" strokeWidth="1"/>
+ </g>;
+}
 type CanvasViewProps = {
+  theater: boolean;
   scene: CanvasScene;
   animations: readonly CanvasAnimation[];
   updates: number;
@@ -101,7 +123,7 @@ type CanvasViewProps = {
 };
 
 export function FriendCanvasView({
-  scene, animations, updates, english, received, rejected, connection, model, lastRejection, request, canTest, onTest, onSequenceTest,
+  theater, scene, animations, updates, english, received, rejected, connection, model, lastRejection, request, canTest, onTest, onSequenceTest,
   reviewJob, reviewReady, reviewStatus, onReview, canInspire, onInspiration,
 }: CanvasViewProps) {
   const ref = useRef<SVGSVGElement>(null);
@@ -124,9 +146,9 @@ export function FriendCanvasView({
     },Math.max(0,reviewJob.settleAt-Date.now()));
     return () => {active=false;window.clearTimeout(timer);};
   },[reviewJob,reviewReady,scene]);
-  const name = english ? 'Live Canvas' : '即時創意畫布';
+  const name = theater ? (english ? 'AI Live Theater · Cafe' : 'AI 互動劇場 · 咖啡廳') : (english ? 'Live Canvas' : '即時創意畫布');
   const [draftUnavailable,setDraftUnavailable] = useState(false);
-  const inspirations = english
+  const inspirations = theater ? (english ? [{label:'Order a latte',prompt:"I'd like a latte."},{label:'Add cake',prompt:'Could I also have a cake?'},{label:'Change order',prompt:'Actually, could I have tea instead?'}] : [{label:'點杯拿鐵',prompt:"I'd like a latte."},{label:'加點蛋糕',prompt:'Could I also have a cake?'},{label:'更換餐點',prompt:'Actually, could I have tea instead?'}]) : english
     ? [{label:'Orange cat',prompt:'Draw an orange cat.'},{label:'Forest cabin',prompt:'Draw a little cabin in the forest.'},{label:'Starry sky',prompt:'Draw a starry night sky.'}]
     : [{label:'橘貓',prompt:'畫一隻橘貓。'},{label:'森林小屋',prompt:'畫一間森林小屋。'},{label:'星空',prompt:'畫一片星空。'}];
   const connectionLabel = connection === 'ready' ? (english ? 'Tool ready' : '工具已註冊')
@@ -135,7 +157,7 @@ export function FriendCanvasView({
   const requestLabel = request === 'sent' ? (english ? 'Waiting for the model' : '等待模型呼叫')
     : request === 'failed' ? (english ? 'Send failed. Try again.' : '送出失敗，請重試') : '';
 
-  return <figure className="friend-canvas" aria-label={name}>
+  return <figure className={theater?"friend-canvas friend-canvas-theater":"friend-canvas"} aria-label={name}>
     <figcaption>
       <strong>{scene.title || name}</strong>
 
@@ -143,6 +165,7 @@ export function FriendCanvasView({
     <div className="friend-canvas-stage">
     <svg ref={ref} viewBox="0 0 320 180" role="img" aria-label={scene.title || name}>
       <rect width="320" height="180" fill={backgrounds[scene.background] || backgrounds.paper} />
+      {theater && <CafeBackdrop/>}
       <g data-canvas-camera="" className="friend-canvas-position" style={{ transform: cameraTransform(scene.camera) }}>
         {scene.nodes.map(node => <g key={node.id} data-canvas-node={node.id} className="friend-canvas-position"
           style={{ transform: nodeTransform(node), opacity: node.opacity ?? 1 }}>
@@ -152,14 +175,14 @@ export function FriendCanvasView({
         </g>)}
       </g>
     </svg>
-    {scene.nodes.length === 0 && <section className="friend-canvas-first-stroke" aria-label={english?'Drawing ideas':'繪畫靈感'}>
-      <strong>{english?'What shall we draw today?':'今天想畫什麼？'}</strong>
+    {(scene.nodes.length === 0 || theater && scene.nodes.length === 1) && <section className="friend-canvas-first-stroke" aria-label={theater?(english?'Order ideas':'點餐靈感'):(english?'Drawing ideas':'繪畫靈感')}>
+      <strong>{theater?(english?'What would you like?':'今天想點什麼？'):(english?'What shall we draw today?':'今天想畫什麼？')}</strong>
       <div className="friend-canvas-inspirations">
         {inspirations.map(({label,prompt})=><button key={label} type="button" disabled={!canInspire} onClick={()=>setDraftUnavailable(!onInspiration(prompt))}>{label}</button>)}
       </div>
       <p role="status">{canInspire&&!draftUnavailable
         ? (english?'Choose an idea to edit and send, or say it aloud.':'選個靈感，編輯後送出，也可以直接說。')
-        : connection==='unavailable'?connectionLabel:(english?'When ready, say: “Draw an orange cat.”':'準備好後，可以直接說：「畫一隻橘貓。」')}</p>
+        : connection==='unavailable'?connectionLabel:theater?(english?'When ready, say: “I would like a latte.”':'準備好後，可以直接說：「I would like a latte.」'):(english?'When ready, say: “Draw an orange cat.”':'準備好後，可以直接說：「畫一隻橘貓。」')}</p>
     </section>}
     </div>
     <div className="friend-canvas-status">
@@ -173,8 +196,8 @@ export function FriendCanvasView({
           {lastRejection && <span>{english ? "Last rejection" : "最近拒絕"} · {lastRejection}</span>}
         </div>
       <div className="friend-canvas-actions">
-        <button type="button" disabled={!canTest} onClick={onTest}>{english ? 'Test drawing' : '測試繪圖'}</button>
-        <button type="button" disabled={!canTest} onClick={onSequenceTest}>{english ? 'Test sequence' : '測試動畫序列'}</button>
+        <button type="button" disabled={!canTest} onClick={onTest}>{theater?(english?'Test order':'測試點餐'):(english ? 'Test drawing' : '測試繪圖')}</button>
+        <button type="button" disabled={!canTest} onClick={onSequenceTest}>{theater?(english?'Test reaction':'測試表情'):(english ? 'Test sequence' : '測試動畫序列')}</button>
       </div>
       </details>
       {requestLabel && <span role="status">{requestLabel}</span>}
