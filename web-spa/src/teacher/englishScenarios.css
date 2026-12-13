@@ -4,8 +4,25 @@
 .crew-scenario-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .crew-scenario-card{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;text-decoration:none}
 .crew-scenario-card .crew-section-card-copy{min-width:0;overflow-wrap:anywhere}
-.crew-scenario-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.crew-scenario-controls label{display:flex;align-items:center;gap:4px;font-size:13px}
+.crew-scenario-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 12px}
+.crew-scenario-controls .crew-scenario-first-play{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0;white-space:normal}
+.crew-scenario-first-play svg{flex:none}
+.crew-scenario-settings{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.crew-scenario-settings label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;cursor:pointer}
+.crew-scenario-settings input[type="checkbox"]{appearance:none;box-sizing:border-box;display:inline-grid;align-items:center;flex:none;width:36px;height:22px;margin:0;padding:2px;border:1px solid var(--muted,#667085);border-radius:999px;background:var(--surface-alt,#f8f7fa);cursor:pointer}
+.crew-scenario-settings input[type="checkbox"]::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--muted,#667085)}
+.crew-scenario-settings input[type="checkbox"]:checked{background:#5543c5;border-color:#5543c5}
+.crew-scenario-settings input[type="checkbox"]:checked::after{justify-self:end;background:#fff}
+.crew-scenario-settings input[type="checkbox"]:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.crew-scenario-settings input[type="checkbox"]:disabled{opacity:.55;cursor:default}
+@media(forced-colors:active){.crew-scenario-settings input[type="checkbox"]{appearance:auto;width:22px}.crew-scenario-settings input[type="checkbox"]::after{display:none}}
+.crew-scenario-detail .crew-study-first-step{padding:0;background:none;color:var(--muted,#667085);font-weight:600}
+.crew-scenario-teacher{margin:0 0 18px}
+.crew-scenario-teacher:empty{display:none}
+.crew-scenario-teacher .btn{width:100%;min-height:44px;margin:0}
+.crew-scenario-detail .crew-lesson-speech-button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border-radius:50%}
+.crew-scenario-phrases .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.crew-scenario-phrases .actions>.btn{margin:0}
 .crew-scenario-dialogue,.crew-scenario-phrases{list-style:none;display:grid;gap:8px;margin:12px 0 18px;padding:0}
 .crew-scenario-phrases li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px;border:1px solid var(--line,#e7e5ee);border-radius:10px;overflow-wrap:anywhere}
 .crew-scenario-phrases li>div{min-width:0}
@@ -18,5 +35,3 @@
 .crew-scenario-line p.meta{margin:4px 0 0;font-size:14px;line-height:1.6}
 .crew-scenario-line>button{flex:none;align-self:flex-start}
 @media(max-width:480px){.crew-scenario-grid{grid-template-columns:minmax(0,1fr)}}
-
-.crew-scenario-first-play{min-height:44px}
