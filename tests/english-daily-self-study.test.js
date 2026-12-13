@@ -18,8 +18,31 @@ test("Removing the checklist preserves direct learning, speaking and review entr
  assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>/);
  assert.match(teacher,/const startPath="\/teacher\/live"\+/);
  assert.match(teacher,/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
- assert.match(teacher,/\{choices.length>1&&<button[^>]*className="crew-learn-teacher-mode"/);
- assert.match(teacher,/<QuickDialog title=\{t\("practice.choose"\)\}/);
+ // The mission card replaces the chooser with direct links; the fallback retains it.
+ assert.match(teacher,/\{!mission&&choices.length>1&&<button[^>]*className="crew-learn-teacher-mode"/);
+ assert.match(teacher,/\{!mission&&choicesOpen&&<QuickDialog title=\{t\("practice.choose"\)\}/);
+ assert.match(teacher,/const choices=teacherHomeChoices\(next,startPath,resume\)/);
+ assert.match(teacher,/const extraChoices=mission\?choices.filter\(choice=>choice.id!==selected.id\):\[\]/);
+ assert.match(teacher,/\{extraChoices.map\(choice=><Link key=\{choice.id\} className="crew-learn-mission-shortcut" to=\{choice.href\}/);
+ const choicesSource=read("teacher/teacherHomeChoice.mjs").replace(/\bexport\s+(?=function)/g,"");
+ const {teacherHomeChoices,selectTeacherHomeChoice}=Function(choicesSource+"\nreturn {teacherHomeChoices,selectTeacherHomeChoice}")();
+ const extraChoices=Function("mission","choices","selected","return "+teacher.match(/const extraChoices=([^;]+);/)[1]);
+ const course={href:"/teacher/live?lesson=travel_u1_l1&plan=1"};
+ for(const startPath of ["/teacher/live","/teacher/live?mission=hotel_checkin"]){
+  for(const next of [null,course])for(const resume of [false,true]){
+   const choices=teacherHomeChoices(next,startPath,resume);
+   assert.ok(choices.some(choice=>choice.href==="/teacher/live"||choice.href==="/teacher/live?intent=continue"));
+   if(next)assert.ok(choices.some(choice=>choice.id==="course"&&choice.href===next.href));
+   if(resume)assert.ok(choices.some(choice=>choice.id==="resume"));
+   for(const choice of choices){
+    const selected=selectTeacherHomeChoice(choices,choice.id);
+    const direct=[selected,...extraChoices(true,choices,selected)];
+    assert.deepEqual(direct.map(item=>item.id).sort(),choices.map(item=>item.id).sort());
+    assert.deepEqual(direct.map(item=>item.href).sort(),choices.map(item=>item.href).sort());
+    assert.deepEqual(extraChoices(false,choices,selected),[]);
+   }
+  }
+ }
  assert.doesNotMatch(teacher,/crew-learn-teacher-free/);
  assert.doesNotMatch(hub,/to="\/teacher\/live"/);
  assert.match(hub,/to=\{"\/teacher\/course\/"\+topic\.id\}/);
