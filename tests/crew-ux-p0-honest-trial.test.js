@@ -102,17 +102,23 @@ test("Finish is honest across expired, early-ended and interrupted states",()=>{
  assert.doesNotMatch(zh.guestTrial.completeBody,/恢復試用|每天重置/);
 });
 
-test("Teacher and game hubs defer Key onboarding; 11 locales keep new text",()=>{
+test("Teacher and local games defer Key onboarding; text games disclose Key requirements in 12 locales",()=>{
  const practice=read("web-spa/src/teacher/PracticePage.tsx");
  assert.ok(practice.indexOf('<GeminiSetupNotice compactLabel={t("practice.advancedKey")}/>')>practice.indexOf('crew-practice-friend-links'));
  assert.ok(practice.indexOf('<GeminiSetupNotice compactLabel={t("practice.advancedKey")}/>')<practice.indexOf('<GuideHub hideGeminiKey/>'));
  assert.doesNotMatch(practice,/<GeminiSetupNotice\/>/);
  const play=read("web-spa/src/games/CrewPlayHubPage.tsx");
- assert.match(play,/gameRequiresVoice\(game.id\)\?t\("playHub.voiceRequired"\)/);
- assert.match(play,/t\("playHub.offlineOptional"\)/);
- assert.match(play,/game.id==="taboo"\?\(t\("playHub.discovery.typingTag"\)\)/);
- assert.doesNotMatch(play,/crew-play-access-note|Gemini Key/);
- for(const lang of ["zh-TW","en","de","es","fr","id","ja","ko","pt-BR","th","vi"]){
+ const scene=read("web-spa/src/games/RoleScene.tsx"),nav=read("web-spa/src/pages/crewNavigation.ts");
+ assert.match(nav,/aiRequiredGameIds:ReadonlySet<string>=new Set\(\["nonsense","crazy-court"\]\)/);
+ assert.match(play,/const required=gameRequiresAI\(id\)/);
+ assert.match(play,/game.id==="1a2b"\?t\("playHub.discovery.dailyTag"\):t\("playHub.offlineOptional"\)/);
+ assert.equal((play.match(/t\("playHub.discovery.textTag"\)/g)||[]).length,2,"both AI cards disclose text-model access");
+ assert.doesNotMatch(play,/crew-play-access-note|Gemini Key|GeminiSetupNotice|playHub.voiceRequired|id:"taboo"/);
+ assert.match(scene,/if\(startDisabled\|\|pending.current\|\|!hasKey\)return/);
+ assert.match(scene,/!hasKey\?<Link[^>]+to="\/account#settings-gemini"/);
+ assert.match(scene,/preferLive:false,strictModels:true/);
+ for(const file of ["CrewPlayGamePage","FriendGomokuPage","NumberGamePage","MiniGameFrame"])assert.doesNotMatch(read("web-spa/src/games/"+file+".tsx"),/GeminiSetupNotice|geminiKey\(|useLiveSession/);
+ for(const lang of ["zh-TW","zh-CN","en","de","es","fr","id","ja","ko","pt-BR","th","vi"]){
   const home=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/home.json`));
   const common=JSON.parse(read(`web-spa/src/i18n/locales/${lang}/common.json`));
   assert.ok(home.world.chatHeading&&home.world.chatStart&&home.world.noVoice);
@@ -120,6 +126,8 @@ test("Teacher and game hubs defer Key onboarding; 11 locales keep new text",()=>
   for(const mode of ["chat","learn","fortune","play"])assert.ok(home.world.modes[mode].cta);
   assert.equal(home.portal.modes,undefined);
   assert.equal(home.playHub.accessNote,undefined);
+  for(const field of ["textTag","voiceIntro"])assert.match(home.playHub.discovery[field],/Gemini/i,lang+" "+field+" must disclose Key requirement");
+  assert.ok(home.playHub.offlineOptional?.trim(),lang+" offline label");
   assert.equal(common.guestTrial.homeStart,undefined);
   assert.ok(common.guestTrial.completeTitle.includes("{{name}}"));
   for(const key of ["usedUpTitle","usedMember","usedMemberNoCount","freeGames","freeVocabulary","freeFortune","aiFriend"])assert.ok(common.guestTrial[key]);

@@ -92,7 +92,7 @@
     },
     "gomoku": {
       "title": "五目並べ",
-      "desc": "AIと対局する"
+      "desc": "コンピューターと対戦"
     },
     "onea2b": {
       "title": "1A2B 数当て",
@@ -105,14 +105,6 @@
     "reversi": {
       "title": "リバーシ",
       "desc": "石をひっくり返す"
-    },
-    "numberBomb": {
-      "title": "数字当てゲーム",
-      "desc": "秘密の数字を当てる"
-    },
-    "memoryGame": {
-      "title": "神経衰弱",
-      "desc": "記憶力を鍛える"
     },
     "reports": {
       "title": "学習レポート",

@@ -3,7 +3,6 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {stripTypeScriptTypes}=require("node:module");
-const zhHome=()=>JSON.parse(fs.readFileSync(path.join(__dirname,"../web-spa/src/i18n/locales/zh-TW/games.json"),"utf8"));
 const game=name=>fs.readFileSync(path.join(__dirname,"../web-spa/src/games",name),"utf8");
 const compile=source=>stripTypeScriptTypes(source.replace(/^import .*$/gm,""),{mode:"strip"}).replace(/^export /gm,"");
 const makeStorage=()=>{const data=new Map();return {getItem:key=>data.get(key)||null,setItem:(key,value)=>data.set(key,value)};};
@@ -32,40 +31,30 @@ test("daily record is first completed game only, best only improves after winnin
  assert.equal(m.saveNumberResult(4,6,true,null).best,6);
  assert.equal(m.readNumberRecord(3).played,0);
 });
-test("daily mode has a primary input before the optional voice dock",()=>{
+test("daily mode preserves its board and no longer mounts voice",()=>{
  const number=game("NumberGamePage.tsx");
- assert.ok(number.indexOf('crew-mini-number-board')<number.lastIndexOf('<MiniGameVoice kind="1a2b"'));
+ assert.match(number,/crew-mini-number-board/);
+ assert.doesNotMatch(number,/MiniGameVoice|GameVoiceDock/);
  assert.match(number,/dailyNumberSecret\(digits,dailyDate\)/);
  assert.match(number,/readDailyResult/);
  assert.match(number,/saveResultImage\(/);
 });
-test("offline Taboo never automatically scores keyword matches as a friend's AI guess",()=>{
- const source=game("TabooGamePage.tsx");
- assert.match(source,/const clueIsClear=friendGuesses/);
- assert.match(source,/t\("playHub\.taboo\.selfScore"\)/);
- assert.match(zhHome().playHub.taboo.selfScore,/自評完成這題/);
- assert.match(zhHome().playHub.taboo.welcome.zhSelfBody,/沒有 AI 猜詞/);
- assert.doesNotMatch(source,/離線關鍵字判定：/);
- assert.match(source,/generateTabooGuess/);
- assert.match(source,/parseTabooLiveGuess/);
+test("Taboo no longer has a playable page",()=>{
+ assert.equal(fs.existsSync(path.join(__dirname,"../web-spa/src/games/TabooGamePage.tsx")),false);
+ assert.doesNotMatch(game("CrewPlayHubPage.tsx"),/id:"taboo"/);
 });
-test("pre-Key examples and per-game requirements are available without starting Live",()=>{
+
+test("Catalog distinguishes local play from AI text access",()=>{
  const hub=game("CrewPlayHubPage.tsx");
- const page=game("CrewPlayGamePage.tsx");
- assert.doesNotMatch(hub,/crew-play-access-note|免 Key 練習/);
- assert.match(hub,/gameRequiresVoice\(game.id\)\?t\("playHub.voiceRequired"\)/);
- assert.match(hub,/t\("playHub.offlineOptional"\)/);
- assert.match(game("CrewPlaySamplePreview.tsx"),/crew-play-sample/);
- assert.match(game("CrewPlaySamplePreview.tsx"),/示範回合/);
- assert.ok(page.indexOf('CrewPlaySamplePreview english')<page.indexOf('<GuestLiveStarter role="friend" allowPaid wordGame='));
- assert.doesNotMatch(page,/Gemini Key and microphone required|需要 Gemini Key 與麥克風/);
+ assert.match(hub,/gameRequiresAI\(id\)/);
+ assert.match(hub,/playHub\.offlineOptional/);
+ assert.match(hub,/playHub\.discovery\.textTag/);
+ assert.doesNotMatch(game("CrewPlayGamePage.tsx"),/GuestLiveStarter|useLiveSession/);
 });
-test("board games emit local persona reactions, independent of Live",()=>{
+
+test("Board games preserve local progress and winner events without a voice dependency",()=>{
  const board=game("CrewBoardGames.tsx");
- const page=game("CrewPlayGamePage.tsx");
- const reaction=game("friendGameReaction.ts");
  assert.match(board,/onReaction\?\.\("progress"\)/);
  assert.match(board,/onReaction\?\.\(winner/);
- assert.match(page,/friendGameReaction\(friend.id,event/);
- for(const id of ["noah","iris","max","yuna","felix","luna","theo","isla","hugo","ada","finn","maya","oscar","bella","ryan"])assert.match(reaction,new RegExp("\\b"+id+":"));
+ assert.doesNotMatch(game("CrewPlayGamePage.tsx"),/GameVoiceDock|useLiveSession/);
 });

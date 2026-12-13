@@ -219,9 +219,9 @@
       "backLearn": "Zurück zum Lernen",
       "backFriends": "Zurück zu Freunden",
       "speaking": "KI-Gesprächsspiele",
-      "friends": "Mit Freunden spielen",
-      "voiceIntro": "Übe das Sprechen im direkten Sprachdialog mit KI.",
-      "friendsIntro": "Spiele ohne Sprache oder starte bei Bedarf einen Sprachchat.",
+      "friends": "Einzelspielerspiele",
+      "voiceIntro": "Reine Textszenen mit deinem eigenen Gemini-Schlüssel.",
+      "friendsIntro": "Spiele gegen den Computer ohne Gemini-Schlüssel.",
       "find": "Spiel auswählen",
       "resume": "Letztes Spiel erneut spielen",
       "categories": "Spielkategorien",
@@ -237,21 +237,34 @@
       "empty": "Keine Spiele gefunden",
       "emptyHint": "Versuche einen anderen Suchbegriff oder zeige alle Spiele an.",
       "clear": "Suche löschen",
-      "showAll": "Alle Spiele anzeigen"
+      "showAll": "Alle Spiele anzeigen",
+      "textTag": "Nur Text · Gemini-Schlüssel nötig"
     },
     "back": "Startseite",
     "heading": "Spiele",
-    "intro": "Spiele allein oder übe Gespräche mit KI.",
+    "intro": "Spiele allein oder chatte per Text mit KI.",
     "voiceRequired": "KI-Stimme · gemeinsame Zeit",
     "wordGameAccess": "Kostenlose und gekaufte Sprachzeit wird mit Lehrern und Freunden geteilt. Kein Gemini-Schlüssel nötig.",
     "wordGameByok": "Nutzt deinen eigenen Gemini-Schlüssel, ohne Sprachzeit der Plattform zu verbrauchen.",
     "wordGameStart": "Sprachspiel mit {{name}} starten",
-    "offlineOptional": "Offline · Sprache optional",
+    "offlineOptional": "Offline · kostenlos",
     "games": {
-      "number-bomb": {"title":"Zahlenbombe","desc":"Errate die geheime Zahl anhand der Hinweise deines KI-Freundes."},
-      "memory": {"title":"Memory","desc":"Finde Kartenpaare und besiege deinen KI-Freund."},
-      "nonsense": {"title":"Absurde Live-Nachrichten","desc":"150 erfundene Situationen, zwei KI-Stimmen; höre zu oder mach mit."},
-      "crazy-court": {"title":"Verrücktes Gericht","desc":"Drei KI-Rollen in einem fiktiven Prozess; höre zu oder mach mit."},
+      "number-bomb": {
+        "title": "Zahlenbombe",
+        "desc": "Errate die geheime Zahl anhand der Hinweise deines KI-Freundes."
+      },
+      "memory": {
+        "title": "Memory",
+        "desc": "Finde Kartenpaare und besiege deinen KI-Freund."
+      },
+      "nonsense": {
+        "title": "Absurde Nachrichten",
+        "desc": "Zwei KI-Rollen improvisieren fiktive Nachrichten. Schreibe mit."
+      },
+      "crazy-court": {
+        "title": "Verrücktes Gericht",
+        "desc": "Drei KI-Rollen diskutieren fiktive Fälle. Schreibe mit."
+      },
       "friend-gomoku": {
         "title": "Gomoku",
         "desc": "Bringe fünf Steine in eine Reihe"
@@ -320,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo Play · Gomoku",
-      "intro": "Spiele Gomoku gegen den Computer und schalte die Stimme deines Koolo-Freundes ein, wann immer du plaudern möchtest."
+      "intro": "Spiele Gomoku gegen den Computer ohne Gemini-Schlüssel."
     }
   },
   "timeline": {

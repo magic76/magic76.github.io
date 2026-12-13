@@ -92,7 +92,7 @@
     },
     "gomoku": {
       "title": "Cờ caro Gomoku",
-      "desc": "Đấu trí với AI"
+      "desc": "Chơi cờ với máy tính"
     },
     "onea2b": {
       "title": "Đoán số 1A2B",
@@ -105,14 +105,6 @@
     "reversi": {
       "title": "Cờ Othello",
       "desc": "Lật quân đối thủ"
-    },
-    "numberBomb": {
-      "title": "Số bí mật",
-      "desc": "Đoán con số"
-    },
-    "memoryGame": {
-      "title": "Lật thẻ nhớ",
-      "desc": "Rèn luyện trí nhớ"
     },
     "reports": {
       "title": "Báo cáo học tập",

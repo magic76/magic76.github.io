@@ -92,7 +92,7 @@
     },
     "gomoku": {
       "title": "Gomoku",
-      "desc": "Bermain melawan AI"
+      "desc": "Bermain melawan komputer"
     },
     "onea2b": {
       "title": "Tebak angka 1A2B",
@@ -105,14 +105,6 @@
     "reversi": {
       "title": "Reversi",
       "desc": "Balik keping lawan"
-    },
-    "numberBomb": {
-      "title": "Bom angka",
-      "desc": "Tebak angka rahasia"
-    },
-    "memoryGame": {
-      "title": "Game memori",
-      "desc": "Latih daya ingat"
     },
     "reports": {
       "title": "Laporan belajar",

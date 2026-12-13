@@ -1106,7 +1106,7 @@ async function run(){
   await play.goto(origin+"/games",{waitUntil:"domcontentloaded",timeout:30000});
   await play.locator(".crew-play-game-card").first().waitFor({state:"visible",timeout:15000});
   const activeGameLinks=await play.locator(".crew-play-game-card").evaluateAll(cards=>cards.map(card=>new URL(card.href).pathname).sort());
-  assert.deepEqual(activeGameLinks,["1a2b","connect4","crazy-court","friend-gomoku","memory","nonsense","number-bomb","reversi","taboo"].map(id=>"/games/"+id).sort());
+  assert.deepEqual(activeGameLinks,["1a2b","connect4","crazy-court","friend-gomoku","nonsense","reversi"].map(id=>"/games/"+id).sort());
   await play.goto(origin+"/games/connect4",{waitUntil:"domcontentloaded"});
   await play.locator(".crew-connect-slot:enabled").first().waitFor({timeout:15000});
   assert.equal(await play.locator(".crew-connect-slot").count(),42);
@@ -1118,7 +1118,7 @@ async function run(){
   assert.equal(await play.locator(".crew-reversi-cell").count(),64);
   await play.locator(".crew-reversi-cell.can-play").first().click();
   await play.locator(".crew-reversi-disc.white").nth(1).waitFor({timeout:5000});
-  for(const id of ["twenty-questions","mystery"]){
+  for(const id of ["twenty-questions","mystery","number-bomb","memory","taboo"]){
    await play.goto(origin+"/games/"+id,{waitUntil:"domcontentloaded"});
    await play.waitForURL(url=>url.pathname.replace(/\/$/,"")==="/games");
    await play.locator(".crew-play-game-card").first().waitFor({state:"visible",timeout:15000});
@@ -1133,7 +1133,7 @@ async function run(){
    await mini.setViewportSize({width,height:844});
    await mini.goto(origin+"/games/1a2b",{waitUntil:"domcontentloaded"});
    await mini.locator("#crew-number").waitFor({state:"visible",timeout:15000});
-   assert.ok(await mini.getByText("無 Key 也能完整打字玩").count(),"1A2B must work without a key");
+   assert.equal(await mini.locator(".game-voice-dock,.crew-play-voice-entrance").count(),0,"1A2B must not mount voice controls");
    mini.on("dialog",dialog=>dialog.accept());
    await mini.getByRole("button",{name:/遊戲設定/}).click();
    await mini.getByRole("button",{name:"3 位"}).click();
@@ -1150,21 +1150,6 @@ async function run(){
    await mini.getByRole("button",{name:"回報結果"}).click();
    await mini.locator(".crew-mini-number-history li").first().waitFor({state:"visible",timeout:5000});
    assert.equal(await mini.locator(".crew-mini-number-history li").count(),1,"1A2B reverse feedback");
-   await mini.goto(origin+"/games/taboo",{waitUntil:"domcontentloaded"});
-   await mini.getByRole("button",{name:/開始挑戰/}).waitFor({state:"visible",timeout:15000});
-   await mini.getByRole("button",{name:/開始挑戰/}).click();
-   assert.ok(await mini.locator(".crew-mini-target").isVisible(),"Taboo must show offline card");
-   const banned=(await mini.locator(".crew-mini-banned span").first().textContent())?.trim()||"";
-   assert.ok(banned,"Taboo forbidden word required");
-   await mini.locator("#crew-taboo-answer").fill("It is "+banned);
-   await mini.locator(".crew-mini-word-form button[type=submit]").click();
-   assert.ok((await mini.locator(".crew-taboo-scoreboard").textContent())?.includes("-5"),"Taboo violation deducts five points");
-   await mini.locator(".crew-taboo-switch-mode").click();
-   await mini.getByRole("button",{name:/開始挑戰/}).click();
-   assert.ok(await mini.locator(".crew-mini-clue").first().isVisible(),"Taboo reverse mode has offline English clue");
-   await mini.locator("#crew-taboo-answer").fill("nottherightword");
-   await mini.locator(".crew-mini-word-form button[type=submit]").click();
-   assert.equal(await mini.locator(".crew-mini-clue").count(),2,"Wrong answer reveals second clue");
    const bounds=await mini.evaluate(()=>({
     scrollWidth:document.documentElement.scrollWidth,
     viewport:window.innerWidth,
@@ -1174,12 +1159,10 @@ async function run(){
    assert.ok(bounds.panelRight<=bounds.viewport+1,"Game panel fits "+width+"px viewport");
    assert.deepEqual(errors,[],"No runtime errors at "+width+"px");
    await mini.close();
-   process.stdout.write("PASS offline 1A2B and Taboo desktop/mobile "+width+"px\\n");
+   process.stdout.write("PASS offline 1A2B desktop/mobile "+width+"px\\n");
   }
   // Gomoku: column letters and row numbers align with the exact rendered stone centers.
   await play.goto(origin+"/games/friend-gomoku",{waitUntil:"domcontentloaded"});
-  await play.locator(".friend-gomoku-setup .btn").waitFor({state:"visible",timeout:15000});
-  await play.locator(".friend-gomoku-setup .btn").click();
   await play.locator(".friend-gomoku-cell").first().waitFor({state:"visible",timeout:15000});
   assert.equal(await play.locator(".friend-gomoku-cell").count(),225);
   assert.equal(await play.locator(".friend-gomoku-axis-top .friend-gomoku-axis-label").count(),15);
@@ -1207,153 +1190,31 @@ async function run(){
   await play.locator('[data-coordinate="H10"]').click();
   await play.locator('[data-coordinate="H10"] .friend-gomoku-stone.black').waitFor({timeout:5000});
   process.stdout.write("PASS Gomoku coordinate guides on desktop and mobile\\n");
-  // Voice pacing: mock Live transport so CI can prove a spoken turn ends
-  // BEFORE the AI places its stone, without a paid API or microphone.
-  const voiceGame=await context.newPage();
-  const voiceErrors=[];
-  checkConsole(voiceGame,voiceErrors);
-  await voiceGame.addInitScript(()=>{
-    try{localStorage.setItem("crew_gemini_api_key","mock-key-for-browser-smoke");}catch{}
-    window.CrewAI={};window.CrewLiveUI={};
-    class MockVoiceSession{
-      constructor(options){this.options=options;this.ready=true;this.running=true;this.micMuted=false;window.__mockGomokuVoice=this;}
-      async start(){this.options.onState?.("ready")}
-      async stop(){this.running=false}
-      setVolume(){}
-      sendText(value){
-        window.__mockGomokuCue=value;
-        this.options.onSpeaking?.(true);
-        return true;
-      }
-      interrupt(){this.options.onSpeaking?.(false);return true}
-      getDurationMs(){return 0}
-    }
-    window.CrewLive={Session:MockVoiceSession};
-  });
-  await voiceGame.goto(origin+"/games/friend-gomoku",{waitUntil:"domcontentloaded"});
-  await voiceGame.locator(".friend-gomoku-setup .btn").click();
-  await voiceGame.locator(".friend-gomoku-start-voice").click();
-  await voiceGame.locator(".friend-gomoku-cell").first().waitFor({state:"visible"});
-  // Simulate a pending reply to the learner announcing J7 before clicking.
-  await voiceGame.evaluate(()=>window.__mockGomokuVoice.options.onSpeaking(true));
-  await voiceGame.locator('[data-coordinate="H10"]').click();
-  await voiceGame.waitForFunction(()=>window.__mockGomokuCue?.includes("[GOMOKU BEFORE MOVE]"));
-  assert.equal(await voiceGame.locator(".friend-gomoku-stone.white").count(),0,
-    "AI must not move before the friend talks");
-  await voiceGame.evaluate(()=>window.__mockGomokuVoice.options.onTurnComplete({
-    hasValidOutput:true,input:"I want to play J7",output:"You said J7; that seems interesting."
-  }));
-  await voiceGame.waitForTimeout(550);
-  assert.equal(await voiceGame.locator(".friend-gomoku-stone.white").count(),0,
-    "A stale reply to a planned square must not release a Gomoku move");
-  const gomokuTarget=await voiceGame.evaluate(()=>window.__mockGomokuCue.match(/NEXT white stone is planned for ([A-O]\d+)/)?.[1]);
-  assert.ok(gomokuTarget,"The authoritative cue must specify the selected AI move");
-  // The old speech has now been replaced: real Live reports the canceled
-  // audio draining, then announces the NEW verified move as a fresh utterance.
-  await voiceGame.evaluate(()=>window.__mockGomokuVoice.options.onSpeaking(false));
-  await voiceGame.waitForFunction(()=>Boolean(document.querySelector(".friend-gomoku-skip")));
-  await voiceGame.evaluate(()=>window.__mockGomokuVoice.options.onSpeaking(true));
-  await voiceGame.waitForTimeout(80);
-  await voiceGame.evaluate(move=>window.__mockGomokuVoice.options.onTurnComplete({
-    hasValidOutput:true,output:"I'll place "+move+"."
-  }),gomokuTarget);
-  await voiceGame.waitForTimeout(220);
-  assert.equal(await voiceGame.locator(".friend-gomoku-stone.white").count(),0,
-    "The correct turnComplete still waits until matching speech playback drains");
-  await voiceGame.evaluate(()=>window.__mockGomokuVoice.options.onSpeaking(false));
-  await voiceGame.locator(".friend-gomoku-stone.white").first().waitFor({timeout:5000});
-  assert.equal(await voiceGame.locator(".friend-gomoku-skip").count(),0);
-  await voiceGame.locator('[data-coordinate="J7"]').click();
-  await voiceGame.locator(".friend-gomoku-skip").waitFor({state:"visible",timeout:5000});
-  await voiceGame.locator(".friend-gomoku-skip").click();
-  await voiceGame.locator(".friend-gomoku-stone.white").nth(1).waitFor({timeout:5000});
-  assert.deepEqual(voiceErrors,[],"Gomoku mocked voice must not raise browser exceptions");
-  await voiceGame.close();
-  process.stdout.write("PASS Gomoku voice-drain pacing and manual skip\n");
-  // Both voice-enabled board games must announce the chosen move first,
-  // finish real audio playback, and only THEN place the AI's stone.
-  // Without voice they still play the next local engine move immediately.
-  for(const gameName of ["connect4","reversi"]){
-   const boardVoice=await context.newPage();
-   const boardErrors=[];
-   checkConsole(boardVoice,boardErrors);
-   await boardVoice.addInitScript(()=>{
+  // A configured BYOK key must not activate a voice session in any local board game.
+  for(const gameName of ["friend-gomoku","connect4","reversi"]){
+   const local=await context.newPage(),errors=[];
+   checkConsole(local,errors);
+   await local.addInitScript(()=>{
     try{localStorage.setItem("crew_gemini_api_key","mock-key-for-browser-smoke")}catch{}
+    window.__gameVoiceSessions=0;
     window.CrewAI={};window.CrewLiveUI={};
-    class MockBoardSession{
-     constructor(options){this.options=options;this.ready=true;this.running=true;this.micMuted=false;window.__mockBoardSession=this}
-     async start(){this.options.onState?.("ready")}
-     async stop(){this.running=false}
-     setVolume(){}
-     sendText(text){window.__mockBoardCue=text;this.options.onSpeaking?.(true);return true}
-     interrupt(){this.options.onSpeaking?.(false);return true}
-     getDurationMs(){return 0}
-    }
-    window.CrewLive={Session:MockBoardSession};
+    window.CrewLive={Session:class {constructor(){window.__gameVoiceSessions++}}};
    });
-   await boardVoice.goto(origin+"/games/"+gameName,{waitUntil:"domcontentloaded"});
-   await boardVoice.locator(".crew-play-voice-start").click();
-   if(gameName==="connect4"){
-    await boardVoice.locator(".crew-connect-slot:enabled").first().click();
-   }else{
-    await boardVoice.locator(".crew-reversi-cell.can-play").first().click();
-   }
-   await boardVoice.waitForFunction(name=>window.__mockBoardCue?.includes(
-    name==="connect4"?"[CONNECT FOUR BEFORE MOVE]":"[REVERSI BEFORE MOVE]"),gameName,{timeout:8000});
-   if(gameName==="connect4"){
-    assert.equal(await boardVoice.locator(".crew-connect-disc.computer").count(),0,
-      "The yellow AI disc must NOT appear before speech finishes");
-    assert.equal(await boardVoice.locator(".crew-connect-slot:enabled").count(),0,
-      "Connect Four must block input while AI is speaking");
-   }else{
-    assert.equal(await boardVoice.locator(".crew-reversi-disc.white").count(),1,
-      "The player\'s black capture already flipped one original white stone; AI has not placed its white stone");
-    assert.equal(await boardVoice.locator(".crew-reversi-cell.can-play").count(),0,
-      "Reversi must block legal moves while AI is speaking");
-   }
-   // Earlier spoken intentions must not finish the new board narration.
-   await boardVoice.evaluate(()=>window.__mockBoardSession.options.onTurnComplete({
-    hasValidOutput:true,input:"I'll put J7",output:"You said J7; got it."
-   }));
-   await boardVoice.waitForTimeout(530);
-   assert.equal(await boardVoice.locator(gameName==="connect4"?".crew-connect-slot:enabled":".crew-reversi-cell.can-play").count(),0,
-    "Stale user-intention output must not unlock the board");
-   assert.equal(await boardVoice.locator(gameName==="connect4"?".crew-connect-disc.computer":".crew-reversi-disc.white").count(),gameName==="connect4"?0:1,
-    "Stale J7 output must not physically place the next AI stone");
-   const expectedSpeech=await boardVoice.evaluate(name=>{
-    const cue=window.__mockBoardCue;
-    if(name==="connect4"){
-      const n=cue.match(/selected for column (\d+)/)?.[1];
-      return n?"I played in column "+n+".":"";
-    }
-    const square=cue.match(/white stone is selected for ([A-H]\d+)/)?.[1];
-    return square?"I just played "+square+".":"";
-   },gameName);
-   assert.ok(expectedSpeech,"Narrator cue must contain its expected move");
-   await boardVoice.evaluate(output=>window.__mockBoardSession.options.onTurnComplete({
-    hasValidOutput:true,output
-   }),expectedSpeech);
-   await boardVoice.waitForTimeout(480);
-   assert.equal(await boardVoice.locator(gameName==="connect4"?".crew-connect-slot:enabled":".crew-reversi-cell.can-play").count(),0,
-     "The model turnComplete callback is too early; wait for actual audio drain");
-   assert.equal(await boardVoice.locator(gameName==="connect4"?".crew-connect-disc.computer":".crew-reversi-disc.white").count(),gameName==="connect4"?0:1,
-    "A completed transcript MUST NOT place the AI stone before audio drains");
-   await boardVoice.evaluate(()=>window.__mockBoardSession.options.onSpeaking(false));
-   await boardVoice.locator(gameName==="connect4"?".crew-connect-disc.computer":".crew-reversi-disc.white").nth(gameName==="connect4"?0:2).waitFor({timeout:5000});
-   await boardVoice.locator(gameName==="connect4"?".crew-connect-slot:enabled":".crew-reversi-cell.can-play").first().waitFor({timeout:5000});
-   if(gameName==="connect4"){
-    await boardVoice.locator(".crew-connect-slot:enabled").first().click();
-   }else{
-    await boardVoice.locator(".crew-reversi-cell.can-play").first().click();
-   }
-   await boardVoice.locator(".crew-play-skip-speech").waitFor({state:"visible",timeout:8000});
-   await boardVoice.locator(".crew-play-skip-speech").click();
-   await boardVoice.locator(".crew-play-skip-speech").waitFor({state:"detached",timeout:5000});
-   await boardVoice.locator(".crew-play-board-actions button").last().click();
-   await boardVoice.locator(gameName==="connect4"?".crew-connect-slot:enabled":".crew-reversi-cell.can-play").first().waitFor({timeout:8000});
-   assert.deepEqual(boardErrors,[],"No browser errors for "+gameName+" voice pacing");
-   await boardVoice.close();
-   process.stdout.write("PASS "+gameName+" voice BEFORE AI stone, verified audio drain, skip, reset\n");
+   await local.goto(origin+"/games/"+gameName,{waitUntil:"domcontentloaded"});
+   const move=gameName==="friend-gomoku"?".friend-gomoku-cell:enabled":gameName==="connect4"?".crew-connect-slot:enabled":".crew-reversi-cell.can-play";
+   const piece=gameName==="friend-gomoku"?".friend-gomoku-stone.white":gameName==="connect4"?".crew-connect-disc.computer":".crew-reversi-disc.white";
+   await local.locator(move).first().click({timeout:15000});
+   await local.locator(piece).nth(gameName==="reversi"?2:0).waitFor({timeout:5000});
+   await local.locator(move).first().waitFor({timeout:5000});
+   assert.equal(await local.evaluate(()=>window.__gameVoiceSessions),0,"No voice transport with a configured key: "+gameName);
+   assert.equal(await local.locator(".game-voice-dock,.friend-gomoku-start-voice,.crew-play-voice-start").count(),0);
+   local.on("dialog",dialog=>dialog.accept());
+   await local.locator(gameName==="friend-gomoku"?".friend-gomoku-reset":".crew-play-board-actions button").first().click();
+   await local.locator(move).first().waitFor({timeout:5000});
+   assert.equal(await local.locator(piece).count(),gameName==="reversi"?2:0,"Reset clears the previous round: "+gameName);
+   assert.deepEqual(errors,[],"No browser errors for "+gameName);
+   await local.close();
+   process.stdout.write("PASS "+gameName+" local moves, reset, no voice with key\n");
   }
   assert.deepEqual(playErrors,[],"Crew Play should not throw browser errors");
   await play.close();

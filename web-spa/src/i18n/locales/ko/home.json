@@ -219,9 +219,9 @@
       "backLearn": "학습으로 돌아가기",
       "backFriends": "친구로 돌아가기",
       "speaking": "AI 대화 게임",
-      "friends": "친구와 함께 놀기",
-      "voiceIntro": "AI 음성 대화로 표현력을 연습하세요.",
-      "friendsIntro": "음성 없이도 플레이하고 원할 때 음성 대화를 시작하세요.",
+      "friends": "혼자 하는 게임",
+      "voiceIntro": "텍스트 전용이며 개인 Gemini 키가 필요합니다.",
+      "friendsIntro": "Gemini 키 없이 컴퓨터와 대결하세요.",
       "find": "게임 선택",
       "resume": "지난 게임 다시 하기",
       "categories": "게임 분류",
@@ -237,21 +237,34 @@
       "empty": "게임을 찾지 못했습니다",
       "emptyHint": "다른 검색어를 입력하거나 모든 게임을 보세요.",
       "clear": "검색 지우기",
-      "showAll": "모든 게임 보기"
+      "showAll": "모든 게임 보기",
+      "textTag": "텍스트 전용 · Gemini 키 필요"
     },
     "back": "홈",
     "heading": "게임",
-    "intro": "혼자 게임을 하거나 AI와 대화하며 실력을 키워 보세요.",
+    "intro": "혼자 게임을 하거나 AI와 텍스트로 대화하세요.",
     "voiceRequired": "AI 음성 · 공용 이용 시간",
     "wordGameAccess": "선생님 및 친구와 무료·구매 음성 이용 시간을 공유합니다. Gemini 키가 필요하지 않습니다.",
     "wordGameByok": "개인 Gemini 키를 사용하며 플랫폼 음성 이용 시간은 차감하지 않습니다.",
     "wordGameStart": "{{name}}와 음성 게임 시작",
-    "offlineOptional": "오프라인 · 음성 선택",
+    "offlineOptional": "오프라인 · 무료",
     "games": {
-      "number-bomb": {"title":"숫자 폭탄","desc":"AI 친구의 힌트로 비밀 숫자를 맞혀 보세요."},
-      "memory": {"title":"기억력 게임","desc":"같은 그림을 찾아 친구와 겨뤄 보세요."},
-      "nonsense": {"title":"황당 뉴스 라이브","desc":"150가지 가상 뉴스, 두 AI의 음성을 듣거나 참여하세요."},
-      "crazy-court": {"title":"황당 법정","desc":"AI 판사와 변호사의 가상 재판을 듣거나 참여하세요."},
+      "number-bomb": {
+        "title": "숫자 폭탄",
+        "desc": "AI 친구의 힌트로 비밀 숫자를 맞혀 보세요."
+      },
+      "memory": {
+        "title": "기억력 게임",
+        "desc": "같은 그림을 찾아 친구와 겨뤄 보세요."
+      },
+      "nonsense": {
+        "title": "황당한 뉴스",
+        "desc": "AI 앵커와 기자의 즉흥극에 글로 참여하세요."
+      },
+      "crazy-court": {
+        "title": "황당 법정",
+        "desc": "AI 판사와 변호사의 토론에 글로 참여하세요."
+      },
       "friend-gomoku": {
         "title": "오목",
         "desc": "돌 다섯 개를 먼저 연결하세요"
@@ -320,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo 게임 · 오목",
-      "intro": "컴퓨터와 오목을 두고, 이야기하고 싶을 때 언제든 Koolo 친구의 음성을 켜 보세요."
+      "intro": "Gemini 키 없이 컴퓨터와 오목을 즐기세요."
     }
   },
   "timeline": {

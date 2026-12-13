@@ -219,9 +219,9 @@
       "backLearn": "返回學習",
       "backFriends": "返回朋友",
       "speaking": "AI 對話遊戲",
-      "friends": "和朋友一起玩",
-      "voiceIntro": "透過 AI 語音互動練習表達。",
-      "friendsIntro": "不用開啟語音也能玩；想聊天時再開啟語音陪玩。",
+      "friends": "單人遊戲",
+      "voiceIntro": "純文字演出與互動，需自備 Gemini Key。",
+      "friendsIntro": "與電腦對戰，不需 Gemini Key。",
       "find": "選擇遊戲",
       "resume": "再玩上次的遊戲",
       "categories": "遊戲分類",
@@ -237,21 +237,34 @@
       "empty": "沒有找到符合的遊戲",
       "emptyHint": "換個關鍵字，或查看全部遊戲。",
       "clear": "清除搜尋",
-      "showAll": "顯示全部遊戲"
+      "showAll": "顯示全部遊戲",
+      "textTag": "純文字 · 需 Gemini Key"
     },
     "back": "首頁",
     "heading": "遊戲",
-    "intro": "自己玩，或透過 AI 對話挑戰語言能力。",
+    "intro": "單人遊戲或 AI 文字對話，隨時開始。",
     "voiceRequired": "AI 語音 · 共用額度",
     "wordGameAccess": "與老師及朋友共用免費／購買語音時間，不必自備 Gemini Key。",
     "wordGameByok": "使用自備 Gemini Key，不扣平台語音額度。",
     "wordGameStart": "開始與 {{name}} 語音遊戲",
-    "offlineOptional": "離線可玩 · 語音選用",
+    "offlineOptional": "離線遊玩 · 免費",
     "games": {
-      "number-bomb": {"title":"終極密碼","desc":"你來猜數字，AI 朋友當主持人公布提示。"},
-      "memory": {"title":"翻牌記憶","desc":"翻牌找相同圖案，挑戰朋友的記憶力。"},
-      "nonsense": {"title":"荒謬新聞直播","desc":"AI 主播與現場記者即興播報，可旁聽或插話。"},
-      "crazy-court": {"title":"荒謬法庭","desc":"選擇立場、提出證據，AI 法官與雙方律師即興辯論。"},
+      "number-bomb": {
+        "title": "終極密碼",
+        "desc": "你來猜數字，AI 朋友當主持人公布提示。"
+      },
+      "memory": {
+        "title": "翻牌記憶",
+        "desc": "翻牌找相同圖案，挑戰朋友的記憶力。"
+      },
+      "nonsense": {
+        "title": "荒謬新聞",
+        "desc": "AI 主播與記者即興演出，可用文字參與。"
+      },
+      "crazy-court": {
+        "title": "荒謬法庭",
+        "desc": "AI 法官與律師即興辯論，可用文字參與。"
+      },
       "friend-gomoku": {
         "title": "五子棋",
         "desc": "經典五連線對決"
@@ -320,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo 遊戲 · 五子棋",
-      "intro": "和電腦對手下五子棋，想聊天時隨時開啟 Koolo 朋友的語音陪玩。"
+      "intro": "與電腦下五子棋，不需 Gemini Key。"
     }
   },
   "timeline": {

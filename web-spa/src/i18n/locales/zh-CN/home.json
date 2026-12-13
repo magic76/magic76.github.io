@@ -219,9 +219,9 @@
       "backLearn": "返回学习",
       "backFriends": "返回朋友",
       "speaking": "AI 对话游戏",
-      "friends": "和朋友一起玩",
-      "voiceIntro": "透过 AI 语音交互练习表达。",
-      "friendsIntro": "不用打开语音也能玩；想聊天时再打开语音陪玩。",
+      "friends": "单人游戏",
+      "voiceIntro": "纯文字演出与互动，需自备 Gemini Key。",
+      "friendsIntro": "与电脑对战，无需 Gemini Key。",
       "find": "选择游戏",
       "resume": "再玩上次的游戏",
       "categories": "游戏分类",
@@ -237,16 +237,17 @@
       "empty": "没有找到符合的游戏",
       "emptyHint": "换个关键字，或查看全部游戏。",
       "clear": "清除搜索",
-      "showAll": "显示全部游戏"
+      "showAll": "显示全部游戏",
+      "textTag": "纯文字 · 需 Gemini Key"
     },
     "back": "首页",
     "heading": "游戏",
-    "intro": "自己玩，或通过 AI 对话挑战语言能力。",
+    "intro": "单人游戏或 AI 文字对话，随时开始。",
     "voiceRequired": "AI 语音 · 共用额度",
     "wordGameAccess": "与老师及朋友共用免费／购买语音时间，无需自备 Gemini Key。",
     "wordGameByok": "使用自备 Gemini Key，不扣平台语音额度。",
     "wordGameStart": "开始与 {{name}} 的语音游戏",
-    "offlineOptional": "脱机可玩 · 语音选用",
+    "offlineOptional": "离线游玩 · 免费",
     "games": {
       "number-bomb": {
         "title": "终极密码",
@@ -257,12 +258,12 @@
         "desc": "翻牌找相同图案，挑战朋友的记忆力。"
       },
       "nonsense": {
-        "title": "荒谬新闻直播",
-        "desc": "AI 主播与现场记者即兴播报，可旁听或插话。"
+        "title": "荒谬新闻",
+        "desc": "AI 主播与记者即兴演出，可用文字参与。"
       },
       "crazy-court": {
         "title": "荒谬法庭",
-        "desc": "选择立场、提出证据，AI 法官与双方律师即兴辩论。"
+        "desc": "AI 法官与律师即兴辩论，可用文字参与。"
       },
       "friend-gomoku": {
         "title": "五子棋",
@@ -332,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo 游戏 · 五子棋",
-      "intro": "和电脑对手下五子棋，想聊天时随时打开 Koolo 朋友的语音陪玩。"
+      "intro": "与电脑下五子棋，无需 Gemini Key。"
     }
   },
   "timeline": {

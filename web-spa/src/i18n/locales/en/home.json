@@ -219,9 +219,9 @@
       "backLearn": "Back to learning",
       "backFriends": "Back to friends",
       "speaking": "AI conversation games",
-      "friends": "Play with friends",
-      "voiceIntro": "Practice speaking through live AI interaction.",
-      "friendsIntro": "Play without voice, or start an optional voice chat.",
+      "friends": "Single-player games",
+      "voiceIntro": "Text-only scenes using your own Gemini key.",
+      "friendsIntro": "Play against the computer without a Gemini key.",
       "find": "Find a game",
       "resume": "Play last game again",
       "categories": "Game categories",
@@ -237,21 +237,34 @@
       "empty": "No games found",
       "emptyHint": "Try another keyword or show all games.",
       "clear": "Clear search",
-      "showAll": "Show all games"
+      "showAll": "Show all games",
+      "textTag": "Text only · Gemini key required"
     },
     "back": "Home",
     "heading": "Games",
-    "intro": "Play on your own or challenge yourself in live AI conversations.",
+    "intro": "Play solo or join AI conversations by text.",
     "voiceRequired": "AI voice · shared time",
     "wordGameAccess": "Shares daily free and purchased voice time with teachers and friends. No Gemini key required.",
     "wordGameByok": "Uses your own Gemini key, not platform voice time.",
     "wordGameStart": "Start voice game with {{name}}",
-    "offlineOptional": "Offline · optional voice",
+    "offlineOptional": "Offline · free",
     "games": {
-      "number-bomb": {"title":"Number Bomb","desc":"Guess a secret number while your Koolo friend hosts."},
-      "memory": {"title":"Memory Match","desc":"Match pairs and outscore your Koolo friend."},
-      "nonsense": {"title":"Absurd News Live","desc":"150 fictional premises, two AI voices, listen or join in."},
-      "crazy-court": {"title":"Crazy Court","desc":"Three AI roles in a fictional trial. Listen or jump in."},
+      "number-bomb": {
+        "title": "Number Bomb",
+        "desc": "Guess a secret number while your Koolo friend hosts."
+      },
+      "memory": {
+        "title": "Memory Match",
+        "desc": "Match pairs and outscore your Koolo friend."
+      },
+      "nonsense": {
+        "title": "Absurd News",
+        "desc": "Two AI roles improvise fictional headlines. Join by typing."
+      },
+      "crazy-court": {
+        "title": "Crazy Court",
+        "desc": "Three AI roles debate fictional cases. Join by typing."
+      },
       "friend-gomoku": {
         "title": "Gomoku",
         "desc": "Get five in a row"
@@ -320,7 +333,7 @@
     },
     "gomoku": {
       "eyebrow": "Koolo Play · Gomoku",
-      "intro": "Play Gomoku against the computer, and turn on your Koolo Friend’s voice whenever you want to chat."
+      "intro": "Play Gomoku against the computer without a Gemini key."
     }
   },
   "timeline": {

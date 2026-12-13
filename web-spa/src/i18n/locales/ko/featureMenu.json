@@ -92,7 +92,7 @@
     },
     "gomoku": {
       "title": "오목",
-      "desc": "AI와 대국"
+      "desc": "컴퓨터와 대결"
     },
     "onea2b": {
       "title": "1A2B 숫자 맞히기",
@@ -105,14 +105,6 @@
     "reversi": {
       "title": "리버시",
       "desc": "돌 뒤집기"
-    },
-    "numberBomb": {
-      "title": "숫자 폭탄",
-      "desc": "비밀 숫자 맞히기"
-    },
-    "memoryGame": {
-      "title": "기억력 카드",
-      "desc": "기억력 키우기"
     },
     "reports": {
       "title": "학습 보고서",

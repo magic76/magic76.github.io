@@ -3,43 +3,21 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const root=path.join(__dirname,"..");
-const page=fs.readFileSync(path.join(root,"web-spa/src/games/TabooGamePage.tsx"),"utf8");
-const style=fs.readFileSync(path.join(root,"web-spa/src/games/miniGames.css"),"utf8");
-
-test("Taboo keeps offline gameplay while presenting rounds and outcomes",()=>{
- assert.match(page,/drawDeck\(level\)/);
- assert.match(page,/setHistory\(old=>\[\.\.\.old,/);
- assert.match(page,/doneGuard\.current===round/);
- assert.match(page,/resultLabel\(history\[i\]\.result\)/);
- assert.match(page,/crew-taboo-steps/);
- assert.match(page,/crew-taboo-scoreboard/);
- assert.match(page,/role="progressbar"/);
- assert.match(page,/aria-valuenow=\{timeLeft\}/);
- assert.match(page,/crew-mini-banned/);
- assert.match(page,/MiniGameVoice/);
- assert.match(page,/\[roundSeconds,setRoundSeconds\]=useState\(120\)/);
- assert.match(page,/\[120,180,0\]\.map/);
- assert.match(style,/crew-taboo-timer-track/);
- assert.match(style,/max-width:430px/);
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+test("classic and quick Taboo no longer have playable layouts or entries",()=>{
+ for(const file of ["TabooGamePage.tsx","QuickTabooChallenge.tsx","quickTaboo.css"])assert.equal(fs.existsSync(path.join(root,"web-spa/src/games",file)),false,file);
+ const app=read("web-spa/src/App.tsx"),hub=read("web-spa/src/games/CrewPlayHubPage.tsx");
+ assert.match(app,/<Route path="\/games\/taboo" element=\{<Navigate to="\/games" replace\/>\}\/>/);
+ assert.doesNotMatch(hub,/id:"taboo"|\/games\/taboo/);
+ assert.doesNotMatch(app,/TabooGamePage|QuickTabooChallenge/);
 });
-
-test("Taboo distinguishes guessing from describing and retains keyboard input",()=>{
- assert.match(page,/mode==="describe"/);
- assert.match(page,/friendGuesses\(card,descriptions\.current\.join\(" "\)\)/);
- assert.match(page,/matchTabooGuess\(card,value\)/);
- assert.match(page,/onSubmit=\{handleSubmit\}/);
- assert.match(page,/setRevealed\(true\)/);
- assert.match(page,/t\("playHub\.taboo\.skip",\{n:skips\}\)/);
- assert.match(JSON.parse(fs.readFileSync(path.join(root,"web-spa/src/i18n/locales/zh-TW/games.json"),"utf8")).playHub.taboo.skip,/跳過這題/);
-});
-
-test("Taboo semantic guesser has round scoped guards and an explicit offline fallback",()=>{
- assert.match(page,/generateTabooGuess\(descriptions\.current,previousGuesses\.current,tongue\)/);
- assert.match(page,/guessSerial\.current!==request/);
- assert.match(page,/matchTabooGuess\(card,guess\)/);
- assert.match(page,/if\(!geminiKey\(\)\)/);
- assert.match(page,/tabooFollowUp\(freshGuess,"",descriptions\.current\.length,tongue\)/);
- assert.match(page,/parseTabooLiveGuess\(liveReply,tongue\)/);
- assert.match(page,/correct\(spokenGuess,true\)/);
- assert.doesNotMatch(page,/onReply=\{onReply\}/);
+test("retiring Taboo keeps the shared mini-game shell and number input accessible",()=>{
+ const page=read("web-spa/src/games/NumberGamePage.tsx"),shell=read("web-spa/src/games/MiniGameFrame.tsx");
+ assert.match(page,/<MiniShell>/);
+ assert.match(page,/<label[^>]*htmlFor="crew-number"/);
+ assert.match(page,/id="crew-number"[^>]*inputMode="numeric"/);
+ assert.match(page,/<form onSubmit=/);
+ assert.match(page,/<progress[^>]*aria-label=/);
+ assert.match(shell,/<Link to="\/games"/);
+ assert.doesNotMatch(page+shell,/MiniGameVoice|QuickTabooChallenge|useLiveSession/);
 });
