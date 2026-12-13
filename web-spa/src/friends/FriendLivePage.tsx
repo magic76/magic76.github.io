@@ -1,10 +1,15 @@
-import {useEffect,useState} from "react";
+import {lazy,useEffect,useState} from "react";
 import {useSearchParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {fetchShortsPost,type ShortPost} from "../teacher/shortsFeed";
 import {FriendLiveConversation} from "./FriendLiveConversation";
 import {FriendCanvasGate} from "./FriendCanvasGate";
+const CustomFriendCallPage=lazy(()=>import("../souls/CustomFriendCallPage"));
 export function FriendLivePage(){
+ const [params]=useSearchParams();
+ return params.get("custom")==="1"?<CustomFriendCallPage/>:<StandardFriendLivePage/>;
+}
+function StandardFriendLivePage(){
  const {t}=useTranslation("voice");const [params]=useSearchParams();
  const postId=params.get("post"),friendId=params.get("id");
  const lookupKey=String(friendId||"")+"::"+String(postId||"");
