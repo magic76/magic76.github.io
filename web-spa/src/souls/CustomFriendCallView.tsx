@@ -1,3 +1,4 @@
+import {useCallPhotoPreview} from "../live/CallPhotoPreview";
 import {useRef,useState,type ChangeEvent} from "react";
 import {useTranslation} from "react-i18next";
 import {Arrow} from "../components/Arrow";
@@ -32,6 +33,7 @@ export function CustomFriendCallView({soul,en,live,sp,guest,setGuest,onReturn,er
  const active=isFriendCallActive(live.state),connected=live.micEnabled&&(live.state==="listening"||live.state==="speaking");
  const interrupted=live.state==="error"&&Boolean(live.captionTurns.length||live.input||live.output);
  const dock=useCallComposerDock(connected);
+ const photoPreview=useCallPhotoPreview(live,connected,!en,()=>setMenu(false),{role:"custom",id:soul.id,name:soul.name,photo:soul.photos[0]?.image||""});
  useFriendBodyTheme(false);useFriendVoiceTheme(!active);useFriendTextViewport(true,stage);
  const needsKey=live.state==="error"&&live.errorKind==="key";
  const visual=friendVisualStateKey(live.state,live.voicePhase,needsKey);
@@ -61,9 +63,11 @@ export function CustomFriendCallView({soul,en,live,sp,guest,setGuest,onReturn,er
      guest&&(live.state==="ended"||live.state==="error")?<GuestTrialFinish name={soul.name} expired={live.guestExpired} failed={live.state==="error"} metered={live.guestMetered} paid={live.paidVoice} onRetry={()=>setGuest(false)}/>:
      <div className="friend-shorts-controls">{active?<FriendCallControls live={live} onEnd={end} keyboard={dock.button} dock={dock} manualSpeaking={sp.manual} speechMode={sp.switcher(live)} statusLabel={status} header interruptLabel={t("friendLive.interrupt")} showVoiceBalance/>:<LiveControls live={live} onEnd={end} prominentInterrupt/>}</div>}</ResumeGate>
     <FriendCallMenu inCall open={menu} onClose={()=>setMenu(false)} title={t("callCaptions.more")} closeLabel={t("callCaptions.closeMenu")}>
+     {photoPreview.button}
      {canAttach&&<label className="custom-call-photo">{en?"Send a photo":"傳送照片給 AI"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={live.visionSending} onChange={event=>{setMenu(false);void onAttach(event)}}/></label>}
      <FriendChatHistory turns={live.captionTurns} friendName={soul.name} youLabel={t("friendLive.youLabel")} summary={t("friendLive.historySummary")}/>
     </FriendCallMenu>
+    {!dock.expanded&&photoPreview.portrait}
     {active||interrupted?<FriendCallCaptions name={soul.name} turns={live.captionTurns} input={live.input} output={live.output} photo={live.captionMedia.photo} recognizingPending={live.captionMedia.recognizingPending} learnerDraft={live.captionMedia.learnerDraft} recognitionInterrupted={interrupted} learningLanguage={language} nativeLanguage={nativeLanguage} speaking={live.state==="speaking"} speakerAvatar={avatar} translationEnabled={false}/>:null}
     {(active||interrupted)&&<LiveComposer live={live} {...dock.composerProps} blocked={sp.blocked(live)}/>}
     {error&&<p role="alert">{error}</p>}
