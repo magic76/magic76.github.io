@@ -10,7 +10,7 @@
 .time-mirror-form legend{font-weight:700;font-size:16px;margin-bottom:8px}
 .time-mirror-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .time-mirror-fields label{display:grid;gap:5px;min-width:0;font-size:13px}
-.time-mirror-fields label:first-child{grid-column:1/-1}
+.time-mirror-fields label:first-of-type{grid-column:1/-1}
 .time-mirror-fields input,.time-mirror-fields select{min-width:0;width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid var(--line,#d8d9e4);background:var(--surface,#fff);color:var(--text);font:inherit;min-height:46px}
 .time-mirror-age{border-radius:20px;display:grid;justify-items:center;gap:4px;padding:24px;background:#eceefa;color:#333254}
 .time-mirror-age[data-direction="past"]{background:#f5e8db;color:#62412f}
@@ -46,6 +46,7 @@
 .mirror-birth-trigger{display:none}
 @media(max-width:700px){
  .time-mirror-fields .mirror-birth-native{display:none}
+ .time-mirror-fields label:last-child{grid-column:1/-1}
  .mirror-birth-trigger{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:58px;padding:10px 14px;border:1px solid var(--line,#dedde6);border-radius:14px;background:var(--surface,#fff);color:var(--text);font:inherit;cursor:pointer}
  .mirror-birth-trigger>span:first-child{display:grid;gap:4px;min-width:0}
  .mirror-birth-trigger small{font-size:12px;color:var(--muted)}
