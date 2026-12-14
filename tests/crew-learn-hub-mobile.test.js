@@ -264,7 +264,7 @@ test("Learn first-screen teacher card keeps its compact 72px portrait and 48px p
  assert.match(portrait[1][1],/grid-column:1;grid-row:1\/3/);
  assert.doesNotMatch(portrait[1][1],/\b(?:width|height):/);
  assert.match(portrait[0][1],/width:72px;height:72px/);
- assert.match(portrait[0][1],/border-radius:50%/);
+ assert.match(portrait[0][1],/border-radius:12px/);
  assert.match(portrait[0][1],/box-shadow:0 0 0 2px #dcd5ff/);
  const start=[...css.matchAll(/\.crew-learn-teacher-start\{([^}]+)\}/g)];
  assert.match(start[0][1],/min-height:48px/);
@@ -301,4 +301,15 @@ test("Learn artwork and secondary cards remain readable in the two-column phone 
  assert.match(css,/\.crew-learn-scene-art,\.crew-learn-mode-art\{[^}]*aspect-ratio:16\/9/);
  assert.match(css,/\.crew-learn-scene-art\{grid-column:1;grid-row:1;aspect-ratio:4\/3\}/);
  assert.doesNotMatch(css,/\.crew-learn-scene-art,\.crew-learn-mode-art\{[^}]*mask-image/);
+});
+
+
+test("Teacher primary action uses one microphone and a compact text stack without a trailing arrow",()=>{
+ const teacher=read("web-spa/src/teacher/CurrentTeacherCard.tsx"),css=read("web-spa/src/pages/crewSections.css");
+ const action=teacher.match(/<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>([\s\S]*?)<\/Link>/)[1];
+ assert.match(action,/<Icon name="mic"\/><span className="crew-learn-teacher-start-copy"><span>\{mission\?shortcutLabel\(selected\):label\(selected\)\}<\/span>\{mission&&selected.id==="course"&&next&&<small>\{next.title\}<\/small>\}<\/span>/);
+ assert.doesNotMatch(action,/<Arrow\b/);
+ assert.match(css,/\.crew-learn-teacher-start-copy\{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere/);
+ assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start\{[^}]*flex-wrap:nowrap/);
+ assert.match(teacher,/className="crew-learn-mission-shortcut"[\s\S]*?<Arrow\/>/);
 });
