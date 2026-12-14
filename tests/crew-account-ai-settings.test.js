@@ -74,3 +74,31 @@ test("guest account prompt is a single label and balance status uses the compact
  assert.ok(my.includes(':creditDetail}</AccountRow>'));
  assert.ok(my.includes('paidDetail={creditDetail}'));
 });
+
+test("Account distinguishes failed OAuth verification from an existing session and consumes only failure parameters",()=>{
+ const {stripTypeScriptTypes}=require("node:module");
+ const source=stripTypeScriptTypes(read("web-spa/src/lib/accountAuthNotice.ts"),{mode:"strip"}).replace(/^export /gm,"");
+ const {accountAuthNoticeKey,consumeAccountAuthError}=new Function(source+"\nreturn {accountAuthNoticeKey,consumeAccountAuthError};")();
+ for(const reason of ["failed","cancelled","unavailable","unexpected"]){
+  assert.equal(accountAuthNoticeKey(reason,true),"auth.verificationIncomplete");
+ }
+ assert.equal(accountAuthNoticeKey("failed",false),"auth.failed");
+ assert.equal(accountAuthNoticeKey("cancelled",false),"auth.cancelled");
+ assert.equal(accountAuthNoticeKey("unavailable",false),"auth.unavailable");
+ assert.equal(accountAuthNoticeKey(null,true),null);
+ const query=new URLSearchParams("auth_error=failed&auth_stage=state&auth_reason=invalid_grant&link=review&other=keep");
+ assert.equal(consumeAccountAuthError(query).toString(),"link=review&other=keep");
+ assert.equal(query.get("auth_error"),"failed","do not mutate router search params");
+ assert.equal(consumeAccountAuthError(new URLSearchParams("link=failed")),null);
+ const page=read("web-spa/src/pages/AccountPage.tsx");
+ assert.match(page,/!loading&&state\?accountAuthNoticeKey\(authNotice,Boolean\(state.user\)\)/);
+ assert.match(page,/consumeAccountAuthError\(new URLSearchParams\(location.search\)\)/);
+ assert.match(page,/replace:true,state:location.state/);
+ assert.match(page,/setAuthNotice\(null\)/);
+ assert.match(page,/catch\{setError\(t\("auth.signOutFailed"\)\)\}/);
+ assert.match(page,/<AccountLinkPanel/);
+ for(const {code} of JSON.parse(read("config/ui-locales.json")).locales){
+  const {auth}=JSON.parse(read("web-spa/src/i18n/locales/"+code+"/common.json"));
+  for(const key of ["verificationIncomplete","signOutFailed"])assert.ok(auth[key],code+" auth."+key);
+ }
+});

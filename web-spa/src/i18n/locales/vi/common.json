@@ -157,6 +157,8 @@
     "loading": "Đang kiểm tra tài khoản…",
     "unavailable": "Đăng nhập chưa khả dụng.",
     "failed": "Đăng nhập thất bại. Hãy thử lại.",
+    "verificationIncomplete": "Quá trình xác minh chưa hoàn tất. Bạn vẫn đang đăng nhập.",
+    "signOutFailed": "Đăng xuất thất bại. Hãy thử lại.",
     "cancelled": "Đã hủy đăng nhập.",
     "localData": "Khóa Gemini và dữ liệu trên thiết bị không tự động đồng bộ.",
     "backSettings": "Quay lại cài đặt",

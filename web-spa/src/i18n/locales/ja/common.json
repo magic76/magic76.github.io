@@ -157,6 +157,8 @@
     "loading": "アカウント確認中…",
     "unavailable": "現在ログインできません。",
     "failed": "ログインに失敗しました。",
+    "verificationIncomplete": "今回の認証は完了しませんでした。現在のアカウントはログインしたままです。",
+    "signOutFailed": "ログアウトに失敗しました。もう一度お試しください。",
     "cancelled": "ログインをキャンセルしました。",
     "localData": "この端末の Gemini キー、記憶、学習データは自動同期されません。",
     "backSettings": "設定へ戻る",

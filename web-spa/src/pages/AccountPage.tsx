@@ -2,13 +2,14 @@ import {clearLegacySpeakingLevels} from "../teacher/speakingLevelMemory";
 import {invalidateAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {fetchAccountSession,invalidateAccountSession,type AccountSession} from "../lib/accountSession";
 import{useEffect,useState}from"react";
-import{useLocation,useSearchParams}from"react-router-dom";
+import{useLocation,useNavigate,useSearchParams}from"react-router-dom";
+import{accountAuthNoticeKey,consumeAccountAuthError}from"../lib/accountAuthNotice";
 import{useTranslation}from"react-i18next";
 import"./account.css";
 import{GeminiConnectionPanel}from"./GeminiConnectionPanel";
 import{AccountLinkPanel}from"./AccountLinkPanel";
 export function AccountPage(){
- const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation();
+ const {t}=useTranslation(["common","voice"]);const [query]=useSearchParams();const location=useLocation(),navigate=useNavigate();
  const geminiFirst=location.hash==="#settings-gemini"||query.has("returnTo");
  useEffect(()=>{
   if(!geminiFirst)return;
@@ -25,8 +26,17 @@ export function AccountPage(){
    .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
   return()=>controller.abort();
  },[t,geminiFirst]);
+ const [authNotice,setAuthNotice]=useState(()=>query.get("auth_error"));
+ useEffect(()=>{
+  if(geminiFirst)return;
+  const next=consumeAccountAuthError(new URLSearchParams(location.search));
+  if(!next)return;
+  setAuthNotice(new URLSearchParams(location.search).get("auth_error"));
+  const search=next.toString();
+  navigate({pathname:location.pathname,search:search?"?"+search:"",hash:location.hash},{replace:true,state:location.state});
+ },[geminiFirst,location,navigate]);
  async function signOut(){
-  if(busy)return;setBusy(true);setError("");
+  if(busy)return;setBusy(true);setError("");setAuthNotice(null);
   try{
    const r=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});
    if(!r.ok)throw Error("logout");
@@ -34,10 +44,10 @@ export function AccountPage(){
    clearLegacySpeakingLevels();
    invalidateAdminDisplayAccess();
    setState(prev=>prev?{enabled:prev.enabled,providers:prev.providers,user:null}:prev);
-  }catch{setError(t("auth.failed"))}
+  }catch{setError(t("auth.signOutFailed"))}
   finally{setBusy(false)}
  }
- const authError=query.get("auth_error");
+ const noticeKey=!loading&&state?accountAuthNoticeKey(authNotice,Boolean(state.user)):null;
  const signInPanel=<><section className="panel section crew-account-panel" aria-label={t("auth.title")}>
    {loading?<p role="status">{t("auth.loading")}</p>:
    state?.user?<><div className="crew-account-identity"><div className="crew-account-avatar" aria-hidden="true">{state.user.name.slice(0,1).toUpperCase()}</div><div><strong>{state.user.name}</strong><small>{t("auth.signedIn")} · {state.user.provider==="google"?"Google":"GitHub"}</small></div></div>
@@ -46,7 +56,7 @@ export function AccountPage(){
     {state.providers.google&&<a className="btn crew-account-provider" href="/api/auth/google/start">Google</a>}
     {state.providers.github&&<a className="btn secondary crew-account-provider" href="/api/auth/github/start">GitHub</a>}
    </div></>:<p role="status">{t("auth.unavailable")}</p>}
-   {authError&&<p role="alert" className="crew-account-error">{t(authError==="cancelled"?"auth.cancelled":"auth.failed")}</p>}
+   {noticeKey&&<p role="alert" className="crew-account-error">{t(noticeKey)}</p>}
    {error&&<p role="alert" className="crew-account-error">{error}</p>}
    <p className="crew-account-privacy">{t("auth.localData")}</p>
   </section>

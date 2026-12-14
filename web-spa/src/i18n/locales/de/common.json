@@ -157,6 +157,8 @@
     "loading": "Konto wird geprüft…",
     "unavailable": "Anmeldung ist noch nicht verfügbar.",
     "failed": "Anmeldung fehlgeschlagen. Bitte erneut versuchen.",
+    "verificationIncomplete": "Die Verifizierung wurde nicht abgeschlossen. Du bist weiterhin angemeldet.",
+    "signOutFailed": "Abmeldung fehlgeschlagen. Bitte erneut versuchen.",
     "cancelled": "Anmeldung abgebrochen.",
     "localData": "Gemini-Schlüssel und lokale Daten werden nicht automatisch synchronisiert.",
     "backSettings": "Zurück zu Einstellungen",

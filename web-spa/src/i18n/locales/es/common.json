@@ -157,6 +157,8 @@
     "loading": "Comprobando cuenta…",
     "unavailable": "El inicio de sesión aún no está disponible.",
     "failed": "Error al iniciar sesión. Inténtalo de nuevo.",
+    "verificationIncomplete": "No se completó la verificación. Tu sesión sigue iniciada.",
+    "signOutFailed": "No se pudo cerrar sesión. Inténtalo de nuevo.",
     "cancelled": "Inicio de sesión cancelado.",
     "localData": "Tus claves Gemini, recuerdos y datos locales no se sincronizan automáticamente.",
     "backSettings": "Volver a ajustes",
