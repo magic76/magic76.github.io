@@ -19,8 +19,25 @@ export function validateAssessmentProposal(value){
  for(const skill of ["pronunciation","fluency"])if(levels.includes(value[skill]))extra[skill]=value[skill];
  return {level,grammar,vocabulary,interaction,...extra,audioObserved:value.audioObserved===true,quotes:[...quotes],focus:[...new Set(focus)],complete:complete===true};
 }
+// Long, verbatim copies of the immediately preceding interviewer response
+// are not independent learner answers. Preserve other speech, including short
+// repetitions and answers containing a few of the interviewer's words.
+export function assessmentLearnerCaption(input,turns){
+ const last=(Array.isArray(turns)?turns:[]).findLast(t=>typeof t?.output==="string"&&t.output.trim())?.output;
+ const value=normalized(input);
+ return words(input).length>=8&&value===normalized(last)?"":input;
+}
+export function assessmentCaptionTurns(turns){
+ if(!Array.isArray(turns))return [];
+ let previous=[];
+ return turns.map(turn=>{
+  const input=assessmentLearnerCaption(turn?.input,previous);
+  if(typeof turn?.output==="string"&&turn.output.trim())previous=[turn];
+  return input===turn?.input?turn:{...turn,input};
+ });
+}
 function assessmentInputs(turns){
- return (Array.isArray(turns)?turns:[]).filter(t=>english(t?.input)&&typeof t.output==="string"&&t.output.trim());
+ return assessmentCaptionTurns(turns).filter(t=>english(t?.input)&&typeof t.output==="string"&&t.output.trim());
 }
 export function assessmentEvidence(turns){
  const inputs=assessmentInputs(turns);
@@ -31,7 +48,7 @@ export function hasAssessmentEvidence(turns){
 }
 export function verifiedAssessment(proposals,turns){
  const inputs=assessmentInputs(turns);
- if(!hasAssessmentEvidence(inputs))return null;
+ if(!hasAssessmentEvidence(turns))return null;
  for(const proposal of [...proposals].reverse()){
   const p=validateAssessmentProposal(proposal);if(!p)continue;
   const matches=p.quotes.map(quote=>inputs.map((turn,i)=>(" "+normalized(turn.input)+" ").includes(" "+normalized(quote)+" ")?i:-1).filter(i=>i>=0));
@@ -41,7 +58,7 @@ export function verifiedAssessment(proposals,turns){
   const extra={};
   if(audioObserved){if(pronunciation)extra.pronunciation=pronunciation;if(fluency)extra.fluency=fluency;
   }
-  const count=assessmentEvidence(inputs);
+  const count=assessmentEvidence(turns);
   const ceiling=count.turns>=5&&count.words>=100?3:count.turns>=4&&count.words>=45?2:1;
   const capped=Object.fromEntries(Object.entries({...result,...extra}).map(([key,value])=>[key,levels.includes(value)?levels[Math.min(levels.indexOf(value),ceiling)]:value]));
   return {...capped,evidenceTurns:3};

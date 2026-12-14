@@ -3,7 +3,7 @@ import vm from "node:vm";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {ASSESSMENT_FOCUS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish} from "../web-spa/src/live/englishAssessment.mjs";
+import {ASSESSMENT_FOCUS,ASSESSMENT_TOOL,ASSESSMENT_TOOL_NAME,ASSESSMENT_SECONDS,assessmentSecondsLeft,validateAssessmentProposal,verifiedAssessment,assessmentEvidence,hasAssessmentEvidence,assessmentQuoteOptions,assessmentLiveInstruction,assessmentFinalRequestDue,assessmentAxisValues,ASSESSMENT_AXES,ASSESSMENT_INTERVIEW_SECONDS,ASSESSMENT_BUFFER_SECONDS,assessmentInterviewSecondsLeft,assessmentShouldFinish,assessmentLearnerCaption,assessmentCaptionTurns} from "../web-spa/src/live/englishAssessment.mjs";
 import {guestVoiceTools} from "../functions/api/guest/token.js";
 const turns=[{input:"I usually travel with my family",output:"Where do you go?"},{input:"Last year we visited a little town",output:"What did you like?"},{input:"I enjoyed the market because people were friendly",output:"What will you do next?"}];
 const proposal={level:"B1",grammar:"A2",vocabulary:"B1",interaction:"B1",quotes:turns.map(t=>t.input),focus:["tense"]};
@@ -49,7 +49,7 @@ test("assessment dispatch is isolated before normal teacher material and helper 
 
 test("assessment reuses the caption-only bubble renderer instead of appending stale live text twice",()=>{
  const page=readFileSync("web-spa/src/teacher/EnglishAssessmentPage.tsx","utf8");
- assert.match(page,/<FriendCallBubbleList name=\{profile.name\} turns=\{live.captionTurns\} input=\{live.input\} output=\{live.output\}/);
+ assert.match(page,/<FriendCallBubbleList name=\{profile.name\} turns=\{assessmentCaptionTurns\(live.captionTurns\)\} input=\{assessmentLearnerCaption\(live.input,live.captionTurns\)\} output=\{live.output\}/);
  assert.match(page,/translationEnabled=\{false\} needTranslation=\{false\}/);
  assert.match(page,/suggestions=\{\[\]\} suggestionsEnabled=\{false\}/);
  assert.doesNotMatch(page,/live\.captionTurns\.slice|\{live\.input&&|\{live\.output&&/);
@@ -444,6 +444,26 @@ test("learning plan prioritizes the guided lesson and opens existing assessment 
  assert.match(dialogCss,/\.crew-quick-dialog-body\{[^}]*overflow:auto/);
  assert.match(dialogCss,/\.crew-quick-dialog\[data-closing\]\{[^}]*crew-quick-dialog-out 140ms/);
  assert.doesNotMatch(css,/div:has\(>progress\)\{[^}]*grid-row:/);
+});
+
+test("assessment rejects the previous interviewer response copied into the learner caption and evidence",()=>{
+ const question="That is totally understandable, as it takes more effort to process a second language. What strategies do you use to stay focused during those English discussions?";
+ const prior=[...turns.slice(0,2),{input:"",output:question}];
+ const echo=question.toUpperCase().replace(/[,.?]/g,"");
+ const contaminated=[...prior,{input:echo,output:"Thank you for your answer."}];
+ assert.equal(assessmentLearnerCaption(echo,prior),"");
+ assert.equal(assessmentLearnerCaption(question+" I write down unfamiliar terms.",prior),question+" I write down unfamiliar terms.");
+ assert.equal(assessmentLearnerCaption("I take notes during the meeting.",prior),"I take notes during the meeting.");
+ assert.equal(assessmentCaptionTurns(contaminated).at(-1).input,"");
+ assert.equal(assessmentCaptionTurns(contaminated).at(-1).output,"Thank you for your answer.");
+ assert.equal(contaminated.at(-1).input,echo);
+ assert.deepEqual(assessmentEvidence(contaminated),assessmentEvidence(prior));
+ assert.deepEqual(assessmentQuoteOptions(contaminated),assessmentQuoteOptions(prior));
+ assert.equal(verifiedAssessment([{...proposal,quotes:[turns[0].input,turns[1].input,"What strategies do you use"]}],contaminated),null);
+ const real=[...prior,{input:"I write unfamiliar words and review them later.",output:"Thank you."}];
+ assert.equal(assessmentEvidence(real).turns,3);
+ assert.equal(assessmentCaptionTurns(real).at(-1).input,real.at(-1).input);
+ assert.equal(assessmentLearnerCaption("How are you?",[{output:"How are you?"}]),"How are you?");
 });
 
 test("assessment share card uses verified CEFR dimensions and preserves unassessed values",()=>{

@@ -4,6 +4,8 @@ import {TARGET_LANGUAGES} from "../teacher/targetLanguages";
 import {trackUsageEvent} from "../analytics/usage";
 import {Link} from "react-router-dom";
 import type {RoleSceneSpec} from "./roleScenePlans";
+import {ShareCardActions} from "../components/ShareCardActions";
+import {buildNonsenseShareCard} from "./nonsenseShareCard";
 import "./roleScene.css";
 
 type Line={speaker:string;text:string};
@@ -70,6 +72,7 @@ export function RoleScene({title,language,roles,scene,zh,game,setup,startDisable
     <button type="submit" disabled={busy||index===0||!answer.trim()}>{L("送出","Send")}</button>
    </form><button type="button" className="role-scene-primary" disabled={busy} onClick={()=>void advance(index,lines,"")}>{L("下一段","Continue")}</button></>}
    {finished&&<p role="status">{L("本場演出結束","Scene complete")}</p>}
+   {finished&&game==="nonsense"&&lines[0]&&<ShareCardActions surface="nonsense" title={L("荒謬新聞","Absurd News")} filename="koolo-absurd-news.png" build={()=>buildNonsenseShareCard(title,lines[0].text,zh)}/>}
    <div className="role-scene-controls">
     {finished&&nextScene&&<button type="button" onClick={()=>{nextScene();reset()}}>{L("下一則新聞","Next news story")}</button>}
     <button type="button" onClick={reset}>{finished?L("返回設定","Change setup"):L("結束","End")}</button>
