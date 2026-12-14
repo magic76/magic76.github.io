@@ -929,11 +929,11 @@ export function useLiveSession(config:Config){
  const sendStagedImage=useCallback(()=>sessionRef.current?.sendImage(null,{usePending:true,prompt:"Explain the newest photo in our current conversation language, without restarting."})??false,[]);
  const sendVideoFrame=useCallback((frame:unknown)=>sessionRef.current?.sendVideoFrame?.(frame)??false,[]);
  const observeOutputLevel=useCallback((listener:(level:number)=>void)=>sessionRef.current?.observeOutputLevel(listener),[]);
- const setVolume=useCallback((value:number)=>{
+ const setVolume=useCallback((value:number,persist=true)=>{
   if(!Number.isFinite(value))return;
   const remember=configRef.current.rememberPlaybackVolume;
   const next=Math.max(0,Math.min(remember?100:300,value));
-  if(remember)saveCallVolume(next);
+  if(remember&&persist)saveCallVolume(next);
   volumeRef.current=next;
   setPlaybackVolume(next);
   sessionRef.current?.setVolume(next);
