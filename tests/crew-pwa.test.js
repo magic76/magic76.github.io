@@ -150,3 +150,40 @@ test("Cloudflare build publishes PWA assets and metadata on SSG and private page
  const headers=fs.readFileSync(path.join(dist,"_headers"),"utf8");
  assert.match(headers,/\/sw\.js[\s\S]+?Cache-Control: no-store/);
 });
+
+test("Install eligibility hides all app display modes and the Android shell, while preserving browser and worker behavior",()=>{
+ const {stripTypeScriptTypes}=require("node:module");
+ const code=stripTypeScriptTypes(read("web-spa/src/runtime/pwa.ts").replace(/^import .*;\s*$/gm,"").replace(/import\.meta\.env\.MODE/g,'"production"'),{mode:"strip"}).replace(/^export /gm,"");
+ function scenario(initial,shell=false,ios=false){
+  let mode=initial;
+  const mediaListeners=[],events={};
+  const window={location:{pathname:"/me",protocol:"https:",hostname:"koolo.app"},matchMedia:query=>({
+   get matches(){return query==="(display-mode: "+mode+")"},
+   addEventListener:(type,listener)=>{if(type==="change")mediaListeners.push(listener)}
+  }),addEventListener:(type,listener)=>events[type]=listener};
+  const runtime=new Function("window","navigator","isCrewAndroidShell","trackUsageEvent",code+"\nreturn {canOfferCrewInstall,canRegisterCrewPwa,subscribeCrewInstall};")(window,{standalone:ios},()=>shell,()=>{});
+  return {runtime,events,setMode(next){mode=next;mediaListeners.forEach(listener=>listener())}};
+ }
+ for(const mode of ["standalone","minimal-ui","fullscreen","window-controls-overlay"]){
+  const {runtime}=scenario(mode);
+  assert.equal(runtime.canOfferCrewInstall(),false,mode);
+  assert.equal(runtime.canRegisterCrewPwa(),true,mode+" still updates");
+ }
+ const shell=scenario("browser",true).runtime;
+ assert.equal(shell.canOfferCrewInstall(),false);
+ assert.equal(shell.canRegisterCrewPwa(),false);
+ assert.equal(scenario("browser",false,true).runtime.canOfferCrewInstall(),false,"iOS standalone");
+ const browser=scenario("browser");
+ assert.equal(browser.runtime.canOfferCrewInstall(),true);
+ const changes=[];
+ browser.runtime.subscribeCrewInstall(()=>changes.push(browser.runtime.canOfferCrewInstall()));
+ browser.setMode("standalone");
+ assert.equal(changes.at(-1),false);
+ browser.setMode("browser");
+ assert.equal(changes.at(-1),true);
+ browser.events.appinstalled();
+ assert.equal(changes.at(-1),false);
+ const entry=read("web-spa/src/components/CrewInstallEntry.tsx");
+ assert.match(entry,/setSupported\(canOfferCrewInstall\(\)\)/);
+ assert.match(entry,/if\(!supported\|\|\(!prompt&&!isCrewIosSafari\(\)\)\)return null/);
+});

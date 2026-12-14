@@ -10,8 +10,16 @@ let installed=false;
 let registrationStarted=false;
 const listeners=new Set<()=>void>();
 const notify=()=>listeners.forEach(listener=>listener());
+const installedDisplayModes=["standalone","minimal-ui","fullscreen","window-controls-overlay"];
 
 if(typeof window!=="undefined"){
+ // A running browser tab can transition into an installed app window.
+ // Re-evaluate existing install UI without affecting worker registration.
+ for(const mode of installedDisplayModes){
+  const media=window.matchMedia?.("(display-mode: "+mode+")");
+  if(media?.addEventListener)media.addEventListener("change",notify);
+  else media?.addListener?.(notify);
+ }
  window.addEventListener("beforeinstallprompt",event=>{
   // Show our own subtle action only when the browser says installation is available.
   event.preventDefault();
@@ -33,7 +41,7 @@ export const getCrewInstallPrompt=()=>deferred;
 export const emptyCrewInstallPrompt=()=>null;
 export function isCrewStandalone(){
  if(typeof window==="undefined")return false;
- return window.matchMedia("(display-mode: standalone)").matches||
+ return installedDisplayModes.some(mode=>window.matchMedia?.("(display-mode: "+mode+")")?.matches)||
   Boolean((navigator as Navigator&{standalone?:boolean}).standalone);
 }
 export function isCrewIosDevice(){
