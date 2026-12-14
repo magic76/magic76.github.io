@@ -103,3 +103,9 @@ test("feedback attributes only a valid server session, with verified email fallb
   assert.equal(db.rates.size,0);
  }finally{auth.close()}
 });
+
+test("feedback privacy disclosure is collapsed by default and retains the full localized notice",()=>{
+ const source=fs.readFileSync(path.join(__dirname,"../web-spa/src/pages/FeedbackPage.tsx"),"utf8");
+ assert.match(source,/<details className="crew-feedback-privacy-details">\s*<summary>\{t\("settings:device\.privacy"\)\}<\/summary>\s*<p className="crew-feedback-privacy">\{t\("privacy"\)\}<\/p>\s*<\/details>/);
+ assert.equal((source.match(/t\("privacy"\)/g)||[]).length,1);
+});
