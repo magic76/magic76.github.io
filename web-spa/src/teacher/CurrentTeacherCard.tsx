@@ -70,7 +70,7 @@ export function CurrentTeacherCard({next=null,mission}:{next?:TeacherHomeLesson|
   </div>
   {!mission&&selected.id==="course"&&next&&<p className="crew-learn-teacher-lesson"><strong>{t(next.review?"course.review":"course.nextLesson")}</strong> · {next.title}</p>}
   <Link className="crew-learn-teacher-start" to={selected.href} state={avatarBridgeState}>
-   <Icon name="mic"/> {mission?shortcutLabel(selected):label(selected)} {mission&&selected.id==="course"&&next&&<small>{next.title}</small>} <Arrow/>
+   <Icon name="mic"/><span className="crew-learn-teacher-start-copy"><span>{mission?shortcutLabel(selected):label(selected)}</span>{mission&&selected.id==="course"&&next&&<small>{next.title}</small>}</span>
   </Link>
   </div>
   {mission}

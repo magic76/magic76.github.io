@@ -281,10 +281,14 @@ async function verifyLearningResponsiveLayout(browser){
      assert.ok(textWidth>(width<500?160:280),"Learn heading must remain readable at "+width);
      const start=await page.locator(".crew-learn-teacher-start").evaluate(el=>{
       const svg=el.querySelector(":scope > svg"),rect=svg.getBoundingClientRect(),style=getComputedStyle(svg),button=el.getBoundingClientRect();
-      return {width:rect.width,height:rect.height,buttonHeight:button.height,fill:style.fill,stroke:style.stroke,color:getComputedStyle(el).color};
+      return {width:rect.width,height:rect.height,buttonHeight:button.height,fill:style.fill,stroke:style.stroke,color:getComputedStyle(el).color,icons:el.querySelectorAll("svg").length,copyWidth:el.querySelector(".crew-learn-teacher-start-copy").getBoundingClientRect().width,buttonWidth:button.width};
      });
      assert.ok(Math.abs(start.width-20)<1&&Math.abs(start.height-20)<1,"speaking microphone must stay 20px at "+width);
      assert.equal(start.fill,"none");assert.equal(start.stroke,start.color);
+     assert.equal(start.icons,1,"Primary teacher action has only the microphone");
+     assert.ok(start.copyWidth>0&&start.copyWidth+start.width<=start.buttonWidth,"Teacher action text fits beside microphone at "+width);
+     const portrait=await page.locator(".crew-learn-teacher-portrait").evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,height:r.height,radius:getComputedStyle(el).borderTopLeftRadius};});
+     assert.ok(Math.abs(portrait.width-portrait.height)<1&&portrait.radius==="12px","Teacher portrait stays square with rounded corners at "+width);
      assert.ok(start.buttonHeight>=44&&start.buttonHeight<=88,"speaking CTA must remain compact and touchable at "+width);
      const intro=await page.locator(".crew-learn-teacher-intro").evaluate(el=>{const a=el.querySelector(".crew-learn-teacher-portrait").getBoundingClientRect(),b=el.querySelector(".crew-learn-teacher-start").getBoundingClientRect();return {portraitRight:a.right,actionLeft:b.left,actionBottom:b.bottom};});
      assert.ok(intro.portraitRight<=intro.actionLeft+1,"Teacher portrait and action must not overlap at "+width);
