@@ -6,6 +6,7 @@ import {Icon} from "../components/Icon";
 import {CUSTOM_FRIEND_KIND,type Soul} from "./soulData";
 import {mirrorAge,mirrorTarget,mirrorPresent,mirrorEvidence,mirrorSystem,mirrorSelfSystem,mirrorDailyTopic,mirrorTopic,MIRROR_TOPICS} from "./timeMirror.mjs";
 import {stageTimeMirror} from "./timeMirrorSession";
+import {BirthDateTimeDrawer} from "./BirthDateTimeDrawer";
 import "./timeMirror.css";
 
 export default function TimeMirrorPage(){
@@ -17,6 +18,7 @@ export default function TimeMirrorPage(){
  const [topicId,setTopicId]=useState(params.get("topic")==="daily"?"daily":"");
  const [daily,setDaily]=useState<ReturnType<typeof mirrorDailyTopic>|null>(null);
  const [birthDate,setBirthDate]=useState(""),[birthTime,setBirthTime]=useState(""),[gender,setGender]=useState("");
+ const [birthPicker,setBirthPicker]=useState(false);
  const [age,setAge]=useState(30),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const alive=useRef(true),starting=useRef(false);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
@@ -42,6 +44,7 @@ export default function TimeMirrorPage(){
  const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
  const valid=Boolean(target&&/^([01]\d|2[0-3]):[0-5]\d$/.test(birthTime)&&(gender==="0"||gender==="1"))&&(mode!=="self"||topicId!=="daily"||daily!==null);
  const activeTopic=topicId==="daily"?daily:mirrorTopic(topicId);
+ const updateBirthDate=(value:string)=>{setBirthDate(value);const n=mirrorAge(value);if(n!==null)setAge(Math.min(100,n+10)>n?Math.min(100,n+10):Math.max(5,n-10))};
  async function start(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!valid||!target||starting.current)return;
   starting.current=true;setBusy(true);setError("");
@@ -68,8 +71,9 @@ export default function TimeMirrorPage(){
     {savedSelf&&<button type="button" className="mirror-use-saved" onClick={()=>{setBirthDate(savedSelf.birthDate);setBirthTime(savedSelf.birthTime);setGender(savedSelf.gender);const n=mirrorAge(savedSelf.birthDate);if(n!==null)setAge(Math.min(100,n+10)>n?Math.min(100,n+10):Math.max(5,n-10))}}>{t("帶入已設定的本人命盤","Use my saved birth chart")}</button>}
     <p className="time-mirror-note">{t("使用自己的出生資料，AI 才能從你的命盤開始聊。","Enter your own birth details so AI can open with your chart.")}</p>
     <div className="time-mirror-fields">
-     <label>{t("出生日期（國曆）","Birth date (Gregorian)")}<input type="date" min="1900-01-01" max={today} required value={birthDate} onChange={e=>{setBirthDate(e.target.value);const n=mirrorAge(e.target.value);if(n!==null)setAge(Math.min(100,n+10)>n?Math.min(100,n+10):Math.max(5,n-10))}}/></label>
-     <label>{t("出生時間（當地時間）","Birth time (local time)")}<input type="time" required value={birthTime} onChange={e=>setBirthTime(e.target.value)}/></label>
+     <button type="button" className="mirror-birth-trigger" aria-haspopup="dialog" onClick={()=>setBirthPicker(true)}><span><small>{t("出生年月日時（國曆／當地時間）","Birth date & time (Gregorian / local)")}</small><strong>{birthDate&&birthTime?birthDate.replace(/-/g,"/")+" "+birthTime:t("選擇出生年月日時","Choose date and time")}</strong></span><span aria-hidden="true">›</span></button>
+     <label className="mirror-birth-native">{t("出生日期（國曆）","Birth date (Gregorian)")}<input type="date" min="1900-01-01" max={today} required value={birthDate} onChange={e=>updateBirthDate(e.target.value)}/></label>
+     <label className="mirror-birth-native">{t("出生時間（當地時間）","Birth time (local time)")}<input type="time" required value={birthTime} onChange={e=>setBirthTime(e.target.value)}/></label>
      <label>{t("八字排盤性別（決定大運順逆）","BaZi calculation sex (cycle direction)")}<select required value={gender} onChange={e=>setGender(e.target.value)}><option value="">{t("請選擇","Choose")}</option><option value="1">{t("男","Male")}</option><option value="0">{t("女","Female")}</option></select></label>
     </div>
    </fieldset>
@@ -95,5 +99,6 @@ export default function TimeMirrorPage(){
     </div>
    </fieldset></details>}
   </form>
+  {birthPicker&&<BirthDateTimeDrawer en={en} birthDate={birthDate} birthTime={birthTime} today={today} onClose={()=>setBirthPicker(false)} onConfirm={(date,time)=>{if(date!==birthDate)updateBirthDate(date);setBirthTime(time);setBirthPicker(false)}}/>}
  </section>;
 }
