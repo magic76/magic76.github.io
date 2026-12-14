@@ -250,7 +250,7 @@ test("game discovery distinguishes required Live voice from optional companion v
  assert.deepEqual(setFor("aiRequiredGameIds").sort(),["crazy-court","nonsense"]);
  assert.deepEqual(setFor("companionGameIds").sort(),["1a2b","connect4","friend-gomoku","gomoku","reversi"]);
  assert.match(hub,/if\(mode\)return required===\(mode==="voice"\)/);
- assert.match(hub,/if\(!matchesCategory\(id\)\)return false/);
+ assert.match(hub,/hidden=\{!matchesCategory\(game.id\)\}/);
  assert.match(hub,/recentId&&matchesCategory\(recentId\)/);
  assert.match(hub,/gameRequiresAI\(id\)/);
  assert.doesNotMatch(hub,/id:"(?:twenty-questions|mystery|number-bomb|memory|taboo)"/);
@@ -375,10 +375,11 @@ test("Mystery Live classification requires current real input and derives answer
  gate.observe(text);assert.equal(gate.handle("next",apply).count,2);
 });
 
-test("Text scenes disclose their key requirement and explicitly skip Live",()=>{
+test("Multi-role voice scenes use existing quota or BYOK without a key-only gate",()=>{
  const scene=read("web-spa/src/games/RoleScene.tsx");
- assert.match(scene,/Gemini Key/);
- assert.match(scene,/preferLive:false/);
- assert.match(scene,/strictModels:true/);
- assert.doesNotMatch(scene,/GuestDiscussionStarter|openMeteredGuestSocket|useLiveSession/);
+ assert.match(scene,/sceneRoles=game==="nonsense"\?2:3/);
+ assert.match(scene,/grant\?\.token\|\|geminiKey\(\)/);
+ assert.match(scene,/GuestDiscussionStarter sceneRoles=\{sceneRoles\}/);
+ assert.match(scene,/openMeteredGuestSocket\(token/);
+ assert.doesNotMatch(scene,/preferLive:false|settings-gemini/);
 });

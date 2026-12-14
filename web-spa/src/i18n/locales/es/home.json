@@ -226,7 +226,7 @@
       "backFriends": "Volver a amigos",
       "speaking": "Juegos de conversación con IA",
       "friends": "Juegos individuales",
-      "voiceIntro": "Escenas de texto con tu propia clave de Gemini.",
+      "voiceIntro": "Escucha a varios personajes de IA improvisar y participa por voz o texto.",
       "friendsIntro": "Juega contra el ordenador sin clave de Gemini.",
       "find": "Elegir un juego",
       "resume": "Volver a jugar al último juego",
@@ -239,16 +239,15 @@
       "typingTag": "Práctica escrita · Adivinanzas con IA opcionales",
       "dailyTag": "Gratis · Reto diario",
       "optionalTag": "Gratis · Voz opcional",
-      "liveTag": "Voz en directo · Participa por texto o voz",
+      "liveTag": "Interacción por voz con IA",
       "empty": "No se encontraron juegos",
       "emptyHint": "Prueba otra palabra o muestra todos los juegos.",
       "clear": "Borrar búsqueda",
-      "showAll": "Mostrar todos los juegos",
-      "textTag": "Solo texto · requiere clave Gemini"
+      "showAll": "Mostrar todos los juegos"
     },
     "back": "Inicio",
     "heading": "Juegos",
-    "intro": "Juega en solitario o conversa con IA por texto.",
+    "intro": "Juega en solitario o interactúa con la IA por voz.",
     "voiceRequired": "Voz IA · tiempo compartido",
     "wordGameAccess": "Comparte el tiempo de voz gratuito y comprado con profesores y amigos. No necesitas una clave Gemini.",
     "wordGameByok": "Usa tu propia clave Gemini sin consumir tiempo de voz de la plataforma.",
@@ -265,11 +264,11 @@
       },
       "nonsense": {
         "title": "Noticias absurdas",
-        "desc": "Dos personajes de IA improvisan noticias ficticias. Participa por escrito."
+        "desc": "Presentadores y reporteros de IA improvisan noticias. Escucha o participa."
       },
       "crazy-court": {
         "title": "Tribunal disparatado",
-        "desc": "Tres personajes de IA debaten casos ficticios. Participa por escrito."
+        "desc": "Jueces y abogados de IA improvisan debates. Escucha o participa."
       },
       "friend-gomoku": {
         "title": "Cinco en raya",

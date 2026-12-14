@@ -32,7 +32,7 @@ export function NonsenseLiveNewsPage(){
   <header className="crew-play-game-header">
    <Link to="/games?mode=voice" className="crew-play-back"><Arrow direction="left"/> {L("AI 對話遊戲","AI conversation games")}</Link>
    <h1>{L("荒謬新聞直播","Absurd News Live")}</h1>
-   <p>{L("AI 主播與現場記者以文字演出荒謬事件。","An AI anchor and reporter perform absurd stories in text.")}</p>
+   <p>{L("AI 主播與現場記者即興播報荒謬事件，你可以旁聽或插話。","An AI anchor and reporter improvise absurd stories. Listen or join in.")}</p>
   </header>
   <RoleScene {...newsScene(liveTopic,language)} zh={zh} game="nonsense" startDisabled={!validCustom} nextScene={nextBroadcast} setup={<>
    <label>{L("新聞分類","News category")}

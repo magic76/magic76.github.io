@@ -44,11 +44,11 @@ test("Taboo no longer has a playable page",()=>{
  assert.doesNotMatch(game("CrewPlayHubPage.tsx"),/id:"taboo"/);
 });
 
-test("Catalog distinguishes local play from AI text access",()=>{
+test("Catalog distinguishes local play from AI voice interaction",()=>{
  const hub=game("CrewPlayHubPage.tsx");
  assert.match(hub,/gameRequiresAI\(id\)/);
  assert.match(hub,/playHub\.offlineOptional/);
- assert.match(hub,/playHub\.discovery\.textTag/);
+ assert.match(hub,/playHub\.discovery\.liveTag/);
  assert.doesNotMatch(game("CrewPlayGamePage.tsx"),/GuestLiveStarter|useLiveSession/);
 });
 

@@ -52,7 +52,6 @@ const gameSessionExempt = new Set([
   ".crew-board-coordinate-frame--reversi .crew-board-column-labels>span small",
   ".crew-play-sample-lines p",
   ".crew-play-resume small",
-  ".crew-play-result-count", // Raised by uxReadability.css's floor, not in this source's scope.
 ]);
 
 // styles.css also hosts route-specific CSS for other products. Only examine the

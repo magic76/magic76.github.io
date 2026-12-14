@@ -28,10 +28,11 @@ test("game lobby presents AI cards first and uses responsive cover cards with wh
  const hub=read("web-spa/src/games/CrewPlayHubPage.tsx"),css=read("web-spa/src/games/crewPlay.css");
  const catalog=hub.slice(hub.indexOf('className="crew-play-catalog"'));
  assert.ok(catalog.indexOf('playHub.discovery.speaking')<catalog.indexOf('playHub.discovery.independent'));
- assert.ok(hub.indexOf('className="crew-play-search-row"')<hub.indexOf('className="crew-play-filters"'));
+ assert.doesNotMatch(hub,/crew-play-search-row|crew-play-result-count|type="search"/);
+ assert.ok(hub.indexOf('className="crew-play-filters"')<hub.indexOf('className="crew-play-catalog"'));
  assert.match(css,/\.crew-play-catalog\{[^}]*repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/@media\(max-width:800px\)\{\.crew-play-catalog\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(css,/\.crew-play-game-art\{grid-column:1\/-1;aspect-ratio:3\/2/);
  assert.match(css,/\.crew-play-game-card:focus-visible\{outline:3px/);
- assert.doesNotMatch(catalog.slice(0,catalog.indexOf('shownCount===0')),/<button/);
+ assert.doesNotMatch(catalog,/<button/);
 });

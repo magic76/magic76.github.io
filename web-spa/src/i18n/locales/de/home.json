@@ -226,7 +226,7 @@
       "backFriends": "Zurück zu Freunden",
       "speaking": "KI-Gesprächsspiele",
       "friends": "Einzelspielerspiele",
-      "voiceIntro": "Reine Textszenen mit deinem eigenen Gemini-Schlüssel.",
+      "voiceIntro": "Höre mehreren KI-Figuren zu und beteilige dich per Sprache oder Text.",
       "friendsIntro": "Spiele gegen den Computer ohne Gemini-Schlüssel.",
       "find": "Spiel auswählen",
       "resume": "Letztes Spiel erneut spielen",
@@ -239,16 +239,15 @@
       "typingTag": "Schreibübung · KI-Raten optional",
       "dailyTag": "Kostenlos · Tagesaufgabe",
       "optionalTag": "Kostenlos · Sprache optional",
-      "liveTag": "Live-Sprache · Teilnahme per Text oder Sprache",
+      "liveTag": "KI-Sprachinteraktion",
       "empty": "Keine Spiele gefunden",
       "emptyHint": "Versuche einen anderen Suchbegriff oder zeige alle Spiele an.",
       "clear": "Suche löschen",
-      "showAll": "Alle Spiele anzeigen",
-      "textTag": "Nur Text · Gemini-Schlüssel nötig"
+      "showAll": "Alle Spiele anzeigen"
     },
     "back": "Startseite",
     "heading": "Spiele",
-    "intro": "Spiele allein oder chatte per Text mit KI.",
+    "intro": "Spiele allein oder interagiere per Sprache mit KI.",
     "voiceRequired": "KI-Stimme · gemeinsame Zeit",
     "wordGameAccess": "Kostenlose und gekaufte Sprachzeit wird mit Lehrern und Freunden geteilt. Kein Gemini-Schlüssel nötig.",
     "wordGameByok": "Nutzt deinen eigenen Gemini-Schlüssel, ohne Sprachzeit der Plattform zu verbrauchen.",
@@ -265,11 +264,11 @@
       },
       "nonsense": {
         "title": "Absurde Nachrichten",
-        "desc": "Zwei KI-Rollen improvisieren fiktive Nachrichten. Schreibe mit."
+        "desc": "KI-Moderatoren und Reporter improvisieren Nachrichten. Höre zu oder rede mit."
       },
       "crazy-court": {
         "title": "Verrücktes Gericht",
-        "desc": "Drei KI-Rollen diskutieren fiktive Fälle. Schreibe mit."
+        "desc": "KI-Richter und Anwälte improvisieren Debatten. Höre zu oder rede mit."
       },
       "friend-gomoku": {
         "title": "Gomoku",

@@ -32,18 +32,20 @@ test("after a custom topic the next news story comes from the full 150-topic lib
  assert.notEqual(result.topic.id,custom.id);
 });
 
-test("Next news selects a new topic and resets the text scene without a voice session",()=>{
+test("Next news selects a new topic and starts it only with a valid grant or personal key",()=>{
  const page=read("web-spa/src/games/NonsenseLiveNewsPage.tsx"),ui=read("web-spa/src/games/RoleScene.tsx");
  assert.match(page,/nextNonsenseTopic\(liveTopic,category\)/);
  assert.match(page,/setCategory\(next.category\);setTopic\(next.topic\)/);
+ assert.match(page,/return newsScene\(next.topic,language\)/);
  assert.match(page,/nextScene=\{nextBroadcast\}/);
- assert.match(ui,/nextScene\(\);reset\(\)/);
- assert.doesNotMatch(ui,/TalkSession|resolveCharacterVoice/);
+ assert.match(ui,/const playNext=\(\)=>\{if\(run\.current\|\|settlement\.current\|\|sceneBusy\|\|startDisabled\|\|!nextScene\)return;const spec=nextScene\(\);if\(hasKey\)void start\(spec\);else backToSetup\(\)\}/);
+ assert.match(ui,/new TalkSession\(\{key,model,topic:spokenLanguage,roles:selectedRoles,scene:spec\.scene,limitMs\}/);
+ assert.match(ui,/onClick=\{playNext\}/);
 });
 
 test("fictional news card is labelled fiction and shares only the opening AI line after completion",()=>{
  const ui=read("web-spa/src/games/RoleScene.tsx");
- assert.match(ui,/finished&&game==="nonsense"&&lines\[0\]/);
+ assert.match(ui,/status==="finished"&&completed&&game==="nonsense"&&lines\[0\]\?\.speaker===roles\[0\]\.name/);
  assert.match(ui,/buildNonsenseShareCard\(title,lines\[0\]\.text,zh\)/);
  const source=read("web-spa/src/games/nonsenseShareCard.ts");
  const texts=[],canvas={};

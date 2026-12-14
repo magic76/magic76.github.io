@@ -226,7 +226,7 @@
       "backFriends": "친구로 돌아가기",
       "speaking": "AI 대화 게임",
       "friends": "혼자 하는 게임",
-      "voiceIntro": "텍스트 전용이며 개인 Gemini 키가 필요합니다.",
+      "voiceIntro": "여러 AI 캐릭터의 즉흥 연기를 듣고 음성이나 문자로 참여하세요.",
       "friendsIntro": "Gemini 키 없이 컴퓨터와 대결하세요.",
       "find": "게임 선택",
       "resume": "지난 게임 다시 하기",
@@ -239,16 +239,15 @@
       "typingTag": "타이핑 연습 · AI 추측 선택",
       "dailyTag": "무료 · 일일 도전",
       "optionalTag": "무료 · 음성 선택",
-      "liveTag": "실시간 음성 · 텍스트 또는 음성 참여",
+      "liveTag": "AI 음성 대화",
       "empty": "게임을 찾지 못했습니다",
       "emptyHint": "다른 검색어를 입력하거나 모든 게임을 보세요.",
       "clear": "검색 지우기",
-      "showAll": "모든 게임 보기",
-      "textTag": "텍스트 전용 · Gemini 키 필요"
+      "showAll": "모든 게임 보기"
     },
     "back": "홈",
     "heading": "게임",
-    "intro": "혼자 게임을 하거나 AI와 텍스트로 대화하세요.",
+    "intro": "혼자 게임을 즐기거나 AI와 음성으로 대화하세요.",
     "voiceRequired": "AI 음성 · 공용 이용 시간",
     "wordGameAccess": "선생님 및 친구와 무료·구매 음성 이용 시간을 공유합니다. Gemini 키가 필요하지 않습니다.",
     "wordGameByok": "개인 Gemini 키를 사용하며 플랫폼 음성 이용 시간은 차감하지 않습니다.",
@@ -265,11 +264,11 @@
       },
       "nonsense": {
         "title": "황당한 뉴스",
-        "desc": "AI 앵커와 기자의 즉흥극에 글로 참여하세요."
+        "desc": "AI 앵커와 기자가 즉흥 뉴스를 진행합니다. 듣거나 참여할 수 있어요."
       },
       "crazy-court": {
         "title": "황당 법정",
-        "desc": "AI 판사와 변호사의 토론에 글로 참여하세요."
+        "desc": "AI 판사와 변호사가 즉흥 토론을 합니다. 듣거나 참여할 수 있어요."
       },
       "friend-gomoku": {
         "title": "오목",

@@ -20,7 +20,7 @@ export function CrazyCourtPage(){
   <header className="crew-play-game-header">
    <Link to="/games?mode=voice" className="crew-play-back"><Arrow direction="left"/> {L("AI 對話遊戲","AI conversation games")}</Link>
    <h1>{L("荒謬法庭","Crazy Court")}</h1>
-   <p>{L("三位 AI 角色認真辯論荒謬案件，你可以閱讀或用文字插話。","Three AI roles debate ridiculous cases. Read or join by text.")}</p>
+   <p>{L("三位 AI 角色認真辯論荒謬案件，你可以旁聽或插話。","Three AI roles debate ridiculous cases. Listen or jump in.")}</p>
   </header>
   <RoleScene {...courtScene(court,language)} zh={zh} game="crazy-court" setup={<>
    <label>{L("選擇案件","Choose a case")}

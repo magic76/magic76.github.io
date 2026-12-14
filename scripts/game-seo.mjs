@@ -17,12 +17,12 @@ export const GAME_SEO_PAGES={
   en:{name:"Bulls and Cows",title:"Play 1A2B Bulls and Cows Online for Free | Koolo Play",description:"Guess the secret digits using Bulls and Cows clues in a browser-based 1A2B game. No Gemini API key is needed for the number puzzle."}
  },
  "crazy-court":{
-  zh:{"name":"荒謬法庭","title":"荒謬法庭｜和 AI 辯論奇想案件｜Koolo","description":"選擇荒謬案件與演出語言，AI 法官、檢察官和辯護律師即興開庭。可閱讀並用文字參與，需自備 Gemini Key。"},
-  en:{"name":"Crazy Court","title":"Crazy Court: Debate Absurd Cases with AI | Koolo","description":"Choose a silly case and language. Three AI roles debate in text; join by typing. Your Gemini key is required."}
+  zh:{"name":"荒謬法庭","title":"荒謬法庭｜和 AI 辯論奇想案件｜Koolo","description":"選擇荒謬案件與演出語言，AI 法官、檢察官和辯護律師即興開庭。可旁聽或以文字／語音插話，使用共用語音額度。"},
+  en:{"name":"Crazy Court","title":"Crazy Court: Debate Absurd Cases with AI | Koolo","description":"Choose a silly case and language. Three AI roles debate aloud. Listen or join by voice or text using shared voice minutes."}
  },
  "nonsense":{
-  zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從 150 則荒謬題目或自訂虛構頭條出發，AI 主播與現場記者即興直播。選擇演出語言，可閱讀並用文字參與，需自備 Gemini Key。"},
-  en:{"name":"Absurd News Live","title":"Absurd News Live: Improvise AI News Stories | Koolo","description":"Choose from 150 fictional headlines or write your own. Two AI roles perform in text in your selected language. Join by typing; your Gemini key is required."}
+  zh:{"name":"荒謬新聞直播","title":"荒謬新聞直播｜AI 即興新聞互動遊戲｜Koolo","description":"從 150 則荒謬題目或自訂虛構頭條出發，AI 主播與現場記者即興直播。選擇演出語言，可旁聽或以文字／語音插話，使用共用語音額度。"},
+  en:{"name":"Absurd News Live","title":"Absurd News Live: Improvise AI News Stories | Koolo","description":"Choose from 150 fictional headlines or write your own. Two AI roles perform aloud in your selected language. Listen or join by voice or text using shared voice minutes."}
  },
 };
 export const GAME_SEO_SLUGS=Object.keys(GAME_SEO_PAGES);
