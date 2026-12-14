@@ -150,6 +150,6 @@ export default function VoicePortalPage(){
   <div className="vp-home-resources-inner"><details className="vp-resource-disclosure" ref={resources}>
    <summary><span>{copy.resources}</span><Chevron/></summary>
    <div className="vp-resource-content"><h2>{market?.homeHeading??copy.teacher}</h2><p>{market?.homeBody??copy.subtitle}</p><GuideHub/></div>
-  </details><footer className="vp-home-footer"><Link to="/features">{copy.moreOptions}</Link><Link to="/feedback?from=%2F">{common("contact.feedback")}</Link><a href="mailto:cs@koolo.app">{common("contact.label")}</a></footer></div>
+  </details><footer className="vp-home-footer"><Link to="/explore?mirror=1&topic=daily">{locale.startsWith("zh")?"每日一問 · 自我之鏡":"Daily reflection · Inner Mirror"}</Link><Link to="/features">{copy.moreOptions}</Link><Link to="/feedback?from=%2F">{common("contact.feedback")}</Link><a href="mailto:cs@koolo.app">{common("contact.label")}</a></footer></div>
  </section>}</>;
 }
