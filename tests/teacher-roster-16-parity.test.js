@@ -26,3 +26,24 @@ test("Tutor picker has all 16 portraits in a carousel, role style, preview and g
  assert.match(preview,/GenerativeService\.BidiGenerateContent/);assert.match(preview,/v1alpha/);
  assert.match(policy,/sceneDemeanor/);assert.match(history,/durationMs<25000/);
 });
+
+test("Tutor detail keeps the selection and audition footer outside the scrollable biography",()=>{
+ const picker=read("web-spa/src/teacher/TeacherProfilePicker.tsx"),css=read("web-spa/src/styles.css");
+ const body=picker.indexOf('<div className="teacher-detail-scroll"'),footer=picker.indexOf('<footer className="teacher-detail-actions">');
+ assert.ok(body>=0&&footer>body);
+ const content=picker.slice(body,footer),actions=picker.slice(footer,picker.indexOf("</footer>",footer));
+ assert.match(content,/<details className="teacher-character-life">/);
+ assert.match(content,/completedTutorSessions/);
+ assert.match(content,/<\/div>\s*$/);
+ assert.doesNotMatch(content,/onClick=\{playPreview\}|onClick=\{\(\)=>choose\(detail\)\}/);
+ assert.match(actions,/onClick=\{playPreview\}/);
+ assert.match(actions,/onClick=\{\(\)=>choose\(detail\)\}/);
+ assert.match(actions,/onClick=\{goBack\}/);
+ assert.match(actions,/role="alert"/);
+ assert.match(css,/\.teacher-gallery-dialog\{[^}]*display:flex;flex-direction:column;overflow:hidden;[^}]*max-height:min\(88dvh,740px,calc\(100dvh[^}]*safe-area-inset-bottom/);
+ assert.match(css,/\.teacher-detail-scroll\{[^}]*flex:0 1 auto;overflow-y:auto;[^}]*min-height:0/);
+ assert.match(css,/\.teacher-detail-actions\{flex:none;display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1.3fr\)/);
+ assert.match(css,/\.teacher-detail-actions \.btn\{[^}]*min-height:44px;white-space:normal/);
+ assert.match(css,/\.teacher-detail-portrait\{[^}]*border-radius:16px/);
+ assert.doesNotMatch(picker,/<h3>\{detail\.name\}/);
+});

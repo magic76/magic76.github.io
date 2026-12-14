@@ -390,7 +390,7 @@ body{min-height:100vh;padding-bottom:0}
 @media(max-width:650px) and (orientation:landscape){.material-camera-layout{grid-template-columns:minmax(0,54fr) minmax(0,46fr)}.material-camera-conversation .live-transcript{max-height:42dvh}.material-camera-actions{display:flex;flex-wrap:wrap}}
 
 /* Android v1.9.30 parity: filtered 16-teacher gallery and compact detail surface. */
-.teacher-gallery-dialog{display:flex;flex-direction:column;overflow:hidden;width:min(600px,100%);max-height:min(88dvh,740px);padding:16px 16px 14px}
+.teacher-gallery-dialog{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;width:min(600px,100%);max-height:min(88dvh,740px,calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom))));padding:16px 16px 14px}
 .teacher-gallery-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:none}
 .teacher-gallery-header h2{font-size:21px;letter-spacing:-.02em;margin:3px 0 4px}
 .teacher-gallery-header p{line-height:1.55;margin:0 0 5px}
@@ -408,18 +408,32 @@ body{min-height:100vh;padding-bottom:0}
 .teacher-gallery-selected{color:var(--accent);font-size:12px;font-weight:700}
 .teacher-gallery-footer{flex:none;border-top:1px solid var(--line);padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .teacher-gallery-footer p{margin:0;max-width:330px}.teacher-gallery-footer .btn{min-height:40px}
-.teacher-detail-scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 8px 0}
+.teacher-gallery-heading{flex:1;min-width:0;overflow-wrap:anywhere}
+.teacher-gallery-header:has(.teacher-detail-portrait){align-items:center}
+.teacher-gallery-header:has(.teacher-detail-portrait) .teacher-picker-close{align-self:flex-start}
+.teacher-gallery-header .teacher-detail-type{color:var(--accent);font-size:13px;font-weight:700;margin:0}
+.teacher-detail-portrait{width:84px;height:84px;border-radius:16px;overflow:hidden;background:var(--accent-soft);flex:none}
+.teacher-detail-portrait .teacher-avatar-image{width:100%;height:100%;border-radius:inherit}
+.teacher-detail-scroll{flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:none;padding:10px 2px 4px;text-align:start;overflow-wrap:anywhere}
 .teacher-detail-scroll::-webkit-scrollbar{display:none}
-.teacher-detail-portrait{width:108px;height:108px;border-radius:50%;overflow:hidden;background:var(--accent-soft);flex:none}
-.teacher-detail-portrait .teacher-avatar-image{width:100%;height:100%;border-radius:50%}
-.teacher-detail-scroll h3{font-size:21px;margin:11px 0 0}.teacher-detail-scroll h3 span{display:block;font-size:13px;color:var(--accent);margin-top:4px}
-.teacher-detail-scroll>p{font-size:13px;line-height:1.65;margin:7px 0;color:var(--text)}
-.teacher-detail-scroll .teacher-detail-tagline{font-weight:600;font-size:14px}
-.teacher-detail-facts{align-self:stretch;background:var(--surface-alt);border-radius:14px;padding:12px;margin:8px 0 4px}
-.teacher-detail-facts strong{display:block;color:var(--accent);font-size:12px}.teacher-detail-facts p{margin:5px 0 10px;font-size:12px}.teacher-detail-facts p:last-child{margin-bottom:0}
+.teacher-detail-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.teacher-detail-scroll>p{font-size:14px;line-height:1.6;margin:6px 0;color:var(--text)}
+.teacher-detail-scroll .teacher-detail-tagline{font-weight:600}
+.teacher-detail-facts{padding:10px 0;margin:6px 0;border-block:1px solid var(--line);font-size:13px}
+.teacher-detail-facts strong{color:var(--muted);font-size:12px}
+.teacher-detail-tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:6px 0 10px}
+.teacher-detail-tags li{background:var(--surface-alt);border-radius:8px;padding:5px 9px;max-width:100%}
+.teacher-detail-voice{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.teacher-detail-scroll .teacher-character-life{margin:0;padding:0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.6}
+.teacher-character-life summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;box-sizing:border-box}
+.teacher-character-life p{margin:8px 0}
+.teacher-character-life small{display:block;color:var(--muted);margin-bottom:10px}
 .teacher-detail-history{color:var(--accent)!important}
-.teacher-detail-actions{align-self:stretch;display:flex;flex-direction:column;gap:9px;margin-top:10px;padding-bottom:2px}
-.teacher-detail-actions .btn{min-height:44px}.teacher-preview-error{font-size:12px;color:var(--danger);margin:0}
+.teacher-detail-actions{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 8px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.teacher-detail-actions .btn{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;padding-inline:8px;font-size:13px;line-height:1.35;text-align:center}
+.teacher-detail-back{grid-column:1/-1;min-height:44px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.teacher-preview-error{grid-column:1/-1;font-size:12px;color:var(--danger);margin:0;max-height:3.6em;overflow:auto;overflow-wrap:anywhere}
+@media(max-height:420px){.teacher-detail-portrait{width:56px;height:56px}.teacher-detail-actions{padding-top:6px;gap:2px 8px}}
 @media(max-width:420px){.teacher-gallery-dialog{padding:13px}.teacher-gallery-footer p{font-size:12px}}
 
 
