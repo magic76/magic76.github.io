@@ -1,4 +1,5 @@
 import {Link,useSearchParams} from "react-router-dom";
+import {mirrorDailyTopic} from "../souls/timeMirror.mjs";
 import {lazy,useEffect,useState} from "react";
 import {fetchAdminDisplayAccess} from "../lib/adminDisplayAccess";
 import {Icon} from "../components/Icon";
@@ -20,6 +21,13 @@ export function ExploreSectionPage(){
  const zh=i18n.language.startsWith("zh");
  const [params]=useSearchParams();
  const [adminCanvas,setAdminCanvas]=useState(false);
+ const [dailyMirror,setDailyMirror]=useState<ReturnType<typeof mirrorDailyTopic>|null>(null);
+ useEffect(()=>{
+  const refresh=()=>setDailyMirror(mirrorDailyTopic());
+  refresh();const timer=window.setInterval(refresh,60_000);
+  document.addEventListener("visibilitychange",refresh);
+  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
+ },[]);
  useEffect(()=>{
   const controller=new AbortController();
   void fetchAdminDisplayAccess().then(allowed=>{
@@ -39,8 +47,9 @@ export function ExploreSectionPage(){
    </Link>)}
    <Link className="crew-explore-tile" data-kind="mirror" to="/explore?mirror=1">
     <div className="crew-explore-art time-mirror-entry-art" aria-hidden="true"><Icon name="history"/></div>
-    <span className="crew-explore-text"><strong>{zh?"時光對話":"Time Mirror"}</strong><small>{zh?"與過去或未來的自己說話":"Talk to your past or future self"}</small></span>
+    <span className="crew-explore-text"><strong>{zh?"自我之鏡":"Inner Mirror"}</strong><small>{zh?"認識現在的自己，或遇見過去與未來的我":"Reflect on yourself, past, present or future"}</small></span>
    </Link>
+   {dailyMirror&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="mirror" to="/explore?mirror=1&topic=daily"><span className="crew-explore-canvas-icon" aria-hidden="true"><Icon name="sparkles"/></span><span className="crew-explore-text"><small>{zh?"每日一問 · 自我之鏡":"Daily reflection · Inner Mirror"}</small><strong>{zh?dailyMirror.zh:dailyMirror.en}</strong></span></Link>}
    {adminCanvas&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="canvas" to="/friend/live?id=zoe&canvas=1&theater=1">
     <span className="crew-explore-canvas-icon" aria-hidden="true"><Icon name="image"/></span>
     <span className="crew-explore-text"><strong>{zh?"AI 互動劇場":"AI Live Theater"}</strong><small>{zh?"實驗功能 · 咖啡廳點餐，說話改變場景":"Experiment · Speak to change the cafe scene"}</small></span>
