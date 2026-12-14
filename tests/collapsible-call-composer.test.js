@@ -62,7 +62,16 @@ test("voice keyboard stays collapsed before connection and during recovery",()=>
 test("connected dock can swipe right to text and left to speech without replacing the session",()=>{
  const controls=read("friends/FriendCallControls.tsx"),composer=read("live/LiveComposer.tsx"),teacher=read("teacher/LivePage.tsx"),friend=read("friends/FriendLiveConversation.tsx");
  for(const page of [teacher,friend])assert.match(page,/dock=\{composerDock\}/);
- assert.match(controls,/onTouchStart=\{dock\?\.button\?swipeStart:undefined\}/);
+ // Ordinary voice docks keep the existing swipe handlers; persistent text mode opts out.
+ const startHandler=Function("textControls","dock","swipeStart","return "+controls.match(/onTouchStart=\{([^}]+)\}/)[1]);
+ const endHandler=Function("textControls","dock","swipeEnd","return "+controls.match(/onTouchEnd=\{([^}]+)\}/)[1]);
+ const handler=()=>{};
+ for(const textControls of [false,true])for(const button of [undefined,{}]){
+  assert.equal(startHandler(textControls,{button},handler),!textControls&&button?handler:undefined);
+  assert.equal(endHandler(textControls,{button},handler),!textControls&&button?handler:undefined);
+ }
+ assert.equal(startHandler(false,undefined,handler),undefined);
+ assert.equal(endHandler(false,undefined,handler),undefined);
  assert.equal((controls.match(/className="call-composer-switch"/g)||[]).length,1);
  assert.match(controls,/onClick=\{dock.expanded\?dock.close:dock.open\}/);
  assert.match(controls,/dock.expanded\?<MicIcon\/>:<svg/);
@@ -92,9 +101,16 @@ test("single alternate-mode button is right-aligned with stable status space",()
 
 test("recording keeps the stop control visible even if keyboard is expanded",()=>{
  const controls=read("friends/FriendCallControls.tsx");
- const mode=Function("dock","recording","return "+controls.match(/data-composer-mode=\{([^}]+)\}/)[1]);
- for(const recording of [false,true])for(const expanded of [false,true]){
-  assert.equal(mode({button:{},expanded},recording),expanded&&!recording?"text":"voice");
+ const textControls=Function("textMode","recording","return "+controls.match(/const textControls=([^;]+);/)[1]);
+ const mode=Function("dock","recording","textControls","return "+controls.match(/data-composer-mode=\{([^}]+)\}/)[1]);
+ const showButtons=Function("textControls","return "+controls.match(/\{([^{}]+)&&<div className="friend-phone-buttons is-modern"/)[1]);
+ for(const textMode of [false,true])for(const recording of [false,true])for(const expanded of [false,true]){
+  const text=textControls(textMode,recording);
+  assert.equal(text,textMode&&!recording);
+  assert.equal(mode({button:{},expanded},recording,text),!recording&&(textMode||expanded)?"text":"voice");
+  assert.equal(showButtons(text),recording||!textMode,"recording always exposes the original stop control");
  }
+ assert.equal(mode(undefined,false,textControls(false,false)),undefined);
+ assert.equal(mode(undefined,false,textControls(true,false)),"text");
  assert.match(controls,/else if\(recording\)live\.finishReading\(\)/);
 });
