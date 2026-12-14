@@ -239,7 +239,15 @@ test("Explore adds a fail-closed admin-only Canvas link without changing public 
  assert.deepEqual([...explore.matchAll(/\{kind:"([^"]+)",to:"([^"]+)",detail:"([^"]+)"\}/g)].map(m=>m.slice(1)),[["friends","/chat","friend"],["games","/adventure","play"],["fortune","/fortune","fortune"]]);
  assert.match(gate,/checkAdminLiveAccess\(abort.signal\)/);
  assert.match(gate,/access==="allowed"&&geminiKey\(\)/);
- assert.match(read("pages/crewExplore.css"),/\.crew-explore-tile\.crew-explore-canvas\{grid-column:1\/-1/);
+ const exploreCss=read("pages/crewExplore.css");
+ assert.match(exploreCss,/\.crew-explore-tile\.crew-explore-daily\{grid-column:1\/-1/);
+ assert.match(exploreCss,/\.crew-explore-art\{\s*aspect-ratio:16\/10/);
+ assert.match(exploreCss,/@media\(max-width:850px\)\{\s*\.crew-explore-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\);/);
+ assert.doesNotMatch(exploreCss,/\.crew-explore-tile\[data-kind="friends"\]\{[^}]*grid-column/);
+ assert.doesNotMatch(exploreCss,/\.crew-explore-tile\.crew-explore-(?:mirror|canvas)\{[^}]*grid-column/);
+ assert.match(explore,/className="crew-explore-tile crew-explore-canvas"[^>]*>[\s\S]*?className="crew-explore-art"[\s\S]*?className="crew-explore-illustration crew-explore-photo"/);
+ assert.match(explore,/className="crew-explore-tile crew-explore-mirror"[^>]*>[\s\S]*?className="crew-explore-art"[\s\S]*?className="crew-explore-illustration crew-explore-photo"/);
+ assert.ok(explore.indexOf("{adminCanvas&&<Link")<explore.indexOf("{dailyMirror&&<Link"));
 });
 
 test("first stroke is a one-time Zoe canvas opening, not a second Live request",()=>{
