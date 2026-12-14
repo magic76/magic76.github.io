@@ -52,10 +52,12 @@ export function TeacherProfilePicker({onClose}:{onClose:()=>void}){
  function choose(profile:TeacherProfile){cancelPreview();select(profile.id);onCloseRef.current()}
  return createPortal(<div className="teacher-picker-backdrop" role="presentation" onClick={()=>onCloseRef.current()}>
   <section className="teacher-picker teacher-gallery-dialog" role="dialog" aria-modal="true" aria-labelledby="teacher-picker-title" onClick={event=>event.stopPropagation()}>
-   <header className="teacher-gallery-header"><div>
+   <header className="teacher-gallery-header">
+    {detail&&<div className="teacher-detail-portrait" data-preview={preview?.state||"idle"} style={{viewTransitionName:"crew-teacher-"+detail.id}}><TeacherAvatar profile={detail}/></div>}
+    <div className="teacher-gallery-heading">
     <span className="kicker">Koolo Teacher</span>
     <h2 id="teacher-picker-title">{detail?detail.name:t("picker.choose")}</h2>
-    {!detail&&<p className="meta">{t("picker.intro")}</p>}
+    {detail?<p className="teacher-detail-type">{chinese?detail.title:copy(detail).title}</p>:<p className="meta">{t("picker.intro")}</p>}
    </div><button ref={closeButton} className="teacher-picker-close" onClick={()=>onCloseRef.current()} aria-label={t("picker.close")}>×</button></header>
    {!detail?<>
     <div className="teacher-gallery-scroll" ref={galleryScroll}>
@@ -73,26 +75,26 @@ export function TeacherProfilePicker({onClose}:{onClose:()=>void}){
      <button type="button" onClick={()=>moveGallery(1)} aria-label={t("board.flash.next")}>›</button>
     </div>
     <div className="teacher-gallery-footer"><p className="meta">{t("picker.footer")}</p></div>
-   </>:<div className="teacher-detail-scroll">
-    <div className="teacher-detail-portrait" data-preview={preview?.state||"idle"} style={{viewTransitionName:"crew-teacher-"+detail.id}}><TeacherAvatar profile={detail}/></div>
-    <h3>{detail.name} <span>{chinese?detail.title:copy(detail).title}</span></h3>
-    <p className="teacher-detail-tagline">「{copy(detail).tagline}」</p>
-    <p>{copy(detail).description}</p>
-    <div className="teacher-detail-facts"><strong>{t("picker.bestFor")}</strong><p>{copy(detail).bestFor||t("picker.categories."+detail.categoryId)}</p><strong>{t("picker.voice")}</strong><p>{chinese?detail.voiceLabel:t("picker.voiceSuggested")}</p></div>
-    {(()=>{const bio=characterLifeView("teacher",detail.id,locale.language),labels=lifeBookLabels("teacher",locale.language);return bio?<details className="teacher-character-life" style={{margin:"12px 0",padding:"12px",border:"1px solid var(--line)",borderRadius:12}}>
-     <summary style={{cursor:"pointer",fontWeight:700}}>{labels.title}</summary>
+   </>:<>
+    <div className="teacher-detail-scroll" tabIndex={0}>
+    {copy(detail).tagline!==copy(detail).title&&<p className="teacher-detail-tagline">「{copy(detail).tagline}」</p>}
+    {copy(detail).description!==copy(detail).tagline&&<p>{copy(detail).description}</p>}
+    <div className="teacher-detail-facts"><strong>{t("picker.bestFor")}</strong><ul className="teacher-detail-tags">{(copy(detail).bestFor||t("picker.categories."+detail.categoryId)).split(/[·・]/).map(tag=><li key={tag}>{tag.trim()}</li>)}</ul><div className="teacher-detail-voice"><strong>{t("picker.voice")}</strong><span>{chinese?detail.voiceLabel:t("picker.voiceSuggested")}</span></div></div>
+    {(()=>{const bio=characterLifeView("teacher",detail.id,locale.language),labels=lifeBookLabels("teacher",locale.language);return bio?<details className="teacher-character-life">
+     <summary>{labels.title}</summary>
      <p>{bio.summary}</p><strong>{labels.teaching}</strong><p>{bio.teaching}</p>
      <strong>{labels.moments}</strong><ul>{bio.moments.map((story,i)=><li key={i}>{story}</li>)}</ul>
      <small>{labels.note}</small>
     </details>:null})()}
     {completedTutorSessions(detail.id,targetLanguage)>0&&<p className="teacher-detail-history">{t("picker.history",{count:completedTutorSessions(detail.id,targetLanguage)})}</p>}
-    <div className="teacher-detail-actions">
-     <button type="button" className="btn secondary" onClick={playPreview} disabled={preview?.state==="connecting"||preview?.state==="playing"}>{preview?.state==="connecting"?t("picker.connecting"):preview?.state==="playing"?t("picker.playing"):preview?.state==="error"?t("picker.previewError"):t("picker.preview")}</button>
-     {preview?.message&&<p className="teacher-preview-error" role="alert">{preview.message}</p>}
-     <button type="button" className="btn" onClick={()=>choose(detail)}>{detail.id===active?t("picker.continue",{name:detail.name}):t("picker.select",{name:detail.name})}</button>
-     <button type="button" className="btn secondary" onClick={goBack}>{t("picker.back")}</button>
     </div>
-   </div>}
+    <footer className="teacher-detail-actions">
+     {preview?.message&&<p className="teacher-preview-error" role="alert" tabIndex={0}>{preview.message}</p>}
+     <button type="button" className="btn secondary" onClick={playPreview} disabled={preview?.state==="connecting"||preview?.state==="playing"}>{preview?.state==="connecting"?t("picker.connecting"):preview?.state==="playing"?t("picker.playing"):preview?.state==="error"?t("picker.previewError"):t("picker.preview")}</button>
+     <button type="button" className="btn" onClick={()=>choose(detail)}>{detail.id===active?t("picker.continue",{name:detail.name}):t("picker.select",{name:detail.name})}</button>
+     <button type="button" className="teacher-detail-back" onClick={goBack}>{t("picker.back")}</button>
+    </footer>
+   </>}
   </section>
  </div>,document.body);
 }
