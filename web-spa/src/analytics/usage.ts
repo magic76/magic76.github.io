@@ -309,3 +309,9 @@ export function trackPageView(pathname:string){
  const at=Date.now();
  withGa4(ga=>ga.sendGa4PageView(pathname,at));
 }
+
+/** Share telemetry uses fixed categories only; GA4 consent and safe page paths are unchanged. */
+export function trackShareAction(action:import("../lib/shareTools").ShareAction,surface:import("../lib/shareTools").ShareSurface){
+ const pathname=typeof location==="undefined"?"/":location.pathname;
+ withGa4(ga=>ga.sendGa4Event("share_"+action,surface,pathname));
+}
