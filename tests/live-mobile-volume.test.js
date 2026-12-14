@@ -34,7 +34,31 @@ test("friend and teacher calls remember playback gain without changing the share
  assert.doesNotMatch(settings,/crew-live-volume|crew_live_volume/);
  assert.match(hook,/const DEFAULT_CALL_VOLUME=40;/);
  assert.match(hook,/useState\(\(\)=>config\.rememberPlaybackVolume\?readCallVolume\(\):DEFAULT_CALL_VOLUME\)/);
- assert.match(hook,/if\(remember\)saveCallVolume\(next\)/);
+ // Execute the real setter: the new opt-out must not change normal saved volume behavior.
+ const setter=hook.match(/const setVolume=useCallback\(\(value:number,persist=true\)=>\{([\s\S]*?)\n \},\[\]\);/);
+ assert.ok(setter,"shared playback setter");
+ const makeSetter=Function("configRef","volumeRef","setPlaybackVolume","sessionRef","saveCallVolume","return (value,persist=true)=>{"+setter[1]+"}");
+ for(const remember of [true,false]){
+  const saved=[],displayed=[],played=[],volumeRef={current:40};
+  const set=makeSetter({current:{rememberPlaybackVolume:remember}},volumeRef,value=>displayed.push(value),{current:{setVolume:value=>played.push(value)}},value=>saved.push(value));
+  set(65);
+  assert.equal(volumeRef.current,65);
+  assert.deepEqual(saved,remember?[65]:[]);
+  set(0,false);
+  assert.equal(volumeRef.current,0);
+  assert.deepEqual(saved,remember?[65]:[],"temporary text mute never persists");
+  set(65,false);
+  assert.equal(volumeRef.current,65);
+  assert.deepEqual(saved,remember?[65]:[],"restore is also temporary");
+  set(0);
+  set(350);
+  set(NaN);
+  const max=remember?100:300;
+  assert.equal(volumeRef.current,max);
+  assert.deepEqual(displayed,[65,0,65,0,max]);
+  assert.deepEqual(played,displayed);
+  assert.deepEqual(saved,remember?[65,0,100]:[],"ordinary calls still persist intentional zero and clamped gain");
+ }
  assert.match(hook,/volume:volumeRef\.current/);
  assert.match(friend,/rememberPlaybackVolume:true/);
  assert.match(teacher,/rememberPlaybackVolume:true/);
