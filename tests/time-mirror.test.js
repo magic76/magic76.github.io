@@ -72,7 +72,8 @@ test("Inner Mirror text mode reuses the same Live session and preserves existing
  assert.match(session,/if\(remember&&persist\)saveCallVolume\(next\)/);
  assert.match(view,/collapsed=\{textMode\?false:/);
  assert.match(view,/onClose=\{textMode\?undefined:/);
- assert.match(controls,/\{!textMode&&<div className="friend-phone-buttons/);
+ assert.match(controls,/const textControls=textMode&&!recording;/);
+ assert.match(controls,/\{!textControls&&<div className="friend-phone-buttons/);
  assert.match(chat,/mirror=\{Boolean\(ephemeralSystem\)\}/);
  assert.match(view,/turns=\{live\.captionTurns\}/);
  assert.match(view,/navigator\.clipboard\.writeText\(text\)/);
