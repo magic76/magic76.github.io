@@ -40,3 +40,17 @@ test("Next news selects a new topic and resets the text scene without a voice se
  assert.match(ui,/nextScene\(\);reset\(\)/);
  assert.doesNotMatch(ui,/TalkSession|resolveCharacterVoice/);
 });
+
+test("fictional news card is labelled fiction and shares only the opening AI line after completion",()=>{
+ const ui=read("web-spa/src/games/RoleScene.tsx");
+ assert.match(ui,/finished&&game==="nonsense"&&lines\[0\]/);
+ assert.match(ui,/buildNonsenseShareCard\(title,lines\[0\]\.text,zh\)/);
+ const source=read("web-spa/src/games/nonsenseShareCard.ts");
+ const texts=[],canvas={};
+ const ctx={fillText:value=>texts.push(value),fillRect(){}};
+ const build=new Function("createShareCanvas","drawWrappedText",stripTypeScriptTypes(source.replace(/^import .*$/gm,"")).replace(/^export /gm,"")+"\nreturn buildNonsenseShareCard;")(()=>({canvas,ctx}),(_ctx,value)=>texts.push(value));
+ assert.equal(build("Cats on Mars","A reporter opens the scene.",false),canvas);
+ assert.ok(texts.includes("Cats on Mars"));
+ assert.ok(texts.includes("A reporter opens the scene."));
+ assert.ok(texts.includes("AI-generated fiction, not real news."));
+});
