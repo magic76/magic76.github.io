@@ -45,14 +45,14 @@ export function ExploreSectionPage(){
     <span className="crew-explore-text"><strong>{t("sectionExplore."+kind+".title")}</strong><small>{t("sectionExplore."+kind+".desc")}</small></span>
    </Link>)}
    <Link className="crew-explore-tile crew-explore-mirror" data-kind="mirror" to="/explore?mirror=1">
-    <div className="crew-explore-art time-mirror-entry-art" aria-hidden="true"><img className="crew-explore-new-art" src="/assets/koolo-artwork/explore-mirror.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/></div>
+    <div className="crew-explore-art"><div className="crew-explore-illustration crew-explore-photo" aria-hidden="true"><img src="/assets/koolo-artwork/explore-mirror.webp" alt="" width={960} height={540} loading="lazy" decoding="async" draggable="false"/></div></div>
     <span className="crew-explore-text"><strong>{zh?"自我之鏡":"Inner Mirror"}</strong><small>{zh?"從八字出發，讓 AI 主動陪你探索自己":"AI-guided self reflection inspired by your BaZi chart"}</small></span>
    </Link>
-   {dailyMirror&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="mirror" to="/explore?mirror=1&topic=daily"><img className="crew-explore-canvas-art" src="/assets/koolo-artwork/mirror-daily.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><span className="crew-explore-text"><small>{zh?"每日一問 · 自我之鏡":"Daily reflection · Inner Mirror"}</small><strong>{zh?dailyMirror.zh:dailyMirror.en}</strong></span></Link>}
    {adminCanvas&&<Link className="crew-explore-tile crew-explore-canvas" data-kind="canvas" to="/friend/live?id=zoe&canvas=1&theater=1">
-    <img className="crew-explore-canvas-art" src="/assets/koolo-artwork/explore-theater.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/>
+    <div className="crew-explore-art"><div className="crew-explore-illustration crew-explore-photo" aria-hidden="true"><img src="/assets/koolo-artwork/explore-theater.webp" alt="" width={960} height={540} loading="lazy" decoding="async" draggable="false"/></div></div>
     <span className="crew-explore-text"><strong>{zh?"AI 互動劇場":"AI Live Theater"}</strong><small>{zh?"實驗功能 · 咖啡廳點餐，說話改變場景":"Experiment · Speak to change the cafe scene"}</small></span>
    </Link>}
+   {dailyMirror&&<Link className="crew-explore-tile crew-explore-daily" data-kind="mirror" to="/explore?mirror=1&topic=daily"><img className="crew-explore-daily-art" src="/assets/koolo-artwork/mirror-daily.webp" alt="" width={960} height={540} loading="lazy" decoding="async"/><span className="crew-explore-text"><small>{zh?"每日一問 · 自我之鏡":"Daily reflection · Inner Mirror"}</small><strong>{zh?dailyMirror.zh:dailyMirror.en}</strong></span></Link>}
   </section>
  </SectionFrame>;
 }
