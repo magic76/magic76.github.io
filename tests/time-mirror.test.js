@@ -25,3 +25,30 @@ test("Time Mirror shares the existing call gate without persisting private input
  assert.match(read("web-spa/src/pages/ExploreSectionPage.tsx"),/to="\/explore\?mirror=1"/);
  assert.match(read("web-spa/src/friends/FriendLivePage.tsx"),/TimeMirrorCallPage/);
 });
+
+test("Inner Mirror uses present calendar year and deterministic Taiwan daily topic",async()=>{
+ const {mirrorPresent,mirrorDailyTopic,mirrorTopic,mirrorSelfSystem}=await import("../web-spa/src/souls/timeMirror.mjs");
+ const target=mirrorPresent("1985-12-20",new Date(2026,11,14));
+ assert.deepEqual(target,{age:40,year:2026,direction:"present"});
+ assert.equal(mirrorPresent("2026-02-30"),null);
+ const before=new Date("2026-12-14T15:59:00Z"),after=new Date("2026-12-14T16:01:00Z");
+ assert.notEqual(mirrorDailyTopic(before).id,mirrorDailyTopic(after).id);
+ assert.equal(mirrorTopic("daily",after).id,mirrorDailyTopic(after).id);
+ assert.equal(mirrorTopic("unknown"),null);
+ const system=mirrorSelfSystem(null,null,false,mirrorDailyTopic(after));
+ assert.match(system,/No birth chart was supplied/);assert.match(system,/never as evidence|not symbolic compatibility/);
+ assert.ok(system.includes(mirrorDailyTopic(after).zh));
+ const chart=mirrorSelfSystem(target,{fourPillars:"A B C D"},true,null);
+ assert.match(chart,/current calendar year: 2026/);assert.match(chart,/not a validated personality or decision algorithm/);
+ assert.doesNotMatch(chart,/1985-12-20/);
+});
+test("Self reflection is available without chart, has an explicit daily entry and never starts on render",()=>{
+ const page=read("web-spa/src/souls/TimeMirrorPage.tsx"),explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
+ assert.match(page,/useState<"self"\|"time">\("self"\)/);
+ assert.match(page,/chartRequired=mode==="time"\|\|useChart/);
+ assert.match(page,/if\(chartRequired&&target\)/);
+ assert.match(page,/mirrorSelfSystem\(useChart\?target:null,evidence,en,activeTopic\)/);
+ assert.match(page,/onSubmit=\{start\}/);assert.doesNotMatch(page,/live\.start\(|getUserMedia/);
+ assert.match(explore,/to="\/explore\?mirror=1&topic=daily"/);
+ assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/to="\/explore\?mirror=1&topic=daily"/);
+});
