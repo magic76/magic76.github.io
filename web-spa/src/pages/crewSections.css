@@ -369,10 +369,14 @@
 
 .crew-learn-scene-strip{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;min-width:0;touch-action:pan-y}
 .crew-learn-scene-art,.crew-learn-scene-peek{background-color:#eee6fc;background-repeat:no-repeat;background-position:center;background-size:cover;border-radius:14px;min-height:clamp(78px,24vw,135px)}
-.crew-learn-scene-art[data-scene="coffee"],.crew-learn-scene-peek[data-scene="coffee"]{background-image:url("/assets/guides/learn-scene-coffee.webp")}
-.crew-learn-scene-art[data-scene="steakhouse"],.crew-learn-scene-peek[data-scene="steakhouse"]{background-image:url("/assets/guides/learn-scene-steakhouse.webp")}
-.crew-learn-scene-art[data-scene="ramen"],.crew-learn-scene-peek[data-scene="ramen"]{background-image:url("/assets/guides/learn-scene-ramen.webp")}
-.crew-learn-scene-art[data-scene="izakaya"],.crew-learn-scene-peek[data-scene="izakaya"]{background-image:url("/assets/guides/learn-scene-izakaya.webp")}
+.crew-learn-scene-peek[data-scene="coffee"]{background-image:url("/assets/guides/learn-scene-coffee.webp")}
+.crew-learn-scene-peek[data-scene="steakhouse"]{background-image:url("/assets/guides/learn-scene-steakhouse.webp")}
+.crew-learn-scene-peek[data-scene="ramen"]{background-image:url("/assets/guides/learn-scene-ramen.webp")}
+.crew-learn-scene-peek[data-scene="izakaya"]{background-image:url("/assets/guides/learn-scene-izakaya.webp")}
+.crew-learn-scene-art,.crew-learn-mode-art{background-color:#575582;background-repeat:no-repeat;background-position:center;background-size:contain;border-radius:14px;min-height:clamp(78px,24vw,135px)}
+.crew-learn-scene-art,.crew-learn-mode-art[data-mode="scenario"]{background-image:url("/assets/koolo-artwork/learn-scenario.webp")}
+.crew-learn-mode-art[data-mode="reading"]{background-image:url("/assets/koolo-artwork/learn-reading.webp")}
+.crew-learn-mode-art[data-mode="study"]{background-image:url("/assets/koolo-artwork/learn-study.webp")}
 .crew-learn-scene-peek{border:1px solid #c8b9e9;cursor:pointer;background-position:left center}
 .crew-learn-scene-dots{grid-column:1/-1;display:flex;justify-content:center;margin:-7px 0}
 .crew-learn-scene-dots button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer}
