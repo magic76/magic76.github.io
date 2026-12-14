@@ -1,4 +1,4 @@
-import {useId,useLayoutEffect,useRef,useState,type KeyboardEvent} from "react";
+import {useId,useEffect,useRef,useState,type KeyboardEvent} from "react";
 import {QuickDialog} from "../components/QuickDialog";
 import {mirrorBirthParts,type MirrorBirthParts} from "./timeMirror.mjs";
 
@@ -8,7 +8,7 @@ type WheelProps={label:string;min:number;max:number;value:number;onChange:(value
 function BirthWheel({label,min,max,value,onChange}:WheelProps){
  const ref=useRef<HTMLDivElement>(null),id=useId(),fromScroll=useRef(false);
  const options=Array.from({length:max-min+1},(_,i)=>min+i);
- useLayoutEffect(()=>{
+ useEffect(()=>{
   // The native dialog enters the top layer in its parent effect. Initialize once visible.
   const align=()=>{const node=ref.current;if(node&&node.clientHeight)node.scrollTop=(value-min)*STEP};
   if(fromScroll.current){fromScroll.current=false;return}
