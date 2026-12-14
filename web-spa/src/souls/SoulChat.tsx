@@ -45,7 +45,7 @@ export function SoulChat({soul,en,onChange,onVisual,onAudioLevel,overlay=false,s
  const live=useLiveSession({
   ...(custom?{...sp.transport,rememberPlaybackVolume:true}:{}),
   pageKey:"friend-soul-"+soul.id,title:"Crew Souls · "+soul.name,system,
-  openingPrompt:ephemeralSystem?"Briefly acknowledge this is an imagined self at the chosen age, then ask one warm natural question.":custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
+  openingPrompt:ephemeralSystem?"Briefly introduce the reflective AI role or imagined self as specified in the system. Ask the selected opening topic if provided; otherwise invite one natural question.":custom?"Begin in the selected fictional role with one brief natural sentence.":en?"The user has opened your Soul portrait. Greet them warmly as the saved fictional character in one short sentence.":"使用者剛打開你的角色收藏。以你虛構角色的個性像老朋友一樣簡短打招呼，不要解釋系統。",
   voice:normalizeLiveVoice(soul.voice),customVoiceId:custom&&validVoiceId(soul.voice)?soul.voice:undefined,language:en?"English":"中文",
   teacherReport:false,persistHistory:false,sessionKind:"friend",conversationFlow:"friend",
   onOutputLevel:level=>onAudioLevel?.(level),
