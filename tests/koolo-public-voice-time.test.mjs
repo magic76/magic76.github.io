@@ -560,14 +560,17 @@ test("provider token observations distinguish main and auxiliary, ignore partial
  const complete={serverContent:{turnComplete:true},usageMetadata};
  r.main.receive(complete);
  r.aux.receive({serverContent:{turnComplete:true}});
- assert.equal(points.length,2);
+ r.aux.receive({serverContent:{turnComplete:true},usageMetadata:{promptTokenCount:40}});
+ assert.equal(points.length,3);
  assert.deepEqual(points[0].blobs,["live_provider_turn_v1","","free","main","","gemini-4-live"]);
  assert.deepEqual(points[0].doubles.slice(0,10),[1,1,100,20,5,125,0,0,0,30]);
  assert.deepEqual(points[1].doubles.slice(0,4),[1,0,0,0]);
  assert.equal(points[1].blobs[3],"aux");
+ assert.deepEqual(points[2].doubles.slice(0,4),[1,1,40,0]);
+ assert.deepEqual(points[2].doubles.slice(14),[1,0]);
  assert.ok(!JSON.stringify(points).includes("never copy"));
  assert.deepEqual(r.client.sent.find(x=>x.body?.serverContent?.turnComplete&&x.channel===0).body,complete);
- r.client.receive({channel:0,body:complete});assert.equal(points.length,2);
+ r.client.receive({channel:0,body:complete});assert.equal(points.length,3);
 });
 test("provider token analytics failure cannot interrupt the relay",async()=>{
  const r=group(false,20,false,false,{writeDataPoint(){throw Error("unavailable")}});

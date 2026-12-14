@@ -20,15 +20,15 @@ function writeLiveTurnUsage(dataset,source,channel,message){
  if(!dataset||!["free","paid"].includes(source)||message?.serverContent?.turnComplete!==true)return;
  const usage=message.usageMetadata;
  const input=count(usage?.promptTokenCount),output=count(usage?.candidatesTokenCount);
- const known=input!==null&&output!==null;
+ const known=input!==null||output!==null;
  // Missing counts are not zero-cost turns; report coverage separately.
- const optional=key=>known?(count(usage?.[key])??0):0;
- const modality=(key,kind)=>known&&Array.isArray(usage?.[key])?usage[key].reduce((sum,item)=>item?.modality===kind?sum+(count(item.tokenCount)??0):sum,0):0;
+ const optional=key=>count(usage?.[key])??0;
+ const modality=(key,kind)=>Array.isArray(usage?.[key])?usage[key].reduce((sum,item)=>item?.modality===kind?sum+(count(item.tokenCount)??0):sum,0):0;
  try{
   dataset.writeDataPoint({
    indexes:[crypto.randomUUID()],blobs:["live_provider_turn_v1","",source,channel,"","gemini-4-live"],
-   doubles:[1,known?1:0,known?input:0,known?output:0,optional("thoughtsTokenCount"),optional("totalTokenCount"),optional("cachedContentTokenCount"),optional("toolUsePromptTokenCount"),
-    modality("promptTokensDetails","TEXT"),modality("promptTokensDetails","AUDIO"),modality("promptTokensDetails","IMAGE"),modality("promptTokensDetails","VIDEO"),modality("candidatesTokensDetails","TEXT"),modality("candidatesTokensDetails","AUDIO")]
+   doubles:[1,known?1:0,input??0,output??0,optional("thoughtsTokenCount"),optional("totalTokenCount"),optional("cachedContentTokenCount"),optional("toolUsePromptTokenCount"),
+    modality("promptTokensDetails","TEXT"),modality("promptTokensDetails","AUDIO"),modality("promptTokensDetails","IMAGE"),modality("promptTokensDetails","VIDEO"),modality("candidatesTokensDetails","TEXT"),modality("candidatesTokensDetails","AUDIO"),input!==null?1:0,output!==null?1:0]
   });
  }catch{/* observation must never change transport, billing or settlement */}
 }
