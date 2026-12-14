@@ -151,6 +151,36 @@ test('Souls changes select all feature tests without losing existing coverage',(
   }
 });
 
+test('Android shell back regression follows its actual router, platform and call owners only',()=>{
+  const suite='android-shell-back.test.js';
+  const owners=[
+    'web-spa/src/App.tsx',
+    'web-spa/src/runtime/androidBack.ts',
+    'web-spa/src/runtime/primaryNavigation.ts',
+    'web-spa/src/lib/platform.ts',
+    'web-spa/src/friends/FriendCallControls.tsx',
+    'web-spa/src/live/LiveControls.tsx',
+    'web-spa/src/teacher/EnglishAssessmentPage.tsx'
+  ];
+  for(const file of owners){
+    const p=plan([file],available);
+    assert.ok(p.tests.includes('tests/'+suite),file);
+    assert.deepEqual(p.missing,[],file);
+    const without=new Set(available);without.delete(suite);
+    const missing=plan([file],without);
+    assert.deepEqual(missing.missing,[suite],file);
+    assert.deepEqual(missing.tests,p.tests.filter(t=>t!=='tests/'+suite),file);
+  }
+  for(const file of [
+    'web-spa/src/souls/SoulsPage.tsx','web-spa/src/analytics/SoulsUsagePanel.tsx',
+    'web-spa/src/components/Button.tsx','web-spa/src/live/useLiveSession.ts',
+    'web-spa/src/i18n/locales/zh-TW/common.json','server/koolo-voice-credits.mjs',
+    'docs/quality-gates.md'
+  ]) assert.ok(!plan([file],available).tests.includes('tests/'+suite),file);
+  assert.equal(plan(owners,available).tests.filter(t=>t==='tests/'+suite).length,1);
+  assert.deepEqual(plan(['tests/'+suite],available).tests,['tests/'+suite]);
+});
+
 test('unrelated changes retain their existing selection scope',()=>{
   for(const [file,expectedGroups,count] of [
     ['docs/quality-gates.md',[],0],

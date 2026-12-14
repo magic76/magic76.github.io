@@ -58,6 +58,20 @@ export function plan(paths, available) {
     if (p.startsWith(source) && !/^web-spa\/src\/(?:live|teacher|friends|fortune|games|story|timeline|guides|i18n)\//.test(p)) add('shared','live','teacher','friends');
     if (/^(?:crew\.js|crew\.css|crew-live-ui\.js|features\/)/.test(p)) add('shared','live');
   }
+  // The native Back event crosses router and call controls, but not every shared UI/Live file.
+  if (paths.some(p=>[
+    'web-spa/src/App.tsx',
+    'web-spa/src/runtime/androidBack.ts',
+    'web-spa/src/runtime/primaryNavigation.ts',
+    'web-spa/src/lib/platform.ts',
+    'web-spa/src/friends/FriendCallControls.tsx',
+    'web-spa/src/live/LiveControls.tsx',
+    'web-spa/src/teacher/EnglishAssessmentPage.tsx'
+  ].includes(p))) {
+    const name='android-shell-back.test.js';
+    if (available.has(name)) selected.add('tests/'+name);
+    else missing.push(name);
+  }
   if (paths.includes('web-spa/src/live/secondLiveProvider.ts')) {
     for (const name of ['second-live-provider.test.js','second-live-provider-runtime.test.js']) {
       if (available.has(name)) selected.add('tests/'+name);
