@@ -294,6 +294,9 @@ test("admin view navigation preserves legacy anchors, period and export state, a
  const rank=pageSource.slice(pageSource.indexOf('id="usage-ranking"'),pageSource.indexOf('aria-label="每週有效學習瀏覽器"'));
  assert.doesNotMatch(rank,/"文字聊天"/);
  assert.match(pageSource,/text_chat_exchange/);
+ assert.match(css,new RegExp("\\.usage-dashboard \\.usage-admin-nav\\{[^}]*grid-template-columns:repeat\\("+views.length+",minmax\\(0,1fr\\)\\)"));
+ assert.match(css,/@media\(max-width:600px\)\{\.usage-dashboard \.usage-admin-nav\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.usage-admin-nav a\[aria-current="page"\]\{[^}]*background:/);
  assert.match(css,/\.usage-admin-nav a\{[^}]*min-height:44px/);
  assert.match(css,/\.usage-admin-nav a:focus-visible/);
  assert.match(css,/\.usage-dashboard \.usage-admin-grid\{grid-template-columns:1fr/);
