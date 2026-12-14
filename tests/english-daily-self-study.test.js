@@ -129,7 +129,7 @@ test("Learn mission combines the teacher and real task, preserves direct choices
  assert.match(hub,/renderMission=\{continuation=><LearnStartCard target=\{shownTarget\} continuation=\{continuation\}\/>\}/);
  assert.match(entry,/<CurrentTeacherCard mission=\{renderMission\?\.\(null\)\}\/>/);
  assert.match(entry,/<CurrentTeacherCard next=\{next\} mission=\{renderMission\?\.\(next\?\.continuation\?\?null\)\}\/>/);
- assert.match(teacher,/<section className="crew-learn-teacher-card" data-mission=\{mission\?true:undefined\}[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?\{mission\}[\s\S]*?<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>/);
+ assert.match(teacher,/<section className="crew-learn-teacher-card" data-mission=\{mission\?true:undefined\}[\s\S]*?<TeacherAvatar profile=\{teacher\} decorative\/>[\s\S]*?<Link className="crew-learn-teacher-start" to=\{selected.href\} state=\{avatarBridgeState\}>[\s\S]*?<\/Link>\s*<\/div>\s*\{mission\}/);
  assert.match(teacher,/const extraChoices=mission\?choices.filter\(choice=>choice.id!==selected.id\):\[\]/);
  assert.match(teacher,/\{extraChoices.map\(choice=><Link key=\{choice.id\} className="crew-learn-mission-shortcut" to=\{choice.href\} state=\{ready&&[\s\S]*?choice.id==="conversation"&&choice.href==="\/teacher\/live"\?\{learnAvatarBridge:teacher.id\}:undefined\}/);
  assert.match(teacher,/!mission&&choices.length>1&&<button/);
@@ -142,7 +142,10 @@ test("Learn mission combines the teacher and real task, preserves direct choices
  assert.match(card,/state=\{option.phrase\?\{phrase:option.phrase,language:option.language\}:undefined\}/);
  assert.doesNotMatch(card,/startVoice|useLiveSession|getUserMedia|onTouch|localStorage|recordPersonalized/);
  assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-start\{background:transparent;padding:0/);
- assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start,\.crew-learn-mission-shortcut\{[^}]*min-height:44px;[^}]*background:transparent/);
+ assert.match(css,/\.crew-learn-mission-shortcut\{[^}]*min-height:44px;[^}]*background:transparent/);
+ assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-teacher-start\{[^}]*grid-column:2\/-1;grid-row:2;[^}]*background:linear-gradient/);
+ assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-start-panel\{[^}]*grid-template-columns:minmax\(0,1fr\) clamp\(132px,42%,240px\)/);
+ assert.match(css,/\.crew-learn-teacher-card\[data-mission\] \.crew-learn-start-action\{grid-column:1\/-1;grid-row:2\}/);
 });
 
 test("Learn scene gestures only change the selected scenario and preserve existing practice modes",()=>{

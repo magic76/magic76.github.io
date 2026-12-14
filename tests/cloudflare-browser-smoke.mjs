@@ -285,7 +285,11 @@ async function verifyLearningResponsiveLayout(browser){
      });
      assert.ok(Math.abs(start.width-20)<1&&Math.abs(start.height-20)<1,"speaking microphone must stay 20px at "+width);
      assert.equal(start.fill,"none");assert.equal(start.stroke,start.color);
-     assert.ok(start.buttonHeight<=88,"speaking CTA must remain compact at "+width);
+     assert.ok(start.buttonHeight>=44&&start.buttonHeight<=88,"speaking CTA must remain compact and touchable at "+width);
+     const intro=await page.locator(".crew-learn-teacher-intro").evaluate(el=>{const a=el.querySelector(".crew-learn-teacher-portrait").getBoundingClientRect(),b=el.querySelector(".crew-learn-teacher-start").getBoundingClientRect();return {portraitRight:a.right,actionLeft:b.left,actionBottom:b.bottom};});
+     assert.ok(intro.portraitRight<=intro.actionLeft+1,"Teacher portrait and action must not overlap at "+width);
+     const missionBox=await page.locator(".crew-learn-start").boundingBox();
+     assert.ok(intro.actionBottom<=missionBox.y+1,"Teacher action must precede mission at "+width);
      // Three clear groups; one English scenario entry and no duplicate footer.
      assert.equal(await page.locator(".crew-learn-tools > h2").count(),3);
      assert.equal(await page.locator(".crew-learn-secondary-links").count(),0);
@@ -391,11 +395,12 @@ async function verifyLearningResponsiveLayout(browser){
      const cards=await page.locator(".crew-learn-tool-grid .crew-learn-tool").evaluateAll(elements=>elements.map(el=>{
       const icon=el.querySelector(".crew-section-card-icon"),copy=el.querySelector(".crew-section-card-copy");
       const a=icon.getBoundingClientRect(),b=copy.getBoundingClientRect(),c=el.getBoundingClientRect();
-      return {iconRight:a.right,copyLeft:b.left,copyRight:b.right,copyBottom:b.bottom,cardRight:c.right,cardBottom:c.bottom,svgCount:el.querySelectorAll("svg").length,shape:icon.querySelector("svg").innerHTML};
+      return {iconRight:a.right,iconBottom:a.bottom,copyLeft:b.left,copyTop:b.top,copyRight:b.right,copyBottom:b.bottom,cardLeft:c.left,cardTop:c.top,cardRight:c.right,cardBottom:c.bottom,svgCount:el.querySelectorAll("svg").length,shape:icon.querySelector("svg").innerHTML};
      }));
      assert.equal(cards.length,8);
      assert.equal(new Set(cards.map(card=>card.shape)).size,8);
-     assert.ok(cards.every(card=>card.iconRight<=card.copyLeft+1&&card.copyRight<=card.cardRight+1&&card.copyBottom<=card.cardBottom+1&&card.svgCount===1),"Material cards must not overlap at "+width);
+     assert.ok(cards.every(card=>(card.iconRight<=card.copyLeft+1||card.iconBottom<=card.copyTop+1)&&card.copyRight<=card.cardRight+1&&card.copyLeft>=card.cardLeft-1&&card.copyBottom<=card.cardBottom+1&&card.svgCount===1),"Material cards must not overlap at "+width);
+     if(width>=360&&width<=700)assert.ok(Math.abs(cards[0].cardTop-cards[1].cardTop)<2&&cards[1].cardLeft>cards[0].cardLeft,"Material cards must share two columns at "+width);
     }
     if(path==="/teacher/vocabulary/"){
      const positions=await page.locator(".crew-learning-question .quiz-choice").evaluateAll(elements=>elements.map(el=>el.getBoundingClientRect().top));
