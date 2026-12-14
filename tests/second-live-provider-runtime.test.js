@@ -219,3 +219,18 @@ test("strict corrections share the BYOK socket, keep multiple exact spans and al
  assert.equal(await h.translate(),"你好");assert.equal(h.sessions.length,1);
  assert.equal(calls.map(v=>v.task).join(","),"correct,correct,translate");
 });
+
+test("BYOK auxiliary opens on first real task, not when the main call starts",async t=>{
+ const h=harness({send:(session,prompt)=>result(session,JSON.parse(prompt),{translation:"你好"})});
+ h.api.startAuxiliarySession();t.after(()=>h.api.stopAuxiliarySession());
+ await settle();assert.equal(h.sessions.length,0);
+ assert.equal(await h.translate(),"你好");assert.equal(h.sessions.length,1);
+});
+test("BYOK auxiliary stopped before a task never opens a socket",async()=>{
+ const h=harness();h.api.startAuxiliarySession();h.api.stopAuxiliarySession();await settle();
+ assert.equal(h.sessions.length,0);
+});
+test("server-issued one-use grant retains eager auxiliary setup",async t=>{
+ const h=harness({key:""});h.api.startAuxiliarySession("ephemeral-auxiliary-test");t.after(()=>h.api.stopAuxiliarySession());
+ await settle();assert.equal(h.sessions.length,1);
+});

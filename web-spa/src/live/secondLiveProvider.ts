@@ -142,7 +142,9 @@ export function startAuxiliarySession(guestToken?:string){
  if(!guestToken&&!geminiKey())return;
  if(active)void active.close();
  active=new SecondLiveProvider(()=>Boolean(guestToken||geminiKey()),guestToken);
- void active.warm().catch(()=>{});
+ // Server-issued auxiliary grants are single-use and share the metered relay.
+ // Preserve their eager setup; direct BYOK sessions open only for actual work.
+ if(guestToken)void active.warm().catch(()=>{});
 }
 export function stopAuxiliarySession(){const old=active;active=null;if(old)void old.close()}
 function requireAuxiliary(){
