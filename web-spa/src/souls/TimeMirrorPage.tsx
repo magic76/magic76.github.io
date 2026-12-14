@@ -43,7 +43,7 @@ export default function TimeMirrorPage(){
     evidence=mirrorEvidence(result,target.year);
    }
    if(!alive.current)return;
-   const system=mode==="self"?mirrorSelfSystem(useChart?target:null,evidence,en,activeTopic):target&&evidence?mirrorSystem(target,evidence,en):null;
+   const system=mode==="self"?mirrorSelfSystem(useChart?target:null,evidence,en,activeTopic):target&&target.direction!=="present"&&evidence?mirrorSystem(target,evidence,en):null;
    if(!system)throw Error("Missing chart");
    const id=crypto.randomUUID();
    const name=mode==="self"?t("自我之鏡","Inner Mirror"):en?`Me at ${age}`:`${age} 歲的我`;
