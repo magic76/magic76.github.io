@@ -35,19 +35,28 @@ test("Inner Mirror uses present calendar year and deterministic Taiwan daily top
  assert.notEqual(mirrorDailyTopic(before).id,mirrorDailyTopic(after).id);
  assert.equal(mirrorTopic("daily",after).id,mirrorDailyTopic(after).id);
  assert.equal(mirrorTopic("unknown"),null);
- const system=mirrorSelfSystem(null,null,false,mirrorDailyTopic(after));
- assert.match(system,/No birth chart was supplied/);assert.match(system,/never as evidence|not symbolic compatibility/);
+ assert.throws(()=>mirrorSelfSystem(null,null,false,mirrorDailyTopic(after)),/Missing BaZi chart/);
+ const system=mirrorSelfSystem(target,{fourPillars:"A B C D",dayMaster:"丙"},false,mirrorDailyTopic(after));
+ assert.match(system,/proactively name one actual supplied chart symbol/);assert.match(system,/never as evidence|not symbolic compatibility/);
+ assert.match(system,/Do not open with a generic greeting/);
+ assert.match(system,/丙/);
  assert.ok(system.includes(mirrorDailyTopic(after).zh));
  const chart=mirrorSelfSystem(target,{fourPillars:"A B C D"},true,null);
  assert.match(chart,/current calendar year: 2026/);assert.match(chart,/not a validated personality or decision algorithm/);
  assert.doesNotMatch(chart,/1985-12-20/);
 });
-test("Self reflection is available without chart, has an explicit daily entry and never starts on render",()=>{
+test("Self reflection requires a chart, uses only the explicitly marked self profile, and never starts on render",()=>{
  const page=read("web-spa/src/souls/TimeMirrorPage.tsx"),explore=read("web-spa/src/pages/ExploreSectionPage.tsx");
  assert.match(page,/useState<"self"\|"time">\("self"\)/);
- assert.match(page,/chartRequired=mode==="time"\|\|useChart/);
- assert.match(page,/if\(chartRequired&&target\)/);
- assert.match(page,/mirrorSelfSystem\(useChart\?target:null,evidence,en,activeTopic\)/);
+ assert.match(page,/const valid=Boolean\(target&&/);
+ assert.match(page,/if\(!valid\|\|!target\|\|starting.current\)return/);
+ assert.match(page,/mirrorSelfSystem\(target,evidence,en,activeTopic\)/);
+ assert.match(page,/readDailyPreference\(\).selfHash/);
+ assert.match(page,/chart\.hash===hash/);
+ assert.doesNotMatch(page,/useChart|chooseDailyProfile\(/);
+ assert.ok(page.indexOf("1. 設定我的八字")<page.indexOf("2. 想和哪個自己對話"));
+ assert.match(read("web-spa/src/souls/SoulChat.tsx"),/Begin speaking now.*chart-led opening/);
+ assert.match(read("web-spa/src/souls/timeMirror.css"),/\.time-mirror svg\{fill:none;stroke:currentColor/);
  assert.match(page,/onSubmit=\{start\}/);assert.doesNotMatch(page,/live\.start\(|getUserMedia/);
  assert.match(explore,/to="\/explore\?mirror=1&topic=daily"/);
  assert.match(read("web-spa/src/pages/VoicePortalPage.tsx"),/to="\/explore\?mirror=1&topic=daily"/);
