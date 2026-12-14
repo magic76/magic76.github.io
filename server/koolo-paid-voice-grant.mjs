@@ -125,7 +125,7 @@ export async function adminPaidRelay(ctx,{openRelay=openMeteredRelay}={}){
  const primary={required:true,tools:guestVoiceTools(options.friendMemory,options.learningFeedback,options.teacherVisual,options.wordGame),
   mint:(key,now,deadline)=>mintToken(key,now,options.friendMemory,options.learningFeedback,options.teacherVisual,Boolean(options.sceneRoles),deadline,options.wordGame)};
  const channelSpecs=options.sceneRoles?Array.from({length:options.sceneRoles},()=>({...primary})):options.auxiliary?[primary,{required:false,tools:GUEST_AUXILIARY_TOOLS,mint:mintTeacherAuxiliary}]:[primary];
- return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,paidAvailableSeconds,
+ return openRelay({key,lease:r.session,ctx,protocol:true,multiplex:true,channelSpecs,paidAvailableSeconds,usageDataset:env.ANALYTICS_ENGINE,usageSource:"paid",
   activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),
   settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),
   readBalance:()=>paidBalance(db,userId)});

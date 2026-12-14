@@ -37,7 +37,7 @@ export async function adminPaidSocket(ctx){
  const r=await reserveVoiceSession({db,userId,maxSeconds});
  if(r.status!=="reserved")return meterError(r.status==="insufficient_or_busy"?409:503);
  const id=r.session.id;
- return openMeteredRelay({key,lease:r.session,ctx,mint,activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),readBalance:()=>paidBalance(db,userId)});
+ return openMeteredRelay({key,lease:r.session,ctx,mint,usageDataset:ctx.env.ANALYTICS_ENGINE,usageSource:"paid",activate:timestamp=>activateVoiceSession({db,userId,id,timestamp}),settle:(reason,timestamp)=>settleVoiceSession({db,userId,id,reason,timestamp}),readBalance:()=>paidBalance(db,userId)});
 }
 export async function adminFreeSocket({request,env,ctx}){
  if(request.method!=="GET"||request.headers.get("Upgrade")?.toLowerCase()!=="websocket"||request.headers.get("Origin")!==HOST)return meterError(403);
@@ -61,5 +61,5 @@ export async function adminFreeSocket({request,env,ctx}){
  const id=r.session.id;
  const claimed=await claimFreeVoiceRelay({db,identity,id});
  if(!claimed){await settleFreeVoice({db,identity,id,reason:"connect_failed",unclaimedOnly:true}).catch(()=>{});await releaseVoiceCapacity(db,day).catch(()=>{});return meterError()}
- return openMeteredRelay({key,lease:claimed,ctx,mint,protocol:true,activate:timestamp=>activateFreeVoice({db,identity,id,timestamp}),settle:(reason,timestamp)=>settleFreeVoice({db,identity,id,reason,timestamp}),readBalance:()=>freeVoiceBalance({db,identity}),releaseUnissued:()=>releaseVoiceCapacity(db,day)});
+ return openMeteredRelay({key,lease:claimed,ctx,mint,usageDataset:env.ANALYTICS_ENGINE,usageSource:"free",protocol:true,activate:timestamp=>activateFreeVoice({db,identity,id,timestamp}),settle:(reason,timestamp)=>settleFreeVoice({db,identity,id,reason,timestamp}),readBalance:()=>freeVoiceBalance({db,identity}),releaseUnissued:()=>releaseVoiceCapacity(db,day)});
 }

@@ -358,7 +358,7 @@ export async function onRequestGet({request,env}:Context){
   }catch{return respond({error:"Account statistics unavailable"},502)}
  }
 
- if(view!==null)return respond({error:"Invalid report view"},400);
+ if(view!==null&&view!=="live-tokens")return respond({error:"Invalid report view"},400);
  if(!/^[0-9a-f]{32}$/i.test(env.CREW_USAGE_ACCOUNT_ID||"")||!env.CREW_USAGE_SQL_TOKEN){
   return respond({error:"Analytics query credentials not configured"},503);
  }
@@ -366,6 +366,12 @@ export async function onRequestGet({request,env}:Context){
  const days=period==="1"?1:period==="30"?30:7;
  // The period is fixed to 1/7/30, and no user-provided SQL or identifiers are accepted.
  const bound="timestamp >= NOW() - INTERVAL '"+days+"' DAY";
+ if(view==="live-tokens"){
+  try{
+   const rows=await sql(env,"SELECT blob3 AS source, blob4 AS channel, SUM(_sample_interval) AS count, SUM(_sample_interval * double2) AS known, SUM(_sample_interval * double3) AS inputTokens, SUM(_sample_interval * double4) AS outputTokens, SUM(_sample_interval * double5) AS thoughtTokens, SUM(_sample_interval * double7) AS cachedTokens, SUM(_sample_interval * double8) AS toolTokens FROM crew_usage WHERE "+bound+" AND blob1 = 'live_provider_turn_v1' GROUP BY source, channel LIMIT 6");
+   return respond({days,rows});
+  }catch{return respond({error:"Live token statistics unavailable"},502)}
+ }
  const activeEvents="'ai_voice_exchange','teacher_conversation','friend_conversation','game_completed','vocabulary_practice','textbook_study','story_reading','story_narration','story_created','fortune_calculated','fortune_ai_interpreted','mate_briefing_ready','mate_handoff_completed','souls_created','souls_conversation','research_article_completed','text_chat_exchange','pronunciation_exchange','ai_talk_exchange','ai_talk_learner_joined','self_study_completed','self_study_marked','seo_quiz_completed','guest_trial_voice_exchange','shorts_conversation'";
  // Hard cutover: only the canonical microphone exchange event qualifies.
  const chatEvents="'ai_voice_exchange'";
@@ -378,9 +384,9 @@ export async function onRequestGet({request,env}:Context){
   // Browser identity is deduplicated ACROSS the entire reporting period by SQL.
   // Never sum the per-day distinct counts to infer unique browsers.
   const [daily,active,eventUsers,chat,previousActive,previousChat,journeyClicks,journeyStarts,platformOpens,platformActive,platformChat,platformReturn,platformGames,retentionRows,wal,frequency,legacyFrequency,paidCommerce,commerceTotals,billingStats,purchaseIntents,commerceOrders]=await Promise.all([
-   sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, blob3 AS detail, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY day, event, detail ORDER BY day ASC, event ASC LIMIT 5000"),
+   sql(env,"SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Asia/Taipei') AS day, blob1 AS event, blob3 AS detail, SUM(_sample_interval) AS count, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 != 'live_provider_turn_v1' GROUP BY day, event, detail ORDER BY day ASC, event ASC LIMIT 5000"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 IN ("+activeEvents+")"),
-   sql(env,"SELECT blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" GROUP BY event LIMIT 1000"),
+   sql(env,"SELECT blob1 AS event, COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 != 'live_provider_turn_v1' GROUP BY event LIMIT 1000"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+bound+" AND blob1 IN ("+chatEvents+")"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+previous+" AND blob1 IN ("+activeEvents+")"),
    sql(env,"SELECT COUNT(DISTINCT blob2) AS users FROM crew_usage WHERE "+previous+" AND blob1 IN ("+chatEvents+")"),
