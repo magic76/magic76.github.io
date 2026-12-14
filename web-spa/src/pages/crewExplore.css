@@ -121,7 +121,11 @@
 
 /* Time Mirror uses the existing Explore card and a lightweight symbolic illustration. */
 .crew-explore-tile[data-kind="mirror"]{--art:#f4e7da;--art-2:#e4e5f8;--art-ink:#6b5b87}
-.time-mirror-entry-art svg{width:64px;height:64px;stroke-width:1.4;z-index:1}
+.crew-explore-tile.crew-explore-mirror{grid-column:1/-1;display:grid;grid-template-columns:minmax(96px,28%) minmax(0,1fr);align-items:stretch;min-height:104px}
+.crew-explore-mirror .time-mirror-entry-art{height:100%;min-height:104px}
+.crew-explore-mirror .crew-explore-text{align-content:center}
+.time-mirror-entry-art svg,.crew-explore-canvas-icon svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+.time-mirror-entry-art svg{width:42px;height:42px;z-index:1}
 /* Admin-only compact experiment entry. */
 .crew-explore-tile.crew-explore-canvas{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:12px 16px;--art-ink:#8067ae}
 .crew-explore-canvas-icon{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#f0e8fa;color:var(--art-ink)}
