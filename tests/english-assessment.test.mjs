@@ -445,3 +445,19 @@ test("learning plan prioritizes the guided lesson and opens existing assessment 
  assert.match(dialogCss,/\.crew-quick-dialog\[data-closing\]\{[^}]*crew-quick-dialog-out 140ms/);
  assert.doesNotMatch(css,/div:has\(>progress\)\{[^}]*grid-row:/);
 });
+
+test("assessment share card uses verified CEFR dimensions and preserves unassessed values",()=>{
+ const summary=readFileSync("web-spa/src/teacher/EnglishAssessmentSummary.tsx","utf8");
+ const source=readFileSync("web-spa/src/teacher/englishAssessmentShareCard.ts","utf8");
+ assert.match(summary,/surface="assessment"/);
+ assert.match(source,/assessmentAxisValues\(result\)/);
+ assert.match(source,/v===null\?null:point/);
+ const texts=[],canvas={};
+ const ctx={fillText:value=>texts.push(value),fillRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},stroke(){},fill(){},arc(){}};
+ const build=new Function("createShareCanvas","drawWrappedText","ASSESSMENT_AXES","assessmentAxisValues",stripTypeScriptTypes(source.replace(/^import .*$/gm,"")).replace(/^export /gm,"")+"\nreturn buildEnglishAssessmentShareCard;")(()=>({canvas,ctx}),(_ctx,value)=>texts.push(value),ASSESSMENT_AXES,assessmentAxisValues);
+ const result={level:"B1"};
+ assert.equal(build(result,"English assessment",ASSESSMENT_AXES,"Not assessed","AI estimate, not certified"),canvas);
+ assert.ok(texts.includes("B1"));
+ assert.ok(texts.includes("Not assessed"));
+ assert.ok(texts.includes("AI estimate, not certified"));
+});
