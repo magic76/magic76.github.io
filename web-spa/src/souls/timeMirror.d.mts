@@ -27,3 +27,5 @@ export const MIRROR_TOPICS:ReadonlyArray<MirrorTopic>;
 export function mirrorDailyTopic(date?:Date):MirrorTopic;
 export function mirrorTopic(id:string,date?:Date):MirrorTopic|null;
 export function mirrorSelfSystem(target:Pick<MirrorPresentTarget,"age"|"year">,evidence:MirrorEvidence,en:boolean,topic:MirrorTopic|null):string;
+export type MirrorBirthParts={year:number;month:number;day:number;hour:number;minute:number};
+export function mirrorBirthParts(parts:MirrorBirthParts,today:string):MirrorBirthParts&{monthMax:number;dayMax:number};

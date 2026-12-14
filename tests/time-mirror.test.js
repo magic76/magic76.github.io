@@ -79,3 +79,22 @@ test("Inner Mirror text mode reuses the same Live session and preserves existing
  assert.match(view,/navigator\.clipboard\.writeText\(text\)/);
  assert.doesNotMatch(view,/localStorage|sessionStorage|indexedDB/);
 });
+
+test("mobile birth wheel clamps leap days, month changes and future dates without changing local time",async()=>{
+ const {mirrorBirthParts}=await import("../web-spa/src/souls/timeMirror.mjs");
+ const p={year:2000,month:2,day:31,hour:23,minute:59};
+ assert.deepEqual(mirrorBirthParts(p,"2026-12-14"),{...p,day:29,monthMax:12,dayMax:29});
+ assert.equal(mirrorBirthParts({...p,year:1900},"2026-12-14").day,28);
+ assert.equal(mirrorBirthParts({...p,year:2001},"2026-12-14").day,28);
+ assert.equal(mirrorBirthParts({...p,month:4},"2026-12-14").day,30);
+ assert.deepEqual(mirrorBirthParts({year:2030,month:12,day:31,hour:99,minute:-1},"2026-06-10"),{year:2026,month:6,day:10,hour:23,minute:0,monthMax:6,dayMax:10});
+ const page=read("web-spa/src/souls/TimeMirrorPage.tsx"),drawer=read("web-spa/src/souls/BirthDateTimeDrawer.tsx"),css=read("web-spa/src/souls/timeMirror.css");
+ assert.match(page,/aria-haspopup="dialog" onClick=\{\(\)=>setBirthPicker\(true\)\}/);
+ assert.match(page,/onConfirm=\{\(date,time\)=>\{if\(date!==birthDate\)updateBirthDate\(date\);setBirthTime\(time\);setBirthPicker\(false\)\}\}/);
+ assert.match(drawer,/className="btn secondary" onClick=\{onClose\}/);
+ assert.match(drawer,/onClick=\{\(\)=>onConfirm\(date,time\)\}/);
+ assert.match(drawer,/role="listbox"/);assert.match(drawer,/ArrowUp/);assert.match(drawer,/ArrowDown/);
+ assert.match(css,/@media\(max-width:700px\)\{[\s\S]*?\.time-mirror-fields \.mirror-birth-native\{display:none\}/);
+ assert.match(css,/scroll-snap-type:y mandatory/);
+ assert.doesNotMatch(drawer,/localStorage|sessionStorage|indexedDB|fetch\(/);
+});

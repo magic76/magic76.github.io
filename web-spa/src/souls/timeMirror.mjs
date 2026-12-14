@@ -72,3 +72,16 @@ export function mirrorSelfSystem(target,evidence,en,topic){
  en?"Speak natural English unless the user requests another language.":"Speak conversational Traditional Chinese unless the user requests another language."
  ].filter(Boolean).join("\n");
 }
+
+/** Gregorian picker bounds use the local calendar date, not UTC midnight. */
+export function mirrorBirthParts(parts,today){
+ const [maxYear,maxMonth,maxDay]=today.split("-").map(Number);
+ const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number.isFinite(n)?Math.trunc(n):min));
+ const year=clamp(parts.year,1900,maxYear);
+ const monthMax=year===maxYear?maxMonth:12;
+ const month=clamp(parts.month,1,monthMax);
+ const days=new Date(Date.UTC(year,month,0)).getUTCDate();
+ const dayMax=year===maxYear&&month===maxMonth?Math.min(days,maxDay):days;
+ const day=clamp(parts.day,1,dayMax);
+ return {year,month,day,hour:clamp(parts.hour,0,23),minute:clamp(parts.minute,0,59),monthMax,dayMax};
+}

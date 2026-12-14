@@ -10,7 +10,7 @@
 .time-mirror-form legend{font-weight:700;font-size:16px;margin-bottom:8px}
 .time-mirror-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .time-mirror-fields label{display:grid;gap:5px;min-width:0;font-size:13px}
-.time-mirror-fields label:first-child{grid-column:1/-1}
+.time-mirror-fields label:first-of-type{grid-column:1/-1}
 .time-mirror-fields input,.time-mirror-fields select{min-width:0;width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1px solid var(--line,#d8d9e4);background:var(--surface,#fff);color:var(--text);font:inherit;min-height:46px}
 .time-mirror-age{border-radius:20px;display:grid;justify-items:center;gap:4px;padding:24px;background:#eceefa;color:#333254}
 .time-mirror-age[data-direction="past"]{background:#f5e8db;color:#62412f}
@@ -41,3 +41,33 @@
 .mirror-topic-options summary{padding:10px 0;min-height:44px;box-sizing:border-box;color:var(--muted);font-size:14px;cursor:pointer}
 .mirror-topic-options fieldset{margin-top:8px}
 .mirror-modes button:focus-visible,.mirror-daily:focus-visible,.mirror-topics button:focus-visible{outline:2px solid #7765a5;outline-offset:2px}
+
+/* A single mobile trigger; the same underlying ISO date/time fields feed BaZi. */
+.mirror-birth-trigger{display:none}
+@media(max-width:700px){
+ .time-mirror-fields .mirror-birth-native{display:none}
+ .time-mirror-fields label:last-child{grid-column:1/-1}
+ .mirror-birth-trigger{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:58px;padding:10px 14px;border:1px solid var(--line,#dedde6);border-radius:14px;background:var(--surface,#fff);color:var(--text);font:inherit;cursor:pointer}
+ .mirror-birth-trigger>span:first-child{display:grid;gap:4px;min-width:0}
+ .mirror-birth-trigger small{font-size:12px;color:var(--muted)}
+ .mirror-birth-trigger strong{font-size:16px;font-variant-numeric:tabular-nums}
+ .mirror-birth-trigger>span:last-child{font-size:24px;color:var(--muted)}
+ .crew-quick-dialog:has(.mirror-birth-wheel){inset:auto 0 0;margin:0 auto;width:100%;max-width:520px;max-height:calc(100dvh - 12px);border-radius:22px 22px 0 0;border-bottom:0}
+ .crew-quick-dialog:has(.mirror-birth-wheel) .crew-quick-dialog-body{padding:12px 14px max(16px,env(safe-area-inset-bottom,0px))}
+ .crew-quick-dialog:has(.mirror-birth-wheel)[open]:not([data-closing]){animation:mirror-birth-slide 180ms ease-out both}
+}
+@keyframes mirror-birth-slide{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.crew-quick-dialog:has(.mirror-birth-wheel)[open]:not([data-closing]){animation:none}}
+.mirror-birth-preview{margin:0;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.mirror-birth-hint{text-align:center;font-size:12px;color:var(--muted);margin:5px 0 14px}
+.mirror-birth-columns{display:grid;grid-template-columns:1.35fr repeat(4,minmax(0,1fr));gap:3px;position:relative;isolation:isolate}
+.mirror-birth-columns:before{content:"";position:absolute;top:112px;height:44px;inset-inline:0;background:#eee9f9;border-radius:10px;pointer-events:none;z-index:-1}
+.mirror-birth-column{min-width:0;text-align:center}
+.mirror-birth-column>span{display:block;height:24px;font-size:12px;line-height:24px;color:var(--muted)}
+.mirror-birth-scroll{height:220px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;padding:88px 0;scrollbar-width:none}
+.mirror-birth-scroll::-webkit-scrollbar{display:none}
+.mirror-birth-scroll>button{display:block;width:100%;height:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:17px;font-variant-numeric:tabular-nums;scroll-snap-align:center;cursor:pointer}
+.mirror-birth-scroll>button[aria-selected=true]{color:#49356b;font-size:19px;font-weight:750}
+.mirror-birth-scroll:focus-visible,.mirror-birth-trigger:focus-visible{outline:2px solid #7765a5;outline-offset:-2px}
+.mirror-birth-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:16px}
+.mirror-birth-actions button{min-height:48px}
